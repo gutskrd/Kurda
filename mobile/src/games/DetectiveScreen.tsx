@@ -3,7 +3,7 @@ import { StyleSheet, View } from 'react-native';
 import { Text } from '../theme/Text';
 import {
   learnGame,
-  meaningIn,
+  meaningShown,
   type DetectiveBoardView,
   type DetectiveCorrection,
   type DetectiveHint,
@@ -28,7 +28,7 @@ import { TileButton } from '../theme/Tile';
 import { useTheme } from '../theme/ThemeProvider';
 import { radii, spacing, typography } from '../theme/tokens';
 import { SoloGameShell, type SoloRound } from './SoloGameShell';
-import { useAvailability } from './learnGames';
+import { useAvailability, useStanding } from './learnGames';
 import {
   AirmailEdge,
   CorkBoard,
@@ -49,6 +49,7 @@ import {
   useRoom,
   useWidth,
 } from './detectiveRoom';
+import { useReader } from './reader';
 
 /**
  * Detective on the phone, staged in the detective's room (detectiveRoom.tsx): the case in a manila folder and the
@@ -142,7 +143,8 @@ function EvidenceCard({
 }): React.JSX.Element {
   const { colors } = useTheme();
   const room = useRoom();
-  const { t, locale } = useI18n();
+  const { t } = useI18n();
+  const reader = useReader();
   const dir = useDirection();
   const player = useAudio(card.audio?.src);
   const rtl = dialect === 'ckb';
@@ -197,7 +199,7 @@ function EvidenceCard({
         </PressableScale>
       ) : null}
       {card.meanings ? (
-        <Text style={[dir.text, styles.cardMeaning, { color: INK.ink2, borderTopColor: INK.rule }]}>{meaningIn(card.meanings, locale) ?? card.meanings.en}</Text>
+        <Text style={[dir.text, styles.cardMeaning, { color: INK.ink2, borderTopColor: INK.rule }]}>{meaningShown(card.meanings, reader) ?? card.meanings.en}</Text>
       ) : (
         <View style={[styles.unknown, { flexDirection: dir.row, borderTopColor: INK.rule }]}>
           <Text style={[styles.unknownText, { color: INK.ink3 }]}>{t('games.detective.unknown')}</Text>
@@ -253,7 +255,8 @@ function IndexCard({ children, testID }: { children: React.ReactNode; testID?: s
 }
 
 function Question({ round, board }: { round: Round; board: Board }): React.JSX.Element {
-  const { t, locale } = useI18n();
+  const { t } = useI18n();
+  const reader = useReader();
   const dir = useDirection();
   const { item, result, busy, submit, feedback } = round;
   const [picked, setPicked] = useState<number | null>(null);
@@ -317,11 +320,11 @@ function Question({ round, board }: { round: Round; board: Board }): React.JSX.E
                 <Text style={[...text, styles.solutionTitle, styles.shrink]}>{t('games.detective.culprit', { name: culprit.name })}</Text>
               </View>
             ) : null}
-            {correction.solution ? <Text style={[...text, styles.body]}>{meaningIn(correction.solution, locale) ?? correction.solution.en}</Text> : null}
+            {correction.solution ? <Text style={[...text, styles.body]}>{meaningShown(correction.solution, reader) ?? correction.solution.en}</Text> : null}
             {(correction.walk ?? []).map((w) => (
               <View key={w.step} style={styles.note}>
-                <Text style={muted}>{meaningIn(w.prompt, locale) ?? w.prompt.en}</Text>
-                <Text style={[...text, styles.noteAnswer]}>{meaningIn(w.answer, locale) ?? w.answer.en}</Text>
+                <Text style={muted}>{meaningShown(w.prompt, reader) ?? w.prompt.en}</Text>
+                <Text style={[...text, styles.noteAnswer]}>{meaningShown(w.answer, reader) ?? w.answer.en}</Text>
               </View>
             ))}
           </View>
@@ -334,11 +337,11 @@ function Question({ round, board }: { round: Round; board: Board }): React.JSX.E
     <IndexCard>
       <Text style={[dir.text, styles.count, { color: INK.red }]}>{t('games.detective.step', { n: item.index + 1, total: board.steps })}</Text>
       <Text style={[...text, styles.question]} accessibilityRole="header">
-        {meaningIn(item.prompt, locale) ?? item.prompt.en}
+        {meaningShown(item.prompt, reader) ?? item.prompt.en}
       </Text>
       <View style={styles.options} accessibilityLabel={t('games.detective.options')} testID="detective-options">
         {item.options.map((o, i) => (
-          <Choice key={i} label={meaningIn(o, locale) ?? o.en} state={state(i)} onPress={() => setPicked(i)} disabled={locked} />
+          <Choice key={i} label={meaningShown(o, reader) ?? o.en} state={state(i)} onPress={() => setPicked(i)} disabled={locked} />
         ))}
       </View>
       {result?.hint && !done ? <Text style={muted}>{t('games.detective.look')}</Text> : null}
@@ -411,7 +414,8 @@ function SuspectCard({
   note: SuspectNote | undefined;
   onNote: (note: SuspectNote | undefined) => void;
 }): React.JSX.Element {
-  const { t, locale } = useI18n();
+  const { t } = useI18n();
+  const reader = useReader();
   return (
     <PaperSheet style={[styles.suspect, { transform: [{ rotate: `${tilt}deg` }] }]}>
       <Pin />
@@ -419,7 +423,7 @@ function SuspectCard({
         {note ? <Stamp label={t(NOTE_KEY[note])} ink={NOTE_INK[note]} photo={photo} /> : null}
       </Portrait>
       <Text style={[styles.suspectName, { color: INK.ink }]}>{suspect.name}</Text>
-      <Text style={[styles.suspectAbout, { color: INK.ink3 }]}>{meaningIn(suspect.about, locale) ?? suspect.about.en}</Text>
+      <Text style={[styles.suspectAbout, { color: INK.ink3 }]}>{meaningShown(suspect.about, reader) ?? suspect.about.en}</Text>
       <View style={styles.grow} />
       <SuspectNotes name={suspect.name} note={note} onNote={onNote} />
     </PaperSheet>
@@ -448,7 +452,8 @@ function CaseFile({ title, intro }: { title: string; intro: string }): React.JSX
 }
 
 function CaseRound({ round, dialect }: { round: Round; dialect: GameDialect }): React.JSX.Element | null {
-  const { t, locale } = useI18n();
+  const { t } = useI18n();
+  const reader = useReader();
   const dir = useDirection();
   const room = useRoom();
   const { board, spend, spending, error } = useBoard(round);
@@ -473,14 +478,14 @@ function CaseRound({ round, dialect }: { round: Round; dialect: GameDialect }): 
 
   return (
     <View style={styles.case}>
-      <CaseFile title={meaningIn(board.title, locale) ?? board.title.en} intro={meaningIn(board.intro, locale) ?? board.intro.en} />
+      <CaseFile title={meaningShown(board.title, reader) ?? board.title.en} intro={meaningShown(board.intro, reader) ?? board.intro.en} />
 
       {/* The question is asked above the board and answered just under it, beside the cards that answer it. */}
       <IndexCard testID="detective-ask">
         <Text style={[dir.text, styles.count, { color: INK.red }]}>
           {round.item.kind === 'accuse' ? t('games.detective.accuse') : t('games.detective.step', { n: round.item.index + 1, total: board.steps })}
         </Text>
-        {round.item.kind !== 'accuse' ? <Text style={[...text, styles.caseTitle]}>{meaningIn(round.item.prompt, locale) ?? round.item.prompt.en}</Text> : null}
+        {round.item.kind !== 'accuse' ? <Text style={[...text, styles.caseTitle]}>{meaningShown(round.item.prompt, reader) ?? round.item.prompt.en}</Text> : null}
         <Text style={muted}>{t('games.detective.answerBelow')}</Text>
       </IndexCard>
 
@@ -534,7 +539,7 @@ function CaseRound({ round, dialect }: { round: Round; dialect: GameDialect }): 
         <Text style={muted}>{t('games.detective.hintsFew')}</Text>
         {board.hints.map((h, i) => (
           <Text key={i} style={[...text, styles.hint, { backgroundColor: room.kraft }, mirror ? styles.hintEnd : styles.hintStart]}>
-            {meaningIn(h, locale) ?? h.en}
+            {meaningShown(h, reader) ?? h.en}
           </Text>
         ))}
         {/* A quieter button than Check: green is for a right answer, and a hint is no answer. */}
@@ -553,8 +558,8 @@ function CaseRound({ round, dialect }: { round: Round; dialect: GameDialect }): 
         {board.notebook.length === 0 ? <Text style={[...muted, styles.lined]}>{t('games.detective.notebookEmpty')}</Text> : null}
         {board.notebook.map((n) => (
           <View key={n.step}>
-            <Text style={[...muted, styles.lined]}>{meaningIn(n.prompt, locale) ?? n.prompt.en}</Text>
-            <Text style={[...text, styles.noteAnswer, styles.lined]}>{meaningIn(n.answer, locale) ?? n.answer.en}</Text>
+            <Text style={[...muted, styles.lined]}>{meaningShown(n.prompt, reader) ?? n.prompt.en}</Text>
+            <Text style={[...text, styles.noteAnswer, styles.lined]}>{meaningShown(n.answer, reader) ?? n.answer.en}</Text>
           </View>
         ))}
       </PaperSheet>
@@ -567,22 +572,11 @@ const NOTEBOOK_TOP = 24;
 const NOTEBOOK_BOTTOM = 12;
 
 export function DetectiveScreen({ onExit }: { onExit: () => void }): React.JSX.Element {
-  const { client } = useAuth();
   const { t } = useI18n();
   const { scheme } = useTheme();
   const dialect = useCourseDialect();
   const { availability, failed, reload } = useAvailability(dialect);
-  const [open, setOpen] = useState<string | null>(null);
-
-  useEffect(() => {
-    let live = true;
-    void client.get<{ id: string | null }>(`/games/solo/open?game=detective&dialect=${dialect}`).then((res) => {
-      if (live && res.ok) setOpen(res.data.id);
-    });
-    return () => {
-      live = false;
-    };
-  }, [client, dialect]);
+  const standing = useStanding('detective', dialect);
 
   const game = availability?.games.find((g) => g.id === 'detective');
   const difficulties = availability ? (game?.difficulties ?? []) : null;
@@ -596,7 +590,7 @@ export function DetectiveScreen({ onExit }: { onExit: () => void }): React.JSX.E
       blurb={t('games.detective.intro')}
       difficulties={difficulties}
       unread={failed && !availability ? reload : undefined}
-      open={open}
+      standing={standing}
       renderRound={(round) => (
         <DetectiveRoom key={round.sessionId}>
           <CaseRound round={round} dialect={dialect} />

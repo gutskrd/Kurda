@@ -1,5 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { lessonPath } from '@kurda/shared';
+import { ar } from '../i18n/ar';
+import { ckb } from '../i18n/ckb';
+import { en, type Catalogue, type MessageKey } from '../i18n/en';
+import { fa } from '../i18n/fa';
 import { courseProgress, dialectName, isOpen, kurdishText, lessonStates } from './map';
 import type { CourseMap, SkillNode } from './types';
 
@@ -89,12 +93,18 @@ describe('the lesson path and the map', () => {
 });
 
 describe('the variety of Kurdish', () => {
-  it('is named in its own spelling, whatever the course calls it', () => {
-    expect(dialectName('kurmanji')).toBe('Kurmancî');
-    expect(dialectName('kmr')).toBe('Kurmancî');
-    expect(dialectName('sorani')).toBe('Soranî');
-    expect(dialectName('ckb')).toBe('Soranî');
-    expect(dialectName('zazaki')).toBe('zazaki');
+  it('is named the same way whatever the course calls it', () => {
+    const t = (key: MessageKey): string => en[key];
+    expect(['kurmanji', 'kmr'].map((d) => dialectName(t, d))).toEqual(['Kurmancî', 'Kurmancî']);
+    expect(['sorani', 'ckb'].map((d) => dialectName(t, d))).toEqual(['Soranî', 'Soranî']);
+    expect(dialectName(t, 'zazaki')).toBe('zazaki');
+  });
+
+  it('is named in the reader’s own script', () => {
+    const named = (words: Catalogue) => ['kmr', 'ckb'].map((d) => dialectName((key) => words[key] ?? key, d));
+    expect(named(ckb)).toEqual(['کورمانجی', 'سۆرانی']);
+    expect(named(ar)).toEqual(['الكرمانجية', 'السورانية']);
+    expect(named(fa)).toEqual(['کرمانجی', 'سورانی']);
   });
 
   it('marks Kurmancî text as ku, and Soranî as ckb running right to left', () => {

@@ -15,7 +15,7 @@ import {
   impostorCategoriesInOrder,
   impostorCategoryTone,
   isMultiGame,
-  meaningIn,
+  meaningShown,
   STORY_DIALECTS,
   type GameAccess,
   type GameDialect,
@@ -59,6 +59,7 @@ import { groupDialects, useMpAvailability } from '../games/mpAvailability';
 import { TableChoices } from '../games/partyChoices';
 import { pressedDim } from '../theme/motion';
 import { dialectNameKey } from '../i18n/dialectName';
+import { useReader } from '../games/reader';
 
 /** Where the sheet was opened from, which decides what it makes and where a card goes. */
 export type InviteTarget =
@@ -138,6 +139,7 @@ export function InviteSheet({ target, onClose }: { target: InviteTarget; onClose
   const navigation = useNavigation<RootNavigation>();
   const { colors } = useTheme();
   const { t, locale } = useI18n();
+  const reader = useReader();
   const { prefs } = useStoryPrefs();
   const canHostOpen = useCanHostOpen();
 
@@ -479,7 +481,7 @@ export function InviteSheet({ target, onClose }: { target: InviteTarget; onClose
                   ...impostorCategoriesInOrder(impostorCategories).map((c) => ({
                     value: c.slug,
                     label: c.ku,
-                    hint: meaningIn(c.meanings, locale) ?? undefined,
+                    hint: meaningShown(c.meanings, reader) ?? undefined,
                     art: <CategoryArt category={c.slug} size={48} />,
                     tone: impostorCategoryTone(c.slug),
                   })),

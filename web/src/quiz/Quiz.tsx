@@ -130,7 +130,7 @@ function LobbyNote({ view }: { view: View }): React.JSX.Element {
   return (
     <div className="quiz-lobby-note">
       <p className="muted">
-        <span lang={view.dialect === 'ckb' ? 'ckb' : 'ku'}>{dialectName(view.dialect === 'ckb' ? 'sorani' : 'kurmanci')}</span>
+        <span>{dialectName(t, view.dialect === 'ckb' ? 'sorani' : 'kurmanci')}</span>
         {s.questions ? ` · ${t('stories.setup.questionCount', { count: s.questions })}` : null}
         {` · ${t('games.quiz.seats', { count: players })}`}
       </p>

@@ -70,6 +70,8 @@ export interface MultiView<Board = unknown, Settings = unknown> {
   createdBy: string;
   nextLobbyId: string | null;
   players: MultiSeat[];
+  /** Played alone against Hevalo: the viewer's highest score before this game, null when it is their first; absent with other people. */
+  best?: number | null;
   /** the viewer's own seat; null for someone who may join but has not */
   me: { seat: number; team: number | null } | null;
   startedAt: string | null;

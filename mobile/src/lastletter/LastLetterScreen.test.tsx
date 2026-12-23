@@ -233,6 +233,34 @@ describe('LastLetterScreen', () => {
     expect(screen.queryByText(/\+\d+ XP/)).toBeNull();
   });
 
+  it.each([
+    [6, 'Personal best!'],
+    [12, 'Your best: 12'],
+    [null, null],
+  ])('says how a game alone stands to a best of %s', async (best, line) => {
+    testAuth.client = fakeClient({
+      ...quiet,
+      'GET /mp/last-letter/g1': ok(
+        room({
+          mode: 'solo',
+          status: 'finished',
+          code: null,
+          players: [seat(1, { userId: 'me', isMe: true, isHost: true }), seat(2, { bot: 'hevalo' })],
+          results: [
+            { seat: 2, place: 1, score: 9, xpAwarded: null },
+            { seat: 1, place: 2, score: 8, xpAwarded: 0 },
+          ],
+          board: board({ yourTurn: false, turn: null, endedBy: 'last-standing' }),
+          best,
+        }),
+      ),
+    });
+    renderWithProviders(<LastLetterScreen id="g1" onExit={() => undefined} />);
+    await screen.findByText('Hevalo won this time.');
+    if (line) expect(screen.getByText(line)).toBeTruthy();
+    else expect(screen.queryByText(/best/i)).toBeNull();
+  });
+
   it('shows the XP a game with friends earned beside whoever earned it, and no line about playing alone', async () => {
     testAuth.client = fakeClient({
       ...quiet,

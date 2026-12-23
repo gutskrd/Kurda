@@ -5,7 +5,8 @@ import {
   dialectDirection,
   hearItClipPath,
   learnGame,
-  meaningIn,
+  meaningFor,
+  meaningShown,
   type GameDialect,
   type HearItCorrection,
   type HearItHint,
@@ -20,7 +21,8 @@ import { API_URL } from '../lib/config';
 import { onError, onPlaying, play, stop } from '../lib/sound';
 import { TextAnswer } from '../learn/TextAnswer';
 import { SoloGameShell, type SoloRound } from './SoloGameShell';
-import { useAvailability, useGameDialect, useOpenRound } from './soloRounds';
+import { useAvailability, useGameDialect, useStanding } from './soloRounds';
+import { useReader } from './reader';
 import './hear-it.css';
 
 /**
@@ -134,7 +136,7 @@ function Radio({ item, src, done }: { item: HearItItemView; src: string; done: b
 
 function HearBoard({ round, dialect }: { round: Round; dialect: GameDialect }): React.JSX.Element {
   const t = useT();
-  const { locale } = useI18n();
+  const reader = useReader();
   const { sessionId, item, result, busy, submit } = round;
   const script = dialectDirection(dialect);
   const src = `${API_URL}${hearItClipPath(sessionId, item.clip)}`;
@@ -169,10 +171,10 @@ function HearBoard({ round, dialect }: { round: Round; dialect: GameDialect }): 
     void submit({ choice: i });
   };
 
-  const choices: Array<{ text: string; kurdish: boolean }> | null = item.options
-    ? item.options.map((o) => ({ text: o, kurdish: true }))
+  const choices: Array<{ text: string; lang?: string; dir: 'ltr' | 'rtl' | 'auto' }> | null = item.options
+    ? item.options.map((o) => ({ text: o, lang: script.lang, dir: script.dir }))
     : item.meanings
-      ? item.meanings.map((m) => ({ text: meaningIn(m, locale) ?? '', kurdish: false }))
+      ? item.meanings.map((m) => ({ text: meaningShown(m, reader) ?? '', lang: meaningFor(m, reader)?.lang, dir: 'auto' }))
       : null;
 
   const right = !done && result && !result.correct ? result.hint?.right : null;
@@ -196,8 +198,8 @@ function HearBoard({ round, dialect }: { round: Round; dialect: GameDialect }): 
                 onClick={() => choose(i)}
                 disabled={locked || struck.includes(i)}
                 aria-pressed={picked === i}
-                lang={c.kurdish ? script.lang : locale}
-                dir={c.kurdish ? script.dir : 'auto'}
+                lang={c.lang}
+                dir={c.dir}
               >
                 <span className="hi-choice-text">{c.text}</span>
                 {look === 'struck' && <span className="sr-only">{t('games.hear.struck')}</span>}
@@ -249,9 +251,9 @@ function HearBoard({ round, dialect }: { round: Round; dialect: GameDialect }): 
           <p className="hi-said-text" lang={script.lang} dir={script.dir}>
             {correction.text}
           </p>
-          {meaningIn(correction.meanings, locale) && (
-            <p className="hi-said-meaning" lang={locale} dir="auto">
-              {meaningIn(correction.meanings, locale)}
+          {meaningShown(correction.meanings, reader) && (
+            <p className="hi-said-meaning" lang={meaningFor(correction.meanings, reader)?.lang} dir="auto">
+              {meaningShown(correction.meanings, reader)}
             </p>
           )}
           {correction.verdict === 'typo' && <p className="hi-said-note">{t('games.hear.typo')}</p>}
@@ -289,7 +291,7 @@ export function HearIt(): React.JSX.Element {
   const t = useT();
   const dialect = useGameDialect();
   const availability = useAvailability(dialect);
-  const open = useOpenRound('hear-it', dialect);
+  const standing = useStanding('hear-it', dialect);
   const game = availability?.games.find((g) => g.id === 'hear-it');
   const difficulties = availability ? (game?.difficulties ?? []) : null;
   return (
@@ -301,7 +303,7 @@ export function HearIt(): React.JSX.Element {
         blurb={t('games.hear.intro')}
         intro={<HearLadder />}
         difficulties={difficulties}
-        open={open}
+        standing={standing}
         renderRound={(round) => <HearBoard round={round} dialect={dialect} />}
         explain={(why) => (why in WHY_KEY ? t(WHY_KEY[why as HearStage]) : null)}
         // A miss says what to listen for again, in the shell's one verdict line rather than a second message under the board.

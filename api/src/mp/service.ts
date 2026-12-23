@@ -1292,6 +1292,16 @@ export class MultiplayerService {
       .catch((err) => this.log.warn({ err, lobbyId }, 'could not mark a player back'));
   }
 
+  /** A player's highest score in their earlier finished games of this one alone, in its dialect; null before the first. */
+  private async soloBest(lobby: LobbyRow, userId: string): Promise<number | null> {
+    const r = await this.pool.query<{ best: number | null }>(
+      `SELECT max(p.score) AS best FROM game_lobby_players p JOIN game_lobbies l ON l.id = p.lobby_id
+        WHERE p.user_id = $1 AND l.game = $2 AND l.dialect = $3 AND l.mode = 'solo' AND l.status = 'finished' AND l.id <> $4 AND l.created_at < $5`,
+      [userId, lobby.game, lobby.dialect, lobby.id, lobby.created_at],
+    );
+    return r.rows[0]?.best ?? null;
+  }
+
   /** The view as `viewerId` may see it: names by the identity rule, the board by the rules' `viewFor` for their seat. */
   private async render(lobby: LobbyRow, players: readonly PlayerRow[], viewerId: string): Promise<MultiView> {
     const m = moduleOf(lobby.game);
@@ -1336,6 +1346,7 @@ export class MultiplayerService {
     const host = players.find((p) => p.user_id !== null && p.user_id === lobby.host_id);
     const idle = lobby.status === 'lobby' && Date.now() >= lobbyClosesAt(lobby.updated_at.getTime());
     const finished = lobby.status === 'finished';
+    const best = lobby.mode === 'solo' ? await this.soloBest(lobby, viewerId) : undefined;
     return {
       id: lobby.id,
       game: lobby.game,
@@ -1357,6 +1368,7 @@ export class MultiplayerService {
       createdBy: lobby.host_id === viewerId ? viewerId : host ? seatId(host.seat) : seatId(0),
       nextLobbyId: lobby.next_lobby_id,
       players: seats,
+      ...(best === undefined ? {} : { best }),
       me: mine ? { seat: mine.seat, team: mine.team } : null,
       startedAt: lobby.started_at?.toISOString() ?? null,
       finishedAt: lobby.finished_at?.toISOString() ?? null,

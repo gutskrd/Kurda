@@ -8,13 +8,16 @@ import {
   LAST_LETTER_MIN_PLAYERS,
   LAST_LETTER_TURN_SECONDS,
   beginsWith,
+  chainLetter,
   dictionaryDialect,
   dictionaryKey,
+  firstLetter,
   hevaloMisses,
   lastLetterAvailability,
   lastLetterRules,
   lookupSpellings,
   requiredLetter,
+  softEnding,
   startSpellings,
   wordKey,
   wordLetters,
@@ -51,8 +54,8 @@ type Executor = Pick<pg.Pool, 'query'>;
  * names the likely word (`verdict: 'spelling'`) and the rules ask the player, who keeps the turn. With two or more such
  * words it is struck like any unknown word.
  *
- * Hevalo plays only curated words of the game's dialect at random among those that fit, and sometimes fails to find one
- * (more often as the chain grows), so it can be beaten.
+ * Hevalo plays only curated words of the game's dialect at random among those that fit, prefers one whose last letter
+ * many words begin with, and sometimes fails to find one (more often as the chain grows), so it can be beaten.
  *
  * Words the course teaches count too (`courseWords`): every published word card may be played with its lesson meaning,
  * whether or not the dictionary has it, and Hevalo may play one when no curated word fits. They count toward both of
@@ -65,6 +68,8 @@ export const CHAIN_PARTS_OF_SPEECH: ReadonlySet<string> = new Set(['noun', 'verb
 const MEANING_MAX = 40;
 /** Hevalo's words: between these many letters, so its turn reads as a word, not a puzzle. */
 const HEVALO_LETTERS = [3, 9] as const;
+/** Hevalo prefers a word that hands on a letter at least this many known words begin with, so the chain can go on. */
+const HEVALO_REPLIES = 20;
 /** The longest a typed word is kept with its move. */
 const KEEP_TYPED = 64;
 
@@ -219,7 +224,20 @@ async function readCourseWords(db: Executor, dialect: LetterDialect): Promise<Ma
   return out;
 }
 
-/** Hevalo's word for the turn, or null when it cannot think of one. */
+/** The letters a word can hand on that enough of the course's words begin with; every letter when the course has few words. */
+function openLetters(dialect: LetterDialect, taught: ReadonlyMap<string, TaughtWord>): (word: string) => boolean {
+  const begin = new Map<string, number>();
+  for (const word of taught.keys()) {
+    const first = firstLetter(dialect, word);
+    if (first === null) continue;
+    const letter = chainLetter(dialect, first);
+    begin.set(letter, (begin.get(letter) ?? 0) + 1);
+  }
+  const open = new Set([...begin].filter(([, n]) => n >= HEVALO_REPLIES).map(([letter]) => letter));
+  return (word) => open.size === 0 || open.has(softEnding(dialect, word)?.letter ?? '');
+}
+
+/** Hevalo's word for the turn, one that leaves the player plenty of replies when it can, or null when it cannot think of one. */
 export async function hevaloWord(db: Executor, state: LastLetterState): Promise<LastLetterMove | null> {
   const n = state.turn?.n ?? 0;
   if (hevaloMisses(state.seed, n, state.chain.length)) return null;
@@ -234,20 +252,28 @@ export async function hevaloWord(db: Executor, state: LastLetterState): Promise<
     [dictionaryDialect(dialect), prefixes, HEVALO_LETTERS[0], HEVALO_LETTERS[1]],
   );
   const used = new Set(state.chain.map((w) => w.word));
+  const words = await courseWords(db, dialect);
+  const open = openLetters(dialect, words);
+  let closed: LastLetterMove | null = null;
   for (const e of res.rows) {
     const key = wordKey(dialect, e.headword);
     if (!key || used.has(key) || isProperNoun(dialect, e.headword)) continue;
     if (required && !beginsWith(dialect, key, required)) continue;
     if (!usable(dialect, key, e) || filterText(key).flagged) continue;
     const meaning = meaningOf([e]);
-    return { key, verdict: 'ok', meaning, meanings: meaning ? { en: meaning } : null };
+    const move: LastLetterMove = { key, verdict: 'ok', meaning, meanings: meaning ? { en: meaning } : null };
+    if (open(key)) return move;
+    closed ??= move;
   }
-  // no curated word fits: one the course teaches, of the same size, chosen at random among those that fit
-  const taught = [...(await courseWords(db, dialect))].filter(([key]) => {
+  // no curated word leaves the player a way on: one the course teaches, of the same size, chosen at random among those that do
+  const taught = [...words].filter(([key]) => {
     const letters = wordLetters(dialect, key)?.length ?? 0;
     return letters >= HEVALO_LETTERS[0] && letters <= HEVALO_LETTERS[1] && !used.has(key) && (!required || beginsWith(dialect, key, required));
   });
-  const pick = taught[Math.floor(Math.random() * taught.length)];
+  const good = taught.filter(([key]) => open(key));
+  if (good.length === 0 && closed) return closed;
+  const from = good.length > 0 ? good : taught;
+  const pick = from[Math.floor(Math.random() * from.length)];
   return pick ? { key: pick[0], verdict: 'ok', meaning: pick[1].meaning, meanings: pick[1].meanings } : null;
 }
 

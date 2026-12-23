@@ -121,6 +121,22 @@ describe.skipIf(!DATABASE_URL)('rhyme training service (integration)', () => {
     if (!after.ok) expect(after.reason).toBe('ended');
   });
 
+  it('knows the player’s best score before the round, in its dialect', async () => {
+    const userId = await makeUser();
+    const t0 = new Date();
+    const first = await insertGame(userId, 'gul', new Date(t0.getTime() - 600_000));
+    await pool.query(`UPDATE rhyme_games SET score = 1200, status = 'ended' WHERE id = $1`, [first]);
+    const id = await insertGame(userId, 'gul', t0);
+    const svc = serviceAt(new Date(t0.getTime() + 500));
+    const found = await svc.submit(userId, id, 'kul');
+    expect(found.ok && found.game.best).toBe(1200);
+    // the round’s own score is not its best before it, and another dialect’s rounds do not count
+    const ended = await svc.end(userId, id);
+    expect(ended.ok && ended.game.best).toBe(1200);
+    const other = await svc.startTraining(await makeUser(), 'kurmanci');
+    expect(other.ok && other.game.best).toBeNull();
+  });
+
   it('ends (does not score) when the answer window has elapsed', async () => {
     const userId = await makeUser();
     const t0 = new Date();

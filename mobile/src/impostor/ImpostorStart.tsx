@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 import { Text } from '../theme/Text';
 import { Pressable } from '../theme/Pressable';
-import { COUCH_MAX_PLAYERS, COUCH_WAYS, IMPOSTOR_MAX_PLAYERS, IMPOSTOR_MIN_PLAYERS, impostorCategoriesInOrder, impostorCategoryTone, impostorWayTone, meaningIn, type CouchWay } from '@kurda/shared';
+import { COUCH_MAX_PLAYERS, COUCH_WAYS, IMPOSTOR_MAX_PLAYERS, IMPOSTOR_MIN_PLAYERS, impostorCategoriesInOrder, impostorCategoryTone, impostorWayTone, meaningShown, type CouchWay } from '@kurda/shared';
 import { useI18n } from '../i18n/I18nContext';
 import { useCourseDialect } from '../learn/courseDialect';
 import { InviteSheet } from '../play/InviteSheet';
@@ -22,6 +22,7 @@ import { TABLE } from './table';
 import { WAY_KEY, WAY_NOTE } from './ways';
 import { pressedDim } from '../theme/motion';
 import { FadeEdges } from '../theme/FadeEdges';
+import { useReader } from '../games/reader';
 
 const STEPS = ['games.impostor.how.card', 'games.impostor.how.clues', 'games.impostor.how.vote'] as const;
 
@@ -39,7 +40,8 @@ export interface CouchAsk {
  */
 export function ImpostorStart({ onCouch }: { onCouch: (ask?: CouchAsk) => void }): React.JSX.Element {
   const { colors } = useTheme();
-  const { t, locale } = useI18n();
+  const { t } = useI18n();
+  const reader = useReader();
   const dir = useDirection();
   const offer = usePartyOffer('impostor');
   const [inviting, setInviting] = useState(false);
@@ -115,7 +117,7 @@ export function ImpostorStart({ onCouch }: { onCouch: (ask?: CouchAsk) => void }
           <FadeEdges style={styles.strip}>
             <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.fill} contentContainerStyle={styles.stripRow}>
               {categories.map((c) => {
-                const meaning = meaningIn(c.meanings, locale);
+                const meaning = meaningShown(c.meanings, reader);
                 return (
                   <Pressable
                     key={c.slug}

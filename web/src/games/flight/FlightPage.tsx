@@ -12,6 +12,7 @@ import {
   flightRounds,
   isLetterBird,
   localeDir,
+  roundLocale,
   readFlightSaved,
   type FlightConfig,
   type FlightHaptic,
@@ -26,6 +27,7 @@ import type { MessageKey } from '../../i18n/en';
 import { useI18n } from '../../i18n/I18nProvider';
 import { dialectName } from '../../learn/dialectName';
 import { haptic, type WebHapticEvent } from '../../lib/haptics';
+import { useReader } from '../reader';
 import { useAvailabilityRead, useGameDialect } from '../soloRounds';
 import type { FlightMount } from './engine';
 import './flight-page.css';
@@ -62,6 +64,7 @@ function keep(saved: FlightSaved): void {
 export function FlightPage(): React.JSX.Element {
   const { client } = useAuth();
   const { t, locale } = useI18n();
+  const reader = useReader();
   const navigate = useNavigate();
   const dialect = useGameDialect();
   const { availability, failed, reload } = useAvailabilityRead(dialect);
@@ -97,7 +100,7 @@ export function FlightPage(): React.JSX.Element {
       texts,
       locale,
       dir: localeDir(locale),
-      dialectName: dialectName(dialect),
+      dialectName: dialectName(t, dialect),
       kurdishDir: dialect === 'ckb' ? 'rtl' : 'ltr',
       difficulties,
       bird,
@@ -105,7 +108,7 @@ export function FlightPage(): React.JSX.Element {
       reduceMotion: matchMedia('(prefers-reduced-motion: reduce)').matches,
       insets: { top: 0, bottom: 0 },
     };
-    const rounds = flightRounds((path, body) => client.post(path, body), dialect, locale);
+    const rounds = flightRounds((path, body) => client.post(path, body), dialect, roundLocale(reader, dialect));
     const host: FlightHost = {
       ...rounds,
       save: keep,
@@ -128,7 +131,7 @@ export function FlightPage(): React.JSX.Element {
       gone = true;
       mount?.destroy();
     };
-  }, [bird, client, dialect, difficulties, locale, navigate, t, tries]);
+  }, [bird, client, dialect, difficulties, locale, navigate, reader, t, tries]);
 
   const retry = (): void => {
     setBroken(false);

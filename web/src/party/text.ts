@@ -20,7 +20,7 @@ export const SLIP_KEY: Record<TextSlip | 'repeat', MessageKey | null> = {
 /** A slip in the reader's words, one about letters naming the table's dialect; null for one that needs none. */
 export function slipText(slip: string, t: Translate, dialect: GameDialect): string | null {
   const key = slip in SLIP_KEY ? SLIP_KEY[slip as keyof typeof SLIP_KEY] : null;
-  return key ? t(key, { dialect: dialectName(dialect) }) : null;
+  return key ? t(key, { dialect: dialectName(t, dialect) }) : null;
 }
 
 export function partyTextError(error: ApiError, t: Translate, saysWordKey: MessageKey, dialect: GameDialect): string {

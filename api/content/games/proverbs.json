@@ -2451,6 +2451,2191 @@
         }
       ],
       "notes": "Well attested in Soranî and Kurmancî. The Kurmancî translation given under “ku” is a close rendering; the attested Kurmancî proverb is in “equivalent”. Reviewer: check the reading of بەری ڕۆژ (the sun’s face or light). As recorded in Arabic script: بەرێ روژێ ب بێژنگێ ناگریت (Badînî form in Arabic script, as given on a Kurdish folklore site)."
+    },
+    {
+      "slug": "ckb-ceple-be-yek-dest",
+      "dialect": "ckb",
+      "text": "چەپڵە بە یەک دەست لێ نادرێت.",
+      "themes": [
+        "hard-work",
+        "friendship"
+      ],
+      "tradition": "traditional",
+      "region": null,
+      "variants": [
+        {
+          "text": "چەپڵە بە دەستێک لێ نادرێت.",
+          "dialect": "ckb",
+          "region": null,
+          "note": "Wording quoted in a Jineftin article."
+        },
+        {
+          "text": "چەپڵە بە دەسێک لێ نادرێ.",
+          "dialect": "ckb",
+          "region": null,
+          "note": "Within a longer saying in a Kurdipedia title: بە دو کەس دەکرێ خراپە و چاکە…."
+        }
+      ],
+      "exampleKu": "لانا دەیەوێت بە تەنیا هەموو پۆلەکە پاک بکاتەوە و زۆر ماندوو بووە. باران گسکێک هەڵدەگرێت و دەڵێت: «چەپڵە بە یەک دەست لێ نادرێت. با پێکەوە بیکەین.»",
+      "translations": {
+        "ku": {
+          "translation": "Bi destekî çepik nayên lêdan.",
+          "meaning": "Hin kar bi yek kesî nabin; divê mirov destê xwe bidin hev.",
+          "explanation": "Destek bi tenê çiqas bilive jî, deng jê dernakeve; ji bo çepikan du dest divên. Ev pend ji bo karê hevpar, ji bo alîkariyê û ji bo lihevhatinê tê gotin: divê her du alî bixwazin.",
+          "example": "Lana dixwaze bi tena serê xwe hemû polê paqij bike û pir westiyaye. Baran gêzikekê hildide û dibêje: “Bi destekî çepik nayên lêdan. Ka em bi hev re bikin.”"
+        },
+        "en": {
+          "translation": "You can’t clap with one hand.",
+          "meaning": "Some things only work when people do them together.",
+          "explanation": "One hand can wave as much as it likes, but it makes no sound; clapping takes two. The proverb is used about shared work, about helping each other, and about agreements, which need both sides to want them.",
+          "example": "Lana is trying to clean the whole classroom by herself and is worn out. Baran picks up a broom and says: “You can’t clap with one hand. Let’s do it together.”"
+        },
+        "nl": {
+          "translation": "Met één hand kun je niet klappen.",
+          "meaning": "Sommige dingen lukken alleen als mensen ze samen doen.",
+          "explanation": "Eén hand kan zwaaien zoveel hij wil, maar geluid maakt hij niet; om te klappen heb je er twee nodig. Het spreekwoord gaat over samenwerken, elkaar helpen en afspraken maken: beide kanten moeten het willen.",
+          "example": "Lana probeert in haar eentje het hele klaslokaal schoon te maken en is doodmoe. Baran pakt een bezem en zegt: “Met één hand kun je niet klappen. Laten we het samen doen.”"
+        },
+        "de": {
+          "translation": "Mit einer Hand kann man nicht klatschen.",
+          "meaning": "Manches gelingt nur, wenn man es gemeinsam tut.",
+          "explanation": "Eine Hand allein kann winken, so viel sie will, einen Klang gibt es nicht; zum Klatschen braucht man zwei. Man sagt es, wenn es um gemeinsame Arbeit, um Hilfe oder um eine Einigung geht, die beide Seiten wollen müssen.",
+          "example": "Lana will das ganze Klassenzimmer allein putzen und ist schon ganz erschöpft. Baran nimmt einen Besen und sagt: „Mit einer Hand kann man nicht klatschen. Komm, wir machen es zusammen.“"
+        },
+        "es": {
+          "translation": "Con una sola mano no se puede aplaudir.",
+          "meaning": "Hay cosas que solo salen bien si se hacen entre varios.",
+          "explanation": "Una mano sola puede moverse cuanto quiera, pero no suena; para aplaudir hacen falta dos. Se dice del trabajo compartido, de la ayuda mutua y de los acuerdos, que necesitan que las dos partes quieran.",
+          "example": "Lana intenta limpiar ella sola toda la clase y está agotada. Baran coge una escoba y dice: «Con una sola mano no se puede aplaudir. Vamos a hacerlo juntos»."
+        },
+        "fr": {
+          "translation": "On n’applaudit pas d’une seule main.",
+          "meaning": "Certaines choses ne réussissent que si l’on s’y met à plusieurs.",
+          "explanation": "Une main seule a beau s’agiter, elle ne fait aucun bruit ; pour applaudir, il en faut deux. On le dit à propos du travail partagé, de l’entraide et des accords, que les deux côtés doivent vouloir.",
+          "example": "Lana essaie de nettoyer toute la classe à elle seule et elle n’en peut plus. Baran prend un balai et dit : « On n’applaudit pas d’une seule main. Faisons-le ensemble. »"
+        },
+        "tr": {
+          "translation": "Tek elle alkış tutulmaz.",
+          "meaning": "Bazı işler ancak birlikte yapılınca olur.",
+          "explanation": "Tek el ne kadar sallanırsa sallansın ses çıkarmaz; alkış için iki el gerekir. Ortak işler, yardımlaşma ve iki tarafın da istemesi gereken anlaşmalar için söylenir.",
+          "example": "Lana bütün sınıfı tek başına temizlemeye çalışıyor ve çok yorulmuş. Baran eline bir süpürge alıp diyor ki: “Tek elle alkış tutulmaz. Hadi birlikte yapalım.”",
+          "equivalent": "Bir elin nesi var, iki elin sesi var."
+        },
+        "ar": {
+          "translation": "لا يكونُ التصفيقُ بيدٍ واحدة.",
+          "meaning": "بعض الأعمال لا تتمّ إلا بالتعاون.",
+          "explanation": "اليد الواحدة مهما تحرّكت لا يصدر عنها صوت، فالتصفيق يحتاج إلى يدين. يُقال في العمل المشترك وفي مساعدة الناس بعضهم بعضًا، وفي الاتفاق الذي لا بدّ أن يريده الطرفان.",
+          "example": "تحاول لانا أن تنظّف الصفّ كلّه وحدها وقد تعبت كثيرًا. يأخذ باران مكنسة ويقول: «لا يكون التصفيق بيدٍ واحدة. هيّا نعمل معًا.»",
+          "equivalent": "يدٌ واحدةٌ لا تُصفّق."
+        },
+        "fa": {
+          "translation": "با یک دست نمی‌شود کف زد.",
+          "meaning": "بعضی کارها فقط با همکاری پیش می‌رود.",
+          "explanation": "یک دست هر قدر هم تکان بخورد صدایی از آن درنمی‌آید؛ برای کف زدن دو دست لازم است. این را دربارهٔ کار گروهی، کمک به همدیگر و توافقی می‌گویند که هر دو طرف باید بخواهندش.",
+          "example": "لانا می‌خواهد تنهایی کل کلاس را تمیز کند و حسابی خسته شده. باران جارویی برمی‌دارد و می‌گوید: «با یک دست نمی‌شود کف زد. بیا با هم انجامش بدهیم.»",
+          "equivalent": "یک دست صدا ندارد."
+        }
+      },
+      "sources": [
+        {
+          "title": "پەندی پێشینان",
+          "author": "Wikipedia (Central Kurdish)",
+          "url": "https://ckb.wikipedia.org/wiki/%D9%BE%DB%95%D9%86%D8%AF%DB%8C_%D9%BE%DB%8E%D8%B4%DB%8C%D9%86%D8%A7%D9%86",
+          "note": "Search excerpt only, page not opened: listed as “چەپڵە بە یەک دەست لێ نادرێت”."
+        },
+        {
+          "title": "چەپڵە بە یەک دەست لێ نادرێت",
+          "author": "Kurdipedia",
+          "url": "https://www.kurdipedia.org/default.aspx?q=2011010410182222016&lng=1",
+          "note": "Search excerpt only, page not opened: an entry of its own with this wording as its title, filed under proverbs."
+        },
+        {
+          "title": "بەڕوو حەزی لە کڵاوی زلە",
+          "author": "Jineftin",
+          "url": "https://jineftin.krd/2025/01/07/%D8%A8%DB%95%DA%95%D9%88%D9%88-%D8%AD%DB%95%D8%B2%DB%8C-%D9%84%DB%95-%DA%A9%DA%B5%D8%A7%D9%88%DB%8C-%D8%B2%D9%84%DB%95/",
+          "note": "Search excerpt only, page not opened: the article quotes it as “چەپڵە بە دەستێک لێ نادرێت”."
+        }
+      ],
+      "notes": "Well attested in Soranî. The excerpts give no gloss, so the meaning (it takes two) is the ordinary reading, not a quoted one. Attested from search excerpts; the pages themselves could not be opened, so please check the wording against the sources.",
+      "level": 2
+    },
+    {
+      "slug": "ckb-kes-be-doy-xoy",
+      "dialect": "ckb",
+      "text": "کەس بە دۆی خۆی ناڵێت ترشە.",
+      "themes": [
+        "human-nature",
+        "wisdom"
+      ],
+      "tradition": "traditional",
+      "region": null,
+      "variants": [
+        {
+          "text": "کەس بە دۆی خۆی ناڵێ ترشە.",
+          "dialect": "ckb",
+          "region": null,
+          "note": "Short verb form, in the Kurdwatanee and Lajan titles."
+        }
+      ],
+      "exampleKu": "کاک ئازاد لە بازاڕ هەنگوین دەفرۆشێت و دەڵێت: «هەنگوینی من لە هی هەمووان باشترە!» تارا پێدەکەنێت و بە دایکی دەڵێت: «کەس بە دۆی خۆی ناڵێت ترشە. با سەرەتا تامی بکەین.»",
+      "translations": {
+        "ku": {
+          "translation": "Kes ji dewê xwe re nabêje tirş e.",
+          "meaning": "Mirov kêmasiya tiştê xwe nabêje; her kes yê xwe dipesine.",
+          "explanation": "Dew vexwarineke ji mast e ku li her malê tê çêkirin. Xwediyê wê baş dizane ka tirş e yan na, lê ew vê yekê eşkere nake. Ev pend bi ken ji bo kesê ku tiştê xwe pir dipesine tê gotin.",
+          "example": "Kek Azad li bazarê hingiv difiroşe û dibêje: “Hingivê min ji yê hemûyan çêtir e!” Tara dikene û ji diya xwe re dibêje: “Kes ji dewê xwe re nabêje tirş e. Ka em pêşî tam bikin.”"
+        },
+        "en": {
+          "translation": "Nobody calls their own buttermilk sour.",
+          "meaning": "People rarely admit the faults of what is theirs.",
+          "explanation": "The drink is do, yoghurt thinned with water, made in every Kurdish home. Its maker knows very well when it has turned sour, but will not be the one to say so. The proverb is said with a smile about someone praising their own goods, work or family.",
+          "example": "Azad sells honey at the market and calls out: “My honey is better than anyone’s!” Tara laughs and tells her mother: “Nobody calls their own buttermilk sour. Let’s taste it first.”",
+          "equivalent": "Every cook praises his own broth."
+        },
+        "nl": {
+          "translation": "Niemand noemt zijn eigen karnemelk zuur.",
+          "meaning": "Mensen geven zelden toe wat er mankeert aan iets van henzelf.",
+          "explanation": "Het gaat om do, een drank van yoghurt en water die in elk Koerdisch huis wordt gemaakt. Wie hem maakt weet best wanneer hij zuur is, maar zal het niet zelf zeggen. Je zegt dit met een glimlach over iemand die zijn eigen waar, werk of familie ophemelt.",
+          "example": "Azad verkoopt honing op de markt en roept: “Mijn honing is beter dan die van wie dan ook!” Tara lacht en zegt tegen haar moeder: “Niemand noemt zijn eigen karnemelk zuur. Laten we eerst proeven.”"
+        },
+        "de": {
+          "translation": "Niemand nennt seine eigene Buttermilch sauer.",
+          "meaning": "Die Fehler der eigenen Sachen gibt man selten zu.",
+          "explanation": "Gemeint ist Do, ein Getränk aus Joghurt und Wasser, das in jedem kurdischen Haus gemacht wird. Wer es zubereitet, weiß genau, wann es sauer ist, sagt es aber nicht. Man sagt es schmunzelnd über jemanden, der seine Ware, seine Arbeit oder seine Familie lobt.",
+          "example": "Azad verkauft auf dem Markt Honig und ruft: „Mein Honig ist besser als jeder andere!“ Tara lacht und sagt zu ihrer Mutter: „Niemand nennt seine eigene Buttermilch sauer. Lass uns erst probieren.“",
+          "equivalent": "Jeder Krämer lobt seine Ware."
+        },
+        "es": {
+          "translation": "Nadie dice que su propio yogur esté agrio.",
+          "meaning": "A la gente le cuesta reconocer los defectos de lo suyo.",
+          "explanation": "El original habla del do, una bebida de yogur y agua que se prepara en todas las casas kurdas. Quien la hace sabe muy bien cuándo está agria, pero no será él quien lo diga. Se dice con una sonrisa de quien alaba su mercancía, su trabajo o su familia.",
+          "example": "Azad vende miel en el mercado y grita: «¡Mi miel es mejor que la de nadie!». Tara se ríe y le dice a su madre: «Nadie dice que su propio yogur esté agrio. Vamos a probarla primero».",
+          "equivalent": "Cada ollero alaba su puchero."
+        },
+        "fr": {
+          "translation": "Personne ne dit que son propre petit-lait est aigre.",
+          "meaning": "On reconnaît rarement les défauts de ce qui est à soi.",
+          "explanation": "Il s’agit du do, une boisson de yaourt et d’eau que l’on prépare dans toutes les maisons kurdes. Celui qui la fait sait très bien quand elle a tourné, mais ce n’est pas lui qui le dira. On le dit en souriant de quelqu’un qui vante sa marchandise, son travail ou sa famille.",
+          "example": "Azad vend du miel au marché et crie : « Mon miel est meilleur que tous les autres ! » Tara rit et dit à sa mère : « Personne ne dit que son propre petit-lait est aigre. Goûtons d’abord. »"
+        },
+        "tr": {
+          "translation": "Kimse kendi ayranına ekşi demez.",
+          "meaning": "İnsan kendi malının kusurunu kolay kolay söylemez.",
+          "explanation": "Ayran her Kürt evinde yapılır. Yapan kişi ayranının ekşidiğini pekâlâ bilir ama bunu kendisi söylemez. Malını, işini ya da ailesini öven biri için gülümseyerek söylenir.",
+          "example": "Azad pazarda bal satıyor ve bağırıyor: “Benim balım herkesinkinden iyi!” Tara gülüp annesine diyor ki: “Kimse kendi ayranına ekşi demez. Önce bir tadına bakalım.”",
+          "equivalent": "Kimse ayranım ekşi demez."
+        },
+        "ar": {
+          "translation": "لا أحدَ يقول عن لبنه إنّه حامض.",
+          "meaning": "قلّما يعترف الإنسان بعيبِ ما يملكه.",
+          "explanation": "المقصود بالكردية «الدو»، وهو شراب من اللبن والماء يُصنع في كل بيت كردي. صاحبه يعرف جيدًا متى يحمُض، لكنه لا يقول ذلك بنفسه. يُقال بابتسامة عمّن يمدح بضاعته أو عمله أو أهله.",
+          "example": "يبيع آزاد العسل في السوق وينادي: «عسلي أفضل من عسل الجميع!» تضحك تارا وتقول لأمها: «لا أحد يقول عن لبنه إنّه حامض. لنتذوّقه أولًا.»",
+          "equivalent": "ما حدا بيقول عن زيته عكر."
+        },
+        "fa": {
+          "translation": "هیچ‌کس نمی‌گوید دوغ خودم ترش است.",
+          "meaning": "آدم معمولاً عیب چیزی را که مال خودش است به زبان نمی‌آورد.",
+          "explanation": "دوغ در همهٔ خانه‌های کردی پیدا می‌شود. کسی که درستش کرده خوب می‌داند کی ترش شده، ولی خودش این را نمی‌گوید. این مثل را با لبخند دربارهٔ کسی می‌گویند که از جنس، کار یا خانوادهٔ خودش تعریف می‌کند.",
+          "example": "آزاد در بازار عسل می‌فروشد و داد می‌زند: «عسل من از مال همه بهتر است!» تارا می‌خندد و به مادرش می‌گوید: «هیچ‌کس نمی‌گوید دوغ خودم ترش است. بیا اول بچشیم.»",
+          "equivalent": "هیچ بقالی نمی‌گوید ماست من ترش است."
+        }
+      },
+      "sources": [
+        {
+          "title": "پەندی پێشینان",
+          "author": "Wikipedia (Central Kurdish)",
+          "url": "https://ckb.wikipedia.org/wiki/%D9%BE%DB%95%D9%86%D8%AF%DB%8C_%D9%BE%DB%8E%D8%B4%DB%8C%D9%86%D8%A7%D9%86",
+          "note": "Search excerpt only, page not opened: listed as “کەس بە دۆی خۆی ناڵێت ترشە”."
+        },
+        {
+          "title": "212 پەندی پێشینیانی کوردی",
+          "author": "Rojî Kurd",
+          "url": "https://www.rojikurd.net/212-%D9%BE%DB%95%D9%86%D8%AF%DB%8C-%D9%BE%DB%8E%D8%B4%DB%8C%D9%86%DB%8C%D8%A7%D9%86%DB%8C-%DA%A9%D9%88%D8%B1%D8%AF%DB%8C/",
+          "note": "Search excerpt only, page not opened: listed as “که‌س به‌ دۆی خۆی ناڵێت ترشه”."
+        },
+        {
+          "title": "کەس بە دۆی خۆی ناڵێ ترشە",
+          "author": "Kurdwatanee",
+          "url": "https://www.kurdwatanee.org/post/20688/%DA%A9%DB%95%D8%B3-%D8%A8%DB%95-%D8%AF%DB%86%DB%8C-%D8%AE%DB%86%DB%8C-%D9%86%D8%A7%DA%B5%DB%8E-%D8%AA%D8%B1%D8%B4%DB%95",
+          "note": "Search excerpt only, page not opened: glossed “کەس شتى خۆى بەخراپ نیشان نادات”, nobody shows their own things as bad."
+        },
+        {
+          "title": "کەس بە دۆی خۆی ناڵێ ترشە!",
+          "author": "Lajan",
+          "url": "https://lajan.ir/post/%DA%A9%DB%95%D8%B3-%D8%A8%DB%95-%D8%AF%DB%86%DB%8C-%D8%AE%DB%86%DB%8C-%D9%86%D8%A7%DA%B5%DB%8E-%D8%AA%D8%B1%D8%B4%DB%95",
+          "note": "Search excerpt only, page not opened: the post’s title is the proverb with the short verb “ناڵێ”."
+        }
+      ],
+      "notes": "Well attested in Soranî, with a published gloss. دۆ (yoghurt drink) is given as buttermilk, petit-lait, ayran or yoghurt, whichever a reader of each language will know. Neighbouring languages have close counterparts. Attested from search excerpts; the pages themselves could not be opened, so please check the wording against the sources.",
+      "level": 2
+    },
+    {
+      "slug": "ckb-be-qed-berekey-xot",
+      "dialect": "ckb",
+      "text": "بە قەد بەڕەکەی خۆت قاچ ڕاکێشە.",
+      "themes": [
+        "wisdom",
+        "life-experience"
+      ],
+      "tradition": "traditional",
+      "region": null,
+      "variants": [
+        {
+          "text": "لە قەدەر بەڕەی خۆت پێ ڕاکێشە.",
+          "dialect": "ckb",
+          "region": null,
+          "note": "Wording given by Lajan."
+        },
+        {
+          "text": "بە قەد بەڕەی خۆت پێ ڕابکێشە.",
+          "dialect": "ckb",
+          "region": null,
+          "note": "Used in verse by Mela Xefûrî Debbaxî; the excerpt spells it پی."
+        }
+      ],
+      "exampleKu": "کاروان دەیەوێت بە قەرز مۆبایلێکی زۆر گران بکڕێت. باوکی دەڵێت: «کوڕم، بە قەد بەڕەکەی خۆت قاچ ڕاکێشە. یەکێکی هەرزانتریش هەمان کار دەکات.»",
+      "translations": {
+        "ku": {
+          "translation": "Lingê xwe li gorî bera xwe dirêj bike.",
+          "meaning": "Li gorî pere û derfetên xwe bijî.",
+          "explanation": "Ber xaliyeke tevnkirî ye ku mirov li ser rûdine û radizê. Ger tu lingê xwe ji berê dirêjtir bikî, ew ê li ser erda sar bimîne. Ev pend ji kesê ku ji derfetên xwe zêdetir xerc dike yan plan dike re tê gotin.",
+          "example": "Karwan dixwaze bi deyn telefoneke pir biha bikire. Bavê wî dibêje: “Kurê min, lingê xwe li gorî bera xwe dirêj bike. Yeke erzantir jî heman karî dike.”"
+        },
+        "en": {
+          "translation": "Stretch your legs only as far as your rug.",
+          "meaning": "Live within your means.",
+          "explanation": "The rug is a bere, a woven mat for sitting and sleeping on. Stretch out further than it reaches and your feet end up on the cold floor. It is said to someone who spends or plans beyond what they can afford.",
+          "example": "Karwan wants to buy a very expensive phone on credit. His father says: “Son, stretch your legs only as far as your rug. A cheaper one does the same job.”",
+          "equivalent": "Cut your coat according to your cloth."
+        },
+        "nl": {
+          "translation": "Strek je benen niet verder uit dan je kleed lang is.",
+          "meaning": "Leef naar wat je hebt.",
+          "explanation": "Het kleed is een bere, een geweven mat om op te zitten en te slapen. Strek je je verder uit, dan liggen je voeten op de koude vloer. Je zegt het tegen iemand die meer uitgeeft of plant dan hij zich kan veroorloven.",
+          "example": "Karwan wil op afbetaling een peperdure telefoon kopen. Zijn vader zegt: “Jongen, strek je benen niet verder uit dan je kleed lang is. Een goedkopere doet hetzelfde.”",
+          "equivalent": "Zet de tering naar de nering."
+        },
+        "de": {
+          "translation": "Streck die Beine nur so weit aus, wie dein Teppich reicht.",
+          "meaning": "Lebe nicht über deine Verhältnisse.",
+          "explanation": "Gemeint ist die Bere, ein gewebter Teppich, auf dem man sitzt und schläft. Wer sich weiter ausstreckt, liegt mit den Füßen auf dem kalten Boden. Man sagt es zu jemandem, der mehr ausgibt oder plant, als er sich leisten kann.",
+          "example": "Karwan will sich auf Raten ein sehr teures Handy kaufen. Sein Vater sagt: „Junge, streck die Beine nur so weit aus, wie dein Teppich reicht. Ein billigeres tut es auch.“",
+          "equivalent": "Man muss sich nach der Decke strecken."
+        },
+        "es": {
+          "translation": "Estira las piernas solo hasta donde llegue tu alfombra.",
+          "meaning": "Vive de acuerdo con lo que tienes.",
+          "explanation": "La alfombra es una bere, una estera tejida para sentarse y dormir. Si te estiras más allá, los pies acaban en el suelo frío. Se le dice a quien gasta o hace planes por encima de sus posibilidades.",
+          "example": "Karwan quiere comprarse a plazos un móvil carísimo. Su padre le dice: «Hijo, estira las piernas solo hasta donde llegue tu alfombra. Uno más barato hace lo mismo».",
+          "equivalent": "Nadie tienda más la pierna de cuanto fuere larga la sábana."
+        },
+        "fr": {
+          "translation": "N’étends pas tes jambes plus loin que ton tapis.",
+          "meaning": "Il faut vivre selon ses moyens.",
+          "explanation": "Le tapis est une bere, une natte tissée sur laquelle on s’assoit et on dort. Si l’on s’étend au-delà, les pieds se retrouvent sur le sol froid. On le dit à quelqu’un qui dépense ou fait des projets au-dessus de ses moyens.",
+          "example": "Karwan veut acheter à crédit un téléphone très cher. Son père lui dit : « Mon fils, n’étends pas tes jambes plus loin que ton tapis. Un modèle moins cher fait la même chose. »"
+        },
+        "tr": {
+          "translation": "Ayağını kendi kilimin kadar uzat.",
+          "meaning": "Gelirine ve imkânına göre yaşa.",
+          "explanation": "Buradaki kilim, üstünde oturulan ve uyunan dokuma yaygıdır. Ondan öteye uzanırsan ayakların soğuk yerde kalır. Gücünün üstünde harcayan ya da plan yapan birine söylenir.",
+          "example": "Karwan taksitle çok pahalı bir telefon almak istiyor. Babası diyor ki: “Oğlum, ayağını kendi kilimin kadar uzat. Daha ucuzu da aynı işi görür.”",
+          "equivalent": "Ayağını yorganına göre uzat."
+        },
+        "ar": {
+          "translation": "مُدَّ رجليك على قدر بساطك.",
+          "meaning": "عِشْ في حدود إمكاناتك.",
+          "explanation": "البساط هنا نسيج يُجلَس عليه ويُنام. فإن مددتَ رجليك أبعد منه بقيت قدماك على الأرض الباردة. يُقال لمن ينفق أو يخطّط بما يفوق قدرته.",
+          "example": "يريد كاروان أن يشتري هاتفًا باهظ الثمن بالتقسيط. يقول أبوه: «يا بنيّ، مُدَّ رجليك على قدر بساطك. الهاتف الأرخص يؤدّي العمل نفسه.»",
+          "equivalent": "على قدر لحافك مُدَّ رجليك."
+        },
+        "fa": {
+          "translation": "پایت را به اندازهٔ زیرانداز خودت دراز کن.",
+          "meaning": "به اندازهٔ دخل و توانت زندگی کن.",
+          "explanation": "منظور زیرانداز بافته‌ای است که رویش می‌نشینند و می‌خوابند. اگر بیشتر از آن دراز بکشی، پاهایت روی زمین سرد می‌ماند. این را به کسی می‌گویند که بیشتر از توانش خرج می‌کند یا نقشه می‌کشد.",
+          "example": "کاروان می‌خواهد یک گوشی خیلی گران را قسطی بخرد. پدرش می‌گوید: «پسرم، پایت را به اندازهٔ زیرانداز خودت دراز کن. ارزان‌ترش هم همین کار را می‌کند.»",
+          "equivalent": "پایت را به اندازهٔ گلیمت دراز کن."
+        }
+      },
+      "sources": [
+        {
+          "title": "پەندی پێشینان",
+          "author": "Wikipedia (Central Kurdish)",
+          "url": "https://ckb.wikipedia.org/wiki/%D9%BE%DB%95%D9%86%D8%AF%DB%8C_%D9%BE%DB%8E%D8%B4%DB%8C%D9%86%D8%A7%D9%86",
+          "note": "Search excerpt only, page not opened: listed as “بە قەد بەڕەکەی خۆت قاچ ڕاکێشە”."
+        },
+        {
+          "title": "212 پەندی پێشینیانی کوردی",
+          "author": "Rojî Kurd",
+          "url": "https://www.rojikurd.net/212-%D9%BE%DB%95%D9%86%D8%AF%DB%8C-%D9%BE%DB%8E%D8%B4%DB%8C%D9%86%DB%8C%D8%A7%D9%86%DB%8C-%DA%A9%D9%88%D8%B1%D8%AF%DB%8C/",
+          "note": "Search excerpt only, page not opened: listed as “به‌ قه‌د به‌ڕه‌که‌ی خۆت قاچ ڕاکێشه‌”."
+        },
+        {
+          "title": "لە قەدەر بەڕەی خۆت پێ ڕاکێشە!",
+          "author": "Lajan",
+          "url": "https://lajan.ir/post/%D9%84%DB%95-%D9%82%DB%95%D8%AF%DB%95%D8%B1-%D8%A8%DB%95%DA%95%DB%95%DB%8C-%D8%AE%DB%86%D8%AA-%D9%BE%DB%8E-%DA%95%D8%A7%DA%A9%DB%8E%D8%B4%DB%95",
+          "note": "Search excerpt only, page not opened: given as a proverb of the elders (پەندی پێشینیان) in the wording of the title."
+        },
+        {
+          "title": "پەندی پێشینیان ١",
+          "author": "Mela Xefûrî Debbaxî (Vejin edition)",
+          "url": "https://books.vejin.net/ck/text/10806",
+          "note": "Search excerpt only, page not opened: used in verse as “بە قەد بەڕەی خۆت پی ڕابکێشە”."
+        }
+      ],
+      "notes": "Well attested in Soranî in several wordings. The meaning (live within your means) comes from a short gloss seen in the search results. Persian, Turkish and Arabic have the same image with a rug or a quilt. Attested from search excerpts; the pages themselves could not be opened, so please check the wording against the sources.",
+      "level": 3
+    },
+    {
+      "slug": "ckb-dost-ewe-ye-emgirene",
+      "dialect": "ckb",
+      "text": "دۆست ئەوەیە ئەمگرێنێ، دوژمن ئەوەیە ئەمکەنێنێ.",
+      "themes": [
+        "friendship",
+        "trust"
+      ],
+      "tradition": "traditional",
+      "region": null,
+      "variants": [
+        {
+          "text": "دۆست ئەوەی ئەمگرێنێ، دوژمن ئەوەیە ئەمکەنێنێ.",
+          "dialect": "ckb",
+          "region": null,
+          "note": "Spelling of the Kurdipedia title, with ئەوەی in the first half."
+        },
+        {
+          "text": "ئەوەی دەتگرێنێت دۆستە، ئەوەی کە پێت پێ ئەکەنێ دوژمنتە.",
+          "dialect": "ckb",
+          "region": null,
+          "note": "Quoted from Sheikh Muhammad Khal’s collection: the one who makes you cry is a friend, the one who laughs at you is your enemy."
+        }
+      ],
+      "exampleKu": "تارا چیرۆکێکی نووسیوە. هەموو دەڵێن زۆر جوانە، تەنیا هانا هەڵەکانی پێ دەڵێت و تارا دڵی دەشکێت. داپیری دەڵێت: «دۆست ئەوەیە ئەمگرێنێ، دوژمن ئەوەیە ئەمکەنێنێ. هانا دۆستی ڕاستەقینەتە.»",
+      "translations": {
+        "ku": {
+          "translation": "Dost ew e ku min digirîne, dijmin ew e ku min dikenîne.",
+          "meaning": "Dostê rast rastiya tal ji te re dibêje; yê ku tenê te xweş dike, dibe ku qenciya te nexwaze.",
+          "explanation": "Dost şaşiyên te di rûyê te de dibêje, her çend dilê te bişkê jî. Yê din li şaşiyên te dikene û te dipesine, û tu di şaşiya xwe de dimînî. Ev pend tê gotin gava rexneya hevalekî li mirov giran tê.",
+          "example": "Tarayê çîrokek nivîsiye. Hemû dibêjin pir xweş e, tenê Hana şaşiyên wê ji wê re dibêje û dilê Tarayê dişkê. Dapîra wê dibêje: “Dost ew e ku min digirîne, dijmin ew e ku min dikenîne. Hana dosta te ya rast e.”"
+        },
+        "en": {
+          "translation": "A friend is the one who makes me cry; an enemy is the one who makes me laugh.",
+          "meaning": "A true friend tells you the hard truth; flattery may come from someone who wishes you no good.",
+          "explanation": "A friend points out your mistakes to your face, even if it hurts. The other laughs along and praises you, and leaves you in your error. People say it when a friend’s criticism stings.",
+          "example": "Tara has written a story. Everyone says it is lovely; only Hana tells her what is wrong with it, and Tara is hurt. Her grandmother says: “A friend is the one who makes me cry; an enemy is the one who makes me laugh. Hana is your true friend.”",
+          "equivalent": "Faithful are the wounds of a friend."
+        },
+        "nl": {
+          "translation": "Een vriend is wie mij laat huilen, een vijand is wie mij laat lachen.",
+          "meaning": "Een echte vriend vertelt je de harde waarheid; vleierij kan komen van iemand die het niet goed met je meent.",
+          "explanation": "Een vriend zegt je recht in je gezicht wat je fout doet, ook als dat pijn doet. De ander lacht mee, prijst je en laat je in je fout zitten. Men zegt het als kritiek van een vriend hard aankomt.",
+          "example": "Tara heeft een verhaal geschreven. Iedereen vindt het prachtig; alleen Hana vertelt wat er niet klopt, en Tara is gekwetst. Haar oma zegt: “Een vriend is wie mij laat huilen, een vijand is wie mij laat lachen. Hana is je echte vriendin.”"
+        },
+        "de": {
+          "translation": "Freund ist, wer mich zum Weinen bringt, Feind ist, wer mich zum Lachen bringt.",
+          "meaning": "Ein wahrer Freund sagt dir die bittere Wahrheit; Schmeichelei kann von jemandem kommen, der es nicht gut meint.",
+          "explanation": "Ein Freund sagt dir deine Fehler ins Gesicht, auch wenn es wehtut. Der andere lacht mit, lobt dich und lässt dich in deinem Irrtum. Man sagt es, wenn die Kritik eines Freundes schmerzt.",
+          "example": "Tara hat eine Geschichte geschrieben. Alle finden sie wunderschön, nur Hana sagt ihr, was nicht stimmt, und Tara ist gekränkt. Ihre Oma sagt: „Freund ist, wer mich zum Weinen bringt, Feind ist, wer mich zum Lachen bringt. Hana ist deine wahre Freundin.“"
+        },
+        "es": {
+          "translation": "Amigo es quien me hace llorar; enemigo, quien me hace reír.",
+          "meaning": "El amigo de verdad te dice la verdad aunque duela; el halago puede venir de quien no te quiere bien.",
+          "explanation": "El amigo te dice tus errores a la cara, aunque te duela. El otro te ríe las gracias, te alaba y te deja en el error. Se dice cuando la crítica de un amigo sienta mal.",
+          "example": "Tara ha escrito un cuento. Todos le dicen que es precioso; solo Hana le señala los fallos, y Tara se ofende. Su abuela le dice: «Amigo es quien me hace llorar; enemigo, quien me hace reír. Hana es tu amiga de verdad».",
+          "equivalent": "Quien bien te quiere te hará llorar."
+        },
+        "fr": {
+          "translation": "L’ami est celui qui me fait pleurer, l’ennemi celui qui me fait rire.",
+          "meaning": "Un vrai ami dit la vérité, même dure ; la flatterie peut venir de quelqu’un qui ne vous veut pas de bien.",
+          "explanation": "Un ami vous dit vos erreurs en face, même si cela fait mal. L’autre rit avec vous, vous félicite et vous laisse dans l’erreur. On le dit quand la critique d’un ami blesse.",
+          "example": "Tara a écrit une histoire. Tout le monde la trouve très belle ; seule Hana lui dit ce qui ne va pas, et Tara est vexée. Sa grand-mère lui dit : « L’ami est celui qui me fait pleurer, l’ennemi celui qui me fait rire. Hana est ta vraie amie. »"
+        },
+        "tr": {
+          "translation": "Dost beni ağlatandır, düşman beni güldürendir.",
+          "meaning": "Gerçek dost acı da olsa doğruyu söyler; övgü, iyiliğini istemeyen birinden de gelebilir.",
+          "explanation": "Dost, canını yaksa bile yanlışını yüzüne söyler. Öteki seninle güler, seni över ve seni yanlışınla baş başa bırakır. Bir arkadaşın eleştirisi insana ağır geldiğinde söylenir.",
+          "example": "Tara bir öykü yazmış. Herkes çok güzel olduğunu söylüyor; yalnızca Hana yanlışlarını söylüyor ve Tara kırılıyor. Babaannesi diyor ki: “Dost beni ağlatandır, düşman beni güldürendir. Hana senin gerçek dostun.”",
+          "equivalent": "Dost acı söyler."
+        },
+        "ar": {
+          "translation": "الصديقُ مَن يُبكيني، والعدوُّ مَن يُضحكني.",
+          "meaning": "الصديق الحقّ يصارحك وإن آلمك، أمّا المديح فقد يأتي ممّن لا يريد لك الخير.",
+          "explanation": "الصديق يقول لك أخطاءك في وجهك ولو أوجعك ذلك. أمّا الآخر فيضحك معك ويمدحك ويتركك في خطئك. يُقال حين يثقل على المرء نقدُ صديقه.",
+          "example": "كتبت تارا قصة. يقول الجميع إنها جميلة جدًا، وحدها هانا تخبرها بأخطائها فتنزعج تارا. تقول جدّتها: «الصديق من يُبكيني، والعدوّ من يُضحكني. هانا صديقتك الحقيقية.»",
+          "equivalent": "صديقُك مَن صَدَقَك لا مَن صدَّقَك."
+        },
+        "fa": {
+          "translation": "دوست کسی است که مرا می‌گریاند، دشمن کسی است که مرا می‌خنداند.",
+          "meaning": "دوست واقعی حقیقت تلخ را به آدم می‌گوید؛ تعریف و تمجید شاید از کسی باشد که خیر آدم را نمی‌خواهد.",
+          "explanation": "دوست اشتباه آدم را رو در رو می‌گوید، حتی اگر ناراحت‌کننده باشد. آن دیگری همراه آدم می‌خندد و تعریف می‌کند و او را در اشتباهش باقی می‌گذارد. این را وقتی می‌گویند که انتقاد دوستی به دل آدم سنگین آمده باشد.",
+          "example": "تارا داستانی نوشته. همه می‌گویند خیلی قشنگ است؛ فقط هانا ایرادهایش را می‌گوید و تارا دلخور می‌شود. مادربزرگش می‌گوید: «دوست کسی است که مرا می‌گریاند، دشمن کسی است که مرا می‌خنداند. هانا دوست واقعی توست.»"
+        }
+      },
+      "sources": [
+        {
+          "title": "دۆست ئەوەی ئەمگرێنێ، دوژمن ئەوەیە ئەمکەنێنێ",
+          "author": "Kurdipedia",
+          "url": "https://kurdipedia.org/default.aspx/files/relatedfiles/2014/76489/default.aspx?q=20230605231545496465&lng=1",
+          "note": "Search excerpt only, page not opened: an entry of its own; glossed “دۆست هەڵەکانی ژیانم پێدەڵێت بەڵام دوژمن بە هەڵەکانم لەکەدارم دەکەن”, and referring to Sheikh Muhammad Khal’s book of proverbs."
+        },
+        {
+          "title": "پەندی پێشینان",
+          "author": "Sheikh Muhammad Khal (khal.chyadost.net edition)",
+          "url": "https://khal.chyadost.net/pends.php?w=&p=42",
+          "note": "Search excerpt only, page not opened: gives the same line beside “ئەوەی دەتگرێنێت دۆستە، ئەوەی کە پێت پێ ئەکەنێ دوژمنتە”."
+        }
+      ],
+      "notes": "Both sources go back to Sheikh Muhammad Khal’s collection. The Kurdipedia title has “ئەوەی” in the first half; “ئەوەیە” in both halves is used here because the sentence needs the verb. Please confirm that spelling. ئەمـ (standard دەمـ) is the Silêmanî form. Attested from search excerpts; the pages themselves could not be opened, so please check the wording against the sources.",
+      "level": 4
+    },
+    {
+      "slug": "ckb-ta-xot-dost-nebi",
+      "dialect": "ckb",
+      "text": "تا خۆت دۆست نەبی، کەس نابێ بە دۆست.",
+      "themes": [
+        "friendship",
+        "human-nature"
+      ],
+      "tradition": "traditional",
+      "region": null,
+      "variants": [
+        {
+          "text": "تا خۆت دۆست نەبی، کەس نابێ بە دۆست، چەپڵە لێ نادرێ بە تەنها یەک دەست.",
+          "dialect": "ckb",
+          "region": null,
+          "note": "Longer rhymed form in the Xelk list."
+        }
+      ],
+      "exampleKu": "سۆران لە قوتابخانەی نوێ بە تەنیا دانیشتووە و دەڵێت کەس قسەی لەگەڵ ناکات. خوشکی دەڵێت: «تا خۆت دۆست نەبی، کەس نابێ بە دۆست. بڕۆ، سڵاویان لێ بکە.»",
+      "translations": {
+        "ku": {
+          "translation": "Heta tu bi xwe nebî dost, kes nabe dost.",
+          "meaning": "Yê ku dostaniyê dixwaze, divê ew bi xwe dest pê bike.",
+          "explanation": "Dostanî bi bendemayînê nayê: divê mirov pêşî silavê bide, guhdarî bike û alîkariyê bike. Ev pend ji kesê ku gazinan dike ku hevalên wî tune ne, lê gavekê navêje re tê gotin.",
+          "example": "Soran li dibistana nû bi tenê rûniştiye û dibêje ku kes pê re naaxive. Xwişka wî dibêje: “Heta tu bi xwe nebî dost, kes nabe dost. Here, silavê bide wan.”"
+        },
+        "en": {
+          "translation": "Until you are a friend yourself, no one will become your friend.",
+          "meaning": "Whoever wants friendship has to offer it first.",
+          "explanation": "Friendship does not come to those who only wait for it: someone has to say hello first, listen and lend a hand. It is said to a person who complains of having no friends but never takes the first step.",
+          "example": "Soran sits alone at his new school and says nobody talks to him. His sister says: “Until you are a friend yourself, no one will become your friend. Go and say hello.”"
+        },
+        "nl": {
+          "translation": "Zolang je zelf geen vriend bent, wordt niemand jouw vriend.",
+          "meaning": "Wie vriendschap wil, moet die eerst zelf geven.",
+          "explanation": "Vriendschap komt niet naar wie alleen maar wacht: iemand moet als eerste groeten, luisteren en een handje helpen. Je zegt het tegen iemand die klaagt dat hij geen vrienden heeft, maar nooit de eerste stap zet.",
+          "example": "Soran zit alleen op zijn nieuwe school en zegt dat niemand met hem praat. Zijn zus zegt: “Zolang je zelf geen vriend bent, wordt niemand jouw vriend. Ga ze maar gedag zeggen.”"
+        },
+        "de": {
+          "translation": "Solange du selbst kein Freund bist, wird niemand dein Freund.",
+          "meaning": "Wer Freundschaft will, muss sie zuerst selbst schenken.",
+          "explanation": "Freundschaft kommt nicht zu dem, der nur wartet: Einer muss als Erster grüßen, zuhören und mit anpacken. Man sagt es zu jemandem, der klagt, er habe keine Freunde, aber nie den ersten Schritt macht.",
+          "example": "Soran sitzt an seiner neuen Schule allein da und sagt, niemand rede mit ihm. Seine Schwester sagt: „Solange du selbst kein Freund bist, wird niemand dein Freund. Geh hin und sag Hallo.“"
+        },
+        "es": {
+          "translation": "Mientras tú no seas amigo, nadie será tu amigo.",
+          "meaning": "Quien quiere amistad tiene que ofrecerla primero.",
+          "explanation": "La amistad no llega a quien solo espera: alguien tiene que saludar primero, escuchar y echar una mano. Se le dice a quien se queja de no tener amigos pero nunca da el primer paso.",
+          "example": "Soran está solo en su colegio nuevo y dice que nadie habla con él. Su hermana le dice: «Mientras tú no seas amigo, nadie será tu amigo. Ve a saludarlos»."
+        },
+        "fr": {
+          "translation": "Tant que tu n’es pas toi-même un ami, personne ne devient ton ami.",
+          "meaning": "Qui veut de l’amitié doit d’abord en donner.",
+          "explanation": "L’amitié ne vient pas à celui qui attend : il faut que quelqu’un dise bonjour le premier, écoute et donne un coup de main. On le dit à une personne qui se plaint de n’avoir pas d’amis mais ne fait jamais le premier pas.",
+          "example": "Soran est assis tout seul dans sa nouvelle école et dit que personne ne lui parle. Sa sœur lui dit : « Tant que tu n’es pas toi-même un ami, personne ne devient ton ami. Va leur dire bonjour. »"
+        },
+        "tr": {
+          "translation": "Sen dost olmadıkça kimse sana dost olmaz.",
+          "meaning": "Dostluk isteyen önce kendisi dostluk göstermelidir.",
+          "explanation": "Dostluk yalnızca bekleyene gelmez: birinin önce selam vermesi, dinlemesi, yardım eli uzatması gerekir. Hiç arkadaşı olmadığından yakınan ama ilk adımı atmayan kişiye söylenir.",
+          "example": "Soran yeni okulunda tek başına oturuyor ve kimsenin onunla konuşmadığını söylüyor. Ablası diyor ki: “Sen dost olmadıkça kimse sana dost olmaz. Git, bir selam ver.”"
+        },
+        "ar": {
+          "translation": "ما لم تكن أنت صديقًا، فلن يصير أحدٌ صديقَك.",
+          "meaning": "من أراد الصداقة فليبدأ هو بها.",
+          "explanation": "الصداقة لا تأتي إلى من ينتظر فقط، فلا بدّ أن يبدأ أحدٌ بالسلام وأن يُصغي ويمدّ يد العون. يُقال لمن يشكو أنه بلا أصدقاء لكنه لا يخطو الخطوة الأولى.",
+          "example": "يجلس سوران وحده في مدرسته الجديدة ويقول إن أحدًا لا يكلّمه. تقول أخته: «ما لم تكن أنت صديقًا، فلن يصير أحدٌ صديقَك. اذهب وسلّم عليهم.»"
+        },
+        "fa": {
+          "translation": "تا خودت دوست نباشی، کسی دوستت نمی‌شود.",
+          "meaning": "هر کس دوستی می‌خواهد، باید اول خودش دوستی کند.",
+          "explanation": "دوستی سراغ کسی که فقط منتظر نشسته نمی‌آید؛ یکی باید اول سلام کند، گوش بدهد و کمکی بکند. این را به کسی می‌گویند که گله دارد دوستی ندارد، ولی خودش هیچ‌وقت قدم اول را برنمی‌دارد.",
+          "example": "سوران در مدرسهٔ جدیدش تنها نشسته و می‌گوید هیچ‌کس با او حرف نمی‌زند. خواهرش می‌گوید: «تا خودت دوست نباشی، کسی دوستت نمی‌شود. برو سلام کن.»"
+        }
+      },
+      "sources": [
+        {
+          "title": "پەندی پێشینان",
+          "author": "Wikipedia (Central Kurdish)",
+          "url": "https://ckb.wikipedia.org/wiki/%D9%BE%DB%95%D9%86%D8%AF%DB%8C_%D9%BE%DB%8E%D8%B4%DB%8C%D9%86%D8%A7%D9%86",
+          "note": "Search excerpt only, page not opened: listed among the examples, beginning “تا خۆت دۆست نەبی”."
+        },
+        {
+          "title": "پەندی پێشینیان",
+          "author": "peshmergekan.com",
+          "url": "https://peshmergekan.com/?p=36703",
+          "note": "Search excerpt only, page not opened: listed as “تاخۆت دۆست نەبی، کەس نابێ بەدۆست”."
+        },
+        {
+          "title": "١٥٠ پەندی پێشینانی کوردی",
+          "author": "Xelk media",
+          "url": "https://2019.xelk.org/111136/",
+          "note": "Search excerpt only, page not opened: listed as “تاخۆت دۆست نەبی، کەس نابێ بەدۆست، چەپڵە لێ نادرێ بە تەنھا یەک دەست”."
+        },
+        {
+          "title": "لە ڕووی جیهاندا، تۆ وەرە پاک بە",
+          "author": "Pîremêrd, Pendekanî Pîremêrd (Allekok edition)",
+          "url": "https://allekok.ir/poet:38/book:9/poem:5",
+          "note": "Search excerpt only, page not opened: the line is part of this poem; the edition refers to the newspaper Jiyan, no. 327."
+        }
+      ],
+      "notes": "Listed as a traditional proverb in several collections, but the line also stands in a poem by Pîremêrd, who put proverbs into verse, so this rhymed wording may be his. The meaning (offer friendship first) is the editor’s reading; no gloss was found. Attested from search excerpts; the pages themselves could not be opened, so please check the wording against the sources.",
+      "level": 2
+    },
+    {
+      "slug": "ckb-dujmini-dana",
+      "dialect": "ckb",
+      "text": "دوژمنی دانا لە دۆستی نادان باشترە.",
+      "themes": [
+        "knowledge",
+        "friendship",
+        "wisdom"
+      ],
+      "tradition": "traditional",
+      "region": null,
+      "variants": [
+        {
+          "text": "دوژمنی زانا، نەک دۆستی نەزان.",
+          "dialect": "ckb",
+          "region": null,
+          "note": "Short form in the Wikipedia and Xelk lists: a wise enemy, not an ignorant friend."
+        },
+        {
+          "text": "دوژمنی دانا، نەک دۆستی نەزان.",
+          "dialect": "ckb",
+          "region": null,
+          "note": "Short form in a proverb list on the Xeyal forum."
+        }
+      ],
+      "exampleKu": "مۆبایلەکەی زانا تەڕ بووە. هاوڕێکەی بۆ ئەوەی یارمەتی بدات، دەیخاتە ناو فڕنەوە و دەیسووتێنێت. باپیری زانا پێدەکەنێت: «دوژمنی دانا لە دۆستی نادان باشترە.»",
+      "translations": {
+        "ku": {
+          "translation": "Dijminê zana ji dostê nezan çêtir e.",
+          "meaning": "Alîkariya bêaqil dikare ji neyartiya bi aqil bêtir ziyanê bide.",
+          "explanation": "Mirov dizane ku divê xwe ji dijminekî zana biparêze, lê ji dostê nezan bawer dike, û ew bê ku bixwaze ziyanê dide. Pend dibêje ku niyeta baş bi tenê têrê nake; zanîn jî divê.",
+          "example": "Telefona Zana şil bûye. Hevalê wî ji bo alîkariyê wê dixe firneyê û dişewitîne. Bapîrê Zana dikene: “Dijminê zana ji dostê nezan çêtir e.”"
+        },
+        "en": {
+          "translation": "A wise enemy is better than a foolish friend.",
+          "meaning": "Thoughtless help can do more harm than intelligent hostility.",
+          "explanation": "You are on your guard with a clever enemy, but you trust a foolish friend, who can hurt you without meaning to. The proverb says good intentions are not enough; they need good sense too.",
+          "example": "Zana’s phone got wet. To help him, his friend puts it in the oven and burns it. Zana’s grandfather laughs: “A wise enemy is better than a foolish friend.”"
+        },
+        "nl": {
+          "translation": "Een wijze vijand is beter dan een domme vriend.",
+          "meaning": "Ondoordachte hulp kan meer kwaad doen dan slimme vijandschap.",
+          "explanation": "Voor een slimme vijand ben je op je hoede, maar een domme vriend vertrouw je, en die kan je schade doen zonder het te willen. Het spreekwoord zegt dat goede bedoelingen niet genoeg zijn; er hoort ook verstand bij.",
+          "example": "Zana’s telefoon is nat geworden. Om te helpen legt zijn vriend hem in de oven, en daar verbrandt hij. Zana’s opa lacht: “Een wijze vijand is beter dan een domme vriend.”"
+        },
+        "de": {
+          "translation": "Ein kluger Feind ist besser als ein dummer Freund.",
+          "meaning": "Unüberlegte Hilfe kann mehr schaden als kluge Feindschaft.",
+          "explanation": "Vor einem klugen Feind nimmt man sich in Acht, einem dummen Freund aber vertraut man, und der kann schaden, ohne es zu wollen. Gute Absicht allein genügt nicht, sagt das Sprichwort; es braucht auch Verstand.",
+          "example": "Zanas Handy ist nass geworden. Um ihm zu helfen, legt sein Freund es in den Backofen, und es verbrennt. Zanas Großvater lacht: „Ein kluger Feind ist besser als ein dummer Freund.“"
+        },
+        "es": {
+          "translation": "Más vale un enemigo sabio que un amigo necio.",
+          "meaning": "La ayuda sin cabeza puede hacer más daño que una enemistad inteligente.",
+          "explanation": "Con un enemigo listo uno se anda con cuidado, pero en el amigo necio confía, y este puede hacerle daño sin querer. El refrán dice que la buena intención no basta: también hace falta sensatez.",
+          "example": "A Zana se le ha mojado el móvil. Para ayudarle, su amigo lo mete en el horno y lo quema. El abuelo de Zana se ríe: «Más vale un enemigo sabio que un amigo necio»."
+        },
+        "fr": {
+          "translation": "Mieux vaut un ennemi sage qu’un ami sot.",
+          "meaning": "Une aide irréfléchie peut faire plus de mal qu’une hostilité intelligente.",
+          "explanation": "Face à un ennemi intelligent, on se tient sur ses gardes ; à un ami sot, on fait confiance, et il peut nuire sans le vouloir. Le proverbe dit que les bonnes intentions ne suffisent pas : il faut aussi du bon sens.",
+          "example": "Le téléphone de Zana a pris l’eau. Pour l’aider, son ami le met au four et le brûle. Le grand-père de Zana rit : « Mieux vaut un ennemi sage qu’un ami sot. »",
+          "equivalent": "Rien n’est si dangereux qu’un ignorant ami ; mieux vaudrait un sage ennemi."
+        },
+        "tr": {
+          "translation": "Bilge düşman, cahil dosttan iyidir.",
+          "meaning": "Düşüncesizce yapılan yardım, akıllı bir düşmanlıktan daha çok zarar verebilir.",
+          "explanation": "İnsan akıllı düşmana karşı tetikte olur, cahil dosta ise güvenir; o da istemeden zarar verebilir. Atasözü, iyi niyetin tek başına yetmediğini, aklın da gerektiğini söyler.",
+          "example": "Zana’nın telefonu ıslanmış. Arkadaşı yardım etmek için telefonu fırına koyup yakıyor. Zana’nın dedesi gülüyor: “Bilge düşman, cahil dosttan iyidir.”",
+          "equivalent": "Akıllı düşman, akılsız dosttan hayırlıdır."
+        },
+        "ar": {
+          "translation": "العدوُّ العالِمُ أفضلُ من الصديقِ الجاهل.",
+          "meaning": "المساعدة بلا تفكير قد تضرّ أكثر من عداوةٍ عاقلة.",
+          "explanation": "المرء يحذر عدوّه الذكي، لكنه يثق بصديقه الجاهل، وهذا قد يؤذيه من غير قصد. يقول المثل إن النيّة الطيبة وحدها لا تكفي، بل لا بدّ معها من العقل.",
+          "example": "ابتلّ هاتف زانا. أراد صديقه أن يساعده فوضعه في الفرن فاحترق. يضحك جدّ زانا: «العدوّ العالِم أفضل من الصديق الجاهل.»",
+          "equivalent": "عدوٌّ عاقلٌ خيرٌ من صديقٍ جاهل."
+        },
+        "fa": {
+          "translation": "دشمن دانا از دوست نادان بهتر است.",
+          "meaning": "کمک نسنجیده گاهی بیشتر از دشمنیِ عاقلانه ضرر می‌زند.",
+          "explanation": "آدم حواسش به دشمن دانا هست، ولی به دوست نادان اعتماد می‌کند و او ممکن است ناخواسته ضرری بزند. این مثل می‌گوید نیت خوب به‌تنهایی کافی نیست، عقل هم لازم است.",
+          "example": "گوشی زانا خیس شده. دوستش برای کمک آن را توی فر می‌گذارد و می‌سوزاند. پدربزرگ زانا می‌خندد: «دشمن دانا از دوست نادان بهتر است.»",
+          "equivalent": "دشمن دانا به از نادان دوست."
+        }
+      },
+      "sources": [
+        {
+          "title": "پەندی پێشینان",
+          "author": "Sheikh Muhammad Khal (khal.chyadost.net edition)",
+          "url": "https://khal.chyadost.net/pends.php?w=&p=42",
+          "note": "Search excerpt only, page not opened: “دوژمنی دانا لە دۆستی نادان باشترە”, explained: a wise enemy does not show his enmity openly, while an ignorant friend may turn on you over a trifle."
+        },
+        {
+          "title": "پەندی پێشینان",
+          "author": "Wikipedia (Central Kurdish)",
+          "url": "https://ckb.wikipedia.org/wiki/%D9%BE%DB%95%D9%86%D8%AF%DB%8C_%D9%BE%DB%8E%D8%B4%DB%8C%D9%86%D8%A7%D9%86",
+          "note": "Search excerpt only, page not opened: listed in the shorter form “دوژمنی زانا، نەک دۆستی نەزان”."
+        },
+        {
+          "title": "١٥٠ پەندی پێشینانی کوردی",
+          "author": "Xelk media",
+          "url": "https://2019.xelk.org/111136/",
+          "note": "Search excerpt only, page not opened: listed in the shorter form “دوژمنی زانا، نەک دۆستی نەزان”."
+        }
+      ],
+      "notes": "Attested in Sheikh Muhammad Khal’s collection; the shorter variant is widespread. His gloss stresses that an ignorant friend turns on you; the explanation here uses the more general reading, that he harms without meaning to. Persian and Arabic have close counterparts; the Kurdish sources give it as a Kurdish proverb. Attested from search excerpts; the pages themselves could not be opened, so please check the wording against the sources.",
+      "level": 3
+    },
+    {
+      "slug": "ckb-ci-biceni",
+      "dialect": "ckb",
+      "text": "چی بچێنی ئەوە ئەدووریتەوە.",
+      "themes": [
+        "hard-work",
+        "life-experience"
+      ],
+      "tradition": "traditional",
+      "region": null,
+      "variants": [
+        {
+          "text": "چی بچێنی ئەوە ئەدرویتەوە.",
+          "dialect": "ckb",
+          "region": null,
+          "note": "Spelling quoted from Sajadi’s history of Kurdish literature."
+        },
+        {
+          "text": "Çi biçînî, dê wî hilînî.",
+          "dialect": "kmr",
+          "region": "Behdînan",
+          "note": "Badînî Kurmancî, transliterated by the editor from “چ بچینى دێ وى هەلینى”."
+        }
+      ],
+      "exampleKu": "ڕۆژین هەموو ئێوارەیەک نیو کاتژمێر ئینگلیزی خوێندووە. لە تاقیکردنەوەکەدا نمرەیەکی زۆر باش دەهێنێت. مامۆستاکەی دەڵێت: «چی بچێنی ئەوە ئەدووریتەوە. ئەمە ڕەنجی خۆتە.»",
+      "translations": {
+        "ku": {
+          "translation": "Tu çi biçînî, tu ê wê hilînî.",
+          "meaning": "Encama karê mirov li gorî karê wî ye: ji qenciyê qencî, ji xerabiyê xerabî tê.",
+          "explanation": "Pend ji jiyana cotkaran tê: yê ku genim diçîne genim hiltîne. Hem ji bo kesê ku ked daye û berhema wê distîne, hem jî wekî şîret ji bo kesê ku xerabiyê dike tê gotin.",
+          "example": "Rojînê her êvar nîv saetê îngilîzî xwendiye. Di ezmûnê de ew noteke pir baş distîne. Mamosteya wê dibêje: “Tu çi biçînî, tu ê wê hilînî. Ev keda te ye.”"
+        },
+        "en": {
+          "translation": "Whatever you sow, that is what you will reap.",
+          "meaning": "You get back what you put in: good from good, bad from bad.",
+          "explanation": "The image comes from farming: sow wheat and you harvest wheat. It is said to someone enjoying the result of hard work, and as a warning to someone who treats others badly.",
+          "example": "Rojîn has studied English for half an hour every evening. In the exam she gets a very good mark. Her teacher says: “Whatever you sow, that is what you will reap. This is your own hard work.”",
+          "equivalent": "You reap what you sow."
+        },
+        "nl": {
+          "translation": "Wat je zaait, dat zul je maaien.",
+          "meaning": "Je krijgt terug wat je erin stopt: goed van goed, kwaad van kwaad.",
+          "explanation": "Het beeld komt van het land: wie tarwe zaait, oogst tarwe. Je zegt het tegen iemand die de vruchten plukt van hard werken, en ook als waarschuwing voor wie anderen slecht behandelt.",
+          "example": "Rojîn heeft elke avond een halfuur Engels geleerd. Op de toets haalt ze een heel goed cijfer. Haar lerares zegt: “Wat je zaait, dat zul je maaien. Dit is je eigen werk.”",
+          "equivalent": "Wat men zaait, zal men oogsten."
+        },
+        "de": {
+          "translation": "Was du säst, das wirst du ernten.",
+          "meaning": "Man bekommt zurück, was man hineinsteckt: Gutes für Gutes, Schlechtes für Schlechtes.",
+          "explanation": "Das Bild kommt aus der Landwirtschaft: Wer Weizen sät, erntet Weizen. Man sagt es zu jemandem, dessen Mühe sich auszahlt, und als Warnung zu jemandem, der andere schlecht behandelt.",
+          "example": "Rojîn hat jeden Abend eine halbe Stunde Englisch gelernt. In der Prüfung bekommt sie eine sehr gute Note. Ihre Lehrerin sagt: „Was du säst, das wirst du ernten. Das ist deine eigene Arbeit.“",
+          "equivalent": "Wie die Saat, so die Ernte."
+        },
+        "es": {
+          "translation": "Lo que siembres, eso cosecharás.",
+          "meaning": "Uno recibe según lo que hace: bien por bien y mal por mal.",
+          "explanation": "La imagen viene del campo: quien siembra trigo recoge trigo. Se le dice a quien disfruta del fruto de su esfuerzo, y también como aviso a quien trata mal a los demás.",
+          "example": "Rojîn ha estudiado inglés media hora cada tarde. En el examen saca muy buena nota. Su profesora le dice: «Lo que siembres, eso cosecharás. Esto es fruto de tu esfuerzo».",
+          "equivalent": "Cada uno recoge lo que siembra."
+        },
+        "fr": {
+          "translation": "Ce que tu sèmes, tu le moissonneras.",
+          "meaning": "On reçoit selon ce que l’on fait : le bien pour le bien, le mal pour le mal.",
+          "explanation": "L’image vient des champs : qui sème du blé récolte du blé. On le dit à quelqu’un dont les efforts sont récompensés, et aussi comme avertissement à quelqu’un qui traite mal les autres.",
+          "example": "Rojîn a étudié l’anglais une demi-heure chaque soir. À l’examen, elle obtient une très bonne note. Sa professeure lui dit : « Ce que tu sèmes, tu le moissonneras. C’est le fruit de ton travail. »",
+          "equivalent": "On récolte ce que l’on sème."
+        },
+        "tr": {
+          "translation": "Ne ekersen onu biçersin.",
+          "meaning": "İnsan emeğinin karşılığını alır: iyilikten iyilik, kötülükten kötülük gelir.",
+          "explanation": "Benzetme tarladan gelir: buğday eken buğday biçer. Hem emeğinin karşılığını alan birine hem de başkalarına kötü davranan birine uyarı olarak söylenir. Türkçede de aynı sözle bilinir.",
+          "example": "Rojîn her akşam yarım saat İngilizce çalıştı. Sınavdan çok iyi bir not alıyor. Öğretmeni diyor ki: “Ne ekersen onu biçersin. Bu senin emeğin.”"
+        },
+        "ar": {
+          "translation": "ما تزرعْه تحصدْه.",
+          "meaning": "ينال الإنسان بقدر ما يعمل: من الخير خيرًا ومن الشرّ شرًّا.",
+          "explanation": "الصورة من حياة الفلاحين: من زرع قمحًا حصد قمحًا. يُقال لمن ينال ثمرة تعبه، ويُقال أيضًا تحذيرًا لمن يسيء إلى الناس.",
+          "example": "درست روژين الإنجليزية نصف ساعة كلّ مساء، فنالت في الامتحان درجة جيدة جدًا. تقول معلّمتها: «ما تزرعْه تحصدْه. هذا ثمرة تعبك.»",
+          "equivalent": "كما تزرعُ تحصد."
+        },
+        "fa": {
+          "translation": "هر چه بکاری، همان را درو می‌کنی.",
+          "meaning": "نتیجهٔ کار آدم به خود کارش برمی‌گردد: از خوبی خوبی می‌بیند و از بدی بدی.",
+          "explanation": "تصویرش از کشاورزی آمده: هر که گندم بکارد، گندم درو می‌کند. این را هم به کسی می‌گویند که نتیجهٔ زحمتش را می‌بیند، هم برای هشدار به کسی که با دیگران بد رفتار می‌کند.",
+          "example": "روژین هر شب نیم ساعت انگلیسی خوانده. در امتحان نمرهٔ خیلی خوبی می‌گیرد. معلمش می‌گوید: «هر چه بکاری، همان را درو می‌کنی. این حاصل زحمت خودت است.»",
+          "equivalent": "گندم از گندم بروید، جو ز جو."
+        }
+      },
+      "sources": [
+        {
+          "title": "گەنم لە داچاندنەوە تا هاڕین",
+          "author": "Kurdipedia",
+          "url": "https://www.kurdipedia.org/default.aspx?q=20211225232035399564&lng=1",
+          "note": "Search excerpt only, page not opened: an article on growing wheat: “پێشینان وتوویانە: (چی بچێنی ئەوە ئەدووریتەوە)”."
+        },
+        {
+          "title": "پەندی پێشینان",
+          "author": "Alaadin Sajadi, Mêjûy edebî kurdî (Vejin edition)",
+          "url": "https://books.vejin.net/ck/text/27381",
+          "note": "Search excerpt only, page not opened: “چی بچێنی ئەوە ئەدرویتەوە”, explained “لە کردەوەی چاک چاکەت دەست ئەکەوێ و لە هی خراپ خراپەیە”."
+        }
+      ],
+      "notes": "Well attested, with a published gloss. ئەدووریتەوە (standard دەدووریتەوە) is the Silêmanî form of the sources and is kept. Many languages have this proverb; the Kurdish sources give it as a saying of the elders. Attested from search excerpts; the pages themselves could not be opened, so please check the wording against the sources.",
+      "level": 2
+    },
+    {
+      "slug": "ckb-kelesher-nebet",
+      "dialect": "ckb",
+      "text": "کەڵەشێریش نەبێت ڕۆژ ئەبێتەوە.",
+      "themes": [
+        "wisdom",
+        "human-nature"
+      ],
+      "tradition": "traditional",
+      "region": null,
+      "variants": [
+        {
+          "text": "کەڵەشێریش نەبێت ڕۆژ دەبێتەوە.",
+          "dialect": "ckb",
+          "region": null,
+          "note": "Spelling with the standard دەـ in one of the lists found."
+        }
+      ],
+      "exampleKu": "دیار پێی وایە تیمەکە بێ ئەو ناتوانێت یاری بکات. هەفتەیەک نەخۆش دەکەوێت، کەچی تیمەکە دەیباتەوە. ڕاهێنەرەکە بە پێکەنینەوە دەڵێت: «کەڵەشێریش نەبێت ڕۆژ ئەبێتەوە، دیار گیان.»",
+      "translations": {
+        "ku": {
+          "translation": "Dîk tune be jî, roj hiltê.",
+          "meaning": "Dinya li ser kesekî tenê nasekine; kar bê wî jî dimeşin.",
+          "explanation": "Dîk serê sibê bang dide û dibe ku ew bawer bike ku roj ji ber dengê wî hiltê. Lê heke dîk qet tune be jî, sibe dibe. Ev pend ji kesê ku xwe pir girîng dibîne re tê gotin, bi gelemperî bi ken.",
+          "example": "Diyar bawer dike ku tîm bê wî nikare bilîze. Hefteyekê nexweş dikeve, lê tîm bi ser dikeve. Rahêner dikene û dibêje: “Dîk tune be jî, roj hiltê, Diyar can.”"
+        },
+        "en": {
+          "translation": "Even without the rooster, day will break.",
+          "meaning": "Things go on without any one person; nobody is as indispensable as they think.",
+          "explanation": "The rooster crows at dawn and might well believe that he brings the sun up. Take him away and morning comes all the same. It is said, usually with a smile, to someone who thinks nothing can happen without them.",
+          "example": "Diyar thinks the team can’t play without him. He is ill for a week, and the team wins anyway. The coach laughs: “Even without the rooster, day will break, Diyar.”"
+        },
+        "nl": {
+          "translation": "Ook zonder haan wordt het dag.",
+          "meaning": "Alles gaat door, ook zonder die ene persoon; niemand is zo onmisbaar als hij denkt.",
+          "explanation": "De haan kraait bij zonsopgang en zou best kunnen geloven dat hij de zon laat opkomen. Haal hem weg en het wordt evengoed ochtend. Je zegt het, meestal met een glimlach, tegen iemand die denkt dat er zonder hem niets lukt.",
+          "example": "Diyar denkt dat het team niet zonder hem kan. Hij is een week ziek en het team wint toch. De trainer lacht: “Ook zonder haan wordt het dag, Diyar.”"
+        },
+        "de": {
+          "translation": "Auch ohne den Hahn wird es Tag.",
+          "meaning": "Es geht auch ohne den Einzelnen weiter; niemand ist so unentbehrlich, wie er glaubt.",
+          "explanation": "Der Hahn kräht im Morgengrauen und könnte glauben, dass er die Sonne aufgehen lässt. Doch auch ohne ihn wird es Morgen. Man sagt es, meist mit einem Lächeln, zu jemandem, der meint, ohne ihn gehe nichts.",
+          "example": "Diyar glaubt, die Mannschaft könne ohne ihn nicht spielen. Eine Woche lang ist er krank, und die Mannschaft gewinnt trotzdem. Der Trainer lacht: „Auch ohne den Hahn wird es Tag, Diyar.“"
+        },
+        "es": {
+          "translation": "Aunque no haya gallo, amanece.",
+          "meaning": "Las cosas siguen adelante sin una persona concreta; nadie es tan imprescindible como cree.",
+          "explanation": "El gallo canta al amanecer y bien podría creer que es él quien hace salir el sol. Pero si no está, la mañana llega igual. Se le dice, casi siempre con una sonrisa, a quien piensa que sin él no se puede hacer nada.",
+          "example": "Diyar cree que el equipo no puede jugar sin él. Está enfermo una semana y el equipo gana igual. El entrenador se ríe: «Aunque no haya gallo, amanece, Diyar»."
+        },
+        "fr": {
+          "translation": "Même sans le coq, le jour se lève.",
+          "meaning": "Tout continue sans telle ou telle personne ; nul n’est aussi indispensable qu’il le croit.",
+          "explanation": "Le coq chante à l’aube et pourrait bien croire que c’est lui qui fait lever le soleil. Sans lui, le matin arrive quand même. On le dit, le plus souvent en souriant, à quelqu’un qui pense que rien ne peut se faire sans lui.",
+          "example": "Diyar croit que l’équipe ne peut pas jouer sans lui. Il est malade une semaine, et l’équipe gagne quand même. L’entraîneur rit : « Même sans le coq, le jour se lève, Diyar. »"
+        },
+        "tr": {
+          "translation": "Horoz olmasa da sabah olur.",
+          "meaning": "İşler tek bir kişiye bağlı değildir; kimse sandığı kadar vazgeçilmez değildir.",
+          "explanation": "Horoz şafakta öter ve güneşi kendisinin doğurduğunu sanabilir. Oysa horoz olmasa da sabah olur. Kendisi olmadan hiçbir işin yürümeyeceğini sanan birine, çoğu zaman gülümseyerek söylenir.",
+          "example": "Diyar takımın onsuz oynayamayacağını sanıyor. Bir hafta hastalanıyor, takım yine de kazanıyor. Antrenör gülerek diyor ki: “Horoz olmasa da sabah olur, Diyar.”"
+        },
+        "ar": {
+          "translation": "يطلعُ النهارُ ولو لم يكن هناك ديك.",
+          "meaning": "الأمور تمضي من دون شخص بعينه، فلا أحد لا يُستغنى عنه كما يظنّ.",
+          "explanation": "يصيح الديك عند الفجر، وقد يظنّ أنه هو من يُطلع الشمس، لكن الصباح يأتي حتى من دونه. يُقال غالبًا بابتسامة لمن يظنّ أن لا شيء يتمّ من دونه.",
+          "example": "يظنّ ديار أن الفريق لا يستطيع اللعب من دونه. يمرض أسبوعًا، ومع ذلك يفوز الفريق. يضحك المدرّب ويقول: «يطلع النهار ولو لم يكن هناك ديك يا ديار.»"
+        },
+        "fa": {
+          "translation": "خروس هم که نباشد، صبح می‌شود.",
+          "meaning": "کارها به یک نفر بند نیست؛ هیچ‌کس آن‌قدر که خیال می‌کند بی‌جایگزین نیست.",
+          "explanation": "خروس سحر می‌خواند و شاید خیال کند خودش خورشید را بالا می‌آورد. ولی اگر خروسی هم نباشد، صبح از راه می‌رسد. این را بیشتر با لبخند به کسی می‌گویند که فکر می‌کند بدون او هیچ کاری پیش نمی‌رود.",
+          "example": "دیار فکر می‌کند تیم بدون او نمی‌تواند بازی کند. یک هفته مریض می‌شود، ولی تیم باز هم می‌برد. مربی با خنده می‌گوید: «خروس هم که نباشد، صبح می‌شود، دیار جان.»"
+        }
+      },
+      "sources": [
+        {
+          "title": "پەندی پێشینان",
+          "author": "Wikipedia (Central Kurdish)",
+          "url": "https://ckb.wikipedia.org/wiki/%D9%BE%DB%95%D9%86%D8%AF%DB%8C_%D9%BE%DB%8E%D8%B4%DB%8C%D9%86%D8%A7%D9%86",
+          "note": "Search excerpt only, page not opened: listed as “کەڵەشێریش نەبێت ڕۆژ ئەبێتەوە”."
+        },
+        {
+          "title": "پەندی پێشینیان",
+          "author": "peshmergekan.com",
+          "url": "https://peshmergekan.com/?p=36703",
+          "note": "Search excerpt only, page not opened: listed as “کەڵەشێریش نەبێت ڕۆژ ئەبێتەوە”."
+        },
+        {
+          "title": "١٥٠ پەندی پێشینانی کوردی",
+          "author": "Xelk media",
+          "url": "https://2019.xelk.org/111136/",
+          "note": "Search excerpt only, page not opened: the search summary names this list as including the proverb."
+        }
+      ],
+      "notes": "The wording is well attested. No published gloss was found: the meaning (nobody is indispensable) is the editor’s reading and needs a native speaker’s confirmation. Attested from search excerpts; the pages themselves could not be opened, so please check the wording against the sources.",
+      "level": 3
+    },
+    {
+      "slug": "ckb-derya-be-demi-seg",
+      "dialect": "ckb",
+      "text": "دەریا بە دەمی سەگ گڵاو نابێت.",
+      "themes": [
+        "respect",
+        "wisdom"
+      ],
+      "tradition": "traditional",
+      "region": null,
+      "variants": [
+        {
+          "text": "دەریا بە دەمی سەگ پیس نابێت.",
+          "dialect": "ckb",
+          "region": null,
+          "note": "Title of the Kurdipedia entry, with پیس for گڵاو."
+        }
+      ],
+      "exampleKu": "کەسێک لە ئینتەرنێت قسەی ناڕاستی بە مامۆستا نازدار وتووە و ئەو زۆر دڵگرانە. هاوکارەکەی دەڵێت: «دەریا بە دەمی سەگ گڵاو نابێت. هەموو قوتابییەکان دەزانن تۆ چەند باشیت.»",
+      "translations": {
+        "ku": {
+          "translation": "Derya bi devê kûçik pîs nabe.",
+          "meaning": "Gotina xerab a mirovekî biçûk rûmeta mirovê baş kêm nake.",
+          "explanation": "Derya ewqas mezin e ku kûçikek jê vexwe jî, ava wê paqij dimîne. Ev pend ji bo dilxweşkirina kesê ku buxtan lê hatiye kirin tê gotin: navê te ji wan gotinan mezintir e.",
+          "example": "Kesekî li ser înternetê derbarê mamoste Nazdarê de derew kirine û ew pir dilgiran e. Hevkara wê dibêje: “Derya bi devê kûçik pîs nabe. Hemû şagird dizanin ku tu çiqas baş î.”"
+        },
+        "en": {
+          "translation": "The sea is not dirtied by a dog’s mouth.",
+          "meaning": "Petty slander cannot spoil a good person’s name.",
+          "explanation": "The sea is so wide that a dog may drink from it and the water stays clean. People say it to comfort someone who has been lied about and is losing heart: your worth is bigger than those words.",
+          "example": "Someone has written lies about Miss Nazdar on the internet, and she is very upset. A colleague tells her: “The sea is not dirtied by a dog’s mouth. All your pupils know how good you are.”"
+        },
+        "nl": {
+          "translation": "De zee wordt niet vuil van een hondenbek.",
+          "meaning": "Kleinzielige roddel kan de goede naam van een mens niet aantasten.",
+          "explanation": "De zee is zo groot dat een hond eruit kan drinken en het water toch schoon blijft. Men zegt het om iemand te troosten over wie leugens worden verteld: jij bent groter dan die woorden.",
+          "example": "Iemand heeft op internet leugens over juf Nazdar geschreven, en ze is er kapot van. Een collega zegt: “De zee wordt niet vuil van een hondenbek. Al je leerlingen weten hoe goed je bent.”"
+        },
+        "de": {
+          "translation": "Das Meer wird nicht schmutzig vom Maul eines Hundes.",
+          "meaning": "Kleinliche Verleumdung kann den guten Namen eines Menschen nicht beschädigen.",
+          "explanation": "Das Meer ist so groß, dass ein Hund daraus trinken kann und das Wasser doch sauber bleibt. Man tröstet damit jemanden, über den gelogen wurde und der den Mut verliert: Du bist größer als diese Worte.",
+          "example": "Jemand hat im Internet Lügen über die Lehrerin Nazdar verbreitet, und sie ist sehr bedrückt. Eine Kollegin sagt: „Das Meer wird nicht schmutzig vom Maul eines Hundes. Alle deine Schüler wissen, wie gut du bist.“",
+          "equivalent": "Was kümmert’s den Mond, wenn ihn die Hunde anbellen?"
+        },
+        "es": {
+          "translation": "El mar no se ensucia por la boca de un perro.",
+          "meaning": "Las calumnias mezquinas no manchan el nombre de una buena persona.",
+          "explanation": "El mar es tan grande que un perro puede beber de él y el agua sigue limpia. Se dice para consolar a alguien de quien han contado mentiras y que se desanima: vales más que esas palabras.",
+          "example": "Alguien ha escrito mentiras en internet sobre la maestra Nazdar, y ella está muy disgustada. Una compañera le dice: «El mar no se ensucia por la boca de un perro. Todos tus alumnos saben lo buena que eres»."
+        },
+        "fr": {
+          "translation": "La gueule d’un chien ne salit pas la mer.",
+          "meaning": "Les médisances ne ternissent pas le nom d’une personne de valeur.",
+          "explanation": "La mer est si vaste qu’un chien peut y boire sans que l’eau cesse d’être propre. On le dit pour consoler quelqu’un sur qui l’on a menti et qui se décourage : tu vaux bien plus que ces paroles.",
+          "example": "Quelqu’un a écrit des mensonges sur la maîtresse Nazdar sur internet, et elle en a beaucoup de peine. Une collègue lui dit : « La gueule d’un chien ne salit pas la mer. Tous tes élèves savent combien tu es bonne. »",
+          "equivalent": "La bave du crapaud n’atteint pas la blanche colombe."
+        },
+        "tr": {
+          "translation": "Köpeğin ağzıyla deniz kirlenmez.",
+          "meaning": "Küçük insanların iftirası iyi bir insanın adını lekeleyemez.",
+          "explanation": "Deniz o kadar büyüktür ki bir köpek ondan su içse bile suyu temiz kalır. Hakkında yalan söylenen ve morali bozulan birini avutmak için söylenir: senin değerin o sözlerden büyüktür.",
+          "example": "Biri internette Nazdar öğretmen hakkında yalanlar yazmış ve o çok üzgün. Bir meslektaşı diyor ki: “Köpeğin ağzıyla deniz kirlenmez. Bütün öğrencilerin senin ne kadar iyi olduğunu biliyor.”"
+        },
+        "ar": {
+          "translation": "البحرُ لا يتنجّسُ بفمِ كلب.",
+          "meaning": "الافتراء لا ينتقص من قدر الإنسان الكريم.",
+          "explanation": "البحر واسع حتى إن الكلب قد يشرب منه ويبقى ماؤه طاهرًا. يُقال لمواساة من كُذب عليه فضعفت عزيمته: قدرُك أكبر من هذا الكلام.",
+          "example": "كتب أحدهم أكاذيب عن المعلّمة نازدار على الإنترنت فحزنت كثيرًا. تقول لها زميلتها: «البحر لا يتنجّس بفم كلب. كلّ تلاميذك يعرفون كم أنتِ طيبة.»",
+          "equivalent": "لا يضرُّ السحابَ نباحُ الكلاب."
+        },
+        "fa": {
+          "translation": "دریا با دهان سگ نجس نمی‌شود.",
+          "meaning": "تهمت آدم‌های کوچک از ارزش آدم خوب کم نمی‌کند.",
+          "explanation": "دریا آن‌قدر بزرگ است که اگر سگی هم از آن بنوشد، آبش پاک می‌ماند. این را برای دلداری به کسی می‌گویند که پشت سرش دروغ گفته‌اند و دلسرد شده: ارزش تو خیلی بیشتر از این حرف‌هاست.",
+          "example": "کسی در اینترنت دربارهٔ خانم معلم نازدار دروغ نوشته و او خیلی ناراحت است. همکارش می‌گوید: «دریا با دهان سگ نجس نمی‌شود. همهٔ شاگردهایت می‌دانند چقدر خوبی.»",
+          "equivalent": "دریا به دهان سگ نجس نمی‌شود."
+        }
+      },
+      "sources": [
+        {
+          "title": "پەندی پێشینان",
+          "author": "Wikipedia (Central Kurdish)",
+          "url": "https://ckb.wikipedia.org/wiki/%D9%BE%DB%95%D9%86%D8%AF%DB%8C_%D9%BE%DB%8E%D8%B4%DB%8C%D9%86%D8%A7%D9%86",
+          "note": "Search excerpt only, page not opened: listed as “دەریا بە دەمی سەگ گڵاو نابێت”."
+        },
+        {
+          "title": "دەریا بە دەمی سەگ، پیس نابێت!",
+          "author": "Kurdipedia",
+          "url": "https://www.kurdipedia.org/default.aspx?lng=1&q=2010122222202711800",
+          "note": "Search excerpt only, page not opened: an entry of its own; explained as said to comfort someone who has been slandered and is losing heart: the sea is so wide that its cleanness does not change."
+        }
+      ],
+      "notes": "Well attested, with a published gloss that the explanation follows. The slanderer is compared to a dog, so it is a strong thing to say to someone’s face; the example uses it only to comfort. Persian has a close counterpart. Attested from search excerpts; the pages themselves could not be opened, so please check the wording against the sources.",
+      "level": 4
+    },
+    {
+      "slug": "ckb-suwar-ta-negle",
+      "dialect": "ckb",
+      "text": "سوار تا نەگلێ نابێت بە سوار.",
+      "themes": [
+        "courage",
+        "mistakes",
+        "patience"
+      ],
+      "tradition": "traditional",
+      "region": null,
+      "variants": [],
+      "exampleKu": "هیوا فێری پاسکیل دەبێت، دەکەوێت و ئەژنۆی دەڕووشێت. دەڵێت: «ئیتر سواری نابمەوە!» باوکی هەڵیدەستێنێتەوە: «سوار تا نەگلێ نابێت بە سوار. وەرە، جارێکی تر.»",
+      "translations": {
+        "ku": {
+          "translation": "Siwar heta nekeve, nabe siwar.",
+          "meaning": "Mirov bi ketin û rabûnê hîn dibe; şaşî parçeyek ji hînbûnê ye.",
+          "explanation": "Kesê ku hîn neketiye, hîn siwariyê baş nizane. Pend dibêje ku yê bixwaze bigihîje tiştekî, dê rastî zehmetiyan were. Ji bo dilxweşkirina kesê ku piştî şaşiya yekem dixwaze dev jê berde tê gotin.",
+          "example": "Hîwa hînî bisiklêtê dibe, dikeve û çoka wî diêşe. Dibêje: “Êdî ez lê siwar nabim!” Bavê wî wî radike: “Siwar heta nekeve, nabe siwar. Were, careke din.”"
+        },
+        "en": {
+          "translation": "A rider doesn’t become a rider until they have fallen.",
+          "meaning": "You learn by falling and getting up again; mistakes are part of learning.",
+          "explanation": "Anyone who has never been thrown has not yet really learned to ride. The proverb means that whoever wants to reach something will meet trouble on the way. It encourages people who want to give up after the first failure.",
+          "example": "Hîwa is learning to ride a bike; he falls and grazes his knee. “I’m never getting on it again!” he says. His father helps him up: “A rider doesn’t become a rider until they have fallen. Come on, once more.”"
+        },
+        "nl": {
+          "translation": "Een ruiter wordt pas ruiter als hij gevallen is.",
+          "meaning": "Je leert met vallen en opstaan; fouten horen bij het leren.",
+          "explanation": "Wie nooit uit het zadel is gevallen, kan nog niet echt rijden. Het spreekwoord bedoelt dat wie iets wil bereiken onderweg moeilijkheden tegenkomt. Je moedigt er iemand mee aan die na de eerste mislukking wil opgeven.",
+          "example": "Hîwa leert fietsen; hij valt en schaaft zijn knie. “Ik stap er nooit meer op!” zegt hij. Zijn vader helpt hem overeind: “Een ruiter wordt pas ruiter als hij gevallen is. Kom, nog een keer.”"
+        },
+        "de": {
+          "translation": "Ein Reiter wird erst zum Reiter, wenn er gestürzt ist.",
+          "meaning": "Man lernt durch Hinfallen und Aufstehen; Fehler gehören zum Lernen.",
+          "explanation": "Wer nie aus dem Sattel gefallen ist, kann noch nicht richtig reiten. Das Sprichwort meint: Wer etwas erreichen will, stößt unterwegs auf Schwierigkeiten. Man macht damit jemandem Mut, der nach dem ersten Misserfolg aufgeben will.",
+          "example": "Hîwa lernt Rad fahren; er stürzt und schürft sich das Knie auf. „Da steige ich nie wieder auf!“, sagt er. Sein Vater hilft ihm hoch: „Ein Reiter wird erst zum Reiter, wenn er gestürzt ist. Komm, noch einmal.“",
+          "equivalent": "Es ist noch kein Meister vom Himmel gefallen."
+        },
+        "es": {
+          "translation": "El jinete no llega a jinete hasta que se cae.",
+          "meaning": "Se aprende cayéndose y levantándose; los errores son parte del aprendizaje.",
+          "explanation": "Quien nunca se ha caído del caballo todavía no sabe montar de verdad. El proverbio quiere decir que quien persigue algo encontrará dificultades por el camino. Anima a quien quiere rendirse tras el primer fracaso.",
+          "example": "Hîwa está aprendiendo a montar en bici; se cae y se raspa la rodilla. «¡No vuelvo a subirme!», dice. Su padre lo levanta: «El jinete no llega a jinete hasta que se cae. Venga, otra vez».",
+          "equivalent": "Echando a perder se aprende."
+        },
+        "fr": {
+          "translation": "Un cavalier ne devient cavalier qu’après être tombé.",
+          "meaning": "On apprend en tombant et en se relevant ; les erreurs font partie de l’apprentissage.",
+          "explanation": "Qui n’est jamais tombé de cheval ne sait pas encore vraiment monter. Le proverbe veut dire que, pour atteindre un but, on rencontre des difficultés en chemin. Il encourage ceux qui veulent abandonner après le premier échec.",
+          "example": "Hîwa apprend à faire du vélo ; il tombe et s’écorche le genou. « Je ne remonterai plus jamais dessus ! » dit-il. Son père le relève : « Un cavalier ne devient cavalier qu’après être tombé. Allez, encore une fois. »"
+        },
+        "tr": {
+          "translation": "Binici düşmeden binici olmaz.",
+          "meaning": "İnsan düşe kalka öğrenir; hata öğrenmenin bir parçasıdır.",
+          "explanation": "Attan hiç düşmemiş olan, binmeyi henüz tam öğrenmemiştir. Bir şeye ulaşmak isteyenin yolda zorluklarla karşılaşacağını anlatır. İlk başarısızlıktan sonra vazgeçmek isteyen birini yüreklendirmek için söylenir.",
+          "example": "Hîwa bisiklete binmeyi öğreniyor; düşüp dizini sıyırıyor. “Bir daha binmem!” diyor. Babası onu kaldırıyor: “Binici düşmeden binici olmaz. Gel, bir daha.”"
+        },
+        "ar": {
+          "translation": "لا يصيرُ الفارسُ فارسًا حتى يسقط.",
+          "meaning": "يتعلّم الإنسان بالسقوط والنهوض، فالخطأ جزء من التعلّم.",
+          "explanation": "من لم يسقط عن ظهر الفرس لم يتقن الركوب بعد. ومعنى المثل أن من أراد بلوغ شيء لقي الصعاب في طريقه. يُقال تشجيعًا لمن يريد الاستسلام بعد أول إخفاق.",
+          "example": "يتعلّم هيوا ركوب الدراجة فيسقط وتُخدش ركبته. يقول: «لن أركبها بعد اليوم!» يساعده أبوه على النهوض: «لا يصير الفارس فارسًا حتى يسقط. هيّا، مرّة أخرى.»"
+        },
+        "fa": {
+          "translation": "سوارکار تا زمین نخورد، سوارکار نمی‌شود.",
+          "meaning": "آدم با افتادن و بلند شدن یاد می‌گیرد؛ اشتباه جزئی از یادگیری است.",
+          "explanation": "کسی که هیچ‌وقت از اسب نیفتاده، هنوز سواری را درست یاد نگرفته. معنی مثل این است که هر کس بخواهد به چیزی برسد، سر راهش به سختی برمی‌خورد. با آن به کسی دل و جرئت می‌دهند که بعد از اولین شکست می‌خواهد رها کند.",
+          "example": "هیوا دارد دوچرخه‌سواری یاد می‌گیرد؛ می‌افتد و زانویش زخم می‌شود. می‌گوید: «دیگر سوارش نمی‌شوم!» پدرش بلندش می‌کند: «سوارکار تا زمین نخورد، سوارکار نمی‌شود. بیا، یک بار دیگر.»"
+        }
+      },
+      "sources": [
+        {
+          "title": "پەندی پێشینان",
+          "author": "Wikipedia (Central Kurdish)",
+          "url": "https://ckb.wikipedia.org/wiki/%D9%BE%DB%95%D9%86%D8%AF%DB%8C_%D9%BE%DB%8E%D8%B4%DB%8C%D9%86%D8%A7%D9%86",
+          "note": "Search excerpt only, page not opened: listed as “سوار تا نەگلێ نابێت بە سوار”."
+        },
+        {
+          "title": "١٥٠ پەندی پێشینانی کوردی",
+          "author": "Xelk media",
+          "url": "https://2019.xelk.org/111136/",
+          "note": "Search excerpt only, page not opened: listed as “سوار تا نەگلێ نابێت بە سوار”."
+        },
+        {
+          "title": "پەندی پێشینان",
+          "author": "Alaadin Sajadi, Mêjûy edebî kurdî (Vejin edition)",
+          "url": "https://books.vejin.net/ck/text/27381",
+          "note": "Search excerpt only, page not opened: no. 16, explained “پیاو بیەوێ بگا بە شتێک ئەبێ تەنگوچەڵەمەشی بێتە ڕێ”: whoever wants to reach something will meet difficulties."
+        }
+      ],
+      "notes": "Well attested, with a published gloss. The explanation adds the ordinary sense of learning by falling. Attested from search excerpts; the pages themselves could not be opened, so please check the wording against the sources.",
+      "level": 3
+    },
+    {
+      "slug": "ckb-le-hemu-hewrek",
+      "dialect": "ckb",
+      "text": "لە هەموو هەورێک باران نابارێت.",
+      "themes": [
+        "life-experience",
+        "wisdom"
+      ],
+      "tradition": "traditional",
+      "region": null,
+      "variants": [
+        {
+          "text": "Ji hemî ewran baran jê nahên.",
+          "dialect": "kmr",
+          "region": "Behdînan",
+          "note": "Badînî Kurmancî, transliterated by the editor from “ژهەمی عەوران باران ژێ ناهێن”."
+        }
+      ],
+      "exampleKu": "پیاوێک لە بازاڕ بە کاوە دەڵێت کە کارێکی زۆر باشی بۆ دەدۆزێتەوە. کاوە خۆشحاڵە، بەڵام دایکی دەڵێت: «لە هەموو هەورێک باران نابارێت، کوڕم. تا کارەکەت دەست دەکەوێت، بگەڕێ.»",
+      "translations": {
+        "ku": {
+          "translation": "Ji her ewrî baran nabare.",
+          "meaning": "Her nîşan û her soz nayê cih; zû dilê xwe pê xweş neke.",
+          "explanation": "Ewr dikare tarî û mezin be û dîsa jî bê baran derbas bibe. Cotkarên ku li benda baranê ne vê baş dizanin. Ev pend tê gotin gava kesek zû bi sozekê an bi nîşanekê bawer dike.",
+          "example": "Mirovek li bazarê ji Kawa re dibêje ku ew ê karekî pir baş jê re bibîne. Kawa kêfxweş e, lê diya wî dibêje: “Ji her ewrî baran nabare, kurê min. Heta ku kar bi dest te bikeve, bigere.”"
+        },
+        "en": {
+          "translation": "Not every cloud brings rain.",
+          "meaning": "Not every promise or good sign comes to anything, so don’t count on it too soon.",
+          "explanation": "A cloud can be big and dark and still pass over without a drop. Farmers waiting for rain know this well. It is said when someone puts too much trust in a promise or a hopeful sign.",
+          "example": "A man at the market tells Kawa he will find him a very good job. Kawa is delighted, but his mother says: “Not every cloud brings rain, son. Keep looking until you have the job.”"
+        },
+        "nl": {
+          "translation": "Niet uit elke wolk valt regen.",
+          "meaning": "Niet elke belofte en niet elk goed teken komt uit; reken er niet te vroeg op.",
+          "explanation": "Een wolk kan groot en donker zijn en toch zonder een druppel overtrekken. Boeren die op regen wachten weten dat goed. Je zegt het als iemand te snel vertrouwt op een belofte of een hoopvol teken.",
+          "example": "Een man op de markt zegt tegen Kawa dat hij een heel goede baan voor hem zal vinden. Kawa is blij, maar zijn moeder zegt: “Niet uit elke wolk valt regen, jongen. Blijf zoeken tot je die baan hebt.”"
+        },
+        "de": {
+          "translation": "Nicht aus jeder Wolke fällt Regen.",
+          "meaning": "Nicht jedes Versprechen und nicht jedes gute Zeichen erfüllt sich; verlass dich nicht zu früh darauf.",
+          "explanation": "Eine Wolke kann groß und dunkel sein und doch vorüberziehen, ohne dass ein Tropfen fällt. Bauern, die auf Regen warten, wissen das gut. Man sagt es, wenn jemand zu schnell auf ein Versprechen oder ein gutes Zeichen vertraut.",
+          "example": "Ein Mann auf dem Markt sagt zu Kawa, er werde ihm eine sehr gute Arbeit besorgen. Kawa freut sich, aber seine Mutter sagt: „Nicht aus jeder Wolke fällt Regen, mein Junge. Such weiter, bis du die Arbeit hast.“"
+        },
+        "es": {
+          "translation": "No de todas las nubes cae lluvia.",
+          "meaning": "No todas las promesas ni todas las buenas señales se cumplen; no te confíes demasiado pronto.",
+          "explanation": "Una nube puede ser grande y oscura y pasar de largo sin soltar una gota. Lo saben bien los campesinos que esperan la lluvia. Se dice cuando alguien confía demasiado en una promesa o en una buena señal.",
+          "example": "Un hombre en el mercado le dice a Kawa que le encontrará un trabajo muy bueno. Kawa está contento, pero su madre le dice: «No de todas las nubes cae lluvia, hijo. Sigue buscando hasta que tengas el trabajo»."
+        },
+        "fr": {
+          "translation": "Il ne pleut pas de tous les nuages.",
+          "meaning": "Toutes les promesses et tous les bons signes ne se réalisent pas ; n’y compte pas trop vite.",
+          "explanation": "Un nuage peut être gros et sombre et passer sans lâcher une goutte. Les paysans qui attendent la pluie le savent bien. On le dit quand quelqu’un se fie trop vite à une promesse ou à un signe encourageant.",
+          "example": "Au marché, un homme dit à Kawa qu’il va lui trouver un très bon travail. Kawa est ravi, mais sa mère lui dit : « Il ne pleut pas de tous les nuages, mon fils. Continue de chercher jusqu’à ce que tu l’aies. »"
+        },
+        "tr": {
+          "translation": "Her buluttan yağmur yağmaz.",
+          "meaning": "Her söz, her iyi işaret gerçekleşmez; hemen güvenme.",
+          "explanation": "Bir bulut büyük ve kara olabilir, yine de tek damla bırakmadan geçip gidebilir. Yağmur bekleyen çiftçiler bunu iyi bilir. Birisi bir söze ya da umut veren bir işarete çabucak güvendiğinde söylenir.",
+          "example": "Pazarda bir adam Kawa’ya çok iyi bir iş bulacağını söylüyor. Kawa seviniyor ama annesi diyor ki: “Her buluttan yağmur yağmaz oğlum. İşi alana kadar aramaya devam et.”"
+        },
+        "ar": {
+          "translation": "ليس كلُّ سحابٍ يُمطر.",
+          "meaning": "ليس كل وعد ولا كل بشارة تتحقّق، فلا تتعجّل بالاطمئنان إليها.",
+          "explanation": "قد تكون السحابة كبيرة داكنة ثم تمرّ من غير أن تنزل منها قطرة، والفلاحون الذين ينتظرون المطر يعرفون ذلك جيدًا. يُقال حين يتعجّل أحدهم الثقة بوعد أو بعلامة مبشّرة.",
+          "example": "يقول رجل في السوق لكاوا إنه سيجد له عملًا جيدًا جدًا. يفرح كاوا، لكن أمه تقول: «ليس كل سحاب يُمطر يا بنيّ. واصل البحث حتى تحصل على العمل.»"
+        },
+        "fa": {
+          "translation": "از هر ابری باران نمی‌بارد.",
+          "meaning": "هر وعده و هر نشانهٔ خوبی به نتیجه نمی‌رسد؛ زود به آن دل نبند.",
+          "explanation": "ممکن است ابری بزرگ و سیاه باشد و بی‌آنکه قطره‌ای ببارد رد شود. کشاورزهایی که چشم‌به‌راه باران‌اند این را خوب می‌دانند. وقتی گفته می‌شود که کسی زود به وعده‌ای یا نشانهٔ امیدبخشی دل خوش می‌کند.",
+          "example": "مردی در بازار به کاوه می‌گوید کار خیلی خوبی برایش پیدا می‌کند. کاوه خوشحال است، ولی مادرش می‌گوید: «از هر ابری باران نمی‌بارد، پسرم. تا کار دستت نیامده، بگرد.»"
+        }
+      },
+      "sources": [
+        {
+          "title": "پەندی پێشینان",
+          "author": "Wikipedia (Central Kurdish)",
+          "url": "https://ckb.wikipedia.org/wiki/%D9%BE%DB%95%D9%86%D8%AF%DB%8C_%D9%BE%DB%8E%D8%B4%DB%8C%D9%86%D8%A7%D9%86",
+          "note": "Search excerpt only, page not opened: listed as “لە هەموو هەورێک باران نابارێت”."
+        },
+        {
+          "title": "گوتن وپەندێت پێشینان",
+          "author": "Kurd Folklore (Google Sites)",
+          "url": "https://sites.google.com/site/kurdfolklore/%DA%AF%D9%88%D8%AA%D9%86/%DA%AF%D9%88%D8%AA%D9%86-%D9%88%D9%BE%DB%95%D9%86%D8%AF%DB%8E%D8%AA-%D9%BE%DB%8E%D8%B4%DB%8C%D9%86%D8%A7%D9%86",
+          "note": "Search excerpt only, page not opened: gives the Soranî line beside the Badînî “ژهەمی عەوران باران ژێ ناهێن”."
+        },
+        {
+          "title": "پەندەکانی پێشونیان",
+          "author": "Vejin",
+          "url": "https://books.vejin.net/fa/text/35312",
+          "note": "Search excerpt only, page not opened: gives the proverb and refers to Pîremêrd’s Diwan."
+        }
+      ],
+      "notes": "The wording is well attested. No published gloss was found: the meaning (not every promise or sign comes true) is the editor’s reading. Attested from search excerpts; the pages themselves could not be opened, so please check the wording against the sources.",
+      "level": 1
+    },
+    {
+      "slug": "ckb-eger-gul-nit",
+      "dialect": "ckb",
+      "text": "ئەگەر گوڵ نیت دڕکیش مەبە.",
+      "themes": [
+        "respect",
+        "human-nature"
+      ],
+      "tradition": "traditional",
+      "region": null,
+      "variants": [],
+      "exampleKu": "سارا وێنەیەک بۆ ماڵەوە دەکێشێت. ڕێبین یارمەتی نادات، بەڵام بە وێنەکە پێدەکەنێت. دایکیان دەڵێت: «ڕێبین، ئەگەر گوڵ نیت دڕکیش مەبە. یان یارمەتی بدە، یان لێی گەڕێ.»",
+      "translations": {
+        "ku": {
+          "translation": "Heke tu ne gul bî jî, nebe strî.",
+          "meaning": "Heke tu nikarî qenciyê bikî, qet nebe xerabiyê neke.",
+          "explanation": "Gul û strî di heman baxçeyî de şîn dibin: yek bêhnê dide, yê din destan birîndar dike. Pend ji kesê ku alîkariyê nake û ser de jî dilê xelkê dişkîne re tê gotin.",
+          "example": "Sara wêneyekî ji bo malê çêdike. Rêbîn alîkariya wê nake, lê bi wêneyê dikene. Diya wan dibêje: “Rêbîn, heke tu ne gul bî jî, nebe strî. An alîkariyê bike, an wê rehet bihêle.”"
+        },
+        "en": {
+          "translation": "If you’re not a flower, don’t be a thorn either.",
+          "meaning": "If you can’t do any good, at least do no harm.",
+          "explanation": "Flowers and thorns grow in the same garden: one gives scent, the other pricks. It is said to someone who will not help and makes things worse by mocking or hurting people.",
+          "example": "Sara is painting a picture for the house. Rêbîn doesn’t help, but he laughs at it. Their mother says: “Rêbîn, if you’re not a flower, don’t be a thorn either. Help her or leave her alone.”"
+        },
+        "nl": {
+          "translation": "Als je geen bloem bent, wees dan ook geen doorn.",
+          "meaning": "Kun je niets goeds doen, doe dan tenminste geen kwaad.",
+          "explanation": "Bloemen en doorns groeien in dezelfde tuin: de een geurt, de ander prikt. Je zegt het tegen iemand die niet helpt en het nog erger maakt door anderen uit te lachen of te kwetsen.",
+          "example": "Sara schildert iets voor thuis. Rêbîn helpt niet, maar lacht haar wel uit. Hun moeder zegt: “Rêbîn, als je geen bloem bent, wees dan ook geen doorn. Help haar of laat haar met rust.”"
+        },
+        "de": {
+          "translation": "Bist du keine Blume, so sei auch kein Dorn.",
+          "meaning": "Wenn du nichts Gutes tun kannst, dann richte wenigstens keinen Schaden an.",
+          "explanation": "Blumen und Dornen wachsen im selben Garten: Die einen duften, die anderen stechen. Man sagt es zu jemandem, der nicht hilft und obendrein andere auslacht oder verletzt.",
+          "example": "Sara malt ein Bild für zu Hause. Rêbîn hilft ihr nicht, lacht aber über das Bild. Ihre Mutter sagt: „Rêbîn, bist du keine Blume, so sei auch kein Dorn. Hilf ihr oder lass sie in Ruhe.“"
+        },
+        "es": {
+          "translation": "Si no eres flor, tampoco seas espina.",
+          "meaning": "Si no puedes hacer bien, al menos no hagas daño.",
+          "explanation": "Las flores y las espinas crecen en el mismo jardín: unas perfuman, otras pinchan. Se le dice a quien no ayuda y encima molesta, burlándose o hiriendo a los demás.",
+          "example": "Sara está pintando un cuadro para la casa. Rêbîn no la ayuda, pero se ríe del cuadro. Su madre les dice: «Rêbîn, si no eres flor, tampoco seas espina. Ayúdala o déjala en paz»."
+        },
+        "fr": {
+          "translation": "Si tu n’es pas une fleur, ne sois pas non plus une épine.",
+          "meaning": "Si tu ne peux pas faire de bien, au moins ne fais pas de mal.",
+          "explanation": "Fleurs et épines poussent dans le même jardin : les unes embaument, les autres piquent. On le dit à quelqu’un qui n’aide pas et qui, en plus, se moque ou blesse les autres.",
+          "example": "Sara peint un tableau pour la maison. Rêbîn ne l’aide pas, mais il se moque du tableau. Leur mère dit : « Rêbîn, si tu n’es pas une fleur, ne sois pas non plus une épine. Aide-la ou laisse-la tranquille. »"
+        },
+        "tr": {
+          "translation": "Gül değilsen diken de olma.",
+          "meaning": "İyilik yapamıyorsan bari kötülük yapma.",
+          "explanation": "Gül de diken de aynı bahçede yetişir: biri koku verir, öteki batar. Yardım etmediği gibi alay ederek ya da kırarak işi zorlaştıran birine söylenir.",
+          "example": "Sara ev için bir resim yapıyor. Rêbîn yardım etmiyor ama resme gülüyor. Anneleri diyor ki: “Rêbîn, gül değilsen diken de olma. Ya yardım et ya da rahat bırak.”"
+        },
+        "ar": {
+          "translation": "إن لم تكن وردةً فلا تكن شوكة.",
+          "meaning": "إن لم تستطع أن تنفع فلا تضرّ على الأقل.",
+          "explanation": "الورد والشوك ينبتان في البستان نفسه: هذا يعطّر وذاك يجرح. يُقال لمن لا يساعد، بل يزيد الأمر سوءًا بالسخرية أو بجرح الآخرين.",
+          "example": "ترسم سارا لوحة للبيت. لا يساعدها ريبين، لكنه يضحك من لوحتها. تقول أمهما: «يا ريبين، إن لم تكن وردةً فلا تكن شوكة. ساعدها أو دعها وشأنها.»"
+        },
+        "fa": {
+          "translation": "اگر گل نیستی، خار هم نباش.",
+          "meaning": "اگر نمی‌توانی خوبی کنی، دست‌کم بدی نکن.",
+          "explanation": "گل و خار در یک باغ می‌رویند: یکی عطر دارد و دیگری در دست فرو می‌رود. این را به کسی می‌گویند که کمکی نمی‌کند و تازه با مسخره کردن یا رنجاندن دیگران کار را بدتر هم می‌کند.",
+          "example": "سارا دارد برای خانه یک نقاشی می‌کشد. ریبین کمکش نمی‌کند، ولی به نقاشی‌اش می‌خندد. مادرشان می‌گوید: «ریبین، اگر گل نیستی، خار هم نباش. یا کمکش کن یا راحتش بگذار.»",
+          "equivalent": "مرا به خیر تو امید نیست، شر مرسان."
+        }
+      },
+      "sources": [
+        {
+          "title": "پەندی پێشینان",
+          "author": "Wikipedia (Central Kurdish)",
+          "url": "https://ckb.wikipedia.org/wiki/%D9%BE%DB%95%D9%86%D8%AF%DB%8C_%D9%BE%DB%8E%D8%B4%DB%8C%D9%86%D8%A7%D9%86",
+          "note": "Search excerpt only, page not opened: listed as “ئەگەر گوڵ نیت دڕکیش مەبە”."
+        },
+        {
+          "title": "پەندی پێشینیان",
+          "author": "peshmergekan.com",
+          "url": "https://peshmergekan.com/?p=36703",
+          "note": "Search excerpt only, page not opened: listed as “ئەگەر گوڵ نیت دڕکیش مەبە”."
+        },
+        {
+          "title": "ئەگەر گوڵ نیت دڕکیش مەبە",
+          "author": "Kurdipedia",
+          "url": "https://www.kurdipedia.org/default.aspx?lng=1&q=2011010410182222022",
+          "note": "Search excerpt only, page not opened: an entry of its own; explained as being about character: someone who cannot help the people around them should at least not harm them."
+        },
+        {
+          "title": "١٥٠ پەندی پێشینانی کوردی",
+          "author": "Xelk media",
+          "url": "https://2019.xelk.org/111136/",
+          "note": "Search excerpt only, page not opened: the search summary names this list as including the proverb."
+        }
+      ],
+      "notes": "Well attested, with a published gloss. A crude parody with the same pattern is also in circulation; it is left out here. Attested from search excerpts; the pages themselves could not be opened, so please check the wording against the sources.",
+      "level": 2
+    },
+    {
+      "slug": "ckb-bira-le-pisht-bira",
+      "dialect": "ckb",
+      "text": "برا لە پشت برا بێ، مەگەر قەزا لای خودا بێ.",
+      "themes": [
+        "family",
+        "trust"
+      ],
+      "tradition": "traditional",
+      "region": null,
+      "variants": [
+        {
+          "text": "برا لە پشت برا بێت، مەگەر قەزا لەلای خودا بێت.",
+          "dialect": "ckb",
+          "region": null,
+          "note": "Title of the Kurdipedia entry."
+        }
+      ],
+      "exampleKu": "بەفر سەربانی ماڵی شوانی ڕووخاندووە. ئازادی برای هەر ئەو ڕۆژە دێت و پێکەوە چاکی دەکەنەوە. باوکیان سەیریان دەکات و دەڵێت: «برا لە پشت برا بێ، مەگەر قەزا لای خودا بێ.»",
+      "translations": {
+        "ku": {
+          "translation": "Bila bira li pişt bira be, tenê qeza li cem Xwedê be.",
+          "meaning": "Yên ku piştgiriya hev dikin ji tiştekî natirsin, ji bilî qedera ku ne di destê mirov de ye.",
+          "explanation": "“Li pişt kesekî bûn” tê wateya piştgiriyê. Pend dibêje: gava bira li pişt hev bin, tu kes nikare ziyanê bide wan; tenê qeza dimîne, ew jî li cem Xwedê ye. Li ser yekîtiya malbatê û hevalên nêz tê gotin.",
+          "example": "Berfê banê mala Şwan hilweşandiye. Azadê birayê wî heman rojê tê û ew bi hev re wî çêdikin. Bavê wan li wan dinêre û dibêje: “Bila bira li pişt bira be, tenê qeza li cem Xwedê be.”"
+        },
+        "en": {
+          "translation": "Let brother stand behind brother, and only fate is left to God.",
+          "literal": "Let brother be behind brother, unless fate is with God.",
+          "meaning": "People who back each other up have nothing to fear except what no one can control.",
+          "explanation": "To be behind someone means to support them. When brothers stand behind each other, the proverb says, no one can harm them; only misfortune is left, and that is in God’s hands. It is said about families and close friends who hold together.",
+          "example": "Snow has brought down Shwan’s roof. His brother Azad comes the same day and they repair it together. Their father watches and says: “Let brother stand behind brother, and only fate is left to God.”"
+        },
+        "nl": {
+          "translation": "Laat broer achter broer staan, dan blijft alleen het lot aan God.",
+          "literal": "Laat broer achter broer staan, tenzij het lot bij God ligt.",
+          "meaning": "Wie elkaar steunt, hoeft niets te vrezen behalve wat niemand in de hand heeft.",
+          "explanation": "Achter iemand staan betekent hem steunen. Als broers achter elkaar staan, zegt het spreekwoord, kan niemand hun kwaad doen; alleen het ongeluk blijft over, en dat ligt in Gods hand. Men zegt het over families en goede vrienden die elkaar vasthouden.",
+          "example": "Door de sneeuw is het dak van Shwan ingestort. Zijn broer Azad komt dezelfde dag nog en samen maken ze het weer heel. Hun vader kijkt toe en zegt: “Laat broer achter broer staan, dan blijft alleen het lot aan God.”"
+        },
+        "de": {
+          "translation": "Steht Bruder hinter Bruder, bleibt nur das Schicksal bei Gott.",
+          "literal": "Der Bruder stehe hinter dem Bruder, es sei denn, das Schicksal liegt bei Gott.",
+          "meaning": "Wer zusammenhält, hat nichts zu fürchten außer dem, was niemand in der Hand hat.",
+          "explanation": "Hinter jemandem stehen heißt, ihn zu unterstützen. Wenn Brüder hintereinanderstehen, sagt das Sprichwort, kann ihnen niemand schaden; nur das Unglück bleibt, und das liegt bei Gott. Man sagt es über Familien und enge Freunde, die zusammenhalten.",
+          "example": "Der Schnee hat Shwans Dach zum Einsturz gebracht. Sein Bruder Azad kommt noch am selben Tag, und sie reparieren es gemeinsam. Ihr Vater schaut zu und sagt: „Steht Bruder hinter Bruder, bleibt nur das Schicksal bei Gott.“"
+        },
+        "es": {
+          "translation": "Que el hermano respalde al hermano, y solo el destino quede en manos de Dios.",
+          "literal": "Que el hermano esté detrás del hermano, a no ser que el destino esté junto a Dios.",
+          "meaning": "Quienes se apoyan no tienen nada que temer, salvo lo que nadie puede controlar.",
+          "explanation": "Estar detrás de alguien significa apoyarlo. Cuando los hermanos se respaldan, dice el proverbio, nadie puede hacerles daño; solo queda la desgracia, y esa está en manos de Dios. Se dice de las familias y los amigos íntimos que se mantienen unidos.",
+          "example": "La nieve ha hundido el tejado de Shwan. Su hermano Azad llega ese mismo día y lo arreglan juntos. Su padre los mira y dice: «Que el hermano respalde al hermano, y solo el destino quede en manos de Dios»."
+        },
+        "fr": {
+          "translation": "Que le frère soutienne le frère, et seul le sort reste à Dieu.",
+          "literal": "Que le frère soit derrière le frère, à moins que le sort ne soit auprès de Dieu.",
+          "meaning": "Ceux qui se soutiennent n’ont rien à craindre, sauf ce que personne ne maîtrise.",
+          "explanation": "Être derrière quelqu’un, c’est le soutenir. Quand les frères se soutiennent, dit le proverbe, personne ne peut leur nuire ; il ne reste que le malheur, et celui-là est entre les mains de Dieu. On le dit des familles et des amis proches qui restent unis.",
+          "example": "La neige a fait s’effondrer le toit de Shwan. Son frère Azad arrive le jour même et ils le réparent ensemble. Leur père les regarde et dit : « Que le frère soutienne le frère, et seul le sort reste à Dieu. »"
+        },
+        "tr": {
+          "translation": "Kardeş kardeşin arkasında olsun, geriye yalnız Allah’tan gelen kaza kalır.",
+          "literal": "Kardeş kardeşin arkasında olsun, meğer ki kaza Allah katında olsun.",
+          "meaning": "Birbirine destek olanların, kimsenin elinde olmayan şeylerden başka korkacağı bir şey yoktur.",
+          "explanation": "Birinin arkasında olmak ona destek olmaktır. Atasözüne göre kardeşler birbirinin arkasında durursa kimse onlara zarar veremez; geriye yalnızca kaza kalır, o da Allah’ın elindedir. Birbirini tutan aileler ve yakın dostlar için söylenir.",
+          "example": "Kar, Şwan’ın damını çökertmiş. Kardeşi Azad aynı gün geliyor ve damı birlikte onarıyorlar. Babaları onlara bakıp diyor ki: “Kardeş kardeşin arkasında olsun, geriye yalnız Allah’tan gelen kaza kalır.”"
+        },
+        "ar": {
+          "translation": "ليكن الأخُ سندًا لأخيه، ولا يبقى إلا القضاءُ عند الله.",
+          "literal": "ليكن الأخ خلف أخيه، إلا أن يكون القضاء عند الله.",
+          "meaning": "من يسند بعضهم بعضًا لا يخافون إلا ما ليس بيد أحد.",
+          "explanation": "الوقوف خلف شخص يعني مساندته. فإذا وقف الإخوة بعضهم خلف بعض، كما يقول المثل، لم يستطع أحد أن يؤذيهم، ولا يبقى إلا القضاء وهو بيد الله. يُقال في العائلات والأصدقاء المقرّبين الذين يتكاتفون.",
+          "example": "هدم الثلج سقف بيت شوان. يأتي أخوه آزاد في اليوم نفسه ويصلحانه معًا. ينظر إليهما أبوهما ويقول: «ليكن الأخ سندًا لأخيه، ولا يبقى إلا القضاء عند الله.»"
+        },
+        "fa": {
+          "translation": "برادر که پشت برادر باشد، فقط قضا می‌ماند که آن هم دست خداست.",
+          "literal": "برادر پشت برادر باشد، مگر اینکه قضا نزد خدا باشد.",
+          "meaning": "کسانی که پشت هم باشند، جز از چیزی که دست هیچ‌کس نیست ترسی ندارند.",
+          "explanation": "پشت کسی بودن یعنی از او حمایت کردن. این مثل می‌گوید وقتی برادرها پشت هم باشند، هیچ‌کس نمی‌تواند به آن‌ها آسیبی بزند؛ فقط قضا می‌ماند که آن هم دست خداست. دربارهٔ خانواده و دوستان نزدیکی می‌گویند که هوای هم را دارند.",
+          "example": "برف سقف خانهٔ شوان را پایین آورده. برادرش آزاد همان روز می‌آید و با هم درستش می‌کنند. پدرشان نگاهشان می‌کند و می‌گوید: «برادر که پشت برادر باشد، فقط قضا می‌ماند که آن هم دست خداست.»"
+        }
+      },
+      "sources": [
+        {
+          "title": "برا لە پشت برا بێت، مەگەر قەزا لەلای خودا بێت!",
+          "author": "Kurdipedia",
+          "url": "https://www.kurdipedia.org/default.aspx?lng=1&q=20180604095748104167",
+          "note": "Search excerpt only, page not opened: an entry of its own; refers to Sheikh Muhammad Khal’s book, p. 96, and to the tale of the man who shows his seven sons that sticks tied together do not break."
+        },
+        {
+          "title": "برا لە پشت برا بێ مەگەر قەزا لای خودا بێ",
+          "author": "YouTube video",
+          "url": "https://www.youtube.com/watch?v=X2ieLl5iPRU",
+          "note": "Search excerpt only, page not opened: the video’s title has exactly this wording."
+        }
+      ],
+      "notes": "Attested through Sheikh Muhammad Khal’s collection. The second half is terse (“unless fate is with God”); the translations spell out the sense that nothing but fate can then harm them. Please check that reading. It speaks of brothers; the explanations widen it to family and close friends. Attested from search excerpts; the pages themselves could not be opened, so please check the wording against the sources.",
+      "level": 4,
+      "status": "held"
+    },
+    {
+      "slug": "ckb-berdi-gewre",
+      "dialect": "ckb",
+      "text": "بەردی گەورە نیشانەی نەهاویشتنە.",
+      "themes": [
+        "human-nature",
+        "wisdom"
+      ],
+      "tradition": "traditional",
+      "region": null,
+      "variants": [
+        {
+          "text": "بەردی گەورە نیشانەی لێنەدانە.",
+          "dialect": "ckb",
+          "region": null,
+          "note": "Listed beside the main form in the same village-sayings list: a big stone is a sign of not striking."
+        }
+      ],
+      "exampleKu": "شوان دەڵێت لەم هەفتەیەدا سەد کتێب دەخوێنێتەوە. خوشکی پێدەکەنێت: «بەردی گەورە نیشانەی نەهاویشتنە. بە یەک کتێب دەست پێ بکە.»",
+      "translations": {
+        "ku": {
+          "translation": "Kevirê mezin nîşana neavêtinê ye.",
+          "meaning": "Yê ku gefên mezin dixwe yan sozên pir mezin dide, piranî nayîne cih.",
+          "explanation": "Kesê ku bi rastî dixwaze kevirekî bavêje, yekî ku destê wî pê digihîje hildide. Yê ku destê xwe davêje kevirê herî mezin, nîşan dide ku wê neavêje. Ji bo gef û planên ku ji hêza mirov mezintir in tê gotin.",
+          "example": "Şwan dibêje ku ew ê vê hefteyê sed pirtûkî bixwîne. Xwişka wî dikene: “Kevirê mezin nîşana neavêtinê ye. Bi yek pirtûkê dest pê bike.”"
+        },
+        "en": {
+          "translation": "A big stone is a sign it won’t be thrown.",
+          "meaning": "People who make huge threats or promises usually don’t carry them out.",
+          "explanation": "Someone who really means to throw a stone picks one that fits the hand. Whoever reaches for the biggest one shows that they are not going to throw it. It is said about threats, boasts and plans that are far too big.",
+          "example": "Shwan says he is going to read a hundred books this week. His sister laughs: “A big stone is a sign it won’t be thrown. Start with one book.”"
+        },
+        "nl": {
+          "translation": "Een grote steen is een teken dat er niet gegooid wordt.",
+          "meaning": "Wie enorme dreigementen of beloftes doet, maakt ze meestal niet waar.",
+          "explanation": "Wie echt een steen wil gooien, pakt er een die in de hand past. Wie naar de grootste grijpt, laat zien dat hij hem niet zal gooien. Men zegt het over dreigementen, opschepperij en plannen die veel te groot zijn.",
+          "example": "Shwan zegt dat hij deze week honderd boeken gaat lezen. Zijn zus lacht: “Een grote steen is een teken dat er niet gegooid wordt. Begin maar met één boek.”"
+        },
+        "de": {
+          "translation": "Ein großer Stein ist ein Zeichen, dass er nicht geworfen wird.",
+          "meaning": "Wer gewaltig droht oder verspricht, macht es meistens nicht wahr.",
+          "explanation": "Wer wirklich einen Stein werfen will, nimmt einen, der in die Hand passt. Wer nach dem größten greift, zeigt damit, dass er ihn nicht werfen wird. Man sagt es über Drohungen, Prahlereien und viel zu große Pläne.",
+          "example": "Shwan sagt, er werde diese Woche hundert Bücher lesen. Seine Schwester lacht: „Ein großer Stein ist ein Zeichen, dass er nicht geworfen wird. Fang mit einem Buch an.“"
+        },
+        "es": {
+          "translation": "Piedra grande, señal de que no se va a tirar.",
+          "meaning": "Quien hace amenazas o promesas enormes casi nunca las cumple.",
+          "explanation": "Quien de verdad quiere tirar una piedra coge una que le quepa en la mano. Quien va a por la más grande demuestra que no piensa tirarla. Se dice de las amenazas, las fanfarronadas y los planes demasiado grandes.",
+          "example": "Shwan dice que esta semana va a leer cien libros. Su hermana se ríe: «Piedra grande, señal de que no se va a tirar. Empieza por un libro»."
+        },
+        "fr": {
+          "translation": "Une grosse pierre est signe qu’on ne la lancera pas.",
+          "meaning": "Qui fait d’énormes menaces ou promesses les tient rarement.",
+          "explanation": "Celui qui veut vraiment lancer une pierre en prend une qui tient dans la main. Celui qui va vers la plus grosse montre qu’il ne la lancera pas. On le dit des menaces, des vantardises et des projets démesurés.",
+          "example": "Shwan dit qu’il va lire cent livres cette semaine. Sa sœur rit : « Une grosse pierre est signe qu’on ne la lancera pas. Commence par un livre. »"
+        },
+        "tr": {
+          "translation": "Büyük taş, atılmayacağının işaretidir.",
+          "meaning": "Kocaman tehditler savuran ya da sözler veren kişi çoğu zaman bunları yapmaz.",
+          "explanation": "Gerçekten taş atmak isteyen, eline sığan bir taş alır. En büyüğüne uzanan ise onu atmayacağını belli eder. Boyundan büyük tehditler, övünmeler ve planlar için söylenir.",
+          "example": "Şwan bu hafta yüz kitap okuyacağını söylüyor. Kız kardeşi gülüyor: “Büyük taş, atılmayacağının işaretidir. Sen bir kitapla başla.”"
+        },
+        "ar": {
+          "translation": "الحجرُ الكبيرُ علامةٌ على أنّه لن يُرمى.",
+          "meaning": "من يُطلق التهديدات أو الوعود الضخمة لا ينفّذها في الغالب.",
+          "explanation": "من أراد حقًا أن يرمي حجرًا أخذ حجرًا يناسب يده، ومن مدّ يده إلى أكبر حجر دلّ على أنه لن يرميه. يُقال في التهديد والتباهي والخطط التي تفوق الطاقة.",
+          "example": "يقول شوان إنه سيقرأ مئة كتاب هذا الأسبوع. تضحك أخته: «الحجر الكبير علامة على أنّه لن يُرمى. ابدأ بكتاب واحد.»"
+        },
+        "fa": {
+          "translation": "سنگ بزرگ نشانهٔ پرتاب نکردن است.",
+          "meaning": "کسی که تهدیدها یا قول‌های خیلی بزرگ می‌دهد، معمولاً به آن‌ها عمل نمی‌کند.",
+          "explanation": "کسی که واقعاً بخواهد سنگی پرتاب کند، سنگی برمی‌دارد که توی دستش جا بشود. آن که سراغ بزرگ‌ترین سنگ می‌رود، نشان می‌دهد که قصد پرتاب ندارد. دربارهٔ تهدید، لاف و نقشه‌هایی می‌گویند که از توان آدم بیرون است.",
+          "example": "شوان می‌گوید این هفته صد کتاب می‌خواند. خواهرش می‌خندد: «سنگ بزرگ نشانهٔ پرتاب نکردن است. با یک کتاب شروع کن.»",
+          "equivalent": "سنگ بزرگ علامت نزدن است."
+        }
+      },
+      "sources": [
+        {
+          "title": "پەند وگوتنێت گوندان",
+          "author": "Gotnet Kurdi (Google Sites)",
+          "url": "https://sites.google.com/site/gotnetkurdi/%D8%A8%DB%95%D9%86%D8%AF/%D9%BE%DB%95%D9%86%D8%AF-%D9%88%DA%AF%D9%88%D8%AA%D9%86%DB%8E%D8%AA-%DA%AF%D9%88%D9%86%D8%AF%D8%A7%D9%86",
+          "note": "Search excerpt only, page not opened: listed among village sayings taken over from the Hizirîn blog, with the variants “بەردی گەورە نیشانەی لێنەدانە” and “بەردێ گەورە نیشانێ لێنەدانێیە”."
+        },
+        {
+          "title": "بەرد لە ئەدەبیات و فۆلکلۆری کوردیدا",
+          "author": "Mewda Media",
+          "url": "https://mewdamedia.com/archives/8837",
+          "note": "Search excerpt only, page not opened: cites the line among Kurdish sayings about stones."
+        },
+        {
+          "title": "نیشانە دانان نەك مۆنۆمێنت",
+          "author": "Sharpress",
+          "url": "https://www.sharpress.net/all-detail.aspx?Jimare=150580",
+          "note": "Search excerpt only, page not opened: an opinion piece uses it as a folk saying: someone who picks up a big stone has not thrown one."
+        }
+      ],
+      "notes": "The wording is attested in three places, none of them a proverb dictionary. No full gloss was found: the meaning (huge threats and plans are not carried out) is the editor’s reading. Persian has a very close proverb, so a shared or borrowed saying is possible. Attested from search excerpts; the pages themselves could not be opened, so please check the wording against the sources.",
+      "level": 4
+    },
+    {
+      "slug": "ckb-berdi-til-bide",
+      "dialect": "ckb",
+      "text": "بەردی تل بدە، بێکار مەبە.",
+      "themes": [
+        "hard-work",
+        "life-experience"
+      ],
+      "tradition": "traditional",
+      "region": null,
+      "variants": [
+        {
+          "text": "بەرد تل بدە، بێکار مەبە.",
+          "dialect": "ckb",
+          "region": null,
+          "note": "Wording in the Mewda Media article."
+        }
+      ],
+      "exampleKu": "پشووی هاوینە و هێمن هەموو ڕۆژێک لەسەر قەنەفەکە پاڵ دەکەوێت. باپیری دەڵێت: «بەردی تل بدە، بێکار مەبە. وەرە، با پێکەوە باخچەکە ئاو بدەین.»",
+      "translations": {
+        "ku": {
+          "translation": "Kevirekî bigindirîne, bêkar nemîne.",
+          "meaning": "Karekî biçûk jî ji rûniştina vala çêtir e.",
+          "explanation": "Gindirandina kevirekî karekî sade ye û dibe ku fêdeyeke mezin jê neyê. Dîsa jî pend dibêje ku tevger ji bêkariyê çêtir e. Ji kesê ku tevahiya rojê vala rûniştiye re tê gotin.",
+          "example": "Betlaneya havînê ye û Hêmin her roj li ser qenepeyê dirêj dibe. Bapîrê wî dibêje: “Kevirekî bigindirîne, bêkar nemîne. Were, em bi hev re baxçe av bidin.”"
+        },
+        "en": {
+          "translation": "Roll a stone, but don’t sit idle.",
+          "meaning": "Even a small job is better than doing nothing.",
+          "explanation": "Rolling a stone along is as plain as work gets, and perhaps not much comes of it. Even so, the proverb says, it beats sitting with your hands in your lap. It is said to someone who is lazing the day away.",
+          "example": "It is the summer holiday, and Hêmin spends every day lying on the sofa. His grandfather says: “Roll a stone, but don’t sit idle. Come on, let’s water the garden together.”"
+        },
+        "nl": {
+          "translation": "Rol desnoods een steen, maar zit niet stil.",
+          "meaning": "Zelfs een klein karwei is beter dan nietsdoen.",
+          "explanation": "Een steen voortrollen is het eenvoudigste werk dat er is, en misschien levert het weinig op. Toch is het volgens het spreekwoord beter dan met de handen in de schoot zitten. Je zegt het tegen iemand die zijn dag verluiert.",
+          "example": "Het is zomervakantie en Hêmin ligt elke dag op de bank. Zijn opa zegt: “Rol desnoods een steen, maar zit niet stil. Kom, we gaan samen de tuin water geven.”"
+        },
+        "de": {
+          "translation": "Roll einen Stein, aber sitz nicht untätig herum.",
+          "meaning": "Selbst eine kleine Arbeit ist besser als Nichtstun.",
+          "explanation": "Einen Stein zu rollen ist die einfachste Arbeit überhaupt, und vielleicht kommt nicht viel dabei heraus. Trotzdem ist es, so das Sprichwort, besser, als die Hände in den Schoß zu legen. Man sagt es zu jemandem, der den Tag vertrödelt.",
+          "example": "Es sind Sommerferien, und Hêmin liegt jeden Tag auf dem Sofa. Sein Großvater sagt: „Roll einen Stein, aber sitz nicht untätig herum. Komm, wir gießen zusammen den Garten.“"
+        },
+        "es": {
+          "translation": "Haz rodar una piedra, pero no estés ocioso.",
+          "meaning": "Hasta una tarea pequeña es mejor que no hacer nada.",
+          "explanation": "Hacer rodar una piedra es el trabajo más sencillo que hay, y quizá no sirva de mucho. Aun así, dice el proverbio, es mejor que quedarse de brazos cruzados. Se le dice a quien se pasa el día sin hacer nada.",
+          "example": "Son las vacaciones de verano y Hêmin se pasa los días tumbado en el sofá. Su abuelo le dice: «Haz rodar una piedra, pero no estés ocioso. Ven, vamos a regar juntos el jardín»."
+        },
+        "fr": {
+          "translation": "Fais rouler une pierre, mais ne reste pas oisif.",
+          "meaning": "Même une petite tâche vaut mieux que ne rien faire.",
+          "explanation": "Faire rouler une pierre est le travail le plus simple qui soit, et cela ne sert peut-être pas à grand-chose. Mais cela vaut mieux, dit le proverbe, que de rester les bras croisés. On le dit à quelqu’un qui passe sa journée à paresser.",
+          "example": "Ce sont les vacances d’été et Hêmin passe ses journées allongé sur le canapé. Son grand-père lui dit : « Fais rouler une pierre, mais ne reste pas oisif. Viens, allons arroser le jardin ensemble. »"
+        },
+        "tr": {
+          "translation": "Bir taş yuvarla, boş durma.",
+          "meaning": "Küçük bir iş bile hiçbir şey yapmamaktan iyidir.",
+          "explanation": "Taş yuvarlamak en basit iştir, belki pek bir işe de yaramaz. Yine de atasözüne göre eli kolu bağlı oturmaktan iyidir. Bütün gün boş oturan birine söylenir.",
+          "example": "Yaz tatili ve Hêmin her gün kanepede uzanıyor. Dedesi diyor ki: “Bir taş yuvarla, boş durma. Gel, bahçeyi birlikte sulayalım.”"
+        },
+        "ar": {
+          "translation": "دحرِجْ حجرًا ولا تبقَ بلا عمل.",
+          "meaning": "العمل الصغير خير من القعود بلا عمل.",
+          "explanation": "دحرجة الحجر أبسط عمل، وقد لا تأتي بنفع كبير، لكنها كما يقول المثل خير من الجلوس مكتوف اليدين. يُقال لمن يقضي يومه في الكسل.",
+          "example": "إنها عطلة الصيف، وهيمن يستلقي على الأريكة كل يوم. يقول جدّه: «دحرِجْ حجرًا ولا تبقَ بلا عمل. تعال نسقِ الحديقة معًا.»"
+        },
+        "fa": {
+          "translation": "سنگی بغلتان، ولی بیکار نمان.",
+          "meaning": "کار کوچک هم از بیکاری بهتر است.",
+          "explanation": "غلتاندن سنگ ساده‌ترین کار دنیاست و شاید فایدهٔ زیادی هم نداشته باشد. با این حال، این مثل می‌گوید از دست روی دست گذاشتن بهتر است. به کسی می‌گویند که تمام روز بیکار نشسته.",
+          "example": "تعطیلات تابستان است و هیمن هر روز روی مبل لم می‌دهد. پدربزرگش می‌گوید: «سنگی بغلتان، ولی بیکار نمان. بیا با هم باغچه را آب بدهیم.»"
+        }
+      },
+      "sources": [
+        {
+          "title": "بەردی تل بدە، بێکار مەبە!",
+          "author": "Lajan",
+          "url": "https://lajan.ir/post/%D8%A8%DB%95%D8%B1%D8%AF%DB%8C-%D8%AA%D9%84-%D8%A8%D8%AF%DB%95-%D8%A8%DB%8E%DA%A9%D8%A7%D8%B1-%D9%85%DB%95%D8%A8%DB%95",
+          "note": "Search excerpt only, page not opened: given as a proverb of the elders (پەندی پێشینیان) in exactly this wording."
+        },
+        {
+          "title": "بەرد لە ئەدەبیات و فۆلکلۆری کوردیدا",
+          "author": "Mewda Media",
+          "url": "https://mewdamedia.com/archives/8837",
+          "note": "Search excerpt only, page not opened: listed among sayings about stones as “بەرد تل بدە، بێکار مەبە”."
+        }
+      ],
+      "notes": "Attested in two places without a gloss. تل دان is read as “to roll”; the meaning (any work beats idleness) follows from the words. Please confirm that بەردی is the usual form beside بەرد. Attested from search excerpts; the pages themselves could not be opened, so please check the wording against the sources.",
+      "level": 3
+    },
+    {
+      "slug": "ckb-le-pash-baran-kepenek",
+      "dialect": "ckb",
+      "text": "لە پاش باران کەپەنک.",
+      "themes": [
+        "mistakes",
+        "life-experience"
+      ],
+      "tradition": "traditional",
+      "region": null,
+      "variants": [
+        {
+          "text": "پاش باران کەپەنک.",
+          "dialect": "ckb",
+          "region": null,
+          "note": "Form given by Kurdipedia, with verses by three poets."
+        }
+      ],
+      "exampleKu": "ئاڤان دوای تاقیکردنەوەکە کتێبەکەی دەکاتەوە و دەست بە خوێندن دەکات. براکەی پێدەکەنێت: «لە پاش باران کەپەنک! جاری داهاتوو زووتر دەست پێ بکە.»",
+      "translations": {
+        "ku": {
+          "translation": "Piştî baranê kepenek.",
+          "meaning": "Alîkarî an amadekariya ku dereng tê, êdî bi kêr nayê.",
+          "explanation": "Kepenek cilê stûr ê şivanan e ku ji hiriyê tê çêkirin û wan ji baranê diparêze. Piştî ku baran sekinî û mirov şil bû, êdî bi kêr nayê. Ji bo tiştê ku dema wê derbas bûye tê gotin.",
+          "example": "Avan piştî ezmûnê pirtûka xwe vedike û dest bi xwendinê dike. Birayê wê dikene: “Piştî baranê kepenek! Careke din zûtir dest pê bike.”"
+        },
+        "en": {
+          "translation": "A felt cloak after the rain.",
+          "meaning": "Help or preparation that comes too late is no use.",
+          "explanation": "The kepenek is a shepherd’s thick felt cloak, worn to keep off the rain. Once the rain has stopped and you are already soaked, it is no good to you. People say it about anything done after the moment has passed.",
+          "example": "After the exam, Avan opens her book and starts studying. Her brother laughs: “A felt cloak after the rain! Start earlier next time.”",
+          "equivalent": "Shutting the stable door after the horse has bolted."
+        },
+        "nl": {
+          "translation": "Een vilten mantel na de regen.",
+          "meaning": "Hulp of voorbereiding die te laat komt, heeft geen nut meer.",
+          "explanation": "De kepenek is de dikke vilten mantel van een herder, tegen de regen. Is het droog en ben je al doornat, dan heb je er niets meer aan. Men zegt het over alles wat gebeurt als het moment al voorbij is.",
+          "example": "Na de toets slaat Avan haar boek open en begint te leren. Haar broer lacht: “Een vilten mantel na de regen! Begin de volgende keer eerder.”",
+          "equivalent": "Als het kalf verdronken is, dempt men de put."
+        },
+        "de": {
+          "translation": "Ein Filzmantel nach dem Regen.",
+          "meaning": "Hilfe oder Vorbereitung, die zu spät kommt, nützt nichts mehr.",
+          "explanation": "Der Kepenek ist der dicke Filzmantel der Hirten, der vor Regen schützt. Hat der Regen aufgehört und ist man schon durchnässt, hilft er nicht mehr. Man sagt es über alles, was erst geschieht, wenn der richtige Moment vorbei ist.",
+          "example": "Nach der Prüfung schlägt Avan ihr Buch auf und fängt an zu lernen. Ihr Bruder lacht: „Ein Filzmantel nach dem Regen! Fang nächstes Mal früher an.“"
+        },
+        "es": {
+          "translation": "Capa de fieltro después de la lluvia.",
+          "meaning": "La ayuda o la preparación que llega tarde ya no sirve.",
+          "explanation": "El kepenek es la capa gruesa de fieltro con la que los pastores se protegen de la lluvia. Cuando ya ha escampado y uno está empapado, no sirve de nada. Se dice de todo lo que se hace cuando ya ha pasado el momento.",
+          "example": "Después del examen, Avan abre el libro y se pone a estudiar. Su hermano se ríe: «¡Capa de fieltro después de la lluvia! La próxima vez empieza antes».",
+          "equivalent": "A buenas horas, mangas verdes."
+        },
+        "fr": {
+          "translation": "Un manteau de feutre après la pluie.",
+          "meaning": "L’aide ou la préparation qui arrive trop tard ne sert plus à rien.",
+          "explanation": "Le kepenek est l’épais manteau de feutre des bergers, qui protège de la pluie. Quand la pluie a cessé et que l’on est déjà trempé, il ne sert plus à rien. On le dit de tout ce que l’on fait une fois le bon moment passé.",
+          "example": "Après l’examen, Avan ouvre son livre et se met à réviser. Son frère rit : « Un manteau de feutre après la pluie ! La prochaine fois, commence plus tôt. »",
+          "equivalent": "Après la mort, le médecin."
+        },
+        "tr": {
+          "translation": "Yağmurdan sonra kepenek.",
+          "meaning": "Geç gelen yardımın ya da hazırlığın faydası yoktur.",
+          "explanation": "Kepenek, çobanların yağmurdan korunmak için giydiği kalın keçe giysidir. Yağmur dinip insan sırılsıklam olduktan sonra bir işe yaramaz. Zamanı geçtikten sonra yapılan her şey için söylenir.",
+          "example": "Avan sınavdan sonra kitabını açıp çalışmaya başlıyor. Kardeşi gülüyor: “Yağmurdan sonra kepenek! Bir dahaki sefere daha erken başla.”"
+        },
+        "ar": {
+          "translation": "معطفُ اللبّادِ بعد المطر.",
+          "meaning": "لا نفع من المساعدة أو الاستعداد إذا جاء بعد فوات الأوان.",
+          "explanation": "«الكپنك» معطف سميك من اللبّاد يلبسه الرعاة ليقيهم المطر. فإذا انقطع المطر وابتلّ المرء لم يعد ينفعه. يُقال في كل ما يُفعل بعد أن يفوت وقته.",
+          "example": "بعد الامتحان تفتح آفان كتابها وتبدأ بالدراسة. يضحك أخوها: «معطف اللبّاد بعد المطر! ابدئي أبكر في المرة القادمة.»"
+        },
+        "fa": {
+          "translation": "کپنک بعد از باران.",
+          "meaning": "کمک یا آمادگی‌ای که دیر برسد، دیگر به دردی نمی‌خورد.",
+          "explanation": "کپنک بالاپوش نمدی و ضخیم چوپان‌هاست که آن‌ها را از باران نگه می‌دارد. وقتی باران بند آمده و آدم خیسِ خیس شده، دیگر به کاری نمی‌آید. دربارهٔ هر کاری می‌گویند که بعد از گذشتن وقتش انجام شود.",
+          "example": "آوان بعد از امتحان کتابش را باز می‌کند و شروع به درس خواندن می‌کند. برادرش می‌خندد: «کپنک بعد از باران! دفعهٔ بعد زودتر شروع کن.»",
+          "equivalent": "نوشدارو بعد از مرگ سهراب."
+        }
+      },
+      "sources": [
+        {
+          "title": "لاتان سەیر و سەمەرە نەبێ!",
+          "author": "Draw Media",
+          "url": "https://drawmedia.net/page_detail?smart-id=8966",
+          "note": "Search excerpt only, page not opened: a column says Kurds say “لە پاش باران کەپەنک” of something that comes too late."
+        },
+        {
+          "title": "پەندی پێشینان هەوێنی هەڵبەستی شاعیران",
+          "author": "Kurdipedia",
+          "url": "https://www.kurdipedia.org/default.aspx/documents/62218/default.aspx?q=20180806224104153344",
+          "note": "Search excerpt only, page not opened: gives “پاش باران کەپەنک” with verses by Pîremêrd, Mela Xefûrî Debbaxî and Hacî Qadirî Koyî built on it."
+        }
+      ],
+      "notes": "The saying is old and well attested as “پاش باران کەپەنک”; the exact form with لە comes from a newspaper-style column. The meaning (help that comes too late) is read from how the column uses it. کەپەنک is also written کەپەنەک; please confirm the spelling. Attested from search excerpts; the pages themselves could not be opened, so please check the wording against the sources.",
+      "level": 3,
+      "status": "held"
+    },
+    {
+      "slug": "ckb-nant-coyin-be",
+      "dialect": "ckb",
+      "text": "نانت جۆیین بێ و خوڵقت گەنمین بێ.",
+      "themes": [
+        "respect",
+        "wisdom",
+        "human-nature"
+      ],
+      "tradition": "traditional",
+      "region": null,
+      "variants": [
+        {
+          "text": "میوان نایەوێ سفرەت ڕەنگین بێ، نانت جۆیین بێ و خوڵقت گەنمین بێ.",
+          "dialect": "ckb",
+          "region": null,
+          "note": "The full form: a guest does not ask for a colourful table; let your bread be barley and your manner wheat."
+        }
+      ],
+      "exampleKu": "میوانێکی لەناکاو دێت و ژیان شەرم دەکات، چونکە تەنیا نان و ماستیان هەیە. دایکی دەڵێت: «نانت جۆیین بێ و خوڵقت گەنمین بێ. با بێتە ژوورەوە، چایەکی گەرمی بۆ لێ دەنێین.»",
+      "translations": {
+        "ku": {
+          "translation": "Bila nanê te ceyîn be, lê xûyê te genimîn be.",
+          "meaning": "Rûyê xweş ji sifreya dewlemend girîngtir e.",
+          "explanation": "Berê nanê ceh yê malên xizan bû û nanê genim baştir dihat dîtin. Pend dibêje ku ne xem e ku xwarin sade be, bes ku mirov dilgerm û rûken be. Bi taybetî li ser pêşwaziya mêvanan tê gotin.",
+          "example": "Mêvanek ji nişka ve tê û Jiyan şerm dike, ji ber ku tenê nan û mastê wan heye. Diya wê dibêje: “Bila nanê te ceyîn be, lê xûyê te genimîn be. Bila bê hundir, em ê çayeke germ jê re çêkin.”"
+        },
+        "en": {
+          "translation": "Let your bread be barley, but your manner be wheat.",
+          "meaning": "A warm welcome matters more than a rich table.",
+          "explanation": "Barley bread was the bread of poorer homes, and wheat bread was thought finer. The proverb says plain food is no shame as long as you are kind and cheerful. It is said above all about welcoming guests.",
+          "example": "A guest turns up out of the blue, and Jiyan is embarrassed because they only have bread and yoghurt. Her mother says: “Let your bread be barley, but your manner be wheat. Bring them in, we’ll make some hot tea.”"
+        },
+        "nl": {
+          "translation": "Laat je brood van gerst zijn, maar je hart van tarwe.",
+          "literal": "Laat je brood van gerst zijn en je aard van tarwe.",
+          "meaning": "Een warm welkom telt meer dan een rijke tafel.",
+          "explanation": "Gerstebrood was het brood van armere huizen, tarwebrood gold als beter. Het spreekwoord zegt dat eenvoudig eten geen schande is, zolang je maar hartelijk en vrolijk bent. Men zegt het vooral over het ontvangen van gasten.",
+          "example": "Er staat onverwacht een gast voor de deur en Jiyan schaamt zich, want ze hebben alleen brood en yoghurt. Haar moeder zegt: “Laat je brood van gerst zijn, maar je hart van tarwe. Laat hem binnen, we zetten een kop warme thee.”"
+        },
+        "de": {
+          "translation": "Dein Brot sei aus Gerste, dein Wesen aber aus Weizen.",
+          "meaning": "Ein herzlicher Empfang zählt mehr als ein reich gedeckter Tisch.",
+          "explanation": "Gerstenbrot war das Brot ärmerer Häuser, Weizenbrot galt als feiner. Das Sprichwort sagt: Einfaches Essen ist keine Schande, solange man freundlich und fröhlich ist. Man sagt es vor allem, wenn Gäste kommen.",
+          "example": "Unerwartet kommt ein Gast, und Jiyan schämt sich, weil sie nur Brot und Joghurt im Haus haben. Ihre Mutter sagt: „Dein Brot sei aus Gerste, dein Wesen aber aus Weizen. Lass ihn herein, wir kochen einen heißen Tee.“"
+        },
+        "es": {
+          "translation": "Que tu pan sea de cebada, pero tu trato, de trigo.",
+          "meaning": "Una acogida cálida vale más que una mesa llena.",
+          "explanation": "El pan de cebada era el de las casas humildes, y el de trigo se tenía por mejor. El proverbio dice que comer sencillo no es ninguna vergüenza, siempre que uno sea amable y alegre. Se dice sobre todo al recibir invitados.",
+          "example": "Llega un invitado sin avisar y a Jiyan le da vergüenza, porque solo tienen pan y yogur. Su madre le dice: «Que tu pan sea de cebada, pero tu trato, de trigo. Que pase, le hacemos un té bien caliente»."
+        },
+        "fr": {
+          "translation": "Que ton pain soit d’orge, mais ton accueil de froment.",
+          "literal": "Que ton pain soit d’orge et ton caractère de froment.",
+          "meaning": "Un accueil chaleureux compte plus qu’une table bien garnie.",
+          "explanation": "Le pain d’orge était celui des maisons modestes, et le pain de froment passait pour meilleur. Le proverbe dit qu’un repas simple n’a rien de honteux, pourvu que l’on soit aimable et souriant. On le dit surtout quand on reçoit des invités.",
+          "example": "Un invité arrive à l’improviste et Jiyan est gênée, car ils n’ont que du pain et du yaourt. Sa mère lui dit : « Que ton pain soit d’orge, mais ton accueil de froment. Fais-le entrer, nous allons lui préparer un thé bien chaud. »"
+        },
+        "tr": {
+          "translation": "Ekmeğin arpadan olsun, huyun buğdaydan.",
+          "meaning": "Güler yüz, zengin sofradan daha değerlidir.",
+          "explanation": "Arpa ekmeği yoksul evlerin ekmeğiydi, buğday ekmeği ise daha iyi sayılırdı. Atasözü, insan güler yüzlü ve içten olduktan sonra sofranın sade olmasının ayıp olmadığını söyler. En çok misafir ağırlarken söylenir.",
+          "example": "Habersiz bir misafir geliyor ve Jiyan utanıyor, çünkü evde yalnızca ekmek ve yoğurt var. Annesi diyor ki: “Ekmeğin arpadan olsun, huyun buğdaydan. Buyur et, ona sıcak bir çay yapalım.”"
+        },
+        "ar": {
+          "translation": "ليكن خبزُك من شعير، وخُلُقُك من قمح.",
+          "meaning": "حُسن الاستقبال أهمّ من المائدة العامرة.",
+          "explanation": "كان خبز الشعير خبز البيوت الفقيرة، وخبز القمح يُعدّ أجود منه. يقول المثل إن الطعام البسيط ليس عيبًا ما دام المرء بشوشًا ودودًا. يُقال خصوصًا عند استقبال الضيوف.",
+          "example": "يأتي ضيف على غير موعد فتخجل جيان، إذ ليس عندهم سوى الخبز واللبن. تقول أمها: «ليكن خبزك من شعير، وخُلُقك من قمح. دعيه يدخل، سنعدّ له شايًا ساخنًا.»",
+          "equivalent": "لاقيني ولا تغدّيني."
+        },
+        "fa": {
+          "translation": "نانت جو باشد، ولی خُلقت گندم.",
+          "meaning": "روی خوش از سفرهٔ رنگین مهم‌تر است.",
+          "explanation": "نان جو نان خانه‌های کم‌درآمد بود و نان گندم را بهتر می‌دانستند. این مثل می‌گوید سفرهٔ ساده عیب نیست، به شرطی که آدم خوش‌رو و مهربان باشد. بیشتر موقع پذیرایی از مهمان گفته می‌شود.",
+          "example": "مهمانی سرزده می‌آید و ژیان خجالت می‌کشد، چون فقط نان و ماست دارند. مادرش می‌گوید: «نانت جو باشد، ولی خُلقت گندم. بگو بیاید تو، یک چای داغ برایش دم می‌کنیم.»"
+        }
+      },
+      "sources": [
+        {
+          "title": "نان / nan",
+          "author": "Ferheng.info",
+          "url": "https://ferheng.info/alfba/25322/",
+          "note": "Search excerpt only, page not opened: under نان; explained “ڕێزگرتنی میوان بەخوڵقی خۆش و گەرم‌موگوڕبوونە، نەک بەسفرەی ڕازاوە”: a guest is honoured by warmth, not by a decorated table."
+        },
+        {
+          "title": "100په‌ندی پێشینان",
+          "author": "Kurd Zhin forum",
+          "url": "https://www.kurdzhin.net/forum.php/viewtopic.php?id=121086",
+          "note": "Search excerpt only, page not opened: listed as “میوان نایه‌وێ سفره‌ت ڕه‌نگین بێ! نانت جۆیین بێ و خوڵقت گه‌نمین بێ!”."
+        }
+      ],
+      "notes": "Well attested, with a dictionary gloss. The app’s text is the second half of the full saying, shortened to suit learners; the full form is under variants. A poem by Hafizî Mehabadî takes the first half as its title. Attested from search excerpts; the pages themselves could not be opened, so please check the wording against the sources.",
+      "level": 4
+    },
+    {
+      "slug": "ckb-paru-heta-necure",
+      "dialect": "ckb",
+      "text": "پاروو هەتا نەجورێ، قووت نادرێ.",
+      "themes": [
+        "wisdom",
+        "patience"
+      ],
+      "tradition": "traditional",
+      "region": null,
+      "variants": [],
+      "exampleKu": "چیا لە کۆبوونەوەکەدا خێرا وەڵام دەداتەوە و دواتر پەشیمان دەبێتەوە. مامۆستاکەی دەڵێت: «پاروو هەتا نەجورێ، قووت نادرێ. پێش قسەکردن کەمێک بیر بکەرەوە.»",
+      "translations": {
+        "ku": {
+          "translation": "Heta parî neyê cûtin, nayê daqurtandin.",
+          "meaning": "Berî ku tu bipeyivî, li gotina xwe baş bifikire.",
+          "explanation": "Pariyê ku nehatiye cûtin di gewriyê de dimîne. Gotin jî wisa ye: divê mirov pêşî wê di serê xwe de bipîve û paşê bibêje. Ji kesê ku bilez bersivê dide re tê gotin.",
+          "example": "Çiya di civînê de zû bersivê dide û paşê poşman dibe. Mamosteyê wî dibêje: “Heta parî neyê cûtin, nayê daqurtandin. Berî axaftinê hinekî bifikire.”"
+        },
+        "en": {
+          "translation": "A mouthful can’t be swallowed until it’s chewed.",
+          "meaning": "Think your words through before you say them.",
+          "explanation": "A bite that hasn’t been chewed sticks in the throat. Words are the same: turn them over in your mind first, and only then speak. It is said to someone who is too quick to answer.",
+          "example": "Chiya answers too fast in the meeting and regrets it afterwards. His teacher says: “A mouthful can’t be swallowed until it’s chewed. Think a little before you speak.”",
+          "equivalent": "Think before you speak."
+        },
+        "nl": {
+          "translation": "Een hap slik je pas door als je hem gekauwd hebt.",
+          "meaning": "Denk goed na over je woorden voordat je ze uitspreekt.",
+          "explanation": "Een hap die niet gekauwd is, blijft in je keel steken. Met woorden is het net zo: eerst goed overdenken en dan pas zeggen. Je zegt het tegen iemand die te snel antwoordt.",
+          "example": "Chiya geeft in de vergadering te snel antwoord en krijgt er later spijt van. Zijn leraar zegt: “Een hap slik je pas door als je hem gekauwd hebt. Denk even na voordat je praat.”"
+        },
+        "de": {
+          "translation": "Einen Bissen schluckt man erst, wenn er gekaut ist.",
+          "meaning": "Überleg dir deine Worte gut, bevor du sie aussprichst.",
+          "explanation": "Ein ungekauter Bissen bleibt im Hals stecken. Mit Worten ist es genauso: Erst im Kopf hin und her wenden, dann aussprechen. Man sagt es zu jemandem, der zu schnell antwortet.",
+          "example": "Chiya antwortet in der Besprechung zu schnell und bereut es später. Sein Lehrer sagt: „Einen Bissen schluckt man erst, wenn er gekaut ist. Denk kurz nach, bevor du redest.“",
+          "equivalent": "Erst denken, dann reden."
+        },
+        "es": {
+          "translation": "El bocado no se traga hasta que está masticado.",
+          "meaning": "Piensa bien tus palabras antes de decirlas.",
+          "explanation": "Un bocado sin masticar se atraganta. Con las palabras pasa lo mismo: primero hay que darles vueltas en la cabeza y solo después decirlas. Se le dice a quien contesta demasiado deprisa.",
+          "example": "Chiya contesta demasiado rápido en la reunión y luego se arrepiente. Su profesor le dice: «El bocado no se traga hasta que está masticado. Piensa un poco antes de hablar»."
+        },
+        "fr": {
+          "translation": "On n’avale pas une bouchée avant de l’avoir mâchée.",
+          "meaning": "Réfléchis bien à tes mots avant de les dire.",
+          "explanation": "Une bouchée mal mâchée reste en travers de la gorge. Il en va de même des paroles : il faut d’abord les tourner dans sa tête, et seulement ensuite parler. On le dit à quelqu’un qui répond trop vite.",
+          "example": "À la réunion, Chiya répond trop vite et le regrette ensuite. Son professeur lui dit : « On n’avale pas une bouchée avant de l’avoir mâchée. Réfléchis un peu avant de parler. »",
+          "equivalent": "Il faut tourner sept fois sa langue dans sa bouche avant de parler."
+        },
+        "tr": {
+          "translation": "Lokma çiğnenmeden yutulmaz.",
+          "meaning": "Söyleyeceğin sözü önce iyice düşün.",
+          "explanation": "Çiğnenmemiş lokma boğaza takılır. Söz de öyledir: önce kafada iyice evirip çevirmek, sonra söylemek gerekir. Acele cevap veren birine söylenir.",
+          "example": "Çiya toplantıda acele cevap veriyor, sonra da pişman oluyor. Öğretmeni diyor ki: “Lokma çiğnenmeden yutulmaz. Konuşmadan önce biraz düşün.”"
+        },
+        "ar": {
+          "translation": "لا تُبلَعُ اللقمةُ قبل أن تُمضَغ.",
+          "meaning": "فكّر جيدًا في كلامك قبل أن تنطق به.",
+          "explanation": "اللقمة غير الممضوغة تعلق في الحلق، وكذلك الكلام: ينبغي أن يُقلّبه المرء في ذهنه أولًا ثم يقوله. يُقال لمن يتسرّع في الجواب.",
+          "example": "يجيب تشيا بسرعة في الاجتماع ثم يندم. يقول له معلّمه: «لا تُبلَع اللقمة قبل أن تُمضَغ. فكّر قليلًا قبل أن تتكلم.»"
+        },
+        "fa": {
+          "translation": "لقمه تا جویده نشود، قورت داده نمی‌شود.",
+          "meaning": "قبل از حرف زدن، خوب به حرفت فکر کن.",
+          "explanation": "لقمهٔ نجویده توی گلو گیر می‌کند. حرف هم همین‌طور است: اول باید توی ذهن زیر و رویش کرد و بعد به زبان آورد. این را به کسی می‌گویند که زیادی زود جواب می‌دهد.",
+          "example": "چیا در جلسه زود جواب می‌دهد و بعد پشیمان می‌شود. معلمش می‌گوید: «لقمه تا جویده نشود، قورت داده نمی‌شود. قبل از حرف زدن کمی فکر کن.»",
+          "equivalent": "اول اندیشه، وانگهی گفتار."
+        }
+      },
+      "sources": [
+        {
+          "title": "پەندی پێشینان",
+          "author": "Sheikh Muhammad Khal (khal.chyadost.net edition)",
+          "url": "https://khal.chyadost.net/pends.php?w=&p=89",
+          "note": "Search excerpt only, page not opened: “پاروو هەتا نەجورێ، قووت نادرێ”, explained: do not say a thing until you have worked it over."
+        }
+      ],
+      "notes": "Only one source, though a good one: Sheikh Muhammad Khal’s collection, with his gloss. جوورین / جوین (to chew) is written نەجورێ there and kept; please confirm the spelling and whether the saying is still in use. Attested from search excerpts; the pages themselves could not be opened, so please check the wording against the sources.",
+      "level": 5,
+      "status": "held"
+    },
+    {
+      "slug": "ckb-xiliskan-toley-pele",
+      "dialect": "ckb",
+      "text": "خلیسکان تۆڵەی پەلەکەرە.",
+      "themes": [
+        "patience",
+        "mistakes"
+      ],
+      "tradition": "traditional",
+      "region": null,
+      "variants": [],
+      "exampleKu": "بەفر باریوە و سەرهەنگ بۆ قوتابخانە ڕادەکات. لەبەر دەرگاکە دەخلیسکێت و دەکەوێت. خوشکی دەستی دەگرێت و دەڵێت: «خلیسکان تۆڵەی پەلەکەرە. با بە هێواشی بڕۆین.»",
+      "translations": {
+        "ku": {
+          "translation": "Şemitîn cezaya yê bilez e.",
+          "meaning": "Yê ku lez dike, bi destê xwe dibe sedema ziyana xwe.",
+          "explanation": "Eger mirov lez nekira, dê neşemitiya. Pend dibêje ku lez dawiya xwe bi xwe re tîne. Gava kesek ji ber lezê şaşiyekê dike, bi awayekî sivik jê re tê gotin.",
+          "example": "Berf bariye û Serheng ber bi dibistanê ve direve. Li ber derî dişemite û dikeve. Xwişka wî destê wî digire û dibêje: “Şemitîn cezaya yê bilez e. Ka em hêdî hêdî biçin.”"
+        },
+        "en": {
+          "translation": "A slip is the price of hurrying.",
+          "literal": "Slipping is the hurrier’s punishment.",
+          "meaning": "Rush, and you bring the trouble on yourself.",
+          "explanation": "If he hadn’t been in a hurry, he wouldn’t have slipped. The proverb says haste brings its own penalty. It is said, usually gently, when someone makes a mistake through rushing.",
+          "example": "It has snowed, and Serheng runs to school. At the gate he slips and falls. His sister takes his hand and says: “A slip is the price of hurrying. Let’s go slowly.”",
+          "equivalent": "More haste, less speed."
+        },
+        "nl": {
+          "translation": "Uitglijden is de straf voor wie haast heeft.",
+          "meaning": "Wie zich haast, haalt zelf de problemen op zijn hals.",
+          "explanation": "Had hij zich niet gehaast, dan was hij niet uitgegleden. Het spreekwoord zegt dat haast zijn eigen straf meebrengt. Je zegt het, meestal vriendelijk, als iemand door haast een fout maakt.",
+          "example": "Het heeft gesneeuwd en Serheng rent naar school. Bij de poort glijdt hij uit en valt. Zijn zus pakt zijn hand en zegt: “Uitglijden is de straf voor wie haast heeft. Laten we rustig lopen.”",
+          "equivalent": "Haastige spoed is zelden goed."
+        },
+        "de": {
+          "translation": "Ausrutschen ist die Strafe des Eiligen.",
+          "meaning": "Wer sich hetzt, bringt sich selbst in Schwierigkeiten.",
+          "explanation": "Wäre er nicht so in Eile gewesen, wäre er nicht ausgerutscht. Das Sprichwort sagt, dass Hast ihre Strafe gleich mitbringt. Man sagt es, meist freundlich, wenn jemand vor lauter Eile einen Fehler macht.",
+          "example": "Es hat geschneit, und Serheng rennt zur Schule. Am Tor rutscht er aus und fällt hin. Seine Schwester nimmt ihn an der Hand und sagt: „Ausrutschen ist die Strafe des Eiligen. Gehen wir langsam.“",
+          "equivalent": "Eile mit Weile."
+        },
+        "es": {
+          "translation": "El resbalón es el castigo del que va con prisas.",
+          "meaning": "Quien se precipita se busca él mismo los problemas.",
+          "explanation": "Si no hubiera ido con prisas, no se habría resbalado. El proverbio dice que la prisa trae su propio castigo. Se dice, casi siempre con cariño, cuando alguien se equivoca por precipitarse.",
+          "example": "Ha nevado y Serheng va corriendo al colegio. En la puerta se resbala y se cae. Su hermana le da la mano y le dice: «El resbalón es el castigo del que va con prisas. Vamos despacio».",
+          "equivalent": "Vísteme despacio, que tengo prisa."
+        },
+        "fr": {
+          "translation": "La glissade est la punition de l’homme pressé.",
+          "meaning": "Qui se précipite s’attire lui-même des ennuis.",
+          "explanation": "S’il ne s’était pas pressé, il n’aurait pas glissé. Le proverbe dit que la hâte apporte sa propre punition. On le dit, le plus souvent gentiment, quand quelqu’un se trompe à force d’aller trop vite.",
+          "example": "Il a neigé, et Serheng court vers l’école. Devant le portail, il glisse et tombe. Sa sœur lui prend la main et dit : « La glissade est la punition de l’homme pressé. Allons-y doucement. »",
+          "equivalent": "Qui trop se hâte reste en chemin."
+        },
+        "tr": {
+          "translation": "Kaymak, acele edenin cezasıdır.",
+          "meaning": "Acele eden, sıkıntıyı kendi başına kendisi açar.",
+          "explanation": "Acele etmeseydi kaymazdı. Atasözü, aceleciliğin cezasını da beraberinde getirdiğini söyler. Biri aceleden hata yapınca, çoğu zaman tatlı dille söylenir.",
+          "example": "Kar yağmış, Serheng okula koşuyor. Kapının önünde kayıp düşüyor. Ablası elinden tutup diyor ki: “Kaymak, acele edenin cezasıdır. Yavaş yavaş gidelim.”",
+          "equivalent": "Acele işe şeytan karışır."
+        },
+        "ar": {
+          "translation": "الانزلاقُ جزاءُ المستعجل.",
+          "meaning": "من يستعجل يجلب المتاعب لنفسه.",
+          "explanation": "لو لم يستعجل لما انزلق. يقول المثل إن العجلة تحمل جزاءها معها. يُقال غالبًا بلطف حين يخطئ أحدهم بسبب استعجاله.",
+          "example": "نزل الثلج وسرهنگ يركض إلى المدرسة. عند الباب ينزلق ويسقط. تمسك أخته بيده وتقول: «الانزلاق جزاء المستعجل. لنمشِ على مهل.»",
+          "equivalent": "في التأنّي السلامة وفي العجلة الندامة."
+        },
+        "fa": {
+          "translation": "لیز خوردن سزای آدم عجول است.",
+          "meaning": "کسی که عجله می‌کند، خودش برای خودش دردسر درست می‌کند.",
+          "explanation": "اگر عجله نمی‌کرد، لیز هم نمی‌خورد. این مثل می‌گوید عجله تاوانش را با خودش می‌آورد. وقتی کسی از سر عجله اشتباهی می‌کند، معمولاً با مهربانی به او می‌گویند.",
+          "example": "برف آمده و سرهنگ به طرف مدرسه می‌دود. جلوی در لیز می‌خورد و می‌افتد. خواهرش دستش را می‌گیرد و می‌گوید: «لیز خوردن سزای آدم عجول است. بیا آهسته برویم.»",
+          "equivalent": "عجله کار شیطان است."
+        }
+      },
+      "sources": [
+        {
+          "title": "پەندی پێشینان",
+          "author": "Sheikh Muhammad Khal (khal.chyadost.net edition)",
+          "url": "https://khal.chyadost.net/pends.php?w=&p=34",
+          "note": "Search excerpt only, page not opened: “خلیسکان تۆڵەى پەلە کەرە واتە ئەگەر پەلەى نەکردایە هەڵنەئەخلیسکا”: had he not hurried, he would not have slipped."
+        }
+      ],
+      "notes": "Only one source, though a good one: Sheikh Muhammad Khal’s collection, with his gloss. The source writes “پەلە کەرە”; it is joined here as پەلەکەر + ە. Please confirm the spelling and whether the saying is still in use. Attested from search excerpts; the pages themselves could not be opened, so please check the wording against the sources.",
+      "level": 5,
+      "status": "held"
+    },
+    {
+      "slug": "ckb-pencey-destan",
+      "dialect": "ckb",
+      "text": "پەنجەی دەستان هەمووی چوون یەک نین.",
+      "themes": [
+        "family",
+        "human-nature"
+      ],
+      "tradition": "traditional",
+      "region": null,
+      "variants": [],
+      "exampleKu": "لاوین زۆر قسە دەکات، بەڵام براکەی زۆر بێدەنگە. میوانێک بەمە سەرسام دەبێت. دایکیان پێدەکەنێت: «پەنجەی دەستان هەمووی چوون یەک نین.»",
+      "translations": {
+        "ku": {
+          "translation": "Tiliyên destan hemû ne wek hev in.",
+          "meaning": "Mirov ji hev cuda ne, ew jî ku ji heman malê ne.",
+          "explanation": "Pênc tilî ji heman destî derdikevin, lê her yek bi dirêjahî û karê xwe cuda ye. Pend dibêje ku xwişk û bira jî dikarin pir ji hev cuda bin. Gava yek zarok an heval bi hev dide ber hev tê gotin.",
+          "example": "Lavîn pir diaxive, lê birayê wê pir bêdeng e. Mêvanek li vê yekê ecêbmayî dimîne. Diya wan dikene: “Tiliyên destan hemû ne wek hev in.”"
+        },
+        "en": {
+          "translation": "The fingers of the hand are not all the same.",
+          "meaning": "People differ, even within one family.",
+          "explanation": "Five fingers grow from the same hand, yet each has its own length and its own use. In the same way, the proverb says, brothers and sisters can be quite different. It is said when someone compares children or friends with each other.",
+          "example": "Lavîn talks all the time, but her brother is very quiet. A guest is surprised. Their mother laughs: “The fingers of the hand are not all the same.”",
+          "equivalent": "It takes all sorts to make a world."
+        },
+        "nl": {
+          "translation": "De vingers van de hand zijn niet allemaal gelijk.",
+          "meaning": "Mensen verschillen, ook binnen één gezin.",
+          "explanation": "Vijf vingers groeien aan dezelfde hand, maar elke vinger heeft zijn eigen lengte en zijn eigen taak. Zo kunnen ook broers en zussen heel verschillend zijn, zegt het spreekwoord. Men zegt het als iemand kinderen of vrienden met elkaar vergelijkt.",
+          "example": "Lavîn praat aan één stuk door, maar haar broer is heel stil. Een gast is verbaasd. Hun moeder lacht: “De vingers van de hand zijn niet allemaal gelijk.”"
+        },
+        "de": {
+          "translation": "Die Finger der Hand sind nicht alle gleich.",
+          "meaning": "Menschen sind verschieden, auch in ein und derselben Familie.",
+          "explanation": "Fünf Finger wachsen an derselben Hand, und doch hat jeder seine eigene Länge und seine eigene Aufgabe. So können auch Geschwister ganz verschieden sein, sagt das Sprichwort. Man sagt es, wenn jemand Kinder oder Freunde miteinander vergleicht.",
+          "example": "Lavîn redet ununterbrochen, ihr Bruder dagegen ist sehr still. Ein Gast wundert sich. Ihre Mutter lacht: „Die Finger der Hand sind nicht alle gleich.“"
+        },
+        "es": {
+          "translation": "Los dedos de la mano no son todos iguales.",
+          "meaning": "Las personas son distintas, incluso dentro de una misma familia.",
+          "explanation": "Cinco dedos salen de la misma mano, pero cada uno tiene su largo y su función. Del mismo modo, dice el proverbio, los hermanos pueden ser muy diferentes. Se dice cuando alguien compara a los hijos o a los amigos entre sí.",
+          "example": "Lavîn no para de hablar, pero su hermano es muy callado. Un invitado se sorprende. Su madre se ríe: «Los dedos de la mano no son todos iguales»."
+        },
+        "fr": {
+          "translation": "Les doigts de la main ne sont pas tous pareils.",
+          "meaning": "Les gens sont différents, même au sein d’une même famille.",
+          "explanation": "Cinq doigts poussent sur la même main, et pourtant chacun a sa longueur et son rôle. De même, dit le proverbe, des frères et sœurs peuvent être très différents. On le dit quand quelqu’un compare des enfants ou des amis entre eux.",
+          "example": "Lavîn parle sans arrêt, mais son frère est très silencieux. Un invité s’en étonne. Leur mère rit : « Les doigts de la main ne sont pas tous pareils. »"
+        },
+        "tr": {
+          "translation": "Elin parmaklarının hepsi aynı değildir.",
+          "meaning": "İnsanlar birbirinden farklıdır, aynı ailede bile.",
+          "explanation": "Beş parmak aynı elden çıkar ama her birinin boyu da işi de ayrıdır. Atasözüne göre kardeşler de böyle birbirinden çok farklı olabilir. Biri çocukları ya da arkadaşları birbiriyle kıyasladığında söylenir.",
+          "example": "Lavîn durmadan konuşuyor, kardeşi ise çok sessiz. Bir misafir buna şaşırıyor. Anneleri gülüyor: “Elin parmaklarının hepsi aynı değildir.”",
+          "equivalent": "Beş parmağın beşi bir değil."
+        },
+        "ar": {
+          "translation": "أصابعُ اليدِ ليست كلُّها سواء.",
+          "meaning": "الناس مختلفون، حتى في البيت الواحد.",
+          "explanation": "خمس أصابع تنبت من يد واحدة، ولكلّ منها طولها وعملها. وكذلك الإخوة، كما يقول المثل، قد يختلف بعضهم عن بعض كثيرًا. يُقال حين يقارن أحدهم بين الأولاد أو الأصدقاء.",
+          "example": "لافين تتكلم كثيرًا، أما أخوها فهادئ جدًا. يتعجّب أحد الضيوف من ذلك. تضحك أمهما: «أصابع اليد ليست كلّها سواء.»"
+        },
+        "fa": {
+          "translation": "انگشت‌های دست همه مثل هم نیستند.",
+          "meaning": "آدم‌ها با هم فرق دارند، حتی در یک خانواده.",
+          "explanation": "پنج انگشت از یک دست درآمده‌اند، ولی هر کدام اندازه و کار خودش را دارد. این مثل می‌گوید خواهر و برادرها هم ممکن است خیلی با هم فرق داشته باشند. وقتی گفته می‌شود که کسی بچه‌ها یا دوستان را با هم مقایسه کند.",
+          "example": "لاوین یک‌بند حرف می‌زند، ولی برادرش خیلی ساکت است. مهمانی از این موضوع تعجب می‌کند. مادرشان می‌خندد: «انگشت‌های دست همه مثل هم نیستند.»",
+          "equivalent": "پنج انگشت برادرند، برابر نیستند."
+        }
+      },
+      "sources": [
+        {
+          "title": "پەنجەی دەستان هەمووی چوون یەک نین",
+          "author": "Kurdipedia",
+          "url": "https://www.kurdipedia.org/default.aspx?q=20230224130901470214&lng=1",
+          "note": "Search excerpt only, page not opened: an entry of its own; explained: even two brothers with the same mother and father can differ, as fingers do. Refers to Sheikh Muhammad Khal’s book, p. 116."
+        }
+      ],
+      "notes": "One entry, which cites Sheikh Muhammad Khal’s collection by page and gives a gloss. چوون یەک (like one another) is kept as in the source; everyday Soranî often says وەک یەک. Neighbouring languages have the same proverb. Attested from search excerpts; the pages themselves could not be opened, so please check the wording against the sources.",
+      "level": 3,
+      "status": "held"
+    },
+    {
+      "slug": "ckb-sali-xosh",
+      "dialect": "ckb",
+      "text": "ساڵی خۆش لە بەهارەکەیدا دیارە.",
+      "themes": [
+        "life-experience",
+        "wisdom"
+      ],
+      "tradition": "traditional",
+      "region": null,
+      "variants": [],
+      "exampleKu": "ئەمە یەکەم مانگی دوکانەکەی نەرمینە و زۆر کڕیار دێن. هاوسێکەی بە خۆشحاڵییەوە دەڵێت: «ساڵی خۆش لە بەهارەکەیدا دیارە.»",
+      "translations": {
+        "ku": {
+          "translation": "Sala xweş ji bihara xwe diyar e.",
+          "meaning": "Tiştê ku dê baş biçe, piranî ji destpêkê ve xwe nîşan dide.",
+          "explanation": "Ji bo cotkar û şivanan, bihara bi baran û giya nîşana saleke bi bereket e. Bi vî awayî destpêkeke baş jî hêviyê dide mirov. Ji bo kar, dibistan an hevaltiyeke ku baş dest pê kiriye tê gotin.",
+          "example": "Ev meha yekem a dikana Nermînê ye û gelek kiryar tên. Cîrana wê bi kêfxweşî dibêje: “Sala xweş ji bihara xwe diyar e.”"
+        },
+        "en": {
+          "translation": "A good year shows in its spring.",
+          "meaning": "You can often tell from the beginning that something will turn out well.",
+          "explanation": "For farmers and shepherds, a spring with rain and fresh grass is the sign of a plentiful year. In the same way, a good start gives people hope. It is said about a job, a school year or a friendship that has begun well.",
+          "example": "It is the first month of Nermîn’s shop, and customers keep coming. Her neighbour says happily: “A good year shows in its spring.”",
+          "equivalent": "Well begun is half done."
+        },
+        "nl": {
+          "translation": "Een goed jaar zie je al aan de lente.",
+          "meaning": "Dat iets goed gaat uitpakken, zie je vaak al aan het begin.",
+          "explanation": "Voor boeren en herders is een lente met regen en vers gras het teken van een vruchtbaar jaar. Zo geeft ook een goede start mensen hoop. Men zegt het over een baan, een schooljaar of een vriendschap die goed begonnen is.",
+          "example": "Het is de eerste maand van Nermîns winkel en de klanten blijven komen. Haar buurvrouw zegt blij: “Een goed jaar zie je al aan de lente.”",
+          "equivalent": "Een goed begin is het halve werk."
+        },
+        "de": {
+          "translation": "Ein gutes Jahr erkennt man an seinem Frühling.",
+          "meaning": "Dass etwas gut ausgeht, zeigt sich oft schon am Anfang.",
+          "explanation": "Für Bauern und Hirten ist ein Frühling mit Regen und frischem Gras das Zeichen für ein ertragreiches Jahr. So macht auch ein guter Anfang Hoffnung. Man sagt es über eine Arbeit, ein Schuljahr oder eine Freundschaft, die gut begonnen hat.",
+          "example": "Es ist der erste Monat von Nermîns Laden, und die Kunden strömen herein. Ihre Nachbarin sagt fröhlich: „Ein gutes Jahr erkennt man an seinem Frühling.“"
+        },
+        "es": {
+          "translation": "El buen año se nota en su primavera.",
+          "meaning": "Muchas veces, desde el principio se ve que algo va a salir bien.",
+          "explanation": "Para campesinos y pastores, una primavera con lluvia y hierba fresca es señal de un año abundante. Del mismo modo, un buen comienzo da esperanza. Se dice de un trabajo, un curso o una amistad que han empezado bien.",
+          "example": "Es el primer mes de la tienda de Nermîn y no paran de llegar clientes. Su vecina dice contenta: «El buen año se nota en su primavera»."
+        },
+        "fr": {
+          "translation": "La bonne année se voit à son printemps.",
+          "meaning": "On voit souvent dès le début qu’une chose va bien tourner.",
+          "explanation": "Pour les paysans et les bergers, un printemps avec de la pluie et de l’herbe fraîche annonce une année d’abondance. De même, un bon début donne de l’espoir. On le dit d’un travail, d’une année scolaire ou d’une amitié qui a bien commencé.",
+          "example": "C’est le premier mois de la boutique de Nermîn, et les clients affluent. Sa voisine dit, toute contente : « La bonne année se voit à son printemps. »"
+        },
+        "tr": {
+          "translation": "İyi yıl baharından belli olur.",
+          "meaning": "Bir şeyin iyi gideceği çoğu zaman daha baştan anlaşılır.",
+          "explanation": "Çiftçiler ve çobanlar için yağmurlu, otu bol bir bahar bereketli bir yılın işaretidir. İyi bir başlangıç da insana böyle umut verir. İyi başlayan bir iş, okul yılı ya da arkadaşlık için söylenir.",
+          "example": "Nermîn’in dükkânının ilk ayı ve müşteriler durmadan geliyor. Komşusu sevinçle diyor ki: “İyi yıl baharından belli olur.”"
+        },
+        "ar": {
+          "translation": "السنةُ الطيّبةُ تُعرَفُ من ربيعها.",
+          "meaning": "كثيرًا ما يظهر منذ البداية أن الأمر سينتهي على خير.",
+          "explanation": "عند الفلاحين والرعاة، الربيع الماطر الأخضر علامة على سنة خصبة. وهكذا تبعث البداية الحسنة الأمل في النفس. يُقال في عمل أو سنة دراسية أو صداقة بدأت بداية طيبة.",
+          "example": "هذا أول شهر لدكّان نرمين، والزبائن لا ينقطعون. تقول جارتها بفرح: «السنة الطيّبة تُعرَف من ربيعها.»"
+        },
+        "fa": {
+          "translation": "سال خوب از بهارش پیداست.",
+          "meaning": "خوب پیش رفتن هر کاری معمولاً از همان اولش معلوم است.",
+          "explanation": "برای کشاورز و چوپان، بهار پرباران و سرسبز نشانهٔ سالی پربرکت است. شروع خوب هم همین‌طور به آدم امید می‌دهد. دربارهٔ کار، سال تحصیلی یا دوستی‌ای می‌گویند که خوب شروع شده باشد.",
+          "example": "ماه اول مغازهٔ نرمین است و مشتری پشت مشتری می‌آید. همسایه‌اش با خوشحالی می‌گوید: «سال خوب از بهارش پیداست.»",
+          "equivalent": "سالی که نکوست از بهارش پیداست."
+        }
+      },
+      "sources": [
+        {
+          "title": "پەندی پێشینان",
+          "author": "Wikipedia (Central Kurdish)",
+          "url": "https://ckb.wikipedia.org/wiki/%D9%BE%DB%95%D9%86%D8%AF%DB%8C_%D9%BE%DB%8E%D8%B4%DB%8C%D9%86%D8%A7%D9%86",
+          "note": "Search excerpt only, page not opened: listed as “ساڵی خۆش لە بەهارەکەیدا دیارە”."
+        },
+        {
+          "title": "١٥٠ پەندی پێشینانی کوردی",
+          "author": "Xelk media",
+          "url": "https://2019.xelk.org/111136/",
+          "note": "Search excerpt only, page not opened: listed as “ساڵی خۆش لە بەهارەکەیدا دیارە”."
+        },
+        {
+          "title": "پەندی پێشینیان ٥",
+          "author": "Mela Xefûrî Debbaxî (Vejin edition)",
+          "url": "https://books.vejin.net/ck/text/10811",
+          "note": "Search excerpt only, page not opened: a related verse: “وا مەشهوورە ساڵ هەوەڵ بەهاری خۆشی و ناخۆشی دەکا دیاری”, it is well known that the start of spring shows whether the year will be good."
+        }
+      ],
+      "notes": "The wording is well attested, and Debbaxî’s verse calls the idea well known. No gloss was found for the figurative use (a good start promises a good end); that is the editor’s reading. Persian has a close proverb. Attested from search excerpts; the pages themselves could not be opened, so please check the wording against the sources.",
+      "level": 2
+    },
+    {
+      "slug": "ckb-mal-le-xoy-nebu",
+      "dialect": "ckb",
+      "text": "ماڵ لە خۆی نەبوو میوانیش ڕووی تێکرد.",
+      "themes": [
+        "life-experience",
+        "human-nature"
+      ],
+      "tradition": "traditional",
+      "region": null,
+      "variants": [
+        {
+          "text": "ماڵ بۆ خۆی نەبوو، میوانیشی هاتە سەر.",
+          "dialect": "ckb",
+          "region": null,
+          "note": "Wording in another list found."
+        },
+        {
+          "text": "ماڵ بۆ خۆی نەبوو، ڕێی تێکرد میوان.",
+          "dialect": "ckb",
+          "region": null,
+          "note": "Used in verse by Mela Xefûrî Debbaxî."
+        }
+      ],
+      "exampleKu": "ئۆتۆمبێلەکەی کامەران تێکچووە و پارەی چاککردنەوەی نییە. هەر ئەو ئێوارەیە ساردکەرەوەکەش لە کار دەکەوێت. هاوسەرەکەی بە پێکەنینەوە دەڵێت: «ماڵ لە خۆی نەبوو میوانیش ڕووی تێکرد!»",
+      "translations": {
+        "ku": {
+          "translation": "Mal bi xwe bê tişt bû, mêvan jî lê hat.",
+          "meaning": "Gava rewş jixwe zehmet e, barekî din jî lê zêde dibe.",
+          "explanation": "Li malê nan tune ye û di wê gavê de mêvan li derî dixe. Mêvan ne xerab e, lê wext ne ew e. Gava pirsgirêk li ser hev tên, mirov bi ken vê pendê dibêje.",
+          "example": "Otomobîla Kamîranî xera bûye û pereyê wî yê çêkirinê tune ye. Heman êvarê sarinc jî xera dibe. Hevjîna wî dikene û dibêje: “Mal bi xwe bê tişt bû, mêvan jî lê hat!”"
+        },
+        "en": {
+          "translation": "The house had nothing for itself, and then a guest turned up too.",
+          "meaning": "Just when things are already hard, something more is added.",
+          "explanation": "There is no bread in the house, and at that very moment a guest knocks. The guest has done nothing wrong; it is the timing. People say it, often with a wry laugh, when troubles pile up.",
+          "example": "Kamaran’s car has broken down and he has no money to fix it. That same evening the fridge stops working too. His wife laughs: “The house had nothing for itself, and then a guest turned up too!”",
+          "equivalent": "It never rains but it pours."
+        },
+        "nl": {
+          "translation": "Er was al niets in huis, en toen kwam er ook nog een gast.",
+          "meaning": "Net als het al moeilijk is, komt er nog iets bij.",
+          "explanation": "Er is geen brood in huis, en juist dan klopt er een gast aan. De gast kan er niets aan doen; het is het moment. Men zegt het, vaak met een wrange lach, als de problemen zich opstapelen.",
+          "example": "De auto van Kamaran is kapot en hij heeft geen geld voor de reparatie. Diezelfde avond geeft ook de koelkast de geest. Zijn vrouw lacht: “Er was al niets in huis, en toen kwam er ook nog een gast!”",
+          "equivalent": "Een ongeluk komt zelden alleen."
+        },
+        "de": {
+          "translation": "Das Haus hatte selbst nichts, da kam auch noch ein Gast.",
+          "meaning": "Gerade wenn es ohnehin schwer ist, kommt noch etwas dazu.",
+          "explanation": "Im Haus ist kein Brot, und genau in dem Moment klopft ein Gast. Der Gast kann nichts dafür, es ist nur der falsche Zeitpunkt. Man sagt es, oft mit einem gequälten Lachen, wenn sich die Schwierigkeiten häufen.",
+          "example": "Kamarans Auto ist kaputt, und für die Reparatur fehlt ihm das Geld. Am selben Abend gibt auch noch der Kühlschrank den Geist auf. Seine Frau lacht: „Das Haus hatte selbst nichts, da kam auch noch ein Gast!“",
+          "equivalent": "Ein Unglück kommt selten allein."
+        },
+        "es": {
+          "translation": "En la casa no había nada, y encima llegó un invitado.",
+          "meaning": "Justo cuando las cosas ya van mal, se añade algo más.",
+          "explanation": "No hay pan en casa y en ese preciso momento llama un invitado. El invitado no tiene la culpa; es el momento. Se dice, muchas veces riéndose por no llorar, cuando los problemas se acumulan.",
+          "example": "A Kamaran se le ha estropeado el coche y no tiene dinero para arreglarlo. Esa misma tarde deja de funcionar también la nevera. Su mujer se ríe: «¡En la casa no había nada, y encima llegó un invitado!».",
+          "equivalent": "Las desgracias nunca vienen solas."
+        },
+        "fr": {
+          "translation": "La maison n’avait déjà rien, et voilà qu’un invité arrive.",
+          "meaning": "C’est quand tout va déjà mal qu’un souci de plus vient s’ajouter.",
+          "explanation": "Il n’y a pas de pain à la maison, et c’est juste à ce moment-là qu’un invité frappe à la porte. L’invité n’y est pour rien ; c’est le moment qui est mal choisi. On le dit, souvent avec un rire jaune, quand les ennuis s’accumulent.",
+          "example": "La voiture de Kamaran est en panne et il n’a pas d’argent pour la réparer. Le soir même, le frigo tombe en panne aussi. Sa femme rit : « La maison n’avait déjà rien, et voilà qu’un invité arrive ! »",
+          "equivalent": "Un malheur n’arrive jamais seul."
+        },
+        "tr": {
+          "translation": "Evin kendisinde bir şey yoktu, bir de misafir geldi.",
+          "meaning": "İşler zaten zorken üstüne bir şey daha eklenir.",
+          "explanation": "Evde ekmek yoktur, tam o sırada kapıyı bir misafir çalar. Misafirin bir suçu yoktur, yalnızca zaman yanlıştır. Dertler üst üste gelince, çoğu zaman acı bir gülüşle söylenir.",
+          "example": "Kamaran’ın arabası bozulmuş ve tamir ettirecek parası yok. Aynı akşam buzdolabı da bozuluyor. Eşi gülerek diyor ki: “Evin kendisinde bir şey yoktu, bir de misafir geldi!”"
+        },
+        "ar": {
+          "translation": "لم يكن في البيتِ شيءٌ لأهله، ثم جاءه ضيف.",
+          "meaning": "حين تكون الحال صعبة أصلًا يأتي ما يزيدها صعوبة.",
+          "explanation": "لا خبز في البيت، وفي تلك اللحظة بالذات يطرق ضيف الباب. لا ذنب للضيف، إنما هو سوء التوقيت. يُقال، وغالبًا بضحكة مُرّة، حين تتراكم المتاعب.",
+          "example": "تعطّلت سيارة كامران وليس معه مال لإصلاحها. وفي المساء نفسه تعطّلت الثلاجة أيضًا. تضحك زوجته: «لم يكن في البيت شيء لأهله، ثم جاءه ضيف!»",
+          "equivalent": "المصائب لا تأتي فُرادى."
+        },
+        "fa": {
+          "translation": "خانه خودش چیزی نداشت، مهمان هم رسید.",
+          "meaning": "درست وقتی اوضاع خودش سخت است، یک گرفتاری دیگر هم اضافه می‌شود.",
+          "explanation": "نان توی خانه نیست و درست همان موقع مهمانی در می‌زند. مهمان تقصیری ندارد، فقط وقتش بد است. وقتی گرفتاری‌ها پشت سر هم می‌آیند، این را بیشتر با خنده‌ای تلخ می‌گویند.",
+          "example": "ماشین کامران خراب شده و پول تعمیرش را ندارد. همان شب یخچال هم از کار می‌افتد. همسرش با خنده می‌گوید: «خانه خودش چیزی نداشت، مهمان هم رسید!»",
+          "equivalent": "گل بود، به سبزه نیز آراسته شد."
+        }
+      },
+      "sources": [
+        {
+          "title": "پەندی پێشینان",
+          "author": "Wikipedia (Central Kurdish)",
+          "url": "https://ckb.wikipedia.org/wiki/%D9%BE%DB%95%D9%86%D8%AF%DB%8C_%D9%BE%DB%8E%D8%B4%DB%8C%D9%86%D8%A7%D9%86",
+          "note": "Search excerpt only, page not opened: listed as “ماڵ لە خۆی نەبوو میوانیش ڕووی تێکرد”."
+        },
+        {
+          "title": "پەندی پێشینیان",
+          "author": "peshmergekan.com",
+          "url": "https://peshmergekan.com/?p=36703",
+          "note": "Search excerpt only, page not opened: listed as “ماڵ لە خۆی نەبوو میوانیش ڕووی تێکرد”."
+        },
+        {
+          "title": "ماڵ لە خۆی نەبوو میوانیش ڕووی تێکرد",
+          "author": "Kurdipedia",
+          "url": "https://www.kurdipedia.org/default.aspx?q=2011010410181921915&lng=6",
+          "note": "Search excerpt only, page not opened: an entry of its own; explained as a poor house without bread that still gets a guest. Taken from پەندنامەی ئاوارە by Mihemedî Mela Qadir, 1985."
+        }
+      ],
+      "notes": "Well attested. The published gloss covers the literal scene; Kurdipedia adds that it is also said of an untidy house surprised by guests. The wider use (troubles come together) is the editor’s reading. Attested from search excerpts; the pages themselves could not be opened, so please check the wording against the sources.",
+      "level": 3
     }
   ]
 }

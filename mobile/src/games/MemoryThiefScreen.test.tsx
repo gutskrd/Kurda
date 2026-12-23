@@ -10,7 +10,7 @@ vi.mock('@react-native-community/netinfo', () => import('../reports/testing/neti
 vi.mock('../auth/AuthContext', () => import('../reports/testing/auth'));
 vi.mock('@react-navigation/native', () => import('../play/testing/navigation'));
 import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react';
-import type { MemoryThiefItemView, SoloSessionView } from '@kurda/shared';
+import type { MemoryThiefItemView, SoloSessionView, SoloStanding } from '@kurda/shared';
 import { renderWithProviders } from '../reports/testing/harness';
 import { patchReactNativeWeb } from '../reports/testing/rnWebPatches';
 import { fail, fakeClient, ok, testAuth } from '../reports/testing/auth';
@@ -65,12 +65,12 @@ const session = (passages: Passage[], dialect: 'kmr' | 'ckb' = 'kmr', phase: 'st
 const availability = (dialect: 'kmr' | 'ckb', available = true) =>
   ok({ dialect, games: [{ id: 'memory-thief', available, difficulties: available ? ['beginner'] : [], levels: {}, levelled: true, minimum: 6 }] });
 
-function routes(round: Round, answers: unknown[], results?: unknown) {
+function routes(round: Round, answers: unknown[], results?: unknown, standing: SoloStanding = { id: null }) {
   let n = 0;
   const { passages, ...view } = round;
   return fakeClient({
     [`GET /games/availability?dialect=${round.dialect}`]: availability(round.dialect),
-    [`GET /games/solo/open?game=memory-thief&dialect=${round.dialect}`]: ok({ id: null }),
+    [`GET /games/solo/open?game=memory-thief&dialect=${round.dialect}`]: ok(standing),
     'POST /games/solo/sessions': ok(view),
     [`POST /games/solo/sessions/${ID}/begin`]: (body) => ok({ item: restored(passages[(body as { index: number }).index]!) }),
     [`POST /games/solo/sessions/${ID}/answers`]: () => ok(answers[n++]),
@@ -179,6 +179,57 @@ describe('MemoryThiefScreen', () => {
     // Nothing earned is shown, not even a zero, and nothing explains XP that was never on offer.
     expect(screen.queryByText(/\+\d+ XP/)).toBeNull();
     expect(screen.queryByText('You answered these right recently, so no XP this time')).toBeNull();
+  });
+
+  it('says before a round that it is the day’s shared one, and how the learner stands at that difficulty', async () => {
+    testAuth.client = routes(session([item()]), [], undefined, {
+      id: null,
+      today: ['beginner'],
+      records: { beginner: { best: 4, of: 5, rounds: 6, won: 2 }, advanced: { best: 1, of: 5, rounds: 1, won: 0 } },
+    });
+    renderWithProviders(<MemoryThiefScreen onExit={() => undefined} />);
+    expect(await screen.findByText('Today’s round: the same for everyone')).toBeTruthy();
+    expect(screen.getByText('Your best: 4/5')).toBeTruthy();
+    expect(screen.getByText('Perfect rounds: 2')).toBeTruthy();
+    expect(screen.queryByText('Your best: 1/5')).toBeNull();
+  });
+
+  it('says a personal best and the perfect rounds so far, and offers to share the day’s round', async () => {
+    testAuth.client = routes(session([item()], 'kmr', 'restore'), [givenBack], {
+      correct: 1,
+      total: 1,
+      firstTry: 1,
+      xp: 0,
+      learningCounted: true,
+      needed: 1,
+      items: [{ index: 0, correct: true, firstTry: true, xp: 0, repeat: false }],
+      streak: 3,
+      day: '2026-12-23',
+      record: { best: 1, of: 1, rounds: 2, won: 1, before: 0 },
+    });
+    await playToResults();
+    expect(screen.getByText('Personal best!')).toBeTruthy();
+    expect(screen.getByText('Perfect rounds: 1')).toBeTruthy();
+    expect(screen.queryByText(/^Your best/)).toBeNull();
+    expect(screen.getByRole('button', { name: 'Share' })).toBeTruthy();
+  });
+
+  it('shows the best still to beat after a lower round, and no Share on a round only this learner was dealt', async () => {
+    testAuth.client = routes(session([item()], 'kmr', 'restore'), [{ ...givenBack, firstTry: false }], {
+      correct: 1,
+      total: 1,
+      firstTry: 0,
+      xp: 0,
+      learningCounted: false,
+      needed: 1,
+      items: [{ index: 0, correct: true, firstTry: false, xp: 0, repeat: false }],
+      streak: 3,
+      record: { best: 1, of: 1, rounds: 4, won: 0, before: 1 },
+    });
+    await playToResults();
+    expect(screen.getByText('Your best: 1/1')).toBeTruthy();
+    expect(screen.queryByText('Personal best!')).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Share' })).toBeNull();
   });
 
   it('says what it takes for the day to count when a round fell short, without a word about earning XP', async () => {

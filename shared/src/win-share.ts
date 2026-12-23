@@ -55,6 +55,13 @@ export function wordGameShareText(line: string, game: WordGameShare, link?: stri
   return shareMessage({ line, picture: wordGrid(game.rows, game.highContrast ?? false), link });
 }
 
+// ---- a shared round of the day ---------------------------------------------------------
+
+/** A solo round's items as fruit: a green apple on the first try, a lemon on the second, an empty plate for a miss. */
+export function roundRow(items: readonly { correct: boolean; firstTry: boolean }[]): string {
+  return items.map((i) => gridMark(i.correct ? (i.firstTry ? 'green' : 'yellow') : 'gray')).join('');
+}
+
 // ---- the mark at the end of a line -----------------------------------------------------
 
 /** What a win's line ends on: an apple for a lesson, fire for a streak, a medal for a badge, a cup for a league week; none for the word game. */

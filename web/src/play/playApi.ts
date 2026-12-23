@@ -124,7 +124,7 @@ export function summaryParts(game: PlayGame, summary: InviteSummary, t: Translat
   if (game === 'wordle-battle' && summary.difficulty && DIFFICULTY_KEY[summary.difficulty]) {
     parts.push({ text: t(DIFFICULTY_KEY[summary.difficulty]!) });
   }
-  if (game === 'rhyme-match' && summary.dialect) parts.push({ text: dialectName(summary.dialect) });
+  if (game === 'rhyme-match' && summary.dialect) parts.push({ text: dialectName(t, summary.dialect) });
   if (game === 'stories') {
     if (summary.storyTitle) {
       const dir = isStoryDialect(summary.dialect) ? storyTextDirection(summary.dialect) : null;

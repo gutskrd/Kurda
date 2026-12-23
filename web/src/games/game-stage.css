@@ -320,6 +320,18 @@
   height: 52px;
 }
 
+/* a personal best, in the gold of what is earned */
+.solo-best {
+  width: fit-content;
+  margin: 0;
+  padding: var(--space-1) var(--space-3);
+  border-radius: var(--r-pill);
+  background: var(--gold-soft);
+  color: var(--gold-ink);
+  font-size: var(--text);
+  font-weight: 650;
+}
+
 /* For a solo game, one quiet line saying it earns no XP and where XP is earned, aligned with its result. */
 .gs-alone {
   max-width: 44ch;
@@ -626,6 +638,15 @@ button.gs-back,
   color: rgba(238, 245, 247, 0.8);
   font-weight: 600;
 }
+.gs .rhyme-meters {
+  flex-wrap: wrap;
+}
+.gs .rhyme-goal {
+  color: var(--gs-night-ink);
+  font-size: var(--text);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
 /* The letter keys take their own row under the field and its button. */
 .gs .rhyme-compose {
   flex-wrap: wrap;
@@ -668,11 +689,6 @@ button.gs-back,
   font-weight: 700;
   letter-spacing: calc(0.08em * var(--tracking));
   text-transform: var(--label-case);
-}
-.gs .race-figure {
-  border: 1px solid var(--border);
-  border-radius: var(--r-md);
-  background: var(--surface);
 }
 .gs .race-figure-value {
   font-variant-numeric: tabular-nums;

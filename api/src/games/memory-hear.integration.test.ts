@@ -382,6 +382,40 @@ describe.skipIf(!DATABASE_URL || !REDIS_URL)('Dizê Bîrê and Hear It, Find It 
       expect(['glossary', 'vocabulary']).toContain(second.json().why);
     });
 
+    it('is the same for everyone the first time that day, then the learner’s own, and keeps how they do', async () => {
+      const people = [await register('shared_a'), await register('shared_b')];
+      const standing = async (token: string) => (await call('GET', '/games/solo/open?game=memory-thief&dialect=kmr', token)).json();
+      expect(await standing(people[0]!.token)).toEqual({ id: null, today: ['beginner', 'intermediate', 'advanced'], records: {} });
+      const rounds = [];
+      for (const p of people) rounds.push((await play(p.token, 'memory-thief')).json());
+      expect(rounds[0].day).toBe(new Date().toISOString().slice(0, 10));
+      expect(rounds[1].items.map((i: { text: string }) => i.text)).toEqual(rounds[0].items.map((i: { text: string }) => i.text));
+      expect(rounds[1].id).not.toBe(rounds[0].id);
+      const token = people[0]!.token;
+      expect(await standing(token)).toMatchObject({ id: rounds[0].id, today: ['intermediate', 'advanced'] });
+      expect((await call('GET', `/games/solo/sessions/${rounds[0].id}`, token)).json().day).toBe(rounds[0].day);
+
+      // one passage missed on its first try: four of five
+      const first = await stored<MemoryStored>(rounds[0].id);
+      await answer(token, rounds[0].id, 0, swapped(first[0]!), 1);
+      for (let i = 0; i < first.length; i++) await answer(token, rounds[0].id, i, rightGaps(first[i]!), i === 0 ? 2 : 1);
+      const done = (await call('POST', `/games/solo/sessions/${rounds[0].id}/finish`, token)).json();
+      expect(done).toMatchObject({ day: rounds[0].day, record: { best: 4, of: 5, rounds: 1, won: 0, before: null } });
+
+      const again = (await play(token, 'memory-thief')).json();
+      expect(again.day).toBeUndefined();
+      const second = await stored<MemoryStored>(again.id);
+      for (let i = 0; i < second.length; i++) await answer(token, again.id, i, rightGaps(second[i]!));
+      const better = (await call('POST', `/games/solo/sessions/${again.id}/finish`, token)).json();
+      expect(better.day).toBeUndefined();
+      expect(better.record).toEqual({ best: 5, of: 5, rounds: 2, won: 1, before: 4 });
+      // finishing again answers the same and counts nothing twice
+      expect((await call('POST', `/games/solo/sessions/${again.id}/finish`, token)).json()).toEqual(better);
+      expect(await standing(token)).toEqual({ id: null, today: ['intermediate', 'advanced'], records: { beginner: { best: 5, of: 5, rounds: 2, won: 1 } } });
+      // and nobody else's record moved
+      expect((await standing(people[1]!.token)).records).toEqual({});
+    });
+
     it('counts as a day learned and pays no XP: it is a game played alone', async () => {
       const { id } = (await play(other, 'memory-thief')).json();
       const items = await stored<MemoryStored>(id);

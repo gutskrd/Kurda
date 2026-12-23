@@ -21,25 +21,57 @@
         {
           "term": "لە پەلەدایە",
           "meanings": {
-            "en": "is in a hurry"
+            "en": "is in a hurry",
+            "de": "ist in Eile",
+            "es": "tiene prisa",
+            "fr": "est pressée",
+            "nl": "heeft haast",
+            "tr": "acele ediyor",
+            "ar": "في عجلة من أمرها",
+            "fa": "عجله دارد",
+            "ku": "bilez e"
           }
         },
         {
           "term": "لەناکاو",
           "meanings": {
-            "en": "suddenly"
+            "en": "suddenly",
+            "de": "plötzlich",
+            "es": "de repente",
+            "fr": "soudain",
+            "nl": "plotseling",
+            "tr": "birdenbire",
+            "ar": "فجأةً",
+            "fa": "ناگهان",
+            "ku": "ji nişka ve"
           }
         },
         {
           "term": "هەڵدەواسێت",
           "meanings": {
-            "en": "hangs (it) up"
+            "en": "hangs (it) up",
+            "de": "hängt auf",
+            "es": "cuelga",
+            "fr": "accroche",
+            "nl": "hangt op",
+            "tr": "asıyor",
+            "ar": "يعلّق",
+            "fa": "آویزان می‌کند",
+            "ku": "daliqîne"
           }
         },
         {
           "term": "لەمەودوا",
           "meanings": {
-            "en": "from now on"
+            "en": "from now on",
+            "de": "von jetzt an",
+            "es": "a partir de ahora",
+            "fr": "désormais",
+            "nl": "vanaf nu",
+            "tr": "bundan sonra",
+            "ar": "من الآن فصاعدًا",
+            "fa": "از این به بعد",
+            "ku": "ji niha û pê ve"
           }
         }
       ],
@@ -202,37 +234,85 @@
         {
           "term": "نانەواخانەکە",
           "meanings": {
-            "en": "the bakery"
+            "en": "the bakery",
+            "de": "die Bäckerei",
+            "es": "la panadería",
+            "fr": "la boulangerie",
+            "nl": "de bakkerij",
+            "tr": "fırın",
+            "ar": "المخبز",
+            "fa": "نانوایی",
+            "ku": "firin, nanpêjxane"
           }
         },
         {
           "term": "بۆنخۆش",
           "meanings": {
-            "en": "sweet-smelling, fragrant"
+            "en": "sweet-smelling, fragrant",
+            "de": "duftend",
+            "es": "fragante",
+            "fr": "parfumé",
+            "nl": "geurig",
+            "tr": "hoş kokulu",
+            "ar": "طيّب الرائحة",
+            "fa": "خوش‌بو",
+            "ku": "bîhnxweş"
           }
         },
         {
           "term": "وەستا",
           "meanings": {
-            "en": "master — a respectful title for a craftsman such as a baker"
+            "en": "master — a respectful title for a craftsman such as a baker",
+            "de": "Meister (respektvolle Anrede für einen Handwerker, etwa einen Bäcker)",
+            "es": "maestro (tratamiento respetuoso para un artesano, como un panadero)",
+            "fr": "maître (titre de respect pour un artisan, comme un boulanger)",
+            "nl": "meester (respectvolle aanspreekvorm voor een vakman, zoals een bakker)",
+            "tr": "usta",
+            "ar": "أسطى، معلّم (لقب احترام لصاحب حرفة كالخبّاز)",
+            "fa": "استاد (عنوانی محترمانه برای صنعتگر، مثل نانوا)",
+            "ku": "hosta"
           }
         },
         {
           "term": "بەجێ هێشتبوو",
           "meanings": {
-            "en": "had left behind"
+            "en": "had left behind",
+            "de": "hatte liegen lassen",
+            "es": "había dejado olvidado",
+            "fr": "avais oublié",
+            "nl": "had laten liggen",
+            "tr": "unutmuştum, bırakmıştım",
+            "ar": "كنت قد تركت",
+            "fa": "جا گذاشته بودم",
+            "ku": "li paş xwe hiştibû"
           }
         },
         {
           "term": "شەرمم کرد",
           "meanings": {
-            "en": "I felt embarrassed"
+            "en": "I felt embarrassed",
+            "de": "ich schämte mich",
+            "es": "me dio vergüenza",
+            "fr": "j’ai eu honte",
+            "nl": "ik schaamde me",
+            "tr": "utandım",
+            "ar": "خجلت",
+            "fa": "خجالت کشیدم",
+            "ku": "min şerm kir"
           }
         },
         {
           "term": "ڕاستگۆ",
           "meanings": {
-            "en": "honest"
+            "en": "honest",
+            "de": "ehrlich",
+            "es": "honesto",
+            "fr": "honnête",
+            "nl": "eerlijk",
+            "tr": "dürüst",
+            "ar": "صادق",
+            "fa": "راستگو",
+            "ku": "rastgo"
           }
         }
       ],
@@ -395,31 +475,71 @@
         {
           "term": "دڵەڕاوکێم",
           "meanings": {
-            "en": "my anxiety, nervousness"
+            "en": "my anxiety, nervousness",
+            "de": "meine Unruhe, meine Aufregung",
+            "es": "mi inquietud, mis nervios",
+            "fr": "mon inquiétude, mon trac",
+            "nl": "mijn onrust, mijn zenuwen",
+            "tr": "kaygım, heyecanım",
+            "ar": "قلقي",
+            "fa": "دلشوره‌ام",
+            "ku": "fikara min"
           }
         },
         {
           "term": "پشووی نێوان وانەکاندا",
           "meanings": {
-            "en": "in the break between lessons"
+            "en": "in the break between lessons",
+            "de": "in der Pause zwischen den Stunden",
+            "es": "en el recreo entre clases",
+            "fr": "à la récréation entre les cours",
+            "nl": "in de pauze tussen de lessen",
+            "tr": "ders arasındaki teneffüste",
+            "ar": "في الاستراحة بين الدروس",
+            "fa": "در زنگ تفریح بین درس‌ها",
+            "ku": "di navbera dersan de"
           }
         },
         {
           "term": "گۆشەیەکی حەوشەکەدا",
           "meanings": {
-            "en": "in a corner of the schoolyard"
+            "en": "in a corner of the schoolyard",
+            "de": "in einer Ecke des Schulhofs",
+            "es": "en un rincón del patio",
+            "fr": "dans un coin de la cour",
+            "nl": "in een hoek van het schoolplein",
+            "tr": "bahçenin bir köşesinde",
+            "ar": "في زاوية من الساحة",
+            "fa": "در گوشه‌ای از حیاط",
+            "ku": "li quncikekî hewşê"
           }
         },
         {
           "term": "بەجێ مابوو",
           "meanings": {
-            "en": "had been left behind"
+            "en": "had been left behind",
+            "de": "war liegen geblieben",
+            "es": "se había quedado olvidado",
+            "fr": "était resté (à la maison)",
+            "nl": "was blijven liggen",
+            "tr": "geride kalmıştı",
+            "ar": "كان قد بقي هناك",
+            "fa": "جا مانده بود",
+            "ku": "li paş mabû"
           }
         },
         {
           "term": "پار",
           "meanings": {
-            "en": "last year"
+            "en": "last year",
+            "de": "letztes Jahr",
+            "es": "el año pasado",
+            "fr": "l’année dernière",
+            "nl": "vorig jaar",
+            "tr": "geçen yıl",
+            "ar": "العام الماضي",
+            "fa": "پارسال",
+            "ku": "par"
           }
         }
       ],
@@ -567,49 +687,113 @@
         {
           "term": "دۆڵمە",
           "meanings": {
-            "en": "dolma: vine leaves and vegetables stuffed with rice"
+            "en": "dolma: vine leaves and vegetables stuffed with rice",
+            "de": "Dolma: mit Reis gefüllte Weinblätter und Gemüse",
+            "es": "dolma: hojas de parra y verduras rellenas de arroz",
+            "fr": "dolma : feuilles de vigne et légumes farcis au riz",
+            "nl": "dolma: wijnbladeren en groenten gevuld met rijst",
+            "tr": "dolma, sarma",
+            "ar": "الدولمة: ورق عنب وخضار محشوّة بالأرز",
+            "fa": "دلمه: برگ مو و سبزیجات پرشده با برنج",
+            "ku": "dolme: pelên mêwê û sebzeyên bi birinc dagirtî"
           }
         },
         {
           "term": "گەڵای مێو",
           "meanings": {
-            "en": "vine leaves"
+            "en": "vine leaves",
+            "de": "Weinblätter",
+            "es": "hojas de parra",
+            "fr": "feuilles de vigne",
+            "nl": "wijnbladeren",
+            "tr": "asma yaprağı",
+            "ar": "ورق عنب",
+            "fa": "برگ مو",
+            "ku": "pelên mêwê"
           }
         },
         {
           "term": "نەمابوو",
           "meanings": {
-            "en": "there was none left"
+            "en": "there was none left",
+            "de": "war nichts mehr da",
+            "es": "ya no quedaba",
+            "fr": "il n’en restait plus",
+            "nl": "er was niets meer over",
+            "tr": "kalmamıştı",
+            "ar": "لم يبقَ منه شيء",
+            "fa": "دیگر نمانده بود",
+            "ku": "nemabû"
           }
         },
         {
           "term": "ناوبانگی هەیە",
           "meanings": {
-            "en": "is famous"
+            "en": "is famous",
+            "de": "ist berühmt",
+            "es": "tiene fama",
+            "fr": "est réputé",
+            "nl": "is beroemd",
+            "tr": "ünü var, meşhur",
+            "ar": "مشهور",
+            "fa": "مشهور است",
+            "ku": "navdar e"
           }
         },
         {
           "term": "هەنگاو بە هەنگاو",
           "meanings": {
-            "en": "step by step"
+            "en": "step by step",
+            "de": "Schritt für Schritt",
+            "es": "paso a paso",
+            "fr": "pas à pas",
+            "nl": "stap voor stap",
+            "tr": "adım adım",
+            "ar": "خطوةً خطوة",
+            "fa": "قدم به قدم",
+            "ku": "gav bi gav"
           }
         },
         {
           "term": "پێچایەوە",
           "meanings": {
-            "en": "rolled (them) up"
+            "en": "rolled (them) up",
+            "de": "rollte (sie) auf",
+            "es": "(las) enrolló",
+            "fr": "(les) a roulées",
+            "nl": "rolde (ze) op",
+            "tr": "sardı",
+            "ar": "لفّت",
+            "fa": "پیچید",
+            "ku": "pêça"
           }
         },
         {
           "term": "دەدڕان",
           "meanings": {
-            "en": "were tearing"
+            "en": "were tearing",
+            "de": "rissen",
+            "es": "se rompían",
+            "fr": "se déchiraient",
+            "nl": "scheurden",
+            "tr": "yırtılıyordu",
+            "ar": "كانت تتمزّق",
+            "fa": "پاره می‌شدند",
+            "ku": "diqetiyan"
           }
         },
         {
           "term": "مەنجەڵەکە",
           "meanings": {
-            "en": "the cooking pot"
+            "en": "the cooking pot",
+            "de": "der Kochtopf",
+            "es": "la olla",
+            "fr": "la marmite",
+            "nl": "de kookpan",
+            "tr": "tencere",
+            "ar": "القِدْر",
+            "fa": "قابلمه",
+            "ku": "beroş"
           }
         }
       ],
@@ -847,43 +1031,99 @@
         {
           "term": "تۆپی پێ",
           "meanings": {
-            "en": "football (soccer)"
+            "en": "football (soccer)",
+            "de": "Fußball",
+            "es": "fútbol",
+            "fr": "football",
+            "nl": "voetbal",
+            "tr": "futbol",
+            "ar": "كرة القدم",
+            "fa": "فوتبال",
+            "ku": "futbol"
           }
         },
         {
           "term": "خولەک",
           "meanings": {
-            "en": "minute"
+            "en": "minute",
+            "de": "Minute",
+            "es": "minuto",
+            "fr": "minute",
+            "nl": "minuut",
+            "tr": "dakika",
+            "ar": "دقيقة",
+            "fa": "دقیقه",
+            "ku": "deqîqe"
           }
         },
         {
           "term": "گۆڵپارێز",
           "meanings": {
-            "en": "goalkeeper"
+            "en": "goalkeeper",
+            "de": "Torwart",
+            "es": "portero",
+            "fr": "gardien de but",
+            "nl": "keeper",
+            "tr": "kaleci",
+            "ar": "حارس المرمى",
+            "fa": "دروازه‌بان",
+            "ku": "dergevan"
           }
         },
         {
           "term": "زەردەخەنەیەکی کرد",
           "meanings": {
-            "en": "smiled"
+            "en": "smiled",
+            "de": "lächelte",
+            "es": "sonrió",
+            "fr": "a souri",
+            "nl": "glimlachte",
+            "tr": "gülümsedi",
+            "ar": "ابتسم",
+            "fa": "لبخندی زد",
+            "ku": "bişirî"
           }
         },
         {
           "term": "سەری سوڕما",
           "meanings": {
-            "en": "was amazed"
+            "en": "was amazed",
+            "de": "war erstaunt",
+            "es": "se quedó asombrada",
+            "fr": "a été stupéfaite",
+            "nl": "was verbaasd",
+            "tr": "şaşırdı",
+            "ar": "اندهشت",
+            "fa": "شگفت‌زده شد",
+            "ku": "şaş ma"
           }
         },
         {
           "term": "یانەی شار",
           "meanings": {
-            "en": "the city (football) club"
+            "en": "the city (football) club",
+            "de": "der Verein der Stadt",
+            "es": "el club de la ciudad",
+            "fr": "le club de la ville",
+            "nl": "de stadsclub",
+            "tr": "şehir kulübü",
+            "ar": "نادي المدينة",
+            "fa": "باشگاه شهر",
+            "ku": "yaneya bajêr"
           }
         },
         {
           "term": "ڕاهێنەرەکەمان",
           "meanings": {
-            "en": "our coach"
+            "en": "our coach",
+            "de": "unser Trainer",
+            "es": "nuestro entrenador",
+            "fr": "notre entraîneur",
+            "nl": "onze trainer",
+            "tr": "antrenörümüz",
+            "ar": "مدرّبنا",
+            "fa": "مربی‌مان",
+            "ku": "rahênerê me"
           }
         }
       ],
@@ -1151,49 +1391,113 @@
         {
           "term": "سەیران",
           "meanings": {
-            "en": "a picnic or outing in the countryside"
+            "en": "a picnic or outing in the countryside",
+            "de": "ein Ausflug ins Grüne, ein Picknick",
+            "es": "una salida al campo, un pícnic",
+            "fr": "une sortie à la campagne, un pique-nique",
+            "nl": "een uitje in de natuur, een picknick",
+            "tr": "kır gezisi, piknik",
+            "ar": "نزهة في الطبيعة",
+            "fa": "گردش در طبیعت، پیک‌نیک",
+            "ku": "seyran"
           }
         },
         {
           "term": "فرمێسک",
           "meanings": {
-            "en": "tears"
+            "en": "tears",
+            "de": "Tränen",
+            "es": "lágrimas",
+            "fr": "larmes",
+            "nl": "tranen",
+            "tr": "gözyaşı",
+            "ar": "دموع",
+            "fa": "اشک",
+            "ku": "hêsir"
           }
         },
         {
           "term": "هاوتەمەنی",
           "meanings": {
-            "en": "the same age as"
+            "en": "the same age as",
+            "de": "im gleichen Alter wie",
+            "es": "de la misma edad que",
+            "fr": "du même âge que",
+            "nl": "even oud als",
+            "tr": "-in yaşıtı",
+            "ar": "في عمر",
+            "fa": "هم‌سنِ",
+            "ku": "hevtemenê"
           }
         },
         {
           "term": "دەرزی و دەزوو",
           "meanings": {
-            "en": "needle and thread"
+            "en": "needle and thread",
+            "de": "Nadel und Faden",
+            "es": "aguja e hilo",
+            "fr": "du fil et une aiguille",
+            "nl": "naald en draad",
+            "tr": "iğne iplik",
+            "ar": "إبرة وخيط",
+            "fa": "سوزن و نخ",
+            "ku": "derzî û ta"
           }
         },
         {
           "term": "دەگەشانەوە",
           "meanings": {
-            "en": "were glowing, shining"
+            "en": "were glowing, shining",
+            "de": "leuchteten, strahlten",
+            "es": "brillaban",
+            "fr": "brillaient, resplendissaient",
+            "nl": "glansden, straalden",
+            "tr": "parlıyordu",
+            "ar": "كانت تتلألأ",
+            "fa": "می‌درخشیدند",
+            "ku": "dibiriqîn"
           }
         },
         {
           "term": "ڕێک بە بەژنی بوو",
           "meanings": {
-            "en": "fitted her exactly"
+            "en": "fitted her exactly",
+            "de": "passte ihr genau",
+            "es": "le quedaba perfecto",
+            "fr": "lui allait parfaitement",
+            "nl": "paste haar precies",
+            "tr": "tam üstüne göreydi",
+            "ar": "كان على مقاسها تمامًا",
+            "fa": "درست اندازه‌اش بود",
+            "ku": "tam li bejna wê bû"
           }
         },
         {
           "term": "هەڵپەڕکێیان دەکرد",
           "meanings": {
-            "en": "were dancing the Kurdish line dance"
+            "en": "were dancing the Kurdish line dance",
+            "de": "tanzten den kurdischen Reigen",
+            "es": "bailaban en corro a la manera kurda",
+            "fr": "dansaient la ronde kurde",
+            "nl": "dansten de Kurdische kringdans",
+            "tr": "halay çekiyorlardı",
+            "ar": "كانوا يرقصون الدبكة",
+            "fa": "هەڵپەڕکێ می‌رقصیدند",
+            "ku": "govend digirtin"
           }
         },
         {
           "term": "بە شانازییەوە",
           "meanings": {
-            "en": "proudly"
+            "en": "proudly",
+            "de": "stolz",
+            "es": "con orgullo",
+            "fr": "fièrement",
+            "nl": "trots",
+            "tr": "gururla",
+            "ar": "بفخر",
+            "fa": "با افتخار",
+            "ku": "bi serbilindî"
           }
         }
       ],
@@ -1416,49 +1720,113 @@
         {
           "term": "پیرێژن",
           "meanings": {
-            "en": "old woman"
+            "en": "old woman",
+            "de": "alte Frau",
+            "es": "anciana",
+            "fr": "vieille femme",
+            "nl": "oude vrouw",
+            "tr": "yaşlı kadın",
+            "ar": "عجوز",
+            "fa": "پیرزن",
+            "ku": "pîrejin"
           }
         },
         {
           "term": "ڕێوی",
           "meanings": {
-            "en": "fox"
+            "en": "fox",
+            "de": "Fuchs",
+            "es": "zorro",
+            "fr": "renard",
+            "nl": "vos",
+            "tr": "tilki",
+            "ar": "ثعلب",
+            "fa": "روباه",
+            "ku": "rovî"
           }
         },
         {
           "term": "دەدۆشی",
           "meanings": {
-            "en": "used to milk"
+            "en": "used to milk",
+            "de": "molk (immer)",
+            "es": "ordeñaba",
+            "fr": "trayait",
+            "nl": "molk (altijd)",
+            "tr": "sağardı",
+            "ar": "كانت تحلب",
+            "fa": "می‌دوشید",
+            "ku": "didot"
           }
         },
         {
           "term": "گیانلەبەرانی",
           "meanings": {
-            "en": "the animals (of)"
+            "en": "the animals (of)",
+            "de": "die Tiere (von)",
+            "es": "los animales (de)",
+            "fr": "les animaux (de)",
+            "nl": "de dieren (van)",
+            "tr": "hayvanları",
+            "ar": "حيوانات",
+            "fa": "جانورانِ",
+            "ku": "ajalên"
           }
         },
         {
           "term": "دەلەوەڕا",
           "meanings": {
-            "en": "was grazing"
+            "en": "was grazing",
+            "de": "weidete",
+            "es": "pastaba",
+            "fr": "paissait",
+            "nl": "graasde",
+            "tr": "otluyordu",
+            "ar": "كانت ترعى",
+            "fa": "می‌چرید",
+            "ku": "diçêriya"
           }
         },
         {
           "term": "مێرگەکە",
           "meanings": {
-            "en": "the meadow"
+            "en": "the meadow",
+            "de": "die Wiese",
+            "es": "el prado",
+            "fr": "le pré",
+            "nl": "de weide",
+            "tr": "çayır",
+            "ar": "المرج",
+            "fa": "چمنزار",
+            "ku": "mêrg"
           }
         },
         {
           "term": "هەموو کون و کەلەبەرێکی",
           "meanings": {
-            "en": "every nook and cranny (of)"
+            "en": "every nook and cranny (of)",
+            "de": "jeden Winkel (von)",
+            "es": "todos los rincones (de)",
+            "fr": "tous les coins et recoins (de)",
+            "nl": "alle hoeken en gaten (van)",
+            "tr": "her köşesi bucağı",
+            "ar": "كل زوايا وخبايا",
+            "fa": "همهٔ سوراخ‌سنبه‌هایِ",
+            "ku": "hemû qul û quncikên"
           }
         },
         {
           "term": "بە خوڕ",
           "meanings": {
-            "en": "gushing, in a rush"
+            "en": "gushing, in a rush",
+            "de": "in Strömen, reißend",
+            "es": "a chorros, con fuerza",
+            "fr": "à flots",
+            "nl": "gutsend, met kracht",
+            "tr": "gürül gürül",
+            "ar": "بغزارة، متدفّقًا",
+            "fa": "پرشتاب، با فشار",
+            "ku": "bi xurtî diherike"
           }
         }
       ],
@@ -1726,49 +2094,113 @@
         {
           "term": "دەخایەنێت",
           "meanings": {
-            "en": "takes (time), lasts"
+            "en": "takes (time), lasts",
+            "de": "dauert",
+            "es": "dura, tarda",
+            "fr": "dure",
+            "nl": "duurt",
+            "tr": "sürüyor",
+            "ar": "يستغرق",
+            "fa": "طول می‌کشد",
+            "ku": "dikişîne"
           }
         },
         {
           "term": "خۆڵاوی",
           "meanings": {
-            "en": "dusty, unpaved (of a road)"
+            "en": "dusty, unpaved (of a road)",
+            "de": "staubig, unbefestigt (Weg)",
+            "es": "polvoriento, de tierra (camino)",
+            "fr": "poussiéreux, non goudronné (chemin)",
+            "nl": "stoffig, onverhard (weg)",
+            "tr": "tozlu, toprak (yol)",
+            "ar": "ترابي، مغبرّ (للطريق)",
+            "fa": "خاکی (جاده)",
+            "ku": "bitoz, bi xwelî (rê)"
           }
         },
         {
           "term": "چەقی",
           "meanings": {
-            "en": "got stuck"
+            "en": "got stuck",
+            "de": "blieb stecken",
+            "es": "se quedó atascado",
+            "fr": "s’est enlisé",
+            "nl": "kwam vast te zitten",
+            "tr": "saplandı",
+            "ar": "علق",
+            "fa": "گیر کرد",
+            "ku": "asê ma"
           }
         },
         {
           "term": "کۆڵەپشتەکەم",
           "meanings": {
-            "en": "my backpack"
+            "en": "my backpack",
+            "de": "mein Rucksack",
+            "es": "mi mochila",
+            "fr": "mon sac à dos",
+            "nl": "mijn rugzak",
+            "tr": "sırt çantam",
+            "ar": "حقيبة ظهري",
+            "fa": "کوله‌پشتی‌ام",
+            "ku": "çenteyê min ê piştê"
           }
         },
         {
           "term": "کەوتینە ڕێ",
           "meanings": {
-            "en": "we set off"
+            "en": "we set off",
+            "de": "wir machten uns auf den Weg",
+            "es": "nos pusimos en camino",
+            "fr": "nous nous sommes mis en route",
+            "nl": "we gingen op weg",
+            "tr": "yola koyulduk",
+            "ar": "انطلقنا في الطريق",
+            "fa": "راه افتادیم",
+            "ku": "em bi rê ketin"
           }
         },
         {
           "term": "ئێستر",
           "meanings": {
-            "en": "mule"
+            "en": "mule",
+            "de": "Maultier",
+            "es": "mula",
+            "fr": "mulet",
+            "nl": "muildier",
+            "tr": "katır",
+            "ar": "بغل",
+            "fa": "قاطر",
+            "ku": "hêstir"
           }
         },
         {
           "term": "کەو",
           "meanings": {
-            "en": "partridge"
+            "en": "partridge",
+            "de": "Rebhuhn",
+            "es": "perdiz",
+            "fr": "perdrix",
+            "nl": "patrijs",
+            "tr": "keklik",
+            "ar": "حجل",
+            "fa": "کبک",
+            "ku": "kew"
           }
         },
         {
           "term": "نانی تیری",
           "meanings": {
-            "en": "tîrî: thin village flatbread"
+            "en": "tîrî: thin village flatbread",
+            "de": "Tîrî: dünnes Fladenbrot vom Dorf",
+            "es": "tîrî: pan plano y fino del pueblo",
+            "fr": "tîrî : galette fine de village",
+            "nl": "tîrî: dun plat brood uit het dorp",
+            "tr": "yufka ekmeği",
+            "ar": "خبز رقيق (تيري) من خبز القرى",
+            "fa": "نان تیری: نان نازک روستایی",
+            "ku": "nanê tîrî"
           }
         }
       ],

@@ -37,6 +37,7 @@ import {
   MEMORY_ROUND_PASSAGES,
   PASSAGE_HIDDEN,
   difficultyOfLevel,
+  easyEnds,
   foldForDialect,
   gameWords,
   memoryAnswerMode,
@@ -56,9 +57,10 @@ import {
   type SpeakerId,
 } from '@kurda/shared';
 import { gradingKey } from '../content/exercises.js';
+import { inEveryLanguage } from '../content/lesson-i18n.js';
 import { drawFor } from './draw.js';
 import { editDistance } from './hear-it.js';
-import { freshestFirst, seenFor } from './seen.js';
+import { freshestFirst, ofDay, seenFor } from './seen.js';
 import { itemKey, type StoryPassage, type TrustedSources } from './sources.js';
 import type { RoundAsk, SoloEngine, StoredItem } from './solo.js';
 import { typedVerdict } from './typed.js';
@@ -314,7 +316,6 @@ export const UNCALM_WORDS: Readonly<Record<GameDialect, readonly string[]>> = {
     'xwînî',
     // boiling
     'kelandin',
-    'kelandî',
     'kelî',
     'dikelînin',
     'bikelînin',
@@ -523,6 +524,7 @@ function tileOf(term: string, dialect: GameDialect): string {
 
 export class MemoryThiefGame implements SoloEngine<MemoryItem, MemoryThiefItemView, MemoryThiefAnswer, MemoryThiefHint, MemoryThiefCorrection> {
   readonly game = MEMORY_THIEF;
+  readonly shared = true;
   readonly answer = answerSchema;
 
   constructor(private readonly sources: TrustedSources) {}
@@ -596,7 +598,7 @@ export class MemoryThiefGame implements SoloEngine<MemoryItem, MemoryThiefItemVi
         const window = c.lines.slice(from, from + size);
         const lines = window.map((l) => ({ text: l.ku, speaker: l.speaker }));
         from += size;
-        const meanings = joinedMeanings(window.map((l) => (l.en ? { en: l.en } : null)));
+        const meanings = joinedMeanings(window.map((l) => (l.en ? inEveryLanguage(l.en) : null)));
         add({ kind: 'conversation', source: c.key, title: c.title, lines, level: conversationLevel(lines.map((l) => l.text)), meanings }, [], taught);
       }
     }
@@ -625,7 +627,7 @@ export class MemoryThiefGame implements SoloEngine<MemoryItem, MemoryThiefItemVi
     const [{ passages: pool, words: decoyWords }, seen] = await Promise.all([this.read(ask.dialect), seenFor(db, ask.userId, MEMORY_THIEF)]);
     const eligible = pool.filter((p) => MemoryThiefGame.playable(p, ask.difficulty));
     if (eligible.length < MEMORY_ROUND_PASSAGES) return null;
-    const ordered = freshestFirst(drawFor(`${ask.seed}:pick`).shuffle(eligible), seen);
+    const ordered = ask.day === undefined ? freshestFirst(drawFor(`${ask.seed}:pick`).shuffle(eligible), seen) : ofDay(eligible, ask.day, MEMORY_ROUND_PASSAGES, `${MEMORY_THIEF}:${ask.dialect}:${ask.difficulty}`);
     const round: PoolPassage[] = [];
     const per = new Map<string, number>();
     for (const p of ordered) {
@@ -635,12 +637,12 @@ export class MemoryThiefGame implements SoloEngine<MemoryItem, MemoryThiefItemVi
       round.push(p);
     }
     for (const p of ordered) if (round.length < MEMORY_ROUND_PASSAGES && !round.includes(p)) round.push(p);
-    // a round starts with its easier passages
-    round.sort((a, b) => a.level - b.level);
+    // by level, then by length: more to read is more to remember
+    const shaped = easyEnds(round, (p) => p.level * 1000 + p.lines.reduce((sum, l) => sum + l.text.length, 0));
 
     // a word taken from one passage is not taken from the next while another can be
     const taken = new Set<string>();
-    const items = round.map((p, i) => {
+    const items = shaped.map((p, i) => {
       const item = this.item(p, i, ask, decoyWords, seen.get(p.key)?.recent === true, taken);
       for (const h of item.hidden) taken.add(foldForDialect(h.term, ask.dialect));
       return item;

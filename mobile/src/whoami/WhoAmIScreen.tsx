@@ -9,7 +9,7 @@ import {
   WHO_AM_I_DECIDE_SECONDS,
   WHO_AM_I_TABLE_MAX_PLAYERS,
   WHO_AM_I_TABLE_MIN_PLAYERS,
-  meaningIn,
+  meaningShown,
   whoAmIPoints,
   type GameDifficulty,
   type MultiMoveAnswer,
@@ -61,6 +61,7 @@ import {
   type TableSeat,
 } from './WhoAmIStage';
 import { dialectNameKey } from '../i18n/dialectName';
+import { useReader } from '../games/reader';
 
 type TableView = MultiView<WhoAmITableBoard | null>;
 type Move = (body: unknown) => Promise<ApiResult<MultiMoveAnswer<WhoAmITableBoard | null, WhoAmITableOutcome>>>;
@@ -276,6 +277,7 @@ function moveError(error: ApiError, t: ReturnType<typeof useI18n>['t']): string 
 function TableBoard({ view, skew, move, reports }: { view: TableView; skew: number; move: Move; reports: AnswerReports }): React.JSX.Element | null {
   const { colors } = useTheme();
   const { t, locale, digits } = useI18n();
+  const reader = useReader();
   const dir = useDirection();
   const now = useServerNow(skew, view.status === 'active');
   const [busy, setBusy] = useState(false);
@@ -357,7 +359,7 @@ function TableBoard({ view, skew, move, reports }: { view: TableView; skew: numb
   // The card the question is about, for those answering it; never the reader's own.
   const askerCard = pending && pending.seat !== me ? (board.seats.find((s) => s.seat === pending.seat)?.card ?? null) : null;
   const askerCardSpoken = askerCard
-    ? `${t('games.couch.cardOf', { name: asker })}: ${askerCard.word}, ${meaningIn(askerCard.meanings, locale) ?? askerCard.meanings.en}`
+    ? `${t('games.couch.cardOf', { name: asker })}: ${askerCard.word}, ${meaningShown(askerCard.meanings, reader) ?? askerCard.meanings.en}`
     : '';
   const crossed = mine?.guesses.filter((g) => !g.correct).map((g) => g.tile) ?? [];
   const missedWord = missed ? (mine?.tiles.find((x) => x.id === missed)?.word ?? null) : null;

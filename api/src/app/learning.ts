@@ -32,6 +32,8 @@ import { registerWordleBattleRoutes } from '../game/wordle-battle-routes.js';
 import { registerWordleRoutes } from '../game/wordle-routes.js';
 import { seedDetectiveCases } from '../games/detective-cases.js';
 import { supersedeImpostorStarters } from '../games/impostor-deck.js';
+import { refreshLessonSentences } from '../games/lesson-sentences.js';
+import { seedLittleTexts } from '../games/little-texts.js';
 import { seedMemoryThiefDeck } from '../games/memory-thief-deck.js';
 import { registerLearnGameRoutes } from '../games/routes.js';
 import { seedStarterLibrary } from '../games/starter-library.js';
@@ -245,6 +247,8 @@ export function registerCourseContent(app: FastifyInstance, config: AppConfig, o
       // game's first rows, made once from the course and published (games/starter-library.ts).
       await seedStarterGameContent(app.db, app.log);
       await seedStarterLibrary(app.db, app.log, app.cache);
+      // Build a Sentence's copies of the lessons' sentences follow every later correction (games/lesson-sentences.ts).
+      await refreshLessonSentences(app.db, app.log, app.cache);
       // The library's Impostor starters give way to the curated deck on this start, not only the next.
       await supersedeImpostorStarters(app.db, app.log, app.cache);
       // And the Stories' starter riddles and proverbs, published and kept as their files say until changed (lore/starters.ts).
@@ -253,6 +257,8 @@ export function registerCourseContent(app: FastifyInstance, config: AppConfig, o
       // (games/detective-cases.ts, games/memory-thief-deck.ts); both read the course and stories seeded above.
       await seedDetectiveCases(app.db, app.log, app.cache);
       await seedMemoryThiefDeck(app.db, app.log, app.cache);
+      // And the little texts both the Memory Thief and Build a Sentence play with (games/little-texts.ts).
+      await seedLittleTexts(app.db, app.log, app.cache);
       // And the typing race's built-in texts, cut from the same stories, lessons, proverbs and riddles (game/race-texts-seed.ts).
       await seedRaceTexts(app.db, app.log);
     });

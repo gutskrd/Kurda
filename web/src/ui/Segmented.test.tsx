@@ -2,7 +2,6 @@ import { describe, expect, it } from 'vitest';
 import { render } from '@testing-library/react';
 import { I18nProvider } from '../i18n/I18nProvider';
 import { en } from '../i18n/en';
-import { dialectName } from '../learn/map';
 import { VarietySwitch } from '../lore/LoreParts';
 import { SegmentedChoice } from '../shop/ItemBrowser';
 import { BoardSwitch } from './BoardSwitch';
@@ -36,7 +35,7 @@ describe('a segmented control', () => {
         <VarietySwitch value="kmr" onChange={() => {}} />
       </I18nProvider>,
     );
-    expect(labels(container)).toEqual([dialectName('kmr'), dialectName('ckb')]);
+    expect(labels(container)).toEqual([en['road.dialect.kmr'], en['road.dialect.ckb']]);
   });
 
   it('puts the words of each choice in a label of their own', () => {

@@ -4,7 +4,8 @@ import {
   GAME_DIFFICULTIES,
   dialectDirection,
   learnGame,
-  meaningIn,
+  meaningFor,
+  meaningShown,
   rungAt,
   type GameDialect,
   type GameDifficulty,
@@ -17,12 +18,13 @@ import {
 import { useAuth } from '../auth/AuthProvider';
 import { Button } from '../components/Button';
 import { LockIcon } from '../components/icons';
-import { useDigits, useI18n, useT } from '../i18n/I18nProvider';
+import { useDigits, useT } from '../i18n/I18nProvider';
 import type { MessageKey } from '../i18n/en';
 import { prefersReducedMotion } from '../lib/motion';
 import { Tile } from '../learn/Tile';
 import { SoloGameShell, type SoloRound } from './SoloGameShell';
-import { useAvailability, useGameDialect } from './soloRounds';
+import { useAvailability, useGameDialect, useStanding } from './soloRounds';
+import { useReader } from './reader';
 
 /**
  * Build a Sentence (/app/learn/practice/build-sentence), a lesson practice exercise run on the solo kit, hence its
@@ -96,7 +98,7 @@ function flyAndSnap(tiles: ReadonlyMap<number, HTMLElement>, was: ReadonlyMap<nu
 
 function SentenceBoard({ round, dialect }: { round: Round; dialect: GameDialect }): React.JSX.Element {
   const t = useT();
-  const { locale } = useI18n();
+  const reader = useReader();
   const { item, result, busy, submit } = round;
   const script = dialectDirection(dialect);
   const [placed, setPlaced] = useState<number[]>([]);
@@ -182,7 +184,7 @@ function SentenceBoard({ round, dialect }: { round: Round; dialect: GameDialect 
     else tiles.current.delete(i);
   };
 
-  const meaning = meaningIn(item.meaning, locale) ?? item.meaning.en;
+  const meaning = meaningShown(item.meaning, reader) ?? item.meaning.en;
   const correction = done ? result?.correction : null;
   const lineState = result?.correct ? 'right' : done ? 'wrong' : 'idle';
   const hint = !done && marked !== null ? (marked >= placed.length ? t('games.sentence.hintMissing') : t('games.sentence.hint')) : null;
@@ -231,13 +233,18 @@ function SentenceBoard({ round, dialect }: { round: Round; dialect: GameDialect 
       {correction ? (
         <ol className="bs-answer" lang={script.lang} dir={script.dir} aria-label={t('games.solo.answerWas')}>
           {correction.words.map((w, i) => {
-            const m = meaningIn(w.meanings, locale);
+            const m = meaningShown(w.meanings, reader);
             return (
               <li key={i} className="bs-gloss">
                 <span className="bs-gloss-word">{w.word}</span>
-                <span className="bs-gloss-meaning" lang={locale} dir="auto">
-                  {m ?? <span aria-label={t('games.sentence.noGloss')}>—</span>}
-                </span>
+                {/* A word with no approved meaning has nothing under it: a dash under each read as a row of blanks. */}
+                {m ? (
+                  <span className="bs-gloss-meaning" lang={meaningFor(w.meanings, reader)?.lang} dir="auto">
+                    {m}
+                  </span>
+                ) : (
+                  <span className="sr-only">{t('games.sentence.noGloss')}</span>
+                )}
               </li>
             );
           })}
@@ -311,11 +318,12 @@ export function BuildSentence(): React.JSX.Element {
   const { client } = useAuth();
   const dialect = useGameDialect();
   const availability = useAvailability(dialect);
-  const [ladder, setLadder] = useState<(SentenceLadderView & { open: string | null }) | null>(null);
+  const standing = useStanding('build-sentence', dialect);
+  const [ladder, setLadder] = useState<SentenceLadderView | null>(null);
   const [opened, setOpened] = useState<SentenceRung | null>(null);
 
   const load = useCallback(async () => {
-    const res = await client.get<SentenceLadderView & { open: string | null }>(`/games/build-sentence/ladder?dialect=${dialect}`);
+    const res = await client.get<SentenceLadderView>(`/games/build-sentence/ladder?dialect=${dialect}`);
     if (res.ok) setLadder(res.data);
     return res.ok ? res.data : null;
   }, [client, dialect]);
@@ -337,7 +345,7 @@ export function BuildSentence(): React.JSX.Element {
         intro={ladder ? <SentenceLadder ladder={ladder} /> : null}
         difficulties={difficulties}
         suggested={ladder ? difficultyForStep(ladder.step) : undefined}
-        open={ladder?.open ?? null}
+        standing={standing}
         renderRound={(round) => <SentenceBoard round={round} dialect={dialect} />}
         explain={(why) => (why in WHY_KEY ? t(WHY_KEY[why as SentenceRung]) : null)}
         onFinished={() => {

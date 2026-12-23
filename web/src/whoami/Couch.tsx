@@ -595,7 +595,7 @@ function Setup({
       </fieldset>
       {(offers.length > 1 || levels.length > 1) && (
         <div className="wa-setup-card">
-          {offers.length > 1 && <ChipRadio label={t('games.dialect')} value={offer.dialect} onChange={setDialect} options={offers.map((o) => ({ value: o.dialect, label: dialectName(o.dialect) }))} />}
+          {offers.length > 1 && <ChipRadio label={t('games.dialect')} value={offer.dialect} onChange={setDialect} options={offers.map((o) => ({ value: o.dialect, label: dialectName(t, o.dialect) }))} />}
           {levels.length > 1 && <ChipRadio label={t('games.solo.difficulty')} value={level} onChange={setDifficulty} options={levels.map((d) => ({ value: d, label: t(DIFFICULTY_KEY[d]) }))} />}
         </div>
       )}

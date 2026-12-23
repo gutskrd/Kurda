@@ -61,6 +61,7 @@ import {
 import type { Cache } from '../cache/cache.js';
 import { conversationPayloadSchema, gradingKey, translatePayloadSchema } from '../content/exercises.js';
 import { itemWords } from '../content/item-words.js';
+import { inEveryLanguage } from '../content/lesson-i18n.js';
 
 type Executor = Pick<pg.Pool, 'query'>;
 
@@ -118,6 +119,8 @@ export interface VocabularyWord {
   key: string;
   ku: string;
   meanings: Partial<Meanings>;
+  /** Only a story explains it, as its sentence bends it, so it is no question by itself. */
+  storyOnly?: true;
 }
 
 /** One line of a published conversation and the line that answers it. */
@@ -214,15 +217,17 @@ const QUOTED = /[“"«‘]([^”"»’]+)[”"»’]/gu;
 /**
  * The English a translation into Kurdish asks for. Lesson prompts set a scene ("Your turn to be the guide. Say: “This
  * is a wall.”"), so it is the last quoted text; else the text after a label ("In Kurdish: Good morning"); else the
- * whole prompt when short enough to be only the meaning. Otherwise no meaning, and the item is left out.
+ * whole prompt when short enough to be only the meaning. A colon the Kurdish has too is the sentence's own and no label
+ * ("The doctor examines me: I’m better!"). Otherwise no meaning, and the item is left out.
  */
-export function meaningOfPrompt(prompt: string): string | null {
+export function meaningOfPrompt(prompt: string, ku = ''): string | null {
   const quoted = [...prompt.matchAll(QUOTED)].map((m) => m[1]!.trim()).filter((q) => q !== '');
   if (quoted.length > 0) return quoted.at(-1)!;
-  const colon = prompt.lastIndexOf(':');
-  if (colon >= 0) {
-    const after = prompt.slice(colon + 1).trim();
-    return after !== '' ? after : null;
+  const parts = prompt.split(':');
+  if (parts.length > 1) {
+    const labels = Math.max(0, parts.length - ku.split(':').length);
+    const sentence = parts.slice(labels).join(':').trim();
+    return sentence !== '' ? sentence : null;
   }
   const words = prompt.trim().split(/\s+/);
   return words.length <= 8 && words[0] !== '' ? prompt.trim() : null;
@@ -250,14 +255,14 @@ export function sentencesOf(row: Pick<ExerciseRow, 'id' | 'type' | 'payload'>, d
     if (!fitsDialect(text, dialect) || !wordCountFits(text) || en.trim() === '' || fitsDialect(en, 'ckb')) return;
     const orders = [text, ...accepted.filter((a) => sameWordSet(a, text, dialect) && gradingKey(a) !== gradingKey(text))];
     const unique = orders.filter((o, i) => orders.findIndex((x) => gradingKey(x) === gradingKey(o)) === i);
-    out.push({ key: sentenceKey(dialect, text), ku: text, meaning: { en: en.trim() }, orders: unique, accepted: [...new Set([text, ...accepted])], origin });
+    out.push({ key: sentenceKey(dialect, text), ku: text, meaning: inEveryLanguage(en), orders: unique, accepted: [...new Set([text, ...accepted])], origin });
   };
   if (row.type === 'translate') {
     const p = translatePayloadSchema.safeParse(row.payload);
     if (!p.success) return out;
     const words = itemWords('translate', p.data, dialect === 'ckb' ? 'sorani' : 'kurmanji');
     if (words.answer?.lang === 'ku') {
-      const en = meaningOfPrompt(p.data.prompt);
+      const en = meaningOfPrompt(p.data.prompt, p.data.accepted[0]);
       if (en) keep(p.data.accepted[0]!, en, p.data.accepted, `lesson:${row.id}`);
     } else if (words.answer?.lang === 'meaning' && p.data.say) {
       keep(p.data.say, p.data.accepted[0]!, [p.data.say], `lesson:${row.id}`);
@@ -294,7 +299,7 @@ export function lessonWordMeanings(rows: ReadonlyArray<Pick<ExerciseRow, 'type' 
       const en = pair.meaning.trim();
       if (words.length !== 1 || !fitsDialect(pair.ku, dialect) || en === '' || fitsDialect(en, 'ckb')) continue;
       const word = words[0]!.normalize('NFC');
-      const meanings = { en };
+      const meanings = inEveryLanguage(en);
       const had = lesson.get(word);
       if (had === undefined) lesson.set(word, meanings);
       else if (had !== null && meaningKeyOf(had) !== meaningKeyOf(meanings)) lesson.set(word, null);
@@ -378,7 +383,7 @@ export function wordsOfExercise(row: Pick<ExerciseRow, 'type' | 'payload'>, dial
   const pairs = itemWords(row.type as never, row.payload, dialect === 'ckb' ? 'sorani' : 'kurmanji').pairs;
   return pairs
     .filter((p) => fitsDialect(p.ku, dialect) && gameWords(p.ku).length === 1)
-    .map((p) => ({ key: itemKey('w', dialect, foldForDialect(p.ku, dialect)), ku: gameWords(p.ku)[0]!, meanings: { en: p.meaning.trim() } }));
+    .map((p) => ({ key: itemKey('w', dialect, foldForDialect(p.ku, dialect)), ku: gameWords(p.ku)[0]!, meanings: inEveryLanguage(p.meaning) }));
 }
 
 /**
@@ -443,7 +448,7 @@ export function publishedRecordingTexts(
     else if (meanings && (!had.meanings || meaningKeyOf(had.meanings) === meaningKeyOf(meanings))) had.meanings = had.meanings ?? meanings;
     else if (meanings && had.meanings) had.meanings = null;
   };
-  const english = (en: string | null | undefined): Partial<Meanings> | null => (en && en.trim() !== '' && !fitsDialect(en, 'ckb') ? { en: en.trim() } : null);
+  const english = (en: string | null | undefined): Partial<Meanings> | null => (en && en.trim() !== '' && !fitsDialect(en, 'ckb') ? inEveryLanguage(en) : null);
   for (const row of exercises) {
     if (row.type === 'conversation') {
       const lines = conversationPayloadSchema.safeParse(row.payload);
@@ -460,7 +465,7 @@ export function publishedRecordingTexts(
       const p = translatePayloadSchema.safeParse(row.payload);
       const answer = p.success ? itemWords('translate', p.data, dialect === 'ckb' ? 'sorani' : 'kurmanji').answer : null;
       // the English a translation into Kurdish asks for; or, for one out of Kurdish, its answer
-      const m = !p.success ? null : answer?.lang === 'ku' ? english(meaningOfPrompt(p.data.prompt)) : answer?.lang === 'meaning' && p.data.say ? english(p.data.accepted[0]) : null;
+      const m = !p.success ? null : answer?.lang === 'ku' ? english(meaningOfPrompt(p.data.prompt, p.data.accepted[0])) : answer?.lang === 'meaning' && p.data.say ? english(p.data.accepted[0]) : null;
       const ku = !p.success ? null : answer?.lang === 'ku' ? p.data.accepted[0]! : (p.data.say ?? null);
       if (m && ku) own.set(lessonAudioKey(ku), m);
     }
@@ -606,7 +611,7 @@ export class TrustedSources {
    * language coverage wins when they otherwise agree).
    */
   vocabulary(dialect: GameDialect): Promise<VocabularyWord[]> {
-    return this.pooled('vocabulary', dialect, async () => {
+    return this.pooled('vocabulary-marked', dialect, async () => {
       const byKey = new Map<string, VocabularyWord>();
       for (const row of await this.publishedExercises(dialect, ['match_pairs', 'translate', 'multiple_choice'])) {
         for (const w of wordsOfExercise(row, dialect)) if (!byKey.has(w.key)) byKey.set(w.key, w);
@@ -617,7 +622,7 @@ export class TrustedSources {
           if (words.length !== 1) continue;
           const key = itemKey('w', dialect, foldForDialect(words[0]!, dialect));
           const had = byKey.get(key);
-          byKey.set(key, { key, ku: words[0]!, meanings: { ...g.meanings, ...(had?.meanings ?? {}) } });
+          byKey.set(key, { key, ku: words[0]!, meanings: { ...g.meanings, ...(had?.meanings ?? {}) }, ...(had && !had.storyOnly ? {} : { storyOnly: true as const }) });
         }
       }
       return [...byKey.values()];

@@ -6,6 +6,7 @@ import { typography } from '../theme/tokens';
 import { useI18n } from '../i18n/I18nContext';
 import { useDirection } from '../reports/direction';
 import { shownMeaning, type WordMeanings } from '../wordle/WordAnswer';
+import { useReader } from '../games/reader';
 
 /**
  * The rhyme field's typing: a letter from the key bar goes in at the caret, and a refused word is chosen whole so the
@@ -65,9 +66,10 @@ export function PromptHelp({
   ink: string;
   soft: string;
 }): React.JSX.Element | null {
-  const { t, locale } = useI18n();
+  const { t } = useI18n();
+  const reader = useReader();
   const dir = useDirection();
-  const meaning = shownMeaning(meanings, locale, prompt);
+  const meaning = shownMeaning(meanings, reader, prompt);
   if (!meaning && !ending) return null;
   return (
     <>

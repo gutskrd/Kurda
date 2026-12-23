@@ -777,6 +777,8 @@ export interface RaceResultView {
   xpAwarded: number;
   /** a better score than any earlier race in the same accent mode (never the very first) */
   personalBest: boolean;
+  /** the best race before this one in the same accent mode, the run to beat; null for a first race, absent from older servers */
+  best?: Pick<RaceRun, 'wpm' | 'accuracy'> | null;
 }
 
 /** One finished race in `GET /race/best`. */

@@ -6,7 +6,7 @@ import {
   characterName,
   hearItClipPath,
   learnGame,
-  meaningIn,
+  meaningShown,
   type GameDialect,
   type HearItCorrection,
   type HearItHint,
@@ -31,7 +31,8 @@ import { Tile, TileButton, type TileState } from '../theme/Tile';
 import { useTheme } from '../theme/ThemeProvider';
 import { radii, spacing, typography } from '../theme/tokens';
 import { SoloGameShell, type SoloRound } from './SoloGameShell';
-import { useAvailability, useOpenRound } from './learnGames';
+import { useAvailability, useStanding } from './learnGames';
+import { useReader } from './reader';
 
 /**
  * Hear It, Find It on the phone: a small radio (grille, play key, and wave bars that move while a voice plays), with a
@@ -167,7 +168,8 @@ function Radio({ item, url, done }: { item: HearItItemView; url: string; done: b
 function HearBoard({ round, dialect }: { round: Round; dialect: GameDialect }): React.JSX.Element {
   const { client } = useAuth();
   const { colors, scheme } = useTheme();
-  const { t, locale } = useI18n();
+  const { t } = useI18n();
+  const reader = useReader();
   const dir = useDirection();
   const tone = TONES[scheme][GAME.tone];
   const { sessionId, item, result, busy, submit } = round;
@@ -206,11 +208,11 @@ function HearBoard({ round, dialect }: { round: Round; dialect: GameDialect }): 
   const choices: Array<{ text: string; kurdish: boolean }> | null = item.options
     ? item.options.map((o) => ({ text: o, kurdish: true }))
     : item.meanings
-      ? item.meanings.map((m) => ({ text: meaningIn(m, locale) ?? '', kurdish: false }))
+      ? item.meanings.map((m) => ({ text: meaningShown(m, reader) ?? '', kurdish: false }))
       : null;
   const marks = !done && result && !result.correct ? result.hint?.right : null;
   const verdict: 'right' | 'wrong' | null = result ? (result.correct ? 'right' : result.done ? 'wrong' : null) : null;
-  const meaning = correction ? meaningIn(correction.meanings, locale) : null;
+  const meaning = correction ? meaningShown(correction.meanings, reader) : null;
 
   return (
     <View style={styles.board}>
@@ -331,7 +333,7 @@ export function HearItScreen({ onExit }: { onExit: () => void }): React.JSX.Elem
   const { scheme } = useTheme();
   const dialect = useCourseDialect();
   const { availability, failed, reload } = useAvailability(dialect);
-  const open = useOpenRound('hear-it', dialect);
+  const standing = useStanding('hear-it', dialect);
   const game = availability?.games.find((g) => g.id === 'hear-it');
   const difficulties = availability ? (game?.difficulties ?? []) : null;
   return (
@@ -343,7 +345,7 @@ export function HearItScreen({ onExit }: { onExit: () => void }): React.JSX.Elem
       intro={<HearLadder />}
       difficulties={difficulties}
       unread={failed && !availability ? reload : undefined}
-      open={open}
+      standing={standing}
       renderRound={(round) => <HearBoard round={round} dialect={dialect} />}
       explain={(why) => (why in WHY_KEY ? t(WHY_KEY[why as HearStage]) : null)}
       onExit={onExit}

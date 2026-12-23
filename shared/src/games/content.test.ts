@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { GAME_CONTENT_KINDS, checkGameContent, contentHeadline, gameContentSchema, kurdishTexts, meaningIn, sameWords } from './content.js';
+import { GAME_CONTENT_KINDS, checkGameContent, contentHeadline, gameContentSchema, kurdishTexts, meaningIn, meaningShown, roundLocale, sameWords } from './content.js';
 import { LEARN_GAMES, gameOfKind } from './registry.js';
 import { LORE_KINDS, isLoreKind } from '../lore.js';
 
@@ -65,6 +65,13 @@ describe('checkGameContent', () => {
     const res = checkGameContent('passage', 'kmr', off);
     expect(res.ok).toBe(false);
     if (!res.ok) expect(res.issues[0]!.path).toBe('hidden.2.term');
+  });
+
+  it('gives a passage’s translation as much room as the passage itself', () => {
+    const hidden = [{ term: 'gund', meanings: en('village') }, { term: 'mirîşkek', meanings: en('a hen') }];
+    const long = (n: number) => checkGameContent('passage', 'kmr', { text: 'Rovî çû gund. Wî mirîşkek dît.', hidden, translation: { fr: 'a'.repeat(n) } }).ok;
+    expect(long(2400)).toBe(true);
+    expect(long(2401)).toBe(false);
   });
 
   it('checks a case file’s ids hang together', () => {
@@ -141,5 +148,25 @@ describe('sameWords and meaningIn', () => {
     expect(meaningIn({ en: 'cat', de: 'Katze' }, 'de')).toBe('Katze');
     expect(meaningIn({ en: 'cat' }, 'tr')).toBe('cat');
     expect(meaningIn(null, 'en')).toBeNull();
+  });
+
+  it('shows a meaning in the app’s language, then in the one the learner reads lessons in, then in English', () => {
+    const cat = { en: 'cat', de: 'Katze', ckb: 'پشیلە' };
+    expect(meaningShown(cat, ['de', 'tr'])).toBe('Katze');
+    expect(meaningShown(cat, ['ku', 'de'])).toBe('Katze');
+    expect(meaningShown(cat, ['ku'])).toBe('cat');
+    expect(meaningShown(null, ['de'])).toBeNull();
+  });
+
+  it('sets a meaning that runs the other way apart, so its full stop stays at its own end', () => {
+    expect(meaningShown({ en: 'We are home.' }, ['fa'])).toBe('\u2068We are home.\u2069');
+    expect(meaningShown({ en: 'We are home.', fa: 'ما خانه‌ایم.' }, ['fa'])).toBe('ما خانه‌ایم.');
+    expect(meaningShown({ en: 'We are home.', ar: 'نحن في البيت.' }, ['ku', 'ar'])).toBe('\u2068نحن في البيت.\u2069');
+  });
+
+  it('shows a whole round in the first of the reader’s languages that is not the Kurdish being played', () => {
+    expect(roundLocale(['ku', 'de'], 'kmr')).toBe('de');
+    expect(roundLocale(['ku', 'de'], 'ckb')).toBe('ku');
+    expect(roundLocale(['ckb'], 'ckb')).toBe('en');
   });
 });

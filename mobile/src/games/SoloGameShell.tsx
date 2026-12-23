@@ -4,6 +4,7 @@ import { Text } from '../theme/Text';
 import {
   DIFFICULTY_LEVELS,
   GAME_DIFFICULTIES,
+  difficultyAfterRound,
   isGameEmblem,
   learnGame,
   paysAlone,
@@ -15,11 +16,13 @@ import {
   type SoloItemState,
   type SoloResults,
   type SoloSessionView,
+  type SoloStanding,
 } from '@kurda/shared';
 import { useAuth } from '../auth/AuthContext';
 import { describeError } from '../api/errors';
 import { haptic } from '../feedback/haptics';
 import { feelVerdict } from '../feedback/verdict';
+import { playSound } from '../feedback/sounds';
 import { MIN_TOUCH_TARGET } from '../a11y/a11y';
 import { useI18n } from '../i18n/I18nContext';
 import { formatNumber } from '../i18n/format';
@@ -27,6 +30,8 @@ import { Cloth, GoButton } from '../impostor/parts';
 import { TABLE } from '../impostor/table';
 import { ScreenHeader } from '../navigation/ScreenHeader';
 import { useDirection } from '../reports/direction';
+import { ShareWin } from '../share/ShareWin';
+import { roundShare } from '../share/winText';
 import { ClayButton, ErrorRetry, GradientBackground } from '../theme/glass';
 import { Icon } from '../theme/Icon';
 import { KeyboardScrollView } from '../theme/KeyboardScrollView';
@@ -35,6 +40,8 @@ import { TileButton } from '../theme/Tile';
 import { useTheme } from '../theme/ThemeProvider';
 import { layout, radii, spacing, typography } from '../theme/tokens';
 import { GameArt } from './GameArt';
+import { PersonalBest } from './PersonalBest';
+import { RecordFacts, StandingLines, isNewBest } from './SoloStanding';
 import { DIFFICULTY_KEY } from './partyChoices';
 import { dialectNameKey } from '../i18n/dialectName';
 import { useQuietInvites } from '../play/quietInvites';
@@ -46,7 +53,8 @@ import { useQuietInvites } from '../play/quietInvites';
  *
  * A game played alone earns no XP (`paysAlone`) and says so in one quiet line; a round played well still counts as a
  * day learned. The lessons' two practice exercises (`place: 'lessons'`) pay as lessons do, keep the lessons' plain
- * page, and end with another round or Done. A game's start and result are on the Games night scene with its emblem.
+ * page, and end with another round or Done. The start says when a round is the day's shared one, whose result can be
+ * shared, and how the learner stands; the results say a personal best and offer the difficulty the round asks for. A game's start and result are on the Games night scene with its emblem.
  */
 
 export interface SoloRound<Item, H, C, B = unknown> {
@@ -86,7 +94,8 @@ interface Props<Item, H, C, B> {
   /** Asks again for what can be played, given while that could not be read: no difficulty would ever come to choose. */
   unread?: () => void;
   suggested?: GameDifficulty;
-  open: string | null;
+  /** A round left unfinished, today's shared rounds and the learner's record; null until known. */
+  standing: SoloStanding | null;
   renderRound: (round: SoloRound<Item, H, C, B>) => ReactNode;
   explain: (why: string) => string | null;
   onFinished?: (results: SoloResults) => void;
@@ -174,7 +183,7 @@ export function SoloGameShell<Item, H, C, B = unknown>({
   difficulties,
   unread,
   suggested,
-  open,
+  standing,
   renderRound,
   explain,
   onFinished,
@@ -186,7 +195,8 @@ export function SoloGameShell<Item, H, C, B = unknown>({
 }: Props<Item, H, C, B> & { tone: string }): React.JSX.Element {
   const { client } = useAuth();
   const { colors } = useTheme();
-  const { t, locale } = useI18n();
+  const { t, locale, digits } = useI18n();
+  const open = standing?.id ?? null;
   // Counts in the reader's own digits (Soranî's and Arabic's), as everywhere else in the app.
   const num = (n: number): string => formatNumber(n, locale);
   // An exercise of the lessons' practice rather than a game: its results speak of practice.
@@ -223,6 +233,8 @@ export function SoloGameShell<Item, H, C, B = unknown>({
 
   const begin = (view: SoloSessionView<Item, B>): void => {
     setSession(view);
+    // Another round, after one resumed at a difficulty of its own, is at that difficulty too.
+    setDifficulty(view.difficulty);
     setIndex(nextOpen(view.states));
     setResult(null);
     setResults(null);
@@ -237,15 +249,16 @@ export function SoloGameShell<Item, H, C, B = unknown>({
     if (!res.ok) return fail(res.error.code, describeError(res.error, t));
     setResults(res.data);
     setPhase('results');
-    if (res.data.learningCounted) haptic('celebrate');
+    if (res.data.learningCounted || isNewBest(res.data)) haptic('celebrate');
+    if (isNewBest(res.data)) playSound('reward');
     onFinished?.(res.data);
   };
 
-  const start = async (): Promise<void> => {
-    if (!chosen || busy) return;
+  const start = async (level: GameDifficulty | null = chosen): Promise<void> => {
+    if (!level || busy) return;
     setBusy(true);
     setError(null);
-    const res = await client.post<SoloSessionView<Item, B>>('/games/solo/sessions', { game, dialect, difficulty: chosen });
+    const res = await client.post<SoloSessionView<Item, B>>('/games/solo/sessions', { game, dialect, difficulty: level });
     setBusy(false);
     if (!res.ok) return fail(res.error.code, describeError(res.error, t));
     begin(res.data);
@@ -307,6 +320,8 @@ export function SoloGameShell<Item, H, C, B = unknown>({
 
   let body: ReactNode;
   if (phase === 'results' && results && session) {
+    const best = isNewBest(results) ? <PersonalBest style={styles.best} /> : null;
+    const step = difficultyAfterRound(session.difficulty, offered, results);
     body = (
       <ScrollView contentContainerStyle={styles.content}>
         {exercise ? (
@@ -316,6 +331,7 @@ export function SoloGameShell<Item, H, C, B = unknown>({
             </Text>
             <Text style={[styles.score, ...text]}>{t('games.solo.results.score', { correct: num(results.correct), total: num(results.total) })}</Text>
             <Stones states={session.states} here={null} tone={tone} />
+            {best}
           </>
         ) : (
           <Cloth style={styles.hero}>
@@ -325,9 +341,11 @@ export function SoloGameShell<Item, H, C, B = unknown>({
             </Text>
             <Text style={styles.heroScore}>{t('games.solo.results.score', { correct: num(results.correct), total: num(results.total) })}</Text>
             <Stones states={session.states} here={null} tone={TABLE.go} night />
+            {best}
           </Cloth>
         )}
         <Text style={muted}>{t('games.solo.results.firstTry', { n: num(results.firstTry) })}</Text>
+        <RecordFacts game={game} results={results} />
         {results.learningCounted ? (
           <>
             {pays ? <Text style={[dir.text, styles.xp, { color: colors.goldText }]}>{t('games.solo.results.xp', { xp: num(results.xp) })}</Text> : null}
@@ -349,6 +367,17 @@ export function SoloGameShell<Item, H, C, B = unknown>({
           ) : (
             <GoButton label={t('games.solo.playAgain')} onPress={() => void start()} busy={busy} disabled={!chosen} />
           )}
+          {step ? (
+            <ClayButton
+              label={t('games.solo.toLevel', { level: t(DIFFICULTY_KEY[step]) })}
+              onPress={() => void start(step)}
+              disabled={busy}
+              tone="neutral"
+              variant="outline"
+              size="large"
+            />
+          ) : null}
+          {results.day ? <ShareWin text={roundShare(t, { title, score: digits(`${results.correct}/${results.total}`), items: results.items })} style={styles.share} /> : null}
           {/* The quieter way out: green is for a right answer, and this is no answer. */}
           <ClayButton label={t(exercise ? 'common.done' : 'games.solo.backToGames')} onPress={onExit} tone="neutral" size="large" />
         </View>
@@ -443,6 +472,7 @@ export function SoloGameShell<Item, H, C, B = unknown>({
                 );
               })}
             </View>
+            {chosen ? <StandingLines game={game} standing={standing} difficulty={chosen} /> : null}
             {chosen && pays ? <Text style={muted}>{t('games.solo.upToXp', { xp: num(roundXpCeiling(DIFFICULTY_LEVELS[chosen], roundItems)) })}</Text> : null}
             {/* With a round left open, Continue is the one main button and a new round is the quieter choice beside the levels. */}
             {open && !exercise ? (
@@ -502,6 +532,8 @@ const styles = StyleSheet.create({
   heroName: { color: TABLE.ink, fontSize: typography.sizes.title, fontWeight: typography.displayWeight, textAlign: 'center' },
   heroLine: { color: TABLE.inkSoft, fontSize: typography.sizes.text, lineHeight: 23, textAlign: 'center' },
   heroScore: { color: TABLE.ink, fontSize: typography.sizes.title, fontWeight: typography.displayWeight, textAlign: 'center' },
+  best: { marginTop: spacing.sm },
+  share: { alignSelf: 'stretch' },
   stoneHere: { transform: [{ scaleY: 1.5 }] },
   count: { fontSize: typography.sizes.text, fontVariant: ['tabular-nums'] },
   feedback: { borderRadius: radii.lg, padding: spacing.md, gap: spacing.sm },

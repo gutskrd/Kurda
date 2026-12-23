@@ -14,6 +14,7 @@ import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import {
   LESSON_AUDIO_TEXT_MAX,
+  LESSON_LANGS,
   MIN_QUESTION_BANK,
   QUESTION_EXPLANATION_MAX,
   SAGA_MIN_SECTIONS,
@@ -78,6 +79,15 @@ const ABBREVIATIONS = ['dr.', 'prof.', 'hwd.', 'b.z.', 'p.z.', 'هتد.'];
 const DASH_SPEECH = /(?:^|[:.!?؟…])\s*[—–―]\s*([^—–―]+)[—–―]/g;
 
 describe('the starter stories', () => {
+  it('give every glossary word its meaning in every language, but not in its own Kurdish', () => {
+    const problems = stories.flatMap((s) => {
+      const own = s.dialect === 'sorani' ? 'ckb' : 'ku';
+      const wanted = [...LESSON_LANGS.filter((l) => l !== own), ...(own === 'ckb' ? ['ku'] : [])];
+      return s.glossary.flatMap((g) => wanted.filter((l) => !(g.meanings as Record<string, string>)[l]?.trim()).map((l) => `${s.slug}: ${g.term} has no ${l}`));
+    });
+    expect(problems).toEqual([]);
+  });
+
   it('hold both varieties, at least the eight starters of each', () => {
     expect(stories.filter((s) => s.dialect === 'kurmanci').length).toBeGreaterThanOrEqual(8);
     expect(stories.filter((s) => s.dialect === 'sorani').length).toBeGreaterThanOrEqual(8);

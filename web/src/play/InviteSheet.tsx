@@ -18,7 +18,7 @@ import {
   impostorCategoriesInOrder,
   impostorCategoryTone,
   isAllowedQuestionCount,
-  meaningIn,
+  meaningShown,
   storyTextDirection,
   type GameAccess,
   type GameDifficulty,
@@ -56,6 +56,7 @@ import { offeredDialects, useLastLetterAvailability } from '../lastletter/availa
 import { usePartyOffer, type PartyGame } from '../party/offer';
 import { groupDialects, useMpAvailability } from '../games/mpAvailability';
 import { TableChoices, type TableOffer } from '../games/partyChoices';
+import { useReader } from '../games/reader';
 import '../styles/stories.css';
 
 /** What the sheet is opened for. */
@@ -165,6 +166,7 @@ export function InviteForm({
 }): React.JSX.Element {
   const t = useT();
   const locale = useLocale();
+  const reader = useReader();
   const { client, user } = useAuth();
   const navigate = useNavigate();
   const { refresh } = usePlayInvites();
@@ -443,7 +445,7 @@ export function InviteForm({
           label={t('games.dialect')}
           value={rhymeDialect}
           onChange={setDialect}
-          options={rhymeDialects.map((d) => ({ value: d, label: dialectName(d) }))}
+          options={rhymeDialects.map((d) => ({ value: d, label: dialectName(t, d) }))}
         />
       )}
 
@@ -454,7 +456,7 @@ export function InviteForm({
               label={t('games.dialect')}
               value={letterDialect}
               onChange={(d) => setDialect(d === 'ckb' ? 'sorani' : 'kurmanci')}
-              options={lastLetterDialects.map((d) => ({ value: d, label: dialectName(d === 'ckb' ? 'sorani' : 'kurmanci') }))}
+              options={lastLetterDialects.map((d) => ({ value: d, label: dialectName(t, d === 'ckb' ? 'sorani' : 'kurmanci') }))}
             />
           )}
           <ChipRadio
@@ -473,7 +475,7 @@ export function InviteForm({
               label={t('games.dialect')}
               value={partyHere.dialect}
               onChange={(d) => setDialect(d === 'ckb' ? 'sorani' : 'kurmanci')}
-              options={partyOffer.map((o) => ({ value: o.dialect, label: dialectName(o.dialect === 'ckb' ? 'sorani' : 'kurmanci') }))}
+              options={partyOffer.map((o) => ({ value: o.dialect, label: dialectName(t, o.dialect === 'ckb' ? 'sorani' : 'kurmanci') }))}
             />
           )}
           {difficultyNow && (
@@ -495,7 +497,7 @@ export function InviteForm({
                 ...impostorCategoriesInOrder(impostorCategories).map((c) => ({
                   value: c.slug,
                   label: c.ku,
-                  hint: meaningIn(c.meanings, locale) ?? undefined,
+                  hint: meaningShown(c.meanings, reader) ?? undefined,
                   lang: dialectDirection(partyHere.dialect).lang,
                   art: <CategoryArt category={c.slug} size={48} />,
                   tone: impostorCategoryTone(c.slug),
@@ -523,7 +525,7 @@ export function InviteForm({
               label={t('games.dialect')}
               value={quizDialect}
               onChange={(d) => setDialect(d === 'ckb' ? 'sorani' : 'kurmanci')}
-              options={quizDialects.map((d) => ({ value: d, label: dialectName(d === 'ckb' ? 'sorani' : 'kurmanci') }))}
+              options={quizDialects.map((d) => ({ value: d, label: dialectName(t, d === 'ckb' ? 'sorani' : 'kurmanci') }))}
             />
           )}
           <ChipRadio
@@ -563,7 +565,7 @@ export function InviteForm({
                 label={t('stories.variety')}
                 value={dialect}
                 onChange={setDialect}
-                options={(['kurmanci', 'sorani'] as const).map((d) => ({ value: d, label: dialectName(d) }))}
+                options={(['kurmanci', 'sorani'] as const).map((d) => ({ value: d, label: dialectName(t, d) }))}
               />
               {stories !== null && lengths.length === 0 ? (
                 <p className="story-setup-note">{t('play.invite.noStories')}</p>

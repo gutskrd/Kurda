@@ -189,7 +189,7 @@ function Room({ id }: { id: string }): React.JSX.Element {
           const s = v.settings as { difficulty?: GameDifficulty; minutes?: number };
           return (
             <p className="wa-lobby-note muted">
-              <span lang={v.dialect === 'ckb' ? 'ckb' : 'ku'}>{dialectName(v.dialect === 'ckb' ? 'sorani' : 'kurmanci')}</span>
+              <span>{dialectName(t, v.dialect === 'ckb' ? 'sorani' : 'kurmanci')}</span>
               {s.difficulty ? ` · ${t(DIFFICULTY_KEY[s.difficulty])}` : null}
               {s.minutes ? ` · ${t('games.whoAmI.minutesCount', { count: s.minutes })}` : null}
             </p>

@@ -1,12 +1,12 @@
 import { useCallback, useEffect, useState } from 'react';
-import { toDialect, type GameDialect, type GamesAvailability, type LearnGameId } from '@kurda/shared';
+import { toDialect, type GameDialect, type GamesAvailability, type LearnGameId, type SoloStanding } from '@kurda/shared';
 import { useAuth } from '../auth/AuthProvider';
 import { useI18n } from '../i18n/I18nProvider';
 import { defaultVariety } from '../stories/prefs';
 
 /**
  * What every solo round checks before starting: the learner's variety, what is available in it (GET
- * /games/availability), and any unfinished round. Separate from games/learnGames.tsx so lesson practice
+ * /games/availability), and where they stand: a round to come back to, today's shared rounds and their record. Separate from games/learnGames.tsx so lesson practice
  * (learn/practiceTools.tsx) can use it without the games' cards and stylesheets.
  */
 
@@ -49,18 +49,18 @@ export function useAvailability(dialect: GameDialect): GamesAvailability | null 
   return useAvailabilityRead(dialect).availability;
 }
 
-/** The learner's unfinished round of a game in a variety, offered first; null when none or not yet known. */
-export function useOpenRound(game: LearnGameId, dialect: GameDialect): string | null {
+/** Where the learner stands in a game in a variety; null until it is known. */
+export function useStanding(game: LearnGameId, dialect: GameDialect): SoloStanding | null {
   const { client } = useAuth();
-  const [open, setOpen] = useState<string | null>(null);
+  const [standing, setStanding] = useState<SoloStanding | null>(null);
   useEffect(() => {
     let live = true;
-    void client.get<{ id: string | null }>(`/games/solo/open?game=${game}&dialect=${dialect}`).then((res) => {
-      if (live && res.ok) setOpen(res.data.id);
+    void client.get<SoloStanding>(`/games/solo/open?game=${game}&dialect=${dialect}`).then((res) => {
+      if (live && res.ok) setStanding(res.data);
     });
     return () => {
       live = false;
     };
   }, [client, game, dialect]);
-  return open;
+  return standing;
 }

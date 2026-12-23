@@ -73,7 +73,7 @@ export function EntryView({
       <header className="dict-entry-head">
         <div>
           <h2 className="dict-headword">{entry.headword}</h2>
-          <span className="badge">{dialectName(entry.dialect)}</span>
+          <span className="badge">{dialectName(t, entry.dialect)}</span>
         </div>
         <div className="dict-entry-actions">
           {entry.audio.map((a) => {

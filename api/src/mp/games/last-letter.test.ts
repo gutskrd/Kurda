@@ -11,9 +11,9 @@ interface Entry {
 
 /**
  * A stand-in for `dict_entries` answering the module's two queries: by folded key (`= ANY`) and by folded prefix (`LIKE
- * ANY`).
+ * ANY`). `taught` is what the course's word cards hold.
  */
-function dictionary(entries: Entry[]) {
+function dictionary(entries: Entry[], taught: string[] = []) {
   const folded = (w: string) =>
     w
       .toLowerCase()
@@ -22,6 +22,7 @@ function dictionary(entries: Entry[]) {
       .replace(/[^\p{L}]/gu, '');
   return {
     query: async (sql: string, params: unknown[]) => {
+      if (sql.includes("kind = 'word_card'")) return { rows: taught.map((word) => ({ word, meanings: { en: 'thing' } })), rowCount: taught.length };
       const dialect = params[1] as string;
       if (sql.includes('LIKE ANY')) {
         const prefixes = (params[1] as string[]).map((p) => p.replace(/%$/, ''));
@@ -168,6 +169,21 @@ describe('Hevalo', () => {
     // after "gulî" the word begins with l, not î
     const move = await hevaloWord(db, after('gulî', ['lal']));
     expect(move?.key).toBe('lêv');
+  });
+
+  it('leaves the player a letter many words begin with, and closes the chain only when it must', async () => {
+    // the course has twenty words with b, and one each with l
+    const taught = Array.from({ length: 20 }, (_, i) => `ba${'dgkmnprstz'[i % 10]}${'ae'[i % 2]}${'lr'[Math.floor(i / 10)]}`);
+    const curated = (...words: string[]) => dictionary(words.map((headword) => ({ headword, dialect: 'kurmanji', in_games: true, senses: noun() })), taught);
+    for (let i = 0; i < 8; i++) {
+      forgetCourseWords();
+      const state = { ...after('mal'), seed: `open${i}` };
+      const move = await hevaloWord(curated('lal', 'lor', 'leb'), state);
+      if (move) expect(move.key).toBe('leb');
+      forgetCourseWords();
+      const forced = await hevaloWord(curated('lal', 'lor'), state);
+      if (forced) expect(['lal', 'lor']).toContain(forced.key);
+    }
   });
 
   it('cannot think of a word when none fits', async () => {

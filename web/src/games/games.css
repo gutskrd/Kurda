@@ -86,6 +86,24 @@
   justify-self: start;
 }
 
+/* how the learner stands at the chosen difficulty: today's shared round, their best, the rounds won */
+.solo-standing {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-4);
+  margin: 0;
+  padding: 0;
+  color: var(--ink-3);
+  font-size: var(--text);
+  font-variant-numeric: tabular-nums;
+  list-style: none;
+}
+.solo-standing .solo-today {
+  flex-basis: 100%;
+  color: var(--ink);
+  font-weight: 600;
+}
+
 /* where you are in a round: a stone per item, the one you are on raised */
 .solo-bar {
   display: flex;

@@ -6,7 +6,8 @@ import {
   dialectDirection,
   isDetectiveSuspectIcon,
   learnGame,
-  meaningIn,
+  meaningFor,
+  meaningShown,
   type DetectiveBoardView,
   type DetectiveCorrection,
   type DetectiveHint,
@@ -17,12 +18,13 @@ import {
 import { useAuth } from '../auth/AuthProvider';
 import { Button } from '../components/Button';
 import { AccuseIcon, CheckIcon, EyeIcon, HelpIcon, HintIcon, MailIcon, NoteIcon, NotebookIcon, OverheardIcon, StatementIcon } from '../components/icons';
-import { useI18n, useT } from '../i18n/I18nProvider';
+import { useT } from '../i18n/I18nProvider';
 import type { MessageKey } from '../i18n/en';
 import { describeError } from '../lib/api';
 import { PlayButton } from '../learn/PlayButton';
 import { SoloGameShell, type SoloRound } from './SoloGameShell';
-import { useAvailability, useGameDialect } from './soloRounds';
+import { useAvailability, useGameDialect, useStanding } from './soloRounds';
+import { useReader } from './reader';
 import './detective.css';
 
 /**
@@ -173,7 +175,7 @@ function CaseFile({
   spending: boolean;
 }): React.JSX.Element {
   const t = useT();
-  const { locale } = useI18n();
+  const reader = useReader();
   const name = (id: string | null) => board.suspects.find((s) => s.id === id)?.name ?? null;
   const canSpend = board.hintsLeft > 0 && !spending;
   const script = dialectDirection(dialect);
@@ -202,7 +204,7 @@ function CaseFile({
                 )}
               </span>
               <span className="dt-suspect-name">{s.name}</span>
-              <span className="dt-suspect-about">{meaningIn(s.about, locale) ?? s.about.en}</span>
+              <span className="dt-suspect-about">{meaningShown(s.about, reader) ?? s.about.en}</span>
               <span className="dt-marks" role="group" aria-label={t('games.detective.notes.label', { name: s.name })}>
                 {SUSPECT_NOTES.map(({ id, key, Glyph }) => (
                   <button
@@ -246,8 +248,8 @@ function CaseFile({
               </p>
               {e.audio && <PlayButton src={e.audio.src} label={t('games.detective.listen')} />}
               {e.meanings ? (
-                <p className="dt-card-meaning" lang={locale} dir="auto">
-                  {meaningIn(e.meanings, locale) ?? e.meanings.en}
+                <p className="dt-card-meaning" lang={meaningFor(e.meanings, reader)?.lang} dir="auto">
+                  {meaningShown(e.meanings, reader) ?? e.meanings.en}
                 </p>
               ) : (
                 <p className="dt-card-unknown">
@@ -267,7 +269,7 @@ function CaseFile({
 
 function Notebook({ board }: { board: Board }): React.JSX.Element {
   const t = useT();
-  const { locale } = useI18n();
+  const reader = useReader();
   return (
     <section className="dt-notebook dt-paper" aria-labelledby="dt-notebook-title">
       <h2 id="dt-notebook-title" className="dt-notebook-title">
@@ -279,8 +281,8 @@ function Notebook({ board }: { board: Board }): React.JSX.Element {
         <ol className="dt-entries">
           {board.notebook.map((n) => (
             <li key={n.step} className="dt-entry">
-              <span className="dt-entry-q">{meaningIn(n.prompt, locale) ?? n.prompt.en}</span>
-              <span className="dt-entry-a">{meaningIn(n.answer, locale) ?? n.answer.en}</span>
+              <span className="dt-entry-q">{meaningShown(n.prompt, reader) ?? n.prompt.en}</span>
+              <span className="dt-entry-a">{meaningShown(n.answer, reader) ?? n.answer.en}</span>
             </li>
           ))}
         </ol>
@@ -291,7 +293,7 @@ function Notebook({ board }: { board: Board }): React.JSX.Element {
 
 function Question({ round, board }: { round: Round; board: Board }): React.JSX.Element {
   const t = useT();
-  const { locale } = useI18n();
+  const reader = useReader();
   const { item, result, busy, submit, feedback } = round;
   const [picked, setPicked] = useState<number | null>(null);
   const done = result?.done === true;
@@ -344,13 +346,13 @@ function Question({ round, board }: { round: Round; board: Board }): React.JSX.E
                 <span>{t('games.detective.culprit', { name: culprit.name })}</span>
               </p>
             )}
-            {correction.solution && <p className="dt-solution-text">{meaningIn(correction.solution, locale) ?? correction.solution.en}</p>}
+            {correction.solution && <p className="dt-solution-text">{meaningShown(correction.solution, reader) ?? correction.solution.en}</p>}
             {correction.walk && (
               <ol className="dt-walk">
                 {correction.walk.map((w) => (
                   <li key={w.step}>
-                    <span className="dt-entry-q">{meaningIn(w.prompt, locale) ?? w.prompt.en}</span>
-                    <span className="dt-entry-a">{meaningIn(w.answer, locale) ?? w.answer.en}</span>
+                    <span className="dt-entry-q">{meaningShown(w.prompt, reader) ?? w.prompt.en}</span>
+                    <span className="dt-entry-a">{meaningShown(w.answer, reader) ?? w.answer.en}</span>
                   </li>
                 ))}
               </ol>
@@ -365,12 +367,12 @@ function Question({ round, board }: { round: Round; board: Board }): React.JSX.E
     <section className="dt-question dt-paper" aria-labelledby="dt-question-title">
       <p className="dt-step-count">{t('games.detective.step', { n: item.index + 1, total: steps })}</p>
       <h2 id="dt-question-title" className="dt-question-title">
-        {meaningIn(item.prompt, locale) ?? item.prompt.en}
+        {meaningShown(item.prompt, reader) ?? item.prompt.en}
       </h2>
       <div className="dt-options" role="group" aria-label={t('games.detective.options')}>
         {item.options.map((o, i) => (
           <button key={i} type="button" className={`dt-option${mark(i)}`} aria-pressed={!done ? picked === i : undefined} disabled={locked} onClick={() => setPicked(i)}>
-            {meaningIn(o, locale) ?? o.en}
+            {meaningShown(o, reader) ?? o.en}
           </button>
         ))}
       </div>
@@ -388,15 +390,15 @@ function Question({ round, board }: { round: Round; board: Board }): React.JSX.E
 
 function CaseRound({ round, dialect }: { round: Round; dialect: GameDialect }): React.JSX.Element | null {
   const t = useT();
-  const { locale } = useI18n();
+  const reader = useReader();
   const { board, spend, spending, error } = useBoard(round);
   if (!board) return null;
   const look = round.result && !round.result.done ? (round.result.hint?.look ?? []) : [];
   return (
     <div className={`dt-case lp-tone-${TONE}`}>
       <header className="dt-file dt-paper">
-        <h2 className="dt-title">{meaningIn(board.title, locale) ?? board.title.en}</h2>
-        <p className="dt-intro">{meaningIn(board.intro, locale) ?? board.intro.en}</p>
+        <h2 className="dt-title">{meaningShown(board.title, reader) ?? board.title.en}</h2>
+        <p className="dt-intro">{meaningShown(board.intro, reader) ?? board.intro.en}</p>
       </header>
       {/*
         On a phone the question is asked above the board and answered just under it, beside the cards that answer it;
@@ -407,7 +409,7 @@ function CaseRound({ round, dialect }: { round: Round; dialect: GameDialect }): 
           <span className="dt-step-count">
             {round.item.kind === 'accuse' ? t('games.detective.accuse') : t('games.detective.step', { n: round.item.index + 1, total: board.steps })}
           </span>
-          {round.item.kind !== 'accuse' && <strong className="dt-ask-q">{meaningIn(round.item.prompt, locale) ?? round.item.prompt.en}</strong>}
+          {round.item.kind !== 'accuse' && <strong className="dt-ask-q">{meaningShown(round.item.prompt, reader) ?? round.item.prompt.en}</strong>}
           <span className="dt-muted">{t('games.detective.answerBelow')}</span>
         </p>
         <CaseFile board={board} dialect={dialect} look={look} spend={(e) => void spend(e)} spending={spending} />
@@ -419,7 +421,7 @@ function CaseRound({ round, dialect }: { round: Round; dialect: GameDialect }): 
           <p className="dt-muted">{t('games.detective.hintsFew')}</p>
           {board.hints.map((h, i) => (
             <p key={i} className="dt-hint">
-              {meaningIn(h, locale) ?? h.en}
+              {meaningShown(h, reader) ?? h.en}
             </p>
           ))}
           <Button variant="secondary" size="sm" onClick={() => void spend()} disabled={spending || board.hintsLeft === 0 || !board.moreHints}>
@@ -435,20 +437,9 @@ function CaseRound({ round, dialect }: { round: Round; dialect: GameDialect }): 
 
 export function Detective(): React.JSX.Element {
   const t = useT();
-  const { client } = useAuth();
   const dialect: GameDialect = useGameDialect();
   const availability = useAvailability(dialect);
-  const [open, setOpen] = useState<string | null>(null);
-
-  useEffect(() => {
-    let live = true;
-    void client.get<{ id: string | null }>(`/games/solo/open?game=detective&dialect=${dialect}`).then((res) => {
-      if (live && res.ok) setOpen(res.data.id);
-    });
-    return () => {
-      live = false;
-    };
-  }, [client, dialect]);
+  const standing = useStanding('detective', dialect);
 
   const game = availability?.games.find((g) => g.id === 'detective');
   const difficulties = availability ? (game?.difficulties ?? []) : null;
@@ -461,7 +452,7 @@ export function Detective(): React.JSX.Element {
         title={t('games.detective.name')}
         blurb={t('games.detective.intro')}
         difficulties={difficulties}
-        open={open}
+        standing={standing}
         renderRound={(round) => <CaseRound key={round.sessionId} round={round} dialect={dialect} />}
         feedbackInRound
         explain={(why) => (why === 'step' ? t('games.detective.why.step') : why === 'accuse' ? t('games.detective.why.accuse') : null)}

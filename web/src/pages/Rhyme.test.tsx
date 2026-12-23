@@ -76,6 +76,54 @@ describe('Rhyme (solo training)', () => {
     expect(screen.getByText('+10')).toBeInTheDocument();
   });
 
+  it('plays towards the player’s own best, and says the moment it falls', async () => {
+    const words = [
+      { score: 2900, accepted: 3 },
+      { score: 3500, accepted: 4 },
+    ];
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url: string) => {
+        const now = { ...round, best: 3200, score: 2000, accepted: 2 };
+        if (url.includes('/guesses')) return jsonResponse(200, { game: { ...now, ...words.shift() }, result: { accepted: true, quality: 'perfect', points: 900, normalized: `koj${words.length}` } });
+        if (url.includes('/r1/end')) return jsonResponse(200, { game: { ...now, score: 3500, accepted: 4, status: 'ended', remainingMs: 0 } });
+        if (url.includes('/rhyme/training')) return jsonResponse(200, now);
+        return jsonResponse(200, {});
+      }),
+    );
+    renderApp(<Rhyme />, ['/app/games/rhyme']);
+    await userEvent.click(await screen.findByRole('button', { name: 'Start' }));
+    expect(await screen.findByText('Goal: 3200')).toBeInTheDocument();
+    await userEvent.type(screen.getByLabelText('Your rhyme'), 'koj{Enter}');
+    await waitFor(() => expect(screen.getByText('koj1')).toBeInTheDocument());
+    expect(screen.getByText('Goal: 3200')).toBeInTheDocument();
+    await userEvent.type(screen.getByLabelText('Your rhyme'), 'doj{Enter}');
+    expect(await screen.findByText('Personal best!')).toBeInTheDocument();
+    expect(screen.queryByText(/^Goal/)).toBeNull();
+    await userEvent.click(screen.getByRole('button', { name: 'End round' }));
+    await screen.findByRole('button', { name: 'Play again' });
+    expect(screen.getByText('Personal best!')).toBeInTheDocument();
+    expect(screen.queryByText(/^Your best/)).toBeNull();
+  });
+
+  it('gives a first round the next thousand to reach, and says the best only once there is one', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url: string) => {
+        if (url.includes('/r1/end')) return jsonResponse(200, { game: { ...round, best: 4100, score: 1200, accepted: 1, status: 'ended', remainingMs: 0 } });
+        if (url.includes('/rhyme/training')) return jsonResponse(200, { ...round, best: null });
+        return jsonResponse(200, {});
+      }),
+    );
+    renderApp(<Rhyme />, ['/app/games/rhyme']);
+    await userEvent.click(await screen.findByRole('button', { name: 'Start' }));
+    expect(await screen.findByText('Goal: 1000')).toBeInTheDocument();
+    expect(screen.queryByText(/^Your best/)).toBeNull();
+    await userEvent.click(screen.getByRole('button', { name: 'End round' }));
+    expect(await screen.findByText('Your best: 4100')).toBeInTheDocument();
+    expect(screen.queryByText('Personal best!')).toBeNull();
+  });
+
   it('shows a friendly message when the lexicon is empty', async () => {
     vi.stubGlobal(
       'fetch',

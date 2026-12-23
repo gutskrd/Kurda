@@ -225,9 +225,17 @@ describe.skipIf(!DATABASE_URL || !REDIS_URL)('Detektîf (integration)', () => {
          ON CONFLICT (user_id, game, item_key) DO NOTHING`,
         [userId, caseId],
       );
+    /** The day's shared case already dealt, so the next one is the learner's own. */
+    const pastToday = (userId: string) =>
+      pool.query(
+        `INSERT INTO game_sessions (user_id, game, dialect, difficulty, items, meta, total_count, expires_at)
+         VALUES ($1, 'detective', 'kmr', 'beginner', '[]', $2, 1, now())`,
+        [userId, { day: new Date().toISOString().slice(0, 10) }],
+      );
 
     it('deals the case with its board, hides every meaning until found or bought with a hint, and pays no XP for a case solved alone', async () => {
       await leaveOnly(learnerId);
+      await pastToday(learnerId);
       const res = await call('POST', '/games/solo/sessions', learner, { game: 'detective', dialect: 'kmr', difficulty: 'beginner' });
       expect(res.statusCode, res.body).toBe(201);
       const view = res.json();
@@ -282,6 +290,7 @@ describe.skipIf(!DATABASE_URL || !REDIS_URL)('Detektîf (integration)', () => {
     it('carries the hints spent on a case in a round given up into the next round of it', async () => {
       const { token: sleuth, id: sleuthId } = await register('wsSleuth');
       await leaveOnly(sleuthId);
+      await pastToday(sleuthId);
       const first = (await call('POST', '/games/solo/sessions', sleuth, { game: 'detective', dialect: 'kmr', difficulty: 'beginner' })).json();
       expect((await call('POST', `/games/solo/sessions/${first.id}/hints`, sleuth, { evidence: 'where' })).statusCode).toBe(200);
 

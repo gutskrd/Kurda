@@ -1,6 +1,7 @@
 import { useId } from 'react';
-import { dialectDirection, meaningIn, type GameDialect } from '@kurda/shared';
-import { useLocale, useT } from '../i18n/I18nProvider';
+import { dialectDirection, type GameDialect, type Reader } from '@kurda/shared';
+import { useT } from '../i18n/I18nProvider';
+import { useReader } from '../games/reader';
 import { BookmarkIcon } from './icons';
 import './word-answer.css';
 
@@ -15,12 +16,9 @@ function same(a: string, b: string): boolean {
   return a.normalize('NFC').trim().toLowerCase() === b.normalize('NFC').trim().toLowerCase();
 }
 
-/** The reader's meaning, else the English one, but never the word itself again (a card can give a word as its own meaning). */
-function shownMeaning(meanings: WordMeanings | null | undefined, locale: string, word: string): string | null {
-  const own = meaningIn(meanings, locale);
-  if (own && !same(own, word)) return own;
-  const en = meanings?.en?.trim();
-  return en && !same(en, word) ? en : null;
+/** The meaning in the first of the reader's languages, English last, that is not the word itself again: a Kurdish reader would see "zevî" under "zevî". */
+function shownMeaning(meanings: WordMeanings | null | undefined, reader: Reader, word: string): string | null {
+  return [...reader, 'en'].map((lang) => meanings?.[lang]?.trim()).find((text) => text && !same(text, word)) ?? null;
 }
 
 /** What a word means, by interface language; empty when nobody has written it yet. */
@@ -56,8 +54,8 @@ export function WordAnswer({
   dialect?: GameDialect;
 }): React.JSX.Element {
   const t = useT();
-  const locale = useLocale();
-  const meaning = shownMeaning(meanings, locale, word);
+  const reader = useReader();
+  const meaning = shownMeaning(meanings, reader, word);
   const script = dialectDirection(dialect);
   return (
     <div className="wg-answer">
@@ -92,8 +90,8 @@ export function WordAnswer({
 
 /** A word's meaning in one quiet line under a sentence that already names it; nothing when no meaning is written. */
 export function WordMeaningLine({ word, meanings }: { word: string; meanings: WordMeanings | null | undefined }): React.JSX.Element | null {
-  const locale = useLocale();
-  const meaning = shownMeaning(meanings, locale, word);
+  const reader = useReader();
+  const meaning = shownMeaning(meanings, reader, word);
   if (!meaning) return null;
   return (
     <p className="wg-meaning-line" dir="auto">
@@ -111,7 +109,7 @@ export function MissedRhymes({
   dialect: WordGameDialect;
 }): React.JSX.Element | null {
   const t = useT();
-  const locale = useLocale();
+  const reader = useReader();
   const titleId = useId();
   if (!hints || hints.length === 0) return null;
   const { lang, dir } = dialectDirection(letters(dialect));
@@ -122,7 +120,7 @@ export function MissedRhymes({
       </h2>
       <ul className="wg-missed-list">
         {hints.map((h) => {
-          const meaning = shownMeaning(h.meanings, locale, h.word);
+          const meaning = shownMeaning(h.meanings, reader, h.word);
           return (
             <li key={h.word} className="wg-missed-item">
               <span className="wg-missed-word" lang={lang} dir={dir}>

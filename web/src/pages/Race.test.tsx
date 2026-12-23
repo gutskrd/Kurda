@@ -391,8 +391,20 @@ describe('Pêşbaziya Nivîsandinê', () => {
     expect(screen.queryByText(/\+\s*\d+/)).toBeNull();
   });
 
+  it('shows the run to beat after a race that did not beat it', async () => {
+    stub({ finish: [{ status: 200, body: result({ best: { wpm: 48.04, accuracy: 0.97 } }) }] });
+    seenGuide();
+    const user = userEvent.setup();
+    await begin(user);
+
+    await user.keyboard(TARGET);
+
+    expect(await screen.findByText('Your best: 48.0 · 97%')).toBeInTheDocument();
+    expect(screen.queryByText('Personal best!')).not.toBeInTheDocument();
+  });
+
   it('celebrates an ordinary finished run, and a personal best', async () => {
-    stub({ finish: [{ status: 200, body: result({ personalBest: true }) }] });
+    stub({ finish: [{ status: 200, body: result({ personalBest: true, best: { wpm: 40, accuracy: 1 } }) }] });
     seenGuide();
     const user = userEvent.setup();
     await begin(user);
@@ -402,6 +414,7 @@ describe('Pêşbaziya Nivîsandinê', () => {
     expect(await screen.findByText('Perfect run!')).toBeInTheDocument();
     await waitFor(() => expect(screen.getByText('42.5')).toBeInTheDocument());
     expect(screen.getByText('Personal best!')).toBeInTheDocument();
+    expect(screen.queryByText(/^Your best:/)).not.toBeInTheDocument();
     // A personal best is heard as a win.
     expect(sounds.play).toHaveBeenCalledWith('reward');
     expect(screen.getByText('Accents: 1 of 1 typed with their accent')).toBeInTheDocument();

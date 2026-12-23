@@ -1,14 +1,15 @@
 /** A round on one phone before the vote: each card read in private, the clues round the room, and the talk. */
 import { useEffect, useState } from 'react';
-import { couchHand, couchSpeaker, dialectDirection, meaningIn, type CouchState } from '@kurda/shared';
+import { couchHand, couchSpeaker, dialectDirection, meaningShown, type CouchState } from '@kurda/shared';
 import { Button } from '../components/Button';
-import { useLocale, useT } from '../i18n/I18nProvider';
+import { useT } from '../i18n/I18nProvider';
 import { CategoryArt, EmblemArt } from './art';
 import { Countdown, PassTo, Progress } from './CouchParts';
+import { useReader } from '../games/reader';
 
 export function Deal({ game, seat, onSeen }: { game: CouchState; seat: number; onSeen: () => void }): React.JSX.Element {
   const t = useT();
-  const locale = useLocale();
+  const reader = useReader();
   const name = game.players[seat]!;
   const [mine, setMine] = useState(false);
   const [shown, setShown] = useState(false);
@@ -59,7 +60,7 @@ export function Deal({ game, seat, onSeen }: { game: CouchState; seat: number; o
                     <span lang={script.lang} dir={script.dir}>
                       {hand.hint.ku}
                     </span>
-                    <span className="imp-card-meaning"> · {meaningIn(hand.hint.meanings, locale)}</span>
+                    <span className="imp-card-meaning"> · {meaningShown(hand.hint.meanings, reader)}</span>
                   </p>
                 </div>
               </div>
@@ -70,7 +71,7 @@ export function Deal({ game, seat, onSeen }: { game: CouchState; seat: number; o
                 <p className="imp-card-word" lang={script.lang} dir={script.dir}>
                   {hand.word}
                 </p>
-                <p className="imp-card-meaning">{meaningIn(hand.meanings, locale)}</p>
+                <p className="imp-card-meaning">{meaningShown(hand.meanings, reader)}</p>
               </div>
             ) : (
               <div className="couch-card-main">

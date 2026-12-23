@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'react';
 import { Animated, StyleSheet, View } from 'react-native';
-import { IMPOSTOR_POINTS, couchReveal, couchScores, couchTotals, meaningIn, type CouchState } from '@kurda/shared';
+import { IMPOSTOR_POINTS, couchReveal, couchScores, couchTotals, meaningShown, type CouchState } from '@kurda/shared';
 import { useReducedMotion } from '../a11y/useReducedMotion';
 import { haptic } from '../feedback/haptics';
 import { DealRefused, type DealRefusal } from '../games/DealRefused';
@@ -19,6 +19,7 @@ import { couchStyles } from './couchStyles';
 import { kurdishStyle } from './ImpostorBoard';
 import { Card, listed } from './parts';
 import { TABLE } from './table';
+import { useReader } from '../games/reader';
 
 /** The round over: every card turned over, the word, who the impostors were and why it ended so, the votes and the score. */
 export function CouchReveal({
@@ -40,6 +41,7 @@ export function CouchReveal({
 }): React.JSX.Element | null {
   const { colors } = useTheme();
   const { t, locale, digits } = useI18n();
+  const reader = useReader();
   const dir = useDirection();
   const reduce = useReducedMotion();
   const turn = useRef(new Animated.Value(reduce ? 1 : 0)).current;
@@ -128,7 +130,7 @@ export function CouchReveal({
           <Text style={[couchStyles.cardWord, { color: TABLE.paperInk, writingDirection: script.writingDirection }]} adjustsFontSizeToFit numberOfLines={2}>
             {reveal.word}
           </Text>
-          <Text style={[couchStyles.cardMeaning, { color: TABLE.paperSoft }]}>{meaningIn(reveal.meanings, locale)}</Text>
+          <Text style={[couchStyles.cardMeaning, { color: TABLE.paperSoft }]}>{meaningShown(reveal.meanings, reader)}</Text>
         </View>
       </View>
       <View style={styles.after}>
@@ -137,7 +139,7 @@ export function CouchReveal({
         </Text>
         {reveal.twin ? (
           <Text style={[couchStyles.note, couchStyles.center, { color: colors.textSecondary }]}>
-            {t('games.couch.reveal.odd')} <Text style={{ writingDirection: script.writingDirection }}>{reveal.twin.word}</Text> · {meaningIn(reveal.twin.meanings, locale)}
+            {t('games.couch.reveal.odd')} <Text style={{ writingDirection: script.writingDirection }}>{reveal.twin.word}</Text> · {meaningShown(reveal.twin.meanings, reader)}
           </Text>
         ) : null}
         {why ? <Text style={[couchStyles.note, couchStyles.center, { color: colors.textSecondary }]}>{why}</Text> : null}

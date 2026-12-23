@@ -68,6 +68,53 @@ export function roundCountsAsLearning(firstTry: number, total: number): boolean 
   return firstTry >= roundLearningNeeds(total);
 }
 
+/**
+ * The order a round is played in: the easiest item opens it and the next easiest closes it, with the rest climbing in
+ * between, so a round starts and ends on something the learner can do.
+ */
+export function easyEnds<T>(items: readonly T[], difficulty: (item: T) => number): T[] {
+  const climb = items.map((item, i) => ({ item, i, at: difficulty(item) })).sort((a, b) => a.at - b.at || a.i - b.i).map((x) => x.item);
+  if (climb.length < 3) return climb;
+  const [first, last, ...middle] = climb;
+  return [first!, ...middle, last!];
+}
+
+/**
+ * The difficulty offered after a round, from those the game can be played at: one down when too little was right on the
+ * first try for the round to count, one up when all of it was, and none otherwise.
+ */
+export function difficultyAfterRound(difficulty: GameDifficulty, offered: readonly GameDifficulty[], round: Pick<SoloResults, 'firstTry' | 'total' | 'needed'>): GameDifficulty | null {
+  const at = GAME_DIFFICULTIES.indexOf(difficulty);
+  const step = round.firstTry < round.needed ? -1 : round.firstTry >= round.total ? 1 : 0;
+  const next = GAME_DIFFICULTIES[at + step];
+  return step !== 0 && next && offered.includes(next) ? next : null;
+}
+
+/** The UTC day a moment falls in, `YYYY-MM-DD`: the day a shared round belongs to. */
+export function roundDay(now: Date): string {
+  return now.toISOString().slice(0, 10);
+}
+
+/** How a learner has done in a game at one difficulty (`game_records`). */
+export interface SoloRecord {
+  /** the most items right on the first try in one round, and how many that round had */
+  best: number;
+  of: number;
+  /** rounds finished */
+  rounds: number;
+  /** rounds won: Detective's cases solved, elsewhere rounds with everything right on the first try */
+  won: number;
+}
+
+/** Where a learner stands in a game before starting (GET /games/solo/open). */
+export interface SoloStanding {
+  /** the round left unfinished, to come back to */
+  id: string | null;
+  /** the difficulties whose shared round of the day is still to play; none for a game without one */
+  today?: GameDifficulty[];
+  records?: Partial<Record<GameDifficulty, SoloRecord>>;
+}
+
 /** Where one item of a session stands. */
 export interface SoloItemState {
   index: number;
@@ -92,6 +139,8 @@ export interface SoloSessionView<Item, Board = unknown> {
   expiresAt: string;
   /** what the whole round shares beside its items, for a game that has it (Detective's case board) */
   board?: Board;
+  /** the day whose shared round this is, the same for everyone who plays it; absent for a round of the learner's own */
+  day?: string;
 }
 
 /** What an answer comes back with. */
@@ -127,6 +176,10 @@ export interface SoloResults {
   items: Array<{ index: number; correct: boolean; firstTry: boolean; xp: number; repeat: boolean }>;
   /** the streak after the round, when it counted */
   streak: number | null;
+  /** the day whose shared round this was; absent for a round of the learner's own */
+  day?: string;
+  /** how this learner does at this difficulty, this round included, and the best before it; absent from an older server */
+  record?: SoloRecord & { before: number | null };
 }
 
 /** Whether a game can be played now, per variety and content level (GET /games/availability). */

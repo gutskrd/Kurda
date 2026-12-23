@@ -108,6 +108,21 @@ describe('which case comes next', () => {
     // months later a written case reads as new again, the one solved longest ago first
     expect(dealCase(ask(), written, met(...all), at(200).getTime()).key).toBe('gc:a');
   });
+
+  it('is one case for everyone on a day: another kind and mystery each day, and a written one no more than once in three months', () => {
+    const solved = met(['gc:a:accuse', 1], ['gc:b:accuse', 3], ['made:where:honey:accuse', 4]);
+    const days = (seen: ReturnType<typeof met>) => Array.from({ length: 180 }, (_, d) => dealCase({ ...ask(), day: 19_980 + d }, written, seen, now).key);
+    const dealt = days(new Map());
+    expect(days(solved)).toEqual(dealt);
+    // two written cases, one every 45 days
+    expect(dealt.flatMap((key, d) => (key.startsWith('gc:') ? [d] : []))).toEqual([0, 45, 90, 135]);
+    expect(dealt[0]).toBe(dealt[90]);
+    expect(dealt[0]).not.toBe(dealt[45]);
+    expect(new Set(dealt.slice(1, 5).map((key) => key.split(':')[1])).size).toBe(4);
+    expect(new Set(dealt.slice(1, 17)).size).toBe(16);
+    // with nothing written, every day is a made one
+    expect(dealCase({ ...ask(), day: 19_980 }, [], new Map(), now).key).toMatch(/^made:/);
+  });
 });
 
 describe('hints', () => {

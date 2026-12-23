@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { listedLearnGames, type GameDialect, type GamesAvailability, type LearnGameId, type ListedLearnGame } from '@kurda/shared';
+import { listedLearnGames, type GameDialect, type GamesAvailability, type LearnGameId, type ListedLearnGame, type SoloStanding } from '@kurda/shared';
 import { useAuth } from '../auth/AuthContext';
 import type { TranslationKey } from '../i18n/translations';
 import { deviceStore } from '../keyboard/deviceStore';
@@ -86,20 +86,20 @@ export function useAvailability(dialect: GameDialect): AvailabilityRead {
   return { availability, failed, reload };
 }
 
-/** A round this learner left unfinished in a variety, to offer first; null when there is none (or until it answers). */
-export function useOpenRound(game: LearnGameId, dialect: GameDialect): string | null {
+/** Where the learner stands in a game in a variety: a round to come back to, today's shared rounds, their record. Null until known. */
+export function useStanding(game: LearnGameId, dialect: GameDialect): SoloStanding | null {
   const { client } = useAuth();
-  const [open, setOpen] = useState<string | null>(null);
+  const [standing, setStanding] = useState<SoloStanding | null>(null);
   useEffect(() => {
     let live = true;
-    void client.get<{ id: string | null }>(`/games/solo/open?game=${game}&dialect=${dialect}`).then((res) => {
-      if (live && res.ok) setOpen(res.data.id);
+    void client.get<SoloStanding>(`/games/solo/open?game=${game}&dialect=${dialect}`).then((res) => {
+      if (live && res.ok) setStanding(res.data);
     });
     return () => {
       live = false;
     };
   }, [client, game, dialect]);
-  return open;
+  return standing;
 }
 
 /**

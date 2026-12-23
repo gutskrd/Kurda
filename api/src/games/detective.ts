@@ -25,6 +25,7 @@
 import type pg from 'pg';
 import { z } from 'zod';
 import {
+  DAY_MS,
   DETECTIVE_HINTS,
   DIFFICULTY_LEVELS,
   GAME_REPEAT_XP_DAYS,
@@ -43,9 +44,9 @@ import {
   type SoloItemState,
 } from '@kurda/shared';
 import { AppError } from '../plugins/errors.js';
-import { lastMadeAt, madeKey, makeCase, nextMade } from './case-maker.js';
-import { drawFor } from './draw.js';
-import { seenFor, type SeenItem } from './seen.js';
+import { lastMadeAt, madeKey, madeOfDay, makeCase, nextMade } from './case-maker.js';
+import { drawFor, type Draw } from './draw.js';
+import { ofDay, seenFor, type SeenItem } from './seen.js';
 import { spokenAudio, spokenKeys } from './spoken.js';
 import type { PublishedContent, TrustedSources } from './sources.js';
 import type { RoundAsk, SoloEngine, StoredItem } from './solo.js';
@@ -135,20 +136,32 @@ interface Dealt {
 /** A written case solved this long ago may be dealt again: by then it reads as new. */
 const REREAD_MS = 90 * 24 * 3600 * 1000;
 
+const writtenCase = (row: PublishedContent<'case_file'>): Dealt => ({ id: row.id, key: row.key, level: row.level as GameLevel, content: row.payload, proof: [] });
+
+/** A day's shared case: a made one, and in between the written ones, spaced so that none comes back within REREAD_MS. */
+function dayCase(ask: RoundAsk, written: ReadonlyArray<PublishedContent<'case_file'>>, day: number): Dealt {
+  const every = Math.max(2, Math.ceil(REREAD_MS / DAY_MS / Math.max(1, written.length)));
+  if (written.length > 0 && day % every === 0) return writtenCase(ofDay(written, day / every, 1, `case:${ask.dialect}:${ask.difficulty}`)[0]!);
+  return madeCase(ask, madeOfDay(ask.difficulty, day), drawFor(`${ask.seed}:made`));
+}
+
 /**
  * A written case not yet met, taking turns with made ones; a made one once every written case has been met. A case is
  * met when its accusation was.
  */
 export function dealCase(ask: RoundAsk, written: ReadonlyArray<PublishedContent<'case_file'>>, seen: ReadonlyMap<string, SeenItem>, now = Date.now()): Dealt {
+  if (ask.day !== undefined) return dayCase(ask, written, ask.day);
   const metAt = (row: PublishedContent<'case_file'>): number => seen.get(`${row.key}:accuse`)?.lastSeenAt.getTime() ?? 0;
   const unmet = written.filter((row) => now - metAt(row) > REREAD_MS);
   const lastWritten = Math.max(0, ...written.map(metAt));
   if (unmet.length > 0 && lastMadeAt(ask.difficulty, seen) >= lastWritten) {
-    const row = drawFor(`${ask.seed}:case`).shuffle(unmet).sort((a, b) => metAt(a) - metAt(b))[0]!;
-    return { id: row.id, key: row.key, level: row.level as GameLevel, content: row.payload, proof: [] };
+    return writtenCase(drawFor(`${ask.seed}:case`).shuffle(unmet).sort((a, b) => metAt(a) - metAt(b))[0]!);
   }
   const draw = drawFor(`${ask.seed}:made`);
-  const { kind, incident } = nextMade(ask.difficulty, seen, draw);
+  return madeCase(ask, nextMade(ask.difficulty, seen, draw), draw);
+}
+
+function madeCase(ask: RoundAsk, { kind, incident }: ReturnType<typeof nextMade>, draw: Draw): Dealt {
   const made = makeCase(ask.dialect, kind, incident, draw);
   const key = madeKey(kind, incident);
   return { id: `${key}:${draw.below(2 ** 31).toString(36)}`, key, level: made.level, content: made.content, proof: made.proof };
@@ -161,6 +174,7 @@ function entryOf(item: StepItem): NotebookEntry {
 
 export class DetectiveGame implements SoloEngine<CaseItem, DetectiveItemView, DetectiveAnswer, DetectiveHint, DetectiveCorrection> {
   readonly game = DETECTIVE;
+  readonly shared = true;
   readonly answer = answerSchema;
   readonly hintAsk = hintAsk;
 
@@ -281,6 +295,11 @@ export class DetectiveGame implements SoloEngine<CaseItem, DetectiveItemView, De
     }
     spent.used++;
     return { ...meta, spent } as unknown as Record<string, unknown>;
+  }
+
+  /** A case is solved when the right one is accused, whatever its steps took. */
+  won(states: readonly SoloItemState[]): boolean {
+    return states.at(-1)?.correct === true;
   }
 
   /** The accusation's suspects in the order they are shown: as drawn, or as written for a round made before the draw. */

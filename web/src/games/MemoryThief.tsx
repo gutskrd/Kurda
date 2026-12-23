@@ -5,7 +5,8 @@ import {
   dialectDirection,
   insertAtSelection,
   learnGame,
-  meaningIn,
+  meaningFor,
+  meaningShown,
   memoryStudyLines,
   memoryTextLines,
   typingKeys,
@@ -24,7 +25,8 @@ import type { MessageKey } from '../i18n/en';
 import { prefersReducedMotion } from '../lib/motion';
 import { Tile } from '../learn/Tile';
 import { SoloGameShell, type SoloRound } from './SoloGameShell';
-import { useAvailability, useGameDialect, useOpenRound } from './soloRounds';
+import { useAvailability, useGameDialect, useStanding } from './soloRounds';
+import { useReader } from './reader';
 import './memory-thief.css';
 
 /**
@@ -56,6 +58,7 @@ function MemoryBoard({ round, dialect }: { round: Round; dialect: GameDialect })
   const t = useT();
   const digits = useDigits();
   const { locale } = useI18n();
+  const reader = useReader();
   const { item, result, busy, submit, state, begin } = round;
   const script = dialectDirection(dialect);
   const typed = item.phase === 'restore' && item.tiles === null;
@@ -214,7 +217,7 @@ function MemoryBoard({ round, dialect }: { round: Round; dialect: GameDialect })
   const correction = done ? result?.correction : null;
   const words = correction?.words ?? null;
   // what the whole passage says, kept folded so the words come first; a passage with no translation has none
-  const passageMeaning = meaningIn(correction?.passage, locale);
+  const passageMeaning = meaningShown(correction?.passage, reader);
 
   // `key` is the piece's place: a word that vanished from two places is the same gap twice
   const gap = (n: number, word: string, key: string): React.JSX.Element => {
@@ -372,7 +375,7 @@ function MemoryBoard({ round, dialect }: { round: Round; dialect: GameDialect })
           </h3>
           <ol className="mt-words">
             {words.map((w) => {
-              const meaning = meaningIn(w.meanings, locale);
+              const meaning = meaningShown(w.meanings, reader);
               return (
                 <li key={w.gap} className={`mt-reveal-word is-${w.verdict}`}>
                   <span className="mt-reveal-n" aria-hidden>
@@ -381,7 +384,7 @@ function MemoryBoard({ round, dialect }: { round: Round; dialect: GameDialect })
                   <span className="mt-reveal-term" lang={script.lang} dir={script.dir}>
                     {w.term}
                   </span>
-                  <span className="mt-reveal-meaning" lang={locale} dir="auto">
+                  <span className="mt-reveal-meaning" lang={meaningFor(w.meanings, reader)?.lang} dir="auto">
                     {meaning ?? t('games.memory.noMeaning')}
                   </span>
                   {w.verdict === 'right' && (
@@ -406,7 +409,7 @@ function MemoryBoard({ round, dialect }: { round: Round; dialect: GameDialect })
           {passageMeaning && (
             <details className="mt-passage-meaning">
               <summary className="mt-passage-toggle">{t('games.memory.passageMeaning')}</summary>
-              <p lang={locale} dir="auto">
+              <p lang={meaningFor(correction?.passage, reader)?.lang} dir="auto">
                 {passageMeaning}
               </p>
             </details>
@@ -439,7 +442,7 @@ export function MemoryThief(): React.JSX.Element {
   const t = useT();
   const dialect = useGameDialect();
   const availability = useAvailability(dialect);
-  const open = useOpenRound('memory-thief', dialect);
+  const standing = useStanding('memory-thief', dialect);
   const game = availability?.games.find((g) => g.id === 'memory-thief');
   const difficulties = availability ? (game?.difficulties ?? []) : null;
   return (
@@ -451,7 +454,7 @@ export function MemoryThief(): React.JSX.Element {
         blurb={t('games.memory.intro')}
         intro={<MemorySteps />}
         difficulties={difficulties}
-        open={open}
+        standing={standing}
         roundItems={MEMORY_ROUND_PASSAGES}
         renderRound={(round) => <MemoryBoard round={round} dialect={dialect} />}
         explain={(why) => (why in WHY_KEY ? t(WHY_KEY[why as MemoryWhy]) : null)}

@@ -4,7 +4,7 @@ import {
   IMPOSTOR_UNSURE_VOTE,
   dialectDirection,
   impostorClueSlip,
-  meaningIn,
+  meaningShown,
   type ImpostorBoard,
   type ImpostorOutcome,
   type MultiMoveAnswer,
@@ -12,7 +12,7 @@ import {
 } from '@kurda/shared';
 import { useAuth } from '../auth/AuthProvider';
 import { Button } from '../components/Button';
-import { useLocale, useT } from '../i18n/I18nProvider';
+import { useT } from '../i18n/I18nProvider';
 import type { MessageKey } from '../i18n/en';
 import { haptic } from '../lib/haptics';
 import { firstInitial } from '../lib/initials';
@@ -24,6 +24,7 @@ import { PartyComposer } from '../party/Composer';
 import { PartyTimer, secondsLeft } from '../party/PartyPage';
 import { partyTextError, slipText } from '../party/text';
 import { EmblemArt } from './art';
+import { useReader } from '../games/reader';
 
 type ImpostorView = MultiView<ImpostorBoard | null>;
 type Move = (body: unknown) => Promise<ApiResult<MultiMoveAnswer<ImpostorBoard | null, ImpostorOutcome>>>;
@@ -52,7 +53,6 @@ function rows<T>(items: readonly T[]): [T[], T[]] {
  */
 export function ImpostorBoardView({ view, skew, move }: { view: ImpostorView; skew: number; move: Move }): React.JSX.Element | null {
   const t = useT();
-  const locale = useLocale();
   const board = view.board;
   const now = useServerClock(skew, view.status === 'active');
   const [still] = useState(prefersReducedMotion);
@@ -135,7 +135,7 @@ export function ImpostorBoardView({ view, skew, move }: { view: ImpostorView; sk
       <div className="imp-table" role="group" aria-label={t('games.impostor.table')}>
         <ol className="imp-seats is-top">{top.map(seat)}</ol>
         <div className="imp-table-top">
-          <HandCard board={board} locale={locale} />
+          <HandCard board={board} />
         </div>
         <ol className="imp-seats is-bottom" start={top.length + 1}>
           {bottom.map(seat)}
@@ -203,8 +203,9 @@ export function ImpostorBoardView({ view, skew, move }: { view: ImpostorView; sk
 }
 
 /** The viewer's card on the table: the category for everyone; a deer with the word and its meaning, or the wolf for the impostor. */
-function HandCard({ board, locale }: { board: ImpostorBoard; locale: string }): React.JSX.Element {
+function HandCard({ board }: { board: ImpostorBoard }): React.JSX.Element {
   const t = useT();
+  const reader = useReader();
   const script = dialectDirection(board.dialect);
   const hand = board.hand;
   const impostor = hand?.role === 'impostor';
@@ -215,7 +216,7 @@ function HandCard({ board, locale }: { board: ImpostorBoard; locale: string }): 
         <span lang={script.lang} dir={script.dir}>
           {board.hint.ku}
         </span>
-        <span className="imp-card-meaning"> · {meaningIn(board.hint.meanings, locale)}</span>
+        <span className="imp-card-meaning"> · {meaningShown(board.hint.meanings, reader)}</span>
       </p>
       {hand?.role === 'player' && (
         <>
@@ -223,7 +224,7 @@ function HandCard({ board, locale }: { board: ImpostorBoard; locale: string }): 
           <p className="imp-card-word" lang={script.lang} dir={script.dir}>
             {hand.word}
           </p>
-          <p className="imp-card-meaning">{meaningIn(hand.meanings, locale)}</p>
+          <p className="imp-card-meaning">{meaningShown(hand.meanings, reader)}</p>
         </>
       )}
       {impostor && (
@@ -318,7 +319,7 @@ function GuessPanel({ board, move }: { board: ImpostorBoard; move: Move }): Reac
  */
 export function ImpostorReveal({ view }: { view: ImpostorView }): React.JSX.Element | null {
   const t = useT();
-  const locale = useLocale();
+  const reader = useReader();
   const { user } = useAuth();
   const board = view.board;
   const [still] = useState(prefersReducedMotion);
@@ -382,7 +383,7 @@ export function ImpostorReveal({ view }: { view: ImpostorView }): React.JSX.Elem
         <p className="imp-card-word" lang={script.lang} dir={script.dir}>
           {reveal.word}
         </p>
-        <p className="imp-card-meaning">{meaningIn(reveal.meanings, locale)}</p>
+        <p className="imp-card-meaning">{meaningShown(reveal.meanings, reader)}</p>
       </div>
       <p className="imp-reveal-who">
         {reveal.impostor === view.me?.seat ? t('games.impostor.reveal.youWere') : t('games.impostor.reveal.impostor', { name: name(reveal.impostor) })}

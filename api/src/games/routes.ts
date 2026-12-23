@@ -5,7 +5,7 @@
  *   GET  /games/availability?dialect=kmr|ckb          which games have enough approved content, per level (no account needed);
  *                                                     without a dialect, both varieties as `{ dialects }`
  *   GET  /games/build-sentence/ladder?dialect=         the ladder, how far this learner has climbed, a round to come back to
- *   GET  /games/solo/open?game=&dialect=               the round of a game left unfinished, if any
+ *   GET  /games/solo/open?game=&dialect=               where the learner stands: a round left unfinished, today's shared rounds, their record
  *   POST /games/solo/sessions                          { game, dialect, difficulty }: a new round, without its answers, in place of the one left open (20 a minute)
  *   GET  /games/solo/sessions/:id                      a round as it stands
  *   POST /games/solo/sessions/:id/answers              { index, answer, attempt? }: one try, checked here
@@ -249,7 +249,7 @@ export function registerLearnGameRoutes(server: FastifyInstance, deps: LearnGame
 
   app.get('/games/solo/open', { schema: { querystring: openQuery }, preHandler: requireAuth }, async (req) => {
     const q = req.query;
-    return { id: await solo.open(req.user!.id, q.game, q.dialect) };
+    return solo.standing(req.user!.id, q.game, q.dialect);
   });
 
   app.post(

@@ -28,6 +28,7 @@ import {
   MAX_TILES,
   SENTENCE_RUNGS,
   SOLO_ROUND_ITEMS,
+  easyEnds,
   firstMisplaced,
   foldForDialect,
   gameWords,
@@ -202,10 +203,10 @@ export class BuildSentenceGame implements SoloEngine<SentenceItem, SentenceItemV
         round.push(s);
       }
     }
-    // a round climbs: the warm-ups first, the rung it is played on after
-    round.sort((a, b) => rungStep(a.rung) - rungStep(b.rung));
+    // a round climbs from a warm-up to the rung it is played on, and ends on an easier one; shorter first within a rung
+    const shaped = easyEnds(round, (s) => rungStep(s.rung) * 100 + gameWords(s.ku).length);
 
-    const items = round.map((s, i): SentenceItem => {
+    const items = shaped.map((s, i): SentenceItem => {
       const draw = drawFor(`${ask.seed}:${i}`);
       const words = gameWords(s.ku).map((w) => spelling.get(foldForDialect(w, ask.dialect)) ?? w);
       const taken = new Set(s.accepted.flatMap((a) => gameWords(a)).flatMap((w) => [foldForDialect(w, ask.dialect), foldForDialect(w, ask.dialect, true)]));
