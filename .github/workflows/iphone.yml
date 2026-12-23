@@ -24,44 +24,14 @@ env:
   EXPO_NO_TELEMETRY: 1
 
 jobs:
-  # The native app, for both kinds of Mac, kept until something native changes.
-  build:
-    runs-on: macos-26
-    timeout-minutes: 90
-    outputs:
-      key: ${{ steps.app.outputs.cache-primary-key }}
-    steps:
-      - uses: actions/checkout@v7
-      - uses: actions/cache/restore@v6
-        id: app
-        with:
-          path: .look/Hevalo.app
-          key: iphone-app-${{ hashFiles('package-lock.json', 'mobile/package.json', 'mobile/app.json', 'mobile/app.config.ts', 'mobile/modules/**', 'mobile/plugins/**', 'mobile/targets/**', 'mobile/look/build.sh') }}
-          lookup-only: true
-      - if: steps.app.outputs.cache-hit != 'true'
-        uses: actions/setup-node@v7
-        with:
-          node-version: 22
-          cache: npm
-      - if: steps.app.outputs.cache-hit != 'true'
-        run: npm ci
-      - if: steps.app.outputs.cache-hit != 'true'
-        run: mobile/look/build.sh
-      - if: steps.app.outputs.cache-hit != 'true'
-        uses: actions/cache/save@v6
-        with:
-          path: .look/Hevalo.app
-          key: ${{ steps.app.outputs.cache-primary-key }}
-
   look:
-    needs: build
     # Two kinds of Mac, each with a queue of its own: when one kind is short, the other still brings the pictures.
     strategy:
       fail-fast: false
       matrix:
         mac: [macos-26, macos-26-intel]
     runs-on: ${{ matrix.mac }}
-    timeout-minutes: 120
+    timeout-minutes: 240
     env:
       MAESTRO_CLI_NO_ANALYTICS: 1
       MAESTRO_DISABLE_UPDATE_CHECK: 1
@@ -76,11 +46,20 @@ jobs:
           cache: npm
       - run: npm ci
       - uses: actions/cache/restore@v6
+        id: app
         with:
           path: .look/Hevalo.app
-          key: ${{ needs.build.outputs.key }}
-          fail-on-cache-miss: true
+          key: iphone-app-${{ runner.arch }}-${{ hashFiles('package-lock.json', 'mobile/package.json', 'mobile/app.json', 'mobile/app.config.ts', 'mobile/modules/**', 'mobile/plugins/**', 'mobile/targets/**', 'mobile/look/build.sh') }}
+      # Indexing thousands of new files for search would compete with the build.
+      - run: sudo mdutil -a -i off || true
       - run: mobile/look/build.sh
+        timeout-minutes: 120
+      # The native build is kept until something native changes, also when the walk after it goes wrong.
+      - if: steps.app.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v6
+        with:
+          path: .look/Hevalo.app
+          key: ${{ steps.app.outputs.cache-primary-key }}
       - name: A new password for this run's made-up people
         run: echo "LOOK_PASSWORD=Look-$(uuidgen)" >> "$GITHUB_ENV"
       - name: Practice server
