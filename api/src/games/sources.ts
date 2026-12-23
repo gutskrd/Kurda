@@ -119,6 +119,8 @@ export interface VocabularyWord {
   key: string;
   ku: string;
   meanings: Partial<Meanings>;
+  /** Only a story explains it, as its sentence bends it, so it is no question by itself. */
+  storyOnly?: true;
 }
 
 /** One line of a published conversation and the line that answers it. */
@@ -609,7 +611,7 @@ export class TrustedSources {
    * language coverage wins when they otherwise agree).
    */
   vocabulary(dialect: GameDialect): Promise<VocabularyWord[]> {
-    return this.pooled('vocabulary', dialect, async () => {
+    return this.pooled('vocabulary-marked', dialect, async () => {
       const byKey = new Map<string, VocabularyWord>();
       for (const row of await this.publishedExercises(dialect, ['match_pairs', 'translate', 'multiple_choice'])) {
         for (const w of wordsOfExercise(row, dialect)) if (!byKey.has(w.key)) byKey.set(w.key, w);
@@ -620,7 +622,7 @@ export class TrustedSources {
           if (words.length !== 1) continue;
           const key = itemKey('w', dialect, foldForDialect(words[0]!, dialect));
           const had = byKey.get(key);
-          byKey.set(key, { key, ku: words[0]!, meanings: { ...g.meanings, ...(had?.meanings ?? {}) } });
+          byKey.set(key, { key, ku: words[0]!, meanings: { ...g.meanings, ...(had?.meanings ?? {}) }, ...(had && !had.storyOnly ? {} : { storyOnly: true as const }) });
         }
       }
       return [...byKey.values()];

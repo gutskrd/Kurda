@@ -117,8 +117,8 @@ export class GameAvailabilityService {
         case 'who-am-i':
           return total('question_template') >= WHO_AM_I_TEMPLATES ? (byKind.get('identity') ?? zero()) : zero();
         case 'quiz':
-          // the words a question can be made of: those with a meaning to offer among the options
-          return flat(vocabulary.filter((w) => quizWordUsable(w)).length);
+          // the words a question can be made of: the word cards, or the words lessons teach where those are more
+          return flat(Math.max(total('word_card'), vocabulary.filter((w) => !w.storyOnly && quizWordUsable(w)).length));
         default: {
           const kind = MAIN_KIND[id];
           return kind ? (byKind.get(kind) ?? zero()) : zero();

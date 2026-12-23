@@ -35,7 +35,7 @@ import { markTableSeen, tableSeen } from '../table-seen.js';
 /**
  * Şeva Pirsan, the quiz night, on the server (shared/src/games/quiz/rules.ts). The host presents and never answers,
  * unless they choose to play along; everyone else answers on their own phone. Questions are dealt at the start from approved Kurdish only: the words of
- * published lessons, approved story glossaries and approved word cards (`wordsOf`), and the Stories' proverbs with a
+ * published lessons and approved word cards (`wordsOf`), and the Stories' proverbs with a
  * word taken out (`proverbsOf`). Nothing is typed.
  *
  * A room seats QUIZ_SEATS_PLUS players when its host is a Hevalo+ member and QUIZ_SEATS_FREE otherwise, decided here
@@ -76,14 +76,14 @@ const moveSchema = z.object({ choice: z.number().int().min(0).max(QUIZ_OPTIONS -
 type RawMove = z.infer<typeof moveSchema>;
 
 /**
- * The approved words a night can be dealt from in a dialect: the lessons' and stories' words, and the approved word
+ * The approved words a night can be dealt from in a dialect: the words lessons teach, and the approved word
  * cards, whose categories let a question's wrong options be the same sort of thing as its word and whose meanings fill
  * in the languages a lesson left out.
  */
 async function wordsOf(db: Executor, dialect: 'kmr' | 'ckb'): Promise<QuizWord[]> {
   const sources = new TrustedSources(db);
   const [vocabulary, cards] = await Promise.all([sources.vocabulary(dialect), sources.content('word_card', dialect)]);
-  const byKey = new Map<string, QuizWord>(vocabulary.map((w) => [w.key, { ...w }]));
+  const byKey = new Map<string, QuizWord>(vocabulary.filter((w) => !w.storyOnly).map((w) => [w.key, w]));
   for (const { payload, level } of cards) {
     const words = gameWords(payload.word);
     if (words.length !== 1) continue;

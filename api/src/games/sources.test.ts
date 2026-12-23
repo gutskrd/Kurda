@@ -324,6 +324,32 @@ describe('what a lesson attests its words mean', () => {
   });
 });
 
+describe('the words published lessons and stories explain', () => {
+  it('marks a word only a story explains, and leaves one a lesson teaches too unmarked', async () => {
+    const exercises = [{ id: 'e1', lesson_id: 'l1', type: 'match_pairs', dialect: 'kurmanji', payload: { pairs: [{ left: 'sêv', right: 'apple' }, { left: 'nan', right: 'bread' }] } }];
+    const stories = [
+      {
+        id: 's1',
+        title: 'Dawet',
+        level: 1,
+        body: 'Ew di govendê de bû. Wê sêv xwar.',
+        glossary: [
+          { term: 'govendê', meanings: { en: 'the dance (here: in the dance)' } },
+          { term: 'sêv', meanings: { en: 'an apple', de: 'Apfel' } },
+        ],
+        translations: null,
+      },
+    ];
+    const sources = new TrustedSources({ query: async (sql: string) => ({ rows: sql.includes('FROM stories') ? stories : exercises }) } as never, null);
+    const words = new Map((await sources.vocabulary('kmr')).map((w) => [w.ku, w]));
+    expect([...words.keys()].sort()).toEqual(['govendê', 'nan', 'sêv']);
+    expect(words.get('govendê')!.storyOnly).toBe(true);
+    expect(words.get('nan')!.storyOnly).toBeUndefined();
+    expect(words.get('sêv')!.storyOnly).toBeUndefined();
+    expect(words.get('sêv')!.meanings).toMatchObject({ en: 'apple', de: 'Apfel' });
+  });
+});
+
 describe('what a game works out from the pools', () => {
   const memoryCache = () => {
     const kv = new Map<string, unknown>();
