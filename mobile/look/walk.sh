@@ -1,10 +1,12 @@
 #!/usr/bin/env bash
-# Walks the built app on a simulated iPhone and films every flow (flows/*.yaml). A flow that fails does not stop the
-# rest, so one missing button still leaves the other pictures; the run ends red when any failed.
+# walk.sh [number…]: walks the built app on a simulated iPhone and films each flow asked for (flows/*.yaml), or all. A flow
+# that fails does not stop the rest, so one missing button still leaves the other pictures; the run ends red when any failed.
 set -uo pipefail
 # Job control, so a film can be told to stop: without it a program in the background never hears the signal.
 set -m
 look="$(cd "$(dirname "$0")" && pwd)"
+flows=()
+for number in "${@:-}"; do flows+=("$look"/flows/"$number"*.yaml); done
 mkdir -p "$LOOK_OUT" && cd "$LOOK_OUT"
 
 # The phone's own keyboard on the screen, as a hand would see it.
@@ -26,12 +28,12 @@ within() {
 }
 
 failed=0
-for flow in "$look"/flows/*.yaml; do
+for flow in "${flows[@]}"; do
   name=$(basename "$flow" .yaml)
   case "$name" in *dark*) xcrun simctl ui "$phone" appearance dark ;; esac
   xcrun simctl io "$phone" recordVideo --codec h264 --force "$name.mp4" >/dev/null 2>&1 &
   film=$!
-  echo "$(date +%T) $name"
+  echo "$(date +%T) $name, $(df -h . | awk 'NR == 2 { print $4 }') of disk and $(memory_pressure -Q 2>/dev/null | awk '/free/ { print $NF }') of memory free"
   within 240 maestro --device "$phone" test -e PASSWORD="$LOOK_PASSWORD" "$flow" >"$name.log" 2>&1 || { failed=1; echo "failed: $name"; tail -25 "$name.log"; }
   xcrun simctl io "$phone" screenshot "$name-end.png" >/dev/null 2>&1
   kill -INT "$film"
