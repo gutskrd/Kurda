@@ -28,11 +28,19 @@ strip() {
   done
 }
 
+# reduce_motion <true|false>: the phone's own setting, which Hevalo reads as it starts, so an open Hevalo is closed.
+reduce_motion() {
+  limit 60 xcrun simctl spawn "$phone" defaults write com.apple.Accessibility ReduceMotionEnabled -bool "$1"
+  limit 60 xcrun simctl terminate "$phone" app.hevalo.mobile >/dev/null 2>&1
+}
+
 failed=0
 for number in "$@"; do
   for flow in "$look"/flows/"$number"*.yaml; do
     name=$(basename "$flow" .yaml)
     case "$name" in *dark*) limit 60 xcrun simctl ui "$phone" appearance dark ;; esac
+    # The welcome page never stops moving, which a small Mac cannot draw and tap at once, so it stands still while signing in.
+    case "$name" in 01-*) reduce_motion true ;; esac
     echo "$(date +%T) $name"
     strip=
     case "$name" in 02-* | 05-* | 09-* | 10-*) strip "$name" >/dev/null 2>&1 & strip=$! ;; esac
@@ -46,6 +54,7 @@ for number in "$@"; do
     find "$kept" -name '[0-9][0-9]-*.png' -exec cp {} . \;
     [ -n "$strip" ] && kill -KILL -- "-$strip" 2>/dev/null
     limit 60 xcrun simctl io "$phone" screenshot "$name-end.png" >/dev/null 2>&1
+    case "$name" in 01-*) reduce_motion false ;; esac
   done
 done
 echo "$(date +%T) done"
