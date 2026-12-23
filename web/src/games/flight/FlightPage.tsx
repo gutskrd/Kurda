@@ -1,10 +1,11 @@
 /**
  * Kevok on the website, alone on the screen like a lesson. The page mounts the flight (games/flight/engine) and is its
  * host: the words in the reader's language, the learner's own pigeon, what this browser kept, haptics, and the round
- * calls the phone makes the same way (shared flight/host.ts). The engine loads only when the page opens.
+ * calls the phone makes the same way (shared flight/host.ts). The engine loads only when the page opens. Once the day's
+ * round is played (games/dailyRound.tsx) the page says when the next one comes in the flight's place.
  */
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import {
   FLIGHT_GAME,
   FLIGHT_TEXT_KEYS,
@@ -26,6 +27,7 @@ import type { MessageKey } from '../../i18n/en';
 import { useI18n } from '../../i18n/I18nProvider';
 import { dialectName } from '../../learn/dialectName';
 import { haptic, type WebHapticEvent } from '../../lib/haptics';
+import { RoundPlayed, useDailyRound } from '../dailyRound';
 import { useAvailabilityRead, useGameDialect } from '../soloRounds';
 import type { FlightMount } from './engine';
 import './flight-page.css';
@@ -72,6 +74,8 @@ export function FlightPage(): React.JSX.Element {
   const [flying, setFlying] = useState(false);
   const [broken, setBroken] = useState(false);
   const [tries, setTries] = useState(0);
+  const round = useDailyRound('cloud-flight');
+  const { spent, asking, refused } = round;
 
   useEffect(() => {
     let live = true;
@@ -91,7 +95,7 @@ export function FlightPage(): React.JSX.Element {
 
   useEffect(() => {
     const root = stage.current;
-    if (!root || !difficulties || bird === null) return;
+    if (!root || !difficulties || bird === null || asking || spent) return;
     const texts = Object.fromEntries(FLIGHT_TEXT_KEYS.map((key) => [key, t(FLIGHT_TEXT_SOURCES[key] as MessageKey)])) as FlightTexts;
     const config: FlightConfig = {
       texts,
@@ -105,7 +109,15 @@ export function FlightPage(): React.JSX.Element {
       reduceMotion: matchMedia('(prefers-reduced-motion: reduce)').matches,
       insets: { top: 0, bottom: 0 },
     };
-    const rounds = flightRounds((path, body) => client.post(path, body), dialect, locale);
+    const rounds = flightRounds(
+      async <T,>(path: string, body?: unknown) => {
+        const res = await client.post<T>(path, body);
+        if (!res.ok) refused(res.error);
+        return res;
+      },
+      dialect,
+      locale,
+    );
     const host: FlightHost = {
       ...rounds,
       save: keep,
@@ -128,7 +140,7 @@ export function FlightPage(): React.JSX.Element {
       gone = true;
       mount?.destroy();
     };
-  }, [bird, client, dialect, difficulties, locale, navigate, t, tries]);
+  }, [asking, bird, client, dialect, difficulties, locale, navigate, refused, spent, t, tries]);
 
   const retry = (): void => {
     setBroken(false);
@@ -142,6 +154,14 @@ export function FlightPage(): React.JSX.Element {
       {unreachable ? (
         <div className="flight-page__over">
           <ErrorState message={t('error.offline')} onRetry={retry} back={{ to: '/app/games', label: t('games.solo.backToGames') }} />
+        </div>
+      ) : spent ? (
+        <div className="flight-page__over">
+          <RoundPlayed round={round}>
+            <Link to="/app/games" className="btn btn-primary">
+              {t('games.solo.backToGames')}
+            </Link>
+          </RoundPlayed>
         </div>
       ) : flying ? null : (
         <div className="flight-page__over">

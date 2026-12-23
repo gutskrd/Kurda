@@ -1,9 +1,10 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import type { PlayGame, RematchState } from '@kurda/shared';
+import { dailyPlayOf, type PlayGame, type RematchState } from '@kurda/shared';
 import { useAuth } from '../auth/AuthProvider';
 import { Button } from '../components/Button';
 import { TicketIcon } from '../components/icons';
+import { RoundPlayed, useDailyRound } from '../games/dailyRound';
 import { useT } from '../i18n/I18nProvider';
 import { prefersReducedMotion, useInFront } from '../lib/motion';
 import { TicketBody, TicketGlyph, TicketStub, ticketClass } from '../ui/Ticket';
@@ -20,7 +21,9 @@ const leaving = new Map<string, ReturnType<typeof setTimeout>>();
  * Playing again, the same for every game. Two players: both must ask for a "Rematch", then the new game starts and both
  * go there, with a running score after the first. More players: the host's "Play again" opens the next round with only
  * the host in it, and everyone else gets "Join next round" through the usual join rule, so nobody is put in a game they
- * did not choose. "Invite someone else" opens the invite sheet. Offers are tickets as every invite is (ui/Ticket.tsx).
+ * did not choose. Hosting again uses the day's round without Hevalo+ (games/dailyRound.tsx): once it is played, "Play
+ * again" gives way to when the next one comes, and a pair is told only when refused, since either player's Hevalo+
+ * covers both. "Invite someone else" opens the invite sheet. Offers are tickets as every invite is (ui/Ticket.tsx).
  */
 export function RematchPanel({
   game,
@@ -41,6 +44,7 @@ export function RematchPanel({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [inviting, setInviting] = useState(false);
+  const round = useDailyRound(dailyPlayOf(game), state?.kind === 'round' && state.canOpenRound && !state.nextLobbyId);
   const pair = useRef(false);
   const panel = useRef<HTMLDivElement>(null);
   const inFront = useInFront(panel);
@@ -94,7 +98,11 @@ export function RematchPanel({
     setError(null);
     const res = await client.post<RematchState>(`/play/${game}/${encodeURIComponent(lobbyId)}/rematch`);
     setBusy(false);
-    if (!res.ok) return setError(playError(res.error, t));
+    if (!res.ok) {
+      const accepting = state?.kind === 'pair' && state.offeredByOther;
+      if (accepting || !round.refused(res.error)) setError(playError(res.error, t));
+      return;
+    }
     setState(res.data);
     // The host who opened the next round goes there to wait and invite.
     if (res.data.kind === 'round' && res.data.nextLobbyId) navigate(lobbyPath(game, res.data.nextLobbyId));
@@ -171,6 +179,8 @@ export function RematchPanel({
           <div className="rematch-actions">{someoneElse}</div>
         </>
       );
+    } else if (round.spent) {
+      body = <RoundPlayed round={round} />;
     } else {
       body = (
         <div className="rematch-actions">
@@ -197,6 +207,8 @@ export function RematchPanel({
           {someoneElse}
         </div>
       </>
+    ) : round.spent ? (
+      <RoundPlayed round={round} />
     ) : (
       <>
         {!state.canOpenRound && <p className="rematch-line muted">{t('play.rematch.hostOpens')}</p>}

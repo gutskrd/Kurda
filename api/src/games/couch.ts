@@ -27,6 +27,7 @@ import {
 } from '@kurda/shared';
 import { requireAuth } from '../plugins/auth.js';
 import { AppError } from '../plugins/errors.js';
+import { dailyPlayFor } from '../plus/daily-play.js';
 import { decoysFor } from '../mp/games/impostor.js';
 import type { PublishedContent, TrustedSources } from './sources.js';
 
@@ -158,8 +159,12 @@ export function registerCouchRoutes(server: FastifyInstance, sources: TrustedSou
     { schema: { body: deckBody }, config: { rateLimit: { max: DECKS_PER_MINUTE, windowMs: 60_000 } }, preHandler: requireAuth },
     async (req, reply): Promise<CouchDeck> => {
       const b = req.body;
-      const cards = couchDeck(await sources.content('word_card', b.dialect), b.dialect, b.difficulty, b.category ?? null, b.count, randomUUID(), b.exclude);
-      if (!cards) throw new AppError('GAME_UNAVAILABLE', 409, 'there are not enough approved word cards for this game now');
+      // a deck is an evening's rounds on one phone, and the day's round of Xapînok for the one who deals it
+      const cards = await dailyPlayFor(server).around(req.user!.id, 'impostor', async () => {
+        const dealt = couchDeck(await sources.content('word_card', b.dialect), b.dialect, b.difficulty, b.category ?? null, b.count, randomUUID(), b.exclude);
+        if (!dealt) throw new AppError('GAME_UNAVAILABLE', 409, 'there are not enough approved word cards for this game now');
+        return dealt;
+      });
       // the cards of a game about to be played: never kept by anything between here and the phone
       void reply.header('cache-control', 'no-store');
       return { dialect: b.dialect, cards };

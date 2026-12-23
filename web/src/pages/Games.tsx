@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { gameEmblemHue, gameOfTheDay, localeDir, type GameEmblem, type HueName } from '@kurda/shared';
+import { gameEmblemHue, gameOfTheDay, localeDir, type DailyPlays, type GameEmblem, type HueName } from '@kurda/shared';
 import { useLocale, useT, type Translate } from '../i18n/I18nProvider';
 import type { MessageKey } from '../i18n/en';
 import { Button, LinkButton } from '../components/Button';
@@ -16,6 +16,8 @@ import { StampRing, type RingWords } from '../games/StampRing';
 import { RingSkeleton } from '../games/RingSkeleton';
 import { ringStampWidth, useRingRoom } from '../games/ringRoom';
 import { PodiumArt } from '../games/PodiumArt';
+import { PlayOnLink, Postmark, useDailyPlays } from '../games/dailyRound';
+import { durationInWords } from '../lib/timeWords';
 import { useGrowsFrom } from '../lib/viewTransition';
 import '../games/games-page.css';
 
@@ -148,10 +150,23 @@ function Ways({ game, signedIn }: { game: GameEntry; signedIn: boolean }): React
   );
 }
 
+/** One round of each game a day without Hevalo+: said under the ring, played or not, with when the next rounds come. */
+function DailyLine({ plays }: { plays: DailyPlays }): React.JSX.Element {
+  const t = useT();
+  const locale = useLocale();
+  return (
+    <p className="gp-daily">
+      {t('games.daily.note', { duration: durationInWords(plays.resetsInSec, t, locale) })} <PlayOnLink inline />
+    </p>
+  );
+}
+
 /**
  * Learn's Games group (/app/games), as on the phone (mobile/src/learn/GamesView.tsx): every playable game as a stamp on a
  * turning ring (games/StampRing.tsx), starting on today's game, with the front game's ways in under it and its cover in
- * the row beneath; then the code entry and rankings. Turning the front stamp over says what the game is.
+ * the row beneath; then the code entry and rankings. Turning the front stamp over says what the game is. A game whose
+ * round today is played wears a postmark, as a used stamp does, and still opens: a round begun can be gone back to, and a
+ * friend's game joined.
  *
  * Every game needs an account, since the server scores against the player; visitors see every game, and its button
  * leads to signing in. Games still short of content are named in a row at the foot, so the ring holds only what opens.
@@ -170,6 +185,8 @@ export function Games(): React.JSX.Element {
   const { games: learnGames, known: settled, failed, reload } = useLearnGamesListing();
   // A ring that had to be waited for fades up where its skeleton stood; one known at once is simply there.
   const [arrives] = useState(!settled);
+  const { plays } = useDailyPlays();
+  const played = new Set<string>(plays?.used);
 
   const games = useMemo<GameEntry[]>(
     () => [
@@ -243,7 +260,14 @@ export function Games(): React.JSX.Element {
               words={words}
               // Only the stamp in front moves; the rest rest. Its cover grows into the game's page.
               face={(g, isFront) => (
-                <GameStamp game={g.id} name={g.name} meaning={g.meaning} width={width} large moving={isFront} coverRef={isFront ? cover : undefined} />
+                <GameStamp game={g.id} name={g.name} meaning={g.meaning} width={width} large moving={isFront} coverRef={isFront ? cover : undefined}>
+                  {played.has(g.id) && (
+                    <>
+                      <Postmark className="gp-postmark" />
+                      <span className="sr-only">{t('games.daily.played')}</span>
+                    </>
+                  )}
+                </GameStamp>
               )}
               back={(g) => (
                 <>
@@ -258,6 +282,7 @@ export function Games(): React.JSX.Element {
             >
               <Ways key={front.id} game={front} signedIn={signedIn} />
             </StampRing>
+            {plays && <DailyLine plays={plays} />}
           </div>
         ) : null}
         {/* With no list and none remembered, the three games of its own stand on the ring and the gap is said. */}

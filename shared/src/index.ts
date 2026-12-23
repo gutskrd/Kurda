@@ -155,6 +155,8 @@ export * from './streak-repair.js';
 export * from './streak-holds.js';
 export * from './stamp-ring.js';
 export * from './plus.js';
+/** One round a day of each game without Hevalo+: the games, the refusal and the day's view. */
+export * from './daily-play.js';
 /** Zêr: what it is worth in money, and how it is earned. */
 export * from './zer.js';
 /** Gewher, the garden's gems: earned by everyone, never sold, spent in the garden and on potions; and the garden itself. */

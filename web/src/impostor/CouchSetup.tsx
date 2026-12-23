@@ -25,6 +25,7 @@ import {
 import { Button } from '../components/Button';
 import { CaretDownIcon, ChatsIcon, CloseIcon, PlusIcon, RedoIcon, SlidersIcon, TimerIcon } from '../components/icons';
 import { DealRefused, type DealRefusal } from '../games/DealRefused';
+import { RoundNote, RoundPlayed, type DailyRound } from '../games/dailyRound';
 import { useGameDialect } from '../games/soloRounds';
 import { useDigits, useLocale, useT } from '../i18n/I18nProvider';
 import type { MessageKey } from '../i18n/en';
@@ -32,7 +33,7 @@ import { dialectName } from '../learn/map';
 import { firstInitial } from '../lib/initials';
 import { ChipRadio } from '../play/ChipRadio';
 import { CategoryArt, WayArt } from './art';
-import { readKept } from './couchEvening';
+import { leftFits, readKept, type CardsLeft } from './couchEvening';
 import { PictureRadio } from './PictureRadio';
 import { WAY_KEY, WAY_NOTE } from './ways';
 
@@ -47,6 +48,8 @@ export function CouchSetup({
   offers,
   busy,
   failed,
+  daily,
+  left,
   askedWay,
   askedCategory,
   onStart,
@@ -54,6 +57,10 @@ export function CouchSetup({
   offers: readonly CouchOffer[];
   busy: boolean;
   failed: DealRefusal | null;
+  /** the day's round of the game */
+  daily: DailyRound;
+  /** cards of an evening under way, which the setup opens on and a start goes on with */
+  left: CardsLeft | null;
   /** a way to play chosen before the setup opened: it wins over the one this phone remembers */
   askedWay: CouchSettings['way'] | null;
   /** a category chosen before the setup opened, by its slug */
@@ -68,14 +75,15 @@ export function CouchSetup({
   const [kept] = useState(readKept);
   const [names, setNames] = useState<string[]>(() => (kept && kept.names.length >= COUCH_MIN_PLAYERS ? kept.names : Array.from({ length: COUCH_MIN_PLAYERS + 1 }, () => '')));
   const [settings, setSettings] = useState<CouchSettings>(() => ({ ...(kept?.settings ?? COUCH_DEFAULTS), ...(askedWay ? { way: askedWay } : {}) }));
-  const [dialect, setDialect] = useState<GameDialect>(() => (offers.some((o) => o.dialect === preferred) ? preferred : offers[0]!.dialect));
-  const [difficulty, setDifficulty] = useState<GameDifficulty | null>(null);
-  const [category, setCategory] = useState(askedCategory ?? '');
+  const [dialect, setDialect] = useState<GameDialect>(() => left?.dialect ?? (offers.some((o) => o.dialect === preferred) ? preferred : offers[0]!.dialect));
+  const [difficulty, setDifficulty] = useState<GameDifficulty | null>(left?.difficulty ?? null);
+  const [category, setCategory] = useState((left ? left.category : askedCategory) ?? '');
   const [slip, setSlip] = useState<MessageKey | null>(null);
 
   const offer = offers.find((o) => o.dialect === dialect) ?? offers[0]!;
   const level = offer.difficulties.find((d) => d.difficulty === difficulty) ?? offer.difficulties[0]!;
   const chosenCategory = level.categories.some((c) => c.slug === category) ? category : '';
+  const goesOn = leftFits(left, offer.dialect, level.difficulty, chosenCategory || null);
   const script = dialectDirection(offer.dialect);
   const set = <K extends keyof CouchSettings>(key: K, value: CouchSettings[K]): void => setSettings((s) => ({ ...s, [key]: value }));
   const canRemove = names.length > COUCH_MIN_PLAYERS, canAdd = names.length < COUCH_MAX_PLAYERS, roomForTwo = names.length >= COUCH_TWO_IMPOSTORS_FROM;
@@ -242,10 +250,17 @@ export function CouchSetup({
       </details>
 
       <div className="couch-go">
-        {failed && <DealRefused refusal={failed} />}
-        <Button type="submit" size="lg" block disabled={busy} className="couch-deal-btn">
-          {busy ? t('games.couch.dealing') : t('games.couch.start')}
-        </Button>
+        {daily.spent && !goesOn ? (
+          <RoundPlayed round={daily} />
+        ) : (
+          <>
+            {failed && <DealRefused refusal={failed} />}
+            <Button type="submit" size="lg" block disabled={busy} className="couch-deal-btn">
+              {busy ? t('games.couch.dealing') : t('games.couch.start')}
+            </Button>
+            <RoundNote round={daily} />
+          </>
+        )}
         <p className="couch-note muted">{t('games.couch.noPay')}</p>
       </div>
     </form>

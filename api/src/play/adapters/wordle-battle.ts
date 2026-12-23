@@ -3,6 +3,7 @@ import type { InviteSummary, LobbyCard } from '@kurda/shared';
 import { AppError } from '../../plugins/errors.js';
 import type { WordleBattleService } from '../../game/wordle-battle-service.js';
 import { nextGameError, openGameNotAllowed, parseSettings } from '../errors.js';
+import type { TakeRound } from '../../plus/daily-play.js';
 import type { JoinOutcome, LobbyFacts, PlayAdapter, Series } from '../types.js';
 
 /** The presets a Peyvok Battle is created with from an invite (as on POST /wordle/battles). */
@@ -53,8 +54,8 @@ export class WordleBattleAdapter implements PlayAdapter {
     return this.battles.summary(lobbyId);
   }
 
-  async startPairRematch(lobbyId: string): Promise<string> {
-    const res = await this.battles.startPairRematch(lobbyId);
+  async startPairRematch(lobbyId: string, takeRound?: TakeRound): Promise<string> {
+    const res = await this.battles.startPairRematch(lobbyId, takeRound);
     if (!res.ok) throw nextGameError(res.reason);
     return res.id;
   }
