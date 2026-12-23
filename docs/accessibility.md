@@ -5,6 +5,19 @@ every primary flow is fully operable with VoiceOver and TalkBack, scales with
 Dynamic Type, respects Reduce Motion, Reduce Transparency and Increase Contrast,
 and meets WCAG AA contrast in light **and** dark.
 
+## What the law asks
+
+Since 28 June 2025 the European Accessibility Act covers shops and services sold
+online, apps included; in the Netherlands the consumer authority (ACM) checks it.
+A business that only offers services is exempt while it has fewer than ten people
+and a yearly turnover or balance sheet of at most €2 million, as a one-person
+business like Zagrosian does. Hevalo is held to this checklist all the same, and
+members can write about a barrier to the address on the About page.
+
+Before the business passes either line: have both apps tested against WCAG 2.1 AA
+by someone from outside, and publish a page saying how Hevalo meets it and where
+to report a barrier.
+
 ## VoiceOver / labels
 - [ ] Every tappable control is a `Pressable`/button with `accessibilityRole="button"`.
 - [ ] **Icon-only** controls (no visible text) have an `accessibilityLabel`
