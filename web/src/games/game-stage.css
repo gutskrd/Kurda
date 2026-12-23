@@ -690,11 +690,6 @@ button.gs-back,
   letter-spacing: calc(0.08em * var(--tracking));
   text-transform: var(--label-case);
 }
-.gs .race-figure {
-  border: 1px solid var(--border);
-  border-radius: var(--r-md);
-  background: var(--surface);
-}
 .gs .race-figure-value {
   font-variant-numeric: tabular-nums;
 }
