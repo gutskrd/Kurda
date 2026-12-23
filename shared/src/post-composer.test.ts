@@ -186,6 +186,8 @@ describe('drafts on the device', () => {
   it('knows an untouched draft from one worth keeping', () => {
     expect(isEmptyDraft(draft())).toBe(true);
     expect(isEmptyDraft(draft({ body: '  ' }))).toBe(true);
+    expect(isEmptyDraft(draft({ quoteOf: 'q1' }))).toBe(true);
+    expect(isEmptyDraft(draft({ quoteOf: 'q1', body: 'Rast e' }))).toBe(false);
     expect(isEmptyDraft(draft({ title: 'Nav' }))).toBe(false);
     expect(isEmptyDraft(draft({ pictures: [{ mediaKey: null, localUri: 'file:///a.jpg', altText: '', ownWork: true }] }))).toBe(false);
   });

@@ -914,6 +914,15 @@ describe('a poll, who may reply, and a quote', () => {
     expect(sent('POST', '/library/posts')[0]!.body).toEqual({ type: 'gotin', body: 'Bixwînin!', quoteOf: 'q-1' });
   });
 
+  it('closes at once with a quote and nothing written', async () => {
+    answers['GET /library/posts/q-2'] = () => jsonResponse(404, { code: 'NOT_FOUND', message: 'not found' });
+    const onClose = vi.fn();
+    renderApp(<Composer quoteOf="q-2" onClose={onClose} onPosted={() => undefined} />);
+    expect(await screen.findByText('This post is unavailable.')).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+    expect(onClose).toHaveBeenCalledTimes(1);
+  });
+
   it('lets a quote go, and shows one no longer there as gone', async () => {
     answers['GET /library/posts/q-2'] = () => jsonResponse(404, { code: 'NOT_FOUND', message: 'not found' });
     answers['POST /library/posts'] = () => jsonResponse(201, posted());

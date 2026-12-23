@@ -339,7 +339,7 @@ describe('a poll, who may reply, and a quote', () => {
     expect(back.draft).toMatchObject({ poll: { choices: ['Çay', ''], days: 7 }, replyRule: 'author', quoteOf: 'q1' });
     // A poll alone, without a word written in it, is nothing to keep.
     expect(isEmptyComposerDraft({ ...emptyPostDraft(0), poll: { choices: ['', ''], days: 1 } })).toBe(true);
-    expect(isEmptyComposerDraft({ ...emptyPostDraft(0), quoteOf: 'q1' })).toBe(false);
+    expect(isEmptyComposerDraft({ ...emptyPostDraft(0), quoteOf: 'q1' })).toBe(true);
   });
 
   it('changes who may reply on an edit, and only when it changed', () => {

@@ -232,6 +232,16 @@ describe('quoting a post', () => {
     expect(client.calls.find((c) => c.method === 'POST' && c.path === '/library/posts')?.body).toEqual({ type: 'gotin', body: 'Rast e', quoteOf: 'q1', decor: null });
   });
 
+  it('closes at once while nothing is written, and keeps no draft', async () => {
+    const onExit = vi.fn();
+    const { store } = await openComposer({ onExit, quoteOf: 'q1' }, { 'GET /library/posts/q1': ok(QUOTED) });
+    expect(await screen.findByTestId('quote-card')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+    expect(onExit).toHaveBeenCalledTimes(1);
+    expect(screen.queryByText('Keep this draft?')).toBeNull();
+    expect(store.data.has(KEY)).toBe(false);
+  });
+
   it('is taken off with its ✕, and the post goes without it', async () => {
     const onExit = vi.fn();
     const { client } = await openComposer({ onExit, quoteOf: 'q1' }, { 'GET /library/posts/q1': ok(QUOTED), 'POST /library/posts': ok(created()) });
