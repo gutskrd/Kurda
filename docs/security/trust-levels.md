@@ -25,8 +25,9 @@ holds the account at `new` until it is earned back.
 | message | 20 | 100 | 500 |
 | group_create | 1 | 5 | 20 |
 | comment | 15 | 60 | 300 |
-| upload | 3 | 20 | 100 |
+| upload | 12 | 30 | 100 |
 | post | 2 | 10 | 50 |
+| roj | 6 | 15 | 40 |
 
 Enforced at the **write-path route** (`TrustService.checkAction` → 429 with a
 clear reason, then `recordAction` on success). Route-level so the auth boundary
@@ -55,6 +56,7 @@ NULL** (a system action), so it is visible in the user's moderation history and
   games (`mp/free-text.ts`), each with the duplicate and burst check.
 - **comment**: comments on pictures and on written posts, with the same check.
 - **post**: every new post, through `trust/post-gate.ts`, with the same check.
+- **roj**: every new Roj, through `roj/gate.ts`. A Rûbirû takes two uploads, so `upload` allows at least two for each.
 - **group_create**: `POST /groups`.
 - `GET /me/trust` answers the caller's own level and caps.
 

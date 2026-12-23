@@ -99,6 +99,9 @@ const envSchema = z.object({
   /** Community image posts: longest edge, and a hard cap on the stored WebP. */
   MEDIA_IMAGE_MAX_DIMENSION: z.coerce.number().int().positive().default(1280),
   MEDIA_IMAGE_MAX_STORED_KB: z.coerce.number().positive().default(500),
+  /** A Roj's pictures fill a phone's whole screen, so they are kept larger than a post's: longest edge, and the WebP's cap. */
+  MEDIA_ROJ_MAX_DIMENSION: z.coerce.number().int().positive().default(1920),
+  MEDIA_ROJ_MAX_STORED_KB: z.coerce.number().positive().default(900),
   /** Per-user image-post upload rate limit. */
   MEDIA_IMAGE_UPLOAD_RATE_MAX: z.coerce.number().int().positive().default(20),
   MEDIA_IMAGE_UPLOAD_RATE_WINDOW_MIN: z.coerce.number().positive().default(60),
