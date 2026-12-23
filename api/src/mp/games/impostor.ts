@@ -37,7 +37,7 @@ import type { GameModule, LobbyChoices } from '../module.js';
 import { markTableSeen, tableSeen } from '../table-seen.js';
 
 /** The table's record of the cards it was dealt (`game_seen`). */
-const IMPOSTOR_SEEN = 'impostor';
+export const IMPOSTOR_SEEN = 'impostor';
 
 type Executor = Pick<pg.Pool, 'query'>;
 

@@ -1,19 +1,18 @@
 /**
  * Şeva Pirsan, the quiz night: a host opens a room and presents, showing each question with its countdown and the
- * scores, while the players answer on their own phones from four options. A right answer scores more the sooner it
- * comes, and the night ends on a podium. Pure rules (multi/rules.ts); the questions are dealt on the server at the start
- * from approved Kurdish only (`quizDeck`, api/src/mp/games/quiz.ts), so nothing unreviewed reaches a room.
+ * scores, while the players answer on their own phones from four options. A right answer scores a little more the sooner
+ * it comes, the last question counts double, and the night ends on a podium. Pure rules (multi/rules.ts); the questions
+ * are dealt on the server at the start from approved Kurdish only (`quizDeck`, deck.ts), so nothing unreviewed reaches a
+ * room.
  *
- * Hidden: the right option until a question closes, and every other player's answer to it. A host who presents never
+ * Hidden: the right option until a question closes, the other side of every option (its meaning, or its Kurdish) until
+ * then too, and every other player's answer. A host who presents never
  * answers; one who plays along is a player like the rest, and no one presents. How many players a room seats is decided
  * on the server from the host's membership when it is opened.
  */
-import { isOwnMeaning, repeatsWord } from '../../word-meaning.js';
-import { meaningIn, type Meanings } from '../content.js';
+import type { Meanings } from '../content.js';
 import type { GameDialect } from '../dialect.js';
-import { seededUnit } from '../last-letter/rules.js';
 import type { ApplyResult, GameRules, Placed, RulesSeat, RulesStart } from '../multi/rules.js';
-import { seededOrder } from '../multi/order.js';
 
 /** Players a room seats when its host is not a Hevalo+ member. */
 export const QUIZ_SEATS_FREE = 8;
@@ -25,14 +24,16 @@ export const QUIZ_MIN_PLAYERS = 1;
 export const QUIZ_QUESTION_COUNTS = [5, 10, 15] as const;
 export type QuizQuestionCount = (typeof QUIZ_QUESTION_COUNTS)[number];
 export const QUIZ_DEFAULT_QUESTIONS: QuizQuestionCount = 10;
-/** How long a question is open for answers. */
-export const QUIZ_QUESTION_MS = 20_000;
-/** How long the right answer and the scores stay up before the next question. */
-export const QUIZ_REVEAL_MS = 6_000;
-/** Every question offers this many meanings, one of them right. */
+/** How long a question is open for answers: time for a slow reader, and a quick room never waits it out (`closeIfAllIn`). */
+export const QUIZ_QUESTION_MS = 30_000;
+/** How long the right answer, both sides of every option and the scores stay up before the next question. */
+export const QUIZ_REVEAL_MS = 7_000;
+/** Every question offers this many options, one of them right. */
 export const QUIZ_OPTIONS = 4;
-/** A right answer at the first moment scores the most, one at the last moment the least; a wrong one nothing. */
-export const QUIZ_POINTS = { most: 1000, least: 500 } as const;
+/** A right answer at the first moment scores the most, one at the last moment the least; a wrong one nothing. Knowing counts for more than speed. */
+export const QUIZ_POINTS = { most: 1000, least: 800 } as const;
+/** The last question scores this many times over, so the night stays open to the end. */
+export const QUIZ_LAST_TIMES = 2;
 /** Words with meanings a variety needs before rooms are offered in it, so a night does not keep asking the same few. */
 export const QUIZ_MIN_WORDS = 40;
 
@@ -48,12 +49,45 @@ export function quizPoints(elapsed: number, window: number = QUIZ_QUESTION_MS): 
   return Math.round(QUIZ_POINTS.most - (QUIZ_POINTS.most - QUIZ_POINTS.least) * late);
 }
 
-/** One question: a Kurdish word and four meanings, one its own. */
+/**
+ * What a question asks:
+ *   meaning — a Kurdish word, and four meanings to pick from
+ *   word    — a meaning, and four Kurdish words
+ *   odd     — four Kurdish words, one of another sort than the rest
+ *   proverb — a proverb with a word missing, and four words to finish it
+ */
+export const QUIZ_KINDS = ['meaning', 'word', 'odd', 'proverb'] as const;
+export type QuizKind = (typeof QUIZ_KINDS)[number];
+
+/** One question with its answer, as the server keeps it. */
 export interface QuizQuestion {
+  /** absent reads as 'meaning' */
+  kind?: QuizKind;
+  /** the Kurdish asked about: the right option's word, or the whole proverb */
   ku: string;
+  /** each option's Kurdish; absent where only meanings were dealt */
+  words?: string[];
+  /** each option's meaning; empty for a proverb, whose options are words as they stand in other proverbs */
   options: Array<Partial<Meanings>>;
   /** the right option's place, 0 to 3 */
   answer: number;
+  /** a proverb's text round its missing word, and what the whole of it says */
+  line?: { before: string; after: string; meaning: Partial<Meanings> };
+}
+
+/** A question as a viewer sees it; whatever would give the answer away is null until it closes. */
+export interface QuizQuestionView {
+  kind: QuizKind;
+  /** the word whose meaning is asked for, and once closed the right word or the whole proverb */
+  ku: string | null;
+  /** the meaning whose word is asked for, and once closed the right word's or the proverb's */
+  meaning: Partial<Meanings> | null;
+  /** the proverb round its missing word */
+  line: { before: string; after: string } | null;
+  /** the options in Kurdish */
+  words: string[] | null;
+  /** the options' meanings */
+  options: Array<Partial<Meanings>> | null;
 }
 
 export interface QuizSettings {
@@ -128,7 +162,9 @@ export interface QuizBoard {
   opensAt: string;
   endsAt: string;
   /** the present question; null once the night is over */
-  question: { ku: string; options: Array<Partial<Meanings>> } | null;
+  question: QuizQuestionView | null;
+  /** how many times over the present question scores */
+  times: number;
   /** the right option once the question has closed */
   answer: number | null;
   /** how many chose each option, once the question has closed */
@@ -152,16 +188,37 @@ function waiting(state: QuizState): number[] {
   return state.players.filter((s) => !state.gone.includes(s) && !state.passed.includes(s) && state.answers[key(s)] === undefined);
 }
 
+/** How many times over a question scores: the last of a night counts double. */
+function timesOf(state: QuizState): number {
+  return state.questions.length > 1 && state.index === state.questions.length - 1 ? QUIZ_LAST_TIMES : 1;
+}
+
+/** What a viewer sees of a question, before and after it closes. */
+function questionView(q: QuizQuestion, closed: boolean): QuizQuestionView {
+  const kind = q.kind ?? 'meaning';
+  const inKurdish = kind !== 'meaning';
+  const right = q.options[q.answer] ?? null;
+  return {
+    kind,
+    ku: closed || kind === 'meaning' ? q.ku : null,
+    meaning: kind === 'proverb' ? (closed ? (q.line?.meaning ?? null) : null) : closed || kind === 'word' ? right : null,
+    line: q.line ? { before: q.line.before, after: q.line.after } : null,
+    words: closed || inKurdish ? (q.words ?? null) : null,
+    options: q.options.length > 0 && (closed || !inKurdish) ? q.options : null,
+  };
+}
+
 /** The question closes: each answer is scored and the right one shown until `now + QUIZ_REVEAL_MS`. */
 function close(state: QuizState, now: number): QuizState {
   const q = state.questions[state.index]!;
   const window = Math.max(1, state.endsAt - state.opensAt);
+  const times = timesOf(state);
   const scores = { ...state.scores };
   const right = { ...state.right };
   const gained: Record<string, number> = {};
   for (const seat of state.players) {
     const a = state.answers[key(seat)];
-    const points = a && a.choice === q.answer ? quizPoints(a.at - state.opensAt, window) : 0;
+    const points = a && a.choice === q.answer ? times * quizPoints(a.at - state.opensAt, window) : 0;
     gained[key(seat)] = points;
     scores[key(seat)] = (scores[key(seat)] ?? 0) + points;
     if (points > 0) right[key(seat)] = (right[key(seat)] ?? 0) + 1;
@@ -286,7 +343,8 @@ export const quizRules: GameRules<QuizState, QuizMove, QuizSettings, QuizBoard, 
       total: state.questions.length,
       opensAt: new Date(state.opensAt).toISOString(),
       endsAt: new Date(state.endsAt).toISOString(),
-      question: q ? { ku: q.ku, options: q.options } : null,
+      question: q ? questionView(q, closed) : null,
+      times: timesOf(state),
       answer: closed && q ? q.answer : null,
       tally,
       answered: still.filter((s) => state.answers[key(s)] !== undefined).length,
@@ -305,33 +363,9 @@ export const quizRules: GameRules<QuizState, QuizMove, QuizSettings, QuizBoard, 
   },
 };
 
-// ---------------------------------------------------------------------------
-// the deck
-
-/** An approved word with its meanings, as the server reads published lessons, story glossaries and word cards. */
-export interface QuizWord {
-  key: string;
-  ku: string;
-  meanings: Partial<Meanings>;
-  /** what sort of thing it names where a source says (a word card's category), so its wrong options can be the same sort */
-  kind?: string | null;
-}
-
-/** A word's sort for drawing its wrong options: its source's category, else whether its meaning is a verb's. */
-function sortOf(w: QuizWord): { kind: string | null; verb: boolean } {
-  return { kind: w.kind ?? null, verb: /^to\s/iu.test((w.meanings.en ?? '').trim()) };
-}
-
-/** Every language a meaning is given in. */
-function localesOf(m: Partial<Meanings>): string[] {
-  return Object.entries(m)
-    .filter(([, text]) => typeof text === 'string' && text.trim() !== '')
-    .map(([locale]) => locale);
-}
-
 /**
- * The four options of a question as one reader sees them: all in the reader's language where every option has it, else
- * all in English, so one option in another language never stands out as the answer or as plainly wrong.
+ * Meanings as one reader sees them side by side: all in the reader's language where every one has it, else all in
+ * English, so one in another language never stands out as the answer or as plainly wrong.
  */
 export function quizOptionTexts(options: ReadonlyArray<Partial<Meanings>>, locale: string): string[] {
   const own = options.map((o) => (o as Record<string, string | undefined>)[locale]?.trim() ?? '');
@@ -339,86 +373,17 @@ export function quizOptionTexts(options: ReadonlyArray<Partial<Meanings>>, local
   return options.map((o) => o.en?.trim() ?? '');
 }
 
-/** A meaning as two are told apart: its English, without case or closing punctuation. */
-function meaningKey(m: Partial<Meanings>): string {
-  return (m.en ?? '').trim().toLowerCase().replace(/[\s.!?…]+$/u, '');
+/** One option as it is drawn: the side a player picks by, and once the question closes its other side. */
+export interface QuizOptionText {
+  text: string;
+  /** the text is Kurdish of the room's variety, rather than the reader's language */
+  kurdish: boolean;
+  other: string | null;
 }
 
-/** Whether a word can be asked or offered: it has Kurdish and an English meaning to tell it apart by. */
-export function quizWordUsable(w: QuizWord): boolean {
-  return w.ku.trim() !== '' && meaningKey(w.meanings) !== '';
-}
-
-/** Whether a word asks something of every reader: its meaning is not the word itself in any of their languages. */
-function asksSomething(w: QuizWord, locales: readonly string[]): boolean {
-  return !isOwnMeaning(w.ku, w.meanings) && locales.every((l) => !repeatsWord(w.ku, meaningIn(w.meanings, l) ?? ''));
-}
-
-/** Two meanings a reader could not tell apart in some language both give. */
-function clash(a: Partial<Meanings>, b: Partial<Meanings>): boolean {
-  for (const [locale, text] of Object.entries(a)) {
-    const other = (b as Record<string, string | undefined>)[locale];
-    if (typeof text === 'string' && typeof other === 'string' && text.trim() !== '' && text.trim().toLowerCase() === other.trim().toLowerCase()) return true;
-  }
-  return false;
-}
-
-/**
- * How well a word stands as a wrong option for a target, best first: the same category, then the same part of speech
- * (verb or not), then anything; within each, one given in every language the target is, so the four options can be
- * read in one language.
- */
-function decoyRank(target: QuizWord, pick: QuizWord, targetLocales: readonly string[]): number {
-  const a = sortOf(target);
-  const b = sortOf(pick);
-  const sort = a.kind !== null && a.kind === b.kind ? 0 : a.verb === b.verb ? 1 : 2;
-  const pickLocales = new Set(localesOf(pick.meanings));
-  return sort * 2 + (targetLocales.every((l) => pickLocales.has(l)) ? 0 : 1);
-}
-
-/**
- * `count` questions drawn with the seed from approved words (pure, for tests): each a different word, with three
- * meanings of other words that read differently from its own in every language they share, of the same sort as the
- * word where there are enough (`decoyRank`), the right one at a drawn place. `seenAt` says when the room last met a
- * word (by key, in ms): words nobody met come first, then those met longest ago. `locales` are the languages the room
- * reads in, so no question gives its answer away in any of them. Null when the words cannot make that many.
- */
-export function quizDeck(
-  words: readonly QuizWord[],
-  count: number,
-  seed: string,
-  seenAt: ReadonlyMap<string, number> = new Map(),
-  locales: readonly string[] = ['en'],
-): QuizQuestion[] | null {
-  const usable = words.filter((w) => quizWordUsable(w) && asksSomething(w, locales));
-  if (usable.length < QUIZ_OPTIONS) return null;
-  const deck: QuizQuestion[] = [];
-  const asked = new Set<string>();
-  // a stable sort keeps the seed's order among the words nobody met, and among words met at the same moment
-  const order = seededOrder(seed, 'quiz-words', usable).sort((a, b) => (seenAt.get(a.key) ?? -Infinity) - (seenAt.get(b.key) ?? -Infinity));
-  for (const target of order) {
-    if (deck.length >= count) break;
-    const own = meaningKey(target.meanings);
-    if (asked.has(own)) continue;
-    const targetLocales = localesOf(target.meanings);
-    const ranked = seededOrder(seed, `decoys:${deck.length}`, usable)
-      .map((pick) => ({ pick, rank: decoyRank(target, pick, targetLocales) }))
-      .sort((x, y) => x.rank - y.rank)
-      .map((r) => r.pick);
-    const decoys: Array<Partial<Meanings>> = [];
-    for (const pick of ranked) {
-      if (decoys.length >= QUIZ_OPTIONS - 1) break;
-      const m = pick.meanings;
-      if (pick.ku === target.ku || meaningKey(m) === own || clash(m, target.meanings)) continue;
-      if (decoys.some((d) => meaningKey(d) === meaningKey(m) || clash(d, m))) continue;
-      decoys.push(m);
-    }
-    if (decoys.length < QUIZ_OPTIONS - 1) continue;
-    const answer = Math.min(QUIZ_OPTIONS - 1, Math.floor(seededUnit(seed, `answer:${deck.length}`) * QUIZ_OPTIONS));
-    const options = [...decoys];
-    options.splice(answer, 0, target.meanings);
-    asked.add(own);
-    deck.push({ ku: target.ku, options, answer });
-  }
-  return deck.length >= count ? deck : null;
+/** A question's options for one reader. */
+export function quizOptions(q: QuizQuestionView, locale: string): QuizOptionText[] {
+  const meanings = q.options ? quizOptionTexts(q.options, locale) : null;
+  if (q.kind === 'meaning') return (meanings ?? []).map((text, i) => ({ text, kurdish: false, other: q.words?.[i] ?? null }));
+  return (q.words ?? []).map((text, i) => ({ text, kurdish: true, other: meanings?.[i] || null }));
 }

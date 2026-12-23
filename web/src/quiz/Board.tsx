@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { dialectDirection, quizOptionTexts, type MultiMoveAnswer, type MultiView, type QuizBoard, type QuizOutcome } from '@kurda/shared';
+import { dialectDirection, quizOptions, quizOptionTexts, type MultiMoveAnswer, type MultiView, type QuizBoard, type QuizKind, type QuizOptionText, type QuizOutcome, type QuizQuestionView } from '@kurda/shared';
 import { TrophyIcon } from '../components/icons';
 import { useDigits, useLocale, useT } from '../i18n/I18nProvider';
 import type { ApiResult } from '../lib/types';
@@ -11,15 +11,24 @@ import { RankList, RankRow } from '../ui/RankRow';
 
 /**
  * Şeva Pirsan under way. The host's screen is the room's: the question, its clock, how many have answered and the
- * scores. Each player's phone shows the same question with four meanings to tap; once it closes, both show the right
- * one. Whatever the server has not yet revealed is not in the view at all, so nothing here hides an answer.
+ * scores. Each player's phone shows the same question with four options to tap; once it closes, both show the right one
+ * and the other side of all four, so a miss teaches too. Whatever the server has not yet revealed is not in the view at
+ * all, so nothing here hides an answer.
  */
 
 type QuizView = MultiView<QuizBoard | null>;
 type Move = (body: unknown) => Promise<ApiResult<MultiMoveAnswer<QuizBoard | null, QuizOutcome>>>;
 
-/** The scores shown on the host's screen; the rest wait for the podium. */
-const SHOWN_STANDINGS = 10;
+/** The scores the room sees while the night runs: only the first three, so nobody is shown up. */
+const SHOWN_STANDINGS = 3;
+
+/** What each kind of question asks. */
+const ASK: Record<QuizKind, 'games.quiz.pick' | 'games.quiz.pickWord' | 'games.quiz.pickOdd' | 'lore.round.ask.complete'> = {
+  meaning: 'games.quiz.pick',
+  word: 'games.quiz.pickWord',
+  odd: 'games.quiz.pickOdd',
+  proverb: 'lore.round.ask.complete',
+};
 
 export function QuizBoardView({ view, skew, move }: { view: QuizView; skew: number; move: Move }): React.JSX.Element | null {
   const board = view.board;
@@ -35,25 +44,62 @@ function QuestionHead({ board, skew }: { board: QuizBoard; skew: number }): Reac
   return (
     <div className="quiz-head">
       <p className="quiz-count muted">{t('games.quiz.questionOf', { n: board.index + 1, total: board.total })}</p>
-      {board.phase === 'question' && (
-        <>
-          <PartyTimer startedAt={board.opensAt} endsAt={board.endsAt} now={now} low={seconds <= 5} label={t('games.quiz.timer')} />
-          <p className="quiz-seconds" aria-live="off">
-            {t('games.party.seconds', { count: seconds })}
-          </p>
-        </>
-      )}
+      {board.times > 1 && <p className="quiz-double">{t('games.quiz.double')}</p>}
+      {/* the clock keeps its place once the question closes, so the options stay where they were tapped */}
+      <div className={`quiz-clock${board.phase === 'question' ? '' : ' is-over'}`}>
+        <PartyTimer key={board.index} startedAt={board.opensAt} endsAt={board.endsAt} now={now} low={seconds <= 5} label={t('games.quiz.timer')} />
+        <p className="quiz-seconds" aria-live="off">
+          {t('games.party.seconds', { count: seconds })}
+        </p>
+      </div>
     </div>
   );
 }
 
-/** The Kurdish word asked about, in its variety's script and direction. */
-function Word({ view, ku }: { view: QuizView; ku: string }): React.JSX.Element {
-  const script = dialectDirection(view.dialect);
+/** What is asked, and what about: a Kurdish word, a meaning, or a proverb round its missing word. An odd one out has only its options. */
+function Question({ view, question, answer }: { view: QuizView; question: QuizQuestionView; answer: number | null }): React.JSX.Element {
+  const t = useT();
+  const locale = useLocale();
+  const { lang, dir } = dialectDirection(view.dialect);
+  const meaning = question.meaning ? quizOptionTexts([question.meaning], locale)[0] : null;
   return (
-    <p className="quiz-word" lang={script.lang} dir={script.dir}>
-      {ku}
-    </p>
+    <div className="quiz-question">
+      <p className="quiz-ask">{t(ASK[question.kind])}</p>
+      {question.kind === 'word' && <p className="quiz-word">{meaning}</p>}
+      {question.kind === 'meaning' && (
+        <p className="quiz-word" lang={lang} dir={dir}>
+          {question.ku}
+        </p>
+      )}
+      {question.line && (
+        <p className="quiz-word is-line" lang={lang} dir={dir}>
+          {question.line.before}{' '}
+          <span className={`quiz-gap${answer === null ? '' : ' is-filled'}`} role="img" aria-label={answer === null ? t('lesson.ask.gap') : question.words?.[answer]}>
+            {answer === null ? '…' : question.words?.[answer]}
+          </span>
+          {question.line.after}
+        </p>
+      )}
+      {question.line && answer !== null && meaning && <p className="quiz-line-meaning muted">{meaning}</p>}
+    </div>
+  );
+}
+
+/** An option's two sides: what is picked by, and under it, once the question has closed, the same in the other language. */
+function Sides({ view, option }: { view: QuizView; option: QuizOptionText }): React.JSX.Element {
+  const kurdish = dialectDirection(view.dialect);
+  return (
+    <>
+      <bdi {...(option.kurdish ? kurdish : {})}>{option.text}</bdi>
+      {option.other !== null && (
+        <>
+          <span className="sr-only">, </span>
+          <bdi className="quiz-other" {...(option.kurdish ? {} : kurdish)}>
+            {option.other}
+          </bdi>
+        </>
+      )}
+    </>
   );
 }
 
@@ -67,12 +113,12 @@ function HostView({ view, board, skew }: { view: QuizView; board: QuizBoard; ske
     <section className="quiz-board is-host" aria-label={t('games.quiz.name')}>
       {board.role === 'host' && <p className="quiz-hosting muted">{t('games.quiz.hosting')}</p>}
       <QuestionHead board={board} skew={skew} />
-      {board.question && <Word view={view} ku={board.question.ku} />}
+      {board.question && <Question view={view} question={board.question} answer={board.answer} />}
       <ol className="quiz-options">
-        {quizOptionTexts(board.question?.options ?? [], locale).map((text, i) => (
+        {(board.question ? quizOptions(board.question, locale) : []).map((option, i) => (
           <li key={i} className={`quiz-option${revealed && board.answer === i ? ' is-right' : ''}`}>
             <span className="quiz-option-text">
-              {text}
+              <Sides view={view} option={option} />
               {revealed && board.answer === i && <span className="sr-only">, {t('games.quiz.rightAnswer')}</span>}
             </span>
             {revealed && board.tally && <span className="quiz-option-tally">{digits(board.tally[i] ?? 0)}</span>}
@@ -114,7 +160,7 @@ function PlayerView({ view, board, skew, move }: { view: QuizView; board: QuizBo
   const verdict = !revealed
     ? chosen !== null
       ? t('games.quiz.sent')
-      : t('games.quiz.pick')
+      : null
     : chosen === null
       ? t('games.quiz.missed')
       : chosen === board.answer
@@ -125,21 +171,21 @@ function PlayerView({ view, board, skew, move }: { view: QuizView; board: QuizBo
   return (
     <section className="quiz-board is-player" aria-label={t('games.quiz.name')}>
       <QuestionHead board={board} skew={skew} />
-      {board.question && <Word view={view} ku={board.question.ku} />}
+      {board.question && <Question view={view} question={board.question} answer={board.answer} />}
       <p className={`quiz-verdict${revealed && chosen !== null ? (chosen === board.answer ? ' is-right' : ' is-wrong') : ''}`} role="status">
         {verdict}
       </p>
-      <div className="quiz-choices" role="group" aria-label={t('games.quiz.pick')}>
-        {quizOptionTexts(board.question?.options ?? [], locale).map((text, i) => (
+      <div className="quiz-choices" role="group" aria-label={t(ASK[board.question?.kind ?? 'meaning'])}>
+        {(board.question ? quizOptions(board.question, locale) : []).map((option, i) => (
           <button
             key={i}
             type="button"
-            className={`quiz-choice${chosen === i ? ' is-chosen' : ''}${revealed && board.answer === i ? ' is-right' : revealed && chosen === i ? ' is-wrong' : ''}`}
+            className={`quiz-choice${revealed ? ' is-shown' : ''}${chosen === i ? ' is-chosen' : ''}${revealed && board.answer === i ? ' is-right' : revealed && chosen === i ? ' is-wrong' : ''}`}
             aria-pressed={chosen === i}
             disabled={!open || busy}
             onClick={() => void answer(i)}
           >
-            {text}
+            <Sides view={view} option={option} />
             {revealed && board.answer === i && <span className="sr-only">, {t('games.quiz.rightAnswer')}</span>}
           </button>
         ))}

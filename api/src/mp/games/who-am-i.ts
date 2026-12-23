@@ -18,13 +18,11 @@ import {
   type WhoAmITableState,
 } from '@kurda/shared';
 import { TrustedSources } from '../../games/sources.js';
-import { dealTable, tableDifficulties, whoAmIPool } from '../../games/who-am-i.js';
+import { WHO_AM_I, dealTable, tableDifficulties, whoAmIPool } from '../../games/who-am-i.js';
 import { markTableSeen, tableSeen } from '../table-seen.js';
 import { AppError } from '../../plugins/errors.js';
 import type { GameModule, LobbyChoices } from '../module.js';
 
-/** The table's record of the identities it was dealt (`game_seen`). */
-const WHO_AM_I_SEEN = 'who-am-i';
 
 /**
  * Who Am I? with friends on the server (shared/src/games/who-am-i/rules.ts). At the start each seat is dealt its own
@@ -118,10 +116,10 @@ export const whoAmITableModule: GameModule<WhoAmITableState, WhoAmITableMove, Wh
       settings.difficulty,
       seats.map((s) => s.seat),
       seed,
-      await tableSeen(db, players, WHO_AM_I_SEEN),
+      await tableSeen(db, players, WHO_AM_I),
     );
     if (!deals) throw new AppError('GAME_UNAVAILABLE', 409, 'there are not enough approved identities at this difficulty yet');
-    await markTableSeen(db, players, WHO_AM_I_SEEN, deals.map((d) => d.deal.identity.id));
+    await markTableSeen(db, players, WHO_AM_I, deals.map((d) => d.deal.identity.id));
     return { ...settings, deals };
   },
 

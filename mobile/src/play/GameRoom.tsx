@@ -104,7 +104,8 @@ export function GameRoom<Board>({
   // A game in play asks before Android's back leaves it and cannot be swiped away on iOS, as a battle does.
   useGameBack(view?.status === 'active' && view.me ? () => askLeaveGame(t, () => navigation.goBack()) : null);
 
-  // A game played to its end here counts as finished for the rating box; one opened already finished does not.
+  // A game played to its end here counts as finished for the rating box; one opened already finished does not, nor one
+  // the host only presented, whose screen is the room's.
   const played = useRef(false);
   useEffect(() => {
     if (view?.status === 'active' && view.me) played.current = true;
@@ -112,7 +113,7 @@ export function GameRoom<Board>({
       played.current = false;
       const mine = view.results?.find((r) => r.seat === view.me?.seat);
       const own = verdict?.(playedView(view)) ?? null;
-      reportGameFinished({ moment: (own ? own.won : mine?.place === 1) ? 'won' : 'other' });
+      if (view.hostPlays || !view.isHost) reportGameFinished({ moment: (own ? own.won : mine?.place === 1) ? 'won' : 'other' });
       AccessibilityInfo.announceForAccessibility?.(own?.label ?? (mine?.place === 1 ? t('games.youWon') : t('play.room.over')));
     }
   }, [view, verdict, t]);

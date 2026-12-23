@@ -8,7 +8,7 @@ import { existsSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { DETECTIVE_HINTS, checkGameContent, type CaseFileContent, type SoloItemState } from '@kurda/shared';
 import { AppError } from '../plugins/errors.js';
-import { DetectiveGame, carriedHints, type CaseItem } from './detective.js';
+import { DetectiveGame, carriedHints, dealCase, type CaseItem } from './detective.js';
 import { resolveCase, type CaseConversation, type DetectiveCase } from './detective-cases.js';
 import type { PublishedContent, TrustedSources } from './sources.js';
 import { STARTER_GAME_FILES } from './starters.js';
@@ -62,7 +62,8 @@ describe('a round', () => {
     const round = await game.build(ask(), db);
     expect(round!.items.map((i) => i.kind)).toEqual(['step', 'step', 'accuse']);
     expect(round!.items.map((i) => i.key)).toEqual(['gc:case1:step:0', 'gc:case1:step:1', 'gc:case1:accuse']);
-    expect(await game.build(ask('advanced'), db)).toBeNull();
+    // no case is written for this difficulty, so one is made
+    expect((await game.build(ask('advanced'), db)).items.at(-1)!.key).toMatch(/^made:order:\w+:accuse$/);
   });
 
   it('sends a board with no answer and no card’s meaning, and its overheard line’s recording', async () => {
@@ -85,6 +86,27 @@ describe('a round', () => {
     expect(board.evidence.find((e) => e.id === 'advice')!.meanings).toEqual(en('Honey at night is forbidden!'));
     expect(board.evidence.find((e) => e.id === 'away')!.meanings).toBeNull();
     expect(board.notebook).toEqual([{ step: 0, prompt: en('What is forbidden?'), answer: en('Honey at night'), evidence: ['advice'] }]);
+  });
+});
+
+describe('which case comes next', () => {
+  const written = [published(1, 'a'), published(2, 'b')];
+  const at = (day: number) => new Date(Date.UTC(2026, 0, day));
+  const now = at(20).getTime();
+  const met = (...entries: Array<[string, number]>) => new Map(entries.map(([key, day]) => [key, { lastSeenAt: at(day), recent: true }]));
+
+  it('takes turns: a written case first, then a made one, then the written one not yet met', () => {
+    expect(dealCase(ask(), written, new Map(), now).key).toMatch(/^gc:/);
+    expect(dealCase(ask(), written, met(['gc:a:accuse', 1]), now).key).toMatch(/^made:where:/);
+    expect(dealCase(ask(), written, met(['gc:a:accuse', 1], ['made:where:honey:accuse', 2]), now).key).toBe('gc:b');
+  });
+
+  it('goes on with made cases when every written one is solved, another kind each time', () => {
+    const all: Array<[string, number]> = [['gc:a:accuse', 1], ['gc:b:accuse', 3], ['made:where:honey:accuse', 4]];
+    expect(dealCase(ask(), written, met(...all), now).key).toMatch(/^made:animals:(?!honey)/);
+    expect(dealCase(ask(), written, met(...all, ['made:animals:bread:accuse', 5]), now).key).toMatch(/^made:trait:(?!honey|bread)/);
+    // months later a written case reads as new again, the one solved longest ago first
+    expect(dealCase(ask(), written, met(...all), at(200).getTime()).key).toBe('gc:a');
   });
 });
 

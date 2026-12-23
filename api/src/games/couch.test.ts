@@ -137,4 +137,14 @@ describe('an evening’s cards', () => {
     expect(all).toHaveLength(IMPOSTOR_CATEGORY_MIN);
     expect(all.slice(-5).every((c) => played.includes(c.word))).toBe(true);
   });
+
+  it('start with cards the host was never dealt, then those dealt longest ago', () => {
+    const keyed = pool.map((p) => ({ ...p, key: `card:${p.payload.word}` }));
+    const fruit = keyed.filter((p) => p.payload.category === 'fruit');
+    const seen = new Map(fruit.slice(0, 4).map((p, i) => [p.key, 1000 * (4 - i)]));
+    const deck = couchDeck(keyed, 'kmr', 'beginner', 'fruit', 20, 'seed', [], seen)!;
+    const words = fruit.map((p) => p.payload.word);
+    expect(deck.slice(0, -4).every((c) => words.indexOf(c.word) >= 4)).toBe(true);
+    expect(deck.slice(-4).map((c) => c.word)).toEqual([words[3], words[2], words[1], words[0]]);
+  });
 });

@@ -1,19 +1,19 @@
 import { describe, expect, it } from 'vitest';
 import {
+  QUIZ_LAST_TIMES,
   QUIZ_OPTIONS,
   QUIZ_POINTS,
   QUIZ_QUESTION_MS,
   QUIZ_REVEAL_MS,
   QUIZ_SEATS_FREE,
   QUIZ_SEATS_PLUS,
-  quizDeck,
+  quizOptions,
   quizOptionTexts,
   quizPlayerSeats,
   quizPoints,
   quizRules as R,
   type QuizQuestion,
   type QuizState,
-  type QuizWord,
 } from './rules.js';
 
 // stand-in Kurdish for the fixtures, never shown to a learner
@@ -72,7 +72,7 @@ describe('scoring', () => {
   it('pays a right answer more the sooner it comes, and a wrong one nothing', () => {
     expect(quizPoints(0)).toBe(QUIZ_POINTS.most);
     expect(quizPoints(QUIZ_QUESTION_MS)).toBe(QUIZ_POINTS.least);
-    expect(quizPoints(QUIZ_QUESTION_MS / 2)).toBe(750);
+    expect(quizPoints(QUIZ_QUESTION_MS / 2)).toBe(900);
     expect(quizPoints(-5)).toBe(QUIZ_POINTS.most);
     expect(quizPoints(QUIZ_QUESTION_MS * 3)).toBe(QUIZ_POINTS.least);
 
@@ -107,6 +107,22 @@ describe('scoring', () => {
       [3, 1],
       [4, 3],
     ]);
+  });
+});
+
+describe('the last question', () => {
+  it('scores double, and says so while it is open', () => {
+    let s = start(1);
+    expect(R.viewFor(s, 2).times).toBe(1);
+    s = R.timeout(answer(s, 2, 1, T0), [], T0 + QUIZ_REVEAL_MS);
+    expect(R.viewFor(s, 2).times).toBe(QUIZ_LAST_TIMES);
+    s = answer(s, 2, 0, s.opensAt);
+    expect(R.viewFor(s, 2).mine).toEqual({ choice: 0, points: QUIZ_LAST_TIMES * QUIZ_POINTS.most });
+    expect(s.scores['2']).toBe((1 + QUIZ_LAST_TIMES) * QUIZ_POINTS.most);
+  });
+
+  it('is an ordinary one in a night of a single question', () => {
+    expect(R.viewFor(start(1, DECK.slice(0, 1)), 2).times).toBe(1);
   });
 });
 
@@ -200,88 +216,35 @@ describe('what each one sees', () => {
   });
 });
 
-describe('the deck', () => {
-  const WORDS: QuizWord[] = Array.from({ length: 12 }, (_, i) => ({ key: `w${i}`, ku: `peyv${i}`, meanings: { en: `meaning ${i}`, de: `Bedeutung ${i}` } }));
+describe('the kinds of question', () => {
+  const sides = { words: ['nan', 'av', 'mal', 'dar'], options: [{ en: 'bread', de: 'Brot' }, { en: 'water', de: 'Wasser' }, { en: 'house', de: 'Haus' }, { en: 'tree', de: 'Baum' }] };
+  const open = (q: QuizQuestion) => R.viewFor(start(1, [q, ...DECK]), 2).question!;
+  const closed = (q: QuizQuestion) => R.viewFor(R.timeout(start(1, [q, ...DECK]), [2], T0 + 1000), 2).question!;
 
-  it('deals the asked number of different words, each with four different meanings and its own among them', () => {
-    const deck = quizDeck(WORDS, 5, 'seed')!;
-    expect(deck).toHaveLength(5);
-    expect(new Set(deck.map((q) => q.ku)).size).toBe(5);
-    for (const q of deck) {
-      expect(q.options).toHaveLength(QUIZ_OPTIONS);
-      expect(new Set(q.options.map((o) => o.en)).size).toBe(QUIZ_OPTIONS);
-      const own = WORDS.find((w) => w.ku === q.ku)!;
-      expect(q.options[q.answer]).toEqual(own.meanings);
-    }
+  it('never says a word’s meaning, or a meaning’s word, before the question closes', () => {
+    const meaning: QuizQuestion = { kind: 'meaning', ku: 'av', ...sides, answer: 1 };
+    expect(open(meaning)).toMatchObject({ kind: 'meaning', ku: 'av', meaning: null, words: null, options: sides.options });
+    expect(quizOptions(open(meaning), 'de')[1]).toEqual({ text: 'Wasser', kurdish: false, other: null });
+    expect(quizOptions(closed(meaning), 'de')[0]).toEqual({ text: 'Brot', kurdish: false, other: 'nan' });
+
+    const word: QuizQuestion = { ...meaning, kind: 'word' };
+    expect(open(word)).toMatchObject({ kind: 'word', ku: null, meaning: { en: 'water' }, words: sides.words, options: null });
+    expect(quizOptions(open(word), 'en')[1]).toEqual({ text: 'av', kurdish: true, other: null });
+    expect(quizOptions(closed(word), 'en')[3]).toEqual({ text: 'dar', kurdish: true, other: 'tree' });
   });
 
-  it('deals the same night from the same seed', () => {
-    expect(quizDeck(WORDS, 5, 'a')).toEqual(quizDeck(WORDS, 5, 'a'));
+  it('gives an odd one out no hint, and says what all four mean once it closes', () => {
+    const odd: QuizQuestion = { kind: 'odd', ku: 'av', ...sides, answer: 1 };
+    expect(open(odd)).toMatchObject({ kind: 'odd', ku: null, meaning: null, options: null, words: sides.words });
+    expect(closed(odd)).toMatchObject({ ku: 'av', meaning: { en: 'water' }, options: sides.options });
   });
 
-  it('never offers a wrong meaning that reads the same as the right one in any language', () => {
-    const words: QuizWord[] = [
-      ...WORDS,
-      { key: 'x', ku: 'peyvx', meanings: { en: 'other', de: 'Bedeutung 0' } },
-    ];
-    for (const seed of ['a', 'b', 'c', 'd']) {
-      for (const q of quizDeck(words, 6, seed)!) {
-        const right = q.options[q.answer]!;
-        for (const [i, o] of q.options.entries()) if (i !== q.answer) expect(o.de === right.de || o.en === right.en).toBe(false);
-      }
-    }
-  });
-
-  it('draws wrong options of the same sort as the word: its category first, then verbs for a verb', () => {
-    const fruit = ['apple', 'pear', 'plum', 'cherry', 'grape'].map((en, i) => ({ key: `f${i}`, ku: `fêkî${i}`, meanings: { en }, kind: 'food' }));
-    const tools = ['hammer', 'saw', 'nail', 'rope', 'spade'].map((en, i) => ({ key: `t${i}`, ku: `amûr${i}`, meanings: { en }, kind: 'tools' }));
-    const verbs = ['to run', 'to eat', 'to sleep', 'to write', 'to read'].map((en, i) => ({ key: `v${i}`, ku: `kar${i}`, meanings: { en } }));
-    const plain = ['Tuesday', 'green', 'quickly', 'often', 'never'].map((en, i) => ({ key: `p${i}`, ku: `din${i}`, meanings: { en } }));
-    const all: QuizWord[] = [...fruit, ...tools, ...verbs, ...plain];
-    for (const seed of ['a', 'b', 'c']) {
-      for (const q of quizDeck(all, 12, seed)!) {
-        const own = all.find((w) => w.ku === q.ku)!;
-        const sorts = q.options.filter((_, i) => i !== q.answer).map((o) => all.find((w) => w.meanings.en === o.en)!);
-        if (own.kind) expect(sorts.every((w) => w.kind === own.kind)).toBe(true);
-        else if ((own.meanings.en ?? '').startsWith('to ')) expect(sorts.every((w) => (w.meanings.en ?? '').startsWith('to '))).toBe(true);
-        else expect(sorts.some((w) => (w.meanings.en ?? '').startsWith('to '))).toBe(false);
-      }
-    }
-  });
-
-  it('prefers wrong options given in every language the word is, so all four can be read in one', () => {
-    const rich: QuizWord[] = Array.from({ length: 4 }, (_, i) => ({ key: `r${i}`, ku: `dewlemend${i}`, meanings: { en: `rich ${i}`, de: `reich ${i}`, tr: `zengin ${i}` } }));
-    const thin: QuizWord[] = Array.from({ length: 8 }, (_, i) => ({ key: `t${i}`, ku: `tenik${i}`, meanings: { en: `thin ${i}` } }));
-    for (const seed of ['a', 'b', 'c', 'd']) {
-      const deck = quizDeck([...rich, ...thin], 12, seed)!;
-      for (const q of deck.filter((d) => d.ku.startsWith('dewlemend'))) expect(q.options.every((o) => typeof o.de === 'string')).toBe(true);
-    }
-  });
-
-  it('asks the words nobody in the room has met first, then those met longest ago', () => {
-    const met = new Map(WORDS.slice(0, 6).map((w, i) => [w.key, 1000 + i]));
-    for (const seed of ['a', 'b', 'c']) {
-      const deck = quizDeck(WORDS, 6, seed, met)!;
-      expect(deck.every((q) => !WORDS.slice(0, 6).some((w) => w.ku === q.ku))).toBe(true);
-    }
-    // with every word met, the night is still dealt, the ones met longest ago first
-    const all = new Map(WORDS.map((w, i) => [w.key, 1000 + i]));
-    expect(quizDeck(WORDS, 3, 'a', all)!.map((q) => q.ku)).toEqual(['peyv0', 'peyv1', 'peyv2']);
-  });
-
-  it('never asks or offers a word that is its own meaning to someone in the room', () => {
-    const cay: QuizWord = { key: 'c', ku: 'çay', meanings: { en: 'tea', de: 'Tee', tr: 'çay' } };
-    const name: QuizWord = { key: 's', ku: 'Şahmaran', meanings: { en: 'Şahmaran (the queen of the snakes)', de: 'Şahmaran (die Königin der Schlangen)' } };
-    const asked = (locales: string[]) => new Set(['a', 'b', 'c', 'd', 'e'].flatMap((seed) => quizDeck([...WORDS.slice(0, 6), cay, name], 6, seed, new Map(), locales)!.map((q) => q.ku)));
-    expect(asked(['en']).has('çay')).toBe(true);
-    expect(asked(['en', 'tr']).has('çay')).toBe(false);
-    expect(asked(['en']).has('Şahmaran')).toBe(false);
-  });
-
-  it('gives up when the approved words cannot make the night', () => {
-    expect(quizDeck(WORDS.slice(0, 3), 1, 's')).toBeNull();
-    expect(quizDeck(WORDS, 20, 's')).toBeNull();
-    expect(quizDeck(WORDS.map((w) => ({ ...w, meanings: {} })), 1, 's')).toBeNull();
+  it('shows a proverb round its gap, and the whole of it with what it says once it closes', () => {
+    const q: QuizQuestion = { kind: 'proverb', ku: 'Av û nan.', words: ['nan', 'dar', 'mal', 'roj'], options: [], answer: 0, line: { before: 'Av û', after: '.', meaning: { en: 'Water and bread.' } } };
+    expect(open(q)).toMatchObject({ ku: null, meaning: null, line: { before: 'Av û', after: '.' }, options: null });
+    expect(JSON.stringify(open(q))).not.toContain('Water');
+    expect(closed(q)).toMatchObject({ ku: 'Av û nan.', meaning: { en: 'Water and bread.' } });
+    expect(quizOptions(closed(q), 'en')[0]).toEqual({ text: 'nan', kurdish: true, other: null });
   });
 });
 

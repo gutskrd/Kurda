@@ -87,8 +87,8 @@ export function GameRoom<Board>({
   const active = view?.status === 'active' && view.me !== null;
   // While playing, an invite to something else waits as a chip.
   useQuietInvites(active);
-  // The rating box hears of a game that ended while you played it.
-  useGameFinished(game, view?.me ? id : null, view?.status === 'finished');
+  // The rating box hears of a game that ended while you played it; the screen of a host who only presents is the room's.
+  useGameFinished(game, view?.me && (view.hostPlays || !view.isHost) ? id : null, view?.status === 'finished');
   const readPast = useRevealRead(view?.status === 'finished');
 
   async function control(path: string, body?: unknown): Promise<void> {

@@ -204,8 +204,9 @@ describe.skipIf(!DATABASE_URL || !REDIS_URL)('Ez kî me? and cards from picked w
         expect(d.questions.map((q) => q.fact)).not.toContain('at-home');
       }
       expect(dealt.answers).toBe(2);
-      // another room is dealt differently
+      // the same phone is dealt cards its room has not worn
       const again = (await call('POST', '/games/who-am-i/couch/deal', learner, { dialect: 'kmr', difficulty: 'beginner', players: 4 })).json() as WhoAmICouchDeals;
+      expect(again.deals.map((d) => d.identity.id).filter((id) => worn.includes(id))).toEqual([]);
       expect(again.deals.map((d) => d.candidates.map((c) => c.id).join()).join('|')).not.toBe(dealt.deals.map((d) => d.candidates.map((c) => c.id).join()).join('|'));
     });
 

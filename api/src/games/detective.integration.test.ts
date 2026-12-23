@@ -215,15 +215,19 @@ describe.skipIf(!DATABASE_URL || !REDIS_URL)('Detektîf (integration)', () => {
       expect(opened.difficulties).toContain('beginner');
     });
 
-    it('deals the case with its board, hides every meaning until found or bought with a hint, and pays no XP for a case solved alone', async () => {
-      // any other published case was met lately, so this one, never met, is dealt first
-      await pool.query(
+    /** Every other written case and a made one met just now, so that the case under test is the learner's next. */
+    const leaveOnly = (userId: string) =>
+      pool.query(
         `INSERT INTO game_seen (user_id, game, item_key, attempts, correct, last_seen_at, last_correct_at)
-         SELECT $1, 'detective', 'gc:' || id || ':accuse', 1, 1, now(), now() FROM game_content
-          WHERE kind = 'case_file' AND status = 'published' AND id <> $2
+         SELECT $1, 'detective', key, 1, 1, now(), now()
+           FROM (SELECT 'gc:' || id || ':accuse' AS key FROM game_content WHERE kind = 'case_file' AND status = 'published' AND id <> $2
+                 UNION ALL SELECT 'made:where:glasses:accuse') met
          ON CONFLICT (user_id, game, item_key) DO NOTHING`,
-        [learnerId, caseId],
+        [userId, caseId],
       );
+
+    it('deals the case with its board, hides every meaning until found or bought with a hint, and pays no XP for a case solved alone', async () => {
+      await leaveOnly(learnerId);
       const res = await call('POST', '/games/solo/sessions', learner, { game: 'detective', dialect: 'kmr', difficulty: 'beginner' });
       expect(res.statusCode, res.body).toBe(201);
       const view = res.json();
@@ -277,14 +281,7 @@ describe.skipIf(!DATABASE_URL || !REDIS_URL)('Detektîf (integration)', () => {
 
     it('carries the hints spent on a case in a round given up into the next round of it', async () => {
       const { token: sleuth, id: sleuthId } = await register('wsSleuth');
-      // every other published case met lately, so this one is dealt
-      await pool.query(
-        `INSERT INTO game_seen (user_id, game, item_key, attempts, correct, last_seen_at, last_correct_at)
-         SELECT $1, 'detective', 'gc:' || id || ':accuse', 1, 1, now(), now() FROM game_content
-          WHERE kind = 'case_file' AND status = 'published' AND id <> $2
-         ON CONFLICT (user_id, game, item_key) DO NOTHING`,
-        [sleuthId, caseId],
-      );
+      await leaveOnly(sleuthId);
       const first = (await call('POST', '/games/solo/sessions', sleuth, { game: 'detective', dialect: 'kmr', difficulty: 'beginner' })).json();
       expect((await call('POST', `/games/solo/sessions/${first.id}/hints`, sleuth, { evidence: 'where' })).statusCode).toBe(200);
 
@@ -309,7 +306,7 @@ describe.skipIf(!DATABASE_URL || !REDIS_URL)('Detektîf (integration)', () => {
       expect(done).toMatchObject({ correct: 3, learningCounted: true, xp: 0 });
 
       // a round after one that was finished starts with nothing spent
-      await pool.query(`UPDATE game_seen SET last_seen_at = now() - interval '30 days' WHERE user_id = $1 AND item_key = $2`, [sleuthId, `gc:${caseId}:accuse`]);
+      await pool.query(`UPDATE game_seen SET last_seen_at = now() - interval '100 days' WHERE user_id = $1 AND item_key = $2`, [sleuthId, `gc:${caseId}:accuse`]);
       const third = (await call('POST', '/games/solo/sessions', sleuth, { game: 'detective', dialect: 'kmr', difficulty: 'beginner' })).json();
       expect(third.board).toMatchObject({ hintsUsed: 0 });
 
