@@ -13,7 +13,7 @@ account facts:
 | --- | --- |
 | `new` | default — unverified, brand-new, or any confirmed violation on record |
 | `basic` | email-verified **and** ≥ 1 hour old |
-| `established` | email-verified **and** ≥ 7 days old (≥ 1 day if phone-verified, #297) |
+| `established` | email-verified **and** ≥ 7 days old (≥ 1 day if phone-verified) |
 
 A confirmed violation (a mute/ban in `admin_actions`, including auto-actions)
 holds the account at `new` until it is earned back.
@@ -49,18 +49,18 @@ Every automated mute/suspend is written to `admin_actions` with **`admin_id`
 NULL** (a system action), so it is visible in the user's moderation history and
 **reversible** by a moderator (#101) — and audited (#104).
 
-## Wired now
+## Where it applies
 
-- `POST /chat/:userId/messages` — message velocity cap + duplicate/burst spam
-  auto-mute/suspend.
-- `POST /groups` — group-creation velocity cap.
-- `GET /me/trust` — the caller's current level + caps (client transparency).
+- **message**: private chat (`chat/routes.ts`), group chat (`groups/chat-routes.ts`) and what players write in online
+  games (`mp/free-text.ts`), each with the duplicate and burst check.
+- **comment**: comments on pictures and on written posts, with the same check.
+- **post**: every new post, through `trust/post-gate.ts`, with the same check.
+- **group_create**: `POST /groups`.
+- `GET /me/trust` answers the caller's own level and caps.
 
-## Deferred (dependencies not yet built)
+Uploads are held by their own limits rather than by the `upload` cap: how many an account may send an hour
+(`MEDIA_*_UPLOAD_RATE_MAX`) and how many new pictures it may have checked a day
+(`moderation/image-moderation-service.ts`).
 
-- Comment / upload / library-post caps land with those write-paths
-  (#283 / #290 / #281).
-- `queueForReview` enqueues into the moderation queue when **#102** ships (the
-  signal is already produced).
-- Phone-verified fast-track once #297 stores a verified flag.
-- Shared-device/IP weighting reuses the risk-scoring signals (#296).
+An automatic mute or suspension is an ordinary sanction with an automatic origin, so the console lists it, the person is
+told why and can appeal, and a moderator can lift it.

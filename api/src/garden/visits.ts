@@ -139,6 +139,7 @@ export class GardenVisits {
    */
   async water(visitorId: string, ownerId: string, u: number, v: number, now: Date = new Date()): Promise<FriendGardenAnswer> {
     const client = await this.pool.connect();
+    let answer: FriendGardenAnswer;
     try {
       await client.query('BEGIN');
       await lockPurse(client, visitorId);
@@ -173,13 +174,14 @@ export class GardenVisits {
       });
       const seen = await friendGarden(client, visitorId, ownerId, day);
       await client.query('COMMIT');
-      await this.tell(ownerId, visitorId, 'watered', now);
-      return { ...seen, gewher: gems.granted };
+      answer = { ...seen, gewher: gems.granted };
     } catch (err) {
       await client.query('ROLLBACK').catch(() => undefined);
       throw err;
     } finally {
       client.release();
     }
+    await this.tell(ownerId, visitorId, 'watered', now);
+    return answer;
   }
 }

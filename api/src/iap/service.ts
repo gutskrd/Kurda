@@ -205,7 +205,7 @@ export class IapService {
             evidence: { ...signals, transactionId: verified.transactionId, reusedFrom: prior!.user_id },
           });
           await client.query('COMMIT');
-          return { granted: false, duplicate: true, held: true, zer, balance: (await this.wallet.balances(userId)).zer };
+          return { granted: false, duplicate: true, held: true, zer, balance: (await this.wallet.balances(userId, client)).zer };
         }
         await client.query('COMMIT');
         // A family member replaying a shared purchase is legitimate but granted nothing, since the original account owns
@@ -215,7 +215,7 @@ export class IapService {
           duplicate: true,
           held: otherAccount ? false : prior?.status === 'held',
           zer: prior?.zer ?? zer,
-          balance: (await this.wallet.balances(userId)).zer,
+          balance: (await this.wallet.balances(userId, client)).zer,
         };
       }
 
@@ -235,7 +235,7 @@ export class IapService {
           evidence: { ...signals, transactionId: verified.transactionId, priorHold: alreadyHeld },
         });
         await client.query('COMMIT');
-        return { granted: false, duplicate: false, held: true, zer, balance: (await this.wallet.balances(userId)).zer };
+        return { granted: false, duplicate: false, held: true, zer, balance: (await this.wallet.balances(userId, client)).zer };
       }
 
       const credit = await this.wallet.creditWithin(client, {

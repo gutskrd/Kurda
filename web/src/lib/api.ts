@@ -4,6 +4,8 @@ import { createTokenStorage, type TokenStorage } from './tokenStorage';
 import type { MessageKey } from '../i18n/en';
 import {
   ACCOUNT_HELD,
+  BRIEF_OUTAGE_CODE,
+  briefOutageWaitMs,
   isMissingRoute,
   isPictureRejection,
   isPlainPath,
@@ -256,7 +258,7 @@ export class ApiClient {
     if (options.body !== undefined) headers['content-type'] = 'application/json';
     if (MUTATING.has(method)) headers['idempotency-key'] = requestId();
 
-    const attempt = async (): Promise<ApiResult<T>> => {
+    const ask = async (): Promise<ApiResult<T>> => {
       const tokens = this.storage.get();
       // A credential the caller passed (the suspension screen's appeal token) wins over a stored session.
       const withAuth = tokens && !headers.authorization ? { ...headers, authorization: `Bearer ${tokens.accessToken}` } : headers;
@@ -280,6 +282,16 @@ export class ApiClient {
         return { ok: false, error: { kind: 'network', message: 'network request failed' } satisfies ApiError };
       }
       return this.toResult<T>(res);
+    };
+
+    // What is being read is asked for once more when the server's database was away for a moment.
+    let waited = false;
+    const attempt = async (): Promise<ApiResult<T>> => {
+      const result = await ask();
+      if (method !== 'GET' || waited || result.ok || result.error.code !== BRIEF_OUTAGE_CODE) return result;
+      waited = true;
+      await new Promise((resolve) => setTimeout(resolve, briefOutageWaitMs()));
+      return options.signal?.aborted ? result : ask();
     };
 
     const first = await attempt();

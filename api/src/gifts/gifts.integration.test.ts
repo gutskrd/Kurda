@@ -549,7 +549,7 @@ describe.skipIf(!DATABASE_URL)('gifts in the chat (integration)', () => {
       vi.spyOn(WalletService.prototype, 'balances').mockRejectedValueOnce(new Error('timeout exceeded when trying to connect'));
       const k = key();
       const res = await giftDm(tia, uli, POWER, k);
-      expect(res.statusCode).toBe(500);
+      expect(res.statusCode).toBe(503);
 
       expect(pushedTo(uli.id, 'dm')).toHaveLength(1);
       expect(pushedTo(uli.id, 'gift_received')).toHaveLength(1);

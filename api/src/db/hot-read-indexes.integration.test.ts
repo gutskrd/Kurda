@@ -54,9 +54,14 @@ describe.skipIf(!DATABASE_URL)('indexes for the busiest reads (integration)', ()
     return sent[0]!;
   }
 
-  /** One author with `n` published written posts and `n` pictures, an hour apart, newest last. */
+  /** One author among a thousand adults, with `n` published written posts and `n` pictures, an hour apart, newest last. */
   async function fillWall(client: pg.PoolClient, n: number): Promise<void> {
     await client.query(`INSERT INTO users (email, username) VALUES ('hri_wall_' || $1 || '@it.kurda.app', 'hri_wall_' || $1)`, [suffix]);
+    await client.query(
+      `INSERT INTO users (email, username, birth_year, birth_month)
+       SELECT 'hri_crowd_' || $1 || '_' || g || '@it.kurda.app', 'hri_c_' || $1 || '_' || g, 1990, 1 FROM generate_series(1, 1000) g`,
+      [suffix],
+    );
     await client.query(
       `INSERT INTO library_posts (author_id, author_role, type, title, body, status, published_at, created_at)
        SELECT u.id, 'user', 'poem', 'Helbest', repeat('peyv ', 60), 'published', now() - g * interval '1 hour', now() - g * interval '1 hour'

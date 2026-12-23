@@ -4,12 +4,21 @@ Not built yet. This is the plan for when one Postgres primary stops being enough
 (dictionary, leaderboards, profiles).
 
 ## Connections today
-Each API instance holds two pools, its own and the job worker's that runs inside it, each up to `DATABASE_POOL_MAX`
-connections (10 unless set), plus one listening connection for the session cache: 21 at most, and twice that while a
-deploy overlaps the old instance with the new. Every connection names its role (`hevalo-api`, `hevalo-worker`,
-`hevalo-listener`), so `SELECT application_name, state, count(*) FROM pg_stat_activity GROUP BY 1, 2` shows who holds
-what. Raise `DATABASE_POOL_MAX` together with the database plan, keeping both pools, the overlap and a few spare under
-the plan's connection limit.
+Each API instance holds two pools plus one listening connection for the session cache: its own, up to `DATABASE_POOL_MAX`
+connections (5 unless set, 3 of them kept open), and the job worker's that runs inside it, up to 2. That is 8 at most, and
+16 while a deploy overlaps the old instance with the new.
+
+The limit is the database's memory, not its connection count. Measured after every page had been opened, one connection
+takes 6 to 17 MB of its own on top of the shared cache, since Postgres remembers each table and query a connection has
+used until it closes. A 256 MB database has run out at 19 of them, and Postgres then drops every connection and restarts
+itself. The new instance's connections are still small during a deploy, so 16 fit, but with little to spare. So connections
+are replaced after an hour, and `DATABASE_POOL_MAX` is raised only together with the database plan: about 10 for 1 GB.
+
+Every connection names its role (`hevalo-api`, `hevalo-worker`, `hevalo-listener`), so
+`SELECT application_name, state, count(*) FROM pg_stat_activity GROUP BY 1, 2` shows who holds what.
+
+While the database is away, the API stays up and answers 503 `BRIEF_OUTAGE` with a Retry-After, and the apps ask once
+more for whatever they were reading (`shared/src/brief-outage.ts`).
 
 ## Connection pooling
 Put a transaction-mode pooler in front of the primary and each replica and point the connection URLs at it, so the

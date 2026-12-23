@@ -227,6 +227,32 @@ describe('ApiClient', () => {
     expect(onMaintenance).not.toHaveBeenCalled();
   });
 
+  // The database away for a moment: a read waits and asks again, once; a write is never sent twice.
+  it('asks again for what it was reading after a short outage', async () => {
+    vi.useFakeTimers();
+    try {
+      const outage = () => jsonResponse(503, { code: 'BRIEF_OUTAGE', message: 'back in a moment' });
+      const fetchMock = vi.fn(async () => outage()).mockImplementationOnce(async () => outage()).mockImplementationOnce(async () => jsonResponse(200, { items: [] }));
+      vi.stubGlobal('fetch', fetchMock);
+      const client = new ApiClient('https://api.test', createTokenStorage(), () => {});
+      const read = client.get('/feed');
+      await vi.advanceTimersByTimeAsync(1_900);
+      expect(fetchMock).toHaveBeenCalledTimes(1);
+      await vi.advanceTimersByTimeAsync(2_200);
+      expect(await read).toEqual({ ok: true, data: { items: [] } });
+
+      const still = client.get('/feed');
+      await vi.advanceTimersByTimeAsync(10_000);
+      expect(await still).toMatchObject({ ok: false, error: { kind: 'server', status: 503 } });
+      expect(fetchMock).toHaveBeenCalledTimes(4);
+
+      expect(await client.post('/feed/posts', { body: 'hi' })).toMatchObject({ ok: false });
+      expect(fetchMock).toHaveBeenCalledTimes(5);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it('never passes on a picture that is not https', async () => {
     const maintenance = { title: null, message: null, pictureUrl: 'http://cdn.test/a.png', since: '2026-10-27T08:00:00.000Z', backBy: null };
     vi.stubGlobal('fetch', vi.fn(async () => jsonResponse(503, { code: 'MAINTENANCE', message: 'offline', maintenance })));

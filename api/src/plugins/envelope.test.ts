@@ -3,7 +3,7 @@ import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
 import { buildApp } from '../app.js';
 import { loadConfig } from '../config/env.js';
-import { AppError, databaseClientError, DEFAULT_RETRY_AFTER_SEC } from './errors.js';
+import { AppError, databaseClientError, DEFAULT_RETRY_AFTER_SEC, isDatabaseAway } from './errors.js';
 import { cleanRequestPart, MAX_JSON_DEPTH } from './validation.js';
 
 let app: FastifyInstance;
@@ -327,5 +327,29 @@ describe('database refusals', () => {
     expect(databaseClientError(Object.assign(new Error('write EPIPE'), { code: 'EPIPE' }))).toBeNull();
     expect(databaseClientError(new Error('plain'))).toBeNull();
     expect(databaseClientError(null)).toBeNull();
+  });
+
+  it('answers a database that is away for a moment with 503 and when to come back, naming nothing', async () => {
+    const a = testApp();
+    a.get('/away', async () => {
+      throw pgError('57P03', 'the database system is in recovery mode');
+    });
+    const res = await a.inject({ method: 'GET', url: '/away' });
+    expect(res.statusCode).toBe(503);
+    expect(res.headers['retry-after']).toBe('2');
+    expect(res.json()).toMatchObject({ code: 'BRIEF_OUTAGE', requestId: expect.any(String) });
+    expect(res.body).not.toContain('recovery');
+  });
+
+  it('knows a lost or full database from a failure that would only come back', () => {
+    for (const code of ['57P01', '57P02', '57P03', '53300', '08006']) expect(isDatabaseAway(pgError(code, 'gone'))).toBe(true);
+    expect(isDatabaseAway(Object.assign(new Error('connect ECONNREFUSED'), { code: 'ECONNREFUSED' }))).toBe(true);
+    for (const message of ['Connection terminated unexpectedly', 'Connection terminated due to connection timeout', 'timeout exceeded when trying to connect']) {
+      expect(isDatabaseAway(new Error(message))).toBe(true);
+    }
+    // a statement stopped for taking too long would take as long again
+    for (const err of [pgError('57014', 'canceling statement due to statement timeout'), pgError('42P01', 'relation "nope" does not exist'), new Error('plain'), null]) {
+      expect(isDatabaseAway(err)).toBe(false);
+    }
   });
 });

@@ -17,10 +17,10 @@ const envSchema = z.object({
     .regex(/^postgres(ql)?:\/\//, 'must be a postgres:// connection URL')
     .optional(),
   /**
-   * Connections each pool may hold at once (the API's and the job worker's). Raise it with the database plan: two pools
-   * per instance, twice that while a deploy overlaps, and a few more must fit under the plan's connection limit.
+   * Connections the API's pool may hold at once; the background pools hold fewer (db/pool.ts). Raise it with the database
+   * plan: each connection takes 6 to 17 MB of the database's memory, and a deploy holds two servers' worth for a minute.
    */
-  DATABASE_POOL_MAX: z.coerce.number().int().min(2).max(50).default(10),
+  DATABASE_POOL_MAX: z.coerce.number().int().min(2).max(50).default(5),
   /** Optional; without it caching is a no-op and /health reports not_configured. */
   REDIS_URL: z
     .string()

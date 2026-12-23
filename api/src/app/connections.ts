@@ -26,8 +26,8 @@ export function connectDatabase(app: FastifyInstance, config: AppConfig, health:
     health.register('db', notConfigured('DATABASE_URL not set'));
     return;
   }
-  // Four kept open: enough for a page's first requests to skip the handshake, few enough for a small database.
-  const pool = createPool(config, { warm: 4, onIdleError: (err) => app.log.warn({ err }, 'an idle database connection was dropped') });
+  // Three kept open: enough for a page's first requests to skip the handshake, few enough for a small database.
+  const pool = createPool(config, { warm: 3, onIdleError: (err) => app.log.warn({ err }, 'an idle database connection was dropped') });
   app.decorate('db', pool);
   // Not under test, where many apps share one database and would use up its connections.
   if (config.NODE_ENV !== 'test') {
