@@ -62,7 +62,9 @@ jobs:
         run: |
           for _ in $(seq 120); do [ -f "$RUNNER_TEMP/look-db.ready" ] && exit 0; sleep 5; done
           cat "$RUNNER_TEMP/look-server.log"; tail -50 "$RUNNER_TEMP/look-db-server.log"; exit 1
+      # Its own limit, so a walk that hangs still leaves its pictures.
       - run: mobile/look/walk.sh
+        timeout-minutes: 45
       - if: always()
         run: cp "$RUNNER_TEMP"/look-*.log .look/out/ || true
       - if: always()

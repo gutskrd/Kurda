@@ -32,7 +32,7 @@ for flow in "$look"/flows/*.yaml; do
   xcrun simctl io "$phone" recordVideo --codec h264 --force "$name.mp4" >/dev/null 2>&1 &
   film=$!
   echo "$(date +%T) $name"
-  within 420 maestro --device "$phone" test -e PASSWORD="$LOOK_PASSWORD" "$flow" >"$name.log" 2>&1 || { failed=1; echo "failed: $name"; tail -25 "$name.log"; }
+  within 240 maestro --device "$phone" test -e PASSWORD="$LOOK_PASSWORD" "$flow" >"$name.log" 2>&1 || { failed=1; echo "failed: $name"; tail -25 "$name.log"; }
   xcrun simctl io "$phone" screenshot "$name-end.png" >/dev/null 2>&1
   kill -INT "$film"
   { sleep 20; kill -KILL "$film"; } 2>/dev/null & clock=$!
