@@ -144,6 +144,13 @@ describe('RaceScreen', () => {
     expect(reportGameFinished).toHaveBeenCalledWith({ moment: 'personal_best', gaveUp: false });
   });
 
+  it('shows the run to beat after a race that did not beat it', async () => {
+    await startRaceWith({ 'POST /race': ok(game()), [FINISH]: ok(result({ best: { wpm: 48.04, accuracy: 0.97 } })) });
+    typeKeys('ez ji welat');
+    expect(await screen.findByText('Your best: 48.0 · 97%')).toBeTruthy();
+    expect(screen.queryByText('Personal best!')).toBeNull();
+  });
+
   it('gives the result as speed, accuracy and time, with one quiet line about XP and no XP figure', async () => {
     await startRaceWith({ 'POST /race': ok(game()), [FINISH]: ok(result()) });
     typeKeys('ez ji welat');

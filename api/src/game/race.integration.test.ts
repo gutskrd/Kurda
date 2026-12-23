@@ -300,14 +300,20 @@ describe.skipIf(!DATABASE_URL)('typing race (integration)', () => {
     await typedFor(first.id, 30);
     const one = (await call('POST', `/race/${first.id}/finish`, playerToken, { typed: TEXT })).json();
     expect(one.personalBest).toBe(false);
+    expect(one.best).toBeNull();
 
     const faster = await race({ length: 3, accentMode: 'hidden' });
     await typedFor(faster.id, 15);
-    expect((await call('POST', `/race/${faster.id}/finish`, playerToken, { typed: TEXT })).json().personalBest).toBe(true);
+    const quick = (await call('POST', `/race/${faster.id}/finish`, playerToken, { typed: TEXT })).json();
+    expect(quick.personalBest).toBe(true);
+    expect(quick.best).toEqual({ wpm: one.wpm, accuracy: one.accuracy });
 
     const slower = await race({ length: 3, accentMode: 'hidden' });
     await typedFor(slower.id, 40);
-    expect((await call('POST', `/race/${slower.id}/finish`, playerToken, { typed: TEXT })).json().personalBest).toBe(false);
+    const slow = (await call('POST', `/race/${slower.id}/finish`, playerToken, { typed: TEXT })).json();
+    expect(slow.personalBest).toBe(false);
+    // the run still to beat is the fast one
+    expect(slow.best).toEqual({ wpm: quick.wpm, accuracy: quick.accuracy });
 
     const best = (await call('GET', '/race/best?accentMode=hidden', playerToken)).json();
     expect(best.racesByMode.hidden).toHaveLength(3);

@@ -167,12 +167,13 @@ export class RaceService {
       dialect: game.dialect,
     });
     // the best before this one, in the same mode; read before this one is saved
-    const previous = await this.pool.query<{ best: number | null }>(
-      `SELECT max(score) AS best FROM race_games
-        WHERE user_id = $1 AND accent_mode = $2 AND finished_at IS NOT NULL`,
+    const previous = await this.pool.query<{ score: number; wpm: string; accuracy: string }>(
+      `SELECT score, wpm, accuracy FROM race_games
+        WHERE user_id = $1 AND accent_mode = $2 AND finished_at IS NOT NULL AND score IS NOT NULL
+        ORDER BY score DESC LIMIT 1`,
       [userId, game.accent_mode],
     );
-    const previousBest = previous.rows[0]?.best ?? null;
+    const previousBest = previous.rows[0] ?? null;
 
     // only an unfinished race is finished: two submits at once (a double tap)
     // cannot both be scored, and the loser is told it was already over
@@ -198,7 +199,9 @@ export class RaceService {
         // always nothing; kept for the app versions that still read it
         xpAwarded: 0,
         // a first race beats nothing, so it is not a personal best
-        personalBest: previousBest !== null && score.score > previousBest,
+        personalBest: previousBest !== null && score.score > previousBest.score,
+        // a run worth nothing is not one to beat
+        best: previousBest && previousBest.score > 0 ? { wpm: Number(previousBest.wpm), accuracy: Number(previousBest.accuracy) } : null,
       },
     };
   }

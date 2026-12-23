@@ -491,6 +491,8 @@ function Result({
 }): React.JSX.Element {
   const { colors } = useTheme();
   const { t, locale } = useI18n();
+  // The run to beat, shown after a race that did not beat it.
+  const toBeat = result.personalBest || result.implausible ? null : result.best;
   return (
     <>
       <GlassCard>
@@ -518,6 +520,11 @@ function Result({
             <Figure value={formatNumber(result.accuracy, locale, PERCENT)} label={t('games.race.accuracy')} />
             <Figure value={t('games.party.seconds', { count: formatNumber(result.elapsedMs / 1000, locale, TENTHS) })} label={t('games.race.time')} />
           </View>
+          {toBeat ? (
+            <Text style={[styles.accents, { color: colors.textSecondary }]}>
+              {t('games.best', { score: `${formatNumber(toBeat.wpm, locale, TENTHS)} · ${formatNumber(toBeat.accuracy, locale, PERCENT)}` })}
+            </Text>
+          ) : null}
           {result.accented > 0 && result.accentMode !== 'hidden' ? (
             <Text style={[styles.accents, { color: colors.textSecondary }]}>
               {t('games.race.accents', { right: result.accented - result.accentMisses, total: result.accented })}

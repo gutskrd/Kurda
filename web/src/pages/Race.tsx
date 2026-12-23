@@ -20,7 +20,7 @@ import { Button } from '../components/Button';
 import { Modal } from '../components/Modal';
 import { GearIcon } from '../components/icons';
 import { useTypeOnly } from '../components/typeOnly';
-import { useDigits, useI18n, useT } from '../i18n/I18nProvider';
+import { useI18n, useT } from '../i18n/I18nProvider';
 import type { MessageKey } from '../i18n/en';
 import { KeyBar } from '../keyboard/KeyBar';
 import { KeyboardGuide } from '../keyboard/KeyboardGuide';
@@ -76,9 +76,9 @@ function raceError(err: ApiError, t: (key: MessageKey) => string): string {
 export function Race(): React.JSX.Element {
   const { client } = useAuth();
   const t = useT();
-  const digits = useDigits();
   const { locale } = useI18n();
   const oneDecimal = (n: number): string => numberText(n, locale, { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+  const percent = (n: number): string => numberText(n, locale, { style: 'percent' });
   const [prefs, setPrefs] = useKeyboardPrefs();
   const ids = useId();
   // Where the game's card lands from the Games page: its cover, large, before a race starts.
@@ -92,6 +92,8 @@ export function Race(): React.JSX.Element {
   const [game, setGame] = useState<RaceGameView | null>(null);
   const [typed, setTyped] = useState('');
   const [result, setResult] = useState<RaceResultView | null>(null);
+  // The run to beat, shown after a race that did not beat it.
+  const toBeat = result && !result.personalBest && !result.implausible ? result.best : null;
   const [startError, setStartError] = useState<string | null>(null);
   // A failed finish; `closed` when the server already ended that race.
   const [finishError, setFinishError] = useState<{ message: string; closed: boolean } | null>(null);
@@ -471,9 +473,10 @@ export function Race(): React.JSX.Element {
               {result.implausible && <p className="race-refused">{t('games.race.refused')}</p>}
               <div className="race-figures">
                 <Figure value={oneDecimal(result.wpm)} label={t('games.race.wpm')} />
-                <Figure value={digits(`${Math.round(result.accuracy * 100)}%`)} label={t('games.race.accuracy')} />
-                <Figure value={(result.elapsedMs / 1000).toFixed(1) + 's'} label={t('games.race.time')} />
+                <Figure value={percent(result.accuracy)} label={t('games.race.accuracy')} />
+                <Figure value={t('games.party.seconds', { count: oneDecimal(result.elapsedMs / 1000) })} label={t('games.race.time')} />
               </div>
+              {toBeat && <p className="race-best">{t('games.best', { score: `${oneDecimal(toBeat.wpm)} · ${percent(toBeat.accuracy)}` })}</p>}
               {/* A solo race earns no XP, so none is shown, and one line says where XP is earned. */}
               <p className="gs-alone">{t('games.noXpAlone')}</p>
               {result.accentMode !== 'hidden' && result.accented > 0 && (
