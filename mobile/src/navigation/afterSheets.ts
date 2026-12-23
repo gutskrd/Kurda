@@ -1,10 +1,11 @@
 import type { NavigationAction } from '@react-navigation/native';
-import { sheetIsUp, whenClear } from '../theme/sheetLeaving';
+import { closeSheets, sheetIsUp, whenClear } from '../theme/sheetLeaving';
 import { OVER_APP } from './stackOptions';
 
 /**
  * A page that covers the whole screen, shown or taken away while a sheet is still sliding off, is dropped by an iPhone,
  * and every full page after it with it. So such a step waits for the sheet, and any step after it waits behind it.
+ * Any other page opens under a sheet, where nobody would see it, so the sheet makes way.
  */
 
 interface Stack {
@@ -21,6 +22,8 @@ const sameFullPages = (a: Stack, b: Stack): boolean => {
   const [was, now] = [fullPages(a), fullPages(b)];
   return was.length === now.length && was.every((key, i) => key === now[i]);
 };
+
+const front = (state: Stack): string | undefined => state.routes[state.routes.length - 1]?.key;
 
 let dispatch: ((action: NavigationAction) => void) | null = null;
 let held: NavigationAction[] = [];
@@ -46,7 +49,11 @@ export function carryOnWith(take: ((action: NavigationAction) => void) | null): 
 export function afterSheets<State extends Stack, Next extends Stack>(state: State, action: NavigationAction, next: Next | null): Next | State | null {
   if (letting || !dispatch || next === null || (next as Stack) === state) return next;
   if (held.length === 0) {
-    if (!sheetIsUp() || sameFullPages(state, next)) return next;
+    if (!sheetIsUp()) return next;
+    if (sameFullPages(state, next)) {
+      if (front(state) !== front(next)) closeSheets();
+      return next;
+    }
     whenClear(letGo);
   }
   held.push(action);

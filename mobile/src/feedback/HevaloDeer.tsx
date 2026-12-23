@@ -7,6 +7,7 @@ import MASCOT from '../../assets/mascot-deer.png';
 import { useReducedMotion } from '../a11y/useReducedMotion';
 import { useMotionAlive } from '../a11y/useMotionAlive';
 import { typography } from '../theme/tokens';
+import { shareOrigin, type Origin } from '../theme/turnPoint';
 
 /**
  * Hevalo the deer from the app icon, holding up a wooden board: the rating board with five stars, or a sign with
@@ -23,7 +24,7 @@ const VB_W = DEER_VIEW.w;
 const VB_H = DEER_VIEW.h;
 
 /** A view's transform origin for a point in the frame, as percentages. */
-const originOf = (p: { x: number; y: number }): string => `${(p.x / VB_W) * 100}% ${(p.y / VB_H) * 100}%`;
+const originOf = (p: { x: number; y: number }): Origin => shareOrigin(p.x / VB_W, p.y / VB_H);
 
 export type DeerBoard = { kind: 'stars'; stars: number } | { kind: 'letters'; letters: string };
 

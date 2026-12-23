@@ -12,6 +12,7 @@ import {
 } from '@kurda/shared';
 import { useReducedMotion } from '../a11y/useReducedMotion';
 import { haptic } from '../feedback/haptics';
+import { pointOrigin } from '../theme/turnPoint';
 
 type Motion = Animated.WithAnimatedObject<ViewStyle>;
 
@@ -67,7 +68,7 @@ export function VaultDoor({ state, size, play = false, testID }: { state: 'locke
       top: box.y * unit,
       width: box.w * unit,
       height: box.h * unit,
-      transformOrigin: `${(px - box.x) * unit}px ${(py - box.y) * unit}px`,
+      transformOrigin: pointOrigin((px - box.x) * unit, (py - box.y) * unit),
     };
     const xml = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${box.x} ${box.y} ${box.w} ${box.h}">${markup}</svg>`;
     return (

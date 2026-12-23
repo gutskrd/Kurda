@@ -73,6 +73,20 @@ describe('a full page and a sheet on its way out', () => {
     expect(names()).toEqual(['Tabs', 'Shop']);
   });
 
+  it('sends a standing sheet away for a page that would open under it, not for one that opens over it', () => {
+    const { go } = stack();
+    const close = vi.fn();
+    const off = sheetOnScreen(close);
+    go(CommonActions.navigate('Compose'));
+    vi.advanceTimersByTime(FRAME);
+    expect(close).not.toHaveBeenCalled();
+    go(StackActions.pop());
+    vi.advanceTimersByTime(FRAME);
+    go(CommonActions.navigate('UserProfile', { userId: 'u1' }));
+    expect(close).toHaveBeenCalledTimes(1);
+    off();
+  });
+
   it('never holds a page that slides in, which the sheet does not stop', () => {
     const { go, names } = stack();
     const off = sheetOnScreen();

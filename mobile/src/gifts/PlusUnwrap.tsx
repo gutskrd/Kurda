@@ -23,6 +23,7 @@ import { playSound } from '../feedback/sounds';
 import { useDirection } from '../reports/direction';
 import { spacing, typography } from '../theme/tokens';
 import { GiftLight } from './GiftLight';
+import { pointOrigin } from '../theme/turnPoint';
 
 /** The stage's side in points, over the art's 120 units. */
 const STAGE = 200;
@@ -182,7 +183,7 @@ export function PlusUnwrapStage({
   const layer = (id: PlusUnwrapPart): React.JSX.Element => {
     const { x, y, w, h } = drawing.layers[id].box;
     const [px, py] = drawing.pivots[id];
-    const place: ViewStyle = { position: 'absolute', left: x * UNIT, top: y * UNIT, width: w * UNIT, height: h * UNIT, transformOrigin: `${(px - x) * UNIT}px ${(py - y) * UNIT}px` };
+    const place: ViewStyle = { position: 'absolute', left: x * UNIT, top: y * UNIT, width: w * UNIT, height: h * UNIT, transformOrigin: pointOrigin((px - x) * UNIT, (py - y) * UNIT) };
     return (
       <Animated.View key={id} style={[place, reduce ? still(stillPose(play, id)) : styleOf(play.tracks[id], clock)]} pointerEvents="none" testID={`plus-unwrap-${id}`}>
         <SvgXml xml={xml[id]} width={w * UNIT} height={h * UNIT} />

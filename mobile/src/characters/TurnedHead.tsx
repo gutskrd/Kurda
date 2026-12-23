@@ -5,6 +5,7 @@ import { characterArt, roundLayer, roundNeck, roundPart, roundPoint, turnStep, t
 import { useDrawingIds } from './drawingIds';
 import { partStyles, type Turn } from './headTurnMotion';
 import type { CharacterLayers } from './layers';
+import { shareOrigin } from '../theme/turnPoint';
 
 /** One drawing in the shared frame, memoised on its markup. */
 const Layer = memo(function Layer({ xml, width, height }: { xml: string; width: number; height: number }) {
@@ -68,7 +69,7 @@ export function TurnedHead({
     const art = characterArt('hevalo');
     const p = art.rig ? roundPoint(art.rig.sniff, step, 'fur') : null;
     const { frame } = layers;
-    return p ? { transformOrigin: `${(((p.x - frame.x) / frame.w) * 100).toFixed(3)}% ${(((p.y - frame.y) / frame.h) * 100).toFixed(3)}%` } : null;
+    return p ? { transformOrigin: shareOrigin((p.x - frame.x) / frame.w, (p.y - frame.y) / frame.h) } : null;
   }, [step, layers]);
   const parts = rig?.faceParts;
   if (!rig || !antlers || !parts) return null;

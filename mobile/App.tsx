@@ -22,9 +22,10 @@ import { AuthProvider, useAuth } from './src/auth/AuthContext';
 import { AccountGateProvider, GuestWall, useAccountGate } from './src/auth/AccountGate';
 import { AUTH_INITIAL_ROUTE, type AuthStackParamList } from './src/navigation/authStack';
 import { legacyTabPath, linkingScreens } from './src/navigation/tabs';
-import { holdLink, launchLinkKeeper, linkHolding, takeHeldLink } from './src/navigation/heldLink';
+import { holdLink, launchLink, launchLinkKeeper, linkHolding, takeHeldLink } from './src/navigation/heldLink';
 import { useRestartOnAccountSwitch } from './src/navigation/accountSwitch';
 import { carryOnWith } from './src/navigation/afterSheets';
+import { tabsAreGone, tabsAreUp, tabsOf, whenTabsUp } from './src/navigation/tabsUp';
 import { firstRunRouter, rootRouter } from './src/navigation/returnTo';
 import { card, heldCard, stackOptions } from './src/navigation/stackOptions';
 import { backFrom } from './src/navigation/pageBack';
@@ -188,6 +189,8 @@ import { ChildCodeScreen } from './src/family/ChildCodeScreen';
 const AuthStack = createNativeStackNavigator<AuthStackParamList>();
 const RootStack = createNativeStackNavigator<RootStackParamList>();
 
+const PREFIXES = [Linking.createURL('/'), 'hevalo://', 'https://hevalo.app'];
+
 /**
  * Where a link opened from outside the app lands. Game route paths come from `inviteRoutePath`, so they always match
  * the invite links the apps share; a mismatch would only show on the recipient's phone. `?id=…` needs no
@@ -200,12 +203,13 @@ const RootStack = createNativeStackNavigator<RootStackParamList>();
  */
 const linking: LinkingOptions<RootStackParamList> = {
   // `hevalo://` is the scheme app.json registers. Do not use `kurda://`: phones never hand it to the app.
-  prefixes: [Linking.createURL('/'), 'hevalo://', 'https://hevalo.app'],
+  prefixes: PREFIXES,
+  getInitialURL: launchLink(Linking.getInitialURL, PREFIXES, (path) => (getStateFromPath(legacyTabPath(path), linking.config)?.routes.length ?? 0) > 1),
   // Old addresses (`hevalo://play`, `hevalo://inbox`, the website's `/app/games`) are rewritten to their current places
   // first (navigation/tabs.ts, `legacyTabPath`).
   getStateFromPath: (path, options) => getStateFromPath(legacyTabPath(path), options),
   config: {
-    // A link that starts the app (a tap on the letter widget) opens its screen over the tabs, so back has somewhere to go.
+    // A link opens its screen over the tabs, so back has somewhere to go.
     initialRouteName: 'Tabs',
     screens: {
       // `?view=games` on Learn arrives as the tab's own param.
@@ -269,19 +273,23 @@ function OpenHeldLink(): null {
   const level = heldRoadDraft()?.level ?? user?.road?.level;
   const knows = level !== undefined && offersJump(level);
   const [skipsAhead] = useState(knows);
-  useEffect(() => {
-    const path = takeHeldLink();
-    const firstLesson = takeFirstLesson();
-    try {
-      if (path) linkTo(legacyTabPath(path));
-      else if (firstLesson) {
-        linkTo('/learn?view=lessons');
-        if (!skipsAhead) linkTo('/app/learn/next');
-      }
-    } catch {
-      // Not a screen this version of the app has.
-    }
-  }, [linkTo, skipsAhead]);
+  useEffect(
+    () =>
+      whenTabsUp(() => {
+        const path = takeHeldLink();
+        const firstLesson = takeFirstLesson();
+        try {
+          if (path) linkTo(legacyTabPath(path));
+          else if (firstLesson) {
+            linkTo('/learn?view=lessons');
+            if (!skipsAhead) linkTo('/app/learn/next');
+          }
+        } catch {
+          // Not a screen this version of the app has.
+        }
+      }),
+    [linkTo, skipsAhead],
+  );
   return null;
 }
 
@@ -391,6 +399,7 @@ function SignedInTabs() {
 function SignedInRoot() {
   const { colors } = useTheme();
   const reduceMotion = useReducedMotion();
+  useEffect(() => tabsAreGone, []);
   // A pushed page, and one whose swipe would leave a game or round under way (navigation/pages.tsx).
   return (
     <RealtimeProvider>
@@ -412,7 +421,7 @@ function SignedInRoot() {
         // Every page recovers on its own from a crash; the tabs have one per tab.
         screenLayout={pageLayout}
       >
-        <RootStack.Screen name="Tabs" component={SignedInTabs} />
+        <RootStack.Screen name="Tabs" component={SignedInTabs} listeners={{ transitionEnd: tabsAreUp }} />
       <RootStack.Screen name="Search" options={card}>
         {({ navigation }) => <SearchScreen onExit={backFrom(navigation)} />}
       </RootStack.Screen>
@@ -1037,6 +1046,7 @@ function Root() {
     return (
       <Entrance>
         <ChildRoot />
+        <OpenHeldLink />
       </Entrance>
     );
   }
@@ -1090,6 +1100,11 @@ function ThemedNavigation() {
   // A phone handed to a child, or given back, opens on the new account's home (navigation/accountSwitch).
   const { user } = useAuth();
   useRestartOnAccountSwitch(user?.id ?? null, () => setOpened((o) => ({ round: o.round + 1, state: { routes: [{ name: 'Tabs' }] } })));
+  const start = tabsOf(opened.state);
+  const pagesWait = start !== opened.state;
+  useEffect(() => {
+    if (pagesWait) return whenTabsUp(() => navigation.resetRoot(opened.state));
+  }, [navigation, opened, pagesWait]);
   // The open screen, for crash reports (the route name only, never its params) and for what is drawn over the stack.
   const onScreen = () => {
     const route = navigation.getCurrentRoute();
@@ -1115,7 +1130,7 @@ function ThemedNavigation() {
     <NavigationContainer
       key={opened.round}
       ref={navigation}
-      initialState={opened.state}
+      initialState={start}
       linking={linking}
       theme={navTheme}
       // The screens mirror themselves in Arabic and Soranî (reports/direction.ts); the stack's slide and swipe back follow.

@@ -39,6 +39,7 @@ import { useReducedMotion } from '../a11y/useReducedMotion';
 import { SpeakingCharacter } from '../characters/SpeakingCharacter';
 import { springTo, timing } from '../theme/animate';
 import { Pressable } from '../theme/Pressable';
+import { pointOrigin, shareOrigin, type Origin } from '../theme/turnPoint';
 
 /**
  * The road's living touches, drawn from @kurda/shared (art/chapter-art.ts, art/path-scenes.ts) as on the website: each
@@ -75,7 +76,7 @@ function useOnce(on: boolean, ms: number, delay = 0, easing?: (t: number) => num
 }
 
 /** How a chapter vignette's moving part moves, from its loop's 0 to 1. */
-function loopStyle(kind: ChapterLoopKind, t: Animated.Value, origin: string): object {
+function loopStyle(kind: ChapterLoopKind, t: Animated.Value, origin: Origin): object {
   const wave = t.interpolate({ inputRange: [0, 0.25, 0.5, 0.75, 1], outputRange: [0, 1, 0, -1, 0] });
   switch (kind) {
     case 'rise':
@@ -124,7 +125,7 @@ export function ChapterArt({ chapter, fill, lip, height, live: shown = true }: {
   const moving = useMemo(() => chapterArtSvg({ chapter: id, part: 'loop', height: box.h * s }), [id, box, s]);
   const live = useMotionAlive() && shown;
   const t = useLoop(live, LOOP_MS[loop.kind]);
-  const origin = `${(((box.px - box.x) / box.w) * 100).toFixed(1)}% ${(((box.py - box.y) / box.h) * 100).toFixed(1)}%`;
+  const origin = shareOrigin((box.px - box.x) / box.w, (box.py - box.y) / box.h);
   return (
     <View style={{ width: CHAPTER_ART.w * s, height }} pointerEvents="none" aria-hidden accessibilityElementsHidden importantForAccessibility="no-hide-descendants" testID={`lp-chapter-art-${id}`}>
       <SvgXml xml={still} width={CHAPTER_ART.w * s} height={height} />
@@ -437,7 +438,7 @@ export function PathScene({
   const gives = (p: string): boolean => p in layout.gives;
   // What gives when tugged or landed on turns about its root at the edge, carrying what hangs from it, before or behind
   // the character alike.
-  const sway = [styles.stage, root ? { transformOrigin: `${root.x}px ${root.y}px` } : null, giving ? { transform: [{ rotate: giving }] } : null];
+  const sway = [styles.stage, root ? { transformOrigin: pointOrigin(root.x, root.y) } : null, giving ? { transform: [{ rotate: giving }] } : null];
   return (
     <View
       style={[styles.scene, { left, top, height: PATH_SCENE_BOX.h + layout.below }, flip ? styles.flipped : null]}
@@ -571,7 +572,7 @@ export function PathChest({ open, dark, size, live, left, top }: { open: boolean
     Animated.sequence([timing(shiver, 1, 90), timing(shiver, -1, 140), timing(shiver, 0.5, 120), timing(shiver, 0, 100)]).start();
   };
   const s = size / PATH_STOP_ART.box;
-  const hinge = `${PATH_CHEST_HINGE.x * s}px ${PATH_CHEST_HINGE.y * s}px`;
+  const hinge = pointOrigin(PATH_CHEST_HINGE.x * s, PATH_CHEST_HINGE.y * s);
   return (
     <Pressable onPress={press} aria-hidden accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={[styles.abs, { left, top, width: size, height: size }]} testID="lp-chest">
       <Animated.View

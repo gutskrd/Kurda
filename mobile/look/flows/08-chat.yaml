@@ -19,3 +19,5 @@ appId: app.hevalo.mobile
 - tapOn: { id: messages-plus }
 - waitForAnimationToEnd: { timeout: 6000 }
 - takeScreenshot: 08-sheet
+- tapOn: { id: messages-ways-close }
+- waitForAnimationToEnd: { timeout: 6000 }

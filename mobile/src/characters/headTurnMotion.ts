@@ -1,5 +1,6 @@
 import { Animated } from 'react-native';
 import { peekParts, type CharacterArt, type CharacterBox, type HeadParts, type PartTurn } from '@kurda/shared';
+import { shareOrigin, type Origin } from '../theme/turnPoint';
 
 /**
  * The antlers and ears of a head turning aside on the phone, as styles driven by one value: `turn`, a share of a full
@@ -20,7 +21,7 @@ export function partStyles(turn: Turn, art: CharacterArt, frame: CharacterBox, u
   const poses = SAMPLES.map((s) => peekParts(art, s));
   const along = (values: number[]) => turn.interpolate({ inputRange: SAMPLES, outputRange: values, extrapolate: 'clamp' });
   const deg = (values: number[]) => turn.interpolate({ inputRange: SAMPLES, outputRange: values.map((v) => `${v.toFixed(3)}deg`), extrapolate: 'clamp' });
-  const at = (x: number, y: number): string => `${(((x - frame.x) / frame.w) * 100).toFixed(3)}% ${(((y - frame.y) / frame.h) * 100).toFixed(3)}%`;
+  const at = (x: number, y: number): Origin => shareOrigin((x - frame.x) / frame.w, (y - frame.y) / frame.h);
   const part = (pick: (pose: HeadParts) => PartTurn) => {
     const root = pick(poses[0]!).root;
     return {

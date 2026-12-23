@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { act, cleanup, render, screen } from '@testing-library/react';
+import { NavigationContext } from '@react-navigation/core';
 const shown = vi.hoisted(() => ({ visible: undefined as boolean | undefined }));
 vi.mock('react-native', () => ({
   Modal: ({ visible, children }: { visible: boolean; children: React.ReactNode }) => {
@@ -33,6 +34,30 @@ describe('a page over the whole screen on an iPhone', () => {
     expect(shown.visible).toBe(false);
     act(off);
     expect(shown.visible).toBe(true);
+  });
+
+  it('closes when another page comes in front of its own', async () => {
+    const left = new Set<() => void>();
+    const page = {
+      addListener: (_: string, listener: () => void) => {
+        left.add(listener);
+        return () => void left.delete(listener);
+      },
+    };
+    const close = vi.fn();
+    const at = (visible: boolean) => (
+      <NavigationContext.Provider value={page as never}>
+        <Modal visible={visible} onRequestClose={close}>
+          Silav
+        </Modal>
+      </NavigationContext.Provider>
+    );
+    const { rerender } = render(at(false));
+    left.forEach((say) => say());
+    expect(close).not.toHaveBeenCalled();
+    rerender(at(true));
+    left.forEach((say) => say());
+    expect(close).toHaveBeenCalledTimes(1);
   });
 
   it('opens over the sheet it stands in, but not while one is leaving', async () => {

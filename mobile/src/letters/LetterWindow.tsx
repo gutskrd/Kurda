@@ -37,6 +37,7 @@ import { useMotionAlive } from '../a11y/useMotionAlive';
 import { useReducedMotion } from '../a11y/useReducedMotion';
 import { radii } from '../theme/tokens';
 import { HIDDEN } from './PaperSheet';
+import { shareOrigin, type Origin } from '../theme/turnPoint';
 
 /**
  * Your window on the letters screen (shared art/letters.ts and letter-sky.ts), matching
@@ -69,15 +70,15 @@ function boxOn(spot: LetterSpot, size: number): { left: number; top: number; sid
 const FEET = { x: LETTER_BIRD_FEET.x / 120, y: LETTER_BIRD_FEET.y / 120 } as const;
 
 /** The feet of a pigeon at a spot, on the window's square; the pigeon and its shadow transform about them. */
-function feetOf(spot: LetterSpot): string {
+function feetOf(spot: LetterSpot): Origin {
   const box = letterSillBox(spot);
-  return `${(box.left + box.size * FEET.x) * 100}% ${(box.top + box.size * FEET.y) * 100}%`;
+  return shareOrigin(box.left + box.size * FEET.x, box.top + box.size * FEET.y);
 }
 
 /** The centre of a spot's square, on the window's square; a flight from it turns about this. */
-function middleOf(spot: LetterSpot): string {
+function middleOf(spot: LetterSpot): Origin {
   const box = letterSillBox(spot);
-  return `${(box.left + box.size / 2) * 100}% ${(box.top + box.size / 2) * 100}%`;
+  return shareOrigin(box.left + box.size / 2, box.top + box.size / 2);
 }
 
 /** When a departing pigeon leaves the sill (and a landing one touches it, run backwards); it stands until then. */
@@ -194,7 +195,7 @@ function Asleep({ bird, spot, size }: { bird: number; spot: LetterSpot; size: nu
   const clock = useRound(alive, 3400);
   const box = letterSillBox(spot);
   const breathe = {
-    transformOrigin: `${(box.left + box.size / 2) * 100}% ${(box.top + box.size * FEET.y) * 100}%`,
+    transformOrigin: shareOrigin(box.left + box.size / 2, box.top + box.size * FEET.y),
     transform: [
       { scaleX: clock.interpolate({ inputRange: [0, 0.5, 1], outputRange: [1, 1.025, 1] }) },
       { scaleY: clock.interpolate({ inputRange: [0, 0.5, 1], outputRange: [1, 1.035, 1] }) },
@@ -240,7 +241,7 @@ function SillLetter({
   const left = box.left + box.side * (FEET.x + at * dir) - side / 2;
   const top = box.top + box.side * FEET.y - side * SILL_LETTER.foot;
   // Lying flat, it is seen a little from above.
-  const lying = { transformOrigin: `50% ${SILL_LETTER.foot * 100}%`, transform: [{ scaleY: 0.62 }, { rotate: '-4deg' }] };
+  const lying = { transformOrigin: shareOrigin(0.5, SILL_LETTER.foot), transform: [{ scaleY: 0.62 }, { rotate: '-4deg' }] };
   return (
     <View style={[{ position: 'absolute', left, top, width: side, height: side }, lying]} pointerEvents="none" testID="letter-on-sill">
       <Animated.View style={[StyleSheet.absoluteFill, { transformOrigin: '50% 62%' }, shadeStyle]}>
@@ -620,7 +621,7 @@ function useHop(spot: LetterSpot, size: number): { spot: LetterSpot; style: Anim
   return {
     spot: place.spot,
     style: {
-      transformOrigin: `${(LETTER_SILL_SPOTS[place.spot].x / 120) * 100}% ${(LETTER_SILL.y / 120) * 100}%`,
+      transformOrigin: shareOrigin(LETTER_SILL_SPOTS[place.spot].x / 120, LETTER_SILL.y / 120),
       transform: [
         { translateX: hop.interpolate({ inputRange: steps, outputRange: [along, along / 2, 0] }) },
         { translateY: hop.interpolate({ inputRange: steps, outputRange: [0, -HOP.rise * size, 0] }) },
@@ -892,7 +893,7 @@ export function LetterWindow({
   });
   // The plant sways about the pot's rim, by the shared sway.
   const plant = {
-    transformOrigin: `${(LETTER_PLANT_SWAY.x / 120) * 100}% ${(LETTER_PLANT_SWAY.y / 120) * 100}%`,
+    transformOrigin: shareOrigin(LETTER_PLANT_SWAY.x / 120, LETTER_PLANT_SWAY.y / 120),
     transform: [{ rotate: sway.interpolate({ inputRange: [0, 1], outputRange: [`${-LETTER_PLANT_SWAY.turn}deg`, `${LETTER_PLANT_SWAY.turn}deg`] }) }],
   };
   const light = { opacity: glow.interpolate({ inputRange: [0, 1], outputRange: [0.7, 1] }) };
