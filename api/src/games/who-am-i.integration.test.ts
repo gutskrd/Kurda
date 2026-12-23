@@ -334,7 +334,10 @@ describe.skipIf(!DATABASE_URL || !REDIS_URL)('Ez kî me? and cards from picked w
       const facts = { alive: true, animal: true, 'four-legs': true, 'can-fly': false, 'made-up-fact': true };
       const made = await call('POST', '/admin/game-content/from-word', editor, { kind: 'identity', dialect: 'kmr', ref: bear.ref, level: 2, category: 'animal', facts });
       expect(made.statusCode, made.body).toBe(201);
-      expect(made.json().payload).toEqual({ word: `${tag}hirç`, meanings: { en: 'bear' }, category: 'animal', facts: { alive: true, animal: true, 'four-legs': true, 'can-fly': false } });
+      expect(made.json().payload).toEqual({ word: `${tag}hirç`, meanings: expect.any(Object), category: 'animal', facts: { alive: true, animal: true, 'four-legs': true, 'can-fly': false } });
+      // the learner's own language, never the word's own Kurdish
+      expect(made.json().payload.meanings).toMatchObject({ en: 'bear', de: 'Bär', ckb: 'ورچ' });
+      expect(made.json().payload.meanings.ku).toBeUndefined();
       const row = made.json();
       expect(row).toMatchObject({ kind: 'identity', status: 'draft', reviewStatus: 'unreviewed', origin: bear.ref, level: 2 });
       const listed = (await call('GET', `/admin/game-content/words?dialect=kmr&q=${tag}`, editor)).json().words as GameWordCandidate[];
