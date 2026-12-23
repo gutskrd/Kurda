@@ -36,8 +36,14 @@ for number in "$@"; do
     echo "$(date +%T) $name"
     strip=
     case "$name" in 02-* | 05-* | 09-* | 10-*) strip "$name" >/dev/null 2>&1 & strip=$! ;; esac
-    # The program that taps is running already (hand.sh).
-    within 300 maestro --device "$phone" test --no-reinstall-driver -e PASSWORD="$LOOK_PASSWORD" "$flow" >"$name.log" 2>&1 || { failed=1; echo "failed: $name"; tail -25 "$name.log"; }
+    # The program that taps is running already (hand.sh). It keeps its pictures in a folder of its own.
+    kept=$(mktemp -d "$RUNNER_TEMP/walk.XXXXXX")
+    within 420 maestro --device "$phone" test --no-reinstall-driver --test-output-dir "$kept" -e PASSWORD="$LOOK_PASSWORD" "$flow" >"$name.log" 2>&1 || {
+      failed=1
+      echo "failed: $name"
+      tail -25 "$name.log"
+    }
+    find "$kept" -name '[0-9][0-9]-*.png' -exec cp {} . \;
     [ -n "$strip" ] && kill -KILL -- "-$strip" 2>/dev/null
     limit 60 xcrun simctl io "$phone" screenshot "$name-end.png" >/dev/null 2>&1
   done

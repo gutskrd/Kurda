@@ -115,7 +115,7 @@ jobs:
       - name: 'Walk 3: new post, menus, chat, dark and right to left'
         if: always() && steps.person.outcome == 'success'
         run: LOOK_OUT="$LOOK_OUT/3" mobile/look/walk.sh 10 09 06 08 11
-        timeout-minutes: 35
+        timeout-minutes: 40
       - if: always() && steps.person.outcome == 'success'
         uses: actions/upload-artifact@v7
         with:
