@@ -25,6 +25,9 @@ const PILL_BUTTON = 46;
 /** How far a pill button's centre sits from where a lone button's does, so the dot stays over the glyph. */
 const PILL_NUDGE = (PILL_BUTTON - MIN_TOUCH_TARGET) / 2;
 
+/** A lone button in the phone's own bar, which adds its own room at the sides: together a disc as wide as it is high. */
+export const BAR_BUTTON = MIN_TOUCH_TARGET - 8;
+
 /** Whether a header button is inside a pill of them: the pill is the shape then, and the button draws none of its own. */
 const InPill = createContext(false);
 
@@ -62,7 +65,7 @@ export function HeaderButton({
       <Icon name={icon} size={GLYPH} color={colors.textPrimary} />
       {dot ? (
         <View
-          style={[styles.dot, grouped && styles.dotInPill, { backgroundColor: colors.primary, borderColor: colors.barFill }]}
+          style={[styles.dot, grouped ? styles.dotInPill : bare && styles.dotInBar, { backgroundColor: colors.primary, borderColor: colors.barFill }]}
           pointerEvents="none"
           testID={testID ? `${testID}-dot` : undefined}
         />
@@ -93,7 +96,7 @@ export function HeaderButton({
       accessibilityLabel={label}
       testID={testID}
       reach="open"
-      style={[styles.button, ...(bare ? [] : glass)]}
+      style={[styles.button, ...(bare ? [styles.inBar] : glass)]}
     >
       {bare ? null : <GlassFill interactive />}
       {marks}
@@ -155,8 +158,10 @@ const styles = StyleSheet.create({
   },
   // The room at each end is in the wider buttons, where a tap on it counts.
   inPill: { width: PILL_BUTTON },
+  inBar: { width: BAR_BUTTON },
   pill: { height: MIN_TOUCH_TARGET, borderRadius: radii.pill, alignItems: 'center' },
   // Over the glyph's top-end corner, ringed in the shape's colour so it reads as sitting on the icon.
   dot: { position: 'absolute', top: 10, end: 10, width: 10, height: 10, borderRadius: radii.pill, borderWidth: 2 },
   dotInPill: { end: 10 + PILL_NUDGE },
+  dotInBar: { end: 10 - (MIN_TOUCH_TARGET - BAR_BUTTON) / 2 },
 });

@@ -1,7 +1,7 @@
 # A sheet whose button opens a full page: the sheet slides away, the page comes up, and the next full page still opens.
 appId: app.hevalo.mobile
 ---
-- openLink: hevalo://
+- openLink: hevalo://home
 - tapOn: { text: Open, optional: true }
 - tapOn: Home
 - waitForAnimationToEnd: { timeout: 6000 }

@@ -8,6 +8,7 @@ import { radii } from '../theme/tokens';
 import { useI18n } from '../i18n/I18nContext';
 import { useDirection } from '../reports/direction';
 import { GlassFill, useGlassShape } from '../theme/LiquidGlass';
+import { BAR_BUTTON } from './HeaderButton';
 import { InSystemBar } from './pageBar';
 
 /**
@@ -43,7 +44,7 @@ export function BackButton({
       accessibilityLabel={label ?? (kind === 'close' ? t('common.close') : t('common.back'))}
       testID={testID}
       reach="open"
-      style={[styles.button, ...(bare ? [] : glass)]}
+      style={[styles.button, ...(bare ? [styles.inBar] : glass)]}
     >
       {bare ? null : <GlassFill interactive />}
       {kind === 'close' ? (
@@ -57,4 +58,5 @@ export function BackButton({
 
 const styles = StyleSheet.create({
   button: { width: MIN_TOUCH_TARGET, height: MIN_TOUCH_TARGET, borderRadius: radii.pill, alignItems: 'center', justifyContent: 'center' },
+  inBar: { width: BAR_BUTTON },
 });

@@ -1,7 +1,7 @@
 # The new post page: pulled away at once while it is empty, held still under the pen, and asking once it has words.
 appId: app.hevalo.mobile
 ---
-- openLink: hevalo://
+- openLink: hevalo://home
 - tapOn: { text: Open, optional: true }
 - tapOn: Home
 - waitForAnimationToEnd: { timeout: 6000 }

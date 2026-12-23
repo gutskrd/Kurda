@@ -121,6 +121,14 @@ describe('the bar over a pushed page on an iPhone', () => {
     expect(setOptions.mock.calls.length - set).toBeLessThanOrEqual(2);
   });
 
+  it('leaves room at the sides of a lone button for the bar’s own glass, so the two make a disc', () => {
+    show(<Stack><ScreenHeader title="Quiz" onBack={vi.fn()} right={<HeaderButton icon="share" label="Share" onPress={vi.fn()} />} /></Stack>);
+    for (const name of ['Back', 'Share']) expect(getComputedStyle(inBar(name)!)).toMatchObject({ width: '36px', height: '44px' });
+    cleanup();
+    show(<HeaderButton icon="share" label="Share" onPress={vi.fn()} />);
+    expect(getComputedStyle(screen.getByRole('button', { name: 'Share' })).width).toBe('44px');
+  });
+
   it('makes a name with a face a way into whoever it names', () => {
     const open = vi.fn();
     show(<Stack><ScreenHeader title="Rojda" titleAvatar={<></>} onTitlePress={open} onBack={backFrom(page)} /></Stack>);

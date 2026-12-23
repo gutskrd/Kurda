@@ -8,7 +8,8 @@ appId: app.hevalo.mobile
 - extendedWaitUntil: { visible: { id: chat-thread }, timeout: 20000 }
 - waitForAnimationToEnd: { timeout: 6000 }
 - takeScreenshot: 08-chat
-- tapOn: Message
+# The text box stands at the foot of the page; an empty one of several lines has no name the tapping tool can see.
+- tapOn: { point: "58%,94%" }
 - waitForAnimationToEnd: { timeout: 6000 }
 - takeScreenshot: 08-keyboard
 - inputText: Silav

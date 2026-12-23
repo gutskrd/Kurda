@@ -1,7 +1,7 @@
 # The wall scrolled fast, then the tab it is on: it has to go back to the top.
 appId: app.hevalo.mobile
 ---
-- openLink: hevalo://
+- openLink: hevalo://home
 - tapOn: Home
 - waitForAnimationToEnd
 - repeat:

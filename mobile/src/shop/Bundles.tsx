@@ -217,7 +217,7 @@ export function BundleRow({
         {t('bundle.heading')}
       </Text>
       <Text style={[styles.sub, dir.text, { color: colors.textSecondary }]}>{t('bundle.subtitle')}</Text>
-      <FadeEdges style={[styles.trackOuter, CARD_ROOM.scroller]}>
+      <FadeEdges style={[styles.trackOuter, CARD_ROOM.scroller]} ground={colors.panel}>
         <ScrollView
           ref={scroller}
           horizontal

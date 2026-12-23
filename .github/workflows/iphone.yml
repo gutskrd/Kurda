@@ -68,7 +68,7 @@ jobs:
         timeout-minutes: 15
       - name: Tap-and-swipe tool
         run: |
-          curl -fsSL https://github.com/mobile-dev-inc/maestro/releases/download/cli-2.14.0/maestro.zip -o "$RUNNER_TEMP/maestro.zip"
+          curl -fsSL --retry 6 --retry-delay 10 --retry-all-errors https://github.com/mobile-dev-inc/maestro/releases/download/cli-2.14.0/maestro.zip -o "$RUNNER_TEMP/maestro.zip"
           unzip -q "$RUNNER_TEMP/maestro.zip" -d "$HOME"
           echo "$HOME/maestro/bin" >> "$GITHUB_PATH"
       - name: The phone
@@ -114,8 +114,8 @@ jobs:
           retention-days: 7
       - name: 'Walk 3: new post, menus, chat, dark and right to left'
         if: always() && steps.person.outcome == 'success'
-        run: LOOK_OUT="$LOOK_OUT/3" mobile/look/walk.sh 10 09 06 08 11
-        timeout-minutes: 40
+        run: LOOK_OUT="$LOOK_OUT/3" mobile/look/walk.sh 10 09 06 08 12 11
+        timeout-minutes: 45
       - if: always() && steps.person.outcome == 'success'
         uses: actions/upload-artifact@v7
         with:
