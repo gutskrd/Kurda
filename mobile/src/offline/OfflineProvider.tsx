@@ -3,6 +3,7 @@
  * are sent as the app opens, as soon as the phone is online again, when the app returns to the front, and after a failed
  * sending once its wait is over. Downloads belong to the account that made them and go at sign-out, when another
  * account signs in, and once Hevalo says membership has ended; the lessons waiting to be sent stay with their account.
+ * Past the end the phone knows, they stay shut until Hevalo has been asked again, since the plan may have renewed.
  */
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { AppState } from 'react-native';
@@ -42,10 +43,10 @@ export function OfflineProvider({ children }: { children: ReactNode }): React.JS
     });
   }, [supported]);
 
-  // Gone at sign-out, for another account, and once /me (never the phone's own copy) says membership has ended.
+  // Gone at sign-out, for another account, and once /me (never the phone's own copy or clock) says membership has ended.
   useEffect(() => {
     if (!supported || !read) return;
-    const ended = userId !== null && !fromPhone && user?.premiumUntil !== undefined && !member;
+    const ended = userId !== null && !fromPhone && user?.premium === false;
     const other = userId !== null && kept !== null && kept.owner !== userId;
     if (status === 'signedOut' || ended || other) {
       if (kept !== null) void removeAll().then(() => setKept(null));
@@ -56,7 +57,7 @@ export function OfflineProvider({ children }: { children: ReactNode }): React.JS
     // The account kept beside its downloads, to open with no connection; refreshed each time Hevalo has said it.
     if (kept && kept.units.length > 0) void keepAccount(user);
     else void forgetAccount();
-  }, [supported, read, status, userId, fromPhone, member, user, kept]);
+  }, [supported, read, status, userId, fromPhone, user, kept]);
 
   // Sending: one round, then a timer for the next one due.
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -173,7 +174,7 @@ export function OfflineProvider({ children }: { children: ReactNode }): React.JS
         const fresh = lessonIds.length === 0 || offlineUpToDate(unit.lessons.map((l) => l.lessonId), lessonIds);
         return fresh ? { kind: 'kept', unit } : { kind: 'outdated', unit };
       },
-      unitOf: (lessonId) => mine.find((u) => u.whole && u.lessons.some((l) => l.lessonId === lessonId)) ?? null,
+      unitOf: (lessonId) => (member ? (mine.find((u) => u.whole && u.lessons.some((l) => l.lessonId === lessonId)) ?? null) : null),
       prepare: (unitId) => client.get<OfflineUnit>(`/offline/units/${encodeURIComponent(unitId)}`),
       download,
       resume,

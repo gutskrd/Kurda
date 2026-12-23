@@ -341,6 +341,29 @@ describe.skipIf(!DATABASE_URL)('the phone checkout (integration)', () => {
     });
   });
 
+  describe('a sweep with one subscription that cannot be kept', () => {
+    it('still ends the others', async () => {
+      const [stuck, ended] = [await learner(), await learner()];
+      const soon = new Date(Date.now() + 10 * 60_000);
+      await iap.redeem(stuck.id, 'apple', plan('stuck', soon), 'app.hevalo.plus.monthly');
+      await iap.redeem(ended.id, 'apple', plan('ended', new Date(soon.getTime() + 60_000)), 'app.hevalo.plus.monthly');
+      await pool.query(`UPDATE plus_subscriptions SET updated_at = now() - interval '1 day' WHERE subscription_key = ANY($1)`, [[`sub_stuck_${suffix}`, `sub_ended_${suffix}`]]);
+      const store: ReceiptVerifier = {
+        verify: () => Promise.reject(new Error('not asked')),
+        refreshSubscription: async (_platform, key): Promise<VerifiedReceipt | null> => {
+          if (key === `sub_ended_${suffix}`) return null;
+          if (key !== `sub_stuck_${suffix}`) throw new Error('not this one');
+          const receipt = await new StubReceiptVerifier().verify('apple', plan('stuck', soon), 'app.hevalo.plus.monthly');
+          return { ...receipt, productId: 'app.hevalo.unknown', subscription: { ...receipt.subscription!, productId: 'app.hevalo.unknown' } };
+        },
+      };
+      const sweeping = new IapService(pool, wallet, store, config, new FraudService(pool, wallet));
+      expect(await sweeping.refreshDue()).toBeGreaterThanOrEqual(1);
+      expect(await until(ended.id)).toBeNull();
+      expect((await until(stuck.id))?.toISOString()).toBe(soon.toISOString());
+    });
+  });
+
   describe('a quiet subscription', () => {
     it('is asked about again every few days mid-period, so a refund whose notice was lost still ends it', async () => {
       const adult = await learner();

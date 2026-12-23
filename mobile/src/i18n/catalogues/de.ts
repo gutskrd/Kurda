@@ -5363,6 +5363,7 @@ export const de: Catalog = {
   'offline.roadAway': 'Dein Weg braucht eine Verbindung. Deine heruntergeladenen Lektionen warten unter Downloads.',
   'offline.needsConnection': 'Diese Lektion braucht eine Verbindung. Versuch es noch mal, wenn du online bist.',
   'offline.damaged': 'Dieser Download ist beschädigt. Lade das Kapitel noch mal herunter, wenn du online bist.',
+  'offline.shut': 'Geh einmal online, damit Hevalo dein Hevalo+ prüfen kann. Danach öffnen sich deine Downloads wieder.',
   'offline.results.title': 'Lektion geschafft',
   'offline.results.score': '{correct} von {total} richtig',
   'offline.results.kept': 'Auf diesem Handy gespeichert. XP, Serie und alles andere kommen dazu, sobald du wieder online bist.',

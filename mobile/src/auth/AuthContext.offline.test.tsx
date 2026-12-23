@@ -157,3 +157,23 @@ describe('restoring a session with no network', () => {
     expect(await storage.get()).toBeNull();
   });
 });
+
+describe('the end of Hevalo+ in an app left open', () => {
+  it('reads the account again just after the end', async () => {
+    net.set(true);
+    const until = new Date(Date.now() + 300).toISOString();
+    let asked = 0;
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url: string) => {
+        if (!String(url).endsWith('/me')) return json(200, {});
+        asked += 1;
+        return json(200, { user: { ...user, premiumUntil: until, premium: asked === 1 } });
+      }),
+    );
+    const { result } = renderHook(() => useAuth(), { wrapper: wrapperWith(memoryStorage({ accessToken: 'a', refreshToken: 'r' })) });
+    await waitFor(() => expect(result.current.user?.premium).toBe(true));
+    await waitFor(() => expect(result.current.user?.premium).toBe(false), { timeout: 4_000 });
+    expect(asked).toBe(2);
+  });
+});

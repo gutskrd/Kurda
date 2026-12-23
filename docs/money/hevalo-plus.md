@@ -312,9 +312,11 @@ with no connection is graded on the phone with the server's own grading and kept
 phone is back online and retried with growing waits. The server grades every answer again against the lesson as it was
 downloaded and is the only judge (`api/src/offline`): it awards everything an online lesson earns, on the day the
 lesson arrives, and a lesson sent twice counts once. A lesson finished more than 14 days before it arrives, or before
-its download, is not counted. Downloads are removed at sign-out and when the membership ends. Children and teens
-download only while their family's limits allow, and their offline minutes count once sent. Non-members see one quiet
-line under the unit they are in, which opens Hevalo+. The website has no downloads.
+its download, is not counted. Downloads are removed at sign-out and once the server says the membership has ended. A
+phone past the last known end of Hevalo+ that has not been online since keeps them shut, not removed, because the plan may
+have renewed; going online once opens or removes them. Children and teens download only while their family's limits
+allow, and their offline minutes count once sent. Non-members see one quiet line under the unit they are in, which opens
+Hevalo+. The website has no downloads.
 
 ## Culture library
 

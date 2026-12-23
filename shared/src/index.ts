@@ -155,6 +155,7 @@ export * from './streak-repair.js';
 export * from './streak-holds.js';
 export * from './stamp-ring.js';
 export * from './plus.js';
+export { atMembershipEnd } from './membership-end.js';
 /** One round a day of each game without Hevalo+: the games, the refusal and the day's view. */
 export * from './daily-play.js';
 /** Zêr: what it is worth in money, and how it is earned. */

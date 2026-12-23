@@ -5350,6 +5350,7 @@ export const tr: Catalog = {
   'offline.roadAway': 'Yolun için bağlantı gerekiyor. İndirdiğin dersler İndirilenler’de seni bekliyor.',
   'offline.needsConnection': 'Bu ders için bağlantı gerekiyor. Çevrimiçi olunca tekrar dene.',
   'offline.damaged': 'Bu indirme bozulmuş. Çevrimiçi olunca bölümü yeniden indir.',
+  'offline.shut': 'İndirdiklerini yeniden açmak için bir kez çevrimiçi ol; Hevalo, Hevalo+ üyeliğini kontrol etsin.',
   'offline.results.title': 'Ders bitti',
   'offline.results.score': '{total} sorudan {correct} doğru',
   'offline.results.kept': 'Bu telefona kaydedildi. XP’n, serin ve diğer her şey yeniden çevrimiçi olunca eklenir.',
