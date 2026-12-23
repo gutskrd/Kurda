@@ -8,6 +8,7 @@ import { useTheme } from '../theme/ThemeProvider';
 import { useDrawnReaction } from './reactions';
 import { SpeakingCharacter, type CharacterReaction } from './SpeakingCharacter';
 import type { PlaybackClock } from './voice';
+import { shareOrigin } from '../theme/turnPoint';
 
 /** How far past the window's top and sides a hop or ear twitch may carry him before he is clipped, as a share of its height. */
 const ROOM = 0.3;
@@ -100,7 +101,7 @@ export function HevaloWindow({
             {
               left: room + figure.left * width,
               top: room + figure.top * size,
-              transformOrigin: `${through.x * 100}% ${through.y * 100}%`,
+              transformOrigin: shareOrigin(through.x, through.y),
               transform: [{ translateY: rise }, { scale: grow }],
             },
           ]}

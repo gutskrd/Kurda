@@ -9,6 +9,7 @@ import { act, cleanup, screen, waitFor } from '@testing-library/react';
 import { HEAD_RIG, PEEK_LEAN, PEEK_PLACE, mapPath } from '@kurda/shared';
 import { renderWithProviders } from '../reports/testing/harness';
 import { patchReactNativeWeb } from '../reports/testing/rnWebPatches';
+import { shareOrigin } from '../theme/turnPoint';
 import { HevaloPeek } from './HevaloPeek';
 
 // The phone's tilt reaches the web build as the browser's orientation; the phone app reads the same tilt from its sensor.
@@ -43,7 +44,7 @@ describe('Hevalo coming through the page', () => {
   it('bursts the tear open from its middle and brings him to rest at full size, his shadow at the foot of its fall', () => {
     patchReactNativeWeb();
     renderWithProviders(<HevaloPeek size={240} />);
-    const at = ({ x, y }: { x: number; y: number }): string => `${(x * 100).toFixed(2)}% ${(y * 100).toFixed(2)}%`;
+    const at = ({ x, y }: { x: number; y: number }): string => `${shareOrigin(x, y).join(' ')}px`;
     for (const id of ['hevalo-peek-back', 'hevalo-peek-front']) {
       expect(screen.getByTestId(id).style.transformOrigin).toBe(at(PEEK_PLACE.tear));
       expect(screen.getByTestId(id).style.transform).toBe('scale(1)');

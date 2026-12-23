@@ -26,6 +26,7 @@ import { renderWithProviders } from '../reports/testing/harness';
 import { patchReactNativeWeb } from '../reports/testing/rnWebPatches';
 import { characterLayers } from './layers';
 import { sameIds } from '../reports/testing/sameIds';
+import { shareOrigin } from '../theme/turnPoint';
 import { HevaloWindow } from './HevaloWindow';
 
 /*
@@ -109,7 +110,7 @@ describe('HevaloWindow', () => {
     expect(springs.asked).toEqual([{ to: 0, kind: 'bouncy', delay: WINDOW_POP.delayMs }]);
     // Growing from the middle of his neck where it comes in over the sill.
     const { through } = WINDOW_PLACE;
-    expect(screen.getByTestId('hevalo-window-figure').style.transformOrigin).toBe(`${through.x * 100}% ${through.y * 100}%`);
+    expect(screen.getByTestId('hevalo-window-figure').style.transformOrigin).toBe(`${shareOrigin(through.x, through.y).join(' ')}px`);
   });
 
   it('has him simply there under Reduce Motion, and when asked not to pop', async () => {

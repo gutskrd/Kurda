@@ -40,6 +40,7 @@ import {
   type ChestTier,
 } from '@kurda/shared';
 import { useMotionAlive } from '../a11y/useMotionAlive';
+import { pointOrigin, type Origin } from '../theme/turnPoint';
 
 /**
  * A quest's chest, drawn as on the web (shared `art/chest.ts`): a chunky hand-painted sandûq of walnut in pewter,
@@ -222,7 +223,7 @@ export function ChestArt({
     : null;
   // The hop: the body crouches, springs and lands about its foot; the shadow stays on the ground and shrinks under it.
   const ats = CHEST_HOP.map((f) => f.at);
-  const foot = `${(CHEST_FOOT[0] - drawing.box.x) * unit}px ${(CHEST_FOOT[1] - drawing.box.y) * unit}px`;
+  const foot = pointOrigin((CHEST_FOOT[0] - drawing.box.x) * unit, (CHEST_FOOT[1] - drawing.box.y) * unit);
   const hopStyle: Animated.WithAnimatedObject<ViewStyle> | null = knocking
     ? { transformOrigin: foot, transform: [{ scaleX: knocked((f) => f.wide) }, { scaleY: knocked((f) => f.tall) }] }
     : hop
@@ -257,7 +258,7 @@ export function ChestArt({
       : waiting
         ? { opacity: 0.5 }
         : null;
-  const hingeOf = (layer: ChestLayer): string => `${(drawing.hinge[0] - layer.box.x) * unit}px ${(drawing.hinge[1] - layer.box.y) * unit}px`;
+  const hingeOf = (layer: ChestLayer): Origin => pointOrigin((drawing.hinge[0] - layer.box.x) * unit, (drawing.hinge[1] - layer.box.y) * unit);
 
   return (
     <View style={[{ width: size, height }, style]} accessibilityElementsHidden importantForAccessibility="no-hide-descendants" testID={testID}>

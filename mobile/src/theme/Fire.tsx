@@ -44,6 +44,7 @@ import SPARK from '../../assets/fire/spark.webp';
 import { useReducedMotion } from '../a11y/useReducedMotion';
 import { useScreenAwake } from '../a11y/useMotionAlive';
 import { useTheme } from './ThemeProvider';
+import { shareOrigin } from './turnPoint';
 
 /**
  * The streak's fire (shared `art/fire.ts`), the same drawing as the website, at its stage (`level`), from cold logs to
@@ -410,7 +411,7 @@ function Grow({
   const { view, unit } = at;
   const [ox, oy] = origin;
   const style = useMemo(
-    () => (motion ? { transformOrigin: `${((ox - view.x) / view.w) * 100}% ${((oy - view.y) / view.h) * 100}%`, ...motionStyle(motion, driver, unit) } : null),
+    () => (motion ? { transformOrigin: shareOrigin((ox - view.x) / view.w, (oy - view.y) / view.h), ...motionStyle(motion, driver, unit) } : null),
     [motion, ox, oy, view, unit, driver],
   );
   if (!style) return <Fragment>{children}</Fragment>;
@@ -444,7 +445,7 @@ function Layer({
   const b = { x: box.x - 1, y: box.y - 1, w: box.w + 2, h: box.h + 2 };
   const style = useMemo(() => {
     if (!origin) return null;
-    const pivot = { transformOrigin: `${((origin[0] - b.x) / b.w) * 100}% ${((origin[1] - b.y) / b.h) * 100}%` };
+    const pivot = { transformOrigin: shareOrigin((origin[0] - b.x) / b.w, (origin[1] - b.y) / b.h) };
     if (clock && motion) return { ...pivot, ...motionStyle(motion, clock, unit) };
     return rest ? { ...pivot, ...poseStyle(rest, unit) } : null;
   }, [clock, motion, rest, origin, b.x, b.y, b.w, b.h, unit]);

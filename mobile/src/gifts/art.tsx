@@ -25,6 +25,7 @@ import {
 } from '@kurda/shared';
 import { useMotionAlive } from '../a11y/useMotionAlive';
 import { useReducedMotion } from '../a11y/useReducedMotion';
+import { pointOrigin } from '../theme/turnPoint';
 
 /**
  * The gift's own art: the wrapped box (shared art/gift-box.ts), drawn and moved as on the website, and the night sky a
@@ -139,7 +140,7 @@ export function GiftBox({
       />
     );
   };
-  const origin = ([x, y]: readonly [number, number]): ViewStyle => ({ transformOrigin: `${x * unit}px ${y * unit}px` });
+  const origin = ([x, y]: readonly [number, number]): ViewStyle => ({ transformOrigin: pointOrigin(x * unit, y * unit) });
 
   return (
     <View
@@ -180,7 +181,7 @@ function Part({
   const xml = useMemo(() => giftBoxLayerSvg(layer), [layer]);
   const { x, y, w, h } = layer.box;
   const [px, py] = drawing.pivots[layer.id];
-  const place: ViewStyle = { position: 'absolute', left: x * unit, top: y * unit, width: w * unit, height: h * unit, transformOrigin: `${(px - x) * unit}px ${(py - y) * unit}px` };
+  const place: ViewStyle = { position: 'absolute', left: x * unit, top: y * unit, width: w * unit, height: h * unit, transformOrigin: pointOrigin((px - x) * unit, (py - y) * unit) };
   return (
     <Animated.View style={[place, style]} pointerEvents="none" testID={testID}>
       <SvgXml xml={xml} width={w * unit} height={h * unit} />

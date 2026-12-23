@@ -55,6 +55,7 @@ import { GardenCritters } from './GardenCritters';
 import { GardenDrift } from './GardenDrift';
 import { lightOn } from './light';
 import { GARDEN_PICTURE_FILES } from './pictureFiles';
+import { shareOrigin, type Origin } from '../theme/turnPoint';
 
 /** A thing the scene draws: where it stands and how it has grown, and its id when it can be tapped. */
 export type SceneThing = GardenSpot & { id?: string; pays?: number };
@@ -546,7 +547,7 @@ export function GardenScene({
       kind: spot.thing.kind,
       from: [spot.thing.u, spot.thing.v],
       grab: [f.x - gx, f.y - gy],
-      hold: [((f.x - spot.box.left) / spot.box.width) * 100, ((f.y - spot.box.top) / spot.box.height) * 100],
+      hold: [(f.x - spot.box.left) / spot.box.width, (f.y - spot.box.top) / spot.box.height],
       rise: LIFT_RISE * spot.box.height * latest.current.k,
     };
     f.lifted = c;
@@ -872,7 +873,7 @@ export function GardenScene({
             style={[
               StyleSheet.absoluteFill,
               {
-                transformOrigin: `${carry.hold[0]}% ${carry.hold[1]}%`,
+                transformOrigin: shareOrigin(carry.hold[0], carry.hold[1]),
                 transform: [
                   { translateY: ghost.lift.interpolate({ inputRange: [0, 1], outputRange: [0, -carry.rise] }) },
                   { rotate: ghost.tilt.interpolate({ inputRange: [-90, 90], outputRange: ['-90deg', '90deg'] }) },
@@ -1373,12 +1374,12 @@ function Shower({ width, height }: { width: number; height: number }): React.JSX
  * Where a laid thing stands in a box of it, as a transform origin, so it grows and swings about its foot; or, for its
  * ground, about the middle of its square.
  */
-function footOf(p: { thing: SceneThing }, box: Placed, view: GardenBox, k: number, middle = false): [string, string] {
+function footOf(p: { thing: SceneThing }, box: Placed, view: GardenBox, k: number, middle = false): Origin {
   const [x, y] = squareMiddle(p.thing.u, p.thing.v);
   const foot = middle ? y : y + (groundOf(p.thing.kind) ? -0.5 : 1.5);
-  const left = box.width === 0 ? 50 : (((x - view.left) * k - box.left) / box.width) * 100;
-  const top = box.height === 0 ? 92 : (((foot - view.top) * k - box.top) / box.height) * 100;
-  return [`${left}%`, `${top}%`];
+  const left = box.width === 0 ? 0.5 : ((x - view.left) * k - box.left) / box.width;
+  const top = box.height === 0 ? 0.92 : ((foot - view.top) * k - box.top) / box.height;
+  return shareOrigin(left, top);
 }
 
 interface Glide {
@@ -1416,7 +1417,7 @@ function glideBack(g: Glide, m: Parameters<Mover['glide']>[0], done?: () => void
 }
 
 /** A shadow or a ground: laid on the grass, gliding with its thing, faded in when the thing is new. */
-function Glider({ register, source, box, hidden, origin }: { register: (m: Mover | null) => void; source: ImageSourcePropType; box: Placed; hidden: boolean; origin: [string, string] }): React.JSX.Element {
+function Glider({ register, source, box, hidden, origin }: { register: (m: Mover | null) => void; source: ImageSourcePropType; box: Placed; hidden: boolean; origin: Origin }): React.JSX.Element {
   const g = useGlide(hidden);
   useLayoutEffect(() => {
     const fade = (delay: number) => {
@@ -1433,7 +1434,7 @@ function Glider({ register, source, box, hidden, origin }: { register: (m: Mover
         box,
         {
           opacity: g.opacity,
-          transformOrigin: `${origin[0]} ${origin[1]}`,
+          transformOrigin: origin,
           transform: [{ translateX: g.tx }, { translateY: g.ty }, { scale: g.r }],
         },
       ]}
@@ -1463,7 +1464,7 @@ function Thing({
   register: (m: Mover | null) => void;
   picture: GardenPictureName;
   box: Placed;
-  origin: [string, string];
+  origin: Origin;
   chosen: boolean;
   springs: boolean;
   drinks: boolean;
@@ -1505,7 +1506,7 @@ function Thing({
     return () => swing.stop();
   }, [lean, period, phase, wind]);
   const skew = lean === 0 ? null : { skewX: wind.interpolate({ inputRange: [-1, 1], outputRange: [`${-lean}deg`, `${lean}deg`] }) };
-  const foot = sway ? { transformOrigin: `${(sway.origin[0] * 100).toFixed(1)}% ${(sway.origin[1] * 100).toFixed(1)}%` } : null;
+  const foot = sway ? { transformOrigin: shareOrigin(sway.origin[0], sway.origin[1]) } : null;
   const shape = { transform: [{ translateY: hop }, { scaleX: wide }, { scaleY: tall }, { scale: grow }, ...(skew ? [skew] : [])] };
 
   /** Pressed flat and springing back: a landing, or a drink. */
@@ -1591,7 +1592,7 @@ function Thing({
         box,
         {
           opacity: g.opacity,
-          transformOrigin: `${origin[0]} ${origin[1]}`,
+          transformOrigin: origin,
           transform: [
             { translateX: g.tx },
             { translateY: g.ty },

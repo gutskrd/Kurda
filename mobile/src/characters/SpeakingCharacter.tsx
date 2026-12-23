@@ -55,6 +55,7 @@ import type { Turn } from './headTurnMotion';
 import { characterLayers, irisesMoved, type CharacterCrop, type Share } from './layers';
 import { TurnedHead, TurnedNeck } from './TurnedHead';
 import type { PlaybackClock } from './voice';
+import { shareOrigin, type Origin } from '../theme/turnPoint';
 
 export { CHARACTER_SIZE, knownVoice, type PlaybackClock } from './voice';
 export type { CharacterReaction } from '@kurda/shared';
@@ -142,7 +143,7 @@ const Layer = memo(function Layer({ xml, width, height }: { xml: string; width: 
   return <SvgXml xml={xml} width={width} height={height} style={styles.layer} />;
 });
 
-const origin = (s: Share): string => `${s.x * 100}% ${s.y * 100}%`;
+const origin = (s: Share): Origin => shareOrigin(s.x, s.y);
 const degrees = (value: Animated.AnimatedInterpolation<number> | Animated.Value | Animated.AnimatedAddition<number>, sign = 1) =>
   value.interpolate({ inputRange: [-TURN_RANGE, TURN_RANGE], outputRange: [`${-sign * TURN_RANGE}deg`, `${sign * TURN_RANGE}deg`] });
 

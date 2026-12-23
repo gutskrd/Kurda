@@ -13,6 +13,7 @@ import {
 } from '@kurda/shared';
 import { useReducedMotion } from '../a11y/useReducedMotion';
 import { useDirection } from '../reports/direction';
+import { pointOrigin } from '../theme/turnPoint';
 
 /**
  * The lesson's hearts and the potion, drawn from the shared art (shared art/hearts.ts) as layers over one frame, as the
@@ -67,7 +68,7 @@ function Layer({ layer, pivot, unit, style, testID }: { layer: HeartArtLayer; pi
     top: y * unit,
     width: w * unit,
     height: h * unit,
-    transformOrigin: `${(pivot[0] - x) * unit}px ${(pivot[1] - y) * unit}px`,
+    transformOrigin: pointOrigin((pivot[0] - x) * unit, (pivot[1] - y) * unit),
   };
   return (
     <Animated.View style={[place, style]} pointerEvents="none" testID={testID}>
@@ -319,7 +320,7 @@ function Flask({ size, level, tipped, corked, rising }: { size: number; level: n
   return (
     <>
       {part('glow')}
-      <Animated.View style={[StyleSheet.absoluteFill, { transformOrigin: `${foot[0] * unit}px ${foot[1] * unit}px` }, tipped]}>
+      <Animated.View style={[StyleSheet.absoluteFill, { transformOrigin: pointOrigin(foot[0] * unit, foot[1] * unit) }, tipped]}>
         {part('back')}
         {part('liquid')}
         {part('bubbles', rising)}
