@@ -43,6 +43,7 @@ import {
 } from './matchApi';
 import { Loading } from '../theme/Loading';
 import { GameArt } from '../games/GameArt';
+import { RoundNote, RoundPlayed, useDailyRound } from '../games/dailyRound';
 import { useDirection } from '../reports/direction';
 import { useCourseDialect } from '../learn/courseDialect';
 import { MissedRhymes, wordDirection, wordLanguage } from '../wordle/WordAnswer';
@@ -118,6 +119,7 @@ function CreateMatch({ onEnter }: { onEnter: (id: string) => void }): React.JSX.
   const dialect = picked && isRhymeOffered(offered, picked) ? picked : openingRhymeDialect(offered, course, locale);
   const canCreate = isRhymeOffered(offered, dialect);
   const choices = offeredRhymeDialects(offered);
+  const round = useDailyRound('rhyme');
   const { friends, recentIds, failed: friendsFailed, retry: retryFriends } = useFriendsToAsk();
   const [asked, setAsked] = useState<string[]>([]);
   const [busy, setBusy] = useState(false);
@@ -134,7 +136,7 @@ function CreateMatch({ onEnter }: { onEnter: (id: string) => void }): React.JSX.
     }
     setBusy(false);
     if (res.ok) onEnter(res.data.id);
-    else setError(res.error.code === 'EMPTY_LEXICON' ? t('games.emptyPool') : describeError(res.error, t));
+    else if (!round.refused(res.error)) setError(res.error.code === 'EMPTY_LEXICON' ? t('games.emptyPool') : describeError(res.error, t));
   };
 
   return (
@@ -144,61 +146,67 @@ function CreateMatch({ onEnter }: { onEnter: (id: string) => void }): React.JSX.
           {/* The game's own cover, as its stamp and the solo round show it. */}
           <GameArt game="rhyme" size={72} />
           <Text style={[styles.blurb, { color: colors.textSecondary }]}>{t('games.rhymeMatch.intro')}</Text>
-          {choices.length > 1 ? (
+          {round.spent ? null : (
             <>
-              <Text style={[styles.label, dir.text, { color: colors.textSecondary }]}>{t('games.dialect')}</Text>
-              <View style={styles.stretch}>
-                <Segmented<Dialect>
-                  options={choices}
-                  value={dialect}
-                  onChange={(d) => {
-                    setPicked(d);
-                    setError(null);
-                  }}
-                  labelOf={(d) => t(dialectNameKey(d))}
-                  groupLabel={t('games.dialect')}
-                  wrap
+              {choices.length > 1 ? (
+                <>
+                  <Text style={[styles.label, dir.text, { color: colors.textSecondary }]}>{t('games.dialect')}</Text>
+                  <View style={styles.stretch}>
+                    <Segmented<Dialect>
+                      options={choices}
+                      value={dialect}
+                      onChange={(d) => {
+                        setPicked(d);
+                        setError(null);
+                      }}
+                      labelOf={(d) => t(dialectNameKey(d))}
+                      groupLabel={t('games.dialect')}
+                      wrap
+                    />
+                  </View>
+                </>
+              ) : null}
+              {/* Who to ask, in the same step, as the website's page has it. */}
+              {canCreate ? (
+                <View style={[styles.stretch, styles.who]}>
+                  <Text style={[styles.label, dir.text, { color: colors.textSecondary }]} accessibilityRole="header">
+                    {t('play.invite.friends')}
+                  </Text>
+                  <FriendPicker
+                    friends={friends}
+                    failed={friendsFailed}
+                    onRetry={retryFriends}
+                    recentIds={recentIds}
+                    picked={asked}
+                    onToggle={(friend) => setAsked((list) => togglePick(list, friend, false, MAX_INVITEES_PER_REQUEST))}
+                    limit={MAX_INVITEES_PER_REQUEST}
+                  />
+                </View>
+              ) : null}
+              {/* A variety with no matches yet says so where Create would be. */}
+              {canCreate ? (
+                <ClayButton
+                  label={t('games.rhymeMatch.create')}
+                  // Working: the button spins and ignores a second press, and screen readers are told what it is doing.
+                  accessibilityLabel={busy ? t('games.creating') : undefined}
+                  busy={busy}
+                  icon="play"
+                  tone="primary"
+                  onPress={() => void create()}
+                  style={styles.stretch}
                 />
-              </View>
+              ) : (
+                <Text style={[styles.blurb, styles.stretch, { color: colors.textSecondary }]} accessibilityLiveRegion="polite">
+                  {t('games.rhyme.notOffered', { dialect: t(dialectNameKey(dialect)) })}
+                </Text>
+              )}
+              {canCreate ? <RoundNote round={round} hosting /> : null}
+              {error ? <Text style={[styles.error, { color: colors.danger }]}>{error}</Text> : null}
             </>
-          ) : null}
-          {/* Who to ask, in the same step, as the website's page has it. */}
-          {canCreate ? (
-            <View style={[styles.stretch, styles.who]}>
-              <Text style={[styles.label, dir.text, { color: colors.textSecondary }]} accessibilityRole="header">
-                {t('play.invite.friends')}
-              </Text>
-              <FriendPicker
-                friends={friends}
-                failed={friendsFailed}
-                onRetry={retryFriends}
-                recentIds={recentIds}
-                picked={asked}
-                onToggle={(friend) => setAsked((list) => togglePick(list, friend, false, MAX_INVITEES_PER_REQUEST))}
-                limit={MAX_INVITEES_PER_REQUEST}
-              />
-            </View>
-          ) : null}
-          {/* A variety with no matches yet says so where Create would be. */}
-          {canCreate ? (
-            <ClayButton
-              label={t('games.rhymeMatch.create')}
-              // Working: the button spins and ignores a second press, and screen readers are told what it is doing.
-              accessibilityLabel={busy ? t('games.creating') : undefined}
-              busy={busy}
-              icon="play"
-              tone="primary"
-              onPress={() => void create()}
-              style={styles.stretch}
-            />
-          ) : (
-            <Text style={[styles.blurb, styles.stretch, { color: colors.textSecondary }]} accessibilityLiveRegion="polite">
-              {t('games.rhyme.notOffered', { dialect: t(dialectNameKey(dialect)) })}
-            </Text>
           )}
-          {error ? <Text style={[styles.error, { color: colors.danger }]}>{error}</Text> : null}
         </View>
       </GlassCard>
+      {round.spent ? <RoundPlayed round={round} /> : null}
 
       {/* A match somebody else made: its code opens it, whichever game it turns out to be. */}
       <JoinCodeCard />

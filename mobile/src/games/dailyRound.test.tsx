@@ -34,7 +34,9 @@ import { RaceScreen } from '../race/RaceScreen';
 import { fail, fakeClient, ok, testAuth } from '../reports/testing/auth';
 import { renderWithProviders } from '../reports/testing/harness';
 import { patchReactNativeWeb } from '../reports/testing/rnWebPatches';
+import { RhymeMatchScreen } from '../rhyme/RhymeMatchScreen';
 import { RhymeTrainingScreen } from '../rhyme/RhymeTrainingScreen';
+import { WordleBattleScreen } from '../wordle/WordleBattleScreen';
 import { WordleScreen } from '../wordle/WordleScreen';
 import { FlightScreen } from './flight/FlightScreen';
 import { MemoryThiefScreen } from './MemoryThiefScreen';
@@ -266,6 +268,23 @@ describe('hosting', () => {
     expect(await screen.findByRole('checkbox', { name: /Berfin/ })).toBeTruthy();
     expect(screen.queryByText(PLAYED)).toBeNull();
     expect(askedAbout('/me/daily-plays')).toBe(0);
+  });
+
+  const pages = [
+    { name: 'Peyvok', game: 'peyvok', open: 'Create battle', path: 'POST /wordle/battles', page: <WordleBattleScreen onExit={none} /> },
+    { name: 'the rhymes', game: 'rhyme', open: 'Create match', path: 'POST /rhyme/matches', page: <RhymeMatchScreen onExit={none} /> },
+  ] as const;
+
+  it.each(pages)('$name’s own page says what hosting costs, and that the round is played once it is', async ({ game, open, path, page }) => {
+    serve({ ...friends, 'GET /me/daily-plays': plays(), [path]: spentNow(game) });
+    renderWithProviders(page);
+    expect(await screen.findByText('This is your free round for today. Everyone you invite joins free.')).toBeTruthy();
+    // Played on another device since: the refusal is the same calm notice, and a friend’s code can still be typed in.
+    fireEvent.click(screen.getByRole('button', { name: open }));
+    expect(await screen.findByText(PLAYED)).toBeTruthy();
+    expect(screen.queryByRole('button', { name: open })).toBeNull();
+    expect(screen.queryByRole('checkbox', { name: /Berfin/ })).toBeNull();
+    expect(screen.getByTestId('join-with-code')).toBeTruthy();
   });
 
   it('the last letter says it once, for both ways to start', async () => {

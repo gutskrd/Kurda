@@ -49,6 +49,7 @@ import {
 } from './battleApi';
 import { Loading } from '../theme/Loading';
 import { GameArt } from '../games/GameArt';
+import { RoundNote, RoundPlayed, useDailyRound } from '../games/dailyRound';
 import { useDirection } from '../reports/direction';
 import { MAX_INVITEES_PER_REQUEST } from '@kurda/shared';
 
@@ -93,6 +94,7 @@ function CreateBattle({ onEnter }: { onEnter: (id: string) => void }): React.JSX
   const { t } = useI18n();
   const dir = useDirection();
   const [difficulty, setDifficulty] = useState<Difficulty>('medium');
+  const round = useDailyRound('peyvok');
   const { friends, recentIds, failed: friendsFailed, retry: retryFriends } = useFriendsToAsk();
   const [asked, setAsked] = useState<string[]>([]);
   const [busy, setBusy] = useState(false);
@@ -109,7 +111,7 @@ function CreateBattle({ onEnter }: { onEnter: (id: string) => void }): React.JSX
     }
     setBusy(false);
     if (res.ok) onEnter(res.data.id);
-    else setError(res.error.code === 'EMPTY_POOL' ? t('games.emptyPool') : describeError(res.error, t));
+    else if (!round.refused(res.error)) setError(res.error.code === 'EMPTY_POOL' ? t('games.emptyPool') : describeError(res.error, t));
   };
 
   return (
@@ -119,42 +121,48 @@ function CreateBattle({ onEnter }: { onEnter: (id: string) => void }): React.JSX
           {/* The game's own cover, as its stamp and the solo game show it. */}
           <GameArt game="peyvok" size={72} />
           <Text style={[styles.blurb, { color: colors.textSecondary }]}>{t('games.battle.intro')}</Text>
-          <View style={styles.stretch}>
-            <Segmented<Difficulty>
-              options={DIFFICULTIES}
-              value={difficulty}
-              onChange={setDifficulty}
-              labelOf={(d) => t(DIFFICULTY_KEY[d])}
-            />
-          </View>
-          {/* Who to ask, in the same step, as the website's page has it. */}
-          <View style={[styles.stretch, styles.who]}>
-            <Text style={[styles.label, dir.text, { color: colors.textSecondary }]} accessibilityRole="header">
-              {t('play.invite.friends')}
-            </Text>
-            <FriendPicker
-              friends={friends}
-              failed={friendsFailed}
-              onRetry={retryFriends}
-              recentIds={recentIds}
-              picked={asked}
-              onToggle={(friend) => setAsked((list) => togglePick(list, friend, false, MAX_INVITEES_PER_REQUEST))}
-              limit={MAX_INVITEES_PER_REQUEST}
-            />
-          </View>
-          <ClayButton
-            label={t('games.battle.create')}
-            // Working: the button spins and ignores a second press, and screen readers are told what it is doing.
-            accessibilityLabel={busy ? t('games.creating') : undefined}
-            busy={busy}
-            icon="play"
-            tone="primary"
-            onPress={() => void create()}
-            style={styles.stretch}
-          />
-          {error ? <Text style={[styles.error, { color: colors.danger }]}>{error}</Text> : null}
+          {round.spent ? null : (
+            <>
+              <View style={styles.stretch}>
+                <Segmented<Difficulty>
+                  options={DIFFICULTIES}
+                  value={difficulty}
+                  onChange={setDifficulty}
+                  labelOf={(d) => t(DIFFICULTY_KEY[d])}
+                />
+              </View>
+              {/* Who to ask, in the same step, as the website's page has it. */}
+              <View style={[styles.stretch, styles.who]}>
+                <Text style={[styles.label, dir.text, { color: colors.textSecondary }]} accessibilityRole="header">
+                  {t('play.invite.friends')}
+                </Text>
+                <FriendPicker
+                  friends={friends}
+                  failed={friendsFailed}
+                  onRetry={retryFriends}
+                  recentIds={recentIds}
+                  picked={asked}
+                  onToggle={(friend) => setAsked((list) => togglePick(list, friend, false, MAX_INVITEES_PER_REQUEST))}
+                  limit={MAX_INVITEES_PER_REQUEST}
+                />
+              </View>
+              <ClayButton
+                label={t('games.battle.create')}
+                // Working: the button spins and ignores a second press, and screen readers are told what it is doing.
+                accessibilityLabel={busy ? t('games.creating') : undefined}
+                busy={busy}
+                icon="play"
+                tone="primary"
+                onPress={() => void create()}
+                style={styles.stretch}
+              />
+              <RoundNote round={round} hosting />
+              {error ? <Text style={[styles.error, { color: colors.danger }]}>{error}</Text> : null}
+            </>
+          )}
         </View>
       </GlassCard>
+      {round.spent ? <RoundPlayed round={round} /> : null}
 
       {/* A battle somebody else made: its code opens it, whichever game it turns out to be. */}
       <JoinCodeCard />
