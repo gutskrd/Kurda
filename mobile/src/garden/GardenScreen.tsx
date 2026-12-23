@@ -1,5 +1,5 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { useNavigation } from '@react-navigation/native';
+import { useCallback, useEffect, useEffectEvent, useMemo, useRef, useState } from 'react';
+import { useNavigation, useScrollToTop } from '@react-navigation/native';
 import { AccessibilityInfo, Image, Platform, ScrollView, StyleSheet, View } from 'react-native';
 import {
   GARDEN_THEME_KINDS,
@@ -42,6 +42,9 @@ import { useI18n } from '../i18n/I18nContext';
 import type { TranslationKey } from '../i18n/translations';
 import type { RootNavigation } from '../navigation/rootStack';
 import { ScreenHeader } from '../navigation/ScreenHeader';
+import { useTabBarInset } from '../navigation/tabBarLayout';
+import { useTabBarScroll } from '../navigation/tabBarScroll';
+import { TabHeader } from '../navigation/TopBar';
 import { AsyncBoundary } from '../net/AsyncBoundary';
 import { useDirection } from '../reports/direction';
 import { Sheet } from '../stories/ui';
@@ -149,9 +152,10 @@ interface Attempt {
  * for Zêr to adults, and the next ring of land opens for gems once enough drops are poured; adults may pay for
  * decorations and paths in Zêr instead. Below the garden stand Xezo's hut, which keeps the shed, Hamo's stall, which is
  * the seed shop, and the old apple tree where Hevalo says what to do next and shows the goals. `seeds` opens the seed
- * shop at once (the Shop's garden row, the first chest).
+ * shop at once (the Shop's garden row, the first chest), then `onSeedsShown` is called so it opens once. The garden is a
+ * tab; `onExit` makes it a page with a way back, as on a child's profile.
  */
-export function GardenScreen({ onExit, seeds = false }: { onExit: () => void; seeds?: boolean }): React.JSX.Element {
+export function GardenScreen({ onExit, seeds = false, onSeedsShown }: { onExit?: () => void; seeds?: boolean; onSeedsShown?: () => void }): React.JSX.Element {
   const navigation = useNavigation<RootNavigation>();
   const { user, client } = useAuth();
   const { colors } = useTheme();
@@ -168,6 +172,15 @@ export function GardenScreen({ onExit, seeds = false }: { onExit: () => void; se
   const [selected, setSelected] = useState<string | null>(null);
   const [moving, setMoving] = useState<string | null>(null);
   const [shop, setShop] = useState(seeds);
+  const seedsShown = useEffectEvent(() => onSeedsShown?.());
+  useEffect(() => {
+    if (!seeds) return;
+    setShop(true);
+    seedsShown();
+  }, [seeds]);
+  const inTab = onExit === undefined;
+  const tabInset = useTabBarInset();
+  const tabScroll = useTabBarScroll();
   const [shed, setShed] = useState(false);
   const [album, setAlbum] = useState(false);
   const [looks, setLooks] = useState(false);
@@ -204,6 +217,7 @@ export function GardenScreen({ onExit, seeds = false }: { onExit: () => void; se
   const flying = useRef(new Set<string>());
   const attempts = useRef(new Map<string, Attempt>());
   const scroller = useRef<ScrollView>(null);
+  useScrollToTop(scroller);
   // The painting is as wide as the page allows, edge to edge on a phone; while paths are laid it shrinks to fit above
   // the tray, so the whole hill can be drawn on without the page scrolling.
   const full = Math.min(width, layout.page);
@@ -747,7 +761,7 @@ export function GardenScreen({ onExit, seeds = false }: { onExit: () => void; se
 
   return (
     <GradientBackground>
-      <ScreenHeader title={name} onBack={onExit} browse />
+      {onExit ? <ScreenHeader title={name} onBack={onExit} browse /> : <TabHeader title={name} />}
       <AsyncBoundary loading={!answer && !error && !missing} error={!answer ? error : null} onRetry={load} skeleton={<Skeleton width="100%" height={full * SCENE_TALL} radius={radii.none} />}>
         {() =>
           missing ? (
@@ -758,7 +772,9 @@ export function GardenScreen({ onExit, seeds = false }: { onExit: () => void; se
                 ref={scroller}
                 style={styles.fill}
                 onLayout={(e) => setRoom(e.nativeEvent.layout.height)}
-                contentContainerStyle={paths ? styles.drawing : styles.content}
+                contentContainerStyle={paths ? styles.drawing : [styles.content, inTab ? { paddingBottom: tabInset } : null]}
+                onScroll={inTab ? tabScroll : undefined}
+                scrollEventThrottle={64}
                 showsVerticalScrollIndicator={false}
                 // The page holds still while a thing is carried, and while paths are drawn, where a finger draws.
                 scrollEnabled={!carrying && !paths}
@@ -978,6 +994,7 @@ export function GardenScreen({ onExit, seeds = false }: { onExit: () => void; se
                     onLay={(pay) => void layPaths(pay)}
                     onCancel={putBack}
                     onDone={endPaths}
+                    foot={inTab ? tabInset : undefined}
                   />
                 </>
               ) : null}

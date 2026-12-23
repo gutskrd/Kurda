@@ -10,7 +10,7 @@ import { AppErrorBoundary } from '../errors/AppErrorBoundary';
 const Tab = createBottomTabNavigator<TabParamList>();
 
 /**
- * The four tabs in the web build, on the app's own bar floating over the page's foot (TabBar.tsx), since a browser has
+ * The tabs in the web build, on the app's own bar floating over the page's foot (TabBar.tsx), since a browser has
  * no system tab bar. A phone uses the system's (TabShell.native.tsx).
  */
 export function TabShell({ screens }: { screens: TabScreens }): React.JSX.Element {

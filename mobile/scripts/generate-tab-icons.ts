@@ -20,7 +20,7 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..')
 const OUT = path.join(ROOT, 'mobile/assets/tabs');
 
 /** Every tab's glyph in outline and solid (navigation/tabs.ts); the Profile tab has no picture of you on a system bar. */
-const GLYPHS: readonly (IconName | HevaloGlyph)[] = ['home', 'home-fill', 'book', 'book-fill', 'send', 'send-fill', 'person', 'person-fill', 'post'];
+const GLYPHS: readonly (IconName | HevaloGlyph)[] = ['home', 'home-fill', 'book', 'book-fill', 'plant', 'plant-fill', 'send', 'send-fill', 'person', 'person-fill'];
 
 /** The picture's side in points: the glyph's 256 box at 30pt puts the glyph itself near the system's own 24. */
 const SIDE = 30;

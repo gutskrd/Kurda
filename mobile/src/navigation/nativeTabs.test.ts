@@ -1,19 +1,18 @@
 import { describe, expect, it } from 'vitest';
-import { nativeTabOptions, postTabOptions, tabOrder } from './nativeTabs';
-import { POST_TAB, TABS, type TabName } from './tabs';
-import { POST_ICON, TAB_ICONS, TAB_ICONS_RTL } from './tabIcons';
-import { LOCALES, TRANSLATIONS } from '../i18n/translations';
+import { nativeTabOptions, tabOrder } from './nativeTabs';
+import { TABS, type TabName } from './tabs';
+import { TAB_ICONS, TAB_ICONS_RTL } from './tabIcons';
 
 const tab = (name: TabName) => TABS.find((t) => t.name === name)!;
 const none = { messages: 0, gifts: 0 };
 
 describe('the system tab bar', () => {
   it('lays the tabs out as the app’s own bar does, mirrored right to left', () => {
-    expect(tabOrder(false).map((t) => t.name)).toEqual(['Home', 'Learn', 'Messages', 'Profile']);
-    expect(tabOrder(true).map((t) => t.name)).toEqual(['Profile', 'Messages', 'Learn', 'Home']);
+    expect(tabOrder(false).map((t) => t.name)).toEqual(['Home', 'Learn', 'Garden', 'Messages', 'Profile']);
+    expect(tabOrder(true).map((t) => t.name)).toEqual(['Profile', 'Messages', 'Garden', 'Learn', 'Home']);
     // Never twice: a platform that mirrors the app mirrors its bar as well.
-    expect(tabOrder(true, true).map((t) => t.name)).toEqual(['Home', 'Learn', 'Messages', 'Profile']);
-    expect(TABS.map((t) => t.name)).toEqual(['Home', 'Learn', 'Messages', 'Profile']);
+    expect(tabOrder(true, true).map((t) => t.name)).toEqual(['Home', 'Learn', 'Garden', 'Messages', 'Profile']);
+    expect(TABS.map((t) => t.name)).toEqual(['Home', 'Learn', 'Garden', 'Messages', 'Profile']);
   });
 
   it('draws every tab with its own glyph, filled while it is the chosen one', () => {
@@ -51,21 +50,5 @@ describe('the system tab bar', () => {
     expect(nativeTabOptions(tab('Profile'), 'Profîl', none, false).tabBarBadge).toBeUndefined();
     expect(nativeTabOptions(tab('Home'), 'Mal', { messages: 5, gifts: 2 }, false).tabBarBadge).toBeUndefined();
     expect(nativeTabOptions(tab('Learn'), 'Fêrbûn', { messages: 5, gifts: 2 }, false).tabBarBadge).toBeUndefined();
-  });
-
-  it('puts a “+” between the tabs that is never chosen, so pressing it opens the composer over the page you were on', () => {
-    const options = postTabOptions('Biweşîne');
-    expect(options.title).toBe('Biweşîne');
-    expect(options.tabBarSelectionEnabled).toBe(false);
-    expect((options.tabBarIcon as () => unknown)()).toEqual({ type: 'image', source: POST_ICON });
-  });
-
-  it('names the “+” in every language, apart from the four tabs', () => {
-    expect(TRANSLATIONS.ku[POST_TAB.labelKey]).toBe('Biweşîne');
-    for (const locale of LOCALES) {
-      const word = TRANSLATIONS[locale][POST_TAB.labelKey];
-      expect(word, locale).toBeTruthy();
-      expect(TABS.map((t) => TRANSLATIONS[locale][t.labelKey]), locale).not.toContain(word);
-    }
   });
 });

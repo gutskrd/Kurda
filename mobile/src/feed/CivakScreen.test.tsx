@@ -91,10 +91,9 @@ describe('Home', () => {
   });
 
   /* Laid out as the website's Home: the page's name and line, the day's slim row, then the wall. */
-  it('leads with its name and line, then the day over the wall, as the website does', async () => {
+  it('leads with its name, then the day over the wall', async () => {
     open({ extra: { [TODAY_PATH]: ok(todayView()), 'GET /me/quests': ok({ date: '2026-11-18', monthDone: 0, waiting: [], quests: [] }) } });
     expect(screen.getByRole('heading', { name: 'Community' })).toBeTruthy();
-    expect(screen.getByText('Stories, poems and pictures from everyone.')).toBeTruthy();
     // Nothing learned yet, ever: the day is only the first lesson's card.
     const card = await screen.findByTestId('first-lesson');
     expect(within(card).getByText('Your first Kurdish lesson')).toBeTruthy();
@@ -115,14 +114,14 @@ describe('Home', () => {
     expect(client.calls.filter((c) => c.path.startsWith('/feed?section=gotin&kind=cirok'))).toHaveLength(1);
   });
 
-  /* The + in the middle of the tab bar is the one way to write, so the header does not offer a second. */
-  it('starts writing from the “What’s new?” row at the top of the wall, with no second way in its header', async () => {
+  it('starts writing from the “What’s new?” row, and opens every way to post from the “+” at the top', async () => {
     open();
     await screen.findByTestId('civak-list');
-    const ways = screen.getAllByRole('button', { name: 'Post something' });
-    expect(ways.map((way) => way.getAttribute('data-testid'))).toEqual(['whats-new']);
-    fireEvent.click(ways[0]!);
+    fireEvent.click(screen.getByTestId('whats-new'));
     expect(navigation.navigate).toHaveBeenCalledWith('Compose', { start: 'write', prompt: 'whatsNew.p1' });
+    fireEvent.click(screen.getByTestId('home-plus'));
+    const ways = within(await screen.findByTestId('post-chooser'));
+    expect(ways.getByRole('button', { name: 'Choose photos' })).toBeTruthy();
   });
 
   /* A new reader's wall is empty because they follow nobody and have written nothing: it offers both, finding people first. */

@@ -161,6 +161,17 @@ describe('a screen under its older name', () => {
   });
 });
 
+describe('a place that is a tab', () => {
+  it('is gone down to by its own name from a page above the tabs, its params kept', () => {
+    const { go, names, top } = stack(ROOT);
+    const tabs = top();
+    go(CommonActions.navigate('Lesson', { lessonId: 'l1' }));
+    go(CommonActions.navigate('Garden', { seeds: true }));
+    expect(names()).toEqual(['Tabs']);
+    expect(top()).toMatchObject({ key: tabs?.key, params: { screen: 'Garden', params: { seeds: true } } });
+  });
+});
+
 describe('the forms before signing in', () => {
   const AUTH = ['Welcome', 'Login', 'Register', 'ForgotPassword'];
 

@@ -355,6 +355,7 @@ const tabScreens: TabScreens = {
       onEditRoadShown={() => setParams({ editRoad: undefined })}
     />
   ),
+  Garden: ({ route, setParams }) => <GardenScreen seeds={route.params?.seeds === true} onSeedsShown={() => setParams({ seeds: undefined })} />,
   Messages: ({ route, setParams }) => <MessagesScreen view={route.params?.view} onViewShown={() => setParams({ view: undefined })} />,
   Profile: () => <ProfileScreen />,
 };
@@ -522,9 +523,6 @@ function SignedInRoot() {
       </RootStack.Screen>
       <RootStack.Screen name="Badges" options={card}>
         {({ navigation }) => <BadgesScreen onExit={backFrom(navigation)} />}
-      </RootStack.Screen>
-      <RootStack.Screen name="Garden" options={card}>
-        {({ route, navigation }) => <GardenScreen seeds={route.params?.seeds === true} onExit={backFrom(navigation)} />}
       </RootStack.Screen>
       {/* One page per friend's garden, as per profile. */}
       <RootStack.Screen name="FriendGarden" options={card} getId={friendGardenRouteId}>

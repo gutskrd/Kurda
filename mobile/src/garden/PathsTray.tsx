@@ -42,6 +42,7 @@ export function PathsTray({
   onLay,
   onCancel,
   onDone,
+  foot,
 }: {
   tool: FloorTool;
   onTool: (tool: FloorTool) => void;
@@ -62,6 +63,8 @@ export function PathsTray({
   onLay: (pay: GardenPay) => void;
   onCancel: () => void;
   onDone: () => void;
+  /** how much room to leave under it, where it stands over the tab bar */
+  foot?: number;
 }): React.JSX.Element {
   const { t } = useI18n();
   const { colors } = useTheme();
@@ -114,7 +117,7 @@ export function PathsTray({
   };
 
   return (
-    <View style={[styles.tray, { backgroundColor: colors.surface, borderTopColor: colors.separator }]} testID="garden-paths">
+    <View style={[styles.tray, { backgroundColor: colors.surface, borderTopColor: colors.separator }, foot === undefined ? null : { paddingBottom: foot }]} testID="garden-paths">
       <Text style={[styles.line, dir.text, { color: colors.textSecondary }]} accessibilityLiveRegion="polite">
         {tool === null ? t('garden.paths.takeUpAbout') : t('garden.paths.hint')}
       </Text>
