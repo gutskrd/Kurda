@@ -202,6 +202,17 @@ describe.skipIf(!DATABASE_URL || !REDIS_URL)('the day’s round of each game (in
     expect(await plays(member)).toMatchObject({ unlimited: true, used: [] });
   });
 
+  it('gives one round a day again from the moment a membership ends', async () => {
+    const member = await register('ended');
+    await makeMember(member);
+    for (let i = 0; i <= FREE_STARTS_PER_DAY; i++) await playPractice(member);
+    await pool.query(`UPDATE users SET premium_until = now() - interval '1 second' WHERE id = $1`, [member.id]);
+    expect(await plays(member)).toMatchObject({ unlimited: false, used: [] });
+    await playPractice(member);
+    expect(await plays(member)).toMatchObject({ unlimited: false, used: ['peyvok'] });
+    expect((await practice(member)).body.code).toBe(DAILY_PLAY_USED);
+  });
+
   it('hands the start back when it fails, however often, and counts a game dealt to one phone at once', async () => {
     const someone = await register('fail');
     const daily = dailyPlayFor(app);
