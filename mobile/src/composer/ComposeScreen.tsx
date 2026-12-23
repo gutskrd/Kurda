@@ -415,8 +415,13 @@ export function ComposeScreen({
    */
   const [headedTo, setHeadedTo] = useState<NavigationAction | null>(null);
   const leaving = useRef(false);
+  // The page sheet is pulled away as any sheet, and one with something in it asks. It stays put while it posts, and while
+  // a finger going down belongs to the camera, the pen or a picture being moved.
+  const pullable = sheet && !cameraUp && !posting && !plane && !dragging && page.scroll.scrollEnabled;
+  useEffect(() => navigation.setOptions({ gestureEnabled: pullable }), [navigation, pullable]);
   usePreventRemove(changed && ready, ({ data }) => {
     if (leaving.current) return navigation.dispatch(data.action);
+    if (sheet && !pullable && data.action.type === 'POP') return;
     setHeadedTo(data.action);
     setClosing(true);
   });

@@ -799,8 +799,8 @@ function SignedInRoot() {
         {({ route, navigation }) => <ProverbRoundScreen dialect={route.params.dialect} mode={route.params.mode} onExit={backFrom(navigation)} />}
       </RootStack.Screen>
       {/*
-       * Writing or editing a post: a page sheet, or the whole screen when it opens on the camera, never swiped down,
-       * since the composer asks before discarding text.
+       * Writing or editing a post: a page sheet, or the whole screen when it opens on the camera. The composer says
+       * itself when it may be pulled down.
        */}
       <RootStack.Screen name="Compose" options={({ route }) => ({ presentation: composePresentation(route.params?.start), gestureEnabled: false })}>
         {({ route, navigation }) => (

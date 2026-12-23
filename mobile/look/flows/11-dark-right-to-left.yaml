@@ -8,19 +8,19 @@ appId: app.hevalo.mobile
 - tapOn: Language.*
 - tapOn: العربية
 - waitForAnimationToEnd: { timeout: 6000 }
-- takeScreenshot: 10-language
+- takeScreenshot: 11-language
 - swipe: { start: "100%,50%", end: "40%,50%", duration: 2500 }
 - waitForAnimationToEnd: { timeout: 6000 }
-- takeScreenshot: 10-back
+- takeScreenshot: 11-back
 - openLink: hevalo://app/shop
 - waitForAnimationToEnd: { timeout: 6000 }
-- takeScreenshot: 10-shop
+- takeScreenshot: 11-shop
 - openLink: hevalo://app/messages
 - extendedWaitUntil: { visible: { id: "conversation-.*" }, timeout: 20000 }
 - tapOn: { id: "conversation-.*", index: 0 }
 - waitForAnimationToEnd: { timeout: 6000 }
-- takeScreenshot: 10-chat
+- takeScreenshot: 11-chat
 - openLink: hevalo://learn
 - tapOn: { id: learn-bar-goal }
 - waitForAnimationToEnd: { timeout: 6000 }
-- takeScreenshot: 10-sheet
+- takeScreenshot: 11-sheet
