@@ -1,0 +1,270 @@
+/**
+ * Roj: what someone shares of their day. The word means both day and sun, so a friend who shared wears the sun's rays
+ * round their picture (art/sun-ring.ts), and the rays set as the twenty-four hours pass. A Roj is a photo, a Rûbirû
+ * (the view and the face in front of it, in one picture) or words on a painted ground, with texts, stickers and the
+ * day's word laid over it as data, so they can be read aloud, checked and shown in each reader's own Kurdish. Friends
+ * see it for a day; its owner may keep it on their profile as a memory. Nobody is told to post, nothing counts who
+ * posts, and no number is public. The rules here are the server's and the app's alike.
+ */
+import { WORD_PICTURES, type WordPictureId } from './art/word-pictures.js';
+import { SUN_RAYS } from './art/sun-ring.js';
+import { MESSAGE_REACTIONS, type MessageReaction } from './chat-reactions.js';
+import { STICKERS, cleanNoteText, type StickerKind } from './letter-paper.js';
+import { isRecord } from './sanitize.js';
+import { WRITING_FONTS, type WritingFont } from './writing-fonts.js';
+
+/** The frame every Roj is laid out in, tall as a phone held upright: positions are in its units, whatever the screen. */
+export const ROJ_W = 1000;
+export const ROJ_H = 1778;
+
+/** How long friends see it. */
+export const ROJ_HOURS = 24;
+/** The most one person shares in a day. */
+export const ROJ_PER_DAY_MAX = 20;
+/** How long a day that has ended stays with its owner, to keep as a memory, before it is deleted. */
+export const ROJ_KEEP_DAYS = 30;
+
+export const ROJ_KINDS = ['photo', 'rubiru', 'words'] as const;
+export type RojKind = (typeof ROJ_KINDS)[number];
+
+/** The painted grounds words stand on. */
+export const ROJ_GROUNDS = ['meadow', 'dawn', 'tea', 'clay', 'sky', 'night'] as const;
+export type RojGround = (typeof ROJ_GROUNDS)[number];
+
+/** What a text is written in, over a picture or a ground. */
+export const ROJ_INKS = ['white', 'black', 'sun', 'leaf', 'rose', 'sea'] as const;
+export type RojInk = (typeof ROJ_INKS)[number];
+
+export const ROJ_TEXTS_MAX = 6;
+export const ROJ_TEXT_MAX = 200;
+export const ROJ_STICKERS_MAX = 12;
+/** Letter height, sticker width and how far either turns, in the frame's units and degrees. */
+export const ROJ_TEXT_SIZES: readonly [min: number, max: number] = [40, 200];
+export const ROJ_STICKER_SIZES: readonly [min: number, max: number] = [120, 640];
+export const ROJ_TURN_MAX = 180;
+
+export interface RojText {
+  text: string;
+  /** its centre */
+  x: number;
+  y: number;
+  size: number;
+  turn: number;
+  font: WritingFont;
+  ink: RojInk;
+  /** on a solid plate, so it reads over any picture */
+  plate: boolean;
+}
+
+export interface RojSticker {
+  kind: StickerKind;
+  x: number;
+  y: number;
+  size: number;
+  turn: number;
+}
+
+/** The day's word, as a small painted card on the picture: tapped, it is said aloud. */
+export interface RojWord {
+  id: WordPictureId;
+  x: number;
+  y: number;
+}
+
+export interface RojLayers {
+  texts: RojText[];
+  stickers: RojSticker[];
+  word: RojWord | null;
+}
+
+export const NO_LAYERS: RojLayers = { texts: [], stickers: [], word: null };
+
+export type RojReaction = MessageReaction;
+export const ROJ_REACTIONS = MESSAGE_REACTIONS;
+
+/** One Roj as its viewer gets it. `picture` is the view and `face` the second picture of a Rûbirû; both null for words. */
+export interface RojItem {
+  id: string;
+  kind: RojKind;
+  picture: string | null;
+  face: string | null;
+  ground: RojGround | null;
+  layers: RojLayers;
+  createdAt: string;
+  expiresAt: string;
+  /** the reader has opened it; always true of their own */
+  seen: boolean;
+  /** the reader's own reaction */
+  reaction: RojReaction | null;
+  /** the owner's own only: a person is checking a picture before friends see it */
+  checking?: boolean;
+  /** the owner's own only: how many friends opened it */
+  seenBy?: number;
+}
+
+export interface RojPerson {
+  id: string;
+  username: string;
+  displayName: string | null;
+  avatarUrl: string | null;
+}
+
+/** One friend's day, their Roj oldest first, as they are played. */
+export interface RojDay {
+  user: RojPerson;
+  items: RojItem[];
+}
+
+/** `GET /roj`: the reader's own day and their friends', in the order the row shows them. */
+export interface RojTray {
+  own: RojItem[];
+  friends: RojDay[];
+}
+
+/**
+ * What `POST /roj` takes: the pictures by the keys their upload answered with (images/upload), the view first and for a
+ * Rûbirû the face, or a ground for words alone.
+ */
+export interface NewRoj {
+  kind: RojKind;
+  pictureKey?: string;
+  faceKey?: string;
+  ground?: RojGround;
+  layers?: RojLayers;
+}
+
+/** One friend who opened a Roj, for its owner (`GET /roj/:id/seen`). */
+export interface RojSeenBy {
+  user: RojPerson;
+  seenAt: string;
+  reaction: RojReaction | null;
+}
+
+/** A memory on a profile: days kept under a name, its first picture the cover. */
+export interface RojMemory {
+  id: string;
+  title: string;
+  cover: Pick<RojItem, 'kind' | 'picture' | 'ground' | 'layers'> | null;
+  count: number;
+}
+
+/** `GET /roj/memories/:id`: a memory opened, played like a day. */
+export interface RojMemoryOpen {
+  memory: RojMemory;
+  user: RojPerson;
+  items: RojItem[];
+}
+
+/** `GET /roj/kept`: the owner's own days that have ended but can still be kept, newest first. */
+export interface RojKept {
+  items: RojItem[];
+  /** pass as `before` for the days before these; null at the end */
+  next: string | null;
+}
+
+/** The Roj a chat message answers. `picture` is null for words alone, and all but the id once it is gone. */
+export interface ChatRoj {
+  id: string;
+  kind: RojKind | null;
+  picture: string | null;
+  ground: RojGround | null;
+  /** it can still be opened by the reader */
+  open: boolean;
+}
+
+/** The most memories on a profile, the most days in one, and how long a name may be. */
+export const ROJ_MEMORIES_MAX = 30;
+export const ROJ_MEMORY_ITEMS_MAX = 50;
+export const ROJ_MEMORY_TITLE_MAX = 24;
+
+/** How many of the sun's rays are still up: all of them as it is shared, the last one until the very end. */
+export function raysUp(createdAt: string | Date, expiresAt: string | Date, now: number = Date.now()): number {
+  const from = new Date(createdAt).getTime();
+  const to = new Date(expiresAt).getTime();
+  if (!(to > from)) return 0;
+  const left = (to - now) / (to - from);
+  return Math.max(0, Math.min(SUN_RAYS, Math.ceil(left * SUN_RAYS)));
+}
+
+/** Where a day opens: at the first one not yet seen, or from the start when all are. */
+export function firstUnseen(items: readonly Pick<RojItem, 'seen'>[]): number {
+  const at = items.findIndex((i) => !i.seen);
+  return at < 0 ? 0 : at;
+}
+
+/** The row's order: whoever has something new first, then the rest, each newest first. */
+export function orderDays(days: readonly RojDay[]): RojDay[] {
+  const newest = (d: RojDay): number => Math.max(0, ...d.items.map((i) => Date.parse(i.createdAt)));
+  const fresh = (d: RojDay): boolean => d.items.some((i) => !i.seen);
+  return [...days].filter((d) => d.items.length > 0).sort((a, b) => Number(fresh(b)) - Number(fresh(a)) || newest(b) - newest(a));
+}
+
+/** How long one stays on the screen: longer with more to read, and never hurried. */
+export function rojMillis(layers: RojLayers, kind: RojKind): number {
+  const letters = layers.texts.reduce((sum, t) => sum + t.text.length, 0);
+  const base = kind === 'rubiru' ? 7000 : 6000;
+  return Math.min(15_000, base + Math.max(0, letters - 40) * 55);
+}
+
+export type RojLayersProblem = 'shape' | 'too-many' | 'text' | 'empty';
+export type RojLayersCheck = { ok: true; value: RojLayers } | { ok: false; problem: RojLayersProblem };
+
+const has = <T extends string>(list: readonly T[], v: unknown): v is T => typeof v === 'string' && (list as readonly string[]).includes(v);
+const clamp = (v: number, lo: number, hi: number): number => Math.max(lo, Math.min(hi, v));
+
+/** A number from outside, rounded to a tenth and held inside its bounds; null when it is no number. */
+function within(v: unknown, lo: number, hi: number): number | null {
+  return typeof v === 'number' && Number.isFinite(v) ? Math.round(clamp(v, lo, hi) * 10) / 10 : null;
+}
+
+/** A text as kept: cleaned like a note, line by line, without empty lines around it. */
+export function cleanRojText(text: string): string {
+  return text.split(/\r\n|\r|\n/).map(cleanNoteText).join('\n').trim();
+}
+
+/**
+ * What lies over a picture, as it came from outside: known fields only, every place inside the frame and every size
+ * inside its bounds. Words alone need something to say, a text or the day's word.
+ */
+export function checkRojLayers(raw: unknown, kind: RojKind): RojLayersCheck {
+  const fail = (problem: RojLayersProblem): RojLayersCheck => ({ ok: false, problem });
+  if (raw !== undefined && raw !== null && !isRecord(raw)) return fail('shape');
+  const { texts: rawTexts = [], stickers: rawStickers = [], word: rawWord = null } = raw ?? {};
+  if (!Array.isArray(rawTexts) || !Array.isArray(rawStickers)) return fail('shape');
+  if (rawTexts.length > ROJ_TEXTS_MAX || rawStickers.length > ROJ_STICKERS_MAX) return fail('too-many');
+
+  const texts: RojText[] = [];
+  for (const t of rawTexts) {
+    if (!isRecord(t) || typeof t.text !== 'string') return fail('shape');
+    const text = cleanRojText(t.text);
+    if (text === '') continue;
+    if ([...text].length > ROJ_TEXT_MAX) return fail('text');
+    const [x, y, size, turn] = [within(t.x, 0, ROJ_W), within(t.y, 0, ROJ_H), within(t.size, ...ROJ_TEXT_SIZES), within(t.turn ?? 0, -ROJ_TURN_MAX, ROJ_TURN_MAX)];
+    if (x === null || y === null || size === null || turn === null || !has(WRITING_FONTS, t.font) || !has(ROJ_INKS, t.ink)) return fail('shape');
+    texts.push({ text, x, y, size, turn, font: t.font, ink: t.ink, plate: t.plate === true });
+  }
+
+  const stickers: RojSticker[] = [];
+  for (const s of rawStickers) {
+    if (!isRecord(s) || !has(STICKERS, s.kind)) return fail('shape');
+    const [x, y, size, turn] = [within(s.x, 0, ROJ_W), within(s.y, 0, ROJ_H), within(s.size, ...ROJ_STICKER_SIZES), within(s.turn ?? 0, -ROJ_TURN_MAX, ROJ_TURN_MAX)];
+    if (x === null || y === null || size === null || turn === null) return fail('shape');
+    stickers.push({ kind: s.kind, x, y, size, turn });
+  }
+
+  let word: RojWord | null = null;
+  if (rawWord !== null) {
+    if (!isRecord(rawWord) || typeof rawWord.id !== 'string' || !Object.prototype.hasOwnProperty.call(WORD_PICTURES, rawWord.id)) return fail('shape');
+    const [x, y] = [within(rawWord.x, 0, ROJ_W), within(rawWord.y, 0, ROJ_H)];
+    if (x === null || y === null) return fail('shape');
+    word = { id: rawWord.id as WordPictureId, x, y };
+  }
+
+  if (kind === 'words' && texts.length === 0 && !word) return fail('empty');
+  return { ok: true, value: { texts, stickers, word } };
+}
+
+/** Everything written on a Roj, for the word filter, a report and a screen reader. */
+export function rojWords(layers: RojLayers): string {
+  return layers.texts.map((t) => t.text).join('\n');
+}

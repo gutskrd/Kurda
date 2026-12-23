@@ -820,6 +820,10 @@ export * from './shop-bundles.js';
 export * from './chat-cards.js';
 /** Reactions on chat messages: the six emoji, one each, and how a message's chips are counted and kept current. */
 export * from './chat-reactions.js';
+/** Roj, what someone shares of their day with friends: its limits, what may lie over a picture, and the sun ring round its owner. */
+export * from './roj.js';
+export * from './day-word.js';
+export { SUN_RAYS, sunRing, type SunRing } from './art/sun-ring.js';
 /** Unread chat counts for the badges, a group's capped, and how a badge writes one. */
 export * from './chat-unread.js';
 /** The Kurdish openers an empty chat offers, and which variety it offers them in. */
