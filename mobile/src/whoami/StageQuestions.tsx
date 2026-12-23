@@ -1,7 +1,7 @@
 /** Who Am I?'s questions: those worth asking first, the deck with its answers, the tiles to guess from, and one question in full. */
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
-import { askedVerdict, meaningIn, type GameDialect, type WhoAmIAsked, type WhoAmIQuestion, type WhoAmITile } from '@kurda/shared';
+import { askedVerdict, meaningShown, type GameDialect, type WhoAmIAsked, type WhoAmIQuestion, type WhoAmITile } from '@kurda/shared';
 import { MIN_TOUCH_TARGET } from '../a11y/a11y';
 import { haptic } from '../feedback/haptics';
 import { useI18n } from '../i18n/I18nContext';
@@ -17,6 +17,7 @@ import { radii, spacing, typography } from '../theme/tokens';
 import { kurdish } from './answerWords';
 import { PAPER, PAPER_EDGE, PAPER_INK, PAPER_SOFT } from './paper';
 import { Stamp } from './StageAnswers';
+import { useReader } from '../games/reader';
 
 // ───────────────────────────────────────────────────────────── the questions and the tiles
 
@@ -33,14 +34,15 @@ export function SuggestedQuestions({
   questions: readonly WhoAmIQuestion[];
   onAsk: (question: string) => void;
 }): React.JSX.Element {
-  const { t, locale } = useI18n();
+  const { t } = useI18n();
+  const reader = useReader();
   const { colors } = useTheme();
   const dir = useDirection();
   return (
     <View style={styles.section}>
       <Text style={[styles.group, dir.text, { color: colors.textSecondary }]}>{t('games.whoAmI.suggested')}</Text>
       {questions.map((q) => {
-        const meaning = meaningIn(q.meanings, locale) ?? q.meanings.en;
+        const meaning = meaningShown(q.meanings, reader) ?? q.meanings.en;
         return (
           <Pressable
             key={q.id}
@@ -99,7 +101,8 @@ export function QuestionDeck({
   /** Asking one, on the reader's turn; null where the list is only to be read. */
   onAsk: ((question: string) => void) | null;
 }): React.JSX.Element {
-  const { t, locale } = useI18n();
+  const { t } = useI18n();
+  const reader = useReader();
   const { colors } = useTheme();
   const dir = useDirection();
   const [open, setOpen] = useState<string | null>(null);
@@ -113,7 +116,7 @@ export function QuestionDeck({
   const row = (q: WhoAmIQuestion): React.JSX.Element => {
     const answer = answers.get(q.id);
     const shown = open === q.id;
-    const meaning = meaningIn(q.meanings, locale) ?? q.meanings.en;
+    const meaning = meaningShown(q.meanings, reader) ?? q.meanings.en;
     return (
       <View key={q.id} style={[styles.question, { flexDirection: dir.row, backgroundColor: answer === undefined ? colors.glassFill : colors.controlTrack }]}>
         {meanings ? (
@@ -186,7 +189,8 @@ export function GuessTiles({
   busy?: boolean;
   onGuess: (tile: string) => void;
 }): React.JSX.Element {
-  const { t, locale } = useI18n();
+  const { t } = useI18n();
+  const reader = useReader();
   const { colors } = useTheme();
   const dir = useDirection();
   const [picked, setPicked] = useState<string | null>(null);
@@ -218,7 +222,7 @@ export function GuessTiles({
               {({ pressed }) => (
                 <View style={[styles.tile, { borderColor: on ? TABLE.go : 'transparent' }, pressed || on ? styles.down : null]}>
                   <Text style={[styles.tileWord, kurdish(dialect), { textDecorationLine: out ? 'line-through' : 'none' }]}>{tile.word}</Text>
-                  {tile.meanings ? <Text style={styles.tileMeaning}>{meaningIn(tile.meanings, locale) ?? tile.meanings.en}</Text> : null}
+                  {tile.meanings ? <Text style={styles.tileMeaning}>{meaningShown(tile.meanings, reader) ?? tile.meanings.en}</Text> : null}
                 </View>
               )}
             </Pressable>
@@ -232,7 +236,8 @@ export function GuessTiles({
 
 /** The tiles as notes to think with, where a guess is said aloud rather than picked: a beginner's on one phone. */
 export function TileNotes({ dialect, tiles }: { dialect: GameDialect; tiles: readonly WhoAmITile[] }): React.JSX.Element {
-  const { t, locale } = useI18n();
+  const { t } = useI18n();
+  const reader = useReader();
   const { colors } = useTheme();
   const dir = useDirection();
   const heading = t('games.whoAmI.oneOfThese');
@@ -247,7 +252,7 @@ export function TileNotes({ dialect, tiles }: { dialect: GameDialect; tiles: rea
           <View key={tile.id} style={[styles.tileNote, { borderColor: colors.textSecondary }]}>
             <Text style={[styles.tileWord, kurdish(dialect), { color: colors.textPrimary }]}>{tile.word}</Text>
             {tile.meanings ? (
-              <Text style={[styles.tileMeaning, { color: colors.textSecondary }]}>{meaningIn(tile.meanings, locale) ?? tile.meanings.en}</Text>
+              <Text style={[styles.tileMeaning, { color: colors.textSecondary }]}>{meaningShown(tile.meanings, reader) ?? tile.meanings.en}</Text>
             ) : null}
           </View>
         ))}
@@ -279,9 +284,10 @@ export function QuestionCard({
   size?: 'regular' | 'large' | 'loud';
   plain?: boolean;
 }): React.JSX.Element {
-  const { t, locale } = useI18n();
+  const { t } = useI18n();
+  const reader = useReader();
   const [open, setOpen] = useState(false);
-  const meaning = meaningIn(question.meanings, locale) ?? question.meanings.en;
+  const meaning = meaningShown(question.meanings, reader) ?? question.meanings.en;
   const written = size === 'loud' ? styles.saidKuLoud : size === 'large' ? styles.saidKuLarge : styles.saidKu;
   const ku = <Text style={[written, kurdish(dialect), { color: ink }]}>{question.ku}</Text>;
   if (plain) {

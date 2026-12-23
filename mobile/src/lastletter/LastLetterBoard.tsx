@@ -5,6 +5,7 @@ import Svg, { Circle } from 'react-native-svg';
 import {
   lastLetterSlip,
   letterDirection,
+  meaningShown,
   type LastLetterBoard,
   type LastLetterChainWord,
   type LastLetterOutcome,
@@ -12,6 +13,7 @@ import {
   type LetterDialect,
   type MultiMoveAnswer,
   type MultiView,
+  type Reader,
 } from '@kurda/shared';
 import type { ApiResult } from '../api/types';
 import { describeError } from '../api/errors';
@@ -27,6 +29,7 @@ import { useShake } from '../theme/animate';
 import { ClayButton } from '../theme/glass';
 import { useTheme } from '../theme/ThemeProvider';
 import { radii, spacing, typography } from '../theme/tokens';
+import { useReader } from '../games/reader';
 
 export type LastLetterView = MultiView<LastLetterBoard | null>;
 
@@ -63,9 +66,9 @@ function scriptLanguage(dialect: LetterDialect): 'ku' | 'ckb' {
   return letterDirection(dialect) === 'rtl' ? 'ckb' : 'ku';
 }
 
-/** A chain word's meaning in the reader's language, falling back to English, then to the single `meaning` older boards have. */
-export function meaningIn(word: Pick<LastLetterChainWord, 'meaning' | 'meanings'>, locale: string): string | null {
-  return word.meanings?.[locale] ?? word.meanings?.en ?? word.meaning ?? null;
+/** What a chain word means to the reader, or the single `meaning` older boards have. */
+export function meaningOf(word: Pick<LastLetterChainWord, 'meaning' | 'meanings'>, reader: Reader): string | null {
+  return meaningShown(word.meanings, reader) ?? word.meaning ?? null;
 }
 
 /**
@@ -84,7 +87,8 @@ export function LastLetterBoardView({
   move: (body: unknown) => Promise<ApiResult<MultiMoveAnswer<LastLetterBoard | null, LastLetterOutcome>>>;
 }): React.JSX.Element | null {
   const { colors } = useTheme();
-  const { t, locale } = useI18n();
+  const { t } = useI18n();
+  const reader = useReader();
   const reduce = useReducedMotion();
   const board = view.board;
   const now = useServerNow(skew, view.status === 'active');
@@ -170,7 +174,7 @@ export function LastLetterBoardView({
           contentContainerStyle={styles.chain}
         >
           {words.map((w, i) => {
-            const meaning = meaningIn(w, locale);
+            const meaning = meaningOf(w, reader);
             return (
             <View key={w.n} style={styles.cardRow}>
               {i > 0 ? <View style={[styles.link, { backgroundColor: colors.gold }]} /> : null}
@@ -243,7 +247,8 @@ export function LastLetterBoardView({
 
 /** Every word of a finished game in play order, with who played it and what it means. */
 export function ChainReview({ board, name }: { board: LastLetterBoard; name: (seat: number) => string }): React.JSX.Element | null {
-  const { t, locale } = useI18n();
+  const { t } = useI18n();
+  const reader = useReader();
   const { colors } = useTheme();
   if (board.chain.length === 0) return null;
   return (
@@ -252,7 +257,7 @@ export function ChainReview({ board, name }: { board: LastLetterBoard; name: (se
         {t('games.lastLetter.review')}
       </Text>
       {board.chain.map((w) => {
-        const meaning = meaningIn(w, locale);
+        const meaning = meaningOf(w, reader);
         return (
           <View key={w.n} accessible accessibilityLabel={[w.word, meaning, name(w.seat)].filter(Boolean).join(', ')} style={[styles.reviewRow, { borderBottomColor: colors.separator }]}>
             <Text style={[styles.reviewWord, scriptStyle(board.dialect), { color: colors.textPrimary }]} accessibilityLanguage={scriptLanguage(board.dialect)}>

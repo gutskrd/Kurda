@@ -18,7 +18,7 @@ import {
   impostorCategoriesInOrder,
   impostorCategoryTone,
   isAllowedQuestionCount,
-  meaningIn,
+  meaningShown,
   storyTextDirection,
   type GameAccess,
   type GameDifficulty,
@@ -56,6 +56,7 @@ import { offeredDialects, useLastLetterAvailability } from '../lastletter/availa
 import { usePartyOffer, type PartyGame } from '../party/offer';
 import { groupDialects, useMpAvailability } from '../games/mpAvailability';
 import { TableChoices, type TableOffer } from '../games/partyChoices';
+import { useReader } from '../games/reader';
 import '../styles/stories.css';
 
 /** What the sheet is opened for. */
@@ -165,6 +166,7 @@ export function InviteForm({
 }): React.JSX.Element {
   const t = useT();
   const locale = useLocale();
+  const reader = useReader();
   const { client, user } = useAuth();
   const navigate = useNavigate();
   const { refresh } = usePlayInvites();
@@ -495,7 +497,7 @@ export function InviteForm({
                 ...impostorCategoriesInOrder(impostorCategories).map((c) => ({
                   value: c.slug,
                   label: c.ku,
-                  hint: meaningIn(c.meanings, locale) ?? undefined,
+                  hint: meaningShown(c.meanings, reader) ?? undefined,
                   lang: dialectDirection(partyHere.dialect).lang,
                   art: <CategoryArt category={c.slug} size={48} />,
                   tone: impostorCategoryTone(c.slug),

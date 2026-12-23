@@ -16,7 +16,7 @@ import {
   impostorCategoriesInOrder,
   impostorCategoryTone,
   impostorWayTone,
-  meaningIn,
+  meaningShown,
   type CouchOffer,
   type CouchSettings,
   type GameDialect,
@@ -26,7 +26,7 @@ import { Button } from '../components/Button';
 import { CaretDownIcon, ChatsIcon, CloseIcon, PlusIcon, RedoIcon, SlidersIcon, TimerIcon } from '../components/icons';
 import { DealRefused, type DealRefusal } from '../games/DealRefused';
 import { useGameDialect } from '../games/soloRounds';
-import { useDigits, useLocale, useT } from '../i18n/I18nProvider';
+import { useDigits, useT } from '../i18n/I18nProvider';
 import type { MessageKey } from '../i18n/en';
 import { dialectName } from '../learn/map';
 import { firstInitial } from '../lib/initials';
@@ -35,6 +35,7 @@ import { CategoryArt, WayArt } from './art';
 import { readKept } from './couchEvening';
 import { PictureRadio } from './PictureRadio';
 import { WAY_KEY, WAY_NOTE } from './ways';
+import { useReader } from '../games/reader';
 
 const VOTE_KEY: Record<CouchSettings['vote'], MessageKey> = { secret: 'games.couch.vote.secret', open: 'games.couch.vote.open' };
 const LEVEL_KEY: Record<GameDifficulty, MessageKey> = {
@@ -62,7 +63,7 @@ export function CouchSetup({
 }): React.JSX.Element {
   const t = useT();
   const digits = useDigits();
-  const locale = useLocale();
+  const reader = useReader();
   // the learner's own Kurdish first, where the game is offered in it
   const preferred = useGameDialect();
   const [kept] = useState(readKept);
@@ -177,7 +178,7 @@ export function CouchSetup({
               ...impostorCategoriesInOrder(level.categories).map((c) => ({
                 value: c.slug,
                 label: c.ku,
-                hint: meaningIn(c.meanings, locale) ?? undefined,
+                hint: meaningShown(c.meanings, reader) ?? undefined,
                 lang: script.lang,
                 art: <CategoryArt category={c.slug} size={48} />,
                 tone: impostorCategoryTone(c.slug),

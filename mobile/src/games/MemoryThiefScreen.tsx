@@ -6,7 +6,7 @@ import {
   MEMORY_ROUND_PASSAGES,
   characterName,
   learnGame,
-  meaningIn,
+  meaningShown,
   memoryStudyLines,
   memoryTextLines,
   type GameDialect,
@@ -35,6 +35,7 @@ import { radii, spacing, typography } from '../theme/tokens';
 import { SoloGameShell, type SoloRound } from './SoloGameShell';
 import { useAvailability, useStanding } from './learnGames';
 import { heldDim } from '../theme/MotionParts';
+import { useReader } from './reader';
 
 /**
  * The Memory Thief on the phone: a page on a desk with a ribbon along its top that runs down while the passage is
@@ -240,6 +241,7 @@ function GapSlot({
 function MemoryBoard({ round, dialect }: { round: Round; dialect: GameDialect }): React.JSX.Element {
   const { colors, scheme } = useTheme();
   const { t, locale } = useI18n();
+  const reader = useReader();
   const dir = useDirection();
   const reduce = useReducedMotion();
   const tone = TONES[scheme][GAME.tone];
@@ -361,7 +363,7 @@ function MemoryBoard({ round, dialect }: { round: Round; dialect: GameDialect })
 
   const words = done ? (result?.correction?.words ?? null) : null;
   // what the whole passage says, folded under the words; a passage with no translation has none
-  const passageMeaning = done ? meaningIn(result?.correction?.passage, locale) : null;
+  const passageMeaning = done ? meaningShown(result?.correction?.passage, reader) : null;
   const text = [dir.text, { color: colors.textPrimary }];
   const wordStyle = [styles.word, { color: colors.textPrimary }, rtl ? styles.rtl : null, null];
   // The page is Kurdish, read by a screen reader as Kurdish rather than spelled out.
@@ -507,7 +509,7 @@ function MemoryBoard({ round, dialect }: { round: Round; dialect: GameDialect })
             {t('games.memory.reveal')}
           </Text>
           {words.map((w) => {
-            const meaning = meaningIn(w.meanings, locale);
+            const meaning = meaningShown(w.meanings, reader);
             return (
               <View key={w.gap} style={[styles.revealRow, { flexDirection: dir.row }]}>
                 <Text style={[styles.revealN, { color: colors.textSecondary }]}>{w.gap + 1}</Text>

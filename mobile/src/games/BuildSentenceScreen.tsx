@@ -5,7 +5,7 @@ import {
   DIFFICULTY_RUNGS,
   GAME_DIFFICULTIES,
   learnGame,
-  meaningIn,
+  meaningShown,
   rungAt,
   type GameDialect,
   type GameDifficulty,
@@ -30,6 +30,7 @@ import { useTheme } from '../theme/ThemeProvider';
 import { radii, spacing, typography } from '../theme/tokens';
 import { SoloGameShell, type SoloRound } from './SoloGameShell';
 import { useAvailability, useStanding } from './learnGames';
+import { useReader } from './reader';
 
 /**
  * Build a Sentence on the phone: the meaning on a card, a ruled line to lay the sentence on, and a tray of word tiles
@@ -96,7 +97,8 @@ function SnapTile({ children, settle, order }: { children: React.ReactNode; sett
 
 function SentenceBoard({ round, dialect }: { round: Round; dialect: GameDialect }): React.JSX.Element {
   const { colors, scheme } = useTheme();
-  const { t, locale } = useI18n();
+  const { t } = useI18n();
+  const reader = useReader();
   const dir = useDirection();
   const reduce = useReducedMotion();
   const tone = TONES[scheme][GAME.tone];
@@ -151,7 +153,7 @@ function SentenceBoard({ round, dialect }: { round: Round; dialect: GameDialect 
     say(next);
   };
 
-  const meaning = meaningIn(item.meaning, locale) ?? item.meaning.en;
+  const meaning = meaningShown(item.meaning, reader) ?? item.meaning.en;
   const correction = done ? result?.correction : null;
   const lineState = result?.correct ? 'right' : 'idle';
   const hint = !done && marked !== null ? (marked >= placed.length ? t('games.sentence.hintMissing') : t('games.sentence.hint')) : null;
@@ -196,7 +198,7 @@ function SentenceBoard({ round, dialect }: { round: Round; dialect: GameDialect 
       {correction ? (
         <View style={[styles.answer, { flexDirection: flow, backgroundColor: colors.surface }]} accessibilityLabel={t('games.solo.answerWas')}>
           {correction.words.map((w, i) => {
-            const m = meaningIn(w.meanings, locale);
+            const m = meaningShown(w.meanings, reader);
             return (
               // One thing to a screen reader: the word and its meaning, or that none is listed.
               <View key={i} style={styles.gloss} accessible accessibilityLabel={`${w.word}, ${m ?? t('games.sentence.noGloss')}`}>

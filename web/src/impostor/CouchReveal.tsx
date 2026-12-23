@@ -1,7 +1,7 @@
 /** The end of a round on one phone: every card turned over, how it ended, the votes, and the evening's scores. */
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { IMPOSTOR_POINTS, couchReveal, couchScores, couchTotals, dialectDirection, listText, meaningIn, type CouchState } from '@kurda/shared';
+import { IMPOSTOR_POINTS, couchReveal, couchScores, couchTotals, dialectDirection, listText, meaningShown, type CouchState } from '@kurda/shared';
 import { Button } from '../components/Button';
 import { DealRefused, type DealRefusal } from '../games/DealRefused';
 import { useDigits, useLocale, useT } from '../i18n/I18nProvider';
@@ -9,6 +9,7 @@ import type { MessageKey } from '../i18n/en';
 import { haptic } from '../lib/haptics';
 import { prefersReducedMotion } from '../lib/motion';
 import { EmblemArt } from './art';
+import { useReader } from '../games/reader';
 
 export function CouchReveal({
   game,
@@ -28,6 +29,7 @@ export function CouchReveal({
   const t = useT();
   const digits = useDigits();
   const locale = useLocale();
+  const reader = useReader();
   const [still] = useState(prefersReducedMotion);
   const [turned, setTurned] = useState(still);
   const reveal = couchReveal(game);
@@ -105,7 +107,7 @@ export function CouchReveal({
         <p className="imp-card-word" lang={script.lang} dir={script.dir}>
           {reveal.word}
         </p>
-        <p className="imp-card-meaning">{meaningIn(reveal.meanings, locale)}</p>
+        <p className="imp-card-meaning">{meaningShown(reveal.meanings, reader)}</p>
       </div>
       <p className="imp-reveal-who">
         {who.length === 1 ? t('games.impostor.reveal.impostor', { name: who[0]! }) : t('games.couch.reveal.impostors', { names: listText(who, locale) })}
@@ -116,7 +118,7 @@ export function CouchReveal({
           <span lang={script.lang} dir={script.dir}>
             {reveal.twin.word}
           </span>{' '}
-          · {meaningIn(reveal.twin.meanings, locale)}
+          · {meaningShown(reveal.twin.meanings, reader)}
         </p>
       )}
       {why && <p className="muted">{why}</p>}

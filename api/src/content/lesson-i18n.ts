@@ -11,7 +11,7 @@
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import type pg from 'pg';
 import { z } from 'zod';
-import { GAP, LESSON_LANGS, isLessonLang, resolveLessonLang, type AnswerCheck, type LessonLang, type NewWord } from '@kurda/shared';
+import { GAP, LESSON_LANGS, isLessonLang, resolveLessonLang, type AnswerCheck, type LessonLang, type Meanings, type NewWord } from '@kurda/shared';
 import type { ExerciseType } from './repository.js';
 import { answerCheckOf, checkAnswer, revealExercise, type CheckResult } from './exercises.js';
 import { leaning, varietyOf, wordsOf } from './item-words.js';
@@ -136,6 +136,20 @@ export function translated(lang: LessonLang, text: string): string {
   if (found !== undefined && found.trim() !== '') return found;
   missing(lang, 'string', text);
   return text;
+}
+
+/**
+ * An English text of the road with its translation in every language that has one, for the games, which show a meaning in
+ * the reader's language and fall back to English themselves. Accepted English answers are filed under `answers`.
+ */
+export function inEveryLanguage(en: string): Meanings {
+  const text = en.trim();
+  const out: Meanings = { en: text };
+  for (const [lang, catalogue] of catalogues()) {
+    const found = catalogue.strings.get(keyOf(text)) ?? catalogue.answers.get(keyOf(text))?.[0];
+    if (found !== undefined && found.trim() !== '') out[lang] = found.trim();
+  }
+  return out;
 }
 
 /** A title, a grammar note: what a skill, a unit or a lesson is called and says, in the language. */

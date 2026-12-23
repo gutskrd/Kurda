@@ -10,7 +10,7 @@
  * no game; they are the Stories collections (lore.ts), kept here to share the review workflow.
  */
 import { z } from 'zod';
-import { APP_LOCALE_CODES, type AppLocale } from '../locales.js';
+import { APP_LOCALE_CODES, localeDir, type AppLocale } from '../locales.js';
 import { SPEAKERS, type RecordingVoice, type SpeakerId } from '../lipsync/speakers.js';
 import { isHttpsUrl } from '../sanitize.js';
 import { GAME_DIALECTS, fitsDialect, foldForDialect, gameWords, type GameDialect } from './dialect.js';
@@ -484,7 +484,34 @@ export function contentHeadline(kind: GameContentKind, payload: GameContentPaylo
   }
 }
 
-/** A meaning in the reader's language, falling back to English. */
+/** The languages a player reads meanings in, best first: their app's, then the one they learn through. */
+export type Reader = readonly AppLocale[];
+
+/** A meaning in the first of the reader's languages it is written in, else in English, with the language it is in. */
+export function meaningFor(meanings: Partial<Meanings> | null | undefined, reader: Reader): { text: string; lang: AppLocale } | null {
+  for (const lang of [...reader, 'en' as const]) {
+    const text = meanings?.[lang];
+    if (typeof text === 'string' && text.trim() !== '') return { text, lang };
+  }
+  return null;
+}
+
+/**
+ * That meaning as the apps show it. One that runs the other way than the app is set apart from the line around it, so
+ * an English sentence on a Persian screen keeps its full stop at its own end.
+ */
+export function meaningShown(meanings: Partial<Meanings> | null | undefined, reader: Reader): string | null {
+  const found = meaningFor(meanings, reader);
+  if (!found) return null;
+  return localeDir(found.lang) === localeDir(reader[0] ?? found.lang) ? found.text : `\u2068${found.text}\u2069`;
+}
+
+/** The one language a whole round is shown in: the first of the reader's that is not the Kurdish being played, else English. */
+export function roundLocale(reader: Reader, dialect: GameDialect): AppLocale {
+  return reader.find((locale) => locale !== (dialect === 'ckb' ? 'ckb' : 'ku')) ?? 'en';
+}
+
+/** A meaning in one language, falling back to English. */
 export function meaningIn(meanings: Partial<Meanings> | null | undefined, locale: string): string | null {
   if (!meanings) return null;
   const own = (meanings as Record<string, string | undefined>)[locale];

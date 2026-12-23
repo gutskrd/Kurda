@@ -16,7 +16,7 @@ import {
   couchToVote,
   couchTotals,
   couchVoter,
-  meaningIn,
+  meaningShown,
   type CouchCard,
   type CouchDeck,
   type CouchOffer,
@@ -52,6 +52,7 @@ import { kurdishStyle } from './ImpostorBoard';
 import type { CouchAsk } from './ImpostorStart';
 import { Card } from './parts';
 import { TABLE } from './table';
+import { useReader } from '../games/reader';
 
 /**
  * Impostor on one phone, passed round a room: the phone's part in the shared rules
@@ -309,9 +310,10 @@ function Round({
 
 function Deal({ game, seat, onSeen }: { game: CouchState; seat: number; onSeen: () => void }): React.JSX.Element {
   const { colors } = useTheme();
-  const { t, locale } = useI18n();
+  const { t } = useI18n();
+  const reader = useReader();
   // A screen reader's user cannot press and hold, so the card turns on a tap instead.
-  const reader = useScreenReader();
+  const screenReader = useScreenReader();
   const name = game.players[seat]!;
   const [mine, setMine] = useState(false);
   const [shown, setShown] = useState(false);
@@ -364,7 +366,7 @@ function Deal({ game, seat, onSeen }: { game: CouchState; seat: number; onSeen: 
                     <Text style={[couchStyles.cardLabel, { color: impostor ? TABLE.inkSoft : TABLE.paperSoft }]}>{t('games.impostor.category')}</Text>
                     <Text style={[styles.cardHint, { color: impostor ? TABLE.ink : TABLE.paperInk }]}>
                       <Text style={{ writingDirection: script.writingDirection }}>{hand.hint.ku}</Text>
-                      <Text style={{ color: impostor ? TABLE.inkSoft : TABLE.paperSoft }}> · {meaningIn(hand.hint.meanings, locale)}</Text>
+                      <Text style={{ color: impostor ? TABLE.inkSoft : TABLE.paperSoft }}> · {meaningShown(hand.hint.meanings, reader)}</Text>
                     </Text>
                   </View>
                 </View>
@@ -376,7 +378,7 @@ function Deal({ game, seat, onSeen }: { game: CouchState; seat: number; onSeen: 
                     <Text style={[couchStyles.cardWord, { color: TABLE.paperInk, writingDirection: script.writingDirection }]} adjustsFontSizeToFit numberOfLines={2}>
                       {hand.word}
                     </Text>
-                    <Text style={[couchStyles.cardMeaning, { color: TABLE.paperSoft }]}>{meaningIn(hand.meanings, locale)}</Text>
+                    <Text style={[couchStyles.cardMeaning, { color: TABLE.paperSoft }]}>{meaningShown(hand.meanings, reader)}</Text>
                   </>
                 ) : (
                   <>
@@ -393,10 +395,10 @@ function Deal({ game, seat, onSeen }: { game: CouchState; seat: number; onSeen: 
       <Pressable
         // The card turns the moment it is touched, with nothing scrolling under it.
         pressDelay={0}
-        onPressIn={reader ? undefined : show}
-        onPressOut={reader ? undefined : hide}
+        onPressIn={screenReader ? undefined : show}
+        onPressOut={screenReader ? undefined : hide}
         // A screen reader user cannot press and hold, so a tap turns the card and another turns it back.
-        onPress={reader ? () => (shown ? hide() : show()) : undefined}
+        onPress={screenReader ? () => (shown ? hide() : show()) : undefined}
         accessibilityRole="button"
         accessibilityLabel={t('games.couch.hold')}
         accessibilityState={{ selected: shown }}

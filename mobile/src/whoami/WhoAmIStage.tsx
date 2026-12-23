@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef } from 'react';
 import { Animated, StyleSheet, View } from 'react-native';
 import { SvgXml } from 'react-native-svg';
-import { FOREHEAD, deerSilhouetteSvg, meaningIn, type GameDialect, type Meanings } from '@kurda/shared';
+import { FOREHEAD, deerSilhouetteSvg, meaningShown, type GameDialect, type Meanings } from '@kurda/shared';
 import { useReducedMotion } from '../a11y/useReducedMotion';
 import { TONES } from '../coursemap/path';
 import { useI18n } from '../i18n/I18nContext';
@@ -13,6 +13,7 @@ import { useTheme } from '../theme/ThemeProvider';
 import { radii, spacing, typography, wash } from '../theme/tokens';
 import { kindOf, kurdish } from './answerWords';
 import { FILL, ON_ANSWER, PAPER, PAPER_INK, PAPER_SOFT, WHO_AM_I_TONE } from './paper';
+import { useReader } from '../games/reader';
 
 /**
  * Who Am I?'s stage on the phone, shared by the online room (WhoAmIScreen.tsx) and the game on one phone
@@ -70,7 +71,8 @@ export function ForeheadCard({
   /** What a screen reader calls the hidden card, where it is not the reader's own. */
   hiddenLabel?: string;
 }): React.JSX.Element {
-  const { t, locale } = useI18n();
+  const { t } = useI18n();
+  const reader = useReader();
   const { scheme } = useTheme();
   const reduce = useReducedMotion();
   const tone = TONES[night ? 'dark' : scheme][WHO_AM_I_TONE];
@@ -114,7 +116,7 @@ export function ForeheadCard({
             </Text>
             {small ? null : (
               <Text style={large ? styles.cardKindLarge : styles.cardKind} numberOfLines={1}>
-                {meaningIn(identity.meanings, locale) ?? identity.meanings.en}
+                {meaningShown(identity.meanings, reader) ?? identity.meanings.en}
               </Text>
             )}
           </>
@@ -163,7 +165,8 @@ const MINI_CARD_H = 40;
  */
 export function Foreheads({ dialect, seats, label }: { dialect: GameDialect; seats: readonly TableSeat[]; label: string }): React.JSX.Element {
   const { colors, scheme } = useTheme();
-  const { t, locale } = useI18n();
+  const { t } = useI18n();
+  const reader = useReader();
   const dir = useDirection();
   const tone = TONES[scheme][WHO_AM_I_TONE];
   const svg = useMemo(() => deerSilhouetteSvg(tone.lip, MINI), [tone.lip]);
@@ -171,7 +174,7 @@ export function Foreheads({ dialect, seats, label }: { dialect: GameDialect; sea
   return (
     <View accessibilityLabel={label} style={[styles.table, { flexDirection: dir.row }]}>
       {seats.map((s) => {
-        const meaning = s.card ? (meaningIn(s.card.meanings, locale) ?? s.card.meanings.en) : null;
+        const meaning = s.card ? (meaningShown(s.card.meanings, reader) ?? s.card.meanings.en) : null;
         const hidden = s.mine ? t('games.whoAmI.card') : t('games.whoAmI.hidden');
         const done = s.solved ? t('games.whoAmI.solved') : s.out ? t('games.whoAmI.out') : null;
         const tag = s.left

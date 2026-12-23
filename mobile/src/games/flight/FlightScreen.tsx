@@ -10,6 +10,7 @@ import {
   flightRounds,
   isLetterBird,
   localeDir,
+  roundLocale,
   readFlightSaved,
   readFlightToHost,
   type FlightConfig,
@@ -33,6 +34,7 @@ import { ErrorRetry } from '../../theme/glass';
 import { Loading } from '../../theme/Loading';
 import { useTheme } from '../../theme/ThemeProvider';
 import { useAvailability } from '../learnGames';
+import { useReader } from '../reader';
 import { FLIGHT_HAPTICS, FLIGHT_KEPT, answerPage, type PhoneFlightHost } from './host';
 import { flightUrl, fromFlightPage } from './page';
 
@@ -50,6 +52,7 @@ const inset = (px: number): number => Math.max(0, Math.min(200, Math.round(px)))
 export function FlightScreen({ onExit }: { onExit: () => void }): React.JSX.Element {
   const { client } = useAuth();
   const { t, locale } = useI18n();
+  const reader = useReader();
   const { colors, scheme } = useTheme();
   const dialect = useCourseDialect();
   const { availability, failed, reload } = useAvailability(dialect);
@@ -107,7 +110,7 @@ export function FlightScreen({ onExit }: { onExit: () => void }): React.JSX.Elem
     };
   }, [bird, bottom, dialect, difficulties, locale, reduceMotion, saved, t, top]);
 
-  const rounds = useMemo(() => flightRounds((path, body) => client.post(path, body), dialect, locale), [client, dialect, locale]);
+  const rounds = useMemo(() => flightRounds((path, body) => client.post(path, body), dialect, roundLocale(reader, dialect)), [client, dialect, reader]);
 
   // The page's messages are answered with what is current when each arrives, not when the view was first drawn.
   const host = useRef<PhoneFlightHost | null>(null);

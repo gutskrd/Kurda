@@ -36,14 +36,23 @@ export async function putDeckRows(client: Client, dialect: GameDialect, rows: re
   return { made, refreshed: res.rows.length - made };
 }
 
-/** Archives the untouched rows a deck once put in (their origins start with `prefix`) and its file no longer holds. */
-export async function archiveGoneDeckRows(client: Client, dialect: GameDialect, prefix: string, rows: readonly DeckContentRow[]): Promise<number> {
+/**
+ * Archives the untouched rows a deck once put in (their origins start with `prefix`) and its file no longer holds. A
+ * `kind` keeps it to that kind, for a prefix other kinds' rows have too.
+ */
+export async function archiveGoneDeckRows(
+  client: Client,
+  dialect: GameDialect,
+  prefix: string,
+  rows: readonly DeckContentRow[],
+  kind: GameContentKind | null = null,
+): Promise<number> {
   const res = await client.query(
     `UPDATE game_content SET status = 'archived', lock_version = lock_version + 1
       WHERE dialect = $1 AND source = 'starter' AND status <> 'archived' AND starts_with(origin, $2)
-        AND updated_by IS NULL AND reviewed_by IS NULL
+        AND updated_by IS NULL AND reviewed_by IS NULL AND ($5::text IS NULL OR kind = $5)
         AND (kind, origin) NOT IN (SELECT * FROM unnest($3::text[], $4::text[]))`,
-    [dialect, prefix, rows.map((r) => r.kind), rows.map((r) => r.origin)],
+    [dialect, prefix, rows.map((r) => r.kind), rows.map((r) => r.origin), kind],
   );
   return res.rowCount ?? 0;
 }

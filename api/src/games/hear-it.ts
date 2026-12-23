@@ -50,6 +50,7 @@ import {
   type Meanings,
   type SpeakerId,
 } from '@kurda/shared';
+import { inEveryLanguage } from '../content/lesson-i18n.js';
 import { drawFor, type Draw } from './draw.js';
 import { freshestFirst, seenFor, type SeenItem } from './seen.js';
 import { itemKey, type HumanRecording, type TrustedSources } from './sources.js';
@@ -383,8 +384,8 @@ export class HearItGame implements SoloEngine<HearItem, HearItItemView, HearItAn
     };
     for (const s of sentences) mean(s.ku, s.meaning);
     for (const p of conversations) {
-      if (p.line.en) mean(p.line.ku, { en: p.line.en });
-      if (p.reply.en) mean(p.reply.ku, { en: p.reply.en });
+      if (p.line.en) mean(p.line.ku, inEveryLanguage(p.line.en));
+      if (p.reply.en) mean(p.reply.ku, inEveryLanguage(p.reply.en));
     }
     for (const w of vocabulary) mean(w.ku, w.meanings);
     for (const s of stories) for (const g of s.glossary) mean(g.term, g.meanings);

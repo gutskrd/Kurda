@@ -1,6 +1,6 @@
 import { StyleSheet, View, type TextStyle } from 'react-native';
 import { Text } from '../theme/Text';
-import { dialectDirection, meaningIn } from '@kurda/shared';
+import { dialectDirection, type Reader } from '@kurda/shared';
 import { Pressable } from '../theme/Pressable';
 import { Icon } from '../theme/Icon';
 import { heldDim } from '../theme/MotionParts';
@@ -9,6 +9,7 @@ import { radii, spacing, typography } from '../theme/tokens';
 import { sectionLabel } from '../theme/fonts';
 import { useI18n } from '../i18n/I18nContext';
 import { useDirection } from '../reports/direction';
+import { useReader } from '../games/reader';
 
 /**
  * What a word game teaches at its end: the word with its meaning, and the rhymes a round left unfound. The web
@@ -55,15 +56,9 @@ function same(a: string, b: string): boolean {
   return a.normalize('NFC').trim().toLowerCase() === b.normalize('NFC').trim().toLowerCase();
 }
 
-/**
- * What to show under `word`: the reader's meaning, else English, never the word itself again (a Kurmancî reader
- * would otherwise see "zevî" under "zevî").
- */
-export function shownMeaning(meanings: WordMeanings | null | undefined, locale: string, word: string): string | null {
-  const own = meaningIn(meanings, locale);
-  if (own && !same(own, word)) return own;
-  const en = meanings?.en?.trim();
-  return en && !same(en, word) ? en : null;
+/** The meaning in the first of the reader's languages, English last, that is not the word itself again: a Kurdish reader would see "zevî" under "zevî". */
+export function shownMeaning(meanings: WordMeanings | null | undefined, reader: Reader, word: string): string | null {
+  return [...reader, 'en'].map((lang) => meanings?.[lang]?.trim()).find((text) => text && !same(text, word)) ?? null;
 }
 
 /**
@@ -84,9 +79,10 @@ export function WordAnswer({
   dialect?: WordGameDialect;
 }): React.JSX.Element {
   const { colors } = useTheme();
-  const { t, locale } = useI18n();
+  const { t } = useI18n();
+  const reader = useReader();
   const dir = useDirection();
-  const meaning = shownMeaning(meanings, locale, word);
+  const meaning = shownMeaning(meanings, reader, word);
   return (
     <View style={[styles.answer, { backgroundColor: colors.controlTrack }]} testID="peyvok-answer">
       <Text style={[styles.word, wordDirection(dialect), { color: colors.textPrimary }]} accessibilityLanguage={wordLanguage(dialect)}>
@@ -121,9 +117,9 @@ export function WordAnswer({
  */
 export function WordMeaningLine({ word, meanings }: { word: string; meanings: WordMeanings | null | undefined }): React.JSX.Element | null {
   const { colors } = useTheme();
-  const { locale } = useI18n();
+  const reader = useReader();
   const dir = useDirection();
-  const meaning = shownMeaning(meanings, locale, word);
+  const meaning = shownMeaning(meanings, reader, word);
   if (!meaning) return null;
   return (
     <Text style={[styles.meaningLine, dir.free, { color: colors.textSecondary }]} testID="word-meaning-line">
@@ -147,7 +143,8 @@ export function MissedRhymes({
   tone?: 'page' | 'card';
 }): React.JSX.Element | null {
   const { colors } = useTheme();
-  const { t, locale } = useI18n();
+  const { t } = useI18n();
+  const reader = useReader();
   const dir = useDirection();
   if (!hints || hints.length === 0) return null;
   const title = t('games.rhyme.missed');
@@ -157,7 +154,7 @@ export function MissedRhymes({
         {title}
       </Text>
       {hints.map((h) => {
-        const meaning = shownMeaning(h.meanings, locale, h.word);
+        const meaning = shownMeaning(h.meanings, reader, h.word);
         return (
           <View
             key={h.word}

@@ -10,7 +10,7 @@ import {
   askedVerdict,
   deerSilhouetteSvg,
   dialectDirection,
-  meaningIn,
+  meaningShown,
   type GameDialect,
   type Meanings,
   type WhoAmIAnswer,
@@ -24,9 +24,10 @@ import {
 } from '@kurda/shared';
 import { Button } from '../components/Button';
 import { CheckIcon, CloseIcon, HelpIcon } from '../components/icons';
-import { useI18n, useT } from '../i18n/I18nProvider';
+import { useT } from '../i18n/I18nProvider';
 import type { MessageKey } from '../i18n/en';
 import type { Translate } from '../i18n/I18nProvider';
+import { useReader } from '../games/reader';
 
 /**
  * Who Am I?'s stage, shared by the online table (WhoAmI.tsx) and the one-phone game (Couch.tsx): Hevalo's silhouette
@@ -145,7 +146,7 @@ export function ForeheadCard({
   hidden?: string;
 }): React.JSX.Element {
   const t = useT();
-  const { locale } = useI18n();
+  const reader = useReader();
   const svg = useMemo(() => plainDeer(240), []);
   const script = dialectDirection(dialect);
   const kind = categoryName(category, t);
@@ -163,7 +164,7 @@ export function ForeheadCard({
             <span className="wa-card-word" lang={script.lang} dir={script.dir}>
               {identity.word}
             </span>
-            <span className="wa-card-meaning">{meaningIn(identity.meanings, locale) ?? identity.meanings.en}</span>
+            <span className="wa-card-meaning">{meaningShown(identity.meanings, reader) ?? identity.meanings.en}</span>
           </>
         ) : (
           <>
@@ -197,7 +198,7 @@ export interface TableSeat {
 /** The table: each player's forehead and card, points, questions asked, done or gone marks, and whose turn it is. */
 export function Foreheads({ dialect, seats, turn, label }: { dialect: GameDialect; seats: readonly TableSeat[]; turn: number | null; label: string }): React.JSX.Element {
   const t = useT();
-  const { locale } = useI18n();
+  const reader = useReader();
   const svg = useMemo(() => plainDeer(96), []);
   const script = dialectDirection(dialect);
   return (
@@ -227,7 +228,7 @@ export function Foreheads({ dialect, seats, turn, label }: { dialect: GameDialec
                     <span className="wa-seat-word" lang={script.lang} dir={script.dir}>
                       {s.card.word}
                     </span>
-                    <span className="wa-seat-meaning">{meaningIn(s.card.meanings, locale) ?? s.card.meanings.en}</span>
+                    <span className="wa-seat-meaning">{meaningShown(s.card.meanings, reader) ?? s.card.meanings.en}</span>
                   </>
                 ) : (
                   <>
@@ -281,10 +282,10 @@ export function QuestionCard({
   shown?: boolean;
 }): React.JSX.Element {
   const t = useT();
-  const { locale } = useI18n();
+  const reader = useReader();
   const script = dialectDirection(dialect);
   const [open, setOpen] = useState(false);
-  const meaning = meaningIn(question.meanings, locale) ?? question.meanings.en;
+  const meaning = meaningShown(question.meanings, reader) ?? question.meanings.en;
   if (shown) {
     return (
       <div className={`wa-asked${large ? ' is-large' : ''}`}>
@@ -338,7 +339,7 @@ export function QuestionList({
   labelledBy?: string;
 }): React.JSX.Element {
   const t = useT();
-  const { locale } = useI18n();
+  const reader = useReader();
   const script = dialectDirection(dialect);
   const [open, setOpen] = useState<string | null>(null);
   // the card's own word for each question asked: a list kept before there were three answers holds yes or not, and is read so
@@ -348,7 +349,7 @@ export function QuestionList({
       {questions.map((q) => {
         const answer = answers.get(q.id);
         const shown = open === q.id;
-        const meaning = meaningIn(q.meanings, locale) ?? q.meanings.en;
+        const meaning = meaningShown(q.meanings, reader) ?? q.meanings.en;
         return (
           <li key={q.id} className={`wa-q${answer !== undefined ? ' is-asked' : ''}`}>
             {meanings ? (
@@ -469,7 +470,7 @@ export function SuggestedQuestions({
   onPick: (question: string) => void;
 }): React.JSX.Element {
   const t = useT();
-  const { locale } = useI18n();
+  const reader = useReader();
   const label = useId();
   const script = dialectDirection(dialect);
   return (
@@ -484,7 +485,7 @@ export function SuggestedQuestions({
               <span className="wa-suggest-ku" lang={script.lang} dir={script.dir}>
                 {q.ku}
               </span>{' '}
-              <span className="wa-q-meaning">{meaningIn(q.meanings, locale) ?? q.meanings.en}</span>
+              <span className="wa-q-meaning">{meaningShown(q.meanings, reader) ?? q.meanings.en}</span>
             </button>
           </li>
         ))}
@@ -515,7 +516,7 @@ export function GuessTiles({
   children?: ReactNode;
 }): React.JSX.Element {
   const t = useT();
-  const { locale } = useI18n();
+  const reader = useReader();
   const title = useId();
   const script = dialectDirection(dialect);
   const [picked, setPicked] = useState<string | null>(null);
@@ -545,7 +546,7 @@ export function GuessTiles({
               {tile.meanings && (
                 <>
                   {' '}
-                  <span className="wa-tile-meaning">{meaningIn(tile.meanings, locale) ?? tile.meanings.en}</span>
+                  <span className="wa-tile-meaning">{meaningShown(tile.meanings, reader) ?? tile.meanings.en}</span>
                 </>
               )}
             </button>
@@ -572,7 +573,7 @@ export function GuessTiles({
 /** The tiles as notes to think with, where a guess is said aloud rather than picked: a beginner's in one room. */
 export function TileNotes({ dialect, tiles }: { dialect: GameDialect; tiles: readonly WhoAmITile[] }): React.JSX.Element {
   const t = useT();
-  const { locale } = useI18n();
+  const reader = useReader();
   const title = useId();
   const script = dialectDirection(dialect);
   return (
@@ -586,7 +587,7 @@ export function TileNotes({ dialect, tiles }: { dialect: GameDialect; tiles: rea
             <span className="wa-tile-word" lang={script.lang} dir={script.dir}>
               {tile.word}
             </span>
-            {tile.meanings && <span className="wa-tile-meaning">{meaningIn(tile.meanings, locale) ?? tile.meanings.en}</span>}
+            {tile.meanings && <span className="wa-tile-meaning">{meaningShown(tile.meanings, reader) ?? tile.meanings.en}</span>}
           </li>
         ))}
       </ul>

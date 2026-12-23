@@ -5,8 +5,9 @@
  * game may play and their own meanings, what a lesson attests its words mean (exactly as written), and the pools' memo
  * following the cache generation.
  */
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it } from 'vitest';
 import { LEARN_GAME_XP_SOURCES, conversationLineKey, lessonAudioKey } from '@kurda/shared';
+import { parseLessonCatalogue, useLessonCatalogues } from '../content/lesson-i18n.js';
 import { GAME_XP_SOURCES, isGameSource, isLearningSource } from '../xp/rules.js';
 import {
   DERIVED_TTL_MS,
@@ -27,6 +28,11 @@ import {
   wordsOfExercise,
 } from './sources.js';
 
+// English alone, so each test says what the readers find and not what the road's translators wrote
+const englishAlone = () => useLessonCatalogues({ from: new Map() });
+englishAlone();
+afterEach(englishAlone);
+
 describe('meaningOfPrompt', () => {
   it('takes the quoted English out of a prompt that sets a scene', () => {
     expect(meaningOfPrompt('Your turn to be the guide. Say: “This is a wall.”')).toBe('This is a wall.');
@@ -36,6 +42,12 @@ describe('meaningOfPrompt', () => {
   it('takes the text after a label, or a short prompt as it is', () => {
     expect(meaningOfPrompt('In Kurdish: Good morning')).toBe('Good morning');
     expect(meaningOfPrompt('Good morning')).toBe('Good morning');
+  });
+
+  it('keeps a colon the Kurdish has too, and still drops a label before it', () => {
+    const ku = 'Doktor min kontrol dike: ez çêtir im!';
+    expect(meaningOfPrompt('The doctor examines me: I’m better!', ku)).toBe('The doctor examines me: I’m better!');
+    expect(meaningOfPrompt('In Kurdish: The doctor examines me: I’m better!', ku)).toBe('The doctor examines me: I’m better!');
   });
 
   it('gives nothing for a long scene with no meaning to lift out of it', () => {
@@ -58,6 +70,12 @@ describe('sentencesOf', () => {
     expect(s!.orders).toEqual(['Ev xaniyê me ye.']);
     expect(s!.accepted).toContain('Ev mala me ye.');
     expect(s!.key).toBe(sentenceKey('kmr', 'ev xaniyê me ye'));
+  });
+
+  it('gives the meaning in every language the lessons have it in', () => {
+    useLessonCatalogues({ from: new Map([['de', parseLessonCatalogue({ locale: 'de', strings: { 'This is our house.': 'Das ist unser Haus.' } })]]) });
+    const [s] = sentencesOf(translate({ prompt: 'In Kurdish: “This is our house.”', accepted: ['Ev xaniyê me ye.'] }), 'kmr');
+    expect(s!.meaning).toEqual({ en: 'This is our house.', de: 'Das ist unser Haus.' });
   });
 
   it('reads a translation from Kurdish by the Kurdish it says', () => {

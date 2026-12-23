@@ -7,7 +7,7 @@ import {
   IMPOSTOR_UNSURE_VOTE,
   dialectDirection,
   impostorClueSlip,
-  meaningIn,
+  meaningShown,
   type ImpostorBoard,
   type ImpostorOutcome,
   type MultiMoveAnswer,
@@ -29,6 +29,7 @@ import { radii, spacing, typography } from '../theme/tokens';
 import { PULSE_MS, pressedDim } from '../theme/motion';
 import { timing, turnCard } from '../theme/animate';
 import { EmblemArt } from './art';
+import { useReader } from '../games/reader';
 
 export type ImpostorView = MultiView<ImpostorBoard | null>;
 type Move = (body: unknown) => Promise<ApiResult<MultiMoveAnswer<ImpostorBoard | null, ImpostorOutcome>>>;
@@ -70,6 +71,7 @@ export function kurdishStyle(dialect: ImpostorBoard['dialect']): { writingDirect
 export function ImpostorBoardView({ view, skew, move }: { view: ImpostorView; skew: number; move: Move }): React.JSX.Element | null {
   const { colors } = useTheme();
   const { t, locale } = useI18n();
+  const reader = useReader();
   const board = view.board;
   const now = useServerNow(skew, view.status === 'active');
   const glow = useRef(new Animated.Value(1)).current;
@@ -175,7 +177,7 @@ export function ImpostorBoardView({ view, skew, move }: { view: ImpostorView; sk
           <View accessible accessibilityLabel={t('games.impostor.yourCard')} style={[styles.card, { borderColor: board.hand?.role === 'impostor' ? colors.danger : colors.clayBorder, backgroundColor: colors.background }]}>
             <Text style={[styles.cardLabel, { color: colors.textSecondary }]}>{t('games.impostor.category')}</Text>
             <Text style={[styles.cardHint, { color: colors.textPrimary }]}>
-              <Text style={kurdishStyle(board.dialect)}>{board.hint.ku}</Text> · {meaningIn(board.hint.meanings, locale)}
+              <Text style={kurdishStyle(board.dialect)}>{board.hint.ku}</Text> · {meaningShown(board.hint.meanings, reader)}
             </Text>
             {board.hand?.role === 'player' ? (
               <>
@@ -183,7 +185,7 @@ export function ImpostorBoardView({ view, skew, move }: { view: ImpostorView; sk
                   <EmblemArt emblem="deer" size={76} />
                 </View>
                 <Text style={[styles.cardWord, { color: colors.textPrimary, writingDirection: script.writingDirection }]}>{board.hand.word}</Text>
-                <Text style={[styles.cardMeaning, { color: colors.textSecondary }]}>{meaningIn(board.hand.meanings, locale)}</Text>
+                <Text style={[styles.cardMeaning, { color: colors.textSecondary }]}>{meaningShown(board.hand.meanings, reader)}</Text>
               </>
             ) : board.hand?.role === 'impostor' ? (
               <>
@@ -342,7 +344,8 @@ function Guess({ board, move }: { board: ImpostorBoard; move: Move }): React.JSX
  */
 export function ImpostorReveal({ view }: { view: ImpostorView }): React.JSX.Element | null {
   const { colors } = useTheme();
-  const { t, locale } = useI18n();
+  const { t } = useI18n();
+  const reader = useReader();
   const { user } = useAuth();
   const reduce = useReducedMotion();
   const board = view.board;
@@ -407,7 +410,7 @@ export function ImpostorReveal({ view }: { view: ImpostorView }): React.JSX.Elem
       <View style={[styles.revealWord, { backgroundColor: colors.glassFill }]}>
         <Text style={[styles.cardLabel, { color: colors.textSecondary }]}>{t('games.impostor.reveal.title')}</Text>
         <Text style={[styles.cardWord, { color: colors.textPrimary, writingDirection: script.writingDirection }]}>{reveal.word}</Text>
-        <Text style={[styles.cardMeaning, { color: colors.textSecondary }]}>{meaningIn(reveal.meanings, locale)}</Text>
+        <Text style={[styles.cardMeaning, { color: colors.textSecondary }]}>{meaningShown(reveal.meanings, reader)}</Text>
       </View>
       <Text style={[styles.whoWas, { color: colors.textPrimary }]}>
         {reveal.impostor === view.me?.seat ? t('games.impostor.reveal.youWere') : t('games.impostor.reveal.impostor', { name: name(reveal.impostor) })}

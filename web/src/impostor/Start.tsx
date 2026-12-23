@@ -1,11 +1,11 @@
 import { Fragment, type CSSProperties } from 'react';
 import { Link } from 'react-router-dom';
-import { COUCH_MAX_PLAYERS, COUCH_WAYS, IMPOSTOR_MAX_PLAYERS, IMPOSTOR_MIN_PLAYERS, dialectDirection, impostorCategoriesInOrder, impostorCategoryTone, impostorWayTone, meaningIn } from '@kurda/shared';
+import { COUCH_MAX_PLAYERS, COUCH_WAYS, IMPOSTOR_MAX_PLAYERS, IMPOSTOR_MIN_PLAYERS, dialectDirection, impostorCategoriesInOrder, impostorCategoryTone, impostorWayTone, meaningShown } from '@kurda/shared';
 import { LinkButton } from '../components/Button';
 import { ChevronIcon, ImpostorIcon, PlayIcon, UsersIcon } from '../components/icons';
 import { Loading } from '../components/states';
 import { useGameDialect } from '../games/soloRounds';
-import { useDigits, useLocale, useT } from '../i18n/I18nProvider';
+import { useDigits, useT } from '../i18n/I18nProvider';
 import { usePartyOffer } from '../party/offer';
 import { InviteForm } from '../play/InviteSheet';
 import { CategoryArt, EmblemArt, WayArt } from './art';
@@ -13,6 +13,7 @@ import { useImpostorCategories } from './categories';
 import { WAY_KEY, WAY_NOTE } from './ways';
 import './start.css';
 import { useEdgeFade } from '../lib/edgeFade';
+import { useReader } from '../games/reader';
 
 const PATH = '/app/games/impostor';
 const STEPS = ['games.impostor.how.card', 'games.impostor.how.clues', 'games.impostor.how.vote'] as const;
@@ -26,7 +27,7 @@ export function ImpostorStart(): React.JSX.Element {
   const fade = useEdgeFade<HTMLUListElement>();
   const t = useT();
   const digits = useDigits();
-  const locale = useLocale();
+  const reader = useReader();
   const offer = usePartyOffer('impostor');
   const preferred = useGameDialect();
   const dialect = (offer?.find((o) => o.dialect === preferred) ?? offer?.[0])?.dialect ?? null;
@@ -120,7 +121,7 @@ export function ImpostorStart(): React.JSX.Element {
                     <span className="imp-cat-name" lang={script.lang}>
                       {c.ku}
                     </span>
-                    <span className="imp-cat-meaning">{meaningIn(c.meanings, locale)}</span>
+                    <span className="imp-cat-meaning">{meaningShown(c.meanings, reader)}</span>
                   </span>
                 </Link>
               </li>

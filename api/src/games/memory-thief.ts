@@ -57,6 +57,7 @@ import {
   type SpeakerId,
 } from '@kurda/shared';
 import { gradingKey } from '../content/exercises.js';
+import { inEveryLanguage } from '../content/lesson-i18n.js';
 import { drawFor } from './draw.js';
 import { editDistance } from './hear-it.js';
 import { freshestFirst, ofDay, seenFor } from './seen.js';
@@ -598,7 +599,7 @@ export class MemoryThiefGame implements SoloEngine<MemoryItem, MemoryThiefItemVi
         const window = c.lines.slice(from, from + size);
         const lines = window.map((l) => ({ text: l.ku, speaker: l.speaker }));
         from += size;
-        const meanings = joinedMeanings(window.map((l) => (l.en ? { en: l.en } : null)));
+        const meanings = joinedMeanings(window.map((l) => (l.en ? inEveryLanguage(l.en) : null)));
         add({ kind: 'conversation', source: c.key, title: c.title, lines, level: conversationLevel(lines.map((l) => l.text)), meanings }, [], taught);
       }
     }

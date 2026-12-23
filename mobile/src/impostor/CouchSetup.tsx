@@ -16,7 +16,7 @@ import {
   impostorCategoriesInOrder,
   impostorCategoryTone,
   impostorWayTone,
-  meaningIn,
+  meaningShown,
   type CouchKept,
   type CouchOffer,
   type CouchSettings,
@@ -48,6 +48,7 @@ import { kurdishStyle } from './ImpostorBoard';
 import type { CouchAsk } from './ImpostorStart';
 import { Card, GoButton, PictureCards, PictureTiles, StepTitle } from './parts';
 import { WAY_KEY, WAY_NOTE } from './ways';
+import { useReader } from '../games/reader';
 
 /**
  * Who is playing the couch game, and how: the names round the room, the way to play, the variety, level and category,
@@ -73,7 +74,8 @@ export function CouchSetup({
   onStart: (names: string[], settings: CouchSettings, dialect: GameDialect, difficulty: GameDifficulty, category: string | null) => void;
 }): React.JSX.Element {
   const { colors } = useTheme();
-  const { t, locale, digits } = useI18n();
+  const { t, digits } = useI18n();
+  const reader = useReader();
   const dir = useDirection();
   const insets = useSafeAreaInsets();
   const [names, setNames] = useState<string[]>(() => Array.from({ length: COUCH_MIN_PLAYERS + 1 }, () => ''));
@@ -206,7 +208,7 @@ export function CouchSetup({
                   ...impostorCategoriesInOrder(level.categories).map((c) => ({
                     value: c.slug,
                     label: c.ku,
-                    hint: meaningIn(c.meanings, locale) ?? undefined,
+                    hint: meaningShown(c.meanings, reader) ?? undefined,
                     art: <CategoryArt category={c.slug} size={48} />,
                     tone: impostorCategoryTone(c.slug),
                   })),

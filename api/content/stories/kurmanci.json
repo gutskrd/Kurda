@@ -21,37 +21,85 @@
         {
           "term": "şerm dike",
           "meanings": {
-            "en": "is shy, feels embarrassed"
+            "en": "is shy, feels embarrassed",
+            "de": "ist schüchtern, geniert sich",
+            "es": "es tímida, le da vergüenza",
+            "fr": "est timide, a honte",
+            "nl": "is verlegen, schaamt zich",
+            "tr": "utanıyor, sıkılıyor",
+            "ar": "يخجل، يشعر بالحرج",
+            "fa": "خجالت می‌کشد",
+            "ckb": "شەرم دەکات"
           }
         },
         {
           "term": "Zarokno",
           "meanings": {
-            "en": "children! (calling to a group of children)"
+            "en": "children! (calling to a group of children)",
+            "de": "Kinder! (Anrede an eine Gruppe)",
+            "es": "¡niños! (al llamar a un grupo)",
+            "fr": "les enfants ! (pour appeler un groupe)",
+            "nl": "kinderen! (om een groep aan te spreken)",
+            "tr": "çocuklar! (bir gruba seslenirken)",
+            "ar": "يا أطفال! (لنداء مجموعة)",
+            "fa": "بچه‌ها! (برای صدا زدن گروهی از بچه‌ها)",
+            "ckb": "منداڵینە! (بۆ بانگکردنی کۆمەڵێک منداڵ)"
           }
         },
         {
           "term": "li kêleka",
           "meanings": {
-            "en": "next to, beside"
+            "en": "next to, beside",
+            "de": "neben",
+            "es": "al lado de",
+            "fr": "à côté de",
+            "nl": "naast",
+            "tr": "yanında",
+            "ar": "بجانب",
+            "fa": "کنارِ",
+            "ckb": "لەتەنیشت"
           }
         },
         {
           "term": "rûniştiye",
           "meanings": {
-            "en": "is sitting"
+            "en": "is sitting",
+            "de": "sitzt",
+            "es": "está sentado",
+            "fr": "est assis",
+            "nl": "zit",
+            "tr": "oturuyor",
+            "ar": "جالس",
+            "fa": "نشسته است",
+            "ckb": "دانیشتووە"
           }
         },
         {
           "term": "Fermo",
           "meanings": {
-            "en": "here you are (said when giving something)"
+            "en": "here you are (said when giving something)",
+            "de": "bitte schön (wenn man etwas reicht)",
+            "es": "toma, aquí tienes (al dar algo)",
+            "fr": "tiens, voilà (en donnant quelque chose)",
+            "nl": "alsjeblieft (als je iets geeft)",
+            "tr": "buyur (bir şey verirken)",
+            "ar": "تفضّل (عند إعطاء شيء)",
+            "fa": "بفرما (هنگام دادن چیزی)",
+            "ckb": "فەرموو (کاتێک شتێک دەدەیت)"
           }
         },
         {
           "term": "dibişire",
           "meanings": {
-            "en": "smiles"
+            "en": "smiles",
+            "de": "lächelt",
+            "es": "sonríe",
+            "fr": "sourit",
+            "nl": "glimlacht",
+            "tr": "gülümsüyor",
+            "ar": "يبتسم",
+            "fa": "لبخند می‌زند",
+            "ckb": "زەردەخەنە دەکات"
           }
         }
       ],
@@ -229,37 +277,85 @@
         {
           "term": "bacansor",
           "meanings": {
-            "en": "tomatoes"
+            "en": "tomatoes",
+            "de": "Tomaten",
+            "es": "tomates",
+            "fr": "tomates",
+            "nl": "tomaten",
+            "tr": "domates",
+            "ar": "طماطم",
+            "fa": "گوجه‌فرنگی",
+            "ckb": "تەماتە"
           }
         },
         {
           "term": "deng",
           "meanings": {
-            "en": "noise; voice"
+            "en": "noise; voice",
+            "de": "Lärm; Stimme",
+            "es": "ruido; voz",
+            "fr": "bruit ; voix",
+            "nl": "geluid; stem",
+            "tr": "ses, gürültü",
+            "ar": "صوت، ضجيج",
+            "fa": "صدا؛ سروصدا",
+            "ckb": "دەنگ"
           }
         },
         {
           "term": "bang dikin",
           "meanings": {
-            "en": "call out, shout"
+            "en": "call out, shout",
+            "de": "rufen laut",
+            "es": "gritan, llaman",
+            "fr": "crient, appellent",
+            "nl": "roepen",
+            "tr": "bağırıyorlar, sesleniyorlar",
+            "ar": "ينادون",
+            "fa": "صدا می‌زنند",
+            "ckb": "بانگ دەکەن"
           }
         },
         {
           "term": "Hinar",
           "meanings": {
-            "en": "pomegranates"
+            "en": "pomegranates",
+            "de": "Granatäpfel",
+            "es": "granadas",
+            "fr": "grenades",
+            "nl": "granaatappels",
+            "tr": "nar",
+            "ar": "رمّان",
+            "fa": "انار",
+            "ckb": "هەنار"
           }
         },
         {
           "term": "bi dilxweşî",
           "meanings": {
-            "en": "happily"
+            "en": "happily",
+            "de": "fröhlich",
+            "es": "con alegría",
+            "fr": "joyeusement",
+            "nl": "blij, vrolijk",
+            "tr": "sevinçle",
+            "ar": "بسرور",
+            "fa": "با خوشحالی",
+            "ckb": "بە دڵخۆشی"
           }
         },
         {
           "term": "dibeze",
           "meanings": {
-            "en": "runs"
+            "en": "runs",
+            "de": "rennt",
+            "es": "corre",
+            "fr": "court",
+            "nl": "rent",
+            "tr": "koşuyor",
+            "ar": "يركض",
+            "fa": "می‌دود",
+            "ckb": "ڕا دەکات"
           }
         }
       ],
@@ -437,43 +533,99 @@
         {
           "term": "delal",
           "meanings": {
-            "en": "dear"
+            "en": "dear",
+            "de": "lieb, teuer",
+            "es": "querido",
+            "fr": "cher",
+            "nl": "lief, dierbaar",
+            "tr": "sevgili",
+            "ar": "عزيز",
+            "fa": "عزیز",
+            "ckb": "ئازیز"
           }
         },
         {
           "term": "bêriya te kiriye",
           "meanings": {
-            "en": "have missed you"
+            "en": "have missed you",
+            "de": "habe dich vermisst",
+            "es": "te he echado de menos",
+            "fr": "tu m’as manqué",
+            "nl": "heb je gemist",
+            "tr": "seni özledim",
+            "ar": "اشتقت إليك",
+            "fa": "دلتنگت شده‌ام",
+            "ckb": "بیرم کردوویت"
           }
         },
         {
           "term": "telefon kir",
           "meanings": {
-            "en": "phoned, called (on the phone)"
+            "en": "phoned, called (on the phone)",
+            "de": "hast angerufen",
+            "es": "llamaste por teléfono",
+            "fr": "as téléphoné",
+            "nl": "hebt gebeld",
+            "tr": "telefon ettin",
+            "ar": "اتصلتِ بالهاتف",
+            "fa": "تلفن کردی",
+            "ckb": "تەلەفۆنت کرد"
           }
         },
         {
           "term": "girê da",
           "meanings": {
-            "en": "connected"
+            "en": "connected",
+            "de": "hat verbunden",
+            "es": "conectó",
+            "fr": "a connecté",
+            "nl": "heeft verbonden",
+            "tr": "bağladı",
+            "ar": "وصل، ربط",
+            "fa": "وصل کرد",
+            "ckb": "بەستی، پەیوەستی کرد"
           }
         },
         {
           "term": "telefonî min bike",
           "meanings": {
-            "en": "call me (on the phone)"
+            "en": "call me (on the phone)",
+            "de": "ruf mich an",
+            "es": "llámame",
+            "fr": "appelle-moi",
+            "nl": "bel me",
+            "tr": "bana telefon et",
+            "ar": "اتصل بي",
+            "fa": "به من تلفن کن",
+            "ckb": "تەلەفۆنم بۆ بکە"
           }
         },
         {
           "term": "li benda te bim",
           "meanings": {
-            "en": "wait for you"
+            "en": "wait for you",
+            "de": "auf dich warten",
+            "es": "esperarte",
+            "fr": "t’attendre",
+            "nl": "op je wachten",
+            "tr": "seni bekleyeyim",
+            "ar": "أنتظرك",
+            "fa": "منتظرت باشم",
+            "ckb": "چاوەڕێت بم"
           }
         },
         {
           "term": "Bi hezkirin",
           "meanings": {
-            "en": "with love (to end a letter)"
+            "en": "with love (to end a letter)",
+            "de": "in Liebe (am Ende eines Briefes)",
+            "es": "con cariño (al final de una carta)",
+            "fr": "avec amour (à la fin d’une lettre)",
+            "nl": "liefs (aan het eind van een brief)",
+            "tr": "sevgiyle (mektubun sonunda)",
+            "ar": "مع المحبة (في ختام الرسالة)",
+            "fa": "با مهر (در پایان نامه)",
+            "ckb": "بە خۆشەویستییەوە (لە کۆتایی نامەدا)"
           }
         }
       ],
@@ -636,49 +788,113 @@
         {
           "term": "nîsk",
           "meanings": {
-            "en": "lentils"
+            "en": "lentils",
+            "de": "Linsen",
+            "es": "lentejas",
+            "fr": "lentilles",
+            "nl": "linzen",
+            "tr": "mercimek",
+            "ar": "عدس",
+            "fa": "عدس",
+            "ckb": "نیسک"
           }
         },
         {
           "term": "hûr dike",
           "meanings": {
-            "en": "chops finely"
+            "en": "chops finely",
+            "de": "schneidet klein",
+            "es": "pica fino",
+            "fr": "hache finement",
+            "nl": "snijdt fijn",
+            "tr": "ince ince doğruyor",
+            "ar": "يفرم، يقطّع قطعًا صغيرة",
+            "fa": "ریز می‌کند",
+            "ckb": "ورد دەکات"
           }
         },
         {
           "term": "hêsir",
           "meanings": {
-            "en": "tears"
+            "en": "tears",
+            "de": "Tränen",
+            "es": "lágrimas",
+            "fr": "larmes",
+            "nl": "tranen",
+            "tr": "gözyaşı",
+            "ar": "دموع",
+            "fa": "اشک",
+            "ckb": "فرمێسک"
           }
         },
         {
           "term": "digirîne",
           "meanings": {
-            "en": "makes (someone) cry"
+            "en": "makes (someone) cry",
+            "de": "bringt zum Weinen",
+            "es": "hace llorar",
+            "fr": "fait pleurer",
+            "nl": "maakt aan het huilen",
+            "tr": "ağlatıyor",
+            "ar": "يُبكي",
+            "fa": "به گریه می‌اندازد",
+            "ckb": "دەگرێنێت"
           }
         },
         {
           "term": "sor bike",
           "meanings": {
-            "en": "fry until golden"
+            "en": "fry until golden",
+            "de": "brate goldbraun",
+            "es": "dora, sofríe",
+            "fr": "fais dorer",
+            "nl": "bak goudbruin",
+            "tr": "kızart",
+            "ar": "حمّر حتى يصير ذهبيًا",
+            "fa": "سرخ کن",
+            "ckb": "سووری بکەرەوە"
           }
         },
         {
           "term": "dikele",
           "meanings": {
-            "en": "boils"
+            "en": "boils",
+            "de": "kocht",
+            "es": "hierve",
+            "fr": "bout",
+            "nl": "kookt",
+            "tr": "kaynıyor",
+            "ar": "يغلي",
+            "fa": "می‌جوشد",
+            "ckb": "دەکوڵێت"
           }
         },
         {
           "term": "kulmek",
           "meanings": {
-            "en": "a handful"
+            "en": "a handful",
+            "de": "eine Handvoll",
+            "es": "un puñado",
+            "fr": "une poignée",
+            "nl": "een handvol",
+            "tr": "bir avuç",
+            "ar": "حفنة",
+            "fa": "یک مشت",
+            "ckb": "مشتێک"
           }
         },
         {
           "term": "aşpêjekî baş",
           "meanings": {
-            "en": "a good cook"
+            "en": "a good cook",
+            "de": "ein guter Koch",
+            "es": "un buen cocinero",
+            "fr": "un bon cuisinier",
+            "nl": "een goede kok",
+            "tr": "iyi bir aşçı",
+            "ar": "طبّاخ ماهر",
+            "fa": "آشپز خوبی",
+            "ckb": "چێشتلێنەرێکی باش"
           }
         }
       ],
@@ -916,49 +1132,113 @@
         {
           "term": "Taxa",
           "meanings": {
-            "en": "the neighbourhood (of)"
+            "en": "the neighbourhood (of)",
+            "de": "das Viertel (von)",
+            "es": "el barrio (de)",
+            "fr": "le quartier (de)",
+            "nl": "de buurt (van)",
+            "tr": "mahalle",
+            "ar": "حيّ",
+            "fa": "محلهٔ",
+            "ckb": "گەڕەکی"
           }
         },
         {
           "term": "dergevan",
           "meanings": {
-            "en": "goalkeeper"
+            "en": "goalkeeper",
+            "de": "Torwart",
+            "es": "portero",
+            "fr": "gardien de but",
+            "nl": "keeper",
+            "tr": "kaleci",
+            "ar": "حارس المرمى",
+            "fa": "دروازه‌بان",
+            "ckb": "گۆڵپارێز"
           }
         },
         {
           "term": "hişk",
           "meanings": {
-            "en": "stern, strict"
+            "en": "stern, strict",
+            "de": "streng",
+            "es": "severo, serio",
+            "fr": "sévère",
+            "nl": "streng",
+            "tr": "sert, katı",
+            "ar": "صارم",
+            "fa": "سخت‌گیر، جدی",
+            "ckb": "توند، وشک"
           }
         },
         {
           "term": "bêdeng man",
           "meanings": {
-            "en": "went quiet"
+            "en": "went quiet",
+            "de": "verstummten",
+            "es": "se quedaron callados",
+            "fr": "se sont tus",
+            "nl": "werden stil",
+            "tr": "sessiz kaldılar",
+            "ar": "صمتوا",
+            "fa": "ساکت ماندند",
+            "ckb": "بێدەنگ بوون"
           }
         },
         {
           "term": "bi dengekî nizm",
           "meanings": {
-            "en": "in a quiet voice"
+            "en": "in a quiet voice",
+            "de": "mit leiser Stimme",
+            "es": "en voz baja",
+            "fr": "à voix basse",
+            "nl": "met zachte stem",
+            "tr": "alçak sesle",
+            "ar": "بصوت منخفض",
+            "fa": "با صدای آهسته",
+            "ckb": "بە دەنگێکی نزم"
           }
         },
         {
           "term": "ciwaniya",
           "meanings": {
-            "en": "youth (of)"
+            "en": "youth (of)",
+            "de": "die Jugend (von)",
+            "es": "la juventud (de)",
+            "fr": "la jeunesse (de)",
+            "nl": "de jeugd (van)",
+            "tr": "gençliği",
+            "ar": "شباب (مرحلة العمر)",
+            "fa": "جوانیِ",
+            "ckb": "گەنجیی"
           }
         },
         {
           "term": "dadwer",
           "meanings": {
-            "en": "referee"
+            "en": "referee",
+            "de": "Schiedsrichter",
+            "es": "árbitro",
+            "fr": "arbitre",
+            "nl": "scheidsrechter",
+            "tr": "hakem",
+            "ar": "حَكَم",
+            "fa": "داور",
+            "ckb": "دادوەر، ناوبژیوان"
           }
         },
         {
           "term": "li çepikan xist",
           "meanings": {
-            "en": "clapped"
+            "en": "clapped",
+            "de": "klatschte",
+            "es": "aplaudió",
+            "fr": "a applaudi",
+            "nl": "klapte",
+            "tr": "alkışladı",
+            "ar": "صفّق",
+            "fa": "دست زد",
+            "ckb": "چەپڵەی لێ دا"
           }
         }
       ],
@@ -1211,49 +1491,113 @@
         {
           "term": "şiyar bû",
           "meanings": {
-            "en": "woke up"
+            "en": "woke up",
+            "de": "wachte auf",
+            "es": "se despertó",
+            "fr": "s’est réveillée",
+            "nl": "werd wakker",
+            "tr": "uyandı",
+            "ar": "استيقظت",
+            "fa": "بیدار شد",
+            "ckb": "لە خەو هەستا"
           }
         },
         {
           "term": "aşxaneyê",
           "meanings": {
-            "en": "the kitchen"
+            "en": "the kitchen",
+            "de": "die Küche",
+            "es": "la cocina",
+            "fr": "la cuisine",
+            "nl": "de keuken",
+            "tr": "mutfak",
+            "ar": "المطبخ",
+            "fa": "آشپزخانه",
+            "ckb": "چێشتخانە"
           }
         },
         {
           "term": "dilê wê şikest",
           "meanings": {
-            "en": "her heart sank (literally: broke)"
+            "en": "her heart sank (literally: broke)",
+            "de": "ihr wurde schwer ums Herz (wörtlich: ihr Herz brach)",
+            "es": "se le partió el corazón",
+            "fr": "elle a eu le cœur brisé",
+            "nl": "haar hart brak",
+            "tr": "kalbi kırıldı",
+            "ar": "انكسر قلبها",
+            "fa": "دلش شکست",
+            "ckb": "دڵی شکا"
           }
         },
         {
           "term": "bereket",
           "meanings": {
-            "en": "a blessing, plenty"
+            "en": "a blessing, plenty",
+            "de": "Segen, Überfluss",
+            "es": "bendición, abundancia",
+            "fr": "bénédiction, abondance",
+            "nl": "zegen, overvloed",
+            "tr": "bereket",
+            "ar": "بركة",
+            "fa": "برکت",
+            "ckb": "بەرەکەت"
           }
         },
         {
           "term": "vebûbûn",
           "meanings": {
-            "en": "had opened, were in bloom"
+            "en": "had opened, were in bloom",
+            "de": "waren aufgeblüht",
+            "es": "habían florecido",
+            "fr": "s’étaient ouvertes, avaient fleuri",
+            "nl": "waren opengegaan, stonden in bloei",
+            "tr": "açmışlardı",
+            "ar": "كانت قد تفتّحت",
+            "fa": "شکفته بودند",
+            "ckb": "کرابوونەوە، پشکووتبوون"
           }
         },
         {
           "term": "def û zirne",
           "meanings": {
-            "en": "drum and zurna (a folk oboe)"
+            "en": "drum and zurna (a folk oboe)",
+            "de": "Trommel und Zurna (eine Art Schalmei)",
+            "es": "tambor y zurna (una especie de dulzaina)",
+            "fr": "tambour et zurna (une sorte de hautbois)",
+            "nl": "trommel en zurna (een soort schalmei)",
+            "tr": "davul zurna",
+            "ar": "الطبل والزرنة",
+            "fa": "دهل و سرنا",
+            "ckb": "دەهۆڵ و زوڕنا"
           }
         },
         {
           "term": "govend",
           "meanings": {
-            "en": "the Kurdish circle dance"
+            "en": "the Kurdish circle dance",
+            "de": "der kurdische Reigentanz",
+            "es": "la danza kurda en corro",
+            "fr": "la ronde kurde",
+            "nl": "de Kurdische kringdans",
+            "tr": "halay",
+            "ar": "الدبكة الكردية",
+            "fa": "رقص گروهی کردی",
+            "ckb": "هەڵپەڕکێ"
           }
         },
         {
           "term": "pîroz be",
           "meanings": {
-            "en": "be blessed; “happy …” as a greeting"
+            "en": "be blessed; “happy …” as a greeting",
+            "de": "herzlichen Glückwunsch; „frohes …“ als Gruß",
+            "es": "¡felicidades!; «feliz…» como saludo",
+            "fr": "félicitations ; « bonne … » comme vœu",
+            "nl": "gefeliciteerd; “fijne …” als wens",
+            "tr": "kutlu olsun",
+            "ar": "مبارك",
+            "fa": "مبارک باشد",
+            "ckb": "پیرۆز بێت"
           }
         }
       ],
@@ -1506,49 +1850,113 @@
         {
           "term": "nanê tenûrê",
           "meanings": {
-            "en": "bread baked in a tandoor (a clay oven)"
+            "en": "bread baked in a tandoor (a clay oven)",
+            "de": "Brot aus dem Tandur (einem Lehmofen)",
+            "es": "pan de tandur (un horno de barro)",
+            "fr": "pain cuit au tandoor (un four en terre)",
+            "nl": "brood uit de tandoor (een oven van klei)",
+            "tr": "tandır ekmeği",
+            "ar": "خبز التنّور",
+            "fa": "نان تنوری",
+            "ckb": "نانی تەنوور"
           }
         },
         {
           "term": "Hîn na",
           "meanings": {
-            "en": "not yet"
+            "en": "not yet",
+            "de": "noch nicht",
+            "es": "todavía no",
+            "fr": "pas encore",
+            "nl": "nog niet",
+            "tr": "henüz değil",
+            "ar": "ليس بعد",
+            "fa": "هنوز نه",
+            "ckb": "هێشتا نا"
           }
         },
         {
           "term": "ji nişka ve",
           "meanings": {
-            "en": "suddenly"
+            "en": "suddenly",
+            "de": "plötzlich",
+            "es": "de repente",
+            "fr": "soudain",
+            "nl": "plotseling",
+            "tr": "birdenbire",
+            "ar": "فجأةً",
+            "fa": "ناگهان",
+            "ckb": "لەناکاو"
           }
         },
         {
           "term": "Dûmanek",
           "meanings": {
-            "en": "a cloud of smoke"
+            "en": "a cloud of smoke",
+            "de": "eine Rauchwolke",
+            "es": "una nube de humo",
+            "fr": "un nuage de fumée",
+            "nl": "een rookwolk",
+            "tr": "bir duman",
+            "ar": "دخان، سحابة من الدخان",
+            "fa": "دودی",
+            "ckb": "دووکەڵێک"
           }
         },
         {
           "term": "Şivan",
           "meanings": {
-            "en": "shepherd"
+            "en": "shepherd",
+            "de": "Hirte",
+            "es": "pastor",
+            "fr": "berger",
+            "nl": "herder",
+            "tr": "çoban",
+            "ar": "راعٍ",
+            "fa": "چوپان",
+            "ckb": "شوان"
           }
         },
         {
           "term": "bi peyatî",
           "meanings": {
-            "en": "on foot"
+            "en": "on foot",
+            "de": "zu Fuß",
+            "es": "a pie",
+            "fr": "à pied",
+            "nl": "te voet",
+            "tr": "yaya",
+            "ar": "سيرًا على الأقدام",
+            "fa": "پیاده",
+            "ckb": "بە پێ"
           }
         },
         {
           "term": "bilûra",
           "meanings": {
-            "en": "the shepherd’s flute (of)"
+            "en": "the shepherd’s flute (of)",
+            "de": "die Hirtenflöte (von)",
+            "es": "la flauta del pastor (de)",
+            "fr": "la flûte de berger (de)",
+            "nl": "de herdersfluit (van)",
+            "tr": "kaval",
+            "ar": "ناي الراعي",
+            "fa": "نی چوپانیِ",
+            "ckb": "شمشاڵی"
           }
         },
         {
           "term": "hembêz kirin",
           "meanings": {
-            "en": "hugged"
+            "en": "hugged",
+            "de": "umarmte",
+            "es": "abrazó",
+            "fr": "a serrés dans ses bras",
+            "nl": "omhelsde",
+            "tr": "kucakladı",
+            "ar": "عانقت",
+            "fa": "در آغوش گرفت",
+            "ckb": "لە باوەشی گرت"
           }
         }
       ],
@@ -1876,49 +2284,113 @@
         {
           "term": "quntara",
           "meanings": {
-            "en": "the slope (of)"
+            "en": "the slope (of)",
+            "de": "der Hang (von)",
+            "es": "la ladera (de)",
+            "fr": "le flanc (de)",
+            "nl": "de helling (van)",
+            "tr": "yamacı",
+            "ar": "سفح",
+            "fa": "دامنهٔ",
+            "ckb": "بناری"
           }
         },
         {
           "term": "lawaz",
           "meanings": {
-            "en": "thin, weak"
+            "en": "thin, weak",
+            "de": "dünn, schwach",
+            "es": "flaco, débil",
+            "fr": "maigre, faible",
+            "nl": "mager, zwak",
+            "tr": "zayıf",
+            "ar": "هزيل، ضعيف",
+            "fa": "لاغر، ضعیف",
+            "ckb": "لاواز"
           }
         },
         {
           "term": "bi dadî",
           "meanings": {
-            "en": "fairly"
+            "en": "fairly",
+            "de": "gerecht",
+            "es": "con justicia",
+            "fr": "équitablement",
+            "nl": "eerlijk",
+            "tr": "adilce",
+            "ar": "بالعدل",
+            "fa": "عادلانه",
+            "ckb": "بە دادپەروەری"
           }
         },
         {
           "term": "tal",
           "meanings": {
-            "en": "bitter"
+            "en": "bitter",
+            "de": "bitter",
+            "es": "amargo",
+            "fr": "amer",
+            "nl": "bitter",
+            "tr": "acı",
+            "ar": "مُرّ",
+            "fa": "تلخ",
+            "ckb": "تاڵ"
           }
         },
         {
           "term": "simbilên",
           "meanings": {
-            "en": "the ears (of grain)"
+            "en": "the ears (of grain)",
+            "de": "die Ähren (von)",
+            "es": "las espigas (de)",
+            "fr": "les épis (de)",
+            "nl": "de aren (van)",
+            "tr": "başakları",
+            "ar": "سنابل",
+            "fa": "خوشه‌های",
+            "ckb": "گوڵەگەنمەکانی"
           }
         },
         {
           "term": "xapandim",
           "meanings": {
-            "en": "tricked me"
+            "en": "tricked me",
+            "de": "hat mich hereingelegt",
+            "es": "me engañó",
+            "fr": "m’a trompé",
+            "nl": "heeft mij bedrogen",
+            "tr": "beni kandırdı",
+            "ar": "خدعني",
+            "fa": "فریبم داد",
+            "ckb": "هەڵیخەڵەتاندم"
           }
         },
         {
           "term": "garis",
           "meanings": {
-            "en": "maize, corn"
+            "en": "maize, corn",
+            "de": "Mais",
+            "es": "maíz",
+            "fr": "maïs",
+            "nl": "maïs",
+            "tr": "mısır",
+            "ar": "ذرة",
+            "fa": "ذرت",
+            "ckb": "گەنمەشامی"
           }
         },
         {
           "term": "nîv bi nîv",
           "meanings": {
-            "en": "half and half"
+            "en": "half and half",
+            "de": "halb und halb",
+            "es": "a medias, mitad y mitad",
+            "fr": "moitié-moitié",
+            "nl": "half om half",
+            "tr": "yarı yarıya",
+            "ar": "مناصفةً",
+            "fa": "نصف به نصف",
+            "ckb": "نیوە بە نیوە"
           }
         }
       ],
@@ -2188,91 +2660,211 @@
         {
           "term": "bizinek",
           "meanings": {
-            "en": "a goat (bizin: goat)"
+            "en": "a goat (bizin: goat)",
+            "de": "eine Ziege (bizin: Ziege)",
+            "es": "una cabra (bizin: cabra)",
+            "fr": "une chèvre (bizin : chèvre)",
+            "nl": "een geit (bizin: geit)",
+            "tr": "bir keçi (bizin: keçi)",
+            "ar": "عنزة (bizin: عنزة)",
+            "fa": "یک بز (bizin: بز)",
+            "ckb": "بزنێک (bizin: بزن)"
           }
         },
         {
           "term": "karik",
           "meanings": {
-            "en": "baby goat, kid"
+            "en": "baby goat, kid",
+            "de": "Zicklein",
+            "es": "cabrito",
+            "fr": "chevreau",
+            "nl": "geitje",
+            "tr": "oğlak",
+            "ar": "جدي",
+            "fa": "بزغاله",
+            "ckb": "کارژۆڵە"
           }
         },
         {
           "term": "gur",
           "meanings": {
-            "en": "wolf"
+            "en": "wolf",
+            "de": "Wolf",
+            "es": "lobo",
+            "fr": "loup",
+            "nl": "wolf",
+            "tr": "kurt",
+            "ar": "ذئب",
+            "fa": "گرگ",
+            "ckb": "گورگ"
           }
         },
         {
           "term": "zozanan",
           "meanings": {
-            "en": "the summer pastures (zozan: summer pasture)"
+            "en": "the summer pastures (zozan: summer pasture)",
+            "de": "die Sommerweiden (zozan: Sommerweide)",
+            "es": "los pastos de verano (zozan: pasto de verano)",
+            "fr": "les pâturages d’été (zozan : pâturage d’été)",
+            "nl": "de zomerweiden (zozan: zomerweide)",
+            "tr": "yaylalar (zozan: yayla)",
+            "ar": "المصايف، مراعي الصيف (zozan: مصيف)",
+            "fa": "ییلاق‌ها (zozan: ییلاق)",
+            "ckb": "کوێستانەکان (zozan: کوێستان)"
           }
         },
         {
           "term": "giya",
           "meanings": {
-            "en": "grass"
+            "en": "grass",
+            "de": "Gras",
+            "es": "hierba",
+            "fr": "herbe",
+            "nl": "gras",
+            "tr": "ot",
+            "ar": "عشب",
+            "fa": "علف",
+            "ckb": "گیا"
           }
         },
         {
           "term": "derî",
           "meanings": {
-            "en": "door"
+            "en": "door",
+            "de": "Tür",
+            "es": "puerta",
+            "fr": "porte",
+            "nl": "deur",
+            "tr": "kapı",
+            "ar": "باب",
+            "fa": "در",
+            "ckb": "دەرگا"
           }
         },
         {
           "term": "dengê",
           "meanings": {
-            "en": "the voice of (deng: voice, sound)"
+            "en": "the voice of (deng: voice, sound)",
+            "de": "die Stimme von (deng: Stimme, Geräusch)",
+            "es": "la voz de (deng: voz, sonido)",
+            "fr": "la voix de (deng : voix, son)",
+            "nl": "de stem van (deng: stem, geluid)",
+            "tr": "-in sesi (deng: ses)",
+            "ar": "صوت (deng: صوت)",
+            "fa": "صدایِ (deng: صدا)",
+            "ckb": "دەنگی (deng: دەنگ)"
           }
         },
         {
           "term": "straneke",
           "meanings": {
-            "en": "a song (stran: song)"
+            "en": "a song (stran: song)",
+            "de": "ein Lied (stran: Lied)",
+            "es": "una canción (stran: canción)",
+            "fr": "une chanson (stran : chanson)",
+            "nl": "een lied (stran: lied)",
+            "tr": "bir şarkı (stran: şarkı)",
+            "ar": "أغنية (stran: أغنية)",
+            "fa": "یک ترانه (stran: ترانه)",
+            "ckb": "گۆرانییەک (stran: گۆرانی)"
           }
         },
         {
           "term": "birçî",
           "meanings": {
-            "en": "hungry"
+            "en": "hungry",
+            "de": "hungrig",
+            "es": "hambriento",
+            "fr": "affamé",
+            "nl": "hongerig",
+            "tr": "aç",
+            "ar": "جائع",
+            "fa": "گرسنه",
+            "ckb": "برسی"
           }
         },
         {
           "term": "nas kirin",
           "meanings": {
-            "en": "recognised (nas kirin: to recognise)"
+            "en": "recognised (nas kirin: to recognise)",
+            "de": "erkannten (nas kirin: erkennen)",
+            "es": "reconocieron (nas kirin: reconocer)",
+            "fr": "ont reconnu (nas kirin : reconnaître)",
+            "nl": "herkenden (nas kirin: herkennen)",
+            "tr": "tanıdılar (nas kirin: tanımak)",
+            "ar": "عرفوا، ميّزوا (nas kirin: أن يعرف)",
+            "fa": "شناختند (nas kirin: شناختن)",
+            "ckb": "ناسییان (nas kirin: ناسین)"
           }
         },
         {
           "term": "hişyar",
           "meanings": {
-            "en": "careful, alert"
+            "en": "careful, alert",
+            "de": "vorsichtig, wachsam",
+            "es": "atento, alerta",
+            "fr": "attentif, sur ses gardes",
+            "nl": "oplettend, waakzaam",
+            "tr": "uyanık, dikkatli",
+            "ar": "حذر، يقظ",
+            "fa": "هشیار",
+            "ckb": "وریا"
           }
         },
         {
           "term": "bixapîne",
           "meanings": {
-            "en": "trick, deceive (xapandin: to trick, deceive)"
+            "en": "trick, deceive (xapandin: to trick, deceive)",
+            "de": "hereinlegen (xapandin: täuschen)",
+            "es": "engañar(nos) (xapandin: engañar)",
+            "fr": "(nous) tromper (xapandin : tromper)",
+            "nl": "bedriegen (xapandin: bedriegen)",
+            "tr": "kandırsın (xapandin: kandırmak)",
+            "ar": "يخدع (xapandin: أن يخدع)",
+            "fa": "فریب بدهد (xapandin: فریب دادن)",
+            "ckb": "هەڵبخەڵەتێنێت (xapandin: هەڵخەڵەتاندن)"
           }
         },
         {
           "term": "vegeriya",
           "meanings": {
-            "en": "returned (vegerîn: to return)"
+            "en": "returned (vegerîn: to return)",
+            "de": "kehrte zurück (vegerîn: zurückkehren)",
+            "es": "volvió (vegerîn: volver)",
+            "fr": "est revenu(e) (vegerîn : revenir)",
+            "nl": "keerde terug (vegerîn: terugkeren)",
+            "tr": "geri döndü (vegerîn: geri dönmek)",
+            "ar": "عاد، رجع (vegerîn: أن يعود)",
+            "fa": "برگشت (vegerîn: برگشتن)",
+            "ckb": "گەڕایەوە (vegerîn: گەڕانەوە)"
           }
         },
         {
           "term": "guhdarî bikin",
           "meanings": {
-            "en": "listen (guhdarî kirin: to listen)"
+            "en": "listen (guhdarî kirin: to listen)",
+            "de": "hört zu (guhdarî kirin: zuhören)",
+            "es": "escuchad (guhdarî kirin: escuchar)",
+            "fr": "écoutez (guhdarî kirin : écouter)",
+            "nl": "luister (guhdarî kirin: luisteren)",
+            "tr": "dinleyin (guhdarî kirin: dinlemek)",
+            "ar": "استمعوا (guhdarî kirin: أن يستمع)",
+            "fa": "گوش کنید (guhdarî kirin: گوش کردن)",
+            "ckb": "گوێ بگرن (guhdarî kirin: گوێگرتن)"
           }
         },
         {
           "term": "bi bîr bînin",
           "meanings": {
-            "en": "remember (bi bîr anîn: to remember)"
+            "en": "remember (bi bîr anîn: to remember)",
+            "de": "erinnert euch (bi bîr anîn: sich erinnern)",
+            "es": "recordad (bi bîr anîn: recordar)",
+            "fr": "souvenez-vous (bi bîr anîn : se souvenir)",
+            "nl": "onthoud, denk aan (bi bîr anîn: zich herinneren)",
+            "tr": "hatırlayın (bi bîr anîn: hatırlamak)",
+            "ar": "تذكّروا (bi bîr anîn: أن يتذكّر)",
+            "fa": "به یاد بیاورید (bi bîr anîn: به یاد آوردن)",
+            "ckb": "بیری بهێننەوە (bi bîr anîn: بیرهێنانەوە)"
           }
         }
       ],

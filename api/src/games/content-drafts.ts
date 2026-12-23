@@ -9,6 +9,7 @@
  */
 import {
   PASSAGE_HIDDEN,
+  SENTENCE_WORDS,
   WHO_AM_I_FACTS,
   checkGameContent,
   foldForDialect,
@@ -39,7 +40,7 @@ export interface ContentDraft {
   origin: string;
 }
 
-/** Lesson sentences as `sentence` rows with their English and accepted orders, at the level their shape gives. */
+/** Lesson sentences as `sentence` rows with what they and their words mean and accepted orders, at the level their shape gives. */
 export async function sentenceDrafts(sources: TrustedSources, dialect: GameDialect, limit = 500): Promise<ContentDraft[]> {
   const drafts: ContentDraft[] = [];
   for (const s of (await sources.lessonSentences(dialect)).slice(0, limit)) {
@@ -47,6 +48,7 @@ export async function sentenceDrafts(sources: TrustedSources, dialect: GameDiale
       ku: s.ku,
       meanings: s.meaning,
       orders: s.orders.slice(1),
+      glosses: (s.glosses ?? []).filter((g) => (g.meanings.en ?? '').trim() !== '').slice(0, SENTENCE_WORDS.max),
       origin: { type: s.origin.startsWith('conversation') ? 'conversation' : 'lesson', ref: s.origin.split(':').slice(1).join(':') },
     };
     const checked = checkGameContent('sentence', dialect, payload);

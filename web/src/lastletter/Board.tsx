@@ -4,8 +4,8 @@ import {
   lastLetter,
   lastLetterSlip,
   letterDirection,
+  meaningFor,
   typingKeys,
-  type AppLocale,
   type LastLetterBoard,
   type LastLetterChainWord,
   type LastLetterOutcome,
@@ -13,10 +13,11 @@ import {
   type LetterDialect,
   type MultiMoveAnswer,
   type MultiView,
+  type Reader,
 } from '@kurda/shared';
 import { Button } from '../components/Button';
 import { useTypeOnly } from '../components/typeOnly';
-import { useLocale, useT } from '../i18n/I18nProvider';
+import { useT } from '../i18n/I18nProvider';
 import { KeyBar } from '../keyboard/KeyBar';
 import type { MessageKey } from '../i18n/en';
 import { haptic } from '../lib/haptics';
@@ -27,6 +28,7 @@ import { useServerClock } from '../stories/useStoryGame';
 import { multiSeatName } from '../play/MultiRoom';
 import { dialectName } from '../learn/map';
 import { useEdgeFade } from '../lib/edgeFade';
+import { useReader } from '../games/reader';
 
 type LastLetterView = MultiView<LastLetterBoard | null>;
 
@@ -46,12 +48,9 @@ function langOf(dialect: LetterDialect): string {
   return dialect === 'ckb' ? 'ckb' : 'ku';
 }
 
-/** What a chain word means in the reader's language, falling back to English or to the older single `meaning`. */
-function meaningIn(word: Pick<LastLetterChainWord, 'meaning' | 'meanings'>, locale: AppLocale): { text: string; lang: string } | null {
-  const own = word.meanings?.[locale];
-  if (own) return { text: own, lang: locale };
-  const en = word.meanings?.en ?? word.meaning;
-  return en ? { text: en, lang: 'en' } : null;
+/** What a chain word means to the reader, or the single `meaning` older boards have, which is English. */
+function meaningOf(word: Pick<LastLetterChainWord, 'meaning' | 'meanings'>, reader: Reader): { text: string; lang: string } | null {
+  return meaningFor(word.meanings, reader) ?? (word.meaning ? { text: word.meaning, lang: 'en' } : null);
 }
 
 /** The problem the word box can see before a word is sent (shared `lastLetterSlip`). */
@@ -222,7 +221,7 @@ function TurnRing({ share, low, label, children }: { share: number; low: boolean
 /** The chain so far: each word a card, its first and last letters lit so the links show. */
 function WordChain({ board, name, mySeat }: { board: LastLetterBoard; name: (seat: number) => string; mySeat: number | null }): React.JSX.Element | null {
   const t = useT();
-  const locale = useLocale();
+  const reader = useReader();
   const list = useRef<HTMLOListElement>(null);
   const fade = useEdgeFade(list);
   const dir = letterDirection(board.dialect);
@@ -244,7 +243,7 @@ function WordChain({ board, name, mySeat }: { board: LastLetterBoard; name: (sea
         {board.chain.map((w) => {
           const first = firstLetter(board.dialect, w.word);
           const last = lastLetter(board.dialect, w.word);
-          const meaning = meaningIn(w, locale);
+          const meaning = meaningOf(w, reader);
           return (
             <li key={w.n} className={`ll-card${w.seat === mySeat ? ' is-mine' : ''}`}>
               <span className="ll-word" lang={lang} dir={dir}>
@@ -267,7 +266,7 @@ function WordChain({ board, name, mySeat }: { board: LastLetterBoard; name: (sea
 /** Every word of a finished game in order, with who played it and what it means. */
 export function ChainReview({ board, name }: { board: LastLetterBoard; name: (seat: number) => string }): React.JSX.Element | null {
   const t = useT();
-  const locale = useLocale();
+  const reader = useReader();
   if (board.chain.length === 0) return null;
   const lang = langOf(board.dialect);
   const dir = letterDirection(board.dialect);
@@ -278,7 +277,7 @@ export function ChainReview({ board, name }: { board: LastLetterBoard; name: (se
       </h3>
       <ol className="ll-review-list">
         {board.chain.map((w) => {
-          const meaning = meaningIn(w, locale);
+          const meaning = meaningOf(w, reader);
           return (
             <li key={w.n} className="ll-review-row">
               <span className="ll-review-word" lang={lang} dir={dir}>

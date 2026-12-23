@@ -152,7 +152,7 @@ describe('Build a Sentence', () => {
     expect(await screen.findByText('Here is how it goes.')).toBeInTheDocument();
     const answer = screen.getByRole('list', { name: 'Here is how it goes.' });
     expect(within(answer).getByText('home')).toBeInTheDocument();
-    expect(within(answer).getByLabelText('No meaning listed')).toBeInTheDocument();
+    expect(within(answer).getByText('No meaning listed')).toBeInTheDocument();
     expect(screen.getByText(/the verb comes at the end/)).toBeInTheDocument();
   });
 

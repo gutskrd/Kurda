@@ -14,6 +14,7 @@ import {
   titleIn,
   titleLang,
   untranslatedTexts,
+  inEveryLanguage,
   useLessonCatalogues,
   type MissingLessonText,
 } from './lesson-i18n.js';
@@ -276,5 +277,18 @@ describe('deliverExercises in a language', () => {
     const [mc] = await deliverExercises(db, 'session', items, 'en');
     expect(mc!.meaningLang).toBeUndefined();
     expect(mc!.options).toContain('I’m eating the apple.');
+  });
+});
+
+describe('inEveryLanguage', () => {
+  it('gives a text and its translations, an accepted answer’s first among them', () => {
+    expect(inEveryLanguage(' I’m drinking tea. ')).toMatchObject({ en: 'I’m drinking tea.', de: 'Ich trinke Tee.' });
+    useLessonCatalogues({ from: new Map([['de', parseLessonCatalogue({ locale: 'de', answers: { 'I play.': ['Ich spiele.', 'Ich spiel.'] } })]]) });
+    expect(inEveryLanguage('I play.')).toEqual({ en: 'I play.', de: 'Ich spiele.' });
+  });
+
+  it('keeps English alone for a text nobody translated, without logging it', () => {
+    expect(inEveryLanguage('The moon is not in the lessons.')).toEqual({ en: 'The moon is not in the lessons.' });
+    expect(log).not.toHaveBeenCalled();
   });
 });
