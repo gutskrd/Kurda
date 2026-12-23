@@ -2,7 +2,7 @@
  * Fills the practice server with made-up people for the iPhone walk: one learner who signs in on the phone, friends,
  * a wall long enough to scroll and a chat. It only ever talks to a server on this machine.
  */
-import { execFileSync } from 'node:child_process';
+import pg from 'pg';
 
 const API = process.env.LOOK_API ?? 'http://localhost:3000';
 if (!/^http:\/\/(localhost|127\.0\.0\.1):\d+$/.test(API)) throw new Error('The practice people are only for a server on this machine.');
@@ -58,7 +58,10 @@ for (const [i, person] of PEOPLE.entries()) people.push(await signUp(person, i))
 const [me, ...friends] = people;
 
 // No email reaches made-up people, and a day-old account may post only twice an hour.
-execFileSync('psql', [DATABASE, '-qc', "UPDATE users SET email_verified_at = now(), created_at = now() - interval '200 days' WHERE username LIKE '%.look'"]);
+const database = new pg.Client({ connectionString: DATABASE });
+await database.connect();
+await database.query("UPDATE users SET email_verified_at = now(), created_at = now() - interval '200 days' WHERE username LIKE '%.look'");
+await database.end();
 
 for (const friend of friends) {
   await call('POST', '/friends/requests', { token: friend.token, body: { userId: me.id } });
