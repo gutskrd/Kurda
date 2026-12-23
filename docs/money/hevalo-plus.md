@@ -164,7 +164,7 @@ member's. A price of 500 Zêr or more needs a second admin's approval.
 The three plans for one person sit in one store subscription group and each starts with a 7-day free trial, the
 store's introductory offer, which the store gives an account once. The app says "free week" only when the store says
 this account may still have it; otherwise it shows the plain prices. The price each plan bills is always written in
-full beside its monthly figure, and the crossed-out figure is what the same months cost at the monthly price.
+full beside its monthly figure, and no price is ever struck through: a saving is a percentage against the monthly price.
 
 Members get: every game as often as they like, alone or as the host (*Games* below); Zêr from learning and playing (only members earn it), the daily Zêr and the members' box; members-only
 icons and backgrounds to wear, and the royal set (below); two streak freezes and a free restore a month; bigger quiz
