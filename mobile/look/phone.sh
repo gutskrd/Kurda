@@ -39,6 +39,8 @@ done
 limit 300 xcrun simctl status_bar "$phone" override --time 9:41 --batteryState charged --batteryLevel 100 --cellularBars 4 --wifiBars 3
 limit 300 xcrun simctl ui "$phone" appearance light
 limit 600 xcrun simctl install "$phone" "$LOOK_APP"
+# The walk opens pages by their link; this answers the phone's question whether Hevalo may open them.
+limit 60 xcrun simctl spawn "$phone" defaults write com.apple.launchservices.schemeapproval 'com.apple.CoreSimulator.CoreSimulatorBridge-->hevalo' app.hevalo.mobile || true
 limit 300 xcrun simctl launch "$phone" app.hevalo.mobile
 sleep 20
 limit 120 xcrun simctl io "$phone" screenshot first-start.png
