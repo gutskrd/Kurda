@@ -25,6 +25,8 @@ export interface RhymeGameView {
   xpAwarded: number | null;
   /** once the round has ended: rhymes the player did not find, with their meanings; null while it runs */
   missed: RhymeHint[] | null;
+  /** the player's highest score in this dialect before this round; null when it is their first */
+  best: number | null;
   /** what the prompt means, by interface language; empty when nobody has written it */
   promptMeanings: WordMeanings;
   /** the ending a perfect rhyme shares with the prompt (rhyme.ts `rhymeEnding`) */
@@ -227,11 +229,17 @@ export class RhymeService {
 
   /** A round's view with its prompt's meaning and ending. */
   private async view(row: GameRow): Promise<RhymeGameView> {
-    const card = await promptCard(this.pool, row.dialect, row.prompt);
-    return { ...this.toView(row), promptMeanings: card.meanings, promptEnding: card.ending };
+    const [card, before] = await Promise.all([
+      promptCard(this.pool, row.dialect, row.prompt),
+      this.pool.query<{ best: number | null }>(
+        `SELECT max(score) AS best FROM rhyme_games WHERE user_id = $1 AND status = 'ended' AND dialect = $2 AND started_at < $3`,
+        [row.user_id, row.dialect, row.started_at],
+      ),
+    ]);
+    return { ...this.toView(row), best: before.rows[0]?.best ?? null, promptMeanings: card.meanings, promptEnding: card.ending };
   }
 
-  private toView(row: GameRow): Omit<RhymeGameView, 'promptMeanings' | 'promptEnding'> {
+  private toView(row: GameRow): Omit<RhymeGameView, 'best' | 'promptMeanings' | 'promptEnding'> {
     const remainingMs =
       row.status === 'ended'
         ? 0

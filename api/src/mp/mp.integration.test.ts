@@ -408,7 +408,7 @@ describe.skipIf(!DATABASE_URL || !REDIS_URL)('multiplayer learning games (integr
     const made = await call(me, 'POST', '/mp/last-letter/solo', { dialect: 'kmr', turnSeconds: 30 });
     expect(made.status).toBe(201);
     const v = made.body as View;
-    expect(v).toMatchObject({ mode: 'solo', status: 'active', code: null });
+    expect(v).toMatchObject({ mode: 'solo', status: 'active', code: null, best: null });
     expect(v.players.find((p) => p.bot === 'hevalo')).toMatchObject({ name: null, userId: 'seat:2' });
     // a game against Hevalo is nobody's to join or invite to
     expect(await app.multiplayer.facts(v.id)).toBeNull();
@@ -427,6 +427,10 @@ describe.skipIf(!DATABASE_URL || !REDIS_URL)('multiplayer learning games (integr
     await call(me, 'POST', `/mp/last-letter/${v.id}/leave`);
     await vi.waitFor(async () => expect((await view(me, v.id)).status).toBe('finished'));
     const done = await view(me, v.id);
+    expect(done).toMatchObject({ best: null });
+    // the next game alone knows how many words this one had; a game in the other dialect does not
+    const mine = done.results!.find((r) => r.seat === done.me!.seat)!;
+    expect((await call(me, 'POST', '/mp/last-letter/solo', { dialect: 'kmr', turnSeconds: 30 })).body).toMatchObject({ best: mine.score });
     expect((done.results ?? []).every((r) => (r.xpAwarded ?? 0) === 0)).toBe(true);
     const paid = await pool.query(`SELECT count(*)::int AS n FROM xp_ledger WHERE user_id = $1`, [me.id]);
     expect(paid.rows[0]!.n).toBe(0);

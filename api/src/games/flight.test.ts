@@ -89,6 +89,15 @@ describe('a Kevok round', () => {
     expect(round.items.filter((i) => i.key !== met[0]!.key).every((i) => i.repeat === false)).toBe(true);
   });
 
+  it('asks everyone the same words on a day, whatever each has met', async () => {
+    const all = cards(120);
+    const day = { ...ask(), day: 20_000 };
+    const met = all.slice(0, 60).map((c, i) => ({ key: c.key, at: 1_000 + i, recent: false }));
+    const game = new FlightGame(sources(all));
+    const first = (await game.build(day, seen()))!;
+    expect((await game.build({ ...day, userId: 'u2' }, seen(met)))!.items).toEqual(first.items);
+  });
+
   it('makes no round from too few words', async () => {
     expect(await new FlightGame(sources(cards(8))).build(ask(), seen())).toBeNull();
   });

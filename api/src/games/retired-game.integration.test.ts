@@ -277,7 +277,7 @@ describe.skipIf(!DATABASE_URL || !REDIS_URL)('What Would You Say?, no longer par
       expect(await round(lapsed)).toEqual(before.lapsed);
       expect(await round(over)).toEqual(before.over);
       expect(await round(other)).toEqual(before.other);
-      expect((await call(player, 'GET', `/games/solo/open?game=detective&dialect=kmr`)).body).toEqual({ id: other });
+      expect((await call(player, 'GET', `/games/solo/open?game=detective&dialect=kmr`)).body).toMatchObject({ id: other });
       // nothing was deleted, and nobody was paid by it
       const kept = await pool.query(`SELECT 1 FROM game_session_answers WHERE session_id = ANY($1::uuid[])`, [[open, lapsed, over, other]]);
       expect(kept.rowCount).toBe(4);

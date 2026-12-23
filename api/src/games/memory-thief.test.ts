@@ -311,13 +311,23 @@ const ask = (difficulty: 'beginner' | 'intermediate' | 'advanced', dialect: Game
 describe('a round of Dizê Bîrê', () => {
   const game = new MemoryThiefGame(fakeSources('kmr'));
 
-  it('is five passages at the difficulty’s levels, at most two of one story, the easier first', async () => {
+  it('is five passages at the difficulty’s levels, at most two of one story, an easy one first and last', async () => {
     const round = (await game.build(ask('beginner'), emptyDb))!;
     expect(round.items).toHaveLength(MEMORY_ROUND_PASSAGES);
     for (const item of round.items) expect(DIFFICULTY_LEVELS.beginner).toContain(item.level);
     const levels = round.items.map((i) => i.level);
-    expect(levels).toEqual([...levels].sort((a, b) => a - b));
+    const middle = levels.slice(1, -1);
+    expect(middle).toEqual([...middle].sort((a, b) => a - b));
+    expect(Math.max(levels[0]!, levels.at(-1)!)).toBeLessThanOrEqual(middle[0]!);
     expect(new Set(round.items.map((i) => i.key)).size).toBe(MEMORY_ROUND_PASSAGES);
+  });
+
+  it('is the same for everyone on a day, whatever each has met', async () => {
+    const day = { ...ask('beginner', 'kmr', 'day-seed'), day: 20_000 };
+    const met = { query: async () => ({ rows: first.items.map((i) => ({ item_key: i.key, last_seen_at: new Date(), recent: true, attempts: 1 })) }) } as never;
+    const first = (await game.build(day, emptyDb))!;
+    const second = (await game.build({ ...day, userId: 'u2' }, met))!;
+    expect(second.items.map((i) => [i.key, i.hidden, i.tiles])).toEqual(first.items.map((i) => [i.key, i.hidden, i.tiles]));
   });
 
   it('takes as many words as the difficulty allows, and hands them back from tiles with decoys', async () => {

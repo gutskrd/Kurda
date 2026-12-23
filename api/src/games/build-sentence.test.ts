@@ -62,8 +62,8 @@ describe('a round', () => {
     expect(round!.meta.rung).toBe('question');
     const questions = round!.items.filter((i) => i.rung === 'question');
     expect(questions.length).toBeGreaterThanOrEqual(STEP_UP_FIRST_TRY);
-    // a round climbs: warm-ups first
-    expect(round!.items[0]!.rung).toBe('short');
+    // it opens and closes on the rung below, and climbs to its own between them
+    expect(round!.items.map((i) => i.rung)).toEqual(['short', ...round!.items.slice(1, -1).map(() => 'question'), 'short']);
   });
 
   it('is null at a difficulty with too little approved content', async () => {

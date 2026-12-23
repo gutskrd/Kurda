@@ -17,6 +17,10 @@
  * row keyed by number, so a resent try is answered the same and counted once; the finish claims the round with one
  * UPDATE, so it pays once.
  *
+ * A game whose engine is `shared` has one round a day that is the same for everyone (`roundDay`, UTC): the first round a
+ * learner starts at a difficulty that day. Its seed is the day's, so its items, their order and their gaps are the same;
+ * later rounds are the learner's own, with what they have not met first. How they do is kept in `game_records`.
+ *
  * A learner has at most one open round per game and variety. A new one gives up the open one: expired at once, paid
  * nothing, and its coverage recorded in `game_seen` like a finished round's, so its corrections cannot be read and the
  * same items replayed as unseen. (Detective also carries spent hints into the next round of a case: detective.ts.)
@@ -31,11 +35,14 @@ import { randomUUID } from 'node:crypto';
 import type pg from 'pg';
 import type { z } from 'zod';
 import {
+  DAY_MS,
+  GAME_DIFFICULTIES,
   SOLO_MAX_ATTEMPTS,
   SOLO_SESSION_HOURS,
   answerXp,
   learnGame,
   paysAlone,
+  roundDay,
   type AppLocale,
   type GameDialect,
   type GameDifficulty,
@@ -45,6 +52,7 @@ import {
   type SoloItemState,
   type SoloResults,
   type SoloSessionView,
+  type SoloStanding,
 } from '@kurda/shared';
 import { AppError } from '../plugins/errors.js';
 import type { MilestoneRecorder } from '../achievements/service.js';
@@ -72,6 +80,8 @@ export interface RoundAsk {
   locale?: AppLocale;
   /** shuffles are seeded with it, so the round is the same however often it is read */
   seed: string;
+  /** the shared round of a day, by the days since 1970: picked by the day alone, never by what this learner has met */
+  day?: number;
 }
 
 /** What a round can be made of: a registry game, or a round of the Stories' proverbs. */
@@ -89,6 +99,10 @@ export interface SoloEngine<Item extends StoredItem, View, Answer, Hint, Correct
   game: SoloGameId;
   /** for an engine that is not a registry game: its varieties and what it pays (a registry game's come from its entry) */
   rules?: SoloRules;
+  /** has a round a day that is the same for everyone (`RoundAsk.day`) */
+  shared?: boolean;
+  /** whether a finished round was won, for the learner's record; without it, when everything was right on the first try */
+  won?(states: readonly SoloItemState[]): boolean;
   /** how a try is sent (validated before it is graded) */
   answer: z.ZodType<Answer>;
   /** a round's items and what it decided about the round as a whole; null when there is not enough approved content */
@@ -168,6 +182,11 @@ function statesOf(total: number, answers: readonly AnswerRow[]): SoloItemState[]
   });
 }
 
+/** The day of a shared round, as its session and results say it; nothing for a round of the learner's own. */
+function dayIn(meta: Record<string, unknown>): { day?: string } {
+  return typeof meta.day === 'string' ? { day: meta.day } : {};
+}
+
 export class SoloService {
   private readonly engines = new Map<SoloGameId, AnyEngine>();
 
@@ -229,6 +248,49 @@ export class SoloService {
     );
   }
 
+  /** The difficulties of a shared game whose round of the day this learner has already been dealt. */
+  private async dealtToday(userId: string, game: SoloGameId, dialect: GameDialect, day: string): Promise<GameDifficulty[]> {
+    const res = await this.pool.query<{ difficulty: GameDifficulty }>(
+      `SELECT DISTINCT difficulty FROM game_sessions
+        WHERE user_id = $1 AND game = $2 AND dialect = $3 AND meta->>'day' = $4 AND created_at > now() - interval '2 days'`,
+      [userId, game, dialect, day],
+    );
+    return res.rows.map((r) => r.difficulty);
+  }
+
+  /** Where a learner stands in a game before starting: a round to come back to, today's shared rounds and their record. */
+  async standing(userId: string, game: SoloGameId, dialect: GameDialect): Promise<SoloStanding> {
+    const [id, dealt, records] = await Promise.all([
+      this.open(userId, game, dialect),
+      this.engines.get(game)?.shared ? this.dealtToday(userId, game, dialect, roundDay(new Date())) : null,
+      this.pool.query<{ difficulty: GameDifficulty; best: number; of: number; rounds: number; won: number }>(
+        `SELECT difficulty, best, best_of AS of, rounds, won FROM game_records WHERE user_id = $1 AND game = $2 AND dialect = $3`,
+        [userId, game, dialect],
+      ),
+    ]);
+    return {
+      id,
+      today: dealt ? GAME_DIFFICULTIES.filter((d) => !dealt.includes(d)) : [],
+      records: Object.fromEntries(records.rows.map(({ difficulty, ...record }) => [difficulty, record])),
+    };
+  }
+
+  /** A finished round into the learner's record, and how it now stands. Finishes of one learner's game take turns (`payRound`). */
+  private async record(client: pg.PoolClient, row: SessionRow, firstTry: number, won: boolean): Promise<NonNullable<SoloResults['record']>> {
+    const key = [row.user_id, row.game, row.dialect, row.difficulty];
+    const before = await client.query<{ best: number }>(`SELECT best FROM game_records WHERE user_id = $1 AND game = $2 AND dialect = $3 AND difficulty = $4`, key);
+    const after = await client.query<{ best: number; of: number; rounds: number; won: number }>(
+      `INSERT INTO game_records AS r (user_id, game, dialect, difficulty, best, best_of, rounds, won) VALUES ($1, $2, $3, $4, $5, $6, 1, $7)
+       ON CONFLICT (user_id, game, dialect, difficulty) DO UPDATE SET
+         best = GREATEST(r.best, EXCLUDED.best),
+         best_of = CASE WHEN EXCLUDED.best > r.best THEN EXCLUDED.best_of ELSE r.best_of END,
+         rounds = r.rounds + 1, won = r.won + EXCLUDED.won, updated_at = now()
+       RETURNING best, best_of AS of, rounds, won`,
+      [...key, firstTry, row.total_count, won ? 1 : 0],
+    );
+    return { ...after.rows[0]!, before: before.rows[0]?.best ?? null };
+  }
+
   private async tx<T>(fn: (client: pg.PoolClient) => Promise<T>): Promise<T> {
     const client = await this.pool.connect();
     try {
@@ -261,7 +323,14 @@ export class SoloService {
     }
     await this.replaceOpen(this.pool, userId, game, dialect);
     const id = randomUUID();
-    const round = await engine.build({ userId, dialect, difficulty, locale, seed: id }, this.pool);
+    const now = new Date();
+    const today = roundDay(now);
+    const shared = engine.shared === true && !(await this.dealtToday(userId, game, dialect, today)).includes(difficulty);
+    const ask: RoundAsk = shared
+      ? { userId, dialect, difficulty, locale, seed: `day:${today}:${game}:${dialect}:${difficulty}`, day: Math.floor(now.getTime() / DAY_MS) }
+      : { userId, dialect, difficulty, locale, seed: id };
+    const made = await engine.build(ask, this.pool);
+    const round = made && shared ? { items: made.items, meta: { ...made.meta, day: today } } : made;
     if (!round || round.items.length === 0) {
       throw new AppError('NOT_ENOUGH_CONTENT', 409, 'there is not enough approved content for this game at this difficulty yet');
     }
@@ -287,6 +356,7 @@ export class SoloService {
       maxAttempts: SOLO_MAX_ATTEMPTS,
       finished: false,
       expiresAt: res.rows[0]!.expires_at.toISOString(),
+      ...dayIn(round.meta),
       ...(engine.board ? { board: engine.board(round.items, round.meta, states) } : {}),
     };
   }
@@ -328,6 +398,7 @@ export class SoloService {
       expiresAt: row.expires_at.toISOString(),
       expired: row.expired && row.finished_at === null,
       results: row.results,
+      ...dayIn(row.meta),
       ...(engine.board ? { board: engine.board(row.items, row.meta, states) } : {}),
     };
   }
@@ -465,7 +536,9 @@ export class SoloService {
       }));
       // only the lessons' exercises pay; a game played alone is scored and counted, and earns no XP
       const source = this.rules(engine).source;
-      const results = await payRound(client, this.deps, { sessionId: row.id, userId, game: row.game, source, items, now });
+      const paid = await payRound(client, this.deps, { sessionId: row.id, userId, game: row.game, source, items, now });
+      const won = engine.won ? engine.won(states) : paid.firstTry === paid.total;
+      const results: SoloResults = { ...paid, ...dayIn(row.meta), record: await this.record(client, row, paid.firstTry, won) };
       await engine.finished?.(client, { userId, dialect: row.dialect, meta: row.meta, items: row.items, results });
       await client.query(
         `UPDATE game_sessions SET finished_at = $2, results = $3::jsonb, xp_awarded = $4, learning_counted = $5 WHERE id = $1`,

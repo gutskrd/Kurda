@@ -140,6 +140,9 @@ export async function exportProgress(db: Executor, userId: string): Promise<Reco
          FROM game_sessions WHERE user_id = $1 ORDER BY created_at`,
     ),
     learningGameProgress: await q(`SELECT game, dialect, step, updated_at FROM game_progress WHERE user_id = $1 ORDER BY game, dialect`),
+    learningGameRecords: await q(
+      `SELECT game, dialect, difficulty, best, best_of, rounds, won, updated_at FROM game_records WHERE user_id = $1 ORDER BY game, dialect, difficulty`,
+    ),
     // Riddles met: hints taken, guesses, when solved or revealed, and what a solve paid.
     riddles: await q(
       `SELECT c.payload->>'slug' AS slug, c.dialect, r.hints_used, r.guesses, r.solved_at, r.revealed_at, r.xp_awarded, r.created_at, r.updated_at

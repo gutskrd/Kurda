@@ -31,6 +31,7 @@ export interface FlightItem extends StoredItem, FlightQuestion {}
 
 export class FlightGame implements SoloEngine<FlightItem, FlightQuestionView, FlightAnswer, FlightHint, FlightCorrection> {
   readonly game = FLIGHT;
+  readonly shared = true;
   readonly answer = z.strictObject({ choice: z.number().int().min(0).max(FLIGHT_MAX_OPTIONS - 1) });
 
   constructor(private readonly sources: TrustedSources) {}
@@ -44,7 +45,8 @@ export class FlightGame implements SoloEngine<FlightItem, FlightQuestionView, Fl
       level: row.level,
       kind: row.payload.category,
     }));
-    const seenAt = new Map([...seen].map(([key, s]) => [key, s.lastSeenAt.getTime()]));
+    // the shared round of a day asks the same words of everyone, whatever each has met
+    const seenAt = ask.day === undefined ? new Map([...seen].map(([key, s]) => [key, s.lastSeenAt.getTime()])) : new Map<string, number>();
     const round = flightRound(words, ask.difficulty, ask.seed, seenAt, ask.locale);
     if (!round) return null;
     return { items: round.map((q) => ({ ...q, repeat: seen.get(q.key)?.recent === true })), meta: {} };

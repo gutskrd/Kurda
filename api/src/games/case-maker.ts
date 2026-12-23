@@ -17,7 +17,7 @@ import { readFileSync } from 'node:fs';
 import { z } from 'zod';
 import { DETECTIVE_SUSPECT_ICONS, type CaseFileContent, type GameDialect, type GameDifficulty, type GameLevel, type Meanings } from '@kurda/shared';
 import type { Draw } from './draw.js';
-import type { SeenItem } from './seen.js';
+import { ofDay, type SeenItem } from './seen.js';
 
 /** The languages of every row in the phrase bank, in the order the rows hold them. */
 const LANGUAGES = ['ku', 'ckb', 'en', 'de', 'es', 'fr', 'nl', 'tr', 'ar', 'fa'] as const;
@@ -725,6 +725,14 @@ function lastMet(seen: ReadonlyMap<string, SeenItem>): { kinds: Map<string, numb
 export function lastMadeAt(difficulty: GameDifficulty, seen: ReadonlyMap<string, SeenItem>): number {
   const { kinds } = lastMet(seen);
   return Math.max(0, ...MADE_KINDS[difficulty].map((k) => kinds.get(k) ?? 0));
+}
+
+/** The kind and mystery of a day's shared case: the kinds of a difficulty in turn, and each kind's mysteries in turn. */
+export function madeOfDay(difficulty: GameDifficulty, turn: number): { kind: MadeKind; incident: string } {
+  const kinds: readonly MadeKind[] = MADE_KINDS[difficulty];
+  const kind = kinds[turn % kinds.length]!;
+  const [incident] = ofDay(incidentsFor(kind).map((key) => ({ key })), Math.floor(turn / kinds.length), 1, `made-case:${kind}`);
+  return { kind, incident: incident!.key };
 }
 
 /** The next kind and mystery: the kind met longest ago (new ones from the gentlest up), then the mystery met longest ago. */
