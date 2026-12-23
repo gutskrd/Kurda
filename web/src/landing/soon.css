@@ -45,6 +45,8 @@
   -webkit-backdrop-filter: blur(10px) saturate(0.85);
   backdrop-filter: blur(10px) saturate(0.85);
   animation: soon-show 280ms ease both;
+  /* pressed anywhere it closes, so the press never dims it (styles/base.css) */
+  --press-dim: 1;
 }
 .soon-overlay.is-leaving {
   animation: soon-hide 220ms ease forwards;
