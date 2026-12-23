@@ -95,22 +95,14 @@ const BOIL_MS = 375;
 const TRAIL_DOTS = 14;
 const BODIES = [BODY_0, BODY_1, BODY_2];
 
-function BeeSprite({ bee, hive, bind }: { bee: Bee; hive: Hive; bind: (draw: Sprite | null) => void }): React.JSX.Element {
-  // Laid out at the length it was made; a bee that grows or shrinks later is scaled from it.
-  const L = useRef(bee.L).current;
+/**
+ * One bee on the spot, `L` points long, facing right about a point with no size: its body boiling and its wings beating
+ * on the native side, at their own pace whatever carries it.
+ */
+export function BeeBody({ L, phase }: { L: number; phase: number }): React.JSX.Element {
   const s = L / MASTER;
-  const v = useRef({
-    x: new Animated.Value(bee.x),
-    y: new Animated.Value(bee.y),
-    sx: new Animated.Value(bee.sx),
-    rot: new Animated.Value(0),
-    k: new Animated.Value(1),
-    alpha: new Animated.Value(bee.alpha),
-    dots: Array.from({ length: TRAIL_DOTS }, () => ({ x: new Animated.Value(-99), y: new Animated.Value(-99), o: new Animated.Value(0) })),
-  }).current;
-
   // The beat and the boil run on the native side, at their own pace whatever the flight does.
-  const beat = useRef(new Animated.Value((bee.phase % 1 + 1) % 1)).current;
+  const beat = useRef(new Animated.Value((phase % 1 + 1) % 1)).current;
   const boil = useRef(new Animated.Value(0)).current;
   useEffect(() => {
     const wings = Animated.loop(Animated.timing(beat, { toValue: 1, duration: 1000, easing: Easing.linear, useNativeDriver: true }));
@@ -122,6 +114,67 @@ function BeeSprite({ bee, hive, bind }: { bee: Bee; hive: Hive; bind: (draw: Spr
       body.stop();
     };
   }, [beat, boil]);
+
+  const angle = useMemo(() => {
+    const input: number[] = [];
+    const up: string[] = [];
+    const far: string[] = [];
+    const hind: string[] = [];
+    for (let i = 0; i <= BEATS * 2; i++) {
+      input.push(i / (BEATS * 2));
+      const a = i % 2 === 0 ? UP : DOWN;
+      up.push(`${a}rad`);
+      far.push(`${a + FAR_OFF}rad`);
+      hind.push(`${a + HIND_OFF}rad`);
+    }
+    return {
+      fore: beat.interpolate({ inputRange: input, outputRange: up }),
+      far: beat.interpolate({ inputRange: input, outputRange: far }),
+      hind: beat.interpolate({ inputRange: input, outputRange: hind }),
+    };
+  }, [beat]);
+  const showBody = (i: number): Animated.AnimatedInterpolation<number> => boil.interpolate(bodyTurn(i));
+
+  const hinge = { left: HINGE.x * L, top: HINGE.y * L };
+  const wing = (m: typeof FORE_WING | typeof HIND_WING, src: ImageSourcePropType, a: Animated.AnimatedInterpolation<string>, opacity: number, nudge = { x: 0, y: 0 }) => (
+    <View style={[styles.pivot, { left: hinge.left + nudge.x * L, top: hinge.top + nudge.y * L }]}>
+      <Animated.View style={[styles.pivot, { transform: [{ rotate: a }] }]}>
+        <Image source={src} style={{ position: 'absolute', left: 0, top: -m.oy * s, width: m.w * s, height: m.h * s, opacity }} />
+      </Animated.View>
+    </View>
+  );
+
+  return (
+    <>
+      <View style={[styles.pivot, hinge]}>
+        <WingBlur L={L} />
+      </View>
+      {wing(FORE_WING, FORE, angle.far, 0.62, { x: 0.03, y: -0.05 })}
+      {BODIES.map((src, i) => (
+        <Animated.Image
+          key={i}
+          source={src}
+          style={{ position: 'absolute', left: BODY.x * L, top: BODY.y * L, width: BODY.w * s, height: BODY.h * s, opacity: showBody(i) }}
+        />
+      ))}
+      {wing(HIND_WING, HIND, angle.hind, 0.92)}
+      {wing(FORE_WING, FORE, angle.fore, 0.95)}
+    </>
+  );
+}
+
+function BeeSprite({ bee, hive, bind }: { bee: Bee; hive: Hive; bind: (draw: Sprite | null) => void }): React.JSX.Element {
+  // Laid out at the length it was made; a bee that grows or shrinks later is scaled from it.
+  const L = useRef(bee.L).current;
+  const v = useRef({
+    x: new Animated.Value(bee.x),
+    y: new Animated.Value(bee.y),
+    sx: new Animated.Value(bee.sx),
+    rot: new Animated.Value(0),
+    k: new Animated.Value(1),
+    alpha: new Animated.Value(bee.alpha),
+    dots: Array.from({ length: TRAIL_DOTS }, () => ({ x: new Animated.Value(-99), y: new Animated.Value(-99), o: new Animated.Value(0) })),
+  }).current;
 
   useEffect(() => {
     bind((b, t) => {
@@ -144,35 +197,7 @@ function BeeSprite({ bee, hive, bind }: { bee: Bee; hive: Hive; bind: (draw: Spr
     return () => bind(null);
   }, [bind, hive, v, L]);
 
-  const angle = useMemo(() => {
-    const input: number[] = [];
-    const up: string[] = [];
-    const far: string[] = [];
-    const hind: string[] = [];
-    for (let i = 0; i <= BEATS * 2; i++) {
-      input.push(i / (BEATS * 2));
-      const a = i % 2 === 0 ? UP : DOWN;
-      up.push(`${a}rad`);
-      far.push(`${a + FAR_OFF}rad`);
-      hind.push(`${a + HIND_OFF}rad`);
-    }
-    return {
-      fore: beat.interpolate({ inputRange: input, outputRange: up }),
-      far: beat.interpolate({ inputRange: input, outputRange: far }),
-      hind: beat.interpolate({ inputRange: input, outputRange: hind }),
-    };
-  }, [beat]);
   const rot = v.rot.interpolate({ inputRange: [-1, 1], outputRange: ['-1rad', '1rad'] });
-  const showBody = (i: number): Animated.AnimatedInterpolation<number> => boil.interpolate(bodyTurn(i));
-
-  const hinge = { left: HINGE.x * L, top: HINGE.y * L };
-  const wing = (m: typeof FORE_WING | typeof HIND_WING, src: ImageSourcePropType, a: Animated.AnimatedInterpolation<string>, opacity: number, nudge = { x: 0, y: 0 }) => (
-    <View style={[styles.pivot, { left: hinge.left + nudge.x * L, top: hinge.top + nudge.y * L }]}>
-      <Animated.View style={[styles.pivot, { transform: [{ rotate: a }] }]}>
-        <Image source={src} style={{ position: 'absolute', left: 0, top: -m.oy * s, width: m.w * s, height: m.h * s, opacity }} />
-      </Animated.View>
-    </View>
-  );
 
   return (
     <>
@@ -182,19 +207,7 @@ function BeeSprite({ bee, hive, bind }: { bee: Bee; hive: Hive; bind: (draw: Spr
       <Animated.View
         style={[styles.pivot, { opacity: v.alpha, transform: [{ translateX: v.x }, { translateY: v.y }, { scaleX: v.sx }, { rotate: rot }, { scale: v.k }] }]}
       >
-        <View style={[styles.pivot, hinge]}>
-          <WingBlur L={L} />
-        </View>
-        {wing(FORE_WING, FORE, angle.far, 0.62, { x: 0.03, y: -0.05 })}
-        {BODIES.map((src, i) => (
-          <Animated.Image
-            key={i}
-            source={src}
-            style={{ position: 'absolute', left: BODY.x * L, top: BODY.y * L, width: BODY.w * s, height: BODY.h * s, opacity: showBody(i) }}
-          />
-        ))}
-        {wing(HIND_WING, HIND, angle.hind, 0.92)}
-        {wing(FORE_WING, FORE, angle.fore, 0.95)}
+        <BeeBody L={L} phase={bee.phase} />
       </Animated.View>
     </>
   );
