@@ -824,6 +824,7 @@ export * from './chat-reactions.js';
 export * from './roj.js';
 export * from './day-word.js';
 export { SUN_RAYS, sunRing, type SunRing } from './art/sun-ring.js';
+export { ROJ_GROUND_COLOUR, ROJ_GROUND_INK, rojGroundSvg } from './art/roj-grounds.js';
 /** Unread chat counts for the badges, a group's capped, and how a badge writes one. */
 export * from './chat-unread.js';
 /** The Kurdish openers an empty chat offers, and which variety it offers them in. */
