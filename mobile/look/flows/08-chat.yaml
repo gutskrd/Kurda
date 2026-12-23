@@ -1,0 +1,20 @@
+# A chat: the name and face in its bar, the keyboard under the text box, and a sheet with a text box of its own.
+appId: app.hevalo.mobile
+---
+- openLink: hevalo://app/messages
+- tapOn: { text: Open, optional: true }
+- extendedWaitUntil: { visible: { id: "conversation-.*" }, timeout: 20000 }
+- tapOn: { id: "conversation-.*", index: 0 }
+- extendedWaitUntil: { visible: { id: chat-thread }, timeout: 20000 }
+- waitForAnimationToEnd: { timeout: 6000 }
+- takeScreenshot: 08-chat
+- tapOn: Message
+- waitForAnimationToEnd: { timeout: 6000 }
+- takeScreenshot: 08-keyboard
+- inputText: Silav
+- takeScreenshot: 08-typed
+- swipe: { start: "0%,40%", end: "90%,40%", duration: 1500 }
+- waitForAnimationToEnd: { timeout: 6000 }
+- tapOn: { id: messages-plus }
+- waitForAnimationToEnd: { timeout: 6000 }
+- takeScreenshot: 08-sheet

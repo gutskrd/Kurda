@@ -41,11 +41,18 @@ jobs:
         run: echo "LOOK_PASSWORD=Look-$(uuidgen)" >> "$GITHUB_ENV"
       - name: Practice server, while the app builds
         run: nohup mobile/look/server.sh > "$RUNNER_TEMP/look-server.log" 2>&1 &
-      - uses: actions/cache@v6
+      - uses: actions/cache/restore@v6
+        id: app
         with:
           path: .look/Hevalo.app
           key: iphone-app-${{ runner.os }}-${{ hashFiles('package-lock.json', 'mobile/package.json', 'mobile/app.json', 'mobile/app.config.ts', 'mobile/modules/**', 'mobile/plugins/**', 'mobile/targets/**', 'mobile/look/build.sh') }}
       - run: mobile/look/build.sh
+      # Kept as soon as it is built, so a walk that ends red does not cost the next run half an hour.
+      - if: steps.app.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v6
+        with:
+          path: .look/Hevalo.app
+          key: ${{ steps.app.outputs.cache-primary-key }}
       - name: Tap-and-swipe tool
         run: |
           curl -fsSL https://github.com/mobile-dev-inc/maestro/releases/download/cli-2.14.0/maestro.zip -o "$RUNNER_TEMP/maestro.zip"
