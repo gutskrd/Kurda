@@ -32,7 +32,7 @@ import { useLocale, useT } from '../i18n/I18nProvider';
 import { useDarkPage } from '../theme/useDarkPage';
 import { CloseButton } from '../components/CloseButton';
 import { PlusButton } from '../components/PlusButton';
-import { CheckIcon, ChevronIcon, DownloadIcon, GameIcon, GiftIcon, HostIcon, IceIcon, MembersIcon, PaletteIcon, UsersIcon, CoinsIcon } from '../components/icons';
+import { CheckIcon, ChevronIcon, DownloadIcon, GiftIcon, HostIcon, IceIcon, MembersIcon, PaletteIcon, UsersIcon, CoinsIcon } from '../components/icons';
 import { GiftItemArt, plusGiftArtUrl } from '../gifts/GiftArt';
 import type { MessageKey } from '../i18n/en';
 import './plus.css';
@@ -113,7 +113,6 @@ export function PlusPage(): React.JSX.Element {
       icon: <UsersIcon size={22} />,
       text: t('plus.perk.familyEach', { count: count(FAMILY.people), price: price(Math.round(planMonthlyCents(FAMILY) / FAMILY.people)) }),
     },
-    games: { icon: <GameIcon size={22} />, text: t('plus.perk.games') },
     host: { icon: <HostIcon size={22} />, text: t('plus.perk.host', { count: count(QUIZ_SEATS_PLUS) }) },
     offline: { icon: <DownloadIcon size={22} />, text: t('plus.perk.offline', { count: count(OFFLINE_MAX_UNITS) }) },
     box: {
@@ -127,7 +126,6 @@ export function PlusPage(): React.JSX.Element {
   // a member's perks lead to where the website lets them be used; the rest stay as they are said to someone deciding
   const use: Partial<Record<PlusPerk, { text: string; to: string }>> = member
     ? {
-        games: { text: t('plus.use.games'), to: '/app/games' },
         host: { text: t('plus.use.host', { count: count(QUIZ_SEATS_PLUS) }), to: '/app/games/quiz' },
         ...(box ? { box: { text: t('plus.use.boxReady'), to: '/app/shop' } } : {}),
         royal: { text: t('plus.use.royal'), to: '/app/profile/edit' },

@@ -30,7 +30,6 @@ import { getKeyboardPrefs, useKeyboardPrefs } from '../keyboard/prefs';
 import { GameArt } from '../games/GameArt';
 import { useGrowsInto } from '../lib/viewTransition';
 import { GameHead, stageTone } from '../games/GameHead';
-import { RoundNote, RoundPlayed, useDailyRound } from '../games/dailyRound';
 import { RaceSource } from '../race/RaceSource';
 import { RaceText } from '../race/RaceText';
 import { capTyping } from '../race/input';
@@ -93,8 +92,6 @@ export function Race(): React.JSX.Element {
   const [game, setGame] = useState<RaceGameView | null>(null);
   const [typed, setTyped] = useState('');
   const [result, setResult] = useState<RaceResultView | null>(null);
-  const round = useDailyRound('race');
-  const { started, refused } = round;
   const [startError, setStartError] = useState<string | null>(null);
   // A failed finish; `closed` when the server already ended that race.
   const [finishError, setFinishError] = useState<{ message: string; closed: boolean } | null>(null);
@@ -158,11 +155,10 @@ export function Race(): React.JSX.Element {
     if (res.ok) {
       setGame(res.data);
       startedAt.current = Date.now();
-      started();
-    } else if (!refused(res.error)) {
+    } else {
       setStartError(raceError(res.error, t));
     }
-  }, [client, length, dialect, started, refused, t]);
+  }, [client, length, dialect, t]);
 
   const start = useCallback(() => {
     setPrefs({ raceDialect: dialect });
@@ -353,16 +349,9 @@ export function Race(): React.JSX.Element {
           <p className="field-hint race-mode-note">
             {t('games.race.modeNote', { mode: t(MODE_LABEL[prefs.accentMode]) })}
           </p>
-          {round.spent ? (
-            <RoundPlayed round={round} />
-          ) : (
-            <>
-              <Button size="lg" className="gs-go" onClick={start} disabled={starting} aria-busy={starting}>
-                {starting ? t('games.starting') : t('games.race.start')}
-              </Button>
-              <RoundNote round={round} />
-            </>
-          )}
+          <Button size="lg" className="gs-go" onClick={start} disabled={starting} aria-busy={starting}>
+            {starting ? t('games.starting') : t('games.race.start')}
+          </Button>
           {startError && (
             <div className="msg msg-error race-error" role="alert">
               {startError}
@@ -445,11 +434,9 @@ export function Race(): React.JSX.Element {
             <div className="msg msg-error race-error" role="alert">
               <span>{finishError.message}</span>
               {finishError.closed ? (
-                !round.spent && (
-                  <Button size="sm" variant="secondary" onClick={() => void begin()} disabled={starting}>
-                    {t('games.race.newRace')}
-                  </Button>
-                )
+                <Button size="sm" variant="secondary" onClick={() => void begin()} disabled={starting}>
+                  {t('games.race.newRace')}
+                </Button>
               ) : (
                 <Button size="sm" variant="secondary" onClick={() => void finish(false)} disabled={finishing}>
                   {t('common.retry')}
@@ -496,13 +483,10 @@ export function Race(): React.JSX.Element {
                 </p>
               )}
 
-              {round.spent && <RoundPlayed round={round} />}
               <div className="race-result-actions">
-                {!round.spent && (
-                  <Button onClick={() => void begin()} disabled={starting} aria-busy={starting}>
-                    {starting ? t('games.starting') : t('games.race.again')}
-                  </Button>
-                )}
+                <Button onClick={() => void begin()} disabled={starting} aria-busy={starting}>
+                  {starting ? t('games.starting') : t('games.race.again')}
+                </Button>
                 {!showNudge && (
                   <button type="button" className="btn btn-ghost btn-sm" onClick={() => setGuide({ thenStart: false })}>
                     {t('keyboard.help')}

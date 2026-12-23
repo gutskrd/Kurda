@@ -30,7 +30,6 @@ import type { ApiError } from '../api/types';
 import { useAuth } from '../auth/AuthContext';
 import { haptic } from '../feedback/haptics';
 import type { DealRefusal } from '../games/DealRefused';
-import { useDailyRound, type DailyRound } from '../games/dailyRound';
 import { useI18n } from '../i18n/I18nContext';
 import { useGameBack, useHardwareBack } from '../navigation/hardwareBack';
 import { askEndCouch } from '../play/backOut';
@@ -44,7 +43,7 @@ import { Text } from '../theme/Text';
 import { useTheme } from '../theme/ThemeProvider';
 import { radii, spacing, typography } from '../theme/tokens';
 import { CategoryArt, EmblemArt } from './art';
-import { cardsLeft, freshSeed, leftFits, showsOutcome, UNDO_MS, writeKept, type CardsLeft, type Evening, type Take } from './couchEvening';
+import { freshSeed, showsOutcome, UNDO_MS, writeKept, type Evening, type Take } from './couchEvening';
 import { CouchReveal } from './CouchReveal';
 import { CouchSetup } from './CouchSetup';
 import { Clues, Guess, Held, OpenVote, PassTo, Progress, SecondVote, SecretVote, Talk, UndoBar } from './CouchSteps';
@@ -83,15 +82,9 @@ export function CouchGame({ onLeave, ask }: { onLeave: () => void; ask?: CouchAs
   const [resumed, setResumed] = useState(false);
   // The words played on this screen tonight, however often the game was changed: the next batch is dealt without them.
   const tonight = useRef<string[]>([]);
-  // A batch of cards is the day's round of the game without Hevalo+, played to its last card: what is left of one goes on
-  // after a change of players or rules.
-  const daily = useDailyRound('impostor');
-  const { started, refused } = daily;
-  const [left, setLeft] = useState<CardsLeft | null>(null);
 
   /** Back to the setup, with the names and the choices still there. */
   const toSetup = (): void => {
-    if (evening) setLeft(cardsLeft(evening));
     setTake(null);
     setEvening(null);
   };
@@ -132,14 +125,11 @@ export function CouchGame({ onLeave, ask }: { onLeave: () => void; ask?: CouchAs
       const exclude = tonight.current.slice(-COUCH_DECK_EXCLUDE_MAX);
       const res = await client.post<CouchDeck>('/games/impostor/couch/deck', { dialect, difficulty, category, ...(exclude.length > 0 ? { exclude } : {}) });
       setBusy(false);
-      if (res.ok && Array.isArray(res.data?.cards) && res.data.cards.length > 0) {
-        started();
-        return res.data.cards;
-      }
-      if (res.ok || !refused(res.error)) setFailed('games.couch.failed');
+      if (res.ok && Array.isArray(res.data?.cards) && res.data.cards.length > 0) return res.data.cards;
+      setFailed('games.couch.failed');
       return null;
     },
-    [client, started, refused],
+    [client],
   );
 
   /** A round dealt from a card, the way the room set the game; its word is played tonight from now on. */
@@ -149,9 +139,8 @@ export function CouchGame({ onLeave, ask }: { onLeave: () => void; ask?: CouchAs
   }
 
   async function begin(names: string[], settings: CouchSettings, dialect: GameDialect, difficulty: GameDifficulty, category: string | null): Promise<void> {
-    const deck = leftFits(left, dialect, difficulty, category) ? left.cards : await fetchDeck(dialect, difficulty, category);
+    const deck = await fetchDeck(dialect, difficulty, category);
     if (!deck) return;
-    setLeft(null);
     void writeKept({ names, settings });
     haptic('tap');
     setTake(null);
@@ -192,7 +181,7 @@ export function CouchGame({ onLeave, ask }: { onLeave: () => void; ask?: CouchAs
       </View>
     );
   }
-  if (!evening) return <CouchSetup offers={offers} busy={busy} failed={failed} daily={daily} left={left} ask={ask} onStart={(...args) => void begin(...args)} />;
+  if (!evening) return <CouchSetup offers={offers} busy={busy} failed={failed} ask={ask} onStart={(...args) => void begin(...args)} />;
   /** A step of the round; with `undo`, one the room may take back for a moment (UNDO_MS), saying what was chosen. */
   const play = (game: CouchState, undo?: { said: string }): void => {
     setResumed(false);
@@ -235,7 +224,6 @@ export function CouchGame({ onLeave, ask }: { onLeave: () => void; ask?: CouchAs
         totals={evening.totals}
         busy={busy}
         failed={failed}
-        ended={daily.spent && cardsLeft(evening) === null ? daily : null}
         held={take?.held ? take : null}
         resumed={resumed}
         play={play}
@@ -257,7 +245,6 @@ function Round({
   totals,
   busy,
   failed,
-  ended,
   held,
   resumed,
   play,
@@ -271,8 +258,6 @@ function Round({
   totals: readonly number[];
   busy: boolean;
   failed: DealRefusal | null;
-  /** The day's round, once its last card is out and no new batch can be dealt today. */
-  ended: DailyRound | null;
   /** A tap waiting out its moment before it is played: said in place of the choice it was made on. */
   held: Take | null;
   /** A vote was just taken back: the voter's own screen opens again at once. */
@@ -319,7 +304,7 @@ function Round({
     return second ? <SecondVote onTimeUp={onSecondTimeUp}>{vote}</SecondVote> : vote;
   }
   if (game.phase === 'guess') return <Guess game={game} onGuess={(option) => play(couchGuess(game, option))} />;
-  return <CouchReveal game={game} totals={totals} busy={busy} failed={failed} ended={ended} onAnother={onAnother} onChange={onChange} onLeave={onLeave} />;
+  return <CouchReveal game={game} totals={totals} busy={busy} failed={failed} onAnother={onAnother} onChange={onChange} onLeave={onLeave} />;
 }
 
 function Deal({ game, seat, onSeen }: { game: CouchState; seat: number; onSeen: () => void }): React.JSX.Element {

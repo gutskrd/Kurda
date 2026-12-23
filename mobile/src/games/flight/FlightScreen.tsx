@@ -29,11 +29,9 @@ import { useCourseDialect } from '../../learn/courseDialect';
 import { useHardwareBack } from '../../navigation/hardwareBack';
 import { ScreenHeader } from '../../navigation/ScreenHeader';
 import { askLeaveGame } from '../../play/backOut';
-import { ClayButton, ErrorRetry } from '../../theme/glass';
+import { ErrorRetry } from '../../theme/glass';
 import { Loading } from '../../theme/Loading';
 import { useTheme } from '../../theme/ThemeProvider';
-import { layout } from '../../theme/tokens';
-import { RoundPlayed, useDailyRound } from '../dailyRound';
 import { useAvailability } from '../learnGames';
 import { FLIGHT_HAPTICS, FLIGHT_KEPT, answerPage, type PhoneFlightHost } from './host';
 import { flightUrl, fromFlightPage } from './page';
@@ -47,8 +45,7 @@ const inset = (px: number): number => Math.max(0, Math.min(200, Math.round(px)))
  * Kevok on the phone: the website's flight page (page.ts) in a web view that fills the screen, with the phone as its
  * host (host.ts). The phone makes and grades rounds on the server, keeps the bests on the device and gives the haptics;
  * the page draws everything, its own way out included. Until the page has its config, and if it cannot load, the
- * screen shows its own loading and retry, with a way back. Once the day's round is played (games/dailyRound.tsx) the
- * screen says when the next one comes in the flight's place.
+ * screen shows its own loading and retry, with a way back.
  */
 export function FlightScreen({ onExit }: { onExit: () => void }): React.JSX.Element {
   const { client } = useAuth();
@@ -70,8 +67,6 @@ export function FlightScreen({ onExit }: { onExit: () => void }): React.JSX.Elem
   // Bumped to load the page afresh after it failed.
   const [loads, setLoads] = useState(0);
   const pageReady = useRef(false);
-  const round = useDailyRound('cloud-flight');
-  const { asking, spent, refused } = round;
 
   useEffect(() => {
     let live = true;
@@ -112,19 +107,7 @@ export function FlightScreen({ onExit }: { onExit: () => void }): React.JSX.Elem
     };
   }, [bird, bottom, dialect, difficulties, locale, reduceMotion, saved, t, top]);
 
-  const rounds = useMemo(
-    () =>
-      flightRounds(
-        async <T,>(path: string, body?: unknown) => {
-          const res = await client.post<T>(path, body);
-          if (!res.ok) refused(res.error);
-          return res;
-        },
-        dialect,
-        locale,
-      ),
-    [client, dialect, locale, refused],
-  );
+  const rounds = useMemo(() => flightRounds((path, body) => client.post(path, body), dialect, locale), [client, dialect, locale]);
 
   // The page's messages are answered with what is current when each arrives, not when the view was first drawn.
   const host = useRef<PhoneFlightHost | null>(null);
@@ -161,15 +144,13 @@ export function FlightScreen({ onExit }: { onExit: () => void }): React.JSX.Elem
   };
 
   const unreachable = broken || (failed && !availability);
-  // The flight is on the screen, or on its way there: not while it is asked whether there is one today, nor once it is played.
-  const open = !asking && !spent;
-  useHardwareBack(open && flying && inRun && !unreachable ? () => askLeaveGame(t, onExit) : null);
+  useHardwareBack(flying && inRun && !unreachable ? () => askLeaveGame(t, onExit) : null);
 
   return (
     <View style={[styles.screen, { backgroundColor: colors.background }]} testID="flight">
       {/* Out of the way while the flight fills the screen; the page keeps clear of the notch and home bar itself. */}
-      <StatusBar hidden={open && flying && !unreachable} animated />
-      {unreachable || !open ? null : (
+      <StatusBar hidden={flying && !unreachable} animated />
+      {unreachable ? null : (
         <WebView
           key={loads}
           ref={view}
@@ -201,20 +182,10 @@ export function FlightScreen({ onExit }: { onExit: () => void }): React.JSX.Elem
           style={[styles.page, { backgroundColor: colors.background }, flying ? null : styles.waiting]}
         />
       )}
-      {open && flying && !unreachable ? null : (
+      {flying && !unreachable ? null : (
         <View style={[StyleSheet.absoluteFill, { backgroundColor: colors.background }]}>
           <ScreenHeader title={t('games.flight.name')} onBack={onExit} />
-          {spent ? (
-            <View style={styles.played}>
-              <RoundPlayed round={round}>
-                <ClayButton label={t('games.solo.backToGames')} tone="neutral" onPress={onExit} />
-              </RoundPlayed>
-            </View>
-          ) : unreachable ? (
-            <ErrorRetry onRetry={retry} />
-          ) : (
-            <Loading size="large" style={styles.loading} />
-          )}
+          {unreachable ? <ErrorRetry onRetry={retry} /> : <Loading size="large" style={styles.loading} />}
         </View>
       )}
     </View>
@@ -227,5 +198,4 @@ const styles = StyleSheet.create({
   // Drawn but not yet shown, so the page loads behind the screen's own loading.
   waiting: { opacity: 0 },
   loading: { flex: 1 },
-  played: { flex: 1, justifyContent: 'center', padding: layout.gutter },
 });

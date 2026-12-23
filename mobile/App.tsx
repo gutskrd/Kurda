@@ -440,7 +440,6 @@ function SignedInRoot() {
               onHistory={() => navigation.navigate('SettingsPage', { page: 'purchases' })}
               onGo={(place) => {
                 if (place === 'offline') navigation.navigate('Downloads');
-                else if (place === 'games') navigation.popTo('Tabs', { screen: 'Learn', params: { view: 'games' } });
                 else if (place === 'host') navigation.navigate('Quiz');
                 else if (place === 'family') navigation.navigate('SettingsPage', { page: 'family' });
                 else if (place === 'box') navigation.navigate('Shop');

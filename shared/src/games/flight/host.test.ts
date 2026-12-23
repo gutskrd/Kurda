@@ -80,10 +80,8 @@ describe('flightRounds', () => {
 });
 
 describe('flightTrouble', () => {
-  it('tells short content, a round already flown today, a gone round and everything else apart', () => {
+  it('tells short content, a gone round and everything else apart', () => {
     expect(flightTrouble({ kind: 'client', code: 'NOT_ENOUGH_CONTENT', status: 409 })).toBe('unavailable');
-    expect(flightTrouble({ kind: 'rate_limited', code: 'DAILY_PLAY_USED', status: 429 })).toBe('played');
-    expect(flightTrouble({ kind: 'rate_limited', status: 429 })).toBe('offline');
     expect(flightTrouble({ kind: 'client', code: 'GAME_SESSION_EXPIRED', status: 410 })).toBe('expired');
     expect(flightTrouble({ kind: 'client', code: 'GAME_SESSION_FINISHED', status: 409 })).toBe('expired');
     expect(flightTrouble({ kind: 'network' })).toBe('offline');

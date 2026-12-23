@@ -1,6 +1,6 @@
 # Hevalo+ and Zêr: the money model
 
-Hevalo stays free to learn. Hevalo+ sells comfort, looks, family, hosting and more rounds of the games, never learning itself: no heart
+Hevalo stays free to learn. Hevalo+ sells comfort, looks, family and hosting, never learning itself: no heart
 potions or refills, no limits on review, no ads anywhere, nothing that wins a quiz. Everything is sold in the phone app only, through the
 phone stores. The website shows what people own and what things are worth, and sells nothing.
 
@@ -166,7 +166,7 @@ store's introductory offer, which the store gives an account once. The app says 
 this account may still have it; otherwise it shows the plain prices. The price each plan bills is always written in
 full beside its monthly figure, and the crossed-out figure is what the same months cost at the monthly price.
 
-Members get: every game as often as they like, alone or as the host (*Games* below); Zêr from learning and playing (only members earn it), the daily Zêr and the members' box; members-only
+Members get: Zêr from learning and playing (only members earn it), the daily Zêr and the members' box; members-only
 icons and backgrounds to wear, and the royal set (below); two streak freezes and a free restore a month; bigger quiz
 rooms (up to 50 players, others 8); lessons and audio downloaded for offline use. Paying is through the
 phone stores (renewal terms, restore and manage links on the paywall). The server checks every store receipt and every
@@ -180,14 +180,13 @@ How the page tells it (`PLUS_PAGE_PLANS`, `plusPitch`, `plusPerkOrder` in @kurda
   with or for family, a partner or children reads "Learn Kurdish together, on one family plan" with the family plan
   chosen; anyone else reads "Take Kurdish with you, in your own style" with the year chosen.
 - Every reason is written as what it changes for the learner, not as a feature name, in the same order: the family
-  plan, the games and hosting first for those learning together; offline, the games and hosting first for those on their
-  own. A page opened from a moment with its own reason tells that reason first: a game whose free round is played
-  (`?from=games`) the games, a full quiz room (`?from=host`) hosting, a locked
+  plan, hosting and offline first for those learning together; offline and hosting first for those on their own. A page
+  opened from a moment with its own reason tells that reason first: a full quiz room (`?from=host`) hosting, a locked
   download (`?from=offline`) offline, the family page (`family`) the family plan, a members-only look (`looks`) the royal
   set, the shop (`shop`) the members' box, and the note after a first week-long streak (`week`) the streak's freezes
   and restore (`PLUS_FROM`, `plusPerkOrder`).
 - Above the reasons it says why there is a paid tier at all: every lesson stays free for everyone, and members pay for
-  the extras that keep it free.
+  the extras that keep it free. Games are free and unlimited for everyone, so they are never a reason to pay.
 - A saving is shown only as the figure the prices give, never "Popular" or "Best value".
 - A free week's terms say the day it will be reminded about: two days before it ends (`PLUS_TRIAL_REMIND_DAYS`). A
   yearly or six-month plan is reminded ten days before each renewal (`PLUS_RENEW_REMIND_DAYS`), and a plan paid by the
@@ -200,8 +199,8 @@ How the page tells it (`PLUS_PAGE_PLANS`, `plusPitch`, `plusPerkOrder` in @kurda
   says so and leads on, with one Continue, to the phone's own prompt, as after a lesson. The push only adds to the
   email and the notice.
 - A member is offered nothing to buy. Under *Make the most of it* the same reasons lead to where they are used: the
-  phone's downloads, the Games page, a quiz night, the family page for a family plan's owner, this month's members' box in the shop, and
-  the looks editor for the royal set. On the website only the games, hosting, the box and the looks lead anywhere. Until the
+  phone's downloads, a quiz night, the family page for a family plan's owner, this month's members' box in the shop, and
+  the looks editor for the royal set. On the website only hosting, the box and the looks lead anywhere. Until the
   month's box is given the row says it comes on the first visit each month, and that a free week brings none.
 - One note, once an account, is the only time Hevalo+ comes to a learner rather than the learner to it: on the first
   visit while a streak is in its second week, a known adult who is not a member finds a notice that says what members
@@ -266,25 +265,10 @@ on, if that is still the member's own. A member who returns puts the set on agai
 
 ## Games
 
-Anyone who is not a member plays one round of each game on the Games page a day; a member plays without a count
-(`api/src/plus/daily-play.ts`, shared `daily-play.ts`). Being a member by any route counts: a plan of one's own, the
-free week, a gift, or a family plan.
-
-- **What uses the round.** Starting a round alone, a game on one phone (a whole deck counts once), or a game hosted for
-  friends. Each game has its own round, so playing one leaves the others open.
-- **Only the host needs one.** Joining a friend's game, by invite, code or link, never counts and is never refused.
-  Opening a lobby takes nothing: the host's round is taken when the game starts, and given back if the start fails.
-- **Playing again.** In a game for two, whoever asks first for a rematch hosts it, and either player's membership covers
-  both. In a bigger game the next round is the host's to open.
-- **What never counts.** Going back to a round already started, today's Peyvok looked at again, the exercises inside
-  lessons, and the questions of a story.
-- **When it comes back.** At midnight UTC, the same moment for everyone, so the apps say the time left and never an hour.
-  Past the round the server answers 429 `DAILY_PLAY_USED` with the game and the seconds left.
-- **What the apps show.** `GET /me/daily-plays` tells the Games page which rounds are played: a played game is marked,
-  with the time until the next one and, for a game with friends, that joining is still free. Hevalo+ is offered there only
-  to an adult who may buy it; anyone under 18 sees only the time.
-- **The switch.** Counts live in Redis, one per account, game and day; without Redis nothing is counted, and
-  `DAILY_FREE_PLAY=false` on the server turns the rule off.
+Every game on the Games page is free and unlimited for everyone, members or not: nothing counts rounds, and starting,
+hosting, a rematch or joining a friend's game never asks for Hevalo+. Peyvok's word of the day stays one a day for each
+difficulty and dialect, as the puzzle is; its practice words are there as often as anyone likes. Older phone apps still ask
+`GET /me/daily-plays` before offering a game, and it tells them every game is open.
 
 ## Quiz nights
 

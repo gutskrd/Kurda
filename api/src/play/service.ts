@@ -6,8 +6,6 @@ import {
   MAX_INVITEES_PER_REQUEST,
   MAX_PENDING_PLAY_INVITES,
   REMATCH_OFFER_SECONDS,
-  DAILY_PLAY_USED,
-  dailyPlayOf,
   isRetiredGame,
   normalizeJoinCode,
   playersWrite,
@@ -33,7 +31,6 @@ import { areFriendsSql } from '../users/age.js';
 import { canJoinEach } from './access.js';
 import { gameNotFound } from './errors.js';
 import { MULTI_GAME_TITLES } from '../mp/titles.js';
-import type { DailyPlayService } from '../plus/daily-play.js';
 import type { PlayEvents } from './events.js';
 import type { LobbyFacts, PlayAdapter } from './types.js';
 
@@ -53,8 +50,6 @@ export interface PlayDeps {
   now?: () => Date;
   log?: Log;
   publicUrl?: PublicUrl;
-  /** The day's round of each game (plus/daily-play.ts): the host's, asked for with a lobby and taken as the game starts. */
-  dailyPlay?: Pick<DailyPlayService, 'check' | 'take'>;
   /** The friend's phones, told of an invite that reaches them as a message from the host would be. */
   pushes?: Pick<MessagePushes, 'direct'>;
 }
@@ -170,7 +165,6 @@ export class PlayService {
     if (invitees.length > 0 && (await this.pendingFrom(this.pool, hostId, this.now())) >= MAX_PENDING_PLAY_INVITES) {
       throw tooManyInvites();
     }
-    await this.checkRound(hostId, input.game);
     const lobbyId = await adapter.create(hostId, input.settings, { chatGroupId: groupId });
     if (groupId) {
       try {
@@ -566,23 +560,17 @@ export class PlayService {
 
     if (facts.rematchKind === 'round') {
       if (facts.hostId !== userId) throw new AppError('NOT_HOST', 403, 'only the host can open the next round');
-      await this.checkRound(userId, game);
       await adapter.openNextRound(userId, lobbyId);
     } else {
       const other = facts.memberIds.find((id) => id !== userId);
       if (!other) throw new AppError('NOT_A_PAIR', 409, 'a rematch is for two players');
-      // whoever asks first hosts the rematch, so it is their round of the day; the other, saying yes, joins it for free
-      if (!(await this.offerStanding(game, lobbyId, other))) await this.checkRound(userId, game, [other]);
       const both = await this.recordOffer(game, lobbyId, userId, other);
       if (both) {
-        const counted = dailyPlayOf(game);
-        const { dailyPlay } = this.deps;
         try {
-          await adapter.startPairRematch(lobbyId, counted && dailyPlay ? (db) => dailyPlay.take(other, counted, { db, others: [userId] }) : undefined);
+          await adapter.startPairRematch(lobbyId);
         } catch (err) {
-          // The join rule said no (a block since, a group left), or whoever asked has played the day's round elsewhere
-          // since: no rematch, and no reason given.
-          if (!(err instanceof AppError && (err.code === 'GAME_NOT_FOUND' || err.code === DAILY_PLAY_USED))) throw err;
+          // The join rule said no (a block since, a group left), so no rematch, and no reason given.
+          if (!(err instanceof AppError && err.code === 'GAME_NOT_FOUND')) throw err;
         }
       }
     }
@@ -603,21 +591,6 @@ export class PlayService {
       await this.rematchChanged(facts);
     }
     return this.stateFor(userId, facts);
-  }
-
-  /** Refuses a new game when its host has played the day's round of it (plus/daily-play.ts). */
-  private async checkRound(hostId: string, game: PlayGame, others: readonly string[] = []): Promise<void> {
-    const counted = dailyPlayOf(game);
-    if (counted) await this.deps.dailyPlay?.check(hostId, counted, others);
-  }
-
-  /** Whether `userId` has an offer standing to play `lobbyId` again. */
-  private async offerStanding(game: PlayGame, lobbyId: string, userId: string): Promise<boolean> {
-    const res = await this.pool.query<{ created_at: Date; declined_at: Date | null }>(
-      `SELECT created_at, declined_at FROM play_rematches WHERE game = $1 AND lobby_id = $2 AND user_id = $3`,
-      [game, lobbyId, userId],
-    );
-    return standing(res.rows[0], this.now());
   }
 
   /** Records an offer; true when the other player's offer is standing too. */

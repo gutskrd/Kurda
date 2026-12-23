@@ -51,7 +51,6 @@ LEARN
 PLAY
 • Word games in Kurdish: Peyvok, Peyvên Hevserwa, Xapînok, Ez kî me? and more
 • Play alone, with friends online, or on one phone passed round the room
-• A free round of every game each day, and joining a friend’s game is always free
 
 KEEP GOING
 • A daily streak, weekly leagues and badges
@@ -96,7 +95,6 @@ LEREN
 SPELEN
 • Woordspellen in het Koerdisch: Peyvok, Peyvên Hevserwa, Xapînok, Ez kî me? en meer
 • Speel alleen, online met vrienden, of op één telefoon die de kamer rondgaat
-• Elke dag van elk spel een gratis ronde, en meedoen met een spel van een vriend is altijd gratis
 
 VOLHOUDEN
 • Een dagelijkse reeks, wekelijkse competities en badges
@@ -141,7 +139,6 @@ LERNEN
 SPIELEN
 • Wortspiele auf Kurdisch: Peyvok, Peyvên Hevserwa, Xapînok, Ez kî me? und mehr
 • Allein, online mit Freunden oder auf einem Handy, das im Raum herumgeht
-• Jeden Tag eine Gratisrunde von jedem Spiel, und bei Freunden mitspielen ist immer kostenlos
 
 DRANBLEIBEN
 • Eine tägliche Serie, wöchentliche Ligen und Abzeichen
@@ -186,7 +183,6 @@ APPRENDRE
 JOUER
 • Des jeux de mots en kurde : Peyvok, Peyvên Hevserwa, Xapînok, Ez kî me? et d’autres
 • Seul, en ligne avec des amis, ou sur un seul téléphone qu’on se passe
-• Chaque jour, une partie gratuite de chaque jeu, et rejoindre la partie d’un ami est toujours gratuit
 
 CONTINUER
 • Une série quotidienne, des ligues chaque semaine et des badges
@@ -231,7 +227,6 @@ APRENDE
 JUEGA
 • Juegos de palabras en kurdo: Peyvok, Peyvên Hevserwa, Xapînok, Ez kî me? y más
 • Solo, en línea con amigos o en un solo teléfono que pasa de mano en mano
-• Cada día, una ronda gratis de cada juego, y unirte a la partida de un amigo siempre es gratis
 
 SIGUE ADELANTE
 • Una racha diaria, ligas semanales e insignias
@@ -276,7 +271,6 @@ Hevalo sana Kürtçeyi bir arkadaşın öğreteceği gibi öğretir: her seferin
 OYNA
 • Kürtçe kelime oyunları: Peyvok, Peyvên Hevserwa, Xapînok, Ez kî me? ve daha fazlası
 • Tek başına, arkadaşlarınla çevrim içi ya da elden ele dolaşan tek bir telefonda
-• Her gün her oyundan bir ücretsiz tur; bir arkadaşının oyununa katılmak her zaman ücretsiz
 
 DEVAM ET
 • Günlük seri, haftalık ligler ve rozetler
@@ -321,7 +315,6 @@ Hevalo ücretsizdir ve reklam göstermez. Hesap açmadan deneyebilirsin. Hesap 1
 العب
 • ألعاب كلمات بالكردية: Peyvok وPeyvên Hevserwa وXapînok وEz kî me? وغيرها
 • وحدك، أو مع أصدقائك عبر الإنترنت، أو على هاتف واحد يدور بين الحاضرين
-• كل يوم جولة مجانية من كل لعبة، والانضمام إلى لعبة صديق مجاني دائمًا
 
 استمر
 • سلسلة يومية ودوريات أسبوعية وشارات

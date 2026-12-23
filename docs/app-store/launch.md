@@ -160,9 +160,8 @@ already through it.
       posts in its feed, a letter on its window, a garden with something growing, and some Zêr
       to spend in the shop. Sign in with it on a phone once before submitting.
 - [ ] **Demo account 2**: the friend, so that chat, gifts and a game against a
-      person can be tried. Give it Hevalo+ from the admin console (the person's
-      page), so it can host and play every game as often as the review needs. Put
-      both sign-ins in the notes, never in this repository.
+      person can be tried. Put both sign-ins in the notes, never in this
+      repository.
 - [ ] **owner**: the contact the reviewer can reach (name, telephone, email),
       kept in App Store Connect only.
 - [ ] Add to demo account 1 a child profile, with the family PIN in the notes
@@ -171,9 +170,7 @@ already through it.
 
   > Hevalo is a Kurdish-learning app with a community. Guest mode ("Try Hevalo
   > first, no account needed" on the first screen) opens lessons, the
-  > dictionary and solo games. Each game has one free round a day, and joining
-  > a friend's game is always free. Demo account 2 is a Hevalo+ member, so it
-  > can play and host every game as often as you like.
+  > dictionary and solo games.
   > Community features need an account; two are provided above.
   >
   > User-generated content (Guideline 1.2):

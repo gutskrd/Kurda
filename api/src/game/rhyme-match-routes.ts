@@ -5,7 +5,6 @@ import { lowerUuid } from '../http/ids.js';
 import { requireAccount } from '../plugins/auth.js';
 import { requireBirthMonth } from '../users/age.js';
 import { requireParental } from '../parental/supervision.js';
-import { dailyPlayFor } from '../plus/daily-play.js';
 import { gameNotFound } from '../play/errors.js';
 import { RhymeMatchService, type RhymeMatchDeps } from './rhyme-match-service.js';
 
@@ -29,7 +28,6 @@ const notFound = (reply: FastifyReply) => reply.code(404).send({ code: 'NOT_FOUN
  */
 export function registerRhymeMatchRoutes(server: FastifyInstance, deps: Omit<RhymeMatchDeps, 'publicUrl'> = {}): void {
   const app = zodRoutes(server);
-  const rounds = dailyPlayFor(server);
   const matches = new RhymeMatchService(app.db, {
     ...deps,
     publicUrl: (k) => (app.storage ? app.storage.publicUrl(k) : null),
@@ -37,9 +35,7 @@ export function registerRhymeMatchRoutes(server: FastifyInstance, deps: Omit<Rhy
 
   /** Create a match lobby (creator auto-joins). */
   app.post('/rhyme/matches', { schema: { body: createBody }, config: { rateLimit: { max: 20, windowMs: 60_000 } }, preHandler: [requireAccount, requireBirthMonth, requireParental('games')] }, async (req, reply) => {
-    const userId = req.user!.id;
-    await rounds.check(userId, 'rhyme');
-    const res = await matches.create(userId, req.body);
+    const res = await matches.create(req.user!.id, req.body);
     if (!res.ok) {
       if (res.reason === 'open-not-allowed') {
         return reply.code(403).send({ code: 'OPEN_GAMES_ADULTS_ONLY', message: 'this account cannot open a game to people who are not friends' });
@@ -67,8 +63,7 @@ export function registerRhymeMatchRoutes(server: FastifyInstance, deps: Omit<Rhy
 
   /** Creator starts the match (needs ≥2 players). */
   app.post('/rhyme/matches/:id/start', { schema: { params: idParam }, config: { skipValidation: true }, preHandler: requireAccount }, async (req, reply) => {
-    const userId = req.user!.id;
-    const res = await matches.start(req.params.id, userId, (db) => rounds.take(userId, 'rhyme', { db }));
+    const res = await matches.start(req.params.id, req.user!.id);
     if (res.ok) return res.match;
     switch (res.reason) {
       case 'not-found':

@@ -51,25 +51,6 @@ export interface Evening {
   totals: number[];
 }
 
-/** Cards dealt and not played yet: the evening goes on with them when the room changes its players or its rules. */
-export interface CardsLeft {
-  dialect: GameDialect;
-  difficulty: GameDifficulty;
-  category: string | null;
-  cards: CouchCard[];
-}
-
-/** What an evening leaves unplayed; null once its last card is out. */
-export function cardsLeft(evening: Evening): CardsLeft | null {
-  const cards = evening.deck.slice(evening.at + 1);
-  return cards.length > 0 ? { dialect: evening.dialect, difficulty: evening.difficulty, category: evening.category, cards } : null;
-}
-
-/** Whether the cards left are of the kind the room chose. */
-export function leftFits(left: CardsLeft | null, dialect: GameDialect, difficulty: GameDifficulty, category: string | null): left is CardsLeft {
-  return left !== null && left.dialect === dialect && left.difficulty === difficulty && left.category === category;
-}
-
 /** A tap the room may take back for a moment: the round before it and after it. */
 export interface Take {
   before: CouchState;

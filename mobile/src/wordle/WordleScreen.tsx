@@ -48,7 +48,6 @@ import { formatNumber } from '../i18n/format';
 import { leftResults, reportGameFinished } from '../feedback/gameFinished';
 import { Loading } from '../theme/Loading';
 import { GameArt } from '../games/GameArt';
-import { RoundNote, RoundPlayed, useDailyRound, type DailyRound } from '../games/dailyRound';
 import { Cloth, GoButton } from '../impostor/parts';
 import { TABLE } from '../impostor/table';
 import { useDirection } from '../reports/direction';
@@ -118,9 +117,7 @@ interface WordleStats {
  * so the server saves that word and counts it once. Each difficulty has its own daily word, so the difficulty can
  * be changed on the result as well as at the start.
  *
- * Played alone, Peyvok earns no XP, daily or practice; the result says so in one line and shows no XP figure. A new word,
- * daily or practice, uses the day's round of the game without Hevalo+ (games/dailyRound.tsx); a board already begun or
- * finished today opens as often as it is wanted.
+ * Played alone, Peyvok earns no XP, daily or practice; the result says so in one line and shows no XP figure.
  */
 export function WordleScreen({ onExit }: { onExit: () => void }): React.JSX.Element {
   const { client } = useAuth();
@@ -194,7 +191,6 @@ export function WordleScreen({ onExit }: { onExit: () => void }): React.JSX.Elem
     );
   }, []);
 
-  const round = useDailyRound('peyvok');
   const onThisBoard = (g: WordleGameView): boolean => g.difficulty === difficulty && (g.dialect ?? 'kmr') === dialect;
   const dailyHere = today.daily.find(onThisBoard) ?? null;
   const practiceHere = today.practice && onThisBoard(today.practice) ? today.practice : null;
@@ -202,14 +198,7 @@ export function WordleScreen({ onExit }: { onExit: () => void }): React.JSX.Elem
     ? t(dailyHere.status === 'playing' ? 'games.wordle.continueDaily' : 'games.wordle.seeDaily')
     : t('games.wordle.playDaily');
   const practiceLabel = practiceHere ? t('games.wordle.continuePractice') : t('games.wordle.playPractice');
-  // Once the day's round is played only a board there already is can be opened, today's word in another variety among them.
-  const elsewhere = today.daily.find((g) => !onThisBoard(g)) ?? null;
-  const openElsewhere = (g: WordleGameView): void => {
-    setDifficulty(g.difficulty);
-    setDialect(g.dialect ?? 'kmr');
-    setNote(null);
-    setGame(g);
-  };
+
 
   const start = async (mode: 'daily' | 'practice') => {
     const ask = ++asked.current;
@@ -231,10 +220,9 @@ export function WordleScreen({ onExit }: { onExit: () => void }): React.JSX.Elem
     if (ask !== asked.current) return;
     setStarting(false);
     if (res.ok) {
-      round.started();
       setGame(res.data);
       remember(res.data);
-    } else if (!round.refused(res.error)) {
+    } else {
       setNote(res.error.code === 'EMPTY_POOL' ? t('games.emptyPool') : describeError(res.error, t));
     }
   };
@@ -359,23 +347,8 @@ export function WordleScreen({ onExit }: { onExit: () => void }): React.JSX.Elem
             ) : (
               // A game begins only here: the day's word in gold, a practice word beside it.
               <View style={styles.startActions}>
-                {dailyHere || !round.spent ? <GoButton label={dailyLabel} icon="star" onPress={() => start('daily')} /> : null}
-                {practiceHere || !round.spent ? (
-                  <ClayButton label={practiceLabel} icon="bolt" tone="neutral" onPress={() => start('practice')} style={{ alignSelf: 'stretch' }} />
-                ) : null}
-                <RoundNote round={round} />
-                {round.spent ? (
-                  <RoundPlayed round={round}>
-                    {elsewhere && !dailyHere ? (
-                      <ClayButton
-                        label={t(elsewhere.status === 'playing' ? 'games.wordle.continueDaily' : 'games.wordle.seeDaily')}
-                        icon="star"
-                        tone="neutral"
-                        onPress={() => openElsewhere(elsewhere)}
-                      />
-                    ) : null}
-                  </RoundPlayed>
-                ) : null}
+                <GoButton label={dailyLabel} icon="star" onPress={() => start('daily')} />
+                <ClayButton label={practiceLabel} icon="bolt" tone="neutral" onPress={() => start('practice')} style={{ alignSelf: 'stretch' }} />
               </View>
             )}
             {note ? <Text style={[styles.note, { color: colors.danger }]}>{note}</Text> : null}
@@ -410,10 +383,9 @@ export function WordleScreen({ onExit }: { onExit: () => void }): React.JSX.Elem
                 onDifficulty={setDifficulty}
                 onShare={shareResult}
                 // On the day's own results the day's word is this board, so there is nothing to open.
-                dailyLabel={dailyHere?.id === game.id || (round.spent && !dailyHere) ? null : dailyLabel}
+                dailyLabel={dailyHere?.id === game.id ? null : dailyLabel}
                 onDaily={() => start('daily')}
                 practiceLabel={practiceLabel}
-                played={round.spent && !practiceHere ? round : null}
                 onPractice={() => start('practice')}
                 stats={stats}
               />
@@ -445,7 +417,6 @@ function ResultPanel({
   dailyLabel,
   onDaily,
   practiceLabel,
-  played,
   onPractice,
   stats,
 }: {
@@ -463,8 +434,6 @@ function ResultPanel({
   onDaily: () => void;
   /** Another word: a new practice word, or the one still being played. */
   practiceLabel: string;
-  /** The day's round, once it is played and no word is left under way: when the next one comes stands in the next word's place. */
-  played: DailyRound | null;
   onPractice: () => void;
   stats: WordleStats | null;
 }): React.JSX.Element {
@@ -504,27 +473,19 @@ function ResultPanel({
           {/* Found or not, the word is the lesson: what it means, and a way to keep it. */}
           {game.target ? <WordAnswer word={game.target} meanings={game.word?.meanings} save={save} dialect={game.dialect === 'ckb' ? 'sorani' : 'kurmanci'} /> : null}
 
-          {played ? (
-            <View style={styles.nextDifficulty}>
-              <RoundPlayed round={played} />
-            </View>
-          ) : (
-            <>
-              {/* The next word's difficulty, as at the start: each difficulty's daily is its own word. */}
-              <View style={styles.nextDifficulty}>
-                <Segmented<Difficulty>
-                  options={DIFFICULTIES}
-                  value={difficulty}
-                  onChange={onDifficulty}
-                  labelOf={(d) => t(DIFFICULTY_KEY[d])}
-                  groupLabel={t('games.difficulty')}
-                />
-              </View>
+          {/* The next word's difficulty, as at the start: each difficulty's daily is its own word. */}
+          <View style={styles.nextDifficulty}>
+            <Segmented<Difficulty>
+              options={DIFFICULTIES}
+              value={difficulty}
+              onChange={onDifficulty}
+              labelOf={(d) => t(DIFFICULTY_KEY[d])}
+              groupLabel={t('games.difficulty')}
+            />
+          </View>
 
-              {/* Another word is the main action, in the table's gold. The day's word and Share are the two quieter options, side by side at one height. */}
-              <GoButton label={practiceLabel} icon="bolt" onPress={onPractice} style={styles.again} />
-            </>
-          )}
+          {/* Another word is the main action, in the table's gold. The day's word and Share are the two quieter options, side by side at one height. */}
+          <GoButton label={practiceLabel} icon="bolt" onPress={onPractice} style={styles.again} />
           <View style={[styles.resultActions, { flexDirection: dir.row }]}>
             {dailyLabel ? <ClayButton label={dailyLabel} icon="star" tone="neutral" onPress={onDaily} style={styles.half} /> : null}
             <ClayButton label={t('share.title')} icon="share" tone="neutral" onPress={onShare} style={styles.half} />

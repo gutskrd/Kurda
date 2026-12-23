@@ -7,7 +7,6 @@ import { countGameDay, type GameDayDeps } from '../streaks/game-day.js';
 import { WalletService } from '../wallet/service.js';
 import { payOnlineWinSafely } from '../earn/wins.js';
 import type { PublicUrl } from '../cosmetics/access.js';
-import { startingWith, type TakeRound } from '../plus/daily-play.js';
 import { canJoin, mayHostOpen } from '../play/access.js';
 import {
   WORDLE_BATTLES as T,
@@ -295,9 +294,9 @@ export class WordleBattleService {
   }
 
   /** The creator starts the match once ≥2 players have joined (lobby → active). */
-  async start(battleId: string, userId: string, takeRound?: TakeRound): Promise<StartResult> {
+  async start(battleId: string, userId: string): Promise<StartResult> {
     const now = this.now();
-    const res = await startingWith(takeRound, (take) => this.tx<StartResult | null>(async (client) => {
+    const res = await this.tx<StartResult | null>(async (client) => {
       const battle = await this.lock(client, battleId);
       if (!battle) return { ok: false, reason: 'not-found' };
       const seats = await seatsOf(client, T, battleId);
@@ -305,7 +304,6 @@ export class WordleBattleService {
       if (battle.created_by !== userId) return { ok: false, reason: 'forbidden' };
       if (battle.status !== 'lobby' || lobbyIdle(battle, now)) return { ok: false, reason: 'not-lobby' };
       if (present(seats).length < 2) return { ok: false, reason: 'need-two' };
-      await take(client);
       await client.query(
         `UPDATE wordle_battles SET status = 'active', started_at = $2, ends_at = $3, updated_at = $2 WHERE id = $1`,
         [battleId, now, minutesAfter(now, BATTLE_MINUTES)],
@@ -313,7 +311,7 @@ export class WordleBattleService {
       // everyone starts out present: away is measured from here
       await client.query(`UPDATE wordle_battle_players SET last_seen_at = $2 WHERE battle_id = $1 AND NOT removed`, [battleId, now]);
       return null;
-    }));
+    });
     if (res) return res;
     this.changed(battleId);
     return { ok: true, battle: await this.state(battleId, userId) };
@@ -584,13 +582,13 @@ export class WordleBattleService {
    * both players, started at once. Still subject to the join rule (a block since, or a group one of them left, means no
    * rematch). Asking twice gives the same one.
    */
-  async startPairRematch(battleId: string, takeRound?: TakeRound): Promise<NextResult> {
+  async startPairRematch(battleId: string): Promise<NextResult> {
     const old = (await this.pool.query<BattleRow>(`SELECT * FROM wordle_battles WHERE id = $1`, [battleId])).rows[0];
     if (!old) return { ok: false, reason: 'not-found' };
     const picked = old.next_lobby_id ? null : await this.pickTarget(old.difficulty, await this.seenInSeries(battleId));
     const now = this.now();
     let created: string | null = null;
-    const res = await startingWith(takeRound, (take) => this.tx<NextResult>(async (client) => {
+    const res = await this.tx<NextResult>(async (client) => {
       const battle = await this.lock(client, battleId);
       if (!battle) return { ok: false, reason: 'not-found' };
       if (battle.next_lobby_id) return { ok: true, id: battle.next_lobby_id };
@@ -611,7 +609,6 @@ export class WordleBattleService {
         removed: false,
       });
       if (!allowed) return { ok: false, reason: 'not-found' };
-      await take(client);
       // the rematch starts at once
       const b = await client.query<{ id: string }>(
         `INSERT INTO wordle_battles (created_by, difficulty, target, target_length, max_players, access, chat_group_id,
@@ -627,7 +624,7 @@ export class WordleBattleService {
       );
       await client.query(`UPDATE wordle_battles SET next_lobby_id = $2, updated_at = $3 WHERE id = $1`, [battleId, created, now]);
       return { ok: true, id: created };
-    }));
+    });
     if (created) {
       this.changed(battleId);
       this.changed(created);

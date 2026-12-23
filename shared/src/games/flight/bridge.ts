@@ -25,7 +25,7 @@ import {
 const MAX_MESSAGE = 200_000;
 const MAX_TEXT = 600;
 const HAPTICS: readonly FlightHaptic[] = ['tap', 'right', 'golden', 'wrong', 'goal', 'star'];
-const TROUBLES: readonly FlightTrouble[] = ['offline', 'unavailable', 'expired', 'played'];
+const TROUBLES: readonly FlightTrouble[] = ['offline', 'unavailable', 'expired'];
 
 type Fields = Record<string, unknown>;
 

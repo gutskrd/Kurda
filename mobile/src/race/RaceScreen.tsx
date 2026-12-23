@@ -27,7 +27,6 @@ import { useReducedMotion } from '../a11y/useReducedMotion';
 import { ClayButton, GlassCard, GlassRow, GradientBackground, Segmented } from '../theme/glass';
 import { Icon } from '../theme/Icon';
 import { GameArt } from '../games/GameArt';
-import { RoundNote, RoundPlayed, useDailyRound, type DailyRound } from '../games/dailyRound';
 import { Cloth, GoButton } from '../impostor/parts';
 import { TABLE } from '../impostor/table';
 import { radii, spacing, typography } from '../theme/tokens';
@@ -139,8 +138,6 @@ export function RaceScreen({ onExit }: { onExit: () => void }): React.JSX.Elemen
   // The invite banner would sit over the clock and the text while racing.
   useQuietInvites(game !== null && result === null && !over);
 
-  const round = useDailyRound('race');
-  const { started, refused } = round;
   const start = useCallback(async () => {
     if (starting) return;
     // The first Kurmancî race on this device starts with the keyboard guide, before the clock (which starts when
@@ -172,11 +169,10 @@ export function RaceScreen({ onExit }: { onExit: () => void }): React.JSX.Elemen
     if (res.ok) {
       setGame(res.data);
       startedAt.current = Date.now();
-      started();
-    } else if (!refused(res.error)) {
+    } else {
       setError(res.error.code === 'EMPTY_RACE_POOL' ? t('games.race.emptyPool') : describeError(res.error, t));
     }
-  }, [starting, dialect, prefsReady, prefs.guideShown, setPrefs, client, length, started, refused, t]);
+  }, [starting, dialect, prefsReady, prefs.guideShown, setPrefs, client, length, t]);
 
   /*
    * The clock is running when the text appears, so the field takes focus as soon as it exists, which also opens
@@ -302,40 +298,35 @@ export function RaceScreen({ onExit }: { onExit: () => void }): React.JSX.Elemen
               <GameArt game="race" size={132} moving />
               <Text style={styles.stageLine}>{t('games.race.intro')}</Text>
             </Cloth>
-            {round.spent ? (
-              <RoundPlayed round={round} />
-            ) : (
-              <GlassCard>
-                {/* The card's style dresses its outside; what is in it is laid out here. */}
-                <View style={styles.card}>
-                  <Text style={[styles.label, { color: colors.textSecondary }]}>{t('games.race.textIn')}</Text>
-                  <View style={styles.full}>
-                    <Segmented<TypingDialect>
-                      options={DIALECTS}
-                      value={dialect}
-                      onChange={(d) => setPrefs({ raceDialect: d })}
-                      labelOf={(d) => t(dialectNameKey(d))}
-                    />
-                  </View>
-                  <Text style={[styles.label, { color: colors.textSecondary }]}>{t('games.race.length')}</Text>
-                  <View style={styles.full}>
-                    <Segmented<string>
-                      options={LENGTHS.map(String)}
-                      value={String(length)}
-                      onChange={(v) => setLength(Number(v) as RaceLength)}
-                      labelOf={(v) => t(LENGTH_KEY[Number(v) as RaceLength])}
-                    />
-                  </View>
-                  <GoButton label={t('games.race.start')} icon="play" busy={starting} onPress={() => void start()} style={styles.stretch} />
-                  <RoundNote round={round} />
-                  {error ? (
-                    <Text style={[styles.error, { color: colors.danger }]} accessibilityLiveRegion="polite">
-                      {error}
-                    </Text>
-                  ) : null}
+            <GlassCard>
+              {/* The card's style dresses its outside; what is in it is laid out here. */}
+              <View style={styles.card}>
+                <Text style={[styles.label, { color: colors.textSecondary }]}>{t('games.race.textIn')}</Text>
+                <View style={styles.full}>
+                  <Segmented<TypingDialect>
+                    options={DIALECTS}
+                    value={dialect}
+                    onChange={(d) => setPrefs({ raceDialect: d })}
+                    labelOf={(d) => t(dialectNameKey(d))}
+                  />
                 </View>
-              </GlassCard>
-            )}
+                <Text style={[styles.label, { color: colors.textSecondary }]}>{t('games.race.length')}</Text>
+                <View style={styles.full}>
+                  <Segmented<string>
+                    options={LENGTHS.map(String)}
+                    value={String(length)}
+                    onChange={(v) => setLength(Number(v) as RaceLength)}
+                    labelOf={(v) => t(LENGTH_KEY[Number(v) as RaceLength])}
+                  />
+                </View>
+                <GoButton label={t('games.race.start')} icon="play" busy={starting} onPress={() => void start()} style={styles.stretch} />
+                {error ? (
+                  <Text style={[styles.error, { color: colors.danger }]} accessibilityLiveRegion="polite">
+                    {error}
+                  </Text>
+                ) : null}
+              </View>
+            </GlassCard>
             <GlassCard padding="tight">
               {/* The accent mode under the name, not beside it: side by side, a phone cut both short. */}
               <GlassRow
@@ -423,9 +414,7 @@ export function RaceScreen({ onExit }: { onExit: () => void }): React.JSX.Elemen
                 </Text>
               ) : null}
 
-              {!result && over && round.spent ? (
-                <RoundPlayed round={round} />
-              ) : !result && over ? (
+              {!result && over ? (
                 <ClayButton
                   label={t('games.race.again')}
                   tone="primary"
@@ -453,7 +442,6 @@ export function RaceScreen({ onExit }: { onExit: () => void }): React.JSX.Elemen
               ) : (
                 <Result
                   result={result}
-                  round={round}
                   dialect={raceDialect}
                   starting={starting}
                   accentTrouble={accentTrouble}
@@ -488,7 +476,6 @@ export function RaceScreen({ onExit }: { onExit: () => void }): React.JSX.Elemen
 
 function Result({
   result,
-  round,
   dialect,
   starting,
   accentTrouble,
@@ -496,8 +483,6 @@ function Result({
   onGuide,
 }: {
   result: RaceResult;
-  /** The day's round of the game: once it is played, when the next one comes stands in the place of another race. */
-  round: DailyRound;
   dialect: TypingDialect;
   starting: boolean;
   accentTrouble: boolean;
@@ -544,10 +529,9 @@ function Result({
             </Text>
           ) : null}
           <Text style={[styles.accents, { color: colors.textSecondary }]}>{t('games.noXpAlone')}</Text>
-          {round.spent ? null : <GoButton label={t('games.race.again')} busy={starting} onPress={onAgain} style={styles.stretch} />}
+          <GoButton label={t('games.race.again')} busy={starting} onPress={onAgain} style={styles.stretch} />
         </View>
       </GlassCard>
-      {round.spent ? <RoundPlayed round={round} /> : null}
 
       {accentTrouble ? (
         <PressableScale

@@ -31,17 +31,16 @@ describe('the Hevalo+ plans', () => {
   });
 
   it('tells the family plan first to those learning together, taking Kurdish along first to everyone else, and the reason that opened the page before both', () => {
-    expect(plusPerkOrder('together', null)).toEqual(['family', 'games', 'host', 'offline', 'box', 'royal', 'earn', 'streak']);
-    expect(plusPerkOrder('own', null)).toEqual(['offline', 'games', 'host', 'box', 'royal', 'earn', 'streak', 'family']);
-    expect(plusPerkOrder('together', 'host')).toEqual(['host', 'family', 'games', 'offline', 'box', 'royal', 'earn', 'streak']);
+    expect(plusPerkOrder('together', null)).toEqual(['family', 'host', 'offline', 'box', 'royal', 'earn', 'streak']);
+    expect(plusPerkOrder('own', null)).toEqual(['offline', 'host', 'box', 'royal', 'earn', 'streak', 'family']);
+    expect(plusPerkOrder('together', 'host')).toEqual(['host', 'family', 'offline', 'box', 'royal', 'earn', 'streak']);
     expect(plusPerkOrder('own', plusFrom('offline'))[0]).toBe('offline');
-    for (const order of [plusPerkOrder('own', 'host'), plusPerkOrder('together', 'offline')]) expect(new Set(order).size).toBe(8);
-    expect(plusFrom('something')).toBeNull();
+    for (const order of [plusPerkOrder('own', 'host'), plusPerkOrder('together', 'offline')]) expect(new Set(order).size).toBe(7);
+    expect(plusFrom('games')).toBeNull();
     expect(plusFrom(null)).toBeNull();
   });
 
   it('leads with the reason that fits the moment the page opened from, and keeps the usual order for the rest', () => {
-    expect(plusPerkOrder('own', 'games')[0]).toBe('games');
     expect(plusPerkOrder('own', 'family')[0]).toBe('family');
     expect(plusPerkOrder('own', 'looks')[0]).toBe('royal');
     expect(plusPerkOrder('together', 'shop')[0]).toBe('box');
@@ -49,7 +48,7 @@ describe('the Hevalo+ plans', () => {
     for (const from of ['letters', 'composer', 'vault', 'settings'] as const) expect(plusPerkOrder('together', from)).toEqual(plusPerkOrder('together', null));
     for (const from of PLUS_FROM) {
       expect(plusFrom(from)).toBe(from);
-      expect(new Set(plusPerkOrder('own', from)).size).toBe(8);
+      expect(new Set(plusPerkOrder('own', from)).size).toBe(7);
     }
   });
 

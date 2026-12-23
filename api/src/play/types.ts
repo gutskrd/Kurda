@@ -1,4 +1,3 @@
-import type { TakeRound } from '../plus/daily-play.js';
 import type { GameAccess, InviteSummary, LobbyCard, PlayGame } from '@kurda/shared';
 
 /** Where a lobby is, in the words every game shares. */
@@ -62,11 +61,8 @@ export interface PlayAdapter {
   facts(lobbyId: string): Promise<LobbyFacts | null>;
   card(viewerId: string, lobbyId: string): Promise<LobbyCard>;
   summary(lobbyId: string): Promise<InviteSummary | null>;
-  /**
-   * A two-player rematch both asked for: a new game with both in it, started at once; asking twice gives the same game.
-   * `takeRound` takes the day's round of whoever asked first, only when a new game is made.
-   */
-  startPairRematch(lobbyId: string, takeRound?: TakeRound): Promise<string>;
+  /** A two-player rematch both asked for: a new game with both in it, started at once; asking twice gives the same game. */
+  startPairRematch(lobbyId: string): Promise<string>;
   /** The host's "Play again" for three or more: a new lobby with the same settings and only the host. */
   openNextRound(hostId: string, lobbyId: string): Promise<string>;
   /** wins between the two over this run of rematches, or null when the game cannot tell */

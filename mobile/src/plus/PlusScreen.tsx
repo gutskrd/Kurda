@@ -84,7 +84,7 @@ const PAPER = { fill: '#FFF7E8', ink: REWARD_GOLD.light.onGold, soft: '#6E5B40',
 type Translate = (key: TranslationKey, vars?: Record<string, string | number>) => string;
 
 /** Where a member's perks are used, so the page can lead a new member there (the routes are the app's). */
-export type PlusPlace = 'offline' | 'games' | 'host' | 'family' | 'box' | 'royal';
+export type PlusPlace = 'offline' | 'host' | 'family' | 'box' | 'royal';
 
 /** A plan's prices as the store gives them for this storefront, and its renewal terms in words. */
 export interface PlanPrices {
@@ -277,7 +277,6 @@ function PlusPage({
   const perk: Record<PlusPerk, { icon: IconName; text: string }> = {
     family: { icon: 'people', text: each ? t('plus.perk.familyEach', { count: count(FAMILY.people), price: each }) : t('plus.perk.family', { count: FAMILY.people }) },
     host: { icon: 'crown', text: t('plus.perk.host', { count: count(QUIZ_SEATS_PLUS) }) },
-    games: { icon: 'game', text: t('plus.perk.games') },
     offline: { icon: 'download', text: t('plus.perk.offline', { count: count(OFFLINE_MAX_UNITS) }) },
     box: { icon: 'gift', text: t('plus.perk.boxValue', { gifts: count(MEMBERS_BOX_FREE_GIFTS), zer: count(MEMBERS_BOX_ZER), value: zerValue(MEMBERS_BOX_ZER) }) },
     royal: { icon: 'palette', text: t('plus.perk.royal') },
@@ -290,7 +289,6 @@ function PlusPage({
     member && onGo
       ? {
           offline: { text: t('plus.use.offline', { count: count(OFFLINE_MAX_UNITS) }), place: 'offline' },
-          games: { text: t('plus.use.games'), place: 'games' },
           host: { text: t('plus.use.host', { count: count(QUIZ_SEATS_PLUS) }), place: 'host' },
           ...(ownsFamily ? { family: { text: t('plus.use.family', { count: count(FAMILY.people) }), place: 'family' as const } } : {}),
           ...(box ? { box: { text: t('plus.use.boxReady'), place: 'box' as const } } : {}),

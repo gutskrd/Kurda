@@ -41,7 +41,6 @@ import { firstInitial } from '../lib/initials';
 import { useCelebrationMoment } from '../lib/motion';
 import { ChipRadio } from '../play/ChipRadio';
 import { DealRefused, type DealRefusal } from '../games/DealRefused';
-import { RoundNote, RoundPlayed, useDailyRound, type DailyRound } from '../games/dailyRound';
 import { GameHead } from '../games/GameHead';
 import { LeaveCouch } from '../games/LeaveCouch';
 import { DIFFICULTY_KEY } from '../games/partyChoices';
@@ -228,8 +227,6 @@ export function Couch(): React.JSX.Element {
   const [game, setGame] = useState<Game | null>(null);
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState<DealRefusal | null>(null);
-  const daily = useDailyRound('who-am-i');
-  const { started, refused } = daily;
   // where leaving would go, while the room is being asked whether it means it
   const [leaving, setLeaving] = useState<string | null>(null);
 
@@ -243,10 +240,9 @@ export function Couch(): React.JSX.Element {
       const res = await client.post<WhoAmICouchDeals>('/games/who-am-i/couch/deal', { dialect, difficulty, players: names.length, answers: 4 });
       setBusy(false);
       if (!res.ok || !Array.isArray(res.data?.deals) || res.data.deals.length !== names.length) {
-        if (res.ok || !refused(res.error)) setFailed(!res.ok && res.error.status === 409 ? 'games.whoAmI.couch.noCards' : 'games.couch.failed');
+        setFailed(!res.ok && res.error.status === 409 ? 'games.whoAmI.couch.noCards' : 'games.couch.failed');
         return;
       }
-      started();
       try {
         localStorage.setItem(KEPT, JSON.stringify(names));
       } catch {
@@ -255,7 +251,7 @@ export function Couch(): React.JSX.Element {
       // straight to the first player: nobody looks at a card until there is a question to answer about it
       setGame({ names, dialect, difficulty, state: startCouchTable(res.data, Date.now(), freshSeed()), step: { at: 'pass' } });
     },
-    [client, started, refused],
+    [client],
   );
 
   const under = game !== null && game.step.at !== 'end';
@@ -354,7 +350,6 @@ export function Couch(): React.JSX.Element {
             game={game}
             busy={busy}
             failed={failed}
-            daily={daily}
             setGame={update}
             onJudged={judged}
             onPass={pass}
@@ -364,7 +359,7 @@ export function Couch(): React.JSX.Element {
             onLeave={() => setLeaving(WHO_AM_I_PATH)}
           />
         ) : (
-          <Setup offers={offers} busy={busy} failed={failed} daily={daily} onStart={(names, dialect, difficulty) => void deal(names, dialect, difficulty)} />
+          <Setup offers={offers} busy={busy} failed={failed} onStart={(names, dialect, difficulty) => void deal(names, dialect, difficulty)} />
         )}
       </div>
       <LeaveCouch to={leaving} onStay={() => setLeaving(null)} />
@@ -380,7 +375,6 @@ function Play({
   game,
   busy,
   failed,
-  daily,
   setGame,
   onJudged,
   onPass,
@@ -392,7 +386,6 @@ function Play({
   game: Game;
   busy: boolean;
   failed: DealRefusal | null;
-  daily: DailyRound;
   setGame: (next: Game | null) => void;
   onJudged: (judged: Judged) => void;
   onPass: () => void;
@@ -452,7 +445,7 @@ function Play({
       )}
       {step.at === 'guessed' && <Guessed game={game} seat={step.seat} judged={step.judged} onNext={() => go(onward(game.state))} />}
       {step.at === 'end' ? (
-        <End game={game} busy={busy} failed={failed} daily={daily} onAgain={onAgain} onChange={() => setGame(null)} />
+        <End game={game} busy={busy} failed={failed} onAgain={onAgain} onChange={() => setGame(null)} />
       ) : (
         <div className="wa-couch-leave">
           <button type="button" className="btn btn-ghost btn-sm" onClick={onLeave}>
@@ -516,13 +509,11 @@ function Setup({
   offers,
   busy,
   failed,
-  daily,
   onStart,
 }: {
   offers: readonly WhoAmICouchOffer[];
   busy: boolean;
   failed: DealRefusal | null;
-  daily: DailyRound;
   onStart: (names: string[], dialect: GameDialect, difficulty: GameDifficulty) => void;
 }): React.JSX.Element {
   const t = useT();
@@ -609,17 +600,10 @@ function Setup({
         </div>
       )}
       <div className="wa-setup-go">
-        {daily.spent ? (
-          <RoundPlayed round={daily} />
-        ) : (
-          <>
-            {failed && <DealRefused refusal={failed} className="msg msg-error" />}
-            <Button type="submit" size="lg" block disabled={busy}>
-              {busy ? t('games.couch.dealing') : t('games.couch.start')}
-            </Button>
-            <RoundNote round={daily} />
-          </>
-        )}
+        {failed && <DealRefused refusal={failed} className="msg msg-error" />}
+        <Button type="submit" size="lg" block disabled={busy}>
+          {busy ? t('games.couch.dealing') : t('games.couch.start')}
+        </Button>
         <p className="wa-setup-note muted">{t('games.couch.noPay')}</p>
       </div>
       <ScoringNote guesses={WHO_AM_I_ROOM_GUESSES} />
@@ -978,21 +962,7 @@ function Guessed({ game, seat, judged, onNext }: { game: Game; seat: number; jud
 
 // ---------- the end ----------
 
-function End({
-  game,
-  busy,
-  failed,
-  daily,
-  onAgain,
-  onChange,
-}: {
-  game: Game;
-  busy: boolean;
-  failed: DealRefusal | null;
-  daily: DailyRound;
-  onAgain: () => void;
-  onChange: () => void;
-}): React.JSX.Element {
+function End({ game, busy, failed, onAgain, onChange }: { game: Game; busy: boolean; failed: DealRefusal | null; onAgain: () => void; onChange: () => void }): React.JSX.Element {
   const t = useT();
   const board = viewOf(game, 0);
   const reveal = board.reveal ?? [];
@@ -1023,20 +993,14 @@ function End({
           <RankRow key={p.seat} rank={p.place} name={game.names[p.seat]!} score={t('games.whoAmI.points', { count: p.score })} />
         ))}
       </RankList>
-      {daily.spent ? (
-        <RoundPlayed round={daily} />
-      ) : (
-        <>
-          {failed && <DealRefused refusal={failed} className="msg msg-error" />}
-          <Button size="lg" block disabled={busy} onClick={onAgain}>
-            {busy ? t('games.couch.dealing') : t('games.playAgain')}
-          </Button>
-          <Button variant="secondary" block onClick={onChange}>
-            {t('games.couch.change')}
-          </Button>
-        </>
-      )}
-      <Link to={WHO_AM_I_PATH} className={`btn ${daily.spent ? 'btn-secondary' : 'btn-ghost'} btn-block`}>
+      {failed && <DealRefused refusal={failed} className="msg msg-error" />}
+      <Button size="lg" block disabled={busy} onClick={onAgain}>
+        {busy ? t('games.couch.dealing') : t('games.playAgain')}
+      </Button>
+      <Button variant="secondary" block onClick={onChange}>
+        {t('games.couch.change')}
+      </Button>
+      <Link to={WHO_AM_I_PATH} className="btn btn-ghost btn-block">
         {t('games.couch.finish')}
       </Link>
     </div>

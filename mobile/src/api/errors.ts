@@ -7,8 +7,7 @@
  * The translator is a parameter because this module has no React, and it matches the web app's `describeError`,
  * so both apps give the same sentence for the same failure.
  */
-import { ACCOUNT_HELD, DAILY_PLAY_USED, isMissingRoute, MAINTENANCE_CODE, MIN_SIGNUP_AGE, readDailyPlayDetails, REGION_UNAVAILABLE, signupRefusalOf, UPDATE_REQUIRED_CODE } from '@kurda/shared';
-import { formatCountdown } from '../i18n/format';
+import { ACCOUNT_HELD, isMissingRoute, MAINTENANCE_CODE, MIN_SIGNUP_AGE, REGION_UNAVAILABLE, signupRefusalOf, UPDATE_REQUIRED_CODE } from '@kurda/shared';
 import type { TranslationKey } from '../i18n/translations';
 import type { ApiError } from './types';
 import { FIELD_ERROR_VARS, PASSWORD_RULES_KEY } from '../auth/validators';
@@ -247,11 +246,6 @@ export function describeError(error: ApiError, t: Translate): string {
     const inDetails = (error.details as { retryAfterSec?: unknown } | undefined)?.retryAfterSec;
     const seconds = typeof inDetails === 'number' && inDetails > 0 ? inDetails : error.retryAfterSec;
     if (seconds && seconds > 0) return lockedFor(seconds, t);
-  }
-  // The day's round of a game is played: the next one is hours away, not a pause of too many tries.
-  if (error.code === DAILY_PLAY_USED) {
-    const seconds = readDailyPlayDetails(error.details)?.retryAfterSec ?? error.retryAfterSec;
-    if (seconds && seconds > 0) return t('error.code.dailyPlayUsed', { duration: formatCountdown(seconds * 1000, t) });
   }
   // A live countdown beats any sentence, so it wins when the server sent one.
   if (error.kind === 'rate_limited' && error.retryAfterSec && error.retryAfterSec > 0) {

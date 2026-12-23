@@ -72,7 +72,6 @@ export const FLIGHT_TEXT_SOURCES = {
   unavailable: 'games.solo.notEnough',
   notOffered: 'flight.notOffered',
   expired: 'games.solo.expired',
-  played: 'games.daily.played',
   retry: 'common.retry',
 } as const;
 export type FlightTextKey = keyof typeof FLIGHT_TEXT_SOURCES;
@@ -131,11 +130,8 @@ export interface FlightQuestionShown {
   ask: 'meaning' | 'word';
 }
 
-/**
- * Why a request to the server came to nothing: no connection, no words for that difficulty, a round too old to go on, or
- * the day's free round already flown. The app says the last one itself, over the flight, with when the next round comes.
- */
-export type FlightTrouble = 'offline' | 'unavailable' | 'expired' | 'played';
+/** Why a request to the server came to nothing: no connection, no words for that difficulty, or a round too old to go on. */
+export type FlightTrouble = 'offline' | 'unavailable' | 'expired';
 
 export type FlightReply<T> = { ok: true; data: T } | { ok: false; trouble: FlightTrouble };
 

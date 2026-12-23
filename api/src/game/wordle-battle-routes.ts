@@ -5,7 +5,6 @@ import { lowerUuid } from '../http/ids.js';
 import { requireAccount } from '../plugins/auth.js';
 import { requireBirthMonth } from '../users/age.js';
 import { requireParental } from '../parental/supervision.js';
-import { dailyPlayFor } from '../plus/daily-play.js';
 import { gameNotFound } from '../play/errors.js';
 import { WordleBattleService, type WordleBattleDeps } from './wordle-battle-service.js';
 
@@ -30,7 +29,6 @@ const notFound = (reply: FastifyReply) => reply.code(404).send({ code: 'NOT_FOUN
  */
 export function registerWordleBattleRoutes(server: FastifyInstance, deps: Omit<WordleBattleDeps, 'publicUrl'> = {}): void {
   const app = zodRoutes(server);
-  const rounds = dailyPlayFor(server);
   const battles = new WordleBattleService(app.db, {
     ...deps,
     publicUrl: (k) => (app.storage ? app.storage.publicUrl(k) : null),
@@ -38,9 +36,7 @@ export function registerWordleBattleRoutes(server: FastifyInstance, deps: Omit<W
 
   /** Create a battle lobby (creator auto-joins); pick difficulty + player cap. */
   app.post('/wordle/battles', { schema: { body: createBody }, config: { rateLimit: { max: 20, windowMs: 60_000 } }, preHandler: [requireAccount, requireBirthMonth, requireParental('games')] }, async (req, reply) => {
-    const userId = req.user!.id;
-    await rounds.check(userId, 'peyvok');
-    const res = await battles.create(userId, req.body);
+    const res = await battles.create(req.user!.id, req.body);
     if (!res.ok) {
       if (res.reason === 'open-not-allowed') {
         return reply.code(403).send({ code: 'OPEN_GAMES_ADULTS_ONLY', message: 'this account cannot open a game to people who are not friends' });
@@ -68,8 +64,7 @@ export function registerWordleBattleRoutes(server: FastifyInstance, deps: Omit<W
 
   /** Creator starts the match (needs ≥2 players). */
   app.post('/wordle/battles/:id/start', { schema: { params: idParam }, config: { skipValidation: true }, preHandler: requireAccount }, async (req, reply) => {
-    const userId = req.user!.id;
-    const res = await battles.start(req.params.id, userId, (db) => rounds.take(userId, 'peyvok', { db }));
+    const res = await battles.start(req.params.id, req.user!.id);
     if (res.ok) return res.battle;
     switch (res.reason) {
       case 'not-found':

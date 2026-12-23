@@ -63,33 +63,6 @@
   max-width: 280px;
 }
 
-/* The postmark over a played stamp's corner, in the stamp's own ink and paper, clear of the picture's middle. */
-.gp-postmark {
-  --postmark-paper: var(--game-stamp-paper);
-  position: absolute;
-  top: 2%;
-  right: 2%;
-  width: 42%;
-  color: var(--game-stamp-ink-soft);
-  transform: rotate(-12deg);
-  pointer-events: none;
-}
-
-/* The day's rounds, said under the ring. */
-.gp-daily {
-  margin: var(--space-4) auto 0;
-  max-width: 52ch;
-  color: var(--ink-2);
-  font-size: var(--text);
-  line-height: 1.45;
-  text-align: center;
-  text-wrap: balance;
-}
-.gp-daily-plus {
-  color: var(--accent-text);
-  font-weight: 700;
-}
-
 /* ---- the code and the rankings ------------------------------------------------------ */
 .gp-quick {
   display: grid;

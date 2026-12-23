@@ -4,7 +4,6 @@ import { Text } from '../theme/Text';
 import {
   DIFFICULTY_LEVELS,
   GAME_DIFFICULTIES,
-  isDailyPlayGame,
   isGameEmblem,
   learnGame,
   paysAlone,
@@ -36,7 +35,6 @@ import { TileButton } from '../theme/Tile';
 import { useTheme } from '../theme/ThemeProvider';
 import { layout, radii, spacing, typography } from '../theme/tokens';
 import { GameArt } from './GameArt';
-import { RoundNote, RoundPlayed, useDailyRound } from './dailyRound';
 import { DIFFICULTY_KEY } from './partyChoices';
 import { dialectNameKey } from '../i18n/dialectName';
 import { useQuietInvites } from '../play/quietInvites';
@@ -47,8 +45,7 @@ import { useQuietInvites } from '../play/quietInvites';
  * games/SoloGameShell.tsx does. The round is the server's (api/src/games/solo.ts), offered again while left open.
  *
  * A game played alone earns no XP (`paysAlone`) and says so in one quiet line; a round played well still counts as a
- * day learned. Its Start uses the day's round of the game without Hevalo+ (games/dailyRound.tsx); going back to a round
- * left open uses none. The lessons' two practice exercises (`place: 'lessons'`) pay as lessons do, keep the lessons' plain
+ * day learned. The lessons' two practice exercises (`place: 'lessons'`) pay as lessons do, keep the lessons' plain
  * page, and end with another round or Done. A game's start and result are on the Games night scene with its emblem.
  */
 
@@ -198,7 +195,6 @@ export function SoloGameShell<Item, H, C, B = unknown>({
   const pays = paysAlone(game);
   // A game's own picture, for its start and its result; an exercise has none.
   const emblem = !exercise && isGameEmblem(game) ? game : null;
-  const daily = useDailyRound(!exercise && isDailyPlayGame(game) ? game : null);
   const dir = useDirection();
   const [phase, setPhase] = useState<Phase>('intro');
   const [difficulty, setDifficulty] = useState<GameDifficulty | null>(null);
@@ -251,11 +247,7 @@ export function SoloGameShell<Item, H, C, B = unknown>({
     setError(null);
     const res = await client.post<SoloSessionView<Item, B>>('/games/solo/sessions', { game, dialect, difficulty: chosen });
     setBusy(false);
-    if (!res.ok) {
-      if (!daily.refused(res.error)) fail(res.error.code, describeError(res.error, t));
-      return;
-    }
-    daily.started();
+    if (!res.ok) return fail(res.error.code, describeError(res.error, t));
     begin(res.data);
   };
 
@@ -351,9 +343,8 @@ export function SoloGameShell<Item, H, C, B = unknown>({
         {pays ? null : <Text style={muted}>{t('games.noXpAlone')}</Text>}
         {resultsExtra}
         {error ? <Text style={[dir.text, { color: colors.danger }]}>{error}</Text> : null}
-        {daily.spent ? <RoundPlayed round={daily} /> : null}
         <View style={styles.actions}>
-          {daily.spent ? null : exercise ? (
+          {exercise ? (
             <TileButton label={t('practice.exercise.again')} onPress={() => void start()} busy={busy} disabled={!chosen} />
           ) : (
             <GoButton label={t('games.solo.playAgain')} onPress={() => void start()} busy={busy} disabled={!chosen} />
@@ -425,9 +416,7 @@ export function SoloGameShell<Item, H, C, B = unknown>({
         {/* A round left part-way is most likely what brought the learner back, so it is offered first. */}
         {open ? <TileButton label={t('games.solo.continue')} onPress={() => void resume()} busy={busy} /> : null}
         {/* What can be played could not be read: no difficulty would ever come to choose, so the way to ask again stands in their place. */}
-        {daily.spent ? (
-          <RoundPlayed round={daily} />
-        ) : unread ? (
+        {unread ? (
           <ErrorRetry onRetry={unread} />
         ) : (
           <>
@@ -471,11 +460,10 @@ export function SoloGameShell<Item, H, C, B = unknown>({
             ) : (
               <GoButton label={t('games.solo.start')} onPress={() => void start()} busy={busy} disabled={!chosen} />
             )}
-            {chosen ? <RoundNote round={daily} /> : null}
           </>
         )}
         {/* None of the three can be chosen: "try another one" would point to a choice that is not there. */}
-        {difficulties !== null && offered.length === 0 && !daily.spent ? <Text style={muted}>{t('games.solo.noneYet')}</Text> : null}
+        {difficulties !== null && offered.length === 0 ? <Text style={muted}>{t('games.solo.noneYet')}</Text> : null}
         {error ? <Text style={[dir.text, { color: colors.danger }]}>{error}</Text> : null}
       </ScrollView>
     );

@@ -3,7 +3,6 @@
  * words its questions in the reader's language (flightTexts), carries each try with its attempt number, and settles the
  * finish. Each app passes its own signed-in request function, so this file holds no network code of its own.
  */
-import { DAILY_PLAY_USED } from '../../daily-play.js';
 import type { GameDialect } from '../dialect.js';
 import type { GameDifficulty, SoloAnswerResult, SoloResults, SoloSessionView } from '../solo.js';
 import type { FlightReply, FlightFinish, FlightOutcome, FlightRoundShown, FlightTrouble } from './protocol.js';
@@ -18,10 +17,9 @@ export type FlightCall<T> = { ok: true; data: T } | { ok: false; error: { kind: 
 /** A signed-in POST through the app's own client. */
 export type FlightPost = <T>(path: string, body?: unknown) => Promise<FlightCall<T>>;
 
-/** Which of the page's troubles a refusal is: the content ran short, the day's round is flown, the round is gone, or anything else. */
+/** Which of the page's three troubles a refusal is: the content ran short, the round is gone, or anything else. */
 export function flightTrouble(error: { kind: string; code?: string; status?: number }): FlightTrouble {
   if (error.code === 'NOT_ENOUGH_CONTENT') return 'unavailable';
-  if (error.code === DAILY_PLAY_USED) return 'played';
   if (['GAME_SESSION_EXPIRED', 'GAME_SESSION_FINISHED', 'GAME_SESSION_NOT_FOUND'].includes(error.code ?? '')) return 'expired';
   return 'offline';
 }

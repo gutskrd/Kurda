@@ -8,7 +8,6 @@ import { AppError } from '../plugins/errors.js';
 import type { MilestoneRecorder } from '../achievements/service.js';
 import { RaceService, RaceTextService } from './race-service.js';
 import { requirePermission } from '../admin/permissions.js';
-import { dailyPlayFor } from '../plus/daily-play.js';
 
 /**
  * Typing race: a solo time trial over a text from the pool, built in from Hevalo's stories, lessons, proverbs and riddles
@@ -68,9 +67,7 @@ export function registerRaceRoutes(
   // pace, only a script's (it had only the API's default of a hundred)
   app.post('/race', { schema: { body: startBody }, config: { rateLimit: { max: 30, windowMs: 60_000 } }, preHandler: requireAuth }, async (req, reply) => {
     const { length, difficulty, dialect, accentMode } = req.body;
-    const userId = req.user!.id;
-    const start = () => race.start(userId, { length: (length ?? difficulty) as RaceLength | undefined, dialect, accentMode });
-    const game = await dailyPlayFor(server).around(userId, 'race', start, (made) => made !== null);
+    const game = await race.start(req.user!.id, { length: (length ?? difficulty) as RaceLength | undefined, dialect, accentMode });
     if (!game) {
       return reply.code(503).send({ code: 'EMPTY_RACE_POOL', message: 'no race texts available yet' });
     }

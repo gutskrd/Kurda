@@ -1,6 +1,5 @@
 import type { InviteSummary, LobbyCard, MultiGame } from '@kurda/shared';
 import type { JoinOutcome, LobbyFacts, PlayAdapter, Series } from '../play/types.js';
-import type { TakeRound } from '../plus/daily-play.js';
 import type { MultiplayerService } from './service.js';
 
 /**
@@ -35,8 +34,8 @@ export class GenericLobbyAdapter implements PlayAdapter {
     return this.mp.summary(lobbyId);
   }
 
-  startPairRematch(lobbyId: string, takeRound?: TakeRound): Promise<string> {
-    return this.mp.startPairRematch(lobbyId, takeRound);
+  startPairRematch(lobbyId: string): Promise<string> {
+    return this.mp.startPairRematch(lobbyId);
   }
 
   openNextRound(hostId: string, lobbyId: string): Promise<string> {

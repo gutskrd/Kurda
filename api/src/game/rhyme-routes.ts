@@ -6,7 +6,6 @@ import { requireAuth } from '../plugins/auth.js';
 import { RhymeService } from './rhyme-service.js';
 import { RHYME_MIN_PROMPTS } from './rhyme-words.js';
 import type { MilestoneRecorder } from '../achievements/service.js';
-import { dailyPlayFor } from '../plus/daily-play.js';
 
 const startBody = z.object({
   dialect: z.enum(['kurmanci', 'sorani']).default('kurmanci'),
@@ -39,8 +38,7 @@ export function registerRhymeRoutes(
     // a round is a row and several reads: thirty a minute is more than anyone plays
     { schema: { body: startBody }, config: { rateLimit: { max: 30, windowMs: 60_000 } }, preHandler: requireAuth },
     async (req, reply) => {
-      const userId = req.user!.id;
-      const res = await dailyPlayFor(server).around(userId, 'rhyme', () => rhyme.startTraining(userId, req.body.dialect), (r) => r.ok);
+      const res = await rhyme.startTraining(req.user!.id, req.body.dialect);
       if (!res.ok) {
         return reply.code(503).send({ code: 'EMPTY_LEXICON', message: 'no words available for play' });
       }

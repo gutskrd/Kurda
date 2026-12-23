@@ -17,7 +17,6 @@ import { useLocale, useT } from '../i18n/I18nProvider';
 import { GameArt } from '../games/GameArt';
 import { useGrowsInto } from '../lib/viewTransition';
 import { GameHead, stageTone } from '../games/GameHead';
-import { RoundNote, RoundPlayed, useDailyRound } from '../games/dailyRound';
 import { dialectName } from '../learn/map';
 import { InviteForm } from '../play/InviteSheet';
 import { ChipRadio } from '../play/ChipRadio';
@@ -65,7 +64,6 @@ function Start(): React.JSX.Element {
   const [turnSeconds, setTurnSeconds] = useState<LastLetterTurnSeconds>(LAST_LETTER_DEFAULT_TURN_SECONDS);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const round = useDailyRound('last-letter');
   if (answer === null) return <Loading />;
   if (group.length === 0) {
     return (
@@ -87,7 +85,7 @@ function Start(): React.JSX.Element {
     const res = await client.post<MultiView<LastLetterBoard | null>>('/mp/last-letter/solo', { dialect: soloDialect, turnSeconds });
     setBusy(false);
     if (res.ok && res.data?.id) navigate(`${NEW_PATH}?id=${encodeURIComponent(res.data.id)}`);
-    else if (!res.ok && !round.refused(res.error)) setError(playError(res.error, t));
+    else if (!res.ok) setError(playError(res.error, t));
   }
 
   return (
@@ -95,19 +93,16 @@ function Start(): React.JSX.Element {
       <div className="gs-hero">
         <GameArt game="last-letter" size={148} moving ref={cover} />
         <p className="gs-hero-line">{t('games.lastLetter.intro')}</p>
-        <p className="gs-hero-line ll-soft-rule">{t('games.lastLetter.softRule')}</p>
+        <p className="muted ll-soft-rule">{t('games.lastLetter.softRule')}</p>
       </div>
-      {round.spent && <RoundPlayed round={round} />}
-      {!round.spent && (
-        <section className="ll-way" aria-labelledby="ll-friends">
-          <h2 id="ll-friends" className="ll-way-title">
-            {t('games.lastLetter.withFriends')}
-          </h2>
-          <p className="muted">{t('games.lastLetter.withFriendsBlurb')}</p>
-          <InviteForm target={{ kind: 'new', game: 'last-letter' }} lockGame heading={false} round={round} />
-        </section>
-      )}
-      {soloDialect && !round.spent && (
+      <section className="ll-way" aria-labelledby="ll-friends">
+        <h2 id="ll-friends" className="ll-way-title">
+          {t('games.lastLetter.withFriends')}
+        </h2>
+        <p className="muted">{t('games.lastLetter.withFriendsBlurb')}</p>
+        <InviteForm target={{ kind: 'new', game: 'last-letter' }} lockGame heading={false} />
+      </section>
+      {soloDialect && (
         <section className="ll-way" aria-labelledby="ll-hevalo">
           <h2 id="ll-hevalo" className="ll-way-title">
             {t('games.lastLetter.againstHevalo')}
@@ -138,7 +133,6 @@ function Start(): React.JSX.Element {
           <Button disabled={busy} onClick={() => void againstHevalo()}>
             {busy ? t('games.starting') : t('games.play')}
           </Button>
-          <RoundNote round={round} />
         </section>
       )}
     </div>

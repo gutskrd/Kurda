@@ -19,7 +19,6 @@ import type { TranslationKey } from '../i18n/translations';
 import { leftResults, reportGameFinished } from '../feedback/gameFinished';
 import { Loading } from '../theme/Loading';
 import { GameArt } from '../games/GameArt';
-import { RoundNote, RoundPlayed, useDailyRound } from '../games/dailyRound';
 import { Cloth, GoButton } from '../impostor/parts';
 import { TABLE } from '../impostor/table';
 import { useDirection } from '../reports/direction';
@@ -99,7 +98,6 @@ export function RhymeTrainingScreen({ onExit }: { onExit: () => void }): React.J
   const canStart = isRhymeOffered(offered, dialect);
   const choices = offeredRhymeDialects(offered);
 
-  const round = useDailyRound('rhyme');
   const [game, setGame] = useState<RhymeGameView | null>(null);
   const [found, setFound] = useState<Found[]>([]);
   const [input, setInput] = useState('');
@@ -163,13 +161,12 @@ export function RhymeTrainingScreen({ onExit }: { onExit: () => void }): React.J
     haptic('tap');
     setStarting(true);
     setNote(null);
+    setFound([]);
     const res = await client.post<RhymeGameView>('/rhyme/training', { dialect });
     setStarting(false);
     if (res.ok) {
-      round.started();
-      setFound([]);
       sync(res.data);
-    } else if (!round.refused(res.error)) {
+    } else {
       // A variety the server had no prompt for after all says so in the game's words, as a match's start does.
       setNote(res.error.code === 'EMPTY_LEXICON' ? t('games.emptyPool') : describeError(res.error, t));
     }
@@ -237,13 +234,8 @@ export function RhymeTrainingScreen({ onExit }: { onExit: () => void }): React.J
               </Text>
             ) : starting ? (
               <Loading style={{ marginTop: spacing.md }} />
-            ) : round.spent ? (
-              <RoundPlayed round={round} />
             ) : (
-              <>
-                <GoButton label={t('games.rhyme.start')} icon="bolt" onPress={start} />
-                <RoundNote round={round} />
-              </>
+              <GoButton label={t('games.rhyme.start')} icon="bolt" onPress={start} />
             )}
             {note ? <Text style={[styles.note, { color: colors.danger }]}>{note}</Text> : null}
           </>
@@ -258,7 +250,7 @@ export function RhymeTrainingScreen({ onExit }: { onExit: () => void }): React.J
               <Text style={styles.stageScore}>{t('games.rhyme.scoreLine', { score: game.score, count: game.accepted })}</Text>
               <Text style={styles.stageNote}>{t('games.noXpAlone')}</Text>
             </Cloth>
-            {round.spent ? <RoundPlayed round={round} /> : <GoButton label={t('games.playAgain')} icon="bolt" onPress={start} />}
+            <GoButton label={t('games.playAgain')} icon="bolt" onPress={start} />
             <ClayButton label={t('common.done')} tone="neutral" onPress={onExit} style={{ alignSelf: 'stretch' }} />
             {/* What was found stays readable once the clock has stopped. */}
             {found.length > 0 ? <FoundList found={found} title={t('games.rhyme.foundList')} dialect={game.dialect} /> : null}

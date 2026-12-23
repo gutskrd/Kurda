@@ -6,7 +6,6 @@ import {
   ACCOUNT_HELD,
   BRIEF_OUTAGE_CODE,
   briefOutageWaitMs,
-  DAILY_PLAY_USED,
   isMissingRoute,
   isPictureRejection,
   isPlainPath,
@@ -647,9 +646,6 @@ export function describeError(error: ApiError, t: Translate, locale?: string): s
     const sec = lockedForSec(error);
     if (sec !== null) return t('error.code.lockedFor', { duration: durationInWords(sec, t, lang) });
   }
-
-  // Today's round of a game is played: when the next one comes, rather than "too many tries" (shared daily-play.ts).
-  if (error.code === DAILY_PLAY_USED) return t('error.code.dailyPlayUsed', { duration: durationInWords(lockedForSec(error) ?? 0, t, lang) });
 
   // Every 429 carries a Retry-After, and a live countdown beats any sentence.
   if (error.kind === 'rate_limited' && error.retryAfterSec && error.retryAfterSec > 0) {

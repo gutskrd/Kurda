@@ -53,7 +53,6 @@ import { setupCachePolicy } from './plugins/cache-policy.js';
 import { setupClientIp } from './plugins/client-ip.js';
 import { setupCors } from './plugins/cors.js';
 import { setupErrorHandling } from './plugins/errors.js';
-import { dailyFreePlayCounted, setDailyPlayCounted } from './plus/daily-play.js';
 import { installRawBodyGate } from './plugins/raw-body-gate.js';
 import { requestIdGenerator } from './plugins/request-id.js';
 import { setupSecurityHeaders } from './plugins/security-headers.js';
@@ -133,7 +132,6 @@ export function buildApp(config: AppConfig, options: BuildAppOptions = {}): Fast
 
   // who the client is, read past the proxies once, before any hook asks
   setupClientIp(app, config);
-  setDailyPlayCounted(app, dailyFreePlayCounted(config));
   // and which request is being served, for the security log, from then on
   installRequestContext(app);
 
