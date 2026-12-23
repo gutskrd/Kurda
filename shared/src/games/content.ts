@@ -110,13 +110,15 @@ function build() {
   const kurdish = (max: number) => z.string().trim().min(1, 'write the Kurdish here').max(max, `keep it to ${max} characters`);
   const plain = (max: number) => z.string().trim().min(1, 'fill this in').max(max, `keep it to ${max} characters`);
   const slug = z.string().regex(GAME_SLUG_PATTERN, 'use 2–40 lower-case letters, digits and dashes');
-  const locales = Object.fromEntries(APP_LOCALE_CODES.map((code) => [code, plain(400).optional()])) as Record<AppLocale, z.ZodOptional<z.ZodString>>;
+  const perLocale = (max: number) =>
+    Object.fromEntries(APP_LOCALE_CODES.map((code) => [code, plain(max).optional()])) as Record<AppLocale, z.ZodOptional<z.ZodString>>;
   // English is required, since every other language falls back to it.
-  const meanings = z.strictObject({ ...locales, en: plain(400) }) as unknown as z.ZodType<Meanings>;
+  const meanings = z.strictObject({ ...perLocale(400), en: plain(400) }) as unknown as z.ZodType<Meanings>;
   // A translation that may be missing altogether, but is never empty when present.
-  const someMeanings = z.strictObject(locales).refine((m) => Object.values(m).some((v) => typeof v === 'string' && v !== ''), {
-    message: 'give at least one language',
-  }) as unknown as z.ZodType<Partial<Record<AppLocale, string>>>;
+  const someMeanings = (max: number) =>
+    z.strictObject(perLocale(max)).refine((m) => Object.values(m).some((v) => typeof v === 'string' && v !== ''), {
+      message: 'give at least one language',
+    }) as unknown as z.ZodType<Partial<Record<AppLocale, string>>>;
   const origin = z.strictObject({ type: z.enum(['lesson', 'conversation', 'story']), ref: plain(160) });
 
   const sentence = z.strictObject({
@@ -133,7 +135,7 @@ function build() {
     title: kurdish(160).optional(),
     text: kurdish(2400),
     /** the whole passage in other languages, for after the round */
-    translation: someMeanings.optional(),
+    translation: someMeanings(2400).optional(),
     /** the words that dissolve, each as written in the text */
     hidden: z.array(z.strictObject({ term: kurdish(60), meanings })).min(PASSAGE_HIDDEN.min).max(PASSAGE_HIDDEN.max),
     origin: origin.optional(),

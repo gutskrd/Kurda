@@ -67,6 +67,13 @@ describe('checkGameContent', () => {
     if (!res.ok) expect(res.issues[0]!.path).toBe('hidden.2.term');
   });
 
+  it('gives a passage’s translation as much room as the passage itself', () => {
+    const hidden = [{ term: 'gund', meanings: en('village') }, { term: 'mirîşkek', meanings: en('a hen') }];
+    const long = (n: number) => checkGameContent('passage', 'kmr', { text: 'Rovî çû gund. Wî mirîşkek dît.', hidden, translation: { fr: 'a'.repeat(n) } }).ok;
+    expect(long(2400)).toBe(true);
+    expect(long(2401)).toBe(false);
+  });
+
   it('checks a case file’s ids hang together', () => {
     const evidence = (id: string) => ({ id, kind: 'statement', ku: 'Ez li malê bûm.', meanings: en('I was at home.') });
     const good = {

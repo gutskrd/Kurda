@@ -18,12 +18,12 @@ const LETTERS: Readonly<Record<GameDialect, RegExp>> = { kmr: /^[a-zçêîşû�
 describe('the little texts', () => {
   it('can all be read, each under a name of its own', () => {
     expect(issues).toEqual([]);
-    expect(texts.length).toBeGreaterThanOrEqual(192);
+    expect(texts.length).toBeGreaterThanOrEqual(300);
     expect(new Set(texts.map((t) => t.id)).size).toBe(texts.length);
   });
 
   it.each([1, 2, 3, 4, 5] as GameLevel[])('are plenty at level %i', (level) => {
-    expect(texts.filter((t) => t.level === level).length).toBeGreaterThanOrEqual(level === 3 ? 72 : level < 3 ? 36 : 24);
+    expect(texts.filter((t) => t.level === level).length).toBeGreaterThanOrEqual(level === 3 ? 120 : level < 3 ? 54 : 36);
   });
 
   describe.each(['kmr', 'ckb'] as GameDialect[])('in %s', (dialect) => {

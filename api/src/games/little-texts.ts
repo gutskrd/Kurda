@@ -21,7 +21,7 @@ import { bustAvailability } from './availability.js';
 import { archiveGoneDeckRows, putDeckRows, type DeckContentRow } from './deck-rows.js';
 import { bustGamePools, sentenceKey } from './sources.js';
 
-export const LITTLE_TEXT_THEMES = ['home', 'village', 'town', 'friends', 'nature', 'tales'] as const;
+export const LITTLE_TEXT_THEMES = ['home', 'village', 'town', 'friends', 'nature', 'tales', 'table', 'hands', 'road'] as const;
 export const LITTLE_TEXT_FILES: readonly URL[] = LITTLE_TEXT_THEMES.map((theme) => new URL(`../../content/games/little-texts/${theme}.json`, import.meta.url));
 
 const text = z.string().trim().min(1);

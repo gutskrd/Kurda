@@ -316,7 +316,6 @@ export const UNCALM_WORDS: Readonly<Record<GameDialect, readonly string[]>> = {
     'xwînî',
     // boiling
     'kelandin',
-    'kelandî',
     'kelî',
     'dikelînin',
     'bikelînin',
