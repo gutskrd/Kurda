@@ -1,0 +1,5944 @@
+{
+  "texts": [
+    {
+      "id": "the-lost-glove",
+      "level": 1,
+      "title": {
+        "kmr": "Lepikê winda",
+        "ckb": "دەستکێشە ونبووەکە"
+      },
+      "lines": [
+        {
+          "kmr": "Îro berf dibare.",
+          "ckb": "ئەمڕۆ بەفر دەبارێت.",
+          "en": "It is snowing today.",
+          "de": "Heute schneit es.",
+          "es": "Hoy está nevando.",
+          "fr": "Aujourd’hui, il neige.",
+          "nl": "Het sneeuwt vandaag.",
+          "tr": "Bugün kar yağıyor.",
+          "ar": "الثلج يتساقط اليوم.",
+          "fa": "امروز برف می‌بارد.",
+          "orders": {
+            "kmr": [
+              "Berf îro dibare."
+            ],
+            "ckb": [
+              "بەفر ئەمڕۆ دەبارێت."
+            ]
+          }
+        },
+        {
+          "kmr": "Lepikekî Şîlanê li malê nîne.",
+          "ckb": "دەستکێشێکی شیلان لە ماڵەوە نییە.",
+          "en": "One of Şîlan’s gloves is not at home.",
+          "de": "Ein Handschuh von Şîlan ist nicht zu Hause.",
+          "es": "Un guante de Şîlan no está en casa.",
+          "fr": "Un gant de Şîlan n’est pas à la maison.",
+          "nl": "Een handschoen van Şîlan is niet thuis.",
+          "tr": "Şîlan’ın bir eldiveni evde değil.",
+          "ar": "أحد قفازي شيلان ليس في البيت.",
+          "fa": "یکی از دستکش‌های شیلان در خانه نیست."
+        },
+        {
+          "kmr": "Gelo ew li ku ye?",
+          "ckb": "ئەی لە کوێیە؟",
+          "en": "Where is it?",
+          "de": "Wo ist er?",
+          "es": "¿Dónde está?",
+          "fr": "Où est-il ?",
+          "nl": "Waar is hij?",
+          "tr": "Acaba nerede?",
+          "ar": "أين هو؟",
+          "fa": "کجاست؟",
+          "alone": false
+        },
+        {
+          "kmr": "Pisîk li ser lepikê sor razaye!",
+          "ckb": "پشیلەکە لەسەر دەستکێشە سوورەکە نووستووە!",
+          "en": "The cat is asleep on the red glove!",
+          "de": "Die Katze schläft auf dem roten Handschuh!",
+          "es": "¡El gato está dormido sobre el guante rojo!",
+          "fr": "Le chat dort sur le gant rouge !",
+          "nl": "De kat slaapt op de rode handschoen!",
+          "tr": "Kedi kırmızı eldivenin üstünde uyuyor!",
+          "ar": "القطة نائمة على القفاز الأحمر!",
+          "fa": "گربه روی دستکش قرمز خوابیده است!"
+        }
+      ],
+      "words": [
+        {
+          "written": {
+            "kmr": "berf",
+            "ckb": "بەفر"
+          },
+          "ku": "berf",
+          "ckb": "بەفر",
+          "en": "snow",
+          "de": "Schnee",
+          "es": "nieve",
+          "fr": "neige",
+          "nl": "sneeuw",
+          "tr": "kar",
+          "ar": "ثلج",
+          "fa": "برف"
+        },
+        {
+          "written": {
+            "kmr": "lepikê",
+            "ckb": "دەستکێشێکی"
+          },
+          "ku": "lepik",
+          "ckb": "دەستکێش",
+          "en": "glove",
+          "de": "Handschuh",
+          "es": "guante",
+          "fr": "gant",
+          "nl": "handschoen",
+          "tr": "eldiven",
+          "ar": "قفاز",
+          "fa": "دستکش"
+        },
+        {
+          "written": {
+            "kmr": "Pisîk",
+            "ckb": "پشیلەکە"
+          },
+          "ku": "pisîk",
+          "ckb": "پشیلە",
+          "en": "cat",
+          "de": "Katze",
+          "es": "gato",
+          "fr": "chat",
+          "nl": "kat",
+          "tr": "kedi",
+          "ar": "قطة",
+          "fa": "گربه"
+        },
+        {
+          "written": {
+            "kmr": "sor",
+            "ckb": "سوورەکە"
+          },
+          "ku": "sor",
+          "ckb": "سوور",
+          "en": "red",
+          "de": "rot",
+          "es": "rojo",
+          "fr": "rouge",
+          "nl": "rood",
+          "tr": "kırmızı",
+          "ar": "أحمر",
+          "fa": "قرمز"
+        }
+      ]
+    },
+    {
+      "id": "grandpas-glasses",
+      "level": 1,
+      "title": {
+        "kmr": "Berçavka bapîr",
+        "ckb": "چاویلکەکەی باپیرم"
+      },
+      "lines": [
+        {
+          "kmr": "Bapîrê min li berçavka xwe digere.",
+          "ckb": "باپیرم بەدوای چاویلکەکەیدا دەگەڕێت.",
+          "en": "My grandfather is looking for his glasses.",
+          "de": "Mein Großvater sucht seine Brille.",
+          "es": "Mi abuelo busca sus gafas.",
+          "fr": "Mon grand-père cherche ses lunettes.",
+          "nl": "Mijn opa zoekt zijn bril.",
+          "tr": "Dedem gözlüğünü arıyor.",
+          "ar": "جدي يبحث عن نظارته.",
+          "fa": "پدربزرگم دنبال عینکش می‌گردد."
+        },
+        {
+          "kmr": "Berçavk ne li ser maseyê ye.",
+          "ckb": "چاویلکەکە لەسەر مێزەکە نییە.",
+          "en": "The glasses are not on the table.",
+          "de": "Die Brille liegt nicht auf dem Tisch.",
+          "es": "Las gafas no están en la mesa.",
+          "fr": "Les lunettes ne sont pas sur la table.",
+          "nl": "De bril ligt niet op tafel.",
+          "tr": "Gözlük masanın üstünde değil.",
+          "ar": "النظارة ليست على الطاولة.",
+          "fa": "عینک روی میز نیست."
+        },
+        {
+          "kmr": "Li ser qenepeyê jî tune ye.",
+          "ckb": "لەسەر قەنەفەکەش نییە.",
+          "en": "They are not on the sofa either.",
+          "de": "Auf dem Sofa liegt sie auch nicht.",
+          "es": "En el sofá tampoco están.",
+          "fr": "Elles ne sont pas non plus sur le canapé.",
+          "nl": "Op de bank ligt hij ook niet.",
+          "tr": "Kanepenin üstünde de yok.",
+          "ar": "وليست على الكنبة أيضًا.",
+          "fa": "روی کاناپه هم نیست.",
+          "alone": false
+        },
+        {
+          "kmr": "Berçavk li ser serê bapîr e!",
+          "ckb": "چاویلکەکە لەسەر سەری باپیرمە!",
+          "en": "The glasses are on Grandpa’s head!",
+          "de": "Die Brille sitzt auf Opas Kopf!",
+          "es": "¡Las gafas están en la cabeza del abuelo!",
+          "fr": "Les lunettes sont sur la tête de papi !",
+          "nl": "De bril staat op opa’s hoofd!",
+          "tr": "Gözlük dedemin başında!",
+          "ar": "النظارة على رأس جدي!",
+          "fa": "عینک روی سر پدربزرگ است!"
+        }
+      ],
+      "words": [
+        {
+          "written": {
+            "kmr": "berçavka",
+            "ckb": "چاویلکەکەیدا"
+          },
+          "ku": "berçavk",
+          "ckb": "چاویلکە",
+          "en": "glasses",
+          "de": "Brille",
+          "es": "gafas",
+          "fr": "lunettes",
+          "nl": "bril",
+          "tr": "gözlük",
+          "ar": "نظارة",
+          "fa": "عینک"
+        },
+        {
+          "written": {
+            "kmr": "maseyê",
+            "ckb": "مێزەکە"
+          },
+          "ku": "mase",
+          "ckb": "مێز",
+          "en": "table",
+          "de": "Tisch",
+          "es": "mesa",
+          "fr": "table",
+          "nl": "tafel",
+          "tr": "masa",
+          "ar": "طاولة",
+          "fa": "میز"
+        },
+        {
+          "written": {
+            "kmr": "qenepeyê",
+            "ckb": "قەنەفەکەش"
+          },
+          "ku": "qenepe",
+          "ckb": "قەنەفە",
+          "en": "sofa",
+          "de": "Sofa",
+          "es": "sofá",
+          "fr": "canapé",
+          "nl": "zitbank",
+          "tr": "kanepe",
+          "ar": "كنبة",
+          "fa": "کاناپه"
+        },
+        {
+          "written": {
+            "kmr": "serê",
+            "ckb": "سەری"
+          },
+          "ku": "ser",
+          "ckb": "سەر",
+          "en": "head",
+          "de": "Kopf",
+          "es": "cabeza",
+          "fr": "tête",
+          "nl": "hoofd",
+          "tr": "baş",
+          "ar": "رأس",
+          "fa": "سر"
+        },
+        {
+          "written": {
+            "kmr": "digere",
+            "ckb": "دەگەڕێت"
+          },
+          "ku": "gerîn",
+          "ckb": "گەڕان",
+          "en": "to look for",
+          "de": "suchen",
+          "es": "buscar",
+          "fr": "chercher",
+          "nl": "zoeken",
+          "tr": "aramak",
+          "ar": "بحث عن",
+          "fa": "دنبال چیزی گشتن"
+        }
+      ]
+    },
+    {
+      "id": "five-loaves",
+      "level": 1,
+      "title": {
+        "kmr": "Nanê pêncem",
+        "ckb": "نانی پێنجەم"
+      },
+      "lines": [
+        {
+          "kmr": "Bavê min pênc nanên germ dikire.",
+          "ckb": "باوکم پێنج نانی گەرم دەکڕێت.",
+          "en": "My father buys five warm loaves of bread.",
+          "de": "Mein Vater kauft fünf warme Brote.",
+          "es": "Mi padre compra cinco panes calientes.",
+          "fr": "Mon père achète cinq pains chauds.",
+          "nl": "Mijn vader koopt vijf warme broden.",
+          "tr": "Babam beş sıcak ekmek alıyor.",
+          "ar": "أبي يشتري خمسة أرغفة ساخنة.",
+          "fa": "پدرم پنج نان گرم می‌خرد."
+        },
+        {
+          "kmr": "Li malê tenê çar nan hene.",
+          "ckb": "لە ماڵەوە تەنیا چوار نان هەیە.",
+          "en": "At home there are only four loaves.",
+          "de": "Zu Hause sind es nur noch vier Brote.",
+          "es": "En casa solo hay cuatro panes.",
+          "fr": "À la maison, il n’y a que quatre pains.",
+          "nl": "Thuis zijn er maar vier broden.",
+          "tr": "Evde sadece dört ekmek var.",
+          "ar": "في البيت أربعة أرغفة فقط.",
+          "fa": "در خانه فقط چهار نان هست.",
+          "orders": {
+            "kmr": [
+              "Tenê çar nan li malê hene."
+            ],
+            "ckb": [
+              "تەنیا چوار نان لە ماڵەوە هەیە."
+            ]
+          }
+        },
+        {
+          "kmr": "Nanê pêncem li ku ye?",
+          "ckb": "نانی پێنجەم لە کوێیە؟",
+          "en": "Where is the fifth loaf?",
+          "de": "Wo ist das fünfte Brot?",
+          "es": "¿Dónde está el quinto pan?",
+          "fr": "Où est le cinquième pain ?",
+          "nl": "Waar is het vijfde brood?",
+          "tr": "Beşinci ekmek nerede?",
+          "ar": "أين الرغيف الخامس؟",
+          "fa": "نان پنجم کجاست؟"
+        },
+        {
+          "kmr": "Devê birayê min tije ye!",
+          "ckb": "دەمی براکەم پڕە!",
+          "en": "My brother’s mouth is full!",
+          "de": "Der Mund meines Bruders ist voll!",
+          "es": "¡Mi hermano tiene la boca llena!",
+          "fr": "Mon frère a la bouche pleine !",
+          "nl": "De mond van mijn broer zit vol!",
+          "tr": "Kardeşimin ağzı dolu!",
+          "ar": "فم أخي ممتلئ!",
+          "fa": "دهان برادرم پر است!"
+        }
+      ],
+      "words": [
+        {
+          "written": {
+            "kmr": "germ",
+            "ckb": "گەرم"
+          },
+          "ku": "germ",
+          "ckb": "گەرم",
+          "en": "warm",
+          "de": "warm",
+          "es": "caliente",
+          "fr": "chaud",
+          "nl": "warm",
+          "tr": "sıcak",
+          "ar": "ساخن",
+          "fa": "گرم"
+        },
+        {
+          "written": {
+            "kmr": "malê",
+            "ckb": "ماڵەوە"
+          },
+          "ku": "mal",
+          "ckb": "ماڵ",
+          "en": "home",
+          "de": "Zuhause",
+          "es": "casa",
+          "fr": "maison",
+          "nl": "thuis",
+          "tr": "ev",
+          "ar": "بيت",
+          "fa": "خانه"
+        },
+        {
+          "written": {
+            "kmr": "Devê",
+            "ckb": "دەمی"
+          },
+          "ku": "dev",
+          "ckb": "دەم",
+          "en": "mouth",
+          "de": "Mund",
+          "es": "boca",
+          "fr": "bouche",
+          "nl": "mond",
+          "tr": "ağız",
+          "ar": "فم",
+          "fa": "دهان"
+        },
+        {
+          "written": {
+            "kmr": "tije",
+            "ckb": "پڕە"
+          },
+          "ku": "tije",
+          "ckb": "پڕ",
+          "en": "full",
+          "de": "voll",
+          "es": "lleno",
+          "fr": "plein",
+          "nl": "vol",
+          "tr": "dolu",
+          "ar": "ممتلئ",
+          "fa": "پر"
+        },
+        {
+          "written": {
+            "kmr": "dikire",
+            "ckb": "دەکڕێت"
+          },
+          "ku": "kirîn",
+          "ckb": "کڕین",
+          "en": "to buy",
+          "de": "kaufen",
+          "es": "comprar",
+          "fr": "acheter",
+          "nl": "kopen",
+          "tr": "satın almak",
+          "ar": "اشترى",
+          "fa": "خریدن"
+        }
+      ]
+    },
+    {
+      "id": "the-baby-laughs",
+      "level": 1,
+      "title": {
+        "kmr": "Kenê pitikê",
+        "ckb": "پێکەنینی کۆرپەکە"
+      },
+      "lines": [
+        {
+          "kmr": "Li mala me pitikek heye.",
+          "ckb": "لە ماڵی ئێمە کۆرپەیەک هەیە.",
+          "en": "There is a baby in our house.",
+          "de": "Bei uns zu Hause gibt es ein Baby.",
+          "es": "En nuestra casa hay un bebé.",
+          "fr": "Chez nous, il y a un bébé.",
+          "nl": "Bij ons thuis is er een baby.",
+          "tr": "Bizim evde bir bebek var.",
+          "ar": "في بيتنا طفل رضيع.",
+          "fa": "در خانهٔ ما یک نوزاد هست.",
+          "orders": {
+            "kmr": [
+              "Pitikek li mala me heye."
+            ],
+            "ckb": [
+              "کۆرپەیەک لە ماڵی ئێمە هەیە."
+            ]
+          }
+        },
+        {
+          "kmr": "Pitik hîn naaxive û nameşe.",
+          "ckb": "کۆرپەکە هێشتا قسە ناکات و ناڕوات.",
+          "en": "The baby does not talk or walk yet.",
+          "de": "Das Baby spricht und läuft noch nicht.",
+          "es": "El bebé todavía no habla ni camina.",
+          "fr": "Le bébé ne parle pas et ne marche pas encore.",
+          "nl": "De baby praat en loopt nog niet.",
+          "tr": "Bebek henüz konuşmuyor ve yürümüyor.",
+          "ar": "الرضيع لا يتكلم ولا يمشي بعد.",
+          "fa": "نوزاد هنوز حرف نمی‌زند و راه نمی‌رود."
+        },
+        {
+          "kmr": "Diranên wê jî tune ne.",
+          "ckb": "ددانیشی نییە.",
+          "en": "She has no teeth either.",
+          "de": "Zähne hat es auch keine.",
+          "es": "Tampoco tiene dientes.",
+          "fr": "Il n’a pas de dents non plus.",
+          "nl": "Tandjes heeft ze ook niet.",
+          "tr": "Dişleri de yok.",
+          "ar": "وليس له أسنان أيضًا.",
+          "fa": "دندان هم ندارد.",
+          "alone": false
+        },
+        {
+          "kmr": "Lê dema pitik dikene, hemû mal dikene!",
+          "ckb": "بەڵام کە کۆرپەکە پێدەکەنێت، هەموو ماڵەکە پێدەکەنێت!",
+          "en": "But when the baby laughs, the whole house laughs!",
+          "de": "Aber wenn das Baby lacht, lacht das ganze Haus!",
+          "es": "¡Pero cuando el bebé se ríe, se ríe toda la casa!",
+          "fr": "Mais quand le bébé rit, toute la maison rit !",
+          "nl": "Maar als de baby lacht, lacht het hele huis!",
+          "tr": "Ama bebek gülünce bütün ev güler!",
+          "ar": "لكن حين يضحك الرضيع يضحك البيت كله!",
+          "fa": "اما وقتی نوزاد می‌خندد، همهٔ خانه می‌خندد!"
+        }
+      ],
+      "words": [
+        {
+          "written": {
+            "kmr": "pitikek",
+            "ckb": "کۆرپەیەک"
+          },
+          "ku": "pitik",
+          "ckb": "کۆرپە",
+          "en": "baby",
+          "de": "Baby",
+          "es": "bebé",
+          "fr": "bébé",
+          "nl": "baby",
+          "tr": "bebek",
+          "ar": "رضيع",
+          "fa": "نوزاد"
+        },
+        {
+          "written": {
+            "kmr": "naaxive",
+            "ckb": "قسە"
+          },
+          "ku": "axaftin",
+          "ckb": "قسەکردن",
+          "en": "to talk",
+          "de": "sprechen",
+          "es": "hablar",
+          "fr": "parler",
+          "nl": "praten",
+          "tr": "konuşmak",
+          "ar": "تكلم",
+          "fa": "حرف زدن"
+        },
+        {
+          "written": {
+            "kmr": "Diranên",
+            "ckb": "ددانیشی"
+          },
+          "ku": "diran",
+          "ckb": "ددان",
+          "en": "tooth",
+          "de": "Zahn",
+          "es": "diente",
+          "fr": "dent",
+          "nl": "tand",
+          "tr": "diş",
+          "ar": "سن",
+          "fa": "دندان"
+        },
+        {
+          "written": {
+            "kmr": "dikene",
+            "ckb": "پێدەکەنێت"
+          },
+          "ku": "kenîn",
+          "ckb": "پێکەنین",
+          "en": "to laugh",
+          "de": "lachen",
+          "es": "reír",
+          "fr": "rire",
+          "nl": "lachen",
+          "tr": "gülmek",
+          "ar": "ضحك",
+          "fa": "خندیدن"
+        },
+        {
+          "written": {
+            "kmr": "nameşe",
+            "ckb": "ناڕوات"
+          },
+          "ku": "meşîn",
+          "ckb": "ڕۆیشتن",
+          "en": "to walk",
+          "de": "gehen",
+          "es": "caminar",
+          "fr": "marcher",
+          "nl": "lopen",
+          "tr": "yürümek",
+          "ar": "مشى",
+          "fa": "راه رفتن"
+        }
+      ]
+    },
+    {
+      "id": "pigeon-at-the-window",
+      "level": 1,
+      "title": {
+        "kmr": "Kevoka birçî",
+        "ckb": "کۆترە برسییەکە"
+      },
+      "lines": [
+        {
+          "kmr": "Her sibeh kevokek tê balkona me.",
+          "ckb": "هەموو بەیانییەک کۆترێک دێتە باڵکۆنەکەمان.",
+          "en": "Every morning a pigeon comes to our balcony.",
+          "de": "Jeden Morgen kommt eine Taube auf unseren Balkon.",
+          "es": "Cada mañana viene una paloma a nuestro balcón.",
+          "fr": "Chaque matin, un pigeon vient sur notre balcon.",
+          "nl": "Elke ochtend komt er een duif op ons balkon.",
+          "tr": "Her sabah balkonumuza bir güvercin geliyor.",
+          "ar": "كل صباح تأتي حمامة إلى شرفتنا.",
+          "fa": "هر روز صبح یک کبوتر به بالکن ما می‌آید.",
+          "orders": {
+            "kmr": [
+              "Kevokek her sibeh tê balkona me."
+            ],
+            "ckb": [
+              "کۆترێک هەموو بەیانییەک دێتە باڵکۆنەکەمان."
+            ]
+          }
+        },
+        {
+          "kmr": "Kevok bi nikulê xwe li pencereyê dixe.",
+          "ckb": "کۆترەکە بە دەنووکی لە پەنجەرەکە دەدات.",
+          "en": "The pigeon taps on the window with its beak.",
+          "de": "Die Taube klopft mit dem Schnabel ans Fenster.",
+          "es": "La paloma da golpecitos en la ventana con el pico.",
+          "fr": "Le pigeon tape à la fenêtre avec son bec.",
+          "nl": "De duif tikt met zijn snavel tegen het raam.",
+          "tr": "Güvercin gagasıyla pencereye vuruyor.",
+          "ar": "تنقر الحمامة على النافذة بمنقارها.",
+          "fa": "کبوتر با نوکش به پنجره می‌زند."
+        },
+        {
+          "kmr": "Gelo kevok çi dixwaze?",
+          "ckb": "کۆترەکە چی دەوێت؟",
+          "en": "What does the pigeon want?",
+          "de": "Was will die Taube?",
+          "es": "¿Qué quiere la paloma?",
+          "fr": "Que veut le pigeon ?",
+          "nl": "Wat wil de duif?",
+          "tr": "Güvercin ne istiyor acaba?",
+          "ar": "ماذا تريد الحمامة؟",
+          "fa": "کبوتر چه می‌خواهد؟"
+        },
+        {
+          "kmr": "Taştêya kevokê dereng e!",
+          "ckb": "نانی بەیانیی کۆترەکە درەنگ کەوتووە!",
+          "en": "The pigeon’s breakfast is late!",
+          "de": "Das Frühstück der Taube kommt zu spät!",
+          "es": "¡El desayuno de la paloma llega tarde!",
+          "fr": "Le petit-déjeuner du pigeon est en retard !",
+          "nl": "Het ontbijt van de duif is te laat!",
+          "tr": "Güvercinin kahvaltısı gecikti!",
+          "ar": "تأخر فطور الحمامة!",
+          "fa": "صبحانهٔ کبوتر دیر شده است!"
+        }
+      ],
+      "words": [
+        {
+          "written": {
+            "kmr": "kevokek",
+            "ckb": "کۆترێک"
+          },
+          "ku": "kevok",
+          "ckb": "کۆتر",
+          "en": "pigeon",
+          "de": "Taube",
+          "es": "paloma",
+          "fr": "pigeon",
+          "nl": "duif",
+          "tr": "güvercin",
+          "ar": "حمامة",
+          "fa": "کبوتر"
+        },
+        {
+          "written": {
+            "kmr": "balkona",
+            "ckb": "باڵکۆنەکەمان"
+          },
+          "ku": "balkon",
+          "ckb": "باڵکۆن",
+          "en": "balcony",
+          "de": "Balkon",
+          "es": "balcón",
+          "fr": "balcon",
+          "nl": "balkon",
+          "tr": "balkon",
+          "ar": "شرفة",
+          "fa": "بالکن"
+        },
+        {
+          "written": {
+            "kmr": "pencereyê",
+            "ckb": "پەنجەرەکە"
+          },
+          "ku": "pencere",
+          "ckb": "پەنجەرە",
+          "en": "window",
+          "de": "Fenster",
+          "es": "ventana",
+          "fr": "fenêtre",
+          "nl": "raam",
+          "tr": "pencere",
+          "ar": "نافذة",
+          "fa": "پنجره"
+        },
+        {
+          "written": {
+            "kmr": "Taştêya"
+          },
+          "ku": "taştê",
+          "ckb": "نانی بەیانی",
+          "en": "breakfast",
+          "de": "Frühstück",
+          "es": "desayuno",
+          "fr": "petit-déjeuner",
+          "nl": "ontbijt",
+          "tr": "kahvaltı",
+          "ar": "فطور",
+          "fa": "صبحانه"
+        },
+        {
+          "written": {
+            "kmr": "dereng",
+            "ckb": "درەنگ"
+          },
+          "ku": "dereng",
+          "ckb": "درەنگ",
+          "en": "late",
+          "de": "spät",
+          "es": "tarde",
+          "fr": "tard",
+          "nl": "laat",
+          "tr": "geç",
+          "ar": "متأخر",
+          "fa": "دیر"
+        }
+      ]
+    },
+    {
+      "id": "the-child-in-the-mirror",
+      "level": 1,
+      "title": {
+        "kmr": "Zaroka di neynikê de",
+        "ckb": "منداڵی ناو ئاوێنەکە"
+      },
+      "lines": [
+        {
+          "kmr": "Xwişka min a biçûk li neynikê dinêre.",
+          "ckb": "خوشکە بچووکەکەم سەیری ئاوێنەکە دەکات.",
+          "en": "My little sister is looking in the mirror.",
+          "de": "Meine kleine Schwester schaut in den Spiegel.",
+          "es": "Mi hermanita se mira en el espejo.",
+          "fr": "Ma petite sœur regarde dans le miroir.",
+          "nl": "Mijn kleine zusje kijkt in de spiegel.",
+          "tr": "Küçük kız kardeşim aynaya bakıyor.",
+          "ar": "أختي الصغيرة تنظر في المرآة.",
+          "fa": "خواهر کوچکم به آینه نگاه می‌کند."
+        },
+        {
+          "kmr": "Di neynikê de zarokek heye.",
+          "ckb": "لە ئاوێنەکەدا منداڵێک هەیە.",
+          "en": "There is a child in the mirror.",
+          "de": "Im Spiegel ist ein Kind.",
+          "es": "En el espejo hay una niña.",
+          "fr": "Il y a une enfant dans le miroir.",
+          "nl": "Er is een kind in de spiegel.",
+          "tr": "Aynada bir çocuk var.",
+          "ar": "في المرآة طفلة.",
+          "fa": "در آینه یک بچه هست.",
+          "orders": {
+            "kmr": [
+              "Zarokek di neynikê de heye."
+            ],
+            "ckb": [
+              "منداڵێک لە ئاوێنەکەدا هەیە."
+            ]
+          }
+        },
+        {
+          "kmr": "Xwişka min nanê xwe dide zarokê.",
+          "ckb": "خوشکەکەم نانەکەی دەداتە منداڵەکە.",
+          "en": "My sister gives her bread to the child.",
+          "de": "Meine Schwester gibt dem Kind ihr Brot.",
+          "es": "Mi hermana le da su pan a la niña.",
+          "fr": "Ma sœur donne son pain à l’enfant.",
+          "nl": "Mijn zusje geeft haar brood aan het kind.",
+          "tr": "Kız kardeşim ekmeğini çocuğa veriyor.",
+          "ar": "تعطي أختي خبزها للطفلة.",
+          "fa": "خواهرم نانش را به بچه می‌دهد."
+        },
+        {
+          "kmr": "Zarok jî nanê xwe dide wê!",
+          "ckb": "منداڵەکەش نانەکەی خۆی دەداتە ئەو!",
+          "en": "The child gives her bread to her too!",
+          "de": "Und das Kind gibt ihr auch sein Brot!",
+          "es": "¡Y la niña también le da el suyo!",
+          "fr": "Et l’enfant lui donne aussi le sien !",
+          "nl": "Het kind geeft haar ook zijn brood!",
+          "tr": "Çocuk da ona kendi ekmeğini veriyor!",
+          "ar": "والطفلة أيضًا تعطيها خبزها!",
+          "fa": "بچه هم نانش را به او می‌دهد!",
+          "alone": false
+        }
+      ],
+      "words": [
+        {
+          "written": {
+            "kmr": "Xwişka",
+            "ckb": "خوشکەکەم"
+          },
+          "ku": "xwişk",
+          "ckb": "خوشک",
+          "en": "sister",
+          "de": "Schwester",
+          "es": "hermana",
+          "fr": "sœur",
+          "nl": "zus",
+          "tr": "kız kardeş",
+          "ar": "أخت",
+          "fa": "خواهر"
+        },
+        {
+          "written": {
+            "kmr": "biçûk",
+            "ckb": "بچووکەکەم"
+          },
+          "ku": "biçûk",
+          "ckb": "بچووک",
+          "en": "small",
+          "de": "klein",
+          "es": "pequeño",
+          "fr": "petit",
+          "nl": "klein",
+          "tr": "küçük",
+          "ar": "صغير",
+          "fa": "کوچک"
+        },
+        {
+          "written": {
+            "kmr": "neynikê",
+            "ckb": "ئاوێنەکە"
+          },
+          "ku": "neynik",
+          "ckb": "ئاوێنە",
+          "en": "mirror",
+          "de": "Spiegel",
+          "es": "espejo",
+          "fr": "miroir",
+          "nl": "spiegel",
+          "tr": "ayna",
+          "ar": "مرآة",
+          "fa": "آینه"
+        },
+        {
+          "written": {
+            "kmr": "zarokek",
+            "ckb": "منداڵێک"
+          },
+          "ku": "zarok",
+          "ckb": "منداڵ",
+          "en": "child",
+          "de": "Kind",
+          "es": "niño",
+          "fr": "enfant",
+          "nl": "kind",
+          "tr": "çocuk",
+          "ar": "طفل",
+          "fa": "بچه"
+        },
+        {
+          "written": {
+            "kmr": "nanê",
+            "ckb": "نانەکەی"
+          },
+          "ku": "nan",
+          "ckb": "نان",
+          "en": "bread",
+          "de": "Brot",
+          "es": "pan",
+          "fr": "pain",
+          "nl": "brood",
+          "tr": "ekmek",
+          "ar": "خبز",
+          "fa": "نان"
+        }
+      ]
+    },
+    {
+      "id": "the-dancing-shirt",
+      "level": 2,
+      "title": {
+        "kmr": "Kirasê ku direqise",
+        "ckb": "کراسێک کە سەما دەکات"
+      },
+      "lines": [
+        {
+          "kmr": "Em îro cilan dişon.",
+          "ckb": "ئەمڕۆ جل دەشۆین.",
+          "en": "We are washing clothes today.",
+          "de": "Heute waschen wir Wäsche.",
+          "es": "Hoy lavamos la ropa.",
+          "fr": "Aujourd’hui, nous lavons le linge.",
+          "nl": "Vandaag wassen we kleren.",
+          "tr": "Bugün çamaşır yıkıyoruz.",
+          "ar": "اليوم نغسل الملابس.",
+          "fa": "امروز لباس می‌شوییم.",
+          "orders": {
+            "kmr": [
+              "Îro em cilan dişon."
+            ]
+          }
+        },
+        {
+          "kmr": "Cilên me li balkonê hişk dibin.",
+          "ckb": "جلەکانمان لە باڵکۆن وشک دەبنەوە.",
+          "en": "Our clothes are drying on the balcony.",
+          "de": "Unsere Wäsche trocknet auf dem Balkon.",
+          "es": "Nuestra ropa se seca en el balcón.",
+          "fr": "Notre linge sèche sur le balcon.",
+          "nl": "Onze kleren drogen op het balkon.",
+          "tr": "Çamaşırlarımız balkonda kuruyor.",
+          "ar": "ملابسنا تجف في الشرفة.",
+          "fa": "لباس‌هایمان در بالکن خشک می‌شوند.",
+          "orders": {
+            "kmr": [
+              "Li balkonê cilên me hişk dibin."
+            ],
+            "ckb": [
+              "لە باڵکۆن جلەکانمان وشک دەبنەوە."
+            ]
+          }
+        },
+        {
+          "kmr": "Ji nişka ve bayekî bihêz radibe.",
+          "ckb": "لەناکاو بایەکی بەهێز هەڵدەکات.",
+          "en": "Suddenly a strong wind comes up.",
+          "de": "Plötzlich kommt ein starker Wind auf.",
+          "es": "De repente se levanta un viento fuerte.",
+          "fr": "Soudain, un vent fort se lève.",
+          "nl": "Plotseling steekt er een sterke wind op.",
+          "tr": "Birden güçlü bir rüzgâr çıkıyor.",
+          "ar": "فجأة تهب ريح قوية.",
+          "fa": "ناگهان باد تندی می‌وزد.",
+          "orders": {
+            "kmr": [
+              "Bayekî bihêz ji nişka ve radibe."
+            ],
+            "ckb": [
+              "بایەکی بەهێز لەناکاو هەڵدەکات."
+            ]
+          }
+        },
+        {
+          "kmr": "Bavê min nareqise, lê kirasê wî direqise!",
+          "ckb": "باوکم سەما ناکات، بەڵام کراسەکەی سەما دەکات!",
+          "en": "My father does not dance, but his shirt does!",
+          "de": "Mein Vater tanzt nicht, aber sein Hemd tanzt!",
+          "es": "¡Mi padre no baila, pero su camisa sí!",
+          "fr": "Mon père ne danse pas, mais sa chemise danse !",
+          "nl": "Mijn vader danst niet, maar zijn overhemd wel!",
+          "tr": "Babam dans etmez ama gömleği dans ediyor!",
+          "ar": "أبي لا يرقص، لكن قميصه يرقص!",
+          "fa": "پدرم نمی‌رقصد، اما پیراهنش می‌رقصد!"
+        }
+      ],
+      "words": [
+        {
+          "written": {
+            "kmr": "Cilên",
+            "ckb": "جلەکانمان"
+          },
+          "ku": "cil",
+          "ckb": "جل",
+          "en": "clothes",
+          "de": "Kleidung",
+          "es": "ropa",
+          "fr": "vêtements",
+          "nl": "kleren",
+          "tr": "giysi",
+          "ar": "ملابس",
+          "fa": "لباس"
+        },
+        {
+          "written": {
+            "kmr": "balkonê",
+            "ckb": "باڵکۆن"
+          },
+          "ku": "balkon",
+          "ckb": "باڵکۆن",
+          "en": "balcony",
+          "de": "Balkon",
+          "es": "balcón",
+          "fr": "balcon",
+          "nl": "balkon",
+          "tr": "balkon",
+          "ar": "شرفة",
+          "fa": "بالکن"
+        },
+        {
+          "written": {
+            "kmr": "hişk",
+            "ckb": "وشک"
+          },
+          "ku": "hişk",
+          "ckb": "وشک",
+          "en": "dry",
+          "de": "trocken",
+          "es": "seco",
+          "fr": "sec",
+          "nl": "droog",
+          "tr": "kuru",
+          "ar": "جاف",
+          "fa": "خشک"
+        },
+        {
+          "written": {
+            "kmr": "bihêz",
+            "ckb": "بەهێز"
+          },
+          "ku": "bihêz",
+          "ckb": "بەهێز",
+          "en": "strong",
+          "de": "stark",
+          "es": "fuerte",
+          "fr": "fort",
+          "nl": "sterk",
+          "tr": "güçlü",
+          "ar": "قوي",
+          "fa": "قوی"
+        },
+        {
+          "written": {
+            "kmr": "kirasê",
+            "ckb": "کراسەکەی"
+          },
+          "ku": "kiras",
+          "ckb": "کراس",
+          "en": "shirt",
+          "de": "Hemd",
+          "es": "camisa",
+          "fr": "chemise",
+          "nl": "overhemd",
+          "tr": "gömlek",
+          "ar": "قميص",
+          "fa": "پیراهن"
+        },
+        {
+          "written": {
+            "kmr": "direqise",
+            "ckb": "سەما"
+          },
+          "ku": "reqisîn",
+          "ckb": "سەماکردن",
+          "en": "to dance",
+          "de": "tanzen",
+          "es": "bailar",
+          "fr": "danser",
+          "nl": "dansen",
+          "tr": "dans etmek",
+          "ar": "رقص",
+          "fa": "رقصیدن"
+        }
+      ]
+    },
+    {
+      "id": "the-lullaby",
+      "level": 2,
+      "title": {
+        "kmr": "Loriya dapîrê",
+        "ckb": "لایەلایەی داپیرە"
+      },
+      "lines": [
+        {
+          "kmr": "Şev e, lê pitik ranaze.",
+          "ckb": "شەوە، بەڵام کۆرپەکە ناخەوێت.",
+          "en": "It is night, but the baby will not sleep.",
+          "de": "Es ist Nacht, aber das Baby schläft nicht.",
+          "es": "Es de noche, pero el bebé no se duerme.",
+          "fr": "C’est la nuit, mais le bébé ne dort pas.",
+          "nl": "Het is nacht, maar de baby slaapt niet.",
+          "tr": "Gece oldu ama bebek uyumuyor.",
+          "ar": "إنه الليل، لكن الرضيع لا ينام.",
+          "fa": "شب است، اما نوزاد نمی‌خوابد."
+        },
+        {
+          "kmr": "Dapîra min landikê dihejîne.",
+          "ckb": "داپیرەم بێشکەکە ڕادەژەنێت.",
+          "en": "My grandmother rocks the cradle.",
+          "de": "Meine Großmutter schaukelt die Wiege.",
+          "es": "Mi abuela mece la cuna.",
+          "fr": "Ma grand-mère balance le berceau.",
+          "nl": "Mijn oma wiegt de wieg.",
+          "tr": "Büyükannem beşiği sallıyor.",
+          "ar": "جدتي تهز المهد.",
+          "fa": "مادربزرگم گهواره را تکان می‌دهد."
+        },
+        {
+          "kmr": "Dapîr loriyeke kevn dibêje.",
+          "ckb": "داپیرە لایەلایەیەکی کۆن دەڵێت.",
+          "en": "Grandma sings an old lullaby.",
+          "de": "Oma singt ein altes Schlaflied.",
+          "es": "La abuela canta una nana antigua.",
+          "fr": "Mamie chante une vieille berceuse.",
+          "nl": "Oma zingt een oud slaapliedje.",
+          "tr": "Büyükannem eski bir ninni söylüyor.",
+          "ar": "الجدة تغني تهويدة قديمة.",
+          "fa": "مادربزرگ یک لالایی قدیمی می‌خواند."
+        },
+        {
+          "kmr": "Gelo kî pêşî radize?",
+          "ckb": "کێ پێش هەمووان دەخەوێت؟",
+          "en": "Who falls asleep first?",
+          "de": "Wer schläft zuerst ein?",
+          "es": "¿Quién se duerme primero?",
+          "fr": "Qui s’endort le premier ?",
+          "nl": "Wie valt het eerst in slaap?",
+          "tr": "Acaba ilk kim uyuyor?",
+          "ar": "من ينام أولًا؟",
+          "fa": "چه کسی اول خوابش می‌برد؟"
+        },
+        {
+          "kmr": "Bapîrê min li ser kursiyê razaye!",
+          "ckb": "باپیرم لەسەر کورسییەکە نووستووە!",
+          "en": "My grandfather is asleep on the chair!",
+          "de": "Mein Großvater ist auf dem Stuhl eingeschlafen!",
+          "es": "¡Mi abuelo se ha dormido en la silla!",
+          "fr": "Mon grand-père s’est endormi sur la chaise !",
+          "nl": "Mijn opa is op de stoel in slaap gevallen!",
+          "tr": "Dedem sandalyede uyumuş!",
+          "ar": "جدي نائم على الكرسي!",
+          "fa": "پدربزرگم روی صندلی خوابش برده است!",
+          "orders": {
+            "kmr": [
+              "Li ser kursiyê bapîrê min razaye!"
+            ]
+          }
+        }
+      ],
+      "words": [
+        {
+          "written": {
+            "kmr": "pitik",
+            "ckb": "کۆرپەکە"
+          },
+          "ku": "pitik",
+          "ckb": "کۆرپە",
+          "en": "baby",
+          "de": "Baby",
+          "es": "bebé",
+          "fr": "bébé",
+          "nl": "baby",
+          "tr": "bebek",
+          "ar": "رضيع",
+          "fa": "نوزاد"
+        },
+        {
+          "written": {
+            "kmr": "landikê",
+            "ckb": "بێشکەکە"
+          },
+          "ku": "landik",
+          "ckb": "بێشکە",
+          "en": "cradle",
+          "de": "Wiege",
+          "es": "cuna",
+          "fr": "berceau",
+          "nl": "wieg",
+          "tr": "beşik",
+          "ar": "مهد",
+          "fa": "گهواره"
+        },
+        {
+          "written": {
+            "kmr": "loriyeke",
+            "ckb": "لایەلایەیەکی"
+          },
+          "ku": "lorî",
+          "ckb": "لایەلایە",
+          "en": "lullaby",
+          "de": "Wiegenlied",
+          "es": "canción de cuna",
+          "fr": "berceuse",
+          "nl": "slaapliedje",
+          "tr": "ninni",
+          "ar": "تهويدة",
+          "fa": "لالایی"
+        },
+        {
+          "written": {
+            "kmr": "kevn",
+            "ckb": "کۆن"
+          },
+          "ku": "kevn",
+          "ckb": "کۆن",
+          "en": "old",
+          "de": "alt",
+          "es": "antiguo",
+          "fr": "vieux",
+          "nl": "oud",
+          "tr": "eski",
+          "ar": "قديم",
+          "fa": "قدیمی"
+        },
+        {
+          "written": {
+            "kmr": "radize",
+            "ckb": "دەخەوێت"
+          },
+          "ku": "razan",
+          "ckb": "خەوتن",
+          "en": "to sleep",
+          "de": "schlafen",
+          "es": "dormir",
+          "fr": "dormir",
+          "nl": "slapen",
+          "tr": "uyumak",
+          "ar": "نام",
+          "fa": "خوابیدن"
+        },
+        {
+          "written": {
+            "kmr": "kursiyê",
+            "ckb": "کورسییەکە"
+          },
+          "ku": "kursî",
+          "ckb": "کورسی",
+          "en": "chair",
+          "de": "Stuhl",
+          "es": "silla",
+          "fr": "chaise",
+          "nl": "stoel",
+          "tr": "sandalye",
+          "ar": "كرسي",
+          "fa": "صندلی"
+        }
+      ]
+    },
+    {
+      "id": "the-needles-eye",
+      "level": 2,
+      "title": {
+        "kmr": "Qula derziyê",
+        "ckb": "کونی دەرزییەکە"
+      },
+      "lines": [
+        {
+          "kmr": "Kirasê min qul bûye.",
+          "ckb": "کراسەکەم کون بووە.",
+          "en": "My shirt has a hole.",
+          "de": "Mein Hemd hat ein Loch.",
+          "es": "Mi camisa tiene un agujero.",
+          "fr": "Ma chemise est trouée.",
+          "nl": "Er zit een gat in mijn overhemd.",
+          "tr": "Gömleğim delinmiş.",
+          "ar": "في قميصي ثقب.",
+          "fa": "پیراهنم سوراخ شده است."
+        },
+        {
+          "kmr": "Dapîra min derzî û dezî tîne.",
+          "ckb": "داپیرەم دەرزی و دەزوو دەهێنێت.",
+          "en": "My grandmother brings a needle and thread.",
+          "de": "Meine Großmutter holt Nadel und Faden.",
+          "es": "Mi abuela trae aguja e hilo.",
+          "fr": "Ma grand-mère apporte une aiguille et du fil.",
+          "nl": "Mijn oma haalt naald en draad.",
+          "tr": "Büyükannem iğne iplik getiriyor.",
+          "ar": "تحضر جدتي إبرة وخيطًا.",
+          "fa": "مادربزرگم سوزن و نخ می‌آورد."
+        },
+        {
+          "kmr": "Lê dapîr qula derziyê nabîne.",
+          "ckb": "بەڵام داپیرەم کونی دەرزییەکە نابینێت.",
+          "en": "But Grandma cannot see the eye of the needle.",
+          "de": "Aber Oma sieht das Nadelöhr nicht.",
+          "es": "Pero la abuela no ve el ojo de la aguja.",
+          "fr": "Mais mamie ne voit pas le trou de l’aiguille.",
+          "nl": "Maar oma ziet het oog van de naald niet.",
+          "tr": "Ama büyükannem iğnenin deliğini görmüyor.",
+          "ar": "لكن جدتي لا ترى ثقب الإبرة.",
+          "fa": "اما مادربزرگم سوراخ سوزن را نمی‌بیند."
+        },
+        {
+          "kmr": "Ez dezî di qula derziyê re derbas dikim.",
+          "ckb": "من دەزووەکە دەکەمە کونی دەرزییەکەوە.",
+          "en": "I pull the thread through the eye of the needle.",
+          "de": "Ich fädle den Faden durch das Nadelöhr.",
+          "es": "Yo paso el hilo por el ojo de la aguja.",
+          "fr": "Je passe le fil dans le trou de l’aiguille.",
+          "nl": "Ik haal de draad door het oog van de naald.",
+          "tr": "İpliği iğnenin deliğinden ben geçiriyorum.",
+          "ar": "أنا أدخل الخيط في ثقب الإبرة.",
+          "fa": "من نخ را از سوراخ سوزن رد می‌کنم."
+        },
+        {
+          "kmr": "Çavên min û destên dapîrê bi hev re didirûn!",
+          "ckb": "چاوەکانی من و دەستەکانی داپیرەم پێکەوە دەدوورن!",
+          "en": "My eyes and Grandma’s hands sew together!",
+          "de": "Meine Augen und Omas Hände nähen zusammen!",
+          "es": "¡Mis ojos y las manos de la abuela cosen juntos!",
+          "fr": "Mes yeux et les mains de mamie cousent ensemble !",
+          "nl": "Mijn ogen en oma’s handen naaien samen!",
+          "tr": "Benim gözlerim ve büyükannemin elleri birlikte dikiyor!",
+          "ar": "عيناي ويدا جدتي تخيط معًا!",
+          "fa": "چشم‌های من و دست‌های مادربزرگم با هم می‌دوزند!"
+        }
+      ],
+      "words": [
+        {
+          "written": {
+            "kmr": "Kirasê",
+            "ckb": "کراسەکەم"
+          },
+          "ku": "kiras",
+          "ckb": "کراس",
+          "en": "shirt",
+          "de": "Hemd",
+          "es": "camisa",
+          "fr": "chemise",
+          "nl": "overhemd",
+          "tr": "gömlek",
+          "ar": "قميص",
+          "fa": "پیراهن"
+        },
+        {
+          "written": {
+            "kmr": "derzî",
+            "ckb": "دەرزی"
+          },
+          "ku": "derzî",
+          "ckb": "دەرزی",
+          "en": "needle",
+          "de": "Nadel",
+          "es": "aguja",
+          "fr": "aiguille",
+          "nl": "naald",
+          "tr": "iğne",
+          "ar": "إبرة",
+          "fa": "سوزن"
+        },
+        {
+          "written": {
+            "kmr": "dezî",
+            "ckb": "دەزوو"
+          },
+          "ku": "dezî",
+          "ckb": "دەزوو",
+          "en": "thread",
+          "de": "Faden",
+          "es": "hilo",
+          "fr": "fil",
+          "nl": "draad",
+          "tr": "iplik",
+          "ar": "خيط",
+          "fa": "نخ"
+        },
+        {
+          "written": {
+            "kmr": "Çavên",
+            "ckb": "چاوەکانی"
+          },
+          "ku": "çav",
+          "ckb": "چاو",
+          "en": "eye",
+          "de": "Auge",
+          "es": "ojo",
+          "fr": "œil",
+          "nl": "oog",
+          "tr": "göz",
+          "ar": "عين",
+          "fa": "چشم"
+        },
+        {
+          "written": {
+            "kmr": "destên",
+            "ckb": "دەستەکانی"
+          },
+          "ku": "dest",
+          "ckb": "دەست",
+          "en": "hand",
+          "de": "Hand",
+          "es": "mano",
+          "fr": "main",
+          "nl": "hand",
+          "tr": "el",
+          "ar": "يد",
+          "fa": "دست"
+        },
+        {
+          "written": {
+            "kmr": "didirûn",
+            "ckb": "دەدوورن"
+          },
+          "ku": "dirûtin",
+          "ckb": "دوورین",
+          "en": "to sew",
+          "de": "nähen",
+          "es": "coser",
+          "fr": "coudre",
+          "nl": "naaien",
+          "tr": "dikmek",
+          "ar": "خاط",
+          "fa": "دوختن"
+        }
+      ]
+    },
+    {
+      "id": "the-tenth-sock",
+      "level": 2,
+      "title": {
+        "kmr": "Goreya dehem",
+        "ckb": "گۆرەویی دەیەم"
+      },
+      "lines": [
+        {
+          "kmr": "Deh goreyên min hene.",
+          "ckb": "دە گۆرەویم هەیە.",
+          "en": "I have ten socks.",
+          "de": "Ich habe zehn Socken.",
+          "es": "Tengo diez calcetines.",
+          "fr": "J’ai dix chaussettes.",
+          "nl": "Ik heb tien sokken.",
+          "tr": "On çorabım var.",
+          "ar": "لدي عشرة جوارب.",
+          "fa": "من ده جوراب دارم."
+        },
+        {
+          "kmr": "Neh gore di cilşokê de ne.",
+          "ckb": "نۆ گۆرەوی لە جلشۆرەکەدان.",
+          "en": "Nine socks are in the washing machine.",
+          "de": "Neun Socken sind in der Waschmaschine.",
+          "es": "Nueve calcetines están en la lavadora.",
+          "fr": "Neuf chaussettes sont dans la machine à laver.",
+          "nl": "Negen sokken zitten in de wasmachine.",
+          "tr": "Dokuz çorap çamaşır makinesinde.",
+          "ar": "تسعة جوارب في الغسالة.",
+          "fa": "نُه جوراب در ماشین لباس‌شویی است."
+        },
+        {
+          "kmr": "Goreya dehem li ku ye?",
+          "ckb": "گۆرەویی دەیەم لە کوێیە؟",
+          "en": "Where is the tenth sock?",
+          "de": "Wo ist die zehnte Socke?",
+          "es": "¿Dónde está el décimo calcetín?",
+          "fr": "Où est la dixième chaussette ?",
+          "nl": "Waar is de tiende sok?",
+          "tr": "Onuncu çorap nerede?",
+          "ar": "أين الجورب العاشر؟",
+          "fa": "جوراب دهم کجاست؟"
+        },
+        {
+          "kmr": "Gelo cilşok goreyan dixwe?",
+          "ckb": "ئایا جلشۆرەکە گۆرەوی دەخوات؟",
+          "en": "Does the washing machine eat socks?",
+          "de": "Frisst die Waschmaschine Socken?",
+          "es": "¿La lavadora come calcetines?",
+          "fr": "Est-ce que la machine à laver mange les chaussettes ?",
+          "nl": "Eet de wasmachine sokken?",
+          "tr": "Çamaşır makinesi çorap yer mi?",
+          "ar": "هل تأكل الغسالة الجوارب؟",
+          "fa": "آیا ماشین لباس‌شویی جوراب می‌خورد؟"
+        },
+        {
+          "kmr": "Na, ew di piyê min de ye!",
+          "ckb": "نەخێر، لە پێی خۆمدایە!",
+          "en": "No, it is on my own foot!",
+          "de": "Nein, sie ist an meinem Fuß!",
+          "es": "¡No, está en mi pie!",
+          "fr": "Non, elle est à mon pied !",
+          "nl": "Nee, hij zit aan mijn eigen voet!",
+          "tr": "Hayır, benim ayağımda!",
+          "ar": "لا، إنه في قدمي!",
+          "fa": "نه، پای خودم است!",
+          "alone": false
+        }
+      ],
+      "words": [
+        {
+          "written": {
+            "kmr": "gore",
+            "ckb": "گۆرەوی"
+          },
+          "ku": "gore",
+          "ckb": "گۆرەوی",
+          "en": "sock",
+          "de": "Socke",
+          "es": "calcetín",
+          "fr": "chaussette",
+          "nl": "sok",
+          "tr": "çorap",
+          "ar": "جورب",
+          "fa": "جوراب"
+        },
+        {
+          "written": {
+            "kmr": "cilşok",
+            "ckb": "جلشۆرەکە"
+          },
+          "ku": "cilşok",
+          "ckb": "جلشۆر",
+          "en": "washing machine",
+          "de": "Waschmaschine",
+          "es": "lavadora",
+          "fr": "lave-linge",
+          "nl": "wasmachine",
+          "tr": "çamaşır makinesi",
+          "ar": "غسالة",
+          "fa": "ماشین لباس‌شویی"
+        },
+        {
+          "written": {
+            "kmr": "dehem",
+            "ckb": "دەیەم"
+          },
+          "ku": "dehem",
+          "ckb": "دەیەم",
+          "en": "tenth",
+          "de": "zehnte",
+          "es": "décimo",
+          "fr": "dixième",
+          "nl": "tiende",
+          "tr": "onuncu",
+          "ar": "عاشر",
+          "fa": "دهم"
+        },
+        {
+          "written": {
+            "kmr": "dixwe",
+            "ckb": "دەخوات"
+          },
+          "ku": "xwarin",
+          "ckb": "خواردن",
+          "en": "to eat",
+          "de": "essen",
+          "es": "comer",
+          "fr": "manger",
+          "nl": "eten",
+          "tr": "yemek",
+          "ar": "أكل",
+          "fa": "خوردن"
+        },
+        {
+          "written": {
+            "kmr": "piyê",
+            "ckb": "پێی"
+          },
+          "ku": "pê",
+          "ckb": "پێ",
+          "en": "foot",
+          "de": "Fuß",
+          "es": "pie",
+          "fr": "pied",
+          "nl": "voet",
+          "tr": "ayak",
+          "ar": "قدم",
+          "fa": "پا"
+        }
+      ]
+    },
+    {
+      "id": "who-knows-your-dreams",
+      "level": 2,
+      "title": {
+        "kmr": "Kî xewnên te dizane?",
+        "ckb": "کێ خەونەکانت دەزانێت؟"
+      },
+      "lines": [
+        {
+          "kmr": "Ez nerm û sivik im.",
+          "ckb": "من نەرم و سووکم.",
+          "en": "I am soft and light.",
+          "de": "Ich bin weich und leicht.",
+          "es": "Soy blanda y ligera.",
+          "fr": "Je suis doux et léger.",
+          "nl": "Ik ben zacht en licht.",
+          "tr": "Ben yumuşak ve hafifim.",
+          "ar": "أنا ناعمة وخفيفة.",
+          "fa": "من نرم و سبکم."
+        },
+        {
+          "kmr": "Her şev serê te li ser min e.",
+          "ckb": "هەموو شەوێک سەرت لەسەر منە.",
+          "en": "Every night your head is on me.",
+          "de": "Jede Nacht liegt dein Kopf auf mir.",
+          "es": "Cada noche tu cabeza está sobre mí.",
+          "fr": "Chaque nuit, ta tête est posée sur moi.",
+          "nl": "Elke nacht ligt je hoofd op mij.",
+          "tr": "Her gece başın benim üstümde.",
+          "ar": "كل ليلة يكون رأسك عليّ.",
+          "fa": "هر شب سرت روی من است.",
+          "orders": {
+            "kmr": [
+              "Serê te her şev li ser min e."
+            ],
+            "ckb": [
+              "سەرت هەموو شەوێک لەسەر منە."
+            ]
+          }
+        },
+        {
+          "kmr": "Ez xewnên te dizanim, lê nabêjim.",
+          "ckb": "خەونەکانت دەزانم، بەڵام نایانڵێم.",
+          "en": "I know your dreams, but I do not tell.",
+          "de": "Ich kenne deine Träume, aber ich verrate sie nicht.",
+          "es": "Conozco tus sueños, pero no los cuento.",
+          "fr": "Je connais tes rêves, mais je ne les raconte pas.",
+          "nl": "Ik ken je dromen, maar ik vertel ze niet.",
+          "tr": "Rüyalarını biliyorum ama söylemiyorum.",
+          "ar": "أعرف أحلامك، لكنني لا أبوح بها.",
+          "fa": "رؤیاهایت را می‌دانم، اما نمی‌گویم."
+        },
+        {
+          "kmr": "Carinan tu min davêjî birayê xwe!",
+          "ckb": "هەندێک جار فڕێم دەدەیت بۆ براکەت!",
+          "en": "Sometimes you throw me at your brother!",
+          "de": "Manchmal wirfst du mich auf deinen Bruder!",
+          "es": "¡A veces me lanzas contra tu hermano!",
+          "fr": "Parfois, tu me lances sur ton frère !",
+          "nl": "Soms gooi je me naar je broer!",
+          "tr": "Bazen beni kardeşine atıyorsun!",
+          "ar": "أحيانًا ترميني على أخيك!",
+          "fa": "گاهی مرا به طرف برادرت پرت می‌کنی!",
+          "orders": {
+            "kmr": [
+              "Tu carinan min davêjî birayê xwe!"
+            ]
+          }
+        },
+        {
+          "kmr": "Tu navê min dizanî?",
+          "ckb": "ناوی من دەزانیت؟",
+          "en": "Do you know my name?",
+          "de": "Kennst du meinen Namen?",
+          "es": "¿Sabes mi nombre?",
+          "fr": "Tu connais mon nom ?",
+          "nl": "Weet je mijn naam?",
+          "tr": "Adımı biliyor musun?",
+          "ar": "هل تعرف اسمي؟",
+          "fa": "اسم مرا می‌دانی؟"
+        },
+        {
+          "kmr": "Ez balîfa te me!",
+          "ckb": "من سەرینەکەتم!",
+          "en": "I am your pillow!",
+          "de": "Ich bin dein Kissen!",
+          "es": "¡Soy tu almohada!",
+          "fr": "Je suis ton oreiller !",
+          "nl": "Ik ben je kussen!",
+          "tr": "Ben senin yastığınım!",
+          "ar": "أنا وسادتك!",
+          "fa": "من بالش تو هستم!"
+        }
+      ],
+      "words": [
+        {
+          "written": {
+            "kmr": "nerm",
+            "ckb": "نەرم"
+          },
+          "ku": "nerm",
+          "ckb": "نەرم",
+          "en": "soft",
+          "de": "weich",
+          "es": "blando",
+          "fr": "doux",
+          "nl": "zacht",
+          "tr": "yumuşak",
+          "ar": "ناعم",
+          "fa": "نرم"
+        },
+        {
+          "written": {
+            "kmr": "sivik",
+            "ckb": "سووکم"
+          },
+          "ku": "sivik",
+          "ckb": "سووک",
+          "en": "light",
+          "de": "leicht",
+          "es": "ligero",
+          "fr": "léger",
+          "nl": "licht",
+          "tr": "hafif",
+          "ar": "خفيف",
+          "fa": "سبک"
+        },
+        {
+          "written": {
+            "kmr": "serê",
+            "ckb": "سەرت"
+          },
+          "ku": "ser",
+          "ckb": "سەر",
+          "en": "head",
+          "de": "Kopf",
+          "es": "cabeza",
+          "fr": "tête",
+          "nl": "hoofd",
+          "tr": "baş",
+          "ar": "رأس",
+          "fa": "سر"
+        },
+        {
+          "written": {
+            "kmr": "xewnên",
+            "ckb": "خەونەکانت"
+          },
+          "ku": "xewn",
+          "ckb": "خەون",
+          "en": "dream",
+          "de": "Traum",
+          "es": "sueño",
+          "fr": "rêve",
+          "nl": "droom",
+          "tr": "rüya",
+          "ar": "حلم",
+          "fa": "رؤیا"
+        },
+        {
+          "written": {
+            "kmr": "birayê",
+            "ckb": "براکەت"
+          },
+          "ku": "bira",
+          "ckb": "برا",
+          "en": "brother",
+          "de": "Bruder",
+          "es": "hermano",
+          "fr": "frère",
+          "nl": "broer",
+          "tr": "erkek kardeş",
+          "ar": "أخ",
+          "fa": "برادر"
+        },
+        {
+          "written": {
+            "kmr": "balîfa",
+            "ckb": "سەرینەکەتم"
+          },
+          "ku": "balîf",
+          "ckb": "سەرین",
+          "en": "pillow",
+          "de": "Kissen",
+          "es": "almohada",
+          "fr": "oreiller",
+          "nl": "kussen",
+          "tr": "yastık",
+          "ar": "وسادة",
+          "fa": "بالش"
+        }
+      ]
+    },
+    {
+      "id": "grandpas-sugar",
+      "level": 2,
+      "title": {
+        "kmr": "Şekirê bapîr",
+        "ckb": "شەکرەکەی باپیرم"
+      },
+      "lines": [
+        {
+          "kmr": "Em hemû şekir dikin çaya xwe.",
+          "ckb": "هەموومان شەکر دەکەینە چایەکەمانەوە.",
+          "en": "We all put sugar in our tea.",
+          "de": "Wir tun alle Zucker in unseren Tee.",
+          "es": "Todos nos echamos azúcar en el té.",
+          "fr": "Nous mettons tous du sucre dans notre thé.",
+          "nl": "Wij doen allemaal suiker in onze thee.",
+          "tr": "Hepimiz çayımıza şeker atıyoruz.",
+          "ar": "كلنا نضع السكر في الشاي.",
+          "fa": "همهٔ ما در چایمان شکر می‌ریزیم."
+        },
+        {
+          "kmr": "Bapîrê min şekir nake çayê, dixe devê xwe.",
+          "ckb": "باپیرم شەکر ناکاتە چایەکەیەوە، دەیخاتە دەمیەوە.",
+          "en": "My grandfather does not put sugar in his tea, he puts it in his mouth.",
+          "de": "Mein Großvater tut den Zucker nicht in den Tee, er steckt ihn in den Mund.",
+          "es": "Mi abuelo no echa el azúcar en el té, se lo pone en la boca.",
+          "fr": "Mon grand-père ne met pas le sucre dans le thé, il le met dans sa bouche.",
+          "nl": "Mijn opa doet de suiker niet in zijn thee, hij stopt hem in zijn mond.",
+          "tr": "Dedem şekeri çaya atmıyor, ağzına koyuyor.",
+          "ar": "جدي لا يضع السكر في الشاي، بل يضعه في فمه.",
+          "fa": "پدربزرگم قند را در چای نمی‌اندازد، آن را در دهانش می‌گذارد."
+        },
+        {
+          "kmr": "Paşê ew çaya tal vedixwe.",
+          "ckb": "پاشان چای تاڵ دەخواتەوە.",
+          "en": "Then he drinks the bitter tea.",
+          "de": "Dann trinkt er den bitteren Tee.",
+          "es": "Luego se bebe el té amargo.",
+          "fr": "Puis il boit le thé amer.",
+          "nl": "Daarna drinkt hij de bittere thee.",
+          "tr": "Sonra acı çayı içiyor.",
+          "ar": "ثم يشرب الشاي المر.",
+          "fa": "بعد چای تلخ را می‌نوشد.",
+          "alone": false
+        },
+        {
+          "kmr": "Bi vî awayî şekirek têra du îskanan dike!",
+          "ckb": "بەم شێوەیە پارچەیەک شەکر بەشی دوو ئیستیکان دەکات!",
+          "en": "That way one lump of sugar is enough for two glasses!",
+          "de": "So reicht ein Stück Zucker für zwei Gläser!",
+          "es": "¡Así un terrón de azúcar alcanza para dos vasos!",
+          "fr": "Comme ça, un morceau de sucre suffit pour deux verres !",
+          "nl": "Zo is één klontje suiker genoeg voor twee glazen!",
+          "tr": "Böylece bir şeker iki bardağa yetiyor!",
+          "ar": "هكذا تكفي قطعة سكر واحدة لكوبين من الشاي!",
+          "fa": "این‌طوری یک حبه قند برای دو استکان کافی است!",
+          "orders": {
+            "kmr": [
+              "Şekirek bi vî awayî têra du îskanan dike!"
+            ],
+            "ckb": [
+              "پارچەیەک شەکر بەم شێوەیە بەشی دوو ئیستیکان دەکات!"
+            ]
+          }
+        }
+      ],
+      "words": [
+        {
+          "written": {
+            "kmr": "şekir",
+            "ckb": "شەکر"
+          },
+          "ku": "şekir",
+          "ckb": "شەکر",
+          "en": "sugar",
+          "de": "Zucker",
+          "es": "azúcar",
+          "fr": "sucre",
+          "nl": "suiker",
+          "tr": "şeker",
+          "ar": "سكر",
+          "fa": "شکر"
+        },
+        {
+          "written": {
+            "kmr": "devê",
+            "ckb": "دەمیەوە"
+          },
+          "ku": "dev",
+          "ckb": "دەم",
+          "en": "mouth",
+          "de": "Mund",
+          "es": "boca",
+          "fr": "bouche",
+          "nl": "mond",
+          "tr": "ağız",
+          "ar": "فم",
+          "fa": "دهان"
+        },
+        {
+          "written": {
+            "kmr": "tal",
+            "ckb": "تاڵ"
+          },
+          "ku": "tal",
+          "ckb": "تاڵ",
+          "en": "bitter",
+          "de": "bitter",
+          "es": "amargo",
+          "fr": "amer",
+          "nl": "bitter",
+          "tr": "acı",
+          "ar": "مر",
+          "fa": "تلخ"
+        },
+        {
+          "written": {
+            "kmr": "vedixwe",
+            "ckb": "دەخواتەوە"
+          },
+          "ku": "vexwarin",
+          "ckb": "خواردنەوە",
+          "en": "to drink",
+          "de": "trinken",
+          "es": "beber",
+          "fr": "boire",
+          "nl": "drinken",
+          "tr": "içmek",
+          "ar": "شرب",
+          "fa": "نوشیدن"
+        },
+        {
+          "written": {
+            "kmr": "îskanan",
+            "ckb": "ئیستیکان"
+          },
+          "ku": "îskan",
+          "ckb": "ئیستیکان",
+          "en": "tea glass",
+          "de": "Teeglas",
+          "es": "vaso de té",
+          "fr": "verre à thé",
+          "nl": "theeglas",
+          "tr": "çay bardağı",
+          "ar": "كوب شاي",
+          "fa": "استکان"
+        }
+      ]
+    },
+    {
+      "id": "all-the-names",
+      "level": 3,
+      "title": {
+        "kmr": "Hemû navên malê",
+        "ckb": "هەموو ناوەکانی ماڵ"
+      },
+      "lines": [
+        {
+          "kmr": "Diya min ji aşxaneyê gazî dikir.",
+          "ckb": "دایکم لە چێشتخانەکەوە بانگی دەکرد.",
+          "en": "My mother was calling from the kitchen.",
+          "de": "Meine Mutter rief aus der Küche.",
+          "es": "Mi madre llamaba desde la cocina.",
+          "fr": "Ma mère appelait depuis la cuisine.",
+          "nl": "Mijn moeder riep vanuit de keuken.",
+          "tr": "Annem mutfaktan sesleniyordu.",
+          "ar": "كانت أمي تنادي من المطبخ.",
+          "fa": "مادرم از آشپزخانه صدا می‌زد."
+        },
+        {
+          "kmr": "Pêşî wê gazî Azad kir.",
+          "ckb": "سەرەتا بانگی ئازادی کرد.",
+          "en": "First she called Azad.",
+          "de": "Zuerst rief sie Azad.",
+          "es": "Primero llamó a Azad.",
+          "fr": "D’abord, elle a appelé Azad.",
+          "nl": "Eerst riep ze Azad.",
+          "tr": "Önce Azad’ı çağırdı.",
+          "ar": "في البداية نادت آزاد.",
+          "fa": "اول آزاد را صدا زد.",
+          "alone": false
+        },
+        {
+          "kmr": "Paşê wê navê xwişka min got.",
+          "ckb": "پاشان ناوی خوشکەکەمی وت.",
+          "en": "Then she said my sister’s name.",
+          "de": "Dann sagte sie den Namen meiner Schwester.",
+          "es": "Luego dijo el nombre de mi hermana.",
+          "fr": "Puis elle a dit le nom de ma sœur.",
+          "nl": "Daarna zei ze de naam van mijn zus.",
+          "tr": "Sonra kız kardeşimin adını söyledi.",
+          "ar": "ثم قالت اسم أختي.",
+          "fa": "بعد اسم خواهرم را گفت.",
+          "alone": false
+        },
+        {
+          "kmr": "Wê navê pisîkê jî got!",
+          "ckb": "تەنانەت ناوی پشیلەکەشی وت!",
+          "en": "She even said the cat’s name!",
+          "de": "Sie sagte sogar den Namen der Katze!",
+          "es": "¡Dijo hasta el nombre del gato!",
+          "fr": "Elle a même dit le nom du chat !",
+          "nl": "Ze zei zelfs de naam van de kat!",
+          "tr": "Kedinin adını bile söyledi!",
+          "ar": "بل قالت حتى اسم القطة!",
+          "fa": "حتی اسم گربه را هم گفت!",
+          "alone": false
+        },
+        {
+          "kmr": "Ez li ber wê sekinî bûm û dikeniyam.",
+          "ckb": "من لەبەردەمیدا وەستابووم و پێدەکەنیم.",
+          "en": "I was standing in front of her and laughing.",
+          "de": "Ich stand vor ihr und lachte.",
+          "es": "Yo estaba delante de ella y me reía.",
+          "fr": "J’étais debout devant elle et je riais.",
+          "nl": "Ik stond voor haar en lachte.",
+          "tr": "Ben karşısında durmuş gülüyordum.",
+          "ar": "كنت واقفًا أمامها أضحك.",
+          "fa": "من جلویش ایستاده بودم و می‌خندیدم.",
+          "alone": false
+        },
+        {
+          "kmr": "Di dawiyê de navê min hat bîra diya min.",
+          "ckb": "لە کۆتاییدا دایکم ناوی منی بیر کەوتەوە.",
+          "en": "In the end my mother remembered my name.",
+          "de": "Am Ende fiel meiner Mutter mein Name ein.",
+          "es": "Al final, mi madre se acordó de mi nombre.",
+          "fr": "À la fin, ma mère s’est souvenue de mon nom.",
+          "nl": "Uiteindelijk schoot mijn naam mijn moeder te binnen.",
+          "tr": "Sonunda annemin aklına benim adım geldi.",
+          "ar": "في النهاية تذكرت أمي اسمي.",
+          "fa": "سرانجام مادرم اسم من را به یاد آورد.",
+          "orders": {
+            "kmr": [
+              "Navê min di dawiyê de hat bîra diya min."
+            ],
+            "ckb": [
+              "دایکم لە کۆتاییدا ناوی منی بیر کەوتەوە."
+            ]
+          }
+        },
+        {
+          "kmr": "Gelo hemû dayik wisa ne?",
+          "ckb": "ئایا هەموو دایکێک وایە؟",
+          "en": "Are all mothers like that?",
+          "de": "Sind alle Mütter so?",
+          "es": "¿Todas las madres son así?",
+          "fr": "Toutes les mères sont-elles comme ça ?",
+          "nl": "Zijn alle moeders zo?",
+          "tr": "Acaba bütün anneler böyle mi?",
+          "ar": "هل كل الأمهات هكذا؟",
+          "fa": "آیا همهٔ مادرها همین‌طورند؟"
+        }
+      ],
+      "words": [
+        {
+          "written": {
+            "kmr": "aşxaneyê",
+            "ckb": "چێشتخانەکەوە"
+          },
+          "ku": "aşxane",
+          "ckb": "چێشتخانە",
+          "en": "kitchen",
+          "de": "Küche",
+          "es": "cocina",
+          "fr": "cuisine",
+          "nl": "keuken",
+          "tr": "mutfak",
+          "ar": "مطبخ",
+          "fa": "آشپزخانه"
+        },
+        {
+          "written": {
+            "kmr": "navê",
+            "ckb": "ناوی"
+          },
+          "ku": "nav",
+          "ckb": "ناو",
+          "en": "name",
+          "de": "Name",
+          "es": "nombre",
+          "fr": "nom",
+          "nl": "naam",
+          "tr": "ad",
+          "ar": "اسم",
+          "fa": "نام"
+        },
+        {
+          "written": {
+            "kmr": "xwişka",
+            "ckb": "خوشکەکەمی"
+          },
+          "ku": "xwişk",
+          "ckb": "خوشک",
+          "en": "sister",
+          "de": "Schwester",
+          "es": "hermana",
+          "fr": "sœur",
+          "nl": "zus",
+          "tr": "kız kardeş",
+          "ar": "أخت",
+          "fa": "خواهر"
+        },
+        {
+          "written": {
+            "kmr": "pisîkê",
+            "ckb": "پشیلەکەشی"
+          },
+          "ku": "pisîk",
+          "ckb": "پشیلە",
+          "en": "cat",
+          "de": "Katze",
+          "es": "gato",
+          "fr": "chat",
+          "nl": "kat",
+          "tr": "kedi",
+          "ar": "قطة",
+          "fa": "گربه"
+        },
+        {
+          "written": {
+            "kmr": "sekinî",
+            "ckb": "وەستابووم"
+          },
+          "ku": "sekinîn",
+          "ckb": "وەستان",
+          "en": "to stand",
+          "de": "stehen",
+          "es": "estar de pie",
+          "fr": "être debout",
+          "nl": "staan",
+          "tr": "ayakta durmak",
+          "ar": "وقف",
+          "fa": "ایستادن"
+        },
+        {
+          "written": {
+            "kmr": "dikeniyam",
+            "ckb": "پێدەکەنیم"
+          },
+          "ku": "kenîn",
+          "ckb": "پێکەنین",
+          "en": "to laugh",
+          "de": "lachen",
+          "es": "reír",
+          "fr": "rire",
+          "nl": "lachen",
+          "tr": "gülmek",
+          "ar": "ضحك",
+          "fa": "خندیدن"
+        }
+      ]
+    },
+    {
+      "id": "twelve-shoes",
+      "level": 3,
+      "title": {
+        "kmr": "Pêlavên li ber derî",
+        "ckb": "پێڵاوەکانی بەر دەرگاکە"
+      },
+      "lines": [
+        {
+          "kmr": "Ez ji dibistanê vegeriyam malê.",
+          "ckb": "لە قوتابخانە گەڕامەوە بۆ ماڵەوە.",
+          "en": "I came home from school.",
+          "de": "Ich kam von der Schule nach Hause.",
+          "es": "Volví a casa de la escuela.",
+          "fr": "Je suis rentré de l’école.",
+          "nl": "Ik kwam thuis van school.",
+          "tr": "Okuldan eve döndüm.",
+          "ar": "عدت من المدرسة إلى البيت.",
+          "fa": "از مدرسه به خانه برگشتم."
+        },
+        {
+          "kmr": "Li ber derî diwanzdeh pêlav hebûn.",
+          "ckb": "لەبەر دەرگاکە دوازدە پێڵاو هەبوو.",
+          "en": "There were twelve shoes at the door.",
+          "de": "Vor der Tür standen zwölf Schuhe.",
+          "es": "Delante de la puerta había doce zapatos.",
+          "fr": "Devant la porte, il y avait douze chaussures.",
+          "nl": "Voor de deur stonden twaalf schoenen.",
+          "tr": "Kapının önünde on iki ayakkabı vardı.",
+          "ar": "كانت أمام الباب اثنتا عشرة فردة حذاء.",
+          "fa": "جلوی در دوازده لنگه کفش بود.",
+          "orders": {
+            "kmr": [
+              "Diwanzdeh pêlav li ber derî hebûn."
+            ],
+            "ckb": [
+              "دوازدە پێڵاو لەبەر دەرگاکە هەبوو."
+            ]
+          }
+        },
+        {
+          "kmr": "Ango şeş mêvanên me hebûn.",
+          "ckb": "کەواتە شەش میوانمان هەبوو.",
+          "en": "So we had six guests.",
+          "de": "Also hatten wir sechs Gäste.",
+          "es": "Así que teníamos seis invitados.",
+          "fr": "Nous avions donc six invités.",
+          "nl": "Dus we hadden zes gasten.",
+          "tr": "Demek ki altı misafirimiz vardı.",
+          "ar": "إذن كان عندنا ستة ضيوف.",
+          "fa": "پس شش مهمان داشتیم."
+        },
+        {
+          "kmr": "Cotek pêlavên sor gelek biçûk bû.",
+          "ckb": "جووتێک پێڵاوی سوور زۆر بچووک بوو.",
+          "en": "One pair of red shoes was very small.",
+          "de": "Ein Paar rote Schuhe war sehr klein.",
+          "es": "Un par de zapatos rojos era muy pequeño.",
+          "fr": "Une paire de chaussures rouges était toute petite.",
+          "nl": "Eén paar rode schoenen was heel klein.",
+          "tr": "Bir çift kırmızı ayakkabı çok küçüktü.",
+          "ar": "كان زوج من الأحذية الحمراء صغيرًا جدًا.",
+          "fa": "یک جفت کفش قرمز خیلی کوچک بود."
+        },
+        {
+          "kmr": "Min ew pêlavên sor baş nas dikirin.",
+          "ckb": "ئەو پێڵاوە سوورانەم باش دەناسی.",
+          "en": "I knew those red shoes well.",
+          "de": "Diese roten Schuhe kannte ich gut.",
+          "es": "Yo conocía bien esos zapatos rojos.",
+          "fr": "Je connaissais bien ces chaussures rouges.",
+          "nl": "Ik kende die rode schoenen goed.",
+          "tr": "O kırmızı ayakkabıları iyi tanıyordum.",
+          "ar": "كنت أعرف ذلك الحذاء الأحمر جيدًا.",
+          "fa": "آن کفش‌های قرمز را خوب می‌شناختم."
+        },
+        {
+          "kmr": "Dotmama min a biçûk hatibû!",
+          "ckb": "ئامۆزا بچووکەکەم هاتبوو!",
+          "en": "My little cousin had come!",
+          "de": "Meine kleine Cousine war gekommen!",
+          "es": "¡Había venido mi prima pequeña!",
+          "fr": "Ma petite cousine était venue !",
+          "nl": "Mijn kleine nichtje was gekomen!",
+          "tr": "Küçük kuzenim gelmişti!",
+          "ar": "كانت ابنة عمي الصغيرة قد جاءت!",
+          "fa": "دخترعموی کوچکم آمده بود!"
+        }
+      ],
+      "words": [
+        {
+          "written": {
+            "kmr": "derî",
+            "ckb": "دەرگاکە"
+          },
+          "ku": "derî",
+          "ckb": "دەرگا",
+          "en": "door",
+          "de": "Tür",
+          "es": "puerta",
+          "fr": "porte",
+          "nl": "deur",
+          "tr": "kapı",
+          "ar": "باب",
+          "fa": "در"
+        },
+        {
+          "written": {
+            "kmr": "pêlav",
+            "ckb": "پێڵاو"
+          },
+          "ku": "pêlav",
+          "ckb": "پێڵاو",
+          "en": "shoe",
+          "de": "Schuh",
+          "es": "zapato",
+          "fr": "chaussure",
+          "nl": "schoen",
+          "tr": "ayakkabı",
+          "ar": "حذاء",
+          "fa": "کفش"
+        },
+        {
+          "written": {
+            "kmr": "mêvanên",
+            "ckb": "میوانمان"
+          },
+          "ku": "mêvan",
+          "ckb": "میوان",
+          "en": "guest",
+          "de": "Gast",
+          "es": "invitado",
+          "fr": "invité",
+          "nl": "gast",
+          "tr": "misafir",
+          "ar": "ضيف",
+          "fa": "مهمان"
+        },
+        {
+          "written": {
+            "kmr": "Cotek",
+            "ckb": "جووتێک"
+          },
+          "ku": "cot",
+          "ckb": "جووت",
+          "en": "pair",
+          "de": "Paar",
+          "es": "par",
+          "fr": "paire",
+          "nl": "paar",
+          "tr": "çift",
+          "ar": "زوج",
+          "fa": "جفت"
+        },
+        {
+          "written": {
+            "kmr": "biçûk",
+            "ckb": "بچووک"
+          },
+          "ku": "biçûk",
+          "ckb": "بچووک",
+          "en": "small",
+          "de": "klein",
+          "es": "pequeño",
+          "fr": "petit",
+          "nl": "klein",
+          "tr": "küçük",
+          "ar": "صغير",
+          "fa": "کوچک"
+        },
+        {
+          "written": {
+            "kmr": "Dotmama",
+            "ckb": "ئامۆزا"
+          },
+          "ku": "dotmam",
+          "ckb": "ئامۆزا",
+          "en": "cousin",
+          "de": "Cousine",
+          "es": "prima",
+          "fr": "cousine",
+          "nl": "nicht",
+          "tr": "kuzen",
+          "ar": "ابنة عم",
+          "fa": "دخترعمو"
+        }
+      ]
+    },
+    {
+      "id": "sugar-or-salt",
+      "level": 3,
+      "title": {
+        "kmr": "Şekir an xwê?",
+        "ckb": "شەکر یان خوێ؟"
+      },
+      "lines": [
+        {
+          "kmr": "Duh êvarê birayê min şekirdank tije kir.",
+          "ckb": "دوێنێ ئێوارە براکەم شەکردانەکەی پڕ کرد.",
+          "en": "Yesterday evening my brother filled the sugar bowl.",
+          "de": "Gestern Abend hat mein Bruder die Zuckerdose gefüllt.",
+          "es": "Ayer por la tarde mi hermano llenó el azucarero.",
+          "fr": "Hier soir, mon frère a rempli le sucrier.",
+          "nl": "Gisteravond vulde mijn broer de suikerpot.",
+          "tr": "Dün akşam kardeşim şekerliği doldurdu.",
+          "ar": "مساء أمس ملأ أخي السكرية.",
+          "fa": "دیروز عصر برادرم شکردان را پر کرد.",
+          "orders": {
+            "kmr": [
+              "Birayê min duh êvarê şekirdank tije kir."
+            ],
+            "ckb": [
+              "براکەم دوێنێ ئێوارە شەکردانەکەی پڕ کرد."
+            ]
+          }
+        },
+        {
+          "kmr": "Îro sibehê bavê min çaya xwe vexwar.",
+          "ckb": "ئەمڕۆ بەیانی باوکم چایەکەی خواردەوە.",
+          "en": "This morning my father drank his tea.",
+          "de": "Heute Morgen trank mein Vater seinen Tee.",
+          "es": "Esta mañana mi padre se bebió el té.",
+          "fr": "Ce matin, mon père a bu son thé.",
+          "nl": "Vanochtend dronk mijn vader zijn thee.",
+          "tr": "Bu sabah babam çayını içti.",
+          "ar": "هذا الصباح شرب أبي شايه.",
+          "fa": "امروز صبح پدرم چایش را نوشید.",
+          "orders": {
+            "kmr": [
+              "Bavê min îro sibehê çaya xwe vexwar."
+            ],
+            "ckb": [
+              "باوکم ئەمڕۆ بەیانی چایەکەی خواردەوە."
+            ]
+          }
+        },
+        {
+          "kmr": "Ji nişka ve rûyê wî guherî.",
+          "ckb": "لەناکاو ڕوخساری گۆڕا.",
+          "en": "Suddenly his face changed.",
+          "de": "Plötzlich veränderte sich sein Gesicht.",
+          "es": "De repente le cambió la cara.",
+          "fr": "Soudain, son visage a changé.",
+          "nl": "Plotseling veranderde zijn gezicht.",
+          "tr": "Birden yüzü değişti.",
+          "ar": "فجأة تغيّر وجهه.",
+          "fa": "ناگهان قیافه‌اش عوض شد.",
+          "alone": false
+        },
+        {
+          "kmr": "Gelo di şekirdankê de şekir tunebû?",
+          "ckb": "ئایا شەکر لە شەکردانەکەدا نەبوو؟",
+          "en": "Was there no sugar in the sugar bowl?",
+          "de": "War in der Zuckerdose kein Zucker?",
+          "es": "¿No había azúcar en el azucarero?",
+          "fr": "N’y avait-il pas de sucre dans le sucrier ?",
+          "nl": "Zat er geen suiker in de suikerpot?",
+          "tr": "Şekerlikte şeker yok muydu?",
+          "ar": "ألم يكن في السكرية سكر؟",
+          "fa": "مگر در شکردان شکر نبود؟"
+        },
+        {
+          "kmr": "Na, şekirdank tije xwê bû!",
+          "ckb": "نەخێر، شەکردانەکە پڕ بوو لە خوێ!",
+          "en": "No, the sugar bowl was full of salt!",
+          "de": "Nein, die Zuckerdose war voller Salz!",
+          "es": "¡No, el azucarero estaba lleno de sal!",
+          "fr": "Non, le sucrier était plein de sel !",
+          "nl": "Nee, de suikerpot zat vol zout!",
+          "tr": "Hayır, şekerlik tuz doluydu!",
+          "ar": "لا، كانت السكرية مليئة بالملح!",
+          "fa": "نه، شکردان پر از نمک بود!"
+        },
+        {
+          "kmr": "Niha bavê min her sibeh pêşî şekir tam dike.",
+          "ckb": "ئێستا باوکم هەموو بەیانییەک سەرەتا تامی شەکرەکە دەکات.",
+          "en": "Now my father tastes the sugar first every morning.",
+          "de": "Jetzt probiert mein Vater jeden Morgen zuerst den Zucker.",
+          "es": "Ahora mi padre prueba primero el azúcar cada mañana.",
+          "fr": "Maintenant, mon père goûte d’abord le sucre chaque matin.",
+          "nl": "Nu proeft mijn vader elke ochtend eerst de suiker.",
+          "tr": "Şimdi babam her sabah önce şekerin tadına bakıyor.",
+          "ar": "الآن يذوق أبي السكر أولًا كل صباح.",
+          "fa": "حالا پدرم هر روز صبح اول شکر را می‌چشد.",
+          "orders": {
+            "kmr": [
+              "Niha her sibeh bavê min pêşî şekir tam dike."
+            ],
+            "ckb": [
+              "ئێستا هەموو بەیانییەک باوکم سەرەتا تامی شەکرەکە دەکات."
+            ]
+          }
+        }
+      ],
+      "words": [
+        {
+          "written": {
+            "kmr": "şekirdank",
+            "ckb": "شەکردانەکەی"
+          },
+          "ku": "şekirdank",
+          "ckb": "شەکردان",
+          "en": "sugar bowl",
+          "de": "Zuckerdose",
+          "es": "azucarero",
+          "fr": "sucrier",
+          "nl": "suikerpot",
+          "tr": "şekerlik",
+          "ar": "سكرية",
+          "fa": "شکردان"
+        },
+        {
+          "written": {
+            "kmr": "çaya",
+            "ckb": "چایەکەی"
+          },
+          "ku": "çay",
+          "ckb": "چا",
+          "en": "tea",
+          "de": "Tee",
+          "es": "té",
+          "fr": "thé",
+          "nl": "thee",
+          "tr": "çay",
+          "ar": "شاي",
+          "fa": "چای"
+        },
+        {
+          "written": {
+            "kmr": "rûyê",
+            "ckb": "ڕوخساری"
+          },
+          "ku": "rû",
+          "ckb": "ڕوخسار",
+          "en": "face",
+          "de": "Gesicht",
+          "es": "cara",
+          "fr": "visage",
+          "nl": "gezicht",
+          "tr": "yüz",
+          "ar": "وجه",
+          "fa": "صورت"
+        },
+        {
+          "written": {
+            "kmr": "şekir",
+            "ckb": "شەکر"
+          },
+          "ku": "şekir",
+          "ckb": "شەکر",
+          "en": "sugar",
+          "de": "Zucker",
+          "es": "azúcar",
+          "fr": "sucre",
+          "nl": "suiker",
+          "tr": "şeker",
+          "ar": "سكر",
+          "fa": "شکر"
+        },
+        {
+          "written": {
+            "kmr": "xwê",
+            "ckb": "خوێ"
+          },
+          "ku": "xwê",
+          "ckb": "خوێ",
+          "en": "salt",
+          "de": "Salz",
+          "es": "sal",
+          "fr": "sel",
+          "nl": "zout",
+          "tr": "tuz",
+          "ar": "ملح",
+          "fa": "نمک"
+        },
+        {
+          "written": {
+            "kmr": "sibeh",
+            "ckb": "بەیانییەک"
+          },
+          "ku": "sibeh",
+          "ckb": "بەیانی",
+          "en": "morning",
+          "de": "Morgen",
+          "es": "mañana",
+          "fr": "matin",
+          "nl": "ochtend",
+          "tr": "sabah",
+          "ar": "صباح",
+          "fa": "صبح"
+        }
+      ]
+    },
+    {
+      "id": "bread-like-a-cat",
+      "level": 3,
+      "title": {
+        "kmr": "Nanê min ê yekem",
+        "ckb": "یەکەم نانم"
+      },
+      "lines": [
+        {
+          "kmr": "Nanê dapîra min wek heyvê girover e.",
+          "ckb": "نانی داپیرەم وەک مانگ خڕە.",
+          "en": "My grandmother’s bread is round like the moon.",
+          "de": "Das Brot meiner Großmutter ist rund wie der Mond.",
+          "es": "El pan de mi abuela es redondo como la luna.",
+          "fr": "Le pain de ma grand-mère est rond comme la lune.",
+          "nl": "Het brood van mijn oma is rond als de maan.",
+          "tr": "Büyükannemin ekmeği ay gibi yuvarlak.",
+          "ar": "خبز جدتي مستدير كالقمر.",
+          "fa": "نان مادربزرگم مثل ماه گرد است."
+        },
+        {
+          "kmr": "Duh min cara yekem nan çêkir.",
+          "ckb": "دوێنێ بۆ یەکەم جار نانم کرد.",
+          "en": "Yesterday I made bread for the first time.",
+          "de": "Gestern habe ich zum ersten Mal Brot gebacken.",
+          "es": "Ayer hice pan por primera vez.",
+          "fr": "Hier, j’ai fait du pain pour la première fois.",
+          "nl": "Gisteren heb ik voor het eerst brood gebakken.",
+          "tr": "Dün ilk kez ekmek yaptım.",
+          "ar": "أمس خبزت لأول مرة.",
+          "fa": "دیروز برای اولین بار نان پختم.",
+          "orders": {
+            "kmr": [
+              "Min duh cara yekem nan çêkir."
+            ]
+          }
+        },
+        {
+          "kmr": "Xwişka min got ku nanê min wek pisîkekê ye.",
+          "ckb": "خوشکەکەم وتی نانەکەم لە پشیلە دەچێت.",
+          "en": "My sister said that my bread looked like a cat.",
+          "de": "Meine Schwester sagte, mein Brot sehe aus wie eine Katze.",
+          "es": "Mi hermana dijo que mi pan parecía un gato.",
+          "fr": "Ma sœur a dit que mon pain ressemblait à un chat.",
+          "nl": "Mijn zus zei dat mijn brood op een kat leek.",
+          "tr": "Kız kardeşim ekmeğimin kediye benzediğini söyledi.",
+          "ar": "قالت أختي إن خبزي يشبه قطة.",
+          "fa": "خواهرم گفت نان من شبیه گربه است."
+        },
+        {
+          "kmr": "Dapîra min tiştek negot û pêşî nanê min xwar.",
+          "ckb": "داپیرەم هیچی نەوت و سەرەتا نانەکەی منی خوارد.",
+          "en": "My grandmother said nothing and ate my bread first.",
+          "de": "Meine Großmutter sagte nichts und aß mein Brot zuerst.",
+          "es": "Mi abuela no dijo nada y se comió primero mi pan.",
+          "fr": "Ma grand-mère n’a rien dit et a mangé mon pain en premier.",
+          "nl": "Mijn oma zei niets en at mijn brood het eerst op.",
+          "tr": "Büyükannem bir şey demedi ve önce benim ekmeğimi yedi.",
+          "ar": "لم تقل جدتي شيئًا وأكلت خبزي أولًا.",
+          "fa": "مادربزرگم چیزی نگفت و اول نان مرا خورد."
+        },
+        {
+          "kmr": "Sibe ez ê nanekî wek masiyekî çêkim!",
+          "ckb": "سبەینێ نانێکی وەک ماسی دروست دەکەم!",
+          "en": "Tomorrow I will make bread shaped like a fish!",
+          "de": "Morgen backe ich ein Brot in Form eines Fisches!",
+          "es": "¡Mañana haré un pan con forma de pez!",
+          "fr": "Demain, je ferai un pain en forme de poisson !",
+          "nl": "Morgen maak ik een brood in de vorm van een vis!",
+          "tr": "Yarın balık gibi bir ekmek yapacağım!",
+          "ar": "غدًا سأصنع خبزًا على شكل سمكة!",
+          "fa": "فردا یک نان شبیه ماهی درست می‌کنم!",
+          "orders": {
+            "kmr": [
+              "Ez ê sibe nanekî wek masiyekî çêkim!"
+            ]
+          }
+        }
+      ],
+      "words": [
+        {
+          "written": {
+            "kmr": "heyvê",
+            "ckb": "مانگ"
+          },
+          "ku": "heyv",
+          "ckb": "مانگ",
+          "en": "moon",
+          "de": "Mond",
+          "es": "luna",
+          "fr": "lune",
+          "nl": "maan",
+          "tr": "ay",
+          "ar": "قمر",
+          "fa": "ماه"
+        },
+        {
+          "written": {
+            "kmr": "girover",
+            "ckb": "خڕە"
+          },
+          "ku": "girover",
+          "ckb": "خڕ",
+          "en": "round",
+          "de": "rund",
+          "es": "redondo",
+          "fr": "rond",
+          "nl": "rond",
+          "tr": "yuvarlak",
+          "ar": "مستدير",
+          "fa": "گرد"
+        },
+        {
+          "written": {
+            "kmr": "Xwişka",
+            "ckb": "خوشکەکەم"
+          },
+          "ku": "xwişk",
+          "ckb": "خوشک",
+          "en": "sister",
+          "de": "Schwester",
+          "es": "hermana",
+          "fr": "sœur",
+          "nl": "zus",
+          "tr": "kız kardeş",
+          "ar": "أخت",
+          "fa": "خواهر"
+        },
+        {
+          "written": {
+            "kmr": "pisîkekê",
+            "ckb": "پشیلە"
+          },
+          "ku": "pisîk",
+          "ckb": "پشیلە",
+          "en": "cat",
+          "de": "Katze",
+          "es": "gato",
+          "fr": "chat",
+          "nl": "kat",
+          "tr": "kedi",
+          "ar": "قطة",
+          "fa": "گربه"
+        },
+        {
+          "written": {
+            "kmr": "xwar",
+            "ckb": "خوارد"
+          },
+          "ku": "xwarin",
+          "ckb": "خواردن",
+          "en": "to eat",
+          "de": "essen",
+          "es": "comer",
+          "fr": "manger",
+          "nl": "eten",
+          "tr": "yemek",
+          "ar": "أكل",
+          "fa": "خوردن"
+        },
+        {
+          "written": {
+            "kmr": "masiyekî",
+            "ckb": "ماسی"
+          },
+          "ku": "masî",
+          "ckb": "ماسی",
+          "en": "fish",
+          "de": "Fisch",
+          "es": "pez",
+          "fr": "poisson",
+          "nl": "vis",
+          "tr": "balık",
+          "ar": "سمكة",
+          "fa": "ماهی"
+        }
+      ]
+    },
+    {
+      "id": "the-milk-sleeps",
+      "level": 3,
+      "title": {
+        "kmr": "Şîr radize",
+        "ckb": "شیر دەخەوێت"
+      },
+      "lines": [
+        {
+          "kmr": "Mast çawa çêdibe?",
+          "ckb": "ماست چۆن دروست دەبێت؟",
+          "en": "How is yoghurt made?",
+          "de": "Wie entsteht Joghurt?",
+          "es": "¿Cómo se hace el yogur?",
+          "fr": "Comment se fait le yaourt ?",
+          "nl": "Hoe wordt yoghurt gemaakt?",
+          "tr": "Yoğurt nasıl olur?",
+          "ar": "كيف يُصنع الزبادي؟",
+          "fa": "ماست چطور درست می‌شود؟"
+        },
+        {
+          "kmr": "Divê şîr germ be, lê ne pir germ.",
+          "ckb": "دەبێت شیرەکە گەرم بێت، بەڵام نەک زۆر.",
+          "en": "The milk must be warm, but not too hot.",
+          "de": "Die Milch muss warm sein, aber nicht zu heiß.",
+          "es": "La leche tiene que estar templada, pero no muy caliente.",
+          "fr": "Le lait doit être chaud, mais pas trop.",
+          "nl": "De melk moet warm zijn, maar niet te heet.",
+          "tr": "Süt ılık olmalı ama çok sıcak olmamalı.",
+          "ar": "يجب أن يكون الحليب دافئًا، لكن ليس ساخنًا جدًا.",
+          "fa": "شیر باید گرم باشد، اما نه خیلی داغ.",
+          "orders": {
+            "kmr": [
+              "Şîr divê germ be, lê ne pir germ."
+            ],
+            "ckb": [
+              "شیرەکە دەبێت گەرم بێت، بەڵام نەک زۆر."
+            ]
+          }
+        },
+        {
+          "kmr": "Diya min kevçiyek mast dike nav şîr.",
+          "ckb": "دایکم کەوچکێک ماست دەکاتە ناو شیرەکەوە.",
+          "en": "My mother puts a spoonful of yoghurt in the milk.",
+          "de": "Meine Mutter gibt einen Löffel Joghurt in die Milch.",
+          "es": "Mi madre echa una cucharada de yogur en la leche.",
+          "fr": "Ma mère met une cuillerée de yaourt dans le lait.",
+          "nl": "Mijn moeder doet een lepel yoghurt in de melk.",
+          "tr": "Annem süte bir kaşık yoğurt katıyor.",
+          "ar": "تضع أمي ملعقة من الزبادي في الحليب.",
+          "fa": "مادرم یک قاشق ماست در شیر می‌ریزد."
+        },
+        {
+          "kmr": "Beroş di bin betaniyê de germ dimîne.",
+          "ckb": "مەنجەڵەکە لە ژێر بەتانییەکەدا گەرم دەمێنێتەوە.",
+          "en": "The pot stays warm under the blanket.",
+          "de": "Der Topf bleibt unter der Decke warm.",
+          "es": "La olla se mantiene caliente bajo la manta.",
+          "fr": "La casserole reste chaude sous la couverture.",
+          "nl": "De pan blijft warm onder de deken.",
+          "tr": "Tencere battaniyenin altında sıcak kalıyor.",
+          "ar": "يبقى القدر دافئًا تحت البطانية.",
+          "fa": "قابلمه زیر پتو گرم می‌ماند.",
+          "orders": {
+            "kmr": [
+              "Di bin betaniyê de beroş germ dimîne."
+            ],
+            "ckb": [
+              "لە ژێر بەتانییەکەدا مەنجەڵەکە گەرم دەمێنێتەوە."
+            ]
+          }
+        },
+        {
+          "kmr": "Şîr tevahiya şevê radize.",
+          "ckb": "شیرەکە بە درێژایی شەو دەخەوێت.",
+          "en": "The milk sleeps all night.",
+          "de": "Die Milch schläft die ganze Nacht.",
+          "es": "La leche duerme toda la noche.",
+          "fr": "Le lait dort toute la nuit.",
+          "nl": "De melk slaapt de hele nacht.",
+          "tr": "Süt bütün gece uyuyor.",
+          "ar": "ينام الحليب طوال الليل.",
+          "fa": "شیر تمام شب می‌خوابد.",
+          "orders": {
+            "kmr": [
+              "Tevahiya şevê şîr radize."
+            ],
+            "ckb": [
+              "بە درێژایی شەو شیرەکە دەخەوێت."
+            ]
+          }
+        },
+        {
+          "kmr": "Sibehê şîr wek mast şiyar dibe!",
+          "ckb": "بەیانی شیرەکە وەک ماست لە خەو هەڵدەستێت!",
+          "en": "In the morning the milk wakes up as yoghurt!",
+          "de": "Am Morgen wacht die Milch als Joghurt auf!",
+          "es": "¡Por la mañana la leche se despierta hecha yogur!",
+          "fr": "Le matin, le lait se réveille en yaourt !",
+          "nl": "’s Ochtends wordt de melk wakker als yoghurt!",
+          "tr": "Sabah süt yoğurt olarak uyanıyor!",
+          "ar": "في الصباح يستيقظ الحليب وقد صار زباديًا!",
+          "fa": "صبح شیر به شکل ماست بیدار می‌شود!",
+          "orders": {
+            "kmr": [
+              "Şîr sibehê wek mast şiyar dibe!"
+            ],
+            "ckb": [
+              "شیرەکە بەیانی وەک ماست لە خەو هەڵدەستێت!"
+            ]
+          }
+        }
+      ],
+      "words": [
+        {
+          "written": {
+            "kmr": "mast",
+            "ckb": "ماست"
+          },
+          "ku": "mast",
+          "ckb": "ماست",
+          "en": "yoghurt",
+          "de": "Joghurt",
+          "es": "yogur",
+          "fr": "yaourt",
+          "nl": "yoghurt",
+          "tr": "yoğurt",
+          "ar": "زبادي",
+          "fa": "ماست"
+        },
+        {
+          "written": {
+            "kmr": "germ",
+            "ckb": "گەرم"
+          },
+          "ku": "germ",
+          "ckb": "گەرم",
+          "en": "warm",
+          "de": "warm",
+          "es": "caliente",
+          "fr": "chaud",
+          "nl": "warm",
+          "tr": "sıcak",
+          "ar": "دافئ",
+          "fa": "گرم"
+        },
+        {
+          "written": {
+            "kmr": "kevçiyek",
+            "ckb": "کەوچکێک"
+          },
+          "ku": "kevçî",
+          "ckb": "کەوچک",
+          "en": "spoon",
+          "de": "Löffel",
+          "es": "cuchara",
+          "fr": "cuillère",
+          "nl": "lepel",
+          "tr": "kaşık",
+          "ar": "ملعقة",
+          "fa": "قاشق"
+        },
+        {
+          "written": {
+            "kmr": "Beroş",
+            "ckb": "مەنجەڵەکە"
+          },
+          "ku": "beroş",
+          "ckb": "مەنجەڵ",
+          "en": "cooking pot",
+          "de": "Kochtopf",
+          "es": "olla",
+          "fr": "marmite",
+          "nl": "kookpan",
+          "tr": "tencere",
+          "ar": "قدر",
+          "fa": "قابلمه"
+        },
+        {
+          "written": {
+            "kmr": "betaniyê",
+            "ckb": "بەتانییەکەدا"
+          },
+          "ku": "betanî",
+          "ckb": "بەتانی",
+          "en": "blanket",
+          "de": "Decke",
+          "es": "manta",
+          "fr": "couverture",
+          "nl": "deken",
+          "tr": "battaniye",
+          "ar": "بطانية",
+          "fa": "پتو"
+        },
+        {
+          "written": {
+            "kmr": "radize",
+            "ckb": "دەخەوێت"
+          },
+          "ku": "razan",
+          "ckb": "خەوتن",
+          "en": "to sleep",
+          "de": "schlafen",
+          "es": "dormir",
+          "fr": "dormir",
+          "nl": "slapen",
+          "tr": "uyumak",
+          "ar": "نام",
+          "fa": "خوابیدن"
+        }
+      ]
+    },
+    {
+      "id": "four-screws",
+      "level": 3,
+      "title": {
+        "kmr": "Radyoya bapîr",
+        "ckb": "ڕادیۆکەی باپیرم"
+      },
+      "lines": [
+        {
+          "kmr": "Radyoya kevn a bapîrê min xira bû.",
+          "ckb": "ڕادیۆ کۆنەکەی باپیرم خراپ بوو.",
+          "en": "My grandfather’s old radio broke down.",
+          "de": "Das alte Radio meines Großvaters ging kaputt.",
+          "es": "La vieja radio de mi abuelo se estropeó.",
+          "fr": "La vieille radio de mon grand-père est tombée en panne.",
+          "nl": "De oude radio van mijn opa ging kapot.",
+          "tr": "Dedemin eski radyosu bozuldu.",
+          "ar": "تعطل راديو جدي القديم.",
+          "fa": "رادیوی قدیمی پدربزرگم خراب شد."
+        },
+        {
+          "kmr": "Bapîr radyo li ser maseyê vekir.",
+          "ckb": "باپیرم ڕادیۆکەی لەسەر مێزەکە کردەوە.",
+          "en": "Grandpa opened up the radio on the table.",
+          "de": "Opa schraubte das Radio auf dem Tisch auf.",
+          "es": "El abuelo abrió la radio en la mesa.",
+          "fr": "Papi a démonté la radio sur la table.",
+          "nl": "Opa maakte de radio open op tafel.",
+          "tr": "Dedem radyoyu masanın üstünde açtı.",
+          "ar": "فك جدي الراديو على الطاولة.",
+          "fa": "پدربزرگ رادیو را روی میز باز کرد.",
+          "orders": {
+            "kmr": [
+              "Bapîr li ser maseyê radyo vekir."
+            ],
+            "ckb": [
+              "باپیرم لەسەر مێزەکە ڕادیۆکەی کردەوە."
+            ]
+          }
+        },
+        {
+          "kmr": "Perçe li her derê bûn.",
+          "ckb": "پارچەکان لە هەموو شوێنێک بوون.",
+          "en": "The pieces were everywhere.",
+          "de": "Überall lagen Teile herum.",
+          "es": "Había piezas por todas partes.",
+          "fr": "Il y avait des pièces partout.",
+          "nl": "Overal lagen onderdelen.",
+          "tr": "Parçalar her yerdeydi.",
+          "ar": "كانت القطع في كل مكان.",
+          "fa": "قطعه‌ها همه‌جا بودند."
+        },
+        {
+          "kmr": "Piştî sê demjimêran radyoyê dîsa stran got.",
+          "ckb": "دوای سێ کاتژمێر ڕادیۆکە دیسان گۆرانیی وت.",
+          "en": "After three hours the radio sang again.",
+          "de": "Nach drei Stunden sang das Radio wieder.",
+          "es": "Después de tres horas, la radio volvió a cantar.",
+          "fr": "Au bout de trois heures, la radio chantait de nouveau.",
+          "nl": "Na drie uur zong de radio weer.",
+          "tr": "Üç saat sonra radyo yine şarkı söyledi.",
+          "ar": "بعد ثلاث ساعات غنى الراديو من جديد.",
+          "fa": "بعد از سه ساعت رادیو دوباره آواز خواند.",
+          "orders": {
+            "kmr": [
+              "Radyoyê piştî sê demjimêran dîsa stran got."
+            ],
+            "ckb": [
+              "ڕادیۆکە دوای سێ کاتژمێر دیسان گۆرانیی وت."
+            ]
+          }
+        },
+        {
+          "kmr": "Lê çar burxî li ser maseyê man.",
+          "ckb": "بەڵام چوار بورغی لەسەر مێزەکە مانەوە.",
+          "en": "But four screws were left on the table.",
+          "de": "Aber vier Schrauben blieben auf dem Tisch übrig.",
+          "es": "Pero cuatro tornillos se quedaron en la mesa.",
+          "fr": "Mais quatre vis sont restées sur la table.",
+          "nl": "Maar er bleven vier schroeven op tafel liggen.",
+          "tr": "Ama masanın üstünde dört vida kaldı.",
+          "ar": "لكن أربعة براغٍ بقيت على الطاولة.",
+          "fa": "اما چهار پیچ روی میز ماند."
+        },
+        {
+          "kmr": "Gelo ev çar burxî ji ku hatin?",
+          "ckb": "ئەم چوار بورغییە لە کوێوە هاتن؟",
+          "en": "Where did these four screws come from?",
+          "de": "Woher kommen diese vier Schrauben?",
+          "es": "¿De dónde han salido estos cuatro tornillos?",
+          "fr": "D’où viennent ces quatre vis ?",
+          "nl": "Waar komen deze vier schroeven vandaan?",
+          "tr": "Bu dört vida nereden geldi acaba?",
+          "ar": "من أين جاءت هذه البراغي الأربعة؟",
+          "fa": "این چهار پیچ از کجا آمدند؟"
+        },
+        {
+          "kmr": "Bapîrê min dibêje ku radyo niha siviktir e!",
+          "ckb": "باپیرم دەڵێت ڕادیۆکە ئێستا سووکترە!",
+          "en": "My grandfather says the radio is lighter now!",
+          "de": "Mein Großvater sagt, das Radio sei jetzt leichter!",
+          "es": "¡Mi abuelo dice que ahora la radio pesa menos!",
+          "fr": "Mon grand-père dit que la radio est plus légère maintenant !",
+          "nl": "Mijn opa zegt dat de radio nu lichter is!",
+          "tr": "Dedem radyonun şimdi daha hafif olduğunu söylüyor!",
+          "ar": "يقول جدي إن الراديو أصبح أخف الآن!",
+          "fa": "پدربزرگم می‌گوید رادیو حالا سبک‌تر است!"
+        }
+      ],
+      "words": [
+        {
+          "written": {
+            "kmr": "kevn",
+            "ckb": "کۆنەکەی"
+          },
+          "ku": "kevn",
+          "ckb": "کۆن",
+          "en": "old",
+          "de": "alt",
+          "es": "viejo",
+          "fr": "vieux",
+          "nl": "oud",
+          "tr": "eski",
+          "ar": "قديم",
+          "fa": "قدیمی"
+        },
+        {
+          "written": {
+            "kmr": "maseyê",
+            "ckb": "مێزەکە"
+          },
+          "ku": "mase",
+          "ckb": "مێز",
+          "en": "table",
+          "de": "Tisch",
+          "es": "mesa",
+          "fr": "table",
+          "nl": "tafel",
+          "tr": "masa",
+          "ar": "طاولة",
+          "fa": "میز"
+        },
+        {
+          "written": {
+            "kmr": "Perçe",
+            "ckb": "پارچەکان"
+          },
+          "ku": "perçe",
+          "ckb": "پارچە",
+          "en": "piece",
+          "de": "Teil",
+          "es": "pieza",
+          "fr": "pièce",
+          "nl": "onderdeel",
+          "tr": "parça",
+          "ar": "قطعة",
+          "fa": "قطعه"
+        },
+        {
+          "written": {
+            "kmr": "stran",
+            "ckb": "گۆرانیی"
+          },
+          "ku": "stran",
+          "ckb": "گۆرانی",
+          "en": "song",
+          "de": "Lied",
+          "es": "canción",
+          "fr": "chanson",
+          "nl": "lied",
+          "tr": "şarkı",
+          "ar": "أغنية",
+          "fa": "ترانه"
+        },
+        {
+          "written": {
+            "kmr": "burxî",
+            "ckb": "بورغی"
+          },
+          "ku": "burxî",
+          "ckb": "بورغی",
+          "en": "screw",
+          "de": "Schraube",
+          "es": "tornillo",
+          "fr": "vis",
+          "nl": "schroef",
+          "tr": "vida",
+          "ar": "برغي",
+          "fa": "پیچ"
+        },
+        {
+          "written": {
+            "kmr": "siviktir",
+            "ckb": "سووکترە"
+          },
+          "ku": "sivik",
+          "ckb": "سووک",
+          "en": "light",
+          "de": "leicht",
+          "es": "ligero",
+          "fr": "léger",
+          "nl": "licht",
+          "tr": "hafif",
+          "ar": "خفيف",
+          "fa": "سبک"
+        }
+      ]
+    },
+    {
+      "id": "the-roof-concert",
+      "level": 3,
+      "title": {
+        "kmr": "Konsera avê",
+        "ckb": "کۆنسێرتی ئاو"
+      },
+      "lines": [
+        {
+          "kmr": "Şeva borî baran bi hêz bariya.",
+          "ckb": "دوێنێ شەو بارانێکی زۆر باری.",
+          "en": "Last night it rained hard.",
+          "de": "Letzte Nacht hat es stark geregnet.",
+          "es": "Anoche llovió con fuerza.",
+          "fr": "La nuit dernière, il a plu très fort.",
+          "nl": "Vannacht heeft het hard geregend.",
+          "tr": "Dün gece çok yağmur yağdı.",
+          "ar": "الليلة الماضية هطل مطر غزير.",
+          "fa": "دیشب باران شدیدی بارید.",
+          "orders": {
+            "kmr": [
+              "Baran şeva borî bi hêz bariya."
+            ]
+          }
+        },
+        {
+          "kmr": "Dilopek ji banî ket ser serê min.",
+          "ckb": "دڵۆپێک لە بنمیچەکەوە کەوتە سەر سەرم.",
+          "en": "A drop fell from the roof onto my head.",
+          "de": "Ein Tropfen fiel vom Dach auf meinen Kopf.",
+          "es": "Una gota cayó del techo sobre mi cabeza.",
+          "fr": "Une goutte est tombée du toit sur ma tête.",
+          "nl": "Er viel een druppel van het dak op mijn hoofd.",
+          "tr": "Damdan başıma bir damla düştü.",
+          "ar": "سقطت قطرة من السقف على رأسي.",
+          "fa": "یک قطره از سقف روی سرم افتاد."
+        },
+        {
+          "kmr": "Diya min beroşek danî bin dilopê.",
+          "ckb": "دایکم مەنجەڵێکی خستە ژێر دڵۆپەکە.",
+          "en": "My mother put a pot under the drip.",
+          "de": "Meine Mutter stellte einen Topf unter die undichte Stelle.",
+          "es": "Mi madre puso una olla debajo de la gotera.",
+          "fr": "Ma mère a mis une casserole sous la fuite.",
+          "nl": "Mijn moeder zette een pan onder het lek.",
+          "tr": "Annem damlayan yerin altına bir tencere koydu.",
+          "ar": "وضعت أمي قدرًا تحت القطرات.",
+          "fa": "مادرم قابلمه‌ای زیر چکه گذاشت."
+        },
+        {
+          "kmr": "Bavê min satilek û tasek anîn.",
+          "ckb": "باوکم سەتڵێک و کاسەیەکی هێنا.",
+          "en": "My father brought a bucket and a bowl.",
+          "de": "Mein Vater brachte einen Eimer und eine Schüssel.",
+          "es": "Mi padre trajo un cubo y un cuenco.",
+          "fr": "Mon père a apporté un seau et un bol.",
+          "nl": "Mijn vader haalde een emmer en een kom.",
+          "tr": "Babam bir kova ve bir kâse getirdi.",
+          "ar": "أحضر أبي دلوًا وطاسة.",
+          "fa": "پدرم یک سطل و یک کاسه آورد."
+        },
+        {
+          "kmr": "Dengê her dilopê cuda bû.",
+          "ckb": "دەنگی هەر دڵۆپێک جیاواز بوو.",
+          "en": "Every drop had a different sound.",
+          "de": "Jeder Tropfen klang anders.",
+          "es": "Cada gota sonaba diferente.",
+          "fr": "Chaque goutte avait un son différent.",
+          "nl": "Elke druppel klonk anders.",
+          "tr": "Her damlanın sesi farklıydı.",
+          "ar": "كان صوت كل قطرة مختلفًا.",
+          "fa": "صدای هر قطره فرق داشت."
+        },
+        {
+          "kmr": "Me heta sibehê guhdariya konsera avê kir.",
+          "ckb": "تا بەیانی گوێمان لە کۆنسێرتی ئاو گرت.",
+          "en": "Until morning we listened to the water’s concert.",
+          "de": "Bis zum Morgen hörten wir dem Konzert des Wassers zu.",
+          "es": "Hasta la mañana escuchamos el concierto del agua.",
+          "fr": "Jusqu’au matin, nous avons écouté le concert de l’eau.",
+          "nl": "Tot de ochtend luisterden we naar het concert van het water.",
+          "tr": "Sabaha kadar suyun konserini dinledik.",
+          "ar": "استمعنا حتى الصباح إلى حفلة الماء الموسيقية.",
+          "fa": "تا صبح به کنسرت آب گوش دادیم.",
+          "orders": {
+            "kmr": [
+              "Heta sibehê me guhdariya konsera avê kir."
+            ]
+          }
+        }
+      ],
+      "words": [
+        {
+          "written": {
+            "kmr": "baran",
+            "ckb": "بارانێکی"
+          },
+          "ku": "baran",
+          "ckb": "باران",
+          "en": "rain",
+          "de": "Regen",
+          "es": "lluvia",
+          "fr": "pluie",
+          "nl": "regen",
+          "tr": "yağmur",
+          "ar": "مطر",
+          "fa": "باران"
+        },
+        {
+          "written": {
+            "kmr": "Dilopek",
+            "ckb": "دڵۆپێک"
+          },
+          "ku": "dilop",
+          "ckb": "دڵۆپ",
+          "en": "drop",
+          "de": "Tropfen",
+          "es": "gota",
+          "fr": "goutte",
+          "nl": "druppel",
+          "tr": "damla",
+          "ar": "قطرة",
+          "fa": "قطره"
+        },
+        {
+          "written": {
+            "kmr": "beroşek",
+            "ckb": "مەنجەڵێکی"
+          },
+          "ku": "beroş",
+          "ckb": "مەنجەڵ",
+          "en": "cooking pot",
+          "de": "Kochtopf",
+          "es": "olla",
+          "fr": "marmite",
+          "nl": "kookpan",
+          "tr": "tencere",
+          "ar": "قدر",
+          "fa": "قابلمه"
+        },
+        {
+          "written": {
+            "kmr": "satilek",
+            "ckb": "سەتڵێک"
+          },
+          "ku": "satil",
+          "ckb": "سەتڵ",
+          "en": "bucket",
+          "de": "Eimer",
+          "es": "cubo",
+          "fr": "seau",
+          "nl": "emmer",
+          "tr": "kova",
+          "ar": "دلو",
+          "fa": "سطل"
+        },
+        {
+          "written": {
+            "kmr": "Dengê",
+            "ckb": "دەنگی"
+          },
+          "ku": "deng",
+          "ckb": "دەنگ",
+          "en": "sound",
+          "de": "Klang",
+          "es": "sonido",
+          "fr": "son",
+          "nl": "geluid",
+          "tr": "ses",
+          "ar": "صوت",
+          "fa": "صدا"
+        },
+        {
+          "written": {
+            "kmr": "konsera",
+            "ckb": "کۆنسێرتی"
+          },
+          "ku": "konser",
+          "ckb": "کۆنسێرت",
+          "en": "concert",
+          "de": "Konzert",
+          "es": "concierto",
+          "fr": "concert",
+          "nl": "concert",
+          "tr": "konser",
+          "ar": "حفلة موسيقية",
+          "fa": "کنسرت"
+        }
+      ]
+    },
+    {
+      "id": "the-tidy-room",
+      "level": 3,
+      "title": {
+        "kmr": "Odeya paqij",
+        "ckb": "ژوورە پاکەکە"
+      },
+      "lines": [
+        {
+          "kmr": "Diya min got ku odeya min tevlihev e.",
+          "ckb": "دایکم وتی ژوورەکەم بێسەروبەرە.",
+          "en": "My mother said that my room was a mess.",
+          "de": "Meine Mutter sagte, mein Zimmer sei unordentlich.",
+          "es": "Mi madre dijo que mi cuarto estaba desordenado.",
+          "fr": "Ma mère a dit que ma chambre était en désordre.",
+          "nl": "Mijn moeder zei dat mijn kamer een rommeltje was.",
+          "tr": "Annem odamın dağınık olduğunu söyledi.",
+          "ar": "قالت أمي إن غرفتي غير مرتبة.",
+          "fa": "مادرم گفت اتاقم به‌هم‌ریخته است."
+        },
+        {
+          "kmr": "Min di pênc xulekan de her tişt da hev.",
+          "ckb": "لە پێنج خولەکدا هەموو شتێکم کۆ کردەوە.",
+          "en": "I tidied up everything in five minutes.",
+          "de": "In fünf Minuten räumte ich alles auf.",
+          "es": "Lo recogí todo en cinco minutos.",
+          "fr": "J’ai tout rangé en cinq minutes.",
+          "nl": "In vijf minuten ruimde ik alles op.",
+          "tr": "Beş dakikada her şeyi topladım.",
+          "ar": "جمعت كل شيء في خمس دقائق.",
+          "fa": "در پنج دقیقه همه‌چیز را جمع کردم.",
+          "orders": {
+            "kmr": [
+              "Di pênc xulekan de min her tişt da hev."
+            ],
+            "ckb": [
+              "هەموو شتێکم لە پێنج خولەکدا کۆ کردەوە."
+            ]
+          }
+        },
+        {
+          "kmr": "Li ser xalîçeyê êdî tiştek tunebû.",
+          "ckb": "چیتر هیچ شتێک لەسەر فەرشەکە نەبوو.",
+          "en": "There was nothing left on the carpet.",
+          "de": "Auf dem Teppich lag nichts mehr.",
+          "es": "Ya no quedaba nada en la alfombra.",
+          "fr": "Il n’y avait plus rien sur le tapis.",
+          "nl": "Er lag niets meer op het tapijt.",
+          "tr": "Halının üstünde artık hiçbir şey yoktu.",
+          "ar": "لم يبق شيء على السجادة.",
+          "fa": "دیگر چیزی روی فرش نبود.",
+          "orders": {
+            "kmr": [
+              "Êdî tiştek li ser xalîçeyê tunebû."
+            ],
+            "ckb": [
+              "لەسەر فەرشەکە چیتر هیچ شتێک نەبوو."
+            ]
+          }
+        },
+        {
+          "kmr": "Diya min gelek dilxweş bû.",
+          "ckb": "دایکم زۆر دڵخۆش بوو.",
+          "en": "My mother was very pleased.",
+          "de": "Meine Mutter freute sich sehr.",
+          "es": "Mi madre se puso muy contenta.",
+          "fr": "Ma mère était très contente.",
+          "nl": "Mijn moeder was heel blij.",
+          "tr": "Annem çok sevindi.",
+          "ar": "فرحت أمي كثيرًا.",
+          "fa": "مادرم خیلی خوشحال شد."
+        },
+        {
+          "kmr": "Tu dizanî pirtûk û pêlîstokên min li ku ne?",
+          "ckb": "دەزانیت کتێب و یارییەکانم لە کوێن؟",
+          "en": "Do you know where my books and toys are?",
+          "de": "Weißt du, wo meine Bücher und Spielsachen sind?",
+          "es": "¿Sabes dónde están mis libros y juguetes?",
+          "fr": "Tu sais où sont mes livres et mes jouets ?",
+          "nl": "Weet je waar mijn boeken en speelgoed zijn?",
+          "tr": "Kitaplarımla oyuncaklarım nerede, biliyor musun?",
+          "ar": "هل تعرف أين كتبي وألعابي؟",
+          "fa": "می‌دانی کتاب‌ها و اسباب‌بازی‌هایم کجا هستند؟"
+        },
+        {
+          "kmr": "Ji kerema xwe, li bin nivînê nenêre!",
+          "ckb": "تکایە، سەیری ژێر قەرەوێڵەکە مەکە!",
+          "en": "Please do not look under the bed!",
+          "de": "Bitte schau nicht unter das Bett!",
+          "es": "¡Por favor, no mires debajo de la cama!",
+          "fr": "S’il te plaît, ne regarde pas sous le lit !",
+          "nl": "Kijk alsjeblieft niet onder het bed!",
+          "tr": "Lütfen yatağın altına bakma!",
+          "ar": "من فضلك، لا تنظر تحت السرير!",
+          "fa": "لطفاً زیر تخت را نگاه نکن!",
+          "orders": {
+            "kmr": [
+              "Li bin nivînê nenêre, ji kerema xwe!"
+            ],
+            "ckb": [
+              "سەیری ژێر قەرەوێڵەکە مەکە، تکایە!"
+            ]
+          }
+        }
+      ],
+      "words": [
+        {
+          "written": {
+            "kmr": "odeya",
+            "ckb": "ژوورەکەم"
+          },
+          "ku": "ode",
+          "ckb": "ژوور",
+          "en": "room",
+          "de": "Zimmer",
+          "es": "cuarto",
+          "fr": "chambre",
+          "nl": "kamer",
+          "tr": "oda",
+          "ar": "غرفة",
+          "fa": "اتاق"
+        },
+        {
+          "written": {
+            "kmr": "xulekan",
+            "ckb": "خولەکدا"
+          },
+          "ku": "xulek",
+          "ckb": "خولەک",
+          "en": "minute",
+          "de": "Minute",
+          "es": "minuto",
+          "fr": "minute",
+          "nl": "minuut",
+          "tr": "dakika",
+          "ar": "دقيقة",
+          "fa": "دقیقه"
+        },
+        {
+          "written": {
+            "kmr": "xalîçeyê",
+            "ckb": "فەرشەکە"
+          },
+          "ku": "xalîçe",
+          "ckb": "فەرش",
+          "en": "carpet",
+          "de": "Teppich",
+          "es": "alfombra",
+          "fr": "tapis",
+          "nl": "tapijt",
+          "tr": "halı",
+          "ar": "سجادة",
+          "fa": "فرش"
+        },
+        {
+          "written": {
+            "kmr": "dilxweş",
+            "ckb": "دڵخۆش"
+          },
+          "ku": "dilxweş",
+          "ckb": "دڵخۆش",
+          "en": "glad, pleased",
+          "de": "froh",
+          "es": "contento",
+          "fr": "content",
+          "nl": "blij",
+          "tr": "sevinçli",
+          "ar": "سعيد",
+          "fa": "خوشحال"
+        },
+        {
+          "written": {
+            "kmr": "pirtûk",
+            "ckb": "کتێب"
+          },
+          "ku": "pirtûk",
+          "ckb": "کتێب",
+          "en": "book",
+          "de": "Buch",
+          "es": "libro",
+          "fr": "livre",
+          "nl": "boek",
+          "tr": "kitap",
+          "ar": "كتاب",
+          "fa": "کتاب"
+        },
+        {
+          "written": {
+            "kmr": "nivînê",
+            "ckb": "قەرەوێڵەکە"
+          },
+          "ku": "nivîn",
+          "ckb": "قەرەوێڵە",
+          "en": "bed",
+          "de": "Bett",
+          "es": "cama",
+          "fr": "lit",
+          "nl": "bed",
+          "tr": "yatak",
+          "ar": "سرير",
+          "fa": "تخت"
+        }
+      ]
+    },
+    {
+      "id": "whose-nose",
+      "level": 3,
+      "title": {
+        "kmr": "Pozê pitikê",
+        "ckb": "لووتی کۆرپەکە"
+      },
+      "lines": [
+        {
+          "kmr": "Birayê min ê nû îro hat malê.",
+          "ckb": "برا ساواکەم ئەمڕۆ هاتە ماڵەوە.",
+          "en": "My new baby brother came home today.",
+          "de": "Mein neuer kleiner Bruder kam heute nach Hause.",
+          "es": "Mi nuevo hermanito ha llegado hoy a casa.",
+          "fr": "Mon nouveau petit frère est arrivé à la maison aujourd’hui.",
+          "nl": "Mijn nieuwe broertje kwam vandaag thuis.",
+          "tr": "Yeni kardeşim bugün eve geldi.",
+          "ar": "وصل أخي المولود الجديد إلى البيت اليوم.",
+          "fa": "برادر نوزادم امروز به خانه آمد.",
+          "orders": {
+            "kmr": [
+              "Îro birayê min ê nû hat malê."
+            ],
+            "ckb": [
+              "ئەمڕۆ برا ساواکەم هاتە ماڵەوە."
+            ]
+          }
+        },
+        {
+          "kmr": "Dapîra min dibêje ku pozê wî yê bapîr e.",
+          "ckb": "داپیرەم دەڵێت لووتی هی باپیرمە.",
+          "en": "My grandmother says his nose is my grandfather’s.",
+          "de": "Meine Großmutter sagt, er habe Opas Nase.",
+          "es": "Mi abuela dice que tiene la nariz del abuelo.",
+          "fr": "Ma grand-mère dit qu’il a le nez de papi.",
+          "nl": "Mijn oma zegt dat hij opa’s neus heeft.",
+          "tr": "Büyükannem burnunun dedemin burnu olduğunu söylüyor.",
+          "ar": "تقول جدتي إن أنفه أنف جدي.",
+          "fa": "مادربزرگم می‌گوید بینی‌اش مال پدربزرگ است."
+        },
+        {
+          "kmr": "Xaltiya min dibêje ku çavên wî yên diya min in.",
+          "ckb": "پوورم دەڵێت چاوەکانی هی دایکمن.",
+          "en": "My aunt says his eyes are my mother’s.",
+          "de": "Meine Tante sagt, er habe Mamas Augen.",
+          "es": "Mi tía dice que tiene los ojos de mi madre.",
+          "fr": "Ma tante dit qu’il a les yeux de ma mère.",
+          "nl": "Mijn tante zegt dat hij de ogen van mijn moeder heeft.",
+          "tr": "Teyzem gözlerinin annemin gözleri olduğunu söylüyor.",
+          "ar": "تقول خالتي إن عينيه عينا أمي.",
+          "fa": "خاله‌ام می‌گوید چشم‌هایش مال مادرم است."
+        },
+        {
+          "kmr": "Ji nişka ve pitik bi dengekî bilind giriya.",
+          "ckb": "لەناکاو کۆرپەکە بە دەنگی بەرز گریا.",
+          "en": "Suddenly the baby cried loudly.",
+          "de": "Plötzlich schrie das Baby laut.",
+          "es": "De repente, el bebé lloró muy fuerte.",
+          "fr": "Soudain, le bébé a pleuré très fort.",
+          "nl": "Plotseling huilde de baby heel hard.",
+          "tr": "Birden bebek yüksek sesle ağladı.",
+          "ar": "فجأة بكى الرضيع بصوت عالٍ.",
+          "fa": "ناگهان نوزاد با صدای بلند گریه کرد.",
+          "orders": {
+            "kmr": [
+              "Pitik ji nişka ve bi dengekî bilind giriya."
+            ],
+            "ckb": [
+              "کۆرپەکە لەناکاو بە دەنگی بەرز گریا."
+            ]
+          }
+        },
+        {
+          "kmr": "Hemûyan li min nêrî.",
+          "ckb": "هەموویان سەیری منیان کرد.",
+          "en": "Everybody looked at me.",
+          "de": "Alle schauten mich an.",
+          "es": "Todos me miraron a mí.",
+          "fr": "Tout le monde m’a regardé.",
+          "nl": "Iedereen keek naar mij.",
+          "tr": "Herkes bana baktı.",
+          "ar": "نظر الجميع إليّ.",
+          "fa": "همه به من نگاه کردند.",
+          "alone": false
+        },
+        {
+          "kmr": "Gelo dengê wî wek yê min e?",
+          "ckb": "ئایا دەنگی وەک دەنگی منە؟",
+          "en": "Is his voice like mine?",
+          "de": "Klingt seine Stimme wie meine?",
+          "es": "¿Su voz es como la mía?",
+          "fr": "Est-ce que sa voix ressemble à la mienne ?",
+          "nl": "Lijkt zijn stem op die van mij?",
+          "tr": "Acaba sesi benimkine mi benziyor?",
+          "ar": "هل صوته يشبه صوتي؟",
+          "fa": "آیا صدایش مثل صدای من است؟",
+          "alone": false
+        }
+      ],
+      "words": [
+        {
+          "written": {
+            "kmr": "Birayê",
+            "ckb": "برا"
+          },
+          "ku": "bira",
+          "ckb": "برا",
+          "en": "brother",
+          "de": "Bruder",
+          "es": "hermano",
+          "fr": "frère",
+          "nl": "broer",
+          "tr": "erkek kardeş",
+          "ar": "أخ",
+          "fa": "برادر"
+        },
+        {
+          "written": {
+            "kmr": "pozê",
+            "ckb": "لووتی"
+          },
+          "ku": "poz",
+          "ckb": "لووت",
+          "en": "nose",
+          "de": "Nase",
+          "es": "nariz",
+          "fr": "nez",
+          "nl": "neus",
+          "tr": "burun",
+          "ar": "أنف",
+          "fa": "بینی"
+        },
+        {
+          "written": {
+            "kmr": "çavên",
+            "ckb": "چاوەکانی"
+          },
+          "ku": "çav",
+          "ckb": "چاو",
+          "en": "eye",
+          "de": "Auge",
+          "es": "ojo",
+          "fr": "œil",
+          "nl": "oog",
+          "tr": "göz",
+          "ar": "عين",
+          "fa": "چشم"
+        },
+        {
+          "written": {
+            "kmr": "pitik",
+            "ckb": "کۆرپەکە"
+          },
+          "ku": "pitik",
+          "ckb": "کۆرپە",
+          "en": "baby",
+          "de": "Baby",
+          "es": "bebé",
+          "fr": "bébé",
+          "nl": "baby",
+          "tr": "bebek",
+          "ar": "رضيع",
+          "fa": "نوزاد"
+        },
+        {
+          "written": {
+            "kmr": "bilind",
+            "ckb": "بەرز"
+          },
+          "ku": "bilind",
+          "ckb": "بەرز",
+          "en": "loud",
+          "de": "laut",
+          "es": "alto",
+          "fr": "fort",
+          "nl": "luid",
+          "tr": "yüksek",
+          "ar": "عالٍ",
+          "fa": "بلند"
+        },
+        {
+          "written": {
+            "kmr": "giriya",
+            "ckb": "گریا"
+          },
+          "ku": "girîn",
+          "ckb": "گریان",
+          "en": "to cry",
+          "de": "weinen",
+          "es": "llorar",
+          "fr": "pleurer",
+          "nl": "huilen",
+          "tr": "ağlamak",
+          "ar": "بكى",
+          "fa": "گریه کردن"
+        }
+      ]
+    },
+    {
+      "id": "the-cold-keys",
+      "level": 3,
+      "title": {
+        "kmr": "Kilîtên sar",
+        "ckb": "کلیلە ساردەکان"
+      },
+      "lines": [
+        {
+          "kmr": "Vê sibehê bavê min li kilîtên xwe geriya.",
+          "ckb": "ئەم بەیانییە باوکم بەدوای کلیلەکانیدا گەڕا.",
+          "en": "This morning my father looked for his keys.",
+          "de": "Heute Morgen suchte mein Vater seine Schlüssel.",
+          "es": "Esta mañana mi padre buscó sus llaves.",
+          "fr": "Ce matin, mon père a cherché ses clés.",
+          "nl": "Vanochtend zocht mijn vader zijn sleutels.",
+          "tr": "Bu sabah babam anahtarlarını aradı.",
+          "ar": "هذا الصباح بحث أبي عن مفاتيحه.",
+          "fa": "امروز صبح پدرم دنبال کلیدهایش گشت.",
+          "orders": {
+            "kmr": [
+              "Bavê min vê sibehê li kilîtên xwe geriya."
+            ],
+            "ckb": [
+              "باوکم ئەم بەیانییە بەدوای کلیلەکانیدا گەڕا."
+            ]
+          }
+        },
+        {
+          "kmr": "Kilît ne di berîka wî de bûn.",
+          "ckb": "کلیلەکان لە گیرفانیدا نەبوون.",
+          "en": "The keys were not in his pocket.",
+          "de": "Die Schlüssel waren nicht in seiner Tasche.",
+          "es": "Las llaves no estaban en su bolsillo.",
+          "fr": "Les clés n’étaient pas dans sa poche.",
+          "nl": "De sleutels zaten niet in zijn zak.",
+          "tr": "Anahtarlar cebinde değildi.",
+          "ar": "لم تكن المفاتيح في جيبه.",
+          "fa": "کلیدها در جیبش نبودند."
+        },
+        {
+          "kmr": "Me li hemû odeyan nêrî.",
+          "ckb": "سەیری هەموو ژوورەکانمان کرد.",
+          "en": "We looked in all the rooms.",
+          "de": "Wir schauten in allen Zimmern nach.",
+          "es": "Miramos en todas las habitaciones.",
+          "fr": "Nous avons regardé dans toutes les pièces.",
+          "nl": "We keken in alle kamers.",
+          "tr": "Bütün odalara baktık.",
+          "ar": "بحثنا في كل الغرف.",
+          "fa": "همهٔ اتاق‌ها را گشتیم."
+        },
+        {
+          "kmr": "Tu dizanî me kilît li ku dîtin?",
+          "ckb": "دەزانیت کلیلەکانمان لە کوێ دۆزییەوە؟",
+          "en": "Do you know where we found the keys?",
+          "de": "Weißt du, wo wir die Schlüssel gefunden haben?",
+          "es": "¿Sabes dónde encontramos las llaves?",
+          "fr": "Tu sais où nous avons trouvé les clés ?",
+          "nl": "Weet je waar we de sleutels vonden?",
+          "tr": "Anahtarları nerede bulduk, biliyor musun?",
+          "ar": "هل تعرف أين وجدنا المفاتيح؟",
+          "fa": "می‌دانی کلیدها را کجا پیدا کردیم؟"
+        },
+        {
+          "kmr": "Kilît di sarincê de bûn û penîr di çenteyê de!",
+          "ckb": "کلیلەکان لە سەلاجەکەدا بوون و پەنیرەکە لە جانتاکەیدا بوو!",
+          "en": "The keys were in the fridge and the cheese was in his bag!",
+          "de": "Die Schlüssel waren im Kühlschrank und der Käse in seiner Tasche!",
+          "es": "¡Las llaves estaban en la nevera y el queso en su bolso!",
+          "fr": "Les clés étaient dans le frigo et le fromage dans son sac !",
+          "nl": "De sleutels lagen in de koelkast en de kaas zat in zijn tas!",
+          "tr": "Anahtarlar buzdolabındaydı, peynir de çantasında!",
+          "ar": "كانت المفاتيح في الثلاجة والجبن في حقيبته!",
+          "fa": "کلیدها در یخچال بودند و پنیر در کیفش!"
+        }
+      ],
+      "words": [
+        {
+          "written": {
+            "kmr": "sibehê",
+            "ckb": "بەیانییە"
+          },
+          "ku": "sibeh",
+          "ckb": "بەیانی",
+          "en": "morning",
+          "de": "Morgen",
+          "es": "mañana",
+          "fr": "matin",
+          "nl": "ochtend",
+          "tr": "sabah",
+          "ar": "صباح",
+          "fa": "صبح"
+        },
+        {
+          "written": {
+            "kmr": "kilîtên",
+            "ckb": "کلیلەکانیدا"
+          },
+          "ku": "kilît",
+          "ckb": "کلیل",
+          "en": "key",
+          "de": "Schlüssel",
+          "es": "llave",
+          "fr": "clé",
+          "nl": "sleutel",
+          "tr": "anahtar",
+          "ar": "مفتاح",
+          "fa": "کلید"
+        },
+        {
+          "written": {
+            "kmr": "berîka",
+            "ckb": "گیرفانیدا"
+          },
+          "ku": "berîk",
+          "ckb": "گیرفان",
+          "en": "pocket",
+          "de": "Tasche (Kleidung)",
+          "es": "bolsillo",
+          "fr": "poche",
+          "nl": "zak (kleding)",
+          "tr": "cep",
+          "ar": "جيب",
+          "fa": "جیب"
+        },
+        {
+          "written": {
+            "kmr": "sarincê",
+            "ckb": "سەلاجەکەدا"
+          },
+          "ku": "sarinc",
+          "ckb": "سەلاجە",
+          "en": "fridge",
+          "de": "Kühlschrank",
+          "es": "nevera",
+          "fr": "réfrigérateur",
+          "nl": "koelkast",
+          "tr": "buzdolabı",
+          "ar": "ثلاجة",
+          "fa": "یخچال"
+        },
+        {
+          "written": {
+            "kmr": "penîr",
+            "ckb": "پەنیرەکە"
+          },
+          "ku": "penîr",
+          "ckb": "پەنیر",
+          "en": "cheese",
+          "de": "Käse",
+          "es": "queso",
+          "fr": "fromage",
+          "nl": "kaas",
+          "tr": "peynir",
+          "ar": "جبن",
+          "fa": "پنیر"
+        },
+        {
+          "written": {
+            "kmr": "çenteyê",
+            "ckb": "جانتاکەیدا"
+          },
+          "ku": "çente",
+          "ckb": "جانتا",
+          "en": "bag",
+          "de": "Tasche",
+          "es": "bolso",
+          "fr": "sac",
+          "nl": "tas",
+          "tr": "çanta",
+          "ar": "حقيبة",
+          "fa": "کیف"
+        }
+      ]
+    },
+    {
+      "id": "the-smell-of-eggs",
+      "level": 3,
+      "title": {
+        "kmr": "Hêmin şiyar dibe",
+        "ckb": "هێمن لە خەو هەڵدەستێت"
+      },
+      "lines": [
+        {
+          "kmr": "Demjimêr heft bû, lê Hêmin hîn di xew de bû.",
+          "ckb": "کاتژمێر حەوت بوو، بەڵام هێمن هێشتا نووستبوو.",
+          "en": "It was seven o’clock, but Hêmin was still asleep.",
+          "de": "Es war sieben Uhr, aber Hêmin schlief noch.",
+          "es": "Eran las siete, pero Hêmin seguía dormido.",
+          "fr": "Il était sept heures, mais Hêmin dormait encore.",
+          "nl": "Het was zeven uur, maar Hêmin sliep nog.",
+          "tr": "Saat yediydi ama Hêmin hâlâ uyuyordu.",
+          "ar": "كانت الساعة السابعة، لكن هيمن كان لا يزال نائمًا.",
+          "fa": "ساعت هفت بود، اما هیمن هنوز خواب بود."
+        },
+        {
+          "kmr": "Diya Hêmin du caran gazî wî kir.",
+          "ckb": "دایکی هێمن دوو جار بانگی کرد.",
+          "en": "Hêmin’s mother called him twice.",
+          "de": "Hêmins Mutter rief ihn zweimal.",
+          "es": "La madre de Hêmin lo llamó dos veces.",
+          "fr": "La mère de Hêmin l’a appelé deux fois.",
+          "nl": "Hêmins moeder riep hem twee keer.",
+          "tr": "Hêmin’in annesi onu iki kez çağırdı.",
+          "ar": "نادته أمه مرتين.",
+          "fa": "مادر هیمن دو بار او را صدا زد.",
+          "orders": {
+            "kmr": [
+              "Du caran diya Hêmin gazî wî kir."
+            ],
+            "ckb": [
+              "دوو جار دایکی هێمن بانگی کرد."
+            ]
+          }
+        },
+        {
+          "kmr": "Xwişka wî perdeya odeyê vekir.",
+          "ckb": "خوشکەکەی پەردەی ژوورەکەی لادا.",
+          "en": "His sister opened the curtain in the room.",
+          "de": "Seine Schwester zog den Vorhang im Zimmer auf.",
+          "es": "Su hermana abrió la cortina del cuarto.",
+          "fr": "Sa sœur a ouvert le rideau de la chambre.",
+          "nl": "Zijn zus deed het gordijn in de kamer open.",
+          "tr": "Kız kardeşi odanın perdesini açtı.",
+          "ar": "فتحت أخته ستارة الغرفة.",
+          "fa": "خواهرش پردهٔ اتاق را کنار زد."
+        },
+        {
+          "kmr": "Hêmin serê xwe xist bin lihêfê.",
+          "ckb": "هێمن سەری خستە ژێر لێفەکەوە.",
+          "en": "Hêmin put his head under the quilt.",
+          "de": "Hêmin steckte den Kopf unter die Bettdecke.",
+          "es": "Hêmin metió la cabeza bajo el edredón.",
+          "fr": "Hêmin a mis la tête sous la couette.",
+          "nl": "Hêmin stopte zijn hoofd onder het dekbed.",
+          "tr": "Hêmin başını yorganın altına soktu.",
+          "ar": "وضع هيمن رأسه تحت اللحاف.",
+          "fa": "هیمن سرش را زیر لحاف برد."
+        },
+        {
+          "kmr": "Paşê bavê wî hêkerûn çêkir.",
+          "ckb": "پاشان باوکی هێلکەوڕۆنی دروست کرد.",
+          "en": "Then his father made fried eggs.",
+          "de": "Dann machte sein Vater Spiegeleier.",
+          "es": "Luego su padre hizo huevos fritos.",
+          "fr": "Puis son père a fait des œufs au plat.",
+          "nl": "Toen bakte zijn vader eieren.",
+          "tr": "Sonra babası sahanda yumurta yaptı.",
+          "ar": "ثم أعد أبوه البيض المقلي.",
+          "fa": "بعد پدرش نیمرو درست کرد.",
+          "alone": false
+        },
+        {
+          "kmr": "Di xulekekê de Hêmin li ser sifreyê bû!",
+          "ckb": "لە خولەکێکدا هێمن لەسەر سفرەکە بوو!",
+          "en": "Within a minute Hêmin was at breakfast!",
+          "de": "Eine Minute später saß Hêmin beim Frühstück!",
+          "es": "¡En un minuto Hêmin estaba desayunando!",
+          "fr": "Une minute plus tard, Hêmin était à table !",
+          "nl": "Binnen een minuut zat Hêmin aan het ontbijt!",
+          "tr": "Bir dakikada Hêmin sofradaydı!",
+          "ar": "في دقيقة واحدة كان هيمن جالسًا إلى السفرة!",
+          "fa": "یک دقیقه بعد هیمن سر سفره بود!",
+          "orders": {
+            "kmr": [
+              "Hêmin di xulekekê de li ser sifreyê bû!"
+            ],
+            "ckb": [
+              "هێمن لە خولەکێکدا لەسەر سفرەکە بوو!"
+            ]
+          }
+        }
+      ],
+      "words": [
+        {
+          "written": {
+            "kmr": "caran",
+            "ckb": "جار"
+          },
+          "ku": "car",
+          "ckb": "جار",
+          "en": "time (once, twice …)",
+          "de": "Mal",
+          "es": "vez",
+          "fr": "fois",
+          "nl": "keer",
+          "tr": "kez",
+          "ar": "مرة",
+          "fa": "بار"
+        },
+        {
+          "written": {
+            "kmr": "perdeya",
+            "ckb": "پەردەی"
+          },
+          "ku": "perde",
+          "ckb": "پەردە",
+          "en": "curtain",
+          "de": "Vorhang",
+          "es": "cortina",
+          "fr": "rideau",
+          "nl": "gordijn",
+          "tr": "perde",
+          "ar": "ستارة",
+          "fa": "پرده"
+        },
+        {
+          "written": {
+            "kmr": "serê",
+            "ckb": "سەری"
+          },
+          "ku": "ser",
+          "ckb": "سەر",
+          "en": "head",
+          "de": "Kopf",
+          "es": "cabeza",
+          "fr": "tête",
+          "nl": "hoofd",
+          "tr": "baş",
+          "ar": "رأس",
+          "fa": "سر"
+        },
+        {
+          "written": {
+            "kmr": "lihêfê",
+            "ckb": "لێفەکەوە"
+          },
+          "ku": "lihêf",
+          "ckb": "لێفە",
+          "en": "quilt",
+          "de": "Bettdecke",
+          "es": "edredón",
+          "fr": "couette",
+          "nl": "dekbed",
+          "tr": "yorgan",
+          "ar": "لحاف",
+          "fa": "لحاف"
+        },
+        {
+          "written": {
+            "kmr": "hêkerûn",
+            "ckb": "هێلکەوڕۆنی"
+          },
+          "ku": "hêkerûn",
+          "ckb": "هێلکەوڕۆن",
+          "en": "fried eggs",
+          "de": "Spiegeleier",
+          "es": "huevos fritos",
+          "fr": "œufs au plat",
+          "nl": "gebakken eieren",
+          "tr": "sahanda yumurta",
+          "ar": "بيض مقلي",
+          "fa": "نیمرو"
+        },
+        {
+          "written": {
+            "kmr": "sifreyê",
+            "ckb": "سفرەکە"
+          },
+          "ku": "sifre",
+          "ckb": "سفرە",
+          "en": "the cloth a meal is laid on",
+          "de": "das Tuch, auf dem das Essen angerichtet wird",
+          "es": "el mantel en el suelo para comer",
+          "fr": "la nappe posée au sol pour le repas",
+          "nl": "het kleed waarop de maaltijd wordt opgediend",
+          "tr": "sofra bezi",
+          "ar": "سفرة",
+          "fa": "سفره"
+        }
+      ]
+    },
+    {
+      "id": "the-plate-comes-back",
+      "level": 3,
+      "title": {
+        "kmr": "Teyfika cîranan",
+        "ckb": "قاپەکەی دراوسێ"
+      },
+      "lines": [
+        {
+          "kmr": "Cîrana me teyfikek dolme anî.",
+          "ckb": "دراوسێکەمان قاپێک دۆڵمەی هێنا.",
+          "en": "Our neighbour brought a plate of dolma.",
+          "de": "Unsere Nachbarin brachte einen Teller Dolma.",
+          "es": "Nuestra vecina trajo un plato de dolma.",
+          "fr": "Notre voisine a apporté une assiette de dolmas.",
+          "nl": "Onze buurvrouw bracht een bord dolma.",
+          "tr": "Komşumuz bir tabak dolma getirdi.",
+          "ar": "أحضرت جارتنا صحنًا من الدولمة.",
+          "fa": "همسایه‌مان یک بشقاب دلمه آورد."
+        },
+        {
+          "kmr": "Dolme di deh xulekan de qediya.",
+          "ckb": "دۆڵمەکە لە دە خولەکدا تەواو بوو.",
+          "en": "The dolma was gone in ten minutes.",
+          "de": "Die Dolma war in zehn Minuten aufgegessen.",
+          "es": "La dolma se acabó en diez minutos.",
+          "fr": "Les dolmas ont disparu en dix minutes.",
+          "nl": "De dolma was in tien minuten op.",
+          "tr": "Dolma on dakikada bitti.",
+          "ar": "انتهت الدولمة في عشر دقائق.",
+          "fa": "دلمه در ده دقیقه تمام شد.",
+          "orders": {
+            "kmr": [
+              "Di deh xulekan de dolme qediya."
+            ],
+            "ckb": [
+              "لە دە خولەکدا دۆڵمەکە تەواو بوو."
+            ]
+          }
+        },
+        {
+          "kmr": "Diya min teyfik şûşt.",
+          "ckb": "دایکم قاپەکەی شوشت.",
+          "en": "My mother washed the plate.",
+          "de": "Meine Mutter spülte den Teller.",
+          "es": "Mi madre lavó el plato.",
+          "fr": "Ma mère a lavé l’assiette.",
+          "nl": "Mijn moeder waste het bord af.",
+          "tr": "Annem tabağı yıkadı.",
+          "ar": "غسلت أمي الصحن.",
+          "fa": "مادرم بشقاب را شست."
+        },
+        {
+          "kmr": "Lê teyfik vala venagere mala cîranan.",
+          "ckb": "بەڵام قاپەکە بە بەتاڵی ناگەڕێتەوە ماڵی دراوسێ.",
+          "en": "But the plate does not go back to the neighbours empty.",
+          "de": "Aber der Teller geht nicht leer zu den Nachbarn zurück.",
+          "es": "Pero el plato no vuelve vacío a casa de los vecinos.",
+          "fr": "Mais l’assiette ne retourne pas vide chez les voisins.",
+          "nl": "Maar het bord gaat niet leeg terug naar de buren.",
+          "tr": "Ama tabak komşuya boş dönmez.",
+          "ar": "لكن الصحن لا يعود فارغًا إلى بيت الجيران.",
+          "fa": "اما بشقاب خالی به خانهٔ همسایه برنمی‌گردد."
+        },
+        {
+          "kmr": "Me çend kulîçe danîn ser teyfikê.",
+          "ckb": "چەند کولیچەیەکمان خستە سەر قاپەکە.",
+          "en": "We put a few biscuits on the plate.",
+          "de": "Wir legten ein paar Kekse auf den Teller.",
+          "es": "Pusimos unas galletas en el plato.",
+          "fr": "Nous avons mis quelques gâteaux secs sur l’assiette.",
+          "nl": "We legden een paar koekjes op het bord.",
+          "tr": "Tabağa birkaç kurabiye koyduk.",
+          "ar": "وضعنا بعض الكليجة على الصحن.",
+          "fa": "چند کلوچه روی بشقاب گذاشتیم."
+        },
+        {
+          "kmr": "Îro teyfik dîsa hat, vê carê bi rîçal!",
+          "ckb": "ئەمڕۆ قاپەکە دیسان هاتەوە، ئەمجارە بە مرەباوە!",
+          "en": "Today the plate came back, this time with jam!",
+          "de": "Heute kam der Teller wieder, diesmal mit Marmelade!",
+          "es": "¡Hoy ha vuelto el plato, esta vez con mermelada!",
+          "fr": "Aujourd’hui, l’assiette est revenue, cette fois avec de la confiture !",
+          "nl": "Vandaag kwam het bord terug, deze keer met jam!",
+          "tr": "Bugün tabak yine geldi, bu sefer reçelle!",
+          "ar": "اليوم عاد الصحن من جديد، هذه المرة مع المربى!",
+          "fa": "امروز بشقاب دوباره برگشت، این بار با مربا!",
+          "orders": {
+            "kmr": [
+              "Teyfik îro dîsa hat, vê carê bi rîçal!"
+            ],
+            "ckb": [
+              "قاپەکە ئەمڕۆ دیسان هاتەوە، ئەمجارە بە مرەباوە!"
+            ]
+          }
+        }
+      ],
+      "words": [
+        {
+          "written": {
+            "kmr": "teyfikek",
+            "ckb": "قاپێک"
+          },
+          "ku": "teyfik",
+          "ckb": "قاپ",
+          "en": "plate",
+          "de": "Teller",
+          "es": "plato",
+          "fr": "assiette",
+          "nl": "bord",
+          "tr": "tabak",
+          "ar": "صحن",
+          "fa": "بشقاب"
+        },
+        {
+          "written": {
+            "kmr": "xulekan",
+            "ckb": "خولەکدا"
+          },
+          "ku": "xulek",
+          "ckb": "خولەک",
+          "en": "minute",
+          "de": "Minute",
+          "es": "minuto",
+          "fr": "minute",
+          "nl": "minuut",
+          "tr": "dakika",
+          "ar": "دقيقة",
+          "fa": "دقیقه"
+        },
+        {
+          "written": {
+            "kmr": "şûşt",
+            "ckb": "شوشت"
+          },
+          "ku": "şûştin",
+          "ckb": "شوشتن",
+          "en": "to wash",
+          "de": "waschen",
+          "es": "lavar",
+          "fr": "laver",
+          "nl": "wassen",
+          "tr": "yıkamak",
+          "ar": "غسل",
+          "fa": "شستن"
+        },
+        {
+          "written": {
+            "kmr": "vala",
+            "ckb": "بەتاڵی"
+          },
+          "ku": "vala",
+          "ckb": "بەتاڵ",
+          "en": "empty",
+          "de": "leer",
+          "es": "vacío",
+          "fr": "vide",
+          "nl": "leeg",
+          "tr": "boş",
+          "ar": "فارغ",
+          "fa": "خالی"
+        },
+        {
+          "written": {
+            "kmr": "kulîçe",
+            "ckb": "کولیچەیەکمان"
+          },
+          "ku": "kulîçe",
+          "ckb": "کولیچە",
+          "en": "kulîçe (a round festive biscuit)",
+          "de": "Kulîçe (rundes Festgebäck)",
+          "es": "kulîçe (galleta redonda de fiesta)",
+          "fr": "kulîçe (biscuit rond des fêtes)",
+          "nl": "kulîçe (rond feestkoekje)",
+          "tr": "kulîçe (yuvarlak bayram çöreği)",
+          "ar": "كليجة",
+          "fa": "کلوچه (شیرینی گرد جشن‌ها)"
+        },
+        {
+          "written": {
+            "kmr": "rîçal",
+            "ckb": "مرەباوە"
+          },
+          "ku": "rîçal",
+          "ckb": "مرەبا",
+          "en": "jam",
+          "de": "Marmelade",
+          "es": "mermelada",
+          "fr": "confiture",
+          "nl": "jam",
+          "tr": "reçel",
+          "ar": "مربى",
+          "fa": "مربا"
+        }
+      ]
+    },
+    {
+      "id": "midnight-in-the-kitchen",
+      "level": 4,
+      "title": {
+        "kmr": "Nîvê şevê li aşxaneyê",
+        "ckb": "نیوەشەو لە چێشتخانە"
+      },
+      "lines": [
+        {
+          "kmr": "Nîvê şevê ez şiyar bûm, ji ber ku birçî bûm.",
+          "ckb": "نیوەشەو بەخەبەر هاتم، چونکە برسیم بوو.",
+          "en": "I woke up in the middle of the night because I was hungry.",
+          "de": "Mitten in der Nacht wachte ich auf, weil ich Hunger hatte.",
+          "es": "Me desperté a medianoche porque tenía hambre.",
+          "fr": "Je me suis réveillé au milieu de la nuit parce que j’avais faim.",
+          "nl": "Midden in de nacht werd ik wakker, want ik had honger.",
+          "tr": "Gece yarısı uyandım, çünkü acıkmıştım.",
+          "ar": "استيقظت في منتصف الليل لأنني كنت جائعًا.",
+          "fa": "نیمه‌شب بیدار شدم، چون گرسنه بودم.",
+          "orders": {
+            "kmr": [
+              "Ez nîvê şevê şiyar bûm, ji ber ku birçî bûm."
+            ]
+          }
+        },
+        {
+          "kmr": "Ez bêdeng çûm aşxaneyê, da ku kes min nebihîze.",
+          "ckb": "بە بێدەنگی چوومە چێشتخانەکە، بۆ ئەوەی کەس گوێی لێم نەبێت.",
+          "en": "I went quietly to the kitchen so that nobody would hear me.",
+          "de": "Ich ging leise in die Küche, damit mich niemand hörte.",
+          "es": "Fui a la cocina en silencio para que nadie me oyera.",
+          "fr": "Je suis allé à la cuisine sans bruit pour que personne ne m’entende.",
+          "nl": "Ik ging stilletjes naar de keuken, zodat niemand me zou horen.",
+          "tr": "Kimse beni duymasın diye sessizce mutfağa gittim.",
+          "ar": "ذهبت إلى المطبخ بهدوء كي لا يسمعني أحد.",
+          "fa": "بی‌صدا به آشپزخانه رفتم تا کسی صدایم را نشنود."
+        },
+        {
+          "kmr": "Dema min derî vekir, sarinc vekirî bû.",
+          "ckb": "کە دەرگاکەم کردەوە، سەلاجەکە کراوە بوو.",
+          "en": "When I opened the door, the fridge was open.",
+          "de": "Als ich die Tür öffnete, stand der Kühlschrank offen.",
+          "es": "Cuando abrí la puerta, la nevera estaba abierta.",
+          "fr": "Quand j’ai ouvert la porte, le frigo était ouvert.",
+          "nl": "Toen ik de deur opendeed, stond de koelkast open.",
+          "tr": "Kapıyı açtığımda buzdolabı açıktı.",
+          "ar": "حين فتحت الباب، كانت الثلاجة مفتوحة.",
+          "fa": "وقتی در را باز کردم، یخچال باز بود."
+        },
+        {
+          "kmr": "Bavê min li wir bû û penîr dixwar!",
+          "ckb": "باوکم لەوێ بوو و پەنیری دەخوارد!",
+          "en": "My father was there, eating cheese!",
+          "de": "Mein Vater war da und aß Käse!",
+          "es": "¡Mi padre estaba allí comiendo queso!",
+          "fr": "Mon père était là et mangeait du fromage !",
+          "nl": "Mijn vader stond daar kaas te eten!",
+          "tr": "Babam oradaydı, peynir yiyordu!",
+          "ar": "كان أبي هناك يأكل الجبن!",
+          "fa": "پدرم آنجا بود و پنیر می‌خورد!",
+          "paragraph": true
+        },
+        {
+          "kmr": "Me li hev nêrî, lê kesî tiştek negot.",
+          "ckb": "سەیری یەکترمان کرد، بەڵام کەس هیچی نەوت.",
+          "en": "We looked at each other, but nobody said anything.",
+          "de": "Wir sahen uns an, aber keiner sagte etwas.",
+          "es": "Nos miramos, pero nadie dijo nada.",
+          "fr": "Nous nous sommes regardés, mais personne n’a rien dit.",
+          "nl": "We keken elkaar aan, maar niemand zei iets.",
+          "tr": "Birbirimize baktık ama kimse bir şey demedi.",
+          "ar": "نظر كل منا إلى الآخر، لكن أحدًا لم يقل شيئًا.",
+          "fa": "به هم نگاه کردیم، اما هیچ‌کس چیزی نگفت."
+        },
+        {
+          "kmr": "Paşê wî nîvê nanê xwe da min.",
+          "ckb": "پاشان نیوەی نانەکەی خۆی دایە من.",
+          "en": "Then he gave me half of his bread.",
+          "de": "Dann gab er mir die Hälfte von seinem Brot.",
+          "es": "Luego me dio la mitad de su pan.",
+          "fr": "Puis il m’a donné la moitié de son pain.",
+          "nl": "Toen gaf hij me de helft van zijn brood.",
+          "tr": "Sonra bana ekmeğinin yarısını verdi.",
+          "ar": "ثم أعطاني نصف خبزه.",
+          "fa": "بعد نصف نانش را به من داد.",
+          "alone": false
+        },
+        {
+          "kmr": "Heke diya min bipirse, me tiştek nedîtiye!",
+          "ckb": "ئەگەر دایکم بپرسێت، ئێمە هیچمان نەبینیوە!",
+          "en": "If my mother asks, we have not seen anything!",
+          "de": "Wenn meine Mutter fragt: Wir haben nichts gesehen!",
+          "es": "Si mi madre pregunta, ¡no hemos visto nada!",
+          "fr": "Si ma mère demande, nous n’avons rien vu !",
+          "nl": "Als mijn moeder ernaar vraagt, hebben we niets gezien!",
+          "tr": "Annem sorarsa biz hiçbir şey görmedik!",
+          "ar": "إذا سألتنا أمي، فنحن لم نر شيئًا!",
+          "fa": "اگر مادرم بپرسد، ما چیزی ندیده‌ایم!"
+        }
+      ],
+      "words": [
+        {
+          "written": {
+            "kmr": "birçî",
+            "ckb": "برسیم"
+          },
+          "ku": "birçî",
+          "ckb": "برسی",
+          "en": "hungry",
+          "de": "hungrig",
+          "es": "hambriento",
+          "fr": "affamé",
+          "nl": "hongerig",
+          "tr": "aç",
+          "ar": "جائع",
+          "fa": "گرسنه"
+        },
+        {
+          "written": {
+            "kmr": "bêdeng",
+            "ckb": "بێدەنگی"
+          },
+          "ku": "bêdeng",
+          "ckb": "بێدەنگ",
+          "en": "quiet",
+          "de": "leise",
+          "es": "silencioso",
+          "fr": "silencieux",
+          "nl": "stil",
+          "tr": "sessiz",
+          "ar": "هادئ",
+          "fa": "بی‌صدا"
+        },
+        {
+          "written": {
+            "kmr": "aşxaneyê",
+            "ckb": "چێشتخانەکە"
+          },
+          "ku": "aşxane",
+          "ckb": "چێشتخانە",
+          "en": "kitchen",
+          "de": "Küche",
+          "es": "cocina",
+          "fr": "cuisine",
+          "nl": "keuken",
+          "tr": "mutfak",
+          "ar": "مطبخ",
+          "fa": "آشپزخانه"
+        },
+        {
+          "written": {
+            "kmr": "sarinc",
+            "ckb": "سەلاجەکە"
+          },
+          "ku": "sarinc",
+          "ckb": "سەلاجە",
+          "en": "fridge",
+          "de": "Kühlschrank",
+          "es": "nevera",
+          "fr": "réfrigérateur",
+          "nl": "koelkast",
+          "tr": "buzdolabı",
+          "ar": "ثلاجة",
+          "fa": "یخچال"
+        },
+        {
+          "written": {
+            "kmr": "penîr",
+            "ckb": "پەنیری"
+          },
+          "ku": "penîr",
+          "ckb": "پەنیر",
+          "en": "cheese",
+          "de": "Käse",
+          "es": "queso",
+          "fr": "fromage",
+          "nl": "kaas",
+          "tr": "peynir",
+          "ar": "جبن",
+          "fa": "پنیر"
+        },
+        {
+          "written": {
+            "kmr": "nîvê",
+            "ckb": "نیوەی"
+          },
+          "ku": "nîv",
+          "ckb": "نیوە",
+          "en": "half",
+          "de": "Hälfte",
+          "es": "mitad",
+          "fr": "moitié",
+          "nl": "helft",
+          "tr": "yarı",
+          "ar": "نصف",
+          "fa": "نصف"
+        }
+      ]
+    },
+    {
+      "id": "the-last-piece-of-cake",
+      "level": 4,
+      "title": {
+        "kmr": "Parçeya dawî ya kêkê",
+        "ckb": "دوا پارچەی کێکەکە"
+      },
+      "lines": [
+        {
+          "kmr": "Li ser maseyê tenê parçeyek kêk mabû.",
+          "ckb": "لەسەر مێزەکە تەنیا پارچەیەک کێک مابوو.",
+          "en": "Only one piece of cake was left on the table.",
+          "de": "Auf dem Tisch war nur noch ein Stück Kuchen übrig.",
+          "es": "En la mesa solo quedaba un trozo de pastel.",
+          "fr": "Il ne restait qu’un morceau de gâteau sur la table.",
+          "nl": "Er was nog maar één stuk taart over op tafel.",
+          "tr": "Masada sadece bir dilim kek kalmıştı.",
+          "ar": "لم تبق على الطاولة سوى قطعة كعك واحدة.",
+          "fa": "روی میز فقط یک تکه کیک مانده بود.",
+          "orders": {
+            "kmr": [
+              "Tenê parçeyek kêk li ser maseyê mabû."
+            ],
+            "ckb": [
+              "تەنیا پارچەیەک کێک لەسەر مێزەکە مابوو."
+            ]
+          }
+        },
+        {
+          "kmr": "Hem min hem jî birayê min kêk dixwest.",
+          "ckb": "هەم من و هەم براکەم کێکەکەمان دەویست.",
+          "en": "Both my brother and I wanted the cake.",
+          "de": "Mein Bruder und ich wollten beide den Kuchen.",
+          "es": "Tanto mi hermano como yo queríamos el pastel.",
+          "fr": "Mon frère et moi voulions tous les deux le gâteau.",
+          "nl": "Mijn broer en ik wilden allebei de taart.",
+          "tr": "Keki hem ben hem de kardeşim istiyorduk.",
+          "ar": "كنت أنا وأخي نريد الكعكة.",
+          "fa": "هم من و هم برادرم کیک را می‌خواستیم."
+        },
+        {
+          "kmr": "Diya min got bila yek bibire û yê din hilbijêre.",
+          "ckb": "دایکم وتی با یەکێک بیبڕێت و ئەوی تر هەڵبژێرێت.",
+          "en": "My mother said that one should cut and the other should choose.",
+          "de": "Meine Mutter sagte, einer solle teilen und der andere aussuchen.",
+          "es": "Mi madre dijo que uno cortara y que el otro eligiera.",
+          "fr": "Ma mère a dit que l’un devait couper et l’autre choisir.",
+          "nl": "Mijn moeder zei dat de een moest snijden en de ander mocht kiezen.",
+          "tr": "Annem birimizin kesmesini, diğerimizin seçmesini söyledi.",
+          "ar": "قالت أمي: ليقطع أحدكما وليختر الآخر.",
+          "fa": "مادرم گفت یکی ببرد و دیگری انتخاب کند."
+        },
+        {
+          "kmr": "Berî ku birayê min kêk bibire, ew pênc xulekan hizirî.",
+          "ckb": "پێش ئەوەی براکەم کێکەکە ببڕێت، پێنج خولەک بیری کردەوە.",
+          "en": "Before my brother cut the cake, he thought for five minutes.",
+          "de": "Bevor mein Bruder den Kuchen teilte, überlegte er fünf Minuten.",
+          "es": "Antes de cortar el pastel, mi hermano pensó cinco minutos.",
+          "fr": "Avant de couper le gâteau, mon frère a réfléchi cinq minutes.",
+          "nl": "Voordat mijn broer de taart sneed, dacht hij vijf minuten na.",
+          "tr": "Kardeşim keki kesmeden önce beş dakika düşündü.",
+          "ar": "قبل أن يقطع أخي الكعكة، فكر خمس دقائق.",
+          "fa": "برادرم پیش از آنکه کیک را ببرد، پنج دقیقه فکر کرد.",
+          "paragraph": true
+        },
+        {
+          "kmr": "Herdu parçe tam wek hev bûn.",
+          "ckb": "هەردوو پارچەکە ڕێک وەک یەک بوون.",
+          "en": "Both pieces were exactly the same.",
+          "de": "Beide Stücke waren genau gleich.",
+          "es": "Los dos trozos eran exactamente iguales.",
+          "fr": "Les deux morceaux étaient exactement pareils.",
+          "nl": "De twee stukken waren precies even groot.",
+          "tr": "İki parça da tıpatıp aynıydı.",
+          "ar": "كانت القطعتان متساويتين تمامًا.",
+          "fa": "هر دو تکه دقیقاً مثل هم بودند."
+        },
+        {
+          "kmr": "Min yek hilbijart, lê wî hîn li ya min dinêrî!",
+          "ckb": "من یەکێکیانم هەڵبژارد، بەڵام ئەو هێشتا سەیری هی منی دەکرد!",
+          "en": "I chose one, but he was still looking at mine!",
+          "de": "Ich suchte mir eins aus, aber er schaute immer noch auf meins!",
+          "es": "Yo elegí uno, ¡pero él seguía mirando el mío!",
+          "fr": "J’en ai choisi un, mais il regardait encore le mien !",
+          "nl": "Ik koos er een, maar hij keek nog steeds naar het mijne!",
+          "tr": "Birini seçtim ama o hâlâ benimkine bakıyordu!",
+          "ar": "اخترت واحدة، لكنه ظل ينظر إلى قطعتي!",
+          "fa": "یکی را انتخاب کردم، اما او هنوز به مال من نگاه می‌کرد!",
+          "alone": false
+        }
+      ],
+      "words": [
+        {
+          "written": {
+            "kmr": "maseyê",
+            "ckb": "مێزەکە"
+          },
+          "ku": "mase",
+          "ckb": "مێز",
+          "en": "table",
+          "de": "Tisch",
+          "es": "mesa",
+          "fr": "table",
+          "nl": "tafel",
+          "tr": "masa",
+          "ar": "طاولة",
+          "fa": "میز"
+        },
+        {
+          "written": {
+            "kmr": "parçeyek",
+            "ckb": "پارچەیەک"
+          },
+          "ku": "parçe",
+          "ckb": "پارچە",
+          "en": "piece",
+          "de": "Stück",
+          "es": "trozo",
+          "fr": "morceau",
+          "nl": "stuk",
+          "tr": "parça",
+          "ar": "قطعة",
+          "fa": "تکه"
+        },
+        {
+          "written": {
+            "kmr": "kêk",
+            "ckb": "کێک"
+          },
+          "ku": "kêk",
+          "ckb": "کێک",
+          "en": "cake",
+          "de": "Kuchen",
+          "es": "pastel",
+          "fr": "gâteau",
+          "nl": "taart",
+          "tr": "kek",
+          "ar": "كعكة",
+          "fa": "کیک"
+        },
+        {
+          "written": {
+            "kmr": "xulekan",
+            "ckb": "خولەک"
+          },
+          "ku": "xulek",
+          "ckb": "خولەک",
+          "en": "minute",
+          "de": "Minute",
+          "es": "minuto",
+          "fr": "minute",
+          "nl": "minuut",
+          "tr": "dakika",
+          "ar": "دقيقة",
+          "fa": "دقیقه"
+        },
+        {
+          "written": {
+            "kmr": "hizirî",
+            "ckb": "بیری"
+          },
+          "ku": "hizirîn",
+          "ckb": "بیرکردنەوە",
+          "en": "to think",
+          "de": "nachdenken",
+          "es": "pensar",
+          "fr": "réfléchir",
+          "nl": "nadenken",
+          "tr": "düşünmek",
+          "ar": "فكر",
+          "fa": "فکر کردن"
+        },
+        {
+          "written": {
+            "kmr": "hilbijart",
+            "ckb": "هەڵبژارد"
+          },
+          "ku": "hilbijartin",
+          "ckb": "هەڵبژاردن",
+          "en": "to choose",
+          "de": "auswählen",
+          "es": "elegir",
+          "fr": "choisir",
+          "nl": "kiezen",
+          "tr": "seçmek",
+          "ar": "اختار",
+          "fa": "انتخاب کردن"
+        }
+      ]
+    },
+    {
+      "id": "the-wobbly-chair",
+      "level": 4,
+      "title": {
+        "kmr": "Kursiya nizm",
+        "ckb": "کورسییە نزمەکە"
+      },
+      "lines": [
+        {
+          "kmr": "Kursî dihejiya, ji ber ku lingekî wê dirêjtir bû.",
+          "ckb": "کورسییەکە لەق بوو، چونکە قاچێکی درێژتر بوو.",
+          "en": "The chair wobbled because one of its legs was longer.",
+          "de": "Der Stuhl wackelte, weil eins seiner Beine länger war.",
+          "es": "La silla cojeaba porque una de sus patas era más larga.",
+          "fr": "La chaise était bancale parce qu’un de ses pieds était plus long.",
+          "nl": "De stoel wiebelde, want één poot was langer.",
+          "tr": "Sandalye sallanıyordu, çünkü bir ayağı daha uzundu.",
+          "ar": "كان الكرسي يهتز لأن إحدى أرجله كانت أطول.",
+          "fa": "صندلی لق می‌زد، چون یکی از پایه‌هایش بلندتر بود."
+        },
+        {
+          "kmr": "Bapîrê min mişar anî û ew ling hinekî kin kir.",
+          "ckb": "باپیرم مشارێکی هێنا و ئەو قاچەی کەمێک کورت کردەوە.",
+          "en": "My grandfather brought a saw and shortened that leg a little.",
+          "de": "Mein Großvater holte eine Säge und kürzte das Bein ein wenig.",
+          "es": "Mi abuelo trajo una sierra y acortó un poco esa pata.",
+          "fr": "Papi a apporté une scie et a raccourci un peu ce pied.",
+          "nl": "Mijn opa haalde een zaag en maakte die poot wat korter.",
+          "tr": "Dedem testere getirdi ve o ayağı biraz kısalttı.",
+          "ar": "أحضر جدي منشارًا وقصّر تلك الرجل قليلًا.",
+          "fa": "پدربزرگم اره آورد و آن پایه را کمی کوتاه کرد."
+        },
+        {
+          "kmr": "Vê carê lingekî din dirêjtir bû!",
+          "ckb": "ئەمجارە قاچێکی تر درێژتر بوو!",
+          "en": "This time another leg was longer!",
+          "de": "Diesmal war ein anderes Bein länger!",
+          "es": "¡Esta vez era otra pata la más larga!",
+          "fr": "Cette fois, c’est un autre pied qui était plus long !",
+          "nl": "Deze keer was een andere poot langer!",
+          "tr": "Bu sefer başka bir ayak daha uzundu!",
+          "ar": "هذه المرة كانت رجل أخرى أطول!",
+          "fa": "این بار یک پایهٔ دیگر بلندتر بود!"
+        },
+        {
+          "kmr": "Bapîrê min dîsa birî, lê kursî hîn jî dihejiya.",
+          "ckb": "باپیرم دیسان بڕی، بەڵام کورسییەکە هەر لەق بوو.",
+          "en": "My grandfather sawed again, but the chair still wobbled.",
+          "de": "Mein Großvater sägte wieder, aber der Stuhl wackelte immer noch.",
+          "es": "Mi abuelo volvió a serrar, pero la silla seguía cojeando.",
+          "fr": "Papi a encore scié, mais la chaise était toujours bancale.",
+          "nl": "Mijn opa zaagde weer, maar de stoel wiebelde nog steeds.",
+          "tr": "Dedem yine kesti ama sandalye hâlâ sallanıyordu.",
+          "ar": "نشرها جدي مرة أخرى، لكن الكرسي ظل يهتز.",
+          "fa": "پدربزرگم دوباره اره کرد، اما صندلی هنوز لق می‌زد."
+        },
+        {
+          "kmr": "Êvarê kursî êdî nedihejiya, lê gelek nizm bû.",
+          "ckb": "ئێوارە کورسییەکە چیتر لەق نەبوو، بەڵام زۆر نزم بوو.",
+          "en": "In the evening the chair no longer wobbled, but it was very low.",
+          "de": "Am Abend wackelte der Stuhl nicht mehr, aber er war sehr niedrig.",
+          "es": "Por la noche la silla ya no cojeaba, pero era muy baja.",
+          "fr": "Le soir, la chaise n’était plus bancale, mais elle était très basse.",
+          "nl": "’s Avonds wiebelde de stoel niet meer, maar hij was heel laag.",
+          "tr": "Akşam sandalye artık sallanmıyordu ama çok alçaktı.",
+          "ar": "في المساء لم يعد الكرسي يهتز، لكنه صار منخفضًا جدًا.",
+          "fa": "عصر صندلی دیگر لق نمی‌زد، اما خیلی کوتاه بود.",
+          "orders": {
+            "kmr": [
+              "Kursî êvarê êdî nedihejiya, lê gelek nizm bû."
+            ],
+            "ckb": [
+              "کورسییەکە ئێوارە چیتر لەق نەبوو، بەڵام زۆر نزم بوو."
+            ]
+          },
+          "paragraph": true
+        },
+        {
+          "kmr": "Gelo kî dikare li ser kursiyeke wisa rûne?",
+          "ckb": "کێ دەتوانێت لەسەر کورسییەکی وا دابنیشێت؟",
+          "en": "Who can sit on a chair like that?",
+          "de": "Wer kann auf so einem Stuhl sitzen?",
+          "es": "¿Quién puede sentarse en una silla así?",
+          "fr": "Qui peut s’asseoir sur une chaise pareille ?",
+          "nl": "Wie kan er op zo’n stoel zitten?",
+          "tr": "Böyle bir sandalyeye kim oturabilir acaba?",
+          "ar": "من يستطيع الجلوس على كرسي كهذا؟",
+          "fa": "چه کسی می‌تواند روی چنین صندلی‌ای بنشیند؟"
+        },
+        {
+          "kmr": "Xwişka min a sê salî ji dilxweşiyê li çepikan xist!",
+          "ckb": "خوشکە سێ ساڵەکەم لە خۆشیدا چەپڵەی لێدا!",
+          "en": "My three-year-old sister clapped for joy!",
+          "de": "Meine dreijährige Schwester klatschte vor Freude!",
+          "es": "¡Mi hermana de tres años aplaudió de alegría!",
+          "fr": "Ma sœur de trois ans a applaudi de joie !",
+          "nl": "Mijn zusje van drie klapte van blijdschap!",
+          "tr": "Üç yaşındaki kız kardeşim sevinçten el çırptı!",
+          "ar": "صفقت أختي ذات السنوات الثلاث من الفرح!",
+          "fa": "خواهر سه‌ساله‌ام از خوشحالی دست زد!"
+        }
+      ],
+      "words": [
+        {
+          "written": {
+            "kmr": "kursî",
+            "ckb": "کورسییەکە"
+          },
+          "ku": "kursî",
+          "ckb": "کورسی",
+          "en": "chair",
+          "de": "Stuhl",
+          "es": "silla",
+          "fr": "chaise",
+          "nl": "stoel",
+          "tr": "sandalye",
+          "ar": "كرسي",
+          "fa": "صندلی"
+        },
+        {
+          "written": {
+            "kmr": "dirêjtir",
+            "ckb": "درێژتر"
+          },
+          "ku": "dirêj",
+          "ckb": "درێژ",
+          "en": "long",
+          "de": "lang",
+          "es": "largo",
+          "fr": "long",
+          "nl": "lang",
+          "tr": "uzun",
+          "ar": "طويل",
+          "fa": "بلند"
+        },
+        {
+          "written": {
+            "kmr": "mişar",
+            "ckb": "مشارێکی"
+          },
+          "ku": "mişar",
+          "ckb": "مشار",
+          "en": "saw",
+          "de": "Säge",
+          "es": "sierra",
+          "fr": "scie",
+          "nl": "zaag",
+          "tr": "testere",
+          "ar": "منشار",
+          "fa": "اره"
+        },
+        {
+          "written": {
+            "kmr": "kin",
+            "ckb": "کورت"
+          },
+          "ku": "kin",
+          "ckb": "کورت",
+          "en": "short",
+          "de": "kurz",
+          "es": "corto",
+          "fr": "court",
+          "nl": "kort",
+          "tr": "kısa",
+          "ar": "قصير",
+          "fa": "کوتاه"
+        },
+        {
+          "written": {
+            "kmr": "nizm",
+            "ckb": "نزم"
+          },
+          "ku": "nizm",
+          "ckb": "نزم",
+          "en": "low",
+          "de": "niedrig",
+          "es": "bajo",
+          "fr": "bas",
+          "nl": "laag",
+          "tr": "alçak",
+          "ar": "منخفض",
+          "fa": "کوتاه"
+        },
+        {
+          "written": {
+            "kmr": "çepikan",
+            "ckb": "چەپڵەی"
+          },
+          "ku": "çepik",
+          "ckb": "چەپڵە",
+          "en": "clapping",
+          "de": "Klatschen",
+          "es": "palmas",
+          "fr": "applaudissements",
+          "nl": "geklap",
+          "tr": "alkış",
+          "ar": "تصفيق",
+          "fa": "دست زدن"
+        }
+      ]
+    },
+    {
+      "id": "how-much-is-a-little",
+      "level": 4,
+      "title": {
+        "kmr": "Hinek çiqas e?",
+        "ckb": "کەمێک چەندە؟"
+      },
+      "lines": [
+        {
+          "kmr": "Ez dixwazim fêrî şorbeya dapîra xwe bibim.",
+          "ckb": "دەمەوێت فێری شۆرباکەی داپیرەم بم.",
+          "en": "I want to learn how to make my grandmother’s soup.",
+          "de": "Ich möchte die Suppe meiner Großmutter kochen lernen.",
+          "es": "Quiero aprender a hacer la sopa de mi abuela.",
+          "fr": "Je veux apprendre à faire la soupe de ma grand-mère.",
+          "nl": "Ik wil de soep van mijn oma leren maken.",
+          "tr": "Büyükannemin çorbasını yapmayı öğrenmek istiyorum.",
+          "ar": "أريد أن أتعلم إعداد حساء جدتي.",
+          "fa": "می‌خواهم درست کردن سوپ مادربزرگم را یاد بگیرم."
+        },
+        {
+          "kmr": "Dapîr dibêje ku divê ez hinek xwê bikim şorbeyê.",
+          "ckb": "داپیرەم دەڵێت دەبێت کەمێک خوێ بکەمە ناوی.",
+          "en": "Grandma says that I should put in a little salt.",
+          "de": "Oma sagt, da muss ein wenig Salz hinein.",
+          "es": "La abuela dice que hay que echarle un poco de sal.",
+          "fr": "Mamie dit qu’il faut y mettre un peu de sel.",
+          "nl": "Oma zegt dat ik er een beetje zout in moet doen.",
+          "tr": "Büyükannem içine biraz tuz atmam gerektiğini söylüyor.",
+          "ar": "تقول جدتي إن عليّ أن أضيف قليلًا من الملح.",
+          "fa": "مادربزرگم می‌گوید باید کمی نمک در آن بریزم."
+        },
+        {
+          "kmr": "Dema ez dipirsim hinek çiqas e, dapîr dikene.",
+          "ckb": "کە دەپرسم کەمێک چەندە، داپیرەم پێدەکەنێت.",
+          "en": "When I ask how much a little is, Grandma laughs.",
+          "de": "Wenn ich frage, wie viel ein wenig ist, lacht Oma.",
+          "es": "Cuando pregunto cuánto es un poco, la abuela se ríe.",
+          "fr": "Quand je demande combien fait un peu, mamie rit.",
+          "nl": "Als ik vraag hoeveel een beetje is, lacht oma.",
+          "tr": "Birazın ne kadar olduğunu sorunca büyükannem gülüyor.",
+          "ar": "حين أسأل كم هو القليل، تضحك جدتي.",
+          "fa": "وقتی می‌پرسم کمی یعنی چقدر، مادربزرگم می‌خندد."
+        },
+        {
+          "kmr": "Dapîra min teraziyê bi kar nayne.",
+          "ckb": "داپیرەم تەرازوو بەکار ناهێنێت.",
+          "en": "My grandmother does not use scales.",
+          "de": "Oma benutzt keine Waage.",
+          "es": "Mi abuela no usa balanza.",
+          "fr": "Mamie n’utilise pas de balance.",
+          "nl": "Mijn oma gebruikt geen weegschaal.",
+          "tr": "Büyükannem terazi kullanmaz.",
+          "ar": "جدتي لا تستعمل الميزان.",
+          "fa": "مادربزرگم ترازو به کار نمی‌برد."
+        },
+        {
+          "kmr": "Destên wê terazî ne.",
+          "ckb": "دەستەکانی تەرازوون.",
+          "en": "Her hands are the scales.",
+          "de": "Ihre Hände sind die Waage.",
+          "es": "Sus manos son la balanza.",
+          "fr": "Ses mains sont la balance.",
+          "nl": "Haar handen zijn de weegschaal.",
+          "tr": "Onun terazisi elleridir.",
+          "ar": "يداها هما الميزان.",
+          "fa": "دست‌هایش ترازو هستند.",
+          "alone": false
+        },
+        {
+          "kmr": "Duh min bi tenê şorbe çêkir, lê ew bêtam bû.",
+          "ckb": "دوێنێ بە تەنیا شۆربام دروست کرد، بەڵام بێتام بوو.",
+          "en": "Yesterday I made the soup by myself, but it was tasteless.",
+          "de": "Gestern kochte ich die Suppe allein, aber sie war fad.",
+          "es": "Ayer hice la sopa yo solo, pero no sabía a nada.",
+          "fr": "Hier, j’ai fait la soupe tout seul, mais elle était fade.",
+          "nl": "Gisteren maakte ik de soep alleen, maar hij smaakte nergens naar.",
+          "tr": "Dün çorbayı tek başıma yaptım ama tatsızdı.",
+          "ar": "أمس أعددت الحساء وحدي، لكنه كان بلا طعم.",
+          "fa": "دیروز تنهایی سوپ درست کردم، اما بی‌مزه بود.",
+          "orders": {
+            "kmr": [
+              "Min duh bi tenê şorbe çêkir, lê ew bêtam bû."
+            ]
+          },
+          "paragraph": true
+        },
+        {
+          "kmr": "Dapîra min hinek xwê kir navê, û şorbe xweş bû.",
+          "ckb": "داپیرەم کەمێک خوێی کردە ناوی و شۆرباکە خۆش بوو.",
+          "en": "My grandmother put in a little salt, and the soup was delicious.",
+          "de": "Oma tat ein wenig Salz hinein, und die Suppe schmeckte gut.",
+          "es": "Mi abuela le echó un poco de sal y la sopa quedó rica.",
+          "fr": "Mamie y a mis un peu de sel, et la soupe est devenue bonne.",
+          "nl": "Mijn oma deed er een beetje zout in, en de soep werd lekker.",
+          "tr": "Büyükannem içine biraz tuz attı ve çorba güzel oldu.",
+          "ar": "أضافت جدتي قليلًا من الملح فصار الحساء لذيذًا.",
+          "fa": "مادربزرگم کمی نمک در آن ریخت و سوپ خوشمزه شد."
+        },
+        {
+          "kmr": "Min baş nêrî, lê hîn jî nizanim hinek çiqas e!",
+          "ckb": "باش سەیرم کرد، بەڵام هێشتا نازانم کەمێک چەندە!",
+          "en": "I watched closely, but I still do not know how much a little is!",
+          "de": "Ich habe gut hingeschaut, aber ich weiß immer noch nicht, wie viel ein wenig ist!",
+          "es": "Me fijé bien, ¡pero todavía no sé cuánto es un poco!",
+          "fr": "J’ai bien regardé, mais je ne sais toujours pas combien fait un peu !",
+          "nl": "Ik keek goed, maar ik weet nog steeds niet hoeveel een beetje is!",
+          "tr": "İyice baktım ama birazın ne kadar olduğunu hâlâ bilmiyorum!",
+          "ar": "راقبت جيدًا، لكنني ما زلت لا أعرف كم هو القليل!",
+          "fa": "خوب نگاه کردم، اما هنوز نمی‌دانم کمی یعنی چقدر!"
+        }
+      ],
+      "words": [
+        {
+          "written": {
+            "kmr": "şorbeya",
+            "ckb": "شۆرباکەی"
+          },
+          "ku": "şorbe",
+          "ckb": "شۆربا",
+          "en": "soup",
+          "de": "Suppe",
+          "es": "sopa",
+          "fr": "soupe",
+          "nl": "soep",
+          "tr": "çorba",
+          "ar": "حساء",
+          "fa": "سوپ"
+        },
+        {
+          "written": {
+            "kmr": "xwê",
+            "ckb": "خوێ"
+          },
+          "ku": "xwê",
+          "ckb": "خوێ",
+          "en": "salt",
+          "de": "Salz",
+          "es": "sal",
+          "fr": "sel",
+          "nl": "zout",
+          "tr": "tuz",
+          "ar": "ملح",
+          "fa": "نمک"
+        },
+        {
+          "written": {
+            "kmr": "dikene",
+            "ckb": "پێدەکەنێت"
+          },
+          "ku": "kenîn",
+          "ckb": "پێکەنین",
+          "en": "to laugh",
+          "de": "lachen",
+          "es": "reír",
+          "fr": "rire",
+          "nl": "lachen",
+          "tr": "gülmek",
+          "ar": "ضحك",
+          "fa": "خندیدن"
+        },
+        {
+          "written": {
+            "kmr": "terazî",
+            "ckb": "تەرازوو"
+          },
+          "ku": "terazî",
+          "ckb": "تەرازوو",
+          "en": "scales",
+          "de": "Waage",
+          "es": "balanza",
+          "fr": "balance",
+          "nl": "weegschaal",
+          "tr": "terazi",
+          "ar": "ميزان",
+          "fa": "ترازو"
+        },
+        {
+          "written": {
+            "kmr": "Destên",
+            "ckb": "دەستەکانی"
+          },
+          "ku": "dest",
+          "ckb": "دەست",
+          "en": "hand",
+          "de": "Hand",
+          "es": "mano",
+          "fr": "main",
+          "nl": "hand",
+          "tr": "el",
+          "ar": "يد",
+          "fa": "دست"
+        },
+        {
+          "written": {
+            "kmr": "bêtam",
+            "ckb": "بێتام"
+          },
+          "ku": "bêtam",
+          "ckb": "بێتام",
+          "en": "tasteless",
+          "de": "fad",
+          "es": "insípido",
+          "fr": "sans goût",
+          "nl": "smakeloos",
+          "tr": "tatsız",
+          "ar": "بلا طعم",
+          "fa": "بی‌مزه"
+        }
+      ]
+    },
+    {
+      "id": "the-evening-without-light",
+      "level": 5,
+      "title": {
+        "kmr": "Êvara bê ronahî",
+        "ckb": "ئێوارەی بێ ڕووناکی"
+      },
+      "lines": [
+        {
+          "kmr": "Dema me şîv dixwar, ji nişka ve elektrîk çû.",
+          "ckb": "کە نانی ئێوارەمان دەخوارد، لەناکاو کارەبا بڕا.",
+          "en": "We were eating dinner when suddenly the power went off.",
+          "de": "Beim Abendessen fiel plötzlich der Strom aus.",
+          "es": "Mientras cenábamos, de repente se fue la luz.",
+          "fr": "Pendant le dîner, le courant a soudain été coupé.",
+          "nl": "Tijdens het eten viel plotseling de stroom uit.",
+          "tr": "Akşam yemeği yerken birden elektrik kesildi.",
+          "ar": "بينما كنا نتناول العشاء، انقطعت الكهرباء فجأة.",
+          "fa": "وقتی شام می‌خوردیم، ناگهان برق رفت."
+        },
+        {
+          "kmr": "Televizyon bêdeng bû û mal tarî bû.",
+          "ckb": "تەلەفزیۆنەکە بێدەنگ بوو و ماڵەکە تاریک بوو.",
+          "en": "The television fell silent and the house went dark.",
+          "de": "Der Fernseher verstummte, das Haus war dunkel.",
+          "es": "La televisión se calló y la casa se quedó a oscuras.",
+          "fr": "La télé s’est tue et la maison s’est assombrie.",
+          "nl": "De tv viel stil en het huis werd donker.",
+          "tr": "Televizyon sustu ve ev karanlıkta kaldı.",
+          "ar": "سكت التلفاز وأظلم البيت.",
+          "fa": "تلویزیون ساکت شد و خانه تاریک شد."
+        },
+        {
+          "kmr": "Bapîrê min fanosa kevn anî û danî ser maseyê.",
+          "ckb": "باپیرم فانۆسە کۆنەکەی هێنا و لەسەر مێزەکە داینا.",
+          "en": "Grandpa brought the old lantern and put it on the table.",
+          "de": "Opa holte die alte Laterne und stellte sie auf den Tisch.",
+          "es": "Mi abuelo trajo el viejo farol y lo puso en la mesa.",
+          "fr": "Papi a posé la vieille lanterne sur la table.",
+          "nl": "Opa haalde de oude lantaarn en zette hem op tafel.",
+          "tr": "Dedem eski feneri getirip masanın üstüne koydu.",
+          "ar": "أحضر جدي الفانوس القديم ووضعه على الطاولة.",
+          "fa": "پدربزرگم فانوس قدیمی را آورد و روی میز گذاشت."
+        },
+        {
+          "kmr": "Em hemû li dora fanosê kom bûn.",
+          "ckb": "هەموومان لە دەوری فانۆسەکە کۆ بووینەوە.",
+          "en": "We all gathered around the lantern.",
+          "de": "Wir setzten uns alle um die Laterne.",
+          "es": "Todos nos reunimos alrededor del farol.",
+          "fr": "Nous étions tous autour de la lanterne.",
+          "nl": "We gingen allemaal om de lantaarn heen zitten.",
+          "tr": "Hepimiz fenerin etrafında toplandık.",
+          "ar": "اجتمعنا كلنا حول الفانوس.",
+          "fa": "همه دور فانوس جمع شدیم.",
+          "paragraph": true
+        },
+        {
+          "kmr": "Birayê min bi destên xwe siya kevokekê çêkir.",
+          "ckb": "براکەم بە دەستەکانی سێبەری کۆترێکی دروست کرد.",
+          "en": "My brother made a dove’s shadow with his hands.",
+          "de": "Mein Bruder machte mit den Händen eine Schattentaube.",
+          "es": "Mi hermano hizo la sombra de una paloma con las manos.",
+          "fr": "Mon frère a fait l’ombre d’une colombe avec ses mains.",
+          "nl": "Mijn broer maakte met zijn handen de schaduw van een duif.",
+          "tr": "Kardeşim elleriyle bir güvercin gölgesi yaptı.",
+          "ar": "صنع أخي بيديه ظل حمامة.",
+          "fa": "برادرم با دست‌هایش سایهٔ یک کبوتر درست کرد."
+        },
+        {
+          "kmr": "Dapîra min çîrokek got ku me qet nebihîstibû.",
+          "ckb": "داپیرەم چیرۆکێکی گێڕایەوە کە هەرگیز نەمانبیستبوو.",
+          "en": "Grandma told a story that we had never heard.",
+          "de": "Oma erzählte eine Geschichte, die wir noch nie gehört hatten.",
+          "es": "Mi abuela contó un cuento que nunca habíamos oído.",
+          "fr": "Mamie a raconté une histoire que nous ne connaissions pas.",
+          "nl": "Oma vertelde een verhaal dat we nog nooit hadden gehoord.",
+          "tr": "Büyükannem hiç duymadığımız bir hikâye anlattı.",
+          "ar": "حكت جدتي حكاية لم نسمعها من قبل قط.",
+          "fa": "مادربزرگم قصه‌ای گفت که هرگز نشنیده بودیم."
+        },
+        {
+          "kmr": "Dema elektrîk dîsa hat, kesî nexwest rabe.",
+          "ckb": "کە کارەبا هاتەوە، کەس نەیویست هەستێت.",
+          "en": "When the power came back, nobody wanted to get up.",
+          "de": "Als der Strom wiederkam, wollte niemand aufstehen.",
+          "es": "Cuando volvió la luz, nadie quiso levantarse.",
+          "fr": "Quand le courant est revenu, personne n’a voulu se lever.",
+          "nl": "Toen de stroom terugkwam, wilde niemand opstaan.",
+          "tr": "Elektrik geri gelince kimse kalkmak istemedi.",
+          "ar": "حين عادت الكهرباء، لم يرد أحد أن ينهض.",
+          "fa": "وقتی برق آمد، هیچ‌کس نخواست بلند شود.",
+          "paragraph": true
+        },
+        {
+          "kmr": "Gelo dê elektrîk sibe êvarê jî biçe?",
+          "ckb": "ئایا سبەینێ ئێوارەش کارەبا دەبڕێت؟",
+          "en": "Will the power go off tomorrow evening too?",
+          "de": "Ob der Strom morgen Abend wieder ausfällt?",
+          "es": "¿Se irá la luz mañana por la noche también?",
+          "fr": "Y aura-t-il encore une coupure demain soir ?",
+          "nl": "Zou de stroom morgenavond weer uitvallen?",
+          "tr": "Acaba yarın akşam da elektrik kesilir mi?",
+          "ar": "هل ستنقطع الكهرباء مساء غد أيضًا؟",
+          "fa": "آیا فردا شب هم برق می‌رود؟",
+          "orders": {
+            "kmr": [
+              "Gelo sibe êvarê jî dê elektrîk biçe?"
+            ],
+            "ckb": [
+              "ئایا کارەبا سبەینێ ئێوارەش دەبڕێت؟"
+            ]
+          }
+        }
+      ],
+      "words": [
+        {
+          "written": {
+            "kmr": "elektrîk",
+            "ckb": "کارەبا"
+          },
+          "ku": "elektrîk",
+          "ckb": "کارەبا",
+          "en": "electricity",
+          "de": "Strom",
+          "es": "electricidad",
+          "fr": "électricité",
+          "nl": "stroom",
+          "tr": "elektrik",
+          "ar": "كهرباء",
+          "fa": "برق"
+        },
+        {
+          "written": {
+            "kmr": "tarî",
+            "ckb": "تاریک"
+          },
+          "ku": "tarî",
+          "ckb": "تاریک",
+          "en": "dark",
+          "de": "dunkel",
+          "es": "oscuro",
+          "fr": "sombre",
+          "nl": "donker",
+          "tr": "karanlık",
+          "ar": "مظلم",
+          "fa": "تاریک"
+        },
+        {
+          "written": {
+            "kmr": "fanosa",
+            "ckb": "فانۆسە"
+          },
+          "ku": "fanos",
+          "ckb": "فانۆس",
+          "en": "lantern",
+          "de": "Laterne",
+          "es": "farol",
+          "fr": "lanterne",
+          "nl": "lantaarn",
+          "tr": "fener",
+          "ar": "فانوس",
+          "fa": "فانوس"
+        },
+        {
+          "written": {
+            "kmr": "siya",
+            "ckb": "سێبەری"
+          },
+          "ku": "sî",
+          "ckb": "سێبەر",
+          "en": "shadow",
+          "de": "Schatten",
+          "es": "sombra",
+          "fr": "ombre",
+          "nl": "schaduw",
+          "tr": "gölge",
+          "ar": "ظل",
+          "fa": "سایه"
+        },
+        {
+          "written": {
+            "kmr": "kevokekê",
+            "ckb": "کۆترێکی"
+          },
+          "ku": "kevok",
+          "ckb": "کۆتر",
+          "en": "dove",
+          "de": "Taube",
+          "es": "paloma",
+          "fr": "colombe",
+          "nl": "duif",
+          "tr": "güvercin",
+          "ar": "حمامة",
+          "fa": "کبوتر"
+        },
+        {
+          "written": {
+            "kmr": "çîrokek",
+            "ckb": "چیرۆکێکی"
+          },
+          "ku": "çîrok",
+          "ckb": "چیرۆک",
+          "en": "story",
+          "de": "Geschichte",
+          "es": "cuento",
+          "fr": "histoire",
+          "nl": "verhaal",
+          "tr": "hikâye",
+          "ar": "حكاية",
+          "fa": "قصه"
+        }
+      ]
+    },
+    {
+      "id": "lines-on-the-wall",
+      "level": 5,
+      "title": {
+        "kmr": "Xêzên li ser dîwar",
+        "ckb": "هێڵەکانی سەر دیوارەکە"
+      },
+      "lines": [
+        {
+          "kmr": "Li ser dîwarê aşxaneyê gelek xêzên biçûk hene.",
+          "ckb": "لەسەر دیواری چێشتخانەکە چەندین هێڵی بچووک هەن.",
+          "en": "There are many little lines on the kitchen wall.",
+          "de": "An der Küchenwand gibt es viele kleine Striche.",
+          "es": "En la pared de la cocina hay muchas rayitas.",
+          "fr": "Sur le mur de la cuisine, il y a beaucoup de petits traits.",
+          "nl": "Op de keukenmuur staan veel kleine streepjes.",
+          "tr": "Mutfak duvarında bir sürü küçük çizgi var.",
+          "ar": "على جدار المطبخ خطوط صغيرة كثيرة.",
+          "fa": "روی دیوار آشپزخانه خط‌های کوچک زیادی هست.",
+          "orders": {
+            "kmr": [
+              "Gelek xêzên biçûk li ser dîwarê aşxaneyê hene."
+            ],
+            "ckb": [
+              "چەندین هێڵی بچووک لەسەر دیواری چێشتخانەکە هەن."
+            ]
+          }
+        },
+        {
+          "kmr": "Her sal di rojbûna min de bavê min xêzekê dikişîne.",
+          "ckb": "هەموو ساڵێک لە ڕۆژی لەدایکبوونمدا باوکم هێڵێک دەکێشێت.",
+          "en": "Every year on my birthday my father draws a line.",
+          "de": "Jedes Jahr zieht mein Vater an meinem Geburtstag einen Strich.",
+          "es": "Cada año, en mi cumpleaños, mi padre dibuja una raya.",
+          "fr": "Chaque année, à mon anniversaire, mon père trace un trait.",
+          "nl": "Elk jaar zet mijn vader op mijn verjaardag een streepje.",
+          "tr": "Babam her yıl doğum günümde bir çizgi çeker.",
+          "ar": "كل سنة في عيد ميلادي يرسم أبي خطًا.",
+          "fa": "هر سال در روز تولدم پدرم یک خط می‌کشد.",
+          "orders": {
+            "kmr": [
+              "Her sal bavê min di rojbûna min de xêzekê dikişîne.",
+              "Bavê min her sal di rojbûna min de xêzekê dikişîne."
+            ],
+            "ckb": [
+              "هەموو ساڵێک باوکم لە ڕۆژی لەدایکبوونمدا هێڵێک دەکێشێت.",
+              "باوکم هەموو ساڵێک لە ڕۆژی لەدایکبوونمدا هێڵێک دەکێشێت."
+            ]
+          }
+        },
+        {
+          "kmr": "Ez pişta xwe didim dîwar û qet nalivim.",
+          "ckb": "پشتم دەدەمە دیوارەکە و هیچ ناجووڵێم.",
+          "en": "I put my back against the wall and do not move at all.",
+          "de": "Ich lehne den Rücken an die Wand und bewege mich gar nicht.",
+          "es": "Apoyo la espalda en la pared y no me muevo nada.",
+          "fr": "Je mets le dos contre le mur et je ne bouge pas du tout.",
+          "nl": "Ik ga met mijn rug tegen de muur staan en beweeg helemaal niet.",
+          "tr": "Sırtımı duvara dayarım ve hiç kıpırdamam.",
+          "ar": "أسند ظهري إلى الجدار ولا أتحرك أبدًا.",
+          "fa": "پشتم را به دیوار می‌چسبانم و اصلاً تکان نمی‌خورم."
+        },
+        {
+          "kmr": "Carinan ez hinekî li ser tiliyên piyan disekinim!",
+          "ckb": "هەندێک جار کەمێک لەسەر پەنجەی پێم دەوەستم!",
+          "en": "Sometimes I stand on tiptoe a little!",
+          "de": "Manchmal stelle ich mich ein bisschen auf die Zehenspitzen!",
+          "es": "¡A veces me pongo un poco de puntillas!",
+          "fr": "Parfois, je me mets un peu sur la pointe des pieds !",
+          "nl": "Soms ga ik een beetje op mijn tenen staan!",
+          "tr": "Bazen azıcık parmak uçlarımda dururum!",
+          "ar": "أحيانًا أقف قليلًا على أطراف أصابعي!",
+          "fa": "گاهی کمی روی پنجهٔ پاهایم می‌ایستم!",
+          "orders": {
+            "kmr": [
+              "Ez carinan hinekî li ser tiliyên piyan disekinim!"
+            ]
+          }
+        },
+        {
+          "kmr": "Îsal min li kêleka xêza xwe xêzeke kevn dît.",
+          "ckb": "ئەمساڵ لە تەنیشت هێڵەکەی خۆم هێڵێکی کۆنم بینی.",
+          "en": "This year I saw an old line next to mine.",
+          "de": "Dieses Jahr sah ich neben meinem Strich einen alten.",
+          "es": "Este año vi una raya vieja al lado de la mía.",
+          "fr": "Cette année, j’ai vu un vieux trait à côté du mien.",
+          "nl": "Dit jaar zag ik een oud streepje naast het mijne.",
+          "tr": "Bu yıl kendi çizgimin yanında eski bir çizgi gördüm.",
+          "ar": "هذه السنة رأيت خطًا قديمًا بجانب خطي.",
+          "fa": "امسال کنار خط خودم یک خط قدیمی دیدم.",
+          "orders": {
+            "kmr": [
+              "Min îsal li kêleka xêza xwe xêzeke kevn dît."
+            ],
+            "ckb": [
+              "ئەمساڵ هێڵێکی کۆنم لە تەنیشت هێڵەکەی خۆم بینی."
+            ]
+          },
+          "paragraph": true
+        },
+        {
+          "kmr": "Gelo ew xêza kê bû?",
+          "ckb": "ئەو هێڵە هی کێ بوو؟",
+          "en": "Whose line was it?",
+          "de": "Wessen Strich war das?",
+          "es": "¿De quién era esa raya?",
+          "fr": "À qui était ce trait ?",
+          "nl": "Van wie was dat streepje?",
+          "tr": "O kimin çizgisiydi acaba?",
+          "ar": "خط من كان ذلك؟",
+          "fa": "آن خط مال چه کسی بود؟"
+        },
+        {
+          "kmr": "Dapîra min got ku ew xêza bavê min e.",
+          "ckb": "داپیرەم وتی ئەوە هێڵەکەی باوکمە.",
+          "en": "My grandmother said that it was my father’s line.",
+          "de": "Oma sagte, das sei der Strich meines Vaters.",
+          "es": "Mi abuela dijo que era la raya de mi padre.",
+          "fr": "Mamie a dit que c’était le trait de mon père.",
+          "nl": "Mijn oma zei dat het het streepje van mijn vader was.",
+          "tr": "Büyükannem onun babamın çizgisi olduğunu söyledi.",
+          "ar": "قالت جدتي إنه خط أبي.",
+          "fa": "مادربزرگم گفت که آن خط مال پدرم است.",
+          "paragraph": true
+        },
+        {
+          "kmr": "Bavê min di deh saliyê de ji min kintir bû!",
+          "ckb": "باوکم لە دە ساڵیدا لە من کورتتر بوو!",
+          "en": "At the age of ten, my father was shorter than me!",
+          "de": "Mit zehn Jahren war mein Vater kleiner als ich!",
+          "es": "¡A los diez años, mi padre era más bajo que yo!",
+          "fr": "À dix ans, mon père était plus petit que moi !",
+          "nl": "Toen mijn vader tien was, was hij kleiner dan ik!",
+          "tr": "Babam on yaşındayken benden kısaymış!",
+          "ar": "في سن العاشرة كان أبي أقصر مني!",
+          "fa": "پدرم در ده‌سالگی از من کوتاه‌تر بود!",
+          "orders": {
+            "kmr": [
+              "Di deh saliyê de bavê min ji min kintir bû!"
+            ],
+            "ckb": [
+              "لە دە ساڵیدا باوکم لە من کورتتر بوو!"
+            ]
+          }
+        }
+      ],
+      "words": [
+        {
+          "written": {
+            "kmr": "dîwarê",
+            "ckb": "دیواری"
+          },
+          "ku": "dîwar",
+          "ckb": "دیوار",
+          "en": "wall",
+          "de": "Wand",
+          "es": "pared",
+          "fr": "mur",
+          "nl": "muur",
+          "tr": "duvar",
+          "ar": "جدار",
+          "fa": "دیوار"
+        },
+        {
+          "written": {
+            "kmr": "xêzekê",
+            "ckb": "هێڵێک"
+          },
+          "ku": "xêz",
+          "ckb": "هێڵ",
+          "en": "line",
+          "de": "Strich",
+          "es": "raya",
+          "fr": "trait",
+          "nl": "streep",
+          "tr": "çizgi",
+          "ar": "خط",
+          "fa": "خط"
+        },
+        {
+          "written": {
+            "kmr": "pişta",
+            "ckb": "پشتم"
+          },
+          "ku": "pişt",
+          "ckb": "پشت",
+          "en": "back",
+          "de": "Rücken",
+          "es": "espalda",
+          "fr": "dos",
+          "nl": "rug",
+          "tr": "sırt",
+          "ar": "ظهر",
+          "fa": "پشت"
+        },
+        {
+          "written": {
+            "kmr": "tiliyên",
+            "ckb": "پەنجەی"
+          },
+          "ku": "tilî",
+          "ckb": "پەنجە",
+          "en": "finger, toe",
+          "de": "Finger, Zehe",
+          "es": "dedo",
+          "fr": "doigt, orteil",
+          "nl": "vinger, teen",
+          "tr": "parmak",
+          "ar": "إصبع",
+          "fa": "انگشت"
+        },
+        {
+          "written": {
+            "kmr": "kevn",
+            "ckb": "کۆنم"
+          },
+          "ku": "kevn",
+          "ckb": "کۆن",
+          "en": "old",
+          "de": "alt",
+          "es": "viejo",
+          "fr": "vieux",
+          "nl": "oud",
+          "tr": "eski",
+          "ar": "قديم",
+          "fa": "قدیمی"
+        },
+        {
+          "written": {
+            "kmr": "kintir",
+            "ckb": "کورتتر"
+          },
+          "ku": "kin",
+          "ckb": "کورت",
+          "en": "short",
+          "de": "klein, kurz",
+          "es": "bajo, corto",
+          "fr": "petit, court",
+          "nl": "klein, kort",
+          "tr": "kısa",
+          "ar": "قصير",
+          "fa": "کوتاه"
+        }
+      ]
+    },
+    {
+      "id": "the-story-i-know",
+      "level": 5,
+      "title": {
+        "kmr": "Çîroka her şevê",
+        "ckb": "چیرۆکی هەموو شەوێک"
+      },
+      "lines": [
+        {
+          "kmr": "Dapîra min her şev heman çîrokê dibêje.",
+          "ckb": "داپیرەم هەموو شەوێک هەمان چیرۆک دەگێڕێتەوە.",
+          "en": "My grandmother tells the same story every night.",
+          "de": "Oma erzählt jeden Abend dieselbe Geschichte.",
+          "es": "Mi abuela cuenta el mismo cuento cada noche.",
+          "fr": "Mamie raconte la même histoire chaque soir.",
+          "nl": "Mijn oma vertelt elke avond hetzelfde verhaal.",
+          "tr": "Büyükannem her gece aynı hikâyeyi anlatıyor.",
+          "ar": "تحكي جدتي الحكاية نفسها كل ليلة.",
+          "fa": "مادربزرگم هر شب همان قصه را می‌گوید.",
+          "orders": {
+            "kmr": [
+              "Her şev dapîra min heman çîrokê dibêje."
+            ],
+            "ckb": [
+              "هەموو شەوێک داپیرەم هەمان چیرۆک دەگێڕێتەوە."
+            ]
+          }
+        },
+        {
+          "kmr": "Di çîrokê de keçek û bizineke spî hene.",
+          "ckb": "لە چیرۆکەکەدا کچێک و بزنێکی سپی هەن.",
+          "en": "In the story there is a girl and a white goat.",
+          "de": "In der Geschichte gibt es ein Mädchen und eine weiße Ziege.",
+          "es": "En el cuento hay una niña y una cabra blanca.",
+          "fr": "Dans l’histoire, il y a une fille et une chèvre blanche.",
+          "nl": "In het verhaal komen een meisje en een witte geit voor.",
+          "tr": "Hikâyede bir kız ve beyaz bir keçi var.",
+          "ar": "في الحكاية فتاة وعنزة بيضاء.",
+          "fa": "در قصه یک دختر و یک بز سفید هستند.",
+          "orders": {
+            "kmr": [
+              "Keçek û bizineke spî di çîrokê de hene."
+            ]
+          }
+        },
+        {
+          "kmr": "Ez her peyvê dizanim, lê dîsa jî guhdarî dikim.",
+          "ckb": "هەموو وشەیەکی دەزانم، بەڵام هەر گوێ دەگرم.",
+          "en": "I know every word, but I still listen.",
+          "de": "Ich kenne jedes Wort, aber ich höre trotzdem zu.",
+          "es": "Me sé cada palabra, pero aun así escucho.",
+          "fr": "Je connais chaque mot, mais j’écoute quand même.",
+          "nl": "Ik ken elk woord, maar ik luister toch.",
+          "tr": "Her kelimesini biliyorum ama yine de dinliyorum.",
+          "ar": "أعرف كل كلمة، لكنني أصغي رغم ذلك.",
+          "fa": "همهٔ کلمه‌ها را بلدم، اما باز هم گوش می‌دهم."
+        },
+        {
+          "kmr": "Carinan dapîra min ji bîr dike ka paşê çi dibe.",
+          "ckb": "هەندێک جار داپیرەم لەبیری دەچێت دواتر چی دەبێت.",
+          "en": "Sometimes my grandmother forgets what happens next.",
+          "de": "Manchmal vergisst Oma, was danach passiert.",
+          "es": "A veces mi abuela olvida qué pasa después.",
+          "fr": "Parfois, mamie oublie ce qui se passe ensuite.",
+          "nl": "Soms vergeet mijn oma wat er daarna gebeurt.",
+          "tr": "Bazen büyükannem sonra ne olduğunu unutuyor.",
+          "ar": "أحيانًا تنسى جدتي ما يحدث بعد ذلك.",
+          "fa": "گاهی مادربزرگم یادش می‌رود بعد چه می‌شود.",
+          "orders": {
+            "kmr": [
+              "Dapîra min carinan ji bîr dike ka paşê çi dibe."
+            ],
+            "ckb": [
+              "داپیرەم هەندێک جار لەبیری دەچێت دواتر چی دەبێت."
+            ]
+          },
+          "paragraph": true
+        },
+        {
+          "kmr": "Wê demê ez hêdî di guhê wê de dibêjim.",
+          "ckb": "ئەو کاتە بە هێواشی لە گوێیدا دەیڵێم.",
+          "en": "Then I say it softly in her ear.",
+          "de": "Dann sage ich es ihr leise ins Ohr.",
+          "es": "Entonces se lo digo bajito al oído.",
+          "fr": "Alors je le lui dis tout bas à l’oreille.",
+          "nl": "Dan zeg ik het zachtjes in haar oor.",
+          "tr": "O zaman kulağına yavaşça söylüyorum.",
+          "ar": "عندئذ أهمس به في أذنها.",
+          "fa": "آن وقت آرام در گوشش می‌گویم.",
+          "alone": false
+        },
+        {
+          "kmr": "Heke ez zû razim, dapîr çîrokê ji pisîkê re diqedîne.",
+          "ckb": "ئەگەر زوو بخەوم، داپیرەم چیرۆکەکە بۆ پشیلەکە تەواو دەکات.",
+          "en": "If I fall asleep early, Grandma finishes the story for the cat.",
+          "de": "Wenn ich früh einschlafe, erzählt Oma der Katze die Geschichte zu Ende.",
+          "es": "Si me duermo pronto, la abuela le termina el cuento al gato.",
+          "fr": "Si je m’endors tôt, mamie finit l’histoire pour le chat.",
+          "nl": "Als ik vroeg in slaap val, vertelt oma het verhaal af aan de kat.",
+          "tr": "Erken uyursam büyükannem hikâyenin sonunu kediye anlatıyor.",
+          "ar": "إذا نمت مبكرًا، تكمل جدتي الحكاية للقطة.",
+          "fa": "اگر زود بخوابم، مادربزرگم قصه را برای گربه تمام می‌کند."
+        },
+        {
+          "kmr": "Dema ez mezin bibim, ez ê çîrokê bibêjim.",
+          "ckb": "کە گەورە بووم، من چیرۆکەکە دەگێڕمەوە.",
+          "en": "When I grow up, I will tell the story.",
+          "de": "Wenn ich groß bin, werde ich die Geschichte erzählen.",
+          "es": "Cuando sea mayor, contaré yo el cuento.",
+          "fr": "Quand je serai grand, c’est moi qui raconterai l’histoire.",
+          "nl": "Als ik groot ben, zal ik het verhaal vertellen.",
+          "tr": "Büyüyünce hikâyeyi ben anlatacağım.",
+          "ar": "حين أكبر، سأحكي أنا الحكاية.",
+          "fa": "وقتی بزرگ شوم، من قصه را می‌گویم.",
+          "paragraph": true
+        },
+        {
+          "kmr": "Hingê dapîra min dikare guhdarî bike û raze.",
+          "ckb": "ئەو کاتە داپیرەم دەتوانێت گوێ بگرێت و بخەوێت.",
+          "en": "Then my grandmother can listen and fall asleep.",
+          "de": "Dann kann Oma zuhören und einschlafen.",
+          "es": "Entonces mi abuela podrá escuchar y dormirse.",
+          "fr": "Alors mamie pourra écouter et s’endormir.",
+          "nl": "Dan kan mijn oma luisteren en in slaap vallen.",
+          "tr": "O zaman büyükannem dinleyip uyuyabilir.",
+          "ar": "عندئذ تستطيع جدتي أن تصغي وتنام.",
+          "fa": "آن وقت مادربزرگم می‌تواند گوش بدهد و بخوابد."
+        }
+      ],
+      "words": [
+        {
+          "written": {
+            "kmr": "keçek",
+            "ckb": "کچێک"
+          },
+          "ku": "keç",
+          "ckb": "کچ",
+          "en": "girl",
+          "de": "Mädchen",
+          "es": "niña",
+          "fr": "fille",
+          "nl": "meisje",
+          "tr": "kız",
+          "ar": "فتاة",
+          "fa": "دختر"
+        },
+        {
+          "written": {
+            "kmr": "bizineke",
+            "ckb": "بزنێکی"
+          },
+          "ku": "bizin",
+          "ckb": "بزن",
+          "en": "goat",
+          "de": "Ziege",
+          "es": "cabra",
+          "fr": "chèvre",
+          "nl": "geit",
+          "tr": "keçi",
+          "ar": "عنزة",
+          "fa": "بز"
+        },
+        {
+          "written": {
+            "kmr": "peyvê",
+            "ckb": "وشەیەکی"
+          },
+          "ku": "peyv",
+          "ckb": "وشە",
+          "en": "word",
+          "de": "Wort",
+          "es": "palabra",
+          "fr": "mot",
+          "nl": "woord",
+          "tr": "kelime",
+          "ar": "كلمة",
+          "fa": "کلمه"
+        },
+        {
+          "written": {
+            "kmr": "guhê",
+            "ckb": "گوێیدا"
+          },
+          "ku": "guh",
+          "ckb": "گوێ",
+          "en": "ear",
+          "de": "Ohr",
+          "es": "oreja",
+          "fr": "oreille",
+          "nl": "oor",
+          "tr": "kulak",
+          "ar": "أذن",
+          "fa": "گوش"
+        },
+        {
+          "written": {
+            "kmr": "pisîkê",
+            "ckb": "پشیلەکە"
+          },
+          "ku": "pisîk",
+          "ckb": "پشیلە",
+          "en": "cat",
+          "de": "Katze",
+          "es": "gato",
+          "fr": "chat",
+          "nl": "kat",
+          "tr": "kedi",
+          "ar": "قطة",
+          "fa": "گربه"
+        },
+        {
+          "written": {
+            "kmr": "mezin",
+            "ckb": "گەورە"
+          },
+          "ku": "mezin",
+          "ckb": "گەورە",
+          "en": "big",
+          "de": "groß",
+          "es": "grande",
+          "fr": "grand",
+          "nl": "groot",
+          "tr": "büyük",
+          "ar": "كبير",
+          "fa": "بزرگ"
+        }
+      ]
+    },
+    {
+      "id": "the-spoon-on-the-glass",
+      "level": 5,
+      "title": {
+        "kmr": "Kevçî li ser îskanê",
+        "ckb": "کەوچک لەسەر ئیستیکان"
+      },
+      "lines": [
+        {
+          "kmr": "Dema ez cara yekem çûm mala Rêbîn, ez tî bûm.",
+          "ckb": "کە یەکەم جار چوومە ماڵی ڕێبین، تینووم بوو.",
+          "en": "When I went to Rêbîn’s house for the first time, I was thirsty.",
+          "de": "Als ich zum ersten Mal bei Rêbîn war, hatte ich Durst.",
+          "es": "Cuando fui por primera vez a casa de Rêbîn, tenía sed.",
+          "fr": "Quand je suis allé chez Rêbîn pour la première fois, j’avais soif.",
+          "nl": "Toen ik voor het eerst bij Rêbîn thuis was, had ik dorst.",
+          "tr": "Rêbîn’in evine ilk gittiğimde susamıştım.",
+          "ar": "حين ذهبت إلى بيت ريبين لأول مرة، كنت عطشان.",
+          "fa": "وقتی اولین بار به خانهٔ ریبین رفتم، تشنه بودم."
+        },
+        {
+          "kmr": "Dapîra Rêbîn îskanek çaya germ da min.",
+          "ckb": "داپیرەی ڕێبین ئیستیکانێک چای گەرمی دایە من.",
+          "en": "Rêbîn’s grandmother gave me a glass of hot tea.",
+          "de": "Rêbîns Großmutter gab mir ein Glas heißen Tee.",
+          "es": "La abuela de Rêbîn me dio un vaso de té caliente.",
+          "fr": "La grand-mère de Rêbîn m’a donné un verre de thé chaud.",
+          "nl": "De oma van Rêbîn gaf me een glas hete thee.",
+          "tr": "Rêbîn’in büyükannesi bana bir bardak sıcak çay verdi.",
+          "ar": "أعطتني جدة ريبين كوبًا من الشاي الساخن.",
+          "fa": "مادربزرگ ریبین یک استکان چای داغ به من داد."
+        },
+        {
+          "kmr": "Min çay vexwar, û wê îskan dîsa tije kir.",
+          "ckb": "چایەکەم خواردەوە و ئەویش دیسان ئیستیکانەکەی پڕ کردەوە.",
+          "en": "I drank the tea, and she filled the glass again.",
+          "de": "Ich trank den Tee, und sie füllte das Glas wieder.",
+          "es": "Me bebí el té y ella volvió a llenar el vaso.",
+          "fr": "J’ai bu le thé, et elle a rempli le verre de nouveau.",
+          "nl": "Ik dronk de thee op, en zij vulde het glas weer.",
+          "tr": "Çayı içtim, o da bardağı yine doldurdu.",
+          "ar": "شربت الشاي، فملأت الكوب من جديد.",
+          "fa": "چای را نوشیدم و او دوباره استکان را پر کرد.",
+          "alone": false
+        },
+        {
+          "kmr": "Min got spas, lê çayeke din jî hat.",
+          "ckb": "وتم سوپاس، بەڵام چایەکی تریش هات.",
+          "en": "I said thank you, but another tea came.",
+          "de": "Ich sagte danke, aber es kam noch ein Tee.",
+          "es": "Dije gracias, pero llegó otro té.",
+          "fr": "J’ai dit merci, mais un autre thé est arrivé.",
+          "nl": "Ik zei dankjewel, maar er kwam nog een thee.",
+          "tr": "Teşekkür ettim ama bir çay daha geldi.",
+          "ar": "قلت شكرًا، لكن شايًا آخر جاء.",
+          "fa": "گفتم ممنون، اما یک چای دیگر هم آمد.",
+          "paragraph": true
+        },
+        {
+          "kmr": "Piştî pênc îskanan zikê min tije çay bû.",
+          "ckb": "دوای پێنج ئیستیکان سکم پڕ بوو لە چا.",
+          "en": "After five glasses my belly was full of tea.",
+          "de": "Nach fünf Gläsern war mein Bauch voller Tee.",
+          "es": "Después de cinco vasos tenía la barriga llena de té.",
+          "fr": "Après cinq verres, j’avais le ventre plein de thé.",
+          "nl": "Na vijf glazen zat mijn buik vol thee.",
+          "tr": "Beş bardaktan sonra karnım çayla doluydu.",
+          "ar": "بعد خمسة أكواب امتلأ بطني بالشاي.",
+          "fa": "بعد از پنج استکان شکمم پر از چای بود.",
+          "orders": {
+            "kmr": [
+              "Zikê min piştî pênc îskanan tije çay bû."
+            ],
+            "ckb": [
+              "سکم دوای پێنج ئیستیکان پڕ بوو لە چا."
+            ]
+          }
+        },
+        {
+          "kmr": "Gelo min ê çawa bigota na?",
+          "ckb": "چۆن دەمتوانی بڵێم نا؟",
+          "en": "How could I say no?",
+          "de": "Wie hätte ich nein sagen können?",
+          "es": "¿Cómo iba a decir que no?",
+          "fr": "Comment aurais-je pu dire non ?",
+          "nl": "Hoe kon ik nee zeggen?",
+          "tr": "Nasıl hayır diyebilirdim ki?",
+          "ar": "كيف كان لي أن أقول لا؟",
+          "fa": "چطور می‌توانستم بگویم نه؟"
+        },
+        {
+          "kmr": "Rêbîn keniya û kevçiyê min danî ser îskanê.",
+          "ckb": "ڕێبین پێکەنی و کەوچکەکەمی خستە سەر ئیستیکانەکە.",
+          "en": "Rêbîn laughed and laid my spoon on top of the glass.",
+          "de": "Rêbîn lachte und legte meinen Löffel auf das Glas.",
+          "es": "Rêbîn se rio y puso mi cuchara encima del vaso.",
+          "fr": "Rêbîn a ri et a posé ma cuillère sur le verre.",
+          "nl": "Rêbîn lachte en legde mijn lepel boven op het glas.",
+          "tr": "Rêbîn güldü ve kaşığımı bardağın üstüne koydu.",
+          "ar": "ضحك ريبين ووضع ملعقتي فوق الكوب.",
+          "fa": "ریبین خندید و قاشقم را روی استکان گذاشت.",
+          "paragraph": true
+        },
+        {
+          "kmr": "Li mala wan ev tê wateya ku bes e.",
+          "ckb": "لە ماڵی ئەوان ئەمە واتە بەسە.",
+          "en": "In their house that means enough.",
+          "de": "Bei ihnen zu Hause heißt das: genug.",
+          "es": "En su casa eso quiere decir basta.",
+          "fr": "Chez eux, cela veut dire que ça suffit.",
+          "nl": "Bij hen thuis betekent dat: genoeg.",
+          "tr": "Onların evinde bu, yeter demek.",
+          "ar": "في بيتهم هذا يعني: كفى.",
+          "fa": "در خانهٔ آن‌ها این یعنی بس است.",
+          "alone": false
+        }
+      ],
+      "words": [
+        {
+          "written": {
+            "kmr": "îskanek",
+            "ckb": "ئیستیکانێک"
+          },
+          "ku": "îskan",
+          "ckb": "ئیستیکان",
+          "en": "tea glass",
+          "de": "Teeglas",
+          "es": "vaso de té",
+          "fr": "verre à thé",
+          "nl": "theeglas",
+          "tr": "çay bardağı",
+          "ar": "كوب شاي",
+          "fa": "استکان"
+        },
+        {
+          "written": {
+            "kmr": "germ",
+            "ckb": "گەرمی"
+          },
+          "ku": "germ",
+          "ckb": "گەرم",
+          "en": "hot",
+          "de": "heiß",
+          "es": "caliente",
+          "fr": "chaud",
+          "nl": "heet",
+          "tr": "sıcak",
+          "ar": "ساخن",
+          "fa": "داغ"
+        },
+        {
+          "written": {
+            "kmr": "vexwar",
+            "ckb": "خواردەوە"
+          },
+          "ku": "vexwarin",
+          "ckb": "خواردنەوە",
+          "en": "to drink",
+          "de": "trinken",
+          "es": "beber",
+          "fr": "boire",
+          "nl": "drinken",
+          "tr": "içmek",
+          "ar": "شرب",
+          "fa": "نوشیدن"
+        },
+        {
+          "written": {
+            "kmr": "zikê",
+            "ckb": "سکم"
+          },
+          "ku": "zik",
+          "ckb": "سک",
+          "en": "belly",
+          "de": "Bauch",
+          "es": "barriga",
+          "fr": "ventre",
+          "nl": "buik",
+          "tr": "karın",
+          "ar": "بطن",
+          "fa": "شکم"
+        },
+        {
+          "written": {
+            "kmr": "keniya",
+            "ckb": "پێکەنی"
+          },
+          "ku": "kenîn",
+          "ckb": "پێکەنین",
+          "en": "to laugh",
+          "de": "lachen",
+          "es": "reír",
+          "fr": "rire",
+          "nl": "lachen",
+          "tr": "gülmek",
+          "ar": "ضحك",
+          "fa": "خندیدن"
+        },
+        {
+          "written": {
+            "kmr": "kevçiyê",
+            "ckb": "کەوچکەکەمی"
+          },
+          "ku": "kevçî",
+          "ckb": "کەوچک",
+          "en": "spoon",
+          "de": "Löffel",
+          "es": "cuchara",
+          "fr": "cuillère",
+          "nl": "lepel",
+          "tr": "kaşık",
+          "ar": "ملعقة",
+          "fa": "قاشق"
+        }
+      ]
+    }
+  ]
+}

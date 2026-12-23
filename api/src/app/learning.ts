@@ -32,6 +32,7 @@ import { registerWordleBattleRoutes } from '../game/wordle-battle-routes.js';
 import { registerWordleRoutes } from '../game/wordle-routes.js';
 import { seedDetectiveCases } from '../games/detective-cases.js';
 import { supersedeImpostorStarters } from '../games/impostor-deck.js';
+import { seedLittleTexts } from '../games/little-texts.js';
 import { seedMemoryThiefDeck } from '../games/memory-thief-deck.js';
 import { registerLearnGameRoutes } from '../games/routes.js';
 import { seedStarterLibrary } from '../games/starter-library.js';
@@ -253,6 +254,8 @@ export function registerCourseContent(app: FastifyInstance, config: AppConfig, o
       // (games/detective-cases.ts, games/memory-thief-deck.ts); both read the course and stories seeded above.
       await seedDetectiveCases(app.db, app.log, app.cache);
       await seedMemoryThiefDeck(app.db, app.log, app.cache);
+      // And the little texts both the Memory Thief and Build a Sentence play with (games/little-texts.ts).
+      await seedLittleTexts(app.db, app.log, app.cache);
       // And the typing race's built-in texts, cut from the same stories, lessons, proverbs and riddles (game/race-texts-seed.ts).
       await seedRaceTexts(app.db, app.log);
     });
