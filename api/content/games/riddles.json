@@ -3322,6 +3322,1866 @@
       },
       "sources": [],
       "notes": "New. Echo: دەنگدانەوە and the older زایەڵە (both accepted). The Kurmancî rendering uses ‘dengvedan’ — please check, and give the common Kurmancî word if another is more natural."
+    },
+    {
+      "slug": "ckb-kiras",
+      "dialect": "ckb",
+      "difficulty": "easy",
+      "category": "everyday",
+      "tradition": "traditional",
+      "region": null,
+      "question": "ملی هەیە و سەری نییە، باسکی هەیە و دەستی نییە. ئەوە چییە؟",
+      "hints": [
+        "بەیانیان لەبەری دەکەیت.",
+        "یەخە و دوگمە و قۆڵی هەیە."
+      ],
+      "answer": "کراس",
+      "accepted": [
+        "کراس",
+        "قەمیس",
+        "تیشێرت"
+      ],
+      "explanation": "یەخەی کراس وەک ملە و قۆڵەکانی وەک باسکن، بەڵام کراس نە سەری هەیە و نە دەستی: ئەوانە هی ئەو کەسەن کە لەبەری دەکات.",
+      "translations": {
+        "ku": {
+          "question": "Stûyê wî heye, serê wî tune ye; milên wî hene, destên wî tune ne. Ew çi ye?",
+          "hints": [
+            "Tu wî sibehan li xwe dikî.",
+            "Bişkok û huçikên wî hene."
+          ],
+          "answer": "Kiras",
+          "explanation": "Cihê stûyî û huçikên kirasî hene, lê ne serê wî heye, ne jî destên wî: ew yên wî kesî ne ku kirasî li xwe dike."
+        },
+        "en": {
+          "question": "It has a neck but no head, and arms but no hands. What is it?",
+          "hints": [
+            "You put it on in the morning.",
+            "It has a collar, buttons and sleeves."
+          ],
+          "answer": "A shirt",
+          "explanation": "The collar is like a neck and the sleeves are like arms, but a shirt has no head and no hands of its own: those belong to whoever wears it."
+        },
+        "nl": {
+          "question": "Het heeft een hals maar geen hoofd, en armen maar geen handen. Wat is het?",
+          "hints": [
+            "Je trekt het ’s ochtends aan.",
+            "Het heeft een kraag, knopen en mouwen."
+          ],
+          "answer": "Een overhemd",
+          "explanation": "De kraag is als een hals en de mouwen zijn als armen, maar een overhemd heeft zelf geen hoofd en geen handen: die zijn van wie het draagt."
+        },
+        "de": {
+          "question": "Es hat einen Hals, aber keinen Kopf, und Arme, aber keine Hände. Was ist das?",
+          "hints": [
+            "Du ziehst es morgens an.",
+            "Es hat einen Kragen, Knöpfe und Ärmel."
+          ],
+          "answer": "Ein Hemd",
+          "explanation": "Der Kragen ist wie ein Hals und die Ärmel sind wie Arme, aber Kopf und Hände hat das Hemd nicht: Die gehören dem, der es trägt."
+        },
+        "es": {
+          "question": "Tiene cuello, pero no cabeza; tiene brazos, pero no manos. ¿Qué es?",
+          "hints": [
+            "Te la pones por la mañana.",
+            "Tiene botones y mangas."
+          ],
+          "answer": "Una camisa",
+          "explanation": "La camisa tiene cuello, y sus mangas son como brazos, pero no tiene ni cabeza ni manos: esas las pone quien la lleva."
+        },
+        "fr": {
+          "question": "Elle a un cou mais pas de tête, des bras mais pas de mains. Qu’est-ce que c’est ?",
+          "hints": [
+            "Tu l’enfiles le matin.",
+            "Elle a un col, des boutons et des manches."
+          ],
+          "answer": "Une chemise",
+          "explanation": "Le col est comme un cou et les manches sont comme des bras, mais la chemise n’a ni tête ni mains : ce sont celles de la personne qui la porte."
+        },
+        "tr": {
+          "question": "Boynu var, başı yok; kolu var, eli yok. Nedir?",
+          "hints": [
+            "Sabahları onu giyersin.",
+            "Yakası ve düğmeleri vardır."
+          ],
+          "answer": "Gömlek",
+          "explanation": "Yakası boyun gibidir, kolları da vardır; ama gömleğin ne başı ne eli olur: onlar gömleği giyenindir."
+        },
+        "ar": {
+          "question": "له رقبة وليس له رأس، وله ذراعان وليس له كفّان. ما هو؟",
+          "hints": [
+            "تلبسه في الصباح.",
+            "له ياقة وأزرار وكُمّان."
+          ],
+          "answer": "القميص",
+          "explanation": "ياقة القميص كالرقبة وكُمّاه كالذراعين، لكن ليس له رأس ولا كفّان: فهذه لمن يلبسه."
+        },
+        "fa": {
+          "question": "گردن دارد و سر ندارد، بازو دارد و دست ندارد. آن چیست؟",
+          "hints": [
+            "صبح‌ها آن را می‌پوشید.",
+            "یقه و دکمه و آستین دارد."
+          ],
+          "answer": "پیراهن",
+          "explanation": "یقهٔ پیراهن مثل گردن است و آستین‌هایش مثل بازو، ولی خودش نه سر دارد و نه دست: این‌ها مال کسی است که آن را می‌پوشد."
+        }
+      },
+      "sources": [
+        {
+          "title": "مەتەڵ (Central Kurdish Wikipedia)",
+          "author": "Wikipedia contributors",
+          "url": "https://ckb.wikipedia.org/wiki/%D9%85%DB%95%D8%AA%DB%95%DA%B5",
+          "note": "Lists ‘ملی ھەیە و سەری نییە، باسکی ھەیە و دەستی نییە’ among its example riddles, answer in brackets: کراس."
+        }
+      ],
+      "notes": "Traditional. The pages could not be opened from here: each line is quoted as search results showed it. Quoted by the Central Kurdish Wikipedia article (two separate searches showed the same line) and by a mirror of it, so one source in effect. ‘ئەوە چییە؟’ added; hints and explanation are new. The same riddle is told in many languages. A flashcard set gives only the first half with ‘شووشە’ (bottle) as the answer; the second half, arms without hands, leaves only the shirt.",
+      "near": [
+        "بلووز",
+        "چاکەت",
+        "کەوا"
+      ]
+    },
+    {
+      "slug": "ckb-caw",
+      "dialect": "ckb",
+      "difficulty": "easy",
+      "category": "children",
+      "tradition": "traditional",
+      "region": null,
+      "question": "ڕەشە، شەو نییە؛ سپییە، ڕۆژ نییە. ئەوە چییە؟",
+      "hints": [
+        "دوو دانەت هەیە، یەک لەم لای لووتت و یەک لەو لای.",
+        "کە دەنوویت، دایاندەخەیت."
+      ],
+      "answer": "چاو",
+      "accepted": [
+        "چاو",
+        "چاوەکان",
+        "چاوم",
+        "چاوت",
+        "چاوەکانم",
+        "چاوەکانت"
+      ],
+      "explanation": "ڕەشایی چاو شەو نییە و سپیایی چاویش ڕۆژ نییە؛ بەڵام بە چاو شەو و ڕۆژ دەبینین.",
+      "translations": {
+        "ku": {
+          "question": "Reş e, ne şev e; spî ye, ne roj e. Ew çi ye?",
+          "hints": [
+            "Du heb li cem te hene, yek li vî aliyê pozê te, yek li wî aliyî.",
+            "Gava tu radizî, tu wan digirî."
+          ],
+          "answer": "Çav",
+          "explanation": "Reşiya çavî ne şev e û spîtiya wî jî ne roj e; lê em şev û rojê bi çavan dibînin."
+        },
+        "en": {
+          "question": "It is black, but it isn’t night; it is white, but it isn’t day. What is it?",
+          "hints": [
+            "You have two of them, one on each side of your nose.",
+            "You close them when you go to sleep."
+          ],
+          "answer": "An eye",
+          "explanation": "The black of the eye isn’t night and the white of the eye isn’t day, but it is with our eyes that we see both."
+        },
+        "nl": {
+          "question": "Het is zwart, maar het is geen nacht; het is wit, maar het is geen dag. Wat is het?",
+          "hints": [
+            "Je hebt er twee, aan elke kant van je neus één.",
+            "Je doet ze dicht als je gaat slapen."
+          ],
+          "answer": "Een oog",
+          "explanation": "Het zwart van het oog is geen nacht en het wit van het oog is geen dag, maar met onze ogen zien we ze allebei."
+        },
+        "de": {
+          "question": "Es ist schwarz, aber nicht die Nacht; es ist weiß, aber nicht der Tag. Was ist das?",
+          "hints": [
+            "Du hast zwei davon, auf jeder Seite der Nase eins.",
+            "Beim Einschlafen machst du sie zu."
+          ],
+          "answer": "Ein Auge",
+          "explanation": "Das Schwarze im Auge ist nicht die Nacht und das Weiße im Auge nicht der Tag, aber mit den Augen sehen wir beide."
+        },
+        "es": {
+          "question": "Es negro y no es la noche; es blanco y no es el día. ¿Qué es?",
+          "hints": [
+            "Tienes dos, uno a cada lado de la nariz.",
+            "Los cierras cuando te duermes."
+          ],
+          "answer": "El ojo",
+          "explanation": "Lo negro del ojo no es la noche y lo blanco del ojo no es el día, pero con los ojos vemos los dos."
+        },
+        "fr": {
+          "question": "C’est noir, mais ce n’est pas la nuit ; c’est blanc, mais ce n’est pas le jour. Qu’est-ce que c’est ?",
+          "hints": [
+            "Tu en as deux, un de chaque côté du nez.",
+            "Tu les fermes pour dormir."
+          ],
+          "answer": "L’œil",
+          "explanation": "Le noir de l’œil n’est pas la nuit et le blanc de l’œil n’est pas le jour, mais c’est avec nos yeux que nous voyons les deux."
+        },
+        "tr": {
+          "question": "Siyahtır, gece değil; beyazdır, gündüz değil. Nedir?",
+          "hints": [
+            "Sende iki tane var, burnunun iki yanında.",
+            "Uyurken onları kapatırsın."
+          ],
+          "answer": "Göz",
+          "explanation": "Gözün karası gece değildir, akı da gündüz değildir; ama geceyi de gündüzü de gözlerimizle görürüz."
+        },
+        "ar": {
+          "question": "سوداء وليست ليلًا، وبيضاء وليست نهارًا. ما هي؟",
+          "hints": [
+            "عندك منها اثنتان، واحدة على كل جانب من أنفك.",
+            "تغمضهما حين تنام."
+          ],
+          "answer": "العين",
+          "explanation": "سواد العين ليس ليلًا وبياضها ليس نهارًا، لكننا بالعين نرى الليل والنهار."
+        },
+        "fa": {
+          "question": "سیاه است و شب نیست؛ سفید است و روز نیست. آن چیست؟",
+          "hints": [
+            "دو تا از آن دارید، هر کدام یک طرف بینی.",
+            "وقتی می‌خوابید، آن‌ها را می‌بندید."
+          ],
+          "answer": "چشم",
+          "explanation": "سیاهی چشم شب نیست و سفیدی چشم روز نیست، ولی شب و روز را با همین چشم می‌بینیم."
+        }
+      },
+      "sources": [
+        {
+          "title": "پەند و مەتەڵ (Pandumatal), a public channel of Kurdish proverbs and riddles",
+          "url": "https://telegram.me/s/Pandumatal?before=663",
+          "note": "Riddle 6, ‘ڕه شه شه و نییه سپییه ڕۆژ نییه’, with the answer چاو."
+        }
+      ],
+      "notes": "Traditional. The pages could not be opened from here: each line is quoted as search results showed it. One source, a riddle channel that collects them from its readers; spelling standardised, ‘ئەوە چییە؟’ added. Hints and explanation are new.",
+      "near": [
+        "گلێنە",
+        "بیلبیلە"
+      ],
+      "status": "held"
+    },
+    {
+      "slug": "ckb-didan",
+      "dialect": "ckb",
+      "difficulty": "easy",
+      "category": "children",
+      "tradition": "traditional",
+      "region": null,
+      "question": "سپییە و شەکر نییە؛ ڕیشەی هەیە و درەخت نییە. ئەوە چییە؟",
+      "hints": [
+        "هەموو ڕۆژێک بە فڵچە پاکی دەکەیتەوە.",
+        "نانی پێ دەجوویت، و کە پێدەکەنیت دەردەکەوێت."
+      ],
+      "answer": "ددان",
+      "accepted": [
+        "ددان",
+        "دان",
+        "دیان",
+        "ددانەکان",
+        "دانەکان",
+        "دیانەکان",
+        "ددانم",
+        "ددانەکانم"
+      ],
+      "explanation": "ددان وەک شەکر سپییە، بەڵام شیرین نییە؛ وەک درەخت ڕیشەی هەیە، بەڵام ڕیشەکەی لەناو پووکدایە، نەک لەناو خاکدا.",
+      "translations": {
+        "ku": {
+          "question": "Spî ye, ne şekir e; koka wî heye, ne dar e. Ew çi ye?",
+          "hints": [
+            "Tu her roj wî bi firçeyê paqij dikî.",
+            "Tu nên pê dicûyî, û gava tu dikenî, xuya dibe."
+          ],
+          "answer": "Diran",
+          "explanation": "Diran wek şekir spî ye, lê ne şîrîn e; wek darê koka wî heye, lê koka wî di pidî de ye, ne di axê de."
+        },
+        "en": {
+          "question": "It is white, but it isn’t sugar; it has a root, but it isn’t a tree. What is it?",
+          "hints": [
+            "You brush it every day.",
+            "You chew with it, and it shows when you laugh."
+          ],
+          "answer": "A tooth",
+          "explanation": "A tooth is as white as sugar but not sweet, and it has a root like a tree, only in the gum and not in the ground."
+        },
+        "nl": {
+          "question": "Het is wit, maar het is geen suiker; het heeft een wortel, maar het is geen boom. Wat is het?",
+          "hints": [
+            "Je poetst hem elke dag.",
+            "Je kauwt ermee, en als je lacht zie je hem."
+          ],
+          "answer": "Een tand",
+          "explanation": "Een tand is zo wit als suiker, maar niet zoet, en hij heeft een wortel zoals een boom, alleen in het tandvlees en niet in de grond."
+        },
+        "de": {
+          "question": "Es ist weiß, aber kein Zucker; es hat eine Wurzel, ist aber kein Baum. Was ist das?",
+          "hints": [
+            "Du putzt ihn jeden Tag.",
+            "Du kaust damit, und beim Lachen sieht man ihn."
+          ],
+          "answer": "Ein Zahn",
+          "explanation": "Ein Zahn ist weiß wie Zucker, aber nicht süß, und er hat eine Wurzel wie ein Baum, nur eben im Zahnfleisch und nicht in der Erde."
+        },
+        "es": {
+          "question": "Es blanco y no es azúcar; tiene raíz y no es un árbol. ¿Qué es?",
+          "hints": [
+            "Lo cepillas todos los días.",
+            "Masticas con él y se ve cuando te ríes."
+          ],
+          "answer": "Un diente",
+          "explanation": "El diente es blanco como el azúcar, pero no es dulce, y tiene raíz como un árbol, solo que en la encía y no en la tierra."
+        },
+        "fr": {
+          "question": "C’est blanc, mais ce n’est pas du sucre ; ça a une racine, mais ce n’est pas un arbre. Qu’est-ce que c’est ?",
+          "hints": [
+            "Tu la brosses tous les jours.",
+            "Tu mâches avec, et on la voit quand tu ris."
+          ],
+          "answer": "Une dent",
+          "explanation": "La dent est blanche comme le sucre, mais pas sucrée, et elle a une racine comme un arbre, sauf qu’elle est dans la gencive et non dans la terre."
+        },
+        "tr": {
+          "question": "Beyazdır, şeker değil; kökü vardır, ağaç değil. Nedir?",
+          "hints": [
+            "Onu her gün fırçalarsın.",
+            "Onunla çiğnersin, gülünce de görünür."
+          ],
+          "answer": "Diş",
+          "explanation": "Diş şeker gibi beyazdır ama tatlı değildir; ağaç gibi kökü vardır ama kökü toprakta değil, diş etindedir."
+        },
+        "ar": {
+          "question": "بيضاء وليست سكّرًا، ولها جذر وليست شجرة. ما هي؟",
+          "hints": [
+            "تنظّفها بالفرشاة كل يوم.",
+            "تمضغ بها، وتظهر حين تضحك."
+          ],
+          "answer": "السنّ",
+          "explanation": "السنّ بيضاء كالسكّر لكنها ليست حلوة، ولها جذر كالشجرة، لكنه في اللثة لا في التراب."
+        },
+        "fa": {
+          "question": "سفید است و قند نیست؛ ریشه دارد و درخت نیست. آن چیست؟",
+          "hints": [
+            "هر روز آن را مسواک می‌زنید.",
+            "با آن غذا را می‌جوید و وقتی می‌خندید پیدا می‌شود."
+          ],
+          "answer": "دندان",
+          "explanation": "دندان مثل قند سفید است، ولی شیرین نیست؛ مثل درخت ریشه دارد، ولی ریشه‌اش در لثه است، نه در خاک."
+        }
+      },
+      "sources": [
+        {
+          "title": "پەند و مەتەڵ (Pandumatal), a public channel of Kurdish proverbs and riddles",
+          "url": "https://t.me/s/Pandumatal?after=1064",
+          "note": "Riddle 171, ‘سپێە و شەکر نیە ریشە ی هەیە درەخەت نیە’, with the answer ددان."
+        }
+      ],
+      "notes": "Traditional. The pages could not be opened from here: each line is quoted as search results showed it. One source, a riddle channel that collects them from its readers; spelling standardised (درەخەت to درەخت), one ‘و’ and ‘ئەوە چییە؟’ added. Hints and explanation are new. Check ‘پووک’ for the gum (also پدوو).",
+      "near": [
+        "سیر"
+      ],
+      "status": "held"
+    },
+    {
+      "slug": "ckb-terze",
+      "dialect": "ckb",
+      "difficulty": "medium",
+      "category": "nature",
+      "tradition": "traditional",
+      "region": null,
+      "question": "سەری سپییە و مووی نییە، هەڵدەپەڕێت و پێی نییە. ئەوە چییە؟",
+      "hints": [
+        "لە هەورەوە دێتە خوارەوە، بەڵام نە بەفرە و نە باران.",
+        "لەسەر سەربان تەقەتەق دەکات و زیان بە باخ دەگەیەنێت."
+      ],
+      "answer": "تەرزە",
+      "accepted": [
+        "تەرزە",
+        "تەزرە",
+        "تەیرۆک",
+        "گژلوک"
+      ],
+      "explanation": "دەنکە تەرزە سپی و لووسە، وەک سەرێکی بێ موو، و کە بەر زەوی دەکەوێت، هەڵدەبەزێتەوە. «هەڵپەڕین» هەم بازدانە و هەم سەما، بۆیە تەرزە بێ پێ هەڵدەپەڕێت.",
+      "translations": {
+        "ku": {
+          "question": "Serê wê spî ye, lê porê wê tune ye; direqise, lê lingên wê tune ne. Ew çi ye?",
+          "hints": [
+            "Ji ewran tê xwarê, lê ne berf e, ne jî baran e.",
+            "Li ser banî teqereq dike û zirarê dide baxçeyan."
+          ],
+          "answer": "Teyrok",
+          "explanation": "Liba teyrokê wek serekî bê por spî û hilû ye, û gava li erdê dikeve, bi jor de dipeke. Bi soranî ‘helperîn’ hem bazdan e, hem jî reqs e, loma teyrok bê ling direqise."
+        },
+        "en": {
+          "question": "Its head is white but has no hair; it dances but has no feet. What is it?",
+          "hints": [
+            "It comes down from the clouds, but it is neither snow nor rain.",
+            "It clatters on the roof and damages the orchards."
+          ],
+          "answer": "Hail",
+          "explanation": "A hailstone is white and smooth, like a head without hair, and it bounces when it hits the ground. The Kurdish verb helperîn means both “to leap” and “to dance”, so hail dances without feet."
+        },
+        "nl": {
+          "question": "Het hoofd is wit, maar heeft geen haar; het danst, maar heeft geen voeten. Wat is het?",
+          "hints": [
+            "Het komt uit de wolken, maar het is geen sneeuw en geen regen.",
+            "Het klettert op het dak en brengt schade toe aan de boomgaarden."
+          ],
+          "answer": "Hagel",
+          "explanation": "Een hagelkorrel is wit en glad, als een hoofd zonder haar, en stuitert op als hij de grond raakt. Het Koerdische helperîn betekent zowel “springen” als “dansen”: zo danst hagel zonder voeten."
+        },
+        "de": {
+          "question": "Sein Kopf ist weiß, hat aber keine Haare; er tanzt, hat aber keine Füße. Was ist das?",
+          "hints": [
+            "Er kommt aus den Wolken, ist aber weder Schnee noch Regen.",
+            "Er prasselt aufs Dach und schadet den Obstgärten."
+          ],
+          "answer": "Der Hagel",
+          "explanation": "Ein Hagelkorn ist weiß und glatt wie ein Kopf ohne Haare, und wenn es auf den Boden trifft, springt es hoch. Das kurdische helperîn heißt „springen“ und „tanzen“ zugleich: So tanzt der Hagel ohne Füße."
+        },
+        "es": {
+          "question": "Tiene la cabeza blanca, pero sin pelo; baila, pero no tiene pies. ¿Qué es?",
+          "hints": [
+            "Cae de las nubes, pero no es ni nieve ni lluvia.",
+            "Repiquetea en el tejado y estropea los huertos."
+          ],
+          "answer": "El granizo",
+          "explanation": "El granizo es blanco y liso como una cabeza sin pelo, y al dar en el suelo rebota. El verbo kurdo helperîn significa a la vez «saltar» y «bailar»: por eso el granizo baila sin pies."
+        },
+        "fr": {
+          "question": "Elle a la tête blanche mais sans cheveux ; elle danse mais n’a pas de pieds. Qu’est-ce que c’est ?",
+          "hints": [
+            "Elle tombe des nuages, mais ce n’est ni la neige ni la pluie.",
+            "Elle crépite sur le toit et abîme les vergers."
+          ],
+          "answer": "La grêle",
+          "explanation": "Un grêlon est blanc et lisse, comme une tête sans cheveux, et il rebondit en touchant le sol. Le verbe kurde helperîn veut dire à la fois « bondir » et « danser » : voilà comment la grêle danse sans pieds."
+        },
+        "tr": {
+          "question": "Başı beyaz, saçı yok; oynar, ayağı yok. Nedir?",
+          "hints": [
+            "Bulutlardan iner ama ne kardır ne yağmur.",
+            "Damda tıkırdar, bahçelere zarar verir."
+          ],
+          "answer": "Dolu",
+          "explanation": "Dolu tanesi saçsız bir baş gibi beyaz ve pürüzsüzdür, yere çarpınca zıplar. Kürtçe helperîn hem “sıçramak” hem “oynamak” demektir; dolu da ayaksız oynar."
+        },
+        "ar": {
+          "question": "رأسه أبيض ولا شعر له، ويرقص ولا قدمين له. ما هو؟",
+          "hints": [
+            "ينزل من الغيوم، لكنه ليس ثلجًا ولا مطرًا.",
+            "يطقطق على السطح ويُتلف البساتين."
+          ],
+          "answer": "البَرَد",
+          "explanation": "حبّة البَرَد بيضاء ملساء كرأس بلا شعر، وحين تصطدم بالأرض تقفز. والفعل الكردي «هەڵپەڕین» يعني القفز والرقص معًا، ولهذا يرقص البَرَد بلا قدمين."
+        },
+        "fa": {
+          "question": "سرش سفید است و مو ندارد، می‌رقصد و پا ندارد. آن چیست؟",
+          "hints": [
+            "از ابر پایین می‌آید، ولی نه برف است و نه باران.",
+            "روی پشت‌بام تق‌تق می‌کند و به باغ‌ها آسیب می‌زند."
+          ],
+          "answer": "تگرگ",
+          "explanation": "دانهٔ تگرگ مثل سرِ بی‌مو سفید و صاف است و وقتی به زمین می‌خورد، بالا می‌پرد. در کردی «هەڵپەڕین» هم یعنی پریدن و هم رقصیدن؛ برای همین تگرگ بی‌پا می‌رقصد."
+        }
+      },
+      "sources": [
+        {
+          "title": "مەتەڵ (Central Kurdish Wikipedia)",
+          "author": "Wikipedia contributors",
+          "url": "https://ckb.wikipedia.org/wiki/%D9%85%DB%95%D8%AA%DB%95%DA%B5",
+          "note": "Under ‘nature and environment’: ‘سەری سپییە و مووی نییە، ھەڵدەپەڕێ و پیی نییە’, answer تەرزە."
+        },
+        {
+          "title": "مەتەڵ و پەندی کوردەواری, a numbered list of riddles with answers",
+          "author": "فێرگەی زمانی کوردی (Fergay Kurdi), a public channel teaching Kurdish",
+          "url": "https://t.me/s/fergay_kurdi?before=2588",
+          "note": "Riddle 11: ‘هەڵدەپەڕێ پێی نیە، سپیە هێلکە نیە، نامێنێ غەیبیش’, answer تەرزە."
+        }
+      ],
+      "notes": "Traditional, two independent sources with close wordings. The pages could not be opened from here: each line is quoted as search results showed it. The question follows the first, with ‘هەڵدەپەڕێت’ for ‘ھەڵدەپەڕێ’, ‘پێی’ for ‘پیی’, and ‘ئەوە چییە؟’ added. Hints and explanation are new. تەیرۆک and گژلوک are regional words for hail listed by Kurdish dictionaries.",
+      "near": [
+        "بەفر",
+        "باران",
+        "سەهۆڵ"
+      ]
+    },
+    {
+      "slug": "ckb-serwal",
+      "dialect": "ckb",
+      "difficulty": "medium",
+      "category": "funny",
+      "tradition": "traditional",
+      "region": null,
+      "question": "سەری یەکە و بنی دوو، بە باو و باپیرتدا چوو. ئەوە چییە؟",
+      "hints": [
+        "لاقی ڕاستت دەچێتە لایەکی و لاقی چەپت دەچێتە لاکەی تری.",
+        "لە کەمەرەوە دەیبەستیت و تا قولەپێت دێت."
+      ],
+      "answer": "شەڕواڵ",
+      "accepted": [
+        "شەڕواڵ",
+        "شواڵ",
+        "شەواڵ",
+        "شەڵوار",
+        "شاڵوار",
+        "پانتۆڵ",
+        "پاتۆڵ",
+        "ڕانک"
+      ],
+      "explanation": "شەڕواڵ لە سەرەوە یەکە، کە کەمەرەکەیەتی، و لە خوارەوە دەبێتە دوو، کە دوو لاقەکەیەتی. «بە باو و باپیرتدا چوو» واتە باوک و باپیریشت لەبەریان کردووە.",
+      "translations": {
+        "ku": {
+          "question": "Serê wî yek e, binê wî du ye; bav û kalê te jî ketine nav. Ew çi ye?",
+          "hints": [
+            "Lingê te yê rastê dikeve aliyekî wî, yê çepê dikeve aliyê din.",
+            "Tu wî li navtenga xwe girê didî, û heta gûzeka te tê."
+          ],
+          "answer": "Şalwar",
+          "explanation": "Şalwar li jor yek e, li jêr dibe du: du lingên wî. Bav û kalê te jî şalwar li xwe kirine, loma mamik dibêje ku ew jî ketine nav."
+        },
+        "en": {
+          "question": "One at the top and two at the bottom, and your father and grandfather have been in it too. What is it?",
+          "hints": [
+            "Your right leg goes into one side and your left leg into the other.",
+            "You fasten it at the waist, and it reaches your ankles."
+          ],
+          "answer": "A pair of trousers",
+          "explanation": "Trousers have one opening at the top, the waist, and two at the bottom, the legs. Your father and grandfather wore them too: that is how they have “been in it”."
+        },
+        "nl": {
+          "question": "Van boven is hij één, van onderen twee, en je vader en je opa hebben er ook in gezeten. Wat is het?",
+          "hints": [
+            "Je rechterbeen gaat in de ene kant en je linkerbeen in de andere.",
+            "Je maakt hem vast om je middel en hij komt tot aan je enkels."
+          ],
+          "answer": "Een broek",
+          "explanation": "Een broek heeft boven één opening, de taille, en onderaan twee, de pijpen. Je vader en je opa droegen er ook een: zo hebben ze er “in gezeten”."
+        },
+        "de": {
+          "question": "Oben ist sie eins, unten zwei, und dein Vater und dein Großvater steckten auch schon drin. Was ist das?",
+          "hints": [
+            "Dein rechtes Bein kommt in die eine Seite, dein linkes in die andere.",
+            "Du machst sie an der Taille fest, und sie reicht bis zu den Knöcheln."
+          ],
+          "answer": "Eine Hose",
+          "explanation": "Die Hose hat oben eine Öffnung, den Bund, und unten zwei, die Hosenbeine. Auch Vater und Großvater trugen eine: So „steckten sie schon drin“."
+        },
+        "es": {
+          "question": "Por arriba es uno, por abajo son dos, y tu padre y tu abuelo también se han metido en él. ¿Qué es?",
+          "hints": [
+            "La pierna derecha entra por un lado y la izquierda por el otro.",
+            "Se ata a la cintura y llega hasta los tobillos."
+          ],
+          "answer": "El pantalón",
+          "explanation": "El pantalón tiene arriba una sola abertura, la cintura, y abajo dos, las perneras. Tu padre y tu abuelo también lo llevaron: por eso «se han metido en él»."
+        },
+        "fr": {
+          "question": "En haut il est un, en bas il est deux, et ton père et ton grand-père y sont entrés aussi. Qu’est-ce que c’est ?",
+          "hints": [
+            "Ta jambe droite va d’un côté, ta jambe gauche de l’autre.",
+            "On l’attache à la taille et il descend jusqu’aux chevilles."
+          ],
+          "answer": "Un pantalon",
+          "explanation": "Le pantalon a une seule ouverture en haut, la taille, et deux en bas, les jambes. Ton père et ton grand-père en ont porté un : c’est ainsi qu’ils « y sont entrés »."
+        },
+        "tr": {
+          "question": "Üstü bir, altı iki; baban da deden de içine girdi. Nedir?",
+          "hints": [
+            "Sağ bacağın bir yanına, sol bacağın öbür yanına girer.",
+            "Belinden bağlarsın, ayak bileklerine kadar iner."
+          ],
+          "answer": "Şalvar, pantolon",
+          "explanation": "Şalvarın üstü birdir, yani beli; altı ikidir, yani paçaları. Baban da deden de onu giymiştir: “içine girdi” sözü bunu anlatır."
+        },
+        "ar": {
+          "question": "أعلاه واحد وأسفله اثنان، وقد دخله أبوك وجدّك أيضًا. ما هو؟",
+          "hints": [
+            "ساقك اليمنى تدخل في جهة منه، واليسرى في الجهة الأخرى.",
+            "تشدّه عند الخصر ويصل إلى الكاحلين."
+          ],
+          "answer": "السروال",
+          "explanation": "للسروال فتحة واحدة في أعلاه عند الخصر، واثنتان في أسفله للساقين. وقد لبسه أبوك وجدّك أيضًا، ولهذا يقول اللغز إنهما «دخلاه»."
+        },
+        "fa": {
+          "question": "بالایش یکی است و پایینش دوتا؛ پدر و پدربزرگتان هم توی آن رفته‌اند. آن چیست؟",
+          "hints": [
+            "پای راستتان در یک طرفش می‌رود و پای چپتان در طرف دیگر.",
+            "آن را دور کمر می‌بندید و تا مچ پا می‌رسد."
+          ],
+          "answer": "شلوار",
+          "explanation": "شلوار بالایش یکی است، یعنی کمر، و پایینش دوتا، یعنی دو پاچه. پدر و پدربزرگتان هم شلوار پوشیده‌اند؛ برای همین معما می‌گوید «توی آن رفته‌اند»."
+        }
+      },
+      "sources": [
+        {
+          "title": "مەتەڵ (Central Kurdish Wikipedia)",
+          "author": "Wikipedia contributors",
+          "url": "https://ckb.wikipedia.org/wiki/%D9%85%DB%95%D8%AA%DB%95%DA%B5",
+          "note": "Among its example riddles: ‘سەری یەکە و بنی دوو، بە باو باپیرتا چوو’, answer شواڵ."
+        },
+        {
+          "title": "مەتەڵ, in گرد و کۆ",
+          "author": "نافیع مەزهەر (1913–1998), Vejin Books",
+          "url": "https://books.vejin.net/ck/text/29359",
+          "note": "A riddle in verse with the same image, ‘سەری یەکێکە و بنی دووانە و فش / لنگی من و تۆی کردۆتە باوش’, answer پاتۆڵ."
+        }
+      ],
+      "notes": "Traditional, with a second source that has the same image. The pages could not be opened from here: each line is quoted as search results showed it. ‘باپیرتا’ is written out as ‘باپیرتدا’ and ‘ئەوە چییە؟’ added; دوو / چوو is the rhyme. The answer is given in the app’s spelling شەڕواڵ; the source has شواڵ, and both are accepted, as are پانتۆڵ and the others. Hints and explanation are new. Please confirm the reading of ‘بە باو و باپیرتدا چوو’ as ‘your father and grandfather wore it too’, which is mine.",
+      "near": [
+        "دەرپێ",
+        "گۆرەوی"
+      ]
+    },
+    {
+      "slug": "ckb-gwez",
+      "dialect": "ckb",
+      "difficulty": "medium",
+      "category": "nature",
+      "tradition": "traditional",
+      "region": null,
+      "question": "خڕە و ڕەقە وەک کەلا، چوار منداڵ لە سکیدا. ئەوە چییە؟",
+      "hints": [
+        "«کەلا» هەڵماتە، ئەو تۆپە بچووکە ڕەقەی منداڵان یاری پێ دەکەن؛ بەڵام ئەمەیان لەسەر دار پێدەگات.",
+        "کە دەیشکێنیت، کاکڵەکەی وەک مێشک دەردەکەوێت."
+      ],
+      "answer": "گوێز",
+      "accepted": [
+        "گوێز",
+        "گوێزی کوردی"
+      ],
+      "explanation": "گوێز توێکڵێکی خڕ و ڕەقی هەیە، و کاکڵەکەی لەناویدا چوار پارچەیە: ئەوانە چوار منداڵەکەن لە سکی گوێزەکەدا.",
+      "translations": {
+        "ku": {
+          "question": "Gilover û hişk e wek xarê, çar zarok di zikê wê de ne. Ew çi ye?",
+          "hints": [
+            "‘Xar’ ew gogika biçûk û hişk e ku zarok pê dilîzin; lê ev li ser darê digihêje.",
+            "Gava tu wê dişkînî, kakilê wê wek mêjî xuya dike."
+          ],
+          "answer": "Gûz",
+          "explanation": "Qalikê gûzê gilover û hişk e, û kakilê wê di hundir de çar perçe ye: ew çar zarokên di zikê gûzê de ne."
+        },
+        "en": {
+          "question": "Round and hard as a marble, with four children in its belly. What is it?",
+          "hints": [
+            "A marble is the little hard ball children play with; but this one ripens on a tree.",
+            "When you crack it open, the inside looks like a brain."
+          ],
+          "answer": "A walnut",
+          "explanation": "A walnut has a round, hard shell, and the kernel inside is in four parts: those are the four children in its belly."
+        },
+        "nl": {
+          "question": "Rond en hard als een knikker, met vier kinderen in de buik. Wat is het?",
+          "hints": [
+            "Met een knikker spelen kinderen, maar deze rijpt aan een boom.",
+            "Als je hem kraakt, lijkt de binnenkant op hersenen."
+          ],
+          "answer": "Een walnoot",
+          "explanation": "Een walnoot heeft een ronde, harde schil en de kern bestaat uit vier delen: dat zijn de vier kinderen in de buik."
+        },
+        "de": {
+          "question": "Rund und hart wie eine Murmel, und vier Kinder im Bauch. Was ist das?",
+          "hints": [
+            "Mit Murmeln spielen Kinder, aber diese hier reift am Baum.",
+            "Knackst du sie auf, sieht das Innere aus wie ein Gehirn."
+          ],
+          "answer": "Eine Walnuss",
+          "explanation": "Die Walnuss hat eine runde, harte Schale, und ihr Kern besteht aus vier Teilen: Das sind die vier Kinder in ihrem Bauch."
+        },
+        "es": {
+          "question": "Redonda y dura como una canica, con cuatro niños en la barriga. ¿Qué es?",
+          "hints": [
+            "Con las canicas juegan los niños, pero esta madura en un árbol.",
+            "Cuando la partes, lo de dentro parece un cerebro."
+          ],
+          "answer": "Una nuez",
+          "explanation": "La nuez tiene una cáscara redonda y dura, y su fruto está formado por cuatro partes: esos son los cuatro niños que lleva en la barriga."
+        },
+        "fr": {
+          "question": "Ronde et dure comme une bille, avec quatre enfants dans le ventre. Qu’est-ce que c’est ?",
+          "hints": [
+            "Les enfants jouent aux billes, mais celle-ci mûrit sur un arbre.",
+            "Quand tu la casses, l’intérieur ressemble à un cerveau."
+          ],
+          "answer": "Une noix",
+          "explanation": "La noix a une coque ronde et dure, et son cerneau est fait de quatre parties : ce sont les quatre enfants dans son ventre."
+        },
+        "tr": {
+          "question": "Misket gibi yuvarlak ve sert, karnında dört çocuk var. Nedir?",
+          "hints": [
+            "Misketle çocuklar oynar, ama bu ağaçta olgunlaşır.",
+            "Kırınca içi beyne benzer."
+          ],
+          "answer": "Ceviz",
+          "explanation": "Cevizin yuvarlak, sert bir kabuğu vardır, içi de dört parçadır: karnındaki dört çocuk bunlardır."
+        },
+        "ar": {
+          "question": "مدوّرة وصلبة كالكُلّة، وفي بطنها أربعة أولاد. ما هي؟",
+          "hints": [
+            "الكُلّة كرة صغيرة صلبة يلعب بها الأطفال، أما هذه فتنضج على الشجرة.",
+            "حين تكسرها يبدو لبّها كالدماغ."
+          ],
+          "answer": "الجوزة",
+          "explanation": "للجوزة قشرة مدوّرة صلبة، ولبّها أربعة أقسام: هؤلاء هم الأولاد الأربعة في بطنها."
+        },
+        "fa": {
+          "question": "مثل تیله گرد و سفت است و چهار بچه در شکم دارد. آن چیست؟",
+          "hints": [
+            "بچه‌ها با تیله بازی می‌کنند، ولی این یکی روی درخت می‌رسد.",
+            "وقتی آن را می‌شکنید، مغزش شبیه مغز آدم است."
+          ],
+          "answer": "گردو",
+          "explanation": "گردو پوستی گرد و سفت دارد و مغزش چهار تکه است: این‌ها همان چهار بچه‌ای هستند که در شکم دارد."
+        }
+      },
+      "sources": [
+        {
+          "title": "پەند و مەتەڵ (Pandumatal), a public channel of Kurdish proverbs and riddles",
+          "url": "https://t.me/s/Pandumatal?before=669",
+          "note": "Riddle 3, ‘خڕەو ڕەقە وەک کلا ، چوار منداڵ لە زکیدا’, with the answer گوێز."
+        }
+      ],
+      "notes": "Traditional. The pages could not be opened from here: each line is quoted as search results showed it. One source, a riddle channel that collects them from its readers. Standardised: ‘کلا’ to ‘کەلا’, ‘زکیدا’ (Mukriyan) to ‘سکیدا’; ‘ئەوە چییە؟’ added. ‘کەلا’ as a child’s marble (= هەڵمات, تیلە) is in Kurdish dictionaries; it is regional, so hint 1 explains it. Hints and explanation are new.",
+      "near": [
+        "بادەم",
+        "فندق",
+        "بەڕوو"
+      ],
+      "status": "held"
+    },
+    {
+      "slug": "ckb-piyaz",
+      "dialect": "ckb",
+      "difficulty": "hard",
+      "category": "everyday",
+      "tradition": "traditional",
+      "region": null,
+      "question": "گای سووری حەوت چەرم. ئەوە چییە؟",
+      "hints": [
+        "نە شاخی هەیە و نە کلک؛ لەژێر خاکدا گەورە دەبێت.",
+        "هەر کەسێک چەرمەکانی لێ بکاتەوە، فرمێسکی دێتە خوارەوە."
+      ],
+      "answer": "پیاز",
+      "accepted": [
+        "پیاز",
+        "پیازی سوور",
+        "پیواز"
+      ],
+      "explanation": "پیاز سوورە وەک گای سوور، و توێکڵەکانی وەک حەوت چەرم یەک لەسەر یەکن. ئەم گایە شاخی نییە تا لێت بدات، بەڵام کە چەرمەکەی دادەماڵیت، دەتگریێنێت.",
+      "translations": {
+        "ku": {
+          "question": "Gayê sor ê heft çerm. Ew çi ye?",
+          "hints": [
+            "Ne qiloçên wî hene, ne jî dûvê wî; di bin axê de mezin dibe.",
+            "Kî çermên wî jê bike, hêsirên wî tên xwarê."
+          ],
+          "answer": "Pîvaz",
+          "explanation": "Pîvaz wek gayê sor sor e, û qalikên wê wek heft çerman li ser hev in. Qiloçên vî gayî tune ne ku li te bixe, lê gava tu çermê wî digurî, ew te digirîne."
+        },
+        "en": {
+          "question": "A red ox with seven hides. What is it?",
+          "hints": [
+            "It has no horns and no tail, and it grows under the ground.",
+            "Whoever takes off its hides ends up in tears."
+          ],
+          "answer": "An onion",
+          "explanation": "A red onion is as red as the ox, and its skins lie one over another like seven hides. This ox has no horns to hurt you with, but skin it and it makes you cry."
+        },
+        "nl": {
+          "question": "Een rode os met zeven huiden. Wat is het?",
+          "hints": [
+            "Hij heeft geen hoorns en geen staart, en hij groeit onder de grond.",
+            "Wie hem zijn huiden uittrekt, krijgt tranen in de ogen."
+          ],
+          "answer": "Een ui",
+          "explanation": "Een rode ui is zo rood als de os, en zijn schillen liggen als zeven huiden over elkaar. Deze os heeft geen hoorns om je te stoten, maar als je hem vilt, laat hij je huilen."
+        },
+        "de": {
+          "question": "Ein roter Ochse mit sieben Häuten. Was ist das?",
+          "hints": [
+            "Er hat weder Hörner noch Schwanz und wächst unter der Erde.",
+            "Wer ihm die Häute abzieht, dem kommen die Tränen."
+          ],
+          "answer": "Eine Zwiebel",
+          "explanation": "Die rote Zwiebel ist so rot wie der Ochse, und ihre Schalen liegen wie sieben Häute übereinander. Dieser Ochse hat keine Hörner zum Stoßen, aber wer ihn häutet, muss weinen."
+        },
+        "es": {
+          "question": "Un buey rojo con siete pieles. ¿Qué es?",
+          "hints": [
+            "No tiene cuernos ni cola, y crece bajo tierra.",
+            "A quien le quita las pieles se le saltan las lágrimas."
+          ],
+          "answer": "Una cebolla",
+          "explanation": "La cebolla roja es roja como el buey, y sus capas están unas sobre otras como siete pieles. Este buey no tiene cuernos para embestirte, pero si lo despellejas te hace llorar."
+        },
+        "fr": {
+          "question": "Un bœuf rouge à sept peaux. Qu’est-ce que c’est ?",
+          "hints": [
+            "Il n’a ni cornes ni queue, et il grandit sous la terre.",
+            "Celui qui lui enlève ses peaux finit en larmes."
+          ],
+          "answer": "Un oignon",
+          "explanation": "L’oignon rouge est rouge comme le bœuf, et ses pelures se superposent comme sept peaux. Ce bœuf n’a pas de cornes pour te blesser, mais si tu l’épluches, il te fait pleurer."
+        },
+        "tr": {
+          "question": "Yedi derili kızıl öküz. Nedir?",
+          "hints": [
+            "Ne boynuzu var ne kuyruğu; toprağın altında büyür.",
+            "Derilerini kim soyarsa gözünden yaş gelir."
+          ],
+          "answer": "Soğan",
+          "explanation": "Kırmızı soğan öküz gibi kızıldır, kabukları da yedi deri gibi üst üstedir. Bu öküzün sana vuracak boynuzu yoktur ama derisini soyunca seni ağlatır."
+        },
+        "ar": {
+          "question": "ثور أحمر له سبعة جلود. ما هو؟",
+          "hints": [
+            "ليس له قرون ولا ذيل، وينمو تحت التراب.",
+            "من يسلخ جلوده تنهمر دموعه."
+          ],
+          "answer": "البصل",
+          "explanation": "البصل الأحمر أحمر كالثور، وقشوره بعضها فوق بعض كسبعة جلود. ليس لهذا الثور قرون ينطحك بها، لكنه يُبكيك حين تسلخه."
+        },
+        "fa": {
+          "question": "گاو نر سرخی با هفت پوست. آن چیست؟",
+          "hints": [
+            "نه شاخ دارد و نه دم، و زیر خاک بزرگ می‌شود.",
+            "هر کس پوستش را بکند، اشکش درمی‌آید."
+          ],
+          "answer": "پیاز",
+          "explanation": "پیاز قرمز مثل آن گاو سرخ است و لایه‌هایش مثل هفت پوست روی هم‌اند. این گاو شاخ ندارد که به شما بزند، ولی پوستش را که بکنید، اشکتان را درمی‌آورد."
+        }
+      },
+      "sources": [
+        {
+          "title": "پەند و مەتەڵ (Pandumatal), a public channel of Kurdish proverbs and riddles",
+          "url": "https://t.me/s/Pandumatal?before=1082",
+          "note": "Riddle 172, ‘گاسورەی حەوت چەرم’, with the answer پیاز."
+        },
+        {
+          "title": "هەرمان (z_harman), a public channel of Kurdish poetry and literature",
+          "url": "https://t.me/s/z_harman?before=1906",
+          "note": "‘گای سووری حەوت چەرم’, set as a quiz question, with پیاز as the answer."
+        }
+      ],
+      "notes": "Traditional, the same line in two separate channels. The pages could not be opened from here: each line is quoted as search results showed it. The question is the second one’s spelling, with ‘ئەوە چییە؟’ added. Hints and explanation are new.",
+      "near": [
+        "سیر",
+        "چەوەندەر",
+        "کەلەرم"
+      ]
+    },
+    {
+      "slug": "ckb-sehol",
+      "dialect": "ckb",
+      "difficulty": "medium",
+      "category": "logic",
+      "tradition": "traditional",
+      "region": null,
+      "question": "کوڕی ئاوە؛ ئەگەر لەناو ئاودا بەجێی بهێڵیت، دەمرێت. ئەوە چییە؟",
+      "hints": [
+        "لە سەرمادا لەدایک دەبێت و بەرگەی گەرما ناگرێت.",
+        "هاوینان دەیخەیتە ناو پەرداخەکەتەوە، بۆ ئەوەی ئاوەکەت سارد بێت."
+      ],
+      "answer": "سەهۆڵ",
+      "accepted": [
+        "سەهۆڵ",
+        "یەخ",
+        "پارچەیەک سەهۆڵ"
+      ],
+      "explanation": "سەهۆڵ لە ئاو دروست دەبێت، بۆیە کوڕی ئاوە؛ بەڵام ئەگەر بگەڕێتەوە ناو ئاو، دەتوێتەوە و نامێنێت.",
+      "translations": {
+        "ku": {
+          "question": "Kurê avê ye; heke tu wî di avê de bihêlî, dimire. Ew çi ye?",
+          "hints": [
+            "Di sermayê de çêdibe û li ber germê xwe nagire.",
+            "Havînan tu wî dixî qedeha xwe, da ku ava te sar bibe."
+          ],
+          "answer": "Cemed",
+          "explanation": "Cemed ji avê çêdibe, loma kurê avê ye; lê heke dîsa vegere nav avê, dihele û namîne."
+        },
+        "en": {
+          "question": "It is water’s son, yet leave it in the water and it dies. What is it?",
+          "hints": [
+            "It is born in the cold and cannot bear the heat.",
+            "In summer you put it in your glass to keep your water cool."
+          ],
+          "answer": "Ice",
+          "explanation": "Ice is made from water, so it is water’s son; but put it back in the water and it melts away."
+        },
+        "nl": {
+          "question": "Het is de zoon van het water, maar laat je hem in het water liggen, dan gaat hij dood. Wat is het?",
+          "hints": [
+            "Hij wordt in de kou geboren en kan niet tegen warmte.",
+            "In de zomer doe je hem in je glas om je water koel te houden."
+          ],
+          "answer": "IJs",
+          "explanation": "IJs ontstaat uit water, dus is het de zoon van het water; maar gaat het terug het water in, dan smelt het weg."
+        },
+        "de": {
+          "question": "Es ist der Sohn des Wassers, doch lässt man es im Wasser liegen, stirbt es. Was ist das?",
+          "hints": [
+            "Es wird in der Kälte geboren und verträgt keine Wärme.",
+            "Im Sommer tust du es ins Glas, damit dein Wasser kühl bleibt."
+          ],
+          "answer": "Das Eis",
+          "explanation": "Eis entsteht aus Wasser, also ist es der Sohn des Wassers; kommt es aber ins Wasser zurück, schmilzt es dahin."
+        },
+        "es": {
+          "question": "Es hijo del agua, pero si lo dejas dentro del agua, se muere. ¿Qué es?",
+          "hints": [
+            "Nace con el frío y no soporta el calor.",
+            "En verano lo pones en el vaso para que el agua esté fresca."
+          ],
+          "answer": "El hielo",
+          "explanation": "El hielo se forma con agua, por eso es hijo del agua; pero si vuelve al agua, se derrite y desaparece."
+        },
+        "fr": {
+          "question": "C’est le fils de l’eau, mais si tu le laisses dans l’eau, il meurt. Qu’est-ce que c’est ?",
+          "hints": [
+            "Il naît dans le froid et ne supporte pas la chaleur.",
+            "L’été, tu le mets dans ton verre pour garder ton eau fraîche."
+          ],
+          "answer": "Le glaçon",
+          "explanation": "La glace naît de l’eau : le glaçon est donc le fils de l’eau ; mais s’il retourne dans l’eau, il fond et disparaît."
+        },
+        "tr": {
+          "question": "Suyun oğludur; suda bırakırsan ölür. Nedir?",
+          "hints": [
+            "Soğukta doğar, sıcağa dayanamaz.",
+            "Yazın suyun soğuk kalsın diye bardağına atarsın."
+          ],
+          "answer": "Buz",
+          "explanation": "Buz sudan olur, bu yüzden suyun oğludur; ama suya geri dönerse erir gider."
+        },
+        "ar": {
+          "question": "هو ابن الماء، فإن تركته في الماء مات. ما هو؟",
+          "hints": [
+            "يولد في البرد ولا يحتمل الحرّ.",
+            "تضعه في كأسك صيفًا ليبقى ماؤك باردًا."
+          ],
+          "answer": "الجليد (الثلج)",
+          "explanation": "يتكوّن الجليد من الماء، فهو ابن الماء؛ لكنه إذا عاد إلى الماء ذاب واختفى."
+        },
+        "fa": {
+          "question": "پسر آب است، ولی اگر در آب رهایش کنید، می‌میرد. آن چیست؟",
+          "hints": [
+            "در سرما به دنیا می‌آید و طاقت گرما را ندارد.",
+            "تابستان‌ها آن را در لیوان می‌اندازید تا آبتان خنک بماند."
+          ],
+          "answer": "یخ",
+          "explanation": "یخ از آب درست می‌شود، پس پسر آب است؛ ولی اگر به آب برگردد، آب می‌شود و چیزی از آن نمی‌ماند."
+        }
+      },
+      "sources": [
+        {
+          "title": "مەتەڵ و پەندی کوردەواری, a numbered list of riddles with answers",
+          "author": "فێرگەی زمانی کوردی (Fergay Kurdi), a public channel teaching Kurdish",
+          "url": "https://t.me/s/fergay_kurdi?before=2588",
+          "note": "Riddle 9: ‘کوڕی ئاوە ئەگەر لە ناو ئاودا بە جێی بێڵیت دەمرێت؟’, answer سەهۆڵ."
+        }
+      ],
+      "notes": "Traditional. The pages could not be opened from here: each line is quoted as search results showed it. One source for the text and answer; a second channel is said to have the riddle too, without an answer. Punctuation and spelling standardised, ‘ئەوە چییە؟’ added. Salt could also be called a child of water that dies in it, so hint 1 speaks of cold and heat, and خوێ counts as near. Hints and explanation are new.",
+      "near": [
+        "بەفر",
+        "تەرزە",
+        "خوێ"
+      ],
+      "status": "held"
+    },
+    {
+      "slug": "ckb-sew",
+      "dialect": "ckb",
+      "difficulty": "easy",
+      "category": "wordplay",
+      "tradition": "new",
+      "region": null,
+      "question": "لە سەرەتای ناومدا «سێ» هەیە، بەڵام من یەک میوەم؛ هەندێک جار سوورم، هەندێک جار سەوز یان زەرد. من چیم؟",
+      "hints": [
+        "لەسەر دار پێدەگەم؛ شیرینم یان ترشم.",
+        "ژمارە «سێ» بنووسە و پیتی «و»ی بۆ زیاد بکە."
+      ],
+      "answer": "سێو",
+      "accepted": [
+        "سێو",
+        "سێڤ",
+        "سێوی سوور",
+        "سێوی سەوز",
+        "سێوی زەرد"
+      ],
+      "explanation": "وشەی «سێو» بە «سێ» دەست پێدەکات: «سێ» و پیتی «و». بەڵام سێو یەک میوەیە، نەک سێ.",
+      "translations": {
+        "ku": {
+          "question": "Di serê navê min de ‘sê’ heye, lê ez yek fêkî me; carinan sor im, carinan kesk an zer im. Ez çi me?",
+          "hints": [
+            "Ez li ser darê digihêjim; ez şîrîn im an tirş im.",
+            "Hejmara ‘sê’ binivîse û tîpa ‘v’ lê zêde bike."
+          ],
+          "answer": "Sêv",
+          "explanation": "Peyva ‘sêv’ bi ‘sê’ dest pê dike: ‘sê’ û tîpa ‘v’; soranî jî dibêje ‘sêw’. Lê sêv yek fêkî ye, ne sê."
+        },
+        "en": {
+          "question": "My Kurdish name begins with “three”, but I am only one fruit; sometimes I am red, sometimes green or yellow. What am I?",
+          "hints": [
+            "I ripen on a tree, and I am sweet or sour.",
+            "“Three” in Kurdish is sê: write it and add a w."
+          ],
+          "answer": "An apple (sêw)",
+          "explanation": "The Kurdish word sêw, “apple”, begins with sê, “three”, plus the letter w. But an apple is one fruit, not three."
+        },
+        "nl": {
+          "question": "Mijn Koerdische naam begint met “drie”, maar ik ben maar één vrucht; soms ben ik rood, soms groen of geel. Wat ben ik?",
+          "hints": [
+            "Ik rijp aan een boom en ben zoet of zuur.",
+            "“Drie” is in het Koerdisch sê: schrijf het op en zet er een w achter."
+          ],
+          "answer": "Een appel (sêw)",
+          "explanation": "Het Koerdische woord sêw, “appel”, begint met sê, “drie”, plus de letter w. Maar een appel is één vrucht, geen drie."
+        },
+        "de": {
+          "question": "Mein kurdischer Name beginnt mit „drei“, aber ich bin nur eine Frucht; mal bin ich rot, mal grün oder gelb. Was bin ich?",
+          "hints": [
+            "Ich reife am Baum und bin süß oder sauer.",
+            "„Drei“ heißt auf Kurdisch sê: Schreib es hin und häng ein w an."
+          ],
+          "answer": "Ein Apfel (sêw)",
+          "explanation": "Das kurdische Wort sêw, „Apfel“, beginnt mit sê, „drei“, dazu kommt der Buchstabe w. Ein Apfel ist aber eine Frucht, nicht drei."
+        },
+        "es": {
+          "question": "Mi nombre kurdo empieza por «tres», pero soy una sola fruta; a veces soy roja, a veces verde o amarilla. ¿Qué soy?",
+          "hints": [
+            "Maduro en un árbol y soy dulce o ácida.",
+            "«Tres» en kurdo es sê: escríbelo y añade una w."
+          ],
+          "answer": "Una manzana (sêw)",
+          "explanation": "La palabra kurda sêw, «manzana», empieza por sê, «tres», más la letra w. Pero una manzana es una fruta, no tres."
+        },
+        "fr": {
+          "question": "Mon nom kurde commence par « trois », mais je ne suis qu’un seul fruit ; je suis tantôt rouge, tantôt vert ou jaune. Que suis-je ?",
+          "hints": [
+            "Je mûris sur un arbre et je suis sucré ou acide.",
+            "« Trois » se dit sê en kurde : écris-le et ajoute un w."
+          ],
+          "answer": "Une pomme (sêw)",
+          "explanation": "Le mot kurde sêw, « pomme », commence par sê, « trois », suivi de la lettre w. Mais une pomme est un seul fruit, pas trois."
+        },
+        "tr": {
+          "question": "Kürtçe adım “üç” diye başlar ama ben tek bir meyveyim; bazen kırmızıyım, bazen yeşil ya da sarı. Ben neyim?",
+          "hints": [
+            "Ağaçta olgunlaşırım; tatlı ya da ekşi olurum.",
+            "Kürtçede “üç” sê demektir: yaz ve sonuna w ekle."
+          ],
+          "answer": "Elma (sêw)",
+          "explanation": "Kürtçe sêw, yani “elma”, sê ile, yani “üç” ile başlar, ardından w harfi gelir. Ama elma üç değil, tek bir meyvedir."
+        },
+        "ar": {
+          "question": "يبدأ اسمي الكردي بالعدد «ثلاثة»، لكنني فاكهة واحدة؛ أكون حمراء أحيانًا، وخضراء أو صفراء أحيانًا أخرى. فما أنا؟",
+          "hints": [
+            "أنضج على الشجرة، وأكون حلوة أو حامضة.",
+            "«ثلاثة» بالكردية هي «سێ»: اكتبها وأضف إليها حرف «و»."
+          ],
+          "answer": "التفاحة (سێو)",
+          "explanation": "تبدأ الكلمة الكردية «سێو»، أي «تفاحة»، بكلمة «سێ»، أي «ثلاثة»، ويليها حرف «و». لكن التفاحة فاكهة واحدة لا ثلاث."
+        },
+        "fa": {
+          "question": "اسمم در کردی با «سه» شروع می‌شود، ولی فقط یک میوه‌ام؛ گاهی قرمزم، گاهی سبز یا زرد. من چیستم؟",
+          "hints": [
+            "روی درخت می‌رسم و شیرین یا ترشم.",
+            "«سه» در کردی می‌شود «سێ»: آن را بنویسید و یک «و» به آن اضافه کنید."
+          ],
+          "answer": "سیب (سێو)",
+          "explanation": "واژهٔ کردی «سێو»، یعنی «سیب»، با «سێ»، یعنی «سه»، شروع می‌شود و بعد حرف «و» می‌آید. ولی سیب یک میوه است، نه سه تا."
+        }
+      },
+      "sources": [],
+      "notes": "New, written for the app. The wordplay is in the spelling and the sound (سێ + و); it is not the origin of the word. Kurmancî sêv works the same way with sê. سێڤ is accepted as the Kurmancî-like form some speakers type.",
+      "near": [
+        "هەرمێ",
+        "هەنار",
+        "قۆخ"
+      ]
+    },
+    {
+      "slug": "ckb-pelaw",
+      "dialect": "ckb",
+      "difficulty": "easy",
+      "category": "culture",
+      "tradition": "new",
+      "region": null,
+      "question": "دوو براین و هەمیشە پێکەوەین؛ لە دەرەوە لەگەڵت دەگەڕێین و لە ماڵەوە لەبەر دەرگا چاوەڕوانت دەکەین. ئێمە چین؟",
+      "hints": [
+        "یەکێکمان چەپە و ئەوەی ترمان ڕاست.",
+        "ناومان بە «پێ» دەست پێدەکات، چونکە لە پێت دەکرێین."
+      ],
+      "answer": "پێڵاو",
+      "accepted": [
+        "پێڵاو",
+        "پێڵاوەکان",
+        "پێڵاوەکانم",
+        "جووتێک پێڵاو",
+        "کەوش",
+        "کەوشەکان",
+        "کڵاش",
+        "سۆڵ"
+      ],
+      "explanation": "پێڵاو هەمیشە جووتە، وەک دوو برا. لە ماڵی کوردیدا پێڵاو لەبەر دەرگا دادەکەنن، بۆیە لەوێ چاوەڕوان دەبێت تا دەچیتەوە دەرەوە.",
+      "translations": {
+        "ku": {
+          "question": "Em du bira ne û her dem bi hev re ne; li derve em bi te re digerin, li malê em li ber derî li benda te dimînin. Em çi ne?",
+          "hints": [
+            "Yek ji me yê çepê ye, yê din yê rastê ye.",
+            "Navê me bi ‘pê’ dest pê dike, ji ber ku tu me dikî pêyên xwe."
+          ],
+          "answer": "Pêlav",
+          "explanation": "Pêlav her dem cot in, wek du birayan. Di malên kurdan de pêlav li ber derî tên danîn, loma li wir li benda te dimînin heta ku tu dîsa derkevî."
+        },
+        "en": {
+          "question": "We are two brothers, always together; outside we walk about with you, and at home we wait for you by the door. What are we?",
+          "hints": [
+            "One of us is left and the other is right.",
+            "Our Kurdish name begins with pê, “foot”, because that is where you wear us."
+          ],
+          "answer": "Shoes (pêlaw)",
+          "explanation": "Shoes always come in pairs, like two brothers. In Kurdish homes you take them off at the door, so there they wait until you go out again."
+        },
+        "nl": {
+          "question": "We zijn twee broers en altijd samen; buiten lopen we met je mee en thuis wachten we bij de deur op je. Wat zijn we?",
+          "hints": [
+            "De een is links en de ander is rechts.",
+            "Onze Koerdische naam begint met pê, “voet”, want daar draag je ons."
+          ],
+          "answer": "Schoenen (pêlaw)",
+          "explanation": "Schoenen zijn altijd met z’n tweeën, als twee broers. In Koerdische huizen trek je ze bij de deur uit, dus daar wachten ze tot je weer naar buiten gaat."
+        },
+        "de": {
+          "question": "Wir sind zwei Brüder und immer zusammen; draußen laufen wir mit dir herum, und zu Hause warten wir an der Tür auf dich. Was sind wir?",
+          "hints": [
+            "Einer von uns ist links, der andere rechts.",
+            "Unser kurdischer Name beginnt mit pê, „Fuß“, denn dort trägst du uns."
+          ],
+          "answer": "Schuhe (pêlaw)",
+          "explanation": "Schuhe gibt es immer paarweise, wie zwei Brüder. In kurdischen Häusern zieht man sie an der Tür aus, und dort warten sie, bis du wieder hinausgehst."
+        },
+        "es": {
+          "question": "Somos dos hermanos y siempre vamos juntos; fuera paseamos contigo y en casa te esperamos junto a la puerta. ¿Qué somos?",
+          "hints": [
+            "Uno de nosotros es el izquierdo y el otro el derecho.",
+            "Nuestro nombre kurdo empieza por pê, «pie», porque ahí nos llevas."
+          ],
+          "answer": "Los zapatos (pêlaw)",
+          "explanation": "Los zapatos van siempre de dos en dos, como dos hermanos. En las casas kurdas se quitan en la puerta, y allí esperan hasta que vuelves a salir."
+        },
+        "fr": {
+          "question": "Nous sommes deux frères toujours ensemble ; dehors nous marchons avec toi, et à la maison nous t’attendons près de la porte. Que sommes-nous ?",
+          "hints": [
+            "L’un de nous est à gauche, l’autre à droite.",
+            "Notre nom kurde commence par pê, « pied », car c’est là que tu nous portes."
+          ],
+          "answer": "Des souliers (pêlaw)",
+          "explanation": "Les souliers vont toujours par deux, comme deux frères. Dans les maisons kurdes, on les enlève à la porte : c’est là qu’ils attendent que tu ressortes."
+        },
+        "tr": {
+          "question": "İki kardeşiz, hep birlikteyiz; dışarıda seninle gezeriz, evde kapının yanında seni bekleriz. Biz neyiz?",
+          "hints": [
+            "Birimiz sol, öbürümüz sağ.",
+            "Kürtçe adımız pê, yani “ayak” ile başlar, çünkü bizi oraya giyersin."
+          ],
+          "answer": "Ayakkabılar (pêlaw)",
+          "explanation": "Ayakkabılar hep çifttir, iki kardeş gibi. Kürt evlerinde ayakkabılar kapıda çıkarılır; sen yeniden dışarı çıkana kadar orada beklerler."
+        },
+        "ar": {
+          "question": "نحن أخوان لا نفترق؛ نتجوّل معك في الخارج، وفي البيت ننتظرك عند الباب. فما نحن؟",
+          "hints": [
+            "أحدنا أيسر والآخر أيمن.",
+            "يبدأ اسمنا الكردي بكلمة «پێ»، أي «القدم»، لأنك تلبسنا فيها."
+          ],
+          "answer": "الحذاء (پێڵاو)",
+          "explanation": "الحذاء زوج دائمًا، كأخوين. وفي البيوت الكردية يُخلع عند الباب، فيبقى هناك ينتظرك حتى تخرج من جديد."
+        },
+        "fa": {
+          "question": "دو برادریم و همیشه با همیم؛ بیرون همراهتان می‌گردیم و در خانه دم در منتظرتان می‌مانیم. ما چیستیم؟",
+          "hints": [
+            "یکی‌مان چپ است و آن یکی راست.",
+            "اسممان در کردی با «پێ»، یعنی «پا»، شروع می‌شود، چون ما را به پا می‌کنید."
+          ],
+          "answer": "کفش (پێڵاو)",
+          "explanation": "کفش همیشه جفت است، مثل دو برادر. در خانه‌های کردی کفش را دم در درمی‌آورند؛ برای همین همان‌جا منتظر می‌ماند تا دوباره بیرون بروید."
+        }
+      },
+      "sources": [],
+      "notes": "New, written for the app. Check ‘ئێمە چین؟’ (what are we?) and ‘لە پێت دەکرێین’. کەوش, کڵاش (the hand-made Hewramî shoe) and سۆڵ are accepted as kinds of, or regional words for, footwear.",
+      "near": [
+        "گۆرەوی",
+        "نەعل"
+      ]
+    },
+    {
+      "slug": "ckb-sane",
+      "dialect": "ckb",
+      "difficulty": "easy",
+      "category": "wordplay",
+      "tradition": "new",
+      "region": null,
+      "question": "ددانی زۆری هەیە، بەڵام گاز ناگرێت؛ خەڵک قژیان پێ دادەهێنن، هەنگیش هەنگوینی تێدا دادەنێت. ئەوە چییە؟",
+      "hints": [
+        "لەبەردەم ئاوێنە بەکاری دەهێنیت.",
+        "یەک ناوە بۆ دوو شت: یەکێکیان بۆ قژە، ئەوی تر لەناو پوورەی هەنگدایە."
+      ],
+      "answer": "شانە",
+      "accepted": [
+        "شانە",
+        "شانەی قژ",
+        "شانەی سەر",
+        "شانەی هەنگ",
+        "شانەی هەنگوین"
+      ],
+      "explanation": "لە کوردیدا «شانە» ناوی دوو شتە: ئەو شانەیەی قژی پێ دادەهێنیت و ددانی هەیە، و شانەی هەنگوین کە هەنگ دروستی دەکات.",
+      "translations": {
+        "ku": {
+          "question": "Gelek diranên wî hene, lê gez nake; mirov porê xwe pê rast dikin, û mêşên hingiv jî hingivê xwe tê de datînin. Ew çi ye?",
+          "hints": [
+            "Tu wî li ber neynikê bi kar tînî.",
+            "Bi soranî yek nav e ji bo du tiştan: yek ji bo porê ye, yê din di hundirê kewarê de ye."
+          ],
+          "answer": "Şane (şeh û şanê hingiv)",
+          "explanation": "Bi soranî ‘şane’ navê du tiştan e: şehê ku tu porê xwe pê rast dikî û diranên wî hene, û şanê hingiv ku mêşên hingiv çêdikin. Bi kurmancî du peyv hene: ‘şeh’ û ‘şan’."
+        },
+        "en": {
+          "question": "It has many teeth but never bites; people pull it through their hair, and bees keep their honey in it. What is it?",
+          "hints": [
+            "You use it in front of the mirror.",
+            "It is one name for two things: one is for your hair, the other is inside a beehive."
+          ],
+          "answer": "A comb (şane)",
+          "explanation": "Kurdish şane, just like English “comb”, is the name of two things: the comb with teeth that tidies your hair, and the honeycomb that bees build."
+        },
+        "nl": {
+          "question": "Het heeft veel tanden, maar bijt nooit; mensen halen het door hun haar, en bijen bewaren er hun honing in. Wat is het?",
+          "hints": [
+            "Je gebruikt het voor de spiegel.",
+            "In het Koerdisch is het één naam voor twee dingen: het ene is voor je haar, het andere zit in een bijenkorf."
+          ],
+          "answer": "Een kam (şane)",
+          "explanation": "Het Koerdische şane is de naam van twee dingen: de kam met tanden voor je haar en de honingraat die bijen bouwen. Het Nederlands heeft er twee woorden voor: kam en raat."
+        },
+        "de": {
+          "question": "Er hat viele Zähne, beißt aber nie; die Leute ziehen ihn durchs Haar, und die Bienen legen ihren Honig hinein. Was ist das?",
+          "hints": [
+            "Du benutzt ihn vor dem Spiegel.",
+            "Auf Kurdisch ist es ein Name für zwei Dinge: Das eine ist fürs Haar, das andere steckt im Bienenstock."
+          ],
+          "answer": "Ein Kamm (şane)",
+          "explanation": "Das kurdische şane bezeichnet zwei Dinge: den Kamm mit seinen Zähnen und die Honigwabe, die die Bienen bauen. Im Deutschen sind das zwei Wörter: Kamm und Wabe."
+        },
+        "es": {
+          "question": "Tiene muchos dientes, pero nunca muerde; la gente se lo pasa por el pelo y las abejas guardan en él la miel. ¿Qué es?",
+          "hints": [
+            "Lo usas delante del espejo.",
+            "En kurdo es un solo nombre para dos cosas: una es para el pelo y la otra está dentro de la colmena."
+          ],
+          "answer": "Un peine (şane)",
+          "explanation": "La palabra kurda şane nombra dos cosas: el peine, que tiene dientes, y el panal que construyen las abejas. El español usa dos palabras: peine y panal."
+        },
+        "fr": {
+          "question": "Il a beaucoup de dents mais ne mord jamais ; les gens le passent dans leurs cheveux, et les abeilles y rangent leur miel. Qu’est-ce que c’est ?",
+          "hints": [
+            "Tu t’en sers devant le miroir.",
+            "En kurde, c’est un seul nom pour deux choses : l’une est pour les cheveux, l’autre se trouve dans la ruche."
+          ],
+          "answer": "Un peigne (şane)",
+          "explanation": "Le mot kurde şane désigne deux choses : le peigne, avec ses dents, et le rayon de miel que bâtissent les abeilles. Le français a deux mots : peigne et rayon."
+        },
+        "tr": {
+          "question": "Bir sürü dişi var ama hiç ısırmaz; insanlar onunla saçını düzeltir, arılar da balını içine koyar. Nedir?",
+          "hints": [
+            "Onu aynanın karşısında kullanırsın.",
+            "Kürtçede iki şeyin tek adıdır: biri saç içindir, öbürü arı kovanının içindedir."
+          ],
+          "answer": "Tarak (şane)",
+          "explanation": "Kürtçe şane iki şeyin adıdır: dişleri olan saç tarağı ve arıların yaptığı bal peteği. Türkçede bunlar iki ayrı kelimedir: tarak ve petek."
+        },
+        "ar": {
+          "question": "له أسنان كثيرة لكنه لا يعضّ؛ يمرّره الناس في شعرهم، ويضع النحل عسله فيه. ما هو؟",
+          "hints": [
+            "تستعمله أمام المرآة.",
+            "هو في الكردية اسم واحد لشيئين: أحدهما للشعر، والآخر داخل خليّة النحل."
+          ],
+          "answer": "المشط (شانە)",
+          "explanation": "كلمة «شانە» الكردية اسم لشيئين: المشط ذي الأسنان الذي نسرّح به الشعر، وقرص العسل الذي يبنيه النحل. وللعربية كلمتان: المشط والقرص."
+        },
+        "fa": {
+          "question": "دندان زیاد دارد، ولی گاز نمی‌گیرد؛ مردم آن را به مو می‌کشند و زنبورها هم عسلشان را در آن می‌گذارند. آن چیست؟",
+          "hints": [
+            "جلوی آینه از آن استفاده می‌کنید.",
+            "در کردی یک اسم برای دو چیز است: یکی برای موست و دیگری توی کندوست."
+          ],
+          "answer": "شانه (شانە)",
+          "explanation": "در کردی «شانە» اسم دو چیز است: شانهٔ سر که دندانه دارد و شانِ عسل که زنبورها می‌سازند. در فارسی هم این دو به هم نزدیک‌اند: «شانه» و «شان»."
+        }
+      },
+      "sources": [],
+      "notes": "New, written for the app; ‘teeth that never bite’ is a common riddle image, the double meaning is the new part. Kurdish dictionaries list شانە for the hair comb and شانەی هەنگ / شانەی هەنگوین for the honeycomb. Check that ‘دادەنێت’ is natural for bees storing honey.",
+      "near": [
+        "فڵچە",
+        "پوورە",
+        "مشار"
+      ]
+    },
+    {
+      "slug": "ckb-pencere",
+      "dialect": "ckb",
+      "difficulty": "medium",
+      "category": "wordplay",
+      "tradition": "new",
+      "region": null,
+      "question": "لە ناومدا پەنجە هەیە، بەڵام دەستم نییە؛ ڕووناکی دەهێنمە ژوورەوە و ڕێگا بە سەرما نادەم. من چیم؟",
+      "hints": [
+        "لەناو دیواردام، بەڵام دیوار نیم.",
+        "کە هەوای پاکت دەوێت، دەمکەیتەوە."
+      ],
+      "answer": "پەنجەرە",
+      "accepted": [
+        "پەنجەرە",
+        "پەنجەرەی ژوور",
+        "شووشەی پەنجەرە"
+      ],
+      "explanation": "وشەی «پەنجەرە» بە «پەنجە» دەست پێدەکات، وەک پەنجەی دەست. بەڵام پەنجەرە دەستی نییە: لە دیواردایە و ڕووناکی دەهێنێتە ژوورەوە.",
+      "translations": {
+        "ku": {
+          "question": "Di navê min de ‘pence’ heye, lê destê min tune ye; ez ronahiyê tînim hundir û rê nadim sermayê. Ez çi me?",
+          "hints": [
+            "Ez di nav dîwêr de me, lê ez ne dîwar im.",
+            "Gava tu hewaya paqij dixwazî, tu min vedikî."
+          ],
+          "answer": "Pencere",
+          "explanation": "Peyva ‘pencere’ bi ‘pence’ dest pê dike, û bi soranî wateya ‘pence’ tilî ye. Lê destê pencereyê tune ye: ew di dîwêr de ye û ronahiyê tîne hundir."
+        },
+        "en": {
+          "question": "There is a finger in my Kurdish name, but I have no hand; I bring the light in and keep the cold out. What am I?",
+          "hints": [
+            "I am in the wall, but I am not the wall.",
+            "When you want fresh air, you open me."
+          ],
+          "answer": "A window (pencere)",
+          "explanation": "The Kurdish word pencere, “window”, begins with pence, “finger”. But a window has no hand: it sits in the wall and lets the light in."
+        },
+        "nl": {
+          "question": "In mijn Koerdische naam zit een vinger, maar ik heb geen hand; ik laat het licht binnen en houd de kou buiten. Wat ben ik?",
+          "hints": [
+            "Ik zit in de muur, maar ik ben de muur niet.",
+            "Als je frisse lucht wilt, doe je me open."
+          ],
+          "answer": "Een raam (pencere)",
+          "explanation": "Het Koerdische woord pencere, “raam”, begint met pence, “vinger”. Maar een raam heeft geen hand: het zit in de muur en laat het licht binnen."
+        },
+        "de": {
+          "question": "In meinem kurdischen Namen steckt ein Finger, aber ich habe keine Hand; ich lasse das Licht herein und die Kälte draußen. Was bin ich?",
+          "hints": [
+            "Ich bin in der Wand, aber ich bin nicht die Wand.",
+            "Wenn du frische Luft willst, machst du mich auf."
+          ],
+          "answer": "Ein Fenster (pencere)",
+          "explanation": "Das kurdische Wort pencere, „Fenster“, beginnt mit pence, „Finger“. Eine Hand hat das Fenster aber nicht: Es sitzt in der Wand und lässt das Licht herein."
+        },
+        "es": {
+          "question": "En mi nombre kurdo hay un dedo, pero no tengo mano; dejo entrar la luz y no dejo pasar el frío. ¿Qué soy?",
+          "hints": [
+            "Estoy en la pared, pero no soy la pared.",
+            "Cuando quieres aire fresco, me abres."
+          ],
+          "answer": "Una ventana (pencere)",
+          "explanation": "La palabra kurda pencere, «ventana», empieza por pence, «dedo». Pero la ventana no tiene mano: está en la pared y deja entrar la luz."
+        },
+        "fr": {
+          "question": "Il y a un doigt dans mon nom kurde, mais je n’ai pas de main ; je laisse entrer la lumière et pas le froid. Que suis-je ?",
+          "hints": [
+            "Je suis dans le mur, mais je ne suis pas le mur.",
+            "Quand tu veux de l’air frais, tu m’ouvres."
+          ],
+          "answer": "Une fenêtre (pencere)",
+          "explanation": "Le mot kurde pencere, « fenêtre », commence par pence, « doigt ». Mais la fenêtre n’a pas de main : elle est dans le mur et laisse entrer la lumière."
+        },
+        "tr": {
+          "question": "Kürtçe adımda bir parmak var ama elim yok; ışığı içeri alırım, soğuğa yol vermem. Ben neyim?",
+          "hints": [
+            "Duvarın içindeyim ama duvar değilim.",
+            "Temiz hava isteyince beni açarsın."
+          ],
+          "answer": "Pencere",
+          "explanation": "Kürtçede de Türkçedeki gibi pencere denir; kelime pence ile başlar, bu da Soranîde “parmak” demektir. Ama pencerenin eli yoktur: duvarda durur, ışığı içeri alır."
+        },
+        "ar": {
+          "question": "في اسمي الكردي إصبع، لكن ليست لي يد؛ أُدخل الضوء وأمنع البرد. فما أنا؟",
+          "hints": [
+            "أنا في الجدار، لكنني لست الجدار.",
+            "حين تريد هواءً نقيًّا تفتحني."
+          ],
+          "answer": "النافذة (پەنجەرە)",
+          "explanation": "تبدأ الكلمة الكردية «پەنجەرە»، أي «النافذة»، بكلمة «پەنجە»، أي «الإصبع». لكن النافذة لا يد لها: إنها في الجدار وتُدخل الضوء."
+        },
+        "fa": {
+          "question": "در اسمم «پنجه» هست، ولی دست ندارم؛ نور را به خانه می‌آورم و به سرما راه نمی‌دهم. من چیستم؟",
+          "hints": [
+            "توی دیوارم، ولی دیوار نیستم.",
+            "وقتی هوای تازه می‌خواهید، بازم می‌کنید."
+          ],
+          "answer": "پنجره (پەنجەرە)",
+          "explanation": "واژهٔ کردی «پەنجەرە» با «پەنجە» شروع می‌شود که در کردی یعنی «انگشت»؛ «پنجره» و «پنجه» در فارسی هم به هم شبیه‌اند. ولی پنجره دست ندارد: توی دیوار است و نور را به خانه می‌آورد."
+        }
+      },
+      "sources": [],
+      "notes": "New, written for the app. The wordplay is in the sound and spelling (پەنجە + ـرە), not the origin of the word. پەنجە for ‘finger’ (= قامک) is in Kurdish dictionaries and in the app’s own texts.",
+      "near": [
+        "دەرگا",
+        "پەردە",
+        "شووشە"
+      ]
+    },
+    {
+      "slug": "ckb-nan",
+      "dialect": "ckb",
+      "difficulty": "medium",
+      "category": "culture",
+      "tradition": "new",
+      "region": null,
+      "question": "لە هەر دوو لاوە بمخوێنیتەوە، هەر خۆمم؛ بە گەرمی لە تەنوور دەردێم و هیچ سفرەیەک بێ من نابێت. من چیم؟",
+      "hints": [
+        "ناوم سێ پیتە، و پیتی یەکەم و سێیەم یەکن.",
+        "لە ئارد و ئاو و خوێ دروست دەکرێم."
+      ],
+      "answer": "نان",
+      "accepted": [
+        "نان",
+        "نانی گەرم",
+        "نانی تەنوور",
+        "نانی تەندوور"
+      ],
+      "explanation": "ن، ا، ن: لە ڕاستەوە بیخوێنیتەوە یان لە چەپەوە، هەر «نان»ە. لەسەر سفرەی کوردی نان لە هەموو ژەمێکدا هەیە.",
+      "translations": {
+        "ku": {
+          "question": "Ji kîjan aliyî ve min bixwînî, ez her ez im; ez germ ji tenûrê derdikevim û tu sifre bê min nabe. Ez çi me?",
+          "hints": [
+            "Navê min sê tîp e, û tîpa yekem û ya sêyem wek hev in.",
+            "Ez ji ard, av û xwê têm çêkirin."
+          ],
+          "answer": "Nan",
+          "explanation": "N, a, n: ji rastê ve bixwînî an ji çepê ve, her ‘nan’ e. Li ser sifreya kurdan nan di her xwarinê de heye."
+        },
+        "en": {
+          "question": "Read my Kurdish name from either end and it stays the same; I come hot out of the clay oven, and no table is complete without me. What am I?",
+          "hints": [
+            "My name has three letters, and the first and the third are the same.",
+            "I am made of flour, water and salt."
+          ],
+          "answer": "Bread (nan)",
+          "explanation": "N, a, n: read it from the right, as Soranî is written, or from the left, and it is still nan, “bread”. On a Kurdish table there is bread at every meal."
+        },
+        "nl": {
+          "question": "Lees mijn Koerdische naam van voren of van achteren en hij blijft hetzelfde; ik kom heet uit de kleioven en geen tafel is compleet zonder mij. Wat ben ik?",
+          "hints": [
+            "Mijn naam heeft drie letters, en de eerste en de derde zijn gelijk.",
+            "Ik word gemaakt van meel, water en zout."
+          ],
+          "answer": "Brood (nan)",
+          "explanation": "N, a, n: lees het van rechts, zoals het Sorani geschreven wordt, of van links, en het blijft nan, “brood”. Op een Koerdische tafel staat bij elke maaltijd brood."
+        },
+        "de": {
+          "question": "Lies meinen kurdischen Namen von vorn oder von hinten, er bleibt gleich; ich komme heiß aus dem Lehmofen, und ohne mich ist kein Tisch gedeckt. Was bin ich?",
+          "hints": [
+            "Mein Name hat drei Buchstaben, und der erste und der dritte sind gleich.",
+            "Ich werde aus Mehl, Wasser und Salz gemacht."
+          ],
+          "answer": "Brot (nan)",
+          "explanation": "N, a, n: Ob man es von rechts liest, wie Sorani geschrieben wird, oder von links, es bleibt nan, „Brot“. Auf dem kurdischen Tisch gibt es zu jeder Mahlzeit Brot."
+        },
+        "es": {
+          "question": "Lee mi nombre kurdo por delante o por detrás y no cambia; salgo caliente del horno de barro y sin mí no hay mesa completa. ¿Qué soy?",
+          "hints": [
+            "Mi nombre tiene tres letras, y la primera y la tercera son iguales.",
+            "Me hacen con harina, agua y sal."
+          ],
+          "answer": "El pan (nan)",
+          "explanation": "N, a, n: léelo desde la derecha, como se escribe el sorani, o desde la izquierda, y sigue siendo nan, «pan». En la mesa kurda hay pan en todas las comidas."
+        },
+        "fr": {
+          "question": "Lis mon nom kurde à l’endroit ou à l’envers, il ne change pas ; je sors tout chaud du four en terre, et aucune table n’est complète sans moi. Que suis-je ?",
+          "hints": [
+            "Mon nom a trois lettres, et la première et la troisième sont les mêmes.",
+            "On me fait avec de la farine, de l’eau et du sel."
+          ],
+          "answer": "Le pain (nan)",
+          "explanation": "N, a, n : qu’on le lise de droite à gauche, comme s’écrit le sorani, ou de gauche à droite, c’est toujours nan, « pain ». Sur la table kurde, il y a du pain à chaque repas."
+        },
+        "tr": {
+          "question": "Kürtçe adımı düzden de oku tersten de, değişmez; tandırdan sıcak sıcak çıkarım, bensiz sofra olmaz. Ben neyim?",
+          "hints": [
+            "Adım üç harflidir; birinci ve üçüncü harfler aynıdır.",
+            "Un, su ve tuzla yapılırım."
+          ],
+          "answer": "Ekmek (nan)",
+          "explanation": "N, a, n: Soranînin yazıldığı gibi sağdan da okusan, soldan da okusan nan, yani “ekmek” kalır. Kürt sofrasında her öğünde ekmek vardır."
+        },
+        "ar": {
+          "question": "اقرأ اسمي الكردي من أوّله أو من آخره فلن يتغيّر؛ أخرج ساخنًا من التنّور، ولا تكتمل مائدة بدوني. فما أنا؟",
+          "hints": [
+            "اسمي ثلاثة أحرف، والأول والثالث متماثلان.",
+            "أُصنع من الطحين والماء والملح."
+          ],
+          "answer": "الخبز (نان)",
+          "explanation": "ن، ا، ن: سواء قرأتها من اليمين أو من اليسار، تبقى «نان»، أي «الخبز». وعلى المائدة الكردية خبز في كل وجبة."
+        },
+        "fa": {
+          "question": "از هر دو طرف که مرا بخوانید، همان خودمم؛ داغ از تنور درمی‌آیم و هیچ سفره‌ای بی من کامل نیست. من چیستم؟",
+          "hints": [
+            "اسمم سه حرف دارد و حرف اول و سومش یکی است.",
+            "مرا از آرد و آب و نمک درست می‌کنند."
+          ],
+          "answer": "نان",
+          "explanation": "ن، ا، ن: از راست بخوانید یا از چپ، باز همان «نان» است؛ کردی و فارسی در این واژه یکی‌اند. سر سفرهٔ کردی هم در هر وعده نان هست."
+        }
+      },
+      "sources": [],
+      "notes": "New, written for the app. A palindrome in both scripts (نان, nan). Check ‘بە گەرمی لە تەنوور دەردێم’.",
+      "near": [
+        "هەویر",
+        "کولێرە",
+        "ئارد"
+      ]
+    },
+    {
+      "slug": "ckb-dupisk",
+      "dialect": "ckb",
+      "difficulty": "hard",
+      "category": "wordplay",
+      "tradition": "new",
+      "region": null,
+      "question": "لە ناومدا دوو پشک هەیە، بەڵام کەس پشکی خۆی لێم ناوێت، چونکە دیارییەکەم لە کلکمدایە. من چیم؟",
+      "hints": [
+        "«پشک» واتە بەش. من لەژێر بەرددا خۆم دەشارمەوە.",
+        "هەشت لاقم هەیە و بە کلکم پێوە دەدەم."
+      ],
+      "answer": "دووپشک",
+      "accepted": [
+        "دووپشک",
+        "دوپشک",
+        "دوو پشک",
+        "دووفیشک",
+        "دمارەکۆل"
+      ],
+      "explanation": "ئەگەر «دووپشک» بکەیت بە دوو وشە، دەبێتە «دوو پشک»، واتە دوو بەش. بەڵام ئەوەی دووپشک دابەشی دەکات ژەهرە، بۆیە کەس بەشی خۆی ناوێت! ئەمە تەنیا یاری بە وشەیە، نەک بنەچەی ناوەکە.",
+      "translations": {
+        "ku": {
+          "question": "Di navê min de du pişk hene, lê kes pişka xwe ji min naxwaze, ji ber ku diyariya min di dûvê min de ye. Ez çi me?",
+          "hints": [
+            "‘Pişk’ ango par. Ez xwe di bin keviran de vedişêrim.",
+            "Heşt lingên min hene û ez bi dûvê xwe pê vedidim."
+          ],
+          "answer": "Dûpişk",
+          "explanation": "Heke tu ‘dûpişk’ bikî du peyv, dibe ‘du pişk’, ango du par. Lê tiştê ku dûpişk parve dike jehr e, loma kes para xwe naxwaze! Ev tenê lîstika bi peyvan e, ne koka navî ye."
+        },
+        "en": {
+          "question": "My Kurdish name sounds like “two shares”, yet nobody wants their share of me, because my gift is in my tail. What am I?",
+          "hints": [
+            "I hide under stones.",
+            "I have eight legs, and I sting with my tail."
+          ],
+          "answer": "A scorpion (dûpişk)",
+          "explanation": "Split the Kurdish word dûpişk, “scorpion”, in two and you hear dû pişk, “two shares”. But what a scorpion shares out is venom, so nobody wants their part! This is only wordplay, not where the name comes from."
+        },
+        "nl": {
+          "question": "Mijn Koerdische naam klinkt als “twee porties”, maar niemand wil zijn portie van mij, want mijn cadeautje zit in mijn staart. Wat ben ik?",
+          "hints": [
+            "Ik verstop me onder stenen.",
+            "Ik heb acht poten en steek met mijn staart."
+          ],
+          "answer": "Een schorpioen (dûpişk)",
+          "explanation": "Knip het Koerdische woord dûpişk, “schorpioen”, in tweeën en je hoort dû pişk, “twee porties”. Maar wat een schorpioen uitdeelt is gif, dus niemand wil zijn deel! Het is maar een woordspeling, niet de herkomst van de naam."
+        },
+        "de": {
+          "question": "Mein kurdischer Name klingt wie „zwei Anteile“, doch niemand will seinen Anteil von mir, denn mein Geschenk steckt in meinem Schwanz. Was bin ich?",
+          "hints": [
+            "Ich verstecke mich unter Steinen.",
+            "Ich habe acht Beine und steche mit dem Schwanz."
+          ],
+          "answer": "Ein Skorpion (dûpişk)",
+          "explanation": "Teilt man das kurdische Wort dûpişk, „Skorpion“, so hört man dû pişk, „zwei Anteile“. Was der Skorpion verteilt, ist aber Gift, und davon will niemand etwas abhaben! Das ist nur ein Wortspiel, nicht die Herkunft des Namens."
+        },
+        "es": {
+          "question": "Mi nombre kurdo suena como «dos partes», pero nadie quiere la suya, porque llevo mi regalo en la cola. ¿Qué soy?",
+          "hints": [
+            "Me escondo debajo de las piedras.",
+            "Tengo ocho patas y pico con la cola."
+          ],
+          "answer": "Un escorpión (dûpişk)",
+          "explanation": "Si partes en dos la palabra kurda dûpişk, «escorpión», oyes dû pişk, «dos partes». Pero lo que reparte el escorpión es veneno, ¡así que nadie quiere la suya! Es solo un juego de palabras, no el origen del nombre."
+        },
+        "fr": {
+          "question": "Mon nom kurde sonne comme « deux parts », mais personne ne veut la sienne, car mon cadeau est dans ma queue. Que suis-je ?",
+          "hints": [
+            "Je me cache sous les pierres.",
+            "J’ai huit pattes et je pique avec la queue."
+          ],
+          "answer": "Un scorpion (dûpişk)",
+          "explanation": "Coupe en deux le mot kurde dûpişk, « scorpion », et tu entends dû pişk, « deux parts ». Mais ce que le scorpion distribue, c’est du venin : personne ne veut sa part ! Ce n’est qu’un jeu de mots, pas l’origine du nom."
+        },
+        "tr": {
+          "question": "Kürtçe adım “iki pay” gibi duyulur ama kimse benden payını istemez, çünkü hediyem kuyruğumdadır. Ben neyim?",
+          "hints": [
+            "Taşların altına saklanırım.",
+            "Sekiz bacağım var, kuyruğumla sokarım."
+          ],
+          "answer": "Akrep (dûpişk)",
+          "explanation": "Kürtçe dûpişk, yani “akrep”, ikiye bölününce dû pişk, “iki pay” olur. Ama akrebin dağıttığı şey zehirdir, o yüzden kimse payını istemez! Bu yalnızca bir kelime oyunudur, adın kökeni değil."
+        },
+        "ar": {
+          "question": "اسمي الكردي يبدو كأنه «حصّتان»، لكن لا أحد يريد حصّته مني، لأن هديّتي في ذيلي. فما أنا؟",
+          "hints": [
+            "أختبئ تحت الحجارة.",
+            "لي ثماني أرجل، وألسع بذيلي."
+          ],
+          "answer": "العقرب (دووپشک)",
+          "explanation": "إذا قسمت الكلمة الكردية «دووپشک»، أي «العقرب»، صارت «دوو پشک»، أي «حصّتان». لكن ما يوزّعه العقرب هو السمّ، فلا أحد يريد حصّته! هذا لعب بالكلمات فحسب، وليس أصل الاسم."
+        },
+        "fa": {
+          "question": "اسمم در کردی مثل «دو سهم» است، ولی هیچ‌کس سهمش را از من نمی‌خواهد، چون هدیه‌ام توی دمم است. من چیستم؟",
+          "hints": [
+            "زیر سنگ‌ها پنهان می‌شوم.",
+            "هشت پا دارم و با دمم نیش می‌زنم."
+          ],
+          "answer": "عقرب (دووپشک)",
+          "explanation": "اگر واژهٔ کردی «دووپشک»، یعنی «عقرب»، را دو تکه کنید، می‌شود «دوو پشک»، یعنی «دو سهم». ولی چیزی که عقرب پخش می‌کند زهر است؛ برای همین هیچ‌کس سهمش را نمی‌خواهد! این فقط بازی با کلمه‌هاست، نه ریشهٔ اسم."
+        }
+      },
+      "sources": [],
+      "notes": "New, written for the app. Pun on دووپشک (scorpion) and دوو پشک (two shares): پشک for a share is standard (پشکدار, shareholder), and both words are in Kurdish dictionaries. Regional names دووفیشک and دمارەکۆل are accepted. Check ‘پێوە دەدەم’ for stinging.",
+      "near": [
+        "مار",
+        "هەنگ",
+        "زەردەواڵە",
+        "جاڵجاڵۆکە"
+      ]
+    },
+    {
+      "slug": "ckb-ba",
+      "dialect": "ckb",
+      "difficulty": "hard",
+      "category": "wordplay",
+      "tradition": "new",
+      "region": null,
+      "question": "کە دەتەوێت لەگەڵ هاوڕێکانت بکەویتە ڕێ، سەرەتا ناوی من دەهێنیت: «… بڕۆین!». خۆیشم دەڕۆم، بەڵام بێ پێ، و گەڵای پاییز لەگەڵ خۆم دەبەم. من چیم؟",
+      "hints": [
+        "نامبینیت، بەڵام کە دەرگاکە بە تەنیا دادەخرێت، دەزانیت من هاتووم.",
+        "ناوم تەنیا دوو پیتە و بە «ب» دەست پێدەکات."
+      ],
+      "answer": "با",
+      "accepted": [
+        "با",
+        "بای پاییز"
+      ],
+      "explanation": "لە کوردیدا «با» دوو واتای هەیە: یەکەم، ئەو بایەی هەڵدەکات و گەڵا دەبات؛ دووەم، ئەو وشەیەی پێش کردار دێت کە دەتانەوێت پێکەوە شتێک بکەن: «با بڕۆین!»، «با یاری بکەین!».",
+      "translations": {
+        "ku": {
+          "question": "Gava tu bi hevalên xwe re dikevî rê, tu bi soranî pêşî navê min dibêjî: ‘… biroyn!’, ango ‘ka em herin!’. Ez jî diçim, lê bê ling, û pelên payîzê bi xwe re dibim. Ez çi me?",
+          "hints": [
+            "Tu min nabînî, lê gava derî bi serê xwe tê girtin, tu dizanî ku ez hatime.",
+            "Navê min tenê du tîp e û bi ‘b’ dest pê dike."
+          ],
+          "answer": "Ba",
+          "explanation": "Bi soranî du wateyên ‘ba’ hene: ya yekem ew bayê ku radibe û pelan dibe; ya duyem ew peyva ku tê pêşiya lêkerê, gava hûn dixwazin bi hev re tiştekî bikin: ‘ba biroyn!’, ango ‘ka em herin!’."
+        },
+        "en": {
+          "question": "When you want to set off with your friends, in Kurdish you say my name first: “… biroyn!”, “let’s go!”. I go too, but without feet, and I carry the autumn leaves along with me. What am I?",
+          "hints": [
+            "You cannot see me, but when the door shuts by itself, you know I have come.",
+            "My Kurdish name has only two letters, and it begins with b."
+          ],
+          "answer": "The wind (ba)",
+          "explanation": "Kurdish ba has two meanings: the wind that blows and carries off the leaves, and the little word before a verb when you want to do something together: ba biroyn!, “let’s go!”."
+        },
+        "nl": {
+          "question": "Als je met je vrienden op pad wilt, zeg je in het Koerdisch eerst mijn naam: “… biroyn!”, “laten we gaan!”. Ik ga ook, maar zonder voeten, en ik neem de herfstbladeren mee. Wat ben ik?",
+          "hints": [
+            "Je ziet me niet, maar als de deur vanzelf dichtslaat, weet je dat ik er ben.",
+            "Mijn Koerdische naam heeft maar twee letters en begint met een b."
+          ],
+          "answer": "De wind (ba)",
+          "explanation": "Het Koerdische ba heeft twee betekenissen: de wind die waait en de bladeren meeneemt, en het woordje voor een werkwoord als je samen iets wilt doen: ba biroyn!, “laten we gaan!”."
+        },
+        "de": {
+          "question": "Wenn du mit deinen Freunden aufbrechen willst, sagst du auf Kurdisch zuerst meinen Namen: „… biroyn!“, „gehen wir!“. Ich gehe auch, aber ohne Füße, und nehme das Herbstlaub mit. Was bin ich?",
+          "hints": [
+            "Du siehst mich nicht, aber wenn die Tür von selbst zufällt, weißt du, dass ich da bin.",
+            "Mein kurdischer Name hat nur zwei Buchstaben und beginnt mit b."
+          ],
+          "answer": "Der Wind (ba)",
+          "explanation": "Das kurdische ba hat zwei Bedeutungen: der Wind, der weht und die Blätter mitnimmt, und das kleine Wort vor dem Verb, wenn man etwas gemeinsam tun will: ba biroyn!, „gehen wir!“."
+        },
+        "es": {
+          "question": "Cuando quieres ponerte en camino con tus amigos, en kurdo dices primero mi nombre: «… biroyn!», «¡vámonos!». Yo también voy, pero sin pies, y me llevo las hojas del otoño. ¿Qué soy?",
+          "hints": [
+            "No me ves, pero cuando la puerta se cierra sola, sabes que he llegado.",
+            "Mi nombre kurdo tiene solo dos letras y empieza por b."
+          ],
+          "answer": "El viento (ba)",
+          "explanation": "La palabra kurda ba tiene dos sentidos: el viento, que sopla y se lleva las hojas, y la palabrita que va delante del verbo cuando quieres hacer algo con otros: ba biroyn!, «¡vámonos!»."
+        },
+        "fr": {
+          "question": "Quand tu veux te mettre en route avec tes amis, en kurde tu dis d’abord mon nom : « … biroyn ! », « allons-y ! ». Moi aussi je vais, mais sans pieds, et j’emporte les feuilles d’automne. Que suis-je ?",
+          "hints": [
+            "Tu ne me vois pas, mais quand la porte se ferme toute seule, tu sais que je suis là.",
+            "Mon nom kurde n’a que deux lettres et commence par b."
+          ],
+          "answer": "Le vent (ba)",
+          "explanation": "Le mot kurde ba a deux sens : le vent, qui souffle et emporte les feuilles, et le petit mot placé devant le verbe quand on veut faire quelque chose ensemble : ba biroyn !, « allons-y ! »."
+        },
+        "tr": {
+          "question": "Arkadaşlarınla yola çıkmak isteyince Kürtçede önce benim adımı söylersin: “… biroyn!”, yani “hadi gidelim!”. Ben de giderim ama ayaksız; güz yapraklarını da yanımda götürürüm. Ben neyim?",
+          "hints": [
+            "Beni göremezsin ama kapı kendi kendine kapanınca geldiğimi anlarsın.",
+            "Kürtçe adım yalnızca iki harftir ve b ile başlar."
+          ],
+          "answer": "Rüzgâr (ba)",
+          "explanation": "Kürtçe ba kelimesinin iki anlamı vardır: esip yaprakları götüren rüzgâr ve birlikte bir şey yapmak isteyince fiilin önüne gelen küçük kelime: ba biroyn!, “hadi gidelim!”."
+        },
+        "ar": {
+          "question": "حين تريد أن تنطلق مع أصدقائك، تقول بالكردية اسمي أولًا: «… بڕۆین!»، أي «هيّا نذهب!». وأنا أيضًا أذهب، لكن بلا قدمين، وأحمل معي أوراق الخريف. فما أنا؟",
+          "hints": [
+            "لا تراني، لكن حين ينغلق الباب وحده تعرف أنني جئت.",
+            "اسمي الكردي حرفان فقط، ويبدأ بحرف الباء."
+          ],
+          "answer": "الريح (با)",
+          "explanation": "لكلمة «با» الكردية معنيان: الريح التي تهبّ وتحمل أوراق الشجر، والكلمة الصغيرة التي تسبق الفعل حين تريدون أن تفعلوا شيئًا معًا: «با بڕۆین!»، أي «هيّا نذهب!»."
+        },
+        "fa": {
+          "question": "وقتی می‌خواهید با دوستانتان راه بیفتید، در کردی اول اسم مرا می‌گویید: «… بڕۆین!»، یعنی «بیایید برویم!». من هم می‌روم، ولی بی‌پا، و برگ‌های پاییز را با خودم می‌برم. من چیستم؟",
+          "hints": [
+            "مرا نمی‌بینید، ولی وقتی در خودبه‌خود بسته می‌شود، می‌فهمید که آمده‌ام.",
+            "اسمم در کردی فقط دو حرف دارد و با «ب» شروع می‌شود."
+          ],
+          "answer": "باد (با)",
+          "explanation": "«با» در کردی دو معنی دارد: یکی همان باد که می‌وزد و برگ‌ها را می‌برد، و دیگری واژهٔ کوچکی که پیش از فعل می‌آید، وقتی می‌خواهید با هم کاری بکنید: «با بڕۆین!»، یعنی «بیایید برویم!»."
+        }
+      },
+      "sources": [],
+      "notes": "New, written for the app. Two real senses of با: ‘wind’, and the hortative particle of ‘با بڕۆین!’, a phrase the app already uses. Check ‘خۆیشم’ (or خۆشم) and ‘بە تەنیا دادەخرێت’ for a door that shuts by itself.",
+      "near": [
+        "هەوا",
+        "وەرە",
+        "ڕەشەبا",
+        "شنەبا",
+        "گەردەلوول"
+      ]
+    },
+    {
+      "slug": "ckb-elif",
+      "dialect": "ckb",
+      "difficulty": "hard",
+      "category": "logic",
+      "tradition": "new",
+      "region": null,
+      "question": "لە باخدا هەم و لە گوڵدا نیم؛ لە شاخدا هەم و لە دەشتدا نیم؛ لە باراندا دوو جار هەم و لە بەفردا نیم. من چیم؟",
+      "hints": [
+        "لە سروشتدا بەدوامدا مەگەڕێ؛ وشەکان بە وردی بخوێنەوە.",
+        "پیتێکم، وەک داری ڕاوەستاو؛ لە «نان» و «ئاو»یشدا هەم."
+      ],
+      "answer": "پیتی ا",
+      "accepted": [
+        "پیتی ا",
+        "ا",
+        "ئا",
+        "پیتی ئا",
+        "ئەلف",
+        "پیتی ئەلف",
+        "ئەلیف",
+        "پیتی ئەلیف",
+        "الف"
+      ],
+      "explanation": "وەڵامەکە لە وشەکاندایە، نەک لە سروشتدا: «باخ» و «شاخ» هەریەکەیان یەک «ا»یان تێدایە و «باران» دوو، بەڵام «گوڵ» و «دەشت» و «بەفر» هیچیان نییە.",
+      "translations": {
+        "ku": {
+          "question": "Ez di bax de heme û di gul de tune me; di çiya de heme û di deşt de tune me; di baran de du caran heme û di berf de tune me. Ez çi me?",
+          "hints": [
+            "Li min di xwezayê de negere; peyvan baş bixwîne.",
+            "Ez tîpek im; di ‘nan’ û ‘av’ de jî heme."
+          ],
+          "answer": "Tîpa a",
+          "explanation": "Bersiv di peyvan de ye, ne di xwezayê de: di ‘bax’ û ‘çiya’ de yek ‘a’ heye û di ‘baran’ de du heb, lê di ‘gul’, ‘deşt’ û ‘berf’ de qet tune ye."
+        },
+        "en": {
+          "question": "I am in bax, the garden, but not in gul, the flower; in şax, the mountain, but not in deşt, the plain; twice in baran, the rain, and not at all in befr, the snow. What am I?",
+          "hints": [
+            "Don’t look for me outdoors; read the Kurdish words closely.",
+            "I am a letter; you will find me in nan, “bread”, and aw, “water”, too."
+          ],
+          "answer": "The letter a (ا)",
+          "explanation": "The answer is in the words, not in nature: bax and şax have one a each and baran has two, but gul, deşt and befr have none. In Soranî script this letter is ا, a single upright stroke."
+        },
+        "nl": {
+          "question": "Ik zit in bax, de tuin, maar niet in gul, de bloem; in şax, de berg, maar niet in deşt, de vlakte; twee keer in baran, de regen, en helemaal niet in befr, de sneeuw. Wat ben ik?",
+          "hints": [
+            "Zoek me niet buiten; lees de Koerdische woorden goed.",
+            "Ik ben een letter; je vindt me ook in nan, “brood”, en aw, “water”."
+          ],
+          "answer": "De letter a (ا)",
+          "explanation": "Het antwoord zit in de woorden, niet in de natuur: bax en şax hebben elk één a en baran heeft er twee, maar gul, deşt en befr hebben er geen. In het Sorani-schrift is deze letter ا, één rechte streep."
+        },
+        "de": {
+          "question": "Ich bin in bax, dem Garten, aber nicht in gul, der Blume; in şax, dem Berg, aber nicht in deşt, der Ebene; zweimal in baran, dem Regen, und gar nicht in befr, dem Schnee. Was bin ich?",
+          "hints": [
+            "Such mich nicht draußen; lies die kurdischen Wörter genau.",
+            "Ich bin ein Buchstabe; auch in nan, „Brot“, und aw, „Wasser“, findest du mich."
+          ],
+          "answer": "Der Buchstabe a (ا)",
+          "explanation": "Die Antwort steckt in den Wörtern, nicht in der Natur: bax und şax haben je ein a, baran hat zwei, gul, deşt und befr haben keins. In der Sorani-Schrift ist dieser Buchstabe das ا, ein einziger senkrechter Strich."
+        },
+        "es": {
+          "question": "Estoy en bax, el jardín, pero no en gul, la flor; en şax, el monte, pero no en deşt, la llanura; dos veces en baran, la lluvia, y ninguna en befr, la nieve. ¿Qué soy?",
+          "hints": [
+            "No me busques en la naturaleza; lee bien las palabras kurdas.",
+            "Soy una letra; también estoy en nan, «pan», y en aw, «agua»."
+          ],
+          "answer": "La letra a (ا)",
+          "explanation": "La respuesta está en las palabras, no en la naturaleza: bax y şax tienen una a cada una y baran tiene dos, pero gul, deşt y befr no tienen ninguna. En la escritura sorani esta letra es ا, un solo trazo vertical."
+        },
+        "fr": {
+          "question": "Je suis dans bax, le jardin, mais pas dans gul, la fleur ; dans şax, la montagne, mais pas dans deşt, la plaine ; deux fois dans baran, la pluie, et jamais dans befr, la neige. Que suis-je ?",
+          "hints": [
+            "Ne me cherche pas dans la nature ; lis bien les mots kurdes.",
+            "Je suis une lettre ; on me trouve aussi dans nan, « pain », et dans aw, « eau »."
+          ],
+          "answer": "La lettre a (ا)",
+          "explanation": "La réponse est dans les mots, pas dans la nature : bax et şax ont chacun un a et baran en a deux, mais gul, deşt et befr n’en ont aucun. Dans l’écriture sorani, cette lettre est ا, un simple trait vertical."
+        },
+        "tr": {
+          "question": "Bax’ta, yani bahçede varım, gul’da, yani çiçekte yokum; şax’ta, yani dağda varım, deşt’te, yani ovada yokum; baran’da, yani yağmurda iki kez varım, befr’de, yani karda hiç yokum. Ben neyim?",
+          "hints": [
+            "Beni doğada arama; Kürtçe kelimeleri dikkatle oku.",
+            "Ben bir harfim; nan, yani “ekmek” ve aw, yani “su” kelimelerinde de varım."
+          ],
+          "answer": "A harfi (ا)",
+          "explanation": "Cevap doğada değil, kelimelerdedir: bax ve şax kelimelerinde birer a, baran kelimesinde iki a vardır; gul, deşt ve befr kelimelerinde ise hiç yoktur. Soranî yazısında bu harf ا, yani tek bir dik çizgidir."
+        },
+        "ar": {
+          "question": "أنا في «باخ» (البستان) ولست في «گوڵ» (الوردة)؛ وفي «شاخ» (الجبل) ولست في «دەشت» (السهل)؛ وفي «باران» (المطر) مرّتين، ولست في «بەفر» (الثلج) أبدًا. فما أنا؟",
+          "hints": [
+            "لا تبحث عني في الطبيعة، بل اقرأ الكلمات الكردية جيّدًا.",
+            "أنا حرف، وتجدني أيضًا في «نان» (الخبز) و«ئاو» (الماء)."
+          ],
+          "answer": "حرف الألف (ا)",
+          "explanation": "الجواب في الكلمات لا في الطبيعة: في كلٍّ من «باخ» و«شاخ» ألف واحدة، وفي «باران» ألفان، أما «گوڵ» و«دەشت» و«بەفر» فلا ألف فيها."
+        },
+        "fa": {
+          "question": "در باغ هستم و در گل نیستم؛ در دامنه هستم و در دشت نیستم؛ در باران دو بار هستم و در برف نیستم. من چیستم؟",
+          "hints": [
+            "در طبیعت دنبالم نگردید؛ کلمه‌ها را با دقت بخوانید.",
+            "یک حرفم؛ در «نان» و «آب» هم هستم."
+          ],
+          "answer": "حرف الف (ا)",
+          "explanation": "جواب در کلمه‌هاست، نه در طبیعت: «باغ» و «دامنه» هر کدام یک الف دارند و «باران» دو تا، ولی «گل» و «دشت» و «برف» هیچ الفی ندارند. در کردی هم همین‌طور است: «باخ»، «شاخ» و «باران» در برابر «گوڵ»، «دەشت» و «بەفر»."
+        }
+      },
+      "sources": [],
+      "notes": "New, written for the app; the ‘in one word but not in the other’ form is an old kind of letter riddle found in many languages. Works in Kurmancî (bax, gul, çiya, deşt, baran, berf) and in Persian with its own words. Check which name of the letter Soranî pupils use most: ئەلف, ئەلیف and ئا are all accepted.",
+      "near": [
+        "ئاو",
+        "هەوا"
+      ]
     }
   ]
 }
