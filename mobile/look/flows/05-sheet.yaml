@@ -1,0 +1,15 @@
+# A sheet pulled half way, let go, then pulled away.
+appId: app.hevalo.mobile
+---
+- openLink: hevalo://learn
+- tapOn: { text: Open, optional: true }
+- tapOn: Learn
+- tapOn: { id: learn-bar-goal }
+- waitForAnimationToEnd
+- takeScreenshot: 05-sheet
+- swipe: { start: "50%,60%", end: "50%,72%", duration: 2500 }
+- waitForAnimationToEnd
+- takeScreenshot: 05-let-go
+- swipe: { start: "50%,55%", end: "50%,98%", duration: 700 }
+- waitForAnimationToEnd
+- takeScreenshot: 05-gone

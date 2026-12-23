@@ -1,0 +1,13 @@
+# A text box tapped: the keyboard comes, and the page must not zoom.
+appId: app.hevalo.mobile
+---
+- openLink: hevalo://app/dictionary
+- tapOn: { text: Open, optional: true }
+- extendedWaitUntil: { visible: Dictionary search, timeout: 20000 }
+- takeScreenshot: 04-dictionary
+- tapOn: Dictionary search
+- waitForAnimationToEnd
+- takeScreenshot: 04-keyboard
+- inputText: roj
+- waitForAnimationToEnd
+- takeScreenshot: 04-found

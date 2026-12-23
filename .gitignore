@@ -42,3 +42,6 @@ dump.rdb
 /Logos/
 /kurdistan_filter.png
 __pycache__/
+
+# The iPhone walk's app, pictures and films (mobile/look).
+/.look/

@@ -1,0 +1,9 @@
+# A button held down: it has to answer before the finger lifts.
+appId: app.hevalo.mobile
+---
+- openLink: hevalo://app/settings
+- tapOn: { text: Open, optional: true }
+- extendedWaitUntil: { visible: { id: settings-notifications }, timeout: 20000 }
+- longPressOn: { id: settings-notifications }
+- waitForAnimationToEnd
+- takeScreenshot: 06-held
