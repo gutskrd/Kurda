@@ -75,6 +75,10 @@ jobs:
         id: phone
         run: LOOK_OUT="$LOOK_OUT/0" mobile/look/phone.sh
         timeout-minutes: 45
+      - name: The hand that taps
+        id: hand
+        run: LOOK_OUT="$LOOK_OUT/0" mobile/look/hand.sh
+        timeout-minutes: 30
       - if: always()
         run: mkdir -p .look/out/0 && cp "$RUNNER_TEMP"/look-*.log .look/out/0/ && { top -l 2 -o cpu -n 25; vm_stat; df -h .; } > .look/out/0/machine.txt
       - if: always()
@@ -92,7 +96,7 @@ jobs:
       - name: 'Walk 1: back and sheets'
         run: LOOK_OUT="$LOOK_OUT/1" mobile/look/walk.sh 02 05
         timeout-minutes: 15
-      - if: always() && steps.phone.outcome == 'success'
+      - if: always() && steps.hand.outcome == 'success'
         uses: actions/upload-artifact@v7
         with:
           name: iphone-${{ matrix.mac }}-1
