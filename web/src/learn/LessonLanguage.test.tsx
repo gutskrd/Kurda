@@ -156,14 +156,15 @@ describe('the question before a first lesson', () => {
     expect(asksForLessonLang(null, 'ku')).toBe(false);
   });
 
-  it('lists the eight languages in their own names, starts on the browser’s, and opens the lesson once one is chosen', async () => {
+  it('lists the nine languages in their own names, starts on the browser’s, and opens the lesson once one is chosen', async () => {
     me = { ...me, locale: 'ku', lessonLang: null };
     vi.spyOn(navigator, 'languages', 'get').mockReturnValue(['ar-IQ', 'en']);
     open();
     const sheet = await screen.findByRole('dialog');
     const choices = within(sheet).getAllByRole('radio');
-    expect(choices).toHaveLength(8);
+    expect(choices).toHaveLength(9);
     expect(within(sheet).getByText('العربية')).toHaveAttribute('dir', 'rtl');
+    expect(within(sheet).getByText('فارسی')).toHaveAttribute('dir', 'rtl');
     expect(within(sheet).getByText('Deutsch')).toBeInTheDocument();
     expect(within(sheet).getByText('کوردی (سۆرانی)')).toBeInTheDocument();
     expect(within(sheet).getByRole('radio', { name: /العربية/ })).toBeChecked();
@@ -185,9 +186,9 @@ describe('the question before a first lesson', () => {
 });
 
 describe('the choice in Settings', () => {
-  it('offers the eight languages and saves the one chosen to the account', async () => {
+  it('offers the nine languages and saves the one chosen to the account', async () => {
     renderApp(<LessonLanguageSetting current="en" />);
-    expect(screen.getAllByRole('radio')).toHaveLength(8);
+    expect(screen.getAllByRole('radio')).toHaveLength(9);
     expect(screen.getByRole('radio', { name: /English/ })).toBeChecked();
     await userEvent.click(screen.getByRole('radio', { name: /Türkçe/ }));
     await waitFor(() => expect(patched).toEqual([{ lessonLocale: 'tr' }]));

@@ -102,7 +102,7 @@ describe('FlightScreen', () => {
       ok: true,
       data: { questions: [{ prompt: 'sun', promptKurdish: false, options: ['roj', 'av', 'dar', 'ba'], optionsKurdish: true, golden: false, ask: 'word' }] },
     });
-    expect(client.calls.find((c) => c.path === '/games/solo/sessions')?.body).toEqual({ game: 'cloud-flight', dialect: 'kmr', difficulty: 'beginner' });
+    expect(client.calls.find((c) => c.path === '/games/solo/sessions')?.body).toEqual({ game: 'cloud-flight', dialect: 'kmr', difficulty: 'beginner', locale: 'en' });
 
     act(() => pageSays({ type: 'answer', id: 2, index: 0, choice: 0 }));
     expect(await replyTo(2)).toEqual({ ok: true, data: { correct: true, firstTry: true, done: true, answer: 0 } });
