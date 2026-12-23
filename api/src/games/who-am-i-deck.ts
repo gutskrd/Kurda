@@ -42,6 +42,7 @@ import {
 } from '@kurda/shared';
 import type { Cache } from '../cache/cache.js';
 import { bustAvailability } from './availability.js';
+import { putDeckRows } from './deck-rows.js';
 import { bustGamePools } from './sources.js';
 
 export const WHO_AM_I_DECK_FILE = new URL('../../content/games/who-am-i.json', import.meta.url);
@@ -161,31 +162,10 @@ export async function seedWhoAmIDeck(
       const client = await pool.connect();
       try {
         await client.query('BEGIN');
-        let made = 0;
-        let refreshed = 0;
-        for (const [kind, rows] of [
-          ['identity', identities.map(({ level, payload, origin }) => ({ level, payload, origin }))],
-          ['question_template', templates],
-        ] as const) {
-          const res = await client.query<{ made: boolean }>(
-            `INSERT INTO game_content (kind, dialect, level, payload, source, origin, status, review_status, reviewed_at, published_at)
-             SELECT $1::text, $2::text, d.level, d.payload, 'starter', d.origin, 'published', 'approved', now(), now()
-               FROM jsonb_to_recordset($3::jsonb) AS d(level smallint, payload jsonb, origin text)
-             ON CONFLICT (kind, dialect, origin) WHERE origin IS NOT NULL DO UPDATE
-                SET level = EXCLUDED.level, payload = EXCLUDED.payload, status = 'published', review_status = 'approved',
-                    reviewed_at = COALESCE(game_content.reviewed_at, now()), published_at = COALESCE(game_content.published_at, now()),
-                    lock_version = game_content.lock_version + 1
-              WHERE game_content.source = 'starter' AND game_content.updated_by IS NULL AND game_content.reviewed_by IS NULL
-                AND (game_content.payload IS DISTINCT FROM EXCLUDED.payload OR game_content.level IS DISTINCT FROM EXCLUDED.level
-                     OR game_content.status <> 'published')
-             RETURNING (xmax = 0) AS made`,
-            [kind, dialect, JSON.stringify(rows)],
-          );
-          for (const r of res.rows) {
-            if (r.made) made++;
-            else refreshed++;
-          }
-        }
+        const { made, refreshed } = await putDeckRows(client, dialect, [
+          ...identities.map(({ level, payload, origin }) => ({ kind: 'identity' as const, level, payload, origin })),
+          ...templates.map(({ level, payload, origin }) => ({ kind: 'question_template' as const, level, payload, origin })),
+        ]);
         // what the deck replaces: every starter card and question of the variety it does not hold, that nobody has touched
         const kept = [...identities.map((r) => ['identity', r.origin]), ...templates.map((r) => ['question_template', r.origin])];
         const archived = await client.query(

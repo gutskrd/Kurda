@@ -11,9 +11,9 @@
  *   1. archive what the deck supersedes: Impostor starter rows untouched since creation (`lock_version` 0, no reviewer,
  * no editor)
  *      that did not come from the deck; person-touched rows stay;
- *   2. insert the deck's categories and cards, published like the starters (`source = 'starter'`, approved with no
- * named reviewer,
- *      shown in the admin as unread). A word a person's row still holds is left to that row, so no word is dealt twice;
+ *   2. put in the deck's categories and cards (deck-rows.ts), published like the starters and shown in the admin as
+ *      unread, bring untouched cards of an earlier version in line with the file and archive the ones it dropped. A
+ *      word a person's row still holds is left to that row, so no word is dealt twice;
  *   3. reread every pool and count afresh.
  * Step 1 runs on every start once the deck is in, so starter rows made later are superseded too; it never touches
  * anything a person has.
@@ -35,6 +35,7 @@ import {
 } from '@kurda/shared';
 import type { Cache } from '../cache/cache.js';
 import { bustAvailability } from './availability.js';
+import { archiveGoneDeckRows, putDeckRows } from './deck-rows.js';
 import { bustGamePools } from './sources.js';
 import { STARTER_CATEGORIES } from './word-categories.js';
 
@@ -175,7 +176,9 @@ export interface ImpostorDeckResult {
   seeded: GameDialect[];
   /** rows put in, all varieties together */
   made: number;
-  /** starter rows the deck superseded, all varieties together */
+  /** untouched rows of an earlier deck brought in line with the file, all varieties together */
+  refreshed: number;
+  /** starter rows the deck superseded and cards it no longer holds, all varieties together */
   archived: number;
 }
 
@@ -186,7 +189,7 @@ export async function seedImpostorDeck(
   file: URL = IMPOSTOR_DECK_FILE,
   dialects: readonly GameDialect[] = GAME_DIALECTS,
 ): Promise<ImpostorDeckResult> {
-  const result: ImpostorDeckResult = { seeded: [], made: 0, archived: 0 };
+  const result: ImpostorDeckResult = { seeded: [], made: 0, refreshed: 0, archived: 0 };
   try {
     let text: string;
     try {
@@ -223,24 +226,25 @@ export async function seedImpostorDeck(
         await client.query('BEGIN');
         const archived = await archiveSuperseded(client, dialect);
         // a word or category a person's own live row still holds is left to that row
-        const made = await client.query(
-          `INSERT INTO game_content (kind, dialect, level, payload, source, origin, status, review_status, reviewed_at, published_at)
-           SELECT d.kind, $1::text, d.level, d.payload, 'starter', d.origin, 'published', 'approved', now(), now()
-             FROM jsonb_to_recordset($2::jsonb) AS d(kind text, level smallint, payload jsonb, origin text)
-            WHERE NOT EXISTS (
-              SELECT 1 FROM game_content g
-               WHERE g.kind = d.kind AND g.dialect = $1 AND g.status <> 'archived'
-                 AND (g.origin IS NULL OR g.origin NOT LIKE 'deck:%')
-                 AND CASE WHEN d.kind = 'word_card' THEN lower(g.payload->>'word') = lower(d.payload->>'word')
-                          ELSE g.payload->>'slug' = d.payload->>'slug' END)
-           ON CONFLICT (kind, dialect, origin) WHERE origin IS NOT NULL DO NOTHING`,
-          [dialect, JSON.stringify(rows)],
+        const theirs = await client.query<{ kind: string; name: string }>(
+          `SELECT kind, lower(CASE WHEN kind = 'word_card' THEN payload->>'word' ELSE payload->>'slug' END) AS name FROM game_content
+            WHERE kind = ANY($2::text[]) AND dialect = $1 AND status <> 'archived' AND (origin IS NULL OR origin NOT LIKE 'deck:%')`,
+          [dialect, [...KINDS]],
         );
+        const held = new Set(theirs.rows.map((r) => `${r.kind}:${r.name}`));
+        const nameOf = (r: ImpostorDeckRow): string => ('word' in r.payload ? r.payload.word : r.payload.slug).toLowerCase();
+        const put = await putDeckRows(
+          client,
+          dialect,
+          rows.filter((r) => !held.has(`${r.kind}:${nameOf(r)}`)),
+        );
+        const gone = await archiveGoneDeckRows(client, dialect, `deck:impostor:${dialect}:`, rows);
         await client.query(`INSERT INTO content_seeds (name) VALUES ($1) ON CONFLICT (name) DO NOTHING`, [seedName(dialect)]);
         await client.query('COMMIT');
         result.seeded.push(dialect);
-        result.made += made.rowCount ?? 0;
-        result.archived += archived;
+        result.made += put.made;
+        result.refreshed += put.refreshed;
+        result.archived += archived + gone;
       } catch (err) {
         await client.query('ROLLBACK').catch(() => undefined);
         log.warn({ err, dialect }, 'the Impostor deck could not be seeded');
@@ -248,7 +252,7 @@ export async function seedImpostorDeck(
         client.release();
       }
     }
-    if (result.made > 0 || result.archived > 0) {
+    if (result.made + result.refreshed + result.archived > 0) {
       // what learners can be dealt changed: every pool and every count is read afresh
       await bustGamePools(cache);
       await bustAvailability(cache);
