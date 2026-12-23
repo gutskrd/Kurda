@@ -1,8 +1,9 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import {
   LAST_LETTER_DEFAULT_TURN_SECONDS,
   LAST_LETTER_TURN_SECONDS,
+  beatsBest,
   type LastLetterBoard,
   type LastLetterOutcome,
   type LastLetterTurnSeconds,
@@ -14,6 +15,8 @@ import { Button } from '../components/Button';
 import { ChainIcon } from '../components/icons';
 import { Loading } from '../components/states';
 import { useLocale, useT } from '../i18n/I18nProvider';
+import { haptic } from '../lib/haptics';
+import { playLessonSound } from '../lib/sounds';
 import { GameArt } from '../games/GameArt';
 import { useGrowsInto } from '../lib/viewTransition';
 import { GameHead, stageTone } from '../games/GameHead';
@@ -24,7 +27,7 @@ import { GameRoom, multiSeatName } from '../play/MultiRoom';
 import { playError } from '../play/playApi';
 import { useGameView } from '../play/useGameView';
 import { defaultVariety } from '../stories/prefs';
-import { ChainReview, LastLetterBoardView, langOf } from './Board';
+import { ChainReview, LastLetterBoardView } from './Board';
 import { offeredDialects, useLastLetterAvailability } from './availability';
 import './last-letter.css';
 
@@ -113,11 +116,11 @@ function Start(): React.JSX.Element {
               label={t('games.lastLetter.kurdish')}
               value={soloDialect}
               onChange={setDialect}
-              options={solo.map((d) => ({ value: d, label: dialectName(VARIETY[d]) }))}
+              options={solo.map((d) => ({ value: d, label: dialectName(t, VARIETY[d]) }))}
             />
           ) : (
             // With one dialect there is nothing to choose, but which one it is is still said.
-            <p className="muted ll-dialect">{t('games.lastLetter.inDialect', { dialect: dialectName(VARIETY[soloDialect]) })}</p>
+            <p className="muted ll-dialect">{t('games.lastLetter.inDialect', { dialect: dialectName(t, VARIETY[soloDialect]) })}</p>
           )}
           <ChipRadio
             label={t('games.lastLetter.turnTime')}
@@ -139,11 +142,29 @@ function Start(): React.JSX.Element {
   );
 }
 
+/** The words the viewer found in a finished game, and whether that is more than they ever found alone. */
+function soloRun(view: MultiView<LastLetterBoard | null>): { words: number; newBest: boolean } {
+  const words = view.results?.find((r) => r.seat === view.me?.seat)?.score ?? 0;
+  return { words, newBest: beatsBest(words, view.best) };
+}
+
 function Room({ id }: { id: string }): React.JSX.Element {
   const t = useT();
   const room = useGameView<LastLetterBoard | null, LastLetterOutcome>('last-letter', id, {
     deadlineOf: (v) => v.board?.turn?.endsAt ?? null,
   });
+  const view = room.load.state === 'ready' ? room.load.view : null;
+  const playing = useRef(false);
+  // Heard and felt as the game ends, not when an old result is opened again.
+  useEffect(() => {
+    if (view?.status === 'active') playing.current = true;
+    else if (view?.status === 'finished' && playing.current) {
+      playing.current = false;
+      if (!soloRun(view).newBest) return;
+      haptic('celebrate');
+      playLessonSound('reward');
+    }
+  }, [view]);
   return (
     <GameRoom
       game="last-letter"
@@ -155,7 +176,7 @@ function Room({ id }: { id: string }): React.JSX.Element {
         const s = v.settings as { dialect?: LetterDialect; turnSeconds?: number };
         return (
           <p className="ll-lobby-note muted">
-            <span lang={langOf(v.dialect)}>{dialectName(VARIETY[v.dialect])}</span>
+            <span>{dialectName(t, VARIETY[v.dialect])}</span>
             {s.turnSeconds ? ` · ${t('games.lastLetter.seconds', { count: s.turnSeconds })}` : null}
           </p>
         );
@@ -166,6 +187,11 @@ function Room({ id }: { id: string }): React.JSX.Element {
           const p = v.players.find((x) => x.seat === seat);
           return p ? multiSeatName(p, t) : t('stories.game.playerN', { seat });
         };
+        const best = soloRun(v).newBest ? (
+          <p className="solo-best">{t('games.race.personalBest')}</p>
+        ) : v.best ? (
+          <p className="muted">{t('games.best', { score: v.best })}</p>
+        ) : null;
         const review = v.board ? <ChainReview board={v.board} name={name} /> : null;
         const winner = v.results?.[0];
         const hevaloWon = v.mode === 'solo' && winner && v.players.find((p) => p.seat === winner.seat)?.bot;
@@ -177,10 +203,11 @@ function Room({ id }: { id: string }): React.JSX.Element {
               : winner && winner.seat === v.me?.seat
                 ? t('games.lastLetter.lastStanding')
                 : null;
-        if (!line && !review) return null;
+        if (!line && !review && !best) return null;
         return (
           <>
             {line && <p className="muted">{line}</p>}
+            {best}
             {review}
           </>
         );

@@ -117,7 +117,7 @@ function Riddles(): React.JSX.Element {
 
       {load.state === 'error' && <ErrorState title={t('lore.riddles.loadFailed')} message={load.message} onRetry={() => setNonce((n) => n + 1)} />}
       {load.state === 'loading' && <LoreListSkeleton kind="riddles" label="lore.riddles.loading" />}
-      {list && list.total === 0 && <EmptyState title={t('lore.riddles.empty', { variety: dialectName(dialect) })} />}
+      {list && list.total === 0 && <EmptyState title={t('lore.riddles.empty', { variety: dialectName(t, dialect) })} />}
 
       {list && list.total > 0 && (
         <>

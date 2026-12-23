@@ -22,6 +22,7 @@ import { wordGameShare } from '../share/winText';
 import { useCelebrationHold } from '../ranks/Celebration';
 import { useQuietInvites } from '../play/quietInvites';
 import { courseDialect } from '../stories/prefs';
+import { dialectName } from '../learn/dialectName';
 
 type Mode = 'daily' | 'practice';
 type Difficulty = 'easy' | 'medium' | 'hard';
@@ -417,10 +418,9 @@ export function Wordle(): React.JSX.Element {
           ))}
         </div>
         <div className="chat-tabs" role="tablist" aria-label={t('games.dialect')}>
-          {/* Each variety in its own spelling, the same in every interface language. */}
           {DIALECTS.map((d) => (
             <button key={d} role="tab" aria-selected={dialect === d} className={`chip${dialect === d ? ' active' : ''}`} onClick={() => setDialect(d)}>
-              {d === 'ckb' ? 'Soranî' : 'Kurmancî'}
+              {dialectName(t, d)}
             </button>
           ))}
         </div>

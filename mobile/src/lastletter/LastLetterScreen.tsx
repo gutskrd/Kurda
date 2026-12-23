@@ -1,9 +1,10 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, View } from 'react-native';
 import { Text } from '../theme/Text';
 import {
   LAST_LETTER_DEFAULT_TURN_SECONDS,
   LAST_LETTER_TURN_SECONDS,
+  beatsBest,
   type LastLetterBoard,
   type LastLetterOutcome,
   type LetterDialect,
@@ -12,6 +13,8 @@ import {
 import { useAuth } from '../auth/AuthContext';
 import { describeError } from '../api/errors';
 import { leftResults } from '../feedback/gameFinished';
+import { haptic } from '../feedback/haptics';
+import { playSound } from '../feedback/sounds';
 import { useI18n } from '../i18n/I18nContext';
 import { ScreenHeader } from '../navigation/ScreenHeader';
 import { HeaderBackScope, useHeaderBack } from '../navigation/headerBack';
@@ -27,6 +30,7 @@ import { ChainReview, LastLetterBoardView } from './LastLetterBoard';
 import { offeredDialects, useLastLetterAvailability } from './availability';
 import { Loading } from '../theme/Loading';
 import { GameArt } from '../games/GameArt';
+import { PersonalBest } from '../games/PersonalBest';
 import { dialectNameKey } from '../i18n/dialectName';
 
 /** A dialect is called by its own name in every language, the way a language is. */
@@ -160,6 +164,11 @@ function Start({ onEnter, onExit }: { onEnter: (id: string) => void; onExit: () 
   );
 }
 
+/** Whether the viewer found more words in a finished game than they ever had alone. */
+function isNewBest(view: MultiView<LastLetterBoard | null>): boolean {
+  return beatsBest(view.results?.find((r) => r.seat === view.me?.seat)?.score ?? 0, view.best);
+}
+
 /** One game's room. With `child`, a child's profile sits at it on its own routes (Play with a code). */
 export function LastLetterRoom({ id, onNew, onOpen, child = false }: { id: string; onNew: () => void; onOpen: (id: string) => void; child?: boolean }): React.JSX.Element {
   const { colors } = useTheme();
@@ -168,6 +177,18 @@ export function LastLetterRoom({ id, onNew, onOpen, child = false }: { id: strin
     base: child ? childTableBase(id) : undefined,
     deadlineOf: (v) => v.board?.turn?.endsAt ?? null,
   });
+  const view = room.load.state === 'ready' ? room.load.view : null;
+  const playing = useRef(false);
+  // Heard and felt as the game ends, not when an old result is opened again.
+  useEffect(() => {
+    if (view?.status === 'active') playing.current = true;
+    else if (view?.status === 'finished' && playing.current) {
+      playing.current = false;
+      if (!isNewBest(view)) return;
+      haptic('celebrate');
+      playSound('reward');
+    }
+  }, [view]);
   return (
     <GameRoom
       game="last-letter"
@@ -202,10 +223,12 @@ export function LastLetterRoom({ id, onNew, onOpen, child = false }: { id: strin
               : winner && winner.seat === v.me?.seat
                 ? t('games.lastLetter.lastStanding')
                 : null;
-        if (!text && !review) return null;
+        const best = isNewBest(v) ? <PersonalBest /> : v.best ? <Text style={[styles.blurb, { color: colors.textSecondary }]}>{t('games.best', { score: v.best })}</Text> : null;
+        if (!text && !review && !best) return null;
         return (
           <>
             {text ? <Text style={[styles.blurb, { color: colors.textSecondary }]}>{text}</Text> : null}
+            {best}
             {review}
           </>
         );

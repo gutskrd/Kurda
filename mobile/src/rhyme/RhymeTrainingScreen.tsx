@@ -1,8 +1,10 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Animated, StyleSheet, View } from 'react-native';
+import { beatsBest, nextGoal } from '@kurda/shared';
 import { Text, TextInput } from '../theme/Text';
 import { useAuth } from '../auth/AuthContext';
 import { haptic } from '../feedback/haptics';
+import { playSound } from '../feedback/sounds';
 import { feelVerdict } from '../feedback/verdict';
 import { describeError } from '../api/errors';
 import { spacing, radii, typography } from '../theme/tokens';
@@ -19,6 +21,7 @@ import type { TranslationKey } from '../i18n/translations';
 import { leftResults, reportGameFinished } from '../feedback/gameFinished';
 import { Loading } from '../theme/Loading';
 import { GameArt } from '../games/GameArt';
+import { PersonalBest } from '../games/PersonalBest';
 import { Cloth, GoButton } from '../impostor/parts';
 import { TABLE } from '../impostor/table';
 import { useDirection } from '../reports/direction';
@@ -50,6 +53,8 @@ interface RhymeGameView {
   windowMs: number;
   remainingMs: number;
   score: number;
+  /** The player's best score before this round, null in their first; older servers omit it. */
+  best?: number | null;
   accepted: number;
   status: 'active' | 'ended';
   /** Once the round has ended: the rhymes left unfound, with their meanings; older servers omit it. */
@@ -118,6 +123,7 @@ export function RhymeTrainingScreen({ onExit }: { onExit: () => void }): React.J
   useQuietInvites(running && !finished);
 
   const runShake = shake.run;
+  const newBest = game !== null && beatsBest(game.score, game.best);
 
   /** Takes the server's view of the round, and its time left with it. */
   const sync = useCallback((view: RhymeGameView) => {
@@ -136,7 +142,8 @@ export function RhymeTrainingScreen({ onExit }: { onExit: () => void }): React.J
         sync(res.data.game);
         // The round ended on the server with this call: a finished game, though one cut short is never a moment
         // for the rating box.
-        if (res.data.game.status === 'ended') reportGameFinished({ moment: 'other', gaveUp: early });
+        const { status, score, best } = res.data.game;
+        if (status === 'ended') reportGameFinished({ moment: beatsBest(score, best) ? 'personal_best' : 'other', gaveUp: early });
       }
     },
     [client, game, sync],
@@ -187,9 +194,14 @@ export function RhymeTrainingScreen({ onExit }: { onExit: () => void }): React.J
       runShake();
       return;
     }
-    sync(res.data.game);
+    const after = res.data.game;
+    sync(after);
     const r = res.data.result;
-    feelVerdict(r.accepted);
+    // Passing one's own best is a win of its own, heard and felt as it happens.
+    if (r.accepted && beatsBest(after.score, after.best) && !beatsBest(game.score, after.best)) {
+      haptic('celebrate');
+      playSound('reward');
+    } else feelVerdict(r.accepted);
     if (r.accepted) {
       setFound((f) => [{ word, quality: r.quality, points: r.points }, ...f]);
       setInput('');
@@ -248,6 +260,7 @@ export function RhymeTrainingScreen({ onExit }: { onExit: () => void }): React.J
                 {t('games.solo.results.title')}
               </Text>
               <Text style={styles.stageScore}>{t('games.rhyme.scoreLine', { score: game.score, count: game.accepted })}</Text>
+              {newBest ? <PersonalBest style={styles.best} /> : game.best ? <Text style={styles.stageNote}>{t('games.best', { score: game.best })}</Text> : null}
               <Text style={styles.stageNote}>{t('games.noXpAlone')}</Text>
             </Cloth>
             <GoButton label={t('games.playAgain')} icon="bolt" onPress={start} />
@@ -273,6 +286,10 @@ export function RhymeTrainingScreen({ onExit }: { onExit: () => void }): React.J
                   <Text style={[styles.timer, remaining <= 10000 && styles.timerLowText]}>{digits(clockText(remaining))}</Text>
                 </View>
                 <Text style={styles.score}>{t('games.party.points', { count: game.score })}</Text>
+                {/* Always a score to play towards: the player's own best, or the next thousand. */}
+                <Text style={styles.goal} accessibilityLiveRegion="polite">
+                  {newBest ? t('games.race.personalBest') : t('games.goal', { score: nextGoal(game.score, game.best) })}
+                </Text>
               </View>
             </Cloth>
 
@@ -371,6 +388,8 @@ const styles = StyleSheet.create({
   timerLow: { backgroundColor: TABLE.low },
   timer: { color: TABLE.ink, fontSize: typography.sizes.title, fontWeight: typography.weights.bold, fontVariant: ['tabular-nums'] },
   timerLowText: { color: TABLE.goInk },
+  goal: { color: TABLE.ink, fontSize: typography.sizes.text, fontWeight: typography.weights.bold },
+  best: { marginTop: spacing.xs },
   score: { color: TABLE.inkSoft, fontSize: typography.sizes.text, fontWeight: typography.weights.bold },
   inputRow: { gap: spacing.sm, alignItems: 'center' },
   // minWidth: a text field will not shrink below its own idea of a width, and pushed Add off the screen.

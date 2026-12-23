@@ -97,7 +97,7 @@ export function FlightPage(): React.JSX.Element {
       texts,
       locale,
       dir: localeDir(locale),
-      dialectName: dialectName(dialect),
+      dialectName: dialectName(t, dialect),
       kurdishDir: dialect === 'ckb' ? 'rtl' : 'ltr',
       difficulties,
       bird,

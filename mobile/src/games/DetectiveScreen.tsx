@@ -28,7 +28,7 @@ import { TileButton } from '../theme/Tile';
 import { useTheme } from '../theme/ThemeProvider';
 import { radii, spacing, typography } from '../theme/tokens';
 import { SoloGameShell, type SoloRound } from './SoloGameShell';
-import { useAvailability } from './learnGames';
+import { useAvailability, useStanding } from './learnGames';
 import {
   AirmailEdge,
   CorkBoard,
@@ -567,22 +567,11 @@ const NOTEBOOK_TOP = 24;
 const NOTEBOOK_BOTTOM = 12;
 
 export function DetectiveScreen({ onExit }: { onExit: () => void }): React.JSX.Element {
-  const { client } = useAuth();
   const { t } = useI18n();
   const { scheme } = useTheme();
   const dialect = useCourseDialect();
   const { availability, failed, reload } = useAvailability(dialect);
-  const [open, setOpen] = useState<string | null>(null);
-
-  useEffect(() => {
-    let live = true;
-    void client.get<{ id: string | null }>(`/games/solo/open?game=detective&dialect=${dialect}`).then((res) => {
-      if (live && res.ok) setOpen(res.data.id);
-    });
-    return () => {
-      live = false;
-    };
-  }, [client, dialect]);
+  const standing = useStanding('detective', dialect);
 
   const game = availability?.games.find((g) => g.id === 'detective');
   const difficulties = availability ? (game?.difficulties ?? []) : null;
@@ -596,7 +585,7 @@ export function DetectiveScreen({ onExit }: { onExit: () => void }): React.JSX.E
       blurb={t('games.detective.intro')}
       difficulties={difficulties}
       unread={failed && !availability ? reload : undefined}
-      open={open}
+      standing={standing}
       renderRound={(round) => (
         <DetectiveRoom key={round.sessionId}>
           <CaseRound round={round} dialect={dialect} />

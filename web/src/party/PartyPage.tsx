@@ -54,7 +54,7 @@ export function PartyLobbyNote({
   const level = difficulty === 'beginner' || difficulty === 'intermediate' || difficulty === 'advanced' ? t(`games.solo.difficulty.${difficulty}`) : null;
   return (
     <p className="party-lobby-note muted">
-      <span lang={dialect === 'ckb' ? 'ckb' : 'ku'}>{dialectName(dialect)}</span>
+      <span>{dialectName(t, dialect)}</span>
       {level ? ` · ${level}` : null}
       {topic ? (
         <>

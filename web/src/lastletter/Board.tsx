@@ -42,7 +42,7 @@ const REASON_KEY: Record<LastLetterStrikeReason, MessageKey> = {
 };
 
 /** The language tag a Kurdish word is marked with, so a screen reader says it as Kurdish. */
-export function langOf(dialect: LetterDialect): string {
+function langOf(dialect: LetterDialect): string {
   return dialect === 'ckb' ? 'ckb' : 'ku';
 }
 
@@ -124,7 +124,7 @@ export function LastLetterBoardView({
 
   return (
     <div className={`ll-board${still ? ' is-still' : ''}`}>
-      <p className="muted ll-dialect">{t('games.lastLetter.inDialect', { dialect: dialectName(board.dialect) })}</p>
+      <p className="muted ll-dialect">{t('games.lastLetter.inDialect', { dialect: dialectName(t, board.dialect) })}</p>
       <div className="ll-turn" aria-live="polite">
         <TurnRing share={share} low={seconds <= 5 && board.yourTurn} label={t('games.lastLetter.timeLeft', { count: seconds })}>
           {board.required ? (
@@ -402,7 +402,7 @@ function WordComposer({
         <p id="ll-word-hint" className="ll-hint" role="status">
           {pasteNotice ??
             error ??
-            (hint ? t(hint.key, hint.letter ? { letter: hint.letter } : { dialect: dialectName(board.dialect) }) : didYouMean ? t('games.lastLetter.didYouMean', { word: didYouMean }) : null)}
+            (hint ? t(hint.key, hint.letter ? { letter: hint.letter } : { dialect: dialectName(t, board.dialect) }) : didYouMean ? t('games.lastLetter.didYouMean', { word: didYouMean }) : null)}
         </p>
       )}
     </form>

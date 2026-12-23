@@ -22,7 +22,7 @@ import type { MessageKey } from '../i18n/en';
 import { describeError } from '../lib/api';
 import { PlayButton } from '../learn/PlayButton';
 import { SoloGameShell, type SoloRound } from './SoloGameShell';
-import { useAvailability, useGameDialect } from './soloRounds';
+import { useAvailability, useGameDialect, useStanding } from './soloRounds';
 import './detective.css';
 
 /**
@@ -435,20 +435,9 @@ function CaseRound({ round, dialect }: { round: Round; dialect: GameDialect }): 
 
 export function Detective(): React.JSX.Element {
   const t = useT();
-  const { client } = useAuth();
   const dialect: GameDialect = useGameDialect();
   const availability = useAvailability(dialect);
-  const [open, setOpen] = useState<string | null>(null);
-
-  useEffect(() => {
-    let live = true;
-    void client.get<{ id: string | null }>(`/games/solo/open?game=detective&dialect=${dialect}`).then((res) => {
-      if (live && res.ok) setOpen(res.data.id);
-    });
-    return () => {
-      live = false;
-    };
-  }, [client, dialect]);
+  const standing = useStanding('detective', dialect);
 
   const game = availability?.games.find((g) => g.id === 'detective');
   const difficulties = availability ? (game?.difficulties ?? []) : null;
@@ -461,7 +450,7 @@ export function Detective(): React.JSX.Element {
         title={t('games.detective.name')}
         blurb={t('games.detective.intro')}
         difficulties={difficulties}
-        open={open}
+        standing={standing}
         renderRound={(round) => <CaseRound key={round.sessionId} round={round} dialect={dialect} />}
         feedbackInRound
         explain={(why) => (why === 'step' ? t('games.detective.why.step') : why === 'accuse' ? t('games.detective.why.accuse') : null)}

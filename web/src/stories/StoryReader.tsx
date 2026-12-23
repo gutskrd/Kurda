@@ -268,7 +268,7 @@ function ReadStory({ story, cover }: { story: StoryDetail; cover: React.Ref<HTML
             <span>{t(TRADITION_KEY[story.tradition])}</span>
             {story.author && <span>{story.author}</span>}
             {/* Which Kurdish it is, unless the switch says so. */}
-            {!otherTelling && <span>{dialectName(story.dialect)}</span>}
+            {!otherTelling && <span>{dialectName(t, story.dialect)}</span>}
           </p>
           {story.summary && (
             <p className="story-summary" lang={lang} dir={dir}>

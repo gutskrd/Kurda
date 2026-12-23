@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import type { MemoryThiefItemView, SoloSessionView } from '@kurda/shared';
+import type { MemoryThiefItemView, SoloSessionView, SoloStanding } from '@kurda/shared';
 import { MemoryThief } from './MemoryThief';
 import { Games } from '../pages/Games';
 import { jsonResponse, renderApp } from '../test/utils';
@@ -59,9 +59,10 @@ interface Answer {
   attempt: number;
 }
 
-function server(round: SoloSessionView<MemoryThiefItemView> & { passages: Passage[] }, grade: (a: Answer) => unknown, available = true, finish: unknown = {}) {
+function server(round: SoloSessionView<MemoryThiefItemView> & { passages: Passage[] }, grade: (a: Answer) => unknown, available = true, finish: unknown = {}, standing: SoloStanding = { id: null }, difficulties = ['beginner']) {
   const sent: Answer[] = [];
   const begun: number[] = [];
+  const dealt: unknown[] = [];
   localStorage.setItem('hevalo_tokens', JSON.stringify({ accessToken: 'a', refreshToken: 'r' }));
   vi.stubGlobal(
     'fetch',
@@ -70,10 +71,13 @@ function server(round: SoloSessionView<MemoryThiefItemView> & { passages: Passag
       if (url.includes('/games/availability'))
         return jsonResponse(200, {
           dialect: round.dialect,
-          games: [{ id: 'memory-thief', available, difficulties: available ? ['beginner'] : [], levels: {}, levelled: true, minimum: 6 }],
+          games: [{ id: 'memory-thief', available, difficulties: available ? difficulties : [], levels: {}, levelled: true, minimum: 6 }],
         });
-      if (url.includes('/games/solo/open')) return jsonResponse(200, { id: null });
-      if (url.endsWith('/games/solo/sessions')) return jsonResponse(201, { ...round, passages: undefined });
+      if (url.includes('/games/solo/open')) return jsonResponse(200, standing);
+      if (url.endsWith('/games/solo/sessions')) {
+        dealt.push(JSON.parse(String(init?.body)));
+        return jsonResponse(201, { ...round, passages: undefined });
+      }
       if (url.includes('/begin')) {
         const { index } = JSON.parse(String(init?.body)) as { index: number };
         begun.push(index);
@@ -88,7 +92,7 @@ function server(round: SoloSessionView<MemoryThiefItemView> & { passages: Passag
       return jsonResponse(200, {});
     }),
   );
-  return Object.assign(sent, { begun });
+  return Object.assign(sent, { begun, dealt });
 }
 
 const correction = (verdicts: Array<'right' | 'typo' | 'wrong'>, given: string[]) => ({
@@ -113,12 +117,14 @@ describe('Dizê Bîrê', () => {
   });
 
   /** One passage given back right at the first try, and the round finished with what the server says of it. */
-  async function playRound(finish: unknown): Promise<void> {
-    server(
+  async function playRound(finish: unknown, difficulties?: string[]): Promise<ReturnType<typeof server>> {
+    const sent = server(
       session([item()]),
       () => ({ index: 0, attempt: 1, correct: true, firstTry: true, done: true, hint: null, correction: correction(['right', 'right'], ['gund', 'çiya']), why: 'glossary', xp: 0, repeat: false }),
       true,
       finish,
+      undefined,
+      difficulties,
     );
     renderApp(<MemoryThief />, ['/app/games/memory-thief']);
     await userEvent.click(await screen.findByRole('button', { name: 'Start' }));
@@ -129,6 +135,7 @@ describe('Dizê Bîrê', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Check' }));
     await userEvent.click(await screen.findByRole('button', { name: 'See how it went' }));
     await screen.findByRole('heading', { name: 'Round finished' });
+    return sent;
   }
 
   it('says how a round went and that the day counts, with no figure of XP and one line that a game alone earns none', async () => {
@@ -141,6 +148,70 @@ describe('Dizê Bîrê', () => {
     expect(screen.queryByText(/\+\s*\d+ XP/)).toBeNull();
     expect(screen.queryByText(/\d+ XP/)).toBeNull();
     expect(screen.queryByText('You answered these right recently, so no XP this time')).toBeNull();
+  });
+
+  it('says before a round that it is the day’s shared one, and how the learner stands at that difficulty', async () => {
+    server(session([item()]), () => ({}), true, {}, { id: null, today: ['beginner'], records: { beginner: { best: 4, of: 5, rounds: 6, won: 2 }, advanced: { best: 1, of: 5, rounds: 1, won: 0 } } });
+    renderApp(<MemoryThief />, ['/app/games/memory-thief']);
+    expect(await screen.findByText('Today’s round: the same for everyone')).toBeInTheDocument();
+    expect(screen.getByText('Your best: 4/5')).toBeInTheDocument();
+    expect(screen.getByText('Perfect rounds: 2')).toBeInTheDocument();
+    expect(screen.queryByText('Your best: 1/5')).toBeNull();
+  });
+
+  it('says a personal best, the perfect rounds so far, and shares the day’s round without its words', async () => {
+    const share = vi.fn<(data: ShareData) => Promise<void>>(async () => undefined);
+    Object.defineProperty(navigator, 'share', { value: share, configurable: true });
+    await playRound({
+      correct: 1,
+      total: 1,
+      firstTry: 1,
+      xp: 0,
+      learningCounted: true,
+      needed: 1,
+      items: [{ index: 0, correct: true, firstTry: true, repeat: false }],
+      streak: 3,
+      day: '2026-12-23',
+      record: { best: 1, of: 1, rounds: 2, won: 1, before: 0 },
+    });
+    expect(screen.getByText('Personal best!')).toBeInTheDocument();
+    expect(screen.getByText('Perfect rounds: 1')).toBeInTheDocument();
+    expect(screen.queryByText(/^Your best/)).toBeNull();
+    await userEvent.click(screen.getByRole('button', { name: 'Share' }));
+    expect(share).toHaveBeenCalledTimes(1);
+    const { text } = share.mock.calls[0]![0];
+    expect(text).toBe(`Look, my result in today’s Dizê Bîrê: 1/1! Can you beat me?\n\n🍏\n\n${window.location.origin}`);
+    expect(text).not.toMatch(/gund|çiya/i);
+    Reflect.deleteProperty(navigator, 'share');
+  });
+
+  it('shows the best still to beat after a lower round, and no Share on a round only this learner was dealt', async () => {
+    await playRound({
+      correct: 1,
+      total: 1,
+      firstTry: 0,
+      xp: 0,
+      learningCounted: false,
+      needed: 1,
+      items: [{ index: 0, correct: true, firstTry: false, repeat: false }],
+      streak: 3,
+      record: { best: 1, of: 1, rounds: 4, won: 0, before: 1 },
+    });
+    expect(screen.getByText('Your best: 1/1')).toBeInTheDocument();
+    expect(screen.queryByText('Personal best!')).toBeNull();
+    expect(screen.queryByText(/^Perfect rounds/)).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Share' })).toBeNull();
+  });
+
+  it('offers the next difficulty after a round with nothing missed, and deals it', async () => {
+    const all = ['beginner', 'intermediate', 'advanced'];
+    const sent = await playRound({ correct: 1, total: 1, firstTry: 1, xp: 0, learningCounted: true, needed: 1, items: [{ index: 0, correct: true, firstTry: true, repeat: false }], streak: 3 }, all);
+    await userEvent.click(screen.getByRole('button', { name: 'Switch to Intermediate' }));
+    await screen.findByRole('button', { name: 'I’m ready' });
+    expect(sent.dealt).toEqual([
+      { game: 'memory-thief', dialect: 'kmr', difficulty: 'beginner' },
+      { game: 'memory-thief', dialect: 'kmr', difficulty: 'intermediate' },
+    ]);
   });
 
   it('offers another round straight away, with the way back to the games beside it', async () => {

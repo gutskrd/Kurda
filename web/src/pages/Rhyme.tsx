@@ -9,10 +9,11 @@ import { useDigits, useLocale, useT } from '../i18n/I18nProvider';
 import { useGameFinished } from '../feedback/gameFinished';
 import type { MessageKey } from '../i18n/en';
 import { haptic } from '../lib/haptics';
+import { playLessonSound } from '../lib/sounds';
 import { GameArt } from '../games/GameArt';
 import { useGrowsInto } from '../lib/viewTransition';
 import { GameHead, stageTone } from '../games/GameHead';
-import { dialectDirection, insertAtSelection, specialKeys } from '@kurda/shared';
+import { beatsBest, dialectDirection, insertAtSelection, nextGoal, specialKeys } from '@kurda/shared';
 import { MissedRhymes, type RhymeHint, type WordMeanings } from '../components/WordAnswer';
 import { courseDialect } from '../stories/prefs';
 import { KeyBar } from '../keyboard/KeyBar';
@@ -29,10 +30,10 @@ function ownVariety(locale: string): Dialect {
 }
 
 /**
- * A round as the server sends it: the prompt's meanings and the ending a perfect rhyme shares, and the unfound rhymes
- * once ended (each absent from older servers).
+ * A round as the server sends it: the player's best before it, the prompt's meanings and the ending a perfect rhyme
+ * shares, and the unfound rhymes once ended (each absent from older servers).
  */
-type RhymeRound = RhymeGame & { missed?: RhymeHint[] | null; promptMeanings?: WordMeanings; promptEnding?: string };
+type RhymeRound = RhymeGame & { best?: number | null; missed?: RhymeHint[] | null; promptMeanings?: WordMeanings; promptEnding?: string };
 
 /**
  * Which varieties a round can be played in now (`GET /rhyme/availability`); one without enough prompts shows as coming
@@ -78,8 +79,8 @@ const REJECT_KEY: Record<string, MessageKey> = {
 
 /**
  * Solo rhyming: a timed round with each rhyme scored by the server. The page opens on Start, not a running clock, and
- * switching variety returns to it. Played alone it earns no XP; the result gives the score, the rhymes found and the ones
- * missed with their meanings. It opens on the reader's variety when rounds are offered there, else Kurmancî; a variety
+ * switching variety returns to it. There is always a score to play towards: the player's own best, or the next thousand.
+ * Played alone it earns no XP; the result gives the score, the rhymes found and the ones missed with their meanings. It opens on the reader's variety when rounds are offered there, else Kurmancî; a variety
  * without rounds keeps its chip marked coming soon.
  */
 export function Rhyme(): React.JSX.Element {
@@ -190,7 +191,11 @@ export function Rhyme(): React.JSX.Element {
     if (res.ok) {
       const { game: g, result } = res.data;
       setGame(g);
-      haptic(result.accepted ? 'correct' : 'wrong');
+      // Passing one's own best is a win of its own, heard and felt as it happens.
+      if (result.accepted && beatsBest(g.score, g.best) && !beatsBest(game.score, g.best)) {
+        haptic('celebrate');
+        playLessonSound('reward');
+      } else haptic(result.accepted ? 'correct' : 'wrong');
       if (result.accepted) {
         setWord('');
         setFound((f) => [{ word: result.normalized, quality: result.quality, points: result.points }, ...f]);
@@ -206,6 +211,7 @@ export function Rhyme(): React.JSX.Element {
   }
 
   const seconds = Math.ceil(remaining / 1000);
+  const newBest = game !== null && beatsBest(game.score, game.best);
   // The prompt and rhymes are in the round's own script, so a Soranî word reads right to left.
   const script = dialectDirection(game?.dialect === 'sorani' ? 'ckb' : 'kmr');
 
@@ -216,7 +222,7 @@ export function Rhyme(): React.JSX.Element {
       <div className="chat-tabs" role="tablist" aria-label={t('games.dialect')}>
         {DIALECTS.map((d) => (
           <button key={d} role="tab" aria-selected={dialect === d} className={`chip${dialect === d ? ' active' : ''}`} onClick={() => choose(d)}>
-            {d === 'kurmanci' ? 'Kurmancî' : 'Soranî'}
+            {dialectName(t, d)}
             {!isOffered(d) && <span className="wg-soon">{t('games.comingSoon')}</span>}
           </button>
         ))}
@@ -227,7 +233,7 @@ export function Rhyme(): React.JSX.Element {
           <div className="gs-hero">
             <GameArt game="rhyme" size={148} moving ref={cover} />
             {/* A variety without rounds says so where Start would be. */}
-            <p className="gs-hero-line">{isOffered(dialect) ? t('games.rhyme.body') : t('games.rhyme.notOffered', { dialect: dialectName(dialect) })}</p>
+            <p className="gs-hero-line">{isOffered(dialect) ? t('games.rhyme.body') : t('games.rhyme.notOffered', { dialect: dialectName(t, dialect) })}</p>
           </div>
           {isOffered(dialect) && (
             <Button size="lg" className="gs-go" onClick={() => void start()}>
@@ -252,6 +258,11 @@ export function Rhyme(): React.JSX.Element {
               <div className="rhyme-score" aria-label={t('games.rhyme.score')}>
                 {t('games.rhyme.scoreLine', { score: game.score, count: game.accepted })}
               </div>
+              {active && (
+                <div className="rhyme-goal" aria-live="polite">
+                  {newBest ? t('games.race.personalBest') : t('games.goal', { score: nextGoal(game.score, game.best) })}
+                </div>
+              )}
             </div>
           </div>
 
@@ -287,6 +298,11 @@ export function Rhyme(): React.JSX.Element {
               <p className="wordle-result-title">
                 {game.accepted === 1 ? t('games.rhyme.roundOver.one', { score: game.score }) : t('games.rhyme.roundOver', { score: game.score, count: game.accepted })}
               </p>
+              {newBest ? (
+                <p className="solo-best">{t('games.race.personalBest')}</p>
+              ) : (
+                !!game.best && <p className="muted">{t('games.best', { score: game.best })}</p>
+              )}
               {/* A solo round earns no XP, said once. */}
               <p className="gs-alone">{t('games.noXpAlone')}</p>
               <Button onClick={() => void start()}>{t('games.playAgain')}</Button>

@@ -7,6 +7,7 @@ import {
   gridMark,
   gridRow,
   leagueWin,
+  roundRow,
   shareMessage,
   streakMilestone,
   winLine,
@@ -207,6 +208,18 @@ describe('a league week that is good news', () => {
   it('is no place that is not a place', () => {
     expect(leagueWin(week({ rank: 0 }))).toBeNull();
     expect(leagueWin(week({ rank: 2.5 }))).toBeNull();
+  });
+});
+
+describe('a shared round of the day', () => {
+  it('is a fruit for each item, and never what the items were', () => {
+    const row = roundRow([
+      { correct: true, firstTry: true },
+      { correct: true, firstTry: false },
+      { correct: false, firstTry: false },
+    ]);
+    expect(row).toBe(`${GRID_MARKS.green}${GRID_MARKS.yellow}${GRID_MARKS.gray}`);
+    expect(row).not.toMatch(LETTERS);
   });
 });
 

@@ -72,6 +72,38 @@ describe('RhymeTrainingScreen', () => {
     expect(screen.queryByText(/\+\d+ XP/)).toBeNull();
   });
 
+  it('plays towards the player’s own best, says the moment it falls, and reports it', async () => {
+    testAuth.client = fakeClient({
+      'POST /rhyme/training': ok(round({ best: 3200, score: 2900, accepted: 3 })),
+      'POST /rhyme/training/r1/guesses': ok({ game: round({ best: 3200, score: 3500, accepted: 4 }), result: { accepted: true, quality: 'perfect', points: 600, normalized: 'kar' } }),
+      'POST /rhyme/training/r1/end': ok({ game: round({ best: 3200, status: 'ended', remainingMs: 0, score: 3500, accepted: 4 }) }),
+    });
+    renderWithProviders(<RhymeTrainingScreen onExit={() => undefined} />);
+    fireEvent.click(screen.getByRole('button', { name: /^Start/ }));
+    expect(await screen.findByText('Goal: 3200')).toBeTruthy();
+    fireEvent.change(screen.getByLabelText('Your rhyme'), { target: { value: 'kar' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Add' }));
+    expect(await screen.findByText('Personal best!')).toBeTruthy();
+    expect(screen.queryByText(/^Goal/)).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'End round' }));
+    expect(await screen.findByRole('heading', { name: 'Round finished' })).toBeTruthy();
+    expect(screen.getByText('Personal best!')).toBeTruthy();
+    expect(reportGameFinished).toHaveBeenCalledWith({ moment: 'personal_best', gaveUp: true });
+  });
+
+  it('gives a first round the next thousand to reach, and says the best a lower round left standing', async () => {
+    testAuth.client = fakeClient({
+      'POST /rhyme/training': ok(round({ best: null })),
+      'POST /rhyme/training/r1/end': ok({ game: round({ best: 4100, status: 'ended', remainingMs: 0, score: 1200, accepted: 1 }) }),
+    });
+    renderWithProviders(<RhymeTrainingScreen onExit={() => undefined} />);
+    fireEvent.click(screen.getByRole('button', { name: /^Start/ }));
+    expect(await screen.findByText('Goal: 1000')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'End round' }));
+    expect(await screen.findByText('Your best: 4100')).toBeTruthy();
+    expect(screen.queryByText('Personal best!')).toBeNull();
+  });
+
   it('keeps the rhymes found on the screen once the round is over, and says the score in words, not as pts', async () => {
     testAuth.client = fakeClient({
       'POST /rhyme/training': ok(round()),

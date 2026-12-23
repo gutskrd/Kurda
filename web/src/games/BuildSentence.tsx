@@ -22,7 +22,7 @@ import type { MessageKey } from '../i18n/en';
 import { prefersReducedMotion } from '../lib/motion';
 import { Tile } from '../learn/Tile';
 import { SoloGameShell, type SoloRound } from './SoloGameShell';
-import { useAvailability, useGameDialect } from './soloRounds';
+import { useAvailability, useGameDialect, useStanding } from './soloRounds';
 
 /**
  * Build a Sentence (/app/learn/practice/build-sentence), a lesson practice exercise run on the solo kit, hence its
@@ -311,11 +311,12 @@ export function BuildSentence(): React.JSX.Element {
   const { client } = useAuth();
   const dialect = useGameDialect();
   const availability = useAvailability(dialect);
-  const [ladder, setLadder] = useState<(SentenceLadderView & { open: string | null }) | null>(null);
+  const standing = useStanding('build-sentence', dialect);
+  const [ladder, setLadder] = useState<SentenceLadderView | null>(null);
   const [opened, setOpened] = useState<SentenceRung | null>(null);
 
   const load = useCallback(async () => {
-    const res = await client.get<SentenceLadderView & { open: string | null }>(`/games/build-sentence/ladder?dialect=${dialect}`);
+    const res = await client.get<SentenceLadderView>(`/games/build-sentence/ladder?dialect=${dialect}`);
     if (res.ok) setLadder(res.data);
     return res.ok ? res.data : null;
   }, [client, dialect]);
@@ -337,7 +338,7 @@ export function BuildSentence(): React.JSX.Element {
         intro={ladder ? <SentenceLadder ladder={ladder} /> : null}
         difficulties={difficulties}
         suggested={ladder ? difficultyForStep(ladder.step) : undefined}
-        open={ladder?.open ?? null}
+        standing={standing}
         renderRound={(round) => <SentenceBoard round={round} dialect={dialect} />}
         explain={(why) => (why in WHY_KEY ? t(WHY_KEY[why as SentenceRung]) : null)}
         onFinished={() => {

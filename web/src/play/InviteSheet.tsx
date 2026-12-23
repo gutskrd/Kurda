@@ -443,7 +443,7 @@ export function InviteForm({
           label={t('games.dialect')}
           value={rhymeDialect}
           onChange={setDialect}
-          options={rhymeDialects.map((d) => ({ value: d, label: dialectName(d) }))}
+          options={rhymeDialects.map((d) => ({ value: d, label: dialectName(t, d) }))}
         />
       )}
 
@@ -454,7 +454,7 @@ export function InviteForm({
               label={t('games.dialect')}
               value={letterDialect}
               onChange={(d) => setDialect(d === 'ckb' ? 'sorani' : 'kurmanci')}
-              options={lastLetterDialects.map((d) => ({ value: d, label: dialectName(d === 'ckb' ? 'sorani' : 'kurmanci') }))}
+              options={lastLetterDialects.map((d) => ({ value: d, label: dialectName(t, d === 'ckb' ? 'sorani' : 'kurmanci') }))}
             />
           )}
           <ChipRadio
@@ -473,7 +473,7 @@ export function InviteForm({
               label={t('games.dialect')}
               value={partyHere.dialect}
               onChange={(d) => setDialect(d === 'ckb' ? 'sorani' : 'kurmanci')}
-              options={partyOffer.map((o) => ({ value: o.dialect, label: dialectName(o.dialect === 'ckb' ? 'sorani' : 'kurmanci') }))}
+              options={partyOffer.map((o) => ({ value: o.dialect, label: dialectName(t, o.dialect === 'ckb' ? 'sorani' : 'kurmanci') }))}
             />
           )}
           {difficultyNow && (
@@ -523,7 +523,7 @@ export function InviteForm({
               label={t('games.dialect')}
               value={quizDialect}
               onChange={(d) => setDialect(d === 'ckb' ? 'sorani' : 'kurmanci')}
-              options={quizDialects.map((d) => ({ value: d, label: dialectName(d === 'ckb' ? 'sorani' : 'kurmanci') }))}
+              options={quizDialects.map((d) => ({ value: d, label: dialectName(t, d === 'ckb' ? 'sorani' : 'kurmanci') }))}
             />
           )}
           <ChipRadio
@@ -563,7 +563,7 @@ export function InviteForm({
                 label={t('stories.variety')}
                 value={dialect}
                 onChange={setDialect}
-                options={(['kurmanci', 'sorani'] as const).map((d) => ({ value: d, label: dialectName(d) }))}
+                options={(['kurmanci', 'sorani'] as const).map((d) => ({ value: d, label: dialectName(t, d) }))}
               />
               {stories !== null && lengths.length === 0 ? (
                 <p className="story-setup-note">{t('play.invite.noStories')}</p>

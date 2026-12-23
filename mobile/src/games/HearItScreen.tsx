@@ -31,7 +31,7 @@ import { Tile, TileButton, type TileState } from '../theme/Tile';
 import { useTheme } from '../theme/ThemeProvider';
 import { radii, spacing, typography } from '../theme/tokens';
 import { SoloGameShell, type SoloRound } from './SoloGameShell';
-import { useAvailability, useOpenRound } from './learnGames';
+import { useAvailability, useStanding } from './learnGames';
 
 /**
  * Hear It, Find It on the phone: a small radio (grille, play key, and wave bars that move while a voice plays), with a
@@ -331,7 +331,7 @@ export function HearItScreen({ onExit }: { onExit: () => void }): React.JSX.Elem
   const { scheme } = useTheme();
   const dialect = useCourseDialect();
   const { availability, failed, reload } = useAvailability(dialect);
-  const open = useOpenRound('hear-it', dialect);
+  const standing = useStanding('hear-it', dialect);
   const game = availability?.games.find((g) => g.id === 'hear-it');
   const difficulties = availability ? (game?.difficulties ?? []) : null;
   return (
@@ -343,7 +343,7 @@ export function HearItScreen({ onExit }: { onExit: () => void }): React.JSX.Elem
       intro={<HearLadder />}
       difficulties={difficulties}
       unread={failed && !availability ? reload : undefined}
-      open={open}
+      standing={standing}
       renderRound={(round) => <HearBoard round={round} dialect={dialect} />}
       explain={(why) => (why in WHY_KEY ? t(WHY_KEY[why as HearStage]) : null)}
       onExit={onExit}

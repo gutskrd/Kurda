@@ -257,6 +257,32 @@ describe('Tîpa Dawî, the room', () => {
     expect(screen.getByText('Played alone, a game earns no XP. Play online with friends to earn it.')).toBeInTheDocument();
   });
 
+  it.each([
+    [6, 'Personal best!'],
+    [12, 'Your best: 12'],
+    [null, null],
+  ])('says how a game alone stands to a best of %s', async (best, line) => {
+    serve({
+      '/mp/last-letter/g1':
+        room({
+          mode: 'solo',
+          status: 'finished',
+          code: null,
+          players: [seat(1, { userId: 'me', isMe: true, isHost: true }), seat(2, { bot: 'hevalo' })],
+          results: [
+            { seat: 2, place: 1, score: 9, xpAwarded: null },
+            { seat: 1, place: 2, score: 8, xpAwarded: 0 },
+          ],
+          board: board({ yourTurn: false, turn: null, endedBy: 'last-standing' }),
+          best,
+        }),
+    });
+    renderPlay(<LastLetter />, { route: '/app/games/last-letter?id=g1' });
+    await screen.findByText('Hevalo won this time.');
+    if (line) expect(screen.getByText(line)).toBeInTheDocument();
+    else expect(screen.queryByText(/best/i)).toBeNull();
+  });
+
   it('keeps the XP on the places of a game with friends, and says nothing there of playing alone', async () => {
     serve({
       '/mp/last-letter/g1': room({

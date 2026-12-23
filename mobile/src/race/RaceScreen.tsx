@@ -25,8 +25,8 @@ import { describeError } from '../api/errors';
 import { MIN_TOUCH_TARGET } from '../a11y/a11y';
 import { useReducedMotion } from '../a11y/useReducedMotion';
 import { ClayButton, GlassCard, GlassRow, GradientBackground, Segmented } from '../theme/glass';
-import { Icon } from '../theme/Icon';
 import { GameArt } from '../games/GameArt';
+import { PersonalBest } from '../games/PersonalBest';
 import { Cloth, GoButton } from '../impostor/parts';
 import { TABLE } from '../impostor/table';
 import { radii, spacing, typography } from '../theme/tokens';
@@ -512,12 +512,7 @@ function Result({
           {result.implausible ? (
             <Text style={[styles.blurb, { color: colors.textSecondary }]}>{t('games.race.refused')}</Text>
           ) : null}
-          {result.personalBest && !result.implausible ? (
-            <View style={[styles.best, { backgroundColor: colors.gold }]}>
-              <Icon name="trophy" size={16} color={colors.textOnGold} />
-              <Text style={[styles.bestText, { color: colors.textOnGold }]}>{t('games.race.personalBest')}</Text>
-            </View>
-          ) : null}
+          {result.personalBest && !result.implausible ? <PersonalBest /> : null}
           <View style={styles.figures}>
             <Figure value={formatNumber(result.wpm, locale, TENTHS)} label={t('games.race.wpm')} />
             <Figure value={formatNumber(result.accuracy, locale, PERCENT)} label={t('games.race.accuracy')} />
@@ -586,15 +581,6 @@ const styles = StyleSheet.create({
   captureRtl: { writingDirection: 'rtl' },
   keyBarWrap: { paddingHorizontal: spacing.md, paddingVertical: spacing.sm, borderTopWidth: StyleSheet.hairlineWidth },
   verdict: { fontSize: typography.sizes.title, fontWeight: typography.weights.bold, textAlign: 'center' },
-  best: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.xs,
-    paddingHorizontal: spacing.md,
-    paddingVertical: spacing.xs,
-    borderRadius: radii.pill,
-  },
-  bestText: { fontSize: typography.sizes.text, fontWeight: typography.weights.bold },
   // Three figures, two and one: centred, so the one under the two sits in the middle.
   figures: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', alignSelf: 'stretch', rowGap: spacing.md, marginTop: spacing.sm },
   // Two across, not three: labels like PEYV/XULEK or Wörter/Minute collide three to a phone's width.

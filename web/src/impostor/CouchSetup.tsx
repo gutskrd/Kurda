@@ -186,7 +186,7 @@ export function CouchSetup({
           />
         )}
         {offers.length > 1 && (
-          <ChipRadio label={t('games.dialect')} value={offer.dialect} onChange={setDialect} options={offers.map((o) => ({ value: o.dialect, label: dialectName(o.dialect) }))} />
+          <ChipRadio label={t('games.dialect')} value={offer.dialect} onChange={setDialect} options={offers.map((o) => ({ value: o.dialect, label: dialectName(t, o.dialect) }))} />
         )}
         {offer.difficulties.length > 1 && (
           <ChipRadio

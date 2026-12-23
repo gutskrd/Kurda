@@ -56,7 +56,7 @@ export function TableChoices({
           label={t('games.dialect')}
           value={chosenDialect}
           onChange={setDialect}
-          options={open.map((o) => ({ value: o.dialect, label: dialectName(VARIETY[o.dialect]) }))}
+          options={open.map((o) => ({ value: o.dialect, label: dialectName(t, VARIETY[o.dialect]) }))}
         />
       )}
       <ChipRadio

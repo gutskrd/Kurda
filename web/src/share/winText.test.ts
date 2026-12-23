@@ -12,7 +12,7 @@ import { tr } from '../i18n/tr';
 import { ar } from '../i18n/ar';
 import { fa } from '../i18n/fa';
 import type { WordleGame, WordleGuessRow } from '../lib/types';
-import { badgeShare, leagueShare, lessonShare, siteUrl, streakShare, wordGameShare } from './winText';
+import { badgeShare, leagueShare, lessonShare, roundShare, siteUrl, streakShare, wordGameShare } from './winText';
 
 /*
  * What each win says when shared: the catalogue's warm line ending on its mark, then the win's address, which names the
@@ -61,6 +61,17 @@ describe('a badge', () => {
 
   it('keeps the badge’s name out of the address: a name is words, and an address is drawn from a fixed list', () => {
     expect(badgeShare(t, 'en', 'Agir & <b>').split('\n')[1]).toBe(`${SITE}/win/badge?l=en`);
+  });
+});
+
+describe('the day’s shared round', () => {
+  it('says the score and how it went in fruit, never what it asked, and leads to the front page', () => {
+    const items = [
+      { correct: true, firstTry: true },
+      { correct: true, firstTry: false },
+      { correct: false, firstTry: false },
+    ];
+    expect(roundShare(t, { title: 'Dizê Bîrê', score: '2/3', items })).toBe(`Look, my result in today’s Dizê Bîrê: 2/3! Can you beat me?\n\n🍏🍋⚪\n\n${SITE}`);
   });
 });
 

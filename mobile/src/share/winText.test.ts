@@ -3,7 +3,7 @@ import { parseWinLink, winLinkLocale, type LeagueWin, type LetterFeedback } from
 import { SITE_ORIGIN } from '../feed/api';
 import { formatNumber, interpolate } from '../i18n/format';
 import { LOCALES, TRANSLATIONS, type Locale, type TranslationKey } from '../i18n/translations';
-import { SITE_URL, badgeShare, leagueShare, lessonShare, streakShare, wordGameShare } from './winText';
+import { SITE_URL, badgeShare, leagueShare, lessonShare, roundShare, streakShare, wordGameShare } from './winText';
 
 /* What each win says when shared: the catalogue's warm line ending on its mark, then the win's address on the site, naming the sharer's language. */
 
@@ -53,6 +53,17 @@ describe('a badge', () => {
 
   it('keeps the badge’s name out of the address: a name is words, and an address is drawn from a fixed list', () => {
     expect(badgeShare(t, 'en', 'Agir & <b>').split('\n')[1]).toBe(`${SITE}/win/badge?l=en`);
+  });
+});
+
+describe('the day’s shared round', () => {
+  it('says the score and how it went in fruit, never what it asked, and leads to the front page', () => {
+    const items = [
+      { correct: true, firstTry: true },
+      { correct: true, firstTry: false },
+      { correct: false, firstTry: false },
+    ];
+    expect(roundShare(t, { title: 'Dizê Bîrê', score: '2/3', items })).toBe(`Look, my result in today’s Dizê Bîrê: 2/3! Can you beat me?\n\n🍏🍋⚪\n\n${SITE}`);
   });
 });
 

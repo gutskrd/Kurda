@@ -77,7 +77,7 @@ function Proverb({ proverb }: { proverb: ProverbView }): React.JSX.Element {
         <span className="lore-kind" lang={locale === 'ckb' ? 'ckb' : 'ku'}>
           {t('lore.shelf.proverbs.name')}
         </span>
-        <span>{dialectName(proverb.dialect)}</span>
+        <span>{dialectName(t, proverb.dialect)}</span>
       </p>
 
       <h1 id="lore-proverb-text" className="lore-proverb-text lore-display lore-verse" lang={lang} dir={dir}>
@@ -158,7 +158,7 @@ function Proverb({ proverb }: { proverb: ProverbView }): React.JSX.Element {
                     {v.text}
                   </span>
                   <span className="story-meta lore-meta">
-                    <span>{dialectName(v.dialect)}</span>
+                    <span>{dialectName(t, v.dialect)}</span>
                     {v.region && <span dir="auto">{v.region}</span>}
                   </span>
                   {v.note && (

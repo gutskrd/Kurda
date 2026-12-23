@@ -24,7 +24,7 @@ import type { MessageKey } from '../i18n/en';
 import { prefersReducedMotion } from '../lib/motion';
 import { Tile } from '../learn/Tile';
 import { SoloGameShell, type SoloRound } from './SoloGameShell';
-import { useAvailability, useGameDialect, useOpenRound } from './soloRounds';
+import { useAvailability, useGameDialect, useStanding } from './soloRounds';
 import './memory-thief.css';
 
 /**
@@ -439,7 +439,7 @@ export function MemoryThief(): React.JSX.Element {
   const t = useT();
   const dialect = useGameDialect();
   const availability = useAvailability(dialect);
-  const open = useOpenRound('memory-thief', dialect);
+  const standing = useStanding('memory-thief', dialect);
   const game = availability?.games.find((g) => g.id === 'memory-thief');
   const difficulties = availability ? (game?.difficulties ?? []) : null;
   return (
@@ -451,7 +451,7 @@ export function MemoryThief(): React.JSX.Element {
         blurb={t('games.memory.intro')}
         intro={<MemorySteps />}
         difficulties={difficulties}
-        open={open}
+        standing={standing}
         roundItems={MEMORY_ROUND_PASSAGES}
         renderRound={(round) => <MemoryBoard round={round} dialect={dialect} />}
         explain={(why) => (why in WHY_KEY ? t(WHY_KEY[why as MemoryWhy]) : null)}

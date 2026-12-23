@@ -20,7 +20,7 @@ import { API_URL } from '../lib/config';
 import { onError, onPlaying, play, stop } from '../lib/sound';
 import { TextAnswer } from '../learn/TextAnswer';
 import { SoloGameShell, type SoloRound } from './SoloGameShell';
-import { useAvailability, useGameDialect, useOpenRound } from './soloRounds';
+import { useAvailability, useGameDialect, useStanding } from './soloRounds';
 import './hear-it.css';
 
 /**
@@ -289,7 +289,7 @@ export function HearIt(): React.JSX.Element {
   const t = useT();
   const dialect = useGameDialect();
   const availability = useAvailability(dialect);
-  const open = useOpenRound('hear-it', dialect);
+  const standing = useStanding('hear-it', dialect);
   const game = availability?.games.find((g) => g.id === 'hear-it');
   const difficulties = availability ? (game?.difficulties ?? []) : null;
   return (
@@ -301,7 +301,7 @@ export function HearIt(): React.JSX.Element {
         blurb={t('games.hear.intro')}
         intro={<HearLadder />}
         difficulties={difficulties}
-        open={open}
+        standing={standing}
         renderRound={(round) => <HearBoard round={round} dialect={dialect} />}
         explain={(why) => (why in WHY_KEY ? t(WHY_KEY[why as HearStage]) : null)}
         // A miss says what to listen for again, in the shell's one verdict line rather than a second message under the board.

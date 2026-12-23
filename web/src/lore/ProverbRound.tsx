@@ -270,7 +270,7 @@ function Round({ dialect }: { dialect: GameDialect }): React.JSX.Element {
         {t('lore.round.title')}
       </h1>
       <p className="solo-blurb">{t('lore.round.blurb')}</p>
-      <p className="solo-variety">{t('games.solo.variety', { variety: dialectName(dialect) })}</p>
+      <p className="solo-variety">{t('games.solo.variety', { variety: dialectName(t, dialect) })}</p>
       <fieldset className="solo-difficulty">
         <legend>{t('lore.round.mode')}</legend>
         <div className="lore-modes">

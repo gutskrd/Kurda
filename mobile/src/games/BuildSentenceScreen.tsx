@@ -29,7 +29,7 @@ import { Tile, TileButton } from '../theme/Tile';
 import { useTheme } from '../theme/ThemeProvider';
 import { radii, spacing, typography } from '../theme/tokens';
 import { SoloGameShell, type SoloRound } from './SoloGameShell';
-import { useAvailability } from './learnGames';
+import { useAvailability, useStanding } from './learnGames';
 
 /**
  * Build a Sentence on the phone: the meaning on a card, a ruled line to lay the sentence on, and a tray of word tiles
@@ -293,11 +293,12 @@ export function BuildSentenceScreen({ onExit }: { onExit: () => void }): React.J
   const { scheme } = useTheme();
   const dialect = useCourseDialect();
   const { availability, failed, reload } = useAvailability(dialect);
-  const [ladder, setLadder] = useState<(SentenceLadderView & { open: string | null }) | null>(null);
+  const standing = useStanding('build-sentence', dialect);
+  const [ladder, setLadder] = useState<SentenceLadderView | null>(null);
   const [opened, setOpened] = useState<SentenceRung | null>(null);
 
   const load = useCallback(async () => {
-    const res = await client.get<SentenceLadderView & { open: string | null }>(`/games/build-sentence/ladder?dialect=${dialect}`);
+    const res = await client.get<SentenceLadderView>(`/games/build-sentence/ladder?dialect=${dialect}`);
     if (res.ok) setLadder(res.data);
     return res.ok ? res.data : null;
   }, [client, dialect]);
@@ -320,7 +321,7 @@ export function BuildSentenceScreen({ onExit }: { onExit: () => void }): React.J
       difficulties={difficulties}
       unread={failed && !availability ? reload : undefined}
       suggested={ladder ? difficultyForStep(ladder.step) : undefined}
-      open={ladder?.open ?? null}
+      standing={standing}
       renderRound={(round) => <SentenceBoard round={round} dialect={dialect} />}
       explain={(why) => (why in WHY_KEY ? t(WHY_KEY[why as SentenceRung]) : null)}
       onFinished={() => {

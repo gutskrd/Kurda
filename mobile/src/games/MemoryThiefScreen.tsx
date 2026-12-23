@@ -33,7 +33,7 @@ import { Tile, TileButton } from '../theme/Tile';
 import { useTheme } from '../theme/ThemeProvider';
 import { radii, spacing, typography } from '../theme/tokens';
 import { SoloGameShell, type SoloRound } from './SoloGameShell';
-import { useAvailability, useOpenRound } from './learnGames';
+import { useAvailability, useStanding } from './learnGames';
 import { heldDim } from '../theme/MotionParts';
 
 /**
@@ -586,7 +586,7 @@ export function MemoryThiefScreen({ onExit }: { onExit: () => void }): React.JSX
   const { scheme } = useTheme();
   const dialect = useCourseDialect();
   const { availability, failed, reload } = useAvailability(dialect);
-  const open = useOpenRound('memory-thief', dialect);
+  const standing = useStanding('memory-thief', dialect);
   const game = availability?.games.find((g) => g.id === 'memory-thief');
   const difficulties = availability ? (game?.difficulties ?? []) : null;
   return (
@@ -598,7 +598,7 @@ export function MemoryThiefScreen({ onExit }: { onExit: () => void }): React.JSX
       intro={<MemorySteps />}
       difficulties={difficulties}
       unread={failed && !availability ? reload : undefined}
-      open={open}
+      standing={standing}
       roundItems={MEMORY_ROUND_PASSAGES}
       renderRound={(round) => <MemoryBoard round={round} dialect={dialect} />}
       explain={(why) => (why in WHY_KEY ? t(WHY_KEY[why as MemoryWhy]) : null)}
@@ -631,7 +631,7 @@ const styles = StyleSheet.create({
     borderTopRightRadius: 10,
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 4,
+    gap: 6,
   },
   glow: { borderTopLeftRadius: 10, borderTopRightRadius: 10 },
   gapN: { fontSize: typography.sizes.text, fontWeight: typography.weights.bold, alignSelf: 'flex-start', marginTop: 6 },

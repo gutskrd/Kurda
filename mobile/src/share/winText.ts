@@ -7,7 +7,7 @@
  * Nothing here identifies the sharer: no name, profile or place. Some sharers are children. The address carries only
  * the kind of win, at most a day count, a league or a word game's score, and the language the app is in.
  */
-import { shareMessage, winLine, winLinkUrl, wordGameResult, wordGameShareText } from '@kurda/shared';
+import { roundRow, shareMessage, winLine, winLinkUrl, wordGameResult, wordGameShareText } from '@kurda/shared';
 import type { LeagueWin, LetterFeedback, WinLink, WordGameShare } from '@kurda/shared';
 import { SITE_ORIGIN } from '../feed/api';
 import { formatNumber } from '../i18n/format';
@@ -39,6 +39,15 @@ export function streakShare(t: Translate, locale: Locale, days: number): string 
 /** A badge, by its own name. */
 export function badgeShare(t: Translate, locale: Locale, badge: string): string {
   return shareMessage({ line: winLine(t('share.win.badge', { badge }), 'badge'), link: linkTo({ kind: 'badge' }, locale) });
+}
+
+/**
+ * The day's shared round of a game: the score, then a fruit per item, which tells how it went without telling what it
+ * asked. It has no card of its own, so its address is the site's front page.
+ */
+export function roundShare(t: Translate, round: { title: string; score: string; items: Parameters<typeof roundRow>[0] }): string {
+  const line = t('share.win.round', { game: round.title, score: round.score });
+  return shareMessage({ line, picture: roundRow(round.items), link: SITE_URL });
 }
 
 /** A good league week: the league moved up to, or the place taken. `tier` is the league's own name. */

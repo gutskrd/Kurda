@@ -7,6 +7,7 @@
 import {
   numberFormat,
   numberText,
+  roundRow,
   shareMessage,
   winLine,
   winLinkUrl,
@@ -46,6 +47,15 @@ export function streakShare(t: Translate, locale: AppLocale, days: number): stri
 /** A badge, by its own name. */
 export function badgeShare(t: Translate, locale: AppLocale, badge: string): string {
   return shareMessage({ line: winLine(t('share.win.badge', { badge }), 'badge'), link: linkTo({ kind: 'badge' }, locale) });
+}
+
+/**
+ * The day's shared round of a game: the score, then a fruit per item, which tells how it went without telling what it
+ * asked. It has no card of its own, so its address is the site's front page.
+ */
+export function roundShare(t: Translate, round: { title: string; score: string; items: Parameters<typeof roundRow>[0] }): string {
+  const line = t('share.win.round', { game: round.title, score: round.score });
+  return shareMessage({ line, picture: roundRow(round.items), link: siteUrl() });
 }
 
 /** A good league week: the league moved up to, or the place taken. `tier` is the league's name. */
