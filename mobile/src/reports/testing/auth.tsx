@@ -84,6 +84,8 @@ export const testAuth: {
     knownAdult?: boolean;
     /** Set for a test of what a Hevalo+ member sees. */
     premiumUntil?: string | null;
+    /** Set for a test of what the server says about Hevalo+, whatever the phone's clock says. */
+    premium?: boolean;
     /** Set for a test of the learner's own road (road/); null before they built one. */
     road?: RoadView | null;
     /** Set for a test of agreeing again to changed terms (legal/ReconsentPrompt). */

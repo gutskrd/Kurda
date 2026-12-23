@@ -155,6 +155,7 @@ export * from './streak-repair.js';
 export * from './streak-holds.js';
 export * from './stamp-ring.js';
 export * from './plus.js';
+export { atMembershipEnd } from './membership-end.js';
 /** Zêr: what it is worth in money, and how it is earned. */
 export * from './zer.js';
 /** Gewher, the garden's gems: earned by everyone, never sold, spent in the garden and on potions; and the garden itself. */

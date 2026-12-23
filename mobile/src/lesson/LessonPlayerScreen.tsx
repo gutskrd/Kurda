@@ -179,7 +179,8 @@ function LessonSession({
   const offline = useOffline();
   // The downloaded unit holding this lesson: played from this phone while Hevalo cannot be reached (offline/).
   const kept = offline?.unitOf(lessonId) ?? null;
-  const [onPhone, setOnPhone] = useState(() => kept !== null && offline?.online === false);
+  // The unit it is played from, held until the lesson is left, so one begun as membership ends can be finished.
+  const [onPhone, setOnPhone] = useState(() => (offline?.online === false ? kept : null));
   const [loaded, setLoaded] = useState<{ view: SessionView; memory: ResumeMemory } | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [attempt, setAttempt] = useState(0);
@@ -187,7 +188,7 @@ function LessonSession({
   const [title, setTitle] = useState<string | null | undefined>(courseId ? null : undefined);
 
   // Gone offline before the lesson arrived: the downloaded copy, rather than a wait for a server out of reach.
-  if (!onPhone && !loaded && kept && offline?.online === false) setOnPhone(true);
+  if (!onPhone && !loaded && kept && offline?.online === false) setOnPhone(kept);
 
   useEffect(() => {
     if (!courseId || onPhone) {
@@ -204,11 +205,10 @@ function LessonSession({
     };
   }, [client, courseId, lessonId, onPhone]);
 
-  const downloaded = kept !== null;
   const canKeep = offline?.supported === true;
   // Read as things are when the load fails (a download may have finished meanwhile), without asking again.
   const loadFailed = useEffectEvent((error: ApiError) => {
-    if (error.kind === 'network' && downloaded) setOnPhone(true);
+    if (error.kind === 'network' && kept) setOnPhone(kept);
     // Offline on the phone app: said as what it is, a lesson that needs a connection, rather than a failure.
     else setLoadError(error.kind === 'network' && canKeep ? t('offline.needsConnection') : describeError(error, t));
   });
@@ -231,7 +231,7 @@ function LessonSession({
     };
   }, [client, lessonId, attempt, onPhone]);
 
-  if (onPhone && kept) return <OfflineLesson unit={kept} lessonId={lessonId} onExit={onExit} onNext={waysOn.onNext} />;
+  if (onPhone) return <OfflineLesson unit={kept ?? onPhone} lessonId={lessonId} onExit={onExit} onNext={waysOn.onNext} />;
   if (loadError) {
     return (
       <GradientBackground>

@@ -5335,6 +5335,7 @@ export const ar: Catalog = {
   'offline.roadAway': 'يحتاج طريقك إلى اتصال. دروسك المنزّلة بانتظارك في التنزيلات.',
   'offline.needsConnection': 'يحتاج هذا الدرس إلى اتصال. حاول مجددًا عندما تتصل بالإنترنت.',
   'offline.damaged': 'هذا التنزيل تالف. نزّل الفصل مجددًا عندما تتصل بالإنترنت.',
+  'offline.shut': 'اتصل بالإنترنت مرة واحدة ليتحقق Hevalo من اشتراكك في \u2068Hevalo+\u2069 وتُفتح تنزيلاتك من جديد.',
   'offline.results.title': 'انتهى الدرس',
   'offline.results.score': 'الإجابات الصحيحة: {correct} من {total}',
   'offline.results.kept': 'حُفظ على هذا الهاتف. تُضاف نقاط XP وسلسلتك وكل الباقي عندما تعود متصلًا.',

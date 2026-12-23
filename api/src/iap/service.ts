@@ -381,7 +381,8 @@ export class IapService {
   /**
    * Asks the stores again about subscriptions at their end, and every few days about the rest still giving access, so a
    * renewal, lapse or refund whose notice was lost still counts.
-   * One that fails to answer is tried on a later sweep; the count of subscriptions moved is returned.
+   * One that fails, whether the store does not answer or its answer cannot be kept, never holds up the rest and is tried
+   * on a later sweep; the count of subscriptions moved is returned.
    */
   async refreshDue(now: Date = new Date()): Promise<number> {
     if (!this.verifier.refreshSubscription) return 0;
@@ -390,9 +391,9 @@ export class IapService {
       const asked = this.verifier.refreshSubscription(platform, key);
       const receipt = await asked.catch(bestEffort(this.log, 'store did not answer about a subscription', { platform }));
       if (receipt === undefined) continue;
-      if (receipt?.subscription) await this.subscriptions.keep(platform, receipt, null, now);
-      else await this.subscriptions.lapse(platform, key, now);
-      moved++;
+      const settled = receipt?.subscription ? this.subscriptions.keep(platform, receipt, null, now) : this.subscriptions.lapse(platform, key, now);
+      const done = await settled.then(() => true).catch(bestEffort(this.log, 'could not keep what a store said of a subscription', { platform }));
+      if (done) moved++;
     }
     return moved;
   }

@@ -5413,6 +5413,7 @@ export type TranslationKey =
   | 'offline.roadAway'
   | 'offline.needsConnection'
   | 'offline.damaged'
+  | 'offline.shut'
   | 'offline.results.title'
   | 'offline.results.score'
   | 'offline.results.kept'

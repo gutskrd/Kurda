@@ -27,14 +27,14 @@ export interface OfflineValue {
   supported: boolean;
   /** the network's last word; true while it has not said */
   online: boolean;
-  /** a Hevalo+ member by the account as last read */
+  /** a Hevalo+ member by the account as last read; past its end, downloads stay shut until it is read again */
   member: boolean;
   units: KeptUnit[];
   /** lessons finished offline, not yet counted by the server */
   waiting: number;
   /** The unit's download, given the lessons the road has for it now. */
   stateOf(unitId: string, lessonIds: readonly string[]): DownloadState;
-  /** The whole downloaded unit holding a lesson, to play it from this phone. */
+  /** The whole downloaded unit holding a lesson, to play it from this phone while a member. */
   unitOf(lessonId: string): KeptUnit | null;
   /** Asks the server for a unit's lessons, which says how much the download takes before it is made. */
   prepare(unitId: string): Promise<ApiResult<OfflineUnit>>;

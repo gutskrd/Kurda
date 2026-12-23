@@ -9,6 +9,7 @@ import { onReturn, pollWhileVisible } from '../lib/pollWhileVisible';
 import type { ApiError, AuthPayload, SessionUser } from '../lib/types';
 import { useT } from '../i18n/I18nProvider';
 import type { MaintenanceNotice, SuspendedErrorDetails } from '@kurda/shared';
+import { atMembershipEnd } from '@kurda/shared';
 import { suspensionOf } from '../reports/restriction';
 import { sameNotice } from '../maintenance/notice';
 import { authErrorField, type AuthField } from './fieldProblem';
@@ -177,6 +178,17 @@ export function AuthProvider({ children }: { children: ReactNode }): React.JSX.E
     ping();
     return pollWhileVisible(ping, 120_000);
   }, [status, client]);
+
+  // A tab left open reads the account again as membership ends.
+  const premiumUntil = user?.premiumUntil ?? null;
+  useEffect(() => {
+    if (status !== 'signedIn') return;
+    return atMembershipEnd(premiumUntil, () => {
+      void client.get<{ user: SessionUser }>('/me').then((me) => {
+        if (me.ok) setUser(me.data.user);
+      });
+    });
+  }, [status, premiumUntil, client]);
 
   // Where a country rule names states, the account's state comes from the website's edge: asked on signing in, and
   // again when the tab comes back after an hour away, since a trip can cross a state line (auth/place.ts).

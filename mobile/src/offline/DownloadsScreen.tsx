@@ -1,7 +1,8 @@
 /**
  * Downloads: the units this phone keeps for offline use, with their lessons, which open from here with no connection
  * (the lesson road needs one to draw), the room they take, and the way to remove each. It says how many units a phone
- * keeps and how many lessons finished offline are still waiting to be sent.
+ * keeps and how many lessons finished offline are still waiting to be sent. Past the end of Hevalo+ the phone knows, the
+ * lessons wait until it has been online.
  */
 import { useState } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
@@ -29,6 +30,7 @@ export function DownloadsScreen({ onExit, onLesson }: { onExit: () => void; onLe
   const dir = useDirection();
   const [removing, setRemoving] = useState<KeptUnit | null>(null);
   const units = offline?.units ?? [];
+  const shut = offline?.member === false;
   const bytes = units.reduce((sum, u) => sum + u.bytes, 0);
 
   return (
@@ -44,6 +46,11 @@ export function DownloadsScreen({ onExit, onLesson }: { onExit: () => void; onLe
               <Text style={[styles.help, dir.text, { color: colors.textSecondary }]}>
                 {t('offline.room', { size: formatSize(bytes, locale), count: formatNumber(units.length, locale), max: formatNumber(OFFLINE_MAX_UNITS, locale) })}
               </Text>
+              {shut ? (
+                <Text style={[styles.help, dir.text, { color: colors.textPrimary }]} testID="downloads-shut">
+                  {t('offline.shut')}
+                </Text>
+              ) : null}
               {units.map((unit) => (
                 <View key={unit.unitId} style={[styles.unit, { backgroundColor: colors.controlTrack }]} testID="downloads-unit">
                   <View style={[styles.head, { flexDirection: dir.row }]}>
@@ -72,11 +79,12 @@ export function DownloadsScreen({ onExit, onLesson }: { onExit: () => void; onLe
                         <Pressable
                           key={lesson.lessonId}
                           onPress={() => onLesson(lesson.lessonId, unit.courseId)}
+                          disabled={shut}
                           accessibilityRole="button"
                           style={({ pressed }) => [styles.lesson, { flexDirection: dir.row, borderTopColor: colors.separator }, pressed && heldDim]}
                         >
-                          <Icon name="play" size={18} color={colors.textSecondary} />
-                          <Text style={[styles.lessonName, dir.free, { color: colors.textPrimary }]}>{lesson.title}</Text>
+                          <Icon name={shut ? 'lock' : 'play'} size={18} color={colors.textSecondary} />
+                          <Text style={[styles.lessonName, dir.free, { color: shut ? colors.textSecondary : colors.textPrimary }]}>{lesson.title}</Text>
                         </Pressable>
                       ))
                     : null}

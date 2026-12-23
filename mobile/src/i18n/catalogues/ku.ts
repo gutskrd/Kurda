@@ -5346,6 +5346,7 @@ export const ku: Catalog = {
   'offline.roadAway': 'Rêya te girêdanê dixwaze. Waneyên te yên daxistî di Daxistinan de li benda te ne.',
   'offline.needsConnection': 'Ev wane girêdanê dixwaze. Dema ku tu girêdayî bî, dîsa biceribîne.',
   'offline.damaged': 'Ev daxistin xera bûye. Dema ku tu girêdayî bî, beşê dîsa daxe.',
+  'offline.shut': 'Carekê têkeve înternetê, da ku Hevalo li Hevalo+ ya te binêre û daxistinên te dîsa vebin.',
   'offline.results.title': 'Wane qediya',
   'offline.results.score': '{correct} ji {total} rast',
   'offline.results.kept': 'Li ser vê telefonê hate tomarkirin. XP, rêzeya te û yên din dema ku tu dîsa girêdayî bî tên zêdekirin.',

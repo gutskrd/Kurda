@@ -16,6 +16,7 @@ import { createDeviceIdStore, createPendingLogouts, createTokenStorage } from '.
 import { loadDeviceId } from './deviceId';
 import { deviceName } from './deviceName';
 import type { AgeStopKind } from './birthMonth';
+import { atMembershipEnd } from '@kurda/shared';
 import type { AccountHold, HereView, LessonLang, RoadView, SignupRefusal, SupervisionState, SuspendedErrorDetails } from '@kurda/shared';
 import { suspendedDetails } from '../reports/suspension';
 import { onMaintenanceOver, showMaintenance } from '../maintenance/maintenance';
@@ -489,6 +490,17 @@ export function AuthProvider({
       });
     });
   }, [client, status, showUser]);
+
+  // An app left open, or back from the background, reads the account again once membership has ended.
+  const premiumUntil = user?.premiumUntil ?? null;
+  useEffect(() => {
+    if (status !== 'signedIn') return;
+    return atMembershipEnd(premiumUntil, () => {
+      void client.get<{ user: SessionUser }>('/me').then((me) => {
+        if (me.ok) showUser(me.data.user);
+      });
+    });
+  }, [client, status, premiumUntil, showUser]);
 
   const applyAuth = async (payload: AuthPayload) => {
     setSuspension(null);

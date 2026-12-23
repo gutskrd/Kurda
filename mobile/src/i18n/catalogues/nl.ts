@@ -5347,6 +5347,7 @@ export const nl: Catalog = {
   'offline.roadAway': 'Je weg heeft een verbinding nodig. Je gedownloade lessen staan klaar in Downloads.',
   'offline.needsConnection': 'Deze les heeft een verbinding nodig. Probeer het opnieuw zodra je online bent.',
   'offline.damaged': 'Deze download is beschadigd. Download het hoofdstuk opnieuw zodra je online bent.',
+  'offline.shut': 'Ga één keer online om je downloads weer te openen, zodat Hevalo je Hevalo+ kan controleren.',
   'offline.results.title': 'Les klaar',
   'offline.results.score': '{correct} van {total} goed',
   'offline.results.kept': 'Opgeslagen op deze telefoon. Je XP, je reeks en de rest komen erbij zodra je weer online bent.',

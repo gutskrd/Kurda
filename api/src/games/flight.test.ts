@@ -113,22 +113,20 @@ describe('Kevok over the deck learners are asked from', async () => {
     }
   });
 
-  it('never shows a word on both sides of a question, and keeps every meaning short', async () => {
-    for (const dialect of GAME_DIALECTS) {
-      const game = new FlightGame(sources(rows(dialect)));
-      for (const locale of APP_LOCALE_CODES) {
-        for (const difficulty of GAME_DIFFICULTIES) {
-          for (const seed of ['a', 'b', 'c']) {
-            const round = (await game.build({ userId: 'u1', dialect, difficulty, seed, locale }, seen()))!;
-            for (const item of round.items) {
-              const shown = flightTexts(game.view(item), locale);
-              const [ku, meaning] = item.ask === 'word' ? [shown.options[item.answer]!, shown.prompt] : [shown.prompt, shown.options[item.answer]!];
-              expect(repeatsWord(ku, meaning), `${ku}: ${meaning}`).toBe(false);
-              for (const text of item.ask === 'word' ? [shown.prompt] : shown.options) {
-                expect(text.length, text).toBeLessThanOrEqual(FLIGHT_MEANING_MAX);
-                expect(text).not.toMatch(/[(),،]/u);
-              }
-            }
+  const readers = GAME_DIALECTS.flatMap((dialect) => APP_LOCALE_CODES.map((locale) => ({ dialect, locale })));
+
+  it.each(readers)('never shows a word on both sides of a $dialect question read in $locale, and keeps every meaning short', async ({ dialect, locale }) => {
+    const game = new FlightGame(sources(rows(dialect)));
+    for (const difficulty of GAME_DIFFICULTIES) {
+      for (const seed of ['a', 'b', 'c']) {
+        const round = (await game.build({ userId: 'u1', dialect, difficulty, seed, locale }, seen()))!;
+        for (const item of round.items) {
+          const shown = flightTexts(game.view(item), locale);
+          const [ku, meaning] = item.ask === 'word' ? [shown.options[item.answer]!, shown.prompt] : [shown.prompt, shown.options[item.answer]!];
+          expect(repeatsWord(ku, meaning), `${ku}: ${meaning}`).toBe(false);
+          for (const text of item.ask === 'word' ? [shown.prompt] : shown.options) {
+            expect(text.length, text).toBeLessThanOrEqual(FLIGHT_MEANING_MAX);
+            expect(text).not.toMatch(/[(),،]/u);
           }
         }
       }

@@ -105,12 +105,17 @@ jobs:
       NODE_IMAGE: public.ecr.aws/docker/library/node:22-alpine
     steps:
       - uses: actions/checkout@v7
-      # The public mirror turns shared runners away at busy moments (429), so the base image is fetched first, with a
-      # few tries, and the build finds it on the machine.
+      # A public mirror turns shared runners away once they have downloaded too much, so the base image is fetched first,
+      # from whichever of two mirrors of the official images answers, and the build finds it on the machine.
       - name: Fetch the base image
         run: |
-          for pause in 15 30 60; do docker pull --quiet "$NODE_IMAGE" && exit 0; sleep "$pause"; done
-          docker pull --quiet "$NODE_IMAGE"
+          for pause in 15 30 60 0; do
+            for image in "$NODE_IMAGE" mirror.gcr.io/library/node:22-alpine; do
+              if docker pull --quiet "$image"; then docker tag "$image" "$NODE_IMAGE"; exit 0; fi
+            done
+            sleep "$pause"
+          done
+          exit 1
       - uses: docker/build-push-action@v7
         with:
           context: .
