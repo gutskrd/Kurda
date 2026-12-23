@@ -15,7 +15,7 @@ appId: app.hevalo.mobile
 - tapOn: Learn
 - waitForAnimationToEnd
 - takeScreenshot: 03-learn
-- tapOn: Friends
+- tapOn: Messages.*
 - waitForAnimationToEnd
 - takeScreenshot: 03-third-tab
 - tapOn: Profile

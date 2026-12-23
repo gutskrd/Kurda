@@ -12,7 +12,7 @@ appId: app.hevalo.mobile
 - extendedWaitUntil: { notVisible: { id: repost-sheet }, timeout: 10000 }
 - waitForAnimationToEnd: { timeout: 6000 }
 - takeScreenshot: 09-quote
-- tapOn: Close
+- tapOn: Cancel
 - waitForAnimationToEnd: { timeout: 6000 }
 - takeScreenshot: 09-closed
 - openLink: hevalo://app/plus
