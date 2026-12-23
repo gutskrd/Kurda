@@ -27,7 +27,7 @@ import { uploadVoiceNote } from './voiceUpload';
 import { VoiceRecorder } from './VoiceRecorder';
 import type { LibraryPost } from './types';
 import { useI18n } from '../i18n/I18nContext';
-import { PostMenuButton, SourceCredit, postImages } from '../composer/PostExtras';
+import { PostHeader, SourceCredit, postImages } from '../composer/PostExtras';
 import { PostPictures } from '../composer/PostPictures';
 import { PostOnPaper, PostStrip, decorated, useStripType } from '../feed/PostPaper';
 import { faceFamily, fontOf } from '../writing/faces';
@@ -56,6 +56,7 @@ import { repliesClosedKey } from '../composer/ReplyRule';
 import { useFootBar } from '../navigation/footRoom';
 import { useScreenBottomInset } from '../navigation/tabBarLayout';
 import { showNotice } from '../theme/notice';
+import { SheetSlot } from '../theme/SheetSlot';
 import type { ReplyRule } from '@kurda/shared';
 
 const NO_ENGAGEMENT: PostEngagement = { likes: 0, bookmarks: 0, reposts: 0, liked: false, bookmarked: false, reposted: false };
@@ -158,29 +159,25 @@ export function LibraryPostScreen({ postId, openGift, onExit }: { postId: string
     }
   }, [client, postId, post?.replyRule, draft, voiceUri, thread, t, locale]);
 
-  const header = (
-    <ScreenHeader
-      title={t(post?.type === 'poem' ? 'library.kind.poem' : post?.type === 'gotin' ? 'civak.kind.saying' : 'library.kind.story')}
-      onBack={onExit}
-      right={
-        post ? (
-          <PostMenuButton
-            post={{
-              targetType: 'library',
-              id: post.id,
-              authorId: post.authorId,
-              // The Hevalo team's own posts, and kept posts of an account that is gone, offer no profile and no block.
-              authorName: post.authorRole === 'user' && post.author && !post.author.unavailable ? post.author.username : undefined,
-              // Only a published post that nobody is still checking can be opened from its link.
-              href: post.status === 'published' && post.review !== 'held' ? `/app/library/${post.id}` : undefined,
-              replyRule: post.replyRule,
-            }}
-            onDeleted={onExit}
-            onReport={() => setReporting({ target: { type: 'library_post', postId: post.id }, authorId: post.authorRole === 'user' ? post.authorId : null })}
-          />
-        ) : undefined
-      }
+  const title = t(post?.type === 'poem' ? 'library.kind.poem' : post?.type === 'gotin' ? 'civak.kind.saying' : 'library.kind.story');
+  const header = post ? (
+    <PostHeader
+      title={title}
+      onExit={onExit}
+      post={{
+        targetType: 'library',
+        id: post.id,
+        authorId: post.authorId,
+        // The Hevalo team's own posts, and kept posts of an account that is gone, offer no profile and no block.
+        authorName: post.authorRole === 'user' && post.author && !post.author.unavailable ? post.author.username : undefined,
+        // Only a published post that nobody is still checking can be opened from its link.
+        href: post.status === 'published' && post.review !== 'held' ? `/app/library/${post.id}` : undefined,
+        replyRule: post.replyRule,
+      }}
+      onReport={() => setReporting({ target: { type: 'library_post', postId: post.id }, authorId: post.authorRole === 'user' ? post.authorId : null })}
     />
+  ) : (
+    <ScreenHeader title={title} onBack={onExit} />
   );
 
   if (failed && !post) {
@@ -318,14 +315,16 @@ export function LibraryPostScreen({ postId, openGift, onExit }: { postId: string
       </KeyboardAvoidingView>
       {/* the author's own gift on this post, from its notice: it opens in its light over the post */}
       {openGift && giftOpen ? <PostGiftOpen giftId={openGift} onDone={() => setGiftOpen(false)} /> : null}
-      {reporting ? (
-        <ReportSheet
-          visible
-          target={reporting.target}
-          blockable={reporting.authorId ? { userId: reporting.authorId, name: reporting.name ?? null } : null}
-          onClose={() => setReporting(null)}
-        />
-      ) : null}
+      <SheetSlot>
+        {reporting ? (
+          <ReportSheet
+            visible
+            target={reporting.target}
+            blockable={reporting.authorId ? { userId: reporting.authorId, name: reporting.name ?? null } : null}
+            onClose={() => setReporting(null)}
+          />
+        ) : null}
+      </SheetSlot>
     </GradientBackground>
   );
 }

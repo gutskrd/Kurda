@@ -26,6 +26,7 @@ import { Pressable } from '../theme/Pressable';
 import { SkeletonText } from '../theme/Skeleton';
 import { useTheme } from '../theme/ThemeProvider';
 import { radii, spacing, typography } from '../theme/tokens';
+import { SheetSlot } from '../theme/SheetSlot';
 import type { TranslationKey } from '../i18n/translations';
 import { getRiddle, revealRiddle, riddleUrl, takeHint } from './api';
 
@@ -297,20 +298,22 @@ export function RiddleScreen({ slug, onExit }: { slug: string; onExit: () => voi
         {region}
       </KeyboardScrollView>
 
-      {confirm ? (
-        <Sheet
-          title={t('lore.riddle.confirmTitle')}
-          onClose={() => setConfirm(false)}
-          footer={
-            <>
-              <ClayButton label={t('lore.riddle.showAnswer')} tone="primary" size="large" busy={busy === 'reveal'} onPress={() => void reveal()} testID="riddle-reveal-confirm" />
-              <ClayButton label={t('lore.riddle.keepThinking')} onPress={() => setConfirm(false)} />
-            </>
-          }
-        >
-          <Text style={[styles.sheetText, dir.text, { color: colors.textSecondary }]}>{t('lore.riddle.confirmBody')}</Text>
-        </Sheet>
-      ) : null}
+      <SheetSlot>
+        {confirm ? (
+          <Sheet
+            title={t('lore.riddle.confirmTitle')}
+            onClose={() => setConfirm(false)}
+            footer={
+              <>
+                <ClayButton label={t('lore.riddle.showAnswer')} tone="primary" size="large" busy={busy === 'reveal'} onPress={() => void reveal()} testID="riddle-reveal-confirm" />
+                <ClayButton label={t('lore.riddle.keepThinking')} onPress={() => setConfirm(false)} />
+              </>
+            }
+          >
+            <Text style={[styles.sheetText, dir.text, { color: colors.textSecondary }]}>{t('lore.riddle.confirmBody')}</Text>
+          </Sheet>
+        ) : null}
+      </SheetSlot>
     </GradientBackground>
   );
 }

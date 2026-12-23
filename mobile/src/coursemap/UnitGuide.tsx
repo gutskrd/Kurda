@@ -1,5 +1,5 @@
 import { useEffect, useEffectEvent, useState } from 'react';
-import { Modal, ScrollView, StyleSheet, View } from 'react-native';
+import { ScrollView, StyleSheet, View } from 'react-native';
 import { Text } from '../theme/Text';
 import { useModalSlide } from '../a11y/useReducedMotion';
 import { useAuth } from '../auth/AuthContext';
@@ -17,6 +17,7 @@ import { useTheme } from '../theme/ThemeProvider';
 import { spacing, typography } from '../theme/tokens';
 import type { SkillNode } from './types';
 import { Loading } from '../theme/Loading';
+import { Modal } from '../theme/Modal';
 
 /**
  * A unit's guide (its skills' grammar notes) or one skill's tips, over the path. Each note is fetched the first

@@ -19,6 +19,7 @@ import { Icon } from '../theme/Icon';
 import { Pop, PressableScale } from '../theme/MotionParts';
 import { useTheme } from '../theme/ThemeProvider';
 import { radii, spacing, typography } from '../theme/tokens';
+import { SheetSlot } from '../theme/SheetSlot';
 import { ART, YoursRow, YoursRowSkeleton } from './YoursRow';
 import { LETTERS_HOME_PATH } from '../letters/homePath';
 
@@ -105,7 +106,9 @@ export function YourBird({
         onPress={() => setOpen(true)}
         testID="shop-your-bird"
       />
-      {open ? <BirdSheet home={home} data={data} zer={zer ?? data.zer} onZer={onZer} onGems={onGems} onSeePlus={onSeePlus} onClose={() => setOpen(false)} /> : null}
+      <SheetSlot>
+        {open ? <BirdSheet home={home} data={data} zer={zer ?? data.zer} onZer={onZer} onGems={onGems} onSeePlus={onSeePlus} onClose={() => setOpen(false)} /> : null}
+      </SheetSlot>
     </>
   );
 }

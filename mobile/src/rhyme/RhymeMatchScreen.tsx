@@ -42,6 +42,7 @@ import {
   type RhymeReject,
 } from './matchApi';
 import { Loading } from '../theme/Loading';
+import { SheetSlot } from '../theme/SheetSlot';
 import { GameArt } from '../games/GameArt';
 import { RoundNote, RoundPlayed, useDailyRound } from '../games/dailyRound';
 import { useDirection } from '../reports/direction';
@@ -519,7 +520,7 @@ export function MatchRoom({
             </View>
           )}
           <ClayButton label={child ? t('child.codeGames.another') : t('games.rhymeMatch.new')} tone="neutral" onPress={onLeave} style={styles.stretch} />
-          {inviting ? <InviteSheet target={{ kind: 'new', game: 'rhyme-match' }} onClose={() => setInviting(false)} /> : null}
+          <SheetSlot>{inviting ? <InviteSheet target={{ kind: 'new', game: 'rhyme-match' }} onClose={() => setInviting(false)} /> : null}</SheetSlot>
         </View>
       </GlassCard>
     );

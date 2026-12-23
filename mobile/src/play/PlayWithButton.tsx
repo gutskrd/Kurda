@@ -11,6 +11,7 @@ import { InviteSheet } from './InviteSheet';
 import { ParentalNote } from '../parental/ParentalNote';
 import { useParentalOff } from '../parental/supervision';
 import { pressedDim } from '../theme/motion';
+import { SheetSlot } from '../theme/SheetSlot';
 
 /**
  * "Play" with a friend (contract §B1): a full button on their profile, an icon on a friends-list row. Both open the
@@ -37,7 +38,7 @@ export function PlayWithButton({ friendId, name, compact = false }: { friendId: 
       ) : (
         <ClayButton label={t('games.play')} icon="play" tone="primary" variant="outline" size="large" onPress={() => setOpen(true)} />
       )}
-      {open ? <InviteSheet target={{ kind: 'new', friendId }} onClose={() => setOpen(false)} /> : null}
+      <SheetSlot>{open ? <InviteSheet target={{ kind: 'new', friendId }} onClose={() => setOpen(false)} /> : null}</SheetSlot>
     </>
   );
 }

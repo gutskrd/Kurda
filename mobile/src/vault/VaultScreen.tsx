@@ -30,6 +30,7 @@ import { Icon, type IconName } from '../theme/Icon';
 import { PlusButton } from '../theme/PlusButton';
 import { useTheme } from '../theme/ThemeProvider';
 import { radii, spacing, typography } from '../theme/tokens';
+import { SheetSlot } from '../theme/SheetSlot';
 import { readVault, readVaultSales } from './api';
 import { SellSheet, VaultGiftArt } from './SellSheet';
 import { VaultDoor } from './VaultDoor';
@@ -219,19 +220,21 @@ function Open({
 
       <History sales={sales} onSales={onSales} />
 
-      {selling ? (
-        <SellSheet
-          item={chosen}
-          allowance={allowance}
-          balance={balance}
-          onSold={(result) => {
-            onSold(result);
-            onReload();
-          }}
-          onStale={onReload}
-          onClose={() => setSelling(null)}
-        />
-      ) : null}
+      <SheetSlot>
+        {selling ? (
+          <SellSheet
+            item={chosen}
+            allowance={allowance}
+            balance={balance}
+            onSold={(result) => {
+              onSold(result);
+              onReload();
+            }}
+            onStale={onReload}
+            onClose={() => setSelling(null)}
+          />
+        ) : null}
+      </SheetSlot>
     </>
   );
 }

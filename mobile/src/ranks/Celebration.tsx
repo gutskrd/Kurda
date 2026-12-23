@@ -1,5 +1,5 @@
 import { useEffect, useEffectEvent, type ReactNode } from 'react';
-import { AccessibilityInfo, Animated, Modal, StyleSheet, View, useWindowDimensions } from 'react-native';
+import { AccessibilityInfo, Animated, StyleSheet, View, useWindowDimensions } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
 import { Text } from '../theme/Text';
 import { Pressable, ReachReset } from '../theme/Pressable';
@@ -7,6 +7,7 @@ import { DarkScheme } from '../theme/ThemeProvider';
 import { display, sectionLabel } from '../theme/fonts';
 import { radii, spacing, typography } from '../theme/tokens';
 import { ConfettiBurst, GlowRing, SoftGlow, useCelebration } from '../theme/CelebrationParts';
+import { Modal } from '../theme/Modal';
 import { useI18n } from '../i18n/I18nContext';
 
 /** The night the moment is staged on, in either scheme. */

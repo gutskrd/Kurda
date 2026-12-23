@@ -67,6 +67,7 @@ import { textIn } from '../lore/labels';
 import { metaFor } from './legend';
 import { dialectNameKey } from '../i18n/dialectName';
 import { usePageWidth } from '../theme/pageWidth';
+import { SheetSlot } from '../theme/SheetSlot';
 
 /** Applies a `me` change to a story in a list, so a bookmark flips everywhere at once. */
 function withMe(list: StoryListItem[], id: string, patch: (me: StoryListItem['me']) => StoryListItem['me']): StoryListItem[] {
@@ -529,20 +530,22 @@ export function StoriesView({ scrollRef, inTab = false }: { scrollRef?: Ref<Scro
         {body}
       </ScrollView>
 
-      {setupOpen ? (
-        <SetupSheet
-          dialect={setupOpen.dialect}
-          stories={setupOpen.stories}
-          initialMode="duo"
-          onClose={() => setSetupOpen(null)}
-          onCreated={(view) => {
-            setSetupOpen(null);
-            navigation.navigate('StoryGame', { id: view.id });
-          }}
-        />
-      ) : null}
+      <SheetSlot>
+        {setupOpen ? (
+          <SetupSheet
+            dialect={setupOpen.dialect}
+            stories={setupOpen.stories}
+            initialMode="duo"
+            onClose={() => setSetupOpen(null)}
+            onCreated={(view) => {
+              setSetupOpen(null);
+              navigation.navigate('StoryGame', { id: view.id });
+            }}
+          />
+        ) : null}
+      </SheetSlot>
       {/* A code opens whichever game it belongs to. */}
-      {joinOpen ? <JoinCodeSheet onClose={() => setJoinOpen(false)} /> : null}
+      <SheetSlot>{joinOpen ? <JoinCodeSheet onClose={() => setJoinOpen(false)} /> : null}</SheetSlot>
       <LibraryFilterSheet
         visible={sheetOpen}
         value={filter}

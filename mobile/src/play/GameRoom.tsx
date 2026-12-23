@@ -24,6 +24,7 @@ import type { GameViewHandle } from './useGameView';
 import { Verdict } from './Verdict';
 import { useCelebrationHold } from '../badges/BadgeCelebrationHost';
 import { Loading } from '../theme/Loading';
+import { SheetSlot } from '../theme/SheetSlot';
 
 /** How a seat of a multiplayer learning game is named: "You", Hevalo, a friend's name, or "Player 3". */
 export function multiSeatName(p: Pick<MultiSeat, 'seat' | 'name' | 'isMe' | 'bot'>, t: Translate): string {
@@ -307,7 +308,7 @@ export function GameRoom<Board>({
           </View>
         ) : null}
         <ClayButton label={newLabel} tone="neutral" onPress={onNew} style={styles.stretch} />
-        {inviting ? <InviteSheet target={{ kind: 'new', game }} onClose={() => setInviting(false)} /> : null}
+        <SheetSlot>{inviting ? <InviteSheet target={{ kind: 'new', game }} onClose={() => setInviting(false)} /> : null}</SheetSlot>
       </View>
     </GlassCard>
   );

@@ -1,5 +1,5 @@
 import { useCallback, useState, type ReactNode } from 'react';
-import { StyleSheet, View, type LayoutChangeEvent, type StyleProp, type ViewStyle } from 'react-native';
+import { StyleSheet, View, type LayoutChangeEvent } from 'react-native';
 import { Text } from '../theme/Text';
 import { PressAtOnce, Pressable, ReachGroup } from '../theme/Pressable';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -29,19 +29,8 @@ const TITLE_FIT = 0.6;
 /** The room between the way back, the title and the actions; a title that can be pressed shares it with each neighbour. */
 const BAR_GAP = spacing.sm;
 
-export function ScreenHeader({
-  title,
-  onBack,
-  leading = 'back',
-  backLabel,
-  right,
-  browse = false,
-  hairline = false,
-  titleAvatar,
-  onTitlePress,
-  titleHint,
-  style,
-}: {
+/** What a screen gives its header, whoever draws it: the phone's own bar on an iPhone (ScreenHeader.ios), or this one. */
+export interface ScreenHeaderProps {
   /** Centred, one line, truncated rather than wrapped — a bar is one line tall. */
   title?: string;
   /** Omitted on a screen you cannot leave upwards (a lesson in progress, a game). */
@@ -65,8 +54,20 @@ export function ScreenHeader({
   onTitlePress?: () => void;
   /** What a screen reader says a tap on the title does. */
   titleHint?: string;
-  style?: StyleProp<ViewStyle>;
-}): React.JSX.Element {
+}
+
+export function DrawnHeader({
+  title,
+  onBack,
+  leading = 'back',
+  backLabel,
+  right,
+  browse = false,
+  hairline = false,
+  titleAvatar,
+  onTitlePress,
+  titleHint,
+}: ScreenHeaderProps): React.JSX.Element {
   const { colors } = useTheme();
   const insets = useSafeAreaInsets();
   const dir = useDirection();
@@ -93,7 +94,6 @@ export function ScreenHeader({
           styles.wrap,
           { paddingTop: insets.top + spacing.xs },
           hairline && { borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.separator },
-          style,
         ]}
       >
         {/* Always the group, so the bar is never remounted; with no title to press it caps nothing. */}
@@ -108,21 +108,7 @@ export function ScreenHeader({
             </View>
 
             {titleControl ? (
-              <Pressable
-                onPress={onTitlePress}
-                disabled={!onTitlePress}
-                accessibilityRole={onTitlePress ? 'button' : 'header'}
-                accessibilityLabel={title}
-                accessibilityHint={titleHint}
-                // As far above and below as the way back, and its half of each gap beside it (the group's cap).
-                reach="open"
-                style={({ pressed }) => [styles.titleRow, { flexDirection: dir.row }, pressed && styles.pressed]}
-              >
-                {titleAvatar}
-                <Text style={[styles.title, { color: colors.textPrimary }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={TITLE_FIT}>
-                  {title}
-                </Text>
-              </Pressable>
+              <TitleWay title={title} avatar={titleAvatar} onPress={onTitlePress} hint={titleHint} />
             ) : title ? (
               <Text style={[styles.title, { color: colors.textPrimary }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={TITLE_FIT} accessibilityRole="header">
                 {title}
@@ -142,6 +128,29 @@ export function ScreenHeader({
         </ReachGroup>
       </View>
     </PressAtOnce>
+  );
+}
+
+/** A title that is a way in, or has a face before it: into whoever it names. */
+export function TitleWay({ title, avatar, onPress, hint }: { title: string; avatar?: ReactNode; onPress?: () => void; hint?: string }): React.JSX.Element {
+  const { colors } = useTheme();
+  const dir = useDirection();
+  return (
+    <Pressable
+      onPress={onPress}
+      disabled={!onPress}
+      accessibilityRole={onPress ? 'button' : 'header'}
+      accessibilityLabel={title}
+      accessibilityHint={hint}
+      // As far above and below as the way back, and its half of each gap beside it (the group's cap).
+      reach="open"
+      style={({ pressed }) => [styles.titleRow, { flexDirection: dir.row }, pressed && styles.pressed]}
+    >
+      {avatar}
+      <Text style={[styles.title, { color: colors.textPrimary }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={TITLE_FIT}>
+        {title}
+      </Text>
+    </Pressable>
   );
 }
 

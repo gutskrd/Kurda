@@ -24,9 +24,11 @@ import { AUTH_INITIAL_ROUTE, type AuthStackParamList } from './src/navigation/au
 import { legacyTabPath, linkingScreens } from './src/navigation/tabs';
 import { holdLink, launchLinkKeeper, linkHolding, takeHeldLink } from './src/navigation/heldLink';
 import { useRestartOnAccountSwitch } from './src/navigation/accountSwitch';
+import { carryOnWith } from './src/navigation/afterSheets';
 import { firstRunRouter, rootRouter } from './src/navigation/returnTo';
-import { stackOptions } from './src/navigation/stackOptions';
-import { backFrom, pageLayout, useCardOptions } from './src/navigation/pages';
+import { card, heldCard, stackOptions } from './src/navigation/stackOptions';
+import { backFrom } from './src/navigation/pageBack';
+import { pageLayout } from './src/navigation/pages';
 import { TabShell } from './src/navigation/TabShell';
 import type { TabScreens } from './src/navigation/nativeTabs';
 import { prepareAudioSession } from './src/recording/audioSession';
@@ -389,7 +391,6 @@ function SignedInRoot() {
   const { colors } = useTheme();
   const reduceMotion = useReducedMotion();
   // A pushed page, and one whose swipe would leave a game or round under way (navigation/pages.tsx).
-  const { card, heldCard } = useCardOptions();
   return (
     <RealtimeProvider>
       {/* Unread counts for the tab bar, the bell and the profile menu. */}
@@ -407,11 +408,10 @@ function SignedInRoot() {
         screenOptions={stackOptions(reduceMotion, colors.background)}
         // A place already open is returned to, not stacked again (navigation/returnTo).
         UNSTABLE_router={rootRouter}
-        // Every page grows out of what opened it and recovers on its own from a crash; the tabs have one per tab.
+        // Every page recovers on its own from a crash; the tabs have one per tab.
         screenLayout={pageLayout}
       >
         <RootStack.Screen name="Tabs" component={SignedInTabs} />
-      {/* Search opens out of the tapped magnifier, as any page opens out of what opened it. */}
       <RootStack.Screen name="Search" options={card}>
         {({ navigation }) => <SearchScreen onExit={backFrom(navigation)} />}
       </RootStack.Screen>
@@ -1066,6 +1066,10 @@ function ThemedNavigation() {
   const { colors, scheme } = useTheme();
   const { rtl } = useI18n();
   const navigation = useNavigationContainerRef<RootStackParamList>();
+  useEffect(() => {
+    carryOnWith((action) => navigation.isReady() && navigation.dispatch(action));
+    return () => carryOnWith(null);
+  }, [navigation]);
   // While Hevalo is offline or this app must be updated, the screen saying so is all there is.
   const offline = useMaintenance() !== null;
   const mustUpdate = useAppUpdate()?.required === true;

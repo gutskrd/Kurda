@@ -11,6 +11,7 @@ import { useTheme } from '../theme/ThemeProvider';
 import { radii } from '../theme/tokens';
 import { useDirection } from '../reports/direction';
 import { GlassFill, useGlassShape } from '../theme/LiquidGlass';
+import { InSystemBar } from './pageBar';
 
 /** The glyph in a header control: a little under the tab bar's, since it sits in a shape of its own. */
 const GLYPH = 22;
@@ -33,7 +34,8 @@ const InPill = createContext(false);
  *
  * `dot` marks something new without a number; `label` must say it too, since a screen reader cannot see the dot.
  *
- * It reaches a fingertip past its edge (`reach="open"`); in a pill, neighbours meet exactly at the pill's middle.
+ * It reaches a fingertip past its edge (`reach="open"`); in a pill, neighbours meet exactly at the pill's middle. In the
+ * phone's own bar (pageBar) the glass is the system's, and button and pill draw none.
  */
 export function HeaderButton({
   icon,
@@ -51,9 +53,10 @@ export function HeaderButton({
 }): React.JSX.Element {
   const { colors } = useTheme();
   const grouped = useContext(InPill);
-  // A page this opens grows out of the button, inside a pill too.
+  // A menu this opens stands beside the button, inside a pill too.
   const origin = usePressOrigin();
   const glass = useGlassShape('control');
+  const bare = useContext(InSystemBar);
   const marks = (
     <>
       <Icon name={icon} size={GLYPH} color={colors.textPrimary} />
@@ -90,9 +93,9 @@ export function HeaderButton({
       accessibilityLabel={label}
       testID={testID}
       reach="open"
-      style={[styles.button, ...glass]}
+      style={[styles.button, ...(bare ? [] : glass)]}
     >
-      <GlassFill interactive />
+      {bare ? null : <GlassFill interactive />}
       {marks}
     </PressableScale>
   );
@@ -131,10 +134,11 @@ export function HeaderMenu({
 export function ActionPill({ children }: { children: ReactNode }): React.JSX.Element {
   const dir = useDirection();
   const glass = useGlassShape('control');
+  const bare = useContext(InSystemBar);
   return (
     <InPill.Provider value>
-      <View style={[styles.pill, ...glass, { flexDirection: dir.row }]}>
-        <GlassFill />
+      <View style={[styles.pill, ...(bare ? [] : glass), { flexDirection: dir.row }]}>
+        {bare ? null : <GlassFill />}
         <ReachGroup gap={0}>{children}</ReachGroup>
       </View>
     </InPill.Provider>

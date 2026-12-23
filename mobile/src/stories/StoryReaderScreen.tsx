@@ -44,6 +44,7 @@ import { AboutStory, Reflections, StorySources } from './Afterword';
 import { chapterAt } from './legend';
 import { CHARACTER_SIZE, SpeakingCharacter } from '../characters/SpeakingCharacter';
 import { pressedDim } from '../theme/motion';
+import { SheetSlot } from '../theme/SheetSlot';
 import { dialectNameKey } from '../i18n/dialectName';
 import { ChapterLine, ChapterList } from './Chapters';
 import { minutesLeft, translationFor, withBookmark } from './reading';
@@ -534,54 +535,62 @@ export function StoryReaderScreen({ slug, onExit }: { slug: string; onExit: () =
         </>
       )}
 
-      {chaptersOpen ? (
-        <Sheet title={t('stories.reader.chapters')} onClose={() => setChaptersOpen(false)}>
-          <ChapterList
+      <SheetSlot>
+        {chaptersOpen ? (
+          <Sheet title={t('stories.reader.chapters')} onClose={() => setChaptersOpen(false)}>
+            <ChapterList
+              story={story}
+              readTo={readTo}
+              here={chapterNow}
+              onOpen={(p) => {
+                setChaptersOpen(false);
+                setAt(p);
+                scrollToParagraph(p);
+              }}
+            />
+          </Sheet>
+        ) : null}
+      </SheetSlot>
+
+      <SheetSlot>
+        {gloss ? (
+          <GlossSheet
+            entry={gloss}
             story={story}
-            readTo={readTo}
-            here={chapterNow}
-            onOpen={(p) => {
-              setChaptersOpen(false);
-              setAt(p);
-              scrollToParagraph(p);
+            clips={clips}
+            saved={isSaved(gloss.entryId)}
+            onSave={gloss.entryId ? () => toggleSave(gloss.entryId!) : undefined}
+            error={saveError && saveError.entryId === gloss.entryId ? saveError.text : null}
+            onClose={() => {
+              setGloss(null);
+              clearSaveError();
             }}
           />
-        </Sheet>
-      ) : null}
+        ) : null}
+      </SheetSlot>
 
-      {gloss ? (
-        <GlossSheet
-          entry={gloss}
-          story={story}
-          clips={clips}
-          saved={isSaved(gloss.entryId)}
-          onSave={gloss.entryId ? () => toggleSave(gloss.entryId!) : undefined}
-          error={saveError && saveError.entryId === gloss.entryId ? saveError.text : null}
-          onClose={() => {
-            setGloss(null);
-            clearSaveError();
-          }}
-        />
-      ) : null}
+      <SheetSlot>
+        {setupMode ? (
+          <SetupSheet
+            dialect={story.dialect}
+            stories={[story]}
+            story={story}
+            initialMode={setupMode}
+            onClose={() => setSetupMode(null)}
+            onCreated={(view) => {
+              setSetupMode(null);
+              narrator.stop();
+              navigation.navigate('StoryGame', { id: view.id });
+            }}
+          />
+        ) : null}
+      </SheetSlot>
 
-      {setupMode ? (
-        <SetupSheet
-          dialect={story.dialect}
-          stories={[story]}
-          story={story}
-          initialMode={setupMode}
-          onClose={() => setSetupMode(null)}
-          onCreated={(view) => {
-            setSetupMode(null);
-            narrator.stop();
-            navigation.navigate('StoryGame', { id: view.id });
-          }}
-        />
-      ) : null}
-
-      {unfinished ? (
-        <UnfinishedSheet starting={starting} onContinue={resumeUnfinished} onStartAgain={() => void startCheck(true)} onClose={dismissUnfinished} />
-      ) : null}
+      <SheetSlot>
+        {unfinished ? (
+          <UnfinishedSheet starting={starting} onContinue={resumeUnfinished} onStartAgain={() => void startCheck(true)} onClose={dismissUnfinished} />
+        ) : null}
+      </SheetSlot>
       {region}
     </GradientBackground>
   );

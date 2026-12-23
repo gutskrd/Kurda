@@ -5,7 +5,7 @@
  * Reduce Motion the light is there and nothing moves.
  */
 import { useEffect, useRef, useState } from 'react';
-import { AccessibilityInfo, Animated, Image, Modal, StyleSheet, View } from 'react-native';
+import { AccessibilityInfo, Animated, Image, StyleSheet, View } from 'react-native';
 import { Text } from '../theme/Text';
 import { GIFT_MOMENT_LOOK, bundleGlow, type BundleView } from '@kurda/shared';
 import { useReducedMotion } from '../a11y/useReducedMotion';
@@ -20,6 +20,7 @@ import { display } from '../theme/fonts';
 import { ReachReset } from '../theme/Pressable';
 import { DarkScheme, useDarkColors } from '../theme/ThemeProvider';
 import { radii, spacing, typography } from '../theme/tokens';
+import { Modal } from '../theme/Modal';
 import { WornFace, partOf } from './Bundles';
 
 /** The frame round your face, and the disc of the background behind it, wider so it shows round the frame. */

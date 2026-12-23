@@ -16,7 +16,7 @@ import { navigation } from '../play/testing/navigation';
 import { feedImages, type FeedItem } from '../feed/types';
 import { FeedCard } from '../feed/FeedCard';
 import { PostPictures, singleRatio } from './PostPictures';
-import { PostMenuButton, SourceCredit, postImages } from './PostExtras';
+import { PostHeader, SourceCredit, postImages } from './PostExtras';
 import { onHaptic, resetHaptics } from '../feedback/haptics';
 import type { HapticEvent } from '../feedback/hapticPacing';
 import { watchDialogs } from '../testing/dialogs';
@@ -230,11 +230,11 @@ describe('pictures on the wall and on a post', () => {
 
   it('lets only the author edit, from the post’s menu', () => {
     testAuth.user = { ...testAuth.user, id: 'me' };
-    const { unmount } = renderWithProviders(<PostMenuButton post={{ targetType: 'library', id: 'p1', authorId: 'someone' }} />);
+    const { unmount } = renderWithProviders(<PostHeader title="Story" onExit={() => undefined} post={{ targetType: 'library', id: 'p1', authorId: 'someone' }} />);
     expect(screen.queryByRole('button', { name: 'Post options' })).toBeNull();
     unmount();
     const dialogs = watchDialogs();
-    renderWithProviders(<PostMenuButton post={{ targetType: 'library', id: 'p1', authorId: 'me' }} />);
+    renderWithProviders(<PostHeader title="Story" onExit={() => undefined} post={{ targetType: 'library', id: 'p1', authorId: 'me' }} />);
     fireEvent.click(screen.getByRole('button', { name: 'Post options' }));
     dialogs.press(0, 'Edit post');
     expect(navigation.navigate).toHaveBeenCalledWith('Compose', { postId: 'p1' });

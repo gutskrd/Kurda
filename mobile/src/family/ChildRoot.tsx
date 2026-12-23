@@ -20,8 +20,9 @@ import { leaveLinked } from '../navigation/leaveLinked';
 import type { RootStackParamList } from '../navigation/rootStack';
 import { dictionaryWordRouteId, settingsPageRouteId } from '../navigation/rootStack';
 import { rootRouter } from '../navigation/returnTo';
-import { backFrom, pageLayout, useCardOptions } from '../navigation/pages';
-import { stackOptions } from '../navigation/stackOptions';
+import { backFrom } from '../navigation/pageBack';
+import { pageLayout } from '../navigation/pages';
+import { card, heldCard, stackOptions } from '../navigation/stackOptions';
 import { PracticeHubScreen } from '../practice/PracticeHubScreen';
 import { PracticeScreen } from '../practice/PracticeScreen';
 import { PushRegistration } from '../push/PushRegistration';
@@ -50,7 +51,6 @@ const ChildStack = createNativeStackNavigator<RootStackParamList>();
 export function ChildRoot(): React.JSX.Element {
   const { colors } = useTheme();
   const reduceMotion = useReducedMotion();
-  const { card, heldCard } = useCardOptions();
   const home = (navigation: { popTo: (name: 'Tabs') => void }) => () => navigation.popTo('Tabs');
   return (
     <BadgeCelebrationHost>
@@ -59,7 +59,7 @@ export function ChildRoot(): React.JSX.Element {
       <ChildStack.Navigator
         screenOptions={stackOptions(reduceMotion, colors.background)}
         UNSTABLE_router={rootRouter}
-        // Each page opens, and recovers from a crash with its way back, as the app's own pages do.
+        // Each page recovers from a crash with its way back, as the app's own pages do.
         screenLayout={pageLayout}
       >
         <ChildStack.Screen name="Tabs" component={ChildHome} />

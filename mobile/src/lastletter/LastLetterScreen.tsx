@@ -29,6 +29,7 @@ import { spacing, typography } from '../theme/tokens';
 import { ChainReview, LastLetterBoardView } from './LastLetterBoard';
 import { offeredDialects, useLastLetterAvailability } from './availability';
 import { Loading } from '../theme/Loading';
+import { SheetSlot } from '../theme/SheetSlot';
 import { GameArt } from '../games/GameArt';
 import { PersonalBest } from '../games/PersonalBest';
 import { RoundNote, RoundPlayed, useDailyRound } from '../games/dailyRound';
@@ -169,7 +170,7 @@ function Start({ onEnter, onExit }: { onEnter: (id: string) => void; onExit: () 
       )}
       {/* A game somebody else made: its code opens it, whichever game it turns out to be. */}
       <JoinCodeCard />
-      {inviting ? <InviteSheet target={{ kind: 'new', game: 'last-letter' }} round={round} onClose={() => setInviting(false)} /> : null}
+      <SheetSlot>{inviting ? <InviteSheet target={{ kind: 'new', game: 'last-letter' }} round={round} onClose={() => setInviting(false)} /> : null}</SheetSlot>
     </>
   );
 }

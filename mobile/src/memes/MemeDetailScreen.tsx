@@ -13,6 +13,7 @@ import { describeError } from '../api/errors';
 import type { ApiError } from '../api/types';
 import { useTheme } from '../theme/ThemeProvider';
 import { Skeleton, SkeletonText } from '../theme/Skeleton';
+import { SheetSlot } from '../theme/SheetSlot';
 import { ScreenHeader } from '../navigation/ScreenHeader';
 import { ReportSheet, type ReportTarget } from '../reports/ReportSheet';
 import { CommentComposer, CommentList, CommentsSkeleton } from '../comments/CommentList';
@@ -151,14 +152,16 @@ export function MemeDetailScreen({ postId, onExit }: { postId: string; onExit: (
           />
         </View>
       </KeyboardAvoidingView>
-      {reporting ? (
-        <ReportSheet
-          visible
-          target={reporting.target}
-          blockable={reporting.authorId ? { userId: reporting.authorId, name: reporting.name ?? null } : null}
-          onClose={() => setReporting(null)}
-        />
-      ) : null}
+      <SheetSlot>
+        {reporting ? (
+          <ReportSheet
+            visible
+            target={reporting.target}
+            blockable={reporting.authorId ? { userId: reporting.authorId, name: reporting.name ?? null } : null}
+            onClose={() => setReporting(null)}
+          />
+        ) : null}
+      </SheetSlot>
     </GradientBackground>
   );
 }

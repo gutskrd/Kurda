@@ -30,7 +30,7 @@ const AnimatedPressable = Animated.createAnimatedComponent(Pressable);
 /**
  * A pressable card or tile that shrinks slightly (to 0.97) under the finger and springs back; otherwise exactly a
  * Pressable, so either can replace the other. Under Reduce Motion it dims while held instead. On press it records
- * its position (`usePressOrigin`), so a page it opens can grow out of it.
+ * its position (`usePressOrigin`), so a menu it opens can stand beside it.
  */
 export function PressableScale({
   style,
@@ -46,7 +46,7 @@ export function PressableScale({
   const press = usePressScale(!disabled);
   const [held, setHeld] = useState(false);
   const origin = usePressOrigin();
-  // One view, two refs: the caller's if given, and the one a page grows from.
+  // One view, two refs: the caller's if given, and the one its place is read from.
   const hold = (node: View | null): void => {
     origin.ref.current = node;
     if (typeof ref === 'function') ref(node);

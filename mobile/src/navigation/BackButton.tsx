@@ -1,3 +1,4 @@
+import { useContext } from 'react';
 import { StyleSheet } from 'react-native';
 import { MIN_TOUCH_TARGET } from '../a11y/a11y';
 import { Icon } from '../theme/Icon';
@@ -7,13 +8,15 @@ import { radii } from '../theme/tokens';
 import { useI18n } from '../i18n/I18nContext';
 import { useDirection } from '../reports/direction';
 import { GlassFill, useGlassShape } from '../theme/LiquidGlass';
+import { InSystemBar } from './pageBar';
 
 /**
  * The way out of a page: a disc of glass at the top, on the side reading starts from. A chevron on a pushed page, an ✕ on one
  * presented over the app; the chevron points the other way in right-to-left languages.
  *
  * It reaches a fingertip past its edge on every side (`reach="open"`), since leaving a page should never take a second
- * try. A pressable neighbour (a conversation's name) shares the gap through their group.
+ * try. A pressable neighbour (a conversation's name) shares the gap through their group. In the phone's own bar it is the
+ * glyph alone.
  */
 export function BackButton({
   onPress,
@@ -31,6 +34,7 @@ export function BackButton({
   const { t } = useI18n();
   const flip = useDirection().flip;
   const glass = useGlassShape('control');
+  const bare = useContext(InSystemBar);
   return (
     <PressableScale
       onPress={onPress}
@@ -39,9 +43,9 @@ export function BackButton({
       accessibilityLabel={label ?? (kind === 'close' ? t('common.close') : t('common.back'))}
       testID={testID}
       reach="open"
-      style={[styles.button, ...glass]}
+      style={[styles.button, ...(bare ? [] : glass)]}
     >
-      <GlassFill interactive />
+      {bare ? null : <GlassFill interactive />}
       {kind === 'close' ? (
         <Icon name="close" size={20} color={colors.textPrimary} />
       ) : (

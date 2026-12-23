@@ -48,6 +48,7 @@ import {
   type Difficulty,
 } from './battleApi';
 import { Loading } from '../theme/Loading';
+import { SheetSlot } from '../theme/SheetSlot';
 import { GameArt } from '../games/GameArt';
 import { RoundNote, RoundPlayed, useDailyRound } from '../games/dailyRound';
 import { useDirection } from '../reports/direction';
@@ -495,7 +496,7 @@ export function BattleRoom({
             </View>
           )}
           <ClayButton label={child ? t('child.codeGames.another') : t('games.battle.new')} tone="neutral" onPress={onLeave} style={styles.stretch} />
-          {inviting ? <InviteSheet target={{ kind: 'new', game: 'wordle-battle' }} onClose={() => setInviting(false)} /> : null}
+          <SheetSlot>{inviting ? <InviteSheet target={{ kind: 'new', game: 'wordle-battle' }} onClose={() => setInviting(false)} /> : null}</SheetSlot>
         </View>
       </GlassCard>
     );

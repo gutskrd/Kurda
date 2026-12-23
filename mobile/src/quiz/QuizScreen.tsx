@@ -26,6 +26,7 @@ import { Icon } from '../theme/Icon';
 import { Loading } from '../theme/Loading';
 import { useTheme } from '../theme/ThemeProvider';
 import { radii, spacing, typography } from '../theme/tokens';
+import { SheetSlot } from '../theme/SheetSlot';
 import { QuizBoardView, QuizPodium, type QuizView } from './QuizBoard';
 
 const STEPS = ['games.quiz.how.host', 'games.quiz.how.answer', 'games.quiz.how.podium'] as const;
@@ -120,7 +121,7 @@ function Start(): React.JSX.Element {
       <PlusSeatsLine />
       {/* A night somebody else hosts: its code opens it. */}
       <JoinCodeCard />
-      {hosting ? <InviteSheet target={{ kind: 'new', game: 'quiz' }} onClose={() => setHosting(false)} /> : null}
+      <SheetSlot>{hosting ? <InviteSheet target={{ kind: 'new', game: 'quiz' }} onClose={() => setHosting(false)} /> : null}</SheetSlot>
     </>
   );
 }

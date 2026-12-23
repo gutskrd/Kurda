@@ -1,7 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import {
   AccessibilityInfo,
-  Modal,
   Platform,
   ScrollView,
   StyleSheet,
@@ -26,6 +25,7 @@ import { HevaloDeer } from '../feedback/HevaloDeer';
 import { guidePlatform, guideSteps, lettersTyped, stepParts, tryLetters } from './guide';
 import { useKeyboardPrefs } from './prefs';
 import { heldDim } from '../theme/MotionParts';
+import { Modal } from '../theme/Modal';
 import { useDirection } from '../reports/direction';
 
 /** The phones this card has steps for; the browser has its own guide for computers. */

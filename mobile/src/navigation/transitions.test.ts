@@ -54,7 +54,7 @@ describe('every native stack', () => {
     expect(navigators.filter(({ tag }) => !/screenOptions=\{stackOptions\(/.test(tag)).map(({ file }) => file)).toEqual([]);
   });
 
-  it('pushes every card with the card options, so each one grows from a press and swipes back alike', () => {
+  it('pushes every card with the shared card options, so each one slides and swipes back alike', () => {
     expect(files.filter(({ text }) => /presentation: 'card'/.test(text)).map(({ file }) => file)).toEqual([]);
   });
 

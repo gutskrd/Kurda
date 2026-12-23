@@ -1,4 +1,4 @@
-import { createContext, useCallback, useContext, useEffect, useEffectEvent, useMemo, useRef, useState, type ReactNode, type Ref } from 'react';
+import { createContext, useCallback, useContext, useEffect, useEffectEvent, useMemo, useRef, useState, type Ref } from 'react';
 import {
   Animated,
   KeyboardAvoidingView,
@@ -13,25 +13,20 @@ import {
   type NativeSyntheticEvent,
   type PanResponderGestureState,
   type ScrollViewProps,
-  type StyleProp,
-  type TextStyle,
-  type ViewStyle,
 } from 'react-native';
-import { Text } from './Text';
 import { Pressable, ReachReset } from './Pressable';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useReducedMotion } from '../a11y/useReducedMotion';
-import { MIN_TOUCH_TARGET } from '../a11y/a11y';
 import { haptic } from '../feedback/haptics';
 import { useI18n } from '../i18n/I18nContext';
-import { useDirection } from '../reports/direction';
 import { SHEET_MAX_WIDTH } from '../reports/sheet';
 import { DragSamples, releaseSpring, timing } from './animate';
-import { Icon } from './Icon';
-import { DRAG_SLOP, duration, pressedDim } from './motion';
-import { SHEET_MAX, detentHeights, dragOffset, leaveMs, restingOffsets, settleSheet, type SheetDetent } from './sheetMotion';
+import { DRAG_SLOP, duration } from './motion';
+import { SheetHeader, type BottomSheetProps } from './SheetHeader';
+import { InSheet, useSlot } from './SheetSlot';
+import { SHEET_MAX, detentHeights, dragOffset, leaveMs, restingOffsets, settleSheet } from './sheetMotion';
 import { useTheme } from './ThemeProvider';
-import { layout, radii, spacing, typography } from './tokens';
+import { layout, radii, spacing } from './tokens';
 import { heldDim } from './MotionParts';
 import { KEYBOARD_ROOM } from './keyboard';
 
@@ -55,8 +50,6 @@ const SheetScrollContext = createContext<SheetScroll | null>(null);
  * down only, 8 into the header, where the ‹ and ✕ are drawn later and win where they meet.
  */
 const GRABBER_SLOP = { top: 0, bottom: 8, left: 0, right: 0 };
-/** The ✕ and ‹ are small circles with nothing beside them, so each reaches past its edges (`reach="open"`): 9 a side, to 48. */
-const ROUND = 30;
 /**
  * How far above the sheet's top edge a tap on the dimmed page is ignored: a finger aiming for the grabber or header
  * and landing high is not asking to close the sheet and lose its content.
@@ -94,7 +87,8 @@ export function SheetScrollView({ onScroll, scrollEnabled = true, ref, ...props 
 }
 
 /**
- * The one sheet shape in the app, rising from the bottom edge. The whole sheet is a handle: it follows the finger
+ * The one sheet shape in the app, rising from the bottom edge; an iPhone shows the system's own instead
+ * (BottomSheet.ios.tsx). The whole sheet is a handle: it follows the finger
  * one to one from anywhere, with a rubber band past its top, unless the drag starts in content scrolled away from
  * its top (`SheetScrollView`), which scrolls instead. On release it goes if the projected flick passes half of what
  * shows, else settles at its nearest height carrying the finger's speed. A tap on the dimmed page, the ✕ (shown
@@ -111,7 +105,7 @@ export function SheetScrollView({ onScroll, scrollEnabled = true, ref, ...props 
  * fades instead of springing, and a release lands at once.
  */
 export function BottomSheet({
-  visible,
+  visible: asked,
   onClose,
   title,
   titleLanguage,
@@ -123,31 +117,11 @@ export function BottomSheet({
   children,
   contentStyle,
   testID,
-}: {
-  visible: boolean;
-  onClose: () => void;
-  /** The sheet's heading, beside the ✕. */
-  title?: string;
-  /** A title in its own language (a story's): the language VoiceOver reads it in, and its starting side. */
-  titleLanguage?: { accessibilityLanguage: string; style?: StyleProp<TextStyle> };
-  /** A glyph before the title saying what kind of sheet this is (a flag for a report). */
-  icon?: React.ComponentProps<typeof Icon>['name'];
-  /** Something small at the title's end, before the ✕ (a shop's balances). */
-  titleEnd?: ReactNode;
-  /** For a sheet in steps: a ‹ in the icon's place, back to the previous step. */
-  onBack?: () => void;
-  /** False while something the sheet started is in flight (a delete); nothing closes it until that answers. */
-  dismissible?: boolean;
-  /** The heights it rests at, `['medium', 'large']` or screen fractions; without, it fits its content. */
-  detents?: readonly SheetDetent[];
-  children: ReactNode;
-  /** Padding and gaps inside the sheet, under the header. */
-  contentStyle?: StyleProp<ViewStyle>;
-  testID?: string;
-}): React.JSX.Element {
+}: BottomSheetProps): React.JSX.Element {
+  const slot = useSlot();
+  const visible = asked && slot.wanted;
   const { colors } = useTheme();
   const { t } = useI18n();
-  const dir = useDirection();
   const insets = useSafeAreaInsets();
   const reduce = useReducedMotion();
   const { height: screen } = useWindowDimensions();
@@ -233,6 +207,9 @@ export function BottomSheet({
     if (visible) return setUp(true);
     return slideOut();
   }, [visible]);
+  useEffect(() => {
+    if (!slot.wanted && !up) slot.gone();
+  }, [slot, up]);
 
   /** Rests at `offset` after a release at `velocity`; a change of height gets a haptic as it lands. */
   const settle = (offset: number, velocity: number): void => {
@@ -355,6 +332,8 @@ export function BottomSheet({
           </Animated.View>
           <Animated.View
             testID={testID}
+            // On its way out it takes no more presses.
+            pointerEvents={visible ? 'auto' : 'none'}
             accessibilityViewIsModal
             onAccessibilityEscape={() => dismiss()}
             onLayout={(e) => {
@@ -394,53 +373,20 @@ export function BottomSheet({
                   <View style={[styles.grabber, { backgroundColor: colors.separator }]} />
                 </View>
               )}
-              <View style={[styles.header, { flexDirection: dir.row }]}>
-                {onBack ? (
-                  <Pressable
-                    onPress={onBack}
-                    style={({ pressed }) => [styles.round, { backgroundColor: colors.controlTrack, opacity: pressed ? pressedDim : 1 }]}
-                    reach="open"
-                    accessibilityRole="button"
-                    accessibilityLabel={t('common.back')}
-                  >
-                    <Icon name="chevron-left" size={16} color={colors.textSecondary} style={dir.flip} />
-                  </Pressable>
-                ) : icon ? (
-                  <Icon name={icon} size={18} color={colors.textSecondary} />
-                ) : null}
-                {title ? (
-                  <Text
-                    style={[styles.title, dir.text, { color: colors.textPrimary }, titleLanguage?.style]}
-                    accessibilityRole="header"
-                    accessibilityLanguage={titleLanguage?.accessibilityLanguage}
-                    numberOfLines={2}
-                  >
-                    {title}
-                  </Text>
-                ) : (
-                  // No title: the content has its own heading, and the ✕ stays on the closing side.
-                  <View style={styles.spacer} />
-                )}
-                {titleEnd}
-                <Pressable
-                  onPress={() => dismiss()}
-                  disabled={!dismissible}
-                  style={({ pressed }) => [
-                    styles.round,
-                    { backgroundColor: colors.controlTrack, opacity: !dismissible ? 0.4 : pressed ? pressedDim : 1 },
-                  ]}
-                  reach="open"
-                  accessibilityRole="button"
-                  accessibilityLabel={t('social.close')}
-                  accessibilityState={{ disabled: !dismissible }}
-                  aria-disabled={!dismissible}
-                >
-                  <Icon name="close" size={16} color={colors.textSecondary} />
-                </Pressable>
-              </View>
+              <SheetHeader
+                title={title}
+                titleLanguage={titleLanguage}
+                icon={icon}
+                titleEnd={titleEnd}
+                onBack={onBack}
+                dismissible={dismissible}
+                onDismiss={() => dismiss()}
+              />
             </View>
             <SheetScrollContext.Provider value={bridge}>
-              <View style={[styles.content, contentStyle]}>{children}</View>
+              <View style={[styles.content, contentStyle]}>
+                <InSheet>{children}</InSheet>
+              </View>
             </SheetScrollContext.Provider>
           </Animated.View>
         </KeyboardAvoidingView>
@@ -467,17 +413,6 @@ const styles = StyleSheet.create({
   // A fingertip of room round the grabber, so it can be caught.
   grabberBox: { alignItems: 'center', paddingTop: spacing.sm, paddingBottom: spacing.xs },
   grabber: { width: 36, height: 5, borderRadius: radii.pill },
-  header: {
-    alignItems: 'center',
-    gap: spacing.sm,
-    paddingHorizontal: layout.gutter,
-    paddingBottom: spacing.sm,
-    minHeight: MIN_TOUCH_TARGET,
-  },
-  title: { flex: 1, fontSize: typography.sizes.text, fontWeight: typography.weights.semibold },
-  spacer: { flex: 1 },
-  // The ✕ and ‹: small circles reaching 48 past their edges.
-  round: { width: ROUND, height: ROUND, borderRadius: radii.pill, alignItems: 'center', justifyContent: 'center' },
   // Shrinks under the 90% cap, so a ScrollView inside scrolls instead of being cut off.
   content: { flexShrink: 1, paddingHorizontal: layout.gutter, gap: spacing.sm },
 });

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useEffectEvent, useMemo, useReducer, useRef, useState } from 'react';
-import { KeyboardAvoidingView, Modal, ScrollView, StyleSheet, View } from 'react-native';
+import { KeyboardAvoidingView, ScrollView, StyleSheet, View } from 'react-native';
 import { Text } from '../theme/Text';
 import { PressAtOnce, Pressable, ReachReset } from '../theme/Pressable';
 import { useListening } from '../recording/audioSession';
@@ -93,6 +93,7 @@ import { serverTransport, type SessionPaths, type SessionTransport } from './tra
 import { useOffline } from '../offline/OfflineContext';
 import { OfflineLesson } from '../offline/OfflineLesson';
 import { KEYBOARD_ROOM } from '../theme/keyboard';
+import { Modal } from '../theme/Modal';
 import { HeartsButton, HeartsHint, HeartsSheet } from '../hearts/HeartsBar';
 import { OutOfHearts } from '../hearts/OutOfHearts';
 import { buyPotion, readPotions } from '../hearts/potions';

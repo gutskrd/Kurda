@@ -15,10 +15,38 @@ export function stackOptions(reduceMotion: boolean, background: string): NativeS
   };
 }
 
-/**
- * A pushed page: one opened by a press fades in while growing out of what was pressed (theme/origin), any other slides
- * in. A faded page's swipe back runs the fade under the finger; otherwise iOS fades it out at once as the swipe begins.
- */
-export function cardOptions(grows: boolean): NativeStackNavigationOptions {
-  return grows ? { presentation: 'card', animation: 'fade', animationMatchesGesture: true } : { presentation: 'card' };
+/** The pages presented over the app, which close with an ✕. */
+export const OVER_APP: ReadonlySet<string> = new Set([
+  'Lesson',
+  'NextLesson',
+  'Practice',
+  'JumpTest',
+  'RoadBuilder',
+  'Plus',
+  'Quests',
+  'Compose',
+  'FriendCode',
+  'ScanCode',
+  'ClaimAccount',
+  'SignIn',
+]);
+
+/** Where a page stands in its stack, as the stack tells a page's options. */
+interface Place {
+  route: { key: string };
+  navigation: { getState(): { routes: readonly { key: string; name: string }[] } };
 }
+
+/**
+ * A pushed page: the system's own slide, so a swipe from the edge carries the page under the finger and lets go of it
+ * where the finger does. Opened from a page over the app it is presented over that one, since an iPhone would slide it
+ * in underneath, out of sight.
+ */
+export function card({ route, navigation }: Place): NativeStackNavigationOptions {
+  const { routes } = navigation.getState();
+  const below = routes.slice(0, routes.findIndex((r) => r.key === route.key));
+  return { presentation: below.some((r) => OVER_APP.has(r.name)) ? 'fullScreenModal' : 'card' };
+}
+
+/** A pushed page whose swipe back would leave a game or round under way. */
+export const heldCard = (place: Place): NativeStackNavigationOptions => ({ ...card(place), gestureEnabled: false });
