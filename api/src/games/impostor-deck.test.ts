@@ -65,29 +65,29 @@ describe('the Impostor deck', () => {
 
   it('holds enough Kurmancî to play at every difficulty, each category it deals from with enough cards', () => {
     const kmr = cardRows('kmr');
-    expect(kmr.length).toBeGreaterThanOrEqual(700);
+    expect(kmr.length).toBeGreaterThanOrEqual(1300);
     const counts = Object.fromEntries(GAME_DIFFICULTIES.map((d) => [d, kmr.filter((r) => band(r.level) === d).length]));
     expect(counts.beginner).toBeGreaterThanOrEqual(450);
-    expect(counts.intermediate).toBeGreaterThanOrEqual(140);
-    expect(counts.advanced).toBeGreaterThanOrEqual(70);
+    expect(counts.intermediate).toBeGreaterThanOrEqual(430);
+    expect(counts.advanced).toBeGreaterThanOrEqual(370);
     for (const difficulty of GAME_DIFFICULTIES) {
       // in Kurmancî no category is left too small to be dealt from
       for (const [slug, cards] of categories('kmr', difficulty)) expect(cards.length, `${difficulty} ${slug}`).toBeGreaterThanOrEqual(IMPOSTOR_CATEGORY_MIN);
     }
     expect(dealable('kmr', 'beginner').length).toBeGreaterThanOrEqual(25);
-    expect(dealable('kmr', 'intermediate').length).toBeGreaterThanOrEqual(6);
-    expect(dealable('kmr', 'advanced').length).toBeGreaterThanOrEqual(6);
+    expect(dealable('kmr', 'intermediate').length).toBeGreaterThanOrEqual(20);
+    expect(dealable('kmr', 'advanced').length).toBeGreaterThanOrEqual(20);
   });
 
   it('opens Soranî properly at every difficulty, each category with enough cards to be dealt or none left on its own', () => {
     const beginner = dealable('ckb', 'beginner');
     expect(beginner.length).toBeGreaterThanOrEqual(17);
-    expect(beginner.reduce((n, [, cards]) => n + cards.length, 0)).toBeGreaterThanOrEqual(230);
+    expect(beginner.reduce((n, [, cards]) => n + cards.length, 0)).toBeGreaterThanOrEqual(400);
     const intermediate = dealable('ckb', 'intermediate');
-    expect(intermediate.length).toBeGreaterThanOrEqual(8);
-    expect(intermediate.reduce((n, [, cards]) => n + cards.length, 0)).toBeGreaterThanOrEqual(150);
+    expect(intermediate.length).toBeGreaterThanOrEqual(20);
+    expect(intermediate.reduce((n, [, cards]) => n + cards.length, 0)).toBeGreaterThanOrEqual(400);
     expect(intermediate.map(([slug]) => slug)).toEqual(expect.arrayContaining(['feelings', 'legends']));
-    expect(dealable('ckb', 'advanced').length).toBeGreaterThanOrEqual(6);
+    expect(dealable('ckb', 'advanced').length).toBeGreaterThanOrEqual(20);
     // a category too small to deal from still has company, so no card sits alone at its difficulty
     for (const difficulty of GAME_DIFFICULTIES)
       for (const [slug, cards] of categories('ckb', difficulty)) expect(cards.length, `${difficulty} ${slug}`).toBeGreaterThanOrEqual(5);
@@ -243,7 +243,7 @@ describe('a deck that is wrong', () => {
 
   it('is refused with what is wrong with it: a word twice, a category nobody has, a twin of another category, the wrong script', () => {
     const bad: ImpostorDeckFile = {
-      version: 3,
+      version: 4,
       kmr: [card('pisîk'), card('pisîk'), card('xwîn', 'nowhere'), card('kûçik', 'animals', { twin: 'sêv' }), card('sêv', 'fruit'), card('پشیلە')],
       ckb: [],
     };

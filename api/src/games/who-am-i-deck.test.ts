@@ -113,12 +113,12 @@ describe('the deck file', () => {
 describe('the cards', () => {
   it('fill every difficulty in both varieties, and every kind in Kurmancî', () => {
     const kmr = deck.rows.kmr.identities;
-    expect(kmr.length).toBeGreaterThanOrEqual(150);
-    for (const d of GAME_DIFFICULTIES) expect(kmr.filter((c) => difficultyOf(c.level) === d).length, d).toBeGreaterThanOrEqual(45);
-    for (const kind of WHO_AM_I_CATEGORIES) expect(kmr.filter((c) => c.payload.category === kind).length, kind).toBeGreaterThanOrEqual(25);
+    expect(kmr.length).toBeGreaterThanOrEqual(700);
+    for (const d of GAME_DIFFICULTIES) expect(kmr.filter((c) => difficultyOf(c.level) === d).length, d).toBeGreaterThanOrEqual(130);
+    for (const kind of WHO_AM_I_CATEGORIES) expect(kmr.filter((c) => c.payload.category === kind).length, kind).toBeGreaterThanOrEqual(60);
     const ckb = deck.rows.ckb.identities;
-    expect(ckb.length).toBeGreaterThanOrEqual(150);
-    for (const d of GAME_DIFFICULTIES) expect(ckb.filter((c) => difficultyOf(c.level) === d).length, d).toBeGreaterThanOrEqual(45);
+    expect(ckb.length).toBeGreaterThanOrEqual(700);
+    for (const d of GAME_DIFFICULTIES) expect(ckb.filter((c) => difficultyOf(c.level) === d).length, d).toBeGreaterThanOrEqual(130);
     // and so the game is offered at every difficulty in both
     for (const dialect of GAME_DIALECTS) expect(tableDifficulties(pool(dialect))).toEqual([...GAME_DIFFICULTIES]);
     expect(learnGame('who-am-i').minimum).toBeLessThanOrEqual(15);
@@ -133,8 +133,8 @@ describe('the cards', () => {
         for (const locale of ['en', 'de', 'es', 'fr', 'nl', 'tr', 'ar', 'fa']) expect(m[locale], `${c.payload.word} ${locale}`).toBeTruthy();
         const word = m[other === 'kmr' ? 'ku' : 'ckb']!;
         expect(fitsDialect(word, other), `${c.payload.word}: ${word}`).toBe(true);
-        // a card is a bare word: never a form with an article or the definite ending
-        expect(c.payload.word, c.payload.word).not.toMatch(/ەکە$|\s/);
+        // a card is a bare word: never a form with an article or the definite ending (these four end so on their own)
+        if (!['گوێرەکە', 'تەنەکە', 'تۆڵەکە', 'کولەکە'].includes(c.payload.word)) expect(c.payload.word, c.payload.word).not.toMatch(/ەکە$|\s/);
         expect(m.en, c.payload.word).not.toMatch(/^(the|a|an)\s/i);
       }
     }
