@@ -83,7 +83,7 @@ export function DownloadsScreen({ onExit, onLesson }: { onExit: () => void; onLe
                           accessibilityRole="button"
                           style={({ pressed }) => [styles.lesson, { flexDirection: dir.row, borderTopColor: colors.separator }, pressed && heldDim]}
                         >
-                          <Icon name={shut ? 'lock' : 'game'} size={18} color={colors.textSecondary} />
+                          <Icon name={shut ? 'lock' : 'book'} size={18} color={colors.textSecondary} />
                           <Text style={[styles.lessonName, dir.free, { color: shut ? colors.textSecondary : colors.textPrimary }]}>{lesson.title}</Text>
                         </Pressable>
                       ))
