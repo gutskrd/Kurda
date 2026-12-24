@@ -36,6 +36,16 @@ describe('what a new Roj may be', () => {
   });
 });
 
+describe('a new card', () => {
+  it('names what it is of, brings no picture or ground, and needs no words', () => {
+    expect(checkNewRoj({ kind: 'card', card: { of: 'garden' } })).toEqual({ keys: [], ground: null, layers: NONE });
+    expect(problemOf(() => checkNewRoj({ kind: 'card' }))).toBe('card');
+    expect(problemOf(() => checkNewRoj({ kind: 'photo', pictureKey: 'a', card: { of: 'garden' } }))).toBe('card');
+    expect(problemOf(() => checkNewRoj({ kind: 'card', card: { of: 'garden' }, ground: 'tea' }))).toBe('ground');
+    expect(problemOf(() => checkNewRoj({ kind: 'card', card: { of: 'garden' }, pictureKey: 'a' }))).toBe('pictures');
+  });
+});
+
 describe('a memory’s name', () => {
   it('is kept without the space around and inside it, up to its length in letters', () => {
     expect(memoryTitle('  Havîna   li Wanê ')).toBe('Havîna li Wanê');
@@ -46,7 +56,7 @@ describe('a memory’s name', () => {
 
 describe('a Roj as its reader gets it', () => {
   const row = (over: Partial<ItemRow> = {}): ItemRow => ({
-    id: 'r', author_id: 'owner', kind: 'rubiru', picture_key: 'view', face_key: 'face', ground: null, layers: NONE, status: 'published',
+    id: 'r', author_id: 'owner', kind: 'rubiru', picture_key: 'view', face_key: 'face', ground: null, card: null, layers: NONE, status: 'published',
     created_at: new Date(0), expires_at: new Date(1), picture_state: 'clear', face_state: 'clear', seen: false, reaction: null,
     reaction_face_key: null, reaction_face_state: null, seen_by: null, reacted: null, ...over,
   });

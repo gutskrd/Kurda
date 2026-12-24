@@ -4,8 +4,9 @@
  * friends and family may cheer. Each write is idempotent or counted once by its caller.
  */
 import type pg from 'pg';
-import { isLearningDayMark, togetherWeek, type MilestoneKind } from '@kurda/shared';
+import { isLearningDayMark, togetherWeek, type ChapterDone, type MilestoneKind } from '@kurda/shared';
 import { roadDone } from '../certificates/service.js';
+import { chapterDoneSql, chapterNumberSql } from '../content/finished.js';
 import { ROAD_COURSE } from '../content/road-seed.js';
 import { localDate } from '../streaks/streak-logic.js';
 
@@ -43,31 +44,25 @@ export async function noteLearningDays(db: Executor, userId: string, daysLearned
 
 /**
  * After a learner's first finish of a lesson: the chapter it belongs to, once every published lesson in it is finished,
- * and the whole road when that closed one of the road's chapters. A lesson's variants share its place (skill and
- * position), and a chapter's number is its place in its course, counted from one. The chapter is checked and kept in one
- * statement, as it runs in every first finish; the road is asked about only when a chapter of it closes.
+ * and the whole road when that closed one of the road's chapters. The chapter is checked and kept in one statement, as
+ * it runs in every first finish; the road is asked about only when a chapter of it closes. Null while the chapter goes on.
  */
-export async function noteChapter(db: Executor, userId: string, lessonId: string): Promise<void> {
-  const closed = await db.query<{ road: boolean }>(
-    `WITH this AS (
-       SELECT s.unit_id, u.course_id, u.position, c.slug FROM lessons l JOIN skills s ON s.id = l.skill_id JOIN units u ON u.id = s.unit_id
-         JOIN courses c ON c.id = u.course_id WHERE l.id = $2),
-     places AS (
-       SELECT DISTINCT l.skill_id, l.position FROM this JOIN skills s ON s.unit_id = this.unit_id JOIN lessons l ON l.skill_id = s.id
-        WHERE l.status = 'published'),
-     finished AS (
-       SELECT (SELECT count(*) FROM units u WHERE u.course_id = this.course_id AND u.position <= this.position)::int AS chapter, this.slug = $3 AS road
-         FROM this
-        WHERE EXISTS (SELECT 1 FROM places)
-          AND NOT EXISTS (SELECT 1 FROM places p WHERE NOT EXISTS (
-                SELECT 1 FROM lesson_sessions ls JOIN lessons l ON l.id = ls.lesson_id
-                 WHERE ls.user_id = $1 AND ls.completed_at IS NOT NULL AND l.skill_id = p.skill_id AND l.position = p.position))),
+export async function noteChapter(db: Executor, userId: string, lessonId: string): Promise<ChapterDone | null> {
+  const closed = await db.query<{ id: string; title: string; chapter: number; road: boolean }>(
+    `WITH finished AS (
+       SELECT u.id, u.title_ku AS title, ${chapterNumberSql('u')} AS chapter, c.slug = $3 AS road
+         FROM lessons l JOIN skills s ON s.id = l.skill_id JOIN units u ON u.id = s.unit_id JOIN courses c ON c.id = u.course_id
+        WHERE l.id = $2 AND ${chapterDoneSql('u.id', '$1::uuid')}),
      kept AS (
        INSERT INTO friend_milestones (user_id, kind, value) SELECT $1, 'chapter', chapter FROM finished ON CONFLICT DO NOTHING)
-     SELECT road FROM finished`,
+     SELECT id, title, chapter, road FROM finished`,
     [userId, lessonId, ROAD_COURSE],
   );
-  if (closed.rows[0]?.road && (await roadDone(db, userId))) await noteMilestone(db, userId, 'road', 1);
+  const it = closed.rows[0];
+  if (!it) return null;
+  const road = it.road && (await roadDone(db, userId));
+  if (road) await noteMilestone(db, userId, 'road', 1);
+  return { id: it.id, title: it.title, number: it.chapter, road };
 }
 
 /** The first story a learner reads to the end, noted as they finish it rather than whenever they open it again. */

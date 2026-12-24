@@ -5,7 +5,7 @@
  */
 import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
-import { ROJ_KINDS, ROJ_MARKS, ROJ_MEMORY_ITEMS_MAX } from '@kurda/shared';
+import { ROJ_CARDS, ROJ_KINDS, ROJ_MARKS, ROJ_MEMORY_ITEMS_MAX } from '@kurda/shared';
 import { lowerUuid } from '../http/ids.js';
 import { takeDailyOrRefuse } from '../limits/limits.js';
 import type { AiModerationService } from '../moderation/ai-service.js';
@@ -17,6 +17,7 @@ import { requireAccount } from '../plugins/auth.js';
 import { zodRoutes } from '../plugins/zod-provider.js';
 import type { TrustService } from '../trust/service.js';
 import { requireBirthMonth } from '../users/age.js';
+import type { GardenLook } from './cards.js';
 import { RojFaces } from './faces.js';
 import { RojGate } from './gate.js';
 import { RojMemories } from './memories.js';
@@ -30,6 +31,7 @@ const newRoj = z.object({
   pictureKey: mediaKeyBody.optional(),
   faceKey: mediaKeyBody.optional(),
   ground: z.string().max(20).optional(),
+  card: z.object({ of: z.enum(ROJ_CARDS), id: lowerUuid().optional() }).optional(),
   layers: z.unknown().optional(),
 });
 const newReaction = z.object({ emoji: z.enum(ROJ_MARKS).nullable(), pictureKey: mediaKeyBody.optional(), plain: z.boolean().optional() });
@@ -38,14 +40,14 @@ const memoryDays = z.array(lowerUuid()).max(ROJ_MEMORY_ITEMS_MAX);
 
 export function registerRojRoutes(
   server: FastifyInstance,
-  deps: { moderation: ModerationService; pictures: PictureReviewService; trust?: TrustService; aiMod?: AiModerationService },
+  deps: { moderation: ModerationService; pictures: PictureReviewService; trust?: TrustService; aiMod?: AiModerationService; garden: GardenLook },
 ): { roj: RojService; memories: RojMemories } {
   const app = zodRoutes(server);
   // looked up when needed, since a test gives the app its bucket after it is built
   const storage = () => (app.hasDecorator('storage') ? (app.storage ?? null) : null);
   const publicUrl = (key: string): string | null => storage()?.publicUrl(key) ?? null;
   const gate = new RojGate({ db: app.db, moderation: deps.moderation, trust: deps.trust, aiMod: deps.aiMod, log: app.log });
-  const roj = new RojService(app.db, { gate, pictures: deps.pictures, storage, log: app.log });
+  const roj = new RojService(app.db, { gate, garden: deps.garden, pictures: deps.pictures, storage, log: app.log });
   const faces = new RojFaces(app.db, { pictures: deps.pictures, storage, log: app.log });
   const memories = new RojMemories(app.db, { gate, pictures: deps.pictures });
 

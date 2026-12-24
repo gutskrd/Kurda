@@ -23,6 +23,7 @@ const item = (id: string, createdAt: string, seen: boolean): RojItem => ({
   picture: 'p',
   face: null,
   ground: null,
+  card: null,
   layers: NO_LAYERS,
   createdAt,
   expiresAt: createdAt,

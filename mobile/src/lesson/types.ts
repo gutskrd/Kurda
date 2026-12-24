@@ -1,5 +1,5 @@
 /** Lesson-player contract, mirroring the server payloads. */
-import type { DeliveredExercise, GardenLesson, GradeResult, Hearts, LessonLang, QuestStep, RecentDay, RecordedAnswer, Verdict } from '@kurda/shared';
+import type { ChapterDone, DeliveredExercise, GardenLesson, GradeResult, Hearts, LessonLang, QuestStep, RecentDay, RecordedAnswer, Verdict } from '@kurda/shared';
 
 export type { ExerciseType, MatchPair, SelfRating, Verdict } from '@kurda/shared';
 
@@ -65,6 +65,8 @@ export interface SessionResults {
   quests?: QuestStep[];
   /** Whether the session woke the learner's garden for the day, and keepsakes it set down there; absent when neither. */
   garden?: GardenLesson;
+  /** The chapter this lesson's first finish closed; absent while it goes on. */
+  chapter?: ChapterDone;
   /** The hearts a lesson with them ended with. */
   hearts?: Hearts;
 }

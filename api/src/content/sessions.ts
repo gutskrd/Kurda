@@ -10,6 +10,7 @@ import {
   lessonReviewCount,
   mixReview,
   potionFills,
+  type ChapterDone,
   type GardenLesson,
   type Hearts,
   type LessonLang,
@@ -215,6 +216,8 @@ export interface SessionResults {
   quests?: QuestStep[];
   /** whether this completion woke the learner's garden for the day, and the keepsakes it set down; absent when neither, and on a replay */
   garden?: GardenLesson;
+  /** the chapter this completion finished; absent when it goes on, and on a replay */
+  chapter?: ChapterDone;
   /** the hearts the lesson ended with, for a session that had them */
   hearts?: Hearts;
 }
@@ -772,6 +775,7 @@ export class LessonSessionService {
     let claimedNow = false;
     let quests: QuestStep[] = [];
     let garden: GardenLesson | null = null;
+    let chapter: ChapterDone | null = null;
     if (!session.completed_at) {
       const client = await this.pool.connect();
       try {
@@ -831,7 +835,7 @@ export class LessonSessionService {
             // and the week their circles count, and the milestones friends and family may cheer
             circles = await countLearningWeek(client, userId, tz);
             await noteLearningDays(client, userId, streak!.daysLearned);
-            if (firstCompletion) await noteChapter(client, userId, session.lesson_id);
+            if (firstCompletion) chapter = await noteChapter(client, userId, session.lesson_id);
             learnedNow = true;
           }
         }
@@ -881,6 +885,7 @@ export class LessonSessionService {
       firstCompletion,
       ...(quests.length > 0 ? { quests } : {}),
       ...(garden && (garden.woke || garden.keepsakes.length > 0) ? { garden } : {}),
+      ...(chapter ? { chapter } : {}),
       ...(hearts ? { hearts } : {}),
     };
   }

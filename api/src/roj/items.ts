@@ -6,6 +6,7 @@
 import {
   ROJ_NOW,
   ROJ_REACTED_SHOWN,
+  type RojCard,
   type RojGround,
   type RojItem,
   type RojKind,
@@ -28,6 +29,7 @@ export interface ItemRow {
   picture_key: string | null;
   face_key: string | null;
   ground: RojGround | null;
+  card: RojCard | null;
   layers: RojLayers;
   status: 'published' | 'held' | 'removed';
   created_at: Date;
@@ -57,7 +59,7 @@ export const toReacted = (r: ReactedRow, publicUrl: PublicUrl): RojReacted => {
 };
 
 /** The columns of an `ItemRow` for Roj `r` and the reader `viewer` (a uuid expression), beside `itemJoinsSql`. */
-export const itemColumnsSql = (viewer: string): string => `r.id, r.author_id, r.kind, r.picture_key, r.face_key, r.ground, r.layers, r.status, r.created_at, r.expires_at,
+export const itemColumnsSql = (viewer: string): string => `r.id, r.author_id, r.kind, r.picture_key, r.face_key, r.ground, r.card, r.layers, r.status, r.created_at, r.expires_at,
        CASE WHEN r.picture_key IS NOT NULL THEN ${pictureStateSql('rp')} END AS picture_state,
        CASE WHEN r.face_key IS NOT NULL THEN ${pictureStateSql('rf')} END AS face_state,
        rs.roj_id IS NOT NULL AS seen, rs.reaction, rrf.picture_key AS reaction_face_key, ${faceStateSql('rrf', 'rrm')} AS reaction_face_state,
@@ -116,6 +118,7 @@ export async function toItems(rows: readonly ItemRow[], viewer: string, links: P
       picture: picture(r, r.picture_key, r.picture_state),
       face: picture(r, r.face_key, r.face_state),
       ground: r.ground,
+      card: r.card,
       layers: r.layers,
       createdAt: r.created_at.toISOString(),
       expiresAt: r.expires_at.toISOString(),
