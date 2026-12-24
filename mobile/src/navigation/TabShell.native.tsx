@@ -1,5 +1,5 @@
-import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
-import { I18nManager, Platform, Settings, StyleSheet, View, useWindowDimensions } from 'react-native';
+import { useCallback, useEffect, useRef, type ReactNode } from 'react';
+import { I18nManager, Platform, StyleSheet, View, useWindowDimensions } from 'react-native';
 import { createNativeBottomTabNavigator } from '@react-navigation/bottom-tabs/unstable';
 import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { haptic } from '../feedback/haptics';
@@ -11,11 +11,7 @@ import { nativeTabOptions, tabOrder, type TabScreens } from './nativeTabs';
 import { useKeyboardShown } from './tabBarLayout';
 import { resetTabBar } from './tabBarScroll';
 import { noteTabBarRoom } from './tabRoom';
-import { whenTabsUp } from './tabsUp';
 import { AppErrorBoundary } from '../errors/AppErrorBoundary';
-
-/** Which way the bar is set up, for the trial on the practice phone (look/bar.sh). */
-const trial = Platform.OS === 'ios' ? Number(Settings.get('lookBar') ?? 0) : 0;
 
 const Tab = createNativeBottomTabNavigator<TabParamList>();
 
@@ -30,8 +26,6 @@ export function TabShell({ screens }: { screens: TabScreens }): React.JSX.Elemen
   const { messages, counts, refresh } = useUnread();
   const typing = useKeyboardShown();
   const android = Platform.OS === 'android';
-  const [up, setUp] = useState(false);
-  useEffect(() => whenTabsUp(() => setUp(true)), []);
   const tabs = tabOrder(rtl, I18nManager.isRTL);
   const tabScreen = (tab: (typeof tabs)[number]) => (
     <Tab.Screen key={tab.name} name={tab.name} options={nativeTabOptions(tab, t(tab.labelKey), { messages, gifts: counts.gifts }, rtl)}>
@@ -52,11 +46,10 @@ export function TabShell({ screens }: { screens: TabScreens }): React.JSX.Elemen
         lazy: true,
         tabBarActiveTintColor: colors.tabChosen,
         tabBarBadgeStyle: { backgroundColor: colors.notice },
-        tabBarBlurEffect: trial === 1 ? 'systemDefault' : undefined,
-        tabBarMinimizeBehavior: trial === 4 || (trial === 2 && !up) ? 'none' : 'onScrollDown',
+        tabBarMinimizeBehavior: 'onScrollDown',
         // Every page already pads its foot past the bar (useTabBarInset), so a list is not moved up a second time.
         overrideScrollViewContentInsetAdjustmentBehavior: false,
-        tabBarStyle: android ? { backgroundColor: colors.surface, display: typing ? 'none' : 'flex' } : trial === 3 && !up ? { display: 'none' } : undefined,
+        tabBarStyle: android ? { backgroundColor: colors.surface, display: typing ? 'none' : 'flex' } : undefined,
         tabBarActiveIndicatorColor: android ? colors.surfaceRaised : undefined,
         // Glyphs alone on Android, as on the website; each tab's name stays for TalkBack and a long press. The iPhone's
         // system bar has no way to drop the words without VoiceOver losing them too, so it keeps them.
