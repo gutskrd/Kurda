@@ -1,7 +1,8 @@
-import { createContext, useContext, useEffect, useMemo, useRef, useState, type ReactNode, type Ref } from 'react';
+import { createContext, useContext, useEffect, useMemo, useRef, useState, type Context, type ReactNode, type Ref } from 'react';
 import {
   Platform,
   Pressable as NativePressable,
+  ScrollView,
   StyleSheet,
   View,
   type GestureResponderEvent,
@@ -17,9 +18,9 @@ import { pressFelt } from '../feedback/haptics';
  * The app's Pressable: React Native's own, with a short press delay, a reach that forgives a slightly missed tap,
  * and a press that is always visible.
  *
- * Like system lists, a touch shows as pressed only after staying put for `PRESS_DELAY_MS`, so scrolling does not
- * flicker the controls under the finger; a quick tap still flashes as it lands. Controls outside anything that
- * scrolls answer at once: the tab bar passes `pressDelay={0}`, and a bar of buttons sits in a `PressAtOnce`.
+ * Like system lists, a touch on something that scrolls shows as pressed only after staying put for `PRESS_DELAY_MS`,
+ * so scrolling does not flicker the controls under the finger; a quick tap still flashes as it lands. Everywhere else
+ * a control answers as the finger lands (`pressWait`).
  *
  * Every control answers over at least `MIN_REACH` (a11y.ts), computed from the size its style declares
  * (`resolveReach`) and fixed from the first render, since React Native counts a child's hitSlop into its parent's
@@ -66,11 +67,23 @@ export type AppPressableProps = PressableProps & {
 };
 
 const ReachContext = createContext<ReachLimit>(null);
-const PressDelayContext = createContext(PRESS_DELAY_MS);
+const PressDelayContext = createContext<number | null>(null);
 
 /**
- * Controls with nothing under them that scrolls (a lesson's Check bar, a sheet's footer): they show a press the moment
- * it lands, since there is no scroll for the delay to wait out. Their reach is unchanged.
+ * What a phone's scrollers say of themselves to what is inside them, null outside any. The web build's do not, so there
+ * every control waits as if it were in one.
+ */
+type Scroller = { horizontal: boolean } | null;
+const ScrollerContext = (ScrollView as unknown as { Context?: Context<Scroller> }).Context ?? createContext<Scroller>({ horizontal: false });
+
+/** How long a touch stays unseen: what the control asks for, else its bar, else only as long as a scroll could begin. */
+export function pressWait(asked: number | undefined, bar: number | null, scroller: Scroller): number {
+  return asked ?? bar ?? (scroller ? PRESS_DELAY_MS : 0);
+}
+
+/**
+ * Controls inside a scroller that stay put all the same (a lesson's Check bar, a sheet's footer): they show a press the
+ * moment it lands. Their reach is unchanged.
  */
 export function PressAtOnce({ children }: { children: ReactNode }): React.JSX.Element {
   return <PressDelayContext.Provider value={0}>{children}</PressDelayContext.Provider>;
@@ -173,8 +186,7 @@ export function Pressable({
   ...props
 }: AppPressableProps): React.JSX.Element {
   const limit = useReachLimit();
-  const inherited = useContext(PressDelayContext);
-  const pressDelay = asked ?? inherited;
+  const pressDelay = pressWait(asked, useContext(PressDelayContext), useContext(ScrollerContext));
   // Only a delay the control itself asks for says anything of its reach (the tab bar lays out its own).
   const resolved = resolveReach({ hitSlop, reach, reachSize, pressDelay: asked, onPress: props.onPress, style }, limit);
   const [top, bottom, left, right] = sides(resolved);
