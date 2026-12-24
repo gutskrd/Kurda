@@ -26,19 +26,19 @@ export function HomeHeader({
   shown,
   ink,
   scopes,
+  narrowed,
   onNew,
   onFilter,
-  filtered,
   onSearch,
 }: {
   shown: boolean;
   ink: string;
   /** Whose posts: left out where the wall is closed. */
   scopes: { value: HomeScope; first: string; onChange: (next: HomeScope) => void } | null;
+  /** What else than everything is chosen, said in place of whose posts, with the way back to everything. */
+  narrowed: { label: string; clearLabel: string; onClear: () => void } | null;
   onNew: () => void;
   onFilter: (() => void) | null;
-  /** Something other than everything is chosen. */
-  filtered: boolean;
   onSearch: (() => void) | null;
 }): React.JSX.Element {
   const { t } = useI18n();
@@ -71,30 +71,47 @@ export function HomeHeader({
       >
         <ReachGroup gap={0}>
           <View style={[styles.side, { flexDirection: dir.row }]}>{button('plus', t('post.open'), onNew, 'home-plus')}</View>
-          <View style={[styles.middle, { flexDirection: dir.row }]} accessibilityRole="tablist" accessibilityLabel={t('page.whose')}>
-            {scopes
-              ? (['all', 'friends'] as const).map((scope) => {
-                  const on = scopes.value === scope;
-                  return (
-                    <Pressable
-                      key={scope}
-                      onPress={() => scopes.onChange(scope)}
-                      accessibilityRole="tab"
-                      accessibilityState={{ selected: on }}
-                      testID={`home-scope-${scope}`}
-                      style={({ pressed }) => [styles.scope, pressed && styles.pressed]}
-                    >
-                      <Text maxFontSizeMultiplier={1.2} numberOfLines={1} style={[styles.scopeText, { color: ink }, !on && styles.quiet]}>
-                        {scope === 'all' ? scopes.first : t('page.friends')}
-                      </Text>
-                      <View style={[styles.mark, { backgroundColor: ink, opacity: on ? 1 : 0 }]} />
-                    </Pressable>
-                  );
-                })
-              : null}
-          </View>
+          {narrowed ? (
+            <View style={styles.middle}>
+              <Pressable
+                onPress={narrowed.onClear}
+                accessibilityRole="button"
+                accessibilityLabel={`${narrowed.label}. ${narrowed.clearLabel}`}
+                testID="home-narrowed"
+                style={({ pressed }) => [styles.narrowed, { flexDirection: dir.row }, pressed && styles.pressed]}
+              >
+                <Text maxFontSizeMultiplier={1.2} numberOfLines={1} style={[styles.scopeText, styles.shrink, { color: ink }]}>
+                  {narrowed.label}
+                </Text>
+                <Icon name="close" size={18} color={ink} />
+              </Pressable>
+            </View>
+          ) : (
+            <View style={[styles.middle, { flexDirection: dir.row }]} accessibilityRole="tablist" accessibilityLabel={t('page.whose')}>
+              {scopes
+                ? (['all', 'friends'] as const).map((scope) => {
+                    const on = scopes.value === scope;
+                    return (
+                      <Pressable
+                        key={scope}
+                        onPress={() => scopes.onChange(scope)}
+                        accessibilityRole="tab"
+                        accessibilityState={{ selected: on }}
+                        testID={`home-scope-${scope}`}
+                        style={({ pressed }) => [styles.scope, pressed && styles.pressed]}
+                      >
+                        <Text maxFontSizeMultiplier={1.2} numberOfLines={1} style={[styles.scopeText, { color: ink }, !on && styles.quiet]}>
+                          {scope === 'all' ? scopes.first : t('page.friends')}
+                        </Text>
+                        <View style={[styles.mark, { backgroundColor: ink, opacity: on ? 1 : 0 }]} />
+                      </Pressable>
+                    );
+                  })
+                : null}
+            </View>
+          )}
           <View style={[styles.side, styles.end, { flexDirection: dir.row }]}>
-            {onFilter ? button(filtered ? 'filter-fill' : 'filter', t('feed.sortFilter.button'), onFilter, 'home-filter') : null}
+            {onFilter ? button(narrowed ? 'filter-fill' : 'filter', t('feed.sortFilter.button'), onFilter, 'home-filter') : null}
             {onSearch ? button('search', t('nav.search'), onSearch, 'top-search') : null}
           </View>
         </ReachGroup>
@@ -112,6 +129,8 @@ const styles = StyleSheet.create({
   button: { width: MIN_TOUCH_TARGET, height: MIN_TOUCH_TARGET, alignItems: 'center', justifyContent: 'center' },
   pressed: { opacity: pressedDim },
   scope: { flexShrink: 1, height: HOME_HEADER, justifyContent: 'center', alignItems: 'center', paddingHorizontal: spacing.sm + 2 },
+  narrowed: { maxWidth: '100%', minHeight: MIN_TOUCH_TARGET, alignItems: 'center', gap: spacing.xs, paddingHorizontal: spacing.sm },
+  shrink: { flexShrink: 1 },
   scopeText: { fontSize: typography.sizes.text, fontWeight: typography.weights.bold },
   quiet: { opacity: 0.72, fontWeight: typography.weights.semibold },
   mark: { position: 'absolute', bottom: 9, width: 22, height: 3, borderRadius: radii.pill },

@@ -1,4 +1,4 @@
-import { DEFAULT_FEED_PERIOD, DEFAULT_FEED_SORT, FEED_FIRST_PAGE, FEED_NEXT_PAGE, sortRanks, type FeedPeriod, type FeedSort, type HomePages, type HomeScope } from '@kurda/shared';
+import { DEFAULT_FEED_PERIOD, sortRanks, type FeedPeriod, type FeedSort, type HomePages, type HomeScope } from '@kurda/shared';
 import type { ApiClient } from '../api/client';
 import type { ApiResult } from '../api/types';
 import type { EngagementKind, FeedItem, FeedSection, PostEngagement } from './types';
@@ -29,31 +29,14 @@ function query(q: FeedQuery): string {
   return s ? `?${s}` : '';
 }
 
-/** One page of the wall: its posts, where the next starts (null at the end), and where For you's last days end on it. */
+/** One page of the wall: its posts, and where the next starts (null at the end). */
 export interface FeedPage {
   items: FeedItem[];
   next?: string | null;
-  olderFrom?: number | null;
 }
-
-/** The first post of `page` past For you's last days, where the "all caught up" line falls on it. */
-export const olderOn = (page: FeedPage): string | null => (page.olderFrom != null ? (page.items[page.olderFrom]?.key ?? null) : null);
-
-/** Where the caught-up line goes on `items`: above `key`, unless that is the very first post, when there was nothing recent to be caught up on. */
-export const lineAt = (items: readonly FeedItem[], key: string | null): string | null => (key && items.findIndex((i) => i.key === key) > 0 ? key : null);
-
-/** Where the wall's page after `cursor` is read: a small first page so the wall is there at once, then a few screens at a time. */
-export const feedPath = (q: Omit<FeedQuery, 'limit' | 'offset'>): string =>
-  `/feed${query({ ...q, limit: q.cursor ? FEED_NEXT_PAGE : FEED_FIRST_PAGE })}`;
-
-/** The plain wall's first page, asked for as the app opens (api/firstQuestions.ts); the same address the screen reads. */
-export const FIRST_WALL = feedPath({ section: 'all', kind: null, sort: DEFAULT_FEED_SORT, period: DEFAULT_FEED_PERIOD });
 
 /** Posts from the same `/feed` the web app reads, so written posts and pictures share one wall. */
 export const getFeed = (client: ApiClient, q: FeedQuery = {}): Promise<ApiResult<FeedPage>> => client.get(`/feed${query(q)}`);
-
-/** One page of the home wall, after `cursor` or from its top. */
-export const getWallPage = (client: ApiClient, q: Omit<FeedQuery, 'limit' | 'offset'>): Promise<ApiResult<FeedPage>> => client.get(feedPath(q));
 
 /** Home's pages after `cursor`, or from the top: everybody's or only friends', in the order the server chose. */
 export const homePath = ({ scope, ...q }: Omit<FeedQuery, 'limit' | 'offset'> & { scope: HomeScope }): string => {

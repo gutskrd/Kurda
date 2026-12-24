@@ -79,7 +79,6 @@ import { pickFromLibrary, useComposerPictures } from './useComposerPictures';
 import { useComposerLoad } from './useComposerLoad';
 import { usePaperFlight } from './usePaperFlight';
 import { usePostPaper } from './usePostPaper';
-import { whatsNewPrompt } from './whatsNew';
 import { Avatar, ownAvatarUrl } from '../profile/Avatar';
 import { useScreenBottomInset } from '../navigation/tabBarLayout';
 import { getPost } from '../library/api';
@@ -114,9 +113,9 @@ export function composePresentation(start: ComposeStart | undefined): 'modal' | 
  * pen to draw with, notes to stick on and a paper to choose. With pictures (ten, or thirty with Hevalo+, uploading while
  * you write) they lie as instant prints with the caption on a strip of the paper under them (PostPrints.tsx); a drawing
  * cannot go over pictures, so adding pictures to one asks first. It opens for a new post (its draft kept on this phone,
- * drafts.ts), asking what the wall's "What’s new?" row asked (`prompt`), for editing your own post (`postId`), or to
- * finish a draft an older app saved on the server. `@kurda/shared` post-composer, which the API runs too, decides what
- * may be posted, so Post is enabled exactly when the server would accept it.
+ * drafts.ts), for editing your own post (`postId`), or to finish a draft an older app saved on the server.
+ * `@kurda/shared` post-composer, which the API runs too, decides what may be posted, so Post is enabled exactly when the
+ * server would accept it.
  *
  * A new post may carry a poll instead of pictures, its question the post's words, and may quote another post
  * (`quoteOf`, from a post's Quote). The chip at the foot says who may reply to and quote it.
@@ -136,7 +135,6 @@ export function ComposeScreen({
   store,
   startWithPictures = false,
   start,
-  prompt,
   asMeme = false,
 }: {
   postId?: string;
@@ -148,8 +146,6 @@ export function ComposeScreen({
   startWithPictures?: boolean;
   /** A new post opened on the camera, or with the words ready to type: the ways in from the "+" (PostChooser). */
   start?: ComposeStart;
-  /** What the wall's "What’s new?" row was asking as it was tapped, asked again in the empty words. */
-  prompt?: string;
   /** Pictures added make a meme to start with (from Memes); the switch can still turn it off. */
   asMeme?: boolean;
   onExit: () => void;
@@ -686,7 +682,7 @@ export function ComposeScreen({
                         label={t('composer.bodyLabel')}
                         fieldLabel={t('composer.bodyLabel')}
                         hint={t('composer.paper.hint')}
-                        placeholder={poll ? t('composer.poll.ask') : t(whatsNewPrompt(prompt))}
+                        placeholder={poll ? t('composer.poll.ask') : t('whatsNew.p1')}
                         body={state.draft.body}
                         onBody={(v) => setDraftField('body', v)}
                         paper={paper}

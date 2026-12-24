@@ -1,7 +1,7 @@
 import { memo, useMemo } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { SvgXml } from 'react-native-svg';
-import { PAGE_GROUND_LOOK, TEXT_LEADING, TITLE_LEADING, fitWords, isRtlText, pageGroundOf, pageGroundReach, pageGroundSvg, type PageGround, type PageGroundBox } from '@kurda/shared';
+import { PAGE_GROUND_LOOK, TEXT_LEADING, TITLE_LEADING, fitWords, isRtlText, pageGroundOf, pageGroundReach, pageGroundSvg, type PageGround, type PageGroundBox, type WordsFit } from '@kurda/shared';
 import { decorative } from '../a11y/a11y';
 import { ArabicScript, Text } from '../theme/Text';
 import { typography } from '../theme/tokens';
@@ -45,9 +45,16 @@ const CROWDED = 28;
 /** The same on a small tile, as a share of the most. */
 const CROWDED_SHARE = 0.8;
 
+interface WordsSet {
+  low: boolean;
+  top: number;
+  bottom: number;
+  fit: WordsFit;
+}
+
 /** Words at the size their page allows, and whether its painting gives way to them. */
-function settle({ ground, title, text, width, height, bed, room, most, least }: { ground: PageGround; title?: string | null; text?: string | null; width: number; height: number; bed: number; room: WordsRoom; most: number; least: number }): { low: boolean; top: number; bottom: number; fit: ReturnType<typeof fitWords> } {
-  const within = (low: boolean): { low: boolean; top: number; bottom: number; fit: ReturnType<typeof fitWords> } => {
+export function settleWords({ ground, title, text, width, height, bed, room, most, least }: { ground: PageGround; title?: string | null; text?: string | null; width: number; height: number; bed: number; room: WordsRoom; most: number; least: number }): WordsSet {
+  const within = (low: boolean): WordsSet => {
     const reach = pageGroundReach(ground, { width, height, bed, low });
     const top = Math.max(room.top, reach.top);
     const bottom = Math.max(room.bottom, bed + reach.foot);
@@ -90,7 +97,7 @@ export const WordsArt = memo(function WordsArt({
   const ink = inkOnPage(ground);
   const { left, right, top: above, bottom: below } = room;
   const { fit, low, top, bottom } = useMemo(
-    () => settle({ ground, title, text, width, height, bed, room: { left, right, top: above, bottom: below }, most, least }),
+    () => settleWords({ ground, title, text, width, height, bed, room: { left, right, top: above, bottom: below }, most, least }),
     [ground, title, text, width, height, bed, left, right, above, below, most, least],
   );
   const words = (said: string, size: number, leading: number, lines: number, heading: boolean): React.JSX.Element => {

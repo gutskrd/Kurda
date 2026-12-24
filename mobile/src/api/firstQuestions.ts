@@ -1,9 +1,9 @@
-import { FIRST_WALL } from '../feed/api';
+import { FIRST_HOME } from '../feed/api';
 import { deviceStore, type DeviceStore } from '../keyboard/deviceStore';
 
 /**
  * The questions a signed-in phone asks as soon as its first screen opens: the frame's (the social panel, unread
- * counts, invites, gifts, standing, events) and the home wall's. They are asked beside the session check
+ * counts, invites, gifts, standing, events) and Home's first pages. They are asked beside the session check
  * (`ApiClient.prefetch`), so the first screen does not wait for that check before asking them.
  */
 export const FIRST_QUESTIONS: readonly string[] = [
@@ -18,7 +18,7 @@ export const FIRST_QUESTIONS: readonly string[] = [
   '/me/badges/unseen',
   '/me/inventory',
   '/events/active',
-  FIRST_WALL,
+  FIRST_HOME,
   '/me/quests',
   '/me/league',
 ];

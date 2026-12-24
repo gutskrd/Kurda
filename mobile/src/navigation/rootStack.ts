@@ -5,7 +5,6 @@ import type { AlphabetScript, DayWordId, GameDialect, PlusFrom, PlusPlanId, Prac
 import type { LearnView, MessagesView } from './tabs';
 import type { SettingsPageKey } from '../settings/SettingsPageScreen';
 import type { PickedPicture } from '../composer/picked';
-import type { WhatsNewPrompt } from '../composer/whatsNew';
 import type { Made, MadeCard } from '../roj/sending';
 
 /**
@@ -222,11 +221,10 @@ export type RootStackParamList = {
   LibraryPost: { postId: string; openGift?: string };
   /**
    * The post composer: a new post, or `postId` to edit one of yours. `pickPictures` opens the photo library at once,
-   * `start` opens it on the camera or with the words ready to type (the ways in from the "+"), `prompt` is what the
-   * wall's "What’s new?" row was asking as it was tapped, `meme` makes the pictures a meme, and `quoteOf` is a written
-   * post to quote.
+   * `start` opens it on the camera or with the words ready to type (the ways in from the "+"), `meme` makes the
+   * pictures a meme, and `quoteOf` is a written post to quote.
    */
-  Compose: { postId?: string; pickPictures?: boolean; start?: ComposeStart; prompt?: WhatsNewPrompt; meme?: boolean; quoteOf?: string; pictures?: PickedPicture[] } | undefined;
+  Compose: { postId?: string; pickPictures?: boolean; start?: ComposeStart; meme?: boolean; quoteOf?: string; pictures?: PickedPicture[] } | undefined;
   /** A guest making the account their own (screens/auth/ClaimAccountScreen): the sign-up form over the app. */
   ClaimAccount: undefined;
   /**

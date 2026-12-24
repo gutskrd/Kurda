@@ -1,0 +1,161 @@
+// @vitest-environment jsdom
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+vi.mock('react-native', () => import('../../play/testing/native'));
+vi.mock('react-native-svg', () => import('../../reports/testing/svg'));
+vi.mock('expo-secure-store', () => import('../../reports/testing/stubs'));
+vi.mock('expo-linear-gradient', () => import('../../reports/testing/stubs'));
+vi.mock('expo-audio', () => import('../../recording/testing/fakeMic'));
+vi.mock('expo-file-system/legacy', () => import('../../recording/testing/fakeMic'));
+vi.mock('react-native-safe-area-context', () => import('../../reports/testing/stubs'));
+vi.mock('@react-native-community/netinfo', () => import('../../reports/testing/netinfo'));
+vi.mock('../../auth/AuthContext', () => import('../../reports/testing/auth'));
+vi.mock('@react-navigation/native', () => import('../../play/testing/navigation'));
+import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react';
+import { DEFAULT_PAPER } from '@kurda/shared';
+import { navigation } from '../../play/testing/navigation';
+import { fail, fakeClient, ok, testAuth } from '../../reports/testing/auth';
+import { renderWithProviders } from '../../reports/testing/harness';
+import { patchReactNativeWeb } from '../../reports/testing/rnWebPatches';
+import { doubleTap } from '../../testing/finger';
+import { fadeOut } from '../../testing/sheets';
+import { written } from '../testing/home';
+import { PageComments } from './PageComments';
+import { PostPage, type PagePost } from './PostPage';
+
+patchReactNativeWeb({ reduceMotion: true });
+const signedIn = testAuth.user;
+beforeEach(() => {
+  navigation.navigate.mockReset();
+  testAuth.user = { ...signedIn, id: 'me' };
+});
+afterEach(() => {
+  cleanup();
+  testAuth.user = signedIn;
+  localStorage.clear();
+  vi.restoreAllMocks();
+});
+
+const page = (over: Partial<PagePost> = {}): PagePost => {
+  const item = written('p1', over);
+  return { ...item, words: { text: item.excerpt ?? null, goesOn: false }, ...over };
+};
+const picture = { url: 'https://cdn.test/1.webp', alt: null, width: 1080, height: 1350 };
+
+function open(item: PagePost, routes: Parameters<typeof fakeClient>[0] = {}) {
+  const client = fakeClient(routes);
+  testAuth.client = client;
+  const changed = vi.fn();
+  const talk = vi.fn();
+  renderWithProviders(<PostPage item={item} width={390} height={800} room={{ top: 100, bottom: 90 }} onChanged={changed} onComments={talk} />);
+  return { client, changed, talk };
+}
+const keys = () => within(screen.getByTestId('page-rail')).getAllByRole('button').map((b) => b.getAttribute('data-testid'));
+
+describe('a post as a page', () => {
+  it('says its words and who wrote them, with everything to do with it at the side', async () => {
+    const { talk } = open(page({ commentCount: 3, engagement: { liked: false, likes: 1240, reposted: false, reposts: 0, bookmarked: false, bookmarks: 0 } }));
+    expect(screen.getByTestId('page-body').getAttribute('aria-label')).toBe('Poem — rojda. Words p1');
+    expect(keys()).toEqual(['page-like', 'page-comment', 'page-repost', 'page-share', 'page-gift', 'page-save', 'page-menu']);
+    expect(screen.getByTestId('page-like').getAttribute('aria-label')).toBe('Like (1,240)');
+    expect(screen.getByTestId('page-like').textContent).toBe('1.2K');
+    expect(screen.queryByTestId('page-more')).toBeNull();
+    fireEvent.click(screen.getByTestId('page-comment'));
+    expect(talk).toHaveBeenCalledWith(expect.objectContaining({ id: 'p1' }));
+    fireEvent.click(screen.getByTestId('post-author'));
+    expect(navigation.navigate).toHaveBeenCalledWith('UserProfile', { userId: 'u1' });
+  });
+
+  it('is liked by two taps, once, and a second pair takes nothing back', async () => {
+    const { client } = open(page(), { 'POST /posts/library/p1/like': ok({ on: true, engagement: { ...page().engagement, liked: true, likes: 1 } }) });
+    await doubleTap(screen.getByTestId('page-body'));
+    await waitFor(() => expect(screen.getByTestId('page-like').getAttribute('aria-selected')).toBe('true'));
+    await doubleTap(screen.getByTestId('page-body'));
+    await waitFor(() => expect(client.calls.filter((c) => c.path === '/posts/library/p1/like').map((c) => c.body)).toEqual([{ on: true }]));
+  });
+
+  it('offers the rest when the server sent only the opening, and when the words do not all fit', () => {
+    open(page({ words: { text: 'Carekê hebû', goesOn: true } }));
+    fireEvent.click(screen.getByTestId('page-more'));
+    expect(navigation.navigate).toHaveBeenCalledWith('LibraryPost', { postId: 'p1' });
+    cleanup();
+    open(page({ words: { text: 'Li gundekî biçûk zarokek hebû û wî ji çîrokan hez dikir. '.repeat(12), goesOn: false } }));
+    expect(screen.getByTestId('page-more')).toBeTruthy();
+  });
+
+  it('sets the words of a post with pictures as a caption that opens the post', () => {
+    open(page({ imageUrl: picture.url, images: [picture], title: 'Li mal' }));
+    const caption = screen.getByTestId('page-caption');
+    expect(caption.textContent).toBe('Li mal. Words p1');
+    fireEvent.click(caption);
+    expect(navigation.navigate).toHaveBeenCalledWith('LibraryPost', { postId: 'p1' });
+  });
+
+  it('keeps a post written on paper on its paper', () => {
+    const decor = { paper: { ...DEFAULT_PAPER, style: 'grid' as const, tone: 'rose' as const }, strokes: [], notes: [] };
+    open(page({ decor }));
+    expect(screen.getByTestId('page-paper-words').textContent).toBe('Words p1');
+  });
+
+  it('lets a poll be answered on its page', () => {
+    const poll = { choices: [{ text: 'Çay', votes: null }, { text: 'Qehwe', votes: null }], voters: 2, endsAt: new Date(Date.now() + 3_600_000).toISOString(), ended: false, mine: null, canVote: true };
+    open(page({ poll }));
+    expect(screen.getByText('Çay')).toBeTruthy();
+    expect(screen.getByText('Words p1')).toBeTruthy();
+  });
+
+  it('says that a post waits for its check, and leads nowhere for an author who is gone', () => {
+    open(page({ review: 'held', author: { id: 'u1', username: 'rojda', displayName: null, avatarUrl: null, unavailable: true } } as Partial<PagePost>));
+    expect(screen.getByTestId('post-held')).toBeTruthy();
+    expect(screen.getByTestId('post-author').textContent).not.toContain('rojda');
+    fireEvent.click(screen.getByTestId('post-author'));
+    expect(navigation.navigate).not.toHaveBeenCalled();
+  });
+});
+
+describe('a post’s comments over its page', () => {
+  const THREAD = 'GET /library/posts/p1/comments?sort=newest';
+  const now = '2026-10-19T10:00:00Z';
+  const comment = { id: 'c1', postId: 'p1', authorId: 'u2', authorRole: 'user', author: { id: 'u2', username: 'azad', avatarUrl: null }, parentCommentId: null, depth: 0, body: 'Pir xweş e', status: 'visible', replyCount: 0, createdAt: now, updatedAt: now };
+
+  function talk(item: PagePost, routes: Parameters<typeof fakeClient>[0]) {
+    const client = fakeClient(routes);
+    testAuth.client = client;
+    const changed = vi.fn();
+    const closed = vi.fn();
+    renderWithProviders(<PageComments item={item} onChanged={changed} onClose={closed} />);
+    return { client, changed, closed };
+  }
+
+  it('shows them, takes one more, and gives the page its new count as it closes', async () => {
+    const { client, changed, closed } = talk(page({ commentCount: 1 }), {
+      [THREAD]: ok({ comments: [comment] }),
+      'POST /library/posts/p1/comments': ok({ ...comment, id: 'c2', authorId: 'me', author: undefined, body: 'Spas!' }),
+    });
+    expect(await screen.findByText('Pir xweş e')).toBeTruthy();
+    // The microphone stands where Send will be, until there is something to send.
+    expect(screen.getByRole('button', { name: 'Record a voice note' })).toBeTruthy();
+    fireEvent.change(screen.getByPlaceholderText('Add a comment…'), { target: { value: 'Spas!' } });
+    expect(screen.queryByRole('button', { name: 'Record a voice note' })).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Post comment' }));
+    await waitFor(() => expect(client.calls.some((c) => c.method === 'POST')).toBe(true));
+    expect(await screen.findByText('Spas!')).toBeTruthy();
+    fireEvent.click(within(screen.getByTestId('page-comments')).getByRole('button', { name: 'Close' }));
+    await waitFor(() => fadeOut('page-comments'));
+    await waitFor(() => expect(closed).toHaveBeenCalled());
+    expect(changed).toHaveBeenCalledWith(expect.objectContaining({ id: 'p1', commentCount: 2 }));
+  });
+
+  it('gives a refused comment back to the box', async () => {
+    talk(page(), { [THREAD]: ok({ comments: [] }), 'POST /library/posts/p1/comments': fail({ status: 422, message: 'refused' }) });
+    const box = (await screen.findByPlaceholderText('Add a comment…')) as HTMLTextAreaElement;
+    fireEvent.change(box, { target: { value: 'Ev dê neçe' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Post comment' }));
+    await waitFor(() => expect((screen.getByPlaceholderText('Add a comment…') as HTMLTextAreaElement).value).toBe('Ev dê neçe'));
+  });
+
+  it('says who may answer instead of a box where the reader may not', async () => {
+    talk(page({ canReply: false, replyRule: 'friends' } as Partial<PagePost>), { [THREAD]: ok({ comments: [] }) });
+    await screen.findByTestId('page-comments');
+    expect(screen.queryByPlaceholderText('Add a comment…')).toBeNull();
+  });
+});

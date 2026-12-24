@@ -1,4 +1,4 @@
-import { memo, useMemo, useState } from 'react';
+import { memo, useEffect, useMemo, useState } from 'react';
 import { StyleSheet, View, type StyleProp, type TextStyle, type ViewStyle } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { PAPER_H, PAPER_RULE, PAPER_SIDE, PAPER_TOP, PAPER_W, isPlainDecor, type LetterDecor } from '@kurda/shared';
@@ -49,11 +49,14 @@ export const PostOnPaper = memo(function PostOnPaper({
   body,
   decor,
   card = false,
+  onCut,
   testID,
 }: {
   body: string;
   decor: LetterDecor;
   card?: boolean;
+  /** Told whether the post goes on past its card, for a page that offers the rest itself. */
+  onCut?: (cut: boolean) => void;
   testID?: string;
 }): React.JSX.Element {
   const { t, rtl } = useI18n();
@@ -72,6 +75,7 @@ export const PostOnPaper = memo(function PostOnPaper({
     ? Math.min(CARD_MOST, Math.max(CARD_LEAST, Math.ceil(reach / PAPER_RULE) * PAPER_RULE))
     : Math.max(HALF_PAGE, Math.ceil(reach / HALF_PAGE) * HALF_PAGE);
   const cut = card && reach > CARD_MOST;
+  useEffect(() => onCut?.(cut), [cut, onCut]);
   const described = describePaper(t, decor);
   return (
     <View

@@ -140,7 +140,9 @@ export function useHomePages(query: HomeQuery, closed: boolean): HomePagesState 
       busy.current = true;
       setMore('loading');
       const mine = turn.current;
-      void read(cursor).then((res) => {
+      void read(cursor).then(async (page) => {
+        // Where these pages stood is not known to the server any more: they go on with what is new.
+        const res = !page.ok && page.error.code === 'BAD_CURSOR' ? await read(null) : page;
         busy.current = false;
         if (turn.current !== mine) return;
         if (!res.ok) {

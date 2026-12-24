@@ -4,7 +4,7 @@ import { useNavigation } from '@react-navigation/native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import { scheduleOnRN } from 'react-native-worklets';
-import { pageGroundOf, type PageWords } from '@kurda/shared';
+import { linesOf, pageGroundOf, type PageWords } from '@kurda/shared';
 import { useAccountGate } from '../../auth/AccountGate';
 import { usePostMenu } from '../../composer/PostExtras';
 import { haptic } from '../../feedback/haptics';
@@ -28,7 +28,7 @@ import { PollBlock } from '../PollBlock';
 import { PostOnPaper, decorated } from '../PostPaper';
 import { QuoteCard } from '../QuoteCard';
 import { CARD_LABEL_KEY, feedImages, type FeedItem } from '../types';
-import { PAGE_INK, PageArt, WordsArt, inkOnPage } from '../WordsArt';
+import { PAGE_INK, PageArt, WordsArt, inkOnPage, settleWords } from '../WordsArt';
 import { LikeFlight, type LikeFlightRef } from './LikeFlight';
 import { PagePictures } from './PagePictures';
 import { PageRail, RAIL } from './PageRail';
@@ -104,7 +104,6 @@ export const PostPage = memo(function PostPage({
   const ground = pageGroundOf(item.id, pictured ? { under: 'pictures' } : {});
   const ink = pictured ? PAGE_INK.light : inkOnPage(ground);
   const text = item.words?.text ?? item.excerpt;
-  const goesOn = item.words?.goesOn ?? false;
   const short = height - room.top - room.bottom < SHORT;
 
   // Where the heart stands, for the one that flies to it.
@@ -143,12 +142,24 @@ export const PostPage = memo(function PostPage({
   const who = gone ? t('account.unavailableByline') : item.author.displayName || item.author.username;
   const openAuthor = (): void => navigation.navigate('UserProfile', { userId: item.author.id });
   const side = dir.rtl ? { left: RAIL + EDGE + spacing.sm, right: spacing.lg } : { left: spacing.lg, right: RAIL + EDGE + spacing.sm };
-  // The plain ground at the foot of the painting, which the name and the bar stand on.
-  const bed = room.bottom + FOOT + (goesOn && !pictured ? MORE : 0);
-  const words = { top: room.top + spacing.md, bottom: bed + spacing.md, ...side };
-  const page = { ground, width, height, bed, rail: RAIL + EDGE, mirrored: dir.rtl };
   const under = item.poll || item.quoted;
   const said = [item.title, text].filter(Boolean).join('. ');
+  const most = Math.min(WORDS_CAP, Math.round(width * WORDS_MOST));
+  // There is more to read than the page shows: the server sent only the opening, or it is too long for the page.
+  const [paperCut, setPaperCut] = useState(false);
+  const goesOn = useMemo(() => {
+    if (pictured) return false;
+    if (item.words?.goesOn) return true;
+    if (paper) return paperCut;
+    const wide = width - RAIL - EDGE - spacing.sm - spacing.lg;
+    if (under) return linesOf(text ?? '', typography.sizes.title, wide) + linesOf(item.title ?? '', typography.sizes.title, wide) > ASKED_LINES;
+    const foot = room.bottom + FOOT;
+    return settleWords({ ground, title: item.title, text, width, height, bed: foot, room: { top: room.top + spacing.md, bottom: foot + spacing.md, left: 0, right: width - wide }, most, least: WORDS_LEAST }).fit.cut;
+  }, [pictured, item.words?.goesOn, paper, paperCut, under, width, height, text, item.title, room, ground, most]);
+  // The plain ground at the foot of the painting, which the name and the bar stand on.
+  const bed = room.bottom + FOOT + (goesOn ? MORE : 0);
+  const words = { top: room.top + spacing.md, bottom: bed + spacing.md, ...side };
+  const page = { ground, width, height, bed, rail: RAIL + EDGE, mirrored: dir.rtl };
 
   return (
     <View style={{ width, height, overflow: 'hidden' }} testID="post-page">
@@ -170,13 +181,13 @@ export const PostPage = memo(function PostPage({
                     {item.title}
                   </Text>
                 ) : null}
-                <PostOnPaper body={text ?? ''} decor={paper} card testID="page-paper" />
+                <PostOnPaper body={text ?? ''} decor={paper} card onCut={setPaperCut} testID="page-paper" />
               </View>
             </>
           ) : under ? (
             <PageArt {...page} low />
           ) : (
-            <WordsArt postId={item.id} title={item.title} text={text} width={width} height={height} bed={bed} rail={RAIL + EDGE} mirrored={dir.rtl} room={words} most={Math.min(WORDS_CAP, Math.round(width * WORDS_MOST))} least={WORDS_LEAST} />
+            <WordsArt postId={item.id} title={item.title} text={text} width={width} height={height} bed={bed} rail={RAIL + EDGE} mirrored={dir.rtl} room={words} most={most} least={WORDS_LEAST} />
           )}
           {pictured ? (
             <>
@@ -190,7 +201,7 @@ export const PostPage = memo(function PostPage({
       {under && !pictured ? (
         <View style={[styles.under, words]} pointerEvents="box-none">
           {said ? (
-            <Text allowFontScaling={false} numberOfLines={7} style={[styles.asked, dir.free, { color: ink }]}>
+            <Text allowFontScaling={false} numberOfLines={ASKED_LINES} style={[styles.asked, dir.free, { color: ink }]}>
               {item.title ? `${item.title}\n${text ?? ''}`.trim() : text}
             </Text>
           ) : null}
@@ -227,7 +238,7 @@ export const PostPage = memo(function PostPage({
             </Text>
           </Pressable>
         ) : null}
-        {!pictured && goesOn ? (
+        {goesOn ? (
           <Pressable onPress={open} accessibilityRole="button" testID="page-more" reach="open" style={({ pressed }) => [styles.more, { alignSelf: dir.rtl ? 'flex-end' : 'flex-start', borderColor: ink }, pressed && heldDim]}>
             <Text allowFontScaling={false} style={[styles.moreText, { color: ink }]}>
               {t('page.more')}
@@ -258,6 +269,10 @@ export const PostPage = memo(function PostPage({
 
 /** The rail's distance from the page's edge. */
 const EDGE = spacing.xs;
+/** The kind and the time beside the name's size: the byline is one block with the face, and cannot grow. */
+const WHEN = 0.8;
+/** How many lines a question or an answer to a quoted post takes over what stands under it. */
+const ASKED_LINES = 7;
 /** The smallest a page's words are set: easy to read at arm's length. */
 const WORDS_LEAST = 20;
 
@@ -271,7 +286,7 @@ const styles = StyleSheet.create({
   byline: { alignItems: 'center', gap: spacing.sm + 2 },
   names: { flexShrink: 1 },
   name: { fontSize: typography.sizes.text, lineHeight: 21, fontWeight: typography.weights.bold },
-  when: { fontSize: fitted(typography.sizes.text, 0.8), lineHeight: 18, fontWeight: typography.weights.medium, opacity: 0.86 },
+  when: { fontSize: fitted(typography.sizes.text, WHEN), lineHeight: 18, fontWeight: typography.weights.medium, opacity: 0.86 },
   caption: { fontSize: typography.sizes.text, lineHeight: 23, fontWeight: typography.weights.medium },
   more: { minHeight: 36, justifyContent: 'center', borderWidth: 1.5, borderRadius: radii.pill, paddingHorizontal: spacing.md },
   moreText: { fontSize: typography.sizes.text, fontWeight: typography.weights.semibold },

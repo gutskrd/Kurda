@@ -426,14 +426,6 @@ describe('the ways in from the “+”', () => {
     expect(screen.queryByTestId('post-camera')).toBeNull();
   });
 
-  it('asks what the wall’s “What’s new?” row was asking as it was tapped', async () => {
-    testAuth.client = fakeClient({ [DRAFTS]: ok({ posts: [] }) });
-    renderWithProviders(<ComposeScreen onExit={() => undefined} store={memoryStore()} start="write" prompt="whatsNew.p3" />);
-    const box = await screen.findByLabelText('Your post');
-    expect(box.getAttribute('placeholder')).toBe('Share a proverb you love');
-    await waitFor(() => expect(document.activeElement).toBe(box));
-  });
-
   it('never opens the camera for a held account, which is told why instead', async () => {
     testAuth.user = { ...testAuth.user, accountHold: { reason: 'possible_return', since: '2026-11-19T10:00:00.000Z' } };
     try {

@@ -123,11 +123,12 @@ describe('the activity tabs', () => {
 });
 
 describe('the grid', () => {
-  it('draws a post of words as its title and opening lines, and opens the post', async () => {
-    open({ own: true }, { 'GET /users/u1/activity?kind=posts&limit=12': ok({ items: [post('s1', { viewCount: 1240 })] }) });
+  it('paints a post of words with its title, or its opening words when it has none, and opens the post', async () => {
+    open({ own: true }, { 'GET /users/u1/activity?kind=posts&limit=12': ok({ items: [post('s1', { viewCount: 1240 }), post('s2', { title: null })] }) });
     const tile = await screen.findByRole('button', { name: 'Story: Çîroka min' });
-    expect(tile.textContent).toContain('Rojekê Hevalo');
-    expect(tile.textContent).toContain('1.2K');
+    expect(tile.querySelector('svg')).not.toBeNull();
+    expect(tile.textContent).toBe('Çîroka min1.2K');
+    expect(screen.getByRole('button', { name: /^Story: Rojekê Hevalo/ }).textContent).toContain('Rojekê Hevalo');
     fireEvent.click(tile);
     expect(navigation.navigate).toHaveBeenCalledWith('LibraryPost', { postId: 's1' });
   });

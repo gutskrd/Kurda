@@ -10,7 +10,6 @@ import { useParentalOff } from '../parental/supervision';
 import { useAccountHeld } from '../reports/HeldNotice';
 import { PlusMenu } from '../theme/PlusMenu';
 import { useTheme } from '../theme/ThemeProvider';
-import type { WhatsNewPrompt } from './whatsNew';
 
 /**
  * The ways to share from the "+": the "+" turns into a ✕ and opens into your day, which friends see for 24 hours, and
@@ -18,26 +17,6 @@ import type { WhatsNewPrompt } from './whatsNew';
  * may post, so a guest is offered one instead; a held account, or one a parent has kept from posting, goes straight to
  * the composer, which says why.
  */
-
-/**
- * The way into a new post from the tab bar's "+" and the wall's "What’s new?" row: straight to the composer with the
- * words ready to type, since its toolbar holds the camera and the pictures, asking what the row showed. A guest is
- * offered an account instead; a held account, or one a parent has kept from posting, still reaches the composer, which
- * says why.
- */
-export function useStartPost(): (prompt?: WhatsNewPrompt) => void {
-  const navigation = useNavigation<RootNavigation>();
-  const { require } = useAccountGate();
-  const held = useAccountHeld();
-  const postsOff = useParentalOff('posts');
-  return useCallback(
-    (prompt?: WhatsNewPrompt) => {
-      if (!require('post')) return;
-      navigation.navigate('Compose', held || postsOff ? undefined : { start: 'write', ...(prompt ? { prompt } : {}) });
-    },
-    [require, held, postsOff, navigation],
-  );
-}
 
 /** Each way's name, and how the composer opens for a post. */
 const WAYS: Record<PostWay, { label: TranslationKey; params?: NonNullable<RootStackParamList['Compose']> }> = {

@@ -10,7 +10,7 @@ import { useDirection } from '../../reports/direction';
 import { heldDim, Rise } from '../../theme/MotionParts';
 import { Pressable } from '../../theme/Pressable';
 import { Text } from '../../theme/Text';
-import { fitted, radii, spacing, typography } from '../../theme/tokens';
+import { radii, spacing, typography } from '../../theme/tokens';
 import { WordsArt, inkOnPage } from '../WordsArt';
 import type { PageRoom } from './PostPage';
 
@@ -104,5 +104,5 @@ const styles = StyleSheet.create({
   button: { minHeight: 48, justifyContent: 'center', borderWidth: 2, borderRadius: radii.pill, paddingHorizontal: spacing.ml },
   buttonText: { fontSize: typography.sizes.text, fontWeight: typography.weights.bold },
   answer: { gap: spacing.xs, borderTopWidth: 2, paddingTop: spacing.ms },
-  answerText: { fontSize: fitted(typography.sizes.title, 0.86), lineHeight: 32, fontWeight: typography.weights.bold },
+  answerText: { fontSize: typography.sizes.title, lineHeight: 36, fontWeight: typography.weights.bold },
 });

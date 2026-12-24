@@ -1,10 +1,11 @@
 import { useCallback, useEffect, useEffectEvent, useMemo, useRef, useState } from 'react';
 import { useFocusEffect, useIsFocused, useNavigation, useScrollToTop } from '@react-navigation/native';
 import { StatusBar } from 'expo-status-bar';
-import { FlatList, RefreshControl, StyleSheet, View, type NativeScrollEvent, type NativeSyntheticEvent } from 'react-native';
+import { FlatList, RefreshControl, StyleSheet, View, type LayoutChangeEvent, type NativeScrollEvent, type NativeSyntheticEvent } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { DEFAULT_FEED_PERIOD, plainFeedSort, type FeedSort, type HomeScope } from '@kurda/shared';
 import { useReducedMotion } from '../a11y/useReducedMotion';
+import { useAccountGate } from '../auth/AccountGate';
 import { useAuth } from '../auth/AuthContext';
 import { usePostChooser } from '../composer/PostChooser';
 import { learnedToday } from '../daily/today';
@@ -25,7 +26,7 @@ import { SheetSlot } from '../theme/SheetSlot';
 import { Skeleton } from '../theme/Skeleton';
 import { useTheme } from '../theme/ThemeProvider';
 import { layout, spacing } from '../theme/tokens';
-import { FeedFilterSheet, isDefaultFilter, normalise, plainFilter, type FeedFilterValue } from './FeedFilter';
+import { FeedFilterSheet, filterLabel, isDefaultFilter, normalise, plainFilter, sortLabel, type FeedFilterValue } from './FeedFilter';
 import { NewPostsPill } from './NewPostsPill';
 import { PAGE_INK, inkOnPage } from './WordsArt';
 import { HOME_HEADER, HomeHeader } from './page/HomeHeader';
@@ -71,6 +72,7 @@ export function CivakScreen({
   const day = useHomeDay();
   const navigation = useNavigation<TabNavigation>();
   const { open: compose, sheet: chooser } = usePostChooser();
+  const { require: mayDo } = useAccountGate();
   const reduce = useReducedMotion();
   const focused = useIsFocused();
 
@@ -97,8 +99,14 @@ export function CivakScreen({
   const { pages: read, standing, replace, loadMore } = home;
   const pages = useMemo<Page[]>(() => [TODAY, ...(read && read.length > 0 && !(read.length === 1 && read[0]!.type === 'rest' && scope === 'friends') ? read : [STATE])], [read, scope]);
 
-  // The room a page has, measured once and rounded, so every page is exactly one swipe.
+  // The room a page has, exactly as the phone measured it, so every page is one swipe and none drifts.
   const [size, setSize] = useState<{ width: number; height: number } | null>(null);
+  const tall = useRef(0);
+  const measure = useCallback((e: LayoutChangeEvent) => {
+    const { width, height } = e.nativeEvent.layout;
+    tall.current = height;
+    setSize((was) => (was && was.width === width && was.height === height ? was : { width, height }));
+  }, []);
   const insets = useSafeAreaInsets();
   const bar = useTabBarRoom();
   const room = useMemo<PageRoom>(() => ({ top: insets.top + HOME_HEADER, bottom: bar + spacing.sm }), [insets.top, bar]);
@@ -108,8 +116,13 @@ export function CivakScreen({
   useScrollToTop(listRef);
   const [index, setIndex] = useState(0);
   const [headed, setHeaded] = useState(true);
-  const at = useRef({ index: 0, from: 0, down: false });
-  const toPage = useCallback((to: number, animated: boolean) => size && listRef.current?.scrollToOffset({ offset: to * size.height, animated }), [size]);
+  const at = useRef({ index: 0, from: 0, back: false });
+  // The page Home opens on, when one is asked for before the screen has been measured.
+  const [start, setStart] = useState(0);
+  const toPage = useCallback((to: number, animated: boolean) => {
+    if (tall.current > 0) listRef.current?.scrollToOffset({ offset: to * tall.current, animated });
+    else setStart(to);
+  }, []);
 
   const choose = useCallback(
     (next: FeedFilterValue) => {
@@ -118,13 +131,14 @@ export function CivakScreen({
     },
     [toPage],
   );
-  const filterShown = useEffectEvent(() => onFilterShown?.());
+  const openOn = useEffectEvent((asked: string) => {
+    choose({ ...plainFilter(plainSort), section: asSection(asked), kind: kind ?? null });
+    onFilterShown?.();
+  });
   // Once per request: the caller clears the params it came with.
   useEffect(() => {
-    if (!section) return;
-    choose({ ...plainFilter(plainSort), section: asSection(section), kind: kind ?? null });
-    filterShown();
-  }, [section, kind, choose, plainSort]);
+    if (section) openOn(section);
+  }, [section, kind]);
   const [filtering, setFiltering] = useState(false);
 
   // Home is where the app opens, so the Messages tab's count is worth getting right here.
@@ -143,13 +157,14 @@ export function CivakScreen({
       const y = e.nativeEvent.contentOffset.y;
       const now = at.current;
       if (y > 0) dayScrolled?.();
-      if (now.down ? y < now.from : y > now.from) now.from = y;
-      const turned = now.down ? y - now.from > TURN : now.from - y > TURN;
+      // The farthest point of the way being gone, which a turn is measured from.
+      if (now.back ? y < now.from : y > now.from) now.from = y;
+      const turned = now.back ? y - now.from > TURN : now.from - y > TURN;
       if (turned) {
         now.from = y;
-        now.down = !now.down;
+        now.back = !now.back;
       }
-      setHeaded(now.down || y < height / 2);
+      setHeaded(now.back || y < height / 2);
       const page = Math.max(0, Math.round(y / height));
       if (page !== now.index) {
         now.index = page;
@@ -231,7 +246,7 @@ export function CivakScreen({
   const light = ground === null ? scheme === 'dark' : ink === PAGE_INK.light;
 
   return (
-    <View style={[styles.screen, { backgroundColor: colors.background }]} onLayout={(e) => setSize({ width: Math.round(e.nativeEvent.layout.width), height: Math.round(e.nativeEvent.layout.height) })}>
+    <View style={[styles.screen, { backgroundColor: colors.background }]} onLayout={measure} testID="home">
       {focused ? <StatusBar style={light ? 'light' : 'dark'} animated /> : null}
       {size && height > 0 ? (
         <FlatList
@@ -242,6 +257,7 @@ export function CivakScreen({
           keyExtractor={(page) => page.key}
           renderItem={renderPage}
           pagingEnabled
+          initialScrollIndex={start}
           getItemLayout={(_, i) => ({ length: height, offset: height * i, index: i })}
           initialNumToRender={2}
           maxToRenderPerBatch={2}
@@ -264,14 +280,23 @@ export function CivakScreen({
                 value: scope,
                 first: t(plainSort === 'newest' ? 'feed.sort.newest' : 'feed.sort.foryou'),
                 onChange: (next) => {
+                  if (next === 'friends' && !mayDo('friends')) return;
                   if (next !== scope) setScope(next);
                   toPage(1, next === scope && !reduce);
                 },
               }
         }
+        narrowed={
+          plain || wallClosed
+            ? null
+            : {
+                label: [scope === 'friends' ? t('page.friends') : null, filterLabel(t, filter), sortLabel(t, filter, plainSort)].filter(Boolean).join(' · '),
+                clearLabel: t('civak.filter.clear'),
+                onClear: () => choose(plainFilter(plainSort)),
+              }
+        }
         onNew={compose}
         onFilter={wallClosed ? null : () => setFiltering(true)}
-        filtered={!plain}
         onSearch={isChild ? null : () => navigation.navigate('Search')}
       />
       <View style={[styles.pill, { top: room.top }]} pointerEvents="box-none">
