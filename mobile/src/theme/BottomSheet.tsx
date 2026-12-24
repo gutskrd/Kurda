@@ -1,9 +1,7 @@
-import { createContext, useCallback, useContext, useEffect, useEffectEvent, useMemo, useRef, useState, type Ref } from 'react';
+import { createContext, useCallback, useContext, useEffect, useEffectEvent, useLayoutEffect, useMemo, useRef, useState, type Ref } from 'react';
 import {
-  Animated,
   KeyboardAvoidingView,
   Modal,
-  PanResponder,
   ScrollView,
   StyleSheet,
   View,
@@ -11,22 +9,25 @@ import {
   type GestureResponderEvent,
   type NativeScrollEvent,
   type NativeSyntheticEvent,
-  type PanResponderGestureState,
   type ScrollViewProps,
 } from 'react-native';
-import { Pressable, ReachReset } from './Pressable';
+import { Gesture, GestureDetector, GestureHandlerRootView, type PanGesture } from 'react-native-gesture-handler';
+import Animated, { Extrapolation, cancelAnimation, interpolate, useAnimatedStyle, useSharedValue } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { scheduleOnRN } from 'react-native-worklets';
+import { Pressable, ReachReset } from './Pressable';
 import { useReducedMotion } from '../a11y/useReducedMotion';
 import { haptic } from '../feedback/haptics';
 import { useI18n } from '../i18n/I18nContext';
 import { SHEET_MAX_WIDTH } from '../reports/sheet';
-import { DragSamples, releaseSpring, timing } from './animate';
 import { DRAG_SLOP, duration } from './motion';
+import { glide, land, letGo, settle } from './settle';
 import { SheetHeader, type BottomSheetProps } from './SheetHeader';
 import { InSheet, useSlot } from './SheetSlot';
-import { SHEET_MAX, detentHeights, dragOffset, leaveMs, restingOffsets, settleSheet } from './sheetMotion';
+import { SHEET_MAX, detentHeights, dragOffset, leaveMs, restingOffsets, settleSheet, type SheetLimits } from './sheetMotion';
 import { useTheme } from './ThemeProvider';
 import { layout, radii, spacing } from './tokens';
+import { useSteady } from './useSteady';
 import { heldDim } from './MotionParts';
 import { KEYBOARD_ROOM } from './keyboard';
 
@@ -41,6 +42,8 @@ interface SheetScroll {
   attach: () => () => void;
   onScroll: (e: NativeSyntheticEvent<NativeScrollEvent>) => void;
   scrollEnabled: boolean;
+  /** The sheet's own drag. The content's scroll goes on beside it, and the sheet says whose a finger is. */
+  drag: PanGesture;
 }
 
 const SheetScrollContext = createContext<SheetScroll | null>(null);
@@ -56,6 +59,12 @@ const GRABBER_SLOP = { top: 0, bottom: 8, left: 0, right: 0 };
  */
 const SCRIM_GUARD = 12;
 
+/** A sheet's limits as a drag needs them: also how far down it is gone, and whether all of it fits, so nothing in it scrolls. */
+interface Limits extends SheetLimits {
+  gone: number;
+  fits: boolean;
+}
+
 /** How long the sheet takes to rise into place: the interface spring's time. */
 const RISE_MS = 300;
 
@@ -69,7 +78,9 @@ export function SheetScrollView({ onScroll, scrollEnabled = true, ref, ...props 
   const attach = sheet?.attach;
   useEffect(() => attach?.(), [attach]);
   const [atTop, setAtTop] = useState(true);
-  return (
+  const drag = sheet?.drag;
+  const beside = useMemo(() => (drag ? Gesture.Native().simultaneousWithExternalGesture(drag) : null), [drag]);
+  const view = (
     <ScrollView
       ref={ref}
       scrollEventThrottle={16}
@@ -84,6 +95,7 @@ export function SheetScrollView({ onScroll, scrollEnabled = true, ref, ...props 
       }}
     />
   );
+  return beside ? <GestureDetector gesture={beside}>{view}</GestureDetector> : view;
 }
 
 /**
@@ -94,9 +106,9 @@ export function SheetScrollView({ onScroll, scrollEnabled = true, ref, ...props 
  * shows, else settles at its nearest height carrying the finger's speed. A tap on the dimmed page, the ✕ (shown
  * with or without a title) or the system back gesture also closes it.
  *
- * It opens on the interface spring within 300 ms, felt as it settles, and leaves in the standard exit time, sooner
- * after a fast flick (`leaveMs`), reporting closed as soon as it has left so the page behind takes taps at once. Closed
- * by its caller (`visible` false), it leaves the same way.
+ * It opens on the interface spring within 300 ms and leaves in the standard exit time, sooner after a fast flick
+ * (`leaveMs`), reporting closed as soon as it has left so the page behind takes taps at once. Closed by its caller
+ * (`visible` false), it leaves the same way.
  *
  * By default it fits its content up to nine tenths of the screen. With `detents` it rests at those heights
  * (`medium`, `large`, or screen fractions), opening at the shortest; flicks move between them, the grabber cycles
@@ -132,62 +144,64 @@ export function BottomSheet({
   const lowest = stops[stops.length - 1]!;
   const tallest = heights[heights.length - 1];
 
-  const y = useRef(new Animated.Value(0)).current;
+  const y = useSharedValue(0);
   const [measured, setMeasured] = useState(0);
   const height = tallest ?? measured;
-  // Where it rests now: the offset it last settled at, or is settling at.
-  const rest = useRef(lowest);
+  const gone = (height || screen) + insets.bottom;
   // How much of the sheet is below the screen's edge at rest, so content is laid out in what shows.
   const [hidden, setHidden] = useState(lowest);
-  const closing = useRef(false);
   const [dragging, setDragging] = useState(false);
+  const closing = useRef(false);
+
+  /** What a drag goes by on the phone's own thread: the sheet's limits, where it rests, and whether it is on its way out. */
+  const limits = useSharedValue<Limits>({ stops, height: height || screen, dismissible, gone, fits: true });
+  const rest = useSharedValue(lowest);
+  const leaving = useSharedValue(false);
+  useLayoutEffect(() => {
+    limits.set({ stops, height: height || screen, dismissible, gone, fits: tallest !== undefined || measured < cap - 1 });
+  });
 
   /*
-   * Springs up from below to its shortest height each time it opens, clamped so it never rides past its resting place,
-   * and is felt as it settles, once per opening. Under Reduce Motion it is there at once, felt only as the press that
-   * opened it, since a second buzz in the same moment would be a double one.
+   * Springs up from below to its shortest height each time it opens, clamped so it never rides past its resting place.
+   * Under Reduce Motion it is there at once.
    */
-  const felt = useRef(false);
   // While it rises, a tap on the dimmed page is the tail of the press that opened it (a quick second tap, or the click a
   // browser sends after a touch), not a wish to close it again.
   const risingSince = useRef(0);
   useEffect(() => {
-    if (!visible) {
-      felt.current = false;
-      return;
-    }
-    const settled = (): void => {
-      if (felt.current) return;
-      felt.current = true;
-      haptic('tap');
-    };
+    if (!visible) return;
     closing.current = false;
-    rest.current = lowest;
+    leaving.set(false);
+    rest.set(lowest);
     setHidden(lowest);
     if (reduce) {
-      y.setValue(lowest);
+      y.set(lowest);
       return;
     }
-    y.setValue(screen);
     risingSince.current = Date.now();
-    const run = releaseSpring(y, lowest, 0, { kind: 'chrome', clamp: true });
-    run.start(({ finished }) => finished && settled());
-    return () => run.stop();
-  }, [visible, reduce, screen, lowest, y]);
+    y.set(screen);
+    y.set(land(lowest, 0, 'chrome'));
+  }, [visible, reduce, screen, lowest, y, rest, leaving]);
 
-  /** Closes unless it may not close yet, and returns whether it is going. `velocity` is a flick's, `from` where the finger let go. */
-  const dismiss = (velocity = 0, from = rest.current): boolean => {
-    if (closing.current) return true;
-    if (!dismissible) return false;
+  const closed = useSteady(onClose);
+  /** Out below the screen from `from`, sooner after a fast flick, and closed once it has left. */
+  const leave = useCallback(
+    (from: number, velocity: number) => {
+      'worklet';
+      const { gone: to } = limits.get();
+      leaving.set(true);
+      // A timed move rather than a spring, so it is over as it leaves the screen, not most of a second later (`leaveMs`).
+      y.set(glide(to, leaveMs(to - from, velocity, duration.base, duration.quick), (finished) => finished && scheduleOnRN(closed)));
+    },
+    [y, limits, leaving, closed],
+  );
+
+  /** Closes, unless it is closing already or may not yet. */
+  const dismiss = (): void => {
+    if (closing.current || !dismissible) return;
     closing.current = true;
-    if (reduce) {
-      onClose();
-      return true;
-    }
-    const gone = (height || screen) + insets.bottom;
-    // A timing rather than a spring, so it reports closed as it leaves the screen, not most of a second later (`leaveMs`).
-    timing(y, gone, leaveMs(gone - from, velocity, duration.base, duration.quick)).start(() => onClose());
-    return true;
+    if (reduce) onClose();
+    else leave(hidden, 0);
   };
 
   // Closed by its caller (an action picked, a sheet done with), it slides out as the ✕ would before the Modal goes,
@@ -198,112 +212,97 @@ export function BottomSheet({
     if (!up) return;
     if (closing.current || reduce) return setUp(false);
     closing.current = true;
-    const gone = (height || screen) + insets.bottom;
-    const run = timing(y, gone, leaveMs(gone - rest.current, 0, duration.base, duration.quick));
-    run.start(({ finished }) => finished && setUp(false));
-    return () => run.stop();
+    leaving.set(true);
+    y.set(glide(gone, leaveMs(gone - hidden, 0, duration.base, duration.quick), (finished) => finished && scheduleOnRN(setUp, false)));
   });
   useEffect(() => {
-    if (visible) return setUp(true);
-    return slideOut();
+    if (visible) setUp(true);
+    else slideOut();
   }, [visible]);
   useEffect(() => {
     if (!slot.wanted && !up) slot.gone();
   }, [slot, up]);
 
-  /** Rests at `offset` after a release at `velocity`; a change of height gets a haptic as it lands. */
-  const settle = (offset: number, velocity: number): void => {
-    if (offset !== rest.current) haptic('tap');
-    rest.current = offset;
-    // Growing, the content gets the room at once; shrinking, once it is down.
-    if (offset < hidden) setHidden(offset);
-    if (reduce) {
-      y.setValue(offset);
-      setHidden(offset);
-      return;
-    }
-    releaseSpring(y, offset, velocity).start(({ finished }) => finished && setHidden(offset));
-  };
+  /** At another height: felt, and growing, the content gets the room at once; shrinking, once it is down. */
+  const changes = useSteady((offset: number) => {
+    haptic('tap');
+    setHidden((now) => Math.min(now, offset));
+  });
+  /** Rests at `offset` after a release at `velocity`. */
+  const restAt = useCallback(
+    (offset: number, velocity: number) => {
+      'worklet';
+      if (offset !== rest.get()) scheduleOnRN(changes, offset);
+      rest.set(offset);
+      y.set(settle(offset, velocity, 'release', (finished) => finished && scheduleOnRN(setHidden, offset)));
+    },
+    [y, rest, changes],
+  );
 
-  // The content's scroll, as a SheetScrollView reports it.
-  const scroll = useRef({ attached: 0, offset: 0 });
+  // The content's scroll, as a SheetScrollView reports it, and how tall the grabber and header are, always the sheet's to drag.
+  const scrolled = useSharedValue(0);
+  const scrollers = useSharedValue(0);
+  const handle = useSharedValue(0);
   const attach = useCallback(() => {
-    scroll.current.attached += 1;
-    scroll.current.offset = 0;
-    return () => {
-      scroll.current.attached -= 1;
-    };
-  }, []);
-  const onScroll = useCallback((e: NativeSyntheticEvent<NativeScrollEvent>) => {
-    scroll.current.offset = e.nativeEvent.contentOffset.y;
-  }, []);
-  const bridge = useMemo<SheetScroll>(() => ({ attach, onScroll, scrollEnabled: !dragging }), [attach, onScroll, dragging]);
+    scrollers.set((n) => n + 1);
+    scrolled.set(0);
+    return () => scrollers.set((n) => n - 1);
+  }, [scrollers, scrolled]);
+  const onScroll = useCallback((e: NativeSyntheticEvent<NativeScrollEvent>) => scrolled.set(e.nativeEvent.contentOffset.y), [scrolled]);
 
-  // What the responders below (created once) read: always the latest.
-  const latest = { stops, height: height || screen, dismissible, cap, sized: tallest !== undefined, measured, dismiss, settle };
-  const now = useRef(latest);
-  now.current = latest;
-
-  const responders = useRef<{ whole: ReturnType<typeof PanResponder.create>; handle: ReturnType<typeof PanResponder.create> } | null>(null);
-  if (responders.current === null) {
-    const drag = { from: 0, dy0: 0, at: 0 };
-    const samples = new DragSamples();
-    const vertical = (g: PanResponderGestureState) => Math.abs(g.dy) > DRAG_SLOP && Math.abs(g.dy) > Math.abs(g.dx);
-    const release = () => {
-      setDragging(false);
-      const v = samples.velocity();
-      const to = settleSheet(drag.at, v, now.current);
-      // A sheet that may not close yet settles as if released too soon.
-      if (to === 'close' && now.current.dismiss(v, drag.at)) return;
-      now.current.settle(to === 'close' ? Math.max(...now.current.stops) : to, v);
-    };
-    const shared = {
-      onPanResponderGrant: (_e: unknown, g: PanResponderGestureState) => {
-        // From where the finger caught it, even mid-flight.
-        drag.dy0 = g.dy;
-        drag.from = rest.current;
-        drag.at = rest.current;
-        y.stopAnimation((v) => {
-          drag.from = v;
-        });
-        samples.add(g.dy);
-        setDragging(true);
-      },
-      onPanResponderMove: (_e: unknown, g: PanResponderGestureState) => {
-        samples.add(g.dy);
-        drag.at = dragOffset(drag.from, g.dy - drag.dy0, now.current);
-        y.setValue(drag.at);
-      },
-      onPanResponderRelease: release,
-      onPanResponderTerminate: release,
-      // Once the sheet has a drag, it keeps it.
-      onPanResponderTerminationRequest: () => false,
-    };
-    responders.current = {
-      // Anywhere on the sheet, captured before the content, when the drag is the sheet's to take.
-      whole: PanResponder.create({
-        ...shared,
-        onMoveShouldSetPanResponderCapture: (_e, g) => {
-          if (!vertical(g)) return false;
-          const s = scroll.current;
-          if (s.attached > 0) return s.offset <= 0 && (g.dy > 0 || rest.current > Math.min(...now.current.stops));
-          // Without a scroll view reporting its offset, only safe while nothing can scroll, which is while it fits.
-          return now.current.sized || now.current.measured < now.current.cap - 1;
-        },
-      }),
-      // The grabber and the header, always.
-      handle: PanResponder.create({ ...shared, onMoveShouldSetPanResponder: (_e, g) => vertical(g) }),
-    };
-  }
-  const { whole, handle } = responders.current;
+  /** Where a finger landed: on the handle, on content at its top, or on content that is scrolled away or may scroll unseen. */
+  const caught = useSharedValue<'handle' | 'top' | 'content'>('handle');
+  const mine = useSharedValue(false);
+  const from = useSharedValue(0);
+  const movedAt = useSharedValue(0);
+  const drag = useMemo(
+    () =>
+      Gesture.Pan()
+        .activeOffsetY([-DRAG_SLOP, DRAG_SLOP])
+        .failOffsetX([-DRAG_SLOP, DRAG_SLOP])
+        .onBegin((e) => {
+          const scrolls = scrollers.get() > 0;
+          // Without a scroll view reporting its offset, the sheet may only take the drag while nothing can scroll, which is while it fits.
+          if (e.y <= handle.get() || (!scrolls && limits.get().fits)) caught.set('handle');
+          else caught.set(scrolls && scrolled.get() <= 0 ? 'top' : 'content');
+        })
+        .onStart((e) => {
+          // Content at its top takes a drag up, unless the sheet has further to go up itself.
+          const up = e.translationY < 0 && rest.get() <= Math.min(...limits.get().stops);
+          const takes = !leaving.get() && (caught.get() === 'handle' || (caught.get() === 'top' && !up));
+          mine.set(takes);
+          if (!takes) return;
+          // From where the finger caught it, even in mid-flight.
+          cancelAnimation(y);
+          from.set(y.get() - e.translationY);
+          scheduleOnRN(setDragging, true);
+        })
+        .onUpdate((e) => {
+          if (!mine.get()) return;
+          y.set(dragOffset(from.get(), e.translationY, limits.get()));
+          movedAt.set(Date.now());
+        })
+        .onEnd((e) => {
+          if (!mine.get()) return;
+          mine.set(false);
+          scheduleOnRN(setDragging, false);
+          const velocity = letGo(e.velocityY, movedAt.get());
+          const to = settleSheet(y.get(), velocity, limits.get());
+          if (to === 'close') leave(y.get(), velocity);
+          else restAt(to, velocity);
+        }),
+    [y, rest, leaving, limits, scrolled, scrollers, handle, caught, mine, from, movedAt, leave, restAt],
+  );
+  const bridge = useMemo<SheetScroll>(() => ({ attach, onScroll, scrollEnabled: !dragging, drag }), [attach, onScroll, dragging, drag]);
 
   // The backdrop dims less as the sheet is pulled down towards closing.
   const shown = (height || screen) - lowest;
-  const dim = y.interpolate({ inputRange: [lowest, lowest + Math.max(1, shown)], outputRange: [1, 0], extrapolate: 'clamp' });
+  const dim = useAnimatedStyle(() => ({ opacity: interpolate(y.get(), [lowest, lowest + Math.max(1, shown)], [1, 0], Extrapolation.CLAMP) }));
+  const stands = useAnimatedStyle(() => ({ transform: [{ translateY: y.get() }] }));
   const growing = hidden > 0;
   const cycle = () => {
-    const at = stops.indexOf(rest.current);
-    settle(at > 0 ? stops[at - 1]! : lowest, 0);
+    const at = stops.indexOf(hidden);
+    restAt(at > 0 ? stops[at - 1]! : lowest, 0);
   };
 
   // The sheet's layout position, in the same frame the scrim starts from (both fill from the top left).
@@ -318,84 +317,89 @@ export function BottomSheet({
     const { pageX, pageY } = e.nativeEvent;
     const box = laidOut.current;
     const placed = box !== null && typeof pageX === 'number' && typeof pageY === 'number';
-    if (placed && pageX >= box.x && pageX <= box.x + box.width && pageY >= box.y + rest.current - SCRIM_GUARD) return;
+    if (placed && pageX >= box.x && pageX <= box.x + box.width && pageY >= box.y + hidden - SCRIM_GUARD) return;
     dismiss();
   };
 
   return (
-    <Modal visible={up} transparent animationType="fade" onRequestClose={() => dismiss()} statusBarTranslucent>
-      {/* The sheet is not beside its opener's controls, so their reach group caps nothing here. */}
-      <ReachReset>
-        <KeyboardAvoidingView style={styles.fill} behavior={KEYBOARD_ROOM}>
-          <Animated.View style={[styles.scrim, { backgroundColor: colors.scrim, opacity: dim }]}>
-            <Pressable style={styles.fill} onPress={onScrim} accessibilityRole="button" accessibilityLabel={t('social.close')} />
-          </Animated.View>
-          <Animated.View
-            testID={testID}
-            // On its way out it takes no more presses.
-            pointerEvents={visible ? 'auto' : 'none'}
-            accessibilityViewIsModal
-            onAccessibilityEscape={() => dismiss()}
-            onLayout={(e) => {
-              const { x, y, width, height } = e.nativeEvent.layout;
-              laidOut.current = { x, y, width };
-              setMeasured(height);
-            }}
-            {...whole.panHandlers}
-            style={[
-              styles.sheet,
-              {
-                // The floating chrome's neutral grey, with its line of light along the top, as the website's sheets.
-                backgroundColor: colors.panel,
-                borderTopColor: colors.glassRim,
-                ...(tallest !== undefined ? { height: tallest } : { maxHeight: cap }),
-                paddingBottom: insets.bottom + spacing.md + hidden,
-                transform: [{ translateY: y }],
-              },
-            ]}
-          >
-            {/* The handle: the sheet can always be dragged from the grabber and header. */}
-            <View {...handle.panHandlers}>
-              {stops.length > 1 ? (
-                // With detents, the grabber is a control: a tap moves to the next one.
-                <Pressable
-                  onPress={cycle}
-                  style={({ pressed }) => [styles.grabberBox, pressed && heldDim]}
-                  hitSlop={GRABBER_SLOP}
-                  accessibilityRole="button"
-                  accessibilityLabel={t(growing ? 'sheet.expand' : 'sheet.collapse')}
-                  testID={testID ? `${testID}-grabber` : undefined}
-                >
-                  <View style={[styles.grabber, { backgroundColor: colors.separator }]} />
-                </Pressable>
-              ) : (
-                <View style={styles.grabberBox}>
-                  <View style={[styles.grabber, { backgroundColor: colors.separator }]} />
+    <Modal visible={up} transparent animationType="fade" onRequestClose={dismiss} statusBarTranslucent>
+      {/* A window of its own, so what a finger drags in it needs a gesture root of its own. */}
+      <GestureHandlerRootView style={styles.root}>
+        {/* The sheet is not beside its opener's controls, so their reach group caps nothing here. */}
+        <ReachReset>
+          <KeyboardAvoidingView style={styles.fill} behavior={KEYBOARD_ROOM}>
+            <Animated.View style={[styles.scrim, { backgroundColor: colors.scrim }, dim]}>
+              <Pressable style={styles.fill} onPress={onScrim} accessibilityRole="button" accessibilityLabel={t('social.close')} />
+            </Animated.View>
+            <GestureDetector gesture={drag}>
+              <Animated.View
+                testID={testID}
+                // On its way out it takes no more presses.
+                pointerEvents={visible ? 'auto' : 'none'}
+                accessibilityViewIsModal
+                onAccessibilityEscape={dismiss}
+                onLayout={(e) => {
+                  const { x, y, width, height } = e.nativeEvent.layout;
+                  laidOut.current = { x, y, width };
+                  setMeasured(height);
+                }}
+                style={[
+                  styles.sheet,
+                  {
+                    // The floating chrome's neutral grey, with its line of light along the top, as the website's sheets.
+                    backgroundColor: colors.panel,
+                    borderTopColor: colors.glassRim,
+                    ...(tallest !== undefined ? { height: tallest } : { maxHeight: cap }),
+                    paddingBottom: insets.bottom + spacing.md + hidden,
+                  },
+                  stands,
+                ]}
+              >
+                {/* The handle: the sheet can always be dragged from the grabber and header. */}
+                <View onLayout={(e) => handle.set(e.nativeEvent.layout.height)}>
+                  {stops.length > 1 ? (
+                    // With detents, the grabber is a control: a tap moves to the next one.
+                    <Pressable
+                      onPress={cycle}
+                      style={({ pressed }) => [styles.grabberBox, pressed && heldDim]}
+                      hitSlop={GRABBER_SLOP}
+                      accessibilityRole="button"
+                      accessibilityLabel={t(growing ? 'sheet.expand' : 'sheet.collapse')}
+                      testID={testID ? `${testID}-grabber` : undefined}
+                    >
+                      <View style={[styles.grabber, { backgroundColor: colors.separator }]} />
+                    </Pressable>
+                  ) : (
+                    <View style={styles.grabberBox}>
+                      <View style={[styles.grabber, { backgroundColor: colors.separator }]} />
+                    </View>
+                  )}
+                  <SheetHeader
+                    title={title}
+                    titleLanguage={titleLanguage}
+                    icon={icon}
+                    titleEnd={titleEnd}
+                    onBack={onBack}
+                    dismissible={dismissible}
+                    onDismiss={dismiss}
+                  />
                 </View>
-              )}
-              <SheetHeader
-                title={title}
-                titleLanguage={titleLanguage}
-                icon={icon}
-                titleEnd={titleEnd}
-                onBack={onBack}
-                dismissible={dismissible}
-                onDismiss={() => dismiss()}
-              />
-            </View>
-            <SheetScrollContext.Provider value={bridge}>
-              <View style={[styles.content, contentStyle]}>
-                <InSheet>{children}</InSheet>
-              </View>
-            </SheetScrollContext.Provider>
-          </Animated.View>
-        </KeyboardAvoidingView>
-      </ReachReset>
+                <SheetScrollContext.Provider value={bridge}>
+                  <View style={[styles.content, contentStyle]}>
+                    <InSheet>{children}</InSheet>
+                  </View>
+                </SheetScrollContext.Provider>
+              </Animated.View>
+            </GestureDetector>
+          </KeyboardAvoidingView>
+        </ReachReset>
+      </GestureHandlerRootView>
     </Modal>
   );
 }
 
 const styles = StyleSheet.create({
+  root: { flex: 1 },
   fill: { flex: 1, justifyContent: 'flex-end' },
   scrim: StyleSheet.absoluteFill,
   sheet: {

@@ -21,16 +21,17 @@ export function screenSize(width = 390, height = 844): () => void {
   };
 }
 
-/** One finger down at `from`, moved by `by` in `steps`, and lifted; `lift: false` leaves it on the screen, and the answer lifts it. */
+/** One finger down at `from`, held for `hold`, moved by `by` in `steps` `pace` milliseconds apart, and lifted; `lift: false` leaves it on the screen, and the answer lifts it. */
 export async function drag(
   target: Element,
   by: At,
-  { from = [100, 100], flick = false, steps = 6, lift = true }: { from?: At; flick?: boolean; steps?: number; lift?: boolean } = {},
+  { from = [100, 100], hold = 0, flick = false, steps = 6, pace = 4, lift = true }: { from?: At; hold?: number; flick?: boolean; steps?: number; pace?: number; lift?: boolean } = {},
 ): Promise<() => void> {
   const at = (k: number) => ({ clientX: from[0] + by[0] * k, clientY: from[1] + by[1] * k });
   fireEvent.mouseDown(target, at(0));
+  if (hold > 0) await act(() => wait(hold));
   for (let i = 1; i <= steps; i += 1) {
-    await wait(4);
+    await wait(pace);
     fireEvent.mouseMove(target, at(i / steps));
   }
   if (!flick) await wait(REST_MS);

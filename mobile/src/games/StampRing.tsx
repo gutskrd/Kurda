@@ -1,6 +1,9 @@
 import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { Animated, PanResponder, ScrollView, StyleSheet, View, type AccessibilityActionEvent, type ViewStyle } from 'react-native';
+import { ScrollView, StyleSheet, View, type AccessibilityActionEvent } from 'react-native';
+import { Gesture, GestureDetector } from 'react-native-gesture-handler';
+import Animated, { cancelAnimation, useAnimatedReaction, useAnimatedStyle, useDerivedValue, useSharedValue, withSpring, type SharedValue } from 'react-native-reanimated';
 import { SvgXml } from 'react-native-svg';
+import { scheduleOnRN, scheduleOnUI } from 'react-native-worklets';
 import {
   PAGE,
   ringCatches,
@@ -17,11 +20,13 @@ import {
 } from '@kurda/shared';
 import { haptic } from '../feedback/haptics';
 import { MIN_TOUCH_TARGET, reachRoom } from '../a11y/a11y';
-import { useReducedMotion } from '../a11y/useReducedMotion';
 import { useI18n } from '../i18n/I18nContext';
 import { useTheme } from '../theme/ThemeProvider';
+import { DRAG_SLOP } from '../theme/motion';
 import { Pressable, ReachGroup } from '../theme/Pressable';
+import { letGo } from '../theme/settle';
 import { layout, radii } from '../theme/tokens';
+import { useSteady } from '../theme/useSteady';
 import { useStampSize } from './GameStamp';
 
 /** One card on the ring, its words already in the reader's language. */
@@ -44,6 +49,8 @@ const RING_GAP = 28;
 const RING_DEPTH = 3.4;
 /** How far a finger travels to turn the ring by one stamp, in stamp widths. */
 const DRAG_STAMP = 0.9;
+/** How far past either end of an arc it gives under a finger. */
+const END_GIVE = 0.3;
 /** How far side stamps fade at their most turned, into a dark page and a light one. */
 const FADE = { dark: 0.62, light: 0.4 } as const;
 /** The spring that settles the ring on a stamp: quick, and damped so it never swings back. */
@@ -53,10 +60,6 @@ const SPRING = { stiffness: 170, damping: 26, mass: 1 } as const;
  * about a seventh of a second and lands without swinging back, which would show the other side again.
  */
 const FLIP_SPRING = { stiffness: 120, damping: 22, mass: 1 } as const;
-/** Points sampled across one turn for the drum's curves; enough that no step between them shows. */
-const SAMPLES = 48;
-/** Keeps the turned position positive before it is wrapped, which every platform wraps alike. */
-const WINDINGS = 1000;
 /** Space between the covers in the row under the ring; each one reaches half of it. */
 const INDEX_GAP = 4;
 /** A cover's size in the row, and the smallest it gives way to before the row scrolls instead of breaking in two. */
@@ -75,11 +78,9 @@ const STAGE_PAD = 16;
  * each one comes to the front; pressing a side card brings it round, pressing the front one turns it over, and the row
  * of covers under it goes straight to any card.
  *
- * Every stamp's place follows one animated position through curves sampled from the shared maths, so a turn runs on
- * the native thread. The curves are built once for the ring's shape and kept across renders, so a page that re-renders
- * as another stamp reaches the front never re-attaches a moving stamp. Native views keep no shared depth, so each stamp
- * carries its own perspective, shows its face or its back by which way it is turned, and the stamps nearest the front
- * are drawn last. A touch on a turning ring catches it, as a scrolling list is caught. For a screen reader the ring is
+ * Every stamp's place follows one position through the shared maths, on the phone's own engine, so the ring stays under
+ * the finger while the app is busy. Native views keep no shared depth, so each stamp carries its own perspective, shows
+ * its face or its back by which way it is turned, and the stamps nearest the front are drawn last. A touch on a turning ring catches it, as a scrolling list is caught. For a screen reader the ring is
  * one adjustable control: swiping up or down turns it, and the front card's hint is its hint.
  */
 export function StampRing<T extends RingItem>({
@@ -123,14 +124,12 @@ export function StampRing<T extends RingItem>({
 }): React.JSX.Element {
   const { t } = useI18n();
   const { scheme, colors } = useTheme();
-  const reduceMotion = useReducedMotion();
   const count = items.length;
   const stamp = useStampSize(width, true);
   const height = stamp.height;
   const radius = ringRadius(width, RING_GAP, count);
   const depth = Math.round(width * RING_DEPTH);
   const sign = rtl ? -1 : 1;
-  const loops = ringLoops(count);
   // The covers keep to one line between the gutters: smaller first, and scrolling only past their smallest.
   const indexRoom = stageWidth - (layout.gutter + INDEX_PAD) * 2;
   const dot = Math.max(DOT_MIN, Math.min(DOT, Math.floor((indexRoom - INDEX_GAP * (count - 1)) / count)));
@@ -139,154 +138,129 @@ export function StampRing<T extends RingItem>({
   const fade = FADE[scheme];
   const [flipped, setFlipped] = useState(false);
 
-  const position = useRef(new Animated.Value(front)).current;
-  const flip = useRef(new Animated.Value(0)).current;
-  // Which stamp turns over with `flip`: 1 for the front one, 0 for the rest, set as the front changes so no curve is rebuilt.
-  const turning = useMemo(() => Array.from({ length: count }, () => new Animated.Value(0)), [count]);
-  // Where the ring stands and which stamp was last in front, read by the gestures between frames.
-  const at = useRef(front);
+  const position = useSharedValue(front);
+  const flip = useSharedValue(0);
+  /** The stamp in front, which is the one that turns over with `flip`. */
+  const facing = useSharedValue(front);
+  /** The stamp a spring is taking the ring to; none while it stands or a finger has it. */
+  const heading = useSharedValue<number | null>(null);
+  const from = useSharedValue(front);
+  const movedAt = useSharedValue(0);
+  const caught = useSharedValue(false);
+  // The front the page was last told of.
   const shown = useRef(front);
-  // Which spring is running and where it is taking the ring: a touch on a ring still seen turning catches it.
-  const spin = useRef({ id: 0, running: false, target: front });
-  const latest = useRef({ count, onFront, turning });
-  latest.current = { count, onFront, turning };
 
-  /** Puts `index` in front for the hinge: a stamp leaving the front lies face up at once, and the new one starts so. */
-  const markFront = (index: number): void => {
-    flip.stopAnimation();
-    flip.setValue(0);
-    latest.current.turning.forEach((value, i) => value.setValue(i === index ? 1 : 0));
-  };
-
-  // Every change of the position is followed here: the front stamp, a tick for the hand, and the page told.
-  useEffect(() => {
-    const id = position.addListener(({ value }) => {
-      at.current = value;
-      const next = ringFront(value, latest.current.count);
-      if (next === shown.current) return;
-      shown.current = next;
-      markFront(next);
-      setFlipped(false);
-      haptic('select');
-      latest.current.onFront(next);
-    });
-    return () => position.removeListener(id);
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- markFront reads the latest ring through refs
-  }, [position]);
+  // Another stamp in front: a tick for the hand, and the page told.
+  const arrive = useSteady((index: number) => {
+    shown.current = index;
+    setFlipped(false);
+    haptic('select');
+    onFront(index);
+  });
+  useAnimatedReaction(
+    () => ringFront(position.get(), count),
+    (index) => {
+      if (index === facing.get()) return;
+      facing.set(index);
+      // The stamp leaving the front lies face up at once, and the new one starts so.
+      cancelAnimation(flip);
+      flip.set(0);
+      scheduleOnRN(arrive, index);
+    },
+  );
 
   // The ring is laid out again whenever its stamps change, standing still on the page's front stamp: a list that grows
-  // as the learning games arrive never turns the ring by itself, and no tick is felt for it. It runs before the frame is
-  // drawn, so the old front is never shown for a frame.
+  // as the learning games arrive never turns the ring by itself, and no tick is felt for it.
   useLayoutEffect(() => {
-    position.stopAnimation();
-    spin.current.running = false;
     shown.current = front;
-    at.current = front;
-    position.setValue(front);
-    markFront(front);
+    scheduleOnUI(() => {
+      'worklet';
+      cancelAnimation(position);
+      cancelAnimation(flip);
+      heading.set(null);
+      facing.set(front);
+      flip.set(0);
+      position.set(front);
+    });
     // eslint-disable-next-line react-hooks/exhaustive-deps -- laid out on the front of the moment; a later front is a turn, handled below
   }, [count, position]);
 
-  /** Springs the ring to `target`, at `velocity` stamps a second; a jump where motion is off. */
-  const settle = (target: number, velocity = 0): void => {
-    const done = (): void => {
-      // A closed ring is brought back into one turn, which looks the same and keeps the numbers small.
-      if (loops) position.setValue(ringWrap(target, count));
-    };
-    if (reduceMotion) {
-      position.setValue(target);
-      done();
-      return;
-    }
-    const id = ++spin.current.id;
-    spin.current.running = true;
-    spin.current.target = target;
-    Animated.spring(position, {
-      toValue: target,
-      velocity,
-      ...SPRING,
-      restDisplacementThreshold: 0.001,
-      restSpeedThreshold: 0.001,
-      useNativeDriver: true,
-    }).start(({ finished }) => {
-      // A spring stopped by the next one reports after that one has started, so only the latest clears the flag.
-      if (spin.current.id === id) spin.current.running = false;
-      if (finished) done();
-    });
-  };
+  /** Springs the ring to `target`, starting at `velocity` stamps a second. */
+  const go = useCallback(
+    (target: number, velocity = 0): void => {
+      'worklet';
+      heading.set(target);
+      position.set(
+        withSpring(target, { ...SPRING, velocity }, (finished) => {
+          'worklet';
+          if (!finished) return;
+          heading.set(null);
+          // A closed ring is brought back into one turn, which looks the same and keeps the numbers small.
+          if (ringLoops(count)) position.set(ringWrap(target, count));
+        }),
+      );
+    },
+    [heading, position, count],
+  );
 
   // A front the page chose itself turns the ring to it; one the ring reported is where it already is. It is checked in the
   // same commit as the layout, so a press that lands before the next frame is not undone by a front already met.
   useLayoutEffect(() => {
-    if (front !== shown.current) settle(ringTowards(at.current, front, count));
+    if (front !== shown.current) go(ringTowards(position.get(), front, count));
     // eslint-disable-next-line react-hooks/exhaustive-deps -- a turn follows the front alone
   }, [front]);
 
   // The stamp turns over on its own hinge, and back when another comes round.
   useEffect(() => {
-    if (reduceMotion) flip.setValue(flipped ? 1 : 0);
-    else Animated.spring(flip, { toValue: flipped ? 1 : 0, ...FLIP_SPRING, useNativeDriver: true }).start();
-  }, [flipped, flip, reduceMotion]);
+    flip.set(withSpring(flipped ? 1 : 0, FLIP_SPRING));
+  }, [flipped, flip]);
 
   const bring = (index: number): void => {
     setFlipped(false);
-    settle(ringTowards(at.current, index, count));
+    go(ringTowards(position.get(), index, count));
   };
   const turn = (by: number): void => {
-    const from = Math.round(at.current);
-    bring(ringWrap(loops ? from + by : Math.max(0, Math.min(count - 1, from + by)), count));
+    const now = heading.get() ?? Math.round(position.get());
+    bring(ringWrap(now + by, count));
   };
 
   // A sideways swipe turns the ring and leaves upright ones to the page; a flick carries on and settles.
   const stampPx = width * DRAG_STAMP;
-  const grabbed = useRef(0);
+  const lieFlat = useSteady(() => setFlipped(false));
   const drag = useMemo(
     () =>
-      PanResponder.create({
-        // A touch on a ring still seen turning catches it, before the stamp under the finger takes it as a press; once
-        // the ring is still to the eye, the touch is the stamp's, while the spring finishes its last hair unseen.
-        onStartShouldSetPanResponderCapture: () => spin.current.running && ringCatches(at.current, spin.current.target),
-        onMoveShouldSetPanResponder: (_, g) => count > 1 && Math.abs(g.dx) > 8 && Math.abs(g.dx) > Math.abs(g.dy) * 1.2,
-        onPanResponderGrant: () => {
-          spin.current.running = false;
-          position.stopAnimation((value) => (grabbed.current = value));
-          setFlipped(false);
-        },
-        onPanResponderMove: (_, g) => {
-          const to = grabbed.current - (g.dx / stampPx) * sign;
+      Gesture.Pan()
+        .enabled(count > 1)
+        .activeOffsetX([-DRAG_SLOP, DRAG_SLOP])
+        .failOffsetY([-DRAG_SLOP, DRAG_SLOP])
+        .onBegin(() => {
+          // A touch on a ring still seen turning catches it and is not a press on a stamp; once the ring is still to the
+          // eye, the touch is the stamp's, while the spring finishes its last hair unseen.
+          caught.set(ringCatches(position.get(), heading.get()));
+          if (caught.get()) cancelAnimation(position);
+        })
+        .onStart((e) => {
+          cancelAnimation(position);
+          heading.set(null);
+          from.set(position.get() + (e.translationX / stampPx) * sign);
+          scheduleOnRN(lieFlat);
+        })
+        .onUpdate((e) => {
+          const to = from.get() - (e.translationX / stampPx) * sign;
           // An arc gives a little past its ends and no further, so it is felt to stop.
           const held = Math.max(0, Math.min(count - 1, to));
-          position.setValue(loops ? to : held + (to - held) * 0.3);
-        },
-        onPanResponderRelease: (_, g) => {
-          const velocity = -((g.vx * 1000) / stampPx) * sign;
-          settle(ringSettle(at.current, velocity, count), velocity);
-        },
-        onPanResponderTerminate: () => settle(ringSettle(at.current, 0, count)),
-        onPanResponderTerminationRequest: () => false,
-      }),
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- rebuilt with the ring's shape; settle reads the same
-    [count, stampPx, sign, loops, position],
+          position.set(ringLoops(count) ? to : held + (to - held) * END_GIVE);
+          movedAt.set(Date.now());
+        })
+        .onEnd((e) => {
+          const velocity = -(letGo(e.velocityX, movedAt.get()) / stampPx) * sign;
+          go(ringSettle(position.get(), velocity, count), velocity);
+        })
+        .onFinalize((_, turned) => {
+          if (!turned && caught.get()) go(ringSettle(position.get(), 0, count));
+        }),
+    [caught, count, from, go, heading, lieFlat, movedAt, position, sign, stampPx],
   );
-
-  // The drum's curves for one stamp's offset: where it stands across, how near, how turned and how faded.
-  const curves = useMemo(() => {
-    const span = loops ? count / 2 : count;
-    const inputRange: number[] = [];
-    for (let k = 0; k <= SAMPLES; k++) inputRange.push(-span + (2 * span * k) / SAMPLES);
-    const placed = inputRange.map((offset) => ringPlace(offset, count));
-    const near = placed.map((p) => depth / (depth - p.depth * radius));
-    return {
-      inputRange,
-      across: placed.map((p, k) => p.across * radius * near[k]! * sign),
-      near,
-      angle: placed.map((p) => `${p.angle * sign}deg`),
-      // Whether the face is towards the reader: a stamp turned past a quarter is not drawn, and only the front one has a back.
-      facing: placed.map((p) => (p.shown && Math.abs(p.angle) < 90 ? 1 : 0)),
-      // How deep the veil of the page's colour lies over a stamp turning away; the stamp itself stays opaque.
-      veil: placed.map((p) => p.shade * fade),
-    };
-  }, [loops, count, depth, radius, sign, fade]);
 
   // The back of a stamp: the same perforated paper in the page's dark slate, a step above it by night. Only the front
   // card is drawn with one, so turning the ring draws no backs nobody sees.
@@ -304,34 +278,8 @@ export function StampRing<T extends RingItem>({
   const drawFace = useCallback((item: RingItem, state: RingFace) => drawn.current.face(item as T, state), []);
   const drawBack = useCallback((item: RingItem, ink: string) => drawn.current.backOf(item as T, ink), []);
 
-  // Each stamp's moving parts, made once for the ring's shape: its place on the drum from the one position, and its own
-  // hinge, which turns only while it is the front stamp.
-  const parts = useMemo(
-    () =>
-      turning.map((mine, i) => {
-        // How far round the stamp stands, in stamps from the front: wrapped on a closed ring.
-        const offset = loops
-          ? Animated.add(Animated.modulo(Animated.add(Animated.multiply(position, -1), i + count / 2 + count * WINDINGS), count), -count / 2)
-          : Animated.add(Animated.multiply(position, -1), i);
-        const curve = (outputRange: number[] | string[]) => offset.interpolate({ inputRange: curves.inputRange, outputRange, extrapolate: 'clamp' });
-        const turned = Animated.multiply(flip, mine);
-        // The face shows until the stamp is half over, then the back.
-        const faceUp = turned.interpolate({ inputRange: [0, 0.5, 0.501, 1], outputRange: [1, 1, 0, 0] });
-        return {
-          transform: [
-            { perspective: depth },
-            { translateX: curve(curves.across) },
-            { scale: curve(curves.near) },
-            { rotateY: curve(curves.angle) },
-            { rotateY: turned.interpolate({ inputRange: [0, 1], outputRange: ['0deg', `${180 * sign}deg`] }) },
-          ],
-          face: Animated.multiply(curve(curves.facing), faceUp),
-          veil: curve(curves.veil),
-          back: Animated.multiply(mine, Animated.add(1, Animated.multiply(faceUp, -1))),
-        };
-      }),
-    [turning, loops, count, position, curves, flip, depth, sign],
-  );
+  // What a stamp needs to know of the ring to find its own place on it.
+  const drum = useMemo<Drum>(() => ({ position, flip, facing, count, depth, radius, sign, fade }), [position, flip, facing, count, depth, radius, sign, fade]);
   const stageHeight = height + STAGE_PAD * 2;
   const current = items[front];
   const place = (i: number): string => t('games.ring.place', { n: i + 1, total: count });
@@ -344,7 +292,11 @@ export function StampRing<T extends RingItem>({
     setFlipped((was) => !was);
   };
   const press = useRef((_index: number): void => undefined);
-  press.current = (index) => (index === front ? turnOver() : bring(index));
+  press.current = (index) => {
+    if (caught.get()) return;
+    if (index === front) turnOver();
+    else bring(index);
+  };
   const pressCard = useCallback((index: number) => press.current(index), []);
 
   const onAction = (e: AccessibilityActionEvent): void => {
@@ -369,40 +321,41 @@ export function StampRing<T extends RingItem>({
 
   return (
     <View style={styles.ring}>
-      <View
-        {...drag.panHandlers}
-        accessible
-        accessibilityRole="adjustable"
-        accessibilityLabel={label}
-        accessibilityValue={current ? { text: `${place(front)}: ${current.name}` } : undefined}
-        accessibilityHint={current?.hint}
-        accessibilityActions={[{ name: 'increment' }, { name: 'decrement' }, { name: 'activate' }]}
-        onAccessibilityAction={onAction}
-        testID={testID}
-        style={[styles.stage, { width: stageWidth, height: stageHeight }]}
-      >
-        {items.map((item, i) => (
-          <RingCard
-            key={item.key}
-            item={item}
-            parts={parts[i]!}
-            width={width}
-            height={height}
-            left={(stageWidth - width) / 2}
-            top={STAGE_PAD}
-            // The stamps nearest the front are drawn over those further round.
-            layer={100 - Math.round(Math.abs(ringOffset(i, front, count)) * 2)}
-            isFront={i === front}
-            moving={moving}
-            back={back}
-            veilColour={colors.background}
-            index={i}
-            onPress={pressCard}
-            drawFace={drawFace}
-            drawBack={drawBack}
-          />
-        ))}
-      </View>
+      <GestureDetector gesture={drag}>
+        <View
+          accessible
+          accessibilityRole="adjustable"
+          accessibilityLabel={label}
+          accessibilityValue={current ? { text: `${place(front)}: ${current.name}` } : undefined}
+          accessibilityHint={current?.hint}
+          accessibilityActions={[{ name: 'increment' }, { name: 'decrement' }, { name: 'activate' }]}
+          onAccessibilityAction={onAction}
+          testID={testID}
+          style={[styles.stage, { width: stageWidth, height: stageHeight }]}
+        >
+          {items.map((item, i) => (
+            <RingCard
+              key={item.key}
+              item={item}
+              drum={drum}
+              width={width}
+              height={height}
+              left={(stageWidth - width) / 2}
+              top={STAGE_PAD}
+              // The stamps nearest the front are drawn over those further round.
+              layer={100 - Math.round(Math.abs(ringOffset(i, front, count)) * 2)}
+              isFront={i === front}
+              moving={moving}
+              back={back}
+              veilColour={colors.background}
+              index={i}
+              onPress={pressCard}
+              drawFace={drawFace}
+              drawBack={drawBack}
+            />
+          ))}
+        </View>
+      </GestureDetector>
 
       {children}
 
@@ -430,22 +383,29 @@ export function StampRing<T extends RingItem>({
   );
 }
 
-/** A card's moving parts, kept for as long as the ring keeps its shape. */
-interface CardParts {
-  transform: Animated.WithAnimatedValue<ViewStyle['transform']>;
-  face: Animated.AnimatedNode;
-  veil: Animated.AnimatedNode;
-  back: Animated.AnimatedNode;
+/** The ring as each of its cards sees it: where it stands and how far its front stamp is turned over, and its shape. */
+interface Drum {
+  position: SharedValue<number>;
+  flip: SharedValue<number>;
+  facing: SharedValue<number>;
+  count: number;
+  /** How far the reader stands from it. */
+  depth: number;
+  radius: number;
+  /** 1 on a page read from the left, -1 on one read from the right. */
+  sign: 1 | -1;
+  /** How deep the page's colour lies over a stamp turned fully away. */
+  fade: number;
 }
 
 /**
- * One card on the drum. Its moving parts come in made, so a render (another card reaching the front) changes only its
- * layer and whether it has a back; the native thread keeps turning it meanwhile.
+ * One card on the drum, which finds its own place from where the ring stands. A render (another card reaching the front)
+ * changes only its layer and whether it has a back; the phone's engine keeps turning it meanwhile.
  */
 const RingCard = memo(function RingCard({
   item,
   index,
-  parts,
+  drum,
   width,
   height,
   left,
@@ -461,7 +421,7 @@ const RingCard = memo(function RingCard({
 }: {
   item: RingItem;
   index: number;
-  parts: CardParts;
+  drum: Drum;
   width: number;
   height: number;
   left: number;
@@ -475,15 +435,38 @@ const RingCard = memo(function RingCard({
   drawFace: (item: RingItem, state: RingFace) => ReactNode;
   drawBack: (item: RingItem, ink: string) => ReactNode;
 }): React.JSX.Element {
+  const { position, flip, facing, count, depth, radius, sign, fade } = drum;
+  const place = useDerivedValue(() => ringPlace(ringOffset(index, position.get(), count), count));
+  /** How far this stamp is turned over on its own hinge: only the front one ever is. */
+  const over = useDerivedValue(() => (facing.get() === index ? flip.get() : 0));
+  const stands = useAnimatedStyle(() => {
+    const at = place.get();
+    // Nearer is larger, seen from the reader's place.
+    const near = depth / (depth - at.depth * radius);
+    return {
+      transform: [
+        { perspective: depth },
+        { translateX: at.across * radius * near * sign },
+        { scale: near },
+        { rotateY: `${at.angle * sign}deg` },
+        { rotateY: `${over.get() * 180 * sign}deg` },
+      ],
+    };
+  });
+  // A stamp turned past a quarter shows no face, and one turning over shows it until half way.
+  const faceUp = useAnimatedStyle(() => ({ opacity: place.get().shown && Math.abs(place.get().angle) < 90 && over.get() <= 0.5 ? 1 : 0 }));
+  // The veil of the page's colour over a stamp turning away; the stamp itself stays opaque.
+  const veiled = useAnimatedStyle(() => ({ opacity: place.get().shade * fade }));
+  const backUp = useAnimatedStyle(() => ({ opacity: over.get() > 0.5 ? 1 : 0 }));
   return (
-    <Animated.View style={[styles.card, { width, height, left, top, zIndex: layer, transform: parts.transform }]}>
-      <Animated.View style={[StyleSheet.absoluteFill, { opacity: parts.face }]}>
+    <Animated.View style={[styles.card, { width, height, left, top, zIndex: layer }, stands]}>
+      <Animated.View style={[StyleSheet.absoluteFill, faceUp]}>
         {drawFace(item, { front: isFront, moving: moving && isFront })}
-        <Animated.View pointerEvents="none" style={[styles.veil, { backgroundColor: veilColour, opacity: parts.veil }]} />
+        <Animated.View pointerEvents="none" style={[styles.veil, { backgroundColor: veilColour }, veiled]} />
       </Animated.View>
       {/* Only the front card has a back, drawn mirrored so it reads the right way round once the card is over. */}
       {isFront ? (
-        <Animated.View style={[StyleSheet.absoluteFill, styles.back, { opacity: parts.back }]}>
+        <Animated.View style={[StyleSheet.absoluteFill, styles.back, backUp]}>
           <SvgXml xml={back.xml} width={width} height={height} style={StyleSheet.absoluteFill} />
           <View style={[styles.backWords, { padding: Math.round(width * 0.13) }]}>{drawBack(item, back.ink)}</View>
         </Animated.View>

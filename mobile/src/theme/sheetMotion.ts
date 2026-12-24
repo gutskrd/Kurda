@@ -28,7 +28,7 @@ export function restingOffsets(heights: readonly number[]): number[] {
   return heights.map((h) => tallest - h).reverse();
 }
 
-interface SheetLimits {
+export interface SheetLimits {
   /** The offsets the sheet rests at. */
   stops: readonly number[];
   /** The sheet's whole height. */
@@ -42,6 +42,7 @@ interface SheetLimits {
  * highest and lowest resting places, rubber-banded above the highest, and below the lowest only when it may not close.
  */
 export function dragOffset(from: number, dy: number, { stops, height, dismissible }: SheetLimits): number {
+  'worklet';
   const top = Math.min(...stops);
   const bottom = Math.max(...stops);
   const y = from + dy;
@@ -55,6 +56,7 @@ export function dragOffset(from: number, dy: number, { stops, height, dismissibl
  * carry it past half of what shows at its lowest height, otherwise the resting place nearest the flick's end.
  */
 export function settleSheet(y: number, velocity: number, { stops, height, dismissible }: SheetLimits): number | 'close' {
+  'worklet';
   const lowest = Math.max(...stops);
   if (dismissible && shouldDismiss(y - lowest, velocity, height - lowest)) return 'close';
   return snapTarget(y, velocity, stops);
@@ -66,6 +68,7 @@ export function settleSheet(y: number, velocity: number, { stops, height, dismis
  * bounceless spring keeps settling for most of a second after it looks done, leaving the page behind untouchable.
  */
 export function leaveMs(distance: number, velocity: number, base: number, least: number): number {
+  'worklet';
   if (!(distance > 0)) return least;
   if (!(velocity > 0)) return base;
   return Math.round(Math.min(base, Math.max(least, (distance / velocity) * 1000)));
