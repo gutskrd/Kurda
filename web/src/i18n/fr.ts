@@ -6292,4 +6292,5 @@ export const fr: Catalogue = {
   'garden.keepsake.circle': 'Gagné en le construisant avec ton cercle.',
   'notify.togetherBuilt.title': 'Construit ensemble',
   'notify.togetherBuilt.body': 'Ce que votre cercle construisait est terminé. Il ne manque plus que dans ton jardin.',
+  'garden.step.save': 'Garde tes gemmes pour de nouvelles terres : {have} sur {need}.',
 };

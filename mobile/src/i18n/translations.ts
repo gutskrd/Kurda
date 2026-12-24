@@ -5815,7 +5815,8 @@ export type TranslationKey =
   | 'composer.wait.failed'
   | 'shop.giftAsk'
   | 'shop.giftAsk.body'
-  | 'press.why.friendFirst';
+  | 'press.why.friendFirst'
+  | 'garden.step.save';
 
 /** One language's strings, every key required, so a missing one is a type error in that language's file. */
 export type Catalog = Record<TranslationKey, string>;

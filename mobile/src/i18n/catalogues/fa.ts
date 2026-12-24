@@ -5788,4 +5788,5 @@ export const fa: Catalog = {
   'shop.giftAsk': '{item} برای {name}؟',
   'shop.giftAsk.body': '{price} {currency}. هدیه‌ای را که فرستادید، نمی‌شود پس گرفت.',
   'press.why.friendFirst': 'اول یک دوست انتخاب کنید',
+  'garden.step.save': 'گوهرهایتان را برای زمین تازه نگه دارید: {have} از {need}.',
 };

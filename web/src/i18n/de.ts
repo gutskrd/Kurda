@@ -6309,4 +6309,5 @@ export const de: Catalogue = {
   'garden.keepsake.circle': 'Verdient, wenn du es mit deinem Kreis baust.',
   'notify.togetherBuilt.title': 'Zusammen gebaut',
   'notify.togetherBuilt.body': 'Was euer Kreis gebaut hat, ist fertig. Es wartet auf deinen Garten.',
+  'garden.step.save': 'Spar deine Edelsteine für neues Land: {have} von {need}.',
 };

@@ -6387,6 +6387,7 @@ export const en = {
   'garden.keepsake.circle': 'Earned by building it with your circle.',
   'notify.togetherBuilt.title': 'You built it together',
   'notify.togetherBuilt.body': 'What your circle was building is finished. It is waiting for your garden.',
+  'garden.step.save': 'Save your gems for new land: {have} of {need}.',
 } as const;
 
 export type MessageKey = keyof typeof en;

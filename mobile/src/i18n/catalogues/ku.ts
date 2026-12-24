@@ -5799,4 +5799,5 @@ export const ku: Catalog = {
   'shop.giftAsk': '{item} ji bo {name}?',
   'shop.giftAsk.body': '{price} {currency}. Diyarî piştî şandinê nayê vegerandin.',
   'press.why.friendFirst': 'Pêşî hevalekî hilbijêre',
+  'garden.step.save': 'Gewherên xwe ji bo erdê nû bihêle: {have} ji {need}.',
 };

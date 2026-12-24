@@ -5800,4 +5800,5 @@ export const fr: Catalog = {
   'shop.giftAsk': '{item} pour {name} ?',
   'shop.giftAsk.body': '{price} {currency}. Un cadeau envoyé ne peut pas être repris.',
   'press.why.friendFirst': 'Choisis d’abord un ami',
+  'garden.step.save': 'Garde tes gemmes pour de nouvelles terres : {have} sur {need}.',
 };

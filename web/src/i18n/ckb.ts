@@ -6307,4 +6307,5 @@ export const ckb: Catalogue = {
   'garden.keepsake.circle': 'بە دروستکردنی لەگەڵ بازنەکەتدا بەدەست دێت.',
   'notify.togetherBuilt.title': 'پێکەوە دروستتان کرد',
   'notify.togetherBuilt.body': 'ئەوەی بازنەکەتان دروستی دەکرد تەواو بوو. چاوەڕێی باخچەکەتە.',
+  'garden.step.save': 'گەوهەرەکانت بۆ زەویی نوێ هەڵبگرە: {have} لە {need}.',
 };

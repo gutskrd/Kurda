@@ -6314,4 +6314,5 @@ export const ku: Catalogue = {
   'garden.keepsake.circle': 'Bi avakirina bi xeleka xwe re tê qezenckirin.',
   'notify.togetherBuilt.title': 'We bi hev re ava kir',
   'notify.togetherBuilt.body': 'Tiştê ku xeleka we ava dikir qediya. Ew li benda baxçeyê te ye.',
+  'garden.step.save': 'Gewherên xwe ji bo erdê nû bihêle: {have} ji {need}.',
 };

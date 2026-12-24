@@ -169,6 +169,7 @@ const STEP_WORDS: Record<Exclude<GardenStep, 'fetch'>, MessageKey> = {
   land: 'garden.step.land',
   plant: 'garden.step.plant',
   raise: 'garden.step.raise',
+  save: 'garden.step.save',
   wait: 'garden.step.wait',
   learn: 'garden.step.learn',
 };
@@ -770,12 +771,16 @@ export function GardenPage(): React.JSX.Element {
   const asleep = garden.woke === false;
   // Before everything can be watered at once, watering is a tap on each plant.
   const stepKey = (s: Exclude<GardenStep, 'fetch'>): MessageKey => (s === 'pour' && !opened('pourAll') ? 'garden.pour.tap' : STEP_WORDS[s]);
-  const stepWords = step === 'fetch' || step === 'gift' || (asleep && (step === 'learn' || step === 'wait')) ? null : stepKey(step);
+  // While the well fills or gems are saved, as when nothing else waits, a lesson is the way on.
+  const leads = step === 'learn' || step === 'wait' || step === 'save';
+  /** The gems held and the gems the next land asks, for the line that says to save them. */
+  const saved = { have: number(garden.gewher), need: number(garden.next?.price ?? 0) };
+  const stepWords = step === 'fetch' || step === 'gift' || (asleep && leads) ? null : stepKey(step);
   const well = garden.well;
   const wellThing = well ? (things.find((x) => x.id === well.id) ?? null) : null;
   const sheetOpen = (thing !== null && !moving) || shop || shed || album || orchard || looks || newroz;
   // Hevalo says the next step even while the well's card would say it, since the card is not in the sheet.
-  const hevaloSays = step === 'fetch' ? (well ? t('garden.step.fetch', { count: number(well.drops) }) : null) : t(stepKey(step));
+  const hevaloSays = step === 'fetch' ? (well ? t('garden.step.fetch', { count: number(well.drops) }) : null) : t(stepKey(step), saved);
   /**
    * A place below the garden tapped: the hut opens the shed, the stall the seed shop, the apple tree Hevalo's goals and
    * the Newroz fire the festival.
@@ -942,8 +947,8 @@ export function GardenPage(): React.JSX.Element {
           )}
           {stepWords && (
             <p className="garden-step">
-              {t(stepWords)}
-              {(step === 'learn' || step === 'wait') && (
+              {t(stepWords, saved)}
+              {leads && (
                 <>
                   {' '}
                   <Link to="/app/learn" className="reach-line">
@@ -1110,7 +1115,7 @@ export function GardenPage(): React.JSX.Element {
           <h2 className="garden-sheet-title">{t('garden.orchard.title')}</h2>
           <Keeper who="hevalo">
             {asleep && <p className="garden-sheet-sub">{t('garden.woke.not')}</p>}
-            {hevaloSays && !(asleep && (step === 'learn' || step === 'wait')) && <p className="garden-sheet-sub">{hevaloSays}</p>}
+            {hevaloSays && !(asleep && leads) && <p className="garden-sheet-sub">{hevaloSays}</p>}
           </Keeper>
           <GardenGoals garden={garden} number={number} />
         </div>

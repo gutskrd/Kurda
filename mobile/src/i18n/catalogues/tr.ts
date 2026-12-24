@@ -5793,4 +5793,5 @@ export const tr: Catalog = {
   'shop.giftAsk': '{name} için {item}?',
   'shop.giftAsk.body': '{price} {currency}. Gönderilen hediye geri alınamaz.',
   'press.why.friendFirst': 'Önce bir arkadaş seç',
+  'garden.step.save': 'Mücevherlerini yeni toprak için biriktir: {have} / {need}.',
 };

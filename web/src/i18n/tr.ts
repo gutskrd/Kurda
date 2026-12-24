@@ -6289,4 +6289,5 @@ export const tr: Catalogue = {
   'garden.keepsake.circle': 'Çemberinle birlikte yaparak kazanılır.',
   'notify.togetherBuilt.title': 'Birlikte yaptınız',
   'notify.togetherBuilt.body': 'Çemberinizin yaptığı şey tamamlandı. Bahçende yerini bekliyor.',
+  'garden.step.save': 'Mücevherlerini yeni toprak için biriktir: {have} / {need}.',
 };

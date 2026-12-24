@@ -6297,4 +6297,5 @@ export const nl: Catalogue = {
   'garden.keepsake.circle': 'Verdiend door het met je kring te bouwen.',
   'notify.togetherBuilt.title': 'Samen gebouwd',
   'notify.togetherBuilt.body': 'Wat jullie kring aan het bouwen was, is klaar. Het wacht op je tuin.',
+  'garden.step.save': 'Bewaar je edelstenen voor nieuwe grond: {have} van {need}.',
 };

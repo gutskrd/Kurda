@@ -5792,4 +5792,5 @@ export const en: Catalog = {
   'shop.giftAsk': '{item} for {name}?',
   'shop.giftAsk.body': '{price} {currency}. A gift can’t be taken back once it’s sent.',
   'press.why.friendFirst': 'Choose a friend first',
+  'garden.step.save': 'Save your gems for new land: {have} of {need}.',
 };

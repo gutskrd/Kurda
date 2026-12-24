@@ -6260,4 +6260,5 @@ export const fa: Catalogue = {
   'garden.keepsake.circle': 'با ساختنش در کنار حلقهٔ خودتان به دست می‌آید.',
   'notify.togetherBuilt.title': 'با هم ساختید',
   'notify.togetherBuilt.body': 'چیزی که حلقهٔ شما می‌ساخت کامل شد و منتظر باغچهٔ شماست.',
+  'garden.step.save': 'گوهرهایتان را برای زمین تازه نگه دارید: {have} از {need}.',
 };

@@ -5807,4 +5807,5 @@ export const de: Catalog = {
   'shop.giftAsk': '{item} für {name}?',
   'shop.giftAsk.body': '{price} {currency}. Ein Geschenk lässt sich nach dem Senden nicht zurücknehmen.',
   'press.why.friendFirst': 'Wähle zuerst einen Freund',
+  'garden.step.save': 'Spar deine Edelsteine für neues Land: {have} von {need}.',
 };

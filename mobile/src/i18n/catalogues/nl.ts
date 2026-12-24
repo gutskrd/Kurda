@@ -5800,4 +5800,5 @@ export const nl: Catalog = {
   'shop.giftAsk': '{item} voor {name}?',
   'shop.giftAsk.body': '{price} {currency}. Een verstuurd cadeau kun je niet terugnemen.',
   'press.why.friendFirst': 'Kies eerst een vriend',
+  'garden.step.save': 'Bewaar je edelstenen voor nieuwe grond: {have} van {need}.',
 };

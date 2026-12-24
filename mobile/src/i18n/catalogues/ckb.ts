@@ -5806,4 +5806,5 @@ export const ckb: Catalog = {
   'shop.giftAsk': '{item} بۆ {name}؟',
   'shop.giftAsk.body': '{price} {currency}. دیاری دوای ناردن ناگەڕێتەوە.',
   'press.why.friendFirst': 'سەرەتا هاوڕێیەک هەڵبژێرە',
+  'garden.step.save': 'گەوهەرەکانت بۆ زەویی نوێ هەڵبگرە: {have} لە {need}.',
 };

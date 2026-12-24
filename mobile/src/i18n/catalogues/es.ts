@@ -5799,4 +5799,5 @@ export const es: Catalog = {
   'shop.giftAsk': '¿{item} para {name}?',
   'shop.giftAsk.body': '{price} {currency}. Un regalo no se puede recuperar una vez enviado.',
   'press.why.friendFirst': 'Elige primero a un amigo',
+  'garden.step.save': 'Guarda tus gemas para tierra nueva: {have} de {need}.',
 };

@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { isCircleWork } from './circle-works.js';
 import {
-  GARDEN_CHEAPEST,
   GARDEN_KEYS,
   GARDEN_KINDS,
   zerForGems,
@@ -26,9 +25,6 @@ import {
   gardenGlimpse,
   gardenNewDay,
   hurryPrice,
-  gardenNextStep,
-  gardenStepThing,
-  gardenTap,
   gardenUse,
   harvestThing,
   isOpen,
@@ -56,6 +52,7 @@ import {
   GARDEN_STEP_MOST,
   wellReadyIn,
 } from './garden.js';
+import { gardenBuys, gardenNextStep, gardenStepThing, gardenTap } from './garden-step.js';
 import { TREE_SPECIES } from './tree.js';
 import { noTileStock } from './garden-tiles.js';
 
@@ -564,15 +561,48 @@ describe('keepsakes and the glimpse', () => {
     const poured = pourGarden(fetched.state, 1, 'patch').state;
     expect(gardenNextStep(view(poured, 0))).toBe('pick');
     const picked = pourGarden(harvestThing(poured, 'patch')!.state, 99).state;
-    expect(gardenNextStep(view(picked, GARDEN_CHEAPEST))).toBe('plant');
-    expect(gardenNextStep(view(picked, GARDEN_CHEAPEST - 1))).toBe('wait');
+    const cheapest = Math.min(...GARDEN_KEYS.map((k) => GARDEN_KINDS[k]).filter((k) => k.currency === 'gewher').map((k) => k.price));
+    expect(gardenNextStep(view(picked, cheapest))).toBe('plant');
+    expect(gardenNextStep(view(picked, cheapest - 1))).toBe('wait');
     expect(gardenNextStep(view(picked, 0, NOW + 240 * MIN))).toBe('fetch');
     expect(gardenNextStep(view({ ...picked, poured: GARDEN_LEVELS[0]!.poured }, GARDEN_LEVELS[0]!.price))).toBe('land');
     const full = garden(
       LANDING_ORDER.filter(([u, v]) => isOpen(u, v, 1)).map(([u, v], i) => thing(`f${i}`, 'bench', u, v)),
       { water: 0 },
     );
-    expect(gardenNextStep(view(full, 500))).toBe('learn');
+    // On a full hill the gems are for the next land: until they reach it the garden says to save them, whatever they could raise.
+    const price = GARDEN_LEVELS[0]!.price;
+    expect(gardenNextStep(view(full, price - 1))).toBe('save');
+    expect(gardenNextStep(view({ ...full, poured: 0 }, price))).toBe('learn');
+    // Nothing is left to buy once a garden has the most of every kind, however many gems it holds.
+    const everything = GARDEN_KEYS.flatMap((k) => Array.from({ length: GARDEN_MOST[k] }, (_, i) => thing(`${k}${i}`, k, null, null)));
+    expect(gardenBuys({ ...view(garden(everything), 5000), days: 30 })).toEqual([]);
+    expect(gardenBuys({ ...view(garden([]), 5000), days: 30 }).length).toBeGreaterThan(15);
+  });
+
+  it('raises only with what the next land does not need', () => {
+    const grown = thing('well', 'well', 0, 0);
+    const bench = LANDING_ORDER.filter(([u, v]) => isOpen(u, v, 1) && (u !== 0 || v !== 0)).map(([u, v], i) => thing(`f${i}`, 'bench', u, v));
+    const s = garden([grown, ...bench]);
+    const at = (gewher: number, now = NOW): MyGarden => ({
+      level: 1,
+      water: 0,
+      poured: 0,
+      things: s.things.map((t) => thingView(s, t, now)),
+      well: { id: 'well', drops: 4, rest: 240, readyIn: 60_000, hurry: 0 },
+      next: nextLevel(s),
+      gewher,
+      zer: 0,
+      zerBuys: false,
+      tiles: [],
+      tileStock: noTileStock(),
+    });
+    const raise = thingView(s, grown, NOW).raise!.gewher;
+    const land = GARDEN_LEVELS[0]!.price;
+    expect(gardenNextStep(at(raise))).toBe('save');
+    expect(gardenNextStep(at(land + raise - 1))).not.toBe('raise');
+    expect(gardenNextStep(at(land + raise))).toBe('raise');
+    expect(gardenStepThing(at(land + raise), 'raise', false)).toBe('well');
   });
 
   it('lets one tap do the obvious thing and points at what the next step is done on', () => {

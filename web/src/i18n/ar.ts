@@ -6265,4 +6265,5 @@ export const ar: Catalogue = {
   'garden.keepsake.circle': 'يُكسب ببنائه مع دائرتك.',
   'notify.togetherBuilt.title': 'بنيتموه معًا',
   'notify.togetherBuilt.body': 'اكتمل ما كانت دائرتكم تبنيه، وهو بانتظار حديقتك.',
+  'garden.step.save': 'احتفظ بجواهرك لأرض جديدة: {have} من {need}.',
 };

@@ -174,6 +174,7 @@ export * from './garden-week.js';
 export * from './garden-visits.js';
 export * from './garden-festival.js';
 export * from './garden-shop.js';
+export * from './garden-step.js';
 export * from './garden-light.js';
 export * from './garden-critters.js';
 export * from './garden-wind.js';

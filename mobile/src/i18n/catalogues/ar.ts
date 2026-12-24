@@ -5788,4 +5788,5 @@ export const ar: Catalog = {
   'shop.giftAsk': '{item} لـ{name}؟',
   'shop.giftAsk.body': '{price} {currency}. لا يمكن استرجاع الهدية بعد إرسالها.',
   'press.why.friendFirst': 'اختر صديقًا أولًا',
+  'garden.step.save': 'احتفظ بجواهرك لأرض جديدة: {have} من {need}.',
 };

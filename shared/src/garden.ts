@@ -352,7 +352,7 @@ export const GARDEN_MOST: Readonly<Record<GardenKey, number>> = Object.fromEntri
 ) as Record<GardenKey, number>;
 
 /** How many of a kind a garden has, standing or in the shed. */
-export const ownedOf = (s: Pick<GardenState, 'things'>, kind: GardenKey): number => s.things.filter((t) => t.kind === kind).length;
+export const ownedOf = (s: { things: ReadonlyArray<{ kind: GardenKey }> }, kind: GardenKey): number => s.things.filter((t) => t.kind === kind).length;
 
 /** Whether a garden may have one more of a kind. */
 export const roomFor = (s: Pick<GardenState, 'things'>, kind: GardenKey): boolean => ownedOf(s, kind) < GARDEN_MOST[kind];
@@ -890,54 +890,6 @@ export interface MyGarden {
   festival?: GardenFestival | null;
   /** with whom each thing a circle built was built, by name; missing from an older server */
   builtWith?: Partial<Record<CircleWorkKey, string[]>>;
-}
-
-/** The one thing most worth doing in a garden now, said in a line under it. */
-export type GardenStep = 'gift' | 'pick' | 'pour' | 'fetch' | 'land' | 'plant' | 'raise' | 'wait' | 'learn';
-
-/** The fewest gems that buy anything. */
-export const GARDEN_CHEAPEST = Math.min(...GARDEN_KEYS.map((k) => GARDEN_KINDS[k]).filter((k) => k.currency === 'gewher').map((k) => k.price));
-
-/**
- * What to do next: choose the gift flower while it waits, pick what waits, pour the water held, fetch from a full well while something drinks, open land once
- * it can be, plant while gems buy something and a square is free, raise a grown harvest thing or the well the gems
- * reach; then wait for the well while something still drinks, and otherwise learn, which brings the gems. Hurrying the
- * well and raising a thing for its looks are the learner's own choices and are never pressed on them.
- */
-export function gardenNextStep(g: MyGarden): GardenStep {
-  const standing = g.things.filter((t) => t.u !== null && t.v !== null);
-  const thirsty = standing.some((t) => t.toward !== null && !t.ready);
-  if (g.gift) return 'gift';
-  if (standing.some((t) => t.ready && t.kind !== 'well')) return 'pick';
-  if (g.water > 0 && thirsty) return 'pour';
-  if (thirsty && g.well?.readyIn === 0) return 'fetch';
-  if (g.next && g.next.dropsLeft === 0 && g.gewher >= g.next.price) return 'land';
-  const squares = (2 * g.level + 1) ** 2;
-  if (g.gewher >= GARDEN_CHEAPEST && standing.length < squares) return 'plant';
-  if (standing.some((t) => t.stage === 2 && t.raise !== null && t.raise.of !== 'look' && g.gewher >= t.raise.gewher)) return 'raise';
-  return thirsty ? 'wait' : 'learn';
-}
-
-/** What one tap on a thing in the learner's own garden does: picks what is ready, fetches a full well, or opens its card. */
-export type GardenTap = 'pick' | 'fetch' | 'open';
-
-export function gardenTap(g: MyGarden, t: GardenThingView): GardenTap {
-  if (t.u === null || t.v === null) return 'open';
-  if (t.kind === 'well') return g.well?.id === t.id && g.well.readyIn === 0 ? 'fetch' : 'open';
-  return t.ready ? 'pick' : 'open';
-}
-
-/**
- * The thing the next step is done on, for the apps to point at: what is ready to pick, the full well, a thirsty plant
- * while watering is still a tap on each plant, or what the gems can raise. Null where the step is a button instead.
- */
-export function gardenStepThing(g: MyGarden, step: GardenStep, tapToPour: boolean): string | null {
-  const standing = g.things.filter((t) => t.u !== null && t.v !== null);
-  if (step === 'pick') return standing.find((t) => t.ready && t.kind !== 'well')?.id ?? null;
-  if (step === 'fetch') return g.well?.id ?? null;
-  if (step === 'pour') return tapToPour ? (standing.find((t) => t.toward !== null && !t.ready)?.id ?? null) : null;
-  if (step === 'raise') return standing.find((t) => t.stage === 2 && t.raise !== null && t.raise.of !== 'look' && g.gewher >= t.raise.gewher)?.id ?? null;
-  return null;
 }
 
 /** A garden as anyone sees it on its owner's profile: what stands where and how it has grown, nothing held. */
