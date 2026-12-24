@@ -177,7 +177,7 @@ describe('Hevalo’s head turned as a whole', () => {
     expect((rigged.match(/data-neck="throat"/g) ?? []).length).toBe(1);
     const bent = [...rigged.matchAll(/<path data-neck="(neck|throat)" d="([^"]+)"/g)].map((m) => bentNeck(m[2]!, yaw, m[1] === 'throat'));
     expect(bent.length).toBe((turned.match(/<path\b/g) ?? []).length);
-    expect(left(fur(rigged.replace(/ data-neck="[a-z]+"/g, '').replace(/d="[^"]+"(?= fill="url\(#hvhevalo-fur\)")/, `d="${bent[2]}"`)), 390, 420)).toBeCloseTo(
+    expect(left(fur(rigged.replace(/ data-neck="[a-z]+"/g, '').replace(/d="[^"]+"(?= fill="url\(#hvhevalo-fur\)")/, `d="${bent[1]}"`)), 390, 420)).toBeCloseTo(
       left(fur(turned), 390, 420),
       1,
     );
