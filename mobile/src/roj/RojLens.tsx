@@ -48,7 +48,7 @@ export function RojLens({
   onSwap: () => void;
   swapLabel: string;
 }): React.JSX.Element {
-  const { at, place, finger, moves } = useCorner({ corner, scale, onCorner });
+  const { at, place, finger, taken, moves } = useCorner({ corner, scale, onCorner });
   const box = smallFrame(scale);
   const cover = coverFrame(scale);
   const live = first ? otherSide(large) : large;
@@ -70,7 +70,7 @@ export function RojLens({
       <LensTouch near={lens.near[live]} onNear={(factor) => lens.zoom(live, factor)} onPoint={point} onTwice={first ? undefined : onSwap} testID="roj-lens-touch" />
       {first ? <First uri={first} at={at} scale={scale} /> : null}
       <GestureDetector gesture={finger}>
-        <Moving.View style={[styles.place, { width: box.width, height: box.height }, place]}>
+        <Moving.View {...taken} style={[styles.place, { width: box.width, height: box.height }, place]}>
           {lens.together || first ? null : (
             <View style={[StyleSheet.absoluteFill, styles.next, { borderRadius: box.borderRadius }]} pointerEvents="none" testID={`roj-next-${otherSide(large)}`}>
               <Icon name={large === 'back' ? 'person' : 'image'} size={box.width * 0.42} color={ON_MEDIA.ink} />

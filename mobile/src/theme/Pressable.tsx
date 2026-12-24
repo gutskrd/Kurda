@@ -255,8 +255,32 @@ export function Pressable({
           )
         : children;
 
-  const press = props.onPress;
-  const onPress = haptic && press ? (e: GestureResponderEvent): void => pressFelt(() => press(e)) : press;
+  /*
+   * A hold is never also a tap. The phone leaves the tap out only while the control still has an `onLongPress` as the
+   * finger lifts, and a hold that changes the screen may just have taken it away.
+   */
+  const held = useRef(false);
+  const { onPress: press, onLongPress: hold } = props;
+  const onPress = press
+    ? (e: GestureResponderEvent): void => {
+        if (held.current) {
+          held.current = false;
+          return;
+        }
+        if (haptic) pressFelt(() => press(e));
+        else press(e);
+      }
+    : press;
+  const onLongPress = hold
+    ? (e: GestureResponderEvent): void => {
+        held.current = true;
+        hold(e);
+      }
+    : hold;
+  const started = (e: GestureResponderEvent): void => {
+    held.current = false;
+    handlers.onPressIn?.(e);
+  };
 
   // The web build's Pressable takes the same delay under its own name.
   const web = Platform.OS === 'web' ? ({ delayPressIn: pressDelay } as Record<string, number>) : null;
@@ -266,7 +290,9 @@ export function Pressable({
       {...web}
       {...props}
       onPress={onPress}
-      {...handlers}
+      onLongPress={onLongPress}
+      onPressIn={started}
+      onPressOut={handlers.onPressOut}
       hitSlop={slop}
       style={typeof style === 'function' ? (state) => style(lit(state)) : style}
       ref={ref}
