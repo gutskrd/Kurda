@@ -15,6 +15,7 @@ import { HeaderHeightContext } from '@react-navigation/elements';
 import type { NativeStackNavigationOptions } from '@react-navigation/native-stack';
 import { act, cleanup, fireEvent, screen } from '@testing-library/react';
 import { renderWithProviders } from '../reports/testing/harness';
+import { useI18n } from '../i18n/I18nContext';
 import { patchReactNativeWeb } from '../reports/testing/rnWebPatches';
 import { testAuth } from '../reports/testing/auth';
 import { backFrom } from './pageBack';
@@ -76,6 +77,21 @@ describe('the bar over a pushed page on an iPhone', () => {
   it('never shows a page’s inner name where the page gives no title', () => {
     show(<Stack><ScreenHeader onBack={backFrom(page)} /></Stack>);
     expect(bar).toMatchObject({ title: '', headerTitle: '' });
+  });
+
+  it('has the phone draw its arrow again when the page turns to a language read from the right', async () => {
+    let choose: (locale: 'ar') => void = () => undefined;
+    function Turning(): React.JSX.Element {
+      choose = useI18n().setLocale;
+      return <ScreenHeader title="Badges" onBack={backFrom(page)} />;
+    }
+    show(<Stack><Turning /></Stack>);
+    // The saved language is read first, and would undo a choice made before it.
+    await act(async () => undefined);
+    setOptions.mockClear();
+    await act(async () => choose('ar'));
+    await vi.waitFor(() => expect(setOptions.mock.calls.map(([o]) => o.headerBackVisible)).toContain(false));
+    await vi.waitFor(() => expect(bar.headerBackVisible).toBeUndefined());
   });
 
   it('puts the app’s own button there when leaving asks first', () => {

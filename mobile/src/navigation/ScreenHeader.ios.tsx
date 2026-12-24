@@ -110,6 +110,7 @@ function SystemHeader({
 
   const hasTrailing = !!trailing;
   const noBack = !onBack;
+  const turning = useTurning(dir.rtl);
   const size = arabicScript ? Math.round(typography.sizes.text * ARABIC.size) : typography.sizes.text;
   useLayoutEffect(() => {
     bar.set(parts, {
@@ -119,7 +120,7 @@ function SystemHeader({
       headerShadowVisible: false,
       headerTintColor: colors.textPrimary,
       headerBackButtonDisplayMode: 'minimal',
-      headerBackVisible: noBack ? false : undefined,
+      headerBackVisible: noBack || turning ? false : undefined,
       // Its name too in the list a long press on the back button shows.
       title: title ?? '',
       headerTitle: titleIsWay ? () => <BarPart slot={parts.title} /> : (title ?? ''),
@@ -127,7 +128,7 @@ function SystemHeader({
       headerLeft: ownBack ? () => <BarPart slot={parts.left} /> : undefined,
       headerRight: hasTrailing ? () => <BarPart slot={parts.right} /> : undefined,
     });
-  }, [bar, title, titleIsWay, ownBack, noBack, hasTrailing, size, colors.textPrimary, parts]);
+  }, [bar, title, titleIsWay, ownBack, noBack, turning, hasTrailing, size, colors.textPrimary, parts]);
   useLayoutEffect(() => () => bar.clear(parts), [bar, parts]);
 
   return (
@@ -138,6 +139,23 @@ function SystemHeader({
       ]}
     />
   );
+}
+
+/** Long enough for the bar to draw itself once without its back button. */
+const TURN_MS = 60;
+
+/**
+ * True for a moment after the reading direction changes under an open page. The phone moves its back button to the other
+ * side but keeps the arrow it drew, so the button is taken out and put back to have it drawn the right way round.
+ */
+function useTurning(rtl: boolean): boolean {
+  const [drawn, setDrawn] = useState(rtl);
+  useEffect(() => {
+    if (drawn === rtl) return;
+    const timer = setTimeout(() => setDrawn(rtl), TURN_MS);
+    return () => clearTimeout(timer);
+  }, [drawn, rtl]);
+  return drawn !== rtl;
 }
 
 /**
