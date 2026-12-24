@@ -1,7 +1,6 @@
 import { useEffect, useEffectEvent, useRef, useState } from 'react';
 import { Animated, Easing, StyleSheet, View } from 'react-native';
 import { Text } from '../theme/Text';
-import type { PlayGame } from '@kurda/shared';
 import { useReducedMotion } from '../a11y/useReducedMotion';
 import { useI18n } from '../i18n/I18nContext';
 import { Avatar } from '../profile/Avatar';
@@ -13,8 +12,8 @@ import { spacing, typography } from '../theme/tokens';
 import { Ticket, TicketBurst, ticketTone } from './Ticket';
 
 /**
- * The invite sheet's tickets (InviteSheet.tsx): each picked friend gets a ticket with their face on the stub in the
- * game's colour, and Send hands them over. A ticket drops in with a turn when picked, lifts while sending, then
+ * The invite sheet's tickets (InviteSheet.tsx): each picked friend gets a ticket with their face on the stub,
+ * and Send hands them over. A ticket drops in with a turn when picked, lifts while sending, then
  * each flies off towards its friend from a small burst; a refusal sets them down with a shake beside the reason.
  * A game posted in a group is one more ticket, with the group's glyph. Under Reduce Motion none of this animates.
  *
@@ -48,12 +47,10 @@ export function flightMs(count: number, reduce: boolean): number {
 }
 
 export function PickedTickets({
-  game,
   holders,
   phase,
   refused,
 }: {
-  game: PlayGame;
   holders: readonly TicketHolder[];
   phase: SendPhase;
   /** Increments on each refused send, to set the tickets down with a shake. */
@@ -80,22 +77,20 @@ export function PickedTickets({
       aria-hidden
     >
       {shown.map((h, i) => (
-        <HolderTicket key={h.id} game={game} holder={h} index={i} phase={phase} enter={!first.has(h.id)} />
+        <HolderTicket key={h.id} holder={h} index={i} phase={phase} enter={!first.has(h.id)} />
       ))}
-      {extra > 0 ? <HolderTicket key="more" game={game} more={extra} index={shown.length} phase={phase} enter={false} /> : null}
+      {extra > 0 ? <HolderTicket key="more" more={extra} index={shown.length} phase={phase} enter={false} /> : null}
     </Animated.View>
   );
 }
 
 function HolderTicket({
-  game,
   holder,
   more,
   index,
   phase,
   enter,
 }: {
-  game: PlayGame;
   holder?: TicketHolder;
   /** The stack at the end of the row: how many more tickets it holds. */
   more?: number;
@@ -165,14 +160,13 @@ function HolderTicket({
     ],
   };
 
-  const tone = ticketTone(colors, game);
+  const tone = ticketTone(colors);
   return (
     <View style={more ? styles.moreSlot : styles.slot}>
       <Animated.View style={writtenOut}>
         <Animated.View style={heldOut}>
           <Animated.View style={handedOver}>
             <Ticket
-              tone={game}
               size="mini"
               stub={
                 more ? (
@@ -194,7 +188,7 @@ function HolderTicket({
           </Animated.View>
         </Animated.View>
       </Animated.View>
-      <TicketBurst fired={burst} colour={tone.face} />
+      <TicketBurst fired={burst} colour={tone.edge} />
     </View>
   );
 }
@@ -203,7 +197,7 @@ function HolderTicket({
  * The moment after Send: the sent tickets fanned out, and what happened in words ("Invite sent to Azad"), which is
  * also what screen readers hear. It pops in, or simply appears under Reduce Motion.
  */
-export function SentFan({ game, holders, text }: { game: PlayGame; holders: readonly TicketHolder[]; text: string }): React.JSX.Element {
+export function SentFan({ holders, text }: { holders: readonly TicketHolder[]; text: string }): React.JSX.Element {
   const { colors } = useTheme();
   const reduce = useReducedMotion();
   const dir = useDirection();
@@ -219,7 +213,7 @@ export function SentFan({ game, holders, text }: { game: PlayGame; holders: read
   const fan = holders.slice(0, SHOWN);
   const side = dir.row === 'row-reverse' ? -1 : 1;
   const middle = (fan.length - 1) / 2;
-  const tone = ticketTone(colors, game);
+  const tone = ticketTone(colors);
   return (
     <View style={styles.sent}>
       <View style={[styles.fan, { width: FANNED + (fan.length - 1) * FAN_STEP }]} accessibilityElementsHidden importantForAccessibility="no-hide-descendants" aria-hidden>
@@ -243,7 +237,6 @@ export function SentFan({ game, holders, text }: { game: PlayGame; holders: read
               ]}
             >
               <Ticket
-                tone={game}
                 size="mini"
                 stub={h.group ? <Icon name="people" size={20} color={tone.ink} /> : <Avatar name={h.name} size={26} photoUrl={h.photoUrl} />}
                 bodyStyle={styles.body}

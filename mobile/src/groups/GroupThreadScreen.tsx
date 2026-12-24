@@ -604,7 +604,7 @@ export function GroupThreadScreen({
   const menu = member
     ? [
         ...(muting ? [muting] : []),
-        ...(role !== 'owner' ? [{ label: t('groups.report'), symbol: 'exclamationmark.bubble', onPress: () => setReporting({ target: { type: 'group' as const, groupId } }) }] : []),
+        ...(role !== 'owner' ? [{ label: t('groups.report'), symbol: 'flag', onPress: () => setReporting({ target: { type: 'group' as const, groupId } }) }] : []),
         { label: t('groups.clear.forMe'), symbol: 'trash', destructive: true, onPress: () => clearChat('me') },
         ...(canModerateGroup(role) ? [{ label: t('groups.clear.forEveryone'), symbol: 'trash', destructive: true, onPress: () => clearChat('everyone') }] : []),
       ]

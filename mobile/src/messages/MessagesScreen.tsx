@@ -311,7 +311,7 @@ export function MessagesScreen({ view, onViewShown }: { view?: string; onViewSho
             ))}
             {/* Friend requests are tickets, as invites to play are: the glyph on the faces' corner. */}
             <View style={[styles.ticketBadge, dir.row === 'row-reverse' ? styles.ticketBadgeLeft : styles.ticketBadgeRight]}>
-              <TicketBadge tone="friend" size={18} ring={colors.surface} />
+              <TicketBadge size={18} ring={colors.surface} />
             </View>
           </View>
           <View style={styles.rowMain}>

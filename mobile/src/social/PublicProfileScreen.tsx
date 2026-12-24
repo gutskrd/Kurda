@@ -251,9 +251,9 @@ export function PublicProfileScreen({ userId, onExit }: { userId: string; onExit
     () => [
       { label: t('profile.share'), symbol: 'square.and.arrow.up', onPress: share },
       // A friendship is ended from here, confirmed first (act), not by a button beside "Message".
-      ...(status === 'friends' ? [{ label: t('friends.removeFriend'), symbol: 'person.badge.minus', destructive: true, onPress: () => act('friends') }] : []),
-      { label: t('moderation.report'), symbol: 'exclamationmark.bubble', onPress: () => setReporting(true) },
-      { label: t('moderation.block'), symbol: 'hand.raised', destructive: true, onPress: block },
+      ...(status === 'friends' ? [{ label: t('friends.removeFriend'), symbol: 'person.badge.minus', onPress: () => act('friends') }] : []),
+      { label: t('moderation.report'), symbol: 'flag', onPress: () => setReporting(true) },
+      { label: t('moderation.block'), symbol: 'nosign', destructive: true, onPress: block },
     ],
     [status, share, act, block, t],
   );

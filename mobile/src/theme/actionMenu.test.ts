@@ -3,7 +3,7 @@ vi.mock('react-native', () => import('../play/testing/native'));
 import { chosenAction, menuActions, orderActions, type SheetAction } from './actionSheet';
 
 const actions: SheetAction[] = [
-  { label: 'Block', destructive: true, symbol: 'hand.raised', onPress: vi.fn() },
+  { label: 'Block', destructive: true, symbol: 'nosign', onPress: vi.fn() },
   { label: 'Share profile', symbol: 'square.and.arrow.up', onPress: vi.fn() },
   { label: 'Report', onPress: vi.fn() },
 ];
@@ -15,7 +15,7 @@ describe('a ⋯ in the system’s own menu', () => {
     expect(menuActions(ordered, 'ios')).toEqual([
       { id: '0', title: 'Share profile', image: 'square.and.arrow.up' },
       { id: '1', title: 'Report' },
-      { id: '2', title: 'Block', attributes: { destructive: true }, image: 'hand.raised' },
+      { id: '2', title: 'Block', attributes: { destructive: true }, image: 'nosign' },
     ]);
   });
 

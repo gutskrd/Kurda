@@ -4,14 +4,15 @@
  */
 import { useCallback, useState } from 'react';
 import { useNavigation } from '@react-navigation/native';
-import { StyleSheet } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import type { TogetherView } from '@kurda/shared';
 import { useAuth } from '../auth/AuthContext';
 import { useI18n } from '../i18n/I18nContext';
 import type { RootNavigation } from '../navigation/rootStack';
 import { useTabFocusLoad } from '../navigation/tabFocusLoad';
 import { useDirection } from '../reports/direction';
-import { GlassCard, GlassRow } from '../theme/glass';
+import { Icon } from '../theme/Icon';
+import { PressableScale } from '../theme/MotionParts';
 import { pressedDim } from '../theme/motion';
 import { Pressable } from '../theme/Pressable';
 import { Text } from '../theme/Text';
@@ -85,14 +86,26 @@ export function TogetherCard(): React.JSX.Element | null {
   );
 }
 
-/** The way to learning together from Friends: friends are who a circle is made of. */
+/** The way to learning together from Friends, a row the size of a friend's own: friends are who a circle is made of. */
 export function TogetherLink(): React.JSX.Element {
   const navigation = useNavigation<RootNavigation>();
+  const { colors } = useTheme();
   const { t } = useI18n();
+  const dir = useDirection();
   return (
-    <GlassCard padding="tight" style={styles.link}>
-      <GlassRow icon="people" title={t('together.eyebrow')} subtitle={t('together.card.sub')} onPress={() => navigation.navigate('Together')} />
-    </GlassCard>
+    <PressableScale
+      onPress={() => navigation.navigate('Together')}
+      accessibilityRole="button"
+      accessibilityLabel={t('together.eyebrow')}
+      style={[styles.link, { flexDirection: dir.row, backgroundColor: colors.glassFill }]}
+      testID="friends-together"
+    >
+      <View style={[styles.linkArt, { backgroundColor: colors.accentSoft }]}>
+        <Icon name="people" size={34} color={colors.accentText} />
+      </View>
+      <Text style={[styles.linkWord, dir.text, { color: colors.textPrimary }]}>{t('together.eyebrow')}</Text>
+      <Icon name="chevron-right" size={18} color={colors.textSecondary} style={dir.flip} />
+    </PressableScale>
   );
 }
 
@@ -101,5 +114,7 @@ const styles = StyleSheet.create({
   strip: { gap: spacing.xs, paddingVertical: spacing.ms, paddingHorizontal: spacing.md, borderRadius: radii.lg, borderWidth: 1 },
   title: { fontSize: typography.sizes.text, fontWeight: typography.weights.semibold },
   line: { fontSize: typography.sizes.text, fontWeight: typography.weights.semibold },
-  link: { marginTop: spacing.sm },
+  link: { alignItems: 'center', gap: spacing.ms, borderRadius: radii.lg, padding: spacing.ms },
+  linkArt: { width: 56, height: 56, borderRadius: radii.pill, alignItems: 'center', justifyContent: 'center' },
+  linkWord: { flex: 1, fontSize: typography.sizes.text, fontWeight: typography.weights.semibold },
 });

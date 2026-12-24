@@ -115,7 +115,7 @@ function GameFallback({ onReport }: { onReport?: () => void }): React.JSX.Elemen
   const report = useReportAction(onReport);
   return (
     <View style={[styles.card, { backgroundColor: colors.glassFill }]} accessible {...report}>
-      <Icon name="play" size={18} color={colors.textSecondary} />
+      <Icon name="game" size={18} color={colors.textSecondary} />
       <Text style={[styles.cardText, { color: colors.textSecondary }]}>{t('chat.gameCard')}</Text>
     </View>
   );
@@ -137,7 +137,7 @@ function RetiredGame({ rest, mine, onReport }: { rest: string; mine: boolean; on
         </View>
       ) : null}
       <View style={[styles.card, { backgroundColor: colors.glassFill }]} accessible {...report} testID="retired-game">
-        <Icon name="play" size={18} color={colors.textSecondary} />
+        <Icon name="game" size={18} color={colors.textSecondary} />
         <Text style={[styles.cardText, { color: colors.textSecondary }]}>{t('chat.gameRetired')}</Text>
       </View>
     </View>

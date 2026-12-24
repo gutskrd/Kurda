@@ -344,10 +344,10 @@ export function ChatScreen({
   const personActions = useMemo<SheetAction[]>(
     () => [
       { label: t('chat.viewProfile'), symbol: 'person.crop.circle', onPress: () => navigation.navigate('UserProfile', { userId }) },
-      { label: t('report.title.named', { name }), symbol: 'exclamationmark.bubble', onPress: () => setReportingPerson(true) },
+      { label: t('report.title.named', { name }), symbol: 'flag', onPress: () => setReportingPerson(true) },
       {
         label: t('report.done.block', { name }),
-        symbol: 'hand.raised',
+        symbol: 'nosign',
         destructive: true,
         onPress: () =>
           Alert.alert(t('moderation.blockWhoTitle', { name }), t('moderation.blockNote'), [

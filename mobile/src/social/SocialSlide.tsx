@@ -140,7 +140,7 @@ export function SocialSlide({ open, onClose }: { open: boolean; onClose: () => v
       <View>
         <Avatar name={r.username} size={34} photoUrl={r.avatarUrl ?? undefined} />
         <View style={[styles.ticketBadge, fromRight ? styles.ticketBadgeRight : styles.ticketBadgeLeft]}>
-          <TicketBadge tone="friend" size={16} ring={colors.background} />
+          <TicketBadge size={16} ring={colors.background} />
         </View>
       </View>
       <View style={styles.rowMain}>

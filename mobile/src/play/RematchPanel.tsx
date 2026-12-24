@@ -169,7 +169,6 @@ export function RematchPanel({
   // An offer as a ticket: yours, waiting, or one held out to you.
   const offerTicket = (text: string, waiting: boolean) => (
     <Ticket
-      tone={game}
       size="mini"
       outlined={waiting}
       shimmer={waiting}

@@ -170,7 +170,7 @@ describe('the menu about somebody', () => {
     expect(screen.queryByRole('button', { name: /Friends/ })).toBeNull();
 
     fireEvent.click(screen.getByRole('button', { name: 'More about Baran Şêx' }));
-    expect(choices(alert)).toEqual(['Share profile', 'Report', 'Remove friend', 'Block', 'Cancel']);
+    expect(choices(alert)).toEqual(['Share profile', 'Remove friend', 'Report', 'Block', 'Cancel']);
     const remove = (alert.mock.calls[0]?.[2] as { text?: string; onPress?: () => void }[]).find((button) => button.text === 'Remove friend');
     remove?.onPress?.();
     // Asked first, by name, before anything is sent.

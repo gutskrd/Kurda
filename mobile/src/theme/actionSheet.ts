@@ -6,7 +6,7 @@ export interface SheetAction {
   onPress: () => void;
   /** Shown in red: something that cannot be undone in a tap (block, delete). */
   destructive?: boolean;
-  /** Its picture in the system menu on iOS, by the system's own symbol name (`trash`, `hand.raised`). */
+  /** Its picture, by the name iOS's own symbols have (`trash`, `flag`); the app's own sheet draws its match (ActionSheetHost). */
   symbol?: string;
   /** Ticked: the one chosen now, where the menu picks one of a few (an order). */
   checked?: boolean;

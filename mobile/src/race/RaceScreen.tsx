@@ -325,7 +325,7 @@ export function RaceScreen({ onExit }: { onExit: () => void }): React.JSX.Elemen
                       labelOf={(v) => t(LENGTH_KEY[Number(v) as RaceLength])}
                     />
                   </View>
-                  <GoButton label={t('games.race.start')} icon="play" busy={starting} onPress={() => void start()} style={styles.stretch} />
+                  <GoButton label={t('games.race.start')} icon="game" busy={starting} onPress={() => void start()} style={styles.stretch} />
                   <RoundNote round={round} />
                   {error ? (
                     <Text style={[styles.error, { color: colors.danger }]} accessibilityLiveRegion="polite">
