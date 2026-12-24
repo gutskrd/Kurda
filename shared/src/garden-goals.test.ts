@@ -1,11 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import {
+  GARDEN_KEYS,
   GARDEN_KINDS,
   GARDEN_LEVELS,
   GARDEN_RAISE,
   newGarden,
   nextLevel,
   thingView,
+  topLevelOf,
   type GardenState,
   type GardenThing,
   type MyGarden,
@@ -91,7 +93,7 @@ describe('the garden’s goals', () => {
   it('has no next visitor once every animal has come', () => {
     const s: GardenState = { level: 3, water: 0, poured: 999, fetchedAt: null, things: [] };
     const tiles = Array.from({ length: 49 }, (_, i) => ({ u: i % 7, v: Math.floor(i / 7), kind: 'mosaic' as const }));
-    const many = Array.from({ length: 40 }, (_, i) => thing(`w${i}`, 'bench', null, null, 0, { level: 20 }));
+    const many = GARDEN_KEYS.map((kind) => thing(kind, kind, null, null, 999, { level: topLevelOf(kind) }));
     const goals = gardenGoals(mine({ ...s, things: many }, { tiles }));
     expect(goals.beauty).toBeGreaterThanOrEqual(VISITOR_BEAUTY.nightingale);
     expect(goals.visitor).toBeNull();

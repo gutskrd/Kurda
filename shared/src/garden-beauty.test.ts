@@ -43,6 +43,15 @@ describe('a garden’s beauty', () => {
     expect(gardenBeauty(hill(things, { tiles: [], tileStock: stock }))).toBe(gardenBeauty(laid));
   });
 
+  it('counts the finest two of a kind, so more kinds make a garden more beautiful than more of one', () => {
+    const of = (...things: ReturnType<typeof one>[]) => gardenBeauty(hill(things)) - gardenBeauty(hill([]));
+    const [plain, fine] = [thingBeauty(one('tulips')), thingBeauty(one('tulips', topLevelOf('tulips')))];
+    expect(of(one('tulips'), one('tulips'), one('tulips'), one('tulips', topLevelOf('tulips')))).toBe(fine + plain);
+    expect(of(one('tulips'), one('tulips'), one('roses'))).toBe(2 * plain + thingBeauty(one('roses')));
+    // Another of a kind never takes beauty away.
+    expect(of(one('tulips'), one('tulips'), one('tulips'))).toBe(of(one('tulips'), one('tulips')));
+  });
+
   it('counts tiles only as many as the hill has squares, the finer ones twice', () => {
     const plain = (n: number) => gardenBeauty(hill([], { tiles: row('gravel', Math.min(n, 49)), tileStock: { ...noTileStock(), gravel: Math.max(0, n - 49) } }));
     expect(plain(10) - plain(0)).toBe(10);

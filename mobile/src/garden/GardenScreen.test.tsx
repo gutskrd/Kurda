@@ -27,6 +27,7 @@ import {
   gardenGlimpse,
   hurryPrice,
   isOpen,
+  landingSquare,
   moveThing,
   newGarden,
   nextLevel,
@@ -324,10 +325,16 @@ describe('the garden’s screen', () => {
     const flowers = await shelf(shop, 'flowers');
     expect(within(flowers).getByRole('heading', { name: 'Flowers' })).toBeTruthy();
     fireEvent.click(within(flowers).getByRole('button', { name: /^Buy Lale/ }));
+    // It looks for its square first: the shop makes way for the hill, and nothing is paid yet.
+    const tray = await screen.findByTestId('garden-placing');
+    expect(within(tray).getByText('Tap a square for Lale.')).toBeTruthy();
+    expect(within(tray).getByTestId('garden-placing-price').textContent).toBe(String(GARDEN_KINDS.tulips.price));
+    expect(client.calls.some((c) => c.path === '/me/garden/buy')).toBe(false);
+    fireEvent.click(within(tray).getByRole('button', { name: 'Set it down' }));
     expect(await screen.findByText('Lale is in your garden.')).toBeTruthy();
-    const buy = client.calls.find((c) => c.path === '/me/garden/buy')?.body as { kind: string; requestId: string };
-    expect(buy.kind).toBe('tulips');
-    expect(buy.requestId).toEqual(expect.any(String));
+    const [u, v] = landingSquare(start, 'tulips')!;
+    expect(client.calls.find((c) => c.path === '/me/garden/buy')?.body).toEqual({ kind: 'tulips', requestId: expect.any(String), u, v });
+    expect(screen.queryByTestId('garden-placing')).toBeNull();
   });
 
   it('sells a potion for gems from the seed shop, and shows the gems left', async () => {
@@ -388,8 +395,8 @@ describe('the garden’s screen', () => {
       expect(screen.getByTestId('garden-square-3-3').getAttribute('aria-label')).toBe('Move here, row 4, column 4');
       fireEvent.click(taken);
       expect(await screen.findByTestId('garden-refused')).toBeTruthy();
-      expect(screen.getByTestId('garden-note').textContent).toMatch(/already stands there\. Berû stays where it was\.$/);
-      expect(screen.getByText('Tap a square for Berû.')).toBeTruthy();
+      expect(screen.getByTestId('garden-placing-says').textContent).toMatch(/already stands there\. Berû stays where it was\.$/);
+      expect(screen.getByTestId('garden-square-3-3')).toBeTruthy();
       expect(heard).toContain('tree-refuse');
       expect(client.calls.some((c) => c.path === '/me/garden/move')).toBe(false);
     } finally {
@@ -1010,6 +1017,132 @@ describe('laying paths', () => {
   });
 });
 
+describe('choosing a square', () => {
+  /** A garden with a tulip bed bought at a square. */
+  const withTulips = (start: GardenState, u: number | null, v: number | null): GardenState => ({
+    ...start,
+    things: [...start.things, { id: 'tul', kind: 'tulips', u, v, growth: 0, harvests: 0, held: 0, level: 1 }],
+  });
+  const bodies = (client: ReturnType<typeof fakeClient>, path: string): unknown[] => client.calls.filter((c) => c.path === path).map((c) => c.body);
+  /** Opens the shop on its flowers and chooses a tulip bed. */
+  const chooseTulips = async (): Promise<void> => {
+    const shop = await screen.findByTestId('garden-seed-shop');
+    fireEvent.click(within(await shelf(shop, 'flowers')).getByTestId('garden-buy-tulips'));
+  };
+  const freeSquare = (s: GardenState): readonly [number, number] => {
+    const [a, b] = landingSquare(s, 'tulips')!;
+    return LANDING_ORDER.find(([u, v]) => isOpen(u, v, s.level) && !(u === a && v === b) && !s.things.some((x) => x.u === u && x.v === v))!;
+  };
+
+  it('shows what was chosen on a good square, pointed at, and sets it down on another with one tap', async () => {
+    const start = first();
+    const [u, v] = freeSquare(start);
+    const client = fakeClient({ 'GET /me/garden': ok(answer(start)), 'POST /me/garden/buy': ok(answer(withTulips(start, u, v), { gewher: 90 }, { placed: 'tul' })) });
+    testAuth.client = client;
+    renderWithProviders(<GardenScreen seeds onExit={() => undefined} />);
+    await chooseTulips();
+    expect(await screen.findByTestId('garden-pointer-coming')).toBeTruthy();
+    // The garden's own buttons and the places below it step aside meanwhile.
+    expect(screen.queryByRole('button', { name: 'Water everything' })).toBeNull();
+    expect(screen.queryByTestId('garden-open-hut')).toBeNull();
+    fireEvent.click(screen.getByTestId(`garden-square-${u}-${v}`));
+    expect(await screen.findByTestId('garden-thing-tul')).toBeTruthy();
+    expect(screen.queryByTestId('garden-pointer-coming')).toBeNull();
+    expect(bodies(client, '/me/garden/buy')).toEqual([{ kind: 'tulips', requestId: expect.any(String), u, v }]);
+  });
+
+  it('costs nothing when let go of', async () => {
+    const client = fakeClient({ 'GET /me/garden': ok(answer(first())) });
+    testAuth.client = client;
+    renderWithProviders(<GardenScreen seeds onExit={() => undefined} />);
+    await chooseTulips();
+    fireEvent.click(within(await screen.findByTestId('garden-placing')).getByRole('button', { name: 'Cancel' }));
+    expect(screen.queryByTestId('garden-placing')).toBeNull();
+    expect(screen.queryByTestId('garden-pointer-coming')).toBeNull();
+    expect(screen.getByRole('button', { name: 'Water everything' })).toBeTruthy();
+    expect(bodies(client, '/me/garden/buy')).toEqual([]);
+  });
+
+  it('keeps it on its square when the answer is lost, and is paid once on the next tap', async () => {
+    const start = first();
+    const [u, v] = landingSquare(start, 'tulips')!;
+    let tries = 0;
+    const client = fakeClient({
+      'GET /me/garden': ok(answer(start)),
+      'POST /me/garden/buy': () => {
+        tries += 1;
+        return tries === 1 ? fail({ kind: 'network', message: 'offline' }) : ok(answer(withTulips(start, u, v), {}, { placed: 'tul' }));
+      },
+    });
+    testAuth.client = client;
+    renderWithProviders(<GardenScreen seeds onExit={() => undefined} />);
+    await chooseTulips();
+    fireEvent.click(await screen.findByTestId('garden-set-down'));
+    expect(await screen.findByTestId('garden-failed')).toBeTruthy();
+    expect(screen.getByTestId('garden-pointer-coming')).toBeTruthy();
+    fireEvent.click(screen.getByTestId('garden-set-down'));
+    expect(await screen.findByTestId('garden-thing-tul')).toBeTruthy();
+    const [one, two] = bodies(client, '/me/garden/buy') as Array<{ requestId: string }>;
+    expect(two!.requestId).toBe(one!.requestId);
+  });
+
+  it('buys straight into the shed when no open square is free', async () => {
+    const start = first();
+    const filler = LANDING_ORDER.filter(([u, v]) => isOpen(u, v, start.level) && !start.things.some((x) => x.u === u && x.v === v));
+    const full: GardenState = { ...start, things: [...start.things, ...filler.map(([u, v]) => ({ id: `f${u}${v}`, kind: 'flag' as const, u, v, growth: 0, harvests: 0, held: 0, level: 1 }))] };
+    const client = fakeClient({ 'GET /me/garden': ok(answer(full)), 'POST /me/garden/buy': ok(answer(withTulips(full, null, null), {}, { placed: 'tul' })) });
+    testAuth.client = client;
+    renderWithProviders(<GardenScreen seeds onExit={() => undefined} />);
+    await chooseTulips();
+    expect(await screen.findByText('No free square, so Lale waits in the shed.')).toBeTruthy();
+    expect(bodies(client, '/me/garden/buy')).toEqual([{ kind: 'tulips', requestId: expect.any(String) }]);
+  });
+
+  it('stands a thing out of the shed on a good square, set down there with one button', async () => {
+    const start = withTulips(first(), null, null);
+    const [u, v] = landingSquare(start, 'tulips')!;
+    const client = fakeClient({ 'GET /me/garden': ok(answer(start)), 'POST /me/garden/move': ok(answer(withTulips(first(), u, v))) });
+    testAuth.client = client;
+    renderWithProviders(<GardenScreen onExit={() => undefined} />);
+    fireEvent.click(await screen.findByTestId('garden-open-shed'));
+    fireEvent.click(within(await screen.findByTestId('garden-shed-tul')).getByRole('button', { name: 'Set it down' }));
+    const tray = await screen.findByTestId('garden-placing');
+    // Already the learner's, so no price stands by it.
+    expect(within(tray).queryByTestId('garden-placing-price')).toBeNull();
+    expect(screen.getByTestId('garden-pointer-tul')).toBeTruthy();
+    fireEvent.click(within(tray).getByRole('button', { name: 'Set it down' }));
+    await waitFor(() => expect(bodies(client, '/me/garden/move')).toEqual([{ id: 'tul', u, v }]));
+    expect(screen.queryByTestId('garden-placing')).toBeNull();
+  });
+
+  it('takes back a change of place, one at a time, until the page is left', async () => {
+    const start = first();
+    const oak = start.things[0]!;
+    const moved: GardenState = { ...start, things: [{ ...oak, u: 2, v: 3 }, ...start.things.slice(1)] };
+    const client = fakeClient({
+      'GET /me/garden': ok(answer(start)),
+      'POST /me/garden/move': (body) => ok(answer((body as { u: number }).u === 2 ? moved : start)),
+    });
+    testAuth.client = client;
+    renderWithProviders(<GardenScreen onExit={() => undefined} />);
+    const move = async (): Promise<void> => {
+      fireEvent.click(await screen.findByRole('button', { name: /^Berû \(Oak\)/ }));
+      fireEvent.click(within(await screen.findByTestId('garden-detail')).getByRole('button', { name: 'Move' }));
+      fireEvent.click(await screen.findByTestId('garden-square-2-3'));
+    };
+    expect(await screen.findByTestId('garden-purse')).toBeTruthy();
+    expect(screen.queryByTestId('garden-undo')).toBeNull();
+    await move();
+    fireEvent.click(await screen.findByRole('button', { name: 'Undo' }));
+    await waitFor(() => expect(bodies(client, '/me/garden/move')).toEqual([{ id: 'oak', u: 2, v: 3 }, { id: 'oak', u: oak.u, v: oak.v }]));
+    await waitFor(() => expect(screen.queryByTestId('garden-undo')).toBeNull());
+    await move();
+    expect(await screen.findByTestId('garden-undo')).toBeTruthy();
+    act(() => refocus());
+    await waitFor(() => expect(screen.queryByTestId('garden-undo')).toBeNull());
+  });
+});
+
 describe('the seed shop’s limits', () => {
   it('shows how many of a kind the garden has of the most it holds, and sells no more past it', async () => {
     const client = fakeClient({
@@ -1036,7 +1169,9 @@ describe('the seed shop’s limits', () => {
     await shelf(shop, 'flowers');
     await sensed(async (heard, felt) => {
       fireEvent.click(within(shop).getByTestId('garden-buy-tulips'));
-      expect((await within(shop).findByTestId('garden-shop-failed')).textContent).toBe('Your garden has as many of these as it can hold.');
+      fireEvent.click(await screen.findByTestId('garden-set-down'));
+      expect((await screen.findByTestId('garden-failed')).textContent).toBe('Your garden has as many of these as it can hold.');
+      expect(screen.queryByTestId('garden-placing')).toBeNull();
       expect(heard).toContain('tree-refuse');
       expect(felt).not.toContain('error');
     });
@@ -1435,8 +1570,11 @@ describe('paying in Zêr', () => {
     expect(within(card).getAllByRole('button').map((b) => b.getAttribute('data-testid'))).toEqual(['garden-buy-tulips-zer', 'garden-buy-tulips']);
     expect(within(card).getByTestId('garden-buy-tulips').getAttribute('aria-label')).toBe(`Buy Lale for ${GARDEN_KINDS.tulips.price} gems`);
     fireEvent.click(inZer);
+    expect((await screen.findByTestId('garden-placing-price')).textContent).toBe(String(price));
+    fireEvent.click(screen.getByTestId('garden-set-down'));
     expect(await screen.findByText('Lale is in your garden.')).toBeTruthy();
-    expect(client.calls.find((c) => c.path === '/me/garden/buy')?.body).toEqual({ kind: 'tulips', requestId: expect.any(String), pay: 'zer' });
+    const [u, v] = landingSquare(start, 'tulips')!;
+    expect(client.calls.find((c) => c.path === '/me/garden/buy')?.body).toEqual({ kind: 'tulips', requestId: expect.any(String), pay: 'zer', u, v });
   });
 
   it('shows no Zêr prices to somebody who may not spend Zêr', async () => {
@@ -1459,7 +1597,8 @@ describe('paying in Zêr', () => {
     await shelf(shop, 'flowers');
     await sensed(async (heard, felt) => {
       fireEvent.click(within(shop).getByTestId('garden-buy-tulips-zer'));
-      expect((await within(shop).findByTestId('garden-shop-failed')).textContent).toBe('This one is sold for gems only.');
+      fireEvent.click(await screen.findByTestId('garden-set-down'));
+      expect((await screen.findByTestId('garden-failed')).textContent).toBe('This one is sold for gems only.');
       expect(felt).not.toContain('error');
       expect(heard).toContain('tree-refuse');
     });

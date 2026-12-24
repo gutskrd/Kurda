@@ -146,8 +146,9 @@ learner reaches in a few days to the dearest step anywhere, 1,400 gems.
   bed, planter, paving or ring round a tree's foot, and a well rebuilt in stone, brick and marble.
 - **Steady gems.** Above level 9 or 12 a level adds only its look, so a whole garden at its top gathers about 116 gems
   a day, less than learning brings a keen learner, and gems spent on beauty never come back as more gems.
-- **The most of each kind.** One well, one hive, one birdhouse and one of each tree; two of each flower, crop, bench
-  and bush. The seed shop shows how many a garden has of each.
+- **The most of each kind.** What gathers gems stays few: one well, one hive, one of each tree and two of each crop, with
+  one birdhouse. Flowers, bushes and benches gather nothing and are there to draw with, a row of tulips or a hedge, so a
+  garden may have eight of each. The seed shop shows how many a garden has of each.
 
 ## Tiles
 
@@ -224,7 +225,8 @@ they sit instead of flying.
 
 A garden's beauty grows with what is planted and grown, raised, laid and opened, and never falls: nothing is sold, a
 thing in the shed still counts and tiles taken up are kept. A grown thing adds its family's worth (a keepsake most),
-each level a point and each new look three more; tiles count up to the hill's 49 squares, the finer ones twice, and
+each level a point and each new look three more, and of one kind the finest two count, so more kinds make a garden more
+beautiful than eight of one; tiles count up to the hill's 49 squares, the finer ones twice, and
 each ring of land ten. A new garden has 17; one with everything at its top about 1,700.
 
 Beauty buys nothing and pays nothing. It brings animals to visit, each the first time the garden reaches its beauty:
@@ -330,6 +332,9 @@ Some things are never sold, only earned, and stay in the garden as its history:
 - The web garden page and the phone's Garden screen draw the same painted scene (`shared/src/garden-scene.ts`): the
   hill for the land open now, the beds, each thing's picture for its stage, its shadow and the clouds in front. The
   camera starts close on a small garden and pulls back as rings open, so the hill always fills the frame.
+- In the phone app a new thing, bought or out of the shed, first waits on the free square with most room for it. A tap on
+  another square takes it there, "Set it down" plants it, and only then is it paid for; ✕ puts it back at no cost. After
+  a move a round button in the picture's corner takes it back, one move at a time, until the learner leaves the garden.
 - A tap picks the thing whose painted shape is under the finger, not its box, and otherwise the square; while moving
   a thing, the open squares are outlined. Screen readers get a button for each thing and each open square instead.
 - The seed shop, the shed, the goals under the apple tree and a thing's details open in sheets; the shop's row

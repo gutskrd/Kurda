@@ -319,13 +319,14 @@ describe.skipIf(!DATABASE_URL)('the learner’s garden (integration)', () => {
     // a keepsake is never sold, and a kind that does not exist is not found
     expect((await call(dia, 'POST', '/me/garden/buy', { kind: 'flag' })).json().code).toBe('GARDEN_NOT_SOLD');
     expect((await call(dia, 'POST', '/me/garden/buy', { kind: 'cactus' })).statusCode).toBe(404);
-    // two of a flower at most, and nothing is taken for the one refused
-    await give(dia, 2 * GARDEN_KINDS.daisies.price);
-    expect((await call(dia, 'POST', '/me/garden/buy', { kind: 'daisies' })).statusCode).toBe(200);
-    const third = await call(dia, 'POST', '/me/garden/buy', { kind: 'daisies' });
+    // a row of one flower may stand, but two of a crop is the most, and nothing is taken for the one refused
+    await give(dia, 2 * GARDEN_KINDS.daisies.price + 3 * GARDEN_KINDS.pumpkin.price);
+    for (const kind of ['daisies', 'daisies', 'pumpkin', 'pumpkin']) expect((await call(dia, 'POST', '/me/garden/buy', { kind })).statusCode, kind).toBe(200);
+    const left = await gems(dia);
+    const third = await call(dia, 'POST', '/me/garden/buy', { kind: 'pumpkin' });
     expect(third.statusCode).toBe(409);
     expect(third.json().code).toBe('GARDEN_ENOUGH');
-    expect(await gems(dia)).toBe(100);
+    expect(await gems(dia)).toBe(left);
     expect(await wallet.verifyConsistency(dia.id, 'gewher')).toBe(true);
   });
 

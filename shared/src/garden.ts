@@ -341,14 +341,20 @@ export const GARDEN_RAISE = {
   fine: { costs: climb(80, 1100, GARDEN_TOP_LEVEL - 1), more: 0, until: 1 },
 } as const;
 
+/** The most of a flower, a bush or a bench: a row across the whole hill and one to spare. */
+const A_ROW = 8;
+
 /**
- * The most of each kind one garden may have, standing or in the shed: one well, one hive, one birdhouse and one of each
- * tree, and two of each flower, crop, bench and bush. Few of each makes every one count and spreads the squares over
- * many kinds; with the most of everything the open hill is just about full, and what its learner built with circles comes
- * on top, the shed keeping whatever has no square.
+ * The most of each kind one garden may have, standing or in the shed. What gathers gems stays few, two of each crop and
+ * one of each tree, the hive and the well, so the gems a day end somewhere. Flowers, bushes and benches gather nothing
+ * and are there to draw with: a row of tulips, a hedge, a rose garden. The hill has fewer squares than all of them
+ * together, so every garden is a choice, and the shed keeps whatever has no square.
  */
 export const GARDEN_MOST: Readonly<Record<GardenKey, number>> = Object.fromEntries(
-  GARDEN_KEYS.map((k) => [k, inBed(k) || k === 'bench' || k === 'flowerBush' ? 2 : 1]),
+  GARDEN_KEYS.map((k) => {
+    const { family } = GARDEN_KINDS[k];
+    return [k, family === 'flower' || k === 'bench' || k === 'flowerBush' ? A_ROW : family === 'vegetable' ? 2 : 1];
+  }),
 ) as Record<GardenKey, number>;
 
 /** How many of a kind a garden has, standing or in the shed. */
@@ -444,7 +450,10 @@ export const LANDING_ORDER: ReadonlyArray<readonly [number, number]> = (() => {
   return out.sort((a, b) => ringOf(a[0], a[1]) - ringOf(b[0], b[1]) || turn(a) - turn(b));
 })();
 
-const at = (s: GardenState, u: number, v: number): GardenThing | undefined => s.things.find((t) => t.u === u && t.v === v);
+/** What says which squares are free: how much land is open, and what stands on it. */
+type OpenLand = { level: GardenLevel; things: ReadonlyArray<Pick<GardenThing, 'kind' | 'u' | 'v'>> };
+
+const at = <T extends { u: number | null; v: number | null }>(s: { things: readonly T[] }, u: number, v: number): T | undefined => s.things.find((t) => t.u === u && t.v === v);
 
 /** What stands tall or wide on its square: set close to another such thing, or in front of something low, it hides it. */
 const STANDS_TALL: ReadonlySet<GardenKey> = new Set<GardenKey>(['well', 'beehive', 'flag', 'awardCup', 'appleCup', 'sunStone', 'fireBowl', 'birdhouse', 'sunflowers', 'kani', 'colan', 'kepir', 'tevn', 'kevokxane', 'kela']);
@@ -454,7 +463,7 @@ const standsTall = (key: GardenKey): boolean => isTree(key) || STANDS_TALL.has(k
  * How crowded a free square would leave a new thing of a kind, from what stands on the eight squares round it: two tall
  * things crowd each other unless they stand side by side across the view, and a tall thing hides a low one just behind it.
  */
-function crowding(things: readonly GardenThing[], kind: GardenKey, u: number, v: number): number {
+function crowding(things: OpenLand['things'], kind: GardenKey, u: number, v: number): number {
   let score = 0;
   for (const t of things) {
     if (t.u === null || t.v === null) continue;
@@ -474,7 +483,7 @@ function crowding(things: readonly GardenThing[], kind: GardenKey, u: number, v:
  * landing order; with one it is the least crowded, tall things leaning to the back of the land and low ones to the front,
  * as in a garden border, so nothing new is set down on top of what is already there.
  */
-export function landingSquare(s: GardenState, kind?: GardenKey): [number, number] | null {
+export function landingSquare(s: OpenLand, kind?: GardenKey): [number, number] | null {
   let best: { square: [number, number]; score: number } | null = null;
   for (const [u, v] of LANDING_ORDER) {
     if (!isOpen(u, v, s.level) || at(s, u, v)) continue;
@@ -777,9 +786,10 @@ export function nextLevel(s: Pick<GardenState, 'level' | 'poured'>): (GardenGrow
 }
 
 /**
- * The keepsakes a learner has come to and does not hold, for the days they have learned, one after another or not, the drops poured into the garden, whether they
- * have moved up a league, whether they have finished the whole lesson road, by the rule that earns its first certificate,
- * whether they have just finished a lesson during Newroz, and what they have built with a circle.
+ * The keepsakes a learner has come to and does not hold, for the days they have learned, one after another or not, the
+ * drops poured into the garden, whether they have moved up a league, whether they have finished the whole lesson road,
+ * by the rule that earns its first certificate, whether they have just finished a lesson during Newroz, and what they
+ * have built with a circle.
  */
 export function keepsakesDue(
   held: ReadonlySet<GardenKey>,

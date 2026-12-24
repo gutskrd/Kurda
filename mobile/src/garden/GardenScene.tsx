@@ -273,14 +273,16 @@ interface Ground {
  * garden is young (shared `gardenCamera`). A thing that can be picked carries a sign that bobs gently and is part of
  * its button; `pointAt` marks the thing the next step is done on with a ring on the ground and a marker over it. Given
  * `onThing`, a tap picks the thing painted under the finger, so a tree behind another can still be tapped where it
- * shows, and a screen reader finds each thing as a button; given `onSquare`, the open squares are drawn out and a tap chooses one, for moving a
- * thing. Given `onDrop`, a finger held still on a thing lifts it, to be carried to another free square; `onCarry` says
- * when one is lifted and set down, so the page can stop scrolling meanwhile. A square something else stands on shows
- * red and refuses it: the square flashes and the thing goes straight home (`onRefuse`). Whatever moves glides to its
- * new place and lands softly; something new drops in. Given `onPaint`, the squares are drawn out for laying paths: a
- * tap or a finger drawn across them changes each in turn, and one begun on land not yet open says so (`onPaintClosed`). The places beside the garden stand on the grass below it, in
- * front of everything in it; given `onPlace`, a tap where one is painted is for it, and each is a button for a screen
- * reader.
+ * shows, and a screen reader finds each thing as a button; given `onSquare`, the open squares are drawn out and a tap
+ * chooses one, for moving a thing. `waiting` is something still on its way in, bought or out of the shed: it stands on
+ * the square suggested for it, pointed at, and glides to the one chosen. Given `onDrop`, a finger held still on a thing
+ * lifts it, to be carried to another free square; `onCarry` says when one is lifted and set down, so the page can stop
+ * scrolling meanwhile. A square something else stands on shows red and refuses it: the square flashes and the thing
+ * goes straight home (`onRefuse`). Whatever moves glides to its new place and lands softly; something new drops in.
+ * Given `onPaint`, the squares are drawn out for laying paths: a tap or a finger drawn across them changes each in turn,
+ * and one begun on land not yet open says so (`onPaintClosed`). The places beside the garden stand on the grass below
+ * it, in front of everything in it; given `onPlace`, a tap where one is painted is for it, and each is a button for a
+ * screen reader.
  */
 export function GardenScene({
   level,
@@ -299,6 +301,7 @@ export function GardenScene({
   onRefuse,
   onDropClosed,
   moving,
+  waiting = null,
   onMove,
   moveLabel,
   thingLabel,
@@ -345,6 +348,8 @@ export function GardenScene({
   onDropClosed?: (id: string) => void;
   /** the thing being moved by choosing a square, whose own square is free to it */
   moving?: string | null;
+  /** something on its way in, by its id, standing where it is suggested until a square is chosen for it */
+  waiting?: (SceneThing & { id: string }) | null;
   /** a screen reader's own action on a thing, `moveLabel` by name, to move it by choosing a square */
   onMove?: (id: string) => void;
   moveLabel?: string;
@@ -402,7 +407,9 @@ export function GardenScene({
   const placing = onPlace !== undefined && onSquare === undefined && onPaint === undefined;
   const greets = onVisitor !== undefined;
 
-  const laid = useMemo(() => layOutGarden(things), [things]);
+  // What was on its way in is gone from here the moment the garden has it standing there.
+  const coming = waiting && !things.some((x) => x.u === waiting.u && x.v === waiting.v) ? waiting : null;
+  const laid = useMemo(() => layOutGarden(coming ? [...things, coming] : things), [things, coming]);
   // A critter keeps off what carries a sign or the marker for the next step, which would hide it once it settled.
   const perches = useMemo(
     () =>
@@ -456,6 +463,7 @@ export function GardenScene({
     }),
     [view, k, level, reduce, laid, thirsty, pointAt, places, guest, greets, picking, placing],
   );
+  const mover = coming?.id ?? moving;
   const taken = (u: number, v: number, id: string | null | undefined): boolean => standsThere(ground.stood, u, v, id ?? undefined);
   /** A box in scene units as a place in the view, in points. */
   const placed = (box: GardenBox): Placed => ({
@@ -474,6 +482,8 @@ export function GardenScene({
   const movers = useRef(new Map<string, Mover>()).current;
   /** The middle of the square each thing stood on when last drawn. */
   const spots = useRef<Map<string, { x: number; y: number }> | null>(null);
+  /** The id something on its way in was last drawn by, until the garden's own id takes its square. */
+  const cameAs = useRef<string | null>(null);
   /** Keeps how each piece moves, by what it is and whose. */
   const keep = (part: string, id: string | undefined) => (m: Mover | null) => {
     if (!id) return;
@@ -492,12 +502,20 @@ export function GardenScene({
       if (p.thing.id) now.set(p.thing.id, { x, y });
     }
     spots.current = now;
+    const was = cameAs.current;
+    cameAs.current = coming?.id ?? null;
     if (!known || reduce) return;
+    const left = was !== null && !now.has(was) ? known.get(was) : undefined;
     for (const p of laid) {
       const id = p.thing.id;
       if (!id || id === away) continue;
       const to = now.get(id)!;
       const from = known.get(id);
+      // Set down where it already stood waiting, it only settles into the ground.
+      if (!from && left && left.x === to.x && left.y === to.y) {
+        movers.get(`thing:${id}`)?.land?.();
+        continue;
+      }
       if (!from) {
         for (const part of ['thing', 'shadow', 'ground']) movers.get(`${part}:${id}`)?.arrive(sprout?.has(id));
         continue;
@@ -509,7 +527,7 @@ export function GardenScene({
       // The ground keeps its size, filling its square.
       movers.get(`ground:${id}`)?.glide({ ...move, r: 1 });
     }
-  }, [laid, held, away, k, reduce, movers, sprout]);
+  }, [laid, held, away, k, reduce, movers, sprout, coming]);
 
   /** Shows a square red for a moment, where something else stands, and says no. */
   const refuse = (id: string | null | undefined, u: number, v: number): void => {
@@ -533,9 +551,12 @@ export function GardenScene({
       return;
     }
     if (onSquare) {
+      // A tap on what is waiting sets it down where it stands, however far over the square behind it is painted.
+      const own = coming ? laid.find((p) => p.thing.id === coming.id) : undefined;
+      if (own && paintedUnder(own, x, y)) return onSquare(own.thing.u, own.thing.v);
       const square = dropSquare(x, y, level);
       if (!square) return;
-      if (taken(square[0], square[1], moving)) refuse(moving, square[0], square[1]);
+      if (taken(square[0], square[1], mover)) refuse(mover, square[0], square[1]);
       else onSquare(square[0], square[1]);
       return;
     }
@@ -610,8 +631,11 @@ export function GardenScene({
 
   /** Ready, unseen, from the moment a finger is on something it can lift, so it is there to follow even while the app is busy. */
   const ghost = carry ?? pressed;
-  // The next step's thing is pointed at only while the garden is simply looked at.
-  const pointed = pointAt && !away && !onSquare && !onPaint ? (laid.find((p) => p.thing.id === pointAt) ?? null) : null;
+  // While a square is chosen, the thing it is for is pointed at; else the one the next step is done on.
+  const aim = onSquare ? mover : onPaint ? null : pointAt;
+  /** While squares are chosen the signs are put away: nothing is picked then, and they would cover the grass. */
+  const choosing = onSquare !== undefined || onPaint !== undefined;
+  const pointed = aim && !away ? (laid.find((p) => p.thing.id === aim) ?? null) : null;
   return (
     <View
       style={[styles.scene, { width, height, backgroundColor: GARDEN_THEME_KINDS[theme].sky }]}
@@ -642,23 +666,26 @@ export function GardenScene({
           />
         );
       })}
-      {pointed ? <PointerRing key={`ring-${pointAt}`} id={pointAt!} u={pointed.thing.u} v={pointed.thing.v} view={view} k={k} /> : null}
+      {/* The squares on offer lie on the grass, under all that stands: the free ones for a thing, every one for paths. */}
+      {held || onSquare || onPaint ? (
+        <Svg {...UNSEEN} style={StyleSheet.absoluteFill} viewBox={`${view.left} ${view.top} ${view.width} ${view.height}`} testID="garden-squares">
+          {squares.map(([u, v]) =>
+            !onPaint && taken(u, v, held ? held.id : mover) ? null : (
+              <Polygon
+                key={`${u},${v}`}
+                points={cornersOf(u, v)}
+                fill={onSquare ? 'rgba(255, 253, 240, 0.3)' : onPaint ? 'none' : 'rgba(255, 253, 240, 0.08)'}
+                stroke={onSquare ? 'rgba(255, 253, 240, 0.9)' : 'rgba(255, 253, 240, 0.6)'}
+                strokeWidth={(onSquare ? 1.4 : 1) / k}
+                strokeDasharray={onSquare ? undefined : `${4 / k} ${3 / k}`}
+              />
+            ),
+          )}
+        </Svg>
+      ) : null}
+      {pointed ? <PointerRing key={`ring-${aim}`} id={aim!} u={pointed.thing.u} v={pointed.thing.v} view={view} k={k} /> : null}
       {held ? (
         <>
-          <Svg {...UNSEEN} style={StyleSheet.absoluteFill} viewBox={`${view.left} ${view.top} ${view.width} ${view.height}`}>
-            {squares.map(([u, v]) =>
-              taken(u, v, held.id) ? null : (
-                <Polygon
-                  key={`${u},${v}`}
-                  points={cornersOf(u, v)}
-                  fill="rgba(255, 253, 240, 0.08)"
-                  stroke="rgba(255, 253, 240, 0.55)"
-                  strokeWidth={1 / k}
-                  strokeDasharray={`${4 / k} ${3 / k}`}
-                />
-              ),
-            )}
-          </Svg>
           <SquareUnder flight={flight} view={view} k={k} when={false}>
             <Polygon points={cornersOf(0, 0)} fill="rgba(255, 250, 215, 0.42)" stroke="#fffbe8" strokeWidth={1.6 / k} />
           </SquareUnder>
@@ -745,17 +772,17 @@ export function GardenScene({
       {/* Every sign over everything painted, so a crop behind a tree still shows it can be picked; keyed by its square, it pops up afresh where its thing is set down. */}
       {laid.map((p) => {
         const id = p.thing.id;
-        const sign = id && away !== id ? signOf(p.thing, thirsty) : null;
+        const sign = id && away !== id && !choosing ? signOf(p.thing, thirsty) : null;
         if (!sign) return null;
         const at = placed(p.box);
         return <ThingSign key={`sign-${id}-${p.thing.u},${p.thing.v}`} sign={sign} x={at.left + at.width / 2} top={at.top - SIGN * SIGN_UP} bob={alive ? bob : null} />;
       })}
       {pointed ? (
         <PointerMarker
-          key={`marker-${pointAt}`}
-          id={pointAt!}
+          key={`marker-${aim}`}
+          id={aim!}
           x={(pointed.box.left + pointed.box.width / 2 - view.left) * k}
-          tip={(pointed.box.top - view.top) * k - (signOf(pointed.thing, thirsty) ? SIGN * SIGN_UP : 0) - MARKER_GAP}
+          tip={(pointed.box.top - view.top) * k - (!choosing && signOf(pointed.thing, thirsty) ? SIGN * SIGN_UP : 0) - MARKER_GAP}
         />
       ) : null}
       {ghost ? (
@@ -772,39 +799,6 @@ export function GardenScene({
           testID={held ? 'garden-carried' : undefined}
         />
       ) : null}
-      {onSquare ? (
-        <Svg {...UNSEEN} style={StyleSheet.absoluteFill} viewBox={`${view.left} ${view.top} ${view.width} ${view.height}`}>
-          {squares.map(([u, v]) => {
-            // A square something else stands on is drawn faintly, as not on offer.
-            const full = taken(u, v, moving);
-            return (
-              <Polygon
-                key={`${u},${v}`}
-                points={cornersOf(u, v)}
-                fill={full ? 'none' : 'rgba(255, 253, 240, 0.22)'}
-                stroke={full ? 'rgba(255, 253, 240, 0.35)' : 'rgba(255, 253, 240, 0.85)'}
-                strokeWidth={1.5 / k}
-              />
-            );
-          })}
-        </Svg>
-      ) : null}
-
-      {onPaint ? (
-        <Svg {...UNSEEN} style={StyleSheet.absoluteFill} viewBox={`${view.left} ${view.top} ${view.width} ${view.height}`}>
-          {squares.map(([u, v]) => (
-            <Polygon
-              key={`${u},${v}`}
-              points={cornersOf(u, v)}
-              fill="none"
-              stroke="rgba(255, 253, 240, 0.6)"
-              strokeWidth={1 / k}
-              strokeDasharray={`${4 / k} ${3 / k}`}
-            />
-          ))}
-        </Svg>
-      ) : null}
-
       {/*
         For screen readers: each thing, or each open square, as a button where it stands, answering its own activation
         rather than a tap at its middle, where another thing may be painted in front. A finger meets the layer above.
@@ -883,8 +877,8 @@ export function GardenScene({
             const [x, y] = squareMiddle(u, v);
             const side = 24 * k;
             // A square something else stands on stays in reach, to be heard, and answers with red.
-            const full = taken(u, v, moving);
-            const choose = (): void => (full ? refuse(moving, u, v) : onSquare(u, v));
+            const full = taken(u, v, mover);
+            const choose = (): void => (full ? refuse(mover, u, v) : onSquare(u, v));
             return (
               <Pressable
                 key={`a11y-${u},${v}`}

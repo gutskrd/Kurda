@@ -11,6 +11,8 @@ const FAMILY_BEAUTY: Readonly<Record<GardenFamily, number>> = { flower: 4, veget
 
 /** What each new look adds on top of the level that brings it. */
 export const BEAUTY_PER_LOOK = 3;
+/** How many of one kind count, the finest first: a garden is made more beautiful by more kinds, not by eight of one. */
+export const BEAUTY_OF_A_KIND = 2;
 /** What each ring of open land adds. */
 export const BEAUTY_PER_RING = 10;
 /** The finer tiles, which count twice. */
@@ -38,6 +40,14 @@ export function thingBeauty(t: BeautyThing): number {
   return grown + (level - 1) + BEAUTY_PER_LOOK * (lookOf(t.kind, level) - 1);
 }
 
+/** What the things of a garden add together: the finest few of each kind. */
+function beautyOfThings(things: readonly BeautyThing[]): number {
+  const byKind = new Map<GardenKey, number[]>();
+  for (const t of things) byKind.set(t.kind, [...(byKind.get(t.kind) ?? []), thingBeauty(t)]);
+  const finest = [...byKind.values()].flatMap((worths) => worths.sort((a, b) => b - a).slice(0, BEAUTY_OF_A_KIND));
+  return finest.reduce((n, worth) => n + worth, 0);
+}
+
 /**
  * The whole garden's beauty. Tiles count by those owned, laid or kept, and only as many as the hill has squares, twice
  * for the finer ones: a floor is the cheapest beauty there is, so what it can add ends there.
@@ -47,8 +57,7 @@ export function gardenBeauty(g: BeautyGarden): number {
   const owned = (k: GardenTileKey): number => g.tiles.filter((t) => t.kind === k).length + (g.tileStock[k] ?? 0);
   const tiles = GARDEN_TILE_KEYS.reduce((n, k) => n + owned(k), 0);
   const fine = FINE_TILES.reduce((n, k) => n + owned(k), 0);
-  const things = g.things.reduce((n, t) => n + thingBeauty(t), 0);
-  return things + Math.min(squares, tiles) + Math.min(squares, fine) + BEAUTY_PER_RING * g.level;
+  return beautyOfThings(g.things) + Math.min(squares, tiles) + Math.min(squares, fine) + BEAUTY_PER_RING * g.level;
 }
 
 /** The animals that come to a garden, in the order they first come. */
