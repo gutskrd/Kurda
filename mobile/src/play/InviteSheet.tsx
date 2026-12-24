@@ -377,9 +377,9 @@ export function InviteSheet({
         round.spent ? null : (
           <>
             {sent ? (
-              <SentFan game={game} holders={sent.holders} text={sent.text} />
+              <SentFan holders={sent.holders} text={sent.text} />
             ) : (
-              <PickedTickets game={game} holders={holders} phase={phase} refused={refusals} />
+              <PickedTickets holders={holders} phase={phase} refused={refusals} />
             )}
             <SendErrorNotice error={refusal} onNavigate={onClose} style={styles.notice} />
             {error ? <Note tone="danger" icon="alert">{error}</Note> : null}

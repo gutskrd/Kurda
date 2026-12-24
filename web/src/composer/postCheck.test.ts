@@ -15,13 +15,11 @@ const picture = (over: Partial<ComposerPicture> = {}): ComposerPicture => ({
   mediaKey: 'a',
   serverUrl: 'https://cdn.test/a',
   altText: '',
-  ownWork: true,
   status: 'ready',
   progress: 1,
   error: null,
   review: 'clear',
   rejection: null,
-  existing: false,
   ...over,
 });
 

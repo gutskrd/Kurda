@@ -30,7 +30,7 @@ let cancel = vi.fn();
 const show = (file: File = aPicture()) => {
   done = vi.fn();
   cancel = vi.fn();
-  return renderApp(<PictureEditor file={file} handle="rojhat" onDone={done} onCancel={cancel} />);
+  return renderApp(<PictureEditor file={file} onDone={done} onCancel={cancel} />);
 };
 
 /** Waits for the editor, which appears once the picture is decoded. */
@@ -95,7 +95,7 @@ describe('PictureEditor', () => {
     uploadFetch();
     renderApp(
       <StrictMode>
-        <PictureEditor file={aPicture()} handle="rojhat" onDone={() => undefined} onCancel={() => undefined} />
+        <PictureEditor file={aPicture()} onDone={() => undefined} onCancel={() => undefined} />
       </StrictMode>,
     );
 

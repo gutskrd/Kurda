@@ -2,8 +2,7 @@ import { useEffect, useEffectEvent, useRef, useState, type ReactNode } from 'rea
 import { Animated, Easing, StyleSheet, View, type LayoutChangeEvent, type StyleProp, type ViewProps, type ViewStyle } from 'react-native';
 import { Text } from '../theme/Text';
 import Svg, { Line } from 'react-native-svg';
-import type { PlayGame } from '@kurda/shared';
-import { AA_LARGE } from '../a11y/contrast';
+import { AA_LARGE, AA_NORMAL } from '../a11y/contrast';
 import { ensureContrast } from '../a11y/ensureContrast';
 import { useMotionAlive } from '../a11y/useMotionAlive';
 import { useReducedMotion } from '../a11y/useReducedMotion';
@@ -12,29 +11,27 @@ import { springTo, timing } from '../theme/animate';
 import { Icon } from '../theme/Icon';
 import { duration } from '../theme/motion';
 import type { Palette } from '../theme/palette';
-import { tileButtonTone, tileTone, type TileTone } from '../theme/tileTones';
+import { blend, tileButtonTone, tileTone, type TileTone } from '../theme/tileTones';
 import { useTheme } from '../theme/ThemeProvider';
 import { radii, spacing, typography } from '../theme/tokens';
-import { codeTone, filledTone } from './joinCode';
 
 /**
  * The ticket every invitation is drawn as (join codes, invites, chat game cards, the host's invited list, friend
  * requests), so they cannot drift apart. Paper with a coloured stub on the line-start side, torn along a
- * perforation with a notch on each edge. The stub takes the colour of what it is for (a game's colour from
- * joinCode.ts, or the ink for story games and friendships) and turns grey once spent.
+ * perforation with a notch on each edge. The stub is a quiet tint of the accent, so the face and the buttons on
+ * the paper stay what is seen first, and turns grey once spent.
  *
  * Its moments are drawn here too: the stub torn off, a stamp landing, a punched hole, and a shine crossing a
  * waiting ticket while the screen is in front. Under Reduce Motion nothing travels. Stub and paper are cut
  * separately, each with half of each notch, so the stub can leave when torn.
  */
 
-/** What a ticket is for: a game, by its colour, or a friendship. */
-type TicketTone = PlayGame | 'friend';
-
-/** The stub's fill and ink; a spent stub is the grey of a button with nothing to press. */
-export function ticketTone(colors: Palette, tone: TicketTone, muted = false): TileTone {
+/** The stub's fill, line and ink; a spent stub is the grey of a button with nothing to press. */
+export function ticketTone(colors: Palette, muted = false): TileTone {
   if (muted) return tileButtonTone(colors, 'primary', false);
-  return tone === 'friend' ? filledTone(colors, colors.primary) : codeTone(colors, tone);
+  // Mixed solid, since the notches and the paper beside it are cut from solid colours too.
+  const face = blend(colors.accentSoft, colors.surface);
+  return { face, edge: colors.accent, lip: null, ink: ensureContrast(colors.accentText, face, AA_NORMAL) };
 }
 
 /** The perforation's dashed rule, in an idle tile's edge grey (theme/tileTones). */
@@ -54,7 +51,6 @@ const SIZE = {
 type TicketSize = keyof typeof SIZE;
 
 export function Ticket({
-  tone,
   stub,
   children,
   size = 'regular',
@@ -70,7 +66,6 @@ export function Ticket({
   bodyStyle,
   ...rest
 }: ViewProps & {
-  tone: TicketTone;
   /** What the stub carries (a game's glyph, a friend's face), given the stub's colours. */
   stub: ReactNode | ((ink: TileTone) => ReactNode);
   children: ReactNode;
@@ -99,7 +94,7 @@ export function Ticket({
   const reduce = useReducedMotion();
   const m = SIZE[size];
   const mirror = dir.row === 'row-reverse';
-  const fill = ticketTone(colors, tone, muted);
+  const fill = ticketTone(colors, muted);
   const face = paper ?? colors.surface;
   const page = ground ?? colors.background;
 
@@ -139,9 +134,9 @@ export function Ticket({
   // The side of each part that meets the perforation.
   const stubSeam = mirror ? 'left' : 'right';
   const bodySeam = mirror ? 'right' : 'left';
-  const outline = outlined ? { borderWidth: 2, borderColor: fill.face } : null;
+  const outline = outlined ? { borderWidth: 2, borderColor: fill.edge } : null;
   // On an outlined stub the glyph uses the ticket's colour, adjusted until it reads on the paper.
-  const outlineInk = ensureContrast(fill.face, face, AA_LARGE);
+  const outlineInk = ensureContrast(fill.edge, face, AA_LARGE);
   const notch = { width: m.notch, height: m.notch, backgroundColor: page };
 
   return (
@@ -180,7 +175,7 @@ export function Ticket({
           bodyStyle,
         ]}
       >
-        {shimmer ? <Shimmer colour={fill.face} /> : null}
+        {shimmer ? <Shimmer colour={fill.edge} /> : null}
         <Perforation vertical dash={m.dash} style={{ [bodySeam]: 0, top: m.notch / 2 + 3, bottom: m.notch / 2 + 3 }} />
         <View style={[styles.notch, notch, { top: -m.notch / 2, [bodySeam]: -m.notch / 2 }]} />
         <View style={[styles.notch, notch, { bottom: -m.notch / 2, [bodySeam]: -m.notch / 2 }]} />
@@ -374,18 +369,17 @@ export function TicketBurst({ fired, colour, reach = 44 }: { fired: number; colo
   );
 }
 
-/** The ticket glyph on a small disc in the ticket's colour, on the corner of a face in a list, marking an invitation row. */
-export function TicketBadge({ tone, size = 18, ring }: { tone: TicketTone; size?: number; ring: string }): React.JSX.Element {
+/** The ticket glyph on a small disc of the accent, on the corner of a face in a list, marking an invitation row. */
+export function TicketBadge({ size = 18, ring }: { size?: number; ring: string }): React.JSX.Element {
   const { colors } = useTheme();
-  const fill = ticketTone(colors, tone);
   return (
     <View
-      style={[styles.badge, { width: size, height: size, backgroundColor: fill.face, borderColor: ring }]}
+      style={[styles.badge, { width: size, height: size, backgroundColor: colors.accent, borderColor: ring }]}
       accessibilityElementsHidden
       importantForAccessibility="no-hide-descendants"
       aria-hidden
     >
-      <Icon name="ticket" size={Math.round(size * 0.6)} color={fill.ink} />
+      <Icon name="ticket" size={Math.round(size * 0.6)} color={colors.textOnAccent} />
     </View>
   );
 }

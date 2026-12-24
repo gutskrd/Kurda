@@ -36,7 +36,7 @@ const PAD = 5;
 const CAPSULE_FILL = { dark: 0.34, light: 0.07 } as const;
 
 /**
- * The tab bar: four places in one pill of neutral glass floating over the page's foot (LiquidGlass.tsx), each a filled
+ * The tab bar: five places in one pill of neutral glass floating over the page's foot (LiquidGlass.tsx), each a filled
  * glyph with its name under it (screens leave room with `useTabBarInset`). The chosen tab wears the chosen colour on
  * its glyph and name, cross-fading as it changes, or a ring round your picture, over a darker capsule of glass that
  * slides to it as a lens magnifying the tabs it passes over, so colour is never the only sign. Something new waiting

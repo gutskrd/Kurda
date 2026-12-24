@@ -207,11 +207,6 @@ export const fr: Catalogue = {
   'composer.altLabel': 'Décris cette image',
   'composer.altPlaceholder': 'Que montre-t-elle ?',
   'composer.altHint': 'Pour les personnes qui ne la voient pas. Les lecteurs d’écran la lisent à voix haute.',
-  'composer.ownWork': 'C’est moi qui l’ai fait',
-  'composer.ownWorkHint': 'Ajoute une petite marque Hevalo avec ton nom. Désactive-la pour une image faite par quelqu’un d’autre.',
-  'composer.ownWorkFixed': 'Cela a été décidé à l’ajout de l’image. Pour le changer, retire l’image et ajoute-la de nouveau.',
-  'composer.ownWorkPosted':
-    'Le fait que cette image porte ta marque Hevalo a été décidé à sa publication. Pour le changer, retire l’image et ajoute-la de nouveau.',
   'composer.editPicture': 'Modifier l’image',
   'composer.detailsDone': 'Terminé',
   'composer.charsLeft': 'Encore {n} caractères',
@@ -4133,7 +4128,7 @@ export const fr: Catalogue = {
     'Ton compte : adresse e-mail, nom d’utilisateur, nom affiché, mois et année de naissance, langue et fuseau horaire, ainsi que ton mot de passe, conservé uniquement sous forme brouillée (hachée). Si tu te connectes avec Apple ou Google, ils nous transmettent ton adresse e-mail et ton nom, et nous gardons une trace du compte que tu as lié chez eux ; pour Apple, nous conservons aussi une clé chiffrée qui nous permet de rompre ce lien quand tu supprimes ton compte.',
   'privacy.collect.profile':
     'Ce que tu choisis d’ajouter : une bio, un pays, une photo de profil et des étiquettes. Certaines étiquettes, comme l’origine ethnique, le genre ou la tranche d’âge, révèlent quelque chose de sensible sur toi : tu ne peux les ajouter que si tu as 16 ans ou plus et que tu donnes ton accord au moment de les ajouter, et tu peux les retirer à tout moment.',
-  'privacy.collect.content': 'Ce que tu publies et envoies : publications, commentaires, messages, lettres, images et enregistrements vocaux, ainsi que les réactions, les j’aime et les cadeaux que tu donnes. Les images sont conservées sans leurs informations cachées, comme l’endroit où elles ont été prises, et une image que tu indiques comme faite par toi porte ton nom d’utilisateur.',
+  'privacy.collect.content': 'Ce que tu publies et envoies : publications, commentaires, messages, lettres, images et enregistrements vocaux, ainsi que les réactions, les j’aime et les cadeaux que tu donnes. Les images sont conservées sans leurs informations cachées, comme l’endroit où elles ont été prises.',
   'privacy.collect.learning':
     'Ton apprentissage : leçons, réponses, XP, séries, badges, résultats de parties et ton jardin, ainsi que le moment de ta dernière activité, qui permet à tes amis de voir si tu es « en ligne ».',
   'privacy.collect.security':
@@ -4180,6 +4175,8 @@ export const fr: Catalogue = {
     'Tu choisis qui voit ton profil : n’importe qui sur le web, les apprenants de Hevalo, tes amis seulement, ou personne. Pour les adultes, le réglage par défaut est « Apprenants de Hevalo ». Avant 18 ans, le profil commence sur « Amis seulement » et ne peut jamais être ouvert à n’importe qui sur le web : avant 16 ans, le choix se limite aux amis ou à personne, et à partir de 16 ans, un adolescent peut choisir « Apprenants de Hevalo » après que nous lui avons expliqué ce que cela veut dire. Tes amis voient quand tu es en ligne. Ton code ami contient un lien vers ton profil : qui le scanne voit ton profil comme ton réglage le permet et peut t’envoyer une demande d’ami.',
   'privacy.visibility.posts':
     'Les publications de la communauté écrites par des apprenants de 18 ans ou plus peuvent être lues par tout le monde, même sans compte, et peuvent apparaître dans les moteurs de recherche. Ce qu’écrivent les apprenants de moins de 18 ans n’est montré qu’à eux et à leurs amis. Les messages et les lettres ne vont qu’aux personnes à qui tu les envoies.',
+  'privacy.visibility.day':
+    'Ma journée, dans l’application mobile, est réservée à tes amis. Ils la voient pendant 24 heures, et plus longtemps seulement si tu la gardes sur ton profil comme souvenir. Quand tu réagis avec ton visage à la journée d’un ami, seul cet ami le voit. Nous n’utilisons jamais la reconnaissance faciale.',
   'privacy.visibility.rankings':
     'Les classements montrent un nom d’utilisateur, une image et un score : les XP de la semaine, tous les XP jamais gagnés, ou les Zêr que quelqu’un possède en ce moment. Les classements de tout le monde et d’un pays peuvent être vus même sans compte et ne montrent que des adultes dont le profil est visible par tout le monde ou par les apprenants de Hevalo ; les amis se voient entre eux dans les classements de leurs amis, et les autres participants de ta ligue hebdomadaire voient ton nom d’utilisateur et tes XP. Les apprenants de moins de 18 ans ne sont dans une ligue hebdomadaire que s’ils l’activent eux-mêmes, et là, ceux qui ne sont pas leurs amis ne voient pas leur nom d’utilisateur. Tout le monde, l’équipe de Hevalo comprise, est classé selon les mêmes règles. Désactiver Ligues hebdomadaires dans les Réglages te retire de tous les classements ; avec un profil visible seulement par tes amis, tu n’apparais que dans les classements de tes amis, et avec un profil visible par personne, dans aucun.',
   'privacy.visibility.games':
@@ -4229,6 +4226,8 @@ export const fr: Catalogue = {
   'privacy.retention.title':
     'Combien de temps nous les conservons',
   'privacy.retention.account': 'Ton compte, ton profil et ce que tu publies : jusqu’à ce que tu les supprimes ou que tu supprimes ton compte. Un message que tu retires disparaît aussitôt de la discussion, mais reste conservé, caché, pour notre équipe de sécurité jusqu’à ce qu’il soit supprimé avec ton compte ou, dans une discussion privée, avec celui de l’autre personne.',
+  'privacy.retention.day':
+    'Ce que tu partages dans Ma journée : 30 jours, et après le premier pour toi seul, afin que tu puisses encore en faire un souvenir. Les souvenirs et les visages que tu gardes pour réagir : jusqu’à ce que tu les supprimes ou que tu supprimes ton compte.',
   'privacy.retention.deletion':
     'La suppression de ton compte commence par un délai de grâce de 14 jours ; te reconnecter pendant ce délai l’annule. Ensuite, tes données personnelles, ce que tu as publié et tes conversations sont supprimés, y compris pour les personnes avec qui tu as échangé. Ton historique d’apprentissage reste, sans ton nom, ton adresse e-mail ni rien de ce que tu as écrit, et les dossiers de modération restent aussi longtemps que la sécurité l’exige. Ton nom d’utilisateur, et tout ancien nom qu’on te réservait encore, reste réservé jusqu’à 60 jours, sans lien avec quoi que ce soit d’autre, pour que personne ne puisse le prendre et se faire passer pour toi.',
   'privacy.retention.security':
@@ -4279,7 +4278,7 @@ export const fr: Catalogue = {
   'terms.people.title': 'Sois un bon heval',
   'terms.content.title': 'Ce que tu publies',
   'terms.content.body':
-    'Ce que tu écris, enregistres et mets en ligne reste à toi. Les publications de la communauté écrites par des apprenants de 18 ans ou plus peuvent être vues par tout le monde, même sans compte ; ce qu’écrivent les apprenants de moins de 18 ans n’est montré qu’à eux et à leurs amis. Les messages et les lettres ne vont qu’aux personnes à qui tu les envoies. Une image que tu indiques comme faite par toi porte une petite marque Hevalo avec ton nom d’utilisateur.',
+    'Ce que tu écris, enregistres et mets en ligne reste à toi. Les publications de la communauté écrites par des apprenants de 18 ans ou plus peuvent être vues par tout le monde, même sans compte ; ce qu’écrivent les apprenants de moins de 18 ans n’est montré qu’à eux et à leurs amis. Les messages et les lettres ne vont qu’aux personnes à qui tu les envoies.',
   'terms.moderation.title': 'Comment nous assurons la sécurité de Hevalo',
   'terms.moderation.body':
     'Les apprenants peuvent signaler des publications, des commentaires, des messages, des lettres et des profils dans l’app, et les modérateurs vérifient ce qui est signalé. Notre équipe de sécurité peut lire un message ou une lettre signalés ; chaque fois, c’est enregistré.',

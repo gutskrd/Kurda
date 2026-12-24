@@ -1,4 +1,4 @@
-import sharp, { type OutputInfo, type OverlayOptions, type Sharp } from 'sharp';
+import sharp, { type OutputInfo, type Sharp } from 'sharp';
 import { sniffImageType, type SniffedImageType } from './mimeSniff.js';
 
 export type ProcessReject =
@@ -15,24 +15,18 @@ export type ProcessReject =
 const CODEC_DEPENDENT: ReadonlySet<string> = new Set(['image/heic']);
 
 export type ProcessResult =
-  | { ok: true; webp: Buffer; contentType: 'image/webp'; width: number; height: number; bytes: number; marked: boolean }
+  | { ok: true; webp: Buffer; contentType: 'image/webp'; width: number; height: number; bytes: number }
   | { ok: false; reason: ProcessReject };
-
-/** Something drawn onto the picture at its final size, or nothing (null) when it does not fit. */
-export type PictureMark = (width: number, height: number) => Promise<OverlayOptions | null>;
 
 export interface ProcessOptions {
   /** Longest edge of the output, px. */
   maxDimension: number;
   /** Hard cap for the encoded output, bytes. */
   maxStoredBytes: number;
+  /** Keep the middle square alone, cut before anything is stored. */
+  square?: boolean;
   /** Accepted source types (sniffed, not declared). */
   allowedTypes: ReadonlySet<string>;
-  /**
-   * Drawn onto the resized picture before it is encoded, so a mark costs no second round of compression. One that
-   * fails leaves the picture unmarked rather than refused.
-   */
-  mark?: PictureMark;
 }
 
 /**
@@ -64,9 +58,9 @@ const QUALITY_LADDER = [82, 72, 62, 52, 42, 32];
 /**
  * Validates and normalises an image for storage, for profile photos and image posts: sniff the real type and reject
  * what is not allowed or decodes as another format; decode the first frame only, within the pixel and time limits;
- * auto-orient, strip metadata and resize to fit `maxDimension` without enlarging; draw the mark, if any; encode WebP
- * once, lowering quality until it fits `maxStoredBytes`, rejecting it if even the lowest does not. Pure buffers in and
- * out; the caller supplies the limits.
+ * auto-orient, strip metadata and resize to fit `maxDimension` without enlarging, cropped to the middle for a `square`;
+ * encode WebP once, lowering quality until it fits `maxStoredBytes`, rejecting it if even the lowest does not. Pure buffers
+ * in and out; the caller supplies the limits.
  */
 export async function processImage(input: Buffer, opts: ProcessOptions): Promise<ProcessResult> {
   const sniffed = sniffImageType(input);
@@ -75,12 +69,20 @@ export async function processImage(input: Buffer, opts: ProcessOptions): Promise
   let base: Sharp;
   let format: string | undefined;
   try {
-    base = sharp(input, { failOn: 'error', limitInputPixels: MAX_INPUT_PIXELS })
-      .rotate() // apply EXIF orientation, then drop it
-      .resize(opts.maxDimension, opts.maxDimension, { fit: 'inside', withoutEnlargement: true })
-      .timeout({ seconds: IMAGE_TIMEOUT_SECONDS });
+    const source = sharp(input, { failOn: 'error', limitInputPixels: MAX_INPUT_PIXELS });
     // Read the header now, so a malformed image is caught here.
-    format = (await base.clone().metadata()).format;
+    const header = await source.metadata();
+    format = header.format;
+    // the shorter side is the same whichever way up the picture is
+    const side = Math.min(header.width, header.height, opts.maxDimension);
+    base = source
+      .rotate() // apply EXIF orientation, then drop it
+      .resize(
+        opts.square
+          ? { width: side, height: side, fit: 'cover' }
+          : { width: opts.maxDimension, height: opts.maxDimension, fit: 'inside', withoutEnlargement: true },
+      )
+      .timeout({ seconds: IMAGE_TIMEOUT_SECONDS });
   } catch {
     // a format we admit but cannot decode is a missing codec, not a bad file
     return { ok: false, reason: CODEC_DEPENDENT.has(sniffed) ? 'codec-unavailable' : 'malformed' };
@@ -95,31 +97,18 @@ export async function processImage(input: Buffer, opts: ProcessOptions): Promise
     return { ok: false, reason: 'malformed' };
   }
   const { width, height, channels } = pixels.info;
-  const raw = { width, height, channels: channels as 1 | 2 | 3 | 4 };
-
-  let overlay: OverlayOptions | null = null;
-  if (opts.mark) overlay = await opts.mark(width, height).catch(() => null);
-  let picture = sharp(pixels.data, { raw });
-  if (overlay) {
-    try {
-      const drawn = await picture.composite([overlay]).raw().toBuffer({ resolveWithObject: true });
-      picture = sharp(drawn.data, { raw: { width, height, channels: drawn.info.channels as 1 | 2 | 3 | 4 } });
-    } catch {
-      overlay = null;
-      picture = sharp(pixels.data, { raw });
-    }
-  }
+  const picture = sharp(pixels.data, { raw: { width, height, channels: channels as 1 | 2 | 3 | 4 } });
 
   for (const quality of QUALITY_LADDER) {
     let webp: Buffer;
     try {
-      // smart subsampling keeps fine colour edges (red on green, the mark's letters) crisp for a few percent more bytes
+      // smart subsampling keeps fine colour edges (red on green, small letters) crisp for a few percent more bytes
       webp = await picture.clone().webp({ quality, effort: 4, smartSubsample: true }).toBuffer();
     } catch {
       return { ok: false, reason: 'malformed' };
     }
     if (webp.length <= opts.maxStoredBytes) {
-      return { ok: true, webp, contentType: 'image/webp', width, height, bytes: webp.length, marked: overlay !== null };
+      return { ok: true, webp, contentType: 'image/webp', width, height, bytes: webp.length };
     }
   }
   return { ok: false, reason: 'too-large-after-compression' };

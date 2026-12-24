@@ -1,4 +1,3 @@
-import { signatureLayout } from '@kurda/shared';
 import { stickerImage } from './stickers';
 import { fontStack, layoutLines, type FontKey } from './photoText';
 import { clamp, type CropRect } from './frame';
@@ -63,12 +62,6 @@ export const SIZE_RANGE = { min: 0.03, max: 0.3 } as const;
 /** A full turn. */
 export const ROTATION_RANGE = { min: 0, max: 360 } as const;
 export const STROKE_RANGE = { min: 0.004, max: 0.06 } as const;
-
-/** The corner the server's signature mark covers, shaded in the editor so nothing important is placed under it. */
-export function signatureBox(width: number, height: number, handle: string): { x: number; y: number; w: number; h: number } {
-  const { x, y, w, h } = signatureLayout(width, height, handle);
-  return { x, y, w, h };
-}
 
 let counter = 0;
 export function newId(): string {
@@ -184,7 +177,7 @@ function drawStroke(ctx: CanvasRenderingContext2D, layer: StrokeLayer, width: nu
   ctx.restore();
 }
 
-/** Draws the picture and everything on it. The signature is added last, by the server. */
+/** Draws the picture and everything on it. */
 export function drawLayers(
   canvas: HTMLCanvasElement,
   image: CanvasImageSource,

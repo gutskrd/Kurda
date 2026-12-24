@@ -28,6 +28,7 @@ vi.mock('react-native', async () => {
   const rn = (await import('../play/testing/native')) as unknown as Record<string, object> & { Linking: object };
   return { ...rn, Linking: { ...rn.Linking, openSettings: phone.openSettings } };
 });
+vi.mock('../../modules/hevalo-lens', () => ({ lensCamera: null, LensView: null }));
 vi.mock('react-native-svg', () => import('../reports/testing/svg'));
 vi.mock('expo-secure-store', () => import('../reports/testing/stubs'));
 vi.mock('expo-linear-gradient', () => import('../reports/testing/stubs'));
@@ -105,20 +106,19 @@ describe('the camera for a post', () => {
     expect(camera.take).toHaveBeenCalledTimes(1);
   });
 
-  it('moves the flash through off, automatic and on, and turns to the other camera, which has none', () => {
+  it('lights what is dark by itself until it is told not to, and turns to the other camera', async () => {
     open();
-    ready();
+    await ready();
+    expect(camera.view?.flash).toBe('auto');
+    fireEvent.click(screen.getByRole('button', { name: 'Automatic flash' }));
     expect(camera.view?.flash).toBe('off');
     fireEvent.click(screen.getByRole('button', { name: 'Flash off' }));
     expect(camera.view?.flash).toBe('auto');
-    fireEvent.click(screen.getByRole('button', { name: 'Automatic flash' }));
-    expect(camera.view?.flash).toBe('on');
-    fireEvent.click(screen.getByRole('button', { name: 'Flash on' }));
-    expect(camera.view?.flash).toBe('off');
 
     fireEvent.click(screen.getByRole('button', { name: 'Switch camera' }));
     expect(camera.view?.facing).toBe('front');
-    expect(screen.queryByRole('button', { name: 'Flash off' })).toBeNull();
+    // The other side is not ready yet, so nothing can be taken from it.
+    expect(shutter().getAttribute('aria-disabled')).toBe('true');
   });
 
   it('closes from its ✕, and goes to the photos already on the phone from the thumbnail', () => {

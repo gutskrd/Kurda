@@ -1,0 +1,170 @@
+import { useEffect, useEffectEvent, useRef, useState } from 'react';
+import { Animated, Image, Platform, StyleSheet, View } from 'react-native';
+import type { RojCorner } from '@kurda/shared';
+import type { LensSide } from '../../modules/hevalo-lens';
+import { decorative } from '../a11y/a11y';
+import { useReducedMotion } from '../a11y/useReducedMotion';
+import { LensPicture } from '../camera/LensPicture';
+import { LensTouch } from '../camera/LensTouch';
+import type { Lens } from '../camera/useLens';
+import { springTo } from '../theme/animate';
+import { Icon } from '../theme/Icon';
+import { ON_MEDIA } from '../theme/MediaGlass';
+import { CornerButton, GROW, awayFrom, coverFrame, smallFrame, useCorner } from './corner';
+
+/**
+ * A Rûbirû before it is taken, as it will be after: one side large, the other small in its corner, traded with a tap
+ * and dragged to any corner. A phone that runs both cameras shows both live. Another shows the large side, and in the
+ * corner who or what comes next, then the first photo while the second is taken.
+ */
+
+const SIDES = ['back', 'front'] as const;
+export const otherSide = (side: LensSide): LensSide => (side === 'back' ? 'front' : 'back');
+
+/** Drawn over the picture beside it without changing places with it, which on Android would stop a live one. */
+const OVER = Platform.OS === 'android' ? { elevation: 1 } : { zIndex: 1 };
+
+export function RojLens({
+  lens,
+  large,
+  first,
+  scale,
+  corner,
+  onCorner,
+  onSwap,
+  swapLabel,
+}: {
+  lens: Lens;
+  large: LensSide;
+  /** The large side's photo, taken; the camera is on the other side now. */
+  first: string | null;
+  scale: number;
+  corner: RojCorner;
+  onCorner: (corner: RojCorner) => void;
+  onSwap: () => void;
+  swapLabel: string;
+}): React.JSX.Element {
+  const reduce = useReducedMotion();
+  const { at, handlers, moves } = useCorner({ corner, scale, reduce, onCorner });
+  const box = smallFrame(scale);
+  const cover = coverFrame(scale);
+  const live = first ? otherSide(large) : large;
+  // The large picture stands a little past the frame's sides, so a tap is where it is in the picture, not in the frame.
+  const point = (x: number, y: number): void => lens.focus(live, (x - cover.left) / cover.width, (y - cover.top) / cover.height);
+  return (
+    <>
+      <View style={StyleSheet.absoluteFill} pointerEvents="none">
+        {lens.together ? (
+          <Pair lens={lens} large={large} at={at} scale={scale} reduce={reduce} />
+        ) : (
+          SIDES.map((side) => (
+            <View key={side} style={[styles.clear, cover]}>
+              <LensPicture lens={lens} side={side} />
+            </View>
+          ))
+        )}
+      </View>
+      <LensTouch near={lens.near[live]} onNear={(factor) => lens.zoom(live, factor)} onPoint={point} onTwice={first ? undefined : onSwap} testID="roj-lens-touch" />
+      {first ? <First uri={first} at={at} scale={scale} reduce={reduce} /> : null}
+      <Animated.View style={[styles.place, { width: box.width, height: box.height, transform: [{ translateX: at.x }, { translateY: at.y }] }]} {...handlers}>
+        {lens.together || first ? null : (
+          <View style={[StyleSheet.absoluteFill, styles.next, { borderRadius: box.borderRadius }]} pointerEvents="none" testID={`roj-next-${otherSide(large)}`}>
+            <Icon name={large === 'back' ? 'person' : 'image'} size={box.width * 0.42} color={ON_MEDIA.ink} />
+          </View>
+        )}
+        {first ? null : <CornerButton label={swapLabel} onPress={onSwap} moves={moves} radius={box.borderRadius} />}
+      </Animated.View>
+    </>
+  );
+}
+
+/**
+ * Both sides live, each drawn once. The small one grows over the frame; when it covers the other, that one goes to the
+ * corner unseen and lands there on top.
+ */
+function Pair({ lens, large, at, scale, reduce }: { lens: Lens; large: LensSide; at: Animated.ValueXY; scale: number; reduce: boolean }): React.JSX.Element {
+  const [grown] = useState(() => ({ back: new Animated.Value(large === 'back' ? 1 : 0), front: new Animated.Value(large === 'front' ? 1 : 0) }));
+  const [landed] = useState(() => ({ back: new Animated.Value(1), front: new Animated.Value(1) }));
+  const [over, setOver] = useState<LensSide>(otherSide(large));
+
+  const trade = useEffectEvent((to: LensSide) => {
+    const was = otherSide(to);
+    const swapped = (): void => {
+      grown[to].setValue(1);
+      grown[was].setValue(0);
+      setOver(was);
+    };
+    if (reduce) {
+      swapped();
+      return undefined;
+    }
+    let settled = false;
+    const land = springTo(landed[was], 1, 'bouncy');
+    const grow = Animated.spring(grown[to], GROW);
+    grow.start(({ finished }) => {
+      if (!finished) return;
+      settled = true;
+      landed[was].setValue(0);
+      swapped();
+      land.start();
+    });
+    return () => {
+      grow.stop();
+      land.stop();
+      landed[was].setValue(1);
+      if (!settled) swapped();
+    };
+  });
+  const opened = useRef(false);
+  useEffect(() => {
+    if (!opened.current) {
+      opened.current = true;
+      return undefined;
+    }
+    return trade(large);
+  }, [large]);
+
+  return (
+    <>
+      {SIDES.map((side) => (
+        <Animated.View
+          key={side}
+          style={[
+            styles.frame,
+            coverFrame(scale),
+            side === over && OVER,
+            {
+              opacity: landed[side].interpolate({ inputRange: [0, 0.35], outputRange: [0, 1], extrapolate: 'clamp' }),
+              transform: [...awayFrom(at, grown[side], scale), { scale: landed[side].interpolate({ inputRange: [0, 1], outputRange: [0.7, 1] }) }],
+            },
+          ]}
+          testID={`roj-live-${side}`}
+        >
+          <LensPicture lens={lens} side={side} />
+        </Animated.View>
+      ))}
+    </>
+  );
+}
+
+/** The first photo, tucking itself into the corner where it will stay. */
+function First({ uri, at, scale, reduce }: { uri: string; at: Animated.ValueXY; scale: number; reduce: boolean }): React.JSX.Element {
+  const [grown] = useState(() => new Animated.Value(reduce ? 0 : 1));
+  useEffect(() => {
+    const run = springTo(grown, 0, 'release', 120);
+    run.start();
+    return () => run.stop();
+  }, [grown]);
+  return (
+    <Animated.View pointerEvents="none" style={[styles.frame, coverFrame(scale), { transform: awayFrom(at, grown, scale) }]} testID="roj-first">
+      <Image source={{ uri }} style={StyleSheet.absoluteFill} resizeMode="cover" fadeDuration={0} {...decorative()} />
+    </Animated.View>
+  );
+}
+
+const styles = StyleSheet.create({
+  frame: { position: 'absolute', overflow: 'hidden', borderColor: '#FFFFFF', backgroundColor: '#17242B' },
+  clear: { position: 'absolute', overflow: 'hidden', borderColor: 'transparent' },
+  place: { position: 'absolute', left: 0, top: 0 },
+  next: { borderWidth: 2, borderStyle: 'dashed', borderColor: ON_MEDIA.ink, backgroundColor: 'rgba(0,0,0,0.22)', alignItems: 'center', justifyContent: 'center' },
+});

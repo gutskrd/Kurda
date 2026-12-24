@@ -229,9 +229,9 @@ describe('what a notification is, and who it is from', () => {
   });
 
   it('draws each kind the server sends with its own glyph, a reward in gold', () => {
-    // An invite is a ticket, in its game's colour when the data names the game.
+    // An invite is a ticket.
     expect(noticeKind({ category: 'games', data: { kind: 'play_invite' } })).toEqual({ icon: 'ticket', reward: false });
-    expect(noticeKind({ category: 'games', data: { kind: 'play_invite', game: 'rhyme-match' } })).toEqual({ icon: 'ticket', reward: false, game: 'rhyme-match' });
+    expect(noticeKind({ category: 'games', data: { kind: 'play_invite', game: 'rhyme-match' } })).toEqual({ icon: 'ticket', reward: false });
     expect(noticeKind({ category: 'games', data: { kind: 'play_invite', game: 'chess' } })).toEqual({ icon: 'ticket', reward: false });
     expect(noticeKind({ category: 'friends', data: { kind: 'gift' } })).toEqual({ icon: 'gift', reward: true });
     expect(noticeKind({ category: 'progress', data: { kind: 'badge' } })).toEqual({ icon: 'medal', reward: true });

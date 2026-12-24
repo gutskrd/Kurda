@@ -81,9 +81,8 @@ interface ComposerProps {
  *
  * - Pictures chosen together first set aside the day's checks they need, all or none, so the daily limit never leaves
  *   a slideshow half uploaded; then they upload a few at a time, each with its own progress and error, and Post waits
- *   for all of them. They can be dragged into order, or moved with buttons from the keyboard. "I made this" (on by
- *   default) adds the Hevalo signature at upload, so switching it uploads the picture again. A picture the check holds
- *   for a person can still be posted, and only its author sees the post until then; a refused one says why (pictures/).
+ *   for all of them. They can be dragged into order, or moved with buttons from the keyboard. A picture the check holds for
+ *   a person can still be posted, and only its author sees the post until then; a refused one says why (pictures/).
  * - At everyone's limit, a known adult who may be offered Hevalo+ is told members can add more (gifts/nudges.ts).
  * - The draft is kept on this device as you write (draftStore.ts); closing with something written asks to keep it.
  * - The counter counts as the server does and shows only near the limit.
@@ -352,7 +351,7 @@ export function Composer({ onClose, onPosted, editing = null, startFiles, prompt
       // Every uploaded picture, whether or not the server gave it a display address.
       const request = toCreatePostRequest({
         ...draft,
-        pictures: pictures.map((p) => ({ mediaKey: p.mediaKey, localUri: p.serverUrl, altText: p.altText, ownWork: p.ownWork })),
+        pictures: pictures.map((p) => ({ mediaKey: p.mediaKey, localUri: p.serverUrl, altText: p.altText })),
       });
       if (!request) {
         setBusy(false);
@@ -541,7 +540,6 @@ export function Composer({ onClose, onPosted, editing = null, startFiles, prompt
         <div className="cmp-scroll">
           <PictureEditor
             file={pictureEditing.file}
-            handle={user?.username ?? ''}
             onDone={(edited) => replaceEdited(pictureEditing.id, edited)}
             onCancel={() => setEditingPicture(null)}
           />
@@ -750,7 +748,6 @@ export function Composer({ onClose, onPosted, editing = null, startFiles, prompt
               total={pictures.length}
               onMove={(to) => movePicture(openIndex, to)}
               onAltChange={(text) => patchPicture(pictures[openIndex]!.id, { altText: text })}
-              onOwnWorkChange={(own) => slideshow.setOwnWork(pictures[openIndex]!.id, own)}
               onEdit={pictures[openIndex]!.file ? () => setEditingPicture(pictures[openIndex]!.id) : undefined}
               onStickers={pictures[openIndex]!.previewUrl ? () => setStickerPicture(pictures[openIndex]!.id) : undefined}
               onDone={() => setOpenPicture(null)}

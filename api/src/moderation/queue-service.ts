@@ -22,7 +22,7 @@ import { minorSql } from '../users/age.js';
 import { CASE_PERSON_JOIN, CASE_PERSON_SELECT, CasesService, DEFAULT_STATEMENTS, toQueueItem, type CasePersonColumns, type CaseRow } from './cases-service.js';
 import { resolveTarget, type ResolvedTarget } from './evidence.js';
 import { OPEN_CASE_PREDICATE } from './reports-service.js';
-import { CONTACT_MODEL, flagTarget, GAME_FLAG_CONTENT, WORDLIST_MODEL } from './sources.js';
+import { CONTACT_MODEL, flagTarget, GAME_FLAG_CONTENT, ROJ_FLAG_CONTENT, ROJ_MEMORY_FLAG_CONTENT, WORDLIST_MODEL } from './sources.js';
 import { decodeCursor, encodeCursor } from './rules.js';
 import { SanctionsService } from './sanctions-service.js';
 import type { Executor } from './tx.js';
@@ -65,8 +65,8 @@ export interface QueueFilters extends CaseQueueQuery {
 
 export const QUEUE_PAGE_SIZE = 50;
 
-/** Letters and private messages: what a flag shows of them is the flagged one alone. */
-const PRIVATE_TARGETS: ReadonlySet<ReportTargetType> = new Set(['letter', 'dm_message', 'group_message']);
+/** Letters, private messages and what friends share: what a flag shows of them is the flagged one alone. */
+const PRIVATE_TARGETS: ReadonlySet<ReportTargetType> = new Set(['letter', 'dm_message', 'group_message', 'roj', 'roj_face']);
 
 /** What a word-filter case says it is about. */
 const FLAGGED_WHAT: Readonly<Record<string, string>> = {
@@ -76,6 +76,14 @@ const FLAGGED_WHAT: Readonly<Record<string, string>> = {
   library_post: 'a post',
   library_comment: 'a comment',
   image_comment: 'a comment',
+  roj: 'a Roj',
+};
+
+/** The same for flags with nothing stored to point at. */
+const FLAGGED_UNSTORED: Readonly<Record<string, string>> = {
+  [GAME_FLAG_CONTENT]: 'a game move',
+  [ROJ_FLAG_CONTENT]: 'a Roj',
+  [ROJ_MEMORY_FLAG_CONTENT]: 'the name of a memory',
 };
 
 const TEXT_CATEGORY: Readonly<Record<string, ReportCategory>> = {
@@ -228,7 +236,7 @@ export class ModerationQueueService {
         if (res && !('refused' in res)) snapshot = PRIVATE_TARGETS.has(target) ? { ...res.evidence, context: [] } : res.evidence;
       }
       const words = f.model_version === WORDLIST_MODEL;
-      const what = FLAGGED_WHAT[target ?? ''] ?? (f.content_type === GAME_FLAG_CONTENT ? 'a game move' : 'a message');
+      const what = FLAGGED_WHAT[target ?? ''] ?? FLAGGED_UNSTORED[f.content_type] ?? 'a message';
       out.push({
         ref: f.id,
         subject: f.author_id,
@@ -271,6 +279,8 @@ export class ModerationQueueService {
               COALESCE((SELECT p.author_id FROM image_posts p WHERE p.image_media_id = s.media_key ORDER BY p.created_at LIMIT 1),
                        (SELECT l.author_id FROM library_post_media pm JOIN library_posts l ON l.id = pm.post_id
                          WHERE pm.media_key = s.media_key),
+                       (SELECT r.author_id FROM roj_items r WHERE r.picture_key = s.media_key OR r.face_key = s.media_key LIMIT 1),
+                       (SELECT f.user_id FROM roj_faces f WHERE f.picture_key = s.media_key),
                        (SELECT u.id FROM users u WHERE u.profile_photo_key = s.media_key LIMIT 1),
                        (SELECT m.uploader_id FROM media_uploads m WHERE m.key = s.media_key)) AS subject
          FROM image_scans s
@@ -794,6 +804,8 @@ async function releaseEvidenceMedia(db: Executor, keys: string[]): Promise<void>
              OR (NOT EXISTS (SELECT 1 FROM users u WHERE u.profile_photo_key = m.key)
                  AND NOT EXISTS (SELECT 1 FROM image_posts i WHERE i.image_media_id = m.key)
                  AND NOT EXISTS (SELECT 1 FROM library_post_media pm WHERE pm.media_key = m.key)
+                 AND NOT EXISTS (SELECT 1 FROM roj_items r WHERE r.picture_key = m.key OR r.face_key = m.key)
+                 AND NOT EXISTS (SELECT 1 FROM roj_faces f WHERE f.picture_key = m.key)
                  AND NOT EXISTS (SELECT 1 FROM library_posts l WHERE l.audio_media_id = m.key)
                  AND NOT EXISTS (SELECT 1 FROM library_comments c WHERE c.audio_media_id = m.key)))`,
     [released.rows.map((r) => r.key)],

@@ -235,20 +235,17 @@ export function noticeWhen(iso: string, group: NoticeGroup, t: Translate, locale
 /**
  * What kind of thing a notification is, as its small picture says: the glyph, and whether it is a reward (in the sun's
  * gold) or not (in the text colour). Read from `data.kind`, then the linked screen, then the category, so an unknown
- * kind still gets its category's picture. An invite is a ticket in its game's colour, as everywhere else
- * (play/Ticket.tsx).
+ * kind still gets its category's picture. An invite is a ticket, as everywhere else (play/Ticket.tsx).
  */
 export interface NoticeKind {
   icon: IconName;
   reward: boolean;
-  /** An invite's game, whose colour its ticket is drawn in. */
-  game?: PlayGame;
 }
 
 export function noticeKind(item: Pick<InboxItem, 'category' | 'data'>): NoticeKind {
   switch (item.data.kind) {
     case 'play_invite':
-      return isPlayGame(item.data.game) ? { icon: 'ticket', reward: false, game: item.data.game } : { icon: 'ticket', reward: false };
+      return { icon: 'ticket', reward: false };
     case 'gift':
     case 'post_gift':
       return { icon: 'gift', reward: true };

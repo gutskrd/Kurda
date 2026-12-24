@@ -207,11 +207,6 @@ export const de: Catalogue = {
   'composer.altLabel': 'Beschreibe dieses Bild',
   'composer.altPlaceholder': 'Was zeigt es?',
   'composer.altHint': 'Für Menschen, die es nicht sehen können. Screenreader lesen das vor.',
-  'composer.ownWork': 'Von mir gemacht',
-  'composer.ownWorkHint': 'Fügt ein kleines Hevalo-Zeichen mit deinem Namen hinzu. Schalte es aus, wenn jemand anderes das Bild gemacht hat.',
-  'composer.ownWorkFixed': 'Das wurde beim Hinzufügen des Bildes festgelegt. Um es zu ändern, entferne das Bild und füge es neu hinzu.',
-  'composer.ownWorkPosted':
-    'Ob dieses Bild dein Hevalo-Zeichen trägt, wurde beim Veröffentlichen festgelegt. Um es zu ändern, entferne das Bild und füge es neu hinzu.',
   'composer.editPicture': 'Bild bearbeiten',
   'composer.detailsDone': 'Fertig',
   'composer.charsLeft': 'Noch {n} Zeichen',
@@ -4151,7 +4146,7 @@ export const de: Catalogue = {
     'Dein Konto: E-Mail-Adresse, Benutzername, Anzeigename, Monat und Jahr deiner Geburt, deine Sprache und Zeitzone sowie dein Passwort, das nur als unkenntlich gemachter Hash gespeichert wird. Wenn du dich mit Apple oder Google anmeldest, geben sie uns deine E-Mail-Adresse und deinen Namen, und wir speichern, welches ihrer Konten du verknüpft hast; bei Apple speichern wir außerdem einen verschlüsselten Schlüssel, mit dem wir die Verknüpfung aufheben können, wenn du dein Konto löschst.',
   'privacy.collect.profile':
     'Was du selbst hinzufügst: einen Text über dich, ein Land, ein Profilbild und Tags. Manche Tags, etwa zu ethnischer Herkunft, Geschlecht oder Altersgruppe, verraten etwas Sensibles über dich: Du kannst sie nur hinzufügen, wenn du mindestens 16 bist und beim Hinzufügen einwilligst, und du kannst sie jederzeit wieder entfernen.',
-  'privacy.collect.content': 'Was du postest und schickst: Beiträge, Kommentare, Nachrichten, Briefe, Bilder und Sprachaufnahmen, dazu die Reaktionen, Likes und Geschenke, die du gibst. Bilder werden ohne ihre versteckten Angaben gespeichert, etwa wo sie aufgenommen wurden, und eines, das du als von dir gemacht markierst, trägt deinen Benutzernamen.',
+  'privacy.collect.content': 'Was du postest und schickst: Beiträge, Kommentare, Nachrichten, Briefe, Bilder und Sprachaufnahmen, dazu die Reaktionen, Likes und Geschenke, die du gibst. Bilder werden ohne ihre versteckten Angaben gespeichert, etwa wo sie aufgenommen wurden.',
   'privacy.collect.learning':
     'Dein Lernen: Lektionen, Antworten, XP, Serien, Abzeichen, Spielergebnisse und dein Garten, und wann du zuletzt aktiv warst – das sehen deine Freunde als „online“.',
   'privacy.collect.security':
@@ -4197,6 +4192,8 @@ export const de: Catalogue = {
     'Du entscheidest, wer dein Profil sieht: alle im Netz, Lernende auf Hevalo, nur Freunde oder niemand. Für Erwachsene ist „Lernende auf Hevalo“ voreingestellt. Unter 18 startet dein Profil bei „Nur Freunde“ und kann nie für alle im Netz offen sein: Unter 16 bleibt die Wahl bei Freunden oder niemandem, ab 16 kannst du „Lernende auf Hevalo“ wählen, nachdem wir erklärt haben, was das bedeutet. Deine Freunde sehen, wann du online bist. Dein Freundescode enthält einen Link zu deinem Profil: Wer ihn scannt, sieht dein Profil so, wie deine Einstellung es erlaubt, und kann dir eine Freundschaftsanfrage schicken.',
   'privacy.visibility.posts':
     'Community-Beiträge von Lernenden ab 18 kann jeder lesen, auch ohne Konto, und sie können in Suchmaschinen erscheinen. Was Lernende unter 18 schreiben, sehen nur sie selbst und ihre Freunde. Nachrichten und Briefe gehen nur an die Menschen, denen du sie schickst.',
+  'privacy.visibility.day':
+    'Mein Tag in der Handy-App ist nur für deine Freunde. Sie sehen ihn 24 Stunden lang und nur dann länger, wenn du ihn als Erinnerung in deinem Profil behältst. Wenn du mit deinem Gesicht auf den Tag eines Freundes reagierst, sieht das nur dieser Freund. Wir verwenden nie Gesichtserkennung.',
   'privacy.visibility.rankings':
     'Die Ranglisten zeigen einen Benutzernamen, ein Bild und eine Punktzahl: die XP dieser Woche, alle jemals verdienten XP oder die Zêr, die jemand gerade hat. Die Ranglisten für alle und für ein Land sind auch ohne Konto zu sehen und zeigen nur Erwachsene, deren Profil für alle oder für Lernende auf Hevalo sichtbar ist; Freunde sehen einander auf den Ranglisten ihrer Freunde, und die anderen in deiner Wochenliga sehen deinen Benutzernamen und deine XP. Lernende unter 18 sind nur dann in einer Wochenliga, wenn sie sie selbst einschalten, und dort sieht niemand, der nicht mit ihnen befreundet ist, ihren Benutzernamen. Alle, auch das Hevalo-Team, werden nach denselben Regeln eingestuft. Wenn du Wochenligen in den Einstellungen ausschaltest, stehst du auf keiner Rangliste mehr; ist dein Profil nur für Freunde sichtbar, stehst du nur auf den Ranglisten deiner Freunde, und ist es für niemanden sichtbar, auf keiner.',
   'privacy.visibility.games':
@@ -4245,6 +4242,8 @@ export const de: Catalogue = {
   'privacy.retention.title':
     'Wie lange wir Daten speichern',
   'privacy.retention.account': 'Dein Konto, dein Profil und was du postest: bis du sie oder dein Konto löschst. Eine Nachricht, die du zurückziehst, verschwindet sofort aus dem Chat, bleibt aber verborgen für unser Sicherheitsteam gespeichert, bis sie mit deinem Konto gelöscht wird oder, in einem privaten Chat, mit dem der anderen Person.',
+  'privacy.retention.day':
+    'Was du auf Mein Tag teilst: 30 Tage, nach dem ersten Tag nur für dich, damit du noch eine Erinnerung daraus machen kannst. Erinnerungen und die Gesichter, die du für Reaktionen behältst: bis du sie oder dein Konto löschst.',
   'privacy.retention.deletion':
     'Das Löschen deines Kontos beginnt mit einer Frist von 14 Tagen; meldest du dich in dieser Zeit wieder an, wird das Löschen abgebrochen. Danach werden deine persönlichen Angaben, was du gepostet hast, und deine Unterhaltungen gelöscht, auch für die Menschen, mit denen du geschrieben hast. Dein Lernverlauf bleibt erhalten, ohne deinen Namen, deine E-Mail-Adresse und alles, was du geschrieben hast, und Aufzeichnungen zur Moderation bleiben so lange, wie es die Sicherheit erfordert. Dein Benutzername und ein früherer, den wir noch für dich reserviert hatten, bleiben bis zu 60 Tage reserviert, mit nichts anderem verknüpft, damit niemand sie nehmen und sich für dich ausgeben kann.',
   'privacy.retention.security':
@@ -4293,7 +4292,7 @@ export const de: Catalogue = {
   'terms.people.title': 'Sei ein guter Heval',
   'terms.content.title': 'Was du postest',
   'terms.content.body':
-    'Was du schreibst, aufnimmst und hochlädst, bleibt deins. Community-Beiträge von Lernenden ab 18 kann jeder sehen, auch ohne Konto; was Lernende unter 18 schreiben, sehen nur sie selbst und ihre Freunde. Nachrichten und Briefe gehen nur an die Menschen, denen du sie schickst. Ein Bild, das du als von dir gemacht markierst, trägt ein kleines Hevalo-Zeichen mit deinem Benutzernamen.',
+    'Was du schreibst, aufnimmst und hochlädst, bleibt deins. Community-Beiträge von Lernenden ab 18 kann jeder sehen, auch ohne Konto; was Lernende unter 18 schreiben, sehen nur sie selbst und ihre Freunde. Nachrichten und Briefe gehen nur an die Menschen, denen du sie schickst.',
   'terms.moderation.title': 'Wie wir Hevalo sicher halten',
   'terms.moderation.body':
     'Lernende können in der App Beiträge, Kommentare, Nachrichten, Briefe und Profile melden, und Moderatorinnen und Moderatoren prüfen, was gemeldet wird. Unser Sicherheitsteam darf eine gemeldete Nachricht oder einen gemeldeten Brief lesen; das wird jedes Mal festgehalten.',

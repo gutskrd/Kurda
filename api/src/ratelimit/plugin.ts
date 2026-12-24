@@ -28,6 +28,9 @@ export interface RateLimitOptions {
   bucket?: string;
 }
 
+/** What a route's `config.rateLimit` holds: one budget or several, or a function where they depend on what the request asks for. */
+export type RateLimitConfig = RateLimitOptions | readonly RateLimitOptions[];
+
 export const DEFAULT_RATE_LIMIT: Required<Omit<RateLimitOptions, 'wideNetwork' | 'onStoreDown' | 'bucket'>> = {
   max: 100,
   windowMs: 60_000,
@@ -72,7 +75,8 @@ export interface RateLimitHooks {
 /**
  * Sliding-window rate limiting: 100 requests a minute per user by default; routes override it with
  * `{ config: { rateLimit: { max, windowMs, per, wideNetwork, onStoreDown } } }`, or with a list of them where one
- * budget is not enough (a short secret guessed per account and per network alike), each counted under its own key.
+ * budget is not enough (a short secret guessed per account and per network alike), each counted under its own key, or with
+ * a function of the request where one route does several things that each have a budget (give each its `bucket`).
  * Exceeding any answers the standard envelope with 429 and Retry-After.
  */
 export function setupRateLimit(app: FastifyInstance, store: RateLimitStore, hooks: RateLimitHooks = {}): void {
@@ -81,7 +85,8 @@ export function setupRateLimit(app: FastifyInstance, store: RateLimitStore, hook
     const route = req.routeOptions?.url ?? NO_ROUTE;
     if (EXEMPT_ROUTES.has(route)) return;
 
-    const configured = (req.routeOptions?.config as { rateLimit?: RateLimitOptions | readonly RateLimitOptions[] } | undefined)?.rateLimit;
+    const set = (req.routeOptions?.config as { rateLimit?: RateLimitConfig | ((req: FastifyRequest) => RateLimitConfig) } | undefined)?.rateLimit;
+    const configured = typeof set === 'function' ? set(req) : set;
     const overrides = Array.isArray(configured) ? configured : [configured as RateLimitOptions | undefined];
 
     const now = Date.now();

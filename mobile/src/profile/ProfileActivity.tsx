@@ -410,7 +410,7 @@ function GameTile({ entry, size }: { entry: ActivityEntry; size: { width: number
       accessibilityLabel={[entry.title, entry.detail, date].filter(Boolean).join(', ')}
     >
       <View style={[styles.gameCover, { width: size.width, height: size.width }]}>
-        {emblem ? <GameArt game={emblem} size={size.width} square /> : <Icon name="play" size={32} tone="secondary" />}
+        {emblem ? <GameArt game={emblem} size={size.width} square /> : <Icon name="game" size={32} tone="secondary" />}
       </View>
       <View style={styles.gameCaption}>
         <Text style={[styles.footText, dir.text, { color: colors.textPrimary }]} numberOfLines={1}>

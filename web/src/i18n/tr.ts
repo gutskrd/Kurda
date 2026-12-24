@@ -207,10 +207,6 @@ export const tr: Catalogue = {
   'composer.altLabel': 'Bu resmi anlat',
   'composer.altPlaceholder': 'Ne gösteriyor?',
   'composer.altHint': 'Göremeyenler için. Ekran okuyucular bunu sesli okur.',
-  'composer.ownWork': 'Bunu ben yaptım',
-  'composer.ownWorkHint': 'Adınla küçük bir Hevalo işareti ekler. Başkasının yaptığı bir resim için kapat.',
-  'composer.ownWorkFixed': 'Bu, resim eklendiğinde belirlendi. Değiştirmek için resmi kaldırıp yeniden ekle.',
-  'composer.ownWorkPosted': 'Bu resimde Hevalo işaretinin olup olmadığı paylaşıldığında belirlendi. Değiştirmek için resmi kaldırıp yeniden ekle.',
   'composer.editPicture': 'Resmi düzenle',
   'composer.detailsDone': 'Tamam',
   'composer.charsLeft': '{n} karakter kaldı',
@@ -4134,7 +4130,7 @@ export const tr: Catalogue = {
     'Hesabın: e-posta adresin, kullanıcı adın, görünen adın, doğduğun ay ve yıl, dilin ve saat dilimin, bir de yalnızca karıştırılmış bir özet (hash) olarak saklanan parolan. Apple ya da Google ile giriş yaparsan e-posta adresini ve adını bize onlar verir; hangi Apple ya da Google hesabını bağladığını da saklarız. Apple için ayrıca, hesabını sildiğinde bu bağlantıyı sonlandırabilmemizi sağlayan şifrelenmiş bir anahtar saklarız.',
   'privacy.collect.profile':
     'Eklemeyi seçtiklerin: bir tanıtım yazısı, bir ülke, bir profil resmi ve etiketler. Etnik köken, cinsiyet ya da yaş grubu gibi bazı etiketler senin hakkında hassas bir şey söyler: bunları yalnızca 16 yaşında ya da daha büyüksen ve eklerken buna onay verirsen ekleyebilirsin; istediğin zaman da kaldırabilirsin.',
-  'privacy.collect.content': 'Paylaştıkların ve gönderdiklerin: gönderiler, yorumlar, mesajlar, mektuplar, resimler ve ses kayıtları, ayrıca verdiğin tepkiler, beğeniler ve hediyeler. Resimler, nerede çekildikleri gibi gizli bilgileri olmadan saklanır; senin yaptığın olarak işaretlediğin bir resim kullanıcı adını taşır.',
+  'privacy.collect.content': 'Paylaştıkların ve gönderdiklerin: gönderiler, yorumlar, mesajlar, mektuplar, resimler ve ses kayıtları, ayrıca verdiğin tepkiler, beğeniler ve hediyeler. Resimler, nerede çekildikleri gibi gizli bilgileri olmadan saklanır.',
   'privacy.collect.learning':
     'Öğrenmen: dersler, cevaplar, XP, seriler, rozetler, oyun sonuçları ve bahçen, bir de en son ne zaman etkin olduğun; arkadaşların bunu “çevrimiçi” olarak görür.',
   'privacy.collect.security':
@@ -4180,6 +4176,8 @@ export const tr: Catalogue = {
     'Profilini kimin göreceğini sen seçersin: internetteki herkes, Hevalo öğrencileri, yalnızca arkadaşlar ya da hiç kimse. Yetişkinlerde, sen değiştirmedikçe profilini Hevalo öğrencileri görür. 18 yaşından küçük bir öğrencinin profili “Yalnızca arkadaşlar” ile başlar ve asla internetteki herkese açılamaz: 16 yaşından küçükken yalnızca arkadaşlar ya da hiç kimse seçilebilir; 16 yaşından itibaren ise bir genç, bunun ne anlama geldiğini biz açıkladıktan sonra “Hevalo öğrencileri”ni seçebilir. Arkadaşların, çevrimiçi olduğunda bunu görür. Arkadaş kodun, profiline giden bir bağlantı içerir: onu tarayan kişi profilini ayarının izin verdiği kadar görür ve sana arkadaşlık isteği gönderebilir.',
   'privacy.visibility.posts':
     '18 yaşında ya da daha büyük öğrencilerin topluluk gönderilerini, hesabı olmayanlar da dâhil herkes okuyabilir ve bu gönderiler arama motorlarında görünebilir. 18 yaşından küçük öğrencilerin yazdıkları yalnızca kendilerine ve arkadaşlarına gösterilir. Mesajlar ve mektuplar yalnızca onları gönderdiğin kişilere gider.',
+  'privacy.visibility.day':
+    'Telefon uygulamasındaki Günüm yalnızca arkadaşların içindir. Onu 24 saat boyunca, profilinde anı olarak saklarsan daha uzun süre görürler. Bir arkadaşının gününe yüzünle tepki verdiğinde bunu yalnızca o arkadaşın görür. Yüz tanımayı asla kullanmayız.',
   'privacy.visibility.rankings':
     'Sıralamalar bir kullanıcı adı, bir resim ve bir puan gösterir: bu haftanın XP’si, şimdiye kadar kazanılan tüm XP ya da birinin şu anda sahip olduğu Zêr. Herkesin ve bir ülkenin sıralamaları hesap olmadan da görülebilir ve yalnızca profili herkese ya da Hevalo öğrencilerine açık olan yetişkinleri gösterir; arkadaşlar birbirlerini arkadaş sıralamalarında görür, haftalık ligindeki diğer kişiler de kullanıcı adını ve XP’ni görür. 18 yaşından küçük öğrenciler bir haftalık lige yalnızca kendileri açarlarsa katılır ve orada arkadaşları olmayan kişiler onların kullanıcı adını görmez. Hevalo ekibi de dâhil herkes aynı kurallarla sıralanır. Ayarlar’da Haftalık ligler’i kapatırsan hiçbir sıralamada yer almazsın; profilin yalnızca arkadaşlarına açıksa yalnızca arkadaşlarının sıralamalarında, hiç kimseye açık değilse hiçbirinde yer alırsın.',
   'privacy.visibility.games':
@@ -4229,6 +4227,8 @@ export const tr: Catalogue = {
   'privacy.retention.title':
     'Ne kadar süre saklıyoruz',
   'privacy.retention.account': 'Hesabın, profilin ve paylaştıkların: onları ya da hesabını silene kadar. Gönderimini geri aldığın bir mesaj sohbetten hemen kaybolur, ancak hesabınla ya da özel bir sohbette diğer kişinin hesabıyla birlikte silinene kadar güvenlik ekibimiz için gizli olarak saklanır.',
+  'privacy.retention.day':
+    'Günüm’de paylaştıkların: 30 gün; ilk günden sonra yalnızca senin için, böylece onlardan hâlâ bir anı oluşturabilirsin. Anılar ve tepki vermek için sakladığın yüzler: onları ya da hesabını silene kadar.',
   'privacy.retention.deletion':
     'Hesabını silmek 14 günlük bir bekleme süresi başlatır; bu sürede tekrar giriş yaparsan silme iptal olur. Bu sürenin sonunda kişisel bilgilerin, paylaştıkların ve konuşmaların, konuştuğun kişiler için de silinir. Öğrenme geçmişin adın, e-posta adresin ya da yazdığın herhangi bir şey olmadan kalır; moderasyon kayıtları ise güvenlik için gerektiği sürece saklanır. Kullanıcı adın ve senin için hâlâ saklanan eski bir adın, başka hiçbir şeye bağlanmadan 60 güne kadar ayrılmış kalır; böylece kimse onu alıp kendini sen gibi gösteremez.',
   'privacy.retention.security':
@@ -4278,7 +4278,7 @@ export const tr: Catalogue = {
   'terms.people.title': 'İyi bir heval ol',
   'terms.content.title': 'Paylaştıkların',
   'terms.content.body':
-    'Yazdıkların, kaydettiklerin ve yüklediklerin senin kalır. 18 yaşında ya da daha büyük öğrencilerin topluluk gönderilerini, hesabı olmayanlar da dâhil herkes görebilir; 18 yaşından küçük öğrencilerin yazdıkları yalnızca kendilerine ve arkadaşlarına gösterilir. Mesajlar ve mektuplar yalnızca onları gönderdiğin kişilere gider. Senin yaptığın olarak işaretlediğin bir resim, kullanıcı adınla küçük bir Hevalo işareti taşır.',
+    'Yazdıkların, kaydettiklerin ve yüklediklerin senin kalır. 18 yaşında ya da daha büyük öğrencilerin topluluk gönderilerini, hesabı olmayanlar da dâhil herkes görebilir; 18 yaşından küçük öğrencilerin yazdıkları yalnızca kendilerine ve arkadaşlarına gösterilir. Mesajlar ve mektuplar yalnızca onları gönderdiğin kişilere gider.',
   'terms.moderation.title': 'Hevalo’yu nasıl güvende tutuyoruz',
   'terms.moderation.body':
     'Öğrenciler gönderileri, yorumları, mesajları, mektupları ve profilleri uygulamada bildirebilir; moderatörler bildirilenleri kontrol eder. Güvenlik ekibimiz bildirilen bir mesajı ya da mektubu okuyabilir; bu her seferinde kayda geçirilir.',

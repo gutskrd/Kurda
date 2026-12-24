@@ -130,6 +130,12 @@ describe('picture review notices', () => {
     expect(pictureReviewNotice('approved', 'letter', { type: 'letter_thread', id: 't1' }).body).toContain('Your letter is on its way.');
   });
 
+  it('says of a face only that friends see it with a reaction, never that a day or a post is up', () => {
+    const face = pictureReviewNotice('approved', 'post', { type: 'roj_face', id: 'f1' });
+    expect(face.body).toBe('Your picture was checked and it’s fine. Friends you react to with it can see it now.');
+    expect(pictureReviewNotice('approved', 'post', { type: 'roj', id: 'r1' }).body).toContain('Your friends can see your Roj');
+  });
+
   it('says a refusal its owner asked about can be shared now, or that it stays', () => {
     const asked = pictureReviewNotice('approved', 'post', null, true);
     expect(asked.body).toContain('You can share it now.');

@@ -211,18 +211,6 @@ describe('the composer', () => {
     });
   });
 
-  it('puts a picture up again without the signature when "I made this" is switched off', async () => {
-    await open();
-    await addPictures(aPicture());
-    await userEvent.click(await screen.findByRole('button', { name: 'Describe picture 1' }));
-    const own = screen.getByRole('switch', { name: 'I made this' });
-    expect(own).toBeChecked();
-
-    await userEvent.click(own);
-    expect(uploads).toEqual(['/images/upload', '/images/upload?ownWork=false']);
-    expect(screen.getByRole('switch', { name: 'I made this' })).not.toBeChecked();
-  });
-
   it('takes a slideshow of up to ten pictures, counts them against ten, and says so when more are chosen', async () => {
     await open();
     await addPictures(...Array.from({ length: 12 }, (_, i) => aPicture(`${i}.png`)));
@@ -958,9 +946,6 @@ describe('editing a post', () => {
     await userEvent.type(box(), 'After');
     await userEvent.click(screen.getByRole('button', { name: 'Remove picture 1' }));
     await userEvent.click(screen.getByRole('button', { name: 'Edit the description of picture 1' }));
-    // A picture already on the post keeps its signature, which the page does not know, so no switch claims either way.
-    expect(screen.queryByRole('switch', { name: 'I made this' })).toBeNull();
-    expect(screen.getByText(/Whether this picture has your Hevalo mark was decided when it was posted/)).toBeInTheDocument();
     await userEvent.clear(screen.getByLabelText('Describe this picture'));
     await userEvent.type(screen.getByLabelText('Describe this picture'), 'New words');
     await userEvent.click(screen.getByRole('button', { name: 'Save' }));

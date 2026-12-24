@@ -565,10 +565,6 @@
   aspect-ratio: 16 / 9;
   object-fit: cover;
 }
-.fp-hs-mark {
-  position: absolute;
-  height: auto;
-}
 .fp-hs-caption {
   padding: 10px 4px 2px;
   font-weight: 700;

@@ -3,6 +3,7 @@ import type pg from 'pg';
 import {
   OPEN_CASE_STATUSES,
   PICTURE_REVIEW_NOTE_MAX,
+  rojWords,
   stripControlChars,
   type AccountStanding,
   type CaseStatus,
@@ -19,10 +20,13 @@ import {
   type ReportCategory,
   type ReportPriority,
   type ReportTargetType,
+  type RojLayers,
 } from '@kurda/shared';
+import { POST_PICTURE_KIND } from '../media/postMedia.js';
 import { mediaKey, type MediaStorage } from '../media/storage.js';
 import type { MediaUsageService } from '../media/mediaUsage.js';
 import { AppError } from '../plugins/errors.js';
+import { pictureKeys } from '../roj/pictures.js';
 import { minorSql } from '../users/age.js';
 import type { ModerationAlerts } from './alerts.js';
 import type { CasesService } from './cases-service.js';
@@ -30,7 +34,7 @@ import { mediaRemovals, type RemovalRecord } from './content-removal.js';
 import { decidePicture, parseLevels, ruleFor, surfaceOfKind, type PictureLevels } from './image-scan.js';
 import { REUSED_SUFFIX, secondsToUtcMidnight, type CheckedBy, type ImageModerationService, type PictureCheck } from './image-moderation-service.js';
 import { pictureReviewNotice } from './notices.js';
-import { ownerPictureUrl, readStoredPicture, releasePicture, runHoldMoves, runPicturePublishing, type StoredPicture } from './picture-release.js';
+import { ownerPictureUrl, ownerPictureUrls, readStoredPicture, releasePicture, runHoldMoves, runPicturePublishing, type StoredPicture } from './picture-release.js';
 import { evidenceObjectKey } from './pseudonym.js';
 import { OPEN_CASE_PREDICATE } from './reports-service.js';
 import { deliverNotice, logAdminAction } from './sanctions-service.js';
@@ -286,6 +290,9 @@ export class PictureReviewService {
    * What the automatic check found in these bytes before (as stored, or as sent), under any key and kind, so the same
    * picture is never sent to the checker twice. A verdict a person gave is not here: clear and removed bytes are found
    * before this (`clearedBefore`, `refusedBefore`).
+   *
+   * A post upload stored as a square may be a face cut from the middle of a wider file (media/imageProcess.ts `square`).
+   * Nobody looked at the edges, so what was found in one never answers for the file it was sent as.
    */
   private async knownFindings(contentHash: string, key: string, sourceHash?: string | null): Promise<{ levels: PictureLevels; model: string } | null> {
     const r = await this.pool.query<{ levels: unknown; model_version: string }>(
@@ -293,9 +300,10 @@ export class PictureReviewService {
         WHERE s.checked_by = 'auto' AND s.levels IS NOT NULL
           AND (s.media_key = $2
                OR s.media_key IN (SELECT m.key FROM media_uploads m
-                                   WHERE m.content_sha256 = $1 OR (m.source_sha256 IS NOT NULL AND m.source_sha256 = $3)))
+                                   WHERE m.content_sha256 = $1
+                                      OR (m.source_sha256 = $3 AND NOT (m.kind = $4 AND m.width IS NOT DISTINCT FROM m.height))))
         ORDER BY s.created_at DESC LIMIT 1`,
-      [contentHash, key, sourceHash ?? null],
+      [contentHash, key, sourceHash ?? null, POST_PICTURE_KIND],
     );
     const levels = parseLevels(r.rows[0]?.levels);
     if (!levels) return null;
@@ -512,6 +520,11 @@ export class PictureReviewService {
     if (!key) return null;
     const url = await ownerPictureUrl(this.pool, this.storage, key);
     return url ? { url } : null;
+  }
+
+  /** The same links for several pictures at once, by key. */
+  ownerLinks(keys: readonly string[]): Promise<Map<string, string>> {
+    return ownerPictureUrls(this.pool, this.storage, keys);
   }
 
   /** `GET /me/standing`: a removal of a picture carries a private link to it, so its owner knows which one. */
@@ -852,7 +865,8 @@ export class PictureReviewService {
         );
         if (waiting.rowCount) continue;
         const m = await client.query<{ scan_status: string; kind: string | null; uploader_id: string | null }>(
-          `UPDATE media_uploads SET scan_status = 'held' WHERE key = $1 AND scan_status = 'cleared'
+          // a private copy kept as evidence is written again by the move, which is what takes the public one away
+          `UPDATE media_uploads SET scan_status = 'held', private_key = NULL WHERE key = $1 AND scan_status = 'cleared'
             RETURNING scan_status, kind, uploader_id`,
           [key],
         );
@@ -921,7 +935,7 @@ export class PictureReviewService {
   ): Promise<{
     keys: string[];
     ownerId: string | null;
-    postTable?: 'image_posts' | 'library_posts';
+    postTable?: 'image_posts' | 'library_posts' | 'roj_items';
     postId?: string;
     profileOf?: string;
     groupOf?: string;
@@ -947,6 +961,25 @@ export class PictureReviewService {
         return first
           ? { keys: r.rows.map((x) => x.k), ownerId: first.author_id, postTable: 'library_posts', postId: targetId, context: { text: first.words } }
           : { keys: [], ownerId: null };
+      }
+      case 'roj': {
+        const r = await this.pool.query<{ picture_key: string | null; face_key: string | null; author_id: string; layers: RojLayers }>(
+          `SELECT picture_key, face_key, author_id, layers FROM roj_items WHERE id = $1::uuid AND status = 'published'`,
+          [targetId],
+        );
+        const p = r.rows[0];
+        return p
+          ? { keys: pictureKeys(p), ownerId: p.author_id, postTable: 'roj_items', postId: targetId, context: { text: rojWords(p.layers) || null } }
+          : { keys: [], ownerId: null };
+      }
+      case 'roj_face': {
+        // the reactions it stands behind show the emoji alone while its picture is held, so no row of its own waits
+        const r = await this.pool.query<{ k: string; user_id: string }>(
+          `SELECT picture_key AS k, user_id FROM roj_faces WHERE id = $1::uuid AND status = 'published'`,
+          [targetId],
+        );
+        const f = r.rows[0];
+        return f ? { keys: [f.k], ownerId: f.user_id } : { keys: [], ownerId: null };
       }
       case 'user': {
         const r = await this.pool.query<{ k: string | null }>(`SELECT profile_photo_key AS k FROM users WHERE id = $1::uuid`, [targetId]);
@@ -1200,7 +1233,7 @@ export function pictureKeyOf(evidence: Partial<PictureEvidence> | null | undefin
   return mediaRemovals(removed)[0]?.key ?? null;
 }
 
-/** The words a post carries, put on the open cases of its held pictures once the post exists, in its transaction. */
+/** The words a post or a Roj carries, put on the open cases of its held pictures once the post exists, in its transaction. */
 export async function attachPostContext(db: Executor, keys: readonly string[], text: string | null, postId: string): Promise<void> {
   if (keys.length === 0) return;
   await db.query(

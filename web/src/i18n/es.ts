@@ -208,11 +208,6 @@ export const es: Catalogue = {
   'composer.altLabel': 'Describe esta imagen',
   'composer.altPlaceholder': '¿Qué muestra?',
   'composer.altHint': 'Para quien no puede verla. Los lectores de pantalla leen este texto en voz alta.',
-  'composer.ownWork': 'Lo hice yo',
-  'composer.ownWorkHint': 'Añade una pequeña marca de Hevalo con tu nombre. Desactívala para una imagen que hizo otra persona.',
-  'composer.ownWorkFixed': 'Esto se decidió al añadir la imagen. Para cambiarlo, quita la imagen y vuelve a añadirla.',
-  'composer.ownWorkPosted':
-    'Que esta imagen lleve o no tu marca de Hevalo se decidió al publicarla. Para cambiarlo, quita la imagen y vuelve a añadirla.',
   'composer.editPicture': 'Editar imagen',
   'composer.detailsDone': 'Listo',
   'composer.charsLeft': 'Quedan {n} caracteres',
@@ -4141,7 +4136,7 @@ export const es: Catalogue = {
     'Tu cuenta: correo electrónico, nombre de usuario, nombre visible, el mes y el año en que naciste, tu idioma y tu zona horaria, y tu contraseña, que solo se guarda codificada en forma de hash. Si inicias sesión con Apple o Google, nos dan tu correo electrónico y tu nombre, y guardamos cuál de sus cuentas has vinculado; en el caso de Apple, también guardamos una clave cifrada que nos permite deshacer el vínculo cuando eliminas tu cuenta.',
   'privacy.collect.profile':
     'Lo que decides añadir: una biografía, un país, una foto de perfil y etiquetas. Algunas etiquetas, como el origen étnico, el género o el grupo de edad, dicen algo sensible sobre ti: solo puedes añadirlas si tienes 16 años o más y das tu consentimiento al añadirlas, y puedes quitarlas en cualquier momento.',
-  'privacy.collect.content': 'Lo que publicas y envías: publicaciones, comentarios, mensajes, cartas, imágenes y grabaciones de voz, además de las reacciones, los «me gusta» y los regalos que das. Las imágenes se guardan sin sus datos ocultos, como el lugar donde se tomaron, y una que marques como hecha por ti lleva tu nombre de usuario.',
+  'privacy.collect.content': 'Lo que publicas y envías: publicaciones, comentarios, mensajes, cartas, imágenes y grabaciones de voz, además de las reacciones, los «me gusta» y los regalos que das. Las imágenes se guardan sin sus datos ocultos, como el lugar donde se tomaron.',
   'privacy.collect.learning':
     'Tu aprendizaje: lecciones, respuestas, XP, rachas, insignias, resultados de partidas y tu jardín, y cuándo tuviste actividad por última vez, lo que permite a tus amigos ver si estás «en línea».',
   'privacy.collect.security':
@@ -4187,6 +4182,8 @@ export const es: Catalogue = {
     'Tú eliges quién ve tu perfil: cualquiera en la web, los estudiantes de Hevalo, solo amigos o nadie. Para los adultos, la opción predeterminada es «Estudiantes de Hevalo». Con menos de 18 años, el perfil empieza en «Solo amigos» y nunca puede abrirse a cualquiera en la web: antes de los 16 solo se puede elegir entre amigos o nadie, y desde los 16 un adolescente puede elegir «Estudiantes de Hevalo» después de que le expliquemos lo que significa. Tus amigos ven cuándo estás en línea. Tu código de amistad contiene un enlace a tu perfil: quien lo escanea ve tu perfil según lo permita tu ajuste y puede enviarte una solicitud de amistad.',
   'privacy.visibility.posts':
     'Las publicaciones en la comunidad de los estudiantes de 18 años o más las puede leer cualquiera, también sin cuenta, y pueden aparecer en los buscadores. Lo que escriben los estudiantes menores de 18 años solo se muestra a ellos y a sus amigos. Los mensajes y las cartas solo llegan a las personas a las que se los envías.',
+  'privacy.visibility.day':
+    'Mi día, en la aplicación del teléfono, es solo para tus amigos. Lo ven durante 24 horas, y más tiempo solo si lo guardas en tu perfil como recuerdo. Cuando reaccionas con tu cara al día de un amigo, solo lo ve ese amigo. Nunca usamos reconocimiento facial.',
   'privacy.visibility.rankings':
     'Las clasificaciones muestran un nombre de usuario, una imagen y una puntuación: los XP de esta semana, todos los XP ganados o los Zêr que alguien tiene ahora. Las clasificaciones de todo el mundo y de un país se pueden ver también sin cuenta y solo muestran a adultos cuyo perfil es visible para cualquiera o para los estudiantes de Hevalo; los amigos se ven entre sí en las clasificaciones de sus amigos, y los demás de tu liga semanal ven tu nombre de usuario y tus XP. Los estudiantes menores de 18 años solo están en una liga semanal si la activan ellos mismos, y allí quien no es su amigo no ve su nombre de usuario. Todo el mundo, también el equipo de Hevalo, se clasifica con las mismas reglas. Si desactivas Ligas semanales en Ajustes, sales de todas las clasificaciones; con tu perfil visible solo para amigos, apareces únicamente en las clasificaciones de tus amigos, y con él visible para nadie, en ninguna.',
   'privacy.visibility.games':
@@ -4235,6 +4232,8 @@ export const es: Catalogue = {
   'privacy.retention.title':
     'Cuánto tiempo lo guardamos',
   'privacy.retention.account': 'Tu cuenta, tu perfil y lo que publicas: hasta que los elimines o elimines tu cuenta. Un mensaje cuyo envío anulas desaparece del chat al instante, pero se guarda, oculto, para nuestro equipo de seguridad hasta que se elimine con tu cuenta o, en un chat privado, con la de la otra persona.',
+  'privacy.retention.day':
+    'Lo que compartes en Mi día: 30 días, después del primero solo para ti, para que aún puedas convertirlo en un recuerdo. Los recuerdos y las caras que guardas para reaccionar: hasta que los elimines o elimines tu cuenta.',
   'privacy.retention.deletion':
     'Eliminar tu cuenta empieza con un periodo de gracia de 14 días; si vuelves a iniciar sesión durante ese tiempo, se cancela la eliminación. Después se borran tus datos personales, lo que publicaste y tus conversaciones, también para las personas con las que hablaste. Tu historial de aprendizaje se conserva sin tu nombre, tu correo electrónico ni nada de lo que escribiste, y los registros de moderación se conservan mientras la seguridad lo requiera. Tu nombre de usuario, y cualquier nombre anterior que aún te reservábamos, sigue reservado hasta 60 días, sin vínculo con nada más, para que nadie pueda quedárselo y hacerse pasar por ti.',
   'privacy.retention.security':
@@ -4284,7 +4283,7 @@ export const es: Catalogue = {
   'terms.people.title': 'Sé un buen heval',
   'terms.content.title': 'Lo que publicas',
   'terms.content.body':
-    'Lo que escribes, grabas y subes sigue siendo tuyo. Las publicaciones en la comunidad de los estudiantes de 18 años o más las puede ver cualquiera, también sin cuenta; lo que escriben los estudiantes menores de 18 años solo se muestra a ellos y a sus amigos. Los mensajes y las cartas solo llegan a las personas a las que se los envías. Una imagen que marques como hecha por ti lleva una pequeña marca de Hevalo con tu nombre de usuario.',
+    'Lo que escribes, grabas y subes sigue siendo tuyo. Las publicaciones en la comunidad de los estudiantes de 18 años o más las puede ver cualquiera, también sin cuenta; lo que escriben los estudiantes menores de 18 años solo se muestra a ellos y a sus amigos. Los mensajes y las cartas solo llegan a las personas a las que se los envías.',
   'terms.moderation.title': 'Cómo mantenemos Hevalo seguro',
   'terms.moderation.body':
     'Los estudiantes pueden denunciar publicaciones, comentarios, mensajes, cartas y perfiles en la app, y los moderadores revisan lo que se denuncia. Nuestro equipo de seguridad puede leer un mensaje o una carta denunciados; cada vez que lo hace, queda registrado.',

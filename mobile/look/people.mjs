@@ -2,6 +2,7 @@
  * Fills the practice server with made-up people for the iPhone walk: one learner who signs in on the phone, friends,
  * a wall long enough to scroll and a chat. It only ever talks to a server on this machine.
  */
+import { readFileSync } from 'node:fs';
 import pg from 'pg';
 
 const API = process.env.LOOK_API ?? 'http://localhost:3000';
@@ -75,4 +76,33 @@ for (let i = 0; i < 14; i += 1) {
   const [from, to] = i % 2 ? [me, friends[0]] : [friends[0], me];
   await call('POST', `/chat/${to.id}/messages`, { token: from.token, body: { body: POSTS[i % POSTS.length][1] } });
 }
-console.log(`Filled the practice server: ${people.length} people, 12 posts, 14 messages.`);
+
+/** Uploads one of the app's own pictures, as the kind it will be used for. */
+async function picture(token, use, number) {
+  const res = await fetch(`${API}/images/upload?use=${use}`, {
+    method: 'POST',
+    headers: { 'x-device-id': 'look-device-0001', 'content-type': 'image/jpeg', authorization: `Bearer ${token}` },
+    body: readFileSync(new URL(`../../web/public/cosmetics/avatars/default-0${number}.png`, import.meta.url)),
+  });
+  if (!res.ok) throw new Error(`picture ${number}: ${res.status} ${(await res.text()).slice(0, 200)}`);
+  return (await res.json()).imageMediaId;
+}
+const words = (text) => ({ texts: [{ text, x: 500, y: 800, size: 96, turn: 0, ink: 'white', font: 'clean', plate: false }], stickers: [], word: null });
+const share = async (person, ground, text) => (await call('POST', '/roj', { token: person.token, body: { kind: 'words', ground, layers: words(text) } })).id;
+
+// Days to open: two of a friend's, one of another's, and one's own with friends' faces on it.
+const theirs = await share(friends[0], 'tea', 'Çaya sibê');
+await share(friends[0], 'meadow', 'Îro li ber çem');
+await share(friends[1], 'clay', 'Nanê germ');
+const mine = await share(me, 'dawn', 'Roj baş!');
+// Every reaction's face is made already, so holding one shows all of them.
+await call('POST', '/roj/seen', { token: me.token, body: { ids: [theirs] } });
+for (const [i, emoji] of ['😍', '✌️', '👍', '😃', '😲', '😂'].entries()) {
+  await call('PUT', `/roj/${theirs}/reaction`, { token: me.token, body: { emoji, pictureKey: await picture(me.token, 'face', i + 1) } });
+}
+await call('PUT', `/roj/${theirs}/reaction`, { token: me.token, body: { emoji: null } });
+for (const [i, friend] of friends.entries()) {
+  await call('POST', '/roj/seen', { token: friend.token, body: { ids: [mine] } });
+  await call('PUT', `/roj/${mine}/reaction`, { token: friend.token, body: { emoji: ['😍', '😂'][i], pictureKey: await picture(friend.token, 'face', i + 7) } });
+}
+console.log(`Filled the practice server: ${people.length} people, 12 posts, 14 messages, 4 days.`);

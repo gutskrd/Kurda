@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { loadConfig } from '../config/env.js';
-import { exceedsUploadSize, mediaLimits, opLimitReached, wouldExceedStorage } from './mediaLimits.js';
+import { exceedsUploadSize, facePictureLimits, imagePostLimits, mediaLimits, opLimitReached, rojPictureLimits, wouldExceedStorage } from './mediaLimits.js';
 
 describe('mediaLimits (from config)', () => {
   it('uses the documented defaults', () => {
@@ -29,6 +29,15 @@ describe('mediaLimits (from config)', () => {
     expect(l.maxUploadBytes).toBe(2 * 1024 * 1024);
     expect(l.storageLimitBytes).toBe(1024 * 1024 * 1024);
     expect([...l.allowedTypes]).toEqual(['image/png']);
+  });
+
+  it('gives posts, Roj and faces each their size and their hourly count', () => {
+    const of = (config = loadConfig({})) =>
+      [imagePostLimits(config), rojPictureLimits(config), facePictureLimits(config)].map((l) =>
+        [l.maxDimension, l.maxStoredBytes / 1024, l.square ?? false, l.uploadRateMax, l.uploadRateWindowMs / 60_000]);
+    expect(of()).toEqual([[1280, 500, false, 20, 60], [1920, 900, false, 60, 60], [480, 90, true, 30, 60]]);
+    const own = loadConfig({ MEDIA_ROJ_UPLOAD_RATE_MAX: '7', MEDIA_FACE_UPLOAD_RATE_MAX: '5', MEDIA_FACE_MAX_DIMENSION: '200' });
+    expect(of(own).map((l) => [l[0], l[3]])).toEqual([[1280, 20], [1920, 7], [200, 5]]);
   });
 });
 

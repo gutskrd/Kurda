@@ -21,7 +21,6 @@ import { timing } from '../theme/animate';
 import { layout, radii, spacing, typography } from '../theme/tokens';
 import { MIN_TOUCH_TARGET } from '../a11y/a11y';
 import { stayStill } from '../feedback/haptics';
-import { ticketTone } from '../play/Ticket';
 import { splitName, type NoticeActor, type NoticeKind } from './inbox';
 import { NOTICE, NOTICE_ROW_HEIGHT } from './rowMetrics';
 import { SWIPE } from './swipe';
@@ -259,12 +258,10 @@ function Under({
 }
 
 /**
- * Who it is from: their face, or Hevalo's mark for news from Hevalo, with what they did in a small corner badge. An
- * invite's badge is its ticket, in its game's colour.
+ * Who it is from: their face, or Hevalo's mark for news from Hevalo, with what they did in a small corner badge.
  */
 function Face({ actor, kind, ring, mirrored }: { actor: NoticeActor | null; kind: NoticeKind; ring: string; mirrored: boolean }): React.JSX.Element {
   const { colors } = useTheme();
-  const stub = kind.game ? ticketTone(colors, kind.game) : null;
   return (
     <View style={styles.face} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
       {actor ? (
@@ -275,8 +272,8 @@ function Face({ actor, kind, ring, mirrored }: { actor: NoticeActor | null; kind
         </View>
       )}
       {/* Ringed in whatever the row is drawn on, so it sits on the face rather than cutting into it. */}
-      <View style={[styles.badge, mirrored ? styles.badgeLeft : styles.badgeRight, { backgroundColor: stub ? stub.face : colors.primary, borderColor: ring }]}>
-        <Icon name={kind.icon} size={11} color={stub ? stub.ink : colors.textOnPrimary} />
+      <View style={[styles.badge, mirrored ? styles.badgeLeft : styles.badgeRight, { backgroundColor: colors.primary, borderColor: ring }]}>
+        <Icon name={kind.icon} size={11} color={colors.textOnPrimary} />
       </View>
     </View>
   );

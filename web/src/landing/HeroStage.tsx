@@ -1,5 +1,4 @@
-import { useMemo } from 'react';
-import { GARDEN_KINDS, fireLevel, signatureLayout, signatureSvg, storyCoverPath } from '@kurda/shared';
+import { GARDEN_KINDS, fireLevel, storyCoverPath } from '@kurda/shared';
 import { pictureUrl } from '../garden/GardenScene';
 import { useT } from '../i18n/I18nProvider';
 import { CheckIcon } from '../components/icons';
@@ -9,33 +8,14 @@ import { Ku } from './parts';
 
 /**
  * Hevalo as it is used, laid around a phone on the front page: on its screen a lesson's question just answered, and
- * floating round it a picture a member posted with the mark the server puts on it, a letter from a pen pal, the
+ * floating round it a picture a member posted, a letter from a pen pal, the
  * streak's fire and the tree a lesson waters. Every piece is the app's own art and words; it is a picture of the app,
  * so it is hidden from assistive technology, and the sections below show each part properly.
  */
 
-/** The size the posted picture is stored at, so its mark is drawn as the server would draw it. */
-const POSTED = { width: 1280, height: 720 } as const;
-
-/** The posted picture's mark, placed as a share of the picture so it scales with the card. */
-function useMark(handle: string): { src: string; style: React.CSSProperties } {
-  return useMemo(() => {
-    const layout = signatureLayout(POSTED.width, POSTED.height, handle);
-    return {
-      src: `data:image/svg+xml;charset=utf-8,${encodeURIComponent(signatureSvg(layout, handle))}`,
-      style: {
-        width: `${(layout.w / POSTED.width) * 100}%`,
-        right: `${((POSTED.width - layout.x - layout.w) / POSTED.width) * 100}%`,
-        bottom: `${((POSTED.height - layout.y - layout.h) / POSTED.height) * 100}%`,
-      },
-    };
-  }, [handle]);
-}
-
 export function HeroStage(): React.JSX.Element {
   const t = useT();
   const word = FIRST_WORDS[0]!;
-  const mark = useMark('rojin');
 
   return (
     <div className="fp-hs" aria-hidden="true">
@@ -48,7 +28,6 @@ export function HeroStage(): React.JSX.Element {
         <div className="fp-hs-picture">
           {/* Lazy, as the post is hidden on a phone, where a hidden lazy picture is never fetched. */}
           <img src={storyCoverPath('siyabend') ?? undefined} alt="" width={640} height={360} loading="lazy" decoding="async" />
-          <img className="fp-hs-mark" src={mark.src} alt="" style={mark.style} />
         </div>
         <figcaption className="fp-hs-caption">
           <Ku>Siyabend û Xecê</Ku>

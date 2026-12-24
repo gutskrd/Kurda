@@ -250,11 +250,6 @@ export const en = {
   'composer.altLabel': 'Describe this picture',
   'composer.altPlaceholder': 'What does it show?',
   'composer.altHint': 'For people who can’t see it. Screen readers read this out.',
-  'composer.ownWork': 'I made this',
-  'composer.ownWorkHint': 'Adds a small Hevalo mark with your name. Switch it off for a picture someone else made.',
-  'composer.ownWorkFixed': 'This was decided when the picture was added. To change it, remove the picture and add it again.',
-  'composer.ownWorkPosted':
-    'Whether this picture has your Hevalo mark was decided when it was posted. To change it, remove the picture and add it again.',
   'composer.editPicture': 'Edit picture',
   'composer.detailsDone': 'Done',
   'composer.charsLeft': '{n} characters left',
@@ -4245,7 +4240,7 @@ export const en = {
     'Your account: email address, username, display name, the month and year you were born, your language and time zone, and your password, stored only as a scrambled hash. If you sign in with Apple or Google, they give us your email address and name, and we keep which of their accounts you linked; for Apple we also keep an encrypted key that lets us end the link when you delete your account.',
   'privacy.collect.profile':
     'What you choose to add: a bio, a country, a profile picture and tags. Some tags, such as ethnicity, gender or age group, say something sensitive about you: you can add them only if you are 16 or over and agree when you add them, and you can remove them at any time.',
-  'privacy.collect.content': 'What you post and send: posts, comments, messages, letters, pictures and voice recordings, and the reactions, likes and gifts you give. Pictures are stored without their hidden details, such as where they were taken, and one you mark as made by you carries your username.',
+  'privacy.collect.content': 'What you post and send: posts, comments, messages, letters, pictures and voice recordings, and the reactions, likes and gifts you give. Pictures are stored without their hidden details, such as where they were taken.',
   'privacy.collect.learning':
     'Your learning: lessons, answers, XP, streaks, badges, game results and your garden, and when you were last active, which your friends see as “online”.',
   'privacy.collect.security':
@@ -4290,6 +4285,8 @@ export const en = {
     'You choose who sees your profile: anyone on the web, Hevalo learners, only friends, or nobody. For adults, Hevalo learners is the default. A learner under 18 starts with only friends and can never choose anyone on the web: under 16 the choice is only friends or nobody, and from 16 a teen can choose Hevalo learners after we explain what that means. Your friends see when you are online. Your friend code holds a link to your profile: whoever scans it sees your profile as your setting allows and can send you a friend request.',
   'privacy.visibility.posts':
     'Community posts by learners of 18 or over can be read by anyone, also without an account, and can appear in search engines. What learners under 18 write is shown only to them and their friends. Messages and letters go only to the people you send them to.',
+  'privacy.visibility.day':
+    'My day in the phone app is for your friends only. They see it for 24 hours, and longer only if you keep it on your profile as a memory. When you react to a friend’s day with your face, only that friend sees it. We never use face recognition.',
   'privacy.visibility.rankings':
     'The rankings show a username, a picture and a score: XP this week, all the XP ever earned, or the Zêr someone holds now. The rankings of everyone and of a country can be seen also without an account, and list only adults whose profile is visible to anyone or to Hevalo learners; friends see each other on their friends’ rankings, and the others in your weekly league see your username and XP. Learners under 18 are in a weekly league only if they turn it on, and there anyone who is not their friend sees them without their username. Everyone, the Hevalo team included, is ranked by the same rules. Turning off Weekly leagues in Settings takes you off every ranking; with your profile visible only to friends you are on your friends’ rankings alone, and with it visible to nobody, on none.',
   'privacy.visibility.games':
@@ -4337,6 +4334,8 @@ export const en = {
     'Zêr and Hevalo+ are sold only in the Hevalo app on your phone, to people of 18 or over, and you pay through your phone’s app store, under its own terms and privacy rules. Hevalo never sees or stores your card details. The app store tells us only what we need to give you what you bought: what it was, when, and whether it was refunded.',
   'privacy.retention.title': 'How long we keep it',
   'privacy.retention.account': 'Your account, profile and what you post: until you delete them or your account. A message you unsend leaves the chat at once, but is kept, hidden, for our safety team until it is deleted with your account or, in a private chat, the other person’s.',
+  'privacy.retention.day':
+    'What you share on My day: 30 days, after the first day for you alone, so you can still make a memory of it. Memories, and the faces you keep for reacting: until you delete them or your account.',
   'privacy.retention.deletion':
     'Deleting your account starts a 14-day grace period; signing back in during it cancels the deletion. After that, your personal details, what you posted and your conversations are deleted, also for the people you talked with. Your learning history stays without your name, email address or anything you wrote, and moderation records stay as long as safety needs them. Your username, and any earlier one we were still keeping for you, stays reserved for up to 60 days, linked to nothing else, so nobody can take it and pose as you.',
   'privacy.retention.security':
@@ -4384,7 +4383,7 @@ export const en = {
   'terms.people.title': 'Be a good heval',
   'terms.content.title': 'What you post',
   'terms.content.body':
-    'What you write, record and upload stays yours. Community posts by learners of 18 or over can be seen by anyone, also without an account; what learners under 18 write is shown only to them and their friends. Messages and letters go only to the people you send them to. A picture you mark as made by you carries a small Hevalo mark with your username.',
+    'What you write, record and upload stays yours. Community posts by learners of 18 or over can be seen by anyone, also without an account; what learners under 18 write is shown only to them and their friends. Messages and letters go only to the people you send them to.',
   'terms.moderation.title': 'How we keep Hevalo safe',
   'terms.moderation.body':
     'Learners can report posts, comments, messages, letters and profiles in the app, and moderators check what is reported. Our safety team may read a reported message or letter; each time, it is recorded.',

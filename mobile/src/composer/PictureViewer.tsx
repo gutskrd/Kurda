@@ -25,22 +25,31 @@ import { useDirection } from '../reports/direction';
 import { useReducedMotion } from '../a11y/useReducedMotion';
 import { haptic } from '../feedback/haptics';
 import { PictureStickerLayer, aspectOf } from '../letters/StickerArt';
+import { Avatar } from '../profile/Avatar';
 import type { SlideImage } from './PostPictures';
+
+/** Whose pictures are shown. */
+export interface PictureOwner {
+  name: string;
+  photoUrl?: string | null;
+}
 
 /**
  * A post's pictures full screen on black: swiped page by page in the reading direction, pinched or double-tapped to
- * zoom (and dragged about while zoomed, when the pages hold still) with its stickers, with the position and the
- * picture's description.
+ * zoom (and dragged about while zoomed, when the pages hold still) with its stickers, with whose it is, the position
+ * and the picture's description. Nothing is written on the picture itself.
  * Each new picture shown gives a light tick. Close, or the phone's back, returns to the post on the picture
  * last shown. A picture taken down, which only its author is sent, is a gap here as in the post.
  */
 export function PictureViewer({
   images,
   start,
+  by,
   onClose,
 }: {
   images: readonly SlideImage[];
   start: number;
+  by?: PictureOwner;
   /** With the picture shown last, for the slideshow to land on. */
   onClose: (at: number) => void;
 }): React.JSX.Element {
@@ -122,6 +131,14 @@ export function PictureViewer({
 
           <View style={[styles.top, { paddingTop: insets.top + spacing.sm, flexDirection: dir.row }]} pointerEvents="box-none">
             <MediaGlassButton icon="close" label={t('common.close')} onPress={() => onClose(index)} testID="picture-viewer-close" />
+            {by ? (
+              <View style={[styles.by, { flexDirection: dir.row }]} pointerEvents="none" testID="picture-viewer-by">
+                <Avatar name={by.name} size={BY_FACE} photoUrl={by.photoUrl} />
+                <Text style={[styles.byName, dir.free]} numberOfLines={1}>
+                  {by.name}
+                </Text>
+              </View>
+            ) : null}
             {total > 1 ? (
               <View style={styles.counter} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
                 <Text style={styles.counterText}>{digits(`${index + 1}/${total}`)}</Text>
@@ -271,6 +288,8 @@ function Zoomable({
 }
 
 // Over a black backdrop, whatever the theme.
+/** The face beside the name, as tall as the button before it leaves room for. */
+const BY_FACE = 36;
 const ON_DARK = '#FFFFFF';
 const ON_DARK_SOFT = 'rgba(255,255,255,0.72)';
 const UNDER = 'rgba(0,0,0,0.55)';
@@ -285,8 +304,11 @@ const styles = StyleSheet.create({
     right: 0,
     alignItems: 'center',
     justifyContent: 'space-between',
+    gap: spacing.ms,
     paddingHorizontal: spacing.md,
   },
+  by: { flex: 1, alignItems: 'center', gap: spacing.sm },
+  byName: { flexShrink: 1, color: ON_DARK, fontSize: typography.sizes.text, fontWeight: typography.weights.semibold, textShadowColor: 'rgba(0,0,0,0.6)', textShadowRadius: 6, textShadowOffset: { width: 0, height: 0 } },
   counter: { paddingHorizontal: spacing.sm, paddingVertical: 3, borderRadius: radii.pill, backgroundColor: UNDER },
   counterText: { color: ON_DARK, fontSize: typography.sizes.text, fontWeight: typography.weights.semibold, fontVariant: ['tabular-nums'] },
   caption: { position: 'absolute', left: 0, right: 0, bottom: 0, paddingHorizontal: spacing.lg, paddingTop: spacing.md, backgroundColor: UNDER },

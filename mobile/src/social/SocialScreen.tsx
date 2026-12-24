@@ -2,8 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { useFocusEffect, useNavigation } from '@react-navigation/native';
 import { Alert, FlatList, StyleSheet, View } from 'react-native';
 import { Text } from '../theme/Text';
-import { Pressable } from '../theme/Pressable';
-import { PressableScale, Rise, heldDim } from '../theme/MotionParts';
+import { PressableScale, Rise } from '../theme/MotionParts';
 import { useListEntrance } from '../theme/animate';
 import { useAuth } from '../auth/AuthContext';
 import { useReducedMotion } from '../a11y/useReducedMotion';
@@ -25,9 +24,12 @@ import type { TranslationKey } from '../i18n/translations';
 import { Skeleton, SkeletonText } from '../theme/Skeleton';
 import { useTabBarInset } from '../navigation/tabBarLayout';
 import { ScreenHeader } from '../navigation/ScreenHeader';
-import { ActionPill, HeaderButton } from '../navigation/HeaderButton';
-import { Avatar } from '../profile/Avatar';
 import { EmptyState } from '../theme/EmptyState';
+import { PICTURE_BUTTON, PictureButton } from '../theme/PictureButton';
+import { ReportSheet } from '../reports/ReportSheet';
+import { AddFriendWays } from './AddFriendWays';
+import { FriendMenu } from './FriendMenu';
+import { PersonRow, ROW_FACE, type Person } from './PersonRow';
 import { mutualText, undoAction } from './format';
 import { SearchField } from '../theme/SearchField';
 import { useAnnouncer } from '../stories/ui';
@@ -38,15 +40,7 @@ import { useHiddenByBlock } from './blocks';
 import { useRealtimeListener } from '../realtime/RealtimeProvider';
 import { TogetherLink } from '../together/TogetherCard';
 import { ParentalNote } from '../parental/ParentalNote';
-import { useClosedHere } from '../parental/supervision';
-
-interface UserRow {
-  userId: string;
-  username: string;
-  displayName?: string | null;
-  /** Their picture as the server resolves it (an uploaded photo, else the avatar they chose). */
-  avatarUrl?: string | null;
-}
+import { useClosedHere, useParentalOff } from '../parental/supervision';
 
 /** How long a suggestion says "Requested", its ticket handed over, before it moves to the requests you sent. */
 const ASKED_HOLD_MS = 900;
@@ -57,14 +51,14 @@ const SEARCH_PAUSE_MS = 250;
 const wait = (ms: number): Promise<void> => new Promise((resolve) => setTimeout(resolve, ms));
 
 /** Someone you may know, and the reason to think so. */
-interface Suggestion extends UserRow {
+interface Suggestion extends Person {
   mutualCount: number;
 }
 
 /**
- * Friends: find people, and see and manage every friendship in flight (friends, incoming and sent requests, and who to
- * ask next), with the way to learning together once there is a friend. A pushed screen, opened from the friend count and
- * the menu on your profile.
+ * Friends: everyone you know here, with a button to write to them, one to play, and the rest behind a "⋯". Someone asking to be friends comes
+ * first; then the ways to add someone (their code, yours, or a name typed), your friends, people you may know, and last
+ * the requests you sent. A pushed screen, opened from the friend count and the menu on your profile.
  */
 export function SocialScreen({ onExit }: { onExit: () => void }) {
   const { client } = useAuth();
@@ -79,10 +73,11 @@ export function SocialScreen({ onExit }: { onExit: () => void }) {
   const [query, setQuery] = useState('');
   // Where the country keeps friends from this age, the friends already made stay listed, and finding new ones waits.
   const friendsClosed = useClosedHere('friends') !== null;
-  const [results, setResults] = useState<UserRow[] | null>(null);
-  const [friends, setFriends] = useState<UserRow[]>([]);
-  const [requests, setRequests] = useState<UserRow[]>([]);
-  const [sent, setSent] = useState<UserRow[]>([]);
+  const chatOff = useParentalOff('chat');
+  const [results, setResults] = useState<Person[] | null>(null);
+  const [friends, setFriends] = useState<Person[]>([]);
+  const [requests, setRequests] = useState<Person[]>([]);
+  const [sent, setSent] = useState<Person[]>([]);
   const [suggestions, setSuggestions] = useState<Suggestion[]>([]);
   const [searching, setSearching] = useState(false);
   // A search the server could not answer, which is not the same as one that found nobody.
@@ -103,7 +98,7 @@ export function SocialScreen({ onExit }: { onExit: () => void }) {
   const [asked, setAsked] = useState<ReadonlySet<string>>(new Set());
 
   const loadLists = useCallback(() => {
-    const lists = client.get<{ friends: UserRow[] }>('/friends').then((r) => {
+    const lists = client.get<{ friends: Person[] }>('/friends').then((r) => {
       setSettled(true);
       if (r.ok) {
         setFriends(r.data.friends);
@@ -112,7 +107,7 @@ export function SocialScreen({ onExit }: { onExit: () => void }) {
         setFailed(true);
       }
     });
-    const incoming = client.get<{ requests: UserRow[] }>('/friends/requests').then((r) => {
+    const incoming = client.get<{ requests: Person[] }>('/friends/requests').then((r) => {
       if (!r.ok) return;
       setRequests(r.data.requests);
       // The badge counts the same list, so it is told rather than asked again.
@@ -120,7 +115,7 @@ export function SocialScreen({ onExit }: { onExit: () => void }) {
     });
     /* Requests you sent, so you can see and withdraw them. */
     const outgoing = client
-      .get<{ requests: UserRow[] }>('/friends/requests/outgoing')
+      .get<{ requests: Person[] }>('/friends/requests/outgoing')
       .then((r) => r.ok && setSent(r.data.requests));
     return Promise.all([lists, incoming, outgoing]);
   }, [client, report]);
@@ -154,7 +149,7 @@ export function SocialScreen({ onExit }: { onExit: () => void }) {
       const mine = ++searchSeq.current;
       setSearching(true);
       setSearchError(null);
-      const res = await client.get<{ results: UserRow[] }>(`/users/search?q=${encodeURIComponent(term)}`);
+      const res = await client.get<{ results: Person[] }>(`/users/search?q=${encodeURIComponent(term)}`);
       if (mine !== searchSeq.current) return;
       setSearching(false);
       setResults(res.ok ? res.data.results : []);
@@ -214,9 +209,24 @@ export function SocialScreen({ onExit }: { onExit: () => void }) {
     },
   });
 
+  const removing = useIntents<string, boolean>((userId) => client.delete(`/friends/${userId}`), {
+    failed: (error) => {
+      haptic('error');
+      say(error);
+      void loadLists();
+    },
+  });
+  const remove = (u: Person): void => {
+    setFriends((list) => list.filter((f) => f.userId !== u.userId));
+    removing.want(u.userId, true, false);
+  };
+  // Whom the report is about stays after it closes, so the sheet keeps its words while it leaves.
+  const [reported, setReported] = useState<{ person: Person; open: boolean } | null>(null);
+  const closeReport = (): void => setReported((r) => r && { ...r, open: false });
+
   /** Answer a request on its ticket: stamped "Friends" for a moment, or folded away, then gone. */
   const respond = useCallback(
-    (u: UserRow, accept: boolean) => {
+    (u: Person, accept: boolean) => {
       if (accept) haptic('tap');
       if (accept) announce(t('friends.nowFriends', { name: u.displayName ?? u.username }));
       setAnswers((a) => ({ ...a, [u.userId]: accept ? 'accepted' : 'declined' }));
@@ -237,7 +247,7 @@ export function SocialScreen({ onExit }: { onExit: () => void }) {
 
   /* The same words the profile uses to withdraw the same request. */
   const withdraw = useCallback(
-    (u: UserRow) => {
+    (u: Person) => {
       const undo = undoAction('pending_out')!;
       Alert.alert(t(undo.ask, { name: u.displayName ?? u.username }), undefined, [
         { text: t('common.cancel'), style: 'cancel' },
@@ -275,36 +285,26 @@ export function SocialScreen({ onExit }: { onExit: () => void }) {
 
   const openProfile = (userId: string) => navigation.navigate('UserProfile', { userId });
 
-  /**
-   * One person. `subtitle` replaces the display name rather than joining it: on a suggestion the number of shared
-   * friends is the more useful line, and a phone row has room for one.
-   */
-  const row = (u: UserRow, right?: React.ReactNode, subtitle?: string) => {
-    const sub = subtitle ?? u.displayName;
-    // The person and the row's button side by side, never nested: a screen reader reaches only the outer of two nested
-    // buttons.
-    return (
-      <View key={u.userId} style={[styles.row, { flexDirection: dir.row, backgroundColor: colors.glassFill }]}>
-        <PressableScale
-          style={[styles.rowOpen, { flexDirection: dir.row }]}
-          onPress={() => openProfile(u.userId)}
-          accessibilityRole="button"
-          accessibilityLabel={
-            u.displayName
-              ? t('friends.openProfileNamed', { username: u.username, name: u.displayName })
-              : t('friends.openProfile', { username: u.username })
-          }
-        >
-          <Avatar name={u.username} size={AVATAR} photoUrl={u.avatarUrl ?? undefined} />
-          <View style={styles.rowMain}>
-            <Text style={[styles.username, dir.free, { color: colors.textPrimary }]}>{u.username}</Text>
-            {sub ? <Text style={[styles.display, dir.free, { color: colors.textSecondary }]}>{sub}</Text> : null}
-          </View>
-        </PressableScale>
-        {right}
-      </View>
-    );
-  };
+  const row = (u: Person, right?: React.ReactNode, line?: string) => (
+    <PersonRow key={u.userId} person={u} line={line} onOpen={() => openProfile(u.userId)}>
+      {right}
+    </PersonRow>
+  );
+
+  /** Write to them, play any game with them picked (play/InviteSheet), or open the menu about them. */
+  const friendButtons = (u: Person) => (
+    <>
+      {chatOff ? null : (
+        <PictureButton
+          icon="chat"
+          label={t('rail.messageWho', { name: u.displayName ?? u.username })}
+          onPress={() => navigation.navigate('Chat', { userId: u.userId, username: u.username, displayName: u.displayName ?? null })}
+        />
+      )}
+      <PlayWithButton friendId={u.userId} name={u.displayName ?? u.username} compact />
+      <FriendMenu userId={u.userId} name={u.displayName ?? u.username} onRemove={() => remove(u)} onReport={() => setReported({ person: u, open: true })} />
+    </>
+  );
 
   /** Takes a catalogue key, so the heading is visible to the i18n check. */
   const section = (key: TranslationKey) => (
@@ -318,22 +318,8 @@ export function SocialScreen({ onExit }: { onExit: () => void }) {
 
   return (
     <GradientBackground>
-      {/*
-        The bar every pushed page has, with scanning a friend code and Messages at its end, and what the page is for
-        under it, as on the website.
-      */}
-      <ScreenHeader
-        title={t('nav.friends')}
-        onBack={onExit}
-        right={
-          <ActionPill>
-            <HeaderButton icon="scan" label={t('friendCode.scan')} onPress={() => navigation.navigate('ScanCode')} testID="friends-scan" />
-            <HeaderButton icon="chat" label={t('nav.messages')} onPress={() => navigation.popTo('Tabs', { screen: 'Messages' })} testID="friends-messages" />
-          </ActionPill>
-        }
-      />
+      <ScreenHeader title={t('nav.friends')} onBack={onExit} />
       <View style={styles.screen}>
-        <Text style={[styles.intro, dir.text, { color: colors.textSecondary }]}>{t('friends.subtitle')}</Text>
         {friendsClosed ? (
           <ParentalNote part="friends" />
         ) : (
@@ -369,16 +355,13 @@ export function SocialScreen({ onExit }: { onExit: () => void }) {
             keyboardShouldPersistTaps="handled"
             refreshControl={pull}
             ListHeaderComponent={
-              <View>
-                {/* Learning together is made of friends, so its way in waits until there is one. */}
-                {without(friends).length > 0 ? <TogetherLink /> : null}
+              <View style={styles.group}>
                 {without(requests).length > 0 ? (
-                  <View style={styles.tickets}>
+                  <View style={[styles.group, styles.asking]}>
                     {section('friends.requests')}
                     {without(requests).map((u) => (
                       <FriendRequestTicket
                         key={u.userId}
-                        compact
                         person={u}
                         answer={answers[u.userId] ?? null}
                         onOpen={() => openProfile(u.userId)}
@@ -390,98 +373,82 @@ export function SocialScreen({ onExit }: { onExit: () => void }) {
                     ))}
                   </View>
                 ) : null}
-                {without(sent).length > 0 ? (
-                  <View>
-                    {section('friends.sent')}
-                    {without(sent).map((u) =>
-                      row(
-                        u,
-                        <Pressable
-                          onPress={() => withdraw(u)}
-                          reachSize={{ height: LINK_LINE }}
-                          accessibilityRole="button"
-                          accessibilityLabel={t('friends.cancelRequest', { name: u.displayName ?? u.username })}
-                          style={({ pressed }) => pressed && heldDim}
-                        >
-                          <Text style={[styles.cancel, { color: colors.textSecondary }]}>{t('friends.cancel')}</Text>
-                        </Pressable>,
-                      ),
-                    )}
-                  </View>
-                ) : null}
-                {section('friends.title')}
+                {friendsClosed ? null : <AddFriendWays />}
+                {/* Learning together is made of friends, so its way in waits until there is one. */}
+                {without(friends).length > 0 ? <TogetherLink /> : null}
+                {without(friends).length > 0 || !settled ? section('friends.title') : null}
               </View>
             }
-            // A friend's row has a Play button: any game, with that friend picked (play/InviteSheet).
-            renderItem={({ item, index }) => (
-              <Rise delay={enter(index)}>{row(item, <PlayWithButton friendId={item.userId} name={item.displayName ?? item.username} compact />)}</Rise>
-            )}
+            renderItem={({ item, index }) => <Rise delay={enter(index)}>{row(item, friendButtons(item))}</Rise>}
             ListEmptyComponent={
-              settled ? <Text style={[styles.empty, { color: colors.textSecondary }]}>{t('friends.searchToStart')}</Text> : <PeopleSkeleton play />
+              settled ? <EmptyState title={t('play.sheet.noFriends')} /> : <PeopleSkeleton friends />
             }
             ListFooterComponent={
-              without(suggestions).length > 0 ? (
-                <View>
-                  {section('friends.suggestions')}
-                  {without(suggestions).map((s) => {
-                    const requested = asked.has(s.userId);
-                    return row(
-                      s,
-                      <TicketSlip sent={requested}>
-                        <PressableScale
-                          onPress={() => addFriend(s.userId)}
-                          disabled={requested}
-                          style={[styles.accept, styles.add, { backgroundColor: requested ? colors.controlTrack : colors.primary }]}
-                          accessibilityRole="button"
-                          accessibilityLabel={requested ? t('friends.requested') : t('friends.add')}
-                          accessibilityState={{ disabled: requested }}
-                        >
-                          {requested ? <Icon name="ticket" size={14} color={colors.textPrimary} /> : null}
-                          <Text style={[styles.acceptText, { color: requested ? colors.textPrimary : colors.textOnPrimary }]}>
-                            {requested ? t('friends.requested') : t('friends.add')}
-                          </Text>
-                        </PressableScale>
-                      </TicketSlip>,
-                      mutualText(t, s.mutualCount, locale),
-                    );
-                  })}
-                </View>
-              ) : null
+              <View style={styles.group}>
+                {without(suggestions).length > 0 ? section('friends.suggestions') : null}
+                {without(suggestions).map((s) => {
+                  const requested = asked.has(s.userId);
+                  const ink = requested ? colors.textPrimary : colors.textOnPrimary;
+                  return row(
+                    s,
+                    <TicketSlip sent={requested}>
+                      <PressableScale
+                        onPress={() => addFriend(s.userId)}
+                        disabled={requested}
+                        style={[styles.add, { flexDirection: dir.row, backgroundColor: requested ? colors.controlTrack : colors.primary }]}
+                        accessibilityRole="button"
+                        accessibilityLabel={requested ? t('friends.requested') : t('friends.add')}
+                        accessibilityState={{ disabled: requested }}
+                      >
+                        <Icon name={requested ? 'ticket' : 'user-plus'} size={20} color={ink} />
+                        <Text style={[styles.addWord, { color: ink }]}>{requested ? t('friends.requested') : t('friends.add')}</Text>
+                      </PressableScale>
+                    </TicketSlip>,
+                    mutualText(t, s.mutualCount, locale),
+                  );
+                })}
+                {without(sent).length > 0 ? section('friends.sent') : null}
+                {without(sent).map((u) =>
+                  row(
+                    u,
+                    <PictureButton icon="close" label={t('friends.cancelRequest', { name: u.displayName ?? u.username })} onPress={() => withdraw(u)} />,
+                  ),
+                )}
+              </View>
             }
           />
         )}
       </View>
+      {reported ? (
+        <ReportSheet
+          visible={reported.open}
+          target={{ type: 'user', userId: reported.person.userId }}
+          name={reported.person.displayName ?? reported.person.username}
+          blockable={{ userId: reported.person.userId, name: reported.person.displayName ?? reported.person.username }}
+          onClose={closeReport}
+          onBlocked={closeReport}
+        />
+      ) : null}
       {region}
     </GradientBackground>
   );
 }
 
-/**
- * A line of words beside an 18pt glyph, as a request's Cancel is drawn; the Pressable reaches it to a fingertip.
- */
-const LINK_LINE = 22;
-
-/** A person's face in a row. */
-const AVATAR = 36;
-
-/**
- * People row for row, as their cards will stand: the face, the name and its line, and for friends the round game button
- * at the end (play/PlayWithButton); search results have no button.
- */
-function PeopleSkeleton({ play = false }: { play?: boolean }): React.JSX.Element {
+/** People row for row, as their cards will stand; `friends` have the two round buttons at the end. */
+function PeopleSkeleton({ friends = false }: { friends?: boolean }): React.JSX.Element {
   const { colors } = useTheme();
   const { t } = useI18n();
   const dir = useDirection();
   return (
-    <View style={styles.skeleton} accessibilityLabel={t('common.loading')}>
+    <View style={styles.group} accessibilityLabel={t('common.loading')}>
       {[0, 1, 2, 3, 4].map((i) => (
-        <View key={i} style={[styles.row, { flexDirection: dir.row, backgroundColor: colors.glassFill }]}>
-          <Skeleton width={AVATAR} height={AVATAR} radius={radii.pill} />
-          <View style={styles.rowMain}>
-            <SkeletonText size={typography.sizes.text} width={i % 2 ? '36%' : '50%'} />
-            <SkeletonText size={typography.sizes.text} width="28%" />
+        <View key={i} style={[styles.waiting, { flexDirection: dir.row, backgroundColor: colors.glassFill }]}>
+          <Skeleton width={ROW_FACE} height={ROW_FACE} radius={radii.pill} />
+          <View style={styles.waitingNames}>
+            <SkeletonText size={typography.sizes.text} width={i % 2 ? '56%' : '70%'} />
+            <SkeletonText size={typography.sizes.text} width="44%" />
           </View>
-          {play ? <Skeleton width={MIN_TOUCH_TARGET} height={MIN_TOUCH_TARGET} radius={radii.pill} /> : null}
+          {friends ? [0, 1].map((b) => <Skeleton key={b} width={PICTURE_BUTTON} height={PICTURE_BUTTON} radius={radii.pill} />) : null}
         </View>
       ))}
     </View>
@@ -489,20 +456,13 @@ function PeopleSkeleton({ play = false }: { play?: boolean }): React.JSX.Element
 }
 
 const styles = StyleSheet.create({
-  skeleton: { gap: spacing.xs },
   screen: { flex: 1, paddingHorizontal: layout.gutter, paddingTop: spacing.xs },
-  intro: { fontSize: typography.sizes.text, lineHeight: 23, marginBottom: spacing.md },
-  list: { paddingVertical: spacing.md, gap: spacing.xs },
-  section: { ...sectionLabel, marginTop: spacing.md, marginBottom: spacing.xs },
-  row: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, borderRadius: radii.md, padding: spacing.sm },
-  rowOpen: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
-  rowMain: { flex: 1 },
-  username: { fontSize: typography.sizes.text, fontWeight: typography.weights.bold },
-  display: { fontSize: typography.sizes.text },
-  accept: { paddingVertical: spacing.xs, paddingHorizontal: spacing.md, borderRadius: radii.sm },
-  add: { minHeight: 36, flexDirection: 'row', alignItems: 'center', gap: spacing.xs },
-  tickets: { gap: spacing.xs },
-  acceptText: { fontWeight: typography.weights.bold, fontSize: typography.sizes.text },
-  cancel: { fontSize: typography.sizes.text, fontWeight: typography.weights.bold },
-  empty: { textAlign: 'center', marginTop: spacing.xl },
+  list: { paddingVertical: spacing.md, gap: spacing.sm },
+  group: { gap: spacing.sm },
+  asking: { marginBottom: spacing.sm },
+  section: { ...sectionLabel, marginTop: spacing.md },
+  add: { minHeight: MIN_TOUCH_TARGET, alignItems: 'center', gap: spacing.xs, paddingHorizontal: spacing.md, borderRadius: radii.pill },
+  addWord: { fontWeight: typography.weights.semibold, fontSize: typography.sizes.text },
+  waiting: { alignItems: 'center', gap: spacing.ms, borderRadius: radii.lg, padding: spacing.ms },
+  waitingNames: { flex: 1, gap: spacing.xs },
 });

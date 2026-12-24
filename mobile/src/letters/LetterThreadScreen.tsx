@@ -185,8 +185,8 @@ export function LetterThreadScreen({ threadId, onExit }: { threadId: string; onE
       thread
         ? [
             ...(thread.closed ? [] : [{ label: t('letters.goodbye'), symbol: 'hand.wave', destructive: true, onPress: goodbye }]),
-            { label: t('moderation.report'), symbol: 'exclamationmark.bubble', onPress: () => setReporting({ type: 'user', userId: thread.person.id }) },
-            { label: t('moderation.block'), symbol: 'hand.raised', destructive: true, onPress: block },
+            { label: t('moderation.report'), symbol: 'flag', onPress: () => setReporting({ type: 'user', userId: thread.person.id }) },
+            { label: t('moderation.block'), symbol: 'nosign', destructive: true, onPress: block },
           ]
         : [],
     [thread, goodbye, block, t],

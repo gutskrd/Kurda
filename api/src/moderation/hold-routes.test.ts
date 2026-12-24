@@ -11,7 +11,7 @@ import { loadConfig } from '../config/env.js';
 import { routeRefusesHeld } from './restrictions.js';
 
 /** Where posting, messaging, uploading, letters and groups live. */
-const SOCIAL = [/^\/library\//, /^\/images\//, /^\/media\//, /^\/chat\//, /^\/dm\//, /^\/groups/, /^\/letters/, /^\/gifts/, /^\/play\//, /^\/me\/profile-picture$/, /^\/me\/username$/];
+const SOCIAL = [/^\/library\//, /^\/images\//, /^\/media\//, /^\/chat\//, /^\/dm\//, /^\/groups/, /^\/letters/, /^\/gifts/, /^\/play\//, /^\/roj/, /^\/me\/profile-picture$/, /^\/me\/username$/];
 
 /**
  * Writes under those surfaces that a held account may make, or that refuse it inside the service, each with why. A
@@ -27,6 +27,10 @@ const NEEDS_NO_GUARD: Record<string, string> = {
   'DELETE /library/comments/:id': 'deleting one’s own comment',
   'DELETE /images/:id': 'deleting one’s own post',
   'DELETE /images/comments/:id': 'deleting one’s own comment',
+  'DELETE /roj/:id': 'deleting one’s own Roj',
+  'DELETE /roj/memories/:id': 'forgetting one’s own memory',
+  'DELETE /roj/faces/:id': 'deleting one’s own face',
+  'DELETE /roj/:id/reactions/:userId': 'taking a friend’s reaction off one’s own Roj',
   'POST /library/posts/:id/unpublish': 'taking one’s own post down',
   'DELETE /me/profile-picture': 'taking one’s own photo down',
   'POST /groups/:id/leave': 'leaving',
@@ -47,6 +51,8 @@ const NEEDS_NO_GUARD: Record<string, string> = {
   'POST /chat/reports': 'a report',
   // marks that post nothing others read
   'PUT /images/:id/reaction': 'a reaction carries no words or media',
+  'PUT /roj/:id/reaction': 'an emoji carries no words or media, and a new face with it is asked about in the service (roj/faces.ts `check`)',
+  'POST /roj/seen': 'a mark that a friend’s Roj was opened',
   'POST /library/posts/:id/poll/vote': 'a vote carries no words or media',
   'DELETE /images/:id/reaction': 'taking a reaction back',
   'POST /chat/:userId/read': 'a read receipt',

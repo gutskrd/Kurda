@@ -106,7 +106,6 @@ describe('friend requests, as friendship tickets', () => {
     open({ 'GET /friends/requests': ok({ requests: [{ userId: 'u3', username: 'rojin', avatarUrl: 'https://hevalo.app/cosmetics/avatars/default-01.png' }] }) });
     expect(await screen.findByText('Wants to be friends')).toBeTruthy();
     expect(screen.getAllByText('rojin')).toHaveLength(1);
-    expect(screen.queryByText('rojin wants to be friends')).toBeNull();
     expect(document.querySelector('img[src="https://hevalo.app/cosmetics/avatars/default-01.png"]')).toBeTruthy();
   });
 
@@ -119,7 +118,7 @@ describe('friend requests, as friendship tickets', () => {
         return ok({ ok: true });
       },
     });
-    expect(await screen.findByText('Rojîn wants to be friends')).toBeTruthy();
+    expect(await screen.findByText('Wants to be friends')).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'Accept friend request from rojin' }));
     // The same answer, through the same route as ever.
     expect(screen.getByText('Friends')).toBeTruthy();
@@ -148,7 +147,7 @@ describe('friend requests, as friendship tickets', () => {
   it('reads the requests again when pulled down', async () => {
     open({ 'GET /friends/requests': ok({ requests: [{ userId: 'u3', username: 'rojin', displayName: 'Rojîn' }] }) });
     const client = testAuth.client as ReturnType<typeof fakeClient>;
-    await screen.findByText('Rojîn wants to be friends');
+    await screen.findByText('Wants to be friends');
     const count = () => client.calls.filter((c) => c.method === 'GET' && c.path === '/friends/requests').length;
     const before = count();
     fireEvent.click(screen.getByTestId('pull-to-refresh'));

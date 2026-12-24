@@ -25,8 +25,9 @@ holds the account at `new` until it is earned back.
 | message | 20 | 100 | 500 |
 | group_create | 1 | 5 | 20 |
 | comment | 15 | 60 | 300 |
-| upload | 3 | 20 | 100 |
+| upload | 12 | 30 | 100 |
 | post | 2 | 10 | 50 |
+| roj | 6 | 15 | 40 |
 
 Enforced at the **write-path route** (`TrustService.checkAction` → 429 with a
 clear reason, then `recordAction` on success). Route-level so the auth boundary
@@ -55,11 +56,12 @@ NULL** (a system action), so it is visible in the user's moderation history and
   games (`mp/free-text.ts`), each with the duplicate and burst check.
 - **comment**: comments on pictures and on written posts, with the same check.
 - **post**: every new post, through `trust/post-gate.ts`, with the same check.
+- **roj**: every new Roj, through `roj/gate.ts`. A Rûbirû takes two uploads, so `upload` allows at least two for each.
 - **group_create**: `POST /groups`.
 - `GET /me/trust` answers the caller's own level and caps.
 
 Uploads are held by their own limits rather than by the `upload` cap: how many an account may send an hour
-(`MEDIA_*_UPLOAD_RATE_MAX`) and how many new pictures it may have checked a day
+(`MEDIA_*_UPLOAD_RATE_MAX`, counted apart for posts, Roj and faces) and how many new pictures it may have checked a day
 (`moderation/image-moderation-service.ts`).
 
 An automatic mute or suspension is an ordinary sanction with an automatic origin, so the console lists it, the person is

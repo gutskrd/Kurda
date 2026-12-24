@@ -25,7 +25,7 @@ export function ChatGameButton({ target }: { target: Extract<InviteTarget, { kin
         accessibilityLabel={t('play.chat.button')}
         style={({ pressed }) => [styles.button, pressed && { backgroundColor: colors.controlTrack }]}
       >
-        <Icon name="play" size={22} color={colors.textPrimary} />
+        <Icon name="game" size={22} color={colors.textPrimary} />
       </Pressable>
       <SheetSlot>{open ? <InviteSheet target={target} onClose={() => setOpen(false)} /> : null}</SheetSlot>
     </>

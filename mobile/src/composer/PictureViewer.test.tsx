@@ -33,6 +33,11 @@ describe('a post’s pictures full screen', () => {
     expect(onClose).toHaveBeenCalledWith(1);
   });
 
+  it('says whose picture it is beside it', () => {
+    renderWithProviders(<PictureViewer images={[img(1)]} start={0} by={{ name: 'Rojda' }} onClose={() => undefined} />);
+    expect(screen.getByTestId('picture-viewer-by').textContent).toContain('Rojda');
+  });
+
   it('turns page by page with a tick for each new picture, and closes on the one last shown', () => {
     vi.useFakeTimers();
     resetHaptics();

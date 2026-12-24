@@ -5,20 +5,21 @@ import type { AlphabetScript, GameDialect, PlusFrom, PlusPlanId, PracticeMode, P
 import type { LearnView, MessagesView } from './tabs';
 import type { SettingsPageKey } from '../settings/SettingsPageScreen';
 import type { WhatsNewPrompt } from '../composer/whatsNew';
+import type { Made } from '../roj/sending';
 
 /**
- * The four tabs and their params. Home takes the half and kind of the wall to open on (a link, or the menu); Learn
+ * The tabs and their params. Home takes the half and kind of the wall to open on (a link, or the menu); Learn
  * takes the view to open on, so `hevalo://play` lands on Games, an invite link's `code` for Join with a code, and
  * `editRoad` to open the road's sheet, as Home's welcome back asks;
- * Messages takes its view too, so a notification's banner or push opens Activity.
+ * Garden takes `seeds` to open its seed shop at once (the Shop's garden row, the first chest); Messages takes its view
+ * too, so a notification's banner or push opens Activity.
  */
 export type TabParamList = {
   Home: { section?: string; kind?: string } | undefined;
   Learn: { view?: LearnView; code?: string; editRoad?: boolean } | undefined;
   Messages: { view?: MessagesView } | undefined;
+  Garden: { seeds?: boolean } | undefined;
   Profile: undefined;
-  /** The "+" in the middle of the system bar: never shown, since pressing it opens the composer over the tabs. */
-  Post: undefined;
 };
 
 /** How a new post starts from the "+": on the camera, or with the words ready to type. */
@@ -82,6 +83,18 @@ export type RootStackParamList = {
    * the thread then names them from the messages.
    */
   Chat: { userId: string; username: string; displayName?: string | null; openGift?: string };
+  /**
+   * A day opened full screen (roj/RojScreen): yours, or a friend's with the friends after them (`userId`), or a memory
+   * from a profile (`memoryId`); `itemId` is the one of them to start at.
+   */
+  Roj: { userId?: string; memoryId?: string; itemId?: string } | undefined;
+  /**
+   * Making one for your day (roj/RojMakeScreen): the camera, unless `with` says to start from a picture or words;
+   * `made` opens one again that could not be shared as it was.
+   */
+  RojMake: { with?: 'photos' | 'words'; made?: Made } | undefined;
+  /** Choosing which of your days become a memory on your profile, or join the one named (roj/MemoryMakeScreen). */
+  MemoryMake: { memoryId?: string } | undefined;
   /** The friend requests waiting on you, opened from the row at the top of Messages. */
   FriendRequests: undefined;
   /**
@@ -192,7 +205,7 @@ export type RootStackParamList = {
   Words: undefined;
   /** Today's quests and any chest waiting (quests/QuestsScreen); `chest` opens the waiting chests at once, from Home's day. */
   Quests: { chest?: boolean } | undefined;
-  /** The learner's garden (garden/GardenScreen), from the profile, the Shop and the first chest; `seeds` opens the seed shop. */
+  /** The learner's garden by name: the Garden tab (navigation/returnTo.ts `TABS_BY_NAME`), and a page of its own on a child's profile. */
   Garden: { seeds?: boolean } | undefined;
   /** A friend's garden, to look round, leave a warm word in and water (garden/FriendGardenScreen). */
   FriendGarden: { userId: string };

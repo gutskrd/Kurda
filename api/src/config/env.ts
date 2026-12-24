@@ -99,8 +99,16 @@ const envSchema = z.object({
   /** Community image posts: longest edge, and a hard cap on the stored WebP. */
   MEDIA_IMAGE_MAX_DIMENSION: z.coerce.number().int().positive().default(1280),
   MEDIA_IMAGE_MAX_STORED_KB: z.coerce.number().positive().default(500),
-  /** Per-user image-post upload rate limit. */
+  /** A Roj's pictures fill a phone's whole screen, so they are kept larger than a post's: longest edge, and the WebP's cap. */
+  MEDIA_ROJ_MAX_DIMENSION: z.coerce.number().int().positive().default(1920),
+  MEDIA_ROJ_MAX_STORED_KB: z.coerce.number().positive().default(900),
+  /** A face to react with is shown in a small circle, so it is kept as a small square: its edge, and the WebP's cap. */
+  MEDIA_FACE_MAX_DIMENSION: z.coerce.number().int().positive().default(480),
+  MEDIA_FACE_MAX_STORED_KB: z.coerce.number().positive().default(90),
+  /** Per-user upload rate limits: a post's pictures, a Roj's (two for a Rûbirû) and faces each count apart, over the same window. */
   MEDIA_IMAGE_UPLOAD_RATE_MAX: z.coerce.number().int().positive().default(20),
+  MEDIA_ROJ_UPLOAD_RATE_MAX: z.coerce.number().int().positive().default(60),
+  MEDIA_FACE_UPLOAD_RATE_MAX: z.coerce.number().int().positive().default(30),
   MEDIA_IMAGE_UPLOAD_RATE_WINDOW_MIN: z.coerce.number().positive().default(60),
   /**
    * The key for the vision service that checks every picture before others see it (moderation/vision-scanner.ts).

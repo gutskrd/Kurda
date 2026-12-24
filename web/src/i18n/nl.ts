@@ -207,11 +207,6 @@ export const nl: Catalogue = {
   'composer.altLabel': 'Beschrijf deze afbeelding',
   'composer.altPlaceholder': 'Wat is erop te zien?',
   'composer.altHint': 'Voor wie het niet kan zien. Schermlezers lezen dit voor.',
-  'composer.ownWork': 'Ik heb dit gemaakt',
-  'composer.ownWorkHint': 'Voegt een klein Hevalo-merkje met je naam toe. Zet het uit voor een afbeelding die iemand anders heeft gemaakt.',
-  'composer.ownWorkFixed': 'Dit is bepaald toen de afbeelding werd toegevoegd. Wil je het wijzigen, verwijder de afbeelding dan en voeg die opnieuw toe.',
-  'composer.ownWorkPosted':
-    'Of deze afbeelding je Hevalo-merkje heeft, is bepaald toen ze werd geplaatst. Wil je het wijzigen, verwijder de afbeelding dan en voeg die opnieuw toe.',
   'composer.editPicture': 'Afbeelding bewerken',
   'composer.detailsDone': 'Klaar',
   'composer.charsLeft': 'Nog {n} tekens',
@@ -4135,7 +4130,7 @@ export const nl: Catalogue = {
     'Je account: e-mailadres, gebruikersnaam, weergavenaam, de maand en het jaar waarin je geboren bent, je taal en tijdzone, en je wachtwoord, dat alleen als onherkenbaar gemaakte hash wordt opgeslagen. Log je in met Apple of Google, dan geven zij ons je e-mailadres en naam, en bewaren we welk account van hen je hebt gekoppeld; bij Apple bewaren we ook een versleutelde sleutel waarmee we die koppeling kunnen verbreken als je je account verwijdert.',
   'privacy.collect.profile':
     'Wat je zelf toevoegt: een bio, een land, een profielfoto en tags. Sommige tags, zoals etniciteit, gender of leeftijdsgroep, zeggen iets gevoeligs over je: die kun je alleen toevoegen als je 16 of ouder bent en er bij het toevoegen toestemming voor geeft, en je kunt ze altijd weer verwijderen.',
-  'privacy.collect.content': 'Wat je plaatst en verstuurt: berichten, reacties, chatberichten, brieven, afbeeldingen en spraakopnames, en de emoji-reacties, likes en cadeaus die je geeft. Afbeeldingen worden bewaard zonder hun verborgen gegevens, zoals waar ze zijn gemaakt, en een afbeelding die je markeert als door jou gemaakt, draagt je gebruikersnaam.',
+  'privacy.collect.content': 'Wat je plaatst en verstuurt: berichten, reacties, chatberichten, brieven, afbeeldingen en spraakopnames, en de emoji-reacties, likes en cadeaus die je geeft. Afbeeldingen worden bewaard zonder hun verborgen gegevens, zoals waar ze zijn gemaakt.',
   'privacy.collect.learning':
     'Je leervoortgang: lessen, antwoorden, XP, reeksen, badges, spelresultaten en je tuin, en wanneer je voor het laatst actief was; je vrienden zien dat als ‘online’.',
   'privacy.collect.security':
@@ -4181,6 +4176,8 @@ export const nl: Catalogue = {
     'Jij bepaalt wie je profiel ziet: iedereen op het web, Hevalo-leerlingen, alleen vrienden of niemand. Voor volwassenen is dat standaard Hevalo-leerlingen. Onder de 18 begint je profiel op ‘Alleen vrienden’ en kan het nooit openstaan voor iedereen op het web: onder de 16 kies je alleen tussen vrienden of niemand, en vanaf 16 kan een tiener Hevalo-leerlingen kiezen nadat we hebben uitgelegd wat dat betekent. Je vrienden zien wanneer je online bent. Je vriendencode bevat een link naar je profiel: wie hem scant, ziet je profiel zoals je instelling toestaat en kan je een vriendschapsverzoek sturen.',
   'privacy.visibility.posts':
     'Communityberichten van leerlingen van 18 jaar of ouder kan iedereen lezen, ook zonder account, en ze kunnen in zoekmachines verschijnen. Wat leerlingen onder de 18 schrijven, is alleen te zien voor henzelf en hun vrienden. Chatberichten en brieven gaan alleen naar de mensen naar wie je ze stuurt.',
+  'privacy.visibility.day':
+    'Mijn dag in de telefoonapp is alleen voor je vrienden. Zij zien het 24 uur, en alleen langer als je het als herinnering op je profiel bewaart. Als je met je gezicht reageert op de dag van een vriend, ziet alleen die vriend dat. We gebruiken nooit gezichtsherkenning.',
   'privacy.visibility.rankings':
     'De ranglijsten tonen een gebruikersnaam, een afbeelding en een score: de XP van deze week, alle XP ooit verdiend, of de Zêr die iemand nu heeft. De ranglijsten van iedereen en van een land zijn ook zonder account te zien en tonen alleen volwassenen van wie het profiel zichtbaar is voor iedereen of voor Hevalo-leerlingen; vrienden zien elkaar op de ranglijsten van hun vrienden, en de anderen in je wekelijkse competitie zien je gebruikersnaam en XP. Leerlingen onder de 18 doen alleen mee aan een wekelijkse competitie als ze die zelf aanzetten, en daar ziet niemand die geen vriend van hen is hun gebruikersnaam. Iedereen, ook het team van Hevalo, wordt volgens dezelfde regels gerangschikt. Zet je Wekelijkse competities uit in Instellingen, dan sta je op geen enkele ranglijst meer; is je profiel alleen zichtbaar voor vrienden, dan sta je alleen op de ranglijsten van je vrienden, en is het voor niemand zichtbaar, dan op geen enkele.',
   'privacy.visibility.games':
@@ -4229,6 +4226,8 @@ export const nl: Catalogue = {
   'privacy.retention.title':
     'Hoelang we het bewaren',
   'privacy.retention.account': 'Je account, je profiel en wat je plaatst: tot je die of je account verwijdert. Een chatbericht dat je intrekt, verdwijnt meteen uit de chat, maar blijft verborgen bewaard voor ons veiligheidsteam tot het met je account wordt verwijderd, of in een privéchat met dat van de ander.',
+  'privacy.retention.day':
+    'Wat je op Mijn dag deelt: 30 dagen, na de eerste dag alleen voor jou, zodat je er nog een herinnering van kunt maken. Herinneringen en de gezichten die je bewaart om te reageren: tot je die of je account verwijdert.',
   'privacy.retention.deletion':
     'Je account verwijderen begint met een bedenktijd van 14 dagen; log je in die tijd weer in, dan wordt het verwijderen geannuleerd. Daarna worden je persoonlijke gegevens, wat je hebt geplaatst en je gesprekken verwijderd, ook voor de mensen met wie je praatte. Je leergeschiedenis blijft bewaard, zonder je naam, je e-mailadres of iets wat je schreef, en moderatiedossiers blijven bewaard zolang dat voor de veiligheid nodig is. Je gebruikersnaam, en een eerdere die we nog voor je bewaarden, blijft tot 60 dagen gereserveerd, nergens meer aan gekoppeld, zodat niemand hem kan nemen en zich voor jou kan uitgeven.',
   'privacy.retention.security':
@@ -4278,7 +4277,7 @@ export const nl: Catalogue = {
   'terms.people.title': 'Wees een goede heval',
   'terms.content.title': 'Wat je plaatst',
   'terms.content.body':
-    'Wat je schrijft, opneemt en uploadt, blijft van jou. Communityberichten van leerlingen van 18 jaar of ouder kan iedereen zien, ook zonder account; wat leerlingen onder de 18 schrijven, is alleen te zien voor henzelf en hun vrienden. Chatberichten en brieven gaan alleen naar de mensen naar wie je ze stuurt. Een afbeelding die je markeert als door jou gemaakt, krijgt een klein Hevalo-merkje met je gebruikersnaam.',
+    'Wat je schrijft, opneemt en uploadt, blijft van jou. Communityberichten van leerlingen van 18 jaar of ouder kan iedereen zien, ook zonder account; wat leerlingen onder de 18 schrijven, is alleen te zien voor henzelf en hun vrienden. Chatberichten en brieven gaan alleen naar de mensen naar wie je ze stuurt.',
   'terms.moderation.title': 'Hoe we Hevalo veilig houden',
   'terms.moderation.body':
     'Leerlingen kunnen in de app berichten, reacties, chatberichten, brieven en profielen melden, en moderators controleren wat er gemeld wordt. Ons veiligheidsteam mag een gemeld chatbericht of een gemelde brief lezen; dat wordt elke keer vastgelegd.',

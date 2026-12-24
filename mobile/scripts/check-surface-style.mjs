@@ -35,6 +35,8 @@ const SRC = join(ROOT, 'src');
 const ALLOWED_RAW_RADII = new Set([
   // The scale itself, where the numbers are the definition.
   'theme/tokens.ts',
+  // A day is drawn in its frame's own units and scaled with it, corners too.
+  'roj/RojPicture.tsx',
 ]);
 
 function sources(dir, out = []) {

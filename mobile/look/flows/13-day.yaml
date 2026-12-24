@@ -1,0 +1,26 @@
+# A friend's day: opened, a face sent with a tap, every face shaken by a hold, and pulled away. Then one's own, with who answered.
+appId: app.hevalo.mobile
+---
+- openLink: hevalo://home
+- tapOn: { text: Open, optional: true }
+- tapOn: Home
+- extendedWaitUntil: { visible: { id: roj-row }, timeout: 30000 }
+- waitForAnimationToEnd: { timeout: 6000 }
+- takeScreenshot: 13-row
+- tapOn: { id: "roj-day-.*", index: 0 }
+- extendedWaitUntil: { visible: { id: roj-react-0 }, timeout: 15000 }
+- takeScreenshot: 13-day
+- tapOn: { id: roj-react-2 }
+- takeScreenshot: 13-sent
+- longPressOn: { id: roj-react-0 }
+- extendedWaitUntil: { visible: { id: roj-face-cross }, timeout: 5000 }
+- takeScreenshot: 13-held
+- tapOn: { point: "50%,30%" }
+- swipe: { start: "50%,30%", end: "50%,90%", duration: 500 }
+- extendedWaitUntil: { visible: { id: roj-mine }, timeout: 10000 }
+- tapOn: { id: roj-mine }
+- extendedWaitUntil: { visible: { id: roj-seen-by }, timeout: 15000 }
+- takeScreenshot: 13-mine
+- tapOn: { id: roj-seen-by }
+- waitForAnimationToEnd: { timeout: 6000 }
+- takeScreenshot: 13-who

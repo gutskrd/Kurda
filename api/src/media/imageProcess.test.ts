@@ -1,11 +1,11 @@
 import { deflateSync } from 'node:zlib';
 import { describe, expect, it } from 'vitest';
 import sharp from 'sharp';
-import { DECODED_FORMAT, processImage, type PictureMark } from './imageProcess.js';
+import { DECODED_FORMAT, processImage } from './imageProcess.js';
 import { sniffImageType } from './mimeSniff.js';
 
 const ALLOWED = new Set(['image/jpeg', 'image/png', 'image/webp']);
-const opts = (over: Partial<{ maxDimension: number; maxStoredBytes: number; allowedTypes: Set<string>; mark: PictureMark }> = {}) => ({
+const opts = (over: Partial<{ maxDimension: number; maxStoredBytes: number; allowedTypes: Set<string>; square: boolean }> = {}) => ({
   maxDimension: 512,
   maxStoredBytes: 250 * 1024,
   allowedTypes: ALLOWED,
@@ -58,26 +58,28 @@ describe('processImage', () => {
     }
   });
 
-  it('draws a mark at the final size, and keeps the picture unmarked when the mark fails', async () => {
-    const sizes: Array<[number, number]> = [];
-    const dot = await sharp({ create: { width: 20, height: 20, channels: 4, background: { r: 255, g: 255, b: 255, alpha: 1 } } }).png().toBuffer();
-    const marked = await processImage(await png(2000, 1000), opts({ mark: async (w, h) => (sizes.push([w, h]), { input: dot, left: w - 30, top: h - 30 }) }));
-    expect(marked.ok && marked.marked).toBe(true);
-    expect(sizes).toEqual([[512, 256]]);
-    if (!marked.ok) return;
-    const corner = await sharp(marked.webp).extract({ left: 492, top: 236, width: 1, height: 1 }).raw().toBuffer();
-    expect(corner[0]).toBeGreaterThan(230);
-    expect(corner[1]).toBeGreaterThan(230);
-
-    const failed = await processImage(await png(2000, 1000), opts({ mark: async () => { throw new Error('no font'); } }));
-    expect(failed.ok).toBe(true);
-    expect(failed.ok && failed.marked).toBe(false);
-  });
-
   it('does not enlarge a small image', async () => {
     const res = await processImage(await png(100, 100), opts());
     expect(res.ok).toBe(true);
     if (res.ok) expect(res.width).toBe(100);
+  });
+
+  it('keeps only the middle square when asked, the right way up and never enlarged', async () => {
+    // red, green and blue thirds, side by side or, turned by its orientation tag, one above the other
+    const third = (left: number, background: string) => ({ input: { create: { width: 300, height: 300, channels: 3 as const, background } }, left, top: 0 });
+    const thirds = sharp({ create: { width: 900, height: 300, channels: 3, background: '#0f0' } }).composite([third(0, '#f00'), third(600, '#00f')]);
+    const lying = await thirds.clone().jpeg({ quality: 95 }).toBuffer();
+    const standing = await thirds.clone().withMetadata({ orientation: 6 }).jpeg({ quality: 95 }).toBuffer();
+    for (const [input, maxDimension, side] of [[lying, 512, 300], [lying, 120, 120], [standing, 512, 300], [standing, 120, 120]] as const) {
+      const res = await processImage(input, opts({ maxDimension, square: true }));
+      expect(res).toMatchObject({ ok: true, width: side, height: side });
+      if (!res.ok) continue;
+      // a pixel at the very edge can take a little of its neighbour, so the corners are looked at just inside
+      const { data, info } = await sharp(res.webp).extract({ left: 4, top: 4, width: side - 8, height: side - 8 }).raw().toBuffer({ resolveWithObject: true });
+      for (const at of [0, (info.width * info.height - 1) * info.channels]) {
+        expect([data[at]! < 60, data[at + 1]! > 195, data[at + 2]! < 60], `${maxDimension}`).toEqual([true, true, true]);
+      }
+    }
   });
 
   it('converts a photo format no browser can draw', async () => {

@@ -24,8 +24,10 @@ npm run migrate:up --workspace api >/dev/null
 wait $!
 "$(dirname "$work")/redis-$redis/src/redis-server" --port 63799 --bind 127.0.0.1 --save '' --appendonly no --daemonize yes >/dev/null
 
+nohup node mobile/look/store.mjs >"$work-store.log" 2>&1 &
 (
   cd api
+  export S3_ENDPOINT=http://127.0.0.1:9455 S3_BUCKET=media S3_ACCESS_KEY_ID=practice S3_SECRET_ACCESS_KEY=practice CDN_BASE_URL=http://127.0.0.1:9455/media
   REDIS_URL=redis://127.0.0.1:63799 PORT=3000 NODE_ENV=development nohup npx tsx src/server.ts >"$work-api.log" 2>&1 &
 )
 for _ in $(seq 90); do

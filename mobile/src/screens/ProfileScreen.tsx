@@ -45,6 +45,7 @@ import { Framed, frameTierOf } from '../ranks/art';
 import { TIER_NAME_KEY } from '../ranks/format';
 import { useFreshBadges } from '../badges/BadgeCelebrationHost';
 import { ActivityGrid, ActivityTabs, nearEnd, useProfileActivity } from '../profile/ProfileActivity';
+import { MemoriesRow } from '../roj/MemoriesRow';
 import { uploadProfilePhoto } from '../profile/photoUpload';
 import { PendingPhoto, PictureRefusal } from '../pictures/PictureReview';
 import { pendingOf } from '../pictures/review';
@@ -548,7 +549,7 @@ function AccountProfile() {
               </OnlyYou>
             ) : null}
           </ProfileHead>
-
+          {user ? <MemoriesRow userId={user.id} own /> : null}
         </View>
 
         <View style={styles.bleed}>

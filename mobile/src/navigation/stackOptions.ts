@@ -25,6 +25,8 @@ export const OVER_APP: ReadonlySet<string> = new Set([
   'Plus',
   'Quests',
   'Compose',
+  'Roj',
+  'RojMake',
   'FriendCode',
   'ScanCode',
   'ClaimAccount',
