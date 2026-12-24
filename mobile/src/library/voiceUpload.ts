@@ -10,7 +10,7 @@ export type VoiceUploadResult = { ok: true; audioMediaId: string; url: string } 
  * Upload a recorded voice note: POST the raw audio to /media/voice, which sniffs the type, enforces size limits,
  * stores it and returns a media id for a narration or voice comment. Binary bodies cannot go through
  * ApiClient.request(), which JSON-encodes, so the file is streamed with expo-file-system. The declared content
- * type routes the request to the server's audio parser; expo-audio HIGH_QUALITY records .m4a (audio/mp4).
+ * type routes the request to the server's audio parser; takes are recorded as .m4a (audio/mp4).
  */
 export async function uploadVoiceNote(
   client: ApiClient,

@@ -25,7 +25,7 @@ import { layout, radii, spacing, typography } from '../theme/tokens';
 import { RojFace, facesSide, ringOf } from './RojFace';
 import { RojActions } from './RojSheets';
 import { sendAgain, takeBack, useKeepSending, useSender, useSending, type Made, type Sending } from './sending';
-import { useRoj, useRojOpen, useRojReads } from './store';
+import { ROW_KEPT_MS, useRoj, useRojOpen, useRojReads } from './store';
 
 /**
  * The row of faces at the top of Home: your own day first, then the friends who shared theirs, with the sun's rays
@@ -59,17 +59,18 @@ export function RojRow({ refreshKey = 0 }: { refreshKey?: number }): React.JSX.E
 
   const readFriends = useFocusRead(
     useCallback(
-      (live: () => boolean) => {
+      async (live: () => boolean) => {
         if (isGuest) {
           setFriends([]);
-          return;
+          return true;
         }
-        void client.get<SocialRailData>('/me/social').then((res) => {
-          if (live() && res.ok) setFriends(res.data.friends ?? []);
-        });
+        const res = await client.get<SocialRailData>('/me/social');
+        if (live() && res.ok) setFriends(res.data.friends ?? []);
+        return res.ok;
       },
       [client, isGuest],
     ),
+    { keepFor: ROW_KEPT_MS },
   );
   const readAgain = useCallback(() => {
     readFriends();

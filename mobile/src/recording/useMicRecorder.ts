@@ -2,21 +2,21 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { AppState } from 'react-native';
 import * as FileSystem from 'expo-file-system/legacy';
 import {
-  RecordingPresets,
   getRecordingPermissionsAsync,
   requestRecordingPermissionsAsync,
   useAudioRecorder,
   useAudioRecorderState,
 } from 'expo-audio';
 import { recordingSession } from './audioSession';
+import { SPEECH } from './speech';
 
 /**
  * The microphone, for voice notes (library/VoiceRecorder) and speaking exercises (lesson/useRecorder.native).
  *
  * Permission is asked and the audio session switched to recording only when record is pressed. A take ends on
  * `stop()`, at `maxMs`, or when the app leaves the foreground. The session is always back off recording before the
- * take is handed over, and a take nobody is left to receive is deleted. HIGH_QUALITY records .m4a (audio/mp4),
- * which the voice-note upload declares.
+ * take is handed over, and a take nobody is left to receive is deleted. Takes are .m4a (audio/mp4, see speech.ts), which
+ * the voice-note upload declares.
  */
 
 export type MicPermission = 'unknown' | 'granted' | 'denied';
@@ -74,7 +74,7 @@ export function useMicRecorder({
   /** A take has ended, however it ended; null when it could not be saved. */
   onStop: (take: MicTake | null) => void;
 }): MicRecorder {
-  const recorder = useAudioRecorder(RecordingPresets.HIGH_QUALITY);
+  const recorder = useAudioRecorder(SPEECH);
   // Read ten times a second, so a running clock moves smoothly.
   const status = useAudioRecorderState(recorder, 100);
   const [permission, setPermission] = useState<MicPermission>('unknown');
@@ -149,8 +149,8 @@ export function useMicRecorder({
         if (!answer.granted) return 'denied';
         await recordingSession(true);
         switched.current = true;
-        // Pass the preset again so each take gets its own file; without it iOS overwrites the previous take.
-        await recorder.prepareToRecordAsync(RecordingPresets.HIGH_QUALITY);
+        // Pass the options again so each take gets its own file; without it iOS overwrites the previous take.
+        await recorder.prepareToRecordAsync(SPEECH);
         file.current = recorder.uri;
         // The screen closed while the microphone was being prepared.
         if (!live.current) {
