@@ -138,7 +138,7 @@ describe('AccountStandingScreen', () => {
     expect(await screen.findByText('Some things are limited for now.')).toBeTruthy();
     expect(screen.getByText('Messages, gifts and game cards in chats')).toBeTruthy();
     expect(screen.getByText('Messages paused')).toBeTruthy();
-    expect(screen.getAllByText('Rule: Bullying or harassment')).toHaveLength(2);
+    expect(screen.getAllByText('Rule: Bullying, or making fun of someone’s Kurdish')).toHaveLength(2);
     expect(screen.getAllByText('You sent repeated insults to another learner.').length).toBeGreaterThan(0);
     expect(screen.getAllByText('Someone reported it, and a person on our team reviewed it.').length).toBeGreaterThan(0);
     // An earlier decision with its review answered.
@@ -192,7 +192,7 @@ describe('AccountStandingScreen', () => {
     const removal = { ...sanction({ kind: 'content_removal', endsAt: null }), picture: null };
     testAuth.client = fakeClient({ 'GET /me/standing': ok(standing({ past: [removal] })) });
     renderWithProviders(<AccountStandingScreen onExit={() => undefined} />);
-    expect(await screen.findByText('Rule: Bullying or harassment')).toBeTruthy();
+    expect(await screen.findByText('Rule: Bullying, or making fun of someone’s Kurdish')).toBeTruthy();
     expect(screen.queryByTestId('standing-picture')).toBeNull();
   });
 
@@ -309,7 +309,7 @@ describe('SuspensionScreen', () => {
     renderWithProviders(<SuspensionScreen details={details} baseUrl="http://api.test" onBack={onBack} />);
     expect(screen.getByText('Your account is suspended')).toBeTruthy();
     expect(screen.getByText(/^You can use Hevalo again after /)).toBeTruthy();
-    expect(screen.getByText('Rule: Bullying or harassment')).toBeTruthy();
+    expect(screen.getByText('Rule: Bullying, or making fun of someone’s Kurdish')).toBeTruthy();
     expect(screen.getByText('Threats in group chat.')).toBeTruthy();
 
     const ask = await screen.findByRole('button', { name: 'Ask for a review' });
