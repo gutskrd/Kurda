@@ -824,6 +824,7 @@ export * from './chat-reactions.js';
 export * from './roj.js';
 export * from './day-word.js';
 export { SUN_RAYS, sunRing, type SunRing } from './art/sun-ring.js';
+export { APPLE_VIEW, BOUGH_LEAVES, BOUGH_ROOT, BOUGH_TWIG, BOUGH_VIEW, CRUMB_VIEW, LEAF_VIEW, TWIG_VIEW, appleTwig, boughWood, crumb, foldedLeaf, launchApple, type CrumbKind, type LeafPlace, type LeafTone } from './art/launch-bough.js';
 export { LAUNCH_CREST, LAUNCH_MEADOW, launchMeadow } from './art/launch-meadow.js';
 export { ROJ_GROUND_COLOUR, ROJ_GROUND_INK, rojGroundSvg } from './art/roj-grounds.js';
 /** Unread chat counts for the badges, a group's capped, and how a badge writes one. */

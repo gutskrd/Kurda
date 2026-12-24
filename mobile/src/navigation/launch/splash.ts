@@ -13,6 +13,10 @@ export const SPLASH_BACKGROUND: Record<ColorScheme, string> = { light: LIGHT.gra
 
 /** How wide the splash picture is drawn, in points, centred in the window. */
 export const SPLASH_IMAGE_WIDTH = 280;
+/** How much of the splash picture's width its icon tile takes. */
+export const SPLASH_TILE = 0.46;
+/** Where the deer's head drawing lies on the icon tile, as shares of its side. */
+export const SPLASH_DEER_AT = { x: 0.0463, y: 0.0536, w: 0.9089 } as const;
 
 /** The launch's own beats beside the scene's (show.ts), in milliseconds. */
 export const LAUNCH = {
