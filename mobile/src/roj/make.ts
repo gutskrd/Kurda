@@ -116,10 +116,13 @@ interface Box {
   h: number;
 }
 
-/** About the room a text takes: its longest line and all its lines, wrapped where they are wider than the frame. */
+/** The width a text's lines wrap at: the frame's at the size it starts in, and with its size after that, so its lines break in the same places however large two fingers make it. */
+export const textWidth = ({ text, size }: Pick<RojText, 'text' | 'size'>): number => (ROJ_W * 0.94 * size) / startSize(text);
+
+/** About the room a text takes: its longest line and all its lines, wrapped where they are too wide. */
 function textRoom({ text, size }: Pick<RojText, 'text' | 'size'>): { w: number; h: number } {
   const letters = size * 0.56;
-  const most = ROJ_W * 0.94;
+  const most = textWidth({ text, size });
   const lines = text.split('\n').map((line) => line.length * letters);
   return { w: Math.min(most, Math.max(...lines)), h: lines.reduce((sum, w) => sum + Math.max(1, Math.ceil(w / most)), 0) * size * 1.25 };
 }

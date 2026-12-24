@@ -9,6 +9,7 @@ import { Pressable } from '../theme/Pressable';
 import { Text } from '../theme/Text';
 import { radii } from '../theme/tokens';
 import { faceStyle, useWritingFaces } from '../writing/faces';
+import { textWidth } from './make';
 import { RojShots } from './RojShots';
 
 /**
@@ -68,9 +69,9 @@ export function RojWords({ text, scale, children }: { text: Omit<RojText, 'x' | 
   );
 }
 
-/** Where a thing centred at a place in the frame is laid out: a box as large as the frame round its centre, turned about it. */
-export function around(place: { x: number; y: number; turn?: number }, scale: number): { left: number; top: number; width: number; height: number; transform: { rotate: string }[] } {
-  const width = ROJ_W * scale * 0.94;
+/** Where a thing centred at a place in the frame is laid out: a box round its centre as tall as the frame and `wide` across, turned about it. */
+export function around(place: { x: number; y: number; turn?: number }, scale: number, wide = ROJ_W): { left: number; top: number; width: number; height: number; transform: { rotate: string }[] } {
+  const width = wide * scale;
   const height = ROJ_H * scale;
   return { left: place.x * scale - width / 2, top: place.y * scale - height / 2, width, height, transform: [{ rotate: `${place.turn ?? 0}deg` }] };
 }
@@ -111,7 +112,7 @@ export function RojOver({ layers, scale, onWord, wordLabel }: { layers: RojLayer
     <View style={StyleSheet.absoluteFill} pointerEvents={onWord ? 'box-none' : 'none'}>
       <StickerLayer stickers={layers.stickers} frame={{ scale, left: 0, top: 0 }} />
       {layers.texts.map((text, i) => (
-        <View key={i} style={[styles.around, around(text, scale)]} pointerEvents="none" {...decorative()}>
+        <View key={i} style={[styles.around, around(text, scale, textWidth(text))]} pointerEvents="none" {...decorative()}>
           <RojWords text={text} scale={scale} />
         </View>
       ))}

@@ -87,14 +87,18 @@ async function picture(token, use, number) {
   if (!res.ok) throw new Error(`picture ${number}: ${res.status} ${(await res.text()).slice(0, 200)}`);
   return (await res.json()).imageMediaId;
 }
-const words = (text) => ({ texts: [{ text, x: 500, y: 800, size: 96, turn: 0, ink: 'white', font: 'clean', plate: false }], stickers: [], word: null });
+const words = (text) => ({ texts: [{ text, x: 500, y: 800, size: text.length > 60 ? 62 : 96, turn: 0, ink: 'white', font: 'clean', plate: false }], stickers: [], word: null });
 const share = async (person, ground, text) => (await call('POST', '/roj', { token: person.token, body: { kind: 'words', ground, layers: words(text) } })).id;
 
-// Days to open: two of a friend's, one of another's, and one's own with friends' faces on it.
+// The day a walk opens has much to read, so it is still open when a slow machine comes to its last step.
+const told = POSTS.map((_, i) => [0, 1, 2].map((n) => POSTS[(i + n) % POSTS.length][1]).join(' '));
+
+// Days to open: two of a friend's, five of another's, and one's own with friends' faces on it.
 const theirs = await share(friends[0], 'tea', 'Çaya sibê');
 await share(friends[0], 'meadow', 'Îro li ber çem');
 await share(friends[1], 'clay', 'Nanê germ');
-const mine = await share(me, 'dawn', 'Roj baş!');
+for (const [i, ground] of ['meadow', 'tea', 'dawn', 'night'].entries()) await share(friends[1], ground, told[i]);
+const mine = await share(me, 'dawn', told[0]);
 // Every reaction's face is made already, so holding one shows all of them.
 await call('POST', '/roj/seen', { token: me.token, body: { ids: [theirs] } });
 for (const [i, emoji] of ['😍', '✌️', '👍', '😃', '😲', '😂'].entries()) {
@@ -105,4 +109,4 @@ for (const [i, friend] of friends.entries()) {
   await call('POST', '/roj/seen', { token: friend.token, body: { ids: [mine] } });
   await call('PUT', `/roj/${mine}/reaction`, { token: friend.token, body: { emoji: ['😍', '😂'][i], pictureKey: await picture(friend.token, 'face', i + 7) } });
 }
-console.log(`Filled the practice server: ${people.length} people, 12 posts, 14 messages, 4 days.`);
+console.log(`Filled the practice server: ${people.length} people, 12 posts, 14 messages, 8 days.`);

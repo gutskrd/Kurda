@@ -16,7 +16,7 @@ import { ON_MEDIA } from '../theme/MediaGlass';
 import { Text } from '../theme/Text';
 import { radii, spacing, typography } from '../theme/tokens';
 import { useHeld, useHolding, type Holding } from '../theme/useHolding';
-import { STEPS, drawOrder, limitsOf, moved, spotOf, steppedSpot, stepsFor, type Step, type Thing } from './make';
+import { STEPS, drawOrder, limitsOf, moved, spotOf, steppedSpot, stepsFor, textWidth, type Step, type Thing } from './make';
 import { RojWordCard, RojWords, around } from './RojPicture';
 
 /**
@@ -189,7 +189,7 @@ function Movable({
 
   // Laid out round the frame's corner and moved from there. A pinch stretches what is drawn; let go, it is drawn again
   // at its new size, and the view inside takes the stretch back in the same moment.
-  const { left, top, width, height } = around({ x: 0, y: 0 }, scale);
+  const { left, top, width, height } = around({ x: 0, y: 0 }, scale, thing.kind === 'text' ? textWidth(thing.at) : undefined);
   return (
     <Moving.View style={[styles.around, { left, top, width, height }, stands]} pointerEvents="box-none">
       <View style={{ transform: [{ scale: from / own.size }] }} pointerEvents="box-none">
