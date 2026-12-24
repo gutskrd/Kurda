@@ -49,6 +49,8 @@ afterEach(() => {
 });
 
 const HOUR = 3_600_000;
+// One moment for all of them: whoever shared last comes first, so a clock read for each would decide the order.
+const NOW = Date.now();
 const item = (id: string, over: Partial<RojItem> = {}): RojItem => ({
   id,
   kind: 'words',
@@ -57,8 +59,8 @@ const item = (id: string, over: Partial<RojItem> = {}): RojItem => ({
   ground: 'meadow',
   card: null,
   layers: NO_LAYERS,
-  createdAt: new Date(Date.now() - HOUR).toISOString(),
-  expiresAt: new Date(Date.now() + 23 * HOUR).toISOString(),
+  createdAt: new Date(NOW - HOUR).toISOString(),
+  expiresAt: new Date(NOW + 23 * HOUR).toISOString(),
   seen: false,
   reaction: null,
   ...over,
