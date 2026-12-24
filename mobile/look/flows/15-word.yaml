@@ -3,6 +3,7 @@ appId: app.hevalo.mobile
 ---
 - openLink: hevalo://home
 - tapOn: { text: Open, optional: true }
+- extendedWaitUntil: { visible: Home, timeout: 60000 }
 - tapOn: Home
 - extendedWaitUntil: { visible: { id: day-word }, timeout: 30000 }
 - waitForAnimationToEnd: { timeout: 6000 }

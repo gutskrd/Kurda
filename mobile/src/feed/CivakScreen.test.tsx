@@ -80,6 +80,16 @@ describe('Home', () => {
     expect(scroll).toHaveBeenCalledWith(expect.objectContaining({ y: 800 }));
   });
 
+  it('keeps today below its header, and draws a line there once something is above it', async () => {
+    openHome([post('a')]);
+    const scroll = screen.getByTestId('today-page-scroll');
+    expect(parseFloat(getComputedStyle(scroll).marginTop)).toBeGreaterThan(0);
+    expect(screen.queryByTestId('today-page-line')).toBeNull();
+    scroll.scrollTop = 40;
+    fireEvent.scroll(scroll);
+    expect(await screen.findByTestId('today-page-line')).toBeTruthy();
+  });
+
   it('opens every way to post from the “+”, and search from its corner', async () => {
     openHome([post('a')]);
     fireEvent.click(screen.getByRole('button', { name: 'Search' }));

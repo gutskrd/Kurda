@@ -23,7 +23,7 @@ import { pressedDim } from '../theme/motion';
 import { Text } from '../theme/Text';
 import { useTheme } from '../theme/ThemeProvider';
 import { useSteady } from '../theme/useSteady';
-import { radii, spacing, typography } from '../theme/tokens';
+import { fontScaleCap, radii, spacing, typography } from '../theme/tokens';
 import { CardButton } from './CardButton';
 import { DayThing } from './DayThing';
 import { WordSheet, type ShownWord } from './WordSheet';
@@ -111,7 +111,14 @@ export function DayWordCard(): React.JSX.Element | null {
     <View>
       <View testID="day-word" style={[styles.card, { backgroundColor: colors.sheet }]}>
         <View style={[styles.head, { flexDirection: dir.row }]}>
-          <Text accessibilityRole="header" style={[styles.title, dir.text, { color: colors.quiet }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}>
+          <Text
+            accessibilityRole="header"
+            maxFontSizeMultiplier={fontScaleCap.fixedBox}
+            style={[styles.title, dir.text, { color: colors.quiet }]}
+            numberOfLines={1}
+            adjustsFontSizeToFit
+            minimumFontScale={0.8}
+          >
             {t(ready && question ? 'dayWord.which' : 'dictionary.wordOfDay')}
           </Text>
           {met.length > 0 ? (
@@ -123,10 +130,12 @@ export function DayWordCard(): React.JSX.Element | null {
               reach="open"
               style={({ pressed }) => [styles.mine, { flexDirection: dir.row }, pressed && { opacity: pressedDim }]}
             >
-              <Text style={[styles.mineText, { color: colors.quiet }]} numberOfLines={1}>
+              <Text maxFontSizeMultiplier={fontScaleCap.fixedBox} style={[styles.mineText, { color: colors.quiet }]} numberOfLines={1}>
                 {t('dayWord.mine')}
               </Text>
-              <Text style={[styles.mineText, styles.count, { color: colors.ink }]}>{formatNumber(met.length, locale)}</Text>
+              <Text maxFontSizeMultiplier={fontScaleCap.fixedBox} style={[styles.mineText, styles.count, { color: colors.ink }]}>
+                {formatNumber(met.length, locale)}
+              </Text>
               <Icon name={dir.rtl ? 'chevron-left' : 'chevron-right'} size={16} color={colors.quiet} />
             </Pressable>
           ) : null}
@@ -183,10 +192,10 @@ function Today({ word, arrives, say, colors, onOpen }: { word: DayWordId; arrive
         </PressableScale>
         <View style={styles.side}>
           <Pressable onPress={open} reach="none" accessible={false} importantForAccessibility="no-hide-descendants" testID="day-word-name" style={({ pressed }) => pressed && { opacity: pressedDim }}>
-            <Text style={[styles.word, dir.text, { color: colors.ink }]} accessibilityLanguage={spokenIn(dialect)} adjustsFontSizeToFit numberOfLines={1}>
+            <Text maxFontSizeMultiplier={fontScaleCap.page} style={[styles.word, dir.text, { color: colors.ink }]} accessibilityLanguage={spokenIn(dialect)} adjustsFontSizeToFit numberOfLines={1}>
               {name}
             </Text>
-            <Text style={[styles.meaning, dir.text, { color: colors.quiet }]} numberOfLines={2}>
+            <Text maxFontSizeMultiplier={fontScaleCap.page} style={[styles.meaning, dir.text, { color: colors.quiet }]} numberOfLines={2}>
               {meaning}
             </Text>
           </Pressable>
@@ -248,7 +257,15 @@ function Asking({ question, say, colors, onPick }: { question: Question; say: Sa
   return (
     <View testID="day-word-asking" onLayout={(e) => setEach(Math.floor((e.nativeEvent.layout.width - CHOICE_GAP * 2) / 3))}>
       <View style={[styles.asked, { flexDirection: dir.row }]}>
-        <Text style={[styles.word, styles.askedWord, dir.text, { color: colors.ink }]} accessibilityLanguage={spokenIn(dialect)} accessibilityLabel={`${t('dayWord.which')} ${name}`} accessibilityRole="header" numberOfLines={1} adjustsFontSizeToFit>
+        <Text
+          maxFontSizeMultiplier={fontScaleCap.page}
+          style={[styles.word, styles.askedWord, dir.text, { color: colors.ink }]}
+          accessibilityLanguage={spokenIn(dialect)}
+          accessibilityLabel={`${t('dayWord.which')} ${name}`}
+          accessibilityRole="header"
+          numberOfLines={1}
+          adjustsFontSizeToFit
+        >
           {name}
         </Text>
         {say ? <CardButton icon="speaker" label={t('roj.hearWord')} bare ink={colors.ink} onPress={say} testID="day-word-ask-say" /> : null}

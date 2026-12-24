@@ -21,7 +21,7 @@ import { pressedDim } from '../theme/motion';
 import { Pressable } from '../theme/Pressable';
 import { Text } from '../theme/Text';
 import { useTheme } from '../theme/ThemeProvider';
-import { layout, radii, spacing, typography } from '../theme/tokens';
+import { fontScaleCap, layout, radii, spacing, typography } from '../theme/tokens';
 import { DayTile, TILE_W } from './DayTile';
 import { RojActions } from './RojSheets';
 import { sendAgain, takeBack, useKeepSending, useSender, useSending, type Made, type Sending } from './sending';
@@ -275,7 +275,7 @@ function Face({
   return (
     <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={spoken} testID={testID} style={({ pressed }) => [styles.face, pressed && styles.pressed]}>
       <SpringIn delay={delay}>{children}</SpringIn>
-      <Text style={[styles.name, { color: colors.textPrimary }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}>
+      <Text style={[styles.name, { color: colors.textPrimary }]} maxFontSizeMultiplier={fontScaleCap.fixedBox} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}>
         {label}
       </Text>
     </Pressable>

@@ -3,11 +3,16 @@ appId: app.hevalo.mobile
 ---
 - openLink: hevalo://home
 - tapOn: { text: Open, optional: true }
+- extendedWaitUntil: { visible: Home, timeout: 60000 }
 - tapOn: Home
 - extendedWaitUntil: { visible: { id: today-page }, timeout: 60000 }
 - waitForAnimationToEnd: { timeout: 6000 }
 - takeScreenshot: 18-today
-- swipe: { start: "50%,75%", end: "50%,25%", duration: 300 }
+# With large letters today is taller than the screen, so the first swipe reads on in it.
+- scrollUntilVisible: { element: { id: today-page-posts }, direction: DOWN, centerElement: true, timeout: 30000 }
+- waitForAnimationToEnd: { timeout: 6000 }
+- takeScreenshot: 18-today-end
+- tapOn: { id: today-page-posts }
 - extendedWaitUntil: { visible: { id: page-like }, timeout: 15000 }
 - waitForAnimationToEnd: { timeout: 6000 }
 - takeScreenshot: 18-post

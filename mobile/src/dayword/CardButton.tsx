@@ -4,7 +4,7 @@ import { useDirection } from '../reports/direction';
 import { Icon, type IconName } from '../theme/Icon';
 import { PressableScale } from '../theme/MotionParts';
 import { Text } from '../theme/Text';
-import { radii, spacing, typography } from '../theme/tokens';
+import { fontScaleCap, radii, spacing, typography } from '../theme/tokens';
 
 /** A button on a word's card: a wash of the card's own ink, round where it is a picture alone, else as wide as it may be. */
 export function CardButton({
@@ -37,7 +37,7 @@ export function CardButton({
     >
       <Icon name={icon} size={22} color={ink} />
       {bare ? null : (
-        <Text style={[styles.label, { color: ink }]} numberOfLines={2} adjustsFontSizeToFit>
+        <Text maxFontSizeMultiplier={fontScaleCap.page} style={[styles.label, { color: ink }]} numberOfLines={2} adjustsFontSizeToFit>
           {label}
         </Text>
       )}

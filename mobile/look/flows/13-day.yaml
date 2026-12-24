@@ -3,6 +3,7 @@ appId: app.hevalo.mobile
 ---
 - openLink: hevalo://home
 - tapOn: { text: Open, optional: true }
+- extendedWaitUntil: { visible: Home, timeout: 60000 }
 - tapOn: Home
 - extendedWaitUntil: { visible: { id: roj-row }, timeout: 30000 }
 - waitForAnimationToEnd: { timeout: 6000 }
@@ -41,3 +42,4 @@ appId: app.hevalo.mobile
 - tapOn: { id: roj-seen-by }
 - waitForAnimationToEnd: { timeout: 6000 }
 - takeScreenshot: 13-who
+- assertVisible: { id: roj-seen }

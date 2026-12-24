@@ -17,21 +17,27 @@ import type { PageRoom } from './PostPage';
 /**
  * Home's first page, today: friends' days as faces, the day's word, and the one thing to do next. The
  * posts begin one swipe further, or a tap on the arrow at its foot. It scrolls inside itself only where it is taller
- * than the screen.
+ * than the screen, and stays below Home's see-through header, with a line between them while something is above it.
  */
 export function TodayPage({ day, width, height, room, refreshKey, onPosts }: { day: HomeDay | null; width: number; height: number; room: PageRoom; refreshKey: number; onPosts: () => void }): React.JSX.Element {
   const { t } = useI18n();
   const { colors } = useTheme();
   const [tall, setTall] = useState(0);
+  const [under, setUnder] = useState(false);
+  const own = height - room.top;
   return (
     <View style={{ width, height }} testID="today-page">
       <GradientBackground>
         <ScrollView
+          testID="today-page-scroll"
+          style={{ marginTop: room.top }}
           nestedScrollEnabled
-          scrollEnabled={tall > height + 1}
+          scrollEnabled={tall > own + 1}
           showsVerticalScrollIndicator={false}
           onContentSizeChange={(_, h) => setTall(h)}
-          contentContainerStyle={{ minHeight: height, paddingTop: room.top, paddingBottom: room.bottom }}
+          onScroll={(e) => setUnder(e.nativeEvent.contentOffset.y > 1)}
+          scrollEventThrottle={16}
+          contentContainerStyle={{ minHeight: own, paddingBottom: room.bottom }}
         >
           <RojRow refreshKey={refreshKey} />
           <View style={styles.rest}>
@@ -53,12 +59,14 @@ export function TodayPage({ day, width, height, room, refreshKey, onPosts }: { d
             </Pressable>
           </View>
         </ScrollView>
+        {under ? <View pointerEvents="none" testID="today-page-line" style={[styles.line, { top: room.top, backgroundColor: colors.separator }]} /> : null}
       </GradientBackground>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
+  line: { position: 'absolute', left: 0, right: 0, height: StyleSheet.hairlineWidth },
   rest: { paddingHorizontal: layout.gutter, paddingTop: spacing.sm, gap: spacing.sm },
   on: { marginTop: 'auto', alignItems: 'center', paddingVertical: spacing.sm },
   arrow: { width: 48, height: 48, borderRadius: radii.pill, alignItems: 'center', justifyContent: 'center' },

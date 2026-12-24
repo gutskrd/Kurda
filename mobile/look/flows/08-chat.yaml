@@ -16,6 +16,13 @@ appId: app.hevalo.mobile
 - takeScreenshot: 08-typed
 - swipe: { start: "0%,40%", end: "90%,40%", duration: 1500 }
 - waitForAnimationToEnd: { timeout: 6000 }
+- takeScreenshot: 08-back
+# A slow Mac may begin the finger after the page has taken it for a tap.
+- runFlow:
+    when: { visible: { id: chat-thread } }
+    commands:
+      - swipe: { start: "0%,40%", end: "90%,40%", duration: 1500 }
+      - waitForAnimationToEnd: { timeout: 6000 }
 - tapOn: { id: messages-plus }
 - waitForAnimationToEnd: { timeout: 6000 }
 - takeScreenshot: 08-sheet

@@ -15,7 +15,7 @@ import { pressedDim } from '../theme/motion';
 import { showSnack } from '../theme/snack';
 import { Text } from '../theme/Text';
 import { useTheme } from '../theme/ThemeProvider';
-import { radii, spacing, typography } from '../theme/tokens';
+import { fontScaleCap, radii, spacing, typography } from '../theme/tokens';
 
 const HIDDEN_KEY = 'hevalo.firstLesson.hidden';
 /** How tall Hevalo's window is drawn beside the words, as on the website. */
@@ -66,11 +66,11 @@ export function FirstLessonCard({ onStart, store = deviceStore }: { onStart: () 
       <View style={[styles.top, { flexDirection: dir.row }]}>
         <HevaloWindow size={WINDOW_H} flip={dir.rtl} style={styles.art} />
         <View style={[styles.words, { alignItems: dir.rtl ? 'flex-end' : 'flex-start' }]}>
-          <Text style={[styles.kicker, dir.text, { color: colors.accentText }]}>{t('home.first.kicker', { n: formatNumber(1, locale) })}</Text>
-          <Text style={[styles.title, dir.text, { color: colors.textPrimary }]} accessibilityRole="header">
+          <Text maxFontSizeMultiplier={fontScaleCap.page} style={[styles.kicker, dir.text, { color: colors.accentText }]}>{t('home.first.kicker', { n: formatNumber(1, locale) })}</Text>
+          <Text maxFontSizeMultiplier={fontScaleCap.page} style={[styles.title, dir.text, { color: colors.textPrimary }]} accessibilityRole="header">
             {t('home.first.title')}
           </Text>
-          <Text style={[styles.line, dir.text, { color: colors.textSecondary }]}>{t('home.first.line')}</Text>
+          <Text maxFontSizeMultiplier={fontScaleCap.page} style={[styles.line, dir.text, { color: colors.textSecondary }]}>{t('home.first.line')}</Text>
         </View>
         <Pressable
           onPress={hide}
