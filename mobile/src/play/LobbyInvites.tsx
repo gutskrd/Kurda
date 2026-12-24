@@ -107,7 +107,6 @@ export function LobbyInvites({ game, lobbyId, refreshKey = 0 }: { game: PlayGame
         return (
           <View key={i.inviteId} style={[styles.row, { flexDirection: dir.row }]}>
             <Ticket
-              tone={game}
               size="mini"
               outlined={pending}
               shimmer={pending}

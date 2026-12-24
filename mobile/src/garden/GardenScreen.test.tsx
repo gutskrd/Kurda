@@ -173,6 +173,19 @@ describe('the garden’s screen', () => {
     expect(await screen.findByText('Finish a lesson to earn gems for your garden.')).toBeTruthy();
   });
 
+  /* A tab has no way back to offer, and stays open under the others, so a second ask for the seeds opens the shop again. */
+  it('is a tab without a way back, and opens the seed shop once each time it is asked to', async () => {
+    testAuth.client = fakeClient({ 'GET /me/garden': ok(answer(first())) });
+    const shown = vi.fn();
+    const { rerender } = renderWithProviders(<GardenScreen onSeedsShown={shown} />);
+    await screen.findByTestId('garden-purse');
+    expect(screen.queryByRole('button', { name: 'Back' })).toBeNull();
+    expect(screen.queryByTestId('garden-seed-shop')).toBeNull();
+    rerender(<GardenScreen seeds onSeedsShown={shown} />);
+    expect(await screen.findByTestId('garden-seed-shop')).toBeTruthy();
+    expect(shown).toHaveBeenCalledTimes(1);
+  });
+
   it('says once which keepsake came while the garden was away', async () => {
     const start = first();
     const kept: GardenState = { ...start, things: [...start.things, { id: 'k1', kind: 'flag', u: 3, v: 2, growth: 0, harvests: 0, held: 0, level: 1 }] };

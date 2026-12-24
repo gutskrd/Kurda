@@ -311,10 +311,6 @@
   font-size: var(--text);
   line-height: 1.45;
 }
-/* A separate note, not the end of the description's hint. */
-.cmp-hint.cmp-own-posted {
-  margin-top: 14px;
-}
 /* under the words, in their column like everything below them */
 .cmp-own {
   margin-block: 14px 6px;

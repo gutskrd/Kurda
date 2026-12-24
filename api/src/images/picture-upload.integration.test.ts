@@ -116,7 +116,7 @@ describe.skipIf(!DATABASE_URL)('picture uploads for posts (integration)', () => 
     const res = await upload(me.token, await photo(30));
     expect(res.statusCode).toBe(201);
     const body = res.json();
-    expect(body).toMatchObject({ width: 900, height: 600, signed: true });
+    expect(body).toMatchObject({ width: 900, height: 600 });
     expect(body.imageMediaId).toMatch(/^image-post\/[a-f0-9]{64}\.webp$/);
     expect(body.url).toBe(`https://cdn.test/${body.imageMediaId}`);
 
@@ -131,16 +131,9 @@ describe.skipIf(!DATABASE_URL)('picture uploads for posts (integration)', () => 
     expect(storage.objects.has(body.imageMediaId)).toBe(true);
   });
 
-  it('signs a picture only when the uploader made it', async () => {
-    const me = await person('signer');
+  it('stores the picture as it is, with nothing drawn on it', async () => {
+    const me = await person('plain');
     const bytes = await photo(60);
-    const signed = await upload(me.token, bytes);
-    const plain = await upload(me.token, bytes, '?ownWork=false');
-    expect(signed.json().signed).toBe(true);
-    expect(plain.json().signed).toBe(false);
-    expect(plain.json().imageMediaId).not.toBe(signed.json().imageMediaId);
-
-    // Stored without the mark, it is exactly the processed picture.
     const limits = imagePostLimits(config);
     const processed = await processImage(bytes, {
       maxDimension: limits.maxDimension,
@@ -148,21 +141,16 @@ describe.skipIf(!DATABASE_URL)('picture uploads for posts (integration)', () => 
       allowedTypes: limits.allowedTypes,
     });
     expect(processed.ok).toBe(true);
-    if (processed.ok) {
-      expect(storage.objects.get(plain.json().imageMediaId)!.equals(processed.webp)).toBe(true);
-      expect(storage.objects.get(signed.json().imageMediaId)!.equals(processed.webp)).toBe(false);
-    }
-    // "0" means off too; anything else leaves it on, as the installed apps expect
-    expect((await upload(me.token, await photo(61), '?ownWork=0')).json().signed).toBe(false);
-    expect((await upload(me.token, await photo(62), '?ownWork=true')).json().signed).toBe(true);
+    const key = (await upload(me.token, bytes)).json().imageMediaId;
+    if (processed.ok) expect(storage.objects.get(key)!.equals(processed.webp)).toBe(true);
   });
 
   it('gives two people uploading the same picture an upload each', async () => {
     const a = await person('twin_a');
     const b = await person('twin_b');
     const meme = await photo(90);
-    const first = (await upload(a.token, meme, '?ownWork=false')).json().imageMediaId;
-    const second = (await upload(b.token, meme, '?ownWork=false')).json().imageMediaId;
+    const first = (await upload(a.token, meme)).json().imageMediaId;
+    const second = (await upload(b.token, meme)).json().imageMediaId;
     expect(second).not.toBe(first);
     expect((await row(first))!.uploader_id).toBe(a.id);
     expect((await row(second))!.uploader_id).toBe(b.id);
@@ -246,12 +234,11 @@ describe.skipIf(!DATABASE_URL)('picture uploads for posts (integration)', () => 
   it('never takes back bytes moderation took down, under any key', async () => {
     const me = await person('takendown');
     const other = await person('takendown2');
-    // unsigned, so the two of them upload the very same bytes
     const bytes = await photo(200);
-    const first = (await upload(me.token, bytes, '?ownWork=false')).json().imageMediaId;
+    const first = (await upload(me.token, bytes)).json().imageMediaId;
     expect((await postPicture(me.token, first)).statusCode).toBe(201);
     // posted again: a key of its own
-    const second = (await upload(me.token, bytes, '?ownWork=false')).json().imageMediaId;
+    const second = (await upload(me.token, bytes)).json().imageMediaId;
     expect(second).not.toBe(first);
     expect((await postPicture(me.token, second)).statusCode).toBe(201);
 
@@ -259,13 +246,13 @@ describe.skipIf(!DATABASE_URL)('picture uploads for posts (integration)', () => 
     await pool.query(`UPDATE media_uploads SET quarantine_state = 'done' WHERE key = $1`, [second]);
     const writes = storage.objects.size;
     // The first key is still fine, but these bytes are refused as a third copy and as somebody else's upload.
-    for (const res of [await upload(me.token, bytes, '?ownWork=false'), await upload(other.token, bytes, '?ownWork=false')]) {
+    for (const res of [await upload(me.token, bytes), await upload(other.token, bytes)]) {
       expect(res.statusCode).toBe(422);
       expect(res.json().code).toBe('IMAGE_REJECTED');
     }
     expect(storage.objects.size).toBe(writes);
     // a different picture is not held against them
-    expect((await upload(other.token, await photo(201), '?ownWork=false')).statusCode).toBe(201);
+    expect((await upload(other.token, await photo(201))).statusCode).toBe(201);
   });
 
   it('counts an upload waiting for its post against the storage ceiling', async () => {

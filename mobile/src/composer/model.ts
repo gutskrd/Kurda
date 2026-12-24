@@ -57,7 +57,7 @@ export interface ComposerPicture extends PostPictureDraft {
   progress: number;
   /** What went wrong, already in the reader's language. */
   error: string | null;
-  /** Already on the post being edited: its "I made this" was settled when it went up. */
+  /** Already on the post being edited, so there is no file of its own on this phone to clear away. */
   existing: boolean;
   /** Uploaded and waiting for a person before others see it; never saved with the draft. */
   review?: PictureReviewState;
@@ -102,12 +102,11 @@ export function counterFor(text: string, max: number): { show: boolean; left: nu
 export function toStoredDraft(state: ComposerState, now: number = Date.now()): PostDraft {
   return {
     ...state.draft,
-    pictures: state.pictures.map(({ mediaKey, localUri, altText, ownWork, status }) => ({
+    pictures: state.pictures.map(({ mediaKey, localUri, altText, status }) => ({
       // A key only once the upload has finished: a half-sent picture is sent again.
       mediaKey: status === 'done' ? mediaKey : null,
       localUri,
       altText,
-      ownWork,
     })),
     meme: state.draft.meme && state.pictures.length > 0,
     savedAt: now,
@@ -155,7 +154,7 @@ export function emptyComposer(now: number = Date.now()): ComposerState {
 
 /** The draft with its pictures, for the shared checks and the request. */
 export function withPictures(state: ComposerState): PostDraft {
-  return { ...state.draft, pictures: state.pictures.map(({ mediaKey, localUri, altText, ownWork }) => ({ mediaKey, localUri, altText, ownWork })) };
+  return { ...state.draft, pictures: state.pictures.map(({ mediaKey, localUri, altText }) => ({ mediaKey, localUri, altText })) };
 }
 
 /** Pictures still to be added before `max`, this person's own limit (`slideshowMaxPictures`). */
@@ -187,7 +186,6 @@ export function fromPost(post: ComposerPost): ComposerState {
     mediaKey: m.mediaKey,
     localUri: m.url,
     altText: m.altText ?? '',
-    ownWork: true,
     status: 'done',
     progress: 1,
     error: null,

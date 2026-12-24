@@ -183,8 +183,8 @@ function gradedPhoto(
 }
 
 /**
- * Draws a composition onto a canvas, for both preview and export. The Hevalo mark is added later by the server. With no
- * grading, the crop goes straight onto the target without a second canvas.
+ * Draws a composition onto a canvas, for both preview and export. With no grading, the crop goes straight onto the
+ * target without a second canvas.
  */
 export function compose(
   canvas: HTMLCanvasElement,

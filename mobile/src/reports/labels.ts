@@ -41,6 +41,8 @@ export const TARGET_LABEL: Record<ReportTargetType, TranslationKey> = {
   image_comment: 'reports.target.comment',
   game_player: 'reports.target.player',
   letter: 'reports.target.letter',
+  roj: 'reports.target.roj',
+  roj_face: 'reports.target.roj',
 };
 
 export const REPORT_STATUS_LABEL: Record<ReportStatus, TranslationKey> = {

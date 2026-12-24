@@ -35,6 +35,7 @@ import { BadgePill, BadgePillSkeleton } from '../profile/BadgeRow';
 import { CollectionSheet } from '../profile/CollectionSheet';
 import type { LevelInfo } from '../profile/types';
 import type { ProfileSections } from '../profile/sections';
+import { MemoriesRow } from '../roj/MemoriesRow';
 import { ReportSheet } from '../reports/ReportSheet';
 import { useBlock } from './blocks';
 import { useRealtimeListener } from '../realtime/RealtimeProvider';
@@ -251,9 +252,9 @@ export function PublicProfileScreen({ userId, onExit }: { userId: string; onExit
     () => [
       { label: t('profile.share'), symbol: 'square.and.arrow.up', onPress: share },
       // A friendship is ended from here, confirmed first (act), not by a button beside "Message".
-      ...(status === 'friends' ? [{ label: t('friends.removeFriend'), symbol: 'person.badge.minus', destructive: true, onPress: () => act('friends') }] : []),
-      { label: t('moderation.report'), symbol: 'exclamationmark.bubble', onPress: () => setReporting(true) },
-      { label: t('moderation.block'), symbol: 'hand.raised', destructive: true, onPress: block },
+      ...(status === 'friends' ? [{ label: t('friends.removeFriend'), symbol: 'person.badge.minus', onPress: () => act('friends') }] : []),
+      { label: t('moderation.report'), symbol: 'flag', onPress: () => setReporting(true) },
+      { label: t('moderation.block'), symbol: 'nosign', destructive: true, onPress: block },
     ],
     [status, share, act, block, t],
   );
@@ -398,6 +399,7 @@ export function PublicProfileScreen({ userId, onExit }: { userId: string; onExit
                       ) : null}
                       {profile.private ? null : <ProfileFriends friends={circle.friends} total={circle.total} open={circleOpen} onOpenChange={setCircleOpen} />}
                     </ProfileHead>
+                    {profile.private ? null : <MemoriesRow userId={profile.userId} own={profile.friendStatus === 'self'} />}
 
                     {profile.private ? null : (
                       <CollectionSheet

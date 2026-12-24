@@ -33,7 +33,7 @@ phone; people who write to Hevalo or send a copyright notice; staff.
 **What.** Account data (email address, username, display name, birth month and year, language, time zone, password
 hash, the Apple or Google account linked); learning (lessons, answers, XP, streaks, badges, the garden, game results,
 last active); what people add and send (bio, country, profile picture, tags, posts, comments, pictures, voice notes,
-messages, letters, gifts, reactions); friends and blocks; device and security records (a random id per device, push
+messages, letters, gifts, reactions, and Roj: a day’s picture or words for friends, with who opened it, and the faces friends react with); friends and blocks; device and security records (a random id per device, push
 tokens, sign-in times, internet address and country, a hashed note of the network); moderation records; purchase
 records; feedback. Sensitive tags (ethnicity, gender, age group) only from 16, with explicit consent
 (`api/src/tags/service.ts`). No precise location, contacts, advertising identifiers or third-party analytics anywhere.
@@ -69,6 +69,7 @@ for every service; age itself is still the self-declared month.
 | Lessons, solo games, dictionary, stories | everyone, guests included | not needed |
 | Child profile | children of 6 to 12 | the parent states the month; the profile lives under a confirmed adult account (`api/src/family/children.ts`) |
 | Account with posts, friends, messages, groups | 13 and over | self-declared month |
+| Roj, a day shared with friends for 24 hours, and memories | 13 and over; closed to guests and children’s profiles (`api/src/family/child-gate.ts`), by a parent’s posts switch, and where a country closes posting | self-declared month |
 | Letters to new pen pals | 16 and over by band; 13–15 only with a linked parent who allows letters | self-declared month; for 13–15 also a linked parent account |
 | Open games where players write | the host’s band: 13–15, 16–17 or adults | self-declared month |
 | Learning circles with non-friends | the letter bands: 13–15, 16–17, adults | self-declared month |
@@ -91,7 +92,7 @@ for a child of 6 to 12 the parent gives it.
 | Feature or purpose | Basis (GDPR art. 6) | Notes |
 |---|---|---|
 | Account, sign-in, lessons, progress, streaks, the garden, certificates | 6(1)(b) contract | the core learning service |
-| Profile, posts, comments, pictures, voice notes, friends, messages, groups, letters, games, circles, leagues | 6(1)(b) contract | what the member chose to use; leagues are opt-in for minors |
+| Profile, posts, Roj, comments, pictures, voice notes, friends, messages, groups, letters, games, circles, leagues | 6(1)(b) contract | what the member chose to use; leagues are opt-in for minors |
 | Applying the age rules (who sees and reaches a minor) | 6(1)(b) contract and 6(1)(f) legitimate interests in protecting minors | art. 25 design duty |
 | Reminders and notifications | 6(1)(b) contract | each kind has its own switch; minors’ quiet hours are fixed |
 | The For you order of the Home wall | 6(1)(b) contract | uses only what people did openly (`api/src/feed/forYou.ts`); minors start on Newest |
@@ -140,6 +141,9 @@ Likelihood and severity are judged for the people affected, before and after the
 | An adult poses as a teen to reach teens | medium | the bands above; reports; blocks; the contact-detail holds; parents’ switches | medium: the age is declared |
 | A child under 13 opens a teen account | medium | the age asked before anything else, with nothing pre-chosen; the stop kept on the device for 30 days with a way to ask a parent; under-13 answers erased at once | medium |
 | A minor’s profile or writing is seen by strangers | high | under 16 the profile is for friends only; 16–17 may open it to signed-in members after an explanation; never on the public web; what a minor writes reaches only them and their friends (`writtenForSql`); leagues show a minor by name only to friends; rankings list adults only | low |
+| Someone sees a Roj it was not meant for, or keeps seeing it | medium | shown to accepted friends only, never on the wall, a profile’s posts, the web or in search; a block or the end of the friendship closes it at once, also in a chat that answered it (`api/src/roj/access.ts`); over after 24 hours and deleted after 30 days with its pictures unless the member keeps it in a memory; deleting one removes the pictures from the network company’s copies too (`api/src/roj/cleanup.ts`, `api/src/roj/pictures.ts`). A friend can still take a picture of their screen | low |
+| A minor feels watched or pushed to share every day | medium | only the member sees who opened a Roj, and nobody is notified of a new one, of a view or of a reaction; no streak, count or ranking rests on it; at most 20 a day; reacting with a face is a choice, the plain emoji is always there | low |
+| A member’s face reaches more people than they meant, or is used to recognise them | medium | a face to react with is seen by its owner and the friend whose Roj it answers, never by that friend’s other friends (`api/src/roj/access.ts`); only the middle square is stored, so what stood around is not kept (`api/src/media/imageProcess.ts`); it is checked first, and its owner can take it again or delete it at any time, which takes it off every Roj it stands on; the owner of a Roj can take a reaction off it and report a face; no face recognition is run on any picture | low |
 | A minor sees harmful content | medium | every picture is checked before it is shown (`docs/security/image-scanning.md`); minors see adults’ public posts but nothing ranked from what they looked at; reports; the self-harm report path shows help first | medium |
 | Child-abuse material is shared | medium | the picture check’s minor-safety category blocks and preserves; children cannot upload; the CSAM action and a written filing procedure; no matching against known-image lists | medium |
 | A minor is pushed to over-use or to spend | medium | no notifications at night (21:00–07:00 under 16, 22:00–07:00 at 16–17, local time), during a parent’s bedtime or past their daily limit; streak reminders off by default and never after 20:00; at most three of Hevalo’s own pushes a day; no news or offers to anyone not known to be an adult; Home starts on Newest; no upsells, no sales of Zêr or Hevalo+ under 18; fixed chest contents; gift limits (`shared/src/gift-safety.ts`); a parent’s purchases switch also stops spending Zêr | low |

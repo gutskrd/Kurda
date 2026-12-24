@@ -161,7 +161,7 @@ function Start({ onEnter, onExit }: { onEnter: (id: string) => void; onExit: () 
                   />
                 </View>
                 {error ? <Text style={[styles.error, { color: colors.danger }]}>{error}</Text> : null}
-                <ClayButton label={busy ? t('games.starting') : t('games.play')} icon="play" tone="primary" busy={busy} onPress={() => void againstHevalo()} style={styles.stretch} />
+                <ClayButton label={busy ? t('games.starting') : t('games.play')} icon="game" tone="primary" busy={busy} onPress={() => void againstHevalo()} style={styles.stretch} />
                 <RoundNote round={round} />
               </View>
             </GlassCard>

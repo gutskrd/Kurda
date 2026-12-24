@@ -215,7 +215,14 @@ export function pictureReviewNotice(
     return { title: 'Your picture was checked', body: `A person checked your picture. It can’t be shared on Hevalo.\n\n${OUTSIDE_REDRESS}`, data };
   }
   // a post's picture that never made it onto a post can simply be shared now
-  const next = asked || (surface === 'post' && !target) ? 'You can share it now.' : APPROVED_NEXT[surface];
+  const next =
+    asked || (surface === 'post' && !target)
+      ? 'You can share it now.'
+      : target?.type === 'roj'
+        ? 'Your friends can see your Roj for the rest of its day.'
+        : target?.type === 'roj_face'
+          ? 'Friends you react to with it can see it now.'
+          : APPROVED_NEXT[surface];
   return { title: 'Your picture was checked', body: `Your picture was checked and it’s fine. ${next}`, data };
 }
 

@@ -1,0 +1,9 @@
+{
+  "platforms": ["apple", "android"],
+  "apple": {
+    "modules": ["HevaloLensModule"]
+  },
+  "android": {
+    "modules": ["app.hevalo.lens.HevaloLensModule"]
+  }
+}

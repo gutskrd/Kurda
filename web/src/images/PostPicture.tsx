@@ -13,17 +13,14 @@ import { useT } from '../i18n/I18nProvider';
 /**
  * Edits one picture for the composer (web/src/composer): framing, words, stickers, a filter, a drawing. It returns the
  * edited picture as a file, or nothing on cancel. The edits are burned into a canvas so preview and file are the same
- * pixels; the Hevalo mark is added by the server. The export canvas is made at the end, since the editor's canvas is not
- * mounted while framing.
+ * pixels. The export canvas is made at the end, since the editor's canvas is not mounted while framing.
  */
 export function PictureEditor({
   file,
-  handle,
   onDone,
   onCancel,
 }: {
   file: File;
-  handle: string;
   /** The edited picture, or the original when the browser could not draw it. */
   onDone: (edited: File) => void;
   onCancel: () => void;
@@ -109,7 +106,7 @@ export function PictureEditor({
   return (
     <div className="post-picture">
       {editable ? (
-        <PhotoEditor image={imageRef.current!} iw={source.w} ih={source.h} handle={handle} history={history} />
+        <PhotoEditor image={imageRef.current!} iw={source.w} ih={source.h} history={history} />
       ) : rawOnly ? (
         <div className="picture-raw" role="status">
           <PhotoIcon size={26} />

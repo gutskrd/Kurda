@@ -78,10 +78,14 @@ describe('checkActionAllowed', () => {
   });
 
   it('caps rise monotonically new → basic → established for every action', () => {
-    const actions = ['message', 'group_create', 'comment', 'upload', 'post'] as const;
+    const actions = ['message', 'group_create', 'comment', 'upload', 'post', 'roj'] as const;
     for (const a of actions) {
       expect(VELOCITY_CAPS.basic[a]).toBeGreaterThanOrEqual(VELOCITY_CAPS.new[a]);
       expect(VELOCITY_CAPS.established[a]).toBeGreaterThanOrEqual(VELOCITY_CAPS.basic[a]);
     }
+  });
+
+  it('leaves room for the two pictures of every Roj an account may share', () => {
+    for (const caps of Object.values(VELOCITY_CAPS)) expect(caps.upload).toBeGreaterThanOrEqual(caps.roj * 2);
   });
 });

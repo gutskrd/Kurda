@@ -5,6 +5,7 @@
  */
 import type { GiftCard } from './gifts.js';
 import { isMissingRoute, type LobbyCard, type PlayGame } from './play.js';
+import type { ChatRoj } from './roj.js';
 
 export const CHAT_MESSAGE_KINDS = ['text', 'gift', 'game', 'thanks'] as const;
 export type ChatMessageKind = (typeof CHAT_MESSAGE_KINDS)[number];
@@ -35,6 +36,8 @@ export interface ChatMessageExtras {
   game: ChatGameRef | null;
   /** for a one-tap thanks, the gift it answers; absent from an API older than thanks */
   thanks?: ChatThanksRef | null;
+  /** the friend's Roj this message answers; absent from an API older than Roj */
+  roj?: ChatRoj | null;
 }
 
 /** The most cards one read asks for (GET /play/cards); more are split into further reads. */

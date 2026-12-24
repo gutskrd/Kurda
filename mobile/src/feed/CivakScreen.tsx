@@ -19,6 +19,7 @@ import type { ApiError, ApiResult } from '../api/types';
 import { AsyncBoundary } from '../net/AsyncBoundary';
 import { useTheme } from '../theme/ThemeProvider';
 import { useI18n } from '../i18n/I18nContext';
+import { HeaderButton } from '../navigation/HeaderButton';
 import { TabHeader } from '../navigation/TopBar';
 import { useUnread } from '../messages/unread';
 import { useDirection } from '../reports/direction';
@@ -28,7 +29,6 @@ import { CaughtUp, type CaughtUpOffer } from './CaughtUp';
 import { useQuietRefocus } from './keep';
 import { NewPostsPill } from './NewPostsPill';
 import { FeedCard, FeedSkeleton } from './FeedCard';
-import { FriendsRow } from './FriendsRow';
 import { asSection, feedImages, type FeedItem } from './types';
 import {
   FeedFilterSheet,
@@ -51,15 +51,15 @@ import { HeldBanner } from '../reports/HeldNotice';
 import { usePostChooser } from '../composer/PostChooser';
 import { WhatsNewRow } from './WhatsNewRow';
 import { useClosedHere } from '../parental/supervision';
+import { RojRow } from '../roj/RojRow';
 import { ParentalWallBody } from '../parental/ParentalNote';
 
 /** How many posts below the last one in view have their pictures fetched ahead, so a picture is there as its post scrolls in. */
 const PICTURES_AHEAD = 4;
 
 /**
- * Home, laid out as the website's: the page's name and line, one "Today" card with the streak, today's quests and the
- * week's league, then the row of friends' faces, the filters and everything the community has written and posted, reading
- * the same `/feed`. Posts are at full screen width, so a picture is the size of the phone.
+ * Home: friends' faces first, then one "Today" row with the streak and today's quests, the "What's new?" row, the filters
+ * and everything the community has written and posted, reading the website's `/feed`. The "+" at the top starts a post. Posts are at full screen width, so a picture is the size of the phone.
  *
  * `section` and `kind` open the wall on one half or kind (a link, or the menu's Writing and Pictures); the screen
  * applies them once and calls `onFilterShown`. The wall loads from its skeleton only on first open and when the way
@@ -320,9 +320,15 @@ export function CivakScreen({
   return (
     <GradientBackground>
       <View style={styles.screen}>
-        {/* The page's name alone: writing on the wall starts at the "What’s new?" row below and the + in the tab bar. */}
-        <TabHeader title={t('civak.title')} action={day ? <TodayTitleFire day={day} /> : undefined} />
-
+        <TabHeader
+          title={t('civak.title')}
+          action={
+            <>
+              {day ? <TodayTitleFire day={day} /> : null}
+              <HeaderButton icon="plus" label={t('post.open')} onPress={compose} testID="home-plus" />
+            </>
+          }
+        />
 
         <View style={styles.screen}>
           <FlatList
@@ -349,9 +355,7 @@ export function CivakScreen({
             showsVerticalScrollIndicator={false}
             ListHeaderComponent={
               <>
-                {/* The wall's line under its name, as on the website, so the day's row sits right under the "What’s new?" row. */}
-                <Text style={[styles.subtitle, dir.text, { color: colors.textSecondary }]}>{t('civak.subtitle')}</Text>
-                <WhatsNewRow />
+                <RojRow refreshKey={pulls} />
                 <View style={styles.top}>
                   {/* Where a held account lands: what waits and that learning does not. */}
                   <HeldBanner />
@@ -359,7 +363,7 @@ export function CivakScreen({
                   <EventBanner />
                   {day ? <TodayRow day={day} /> : null}
                 </View>
-                <FriendsRow refreshKey={pulls} />
+                <WhatsNewRow />
                 {plain ? (
                   /* Sorting and filtering: one quiet chip over the first post saying the current choice, offered only once there are posts to sort. */
                   shown.length > 0 ? (
@@ -479,9 +483,8 @@ const styles = StyleSheet.create({
   waiting: { paddingHorizontal: layout.gutter },
   // A closed wall's calm page, a little under the faces.
   closed: { paddingTop: spacing.xl },
-  // The page's line, today's reward and the week, inside the gutter above the faces.
+  // What waits, an event and the day, inside the gutter under the faces.
   top: { paddingHorizontal: layout.gutter, gap: spacing.sm, paddingBottom: spacing.md },
-  subtitle: { fontSize: typography.sizes.text, lineHeight: 23, paddingHorizontal: layout.gutter, paddingBottom: spacing.sm },
   // The chips under the faces, inside the page's gutter.
   filterChips: { paddingHorizontal: layout.gutter, paddingBottom: spacing.sm },
 });

@@ -193,8 +193,8 @@ export function usePostMenu(
           ? [{ label: t('groups.viewProfile'), symbol: 'person.crop.circle', group: 2, onPress: () => navigation.navigate('UserProfile', { userId: post.authorId }) }]
           : []),
         ...(onWall && name ? [{ label: t('feed.muteWho', { name }), symbol: 'speaker.slash', group: 3, onPress: () => quiet.mute(post) }] : []),
-        ...(onReport ? [{ label: t('moderation.report'), symbol: 'exclamationmark.bubble', group: 3, onPress: onReport }] : []),
-        ...(name ? [{ label: t('post.blockAuthor', { name }), symbol: 'hand.raised', destructive: true, group: 3, onPress: block }] : []),
+        ...(onReport ? [{ label: t('moderation.report'), symbol: 'flag', group: 3, onPress: onReport }] : []),
+        ...(name ? [{ label: t('post.blockAuthor', { name }), symbol: 'nosign', destructive: true, group: 3, onPress: block }] : []),
       ];
       return offered.length > 0 ? offered : undefined;
     }

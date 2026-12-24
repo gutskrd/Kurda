@@ -34,6 +34,9 @@ react-router), `mobile` (Expo React Native).
 
 ## Workflow
 
+- Product work goes into the phone app (`mobile`) only. The website is just the
+  preview page: no new features or redesigns there unless the owner asks for
+  that page by name after this rule.
 - Develop on the session's designated branch; never commit to main directly,
   never force-push shared branches.
 - Pull requests are squash-merged once CI and the review checks are green;

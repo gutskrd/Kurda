@@ -6,7 +6,8 @@ import { usePressScale } from './animate';
 import { Icon, type IconName } from './Icon';
 import { SYSTEM_GLASS } from './LiquidGlass';
 import { Pressable } from './Pressable';
-import { radii } from './tokens';
+import { Text } from './Text';
+import { radii, typography } from './tokens';
 
 /** White on the photo, whatever the theme, since what is under it is a picture rather than the page. */
 export const ON_MEDIA = { ink: '#FFFFFF', veil: 'rgba(0,0,0,0.45)', rim: 'rgba(255,255,255,0.28)' } as const;
@@ -19,13 +20,16 @@ export const ON_MEDIA = { ink: '#FFFFFF', veil: 'rgba(0,0,0,0.45)', rim: 'rgba(2
  */
 export function MediaGlassButton({
   icon,
+  figure,
   label,
   onPress,
   disabled = false,
   size = MIN_TOUCH_TARGET,
   testID,
 }: {
-  icon: IconName;
+  icon?: IconName;
+  /** A short figure in place of the icon, such as how near a camera looks. */
+  figure?: string;
   /** What it does, for screen readers. */
   label: string;
   onPress: () => void;
@@ -56,7 +60,12 @@ export function MediaGlassButton({
         ) : (
           <View pointerEvents="none" style={[StyleSheet.absoluteFill, round, styles.veil]} />
         )}
-        <Icon name={icon} size={22} color={ON_MEDIA.ink} />
+        {icon ? <Icon name={icon} size={22} color={ON_MEDIA.ink} /> : null}
+        {figure ? (
+          <Text allowFontScaling={false} style={styles.figure}>
+            {figure}
+          </Text>
+        ) : null}
       </Animated.View>
     </Pressable>
   );
@@ -65,5 +74,6 @@ export function MediaGlassButton({
 const styles = StyleSheet.create({
   centre: { alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },
   veil: { backgroundColor: ON_MEDIA.veil, borderWidth: 1, borderColor: ON_MEDIA.rim },
+  figure: { color: ON_MEDIA.ink, fontSize: typography.sizes.text, fontWeight: typography.weights.semibold },
   off: { opacity: 0.5 },
 });

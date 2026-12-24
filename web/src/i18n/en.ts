@@ -250,11 +250,6 @@ export const en = {
   'composer.altLabel': 'Describe this picture',
   'composer.altPlaceholder': 'What does it show?',
   'composer.altHint': 'For people who can’t see it. Screen readers read this out.',
-  'composer.ownWork': 'I made this',
-  'composer.ownWorkHint': 'Adds a small Hevalo mark with your name. Switch it off for a picture someone else made.',
-  'composer.ownWorkFixed': 'This was decided when the picture was added. To change it, remove the picture and add it again.',
-  'composer.ownWorkPosted':
-    'Whether this picture has your Hevalo mark was decided when it was posted. To change it, remove the picture and add it again.',
   'composer.editPicture': 'Edit picture',
   'composer.detailsDone': 'Done',
   'composer.charsLeft': '{n} characters left',
@@ -4245,7 +4240,7 @@ export const en = {
     'Your account: email address, username, display name, the month and year you were born, your language and time zone, and your password, stored only as a scrambled hash. If you sign in with Apple or Google, they give us your email address and name, and we keep which of their accounts you linked; for Apple we also keep an encrypted key that lets us end the link when you delete your account.',
   'privacy.collect.profile':
     'What you choose to add: a bio, a country, a profile picture and tags. Some tags, such as ethnicity, gender or age group, say something sensitive about you: you can add them only if you are 16 or over and agree when you add them, and you can remove them at any time.',
-  'privacy.collect.content': 'What you post and send: posts, comments, messages, letters, pictures and voice recordings, and the reactions, likes and gifts you give. Pictures are stored without their hidden details, such as where they were taken, and one you mark as made by you carries your username.',
+  'privacy.collect.content': 'What you post and send: posts, comments, messages, letters, pictures and voice recordings, and the reactions, likes and gifts you give. Pictures are stored without their hidden details, such as where they were taken.',
   'privacy.collect.learning':
     'Your learning: lessons, answers, XP, streaks, badges, game results and your garden, and when you were last active, which your friends see as “online”.',
   'privacy.collect.security':
@@ -4384,7 +4379,7 @@ export const en = {
   'terms.people.title': 'Be a good heval',
   'terms.content.title': 'What you post',
   'terms.content.body':
-    'What you write, record and upload stays yours. Community posts by learners of 18 or over can be seen by anyone, also without an account; what learners under 18 write is shown only to them and their friends. Messages and letters go only to the people you send them to. A picture you mark as made by you carries a small Hevalo mark with your username.',
+    'What you write, record and upload stays yours. Community posts by learners of 18 or over can be seen by anyone, also without an account; what learners under 18 write is shown only to them and their friends. Messages and letters go only to the people you send them to.',
   'terms.moderation.title': 'How we keep Hevalo safe',
   'terms.moderation.body':
     'Learners can report posts, comments, messages, letters and profiles in the app, and moderators check what is reported. Our safety team may read a reported message or letter; each time, it is recorded.',

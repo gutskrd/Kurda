@@ -7,7 +7,7 @@ afterEach(() => {
   localStorage.clear();
 });
 
-const picture = { mediaKey: 'image-post/a.webp', localUri: 'https://cdn.test/a.webp', altText: 'Snow', ownWork: true };
+const picture = { mediaKey: 'image-post/a.webp', localUri: 'https://cdn.test/a.webp', altText: 'Snow' };
 
 describe('the draft on this device', () => {
   it('keeps one draft per person, and brings it back', () => {
@@ -34,7 +34,7 @@ describe('the draft on this device', () => {
   it('keeps the stickers, moving those on a picture with it and letting go of those on a picture that is gone', () => {
     const now = 1_800_000_000_000;
     const tea: PaperSticker = { kind: 'tea', x: 500, y: 400, size: 170, turn: 0 };
-    const uploading = { mediaKey: null, localUri: 'blob:local', altText: '', ownWork: true };
+    const uploading = { mediaKey: null, localUri: 'blob:local', altText: '' };
     const stickers = [tea, { ...tea, kind: 'rose', on: 0 }, { ...tea, kind: 'heart', on: 1 }, { ...tea, kind: 'moon', on: 7 }, { kind: 'unicorn' }];
     localStorage.setItem(
       postDraftStorageKey('u1'),

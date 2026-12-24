@@ -295,7 +295,7 @@ function InviteCard({
               <View>
                 <Avatar name={invite.from.name} size={28} photoUrl={invite.from.avatarUrl} />
                 <View style={[styles.pillBadge, rtl ? styles.pillBadgeLeft : styles.pillBadgeRight]}>
-                  <TicketBadge tone={invite.game} size={16} ring={colors.background} />
+                  <TicketBadge size={16} ring={colors.background} />
                 </View>
               </View>
               <Text style={[styles.pillText, { color: colors.textPrimary }, dir]} numberOfLines={1}>
@@ -352,12 +352,11 @@ function InviteCard({
                 importantForAccessibility="no-hide-descendants"
                 aria-hidden
               >
-                <View style={[styles.behindStub, flow.row === 'row-reverse' ? styles.behindStubRight : styles.behindStubLeft, { backgroundColor: ticketTone(colors, b.game).face }]} />
+                <View style={[styles.behindStub, flow.row === 'row-reverse' ? styles.behindStubRight : styles.behindStubLeft, { backgroundColor: ticketTone(colors).face }]} />
               </View>
             );
           })}
           <Ticket
-            tone={invite.game}
             torn={torn}
             lifted
             paper={paper}

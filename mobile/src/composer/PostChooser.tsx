@@ -13,9 +13,10 @@ import { useTheme } from '../theme/ThemeProvider';
 import type { WhatsNewPrompt } from './whatsNew';
 
 /**
- * The way into a new post from the "+": the "+" turns into a ✕ and opens into three ways, take a photo, choose photos
- * or write, each opening the composer ready for it. Only an account may post, so a guest is offered one instead; a held
- * account, or one a parent has kept from posting, goes straight to the composer, which says why.
+ * The ways to share from the "+": the "+" turns into a ✕ and opens into your day, which friends see for 24 hours, and
+ * three ways into a post, take a photo, choose photos or write, each opening the composer ready for it. Only an account
+ * may post, so a guest is offered one instead; a held account, or one a parent has kept from posting, goes straight to
+ * the composer, which says why.
  */
 
 /**
@@ -38,8 +39,9 @@ export function useStartPost(): (prompt?: WhatsNewPrompt) => void {
   );
 }
 
-/** Each way's name and how the composer opens for it. */
-const WAYS: Record<PostWay, { label: TranslationKey; params: NonNullable<RootStackParamList['Compose']> }> = {
+/** Each way's name, and how the composer opens for a post. */
+const WAYS: Record<PostWay, { label: TranslationKey; params?: NonNullable<RootStackParamList['Compose']> }> = {
+  day: { label: 'roj.mine' },
   camera: { label: 'postCamera.take', params: { start: 'camera' } },
   photos: { label: 'postStart.photos', params: { pickPictures: true } },
   write: { label: 'postStart.write', params: { start: 'write' } },
@@ -61,19 +63,19 @@ export function usePostChooser(): { open: () => void; sheet: React.JSX.Element }
 
   const open = useCallback(() => {
     if (!require('post')) return;
-    // The composer explains a hold or a parent's switch; three ways in that all end there would only delay it.
+    // The composer explains a hold or a parent's switch; ways in that all end there would only delay it.
     if (held || postsOff) navigation.navigate('Compose');
     else setShowing(true);
   }, [require, held, postsOff, navigation]);
 
   // The menu has closed by the time a way runs, and has already felt the press.
-  const choose = useCallback((way: PostWay) => navigation.navigate('Compose', WAYS[way].params), [navigation]);
+  const choose = useCallback((way: PostWay) => (way === 'day' ? navigation.navigate('RojMake') : navigation.navigate('Compose', WAYS[way].params)), [navigation]);
 
   const sheet = <PostChooserMenu visible={showing} onClose={() => setShowing(false)} onChoose={choose} />;
   return { open, sheet };
 }
 
-/** The three ways in, out of the "+" itself (theme/PlusMenu.tsx), each with its picture. */
+/** The ways in, out of the "+" itself (theme/PlusMenu.tsx), each with its picture. */
 export function PostChooserMenu({
   visible,
   onClose,

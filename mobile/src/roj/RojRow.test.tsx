@@ -1,0 +1,163 @@
+// @vitest-environment jsdom
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+vi.mock('react-native', () => import('../play/testing/native'));
+vi.mock('react-native-svg', () => import('../reports/testing/svg'));
+vi.mock('expo-secure-store', () => import('../reports/testing/stubs'));
+vi.mock('expo-linear-gradient', () => import('../reports/testing/stubs'));
+vi.mock('react-native-safe-area-context', () => import('../reports/testing/stubs'));
+vi.mock('@react-native-community/netinfo', () => import('../reports/testing/netinfo'));
+vi.mock('../auth/AuthContext', () => import('../reports/testing/auth'));
+vi.mock('@react-navigation/native', () => import('../play/testing/navigation'));
+const share = vi.hoisted(() => ({ run: vi.fn() }));
+vi.mock('./share', async (real) => ({ ...(await real<object>()), shareRoj: share.run }));
+import { act, cleanup, fireEvent, screen, within } from '@testing-library/react';
+import { NO_LAYERS, type RojItem } from '@kurda/shared';
+import { DARK, LIGHT } from '../theme/palette';
+import { renderWithProviders } from '../reports/testing/harness';
+import { patchReactNativeWeb } from '../reports/testing/rnWebPatches';
+import { fakeClient, ok, testAuth } from '../reports/testing/auth';
+import { navigation } from '../play/testing/navigation';
+import { RojRow } from './RojRow';
+import { resetSending, sendRoj, useSender, type Made, type Sender } from './sending';
+import { resetRoj } from './store';
+
+patchReactNativeWeb({ reduceMotion: true });
+const me = testAuth.user;
+beforeEach(() => {
+  navigation.navigate.mockReset();
+  resetRoj();
+  resetSending();
+  share.run.mockReset();
+});
+afterEach(() => {
+  cleanup();
+  testAuth.user = me;
+  vi.restoreAllMocks();
+});
+
+const HOUR = 3_600_000;
+const item = (id: string, over: Partial<RojItem> = {}): RojItem => ({
+  id,
+  kind: 'words',
+  picture: null,
+  face: null,
+  ground: 'meadow',
+  layers: NO_LAYERS,
+  createdAt: new Date(Date.now() - HOUR).toISOString(),
+  expiresAt: new Date(Date.now() + 23 * HOUR).toISOString(),
+  seen: false,
+  reaction: null,
+  ...over,
+});
+const friend = (id: string, username: string) => ({ id, username, displayName: null, avatarUrl: null });
+
+function open(friends: unknown[], tray: { own: RojItem[]; friends: unknown[] } = { own: [], friends: [] }) {
+  testAuth.client = fakeClient({ 'GET /me/social': ok({ friends, unread: {} }), 'GET /roj': ok(tray) });
+  renderWithProviders(<RojRow />);
+}
+
+const lit = (testID: string): string | null => within(screen.getByTestId(testID)).getByTestId('rays-up').getAttribute('fill');
+
+describe('the row of faces on Home', () => {
+  it('puts your own first, then new days, days already seen, and friends without one', async () => {
+    open(
+      [
+        { userId: 'a', username: 'away', online: false, lastSeenAt: '2026-10-20T10:00:00Z' },
+        { userId: 'o', username: 'rojin', online: true },
+        { userId: 'p', username: 'azad', online: true, activity: { kind: 'race', since: '2026-10-21T10:00:00Z' } },
+        { userId: 's', username: 'sara', online: false },
+      ],
+      { own: [], friends: [{ user: friend('s', 'sara'), items: [item('1', { seen: true })] }, { user: friend('n', 'nur'), items: [item('2')] }] },
+    );
+    await screen.findByRole('button', { name: 'away' });
+    await screen.findByRole('button', { name: 'nur, new' });
+    const names = screen.getAllByRole('button').map((b) => b.getAttribute('aria-label'));
+    expect(names).toEqual(['Share your day', 'nur, new', 'sara, seen', 'azad, playing now', 'rojin, online', 'away']);
+    expect([LIGHT.sun, DARK.sun]).toContain(lit('roj-day-n'));
+    expect([LIGHT.lockedMark, DARK.lockedMark]).toContain(lit('roj-day-s'));
+    fireEvent.click(screen.getByRole('button', { name: 'nur, new' }));
+    expect(navigation.navigate).toHaveBeenLastCalledWith('Roj', { userId: 'n' });
+    fireEvent.click(screen.getByRole('button', { name: 'rojin, online' }));
+    expect(navigation.navigate).toHaveBeenLastCalledWith('UserProfile', { userId: 'o' });
+  });
+
+  it('opens the camera from your own face until there is a day of yours, then that day', async () => {
+    open([]);
+    fireEvent.click(await screen.findByTestId('roj-mine'));
+    expect(navigation.navigate).toHaveBeenLastCalledWith('RojMake');
+    expect(screen.getByTestId('roj-plus')).toBeTruthy();
+    cleanup();
+
+    open([], { own: [item('1', { seen: true })], friends: [] });
+    await vi.waitFor(() => expect(screen.queryByTestId('rays-up')).toBeTruthy());
+    expect(screen.queryByTestId('roj-plus')).toBeNull();
+    expect([LIGHT.sun, DARK.sun]).toContain(lit('roj-mine'));
+    fireEvent.click(screen.getByTestId('roj-mine'));
+    expect(navigation.navigate).toHaveBeenLastCalledWith('Roj', { userId: testAuth.user!.id });
+  });
+
+  it('leaves out a day whose hours have run out', async () => {
+    open([], { own: [], friends: [{ user: friend('n', 'nur'), items: [item('2', { expiresAt: new Date(Date.now() - 1000).toISOString() })] }] });
+    await screen.findByTestId('roj-mine');
+    await vi.waitFor(() => expect(testAuth.client.get).toHaveBeenCalledWith('/roj'));
+    expect(screen.queryByTestId('roj-day-n')).toBeNull();
+  });
+
+  // Posting needs an account, and the empty wall finds people, so a guest with no friends has no row.
+  it('is not there for a guest', () => {
+    testAuth.user = { ...me!, guest: true };
+    open([]);
+    expect(screen.queryByTestId('roj-row')).toBeNull();
+  });
+
+  describe('while a day of yours is on its way', () => {
+    const PHOTO = { uri: 'file:///view.jpg', contentType: 'image/jpeg', width: 1080, height: 1920 };
+    const made: Made = { kind: 'photo', view: PHOTO, face: null, swapped: false, corner: 'top-left', ground: 'meadow', things: [] };
+    let sender: Sender | null = null;
+    function Who(): null {
+      sender = useSender();
+      return null;
+    }
+    async function sending(): Promise<void> {
+      renderWithProviders(<Who />);
+      open([]);
+      await screen.findByTestId('roj-mine');
+      await act(async () => sendRoj(sender!, made));
+    }
+
+    it('lights the sun’s rays as it goes up, and lets the finished one be seen', async () => {
+      let arrive: (answer: unknown) => void = () => undefined;
+      share.run.mockImplementation(({ onProgress }: { onProgress: (fraction: number) => void }) => {
+        onProgress(0.5);
+        return new Promise((resolve) => (arrive = resolve));
+      });
+      await sending();
+      expect(screen.getByRole('button', { name: 'Sharing…' }).textContent).toBe('My day');
+      expect(screen.getByTestId('roj-going')).toBeTruthy();
+      expect(screen.queryByTestId('roj-plus')).toBeNull();
+      expect([LIGHT.sun, DARK.sun]).toContain(lit('roj-mine'));
+      fireEvent.click(screen.getByTestId('roj-mine'));
+      expect(navigation.navigate).not.toHaveBeenCalled();
+
+      await act(async () => arrive({ ok: true, item: item('new', { kind: 'photo' }) }));
+      fireEvent.click(await screen.findByRole('button', { name: 'My day' }));
+      expect(navigation.navigate).toHaveBeenLastCalledWith('Roj', { userId: testAuth.user!.id });
+    });
+
+    it('keeps one that was refused, to be tried again, changed or thrown away', async () => {
+      share.run.mockResolvedValue({ ok: false, error: 'These words are not allowed.' });
+      await sending();
+      expect(await screen.findByTestId('roj-stuck')).toBeTruthy();
+      fireEvent.click(screen.getByTestId('roj-mine'));
+      expect(await screen.findByText('These words are not allowed.')).toBeTruthy();
+      fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
+      await vi.waitFor(() => expect(share.run).toHaveBeenCalledTimes(2));
+
+      fireEvent.click(await screen.findByRole('button', { name: 'My day, These words are not allowed.' }));
+      fireEvent.click(await screen.findByRole('button', { name: 'Change' }));
+      expect(navigation.navigate).toHaveBeenLastCalledWith('RojMake', { made });
+      expect(screen.queryByTestId('roj-stuck')).toBeNull();
+      expect(screen.getByTestId('roj-plus')).toBeTruthy();
+    });
+  });
+});

@@ -191,7 +191,7 @@ function CreateMatch({ onEnter }: { onEnter: (id: string) => void }): React.JSX.
                   // Working: the button spins and ignores a second press, and screen readers are told what it is doing.
                   accessibilityLabel={busy ? t('games.creating') : undefined}
                   busy={busy}
-                  icon="play"
+                  icon="game"
                   tone="primary"
                   onPress={() => void create()}
                   style={styles.stretch}

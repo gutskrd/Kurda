@@ -129,6 +129,10 @@ describe.skipIf(!DATABASE_URL || !REDIS_URL)('parental switches at every write (
     ['POST', `/posts/library/${someId}/like`, { on: true }, 'posts'],
     ['POST', `/posts/image/${someId}/repost`, { on: true }, 'posts'],
     ['POST', `/activity/${someId}/congrats`, undefined, 'posts'],
+    ['POST', '/roj', { kind: 'words', ground: 'tea', layers: { word: { id: 'none', x: 1, y: 1 } } }, 'posts'],
+    ['PUT', `/roj/${someId}/reaction`, { emoji: '😍' }, 'posts'],
+    ['POST', '/roj/memories', { title: 'Havîn', items: [someId] }, 'posts'],
+    ['PATCH', `/roj/memories/${someId}`, { title: 'Havîn' }, 'posts'],
     // online games with other people
     ['POST', '/play/lobbies', { game: 'wordle-battle' }, 'games'],
     ['POST', '/play/invites', { game: 'wordle-battle', lobbyId: someId, userIds: [friend.id] }, 'games'],
@@ -234,7 +238,7 @@ describe.skipIf(!DATABASE_URL || !REDIS_URL)('parental switches at every write (
     return id;
   };
 
-  it('shows a teen nothing of the chats or letters a parent switched off, and still keeps what arrives', async () => {
+  it('shows a teen nothing of the chats, letters or friends’ days a parent switched off, and still keeps what arrives', async () => {
     const groupId = await groupOf(friend, blocked, free);
     const reads: Array<[string, GuardedSwitch]> = [
       ['/chat/conversations', 'chat'],
@@ -244,6 +248,12 @@ describe.skipIf(!DATABASE_URL || !REDIS_URL)('parental switches at every write (
       [`/groups/${groupId}/chat`, 'chat'],
       ['/letters', 'letters'],
       [`/letters/threads/${someId}`, 'letters'],
+      ['/roj', 'posts'],
+      ['/roj/kept', 'posts'],
+      ['/roj/faces', 'posts'],
+      [`/roj/${someId}/seen`, 'posts'],
+      [`/roj/memories/${someId}`, 'posts'],
+      [`/users/${friend.id}/memories`, 'posts'],
     ];
     for (const [url, control] of reads) {
       const res = await call(blocked, 'GET', url);

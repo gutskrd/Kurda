@@ -221,7 +221,6 @@ export function ChatGameCard({
   );
   const ticket = (
     <Ticket
-      tone={game}
       muted={spent}
       punched={spent}
       stub={(ink) => <Icon name={GAME_ICON[game]} size={22} color={ink.ink} />}

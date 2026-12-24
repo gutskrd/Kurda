@@ -17,6 +17,7 @@ import { MessageContent, hasControls, isCardMessage } from './MessageContent';
 import { MessageMenu, type HeldRect } from './MessageMenu';
 import { messageA11y, messageActions, openMessageOptions, type MessageOptions } from './messageOptions';
 import { ReactionChips } from './ReactionChips';
+import { RojQuote } from './RojQuote';
 import { DayPill } from './ThreadParts';
 import { UnsentNote } from './UnsentNote';
 import { ThanksLine } from '../gifts/ThanksLine';
@@ -34,7 +35,8 @@ export type RowMessage = ChatMessage & { pending?: 'sending' | 'failed' };
  *
  * A message of only a few emoji is shown large without a bubble, a card (gift, game) is its own surface, and a
  * one-tap thanks is a line across the thread (gifts/ThanksLine.tsx). A message unsent or removed keeps its place as
- * a quiet outline saying which, so it does not reshuffle the conversation. Reactions sit under the bubble
+ * a quiet outline saying which, so it does not reshuffle the conversation. An answer to someone's day has the day's small
+ * picture over it (chat/RojQuote.tsx). Reactions sit under the bubble
  * (ReactionChips). Held, a message opens its menu (MessageMenu): the reactions over it, and Copy, Unsend for your own
  * and Report for someone else's under it; screen readers find the same among its actions.
  */
@@ -44,6 +46,7 @@ function MessageRowView<M extends RowMessage>({
   place,
   named = false,
   senderName,
+  other,
   receipt,
   onOpenGift,
   onReport,
@@ -60,6 +63,8 @@ function MessageRowView<M extends RowMessage>({
   named?: boolean;
   /** Who sent it, for a card that says so and for the face. */
   senderName: string;
+  /** The person this conversation is with; undefined in a group, where nobody answers a day. */
+  other?: { id: string; name: string };
   /** What to say beside the time of your own message: sent, delivered or read. */
   receipt?: string | null;
   onOpenGift: (giftId: string) => void;
@@ -85,7 +90,8 @@ function MessageRowView<M extends RowMessage>({
   const card = isCardMessage(message) && !deleted;
   const emoji = !card && !deleted && isEmojiOnly(message.body);
   // One element for screen readers, with its options among its actions, unless it holds a control of its own.
-  const whole = deleted || !hasControls(message);
+  const roj = !deleted && other ? (message.roj ?? null) : null;
+  const whole = deleted || !(hasControls(message) || roj?.open);
   // The controls inside a message (a gift, an invite link) report it too.
   const report = mine || deleted || !onReport ? undefined : () => onReport(message);
   // Reacted to and unsent only once the server has it; a one-tap thanks is a line, not something to react to.
@@ -126,6 +132,14 @@ function MessageRowView<M extends RowMessage>({
     );
   }
 
+  const said = emoji ? (
+    <Text style={styles.emoji}>{message.body}</Text>
+  ) : (
+    <Bubble mine={mine} side={side} first={place.first && !roj} last={place.last}>
+      {content}
+    </Bubble>
+  );
+
   // The message as drawn: a quiet outline once it is gone, a card, large emoji, or words in a bubble.
   const drawn = deleted ? (
     <View style={[styles.gone, { borderColor: colors.textSecondary }]}>
@@ -135,12 +149,16 @@ function MessageRowView<M extends RowMessage>({
     </View>
   ) : card ? (
     content
-  ) : emoji ? (
-    <Text style={styles.emoji}>{message.body}</Text>
+  ) : roj && other ? (
+    <View style={[styles.answer, side === 'right' ? styles.alignRight : styles.alignLeft]}>
+      <RojQuote roj={roj} words={message.body ?? ''} mine={mine} other={other} onHold={hold} a11y={messageA11y(t, options)} />
+      {/* Read out with the picture, which carries the message's actions. */}
+      <View accessibilityElementsHidden={roj.open} importantForAccessibility={roj.open ? 'no-hide-descendants' : 'auto'} style={emoji && roj.open ? styles.onPicture : null}>
+        {said}
+      </View>
+    </View>
   ) : (
-    <Bubble mine={mine} side={side} first={place.first} last={place.last}>
-      {content}
-    </Bubble>
+    said
   );
 
   return (
@@ -225,6 +243,9 @@ const styles = StyleSheet.create({
   main: { flexShrink: 1 },
   alignRight: { alignItems: 'flex-end' },
   alignLeft: { alignItems: 'flex-start' },
+  answer: { gap: spacing.xs },
+  // A heart sent for a day sits on the picture's foot.
+  onPicture: { marginTop: -28, marginHorizontal: -spacing.sm },
   sender: { fontSize: typography.sizes.text, marginBottom: 2, marginHorizontal: spacing.xs },
   // A message that is gone: an outline in the bubble's shape, without its fill or tail.
   gone: { borderRadius: radii.lg, borderWidth: 1, borderStyle: 'dashed', paddingVertical: 8, paddingHorizontal: spacing.md - 2 },

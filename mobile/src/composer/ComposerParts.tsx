@@ -226,14 +226,6 @@ export function AltSheet({
         />
         <Text style={[styles.hint, { color: colors.textSecondary }]}>{t('composer.alt.hint')}</Text>
         {counter.show ? <Counter counter={counter} /> : null}
-        {!picture.existing ? (
-          <SwitchCard
-            title={t('composer.ownWork')}
-            hint={picture.ownWork ? t('composer.ownWorkOn') : t('composer.ownWorkOff')}
-            value={picture.ownWork}
-            onValueChange={(ownWork) => onChange({ ownWork })}
-          />
-        ) : null}
         {total > 1 ? (
           <View style={[styles.moveRow, { flexDirection: dir.row }]}>
             <ClayButton label={t('composer.moveEarlier', { n: index + 1 })} variant="outline" disabled={index === 0} onPress={() => onMove(index - 1)} style={styles.moveButton} />

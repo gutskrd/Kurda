@@ -107,7 +107,7 @@
   .main { padding: 30px 36px 64px; }
 }
 .brand { display: flex; align-items: center; gap: 10px; padding: 2px 8px 8px; font-weight: 700; font-size: var(--fs-md); letter-spacing: -0.01em; color: var(--text); }
-/* Hevalo's icon beside the name (brand/HevaloMark.tsx), its eyes on the pointer. */
+/* Hevalo's icon beside the name (brand/HevaloMark.tsx). */
 .brand-mark { flex: 0 0 auto; }
 .brand-sub { display: block; font-weight: 500; font-size: var(--fs-xs); color: var(--text-dim); letter-spacing: 0; }
 

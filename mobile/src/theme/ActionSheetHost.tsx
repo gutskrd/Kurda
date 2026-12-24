@@ -1,7 +1,7 @@
 import { Fragment, useEffect, useRef, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { Text } from './Text';
-import { Icon } from './Icon';
+import { Icon, type IconName } from './Icon';
 import { MIN_TOUCH_TARGET } from '../a11y/a11y';
 import { useDirection } from '../reports/direction';
 import { hostActions, startsGroup, type ActionRequest, type SheetAction } from './actionSheet';
@@ -14,7 +14,7 @@ import { radii, spacing, typography } from './tokens';
 /**
  * The app's own action sheet, opened by a long press on Android and the web (theme/actionSheet.ts says why
  * iOS uses the system's). Mounted once at the root and shown by `showActions`. Every action is listed, destructive
- * ones last in red; the ✕, the scrim or the back button dismiss it with nothing done. A chosen action runs once the
+ * ones last in red, each with its picture for whoever does not read the words; the ✕, the scrim or the back button dismiss it with nothing done. A chosen action runs once the
  * sheet has gone, so what it opens is not drawn under the leaving sheet.
  */
 export function ActionSheetHost(): React.JSX.Element | null {
@@ -61,6 +61,9 @@ export function ActionSheetHost(): React.JSX.Element | null {
             accessibilityLabel={action.label}
             style={({ pressed }) => [styles.row, { flexDirection: dir.row }, pressed && heldRow(colors.controlTrack)]}
           >
+            {action.symbol && PICTURE[action.symbol] ? (
+              <Icon name={PICTURE[action.symbol]!} size={24} color={action.destructive ? colors.danger : colors.textPrimary} />
+            ) : null}
             <Text style={[styles.label, dir.text, { color: action.destructive ? colors.danger : colors.textPrimary }]}>{action.label}</Text>
             {action.checked ? <Icon name="check" size={18} color={colors.primary} /> : null}
           </Pressable>
@@ -71,13 +74,33 @@ export function ActionSheetHost(): React.JSX.Element | null {
   );
 }
 
+/** The app's own drawing for each system symbol an action names. */
+const PICTURE: Partial<Record<string, IconName>> = {
+  'arrow.counterclockwise': 'undo',
+  bell: 'bell',
+  'bell.slash': 'bell-slash',
+  'bubble.left.and.bubble.right': 'chat',
+  'eye.slash': 'eye-off',
+  flag: 'flag',
+  'hand.wave': 'wave',
+  link: 'link',
+  nosign: 'block',
+  pencil: 'pencil',
+  'person.badge.minus': 'user-minus',
+  'person.crop.circle': 'person',
+  'speaker.slash': 'mute',
+  'square.and.arrow.up': 'share',
+  textformat: 'text',
+  trash: 'trash',
+};
+
 /** The delay before a chosen action runs: the sheet's slide out, so a sheet the action opens is not laid over it. */
 const AFTER_CLOSE_MS = 220;
 
 const styles = StyleSheet.create({
   list: { borderRadius: radii.lg, paddingVertical: spacing.xs, overflow: 'hidden' },
   // A list row's height and text size.
-  row: { minHeight: Math.max(MIN_TOUCH_TARGET, 52), alignItems: 'center', gap: spacing.sm, paddingHorizontal: spacing.md, paddingVertical: spacing.sm },
+  row: { minHeight: Math.max(MIN_TOUCH_TARGET, 52), alignItems: 'center', gap: spacing.ms, paddingHorizontal: spacing.md, paddingVertical: spacing.sm },
   label: { flex: 1, fontSize: typography.sizes.text, fontWeight: typography.weights.regular },
   divider: { height: StyleSheet.hairlineWidth, marginVertical: spacing.xs, marginHorizontal: spacing.md },
 });

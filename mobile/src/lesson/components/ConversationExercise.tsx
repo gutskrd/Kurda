@@ -116,7 +116,7 @@ export function ConversationExercise({ exercise, choice, onSelect, disabled, fee
       {listenable || meanings ? (
         <View style={[styles.controls, { flexDirection: dir.row }]}>
           {listenable ? (
-            <ClayButton label={t(STEP_LABEL[audio.step])} icon="play" tone="primary" variant="outline" onPress={audio.advance} />
+            <ClayButton label={t(STEP_LABEL[audio.step])} icon="audio-play" tone="primary" variant="outline" onPress={audio.advance} />
           ) : null}
           {meanings ? (
             <ClayButton

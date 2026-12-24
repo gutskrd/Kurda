@@ -75,6 +75,7 @@ import { LocalRoomBus, RedisRoomBus } from '../realtime/bus.js';
 import { MAX_CLIENT_MESSAGE_BYTES, RealtimeGateway } from '../realtime/gateway.js';
 import { MemoryKV, RedisKV } from '../realtime/kv.js';
 import { endedSessions } from '../realtime/sessions.js';
+import { registerRojRoutes } from '../roj/routes.js';
 import { registerCollectionRoutes } from '../social/collection-routes.js';
 import { registerSocialRoutes } from '../social/routes.js';
 import { SocialService } from '../social/service.js';
@@ -245,7 +246,7 @@ export interface LiveSocial {
 }
 
 /**
- * The realtime gateway (several nodes with Redis, one without), chat moderation, direct and group chats, letters, and
+ * The realtime gateway (several nodes with Redis, one without), chat moderation, direct and group chats, Roj, letters, and
  * the story and multiplayer games, whose long-polls are woken across instances over the room bus.
  */
 export function registerLiveSocial(
@@ -304,6 +305,9 @@ export function registerLiveSocial(
     app.log,
   );
   registerChatRoutes(app, chat, trust, aiMod);
+
+  // Roj: what someone shares of their day with their friends for twenty-four hours, and the memories they keep of it.
+  registerRojRoutes(app, { moderation, pictures: moderationKit.pictures, trust, aiMod });
 
   // Letters by bird: pen pals in Kurdish, met by sending a bird out, within an age band (letters/service.ts).
   const letterService = new LetterService(app.db, {

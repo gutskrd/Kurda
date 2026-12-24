@@ -22,8 +22,12 @@ plain images.
 ## Upload — `POST /images/upload`
 
 Raw image bytes in, a stored WebP out: sniffed, resized, compressed, scanned
-(#294), and signed with the uploader's handle unless `?ownWork=false` ("I made
-this" switched off). Answers `{ imageMediaId, url, width, height, signed }`.
+(#294). Nothing is drawn on it: whose picture it is stands beside it wherever
+it is shown. `?use=roj` is a picture for a Roj, kept up to
+`MEDIA_ROJ_MAX_DIMENSION` on the long side, and `?use=face` a face to react to
+one with, cut to its middle square and kept small (`MEDIA_FACE_MAX_DIMENSION`).
+Each of the three has its own hourly limit per person, so faces never use up
+what is left for posts. Answers `{ imageMediaId, url, width, height }`.
 
 `media_uploads` records the **uploader**, the **kind** (`image-post`) and the
 size. The key mixes in the uploader, so two people uploading the same file get

@@ -29,6 +29,8 @@ export interface ExportedDirectMessage {
   kind: string;
   body: string | null;
   game: string | null;
+  /** it answered a Roj (roj/replies.ts) */
+  answeredRoj: boolean;
   readAt: Date | null;
   /** when they unsent one of their own */
   unsentAt: Date | null;
@@ -64,7 +66,7 @@ export async function exportMessages(
   const direct = await db.query<ExportedDirectMessage>(
     `SELECT m.created_at AS "at", o.username AS "withHandle", o.display_name AS "withName",
             s.username AS "fromHandle", s.display_name AS "fromName", m.sender_id = $1 AS "sent",
-            m.kind, m.body, m.game, m.read_at AS "readAt", m.deleted_at AS "unsentAt", m.moderated_at IS NOT NULL AS "removedByModeration"
+            m.kind, m.body, m.game, m.roj_id IS NOT NULL AS "answeredRoj", m.read_at AS "readAt", m.deleted_at AS "unsentAt", m.moderated_at IS NOT NULL AS "removedByModeration"
        FROM (SELECT * FROM dm_messages WHERE user_lo = $1 UNION ALL SELECT * FROM dm_messages WHERE user_hi = $1) m
        JOIN users s ON s.id = m.sender_id
        JOIN users o ON o.id = CASE WHEN m.user_lo = $1 THEN m.user_hi ELSE m.user_lo END

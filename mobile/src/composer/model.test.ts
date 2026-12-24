@@ -28,7 +28,6 @@ const pic = (over: Partial<ComposerPicture> = {}): ComposerPicture => ({
   mediaKey: 'images/a.webp',
   localUri: 'file:///a.jpg',
   altText: '',
-  ownWork: true,
   status: 'done',
   progress: 1,
   error: null,
@@ -83,8 +82,8 @@ describe('drafts kept on the phone', () => {
       title: 'Bihar',
       body: 'Gul vebûn',
       pictures: [
-        { mediaKey: 'images/a.webp', localUri: 'file:///a.jpg', altText: 'gul', ownWork: true },
-        { mediaKey: null, localUri: 'file:///b.jpg', altText: '', ownWork: false },
+        { mediaKey: 'images/a.webp', localUri: 'file:///a.jpg', altText: 'gul' },
+        { mediaKey: null, localUri: 'file:///b.jpg', altText: '' },
       ],
       meme: false,
       sourceCredit: '',
@@ -92,9 +91,9 @@ describe('drafts kept on the phone', () => {
     };
     const state = fromStoredDraft(draft, 2_000);
     expect(state.draft.title).toBe('Bihar');
-    expect(state.pictures.map((p) => [p.status, p.mediaKey, p.ownWork])).toEqual([
-      ['done', 'images/a.webp', true],
-      ['uploading', null, false],
+    expect(state.pictures.map((p) => [p.status, p.mediaKey])).toEqual([
+      ['done', 'images/a.webp'],
+      ['uploading', null],
     ]);
   });
 
@@ -102,8 +101,8 @@ describe('drafts kept on the phone', () => {
     const draft: PostDraft = {
       ...emptyPostDraft(0),
       pictures: [
-        { mediaKey: 'images/a.webp', localUri: 'file:///a.jpg', altText: '', ownWork: true },
-        { mediaKey: 'images/b.webp', localUri: null, altText: '', ownWork: true },
+        { mediaKey: 'images/a.webp', localUri: 'file:///a.jpg', altText: '' },
+        { mediaKey: 'images/b.webp', localUri: null, altText: '' },
       ],
     };
     const state = fromStoredDraft(draft, UPLOAD_KEEP_MS + 1);
@@ -211,7 +210,7 @@ describe('the paper a post is written on', () => {
     const draft: PostDraft = { ...emptyPostDraft(1), decor: drawn };
     expect(canPost(postContent(draft)).ok).toBe(true);
     expect(canPost(postContent({ ...draft, decor: { ...drawn, strokes: [] } })).ok).toBe(false);
-    expect(postContent({ ...draft, pictures: [{ mediaKey: 'images/a.webp', localUri: null, altText: '', ownWork: true }] }).drawn).toBe(false);
+    expect(postContent({ ...draft, pictures: [{ mediaKey: 'images/a.webp', localUri: null, altText: '' }] }).drawn).toBe(false);
     expect(toPostRequest(draft)).toEqual({ type: 'gotin', body: '', decor: drawn });
   });
 
@@ -255,7 +254,7 @@ describe('stickers on a post', () => {
     expect(decorToSend({ decor: plain([tea]), pictures: [pic()] })).toBeNull();
     // A sheet with only a sticker on it is a post, as a drawing is; under pictures, stickers on the paper make nothing.
     expect(canPost(postContent({ ...emptyPostDraft(1), decor: plain([tea]) })).ok).toBe(true);
-    expect(postContent({ ...emptyPostDraft(1), decor: plain([tea]), pictures: [{ mediaKey: 'k/a', localUri: null, altText: '', ownWork: true }] }).stuck).toBe(false);
+    expect(postContent({ ...emptyPostDraft(1), decor: plain([tea]), pictures: [{ mediaKey: 'k/a', localUri: null, altText: '' }] }).stuck).toBe(false);
   });
 
   it('numbers each picture’s stickers by its place as the post goes up, so they follow it when it moves or is taken out', () => {

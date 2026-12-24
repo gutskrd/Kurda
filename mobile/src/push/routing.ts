@@ -33,8 +33,8 @@ const LESSONS = { view: 'lessons' } as const;
 /** The notifications, beside the conversations on Messages. */
 const ACTIVITY = { view: 'activity' } as const;
 
-/** Screens with something under way that a push must not close: a lesson, practice, a test, a post, a game. */
-const UNDER_WAY: ReadonlySet<string> = new Set(['Lesson', 'Practice', 'JumpTest', 'RoadBuilder', 'Compose', 'StoryGame', 'ProverbRound']);
+/** Screens with something under way that a push must not close: a lesson, practice, a test, a post, a day being made, a game. */
+const UNDER_WAY: ReadonlySet<string> = new Set(['Lesson', 'Practice', 'JumpTest', 'RoadBuilder', 'Compose', 'RojMake', 'StoryGame', 'ProverbRound']);
 
 export function openPushTarget(target: PushTarget, navigation: RootNavigation, client: ApiClient): void {
   switch (target.kind) {

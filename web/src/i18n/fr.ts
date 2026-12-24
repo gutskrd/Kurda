@@ -207,11 +207,6 @@ export const fr: Catalogue = {
   'composer.altLabel': 'Décris cette image',
   'composer.altPlaceholder': 'Que montre-t-elle ?',
   'composer.altHint': 'Pour les personnes qui ne la voient pas. Les lecteurs d’écran la lisent à voix haute.',
-  'composer.ownWork': 'C’est moi qui l’ai fait',
-  'composer.ownWorkHint': 'Ajoute une petite marque Hevalo avec ton nom. Désactive-la pour une image faite par quelqu’un d’autre.',
-  'composer.ownWorkFixed': 'Cela a été décidé à l’ajout de l’image. Pour le changer, retire l’image et ajoute-la de nouveau.',
-  'composer.ownWorkPosted':
-    'Le fait que cette image porte ta marque Hevalo a été décidé à sa publication. Pour le changer, retire l’image et ajoute-la de nouveau.',
   'composer.editPicture': 'Modifier l’image',
   'composer.detailsDone': 'Terminé',
   'composer.charsLeft': 'Encore {n} caractères',
@@ -4133,7 +4128,7 @@ export const fr: Catalogue = {
     'Ton compte : adresse e-mail, nom d’utilisateur, nom affiché, mois et année de naissance, langue et fuseau horaire, ainsi que ton mot de passe, conservé uniquement sous forme brouillée (hachée). Si tu te connectes avec Apple ou Google, ils nous transmettent ton adresse e-mail et ton nom, et nous gardons une trace du compte que tu as lié chez eux ; pour Apple, nous conservons aussi une clé chiffrée qui nous permet de rompre ce lien quand tu supprimes ton compte.',
   'privacy.collect.profile':
     'Ce que tu choisis d’ajouter : une bio, un pays, une photo de profil et des étiquettes. Certaines étiquettes, comme l’origine ethnique, le genre ou la tranche d’âge, révèlent quelque chose de sensible sur toi : tu ne peux les ajouter que si tu as 16 ans ou plus et que tu donnes ton accord au moment de les ajouter, et tu peux les retirer à tout moment.',
-  'privacy.collect.content': 'Ce que tu publies et envoies : publications, commentaires, messages, lettres, images et enregistrements vocaux, ainsi que les réactions, les j’aime et les cadeaux que tu donnes. Les images sont conservées sans leurs informations cachées, comme l’endroit où elles ont été prises, et une image que tu indiques comme faite par toi porte ton nom d’utilisateur.',
+  'privacy.collect.content': 'Ce que tu publies et envoies : publications, commentaires, messages, lettres, images et enregistrements vocaux, ainsi que les réactions, les j’aime et les cadeaux que tu donnes. Les images sont conservées sans leurs informations cachées, comme l’endroit où elles ont été prises.',
   'privacy.collect.learning':
     'Ton apprentissage : leçons, réponses, XP, séries, badges, résultats de parties et ton jardin, ainsi que le moment de ta dernière activité, qui permet à tes amis de voir si tu es « en ligne ».',
   'privacy.collect.security':
@@ -4279,7 +4274,7 @@ export const fr: Catalogue = {
   'terms.people.title': 'Sois un bon heval',
   'terms.content.title': 'Ce que tu publies',
   'terms.content.body':
-    'Ce que tu écris, enregistres et mets en ligne reste à toi. Les publications de la communauté écrites par des apprenants de 18 ans ou plus peuvent être vues par tout le monde, même sans compte ; ce qu’écrivent les apprenants de moins de 18 ans n’est montré qu’à eux et à leurs amis. Les messages et les lettres ne vont qu’aux personnes à qui tu les envoies. Une image que tu indiques comme faite par toi porte une petite marque Hevalo avec ton nom d’utilisateur.',
+    'Ce que tu écris, enregistres et mets en ligne reste à toi. Les publications de la communauté écrites par des apprenants de 18 ans ou plus peuvent être vues par tout le monde, même sans compte ; ce qu’écrivent les apprenants de moins de 18 ans n’est montré qu’à eux et à leurs amis. Les messages et les lettres ne vont qu’aux personnes à qui tu les envoies.',
   'terms.moderation.title': 'Comment nous assurons la sécurité de Hevalo',
   'terms.moderation.body':
     'Les apprenants peuvent signaler des publications, des commentaires, des messages, des lettres et des profils dans l’app, et les modérateurs vérifient ce qui est signalé. Notre équipe de sécurité peut lire un message ou une lettre signalés ; chaque fois, c’est enregistré.',

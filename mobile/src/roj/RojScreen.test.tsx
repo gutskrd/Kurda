@@ -1,0 +1,136 @@
+// @vitest-environment jsdom
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+vi.mock('react-native', () => import('../play/testing/native'));
+vi.mock('react-native-svg', () => import('../reports/testing/svg'));
+vi.mock('expo-secure-store', () => import('../reports/testing/stubs'));
+vi.mock('expo-linear-gradient', () => import('../reports/testing/stubs'));
+vi.mock('react-native-safe-area-context', () => import('../reports/testing/stubs'));
+vi.mock('@react-native-community/netinfo', () => import('../reports/testing/netinfo'));
+vi.mock('../auth/AuthContext', () => import('../reports/testing/auth'));
+vi.mock('@react-navigation/native', () => import('../play/testing/navigation'));
+vi.mock('./wordSound', () => ({ useWordSound: () => undefined }));
+vi.mock('./RojFaceCamera', () => ({ RojFaceCamera: () => null }));
+vi.mock('../composer/upload', () => ({ uploadPicture: vi.fn() }));
+// The time each one has, handed to the test: it runs out when the test says so, and only while it is running.
+const clock = vi.hoisted(() => ({ running: false, runOut: (): void => undefined }));
+vi.mock('./clock', async () => {
+  const { Animated } = await import('react-native');
+  const value = new Animated.Value(0);
+  return {
+    useRojClock: (_key: string, _ms: number, running: boolean, onEnd: () => void) => {
+      clock.running = running;
+      clock.runOut = () => running && onEnd();
+      return value;
+    },
+  };
+});
+vi.mock('expo-status-bar', () => ({ StatusBar: () => null }));
+import { act, cleanup, fireEvent, screen, waitFor } from '@testing-library/react';
+import { AccessibilityInfo } from 'react-native';
+import { NO_LAYERS, type RojItem } from '@kurda/shared';
+import { renderWithProviders } from '../reports/testing/harness';
+import { patchReactNativeWeb } from '../reports/testing/rnWebPatches';
+import { fakeClient, ok, testAuth } from '../reports/testing/auth';
+import { navigation } from '../play/testing/navigation';
+import { RojScreen } from './RojScreen';
+import { resetRoj } from './store';
+
+patchReactNativeWeb({ reduceMotion: true });
+beforeEach(() => {
+  // With one on, the time waits for whoever is listening.
+  vi.spyOn(AccessibilityInfo, 'isScreenReaderEnabled').mockResolvedValue(false);
+  navigation.navigate.mockReset();
+  resetRoj();
+});
+afterEach(() => {
+  cleanup();
+  vi.restoreAllMocks();
+});
+
+const HOUR = 3_600_000;
+const item = (id: string, over: Partial<RojItem> = {}): RojItem => ({
+  id,
+  kind: 'words',
+  picture: null,
+  face: null,
+  ground: 'meadow',
+  layers: NO_LAYERS,
+  createdAt: new Date(Date.now() - HOUR).toISOString(),
+  expiresAt: new Date(Date.now() + 23 * HOUR).toISOString(),
+  seen: false,
+  reaction: null,
+  ...over,
+});
+const day = (id: string, username: string, items: RojItem[]) => ({ user: { id, username, displayName: null, avatarUrl: null }, items });
+
+const ROJDA = day('u2', 'rojda', [item('a', { seen: true }), item('b'), item('c')]);
+const BAWER = day('u3', 'bawer', [item('d')]);
+
+function open(props: Partial<React.ComponentProps<typeof RojScreen>>, routes: Record<string, unknown> = {}) {
+  const onExit = vi.fn();
+  const client = fakeClient({
+    'GET /roj': ok({ own: [item('m1', { seenBy: 3 }), item('m2', { seenBy: 1 })], friends: [ROJDA, BAWER] }),
+    'POST /roj/seen': ok(null),
+    'GET /roj/faces': ok({ faces: [] }),
+    ...routes,
+  } as never);
+  testAuth.client = client;
+  renderWithProviders(<RojScreen onExit={onExit} {...props} />);
+  return { client, onExit };
+}
+
+/** What the picture on the screen is read out as: whose, and which of how many. */
+const said = async (): Promise<string> => (await screen.findByTestId('roj-stage')).getAttribute('aria-label') ?? '';
+const forward = (): void => act(() => clock.runOut());
+
+describe('a day opened from a face', () => {
+  it('starts at the first one not seen yet, says so to the server, and goes on to the next friend', async () => {
+    const { client, onExit } = open({ userId: 'u2' });
+    expect(await said()).toMatch(/rojda.*2.*3/);
+    await waitFor(() => expect(client.calls.filter((c) => c.path === '/roj/seen').map((c) => c.body)).toEqual([{ ids: ['b'] }]));
+    forward();
+    expect(await said()).toMatch(/rojda.*3.*3/);
+    forward();
+    expect(await said()).toMatch(/bawer/);
+    forward();
+    expect(onExit).toHaveBeenCalledTimes(1);
+  });
+
+  it('opens your own day at the first, with who saw it', async () => {
+    open({});
+    expect(await said()).toMatch(/1.*2/);
+    expect(screen.getByTestId('roj-seen-by').getAttribute('aria-label')).toMatch(/3$/);
+    // Asking whether to delete it holds the time.
+    expect(clock.running).toBe(true);
+    fireEvent.click(screen.getByTestId('roj-delete'));
+    await waitFor(() => expect(clock.running).toBe(false));
+  });
+});
+
+describe('a day opened from an answer in a chat', () => {
+  it('starts at the picture that was answered, and closes after that friend’s day', async () => {
+    const { onExit } = open({ userId: 'u2', itemId: 'c' });
+    expect(await said()).toMatch(/rojda.*3.*3/);
+    forward();
+    expect(onExit).toHaveBeenCalledTimes(1);
+  });
+
+  it('opens your own at the one that was answered', async () => {
+    open({ itemId: 'm2' });
+    expect(await said()).toMatch(/2.*2/);
+  });
+
+  it('opens a kept one inside its memory', async () => {
+    open(
+      { memoryId: 'k1', itemId: 'c' },
+      { 'GET /roj/memories/k1': ok({ user: ROJDA.user, memory: { id: 'k1', title: 'Wan', count: 3, cover: null }, items: ROJDA.items }) },
+    );
+    expect(await said()).toMatch(/rojda.*3.*3/);
+    expect(screen.getByText('Wan')).toBeTruthy();
+  });
+
+  it('says the day is over when it has ended since', async () => {
+    open({ userId: 'u9', itemId: 'x' });
+    expect(await screen.findByText('This day is over.')).toBeTruthy();
+  });
+});

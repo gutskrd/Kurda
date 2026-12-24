@@ -65,8 +65,8 @@ export function codeTone(colors: Palette, _game: PlayGame): TileTone {
   return filledTone(colors, colors.primary);
 }
 
-/** Any face in a palette colour, inked the same way: a code tile, or a ticket's stub (Ticket.tsx). */
-export function filledTone(colors: Palette, face: string): TileTone {
+/** Any face in a palette colour, with whichever ink reads best on it. */
+function filledTone(colors: Palette, face: string): TileTone {
   const inks = [colors.textOnPrimary, colors.textPrimary];
   const best = inks.reduce((a, b) => (contrastRatio(b, face) > contrastRatio(a, face) ? b : a));
   return { face, edge: face, lip: lipOf(face, colors), ink: ensureContrast(best, face, AA_NORMAL) };

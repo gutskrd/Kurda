@@ -19,38 +19,42 @@ import { alpha, clipDef, clipped, curve, ellipse, fill, line, mirror, oval, part
 
 const C = {
   fur: '#be7b41',
-  furLight: '#c98b4c',
-  furShade: '#ad6835',
-  furDeep: '#99572b',
-  patch: '#cf9560',
-  bridge: '#dca35e',
-  bridgeLight: '#e5bb7b',
-  muzzle: '#ecc791',
-  muzzleEdge: '#dca874',
-  freckle: '#e2ae76',
+  lid: '#c78850',
+  lidEdge: '#d6a05f',
+  patch: '#eabc92',
+  muzzle: '#e8c68f',
+  muzzleLow: '#dfae7e',
+  freckle: '#e8bb88',
   cream: '#f2d5a8',
-  earIn: '#f2d3a6',
-  earTuft: '#dcae80',
-  antler: '#4f3029',
-  antlerLight: '#6e4a40',
-  antlerDeep: '#3a1c1d',
+  ear: '#97512a',
+  earLow: '#b06f3a',
+  earIn: '#f0d8b0',
+  earFold: '#dcb189',
+  antlerTop: '#5c3a30',
+  antler: '#4c2d28',
+  antlerFoot: '#3f2221',
+  antlerLight: '#724d41',
+  antlerDeep: '#3a1d1b',
   white: '#ffffff',
   whiteEdge: '#f2d4ae',
   pupil: '#4f2a23',
   nose: '#4a2a24',
-  noseLight: '#8a655b',
+  noseLight: '#7f5a51',
+  nostril: '#371516',
   mouth: '#4a2822',
   lip: '#d4a070',
   tongue: '#d98477',
   teeth: '#fbf1e6',
-  neck: '#b0733d',
+  neck: '#a9622f',
+  neckLow: '#c98747',
   body: '#c68c50',
   thigh: '#b97f46',
   shin: '#a86f3c',
   edge: '#8f5a2c',
   hind: '#935d34',
-  bibTop: '#d9b582',
-  bib: '#e7c899',
+  shade: '#9a4a24',
+  bibTop: '#e0b184',
+  bib: '#e9cb9b',
   hoof: '#73503a',
   hoofLight: '#8a6447',
   hoofDeep: '#4e3324',
@@ -70,7 +74,7 @@ const atK = (pts: readonly (readonly [number, number, number?])[]): Knot[] => pt
 
 /** Neck, chest and front legs as one outline, down to the hooves; the neck runs on up behind the head. */
 const FRONT: Knot[] = atK([
-  [223.0, 331.6], [242.7, 376.7], [247.5, 393.1], [248.9, 402.5], [249.2, 409.1], [247.6, 425.8], [244.7, 436.6],
+  [220.1, 315.2], [222.5, 325.3], [226.1, 335.5], [233.3, 353], [242.7, 376.7], [247.5, 393.1], [248.9, 402.5], [249.2, 409.1], [247.6, 425.8], [244.7, 436.6],
   [241.7, 444.5], [236.7, 468.8], [228.2, 500.9], [227.4, 507.3], [228.6, 516.2], [228.6, 521.4], [227.7, 526.3],
   [225.1, 532.5], [224.2, 536.8], [222.2, 564.4], [222.1, 585.6], [224.3, 597.1], [224.1, 608.6], [227.6, 615.0],
   [229.1, 620.9], [228.2, 623.1], [225.3, 624.6], [223.6, 624.5], [220.6, 622.6, 0.4], [218.6, 624.7],
@@ -84,7 +88,7 @@ const FRONT: Knot[] = atK([
   [162.4, 624.7], [159.7, 623.4], [158.5, 621.8], [159.5, 616.6], [163.7, 608.0], [163.3, 598.4], [165.2, 586.6],
   [165.1, 564.4], [163.0, 534.7], [159.7, 525.0], [158.9, 520.8], [158.9, 514.8], [160.1, 508.6], [160.0, 504.2],
   [149.3, 462.3], [145.6, 444.5], [142.4, 436.0], [139.4, 425.4], [138.2, 416.1], [138.0, 405.9], [139.5, 393.6],
-  [142.2, 382.6], [163.0, 331.9], [164.6, 326.5], [166, 300, 0.4], [220, 300, 0.4], [220.8, 312],
+  [142.2, 382.6], [152.1, 353], [159.3, 335.5], [163.1, 325.3], [165.2, 315.2], [166, 300, 0.4], [220, 300, 0.4],
 ]);
 
 /** The hind legs between the front legs, a shade darker; they run on under the front legs so no gap opens at their edges. */
@@ -105,13 +109,16 @@ const HIND_RIGHT: Knot[] = atK([
   [197.6, 450, 0.4],
 ]);
 
-/** The cream of his chest and belly, from under the chin to between the legs. */
+/** The cream of his chest and belly, from up behind the chin to between the legs. */
 const BIB: Knot[] = atK([
-  [190, 455.8], [181.5, 452.7], [178.3, 449.6], [172.4, 441.4], [168.2, 433.7], [165.1, 425.7], [163.1, 418.2],
-  [161.9, 409.5], [159.3, 409.8, 0.4], [159.4, 392.7], [161.1, 376.3], [165, 356.9], [168.4, 338], [173, 327],
-  [180, 323], [192.8, 322.4], [205.6, 323], [212.6, 327], [217.4, 338], [221, 357.1], [225.9, 383.9], [227.9, 408.3, 0.4], [224.5, 407.8],
-  [222.9, 420.1], [219.8, 430.2], [215.8, 439.7], [211.4, 446], [205.9, 452.5], [197.5, 456.1], [192.6, 454.7],
+  [190, 455.8], [181.5, 452.7], [178.3, 449.6], [172.4, 441.4], [168.2, 433.7], [165.1, 426.7], [162.4, 418.6],
+  [160.2, 408.4], [159.2, 399], [159.4, 390], [161.1, 376.3], [165, 356.9], [168.9, 339.8], [172.6, 325.3],
+  [173.9, 312.6], [174.5, 300, 0.4], [211.3, 300, 0.4], [211.9, 312.6], [213.1, 325.3], [216.9, 339.8], [221, 357.1], [225.9, 383.9], [227.4, 399], [226.6, 411],
+  [223.8, 421.4], [219.8, 430.2], [215.8, 439.7], [211.4, 446], [205.9, 452.5], [197.5, 456.1], [192.6, 454.7],
 ]);
+
+/** Where the head's shadow falls on the neck; behind the chin it runs on up. */
+const CHIN_SHADE: Knot[] = symmetric([[AXIS, 380], [136, 380, 0.4], [148, 424], [161, 441], [174, 459], [190, 475], [220, 498], [AXIS, 510]], AXIS);
 
 /** The front hooves, cloven, the split showing at the toe. */
 const HOOF_LEFT: Knot[] = atK([
@@ -140,10 +147,10 @@ const HIND_HOOF_RIGHT: Knot[] = atK([
 
 /** The same outline cut off straight under his chest, for a portrait from the antlers to the chest (a badge), the hidden legs left out rather than covered. */
 const CHEST: Knot[] = atK([
-  [223.0, 331.6], [242.7, 376.7], [247.5, 393.1], [248.9, 402.5], [249.2, 409.1], [247.6, 425.8], [244.7, 436.6],
+  [220.1, 315.2], [222.5, 325.3], [226.1, 335.5], [233.3, 353], [242.7, 376.7], [247.5, 393.1], [248.9, 402.5], [249.2, 409.1], [247.6, 425.8], [244.7, 436.6],
   [241.7, 444.5], [236.7, 468.8], [236.2, 476, 0.4], [149.8, 476, 0.4], [149.3, 462.3], [145.6, 444.5], [142.4, 436.0],
-  [139.4, 425.4], [138.2, 416.1], [138.0, 405.9], [139.5, 393.6], [142.2, 382.6], [163.0, 331.9], [164.6, 326.5],
-  [166, 300, 0.4], [220, 300, 0.4], [220.8, 312],
+  [139.4, 425.4], [138.2, 416.1], [138.0, 405.9], [139.5, 393.6], [142.2, 382.6], [152.1, 353], [159.3, 335.5],
+  [163.1, 325.3], [165.2, 315.2], [166, 300, 0.4], [220, 300, 0.4],
 ]);
 
 /** The body: neck, chest and legs, or with `legs` false only as far as the chest. */
@@ -157,11 +164,13 @@ function body(p: string, legs = true): string {
   const [, bibMid] = at(0, 350);
   const [, hoofTop] = at(0, 606);
   const [, hoofEnd] = at(0, 626);
+  const torso = `M${n(at(120, 0)[0])},${n(at(0, 290)[1])}H${n(at(266, 0)[0])}V${n(at(0, 470)[1])}H${n(at(120, 0)[0])}z`;
   return part(
     [
       // The fur darkens from the chest to the hooves, as in light from above.
       linearAt(id('fur'), [
         [0, C.neck],
+        [0.12, C.neckLow],
         [0.22, C.body],
         [0.47, C.body],
         [0.6, C.thigh],
@@ -174,20 +183,13 @@ function body(p: string, legs = true): string {
         [0.84, C.edge, 0],
         [1, C.edge, 0.55],
       ], left, 0, right, 0),
-      clipDef(id('torso'), `M${n(at(120, 0)[0])},${n(at(0, 290)[1])}H${n(at(266, 0)[0])}V${n(at(0, 470)[1])}H${n(at(120, 0)[0])}z`),
       clipDef(id('figure'), curve(legs ? FRONT : CHEST)),
       radialBox(id('neckside'), [
-        [0, C.edge, 0.6],
+        [0, C.edge, 0.2],
         [1, C.edge, 0],
       ]),
-      radialBox(id('chin'), [
-        [0, C.edge, 0.5],
-        [1, C.edge, 0],
-      ]),
-      // The cream fades in from the neck's colour, so the bib has no hard top.
       linearAt(id('bib'), [
-        [0, C.neck],
-        [0.45, C.bibTop],
+        [0, C.bibTop],
         [1, C.bib],
       ], 0, bibTop, 0, bibMid),
       ...(legs
@@ -204,12 +206,12 @@ function body(p: string, legs = true): string {
       ...(legs ? [fill(curve(HIND_LEFT) + curve(HIND_RIGHT), C.hind), fill(curve(HIND_HOOF_LEFT) + curve(HIND_HOOF_RIGHT), C.hindHoof)] : []),
       fill(curve(legs ? FRONT : CHEST), `url(#${id('fur')})`),
       // The sides of the body and neck turn from the light; the legs below are lit evenly.
-      clipped(id('torso'), fill(curve(legs ? FRONT : CHEST), `url(#${id('side')})`)),
+      clipped(id('figure'), fill(torso, `url(#${id('side')})`)),
       // Each side of the neck softly in shade.
       clipped(id('figure'), ellipse(at(166.6, 0)[0], at(0, 332)[1], 34, 92, `url(#${id('neckside')})`) + ellipse(at(219.4, 0)[0], at(0, 332)[1], 34, 92, `url(#${id('neckside')})`)),
-      // The shadow the head throws on the neck.
-      ellipse(at(192.6, 0)[0], at(0, 321)[1], 86, 44, `url(#${id('chin')})`),
       fill(curve(BIB), `url(#${id('bib')})`),
+      // The shadow the head throws on the neck, one clear step, as on the icon.
+      clipped(id('figure'), fill(curve(CHIN_SHADE), C.shade, alpha(0.36))),
       ...(legs ? hooves(p) : []),
     ],
   );
@@ -249,88 +251,53 @@ function hooves(p: string): string[] {
 
 /** His left antler's outline (the right is its mirror); the shop's deer icon wears the same antlers. */
 export const ANTLER: Knot[] = [
-  [159.6, 160],
-  [158.8, 150],
-  [156, 142],
-  [151.6, 135.4],
-  [138, 130],
-  [118, 123.6],
-  [106, 117.2],
-  [96, 109.4],
-  [86.8, 100],
-  [79.6, 91.6],
-  [74, 82],
-  [70.4, 72],
-  [66.4, 50],
-  [65.6, 27],
-  [70, 9.6],
-  [82.7, 2.2],
-  [96, 2],
-  [107.7, 7.7],
-  [113.5, 19.2],
-  [113.5, 34.6],
-  [111.6, 46],
-  [113.5, 55.8],
-  [119, 61.2, 0.5],
-  [126.6, 54],
-  [128.8, 38.5],
-  [134.6, 28.8],
-  [146, 26],
-  [161.5, 30.8],
-  [169, 42.3],
-  [171, 57.7],
-  [165.4, 71],
-  [155.8, 80.8],
-  [152.4, 86.6],
-  [157.7, 92.3],
-  [167.3, 94, 0.5],
-  [177, 86.5],
-  [182.7, 75],
-  [192.3, 69.2],
-  [205.8, 69.2],
-  [217.3, 77],
-  [222.3, 90.4],
-  [219, 105.8],
-  [209.6, 117.3],
-  [200.6, 125.6],
-  [198.4, 134],
-  [200, 160],
+  [163.4, 160, 0],
+  [151.2, 136, 0.4],
+  [99.7, 113.6],
+  [70.6, 74.6],
+  [66.9, 26.9],
+  [80.5, 2.7],
+  [104.9, 2.9],
+  [117, 21.5],
+  [112.4, 47],
+  [116.6, 61, 0.8],
+  [125, 49],
+  [135, 27.4],
+  [169.3, 31.5],
+  [168.7, 68.8],
+  [151.6, 87, 0.5],
+  [172.7, 91.1, 0.7],
+  [180.2, 77.3],
+  [197.3, 66.1],
+  [219.7, 75.9],
+  [221.6, 103.8],
+  [199.3, 127.6, 0.5],
+  [201.8, 140.9],
+  [206, 160, 0],
 ];
 
-/** Light along the upper edge of each tine, as the icon shows it. */
-export const ANTLER_LIGHT: readonly (readonly Pt[])[] = [
-  [
-    [74, 60],
-    [72.4, 30],
-    [80, 10.6],
-    [95, 7.4],
-  ],
-  [
-    [131.6, 44],
-    [138, 32.6],
-    [152, 31.4],
-  ],
-  [
-    [184.2, 84],
-    [192, 74.4],
-    [206, 74.6],
-  ],
-  [
-    [86, 96],
-    [108, 113.6],
-    [140, 122.4],
-  ],
+/** The light on the top and inner edge of each tine, as the icon shows it: along the outline, then back inside it. */
+const ANTLER_LIGHT: readonly (readonly Knot[])[] = [
+  [[92, 0, 0], ...ANTLER.slice(6, 9), [114, 57, 0], [105, 47], [105, 14]],
+  [[146, 24, 0], ANTLER[12]!, [168.7, 68.8, 0], [165, 46], [160, 32]],
+  [[161, 92.6, 0], ...ANTLER.slice(15, 18), [211, 70, 0], [186, 80], [177, 94]],
+];
+/** The shade on the outer edge of each tine, drawn the same way. */
+const ANTLER_DARK: readonly (readonly Knot[])[] = [
+  [[151.2, 136, 0], ...ANTLER.slice(2, 5), [78, 5, 0], [73, 36], [92, 90], [140, 117]],
+  [[119.4, 60, 0], ...ANTLER.slice(10, 12), [146, 24, 0], [137, 52], [125, 65]],
+  [[213, 70.4, 0], ...ANTLER.slice(18, 20), [199.3, 127.6, 0], [193, 112], [210, 93]],
 ];
 
 const EAR: Knot[] = [
-  [140, 172],
-  [134, 164],
-  [126.5, 156],
-  [121, 147],
-  [113, 138],
-  [100, 128.6],
-  [86, 120],
-  [70, 113.6],
+  [142.6, 173],
+  [137, 163.6],
+  [130.6, 154.4],
+  [122.4, 144.4],
+  [112, 134.6],
+  [99.4, 125.4],
+  [85.4, 117.8],
+  [69.6, 112.2],
   [48, 108.4],
   [22, 106.6],
   [8, 108.6, 0.7],
@@ -352,32 +319,14 @@ const EAR: Knot[] = [
 ];
 
 const EAR_IN: Knot[] = [
-  [15.4, 127],
-  [38.5, 124.6],
-  [65.4, 130.6],
-  [88.5, 146],
-  [102, 165.4],
-  [107.7, 188.5],
-  [107.4, 209.6],
-  [103.4, 222.4],
-  [88.5, 225],
-  [65.4, 215.4],
-  [42.3, 196],
-  [27, 173],
-  [17.3, 150],
+  [17, 131.4], [23.5, 126.8], [46, 132.6], [76, 150], [98.4, 177.6], [108.4, 202.6], [109.6, 219.6], [103.6, 225],
+  [81, 220], [51, 200], [31, 175], [18.8, 148],
 ];
 
-const EAR_TUFT: Knot[] = [
-  [66, 172.4, 0],
-  [88, 177.4],
-  [79.6, 183.6, 0],
-  [94.4, 189],
-  [83.4, 196.6, 0],
-  [98, 202],
-  [106.4, 207.6, 0],
-  [105.6, 186],
-  [96, 172],
-  [82, 168],
+/** The shaded fold along the ear's upper edge, ending in the tufts at its foot. */
+const EAR_FOLD: Knot[] = [
+  [27, 128.6, 0], [51, 141.6], [75, 162], [89, 183.4, 0], [66, 171.6, 0], [71.4, 182.8], [84.6, 193, 0], [72.4, 199.8, 0],
+  [79, 211], [93.6, 220.4], [108.6, 223.8], [109.6, 207.6], [98.4, 177.6], [76, 150], [46, 132.6],
 ];
 
 const HEAD: Knot[] = symmetric(
@@ -403,29 +352,21 @@ const HEAD: Knot[] = symmetric(
     [138.6, 403],
     [150, 414],
     [163, 425.4],
-    [180, 436.4],
-    [197, 446.4],
-    [215, 454.4],
-    [234, 459.4],
-    [AXIS, 461],
+    [180, 437.6],
+    [197, 449],
+    [215, 460],
+    [234, 469.4],
+    [AXIS, 474],
   ],
   AXIS,
   // The icon's head is a touch fuller on its right; the face inside it stays centred.
 ).map(([x, y, r]) => [x > AXIS ? AXIS + (x - AXIS) * 1.016 : AXIS - (AXIS - x) * 1.005, y, r ?? 1] as const);
 
+/** The muzzle, from the bridge of the nose out to its cheeks and down to the chin. */
 const MUZZLE: Knot[] = symmetric(
   [
-    [AXIS, 348],
-    [228, 352],
-    [207.6, 364],
-    [194, 383],
-    [189.4, 404],
-    [193.4, 416],
-    [200.6, 427],
-    [211.4, 437.6],
-    [222, 447.6],
-    [238, 456],
-    [AXIS, 458],
+    [AXIS, 330], [238, 331], [227, 338], [219.6, 354], [208, 370], [196, 383], [189.6, 402], [192.6, 419], [203, 430], [210.6, 440],
+    [219, 449], [234, 459], [AXIS, 463],
   ],
   AXIS,
 );
@@ -451,9 +392,9 @@ export const HEVALO_SILHOUETTE: { head: string; ears: readonly [string, string] 
 
 /** Light freckles on each cheek, as on the icon. */
 const FRECKLES: readonly (readonly [number, number, number, number, number])[] = [
-  [130.4, 345, 7.4, 5.4, -28],
-  [162.4, 362, 7.4, 5, -18],
-  [143.4, 371.6, 5.8, 4.8, -20],
+  [130.4, 346.6, 9.6, 6.2, 48],
+  [162.4, 361.8, 7.8, 5.2, 36],
+  [143.4, 371.8, 6.6, 5.2, 46],
 ];
 
 function freckles(): string {
@@ -467,22 +408,20 @@ function freckles(): string {
 /** His sides are not quite mirrors: the right antler sits a little further out and is a little smaller. */
 const rightAntler = (x: number, y: number): Pt => [374.4 + (x - 372.9) * 0.99, 80.6 + (y - 80.6) * 0.99];
 
+/** His antlers on `sides`, lit from their tips to their feet, their edges light and dark. */
+function litAntlers(id: string, sides: readonly Side[]): string {
+  const top = Math.min(...ANTLER.map(([, y]) => y));
+  const drawn = (shapes: readonly (readonly Knot[])[]): string =>
+    sides.map((side) => shapes.map((k) => curve(side === 'left' ? k : mirror(k, AXIS).map(([x, y, r]) => [...rightAntler(x, y), r] as Knot))).join('')).join('');
+  return part(
+    [linearAt(id, [[0.3, C.antlerTop], [1, C.antlerFoot]], 0, top, 0, ANTLER_FOOT_LEFT.y)],
+    [fill(drawn([ANTLER]), `url(#${id})`), fill(drawn(ANTLER_DARK), C.antlerDeep), fill(drawn(ANTLER_LIGHT), C.antlerLight)],
+  );
+}
+
 /** The antlers, standing up behind the ears. */
 function crown(p: string): string {
-  const id = (name: string): string => `${p}${name}`;
-  const antlers = curve(ANTLER) + curve(mirror(ANTLER, AXIS).map(([x, y, r]) => [...rightAntler(x, y), r] as Knot));
-  const lights = ANTLER_LIGHT.map((s) => taper(s, s.map((_, i) => (i === 0 || i === s.length - 1 ? 0 : 6)))).join('');
-  const lightsR = ANTLER_LIGHT.map((s) => taper(s.map(([x, y]) => rightAntler(2 * AXIS - x, y)), s.map((_, i) => (i === 0 || i === s.length - 1 ? 0 : 6)))).join('');
-  return part(
-    [
-      linearBox(id('antler'), [
-        [0, C.antlerLight],
-        [0.35, C.antler],
-        [1, C.antlerDeep],
-      ]),
-    ],
-    [fill(antlers, `url(#${id('antler')})`), fill(lights + lightsR, C.antlerLight, alpha(0.55))],
-  );
+  return litAntlers(`${p}antlers`, ['left', 'right']);
 }
 
 /** The middle of each antler's foot, where it stands on the head. */
@@ -493,48 +432,24 @@ const ANTLER_FOOT_RIGHT = (([x, y]) => ({ x, y }))(rightAntler(2 * AXIS - ANTLER
  * One antler on its own, lit like the pair by the same light from both tips to their feet, its foot run on down into the
  * head behind it, so a turning head never shows where the antler ends.
  */
-function antler(p: string, side: 'left' | 'right'): string {
+function antler(p: string, side: Side): string {
   const id = `${p}antler-${side}`;
-  const left = side === 'left';
-  const place = ([x, y]: Pt): Pt => (left ? [x, y] : rightAntler(2 * AXIS - x, y));
-  const shape = left ? ANTLER : mirror(ANTLER, AXIS).map(([x, y, r]) => [...rightAntler(x, y), r] as Knot);
+  const place = ([x, y]: Pt): Pt => (side === 'left' ? [x, y] : rightAntler(2 * AXIS - x, y));
   const foot = curve(([[164, 148, 0], [196, 148, 0], [194, 196], [166, 196]] as const).map(([x, y, r]) => [...place([x, y]), r ?? 1] as Knot));
-  const lights = ANTLER_LIGHT.map((s) => taper(s.map(place), s.map((_, i) => (i === 0 || i === s.length - 1 ? 0 : 6)))).join('');
-  const top = Math.min(...ANTLER.map(([, y]) => y));
-  return part(
-    [linearAt(id, [[0, C.antlerLight], [0.35, C.antler], [1, C.antlerDeep]], 0, top, 0, ANTLER_FOOT_LEFT.y)],
-    [fill(foot, `url(#${id})`), fill(curve(shape), `url(#${id})`), fill(lights, C.antlerLight, alpha(0.55))],
-  );
+  return part([], [fill(foot, `url(#${id})`), litAntlers(id, [side])]);
 }
 
 /** Where each ear meets the head and turns to twitch: low on its inner side, as a deer's does. */
 const EAR_PIVOT_LEFT = { x: 120, y: 198 } as const;
 const EAR_PIVOT_RIGHT = { x: 2 * AXIS - EAR_PIVOT_LEFT.x, y: EAR_PIVOT_LEFT.y } as const;
 
-/**
- * The ears' light: the radial the pair was painted with over the box round both (1.2 to 508.8 across, 106.6 to 240 down),
- * centred at 0.6 across and 0.5 down and reaching 0.62 of the box each way.
- */
-const EAR_LIGHT = { cx: 1.2 + 0.6 * 507.6, cy: 106.6 + 0.5 * 133.4, rx: 0.62 * 507.6, ry: 0.62 * 133.4 } as const;
-
-/** One ear with its inner light and the tuft at its foot; the light lies a little lower and further out on the right. */
-function ear(p: string, side: 'left' | 'right'): string {
-  const id = (name: string): string => `${p}${name}`;
-  const moved = (k: readonly Knot[], dx: number, dy: number): Knot[] => k.map(([x, y, r]) => [x + dx, y + dy, r] as Knot);
-  const left = side === 'left';
-  const outline = left ? EAR : mirror(EAR, AXIS);
-  const inside = left ? moved(EAR_IN, -3, 3) : moved(mirror(EAR_IN, AXIS), 5, 3);
-  const tuft = left ? moved(EAR_TUFT, -3, 3) : moved(mirror(EAR_TUFT, AXIS), 5, 3);
-  // The pair's light, centred a little right of the head's middle and spread wide and flat over both, fixed in drawing
-  // units so each ear alone is lit exactly as beside the other.
-  const light = id(left ? 'earL' : 'earR');
+/** One ear with its cream inside and the fold; the inside lies a little further out on the right. */
+function ear(p: string, side: Side): string {
+  const place = (k: readonly Knot[]): readonly Knot[] => (side === 'left' ? k : mirror(k, AXIS).map(([x, y, r]) => [x + 2.4, y, r] as Knot));
+  const id = `${p}${side === 'left' ? 'earL' : 'earR'}`;
   return part(
-    [
-      `<radialGradient id="${light}" gradientUnits="userSpaceOnUse" cx="${n(EAR_LIGHT.cx)}" cy="${n(EAR_LIGHT.cy)}" r="${n(EAR_LIGHT.rx)}" ` +
-        `gradientTransform="translate(0 ${n(EAR_LIGHT.cy)}) scale(1 ${n(EAR_LIGHT.ry / EAR_LIGHT.rx)}) translate(0 ${n(-EAR_LIGHT.cy)})">` +
-        `<stop offset="0" stop-color="${C.furLight}"/><stop offset="0.6" stop-color="${C.fur}"/><stop offset="1" stop-color="${C.furDeep}"/></radialGradient>`,
-    ],
-    [fill(curve(outline), `url(#${light})`), fill(curve(inside), C.earIn), fill(curve(tuft), C.earTuft)],
+    [linearAt(id, [[0, C.ear], [0.45, C.ear], [1, C.earLow]], 0, 106.6, 0, 240)],
+    [fill(curve(side === 'left' ? EAR : mirror(EAR, AXIS)), `url(#${id})`), fill(curve(place(EAR_IN)), C.earIn), fill(curve(place(EAR_FOLD)), C.earFold)],
   );
 }
 
@@ -543,12 +458,17 @@ function faceOutline(p: string): string {
   const id = (name: string): string => `${p}${name}`;
   return part(
     [
+      // One light, gold over the bridge of his nose and falling away to every side, as on the icon.
       radialBox(id('head'), [
-        [0, C.furLight],
-        [0.55, C.fur],
-        [0.85, C.furShade],
-        [1, C.furDeep],
-      ], 0.5, 0.55, 0.62),
+        [0, '#eaca92'],
+        [0.15, '#e6ba76'],
+        [0.25, '#e0ae68'],
+        [0.39, '#d89e55'],
+        [0.53, '#cb8c49'],
+        [0.67, '#c17d40'],
+        [0.81, '#b46f35'],
+        [1, '#a85e2f'],
+      ], 0.4975, 0.64, 0.645),
     ],
     [fill(curve(HEAD), `url(#${id('head')})`)],
   );
@@ -559,31 +479,22 @@ function faceFeatures(p: string): string {
   const id = (name: string): string => `${p}${name}`;
   return part(
     [
-      // The lighter fur round each eye, as on the icon: a socket with a soft but clear edge, not a glow.
-      radialBox(id('patch'), [
-        [0, C.patch],
-        [0.9, C.patch],
+      // The lighter fur round each eye, clearest over it and gone below, where the face's own light is as bright.
+      linearBox(id('patch'), [
+        [0, C.patch, 0.32],
+        [0.5, C.patch, 0.22],
         [1, C.patch, 0],
       ]),
-      radialBox(id('bridge'), [
-        [0, C.bridgeLight],
-        [0.45, C.bridge],
-        [0.75, C.bridge, 0.6],
-        [1, C.bridge, 0],
-      ], 0.5, 0.62, 0.5),
-      radialBox(id('muzzle'), [
-        [0, C.muzzle],
-        [0.65, C.muzzle],
-        [1, C.muzzleEdge],
-      ], 0.5, 0.45, 0.6),
+      linearBox(id('muzzle'), [
+        [0, C.muzzle, 0],
+        [0.26, C.muzzle],
+        [0.7, C.muzzle],
+        [1, C.muzzleLow],
+      ]),
     ],
     [
-      ellipse(EYE_AXIS - 76, 284, 70, 84, `url(#${id('patch')})`),
-      ellipse(EYE_AXIS + 76, 284, 70, 84, `url(#${id('patch')})`),
-      // The face's light carries on under each eye.
-      ellipse(EYE_AXIS - 58, 352, 34, 27, `url(#${id('bridge')})`),
-      ellipse(EYE_AXIS + 58, 352, 34, 27, `url(#${id('bridge')})`),
-      ellipse(AXIS, 318, 60, 128, `url(#${id('bridge')})`),
+      ellipse(EYE_AXIS - 79.5, 275, 59.5, 76, `url(#${id('patch')})`),
+      ellipse(EYE_AXIS + 79.5, 275, 59.5, 76, `url(#${id('patch')})`),
       fill(curve(MUZZLE), `url(#${id('muzzle')})`),
       freckles(),
     ],
@@ -619,19 +530,19 @@ function head(p: string): string {
 // ─────────────────────────────────────────────────────────────── the eyes
 
 /** Each eye's white: its middle and its half-width and half-height. */
-const EYE_WHITE = { y: 281, rx: 53.4, ry: 60.6, apart: 76 } as const;
+const EYE_WHITE = { y: 281, rx: 52.4, ry: 60.6, apart: 75 } as const;
 
 /** Each pupil as drawn: turned in toward the other as on the icon, its light to the upper left. */
-const PUPIL = { y: 281.6, rx: 22, ry: 34, apart: 60 } as const;
+const PUPIL = { y: 281.8, rx: 22.7, ry: 34.2, apart: 60 } as const;
 /** The light in each pupil, high on its left, reaching over its edge into the white as on the icon. */
-const PUPIL_LIGHT = { dx: -12.6, dy: -17.6, r: 10.2 } as const;
+const PUPIL_LIGHT = { dx: -10.8, dy: -15.4, rx: 10, ry: 12 } as const;
 
 /** The lid's colour, warming to the fur round the eye at its edge. */
 const lidLight = (id: string): string =>
   radialBox(id, [
-    [0, C.patch],
-    [0.8, C.patch],
-    [1, '#dba06a'],
+    [0, C.lid],
+    [0.8, C.lid],
+    [1, C.lidEdge],
   ], 0.5, 0.4, 0.55);
 
 type Side = 'left' | 'right';
@@ -640,27 +551,9 @@ const SIDES: readonly Side[] = ['left', 'right'];
 /** The middle of an eye's white. */
 const eyeX = (side: Side): number => (side === 'left' ? EYE_AXIS - EYE_WHITE.apart : EYE_AXIS + EYE_WHITE.apart);
 
-/**
- * The whites of the eyes, empty: both, or the side asked for (`tag` names their shared light so one state's parts never
- * define another's); `wide` makes them a little taller and wider, as a startled eye is.
- */
-function whites(p: string, tag = 'white', sides: readonly Side[] = SIDES, wide = false): string {
-  const id = `${p}${tag}`;
-  const rx = EYE_WHITE.rx + (wide ? 2 : 0);
-  const ry = EYE_WHITE.ry + (wide ? 7 : 0);
-  return part(
-    [
-      // Each eye is white in the middle, warming to light cream at its edge, which meets the fur cleanly, as on the icon.
-      radialBox(id, [
-        [0, C.white],
-        [0.6, C.white],
-        [0.8, '#fbf2e8'],
-        [0.92, '#f6e5d1'],
-        [1, '#f1d7b8'],
-      ], 0.5, 0.49),
-    ],
-    sides.map((side) => ellipse(eyeX(side), EYE_WHITE.y, rx, ry, `url(#${id})`)),
-  );
+/** The whites of the eyes, empty: both, or the side asked for; `wide` makes them a little taller and wider, as a startled eye is. */
+function whites(sides: readonly Side[] = SIDES, wide = false): string {
+  return sides.map((side) => ellipse(eyeX(side), EYE_WHITE.y, EYE_WHITE.rx + (wide ? 2 : 0), EYE_WHITE.ry + (wide ? 7 : 0), C.white)).join('');
 }
 
 /** One pupil and its light, on the same side in both as one light falls on them; smaller by `scale` when startled. */
@@ -668,17 +561,17 @@ function pupil(side: Side, scale = 1): string {
   const x = side === 'left' ? EYE_AXIS - PUPIL.apart : EYE_AXIS + PUPIL.apart;
   const dx = PUPIL_LIGHT.dx * scale;
   return (
-    ellipse(x, PUPIL.y, PUPIL.rx * scale, PUPIL.ry * scale, C.pupil) + fill(oval(x + dx, PUPIL.y + PUPIL_LIGHT.dy * scale, PUPIL_LIGHT.r * scale), C.white)
+    ellipse(x, PUPIL.y, PUPIL.rx * scale, PUPIL.ry * scale, C.pupil) + fill(oval(x + dx, PUPIL.y + PUPIL_LIGHT.dy * scale, PUPIL_LIGHT.rx * scale, PUPIL_LIGHT.ry * scale), C.white)
   );
 }
 
-function eyesOpen(p: string): string {
-  return whites(p) + pupil('left') + pupil('right');
+function eyesOpen(): string {
+  return whites() + pupil('left') + pupil('right');
 }
 
 /** Startled: the whites a little bigger and the pupils small, so more white shows all round. */
-function eyesWide(p: string): string {
-  return whites(p, 'whiteWide', SIDES, true) + pupil('left', 0.8) + pupil('right', 0.8);
+function eyesWide(): string {
+  return whites(SIDES, true) + pupil('left', 0.8) + pupil('right', 0.8);
 }
 
 /** The lids half down, from the brow to about each eye's middle, closing along a soft dark edge. */
@@ -758,7 +651,7 @@ function eyesHappy(p: string): string {
 
 /** A wink: the left eye shut in a smile, the right one open and looking at you. */
 function eyesWink(p: string): string {
-  return whites(p, 'whiteWink', ['right']) + pupil('right') + happyLids(p, 'lidWink', ['left']);
+  return whites(['right']) + pupil('right') + happyLids(p, 'lidWink', ['left']);
 }
 
 /**
@@ -832,11 +725,12 @@ function nose(p: string): string {
   return part(
     [
       linearBox(id('nose'), [
-        [0, '#5c3830'],
-        [1, '#3c221d'],
+        [0, '#5a3930'],
+        [0.5, '#482824'],
+        [1, '#3f1d1c'],
       ]),
     ],
-    [fill(curve(shape), `url(#${id('nose')})`), ellipse(AXIS, 373.6, 25, 7.6, C.noseLight, alpha(0.85))],
+    [fill(curve(shape), `url(#${id('nose')})`), ellipse(AXIS, 373.4, 28, 7.2, C.noseLight), ellipse(227.4, 398.6, 7, 7.6, C.nostril, alpha(0.45)), ellipse(2 * AXIS - 227.4, 398.6, 7, 7.6, C.nostril, alpha(0.45))],
   );
 }
 
@@ -847,14 +741,14 @@ function nose(p: string): string {
 function mouthTaper(y: number, hw: number, sag: number, w: number): string {
   // Along each side: how far out, how far down (in parts of `sag`) and how thick (in parts of `w`).
   const at: readonly (readonly [number, number, number])[] = [
-    [1, 0.85, 0.3],
-    [0.82, 1, 0.8],
-    [0.5, 0.94, 1],
-    [0.18, 0.4, 1],
+    [1, 0.42, 0.1],
+    [0.82, 0.78, 0.68],
+    [0.54, 0.92, 1],
+    [0.2, 0.36, 1],
   ];
   const side = (k: number): Pt[] => at.map(([f, d]) => [AXIS + k * hw * f, y + sag * d] as Pt);
   const thick = at.map(([, , t]) => t * w);
-  return line(`M${AXIS},414V${y - 1}`, C.mouth, w * 0.85) + fill(taper([...side(-1), [AXIS, y], ...side(1).reverse()], [...thick, w, ...thick.reverse()]), C.mouth);
+  return line(`M${AXIS},414V${y - 1}`, C.mouth, w * 0.85) + fill(taper([...side(-1), [AXIS, y + sag * 0.16], ...side(1).reverse()], [...thick, w, ...thick.reverse()]), C.mouth);
 }
 
 /**
@@ -969,14 +863,14 @@ function tongueOut(): string {
   ]);
   return part(
     [],
-    [fill(tongue, C.tongue), fill(taper([[AXIS, 441], [AXIS, 453], [AXIS, 465]], [0, 4.2, 0]), C.mouth, alpha(0.3)), mouthTaper(428.5, 43, 10, 6.6)],
+    [fill(tongue, C.tongue), fill(taper([[AXIS, 441], [AXIS, 453], [AXIS, 465]], [0, 4.2, 0]), C.mouth, alpha(0.3)), mouthTaper(428.5, 46, 10, 7.4)],
   );
 }
 
 function deerMouths(p: string): Record<MouthShape, string> {
   const id = (v: MouthShape): string => `${p}mouth-${v}`;
   return {
-    rest: mouthTaper(428.5, 43, 10, 6.6),
+    rest: mouthTaper(428.5, 46, 10, 7.4),
     // Pressed: the same line drawn flatter and firmer.
     mbp: mouthTaper(429, 40, 5, 8.4),
     // The lower lip drawn up under the front teeth.
@@ -1030,7 +924,7 @@ export function drawHevalo(p: string): CharacterArt {
     chest: body(p, false),
     neck: { box: NECK_BOX, sill: NECK_SILL, body: neck(p) },
     head: crownAndEars,
-    eyes: { open: eyesOpen(p), half: whites(p) + pupil('left') + pupil('right') + lidsHalf(p), closed: eyesClosed(p), happy: eyesHappy(p), wink: eyesWink(p), wide: eyesWide(p) },
+    eyes: { open: eyesOpen(), half: whites() + pupil('left') + pupil('right') + lidsHalf(p), closed: eyesClosed(p), happy: eyesHappy(p), wink: eyesWink(p), wide: eyesWide() },
     mouths: deerMouths(p),
     overlay: nose(p),
     // His brows are his lids, so the head has none to leave out.
@@ -1048,7 +942,7 @@ export function drawHevalo(p: string): CharacterArt {
         right: { art: ear(p, 'right'), pivot: EAR_PIVOT_RIGHT },
       },
       look: {
-        whites: whites(p),
+        whites: whites(),
         left: {
           art: pupil('left'),
           rest: { x: EYE_AXIS - PUPIL.apart, y: PUPIL.y },

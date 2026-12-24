@@ -8,7 +8,6 @@ import {
   keepInside,
   layerBox,
   newId,
-  signatureBox,
   type Layer,
   type StickerLayer,
   type TextLayerV2,
@@ -72,25 +71,6 @@ describe('isPlaced', () => {
   });
 });
 
-describe('signatureBox', () => {
-  it('sits in the bottom-right corner, inset', () => {
-    const box = signatureBox(1200, 900, 'rojhat');
-    expect(box.x + box.w).toBeLessThan(1200);
-    expect(box.y + box.h).toBeLessThan(900);
-    expect(box.x).toBeGreaterThan(600);
-  });
-
-  it('grows with a longer handle, so the shaded corner matches the real mark', () => {
-    expect(signatureBox(1200, 900, 'averylonghandle').w).toBeGreaterThan(signatureBox(1200, 900, 'ap').w);
-  });
-
-  it('stays on the picture even when the picture is tiny', () => {
-    const box = signatureBox(80, 60, 'averylonghandle');
-    expect(box.x).toBeGreaterThanOrEqual(0);
-    expect(box.y).toBeGreaterThanOrEqual(0);
-  });
-});
-
 describe('drawLayers', () => {
   const image = {} as CanvasImageSource;
 
@@ -107,13 +87,6 @@ describe('drawLayers', () => {
     // The order added is the order they stack.
     const drawn = calls.filter((c) => c.startsWith('fillText')).map((c) => c.replace('fillText:', ''));
     expect(drawn).toEqual(['first', '🔥', 'last']);
-  });
-
-  it('draws nothing over the signature, because the signature is not a layer', () => {
-    const { calls } = stubCanvas();
-    drawLayers(document.createElement('canvas'), image, 900, 700, [text({ value: 'hi' })]);
-    // The server adds the mark afterwards, so nothing here can be told to draw it.
-    expect(calls.some((c) => c.includes('@'))).toBe(false);
   });
 
   it('draws a single tap as a dot rather than nothing', () => {

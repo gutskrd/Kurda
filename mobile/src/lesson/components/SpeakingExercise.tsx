@@ -187,7 +187,7 @@ export function SpeakingExercise({ exercise, onSetRecorded, selfRating, onRate, 
         <View style={styles.recordingBox}>
           <View style={styles.row}>
             {ownAudio.supported ? (
-              <ClayButton label={t('lesson.speak.playOwn')} icon="play" variant="outline" tone="primary" onPress={() => ownAudio.play(1)} />
+              <ClayButton label={t('lesson.speak.playOwn')} icon="audio-play" variant="outline" tone="primary" onPress={() => ownAudio.play(1)} />
             ) : null}
             <ClayButton label={t('lesson.speak.reRecord')} icon="record" variant="outline" disabled={disabled} onPress={record} />
           </View>

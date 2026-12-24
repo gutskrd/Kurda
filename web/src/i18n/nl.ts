@@ -207,11 +207,6 @@ export const nl: Catalogue = {
   'composer.altLabel': 'Beschrijf deze afbeelding',
   'composer.altPlaceholder': 'Wat is erop te zien?',
   'composer.altHint': 'Voor wie het niet kan zien. Schermlezers lezen dit voor.',
-  'composer.ownWork': 'Ik heb dit gemaakt',
-  'composer.ownWorkHint': 'Voegt een klein Hevalo-merkje met je naam toe. Zet het uit voor een afbeelding die iemand anders heeft gemaakt.',
-  'composer.ownWorkFixed': 'Dit is bepaald toen de afbeelding werd toegevoegd. Wil je het wijzigen, verwijder de afbeelding dan en voeg die opnieuw toe.',
-  'composer.ownWorkPosted':
-    'Of deze afbeelding je Hevalo-merkje heeft, is bepaald toen ze werd geplaatst. Wil je het wijzigen, verwijder de afbeelding dan en voeg die opnieuw toe.',
   'composer.editPicture': 'Afbeelding bewerken',
   'composer.detailsDone': 'Klaar',
   'composer.charsLeft': 'Nog {n} tekens',
@@ -4135,7 +4130,7 @@ export const nl: Catalogue = {
     'Je account: e-mailadres, gebruikersnaam, weergavenaam, de maand en het jaar waarin je geboren bent, je taal en tijdzone, en je wachtwoord, dat alleen als onherkenbaar gemaakte hash wordt opgeslagen. Log je in met Apple of Google, dan geven zij ons je e-mailadres en naam, en bewaren we welk account van hen je hebt gekoppeld; bij Apple bewaren we ook een versleutelde sleutel waarmee we die koppeling kunnen verbreken als je je account verwijdert.',
   'privacy.collect.profile':
     'Wat je zelf toevoegt: een bio, een land, een profielfoto en tags. Sommige tags, zoals etniciteit, gender of leeftijdsgroep, zeggen iets gevoeligs over je: die kun je alleen toevoegen als je 16 of ouder bent en er bij het toevoegen toestemming voor geeft, en je kunt ze altijd weer verwijderen.',
-  'privacy.collect.content': 'Wat je plaatst en verstuurt: berichten, reacties, chatberichten, brieven, afbeeldingen en spraakopnames, en de emoji-reacties, likes en cadeaus die je geeft. Afbeeldingen worden bewaard zonder hun verborgen gegevens, zoals waar ze zijn gemaakt, en een afbeelding die je markeert als door jou gemaakt, draagt je gebruikersnaam.',
+  'privacy.collect.content': 'Wat je plaatst en verstuurt: berichten, reacties, chatberichten, brieven, afbeeldingen en spraakopnames, en de emoji-reacties, likes en cadeaus die je geeft. Afbeeldingen worden bewaard zonder hun verborgen gegevens, zoals waar ze zijn gemaakt.',
   'privacy.collect.learning':
     'Je leervoortgang: lessen, antwoorden, XP, reeksen, badges, spelresultaten en je tuin, en wanneer je voor het laatst actief was; je vrienden zien dat als ‘online’.',
   'privacy.collect.security':
@@ -4278,7 +4273,7 @@ export const nl: Catalogue = {
   'terms.people.title': 'Wees een goede heval',
   'terms.content.title': 'Wat je plaatst',
   'terms.content.body':
-    'Wat je schrijft, opneemt en uploadt, blijft van jou. Communityberichten van leerlingen van 18 jaar of ouder kan iedereen zien, ook zonder account; wat leerlingen onder de 18 schrijven, is alleen te zien voor henzelf en hun vrienden. Chatberichten en brieven gaan alleen naar de mensen naar wie je ze stuurt. Een afbeelding die je markeert als door jou gemaakt, krijgt een klein Hevalo-merkje met je gebruikersnaam.',
+    'Wat je schrijft, opneemt en uploadt, blijft van jou. Communityberichten van leerlingen van 18 jaar of ouder kan iedereen zien, ook zonder account; wat leerlingen onder de 18 schrijven, is alleen te zien voor henzelf en hun vrienden. Chatberichten en brieven gaan alleen naar de mensen naar wie je ze stuurt.',
   'terms.moderation.title': 'Hoe we Hevalo veilig houden',
   'terms.moderation.body':
     'Leerlingen kunnen in de app berichten, reacties, chatberichten, brieven en profielen melden, en moderators controleren wat er gemeld wordt. Ons veiligheidsteam mag een gemeld chatbericht of een gemelde brief lezen; dat wordt elke keer vastgelegd.',

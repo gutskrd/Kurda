@@ -15,25 +15,21 @@ export interface TabDef {
   path: string;
 }
 
-export type TabName = 'Home' | 'Learn' | 'Messages' | 'Profile';
+export type TabName = 'Home' | 'Learn' | 'Garden' | 'Messages' | 'Profile';
 
 /**
- * The four tabs: Home (the community wall, where you land), Learn (lessons, stories and games behind one switch),
- * Messages (conversations and friend requests) and Profile (you, with settings and the shop behind its menu). Search is
- * not a tab but the magnifier at the top of every tab; `legacyTabPath` keeps old links working.
+ * The five tabs: Home (friends' days and the community wall, where you land), Learn (lessons, stories and games behind
+ * one switch), Garden in the middle, where a thumb falls and learning can be seen growing, Messages (conversations and
+ * friend requests) and Profile (you, with settings and the shop behind its menu). Search is not a tab but the magnifier
+ * at the top of every tab, beside Home's "+"; `legacyTabPath` keeps old links working.
  */
 export const TABS: readonly TabDef[] = [
   { name: 'Home', labelKey: 'nav.home', icon: 'home', activeIcon: 'home-fill', path: 'home' },
   { name: 'Learn', labelKey: 'nav.learn', icon: 'book', activeIcon: 'book-fill', path: 'learn' },
+  { name: 'Garden', labelKey: 'garden.profile.title', icon: 'plant', activeIcon: 'plant-fill', path: 'garden' },
   { name: 'Messages', labelKey: 'nav.messages', icon: 'send', activeIcon: 'send-fill', path: 'messages' },
   { name: 'Profile', labelKey: 'nav.profile', icon: 'person', activeIcon: 'person-fill', path: 'profile' },
 ] as const;
-
-/**
- * The "+" in the middle of the system tab bar. It is not a page: pressing it opens the composer over the tabs, so it
- * sits between the four as the way to post from anywhere.
- */
-export const POST_TAB = { name: 'Post', labelKey: 'nav.post', icon: 'post' } as const satisfies { name: 'Post'; labelKey: TranslationKey; icon: string };
 
 /** Linking config: hevalo://learn opens the Learn tab, and so on. */
 export function linkingScreens(): Record<TabName, string> {
@@ -95,6 +91,10 @@ export function legacyTabPath(path: string): string {
       return `${lead}home?section=gotin&kind=helbest`;
     case 'app/dimen':
       return `${lead}home?section=dimen`;
+    // The garden took the tree's place, so a link to the tree opens the garden.
+    case 'app/garden':
+    case 'app/tree':
+      return `${lead}garden${query ? `?${query}` : ''}`;
     case 'app/learn':
       return `${lead}learn${query ? `?${query}` : ''}`;
     case 'app/learn/stories':

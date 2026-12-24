@@ -22,25 +22,15 @@ afterEach(() => {
 const tick = () => act(async () => new Promise<void>((resolve) => setTimeout(resolve, 0)));
 
 describe('ticketTone', () => {
-  it('fills every stub in the ink, game or friendship alike, never the main button’s violet, and a spent one in grey', () => {
+  it('is a quiet tint whose glyph can be read on it, and grey once spent', () => {
     for (const colors of [LIGHT, DARK]) {
-      for (const tone of ['wordle-battle', 'rhyme-match', 'impostor', 'who-am-i', 'stories', 'friend'] as const) {
-        const { face } = ticketTone(colors, tone);
-        expect(face).toBe(colors.primary);
-        expect(face).not.toBe(colors.accent);
-      }
-      const spent = ticketTone(colors, 'rhyme-match', true);
-      expect(spent.face).not.toBe(colors.primary);
+      const { face, ink } = ticketTone(colors);
+      // Never the ink or the full accent, either of which outshines the face and the buttons beside it.
+      expect([colors.primary, colors.accent]).not.toContain(face);
+      expect(contrastRatio(ink, face), colors.scheme).toBeGreaterThanOrEqual(AA_NORMAL);
+      const spent = ticketTone(colors, true);
+      expect(spent.face).not.toBe(face);
       expect(spent.lip).toBeNull();
-    }
-  });
-
-  it('inks every stub so its glyph and its words can be read on it', () => {
-    for (const colors of [LIGHT, DARK]) {
-      for (const tone of ['wordle-battle', 'rhyme-match', 'stories', 'friend'] as const) {
-        const { face, ink } = ticketTone(colors, tone);
-        expect(contrastRatio(ink, face), `${colors.scheme} ${tone}`).toBeGreaterThanOrEqual(AA_NORMAL);
-      }
     }
   });
 });
@@ -68,7 +58,7 @@ describe('useChangedSinceMount', () => {
 describe('Ticket', () => {
   it('reads as what is written on it: the stub’s notches and perforation are not read out', () => {
     renderWithProviders(
-      <Ticket tone="stories" punched stub={<Text>stub</Text>}>
+      <Ticket punched stub={<Text>stub</Text>}>
         <Text>Nanê Germ</Text>
       </Ticket>,
     );

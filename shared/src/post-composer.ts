@@ -282,12 +282,12 @@ export interface FeedImage {
   height: number | null;
 }
 
-/**
- * Where to upload a picture for a post. "I made this" (on by default) adds the small Hevalo signature with the poster's
- * handle; a picture someone else made goes up without it, since the signature would claim it.
- */
-export function pictureUploadPath(ownWork: boolean): string {
-  return ownWork ? '/images/upload' : '/images/upload?ownWork=false';
+/** What a picture is for, when it is not a post's: a day is kept larger, as it fills a phone, and a face small and square. */
+export type PictureUse = 'roj' | 'face';
+
+/** Where to upload a picture. */
+export function pictureUploadPath(use?: PictureUse): string {
+  return use ? `/images/upload?use=${use}` : '/images/upload';
 }
 
 /**
@@ -318,8 +318,6 @@ export interface PostPictureDraft {
   /** the phone's file path or the browser's object URL, to show it again */
   localUri: string | null;
   altText: string;
-  /** "I made this" */
-  ownWork: boolean;
 }
 
 export const POST_DRAFT_VERSION = 1;
@@ -396,7 +394,6 @@ export function parsePostDraft(raw: unknown): PostDraft | null {
       mediaKey: strOrNull(p.mediaKey),
       localUri: strOrNull(p.localUri),
       altText: str(p.altText),
-      ownWork: p.ownWork !== false,
     }))
     .filter((p) => p.mediaKey !== null || p.localUri !== null)
     // the most anyone may post; the composer says so if this person's own limit is lower

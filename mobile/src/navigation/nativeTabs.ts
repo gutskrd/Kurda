@@ -3,7 +3,7 @@ import type { RouteProp } from '@react-navigation/native';
 import type { ReactNode } from 'react';
 import type { TabParamList } from './rootStack';
 import { TABS, type TabDef, type TabName } from './tabs';
-import { POST_ICON, TAB_ICONS, TAB_ICONS_RTL } from './tabIcons';
+import { TAB_ICONS, TAB_ICONS_RTL } from './tabIcons';
 
 /**
  * What each tab shows, whichever bar draws it (TabShell.tsx on the web, TabShell.native.tsx on a phone): the screen, given
@@ -48,14 +48,5 @@ export function nativeTabOptions(tab: TabDef, label: string, waiting: TabsWaitin
     title: label,
     tabBarIcon: ({ focused }) => ({ type: 'image', source: focused ? icons.chosen : icons.rest }),
     tabBarBadge: badge,
-  };
-}
-
-/** The "+" between the tabs: its glyph and word, and never chosen, so the page you were on stays under the composer. */
-export function postTabOptions(label: string): NativeBottomTabNavigationOptions {
-  return {
-    title: label,
-    tabBarIcon: () => ({ type: 'image', source: POST_ICON }),
-    tabBarSelectionEnabled: false,
   };
 }

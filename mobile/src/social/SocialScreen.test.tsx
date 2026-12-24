@@ -13,7 +13,7 @@ vi.mock('../net/usePullRefresh', () => import('../net/testing/pullRefresh'));
 vi.mock('../theme/Pressable', () => import('../testing/reach'));
 import { act, cleanup, fireEvent, screen, waitFor } from '@testing-library/react';
 import { Alert } from 'react-native';
-import { forgetReach, reachOf } from '../testing/reach';
+import { forgetReach } from '../testing/reach';
 import { fakeClient, ok, testAuth } from '../reports/testing/auth';
 import { renderWithProviders } from '../reports/testing/harness';
 import { patchReactNativeWeb } from '../reports/testing/rnWebPatches';
@@ -21,6 +21,7 @@ import { navigation } from '../play/testing/navigation';
 import { SocialScreen } from './SocialScreen';
 import { hideBlocked, unhideBlocked } from './blocks';
 import { watchNotices } from '../testing/notices';
+import { hostActions, type SheetAction } from '../theme/actionSheet';
 
 /* Friends: incoming requests are friendship tickets, and asking somebody you may know hands them one. */
 
@@ -49,7 +50,7 @@ function open(extra: Record<string, unknown> = {}) {
 describe('Friends', () => {
   it('shows a request coming in as who wants to be friends, and accepts it through the same route', async () => {
     const client = open();
-    expect(await screen.findByText('Rojîn wants to be friends')).toBeTruthy();
+    expect(await screen.findByText('Wants to be friends')).toBeTruthy();
     // The screen's title and the list's heading say "Friends" already.
     const before = screen.getAllByText('Friends').length;
     fireEvent.click(screen.getByRole('button', { name: 'Accept friend request from rojin' }));
@@ -60,21 +61,58 @@ describe('Friends', () => {
     await waitFor(() => expect(client.calls.some((c) => c.method === 'POST' && c.path === '/friends/requests/u3/accept')).toBe(true));
   });
 
-  // A button under a fingertip's height, reached to one up and down, inside its row.
-  it('answers a finger a little above or below a suggestion’s Add', async () => {
+  it('adds a friend without typing: your own code to show, or theirs to scan', async () => {
+    testAuth.user = { ...testAuth.user, knownAdult: true };
     open();
-    await screen.findByText('zana');
-    expect(reachOf('Add')).toEqual({ top: 6, bottom: 6, left: 0, right: 0 });
+    fireEvent.click(await screen.findByTestId('friends-code'));
+    expect(navigation.navigate).toHaveBeenCalledWith('FriendCode');
+    fireEvent.click(screen.getByTestId('friends-scan'));
+    expect(navigation.navigate).toHaveBeenCalledWith('ScanCode');
   });
 
-  it('has the bar every page has, with scanning a code and Messages at its end and what the page is for under it', async () => {
+  it('shows no code of your own to an account that cannot be sent a request', async () => {
+    testAuth.user = { ...testAuth.user, knownAdult: false };
     open();
-    expect(await screen.findByRole('heading', { name: 'Friends' })).toBeTruthy();
-    expect(screen.getByText('Find other learners, send friend requests and see who you’re learning with.')).toBeTruthy();
-    fireEvent.click(screen.getByRole('button', { name: 'Messages' }));
-    expect(navigation.popTo).toHaveBeenCalledWith('Tabs', { screen: 'Messages' });
-    fireEvent.click(screen.getByRole('button', { name: 'Scan a code' }));
-    expect(navigation.navigate).toHaveBeenCalledWith('ScanCode');
+    expect(await screen.findByTestId('friends-scan')).toBeTruthy();
+    expect(screen.queryByTestId('friends-code')).toBeNull();
+  });
+
+  it('has a friend’s name, whether they are here, and a button each to write to them and to play', async () => {
+    open({
+      'GET /friends': ok({
+        friends: [
+          { userId: 'u5', username: 'dilan', displayName: 'Dîlan', online: true },
+          { userId: 'u6', username: 'azad', displayName: 'Azad', online: false },
+        ],
+      }),
+    });
+    expect(await screen.findByText('Dîlan')).toBeTruthy();
+    expect(screen.getAllByTestId('person-online')).toHaveLength(1);
+    expect(screen.getByText('Online')).toBeTruthy();
+    expect(screen.getByText(/@azad/)).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Message Dîlan' }));
+    expect(navigation.navigate).toHaveBeenCalledWith('Chat', { userId: 'u5', username: 'dilan', displayName: 'Dîlan' });
+    expect(screen.getByRole('button', { name: 'Play with Dîlan' })).toBeTruthy();
+  });
+
+  it('ends a friendship from the menu on their row, once it is confirmed', async () => {
+    const ask = vi.spyOn(Alert, 'alert').mockImplementation(() => undefined);
+    const client = open({
+      'GET /friends': ok({ friends: [{ userId: 'u5', username: 'dilan', displayName: 'Dîlan' }] }),
+      'DELETE /friends/u5': ok(null),
+    });
+    await screen.findByText('Dîlan');
+    const actions: SheetAction[] = [];
+    const stop = hostActions((request) => actions.push(...request.actions));
+    fireEvent.click(screen.getByRole('button', { name: 'More about Dîlan' }));
+    stop();
+    expect(actions.map((a) => a.label)).toEqual(['Remove friend', 'Report', 'Block']);
+    actions[0]!.onPress();
+    expect(screen.getByText('Dîlan')).toBeTruthy();
+    act(() => ask.mock.calls[0]![2]![1]!.onPress!());
+    await waitFor(() => expect(screen.queryByText('Dîlan')).toBeNull());
+    expect(client.calls).toContainEqual({ method: 'DELETE', path: '/friends/u5', body: undefined });
+    ask.mockRestore();
   });
 
   it('declines through the same route', async () => {
@@ -136,7 +174,7 @@ describe('Friends', () => {
 
   it('reads the three lists again when pulled down', async () => {
     const client = open();
-    await screen.findByText('Rojîn wants to be friends');
+    await screen.findByText('Wants to be friends');
     const count = (path: string) => client.calls.filter((c) => c.method === 'GET' && c.path === path).length;
     const before = ['/friends', '/friends/requests', '/friends/requests/outgoing'].map(count);
     fireEvent.click(screen.getByTestId('pull-to-refresh'));
@@ -151,7 +189,7 @@ describe('Finding people', () => {
 
   it('waits for a pause in typing, and asks once for what was typed by then', async () => {
     const client = open({ 'GET /users/search?q=azad': ok({ results: [azad] }) });
-    await screen.findByText('zana');
+    await screen.findByText('Zana');
     for (const value of ['az', 'aza', 'azad']) fireEvent.change(field(), { target: { value } });
     expect(await screen.findByRole('button', { name: 'azad, open profile' })).toBeTruthy();
     expect(searches(client)).toEqual(['/users/search?q=azad']);
@@ -160,13 +198,13 @@ describe('Finding people', () => {
   it('lets go of an answer that comes back after the field was cleared', async () => {
     let answer: ((v: unknown) => void) | null = null;
     open({ 'GET /users/search?q=az': () => new Promise((go) => (answer = go)) });
-    await screen.findByText('zana');
+    await screen.findByText('Zana');
     fireEvent.change(field(), { target: { value: 'az' } });
     await waitFor(() => expect(answer).not.toBeNull());
     fireEvent.change(field(), { target: { value: '' } });
     await act(async () => answer!(ok({ results: [azad] })));
     expect(screen.queryByText('azad')).toBeNull();
-    expect(screen.getByText('zana')).toBeTruthy();
+    expect(screen.getByText('Zana')).toBeTruthy();
   });
 
   it('says when it could not search, rather than that nobody was found, and tries again', async () => {
@@ -174,7 +212,7 @@ describe('Finding people', () => {
     open({
       'GET /users/search?q=azad': () => (++calls === 1 ? { ok: false, error: { kind: 'server', message: 'unavailable', status: 503 } } : ok({ results: [azad] })),
     });
-    await screen.findByText('zana');
+    await screen.findByText('Zana');
     fireEvent.change(field(), { target: { value: 'azad' } });
     fireEvent.click(await screen.findByRole('button', { name: 'Try again' }));
     expect(screen.queryByText('No one found.')).toBeNull();

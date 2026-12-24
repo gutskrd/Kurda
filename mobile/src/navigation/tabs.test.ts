@@ -7,12 +7,12 @@ describe('tab registry', () => {
    * The order is the design, so it is asserted whole: reordering would move every tab under thumbs that learned where
    * they are.
    */
-  it('has exactly the four, in order: Home, Learn, Messages, Profile', () => {
-    expect(TABS.map((t) => t.name)).toEqual(['Home', 'Learn', 'Messages', 'Profile']);
+  it('has exactly the five, in order, with the garden in the middle', () => {
+    expect(TABS.map((t) => t.name)).toEqual(['Home', 'Learn', 'Garden', 'Messages', 'Profile']);
   });
 
-  it('draws a house, an open book, a paper plane and you', () => {
-    expect(TABS.map((t) => t.icon)).toEqual(['home', 'book', 'send', 'person']);
+  it('draws a house, an open book, a plant, a paper plane and you', () => {
+    expect(TABS.map((t) => t.icon)).toEqual(['home', 'book', 'plant', 'send', 'person']);
   });
 
   it('has unique names and paths', () => {
@@ -23,7 +23,7 @@ describe('tab registry', () => {
   /** The labels are catalogue keys, so this asserts on what a reader sees. */
   it('labels every tab in Kurmanji with correct diacritics', () => {
     const ku = TABS.map((t) => TRANSLATIONS.ku[t.labelKey]);
-    expect(ku).toEqual(['Mal', 'Fêrbûn', 'Peyam', 'Profîl']);
+    expect(ku).toEqual(['Mal', 'Fêrbûn', 'Baxçe', 'Peyam', 'Profîl']);
   });
 
   it('gives no two tabs the same label, in any language', () => {
@@ -33,16 +33,13 @@ describe('tab registry', () => {
     }
   });
 
-  /*
-   * A quarter of the bar on a 320pt phone is over 70pt: room for a glyph, its word in the longest language, and a
-   * thumb.
-   */
-  it('has four tabs, each with a solid glyph for when it is the one you are on', () => {
-    expect(TABS).toHaveLength(4);
+  /* A fifth of the bar on a 320pt phone is over 55pt: room for a glyph and a thumb, and five is the most a system bar shows. */
+  it('has five tabs, each with a solid glyph for when it is the one you are on', () => {
+    expect(TABS).toHaveLength(5);
     for (const tab of TABS) expect(tab.activeIcon).toBeTruthy();
   });
 
-  /* A tab’s word has a quarter of the bar and one line: fourteen letters fit once the words shrink together to fit. */
+  /* A tab’s word has a fifth of the bar and one line: fourteen letters fit once the words shrink together to fit. */
   it('names every tab in a word short enough to sit under its icon, in every language', () => {
     for (const locale of LOCALES) {
       for (const tab of TABS) expect(TRANSLATIONS[locale][tab.labelKey].length, `${locale} ${tab.name}`).toBeLessThanOrEqual(14);
@@ -50,7 +47,7 @@ describe('tab registry', () => {
   });
 
   it('maps every tab to a deep-link path (hevalo://<path>)', () => {
-    expect(linkingScreens()).toEqual({ Home: 'home', Learn: 'learn', Messages: 'messages', Profile: 'profile' });
+    expect(linkingScreens()).toEqual({ Home: 'home', Learn: 'learn', Garden: 'garden', Messages: 'messages', Profile: 'profile' });
   });
 });
 
@@ -68,6 +65,13 @@ describe('old addresses', () => {
     expect(legacyTabPath(`/ADD/${id.toUpperCase()}`)).toBe(`/app/users/${id}`);
     // Anything but a person's id there is left for the app to not find.
     expect(legacyTabPath('/add/someone')).toBe('/add/someone');
+  });
+
+  it('opens the garden’s tab for the website’s garden and the tree it took the place of', () => {
+    expect(legacyTabPath('app/garden')).toBe('garden');
+    expect(legacyTabPath('/app/tree?from=push')).toBe('/garden?from=push');
+    // A friend's garden keeps its own page.
+    expect(legacyTabPath('app/gardens/f1')).toBe('app/gardens/f1');
   });
 
   it('opens Messages for the old Inbox', () => {

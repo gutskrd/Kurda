@@ -155,6 +155,7 @@ export function ChatScreen({
   const name = displayName?.trim() || other?.displayName?.trim() || username || messages.find((m) => m.senderId === userId)?.username || '';
   // The gift picker's one friend, the same array until the friend changes.
   const giftFriends = useMemo(() => [{ userId, name }], [userId, name]);
+  const withWhom = useMemo(() => ({ id: userId, name }), [userId, name]);
   // The messages sent from here that the server has not answered for yet.
   const { outgoing, begin, settle, keyOf, hold, resend, discard } = useOutgoing();
   // The thread as it is read, oldest first, with what is still on its way, or did not go, after what the server has.
@@ -344,10 +345,10 @@ export function ChatScreen({
   const personActions = useMemo<SheetAction[]>(
     () => [
       { label: t('chat.viewProfile'), symbol: 'person.crop.circle', onPress: () => navigation.navigate('UserProfile', { userId }) },
-      { label: t('report.title.named', { name }), symbol: 'exclamationmark.bubble', onPress: () => setReportingPerson(true) },
+      { label: t('report.title.named', { name }), symbol: 'flag', onPress: () => setReportingPerson(true) },
       {
         label: t('report.done.block', { name }),
-        symbol: 'hand.raised',
+        symbol: 'nosign',
         destructive: true,
         onPress: () =>
           Alert.alert(t('moderation.blockWhoTitle', { name }), t('moderation.blockNote'), [
@@ -493,6 +494,7 @@ export function ChatScreen({
                           mine={mine}
                           place={places.get(item.id) ?? LONE}
                           senderName={mine ? item.username || name : name}
+                          other={withWhom}
                           receipt={mine && item.id === receiptOn ? t(item.readAt ? 'chat.receipt.read' : item.deliveredAt ? 'chat.receipt.delivered' : 'chat.receipt.sent') : null}
                           onOpenGift={startUnwrap}
                           // The controls inside a message (a gift, an invite link) report it too.

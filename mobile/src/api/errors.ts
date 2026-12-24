@@ -99,6 +99,10 @@ export const CODE_COPY: Record<string, TranslationKey> = {
   GROUP_FRIENDS_ONLY: 'error.code.groupFriendsOnly',
   // A phone number, address, link or handle in a private chat with someone under 18 in it.
   CHAT_CONTACT: 'error.code.chatContact',
+  // The same in the words on a day's picture, or in a memory's name.
+  ROJ_CONTACT: 'roj.contact',
+  // A day that ran out, was deleted or was never this reader's to see.
+  ROJ_NOT_FOUND: 'roj.over',
   // A copy of one's data, while there is nowhere private to keep it.
   EXPORT_NOT_AVAILABLE: 'error.code.exportNotAvailable',
   // Hevalo offline for a while: the screen over the app says the rest (maintenance/).
