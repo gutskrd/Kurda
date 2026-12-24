@@ -30,6 +30,7 @@ interface Ask {
 export function usePaperScroll(): {
   scroll: {
     ref: React.RefObject<ScrollView | null>;
+    innerViewRef: React.RefObject<View>;
     scrollEnabled: boolean;
     scrollEventThrottle: number;
     onScroll: (e: NativeSyntheticEvent<NativeScrollEvent>) => void;
@@ -39,6 +40,7 @@ export function usePaperScroll(): {
   host: PaperHost;
 } {
   const ref = useRef<ScrollView | null>(null);
+  const content = useRef<View>(null!);
   const [locked, setLocked] = useState(false);
   // Scroll offset, visible height and content height, tracked as they change.
   const at = useRef({ y: 0, seen: 0, content: 0 });
@@ -51,21 +53,21 @@ export function usePaperScroll(): {
       at.current.y = to;
       ref.current?.scrollTo({ y: to, animated: false });
     };
-    /** Scrolls just enough to bring `ask` into sight. */
+    /**
+     * Scrolls just enough to bring `ask` into sight. Measured on the page's content, whose places stay the same however
+     * far it is scrolled: what the screen shows lags a scroll, so asked twice in a moment it would go twice as far.
+     */
     const show = (ask: Ask): void => {
-      const page = ref.current as unknown as View | null;
-      if (!page || typeof ask.view.measureInWindow !== 'function' || typeof page.measureInWindow !== 'function') return;
-      page.measureInWindow((_px, pageTop, _pw, pageHeight) => {
-        ask.view.measureInWindow((_x, top, _w, height) => {
-          if (!pageHeight || !height) return;
-          const room = ask.room ?? ROOM;
-          const from = ask.tail !== undefined ? top + Math.max(0, height - ask.tail) : top;
-          const to = top + height + room;
-          const bottom = pageTop + pageHeight;
-          // Far enough down for its foot to show, never so far its head goes above the top.
-          if (to > bottom) scrollTo(at.current.y + Math.min(to - bottom, Math.max(0, from - pageTop)));
-          else if (from < pageTop) scrollTo(at.current.y - (pageTop - from) - room);
-        });
+      if (!content.current || typeof ask.view.measureLayout !== 'function') return;
+      ask.view.measureLayout(content.current, (_x, top, _w, height) => {
+        const { y, seen } = at.current;
+        if (!seen || !height) return;
+        const room = ask.room ?? ROOM;
+        const from = ask.tail !== undefined ? top + Math.max(0, height - ask.tail) : top;
+        const to = top + height + room;
+        // Far enough down for its foot to show, never so far its head goes above the top.
+        if (to > y + seen) scrollTo(Math.min(to - seen, Math.max(y, from)));
+        else if (from < y) scrollTo(from - room);
       });
     };
     const paperHost: PaperHost = {
@@ -88,6 +90,7 @@ export function usePaperScroll(): {
   return {
     scroll: {
       ref,
+      innerViewRef: content,
       scrollEnabled: !locked,
       scrollEventThrottle: 32,
       onScroll: (e) => {
