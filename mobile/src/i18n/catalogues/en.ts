@@ -5730,4 +5730,11 @@ export const en: Catalog = {
   'roj.face.delete': 'Delete this {emoji} photo?',
   'roj.face.from': '{name}’s reaction',
   'memories.newShort': 'New',
+  'dayWord.mine': 'My words',
+  'dayWord.open': 'Open the window',
+  'dayWord.find': 'Find it',
+  'dayWord.found': 'Found',
+  'dayWord.foundBy': '{name} found it',
+  'dayWord.which': 'Which one is it?',
+  'dayWord.daily': 'One new word every day',
 };

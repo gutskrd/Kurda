@@ -5753,7 +5753,14 @@ export type TranslationKey =
   | 'roj.face.takeOff'
   | 'roj.face.delete'
   | 'roj.face.from'
-  | 'memories.newShort';
+  | 'memories.newShort'
+  | 'dayWord.mine'
+  | 'dayWord.open'
+  | 'dayWord.find'
+  | 'dayWord.found'
+  | 'dayWord.foundBy'
+  | 'dayWord.which'
+  | 'dayWord.daily';
 
 /** One language's strings, every key required, so a missing one is a type error in that language's file. */
 export type Catalog = Record<TranslationKey, string>;

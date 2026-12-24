@@ -5738,4 +5738,11 @@ export const fr: Catalog = {
   'roj.face.delete': 'Supprimer cette photo {emoji} ?',
   'roj.face.from': 'Réaction de {name}',
   'memories.newShort': 'Nouveau',
+  'dayWord.mine': 'Mes mots',
+  'dayWord.open': 'Ouvre la fenêtre',
+  'dayWord.find': 'Trouve-le',
+  'dayWord.found': 'Trouvé',
+  'dayWord.foundBy': '{name} l’a trouvé',
+  'dayWord.which': 'Lequel est-ce ?',
+  'dayWord.daily': 'Chaque jour, un nouveau mot',
 };

@@ -10,6 +10,7 @@ import { decorative, reachRoom } from '../a11y/a11y';
 import { useReducedMotion } from '../a11y/useReducedMotion';
 import { useScreenAwake } from '../a11y/useMotionAlive';
 import { useScreenReader } from '../a11y/useScreenReader';
+import { useDayWordVoice } from '../dayword/sound';
 import { useI18n } from '../i18n/I18nContext';
 import { useDirection } from '../reports/direction';
 import { DRAG_SLOP, duration } from '../theme/motion';
@@ -24,7 +25,6 @@ import { useRojClock } from './clock';
 import { RojGroundArt, RojOver, RojStill } from './RojPicture';
 import { RojShots } from './RojShots';
 import { stageFor, stepped, tapStep, type Place, type Stage } from './stage';
-import { useWordSound } from './wordSound';
 
 /**
  * A day played full screen: one Roj after another, each with its bar filling along the top. A tap goes on, a tap where
@@ -231,7 +231,8 @@ function Playing({ item, stage, failed, onReady }: { item: RojItem; stage: Stage
   const { t } = useI18n();
   const [swapped, setSwapped] = useState(false);
   const [here, setHere] = useState(item.kind === 'words');
-  const say = useWordSound(item.layers.word?.id ?? null);
+  const voice = useDayWordVoice();
+  const say = item.layers.word ? voice.say(item.layers.word.id) : undefined;
   const scale = stage.width / ROJ_W;
   return (
     <>

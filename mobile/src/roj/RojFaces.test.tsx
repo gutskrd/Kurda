@@ -15,7 +15,7 @@ vi.mock('expo-camera', () => ({
 }));
 vi.mock('../../modules/hevalo-lens', async () => (await import('../camera/testing/lens')).lensModule);
 vi.mock('../legal/pictureCheck', () => ({ pictureCheckAllowed: () => true, allowsPictureCheck: async () => true }));
-vi.mock('./wordSound', () => ({ useWordSound: () => undefined }));
+vi.mock('../dayword/sound', () => ({ useDayWordVoice: () => ({ say: () => undefined, speaking: () => false }) }));
 const clock = vi.hoisted(() => ({ running: false }));
 vi.mock('./clock', async () => {
   const { Animated } = await import('react-native');

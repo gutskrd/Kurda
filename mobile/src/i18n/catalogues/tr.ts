@@ -5731,4 +5731,11 @@ export const tr: Catalog = {
   'roj.face.delete': 'Bu {emoji} fotoğrafı silinsin mi?',
   'roj.face.from': '{name}: tepkisi',
   'memories.newShort': 'Yeni',
+  'dayWord.mine': 'Kelimelerim',
+  'dayWord.open': 'Pencereyi aç',
+  'dayWord.find': 'Onu bul',
+  'dayWord.found': 'Bulundu',
+  'dayWord.foundBy': '{name} onu buldu',
+  'dayWord.which': 'Hangisi?',
+  'dayWord.daily': 'Her gün yeni bir kelime',
 };

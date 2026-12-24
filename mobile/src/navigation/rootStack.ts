@@ -1,7 +1,7 @@
 import type { CompositeNavigationProp, NavigatorScreenParams } from '@react-navigation/native';
 import type { BottomTabNavigationProp } from '@react-navigation/bottom-tabs';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
-import type { AlphabetScript, GameDialect, PlusFrom, PlusPlanId, PracticeMode, ProverbRoundMode } from '@kurda/shared';
+import type { AlphabetScript, DayWordId, GameDialect, PlusFrom, PlusPlanId, PracticeMode, ProverbRoundMode } from '@kurda/shared';
 import type { LearnView, MessagesView } from './tabs';
 import type { SettingsPageKey } from '../settings/SettingsPageScreen';
 import type { WhatsNewPrompt } from '../composer/whatsNew';
@@ -92,7 +92,7 @@ export type RootStackParamList = {
    * Making one for your day (roj/RojMakeScreen): the camera, unless `with` says to start from a picture or words;
    * `made` opens one again that could not be shared as it was.
    */
-  RojMake: { with?: 'photos' | 'words'; made?: Made } | undefined;
+  RojMake: { with?: 'photos' | 'words'; word?: DayWordId; made?: Made } | undefined;
   /** Choosing which of your days become a memory on your profile, or join the one named (roj/MemoryMakeScreen). */
   MemoryMake: { memoryId?: string } | undefined;
   /** The friend requests waiting on you, opened from the row at the top of Messages. */
@@ -203,6 +203,8 @@ export type RootStackParamList = {
   Alphabet: { script?: AlphabetScript } | undefined;
   /** Words to know (colours, numbers, days, months), from Learn's tools and the alphabet's last card. */
   Words: undefined;
+  /** Every day's word met so far, each in its window (dayword/MyWordsScreen). */
+  MyWords: undefined;
   /** Today's quests and any chest waiting (quests/QuestsScreen); `chest` opens the waiting chests at once, from Home's day. */
   Quests: { chest?: boolean } | undefined;
   /** The learner's garden by name: the Garden tab (navigation/returnTo.ts `TABS_BY_NAME`), and a page of its own on a child's profile. */

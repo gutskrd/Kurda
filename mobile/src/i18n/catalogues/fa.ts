@@ -5726,4 +5726,11 @@ export const fa: Catalog = {
   'roj.face.delete': 'این عکس {emoji} حذف شود؟',
   'roj.face.from': 'واکنش {name}',
   'memories.newShort': 'جدید',
+  'dayWord.mine': 'واژه‌های من',
+  'dayWord.open': 'پنجره را باز کنید',
+  'dayWord.find': 'پیدایش کنید',
+  'dayWord.found': 'پیدا شد',
+  'dayWord.foundBy': '{name} پیدایش کرد',
+  'dayWord.which': 'کدام است؟',
+  'dayWord.daily': 'هر روز یک واژهٔ تازه',
 };

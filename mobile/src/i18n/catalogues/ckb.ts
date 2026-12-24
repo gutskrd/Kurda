@@ -5744,4 +5744,11 @@ export const ckb: Catalog = {
   'roj.face.delete': 'ئەم وێنەیەی {emoji} دەسڕیتەوە؟',
   'roj.face.from': 'کاردانەوەی {name}',
   'memories.newShort': 'نوێ',
+  'dayWord.mine': 'وشەکانم',
+  'dayWord.open': 'پەنجەرەکە بکەرەوە',
+  'dayWord.find': 'بیدۆزەرەوە',
+  'dayWord.found': 'دۆزرایەوە',
+  'dayWord.foundBy': '{name} دۆزییەوە',
+  'dayWord.which': 'کامەیانە؟',
+  'dayWord.daily': 'هەموو ڕۆژێک وشەیەکی نوێ',
 };

@@ -3,7 +3,7 @@ import { AccessibilityInfo, StyleSheet, View, useWindowDimensions } from 'react-
 import { StatusBar } from 'expo-status-bar';
 import { useNavigation, usePreventRemove, type NavigationAction } from '@react-navigation/native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { SUN_RAYS, type RojCorner, type RojGround } from '@kurda/shared';
+import { SUN_RAYS, type DayWordId, type RojCorner, type RojGround } from '@kurda/shared';
 import { useAuth } from '../auth/AuthContext';
 import { typeOf, type PickedPicture } from '../composer/picked';
 import { pickFromLibrary } from '../composer/useComposerPictures';
@@ -21,7 +21,7 @@ import { MediaGlassButton, ON_MEDIA } from '../theme/MediaGlass';
 import { ReachReset } from '../theme/Pressable';
 import { Text } from '../theme/Text';
 import { layout, radii, spacing, typography } from '../theme/tokens';
-import { clearOf, groundFor, layersOf, type Thing } from './make';
+import { clearOf, groundFor, layersOf, withWord, type Thing } from './make';
 import { RojCamera, type RojWay } from './RojCamera';
 import { RojEdit } from './RojEdit';
 import { RojFace } from './RojFace';
@@ -52,6 +52,8 @@ interface Shots {
 
 interface Props {
   start?: 'photos' | 'words';
+  /** The day's word already laid on, for someone who went looking for it. */
+  word?: DayWordId;
   /** One that could not be shared, opened again as it was. */
   made?: Made;
   onExit: () => void;
@@ -123,7 +125,7 @@ function Told({ children, onExit }: { children: React.ReactNode; onExit: () => v
   );
 }
 
-function Maker({ start, made, onExit }: Props): React.JSX.Element {
+function Maker({ start, word: looking, made, onExit }: Props): React.JSX.Element {
   const navigation = useNavigation<RootNavigation>();
   const sender = useSender();
   const { t } = useI18n();
@@ -142,7 +144,7 @@ function Maker({ start, made, onExit }: Props): React.JSX.Element {
   const [swapped, setSwapped] = useState(made?.swapped ?? false);
   const [corner, setCorner] = useState<RojCorner>(made?.corner ?? 'top-left');
   const [ground, setGround] = useState<RojGround>(() => made?.ground ?? groundFor(new Date().getHours()));
-  const [things, setThings] = useState<readonly Thing[]>(made?.things ?? []);
+  const [things, setThings] = useState<readonly Thing[]>(() => made?.things ?? (looking ? withWord([], looking, 'top-left') : []));
   const [writing, setWriting] = useState(false);
   const [said, setSaid] = useState<string | null>(null);
   const [asking, setAsking] = useState(false);
@@ -204,7 +206,7 @@ function Maker({ start, made, onExit }: Props): React.JSX.Element {
   }, [start, library]);
 
   // Leaving: anything made is asked about first, whichever way out was taken; the screen's own way out is let through.
-  const begun = shots !== null || things.length > 0;
+  const begun = shots !== null || things.some((thing) => thing.kind !== 'word' || thing.at.id !== looking);
   const leaving = useRef(false);
   const [headed, setHeaded] = useState<NavigationAction | null>(null);
   usePreventRemove(begun, ({ data }) => {

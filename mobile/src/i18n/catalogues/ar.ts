@@ -5726,4 +5726,11 @@ export const ar: Catalog = {
   'roj.face.delete': 'هل تحذف صورة {emoji} هذه؟',
   'roj.face.from': 'تفاعل {name}',
   'memories.newShort': 'جديدة',
+  'dayWord.mine': 'كلماتي',
+  'dayWord.open': 'افتح النافذة',
+  'dayWord.find': 'ابحث عنه',
+  'dayWord.found': 'وجدته',
+  'dayWord.foundBy': 'وجده {name}',
+  'dayWord.which': 'أيّها هو؟',
+  'dayWord.daily': 'كل يوم كلمة جديدة',
 };

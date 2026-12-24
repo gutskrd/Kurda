@@ -5737,4 +5737,11 @@ export const ku: Catalog = {
   'roj.face.delete': 'Vî wêneyê {emoji} jê bibî?',
   'roj.face.from': 'Berteka {name}',
   'memories.newShort': 'Nû',
+  'dayWord.mine': 'Peyvên min',
+  'dayWord.open': 'Pencereyê veke',
+  'dayWord.find': 'Wê bibîne',
+  'dayWord.found': 'Hat dîtin',
+  'dayWord.foundBy': '{name} ew dît',
+  'dayWord.which': 'Kîjan e?',
+  'dayWord.daily': 'Her roj peyveke nû',
 };
