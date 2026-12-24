@@ -69,6 +69,7 @@ export type ActName =
   | 'preen'
   | 'tuck'
   | 'chew'
+  | 'browse'
   | 'hiccup'
   | 'offer';
 
@@ -497,6 +498,62 @@ export const ACTS: Readonly<Record<ActName, Act>> = {
       [0.56, 0.68, 'mbp'],
     ],
     eyes: [[0.2, 0.7, 'happy'], ...blinkAt(0.84, 1600)],
+  },
+  /**
+   * One bite of an apple as the app opens (the phone's launch/orchard.ts brings his head in to these beats): eyes wide at
+   * it, a bite, a happy chew, then a grin and a wink.
+   */
+  browse: {
+    ms: 2060,
+    tilt: [
+      [0, 0],
+      [0.403, 0],
+      [0.451, 2.5],
+      [0.51, -1.5],
+      [0.568, 1.5],
+      [0.631, 0],
+      [0.689, 0],
+      [0.767, -3],
+      [0.864, -3],
+      [1, 0],
+    ],
+    earLeft: [
+      [0, 0],
+      [0.039, -11],
+      [0.092, 4],
+      [0.146, 0],
+      [0.359, 0],
+      [0.403, -8],
+      [0.456, 3],
+      [0.515, 0],
+      [1, 0],
+    ],
+    earRight: [
+      [0, 0],
+      [0.039, 11],
+      [0.092, -4],
+      [0.146, 0],
+      [0.359, 0],
+      [0.403, 8],
+      [0.456, -3],
+      [0.515, 0],
+      [1, 0],
+    ],
+    mouth: [
+      [0.209, 0.233, 'e'],
+      [0.233, 0.352, 'a'],
+      [0.352, 0.417, 'mbp'],
+      [0.417, 0.454, 'e'],
+      [0.454, 0.515, 'mbp'],
+      [0.515, 0.549, 'e'],
+      [0.549, 0.631, 'mbp'],
+      [0.631, 1, 'grin'],
+    ],
+    eyes: [
+      [0.015, 0.33, 'wide'],
+      [0.354, 0.631, 'happy'],
+      [0.752, 0.845, 'wink'],
+    ],
   },
   /** A hiccup: a little jump the whole body makes, ears and eyes startled, the mouth an O. */
   hiccup: {
