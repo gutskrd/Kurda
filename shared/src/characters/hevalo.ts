@@ -449,6 +449,11 @@ export const HEVALO_SILHOUETTE: { head: string; ears: readonly [string, string] 
   ears: [curve(EAR), curve(mirror(EAR, AXIS))],
 };
 
+const moved = (k: readonly Knot[], dx: number, dy: number): Knot[] => k.map(([x, y, r]) => [x + dx, y + dy, r] as Knot);
+
+/** The light inside each ear, as `ear` paints it, for a small drawing of him that listens (art/kurdish-signs.ts). */
+export const HEVALO_EARS_IN: readonly [string, string] = [curve(moved(EAR_IN, -3, 3)), curve(moved(mirror(EAR_IN, AXIS), 5, 3))];
+
 /** Light freckles on each cheek, as on the icon. */
 const FRECKLES: readonly (readonly [number, number, number, number, number])[] = [
   [130.4, 345, 7.4, 5.4, -28],
@@ -520,7 +525,6 @@ const EAR_LIGHT = { cx: 1.2 + 0.6 * 507.6, cy: 106.6 + 0.5 * 133.4, rx: 0.62 * 5
 /** One ear with its inner light and the tuft at its foot; the light lies a little lower and further out on the right. */
 function ear(p: string, side: 'left' | 'right'): string {
   const id = (name: string): string => `${p}${name}`;
-  const moved = (k: readonly Knot[], dx: number, dy: number): Knot[] => k.map(([x, y, r]) => [x + dx, y + dy, r] as Knot);
   const left = side === 'left';
   const outline = left ? EAR : mirror(EAR, AXIS);
   const inside = left ? moved(EAR_IN, -3, 3) : moved(mirror(EAR_IN, AXIS), 5, 3);

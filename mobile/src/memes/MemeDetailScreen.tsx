@@ -20,6 +20,7 @@ import { ScreenHeader } from '../navigation/ScreenHeader';
 import { ReportSheet, type ReportTarget } from '../reports/ReportSheet';
 import { CommentComposer, CommentList, CommentsSkeleton } from '../comments/CommentList';
 import { useCommentThread } from '../comments/useCommentThread';
+import { askFirst } from '../comments/askFirst';
 import { FeedCard } from '../feed/FeedCard';
 import { getEngagement } from '../feed/api';
 import type { FeedItem, PostEngagement } from '../feed/types';
@@ -80,7 +81,7 @@ export function MemeDetailScreen({ postId, onExit }: { postId: string; onExit: (
 
   const submit = useCallback(async () => {
     const body = draft.trim();
-    if (!body) return;
+    if (!body || !(await askFirst(body, t))) return;
     setDraft('');
     const sent = await thread.send({ body }, async (parentId) => {
       const res = await addComment(client, postId, body, parentId);

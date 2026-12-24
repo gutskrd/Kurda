@@ -1,26 +1,33 @@
 /**
  * Roj on the server: sharing one, the tray of a person's own day and their friends', who opened it and how they
- * reacted (faces.ts), and the days they can still keep. A Roj is friends-only, and who sees which is decided by access.ts alone.
+ * reacted (faces.ts), and the days they can still keep. A Roj is for friends unless its owner shared it with everyone, and who
+ * sees which is decided by access.ts alone. The tray holds friends' days only; anyone else's is opened from their face.
  * Nobody is told of a new one, a look or a reaction; their owner finds them on the Roj itself.
  */
 import { randomUUID } from 'node:crypto';
 import type pg from 'pg';
 import {
+  ROJ_ANSWERS,
+  ROJ_AUDIENCES,
   ROJ_GROUNDS,
   ROJ_HOURS,
   ROJ_KEEP_DAYS,
   ROJ_PER_DAY_MAX,
   checkRojLayers,
   orderDays,
+  ROJ_WHO,
   rojWords,
+  settledRojWho,
   type NewRoj,
   type NewRojCard,
   type RojDay,
+  type RojDayAnswer,
   type RojItem,
   type RojKept,
   type RojLayers,
   type RojSeenBy,
   type RojTray,
+  type RojWho,
 } from '@kurda/shared';
 import type { PublicUrl } from '../cosmetics/access.js';
 import { atKey } from '../feed/wallSql.js';
@@ -30,6 +37,9 @@ import type { MediaStorage } from '../media/storage.js';
 import { attachPostContext, type PictureReviewService } from '../moderation/pictures-service.js';
 import { assertUnrestricted } from '../moderation/restrictions.js';
 import { inTransaction } from '../moderation/tx.js';
+import { assertParentalAllowed } from '../parental/supervision.js';
+import { AppError } from '../plugins/errors.js';
+import { isKnownAdultAccount } from '../users/age.js';
 import { invalidRoj, liveSql, namedToSql, openToSql, reactedJoinSql, rojGone, rojOwnerMinorSql, sharesWithSql, shownSql, takenDownSql } from './access.js';
 import { makeRojCard, type GardenLook } from './cards.js';
 import { dropFaces, nowFacesOn } from './faces.js';
@@ -67,6 +77,19 @@ export function checkNewRoj(input: { kind: NewRoj['kind']; pictureKey?: string; 
   const layers = checkRojLayers(input.layers, kind);
   if (!layers.ok) throw invalidRoj(layers.problem);
   return { keys, ground: ground ?? null, layers: layers.value };
+}
+
+/** Who a new Roj, or one its owner thought again about, is for; 403 where somebody not known to be an adult asks for everyone. */
+async function whoFor(pool: pg.Pool, userId: string, who: RojWho): Promise<RojWho> {
+  if (who.audience === 'everyone' && !(await isKnownAdultAccount(pool, userId))) {
+    throw new AppError('ROJ_FRIENDS_ONLY', 403, 'only an adult shares a day with everyone');
+  }
+  return settledRojWho(who, true);
+}
+
+/** Whether `to` lets anyone see it or answer it who could not before. */
+function opensRoj(from: RojWho, to: RojWho): boolean {
+  return ROJ_AUDIENCES.indexOf(to.audience) > ROJ_AUDIENCES.indexOf(from.audience) || ROJ_ANSWERS.indexOf(to.answers) < ROJ_ANSWERS.indexOf(from.answers);
 }
 
 export class RojService {
@@ -117,12 +140,47 @@ export class RojService {
     return { own, friends: orderDays([...days.values()]) };
   }
 
+  /** One person's day as the reader may see it: a friend's, or what somebody else shared with everyone. */
+  async dayOf(userId: string, authorId: string, publicUrl: PublicUrl): Promise<RojDayAnswer> {
+    const res = await this.pool.query<ItemRow & PersonRow>(
+      `SELECT ${itemColumnsSql('$1::uuid')}, u.username, u.display_name, u.profile_photo_key, u.selected_avatar_key
+         FROM roj_items r JOIN users u ON u.id = r.author_id
+         ${itemJoinsSql('$1::uuid')}
+        WHERE r.author_id = $2::uuid AND r.author_id <> $1::uuid AND ${liveSql('r')} AND ${openToSql('r', '$1::uuid')}
+        ORDER BY r.created_at, r.id`,
+      [userId, authorId],
+    );
+    const first = res.rows[0];
+    if (!first) return { day: null };
+    return { day: { user: toPerson(authorId, first, publicUrl), items: await toItems(res.rows, userId, this.links(publicUrl)) } };
+  }
+
+  /** The owner thinks again about who one is for. Those it no longer reaches are shown it no more; a reaction already there stays. */
+  async setWho(userId: string, id: string, who: RojWho): Promise<RojWho> {
+    const to = await whoFor(this.pool, userId, who);
+    return inTransaction(this.pool, async (client) => {
+      const mine = await client.query<RojWho>(
+        `SELECT r.audience, r.answers FROM roj_items r WHERE r.id = $1 AND r.author_id = $2 AND NOT ${takenDownSql('r')} FOR UPDATE`,
+        [id, userId],
+      );
+      if (!mine.rows[0]) throw rojGone();
+      // letting more people in is sharing it, so what holds for that holds here; letting fewer in never waits on anything
+      if (opensRoj(mine.rows[0], to)) {
+        await assertUnrestricted(client, userId, 'post');
+        await assertParentalAllowed(client, userId, 'posts');
+      }
+      await client.query(`UPDATE roj_items SET audience = $2, answers = $3, updated_at = now() WHERE id = $1`, [id, to.audience, to.answers]);
+      return to;
+    });
+  }
+
   /**
    * Shares one. Everything that can refuse it comes before anything is counted or claimed, the pictures are claimed in
    * the transaction that adds it, and the day's count is kept apart from the rows, so deleting one makes no room.
    */
-  async create(userId: string, input: Parameters<typeof checkNewRoj>[0], publicUrl: PublicUrl): Promise<RojItem> {
+  async create(userId: string, input: Parameters<typeof checkNewRoj>[0] & { who?: RojWho }, publicUrl: PublicUrl): Promise<RojItem> {
     const { keys, ground, layers } = checkNewRoj(input);
+    const who = await whoFor(this.pool, userId, input.who ?? ROJ_WHO);
     const card = input.card ? await makeRojCard(this.pool, userId, input.card, this.deps.garden) : null;
     // a media restriction also covers a picture uploaded before it
     if (keys.length > 0) await assertUnrestricted(this.pool, userId, 'media');
@@ -145,9 +203,12 @@ export class RojService {
       if (!claim.ok) throw pictureRefused(claim.code);
       const held = claim.pictures.filter((p) => p.held).map((p) => p.key);
       await client.query(
-        `INSERT INTO roj_items (id, author_id, kind, picture_key, face_key, ground, card, layers, status, expires_at)
-         VALUES ($1, $2, $3, $4, $5, $6, $7::jsonb, $8::jsonb, $9, now() + make_interval(hours => $10::int))`,
-        [id, userId, input.kind, keys[0] ?? null, keys[1] ?? null, ground, card && JSON.stringify(card), JSON.stringify(layers), held.length > 0 ? 'held' : 'published', ROJ_HOURS],
+        `INSERT INTO roj_items (id, author_id, kind, picture_key, face_key, ground, card, layers, status, audience, answers, expires_at)
+         VALUES ($1, $2, $3, $4, $5, $6, $7::jsonb, $8::jsonb, $9, $10, $11, now() + make_interval(hours => $12::int))`,
+        [
+          id, userId, input.kind, keys[0] ?? null, keys[1] ?? null, ground, card && JSON.stringify(card), JSON.stringify(layers),
+          held.length > 0 ? 'held' : 'published', who.audience, who.answers, ROJ_HOURS,
+        ],
       );
       await attachPostContext(client, held, words || null, id);
       const made = await client.query<ItemRow>(

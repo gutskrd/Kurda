@@ -55,6 +55,7 @@ const NEEDS_NO_GUARD: Record<string, string> = {
   'DELETE /images/:id': 'deleting one’s own post',
   'DELETE /images/:id/reaction': 'taking a reaction back',
   'DELETE /roj/:id': 'deleting one’s own Roj',
+  'PATCH /roj/:id': 'closing one’s own day to others is never refused; opening it up is asked about in roj/service.ts `setWho`',
   'DELETE /roj/memories/:id': 'forgetting one’s own memory',
   'DELETE /roj/faces/:id': 'deleting one’s own face',
   'DELETE /roj/:id/reactions/:userId': 'taking a friend’s reaction off one’s own Roj',

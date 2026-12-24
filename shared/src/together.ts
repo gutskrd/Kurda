@@ -5,6 +5,7 @@
  * friends or within a family, and a circle with a child in it stays inside that child's family. The server counts and
  * pays; these are the rules and shapes both apps read.
  */
+import type { TogetherWork } from './circle-works.js';
 import { weekStart } from './leagues.js';
 
 /** The fewest and most people a circle holds, its starter included. */
@@ -118,6 +119,8 @@ export interface TogetherCircle {
   goal: TogetherGoal;
   /** last week's goal while its gems still wait for this learner, else null */
   last: TogetherGoal | null;
+  /** what the circle builds together, once two are in it; missing from an older server */
+  work?: TogetherWork | null;
   /** this learner was asked to join and has not answered */
   asked: boolean;
   /** who asked them, when they were asked */

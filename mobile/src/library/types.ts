@@ -1,6 +1,6 @@
 /** Community library (stories and poems): types and native-free helpers. */
 
-import type { LetterDecor, PostMediaView, PostPollView, PostQuoteView, ReplyRule } from '@kurda/shared';
+import type { LetterDecor, PostMediaView, PostPollView, PostQuoteView, ReplyRule, RojSign } from '@kurda/shared';
 import type { Translate } from '../api/errors';
 import type { CommentAuthor } from '../comments/thread';
 
@@ -21,6 +21,8 @@ export interface LibraryPost {
   audioUrl: string | null;
   language: string;
   status: 'draft' | 'published' | 'removed';
+  /** Its author is new and this is the first thing they share; never said to the author. */
+  firstPost?: true;
   viewCount: number;
   commentCount: number;
   createdAt: string;
@@ -32,7 +34,7 @@ export interface LibraryPost {
   /** "Source / credit", shown under the post. */
   sourceCredit?: string | null;
   /** Who wrote it: a face and a name, as the wall shows them; an older API leaves it out. */
-  author?: { id: string; username: string; displayName?: string | null; avatarUrl: string | null; unavailable?: true } | null;
+  author?: { id: string; username: string; displayName?: string | null; avatarUrl: string | null; unavailable?: true; day?: RojSign } | null;
   /** Your own post while its pictures wait for a person: nobody else sees it until then. */
   review?: 'held';
   /** The paper, face and drawing it is written on; null when plain, and absent from an older API. */

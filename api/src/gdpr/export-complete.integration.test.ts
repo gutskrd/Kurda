@@ -43,7 +43,7 @@ describe.skipIf(!DATABASE_URL)('the data export, complete (integration)', () => 
     blockedByMe = await makeLearner(pool, `exblocked_${suffix}`);
     blocksMe = await makeLearner(pool, `exblocker_${suffix}`);
     await pool.query(
-      `UPDATE users SET display_name = 'Rojda', profile_photo_key = 'profile/me.webp', consent_version = 'v3', consented_at = now(), analytics_consent = true WHERE id = $1`,
+      `UPDATE users SET display_name = 'Rojda', profile_photo_key = 'profile/me.webp', consent_version = 'v3', consented_at = now(), analytics_consent = true, kurdish_sign = 'hear' WHERE id = $1`,
       [me.id],
     );
     await pool.query(`UPDATE users SET display_name = 'Heval' WHERE id = $1`, [friend.id]);
@@ -132,6 +132,7 @@ describe.skipIf(!DATABASE_URL)('the data export, complete (integration)', () => 
   it('holds the profile’s country, photo, visibility and consent', () => {
     expect(field('user')).toMatchObject({
       country: 'NL',
+      kurdish_sign: 'hear',
       profile_visibility: 'friends',
       profile_photo_url: 'https://cdn.test/profile/me.webp',
       consent_version: 'v3',

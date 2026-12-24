@@ -3,21 +3,23 @@ import { StyleSheet, View } from 'react-native';
 import { Text } from '../theme/Text';
 import {
   GOAL_OPTIONS,
+  KURDISH_SIGNS,
+  LEVEL_SIGN,
   ROAD_DIALECTS,
   ROAD_FOR,
-  ROAD_LEVELS,
   ROAD_NAME_MAX,
   ROAD_TITLE_MAX,
   ROAD_WHEN,
+  SIGN_LEVEL,
   defaultRoadTitle,
   isGoalOption,
   parseRoadPlan,
   roadName,
   type DailyGoalStatus,
   type GoalOption,
+  type KurdishSign,
   type RoadDialect,
   type RoadFor,
-  type RoadLevel,
   type RoadView,
   type RoadWhen,
 } from '@kurda/shared';
@@ -31,14 +33,16 @@ import { heldDim } from '../theme/MotionParts';
 import { Pressable } from '../theme/Pressable';
 import { useTheme } from '../theme/ThemeProvider';
 import { spacing, typography } from '../theme/tokens';
+import { SignPicture } from '../kurdish/signs';
+import { SIGN_WORDS } from '../kurdish/words';
 import { rememberRoadDialect } from '../learn/courseDialect';
 import { keepRoadDraft } from './draft';
 import { RoadCard, SEAL_PRESS_MS } from './RoadCard';
 import { RoadChoices } from './RoadChoices';
 import { noteRoadSealed } from './sealMoment';
 import { useRoadDraft } from './useRoadDraft';
-import { DIALECT_WORDS, FOR_CHOICES, GOAL_WORDS, LEVEL_REPLIES, LEVEL_WORDS, WHEN_WORDS, dialectNote } from './words';
-import { Bars, FOR_PICTURES, GoalDeck, NameSeal, SkyRows, Thumb } from '../welcome/SkyParts';
+import { DIALECT_WORDS, FOR_CHOICES, GOAL_WORDS, LEVEL_REPLIES, WHEN_WORDS, dialectNote } from './words';
+import { FOR_PICTURES, GoalDeck, NameSeal, SkyRows, Thumb } from '../welcome/SkyParts';
 
 /** How long the sealed card is shown before the builder moves on: the press and a breath after it. */
 export const SEAL_MS = SEAL_PRESS_MS + 380;
@@ -50,7 +54,7 @@ export function firstName(displayName: string | null | undefined): string {
 }
 
 /**
- * Build your own road, as the website's /start: which Kurdish, who it is for, how much Kurdish they know, how many lessons a day, and
+ * Build your own road, as the website's /start: which Kurdish, who it is for, how they live with the language, how many lessons a day, and
  * the name it carries, one question a step with Hevalo answering each choice, the card taking shape as the name is
  * typed. Sealing presses the seal in and holds it there a moment, and then it is theirs.
  *
@@ -80,7 +84,9 @@ export function useRoadSteps({
 
   const [dialect, setDialect] = useState<RoadDialect | null>(was?.dialect ?? null);
   const [whom, setWhom] = useState<RoadFor | null>(was?.for ?? null);
-  const [level, setLevel] = useState<RoadLevel | null>(was?.level ?? null);
+  /** "Kurdish and you", which says where the road starts. */
+  const [sign, setSign] = useState<KurdishSign | null>(was ? LEVEL_SIGN[was.level] : null);
+  const level = sign ? SIGN_LEVEL[sign] : null;
   const [goal, setGoal] = useState<GoalOption | null>(draft?.goal ?? null);
   const [when, setWhen] = useState<RoadWhen | null>(was?.when ?? null);
   const [name, setName] = useState(was?.name ?? (mode === 'account' ? firstName(user?.displayName) : ''));
@@ -93,7 +99,7 @@ export function useRoadSteps({
     if (!draft || mode !== 'draft') return;
     setDialect((d) => d ?? draft.dialect);
     setWhom((w) => w ?? draft.for);
-    setLevel((l) => l ?? draft.level);
+    setSign((s) => s ?? LEVEL_SIGN[draft.level]);
     setGoal((g) => g ?? draft.goal);
     setName((n) => n || draft.name);
     setTitle((v) => v || (draft.title ?? ''));
@@ -178,27 +184,19 @@ export function useRoadSteps({
     },
     {
       key: 'level',
-      question: sky ? t('welcome.ask.level') : t('start.level.title'),
+      question: sky ? t('welcome.ask.level') : t('kurdishYou.title'),
       says: level ? t(LEVEL_REPLIES[level]) : t('road.build.level'),
       ready: level !== null,
-      render: () =>
-        sky ? (
-          <SkyRows
-            legend={t('start.level.title')}
-            value={level}
-            options={ROAD_LEVELS.map((k) => ({ value: k, label: t(LEVEL_WORDS[k].label), note: t(LEVEL_WORDS[k].note), lead: <Bars level={k} /> }))}
-            onChange={setLevel}
-            testID="road-level"
-          />
+      // Four answers side by side rather than an amount: whoever understands every word and answers in another language is
+      // no less at home than a reader.
+      render: () => {
+        const options = KURDISH_SIGNS.map((k) => ({ value: k, label: t(SIGN_WORDS[k].label), lead: <SignPicture sign={k} size={44} /> }));
+        return sky ? (
+          <SkyRows legend={t('kurdishYou.title')} value={sign} options={options} onChange={setSign} height={62} testID="road-level" />
         ) : (
-          <RoadChoices
-            legend={t('start.level.title')}
-            value={level}
-            options={ROAD_LEVELS.map((k) => ({ value: k, label: t(LEVEL_WORDS[k].label), note: t(LEVEL_WORDS[k].note) }))}
-            onChange={setLevel}
-            testID="road-level"
-          />
-        ),
+          <RoadChoices legend={t('kurdishYou.title')} value={sign} options={options} onChange={setSign} testID="road-level" />
+        );
+      },
     },
     {
       key: 'goal',

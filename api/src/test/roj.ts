@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import type { FastifyInstance, LightMyRequestResponse } from 'fastify';
 import type pg from 'pg';
-import type { RojGround, RojKind, RojLayers } from '@kurda/shared';
+import type { RojGround, RojKind, RojLayers, RojWho } from '@kurda/shared';
 import { issueAccessToken } from '../auth/tokens.js';
 import type { AppConfig } from '../config/env.js';
 import { evidenceObjectKey } from '../moderation/pseudonym.js';
@@ -76,16 +76,17 @@ export function rojKit(app: () => FastifyInstance, pool: () => pg.Pool, config: 
   /** A Roj as sharing it `ageHours` ago left it, over after the day unless `status` or the pictures say more. */
   async function shared(
     author: Pick<RojPersonRef, 'id'>,
-    opts: { kind?: RojKind; ageHours?: number; layers?: RojLayers; pictures?: string[]; ground?: RojGround; status?: string } = {},
+    opts: { kind?: RojKind; ageHours?: number; layers?: RojLayers; pictures?: string[]; ground?: RojGround; status?: string; who?: RojWho } = {},
   ): Promise<string> {
     const kind = opts.kind ?? (opts.pictures ? (opts.pictures.length > 1 ? 'rubiru' : 'photo') : 'words');
     const id = randomUUID();
     const pictures = opts.pictures ?? [];
     await pool().query(
-      `INSERT INTO roj_items (id, author_id, kind, picture_key, face_key, ground, layers, status, created_at, expires_at)
-       VALUES ($1, $2, $3, $4, $5, $6, $7::jsonb, $8, now() - make_interval(secs => $9::float8 * 3600), now() - make_interval(secs => $9::float8 * 3600) + interval '24 hours')`,
+      `INSERT INTO roj_items (id, author_id, kind, picture_key, face_key, ground, layers, status, audience, answers, created_at, expires_at)
+       VALUES ($1, $2, $3, $4, $5, $6, $7::jsonb, $8, $10, $11, now() - make_interval(secs => $9::float8 * 3600), now() - make_interval(secs => $9::float8 * 3600) + interval '24 hours')`,
       [id, author.id, kind, pictures[0] ?? null, pictures[1] ?? null, kind === 'words' ? (opts.ground ?? 'tea') : null,
-        JSON.stringify(opts.layers ?? (kind === 'words' ? saying('Roj baş') : NO_WORDS)), opts.status ?? 'published', opts.ageHours ?? 1],
+        JSON.stringify(opts.layers ?? (kind === 'words' ? saying('Roj baş') : NO_WORDS)), opts.status ?? 'published', opts.ageHours ?? 1,
+        opts.who?.audience ?? 'friends', opts.who?.answers ?? 'friends'],
     );
     if (pictures.length > 0) await pool().query(`UPDATE media_uploads SET confirmed_at = now() WHERE key = ANY($1::text[])`, [pictures]);
     return id;

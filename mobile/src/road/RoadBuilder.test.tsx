@@ -84,9 +84,9 @@ describe('building your own road', () => {
     await choose('road-for-self');
     expect(held()).toBe(false);
     await press(en['common.continue']);
-    await screen.findByText(en['start.level.title']);
+    await screen.findByText(en['kurdishYou.title']);
     expect(held()).toBe(true);
-    await choose('road-level-talk');
+    await choose('road-level-speak');
     expect(screen.getByTestId('speech-bubble').textContent).toBe(en['start.level.jump']);
     await press(en['common.continue']);
     await screen.findByText(en['start.goal.title']);
@@ -161,7 +161,7 @@ describe('building your own road', () => {
     await press(en['common.continue']);
     await choose('road-for-family');
     await press(en['common.continue']);
-    await choose('road-level-some');
+    await choose('road-level-voice');
     await press(en['common.continue']);
     // The goal they already keep is chosen for them.
     await waitFor(() => expect(screen.getByTestId('road-goal-30').getAttribute('aria-checked')).toBe('true'));

@@ -4127,7 +4127,7 @@ export const fr: Catalogue = {
   'privacy.collect.account':
     'Ton compte : adresse e-mail, nom d’utilisateur, nom affiché, mois et année de naissance, langue et fuseau horaire, ainsi que ton mot de passe, conservé uniquement sous forme brouillée (hachée). Si tu te connectes avec Apple ou Google, ils nous transmettent ton adresse e-mail et ton nom, et nous gardons une trace du compte que tu as lié chez eux ; pour Apple, nous conservons aussi une clé chiffrée qui nous permet de rompre ce lien quand tu supprimes ton compte.',
   'privacy.collect.profile':
-    'Ce que tu choisis d’ajouter : une bio, un pays, une photo de profil et des étiquettes. Certaines étiquettes, comme l’origine ethnique, le genre ou la tranche d’âge, révèlent quelque chose de sensible sur toi : tu ne peux les ajouter que si tu as 16 ans ou plus et que tu donnes ton accord au moment de les ajouter, et tu peux les retirer à tout moment.',
+    'Ce que tu choisis d’ajouter : une bio, un pays, une photo de profil et des étiquettes, et ton rapport au kurde, par exemple si tu le parles ou si tu débutes, que seuls tes amis voient. Certaines étiquettes, comme l’origine ethnique, le genre ou la tranche d’âge, révèlent quelque chose de sensible sur toi : tu ne peux les ajouter que si tu as 16 ans ou plus et que tu donnes ton accord au moment de les ajouter, et tu peux les retirer à tout moment.',
   'privacy.collect.content': 'Ce que tu publies et envoies : publications, commentaires, messages, lettres, images et enregistrements vocaux, ainsi que les réactions, les j’aime et les cadeaux que tu donnes. Les images sont conservées sans leurs informations cachées, comme l’endroit où elles ont été prises.',
   'privacy.collect.learning':
     'Ton apprentissage : leçons, réponses, XP, séries, badges, résultats de parties et ton jardin, ainsi que le moment de ta dernière activité, qui permet à tes amis de voir si tu es « en ligne ».',
@@ -4175,8 +4175,7 @@ export const fr: Catalogue = {
     'Tu choisis qui voit ton profil : n’importe qui sur le web, les apprenants de Hevalo, tes amis seulement, ou personne. Pour les adultes, le réglage par défaut est « Apprenants de Hevalo ». Avant 18 ans, le profil commence sur « Amis seulement » et ne peut jamais être ouvert à n’importe qui sur le web : avant 16 ans, le choix se limite aux amis ou à personne, et à partir de 16 ans, un adolescent peut choisir « Apprenants de Hevalo » après que nous lui avons expliqué ce que cela veut dire. Tes amis voient quand tu es en ligne. Ton code ami contient un lien vers ton profil : qui le scanne voit ton profil comme ton réglage le permet et peut t’envoyer une demande d’ami.',
   'privacy.visibility.posts':
     'Les publications de la communauté écrites par des apprenants de 18 ans ou plus peuvent être lues par tout le monde, même sans compte, et peuvent apparaître dans les moteurs de recherche. Ce qu’écrivent les apprenants de moins de 18 ans n’est montré qu’à eux et à leurs amis. Les messages et les lettres ne vont qu’aux personnes à qui tu les envoies.',
-  'privacy.visibility.day':
-    'Ma journée, dans l’application mobile, est réservée à tes amis. Ils la voient pendant 24 heures, et plus longtemps seulement si tu la gardes sur ton profil comme souvenir. Quand tu réagis avec ton visage à la journée d’un ami, seul cet ami le voit. Nous n’utilisons jamais la reconnaissance faciale.',
+  'privacy.visibility.day': 'Ma journée, dans l’application mobile, est pour tes amis. Ils la voient pendant 24 heures, et plus longtemps seulement si tu la gardes sur ton profil comme souvenir. À partir de 18 ans, tu peux choisir de la montrer pendant ces 24 heures à toutes les personnes qui ont un compte. Tu choisis qui peut y réagir. Quand tu réagis avec ton visage à la journée de quelqu’un, seule cette personne le voit. Nous n’utilisons jamais la reconnaissance faciale.',
   'privacy.visibility.rankings':
     'Les classements montrent un nom d’utilisateur, une image et un score : les XP de la semaine, tous les XP jamais gagnés, ou les Zêr que quelqu’un possède en ce moment. Les classements de tout le monde et d’un pays peuvent être vus même sans compte et ne montrent que des adultes dont le profil est visible par tout le monde ou par les apprenants de Hevalo ; les amis se voient entre eux dans les classements de leurs amis, et les autres participants de ta ligue hebdomadaire voient ton nom d’utilisateur et tes XP. Les apprenants de moins de 18 ans ne sont dans une ligue hebdomadaire que s’ils l’activent eux-mêmes, et là, ceux qui ne sont pas leurs amis ne voient pas leur nom d’utilisateur. Tout le monde, l’équipe de Hevalo comprise, est classé selon les mêmes règles. Désactiver Ligues hebdomadaires dans les Réglages te retire de tous les classements ; avec un profil visible seulement par tes amis, tu n’apparais que dans les classements de tes amis, et avec un profil visible par personne, dans aucun.',
   'privacy.visibility.games':
@@ -6264,4 +6263,31 @@ export const fr: Catalogue = {
   'flight.soundOff': 'Son coupé',
   'flight.skip': 'Passer',
   'flight.notOffered': 'Kevok n’est pas encore prêt en {dialect}. De nouveaux mots arrivent bientôt.',
+  'garden.kind.kani.name': 'Kanî',
+  'garden.kind.kani.meaning': 'Fontaine',
+  'garden.kind.kani.about': 'L’eau fraîche de la montagne, pour tous ceux qui passent.',
+  'garden.kind.pir.name': 'Pir',
+  'garden.kind.pir.meaning': 'Pont de pierre',
+  'garden.kind.pir.about': 'Une seule arche sur le ruisseau, pierre après pierre.',
+  'garden.kind.colan.name': 'Colan',
+  'garden.kind.colan.meaning': 'Balançoire',
+  'garden.kind.colan.about': 'Un kilim sur le siège et des roses qui grimpent au poteau.',
+  'garden.kind.kepir.name': 'Kepir',
+  'garden.kind.kepir.meaning': 'Tonnelle',
+  'garden.kind.kepir.about': 'L’ombre de la vigne, le thé sur le plateau, de la place pour tous.',
+  'garden.kind.tevn.name': 'Tevn',
+  'garden.kind.tevn.meaning': 'Métier à tisser',
+  'garden.kind.tevn.about': 'Un kilim qui a grandi rang après rang.',
+  'garden.kind.kevokxane.name': 'Mala Kevokan',
+  'garden.kind.kevokxane.meaning': 'Pigeonnier',
+  'garden.kind.kevokxane.about': 'De petites fenêtres par où les pigeons rentrent chez eux.',
+  'garden.kind.koz.name': 'Koz',
+  'garden.kind.koz.meaning': 'Enclos des agneaux',
+  'garden.kind.koz.about': 'Un rond de pierres où les agneaux dorment à l’abri.',
+  'garden.kind.kela.name': 'Kela',
+  'garden.kind.kela.meaning': 'Petit château',
+  'garden.kind.kela.about': 'Une tour sur un rocher, avec vue sur les nuages.',
+  'garden.keepsake.circle': 'Gagné en le construisant avec ton cercle.',
+  'notify.togetherBuilt.title': 'Construit ensemble',
+  'notify.togetherBuilt.body': 'Ce que votre cercle construisait est terminé. Il ne manque plus que dans ton jardin.',
 };

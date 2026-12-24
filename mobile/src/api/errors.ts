@@ -103,6 +103,8 @@ export const CODE_COPY: Record<string, TranslationKey> = {
   ROJ_CONTACT: 'roj.contact',
   // A day that ran out, was deleted or was never this reader's to see.
   ROJ_NOT_FOUND: 'roj.over',
+  // Its owner takes no reactions on it, or stopped taking them while it was open here.
+  ROJ_ANSWERS_CLOSED: 'roj.who.closed',
   // A copy of one's data, while there is nowhere private to keep it.
   EXPORT_NOT_AVAILABLE: 'error.code.exportNotAvailable',
   // Hevalo offline for a while: the screen over the app says the rest (maintenance/).

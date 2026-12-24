@@ -181,6 +181,11 @@ describe('learning together, in the reader’s language', () => {
     expect(notificationText(ask, say, 'en')).toEqual({ title: ask.title, body: ask.body });
   });
 
+  it('says a finished work in the reader’s language', () => {
+    const built = { title: 'You built it together', body: 'What your circle was building is finished.', data: { kind: 'together_built', circleId: 'c1' } };
+    expect(notificationText(built, say, 'de')).toEqual({ title: say('notifications.togetherBuilt.title'), body: say('notifications.togetherBuilt.body') });
+  });
+
   it('keeps the server’s line for an ask or a cheer it cannot name', () => {
     const nameless = { ...cheer, data: { kind: 'together_cheer', fromName: '  ' } };
     expect(notificationText(nameless, say, 'de')).toEqual({ title: cheer.title, body: cheer.body });

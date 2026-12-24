@@ -1,10 +1,10 @@
 /**
  * Learning together's routes (together/service.ts): the learner's circles, goals and friends' milestones, and starting,
- * asking, joining, leaving, collecting a goal's gems and cheering.
+ * asking, joining, leaving, choosing what to build, taking it home, collecting a goal's gems and cheering.
  */
 import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
-import { CHEERS, CIRCLE_MAX } from '@kurda/shared';
+import { CHEERS, CIRCLE_MAX, CIRCLE_WORKS } from '@kurda/shared';
 import { lowerUuid } from '../http/ids.js';
 import { requireAuth } from '../plugins/auth.js';
 import { zodRoutes } from '../plugins/zod-provider.js';
@@ -14,6 +14,9 @@ const circleParams = z.object({ id: lowerUuid() });
 const startBody = z.object({ friends: z.array(lowerUuid()).min(1).max(CIRCLE_MAX - 1) });
 const askBody = z.object({ friend: lowerUuid() });
 const claimBody = z.object({ week: z.string().regex(/^\d{4}-\d{2}-\d{2}$/) });
+const workNumber = z.number().int().min(1).max(100_000);
+const chooseBody = z.object({ n: workNumber, kind: z.enum(CIRCLE_WORKS) });
+const collectBody = z.object({ n: workNumber });
 const cheerBody = z.object({ cheer: z.enum(CHEERS) });
 /** Joining and leaving carry nothing but the circle. */
 const noBody = z.object({}).nullish();
@@ -53,6 +56,16 @@ export function registerTogetherRoutes(server: FastifyInstance, together: Togeth
   /** Collects the gems of a goal met this week or last. 404 TOGETHER_NOT_FOUND, 409 TOGETHER_NOTHING_TO_CLAIM. */
   app.post('/me/together/circles/:id/claim', { schema: { params: circleParams, body: claimBody }, config: HAND, preHandler: requireAuth }, async (req) =>
     together.claim(req.user!.id, req.params.id, req.body.week),
+  );
+
+  /** Chooses what the circle builds next. 404 TOGETHER_NOT_FOUND, 409 TOGETHER_SETTLED. */
+  app.post('/me/together/circles/:id/choose', { schema: { params: circleParams, body: chooseBody }, config: HAND, preHandler: requireAuth }, async (req) =>
+    together.choose(req.user!.id, req.params.id, req.body.n, req.body.kind),
+  );
+
+  /** Takes home what the circle has built, with its gems. 404 TOGETHER_NOT_FOUND, 409 TOGETHER_NOTHING_TO_CLAIM. */
+  app.post('/me/together/circles/:id/collect', { schema: { params: circleParams, body: collectBody }, config: HAND, preHandler: requireAuth }, async (req) =>
+    together.collect(req.user!.id, req.params.id, req.body.n),
   );
 
   /** Cheers a friend's milestone. 404 TOGETHER_NOT_FOUND. */

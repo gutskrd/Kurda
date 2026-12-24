@@ -8,9 +8,11 @@ import {
   checkRojLayers,
   firstUnseen,
   orderDays,
+  raysUntil,
   raysUp,
   rojMillis,
   rojWords,
+  settledRojWho,
   type RojDay,
   type RojItem,
   type RojText,
@@ -53,6 +55,29 @@ describe('the sun going down over a day', () => {
   it('is never fuller than the sun when a phone’s clock runs behind', () => {
     expect(raysUp(from, to, at(-5))).toBe(SUN_RAYS);
     expect(raysUp(to, from, at(1))).toBe(0);
+  });
+});
+
+describe('the sun seen from outside a day, by its end alone', () => {
+  it('has as many rays up as the day itself has', () => {
+    const until = '2026-03-22T08:00:00.000Z';
+    const at = (hours: number): number => Date.parse(until) - hours * 3_600_000;
+    expect(raysUntil(until, at(24))).toBe(SUN_RAYS);
+    expect(raysUntil(until, at(12))).toBe(11);
+    expect(raysUntil(until, at(0))).toBe(0);
+  });
+});
+
+describe('who a day is for', () => {
+  it('lets everyone react only where everyone sees it', () => {
+    expect(settledRojWho({ audience: 'friends', answers: 'everyone' }, true)).toEqual({ audience: 'friends', answers: 'friends' });
+    expect(settledRojWho({ audience: 'everyone', answers: 'friends' }, true)).toEqual({ audience: 'everyone', answers: 'friends' });
+    expect(settledRojWho({ audience: 'everyone', answers: 'nobody' }, true)).toEqual({ audience: 'everyone', answers: 'nobody' });
+  });
+
+  it('is friends at most for anyone not known to be an adult, and stays closed where they closed it', () => {
+    expect(settledRojWho({ audience: 'everyone', answers: 'everyone' }, false)).toEqual({ audience: 'friends', answers: 'friends' });
+    expect(settledRojWho({ audience: 'everyone', answers: 'nobody' }, false)).toEqual({ audience: 'friends', answers: 'nobody' });
   });
 });
 

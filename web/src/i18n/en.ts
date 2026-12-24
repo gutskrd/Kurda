@@ -4239,7 +4239,7 @@ export const en = {
   'privacy.collect.account':
     'Your account: email address, username, display name, the month and year you were born, your language and time zone, and your password, stored only as a scrambled hash. If you sign in with Apple or Google, they give us your email address and name, and we keep which of their accounts you linked; for Apple we also keep an encrypted key that lets us end the link when you delete your account.',
   'privacy.collect.profile':
-    'What you choose to add: a bio, a country, a profile picture and tags. Some tags, such as ethnicity, gender or age group, say something sensitive about you: you can add them only if you are 16 or over and agree when you add them, and you can remove them at any time.',
+    'What you choose to add: a bio, a country, a profile picture and tags, and how you live with Kurdish, such as speaking it or just starting, which only your friends see. Some tags, such as ethnicity, gender or age group, say something sensitive about you: you can add them only if you are 16 or over and agree when you add them, and you can remove them at any time.',
   'privacy.collect.content': 'What you post and send: posts, comments, messages, letters, pictures and voice recordings, and the reactions, likes and gifts you give. Pictures are stored without their hidden details, such as where they were taken.',
   'privacy.collect.learning':
     'Your learning: lessons, answers, XP, streaks, badges, game results and your garden, and when you were last active, which your friends see as “online”.',
@@ -4285,8 +4285,7 @@ export const en = {
     'You choose who sees your profile: anyone on the web, Hevalo learners, only friends, or nobody. For adults, Hevalo learners is the default. A learner under 18 starts with only friends and can never choose anyone on the web: under 16 the choice is only friends or nobody, and from 16 a teen can choose Hevalo learners after we explain what that means. Your friends see when you are online. Your friend code holds a link to your profile: whoever scans it sees your profile as your setting allows and can send you a friend request.',
   'privacy.visibility.posts':
     'Community posts by learners of 18 or over can be read by anyone, also without an account, and can appear in search engines. What learners under 18 write is shown only to them and their friends. Messages and letters go only to the people you send them to.',
-  'privacy.visibility.day':
-    'My day in the phone app is for your friends only. They see it for 24 hours, and longer only if you keep it on your profile as a memory. When you react to a friend’s day with your face, only that friend sees it. We never use face recognition.',
+  'privacy.visibility.day': 'My day in the phone app is for your friends. They see it for 24 hours, and longer only if you keep it on your profile as a memory. From 18, you can choose to show it to everyone with an account for those 24 hours. You choose who may react to it. When you react to someone’s day with your face, only that person sees it. We never use face recognition.',
   'privacy.visibility.rankings':
     'The rankings show a username, a picture and a score: XP this week, all the XP ever earned, or the Zêr someone holds now. The rankings of everyone and of a country can be seen also without an account, and list only adults whose profile is visible to anyone or to Hevalo learners; friends see each other on their friends’ rankings, and the others in your weekly league see your username and XP. Learners under 18 are in a weekly league only if they turn it on, and there anyone who is not their friend sees them without their username. Everyone, the Hevalo team included, is ranked by the same rules. Turning off Weekly leagues in Settings takes you off every ranking; with your profile visible only to friends you are on your friends’ rankings alone, and with it visible to nobody, on none.',
   'privacy.visibility.games':
@@ -6359,6 +6358,33 @@ export const en = {
   'flight.soundOff': 'Sound off',
   'flight.skip': 'Skip',
   'flight.notOffered': 'Kevok isn’t ready in {dialect} yet. New words are on their way.',
+  'garden.kind.kani.name': 'Kanî',
+  'garden.kind.kani.meaning': 'Spring',
+  'garden.kind.kani.about': 'Cold water from the mountain, for everyone who passes.',
+  'garden.kind.pir.name': 'Pir',
+  'garden.kind.pir.meaning': 'Stone bridge',
+  'garden.kind.pir.about': 'One arch over the stream, stone by stone.',
+  'garden.kind.colan.name': 'Colan',
+  'garden.kind.colan.meaning': 'Swing',
+  'garden.kind.colan.about': 'A kilim on the seat and roses climbing the pole.',
+  'garden.kind.kepir.name': 'Kepir',
+  'garden.kind.kepir.meaning': 'Vine shelter',
+  'garden.kind.kepir.about': 'Shade from the vine, tea on the tray, room for everyone.',
+  'garden.kind.tevn.name': 'Tevn',
+  'garden.kind.tevn.meaning': 'Loom',
+  'garden.kind.tevn.about': 'A kilim that grew row by row.',
+  'garden.kind.kevokxane.name': 'Mala Kevokan',
+  'garden.kind.kevokxane.meaning': 'Dovecote',
+  'garden.kind.kevokxane.about': 'Little windows where the pigeons come home.',
+  'garden.kind.koz.name': 'Koz',
+  'garden.kind.koz.meaning': 'Lamb pen',
+  'garden.kind.koz.about': 'A ring of stones where the lambs sleep safe.',
+  'garden.kind.kela.name': 'Kela',
+  'garden.kind.kela.meaning': 'Little castle',
+  'garden.kind.kela.about': 'A tower on a rock, looking out over the clouds.',
+  'garden.keepsake.circle': 'Earned by building it with your circle.',
+  'notify.togetherBuilt.title': 'You built it together',
+  'notify.togetherBuilt.body': 'What your circle was building is finished. It is waiting for your garden.',
 } as const;
 
 export type MessageKey = keyof typeof en;

@@ -80,8 +80,8 @@ export function isParentalNotice(data: Record<string, unknown>): boolean {
   return (PARENTAL_NOTICES as readonly unknown[]).includes(data.kind);
 }
 
-/** What learning together tells someone: asked into a circle, a circle's goal met, and a friend's cheer. */
-const TOGETHER_NOTICES = ['together_ask', 'together_reached', 'together_cheer'] as const;
+/** What learning together tells someone: asked into a circle, a circle's work finished, and a friend's cheer. */
+const TOGETHER_NOTICES = ['together_ask', 'together_built', 'together_reached', 'together_cheer'] as const;
 
 export function isTogetherNotice(data: Record<string, unknown>): boolean {
   return (TOGETHER_NOTICES as readonly unknown[]).includes(data.kind);
@@ -270,6 +270,7 @@ export function noticeKind(item: Pick<InboxItem, 'category' | 'data'>): NoticeKi
       return { icon: 'flame', reward: false };
     // Learning together is about friends and family, even when gems wait at the end of it.
     case 'together_ask':
+    case 'together_built':
     case 'together_reached':
     case 'together_cheer':
       return { icon: 'people', reward: false };

@@ -68,7 +68,7 @@ export const PUSH_LINES = [
   'gardenWatered',
   'gardenWord',
   'togetherAsked',
-  'togetherReached',
+  'togetherBuilt',
   'togetherCheered',
   'plusTrialEnds',
 ] as const;
@@ -299,8 +299,8 @@ function sayWhat(data: Readonly<Record<string, string>>, reader: PushReader, dat
 
     case 'together_ask':
       return say('togetherAsked', { name: named(data.fromName) });
-    case 'together_reached':
-      return say('togetherReached', {});
+    case 'together_built':
+      return say('togetherBuilt', {});
     case 'together_cheer':
       return say('togetherCheered', { name: named(data.fromName) });
     case 'plus_trial_ends':

@@ -181,8 +181,10 @@ export * from './home-today.js';
 export * from './welcome-back.js';
 /** Your week in Kurdish: last week's card on Home in the first days of a new one. */
 export * from './week-recap.js';
-/** Learning together: shared weekly goals in small circles, and cheers for friends' milestones. */
+/** Learning together: small circles that build something with the days they learn, and cheers for friends' milestones. */
 export * from './together.js';
+export * from './circle-works.js';
+export { circleWorkSvg, workPartsAt, workPartsOf, type CircleWorkArtOptions } from './art/circle-works.js';
 /** The phone checkout: which products are packs or plans, who may buy, and what a purchase gave. */
 export * from './checkout.js';
 export * from './earning.js';
@@ -378,6 +380,9 @@ export {
   type RoadView,
   type RoadWhen,
 } from './road-plan.js';
+/** "Kurdish and you": four equal answers to how somebody lives with the language, and their pictures. */
+export { KURDISH_SIGNS, LEVEL_SIGN, SIGN_LEVEL, isKurdishSign, writeKurdishTo, type KurdishSign } from './kurdish-sign.js';
+export { kurdishSignSvg, type KurdishSignArtOptions } from './art/kurdish-signs.js';
 /** The road certificate: its stamp, number, checking address and where its words sit, and the words in each language. */
 export {
   CERTIFICATE_CODE_LENGTH,
@@ -825,6 +830,8 @@ export * from './chat-reactions.js';
 export * from './roj.js';
 export * from './roj-faces.js';
 export * from './day-word.js';
+export * from './first-post.js';
+export * from './no-proof.js';
 export { SUN_RAYS, sunRing, type SunRing } from './art/sun-ring.js';
 export {
   DAY_WINDOW,

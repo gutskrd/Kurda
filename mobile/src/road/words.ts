@@ -40,12 +40,6 @@ export function dialectNote(dialect: RoadDialect, t: (key: TranslationKey) => st
   return note ? t(note) : undefined;
 }
 
-export const LEVEL_WORDS: Record<RoadLevel, { label: TranslationKey; note: TranslationKey }> = {
-  new: { label: 'road.level.new', note: 'road.level.newNote' },
-  some: { label: 'road.level.some', note: 'road.level.someNote' },
-  talk: { label: 'road.level.talk', note: 'road.level.talkNote' },
-};
-
 /** Hevalo's answer to where the learner starts: what their road does with it. */
 export const LEVEL_REPLIES: Record<RoadLevel, TranslationKey> = {
   new: 'start.level.newReply',

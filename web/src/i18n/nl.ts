@@ -4129,7 +4129,7 @@ export const nl: Catalogue = {
   'privacy.collect.account':
     'Je account: e-mailadres, gebruikersnaam, weergavenaam, de maand en het jaar waarin je geboren bent, je taal en tijdzone, en je wachtwoord, dat alleen als onherkenbaar gemaakte hash wordt opgeslagen. Log je in met Apple of Google, dan geven zij ons je e-mailadres en naam, en bewaren we welk account van hen je hebt gekoppeld; bij Apple bewaren we ook een versleutelde sleutel waarmee we die koppeling kunnen verbreken als je je account verwijdert.',
   'privacy.collect.profile':
-    'Wat je zelf toevoegt: een bio, een land, een profielfoto en tags. Sommige tags, zoals etniciteit, gender of leeftijdsgroep, zeggen iets gevoeligs over je: die kun je alleen toevoegen als je 16 of ouder bent en er bij het toevoegen toestemming voor geeft, en je kunt ze altijd weer verwijderen.',
+    'Wat je zelf toevoegt: een bio, een land, een profielfoto en tags, en hoe je met het Koerdisch leeft, zoals dat je het spreekt of net begint; dat zien alleen je vrienden. Sommige tags, zoals etniciteit, gender of leeftijdsgroep, zeggen iets gevoeligs over je: die kun je alleen toevoegen als je 16 of ouder bent en er bij het toevoegen toestemming voor geeft, en je kunt ze altijd weer verwijderen.',
   'privacy.collect.content': 'Wat je plaatst en verstuurt: berichten, reacties, chatberichten, brieven, afbeeldingen en spraakopnames, en de emoji-reacties, likes en cadeaus die je geeft. Afbeeldingen worden bewaard zonder hun verborgen gegevens, zoals waar ze zijn gemaakt.',
   'privacy.collect.learning':
     'Je leervoortgang: lessen, antwoorden, XP, reeksen, badges, spelresultaten en je tuin, en wanneer je voor het laatst actief was; je vrienden zien dat als ‘online’.',
@@ -4176,8 +4176,7 @@ export const nl: Catalogue = {
     'Jij bepaalt wie je profiel ziet: iedereen op het web, Hevalo-leerlingen, alleen vrienden of niemand. Voor volwassenen is dat standaard Hevalo-leerlingen. Onder de 18 begint je profiel op ‘Alleen vrienden’ en kan het nooit openstaan voor iedereen op het web: onder de 16 kies je alleen tussen vrienden of niemand, en vanaf 16 kan een tiener Hevalo-leerlingen kiezen nadat we hebben uitgelegd wat dat betekent. Je vrienden zien wanneer je online bent. Je vriendencode bevat een link naar je profiel: wie hem scant, ziet je profiel zoals je instelling toestaat en kan je een vriendschapsverzoek sturen.',
   'privacy.visibility.posts':
     'Communityberichten van leerlingen van 18 jaar of ouder kan iedereen lezen, ook zonder account, en ze kunnen in zoekmachines verschijnen. Wat leerlingen onder de 18 schrijven, is alleen te zien voor henzelf en hun vrienden. Chatberichten en brieven gaan alleen naar de mensen naar wie je ze stuurt.',
-  'privacy.visibility.day':
-    'Mijn dag in de telefoonapp is alleen voor je vrienden. Zij zien het 24 uur, en alleen langer als je het als herinnering op je profiel bewaart. Als je met je gezicht reageert op de dag van een vriend, ziet alleen die vriend dat. We gebruiken nooit gezichtsherkenning.',
+  'privacy.visibility.day': 'Mijn dag in de telefoonapp is voor je vrienden. Zij zien het 24 uur, en alleen langer als je het als herinnering op je profiel bewaart. Vanaf 18 jaar kun je ervoor kiezen om het die 24 uur aan iedereen met een account te laten zien. Jij kiest wie erop mag reageren. Als je met je gezicht reageert op de dag van iemand, ziet alleen die persoon dat. We gebruiken nooit gezichtsherkenning.',
   'privacy.visibility.rankings':
     'De ranglijsten tonen een gebruikersnaam, een afbeelding en een score: de XP van deze week, alle XP ooit verdiend, of de Zêr die iemand nu heeft. De ranglijsten van iedereen en van een land zijn ook zonder account te zien en tonen alleen volwassenen van wie het profiel zichtbaar is voor iedereen of voor Hevalo-leerlingen; vrienden zien elkaar op de ranglijsten van hun vrienden, en de anderen in je wekelijkse competitie zien je gebruikersnaam en XP. Leerlingen onder de 18 doen alleen mee aan een wekelijkse competitie als ze die zelf aanzetten, en daar ziet niemand die geen vriend van hen is hun gebruikersnaam. Iedereen, ook het team van Hevalo, wordt volgens dezelfde regels gerangschikt. Zet je Wekelijkse competities uit in Instellingen, dan sta je op geen enkele ranglijst meer; is je profiel alleen zichtbaar voor vrienden, dan sta je alleen op de ranglijsten van je vrienden, en is het voor niemand zichtbaar, dan op geen enkele.',
   'privacy.visibility.games':
@@ -6269,4 +6268,31 @@ export const nl: Catalogue = {
   'flight.soundOff': 'Geluid uit',
   'flight.skip': 'Overslaan',
   'flight.notOffered': 'Kevok is nog niet klaar in het {dialect}. Er komen binnenkort nieuwe woorden.',
+  'garden.kind.kani.name': 'Kanî',
+  'garden.kind.kani.meaning': 'Bron',
+  'garden.kind.kani.about': 'Koud water uit de bergen, voor iedereen die langskomt.',
+  'garden.kind.pir.name': 'Pir',
+  'garden.kind.pir.meaning': 'Stenen brug',
+  'garden.kind.pir.about': 'Eén boog over de beek, steen voor steen.',
+  'garden.kind.colan.name': 'Colan',
+  'garden.kind.colan.meaning': 'Schommel',
+  'garden.kind.colan.about': 'Een kelim op de zitting en rozen langs de paal.',
+  'garden.kind.kepir.name': 'Kepir',
+  'garden.kind.kepir.meaning': 'Prieel',
+  'garden.kind.kepir.about': 'Schaduw van de wijnrank, thee op het dienblad, plek voor iedereen.',
+  'garden.kind.tevn.name': 'Tevn',
+  'garden.kind.tevn.meaning': 'Weefgetouw',
+  'garden.kind.tevn.about': 'Een kelim die rij voor rij groeide.',
+  'garden.kind.kevokxane.name': 'Mala Kevokan',
+  'garden.kind.kevokxane.meaning': 'Duiventil',
+  'garden.kind.kevokxane.about': 'Kleine raampjes waar de duiven thuiskomen.',
+  'garden.kind.koz.name': 'Koz',
+  'garden.kind.koz.meaning': 'Schaapskooi',
+  'garden.kind.koz.about': 'Een ring van stenen waar de lammetjes veilig slapen.',
+  'garden.kind.kela.name': 'Kela',
+  'garden.kind.kela.meaning': 'Kasteeltje',
+  'garden.kind.kela.about': 'Een toren op een rots, met uitzicht over de wolken.',
+  'garden.keepsake.circle': 'Verdiend door het met je kring te bouwen.',
+  'notify.togetherBuilt.title': 'Samen gebouwd',
+  'notify.togetherBuilt.body': 'Wat jullie kring aan het bouwen was, is klaar. Het wacht op je tuin.',
 };

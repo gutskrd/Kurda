@@ -24,13 +24,14 @@ import { friendActionLabel, isActionable, isUndo, undoAction, type FriendStatus 
 import { knownTier } from '../leagues/format';
 import { Framed, frameTierOf } from '../ranks/art';
 import { TIER_NAME_KEY } from '../ranks/format';
-import { badgesInOrder, countryName, fireLevel, type ProfileBadge, type ProfileLeague, type ProfileWordTag, type ShowcaseBadge, type GardenGlimpse } from '@kurda/shared';
+import { badgesInOrder, countryName, fireLevel, type ProfileBadge, type ProfileLeague, type ProfileWordTag, type ShowcaseBadge, type GardenGlimpse, type KurdishSign, type RojSign } from '@kurda/shared';
 import { Flag } from '../profile/cosmetic-parts';
 import { Avatar } from '../profile/Avatar';
 import { ActivityGrid, ActivityTabs, ProfileActivitySkeleton, nearEnd, useProfileActivity } from '../profile/ProfileActivity';
 import { PROFILE_FRIENDS_SHOWN, ProfileFriends, ProfileFriendsSkeleton, type FriendOf } from '../profile/ProfileFriends';
 import { ProfileFacts, type ProfileFact } from '../profile/ProfileFacts';
-import { FACE, FRAMED, ProfileHead, ProfileHeadSkeleton } from '../profile/ProfileHead';
+import { FACE, FRAMED, PROFILE_RAYS, ProfileHead, ProfileHeadSkeleton } from '../profile/ProfileHead';
+import { DayFace } from '../roj/DayFace';
 import { BadgePill, BadgePillSkeleton } from '../profile/BadgeRow';
 import { CollectionSheet } from '../profile/CollectionSheet';
 import type { LevelInfo } from '../profile/types';
@@ -49,15 +50,20 @@ import { usePageWidth } from '../theme/pageWidth';
 import { Icon } from '../theme/Icon';
 import { ParentalNote } from '../parental/ParentalNote';
 import { useParentalOff } from '../parental/supervision';
+import { FriendSign } from '../kurdish/signs';
 import { atHandle } from '../profile/handle';
 
 interface Profile {
   userId: string;
+  /** While they have a day the reader may open. */
+  day?: RojSign;
   username: string;
   displayName: string | null;
   /** What they say about themselves, and where they are from: sent with a profile you may see. */
   bio?: string | null;
   country?: string | null;
+  /** "Kurdish and you", sent to friends of someone who shows it. */
+  kurdishSign?: KurdishSign | null;
   /** The server resolves this (uploaded photo, else chosen avatar). */
   avatarUrl?: string | null;
   friendStatus: FriendStatus;
@@ -300,6 +306,7 @@ export function PublicProfileScreen({ userId, onExit }: { userId: string; onExit
                 if (!profile) return null;
                 // A friend's button would only say so: ending it is in the menu, and what you do with a friend is write and play.
                 const shown = status ?? profile.friendStatus;
+                const framed = !!frameTierOf(profile.frameSku) || !!(profile.frameSku && profile.frameUrl);
                 const labelKey = shown === 'friends' ? null : friendActionLabel(shown);
                 const shownName = profile.displayName ?? profile.username;
                 const level = profile.level && typeof profile.level.progress === 'number' && typeof profile.level.nextLevelXp === 'number' ? profile.level : null;
@@ -309,11 +316,13 @@ export function PublicProfileScreen({ userId, onExit }: { userId: string; onExit
                     <ProfileHead
                       width={windowWidth}
                       face={
-                        <Framed sku={profile.frameSku} url={profile.frameUrl} size={FRAMED} label={(tier) => t('season.frameOf', { tier: t(TIER_NAME_KEY[tier]) })}>
-                          <Avatar name={shownName} size={FACE} photoUrl={profile.avatarUrl} />
-                        </Framed>
+                        <DayFace userId={userId} name={shownName} sign={profile.day} size={framed ? FRAMED : FACE} room={PROFILE_RAYS}>
+                          <Framed sku={profile.frameSku} url={profile.frameUrl} size={FRAMED} label={(tier) => t('season.frameOf', { tier: t(TIER_NAME_KEY[tier]) })}>
+                            <Avatar name={shownName} size={FACE} photoUrl={profile.avatarUrl} />
+                          </Framed>
+                        </DayFace>
                       }
-                      framed={!!frameTierOf(profile.frameSku) || !!(profile.frameSku && profile.frameUrl)}
+                      framed={framed}
                       // The figures as on their own profile and the website, in the reader's own digits.
                       stats={profile.private ? undefined : <ProfileFacts facts={facts(profile, circle.total, openCircle)} head />}
                       name={shownName}
@@ -389,6 +398,7 @@ export function PublicProfileScreen({ userId, onExit }: { userId: string; onExit
                           <Text style={[styles.countryName, { color: colors.textSecondary }]}>{countryName(profile.country, locale) ?? profile.country}</Text>
                         </View>
                       ) : null}
+                      {profile.kurdishSign ? <FriendSign sign={profile.kurdishSign} /> : null}
                       {/* Their own words: the one part of a profile that is not a number. */}
                       {!profile.private && profile.bio ? <Text style={[styles.bio, dir.text, { color: colors.textPrimary }]}>{profile.bio}</Text> : null}
                       {profile.private ? (

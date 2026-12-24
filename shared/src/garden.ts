@@ -6,6 +6,7 @@
  * decorations only make the hill beautiful. Nothing wilts or dies: a learner who is away comes back to the garden as
  * they left it.
  */
+import { CIRCLE_WORKS, type CircleWorkKey } from './circle-works.js';
 import type { GardenTile, GardenTileKey } from './garden-tiles.js';
 import type { GardenThemeKey } from './garden-themes.js';
 import type { GardenVisitNote } from './garden-visits.js';
@@ -36,6 +37,7 @@ export const GARDEN_KEYS = [
   'flowerBush', 'bench', 'birdhouse', 'beehive', 'well', 'anvil', 'dahol',
   'payiz', 'miraz', 'sev',
   'flag', 'sunStone', 'awardCup', 'kilim', 'appleCup', 'fireBowl',
+  ...CIRCLE_WORKS,
 ] as const;
 export type GardenKey = (typeof GARDEN_KEYS)[number];
 
@@ -114,6 +116,15 @@ export const GARDEN_KINDS: Readonly<Record<GardenKey, GardenKind>> = {
   kilim: kind('kilim', 'keepsake', 0, 0),
   appleCup: kind('appleCup', 'keepsake', 0, 0),
   fireBowl: kind('fireBowl', 'keepsake', 0, 0),
+  // Built with a circle that learns together (circle-works.ts).
+  kani: kind('kani', 'keepsake', 0, 0),
+  pir: kind('pir', 'keepsake', 0, 0),
+  colan: kind('colan', 'keepsake', 0, 0),
+  kepir: kind('kepir', 'keepsake', 0, 0),
+  tevn: kind('tevn', 'keepsake', 0, 0),
+  kevokxane: kind('kevokxane', 'keepsake', 0, 0),
+  koz: kind('koz', 'keepsake', 0, 0),
+  kela: kind('kela', 'keepsake', 0, 0),
 };
 
 /** Whether a kind grows from seed in soil: the crops in their beds and the flowers in their planters. */
@@ -333,7 +344,8 @@ export const GARDEN_RAISE = {
 /**
  * The most of each kind one garden may have, standing or in the shed: one well, one hive, one birdhouse and one of each
  * tree, and two of each flower, crop, bench and bush. Few of each makes every one count and spreads the squares over
- * many kinds; with the most of everything the open hill is just about full.
+ * many kinds; with the most of everything the open hill is just about full, and what its learner built with circles comes
+ * on top, the shed keeping whatever has no square.
  */
 export const GARDEN_MOST: Readonly<Record<GardenKey, number>> = Object.fromEntries(
   GARDEN_KEYS.map((k) => [k, inBed(k) || k === 'bench' || k === 'flowerBush' ? 2 : 1]),
@@ -345,9 +357,15 @@ export const ownedOf = (s: Pick<GardenState, 'things'>, kind: GardenKey): number
 /** Whether a garden may have one more of a kind. */
 export const roomFor = (s: Pick<GardenState, 'things'>, kind: GardenKey): boolean => ownedOf(s, kind) < GARDEN_MOST[kind];
 
-/** Keepsakes and what earns each; every one is given once and never sold. The fire bowl comes with a lesson during Newroz. */
+/**
+ * Keepsakes and what earns each; every one is given once and never sold. The fire bowl comes with a lesson during Newroz,
+ * and what a circle builds to everyone who built it.
+ */
 export const KEEPSAKES: Readonly<
-  Record<'flag' | 'sunStone' | 'awardCup' | 'kilim' | 'appleCup' | 'fireBowl', { streak?: number; poured?: number; promotion?: true; road?: true; newroz?: true }>
+  Record<
+    'flag' | 'sunStone' | 'awardCup' | 'kilim' | 'appleCup' | 'fireBowl' | CircleWorkKey,
+    { streak?: number; poured?: number; promotion?: true; road?: true; newroz?: true; circle?: true }
+  >
 > = {
   flag: { streak: 7 },
   sunStone: { poured: 100 },
@@ -355,6 +373,14 @@ export const KEEPSAKES: Readonly<
   kilim: { streak: 30 },
   appleCup: { road: true },
   fireBowl: { newroz: true },
+  kani: { circle: true },
+  pir: { circle: true },
+  colan: { circle: true },
+  kepir: { circle: true },
+  tevn: { circle: true },
+  kevokxane: { circle: true },
+  koz: { circle: true },
+  kela: { circle: true },
 };
 export type KeepsakeKey = keyof typeof KEEPSAKES;
 
@@ -421,7 +447,7 @@ export const LANDING_ORDER: ReadonlyArray<readonly [number, number]> = (() => {
 const at = (s: GardenState, u: number, v: number): GardenThing | undefined => s.things.find((t) => t.u === u && t.v === v);
 
 /** What stands tall or wide on its square: set close to another such thing, or in front of something low, it hides it. */
-const STANDS_TALL: ReadonlySet<GardenKey> = new Set<GardenKey>(['well', 'beehive', 'flag', 'awardCup', 'appleCup', 'sunStone', 'fireBowl', 'birdhouse', 'sunflowers']);
+const STANDS_TALL: ReadonlySet<GardenKey> = new Set<GardenKey>(['well', 'beehive', 'flag', 'awardCup', 'appleCup', 'sunStone', 'fireBowl', 'birdhouse', 'sunflowers', 'kani', 'colan', 'kepir', 'tevn', 'kevokxane', 'kela']);
 const standsTall = (key: GardenKey): boolean => isTree(key) || STANDS_TALL.has(key);
 
 /**
@@ -753,11 +779,11 @@ export function nextLevel(s: Pick<GardenState, 'level' | 'poured'>): (GardenGrow
 /**
  * The keepsakes a learner has come to and does not hold, for a streak, the drops poured into the garden, whether they
  * have moved up a league, whether they have finished the whole lesson road, by the rule that earns its first certificate,
- * and whether they have just finished a lesson during Newroz.
+ * whether they have just finished a lesson during Newroz, and what they have built with a circle.
  */
 export function keepsakesDue(
   held: ReadonlySet<GardenKey>,
-  facts: { streak?: number; poured?: number; promoted?: boolean; road?: boolean; newroz?: boolean },
+  facts: { streak?: number; poured?: number; promoted?: boolean; road?: boolean; newroz?: boolean; built?: ReadonlySet<string> },
 ): KeepsakeKey[] {
   return (Object.keys(KEEPSAKES) as KeepsakeKey[]).filter((key) => {
     if (held.has(key)) return false;
@@ -766,6 +792,7 @@ export function keepsakesDue(
     if (rule.poured !== undefined) return (facts.poured ?? 0) >= rule.poured;
     if (rule.road === true) return facts.road === true;
     if (rule.newroz === true) return facts.newroz === true;
+    if (rule.circle === true) return facts.built?.has(key) === true;
     return rule.promotion === true && facts.promoted === true;
   });
 }
@@ -861,6 +888,8 @@ export interface MyGarden {
   today?: string;
   /** Newroz while it lasts, else null (garden-festival.ts); missing from an older server */
   festival?: GardenFestival | null;
+  /** with whom each thing a circle built was built, by name; missing from an older server */
+  builtWith?: Partial<Record<CircleWorkKey, string[]>>;
 }
 
 /** The one thing most worth doing in a garden now, said in a line under it. */

@@ -14,7 +14,7 @@ type Executor = Pick<pg.PoolClient, 'query'>;
 
 /**
  * A finished lesson or practice session in this league week, and its day when it is a new day of the learner's. Says
- * which of the learner's circles are still short of the week's goal, for `afterLearning` once the session is committed;
+ * which of the learner's circles this day has laid no piece for yet, for `afterLearning` once the session is committed;
  * one statement, as it runs in every finished lesson.
  */
 export async function countLearningWeek(db: Executor, userId: string, timeZone: string, now: Date = new Date()): Promise<string[]> {
@@ -25,8 +25,10 @@ export async function countLearningWeek(db: Executor, userId: string, timeZone: 
          sessions = learning_weeks.sessions + 1,
          days = learning_weeks.days + CASE WHEN learning_weeks.last_day IS DISTINCT FROM EXCLUDED.last_day THEN 1 ELSE 0 END,
          last_day = EXCLUDED.last_day)
-     SELECT m.circle_id FROM together_members m JOIN together_circles c ON c.id = m.circle_id
-      WHERE m.user_id = $1 AND m.joined_at IS NOT NULL AND c.reached_week IS DISTINCT FROM $2::date`,
+     SELECT m.circle_id FROM together_members m
+      WHERE m.user_id = $1 AND m.joined_at IS NOT NULL
+        AND NOT EXISTS (SELECT 1 FROM together_pieces p JOIN together_works w ON w.id = p.work_id
+                         WHERE p.user_id = $1 AND p.day = $3::date AND w.circle_id = m.circle_id)`,
     [userId, togetherWeek(now), localDate(now, timeZone)],
   );
   return rows.map((r) => r.circle_id);

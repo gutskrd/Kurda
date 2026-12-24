@@ -1,4 +1,4 @@
-import type { FeedImage, LetterDecor, PostGifts, PostPollView, PostQuoteView, ReplyRule } from '@kurda/shared';
+import type { FeedImage, LetterDecor, PostGifts, PostPollView, PostQuoteView, ReplyRule, RojSign } from '@kurda/shared';
 import type { TranslationKey } from '../i18n/translations';
 
 /**
@@ -83,6 +83,8 @@ export interface FeedAuthor {
   avatarUrl: string | null;
   /** Set while the account is suspended or banned and what it shared was kept: the byline says so and opens nothing. */
   unavailable?: true;
+  /** While they have a day the reader may open. */
+  day?: RojSign;
 }
 
 /** What the wall has done with a post, and whether you are one of them. */
@@ -117,6 +119,8 @@ export interface FeedItem {
   /** Marked as a meme. */
   meme?: boolean;
   href: string;
+  /** Its author is new and this is the first thing they share; never said to the author. */
+  firstPost?: true;
   viewCount: number;
   commentCount: number;
   engagement: PostEngagement;

@@ -122,6 +122,7 @@ export function ThingDetail({
   number,
   bursts,
   revealed,
+  builtWith,
   said,
   failed,
   left,
@@ -141,6 +142,8 @@ export function ThingDetail({
   bursts: 'gem' | 'gift' | null;
   /** counts up each time it is raised to a new look, which it then shows off */
   revealed: number;
+  /** who raised it with the learner, for a thing a circle built */
+  builtWith?: readonly string[];
   said: string | null;
   failed: string | null;
   /** milliseconds until the well is full again, 0 when it is; read only for the well */
@@ -246,6 +249,7 @@ export function ThingDetail({
         </View>
       ) : null}
       <Text style={[styles.line, dir.text, { color: colors.textPrimary }]}>{kindAbout(t, thing.kind)}</Text>
+      {builtWith && builtWith.length > 0 ? hint(t('garden.builtWith', { names: builtWith.join(', ') }), 'garden-built-with') : null}
       {toward && thing.toward ? (
         <View style={styles.progress}>
           <View

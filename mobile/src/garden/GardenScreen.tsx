@@ -13,6 +13,7 @@ import {
   gardenTap,
   hasUnlocked,
   hurryPrice,
+  isCircleWork,
   isOpen,
   lookOf,
   themeZerPrice,
@@ -1042,6 +1043,7 @@ export function GardenScreen({ onExit, seeds = false, onSeedsShown }: { onExit?:
               number={number}
               bursts={picked.get(thing.id) ?? null}
               revealed={revealed.id === thing.id ? revealed.n : 0}
+              builtWith={isCircleWork(thing.kind) ? garden.builtWith?.[thing.kind] : undefined}
               said={said?.id === thing.id ? said.text : null}
               failed={failed}
               left={left}

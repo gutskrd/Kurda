@@ -25,6 +25,7 @@ export function MediaGlassButton({
   onPress,
   disabled = false,
   size = MIN_TOUCH_TARGET,
+  iconSize = 22,
   testID,
 }: {
   icon?: IconName;
@@ -35,6 +36,7 @@ export function MediaGlassButton({
   onPress: () => void;
   disabled?: boolean;
   size?: number;
+  iconSize?: number;
   testID?: string;
 }): React.JSX.Element {
   const press = usePressScale(!disabled);
@@ -60,7 +62,7 @@ export function MediaGlassButton({
         ) : (
           <View pointerEvents="none" style={[StyleSheet.absoluteFill, round, styles.veil]} />
         )}
-        {icon ? <Icon name={icon} size={22} color={ON_MEDIA.ink} /> : null}
+        {icon ? <Icon name={icon} size={iconSize} color={ON_MEDIA.ink} /> : null}
         {figure ? (
           <Text allowFontScaling={false} style={styles.figure}>
             {figure}

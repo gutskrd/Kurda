@@ -3,23 +3,28 @@
  * friends' and family's milestones. Who may sit in a circle together is decided pair by pair: family always, otherwise
  * two people who are not children and are friends or in the same age band as letters keep (13 to 15, 16 and 17,
  * adults), and never two with a block between them; so a circle with a child in it stays inside that child's family. Goals are counted from `learning_weeks`
- * (together/goal.ts), and a met goal pays each person who learned that week the same gems once.
+ * (together/goal.ts), and a met goal pays each person who learned that week the same gems once. With the days its people
+ * learn a circle also builds something it chose, which then stands in all their gardens (together/works.ts).
  */
 import type pg from 'pg';
 import {
   CIRCLE_ASK_DAYS,
   CIRCLE_MAX,
+  CIRCLE_MIN,
   CIRCLES_EACH,
   MILESTONE_DAYS,
+  TOGETHER_GEWHER,
   isCheer,
   previousWeek,
   togetherWeek,
   type Cheer,
+  type CircleWorkKey,
   type FriendMilestone,
   type MilestoneKind,
   type ReceivedCheer,
   type TogetherCircle,
   type TogetherClaimAnswer,
+  type TogetherCollectAnswer,
   type TogetherFriend,
   type TogetherPerson,
   type TogetherRefusal,
@@ -34,9 +39,10 @@ import { parentalAllows } from '../parental/supervision.js';
 import { AppError } from '../plugins/errors.js';
 import { localDate } from '../streaks/streak-logic.js';
 import { areFriendsSql, closedHereSql } from '../users/age.js';
-import { letterBandSql } from '../letters/service.js';
 import type { WalletService } from '../wallet/service.js';
-import { goalFor, helped, type PersonWeeks, type WeekCounts } from './goal.js';
+import { mayShareSql, sameFamilySql } from './fit.js';
+import { dayShare, goalFor, helped, type PersonWeeks, type WeekCounts } from './goal.js';
+import { buildOn, nextWork, seenWork, worksOf, type Builder, type NextWork } from './works.js';
 
 type Executor = Pick<pg.PoolClient, 'query'>;
 type PublicUrl = (key: string) => string | null;
@@ -44,32 +50,15 @@ type PublicUrl = (key: string) => string | null;
 /** A row still counts while its person joined, or was asked within the last `CIRCLE_ASK_DAYS`. */
 const LIVE = (alias: string): string => `(${alias}.joined_at IS NOT NULL OR ${alias}.asked_at > now() - interval '${CIRCLE_ASK_DAYS} days')`;
 
-/** SQL: `a` and `b` are in the same family. */
-function sameFamilySql(a: string, b: string): string {
-  return `EXISTS (SELECT 1 FROM family_members fa JOIN family_members fb ON fb.family_id = fa.family_id WHERE fa.user_id = ${a} AND fb.user_id = ${b})`;
-}
-
-/** SQL: the band in which the person behind `alias` meets strangers in a circle; NULL for a guest or an unknown age. */
-function circleBandSql(alias: string): string {
-  return `(CASE WHEN ${alias}.guest THEN NULL ELSE ${letterBandSql(alias)} END)`;
-}
-
-/**
- * SQL: the people behind `a` and `b` (users aliases) may share a circle. Never NULL, since a missing band must count
- * as "no" where the checks below ask `NOT` of it.
- */
-function mayShareSql(a: string, b: string): string {
-  return `COALESCE(${notBlockedSql(`${a}.id`, `${b}.id`)} AND (${sameFamilySql(`${a}.id`, `${b}.id`)}
-    OR (${a}.kind <> 'child' AND ${b}.kind <> 'child' AND (${areFriendsSql(`${a}.id`, `${b}.id`)} OR ${circleBandSql(a)} = ${circleBandSql(b)}))), false)`;
-}
-
 /** What the lesson and practice services tell learning together after a learner's session is recorded. */
 export interface LearningTogether {
-  /** `circles` are those `countLearningWeek` found still short of the week's goal; left out, they are read here. */
+  /** `circles` are those `countLearningWeek` found still without this day's piece; left out, they are read here. */
   afterLearning(userId: string, circles?: readonly string[]): Promise<void>;
 }
 
 const notFound = (): AppError => new AppError('TOGETHER_NOT_FOUND', 404, 'no such circle here');
+const settled = (): AppError => new AppError('TOGETHER_SETTLED', 409, 'the circle builds something else now');
+const nothingToClaim = (what: string): AppError => new AppError('TOGETHER_NOTHING_TO_CLAIM', 409, what);
 const cantAsk = (reason: TogetherRefusal): AppError => new AppError('TOGETHER_CANT_ASK', 403, 'this person cannot be asked into this circle', { reason });
 
 interface PersonRow {
@@ -176,6 +165,7 @@ export class TogetherService implements LearningTogether {
       [userId, week, last],
     );
     const claimed = new Set(claims.rows.map((r) => `${r.circle_id}:${r.week}`));
+    const works = await worksOf(this.pool, circleIds, userId);
     const weekStarted = new Date(`${week}T00:00:00Z`);
 
     const circles: TogetherCircle[] = [];
@@ -196,6 +186,7 @@ export class TogetherService implements LearningTogether {
         ),
         goal: goalFor(week, joinedFor(people, weeks), userId, claimed.has(`${id}:${week}`)),
         last: lastGoal.claimable ? lastGoal : null,
+        work: me.joined_at === null ? null : seenWork(id, works.get(id), buildersOf(people, weeks, week), now),
         asked: me.joined_at === null,
         askedBy: me.joined_at === null ? me.asker_name : null,
       });
@@ -410,7 +401,7 @@ export class TogetherService implements LearningTogether {
    */
   async claim(userId: string, circleId: string, week: string, now: Date = new Date()): Promise<TogetherClaimAnswer> {
     const thisWeek = togetherWeek(now);
-    if (week !== thisWeek && week !== previousWeek(thisWeek)) throw new AppError('TOGETHER_NOTHING_TO_CLAIM', 409, 'there is nothing to collect for that week');
+    if (week !== thisWeek && week !== previousWeek(thisWeek)) throw nothingToClaim('there is nothing to collect for that week');
     const client = await this.pool.connect();
     let granted = 0;
     try {
@@ -424,17 +415,8 @@ export class TogetherService implements LearningTogether {
       const before = week === thisWeek ? undefined : new Date(`${thisWeek}T00:00:00Z`);
       const done = await client.query(`SELECT 1 FROM together_claims WHERE circle_id = $1 AND user_id = $2 AND week = $3::date`, [circleId, userId, week]);
       const goal = goalFor(week, joinedFor(members, weeks, before), userId, done.rows[0] !== undefined);
-      if (!goal.claimable) throw new AppError('TOGETHER_NOTHING_TO_CLAIM', 409, 'there is nothing to collect for that week');
-      await client.query(`INSERT INTO together_claims (circle_id, user_id, week, gems) VALUES ($1, $2, $3::date, 0)`, [circleId, userId, week]);
-      const paid = await earnGewherWithin(client, this.wallet, {
-        userId,
-        amount: goal.gems,
-        source: 'together',
-        refId: circleId,
-        idempotencyKey: `together:${circleId}:${userId}:${week}`,
-      });
-      granted = paid.granted;
-      await client.query(`UPDATE together_claims SET gems = $4 WHERE circle_id = $1 AND user_id = $2 AND week = $3::date`, [circleId, userId, week, granted]);
+      if (!goal.claimable) throw nothingToClaim('there is nothing to collect for that week');
+      granted = await this.payWeek(client, userId, circleId, week);
       await client.query('COMMIT');
     } catch (err) {
       await client.query('ROLLBACK').catch(() => undefined);
@@ -480,43 +462,129 @@ export class TogetherService implements LearningTogether {
     });
   }
 
+  /** The circle's joined people as builders and the work they are at, read under the circle's lock. */
+  private async building(client: Executor, circleId: string, userId: string, now: Date): Promise<{ people: Builder[]; work: NextWork }> {
+    const week = togetherWeek(now);
+    const members = (await this.membersOf(client, [circleId])).get(circleId) ?? [];
+    const weeks = await weeksOf(client, members.map((m) => m.id), weeksBack(week), week);
+    const people = buildersOf(members, weeks, week);
+    if (!people.some((p) => p.id === userId)) throw notFound();
+    return { people, work: nextWork(circleId, (await worksOf(client, [circleId], userId)).get(circleId), people, now) };
+  }
+
   /**
-   * After a lesson or practice session is recorded: each of the learner's circles whose goal that learning met is marked
-   * reached for the week, once, and everyone else in it hears so. Best-effort, outside the learning's transaction.
+   * Chooses what the circle builds next, or changes that choice while the others still choose. 404 TOGETHER_NOT_FOUND,
+   * 409 TOGETHER_SETTLED when the circle has settled, or is at another work by now.
+   */
+  async choose(userId: string, circleId: string, n: number, kind: CircleWorkKey, now: Date = new Date()): Promise<TogetherView> {
+    const built = await this.inCircle(circleId, async (client) => {
+      const { people, work } = await this.building(client, circleId, userId, now);
+      if (work.n === n && work.kind !== null && work.choices.some((c) => c.id === userId && c.kind === kind)) return [];
+      if (people.length < CIRCLE_MIN || work.n !== n || work.kind !== null || !work.offers.includes(kind)) throw settled();
+      return buildOn(client, circleId, work, people, { by: userId, chooses: kind }, now);
+    });
+    await this.tellBuilt(circleId, userId, built);
+    return this.view(userId, now);
+  }
+
+  /**
+   * Takes home what the circle has built, once a person, with its gems for whoever laid a piece of it; the thing itself
+   * is set down by the garden (garden/service.ts). Takes the learner's purse lock before the circle's row, the order
+   * every gem payment keeps. 404 TOGETHER_NOT_FOUND, 409 TOGETHER_NOTHING_TO_CLAIM.
+   */
+  async collect(userId: string, circleId: string, n: number, now: Date = new Date()): Promise<TogetherCollectAnswer> {
+    const client = await this.pool.connect();
+    let granted = 0;
+    let kind: CircleWorkKey;
+    try {
+      await client.query('BEGIN');
+      await lockPurse(client, userId);
+      const found = await client.query(`SELECT 1 FROM together_circles WHERE id = $1 FOR UPDATE`, [circleId]);
+      if (!found.rows[0]) throw notFound();
+      const taken = await client.query<{ kind: CircleWorkKey; week: string; helped: boolean }>(
+        `UPDATE together_builders b SET taken_at = $4 FROM together_works w
+          WHERE w.id = b.work_id AND w.circle_id = $2 AND w.n = $3 AND b.user_id = $1 AND b.taken_at IS NULL
+         RETURNING w.kind, to_char(w.finished_week, 'YYYY-MM-DD') AS week,
+                   EXISTS (SELECT 1 FROM together_pieces p WHERE p.work_id = w.id AND p.user_id = $1) AS helped`,
+        [userId, circleId, n, now],
+      );
+      const it = taken.rows[0];
+      if (!it) throw nothingToClaim('there is nothing here to take home');
+      kind = it.kind;
+      if (it.helped) granted = await this.payWeek(client, userId, circleId, it.week);
+      await client.query('COMMIT');
+    } catch (err) {
+      await client.query('ROLLBACK').catch(() => undefined);
+      throw err;
+    } finally {
+      client.release();
+    }
+    return { ...(await this.view(userId, now)), kind, granted };
+  }
+
+  /** The circle's gems of one week, paid to a person once, whether for its goal or for what it built. */
+  private async payWeek(client: pg.PoolClient, userId: string, circleId: string, week: string): Promise<number> {
+    const first = await client.query(`INSERT INTO together_claims (circle_id, user_id, week, gems) VALUES ($1, $2, $3::date, 0) ON CONFLICT DO NOTHING`, [
+      circleId,
+      userId,
+      week,
+    ]);
+    if ((first.rowCount ?? 0) === 0) return 0;
+    const paid = await earnGewherWithin(client, this.wallet, {
+      userId,
+      amount: TOGETHER_GEWHER,
+      source: 'together',
+      refId: circleId,
+      idempotencyKey: `together:${circleId}:${userId}:${week}`,
+    });
+    await client.query(`UPDATE together_claims SET gems = $4 WHERE circle_id = $1 AND user_id = $2 AND week = $3::date`, [circleId, userId, week, paid.granted]);
+    return paid.granted;
+  }
+
+  /**
+   * After a lesson or practice session is recorded: the learner's day lays a piece of what each of their circles builds,
+   * one a day in each, and everyone else in a circle hears when that finished it. Best-effort, outside the learning's
+   * transaction.
    */
   async afterLearning(userId: string, circles?: readonly string[], now: Date = new Date()): Promise<void> {
-    const week = togetherWeek(now);
-    const open =
+    const mine =
       circles ??
-      (
-        await this.pool.query<{ circle_id: string }>(
-          `SELECT m.circle_id FROM together_members m JOIN together_circles c ON c.id = m.circle_id
-            WHERE m.user_id = $1 AND m.joined_at IS NOT NULL AND c.reached_week IS DISTINCT FROM $2::date`,
-          [userId, week],
-        )
-      ).rows.map((r) => r.circle_id);
-    if (open.length === 0) return;
-    const members = await this.membersOf(this.pool, [...open]);
-    const ids = [...new Set([...members.values()].flat().map((m) => m.id))];
-    const weeks = await weeksOf(this.pool, ids, weeksBack(week), week);
-    for (const [circleId, people] of members) {
-      if (!goalFor(week, joinedFor(people, weeks), userId, false).done) continue;
-      const marked = await this.pool.query(`UPDATE together_circles SET reached_week = $2::date WHERE id = $1 AND reached_week IS DISTINCT FROM $2::date`, [
-        circleId,
-        week,
-      ]);
-      if ((marked.rowCount ?? 0) === 0 || !this.notices) continue;
-      for (const p of people) {
-        if (!p.joined_at || p.id === userId) continue;
-        await this.notices
-          .push(p.id, {
-            category: 'friends',
-            title: 'Goal reached together',
-            body: 'Your circle reached this week’s goal. Your gems are waiting.',
-            data: { kind: 'together_reached', circleId },
-          })
-          .catch(() => undefined);
-      }
+      (await this.pool.query<{ circle_id: string }>(`SELECT circle_id FROM together_members WHERE user_id = $1 AND joined_at IS NOT NULL`, [userId])).rows.map(
+        (r) => r.circle_id,
+      );
+    if (mine.length === 0) return;
+    const last = await this.pool.query<{ day: string }>(
+      `SELECT to_char(last_day, 'YYYY-MM-DD') AS day FROM learning_weeks WHERE user_id = $1 AND last_day IS NOT NULL ORDER BY week DESC LIMIT 1`,
+      [userId],
+    );
+    const day = last.rows[0]?.day;
+    if (!day) return;
+    for (const circleId of mine) {
+      const built = await this.inCircle(circleId, async (client) => {
+        const { people, work } = await this.building(client, circleId, userId, now);
+        return people.length < CIRCLE_MIN ? [] : buildOn(client, circleId, work, people, { by: userId, learned: day }, now);
+      }).catch((err: unknown) => {
+        // a circle left or ended since the lesson takes nothing from the others
+        if (err instanceof AppError && err.code === 'TOGETHER_NOT_FOUND') return [];
+        throw err;
+      });
+      await this.tellBuilt(circleId, userId, built);
+    }
+  }
+
+  /** Tells everyone else who built a finished work that it waits for them; a failure leaves the work as it is. */
+  private async tellBuilt(circleId: string, byId: string, builders: readonly string[]): Promise<void> {
+    if (!this.notices) return;
+    for (const id of builders) {
+      if (id === byId) continue;
+      await this.notices
+        .push(id, {
+          category: 'friends',
+          title: 'You built it together',
+          body: 'What your circle was building is finished. It is waiting for your garden.',
+          data: { kind: 'together_built', circleId },
+        })
+        .catch(() => undefined);
     }
   }
 
@@ -569,12 +637,17 @@ export class TogetherService implements LearningTogether {
   }
 }
 
-/** Ends each of `circleIds` that nobody has joined any more; its open asks go with it. */
+/** The joined people of a circle as builders: since when they are in it, and the days a week of theirs may bring. */
+function buildersOf(members: readonly MemberRow[], weeks: Map<string, Map<string, WeekCounts>>, week: string): Builder[] {
+  return members.flatMap((m) => (m.joined_at ? [{ id: m.id, joinedAt: m.joined_at, share: dayShare(weeks.get(m.id), week) }] : []));
+}
+
+/** Ends each of `circleIds` that nobody has joined any more; its open asks and what it had not finished go with it. */
 export async function endEmpty(db: Executor, circleIds: readonly string[]): Promise<void> {
   if (circleIds.length === 0) return;
-  await db.query(
-    `DELETE FROM together_circles c WHERE c.id = ANY($1::uuid[])
-       AND NOT EXISTS (SELECT 1 FROM together_members m WHERE m.circle_id = c.id AND m.joined_at IS NOT NULL)`,
-    [circleIds],
-  );
+  const empty = `NOT EXISTS (SELECT 1 FROM together_members m WHERE m.circle_id = c.id AND m.joined_at IS NOT NULL)`;
+  await db.query(`DELETE FROM together_works w USING together_circles c WHERE w.circle_id = c.id AND c.id = ANY($1::uuid[]) AND w.finished_at IS NULL AND ${empty}`, [
+    circleIds,
+  ]);
+  await db.query(`DELETE FROM together_circles c WHERE c.id = ANY($1::uuid[]) AND ${empty}`, [circleIds]);
 }

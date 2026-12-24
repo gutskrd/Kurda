@@ -52,6 +52,7 @@ const NEEDS_NO_GUARD: Record<string, string> = {
   // marks that post nothing others read
   'PUT /images/:id/reaction': 'a reaction carries no words or media',
   'PUT /roj/:id/reaction': 'an emoji carries no words or media, and a new face with it is asked about in the service (roj/faces.ts `check`)',
+  'PATCH /roj/:id': 'closing one’s own day to others is never refused; opening it up is asked about in roj/service.ts `setWho`',
   'POST /roj/seen': 'a mark that a friend’s Roj was opened',
   'POST /library/posts/:id/poll/vote': 'a vote carries no words or media',
   'DELETE /images/:id/reaction': 'taking a reaction back',

@@ -14,10 +14,12 @@ import {
   type RojMark,
   type RojPerson,
   type RojReacted,
+  type RojWho,
 } from '@kurda/shared';
 import { resolveAvatarUrl, type PublicUrl } from '../cosmetics/access.js';
 import { pictureStateSql } from '../media/postMedia.js';
-import { faceStateSql, namedToSql, reactedJoinSql, rojOwnerMinorSql } from './access.js';
+import { areFriendsSql } from '../users/age.js';
+import { faceStateSql, mayReactSql, namedToSql, reactedJoinSql, rojOwnerMinorSql } from './access.js';
 import { pictureKeys } from './pictures.js';
 
 export type PictureState = 'clear' | 'removed' | 'held';
@@ -32,6 +34,8 @@ export interface ItemRow {
   card: RojCard | null;
   layers: RojLayers;
   status: 'published' | 'held' | 'removed';
+  audience: RojWho['audience'];
+  answers: RojWho['answers'];
   created_at: Date;
   expires_at: Date;
   picture_state: PictureState | null;
@@ -41,6 +45,9 @@ export interface ItemRow {
   /** the reader's own face behind their reaction */
   reaction_face_key: string | null;
   reaction_face_state: PictureState | null;
+  /** both true on the reader's own */
+  may_react: boolean;
+  may_write: boolean;
   /** both null on somebody else's */
   seen_by: number | null;
   reacted: { count: number; latest: ReactedRow[] } | null;
@@ -59,7 +66,9 @@ export const toReacted = (r: ReactedRow, publicUrl: PublicUrl): RojReacted => {
 };
 
 /** The columns of an `ItemRow` for Roj `r` and the reader `viewer` (a uuid expression), beside `itemJoinsSql`. */
-export const itemColumnsSql = (viewer: string): string => `r.id, r.author_id, r.kind, r.picture_key, r.face_key, r.ground, r.card, r.layers, r.status, r.created_at, r.expires_at,
+export const itemColumnsSql = (viewer: string): string => `r.id, r.author_id, r.kind, r.picture_key, r.face_key, r.ground, r.card, r.layers, r.status, r.audience, r.answers, r.created_at, r.expires_at,
+       (r.author_id = ${viewer} OR ${mayReactSql('r', viewer)}) AS may_react,
+       (r.author_id = ${viewer} OR (r.answers <> 'nobody' AND ${areFriendsSql('r.author_id', viewer)})) AS may_write,
        CASE WHEN r.picture_key IS NOT NULL THEN ${pictureStateSql('rp')} END AS picture_state,
        CASE WHEN r.face_key IS NOT NULL THEN ${pictureStateSql('rf')} END AS face_state,
        rs.roj_id IS NOT NULL AS seen, rs.reaction, rrf.picture_key AS reaction_face_key, ${faceStateSql('rrf', 'rrm')} AS reaction_face_state,
@@ -126,11 +135,12 @@ export async function toItems(rows: readonly ItemRow[], viewer: string, links: P
       ...(own
         ? {
             reaction: null,
+            who: { audience: r.audience, answers: r.answers },
             ...(waits(r) ? { checking: true } : {}),
             ...(r.seen_by === null ? {} : { seenBy: r.seen_by }),
             reacted: { count: r.reacted?.count ?? 0, latest: (r.reacted?.latest ?? []).map((l) => toReacted(l, links.publicUrl)) },
           }
-        : reaction(r)),
+        : { ...reaction(r), ...(r.may_react ? {} : { mayReact: false as const }), ...(r.may_write ? {} : { mayWrite: false as const }) }),
     };
   });
 }

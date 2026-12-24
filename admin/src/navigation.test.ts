@@ -33,6 +33,7 @@ describe('who sees which page — what the API allows, not a guess', () => {
     expect(ids(MODERATOR)).toEqual([
       'dashboard',
       'users',
+      'first-posts',
       'moderation',
       'picture-checks',
       'appeals',
@@ -93,7 +94,7 @@ describe('who sees which page — what the API allows, not a guess', () => {
   });
 
   it('support sees the people, the support inbox and the feedback, a founder the tags', () => {
-    expect(ids(SUPPORT)).toEqual(['dashboard', 'users', 'email', 'feedback', 'security']);
+    expect(ids(SUPPORT)).toEqual(['dashboard', 'users', 'first-posts', 'email', 'feedback', 'security']);
     expect(ids(FOUNDER)).toEqual(['dashboard', 'tags', 'security']);
   });
 

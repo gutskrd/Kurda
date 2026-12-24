@@ -1,11 +1,11 @@
 /**
- * Roj over HTTP: a person's own day and their friends', sharing one, who opened it and reacted, and the memories kept on a
+ * Roj over HTTP: a person's own day and their friends', one person's day opened from their face, sharing one, who it is for, who opened it and reacted, and the memories kept on a
  * profile (service.ts, faces.ts, memories.ts). Sharing carries the guards of posting, reading those of reading posts. Closed to guests, and
  * to children by their gate (family/child-gate.ts).
  */
 import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
-import { ROJ_CARDS, ROJ_KINDS, ROJ_MARKS, ROJ_MEMORY_ITEMS_MAX } from '@kurda/shared';
+import { ROJ_ANSWERS, ROJ_AUDIENCES, ROJ_CARDS, ROJ_KINDS, ROJ_MARKS, ROJ_MEMORY_ITEMS_MAX } from '@kurda/shared';
 import { lowerUuid } from '../http/ids.js';
 import { takeDailyOrRefuse } from '../limits/limits.js';
 import type { AiModerationService } from '../moderation/ai-service.js';
@@ -25,6 +25,7 @@ import { RojService } from './service.js';
 
 const idParams = z.object({ id: lowerUuid() });
 const mediaKeyBody = z.string().min(1).max(200);
+const rojWho = z.object({ audience: z.enum(ROJ_AUDIENCES), answers: z.enum(ROJ_ANSWERS) });
 /** The layers are read by the shared check, which says what is wrong with them. */
 const newRoj = z.object({
   kind: z.enum(ROJ_KINDS),
@@ -33,6 +34,7 @@ const newRoj = z.object({
   ground: z.string().max(20).optional(),
   card: z.object({ of: z.enum(ROJ_CARDS), id: lowerUuid().optional() }).optional(),
   layers: z.unknown().optional(),
+  who: rojWho.optional(),
 });
 const newReaction = z.object({ emoji: z.enum(ROJ_MARKS).nullable(), pictureKey: mediaKeyBody.optional(), plain: z.boolean().optional() });
 const memoryTitleBody = z.string().max(200);
@@ -57,9 +59,19 @@ export function registerRojRoutes(
 
   app.get('/roj', { config: perMinute(60), preHandler: reads }, async (req) => roj.tray(req.user!.id, publicUrl));
 
+  app.get('/roj/of/:id', { schema: { params: idParams }, config: perMinute(120), preHandler: reads }, async (req) =>
+    roj.dayOf(req.user!.id, req.params.id, publicUrl),
+  );
+
   app.post('/roj', { schema: { body: newRoj }, config: perMinute(20), preHandler: writes }, async (req, reply) =>
     reply.code(201).send(await roj.create(req.user!.id, req.body, publicUrl)),
   );
+
+  /** Allowed under any restriction, since it mostly takes something back; opening one to everyone is asked about in the service. */
+  /** Letting fewer people in is allowed under any restriction; letting more in is asked about in the service, as sharing is. */
+  app.patch('/roj/:id', { schema: { params: idParams, body: z.object({ who: rojWho }) }, config: perMinute(30), preHandler: requireAccount }, async (req) => ({
+    who: await roj.setWho(req.user!.id, req.params.id, req.body.who),
+  }));
 
   /** Allowed under any restriction, since it only takes something back. */
   app.delete('/roj/:id', { schema: { params: idParams }, config: perMinute(30), preHandler: requireAccount }, async (req, reply) => {

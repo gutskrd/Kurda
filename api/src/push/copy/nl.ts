@@ -91,7 +91,7 @@ export const nl: PushLanguage = {
     gardenWatered: { title: 'Hulp in je tuin', body: '{name} kwam langs en gaf je tuin water.' },
     gardenWord: { title: 'Bezoek in je tuin', body: '{name} kwam langs in je tuin en liet een lief woordje achter.' },
     togetherAsked: { title: 'Samen leren', body: '{name} vraagt of je deze week samen wilt leren.' },
-    togetherReached: { title: 'Samen het doel gehaald', body: 'Jullie kring heeft het weekdoel gehaald. Je edelstenen liggen klaar.' },
+    togetherBuilt: { title: 'Samen gebouwd', body: 'Wat jullie kring aan het bouwen was, is klaar. Het wacht op je tuin.' },
     togetherCheered: { title: 'Een felicitatie voor jou', body: '{name} juicht je vooruitgang toe.' },
     plusTrialEnds: {
       title: 'Je gratis week eindigt op {date}',

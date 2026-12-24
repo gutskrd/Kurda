@@ -32,6 +32,16 @@ describe('sharing a day', () => {
     expect(client.post).toHaveBeenLastCalledWith('/roj', { kind: 'rubiru', pictureKey: 'key:file:///view.jpg', faceKey: 'key:file:///face.jpg', layers: NO_LAYERS });
   });
 
+  it('says who it is for, and nothing of that for one made before it was asked', async () => {
+    const who = { audience: 'everyone', answers: 'nobody' } as const;
+    const asked = sharing({ ...WORDS, who }, nothingKept(), allowed(() => good(arrived)));
+    await asked.run();
+    expect(asked.client.post).toHaveBeenLastCalledWith('/roj', expect.objectContaining({ who }));
+    const before = sharing(WORDS, nothingKept(), allowed(() => good(arrived)));
+    await before.run();
+    expect(before.client.post.mock.lastCall![1]).not.toHaveProperty('who');
+  });
+
   it('sends a card as what was finished, never as a picture', async () => {
     const card: RojDraft = { ...WORDS, kind: 'card', card: { id: 'c1', card: { of: 'chapter', unit: 0, title: 'Silav', garden: null } }, ground: 'meadow', layers: NO_LAYERS };
     const { client, sent, run } = sharing(card, nothingKept(), allowed(() => good(arrived)));

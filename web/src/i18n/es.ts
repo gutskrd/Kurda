@@ -4135,7 +4135,7 @@ export const es: Catalogue = {
   'privacy.collect.account':
     'Tu cuenta: correo electrónico, nombre de usuario, nombre visible, el mes y el año en que naciste, tu idioma y tu zona horaria, y tu contraseña, que solo se guarda codificada en forma de hash. Si inicias sesión con Apple o Google, nos dan tu correo electrónico y tu nombre, y guardamos cuál de sus cuentas has vinculado; en el caso de Apple, también guardamos una clave cifrada que nos permite deshacer el vínculo cuando eliminas tu cuenta.',
   'privacy.collect.profile':
-    'Lo que decides añadir: una biografía, un país, una foto de perfil y etiquetas. Algunas etiquetas, como el origen étnico, el género o el grupo de edad, dicen algo sensible sobre ti: solo puedes añadirlas si tienes 16 años o más y das tu consentimiento al añadirlas, y puedes quitarlas en cualquier momento.',
+    'Lo que decides añadir: una biografía, un país, una foto de perfil y etiquetas, y cómo vives el kurdo, por ejemplo si lo hablas o acabas de empezar, algo que solo ven tus amigos. Algunas etiquetas, como el origen étnico, el género o el grupo de edad, dicen algo sensible sobre ti: solo puedes añadirlas si tienes 16 años o más y das tu consentimiento al añadirlas, y puedes quitarlas en cualquier momento.',
   'privacy.collect.content': 'Lo que publicas y envías: publicaciones, comentarios, mensajes, cartas, imágenes y grabaciones de voz, además de las reacciones, los «me gusta» y los regalos que das. Las imágenes se guardan sin sus datos ocultos, como el lugar donde se tomaron.',
   'privacy.collect.learning':
     'Tu aprendizaje: lecciones, respuestas, XP, rachas, insignias, resultados de partidas y tu jardín, y cuándo tuviste actividad por última vez, lo que permite a tus amigos ver si estás «en línea».',
@@ -4182,8 +4182,7 @@ export const es: Catalogue = {
     'Tú eliges quién ve tu perfil: cualquiera en la web, los estudiantes de Hevalo, solo amigos o nadie. Para los adultos, la opción predeterminada es «Estudiantes de Hevalo». Con menos de 18 años, el perfil empieza en «Solo amigos» y nunca puede abrirse a cualquiera en la web: antes de los 16 solo se puede elegir entre amigos o nadie, y desde los 16 un adolescente puede elegir «Estudiantes de Hevalo» después de que le expliquemos lo que significa. Tus amigos ven cuándo estás en línea. Tu código de amistad contiene un enlace a tu perfil: quien lo escanea ve tu perfil según lo permita tu ajuste y puede enviarte una solicitud de amistad.',
   'privacy.visibility.posts':
     'Las publicaciones en la comunidad de los estudiantes de 18 años o más las puede leer cualquiera, también sin cuenta, y pueden aparecer en los buscadores. Lo que escriben los estudiantes menores de 18 años solo se muestra a ellos y a sus amigos. Los mensajes y las cartas solo llegan a las personas a las que se los envías.',
-  'privacy.visibility.day':
-    'Mi día, en la aplicación del teléfono, es solo para tus amigos. Lo ven durante 24 horas, y más tiempo solo si lo guardas en tu perfil como recuerdo. Cuando reaccionas con tu cara al día de un amigo, solo lo ve ese amigo. Nunca usamos reconocimiento facial.',
+  'privacy.visibility.day': 'Mi día, en la aplicación del teléfono, es para tus amigos. Lo ven durante 24 horas, y más tiempo solo si lo guardas en tu perfil como recuerdo. A partir de los 18 años puedes elegir que durante esas 24 horas lo vea cualquiera que tenga una cuenta. Tú eliges quién puede reaccionar. Cuando reaccionas con tu cara al día de alguien, solo lo ve esa persona. Nunca usamos reconocimiento facial.',
   'privacy.visibility.rankings':
     'Las clasificaciones muestran un nombre de usuario, una imagen y una puntuación: los XP de esta semana, todos los XP ganados o los Zêr que alguien tiene ahora. Las clasificaciones de todo el mundo y de un país se pueden ver también sin cuenta y solo muestran a adultos cuyo perfil es visible para cualquiera o para los estudiantes de Hevalo; los amigos se ven entre sí en las clasificaciones de sus amigos, y los demás de tu liga semanal ven tu nombre de usuario y tus XP. Los estudiantes menores de 18 años solo están en una liga semanal si la activan ellos mismos, y allí quien no es su amigo no ve su nombre de usuario. Todo el mundo, también el equipo de Hevalo, se clasifica con las mismas reglas. Si desactivas Ligas semanales en Ajustes, sales de todas las clasificaciones; con tu perfil visible solo para amigos, apareces únicamente en las clasificaciones de tus amigos, y con él visible para nadie, en ninguna.',
   'privacy.visibility.games':
@@ -6271,4 +6270,31 @@ export const es: Catalogue = {
   'flight.soundOff': 'Sonido desactivado',
   'flight.skip': 'Saltar',
   'flight.notOffered': 'Kevok aún no está disponible en {dialect}. Pronto llegarán palabras nuevas.',
+  'garden.kind.kani.name': 'Kanî',
+  'garden.kind.kani.meaning': 'Fuente',
+  'garden.kind.kani.about': 'Agua fría de la montaña, para quien pase por aquí.',
+  'garden.kind.pir.name': 'Pir',
+  'garden.kind.pir.meaning': 'Puente de piedra',
+  'garden.kind.pir.about': 'Un solo arco sobre el arroyo, piedra a piedra.',
+  'garden.kind.colan.name': 'Colan',
+  'garden.kind.colan.meaning': 'Columpio',
+  'garden.kind.colan.about': 'Un kilim en el asiento y rosas que trepan por el poste.',
+  'garden.kind.kepir.name': 'Kepir',
+  'garden.kind.kepir.meaning': 'Emparrado',
+  'garden.kind.kepir.about': 'Sombra de la parra, té en la bandeja y sitio para todos.',
+  'garden.kind.tevn.name': 'Tevn',
+  'garden.kind.tevn.meaning': 'Telar',
+  'garden.kind.tevn.about': 'Un kilim que creció hilera a hilera.',
+  'garden.kind.kevokxane.name': 'Mala Kevokan',
+  'garden.kind.kevokxane.meaning': 'Palomar',
+  'garden.kind.kevokxane.about': 'Ventanitas por las que las palomas vuelven a casa.',
+  'garden.kind.koz.name': 'Koz',
+  'garden.kind.koz.meaning': 'Corral de corderos',
+  'garden.kind.koz.about': 'Un corro de piedras donde los corderos duermen seguros.',
+  'garden.kind.kela.name': 'Kela',
+  'garden.kind.kela.meaning': 'Pequeño castillo',
+  'garden.kind.kela.about': 'Una torre en la roca, con vistas sobre las nubes.',
+  'garden.keepsake.circle': 'Se consigue al construirlo con tu círculo.',
+  'notify.togetherBuilt.title': 'Construido entre todos',
+  'notify.togetherBuilt.body': 'Lo que estaba construyendo vuestro círculo está terminado. Espera en tu jardín.',
 };

@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { CIRCLE_WORKS } from './circle-works.js';
 import { GARDEN_KEYS, GARDEN_SIDE, isTree } from './garden.js';
 import { GARDEN_MASK_CELL, GARDEN_MASKS } from './garden-masks.js';
 import { GARDEN_PICTURES, type GardenPictureName } from './garden-pictures.js';
@@ -76,9 +77,9 @@ describe('the garden scene', () => {
     expect(laid[1]!.shadow?.picture).toBe('beru-2.shadow');
   });
 
-  it('stands every kind but the round ones on a ground that fills its square', () => {
-    const round = ['flowerBush', 'beehive', 'well'];
-    for (const kind of GARDEN_KEYS) expect(groundOf(kind) === null).toBe(isTree(kind) || round.includes(kind));
+  it('stands every kind but the round ones, and what a circle builds on the grass, on a ground that fills its square', () => {
+    const grass = ['flowerBush', 'beehive', 'well', ...CIRCLE_WORKS];
+    for (const kind of GARDEN_KEYS) expect(groundOf(kind) === null, kind).toBe(isTree(kind) || grass.includes(kind));
     expect(groundOf('tulips')).toBe('meadow');
     expect(groundOf('pumpkin')).toBe('bed');
     expect(groundOf('bench')).toBe('paving');

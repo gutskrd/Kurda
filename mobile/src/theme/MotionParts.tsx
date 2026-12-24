@@ -19,10 +19,14 @@ import { radii, spacing } from './tokens';
  * One row of a newly arrived list, fading in and rising 8 points a beat after the row above. `delay` comes from
  * `useListEntrance`; null means simply appear.
  */
-export function Rise({ delay, children, style }: { delay: number | null; children: ReactNode; style?: StyleProp<ViewStyle> }): React.JSX.Element {
+export function Rise({ delay, children, style, testID }: { delay: number | null; children: ReactNode; style?: StyleProp<ViewStyle>; testID?: string }): React.JSX.Element {
   const p = useEnter(delay !== null, delay ?? 0, duration.slow);
   const translateY = p.interpolate({ inputRange: [0, 1], outputRange: [ENTRANCE.distance, 0] });
-  return <Animated.View style={[style, { opacity: p, transform: [{ translateY }] }]}>{children}</Animated.View>;
+  return (
+    <Animated.View testID={testID} style={[style, { opacity: p, transform: [{ translateY }] }]}>
+      {children}
+    </Animated.View>
+  );
 }
 
 const AnimatedPressable = Animated.createAnimatedComponent(Pressable);

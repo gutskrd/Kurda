@@ -4,6 +4,7 @@ import {
   type AdminFeedbackSummary,
   type AlphabetClip,
   type ModerationSummary,
+  type QuietFirstPosts,
 } from '@kurda/shared';
 import { createContext, useCallback, useContext, useEffect, useState } from 'react';
 import { api } from '../api';
@@ -78,6 +79,7 @@ export function Dashboard(): React.JSX.Element {
         stories={can('stories')}
         lessons={can('lessons')}
         feedback={can('feedback')}
+        welcome={can('first-posts')}
         fraud={can('fraud')}
         bots={can('antibot')}
         approvals={can('approvals')}
@@ -340,6 +342,7 @@ function Waiting({
   stories,
   lessons,
   feedback,
+  welcome,
   fraud,
   bots,
   approvals,
@@ -347,6 +350,7 @@ function Waiting({
   stories: boolean;
   lessons: boolean;
   feedback: boolean;
+  welcome: boolean;
   fraud: boolean;
   bots: boolean;
   approvals: boolean;
@@ -355,15 +359,26 @@ function Waiting({
   const storyList = useLoad(() => (stories ? api<{ stories: AdminStorySummary[] }>('/admin/stories') : Promise.resolve(null)), [stories, round]);
   const lessonList = useLoad(() => (lessons ? api<{ total: number }>('/admin/content/lessons?status=in_review&limit=1') : Promise.resolve(null)), [lessons, round]);
   const feedbackSummary = useLoad(() => (feedback ? api<AdminFeedbackSummary>('/admin/feedback/summary') : Promise.resolve(null)), [feedback, round]);
+  const firstPosts = useLoad(() => (welcome ? api<QuietFirstPosts>('/admin/first-posts') : Promise.resolve(null)), [welcome, round]);
   const fraudList = useLoad(() => (fraud ? api<{ reviews: unknown[] }>('/admin/fraud/reviews') : Promise.resolve(null)), [fraud, round]);
   const botList = useLoad(() => (bots ? api<{ flagged: unknown[] }>('/admin/antibot/flagged') : Promise.resolve(null)), [bots, round]);
   const changes = useLoad(() => (approvals ? api<{ pending: unknown[] }>('/admin/config/changes') : Promise.resolve(null)), [approvals, round]);
 
-  if (!stories && !lessons && !feedback && !fraud && !bots && !approvals) return null;
+  if (!stories && !lessons && !feedback && !welcome && !fraud && !bots && !approvals) return null;
   const fb = feedbackSummary.data;
   return (
     <Section title="Waiting for a decision">
       <div className="stats is-flat">
+        {welcome && (
+          <Stat
+            icon="chat"
+            label="First posts with no answer"
+            value={count(firstPosts, (d) => d!.total)}
+            href="#/first-posts"
+            tone={firstPosts.data && firstPosts.data.total > 0 ? 'warn' : 'neutral'}
+            hint="Newcomers waiting for a kind word"
+          />
+        )}
         {stories && (
           <Stat
             icon="story"

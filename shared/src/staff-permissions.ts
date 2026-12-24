@@ -44,6 +44,7 @@ export const PERMISSIONS = [
   { key: 'users.age', group: 'people', label: 'Correct a birth month', hint: 'Fix someone’s age; under 13 closes the account at once.', sensitive: true },
   { key: 'email.read', group: 'people', label: 'Support inbox', hint: 'Read and answer email sent to support.' },
   { key: 'email.settings', group: 'people', label: 'Email sending', hint: 'See and change how Hevalo sends email.' },
+  { key: 'people.welcome', group: 'people', label: 'Welcome newcomers', hint: 'See first posts nobody has answered yet, and answer them by name.' },
   { key: 'certificates.manage', group: 'people', label: 'Certificates', hint: 'Look up and withdraw course certificates.' },
 
   { key: 'moderation.act', group: 'moderation', label: 'Moderation', hint: 'The queue, cases, picture checks, sanctions and appeals.' },
@@ -110,8 +111,8 @@ export const TEAM_ROLES = ['content_editor', 'moderator', 'support', 'voice_acto
 export type TeamRole = (typeof TEAM_ROLES)[number];
 
 /**
- * Each role's preset, equal to what its routes allowed before permissions existed, so nobody gained or lost anything
- * when they came in. A voice actor records only the voices linked to their account.
+ * What each role brings before anything is added or taken away for one person. A voice actor records only the voices
+ * linked to their account.
  */
 const ROLE_PRESETS: Readonly<Record<string, readonly Permission[]>> = {
   [LEGACY_ADMIN_ROLE]: [
@@ -122,6 +123,7 @@ const ROLE_PRESETS: Readonly<Record<string, readonly Permission[]>> = {
     'audio.characters',
     'email.read',
     'email.settings',
+    'people.welcome',
     'certificates.manage',
     'moderation.act',
     'antibot.review',
@@ -141,8 +143,8 @@ const ROLE_PRESETS: Readonly<Record<string, readonly Permission[]>> = {
     'system.view',
   ],
   content_editor: ['audio.listen', 'audio.record', 'audio.remove', 'audio.characters', 'content.edit', 'content.publish', 'stories.edit', 'words.edit'],
-  moderator: ['users.view', 'moderation.act', 'feedback.read'],
-  support: ['users.view', 'email.read', 'feedback.read'],
+  moderator: ['users.view', 'people.welcome', 'moderation.act', 'feedback.read'],
+  support: ['users.view', 'email.read', 'people.welcome', 'feedback.read'],
   [VOICE_ACTOR_ROLE]: ['audio.record'],
   founder: ['tags.manage'],
 };

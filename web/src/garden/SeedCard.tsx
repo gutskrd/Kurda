@@ -39,6 +39,14 @@ const EARNED_BY: Record<KeepsakeKey, MessageKey> = {
   awardCup: 'garden.keepsake.awardCup',
   appleCup: 'garden.keepsake.appleCup',
   fireBowl: 'garden.keepsake.fireBowl',
+  kani: 'garden.keepsake.circle',
+  pir: 'garden.keepsake.circle',
+  colan: 'garden.keepsake.circle',
+  kepir: 'garden.keepsake.circle',
+  tevn: 'garden.keepsake.circle',
+  kevokxane: 'garden.keepsake.circle',
+  koz: 'garden.keepsake.circle',
+  kela: 'garden.keepsake.circle',
 };
 
 /** The grown picture on its soft tile, with what sits on its lower edge: the prices, a keepsake's state, or a lock. */

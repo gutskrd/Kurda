@@ -234,7 +234,7 @@ describe('Results', () => {
     const flags = screen.getAllByRole('button', { name: /^Report / }).map((b) => b.getAttribute('aria-label'));
     expect(flags).toEqual(['Report Player 2', 'Report Rojda']);
     fireEvent.click(screen.getByRole('button', { name: 'Report Rojda' }));
-    fireEvent.click(screen.getByRole('button', { name: 'Bullying or harassment' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Bullying, or making fun of someone’s Kurdish' }));
     fireEvent.click(screen.getByRole('button', { name: 'Send report' }));
     await waitFor(() => expect(client.calls.some((c) => c.path === '/reports')).toBe(true));
     expect(client.calls.find((c) => c.path === '/reports')?.body).toEqual({

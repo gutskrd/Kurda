@@ -23,6 +23,7 @@ import { HeaderButton } from '../navigation/HeaderButton';
 import { useDirection } from '../reports/direction';
 import { useUnread } from '../messages/unread';
 import { SITE_ORIGIN } from '../feed/api';
+import { OwnSign } from '../kurdish/signs';
 import { Avatar, ownAvatarUrl } from '../profile/Avatar';
 import { Flag, IconOverlay } from '../profile/cosmetic-parts';
 import type { ProfileCosmetics } from '../profile/types';
@@ -30,6 +31,7 @@ import {
   badgesInOrder,
   countryName,
   fireLevel,
+  type KurdishSign,
   type PendingPicture,
   type PictureRejection,
   type ProfileBadge,
@@ -83,6 +85,8 @@ interface Me extends ProfileCosmetics {
   createdAt?: string | null;
   /** Who may open the profile; absent on an older server. */
   profileVisibility?: Visibility;
+  /** "Kurdish and you", which friends see; null while not shown, absent on an older server. */
+  kurdishSign?: KurdishSign | null;
   /** A new photo waiting for a person: only you see it, everyone else the one before. */
   profilePhotoPending?: PendingPicture | null;
 }
@@ -512,6 +516,7 @@ function AccountProfile() {
                 ) : null}
               </View>
             ) : null}
+            {me ? <OwnSign sign={me.kurdishSign} onSaved={(kurdishSign) => setMe((was) => (was ? { ...was, kurdishSign } : was))} /> : null}
             {me?.bio ? (
               <Text style={[styles.bio, dir.text, { color: colors.textPrimary }]}>{me.bio}</Text>
             ) : me ? (

@@ -95,7 +95,7 @@ describe.skipIf(!DATABASE_URL)('the Team page (integration)', () => {
     expect((await call('GET', '/admin/moderation/summary', moderator.token)).statusCode).toBe(403);
     expect((await session(moderator.token)).permissions).not.toContain('moderation.act');
     const listed = (await call('GET', '/admin/team')).json().members as { id: string; changes: number; permissions: string[] }[];
-    expect(listed.find((m) => m.id === moderator.id)).toMatchObject({ changes: 1, permissions: ['users.view', 'feedback.read'] });
+    expect(listed.find((m) => m.id === moderator.id)).toMatchObject({ changes: 1, permissions: ['users.view', 'people.welcome', 'feedback.read'] });
     const history = await pool.query<{ action: string; reason: string }>(`SELECT action, reason FROM admin_actions WHERE target_user_id = $1`, [moderator.id]);
     expect(history.rows).toEqual([{ action: 'permissions_change', reason: 'Covers the support queue this month' }]);
     expect(await events(moderator.id, 'access.permission_changed')).toBe(1);

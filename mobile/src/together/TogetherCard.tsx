@@ -5,7 +5,7 @@
 import { useCallback, useState } from 'react';
 import { useNavigation } from '@react-navigation/native';
 import { StyleSheet, View } from 'react-native';
-import type { TogetherView } from '@kurda/shared';
+import { workPartsAt, type TogetherView } from '@kurda/shared';
 import { useAuth } from '../auth/AuthContext';
 import { useI18n } from '../i18n/I18nContext';
 import type { RootNavigation } from '../navigation/rootStack';
@@ -18,11 +18,15 @@ import { Pressable } from '../theme/Pressable';
 import { Text } from '../theme/Text';
 import { useTheme } from '../theme/ThemeProvider';
 import { radii, spacing, typography } from '../theme/tokens';
-import { GoalFill } from './CircleCard';
-import { goalLine, viewOf } from './words';
+import { WorkFill } from './CircleCard';
+import { viewOf } from './words';
+import { WorkStanding, WorkWhole } from './WorkArt';
+
+/** The picture of what is being built, beside its words. */
+const ART = 72;
 
 /**
- * Learning together on Learn, shown only while there is something to see: an ask to answer, a circle's goal this week,
+ * Learning together on Learn, shown only while there is something to see: an ask to answer, what a circle is building,
  * or a friend's milestone not cheered yet. The way in when there is nothing is the tools' button beside it. Read again
  * each time Learn comes back from a page over it, so a circle joined there shows here.
  */
@@ -48,21 +52,27 @@ export function TogetherCard(): React.JSX.Element | null {
 
   if (!view) return null;
   const asked = view.circles.find((c) => c.asked);
-  const circle = view.circles.find((c) => !c.asked);
+  const mine = view.circles.filter((c) => !c.asked);
+  const finished = mine.find((c) => c.work?.built);
+  // What waits for the learner comes first: a finished work, then a pick to make, then whatever is being built.
+  const work = (finished ?? mine.find((c) => c.work && !c.work.kind) ?? mine.find((c) => c.work))?.work ?? null;
   const uncheered = view.milestones.some((m) => m.mine === null);
-  if (!asked && !circle && !uncheered) return null;
+  if (!asked && mine.length === 0 && !uncheered) return null;
 
-  // An ask to answer, or gems to collect, is news, and the card says so in the accent.
-  const news = Boolean(asked) || view.circles.some((c) => c.goal.claimable || c.last?.claimable === true);
+  const news = Boolean(asked) || Boolean(finished);
   const line = asked
     ? asked.askedBy
       ? t('together.asked', { name: asked.askedBy })
       : t('together.askedSomeone')
-    : circle
-      ? circle.goal.done
-        ? t('together.done')
-        : goalLine(circle.goal, t)
-      : t('together.card.cheer');
+    : work
+      ? work.built
+        ? t('together.work.done')
+        : work.kind
+          ? t('together.work.count', { pieces: work.pieces, of: work.of })
+          : t('together.work.ask')
+      : uncheered
+        ? t('together.card.cheer')
+        : t('together.work.soon');
   const title = t('together.eyebrow');
   return (
     <Pressable
@@ -72,6 +82,7 @@ export function TogetherCard(): React.JSX.Element | null {
       style={({ pressed }) => [
         styles.strip,
         {
+          flexDirection: dir.row,
           backgroundColor: news ? colors.accentSoft : colors.surface,
           borderColor: news ? colors.accent : 'transparent',
           opacity: pressed ? pressedDim : 1,
@@ -79,9 +90,18 @@ export function TogetherCard(): React.JSX.Element | null {
       ]}
       testID="learn-together-card"
     >
-      <Text style={[styles.title, dir.text, { color: colors.textSecondary }]}>{title}</Text>
-      <Text style={[styles.line, dir.text, { color: colors.textPrimary }]}>{line}</Text>
-      {circle && !asked ? <GoalFill goal={circle.goal} slim /> : null}
+      {work && !asked ? (
+        work.kind ? (
+          <WorkStanding kind={work.kind} parts={workPartsAt(work.kind, work.pieces, work.of)} width={ART} />
+        ) : (
+          <WorkWhole kind={work.offers[0]} width={ART} />
+        )
+      ) : null}
+      <View style={styles.words}>
+        <Text style={[styles.title, dir.text, { color: colors.textSecondary }]}>{title}</Text>
+        <Text style={[styles.line, dir.text, { color: colors.textPrimary }]}>{line}</Text>
+        {work?.kind && !work.built && !asked ? <WorkFill work={work} slim /> : null}
+      </View>
     </Pressable>
   );
 }
@@ -111,7 +131,8 @@ export function TogetherLink(): React.JSX.Element {
 
 const styles = StyleSheet.create({
   // The edge shows only while news waits, and is transparent otherwise, so the card never moves when it comes.
-  strip: { gap: spacing.xs, paddingVertical: spacing.ms, paddingHorizontal: spacing.md, borderRadius: radii.lg, borderWidth: 1 },
+  strip: { alignItems: 'center', gap: spacing.ms, paddingVertical: spacing.ms, paddingHorizontal: spacing.md, borderRadius: radii.lg, borderWidth: 1 },
+  words: { flex: 1, gap: spacing.xs },
   title: { fontSize: typography.sizes.text, fontWeight: typography.weights.semibold },
   line: { fontSize: typography.sizes.text, fontWeight: typography.weights.semibold },
   link: { alignItems: 'center', gap: spacing.ms, borderRadius: radii.lg, padding: spacing.ms },

@@ -57,6 +57,7 @@ describe('a memory’s name', () => {
 describe('a Roj as its reader gets it', () => {
   const row = (over: Partial<ItemRow> = {}): ItemRow => ({
     id: 'r', author_id: 'owner', kind: 'rubiru', picture_key: 'view', face_key: 'face', ground: null, card: null, layers: NONE, status: 'published',
+    audience: 'friends', answers: 'friends', may_react: true, may_write: true,
     created_at: new Date(0), expires_at: new Date(1), picture_state: 'clear', face_state: 'clear', seen: false, reaction: null,
     reaction_face_key: null, reaction_face_state: null, seen_by: null, reacted: null, ...over,
   });
@@ -78,6 +79,18 @@ describe('a Roj as its reader gets it', () => {
     const asked = links();
     expect((await toItems([row({ picture_state: 'removed', seen_by: 2 })], 'owner', asked))[0]).toMatchObject({ picture: null, face: 'public/face', seenBy: 2 });
     expect(asked.ownerLinks).not.toHaveBeenCalled();
+  });
+
+  it('tells its owner who it is for, and a reader only what is closed to them', async () => {
+    const who = { audience: 'everyone' as const, answers: 'nobody' as const };
+    const closed = row({ ...who, may_react: false, may_write: false });
+    const [mine] = await toItems([row({ ...who })], 'owner', links());
+    expect(mine).toMatchObject({ who });
+    expect(mine).not.toHaveProperty('mayReact');
+    const [open, shut] = await toItems([row(), closed], 'friend', links());
+    for (const key of ['who', 'mayReact', 'mayWrite']) expect(open, key).not.toHaveProperty(key);
+    expect(shut).toMatchObject({ mayReact: false, mayWrite: false });
+    expect(shut).not.toHaveProperty('who');
   });
 
   it('gives a reader the face behind their own reaction, and none for the emoji alone', async () => {

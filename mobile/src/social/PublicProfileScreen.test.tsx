@@ -71,6 +71,15 @@ describe('who somebody is', () => {
     renderWithProviders(<PublicProfileScreen userId="u2" onExit={() => undefined} />);
   };
 
+  it('reads how a friend lives with Kurdish in their own words, and nothing where they do not show it', async () => {
+    show({ kurdishSign: 'voice' });
+    expect(await screen.findByText('I speak Kurdish. Reading it is new to me.')).toBeTruthy();
+    cleanup();
+    show({ kurdishSign: null });
+    expect(await screen.findByText('410')).toBeTruthy();
+    expect(screen.queryByTestId('friend-sign')).toBeNull();
+  });
+
   it('shows the same three figures as every profile: Friends says 0 with nobody, and their count with friends', async () => {
     show({});
     expect(await screen.findByText('410')).toBeTruthy();

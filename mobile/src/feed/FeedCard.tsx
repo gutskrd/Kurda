@@ -13,6 +13,7 @@ import { MIN_TOUCH_TARGET, REACH_OPEN, reachSlop } from '../a11y/a11y';
 import { ActionMenu } from '../theme/ActionMenu';
 import type { RootNavigation } from '../navigation/rootStack';
 import { Avatar } from '../profile/Avatar';
+import { DayFace } from '../roj/DayFace';
 import { fontScaleCap, layout, radii, spacing, typography } from '../theme/tokens';
 import { Icon, type IconName } from '../theme/Icon';
 import { useTheme } from '../theme/ThemeProvider';
@@ -46,6 +47,8 @@ import { RepostSheet } from './RepostSheet';
 
 /** The author's avatar: big enough to recognise, small enough for one line. */
 const AUTHOR = 32;
+/** How far the rays of an author's day reach past their picture: into the gap before the name. */
+const RAYS = 6;
 /**
  * Two taps closer than this are a double tap. It is also how long a single tap waits before opening the post, so
  * it is as short as a comfortable double tap; the press shows feedback at once, so the wait is never silent.
@@ -360,15 +363,9 @@ export const FeedCard = memo(function FeedCard({
           {gone ? (
             <Avatar name="" size={AUTHOR} photoUrl={null} />
           ) : (
-            <Pressable
-              onPress={openAuthor}
-              accessibilityRole="button"
-              accessibilityLabel={who}
-              reachSize={{ width: AUTHOR, height: AUTHOR }}
-              style={({ pressed }) => pressed && heldDim}
-            >
+            <DayFace userId={item.author.id} name={who} sign={item.author.day} size={AUTHOR} room={RAYS} onPress={openAuthor}>
               <Avatar name={who} size={AUTHOR} photoUrl={item.author.avatarUrl} />
-            </Pressable>
+            </DayFace>
           )}
           <View style={[styles.byline, { flexDirection: dir.row }]}>
             {gone ? (
@@ -390,7 +387,7 @@ export const FeedCard = memo(function FeedCard({
               </Pressable>
             )}
             <Text style={[styles.meta, { color: colors.textSecondary }]} numberOfLines={1}>
-              {`${badge} · ${when}`}
+              {`${item.firstPost ? t('firstPost.mark') : badge} · ${when}`}
             </Text>
           </View>
           {/* The menu hangs from the "⋯": the link, sharing, the author, Report and Block, or your own Edit and Delete. */}

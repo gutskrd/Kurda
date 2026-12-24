@@ -33,6 +33,13 @@ export function helped(weeks: PersonWeeks | undefined, week: string): boolean {
   return (weeks?.get(week)?.days ?? 0) > 0;
 }
 
+/** The learning days a person may bring in `week`, from their three weeks before it. */
+export function dayShare(weeks: PersonWeeks | undefined, week: string): number {
+  const one = previousWeek(week);
+  const two = previousWeek(one);
+  return togetherShare('days', [one, two, previousWeek(two)].map((w) => countOf('days', weeks?.get(w))));
+}
+
 /**
  * The goal of `week` for the people in `joined` (their weeks by id), as `me` sees it; `claimed` says whether `me` has
  * collected its gems. The goal is met only with two or more people in, so nobody earns a circle's gems alone.

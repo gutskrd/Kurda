@@ -19,10 +19,28 @@ const AIR = 2.5;
 /** The side of the square a face with its rays takes. */
 export const facesSide = (face: number): number => face + RAY_ROOM * 2;
 
+/** How many rays are up, and whether they are lit. */
+export interface Ring {
+  rays: number;
+  fresh: boolean;
+}
+
 /** How a day's ring stands: how many rays are up, by its newest Roj, and whether any of it is new. */
-export function ringOf(items: readonly RojItem[], now: number = Date.now()): { rays: number; fresh: boolean } | null {
+export function ringOf(items: readonly RojItem[], now: number = Date.now()): Ring | null {
   const newest = items.at(-1);
   return newest ? { rays: raysUp(newest.createdAt, newest.expiresAt, now), fresh: items.some((i) => !i.seen) } : null;
+}
+
+/** The rays in a square `side` across, round a face `face` across with a little air between. */
+export function Rays({ side, face, ring }: { side: number; face: number; ring: Ring }): React.JSX.Element {
+  const { colors } = useTheme();
+  const paths = sunRing(side, face + AIR * 2, Math.max(1, Math.min(SUN_RAYS, ring.rays)));
+  return (
+    <Svg width={side} height={side} pointerEvents="none" {...decorative()}>
+      {paths.set ? <Path d={paths.set} fill={colors.locked} /> : null}
+      <Path d={paths.up} fill={ring.fresh ? colors.sun : colors.lockedMark} testID="rays-up" />
+    </Svg>
+  );
 }
 
 export const RojFace = memo(function RojFace({
@@ -37,21 +55,19 @@ export const RojFace = memo(function RojFace({
   photoUrl?: string | null;
   size: number;
   /** null for someone who shared nothing today */
-  ring: { rays: number; fresh: boolean } | null;
+  ring: Ring | null;
   /** they are in the app now */
   here?: boolean;
 }): React.JSX.Element {
   const { colors } = useTheme();
   const side = facesSide(size);
-  const paths = ring ? sunRing(side, size + AIR * 2, Math.max(1, Math.min(SUN_RAYS, ring.rays))) : null;
   const dot = Math.max(12, Math.round(size * 0.24));
   return (
     <View style={[styles.box, { width: side, height: side }]}>
-      {paths ? (
-        <Svg width={side} height={side} style={StyleSheet.absoluteFill} pointerEvents="none" {...decorative()}>
-          {paths.set ? <Path d={paths.set} fill={colors.locked} /> : null}
-          <Path d={paths.up} fill={ring!.fresh ? colors.sun : colors.lockedMark} testID="rays-up" />
-        </Svg>
+      {ring ? (
+        <View style={StyleSheet.absoluteFill} pointerEvents="none">
+          <Rays side={side} face={size} ring={ring} />
+        </View>
       ) : null}
       <Avatar name={name} size={size} photoUrl={photoUrl} />
       {here ? (

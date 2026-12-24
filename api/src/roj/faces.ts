@@ -1,5 +1,5 @@
 /**
- * Reactions to a friend's Roj, and the faces behind them (shared/src/roj-faces.ts): the ones a person keeps and uses again,
+ * Reactions to somebody else's Roj, by whoever its owner lets answer it (access.ts `mayReactSql`), and the faces behind them (shared/src/roj-faces.ts): the ones a person keeps and uses again,
  * and the ones taken on the spot, each for one reaction and gone with it. A face is looked at by nobody but its person and
  * the owner of the day it stands on (access.ts `reactedJoinSql`), and nothing is ever read out of it but whether it may be
  * shown.
@@ -14,7 +14,7 @@ import { attachPostContext, type PictureReviewService } from '../moderation/pict
 import { assertUnrestricted } from '../moderation/restrictions.js';
 import { inTransaction, type Executor } from '../moderation/tx.js';
 import { AppError } from '../plugins/errors.js';
-import { faceStateSql, invalidRoj, openToSql, rojGone, takenDownSql } from './access.js';
+import { answersClosed, faceStateSql, invalidRoj, mayReactSql, openToSql, rojGone, takenDownSql } from './access.js';
 import { ownFaceUrl, type PictureState } from './items.js';
 import { finishPictures, letGoOfPictures, lockPictures, pictureRefused, type LetGo } from './pictures.js';
 
@@ -95,7 +95,7 @@ export class RojFaces {
   }
 
   /**
-   * Puts the reader's reaction on a friend's Roj, swaps it, or takes it off; reacting is opening it too. A picture becomes
+   * Puts the reader's reaction on a Roj, swaps it, or takes it off, which is always theirs to do; reacting is opening it too. A picture becomes
    * the face kept for that emoji, on every day the last one stands on, or with `now` this day's alone. Without one the kept
    * face is used, unless the emoji is asked for `plain`. The same request sent twice is one reaction.
    */
@@ -109,11 +109,12 @@ export class RojFaces {
       const over = (await nowFacesOn(client, rojId, userId)).filter((f) => isNew || f.id !== standing?.id);
       await lockPictures(client, [...(isNew ? [pictureKey] : []), ...replaced, ...over.map((f) => f.picture_key)]);
       // held to the end, so its owner deleting it waits for the reaction, or this finds it gone
-      const open = await client.query(
-        `SELECT 1 FROM roj_items r WHERE r.id = $2::uuid AND r.author_id <> $1::uuid AND ${openToSql('r', '$1::uuid')} FOR KEY SHARE OF r`,
+      const open = await client.query<{ may_react: boolean }>(
+        `SELECT ${mayReactSql('r', '$1::uuid')} AS may_react FROM roj_items r WHERE r.id = $2::uuid AND r.author_id <> $1::uuid AND ${openToSql('r', '$1::uuid')} FOR KEY SHARE OF r`,
         [userId, rojId],
       );
-      if (!open.rowCount) throw rojGone();
+      if (!open.rows[0]) throw rojGone();
+      if (emoji !== null && !open.rows[0].may_react) throw answersClosed();
 
       const usable = standing && standing.state !== 'removed' && !plain ? standing.id : null;
       const faceId = isNew && emoji !== null ? await this.take(client, userId, emoji, pictureKey) : usable;
@@ -137,7 +138,7 @@ export class RojFaces {
     };
   }
 
-  /** The owner of a Roj takes a friend's reaction off it; the friend stays among those who opened it. */
+  /** The owner of a Roj takes a reaction off it; whoever left it stays among those who opened it. */
   async takeOff(ownerId: string, rojId: string, viewerId: string): Promise<void> {
     const letGo = await inTransaction(this.pool, async (client) => {
       const own = await client.query(`SELECT 1 FROM roj_items r WHERE r.id = $1 AND r.author_id = $2 AND NOT ${takenDownSql('r')}`, [rojId, ownerId]);
