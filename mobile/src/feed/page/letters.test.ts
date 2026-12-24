@@ -1,3 +1,5 @@
+// @vitest-environment jsdom
+import { renderHook } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { usePageLetters } from './letters';
 
@@ -7,7 +9,7 @@ vi.mock('react-native', () => ({ useWindowDimensions: () => ({ width: 390, heigh
 describe('the letters on one of Home’s pages', () => {
   const at = (fontScale: number | undefined): number => {
     phone.fontScale = fontScale;
-    return usePageLetters();
+    return renderHook(() => usePageLetters()).result.current;
   };
 
   it('grow with the reader’s own setting, up to what a page can hold', () => {
