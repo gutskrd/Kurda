@@ -12,26 +12,15 @@ import { kindAbout, kindNamed } from './names';
 
 /**
  * The gift flower the first lesson brings, as on the website (web/src/garden/GardenGift.tsx): three flowers of the
- * Kurdish spring, one row each with its picture, name and a line about it. Tapping one plants it, free, and the card is
- * gone.
+ * Kurdish spring, one row each with its picture, name and a line about it. Tapping one plants it, free.
  */
 export function GardenGift({ busy, onChoose }: { busy: GiftFlower | null; onChoose: (kind: GiftFlower) => void }): React.JSX.Element {
   const { t } = useI18n();
   const { colors } = useTheme();
   const dir = useDirection();
   return (
-    <View style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.primary }]} testID="garden-gift">
-      <View style={[styles.head, { flexDirection: dir.row }]}>
-        <View style={[styles.mark, { backgroundColor: colors.accentSoft }]}>
-          <Icon name="gift" size={20} color={colors.primary} />
-        </View>
-        <View style={styles.grow}>
-          <Text style={[styles.title, dir.text, { color: colors.textPrimary }]} accessibilityRole="header">
-            {t('garden.gift.title')}
-          </Text>
-          <Text style={[styles.line, dir.text, { color: colors.textSecondary }]}>{t('garden.gift.sub')}</Text>
-        </View>
-      </View>
+    <View style={styles.choices} testID="garden-gift">
+      <Text style={[styles.line, dir.text, { color: colors.textSecondary }]}>{t('garden.gift.sub')}</Text>
       {GIFT_FLOWERS.map((kind) => {
         const named = kindNamed(t, kind);
         return (
@@ -62,11 +51,8 @@ export function GardenGift({ busy, onChoose }: { busy: GiftFlower | null; onChoo
 }
 
 const styles = StyleSheet.create({
-  card: { gap: spacing.sm, padding: spacing.md, borderRadius: radii.lg, borderWidth: 1.5 },
-  head: { alignItems: 'flex-start', gap: spacing.ms, marginBottom: spacing.xs },
-  mark: { width: 36, height: 36, borderRadius: radii.pill, alignItems: 'center', justifyContent: 'center' },
+  choices: { gap: spacing.sm },
   grow: { flex: 1, gap: 2 },
-  title: { fontSize: typography.sizes.text, fontWeight: typography.weights.bold },
   line: { fontSize: typography.sizes.text },
   choice: { alignItems: 'center', gap: spacing.ms, minHeight: 72, paddingVertical: spacing.sm, paddingHorizontal: spacing.ms, borderRadius: radii.md, borderWidth: 1 },
   picture: { width: 56, height: 56 },

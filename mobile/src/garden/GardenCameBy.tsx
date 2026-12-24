@@ -4,7 +4,6 @@ import { useI18n } from '../i18n/I18nContext';
 import { useDirection } from '../reports/direction';
 import { ClayButton } from '../theme/glass';
 import { Icon } from '../theme/Icon';
-import { Pressable } from '../theme/Pressable';
 import { Text } from '../theme/Text';
 import { useTheme } from '../theme/ThemeProvider';
 import { radii, spacing, typography } from '../theme/tokens';
@@ -12,10 +11,9 @@ import { REACTION_WORDS } from './names';
 
 /**
  * The friends who came by the learner's garden since they last looked, as on the website (web/src/garden/GardenCameBy.tsx):
- * who came, what they said and whether they watered, each with a way to visit back, which reads that friend's visit
- * alone. Marking them read puts the card away.
+ * who came, what they said and whether they watered, each with a way to visit back.
  */
-export function GardenCameBy({ visits, onRead, onVisit }: { visits: readonly GardenVisitNote[]; onRead: () => void; onVisit: (userId: string) => void }): React.JSX.Element {
+export function GardenCameBy({ visits, onVisit }: { visits: readonly GardenVisitNote[]; onVisit: (userId: string) => void }): React.JSX.Element {
   const { t } = useI18n();
   const { colors } = useTheme();
   const dir = useDirection();
@@ -25,15 +23,7 @@ export function GardenCameBy({ visits, onRead, onVisit }: { visits: readonly Gar
     return word ? t('garden.came.said', { word }) : '';
   };
   return (
-    <View style={[styles.card, { backgroundColor: colors.surface }]} testID="garden-came">
-      <View style={[styles.head, { flexDirection: dir.row }]}>
-        <Text style={[styles.title, styles.grow, dir.text, { color: colors.textPrimary }]} accessibilityRole="header">
-          {t('garden.came.title')}
-        </Text>
-        <Pressable style={styles.read} accessibilityRole="button" onPress={onRead} testID="garden-came-read">
-          <Text style={[styles.readText, { color: colors.textSecondary }]}>{t('garden.came.read')}</Text>
-        </Pressable>
-      </View>
+    <View testID="garden-came">
       {visits.map((v, i) => (
         <View
           key={`${v.id}:${v.at}`}
@@ -61,11 +51,6 @@ export function GardenCameBy({ visits, onRead, onVisit }: { visits: readonly Gar
 }
 
 const styles = StyleSheet.create({
-  card: { paddingHorizontal: spacing.md, paddingTop: spacing.sm, paddingBottom: spacing.xs, borderRadius: radii.lg },
-  head: { alignItems: 'center', gap: spacing.sm },
-  title: { fontSize: typography.sizes.text, fontWeight: typography.weights.semibold },
-  read: { minHeight: 44, justifyContent: 'center' },
-  readText: { fontSize: typography.sizes.text, fontWeight: typography.weights.medium },
   row: { alignItems: 'center', gap: spacing.ms, paddingVertical: spacing.ms },
   mark: { width: 36, height: 36, borderRadius: radii.pill, alignItems: 'center', justifyContent: 'center' },
   grow: { flex: 1, gap: 2 },

@@ -25,7 +25,7 @@ import { useTheme } from '../theme/ThemeProvider';
 import { radii, spacing, typography } from '../theme/tokens';
 import { PickBurst, pictureOf } from './GardenScene';
 import { dailyWords, kindAbout, kindNamed, stageWords, towardWords } from './names';
-import { HurryLadder, WellFetch, WellStatus } from './WellCard';
+import { HurryLadder, WellFetch, WellStatus } from './WellParts';
 import { minutesWords } from './well';
 
 /** How wide a thing's picture is drawn in its sheet, in points. */

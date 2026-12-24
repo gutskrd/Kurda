@@ -4135,9 +4135,7 @@ export type TranslationKey =
   | 'garden.gems'
   | 'garden.zer'
   | 'garden.pour'
-  | 'garden.dock.water'
   | 'garden.pour.none'
-  | 'garden.pour.nothing'
   | 'garden.step.gift'
   | 'garden.gift.title'
   | 'garden.gift.sub'
@@ -4154,7 +4152,6 @@ export type TranslationKey =
   | 'garden.new.week'
   | 'garden.new.shop'
   | 'garden.friend.eyebrow'
-  | 'garden.friend.sub'
   | 'garden.friend.profile'
   | 'garden.friend.words'
   | 'garden.friend.water'
@@ -4176,7 +4173,6 @@ export type TranslationKey =
   | 'garden.reaction.flowers'
   | 'garden.reaction.grow'
   | 'garden.came.title'
-  | 'garden.came.read'
   | 'garden.came.watered'
   | 'garden.came.said'
   | 'garden.came.wateredSaid'
@@ -5817,7 +5813,8 @@ export type TranslationKey =
   | 'letters.paper.tone.clay'
   | 'letters.paper.tone.pomegranate'
   | 'letters.paper.tone.forest'
-  | 'letters.paper.tone.sea';
+  | 'letters.paper.tone.sea'
+  | 'garden.more';
 
 /** One language's strings, every key required, so a missing one is a type error in that language's file. */
 export type Catalog = Record<TranslationKey, string>;

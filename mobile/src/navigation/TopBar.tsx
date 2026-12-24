@@ -38,35 +38,43 @@ export function TabHeader({
   title,
   lead,
   action,
+  ink,
+  under = 0,
 }: {
   /** The tab's name, large, at the reading edge. */
   title?: string;
   /** What stands at the reading edge instead of a name: Learn's streak, goal and purse. */
   lead?: ReactNode;
   action?: ReactNode;
+  /** The name's colour where the header stands over a picture; the page's own ink otherwise. */
+  ink?: string;
+  /** Room kept under the name for a line the page lays there itself, in points: the garden's purse. */
+  under?: number;
 }): React.JSX.Element {
   const { colors } = useTheme();
   const insets = useSafeAreaInsets();
   const dir = useDirection();
   return (
     <PressAtOnce>
-      <View style={[styles.head, { paddingTop: insets.top + spacing.xs, flexDirection: dir.row }]}>
+      <View style={[styles.head, { paddingTop: insets.top + spacing.xs, flexDirection: dir.row }, under > 0 && styles.tall]}>
         {lead ? (
           <View style={[styles.lead, { flexDirection: dir.row }]}>{lead}</View>
         ) : (
-          <Text
-            style={[styles.title, dir.text, { color: colors.textPrimary }]}
-            numberOfLines={1}
-            // One line beside the actions: grown without limit it would be cut off after a few letters.
-            maxFontSizeMultiplier={fontScaleCap.heading}
-            // A long name ("الملف الشخصي" beside the menu at 320pt, any name on a folded phone's cover screen) is set smaller
-            // rather than cut, down to the text size.
-            adjustsFontSizeToFit
-            minimumFontScale={0.6}
-            accessibilityRole="header"
-          >
-            {title}
-          </Text>
+          <View style={[styles.name, { marginBottom: under }]}>
+            <Text
+              style={[styles.title, dir.text, { color: ink ?? colors.textPrimary }]}
+              numberOfLines={1}
+              // One line beside the actions: grown without limit it would be cut off after a few letters.
+              maxFontSizeMultiplier={fontScaleCap.heading}
+              // A long name ("الملف الشخصي" beside the menu at 320pt, any name on a folded phone's cover screen) is set smaller
+              // rather than cut, down to the text size.
+              adjustsFontSizeToFit
+              minimumFontScale={0.6}
+              accessibilityRole="header"
+            >
+              {title}
+            </Text>
+          </View>
         )}
         {action ?? null}
         <GlobalActions />
@@ -77,7 +85,10 @@ export function TabHeader({
 
 const styles = StyleSheet.create({
   head: { alignItems: 'center', gap: spacing.sm, paddingHorizontal: layout.gutter, paddingBottom: spacing.sm, minHeight: MIN_TOUCH_TARGET },
-  // The title takes the room, pushing the actions to the far end.
-  title: { ...display(typography.sizes.title), flex: 1 },
+  // With a line under the name the actions stay where they are on every other tab.
+  tall: { alignItems: 'flex-start' },
+  // The name takes the room, pushing the actions to the far end.
+  name: { flex: 1, minHeight: MIN_TOUCH_TARGET, justifyContent: 'center' },
+  title: display(typography.sizes.title),
   lead: { flex: 1, alignItems: 'center' },
 });

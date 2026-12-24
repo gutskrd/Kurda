@@ -2,8 +2,8 @@
  * The garden's well, as on the website: whether it is full or how long until it fills again, the way to fetch it, free
  * when full or at once for the gems its wait costs now, and the rows of what fetching early costs by the time left.
  */
-import { Image, StyleSheet, View } from 'react-native';
-import { GARDEN_WATER_MOST, gardenPictureOf, hurryPrice } from '@kurda/shared';
+import { StyleSheet, View } from 'react-native';
+import { GARDEN_WATER_MOST, hurryPrice } from '@kurda/shared';
 import { useI18n } from '../i18n/I18nContext';
 import { useDirection } from '../reports/direction';
 import { ClayButton } from '../theme/glass';
@@ -11,12 +11,7 @@ import { Icon } from '../theme/Icon';
 import { Text } from '../theme/Text';
 import { useTheme } from '../theme/ThemeProvider';
 import { radii, spacing, typography } from '../theme/tokens';
-import { pictureOf } from './GardenScene';
-import { kindLabel } from './names';
 import { hurryRowOf, hurryRows, minutesWords, waitWords, wellClock } from './well';
-
-/** How wide the well's picture is drawn on its card, in points. */
-const PICTURE = 56;
 
 /**
  * Full, with the drops a fetch brings, or the time until it is: a clock on screen, and for a screen reader the wait in
@@ -99,45 +94,6 @@ export function WellFetch({
   );
 }
 
-/** The well on the garden's page, under the line saying what to do next. */
-export function WellCard({
-  level,
-  drops,
-  left,
-  water,
-  gems,
-  busy,
-  number,
-  onFetch,
-}: {
-  level: number;
-  drops: number;
-  left: number;
-  water: number;
-  gems: number;
-  busy: boolean;
-  number: (n: number) => string;
-  onFetch: (pay?: number) => void;
-}): React.JSX.Element {
-  const { t } = useI18n();
-  const { colors } = useTheme();
-  const dir = useDirection();
-  return (
-    <View style={[styles.card, { backgroundColor: colors.surface }]} testID="garden-well">
-      <View style={[styles.head, { flexDirection: dir.row }]}>
-        <Image source={pictureOf(gardenPictureOf('well', 2, left <= 0, level))} style={styles.picture} resizeMode="contain" accessibilityIgnoresInvertColors />
-        <View style={styles.grow}>
-          <Text style={[styles.title, dir.text, { color: colors.textPrimary }]} accessibilityRole="header">
-            {kindLabel(t, 'well')}
-          </Text>
-          <WellStatus left={left} drops={drops} number={number} />
-        </View>
-      </View>
-      <WellFetch left={left} water={water} gems={gems} busy={busy} number={number} onFetch={onFetch} />
-    </View>
-  );
-}
-
 /** What fetching early costs, a row for each stretch of time left up to the well's whole rest, the one now marked. */
 export function HurryLadder({ rest, left, number }: { rest: number; left: number; number: (n: number) => string }): React.JSX.Element {
   const { t } = useI18n();
@@ -176,9 +132,6 @@ export function HurryLadder({ rest, left, number }: { rest: number; left: number
 }
 
 const styles = StyleSheet.create({
-  card: { gap: spacing.sm, padding: spacing.md, borderRadius: radii.lg },
-  head: { alignItems: 'center', gap: spacing.ms },
-  picture: { width: PICTURE, height: PICTURE },
   grow: { flex: 1 },
   title: { fontSize: typography.sizes.text, fontWeight: typography.weights.semibold },
   line: { fontSize: typography.sizes.text },

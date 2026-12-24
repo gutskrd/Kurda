@@ -179,6 +179,7 @@ const MAP = {
   vibrate: { glyph: 'Vibrate', note: 'Settings → Vibration: whether this phone buzzes' },
 
   // --- The garden ---
+  shovel: { glyph: 'Shovel', note: 'what the garden is worked with: seeds, paths and looks, folded into one button' },
   plant: { glyph: 'Plant', note: 'web PlantIcon — Settings → Calm garden' },
 
   // --- The shops' section tabs: one glyph per section, the same as the website's, filled on the chosen tab ---
@@ -193,6 +194,7 @@ const MAP = {
   'tiles-fill': { glyph: 'SquaresFour', weight: 'fill', note: 'the Shop’s other items, chosen' },
   basket: { glyph: 'Basket', note: 'web BasketIcon — the seed shop’s harvest' },
   'basket-fill': { glyph: 'Basket', weight: 'fill', note: 'the seed shop’s harvest, chosen' },
+  'drop-fill': { glyph: 'Drop', weight: 'fill', note: 'water, on the garden’s next-step button, where the coloured drop would not show on green' },
   flower: { glyph: 'Flower', note: 'web FlowerIcon — the seed shop’s flowers' },
   'flower-fill': { glyph: 'Flower', weight: 'fill', note: 'the seed shop’s flowers, chosen' },
   tree: { glyph: 'Tree', note: 'web TreeIcon — the seed shop’s trees' },

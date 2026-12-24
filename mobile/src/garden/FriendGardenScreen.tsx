@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigation } from '@react-navigation/native';
-import { ScrollView, StyleSheet, View } from 'react-native';
-import { GARDEN_REACTIONS, VISIT_WATER_GEWHER, knownGarden, type FriendGarden, type FriendGardenAnswer, type GardenReactionKey } from '@kurda/shared';
+import { StyleSheet, View } from 'react-native';
+import { GARDEN_REACTIONS, VISIT_WATER_GEWHER, knownGarden, type FriendGarden, type FriendGardenAnswer, type GardenPictureName, type GardenReactionKey } from '@kurda/shared';
 import { useReducedMotion } from '../a11y/useReducedMotion';
 import { describeError } from '../api/errors';
 import { isGone, useKept } from '../api/kept';
@@ -13,21 +13,21 @@ import { formatNumber } from '../i18n/format';
 import { useI18n } from '../i18n/I18nContext';
 import type { TranslationKey } from '../i18n/translations';
 import type { RootNavigation } from '../navigation/rootStack';
+import { HeaderButton } from '../navigation/HeaderButton';
 import { ScreenHeader } from '../navigation/ScreenHeader';
+import { useScreenBottomInset } from '../navigation/tabBarLayout';
 import { AsyncBoundary } from '../net/AsyncBoundary';
-import { useDirection } from '../reports/direction';
 import { EmptyState } from '../theme/EmptyState';
 import { GradientBackground } from '../theme/glass';
-import { Pressable } from '../theme/Pressable';
-import { Skeleton } from '../theme/Skeleton';
-import { Text } from '../theme/Text';
-import { useTheme } from '../theme/ThemeProvider';
-import { layout, radii, spacing, typography } from '../theme/tokens';
-import { usePageWidth } from '../theme/pageWidth';
+import { PlusMenu } from '../theme/PlusMenu';
+import { spacing } from '../theme/tokens';
+import { GardenSays, SAYS_TALL, type GoButton } from './GardenSays';
 import { GardenScene, type SceneThing } from './GardenScene';
 import { useGardenLight } from './light';
 import { useMoment } from './moment';
 import { REACTION_WORDS, gardenName, kindLabel } from './names';
+import { WayArt } from './GardenWays';
+import { World, WorldFoot, useWorldRoom } from './World';
 
 const known = (seen: FriendGarden): FriendGarden => ({ ...seen, garden: knownGarden(seen.garden) });
 
@@ -40,24 +40,23 @@ const REFUSED: Partial<Record<string, TranslationKey>> = {
 };
 
 const RAIN_MS = 1000;
-/** The painting's shape: the view it is seen through is this much taller than wide. */
-const SCENE_TALL = 460 / 360;
+/** What each warm word is about, for whoever does not read it. */
+const WORD_ART: Record<GardenReactionKey, GardenPictureName> = { lovely: 'hill-spring-2', cozy: 'hut', flowers: 'tulips', grow: 'seedlings' };
 const NONE: ReadonlySet<string> = new Set();
 const spot = (u: number, v: number): string => `${u},${v}`;
 
 /**
- * A friend's garden, visited, as on the website (web/src/garden/FriendGardenPage.tsx): it stands as its owner left it,
- * with nothing to move or buy. The visitor may leave one of a few warm words and water one thirsty plant a day, which
- * gives them a couple of gems (shared garden-visits.ts).
+ * A friend's garden, visited, as on the website (web/src/garden/FriendGardenPage.tsx): it fills the page as the
+ * learner's own does and stands as its owner left it, with nothing to move or buy. The visitor may water one thirsty
+ * plant a day, by a tap on it or with the green button, which gives them a couple of gems, and leave one of a few warm
+ * words, which come out of the button with the smile (shared garden-visits.ts).
  */
 export function FriendGardenScreen({ userId, onExit }: { userId: string; onExit: () => void }): React.JSX.Element {
   const navigation = useNavigation<RootNavigation>();
   const { client } = useAuth();
-  const { colors } = useTheme();
   const { t, locale } = useI18n();
-  const dir = useDirection();
   const reduce = useReducedMotion();
-  const width = usePageWidth();
+  const pageInset = useScreenBottomInset(spacing.sm);
   const number = useCallback((n: number) => formatNumber(n, locale), [locale]);
   const [seen, setSeen] = useKept<FriendGarden | null>(`garden:${userId}`, null);
   const light = useGardenLight(seen?.garden.theme ?? 'default');
@@ -145,131 +144,117 @@ export function FriendGardenScreen({ userId, onExit }: { userId: string; onExit:
   };
 
   const gone = !seen && error?.code === 'GARDEN_NOT_FOUND';
-  const side = Math.min(width, layout.page);
   const title = seen ? gardenName(t, seen.name) : null;
+  const theme = seen?.garden.theme ?? 'default';
+  const room = useWorldRoom({ level: seen?.garden.level ?? 1, head: spacing.sm, foot: pageInset + SAYS_TALL + spacing.sm });
+
+  const things = useMemo<SceneThing[]>(() => (seen?.garden.things ?? []).map((x) => ({ ...x, id: spot(x.u, x.v) })), [seen]);
+  const label = (x: SceneThing): string => {
+    const named = kindLabel(t, x.kind);
+    return x.id !== undefined && thirsty.has(x.id) ? t('garden.friend.waterThing', { name: named }) : named;
+  };
+  const help = !seen
+    ? ''
+    : seen.watered
+      ? t('garden.friend.wateredToday')
+      : seen.helpsLeft === 0
+        ? t('garden.friend.helpsUsed')
+        : thirsty.size === 0
+          ? t('garden.friend.noneThirsty')
+          : t('garden.friend.water', { count: number(VISIT_WATER_GEWHER) });
+  const says = failed !== null ? { words: failed, testID: 'friend-garden-failed', wrong: true } : note !== null ? { words: note, testID: 'friend-garden-note' } : { words: help, testID: 'friend-garden-help' };
+  const [saying, setSaying] = useState(false);
+  // The green button waters the first plant that is thirsty, for whoever does not find the drops on the hill; with
+  // nothing to water it opens the warm words, which otherwise wait beside it.
+  const first = canWater ? things.find((x) => x.id !== undefined && thirsty.has(x.id)) : undefined;
+  const speak: GoButton = { icon: 'smiley', label: t('garden.friend.words'), busy: busy?.startsWith('word:') ?? false, onPress: () => setSaying(true), testID: 'friend-garden-say' };
+  const watering: GoButton | null = first?.id
+    ? { icon: 'drop-fill', label: label(first), busy: busy?.startsWith('water:') ?? false, onPress: () => void water(first.id!), testID: 'friend-garden-water' }
+    : null;
+  const go = watering ?? (seen && !seen.reaction ? speak : null);
+  const aside = go === speak ? null : speak;
 
   return (
     <GradientBackground>
-      <ScreenHeader title={title?.name ?? t('garden.friend.eyebrow')} onBack={onExit} browse />
-      {gone ? (
-        <EmptyState title={t('garden.friend.gone.title')} body={t('garden.friend.gone.sub')} action={{ label: t('garden.friend.friends'), onPress: () => navigation.navigate('Friends') }} />
-      ) : (
-        <AsyncBoundary loading={!seen && !error} error={!seen ? error : null} onRetry={retry} skeleton={<Skeleton width="100%" height={side * SCENE_TALL} radius={radii.none} />}>
-          {() => {
-            if (!seen || !title) return null;
-            const things: SceneThing[] = seen.garden.things.map((x) => ({ ...x, id: spot(x.u, x.v) }));
-            const label = (x: SceneThing): string => {
-              const named = kindLabel(t, x.kind);
-              return x.id !== undefined && thirsty.has(x.id) ? t('garden.friend.waterThing', { name: named }) : named;
-            };
-            const help = seen.watered
-              ? t('garden.friend.wateredToday')
-              : seen.helpsLeft === 0
-                ? t('garden.friend.helpsUsed')
-                : thirsty.size === 0
-                  ? t('garden.friend.noneThirsty')
-                  : t('garden.friend.water', { count: number(VISIT_WATER_GEWHER) });
-            return (
-              <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
-                <View style={styles.head}>
-                  <Text style={[styles.line, styles.center, { color: colors.textSecondary }]}>{title.meaning ?? t('garden.friend.eyebrow')}</Text>
-                  <Text style={[styles.line, styles.center, { color: colors.textSecondary }]}>{t('garden.friend.sub')}</Text>
-                </View>
-
-                <GardenScene
-                  level={seen.garden.level}
-                  theme={seen.garden.theme ?? 'default'}
+      <ScreenHeader
+        title={title?.name ?? t('garden.friend.eyebrow')}
+        onBack={onExit}
+        browse
+        right={
+          seen ? (
+            <HeaderButton icon="person" label={t('garden.friend.profile', { name: seen.name })} onPress={() => navigation.navigate('UserProfile', { userId })} testID="friend-garden-profile" />
+          ) : undefined
+        }
+      />
+      <View style={styles.fill}>
+        {gone ? (
+          <EmptyState title={t('garden.friend.gone.title')} body={t('garden.friend.gone.sub')} action={{ label: t('garden.friend.friends'), onPress: () => navigation.navigate('Friends') }} />
+        ) : (
+          <AsyncBoundary
+            loading={!seen && !error}
+            error={!seen ? error : null}
+            onRetry={retry}
+            skeleton={
+              <World
+                room={room}
+                theme={theme}
+                light={light}
+                scene={<GardenScene level={1} things={[]} width={room.side} label={t('garden.friend.eyebrow')} light={light} beyond={room.beyond} />}
+              />
+            }
+          >
+            {() =>
+              !seen || !title ? null : (
+                <World
+                  room={room}
+                  theme={theme}
                   light={light}
-                  things={things}
-                  tiles={seen.garden.tiles}
-                  width={side}
-                  label={title.meaning ?? title.name}
-                  rain={rain}
-                  thirsty={canWater ? thirsty : NONE}
-                  onThing={canWater ? (key) => void water(key) : undefined}
-                  thingLabel={label}
-                  critters
-                />
-
-                <View style={styles.below}>
-                  {note ? (
-                    <Text style={[styles.line, styles.center, { color: colors.textPrimary }]} accessibilityLiveRegion="polite" testID="friend-garden-note">
-                      {note}
-                    </Text>
-                  ) : null}
-                  {failed ? (
-                    <Text style={[styles.line, styles.center, { color: colors.danger }]} accessibilityRole="alert" testID="friend-garden-failed">
-                      {failed}
-                    </Text>
-                  ) : null}
-                  {!note && !failed ? (
-                    <Text style={[styles.line, styles.center, { color: colors.textSecondary }]} testID="friend-garden-help">
-                      {help}
-                    </Text>
-                  ) : null}
-
-                  <View style={[styles.card, { backgroundColor: colors.surface }]}>
-                    <Text style={[styles.title, dir.text, { color: colors.textPrimary }]} accessibilityRole="header">
-                      {t('garden.friend.words')}
-                    </Text>
-                    <View style={[styles.words, { flexDirection: dir.row }]} accessibilityRole="radiogroup" accessibilityLabel={t('garden.friend.words')}>
-                      {GARDEN_REACTIONS.map((key) => {
-                        const chosen = seen.reaction === key;
-                        return (
-                          <Pressable
-                            key={key}
-                            style={[
-                              styles.word,
-                              {
-                                backgroundColor: chosen ? colors.accentSoft : colors.controlTrack,
-                                borderColor: chosen ? colors.primary : colors.separator,
-                                opacity: busy !== null && busy !== `word:${key}` ? 0.6 : 1,
-                              },
-                            ]}
-                            disabled={busy !== null}
-                            accessibilityRole="radio"
-                            accessibilityState={{ checked: chosen, disabled: busy !== null, busy: busy === `word:${key}` }}
-                            aria-checked={chosen}
-                            onPress={() => void react(key)}
-                            testID={`friend-garden-word-${key}`}
-                          >
-                            <Text style={[styles.wordText, { color: colors.textPrimary }]}>{t(REACTION_WORDS[key])}</Text>
-                          </Pressable>
-                        );
-                      })}
-                    </View>
-                  </View>
-
-                  <Pressable
-                    style={styles.profile}
-                    accessibilityRole="link"
-                    onPress={() => navigation.navigate('UserProfile', { userId })}
-                    testID="friend-garden-profile"
-                  >
-                    <Text style={[styles.line, styles.center, styles.link, { color: colors.textPrimary }]}>{t('garden.friend.profile', { name: seen.name })}</Text>
-                  </Pressable>
-                </View>
-              </ScrollView>
-            );
-          }}
-        </AsyncBoundary>
-      )}
+                  scene={
+                    <GardenScene
+                      level={seen.garden.level}
+                      theme={theme}
+                      light={light}
+                      things={things}
+                      tiles={seen.garden.tiles}
+                      width={room.side}
+                      beyond={room.beyond}
+                      label={title.meaning ?? title.name}
+                      rain={rain}
+                      thirsty={canWater ? thirsty : NONE}
+                      onThing={canWater ? (key) => void water(key) : undefined}
+                      thingLabel={label}
+                      critters
+                    />
+                  }
+                >
+                  <WorldFoot bottom={pageInset}>
+                    <GardenSays {...says} go={go} aside={aside} />
+                  </WorldFoot>
+                </World>
+              )
+            }
+          </AsyncBoundary>
+        )}
+      </View>
+      <PlusMenu
+        visible={saying}
+        icon="smiley"
+        title={t('garden.friend.words')}
+        onClose={() => setSaying(false)}
+        testID="friend-garden-words"
+        items={GARDEN_REACTIONS.map((key) => ({
+          key,
+          label: t(REACTION_WORDS[key]),
+          art: <WayArt picture={WORD_ART[key]} view={key === 'lovely'} />,
+          chosen: seen?.reaction === key,
+          onPress: () => void react(key),
+          testID: `friend-garden-word-${key}`,
+        }))}
+      />
     </GradientBackground>
   );
 }
 
 const styles = StyleSheet.create({
-  content: { paddingBottom: spacing.xxl, gap: spacing.md },
-  head: { gap: 2, paddingHorizontal: layout.gutter },
-  below: { gap: spacing.md, paddingHorizontal: layout.gutter, width: '100%', maxWidth: layout.page, alignSelf: 'center' },
-  line: { fontSize: typography.sizes.text },
-  center: { textAlign: 'center' },
-  card: { gap: spacing.sm, padding: spacing.md, borderRadius: radii.lg },
-  title: { fontSize: typography.sizes.text, fontWeight: typography.weights.semibold },
-  words: { flexWrap: 'wrap', gap: spacing.sm },
-  // Each word fills what is left of its line, so a narrow phone shows an even column and a wide one even rows.
-  word: { flexGrow: 1, minHeight: 44, justifyContent: 'center', paddingHorizontal: spacing.md, borderRadius: radii.pill, borderWidth: 1 },
-  wordText: { fontSize: typography.sizes.text, fontWeight: typography.weights.medium, textAlign: 'center' },
-  profile: { minHeight: 44, justifyContent: 'center' },
-  link: { fontWeight: typography.weights.semibold, textDecorationLine: 'underline' },
+  fill: { flex: 1 },
 });

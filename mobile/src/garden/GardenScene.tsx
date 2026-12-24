@@ -4,6 +4,7 @@ import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import Moving, { cancelAnimation, Easing as Ease, useAnimatedStyle, useSharedValue, withSequence, withSpring, withTiming, type SharedValue } from 'react-native-reanimated';
 import { scheduleOnRN } from 'react-native-worklets';
 import Svg, { Circle, Defs, Ellipse, Polygon, RadialGradient, Stop } from 'react-native-svg';
+import { LinearGradient } from 'expo-linear-gradient';
 import {
   GARDEN_PICTURES,
   GARDEN_SHADOW_ALPHA,
@@ -52,12 +53,13 @@ import { Icon } from '../theme/Icon';
 import { spring } from '../theme/motion';
 import { Pressable } from '../theme/Pressable';
 import { glide, letGo, settle } from '../theme/settle';
-import { radii } from '../theme/tokens';
+import { Text } from '../theme/Text';
+import { fitted, fontScaleCap, radii, typography } from '../theme/tokens';
 import { useSteady } from '../theme/useSteady';
 import { useGardenStill } from './calm';
 import { GardenCritters } from './GardenCritters';
 import { GardenDrift } from './GardenDrift';
-import { lightOn } from './light';
+import { lightOn, seenIn } from './light';
 import { GARDEN_PICTURE_FILES } from './pictureFiles';
 import { shareOrigin, type Origin } from '../theme/turnPoint';
 
@@ -98,6 +100,15 @@ const SIGN = 30;
 const SIGN_ICON = 18;
 /** How far above its thing's picture a sign stands, in its own sizes. */
 const SIGN_UP = 0.7;
+/** The hut's sign: as tall as the others, as wide as a parcel and two figures, and how far over the roof it hangs. */
+const HUT_SIGN = 52;
+const HUT_SIGN_UP = 0.6;
+const HUT_COUNT_FIT = 0.88;
+/** How much lower each further row of clouds lies than the one before it, in the scene's units, and the most rows a page needs. */
+const CLOUD_ROW = 34;
+const CLOUD_ROWS_MOST = 12;
+/** How far down the painted sky the page's own runs out over it, in the scene's units: above the highest cloud. */
+const SKY_EDGE = 44;
 /** How wide round a sign's middle a finger still finds it, wider than it is drawn, as a fingertip is. */
 const SIGN_REACH = 44;
 /** How far a sign bobs, and how long it takes to rise or settle. */
@@ -282,7 +293,8 @@ interface Ground {
  * Given `onPaint`, the squares are drawn out for laying paths: a tap or a finger drawn across them changes each in turn,
  * and one begun on land not yet open says so (`onPaintClosed`). The places beside the garden stand on the grass below
  * it, in front of everything in it; given `onPlace`, a tap where one is painted is for it, and each is a button for a
- * screen reader.
+ * screen reader; `inHut` hangs the number of things put away over the hut. Given `beyond`, the scene is a page's whole
+ * background: its hill and clouds are not cut at the view's edges, and the sea of clouds runs on to the page's bottom.
  */
 export function GardenScene({
   level,
@@ -323,6 +335,8 @@ export function GardenScene({
   critters = false,
   quiet = false,
   sprout,
+  inHut = null,
+  beyond = null,
 }: {
   level: GardenLevel;
   /** the look the hill, its sky and its clouds are painted in, with whatever drifts over it */
@@ -384,6 +398,10 @@ export function GardenScene({
   quiet?: boolean;
   /** ids that rise out of the ground when they first appear, as something planted does, rather than drop in */
   sprout?: ReadonlySet<string>;
+  /** how many things wait in the hut, over its roof as a sign, or none */
+  inHut?: string | null;
+  /** how far the page runs on above and below the view, in points, for the scene to fill */
+  beyond?: { above: number; below: number } | null;
 }): React.JSX.Element {
   const reduce = useReducedMotion();
   const still = useGardenStill();
@@ -447,6 +465,9 @@ export function GardenScene({
   const view = useMemo(() => gardenCamera(level), [level]);
   const k = width / view.width;
   const height = view.height * k;
+  // The air the weather falls through: the view, and the page's sky over it and clouds under it where it runs on.
+  const above = beyond?.above ?? 0;
+  const air = height + above + (beyond?.below ?? 0);
   const ground = useMemo<Ground>(
     () => ({
       view,
@@ -638,7 +659,7 @@ export function GardenScene({
   const pointed = aim && !away ? (laid.find((p) => p.thing.id === aim) ?? null) : null;
   return (
     <View
-      style={[styles.scene, { width, height, backgroundColor: GARDEN_THEME_KINDS[theme].sky }]}
+      style={[styles.scene, { width, height }, beyond ? null : [styles.cut, { backgroundColor: GARDEN_THEME_KINDS[theme].sky }]]}
       // Drawn only to be seen, it is one picture with its words; to be used, its buttons are found one by one.
       accessible={!onThing && !onSquare && !onPaint}
       accessibilityRole={!onThing && !onSquare && !onPaint ? 'image' : undefined}
@@ -708,7 +729,14 @@ export function GardenScene({
         ) : null}
         {guest?.shadow ? <Guest key={`shadow-${guest.kind}`} source={pictureOf(guest.shadow.picture)} box={placed(guest.shadow.box)} arriving={guest.arriving} /> : null}
       </View>
-      {tint ? <View {...UNSEEN} style={[StyleSheet.absoluteFill, { backgroundColor: tint.color }, lightOn('multiply', tint.alpha)]} testID={`garden-light-${tint.part}`} /> : null}
+      {tint ? (
+        <View
+          {...UNSEEN}
+          style={[beyond ? placed(hillBox(level, theme)) : StyleSheet.absoluteFill, { backgroundColor: tint.color }, lightOn('multiply', tint.alpha)]}
+          testID={`garden-light-${tint.part}`}
+        />
+      ) : null}
+      {beyond ? <SkyEdge sky={seenIn(GARDEN_THEME_KINDS[theme].sky, light)} box={placed(hillBox(level, theme))} tall={SKY_EDGE * k} /> : null}
       {laid.map((p, i) => {
         const id = p.thing.id;
         const box = placed(p.box);
@@ -752,6 +780,9 @@ export function GardenScene({
         />
       ) : null}
       <Lit source={pictureOf(cloudsPicture(theme))} style={placed(cloudsBox(theme))} light={tint} />
+      {Array.from({ length: beyond ? cloudRows(k, beyond.below) : 0 }, (_, i) => (
+        <Lit key={`clouds-${i}`} source={pictureOf(cloudsPicture(theme))} style={[placed(lower(cloudsBox(theme), CLOUD_ROW * (i + 1))), i % 2 === 0 ? styles.mirrored : null]} light={tint} />
+      ))}
       {light && light.glow > 0 ? (
         <Svg {...UNSEEN} style={[StyleSheet.absoluteFill, lightOn('screen', light.glow)]} viewBox={`${view.left} ${view.top} ${view.width} ${view.height}`} testID="garden-lamps">
           <Defs>
@@ -767,8 +798,12 @@ export function GardenScene({
           ))}
         </Svg>
       ) : null}
-      {GARDEN_THEME_KINDS[theme].drift && !still ? <GardenDrift kind={GARDEN_THEME_KINDS[theme].drift!} width={width} height={height} /> : null}
-      {shower && !still ? <Shower width={width} height={height} /> : null}
+      {(GARDEN_THEME_KINDS[theme].drift || shower) && !still ? (
+        <View {...UNSEEN} style={{ position: 'absolute', left: 0, top: -above, width, height: air }}>
+          {GARDEN_THEME_KINDS[theme].drift ? <GardenDrift kind={GARDEN_THEME_KINDS[theme].drift!} width={width} height={air} /> : null}
+          {shower ? <Shower width={width} height={air} /> : null}
+        </View>
+      ) : null}
       {/* Every sign over everything painted, so a crop behind a tree still shows it can be picked; keyed by its square, it pops up afresh where its thing is set down. */}
       {laid.map((p) => {
         const id = p.thing.id;
@@ -777,6 +812,13 @@ export function GardenScene({
         const at = placed(p.box);
         return <ThingSign key={`sign-${id}-${p.thing.u},${p.thing.v}`} sign={sign} x={at.left + at.width / 2} top={at.top - SIGN * SIGN_UP} bob={alive ? bob : null} />;
       })}
+      {placing && inHut !== null
+        ? places.map((p) => {
+            if (p.place !== 'hut') return null;
+            const at = placed(p.box);
+            return <HutSign key="hut-sign" count={inHut} x={at.left + at.width / 2} top={at.top - SIGN * HUT_SIGN_UP} />;
+          })
+        : null}
       {pointed ? (
         <PointerMarker
           key={`marker-${aim}`}
@@ -1335,6 +1377,18 @@ function ThingSign({ sign, x, top, bob }: { sign: Sign; x: number; top: number; 
   );
 }
 
+/** What waits in the hut, over its roof: a parcel and how many, on the same white as the signs over the garden. */
+function HutSign({ count, x, top }: { count: string; x: number; top: number }): React.JSX.Element {
+  return (
+    <View {...UNSEEN} style={[styles.hutSign, { left: x - HUT_SIGN / 2, top }]} testID="garden-hut-sign">
+      <Icon name="package" size={SIGN_ICON} color={SIGN_INK} />
+      <Text style={[styles.hutCount, { color: SIGN_INK }]} maxFontSizeMultiplier={fontScaleCap.fixedBox}>
+        {count}
+      </Text>
+    </View>
+  );
+}
+
 /**
  * The ring on the ground under the thing the next step is done on: a cream rim with a green line outside it, so it shows
  * on the light grass and the dark alike, breathing softly; still under Reduce Motion and in a calm garden.
@@ -1555,6 +1609,15 @@ function Lit({ source, style, light, testID }: { source: ImageSourcePropType; st
     </>
   );
 }
+
+/** The page's plain sky running out softly over the top of the painted one, whose brush strokes would else begin in a line. */
+function SkyEdge({ sky, box, tall }: { sky: string; box: Placed; tall: number }): React.JSX.Element {
+  return <LinearGradient {...UNSEEN} colors={[sky, `${sky}00`]} style={{ position: 'absolute', left: box.left, top: box.top - 1, width: box.width, height: tall }} />;
+}
+
+/** The rows of clouds that carry the sea on for `below` points under the view, and a box moved down by `by`. */
+const cloudRows = (k: number, below: number): number => Math.min(CLOUD_ROWS_MOST, Math.max(0, Math.ceil(below / (CLOUD_ROW * k))));
+const lower = (box: GardenBox, by: number): GardenBox => ({ ...box, top: box.top + by });
 
 /** A tile on the ground, fading in when laid or tried out. */
 function Tile({ source, box }: { source: ImageSourcePropType; box: Placed }): React.JSX.Element {
@@ -1928,7 +1991,9 @@ export function PickBurst({ kind, width }: { kind: 'gem' | 'gift'; width: number
 }
 
 const styles = StyleSheet.create({
-  scene: { overflow: 'hidden', alignSelf: 'center' },
+  scene: { alignSelf: 'center' },
+  cut: { overflow: 'hidden' },
+  mirrored: { transform: [{ scaleX: -1 }] },
   // Sized to the box outright: a picture's own size would otherwise win over filling it, on phones and on the web alike.
   picture: { width: '100%', height: '100%', transformOrigin: '50% 92%' },
   rim: { width: '100%', height: '100%', opacity: 0.9, transform: [{ scale: 1.05 }], transformOrigin: '50% 92%' },
@@ -1972,6 +2037,18 @@ const styles = StyleSheet.create({
     elevation: 3,
   },
   markerDot: { width: MARKER_HOLE, height: MARKER_HOLE, borderRadius: radii.pill, backgroundColor: POINT_CREAM },
+  hutSign: {
+    position: 'absolute',
+    width: HUT_SIGN,
+    height: SIGN,
+    borderRadius: SIGN / 2,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 2,
+    backgroundColor: '#fffdf5',
+  },
+  hutCount: { fontSize: fitted(typography.sizes.text, HUT_COUNT_FIT), fontWeight: typography.weights.bold, fontVariant: ['tabular-nums'] },
   sign: {
     position: 'absolute',
     width: SIGN,

@@ -43,7 +43,7 @@ export function PlaceTray({
   const { colors } = useTheme();
   const dir = useDirection();
   return (
-    <View style={[styles.tray, { backgroundColor: colors.surface, borderTopColor: colors.separator }, foot === undefined ? null : { paddingBottom: foot }]} testID="garden-placing">
+    <View style={[styles.tray, { backgroundColor: colors.surface }, foot === undefined ? null : { paddingBottom: foot }]} testID="garden-placing">
       <View style={[styles.row, { flexDirection: dir.row }]}>
         <Image source={pictureOf(picture)} style={styles.picture} resizeMode="contain" accessibilityIgnoresInvertColors />
         <View style={styles.words}>
@@ -81,7 +81,7 @@ export function PlaceTray({
 }
 
 const styles = StyleSheet.create({
-  tray: { gap: spacing.ms, paddingTop: spacing.ms, paddingBottom: spacing.md, paddingHorizontal: layout.gutter, borderTopWidth: StyleSheet.hairlineWidth },
+  tray: { gap: spacing.ms, paddingTop: spacing.ms, paddingBottom: spacing.md, paddingHorizontal: layout.gutter, borderTopLeftRadius: radii.xl, borderTopRightRadius: radii.xl },
   row: { alignItems: 'center', gap: spacing.ms, minHeight: 56 },
   picture: { width: 56, height: 56 },
   words: { flex: 1, gap: 2 },

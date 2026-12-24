@@ -6,8 +6,12 @@ appId: app.hevalo.mobile
 - tapOn: { text: Open, optional: true }
 - extendedWaitUntil: { visible: Garden, timeout: 60000 }
 - tapOn: Garden
-- extendedWaitUntil: { visible: { id: garden-share }, timeout: 30000 }
+- extendedWaitUntil: { visible: { id: garden-more }, timeout: 30000 }
 - waitForAnimationToEnd: { timeout: 8000 }
+- tapOn: { id: garden-more }
+- extendedWaitUntil: { visible: { id: garden-share }, timeout: 10000 }
+- waitForAnimationToEnd: { timeout: 4000 }
+- takeScreenshot: 16-more
 - tapOn: { id: garden-share }
 - extendedWaitUntil: { visible: { id: share-way-day }, timeout: 15000 }
 - waitForAnimationToEnd: { timeout: 6000 }
@@ -20,7 +24,10 @@ appId: app.hevalo.mobile
 - swipe: { start: "50%,13%", end: "50%,95%", duration: 700 }
 - waitForAnimationToEnd: { timeout: 6000 }
 - tapOn: Delete draft
-- extendedWaitUntil: { visible: { id: garden-share }, timeout: 15000 }
+- extendedWaitUntil: { visible: { id: garden-more }, timeout: 15000 }
+- waitForAnimationToEnd: { timeout: 4000 }
+- tapOn: { id: garden-more }
+- extendedWaitUntil: { visible: { id: garden-share }, timeout: 10000 }
 - waitForAnimationToEnd: { timeout: 4000 }
 - tapOn: { id: garden-share }
 - extendedWaitUntil: { visible: { id: share-way-day }, timeout: 15000 }

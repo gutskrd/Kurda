@@ -1,5 +1,5 @@
 /**
- * The purse over the garden's sky: the water, the gems and an adult's Zêr, each a chip that rises and counts up as it
+ * The purse over the garden's sky, at the reading edge under the garden's name: the water, the gems and an adult's Zêr, each a chip that rises and counts up as it
  * grows, on a see-through plate that reads by day and by night; and the rewards that fly into it from the hill, a
  * picked thing's gems and a fetch's drops, which its chip counts once they land. Under Reduce Motion nothing flies and
  * a number simply changes.
@@ -12,7 +12,7 @@ import { useDirection } from '../reports/direction';
 import { Icon } from '../theme/Icon';
 import { Text } from '../theme/Text';
 import { useTheme } from '../theme/ThemeProvider';
-import { radii, spacing, typography } from '../theme/tokens';
+import { layout, radii, spacing, typography } from '../theme/tokens';
 
 /** What flies into the purse. */
 export type Reward = 'gem' | 'water';
@@ -37,6 +37,8 @@ const FLIER = 16;
 const STEPS = [0, 0.125, 0.25, 0.375, 0.5, 0.625, 0.75, 0.875, 1];
 /** How far below the top of the picture the purse sits. */
 const TOP = spacing.sm;
+/** How tall the purse is, which a page that fills itself with its garden keeps free for it. */
+export const PURSE_TALL = 36;
 /** The plate is the page's own colour, a little see-through over the sky: light by day, dark by night. */
 const PLATE = { light: 'rgba(247, 249, 250, 0.82)', dark: 'rgba(19, 28, 32, 0.74)' } as const;
 
@@ -56,6 +58,7 @@ export function GardenPurse({
   number,
   flights,
   onLanded,
+  top = TOP,
 }: {
   water: number;
   gems: number;
@@ -65,6 +68,8 @@ export function GardenPurse({
   number: (n: number) => string;
   flights: readonly Flight[];
   onLanded: (flight: Flight) => void;
+  /** how far down its page it stands, in points */
+  top?: number;
 }): React.JSX.Element {
   const { t } = useI18n();
   const { colors } = useTheme();
@@ -76,11 +81,11 @@ export function GardenPurse({
   const aim = (kind: Reward): { x: number; y: number } | null => {
     const chip = chips[kind];
     if (!plate || !chip) return null;
-    return { x: plate.x + chip.x + chip.width / 2, y: TOP + plate.y + chip.y + chip.height / 2 };
+    return { x: plate.x + chip.x + chip.width / 2, y: top + plate.y + chip.y + chip.height / 2 };
   };
   return (
     <>
-      <View pointerEvents="box-none" style={styles.strip}>
+      <View pointerEvents="box-none" style={[styles.strip, { top, alignItems: dir.rtl ? 'flex-end' : 'flex-start' }]}>
         <View
           style={[styles.plate, { flexDirection: dir.row, backgroundColor: PLATE[colors.scheme] }]}
           onLayout={(e) => setPlate(e.nativeEvent.layout)}
@@ -233,7 +238,7 @@ function Fly({ flight, to, onDone }: { flight: Flight; to: { x: number; y: numbe
 
 const styles = StyleSheet.create({
   // Over the picture's sky, above the hill and what flies over it, without taking a touch meant for the garden.
-  strip: { position: 'absolute', top: TOP, left: 0, right: 0, alignItems: 'center', zIndex: 1 },
+  strip: { position: 'absolute', left: 0, right: 0, paddingHorizontal: layout.gutter, zIndex: 1 },
   plate: { alignItems: 'center', gap: spacing.xs, paddingVertical: spacing.xs / 2, paddingHorizontal: spacing.xs, borderRadius: radii.pill },
   chip: { alignItems: 'center', gap: spacing.xs, paddingVertical: spacing.xs / 2, paddingHorizontal: spacing.sm, borderRadius: radii.pill },
   chipText: { fontSize: typography.sizes.text, fontWeight: typography.weights.semibold, fontVariant: ['tabular-nums'] },
