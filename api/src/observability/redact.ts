@@ -1,7 +1,7 @@
 /**
- * What never reaches log storage: credentials, and the email and network addresses that name a person. pino matches redaction paths
- * exactly, so `*.email` covers `{ user: { email } }` but not a top-level `{ email }`; each key is listed at the top
- * and one level down. Shared by the request logger and the job worker's.
+ * What never reaches log storage: credentials, the email and network addresses that name a person, and what someone is
+ * shown. pino matches redaction paths exactly, so `*.email` covers `{ user: { email } }` but not a top-level
+ * `{ email }`; each key is listed at the top and one level down. Shared by the request logger and the job worker's.
  */
 const SECRET_KEYS = [
   'password',
@@ -18,6 +18,8 @@ const SECRET_KEYS = [
   // The live connection's one-time ticket and its resume key, both in its address (realtime/gateway.ts).
   'ticket',
   'resume',
+  // Home's names the posts its reader was sent and is about to be (feed/homeCursor.ts).
+  'cursor',
 ];
 
 export const LOG_REDACT = {

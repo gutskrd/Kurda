@@ -90,6 +90,20 @@ describe('confirming an address', () => {
     expect(screen.queryByText('That code isn’t right.')).toBeNull();
   });
 
+  it('answers the tap for a new code at once, and lets it be asked again if it could not be sent', async () => {
+    let answer: (refusal: string | null) => void = () => undefined;
+    const session = unconfirmed({ resendVerificationCode: vi.fn(() => new Promise<string | null>((resolve) => (answer = resolve))) });
+    renderWithProviders(<VerifyEmailScreen />);
+    const again = screen.getByTestId('resend');
+    fireEvent.click(again);
+    expect(again.getAttribute('aria-disabled')).toBe('true');
+    fireEvent.click(again);
+    expect(session.resendVerificationCode).toHaveBeenCalledTimes(1);
+    await act(async () => answer('It could not be sent.'));
+    expect(screen.getByText('It could not be sent.')).toBeTruthy();
+    expect(again.getAttribute('aria-disabled')).not.toBe('true');
+  });
+
   it('opens the address question without the code’s refusal', async () => {
     unconfirmed({ verifyEmailCode: vi.fn(async () => 'That code has expired.') });
     renderWithProviders(<VerifyEmailScreen />);

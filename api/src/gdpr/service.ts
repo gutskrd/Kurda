@@ -691,7 +691,7 @@ export class GdprService {
       family: await exportFamily(this.pool, userId),
       // direct and group messages both ways, with who sent each (gdpr/messages-export.ts)
       messages: await exportMessages(this.pool, userId),
-      // comments, tags, friends, blocks, mutes and posts marked not interested (gdpr/social-export.ts)
+      // comments, tags, friends, blocks, mutes, posts marked not interested and posts Home has shown (gdpr/social-export.ts)
       ...(await exportSocial(this.pool, userId, publicUrl)),
       // phones, notification settings, the security log, reports, decisions, reviews and recordings (gdpr/account-export.ts)
       ...(await exportAccount(this.pool, userId, this.deps.addressSecret ?? null)),
@@ -1061,6 +1061,7 @@ export async function eraseAccountData(executor: Pick<pg.Pool, 'query'>, userId:
   await q(`DELETE FROM blocks WHERE blocker_id = $1 OR blocked_id = $1`);
   await q(`DELETE FROM muted_users WHERE user_id = $1 OR muted_id = $1`);
   await q(`DELETE FROM posts_not_interested WHERE user_id = $1 OR author_id = $1`);
+  await q(`DELETE FROM home_seen WHERE user_id = $1`);
   await q(`DELETE FROM device_tokens WHERE user_id = $1`);
   await q(`DELETE FROM notification_prefs WHERE user_id = $1`);
   await q(`DELETE FROM notifications WHERE user_id = $1`);

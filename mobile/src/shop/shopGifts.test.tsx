@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 vi.mock('react-native', () => import('react-native-web'));
 vi.mock('react-native-svg', () => import('../reports/testing/svg'));
 vi.mock('expo-secure-store', () => import('../reports/testing/stubs'));
@@ -13,6 +13,7 @@ import { AppState } from 'react-native';
 import { renderWithProviders } from '../reports/testing/harness';
 import { patchReactNativeWeb } from '../reports/testing/rnWebPatches';
 import { fail, fakeClient, ok, testAuth } from '../reports/testing/auth';
+import { watchDialogs } from '../testing/dialogs';
 import { GiftSheet } from './GiftSheet';
 import { GiftSentNote } from '../gifts/GiftSentNote';
 import { refreshGiftBadge, useUnseenGifts } from './useUnseenGifts';
@@ -29,12 +30,29 @@ const item = { sku: 'bg_mountain', name: 'Mountain dawn', price: 500, currency: 
 const friends = ok({ friends: [{ userId: 'u2', username: 'shilan', displayName: 'Şîlan' }] });
 
 describe('GiftSheet (the Shop)', () => {
+  let dialogs: ReturnType<typeof watchDialogs>;
+  beforeEach(() => {
+    dialogs = watchDialogs();
+  });
+
+  /** Chooses Şîlan and says yes to the question that follows. */
+  const give = async () => {
+    fireEvent.click(await screen.findByRole('button', { name: 'A gift for Şîlan' }));
+    dialogs.press(dialogs.count() - 1, 'Send gift');
+  };
+
   it('gives the item and names the friend as the list showed them', async () => {
     testAuth.client = fakeClient({ 'GET /friends?limit=500': friends, 'POST /shop/gift': ok({ balance: 4100 }) });
     const onSent = vi.fn();
     renderWithProviders(<GiftSheet item={item} onClose={() => undefined} onSent={onSent} />);
     // Each row is named for its friend, not only for the item.
+    const client = testAuth.client as ReturnType<typeof fakeClient>;
     fireEvent.click(await screen.findByRole('button', { name: 'A gift for Şîlan' }));
+    // It is asked with the price and the name first, and nothing is sent until the answer.
+    expect([dialogs.title(0), dialogs.message(0)]).toEqual(['Mountain dawn for Şîlan?', '500 Zêr. A gift can’t be taken back once it’s sent.']);
+    dialogs.press(0, 'Cancel');
+    expect(client.calls.filter((c) => c.path === '/shop/gift')).toEqual([]);
+    await give();
     await waitFor(() => expect(onSent).toHaveBeenCalledWith(4100, { userId: 'u2', username: 'shilan', name: 'Şîlan' }));
   });
 
@@ -56,7 +74,7 @@ describe('GiftSheet (the Shop)', () => {
     });
     const onSent = vi.fn();
     renderWithProviders(<GiftSheet item={item} onClose={() => undefined} onSent={onSent} />);
-    fireEvent.click(await screen.findByText('Şîlan'));
+    await give();
     expect(await screen.findByText('You can’t send messages right now.')).toBeTruthy();
     expect(onSent).not.toHaveBeenCalled();
   });
@@ -69,7 +87,7 @@ describe('GiftSheet (the Shop)', () => {
     });
     const onClose = vi.fn();
     renderWithProviders(<GiftSheet item={item} onClose={onClose} onSent={() => undefined} />);
-    fireEvent.click(await screen.findByText('Şîlan'));
+    await give();
     fireEvent.click(await screen.findByRole('link', { name: 'See your account standing' }));
     expect(onClose).toHaveBeenCalled();
     expect(navigate).toHaveBeenCalledWith('AccountStanding');
@@ -86,13 +104,13 @@ describe('GiftSheet (the Shop)', () => {
     // Each refusal re-enables the row in a later render; let it settle before pressing again, or the press can land
     // while the row is still busy.
     const settle = () => act(async () => new Promise<void>((resolve) => setTimeout(resolve, 0)));
-    fireEvent.click(await screen.findByText('Şîlan'));
+    await give();
     expect(await screen.findByText('Şîlan already has it.')).toBeTruthy();
     await settle();
-    fireEvent.click(screen.getByText('Şîlan'));
+    await give();
     expect(await screen.findByText('You can’t send Şîlan a gift yet.')).toBeTruthy();
     await settle();
-    fireEvent.click(screen.getByText('Şîlan'));
+    await give();
     expect(await screen.findByText('That’s today’s limit for Şîlan.')).toBeTruthy();
   });
 
@@ -106,13 +124,13 @@ describe('GiftSheet (the Shop)', () => {
     testAuth.client = client;
     const onSent = vi.fn();
     renderWithProviders(<GiftSheet item={item} onClose={() => undefined} onSent={onSent} />);
-    fireEvent.click(await screen.findByText('Şîlan'));
+    await give();
     await waitFor(() => expect(client.calls.filter((c) => c.path === '/shop/gift')).toHaveLength(1));
     await waitFor(() => expect(screen.queryByRole('progressbar')).toBeNull());
-    fireEvent.click(screen.getByText('Şîlan'));
+    await give();
     await waitFor(() => expect(client.calls.filter((c) => c.path === '/shop/gift')).toHaveLength(2));
     await screen.findByText(/price/i);
-    fireEvent.click(screen.getByText('Şîlan'));
+    await give();
     await waitFor(() => expect(onSent).toHaveBeenCalled());
     const keys = client.calls.filter((c) => c.path === '/shop/gift').map((c) => (c.body as { idempotencyKey: string }).idempotencyKey);
     expect(keys[1]).toBe(keys[0]);

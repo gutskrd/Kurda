@@ -17,6 +17,7 @@ import { useTheme } from '../theme/ThemeProvider';
 import { useI18n } from '../i18n/I18nContext';
 import { useDirection } from '../reports/direction';
 import { useIntents, useSayNotSaved } from '../api/optimistic';
+import { kept, useKept } from '../api/kept';
 import type { ApiError } from '../api/types';
 import { describeError } from '../api/errors';
 import { PlayWithButton } from '../play/PlayWithButton';
@@ -47,6 +48,7 @@ const ASKED_HOLD_MS = 900;
 
 /** The pause in typing a people search waits for, since the search is rate-limited, as Search's is. */
 const SEARCH_PAUSE_MS = 250;
+const NOBODY: Person[] = [];
 
 const wait = (ms: number): Promise<void> => new Promise((resolve) => setTimeout(resolve, ms));
 
@@ -75,10 +77,10 @@ export function SocialScreen({ onExit }: { onExit: () => void }) {
   const friendsClosed = useClosedHere('friends') !== null;
   const chatOff = useParentalOff('chat');
   const [results, setResults] = useState<Person[] | null>(null);
-  const [friends, setFriends] = useState<Person[]>([]);
-  const [requests, setRequests] = useState<Person[]>([]);
-  const [sent, setSent] = useState<Person[]>([]);
-  const [suggestions, setSuggestions] = useState<Suggestion[]>([]);
+  const [friends, setFriends] = useKept<Person[]>('friends', NOBODY);
+  const [requests, setRequests] = useKept<Person[]>('friends:requests', NOBODY);
+  const [sent, setSent] = useKept<Person[]>('friends:sent', NOBODY);
+  const [suggestions, setSuggestions] = useKept<Suggestion[]>('friends:suggestions', []);
   const [searching, setSearching] = useState(false);
   // A search the server could not answer, which is not the same as one that found nobody.
   const [searchError, setSearchError] = useState<ApiError | null>(null);
@@ -87,7 +89,7 @@ export function SocialScreen({ onExit }: { onExit: () => void }) {
   const searchSeq = useRef(0);
   const [failed, setFailed] = useState(false);
   // The list's place is held until the first answer, rather than "search to start" showing to somebody with friends.
-  const [settled, setSettled] = useState(false);
+  const [settled, setSettled] = useState(() => kept('friends') !== undefined);
   // Your friends rise in once as the list first arrives, as the website's do (theme/animate.ts).
   const enter = useListEntrance(settled && friends.length > 0);
   const reduce = useReducedMotion();
@@ -118,7 +120,7 @@ export function SocialScreen({ onExit }: { onExit: () => void }) {
       .get<{ requests: Person[] }>('/friends/requests/outgoing')
       .then((r) => r.ok && setSent(r.data.requests));
     return Promise.all([lists, incoming, outgoing]);
-  }, [client, report]);
+  }, [client, report, setFriends, setRequests, setSent]);
 
   useFocusEffect(
     useCallback(() => {
@@ -142,7 +144,7 @@ export function SocialScreen({ onExit }: { onExit: () => void }) {
     void client
       .get<{ suggestions: Suggestion[] }>('/friends/suggestions')
       .then((r) => r.ok && setSuggestions(r.data.suggestions));
-  }, [client, friendsClosed]);
+  }, [client, friendsClosed, setSuggestions]);
 
   const runSearch = useCallback(
     async (term: string) => {
@@ -242,7 +244,7 @@ export function SocialScreen({ onExit }: { onExit: () => void }) {
         });
       });
     },
-    [reduce, announce, t, report, answering],
+    [announce, t, report, answering, reduce, setRequests],
   );
 
   /* The same words the profile uses to withdraw the same request. */
@@ -261,7 +263,7 @@ export function SocialScreen({ onExit }: { onExit: () => void }) {
         },
       ]);
     },
-    [t, withdrawing],
+    [setSent, t, withdrawing],
   );
 
   /**
@@ -280,7 +282,7 @@ export function SocialScreen({ onExit }: { onExit: () => void }) {
         loadLists();
       });
     },
-    [client, loadLists, t, reduce, announce, say],
+    [announce, t, client, reduce, setSuggestions, say, loadLists],
   );
 
   const openProfile = (userId: string) => navigation.navigate('UserProfile', { userId });

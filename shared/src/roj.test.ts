@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { SUN_RAYS } from './art/sun-ring.js';
 import {
   NO_LAYERS,
+  ROJ_PAGE_MAX,
   ROJ_STICKERS_MAX,
   ROJ_TEXTS_MAX,
   ROJ_TEXT_MAX,
@@ -107,6 +108,13 @@ describe('how long one stays', () => {
     expect(rojMillis({ ...NO_LAYERS, texts: [text({ text: 'x'.repeat(120) })] }, 'photo')).toBeGreaterThan(none);
     expect(rojMillis({ ...NO_LAYERS, texts: Array.from({ length: 6 }, () => text({ text: 'x'.repeat(200) })) }, 'words')).toBe(15_000);
   });
+
+  it('counts a page of words as a second side and its words as words to read', () => {
+    const of = (said: string) => rojMillis({ ...NO_LAYERS, page: { text: said, ground: 'tea', font: 'clean' } }, 'photo');
+    expect(of('Silav')).toBe(rojMillis(NO_LAYERS, 'rubiru'));
+    expect(of('x'.repeat(120))).toBeGreaterThan(of('Silav'));
+    expect(of('x'.repeat(ROJ_PAGE_MAX))).toBe(15_000);
+  });
 });
 
 describe('what lies over a picture', () => {
@@ -141,6 +149,29 @@ describe('what lies over a picture', () => {
     expect(checkRojLayers({ corner: 'middle' }, 'rubiru').ok).toBe(false);
   });
 
+  const page = { text: 'Roj baş', ground: 'tea', font: 'book' } as const;
+
+  it('gives a photo a page of words as its other side, with the corner it stands in', () => {
+    expect(ok({ page: { ...page, text: '  Roj   baş \n\n\n\n heval ', ink: 'rose' }, corner: 'bottom-left' })).toEqual({ ...NO_LAYERS, corner: 'bottom-left', page: { ...page, text: 'Roj baş\n\nheval' } });
+    expect(ok({ page: { ...page, first: true } }).page).toEqual({ ...page, first: true });
+    expect(ok({ page: { ...page, first: 'yes' } }).page).toEqual(page);
+  });
+
+  it('has no page, and so no corner, without words or on anything but a photo', () => {
+    expect(ok({ page: { ...page, text: ' \n ' }, corner: 'bottom-left' })).toEqual(NO_LAYERS);
+    expect(ok({ page: null })).toEqual(NO_LAYERS);
+    expect(ok({ page, corner: 'top-right' }, 'rubiru')).toEqual({ ...NO_LAYERS, corner: 'top-right' });
+    expect(checkRojLayers({ page }, 'words')).toEqual({ ok: false, problem: 'empty' });
+    expect(checkRojLayers({ page, corner: 'top-right' }, 'card')).toEqual({ ok: true, value: NO_LAYERS });
+  });
+
+  it('refuses a page that is too long, or on no ground or in no face there is', () => {
+    expect(ok({ page: { ...page, text: '🌞'.repeat(ROJ_PAGE_MAX) } }).page!.text).toHaveLength(ROJ_PAGE_MAX * 2);
+    expect(checkRojLayers({ page: { ...page, text: 'x'.repeat(ROJ_PAGE_MAX + 1) } }, 'photo')).toEqual({ ok: false, problem: 'text' });
+    for (const raw of ['x', [], { ...page, text: 7 }, { ...page, ground: 'lava' }, { ...page, ground: 'constructor' }, { ...page, font: undefined }])
+      expect(checkRojLayers({ page: raw }, 'photo'), JSON.stringify(raw)).toEqual({ ok: false, problem: 'shape' });
+  });
+
   it('refuses what is too much, too long or no layer at all', () => {
     expect(checkRojLayers({ texts: Array.from({ length: ROJ_TEXTS_MAX + 1 }, () => text()) }, 'photo')).toEqual({ ok: false, problem: 'too-many' });
     expect(checkRojLayers({ stickers: Array.from({ length: ROJ_STICKERS_MAX + 1 }, () => ({})) }, 'photo')).toEqual({ ok: false, problem: 'too-many' });
@@ -151,5 +182,9 @@ describe('what lies over a picture', () => {
 
   it('gives its words to be read, checked or reported', () => {
     expect(rojWords({ ...NO_LAYERS, texts: [text(), text({ text: 'Çay' })] })).toBe('Roj baş\nÇay');
+    // The other side is read too, the one seen first before the other.
+    const two = { ...NO_LAYERS, texts: [text({ text: 'Çay' })], page };
+    expect(rojWords(two)).toBe('Çay\nRoj baş');
+    expect(rojWords({ ...two, page: { ...page, first: true } })).toBe('Roj baş\nÇay');
   });
 });

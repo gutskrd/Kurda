@@ -8,6 +8,7 @@ import { refreshFelt } from '../feedback/haptics';
 import { useAuth } from '../auth/AuthContext';
 import { layout, spacing, typography } from '../theme/tokens';
 import { GradientBackground } from '../theme/glass';
+import { useKept } from '../api/kept';
 import type { ApiError } from '../api/types';
 import { AsyncBoundary } from '../net/AsyncBoundary';
 import { useTheme } from '../theme/ThemeProvider';
@@ -40,7 +41,7 @@ export function SavedScreen({ onExit }: { onExit: () => void }): React.JSX.Eleme
   // Nothing floats over the foot of this page: the last post only has to clear the home indicator.
   const bottom = useScreenBottomInset(spacing.lg);
 
-  const [items, setItems] = useState<FeedItem[] | null>(null);
+  const [items, setItems] = useKept<FeedItem[] | null>('saved', null);
   const [error, setError] = useState<ApiError | null>(null);
   const [refreshing, setRefreshing] = useState(false);
   const [loadingMore, setLoadingMore] = useState(false);
@@ -68,8 +69,10 @@ export function SavedScreen({ onExit }: { onExit: () => void }): React.JSX.Eleme
     retry: error ? () => void refresh() : undefined,
   });
 
-  // The list as it first opens.
+  // The list as it first opens; one shown before is refreshed as coming back to it is.
+  const [shownBefore] = useState(items !== null);
   useEffect(() => {
+    if (shownBefore) return;
     let active = true;
     void (async () => {
       const res = await fetchPage(0);
@@ -86,7 +89,7 @@ export function SavedScreen({ onExit }: { onExit: () => void }): React.JSX.Eleme
     return () => {
       active = false;
     };
-  }, [fetchPage]);
+  }, [fetchPage, setItems, shownBefore]);
 
   const refresh = useCallback(async () => {
     setRefreshing(true);
@@ -99,7 +102,7 @@ export function SavedScreen({ onExit }: { onExit: () => void }): React.JSX.Eleme
       setError(null);
     }
     setRefreshing(false);
-  }, [fetchPage, forget]);
+  }, [fetchPage, forget, setItems]);
 
   // A page that did not come waits for Try again, rather than being asked for over and over as the list settles.
   const loadMore = useCallback(async (again = false) => {
@@ -113,17 +116,17 @@ export function SavedScreen({ onExit }: { onExit: () => void }): React.JSX.Eleme
       setEnd(batch.length < PAGE);
     } else setMoreFailed(true);
     setLoadingMore(false);
-  }, [fetchPage, loadingMore, end, items, moreFailed]);
+  }, [loadingMore, end, items, moreFailed, fetchPage, setItems]);
 
   /** Keep the totals, but drop anything that has just been unsaved. */
   const changed = useCallback((next: FeedItem) => {
     setItems((prev) =>
       (prev ?? []).flatMap((i) => (i.key !== next.key ? [i] : next.engagement.bookmarked ? [next] : [])),
     );
-  }, []);
+  }, [setItems]);
 
   // A post you deleted is not kept here either.
-  useEffect(() => onPostDeleted((gone) => setItems((prev) => prev && prev.filter((i) => !samePost(i, gone)))), []);
+  useEffect(() => onPostDeleted((gone) => setItems((prev) => prev && prev.filter((i) => !samePost(i, gone)))), [setItems]);
   const deleting = useDeleting();
 
   const entering = useListEntrance(!!items && items.length > 0);

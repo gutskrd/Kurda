@@ -1,0 +1,570 @@
+/**
+ * Home against real Postgres: whose posts it shows and in what order, and how its pages go on and end. It is opened at a
+ * moment long ago, so only this test's posts are in its days, in one rolled-back snapshot, so nothing other tests write
+ * moves it. What the routes add, and two requests at once, are in home-routes.integration.test.ts.
+ */
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import pg from 'pg';
+import { HOME_FIRST_PAGES, HOME_PAGES, PAGE_TEXT_CHARS, PAUSE_AFTER, PAUSE_AFTER_YOUNG, type HomePages } from '@kurda/shared';
+import { Cache } from '../cache/cache.js';
+import { canonicalPair } from '../friends/pair.js';
+import { seedLore } from '../test/lore.js';
+import { HomeService, type HomeAsk, type HomeReader } from './home.js';
+import { HomePlanner } from './homePlan.js';
+import { HomeSeenService } from './homeSeen.js';
+import { FeedService, type FeedItem } from './service.js';
+
+const DATABASE_URL = process.env.DATABASE_URL;
+const NOW = new Date('1999-06-15T12:00:00Z');
+const hoursAgo = (h: number): Date => new Date(NOW.getTime() - h * 3_600_000);
+
+describe.skipIf(!DATABASE_URL)('Home (integration)', () => {
+  let pool: pg.Pool;
+  let client: pg.PoolClient;
+  let db: pg.Pool;
+  let home: HomeService;
+  let planner: HomePlanner;
+  let seen: HomeSeenService;
+  const suffix = Date.now().toString(36);
+  let made = 0;
+  /** posts by id, as this test names them */
+  const names = new Map<string, string>();
+  const ids = new Map<string, string>();
+
+  interface Person {
+    years?: number | null;
+    /** hours since they joined */
+    joined?: number;
+    guest?: boolean;
+    dialect?: string;
+  }
+  async function person(over: Person = {}): Promise<string> {
+    const years = over.years === undefined ? 35 : over.years;
+    const res = await client.query<{ id: string }>(
+      `INSERT INTO users (email, username, birth_year, birth_month, guest, created_at)
+       VALUES ('hm' || $1 || '@it.kurda.app', 'hm' || $1, $2, $3, $4, $5) RETURNING id`,
+      [`${++made}_${suffix}`, years === null ? null : new Date().getUTCFullYear() - years - 1, years === null ? null : 1, over.guest ?? false,
+        hoursAgo(over.joined ?? 24 * 365)],
+    );
+    const id = res.rows[0]!.id;
+    if (over.dialect) {
+      await client.query(`UPDATE users SET road_name = 'Nav', road_for = 'self', road_level = 'new', road_sealed_at = now(), road_dialect = $2 WHERE id = $1`, [id, over.dialect]);
+    }
+    return id;
+  }
+  const people = async (n: number, over: Person = {}): Promise<string[]> => {
+    const out: string[] = [];
+    for (let i = 0; i < n; i++) out.push(await person(over));
+    return out;
+  };
+  const befriend = async (a: string, b: string): Promise<void> => {
+    const { lo, hi } = canonicalPair(a, b);
+    await client.query(`INSERT INTO friendships (user_lo, user_hi, status) VALUES ($1, $2, 'accepted')`, [lo, hi]);
+  };
+
+  interface Post {
+    by?: string;
+    age?: number;
+    type?: string;
+    body?: string;
+    status?: string;
+    /** grown-ups Home has shown it to */
+    views?: number;
+    pictured?: boolean;
+  }
+  /** A post by someone new unless `by` says who, old enough to have had its first views. */
+  async function post(name: string, over: Post = {}): Promise<string> {
+    const at = hoursAgo(over.age ?? 72);
+    const res = await client.query<{ id: string }>(
+      `INSERT INTO library_posts (author_id, author_role, type, title, body, status, published_at, created_at, seen_by_adults)
+       VALUES ($1, 'user', $2, 'Nav', $3, $4, $5, $5, $6) RETURNING id`,
+      [over.by ?? (await person()), over.type ?? 'gotin', over.body ?? 'Peyvên xweş.', over.status ?? 'published', at, over.views ?? 0],
+    );
+    const id = res.rows[0]!.id;
+    names.set(id, name);
+    ids.set(name, id);
+    if (over.pictured) await client.query(`INSERT INTO library_post_media (post_id, position, media_key) VALUES ($1, 0, $2)`, [id, `post/${id}.webp`]);
+    return id;
+  }
+  const act = async (kind: 'like' | 'bookmark' | 'repost', who: string, name: string): Promise<void> => {
+    await client.query(`INSERT INTO post_engagements (user_id, target_type, target_id, kind) VALUES ($1, 'library', $2, $3)`, [who, ids.get(name), kind]);
+  };
+  const comment = async (who: string, name: string, parent: string | null = null): Promise<string> =>
+    (
+      await client.query<{ id: string }>(
+        `INSERT INTO library_comments (post_id, author_id, author_role, parent_comment_id, body) VALUES ($1, $2, 'user', $3, 'Belê') RETURNING id`,
+        [ids.get(name), who, parent],
+      )
+    ).rows[0]!.id;
+
+  const reads = (id: string, over: Partial<HomeReader> = {}): HomeReader => ({ id, guest: false, feedEnds: false, ...over });
+  const open = async (reader: HomeReader | null, ask: Partial<HomeAsk> = {}): Promise<HomePages<FeedItem>> =>
+    (await home.pages(reader, { scope: 'all', section: 'all', kind: 'all', publicUrl: () => null, now: NOW, ...ask }))!;
+  /** A page as this test writes it: a post's name, L for one from Hevalo, P for a rest, END. */
+  const show = (p: HomePages<FeedItem>['pages'][number]): string =>
+    p.type === 'post' ? (names.get(p.post.id) ?? '?') : p.type === 'learn' ? 'L' : p.why === 'pause' ? 'P' : 'END';
+  const shown = (answer: HomePages<FeedItem>): string[] => answer.pages.map(show);
+  /** Everything Home has for the reader, answer by answer. */
+  async function readOn(reader: HomeReader | null, ask: Partial<HomeAsk> = {}, between?: (page: HomePages<FeedItem>, turn: number) => Promise<void>): Promise<string[]> {
+    const all: string[] = [];
+    const keys: string[] = [];
+    let cursor: string | undefined;
+    for (let turn = 0; turn < 60; turn++) {
+      const answer = await open(reader, { ...ask, cursor });
+      expect(answer.pages.length).toBeLessThanOrEqual((cursor ? HOME_PAGES : HOME_FIRST_PAGES) + 1);
+      all.push(...shown(answer));
+      keys.push(...answer.pages.map((p) => p.key));
+      await between?.(answer, turn);
+      if (answer.next === null) {
+        expect(new Set(keys).size).toBe(keys.length);
+        return all;
+      }
+      cursor = answer.next;
+    }
+    throw new Error('Home never ended');
+  }
+  const posts = (pages: string[]): string[] => pages.filter((p) => !['L', 'P', 'END'].includes(p));
+  const mark = (reader: string, ...which: string[]) => seen.mark(reader, which.map((n) => `library:${ids.get(n)}`));
+
+  beforeAll(async () => {
+    pool = new pg.Pool({ connectionString: DATABASE_URL });
+    client = await pool.connect();
+    db = { query: (sql: string, params?: unknown[]) => client.query(sql, params) } as unknown as pg.Pool;
+    home = new HomeService(db, new Cache(null));
+    planner = new HomePlanner(db, new Cache(null));
+    seen = new HomeSeenService(db);
+  });
+  beforeEach(async () => {
+    await client.query('BEGIN ISOLATION LEVEL REPEATABLE READ');
+    await client.query(`DELETE FROM game_content WHERE kind IN ('proverb', 'riddle')`);
+    await seedLore(client as unknown as pg.Pool, `hm${suffix}`, 4);
+  });
+  afterEach(async () => {
+    await client.query('ROLLBACK');
+    names.clear();
+    ids.clear();
+  });
+  afterAll(async () => {
+    client.release();
+    await pool.end();
+  });
+
+  describe('a grown-up’s order', () => {
+    it('weighs how well a post was met by how many saw it', async () => {
+      const reader = await person();
+      const fans = await people(12);
+      await post('unloved', { views: 60 });
+      await post('not seen yet', { age: 73 });
+      await post('loved', { views: 60 });
+      await post('loved by few of many', { views: 600, age: 71 });
+      for (const f of fans) {
+        await act('like', f, 'loved');
+        await act('bookmark', f, 'loved');
+        await act('like', f, 'loved by few of many');
+      }
+      expect(shown(await open(reads(reader)))).toEqual(['loved', 'not seen yet', 'loved by few of many', 'unloved', 'END']);
+    });
+
+    it('counts each thing people did openly once a person, by grown-ups other than the author', async () => {
+      const reader = await person();
+      const author = await person();
+      const [a, b, c] = await people(3);
+      const teen = await person({ years: 14 });
+      const unasked = await person({ years: null });
+      await post('one', { by: author });
+      const id = ids.get('one')!;
+      await act('like', a!, 'one');
+      await act('bookmark', a!, 'one');
+      await act('repost', b!, 'one');
+      const first = await comment(a!, 'one');
+      await comment(a!, 'one');
+      const other = await comment(b!, 'one');
+      await comment(author, 'one', first);
+      await comment(author, 'one', first);
+      await comment(author, 'one', other);
+      await client.query(`INSERT INTO post_polls (post_id, choices, ends_at) VALUES ($1, ARRAY['Erê', 'Na'], now())`, [id]);
+      await client.query(`INSERT INTO post_poll_votes (post_id, user_id, choice) VALUES ($1, $2, 0), ($1, $3, 1)`, [id, a, b]);
+      await client.query(`INSERT INTO posts_not_interested (user_id, target_type, target_id, author_id) VALUES ($1, 'library', $2, $3)`, [c, id, author]);
+      const report = (who: string, status: string) =>
+        client.query(
+          `INSERT INTO reports (reporter_id, reporter_hash, target_type, target_id, subject_user_id, category, priority, status) VALUES ($1::uuid, $1::uuid::text, 'library_post', $2::uuid::text, $3, 'spam', 1, $4)`,
+          [who, id, author, status],
+        );
+      await report(c!, 'open');
+      // One a moderator looked at and found nothing in says nothing about the post.
+      await report(b!, 'no_violation');
+      // None of these count: a teen’s, an account’s nobody knows the age of, the author’s own.
+      for (const who of [teen, unasked, author]) await act('like', who, 'one');
+      await comment(teen, 'one');
+      const counted = await candidatesOf(reader);
+      expect(counted).toEqual([
+        expect.objectContaining({ id, likes: 1, saves: 1, reposts: 1, commenters: 2, answered: 2, votes: 2, refused: 1, reports: 1, seen: 0, own: false, friend: false, group: 'written', kind: 'gotin' }),
+      ]);
+    });
+
+    it('knows friends, learning circles, new members and a member’s first posts', async () => {
+      const [reader, friend, fellow, asked] = await people(4);
+      const newcomer = await person({ joined: 24 * 13 });
+      const teen = await person({ years: 15 });
+      await befriend(reader!, friend!);
+      await befriend(reader!, teen);
+      const circle = (await client.query<{ id: string }>(`INSERT INTO together_circles (created_by) VALUES ($1) RETURNING id`, [reader])).rows[0]!.id;
+      await client.query(
+        `INSERT INTO together_members (circle_id, user_id, asked_by, joined_at) VALUES ($1, $2, $2, now()), ($1, $3, $2, now()), ($1, $4, $2, NULL)`,
+        [circle, reader, fellow, asked],
+      );
+      await post('friend', { by: friend });
+      await post('fellow', { by: fellow, pictured: true });
+      await post('asked', { by: asked });
+      await post('teen friend', { by: teen, age: 5 });
+      for (const age of [500, 400, 3, 2, 1]) await post(`newcomer ${age}`, { by: newcomer, age });
+      await post('newcomer draft', { by: newcomer, age: 450, status: 'draft' });
+      const by = new Map((await candidatesOf(reader!)).map((c) => [names.get(c.id), c]));
+      expect(by.get('friend')).toMatchObject({ friend: true, circle: false, newcomer: false, before: null });
+      expect(by.get('fellow')).toMatchObject({ friend: false, circle: true, group: 'pictured', kind: 'wene' });
+      expect(by.get('asked')).toMatchObject({ circle: false });
+      // Only friends may see a teen’s post, so it is owed no strangers’ views.
+      expect(by.get('teen friend')).toMatchObject({ friend: true, before: null });
+      expect([1, 2, 3].map((age) => by.get(`newcomer ${age}`))).toEqual([
+        expect.objectContaining({ newcomer: true, before: 3 }), expect.objectContaining({ before: 3 }), expect.objectContaining({ before: 2 }),
+      ]);
+      expect(by.has('newcomer 500')).toBe(false);
+    });
+
+    it('opens with a friend’s post and gives the fifth place to one nobody has seen', async () => {
+      const reader = await person();
+      const friend = await person();
+      await befriend(reader, friend);
+      const fans = await people(20);
+      for (let i = 0; i < 8; i++) {
+        await post(`loved ${i}`, { age: 30, views: 20, type: i % 2 ? 'poem' : 'gotin' });
+        for (const f of fans) await act('like', f, `loved ${i}`);
+      }
+      await post('friend', { by: friend, age: 200, views: 40 });
+      await post('nobody yet', { age: 23, type: 'story' });
+      await client.query(`UPDATE users SET created_at = $2 WHERE id = (SELECT author_id FROM library_posts WHERE id = $1)`, [ids.get('nobody yet'), hoursAgo(1000)]);
+      await client.query(`INSERT INTO user_activity_days (day, user_id) SELECT $1::date, unnest($2::uuid[])`, ['1999-06-14', fans]);
+      const order = posts(shown(await open(reads(reader))));
+      expect(order[0]).toBe('friend');
+      expect(order[4]).toBe('nobody yet');
+      // Two grown-ups in twenty readers a day, twice that for a first post: once four have seen it, it stands on its own.
+      await client.query(`UPDATE library_posts SET seen_by_adults = 4 WHERE id = $1`, [ids.get('nobody yet')]);
+      expect(posts(shown(await open(reads(reader)))).slice(0, 6)).not.toContain('nobody yet');
+    });
+
+    it('is not moved by a gift', async () => {
+      const reader = await person();
+      const giver = await person();
+      await post('given', { age: 73 });
+      await post('newer', { age: 72 });
+      const given = await client.query(
+        `INSERT INTO gifts (from_user_id, to_user_id, sku, price, currency, post_type, post_id)
+         SELECT $1, l.author_id, s.sku, 100, 'zer', 'library', l.id FROM library_posts l, (SELECT sku FROM shop_items ORDER BY sku LIMIT 1) s WHERE l.id = $2`,
+        [giver, ids.get('given')],
+      );
+      expect(given.rowCount).toBe(1);
+      expect(shown(await open(reads(reader)))).toEqual(['newer', 'given', 'END']);
+    });
+
+    it('takes what is normal from the last weeks’ posts, written and pictured apart', async () => {
+      const fans = await people(30);
+      await post('written', { views: 400 });
+      await post('pictured', { views: 400, pictured: true });
+      // From before the counting: more people acted on it than were counted seeing it.
+      await post('older', { views: 1 });
+      for (const f of fans) for (const kind of ['like', 'bookmark', 'repost'] as const) await act(kind, f, 'pictured');
+      for (const f of fans.slice(0, 5)) await act('like', f, 'older');
+      await client.query(`INSERT INTO user_activity_days (day, user_id) SELECT $1::date, unnest($2::uuid[])`, ['1999-06-14', [...fans, await person({ years: 14 })]]);
+      const pulse = await planner.pulse(NOW);
+      expect(pulse.normal.written).toBeCloseTo(50 / 600);
+      expect(pulse.normal.pictured).toBeCloseTo((150 + 50) / 600);
+      expect(pulse.dailyReaders).toBe(30);
+      expect(pulse.postsPerDay).toBeCloseTo(3 / 7);
+    });
+  });
+
+  describe('anyone not known to be a grown-up', () => {
+    it('reads the newest first, however well anything was met and whoever wrote it', async () => {
+      const teen = await person({ years: 15 });
+      const unasked = await person({ years: null });
+      const friend = await person();
+      for (const who of [teen, unasked]) await befriend(who, friend);
+      await post('friend', { by: friend, age: 90 });
+      await post('loved', { age: 60, views: 10 });
+      for (const f of await people(9)) await act('bookmark', f, 'loved');
+      const chatty = await person();
+      for (const age of [10, 20, 30]) await post(`chatty ${age}`, { by: chatty, age });
+      const newestFirst = ['chatty 10', 'chatty 20', 'chatty 30', 'loved', 'friend', 'END'];
+      for (const who of [teen, unasked]) {
+        expect(shown(await open(reads(who)))).toEqual(newestFirst);
+        expect(shown(await open(reads(who), { sort: 'foryou' }))).toEqual(newestFirst);
+        expect(shown(await open(reads(who), { sort: 'newest' }))).toEqual(newestFirst);
+      }
+    });
+
+    it('is shown nothing twice, and counts for nothing in a grown-up’s order', async () => {
+      const teen = await person({ years: 15 });
+      const grown = await person();
+      await post('a', { age: 10 });
+      await post('b', { age: 20 });
+      expect(await mark(teen, 'a')).toBe(1);
+      expect(shown(await open(reads(teen)))).toEqual(['b', 'END']);
+      const row = async () => (await client.query<{ v: number; s: number }>(`SELECT view_count AS v, seen_by_adults AS s FROM library_posts WHERE id = $1`, [ids.get('a')])).rows[0];
+      expect(await row()).toEqual({ v: 1, s: 0 });
+      await mark(grown, 'a');
+      expect(await row()).toEqual({ v: 2, s: 1 });
+    });
+
+    it('rests sooner', async () => {
+      const [teen, grown] = [await person({ years: 15 }), await person()];
+      for (let i = 0; i < 35; i++) await post(`p${i}`, { age: 60 + i });
+      const rest = (pages: string[]) => posts(pages.slice(0, pages.indexOf('P'))).length;
+      expect(rest(await readOn(reads(teen)))).toBe(PAUSE_AFTER_YOUNG);
+      expect(rest(await readOn(reads(grown)))).toBe(PAUSE_AFTER);
+    });
+
+    it('has a wall that ends after a week where a country asks that', async () => {
+      const teen = await person({ years: 14 });
+      await post('new', { age: 24 });
+      await post('last week', { age: 24 * 8 });
+      expect(shown(await open(reads(teen)))).toEqual(['new', 'last week', 'END']);
+      for (const sort of [undefined, 'popular', 'oldest'] as const) expect(shown(await open(reads(teen, { feedEnds: true }), { sort }))).toEqual(['new', 'END']);
+    });
+  });
+
+  describe('whose posts it shows', () => {
+    it('keeps every rule of the wall', async () => {
+      const reader = await person();
+      const [blocked, blocker, muted, teen, teenFriend] = [await person(), await person(), await person(), await person({ years: 15 }), await person({ years: 15 })];
+      await befriend(reader, teenFriend);
+      await post('fine');
+      await post('by a teen', { by: teen });
+      await post('by a teen friend', { by: teenFriend });
+      await post('blocked', { by: blocked });
+      await post('blocker', { by: blocker });
+      await post('muted', { by: muted });
+      await post('not for me');
+      await post('taken down', { status: 'removed' });
+      await post('held', { status: 'held' });
+      await post('too old', { age: 24 * 15 });
+      await client.query(`INSERT INTO blocks (blocker_id, blocked_id) VALUES ($1, $2), ($3, $1)`, [reader, blocked, blocker]);
+      await client.query(`INSERT INTO muted_users (user_id, muted_id) VALUES ($1, $2)`, [reader, muted]);
+      await client.query(
+        `INSERT INTO posts_not_interested (user_id, target_type, target_id, author_id) SELECT $1, 'library', id, author_id FROM library_posts WHERE id = $2`,
+        [reader, ids.get('not for me')],
+      );
+      expect(shown(await open(reads(reader)))).toEqual(['by a teen friend', 'fine', 'END']);
+      expect((await open(null, { sort: 'newest' })).pages.flatMap((p) => (p.type === 'post' ? [names.get(p.post.id)] : []))).not.toContain('by a teen');
+    });
+
+    it('shows only friends’ posts and the reader’s own on the Friends side, in either order', async () => {
+      const reader = await person();
+      const friend = await person();
+      const asked = await person();
+      await befriend(reader, friend);
+      const { lo, hi } = canonicalPair(reader, asked);
+      await client.query(`INSERT INTO friendships (user_lo, user_hi, status, requested_by) VALUES ($1, $2, 'pending', $1)`, [lo, hi]);
+      await post('stranger', { age: 1 });
+      await post('asked', { by: asked, age: 1 });
+      await post('friend new', { by: friend, age: 2 });
+      await post('friend old', { by: friend, age: 24 * 20 });
+      await post('mine', { by: reader, age: 0.5 });
+      expect(posts(await readOn(reads(reader), { scope: 'friends' })).sort()).toEqual(['friend new', 'mine']);
+      expect(posts(await readOn(reads(reader), { scope: 'friends', sort: 'newest' }))).toEqual(['mine', 'friend new', 'friend old']);
+      expect(posts(await readOn(reads(reader), { scope: 'friends', sort: 'popular' })).sort()).toEqual(['friend new', 'friend old', 'mine']);
+    });
+
+    it('narrows to a half and a kind as the wall does', async () => {
+      const reader = await person();
+      await post('words');
+      await post('poem', { type: 'poem' });
+      await post('photo', { pictured: true, body: '' });
+      expect(shown(await open(reads(reader), { kind: 'helbest' }))).toEqual(['poem', 'END']);
+      expect(shown(await open(reads(reader), { section: 'dimen' }))).toEqual(['photo', 'END']);
+      expect(await home.pages(reads(reader), { scope: 'all', section: 'dimen', kind: 'helbest', publicUrl: () => null, now: NOW })).toBeNull();
+    });
+
+    it('shows a reader their own post for an hour, until they have seen it', async () => {
+      const reader = await person();
+      await post('mine now', { by: reader, age: 0.5 });
+      await post('mine before', { by: reader, age: 2 });
+      expect(posts(await readOn(reads(reader)))).toEqual(['mine now']);
+      await mark(reader, 'mine now');
+      expect(posts(await readOn(reads(reader)))).toEqual([]);
+      // Their own look at it is nobody’s view.
+      expect((await client.query(`SELECT view_count, seen_by_adults FROM library_posts WHERE id = $1`, [ids.get('mine now')])).rows[0]).toEqual({ view_count: 0, seen_by_adults: 0 });
+    });
+  });
+
+  describe('its pages', () => {
+    const lots = async (n: number): Promise<void> => {
+      for (let i = 0; i < n; i++) await post(`p${i}`, { age: 60 + i, type: ['gotin', 'poem', 'story'][i % 3] });
+    };
+
+    it('shows every post once, with pages from Hevalo and a rest between, and then says it was all', async () => {
+      const reader = await person();
+      await lots(40);
+      const all = await readOn(reads(reader));
+      expect(new Set(posts(all)).size).toBe(40);
+      expect(posts(all)).toHaveLength(40);
+      expect(all.map((p) => (posts([p]).length ? '.' : p)).join('')).toBe('........L........L........L......P.L.....L....END');
+    });
+
+    it('goes on where it was while posts are seen, met and written', async () => {
+      const reader = await person();
+      await lots(30);
+      const plan = posts(await readOn(reads(reader)));
+      const live = posts(
+        await readOn(reads(reader), {}, async (answer, turn) => {
+          // The phone tells of what it showed a while later; hearts arrive for posts still to come, and a new one is written.
+          const told = answer.pages.flatMap((p) => (p.type === 'post' ? [p.key] : []));
+          await seen.mark(reader, told.slice(0, -2));
+          for (const f of await people(2)) await act('like', f, plan.at(-1)!);
+          if (turn === 0) await post('written meanwhile', { age: 0.1 });
+        }),
+      );
+      expect(live).toEqual([...plan, 'written meanwhile']);
+    });
+
+    it('does not show again what was flicked past, though the phone never told of it', async () => {
+      const reader = await person();
+      await lots(130);
+      const all = posts(await readOn(reads(reader)));
+      expect(all).toHaveLength(130);
+      expect(new Set(all).size).toBe(130);
+    }, 30_000);
+
+    it('leaves out what was taken down, muted or seen elsewhere since, and still fills its pages', async () => {
+      const reader = await person();
+      await lots(40);
+      const plan = posts(await readOn(reads(reader)));
+      const first = await open(reads(reader));
+      const [down, muted, elsewhere] = plan.slice(HOME_FIRST_PAGES);
+      await client.query(`UPDATE library_posts SET status = 'removed' WHERE id = $1`, [ids.get(down!)]);
+      await client.query(`INSERT INTO muted_users (user_id, muted_id) SELECT $1, author_id FROM library_posts WHERE id = $2`, [reader, ids.get(muted!)]);
+      await mark(reader, elsewhere!);
+      const second = await open(reads(reader), { cursor: first.next! });
+      expect(second.pages).toHaveLength(HOME_PAGES);
+      expect(posts(shown(second))).toEqual(plan.slice(HOME_FIRST_PAGES + 3, HOME_FIRST_PAGES + 3 + 10));
+    });
+
+    it('ends with two pages from Hevalo for who has seen everything', async () => {
+      const reader = await person();
+      await lots(3);
+      expect(await mark(reader, 'p0', 'p1', 'p2')).toBe(3);
+      const answer = await open(reads(reader));
+      expect(shown(answer)).toEqual(['L', 'L', 'END']);
+      expect(answer.next).toBeNull();
+      expect(new Set(answer.pages.flatMap((p) => (p.type === 'learn' ? [p.learn.type] : [])))).toEqual(new Set(['proverb', 'riddle']));
+      // Seen posts stay on a wall the reader put in an order themselves.
+      expect(shown(await open(reads(reader), { sort: 'newest' }))).toEqual(['p0', 'p1', 'p2', 'END']);
+    });
+
+    it('shows a post again to nobody for as long as it could come', async () => {
+      const reader = await person();
+      await lots(2);
+      await mark(reader, 'p0', 'p1');
+      await client.query(`UPDATE home_seen SET day = $2::date WHERE user_id = $1`, [reader, '1999-06-01']);
+      expect(posts(shown(await open(reads(reader))))).toEqual([]);
+    });
+
+    it('gives another order the wall’s own pages, the lessons and rests between them', async () => {
+      const reader = await person();
+      await lots(40);
+      await act('like', reader, 'p17');
+      await mark(reader, 'p0');
+      const oldest = await readOn(reads(reader), { sort: 'popular', period: 'month' });
+      expect(posts(oldest)[0]).toBe('p17');
+      expect(new Set(posts(oldest)).size).toBe(40);
+      expect(oldest.slice(0, 9).at(-1)).toBe('L');
+      expect(oldest.indexOf('P')).toBe(30 + 3);
+      expect(oldest.at(-1)).toBe('END');
+    });
+
+    it('refuses a cursor made for another Home', async () => {
+      const reader = await person();
+      await lots(20);
+      const { next } = await open(reads(reader));
+      for (const [who, ask] of [[reads(reader), { sort: 'newest' }], [null, {}]] as const) {
+        await expect(open(who, { ...ask, cursor: next! })).rejects.toMatchObject({ code: 'BAD_CURSOR', statusCode: 400 });
+      }
+      await expect(open(reads(reader), { cursor: 'x' })).rejects.toMatchObject({ code: 'BAD_CURSOR' });
+    });
+  });
+
+  describe('a visitor', () => {
+    it('reads the wall newest first with no record of them, signed out or as a guest', async () => {
+      for (let i = 0; i < 25; i++) await post(`p${i}`, { age: 60 + i });
+      const guest = await person({ guest: true, years: null });
+      for (const who of [null, reads(guest, { guest: true })]) {
+        let pages: string[] = [];
+        let cursor: string | undefined;
+        for (let turn = 0; turn < 3; turn++) {
+          const answer = await open(who, { cursor });
+          pages = [...pages, ...shown(answer)];
+          cursor = answer.next!;
+        }
+        expect(posts(pages).slice(0, 25)).toEqual(Array.from({ length: 25 }, (_, i) => `p${i}`));
+        expect(pages.indexOf('P')).toBe(PAUSE_AFTER_YOUNG + 2);
+      }
+    });
+  });
+
+  describe('what a page holds', () => {
+    it('sends a post as the wall does, with its words as its page sets them', async () => {
+      const reader = await person();
+      const poem = 'Çiya bilind e\n\n\n\nba   sar e\n';
+      await post('poem', { type: 'poem', body: poem });
+      await post('long', { body: 'peyv '.repeat(400), age: 73 });
+      const pages = (await open(reads(reader))).pages.flatMap((p) => (p.type === 'post' ? [p.post] : []));
+      expect(pages[0]).toMatchObject({ title: 'Nav', excerpt: 'Çiya bilind e ba sar e', words: { text: 'Çiya bilind e\n\nba sar e', goesOn: false } });
+      expect(pages[1]!.words.goesOn).toBe(true);
+      expect([...pages[1]!.words.text!].length).toBeLessThanOrEqual(PAGE_TEXT_CHARS);
+      const { words, ...card } = pages[0]!;
+      expect(words).toBeDefined();
+      expect(card).toEqual((await new FeedService(db).page(reader, { now: NOW, limit: 1, sort: 'newest' }))!.items[0]);
+    });
+
+    it('teaches in the reader’s own written form', async () => {
+      await seedLore(client as unknown as pg.Pool, `hm${suffix}`, 2, 'ckb');
+      const learnt = async (reader: HomeReader | null, ask: Partial<HomeAsk> = {}) =>
+        (await open(reader, ask)).pages.flatMap((p) => (p.type === 'learn' ? [p.learn] : []));
+      const soranî = await learnt(reads(await person({ dialect: 'ckb' })), { dialect: 'kmr' });
+      expect(soranî.map((l) => l.dialect)).toEqual(['ckb', 'ckb']);
+      expect((await learnt(reads(await person({ dialect: 'unsure' })))).map((l) => l.dialect)).toEqual(['kmr', 'kmr']);
+      // An empty wall gives a visitor the same.
+      await client.query(`UPDATE library_posts SET status = 'draft'`);
+      expect((await learnt(null, { dialect: 'ckb' })).map((l) => l.dialect)).toEqual(['ckb', 'ckb']);
+      const [one, two] = await learnt(null);
+      const [proverb, riddle] = one!.type === 'proverb' ? [one, two] : [two, one];
+      expect(proverb).toEqual({
+        type: 'proverb', slug: expect.stringContaining('kmr-'), dialect: 'kmr', text: 'Peyveke xweş.', translations: { en: { translation: 'A kind word.', meaning: 'Words can warm.' } },
+      });
+      expect(riddle).toEqual({
+        type: 'riddle', slug: expect.stringContaining('kmr-'), dialect: 'kmr', question: 'Peyveke xweş?', answer: 'Peyveke xweş', translations: { en: { question: 'What is it?', answer: 'a word' } },
+      });
+    });
+
+    it('goes on with the day’s lessons on a second visit', async () => {
+      const lessons = async (reader: string) => (await open(reads(reader))).pages.flatMap((p) => (p.type === 'learn' ? [p.learn.slug] : []));
+      const reader = await person();
+      const first = await lessons(reader);
+      // Seventeen posts earlier today, and so two lessons.
+      await client.query(`INSERT INTO home_seen (user_id, day, posts, added) SELECT $1, '1999-06-15', ARRAY(SELECT gen_random_uuid() FROM generate_series(1, 17)), 17`, [reader]);
+      const second = await lessons(reader);
+      expect(new Set([...first, ...second]).size).toBe(4);
+    });
+
+    it('does with posts alone where there is nothing to teach', async () => {
+      await client.query(`UPDATE game_content SET status = 'archived' WHERE kind IN ('proverb', 'riddle')`);
+      const reader = await person();
+      for (let i = 0; i < 20; i++) await post(`p${i}`, { age: 60 + i });
+      const pages = await readOn(reads(reader));
+      expect(pages).toHaveLength(21);
+      expect(pages.at(-1)).toBe('END');
+    });
+  });
+
+  /** What the order is worked out from, as read for this reader. */
+  const candidatesOf = (reader: string) => planner.candidates({ section: 'all', dbType: null, friends: false, readerId: reader, days: 14, now: NOW }, []);
+});

@@ -19,7 +19,7 @@ import './postPaper.css';
  * on its pictures are shown with the pictures, so they alone do not put the words on paper.
  */
 export function decorated(decor: LetterDecor | null | undefined): decor is LetterDecor {
-  return Boolean(decor?.paper) && !isPlainDecor({ ...decor!, stickers: paperStickers(decor) });
+  return Boolean(decor?.paper) && !isPlainDecor({ ...decor!, sides: undefined, stickers: paperStickers(decor) });
 }
 
 /** The stickers on each of a post's pictures, by the picture's place among those shown. */

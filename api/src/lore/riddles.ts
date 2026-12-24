@@ -35,7 +35,7 @@ import { localDate, safeTimeZone } from '../streaks/streak-logic.js';
 import type { XpService } from '../xp/service.js';
 
 /** A published riddle, read and checked. */
-interface Riddle {
+export interface Riddle {
   id: string;
   dialect: GameDialect;
   payload: RiddleContent;
@@ -99,44 +99,44 @@ function answer(r: Riddle): RiddleAnswer {
   return { answer: p.answer, explanation: p.explanation, translations, tradition: p.tradition, region: p.region ?? null, sources: p.sources };
 }
 
+/** Published riddles of a variety, or the one with a slug, each rechecked so a row a rule now refuses is left out. */
+export async function publishedRiddles(db: Pick<pg.Pool, 'query'>, where: { dialect: GameDialect } | { slug: string }): Promise<Riddle[]> {
+  const res = await db.query<{ id: string; dialect: GameDialect; payload: unknown }>(
+    'dialect' in where
+      ? `SELECT id, dialect, payload FROM game_content WHERE ${LIVE} AND dialect = $1`
+      : `SELECT id, dialect, payload FROM game_content WHERE ${LIVE} AND payload->>'slug' = $1`,
+    ['dialect' in where ? where.dialect : where.slug],
+  );
+  const rows = res.rows.flatMap((row) => {
+    const checked = checkGameContent('riddle', row.dialect, row.payload);
+    return checked.ok ? [{ id: row.id, dialect: row.dialect, payload: checked.payload, translations: {} } as Riddle] : [];
+  });
+  if (rows.length === 0) return rows;
+  const t = await db.query<{ content_id: string; locale: string; payload: Riddle['translations'][AppLocale] }>(
+    `SELECT content_id, locale, payload FROM game_content_translations WHERE content_id = ANY($1::uuid[])`,
+    [rows.map((r) => r.id)],
+  );
+  const byId = new Map(rows.map((r) => [r.id, r]));
+  for (const tr of t.rows) {
+    const r = byId.get(tr.content_id);
+    if (r && isAppLocale(tr.locale) && tr.payload && typeof tr.payload === 'object') r.translations[tr.locale] = tr.payload;
+  }
+  // easy ones first, then by slug: the same order every time
+  return rows.sort(
+    (a, b) =>
+      RIDDLE_DIFFICULTIES.indexOf(a.payload.difficulty) - RIDDLE_DIFFICULTIES.indexOf(b.payload.difficulty) ||
+      (a.payload.slug < b.payload.slug ? -1 : a.payload.slug > b.payload.slug ? 1 : 0),
+  );
+}
+
 export class RiddleService {
   constructor(
     private readonly pool: pg.Pool,
     private readonly xp: XpService,
   ) {}
 
-  /** Published riddles of a variety, or the one with a slug, each rechecked so a row a rule now refuses is left out. */
-  private async riddles(where: { dialect: GameDialect } | { slug: string }, db: Pick<pg.Pool, 'query'> = this.pool): Promise<Riddle[]> {
-    const res = await db.query<{ id: string; dialect: GameDialect; payload: unknown }>(
-      'dialect' in where
-        ? `SELECT id, dialect, payload FROM game_content WHERE ${LIVE} AND dialect = $1`
-        : `SELECT id, dialect, payload FROM game_content WHERE ${LIVE} AND payload->>'slug' = $1`,
-      ['dialect' in where ? where.dialect : where.slug],
-    );
-    const rows = res.rows.flatMap((row) => {
-      const checked = checkGameContent('riddle', row.dialect, row.payload);
-      return checked.ok ? [{ id: row.id, dialect: row.dialect, payload: checked.payload, translations: {} } as Riddle] : [];
-    });
-    if (rows.length === 0) return rows;
-    const t = await db.query<{ content_id: string; locale: string; payload: Riddle['translations'][AppLocale] }>(
-      `SELECT content_id, locale, payload FROM game_content_translations WHERE content_id = ANY($1::uuid[])`,
-      [rows.map((r) => r.id)],
-    );
-    const byId = new Map(rows.map((r) => [r.id, r]));
-    for (const tr of t.rows) {
-      const r = byId.get(tr.content_id);
-      if (r && isAppLocale(tr.locale) && tr.payload && typeof tr.payload === 'object') r.translations[tr.locale] = tr.payload;
-    }
-    // easy ones first, then by slug: the same order every time
-    return rows.sort(
-      (a, b) =>
-        RIDDLE_DIFFICULTIES.indexOf(a.payload.difficulty) - RIDDLE_DIFFICULTIES.indexOf(b.payload.difficulty) ||
-        (a.payload.slug < b.payload.slug ? -1 : a.payload.slug > b.payload.slug ? 1 : 0),
-    );
-  }
-
-  private async one(slug: string, db?: Pick<pg.Pool, 'query'>): Promise<Riddle> {
-    const [r] = await this.riddles({ slug }, db);
+  private async one(slug: string, db: Pick<pg.Pool, 'query'> = this.pool): Promise<Riddle> {
+    const [r] = await publishedRiddles(db, { slug });
     if (!r) throw new AppError('NOT_FOUND', 404, 'no such riddle');
     return r;
   }
@@ -158,7 +158,7 @@ export class RiddleService {
   }
 
   async list(dialect: GameDialect, userId: string | null, now = new Date()): Promise<RiddleList> {
-    const riddles = await this.riddles({ dialect });
+    const riddles = await publishedRiddles(this.pool, { dialect });
     const [progress, day] = await Promise.all([this.progressOf(userId, riddles.map((r) => r.id)), this.today(userId, now)]);
     const cards = riddles.map((r) => card(r, progress.get(r.id)));
     return {
@@ -170,7 +170,7 @@ export class RiddleService {
   }
 
   async daily(dialect: GameDialect, userId: string | null, now = new Date()): Promise<{ slug: string | null }> {
-    const riddles = await this.riddles({ dialect });
+    const riddles = await publishedRiddles(this.pool, { dialect });
     return { slug: dailyLorePick(riddles.map((r) => r.payload.slug), await this.today(userId, now)) };
   }
 

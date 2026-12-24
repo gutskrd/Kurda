@@ -112,4 +112,13 @@ describe('a day on its way up', () => {
     expect(draftOf(made({ kind: 'photo', face: null, swapped: true, corner: 'bottom-right' }))).toMatchObject({ picture: VIEW, face: null });
     expect(draftOf(made({ kind: 'photo', face: null, corner: 'bottom-right' })).layers.corner).toBeUndefined();
   });
+
+  it('shares a page of words as the other side of one photo, whichever of the two pictures was the large one', () => {
+    const page = { text: 'Roj baş', ground: 'dawn', font: 'book', first: true } as const;
+    const layers = { texts: [], stickers: [], word: null, corner: 'top-right', page };
+    expect(draftOf(made({ kind: 'photo', face: null, corner: 'top-right', page }))).toMatchObject({ kind: 'photo', picture: VIEW, face: null, layers });
+    // The smaller picture of a Rûbirû stays behind, and does not go up.
+    expect(draftOf(made({ corner: 'top-right', page }))).toMatchObject({ kind: 'photo', picture: VIEW, face: null, layers });
+    expect(draftOf(made({ corner: 'top-right', page, swapped: true }))).toMatchObject({ kind: 'photo', picture: FACE, face: null, layers });
+  });
 });

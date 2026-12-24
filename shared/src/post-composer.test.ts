@@ -12,6 +12,7 @@ import {
   POST_SOURCE_MAX,
   POST_TITLE_MAX,
   canPost,
+  checkPostDecor,
   cleanPostText,
   derivePostType,
   emptyPostDraft,
@@ -22,12 +23,14 @@ import {
   pictureUploadPath,
   postDraftStorageKey,
   postProblems,
+  postSides,
   postTextLength,
+  readPostSides,
   titleRequiredFor,
   toCreatePostRequest,
   type PostDraft,
 } from './post-composer.js';
-import { DEFAULT_PAPER, type LetterDecor, type PaperSticker } from './letter-paper.js';
+import { DEFAULT_PAPER, checkLetterDecor, isPlainDecor, type LetterDecor, type PaperSticker } from './letter-paper.js';
 
 const picture = (altText = '') => ({ altText });
 
@@ -307,5 +310,44 @@ describe('stickers on a post’s pictures', () => {
   it('tells the stickers on the paper from those on pictures', () => {
     expect(paperStickers(decor([at(undefined, 'rose'), at(1)]))).toEqual([at(undefined, 'rose')]);
     expect(paperStickers(null)).toEqual([]);
+  });
+});
+
+describe('a post with two sides', () => {
+  const sides = { front: 'words', ground: 'night' } as const;
+  const plain: LetterDecor = { paper: DEFAULT_PAPER, strokes: [], notes: [] };
+
+  it('keeps which side is large and what the words stand on, only with pictures', () => {
+    const kept = checkPostDecor({ ...plain, sides }, { pictures: 1 });
+    expect(kept.ok && kept.value.sides).toEqual(sides);
+    expect(kept.ok && isPlainDecor(kept.value)).toBe(false);
+    const written = checkPostDecor({ ...plain, sides }, { pictures: 0 });
+    expect(written.ok && 'sides' in written.value).toBe(false);
+    // A letter has one side.
+    const letter = checkLetterDecor({ ...plain, sides }, { strokes: true });
+    expect(letter.ok && 'sides' in letter.value).toBe(false);
+  });
+
+  it('refuses sides it does not know, and reads them as none', () => {
+    for (const wrong of [{ front: 'both', ground: 'night' }, { front: 'words', ground: 'space' }, { front: 'words' }, 'words', 7]) {
+      expect(checkPostDecor({ ...plain, sides: wrong }, { pictures: 1 })).toEqual({ ok: false, problem: 'shape' });
+      expect(readPostSides(wrong)).toBeNull();
+    }
+    expect(checkPostDecor({ ...plain, sides: null }, { pictures: 1 })).toMatchObject({ ok: true });
+  });
+
+  it('shows them only when there is something on both', () => {
+    const decor = { ...plain, sides };
+    expect(postSides({ decor, pictures: 2, words: 'Silav' })).toEqual(sides);
+    expect(postSides({ decor, pictures: 0, words: 'Silav' })).toBeNull();
+    expect(postSides({ decor, pictures: 2, words: ' \n ' })).toBeNull();
+    expect(postSides({ decor: plain, pictures: 2, words: 'Silav' })).toBeNull();
+    expect(postSides({ decor: null, pictures: 2, words: 'Silav' })).toBeNull();
+  });
+
+  it('keeps them as its pictures move', () => {
+    const sticker: PaperSticker = { kind: 'tea', x: 500, y: 700, size: 240, turn: 0, on: 1 };
+    expect(moveStickers({ ...plain, sides, stickers: [sticker] }, ['a', 'b'], ['b', 'a'])).toEqual({ ...plain, sides, stickers: [{ ...sticker, on: 0 }] });
+    expect(moveStickers({ ...plain, sides, stickers: [sticker] }, ['a', 'b'], ['a'])).toEqual({ ...plain, sides });
   });
 });

@@ -47,9 +47,9 @@ function paintingOf({ of, unit, garden }: RojCard): string {
   return xml;
 }
 
-/** What a screen reader says for a Roj: whose or which day `by` names, and what it shows. */
-export function rojLabel(t: Translate, { kind, card }: Pick<RojItem, 'kind' | 'card'>, by: string, owner?: string): string {
-  if (!card) return t(kind === 'words' ? 'roj.a11y.words' : kind === 'rubiru' ? 'roj.a11y.rubiru' : 'roj.a11y.photo', { name: by });
+/** What a screen reader says for a Roj: whose or which day `by` names, and what it shows, both sides where there are two. */
+export function rojLabel(t: Translate, { kind, card, layers }: Pick<RojItem, 'kind' | 'card'> & Partial<Pick<RojItem, 'layers'>>, by: string, owner?: string): string {
+  if (!card) return t(kind === 'words' ? 'roj.a11y.words' : kind === 'rubiru' ? 'roj.a11y.rubiru' : layers?.page ? 'roj.a11y.page' : 'roj.a11y.photo', { name: by });
   const { title, line } = cardWords(t, card, owner);
   return [by, title, line].filter(Boolean).join(', ');
 }

@@ -256,7 +256,7 @@ function Finding({ word }: { word: DayWordId }): React.JSX.Element | null {
         <WallButton label={t('dayWord.found')} icon="check" ink={ink.ink} onPress={() => navigation.navigate('Roj', { userId: user?.id, itemId: mine.id })} testID="day-word-yours" />
       ) : mayFind ? (
         <WallButton
-          label={t('dayWord.find')}
+          label={t('postCamera.take')}
           icon="camera"
           ink={ink.ink}
           onPress={() => {

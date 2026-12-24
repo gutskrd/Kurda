@@ -192,6 +192,11 @@ describe.skipIf(!DATABASE_URL || !REDIS_URL)('changing a username (integration)'
     // a name in use and a name held are answered alike
     const available = await call(other, 'GET', `/me/username/available?username=${owner.username}`);
     expect(available.body).toEqual({ available: false, reason: 'taken' });
+    // Somebody signing up is told the same, for the name in use and for the one held.
+    const signingUp = (username: string) => call(null, 'GET', `/auth/username-available?username=${encodeURIComponent(username)}`);
+    for (const theirs of [owner.username, name('heldnew').toUpperCase()]) expect((await signingUp(theirs)).body).toEqual({ available: false, reason: 'taken' });
+    expect((await signingUp(name('nobodys'))).body).toEqual({ available: true, username: name('nobodys') });
+    expect((await signingUp('a b')).body).toMatchObject({ available: false, reason: 'invalid-chars' });
     const byChange = await change(other, owner.username);
     expect(byChange.status).toBe(409);
     expect(byChange.body.code).toBe('USERNAME_TAKEN');
@@ -266,6 +271,7 @@ describe.skipIf(!DATABASE_URL || !REDIS_URL)('changing a username (integration)'
     expect((await pool.query(`SELECT 1 FROM username_history WHERE user_id = $1`, [leaving.id])).rowCount).toBe(0);
     for (const held of [last, leaving.username]) {
       expect((await call(next, 'GET', `/me/username/available?username=${held}`)).body).toEqual({ available: false, reason: 'taken' });
+      expect((await call(null, 'GET', `/auth/username-available?username=${held}`)).body).toEqual({ available: false, reason: 'taken' });
       expect((await change(next, held)).status).toBe(409);
     }
     const bySignUp = await app.inject({

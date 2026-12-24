@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { Text, TextInput } from '../theme/Text';
-import { PIN_MAX_LENGTH, isValidPin, type FamilyPerson } from '@kurda/shared';
+import { PIN_MAX_LENGTH, isValidPin, westernDigits, type FamilyPerson } from '@kurda/shared';
 import { MIN_TOUCH_TARGET } from '../a11y/a11y';
 import { useI18n } from '../i18n/I18nContext';
 import { clockText } from '../i18n/format';
@@ -81,7 +81,7 @@ export function PinField({
       <Text style={[styles.pinLabel, dir.text, { color: colors.textPrimary }]}>{label}</Text>
       <TextInput
         value={value}
-        onChangeText={(text) => onChange(text.replace(/\D/g, '').slice(0, PIN_MAX_LENGTH))}
+        onChangeText={(text) => onChange(westernDigits(text).replace(/\D/g, '').slice(0, PIN_MAX_LENGTH))}
         onSubmitEditing={onSubmit}
         keyboardType="number-pad"
         secureTextEntry

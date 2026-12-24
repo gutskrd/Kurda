@@ -2,9 +2,11 @@
  * Roj: what someone shares of their day. The word means both day and sun, so a friend who shared wears the sun's rays
  * round their picture (art/sun-ring.ts), and the rays set as the twenty-four hours pass. A Roj is a photo, a Rûbirû
  * (the view and the face in front of it, in one picture), words on a painted ground, or a painted card of something
- * they finished or grew, with texts, stickers and the day's word laid over it as data, so they can be read aloud, checked and shown in each reader's own Kurdish. Friends
- * see it for a day, or everyone where its owner says so; they may keep it on their profile as a memory. Nobody is told to post, nothing counts who
- * posts, and no number is public. The rules here are the server's and the app's alike.
+ * they finished or grew, with texts, stickers and the day's word laid over it as data, so they can be read aloud, checked
+ * and shown in each reader's own Kurdish. A photo can have a page of words as its other side, small in a corner like the
+ * face of a Rûbirû. Friends see it for a day, or everyone where its owner says so; they may keep it on their profile as a
+ * memory. Nobody is told to post, nothing counts who posts, and no number is public. The rules here are the server's and
+ * the app's alike.
  */
 import type { GardenGlimpse } from './garden.js';
 import { WORD_PICTURES, type WordPictureId } from './art/word-pictures.js';
@@ -77,7 +79,7 @@ export interface NewRojCard {
 export const ROJ_GROUNDS = ['meadow', 'dawn', 'tea', 'clay', 'sky', 'night'] as const;
 export type RojGround = (typeof ROJ_GROUNDS)[number];
 
-/** Where a Rûbirû's small picture stands, so it never has to cover what matters. */
+/** Where the small side of two stands, so it never has to cover what matters. */
 export const ROJ_CORNERS = ['top-left', 'top-right', 'bottom-left', 'bottom-right'] as const;
 export type RojCorner = (typeof ROJ_CORNERS)[number];
 
@@ -121,12 +123,26 @@ export interface RojWord {
   y: number;
 }
 
+/** The most letters on a page. */
+export const ROJ_PAGE_MAX = 280;
+
+/** A photo's other side: a page of words on a painted ground, set as large as they fit. */
+export interface RojPage {
+  text: string;
+  ground: RojGround;
+  font: WritingFont;
+  /** the words are the large side when it is opened, and the photo stands small in the corner */
+  first?: true;
+}
+
 export interface RojLayers {
   texts: RojText[];
   stickers: RojSticker[];
   word: RojWord | null;
-  /** a Rûbirû's own; the first corner when it is not said */
+  /** where the small one of two sides stands; the first corner when it is not said */
   corner?: RojCorner;
+  /** a photo's own */
+  page?: RojPage;
 }
 
 export const NO_LAYERS: RojLayers = { texts: [], stickers: [], word: null };
@@ -280,10 +296,10 @@ export function orderDays(days: readonly RojDay[]): RojDay[] {
   return [...days].filter((d) => d.items.length > 0).sort((a, b) => Number(fresh(b)) - Number(fresh(a)) || newest(b) - newest(a));
 }
 
-/** How long one stays on the screen: longer with more to read, and never hurried. */
+/** How long one stays on the screen: longer with a second side and with more to read, and never hurried. */
 export function rojMillis(layers: RojLayers, kind: RojKind): number {
-  const letters = layers.texts.reduce((sum, t) => sum + t.text.length, 0);
-  const base = kind === 'rubiru' ? 7000 : 6000;
+  const letters = layers.texts.reduce((sum, t) => sum + t.text.length, layers.page?.text.length ?? 0);
+  const base = kind === 'rubiru' || layers.page ? 7000 : 6000;
   return Math.min(15_000, base + Math.max(0, letters - 40) * 55);
 }
 
@@ -303,14 +319,29 @@ export function cleanRojText(text: string): string {
   return text.split(/\r\n|\r|\n/).map(cleanNoteText).join('\n').trim();
 }
 
+/** A page's words as kept: cleaned like a text, with one empty line between its verses at most, since the page has only so much room. */
+export const cleanPageText = (text: string): string => cleanRojText(text).replace(/\n{3,}/g, '\n\n');
+
+/** A page as it came from outside; null for one without words, which is no page. */
+function checkPage(raw: unknown): RojPage | null | 'shape' | 'text' {
+  if (raw === undefined || raw === null) return null;
+  if (!isRecord(raw) || typeof raw.text !== 'string') return 'shape';
+  const text = cleanPageText(raw.text);
+  if (text === '') return null;
+  if ([...text].length > ROJ_PAGE_MAX) return 'text';
+  if (!has(ROJ_GROUNDS, raw.ground) || !has(WRITING_FONTS, raw.font)) return 'shape';
+  return { text, ground: raw.ground, font: raw.font, ...(raw.first === true ? { first: true } : {}) };
+}
+
 /**
  * What lies over a picture, as it came from outside: known fields only, every place inside the frame and every size
- * inside its bounds. Words alone need something to say, a text or the day's word.
+ * inside its bounds. Words alone need something to say, a text or the day's word. A photo alone has a page, and a corner
+ * is only for what has two sides.
  */
 export function checkRojLayers(raw: unknown, kind: RojKind): RojLayersCheck {
   const fail = (problem: RojLayersProblem): RojLayersCheck => ({ ok: false, problem });
   if (raw !== undefined && raw !== null && !isRecord(raw)) return fail('shape');
-  const { texts: rawTexts = [], stickers: rawStickers = [], word: rawWord = null, corner } = raw ?? {};
+  const { texts: rawTexts = [], stickers: rawStickers = [], word: rawWord = null, corner, page: rawPage } = raw ?? {};
   if (!Array.isArray(rawTexts) || !Array.isArray(rawStickers)) return fail('shape');
   if (corner !== undefined && !has(ROJ_CORNERS, corner)) return fail('shape');
   if (rawTexts.length > ROJ_TEXTS_MAX || rawStickers.length > ROJ_STICKERS_MAX) return fail('too-many');
@@ -342,11 +373,16 @@ export function checkRojLayers(raw: unknown, kind: RojKind): RojLayersCheck {
     word = { id: rawWord.id as WordPictureId, x, y };
   }
 
+  const checked = checkPage(rawPage);
+  if (checked === 'shape' || checked === 'text') return fail(checked);
+  const page = kind === 'photo' ? checked : null;
+
   if (kind === 'words' && texts.length === 0 && !word) return fail('empty');
-  return { ok: true, value: { texts, stickers, word, ...(kind === 'rubiru' && corner ? { corner } : {}) } };
+  return { ok: true, value: { texts, stickers, word, ...((kind === 'rubiru' || page) && corner ? { corner } : {}), ...(page ? { page } : {}) } };
 }
 
-/** Everything written on a Roj, for the word filter, a report and a screen reader. */
-export function rojWords(layers: RojLayers): string {
-  return layers.texts.map((t) => t.text).join('\n');
+/** Everything written on a Roj, for the word filter, a report and a screen reader; the side seen first is read first. */
+export function rojWords({ texts, page }: RojLayers): string {
+  const over = texts.map((t) => t.text);
+  return (page ? (page.first ? [page.text, ...over] : [...over, page.text]) : over).join('\n');
 }

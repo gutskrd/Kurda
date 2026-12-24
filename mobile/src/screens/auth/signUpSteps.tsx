@@ -15,6 +15,7 @@ import { AnswerSummary } from '../../auth/guide/AnswerSummary';
 import { birthYearFrom } from '../../auth/guide/age';
 import { checkAgeWithStore } from '../../auth/storeAge';
 import { checkUsername } from '../../username/validate';
+import { refuseTakenName } from '../../username/taken';
 import { UsernameStepField } from '../../username/UsernameStepField';
 import { LinkText } from './AuthForm';
 import { useI18n } from '../../i18n/I18nContext';
@@ -43,7 +44,7 @@ export function useSignUpSteps({
   onForgotPassword: (email: string) => void;
   creating?: (made: boolean | null) => void;
 }): { steps: FlowStep[]; notice: React.ReactNode } {
-  const { register, stopForAge } = useAuth();
+  const { client, register, stopForAge } = useAuth();
   const dir = useDirection();
   const { t, locale } = useI18n();
   const [username, setUsername] = useState('');
@@ -68,6 +69,7 @@ export function useSignUpSteps({
         const checked = checkUsername(username);
         return checked.ok ? null : t(checked.message, checked.vars);
       },
+      commit: () => refuseTakenName(client, chosenName, t),
       render: (tools) => (
         <UsernameStepField
           tools={tools}

@@ -62,6 +62,8 @@ export const fontScaleCap = {
   fixedBox: 1.2,
   /** A title kept to one line at an already large size. */
   heading: 1.3,
+  /** Words on one of Home's pages, which is one screen high and leaves the rest to the post's own page. */
+  page: 1.35,
 } as const;
 
 /** One of the two sizes, shrunk but never grown, so a word fits a box that cannot grow with it on a narrow phone. */

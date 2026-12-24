@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 vi.mock('react-native', () => import('react-native-web'));
 vi.mock('react-native-svg', () => import('../../reports/testing/svg'));
 vi.mock('expo-secure-store', () => import('../../reports/testing/stubs'));
@@ -9,6 +9,7 @@ vi.mock('@react-navigation/native', () => import('../../auth/guide/testing/navig
 const auth = vi.hoisted(() => ({
   register: vi.fn(),
   stopForAge: vi.fn(),
+  client: { get: vi.fn() },
 }));
 vi.mock('../../auth/AuthContext', () => ({ useAuth: () => auth }));
 // The app store's range for this phone, as the test sets it; null is a store that shares nothing.
@@ -32,6 +33,10 @@ import { useSignUpSteps } from './signUpSteps';
 
 patchReactNativeWeb({ reduceMotion: true });
 const en = TRANSLATIONS.en;
+
+beforeEach(() => {
+  auth.client.get.mockResolvedValue({ ok: true, data: { available: true } });
+});
 
 afterEach(() => {
   cleanup();
@@ -108,6 +113,19 @@ describe('signing up', () => {
       birthMonth: 3,
       birthYear: birthYearFrom(34, 3),
     });
+  });
+
+  it('says a name is taken on its own question, and goes on when the server cannot say', async () => {
+    renderRegister();
+    auth.client.get.mockResolvedValue({ ok: true, data: { available: false, reason: 'taken' } });
+    fireEvent.change(screen.getByTestId('username'), { target: { value: 'rojda_k' } });
+    await press(en['common.continue']);
+    expect(await screen.findByText(en['error.code.usernameTaken'])).toBeTruthy();
+    expect(auth.client.get).toHaveBeenCalledWith('/auth/username-available?username=rojda_k');
+    expect(screen.queryByRole('slider')).toBeNull();
+    auth.client.get.mockResolvedValue({ ok: false, error: { kind: 'network' } });
+    await press(en['common.continue']);
+    expect(await screen.findByRole('slider')).toBeTruthy();
   });
 
   it('says why it asks each thing about the person, and who will see the name', async () => {

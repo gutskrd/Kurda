@@ -39,17 +39,24 @@ for number in "$@"; do
   for flow in "$look"/flows/"$number"*.yaml; do
     name=$(basename "$flow" .yaml)
     case "$name" in *dark*) limit 60 xcrun simctl ui "$phone" appearance dark ;; esac
+    case "$name" in *large*) limit 60 xcrun simctl ui "$phone" content_size accessibility-large && reduce_motion true ;; esac
     # The welcome page never stops moving, which a small Mac cannot draw and tap at once, so it stands still while signing in.
     case "$name" in 01-*) reduce_motion true ;; esac
     echo "$(date +%T) $name"
     strip= left=
-    case "$name" in 02-* | 05-* | 09-* | 10-* | 13-* | 14-*) strip "$name" >/dev/null 2>&1 & strip=$! ;; esac
+    case "$name" in 02-* | 05-* | 09-* | 10-* | 13-* | 14-* | 17-*) strip "$name" >/dev/null 2>&1 & strip=$! ;; esac
     # The program that taps is running already (hand.sh). It keeps its pictures in a folder of its own.
     kept=$(mktemp -d "$RUNNER_TEMP/walk.XXXXXX")
     within 420 maestro --device "$phone" test --no-reinstall-driver --test-output-dir "$kept" -e PASSWORD="$LOOK_PASSWORD" "$flow" >"$name.log" 2>&1 || {
       failed=1 left=1
       echo "failed: $name"
       tail -25 "$name.log"
+      # What the phone told the tapping tool was on the screen, which is also what it tells a screen reader.
+      node -e '
+        const { readFileSync, writeFileSync } = require("node:fs");
+        const seen = process.argv.slice(2).flatMap((f) => JSON.parse(readFileSync(f, "utf8"))).map((c) => c.metadata?.error && (c.metadata.hierarchy ?? c.metadata.error.hierarchyRoot)).filter(Boolean);
+        if (seen.length) writeFileSync(process.argv[1], JSON.stringify(seen.at(-1), null, 1));
+      ' "$name-seen.json" $(find "$kept" -name 'commands-*.json') 2>&1 | head -3
       # Why the app closed, when it did: the machine writes one report for each time, a little after.
       sleep 5
       find ~/Library/Logs/DiagnosticReports -name 'Hevalo*.ips' -exec mv {} . \; 2>/dev/null
@@ -61,6 +68,7 @@ for number in "$@"; do
     # What a flow that failed left open, such as a question over the screen, would stand in the next one's way.
     [ -n "$left" ] && limit 60 xcrun simctl terminate "$phone" app.hevalo.mobile >/dev/null 2>&1
     case "$name" in 01-*) reduce_motion false ;; esac
+    case "$name" in *large*) limit 60 xcrun simctl ui "$phone" content_size large && reduce_motion false ;; esac
   done
 done
 echo "$(date +%T) done"

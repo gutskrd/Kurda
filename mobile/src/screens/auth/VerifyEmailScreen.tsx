@@ -70,14 +70,16 @@ export function VerifyEmailScreen(): React.JSX.Element {
     setNotice(null);
     setResendError(null);
     clear();
+    // The wait starts with the tap, so the tap is answered at once and a second one cannot ask twice.
+    setCooldown(RESEND_COOLDOWN_SEC);
     const err = await resendVerificationCode();
     if (err) {
+      setCooldown(0);
       setResendError(err);
       return;
     }
     haptic('select');
     setNotice(t('auth.verify.sentNew'));
-    setCooldown(RESEND_COOLDOWN_SEC);
   };
 
   const codeStep: FlowStep = {

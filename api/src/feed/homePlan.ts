@@ -1,0 +1,228 @@
+import type pg from 'pg';
+import type { Cache } from '../cache/cache.js';
+import { notKnownAdultSql } from '../users/age.js';
+import {
+  GUARANTEE_ENDS_HOURS,
+  GUARANTEE_READERS,
+  HOME_CANDIDATES,
+  HOME_PLAN,
+  NEWCOMER_DAYS,
+  OWN_POST_HOURS,
+  actPoints,
+  layOut,
+  normalOf,
+  type Acts,
+  type HomeCandidate,
+  type HomeGroup,
+  type Pulse,
+} from './homeOrder.js';
+import { seenIdsSql } from './homeSeen.js';
+import { COLUMNS, IMAGE_AT, LIBRARY_AT, byFriendsSql, friendIdsSql, imageHalf, libraryHalf, type FeedRow } from './wallSql.js';
+
+/**
+ * Which posts a reader's Home shows, in order: read from Postgres on the wall's own rules (wallSql.ts), less what Home has
+ * shown them, and for a grown-up set in order by homeOrder.ts. `HomePlanner` gives ids alone, which the cursor carries
+ * (homeCursor.ts); the posts themselves are read a page at a time, by the same rules again, so one taken down, blocked or
+ * marked in the meantime is not shown.
+ */
+
+/** The wall one reader's Home is made from. */
+export interface HomeAsked {
+  /** the half and the kind as the database stores it (service.ts `resolveKind`) */
+  section: string;
+  dbType: string | null;
+  friends: boolean;
+  readerId: string;
+  /** how far back it reaches */
+  days: number;
+  now: Date;
+}
+
+const DAY_MS = 86_400_000;
+
+/** What Home has shown the reader (`$5`) as of `$4`, with `$3`, ids sent so lately that the phone may not have said so yet. */
+const SEEN = `seen AS MATERIALIZED (
+    ${seenIdsSql('$5::uuid', '$4::timestamptz')} UNION ALL SELECT unnest($3::uuid[]))`;
+
+/** For a half's `extra`: from the days Home reaches back (`$6`), not seen, and of the reader's own only what they just posted. */
+const unseen = (post: 'l' | 'i', at: string, friends: boolean): string => `
+       AND ${at} <= $4::timestamptz AND ${at} > $6::timestamptz
+       AND ${post}.id NOT IN (SELECT id FROM seen)
+       AND (${post}.author_id <> $5::uuid OR ${at} > $4::timestamptz - interval '${OWN_POST_HOURS} hours')${friends ? byFriendsSql(`${post}.author_id`) : ''}`;
+
+/** The newest posts the reader has not seen, `max` at most. Each half is cut first, so neither table is read further back. */
+const candidates = (friends: boolean, max: number): string => `candidates AS (
+    SELECT * FROM (
+      (SELECT source, id, author_id, subtype, meme, at FROM (${libraryHalf(unseen('l', LIBRARY_AT, friends))}) written ORDER BY at DESC, id DESC LIMIT ${max})
+      UNION ALL
+      (SELECT source, id, author_id, subtype, meme, at FROM (${imageHalf(unseen('i', IMAGE_AT, friends))}) pictures ORDER BY at DESC, id DESC LIMIT ${max})
+    ) wall ORDER BY at DESC, id DESC LIMIT ${max}
+  )`;
+
+const NEWEST_SQL = (friends: boolean): string => `
+  WITH ${SEEN}, ${candidates(friends, HOME_PLAN)}
+  SELECT id FROM candidates ORDER BY at DESC, id DESC`;
+
+/** The post `c` (its source and id) has pictures. */
+const PICTURED = (c: string): string => `(${c}.source = 'image' OR EXISTS (SELECT 1 FROM library_post_media pm WHERE pm.post_id = ${c}.id))`;
+
+/**
+ * What known grown-ups did with the post `c` (its source, id and author), one count per act (homeOrder.ts `Acts`), its
+ * author's own acts left out but for the answers they gave. A report a moderator found nothing in does not count.
+ */
+const acts = (c: string): string => {
+  const adult = (who: string): string => `JOIN users u ON u.id = ${who} AND NOT ${notKnownAdultSql('u')}`;
+  const thread = (table: string, source: string): string => `
+           SELECT m.author_id, q.author_id AS answering FROM ${table} m LEFT JOIN ${table} q ON q.id = m.parent_comment_id
+            WHERE ${c}.source = '${source}' AND m.post_id = ${c}.id AND m.status = 'visible'`;
+  return `
+      LEFT JOIN LATERAL (
+        SELECT count(*) FILTER (WHERE e.kind = 'like')::int AS likes, count(*) FILTER (WHERE e.kind = 'bookmark')::int AS saves,
+               count(*) FILTER (WHERE e.kind = 'repost')::int AS reposts
+          FROM post_engagements e ${adult('e.user_id')}
+         WHERE e.target_type = ${c}.source AND e.target_id = ${c}.id AND e.user_id <> ${c}.author_id
+      ) marks ON true
+      LEFT JOIN LATERAL (
+        SELECT count(DISTINCT t.author_id) FILTER (WHERE t.author_id <> ${c}.author_id)::int AS commenters,
+               count(DISTINCT t.answering) FILTER (WHERE t.author_id = ${c}.author_id AND t.answering <> ${c}.author_id)::int AS answered
+          FROM (${thread('library_comments', 'library')} UNION ALL ${thread('image_comments', 'image')}) t ${adult('t.author_id')}
+      ) said ON true
+      LEFT JOIN LATERAL (
+        SELECT count(*)::int AS votes FROM post_poll_votes v ${adult('v.user_id')} WHERE v.post_id = ${c}.id AND v.user_id <> ${c}.author_id
+      ) polled ON true
+      LEFT JOIN LATERAL (
+        SELECT count(*)::int AS refused FROM posts_not_interested ni ${adult('ni.user_id')} WHERE ni.target_type = ${c}.source AND ni.target_id = ${c}.id
+      ) quieted ON true
+      LEFT JOIN LATERAL (
+        SELECT count(DISTINCT r.reporter_id)::int AS reports FROM reports r ${adult('r.reporter_id')}
+         WHERE r.subject_user_id = ${c}.author_id AND r.target_type = ${c}.source || '_post' AND r.target_id = ${c}.id::text AND r.status <> 'no_violation'
+      ) reported ON true`;
+};
+
+const ACT_COLUMNS = 'likes, saves, reposts, commenters, answered, votes, refused, reports';
+
+/** The reader and the author are in a learning circle together, both joined. */
+const SAME_CIRCLE = `EXISTS (SELECT 1 FROM together_members mine JOIN together_members theirs ON theirs.circle_id = mine.circle_id
+                WHERE mine.user_id = $5::uuid AND mine.joined_at IS NOT NULL AND theirs.user_id = c.author_id AND theirs.joined_at IS NOT NULL)`;
+
+/**
+ * How many posts the author of `c` shared before it, counted to three; null for a post with no guarantee of first views:
+ * an older one, and one by an author not known to be a grown-up, whom only friends may see.
+ */
+const BEFORE = `CASE WHEN c.at > $4::timestamptz - interval '${GUARANTEE_ENDS_HOURS} hours' AND NOT ${notKnownAdultSql('au')} THEN
+             (SELECT count(*)::int FROM (
+                SELECT 1 FROM library_posts e WHERE e.author_id = c.author_id AND e.status <> 'draft' AND COALESCE(e.published_at, e.created_at) < c.at
+                UNION ALL SELECT 1 FROM image_posts e WHERE e.author_id = c.author_id AND e.created_at < c.at LIMIT 3) earlier) END`;
+
+const CANDIDATES_SQL = (friends: boolean): string => `
+  WITH ${SEEN}, ${candidates(friends, HOME_CANDIDATES)}
+  SELECT c.id, c.author_id AS author, CASE WHEN c.meme THEN 'mim' WHEN has.pictures THEN 'wene' ELSE c.subtype END AS kind,
+         CASE WHEN has.pictures THEN 'pictured' ELSE 'written' END AS "group",
+         (EXTRACT(EPOCH FROM ($4::timestamptz - c.at)) / 3600)::float8 AS hours,
+         COALESCE(lp.seen_by_adults, ip.seen_by_adults, 0) AS seen, c.author_id = $5::uuid AS own,
+         c.author_id IN (${friendIdsSql('$5::uuid')}) AS friend, ${SAME_CIRCLE} AS circle,
+         au.created_at > $4::timestamptz - interval '${NEWCOMER_DAYS} days' AS newcomer, ${BEFORE} AS before,
+         ${ACT_COLUMNS}
+    FROM candidates c JOIN users au ON au.id = c.author_id
+    CROSS JOIN LATERAL (SELECT ${PICTURED('c')} AS pictures) has
+    LEFT JOIN library_posts lp ON c.source = 'library' AND lp.id = c.id
+    LEFT JOIN image_posts ip ON c.source = 'image' AND ip.id = c.id${acts('c')}`;
+
+/** The posts of a list, in its order, that this reader may still see and Home has not shown them meanwhile; `$7` the list, `$8` how many. */
+const LISTED_SQL = (friends: boolean, read: number): string => {
+  const inList = (post: 'l' | 'i', at: string): string => `
+       AND ${post}.id = ANY($7::uuid[]) AND ${at} > $6::timestamptz AND ${post}.id NOT IN (SELECT id FROM seen)${friends ? byFriendsSql(`${post}.author_id`) : ''}`;
+  return `
+  WITH ${SEEN}
+  SELECT ${COLUMNS} FROM (
+    ${libraryHalf(inList('l', LIBRARY_AT), read)}
+    UNION ALL
+    ${imageHalf(inList('i', IMAGE_AT), read)}
+  ) listed ORDER BY array_position($7::uuid[], id) LIMIT $8::int`;
+};
+
+/** How many of the last days' posts, at most, say what is normal. */
+const NORMAL_POSTS = 1000;
+const NORMAL_DAYS = 30;
+const PACE_DAYS = 7;
+
+/**
+ * Per group, what grown-ups did with the last weeks' posts and how many saw them. A post more people acted on than were
+ * counted seeing it is left out: it is from before the counting, or was met somewhere else than on Home.
+ */
+const NORMAL_SQL = `
+  WITH recent AS (
+    SELECT * FROM (
+      (SELECT 'library' AS source, l.id, l.author_id, l.seen_by_adults AS seen, ${LIBRARY_AT} AS at FROM library_posts l
+        WHERE l.status = 'published' AND ${LIBRARY_AT} <= $1::timestamptz AND ${LIBRARY_AT} > $1::timestamptz - interval '${NORMAL_DAYS} days'
+        ORDER BY ${LIBRARY_AT} DESC, l.id DESC LIMIT ${NORMAL_POSTS})
+      UNION ALL
+      (SELECT 'image', i.id, i.author_id, i.seen_by_adults, ${IMAGE_AT} FROM image_posts i
+        WHERE i.status = 'published' AND ${IMAGE_AT} <= $1::timestamptz AND ${IMAGE_AT} > $1::timestamptz - interval '${NORMAL_DAYS} days'
+        ORDER BY ${IMAGE_AT} DESC, i.id DESC LIMIT ${NORMAL_POSTS})
+    ) wall ORDER BY at DESC LIMIT ${NORMAL_POSTS}
+  )
+  SELECT ${PICTURED('c')} AS pictured, sum(c.seen)::int AS seen,
+         ${ACT_COLUMNS.split(', ').map((a) => `sum(${a})::int AS ${a}`).join(', ')}
+    FROM recent c${acts('c')}
+   WHERE c.seen > 0 AND c.seen >= GREATEST(likes, saves, reposts, commenters, votes)
+   GROUP BY 1`;
+
+const PACE_SQL = `
+  SELECT ((SELECT count(*) FROM library_posts l
+            WHERE l.status = 'published' AND ${LIBRARY_AT} <= $1::timestamptz AND ${LIBRARY_AT} > $1::timestamptz - interval '${PACE_DAYS} days')
+        + (SELECT count(*) FROM image_posts i
+            WHERE i.status = 'published' AND ${IMAGE_AT} <= $1::timestamptz AND ${IMAGE_AT} > $1::timestamptz - interval '${PACE_DAYS} days'))::int AS posts,
+         (SELECT count(*)::int FROM (SELECT 1 FROM user_activity_days a JOIN users u ON u.id = a.user_id AND NOT ${notKnownAdultSql('u')}
+           WHERE a.day = ($1::timestamptz AT TIME ZONE 'UTC')::date - 1 LIMIT ${GUARANTEE_READERS}) yesterday) AS readers`;
+
+const PULSE_SECONDS = 600;
+
+export class HomePlanner {
+  constructor(
+    private readonly pool: Pick<pg.Pool, 'query'>,
+    private readonly cache: Pick<Cache, 'withCache'>,
+  ) {}
+
+  /** The ids of the posts to show a known grown-up, best first; `sent` are ids they were sent a moment ago. */
+  async ranked(asked: HomeAsked, sent: readonly string[]): Promise<string[]> {
+    const [pulse, found] = await Promise.all([this.pulse(asked.now), this.candidates(asked, sent)]);
+    return layOut(found, pulse).map((c) => c.id);
+  }
+
+  /** What a grown-up could be shown, with what their order is worked out from. */
+  async candidates(asked: HomeAsked, sent: readonly string[]): Promise<HomeCandidate[]> {
+    return (await this.pool.query<HomeCandidate>(CANDIDATES_SQL(asked.friends), this.params(asked, sent))).rows;
+  }
+
+  /** The ids of the posts to show anyone else, newest first. */
+  async newest(asked: HomeAsked, sent: readonly string[]): Promise<string[]> {
+    return (await this.pool.query<{ id: string }>(NEWEST_SQL(asked.friends), this.params(asked, sent))).rows.map((r) => r.id);
+  }
+
+  /** The next `count` posts of a list, read for their pages with `bodyChars` of each body. */
+  async listed(asked: HomeAsked, ids: readonly string[], count: number, bodyChars: number): Promise<FeedRow[]> {
+    if (ids.length === 0 || count === 0) return [];
+    return (await this.pool.query<FeedRow>(LISTED_SQL(asked.friends, bodyChars), [...this.params(asked, []), ids, count])).rows;
+  }
+
+  private params(a: HomeAsked, sent: readonly string[]): unknown[] {
+    return [a.section, a.dbType, sent, a.now, a.readerId, new Date(a.now.getTime() - a.days * DAY_MS)];
+  }
+
+  /** What every reader's order is measured against, kept for ten minutes. */
+  async pulse(now: Date): Promise<Pulse> {
+    return this.cache.withCache('home', 'pulse', PULSE_SECONDS, async () => {
+      const [groups, pace] = await Promise.all([
+        this.pool.query<Acts & { pictured: boolean; seen: number }>(NORMAL_SQL, [now]),
+        this.pool.query<{ posts: number; readers: number }>(PACE_SQL, [now]),
+      ]);
+      const normal = (group: HomeGroup): number => {
+        const r = groups.rows.find((g) => g.pictured === (group === 'pictured'));
+        return r ? normalOf(actPoints(r), r.seen) : normalOf(0, 0);
+      };
+      const { posts = 0, readers = 0 } = pace.rows[0] ?? {};
+      return { normal: { written: normal('written'), pictured: normal('pictured') }, postsPerDay: posts / PACE_DAYS, dailyReaders: readers };
+    });
+  }
+}

@@ -6,6 +6,9 @@
 import { dateText, foldDiacritics, type ChatMessageKind } from '@kurda/shared';
 import type { TranslationKey } from '../i18n/translations';
 
+/** Where the conversations last listed are held (api/kept.ts), for the list and for a chat opened from it. */
+export const KEPT_CHATS = 'chats';
+
 export interface DirectConversation {
   userId: string;
   username: string;

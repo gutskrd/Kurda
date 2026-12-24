@@ -11,9 +11,9 @@ vi.mock('../auth/AuthContext', () => import('../reports/testing/auth'));
 // The upload reads files off the phone, which is not under test here.
 vi.mock('../profile/photoUpload', () => ({ uploadProfilePhoto: vi.fn() }));
 vi.mock('@react-navigation/native', () => import('../play/testing/navigation'));
-import { cleanup, fireEvent, screen, waitFor } from '@testing-library/react';
+import { act, cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import * as ImagePicker from 'expo-image-picker';
-import { uploadProfilePhoto } from '../profile/photoUpload';
+import { uploadProfilePhoto, type UploadResult } from '../profile/photoUpload';
 import { renderWithProviders } from '../reports/testing/harness';
 import { patchReactNativeWeb } from '../reports/testing/rnWebPatches';
 import { fakeClient, ok, testAuth } from '../reports/testing/auth';
@@ -266,6 +266,21 @@ describe('your photo being checked', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Change profile photo' }));
     expect(await screen.findByText('Your new photo is being checked. Others see your old one until then.')).toBeTruthy();
     expect(testAuth.refreshUser).not.toHaveBeenCalled();
+  });
+
+  it('wears the new photo while it is on its way, and the one before again when it is refused', async () => {
+    open({ me: { profilePhotoUrl: 'https://cdn.test/old.webp' } });
+    await screen.findByText('23');
+    pick();
+    let answer: (result: UploadResult) => void = () => undefined;
+    vi.mocked(uploadProfilePhoto).mockReturnValueOnce(new Promise((resolve) => (answer = resolve)));
+    const face = screen.getByRole('button', { name: 'Change profile photo' });
+    fireEvent.click(face);
+    await waitFor(() => expect(face.innerHTML).toContain('file:///new.jpg'));
+    expect(within(face).getByTestId('photo-sending')).toBeTruthy();
+    await act(async () => answer({ ok: false, error: 'x' }));
+    expect(face.innerHTML).toContain('https://cdn.test/old.webp');
+    expect(within(face).queryByTestId('photo-sending')).toBeNull();
   });
 
   it('says why a photo was refused, with the way to ask a person', async () => {

@@ -20,6 +20,7 @@ import { Skeleton, SkeletonText } from '../theme/Skeleton';
 import { ScreenHeader } from '../navigation/ScreenHeader';
 import { SenseSection } from './SenseSection';
 import { SourceLine } from './SourceLine';
+import { useKept } from '../api/kept';
 import type { ApiError } from '../api/types';
 import type { Entry } from './types';
 import { dialectKey, kurdishWord } from './kurdishWord';
@@ -54,7 +55,7 @@ export function EntryDetail({ entryId, onBack }: { entryId: string; onBack: () =
   const { t } = useI18n();
   const dir = useDirection();
   const tabBarInset = useTabBarInset();
-  const [entry, setEntry] = useState<Entry | null>(null);
+  const [entry, setEntry] = useKept<Entry | null>(`entry:${entryId}`, null);
   const [saved, setSaved] = useState(false);
   // Why the word did not load, with a way to ask again, rather than a placeholder for ever.
   const [failed, setFailed] = useState<ApiError | null>(null);
@@ -76,7 +77,7 @@ export function EntryDetail({ entryId, onBack }: { entryId: string; onBack: () =
     return () => {
       active = false;
     };
-  }, [client, entryId, attempt]);
+  }, [client, entryId, attempt, setEntry]);
 
   // Shown at once and sent in the background; a refusal puts it back and says why, a full vocabulary included.
   const saving = useIntents<'saved', boolean>(async (_key, on) => {

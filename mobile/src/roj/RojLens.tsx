@@ -1,4 +1,4 @@
-import { useEffect, useEffectEvent, useRef, useState } from 'react';
+import { useEffect, useEffectEvent, useMemo, useRef, useState } from 'react';
 import { Image, Platform, StyleSheet, View } from 'react-native';
 import { GestureDetector } from 'react-native-gesture-handler';
 import Moving, { Extrapolation, interpolate, useAnimatedStyle, useSharedValue, withDelay, withSpring, type SharedValue } from 'react-native-reanimated';
@@ -14,7 +14,9 @@ import { Icon } from '../theme/Icon';
 import { ON_MEDIA } from '../theme/MediaGlass';
 import { settle } from '../theme/settle';
 import { useSteady } from '../theme/useSteady';
-import { CornerButton, GROW, awayFrom, coverFrame, smallFrame, useCorner, type CornerSpot } from './corner';
+import { CornerButton, GROW, useCorner, type CornerSpot } from '../sides/corner';
+import { awayFrom, coverBox, smallBox, type SidesFrame } from '../sides/frame';
+import { rojSides } from './stage';
 
 /**
  * A Rûbirû before it is taken, as it will be after: one side large, the other small in its corner, traded with a tap
@@ -48,9 +50,10 @@ export function RojLens({
   onSwap: () => void;
   swapLabel: string;
 }): React.JSX.Element {
-  const { at, place, finger, taken, moves } = useCorner({ corner, scale, onCorner });
-  const box = smallFrame(scale);
-  const cover = coverFrame(scale);
+  const frame = useMemo(() => rojSides(scale), [scale]);
+  const { at, place, finger, taken, moves } = useCorner({ corner, frame, onCorner });
+  const box = smallBox(frame);
+  const cover = coverBox(frame);
   const live = first ? otherSide(large) : large;
   // The large picture stands a little past the frame's sides, so a tap is where it is in the picture, not in the frame.
   const point = (x: number, y: number): void => lens.focus(live, (x - cover.left) / cover.width, (y - cover.top) / cover.height);
@@ -58,7 +61,7 @@ export function RojLens({
     <>
       <View style={StyleSheet.absoluteFill} pointerEvents="none">
         {lens.together ? (
-          <Pair lens={lens} large={large} at={at} scale={scale} />
+          <Pair lens={lens} large={large} at={at} frame={frame} />
         ) : (
           SIDES.map((side) => (
             <View key={side} style={[styles.clear, cover]}>
@@ -68,7 +71,7 @@ export function RojLens({
         )}
       </View>
       <LensTouch near={lens.near[live]} onNear={(factor) => lens.zoom(live, factor)} onPoint={point} onTwice={first ? undefined : onSwap} testID="roj-lens-touch" />
-      {first ? <First uri={first} at={at} scale={scale} /> : null}
+      {first ? <First uri={first} at={at} frame={frame} /> : null}
       <GestureDetector gesture={finger}>
         <Moving.View {...taken} style={[styles.place, { width: box.width, height: box.height }, place]}>
           {lens.together || first ? null : (
@@ -76,7 +79,7 @@ export function RojLens({
               <Icon name={large === 'back' ? 'person' : 'image'} size={box.width * 0.42} color={ON_MEDIA.ink} />
             </View>
           )}
-          {first ? null : <CornerButton label={swapLabel} onPress={onSwap} moves={moves} radius={box.borderRadius} />}
+          {first ? null : <CornerButton label={swapLabel} onPress={onSwap} moves={moves} radius={box.borderRadius} testID="roj-swap" />}
         </Moving.View>
       </GestureDetector>
     </>
@@ -87,7 +90,7 @@ export function RojLens({
  * Both sides live, each drawn once. The small one grows over the frame; when it covers the other, that one goes to the
  * corner unseen and lands there on top.
  */
-function Pair({ lens, large, at, scale }: { lens: Lens; large: LensSide; at: CornerSpot; scale: number }): React.JSX.Element {
+function Pair({ lens, large, at, frame }: { lens: Lens; large: LensSide; at: CornerSpot; frame: SidesFrame }): React.JSX.Element {
   const reduce = useReducedMotion();
   const grown = { back: useSharedValue(large === 'back' ? 1 : 0), front: useSharedValue(large === 'front' ? 1 : 0) };
   const landed = { back: useSharedValue(1), front: useSharedValue(1) };
@@ -133,7 +136,7 @@ function Pair({ lens, large, at, scale }: { lens: Lens; large: LensSide; at: Cor
   return (
     <>
       {SIDES.map((side) => (
-        <Live key={side} side={side} at={at} grown={grown[side]} landed={landed[side]} scale={scale} over={side === over}>
+        <Live key={side} side={side} at={at} grown={grown[side]} landed={landed[side]} frame={frame} over={side === over}>
           <LensPicture lens={lens} side={side} />
         </Live>
       ))}
@@ -147,7 +150,7 @@ function Live({
   at,
   grown,
   landed,
-  scale,
+  frame,
   over,
   children,
 }: {
@@ -155,32 +158,32 @@ function Live({
   at: CornerSpot;
   grown: SharedValue<number>;
   landed: SharedValue<number>;
-  scale: number;
+  frame: SidesFrame;
   over: boolean;
   children: React.ReactNode;
 }): React.JSX.Element {
   const { x, y } = at;
   const moves = useAnimatedStyle(() => ({
     opacity: interpolate(landed.get(), [0, 0.35], [0, 1], Extrapolation.CLAMP),
-    transform: [...awayFrom(x.get(), y.get(), grown.get(), scale), { scale: 0.7 + 0.3 * landed.get() }],
+    transform: [...awayFrom(x.get(), y.get(), grown.get(), frame), { scale: 0.7 + 0.3 * landed.get() }],
   }));
   return (
-    <Moving.View style={[styles.frame, coverFrame(scale), over && OVER, moves]} testID={`roj-live-${side}`}>
+    <Moving.View style={[styles.frame, coverBox(frame), over && OVER, moves]} testID={`roj-live-${side}`}>
       {children}
     </Moving.View>
   );
 }
 
 /** The first photo, tucking itself into the corner where it will stay. */
-function First({ uri, at, scale }: { uri: string; at: CornerSpot; scale: number }): React.JSX.Element {
+function First({ uri, at, frame }: { uri: string; at: CornerSpot; frame: SidesFrame }): React.JSX.Element {
   const { x, y } = at;
   const grown = useSharedValue(useReducedMotion() ? 0 : 1);
   useEffect(() => {
     grown.set(withDelay(120, settle(0)));
   }, [grown]);
-  const tucks = useAnimatedStyle(() => ({ transform: awayFrom(x.get(), y.get(), grown.get(), scale) }));
+  const tucks = useAnimatedStyle(() => ({ transform: awayFrom(x.get(), y.get(), grown.get(), frame) }));
   return (
-    <Moving.View pointerEvents="none" style={[styles.frame, coverFrame(scale), tucks]} testID="roj-first">
+    <Moving.View pointerEvents="none" style={[styles.frame, coverBox(frame), tucks]} testID="roj-first">
       <Image source={{ uri }} style={StyleSheet.absoluteFill} resizeMode="cover" fadeDuration={0} {...decorative()} />
     </Moving.View>
   );

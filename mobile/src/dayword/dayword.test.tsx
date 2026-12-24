@@ -129,7 +129,7 @@ describe('the day’s word on Home', () => {
     serve();
     renderWithProviders(<DayWordCard />);
     fireEvent.click(await shut());
-    fireEvent.click(await screen.findByRole('button', { name: 'Find it' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Take a photo' }));
     expect(navigation.navigate).toHaveBeenLastCalledWith('RojMake', { word });
     const item: RojItem = {
       id: 'r1', kind: 'words', picture: null, face: null, ground: 'meadow', card: null, layers: { ...NO_LAYERS, word: { id: word, x: 500, y: 500 } },
@@ -150,7 +150,7 @@ describe('who may look for the word', () => {
     testAuth.user = { ...me, guest: true };
     renderWithProviders(<DayWordCard />);
     fireEvent.click(await shut());
-    fireEvent.click(await screen.findByRole('button', { name: 'Find it' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Take a photo' }));
     expect(navigation.navigate).not.toHaveBeenCalledWith('RojMake', expect.anything());
   });
 

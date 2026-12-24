@@ -33,8 +33,14 @@ export async function pickFromLibrary(room: number): Promise<PickedPicture[]> {
   return picked.assets.slice(0, room).map((a) => ({ uri: a.uri, contentType: a.mimeType ?? typeOf(a.uri), width: a.width, height: a.height }));
 }
 
+/** The post without these pictures. A meme is a post with pictures; with the last one gone, it is a post again. */
+function without(s: ComposerState, gone: ReadonlySet<string>): ComposerState {
+  const pictures = s.pictures.filter((p) => !gone.has(p.id));
+  return { draft: { ...s.draft, meme: s.draft.meme && pictures.length > 0 }, pictures };
+}
+
 /**
- * Pictures chosen together set aside the day's checks they need first, all or none, so the daily limit never leaves a
+ * Pictures chosen together stand in the post at once and set aside the day's checks they need, all or none, so the daily limit never leaves a
  * slideshow half uploaded; they then upload a few at a time. `notice` is the quiet line under the form that says why
  * pictures were not added, and `shown` the print in front.
  */
@@ -68,6 +74,7 @@ export function useComposerPictures({
   maxRef.current = maxPictures;
   // An upload that ends after the composer has closed changes nothing.
   const alive = useRef(true);
+  const takenOff = useRef(new Set<string>());
   useEffect(
     () => () => {
       alive.current = false;
@@ -124,35 +131,46 @@ export function useComposerPictures({
       const picked = chosen.filter((p) => p.contentType !== 'image/gif' && typeOf(p.uri) !== 'image/gif');
       if (picked.length < chosen.length && alive.current) setNotice(t('composer.noGif'));
       if (picked.length === 0) return;
-      // The day's checks for all of them, or none are added: a slideshow is never left half uploaded by the limit.
-      const checks = await client.post<PictureCheckAllowance>(PICTURE_CHECKS_PATH, { count: picked.length });
+      // They stand in the post at once; the day's checks are asked for behind them.
+      const added = picked.map((p): ComposerPicture => ({
+        id: pictureId(),
+        mediaKey: null,
+        localUri: p.uri,
+        altText: p.altText ?? '',
+        status: 'uploading',
+        progress: 0,
+        error: null,
+        existing: false,
+        ...(p.width && p.height ? { aspect: p.width / p.height } : {}),
+      }));
+      setState((s) => ({
+        draft: asMeme ? { ...s.draft, meme: true } : s.draft,
+        pictures: [...s.pictures, ...added.slice(0, Math.max(0, maxRef.current - s.pictures.length))],
+      }));
+      // The new print comes to the front.
+      setShown(Number.MAX_SAFE_INTEGER);
+      // Checks for all of them, or none stay: a slideshow is never left half uploaded by the limit.
+      const checks = await client.post<PictureCheckAllowance>(PICTURE_CHECKS_PATH, { count: added.length });
       const left = checks.ok ? null : checksLeftOf(checks.error.details);
       if (!checks.ok && checks.error.status === 429 && left !== null) {
-        if (alive.current) setNotice(left > 0 ? t('composer.checksLeft', { count: left }) : t('composer.checksNone'));
+        if (!alive.current) return;
+        const refused = new Set(added.map((p) => p.id));
+        setState((s) => without(s, refused));
+        setNotice(left > 0 ? t('composer.checksLeft', { count: left }) : t('composer.checksNone'));
         return;
       }
-      for (const p of picked) {
-        const localUri = await keepPicture(p.uri);
-        const picture: ComposerPicture = {
-          id: pictureId(),
-          mediaKey: null,
-          localUri,
-          altText: p.altText ?? '',
-          status: 'uploading',
-          progress: 0,
-          error: null,
-          existing: false,
-          ...(p.width && p.height ? { aspect: p.width / p.height } : {}),
-        };
-        setState((s) =>
-          s.pictures.length >= maxRef.current ? s : { draft: asMeme ? { ...s.draft, meme: true } : s.draft, pictures: [...s.pictures, picture] },
-        );
-        void startUpload(picture);
-        // The new print comes to the front.
-        setShown(Number.MAX_SAFE_INTEGER);
+      for (const picture of added) {
+        const localUri = await keepPicture(picture.localUri!);
+        // Taken off again meanwhile: nothing goes up, and the copy goes too.
+        if (takenOff.current.has(picture.id)) {
+          void dropPicture(localUri);
+          continue;
+        }
+        patchPicture(picture.id, { localUri });
+        void startUpload({ id: picture.id, localUri });
       }
     },
-    [startUpload, t, asMeme, client, unlessDrawn, drawnNow, setState],
+    [startUpload, patchPicture, t, asMeme, client, unlessDrawn, drawnNow, setState],
   );
 
   const addPictures = useCallback(async () => {
@@ -178,11 +196,8 @@ export function useComposerPictures({
   const removePicture = useCallback(
     (id: string) => {
       const gone = state.pictures.find((p) => p.id === id);
-      setState((s) => {
-        const pictures = s.pictures.filter((p) => p.id !== id);
-        // A meme is a post with pictures; with the last one gone, it is a post again.
-        return { draft: { ...s.draft, meme: s.draft.meme && pictures.length > 0 }, pictures };
-      });
+      takenOff.current.add(id);
+      setState((s) => without(s, new Set([id])));
       if (gone && !gone.existing) void dropPicture(gone.localUri);
     },
     [state.pictures, setState],

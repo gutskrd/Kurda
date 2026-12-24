@@ -14,7 +14,7 @@ is `api/src/dictionary/day-words.ts`, the phone's is `mobile/src/dayword/`.
    simply shows itself. At most one word asks a day, and never the day's own.
 2. Today's window is shut until it is tapped. It opens, says the word in the learner's own Kurdish, and shows its meaning.
    Someone who reads the app in Kurdish sees the other Kurdish's word as its meaning.
-3. "Find it" opens the camera with the word already on the picture. Friends who found it today stand beside the word.
+3. "Take a photo" opens the camera with the word already on the picture. Friends who found it today stand beside the word.
 4. The word joins "My words", a wall with one window for each word met.
 
 A missed day costs nothing: there is no chain of days, no count others see, no reward and no push. Nothing is locked
@@ -31,7 +31,7 @@ record the ones still missing. Where there is no recording there is no speaker; 
 
 ## Who may do what
 
-| | Window, sound, My words | Find it |
+| | Window, sound, My words | Take a photo |
 |---|---|---|
 | Members of 13 and over | yes | yes, seen by friends only |
 | Guests | yes | after making an account |

@@ -4,6 +4,7 @@ import { Animated, AppState, Linking, RefreshControl, ScrollView, StyleSheet, Vi
 import { Text } from '../theme/Text';
 import { hueSteps, type GamesAvailability, type PracticeHub, type PracticeHubUnit, type PracticeMode } from '@kurda/shared';
 import { useAuth } from '../auth/AuthContext';
+import { useKept } from '../api/kept';
 import type { ApiError } from '../api/types';
 import { MIN_TOUCH_TARGET } from '../a11y/a11y';
 import { useFontScale } from '../a11y/useFontScale';
@@ -30,6 +31,8 @@ import { layout, radii, spacing, typography } from '../theme/tokens';
 import { exercisesOf, type PhoneExercise } from './exercises';
 import { ROW_HUES, heroOf, hubRows, practiceXpRange, type Hero, type HubRow, type Line } from './hub';
 
+const NO_GAMES: PhoneExercise[] = [];
+
 /**
  * The practice hub: a top card with the one thing most worth doing (due words, the last finished unit, the
  * hardest words, or the lessons before any) and one button saying what a session pays, then a row for every other
@@ -45,8 +48,8 @@ export function PracticeHubScreen({ onExit }: { onExit: () => void }): React.JSX
   const { t, locale } = useI18n();
   const dir = useDirection();
   const dialect = useCourseDialect();
-  const [hub, setHub] = useState<PracticeHub | null>(null);
-  const [exercises, setExercises] = useState<PhoneExercise[]>([]);
+  const [hub, setHub] = useKept<PracticeHub | null>('practice', null);
+  const [exercises, setExercises] = useKept<PhoneExercise[]>(`practice:games:${dialect}`, NO_GAMES);
   const [error, setError] = useState<ApiError | null>(null);
   const [refreshing, setRefreshing] = useState(false);
   const [refused, setRefused] = useState(false);
@@ -59,12 +62,12 @@ export function PracticeHubScreen({ onExit }: { onExit: () => void }): React.JSX
       client.get<GamesAvailability>(`/games/availability?dialect=${dialect}`),
     ]);
     setRefused(mic);
-    setExercises(games.ok ? exercisesOf(games.data) : []);
+    setExercises(games.ok ? exercisesOf(games.data) : NO_GAMES);
     if (res.ok) {
       setHub(res.data);
       setError(null);
     } else setError(res.error);
-  }, [client, dialect]);
+  }, [client, dialect, setExercises, setHub]);
 
   useFocusEffect(
     useCallback(() => {

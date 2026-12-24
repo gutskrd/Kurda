@@ -31,6 +31,7 @@ import { registerFamilyRoutes } from '../family/routes.js';
 import { FamilyService } from '../family/service.js';
 import { ChildSessions } from '../family/sessions.js';
 import { registerFeedRoutes } from '../feed/routes.js';
+import { registerHomeRoutes } from '../feed/homeRoutes.js';
 import { registerFriendRoutes } from '../friends/routes.js';
 import type { FriendService } from '../friends/service.js';
 import { GdprService } from '../gdpr/service.js';
@@ -139,6 +140,8 @@ export function registerCommunity(
   registerActivityRoutes(app, deps.activity);
   // one wall for stories, poems and pictures — public, like the pages it replaces
   registerFeedRoutes(app);
+  // Home on the phone, the same posts as pages
+  registerHomeRoutes(app);
 
   // Groups: ownerless groups are healed after account deletions, and removals, bans and requests to come back are
   // notifications pushed after the change commits.

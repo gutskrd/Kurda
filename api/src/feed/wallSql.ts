@@ -39,11 +39,13 @@ export const BODY_READ_CHARS = EXCERPT_CHARS * 4;
 
 /** The columns every wall query selects, in its UNION's order. */
 export const COLUMNS = 'source, id, author_id, subtype, title, body, media, meme, at, view_count, comment_count';
-export const LIBRARY_COLUMNS = `'library' AS source, l.id, l.author_id, l.type AS subtype, l.title, left(l.body, ${BODY_READ_CHARS + 1}) AS body,
+const libraryColumns = (read: number): string => `'library' AS source, l.id, l.author_id, l.type AS subtype, l.title, left(l.body, ${read + 1}) AS body,
            NULL::text AS media, l.is_meme AS meme, COALESCE(l.published_at, l.created_at) AS at,
            l.view_count, l.comment_count`;
-export const IMAGE_COLUMNS = `'image', i.id, i.author_id, i.category, NULL, left(i.caption, ${BODY_READ_CHARS + 1}),
-           i.image_media_id, i.category = 'meme', i.created_at, i.view_count, i.comment_count`;
+const imageColumns = (read: number): string => `'image' AS source, i.id, i.author_id, i.category AS subtype, NULL::text AS title, left(i.caption, ${read + 1}) AS body,
+           i.image_media_id AS media, i.category = 'meme' AS meme, i.created_at AS at, i.view_count, i.comment_count`;
+export const LIBRARY_COLUMNS = libraryColumns(BODY_READ_CHARS);
+export const IMAGE_COLUMNS = imageColumns(BODY_READ_CHARS);
 
 /** A written post's time on the wall: when it was published. The wall index holds it (migration `wall-in-time-order`). */
 export const LIBRARY_AT = 'COALESCE(l.published_at, l.created_at)';
@@ -63,9 +65,9 @@ const HAS_DRAWING = `(COALESCE(jsonb_array_length(l.decor->'strokes') > 0, false
 
 /**
  * The written half of the wall: published, in the section and kind asked for, shown to this reader, not by someone they
- * muted or a post they marked not interested (quiet.ts), and `extra`.
+ * muted or a post they marked not interested (quiet.ts), and `extra`. `read` is how much of each body to read.
  */
-export const libraryHalf = (extra = ''): string => `SELECT ${LIBRARY_COLUMNS}
+export const libraryHalf = (extra = '', read = BODY_READ_CHARS): string => `SELECT ${libraryColumns(read)}
       FROM library_posts l
      WHERE l.status = 'published'
        AND ($1 = 'all'
@@ -78,7 +80,7 @@ export const libraryHalf = (extra = ''): string => `SELECT ${LIBRARY_COLUMNS}
        AND ${notQuietedSql('l', 'library', '$5::uuid')}${extra}`;
 
 /** The old picture posts' half of the wall, on the same terms. */
-export const imageHalf = (extra = ''): string => `SELECT ${IMAGE_COLUMNS}
+export const imageHalf = (extra = '', read = BODY_READ_CHARS): string => `SELECT ${imageColumns(read)}
       FROM image_posts i
      WHERE i.status = 'published'
        AND ($1 = 'all' OR $1 = 'dimen')
@@ -86,3 +88,12 @@ export const imageHalf = (extra = ''): string => `SELECT ${IMAGE_COLUMNS}
        AND ${writtenForSql('i.author_id', '$5::uuid')}
        AND ${notBlockedSql('i.author_id', '$5::uuid')}
        AND ${notQuietedSql('i', 'image', '$5::uuid')}${extra}`;
+
+/** The ids of `reader`'s friends, from their own few friendships rather than a look at each author's. */
+export const friendIdsSql = (reader: string): string => `SELECT CASE WHEN fr.user_lo = ${reader} THEN fr.user_hi ELSE fr.user_lo END FROM friendships fr
+                       WHERE fr.status = 'accepted' AND (fr.user_lo = ${reader} OR fr.user_hi = ${reader})`;
+
+/** For a half's `extra`: only what the reader and their friends wrote. */
+export const byFriendsSql = (author: string): string => `
+       AND ${author} IN (SELECT $5::uuid UNION ALL
+                      ${friendIdsSql('$5::uuid')})`;

@@ -823,7 +823,6 @@ function SignedInRoot() {
               postId={route.params?.postId}
               startWithPictures={route.params?.pickPictures}
               start={route.params?.start}
-              prompt={route.params?.prompt}
               asMeme={route.params?.meme}
               quoteOf={route.params?.quoteOf}
               pictures={route.params?.pictures}

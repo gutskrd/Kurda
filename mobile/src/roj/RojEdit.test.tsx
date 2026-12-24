@@ -12,11 +12,11 @@ vi.mock('../auth/AuthContext', () => import('../reports/testing/auth'));
 vi.mock('@react-navigation/native', () => import('../play/testing/navigation'));
 import { useState } from 'react';
 import { act, cleanup, fireEvent, screen, within } from '@testing-library/react';
-import { ROJ_INKS, ROJ_STICKERS_MAX, type RojCorner, type RojGround } from '@kurda/shared';
+import { ROJ_INKS, ROJ_PAGE_MAX, ROJ_STICKERS_MAX, type RojCorner, type RojGround, type RojPage } from '@kurda/shared';
 import { onHaptic, resetHaptics } from '../feedback/haptics';
 import { renderWithProviders } from '../reports/testing/harness';
 import { patchReactNativeWeb } from '../reports/testing/rnWebPatches';
-import { spotOf, type Thing } from './make';
+import { spotOf, traded, type Thing } from './make';
 import { RojEdit } from './RojEdit';
 import { SMALL, smallAt } from './stage';
 
@@ -26,19 +26,23 @@ const STAGE = { left: 0, top: 0, width: 500, height: 889, scale: 0.5, below: 120
 const PHOTO = (name: string) => ({ uri: `file:///${name}.jpg`, contentType: 'image/jpeg' as const, width: 1080, height: 1920 });
 
 /** The page round the editor, holding what it changes; `now` is how things stand. */
-const now: { things: readonly Thing[]; corner: RojCorner; ground: RojGround | null } = { things: [], corner: 'top-left', ground: null };
+const now: { things: readonly Thing[]; corner: RojCorner; ground: RojGround | null; page: RojPage | null; swapped: boolean } = { things: [], corner: 'top-left', ground: null, page: null, swapped: false };
 function Page({ words, two, onSaid, onWriting }: { words: boolean; two: boolean; onSaid: (text: string) => void; onWriting: (writing: boolean) => void }): React.JSX.Element {
   const [things, setThings] = useState<readonly Thing[]>([]);
   const [corner, setCorner] = useState<RojCorner>('top-left');
   const [ground, setGround] = useState<RojGround | null>(words ? 'meadow' : null);
-  Object.assign(now, { things, corner, ground });
+  const [page, setPage] = useState<RojPage | null>(null);
+  const [swapped, setSwapped] = useState(false);
+  Object.assign(now, { things, corner, ground, page, swapped });
   return (
     <RojEdit
       stage={STAGE}
       picture={words ? null : PHOTO('view')}
       face={two ? PHOTO('face') : null}
-      swapped={false}
-      onSwap={() => undefined}
+      swapped={swapped}
+      page={page}
+      onPage={setPage}
+      onSwap={() => (page ? setPage(traded(page)) : setSwapped(!swapped))}
       corner={corner}
       onCorner={setCorner}
       onPicture={() => undefined}
@@ -153,12 +157,19 @@ describe('writing on a day', () => {
   });
 });
 
+/** The day's word is the first thing among the stickers. */
+const takeWord = (): void => {
+  fireEvent.click(screen.getByTestId('roj-tool-sticker'));
+  fireEvent.click(screen.getByTestId('roj-tool-word'));
+};
+
 describe('what lies on a day', () => {
   it('lays the day’s word on at a tap and takes it off at the next', () => {
     open();
-    const word = screen.getByTestId('roj-tool-word');
-    fireEvent.click(word);
+    takeWord();
     expect(only('word')).toHaveLength(1);
+    fireEvent.click(screen.getByTestId('roj-tool-sticker'));
+    const word = screen.getByRole('switch', { name: /^Word of the day: / });
     expect(word.getAttribute('aria-checked')).toBe('true');
     fireEvent.click(word);
     expect(now.things).toEqual([]);
@@ -166,6 +177,7 @@ describe('what lies on a day', () => {
 
   it('says when no more stickers fit, rather than opening the tray', () => {
     const { said } = open();
+    takeWord();
     for (let i = 0; i < ROJ_STICKERS_MAX; i += 1) {
       fireEvent.click(screen.getByTestId('roj-tool-sticker'));
       fireEvent.click(within(screen.getByTestId('roj-sticker-tray')).getAllByRole('button')[0]!);
@@ -177,7 +189,7 @@ describe('what lies on a day', () => {
 
   it('moves with the finger, and the tools stand aside while it is held', async () => {
     open();
-    fireEvent.click(screen.getByTestId('roj-tool-word'));
+    takeWord();
     const [word] = only('word') as [Thing];
     const from = middle(word.key);
     const before = spotOf(word);
@@ -194,7 +206,7 @@ describe('what lies on a day', () => {
 
   it('goes when it is let go over the bin', async () => {
     open();
-    fireEvent.click(screen.getByTestId('roj-tool-word'));
+    takeWord();
     const [{ key }] = only('word') as [Thing];
     await drag(thing(key), middle(key), [STAGE.width / 2, STAGE.height - 40], () => expect(screen.getByText('Let go to remove')).toBeTruthy());
     expect(now.things).toEqual([]);
@@ -326,10 +338,118 @@ describe('what lies on a day', () => {
   // The word card is the lesson on the picture, so the small picture never hides it.
   it('and the small picture of two make way for each other', async () => {
     open({ two: true });
-    fireEvent.click(screen.getByTestId('roj-tool-word'));
+    takeWord();
     const [{ key }] = only('word') as [Thing];
     const small = smallAt('top-left');
     await drag(thing(key), middle(key), [(small.x + SMALL.width / 2) * STAGE.scale, (small.y + SMALL.height / 2) * STAGE.scale]);
     expect(now.corner).not.toBe('top-left');
+  });
+});
+
+describe('a photo with words as its other side', () => {
+  const pageField = () => screen.getByTestId<HTMLTextAreaElement>('roj-page-field');
+  const write = (text: string): void => {
+    fireEvent.change(pageField(), { target: { value: text } });
+    fireEvent.click(screen.getByTestId('roj-page-done'));
+  };
+  const tool = () => screen.getByRole('button', { name: 'A page of words' });
+  const small = () => screen.getByTestId('roj-swap');
+
+  it('is written on its own ground, and lands small in the corner with one light tap', () => {
+    const { writing } = open();
+    expect(screen.queryByTestId('roj-swap')).toBeNull();
+    const felt: string[] = [];
+    resetHaptics();
+    const stop = onHaptic((event) => felt.push(event));
+    fireEvent.click(tool());
+    expect(writing).toHaveBeenLastCalledWith(true);
+    expect(pageField().maxLength).toBe(ROJ_PAGE_MAX);
+    expect(document.activeElement).toBe(pageField());
+    fireEvent.click(screen.getByTestId('roj-ground-tea'));
+    fireEvent.click(screen.getByTestId('roj-page-fonts-book'));
+    felt.length = 0;
+    write('  Roj baş,\n\n\n\nhevalno!  ');
+    expect(writing).toHaveBeenLastCalledWith(false);
+    expect(now.page).toEqual({ text: 'Roj baş,\n\nhevalno!', ground: 'tea', font: 'book' });
+    expect(small().getAttribute('aria-label')).toBe('Swap the photo and the words');
+    expect(felt).toEqual(['tap']);
+    stop();
+  });
+
+  it('trades at a tap: then the page is a button that opens it again, its ground is at the foot, and the photo’s tools are away', () => {
+    open();
+    fireEvent.click(screen.getByTestId('roj-tool-sticker'));
+    fireEvent.click(within(screen.getByTestId('roj-sticker-tray')).getAllByRole('button')[0]!);
+    fireEvent.click(tool());
+    write('Roj baş');
+    expect(screen.queryByTestId('roj-page')).toBeNull();
+    expect(screen.queryByTestId('roj-ground-tea')).toBeNull();
+    fireEvent.click(small());
+    expect(now.page).toMatchObject({ first: true });
+    expect(screen.queryByTestId('roj-tool-text')).toBeNull();
+    expect(getComputedStyle(screen.getByTestId('roj-over')).pointerEvents).toBe('none');
+    fireEvent.click(screen.getByTestId('roj-ground-clay'));
+    expect(now.page).toMatchObject({ ground: 'clay', first: true });
+    fireEvent.click(screen.getByRole('button', { name: 'Words: Roj baş' }));
+    expect(pageField().value).toBe('Roj baş');
+    write('Silav');
+    expect(now.page).toMatchObject({ text: 'Silav', ground: 'clay', first: true });
+    fireEvent.click(small());
+    expect(now.page).not.toHaveProperty('first');
+    expect(screen.getByTestId('roj-tool-text')).toBeTruthy();
+    expect(only('sticker')).toHaveLength(1);
+  });
+
+  it('is opened again by the same tool, and is gone once it is emptied', () => {
+    open();
+    fireEvent.click(tool());
+    write('Roj baş');
+    fireEvent.click(tool());
+    expect(pageField().value).toBe('Roj baş');
+    write('  ');
+    expect(now.page).toBeNull();
+    expect(screen.queryByTestId('roj-swap')).toBeNull();
+    // Opened and left empty, it was never there.
+    fireEvent.click(tool());
+    fireEvent.click(screen.getByTestId('roj-page-away'));
+    expect(now.page).toBeNull();
+  });
+
+  it('takes the place of the smaller of two pictures, which comes back when it goes', () => {
+    open({ two: true });
+    const pictures = () => [...document.querySelectorAll('img')].map((img) => img.src).filter((src) => src.startsWith('file:'));
+    expect(pictures().some((src) => src.includes('face'))).toBe(true);
+    fireEvent.click(tool());
+    write('Roj baş');
+    expect(pictures().every((src) => src.includes('view'))).toBe(true);
+    fireEvent.click(tool());
+    write('');
+    expect(small().getAttribute('aria-label')).toBe('Swap the two photos');
+    expect(pictures().some((src) => src.includes('face'))).toBe(true);
+    // With the face large, that is the photo that stays.
+    fireEvent.click(small());
+    fireEvent.click(tool());
+    write('Roj baş');
+    expect(pictures().every((src) => src.includes('face'))).toBe(true);
+  });
+
+  it('lands clear of the day’s word', () => {
+    open();
+    takeWord();
+    const [{ key }] = only('word') as [Thing];
+    const before = spotOf(now.things[0]!);
+    fireEvent.click(tool());
+    write('Roj baş');
+    const word = spotOf(now.things.find((t) => t.key === key)!);
+    const at = smallAt(now.corner);
+    expect(word).toEqual(before);
+    expect(word.y > at.y + SMALL.height || word.x > at.x + SMALL.width).toBe(true);
+  });
+
+  it('is only for a photo: words alone and their ground have no such tool', () => {
+    open({ words: true });
+    type('Silav');
+    done();
+    expect(screen.queryByTestId('roj-tool-page')).toBeNull();
   });
 });

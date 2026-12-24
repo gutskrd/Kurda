@@ -12,6 +12,7 @@ const auth = vi.hoisted(() => ({
   oauthSignIn: vi.fn(),
   stopForAge: vi.fn(),
   logout: vi.fn(),
+  client: { get: async () => ({ ok: true, data: { available: true } }) },
 }));
 vi.mock('../../auth/AuthContext', () => ({ useAuth: () => auth }));
 // A build without Google client ids, unless a test says otherwise.

@@ -17,6 +17,8 @@ import {
   emptyPostDraft,
   isEmptyDraft,
   isPlainDecor,
+  postSides,
+  readPostSides,
   isWritingFont,
   pollRequest,
   postTextLength,
@@ -259,7 +261,7 @@ export function toUpdateRequest(before: ComposerPost, state: ComposerState): Upd
   const source = cleanPostText(state.draft.sourceCredit);
   if (source !== (before.sourceCredit ?? '')) patch.sourceCredit = source || null;
   // The paper only when the writer changed it: left out, the server keeps what the post has.
-  const decor = decorToSend({ decor: state.draft.decor, pictures: state.pictures });
+  const decor = decorToSend({ ...state.draft, pictures: state.pictures });
   if (decorKey(decor) !== decorKey(before.decor && !isPlainDecor(before.decor) ? before.decor : null)) patch.decor = decor;
   const rule = state.draft.replyRule ?? DEFAULT_REPLY_RULE;
   if (rule !== (before.replyRule ?? DEFAULT_REPLY_RULE)) patch.replyRule = rule;
@@ -281,14 +283,16 @@ export function drawnOrNoted(decor: LetterDecor | null | undefined): boolean {
 /**
  * The paper a post goes up with: none when it adds nothing to plain paper, and over pictures only the paper and face
  * and the stickers on the pictures, since a drawing, notes or stickers on the paper cannot go there. Stickers on the
- * paper wait, unsent, in case the pictures are taken out again.
+ * paper wait, unsent, in case the pictures are taken out again. Two sides go only while there is something on both.
  */
-export function decorToSend(draft: { decor?: LetterDecor | null; pictures: readonly unknown[] }): LetterDecor | null {
+export function decorToSend(draft: { decor?: LetterDecor | null; pictures: readonly unknown[]; title: string; body: string }): LetterDecor | null {
   const decor = draft.decor;
   if (!decor) return null;
   const count = draft.pictures.length;
   const stickers = (decor.stickers ?? []).filter((s) => (count > 0 ? s.on !== undefined && s.on < count : s.on === undefined));
-  const kept = decorWithStickers(count > 0 ? { paper: decor.paper, strokes: [], notes: [] } : decor, stickers);
+  const sides = postSides({ decor, pictures: count, words: draft.title.trim() || draft.body }) ?? undefined;
+  const { paper, strokes, notes } = decor;
+  const kept = decorWithStickers(count > 0 ? { paper, strokes: [], notes: [], sides } : { paper, strokes, notes }, stickers);
   return isPlainDecor(kept) ? null : kept;
 }
 
@@ -304,6 +308,7 @@ function decorKey(decor: LetterDecor | null): string {
     decor.strokes.map((s) => [s.tool, s.color, s.width, s.points]),
     decor.notes.map((n) => [n.text, n.x, n.y, n.size, n.color, n.turn]),
     (decor.stickers ?? []).map((k) => [k.kind, k.x, k.y, k.size, k.turn, k.on ?? null]),
+    decor.sides ? [decor.sides.front, decor.sides.ground] : null,
   ]);
 }
 
@@ -357,5 +362,6 @@ export function readStoredDecor(raw: unknown): LetterDecor | null {
     const sticker: PaperSticker = { kind: k.kind, x: k.x, y: k.y, size: k.size, turn: k.turn };
     return [k.on === undefined ? sticker : { ...sticker, on: k.on as number }];
   });
-  return decorWithStickers({ paper, strokes, notes }, stickers);
+  const sides = readPostSides(raw.sides) ?? undefined;
+  return decorWithStickers({ paper, strokes, notes, sides }, stickers);
 }

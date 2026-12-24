@@ -27,6 +27,7 @@ import { useAuth } from '../auth/AuthContext';
 import { haptic } from '../feedback/haptics';
 import { describeError, isMaintenance } from '../api/errors';
 import { sayNotSaved, useIntents } from '../api/optimistic';
+import { kept, useKept } from '../api/kept';
 import type { ApiError, ApiResult } from '../api/types';
 import { isKnownAdult, isPlusMember } from '../gifts/nudges';
 import { PLUS_PAGE_OPEN } from '../plus/open';
@@ -91,6 +92,7 @@ const unanswered = (error: ApiError): boolean => error.kind === 'network' || err
 
 /** The screen's side margin, which the edge-to-edge rows inset their first tile by, in line with the way back above. */
 const GUTTER = layout.gutter;
+const NO_ITEMS: ShopItem[] = [];
 
 /**
  * The Shop's sections, with the Gifts tab among them whenever anything is on sale: the gifts sent to you and the vault
@@ -121,12 +123,12 @@ export function ShopScreen({ onExit, onEarnMore, getZer = false }: { onExit: () 
   const { t, locale } = useI18n();
   // A folded phone's cover screen leaves the title little room beside the purse.
   const narrow = useNarrowPage();
-  const [items, setItems] = useState<ShopItem[]>([]);
+  const [items, setItems] = useKept<ShopItem[]>('shop', NO_ITEMS);
   const [balances, setBalances] = useState<Balances>({ zer: 0 });
   // Whether the purse has been read: until it has, the bird goes by the Zêr its own read reports.
   const [purseRead, setPurseRead] = useState(false);
   const letters = useLettersHome();
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(() => kept('shop') === undefined);
   const [error, setError] = useState<ApiError | null>(null);
   const [selected, setSelected] = useState<ShopItem | null>(null);
   const [busy, setBusy] = useState(false);
@@ -149,7 +151,7 @@ export function ShopScreen({ onExit, onEarnMore, getZer = false }: { onExit: () 
   // A gift from the shop goes into your chat with that friend: fly it there, then say where it is.
   const [sentGift, setSentGift] = useState<{ item: ShopItem; to: { userId: string; username: string; name: string }; flying: boolean } | null>(null);
   // Bundles, priced for you; the one open in its sheet, why its purchase did not go through, and the one just bought.
-  const [bundles, setBundles] = useState<BundlesView | null>(null);
+  const [bundles, setBundles] = useKept<BundlesView | null>('shop:bundles', null);
   const [openBundle, setOpenBundle] = useState<BundleView | null>(null);
   const [bundleError, setBundleError] = useState<string | null>(null);
   const [unwrapped, setUnwrapped] = useState<BundleView | null>(null);
@@ -179,7 +181,7 @@ export function ShopScreen({ onExit, onEarnMore, getZer = false }: { onExit: () 
     if (zer !== null) setBalances((b) => ({ ...b, zer }));
   }, [checkout.balance]);
   // Hevalo+'s royal set, never sold: first in the bundles, worn by a member from its own sheet (PlusPack.tsx).
-  const [members, setMembers] = useState<ShopItem[]>([]);
+  const [members, setMembers] = useKept<ShopItem[]>('shop:members', NO_ITEMS);
   const royal = useMemo(() => royalSet(members), [members]);
   const royalSkus = useMemo(() => new Set(members.map((i) => i.sku)), [members]);
   const member = isPlusMember(user);
@@ -218,7 +220,7 @@ export function ShopScreen({ onExit, onEarnMore, getZer = false }: { onExit: () 
       setError(cat.ok ? null : cat.error); // The catalogue is the screen's core data.
       setLoading(false);
     });
-  }, [client, locale, reloadLetters]);
+  }, [client, locale, reloadLetters, setBundles, setItems, setMembers]);
   /** The Zêr a new bird left, which the purse at the top and every price then go by. */
   const learnZer = useCallback((zer: number) => setBalances((b) => ({ ...b, zer })), []);
   /** The gems a new bird bought with them left. */

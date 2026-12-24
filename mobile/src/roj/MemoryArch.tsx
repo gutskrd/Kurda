@@ -63,7 +63,7 @@ export const MemoryArch = memo(function MemoryArch({
           <Icon name="plus" size={Math.round(width * 0.36)} color={colors.textPrimary} />
         ) : cover ? (
           <View style={{ position: 'absolute', left: 0, top: -Math.round(w * LOOK) }}>
-            <RojStill item={cover} width={w} owner={owner} />
+            <RojStill item={cover} width={w} owner={owner} one />
           </View>
         ) : (
           <Icon name="image" size={Math.round(width * 0.36)} color={colors.textSecondary} />

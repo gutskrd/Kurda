@@ -4,411 +4,394 @@ vi.mock('react-native', () => import('../play/testing/native'));
 vi.mock('react-native-svg', () => import('../reports/testing/svg'));
 vi.mock('expo-secure-store', () => import('../reports/testing/stubs'));
 vi.mock('expo-linear-gradient', () => import('../reports/testing/stubs'));
+vi.mock('expo-status-bar', () => ({ StatusBar: () => null }));
+vi.mock('expo-audio', () => import('../recording/testing/fakeMic'));
+vi.mock('expo-file-system/legacy', () => import('../recording/testing/fakeMic'));
 vi.mock('react-native-safe-area-context', () => import('../reports/testing/stubs'));
 vi.mock('@react-native-community/netinfo', () => import('../reports/testing/netinfo'));
 vi.mock('../auth/AuthContext', () => import('../reports/testing/auth'));
 vi.mock('@react-navigation/native', () => import('../play/testing/navigation'));
 import { act, cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react';
-import { renderWithProviders } from '../reports/testing/harness';
-import { patchReactNativeWeb } from '../reports/testing/rnWebPatches';
-import { fail, fakeClient, ok, testAuth } from '../reports/testing/auth';
-import { navigation, refocus } from '../play/testing/navigation';
-import { UnreadProvider } from '../messages/unread';
-import { CivakScreen } from './CivakScreen';
+import type { ComposerPost } from '../composer/api';
+import { hideDeleting, postDeleted, unhideDeleting } from '../composer/postDeleted';
+import { postShared } from '../composer/postSaved';
 import { TODAY_PATH, todayView } from '../daily/testing/today';
+import { navigation, refocus } from '../play/testing/navigation';
+import { patchReactNativeWeb } from '../reports/testing/rnWebPatches';
+import { fail, ok, testAuth } from '../reports/testing/auth';
+import { watchDialogs } from '../testing/dialogs';
+import { watchNotices } from '../testing/notices';
+import { onSnack, type Snack } from '../theme/snack';
+import { FIRST, FRIENDS, learn, openHome, post, rest, turnTo } from './testing/home';
 
 patchReactNativeWeb({ reduceMotion: true });
 const signedIn = testAuth.user;
 beforeEach(() => {
   navigation.navigate.mockReset();
-  // an adult unless a test says otherwise, whose wall opens on For you
-  testAuth.user = { ...signedIn, knownAdult: true };
+  // an adult unless a test says otherwise, whose Home is set in order for them
+  testAuth.user = { ...signedIn, id: 'me', knownAdult: true };
 });
 afterEach(() => {
   cleanup();
   testAuth.user = signedIn;
   localStorage.clear();
+  vi.useRealTimers();
   vi.restoreAllMocks();
 });
 
-/** One post on the wall, by the letter a test reads it as. */
-const post = (id: string) => ({
-  key: `library:${id}`,
-  targetType: 'library',
-  id,
-  kind: 'poem',
-  title: `Post ${id}`,
-  excerpt: 'Şev e…',
-  imageUrl: null,
-  images: [],
-  href: `/library/${id}`,
-  viewCount: 0,
-  at: '2026-10-19T10:00:00Z',
-  author: { id: 'u1', username: 'rojda', displayName: null, avatarUrl: null },
-  commentCount: 0,
-  engagement: { liked: false, likes: 0, reposted: false, reposts: 0, bookmarked: false, bookmarks: 0 },
-});
-
-/** The plain wall’s first page, as the screen asks for it for an adult, and for anyone not known to be one. */
-const FIRST = '/feed?section=all&sort=foryou&limit=8';
-const NEWEST = '/feed?section=all&sort=newest&limit=8';
-
-function open({
-  first = FIRST,
-  unread = 0,
-  items = [] as unknown[],
-  next = null as string | null,
-  olderFrom = null as number | null,
-  extra = {} as Record<string, ReturnType<typeof ok>>,
-  props = {} as React.ComponentProps<typeof CivakScreen>,
-} = {}) {
-  const client = fakeClient({
-    [`GET ${first}`]: ok({ items, next, olderFrom }),
-    ...extra,
-    'GET /chat/conversations': ok({ conversations: [] }),
-    'GET /me/groups/unread': ok({ unread: [] }),
-    'GET /friends/requests': ok({ requests: [] }),
-    'GET /me/notifications/unread-count': ok({ count: unread }),
-    'GET /me/social': ok({ unread: { gifts: 0 } }),
-    'GET /me/gifts/unseen': ok({ unseen: 0 }),
-  });
-  testAuth.client = client;
-  renderWithProviders(
-    <UnreadProvider>
-      <CivakScreen {...props} />
-    </UnreadProvider>,
-  );
-  return client;
+const gets = (client: ReturnType<typeof openHome>, path: string) => client.calls.filter((c) => c.method === 'GET' && c.path === path).length;
+/** Chooses `radio` in the sort and filter sheet and shows the posts. */
+async function narrowTo(radio: string | RegExp): Promise<void> {
+  fireEvent.click(await screen.findByRole('button', { name: 'Sort and filter' }));
+  fireEvent.click(screen.getByRole('radio', { name: radio }));
+  showPosts();
 }
+/** The sheet's own button: the arrow under today is named the same. */
+const showPosts = () => fireEvent.click(within(screen.getByTestId('feed-filter-sheet')).getByRole('button', { name: 'Show posts' }));
 
 describe('Home', () => {
-  /* Notifications are Activity on Messages: Home's corner keeps search alone. */
-  it('keeps search alone in its corner, with no bell', async () => {
-    open({ unread: 2 });
-    fireEvent.click(await screen.findByRole('button', { name: 'Search' }));
-    expect(navigation.navigate).toHaveBeenCalledWith('Search');
-    expect(screen.queryByRole('button', { name: /^Notifications/ })).toBeNull();
+  it('stands on what the reader just shared, in front of the others, until the posts are read again', async () => {
+    openHome([post('a'), post('b')]);
+    expect(await screen.findByText('Words a')).toBeTruthy();
+    const list = screen.getByTestId('civak-list') as HTMLElement & { scrollTo: (to: { y: number }) => void };
+    const scroll = vi.spyOn(list, 'scrollTo').mockImplementation(() => undefined);
+    const mine: ComposerPost = { id: 'mine', authorId: 'me', type: 'gotin', title: null, body: 'Silav ji min', status: 'published', media: [], meme: false, sourceCredit: null, updatedAt: '2026-12-24T10:00:00Z' };
+    act(() => postShared(mine));
+    expect(scroll).toHaveBeenLastCalledWith(expect.objectContaining({ y: 800 }));
+    turnTo(1);
+    const pages = screen.getAllByTestId('post-page').map((page) => page.textContent);
+    expect(pages[0]).toContain('Silav ji min');
+    expect(pages[1]).toContain('Words a');
+    act(() => postDeleted({ targetType: 'library', id: 'mine' }));
+    expect(screen.queryByText('Silav ji min')).toBeNull();
   });
 
-  /* Laid out as the website's Home: the page's name and line, the day's slim row, then the wall. */
-  it('leads with its name, then the day over the wall', async () => {
-    open({ extra: { [TODAY_PATH]: ok(todayView()), 'GET /me/quests': ok({ date: '2026-11-18', monthDone: 0, waiting: [], quests: [] }) } });
-    expect(screen.getByRole('heading', { name: 'Community' })).toBeTruthy();
+  it('opens on today, with the posts one tap or one swipe further', async () => {
+    openHome([post('a')], { [TODAY_PATH]: ok(todayView()), 'GET /me/quests': ok({ date: '2026-11-18', monthDone: 0, waiting: [], quests: [] }) });
+    const today = screen.getByTestId('today-page');
     // Nothing learned yet, ever: the day is only the first lesson's card.
-    const card = await screen.findByTestId('first-lesson');
-    expect(within(card).getByText('Your first Kurdish lesson')).toBeTruthy();
+    const card = await within(today).findByTestId('first-lesson');
     fireEvent.click(within(card).getByRole('button', { name: 'Start lesson' }));
     expect(navigation.navigate).toHaveBeenCalledWith('NextLesson');
+    expect(await screen.findByText('Words a')).toBeTruthy();
+    const list = screen.getByTestId('civak-list') as HTMLElement & { scrollTo: (to: { y: number }) => void };
+    const scroll = vi.spyOn(list, 'scrollTo').mockImplementation(() => undefined);
+    fireEvent.click(screen.getByTestId('today-page-posts'));
+    expect(scroll).toHaveBeenCalledWith(expect.objectContaining({ y: 800 }));
   });
 
-  /* The old Library and Memes pages are Home's two halves now: a link or the menu opens the wall on one. */
-  it('opens on the half of the wall a link or the menu asks for, once', async () => {
-    const shown = vi.fn();
-    const client = open({
-      extra: { 'GET /feed?section=gotin&kind=cirok&sort=foryou&limit=8': ok({ items: [post('s1')] }) },
-      props: { section: 'gotin', kind: 'cirok', onFilterShown: shown },
-    });
-    expect(await screen.findByText('Post s1')).toBeTruthy();
-    expect(shown).toHaveBeenCalledTimes(1);
-    expect(screen.getByRole('button', { name: /Writing · Story/ })).toBeTruthy();
-    expect(client.calls.filter((c) => c.path.startsWith('/feed?section=gotin&kind=cirok'))).toHaveLength(1);
-  });
-
-  it('starts writing from the “What’s new?” row, and opens every way to post from the “+” at the top', async () => {
-    open();
-    await screen.findByTestId('civak-list');
-    fireEvent.click(screen.getByTestId('whats-new'));
-    expect(navigation.navigate).toHaveBeenCalledWith('Compose', { start: 'write', prompt: 'whatsNew.p1' });
+  it('opens every way to post from the “+”, and search from its corner', async () => {
+    openHome([post('a')]);
+    fireEvent.click(screen.getByRole('button', { name: 'Search' }));
+    expect(navigation.navigate).toHaveBeenCalledWith('Search');
     fireEvent.click(screen.getByTestId('home-plus'));
     const ways = within(await screen.findByTestId('post-chooser'));
     expect(ways.getByRole('button', { name: 'Choose photos' })).toBeTruthy();
   });
 
-  /* A new reader's wall is empty because they follow nobody and have written nothing: it offers both, finding people first. */
-  it('greets a new reader with two next steps: find people, or write something', async () => {
-    open({ items: [] });
-    expect(await screen.findByText('Welcome to Hevalo')).toBeTruthy();
-    fireEvent.click(screen.getByRole('button', { name: 'Find people to learn with' }));
-    expect(navigation.navigate).toHaveBeenCalledWith('Search');
-    fireEvent.click(screen.getByRole('button', { name: 'Write your first post' }));
-    fireEvent.click(within(await screen.findByTestId('post-chooser')).getByRole('button', { name: 'Choose photos' }));
-    await waitFor(() => expect(navigation.navigate).toHaveBeenCalledWith('Compose', { pickPictures: true }));
+  it('shows friends’ posts from the header, and says so when they have nothing new', async () => {
+    const client = openHome([post('a')], { [`GET ${FRIENDS}`]: ok({ pages: [rest('seen')], next: null }) });
+    expect(await screen.findByText('Words a')).toBeTruthy();
+    expect(screen.getByRole('tab', { name: 'For you' }).getAttribute('aria-selected')).toBe('true');
+    fireEvent.click(screen.getByRole('tab', { name: 'Friends' }));
+    expect(await screen.findByText('Nothing new from your friends yet')).toBeTruthy();
+    expect(screen.queryByText('Words a')).toBeNull();
+    expect(gets(client, FRIENDS)).toBe(1);
   });
 
-  it('narrows the wall from the sort and filter sheet, only on Show posts, and goes back to everything from the ✕', async () => {
-    const client = open({ items: [post('a')], extra: { 'GET /feed?section=dimen&kind=mim&sort=foryou&limit=8': ok({ items: [post('m1')] }) } });
-    // No row of choices on the wall itself: one quiet chip over the first post opens them.
-    expect(screen.queryByRole('button', { name: 'Writing' })).toBeNull();
+  it('hides the header on the way on, and brings it back on the way back', async () => {
+    openHome(['a', 'b', 'c', 'd'].map((id) => post(id)));
+    await screen.findByText('Words a');
+    const hidden = () => screen.getByTestId('home-header').style.opacity === '0';
+    expect(hidden()).toBe(false);
+    act(() => turnTo(1));
+    act(() => turnTo(2));
+    expect(hidden()).toBe(true);
+    act(() => turnTo(1));
+    expect(hidden()).toBe(false);
+  });
+
+  it('opens on the half of the wall a link or the menu asks for, once', async () => {
+    const shown = vi.fn();
+    const path = '/home?scope=all&section=gotin&kind=cirok';
+    const client = openHome([], { [`GET ${path}`]: ok({ pages: [post('s1')], next: null }) }, { props: { section: 'gotin', kind: 'cirok', onFilterShown: shown } });
+    expect(await screen.findByText('Words s1')).toBeTruthy();
+    expect(shown).toHaveBeenCalledTimes(1);
+    expect(screen.getByTestId('home-narrowed').textContent).toContain('Writing · Story');
+    expect(gets(client, path)).toBe(1);
+  });
+
+  it('narrows to one kind only on Show posts, names it in the header, and goes back to everything from there', async () => {
+    const path = '/home?scope=all&section=dimen&kind=mim';
+    const client = openHome([post('a')], { [`GET ${path}`]: ok({ pages: [post('m1')], next: null }) });
     fireEvent.click(await screen.findByRole('button', { name: 'Sort and filter' }));
-    const show = screen.getByRole('radiogroup', { name: 'Show' });
-    expect(show.querySelector('[aria-checked="true"]')?.textContent).toBe('Everything');
     fireEvent.click(screen.getByRole('radio', { name: 'Meme' }));
     // A choice is a draft until it is shown: nothing is asked for yet.
-    expect(client.calls.some((c) => c.path.includes('kind=mim'))).toBe(false);
-    fireEvent.click(screen.getByRole('button', { name: 'Show posts' }));
-    await waitFor(() => expect(client.calls.some((c) => c.path === '/feed?section=dimen&kind=mim&sort=foryou&limit=8')).toBe(true));
-    // A chip under the faces says what is shown, in place of the way in.
-    expect(screen.queryByRole('button', { name: 'Sort and filter' })).toBeNull();
-    expect(screen.getByRole('button', { name: 'Pictures · Meme' })).toBeTruthy();
-    fireEvent.click(screen.getByRole('button', { name: 'Show everything' }));
-    await waitFor(() => expect(screen.getByRole('button', { name: 'Sort and filter' })).toBeTruthy());
-    expect(screen.queryByText('Pictures · Meme')).toBeNull();
+    expect(gets(client, path)).toBe(0);
+    showPosts();
+    expect(await screen.findByText('Words m1')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Pictures · Meme. Show everything' }));
+    expect(await screen.findByText('Words a')).toBeTruthy();
+    expect(screen.getByRole('tab', { name: 'For you' })).toBeTruthy();
   });
 
-  it('sorts by the most popular this week, says so in a chip, and goes back to For you from its ✕', async () => {
-    const client = open({ items: [post('a')], extra: { 'GET /feed?section=all&sort=popular&period=week&limit=8': ok({ items: [post('b')] }) } });
+  it('sorts by the most popular this week, and names the order in the header', async () => {
+    openHome([post('a')], { 'GET /home?scope=all&section=all&sort=popular&period=week': ok({ pages: [post('b')], next: null }) });
     fireEvent.click(await screen.findByRole('button', { name: 'Sort and filter' }));
     // A range is only offered for an order that ranks.
     expect(screen.queryByRole('radiogroup', { name: 'From' })).toBeNull();
     fireEvent.click(screen.getByRole('radio', { name: 'Most popular, Hearts, reposts and comments' }));
     fireEvent.click(screen.getByRole('radio', { name: 'This week' }));
-    fireEvent.click(screen.getByRole('button', { name: 'Show posts' }));
-    expect(await screen.findByText('Post b')).toBeTruthy();
-    expect(client.calls.some((c) => c.path === '/feed?section=all&sort=popular&period=week&limit=8')).toBe(true);
-    expect(screen.getByRole('button', { name: 'Most popular · This week' })).toBeTruthy();
-    fireEvent.click(screen.getByRole('button', { name: 'Back to For you' }));
-    expect(await screen.findByText('Post a')).toBeTruthy();
-    expect(screen.queryByText('Most popular · This week')).toBeNull();
+    showPosts();
+    expect(await screen.findByText('Words b')).toBeTruthy();
+    expect(screen.getByTestId('home-narrowed').textContent).toBe('Most popular · This week');
   });
 
-  /* Returning to Home (from a post, a profile or another tab) keeps the posts, and the reload is quiet. */
-  it('keeps the posts on the screen when it is come back to, and brings them up to date quietly', async () => {
-    const liked = { ...post('a'), engagement: { ...post('a').engagement, liked: true, likes: 3 } };
-    let reads = 0;
-    const client = open({
-      extra: {
-        // The first read, then what a later one finds: a like on the post shown, and a post that is new.
-        [`GET ${FIRST}`]: (() => ok({ items: reads++ === 0 ? [post('a')] : [post('n'), liked] })) as never,
-      },
-    });
-    expect(await screen.findByText('Post a')).toBeTruthy();
-    act(() => refocus());
-    // No skeleton, and the post never leaves the screen while the wall is asked for again.
-    expect(screen.queryByTestId('skeleton')).toBeNull();
-    expect(screen.getByText('Post a')).toBeTruthy();
-    await waitFor(() => expect(client.calls.filter((c) => c.path === FIRST)).toHaveLength(2));
-    // The wall was at its top, so the new post is on it, and the shown one has its new count.
-    expect(await screen.findByText('Post n')).toBeTruthy();
-    expect(screen.getByRole('button', { name: 'Unlike (3)' })).toBeTruthy();
-  });
-
-  it('offers new posts that came while the wall was read further down, and goes up to them on a tap', async () => {
-    const page = Array.from({ length: 8 }, (_, i) => post(`p${i}`));
-    let reads = 0;
-    open({
-      extra: {
-        // A full page each time, the second with a post that is new.
-        [`GET ${FIRST}`]: (() => ok({ items: reads++ === 0 ? page : [post('n'), ...page.slice(0, 7)], next: 'more' })) as never,
-      },
-    });
-    expect(await screen.findByText('Post p0')).toBeTruthy();
-    const list = screen.getByTestId('civak-list');
-    list.scrollTop = 900;
-    fireEvent.scroll(list);
-    act(() => refocus());
-    // Not slipped in above what is being read: a pill says it is there.
-    const pill = await screen.findByRole('button', { name: 'New posts' });
-    expect(screen.queryByText('Post n')).toBeNull();
-    fireEvent.click(pill);
-    expect(await screen.findByText('Post n')).toBeTruthy();
-    await waitFor(() => expect(screen.queryByRole('button', { name: 'New posts' })).toBeNull());
-  });
-
-  it('says nothing when a quiet read fails: what was shown stays', async () => {
-    let reads = 0;
-    open({
-      extra: {
-        [`GET ${FIRST}`]: (() => (reads++ === 0 ? ok({ items: [post('a')] }) : fail({ kind: 'network', message: 'offline' }))) as never,
-      },
-    });
-    expect(await screen.findByText('Post a')).toBeTruthy();
-    act(() => refocus());
-    await waitFor(() => expect(reads).toBe(2));
-    expect(screen.getByText('Post a')).toBeTruthy();
-    expect(screen.queryByRole('button', { name: 'Try again' })).toBeNull();
-  });
-
-  it('goes back to its skeleton only for another way of reading the wall', async () => {
-    let answer: (() => void) | null = null;
-    open({
-      items: [post('a')],
-      extra: {
-        'GET /feed?section=dimen&kind=mim&sort=foryou&limit=8': (() => new Promise((resolve) => (answer = () => resolve(ok({ items: [post('m1')] }))))) as never,
-      },
-    });
-    expect(await screen.findByText('Post a')).toBeTruthy();
-    fireEvent.click(screen.getByRole('button', { name: 'Sort and filter' }));
-    fireEvent.click(screen.getByRole('radio', { name: 'Meme' }));
-    fireEvent.click(screen.getByRole('button', { name: 'Show posts' }));
-    // The posts of the wall before say nothing about this one: grey until it answers.
-    await waitFor(() => expect(screen.queryByText('Post a')).toBeNull());
-    expect(screen.getAllByTestId('skeleton').length).toBeGreaterThan(0);
-    await act(async () => answer?.());
-    expect(await screen.findByText('Post m1')).toBeTruthy();
-  });
-
-  it('leaves the wall as it was when the sheet is closed another way, and Reset puts the choices back', async () => {
-    const client = open({ items: [post('a')] });
+  it('leaves Home as it was when the sheet is closed another way, and Reset puts the choices back', async () => {
+    const client = openHome([post('a')]);
     fireEvent.click(await screen.findByRole('button', { name: 'Sort and filter' }));
     const disabled = () => screen.getByRole('button', { name: 'Reset' }).getAttribute('aria-disabled') === 'true';
     expect(disabled()).toBe(true);
     fireEvent.click(screen.getByRole('radio', { name: 'Oldest' }));
     expect(disabled()).toBe(false);
     fireEvent.click(screen.getByRole('button', { name: 'Reset' }));
-    expect(screen.getByRole('radiogroup', { name: 'Sort by' }).querySelector('[aria-checked="true"]')?.textContent).toContain('For you');
+    const order = () => screen.getByRole('radiogroup', { name: 'Sort by' }).querySelector('[aria-checked="true"]')?.textContent;
+    expect(order()).toContain('For you');
     fireEvent.click(screen.getByRole('radio', { name: 'Oldest' }));
     fireEvent.click(within(screen.getByTestId('feed-filter-sheet')).getByRole('button', { name: 'Close' }));
-    // Closed without Show posts: the wall was not reloaded, and reopening the sheet starts from it.
     expect(client.calls.some((c) => c.path.includes('sort=oldest'))).toBe(false);
-    expect(screen.getByRole('button', { name: 'Sort and filter' })).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'Sort and filter' }));
-    await waitFor(() =>
-      expect(screen.getByRole('radiogroup', { name: 'Sort by' }).querySelector('[aria-checked="true"]')?.textContent).toContain('For you'),
-    );
+    await waitFor(() => expect(order()).toContain('For you'));
   });
-});
 
-describe('the wall’s far end', () => {
-  /** Scrolls the wall to its bottom, as a thumb would, so it asks for the next page. */
-  function toBottom(): void {
-    const list = screen.getByTestId('civak-list');
-    Object.defineProperty(list, 'scrollHeight', { configurable: true, value: 4000 });
-    Object.defineProperty(list, 'clientHeight', { configurable: true, value: 800 });
-    Object.defineProperty(list, 'offsetHeight', { configurable: true, value: 800 });
-    list.scrollTop = 3200;
-    fireEvent.scroll(list);
-  }
-
-  it('says when the next page did not come, and brings it on Try again', async () => {
-    const page = Array.from({ length: 8 }, (_, i) => post(`p${i}`));
+  it('says calmly when the posts cannot be read, and reads them on Try again', async () => {
     let tries = 0;
-    const client = open({
-      items: page,
-      next: 'p8',
-      extra: {
-        'GET /feed?section=all&sort=foryou&limit=10&cursor=p8': (() =>
-          tries++ === 0 ? fail({ kind: 'network', message: 'offline' }) : ok({ items: [post('last')], next: null })) as never,
-      },
-    });
-    await screen.findByText('Post p0');
-    // A finger keeps scrolling until the list has drawn its end.
-    await waitFor(() => {
-      toBottom();
-      expect(screen.getByText('Couldn’t load more.')).toBeTruthy();
-    });
-    // Not asked for again by itself as the list settles.
-    toBottom();
-    expect(client.calls.filter((c) => c.path.endsWith('cursor=p8'))).toHaveLength(1);
-    await act(async () => {
-      fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
-    });
-    expect(await screen.findByText('Post last')).toBeTruthy();
-    expect(screen.queryByText('Couldn’t load more.')).toBeNull();
-    // The server said that was the end of the wall, and it says so.
-    expect(screen.getByText('You’re all caught up.')).toBeTruthy();
+    openHome(null, { [`GET ${FIRST}`]: () => (tries++ === 0 ? fail({ kind: 'network', message: 'offline' }) : ok({ pages: [post('a')], next: null })) });
+    fireEvent.click(await screen.findByRole('button', { name: 'Try again' }));
+    expect(await screen.findByText('Words a')).toBeTruthy();
+  });
+
+  it('offers a way back to everything when nothing of a kind is there', async () => {
+    openHome([post('a')], { 'GET /home?scope=all&section=dimen&kind=mim': ok({ pages: [], next: null }) });
+    await narrowTo('Meme');
+    expect(await screen.findByText('Nothing here yet.')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Show everything' }));
+    expect(await screen.findByText('Words a')).toBeTruthy();
   });
 });
 
-describe('For you', () => {
-  it('opens on For you, and offers the other orders in the sheet', async () => {
-    const client = open({ items: [post('a')] });
-    expect(await screen.findByText('Post a')).toBeTruthy();
-    expect(client.calls.some((c) => c.path === FIRST)).toBe(true);
-    fireEvent.click(screen.getByRole('button', { name: 'Sort and filter' }));
-    const sortBy = screen.getByRole('radiogroup', { name: 'Sort by' });
-    expect(sortBy.querySelector('[aria-checked="true"]')?.textContent).toContain('For you');
-    expect(within(sortBy).getByRole('radio', { name: 'For you, Recent posts, lifted by hearts, comments and friends' })).toBeTruthy();
-    // For you looks back over the last days on its own, so there is no range to choose.
-    expect(screen.queryByRole('radiogroup', { name: 'From' })).toBeNull();
+describe('Home’s pages', () => {
+  it('sets a page from Hevalo between the posts: a proverb opens its own page, a riddle answers behind a tap', async () => {
+    const proverb = learn({ type: 'proverb', slug: 'p1', dialect: 'kmr', text: 'Av bi av dibe', translations: { en: { translation: 'Water becomes water', meaning: 'Small things add up' } } });
+    const riddle = learn({ type: 'riddle', slug: 'r1', dialect: 'kmr', question: 'Ew çi ye?', answer: 'Hingiv', translations: { en: { question: 'What is it?', answer: 'Honey' } } });
+    const client = openHome([proverb, riddle], { 'POST /riddles/r1/reveal': ok({ answer: {} }) });
+    expect(await screen.findByText('Water becomes water')).toBeTruthy();
+    fireEvent.click(screen.getByTestId('learn-page-open'));
+    expect(navigation.navigate).toHaveBeenCalledWith('Proverb', { slug: 'p1' });
+    act(() => turnTo(2));
+    expect(await screen.findByText('What is it?')).toBeTruthy();
+    expect(screen.queryByText('Honey')).toBeNull();
+    fireEvent.click(screen.getByTestId('learn-page-answer'));
+    expect(screen.getByText('Hingiv')).toBeTruthy();
+    expect(screen.getByText('Honey')).toBeTruthy();
+    // Asked for here as on its own page, so it can no longer be guessed for XP there.
+    expect(client.calls.some((c) => c.method === 'POST' && c.path === '/riddles/r1/reveal')).toBe(true);
   });
 
-  it('draws the caught-up line once, above the first older post', async () => {
-    testAuth.user = { ...testAuth.user, knownAdult: true };
-    open({ items: [post('a'), post('b'), post('c')], olderFrom: 2 });
-    expect(await screen.findByText('Post c')).toBeTruthy();
-    const lines = screen.getAllByTestId('feed-caught-up');
-    expect(lines).toHaveLength(1);
-    expect(within(lines[0]!).getByText('You’re all caught up')).toBeTruthy();
-    expect(within(lines[0]!).getByText('You’ve seen the latest posts. Older ones follow below.')).toBeTruthy();
-    // It comes after the last recent post and before the first older one.
-    const order = (text: string) => screen.getByText(text);
-    expect(order('Post b').compareDocumentPosition(lines[0]!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-    expect(lines[0]!.compareDocumentPosition(order('Post c')) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-  });
-
-  it('offers an adult who has not learned today the lesson there', async () => {
-    testAuth.user = { ...testAuth.user, knownAdult: true };
-    open({ items: [post('a'), post('b'), post('c')], olderFrom: 2, extra: { [TODAY_PATH]: ok(todayView()) } });
-    const line = await screen.findByTestId('feed-caught-up');
-    await waitFor(() => expect(within(line).getByText('Older posts follow below. Today’s lesson is still waiting.')).toBeTruthy());
-    fireEvent.click(within(line).getByRole('button', { name: 'Continue' }));
+  it('ends with a rest, where a grown-up who has not learned today is offered the lesson', async () => {
+    openHome([post('a'), rest('seen')], { [TODAY_PATH]: ok(todayView({ streak: { daysLearned: 3 } })) });
+    await screen.findByText('Words a');
+    act(() => turnTo(1));
+    const end = await screen.findByTestId('rest-page-seen');
+    expect(within(end).getByText('You’re all caught up')).toBeTruthy();
+    fireEvent.click(await within(end).findByTestId('rest-page-lesson'));
     expect(navigation.navigate).toHaveBeenCalledWith('NextLesson');
-    expect(screen.getByText('Post c')).toBeTruthy();
   });
 
-  it('opens newest first for anyone not known to be an adult, with For you theirs to choose', async () => {
+  it('only wishes a younger reader a break there, with nothing to press', async () => {
     testAuth.user = { ...signedIn, knownAdult: false };
-    const client = open({ first: NEWEST, items: [post('a')], extra: { [`GET ${FIRST}`]: ok({ items: [post('f')] }) } });
-    expect(await screen.findByText('Post a')).toBeTruthy();
-    expect(client.calls.some((c) => c.path === FIRST)).toBe(false);
+    openHome([post('a'), rest('seen')], { [TODAY_PATH]: ok(todayView({ streak: { daysLearned: 3 } })) });
+    await screen.findByText('Words a');
+    act(() => turnTo(1));
+    const end = await screen.findByTestId('rest-page-seen');
+    expect(within(end).getByText('That’s everything new. Time for a break.')).toBeTruthy();
+    expect(within(end).queryByRole('button')).toBeNull();
+  });
+
+  it('tells which posts stood still on the screen, once each, as Home is left', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    const client = openHome([post('a'), post('b'), post('c')]);
+    await screen.findByText('Words a');
+    act(() => turnTo(1));
+    act(() => void vi.advanceTimersByTime(1200));
+    // Only passed on the way to the third.
+    act(() => turnTo(2));
+    act(() => void vi.advanceTimersByTime(200));
+    act(() => turnTo(3));
+    act(() => void vi.advanceTimersByTime(1200));
+    act(() => turnTo(1));
+    act(() => void vi.advanceTimersByTime(1200));
+    const told = () => client.calls.filter((c) => c.path === '/home/seen').map((c) => c.body);
+    expect(told()).toEqual([]);
+    act(() => refocus());
+    expect(told()).toEqual([{ posts: ['library:a', 'library:c'] }]);
+  });
+
+  it('asks for the next pages before the last is reached, and never shows a post twice', async () => {
+    const client = openHome(
+      ['a', 'b', 'c', 'd', 'e', 'f'].map((id) => post(id)),
+      { [`GET ${FIRST}&cursor=n1`]: ok({ pages: [post('f'), post('g'), rest('seen')], next: null }) },
+      { next: 'n1' },
+    );
+    await screen.findByText('Words a');
+    act(() => turnTo(1));
+    await waitFor(() => expect(gets(client, `${FIRST}&cursor=n1`)).toBe(1));
+    act(() => turnTo(6));
+    act(() => turnTo(7));
+    expect(await screen.findByText('Words g')).toBeTruthy();
+    expect(screen.getAllByText('Words f')).toHaveLength(1);
+  });
+
+  it('says when the next pages did not come, and brings them on Try again', async () => {
+    let tries = 0;
+    const client = openHome([post('a'), post('b')], { [`GET ${FIRST}&cursor=n1`]: () => (tries++ === 0 ? fail({ kind: 'network', message: 'offline' }) : ok({ pages: [post('c')], next: null })) }, { next: 'n1' });
+    await screen.findByText('Words a');
+    act(() => turnTo(2));
+    expect(await screen.findByText('Couldn’t load more.')).toBeTruthy();
+    // Not asked for again by itself as the pages settle.
+    act(() => turnTo(1));
+    expect(gets(client, `${FIRST}&cursor=n1`)).toBe(1);
+    fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
+    await waitFor(() => expect(gets(client, `${FIRST}&cursor=n1`)).toBe(2));
+    act(() => turnTo(3));
+    expect(await screen.findByText('Words c')).toBeTruthy();
+  });
+
+  it('goes on with what is new when the server no longer knows where these pages stood', async () => {
+    let first = 0;
+    openHome(null, {
+      [`GET ${FIRST}`]: () => ok(first++ === 0 ? { pages: [post('a'), post('b')], next: 'old' } : { pages: [post('b'), post('c')], next: null }),
+      [`GET ${FIRST}&cursor=old`]: fail({ status: 400, code: 'BAD_CURSOR' }),
+    });
+    await screen.findByText('Words a');
+    act(() => turnTo(2));
+    await waitFor(() => expect(first).toBe(2));
+    act(() => turnTo(3));
+    expect(await screen.findByText('Words c')).toBeTruthy();
+    expect(screen.queryByText('Couldn’t load more.')).toBeNull();
+  });
+
+  it('keeps its pages when it is come back to, and offers newer ones after a while', async () => {
+    let reads = 0;
+    openHome(null, { [`GET ${FIRST}`]: () => ok({ pages: [reads++ === 0 ? post('a') : post('n')], next: null }) });
+    expect(await screen.findByText('Words a')).toBeTruthy();
+    act(() => refocus());
+    expect(reads).toBe(1);
+    const now = Date.now();
+    vi.spyOn(Date, 'now').mockReturnValue(now + 11 * 60_000);
+    act(() => refocus());
+    // Not slipped in under the reader: a pill says they are there.
+    fireEvent.click(await screen.findByRole('button', { name: 'New posts' }));
+    expect(await screen.findByText('Words n')).toBeTruthy();
+    expect(screen.queryByText('Words a')).toBeNull();
+    await waitFor(() => expect(screen.queryByRole('button', { name: 'New posts' })).toBeNull());
+  });
+});
+
+describe('a post that leaves Home', () => {
+  const azad = { id: 'u-azad', username: 'azad', displayName: null, avatarUrl: null };
+
+  it('goes at once when it is deleted, and waits out of sight while the delete is on its way', async () => {
+    openHome([post('a'), post('b')]);
+    expect(await screen.findByText('Words a')).toBeTruthy();
+    act(() => hideDeleting({ targetType: 'library', id: 'a' }));
+    expect(screen.queryByText('Words a')).toBeNull();
+    act(() => unhideDeleting({ targetType: 'library', id: 'a' }));
+    expect(screen.getByText('Words a')).toBeTruthy();
+    act(() => postDeleted({ targetType: 'library', id: 'a' }));
+    expect(screen.queryByText('Words a')).toBeNull();
+    expect(screen.getByText('Words b')).toBeTruthy();
+  });
+
+  it('goes on Not interested, and with its author on Mute, each with Undo', async () => {
+    const client = openHome([post('a', { author: azad })], {
+      'POST /posts/library/a/not-interested': ok({ ok: true }),
+      'PUT /me/mutes/u-azad': ok({ ok: true }),
+      'DELETE /me/mutes/u-azad': ok({ ok: true }),
+    });
+    const snacks: Snack[] = [];
+    const stop = onSnack((snack) => snacks.push(snack));
+    const dialogs = watchDialogs();
+    await screen.findByText('Words a');
+    fireEvent.click(screen.getByTestId('page-menu'));
+    expect(dialogs.choices(0)).toEqual(['Copy link', 'Share…', 'Not interested', 'View profile', 'Mute azad', 'Report', 'Block azad', 'Cancel']);
+    dialogs.press(0, 'Not interested');
+    expect(screen.queryByText('Words a')).toBeNull();
+    await waitFor(() => expect(snacks.at(-1)?.text).toBe('Post hidden. You’ll see fewer like it.'));
+    act(() => snacks.at(-1)!.action!.onPress());
+    expect(await screen.findByText('Words a')).toBeTruthy();
+    fireEvent.click(screen.getByTestId('page-menu'));
+    dialogs.press(1, 'Mute azad');
+    expect(screen.queryByText('Words a')).toBeNull();
+    await waitFor(() => expect(snacks.at(-1)?.text).toBe('Muted azad. Their posts won’t show on your wall.'));
+    act(() => snacks.at(-1)!.action!.onPress());
+    expect(await screen.findByText('Words a')).toBeTruthy();
+    await waitFor(() =>
+      expect(client.calls.filter((c) => c.method !== 'GET').map((c) => [`${c.method} ${c.path}`, c.body])).toEqual([
+        ['POST /posts/library/a/not-interested', { on: true }],
+        ['POST /posts/library/a/not-interested', { on: false }],
+        ['PUT /me/mutes/u-azad', {}],
+        ['DELETE /me/mutes/u-azad', undefined],
+      ]),
+    );
+    stop();
+  });
+
+  it('comes back with the reason when the server refuses the mute', async () => {
+    openHome([post('a', { author: azad })], { 'PUT /me/mutes/u-azad': fail({ status: 409, code: 'LIMIT_REACHED', details: { limit: 'mutes', max: 5000 } }) });
+    const said = watchNotices();
+    const dialogs = watchDialogs();
+    await screen.findByText('Words a');
+    fireEvent.click(screen.getByTestId('page-menu'));
+    dialogs.press(0, 'Mute azad');
+    expect(await screen.findByText('Words a')).toBeTruthy();
+    await waitFor(() => expect(said).toHaveBeenCalledWith(expect.stringMatching(/^You’ve muted 5000 accounts, the most you can\./)));
+  });
+});
+
+describe('a younger reader, and a country’s rule', () => {
+  const ALL = ['chat', 'letters', 'posts', 'games', 'friends'] as const;
+
+  it('names the newest first for anyone not known to be an adult, and never offers For you', async () => {
+    testAuth.user = { ...signedIn, knownAdult: false };
+    const client = openHome([post('a')]);
+    expect(await screen.findByText('Words a')).toBeTruthy();
+    expect(gets(client, FIRST)).toBe(1);
+    expect(screen.getByRole('tab', { name: 'Newest' })).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'Sort and filter' }));
     const sortBy = screen.getByRole('radiogroup', { name: 'Sort by' });
     expect(sortBy.querySelector('[aria-checked="true"]')?.textContent).toContain('Newest');
-    fireEvent.click(within(sortBy).getByRole('radio', { name: /^For you/ }));
-    fireEvent.click(screen.getByRole('button', { name: 'Show posts' }));
-    expect(await screen.findByText('Post f')).toBeTruthy();
-    fireEvent.click(screen.getByRole('button', { name: 'Back to Newest' }));
-    expect(await screen.findByText('Post a')).toBeTruthy();
-    expect(screen.queryByRole('button', { name: 'Back to Newest' })).toBeNull();
+    expect(within(sortBy).queryByRole('radio', { name: /^For you/ })).toBeNull();
   });
-
-  it('stops a young learner’s wall there, with the older posts one press away', async () => {
-    testAuth.user = { ...signedIn, knownAdult: false };
-    open({ first: NEWEST, items: [post('a'), post('b'), post('c')], olderFrom: 2 });
-    const line = await screen.findByTestId('feed-caught-up');
-    expect(within(line).getByText('That’s everything new. Time for a break.')).toBeTruthy();
-    expect(screen.queryByText('Post c')).toBeNull();
-    fireEvent.click(within(line).getByRole('button', { name: 'Show older posts' }));
-    expect(await screen.findByText('Post c')).toBeTruthy();
-    // The line stays where the new posts end, now with nothing to press.
-    const lines = screen.getAllByTestId('feed-caught-up');
-    expect(lines).toHaveLength(1);
-    expect(within(lines[0]!).queryByRole('button')).toBeNull();
-  });
-
-  it('draws no line when nothing recent was ranked, or in another order', async () => {
-    open({ items: [post('a'), post('b')], olderFrom: 0 });
-    expect(await screen.findByText('Post b')).toBeTruthy();
-    expect(screen.queryByTestId('feed-caught-up')).toBeNull();
-  });
-});
-
-
-describe('a country’s rule on the wall', () => {
-  const ALL = ['chat', 'letters', 'posts', 'games', 'friends'] as const;
 
   it('shows no posts where the wall is closed at this age, and asks for none', async () => {
     const social = { country: 'TR', subdivision: null, opensAt: 15, closes: [...ALL], parentOpens: false, feedEnds: false };
     testAuth.user = { ...signedIn, knownAdult: false, here: { country: 'TR', subdivision: null, signupAge: 13, childProfileUntil: 13, social } };
-    const client = open({ first: NEWEST, items: [post('a')] });
+    const client = openHome([post('a')]);
     const wall = await screen.findByTestId('here-wall-posts');
     expect(within(wall).getByText('Where you are, this part of Hevalo opens at 15.')).toBeTruthy();
-    expect(screen.queryByText('Post a')).toBeNull();
-    expect(client.calls.some((c) => c.path.startsWith('/feed'))).toBe(false);
+    expect(screen.queryByText('Words a')).toBeNull();
+    expect(screen.queryByRole('tab')).toBeNull();
+    expect(client.calls.some((c) => c.path.startsWith('/home'))).toBe(false);
   });
 
-  it('keeps the wall newest first with an end where the law asks for one, and offers no other order', async () => {
+  it('keeps to the newest where the law asks for an end, and offers no other order', async () => {
     const social = { country: 'AU', subdivision: null, opensAt: 16, closes: ['letters' as const], parentOpens: false, feedEnds: true };
     testAuth.user = { ...signedIn, knownAdult: false, here: { country: 'AU', subdivision: null, signupAge: 13, childProfileUntil: 13, social } };
-    const client = open({ first: NEWEST, items: [post('a'), post('b')] });
-    expect(await screen.findByText('Post b')).toBeTruthy();
-    expect(client.calls.some((c) => c.path === FIRST)).toBe(false);
-    // The wall ends where its days do, with nothing older behind a press.
-    const line = screen.getByTestId('feed-caught-up');
-    expect(within(line).queryByRole('button')).toBeNull();
+    openHome([post('a'), rest('seen')]);
+    await screen.findByText('Words a');
     fireEvent.click(screen.getByRole('button', { name: 'Sort and filter' }));
     expect(screen.queryByRole('radiogroup', { name: 'Sort by' })).toBeNull();
-    expect(screen.queryByRole('radiogroup', { name: 'From' })).toBeNull();
     expect(screen.getByRole('radiogroup', { name: 'Show' })).toBeTruthy();
   });
 });

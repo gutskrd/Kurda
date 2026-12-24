@@ -12,7 +12,7 @@ vi.mock('@react-native-community/netinfo', () => import('../reports/testing/neti
 vi.mock('../auth/AuthContext', () => import('../reports/testing/auth'));
 vi.mock('@react-navigation/native', () => import('../play/testing/navigation'));
 /** The camera as this page sees it: what it was given last, whose `onShots` a test calls with the photos. */
-const camera = vi.hoisted(() => ({ now: null as null | { done?: boolean; way: string; swapped: boolean; onSwapped: (swapped: boolean) => void; onCorner: (corner: string) => void; onShots: (view: unknown, face: unknown) => void } }));
+const camera = vi.hoisted(() => ({ now: null as null | { done?: boolean; way: string; swapped: boolean; onSwapped: (swapped: boolean) => void; onCorner: (corner: string) => void; onWay: (way: string) => void; onClose: () => void; onShots: (view: unknown, face: unknown) => void } }));
 vi.mock('./RojCamera', () => ({
   RojCamera: (props: NonNullable<typeof camera.now>) => {
     camera.now = props;
@@ -125,12 +125,64 @@ describe('making a day', () => {
     testAuth.user = adult;
   });
 
+  it('shares words written on the other side of a photo, large first when they were made so', async () => {
+    open();
+    await settle();
+    act(() => camera.now!.onShots(VIEW, null));
+    fireEvent.click(screen.getByTestId('roj-tool-page'));
+    // The writer has the whole screen, so the way to share is away meanwhile.
+    expect(screen.queryByTestId('roj-make-share')).toBeNull();
+    fireEvent.change(screen.getByTestId('roj-page-field'), { target: { value: 'Roj baş' } });
+    fireEvent.click(screen.getByTestId('roj-page-done'));
+    fireEvent.click(screen.getByTestId('roj-swap'));
+    fireEvent.click(screen.getByTestId('roj-make-share'));
+    expect(sent.run.mock.calls[0]![1]).toMatchObject({ kind: 'photo', view: VIEW, face: null, page: { text: 'Roj baş', font: 'clean', first: true } });
+  });
+
+  it('puts a photo beside words written first, which stay the large side', async () => {
+    open({ start: 'words' });
+    await settle();
+    fireEvent.change(screen.getByTestId('roj-writing-field'), { target: { value: 'Roj baş' } });
+    fireEvent.click(screen.getByTestId('roj-writing-done'));
+    fireEvent.click(screen.getByTestId('roj-ground-tea'));
+    fireEvent.click(screen.getByRole('button', { name: 'Photo' }));
+    expect(camera.now!.way).toBe('photo');
+    // Thinking better of it gives the words back as they lay.
+    act(() => camera.now!.onWay('words'));
+    expect(screen.getAllByText('Roj baş')).toHaveLength(1);
+    expect(screen.queryByTestId('roj-swap')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Photo' }));
+    act(() => camera.now!.onShots(VIEW, null));
+    expect(screen.getByRole('button', { name: 'Words: Roj baş' })).toBeTruthy();
+    fireEvent.click(screen.getByTestId('roj-make-share'));
+    expect(sent.run.mock.calls[0]![1]).toMatchObject({ kind: 'photo', view: VIEW, things: [], page: { text: 'Roj baş', ground: 'tea', font: 'clean', first: true } });
+  });
+
+  it('asks before it throws away words that wait for their photo', async () => {
+    const onExit = open({ start: 'words' });
+    await settle();
+    fireEvent.change(screen.getByTestId('roj-writing-field'), { target: { value: 'Roj baş' } });
+    fireEvent.click(screen.getByTestId('roj-writing-done'));
+    fireEvent.click(screen.getByRole('button', { name: 'Photo' }));
+    act(() => camera.now!.onClose());
+    expect(await screen.findByRole('button', { name: 'Throw away' })).toBeTruthy();
+    expect(onExit).not.toHaveBeenCalled();
+  });
+
   it('opens one that could not be shared as it was made', async () => {
     const made: Made = { kind: 'rubiru', view: VIEW, face: FACE, swapped: true, corner: 'bottom-left', ground: 'tea', things: [{ key: 3, kind: 'sticker', at: { kind: 'heart', x: 500, y: 900, size: 280, turn: 0 } }] };
     open({ made });
     await settle();
     fireEvent.click(screen.getByRole('button', { name: 'Share your day' }));
     expect(sent.run.mock.calls[0]![1]).toEqual({ ...made, card: null, who: { audience: 'friends', answers: 'friends' } });
+    cleanup();
+    sent.run.mockReset();
+    const page = { text: 'Roj baş', ground: 'sky', font: 'hand', first: true } as const;
+    open({ made: { ...made, page } });
+    await settle();
+    expect(screen.getByRole('button', { name: 'Words: Roj baş' })).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Share your day' }));
+    expect(sent.run.mock.calls[0]![1]).toMatchObject({ kind: 'rubiru', face: FACE, page });
   });
 });
 

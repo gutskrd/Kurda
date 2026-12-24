@@ -7,6 +7,7 @@
  * day, narrow wherever someone under 18 is involved; and between anyone not a known adult, only once a friendship is a
  * day old. Shared so the API and both apps agree on tiers, timings and shapes.
  */
+import { westernDigits } from './digits.js';
 import type { BagEntry } from './gift-catalogue.js';
 import type { GiftSendLimits } from './gift-safety.js';
 import { PLUS_GIFT_CATEGORY, type PlusGiftId, type PlusGiftLanding } from './plus.js';
@@ -312,9 +313,6 @@ export interface TypedGiftQuantity {
   capped: boolean;
 }
 
-/** Arabic-Indic and Eastern Arabic-Indic digits, which an Arabic or Soranî keyboard types, read as 0 to 9. */
-const INDIC_DIGIT = /[\u0660-\u0669\u06F0-\u06F9]/g;
-
 /**
  * A typed count of one gift: only its digits are kept, in any script the apps' languages write them, and a number over
  * `most` becomes `most`. Empty or nought is no count yet: the field settles on one when it is left.
@@ -322,7 +320,7 @@ const INDIC_DIGIT = /[\u0660-\u0669\u06F0-\u06F9]/g;
 export function typedGiftQuantity(typed: string, most: number): TypedGiftQuantity {
   const digits = typed.replace(/[^0-9\u0660-\u0669\u06F0-\u06F9]/g, '').replace(/^[0\u0660\u06F0]+(?=.)/, '');
   if (digits === '') return { value: null, digits: '', capped: false };
-  const value = Number(digits.replace(INDIC_DIGIT, (d) => String(d.charCodeAt(0) & 0xf)));
+  const value = Number(westernDigits(digits));
   if (value === 0) return { value: null, digits, capped: false };
   if (value > most) return { value: Math.max(1, most), digits: '', capped: true };
   return { value, digits, capped: false };
