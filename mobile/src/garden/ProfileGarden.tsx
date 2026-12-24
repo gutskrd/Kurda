@@ -1,5 +1,6 @@
+import { useMemo } from 'react';
 import { Image, StyleSheet, View } from 'react-native';
-import { gardenEmblem, type GardenGlimpse } from '@kurda/shared';
+import { gardenEmblem, knownGarden, type GardenGlimpse } from '@kurda/shared';
 import { formatNumber } from '../i18n/format';
 import { useI18n } from '../i18n/I18nContext';
 import type { Locale } from '../i18n/translations';
@@ -32,12 +33,13 @@ export function gardenLine(t: ReturnType<typeof useI18n>['t'], locale: Locale, g
  * but without anything to tap. It is "your garden" on one's own profile and called by `name` on somebody else's, shown
  * once something stands in it. `garden` is undefined on a server without gardens.
  */
-export function ProfileGarden({ garden, own = false, name }: { garden: GardenGlimpse | null | undefined; own?: boolean; name?: string }): React.JSX.Element | null {
+export function ProfileGarden({ garden: sent, own = false, name }: { garden: GardenGlimpse | null | undefined; own?: boolean; name?: string }): React.JSX.Element | null {
   const { colors } = useTheme();
   const { t, locale } = useI18n();
   const dir = useDirection();
   const width = usePageWidth();
-  if (garden === undefined || garden === null || (garden.things.length === 0 && !own)) return null;
+  const garden = useMemo(() => (sent ? knownGarden(sent) : null), [sent]);
+  if (!garden || (garden.things.length === 0 && !own)) return null;
   return (
     <View style={styles.block} testID="profile-garden">
       <Text style={[sectionLabel, dir.text, { color: colors.textSecondary }]} accessibilityRole="header">

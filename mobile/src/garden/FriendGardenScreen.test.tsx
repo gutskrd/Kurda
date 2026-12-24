@@ -16,7 +16,7 @@ import { renderWithProviders } from '../reports/testing/harness';
 import { patchReactNativeWeb } from '../reports/testing/rnWebPatches';
 import { FriendGardenScreen } from './FriendGardenScreen';
 import { GardenCameBy } from './GardenCameBy';
-import { VisitGarden } from './ProfileGarden';
+import { ProfileGarden, VisitGarden } from './ProfileGarden';
 
 /*
  * A friend’s garden on the phone against a stand-in server: the garden under its owner’s name, watering what is thirsty
@@ -69,6 +69,19 @@ describe('a friend’s garden on the phone', () => {
     // Watered today: the drop is gone and the plants are no longer buttons.
     expect(screen.queryAllByTestId('garden-ready-sign')).toHaveLength(0);
     expect(screen.queryByRole('button', { name: /Berû \(Oak\)/ })).toBeNull();
+  });
+
+  it('shows a garden newer than the app without what the app cannot draw', async () => {
+    const plain = visit().garden;
+    const garden = { ...plain, theme: 'moonlight', things: [...plain.things, { kind: 'watermill', u: 1, v: 1, stage: 1, ready: false, level: 1 }], tiles: [{ u: 1, v: 2, kind: 'glassTiles' }] };
+    testAuth.client = fakeClient({ 'GET /gardens/f1': ok(visit({ garden: garden as unknown as FriendGardenAnswer['garden'] })) });
+    open();
+    expect(await screen.findByRole('button', { name: /Berû \(Oak\)/ })).toBeTruthy();
+    cleanup();
+
+    renderWithProviders(<ProfileGarden garden={garden as unknown as FriendGardenAnswer['garden']} name="Berîvan" />);
+    // Counted by what is seen.
+    expect(screen.getByLabelText(new RegExp(`\\b${plain.things.length}\\b`))).toBeTruthy();
   });
 
   it('says a plant that is not thirsty needs nothing, without asking the server', async () => {

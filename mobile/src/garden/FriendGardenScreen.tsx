@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigation } from '@react-navigation/native';
 import { ScrollView, StyleSheet, View } from 'react-native';
-import { GARDEN_REACTIONS, VISIT_WATER_GEWHER, type FriendGarden, type FriendGardenAnswer, type GardenReactionKey } from '@kurda/shared';
+import { GARDEN_REACTIONS, VISIT_WATER_GEWHER, knownGarden, type FriendGarden, type FriendGardenAnswer, type GardenReactionKey } from '@kurda/shared';
 import { useReducedMotion } from '../a11y/useReducedMotion';
 import { describeError } from '../api/errors';
 import { isGone, useKept } from '../api/kept';
@@ -28,6 +28,8 @@ import { GardenScene, type SceneThing } from './GardenScene';
 import { useGardenLight } from './light';
 import { useMoment } from './moment';
 import { REACTION_WORDS, gardenName, kindLabel } from './names';
+
+const known = (seen: FriendGarden): FriendGarden => ({ ...seen, garden: knownGarden(seen.garden) });
 
 /** Why a watering was refused, in the garden's own words. */
 const REFUSED: Partial<Record<string, TranslationKey>> = {
@@ -73,7 +75,7 @@ export function FriendGardenScreen({ userId, onExit }: { userId: string; onExit:
     void client.get<FriendGardenAnswer>(`/gardens/${encodeURIComponent(userId)}`).then((res) => {
       if (cancelled) return;
       if (res.ok) {
-        setSeen(res.data);
+        setSeen(known(res.data));
         setError(null);
       } else {
         if (isGone(res.error)) setSeen(null);
@@ -97,7 +99,7 @@ export function FriendGardenScreen({ userId, onExit }: { userId: string; onExit:
     going.current = false;
     setBusy(null);
     if (res.ok) {
-      setSeen(res.data);
+      setSeen(known(res.data));
       return res.data;
     }
     return { code: res.error.code ?? null, message: describeError(res.error, t) };

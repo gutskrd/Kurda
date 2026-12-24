@@ -1,6 +1,6 @@
 import { useCallback, useRef, useState } from 'react';
 import { useFocusEffect } from '@react-navigation/native';
-import type { GardenAnswer, GardenThingView } from '@kurda/shared';
+import { knownGarden, type GardenAnswer, type GardenThingView } from '@kurda/shared';
 import { describeError } from '../api/errors';
 import type { ApiError } from '../api/types';
 import { useAuth } from '../auth/AuthContext';
@@ -28,6 +28,8 @@ export interface GardenHook {
   arrange: (things: GardenThingView[]) => void;
 }
 
+const known = (answer: GardenAnswer): GardenAnswer => ({ ...answer, garden: knownGarden(answer.garden) });
+
 /**
  * The learner's garden, as on the website (web/src/garden/useGarden.ts), read again whenever its screen comes into
  * view, since a lesson finished elsewhere wakes the garden and the well fills while it is away; opening it also sets
@@ -47,7 +49,7 @@ export function useGarden(): GardenHook {
     const res = await client.get<GardenAnswer>('/me/garden');
     if (res.ok) {
       shown.current = true;
-      setAnswer(res.data);
+      setAnswer(known(res.data));
       setAt(Date.now());
       setError(null);
     } else if (res.error.status === 404 && !shown.current) setMissing(true);
@@ -64,9 +66,10 @@ export function useGarden(): GardenHook {
     async (action: GardenAction, body: Record<string, unknown> = {}): Promise<GardenResult> => {
       const res = await client.post<GardenAnswer>(`/me/garden/${action}`, action === 'open' ? undefined : body);
       if (!res.ok) return { ok: false, error: describeError(res.error, t), code: res.error.code ?? null, offline: res.error.kind === 'network' };
-      setAnswer(res.data);
+      const next = known(res.data);
+      setAnswer(next);
       setAt(Date.now());
-      return { ok: true, answer: res.data };
+      return { ok: true, answer: next };
     },
     [client, t],
   );
