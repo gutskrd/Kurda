@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useI18n } from '../i18n/I18nContext';
 import { formatCompact, formatNumber } from '../i18n/format';
-import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, View } from 'react-native';
+import { ScrollView, StyleSheet, View } from 'react-native';
 import { Text } from '../theme/Text';
 import { useAuth } from '../auth/AuthContext';
 import { useAccountGate } from '../auth/AccountGate';
@@ -13,7 +13,9 @@ import { describeError } from '../api/errors';
 import type { ApiError } from '../api/types';
 import { useTheme } from '../theme/ThemeProvider';
 import { Skeleton, SkeletonText } from '../theme/Skeleton';
+import { KeyboardFollow } from '../theme/KeyboardFollow';
 import { SheetSlot } from '../theme/SheetSlot';
+import { useBarRoom } from '../navigation/tabBarLayout';
 import { ScreenHeader } from '../navigation/ScreenHeader';
 import { ReportSheet, type ReportTarget } from '../reports/ReportSheet';
 import { CommentComposer, CommentList, CommentsSkeleton } from '../comments/CommentList';
@@ -38,6 +40,7 @@ export function MemeDetailScreen({ postId, onExit }: { postId: string; onExit: (
   // What is being reported, and whose it is (the Hevalo team's own posts offer no block).
   const [reporting, setReporting] = useState<{ target: ReportTarget; authorId: string | null; name?: string } | null>(null);
 
+  const { behind } = useBarRoom(spacing.md);
   const [post, setPost] = useState<ImagePost | null>(null);
   const [engagement, setEngagement] = useState<PostEngagement | null>(null);
   const [failed, setFailed] = useState<ApiError | null>(null);
@@ -110,14 +113,13 @@ export function MemeDetailScreen({ postId, onExit }: { postId: string; onExit: (
 
   return (
     <GradientBackground>
-      {/* The screen starts at the window's top, so the keyboard needs no offset; Android draws edge to edge and resizes nothing itself. */}
-      <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
+      <KeyboardFollow behind={behind}>
         <Header onExit={onExit} />
         <View style={styles.screen}>
           {post === null || item === null ? (
             <MemeSkeleton />
           ) : (
-            <ScrollView ref={scroll} contentContainerStyle={styles.body} keyboardShouldPersistTaps="handled">
+            <ScrollView ref={scroll} contentContainerStyle={styles.body} keyboardShouldPersistTaps="handled" keyboardDismissMode="interactive">
               <FeedCard item={item} standalone onDeleted={onExit} onChanged={(next) => setEngagement(next.engagement)} onComment={toComments} />
               <View style={styles.comments} onLayout={(e) => (commentsAt.current = e.nativeEvent.layout.y)}>
                 {/* Short ("3.4K comments"), and whole for a screen reader. */}
@@ -151,7 +153,7 @@ export function MemeDetailScreen({ postId, onExit }: { postId: string; onExit: (
             maxLength={2000}
           />
         </View>
-      </KeyboardAvoidingView>
+      </KeyboardFollow>
       <SheetSlot>
         {reporting ? (
           <ReportSheet

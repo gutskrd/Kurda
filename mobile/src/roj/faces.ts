@@ -25,7 +25,7 @@ interface Held {
 }
 
 const NOBODY: Held = { userId: null, read: false, kept: [], taken: {}, plain: [] };
-const PLAIN_KEY = 'hevalo_roj_plain_v1';
+const PLAIN_MARKS = 'hevalo_roj_plain_v1';
 
 let held: Held = NOBODY;
 const listeners = new Set<() => void>();
@@ -74,7 +74,7 @@ function facesOf(state: Held): FacesNow {
 }
 
 async function readFaces({ client, userId }: Pick<Sender, 'client' | 'userId'>): Promise<void> {
-  const [res, raw] = await Promise.all([client.get<{ faces: RojFace[] }>('/roj/faces'), deviceStore.get(PLAIN_KEY)]);
+  const [res, raw] = await Promise.all([client.get<{ faces: RojFace[] }>('/roj/faces'), deviceStore.get(PLAIN_MARKS)]);
   if (!res.ok) return;
   set({ ...mineOf(userId), read: true, kept: res.data.faces ?? [], plain: plainIn(raw, userId) });
 }
@@ -93,7 +93,7 @@ function setPlain(userId: string, mark: RojReaction, plain: boolean): void {
   if (mine.plain.includes(mark) === plain) return;
   const marks = plain ? [...mine.plain, mark] : mine.plain.filter((m) => m !== mark);
   set({ ...mine, plain: marks });
-  void deviceStore.set(PLAIN_KEY, JSON.stringify({ userId, marks }));
+  void deviceStore.set(PLAIN_MARKS, JSON.stringify({ userId, marks }));
 }
 
 const without = (mark: RojReaction): Held['taken'] => Object.fromEntries(Object.entries(held.taken).filter(([m]) => m !== mark));

@@ -1,5 +1,5 @@
 import { useEffect, useEffectEvent, useMemo, useRef, useState, type ReactNode } from 'react';
-import { ActivityIndicator, Animated, Image, ScrollView, StyleSheet, View, useWindowDimensions, type NativeScrollEvent, type NativeSyntheticEvent } from 'react-native';
+import { ActivityIndicator, Animated, ScrollView, StyleSheet, View, useWindowDimensions, type NativeScrollEvent, type NativeSyntheticEvent } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import Moving, { Extrapolation, cancelAnimation, interpolate, useAnimatedStyle, useSharedValue, type SharedValue } from 'react-native-reanimated';
@@ -14,6 +14,7 @@ import { useI18n } from '../i18n/I18nContext';
 import { useDirection } from '../reports/direction';
 import { DRAG_SLOP, duration } from '../theme/motion';
 import { ON_MEDIA } from '../theme/MediaGlass';
+import { fetchAhead } from '../theme/Picture';
 import { Pressable, ReachReset } from '../theme/Pressable';
 import { glide, letGo, settle } from '../theme/settle';
 import { Text } from '../theme/Text';
@@ -113,9 +114,7 @@ export function RojPlayer({
   // The next picture is fetched while this one is looked at.
   const ahead = day?.items[itemAt + 1] ?? days[dayAt + 1]?.items[firstUnseen(days[dayAt + 1]?.items ?? [])];
   useEffect(() => {
-    for (const uri of [ahead?.picture, ahead?.face]) {
-      if (uri && typeof Image.prefetch === 'function') void Image.prefetch(uri).catch(() => undefined);
-    }
+    fetchAhead([ahead?.picture, ahead?.face]);
   }, [ahead?.picture, ahead?.face]);
 
   // Nothing left to show: the last one ended, or was deleted.

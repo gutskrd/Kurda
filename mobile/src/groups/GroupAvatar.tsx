@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { Image, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
+import { Picture } from '../theme/Picture';
 import { Text } from '../theme/Text';
 import { assetUrl } from '../api/env';
 import { scaledFontSize } from '../a11y/dynamicType';
@@ -23,7 +24,7 @@ export function GroupAvatar({ name, size, photoUrl }: { name: string; size: numb
   const box = { width: size, height: size, borderRadius: groupRadius(size) };
   const uri = assetUrl(photoUrl);
   if (uri && !broken) {
-    return <Image source={{ uri }} onError={() => setBroken(true)} accessibilityRole="image" accessibilityLabel={t('profile.avatarOf', { name })} style={box} />;
+    return <Picture uri={uri} onError={() => setBroken(true)} accessibilityRole="image" accessibilityLabel={t('profile.avatarOf', { name })} style={box} />;
   }
   const initials = deriveInitials(name);
   const letters = size >= 56 ? typography.sizes.title : typography.sizes.text;

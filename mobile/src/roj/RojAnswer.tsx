@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type ComponentRef, type ReactElement, type RefObject } from 'react';
-import { AccessibilityInfo, Animated, Easing, KeyboardAvoidingView, StyleSheet, View, useWindowDimensions } from 'react-native';
+import { AccessibilityInfo, Animated, Easing, StyleSheet, View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ROJ_MARKS, ROJ_NOW, type RojItem, type RojMark } from '@kurda/shared';
 import { MIN_TOUCH_TARGET } from '../a11y/a11y';
@@ -10,11 +10,12 @@ import { useAuth } from '../auth/AuthContext';
 import { haptic } from '../feedback/haptics';
 import { useI18n } from '../i18n/I18nContext';
 import { useHardwareBack } from '../navigation/hardwareBack';
+import { useBarRoom } from '../navigation/tabBarLayout';
 import { useParentalOff } from '../parental/supervision';
 import { useDirection } from '../reports/direction';
 import { springTo, timing } from '../theme/animate';
 import { Icon } from '../theme/Icon';
-import { KEYBOARD_ROOM } from '../theme/keyboard';
+import { KeyboardFollow } from '../theme/KeyboardFollow';
 import { MediaGlassButton, ON_MEDIA } from '../theme/MediaGlass';
 import { PressableScale } from '../theme/MotionParts';
 import { Pressable, ReachGroup } from '../theme/Pressable';
@@ -220,7 +221,7 @@ function Writing({
   const { client } = useAuth();
   const { t } = useI18n();
   const dir = useDirection();
-  const insets = useSafeAreaInsets();
+  const { bottom, behind } = useBarRoom(spacing.sm);
   const [text, setText] = useState('');
   const [sending, setSending] = useState(false);
   const ready = text.trim() !== '' && !sending;
@@ -239,35 +240,37 @@ function Writing({
   };
 
   return (
-    <KeyboardAvoidingView behavior={KEYBOARD_ROOM} style={StyleSheet.absoluteFill}>
-      <Pressable onPress={onDone} accessibilityRole="button" accessibilityLabel={t('common.close')} style={styles.beside} testID="roj-write-away" />
-      <View style={[styles.field, { flexDirection: dir.row, marginBottom: Math.max(insets.bottom, spacing.sm) }]}>
-        <TextInput
-          ref={field}
-          autoFocus
-          value={text}
-          onChangeText={setText}
-          maxLength={LONGEST}
-          multiline
-          placeholder={t('roj.write', { name })}
-          placeholderTextColor="rgba(255,255,255,0.7)"
-          accessibilityLabel={t('roj.write', { name })}
-          style={[styles.input, dir.free]}
-          testID="roj-write-field"
-        />
-        <Pressable
-          onPress={() => void send()}
-          disabled={!ready}
-          accessibilityRole="button"
-          accessibilityLabel={t('chat.send')}
-          accessibilityState={{ disabled: !ready }}
-          testID="roj-send"
-          style={[styles.send, !ready && styles.off]}
-        >
-          <Icon name="send" size={22} color="#17242B" />
-        </Pressable>
-      </View>
-    </KeyboardAvoidingView>
+    <View style={StyleSheet.absoluteFill} pointerEvents="box-none">
+      <KeyboardFollow behind={behind}>
+        <Pressable onPress={onDone} accessibilityRole="button" accessibilityLabel={t('common.close')} style={styles.beside} testID="roj-write-away" />
+        <View style={[styles.field, { flexDirection: dir.row, marginBottom: bottom }]}>
+          <TextInput
+            ref={field}
+            autoFocus
+            value={text}
+            onChangeText={setText}
+            maxLength={LONGEST}
+            multiline
+            placeholder={t('roj.write', { name })}
+            placeholderTextColor="rgba(255,255,255,0.7)"
+            accessibilityLabel={t('roj.write', { name })}
+            style={[styles.input, dir.free]}
+            testID="roj-write-field"
+          />
+          <Pressable
+            onPress={() => void send()}
+            disabled={!ready}
+            accessibilityRole="button"
+            accessibilityLabel={t('chat.send')}
+            accessibilityState={{ disabled: !ready }}
+            testID="roj-send"
+            style={[styles.send, !ready && styles.off]}
+          >
+            <Icon name="send" size={22} color="#17242B" />
+          </Pressable>
+        </View>
+      </KeyboardFollow>
+    </View>
   );
 }
 

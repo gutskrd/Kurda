@@ -1,6 +1,7 @@
 import { useCallback, useState } from 'react';
 import { useFocusEffect, useNavigation } from '@react-navigation/native';
-import { Image, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
+import { Picture } from '../theme/Picture';
 import { Text } from '../theme/Text';
 import { PressableScale } from '../theme/MotionParts';
 import { useArtOverride } from '../art/overrides';
@@ -64,7 +65,7 @@ export function EventBanner() {
       {picture ? (
         // Decoration behind the words: the button already says what the event is.
         <View style={StyleSheet.absoluteFill} pointerEvents="none" accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
-          <Image source={{ uri: picture }} style={styles.fill} resizeMode="cover" onError={() => setFailed(picture)} accessibilityIgnoresInvertColors />
+          <Picture uri={picture} fade style={styles.fill} onError={() => setFailed(picture)} />
           <View style={styles.dim} />
         </View>
       ) : (

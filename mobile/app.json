@@ -259,6 +259,12 @@
       ],
       "expo-apple-authentication",
       [
+        "expo-image",
+        {
+          "disableLibdav1d": true
+        }
+      ],
+      [
         "expo-image-picker",
         {
           "photosPermission": "Hevalo uploads the photos you choose as your profile picture, a group’s picture, a meme, a post or your day.",

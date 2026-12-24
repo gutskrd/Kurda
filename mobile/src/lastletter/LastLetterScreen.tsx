@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, View } from 'react-native';
+import { ScrollView, StyleSheet, View } from 'react-native';
 import { Text } from '../theme/Text';
 import {
   LAST_LETTER_DEFAULT_TURN_SECONDS,
@@ -23,7 +23,7 @@ import { InviteSheet } from '../play/InviteSheet';
 import { JoinCodeCard } from '../play/JoinByCode';
 import { childTableBase, useGameView } from '../play/useGameView';
 import { ClayButton, GlassCard, GradientBackground, Segmented } from '../theme/glass';
-import { KEYBOARD_ROOM } from '../theme/keyboard';
+import { KeyboardFollow } from '../theme/KeyboardFollow';
 import { useTheme } from '../theme/ThemeProvider';
 import { spacing, typography } from '../theme/tokens';
 import { ChainReview, LastLetterBoardView } from './LastLetterBoard';
@@ -55,19 +55,17 @@ export function LastLetterScreen({ id: initialId, onExit }: { id?: string; onExi
   return (
     <GradientBackground>
       <ScreenHeader title={t('games.lastLetter.name')} onBack={back} />
-      {/* The word field sits under the chain: iOS insets the scroller for the keyboard, Android gives up its height. */}
-      <KeyboardAvoidingView style={styles.flex} behavior={KEYBOARD_ROOM} enabled={Platform.OS === 'android'}>
+      <KeyboardFollow>
         <ScrollView
           contentContainerStyle={styles.content}
           showsVerticalScrollIndicator={false}
           keyboardShouldPersistTaps="handled"
-          automaticallyAdjustKeyboardInsets={Platform.OS === 'ios'}
         >
           <HeaderBackScope value={hold}>
             {id ? <LastLetterRoom key={id} id={id} onNew={() => setId(null)} onOpen={setId} /> : <Start onEnter={setId} onExit={onExit} />}
           </HeaderBackScope>
         </ScrollView>
-      </KeyboardAvoidingView>
+      </KeyboardFollow>
     </GradientBackground>
   );
 }

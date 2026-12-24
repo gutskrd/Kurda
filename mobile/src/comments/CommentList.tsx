@@ -11,12 +11,13 @@ import { useI18n } from '../i18n/I18nContext';
 import { formatCompact, formatNumber } from '../i18n/format';
 import type { RootNavigation } from '../navigation/rootStack';
 import { useFootBar } from '../navigation/footRoom';
-import { useScreenBottomInset } from '../navigation/tabBarLayout';
+import { useBarRoom } from '../navigation/tabBarLayout';
 import { noticeTime } from '../notifications/inbox';
 import { Avatar } from '../profile/Avatar';
 import { EmptyState } from '../theme/EmptyState';
 import { ClayButton, ErrorRetry } from '../theme/glass';
 import { Icon } from '../theme/Icon';
+import { BAR_FIELD } from '../theme/KeyboardFollow';
 import { PageFoot } from '../theme/PageFoot';
 import { Skeleton, SkeletonText } from '../theme/Skeleton';
 import { useTheme } from '../theme/ThemeProvider';
@@ -278,7 +279,7 @@ function CommentRow({
 }
 
 /**
- * The comment composer, kept above the keyboard by the page's KeyboardAvoidingView and above the home indicator.
+ * The comment composer, kept above the keyboard by the page (`KeyboardFollow`) and above the home indicator.
  * While replying it names the person, with an ✕ to go back to commenting on the post. `children` sits above the
  * field (the library's voice recorder).
  */
@@ -306,8 +307,8 @@ export function CommentComposer({
   const { t } = useI18n();
   // In Soranî and Arabic the words start on the right and Send sits on the left, as in a chat.
   const dir = useDirection();
-  const bottom = useScreenBottomInset(spacing.md);
-  const footBar = useFootBar();
+  const { bottom, behind } = useBarRoom(spacing.md);
+  const footBar = useFootBar(behind);
   const { isGuest, require } = useAccountGate();
   const held = useAccountHeld();
   const postsOff = useParentalOff('posts');
@@ -377,6 +378,7 @@ export function CommentComposer({
           onChangeText={onChangeText}
           multiline
           maxLength={maxLength}
+          nativeID={BAR_FIELD}
         />
         {/* The one send control every field in the app has. */}
         <SendButton ready={ready} onPress={onSubmit} label={t('comments.post')} />

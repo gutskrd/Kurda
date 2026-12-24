@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useEffectEvent, useMemo, useRef, useState } from 'react';
 import { useFocusEffect, useNavigation, useScrollToTop } from '@react-navigation/native';
-import { FlatList, Image, Platform, RefreshControl, StyleSheet, View, type NativeScrollEvent, type NativeSyntheticEvent, type ViewToken } from 'react-native';
+import { FlatList, Platform, RefreshControl, StyleSheet, View, type NativeScrollEvent, type NativeSyntheticEvent, type ViewToken } from 'react-native';
 import { DEFAULT_FEED_PERIOD, FEED_FIRST_PAGE, plainFeedSort, type FeedSort } from '@kurda/shared';
 import { Text } from '../theme/Text';
 import { Pressable } from '../theme/Pressable';
@@ -44,6 +44,7 @@ import { quietKey, useMutedAuthors, useNotInterested } from './quiet';
 import { EmptyState } from '../theme/EmptyState';
 import { FilterChip, FilterChips } from '../theme/FilterSheet';
 import { PageFoot } from '../theme/PageFoot';
+import { fetchAhead } from '../theme/Picture';
 import { EventBanner } from '../events/EventBanner';
 import { TodayDaySheet, TodayRow, TodayTitleFire, useHomeDay } from '../home/TodayRow';
 import { learnedToday } from '../daily/today';
@@ -302,15 +303,13 @@ export function CivakScreen({
   });
   const fetchedAhead = useRef(new Set<string>());
   const onViewableItemsChanged = useCallback(({ viewableItems }: { viewableItems: ViewToken<FeedItem>[] }) => {
-    if (typeof Image.prefetch !== 'function') return;
     const last = viewableItems.reduce((most, v) => Math.max(most, v.index ?? -1), -1);
-    for (const post of wallNow.current.slice(last + 1, last + 1 + PICTURES_AHEAD)) {
-      for (const picture of feedImages(post)) {
-        if (fetchedAhead.current.has(picture.url)) continue;
-        fetchedAhead.current.add(picture.url);
-        void Image.prefetch(picture.url).catch(() => undefined);
-      }
-    }
+    const fresh = wallNow.current
+      .slice(last + 1, last + 1 + PICTURES_AHEAD)
+      .flatMap((post) => feedImages(post).map((picture) => picture.url))
+      .filter((url) => !fetchedAhead.current.has(url));
+    for (const url of fresh) fetchedAhead.current.add(url);
+    fetchAhead(fresh);
   }, []);
 
   const plain = isDefaultFilter(filter, plainSort);

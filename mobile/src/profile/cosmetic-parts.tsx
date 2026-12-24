@@ -1,10 +1,11 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Image, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import { SvgXml } from 'react-native-svg';
 import { plusSealSvg, royalLoopPicture } from '@kurda/shared';
 import { assetUrl } from '../api/env';
 import { useReducedMotion } from '../a11y/useReducedMotion';
 import { RoyalLoop } from './RoyalLoop';
+import { Picture } from '../theme/Picture';
 import { radii } from '../theme/tokens';
 import { useTheme } from '../theme/ThemeProvider';
 import { useI18n } from '../i18n/I18nContext';
@@ -34,10 +35,10 @@ export function CosmeticBackground({
   // The royal velvet also lives: its round lies over the still, both filling the place the still alone would.
   const living = useMemo(() => (background.type === 'image' && !reduce ? royalLoopPicture(uri) : null), [background.type, uri, reduce]);
   if (background.type === 'video' || !uri) return null;
-  if (!living) return <Image source={{ uri }} style={style} resizeMode="cover" accessibilityElementsHidden />;
+  if (!living) return <Picture uri={uri} style={style} accessibilityElementsHidden />;
   return (
     <View style={style} pointerEvents="none" accessibilityElementsHidden importantForAccessibility="no-hide-descendants" aria-hidden>
-      <Image source={{ uri }} style={StyleSheet.absoluteFill} resizeMode="cover" accessibilityIgnoresInvertColors />
+      <Picture uri={uri} style={StyleSheet.absoluteFill} />
       <RoyalLoop key={uri} picture={living} testID="royal-loop" />
     </View>
   );
@@ -54,12 +55,12 @@ export function IconOverlay({ icon, size }: { icon: ProfileIcon; size: number })
   const uri = assetUrl(icon.url);
   if (!uri) return null;
   return (
-    <Image
-      source={{ uri }}
+    <Picture
+      uri={uri}
       accessibilityRole="image"
       accessibilityLabel={t('profile.premiumIcon')}
       style={{ position: 'absolute', right: -d / 6, bottom: -d / 6, width: d, height: d }}
-      resizeMode="contain"
+      fit="contain"
     />
   );
 }

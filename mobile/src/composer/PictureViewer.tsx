@@ -1,10 +1,11 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { FlatList, Image, StyleSheet, View, useWindowDimensions, type NativeScrollEvent, type NativeSyntheticEvent } from 'react-native';
+import { FlatList, StyleSheet, View, useWindowDimensions, type NativeScrollEvent, type NativeSyntheticEvent } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import Animated, { Extrapolation, cancelAnimation, interpolate, useAnimatedStyle, useSharedValue, withDecay, type SharedValue } from 'react-native-reanimated';
 import { scheduleOnRN } from 'react-native-worklets';
 import { rubberBand, shouldDismiss } from '@kurda/shared';
+import { Picture, fetchAhead } from '../theme/Picture';
 import { Text } from '../theme/Text';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ReachReset } from '../theme/Pressable';
@@ -79,9 +80,7 @@ export function PictureViewer({
 
   // the pictures either side are fetched ahead
   useEffect(() => {
-    for (const near of [images[index - 1], images[index + 1]]) {
-      if (near?.url && near.state !== 'removed' && typeof Image.prefetch === 'function') void Image.prefetch(near.url).catch(() => undefined);
-    }
+    fetchAhead([images[index - 1], images[index + 1]].map((near) => (near?.state === 'removed' ? null : near?.url)));
   }, [images, index]);
 
   return (
@@ -325,7 +324,7 @@ function Zoomable({
     <GestureDetector gesture={gesture}>
       <View style={styles.fill} accessible accessibilityRole="image" accessibilityLabel={label}>
         <Animated.View style={[styles.fill, placed]}>
-          <Image source={{ uri }} style={styles.fill} resizeMode="contain" accessibilityIgnoresInvertColors />
+          <Picture uri={uri} fade style={styles.fill} fit="contain" />
           <PictureStickerLayer stickers={stickers} uri={uri} aspect={aspect} fit="contain" box={{ width, height }} />
         </Animated.View>
       </View>

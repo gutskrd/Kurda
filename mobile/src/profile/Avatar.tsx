@@ -1,9 +1,10 @@
 import { useState } from 'react';
-import { Image, View, type ImageStyle, type StyleProp, type ViewStyle } from 'react-native';
+import { View, type ImageStyle, type StyleProp, type ViewStyle } from 'react-native';
 import { useI18n } from '../i18n/I18nContext';
 import { assetUrl } from '../api/env';
 import { useArtOverrides } from '../art/overrides';
 import { Icon } from '../theme/Icon';
+import { Picture } from '../theme/Picture';
 import { useTheme } from '../theme/ThemeProvider';
 import type { SessionUser } from '../auth/AuthContext';
 import { DEFAULT_AVATAR_PATH, profilePictureUrl } from './cosmetics';
@@ -42,8 +43,8 @@ export function Avatar({
   const round = { width: size, height: size, borderRadius: size / 2 };
   if (resolved) {
     return (
-      <Image
-        source={{ uri: resolved }}
+      <Picture
+        uri={resolved}
         onError={() => setBroken((b) => [...b, resolved])}
         accessibilityRole="image"
         accessibilityLabel={name ? t('profile.avatarOf', { name }) : t('profile.photoLabel')}

@@ -18,6 +18,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { layout } from './src/theme/tokens';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
+import { KeyboardProvider } from 'react-native-keyboard-controller';
 import { ReduceMotion, ReducedMotionConfig } from 'react-native-reanimated';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { AuthProvider, useAuth } from './src/auth/AuthContext';
@@ -1214,6 +1215,8 @@ export default function App() {
     {/* What a finger drags is followed by the phone's own engine from here in; a page over the screen has its own (theme/Modal). */}
     <GestureHandlerRootView style={styles.root}>
     <CalmMotion />
+    {/* The keyboard, frame by frame (theme/KeyboardFollow); readied where typing is near (messages), not while the app opens. */}
+    <KeyboardProvider preload={false}>
     <SafeAreaProvider>
       {/* Keeps every screen clear of the camera on a phone that reports no top inset. */}
       <SafeAreaFloor>
@@ -1238,6 +1241,7 @@ export default function App() {
         </ThemeProvider>
       </SafeAreaFloor>
     </SafeAreaProvider>
+    </KeyboardProvider>
     </GestureHandlerRootView>
     </LastResort>
   );
