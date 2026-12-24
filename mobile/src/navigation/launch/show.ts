@@ -104,11 +104,11 @@ export interface Track {
 
 const STEP = 24;
 
-/** `at` read every `step` ms from `from` to `to`; it holds its ends before and after. */
-export function track(at: (t: number) => number, from: number, to: number, step = STEP): Track {
+/** `at` read every `STEP` ms from `from` to `to`; it holds its ends before and after. */
+export function track(at: (t: number) => number, from: number, to: number): Track {
   const inputRange: number[] = [];
   const outputRange: number[] = [];
-  for (let t = from; t < to; t += step) {
+  for (let t = from; t < to; t += STEP) {
     inputRange.push(t);
     outputRange.push(at(t));
   }

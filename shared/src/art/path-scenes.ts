@@ -202,7 +202,7 @@ type Paint = (c: (hex: string, amount?: number) => string, dark: boolean, prefix
  * A leaf from its base along `angle` degrees, `len` long: a lit face and its shaded half beyond the midrib, the way a
  * leaf folds a little along its vein.
  */
-export function leaf(x: number, y: number, len: number, angle: number, face: string, shade: string): string {
+function leaf(x: number, y: number, len: number, angle: number, face: string, shade: string): string {
   const a = (angle * Math.PI) / 180;
   const [ux, uy] = [Math.cos(a), Math.sin(a)];
   const [vx, vy] = [-uy, ux];
