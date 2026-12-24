@@ -16,7 +16,6 @@ import { ownAvatarUrl } from '../profile/Avatar';
 import { HeldNotice, useAccountHeld } from '../reports/HeldNotice';
 import { useDirection } from '../reports/direction';
 import { ClayButton } from '../theme/glass';
-import { Icon } from '../theme/Icon';
 import { MediaGlassButton, ON_MEDIA } from '../theme/MediaGlass';
 import { ReachReset } from '../theme/Pressable';
 import { Text } from '../theme/Text';
@@ -26,6 +25,7 @@ import { RojCamera, type RojWay } from './RojCamera';
 import { RojEdit } from './RojEdit';
 import { RojFace } from './RojFace';
 import { RojActions } from './RojSheets';
+import { useRojWho, WhoButton, WhoSheet } from './RojWho';
 import { sendRoj, useSender, type Made, type MadeCard } from './sending';
 import { stageFor } from './stage';
 
@@ -153,6 +153,8 @@ function Maker({ start, word: looking, card: brought, made, onExit }: Props): Re
   const [writing, setWriting] = useState(false);
   const [said, setSaid] = useState<string | null>(null);
   const [asking, setAsking] = useState(false);
+  const { who, choose } = useRojWho(made?.who);
+  const [choosing, setChoosing] = useState(false);
   const alive = useRef(true);
   useEffect(() => {
     alive.current = true;
@@ -236,7 +238,7 @@ function Maker({ start, word: looking, card: brought, made, onExit }: Props): Re
       return say(t('roj.make.empty'));
     }
     const kind = card ? 'card' : words ? 'words' : shots?.face ? 'rubiru' : 'photo';
-    sendRoj(sender, { kind, card, view: shots?.view ?? null, face: shots?.face ?? null, swapped, corner, ground, things });
+    sendRoj(sender, { kind, card, view: shots?.view ?? null, face: shots?.face ?? null, swapped, corner, ground, things, who });
     leaving.current = true;
     onExit();
   };
@@ -310,12 +312,7 @@ function Maker({ start, word: looking, card: brought, made, onExit }: Props): Re
               <ClayButton label={t('roj.share')} icon="send" tone="primary" size="large" onPress={share} testID="roj-make-share" />
             </View>
           </View>
-          <View style={[styles.who, { flexDirection: dir.row }]}>
-            <Icon name="people" size={20} color={ON_MEDIA.ink} />
-            <Text style={styles.whoText} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7}>
-              {t('roj.make.who')}
-            </Text>
-          </View>
+          <WhoButton who={who} onPress={() => setChoosing(true)} />
         </View>
       ) : null}
       {said ? (
@@ -325,6 +322,7 @@ function Maker({ start, word: looking, card: brought, made, onExit }: Props): Re
           </View>
         </View>
       ) : null}
+      <WhoSheet visible={choosing} who={who} onChange={choose} onClose={() => setChoosing(false)} />
       <RojActions
         visible={asking}
         title={t('roj.make.leaveAsk')}
@@ -345,8 +343,6 @@ const styles = StyleSheet.create({
   panel: { position: 'absolute', left: 0, right: 0, bottom: 0, alignItems: 'center', justifyContent: 'center', gap: spacing.sm },
   actions: { alignItems: 'center', gap: spacing.ms },
   share: { flex: 1 },
-  who: { maxWidth: '100%', alignItems: 'center', gap: spacing.sm, paddingHorizontal: layout.gutter },
-  whoText: { color: ON_MEDIA.ink, fontSize: typography.sizes.text, flexShrink: 1 },
   saidPlace: { position: 'absolute', left: 0, right: 0, alignItems: 'center', paddingHorizontal: layout.gutter },
   said: { backgroundColor: 'rgba(11,16,19,0.86)', borderRadius: radii.lg, borderWidth: 1, borderColor: ON_MEDIA.rim, paddingHorizontal: spacing.md, paddingVertical: spacing.ms, maxWidth: layout.column },
   saidText: { color: ON_MEDIA.ink, fontSize: typography.sizes.text, textAlign: 'center' },

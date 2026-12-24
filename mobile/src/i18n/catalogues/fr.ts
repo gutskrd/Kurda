@@ -5782,4 +5782,12 @@ export const fr: Catalog = {
   'notifications.togetherBuilt.title': 'Construit ensemble',
   'notifications.togetherBuilt.body': 'Ce que votre cercle construisait est terminé. Il ne manque plus que dans ton jardin.',
   'roj.face.yours': 'Ta réaction',
+  'roj.who.see': 'Qui peut le voir ?',
+  'roj.who.react': 'Qui peut réagir ?',
+  'roj.who.friends': 'Amis',
+  'roj.who.everyone': 'Tout le monde',
+  'roj.who.nobody': 'Personne',
+  'roj.who.all': 'Tout le monde sur Hevalo peut le voir pendant 24 heures.',
+  'roj.who.closed': 'Les réactions sont désactivées ici.',
+  'roj.make.sharedAll': 'Tout le monde peut le voir maintenant.',
 };

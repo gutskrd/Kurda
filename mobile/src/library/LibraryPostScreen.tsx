@@ -5,7 +5,7 @@ import {
   View,
 } from 'react-native';
 import { Text } from '../theme/Text';
-import { Pressable } from '../theme/Pressable';
+import { Pressable, ReachGroup } from '../theme/Pressable';
 import { useAuth } from '../auth/AuthContext';
 import { layout, radii, spacing, typography } from '../theme/tokens';
 import { display } from '../theme/fonts';
@@ -39,6 +39,7 @@ import { heldDim } from '../theme/MotionParts';
 import { useNavigation } from '@react-navigation/native';
 import type { RootNavigation } from '../navigation/rootStack';
 import { Avatar } from '../profile/Avatar';
+import { DayFace } from '../roj/DayFace';
 import { useDirection } from '../reports/direction';
 import { noticeTime } from '../notifications/inbox';
 import { MIN_TOUCH_TARGET } from '../a11y/a11y';
@@ -174,6 +175,9 @@ export function LibraryPostScreen({ postId, openGift, onExit }: { postId: string
     }
   }, [draft, voiceUri, say, t]);
 
+  const openAuthor = (): void => {
+    if (post?.author) navigation.navigate('UserProfile', { userId: post.author.id });
+  };
   // A newcomer's first post asks for a greeting until this reader has said something, or enough others have.
   const greet =
     post?.firstPost === true &&
@@ -234,7 +238,7 @@ export function LibraryPostScreen({ postId, openGift, onExit }: { postId: string
           {post === null ? (
             <PostSkeleton />
           ) : (
-            <ScrollView contentContainerStyle={styles.body} keyboardShouldPersistTaps="handled" keyboardDismissMode="interactive">
+            <ScrollView style={styles.page} contentContainerStyle={[styles.body, styles.gutter]} keyboardShouldPersistTaps="handled" keyboardDismissMode="interactive">
               <View style={[styles.reads, { flexDirection: dir.row, alignSelf: edge }]}>
                 <Icon name="eye" size={14} color={colors.textSecondary} />
                 {/* Short ("3.4K reads"), and whole for a screen reader. */}
@@ -263,21 +267,27 @@ export function LibraryPostScreen({ postId, openGift, onExit }: { postId: string
                   </Text>
                 </View>
               ) : post.author ? (
-                <Pressable
-                  onPress={() => post.author && navigation.navigate('UserProfile', { userId: post.author.id })}
-                  accessibilityRole="button"
-                  accessibilityLabel={t('friends.openProfile', { username: shownName(post.author) })}
-                  testID="library-post-author"
-                  style={({ pressed }) => [styles.byline, { flexDirection: dir.row, alignSelf: edge }, pressed && heldDim]}
-                >
-                  <Avatar name={shownName(post.author)} size={BYLINE_FACE} photoUrl={post.author.avatarUrl} />
-                  <Text style={[styles.author, dir.free, { color: colors.textPrimary }]} numberOfLines={1}>
-                    {shownName(post.author)}
-                  </Text>
-                  <Text style={[styles.when, { color: colors.textSecondary }]} numberOfLines={1}>
-                    {noticeTime(post.publishedAt ?? post.createdAt, t, locale)}
-                  </Text>
-                </Pressable>
+                <View style={[styles.byline, styles.bylineFace, { flexDirection: dir.row, alignSelf: edge }]}>
+                  <ReachGroup gap={BYLINE_GAP}>
+                    <DayFace userId={post.author.id} name={shownName(post.author)} sign={post.author.day} size={BYLINE_FACE} room={BYLINE_RAYS} onPress={openAuthor}>
+                      <Avatar name={shownName(post.author)} size={BYLINE_FACE} photoUrl={post.author.avatarUrl} />
+                    </DayFace>
+                    <Pressable
+                      onPress={openAuthor}
+                      accessibilityRole="button"
+                      accessibilityLabel={t('friends.openProfile', { username: shownName(post.author) })}
+                      testID="library-post-author"
+                      style={({ pressed }) => [styles.byline, styles.bylineWords, { flexDirection: dir.row }, pressed && heldDim]}
+                    >
+                      <Text style={[styles.author, dir.free, { color: colors.textPrimary }]} numberOfLines={1}>
+                        {shownName(post.author)}
+                      </Text>
+                      <Text style={[styles.when, { color: colors.textSecondary }]} numberOfLines={1}>
+                        {noticeTime(post.publishedAt ?? post.createdAt, t, locale)}
+                      </Text>
+                    </Pressable>
+                  </ReachGroup>
+                </View>
               ) : null}
               {/* Your own post while its pictures wait for a person: only you see it meanwhile. */}
               {post.review === 'held' ? <HeldNote testID="post-held" /> : null}
@@ -464,12 +474,17 @@ const BODY_LINE = 24;
 
 /** The face in the byline: as big as the wall's. */
 const BYLINE_FACE = 28;
+/** How far the rays of its day reach past it, and the room to the name, which keeps clear of them. */
+const BYLINE_RAYS = 6;
+const BYLINE_GAP = spacing.ms;
 
 /** "Report this post" is drawn one line of the small words tall, about this. */
 
 const styles = StyleSheet.create({
   flex: { flex: 1 },
   byline: { alignItems: 'center', gap: spacing.sm, minHeight: MIN_TOUCH_TARGET },
+  bylineFace: { gap: BYLINE_GAP },
+  bylineWords: { flexShrink: 1 },
   author: { flexShrink: 1, fontSize: typography.sizes.text, fontWeight: typography.weights.semibold },
   when: { fontSize: typography.sizes.text },
   reads: { alignItems: 'center', gap: spacing.xs },
@@ -478,6 +493,9 @@ const styles = StyleSheet.create({
   actions: { marginHorizontal: -layout.gutter },
   screen: { flex: 1, paddingHorizontal: layout.gutter },
   missing: { flex: 1, justifyContent: 'center' },
+  // What scrolls reaches the page's edges, so nothing that stands out past the gutter is cut there.
+  page: { marginHorizontal: -layout.gutter },
+  gutter: { paddingHorizontal: layout.gutter },
   body: { paddingBottom: spacing.xl, gap: spacing.md },
   title: { ...display(typography.sizes.title) },
   postBody: { fontSize: typography.sizes.text, lineHeight: BODY_LINE },

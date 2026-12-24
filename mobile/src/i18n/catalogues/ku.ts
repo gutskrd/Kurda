@@ -5781,4 +5781,12 @@ export const ku: Catalog = {
   'notifications.togetherBuilt.title': 'We bi hev re ava kir',
   'notifications.togetherBuilt.body': 'Tiştê ku xeleka we ava dikir qediya. Ew li benda baxçeyê te ye.',
   'roj.face.yours': 'Berteka te',
+  'roj.who.see': 'Kî dikare bibîne?',
+  'roj.who.react': 'Kî dikare bertekê nîşan bide?',
+  'roj.who.friends': 'Heval',
+  'roj.who.everyone': 'Her kes',
+  'roj.who.nobody': 'Tu kes',
+  'roj.who.all': 'Li Hevalo her kes dikare 24 demjimêran bibîne.',
+  'roj.who.closed': 'Li vir bertek girtî ne.',
+  'roj.make.sharedAll': 'Niha her kes dikare bibîne.',
 };

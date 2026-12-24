@@ -53,10 +53,10 @@ export type RojKind = (typeof ROJ_KINDS)[number];
 export const ROJ_CARDS = ['lesson', 'chapter', 'road', 'garden'] as const;
 export type RojCardOf = (typeof ROJ_CARDS)[number];
 
-/** A card as its viewers get it, written by the server from what it knows is so. It never says a score, a rank or a place. */
 /** What a finished road is called on its card; the lesson road is Kurmancî. */
 export const ROJ_ROAD_TITLE = 'Hemû rê qediya';
 
+/** A card as its viewers get it, written by the server from what it knows is so. It never says a score, a rank or a place. */
 export interface RojCard {
   of: RojCardOf;
   /** the chapter's place in its course from 0, whose land it is painted in; 0 for a road and a garden */

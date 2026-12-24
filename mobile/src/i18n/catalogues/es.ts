@@ -5781,4 +5781,12 @@ export const es: Catalog = {
   'notifications.togetherBuilt.title': 'Construido entre todos',
   'notifications.togetherBuilt.body': 'Lo que estaba construyendo vuestro círculo está terminado. Espera en tu jardín.',
   'roj.face.yours': 'Tu reacción',
+  'roj.who.see': '¿Quién puede verlo?',
+  'roj.who.react': '¿Quién puede reaccionar?',
+  'roj.who.friends': 'Amigos',
+  'roj.who.everyone': 'Todos',
+  'roj.who.nobody': 'Nadie',
+  'roj.who.all': 'Todos en Hevalo pueden verlo durante 24 horas.',
+  'roj.who.closed': 'Aquí no se puede reaccionar.',
+  'roj.make.sharedAll': 'Todos ya pueden verlo.',
 };

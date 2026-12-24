@@ -3,7 +3,7 @@ import { Alert, StyleSheet, View } from 'react-native';
 import { useIsFocused, useNavigation } from '@react-navigation/native';
 import { StatusBar } from 'expo-status-bar';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { firstUnseen, ROJ_MEMORY_ITEMS_MAX, type RojDay, type RojItem, type RojMark, type RojMemoryOpen, type RojPerson, type RojReacted, type RojSeenBy } from '@kurda/shared';
+import { firstUnseen, ROJ_MEMORY_ITEMS_MAX, type RojDay, type RojItem, type RojMark, type RojMemoryOpen, type RojPerson, type RojReacted, type RojSeenBy, type RojWho } from '@kurda/shared';
 import { MIN_TOUCH_TARGET } from '../a11y/a11y';
 import { describeError } from '../api/errors';
 import { useFocusRead } from '../api/focusRead';
@@ -34,20 +34,21 @@ import { RojFacesSheet, type FacesOpen } from './RojFaces';
 import { RojPlayer, type Shown } from './RojPlayer';
 import { MemoryNameSheet, RojActions, RojKeepSheet, RojSeenSheet, type RojAction } from './RojSheets';
 import { useSender } from './sending';
-import { noteGone, noteSeen, readRoj, useRoj } from './store';
+import { useRojWho, whoGlyph, whoSaid, WhoSheet } from './RojWho';
+import { findDay, noteGone, noteSeen, noteWho, readRoj, useDayOf, useRoj } from './store';
 
 /**
- * A day opened from its face: a friend's, with the friends after them one swipe away; your own, with who saw it and what
- * can be done with it; or a memory from a profile. All three are the same player (RojPlayer.tsx).
+ * A day opened from its face: a friend's, with the friends after them one swipe away, or one person's alone; your own,
+ * with who saw it, who it is for and what can be done with it; or a memory from a profile. All three are the same player (RojPlayer.tsx).
  */
 
-export function RojScreen({ userId, memoryId, itemId, onExit }: { userId?: string; memoryId?: string; itemId?: string; onExit: () => void }): React.JSX.Element {
+export function RojScreen({ userId, memoryId, itemId, only, onExit }: { userId?: string; memoryId?: string; itemId?: string; only?: true; onExit: () => void }): React.JSX.Element {
   if (memoryId) return <Memory key={memoryId} id={memoryId} itemId={itemId} onExit={onExit} />;
-  return <Days key={userId ?? ''} userId={userId ?? null} itemId={itemId} onExit={onExit} />;
+  return <Days key={userId ?? ''} userId={userId ?? null} itemId={itemId} only={only} onExit={onExit} />;
 }
 
-/** The days of friends from one on, or your own. */
-function Days({ userId, itemId, onExit }: { userId: string | null; itemId?: string; onExit: () => void }): React.JSX.Element {
+/** The days of friends from one on, one person's alone, or your own. */
+function Days({ userId, itemId, only = false, onExit }: { userId: string | null; itemId?: string; only?: boolean; onExit: () => void }): React.JSX.Element {
   const { client, user } = useAuth();
   const roj = useRoj();
   const me = user?.id ?? null;
@@ -56,28 +57,30 @@ function Days({ userId, itemId, onExit }: { userId: string | null; itemId?: stri
   const [opened, setOpened] = useState<{ days: RojDay[]; start: number } | null>(null);
   const [asked, setAsked] = useState(false);
 
-  const at = mine ? -1 : roj.friends.findIndex((d) => d.user.id === userId);
-  if (!opened && at >= 0) {
+  // Somebody who is not in the row is read by themselves.
+  const day = useDayOf(mine ? '' : userId);
+  if (!opened && !mine && day && day.items.length > 0) {
     const fresh = (d: RojDay): boolean => d.items.some((i) => !i.seen);
-    // One of them named: that friend's day alone. From something new on to what else is new; from a day already seen, through them all.
-    const days = itemId ? [roj.friends[at]!] : fresh(roj.friends[at]!) ? roj.friends.filter(fresh) : roj.friends;
+    const alone = only || itemId !== undefined || !roj.friends.some((d) => d.user.id === userId);
+    // From something new on to what else is new; from a day already seen, through them all.
+    const days = alone ? [day] : fresh(day) ? roj.friends.filter(fresh) : roj.friends;
     setOpened({ days, start: days.findIndex((d) => d.user.id === userId) });
   }
 
   const here = mine ? roj.own.length > 0 : opened !== null;
   useEffect(() => {
     if (here || asked || !me) return;
-    void readRoj(client, me).then(() => setAsked(true));
-  }, [here, asked, client, me]);
+    void (mine ? readRoj(client, me) : findDay(client, me, userId, only)).then(() => setAsked(true));
+  }, [here, asked, client, me, mine, userId, only]);
 
   const own = useMemo<RojDay[]>(
     () => (user ? [{ user: { id: user.id, username: user.username, displayName: user.displayName, avatarUrl: ownAvatarUrl(user) ?? null }, items: roj.own }] : []),
     [user, roj.own],
   );
   const days = useMemo(() => {
-    const now = new Map(roj.friends.flatMap((d) => d.items).map((i) => [i.id, i]));
+    const now = new Map([...roj.friends, ...(day ? [day] : [])].flatMap((d) => d.items).map((i) => [i.id, i]));
     return (opened?.days ?? []).map((d) => ({ ...d, items: d.items.map((i) => now.get(i.id) ?? i) }));
-  }, [opened, roj.friends]);
+  }, [opened, roj.friends, day]);
 
   if (!here) return <Waiting over={asked} onExit={onExit} />;
   return mine ? <OwnDay days={own} itemId={itemId} onExit={onExit} /> : <FriendsDays days={days} start={opened!.start} itemId={itemId} onExit={onExit} />;
@@ -301,6 +304,10 @@ function OwnDay({ days, itemId, onExit }: { days: RojDay[]; itemId?: string; onE
   const [reporting, setReporting] = useState<{ faceId: string; person: RojPerson } | null>(null);
   const [reportUp, setReportUp] = useState(false);
   const [keeping, setKeeping] = useState<RojItem | null>(null);
+  /** Who one is for, being thought over: sent as the sheet goes away, so a choice tried and undone tells nobody anything. */
+  const [choosing, setChoosing] = useState<{ id: string; was: RojWho; who: RojWho } | null>(null);
+  const [choosingUp, setChoosingUp] = useState(false);
+  const { choose } = useRojWho();
   const [deleting, setDeleting] = useState<RojItem | null>(null);
   const [said, setSaid] = useState<string | null>(null);
 
@@ -313,6 +320,19 @@ function OwnDay({ days, itemId, onExit }: { days: RojDay[]; itemId?: string; onE
     }
     haptic('correct');
     noteGone(item.id);
+  };
+
+  const setWho = (): void => {
+    setChoosingUp(false);
+    if (!choosing || (choosing.who.audience === choosing.was.audience && choosing.who.answers === choosing.was.answers)) return;
+    const { id, was, who } = choosing;
+    noteWho(id, who);
+    // the next one starts from what was chosen here
+    choose(who);
+    void client.patch<{ who: RojWho }>(`/roj/${id}`, { who }).then((res) => {
+      noteWho(id, res.ok ? res.data.who : was);
+      if (!res.ok) setSaid(describeError(res.error, t));
+    });
   };
 
   const shownFace = looking?.people[looking.at] ?? null;
@@ -343,9 +363,16 @@ function OwnDay({ days, itemId, onExit }: { days: RojDay[]; itemId?: string; onE
       <RojPlayer
         days={days}
         start={from}
-        waiting={!inFront || seenOf !== null || looking !== null || reportUp || keeping !== null || deleting !== null || said !== null}
+        waiting={!inFront || seenOf !== null || looking !== null || reportUp || keeping !== null || choosingUp || deleting !== null || said !== null}
         onClose={onExit}
-        head={(shown) => <Head person={shown.day.user} title={t('roj.mine')} line={elapsed(shown.item.createdAt, t)} checking={shown.item.checking} onClose={onExit} />}
+        head={(shown) => {
+          const { id, who } = shown.item;
+          const think = (of: RojWho): void => {
+            setChoosing({ id, was: of, who: of });
+            setChoosingUp(true);
+          };
+          return <Head person={shown.day.user} title={t('roj.mine')} line={elapsed(shown.item.createdAt, t)} checking={shown.item.checking} who={who} onWho={who && (() => think(who))} onClose={onExit} />;
+        }}
         foot={(shown, { left }) => (
           <View style={[styles.foot, { flexDirection: dir.row, left: left + spacing.ms, right: left + spacing.ms, bottom: Math.max(insets.bottom, spacing.sm) }]}>
             {/* Under 18 the server says who answered and not who looked, so without an answer there is nothing to open. */}
@@ -404,6 +431,7 @@ function OwnDay({ days, itemId, onExit }: { days: RojDay[]; itemId?: string; onE
           }}
         />
       ) : null}
+      {choosing ? <WhoSheet visible={choosingUp} who={choosing.who} onChange={(who) => setChoosing({ ...choosing, who })} onClose={setWho} /> : null}
       <RojKeepSheet
         item={keeping?.id ?? null}
         day={keeping?.createdAt ?? null}
@@ -595,6 +623,8 @@ function Head({
   title,
   line,
   checking = false,
+  who,
+  onWho,
   onPerson,
   onMore,
   onClose,
@@ -605,6 +635,9 @@ function Head({
   line: string;
   /** a person is looking at the picture before friends see it */
   checking?: boolean;
+  /** on your own: who it is for, and the way to think again */
+  who?: RojWho;
+  onWho?: () => void;
   onPerson?: () => void;
   onMore?: () => void;
   onClose: () => void;
@@ -640,6 +673,7 @@ function Head({
       ) : (
         <View style={[styles.person, { flexDirection: dir.row }]}>{words}</View>
       )}
+      {who && onWho ? <MediaGlassButton icon={whoGlyph(who)} label={whoSaid(who, t)} onPress={onWho} testID="roj-who" /> : null}
       {onMore ? <MediaGlassButton icon="more" label={t('composer.menu')} onPress={onMore} testID="roj-options" /> : null}
       <MediaGlassButton icon="close" label={t('common.close')} onPress={onClose} testID="roj-close" />
     </View>

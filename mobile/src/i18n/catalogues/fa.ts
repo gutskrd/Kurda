@@ -5770,4 +5770,12 @@ export const fa: Catalog = {
   'notifications.togetherBuilt.title': 'با هم ساختید',
   'notifications.togetherBuilt.body': 'چیزی که حلقهٔ شما می‌ساخت کامل شد و منتظر باغچهٔ شماست.',
   'roj.face.yours': 'واکنش شما',
+  'roj.who.see': 'چه کسی می‌بیند؟',
+  'roj.who.react': 'چه کسی واکنش نشان می‌دهد؟',
+  'roj.who.friends': 'دوستان',
+  'roj.who.everyone': 'همه',
+  'roj.who.nobody': 'هیچ‌کس',
+  'roj.who.all': 'همه در Hevalo تا ۲۴ ساعت می‌بینند.',
+  'roj.who.closed': 'واکنش‌ها اینجا بسته است.',
+  'roj.make.sharedAll': 'حالا همه می‌بینند.',
 };

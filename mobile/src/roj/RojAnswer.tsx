@@ -29,8 +29,8 @@ import type { FacesNow } from './faces';
 import type { Stage } from './stage';
 
 /**
- * Answering a friend's Roj, under it: a smile, and beside it a button to write something, which goes to your chat with
- * them. The smile brings in a row of faces, your own where you have made them; one tap sends one, the row goes back the
+ * Answering somebody's Roj, under it: a smile, and beside it, for a friend's, a button to write something, which goes to
+ * your chat with them. Each is there only where its owner lets you. The smile brings in a row of faces, your own where you have made them; one tap sends one, the row goes back the
  * way it came and the face stands where the answer is kept. A tap on the chosen one takes it off again, and holding one
  * lets the row be changed: every one you made then sways and carries a ✕, and a tap on it deletes it. Words are written
  * over the picture, so it is still seen.
@@ -130,14 +130,16 @@ export function RojAnswer({
           </Animated.View>
         ) : null}
         <View style={styles.between} pointerEvents="none" />
-        {chatOff ? null : (
+        {chatOff || item.mayWrite === false ? null : (
           <Animated.View style={tools}>
             <MediaGlassButton icon="chat" iconSize={MARK} label={t('roj.write', { name })} size={TOOL} onPress={() => write(true)} testID="roj-write" />
           </Animated.View>
         )}
-        <Animated.View style={tools}>
-          <MediaGlassButton icon="smiley" iconSize={MARK} label={t('chat.reactions.pick')} size={TOOL} onPress={() => onRow('open')} testID="roj-react-open" />
-        </Animated.View>
+        {item.mayReact === false ? null : (
+          <Animated.View style={tools}>
+            <MediaGlassButton icon="smiley" iconSize={MARK} label={t('chat.reactions.pick')} size={TOOL} onPress={() => onRow('open')} testID="roj-react-open" />
+          </Animated.View>
+        )}
       </View>
       {here ? (
         <Animated.View

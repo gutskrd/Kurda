@@ -5797,7 +5797,15 @@ export type TranslationKey =
   | 'garden.builtWith'
   | 'notifications.togetherBuilt.title'
   | 'notifications.togetherBuilt.body'
-  | 'roj.face.yours';
+  | 'roj.face.yours'
+  | 'roj.who.see'
+  | 'roj.who.react'
+  | 'roj.who.friends'
+  | 'roj.who.everyone'
+  | 'roj.who.nobody'
+  | 'roj.who.all'
+  | 'roj.who.closed'
+  | 'roj.make.sharedAll';
 
 /** One language's strings, every key required, so a missing one is a type error in that language's file. */
 export type Catalog = Record<TranslationKey, string>;

@@ -5789,4 +5789,12 @@ export const de: Catalog = {
   'notifications.togetherBuilt.title': 'Zusammen gebaut',
   'notifications.togetherBuilt.body': 'Was euer Kreis gebaut hat, ist fertig. Es wartet auf deinen Garten.',
   'roj.face.yours': 'Deine Reaktion',
+  'roj.who.see': 'Wer kann es sehen?',
+  'roj.who.react': 'Wer kann reagieren?',
+  'roj.who.friends': 'Freunde',
+  'roj.who.everyone': 'Alle',
+  'roj.who.nobody': 'Niemand',
+  'roj.who.all': 'Alle auf Hevalo sehen es 24 Stunden lang.',
+  'roj.who.closed': 'Reaktionen sind hier aus.',
+  'roj.make.sharedAll': 'Jetzt können es alle sehen.',
 };

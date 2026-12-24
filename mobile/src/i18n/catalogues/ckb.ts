@@ -5788,4 +5788,12 @@ export const ckb: Catalog = {
   'notifications.togetherBuilt.title': 'پێکەوە دروستتان کرد',
   'notifications.togetherBuilt.body': 'ئەوەی بازنەکەتان دروستی دەکرد تەواو بوو. چاوەڕێی باخچەکەتە.',
   'roj.face.yours': 'کاردانەوەی تۆ',
+  'roj.who.see': 'کێ دەتوانێت بیبینێت؟',
+  'roj.who.react': 'کێ دەتوانێت کاردانەوە دابنێت؟',
+  'roj.who.friends': 'هاوڕێیان',
+  'roj.who.everyone': 'هەموو کەس',
+  'roj.who.nobody': 'هیچ کەس',
+  'roj.who.all': 'هەموو کەس لە Hevalo دەتوانێت ٢٤ کاتژمێر بیبینێت.',
+  'roj.who.closed': 'لێرە کاردانەوە داخراوە.',
+  'roj.make.sharedAll': 'ئێستا هەموو کەس دەیبینێت.',
 };

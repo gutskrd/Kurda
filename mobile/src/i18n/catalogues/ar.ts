@@ -5770,4 +5770,12 @@ export const ar: Catalog = {
   'notifications.togetherBuilt.title': 'بنيتموه معًا',
   'notifications.togetherBuilt.body': 'اكتمل ما كانت دائرتكم تبنيه، وهو بانتظار حديقتك.',
   'roj.face.yours': 'تفاعلك',
+  'roj.who.see': 'من يمكنه مشاهدتها؟',
+  'roj.who.react': 'من يمكنه التفاعل؟',
+  'roj.who.friends': 'الأصدقاء',
+  'roj.who.everyone': 'الجميع',
+  'roj.who.nobody': 'لا أحد',
+  'roj.who.all': 'يمكن للجميع على Hevalo مشاهدتها لمدة 24 ساعة.',
+  'roj.who.closed': 'التفاعلات متوقفة هنا.',
+  'roj.make.sharedAll': 'يمكن للجميع مشاهدتها الآن.',
 };

@@ -31,7 +31,7 @@ import { NO_LAYERS, gardenGlimpse, newGarden, type RojCard, type RojItem } from 
 import { renderWithProviders } from '../reports/testing/harness';
 import { drag, screenSize } from '../testing/finger';
 import { patchReactNativeWeb } from '../reports/testing/rnWebPatches';
-import { fakeClient, ok, testAuth } from '../reports/testing/auth';
+import { fail, fakeClient, ok, testAuth } from '../reports/testing/auth';
 import { navigation } from '../play/testing/navigation';
 import { RojScreen } from './RojScreen';
 import { resetRoj } from './store';
@@ -222,5 +222,77 @@ describe('a day opened from an answer in a chat', () => {
   it('says the day is over when it has ended since', async () => {
     open({ userId: 'u9', itemId: 'x' });
     expect(await screen.findByText('This day is over.')).toBeTruthy();
+  });
+});
+
+describe('the day of somebody who is no friend', () => {
+  const DILAN = day('u7', 'dilan', [item('s1', { mayWrite: false }), item('s2', { mayReact: false, mayWrite: false, reaction: '👍' })]);
+
+  it('opens by itself, and offers only what its owner allows', async () => {
+    const { client, onExit } = open({ userId: 'u7', only: true }, { 'GET /roj/of/u7': ok({ day: DILAN }) });
+    expect(await said()).toMatch(/dilan.*1.*2/);
+    // The friends’ days are not asked for, only this one.
+    expect(client.calls.filter((c) => c.method === 'GET' && c.path.startsWith('/roj')).map((c) => c.path)).toEqual(['/roj/of/u7', '/roj/faces']);
+    expect(screen.getByTestId('roj-react-open')).toBeTruthy();
+    expect(screen.queryByTestId('roj-write')).toBeNull();
+    await forward();
+    expect(await said()).toMatch(/dilan.*2.*2/);
+    expect(screen.queryByTestId('roj-react-open')).toBeNull();
+    // What was left before it closed can still be looked at, and taken off there.
+    expect(screen.getByTestId('roj-react-mine')).toBeTruthy();
+    await forward();
+    expect(onExit).toHaveBeenCalledTimes(1);
+  });
+
+  it('says so when there is nothing for the reader any more', async () => {
+    open({ userId: 'u7', only: true }, { 'GET /roj/of/u7': ok({ day: null }) });
+    expect(await screen.findByText('This day is over.')).toBeTruthy();
+  });
+
+  it('keeps to one friend’s day when it was opened from their words', async () => {
+    const { onExit } = open({ userId: 'u3', only: true }, { 'GET /roj/of/u3': ok({ day: BAWER }) });
+    expect(await said()).toMatch(/bawer/);
+    await forward();
+    expect(onExit).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('who your own day is for', () => {
+  const adult = testAuth.user;
+  const mine = item('m1', { seenBy: 0, who: { audience: 'everyone', answers: 'everyone' } });
+  const patches = (client: ReturnType<typeof open>['client']) => client.calls.filter((c) => c.method === 'PATCH');
+  const label = (id: string) => screen.getByTestId(id).getAttribute('aria-checked');
+  beforeEach(() => {
+    testAuth.user = { ...adult, knownAdult: true } as never;
+  });
+  afterEach(() => {
+    testAuth.user = adult;
+  });
+
+  it('can be thought over: told once, as the sheet goes away, and not at all when nothing changed', async () => {
+    const to = { audience: 'friends', answers: 'nobody' };
+    const { client } = open({}, { 'GET /roj': ok({ own: [mine], friends: [] }), 'PATCH /roj/m1': ok({ who: to }) });
+    fireEvent.click(await screen.findByTestId('roj-who'));
+    await waitFor(() => expect(clock.running).toBe(false));
+    fireEvent.click(screen.getByTestId('roj-who-done'));
+    expect(patches(client)).toEqual([]);
+    fireEvent.click(screen.getByTestId('roj-who'));
+    fireEvent.click(screen.getByTestId('roj-see-friends'));
+    fireEvent.click(screen.getByTestId('roj-answers-nobody'));
+    expect(patches(client)).toEqual([]);
+    fireEvent.click(screen.getByTestId('roj-who-done'));
+    expect(patches(client).map((c) => c.body)).toEqual([{ who: to }]);
+    fireEvent.click(screen.getByTestId('roj-who'));
+    expect(label('roj-see-friends')).toBe('true');
+  });
+
+  it('goes back to what it was when the server did not take it', async () => {
+    open({}, { 'GET /roj': ok({ own: [mine], friends: [] }), 'PATCH /roj/m1': fail({ status: 500 }) });
+    fireEvent.click(await screen.findByTestId('roj-who'));
+    fireEvent.click(screen.getByTestId('roj-see-friends'));
+    fireEvent.click(screen.getByTestId('roj-who-done'));
+    await act(async () => undefined);
+    fireEvent.click(screen.getByTestId('roj-who'));
+    await waitFor(() => expect(label('roj-see-everyone')).toBe('true'));
   });
 });

@@ -5782,4 +5782,12 @@ export const nl: Catalog = {
   'notifications.togetherBuilt.title': 'Samen gebouwd',
   'notifications.togetherBuilt.body': 'Wat jullie kring aan het bouwen was, is klaar. Het wacht op je tuin.',
   'roj.face.yours': 'Jouw reactie',
+  'roj.who.see': 'Wie kan het zien?',
+  'roj.who.react': 'Wie kan reageren?',
+  'roj.who.friends': 'Vrienden',
+  'roj.who.everyone': 'Iedereen',
+  'roj.who.nobody': 'Niemand',
+  'roj.who.all': 'Iedereen op Hevalo kan het 24 uur zien.',
+  'roj.who.closed': 'Reacties staan hier uit.',
+  'roj.make.sharedAll': 'Iedereen kan het nu zien.',
 };

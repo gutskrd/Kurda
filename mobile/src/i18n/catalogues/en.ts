@@ -5774,4 +5774,12 @@ export const en: Catalog = {
   'notifications.togetherBuilt.title': 'You built it together',
   'notifications.togetherBuilt.body': 'What your circle was building is finished. It is waiting for your garden.',
   'roj.face.yours': 'Your reaction',
+  'roj.who.see': 'Who can see it?',
+  'roj.who.react': 'Who can react?',
+  'roj.who.friends': 'Friends',
+  'roj.who.everyone': 'Everyone',
+  'roj.who.nobody': 'Nobody',
+  'roj.who.all': 'Everyone on Hevalo can see it for 24 hours.',
+  'roj.who.closed': 'Reactions are off here.',
+  'roj.make.sharedAll': 'Everyone can see it now.',
 };

@@ -5775,4 +5775,12 @@ export const tr: Catalog = {
   'notifications.togetherBuilt.title': 'Birlikte yaptınız',
   'notifications.togetherBuilt.body': 'Çemberinizin yaptığı şey tamamlandı. Bahçende yerini bekliyor.',
   'roj.face.yours': 'Senin tepkin',
+  'roj.who.see': 'Kim görebilir?',
+  'roj.who.react': 'Kim tepki verebilir?',
+  'roj.who.friends': 'Arkadaşlar',
+  'roj.who.everyone': 'Herkes',
+  'roj.who.nobody': 'Hiç kimse',
+  'roj.who.all': 'Hevalo’daki herkes 24 saat boyunca görebilir.',
+  'roj.who.closed': 'Burada tepkiler kapalı.',
+  'roj.make.sharedAll': 'Artık herkes görebilir.',
 };

@@ -1,4 +1,4 @@
-import { PICTURE_CHECKS_PATH, checksLeftOf, type NewRoj, type PictureCheckAllowance, type RojCard, type RojGround, type RojItem, type RojKind, type RojLayers, type RojTray } from '@kurda/shared';
+import { PICTURE_CHECKS_PATH, checksLeftOf, type NewRoj, type PictureCheckAllowance, type RojCard, type RojGround, type RojItem, type RojKind, type RojLayers, type RojTray, type RojWho } from '@kurda/shared';
 import type { ApiClient } from '../api/client';
 import { describeError, isOffline, notReached, type Translate } from '../api/errors';
 import { typeOf, type PickedPicture } from '../composer/picked';
@@ -21,6 +21,7 @@ export interface RojDraft {
   face: PickedPicture | null;
   ground: RojGround;
   layers: RojLayers;
+  who?: RojWho;
 }
 
 export interface Kept {
@@ -106,11 +107,12 @@ export async function shareRoj({
 
   const key = (p: PickedPicture | null): string | undefined => (p ? kept.keys.get(p.uri) : undefined);
   const { card } = draft;
-  const roj: NewRoj = card
+  const shape: NewRoj = card
     ? { kind: 'card', card: { of: card.card.of, ...(card.id ? { id: card.id } : {}) }, layers: draft.layers }
     : draft.kind === 'words'
       ? { kind: 'words', ground: draft.ground, layers: draft.layers }
       : { kind: draft.kind, pictureKey: key(draft.picture), ...(draft.kind === 'rubiru' ? { faceKey: key(draft.face) } : {}), layers: draft.layers };
+  const roj: NewRoj = draft.who ? { ...shape, who: draft.who } : shape;
   const askedBefore = kept.asked;
   kept.asked = true;
   const res = await client.post<RojItem>('/roj', roj);

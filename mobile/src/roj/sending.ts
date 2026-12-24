@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useSyncExternalStore } from 'react';
-import type { RojCard, RojCorner, RojGround, RojItem, RojKind } from '@kurda/shared';
+import type { RojCard, RojCorner, RojGround, RojItem, RojKind, RojWho } from '@kurda/shared';
 import type { ApiClient } from '../api/client';
 import type { Translate } from '../api/errors';
 import { useAuth } from '../auth/AuthContext';
@@ -35,6 +35,8 @@ export interface Made {
   corner: RojCorner;
   ground: RojGround;
   things: readonly Thing[];
+  /** Who it is for; friends where it was made before that was asked. */
+  who?: RojWho;
 }
 
 export interface Sending {
@@ -100,9 +102,9 @@ const without = (id: number): void => {
 };
 
 /** The two pictures as they stand on the screen: the large one, and a Rûbirû's small one. */
-export function draftOf({ kind, card = null, view, face, swapped, corner, ground, things }: Made): RojDraft {
+export function draftOf({ kind, card = null, view, face, swapped, corner, ground, things, who }: Made): RojDraft {
   const trade = swapped && face !== null;
-  return { kind, card, picture: trade ? face : view, face: trade ? view : face, ground, layers: layersOf(things, kind === 'rubiru' ? corner : undefined) };
+  return { kind, card, picture: trade ? face : view, face: trade ? view : face, ground, layers: layersOf(things, kind === 'rubiru' ? corner : undefined), ...(who ? { who } : {}) };
 }
 
 /** Sends what waits, the oldest first, until nothing is left that can go. */
@@ -143,7 +145,7 @@ async function go(sender: Sender): Promise<void> {
 function arrived(sender: Sender, item: RojItem | null): void {
   if (item) noteShared(sender.userId, item);
   else void readRoj(sender.client, sender.userId);
-  showSnack({ text: sender.t(item?.checking ? 'roj.checking' : 'roj.make.shared'), icon: 'check' });
+  showSnack({ text: sender.t(item?.checking ? 'roj.checking' : item?.who?.audience === 'everyone' ? 'roj.make.sharedAll' : 'roj.make.shared'), icon: 'check' });
 }
 
 export function sendRoj(sender: Sender, made: Made): void {

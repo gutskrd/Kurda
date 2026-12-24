@@ -53,7 +53,7 @@ const GLYPH: Record<ProfileSection, IconName> = {
   saved: 'bookmark',
 };
 
-/** The mark a post of words wears in its corner, so a poem, a story and a saying tell apart at a glance. */
+/** The mark a post of words wears under them, across from its count, so a poem, a story and a saying tell apart at a glance. */
 const WORDS_MARK: Record<string, IconName> = { poem: 'quotes', story: 'story', gotin: 'statement' };
 
 /** A game played, which the route answers as a line in a history rather than a post. */
@@ -365,7 +365,7 @@ function PostTile({ item, size }: { item: FeedItem; size: { width: number; heigh
           <PictureStickerLayer stickers={stickersOn(item.decor?.stickers, 0)} uri={picture} aspect={aspectOf(pictures[0]!)} fit="cover" box={size} />
         </>
       ) : (
-        // Clipped to its own box, clear of the mark above and the count below.
+        // Clipped to its own box, clear of the mark and the count below.
         <View style={styles.words}>
           {item.title ? (
             <Text style={[styles.wordsTitle, dir.text, face, { color: sheet?.ink ?? colors.textPrimary }]} numberOfLines={3}>
@@ -380,7 +380,7 @@ function PostTile({ item, size }: { item: FeedItem; size: { width: number; heigh
         </View>
       )}
       {mark ? (
-        <View style={[styles.mark, picture ? styles.markOnArt : null]} pointerEvents="none">
+        <View style={[styles.mark, dir.rtl ? styles.markLeft : styles.markRight, picture ? styles.markOnArt : styles.markUnder]} pointerEvents="none">
           <Icon name={mark} size={16} color={picture ? colors.textOnScrim : colors.textSecondary} />
         </View>
       ) : null}
@@ -457,10 +457,13 @@ const styles = StyleSheet.create({
   fill: { width: '100%', height: '100%' },
   held: { opacity: 0.55 },
   words: { position: 'absolute', top: 10, left: 10, right: 10, bottom: 30, overflow: 'hidden', gap: 4 },
-  wordsTitle: { fontSize: typography.sizes.text, fontWeight: typography.weights.bold, lineHeight: 21, paddingEnd: 18 },
+  wordsTitle: { fontSize: typography.sizes.text, fontWeight: typography.weights.bold, lineHeight: 21 },
   wordsBody: { fontSize: typography.sizes.text, lineHeight: 22 },
-  mark: { position: 'absolute', top: 8, end: 8 },
-  markOnArt: { shadowColor: '#000000', shadowOpacity: 0.45, shadowRadius: 3, shadowOffset: { width: 0, height: 0 } },
+  mark: { position: 'absolute' },
+  markLeft: { left: spacing.sm },
+  markRight: { right: spacing.sm },
+  markUnder: { bottom: spacing.sm },
+  markOnArt: { top: spacing.sm, shadowColor: '#000000', shadowOpacity: 0.45, shadowRadius: 3, shadowOffset: { width: 0, height: 0 } },
   foot: { position: 'absolute', left: 0, right: 0, bottom: 0, alignItems: 'center', gap: 4, paddingTop: 28, paddingBottom: 6, paddingHorizontal: spacing.sm },
   footText: { fontSize: typography.sizes.text, fontWeight: typography.weights.semibold, fontVariant: ['tabular-nums'] },
   footDate: { fontSize: typography.sizes.text, opacity: 0.85 },
