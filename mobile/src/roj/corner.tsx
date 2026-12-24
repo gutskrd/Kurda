@@ -10,6 +10,7 @@ import type { TranslationKey } from '../i18n/translations';
 import { Pressable } from '../theme/Pressable';
 import { letGo, settle } from '../theme/settle';
 import { useSteady } from '../theme/useSteady';
+import { useTakesTouch } from '../theme/useTakesTouch';
 import { SMALL, cornerAt, cornerBeside, smallAt, type Beside } from './stage';
 
 /**
@@ -93,6 +94,8 @@ export function useCorner({ corner, scale, onCorner }: { corner?: RojCorner; sca
   at: CornerSpot;
   place: ReturnType<typeof useAnimatedStyle>;
   finger: PanGesture;
+  /** For the same view, so a drag of it is not also a tap that trades the two. */
+  taken: ReturnType<typeof useTakesTouch> | null;
   moves: CornerMoves;
 } {
   const { t } = useI18n();
@@ -161,6 +164,7 @@ export function useCorner({ corner, scale, onCorner }: { corner?: RojCorner; sca
         }),
     [movable, scale, x, y, stands, from, held, movedAt, dropped],
   );
+  const taken = useTakesTouch('any', TAP_REACH);
   const place = useAnimatedStyle(() => ({ transform: [{ translateX: x.get() }, { translateY: y.get() }] }));
 
   // A screen reader moves it a corner at a time.
@@ -172,7 +176,7 @@ export function useCorner({ corner, scale, onCorner }: { corner?: RojCorner; sca
       if (way) onCorner?.(cornerBeside(now, way));
     },
   };
-  return { at: { x, y }, place, finger, moves };
+  return { at: { x, y }, place, finger, taken: movable ? taken : null, moves };
 }
 
 const styles = StyleSheet.create({ held: { backgroundColor: 'rgba(23,36,43,0.24)' } });

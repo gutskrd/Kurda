@@ -20,6 +20,7 @@ import { Icon } from '../theme/Icon';
 import { usePageWidth } from '../theme/pageWidth';
 import { settle } from '../theme/settle';
 import { useSteady } from '../theme/useSteady';
+import { useTakesTouch } from '../theme/useTakesTouch';
 import { useTheme } from '../theme/ThemeProvider';
 import { useI18n } from '../i18n/I18nContext';
 import { useDirection } from '../reports/direction';
@@ -446,6 +447,7 @@ function SmallPrint({ picture, at, row, chosen, onShow }: { picture: ComposerPic
         }),
     [order, held, across, width, rtl, pickUp, tick, putDown, id, x, y, from, size],
   );
+  const taken = useTakesTouch('any');
   const stands = useAnimatedStyle(() => ({
     zIndex: held.get() === id ? 1 : 0,
     transform: [{ translateX: x.get() }, { translateY: y.get() }, { scale: size.get() }],
@@ -453,7 +455,7 @@ function SmallPrint({ picture, at, row, chosen, onShow }: { picture: ComposerPic
 
   return (
     <GestureDetector gesture={drag}>
-      <Animated.View style={[styles.smallPrint, stands]} testID={`print-small-${at + 1}`}>
+      <Animated.View {...taken} style={[styles.smallPrint, stands]} testID={`print-small-${at + 1}`}>
         <Pressable onPress={onShow} style={[styles.thumb, { backgroundColor: PRINT_WHITE, borderColor: chosen ? colors.primary : colors.separator }]}>
           {picture.localUri ? (
             <View style={styles.thumbPhoto}>
