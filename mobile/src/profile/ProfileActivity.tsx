@@ -4,12 +4,13 @@ import { Picture } from '../theme/Picture';
 import { Text } from '../theme/Text';
 import { useNavigation } from '@react-navigation/native';
 import { LinearGradient } from 'expo-linear-gradient';
-import { dateText, gameEmblemNamed, paperColors } from '@kurda/shared';
+import { dateText, gameEmblemNamed, pageGroundOf, paperColors } from '@kurda/shared';
 import { useAuth } from '../auth/AuthContext';
 import { useReducedMotion } from '../a11y/useReducedMotion';
 import { onPostDeleted, samePost, useDeleting } from '../composer/postDeleted';
 import { CARD_LABEL_KEY, feedImages, type FeedItem } from '../feed/types';
 import { decorated } from '../feed/PostPaper';
+import { WordsArt, inkOnPage } from '../feed/WordsArt';
 import { faceFamily, fontOf } from '../writing/faces';
 import { PictureStickerLayer, aspectOf } from '../letters/StickerArt';
 import { stickersOn } from '../letters/stickerKit';
@@ -26,7 +27,7 @@ import { haptic } from '../feedback/haptics';
 import { Pressable } from '../theme/Pressable';
 import { Skeleton, SkeletonText } from '../theme/Skeleton';
 import { useTheme } from '../theme/ThemeProvider';
-import { radii, spacing, typography } from '../theme/tokens';
+import { fitted, radii, spacing, typography } from '../theme/tokens';
 import { PROFILE_SECTIONS, isShareable, type ProfileSection, type ProfileSections } from './sections';
 
 /** How many tiles a page brings. */
@@ -34,6 +35,10 @@ const PAGE = 12;
 /** The hairline between tiles. */
 const GAP = 2;
 const TAB_HEIGHT = 48;
+/** A tile of words: what they leave free round them, the plain ground its mark and count stand on, and their smallest size. */
+const TILE_ROOM = { top: spacing.sm, bottom: spacing.sm, left: spacing.sm, right: spacing.sm };
+const TILE_FOOT = 32;
+const TILE_LEAST = fitted(typography.sizes.text, 0.88);
 /** How near the end of the page, in points, the next page is asked for. */
 const NEAR_END = 600;
 
@@ -346,6 +351,8 @@ function PostTile({ item, size }: { item: FeedItem; size: { width: number; heigh
   const decor = !picture && decorated(item.decor) ? item.decor : null;
   const sheet = decor ? paperColors(decor.paper, scheme) : null;
   const face = decor ? faceFamily(fontOf(decor.paper), item.title || item.excerpt || '') : null;
+  // Other words stand on their painted page, the one they have on Home.
+  const under = picture ? colors.textOnScrim : decor ? colors.textSecondary : inkOnPage(pageGroundOf(item.id));
   const labelKey = CARD_LABEL_KEY[item.kind];
   const label = labelKey ? t(labelKey) : item.kind;
   const name = item.title || item.excerpt || label;
@@ -364,6 +371,8 @@ function PostTile({ item, size }: { item: FeedItem; size: { width: number; heigh
           <Picture uri={picture} fade style={[styles.fill, item.review === 'held' ? styles.held : null]} />
           <PictureStickerLayer stickers={stickersOn(item.decor?.stickers, 0)} uri={picture} aspect={aspectOf(pictures[0]!)} fit="cover" box={size} />
         </>
+      ) : !decor ? (
+        <WordsArt postId={item.id} title={item.title} text={item.title ? null : item.excerpt} {...size} bed={TILE_FOOT} mirrored={dir.rtl} room={TILE_ROOM} most={typography.sizes.title} least={TILE_LEAST} />
       ) : (
         // Clipped to its own box, clear of the mark and the count below.
         <View style={styles.words}>
@@ -381,13 +390,13 @@ function PostTile({ item, size }: { item: FeedItem; size: { width: number; heigh
       )}
       {mark ? (
         <View style={[styles.mark, dir.rtl ? styles.markLeft : styles.markRight, picture ? styles.markOnArt : styles.markUnder]} pointerEvents="none">
-          <Icon name={mark} size={16} color={picture ? colors.textOnScrim : colors.textSecondary} />
+          <Icon name={mark} size={16} color={under} />
         </View>
       ) : null}
       {item.viewCount > 0 ? (
         <Foot onArt={!!picture}>
-          <Icon name="eye" size={14} color={picture ? colors.textOnScrim : colors.textSecondary} />
-          <Text style={[styles.footText, { color: picture ? colors.textOnScrim : colors.textSecondary }]} numberOfLines={1}>
+          <Icon name="eye" size={14} color={under} />
+          <Text style={[styles.footText, { color: under }]} numberOfLines={1}>
             {formatCompact(item.viewCount, locale)}
           </Text>
         </Foot>

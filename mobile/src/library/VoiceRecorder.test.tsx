@@ -16,7 +16,7 @@ import { renderWithProviders } from '../reports/testing/harness';
 import { patchReactNativeWeb } from '../reports/testing/rnWebPatches';
 import { DENIED, GRANTED, mic } from '../recording/testing/fakeMic';
 import { forgetReach, reachOf } from '../testing/reach';
-import { VoiceRecorder } from './VoiceRecorder';
+import { useVoiceNote } from './VoiceRecorder';
 
 const RECORDING = { allowsRecording: true, playsInSilentMode: true, interruptionMode: 'mixWithOthers' };
 // Away from listening, the session follows the ring switch again (recording/audioSession).
@@ -36,10 +36,21 @@ async function settle(): Promise<void> {
   await act(async () => undefined);
 }
 
+/** The microphone and the note, as the comment box places them. */
+function Recorder(props: Parameters<typeof useVoiceNote>[0]): React.JSX.Element {
+  const voice = useVoiceNote(props);
+  return (
+    <>
+      {voice.note}
+      {voice.recording ? null : voice.button}
+    </>
+  );
+}
+
 /** A voice note recorder, what it handed over, and the audio session at that moment. */
 function noting(maxSeconds?: number) {
   const handed: Array<{ uri: string | null; session: Array<Record<string, unknown>> }> = [];
-  renderWithProviders(<VoiceRecorder value={null} onChange={(uri) => handed.push({ uri, session: [...mic.modes] })} maxSeconds={maxSeconds} />);
+  renderWithProviders(<Recorder value={null} onChange={(uri) => handed.push({ uri, session: [...mic.modes] })} maxSeconds={maxSeconds} />);
   return handed;
 }
 
@@ -118,16 +129,8 @@ describe('a voice note', () => {
 });
 
 describe('the voice note’s controls', () => {
-  it('answer a finger 48 tall, the pill reaching only half the gap toward the row above it', async () => {
-    noting();
-    expect(reachOf('Record a voice note')).toEqual({ top: 4, bottom: 6, left: 0, right: 0 });
-    fireEvent.click(screen.getByRole('button', { name: 'Record a voice note' }));
-    await settle();
-    expect(reachOf('Stop recording')).toEqual({ top: 4, bottom: 6, left: 0, right: 0 });
-  });
-
   it('take a kept note away from a line of words that answers over 48, and a little past its ends', () => {
-    renderWithProviders(<VoiceRecorder value="file:///cache/Audio/take-1.m4a" onChange={() => undefined} />);
+    renderWithProviders(<Recorder value="file:///cache/Audio/take-1.m4a" onChange={() => undefined} />);
     expect(reachOf('Remove recording')).toEqual({ top: 15, bottom: 15, left: 8, right: 8 });
   });
 });

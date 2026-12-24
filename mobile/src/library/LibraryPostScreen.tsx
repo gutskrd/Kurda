@@ -22,7 +22,7 @@ import { addComment, getPost } from './api';
 import { ReportSheet, type ReportTarget } from '../reports/ReportSheet';
 import { PostGiftOpen } from '../gifts/GiftUnwrap';
 import { uploadVoiceNote } from './voiceUpload';
-import { VoiceRecorder } from './VoiceRecorder';
+import { useVoiceNote } from './VoiceRecorder';
 import { FirstPostWelcome } from './FirstPostWelcome';
 import type { LibraryPost } from './types';
 import { useI18n } from '../i18n/I18nContext';
@@ -104,6 +104,7 @@ export function LibraryPostScreen({ postId, openGift, onExit }: { postId: string
     if (back.audioUrl) setVoiceUri((now) => now ?? back.audioUrl ?? null);
   }, []);
   const thread = useCommentThread('library', postId, countBy, wordsBack);
+  const voiceNote = useVoiceNote({ value: voiceUri, onChange: setVoiceUri });
   const loadComments = thread.load;
 
   const loadAll = useCallback(async () => {
@@ -350,9 +351,8 @@ export function LibraryPostScreen({ postId, openGift, onExit }: { postId: string
               ready={!!draft.trim() || !!voiceUri}
               placeholder={t(voiceUri ? 'library.notePlaceholder' : 'comments.add')}
               maxLength={10000}
-            >
-              <VoiceRecorder value={voiceUri} onChange={setVoiceUri} />
-            </CommentComposer>
+              voice={voiceNote}
+            />
           )}
         </View>
       </KeyboardFollow>

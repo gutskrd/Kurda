@@ -1,4 +1,4 @@
-import { DEFAULT_FEED_PERIOD, DEFAULT_FEED_SORT, FEED_FIRST_PAGE, FEED_NEXT_PAGE, sortRanks, type FeedPeriod, type FeedSort } from '@kurda/shared';
+import { DEFAULT_FEED_PERIOD, DEFAULT_FEED_SORT, FEED_FIRST_PAGE, FEED_NEXT_PAGE, sortRanks, type FeedPeriod, type FeedSort, type HomePages, type HomeScope } from '@kurda/shared';
 import type { ApiClient } from '../api/client';
 import type { ApiResult } from '../api/types';
 import type { EngagementKind, FeedItem, FeedSection, PostEngagement } from './types';
@@ -54,6 +54,20 @@ export const getFeed = (client: ApiClient, q: FeedQuery = {}): Promise<ApiResult
 
 /** One page of the home wall, after `cursor` or from its top. */
 export const getWallPage = (client: ApiClient, q: Omit<FeedQuery, 'limit' | 'offset'>): Promise<ApiResult<FeedPage>> => client.get(feedPath(q));
+
+/** Home's pages after `cursor`, or from the top: everybody's or only friends', in the order the server chose. */
+export const homePath = ({ scope, ...q }: Omit<FeedQuery, 'limit' | 'offset'> & { scope: HomeScope }): string => {
+  const rest = query(q);
+  return `/home?scope=${scope}${rest ? `&${rest.slice(1)}` : ''}`;
+};
+
+/** Home's first pages as nobody has narrowed them, asked for as the app opens (api/firstQuestions.ts). */
+export const FIRST_HOME = homePath({ scope: 'all', section: 'all' });
+
+export const getHomePages = (client: ApiClient, q: Omit<FeedQuery, 'limit' | 'offset'> & { scope: HomeScope }): Promise<ApiResult<HomePages<FeedItem>>> => client.get(homePath(q));
+
+/** Tells which posts were looked at, so Home does not show them again. */
+export const tellSeen = (client: ApiClient, posts: readonly string[]): Promise<ApiResult<unknown>> => client.post('/home/seen', { posts });
 
 /**
  * Where a shared link points. The web derives it from `window.location.origin`; a phone has none, so it is named.

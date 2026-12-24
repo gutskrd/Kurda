@@ -5805,7 +5805,18 @@ export type TranslationKey =
   | 'roj.who.nobody'
   | 'roj.who.all'
   | 'roj.who.closed'
-  | 'roj.make.sharedAll';
+  | 'roj.make.sharedAll'
+  | 'page.more'
+  | 'page.whose'
+  | 'page.friends'
+  | 'page.proverb'
+  | 'page.riddle'
+  | 'page.pause.title'
+  | 'page.pause.body'
+  | 'page.friends.empty'
+  | 'roj.a11y.page'
+  | 'roj.swapPage'
+  | 'roj.make.page';
 
 /** One language's strings, every key required, so a missing one is a type error in that language's file. */
 export type Catalog = Record<TranslationKey, string>;

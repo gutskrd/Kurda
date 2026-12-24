@@ -1,0 +1,279 @@
+import { memo, useCallback, useMemo, useRef, useState } from 'react';
+import { StyleSheet, View } from 'react-native';
+import { useNavigation } from '@react-navigation/native';
+import { LinearGradient } from 'expo-linear-gradient';
+import { Gesture, GestureDetector } from 'react-native-gesture-handler';
+import { scheduleOnRN } from 'react-native-worklets';
+import { pageGroundOf, type PageWords } from '@kurda/shared';
+import { useAccountGate } from '../../auth/AccountGate';
+import { usePostMenu } from '../../composer/PostExtras';
+import { haptic } from '../../feedback/haptics';
+import { useI18n } from '../../i18n/I18nContext';
+import { withStickers } from '../../letters/stickerKit';
+import type { RootNavigation } from '../../navigation/rootStack';
+import { noticeTime } from '../../notifications/inbox';
+import { Avatar } from '../../profile/Avatar';
+import { HeldNote } from '../../pictures/PictureReview';
+import { useDirection } from '../../reports/direction';
+import { ReportSheet } from '../../reports/ReportSheet';
+import { DayFace } from '../../roj/DayFace';
+import { heldDim } from '../../theme/MotionParts';
+import { Pressable, ReachGroup } from '../../theme/Pressable';
+import { SheetSlot } from '../../theme/SheetSlot';
+import { Text } from '../../theme/Text';
+import { fitted, radii, spacing, typography } from '../../theme/tokens';
+import { useSteady } from '../../theme/useSteady';
+import { usePostDeeds, usePostEngagement } from '../FeedCard';
+import { PollBlock } from '../PollBlock';
+import { PostOnPaper, decorated } from '../PostPaper';
+import { QuoteCard } from '../QuoteCard';
+import { CARD_LABEL_KEY, feedImages, type FeedItem } from '../types';
+import { PAGE_INK, PageArt, WordsArt, inkOnPage } from '../WordsArt';
+import { LikeFlight, type LikeFlightRef } from './LikeFlight';
+import { PagePictures } from './PagePictures';
+import { PageRail, RAIL } from './PageRail';
+
+/**
+ * One post as a page of Home, filling the screen: its pictures, or its words set large on their painted page, with who
+ * wrote it at the foot and what can be done with it at the side. Two taps like it, and the heart flies to its button;
+ * a finger held down opens the post's menu.
+ */
+
+export type PagePost = FeedItem & { words?: PageWords };
+
+/** What lies over a page: the header and status bar above, the tab bar below. */
+export interface PageRoom {
+  top: number;
+  bottom: number;
+}
+
+const FACE = 40;
+/** How far the rays of the author's day reach past their face. */
+const RAYS = 7;
+/** The author's line with the room round it, and the button to the whole text under it. */
+const FOOT = FACE + spacing.ms * 2 + spacing.xs;
+const MORE = 36 + spacing.sm;
+/** Under this much free room the side buttons move closer together. */
+const SHORT = 560;
+/** The largest words are set, as a share of the page's width, and the most on a wide screen. */
+const WORDS_MOST = 0.15;
+const WORDS_CAP = 72;
+/** How long a finger rests before the menu opens, as a held row's does. */
+const HOLD_MS = 380;
+const TWICE_MS = 260;
+
+export const PostPage = memo(function PostPage({
+  item,
+  width,
+  height,
+  room,
+  near = true,
+  onChanged,
+  onComments,
+}: {
+  item: PagePost;
+  width: number;
+  height: number;
+  room: PageRoom;
+  near?: boolean;
+  /** Told the fresh totals, so a like does not ask for the pages again. */
+  onChanged?: (next: FeedItem) => void;
+  /** Opens the post's comments over the page. */
+  onComments: (item: FeedItem) => void;
+}): React.JSX.Element {
+  const { t, locale } = useI18n();
+  const dir = useDirection();
+  const navigation = useNavigation<RootNavigation>();
+  const { require: mayDo } = useAccountGate();
+  const [reporting, setReporting] = useState(false);
+  const engage = usePostEngagement(item, onChanged);
+  const open = useCallback(() => {
+    if (item.targetType === 'library') navigation.navigate('LibraryPost', { postId: item.id });
+    else navigation.navigate('MemeDetail', { postId: item.id });
+  }, [navigation, item.targetType, item.id]);
+  const gone = item.author.unavailable === true;
+  const menu = usePostMenu(
+    { targetType: item.targetType, id: item.id, authorId: item.author.id, authorName: gone ? undefined : item.author.username, href: item.review === 'held' ? undefined : item.href, replyRule: item.replyRule },
+    { onActivate: open, onReport: () => setReporting(true), onWall: true },
+  );
+  const { deeds, sheets } = usePostDeeds(item, engage, () => onComments(item));
+
+  const pictures = useMemo(() => withStickers(feedImages(item), item.decor), [item]);
+  const pictured = pictures.length > 0;
+  const paper = !pictured && decorated(item.decor) ? item.decor : null;
+  const ground = pageGroundOf(item.id, pictured ? { under: 'pictures' } : {});
+  const ink = pictured ? PAGE_INK.light : inkOnPage(ground);
+  const text = item.words?.text ?? item.excerpt;
+  const goesOn = item.words?.goesOn ?? false;
+  const short = height - room.top - room.bottom < SHORT;
+
+  // Where the heart stands, for the one that flies to it.
+  const flight = useRef<LikeFlightRef>(null);
+  const railTop = useRef(0);
+  const heart = useRef(0);
+  const liked = engage.shown.liked;
+  const twice = useSteady((x: number, y: number) => {
+    if (!mayDo('react')) return;
+    haptic('tap');
+    flight.current?.fly({ x, y }, { x: dir.rtl ? RAIL / 2 + EDGE : width - RAIL / 2 - EDGE, y: railTop.current + heart.current });
+  });
+  // The like is given as the heart lands, so the button fills when it arrives; one already given stays.
+  const landed = useSteady(() => {
+    if (!liked) engage.like();
+  });
+  const held = useSteady(() => menu.open?.());
+  const gesture = useMemo(
+    () =>
+      Gesture.Race(
+        Gesture.Tap()
+          .numberOfTaps(2)
+          .maxDelay(TWICE_MS)
+          .onEnd((e, done) => {
+            if (done) scheduleOnRN(twice, e.x, e.y);
+          }),
+        Gesture.LongPress()
+          .minDuration(HOLD_MS)
+          .onStart(() => scheduleOnRN(held)),
+      ),
+    [twice, held],
+  );
+
+  const badgeKey = CARD_LABEL_KEY[item.kind];
+  const badge = item.firstPost ? t('firstPost.mark') : badgeKey ? t(badgeKey) : item.kind;
+  const who = gone ? t('account.unavailableByline') : item.author.displayName || item.author.username;
+  const openAuthor = (): void => navigation.navigate('UserProfile', { userId: item.author.id });
+  const side = dir.rtl ? { left: RAIL + EDGE + spacing.sm, right: spacing.lg } : { left: spacing.lg, right: RAIL + EDGE + spacing.sm };
+  // The plain ground at the foot of the painting, which the name and the bar stand on.
+  const bed = room.bottom + FOOT + (goesOn && !pictured ? MORE : 0);
+  const words = { top: room.top + spacing.md, bottom: bed + spacing.md, ...side };
+  const page = { ground, width, height, bed, rail: RAIL + EDGE, mirrored: dir.rtl };
+  const under = item.poll || item.quoted;
+  const said = [item.title, text].filter(Boolean).join('. ');
+
+  return (
+    <View style={{ width, height, overflow: 'hidden' }} testID="post-page">
+      <GestureDetector gesture={gesture}>
+        <View style={StyleSheet.absoluteFill} {...menu.a11y} accessible={!pictured} accessibilityLabel={pictured ? undefined : `${badge} — ${who}. ${said}`} accessibilityHint={t('feed.doubleTapHint')} testID="page-body">
+          {pictured ? (
+            <>
+              <PageArt {...page} low />
+              <View style={StyleSheet.absoluteFill}>
+                <PagePictures images={pictures} width={width} height={height} room={{ top: room.top, bottom: room.bottom + FOOT }} near={near} />
+              </View>
+            </>
+          ) : paper ? (
+            <>
+              <PageArt {...page} low />
+              <View style={[styles.paper, words]}>
+                {item.title ? (
+                  <Text allowFontScaling={false} numberOfLines={2} style={[styles.paperTitle, dir.free, { color: ink }]}>
+                    {item.title}
+                  </Text>
+                ) : null}
+                <PostOnPaper body={text ?? ''} decor={paper} card testID="page-paper" />
+              </View>
+            </>
+          ) : under ? (
+            <PageArt {...page} low />
+          ) : (
+            <WordsArt postId={item.id} title={item.title} text={text} width={width} height={height} bed={bed} rail={RAIL + EDGE} mirrored={dir.rtl} room={words} most={Math.min(WORDS_CAP, Math.round(width * WORDS_MOST))} least={WORDS_LEAST} />
+          )}
+          {pictured ? (
+            <>
+              <LinearGradient pointerEvents="none" colors={['rgba(0,0,0,0.42)', 'rgba(0,0,0,0)']} style={[styles.shade, { top: 0, height: room.top + spacing.xl }]} />
+              <LinearGradient pointerEvents="none" colors={['rgba(0,0,0,0)', 'rgba(0,0,0,0.62)']} style={[styles.shade, { bottom: 0, height: Math.min(height * 0.5, room.bottom + 260) }]} />
+            </>
+          ) : null}
+        </View>
+      </GestureDetector>
+
+      {under && !pictured ? (
+        <View style={[styles.under, words]} pointerEvents="box-none">
+          {said ? (
+            <Text allowFontScaling={false} numberOfLines={7} style={[styles.asked, dir.free, { color: ink }]}>
+              {item.title ? `${item.title}\n${text ?? ''}`.trim() : text}
+            </Text>
+          ) : null}
+          {item.poll ? <PollBlock postId={item.id} poll={item.poll} /> : null}
+          {item.quoted ? <QuoteCard quoted={item.quoted} /> : null}
+        </View>
+      ) : null}
+
+      <View style={[styles.foot, { bottom: room.bottom + spacing.ms }, dir.rtl ? { left: side.left, right: spacing.md } : { left: spacing.md, right: side.right }]} pointerEvents="box-none">
+        {item.review === 'held' ? <HeldNote testID="post-held" /> : null}
+        <View style={[styles.byline, { flexDirection: dir.row }]} pointerEvents="box-none">
+          <ReachGroup gap={spacing.sm}>
+            {gone ? (
+              <Avatar name="" size={FACE} photoUrl={null} />
+            ) : (
+              <DayFace userId={item.author.id} name={who} sign={item.author.day} size={FACE} room={RAYS} onPress={openAuthor}>
+                <Avatar name={who} size={FACE} photoUrl={item.author.avatarUrl} />
+              </DayFace>
+            )}
+            <Pressable onPress={gone ? undefined : openAuthor} disabled={gone} accessibilityRole="link" testID="post-author" reach="open" style={({ pressed }) => [styles.names, pressed && heldDim]}>
+              <Text allowFontScaling={false} numberOfLines={1} style={[styles.name, dir.text, { color: ink }]}>
+                {who}
+              </Text>
+              <Text allowFontScaling={false} numberOfLines={1} style={[styles.when, dir.text, { color: ink }]}>
+                {`${badge} · ${noticeTime(item.at, t, locale)}`}
+              </Text>
+            </Pressable>
+          </ReachGroup>
+        </View>
+        {pictured && said ? (
+          <Pressable onPress={open} accessibilityRole="button" testID="page-caption" style={({ pressed }) => pressed && heldDim}>
+            <Text allowFontScaling={false} numberOfLines={2} style={[styles.caption, dir.free, { color: ink }]}>
+              {said}
+            </Text>
+          </Pressable>
+        ) : null}
+        {!pictured && goesOn ? (
+          <Pressable onPress={open} accessibilityRole="button" testID="page-more" reach="open" style={({ pressed }) => [styles.more, { alignSelf: dir.rtl ? 'flex-end' : 'flex-start', borderColor: ink }, pressed && heldDim]}>
+            <Text allowFontScaling={false} style={[styles.moreText, { color: ink }]}>
+              {t('page.more')}
+            </Text>
+          </Pressable>
+        ) : null}
+      </View>
+
+      <View style={[styles.rail, { bottom: room.bottom + spacing.xs }, dir.rtl ? { left: EDGE } : { right: EDGE }]} onLayout={(e) => (railTop.current = e.nativeEvent.layout.y)} pointerEvents="box-none">
+        <PageRail deeds={deeds} menu={menu.actions ?? null} ink={ink} short={short} onHeart={(y) => (heart.current = y)} />
+      </View>
+      <LikeFlight ref={flight} onLanded={landed} />
+      {sheets}
+      {menu.sheet}
+      <SheetSlot>
+        {reporting ? (
+          <ReportSheet
+            visible
+            target={item.targetType === 'library' ? { type: 'library_post', postId: item.id } : { type: 'image_post', postId: item.id }}
+            blockable={{ userId: item.author.id, name: item.author.username }}
+            onClose={() => setReporting(false)}
+          />
+        ) : null}
+      </SheetSlot>
+    </View>
+  );
+});
+
+/** The rail's distance from the page's edge. */
+const EDGE = spacing.xs;
+/** The smallest a page's words are set: easy to read at arm's length. */
+const WORDS_LEAST = 20;
+
+const styles = StyleSheet.create({
+  shade: { position: 'absolute', left: 0, right: 0 },
+  paper: { position: 'absolute', justifyContent: 'center', gap: spacing.ms },
+  paperTitle: { fontSize: typography.sizes.title, fontWeight: typography.weights.bold },
+  under: { position: 'absolute', justifyContent: 'center', gap: spacing.md },
+  asked: { fontSize: typography.sizes.title, lineHeight: 36, fontWeight: typography.weights.bold },
+  foot: { position: 'absolute', gap: spacing.sm },
+  byline: { alignItems: 'center', gap: spacing.sm + 2 },
+  names: { flexShrink: 1 },
+  name: { fontSize: typography.sizes.text, lineHeight: 21, fontWeight: typography.weights.bold },
+  when: { fontSize: fitted(typography.sizes.text, 0.8), lineHeight: 18, fontWeight: typography.weights.medium, opacity: 0.86 },
+  caption: { fontSize: typography.sizes.text, lineHeight: 23, fontWeight: typography.weights.medium },
+  more: { minHeight: 36, justifyContent: 'center', borderWidth: 1.5, borderRadius: radii.pill, paddingHorizontal: spacing.md },
+  moreText: { fontSize: typography.sizes.text, fontWeight: typography.weights.semibold },
+  rail: { position: 'absolute' },
+});

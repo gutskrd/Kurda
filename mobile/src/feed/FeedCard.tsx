@@ -146,26 +146,33 @@ export function usePostEngagement(item: FeedItem, onChanged?: (next: FeedItem) =
   return { shown, likes, like, act, may };
 }
 
+/** One thing that can be done with a post: a pill under it on a card, a button beside it on its page. */
+export interface PostDeed {
+  key: 'like' | 'comment' | 'repost' | 'share' | 'gift' | 'save';
+  icon: IconName;
+  label: string;
+  /** The colour it wears once done; none while it is not. */
+  tint?: string;
+  /** The line round a filled glyph too light for the page on its own. */
+  edge?: string;
+  on?: boolean;
+  count?: number;
+  /** Goes up with each like made here, for the heart's burst. */
+  burst?: number;
+  onPress: () => void;
+}
+
 /**
- * The row of pills under a post: like, comments, repost, share and gift together, then save alone at the far end, with the post's gifts
- * in a small row above them (PostGifts). Repost on a written post opens a small sheet of Repost and Quote (RepostSheet); an
- * older picture post cannot be quoted, so there it reposts at once. Share opens a sheet that passes the post on, out of
- * the app or to a friend in chat (SharePostSheet), as the website's does; gift opens the gift sheet for this post, which
- * says in one line when the rules do not let a gift go yet. A post still being checked cannot be passed on or given to yet, so it has neither
- * repost, gift nor share; nor is there a gift for one's own post, or for a child's profile.
+ * What can be done with a post, in one order everywhere: like, comments, repost, share, gift and save, with the sheets
+ * they open. Repost on a written post opens a small sheet of Repost and Quote (RepostSheet); an older picture post cannot
+ * be quoted, so there it reposts at once. Share opens a sheet that passes the post on, out of the app or to a friend in
+ * chat (SharePostSheet); gift opens the gift sheet for this post, which says in one line when the rules do not let a gift
+ * go yet. A post still being checked cannot be passed on or given to yet, so it has neither repost, gift nor share; nor
+ * is there a gift for one's own post, or for a child's profile.
  */
-export function PostActions({
-  item,
-  engage,
-  onComment,
-}: {
-  item: FeedItem;
-  engage: PostEngagementState;
-  onComment: () => void;
-}): React.JSX.Element {
+export function usePostDeeds(item: FeedItem, engage: PostEngagementState, onComment: () => void): { deeds: PostDeed[]; sheets: React.JSX.Element; gifts: ReturnType<typeof usePostGifts> } {
   const { colors } = useTheme();
   const { t, locale } = useI18n();
-  const dir = useDirection();
   const { user } = useAuth();
   const navigation = useNavigation<RootNavigation>();
   const [sharing, setSharing] = useState(false);
@@ -175,56 +182,39 @@ export function PostActions({
   const count = (n: number): number | undefined => (n > 0 ? n : undefined);
   const held = item.review === 'held';
   const giftable = !held && canGiveGifts(user) && user?.id !== item.author.id && !item.author.unavailable;
-  return (
+  const repost = (): void => {
+    if (item.targetType !== 'library') engage.act('repost');
+    else if (engage.may('repost')) setReposting(true);
+  };
+  const deeds: PostDeed[] = [
+    { key: 'like', icon: e.liked ? 'heart-fill' : 'heart', tint: e.liked ? colors.like : undefined, on: e.liked, label: e.liked ? t('feed.unlike') : t('feed.like'), count: count(e.likes), burst: engage.likes, onPress: engage.like },
+    {
+      key: 'comment',
+      icon: 'chat',
+      label: item.commentCount === 1 ? t('composer.commentOne') : t('feed.comments', { count: formatNumber(item.commentCount, locale) }),
+      count: count(item.commentCount),
+      onPress: onComment,
+    },
+  ];
+  if (!held) {
+    deeds.push(
+      { key: 'repost', icon: e.reposted ? 'repost-done' : 'repost', on: e.reposted, tint: e.reposted ? colors.success : undefined, label: e.reposted ? t('repost.undo') : t('repost.do'), count: count(e.reposts), onPress: repost },
+      // The paper plane, as on Messages: one picture for passing something on.
+      { key: 'share', icon: 'share', label: t('share.post'), onPress: () => setSharing(true) },
+    );
+  }
+  if (giftable) deeds.push({ key: 'gift', icon: 'gift', label: t('post.gift'), onPress: gifts.give });
+  deeds.push({
+    key: 'save',
+    icon: e.bookmarked ? 'bookmark-fill' : 'bookmark',
+    tint: e.bookmarked ? colors.saved : undefined,
+    edge: e.bookmarked ? colors.savedEdge : undefined,
+    on: e.bookmarked,
+    label: e.bookmarked ? t('feed.removeFromSaved') : t('feed.save'),
+    onPress: () => engage.act('bookmark'),
+  });
+  const sheets = (
     <>
-    <PostGiftsRow item={item} gifts={gifts.gifts} />
-    <View style={[styles.actions, { flexDirection: dir.row }]}>
-      {/* The pills share the row's gap between them, and the 12 above them with what they are under. */}
-      <ReachGroup gap={spacing.sm} rowGap={ACTIONS_ABOVE}>
-        <Action
-          icon={e.liked ? 'heart-fill' : 'heart'}
-          tint={e.liked ? colors.like : undefined}
-          inkCount
-          on={e.liked}
-          label={e.liked ? t('feed.unlike') : t('feed.like')}
-          count={count(e.likes)}
-          burst={engage.likes}
-          onPress={engage.like}
-        />
-        <Action
-          icon="chat"
-          label={item.commentCount === 1 ? t('composer.commentOne') : t('feed.comments', { count: formatNumber(item.commentCount, locale) })}
-          counted
-          count={count(item.commentCount)}
-          onPress={onComment}
-        />
-        {held ? null : (
-          <Action
-            icon={e.reposted ? 'repost-done' : 'repost'}
-            on={e.reposted}
-            tint={e.reposted ? colors.success : undefined}
-            label={e.reposted ? t('repost.undo') : t('repost.do')}
-            count={count(e.reposts)}
-            onPress={() => {
-              if (item.targetType !== 'library') engage.act('repost');
-              else if (engage.may('repost')) setReposting(true);
-            }}
-          />
-        )}
-        {/* The paper plane, as on Messages: one picture for passing something on. */}
-        {held ? null : <Action icon="share" label={t('share.post')} onPress={() => setSharing(true)} />}
-        {giftable ? <Action icon="gift" label={t('post.gift')} onPress={gifts.give} /> : null}
-        {/* Save stands alone at the far end: it keeps the post for the reader, where the rest act on it for others. */}
-        <View style={styles.spacer} />
-        <Action
-          icon={e.bookmarked ? 'bookmark-fill' : 'bookmark'}
-          tint={e.bookmarked ? colors.saved : undefined}
-          edge={e.bookmarked ? colors.savedEdge : undefined}
-          on={e.bookmarked}
-          label={e.bookmarked ? t('feed.removeFromSaved') : t('feed.save')}
-          onPress={() => engage.act('bookmark')}
-        />
-      </ReachGroup>
       <SheetSlot>{sharing && !held ? <SharePostSheet item={item} onClose={() => setSharing(false)} /> : null}</SheetSlot>
       <SheetSlot>
         {reposting && !held ? (
@@ -244,6 +234,36 @@ export function PostActions({
         ) : null}
       </SheetSlot>
       {giftable ? gifts.sheet : null}
+    </>
+  );
+  return { deeds, sheets, gifts };
+}
+
+/** The row of pills under a post, save alone at the far end, with the post's gifts in a small row above them (PostGifts). */
+export function PostActions({
+  item,
+  engage,
+  onComment,
+}: {
+  item: FeedItem;
+  engage: PostEngagementState;
+  onComment: () => void;
+}): React.JSX.Element {
+  const dir = useDirection();
+  const { deeds, sheets, gifts } = usePostDeeds(item, engage, onComment);
+  const pill = ({ key, ...deed }: PostDeed): React.JSX.Element => <Action key={key} {...deed} inkCount={key === 'like'} counted={key === 'comment'} />;
+  return (
+    <>
+    <PostGiftsRow item={item} gifts={gifts.gifts} />
+    <View style={[styles.actions, { flexDirection: dir.row }]}>
+      {/* The pills share the row's gap between them, and the 12 above them with what they are under. */}
+      <ReachGroup gap={spacing.sm} rowGap={ACTIONS_ABOVE}>
+        {deeds.slice(0, -1).map(pill)}
+        {/* Save stands alone at the far end: it keeps the post for the reader, where the rest act on it for others. */}
+        <View style={styles.spacer} />
+        {deeds.slice(-1).map(pill)}
+      </ReachGroup>
+      {sheets}
     </View>
     </>
   );
