@@ -4,8 +4,7 @@ name: iPhone
 # pictures are the run's downloads. Nobody has to wait for it: ci-ok does not ask for it.
 on:
   workflow_dispatch:
-  push:
-    branches: ['claude/**']
+  pull_request:
     paths:
       - 'mobile/**'
       - '.github/workflows/iphone.yml'
@@ -28,7 +27,7 @@ jobs:
         mac: [macos-26, macos-26-intel]
     # One at a time per kind: a machine that no longer answers holds up only its own kind.
     concurrency:
-      group: iphone-${{ matrix.mac }}-${{ github.sha }}
+      group: iphone-${{ matrix.mac }}-${{ github.ref }}
       cancel-in-progress: true
     runs-on: ${{ matrix.mac }}
     timeout-minutes: 240
