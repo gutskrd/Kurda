@@ -89,6 +89,7 @@ export const NAV: readonly NavEntry[] = [
   { id: 'record-characters', label: 'Characters', group: 'record', icon: 'face', page: 'audio', sub: 'characters', access: { anyOf: ['audio.listen', 'audio.characters'] }, keywords: 'audio studio speakers hevalo hamo xezo lip sync mouth timelines' },
 
   { id: 'users', label: 'Users', group: 'people', icon: 'users', page: 'users', access: need('users.view'), keywords: 'accounts people ban mute wallet' },
+  { id: 'first-posts', label: 'First posts', group: 'people', icon: 'chat', page: 'first-posts', access: need('people.welcome'), keywords: 'newcomers welcome new members answer reply comment belonging' },
   { id: 'email', label: 'Email', group: 'people', icon: 'inbox', page: 'email', access: { anyOf: ['email.read', 'email.settings'] }, keywords: 'support inbox mail sending resend reply' },
   { id: 'team', label: 'Team', group: 'people', icon: 'shield', page: 'team', access: need('team.manage'), keywords: 'staff admins permissions roles access voices rights invite remove' },
 

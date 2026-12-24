@@ -825,6 +825,7 @@ export * from './chat-reactions.js';
 export * from './roj.js';
 export * from './roj-faces.js';
 export * from './day-word.js';
+export * from './first-post.js';
 export { SUN_RAYS, sunRing, type SunRing } from './art/sun-ring.js';
 export {
   DAY_WINDOW,

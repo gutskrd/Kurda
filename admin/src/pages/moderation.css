@@ -311,6 +311,7 @@
 .fb-note { margin: 0; padding: 8px 12px; border-radius: var(--radius-sm); background: var(--control); font-size: var(--fs-sm); color: var(--text-2); white-space: pre-wrap; }
 .fb-actions { display: flex; flex-wrap: wrap; gap: 8px; }
 @media (max-width: 560px) { .fb-actions > * { flex: 1 1 auto; min-height: var(--target); } }
+.welcome-form { display: grid; gap: 10px; }
 .star-filter { display: inline-flex; flex-wrap: wrap; gap: 6px; }
 
 /* A reported letter on its paper: the sheet drawn by the shared art, its notes set over it where they were placed. */

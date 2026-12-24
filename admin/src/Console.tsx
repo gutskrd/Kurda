@@ -12,6 +12,7 @@ import { BanApprovals } from './pages/BanApprovals';
 import { PossibleReturns } from './pages/PossibleReturns';
 import { TrustedNetworks } from './pages/TrustedNetworks';
 import { Feedback } from './pages/Feedback';
+import { FirstPosts } from './pages/FirstPosts';
 import { Playbook } from './pages/Playbook';
 import { Approvals } from './pages/Approvals';
 import { Analytics } from './pages/Analytics';
@@ -54,6 +55,7 @@ const PAGES: Record<string, (route: Route) => ReactNode> = {
   record: (route) => <RecordByPerson voice={route.rest[0] ?? null} />,
   users: () => <Users />,
   team: (route) => <Team route={route} />,
+  'first-posts': () => <FirstPosts />,
   email: () => <Email />,
   moderation: () => <Moderation />,
   'picture-checks': () => <PictureChecks />,
