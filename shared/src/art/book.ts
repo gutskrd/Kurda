@@ -85,6 +85,11 @@ export interface DisplayPlace {
   layer: number;
 }
 
+function clamp01(value: number): number {
+  'worklet';
+  return Math.max(0, Math.min(1, value));
+}
+
 export function displayPlace(offset: number, size: Pick<DisplaySize, 'pitch'>): DisplayPlace {
   'worklet';
   const away = Math.abs(offset);
@@ -98,16 +103,16 @@ export function displayPlace(offset: number, size: Pick<DisplaySize, 'pitch'>): 
   };
 }
 
-/** The book drawn nearest `x` pixels from the stage's middle along the reading direction while the shelf stands at `position`. */
-export function displayAt(x: number, position: number, count: number, size: Pick<DisplaySize, 'pitch'>): number {
-  'worklet';
-  return displayFront(position + x / size.pitch, count);
-}
-
 /** The book on the plinth at `position`. */
 export function displayFront(position: number, count: number): number {
   'worklet';
   return count > 0 ? Math.max(0, Math.min(count - 1, Math.round(position))) : 0;
+}
+
+/** The book drawn nearest `x` pixels from the stage's middle along the reading direction while the shelf stands at `position`. */
+export function displayAt(x: number, position: number, count: number, size: Pick<DisplaySize, 'pitch'>): number {
+  'worklet';
+  return displayFront(position + x / size.pitch, count);
 }
 
 /**
@@ -119,9 +124,4 @@ export function displaySettle(position: number, velocity: number, count: number)
   'worklet';
   const coast = Math.max(-2, Math.min(2, velocity * 0.2));
   return displayFront(position + coast, count);
-}
-
-function clamp01(value: number): number {
-  'worklet';
-  return Math.max(0, Math.min(1, value));
 }

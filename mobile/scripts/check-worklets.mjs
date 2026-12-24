@@ -6,7 +6,9 @@
  * - a function it calls is its own, one of the engine's, built into the language, or marked `'worklet'` where it is
  *   written, here, in another file of the app or in the shared package;
  * - app code is reached through `scheduleOnRN(code, …)`, whose `code` is made outside, never on the spot;
- * - a ref's `.current` is not read: that thread keeps the copy it was first given. What changes goes in a shared value.
+ * - a ref's `.current` is not read: that thread keeps the copy it was first given. What changes goes in a shared value;
+ * - what it uses is written above it. It is made ready with everything it needs where it stands, and it is no longer
+ *   lifted to the top of its file as an ordinary function is: a name from further down closes the app as it starts.
  *
  * Runs inside `npm run lint --workspace @kurda/mobile`.
  */
@@ -16,7 +18,8 @@ import { fileURLToPath } from 'node:url';
 import ts from 'typescript';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
-const SHARED = join(ROOT, '..', 'shared', 'src', 'index.ts');
+const SHARED_SRC = join(ROOT, '..', 'shared', 'src');
+const SHARED = join(SHARED_SRC, 'index.ts');
 const ENGINE = new Set(['react-native-gesture-handler', 'react-native-reanimated', 'react-native-worklets']);
 /** The engine moves a function written in one of these calls to the phone's thread by itself. */
 const HOOKS = new Set(['useAnimatedStyle', 'useAnimatedProps', 'useDerivedValue', 'useAnimatedReaction', 'useAnimatedScrollHandler', 'useFrameCallback', 'withTiming', 'withSpring', 'withDecay', 'scheduleOnUI']);
@@ -113,6 +116,35 @@ function isWithin(node, outer) {
   return false;
 }
 
+/** Whether a name stands for a value here, rather than for a type, a property or the thing being declared. */
+function isUse(node) {
+  if (!ts.isIdentifier(node)) return false;
+  const { parent } = node;
+  if (ts.isPropertyAccessExpression(parent) || ts.isPropertyAssignment(parent) || ts.isMethodDeclaration(parent)) return parent.name !== node;
+  if (ts.isBindingElement(parent) || ts.isVariableDeclaration(parent) || ts.isParameter(parent) || ts.isFunctionDeclaration(parent)) return parent.initializer === node;
+  return !ts.isImportSpecifier(parent) && !ts.isExportSpecifier(parent) && !ts.isTypeNode(parent) && !ts.isQualifiedName(parent) && !ts.isPropertySignature(parent) && !ts.isInterfaceDeclaration(parent) && !ts.isTypeAliasDeclaration(parent);
+}
+
+/**
+ * A name used by something made at `at` that is written further down in the same run of code: where a function lies in
+ * between, that run is over before the function is called. Plain functions are lifted to the top; marked ones are not.
+ */
+function comesLater(use, at) {
+  for (let node = at.parent, from = at; node; from = node, node = node.parent) {
+    if (ts.isBlock(node) || ts.isSourceFile(node)) {
+      for (const one of node.statements) {
+        for (const [said, fn] of declared(one)) {
+          if (said !== use.text || one === from) continue;
+          const lifted = ts.isFunctionDeclaration(one) && !marked(fn);
+          return !lifted && one.getStart() > at.getStart();
+        }
+      }
+    }
+    if (isFunction(node)) return false;
+  }
+  return false;
+}
+
 function sources(dir) {
   return readdirSync(dir, { withFileTypes: true }).flatMap((one) => {
     const path = join(dir, one.name);
@@ -123,7 +155,7 @@ function sources(dir) {
 
 const wrong = [];
 let looked = 0;
-for (const path of sources(join(ROOT, 'src'))) {
+for (const path of [...sources(join(ROOT, 'src')), ...sources(SHARED_SRC)]) {
   if (![...ENGINE].some((name) => readFileSync(path, 'utf8').includes(name)) && !readFileSync(path, 'utf8').includes("'worklet'")) continue;
   const { file, imports } = read(path);
   const say = (node, text) => wrong.push(`${relative(ROOT, path)}:${file.getLineAndCharacterOfPosition(node.getStart()).line + 1}  ${text}`);
@@ -153,6 +185,11 @@ for (const path of sources(join(ROOT, 'src'))) {
     const next = isFunction(node) && !there && runsThere(node) ? node : there;
     if (next !== there) looked += 1;
     if (next && ts.isCallExpression(node)) check(node, next);
+    if (isUse(node)) {
+      const own = next && declaration(node, node.text, next)?.inside;
+      const lifted = !next && marked(declaration(node, node.text, file)?.fn);
+      if ((next && !own && comesLater(node, next)) || (lifted && comesLater(node, node))) say(node, `${node.text} is written further down: move it above what uses it on the phone's thread.`);
+    }
     if (next && ts.isPropertyAccessExpression(node) && node.name.text === 'current') say(node, `${node.getText()} is read on the phone's thread, which keeps the first copy: use a shared value.`);
     ts.forEachChild(node, (child) => walk(child, next));
   };
