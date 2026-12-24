@@ -73,7 +73,8 @@ import { decorative } from '../a11y/a11y';
 import { PaperPlane } from './PaperPlane';
 import { AuthorLine, ComposerFoot, ComposerToolbar, ComposerTopBar, PictureCount, SourceField, TitleField } from './ComposerFields';
 import { AltSheet, BodyCount, DrawingAsk, KindChips, LeaveSheet, OldDraftsSheet, PlusLine, SwitchCard, kindLabel } from './ComposerParts';
-import { pickFromLibrary, useComposerPictures, type PickedPicture } from './useComposerPictures';
+import type { PickedPicture } from './picked';
+import { pickFromLibrary, useComposerPictures } from './useComposerPictures';
 import { useComposerLoad } from './useComposerLoad';
 import { usePaperFlight } from './usePaperFlight';
 import { usePostPaper } from './usePostPaper';
@@ -87,7 +88,7 @@ import { SheetSlot } from '../theme/SheetSlot';
 import { PollEditor, PollLocked } from './PollEditor';
 import { ReplyRuleChip, ReplyRuleSheet, saveReplyRule } from './ReplyRule';
 
-export type { PickedPicture } from './useComposerPictures';
+export type { PickedPicture } from './picked';
 
 /** What the desk says of a post's notes and tools, where a letter's words would not fit. */
 const POST_WORDS: DeskWords = {

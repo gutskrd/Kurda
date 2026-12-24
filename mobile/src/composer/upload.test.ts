@@ -102,6 +102,7 @@ describe('uploadPicture', () => {
     expect(await uploadPicture(client(), { uri: 'file:///x.jpg', contentType: 'image/jpeg' }, t, () => undefined, { send })).toEqual({
       ok: false,
       error: 'error.offline',
+      offline: true,
     });
   });
 });

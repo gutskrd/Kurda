@@ -31,6 +31,10 @@ export type RojKind = (typeof ROJ_KINDS)[number];
 export const ROJ_GROUNDS = ['meadow', 'dawn', 'tea', 'clay', 'sky', 'night'] as const;
 export type RojGround = (typeof ROJ_GROUNDS)[number];
 
+/** Where a Rûbirû's small picture stands, so it never has to cover what matters. */
+export const ROJ_CORNERS = ['top-left', 'top-right', 'bottom-left', 'bottom-right'] as const;
+export type RojCorner = (typeof ROJ_CORNERS)[number];
+
 /** What a text is written in, over a picture or a ground. */
 export const ROJ_INKS = ['white', 'black', 'sun', 'leaf', 'rose', 'sea'] as const;
 export type RojInk = (typeof ROJ_INKS)[number];
@@ -75,6 +79,8 @@ export interface RojLayers {
   texts: RojText[];
   stickers: RojSticker[];
   word: RojWord | null;
+  /** a Rûbirû's own; the first corner when it is not said */
+  corner?: RojCorner;
 }
 
 export const NO_LAYERS: RojLayers = { texts: [], stickers: [], word: null };
@@ -229,8 +235,9 @@ export function cleanRojText(text: string): string {
 export function checkRojLayers(raw: unknown, kind: RojKind): RojLayersCheck {
   const fail = (problem: RojLayersProblem): RojLayersCheck => ({ ok: false, problem });
   if (raw !== undefined && raw !== null && !isRecord(raw)) return fail('shape');
-  const { texts: rawTexts = [], stickers: rawStickers = [], word: rawWord = null } = raw ?? {};
+  const { texts: rawTexts = [], stickers: rawStickers = [], word: rawWord = null, corner } = raw ?? {};
   if (!Array.isArray(rawTexts) || !Array.isArray(rawStickers)) return fail('shape');
+  if (corner !== undefined && !has(ROJ_CORNERS, corner)) return fail('shape');
   if (rawTexts.length > ROJ_TEXTS_MAX || rawStickers.length > ROJ_STICKERS_MAX) return fail('too-many');
 
   const texts: RojText[] = [];
@@ -261,7 +268,7 @@ export function checkRojLayers(raw: unknown, kind: RojKind): RojLayersCheck {
   }
 
   if (kind === 'words' && texts.length === 0 && !word) return fail('empty');
-  return { ok: true, value: { texts, stickers, word } };
+  return { ok: true, value: { texts, stickers, word, ...(kind === 'rubiru' && corner ? { corner } : {}) } };
 }
 
 /** Everything written on a Roj, for the word filter, a report and a screen reader. */

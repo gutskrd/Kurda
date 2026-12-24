@@ -1,4 +1,4 @@
-import { ROJ_H, ROJ_W, type RojDay } from '@kurda/shared';
+import { ROJ_H, ROJ_W, type RojCorner, type RojDay } from '@kurda/shared';
 
 /**
  * How a day is played on the screen, as rules without a screen behind them: where the picture stands, which side a tap
@@ -50,5 +50,25 @@ export function tapStep(x: number, width: number, rtl: boolean): 1 | -1 {
   return fromStart < width / 3 ? -1 : 1;
 }
 
-/** A Rûbirû's small picture: its share of the frame's width, its shape and where it stands, in the frame's units. */
-export const SMALL = { x: 44, y: 236, width: 290, height: 386, radius: 44, edge: 8 } as const;
+/** A Rûbirû's small picture: its shape, and how far it stands from the frame's sides, in the frame's units. */
+export const SMALL = { side: 44, end: 236, width: 290, height: 386, radius: 44, edge: 8 } as const;
+
+/** Where the small picture stands in `corner`, by its own top left; clear of the names above and the answer below. */
+export function smallAt(corner: RojCorner = 'top-left'): { x: number; y: number } {
+  const [end, side] = corner.split('-') as ['top' | 'bottom', 'left' | 'right'];
+  return { x: side === 'left' ? SMALL.side : ROJ_W - SMALL.width - SMALL.side, y: end === 'top' ? SMALL.end : ROJ_H - SMALL.height - SMALL.end };
+}
+
+/** The corner nearest to where the small picture's middle was let go, in the frame's units. */
+export function cornerAt(middle: { x: number; y: number }): RojCorner {
+  return `${middle.y < ROJ_H / 2 ? 'top' : 'bottom'}-${middle.x < ROJ_W / 2 ? 'left' : 'right'}`;
+}
+
+export type Beside = 'up' | 'down' | 'left' | 'right';
+
+/** The corner one step that way from `corner`; the same one at the frame's edge. */
+export function cornerBeside(corner: RojCorner, way: Beside): RojCorner {
+  const [end, side] = corner.split('-') as ['top' | 'bottom', 'left' | 'right'];
+  if (way === 'up' || way === 'down') return `${way === 'up' ? 'top' : 'bottom'}-${side}`;
+  return `${end}-${way}`;
+}

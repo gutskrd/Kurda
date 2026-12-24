@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useEffectEvent, useRef, useState, type ReactNode } from 'react';
 import { useNavigation } from '@react-navigation/native';
 import { Animated, ScrollView, StyleSheet, View } from 'react-native';
-import type { RojItem } from '@kurda/shared';
+import { SUN_RAYS, type RojItem } from '@kurda/shared';
 import { useFocusRead } from '../api/focusRead';
 import { useAccountGate } from '../auth/AccountGate';
 import { useAuth } from '../auth/AuthContext';
@@ -22,13 +22,16 @@ import { Text } from '../theme/Text';
 import { useTheme } from '../theme/ThemeProvider';
 import { layout, radii, spacing, typography } from '../theme/tokens';
 import { RojFace, facesSide, ringOf } from './RojFace';
+import { RojActions } from './RojSheets';
+import { sendAgain, takeBack, useKeepSending, useSender, useSending, type Made, type Sending } from './sending';
 import { useRoj, useRojOpen, useRojReads } from './store';
 
 /**
  * The row of faces at the top of Home: your own day first, then the friends who shared theirs, with the sun's rays
  * round them, new ones before seen ones, then your other friends with a dot on whoever is here now. A face with rays
- * opens that day, one without opens the person. Yours opens the camera until there is a day to look at. A guest, and
- * anyone whose posts are off, has no day of their own here; with no friends either there is no row.
+ * opens that day, one without opens the person. Yours opens the camera until there is a day to look at; while one is on
+ * its way up its rays rise with it, and one that could not go up waits here. A guest, and anyone whose posts are off,
+ * has no day of their own here; with no friends either there is no row.
  */
 
 const FACE = 60;
@@ -46,6 +49,8 @@ export function RojRow({ refreshKey = 0 }: { refreshKey?: number }): React.JSX.E
   const held = useAccountHeld();
   const { own, friends: days } = useRoj();
   const readDays = useRojReads();
+  const sending = useSending();
+  useKeepSending(open);
   const [friends, setFriends] = useState<RailFriend[] | null>(null);
   const mirrored = dir.row === 'row-reverse';
   const scroller = useRef<ScrollView>(null);
@@ -111,15 +116,14 @@ export function RojRow({ refreshKey = 0 }: { refreshKey?: number }): React.JSX.E
         testID="roj-row"
       >
         {mine && user ? (
-          <Face
-            label={t('roj.mine')}
-            spoken={own.length > 0 ? t('roj.mine') : t('roj.share')}
-            testID="roj-mine"
-            onPress={() => (own.length > 0 ? navigation.navigate('Roj', { userId: user.id }) : navigation.navigate('RojMake'))}
-          >
-            <RojFace name={user.displayName ?? user.username} photoUrl={ownAvatarUrl(user)} size={FACE} ring={ownRing(own)} />
-            {own.length === 0 ? <Plus /> : null}
-          </Face>
+          <Mine
+            name={user.displayName ?? user.username}
+            photoUrl={ownAvatarUrl(user)}
+            own={own}
+            sending={sending}
+            onSee={() => navigation.navigate('Roj', { userId: user.id })}
+            onMake={(made) => (made ? navigation.navigate('RojMake', { made }) : navigation.navigate('RojMake'))}
+          />
         ) : null}
         {sharing.map((d) => {
           const name = d.user.displayName || d.user.username;
@@ -150,18 +154,82 @@ export function RojRow({ refreshKey = 0 }: { refreshKey?: number }): React.JSX.E
   );
 }
 
+/** Your own face: your day, the way to make one, or how the one you just shared is getting on. */
+function Mine({
+  name,
+  photoUrl,
+  own,
+  sending,
+  onSee,
+  onMake,
+}: {
+  name: string;
+  photoUrl: string | null;
+  own: readonly RojItem[];
+  sending: readonly Sending[];
+  onSee: () => void;
+  onMake: (made?: Made) => void;
+}): React.JSX.Element {
+  const { t } = useI18n();
+  const sender = useSender();
+  const [asking, setAsking] = useState(false);
+  const stuck = sending.find((s) => s.error !== null) ?? null;
+  const going = stuck ? null : (sending[0] ?? null);
+  const seen = own.length > 0;
+  const act = (then: () => void) => () => {
+    setAsking(false);
+    then();
+  };
+  const actions = stuck
+    ? [
+        { key: 'again', icon: 'send' as const, label: t('common.retry'), onPress: act(() => sender && sendAgain(sender, stuck.id)) },
+        {
+          key: 'change',
+          icon: 'pencil' as const,
+          label: t('report.change'),
+          onPress: act(() => {
+            takeBack(stuck.id);
+            onMake(stuck.made);
+          }),
+        },
+        ...(seen ? [{ key: 'see', icon: 'eye' as const, label: t('roj.mine'), onPress: act(onSee) }] : []),
+        { key: 'throw', icon: 'trash' as const, label: t('roj.make.leaveYes'), onPress: act(() => takeBack(stuck.id)), destructive: true },
+      ]
+    : [];
+  const press = (): void => {
+    if (stuck) setAsking(true);
+    else if (seen) onSee();
+    else if (!going) onMake();
+  };
+  return (
+    <>
+      <Face
+        label={t(going ? 'roj.make.sending' : 'roj.mine')}
+        spoken={stuck ? [t('roj.mine'), stuck.error || t('common.retry')].join(', ') : t(going ? 'roj.make.sending' : seen ? 'roj.mine' : 'roj.share')}
+        testID="roj-mine"
+        onPress={press}
+      >
+        <RojFace name={name} photoUrl={photoUrl} size={FACE} ring={going ? { rays: Math.round(going.sent * SUN_RAYS), fresh: true } : ownRing(own)} />
+        {stuck ? <Badge icon="alert" testID="roj-stuck" /> : seen || going ? null : <Badge icon="plus" testID="roj-plus" />}
+      </Face>
+      <RojActions visible={asking && stuck !== null} title={stuck?.error || t('roj.share')} actions={actions} onClose={() => setAsking(false)} />
+    </>
+  );
+}
+
 /** Your own sun is always lit: it is your day that shows how long friends still see it. */
 function ownRing(own: readonly RojItem[]): { rays: number; fresh: boolean } | null {
   const ring = ringOf(own);
   return ring && { ...ring, fresh: true };
 }
 
-/** The "+" on your own face while there is no day of yours yet. */
-function Plus(): React.JSX.Element {
+/** On your own face: a "+" while there is no day of yours yet, a warning when one could not be shared. */
+function Badge({ icon, testID }: { icon: 'plus' | 'alert'; testID: string }): React.JSX.Element {
   const { colors } = useTheme();
+  const wrong = icon === 'alert';
   return (
-    <View style={[styles.plus, { backgroundColor: colors.accent, borderColor: colors.background }]} pointerEvents="none" testID="roj-plus">
-      <Icon name="plus" size={14} color={colors.textOnAccent} />
+    <View style={[styles.badge, { backgroundColor: wrong ? colors.danger : colors.accent, borderColor: colors.background }]} pointerEvents="none" testID={testID}>
+      <Icon name={icon} size={14} color={wrong ? colors.background : colors.textOnAccent} />
     </View>
   );
 }
@@ -213,7 +281,7 @@ const styles = StyleSheet.create({
   row: { gap: spacing.xs, paddingHorizontal: layout.gutter - 4, paddingVertical: spacing.xs },
   face: { width: SIDE, alignItems: 'center', gap: 2 },
   pressed: { opacity: pressedDim },
-  plus: {
+  badge: {
     position: 'absolute',
     right: 5,
     bottom: 5,

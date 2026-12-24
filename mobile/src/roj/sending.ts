@@ -1,0 +1,235 @@
+import { useCallback, useEffect, useMemo, useRef, useSyncExternalStore } from 'react';
+import type { RojCorner, RojGround, RojItem, RojKind } from '@kurda/shared';
+import type { ApiClient } from '../api/client';
+import type { Translate } from '../api/errors';
+import { useAuth } from '../auth/AuthContext';
+import type { PickedPicture } from '../composer/picked';
+import { useI18n } from '../i18n/I18nContext';
+import { deviceStore } from '../keyboard/deviceStore';
+import { useIsOnline } from '../net/useNetworkStatus';
+import { showSnack } from '../theme/snack';
+import { layersOf, type Thing } from './make';
+import { nothingKept, shareRoj, type Kept, type RojDraft } from './share';
+import { noteShared, readRoj } from './store';
+
+/**
+ * Days on their way up. Share closes the camera at once and the day goes up behind whatever comes next, one after the
+ * other, while its owner's face on Home shows how far it is. One that lost its connection goes on by itself when the
+ * connection is back, also after the app was closed; one that was refused waits there with the reason.
+ */
+
+/** A day as it was made, which is enough to share it or to open it again. */
+export interface Made {
+  kind: RojKind;
+  view: PickedPicture | null;
+  face: PickedPicture | null;
+  /** The face is the large one. */
+  swapped: boolean;
+  corner: RojCorner;
+  ground: RojGround;
+  things: readonly Thing[];
+}
+
+export interface Sending {
+  id: number;
+  made: Made;
+  /** When Share was pressed. */
+  at: number;
+  /** How much of its pictures is up, 0 to 1. */
+  sent: number;
+  /** Why it stopped; null while it is going or waiting its turn. */
+  error: string | null;
+  /** It stopped for want of a connection, and goes on by itself once there is one. */
+  offline: boolean;
+  kept: Kept;
+}
+
+/** Who shares, and how to say what went wrong. */
+export interface Sender {
+  client: ApiClient;
+  userId: string;
+  t: Translate;
+  locale: string;
+}
+
+const KEY = 'hevalo_roj_sending_v1';
+/** A day older than this no longer goes up by itself: its owner says whether it still should. */
+const FRESH_MS = 60 * 60 * 1000;
+/** And after a day it is let go of. */
+const KEPT_MS = 24 * FRESH_MS;
+
+interface Held {
+  userId: string | null;
+  jobs: readonly Sending[];
+}
+
+let held: Held = { userId: null, jobs: [] };
+let going = false;
+let restored = false;
+let lastId = 0;
+const listeners = new Set<() => void>();
+const subscribe = (listener: () => void): (() => void) => {
+  listeners.add(listener);
+  return () => {
+    listeners.delete(listener);
+  };
+};
+const set = (next: Held): void => {
+  held = next;
+  for (const listener of listeners) listener();
+};
+
+/** Kept on the phone until it is up, so closing the app loses nothing. */
+function save(): void {
+  if (held.jobs.length === 0) return void deviceStore.remove(KEY);
+  const jobs = held.jobs.map(({ made, at, kept }) => ({ made, at, kept: { ...kept, keys: [...kept.keys] } }));
+  void deviceStore.set(KEY, JSON.stringify({ userId: held.userId, jobs }));
+}
+
+const change = (id: number, to: Partial<Sending>): void => set({ ...held, jobs: held.jobs.map((job) => (job.id === id ? { ...job, ...to } : job)) });
+const without = (id: number): void => {
+  set({ ...held, jobs: held.jobs.filter((job) => job.id !== id) });
+  save();
+};
+
+/** The two pictures as they stand on the screen: the large one, and a Rûbirû's small one. */
+export function draftOf({ kind, view, face, swapped, corner, ground, things }: Made): RojDraft {
+  const trade = swapped && face !== null;
+  return { kind, picture: trade ? face : view, face: trade ? view : face, ground, layers: layersOf(things, kind === 'rubiru' ? corner : undefined) };
+}
+
+/** Sends what waits, the oldest first, until nothing is left that can go. */
+async function go(sender: Sender): Promise<void> {
+  if (going) return;
+  going = true;
+  try {
+    for (;;) {
+      const job = held.userId === sender.userId ? held.jobs.find((j) => j.error === null) : undefined;
+      if (!job) return;
+      const wanted = (): boolean => held.jobs.some((j) => j.id === job.id);
+      const res = await shareRoj({
+        client: sender.client,
+        draft: draftOf(job.made),
+        kept: job.kept,
+        since: job.at,
+        t: sender.t,
+        locale: sender.locale,
+        onProgress: (sent) => change(job.id, { sent }),
+        wanted,
+      });
+      if (!wanted()) continue;
+      if (res.ok) {
+        arrived(sender, res.item);
+        without(job.id);
+      } else {
+        change(job.id, { error: res.error ?? '', offline: res.offline === true, sent: 0 });
+        save();
+        // What stopped this one would stop the next one too.
+        if (res.offline) return;
+      }
+    }
+  } finally {
+    going = false;
+  }
+}
+
+function arrived(sender: Sender, item: RojItem | null): void {
+  if (item) noteShared(sender.userId, item);
+  else void readRoj(sender.client, sender.userId);
+  showSnack({ text: sender.t(item?.checking ? 'roj.checking' : 'roj.make.shared'), icon: 'check' });
+}
+
+export function sendRoj(sender: Sender, made: Made): void {
+  const mine = held.userId === sender.userId ? held.jobs : [];
+  lastId += 1;
+  set({ userId: sender.userId, jobs: [...mine, { id: lastId, made, at: Date.now(), sent: 0, error: null, offline: false, kept: nothingKept() }] });
+  save();
+  void go(sender);
+}
+
+export function sendAgain(sender: Sender, id: number): void {
+  change(id, { error: null, offline: false, sent: 0 });
+  void go(sender);
+}
+
+/** Thrown away, or taken back to be changed; what is already up is cleared by the server after a day. */
+export const takeBack = (id: number): void => without(id);
+
+/** The connection is back: what only waited for it goes on. */
+function goOn(sender: Sender): void {
+  if (held.userId !== sender.userId) return;
+  set({ ...held, jobs: held.jobs.map((job) => (job.offline ? { ...job, error: null, offline: false } : job)) });
+  void go(sender);
+}
+
+/** What was still on its way when the app was closed. */
+async function restore(sender: Sender): Promise<void> {
+  if (restored) return;
+  restored = true;
+  const raw = await deviceStore.get(KEY);
+  if (!raw) return;
+  try {
+    const was = JSON.parse(raw) as { userId: string; jobs: { made: Made; at: number; kept: { checked: boolean; asked: boolean; keys: [string, string][] } }[] };
+    if (was.userId !== sender.userId) return void deviceStore.remove(KEY);
+    const now = Date.now();
+    const jobs = was.jobs
+      .filter(({ at }) => now - at < KEPT_MS)
+      .map(({ made, at, kept }): Sending => {
+        lastId += 1;
+        const fresh = now - at < FRESH_MS;
+        return { id: lastId, made, at, sent: 0, error: fresh ? null : '', offline: false, kept: { ...kept, keys: new Map(kept.keys) } };
+      });
+    set({ userId: sender.userId, jobs: [...jobs, ...(held.userId === sender.userId ? held.jobs : [])] });
+    save();
+    void go(sender);
+  } catch {
+    // Not what this version writes: there is nothing to go on with.
+    void deviceStore.remove(KEY);
+  }
+}
+
+/** Signed out, or posts switched off: nothing of theirs goes up any more. */
+export function forgetSending(): void {
+  if (held.jobs.length > 0) void deviceStore.remove(KEY);
+  if (held.jobs.length > 0 || held.userId !== null) set({ userId: null, jobs: [] });
+}
+
+/** For tests: as if the app had just been opened. */
+export function resetSending(): void {
+  set({ userId: null, jobs: [] });
+  going = false;
+  restored = false;
+}
+
+export function useSender(): Sender | null {
+  const { client, user } = useAuth();
+  const { t, locale } = useI18n();
+  const userId = user && !user.guest ? user.id : null;
+  return useMemo(() => (userId ? { client, userId, t, locale } : null), [client, userId, t, locale]);
+}
+
+/** The reader's own days on their way, the oldest first. */
+export function useSending(): readonly Sending[] {
+  const { user } = useAuth();
+  const state = useSyncExternalStore(subscribe, useCallback(() => held, []));
+  return user && state.userId === user.id ? state.jobs : NONE;
+}
+const NONE: readonly Sending[] = [];
+
+/** Keeps them going: picks up what an earlier visit left, and goes on when the connection comes back. */
+export function useKeepSending(open: boolean): void {
+  const sender = useSender();
+  const online = useIsOnline();
+  const latest = useRef(sender);
+  useEffect(() => {
+    latest.current = sender;
+  }, [sender]);
+  const userId = sender?.userId ?? null;
+  useEffect(() => {
+    if (!open || !userId) forgetSending();
+    else if (latest.current) void restore(latest.current);
+  }, [open, userId]);
+  useEffect(() => {
+    if (online && latest.current) goOn(latest.current);
+  }, [online]);
+}

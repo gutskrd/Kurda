@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { stageFor, stepped, tapStep } from './stage';
+import { ROJ_CORNERS, ROJ_H, ROJ_W } from '@kurda/shared';
+import { SMALL, cornerAt, cornerBeside, smallAt, stageFor, stepped, tapStep } from './stage';
 
 describe('where a Roj stands', () => {
   it('fills the width of a tall phone, with room for an answer under it', () => {
@@ -37,5 +38,25 @@ describe('what comes next', () => {
     expect(tapStep(200, 390, false)).toBe(1);
     expect(tapStep(350, 390, true)).toBe(-1);
     expect(tapStep(40, 390, true)).toBe(1);
+  });
+});
+
+describe('a Rûbirû’s small picture', () => {
+  it('stands inside the frame in all four corners, and lands in the one it was let go nearest', () => {
+    for (const corner of ROJ_CORNERS) {
+      const { x, y } = smallAt(corner);
+      expect(x).toBeGreaterThan(0);
+      expect(x + SMALL.width).toBeLessThan(ROJ_W);
+      expect(y).toBeGreaterThan(0);
+      expect(y + SMALL.height).toBeLessThan(ROJ_H);
+      expect(cornerAt({ x: x + SMALL.width / 2, y: y + SMALL.height / 2 })).toBe(corner);
+    }
+  });
+
+  it('steps from corner to corner, and stays at the edge', () => {
+    expect(cornerBeside('top-left', 'right')).toBe('top-right');
+    expect(cornerBeside('top-right', 'down')).toBe('bottom-right');
+    expect(cornerBeside('top-left', 'up')).toBe('top-left');
+    expect(cornerBeside('top-left', 'left')).toBe('top-left');
   });
 });

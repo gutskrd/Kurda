@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { ROJ_STICKERS_MAX, ROJ_TEXTS_MAX, checkRojLayers } from '@kurda/shared';
+import { ROJ_CORNERS, ROJ_STICKERS_MAX, ROJ_TEXTS_MAX, checkRojLayers } from '@kurda/shared';
 import { drawOrder, fitSpot, groundFor, layersOf, moved, onGround, raised, rewritten, roomFor, settledTurn, spotOf, startSize, steppedSpot, stepsFor, withSticker, withText, withWord, type Thing } from './make';
+import { SMALL, smallAt } from './stage';
 
 const words = (text: string) => ({ text, font: 'clean', ink: 'white', plate: false }) as const;
 
@@ -31,6 +32,23 @@ describe('laying things over a Roj', () => {
     const [word] = withWord([], 'tea');
     expect(spotOf(moved(word!, { x: 300, y: 300, size: 4, turn: 40 }))).toEqual({ x: 300, y: 300, size: 1, turn: 0 });
     expect(stepsFor(word!)).toEqual(['up', 'down', 'left', 'right']);
+  });
+
+  it('lands every new thing clear of the small picture and of what is already there', () => {
+    for (const corner of ROJ_CORNERS) {
+      const things = withWord(withSticker(withSticker(withText([], words('Roj baş'), corner), 'heart', corner), 'star', corner), 'tea', corner);
+      const boxes = things.map((t) => (t.kind === 'word' ? { ...t.at, w: 300, h: 300 } : t.kind === 'sticker' ? { ...t.at, w: t.at.size, h: t.at.size } : { ...t.at, w: 500, h: 160 }));
+      const { x, y } = smallAt(corner);
+      boxes.push({ x: x + SMALL.width / 2, y: y + SMALL.height / 2, w: SMALL.width, h: SMALL.height } as never);
+      boxes.forEach((a, i) =>
+        boxes.slice(i + 1).forEach((b) => expect(Math.abs(a.x - b.x) >= (a.w + b.w) / 2 || Math.abs(a.y - b.y) >= (a.h + b.h) / 2, corner).toBe(true)),
+      );
+    }
+  });
+
+  it('says which corner the small picture stands in once it left the first', () => {
+    expect(layersOf([], 'top-left')).not.toHaveProperty('corner');
+    expect(layersOf([], 'bottom-left').corner).toBe('bottom-left');
   });
 
   it('has one word of the day, and says when texts and stickers are full', () => {

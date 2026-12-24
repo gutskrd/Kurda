@@ -1,8 +1,8 @@
-import { useMemo, useRef, useState } from 'react';
+import { useEffect, useEffectEvent, useMemo, useRef, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { SvgXml } from 'react-native-svg';
-import { ROJ_GROUNDS, ROJ_H, ROJ_W, dayWord, dayWordKurdish, wordPictureSvg, type RojGround, type RojText, type StickerKind } from '@kurda/shared';
-import type { PickedPicture } from '../composer/useComposerPictures';
+import { ROJ_GROUNDS, ROJ_H, ROJ_W, dayWord, dayWordKurdish, wordPictureSvg, type RojCorner, type RojGround, type RojText, type StickerKind } from '@kurda/shared';
+import type { PickedPicture } from '../composer/picked';
 import { haptic } from '../feedback/haptics';
 import { localDay } from '../garden/visits';
 import { useI18n } from '../i18n/I18nContext';
@@ -17,7 +17,8 @@ import { Pressable, ReachGroup } from '../theme/Pressable';
 import { radii, spacing } from '../theme/tokens';
 import { onGround, raised, rewritten, roomFor, withSticker, withText, withWord, type NewText, type Thing } from './make';
 import { RojBoard } from './RojBoard';
-import { RojGroundArt, RojShots, inkFor } from './RojPicture';
+import { RojGroundArt, inkFor } from './RojPicture';
+import { RojShots } from './RojShots';
 import { RojWrite } from './RojWrite';
 import type { Stage } from './stage';
 
@@ -29,19 +30,21 @@ import type { Stage } from './stage';
 const TOOL = 48;
 const GROUND = 48;
 
-/** Each ground's name for screen readers: what is painted on it is not said, only that it is one of six. */
 export function RojEdit({
   stage,
   picture,
   face,
   swapped,
   onSwap,
+  corner,
+  onCorner,
+  onPicture,
   ground,
   onGroundChange,
   things,
   onThings,
   writeFirst,
-  locked,
+  onWriting,
   onSaid,
   onClose,
 }: {
@@ -50,6 +53,11 @@ export function RojEdit({
   face: PickedPicture | null;
   swapped: boolean;
   onSwap: () => void;
+  /** Where a Rûbirû's small picture stands. */
+  corner: RojCorner;
+  onCorner: (corner: RojCorner) => void;
+  /** The picture is on the screen, so the camera behind it can go. */
+  onPicture: () => void;
   /** The painted ground of words alone; null under a picture. */
   ground: RojGround | null;
   onGroundChange: (ground: RojGround) => void;
@@ -57,8 +65,8 @@ export function RojEdit({
   onThings: (change: (things: readonly Thing[]) => Thing[]) => void;
   /** Words alone start with the keyboard up. */
   writeFirst: boolean;
-  /** It is being shared: nothing more can change. */
-  locked: boolean;
+  /** Words are being written: the whole screen is the keyboard's and theirs. */
+  onWriting: (writing: boolean) => void;
   onSaid: (text: string) => void;
   onClose: () => void;
 }): React.JSX.Element {
@@ -82,18 +90,18 @@ export function RojEdit({
     setWriting(null);
     if (!at) return;
     if (at.key === null) {
-      if (text) onThings((all) => withText(all, text));
+      if (text) onThings((all) => withText(all, text, face ? corner : null));
       return;
     }
     onThings((all) => (text ? all.map((thing) => (thing.key === at.key && thing.kind === 'text' ? { ...thing, at: rewritten(thing.at, text) } : thing)) : all.filter((thing) => thing.key !== at.key)));
   };
   const stick = (kind: StickerKind): void => {
     setPicking(false);
-    onThings((all) => withSticker(all, kind));
+    onThings((all) => withSticker(all, kind, face ? corner : null));
   };
   const takeWord = (): void => {
     haptic('select');
-    onThings((all) => (hasWord ? all.filter((thing) => thing.kind !== 'word') : withWord(all, word)));
+    onThings((all) => (hasWord ? all.filter((thing) => thing.kind !== 'word') : withWord(all, word, face ? corner : null)));
   };
   const choose = (next: RojGround): void => {
     if (next === ground || !ground) return;
@@ -102,16 +110,20 @@ export function RojEdit({
     onGroundChange(next);
   };
 
+  const isWriting = writing !== null;
+  const tell = useEffectEvent(onWriting);
+  useEffect(() => tell(isWriting), [isWriting]);
+
   // Words opened again are set over the picture by the writer, so the board leaves them out meanwhile.
   const shown = writing?.key ? things.filter((thing) => thing.key !== writing.key) : things;
-  const tools = !holding && !writing;
+  const tools = !holding && !isWriting;
   return (
     <>
-      <View style={[styles.stage, { left: stage.left, top: stage.top, width: stage.width, height: stage.height }]} pointerEvents={locked ? 'none' : 'auto'} testID="roj-edit">
+      <View style={[styles.stage, { left: stage.left, top: stage.top, width: stage.width, height: stage.height }]} testID="roj-edit">
         {ground ? (
           <RojGroundArt ground={ground} width={stage.width} />
         ) : (
-          <RojShots picture={picture?.uri ?? null} face={face?.uri} scale={stage.scale} swapped={swapped} onSwap={onSwap} swapLabel={t('roj.swap')} />
+          <RojShots picture={picture?.uri ?? null} face={face?.uri} scale={stage.scale} corner={corner} swapped={swapped} onSwap={onSwap} onCorner={onCorner} swapLabel={t('roj.swap')} onLoad={onPicture} onError={onPicture} />
         )}
         <RojBoard
           things={shown}
@@ -176,7 +188,7 @@ export function RojEdit({
 }
 
 const styles = StyleSheet.create({
-  stage: { position: 'absolute', overflow: 'hidden', borderRadius: radii.xl, backgroundColor: '#17242B' },
+  stage: { position: 'absolute', overflow: 'hidden', borderRadius: radii.xl },
   bar: { position: 'absolute', left: spacing.ms, right: spacing.ms, top: spacing.ms, justifyContent: 'space-between' },
   tools: { gap: spacing.ms },
   word: { width: TOOL, height: TOOL, borderRadius: radii.pill, backgroundColor: '#FDFEFE', alignItems: 'center', justifyContent: 'center', borderWidth: 3, borderColor: 'transparent' },

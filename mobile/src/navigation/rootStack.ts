@@ -5,6 +5,7 @@ import type { AlphabetScript, GameDialect, PlusFrom, PlusPlanId, PracticeMode, P
 import type { LearnView, MessagesView } from './tabs';
 import type { SettingsPageKey } from '../settings/SettingsPageScreen';
 import type { WhatsNewPrompt } from '../composer/whatsNew';
+import type { Made } from '../roj/sending';
 
 /**
  * The tabs and their params. Home takes the half and kind of the wall to open on (a link, or the menu); Learn
@@ -87,8 +88,11 @@ export type RootStackParamList = {
    * from a profile (`memoryId`).
    */
   Roj: { userId?: string; memoryId?: string } | undefined;
-  /** Making one for your day (roj/RojMakeScreen): the camera, unless `with` says to start from a picture or words. */
-  RojMake: { with?: 'photos' | 'words' } | undefined;
+  /**
+   * Making one for your day (roj/RojMakeScreen): the camera, unless `with` says to start from a picture or words;
+   * `made` opens one again that could not be shared as it was.
+   */
+  RojMake: { with?: 'photos' | 'words'; made?: Made } | undefined;
   /** The friend requests waiting on you, opened from the row at the top of Messages. */
   FriendRequests: undefined;
   /**

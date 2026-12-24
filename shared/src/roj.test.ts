@@ -109,6 +109,12 @@ describe('what lies over a picture', () => {
     expect(ok({ texts: [text({ text: '  Roj   baş\u0000 \r\n  heval  \n' })] }).texts[0]!.text).toBe('Roj baş\nheval');
   });
 
+  it('keeps the corner of a Rûbirû’s small picture, and of nothing else', () => {
+    expect(checkRojLayers({ corner: 'bottom-right' }, 'rubiru')).toEqual({ ok: true, value: { texts: [], stickers: [], word: null, corner: 'bottom-right' } });
+    expect(checkRojLayers({ corner: 'bottom-right' }, 'photo')).toEqual({ ok: true, value: { texts: [], stickers: [], word: null } });
+    expect(checkRojLayers({ corner: 'middle' }, 'rubiru').ok).toBe(false);
+  });
+
   it('refuses what is too much, too long or no layer at all', () => {
     expect(checkRojLayers({ texts: Array.from({ length: ROJ_TEXTS_MAX + 1 }, () => text()) }, 'photo')).toEqual({ ok: false, problem: 'too-many' });
     expect(checkRojLayers({ stickers: Array.from({ length: ROJ_STICKERS_MAX + 1 }, () => ({})) }, 'photo')).toEqual({ ok: false, problem: 'too-many' });

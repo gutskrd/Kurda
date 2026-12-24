@@ -6,6 +6,7 @@ import { useAuth } from '../auth/AuthContext';
 import { useI18n } from '../i18n/I18nContext';
 import { dropPicture, keepPicture } from './drafts';
 import { movePicture, pictureId, roomForPictures, type ComposerPicture, type ComposerState } from './model';
+import { typeOf, type PickedPicture } from './picked';
 import { uploadPicture } from './upload';
 import { allowsPictureCheck, pictureCheckAllowed } from '../legal/pictureCheck';
 
@@ -13,21 +14,6 @@ import { allowsPictureCheck, pictureCheckAllowed } from '../legal/pictureCheck';
 
 /** Pictures uploading at once; the rest of a slideshow waits its turn. */
 const UPLOADS_AT_ONCE = 3;
-
-/** A picture somebody picked, before it is kept and uploaded; its size when the picker or camera says it. */
-export interface PickedPicture {
-  uri: string;
-  contentType: string;
-  width?: number;
-  height?: number;
-}
-
-/** The type a picture's file most likely is; the server reads the bytes and decides. */
-export function typeOf(uri: string): string {
-  const ext = /\.([a-z0-9]+)(?:\?|$)/i.exec(uri)?.[1]?.toLowerCase();
-  if (ext === 'gif') return 'image/gif';
-  return ext === 'png' ? 'image/png' : ext === 'webp' ? 'image/webp' : ext === 'jpg' || ext === 'jpeg' ? 'image/jpeg' : 'application/octet-stream';
-}
 
 /**
  * The photo library, several at once, in the order tapped. No permission is asked first: the system picker runs outside

@@ -16,7 +16,8 @@ import { Pressable, ReachReset } from '../theme/Pressable';
 import { Text } from '../theme/Text';
 import { radii, spacing, typography } from '../theme/tokens';
 import { useRojClock } from './clock';
-import { RojGroundArt, RojOver, RojShots, RojStill } from './RojPicture';
+import { RojGroundArt, RojOver, RojStill } from './RojPicture';
+import { RojShots } from './RojShots';
 import { stageFor, stepped, tapStep, type Place, type Stage } from './stage';
 import { useWordSound } from './wordSound';
 
@@ -232,6 +233,7 @@ function Playing({ item, stage, failed, onReady }: { item: RojItem; stage: Stage
         <RojShots
           picture={item.picture}
           face={item.face}
+          corner={item.layers.corner}
           scale={scale}
           swapped={swapped}
           onSwap={() => setSwapped((s) => !s)}

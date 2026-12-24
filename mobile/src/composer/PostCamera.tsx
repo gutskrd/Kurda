@@ -18,7 +18,7 @@ import { MediaGlassButton } from '../theme/MediaGlass';
 import { Pressable, ReachReset } from '../theme/Pressable';
 import { useTheme } from '../theme/ThemeProvider';
 import { layout, radii, spacing } from '../theme/tokens';
-import type { PickedPicture } from './useComposerPictures';
+import type { PickedPicture } from './picked';
 
 /**
  * The camera for a post, over the composer: take a photo and it becomes an instant print that slides up into the

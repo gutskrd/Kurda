@@ -8,7 +8,9 @@ vi.mock('react-native-safe-area-context', () => import('../reports/testing/stubs
 vi.mock('@react-native-community/netinfo', () => import('../reports/testing/netinfo'));
 vi.mock('../auth/AuthContext', () => import('../reports/testing/auth'));
 vi.mock('@react-navigation/native', () => import('../play/testing/navigation'));
-import { cleanup, fireEvent, screen, within } from '@testing-library/react';
+const share = vi.hoisted(() => ({ run: vi.fn() }));
+vi.mock('./share', async (real) => ({ ...(await real<object>()), shareRoj: share.run }));
+import { act, cleanup, fireEvent, screen, within } from '@testing-library/react';
 import { NO_LAYERS, type RojItem } from '@kurda/shared';
 import { DARK, LIGHT } from '../theme/palette';
 import { renderWithProviders } from '../reports/testing/harness';
@@ -16,6 +18,7 @@ import { patchReactNativeWeb } from '../reports/testing/rnWebPatches';
 import { fakeClient, ok, testAuth } from '../reports/testing/auth';
 import { navigation } from '../play/testing/navigation';
 import { RojRow } from './RojRow';
+import { resetSending, sendRoj, useSender, type Made, type Sender } from './sending';
 import { resetRoj } from './store';
 
 patchReactNativeWeb({ reduceMotion: true });
@@ -23,6 +26,8 @@ const me = testAuth.user;
 beforeEach(() => {
   navigation.navigate.mockReset();
   resetRoj();
+  resetSending();
+  share.run.mockReset();
 });
 afterEach(() => {
   cleanup();
@@ -103,5 +108,55 @@ describe('the row of faces on Home', () => {
     testAuth.user = { ...me!, guest: true };
     open([]);
     expect(screen.queryByTestId('roj-row')).toBeNull();
+  });
+
+  describe('while a day of yours is on its way', () => {
+    const PHOTO = { uri: 'file:///view.jpg', contentType: 'image/jpeg', width: 1080, height: 1920 };
+    const made: Made = { kind: 'photo', view: PHOTO, face: null, swapped: false, corner: 'top-left', ground: 'meadow', things: [] };
+    let sender: Sender | null = null;
+    function Who(): null {
+      sender = useSender();
+      return null;
+    }
+    async function sending(): Promise<void> {
+      renderWithProviders(<Who />);
+      open([]);
+      await screen.findByTestId('roj-mine');
+      await act(async () => sendRoj(sender!, made));
+    }
+
+    it('lights the sun’s rays as it goes up, and lets the finished one be seen', async () => {
+      let arrive: (answer: unknown) => void = () => undefined;
+      share.run.mockImplementation(({ onProgress }: { onProgress: (fraction: number) => void }) => {
+        onProgress(0.5);
+        return new Promise((resolve) => (arrive = resolve));
+      });
+      await sending();
+      expect(screen.getByRole('button', { name: 'Sharing…' })).toBeTruthy();
+      expect(screen.queryByTestId('roj-plus')).toBeNull();
+      expect([LIGHT.sun, DARK.sun]).toContain(lit('roj-mine'));
+      fireEvent.click(screen.getByTestId('roj-mine'));
+      expect(navigation.navigate).not.toHaveBeenCalled();
+
+      await act(async () => arrive({ ok: true, item: item('new', { kind: 'photo' }) }));
+      fireEvent.click(await screen.findByRole('button', { name: 'My day' }));
+      expect(navigation.navigate).toHaveBeenLastCalledWith('Roj', { userId: testAuth.user!.id });
+    });
+
+    it('keeps one that was refused, to be tried again, changed or thrown away', async () => {
+      share.run.mockResolvedValue({ ok: false, error: 'These words are not allowed.' });
+      await sending();
+      expect(await screen.findByTestId('roj-stuck')).toBeTruthy();
+      fireEvent.click(screen.getByTestId('roj-mine'));
+      expect(await screen.findByText('These words are not allowed.')).toBeTruthy();
+      fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
+      await vi.waitFor(() => expect(share.run).toHaveBeenCalledTimes(2));
+
+      fireEvent.click(await screen.findByRole('button', { name: 'My day, These words are not allowed.' }));
+      fireEvent.click(await screen.findByRole('button', { name: 'Change' }));
+      expect(navigation.navigate).toHaveBeenLastCalledWith('RojMake', { made });
+      expect(screen.queryByTestId('roj-stuck')).toBeNull();
+      expect(screen.getByTestId('roj-plus')).toBeTruthy();
+    });
   });
 });

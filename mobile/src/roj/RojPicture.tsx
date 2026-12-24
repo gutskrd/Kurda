@@ -1,17 +1,15 @@
-import { memo, useEffect, useRef, type ReactNode } from 'react';
-import { Animated, Image, StyleSheet, View, type ImageStyle, type StyleProp } from 'react-native';
+import { memo, type ReactNode } from 'react';
+import { StyleSheet, View } from 'react-native';
 import { SvgXml } from 'react-native-svg';
 import { ROJ_GROUND_COLOUR, ROJ_GROUND_INK, ROJ_H, ROJ_W, dayWordKurdish, rojGroundSvg, wordPictureSvg, type RojGround, type RojInk, type RojItem, type RojLayers, type RojText, type RojWord } from '@kurda/shared';
 import { decorative } from '../a11y/a11y';
-import { useReducedMotion } from '../a11y/useReducedMotion';
 import { useCourseDialect } from '../learn/courseDialect';
 import { StickerLayer } from '../letters/StickerArt';
-import { springTo } from '../theme/animate';
 import { Pressable } from '../theme/Pressable';
 import { Text } from '../theme/Text';
 import { radii } from '../theme/tokens';
 import { faceStyle, useWritingFaces } from '../writing/faces';
-import { SMALL } from './stage';
+import { RojShots } from './RojShots';
 
 /**
  * One Roj drawn at any width, from the viewer's whole screen to a memory's small cover: the photo, a Rûbirû's two
@@ -134,75 +132,12 @@ export function RojOver({ layers, scale, onWord, wordLabel }: { layers: RojLayer
   );
 }
 
-/** A Rûbirû's or a photo's pictures without what is laid over them. `swapped`: the face is the large one. */
-export function RojShots({
-  picture,
-  face,
-  scale,
-  swapped = false,
-  onSwap,
-  swapLabel,
-  onLoad,
-  onError,
-}: {
-  picture: string | null;
-  face?: string | null;
-  scale: number;
-  swapped?: boolean;
-  /** Makes the small picture a button that trades places with the large one. */
-  onSwap?: () => void;
-  swapLabel?: string;
-  onLoad?: () => void;
-  onError?: () => void;
-}): React.JSX.Element {
-  const reduce = useReducedMotion();
-  const large = face && swapped ? face : picture;
-  const small = face && swapped ? picture : face;
-  // Each trade lands with a small spring, so it is seen which picture went where.
-  const land = useRef(new Animated.Value(1)).current;
-  const first = useRef(true);
-  useEffect(() => {
-    if (first.current || reduce) {
-      first.current = false;
-      return;
-    }
-    land.setValue(0.86);
-    const run = springTo(land, 1, 'bouncy');
-    run.start();
-    return () => run.stop();
-  }, [swapped, reduce, land]);
-  const box = { width: SMALL.width * scale, height: SMALL.height * scale, borderRadius: SMALL.radius * scale };
-  return (
-    <>
-      {large ? <Shot uri={large} style={StyleSheet.absoluteFill} onLoad={onLoad} onError={onError} /> : null}
-      {small ? (
-        <Animated.View style={[styles.small, { left: SMALL.x * scale, top: SMALL.y * scale, transform: [{ scale: land }] }]}>
-          <Pressable
-            onPress={onSwap}
-            disabled={!onSwap}
-            accessibilityRole={onSwap ? 'button' : 'image'}
-            accessibilityLabel={swapLabel}
-            testID="roj-swap"
-            style={({ pressed }) => [box, styles.smallEdge, { borderWidth: Math.max(1, SMALL.edge * scale) }, pressed && styles.held]}
-          >
-            <Shot uri={small} style={StyleSheet.absoluteFill} />
-          </Pressable>
-        </Animated.View>
-      ) : null}
-    </>
-  );
-}
-
-function Shot({ uri, style, onLoad, onError }: { uri: string; style: StyleProp<ImageStyle>; onLoad?: () => void; onError?: () => void }): React.JSX.Element {
-  return <Image source={{ uri }} style={style} resizeMode="cover" fadeDuration={0} onLoad={onLoad} onError={onError} {...decorative()} />;
-}
-
 /** A Roj as a still picture `width` wide: a cover, a kept day, a neighbour in the viewer. */
 export const RojStill = memo(function RojStill({ item, width }: { item: Pick<RojItem, 'kind' | 'picture' | 'ground' | 'layers'> & { face?: string | null }; width: number }): React.JSX.Element {
   const scale = width / ROJ_W;
   return (
     <View style={[styles.still, { width, height: ROJ_H * scale }]} pointerEvents="none">
-      {item.kind === 'words' ? <RojGroundArt ground={item.ground ?? 'meadow'} width={width} /> : <RojShots picture={item.picture} face={item.face} scale={scale} />}
+      {item.kind === 'words' ? <RojGroundArt ground={item.ground ?? 'meadow'} width={width} /> : <RojShots picture={item.picture} face={item.face} corner={item.layers.corner} scale={scale} />}
       <RojOver layers={item.layers} scale={scale} />
     </View>
   );
@@ -214,7 +149,5 @@ const styles = StyleSheet.create({
   words: { textAlign: 'center', fontWeight: '600' },
   card: { alignItems: 'center', backgroundColor: '#FDFEFE' },
   cardWord: { color: '#17242B', fontWeight: '600', paddingHorizontal: 6 },
-  small: { position: 'absolute' },
-  smallEdge: { overflow: 'hidden', borderColor: '#FFFFFF', backgroundColor: '#17242B' },
   held: { opacity: 0.86 },
 });

@@ -18,7 +18,7 @@ import { describePictureFailure } from './errors';
  */
 export type PictureUpload =
   | { ok: true; mediaKey: string; url: string | null; width: number | null; height: number | null; review: PictureReviewState }
-  | { ok: false; error: string; rejection?: PictureRejection };
+  | { ok: false; error: string; rejection?: PictureRejection; /** the server was never reached */ offline?: true };
 
 interface Raw {
   status: number;
@@ -104,6 +104,6 @@ export async function uploadPicture(
     const rejection = rejectionInBody(res.status, res.body);
     return { ok: false, error: describePictureFailure(res.status, res.body, t, locale), ...(rejection ? { rejection } : {}) };
   } catch {
-    return { ok: false, error: t('error.offline') };
+    return { ok: false, error: t('error.offline'), offline: true };
   }
 }
