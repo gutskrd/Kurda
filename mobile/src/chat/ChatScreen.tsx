@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Alert, FlatList, ScrollView, StyleSheet, View } from 'react-native';
 import { Pressable } from '../theme/Pressable';
-import { giftSenderName, placeMessages, type GiftCard, type GiftTier } from '@kurda/shared';
+import { giftSenderName, placeMessages, writeKurdishTo, type GiftCard, type GiftTier, type KurdishSign } from '@kurda/shared';
 import { useNavigation } from '@react-navigation/native';
 import { useAuth } from '../auth/AuthContext';
 import type { RootNavigation } from '../navigation/rootStack';
@@ -63,6 +63,15 @@ const HISTORY_PAGE = 30;
 const lastHistoryPage = (count: number): boolean => count < HISTORY_PAGE;
 /** The face beside the name in the header: big enough to know them by, small enough for a bar. */
 const HEADER_FACE = 28;
+
+/** Who the chat is with, as the conversation list or their profile has them. */
+interface Other {
+  avatarUrl: string | null;
+  online: boolean;
+  displayName: string | null;
+  /** "Kurdish and you", sent between friends */
+  kurdishSign: KurdishSign | null;
+}
 
 /** The online dot on the header face, and the ring that separates it from the face. */
 const ONLINE_DOT = 10;
@@ -133,7 +142,7 @@ export function ChatScreen({
   // The header's report: about the person, not one message.
   const [reportingPerson, setReportingPerson] = useState(false);
   // Their picture and presence: the conversation list knows both, the thread's own messages neither.
-  const [other, setOther] = useState<{ avatarUrl: string | null; online: boolean; displayName: string | null } | null>(null);
+  const [other, setOther] = useState<Other | null>(null);
   const list = useRef<FlatList<ShownMessage>>(null);
   // Which rows are in view, so only the gifts on screen play their loops.
   const viewport = useGiftLoopViewport();
@@ -206,13 +215,18 @@ export function ChatScreen({
 
   useEffect(() => {
     let active = true;
-    void client
-      .get<{ conversations: { userId: string; displayName?: string | null; avatarUrl?: string | null; online?: boolean }[] }>('/chat/conversations')
-      .then((res) => {
-        if (!active || !res.ok) return;
-        const found = res.data.conversations.find((c) => c.userId === userId);
-        if (found) setOther({ avatarUrl: found.avatarUrl ?? null, online: found.online === true, displayName: found.displayName ?? null });
-      });
+    const read = async (): Promise<Partial<Other> | null> => {
+      const list = await client.get<{ conversations: (Partial<Other> & { userId: string })[] }>('/chat/conversations');
+      if (!list.ok) return null;
+      const found = list.data.conversations.find((c) => c.userId === userId);
+      if (found) return found;
+      // Nobody has written yet, so the list does not know them: their profile does.
+      const profile = await client.get<Partial<Other>>(`/users/${userId}`);
+      return profile.ok ? profile.data : null;
+    };
+    void read().then((o) => {
+      if (active && o) setOther({ avatarUrl: o.avatarUrl ?? null, online: o.online === true, displayName: o.displayName ?? null, kurdishSign: o.kurdishSign ?? null });
+    });
     return () => {
       active = false;
     };
@@ -459,7 +473,7 @@ export function ChatScreen({
           ) : thread.length === 0 ? (
             // Nothing said yet: who it is with, and a first hello to send.
             <ScrollView contentContainerStyle={styles.welcome} keyboardShouldPersistTaps="handled">
-              <DmWelcome name={name} photoUrl={face} onGreet={(greeting) => void greet(greeting)} />
+              <DmWelcome name={name} photoUrl={face} sign={other?.kurdishSign} onGreet={(greeting) => void greet(greeting)} />
               <TypingBubble names={typing} face={{ id: userId, name, photoUrl: face }} />
             </ScrollView>
           ) : (
@@ -535,7 +549,7 @@ export function ChatScreen({
                 </Pressable>
               ) : null}
               <ChatGameButton target={{ kind: 'dm', friendId: userId }} />
-              <MessageField value={draft} onChangeText={onType} onSend={() => void send()} maxLength={MAX_LEN} />
+              <MessageField value={draft} onChangeText={onType} onSend={() => void send()} maxLength={MAX_LEN} placeholder={writeKurdishTo(other?.kurdishSign) ? t('chat.kurdishPlaceholder') : undefined} />
             </View>
           )}
         </KeyboardFollow>

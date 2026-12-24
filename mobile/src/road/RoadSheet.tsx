@@ -3,19 +3,21 @@ import { StyleSheet, View } from 'react-native';
 import { Text } from '../theme/Text';
 import {
   GOAL_OPTIONS,
+  KURDISH_SIGNS,
+  LEVEL_SIGN,
   ROAD_DIALECTS,
   ROAD_FOR,
-  ROAD_LEVELS,
   ROAD_NAME_MAX,
   ROAD_TITLE_MAX,
   ROAD_WHEN,
+  SIGN_LEVEL,
   defaultRoadTitle,
   parseRoadPlan,
   type DailyGoalStatus,
   type GoalOption,
+  type KurdishSign,
   type RoadDialect,
   type RoadFor,
-  type RoadLevel,
   type RoadView,
   type RoadWhen,
 } from '@kurda/shared';
@@ -25,6 +27,7 @@ import type { StepTools } from '../auth/guide/StepFlow';
 import { haptic } from '../feedback/haptics';
 import { rememberRoadDialect } from '../learn/courseDialect';
 import { useI18n } from '../i18n/I18nContext';
+import { SIGN_WORDS } from '../kurdish/words';
 import { useDirection } from '../reports/direction';
 import { BottomSheet, SheetScrollView } from '../theme/BottomSheet';
 import { ClayButton } from '../theme/glass';
@@ -32,11 +35,11 @@ import { useTheme } from '../theme/ThemeProvider';
 import { layout, spacing, typography } from '../theme/tokens';
 import { RoadCard } from './RoadCard';
 import { RoadChoices } from './RoadChoices';
-import { DIALECT_WORDS, FOR_CHOICES, GOAL_WORDS, LEVEL_WORDS, WHEN_WORDS } from './words';
+import { DIALECT_WORDS, FOR_CHOICES, GOAL_WORDS, WHEN_WORDS } from './words';
 
 /**
  * Changing the road later, from its card on Learn, as the website's sheet does: the name, its title, which Kurdish, who
- * it is for, how much Kurdish they know, the lessons a day and when in the day, with the card redrawn as they go. Saved whole
+ * it is for, how they live with Kurdish, the lessons a day and when in the day, with the card redrawn as they go. Saved whole
  * (PUT /me/road), which sets the daily goal too; the day it was first sealed stays.
  */
 export function RoadSheet({
@@ -61,7 +64,7 @@ export function RoadSheet({
   const [title, setTitle] = useState(road.title ?? '');
   const [dialect, setDialect] = useState<RoadDialect | null>(road.dialect);
   const [whom, setWhom] = useState<RoadFor>(road.for);
-  const [level, setLevel] = useState<RoadLevel>(road.level);
+  const [sign, setSign] = useState<KurdishSign>(LEVEL_SIGN[road.level]);
   const [daily, setDaily] = useState<GoalOption>(goal);
   const [when, setWhen] = useState<RoadWhen | null>(road.when);
   const [problem, setProblem] = useState<string | null>(null);
@@ -74,13 +77,13 @@ export function RoadSheet({
     setTitle(road.title ?? '');
     setDialect(road.dialect);
     setWhom(road.for);
-    setLevel(road.level);
+    setSign(LEVEL_SIGN[road.level]);
     setDaily(goal);
     setWhen(road.when);
     setProblem(null);
   }, [visible, road, goal]);
 
-  const plan = parseRoadPlan({ name, title: title.trim() || null, dialect, for: whom, level, goal: daily, when });
+  const plan = parseRoadPlan({ name, title: title.trim() || null, dialect, for: whom, level: SIGN_LEVEL[sign], goal: daily, when });
 
   const save = async (): Promise<void> => {
     if (busy) return;
@@ -159,10 +162,10 @@ export function RoadSheet({
         />
         <RoadChoices
           chips
-          legend={t('start.level.title')}
-          value={level}
-          options={ROAD_LEVELS.map((k) => ({ value: k, label: t(LEVEL_WORDS[k].label) }))}
-          onChange={setLevel}
+          legend={t('kurdishYou.title')}
+          value={sign}
+          options={KURDISH_SIGNS.map((k) => ({ value: k, label: t(SIGN_WORDS[k].label) }))}
+          onChange={setSign}
           testID="road-sheet-level"
         />
         <RoadChoices

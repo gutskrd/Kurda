@@ -5305,12 +5305,6 @@ export type TranslationKey =
   | 'road.for.children'
   | 'road.for.self'
   | 'road.for.curious'
-  | 'road.level.new'
-  | 'road.level.newNote'
-  | 'road.level.some'
-  | 'road.level.someNote'
-  | 'road.level.talk'
-  | 'road.level.talkNote'
   | 'road.dialect.kmr'
   | 'road.dialect.ckb'
   | 'road.dialect.unsure'
@@ -5339,7 +5333,6 @@ export type TranslationKey =
   | 'road.saveFailed'
   | 'road.invalid'
   | 'start.haveAccount'
-  | 'start.level.title'
   | 'start.level.jump'
   | 'start.dialect.title'
   | 'start.level.newReply'
@@ -5772,7 +5765,19 @@ export type TranslationKey =
   | 'firstPost.lovely'
   | 'noProof.title'
   | 'noProof.change'
-  | 'noProof.send';
+  | 'noProof.send'
+  | 'kurdishYou.title'
+  | 'kurdishYou.speak'
+  | 'kurdishYou.hear'
+  | 'kurdishYou.voice'
+  | 'kurdishYou.start'
+  | 'kurdishYou.speakSays'
+  | 'kurdishYou.hearSays'
+  | 'kurdishYou.voiceSays'
+  | 'kurdishYou.startSays'
+  | 'kurdishYou.friends'
+  | 'kurdishYou.off'
+  | 'chat.kurdishPlaceholder';
 
 /** One language's strings, every key required, so a missing one is a type error in that language's file. */
 export type Catalog = Record<TranslationKey, string>;

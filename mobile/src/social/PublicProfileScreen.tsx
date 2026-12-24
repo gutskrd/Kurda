@@ -24,7 +24,7 @@ import { friendActionLabel, isActionable, isUndo, undoAction, type FriendStatus 
 import { knownTier } from '../leagues/format';
 import { Framed, frameTierOf } from '../ranks/art';
 import { TIER_NAME_KEY } from '../ranks/format';
-import { badgesInOrder, countryName, fireLevel, type ProfileBadge, type ProfileLeague, type ProfileWordTag, type ShowcaseBadge, type GardenGlimpse } from '@kurda/shared';
+import { badgesInOrder, countryName, fireLevel, type ProfileBadge, type ProfileLeague, type ProfileWordTag, type ShowcaseBadge, type GardenGlimpse, type KurdishSign } from '@kurda/shared';
 import { Flag } from '../profile/cosmetic-parts';
 import { Avatar } from '../profile/Avatar';
 import { ActivityGrid, ActivityTabs, ProfileActivitySkeleton, nearEnd, useProfileActivity } from '../profile/ProfileActivity';
@@ -49,6 +49,7 @@ import { usePageWidth } from '../theme/pageWidth';
 import { Icon } from '../theme/Icon';
 import { ParentalNote } from '../parental/ParentalNote';
 import { useParentalOff } from '../parental/supervision';
+import { FriendSign } from '../kurdish/signs';
 import { atHandle } from '../profile/handle';
 
 interface Profile {
@@ -58,6 +59,8 @@ interface Profile {
   /** What they say about themselves, and where they are from: sent with a profile you may see. */
   bio?: string | null;
   country?: string | null;
+  /** "Kurdish and you", sent to friends of someone who shows it. */
+  kurdishSign?: KurdishSign | null;
   /** The server resolves this (uploaded photo, else chosen avatar). */
   avatarUrl?: string | null;
   friendStatus: FriendStatus;
@@ -389,6 +392,7 @@ export function PublicProfileScreen({ userId, onExit }: { userId: string; onExit
                           <Text style={[styles.countryName, { color: colors.textSecondary }]}>{countryName(profile.country, locale) ?? profile.country}</Text>
                         </View>
                       ) : null}
+                      {profile.kurdishSign ? <FriendSign sign={profile.kurdishSign} /> : null}
                       {/* Their own words: the one part of a profile that is not a number. */}
                       {!profile.private && profile.bio ? <Text style={[styles.bio, dir.text, { color: colors.textPrimary }]}>{profile.bio}</Text> : null}
                       {profile.private ? (
