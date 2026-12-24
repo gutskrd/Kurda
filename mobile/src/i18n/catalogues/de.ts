@@ -5752,4 +5752,8 @@ export const de: Catalog = {
   'dayWord.foundBy': '{name} hat es gefunden',
   'dayWord.which': 'Welches ist es?',
   'dayWord.daily': 'Jeden Tag ein neues Wort',
+  'roj.card.chapter': 'Kapitel geschafft',
+  'roj.card.road': 'Den ganzen Weg geschafft',
+  'roj.card.learn': 'Lern es auch',
+  'share.elsewhere': 'Andere Apps',
 };

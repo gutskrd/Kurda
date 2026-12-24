@@ -19,6 +19,7 @@ import {
 } from '@kurda/shared';
 import { AppError } from '../plugins/errors.js';
 import { SKIPPABLE_TYPES, exerciseSeed, type Verdict } from './exercises.js';
+import { chapterNumberSql } from './finished.js';
 import { deliverExercises, type DeliveredFields } from './deliver.js';
 import { checkAnswerIn, learnerLang, lessonLangColumns, lessonTextOrNull, revealExerciseIn, sessionLang } from './lesson-i18n.js';
 import { varietyOf } from './item-words.js';
@@ -218,6 +219,8 @@ export interface SessionResults {
   garden?: GardenLesson;
   /** the chapter this completion finished; absent when it goes on, and on a replay */
   chapter?: ChapterDone;
+  /** the lesson's name in Kurdish and its chapter, counted from 0, for its card (shared `RojCard`) */
+  place: { unit: number; title: string };
   /** the hearts the lesson ended with, for a session that had them */
   hearts?: Hearts;
 }
@@ -716,9 +719,20 @@ export class LessonSessionService {
     // the session, where its lesson sits, the learner's time zone, how many reviews it drew, and how
     // many listening or speaking items were put off and never answered, in one read
     const found = await this.pool.query<
-      SessionRow & { skill_id: string | null; position: number | null; timezone: string | null; put_off: number; dialect: string | null; reviews: number }
+      SessionRow & {
+        skill_id: string | null;
+        position: number | null;
+        title_ku: string;
+        /** null for a lesson on no road */
+        chapter: number | null;
+        timezone: string | null;
+        put_off: number;
+        dialect: string | null;
+        reviews: number;
+      }
     >(
-      `SELECT ls.*, l.skill_id, l.position, u.timezone,
+      `SELECT ls.*, l.skill_id, l.position, l.title_ku, u.timezone,
+              (SELECT ${chapterNumberSql('un')} FROM skills s JOIN units un ON un.id = s.unit_id WHERE s.id = l.skill_id) AS chapter,
               (SELECT count(*)::int FROM lesson_session_reviews v WHERE v.session_id = ls.id) AS reviews,
               (SELECT c.dialect FROM skills s JOIN units un ON un.id = s.unit_id JOIN courses c ON c.id = un.course_id WHERE s.id = l.skill_id) AS dialect,
               (SELECT count(*)::int FROM exercises e
@@ -886,6 +900,7 @@ export class LessonSessionService {
       ...(quests.length > 0 ? { quests } : {}),
       ...(garden && (garden.woke || garden.keepsakes.length > 0) ? { garden } : {}),
       ...(chapter ? { chapter } : {}),
+      place: { unit: (row.chapter ?? 1) - 1, title: row.title_ku },
       ...(hearts ? { hearts } : {}),
     };
   }

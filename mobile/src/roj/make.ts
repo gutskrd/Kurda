@@ -16,9 +16,13 @@ import {
   type RojWord,
   type StickerKind,
   type WordPictureId,
+  type RojKind,
 } from '@kurda/shared';
 import { rested, type Limits, type Pose } from '../theme/holding';
 import { SMALL, smallAt } from './stage';
+
+/** Whether a Roj is painted by the app itself, so nothing of it has to load. */
+export const isPainted = (kind: RojKind): boolean => kind === 'words' || kind === 'card';
 
 /**
  * What is laid over a Roj while it is made, as rules without a screen behind them: words, stickers and the day's word,

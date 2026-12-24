@@ -132,7 +132,7 @@ describe('the day’s word on Home', () => {
     fireEvent.click(await screen.findByRole('button', { name: 'Find it' }));
     expect(navigation.navigate).toHaveBeenLastCalledWith('RojMake', { word });
     const item: RojItem = {
-      id: 'r1', kind: 'words', picture: null, face: null, ground: 'meadow', layers: { ...NO_LAYERS, word: { id: word, x: 500, y: 500 } },
+      id: 'r1', kind: 'words', picture: null, face: null, ground: 'meadow', card: null, layers: { ...NO_LAYERS, word: { id: word, x: 500, y: 500 } },
       createdAt: new Date().toISOString(), expiresAt: new Date(Date.now() + 3_600_000).toISOString(), seen: true, reaction: null,
     };
     const friend = { user: { id: 'f1', username: 'azad', displayName: 'Azad', avatarUrl: null }, items: [{ ...item, id: 'r2' }] };

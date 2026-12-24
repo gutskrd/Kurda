@@ -399,7 +399,7 @@ export function PublicProfileScreen({ userId, onExit }: { userId: string; onExit
                       ) : null}
                       {profile.private ? null : <ProfileFriends friends={circle.friends} total={circle.total} open={circleOpen} onOpenChange={setCircleOpen} />}
                     </ProfileHead>
-                    {profile.private ? null : <MemoriesRow userId={profile.userId} own={profile.friendStatus === 'self'} />}
+                    {profile.private ? null : <MemoriesRow userId={profile.userId} name={profile.displayName || profile.username} own={profile.friendStatus === 'self'} />}
 
                     {profile.private ? null : (
                       <CollectionSheet

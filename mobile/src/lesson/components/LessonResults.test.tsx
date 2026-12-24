@@ -76,6 +76,16 @@ describe('the results cards', () => {
     expect(screen.getByText('Solid', { ignore: '[aria-hidden="true"] *' })).toBeTruthy();
   });
 
+  it('show the finished chapter on the way out, before anything else, and once', async () => {
+    const onDone = vi.fn();
+    show({ onDone, results: { ...results, chapter: { id: 'c1', number: 1, title: 'Silav', road: false } }, moments: { ...NO_MOMENTS, streakKept: true } });
+    fireEvent.click(await screen.findByRole('button', { name: 'Done' }));
+    expect(await screen.findByTestId('lesson-chapter')).toBeTruthy();
+    fireEvent.click(screen.getByTestId('lesson-chapter-continue'));
+    expect(screen.queryByTestId('lesson-chapter')).toBeNull();
+    expect(onDone).not.toHaveBeenCalled();
+  });
+
   it('write a short sitting as m:ss, and call a steady one simply Time', async () => {
     show({ sitting: { ms: 7_400, answers: 1 } });
     expect(await screen.findByLabelText('Time: 0 min 7 s')).toBeTruthy();
@@ -140,7 +150,7 @@ describe('the hearts kept', () => {
   afterEach(() => stop());
 
   it('says how many hearts a lesson kept, and that the miss taught something, read as one row, and reports nothing for it', async () => {
-    show({ lesson: { title: 'Greetings' }, exercises: asked, results: { ...results, hearts: { left: 2, max: 3 }, mistakes: [missed('m1')] } });
+    show({ lesson: { id: 'l1', title: 'Greetings' }, exercises: asked, results: { ...results, hearts: { left: 2, max: 3 }, mistakes: [missed('m1')] } });
     expect(await screen.findByLabelText('Hearts kept: 2 of 3 hearts left. One mistake, one new thing learned.')).toBeTruthy();
     expect(screen.getByTestId('lesson-hearts-learned').textContent).toBe('One mistake, one new thing learned.');
     expect(screen.getByTestId('lesson-hearts-kept')).toBeTruthy();
@@ -151,7 +161,7 @@ describe('the hearts kept', () => {
 
   it('makes keeping all three the lesson’s moment, and reports it once for the store prompt alone', async () => {
     // A missed speaking exercise never costs a heart, so it leaves the lesson flawless.
-    const view = show({ lesson: { title: 'Greetings' }, exercises: asked, results: { ...results, hearts: { left: 3, max: 3 }, mistakes: [missed('s1')] } });
+    const view = show({ lesson: { id: 'l1', title: 'Greetings' }, exercises: asked, results: { ...results, hearts: { left: 3, max: 3 }, mistakes: [missed('s1')] } });
     expect(await screen.findByText('You kept all three hearts!')).toBeTruthy();
     expect(screen.getByTestId('lesson-hearts-kept-all')).toBeTruthy();
     expect(screen.queryByTestId('lesson-hearts-learned')).toBeNull();
@@ -161,7 +171,7 @@ describe('the hearts kept', () => {
   });
 
   it('is no flawless lesson when a potion filled the hearts a miss had cost', async () => {
-    show({ lesson: { title: 'Greetings' }, exercises: asked, results: { ...results, hearts: { left: 3, max: 3 }, mistakes: [missed('m1')] } });
+    show({ lesson: { id: 'l1', title: 'Greetings' }, exercises: asked, results: { ...results, hearts: { left: 3, max: 3 }, mistakes: [missed('m1')] } });
     expect(await screen.findByLabelText('Hearts kept: 3 of 3 hearts left. One mistake, one new thing learned.')).toBeTruthy();
     expect(screen.queryByText('You kept all three hearts!')).toBeNull();
     expect(finished).toEqual([]);
@@ -169,11 +179,11 @@ describe('the hearts kept', () => {
 
   it('counts every heart lost as something learned, those a potion filled again too', async () => {
     // Two misses cost two hearts, a potion filled them, and a third miss cost one more.
-    show({ lesson: { title: 'Greetings' }, exercises: asked, results: { ...results, hearts: { left: 2, max: 3 }, mistakes: [missed('m1'), missed('m9'), missed('m8')] } });
+    show({ lesson: { id: 'l1', title: 'Greetings' }, exercises: asked, results: { ...results, hearts: { left: 2, max: 3 }, mistakes: [missed('m1'), missed('m9'), missed('m8')] } });
     expect(await screen.findByText('3 mistakes, 3 new things learned.')).toBeTruthy();
     cleanup();
     // Hearts missing with no mistake listed still count.
-    show({ lesson: { title: 'Greetings' }, exercises: asked, results: { ...results, hearts: { left: 1, max: 3 }, mistakes: [] } });
+    show({ lesson: { id: 'l1', title: 'Greetings' }, exercises: asked, results: { ...results, hearts: { left: 1, max: 3 }, mistakes: [] } });
     expect(await screen.findByText('2 mistakes, 2 new things learned.')).toBeTruthy();
   });
 
@@ -204,7 +214,7 @@ describe('the title', () => {
     cleanup();
 
     // A lesson that went badly is still a lesson done.
-    show({ lesson: { title: null }, results: { ...results, accuracy: 0.5, correct: 5 } });
+    show({ lesson: { id: 'l1', title: null }, results: { ...results, accuracy: 0.5, correct: 5 } });
     expect(await screen.findByRole('heading', { name: 'Lesson finished' })).toBeTruthy();
     cleanup();
 
@@ -215,18 +225,18 @@ describe('the title', () => {
   });
 
   it('says under it how many new words a first finish brought in, each counted once, as the website does', async () => {
-    show({ lesson: { title: null }, exercises: words, moments: { ...NO_MOMENTS, perfect: true }, results: { ...results, accuracy: 1, correct: 11, firstCompletion: true } });
+    show({ lesson: { id: 'l1', title: null }, exercises: words, moments: { ...NO_MOMENTS, perfect: true }, results: { ...results, accuracy: 1, correct: 11, firstCompletion: true } });
     expect(await screen.findByRole('heading', { name: 'Perfect lesson!' })).toBeTruthy();
     expect(screen.getByText('2 new words in this lesson.')).toBeTruthy();
     expect(screen.queryByText('Every answer right the first time.')).toBeNull();
     cleanup();
 
-    show({ lesson: { title: null }, exercises: [words[1]!], results: { ...results, firstCompletion: true } });
+    show({ lesson: { id: 'l1', title: null }, exercises: [words[1]!], results: { ...results, firstCompletion: true } });
     expect(await screen.findByText('One new word in this lesson.')).toBeTruthy();
   });
 
   it('calls nothing new on a replay or a review, and leaves the line out when there is nothing to say', async () => {
-    show({ lesson: { title: null }, exercises: words, results: { ...results, firstCompletion: false } });
+    show({ lesson: { id: 'l1', title: null }, exercises: words, results: { ...results, firstCompletion: false } });
     expect(await screen.findByRole('heading', { name: 'Great work!' })).toBeTruthy();
     expect(screen.queryByText(/new word/)).toBeNull();
     expect(screen.queryByText('Every answer right the first time.')).toBeNull();
@@ -430,7 +440,7 @@ describe('the way on', () => {
 describe('a guest’s offer to save their progress', () => {
   const TITLE = 'Keep what you’ve learned';
   const account = testAuth.user;
-  const lesson = { title: 'Silav' };
+  const lesson = { id: 'l1', title: 'Silav' };
   /** Lets the phone say whether this guest has seen the offer. */
   const settle = () => act(async () => new Promise((resolve) => setTimeout(resolve, 0)));
 
@@ -575,7 +585,7 @@ describe('sharing the lesson', () => {
   const asked = ['e1', 'e2', 'e3', 'e4', 'e5', 'e6'].map((id) => ({ id, type: 'multiple_choice' as const }));
   // Six asked, the third missed the first time.
   const went: SessionResults = { ...results, correct: 5, total: 6, accuracy: 5 / 6, mistakes: [{ exerciseId: 'e3', verdict: 'wrong' }] };
-  const lesson = { title: 'Hello!' };
+  const lesson = { id: 'l1', title: 'Hello!' };
   const sheet = () => vi.spyOn(Share, 'share').mockResolvedValue({ action: 'sharedAction' } as never);
   const said = (share: ReturnType<typeof sheet>): string => (share.mock.calls[0]?.[0] as { message: string } | undefined)?.message ?? '';
 
@@ -616,7 +626,7 @@ describe('sharing the lesson', () => {
 
   it('says a Kurdish lesson when it has no name to give, and nothing of how the lesson went', async () => {
     const share = sheet();
-    show({ results: { ...went, correct: 4, total: 5, accuracy: 0.8 }, exercises: asked, skipped: 1, lesson: { title: null } });
+    show({ results: { ...went, correct: 4, total: 5, accuracy: 0.8 }, exercises: asked, skipped: 1, lesson: { id: 'l1', title: null } });
     fireEvent.click(await screen.findByRole('button', { name: 'Share' }));
     expect(said(share)).toBe('Look, I just finished a Kurdish lesson! Come learn with me on Hevalo 🍎\nhttps://hevalo.app/win/lesson?l=en');
   });

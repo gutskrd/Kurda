@@ -5744,4 +5744,8 @@ export const es: Catalog = {
   'dayWord.foundBy': '{name} lo encontró',
   'dayWord.which': '¿Cuál es?',
   'dayWord.daily': 'Cada día una palabra nueva',
+  'roj.card.chapter': 'Capítulo terminado',
+  'roj.card.road': 'Todo el camino terminado',
+  'roj.card.learn': 'Apréndelo tú también',
+  'share.elsewhere': 'Otras apps',
 };

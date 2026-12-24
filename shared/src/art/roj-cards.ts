@@ -1,10 +1,12 @@
 /**
  * The paintings a lesson, a chapter, the whole road or a garden is shared on (shared/roj.ts `RojCard`), in the Roj frame.
  * A lesson and a chapter stand in the chapter's own land (path-world.ts), so a friend sees how far along the road it is;
- * the road ends at the village gate with everyone there; a garden gets the open sky its hill floats in. The sky at the
- * top is left clear for the words the app sets over it, and the foot for the answers under it.
+ * the road ends at the village gate with everyone there; a garden gets the sky of its own look, carried up over its hill.
+ * The sky at the top is left clear for the words the app sets over it, and the foot for the answers under it.
  */
 import { characterSvg } from '../characters/index.js';
+import { GARDEN_THEME_KINDS, type GardenThemeKey } from '../garden-themes.js';
+import { luminance } from '../letter-paper.js';
 import { pathLand, type PathLand } from '../path-world.js';
 import { ROJ_H, ROJ_W, type RojCardOf } from '../roj.js';
 import { castSvg } from './cast.js';
@@ -19,8 +21,8 @@ export const ROJ_CARD_SKY = '#A9D3E6';
 export const ROJ_CARD_INK = '#16323D';
 /** Where the words stand: their middle line and the room they have, clear of the viewer's own line at the top. */
 export const ROJ_CARD_WORDS = { x: 80, y: 250, w: 840, h: 270 } as const;
-/** Where a garden's scene stands, across the whole frame. */
-export const ROJ_CARD_GARDEN = { y: 620 } as const;
+/** Where a garden's scene stands, across the whole frame, and how far down it the card's sky fades into its own. */
+export const ROJ_CARD_GARDEN = { y: 620, fade: 220 } as const;
 
 const path = (d: string, colour: string): string => `<path d="${d}" fill="${colour}"/>`;
 const disc = (x: number, y: number, r: number, colour: string): string => `<circle cx="${n(x)}" cy="${n(y)}" r="${n(r)}" fill="${colour}"/>`;
@@ -134,23 +136,42 @@ function wholeRoad(id: string): string {
   ].join('');
 }
 
-function gardenSky(): string {
-  return [
-    path(`M0 0H${ROJ_W}V470C700 560 300 430 0 520Z`, '#93C5DC'),
-    sun(790, 700, 92),
-    cloud(40, 640, 1.2, '#E4F2F8'),
-    cloud(-90, 1560, 2.6, '#CFE7F1'),
-    cloud(620, 1600, 2.5, '#E0F0F7'),
-    fill(`M0 1640c110-70 190-24 250-44 60-60 180-56 236 12 90-60 190-40 232 24 90-48 200-40 292 10V${ROJ_H + 4}H0Z`, '#F4FAFC'),
-  ].join('');
+/** A garden's sky deepens upwards, which also gives its words more to stand out from. */
+const deepSky = (theme: GardenThemeKey): string => mix(GARDEN_THEME_KINDS[theme].sky, '#0B1A24', 0.34);
+const isLight = (sky: string): boolean => luminance(sky) > 0.4;
+
+/** The ink a card's words read in: the dark one, and white on a sky too deep for it. */
+export function rojCardInk({ of, theme = 'default' }: { of: RojCardOf; theme?: GardenThemeKey }): string {
+  return of !== 'garden' || isLight(GARDEN_THEME_KINDS[theme].sky) ? ROJ_CARD_INK : '#FFFFFF';
 }
 
-/** One of them as an SVG document; `unit` is the chapter's place in its course from 0. */
-export function rojCardSvg({ of, unit = 0, width = ROJ_W, height = ROJ_H }: { of: RojCardOf; unit?: number; width?: number; height?: number }): string {
-  const id = prefixFor(undefined, 'roj-card', of, of === 'lesson' || of === 'chapter' ? pathLand(unit).landmark : '');
-  const body = of === 'lesson' ? lesson(unit, id) : of === 'chapter' ? chapter(unit, id) : of === 'road' ? wholeRoad(id) : gardenSky();
+function gardenSky(theme: GardenThemeKey, id: string): string {
+  const { sky } = GARDEN_THEME_KINDS[theme];
+  return (
+    `<defs><linearGradient id="${id}up" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${isLight(sky) ? sky : deepSky(theme)}"/><stop offset="1" stop-color="${sky}"/></linearGradient></defs>` +
+    fill(`M0 0H${ROJ_W}V${ROJ_CARD_GARDEN.y + 4}H0Z`, `url(#${id}up)`)
+  );
+}
+
+/** One of them as an SVG document; `unit` is the chapter's place in its course from 0, `theme` the look a garden is in. */
+export function rojCardSvg({
+  of,
+  unit = 0,
+  theme = 'default',
+  width = ROJ_W,
+  height = ROJ_H,
+}: {
+  of: RojCardOf;
+  unit?: number;
+  theme?: GardenThemeKey;
+  width?: number;
+  height?: number;
+}): string {
+  const id = prefixFor(undefined, 'roj-card', of, of === 'lesson' || of === 'chapter' ? pathLand(unit).landmark : of === 'garden' ? theme : '');
+  const body = of === 'lesson' ? lesson(unit, id) : of === 'chapter' ? chapter(unit, id) : of === 'road' ? wholeRoad(id) : gardenSky(theme, id);
+  const ground = of === 'garden' ? GARDEN_THEME_KINDS[theme].sky : ROJ_CARD_SKY;
   return (
     `<svg xmlns="http://www.w3.org/2000/svg" width="${n(width)}" height="${n(height)}" viewBox="0 0 ${ROJ_W} ${ROJ_H}" preserveAspectRatio="xMidYMid slice" aria-hidden="true">` +
-    `<rect width="${ROJ_W}" height="${ROJ_H}" fill="${ROJ_CARD_SKY}"/>${body.replaceAll('snowline', `${id}snow`)}</svg>`
+    `<rect width="${ROJ_W}" height="${ROJ_H}" fill="${ground}"/>${body.replaceAll('snowline', `${id}snow`)}</svg>`
   );
 }

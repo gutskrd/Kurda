@@ -5760,7 +5760,11 @@ export type TranslationKey =
   | 'dayWord.found'
   | 'dayWord.foundBy'
   | 'dayWord.which'
-  | 'dayWord.daily';
+  | 'dayWord.daily'
+  | 'roj.card.chapter'
+  | 'roj.card.road'
+  | 'roj.card.learn'
+  | 'share.elsewhere';
 
 /** One language's strings, every key required, so a missing one is a type error in that language's file. */
 export type Catalog = Record<TranslationKey, string>;

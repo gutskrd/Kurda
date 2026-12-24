@@ -14,7 +14,8 @@ import { useBarRoom } from '../navigation/tabBarLayout';
 import { useParentalOff } from '../parental/supervision';
 import { useDirection } from '../reports/direction';
 import { springTo, timing } from '../theme/animate';
-import { Icon } from '../theme/Icon';
+import { ClayButton } from '../theme/glass';
+import { Icon, type IconName } from '../theme/Icon';
 import { KeyboardFollow } from '../theme/KeyboardFollow';
 import { MediaGlassButton, ON_MEDIA } from '../theme/MediaGlass';
 import { PressableScale } from '../theme/MotionParts';
@@ -40,6 +41,7 @@ export function RojAnswer({
   name,
   faces,
   room,
+  offer,
   editing,
   onPick,
   onEditing,
@@ -54,6 +56,8 @@ export function RojAnswer({
   faces: FacesNow;
   /** What the screen leaves free under the picture. */
   room: number;
+  /** The way from a card to what it shows: a visit to the garden, or the lessons. */
+  offer: { label: string; icon: IconName; onPress: () => void } | null;
   /** The row is being changed. */
   editing: boolean;
   /** A tap: sends it, or takes the chosen one off. */
@@ -135,9 +139,11 @@ export function RojAnswer({
           })}
         </ReachGroup>
       </View>
-      {chatOff || editing ? null : (
-        <View style={[styles.write, { bottom: Math.max(room, foot + REACTION_H) + spacing.ms }, dir.row === 'row-reverse' ? { left: spacing.ms } : { right: spacing.ms }]}>
-          <MediaGlassButton icon="chat" label={t('roj.write', { name })} size={WRITE} onPress={() => write(true)} testID="roj-write" />
+      {editing || (chatOff && !offer) ? null : (
+        <View style={[styles.over, { bottom: Math.max(room, foot + REACTION_H) + spacing.ms, flexDirection: dir.row }]} pointerEvents="box-none">
+          {offer ? <ClayButton label={offer.label} icon={offer.icon} tone="primary" onPress={offer.onPress} testID="roj-offer" /> : null}
+          <View style={styles.between} pointerEvents="none" />
+          {chatOff ? null : <MediaGlassButton icon="chat" label={t('roj.write', { name })} size={WRITE} onPress={() => write(true)} testID="roj-write" />}
         </View>
       )}
     </>
@@ -354,7 +360,8 @@ const FADE_MS = 220;
 const styles = StyleSheet.create({
   row: { position: 'absolute', left: spacing.sm, right: spacing.sm, justifyContent: 'center' },
   reaction: { height: REACTION_H, alignItems: 'center', justifyContent: 'center' },
-  write: { position: 'absolute' },
+  over: { position: 'absolute', left: spacing.ms, right: spacing.ms, alignItems: 'center' },
+  between: { flex: 1 },
   beside: { flex: 1 },
   field: { marginHorizontal: spacing.ms, alignItems: 'flex-end', gap: spacing.sm, borderRadius: radii.xl, backgroundColor: 'rgba(11,16,19,0.82)', borderWidth: 1, borderColor: ON_MEDIA.rim, padding: 4 },
   input: { flex: 1, minHeight: MIN_TOUCH_TARGET, maxHeight: 120, paddingHorizontal: spacing.ms, paddingVertical: 11, color: ON_MEDIA.ink, fontSize: typography.sizes.text },

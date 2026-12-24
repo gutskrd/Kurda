@@ -835,7 +835,7 @@ export {
   type DayWindowPart,
 } from './art/day-window.js';
 export { ROJ_GROUND_COLOUR, ROJ_GROUND_INK, rojGroundSvg } from './art/roj-grounds.js';
-export { ROJ_CARD_GARDEN, ROJ_CARD_INK, ROJ_CARD_SKY, ROJ_CARD_WORDS, rojCardSvg } from './art/roj-cards.js';
+export { ROJ_CARD_GARDEN, ROJ_CARD_SKY, ROJ_CARD_WORDS, rojCardInk, rojCardSvg } from './art/roj-cards.js';
 /** Unread chat counts for the badges, a group's capped, and how a badge writes one. */
 export * from './chat-unread.js';
 /** The Kurdish openers an empty chat offers, and which variety it offers them in. */

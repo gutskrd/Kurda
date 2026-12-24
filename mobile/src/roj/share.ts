@@ -1,8 +1,10 @@
-import { PICTURE_CHECKS_PATH, checksLeftOf, type NewRoj, type PictureCheckAllowance, type RojGround, type RojItem, type RojKind, type RojLayers, type RojTray } from '@kurda/shared';
+import { PICTURE_CHECKS_PATH, checksLeftOf, type NewRoj, type PictureCheckAllowance, type RojCard, type RojGround, type RojItem, type RojKind, type RojLayers, type RojTray } from '@kurda/shared';
 import type { ApiClient } from '../api/client';
 import { describeError, isOffline, notReached, type Translate } from '../api/errors';
 import { typeOf, type PickedPicture } from '../composer/picked';
 import type { uploadPicture } from '../composer/upload';
+import { isPainted } from './make';
+import type { MadeCard } from './sending';
 
 /**
  * Sharing a Roj: the day's picture checks for its pictures, the pictures themselves, then the Roj. What went through is
@@ -12,6 +14,8 @@ import type { uploadPicture } from '../composer/upload';
 
 export interface RojDraft {
   kind: RojKind;
+  /** the painted card, in place of a picture */
+  card: MadeCard | null;
   /** the large picture and a Rûbirû's small one, as they stand on the screen */
   picture: PickedPicture | null;
   face: PickedPicture | null;
@@ -32,11 +36,13 @@ export const nothingKept = (): Kept => ({ checked: false, asked: false, keys: ne
 /** `item` is null for one that had already arrived, when only the answer was lost; `offline` says that trying again later may do. */
 export type Shared = { ok: true; item: RojItem | null } | { ok: false; error: string | null; offline?: boolean };
 
-/** Whether words asked for since `since` are in the day already: they have no picture the server would know them by. */
+/** Whether something painted, asked for since `since`, is in the day already: it has no picture the server would know it by. */
 async function arrivedBefore(client: ApiClient, draft: RojDraft, since: number): Promise<boolean> {
   const res = await client.get<RojTray>('/roj');
-  const said = (layers: RojLayers): string => JSON.stringify([layers.texts.map((text) => text.text), layers.word?.id ?? null]);
-  return res.ok && res.data.own.some((item) => item.kind === 'words' && Date.parse(item.createdAt) >= since - CLOCKS_APART_MS && said(item.layers) === said(draft.layers));
+  const said = (layers: RojLayers, card: RojCard | null): string =>
+    JSON.stringify([layers.texts.map((text) => text.text), layers.word?.id ?? null, card && [card.of, card.unit, card.title]]);
+  const asked = said(draft.layers, draft.card?.card ?? null);
+  return res.ok && res.data.own.some((item) => item.kind === draft.kind && Date.parse(item.createdAt) >= since - CLOCKS_APART_MS && said(item.layers, item.card) === asked);
 }
 /** How far the phone's clock and the server's may differ. */
 const CLOCKS_APART_MS = 5 * 60 * 1000;
@@ -63,7 +69,7 @@ export async function shareRoj({
   wanted: () => boolean;
   upload?: typeof uploadPicture;
 }): Promise<Shared> {
-  const pictures = draft.kind === 'words' ? [] : [draft.picture, draft.face].filter((p): p is PickedPicture => p !== null);
+  const pictures = isPainted(draft.kind) ? [] : [draft.picture, draft.face].filter((p): p is PickedPicture => p !== null);
   const missing = pictures.filter((p) => !kept.keys.has(p.uri));
   if (missing.length > 0 && !kept.checked) {
     const checks = await client.post<PictureCheckAllowance>(PICTURE_CHECKS_PATH, { count: missing.length });
@@ -96,11 +102,13 @@ export async function shareRoj({
   const failed = results.find((r) => !r.ok);
   if (failed && !failed.ok) return { ok: false, error: failed.error, offline: failed.offline === true };
   if (!wanted()) return { ok: false, error: null };
-  if (kept.asked && draft.kind === 'words' && (await arrivedBefore(client, draft, since))) return { ok: true, item: null };
+  if (kept.asked && isPainted(draft.kind) && (await arrivedBefore(client, draft, since))) return { ok: true, item: null };
 
   const key = (p: PickedPicture | null): string | undefined => (p ? kept.keys.get(p.uri) : undefined);
-  const roj: NewRoj =
-    draft.kind === 'words'
+  const { card } = draft;
+  const roj: NewRoj = card
+    ? { kind: 'card', card: { of: card.card.of, ...(card.id ? { id: card.id } : {}) }, layers: draft.layers }
+    : draft.kind === 'words'
       ? { kind: 'words', ground: draft.ground, layers: draft.layers }
       : { kind: draft.kind, pictureKey: key(draft.picture), ...(draft.kind === 'rubiru' ? { faceKey: key(draft.face) } : {}), layers: draft.layers };
   const askedBefore = kept.asked;

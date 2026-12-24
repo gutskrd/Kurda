@@ -826,6 +826,7 @@ function SignedInRoot() {
               prompt={route.params?.prompt}
               asMeme={route.params?.meme}
               quoteOf={route.params?.quoteOf}
+              pictures={route.params?.pictures}
               onExit={backFrom(navigation)}
             />
           </GuestWall>
@@ -840,7 +841,7 @@ function SignedInRoot() {
         {({ route, navigation }) => (
           <GuestWall reason="post" leading="close" onBack={backFrom(navigation)}>
             <ParentalWall part="posts" onBack={backFrom(navigation)}>
-              <RojMakeScreen start={route.params?.with} word={route.params?.word} made={route.params?.made} onExit={backFrom(navigation)} />
+              <RojMakeScreen start={route.params?.with} word={route.params?.word} card={route.params?.card} made={route.params?.made} onExit={backFrom(navigation)} />
             </ParentalWall>
           </GuestWall>
         )}

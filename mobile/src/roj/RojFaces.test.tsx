@@ -64,6 +64,7 @@ const item = (id: string, over: Partial<RojItem> = {}): RojItem => ({
   picture: null,
   face: null,
   ground: 'meadow',
+  card: null,
   layers: NO_LAYERS,
   createdAt: new Date(Date.now() - HOUR).toISOString(),
   expiresAt: new Date(Date.now() + 23 * HOUR).toISOString(),

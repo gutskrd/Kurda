@@ -31,7 +31,18 @@ export function archPath(w: number, h: number, inset: number): string {
 
 export const archHeight = (width: number): number => Math.round(width * TALL);
 
-export const MemoryArch = memo(function MemoryArch({ cover, width, chosen = false }: { cover: RojMemory['cover'] | 'new'; width: number; chosen?: boolean }): React.JSX.Element {
+export const MemoryArch = memo(function MemoryArch({
+  cover,
+  width,
+  owner,
+  chosen = false,
+}: {
+  cover: RojMemory['cover'] | 'new';
+  width: number;
+  /** Whose memory it is, for a garden on its cover; without one the reader's own. */
+  owner?: string;
+  chosen?: boolean;
+}): React.JSX.Element {
   const { colors } = useTheme();
   const id = useId();
   const height = archHeight(width);
@@ -52,7 +63,7 @@ export const MemoryArch = memo(function MemoryArch({ cover, width, chosen = fals
           <Icon name="plus" size={Math.round(width * 0.36)} color={colors.textPrimary} />
         ) : cover ? (
           <View style={{ position: 'absolute', left: 0, top: -Math.round(w * LOOK) }}>
-            <RojStill item={cover} width={w} />
+            <RojStill item={cover} width={w} owner={owner} />
           </View>
         ) : (
           <Icon name="image" size={Math.round(width * 0.36)} color={colors.textSecondary} />
@@ -67,6 +78,7 @@ export function ArchButton({
   label,
   name = label,
   cover,
+  owner,
   width,
   onPress,
   testID,
@@ -75,6 +87,7 @@ export function ArchButton({
   /** What stands under the window, where the label is too long for it. */
   name?: string;
   cover: RojMemory['cover'] | 'new';
+  owner?: string;
   width: number;
   onPress: () => void;
   testID: string;
@@ -82,7 +95,7 @@ export function ArchButton({
   const { colors } = useTheme();
   return (
     <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={label} testID={testID} style={({ pressed }) => [styles.button, { width: width + 8 }, pressed && styles.held]}>
-      <MemoryArch cover={cover} width={width} />
+      <MemoryArch cover={cover} width={width} owner={owner} />
       <Text style={[styles.name, { color: colors.textPrimary, maxWidth: width + 8 }]} numberOfLines={1}>
         {name}
       </Text>

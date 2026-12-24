@@ -5733,4 +5733,8 @@ export const fa: Catalog = {
   'dayWord.foundBy': '{name} پیدایش کرد',
   'dayWord.which': 'کدام است؟',
   'dayWord.daily': 'هر روز یک واژهٔ تازه',
+  'roj.card.chapter': 'فصل تمام شد',
+  'roj.card.road': 'همهٔ راه تمام شد',
+  'roj.card.learn': 'شما هم یاد بگیرید',
+  'share.elsewhere': 'برنامه‌های دیگر',
 };

@@ -5738,4 +5738,8 @@ export const tr: Catalog = {
   'dayWord.foundBy': '{name} onu buldu',
   'dayWord.which': 'Hangisi?',
   'dayWord.daily': 'Her gün yeni bir kelime',
+  'roj.card.chapter': 'Bölüm bitti',
+  'roj.card.road': 'Yolun tamamı bitti',
+  'roj.card.learn': 'Sen de öğren',
+  'share.elsewhere': 'Diğer uygulamalar',
 };

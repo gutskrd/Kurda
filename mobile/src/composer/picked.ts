@@ -4,6 +4,8 @@ export interface PickedPicture {
   contentType: string;
   width?: number;
   height?: number;
+  /** What it shows, where the app knows. */
+  altText?: string;
 }
 
 /** The type a picture's file most likely is; the server reads the bytes and decides. */

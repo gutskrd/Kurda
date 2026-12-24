@@ -5751,4 +5751,8 @@ export const ckb: Catalog = {
   'dayWord.foundBy': '{name} دۆزییەوە',
   'dayWord.which': 'کامەیانە؟',
   'dayWord.daily': 'هەموو ڕۆژێک وشەیەکی نوێ',
+  'roj.card.chapter': 'بەشەکە تەواو بوو',
+  'roj.card.road': 'هەموو ڕێگاکە تەواو بوو',
+  'roj.card.learn': 'تۆش فێر ببە',
+  'share.elsewhere': 'ئەپەکانی تر',
 };

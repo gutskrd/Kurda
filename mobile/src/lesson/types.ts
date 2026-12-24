@@ -67,6 +67,8 @@ export interface SessionResults {
   garden?: GardenLesson;
   /** The chapter this lesson's first finish closed; absent while it goes on. */
   chapter?: ChapterDone;
+  /** A lesson's name in Kurdish and its chapter, counted from 0, for its card; absent on an older server. */
+  place?: { unit: number; title: string };
   /** The hearts a lesson with them ended with. */
   hearts?: Hearts;
 }

@@ -5745,4 +5745,8 @@ export const nl: Catalog = {
   'dayWord.foundBy': '{name} heeft het gevonden',
   'dayWord.which': 'Welke is het?',
   'dayWord.daily': 'Elke dag een nieuw woord',
+  'roj.card.chapter': 'Hoofdstuk afgerond',
+  'roj.card.road': 'De hele weg afgerond',
+  'roj.card.learn': 'Leer het ook',
+  'share.elsewhere': 'Andere apps',
 };

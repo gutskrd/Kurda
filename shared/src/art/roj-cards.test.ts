@@ -1,12 +1,9 @@
 import { describe, expect, it } from 'vitest';
+import { GARDEN_THEMES, GARDEN_THEME_KINDS } from '../garden-themes.js';
+import { contrastRatio } from '../letter-paper.js';
 import { PATH_LANDS } from '../path-world.js';
 import { ROJ_CARDS } from '../roj.js';
-import { ROJ_CARD_INK, ROJ_CARD_SKY, rojCardSvg } from './roj-cards.js';
-
-const luma = (hex: string): number => {
-  const [r, g, b] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255).map((c) => (c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4));
-  return 0.2126 * r! + 0.7152 * g! + 0.0722 * b!;
-};
+import { ROJ_CARD_SKY, rojCardInk, rojCardSvg } from './roj-cards.js';
 
 describe('the cards of what someone finished or grew', () => {
   it('paints each one in the Roj frame, small enough to draw at once', () => {
@@ -33,7 +30,12 @@ describe('the cards of what someone finished or grew', () => {
     }
   });
 
-  it('has an ink for its words that reads on its sky', () => {
-    expect((luma(ROJ_CARD_SKY) + 0.05) / (luma(ROJ_CARD_INK) + 0.05)).toBeGreaterThan(7);
+  it('has an ink for its words that reads on its sky, whatever look a garden is in', () => {
+    expect(contrastRatio(ROJ_CARD_SKY, rojCardInk({ of: 'chapter' }))).toBeGreaterThan(7);
+    for (const theme of GARDEN_THEMES) {
+      const top = / stop-color="(#[0-9a-f]{6})"/i.exec(rojCardSvg({ of: 'garden', theme }))![1]!;
+      expect(contrastRatio(top, rojCardInk({ of: 'garden', theme })), theme).toBeGreaterThan(4.5);
+      expect(contrastRatio(GARDEN_THEME_KINDS[theme].sky, rojCardInk({ of: 'garden', theme })), theme).toBeGreaterThan(3);
+    }
   });
 });

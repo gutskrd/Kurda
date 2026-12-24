@@ -549,7 +549,7 @@ function AccountProfile() {
               </OnlyYou>
             ) : null}
           </ProfileHead>
-          {user ? <MemoriesRow userId={user.id} own /> : null}
+          {user ? <MemoriesRow userId={user.id} name={user.displayName || user.username} own /> : null}
         </View>
 
         <View style={styles.bleed}>

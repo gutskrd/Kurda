@@ -5744,4 +5744,8 @@ export const ku: Catalog = {
   'dayWord.foundBy': '{name} ew dît',
   'dayWord.which': 'Kîjan e?',
   'dayWord.daily': 'Her roj peyveke nû',
+  'roj.card.chapter': 'Beş qediya',
+  'roj.card.road': 'Hemû rê qediya',
+  'roj.card.learn': 'Tu jî hîn bibe',
+  'share.elsewhere': 'Sepanên din',
 };

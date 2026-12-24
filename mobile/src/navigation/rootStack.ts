@@ -4,8 +4,9 @@ import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import type { AlphabetScript, DayWordId, GameDialect, PlusFrom, PlusPlanId, PracticeMode, ProverbRoundMode } from '@kurda/shared';
 import type { LearnView, MessagesView } from './tabs';
 import type { SettingsPageKey } from '../settings/SettingsPageScreen';
+import type { PickedPicture } from '../composer/picked';
 import type { WhatsNewPrompt } from '../composer/whatsNew';
-import type { Made } from '../roj/sending';
+import type { Made, MadeCard } from '../roj/sending';
 
 /**
  * The tabs and their params. Home takes the half and kind of the wall to open on (a link, or the menu); Learn
@@ -92,7 +93,7 @@ export type RootStackParamList = {
    * Making one for your day (roj/RojMakeScreen): the camera, unless `with` says to start from a picture or words;
    * `made` opens one again that could not be shared as it was.
    */
-  RojMake: { with?: 'photos' | 'words'; word?: DayWordId; made?: Made } | undefined;
+  RojMake: { with?: 'photos' | 'words'; word?: DayWordId; card?: MadeCard; made?: Made } | undefined;
   /** Choosing which of your days become a memory on your profile, or join the one named (roj/MemoryMakeScreen). */
   MemoryMake: { memoryId?: string } | undefined;
   /** The friend requests waiting on you, opened from the row at the top of Messages. */
@@ -225,7 +226,7 @@ export type RootStackParamList = {
    * wall's "What’s new?" row was asking as it was tapped, `meme` makes the pictures a meme, and `quoteOf` is a written
    * post to quote.
    */
-  Compose: { postId?: string; pickPictures?: boolean; start?: ComposeStart; prompt?: WhatsNewPrompt; meme?: boolean; quoteOf?: string } | undefined;
+  Compose: { postId?: string; pickPictures?: boolean; start?: ComposeStart; prompt?: WhatsNewPrompt; meme?: boolean; quoteOf?: string; pictures?: PickedPicture[] } | undefined;
   /** A guest making the account their own (screens/auth/ClaimAccountScreen): the sign-up form over the app. */
   ClaimAccount: undefined;
   /**

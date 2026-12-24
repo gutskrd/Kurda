@@ -5733,4 +5733,8 @@ export const ar: Catalog = {
   'dayWord.foundBy': 'وجده {name}',
   'dayWord.which': 'أيّها هو؟',
   'dayWord.daily': 'كل يوم كلمة جديدة',
+  'roj.card.chapter': 'انتهى الفصل',
+  'roj.card.road': 'اكتمل الطريق كله',
+  'roj.card.learn': 'تعلّمه أنت أيضًا',
+  'share.elsewhere': 'تطبيقات أخرى',
 };

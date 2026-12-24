@@ -1,7 +1,7 @@
 import { useEffect, useEffectEvent, useMemo, useRef, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { SvgXml } from 'react-native-svg';
-import { ROJ_GROUNDS, ROJ_H, ROJ_W, dayWord, dayWordKurdish, wordPictureSvg, type RojCorner, type RojGround, type RojText, type StickerKind } from '@kurda/shared';
+import { ROJ_GROUNDS, ROJ_H, ROJ_W, dayWord, dayWordKurdish, wordPictureSvg, type RojCard, type RojCorner, type RojGround, type RojText, type StickerKind } from '@kurda/shared';
 import type { PickedPicture } from '../composer/picked';
 import { haptic } from '../feedback/haptics';
 import { localDay } from '../garden/visits';
@@ -17,6 +17,7 @@ import { Pressable, ReachGroup } from '../theme/Pressable';
 import { radii, spacing } from '../theme/tokens';
 import { clearOf, freeCorner, onGround, raised, rewritten, roomFor, withSticker, withText, withWord, type NewText, type Thing } from './make';
 import { RojBoard } from './RojBoard';
+import { RojCardArt } from './RojCard';
 import { RojGroundArt, inkFor } from './RojPicture';
 import { RojShots } from './RojShots';
 import { RojWrite } from './RojWrite';
@@ -24,7 +25,7 @@ import type { Stage } from './stage';
 
 /**
  * A day being dressed: the picture as friends will see it, with words, stickers and the day's word laid on by the three
- * tools at its top. Words alone stand on a painted ground, chosen from the row at the foot.
+ * tools at its top. Words alone stand on a painted ground, chosen from the row at the foot; a card is painted already.
  */
 
 const TOOL = 48;
@@ -41,6 +42,8 @@ export function RojEdit({
   onPicture,
   ground,
   onGroundChange,
+  card,
+  owner,
   things,
   onThings,
   writeFirst,
@@ -61,6 +64,9 @@ export function RojEdit({
   /** The painted ground of words alone; null under a picture. */
   ground: RojGround | null;
   onGroundChange: (ground: RojGround) => void;
+  /** The painted card being dressed, in place of a picture, and the name a garden on it goes by. */
+  card: RojCard | null;
+  owner: string;
   things: readonly Thing[];
   onThings: (change: (things: readonly Thing[]) => Thing[]) => void;
   /** Words alone start with the keyboard up. */
@@ -73,7 +79,7 @@ export function RojEdit({
   const { t, locale } = useI18n();
   const dir = useDirection();
   const dialect = useCourseDialect();
-  const blank: NewText = { text: '', font: 'clean', ink: ground ? inkFor(ground) : 'white', plate: false };
+  const blank: NewText = { text: '', font: 'clean', ink: ground ? inkFor(ground) : card ? 'black' : 'white', plate: false };
   const [writing, setWriting] = useState<{ key: number | null; start: NewText } | null>(() => (writeFirst ? { key: null, start: blank } : null));
   const [picking, setPicking] = useState(false);
   const [holding, setHolding] = useState(false);
@@ -130,7 +136,9 @@ export function RojEdit({
   return (
     <>
       <View style={[styles.stage, { left: stage.left, top: stage.top, width: stage.width, height: stage.height }]} testID="roj-edit">
-        {ground ? (
+        {card ? (
+          <RojCardArt card={card} width={stage.width} owner={owner} />
+        ) : ground ? (
           <RojGroundArt ground={ground} width={stage.width} />
         ) : (
           <RojShots picture={picture?.uri ?? null} face={face?.uri} scale={stage.scale} corner={corner} swapped={swapped} onSwap={onSwap} onCorner={stand} swapLabel={t('roj.swap')} onLoad={onPicture} onError={onPicture} />

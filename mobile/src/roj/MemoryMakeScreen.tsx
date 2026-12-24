@@ -25,6 +25,7 @@ import { Text } from '../theme/Text';
 import { useTheme } from '../theme/ThemeProvider';
 import { layout, radii, spacing, typography } from '../theme/tokens';
 import { changeMemory, newMemory } from './memories';
+import { rojLabel } from './RojCard';
 import { RojStill } from './RojPicture';
 import { MemoryNameSheet } from './RojSheets';
 
@@ -143,7 +144,7 @@ export function MemoryMakeScreen({ memoryId, onExit }: { memoryId?: string; onEx
                 haptic={false}
                 accessibilityRole="checkbox"
                 accessibilityState={{ checked: place >= 0 }}
-                accessibilityLabel={t(item.kind === 'words' ? 'roj.a11y.words' : item.kind === 'rubiru' ? 'roj.a11y.rubiru' : 'roj.a11y.photo', { name: day })}
+                accessibilityLabel={rojLabel(t, item, day)}
                 testID={`day-${item.id}`}
                 style={({ pressed }) => [styles.tile, { width: tile, height: Math.round((tile * ROJ_H) / ROJ_W) }, pressed && heldDim]}
               >

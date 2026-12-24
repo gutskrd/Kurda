@@ -4,7 +4,7 @@
  * holds no score, rank or place to be compared by.
  */
 import type pg from 'pg';
-import type { GardenGlimpse, NewRojCard, RojCard } from '@kurda/shared';
+import { ROJ_ROAD_TITLE, type GardenGlimpse, type NewRojCard, type RojCard } from '@kurda/shared';
 import { roadDone } from '../certificates/service.js';
 import { chapterDoneSql, chapterNumberSql, placeDoneSql } from '../content/finished.js';
 import { invalidRoj } from './access.js';
@@ -21,7 +21,7 @@ export async function makeRojCard(db: Pick<pg.Pool, 'query'>, userId: string, as
   }
   if (ask.of === 'road') {
     if (!(await roadDone(db, userId))) throw invalidRoj('card');
-    return { of: 'road', unit: 0, title: null, garden: null };
+    return { of: 'road', unit: 0, title: ROJ_ROAD_TITLE, garden: null };
   }
   if (!ask.id) throw invalidRoj('card');
   const found = await db.query<{ title: string; number: number }>(

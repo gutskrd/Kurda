@@ -10,7 +10,8 @@ import { renderWithProviders } from '../reports/testing/harness';
 import { patchReactNativeWeb } from '../reports/testing/rnWebPatches';
 import { haptic, onHaptic, resetHaptics } from '../feedback/haptics';
 import type { HapticEvent } from '../feedback/hapticPacing';
-import { ShareWin, shareOut } from './ShareWin';
+import { shareOut } from './shareOut';
+import { ShareWin } from './ShareWin';
 
 /* The Share button on a win hands its message to the system sheet and does nothing else. */
 
