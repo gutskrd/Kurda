@@ -919,6 +919,8 @@ async function drag(target: HTMLElement, path: [number, number][]): Promise<void
     fireEvent.mouseMove(target, { clientX: x, clientY: y, buttons: 1 });
   }
   fireEvent.mouseUp(target, { clientX: path[path.length - 1]![0], clientY: path[path.length - 1]![1], button: 0 });
+  // As a browser does after every press; the gesture takes it.
+  fireEvent.click(target);
 }
 
 /** A colour as the browser reports it back. */

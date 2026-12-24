@@ -81,6 +81,10 @@ const middle = (points: readonly Point[]): Point => ({
   y: points.reduce((sum, p) => sum + p.y, 0) / Math.max(1, points.length),
 });
 const apart = ([a, b]: readonly Point[]): number => (a && b ? Math.hypot(a.x - b.x, a.y - b.y) : 0);
+/** Which way the second finger lies from the first, in radians. */
+const facing = ([a, b]: readonly Point[]): number => (a && b ? Math.atan2(b.y - a.y, b.x - a.x) : 0);
+/** An angle's change, the short way round. */
+const roundTo = (d: number): number => (d > Math.PI ? d - 2 * Math.PI : d < -Math.PI ? d + 2 * Math.PI : d);
 const past = (range: Range | undefined, d: number): boolean =>
   range !== undefined && (typeof range === 'number' ? (range < 0 ? d < range : d > range) : d < range[0] || d > range[1]);
 
@@ -90,6 +94,7 @@ function follow(one: Recogniser, first: Point[], box: HTMLElement) {
   let state: 'maybe' | 'active' | 'over' = 'maybe';
   let from = middle(first);
   let spread = apart(first);
+  let turned = facing(first);
   let count = first.length;
   let points = first;
   const xs: DragSample[] = [];
@@ -109,6 +114,9 @@ function follow(one: Recogniser, first: Point[], box: HTMLElement) {
       y,
       focalX: x,
       focalY: y,
+      anchorX: x,
+      anchorY: y,
+      rotation: points.length > 1 ? roundTo(facing(points) - turned) : 0,
       translationX: at.x - from.x,
       translationY: at.y - from.y,
       velocityX: releaseVelocity(xs, now),
@@ -124,7 +132,10 @@ function follow(one: Recogniser, first: Point[], box: HTMLElement) {
     ys.push({ time: Date.now(), position: at.y });
   };
   const beside = (other: Recogniser): boolean =>
-    other === one || one.with.includes(other) || ((one.set.simultaneousWithExternalGesture ?? []) as Recogniser[]).includes(other);
+    other === one ||
+    one.with.includes(other) ||
+    ((one.set.simultaneousWithExternalGesture ?? []) as Recogniser[]).includes(other) ||
+    ((other.set.simultaneousWithExternalGesture ?? []) as Recogniser[]).includes(one);
   const start = (): void => {
     if (state !== 'maybe') return;
     if (![...holding].every(beside)) return fail();
@@ -149,35 +160,57 @@ function follow(one: Recogniser, first: Point[], box: HTMLElement) {
     one.on.onFinalize?.(event(), was === 'active' && success);
   };
   const fail = (): void => stop(false);
+  /** A finger that lands is told to a gesture that asked, which may fail or start by itself then. */
+  const landed = (fresh: number): void => {
+    if (state === 'over' || !one.on.onTouchesDown) return;
+    const all = points.map((p, id) => ({ id, x: p.x - place.left, y: p.y - place.top, absoluteX: p.x, absoluteY: p.y }));
+    one.on.onTouchesDown({ numberOfTouches: all.length, allTouches: all, changedTouches: all.slice(-fresh) }, { begin: () => undefined, activate: start, fail, end: () => stop(true) });
+  };
+  /** Fingers that move, lift or are taken away are told to a gesture that asked for them one by one. */
+  const told = (name: 'onTouchesMove' | 'onTouchesUp' | 'onTouchesCancelled', down: Point[], those: Point[]): void => {
+    if (state === 'over' || !one.on[name]) return;
+    const each = (list: Point[]) => list.map((p, id) => ({ id, x: p.x - place.left, y: p.y - place.top, absoluteX: p.x, absoluteY: p.y }));
+    one.on[name]({ numberOfTouches: down.length, allTouches: each(down), changedTouches: each(those) }, { begin: () => undefined, activate: start, fail, end: () => stop(true) });
+  };
 
   note();
   following.set(one, { cancel: fail });
   one.on.onBegin?.(event());
   const rest = one.kind === 'LongPress' ? (setting<number>('minDuration') ?? 500) : setting<number>('activateAfterLongPress');
   if (rest !== undefined) timer = setTimeout(start, rest);
+  // Held longer than a tap may be, it is none.
+  const longest = one.kind === 'Tap' ? setting<number>('maxDuration') : undefined;
+  if (longest !== undefined) timer = setTimeout(fail, longest);
+  landed(first.length);
 
   return {
     fingers(next: Point[]): void {
+      const was = event();
+      const lifted = points.slice(next.length);
       points = next;
+      if (lifted.length > 0) told('onTouchesUp', next, lifted);
       if (one.kind === 'Pan' && state === 'maybe' && next.length > (setting<number>('maxPointers') ?? 10)) return fail();
-      if (one.kind === 'Pinch' && state === 'active' && next.length < 2) return stop(true);
+      if ((one.kind === 'Pinch' || one.kind === 'Rotation') && state === 'active' && next.length < 2) return stop(true);
       // Another finger landing or lifting must not read as a jump.
       if (next.length !== count) {
         const at = middle(next);
-        const was = event();
+        const fresh = next.length - count;
         count = next.length;
         if (state === 'active' && one.kind === 'Pan') from = { x: at.x - (was.translationX as number), y: at.y - (was.translationY as number) };
         else from = at;
         spread = apart(next);
+        turned = facing(next);
         xs.length = 0;
         ys.length = 0;
         note();
+        if (fresh > 0) landed(fresh);
       }
     },
     move(next: Point[]): void {
       if (state === 'over') return;
       points = next;
       note();
+      told('onTouchesMove', next, next);
       const { translationX: dx, translationY: dy, scale } = event() as Record<string, number>;
       if (state === 'maybe') {
         const far = Math.hypot(dx!, dy!);
@@ -189,6 +222,8 @@ function follow(one: Recogniser, first: Point[], box: HTMLElement) {
           if (set ? past(setting<Range>('activeOffsetX'), dx!) || past(setting<Range>('activeOffsetY'), dy!) : far >= (setting<number>('minDistance') ?? 10)) start();
         } else if (one.kind === 'Pinch') {
           if (next.length > 1 && Math.abs(scale! - 1) > 0.01) start();
+        } else if (one.kind === 'Rotation') {
+          if (next.length > 1 && Math.abs(roundTo(facing(next) - turned)) > 0.01) start();
         } else if (one.kind === 'Tap' || one.kind === 'LongPress') {
           if (far > (setting<number>('maxDistance') ?? 10)) return fail();
         }
@@ -197,6 +232,7 @@ function follow(one: Recogniser, first: Point[], box: HTMLElement) {
     },
     up(): void {
       note();
+      told('onTouchesUp', [], points);
       if (one.kind === 'Tap' && state === 'maybe') {
         // A double tap is its second tap, soon after the first.
         const taps = setting<number>('numberOfTaps') ?? 1;
@@ -207,7 +243,10 @@ function follow(one: Recogniser, first: Point[], box: HTMLElement) {
       }
       stop(state === 'active');
     },
-    cancel: fail,
+    cancel(): void {
+      told('onTouchesCancelled', [], points);
+      fail();
+    },
   };
 }
 

@@ -14,12 +14,17 @@ import { act, cleanup, fireEvent, screen, waitFor } from '@testing-library/react
 import {
   DECOR_POINTS_MAX,
   DEFAULT_PAPER,
+  DRAW_TOOLS,
   NOTES_MAX,
   NOTE_TURN_MAX,
   PAPER_H,
   PAPER_W,
   letterThreadPath,
   paperColors,
+  strokeEnd,
+  strokeLayers,
+  strokePasses,
+  strokeStart,
   type LetterDecor,
   type LetterItem,
   type LetterThread,
@@ -36,16 +41,19 @@ import { LetterThreadScreen } from './LetterThreadScreen';
 import type { PaperHost } from './usePaperScroll';
 import {
   EMPTY_DRAWING,
-  PenLine,
   RUB_REACH,
   Rub,
   addStroke,
   clearDrawing,
+  drawTo,
   eraseStrokes,
+  finishedStroke,
+  hasMoved,
   moveNote,
   pagesFor,
   pointsLeft,
   redo,
+  startLine,
   turnNote,
   undo,
 } from './paperKit';
@@ -122,12 +130,10 @@ describe('the paper’s arithmetic', () => {
     // Forty units above the line is out of the small eraser's reach, and in the large one's.
     const rub = new Rub([across, far, wide], RUB_REACH.s, 200, 60);
     expect(rub.touched.size).toBe(0);
-    expect(rub.moved).toBe(false);
     expect(new Rub([across], RUB_REACH.l, 200, 60).touched.has(0)).toBe(true);
     // Crossing the line between two of its points touches it.
     expect(rub.to(200, 140)).toBe(true);
     expect([...rub.touched]).toEqual([0]);
-    expect(rub.moved).toBe(true);
     // Over it again tells nothing new.
     expect(rub.to(200, 60)).toBe(false);
     // A wide brush line is touched at its painted edge, not only its middle.
@@ -137,16 +143,29 @@ describe('the paper’s arithmetic', () => {
   });
 
   it('takes a finger’s points only as far apart as a line needs, on the sheet, and no more than the letter can carry', () => {
-    const pen = new PenLine('pen', 'navy', 5, 100.4, 200.6, PAPER_H, 3);
+    const pen = startLine({ tool: 'pen', color: 'navy', width: 5 }, 100.4, 200.6, PAPER_H, 3);
     expect(pen.points).toEqual([100, 201]);
-    expect(pen.to(101, 201)).toBe(false);
-    expect(pen.to(120, 201)).toBe(true);
-    expect(pen.to(-40, 99999)).toBe(true);
+    expect(drawTo(pen, 101, 201)).toBe(false);
+    expect(hasMoved(pen)).toBe(false);
+    expect(drawTo(pen, 120, 201)).toBe(true);
+    expect(hasMoved(pen)).toBe(true);
+    expect(drawTo(pen, -40, 99999)).toBe(true);
     expect(pen.points.slice(-2)).toEqual([0, PAPER_H]);
     // The third point used the letter's last room.
-    expect(pen.to(300, 300)).toBe(false);
+    expect(drawTo(pen, 300, 300)).toBe(false);
     // A touch that never moved is a dot.
-    expect(new PenLine('brush', 'sun', 28, 50, 50, PAPER_H, 100).done().points).toEqual([50, 50, 50, 50]);
+    expect(finishedStroke(startLine({ tool: 'brush', color: 'sun', width: 28 }, 50, 50, PAPER_H, 100)).points).toEqual([50, 50, 50, 50]);
+  });
+
+  it('shows a line under the finger just as the same points are drawn once it is done, for every tool', () => {
+    for (const tool of DRAW_TOOLS) {
+      const live = startLine({ tool, color: 'navy', width: 12 }, 100, 100, PAPER_H, 100);
+      for (const [x, y] of [[130, 104], [170, 150], [150, 210], [90, 230], [40, 180]] as const) {
+        drawTo(live, x, y);
+        const shown = strokePasses(live).map(({ dx, dy }, i) => strokeStart(live.points, dx, dy) + live.curves[i] + strokeEnd(live.points, dx, dy));
+        expect(shown).toEqual(strokeLayers(live).map((layer) => layer.d));
+      }
+    }
   });
 
   it('counts what a letter can still carry, by its points and by its size', () => {
@@ -195,14 +214,14 @@ const pageHost = () => ({
 });
 
 /** Fingers on the glass: each touch by id and position, those that changed now, and all that are down. */
-async function touch(target: HTMLElement, type: 'touchstart' | 'touchmove' | 'touchend', changed: number[], down: Record<number, [number, number]>): Promise<void> {
+async function touch(target: HTMLElement, type: 'touchstart' | 'touchmove' | 'touchend' | 'touchcancel', changed: number[], down: Record<number, [number, number]>): Promise<void> {
   await new Promise((resolve) => setTimeout(resolve, 3));
   const of = (id: number) => {
     const [x, y] = down[id]!;
     return { identifier: id, clientX: x, clientY: y, pageX: x, pageY: y, target, force: 1 };
   };
   const event = new Event(type, { bubbles: true, cancelable: true });
-  const ended = type === 'touchend';
+  const ended = type === 'touchend' || type === 'touchcancel';
   Object.assign(event, {
     changedTouches: changed.map(of),
     touches: Object.keys(down)
@@ -211,6 +230,7 @@ async function touch(target: HTMLElement, type: 'touchstart' | 'touchmove' | 'to
       .map(of),
   });
   fireEvent(target, event);
+  if (ended) fireEvent.click(target);
 }
 
 /**
@@ -225,6 +245,8 @@ async function drag(target: HTMLElement, path: [number, number][]): Promise<void
     fireEvent.mouseMove(target, { clientX: x, clientY: y, buttons: 1 });
   }
   fireEvent.mouseUp(target, { clientX: path[path.length - 1]![0], clientY: path[path.length - 1]![1], button: 0 });
+  // As a browser does after every press; the gesture takes it.
+  fireEvent.click(target);
 }
 const draw = (path: [number, number][]): Promise<void> => drag(screen.getByTestId('c-canvas'), path);
 
@@ -342,6 +364,72 @@ describe('the composer', () => {
     expect(points.some((v, i) => i % 2 === 0 && v > 800)).toBe(false);
   });
 
+  /** The lines under a finger now, as they are seen before the app has them. */
+  const underFinger = (): string[] => [...screen.getByTestId('letter-paper-live').querySelectorAll('path')].map((p) => p.getAttribute('d') ?? '').filter(Boolean);
+
+  it('shows the line under the finger as it goes, and puts it in the drawing once the finger lifts', async () => {
+    compose();
+    fireEvent.click(screen.getByRole('tab', { name: 'Draw' }));
+    const canvas = screen.getByTestId('c-canvas');
+    fireEvent.mouseDown(canvas, { clientX: 34, clientY: 68, button: 0, buttons: 1 });
+    expect(underFinger()).toEqual(['M100 200h0.1']);
+    fireEvent.mouseMove(canvas, { clientX: 68, clientY: 68, buttons: 1 });
+    fireEvent.mouseMove(canvas, { clientX: 102, clientY: 102, buttons: 1 });
+    expect(underFinger()).toEqual(['M100 200Q200 200 250 250L300 300']);
+    expect(linesDrawn()).toBe(0);
+    fireEvent.mouseUp(canvas, { clientX: 102, clientY: 102, button: 0 });
+    fireEvent.click(canvas);
+    expect(underFinger()).toEqual([]);
+    expect(linesDrawn()).toBe(1);
+  });
+
+  it('loses nothing of a second line begun before the app has drawn the first', async () => {
+    const sent = compose();
+    fireEvent.click(screen.getByRole('tab', { name: 'Draw' }));
+    const canvas = screen.getByTestId('c-canvas');
+    const stroke = (y: number): void => {
+      fireEvent.mouseDown(canvas, { clientX: 34, clientY: y, button: 0, buttons: 1 });
+      fireEvent.mouseMove(canvas, { clientX: 102, clientY: y, buttons: 1 });
+      fireEvent.mouseUp(canvas, { clientX: 102, clientY: y, button: 0 });
+    };
+    // The app is busy, and draws nothing until all three are done.
+    act(() => {
+      stroke(34);
+      stroke(68);
+      stroke(102);
+    });
+    expect(linesDrawn()).toBe(3);
+    expect(underFinger()).toEqual([]);
+    await draw([
+      [34, 170],
+      [102, 170],
+    ]);
+    await writeAndSend();
+    expect(sent[0]!.decor.strokes.map((s) => s.points)).toEqual([
+      [100, 100, 300, 100],
+      [100, 200, 300, 200],
+      [100, 300, 300, 300],
+      [100, 500, 300, 500],
+    ]);
+  });
+
+  it('makes a dot of a touch that never moves, and keeps a line the phone interrupts as far as it got', async () => {
+    const sent = compose();
+    fireEvent.click(screen.getByRole('tab', { name: 'Draw' }));
+    const canvas = screen.getByTestId('c-canvas');
+    await draw([[34, 34]]);
+    const down: Record<number, [number, number]> = { 1: [34, 68] };
+    await touch(canvas, 'touchstart', [1], down);
+    down[1] = [102, 68];
+    await touch(canvas, 'touchmove', [1], down);
+    await touch(canvas, 'touchcancel', [1], down);
+    await writeAndSend();
+    expect(sent[0]!.decor.strokes.map((s) => s.points)).toEqual([
+      [100, 100, 100, 100],
+      [100, 200, 300, 200],
+    ]);
+  });
+
   it('undoes, redoes and clears the drawing, and asks once before clearing', async () => {
     compose();
     fireEvent.click(screen.getByRole('tab', { name: 'Draw' }));
@@ -408,6 +496,28 @@ describe('the composer', () => {
     // It went where the finger took it: 34 points across and 51 down is 100 and 150 page units.
     expect(stuck!.x).toBe(600 + 100);
     expect(stuck!.y).toBeGreaterThan(150);
+  });
+
+  it('keeps a note under the finger all the way, and to the sheet once it is let go', async () => {
+    const host = pageHost();
+    const sent = compose({ host });
+    fireEvent.click(screen.getByRole('tab', { name: 'Text' }));
+    fireEvent.click(screen.getByTestId('c-add-note'));
+    fireEvent.change(screen.getByTestId('c-note-input'), { target: { value: 'Silav' } });
+    const held = screen.getByLabelText('Note: Silav');
+    // The note, round it the gesture's own view, then the box that moves.
+    const across = (): number => Number(/translateX\((-?[\d.e-]+)/.exec(held.parentElement!.parentElement!.style.transform)![1]);
+    const from = across();
+    fireEvent.mouseDown(held, { clientX: 100, clientY: 100, button: 0, buttons: 1 });
+    expect(host.lock).toHaveBeenLastCalledWith(true);
+    fireEvent.mouseMove(held, { clientX: 120, clientY: 100, buttons: 1 });
+    expect(across()).toBeCloseTo(from + 20);
+    fireEvent.mouseMove(held, { clientX: 700, clientY: 100, buttons: 1 });
+    fireEvent.mouseUp(held, { clientX: 700, clientY: 100, button: 0 });
+    expect(host.lock).toHaveBeenLastCalledWith(false);
+    expect(across()).toBeCloseTo(340);
+    await writeAndSend();
+    expect(sent[0]!.decor.notes[0]!.x).toBe(PAPER_W);
   });
 
   it('says a note can’t carry a phone number, and the letter waits until it is taken out', async () => {
@@ -585,6 +695,33 @@ describe('the composer', () => {
     await writeAndSend();
     // The line left is the lower one.
     expect(sent[0]!.decor.strokes).toHaveLength(1);
+    expect(sent[0]!.decor.strokes[0]!.points[1]).toBeGreaterThan(500);
+  });
+
+  it('rubs out only what the moving finger passes over when a hand rests on another line', async () => {
+    const sent = compose();
+    fireEvent.click(screen.getByRole('tab', { name: 'Draw' }));
+    await draw([
+      [20, 20],
+      [80, 20],
+    ]);
+    await draw([
+      [20, 200],
+      [80, 200],
+    ]);
+    fireEvent.click(screen.getByRole('radio', { name: 'Eraser' }));
+    const canvas = screen.getByTestId('c-canvas');
+    const down: Record<number, [number, number]> = { 1: [50, 200] };
+    await touch(canvas, 'touchstart', [1], down);
+    down[2] = [50, 60];
+    await touch(canvas, 'touchstart', [2], down);
+    for (const y of [40, 10]) {
+      down[2] = [50, y];
+      await touch(canvas, 'touchmove', [2], down);
+    }
+    await touch(canvas, 'touchend', [1, 2], down);
+    await waitFor(() => expect(linesDrawn()).toBe(1));
+    await writeAndSend();
     expect(sent[0]!.decor.strokes[0]!.points[1]).toBeGreaterThan(500);
   });
 });

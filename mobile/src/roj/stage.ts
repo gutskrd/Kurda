@@ -55,12 +55,14 @@ export const SMALL = { side: 44, end: 236, width: 290, height: 386, radius: 44, 
 
 /** Where the small picture stands in `corner`, by its own top left; clear of the names above and the answer below. */
 export function smallAt(corner: RojCorner = 'top-left'): { x: number; y: number } {
+  'worklet';
   const [end, side] = corner.split('-') as ['top' | 'bottom', 'left' | 'right'];
   return { x: side === 'left' ? SMALL.side : ROJ_W - SMALL.width - SMALL.side, y: end === 'top' ? SMALL.end : ROJ_H - SMALL.height - SMALL.end };
 }
 
 /** The corner nearest to where the small picture's middle was let go, in the frame's units. */
 export function cornerAt(middle: { x: number; y: number }): RojCorner {
+  'worklet';
   return `${middle.y < ROJ_H / 2 ? 'top' : 'bottom'}-${middle.x < ROJ_W / 2 ? 'left' : 'right'}`;
 }
 
