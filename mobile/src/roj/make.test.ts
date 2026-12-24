@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { ROJ_CORNERS, ROJ_STICKERS_MAX, ROJ_TEXTS_MAX, checkRojLayers } from '@kurda/shared';
-import { drawOrder, fitSpot, groundFor, layersOf, moved, onGround, raised, rewritten, roomFor, settledTurn, spotOf, startSize, steppedSpot, stepsFor, withSticker, withText, withWord, type Thing } from './make';
+import { clearOf, drawOrder, fitSpot, freeCorner, groundFor, layersOf, moved, onGround, raised, rewritten, roomFor, settledTurn, spotOf, startSize, steppedSpot, stepsFor, withSticker, withText, withWord, type Thing } from './make';
 import { SMALL, smallAt } from './stage';
 
 const words = (text: string) => ({ text, font: 'clean', ink: 'white', plate: false }) as const;
@@ -32,6 +32,28 @@ describe('laying things over a Roj', () => {
     const [word] = withWord([], 'tea');
     expect(spotOf(moved(word!, { x: 300, y: 300, size: 4, turn: 40 }))).toEqual({ x: 300, y: 300, size: 1, turn: 0 });
     expect(stepsFor(word!)).toEqual(['up', 'down', 'left', 'right']);
+  });
+
+  it('keeps the small picture and the day’s word off each other, whichever was moved last', () => {
+    const [word] = withWord([], 'tea');
+    for (const corner of ROJ_CORNERS) {
+      const { x, y } = smallAt(corner);
+      const over = moved(word!, { x: x + SMALL.width / 2 + 30, y: y + SMALL.height / 2 - 40, size: 1, turn: 0 });
+      const [end, side] = corner.split('-');
+      expect(freeCorner([over], corner)).toBe(`${end}-${side === 'left' ? 'right' : 'left'}`);
+      const [away] = clearOf([over], corner);
+      expect(freeCorner([away!], corner)).toBe(corner);
+      expect(spotOf(away!)).not.toEqual(spotOf(over));
+    }
+    expect(freeCorner([word!], 'top-left')).toBe('top-left');
+    expect(clearOf([word!], 'top-left')).toEqual([word]);
+  });
+
+  it('leaves words and stickers on the small picture where they were put', () => {
+    const { x, y } = smallAt('top-left');
+    const things = withSticker([], 'heart').map((t) => moved(t, { x: x + 100, y: y + 100, size: 280, turn: 0 }));
+    expect(freeCorner(things, 'top-left')).toBe('top-left');
+    expect(clearOf(things, 'top-left')).toEqual(things);
   });
 
   it('lands every new thing clear of the small picture and of what is already there', () => {

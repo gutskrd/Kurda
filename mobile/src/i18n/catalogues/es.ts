@@ -3599,7 +3599,6 @@ export const es: Catalog = {
   'postCamera.take': 'Hacer una foto',
   'postCamera.flip': 'Cambiar de cámara',
   'postCamera.flashOff': 'Flash desactivado',
-  'postCamera.flashOn': 'Flash activado',
   'postCamera.flashAuto': 'Flash automático',
   'postCamera.library': 'Elegir de tus fotos',
   'postCamera.off': 'La cámara está desactivada para Hevalo. Puedes activarla en los ajustes del teléfono o elegir fotos que ya tengas.',
@@ -5698,7 +5697,6 @@ export const es: Catalog = {
   'roj.make.photo': 'Foto',
   'roj.make.words': 'Palabras',
   'roj.make.face': '¡Ahora tú!',
-  'roj.make.noFace': 'Sin mí',
   'roj.make.again': 'Repetir',
   'roj.make.ground': 'Fondo',
   'roj.make.write': 'Escribe algo',
@@ -5727,4 +5725,7 @@ export const es: Catalog = {
   'limits.rojMemories': 'Tienes {max} recuerdos, el máximo. Elimina uno para crear otro.',
   'report.title.roj': 'Denunciar esta imagen',
   'reports.target.roj': 'Una imagen del día de alguien',
+  'roj.make.view': '¡Ahora lo que ves!',
+  'roj.make.one': 'Solo esta',
+  'postCamera.near': 'Zoom {n}',
 };

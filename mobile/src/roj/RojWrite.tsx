@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { KeyboardAvoidingView, ScrollView, StyleSheet, View } from 'react-native';
+import { KeyboardAvoidingView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ROJ_INKS, ROJ_TEXT_MAX, cleanRojText, type RojInk } from '@kurda/shared';
 import { MIN_TOUCH_TARGET } from '../a11y/a11y';
@@ -11,7 +11,7 @@ import { Icon } from '../theme/Icon';
 import { KEYBOARD_ROOM } from '../theme/keyboard';
 import { ON_MEDIA } from '../theme/MediaGlass';
 import { pressedDim } from '../theme/motion';
-import { Pressable, ReachGroup } from '../theme/Pressable';
+import { Pressable } from '../theme/Pressable';
 import { TextInput } from '../theme/Text';
 import { layout, radii, spacing } from '../theme/tokens';
 import { FontChips } from '../writing/FontChips';
@@ -83,7 +83,7 @@ export function RojWrite({ start, arabic, onDone }: { start: NewText; /** the wr
         />
       </View>
       <View style={[styles.tools, { paddingBottom: Math.max(insets.bottom, spacing.sm) }]}>
-        <ScrollView horizontal keyboardShouldPersistTaps="always" showsHorizontalScrollIndicator={false} contentContainerStyle={[styles.inks, { flexDirection: dir.row }]}>
+        <View style={[styles.row, { flexDirection: dir.row }]}>
           <Pressable
             onPress={() => {
               haptic('select');
@@ -93,35 +93,39 @@ export function RojWrite({ start, arabic, onDone }: { start: NewText; /** the wr
             accessibilityState={{ checked: draft.plate }}
             accessibilityLabel={t('roj.make.plate')}
             testID="roj-writing-plate"
-            style={[styles.plate, draft.plate && styles.plateOn]}
+            reach="none"
+            style={styles.tool}
           >
-            <Icon name="text-t" size={22} color={draft.plate ? '#17242B' : ON_MEDIA.ink} weight="bold" />
-          </Pressable>
-          <ReachGroup gap={spacing.sm}>
-            <View style={[styles.inks, { flexDirection: dir.row }]} accessibilityRole="radiogroup" accessibilityLabel={t('letters.paper.colour')}>
-              {ROJ_INKS.map((name) => {
-                const checked = draft.ink === name;
-                return (
-                  <Pressable
-                    key={name}
-                    onPress={() => {
-                      if (checked) return;
-                      haptic('select');
-                      setDraft((d) => ({ ...d, ink: name }));
-                    }}
-                    accessibilityRole="radio"
-                    accessibilityState={{ checked }}
-                    accessibilityLabel={t(INK_NAME[name])}
-                    testID={`roj-ink-${name}`}
-                    style={[styles.ink, checked && styles.inkOn]}
-                  >
-                    <View style={[styles.dot, { backgroundColor: INK[name].ink }]} />
-                  </Pressable>
-                );
-              })}
+            <View style={[styles.plate, draft.plate && styles.plateOn]}>
+              <Icon name="text-t" size={22} color={draft.plate ? '#17242B' : ON_MEDIA.ink} weight="bold" />
             </View>
-          </ReachGroup>
-        </ScrollView>
+          </Pressable>
+          <View style={[styles.row, styles.inks, { flexDirection: dir.row }]} accessibilityRole="radiogroup" accessibilityLabel={t('letters.paper.colour')}>
+            {ROJ_INKS.map((name) => {
+              const checked = draft.ink === name;
+              return (
+                <Pressable
+                  key={name}
+                  onPress={() => {
+                    if (checked) return;
+                    haptic('select');
+                    setDraft((d) => ({ ...d, ink: name }));
+                  }}
+                  accessibilityRole="radio"
+                  accessibilityState={{ checked }}
+                  accessibilityLabel={t(INK_NAME[name])}
+                  testID={`roj-ink-${name}`}
+                  reach="none"
+                  style={styles.tool}
+                >
+                  <View style={[styles.ink, checked && styles.inkOn]}>
+                    <View style={[styles.dot, { backgroundColor: INK[name].ink }]} />
+                  </View>
+                </Pressable>
+              );
+            })}
+          </View>
+        </View>
         <FontChips value={draft.font} onChange={(font) => setDraft((d) => ({ ...d, font }))} arabic={draft.text ? hasArabic(draft.text) : arabic} colors={SAMPLES} testID="roj-writing-fonts" />
       </View>
     </KeyboardAvoidingView>
@@ -135,10 +139,13 @@ const styles = StyleSheet.create({
   middle: { flex: 1, justifyContent: 'center', alignItems: 'center', paddingHorizontal: layout.gutter },
   input: { minHeight: MIN_TOUCH_TARGET, maxWidth: '100%', minWidth: 160, textAlign: 'center', fontWeight: '600', paddingHorizontal: spacing.md, paddingVertical: spacing.sm, borderRadius: radii.lg },
   tools: { gap: spacing.sm, paddingHorizontal: layout.gutter },
-  inks: { alignItems: 'center', gap: spacing.sm },
-  plate: { width: 48, height: 48, borderRadius: radii.md, borderWidth: 2, borderColor: ON_MEDIA.ink, alignItems: 'center', justifyContent: 'center' },
+  // All in sight at once: each takes an equal share of the row, and the whole of it answers a finger.
+  row: { alignItems: 'center' },
+  inks: { flex: ROJ_INKS.length },
+  tool: { flex: 1, height: 48, alignItems: 'center', justifyContent: 'center' },
+  plate: { width: 42, height: 42, borderRadius: radii.md, borderWidth: 2, borderColor: ON_MEDIA.ink, alignItems: 'center', justifyContent: 'center' },
   plateOn: { backgroundColor: ON_MEDIA.ink },
-  ink: { width: 48, height: 48, borderRadius: radii.pill, borderWidth: 2, borderColor: 'transparent', alignItems: 'center', justifyContent: 'center' },
+  ink: { width: 42, height: 42, borderRadius: radii.pill, borderWidth: 2, borderColor: 'transparent', alignItems: 'center', justifyContent: 'center' },
   inkOn: { borderColor: ON_MEDIA.ink },
-  dot: { width: 34, height: 34, borderRadius: radii.pill, borderWidth: 2, borderColor: ON_MEDIA.rim },
+  dot: { width: 32, height: 32, borderRadius: radii.pill, borderWidth: 2, borderColor: ON_MEDIA.rim },
 });

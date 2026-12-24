@@ -15,7 +15,7 @@ import { MediaGlassButton, ON_MEDIA } from '../theme/MediaGlass';
 import { pressedDim } from '../theme/motion';
 import { Pressable, ReachGroup } from '../theme/Pressable';
 import { radii, spacing } from '../theme/tokens';
-import { onGround, raised, rewritten, roomFor, withSticker, withText, withWord, type NewText, type Thing } from './make';
+import { clearOf, freeCorner, onGround, raised, rewritten, roomFor, withSticker, withText, withWord, type NewText, type Thing } from './make';
 import { RojBoard } from './RojBoard';
 import { RojGroundArt, inkFor } from './RojPicture';
 import { RojShots } from './RojShots';
@@ -103,6 +103,16 @@ export function RojEdit({
     haptic('select');
     onThings((all) => (hasWord ? all.filter((thing) => thing.kind !== 'word') : withWord(all, word, face ? corner : null)));
   };
+  // The small picture and the day's word make way for each other, whichever was moved last.
+  const change = (thing: Thing): void => {
+    onThings((all) => all.map((other) => (other.key === thing.key ? thing : other)));
+    const free = freeCorner([thing], corner);
+    if (face && free !== corner) onCorner(free);
+  };
+  const stand = (to: RojCorner): void => {
+    onCorner(to);
+    onThings((all) => clearOf(all, to));
+  };
   const choose = (next: RojGround): void => {
     if (next === ground || !ground) return;
     haptic('select');
@@ -123,12 +133,12 @@ export function RojEdit({
         {ground ? (
           <RojGroundArt ground={ground} width={stage.width} />
         ) : (
-          <RojShots picture={picture?.uri ?? null} face={face?.uri} scale={stage.scale} corner={corner} swapped={swapped} onSwap={onSwap} onCorner={onCorner} swapLabel={t('roj.swap')} onLoad={onPicture} onError={onPicture} />
+          <RojShots picture={picture?.uri ?? null} face={face?.uri} scale={stage.scale} corner={corner} swapped={swapped} onSwap={onSwap} onCorner={stand} swapLabel={t('roj.swap')} onLoad={onPicture} onError={onPicture} />
         )}
         <RojBoard
           things={shown}
           stage={stage}
-          onChange={(thing) => onThings((all) => all.map((other) => (other.key === thing.key ? thing : other)))}
+          onChange={change}
           onTouch={(key) => (latest.current[latest.current.length - 1]?.key === key ? undefined : onThings((all) => raised(all, key)))}
           onRemove={(key) => onThings((all) => all.filter((thing) => thing.key !== key))}
           onEdit={(key, { text, font, ink, plate }: RojText) => setWriting({ key, start: { text, font, ink, plate } })}
@@ -180,7 +190,7 @@ export function RojEdit({
       {writing ? <RojWrite key={writing.key ?? 'new'} start={writing.start} arabic={isRTL(locale)} onDone={written} /> : null}
       <BottomSheet visible={picking} onClose={() => setPicking(false)} title={t('letters.paper.stickers')} icon="sticker" testID="roj-stickers">
         <SheetScrollView>
-          <StickerTray onPick={stick} full={!roomFor(things, 'sticker')} fullSaid={t('roj.make.full')} testID="roj-sticker-tray" />
+          <StickerTray onPick={stick} full={!roomFor(things, 'sticker')} fullSaid={t('roj.make.full')} brief testID="roj-sticker-tray" />
         </SheetScrollView>
       </BottomSheet>
     </>

@@ -3595,7 +3595,6 @@ export const nl: Catalog = {
   'postCamera.take': 'Foto maken',
   'postCamera.flip': 'Andere camera',
   'postCamera.flashOff': 'Flitser uit',
-  'postCamera.flashOn': 'Flitser aan',
   'postCamera.flashAuto': 'Automatische flitser',
   'postCamera.library': 'Uit je foto’s kiezen',
   'postCamera.off': 'De camera staat uit voor Hevalo. Je kunt hem aanzetten in de instellingen van je telefoon, of foto’s kiezen die je al hebt.',
@@ -5699,7 +5698,6 @@ export const nl: Catalog = {
   'roj.make.photo': 'Foto',
   'roj.make.words': 'Tekst',
   'roj.make.face': 'Nu jij!',
-  'roj.make.noFace': 'Zonder mij',
   'roj.make.again': 'Opnieuw maken',
   'roj.make.ground': 'Achtergrond',
   'roj.make.write': 'Schrijf iets',
@@ -5728,4 +5726,7 @@ export const nl: Catalog = {
   'limits.rojMemories': 'Je hebt {max} herinneringen, het maximum. Verwijder er een om een nieuwe te maken.',
   'report.title.roj': 'Deze foto melden',
   'reports.target.roj': 'Een foto uit iemands dag',
+  'roj.make.view': 'Nu wat je ziet!',
+  'roj.make.one': 'Alleen deze',
+  'postCamera.near': 'Zoom {n}',
 };

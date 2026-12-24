@@ -19,7 +19,7 @@ import { MediaGlassButton, ON_MEDIA } from '../theme/MediaGlass';
 import { ReachReset } from '../theme/Pressable';
 import { Text } from '../theme/Text';
 import { layout, radii, spacing, typography } from '../theme/tokens';
-import { groundFor, layersOf, type Thing } from './make';
+import { clearOf, groundFor, layersOf, type Thing } from './make';
 import { RojCamera, type RojWay } from './RojCamera';
 import { RojEdit } from './RojEdit';
 import { RojActions } from './RojSheets';
@@ -131,11 +131,13 @@ function Maker({ start, made, onExit }: Props): React.JSX.Element {
     void deviceStore.set(WAY_KEY, next);
   };
 
-  const take = useCallback((view: PickedPicture, face: PickedPicture | null): void => {
-    setSwapped(false);
-    setCorner('top-left');
-    setShots({ view, face });
-  }, []);
+  const take = useCallback(
+    (view: PickedPicture, face: PickedPicture | null): void => {
+      setShots({ view, face });
+      if (face) setThings((all) => clearOf(all, corner));
+    },
+    [corner],
+  );
   const library = useCallback(async (): Promise<void> => {
     if (!pictureCheckAllowed() && !(await allowsPictureCheck(t))) return;
     const [picked] = await pickFromLibrary(1);
@@ -191,7 +193,21 @@ function Maker({ start, made, onExit }: Props): React.JSX.Element {
     <View style={styles.screen} testID="roj-make">
       <StatusBar style="light" />
       {!words && !(shots && covered) ? (
-        <RojCamera key={round} stage={stage} foot={foot} way={way} onWay={goTo} onShots={take} onLibrary={() => void library()} onClose={close} done={shots !== null} />
+        <RojCamera
+          key={round}
+          stage={stage}
+          foot={foot}
+          way={way}
+          onWay={goTo}
+          swapped={swapped}
+          onSwapped={setSwapped}
+          corner={corner}
+          onCorner={setCorner}
+          onShots={take}
+          onLibrary={() => void library()}
+          onClose={close}
+          done={shots !== null}
+        />
       ) : null}
       {editing ? (
         <RojEdit

@@ -365,9 +365,22 @@ const TRAYS = Object.keys(STICKER_SETS) as StickerSet[];
 
 /**
  * The trays of stickers to pick from, Hevalo's own, Kurdish ones and a few for any mood, each a big tile; a tap sticks
- * one on (`onPick`). Once there is no room for another (`full`) the tiles rest and the line under them says so.
+ * one on (`onPick`). Once there is no room for another (`full`) the tiles rest and the line under them says so; until
+ * then it says how they are moved, unless `brief`.
  */
-export function StickerTray({ onPick, full, fullSaid, testID }: { onPick: (kind: StickerKind) => void; full: boolean; fullSaid: string; testID?: string }): React.JSX.Element {
+export function StickerTray({
+  onPick,
+  full,
+  fullSaid,
+  brief = false,
+  testID,
+}: {
+  onPick: (kind: StickerKind) => void;
+  full: boolean;
+  fullSaid: string;
+  brief?: boolean;
+  testID?: string;
+}): React.JSX.Element {
   const { t } = useI18n();
   const { colors } = useTheme();
   const dir = useDirection();
@@ -402,9 +415,11 @@ export function StickerTray({ onPick, full, fullSaid, testID }: { onPick: (kind:
           ))}
         </View>
       </ReachGroup>
-      <Text style={[styles.caption, dir.text, { color: full ? colors.textPrimary : colors.textSecondary }]} accessibilityLiveRegion="polite" testID={id('hint')}>
-        {full ? fullSaid : t('letters.paper.stickerHint')}
-      </Text>
+      {full || !brief ? (
+        <Text style={[styles.caption, dir.text, { color: full ? colors.textPrimary : colors.textSecondary }]} accessibilityLiveRegion="polite" testID={id('hint')}>
+          {full ? fullSaid : t('letters.paper.stickerHint')}
+        </Text>
+      ) : null}
     </View>
   );
 }

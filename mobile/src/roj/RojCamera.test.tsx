@@ -1,38 +1,22 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-/*
- * The two kinds of camera as this page sees them: the one that takes one side at a time, and the view that shows both
- * at once on a phone that can. `phone.together` says which phone this is.
- */
-const camera = vi.hoisted(() => ({
+/** The camera of a phone without Hevalo's own, one side at a time. */
+const spare = vi.hoisted(() => ({
   take: vi.fn(),
-  view: null as null | { onCameraReady?: () => void; facing?: string; flash?: string; mirror?: boolean },
+  view: null as null | { onCameraReady?: () => void; onMountError?: () => void; facing?: string; flash?: string; mirror?: boolean },
 }));
-const phone = vi.hoisted(() => ({ together: false, takeBoth: vi.fn(), pair: null as null | { onReady?: () => void; onBroken?: () => void; flash?: string; small?: { x: number; edge: number } } }));
 vi.mock('expo-camera', async () => {
   const { useImperativeHandle } = await import('react');
   return {
-    CameraView: (props: NonNullable<typeof camera.view> & { ref?: React.Ref<unknown> }) => {
-      camera.view = props;
-      useImperativeHandle(props.ref, () => ({ takePictureAsync: camera.take }));
+    CameraView: (props: NonNullable<typeof spare.view> & { ref?: React.Ref<unknown> }) => {
+      spare.view = props;
+      useImperativeHandle(props.ref, () => ({ takePictureAsync: spare.take }));
       return null;
     },
     useCameraPermissions: () => [{ granted: true, status: 'granted', canAskAgain: true }, vi.fn(async () => undefined), vi.fn(async () => undefined)],
   };
 });
-vi.mock('../../modules/hevalo-rubiru', async () => {
-  const { useImperativeHandle } = await import('react');
-  return {
-    get TOGETHER() {
-      return phone.together;
-    },
-    RubiruCamera: (props: NonNullable<typeof phone.pair> & { ref?: React.Ref<unknown> }) => {
-      phone.pair = props;
-      useImperativeHandle(props.ref, () => ({ takeAsync: phone.takeBoth }));
-      return null;
-    },
-  };
-});
+vi.mock('../../modules/hevalo-lens', async () => (await import('../camera/testing/lens')).lensModule);
 vi.mock('react-native', () => import('../play/testing/native'));
 vi.mock('react-native-svg', () => import('../reports/testing/svg'));
 vi.mock('expo-secure-store', () => import('../reports/testing/stubs'));
@@ -40,8 +24,11 @@ vi.mock('expo-linear-gradient', () => import('../reports/testing/stubs'));
 vi.mock('react-native-safe-area-context', () => import('../reports/testing/stubs'));
 vi.mock('../auth/AuthContext', () => import('../reports/testing/auth'));
 vi.mock('../legal/pictureCheck', () => ({ pictureCheckAllowed: () => true, allowsPictureCheck: async () => true }));
+import { useState } from 'react';
 import { act, cleanup, fireEvent, screen } from '@testing-library/react';
 import { AccessibilityInfo } from 'react-native';
+import type { RojCorner } from '@kurda/shared';
+import { FACE, VIEW, phone, resetLens, say } from '../camera/testing/lens';
 import { renderWithProviders } from '../reports/testing/harness';
 import { patchReactNativeWeb } from '../reports/testing/rnWebPatches';
 import { RojCamera, type RojWay } from './RojCamera';
@@ -49,24 +36,35 @@ import { stageFor } from './stage';
 
 patchReactNativeWeb({ reduceMotion: true });
 
-const VIEW = { uri: 'file:///view.jpg', width: 1080, height: 1920 };
-const FACE = { uri: 'file:///face.jpg', width: 1080, height: 1920 };
 const picked = (shot: typeof VIEW) => ({ ...shot, contentType: 'image/jpeg' });
 
+/** The camera with its page's part: which one is large, and in which corner the small one stands. */
 function open(way: Exclude<RojWay, 'words'> = 'rubiru') {
   const ways = { onWay: vi.fn(), onShots: vi.fn(), onLibrary: vi.fn(), onClose: vi.fn() };
-  renderWithProviders(<RojCamera stage={stageFor({ width: 390, height: 700 }, 47)} foot={8} way={way} {...ways} />);
-  return ways;
+  const stood = { swapped: false, corner: 'top-left' as RojCorner };
+  function Page(): React.JSX.Element {
+    const [swapped, setSwapped] = useState(false);
+    const [corner, setCorner] = useState<RojCorner>('top-left');
+    Object.assign(stood, { swapped, corner });
+    return <RojCamera stage={stageFor({ width: 390, height: 700 }, 47)} foot={8} way={way} swapped={swapped} onSwapped={setSwapped} corner={corner} onCorner={setCorner} {...ways} />;
+  }
+  renderWithProviders(<Page />);
+  return { ...ways, stood };
 }
 const settle = () => act(async () => undefined);
 const press = (testID: string) => act(async () => void fireEvent.click(screen.getByTestId(testID)));
+/** The finger lands on the shutter and has not lifted yet. */
+const land = () => act(async () => void fireEvent.mouseDown(screen.getByTestId('roj-camera-shutter')));
+const spareReady = () => act(async () => spare.view!.onCameraReady!());
+/** The count from three, and the photo at its end. */
+async function countDown(): Promise<void> {
+  for (let i = 0; i < 5; i++) await act(async () => void (await vi.advanceTimersByTimeAsync(1100)));
+}
 
 beforeEach(() => {
-  phone.together = false;
-  phone.pair = null;
-  camera.view = null;
-  camera.take.mockReset().mockResolvedValueOnce(VIEW).mockResolvedValueOnce(FACE);
-  phone.takeBoth.mockReset().mockResolvedValue({ view: VIEW, face: FACE });
+  resetLens();
+  spare.view = null;
+  spare.take.mockReset();
 });
 afterEach(() => {
   cleanup();
@@ -75,80 +73,176 @@ afterEach(() => {
 });
 
 describe('a phone that runs both cameras', () => {
-  beforeEach(() => {
-    phone.together = true;
-  });
-
-  it('shows both, and one press takes both at the same moment', async () => {
+  it('shows both, and takes both at the moment the finger lands', async () => {
+    let started = (): void => undefined;
+    phone.open.mockImplementationOnce(() => new Promise((resolve) => (started = resolve)));
     const { onShots } = open();
     await settle();
-    expect(camera.view).toBeNull();
+    expect(phone.open).toHaveBeenCalledWith(['back', 'front']);
     // Nothing is taken before both are showing.
+    await land();
+    expect(phone.take).not.toHaveBeenCalled();
+    await act(async () => started());
+    await land();
+    expect(phone.take).toHaveBeenCalledTimes(1);
+    expect(onShots).toHaveBeenCalledWith(picked(VIEW), picked(FACE));
+    // The finger lifting is not a second photo.
+    await act(async () => void fireEvent.mouseUp(screen.getByTestId('roj-camera-shutter')));
     await press('roj-camera-shutter');
-    expect(phone.takeBoth).not.toHaveBeenCalled();
-    act(() => phone.pair!.onReady!());
+    expect(phone.take).toHaveBeenCalledTimes(1);
+  });
+
+  it('trades the large one and the small one with a tap on either, before anything is taken', async () => {
+    const { onShots, stood } = open();
+    await settle();
+    await press('roj-swap');
+    expect(stood.swapped).toBe(true);
+    await press('roj-camera-turn');
+    expect(stood.swapped).toBe(false);
+    await press('roj-swap');
+    // Both cameras stay on: trading them starts nothing again.
+    expect(phone.open).toHaveBeenCalledTimes(1);
     await press('roj-camera-shutter');
-    expect(phone.takeBoth).toHaveBeenCalledTimes(1);
-    expect(phone.takeBoth).toHaveBeenCalledWith({ bright: false });
     expect(onShots).toHaveBeenCalledWith(picked(VIEW), picked(FACE));
   });
 
-  it('lights the face with the screen when the flash is on', async () => {
+  it('takes the photo with a volume button too', async () => {
+    const { onShots } = open();
+    await settle();
+    await act(async () => say('onButton'));
+    expect(onShots).toHaveBeenCalledWith(picked(VIEW), picked(FACE));
+  });
+
+  it('lights what is dark by itself, until it is told not to', async () => {
     open();
     await settle();
-    act(() => phone.pair!.onReady!());
-    while (phone.pair!.flash !== 'on') await press('roj-camera-flash');
     await press('roj-camera-shutter');
-    expect(phone.takeBoth).toHaveBeenCalledWith({ bright: true });
+    expect(phone.take).toHaveBeenLastCalledWith({ light: true });
+    await press('roj-camera-light');
+    await press('roj-camera-shutter');
+    expect(phone.take).toHaveBeenLastCalledWith({ light: false });
   });
 
-  it('takes them one after the other when they do not start together', async () => {
+  it('goes nearer with a tap, on the large one', async () => {
     open();
     await settle();
-    act(() => phone.pair!.onBroken!());
-    expect(camera.view?.facing).toBe('back');
+    expect(screen.getByText('1×')).toBeTruthy();
+    await press('roj-camera-near');
+    expect(phone.near).toHaveBeenLastCalledWith('back', 2);
+    await press('roj-camera-near');
+    expect(phone.near).toHaveBeenLastCalledWith('back', 0.5);
+    await press('roj-swap');
+    await press('roj-camera-near');
+    expect(phone.near).toHaveBeenLastCalledWith('front', 2);
   });
 
-  it('uses the one camera for a single photo', async () => {
-    open('photo');
+  it('takes them one after the other when they do not start together, or stop', async () => {
+    phone.open.mockRejectedValueOnce(new Error('no'));
+    open();
     await settle();
-    expect(phone.pair).toBeNull();
-    expect(camera.view?.facing).toBe('back');
+    expect(phone.open).toHaveBeenLastCalledWith(['back']);
+    expect(screen.getByTestId('roj-next-front')).toBeTruthy();
+    cleanup();
+    resetLens();
+    open();
+    await settle();
+    await act(async () => say('onLost'));
+    expect(phone.open).toHaveBeenLastCalledWith(['back']);
+  });
+
+  it('runs one camera for a single photo, from the side that was turned to', async () => {
+    const { onShots } = open('photo');
+    await settle();
+    expect(phone.open).toHaveBeenLastCalledWith(['back']);
+    await press('roj-camera-turn');
+    expect(phone.open).toHaveBeenLastCalledWith(['front']);
+    await press('roj-camera-shutter');
+    expect(onShots).toHaveBeenCalledWith(picked(FACE), null);
+  });
+
+  it('lets the camera go with the page', async () => {
+    open();
+    await settle();
+    cleanup();
+    expect(phone.close).toHaveBeenCalled();
   });
 });
 
 describe('a phone with one camera at a time', () => {
+  beforeEach(() => {
+    phone.together = false;
+  });
+
   it('takes what you see, then you after a count from three', async () => {
     vi.spyOn(AccessibilityInfo, 'isScreenReaderEnabled').mockResolvedValue(false);
     vi.useFakeTimers();
     const { onShots } = open();
     await settle();
-    act(() => camera.view!.onCameraReady!());
     await press('roj-camera-shutter');
-    expect(camera.view?.facing).toBe('front');
+    expect(phone.open).toHaveBeenLastCalledWith(['front']);
+    expect(screen.getByText('Now you!')).toBeTruthy();
     expect(onShots).not.toHaveBeenCalled();
-    act(() => camera.view!.onCameraReady!());
-    for (let i = 0; i < 5; i++) await act(async () => vi.advanceTimersByTimeAsync(1100));
+    await countDown();
     expect(onShots).toHaveBeenCalledWith(picked(VIEW), picked(FACE));
   });
 
-  it('lets you stay out of it', async () => {
+  it('takes you first when you are the large one, then what you see', async () => {
+    vi.spyOn(AccessibilityInfo, 'isScreenReaderEnabled').mockResolvedValue(false);
+    vi.useFakeTimers();
+    const { onShots, stood } = open();
+    await settle();
+    await press('roj-swap');
+    expect(screen.getByTestId('roj-next-back')).toBeTruthy();
+    await press('roj-camera-shutter');
+    expect(screen.getByText('Now what you see!')).toBeTruthy();
+    await countDown();
+    expect(onShots).toHaveBeenCalledWith(picked(VIEW), picked(FACE));
+    expect(stood.swapped).toBe(true);
+  });
+
+  it('keeps just the first when that is enough', async () => {
     const { onShots } = open();
     await settle();
-    act(() => camera.view!.onCameraReady!());
     await press('roj-camera-shutter');
-    await press('roj-camera-without');
+    await press('roj-camera-one');
     expect(onShots).toHaveBeenCalledWith(picked(VIEW), null);
   });
 
   it('works again after a photo that did not come back', async () => {
-    camera.take.mockReset().mockRejectedValueOnce(new Error('no')).mockResolvedValueOnce(VIEW);
+    phone.take.mockRejectedValueOnce(new Error('no'));
     const { onShots } = open('photo');
     await settle();
-    act(() => camera.view!.onCameraReady!());
     await press('roj-camera-shutter');
     expect(onShots).not.toHaveBeenCalled();
     await press('roj-camera-shutter');
     expect(onShots).toHaveBeenCalledWith(picked(VIEW), null);
+  });
+});
+
+describe('a phone without Hevalo’s own camera', () => {
+  it('takes them one after the other with the other one', async () => {
+    phone.has = false;
+    spare.take.mockResolvedValueOnce(VIEW).mockResolvedValueOnce(FACE);
+    const { onShots } = open();
+    await settle();
+    expect(spare.view).toMatchObject({ facing: 'back', flash: 'auto', mirror: true });
+    // It cannot say how near it looks, so nothing offers to change it.
+    expect(screen.queryByTestId('roj-camera-near')).toBeNull();
+    await spareReady();
+    await press('roj-camera-shutter');
+    expect(spare.view).toMatchObject({ facing: 'front', flash: 'off' });
+    await spareReady();
+    await press('roj-camera-shutter');
+    expect(onShots).toHaveBeenCalledWith(picked(VIEW), picked(FACE));
+  });
+
+  it('says so when no camera starts, and still offers the photos', async () => {
+    phone.has = false;
+    const { onLibrary } = open();
+    await settle();
+    await act(async () => spare.view!.onMountError!());
+    expect(screen.queryByTestId('roj-camera-shutter')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Choose from photos' }));
+    expect(onLibrary).toHaveBeenCalledTimes(1);
   });
 });

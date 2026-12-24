@@ -3603,7 +3603,6 @@ export const ku: Catalog = {
   'postCamera.take': 'Wêneyekî bikişîne',
   'postCamera.flip': 'Kamerayê biguherîne',
   'postCamera.flashOff': 'Flaş girtî',
-  'postCamera.flashOn': 'Flaş vekirî',
   'postCamera.flashAuto': 'Flaşa xweber',
   'postCamera.library': 'Ji wêneyan hilbijêre',
   'postCamera.off': 'Kamera ji bo Hevalo girtî ye. Tu dikarî wê di mîhengên telefona xwe de vekî, an jî ji wêneyên ku li ba te hene hilbijêrî.',
@@ -5698,7 +5697,6 @@ export const ku: Catalog = {
   'roj.make.photo': 'Wêne',
   'roj.make.words': 'Nivîs',
   'roj.make.face': 'Niha tu!',
-  'roj.make.noFace': 'Bêyî min',
   'roj.make.again': 'Dîsa bikişîne',
   'roj.make.ground': 'Paşxane',
   'roj.make.write': 'Tiştekî binivîse',
@@ -5727,4 +5725,7 @@ export const ku: Catalog = {
   'limits.rojMemories': '{max} bîranînên te hene, ya herî zêde. Yekê jê bibe da ku yeke din çêkî.',
   'report.title.roj': 'Vî wêneyî ragihîne',
   'reports.target.roj': 'Wêneyek ji roja kesekî',
+  'roj.make.view': 'Niha ya ku tu dibînî!',
+  'roj.make.one': 'Tenê ev',
+  'postCamera.near': 'Nêzîkkirin {n}',
 };

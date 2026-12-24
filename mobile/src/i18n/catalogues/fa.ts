@@ -3593,7 +3593,6 @@ export const fa: Catalog = {
   'postCamera.take': 'گرفتن عکس',
   'postCamera.flip': 'عوض کردن دوربین',
   'postCamera.flashOff': 'فلاش خاموش',
-  'postCamera.flashOn': 'فلاش روشن',
   'postCamera.flashAuto': 'فلاش خودکار',
   'postCamera.library': 'انتخاب از عکس‌ها',
   'postCamera.off': 'دوربین برای Hevalo خاموش است. می‌توانید آن را در تنظیمات گوشی روشن کنید، یا از عکس‌هایی که دارید انتخاب کنید.',
@@ -5687,7 +5686,6 @@ export const fa: Catalog = {
   'roj.make.photo': 'عکس',
   'roj.make.words': 'نوشته',
   'roj.make.face': 'حالا شما!',
-  'roj.make.noFace': 'بدون من',
   'roj.make.again': 'دوباره بگیرید',
   'roj.make.ground': 'پس‌زمینه',
   'roj.make.write': 'چیزی بنویسید',
@@ -5716,4 +5714,7 @@ export const fa: Catalog = {
   'limits.rojMemories': '{max} خاطره دارید و بیشتر از این جا نیست. برای ساختن یکی دیگر، یکی را حذف کنید.',
   'report.title.roj': 'گزارش این تصویر',
   'reports.target.roj': 'تصویری از روز کسی',
+  'roj.make.view': 'حالا آنچه می‌بینید!',
+  'roj.make.one': 'فقط همین',
+  'postCamera.near': 'بزرگ‌نمایی {n}',
 };

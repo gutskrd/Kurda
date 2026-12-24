@@ -10,7 +10,8 @@ import { ROJ_H, type RojCorner } from '@kurda/shared';
 import { onHaptic, resetHaptics } from '../feedback/haptics';
 import { renderWithProviders } from '../reports/testing/harness';
 import { patchReactNativeWeb } from '../reports/testing/rnWebPatches';
-import { COVER, RojShots, smallFrame } from './RojShots';
+import { COVER, smallFrame } from './corner';
+import { RojShots } from './RojShots';
 import { SMALL } from './stage';
 
 patchReactNativeWeb({ reduceMotion: true });

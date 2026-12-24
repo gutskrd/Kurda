@@ -151,6 +151,11 @@ function boxOf(thing: Thing): Box {
 const shared = (a: Box, b: Box): number =>
   Math.max(0, (a.w + b.w) / 2 - Math.abs(a.x - b.x)) * Math.max(0, (a.h + b.h) / 2 - Math.abs(a.y - b.y));
 
+function smallBox(corner: RojCorner): Box {
+  const { x, y } = smallAt(corner);
+  return { x: x + SMALL.width / 2, y: y + SMALL.height / 2, w: SMALL.width, h: SMALL.height };
+}
+
 const MIDDLE = { x: ROJ_W / 2, y: ROJ_H * 0.46 };
 
 /**
@@ -159,10 +164,7 @@ const MIDDLE = { x: ROJ_W / 2, y: ROJ_H * 0.46 };
  */
 function freePlace(things: readonly Thing[], corner: RojCorner | null, room: { w: number; h: number }, from: { x: number; y: number } = MIDDLE): { x: number; y: number } {
   const taken = things.map(boxOf);
-  if (corner) {
-    const { x, y } = smallAt(corner);
-    taken.push({ x: x + SMALL.width / 2, y: y + SMALL.height / 2, w: SMALL.width, h: SMALL.height });
-  }
+  if (corner) taken.push(smallBox(corner));
   const columns = room.w > ROJ_W * 0.6 ? [ROJ_W / 2] : [ROJ_W / 2, 230, 770];
   const places = [from, ...columns.flatMap((x) => Array.from({ length: 13 }, (_, i) => ({ x, y: 340 + i * 90 })))];
   const near = (p: { x: number; y: number }): number => Math.hypot(p.x - from.x, p.y - from.y);
@@ -188,6 +190,27 @@ export function withSticker(things: readonly Thing[], kind: StickerKind, corner:
 export function withWord(things: readonly Thing[], id: WordPictureId, corner: RojCorner | null = null): Thing[] {
   const others = things.filter((t) => t.kind !== 'word');
   return [...others, { key: nextKey(things), kind: 'word', at: { id, ...freePlace(others, corner, WORD_ROOM, { x: 790, y: 1380 }) } }];
+}
+
+/** This much of the small picture under the day's word is too much: both are tapped, so neither may cover the other. */
+const COVERED = 0.1;
+
+const wordOver = (things: readonly Thing[], corner: RojCorner): boolean =>
+  things.some((t) => t.kind === 'word' && shared(boxOf(t), smallBox(corner)) > SMALL.width * SMALL.height * COVERED);
+
+/** The corner the small picture stands in once the day's word was let go: its own, or the nearest one left free. */
+export function freeCorner(things: readonly Thing[], corner: RojCorner): RojCorner {
+  if (!wordOver(things, corner)) return corner;
+  const from = smallAt(corner);
+  const far = (to: RojCorner): number => Math.hypot(smallAt(to).x - from.x, smallAt(to).y - from.y);
+  return ROJ_CORNERS.filter((to) => !wordOver(things, to)).sort((a, b) => far(a) - far(b))[0] ?? corner;
+}
+
+/** The things once the small picture stands in `corner`: the day's word makes way for it. */
+export function clearOf(things: readonly Thing[], corner: RojCorner): Thing[] {
+  if (!wordOver(things, corner)) return [...things];
+  const others = things.filter((t) => t.kind !== 'word');
+  return things.map((t) => (t.kind === 'word' ? { ...t, at: { ...t.at, ...freePlace(others, corner, WORD_ROOM, t.at) } } : t));
 }
 
 /**

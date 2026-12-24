@@ -3601,7 +3601,6 @@ export const ckb: Catalog = {
   'postCamera.take': 'وێنەیەک بگرە',
   'postCamera.flip': 'گۆڕینی کامێرا',
   'postCamera.flashOff': 'فلاش کوژاوەتەوە',
-  'postCamera.flashOn': 'فلاش هەڵکراوە',
   'postCamera.flashAuto': 'فلاشی خۆکار',
   'postCamera.library': 'لە وێنەکان هەڵبژێرە',
   'postCamera.off': 'کامێرا بۆ Hevalo داخراوە. دەتوانیت لە ڕێکخستنەکانی مۆبایلەکەت بیکەیتەوە، یان لەو وێنانەی هەتە هەڵبژێریت.',
@@ -5705,7 +5704,6 @@ export const ckb: Catalog = {
   'roj.make.photo': 'وێنە',
   'roj.make.words': 'نووسین',
   'roj.make.face': 'ئێستا تۆ!',
-  'roj.make.noFace': 'بەبێ من',
   'roj.make.again': 'دووبارە بیگرەوە',
   'roj.make.ground': 'پاشبنەما',
   'roj.make.write': 'شتێک بنووسە',
@@ -5734,4 +5732,7 @@ export const ckb: Catalog = {
   'limits.rojMemories': '{max} بیرەوەریت هەیە، کە زۆرترینە. یەکێک بسڕەوە بۆ ئەوەی یەکێکی تر دروست بکەیت.',
   'report.title.roj': 'ڕاپۆرتی ئەم وێنەیە بکە',
   'reports.target.roj': 'وێنەیەک لە ڕۆژی کەسێک',
+  'roj.make.view': 'ئێستا ئەوەی دەیبینیت!',
+  'roj.make.one': 'تەنها ئەمە',
+  'postCamera.near': 'نزیککردنەوە {n}',
 };

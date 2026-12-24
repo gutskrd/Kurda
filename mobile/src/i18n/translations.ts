@@ -3578,7 +3578,6 @@ export type TranslationKey =
   | 'postCamera.take'
   | 'postCamera.flip'
   | 'postCamera.flashOff'
-  | 'postCamera.flashOn'
   | 'postCamera.flashAuto'
   | 'postCamera.library'
   | 'postCamera.off'
@@ -5715,7 +5714,6 @@ export type TranslationKey =
   | 'roj.make.photo'
   | 'roj.make.words'
   | 'roj.make.face'
-  | 'roj.make.noFace'
   | 'roj.make.again'
   | 'roj.make.ground'
   | 'roj.make.write'
@@ -5743,7 +5741,10 @@ export type TranslationKey =
   | 'limits.rojToday'
   | 'limits.rojMemories'
   | 'report.title.roj'
-  | 'reports.target.roj';
+  | 'reports.target.roj'
+  | 'roj.make.view'
+  | 'roj.make.one'
+  | 'postCamera.near';
 
 /** One language's strings, every key required, so a missing one is a type error in that language's file. */
 export type Catalog = Record<TranslationKey, string>;

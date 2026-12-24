@@ -3593,7 +3593,6 @@ export const ar: Catalog = {
   'postCamera.take': 'التقط صورة',
   'postCamera.flip': 'بدّل الكاميرا',
   'postCamera.flashOff': 'الفلاش متوقف',
-  'postCamera.flashOn': 'الفلاش يعمل',
   'postCamera.flashAuto': 'فلاش تلقائي',
   'postCamera.library': 'اختر من الصور',
   'postCamera.off': 'الكاميرا متوقفة لـ Hevalo. يمكنك تشغيلها من إعدادات هاتفك، أو اختيار صور لديك بالفعل.',
@@ -5687,7 +5686,6 @@ export const ar: Catalog = {
   'roj.make.photo': 'صورة',
   'roj.make.words': 'كلمات',
   'roj.make.face': 'والآن أنت!',
-  'roj.make.noFace': 'من دوني',
   'roj.make.again': 'التقطها من جديد',
   'roj.make.ground': 'الخلفية',
   'roj.make.write': 'اكتب شيئًا',
@@ -5716,4 +5714,7 @@ export const ar: Catalog = {
   'limits.rojMemories': 'لديك {max} ذكرى، وهو الحد الأقصى. احذف واحدة لتضيف أخرى.',
   'report.title.roj': 'الإبلاغ عن هذه الصورة',
   'reports.target.roj': 'صورة من يوم أحد الأشخاص',
+  'roj.make.view': 'والآن ما تراه!',
+  'roj.make.one': 'هذه فقط',
+  'postCamera.near': 'التقريب {n}',
 };

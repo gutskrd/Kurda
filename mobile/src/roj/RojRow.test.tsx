@@ -132,7 +132,8 @@ describe('the row of faces on Home', () => {
         return new Promise((resolve) => (arrive = resolve));
       });
       await sending();
-      expect(screen.getByRole('button', { name: 'Sharing…' })).toBeTruthy();
+      expect(screen.getByRole('button', { name: 'Sharing…' }).textContent).toBe('My day');
+      expect(screen.getByTestId('roj-going')).toBeTruthy();
       expect(screen.queryByTestId('roj-plus')).toBeNull();
       expect([LIGHT.sun, DARK.sun]).toContain(lit('roj-mine'));
       fireEvent.click(screen.getByTestId('roj-mine'));

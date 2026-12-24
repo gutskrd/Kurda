@@ -1,22 +1,23 @@
 import { useMemo, useRef } from 'react';
 import { Animated, Linking, Platform, StyleSheet, View } from 'react-native';
 import { SvgXml } from 'react-native-svg';
-import type { FlashMode } from 'expo-camera';
 import { postWaySvg } from '@kurda/shared';
+import type { LensSide } from '../../modules/hevalo-lens';
 import { useReducedMotion } from '../a11y/useReducedMotion';
+import { haptic } from '../feedback/haptics';
+import { formatNumber } from '../i18n/format';
 import { useI18n } from '../i18n/I18nContext';
-import type { TranslationKey } from '../i18n/translations';
 import { springTo } from '../theme/animate';
 import { ClayButton } from '../theme/glass';
-import type { IconName } from '../theme/Icon';
-import { ON_MEDIA } from '../theme/MediaGlass';
+import { MediaGlassButton, ON_MEDIA } from '../theme/MediaGlass';
 import { heldDim } from '../theme/MotionParts';
 import { Pressable } from '../theme/Pressable';
 import { Text } from '../theme/Text';
 import { useTheme } from '../theme/ThemeProvider';
 import { layout, radii, spacing, typography } from '../theme/tokens';
+import type { Lens } from './useLens';
 
-/** What the app's cameras share: the shutter, the way to the photos on the phone, the flash and the page for a camera that is off. */
+/** What the app's cameras share: the shutter, the light, how near it looks, the photos on the phone and the page for a camera that is off. */
 
 /** A photo's settings: the server re-encodes it smaller still, so a finer JPEG would only slow the upload. */
 export const SHOT = { quality: 0.7, exif: false } as const;
@@ -25,22 +26,61 @@ export const SHOT = { quality: 0.7, exif: false } as const;
  * photo well clear while staying larger than the server keeps. iOS takes its usual photo, which is already small enough.
  */
 export const PICTURE_SIZE = Platform.OS === 'android' ? '2048x1536' : undefined;
-/** The flash's settings in the order a tap moves through them. */
-export const FLASHES: readonly { mode: FlashMode; icon: IconName; label: TranslationKey }[] = [
-  { mode: 'off', icon: 'flash-off', label: 'postCamera.flashOff' },
-  { mode: 'auto', icon: 'flash-auto', label: 'postCamera.flashAuto' },
-  { mode: 'on', icon: 'flash-on', label: 'postCamera.flashOn' },
-];
+/** The control over the picture, a little larger than a fingertip needs. */
+export const ROUND = 48;
+
+/** The light comes on by itself where it is dark; a tap keeps it off, and the next lets it back. */
+export function LightButton({ on, onChange, testID }: { on: boolean; onChange: (on: boolean) => void; testID: string }): React.JSX.Element {
+  const { t } = useI18n();
+  return (
+    <MediaGlassButton
+      icon={on ? 'flash-auto' : 'flash-off'}
+      label={t(on ? 'postCamera.flashAuto' : 'postCamera.flashOff')}
+      onPress={() => {
+        haptic('select');
+        onChange(!on);
+      }}
+      size={ROUND}
+      testID={testID}
+    />
+  );
+}
+
+/** How near the camera looks. A tap goes on to the phone's next lens, round and round; fingers go anywhere between. */
+export function NearButton({ lens, side, testID }: { lens: Lens; side: LensSide; testID: string }): React.JSX.Element | null {
+  const { t, locale } = useI18n();
+  const steps = lens.zooms[side]?.steps ?? [];
+  if (steps.length < 2) return null;
+  const now = lens.near[side];
+  const figure = `${formatNumber(now, locale, { maximumFractionDigits: 1 })}×`;
+  return (
+    <MediaGlassButton
+      figure={figure}
+      label={t('postCamera.near', { n: figure })}
+      onPress={() => {
+        haptic('select');
+        lens.zoom(side, steps.find((step) => step > now + 0.05) ?? steps[0]!);
+      }}
+      size={ROUND}
+      testID={testID}
+    />
+  );
+}
 
 /** The shutter: a white ring round a disc that squishes under the thumb. */
 const SHUTTER = 78;
 const SHUTTER_DISC = 62;
 const SQUISH = 0.84;
 
-export function Shutter({ ready, onPress, testID }: { ready: boolean; onPress: () => void; testID: string }): React.JSX.Element {
+/**
+ * The photo is of the moment the finger lands, not the one it lifts. A screen reader's press has no finger landing, so
+ * it is answered as it comes.
+ */
+export function Shutter({ ready, onShoot, testID }: { ready: boolean; onShoot: () => void; testID: string }): React.JSX.Element {
   const { t } = useI18n();
   const reduce = useReducedMotion();
   const squish = useRef(new Animated.Value(0)).current;
+  const landed = useRef(false);
   const press = (to: number): void => {
     if (reduce) return;
     squish.stopAnimation();
@@ -48,9 +88,18 @@ export function Shutter({ ready, onPress, testID }: { ready: boolean; onPress: (
   };
   return (
     <Pressable
-      onPress={onPress}
-      onPressIn={() => press(1)}
+      onPress={() => {
+        if (!landed.current) onShoot();
+        landed.current = false;
+      }}
+      onPressIn={() => {
+        landed.current = true;
+        press(1);
+        onShoot();
+      }}
       onPressOut={() => press(0)}
+      pressDelay={0}
+      haptic={false}
       disabled={!ready}
       accessibilityRole="button"
       accessibilityLabel={t('postCamera.take')}

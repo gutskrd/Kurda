@@ -12,7 +12,7 @@ vi.mock('@react-native-community/netinfo', () => import('../reports/testing/neti
 vi.mock('../auth/AuthContext', () => import('../reports/testing/auth'));
 vi.mock('@react-navigation/native', () => import('../play/testing/navigation'));
 /** The camera as this page sees it: what it was given last, whose `onShots` a test calls with the photos. */
-const camera = vi.hoisted(() => ({ now: null as null | { done?: boolean; way: string; onShots: (view: unknown, face: unknown) => void } }));
+const camera = vi.hoisted(() => ({ now: null as null | { done?: boolean; way: string; swapped: boolean; onSwapped: (swapped: boolean) => void; onCorner: (corner: string) => void; onShots: (view: unknown, face: unknown) => void } }));
 vi.mock('./RojCamera', () => ({
   RojCamera: (props: NonNullable<typeof camera.now>) => {
     camera.now = props;
@@ -54,6 +54,17 @@ describe('making a day', () => {
     expect(onExit).toHaveBeenCalledTimes(1);
     expect(sent.run).toHaveBeenCalledTimes(1);
     expect(sent.run.mock.calls[0]![1]).toMatchObject({ kind: 'rubiru', view: VIEW, face: FACE, swapped: true, corner: 'top-left', things: [] });
+  });
+
+  it('keeps the large one and the corner as they stood in the camera', async () => {
+    open();
+    await settle();
+    act(() => camera.now!.onSwapped(true));
+    expect(camera.now!.swapped).toBe(true);
+    act(() => camera.now!.onCorner('bottom-right'));
+    act(() => camera.now!.onShots(VIEW, FACE));
+    fireEvent.click(screen.getByRole('button', { name: 'Share your day' }));
+    expect(sent.run.mock.calls[0]![1]).toMatchObject({ swapped: true, corner: 'bottom-right' });
   });
 
   it('keeps the camera’s last sight under the picture until that is on the screen', async () => {

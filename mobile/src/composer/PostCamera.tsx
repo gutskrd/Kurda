@@ -1,12 +1,15 @@
 import { useCallback, useEffect, useEffectEvent, useRef, useState } from 'react';
 import { AccessibilityInfo, Animated, Image, StyleSheet, View, useWindowDimensions } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
-import { CameraView, type CameraType } from 'expo-camera';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { MIN_TOUCH_TARGET } from '../a11y/a11y';
 import { useReducedMotion } from '../a11y/useReducedMotion';
-import { CameraOff, FLASHES, LibraryButton, PICTURE_SIZE, SHOT, Shutter } from '../camera/CameraParts';
+import type { LensShot, LensSide } from '../../modules/hevalo-lens';
+import { CameraOff, LibraryButton, LightButton, NearButton, ROUND, Shutter } from '../camera/CameraParts';
+import { LensPicture } from '../camera/LensPicture';
+import { LensTouch } from '../camera/LensTouch';
 import { useCameraAccess } from '../camera/useCameraAccess';
+import { useLens } from '../camera/useLens';
 import { haptic } from '../feedback/haptics';
 import { useI18n } from '../i18n/I18nContext';
 import { useDirection } from '../reports/direction';
@@ -38,12 +41,6 @@ const PRINT_TILT = '-4deg';
 const FLASH_MS = 220;
 const PRINT_REST_MS = 260;
 
-interface Shot {
-  uri: string;
-  width: number;
-  height: number;
-}
-
 export function PostCamera({
   onPicture,
   onDone,
@@ -65,12 +62,9 @@ export function PostCamera({
   const reduce = useReducedMotion();
   const insets = useSafeAreaInsets();
   const { width, height } = useWindowDimensions();
-  const camera = useRef<CameraView>(null);
-  const [facing, setFacing] = useState<CameraType>('back');
-  const [flash, setFlash] = useState(0);
-  const [ready, setReady] = useState(false);
-  const [broken, setBroken] = useState(false);
-  const [shot, setShot] = useState<Shot | null>(null);
+  const [side, setSide] = useState<LensSide>('back');
+  const [light, setLight] = useState(true);
+  const [shot, setShot] = useState<LensShot | null>(null);
   const shooting = useRef(false);
   const alive = useRef(true);
   useEffect(
@@ -84,26 +78,39 @@ export function PostCamera({
   latest.current = { onPicture, onDone, onClose };
 
   const access = useCameraAccess({ onNoCheck: () => latest.current.onClose() });
-  const allowed = access.state === 'on';
+  const lens = useLens({ live: access.state === 'on', side, light, onButton: () => void shoot() });
+  const live = access.state === 'on' && !lens.broken;
+  const { ready, take } = lens;
+  const front = side === 'front';
+  // A face in the dark is lit by the screen itself.
+  const screenLit = light && front && lens.dark;
 
+  const flashLight = useRef(new Animated.Value(0)).current;
   const shoot = useCallback(async () => {
-    if (!allowed || !camera.current || shooting.current) return;
+    if (!ready || shooting.current) return;
     shooting.current = true;
+    haptic('tap');
+    if (screenLit) flashLight.setValue(1);
     try {
-      const taken = await camera.current.takePictureAsync(SHOT);
+      const taken = (await take())?.[side];
       if (!alive.current) return;
-      if (!taken?.uri) throw new Error('no photo');
-      setShot({ uri: taken.uri, width: taken.width, height: taken.height });
+      if (!taken) throw new Error('no photo');
+      setShot(taken);
       latest.current.onPicture({ uri: taken.uri, contentType: 'image/jpeg', width: taken.width, height: taken.height });
     } catch {
       // No photo came back: the shutter works again, and the buzz says nothing was taken.
       shooting.current = false;
+      flashLight.setValue(0);
       haptic('error');
     }
-  }, [allowed]);
+  }, [ready, screenLit, flashLight, take, side]);
+  const turn = (): void => {
+    if (shooting.current) return;
+    haptic('select');
+    setSide(front ? 'back' : 'front');
+  };
 
   // The print's moment: a flash, the frame shrinking into a white-bordered print, a rest, and up into the post.
-  const flashLight = useRef(new Animated.Value(0)).current;
   const shrink = useRef(new Animated.Value(0)).current;
   const away = useRef(new Animated.Value(0)).current;
   const print = useEffectEvent(() => {
@@ -139,10 +146,6 @@ export function PostCamera({
   // Once per photo.
   useEffect(() => (shot ? print() : undefined), [shot]);
 
-  const live = allowed && !broken;
-  const front = facing === 'front';
-  const flashNow = FLASHES[flash]!;
-
   // The print's size: most of the screen's width, never taller than about two thirds of the screen.
   const aspect = shot && shot.width > 0 && shot.height > 0 ? shot.height / shot.width : 4 / 3;
   const printWidth = Math.min(width * PRINT_SHARE, (height * 0.62 - PRINT_EDGE - PRINT_FOOT) / aspect + 2 * PRINT_EDGE);
@@ -162,38 +165,33 @@ export function PostCamera({
       >
         {live ? <StatusBar style="light" /> : null}
         {live ? (
-          <CameraView
-            ref={camera}
-            style={StyleSheet.absoluteFill}
-            facing={facing}
-            flash={front ? 'off' : flashNow.mode}
-            pictureSize={PICTURE_SIZE}
-            onCameraReady={() => setReady(true)}
-            onMountError={() => setBroken(true)}
-          />
+          <>
+            <LensPicture key={side} lens={lens} side={side} />
+            {shot ? null : (
+              <LensTouch
+                near={lens.near[side]}
+                onNear={(factor) => lens.zoom(side, factor)}
+                onPoint={(x, y) => lens.focus(side, x / width, y / height)}
+                onTwice={turn}
+                testID="post-camera-touch"
+              />
+            )}
+          </>
         ) : null}
 
-        <View style={[styles.bar, { flexDirection: dir.row, paddingTop: insets.top + spacing.sm }]}>
+        <View style={[styles.bar, { flexDirection: dir.row, paddingTop: insets.top + spacing.sm }]} pointerEvents="box-none">
           <Round icon="close" label={t('common.close')} onPress={onClose} live={live} testID="post-camera-close" />
-          {live && !front && !shot ? (
-            <Round icon={flashNow.icon} label={t(flashNow.label)} onPress={() => setFlash((f) => (f + 1) % FLASHES.length)} live testID="post-camera-flash" />
-          ) : null}
+          {live && !shot ? <LightButton on={light} onChange={setLight} testID="post-camera-light" /> : null}
         </View>
 
         {live && !shot ? (
-          <View style={[styles.controls, { flexDirection: dir.row, paddingBottom: insets.bottom + spacing.lg }]}>
-            <LibraryButton onPress={onLibrary} testID="post-camera-library" />
-            <Shutter ready={ready} onPress={() => void shoot()} testID="post-camera-shutter" />
-            <Round
-              icon="camera-flip"
-              label={t('postCamera.flip')}
-              onPress={() => {
-                haptic('select');
-                setFacing((f) => (f === 'back' ? 'front' : 'back'));
-              }}
-              live
-              testID="post-camera-flip"
-            />
+          <View style={[styles.foot, { paddingBottom: insets.bottom + spacing.lg }]} pointerEvents="box-none">
+            <NearButton lens={lens} side={side} testID="post-camera-near" />
+            <View style={[styles.controls, { flexDirection: dir.row }]} pointerEvents="box-none">
+              <LibraryButton onPress={onLibrary} testID="post-camera-library" />
+              <Shutter ready={ready} onShoot={() => void shoot()} testID="post-camera-shutter" />
+              <MediaGlassButton icon="camera-flip" label={t('postCamera.flip')} onPress={turn} size={52} testID="post-camera-flip" />
+            </View>
           </View>
         ) : null}
 
@@ -220,11 +218,11 @@ export function PostCamera({
                 <Image source={{ uri: shot.uri }} style={{ width: photoWidth, height: photoWidth * aspect }} resizeMode="cover" />
               </Animated.View>
             </View>
-            <Animated.View style={[StyleSheet.absoluteFill, { backgroundColor: OVER_CAMERA.ink, opacity: flashLight }]} />
           </View>
         ) : null}
+        <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, { backgroundColor: OVER_CAMERA.ink, opacity: flashLight }]} />
 
-        {!live && (broken || access.state === 'off') ? <CameraOff broken={broken} mayAsk={access.mayAsk} onAsk={access.ask} onLibrary={onLibrary} testID="post-camera" /> : null}
+        {!live && (lens.broken || access.state === 'off') ? <CameraOff broken={lens.broken} mayAsk={access.mayAsk} onAsk={access.ask} onLibrary={onLibrary} testID="post-camera" /> : null}
       </Animated.View>
     </ReachReset>
   );
@@ -246,7 +244,7 @@ function Round({
 }): React.JSX.Element {
   const { colors } = useTheme();
   // Over the live picture it is glass; without one it stands on the page as any control does.
-  if (live) return <MediaGlassButton icon={icon} label={label} onPress={onPress} testID={testID} />;
+  if (live) return <MediaGlassButton icon={icon} label={label} onPress={onPress} size={ROUND} testID={testID} />;
   return (
     <Pressable
       onPress={onPress}
@@ -264,15 +262,8 @@ function Round({
 const styles = StyleSheet.create({
   bar: { justifyContent: 'space-between', alignItems: 'center', paddingHorizontal: layout.gutter },
   round: { width: MIN_TOUCH_TARGET, height: MIN_TOUCH_TARGET, borderRadius: radii.pill, alignItems: 'center', justifyContent: 'center' },
-  controls: {
-    position: 'absolute',
-    left: 0,
-    right: 0,
-    bottom: 0,
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingHorizontal: layout.gutter + spacing.md,
-  },
+  foot: { position: 'absolute', left: 0, right: 0, bottom: 0, alignItems: 'center', gap: spacing.ms },
+  controls: { alignSelf: 'stretch', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: layout.gutter + spacing.md },
   printPlace: { position: 'absolute', top: 0, bottom: 0, left: 0, right: 0, alignItems: 'center', justifyContent: 'center' },
   print: {
     paddingTop: PRINT_EDGE,

@@ -7,7 +7,7 @@ group = 'app.hevalo'
 version = '1.0.0'
 
 android {
-  namespace "app.hevalo.rubiru"
+  namespace "app.hevalo.lens"
   defaultConfig {
     versionCode 1
     versionName "1.0.0"
@@ -25,6 +25,7 @@ dependencies {
   // The same version as expo-camera: both use the phone's one camera provider.
   def camerax_version = "1.6.0"
 
+  implementation "androidx.annotation:annotation-experimental:1.4.1"
   implementation "androidx.appcompat:appcompat:1.7.1"
   implementation "androidx.core:core-ktx:1.18.0"
   implementation "androidx.camera:camera-core:${camerax_version}"

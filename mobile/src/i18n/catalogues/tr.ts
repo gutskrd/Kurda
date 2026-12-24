@@ -3598,7 +3598,6 @@ export const tr: Catalog = {
   'postCamera.take': 'Fotoğraf çek',
   'postCamera.flip': 'Kamerayı değiştir',
   'postCamera.flashOff': 'Flaş kapalı',
-  'postCamera.flashOn': 'Flaş açık',
   'postCamera.flashAuto': 'Otomatik flaş',
   'postCamera.library': 'Fotoğraflardan seç',
   'postCamera.off': 'Hevalo için kamera kapalı. Telefon ayarlarından açabilir ya da zaten olan fotoğraflarından seçebilirsin.',
@@ -5693,7 +5692,6 @@ export const tr: Catalog = {
   'roj.make.photo': 'Fotoğraf',
   'roj.make.words': 'Yazı',
   'roj.make.face': 'Şimdi sen!',
-  'roj.make.noFace': 'Bensiz',
   'roj.make.again': 'Yeniden çek',
   'roj.make.ground': 'Arka plan',
   'roj.make.write': 'Bir şey yaz',
@@ -5722,4 +5720,7 @@ export const tr: Catalog = {
   'limits.rojMemories': '{max} anın var; en fazlası bu. Yenisi için birini sil.',
   'report.title.roj': 'Bu resmi bildir',
   'reports.target.roj': 'Birinin gününden bir resim',
+  'roj.make.view': 'Şimdi gördüğün şey!',
+  'roj.make.one': 'Sadece bu',
+  'postCamera.near': 'Yakınlaştırma {n}',
 };

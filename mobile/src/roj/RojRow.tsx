@@ -204,13 +204,13 @@ function Mine({
   return (
     <>
       <Face
-        label={t(going ? 'roj.make.sending' : 'roj.mine')}
+        label={t('roj.mine')}
         spoken={stuck ? [t('roj.mine'), stuck.error || t('common.retry')].join(', ') : t(going ? 'roj.make.sending' : seen ? 'roj.mine' : 'roj.share')}
         testID="roj-mine"
         onPress={press}
       >
         <RojFace name={name} photoUrl={photoUrl} size={FACE} ring={going ? { rays: Math.round(going.sent * SUN_RAYS), fresh: true } : ownRing(own)} />
-        {stuck ? <Badge icon="alert" testID="roj-stuck" /> : seen || going ? null : <Badge icon="plus" testID="roj-plus" />}
+        {stuck ? <Badge icon="alert" testID="roj-stuck" /> : going ? <Badge icon="send" testID="roj-going" /> : seen ? null : <Badge icon="plus" testID="roj-plus" />}
       </Face>
       <RojActions visible={asking && stuck !== null} title={stuck?.error || t('roj.share')} actions={actions} onClose={() => setAsking(false)} />
     </>
@@ -223,8 +223,8 @@ function ownRing(own: readonly RojItem[]): { rays: number; fresh: boolean } | nu
   return ring && { ...ring, fresh: true };
 }
 
-/** On your own face: a "+" while there is no day of yours yet, a warning when one could not be shared. */
-function Badge({ icon, testID }: { icon: 'plus' | 'alert'; testID: string }): React.JSX.Element {
+/** On your own face: a "+" while there is no day of yours yet, an arrow while one goes out, a warning when one could not. */
+function Badge({ icon, testID }: { icon: 'plus' | 'send' | 'alert'; testID: string }): React.JSX.Element {
   const { colors } = useTheme();
   const wrong = icon === 'alert';
   return (
