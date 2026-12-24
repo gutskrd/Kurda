@@ -119,6 +119,9 @@ const first = (): GardenState => ({ ...newGarden('oak', 'patch', 'well'), water:
 /** A garden whose well was fetched `ago` minutes before now, so it rests what is left of its four hours. */
 const fetched = (state: GardenState, ago: number, now = Date.now()): GardenState => ({ ...state, fetchedAt: now - ago * MINUTE });
 
+/** The gesture system skips a move stamped with the same millisecond as the last, so a finger pauses between two. */
+const pause = (): Promise<unknown> => act(() => new Promise((done) => setTimeout(done, 3)));
+
 describe('the garden’s screen', () => {
   it('shows what is held and waters everything with what the well brought, heard as water', async () => {
     const start = first();
@@ -450,6 +453,7 @@ describe('the garden’s screen', () => {
     // Held a moment, it lifts: a picture of it follows the finger.
     expect(await screen.findByTestId('garden-carried', {}, { timeout: 1000 })).toBeTruthy();
     fireEvent.mouseMove(layer, { clientX: (from.clientX + to.clientX) / 2, clientY: (from.clientY + to.clientY) / 2 });
+    await pause();
     fireEvent.mouseMove(layer, to);
     fireEvent.mouseUp(layer, to);
     expect(screen.getByTestId('garden-thing-oak').style.left).not.toBe(was);
@@ -487,6 +491,7 @@ describe('the garden’s screen', () => {
       fireEvent.mouseDown(layer, { ...from, button: 0 });
       expect(await screen.findByTestId('garden-carried', {}, { timeout: 1000 })).toBeTruthy();
       fireEvent.mouseMove(layer, { clientX: (from.clientX + to.clientX) / 2, clientY: (from.clientY + to.clientY) / 2 });
+      await pause();
       fireEvent.mouseMove(layer, to);
       // Over it, a sign by the thing says no, beside the red square.
       expect(screen.getByTestId('garden-blocked')).toBeTruthy();
