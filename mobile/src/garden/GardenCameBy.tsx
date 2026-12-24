@@ -12,8 +12,8 @@ import { REACTION_WORDS } from './names';
 
 /**
  * The friends who came by the learner's garden since they last looked, as on the website (web/src/garden/GardenCameBy.tsx):
- * who came, what they said and whether they watered, each with a way to visit back. Marking them read, or visiting back,
- * puts the card away.
+ * who came, what they said and whether they watered, each with a way to visit back, which reads that friend's visit
+ * alone. Marking them read puts the card away.
  */
 export function GardenCameBy({ visits, onRead, onVisit }: { visits: readonly GardenVisitNote[]; onRead: () => void; onVisit: (userId: string) => void }): React.JSX.Element {
   const { t } = useI18n();
@@ -51,10 +51,7 @@ export function GardenCameBy({ visits, onRead, onVisit }: { visits: readonly Gar
             label={t('garden.came.back')}
             variant="outline"
             size="compact"
-            onPress={() => {
-              onRead();
-              onVisit(v.id);
-            }}
+            onPress={() => onVisit(v.id)}
             testID={`garden-came-back-${v.id}`}
           />
         </View>

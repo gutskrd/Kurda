@@ -519,12 +519,12 @@ describe.skipIf(!DATABASE_URL)('the learner’s garden (integration)', () => {
     expect(opened.json().garden).toMatchObject({ level: 2, gewher: 0, next: { to: 3 } });
   });
 
-  it('sets down keepsakes once earned: a week’s streak and a hundred drops poured', async () => {
+  it('sets down keepsakes once earned: a week of days learned and a hundred drops poured', async () => {
     const jo = await learner('keep');
     await garden(jo);
     await pool.query(
-      `INSERT INTO user_streaks (user_id, current_streak, longest_streak) VALUES ($1, 7, 7)
-       ON CONFLICT (user_id) DO UPDATE SET current_streak = 7, longest_streak = 7`,
+      `INSERT INTO user_streaks (user_id, current_streak, longest_streak, days_learned) VALUES ($1, 1, 3, 7)
+       ON CONFLICT (user_id) DO UPDATE SET current_streak = 1, longest_streak = 3, days_learned = 7`,
       [jo.id],
     );
     await setGarden(jo, { poured: 100 });

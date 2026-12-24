@@ -50,24 +50,31 @@ describe('the animal that arrives', () => {
   });
 
   it('is only the newest met on a phone that has greeted none, and none once all met are greeted', () => {
-    expect(arrivingVisitor(VISITOR_BEAUTY.hoopoe, null)).toBe('hoopoe');
-    expect(arrivingVisitor(VISITOR_BEAUTY.hoopoe, 2)).toBe('hoopoe');
+    expect(arrivingVisitor(VISITOR_BEAUTY.hoopoe, null)).toEqual({ kind: 'hoopoe', greeted: 3 });
+    expect(arrivingVisitor(VISITOR_BEAUTY.hoopoe, 2)).toEqual({ kind: 'hoopoe', greeted: 3 });
     expect(arrivingVisitor(VISITOR_BEAUTY.hoopoe, 3)).toBeNull();
+  });
+
+  it('is each in turn when two were met at once', () => {
+    expect(arrivingVisitor(VISITOR_BEAUTY.hoopoe, 1)).toEqual({ kind: 'hedgehog', greeted: 2 });
+    expect(arrivingVisitor(VISITOR_BEAUTY.hoopoe, 2)).toEqual({ kind: 'hoopoe', greeted: 3 });
   });
 });
 
 describe('where a visiting animal stands', () => {
   it('stands on the free open square nearest the front, nearest the middle of that row', () => {
-    const at = visitorSquare(1, [])!;
+    const at = visitorSquare(1, []);
     expect(isOpen(at[0], at[1], 1)).toBe(true);
     expect(at).toEqual([4, 4]);
   });
 
-  it('never stands where something stands, and finds no square on a full hill', () => {
-    const at = visitorSquare(1, [{ u: 4, v: 4 }])!;
+  it('never stands where something stands, and stands beside the land when the hill is full', () => {
+    const at = visitorSquare(1, [{ u: 4, v: 4 }]);
     expect(at).not.toEqual([4, 4]);
     expect(at[0] + at[1]).toBe(7);
     const all = Array.from({ length: 9 }, (_, i) => ({ u: 2 + Math.floor(i / 3), v: 2 + (i % 3) }));
-    expect(visitorSquare(1, all)).toBeNull();
+    expect(visitorSquare(1, all)).toEqual([5, 4]);
+    const hill = Array.from({ length: 49 }, (_, i) => ({ u: Math.floor(i / 7), v: i % 7 }));
+    expect(visitorSquare(3, hill)).toEqual([7, 6]);
   });
 });

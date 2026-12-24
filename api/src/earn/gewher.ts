@@ -2,6 +2,7 @@ import type pg from 'pg';
 import { DAILY_EARNED_GEWHER_CAP } from '@kurda/shared';
 import type { WalletService } from '../wallet/service.js';
 import { isGewherBlocked } from '../economy/standing.js';
+import { localDate } from '../streaks/streak-logic.js';
 
 /**
  * Earned gems (shared gewher.ts): every way of earning Gewher goes through `earnGewherWithin`, which pays everyone the
@@ -39,8 +40,8 @@ export interface GewherInput {
   refId?: string;
   /** ledger keys are unique across everyone, so a key names the person as well as the event */
   idempotencyKey: string;
-  /** at most this many payments from `source` in the UTC day, such as the tree crops that pay */
-  perDay?: number;
+  /** at most `most` payments from `source` in one of the learner's own days, as `zone` counts them, such as the tree crops that pay */
+  perDay?: { most: number; zone: string };
 }
 
 export interface GewherGrant {
@@ -48,13 +49,15 @@ export interface GewherGrant {
   cappedBy: 'none' | 'duplicate' | 'daily_cap' | 'daily_count' | 'restricted';
 }
 
-/** How many payments from `source` the learner has had today; the caller holds the purse lock when it matters. */
-export async function gewherPaidToday(client: Pick<pg.PoolClient, 'query'>, userId: string, source: GewherSource): Promise<number> {
-  const res = await client.query<{ n: number }>(
-    `SELECT COUNT(*)::int AS n FROM wallet_ledger WHERE user_id = $1 AND currency = 'gewher' AND reason = $2 AND amount > 0 AND created_at >= ${UTC_DAY}`,
+/** How many payments from `source` the learner has had on their own day, as `zone` counts it; the caller holds the purse lock when it matters. */
+export async function gewherPaidToday(client: Pick<pg.PoolClient, 'query'>, userId: string, source: GewherSource, zone: string): Promise<number> {
+  const res = await client.query<{ at: Date }>(
+    `SELECT created_at AS at FROM wallet_ledger
+      WHERE user_id = $1 AND currency = 'gewher' AND reason = $2 AND amount > 0 AND created_at > now() - interval '25 hours'`,
     [userId, gewherReason(source)],
   );
-  return res.rows[0]!.n;
+  const today = localDate(new Date(), zone);
+  return res.rows.filter((r) => localDate(r.at, zone) === today).length;
 }
 
 /**
@@ -83,7 +86,7 @@ export async function earnGewherWithin(
   if (!(input.amount > 0)) return { granted: 0, cappedBy: 'none' };
   await lockPurse(client, userId);
   if (await isGewherBlocked(client, userId)) return { granted: 0, cappedBy: 'restricted' };
-  if (input.perDay != null && (await gewherPaidToday(client, userId, input.source)) >= input.perDay) return { granted: 0, cappedBy: 'daily_count' };
+  if (input.perDay != null && (await gewherPaidToday(client, userId, input.source, input.perDay.zone)) >= input.perDay.most) return { granted: 0, cappedBy: 'daily_count' };
   const today = await client.query<{ earned: string }>(
     `SELECT COALESCE(SUM(amount), 0) AS earned FROM wallet_ledger
       WHERE user_id = $1 AND currency = 'gewher' AND amount > 0 AND ${EARNED_GEWHER_SQL} AND created_at >= ${UTC_DAY}`,

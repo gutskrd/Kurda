@@ -20,7 +20,6 @@ import {
   tileAt,
   topLevelOf,
   visitorOn,
-  visitorsMet,
   zerForGems,
   zerPriceOf,
   type GardenAnswer,
@@ -200,7 +199,8 @@ export function GardenScreen({ onExit, seeds = false, onSeedsShown }: { onExit?:
   const [tilesPay, setTilesPay] = useState<GardenPay>('gewher');
   const [busy, setBusy] = useState<string | null>(null);
   // The newest visit read, so the card stays away until a friend comes by again, even as the garden is read anew.
-  const [cameRead, setCameRead] = useState<string | null>(null);
+  // How far friends' visits were read here: everyone's under '', and those of one friend visited back under theirs.
+  const [cameRead, setCameRead] = useState<Readonly<Record<string, string>>>({});
   const [note, setNote] = useState<string | null>(null);
   const [failed, setFailed] = useState<string | null>(null);
   // A word about the thing whose sheet is open, said in the sheet, where the eye is.
@@ -298,18 +298,18 @@ export function GardenScreen({ onExit, seeds = false, onSeedsShown }: { onExit?:
   const arriving = seenLoaded && garden && visiting ? arrivingVisitor(beauty, seenNow.met) : null;
   useEffect(() => {
     if (!arriving || guest) return;
-    setGuest(arriving);
-    markMet(visitorsMet(beauty).length);
+    setGuest(arriving.kind);
+    markMet(arriving.greeted);
     // An arrival is heard, never felt: buzzes answer only what the learner did (feedback/haptics.ts).
     playSound('garden-visitor');
-    const line = visitorCame(t, arriving);
+    const line = visitorCame(t, arriving.kind);
     // A keepsake said on opening keeps its line; the visitor is said after it.
     setNote((was) => (was ? `${was} ${line}` : line));
     announce(line);
-  }, [arriving, guest, beauty, markMet, t]);
+  }, [arriving, guest, markMet, t]);
   const visitorKind = garden && seenLoaded && visiting ? (guest ?? visitorOn(beauty, localDay(), null)) : null;
-  const visitorSpot = garden && visitorKind ? visitorSquare(garden.level, standing) : null;
-  const visitor: SceneVisitor | null = visitorKind && visitorSpot ? { kind: visitorKind, u: visitorSpot[0], v: visitorSpot[1], arriving: guest === visitorKind } : null;
+  const [visitorU, visitorV] = garden ? visitorSquare(garden.level, standing) : [0, 0];
+  const visitor: SceneVisitor | null = visitorKind ? { kind: visitorKind, u: visitorU, v: visitorV, arriving: guest === visitorKind } : null;
 
   /** Says what an answer did: what grew, what came ready, what was picked. */
   const tell = useCallback(
@@ -713,6 +713,14 @@ export function GardenScreen({ onExit, seeds = false, onSeedsShown }: { onExit?:
     else setOrchard(true);
   };
 
+  const came = (garden?.visits ?? []).filter((v) => v.at > (cameRead[''] ?? '') && v.at > (cameRead[v.id] ?? ''));
+  /** Puts friends' visits away, one friend's or everyone's, and tells the server; a failure only shows them again next time. */
+  const readVisits = (from = ''): void => {
+    const newest = came.find((v) => !from || v.id === from);
+    if (newest) setCameRead((was) => ({ ...was, [from]: newest.at }));
+    void client.post('/me/garden/visits/seen', from ? { from } : undefined);
+  };
+
   const visitorTap = (): void => {
     if (!visitorKind) return;
     haptic('select');
@@ -736,7 +744,7 @@ export function GardenScreen({ onExit, seeds = false, onSeedsShown }: { onExit?:
   const step = live ? gardenNextStep(live) : 'learn';
   // The thing the next step is done on is pointed at in the picture, while no sheet covers it.
   const target = live ? gardenStepThing(live, step, !opened('pourAll')) : null;
-  const sheetOpen = (thing !== null && !moving && !paths) || shop || shed || album || orchard || looks;
+  const sheetOpen = (thing !== null && !moving && !paths) || shop || shed || album || orchard || looks || newroz || showUp;
   // While the well fills or gems are saved, as when nothing else waits, a lesson is the way on.
   const leads = leadsToLesson(step);
   /** The gems held and the gems the next land asks, for the line that says to save them. */
@@ -940,14 +948,14 @@ export function GardenScreen({ onExit, seeds = false, onSeedsShown }: { onExit?:
 
                     {!moving && garden.gift ? <GardenGift busy={busy?.startsWith('gift:') ? (busy.slice(5) as GiftFlower) : null} onChoose={(kind) => void plantGift(kind)} /> : null}
 
-                    {!moving && garden.visits && garden.visits.length > 0 && garden.visits[0]!.at !== cameRead ? (
+                    {!moving && came.length > 0 ? (
                       <GardenCameBy
-                        visits={garden.visits}
-                        onRead={() => {
-                          setCameRead(garden.visits![0]!.at);
-                          void client.post('/me/garden/visits/seen');
+                        visits={came}
+                        onRead={() => readVisits()}
+                        onVisit={(id) => {
+                          readVisits(id);
+                          navigation.navigate('FriendGarden', { userId: id });
                         }}
-                        onVisit={(id) => navigation.navigate('FriendGarden', { userId: id })}
                       />
                     ) : null}
 

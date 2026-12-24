@@ -44,20 +44,23 @@ export function localDay(at: Date = new Date()): string {
 }
 
 /**
- * The newest animal this phone has not greeted yet, or null. A phone that has never greeted any greets only the newest
- * of those already met, once, rather than a parade of them.
+ * The next animal this phone has not greeted yet, with how many are greeted once it is; null when there is none. Of two
+ * met at once the second is greeted the next time the garden opens, so each has its own welcome. A phone that has never
+ * greeted any greets only the newest of those already met, once, rather than a parade of them.
  */
-export function arrivingVisitor(beauty: number, greeted: number | null): GardenVisitorKey | null {
+export function arrivingVisitor(beauty: number, greeted: number | null): { kind: GardenVisitorKey; greeted: number } | null {
   const met = visitorsMet(beauty);
-  if (met.length === 0 || (greeted !== null && greeted >= met.length)) return null;
-  return met[met.length - 1]!;
+  const at = greeted ?? met.length - 1;
+  const kind = met[at];
+  return kind ? { kind, greeted: at + 1 } : null;
 }
 
 /**
  * The square a visiting animal stands on: the free open square nearest the front of the hill, where it is in sight,
- * the one nearest the middle of that row first. Never one something stands on; null when every open square is taken.
+ * the one nearest the middle of that row first. Never one something stands on: on a full hill it stands on the grass
+ * just outside the land's front corner, which is clear of the hut, the stall and the apple tree.
  */
-export function visitorSquare(level: GardenLevel, taken: ReadonlyArray<{ u: number | null; v: number | null }>): [number, number] | null {
+export function visitorSquare(level: GardenLevel, taken: ReadonlyArray<{ u: number | null; v: number | null }>): [number, number] {
   let best: [number, number] | null = null;
   const rank = (u: number, v: number): [number, number, number] => [-(u + v), Math.abs(u - v), u];
   for (let u = 0; u < GARDEN_SIDE; u++) {
@@ -71,7 +74,10 @@ export function visitorSquare(level: GardenLevel, taken: ReadonlyArray<{ u: numb
       if (a[0] < b[0] || (a[0] === b[0] && (a[1] < b[1] || (a[1] === b[1] && a[2] < b[2])))) best = [u, v];
     }
   }
-  return best;
+  if (best) return best;
+  let front = GARDEN_SIDE - 1;
+  while (!isOpen(front, front, level)) front--;
+  return [front + 1, front];
 }
 
 /**

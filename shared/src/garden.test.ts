@@ -510,14 +510,14 @@ describe('moving things', () => {
 
 describe('keepsakes and the glimpse', () => {
   it('gives each keepsake once, when its moment comes', () => {
-    expect(keepsakesDue(new Set(), { streak: 7, poured: 10 })).toEqual(['flag']);
-    expect(keepsakesDue(new Set<GardenKey>(['flag']), { streak: 30, poured: 120, promoted: true })).toEqual(['sunStone', 'awardCup', 'kilim']);
-    expect(keepsakesDue(new Set<GardenKey>(['flag', 'sunStone', 'awardCup', 'kilim']), { streak: 400, poured: 9999, promoted: true })).toEqual([]);
+    expect(keepsakesDue(new Set(), { days: 7, poured: 10 })).toEqual(['flag']);
+    expect(keepsakesDue(new Set<GardenKey>(['flag']), { days: 30, poured: 120, promoted: true })).toEqual(['sunStone', 'awardCup', 'kilim']);
+    expect(keepsakesDue(new Set<GardenKey>(['flag', 'sunStone', 'awardCup', 'kilim']), { days: 400, poured: 9999, promoted: true })).toEqual([]);
   });
 
   it('gives the apple cup for the finished lesson road, and only for that', () => {
     const rest = new Set<GardenKey>(['flag', 'sunStone', 'awardCup', 'kilim']);
-    expect(keepsakesDue(rest, { streak: 400, poured: 9999, promoted: true, road: false })).toEqual([]);
+    expect(keepsakesDue(rest, { days: 400, poured: 9999, promoted: true, road: false })).toEqual([]);
     expect(keepsakesDue(rest, { road: true })).toEqual(['appleCup']);
     expect(keepsakesDue(new Set<GardenKey>([...rest, 'appleCup']), { road: true })).toEqual([]);
   });

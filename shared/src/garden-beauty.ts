@@ -40,7 +40,7 @@ export function thingBeauty(t: BeautyThing): number {
 
 /**
  * The whole garden's beauty. Tiles count by those owned, laid or kept, and only as many as the hill has squares, twice
- * for the finer ones, so a floor adds to a garden without becoming the cheap way to fill it.
+ * for the finer ones: a floor is the cheapest beauty there is, so what it can add ends there.
  */
 export function gardenBeauty(g: BeautyGarden): number {
   const squares = GARDEN_SIDE * GARDEN_SIDE;

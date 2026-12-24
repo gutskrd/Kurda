@@ -218,7 +218,7 @@ describe('the garden’s screen', () => {
     // Ready to pick, it carries its sign.
     expect(await screen.findByTestId('garden-ready-sign')).toBeTruthy();
     await sensed(async (heard, felt) => {
-      fireEvent.click(screen.getByRole('button', { name: /^Bacanê sor \(Tomatoes\)/ }));
+      fireEvent.click(screen.getByRole('button', { name: /^Bacansor \(Tomatoes\)/ }));
       expect((await screen.findByTestId('garden-note')).textContent).toMatch(new RegExp(`\\+${view.pays} gems`));
       expect(heard).toContain('reward');
       expect(felt).toContain('correct');
@@ -227,7 +227,7 @@ describe('the garden’s screen', () => {
     expect(screen.queryByTestId('garden-detail')).toBeNull();
     expect(within(screen.getByTestId('garden-purse')).getByLabelText(`Gems: ${120 + view.pays}`)).toBeTruthy();
     // Picked, the bed stays: a tap now opens it, to say what it is and when more will come.
-    fireEvent.click(screen.getByRole('button', { name: /^Bacanê sor \(Tomatoes\)/ }));
+    fireEvent.click(screen.getByRole('button', { name: /^Bacansor \(Tomatoes\)/ }));
     const detail = await screen.findByTestId('garden-detail');
     expect(within(detail).getByText('Harvest')).toBeTruthy();
     expect(within(detail).getByText('More gems grow here on the next day you learn.')).toBeTruthy();
@@ -603,7 +603,7 @@ const grown = (level = 1): GardenState => ({
 });
 
 async function openTomatoes(): Promise<HTMLElement> {
-  fireEvent.click(await screen.findByRole('button', { name: /^Bacanê sor \(Tomatoes\)/ }));
+  fireEvent.click(await screen.findByRole('button', { name: /^Bacansor \(Tomatoes\)/ }));
   return screen.findByTestId('garden-detail');
 }
 
@@ -666,7 +666,7 @@ describe('raising a thing', () => {
     expect(within(detail).getByText('Next level: +1 gem a day')).toBeTruthy();
     await sensed(async (heard, felt) => {
       fireEvent.click(within(detail).getByRole('button', { name: `Raise for ${price} gems` }));
-      expect(await within(detail).findByText('Bacanê sor is now level 2.')).toBeTruthy();
+      expect(await within(detail).findByText('Bacansor is now level 2.')).toBeTruthy();
       expect(heard).toContain('garden-raise');
       expect(felt).toContain('correct');
     });
@@ -682,7 +682,7 @@ describe('raising a thing', () => {
     expect(within(detail).getByTestId('garden-raise-looks')).toBeTruthy();
     await sensed(async (heard, felt) => {
       fireEvent.click(within(detail).getByTestId('garden-raise'));
-      expect(await within(detail).findByText('Bacanê sor has a new look: 2 of 5.')).toBeTruthy();
+      expect(await within(detail).findByText('Bacansor has a new look: 2 of 5.')).toBeTruthy();
       expect(heard).toContain('garden-look');
       expect(felt).toContain('celebrate');
     });
@@ -715,9 +715,9 @@ describe('raising a thing', () => {
     fireEvent.click(within(detail).getByTestId('garden-raise'));
     expect(await within(detail).findByTestId('garden-detail-failed')).toBeTruthy();
     fireEvent.click(within(detail).getByTestId('garden-raise'));
-    expect(await within(detail).findByText('Bacanê sor is now level 2.')).toBeTruthy();
+    expect(await within(detail).findByText('Bacansor is now level 2.')).toBeTruthy();
     fireEvent.click(within(detail).getByTestId('garden-raise'));
-    expect(await within(detail).findByText('Bacanê sor is now level 3.')).toBeTruthy();
+    expect(await within(detail).findByText('Bacansor is now level 3.')).toBeTruthy();
     const keys = client.calls.filter((c) => c.path === '/me/garden/raise').map((c) => (c.body as { requestId: string }).requestId);
     expect(keys).toHaveLength(3);
     expect(keys[1]).toBe(keys[0]);
@@ -1633,15 +1633,19 @@ describe('the first week', () => {
 describe('friends who came by', () => {
   const visits = [{ id: 'f1', username: 'berivan', name: 'Berîvan', reaction: 'lovely' as const, watered: true, at: '2026-12-10T09:00:00.000Z' }];
 
-  it('says who came, opens their garden to visit back and puts the card away once read', async () => {
-    const client = fakeClient({ 'GET /me/garden': ok(answer(first(), { visits })), 'POST /me/garden/visits/seen': ok({ seen: true }) });
+  it('says who came, opens their garden to visit back, keeps the others to be read, and puts the card away once read', async () => {
+    const also = { ...visits[0]!, id: 'f2', username: 'azad', name: 'Azad', watered: false, at: '2026-12-10T08:00:00.000Z' };
+    const client = fakeClient({ 'GET /me/garden': ok(answer(first(), { visits: [...visits, also] })), 'POST /me/garden/visits/seen': ok({ seen: true }) });
     testAuth.client = client;
     renderWithProviders(<GardenScreen onExit={() => undefined} />);
     expect(await screen.findByText('Watered one of your plants and said: “What a lovely garden!”')).toBeTruthy();
     fireEvent.click(screen.getByTestId('garden-came-back-f1'));
     expect(navigation.navigate).toHaveBeenCalledWith('FriendGarden', { userId: 'f1' });
+    await waitFor(() => expect(screen.queryByTestId('garden-came-back-f1')).toBeNull());
+    expect(screen.getByTestId('garden-came-back-f2')).toBeTruthy();
+    fireEvent.click(screen.getByTestId('garden-came-read'));
     await waitFor(() => expect(screen.queryByTestId('garden-came')).toBeNull());
-    expect(client.calls.some((c) => c.method === 'POST' && c.path === '/me/garden/visits/seen')).toBe(true);
+    expect(client.calls.filter((c) => c.path === '/me/garden/visits/seen').map((c) => c.body)).toEqual([{ from: 'f1' }, undefined]);
   });
 
   it('shows no card when nobody came', async () => {

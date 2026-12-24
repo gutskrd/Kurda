@@ -71,7 +71,7 @@ const kind = (key: GardenKey, family: GardenFamily, price: number, drops: number
 export const GARDEN_USES = ['harvest', 'decoration'] as const;
 export type GardenUse = (typeof GARDEN_USES)[number];
 
-/** Drops a tree needs to grow up: young at 16, grown at 48, about two dozen lessons. */
+/** Drops a tree needs to grow up: young at 16, grown at 48. */
 export const TREE_YOUNG_DROPS = 16;
 export const TREE_GROWN_DROPS = 48;
 
@@ -159,7 +159,7 @@ export function zerPriceOf(key: GardenKey): number | null {
 }
 
 /**
- * A grown tree bears again every this many drops, ten lessons' worth: gems for everyone, a gift for the bag, and a
+ * A grown tree bears again every this many drops: gems for everyone, a gift for the bag, and a
  * member's Zêr, as the tree always paid. A fruit tree gathers its gems each day besides.
  */
 export const TREE_CROP_DROPS = 20;
@@ -294,8 +294,8 @@ export const GARDEN_POUR_MOST = TREE_POUR_MOST;
 export const GARDEN_WATER_MOST = 9999;
 
 /**
- * A shower of rain that greets a learner opening their garden after a week or more without fetching water: a bucket and
- * a half, so the garden welcomes them back rather than counting what they missed. It falls once for each time away.
+ * A shower of rain that greets a learner opening their garden after a week or more without fetching water, so the
+ * garden welcomes them back rather than counting what they missed. It falls once for each time away.
  */
 export const GARDEN_RAIN = 6;
 export const GARDEN_RAIN_AFTER_DAYS = 7;
@@ -364,13 +364,13 @@ export const roomFor = (s: Pick<GardenState, 'things'>, kind: GardenKey): boolea
 export const KEEPSAKES: Readonly<
   Record<
     'flag' | 'sunStone' | 'awardCup' | 'kilim' | 'appleCup' | 'fireBowl' | CircleWorkKey,
-    { streak?: number; poured?: number; promotion?: true; road?: true; newroz?: true; circle?: true }
+    { days?: number; poured?: number; promotion?: true; road?: true; newroz?: true; circle?: true }
   >
 > = {
-  flag: { streak: 7 },
+  flag: { days: 7 },
   sunStone: { poured: 100 },
   awardCup: { promotion: true },
-  kilim: { streak: 30 },
+  kilim: { days: 30 },
   appleCup: { road: true },
   fireBowl: { newroz: true },
   kani: { circle: true },
@@ -777,18 +777,18 @@ export function nextLevel(s: Pick<GardenState, 'level' | 'poured'>): (GardenGrow
 }
 
 /**
- * The keepsakes a learner has come to and does not hold, for a streak, the drops poured into the garden, whether they
+ * The keepsakes a learner has come to and does not hold, for the days they have learned, one after another or not, the drops poured into the garden, whether they
  * have moved up a league, whether they have finished the whole lesson road, by the rule that earns its first certificate,
  * whether they have just finished a lesson during Newroz, and what they have built with a circle.
  */
 export function keepsakesDue(
   held: ReadonlySet<GardenKey>,
-  facts: { streak?: number; poured?: number; promoted?: boolean; road?: boolean; newroz?: boolean; built?: ReadonlySet<string> },
+  facts: { days?: number; poured?: number; promoted?: boolean; road?: boolean; newroz?: boolean; built?: ReadonlySet<string> },
 ): KeepsakeKey[] {
   return (Object.keys(KEEPSAKES) as KeepsakeKey[]).filter((key) => {
     if (held.has(key)) return false;
     const rule = KEEPSAKES[key];
-    if (rule.streak !== undefined) return (facts.streak ?? 0) >= rule.streak;
+    if (rule.days !== undefined) return (facts.days ?? 0) >= rule.days;
     if (rule.poured !== undefined) return (facts.poured ?? 0) >= rule.poured;
     if (rule.road === true) return facts.road === true;
     if (rule.newroz === true) return facts.newroz === true;

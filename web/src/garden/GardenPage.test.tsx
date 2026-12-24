@@ -229,15 +229,15 @@ describe('the garden page', () => {
       'POST /me/garden/harvest': answer(picked, { gewher: 120 + view.pays }, { gewher: view.pays }),
     });
     renderApp(<GardenPage />, ['/app/garden']);
-    await userEvent.click(await screen.findByRole('button', { name: /Bacanê sor \(Tomatoes\)/ }));
+    await userEvent.click(await screen.findByRole('button', { name: /Bacansor \(Tomatoes\)/ }));
     await waitFor(() => expect(screen.getAllByRole('status').some((s) => s.textContent?.includes(`+${view.pays} gems`))).toBe(true));
     expect(sent.find((s) => s.key === 'POST /me/garden/harvest')?.body).toEqual({ id: 'tom' });
     expect(screen.queryByRole('dialog')).toBeNull();
     expect(within(screen.getByRole('group', { name: 'What you hold' })).getByText(`Gems: ${120 + view.pays}`)).toBeInTheDocument();
     // Picked, the bed opens on the next tap, and says when more will come.
-    await userEvent.click(screen.getByRole('button', { name: /Bacanê sor \(Tomatoes\)/ }));
+    await userEvent.click(screen.getByRole('button', { name: /Bacansor \(Tomatoes\)/ }));
     const sheet = await screen.findByRole('dialog');
-    expect(within(sheet).getByRole('heading', { name: 'Bacanê sor' })).toBeInTheDocument();
+    expect(within(sheet).getByRole('heading', { name: 'Bacansor' })).toBeInTheDocument();
     expect(within(sheet).getByText('Harvest')).toBeInTheDocument();
     expect(within(sheet).getByText('More gems grow here on the next day you learn.')).toBeInTheDocument();
     expect(sent.filter((s) => s.key === 'POST /me/garden/harvest')).toHaveLength(1);
@@ -259,7 +259,7 @@ describe('the garden page', () => {
       'POST /me/garden/harvest': answer(picked, { gewher: 120 + view.pays }, { gewher: view.pays }),
     });
     renderApp(<GardenPage />, ['/app/garden']);
-    await userEvent.click(await screen.findByRole('button', { name: /Bacanê sor \(Tomatoes\)/ }));
+    await userEvent.click(await screen.findByRole('button', { name: /Bacansor \(Tomatoes\)/ }));
     const sheet = await screen.findByRole('dialog');
     await userEvent.click(within(sheet).getByRole('button', { name: 'Water this' }));
     expect(await within(sheet).findByText(`It gathers gems on each day you learn: ${view.perDay} a day.`)).toBeInTheDocument();
@@ -399,7 +399,7 @@ describe('the garden page', () => {
     const { container } = renderApp(<GardenPage />, ['/app/garden']);
     await userEvent.click(await screen.findByRole('button', { name: /Berû \(Oak\)/ }));
     await userEvent.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Move' }));
-    const taken = await screen.findByRole('button', { name: 'Bacanê sor stands here' });
+    const taken = await screen.findByRole('button', { name: 'Bacansor stands here' });
     expect(taken).toHaveAttribute('aria-disabled', 'true');
     expect(taken).toHaveClass('is-taken');
     // The oak’s own square is free to it; the patch and the well stand on theirs.
@@ -715,12 +715,12 @@ describe('raising a thing a level', () => {
     expect(step.of).toBe('gewher');
     const sent = serve({ 'GET /me/garden': answer(bed, { gewher: step.gewher + 5 }), 'POST /me/garden/raise': answer(raised(bed, 'tom'), { gewher: 5 }) });
     renderApp(<GardenPage />, ['/app/garden']);
-    await userEvent.click(await screen.findByRole('button', { name: /Bacanê sor \(Tomatoes\)/ }));
+    await userEvent.click(await screen.findByRole('button', { name: /Bacansor \(Tomatoes\)/ }));
     const sheet = await screen.findByRole('dialog');
     expect(within(sheet).getByText(`Level 1 of ${topLevelOf('tomatoes')}`)).toBeInTheDocument();
     expect(within(sheet).getByText(step.more === 1 ? 'Next level: +1 gem a day.' : `Next level: +${step.more} gems a day.`)).toBeInTheDocument();
-    await userEvent.click(within(sheet).getByRole('button', { name: `Raise Bacanê sor a level for ${step.gewher.toLocaleString('en')} gems` }));
-    expect(await within(sheet).findByText('Bacanê sor rose to level 2.')).toBeInTheDocument();
+    await userEvent.click(within(sheet).getByRole('button', { name: `Raise Bacansor a level for ${step.gewher.toLocaleString('en')} gems` }));
+    expect(await within(sheet).findByText('Bacansor rose to level 2.')).toBeInTheDocument();
     expect(within(sheet).getByText(`Level 2 of ${topLevelOf('tomatoes')}`)).toBeInTheDocument();
     expect(sent.find((s) => s.key === 'POST /me/garden/raise')?.body).toEqual({ id: 'tom', requestId: expect.any(String) });
   });
@@ -731,14 +731,14 @@ describe('raising a thing a level', () => {
     expect(step.looks).toBe(true);
     serve({ 'GET /me/garden': answer(bed, { gewher: step.gewher }), 'POST /me/garden/raise': answer(raised(bed, 'tom'), { gewher: 0 }) });
     renderApp(<GardenPage />, ['/app/garden']);
-    await userEvent.click(await screen.findByRole('button', { name: /Bacanê sor \(Tomatoes\)/ }));
+    await userEvent.click(await screen.findByRole('button', { name: /Bacansor \(Tomatoes\)/ }));
     const sheet = await screen.findByRole('dialog');
     expect(within(sheet).getByText(/It brings a new look\./)).toBeInTheDocument();
     expect(sheet.querySelector('.garden-detail-picture.is-revealed')).toBeNull();
-    await userEvent.click(within(sheet).getByRole('button', { name: /^Raise Bacanê sor a level/ }));
+    await userEvent.click(within(sheet).getByRole('button', { name: /^Raise Bacansor a level/ }));
     const looks = lookOf('tomatoes', topLevelOf('tomatoes'));
     // The finer bed may bring the garden’s first visitor, said in the same line.
-    expect(await within(sheet).findByText(new RegExp(`^Bacanê sor has a new look: look 2 of ${looks}\\.`))).toBeInTheDocument();
+    expect(await within(sheet).findByText(new RegExp(`^Bacansor has a new look: look 2 of ${looks}\\.`))).toBeInTheDocument();
     expect(sheet.querySelector('.garden-detail-picture.is-revealed')).not.toBeNull();
   });
 
@@ -749,9 +749,9 @@ describe('raising a thing a level', () => {
       'POST /me/garden/raise': () => jsonResponse(409, { code: 'GARDEN_GROWING', message: 'not grown' }),
     });
     renderApp(<GardenPage />, ['/app/garden']);
-    await userEvent.click(await screen.findByRole('button', { name: /Bacanê sor \(Tomatoes\)/ }));
+    await userEvent.click(await screen.findByRole('button', { name: /Bacansor \(Tomatoes\)/ }));
     const sheet = await screen.findByRole('dialog');
-    await userEvent.click(within(sheet).getByRole('button', { name: /^Raise Bacanê sor a level/ }));
+    await userEvent.click(within(sheet).getByRole('button', { name: /^Raise Bacansor a level/ }));
     expect(await within(sheet).findByRole('alert')).toHaveTextContent('Once it has grown, it can rise a level.');
     expect(sent.filter((s) => s.key === 'GET /me/garden')).toHaveLength(2);
   });
@@ -768,13 +768,13 @@ describe('raising a thing a level', () => {
       },
     });
     renderApp(<GardenPage />, ['/app/garden']);
-    await userEvent.click(await screen.findByRole('button', { name: /Bacanê sor \(Tomatoes\)/ }));
+    await userEvent.click(await screen.findByRole('button', { name: /Bacansor \(Tomatoes\)/ }));
     const sheet = await screen.findByRole('dialog');
-    const raise = within(sheet).getByRole('button', { name: /^Raise Bacanê sor a level/ });
+    const raise = within(sheet).getByRole('button', { name: /^Raise Bacansor a level/ });
     await userEvent.click(raise);
     expect(await within(sheet).findByRole('alert')).toBeInTheDocument();
-    await userEvent.click(within(sheet).getByRole('button', { name: /^Raise Bacanê sor a level/ }));
-    expect(await within(sheet).findByText('Bacanê sor rose to level 2.')).toBeInTheDocument();
+    await userEvent.click(within(sheet).getByRole('button', { name: /^Raise Bacansor a level/ }));
+    expect(await within(sheet).findByText('Bacansor rose to level 2.')).toBeInTheDocument();
     const keys = sent.filter((s) => s.key === 'POST /me/garden/raise').map((s) => (s.body as { requestId: string }).requestId);
     expect(keys).toHaveLength(2);
     expect(keys[0]).toBe(keys[1]);
@@ -785,9 +785,9 @@ describe('raising a thing a level', () => {
     const step = thingView(bed, bed.things[0]!, NOW).raise!;
     serve({ 'GET /me/garden': answer(bed, { gewher: step.gewher - 3 }) });
     renderApp(<GardenPage />, ['/app/garden']);
-    await userEvent.click(await screen.findByRole('button', { name: /Bacanê sor \(Tomatoes\)/ }));
+    await userEvent.click(await screen.findByRole('button', { name: /Bacansor \(Tomatoes\)/ }));
     const sheet = await screen.findByRole('dialog');
-    const raise = within(sheet).getByRole('button', { name: /^Raise Bacanê sor a level/ });
+    const raise = within(sheet).getByRole('button', { name: /^Raise Bacansor a level/ });
     expect(raise).toHaveAttribute('aria-disabled', 'true');
     expect(raise).toHaveAccessibleDescription('3 more gems needed. Lessons earn them.');
   });
@@ -877,7 +877,7 @@ describe('the seed shop’s sections', () => {
     const panel = within(shop).getByRole('tabpanel', { name: 'Harvest' });
     expect(within(panel).getByRole('heading', { name: 'Harvest' })).toBeInTheDocument();
     expect(within(panel).getByText(/^Once grown, these gather gems/)).toBeInTheDocument();
-    expect(within(panel).getByRole('button', { name: /^Buy Bacanê sor/ })).toBeInTheDocument();
+    expect(within(panel).getByRole('button', { name: /^Buy Bacansor/ })).toBeInTheDocument();
     expect(within(panel).queryByText('Lale')).toBeNull();
   });
 
@@ -1263,8 +1263,8 @@ describe('paying in Zêr', () => {
     renderApp(<GardenPage />, ['/app/garden?seeds=1']);
     const shop = await screen.findByRole('dialog', { name: 'Seeds and more' });
     // What gathers gems is sold for gems alone, and its section does not say otherwise.
-    expect(within(shop).getByRole('button', { name: /^Buy Bacanê sor.* gems$/ })).toBeInTheDocument();
-    expect(within(shop).queryByRole('button', { name: /^Buy Bacanê sor.* Zêr$/ })).toBeNull();
+    expect(within(shop).getByRole('button', { name: /^Buy Bacansor.* gems$/ })).toBeInTheDocument();
+    expect(within(shop).queryByRole('button', { name: /^Buy Bacansor.* Zêr$/ })).toBeNull();
     expect(within(shop).queryByText('You can pay for these in gems or in Zêr.')).toBeNull();
     await userEvent.click(within(shop).getByRole('tab', { name: 'Flowers' }));
     expect(within(shop).getByText('You can pay for these in gems or in Zêr.')).toBeInTheDocument();
