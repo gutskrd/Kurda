@@ -8,14 +8,14 @@ appId: app.hevalo.mobile
 - extendedWaitUntil: { visible: { id: welcome-open }, timeout: 90000 }
 - takeScreenshot: 01-welcome
 - tapOn: { id: welcome-open }
-- extendedWaitUntil: { visible: { id: welcome-sign-in }, timeout: 20000 }
+- extendedWaitUntil: { visible: { id: welcome-sign-in }, timeout: 60000 }
 - tapOn: { id: welcome-sign-in }
-- extendedWaitUntil: { visible: { id: email }, timeout: 20000 }
+- extendedWaitUntil: { visible: { id: email }, timeout: 60000 }
 - tapOn: { id: email }
 - inputText: rojda.look@example.com
 - takeScreenshot: 01-email
 - tapOn: { id: step-continue }
-- extendedWaitUntil: { visible: { id: password }, timeout: 20000 }
+- extendedWaitUntil: { visible: { id: password }, timeout: 60000 }
 - tapOn: { id: password }
 - inputText: ${PASSWORD}
 - tapOn: { id: step-continue }

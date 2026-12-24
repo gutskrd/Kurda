@@ -13,7 +13,7 @@ vi.mock('../errors/crashReporting', () => ({ reportRenderError: vi.fn() }));
 import { useState, type ReactNode } from 'react';
 import { HeaderHeightContext } from '@react-navigation/elements';
 import type { NativeStackNavigationOptions } from '@react-navigation/native-stack';
-import { act, cleanup, fireEvent, screen } from '@testing-library/react';
+import { act, cleanup, fireEvent, screen, within } from '@testing-library/react';
 import { renderWithProviders } from '../reports/testing/harness';
 import { useI18n } from '../i18n/I18nContext';
 import { patchReactNativeWeb } from '../reports/testing/rnWebPatches';
@@ -79,8 +79,8 @@ describe('the bar over a pushed page on an iPhone', () => {
     expect(bar).toMatchObject({ title: '', headerTitle: '' });
   });
 
-  it('has the phone draw its arrow again when the page turns to a language read from the right', async () => {
-    let choose: (locale: 'ar') => void = () => undefined;
+  it('takes the arrow’s place with its own when the page turns to a language read from the right', async () => {
+    let choose: (locale: 'ar' | 'en') => void = () => undefined;
     function Turning(): React.JSX.Element {
       choose = useI18n().setLocale;
       return <ScreenHeader title="Badges" onBack={backFrom(page)} />;
@@ -88,10 +88,14 @@ describe('the bar over a pushed page on an iPhone', () => {
     show(<Stack><Turning /></Stack>);
     // The saved language is read first, and would undo a choice made before it.
     await act(async () => undefined);
-    setOptions.mockClear();
+    expect(bar.headerLeft).toBeUndefined();
     await act(async () => choose('ar'));
-    await vi.waitFor(() => expect(setOptions.mock.calls.map(([o]) => o.headerBackVisible)).toContain(false));
-    await vi.waitFor(() => expect(bar.headerBackVisible).toBeUndefined());
+    const bars = screen.getByTestId('bar');
+    fireEvent.click(await vi.waitFor(() => within(bars).getByTestId('header-back')));
+    expect(page.goBack).toHaveBeenCalledTimes(1);
+    // Turned back, the phone's own arrow is right again.
+    await act(async () => choose('en'));
+    expect(bar.headerLeft).toBeUndefined();
   });
 
   it('puts the app’s own button there when leaving asks first', () => {

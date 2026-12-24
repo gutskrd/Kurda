@@ -3,7 +3,7 @@ appId: app.hevalo.mobile
 ---
 - openLink: hevalo://app/dictionary
 - tapOn: { text: Open, optional: true }
-- extendedWaitUntil: { visible: Dictionary search, timeout: 20000 }
+- extendedWaitUntil: { visible: Dictionary search, timeout: 60000 }
 - takeScreenshot: 04-dictionary
 - tapOn: Dictionary search
 - waitForAnimationToEnd

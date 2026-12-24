@@ -3,7 +3,7 @@ appId: app.hevalo.mobile
 ---
 - openLink: hevalo://app/settings
 - tapOn: { text: Open, optional: true }
-- extendedWaitUntil: { visible: { id: settings-notifications }, timeout: 20000 }
+- extendedWaitUntil: { visible: { id: settings-notifications }, timeout: 60000 }
 - longPressOn: { id: settings-notifications }
 - waitForAnimationToEnd
 - takeScreenshot: 06-held

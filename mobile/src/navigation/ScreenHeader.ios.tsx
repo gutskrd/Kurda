@@ -1,5 +1,6 @@
 import { useContext, useEffect, useLayoutEffect, useState, useSyncExternalStore, type ReactNode } from 'react';
 import { StyleSheet, View, useWindowDimensions } from 'react-native';
+import { useIsFocused } from '@react-navigation/native';
 import { HeaderHeightContext } from '@react-navigation/elements';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useAuth } from '../auth/AuthContext';
@@ -92,7 +93,8 @@ function SystemHeader({
   const trailing = right ?? (browse && onBack && leading === 'back' && !isChild ? <GlobalActions /> : null);
 
   // The phone's own way back wherever it does the same as ours; one that asks first, or closes, is a button beside it.
-  const ownBack = !!onBack && (leading === 'close' || !isPlainBack(onBack));
+  const turned = useTurned(dir.rtl);
+  const ownBack = !!onBack && (turned || leading === 'close' || !isPlainBack(onBack));
   const titleIsWay = !!title && !!(titleAvatar || onTitlePress);
 
   const [parts] = useState(() => ({ left: createSlot(), title: createSlot(), right: createSlot() }));
@@ -110,7 +112,6 @@ function SystemHeader({
 
   const hasTrailing = !!trailing;
   const noBack = !onBack;
-  const turning = useTurning(dir.rtl);
   const size = arabicScript ? Math.round(typography.sizes.text * ARABIC.size) : typography.sizes.text;
   useLayoutEffect(() => {
     bar.set(parts, {
@@ -120,7 +121,7 @@ function SystemHeader({
       headerShadowVisible: false,
       headerTintColor: colors.textPrimary,
       headerBackButtonDisplayMode: 'minimal',
-      headerBackVisible: noBack || turning ? false : undefined,
+      headerBackVisible: noBack ? false : undefined,
       // Its name too in the list a long press on the back button shows.
       title: title ?? '',
       headerTitle: titleIsWay ? () => <BarPart slot={parts.title} /> : (title ?? ''),
@@ -128,7 +129,7 @@ function SystemHeader({
       headerLeft: ownBack ? () => <BarPart slot={parts.left} /> : undefined,
       headerRight: hasTrailing ? () => <BarPart slot={parts.right} /> : undefined,
     });
-  }, [bar, title, titleIsWay, ownBack, noBack, turning, hasTrailing, size, colors.textPrimary, parts]);
+  }, [bar, title, titleIsWay, ownBack, noBack, hasTrailing, size, colors.textPrimary, parts]);
   useLayoutEffect(() => () => bar.clear(parts), [bar, parts]);
 
   return (
@@ -141,20 +142,15 @@ function SystemHeader({
   );
 }
 
-/** Long enough for the bar to draw itself once without its back button. */
-const TURN_MS = 60;
-
 /**
- * True for a moment after the reading direction changes under an open page. The phone moves its back button to the other
- * side but keeps the arrow it drew, so the button is taken out and put back to have it drawn the right way round.
+ * Whether the page in front has turned to the other reading direction since it opened. The phone moves its back button to
+ * the other side then but keeps the arrow it drew, so until the page is left its place is taken by ours. A page behind has
+ * its own arrow drawn afresh as it comes back.
  */
-function useTurning(rtl: boolean): boolean {
+function useTurned(rtl: boolean): boolean {
   const [drawn, setDrawn] = useState(rtl);
-  useEffect(() => {
-    if (drawn === rtl) return;
-    const timer = setTimeout(() => setDrawn(rtl), TURN_MS);
-    return () => clearTimeout(timer);
-  }, [drawn, rtl]);
+  const inFront = useIsFocused();
+  if (!inFront && drawn !== rtl) setDrawn(rtl);
   return drawn !== rtl;
 }
 

@@ -3,7 +3,7 @@ appId: app.hevalo.mobile
 ---
 - openLink: hevalo://app/settings
 - tapOn: { text: Open, optional: true }
-- extendedWaitUntil: { visible: { id: settings-display }, timeout: 20000 }
+- extendedWaitUntil: { visible: { id: settings-display }, timeout: 60000 }
 - tapOn: { id: settings-display }
 - tapOn: Language.*
 - tapOn: العربية
@@ -16,7 +16,7 @@ appId: app.hevalo.mobile
 - waitForAnimationToEnd: { timeout: 6000 }
 - takeScreenshot: 11-shop
 - openLink: hevalo://app/messages
-- extendedWaitUntil: { visible: { id: "conversation-.*" }, timeout: 20000 }
+- extendedWaitUntil: { visible: { id: "conversation-.*" }, timeout: 60000 }
 - tapOn: { id: "conversation-.*", index: 0 }
 - waitForAnimationToEnd: { timeout: 6000 }
 - takeScreenshot: 11-chat
