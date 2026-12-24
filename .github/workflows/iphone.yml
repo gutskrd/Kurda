@@ -92,6 +92,10 @@ jobs:
         id: person
         run: LOOK_OUT="$LOOK_OUT/1" mobile/look/walk.sh 01 || LOOK_OUT="$LOOK_OUT/1" mobile/look/walk.sh 01
         timeout-minutes: 25
+      - name: The bottom bar, started in several ways
+        run: LOOK_OUT="$LOOK_OUT/1" mobile/look/bar.sh
+        continue-on-error: true
+        timeout-minutes: 20
       - name: 'Walk 1: back and sheets'
         run: LOOK_OUT="$LOOK_OUT/1" mobile/look/walk.sh 02 05
         timeout-minutes: 15
