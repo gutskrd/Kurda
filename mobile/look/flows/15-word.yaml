@@ -17,7 +17,10 @@ appId: app.hevalo.mobile
 - waitForAnimationToEnd: { timeout: 4000 }
 - takeScreenshot: 15-find
 - tapOn: { id: roj-told-start, optional: true }
+# Asked once, the first time a picture could be sent: until it is answered nothing beneath it can be tapped.
+- tapOn: { text: Allow, optional: true }
 - extendedWaitUntil: { visible: { id: roj-camera-close }, timeout: 15000 }
+- waitForAnimationToEnd: { timeout: 4000 }
 - takeScreenshot: 15-camera
 - tapOn: { id: roj-camera-close }
 - extendedWaitUntil: { visible: { id: day-word-mine }, timeout: 15000 }
