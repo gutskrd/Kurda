@@ -1,24 +1,21 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import {
-  Animated,
-  FlatList,
-  Image,
-  PanResponder,
-  StyleSheet,
-  View,
-  useWindowDimensions,
-  type GestureResponderEvent,
-  type NativeScrollEvent,
-  type NativeSyntheticEvent,
-} from 'react-native';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { FlatList, StyleSheet, View, useWindowDimensions, type NativeScrollEvent, type NativeSyntheticEvent } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
+import { Gesture, GestureDetector } from 'react-native-gesture-handler';
+import Animated, { Extrapolation, cancelAnimation, interpolate, useAnimatedStyle, useSharedValue, withDecay, type SharedValue } from 'react-native-reanimated';
+import { scheduleOnRN } from 'react-native-worklets';
+import { rubberBand, shouldDismiss } from '@kurda/shared';
+import { Picture, fetchAhead } from '../theme/Picture';
 import { Text } from '../theme/Text';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { Pressable, ReachReset } from '../theme/Pressable';
+import { ReachReset } from '../theme/Pressable';
 import { Icon } from '../theme/Icon';
 import { MediaGlassButton } from '../theme/MediaGlass';
 import { reachRoom } from '../a11y/a11y';
+import { DRAG_SLOP, duration } from '../theme/motion';
+import { glide, land, letGo, settle } from '../theme/settle';
 import { radii, spacing, typography } from '../theme/tokens';
+import { useSteady } from '../theme/useSteady';
 import { Modal } from '../theme/Modal';
 import { useI18n } from '../i18n/I18nContext';
 import { useDirection } from '../reports/direction';
@@ -38,8 +35,8 @@ export interface PictureOwner {
  * A post's pictures full screen on black: swiped page by page in the reading direction, pinched or double-tapped to
  * zoom (and dragged about while zoomed, when the pages hold still) with its stickers, with whose it is, the position
  * and the picture's description. Nothing is written on the picture itself.
- * Each new picture shown gives a light tick. Close, or the phone's back, returns to the post on the picture
- * last shown. A picture taken down, which only its author is sent, is a gap here as in the post.
+ * Each new picture shown gives a light tick. Close, the phone's back or pulling the picture down returns to the post on
+ * the picture last shown. A picture taken down, which only its author is sent, is a gap here as in the post.
  */
 export function PictureViewer({
   images,
@@ -75,19 +72,24 @@ export function PictureViewer({
     setIndex(at);
   };
 
+  // How far the picture is pulled down on its way out: the black and what is written over it fade as it goes.
+  const pull = useSharedValue(0);
+  const close = useSteady(() => onClose(shownAt.current));
+  const black = useAnimatedStyle(() => ({ opacity: interpolate(pull.get(), [0, height * 0.6], [1, 0.1], Extrapolation.CLAMP) }));
+  const written = useAnimatedStyle(() => ({ opacity: interpolate(pull.get(), [0, height * 0.12], [1, 0], Extrapolation.CLAMP) }));
+
   // the pictures either side are fetched ahead
   useEffect(() => {
-    for (const near of [images[index - 1], images[index + 1]]) {
-      if (near?.url && near.state !== 'removed' && typeof Image.prefetch === 'function') void Image.prefetch(near.url).catch(() => undefined);
-    }
+    fetchAhead([images[index - 1], images[index + 1]].map((near) => (near?.state === 'removed' ? null : near?.url)));
   }, [images, index]);
 
   return (
-    <Modal visible animationType={reduced ? 'none' : 'fade'} onRequestClose={() => onClose(index)} statusBarTranslucent supportedOrientations={['portrait', 'landscape']}>
+    <Modal visible transparent animationType={reduced ? 'none' : 'fade'} onRequestClose={() => onClose(index)} statusBarTranslucent supportedOrientations={['portrait', 'landscape']}>
       <ReachReset>
         {/* Light at the top over the black, whatever the app's own scheme. */}
         <StatusBar style="light" />
-        <View style={styles.backdrop} accessibilityViewIsModal>
+        <View style={styles.page} accessibilityViewIsModal onAccessibilityEscape={close}>
+          <Animated.View style={[StyleSheet.absoluteFill, styles.black, black]} />
           <FlatList
             data={images}
             horizontal
@@ -115,9 +117,11 @@ export function PictureViewer({
                     aspect={aspectOf(item)}
                     width={width}
                     height={height}
-                    reduced={reduced}
                     label={item.alt?.trim() || t('composer.picture.label', { n: i + 1, total })}
+                    zoomed={zoomed}
                     onZoom={setZoomed}
+                    pull={pull}
+                    onAway={close}
                   />
                 ) : (
                   <View style={styles.gone} accessible accessibilityRole="image" accessibilityLabel={t('picture.removedSlide')}>
@@ -129,7 +133,7 @@ export function PictureViewer({
             )}
           />
 
-          <View style={[styles.top, { paddingTop: insets.top + spacing.sm, flexDirection: dir.row }]} pointerEvents="box-none">
+          <Animated.View style={[styles.top, { paddingTop: insets.top + spacing.sm, flexDirection: dir.row }, written]} pointerEvents="box-none">
             <MediaGlassButton icon="close" label={t('common.close')} onPress={() => onClose(index)} testID="picture-viewer-close" />
             {by ? (
               <View style={[styles.by, { flexDirection: dir.row }]} pointerEvents="none" testID="picture-viewer-by">
@@ -144,14 +148,14 @@ export function PictureViewer({
                 <Text style={styles.counterText}>{digits(`${index + 1}/${total}`)}</Text>
               </View>
             ) : null}
-          </View>
+          </Animated.View>
 
           {image.alt?.trim() ? (
-            <View style={[styles.caption, { paddingBottom: insets.bottom + spacing.md }]} pointerEvents="none">
+            <Animated.View style={[styles.caption, { paddingBottom: insets.bottom + spacing.md }, written]} pointerEvents="none">
               <Text style={[styles.captionText, dir.text]} numberOfLines={4}>
                 {image.alt.trim()}
               </Text>
-            </View>
+            </Animated.View>
           ) : null}
         </View>
       </ReachReset>
@@ -164,18 +168,27 @@ const PAGE_ROOM = reachRoom(0);
 /** The most a picture is enlarged, and how far a double tap takes it. */
 const MAX_SCALE = 4;
 const TAP_SCALE = 2.5;
-/** Two taps closer together than this are a double tap. */
-const DOUBLE_TAP_MS = 280;
+/** Pinched back to about its own size, it is its own size. */
+const NEARLY_WHOLE = 1.05;
 
-const distance = (e: GestureResponderEvent): number => {
-  const [a, b] = e.nativeEvent.touches;
-  return a && b ? Math.hypot(a.pageX - b.pageX, a.pageY - b.pageY) : 0;
-};
+/** A finger that has moved this far on an enlarged picture is moving it, not tapping it. */
+const MOVE_SLOP = 6;
+
+/** How far a picture `scale` times its size may be moved each way before its edge shows. */
+function room(scale: number, side: number): number {
+  'worklet';
+  return (Math.max(1, scale) - 1) * (side / 2);
+}
+function within(at: number, limit: number): number {
+  'worklet';
+  return Math.max(-limit, Math.min(limit, at));
+}
 
 /**
- * One picture, its stickers on it, that two fingers enlarge and one finger then moves about. Unzoomed, a single finger is left to the pages
- * behind it, so swiping still turns them; zoomed, it pans the picture, never past its edges. A double tap zooms in or
- * back out. Under Reduce Motion it jumps rather than springs.
+ * One picture, its stickers on it. Two fingers enlarge it where they are and carry it with them, past its limits only
+ * by the give a rubber band has; one finger then moves it about, and it glides on when let go of. A double tap zooms in
+ * where it lands, or back out. Unzoomed, a finger sideways is left to the pages behind it, and one going down takes the
+ * picture away.
  */
 function Zoomable({
   uri,
@@ -184,8 +197,10 @@ function Zoomable({
   width,
   height,
   label,
-  reduced,
+  zoomed,
   onZoom,
+  pull,
+  onAway,
 }: {
   uri: string;
   stickers?: SlideImage['stickers'];
@@ -193,97 +208,127 @@ function Zoomable({
   width: number;
   height: number;
   label: string;
-  reduced: boolean;
+  /** Whether the picture shown is enlarged, which decides what one finger does. */
+  zoomed: boolean;
   onZoom: (zoomed: boolean) => void;
+  pull: SharedValue<number>;
+  onAway: () => void;
 }): React.JSX.Element {
-  const scale = useRef(new Animated.Value(1)).current;
-  const pan = useRef(new Animated.ValueXY({ x: 0, y: 0 })).current;
-  const now = useRef({ scale: 1, x: 0, y: 0 });
-  const gesture = useRef({ startDistance: 0, startScale: 1, startX: 0, startY: 0, moved: false });
-  const lastTap = useRef(0);
+  const scale = useSharedValue(1);
+  const x = useSharedValue(0);
+  const y = useSharedValue(0);
+  /** Where it stood when the finger or fingers took it. */
+  const held = useSharedValue({ scale: 1, x: 0, y: 0, atX: 0, atY: 0 });
+  const movedAt = useSharedValue(0);
+  /** Whether it is this picture that is being pulled away, so the ones beside it stay. */
+  const pulling = useSharedValue(false);
+  const tick = useSteady(() => haptic('select'));
 
-  // The picture's size decides how far it may be moved.
-  const clampPan = useCallback(
-    (x: number, y: number, s: number) => {
-      const maxX = ((s - 1) * width) / 2;
-      const maxY = ((s - 1) * height) / 2;
-      return { x: Math.max(-maxX, Math.min(maxX, x)), y: Math.max(-maxY, Math.min(maxY, y)) };
-    },
-    [width, height],
-  );
+  const gesture = useMemo(() => {
+    const rest = (to: number, toX: number, toY: number): void => {
+      'worklet';
+      const whole = to < NEARLY_WHOLE;
+      const s = whole ? 1 : Math.min(MAX_SCALE, to);
+      scale.set(settle(s, 0, 'arrive'));
+      x.set(settle(within(whole ? 0 : toX, room(s, width)), 0, 'arrive'));
+      y.set(settle(within(whole ? 0 : toY, room(s, height)), 0, 'arrive'));
+      scheduleOnRN(onZoom, !whole);
+    };
 
-  const settle = useCallback(
-    (s: number, x: number, y: number) => {
-      const next = s < 1.05 ? { s: 1, x: 0, y: 0 } : { s, ...clampPan(x, y, s) };
-      now.current = { scale: next.s, x: next.x, y: next.y };
-      onZoom(next.s > 1);
-      if (reduced) {
-        scale.setValue(next.s);
-        pan.setValue({ x: next.x, y: next.y });
-        return;
-      }
-      Animated.parallel([
-        Animated.spring(scale, { toValue: next.s, useNativeDriver: true, friction: 8 }),
-        Animated.spring(pan, { toValue: { x: next.x, y: next.y }, useNativeDriver: true, friction: 8 }),
-      ]).start();
-    },
-    [clampPan, onZoom, reduced, scale, pan],
-  );
+    const pinch = Gesture.Pinch()
+      .onStart((e) => {
+        cancelAnimation(x);
+        cancelAnimation(y);
+        held.set({ scale: scale.get(), x: x.get(), y: y.get(), atX: e.focalX - width / 2, atY: e.focalY - height / 2 });
+        scheduleOnRN(onZoom, true);
+      })
+      .onUpdate((e) => {
+        const from = held.get();
+        const asked = from.scale * e.scale;
+        const limit = Math.max(1, Math.min(MAX_SCALE, asked));
+        const s = limit + rubberBand(asked - limit, 1);
+        scale.set(s);
+        // The point between the fingers stays between them.
+        x.set(e.focalX - width / 2 - (from.atX - from.x) * (s / from.scale));
+        y.set(e.focalY - height / 2 - (from.atY - from.y) * (s / from.scale));
+      })
+      .onEnd(() => rest(scale.get(), x.get(), y.get()));
 
-  const responder = useMemo(
-    () =>
-      PanResponder.create({
-        onStartShouldSetPanResponder: (e) => e.nativeEvent.touches.length === 2,
-        onMoveShouldSetPanResponder: (e, g) => e.nativeEvent.touches.length === 2 || (now.current.scale > 1 && Math.hypot(g.dx, g.dy) > 2),
-        onPanResponderGrant: (e) => {
-          gesture.current = { startDistance: distance(e), startScale: now.current.scale, startX: now.current.x, startY: now.current.y, moved: false };
-        },
-        onPanResponderMove: (e, g) => {
-          const g0 = gesture.current;
-          g0.moved = true;
-          if (e.nativeEvent.touches.length === 2) {
-            const d = distance(e);
-            if (g0.startDistance === 0) g0.startDistance = d;
-            const s = Math.max(1, Math.min(MAX_SCALE, (g0.startScale * d) / (g0.startDistance || d)));
-            now.current.scale = s;
-            scale.setValue(s);
-          } else if (now.current.scale > 1) {
-            const p = clampPan(g0.startX + g.dx, g0.startY + g.dy, now.current.scale);
-            now.current.x = p.x;
-            now.current.y = p.y;
-            pan.setValue(p);
-          }
-        },
-        onPanResponderRelease: () => settle(now.current.scale, now.current.x, now.current.y),
-        onPanResponderTerminate: () => settle(now.current.scale, now.current.x, now.current.y),
-        // a pinch keeps hold of the picture rather than giving it to the pages
-        onPanResponderTerminationRequest: () => false,
-      }),
-    [clampPan, settle, scale, pan],
-  );
+    const move = Gesture.Pan()
+      .enabled(zoomed)
+      .maxPointers(1)
+      .minDistance(MOVE_SLOP)
+      .onStart((e) => {
+        cancelAnimation(x);
+        cancelAnimation(y);
+        held.set({ scale: scale.get(), x: x.get(), y: y.get(), atX: e.translationX, atY: e.translationY });
+      })
+      .onUpdate((e) => {
+        const from = held.get();
+        x.set(within(from.x + e.translationX - from.atX, room(scale.get(), width)));
+        y.set(within(from.y + e.translationY - from.atY, room(scale.get(), height)));
+        movedAt.set(Date.now());
+      })
+      .onEnd((e) => {
+        const sideways = room(scale.get(), width);
+        const upright = room(scale.get(), height);
+        x.set(withDecay({ velocity: letGo(e.velocityX, movedAt.get()), clamp: [-sideways, sideways] }));
+        y.set(withDecay({ velocity: letGo(e.velocityY, movedAt.get()), clamp: [-upright, upright] }));
+      });
 
-  const tap = () => {
-    const at = Date.now();
-    if (at - lastTap.current < DOUBLE_TAP_MS) {
-      lastTap.current = 0;
-      if (now.current.scale > 1) settle(1, 0, 0);
-      else settle(TAP_SCALE, 0, 0);
-      haptic('select');
-    } else {
-      lastTap.current = at;
-    }
-  };
+    const away = Gesture.Pan()
+      .enabled(!zoomed)
+      .maxPointers(1)
+      .activeOffsetY(DRAG_SLOP)
+      .failOffsetY(-DRAG_SLOP)
+      .failOffsetX([-DRAG_SLOP, DRAG_SLOP])
+      .onStart((e) => {
+        pulling.set(true);
+        held.set({ scale: 1, x: 0, y: 0, atX: e.translationX, atY: e.translationY });
+      })
+      .onUpdate((e) => {
+        x.set(e.translationX - held.get().atX);
+        pull.set(Math.max(0, e.translationY - held.get().atY));
+        movedAt.set(Date.now());
+      })
+      .onEnd((e, done) => {
+        const speed = letGo(e.velocityY, movedAt.get());
+        if (done && shouldDismiss(pull.get(), speed, height)) {
+          pull.set(glide(height, duration.base, (finished) => finished && scheduleOnRN(onAway)));
+          return;
+        }
+        x.set(settle(0, letGo(e.velocityX, movedAt.get())));
+        pull.set(land(0, speed, 'release', (finished) => finished && pulling.set(false)));
+      });
+
+    const twice = Gesture.Tap()
+      .numberOfTaps(2)
+      .onEnd((e, done) => {
+        if (!done) return;
+        const by = 1 - TAP_SCALE;
+        if (scale.get() > 1) rest(1, 0, 0);
+        else rest(TAP_SCALE, (e.x - width / 2) * by, (e.y - height / 2) * by);
+        scheduleOnRN(tick);
+      });
+
+    return Gesture.Race(Gesture.Simultaneous(pinch, move), away, twice);
+  }, [zoomed, width, height, scale, x, y, held, movedAt, pull, pulling, onZoom, onAway, tick]);
+
+  const placed = useAnimatedStyle(() => {
+    const down = pulling.get() ? pull.get() : 0;
+    const smaller = interpolate(down, [0, height], [1, 0.7], Extrapolation.CLAMP);
+    return { transform: [{ translateX: x.get() }, { translateY: y.get() + down }, { scale: scale.get() * smaller }] };
+  });
 
   return (
-    <View style={styles.fill} {...responder.panHandlers}>
-      {/* A tap here may be the first of a double tap, so only the zoom it makes is felt. */}
-      <Pressable onPress={tap} haptic={false} style={styles.fill} accessibilityRole="image" accessibilityLabel={label}>
-        <Animated.View style={[styles.fill, { transform: [{ translateX: pan.x }, { translateY: pan.y }, { scale }] }]}>
-          <Image source={{ uri }} style={styles.fill} resizeMode="contain" accessibilityIgnoresInvertColors />
+    <GestureDetector gesture={gesture}>
+      <View style={styles.fill} accessible accessibilityRole="image" accessibilityLabel={label}>
+        <Animated.View style={[styles.fill, placed]}>
+          <Picture uri={uri} fade style={styles.fill} fit="contain" />
           <PictureStickerLayer stickers={stickers} uri={uri} aspect={aspect} fit="contain" box={{ width, height }} />
         </Animated.View>
-      </Pressable>
-    </View>
+      </View>
+    </GestureDetector>
   );
 }
 
@@ -295,7 +340,8 @@ const ON_DARK_SOFT = 'rgba(255,255,255,0.72)';
 const UNDER = 'rgba(0,0,0,0.55)';
 
 const styles = StyleSheet.create({
-  backdrop: { flex: 1, backgroundColor: '#000000' },
+  page: { flex: 1 },
+  black: { backgroundColor: '#000000' },
   fill: { width: '100%', height: '100%' },
   top: {
     position: 'absolute',

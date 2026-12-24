@@ -136,7 +136,7 @@ describe('ChatScreen', () => {
     });
     renderWithProviders(<ChatScreen userId="u2" username="rojda" openGift="g1" onExit={() => undefined} />);
     // From the banner: the unwrap starts as soon as the thread is here.
-    expect(await screen.findByText('Gift from rojda')).toBeTruthy();
+    expect(await screen.findByRole('heading', { name: 'Gift from rojda' })).toBeTruthy();
     // Test animations end as they start, so the moment has played and the gift shows with its buttons (skipping
     // part-way is tested in gifts/gifts.test.tsx).
     fireEvent.click(await screen.findByRole('button', { name: 'Close' }));

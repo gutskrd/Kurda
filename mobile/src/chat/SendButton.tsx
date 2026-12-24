@@ -6,6 +6,7 @@ import { MIN_TOUCH_TARGET } from '../a11y/a11y';
 import { useI18n } from '../i18n/I18nContext';
 import { useDirection } from '../reports/direction';
 import { Icon } from '../theme/Icon';
+import { BAR_FIELD } from '../theme/KeyboardFollow';
 import { useTheme } from '../theme/ThemeProvider';
 import { radii, spacing, typography } from '../theme/tokens';
 import { pressedDim } from '../theme/motion';
@@ -50,6 +51,7 @@ export function MessageField({
         // A browser draws an empty multi-line field two lines tall; a phone draws one, and is left to it.
         {...(Platform.OS === 'web' ? { rows: 1 } : null)}
         accessibilityLabel={t('chat.messagePlaceholder')}
+        nativeID={BAR_FIELD}
       />
       <SendButton ready={value.trim().length > 0} onPress={onSend} />
     </View>

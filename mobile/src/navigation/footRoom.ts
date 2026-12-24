@@ -1,6 +1,7 @@
 import { useCallback, useState, useSyncExternalStore } from 'react';
 import type { LayoutChangeEvent } from 'react-native';
 import { useFocusEffect } from '@react-navigation/native';
+import { useKeyboardShown } from './tabBarLayout';
 
 /**
  * Room the screen in front takes at its own foot: a tab's button over the tab bar (Learn's way back to the lesson), or a
@@ -48,9 +49,13 @@ export function useFootRoomTaken(): number {
   return useSyncExternalStore(subscribe, snapshot, snapshot);
 }
 
-/** For a bar at a pushed screen's foot (a typing bar, a lesson's Check): give its `onLayout`, and its height is held as the screen's room. */
-export function useFootBar(): (e: LayoutChangeEvent) => void {
+/**
+ * For a bar at a pushed screen's foot (a typing bar, a lesson's Check): give its `onLayout`, and its height is held as the
+ * screen's room, less what of it is `behind` the keyboard while that is up (`useBarRoom`).
+ */
+export function useFootBar(behind = 0): (e: LayoutChangeEvent) => void {
   const [height, setHeight] = useState(0);
-  useFootRoom(height);
+  const keyboard = useKeyboardShown();
+  useFootRoom(height - (keyboard ? behind : 0));
   return useCallback((e: LayoutChangeEvent) => setHeight(Math.round(e.nativeEvent.layout.height)), []);
 }

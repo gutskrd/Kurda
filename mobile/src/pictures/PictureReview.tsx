@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { Image, Linking, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
+import { Linking, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
+import { Picture } from '../theme/Picture';
 import { Text, TextInput } from '../theme/Text';
 import { HELPLINE_URL, PICTURE_REVIEW_NOTE_MAX, type PendingPicture, type PictureRejection } from '@kurda/shared';
 import { useAuth } from '../auth/AuthContext';
@@ -178,14 +179,13 @@ export function PendingPhoto({ pending, body, testID }: { pending: PendingPictur
   return (
     <View style={[styles.pending, { flexDirection: dir.row, backgroundColor: colors.controlTrack }]} testID={testID}>
       {broken || !pending ? null : (
-        <Image
-          source={{ uri: pending.url }}
+        <Picture
+          uri={pending.url}
           onError={() => setBroken(true)}
           style={[styles.pendingPhoto, { backgroundColor: colors.separator }]}
           accessible
           accessibilityRole="image"
           accessibilityLabel={t('picture.held.chip')}
-          accessibilityIgnoresInvertColors
         />
       )}
       <View style={styles.flex}>

@@ -1,7 +1,10 @@
 import { useEffect, useMemo, useRef, useState, type Dispatch, type SetStateAction } from 'react';
-import { Animated, Dimensions, Keyboard, PanResponder, Pressable, StyleSheet, View, type GestureResponderEvent, type NativeTouchEvent } from 'react-native';
+import { Animated, Dimensions, Keyboard, Pressable, StyleSheet, View } from 'react-native';
+import { GestureDetector } from 'react-native-gesture-handler';
+import Moving from 'react-native-reanimated';
 import { ArabicScript, Text, TextInput } from '../theme/Text';
 import {
+  DECOR_STROKES_MAX,
   DRAW_TOOLS,
   INKS,
   NOTES_MAX,
@@ -34,6 +37,8 @@ import { Icon } from '../theme/Icon';
 import { radii, spacing, typography } from '../theme/tokens';
 import { timing } from '../theme/animate';
 import { duration } from '../theme/motion';
+import type { Limits } from '../theme/holding';
+import { useHeld, useHolding, type Holding } from '../theme/useHolding';
 import { MIN_TOUCH_TARGET } from '../a11y/a11y';
 import { useReducedMotion } from '../a11y/useReducedMotion';
 import { useCourseDialect } from '../learn/courseDialect';
@@ -42,7 +47,6 @@ import {
   DRAWING_DEEPEST,
   EMPTY_DRAWING,
   PEN_SIZES,
-  PenLine,
   RUB_REACH,
   Rub,
   WRITING_FOOT,
@@ -64,6 +68,7 @@ import {
   type PenSize,
 } from './paperKit';
 import {
+  LiveLines,
   NoteMark,
   PAINT_NAME,
   PaperPicture,
@@ -73,6 +78,7 @@ import {
   TONE_NAME,
   describePaper,
   inkName,
+  noteReach,
   useSheetColors,
   useSheetWidth,
   writingDirection,
@@ -90,6 +96,7 @@ import { SheetTop } from '../writing/SheetTop';
 import { fontOf, hasArabic, useWritingFaces, withFont } from '../writing/faces';
 import { useTypewriterFeel } from '../writing/typewriterFeel';
 import type { PaperHost } from './usePaperScroll';
+import { usePen } from './usePen';
 import { StickerBoard, StickerTray } from './StickerBoard';
 import { keptStickers, middleInSight, nextStickerKey, placeSticker, type Stuck } from './stickerKit';
 
@@ -153,12 +160,6 @@ const LETTER_WORDS: DeskWords = {
 
 /** How far a screen reader's move action takes a note, in page units: a line down, or a little along it. */
 const NUDGE = { x: 60, y: PAPER_RULE } as const;
-/** How far a finger may move and still count as resting, in points. */
-const STILL = 2;
-
-type Touch = Pick<NativeTouchEvent, 'identifier' | 'pageX' | 'pageY'>;
-/** A touch's id as a string, whichever type the platform reports. */
-const nameOf = (touch: Pick<Touch, 'identifier'>): string => String(touch.identifier ?? 0);
 
 /** What a finger on the paper holds: a drawing tool, or the eraser. */
 type PenTool = DrawTool | 'eraser';
@@ -175,32 +176,6 @@ const PEN_NAME: Readonly<Record<DrawTool, TranslationKey>> = {
 
 /** No lines under the eraser. */
 const NONE_RUBBED: ReadonlySet<number> = new Set();
-
-/**
- * The finger on the paper: its line or its pass of the eraser, the sheet's screen offset, and the touches seen, to tell
- * a resting hand from two fingers.
- */
-interface Hand {
-  line: PenLine | null;
-  rub: Rub | null;
-  id: string;
-  ox: number;
-  oy: number;
-  /** Two fingers are moving the page, so this touch draws nothing. */
-  page: boolean;
-  /** The fingers' midpoint the last time the page moved. */
-  y: number;
-  seen: Map<string, { x: number; y: number }>;
-}
-
-/** The next frame, falling back to a timer where there is none (tests). */
-const nextFrame = (run: () => void): unknown => (typeof requestAnimationFrame === 'function' ? requestAnimationFrame(run) : setTimeout(run, 16));
-const dropFrame = (frame: unknown): void => {
-  if (typeof cancelAnimationFrame === 'function') cancelAnimationFrame(frame as number);
-  else clearTimeout(frame as ReturnType<typeof setTimeout>);
-};
-
-const between = (touches: readonly Touch[]): number => touches.reduce((s, t) => s + t.pageY, 0) / Math.max(1, touches.length);
 
 /** Whether two lists hold the same lines in the same places, so an eraser's pass still lines up with the drawing. */
 const sameLines = (a: readonly PaperStroke[], b: readonly PaperStroke[]): boolean => a.length === b.length && a.every((s, i) => s === b[i]);
@@ -384,24 +359,6 @@ export function PaperDesk({
 
   // ── drawing
 
-  const hand = useRef<Hand | null>(null);
-  const [, setFrame] = useState(0);
-  const frame = useRef<unknown>(null);
-  // A moving finger is drawn once a frame, however often the phone reports it.
-  const redraw = (): void => {
-    if (frame.current !== null) return;
-    frame.current = nextFrame(() => {
-      frame.current = null;
-      setFrame((f) => f + 1);
-    });
-  };
-  useEffect(
-    () => () => {
-      if (frame.current !== null) dropFrame(frame.current);
-    },
-    [],
-  );
-
   // Lines under the eraser, shown faint while it is on them and faded out as it lifts.
   const [rubbed, setRubbed] = useState<ReadonlySet<number>>(NONE_RUBBED);
   const fade = useRef(new Animated.Value(RUBBED)).current;
@@ -422,128 +379,46 @@ export function PaperDesk({
     return g.strokes.filter((_, i) => !g.touched.has(i));
   };
 
-  // The responder is created once; this keeps what it reads current.
-  const now = useRef({ drawingOn, pen, scale, length, decor, host, finishRub });
-  now.current = { drawingOn, pen, scale, length, decor, host, finishRub };
-  const lift = useRef<() => void>(() => undefined);
-  lift.current = () => {
-    const h = hand.current;
-    hand.current = null;
-    if (h?.line && !h.page) {
-      const stroke = h.line.done();
-      setDrawing((d) => addStroke(d, stroke));
-    }
-    if (h?.rub && !h.page && h.rub.touched.size > 0) {
-      going.current = { touched: new Set(h.rub.touched), strokes: h.rub.strokes };
-      if (reduce) finishRub();
-      else
-        timing(fade, 0, duration.base).start(({ finished }) => {
-          if (finished) finishRub();
-        });
-    } else if (h?.rub) {
-      setRubbed(NONE_RUBBED);
-    }
-    redraw();
-  };
+  /** The eraser's pass under way. */
+  const rub = useRef<Rub | null>(null);
+  const showRubbed = (): void => setRubbed(rub.current?.touched.size ? new Set(rub.current.touched) : NONE_RUBBED);
 
-  /** A pass of the eraser over `strokes` from where a finger is, in page units. */
-  const rubFrom = (strokes: readonly PaperStroke[], x: number, y: number): Rub => {
-    const rub = new Rub(strokes, RUB_REACH[now.current.pen.size], x, y);
-    setRubbed(rub.touched.size > 0 ? new Set(rub.touched) : NONE_RUBBED);
-    return rub;
-  };
-
-  const responder = useRef(
-    PanResponder.create({
-      onStartShouldSetPanResponder: () => now.current.drawingOn,
-      onMoveShouldSetPanResponder: () => now.current.drawingOn,
-      onPanResponderTerminationRequest: () => false,
-      onShouldBlockNativeResponder: () => true,
-      onPanResponderGrant: (e: GestureResponderEvent) => {
-        const n = now.current;
-        const ev = e.nativeEvent;
-        const s = n.scale || 1;
-        // A pass still fading out is done with before the next begins.
-        const strokes = n.finishRub();
-        const tool = n.pen.tool;
-        const left = pointsLeft(n.decor);
-        const line =
-          tool !== 'eraser' && left >= 2 ? new PenLine(tool, n.pen.paint, widthFor(tool, n.pen.size), ev.locationX / s, ev.locationY / s, n.length, left) : null;
-        const rub = tool === 'eraser' ? rubFrom(strokes, ev.locationX / s, ev.locationY / s) : null;
-        const seen = new Map<string, { x: number; y: number }>();
-        for (const touch of (ev.touches ?? []) as Touch[]) seen.set(nameOf(touch), { x: touch.pageX, y: touch.pageY });
-        // The sheet's screen offset, from where the finger landed; every later point is measured from it.
-        hand.current = { line, rub, id: nameOf(ev), ox: ev.pageX - ev.locationX, oy: ev.pageY - ev.locationY, page: false, y: 0, seen };
-        redraw();
+  const line = { tool: pen.tool === 'eraser' ? DRAW_TOOLS[0] : pen.tool, color: pen.paint, width: pen.tool === 'eraser' ? 0 : widthFor(pen.tool, pen.size) };
+  const left = useMemo(() => pointsLeft(decor), [decor]);
+  const hand = usePen(
+    drawingOn ? { pen: pen.tool === 'eraser' ? null : line, scale, length, room: left, strokes: DECOR_STROKES_MAX - drawing.strokes.length } : null,
+    {
+      onStroke: (stroke) => {
+        // A pass still fading out is taken out first, as its places are those of the drawing it was made on.
+        finishRub();
+        setDrawing((d) => addStroke(d, stroke));
       },
-      onPanResponderMove: (e: GestureResponderEvent) => {
-        const h = hand.current;
-        if (!h) return;
-        const n = now.current;
-        const s = n.scale || 1;
-        const reported = (e.nativeEvent.touches ?? []) as Touch[];
-        const touches = reported.length > 0 ? reported : [e.nativeEvent as Touch];
-        const remember = (): void => {
-          for (const touch of touches) h.seen.set(nameOf(touch), { x: touch.pageX, y: touch.pageY });
-        };
-        if (h.page) {
-          if (touches.length >= 2) {
-            const y = between(touches);
-            n.host?.by(h.y - y);
-            h.y = y;
-          }
-          return;
-        }
-        if (touches.length >= 2 && !h.line?.moved && !h.rub?.moved) {
-          // Two touches before anything is drawn: two fingers scrolling, or a resting hand and the drawing finger.
-          const moved = (touch: Touch): boolean => {
-            const was = h.seen.get(nameOf(touch));
-            return was !== undefined && Math.hypot(touch.pageX - was.x, touch.pageY - was.y) > STILL;
-          };
-          const own = touches.find((touch) => nameOf(touch) === h.id);
-          const other = touches.find((touch) => nameOf(touch) !== h.id && moved(touch));
-          if (other && own && moved(own)) {
-            h.page = true;
-            h.line = null;
-            if (h.rub) {
-              h.rub = null;
-              setRubbed(NONE_RUBBED);
-            }
-            h.y = between(touches);
-            remember();
-            redraw();
-            return;
-          }
-          if (other && h.line) {
-            // The first touch was a resting hand, so the pen is the finger that moves.
-            h.id = nameOf(other);
-            h.line = new PenLine(h.line.tool, h.line.color, h.line.width, (other.pageX - h.ox) / s, (other.pageY - h.oy) / s, n.length, pointsLeft(n.decor));
-            remember();
-            redraw();
-            return;
-          }
-          if (other && h.rub) {
-            // As with the pen: the eraser is the finger that moves, and what the resting hand lay on is left alone.
-            h.id = nameOf(other);
-            h.rub = rubFrom(h.rub.strokes, (other.pageX - h.ox) / s, (other.pageY - h.oy) / s);
-            remember();
-            return;
-          }
-          // Only the pen's finger moved, beside a resting hand, so it draws on.
-        }
-        // Once a line is under way, other touches are a resting hand and are ignored.
-        const own = touches.find((touch) => nameOf(touch) === h.id);
-        if (own && h.line?.to((own.pageX - h.ox) / s, (own.pageY - h.oy) / s)) redraw();
-        if (own && h.rub?.to((own.pageX - h.ox) / s, (own.pageY - h.oy) / s)) setRubbed(new Set(h.rub.touched));
-        remember();
+      onPage: (dy) => host?.by(dy),
+      onRub: (x, y) => {
+        // Begun again at another finger, it is the same pass; one still fading out is done with first.
+        rub.current = new Rub(rub.current?.strokes ?? finishRub(), RUB_REACH[pen.size], x, y);
+        showRubbed();
       },
-      onPanResponderRelease: () => lift.current(),
-      onPanResponderTerminate: () => lift.current(),
-    }),
-  ).current;
-
-  const inHand = hand.current?.line && !hand.current.page ? hand.current.line : null;
-  const liveLine = inHand ? { tool: inHand.tool, color: inHand.color, width: inHand.width, points: inHand.points } : null;
+      onRubTo: (x, y) => {
+        if (rub.current?.to(x, y)) showRubbed();
+      },
+      onRubOff: () => {
+        rub.current = null;
+        showRubbed();
+      },
+      onRubbed: () => {
+        const pass = rub.current;
+        rub.current = null;
+        if (!pass || pass.touched.size === 0) return;
+        going.current = { touched: new Set(pass.touched), strokes: pass.strokes };
+        if (reduce) finishRub();
+        else
+          timing(fade, 0, duration.base).start(({ finished }) => {
+            if (finished) finishRub();
+          });
+      },
+    },
+  );
 
   // ── notes
 
@@ -583,6 +458,21 @@ export function PaperDesk({
     setNotesFull(false);
   };
 
+  // A finger moves a note anywhere on the sheet, and neither sizes nor turns it.
+  const deep = Math.min(length, DRAWING_DEEPEST);
+  const noteLimits = useMemo<Limits>(() => ({ x: [0, PAPER_W], y: [0, deep], size: [1, 1], turn: [0, 0] }), [deep]);
+  const noteHolding = useHolding(
+    { scale: scale || 1 },
+    {
+      onTake: (key) => {
+        host?.lock(true);
+        pickNote(key);
+      },
+      onLetGo: () => host?.lock(false),
+      onPut: (key, { x, y }) => changeNote(key, (n) => moveNote(n, x, y, length)),
+    },
+  );
+
   /** A tap on the paper with the Text tool: adds a note there, or puts down the one being edited. */
   const tapPaper = (x: number, y: number): void => {
     if (chosen !== null) {
@@ -597,7 +487,7 @@ export function PaperDesk({
   // ── stickers
 
   // A sticker lies anywhere a note may, on the sheet as long as it is now.
-  const stickerArea = { width: PAPER_W, height: Math.min(length, DRAWING_DEEPEST) };
+  const stickerArea = { width: PAPER_W, height: deep };
   /** Slaps a sticker on the middle of the part of the sheet in sight. */
   const addSticker = (kind: StickerKind): void => {
     if (stuck.length >= STICKERS_MAX) return;
@@ -863,7 +753,8 @@ export function PaperDesk({
           testID={id('sheet')}
         >
           <PaperPicture paper={paper} length={length} width={width} />
-          <StrokeLines strokes={drawing.strokes} live={liveLine} tone={paper.tone} length={length} width={width} rubbed={rubbed} fade={fade} />
+          <StrokeLines strokes={drawing.strokes} tone={paper.tone} length={length} width={width} rubbed={rubbed} fade={fade} />
+          {drawingOn && pen.tool !== 'eraser' ? <LiveLines lines={hand.lines} first={hand.first} pen={line} tone={paper.tone} length={length} width={width} /> : null}
 
           {/* The writing, on the rules, in the paper's ink and the face chosen; set at the sheet's measure in every language. */}
           <ArabicScript.Provider value={false}>
@@ -959,20 +850,28 @@ export function PaperDesk({
             <Pressable accessible={false} importantForAccessibility="no" onPress={() => choose('write')} style={StyleSheet.absoluteFill} testID={id('paper-tap')} />
           ) : null}
 
-          {placed.map((p) => (
-            <NoteOnSheet
-              key={p.key}
-              note={p.note}
-              scale={scale}
-              tone={paper.tone}
-              active={tool === 'text'}
-              selected={tool === 'text' && chosen === p.key}
-              host={host}
-              onPick={() => pickNote(p.key)}
-              onMove={(x, y) => changeNote(p.key, (n) => moveNote(n, x, y, length))}
-              testID={id(`note-${p.key}`)}
-            />
-          ))}
+          <View pointerEvents={tool === 'text' ? 'box-none' : 'none'} style={StyleSheet.absoluteFill}>
+            <GestureDetector gesture={noteHolding.fingers}>
+              <Moving.View style={StyleSheet.absoluteFill} animatedProps={noteHolding.net}>
+                {placed.map((p) => (
+                  <NoteOnSheet
+                    key={p.key}
+                    id={p.key}
+                    note={p.note}
+                    scale={scale}
+                    tone={paper.tone}
+                    limits={noteLimits}
+                    holding={noteHolding}
+                    active={tool === 'text'}
+                    selected={tool === 'text' && chosen === p.key}
+                    onPick={() => pickNote(p.key)}
+                    onMove={(x, y) => changeNote(p.key, (n) => moveNote(n, x, y, length))}
+                    testID={id(`note-${p.key}`)}
+                  />
+                ))}
+              </Moving.View>
+            </GestureDetector>
+          </View>
 
           <StickerBoard
             stuck={stuck}
@@ -991,7 +890,9 @@ export function PaperDesk({
           ) : null}
 
           {drawingOn ? (
-            <View {...responder.panHandlers} accessible accessibilityRole="image" accessibilityLabel={sheetLabel} style={StyleSheet.absoluteFill} testID={id('canvas')} />
+            <GestureDetector gesture={hand.gesture}>
+              <View accessible accessibilityRole="image" accessibilityLabel={sheetLabel} style={StyleSheet.absoluteFill} testID={id('canvas')} />
+            </GestureDetector>
           ) : null}
         </View>
         <SheetTop width={width} edge={sheet.edge} />
@@ -1011,49 +912,33 @@ const LETTER_A: Readonly<Record<PaperNote['size'], number>> = { s: 13, m: 17, l:
  * still; screen readers select and move it with actions instead, a step at a time.
  */
 function NoteOnSheet({
+  id,
   note,
   scale,
   tone,
+  limits,
+  holding,
   active,
   selected,
-  host,
   onPick,
   onMove,
   testID,
 }: {
+  id: number;
   note: PaperNote;
   scale: number;
   tone: PaperTone;
+  limits: Limits;
+  holding: Holding;
   active: boolean;
   selected: boolean;
-  host?: PaperHost;
   onPick: () => void;
   onMove: (x: number, y: number) => void;
   testID?: string;
 }): React.JSX.Element {
   const { t } = useI18n();
-  const now = useRef({ note, scale, active, host, onPick, onMove });
-  now.current = { note, scale, active, host, onPick, onMove };
-  const from = useRef({ x: 0, y: 0 });
-  const responder = useRef(
-    PanResponder.create({
-      onStartShouldSetPanResponder: () => now.current.active,
-      onMoveShouldSetPanResponder: () => now.current.active,
-      onPanResponderTerminationRequest: () => false,
-      onShouldBlockNativeResponder: () => true,
-      onPanResponderGrant: () => {
-        from.current = { x: now.current.note.x, y: now.current.note.y };
-        now.current.host?.lock(true);
-        now.current.onPick();
-      },
-      onPanResponderMove: (_e, g) => {
-        const s = now.current.scale || 1;
-        now.current.onMove(from.current.x + g.dx / s, from.current.y + g.dy / s);
-      },
-      onPanResponderRelease: () => now.current.host?.lock(false),
-      onPanResponderTerminate: () => now.current.host?.lock(false),
-    }),
-  ).current;
+  const reach = useMemo(() => noteReach(note.size, scale), [note.size, scale]);
+  const { thing, touch } = useHeld(holding, { key: id, pose: { x: note.x, y: note.y, size: 1, turn: 0 }, limits, reach });
   const moves = [
     { name: 'up', label: t('letters.paper.move.up'), dx: 0, dy: -NUDGE.y },
     { name: 'down', label: t('letters.paper.move.down'), dx: 0, dy: NUDGE.y },
@@ -1061,26 +946,24 @@ function NoteOnSheet({
     { name: 'right', label: t('letters.paper.move.right'), dx: NUDGE.x, dy: 0 },
   ];
   return (
-    <View pointerEvents={active ? 'box-none' : 'none'} style={StyleSheet.absoluteFill}>
-      <NoteMark
-        note={note}
-        tone={tone}
-        scale={scale}
-        selected={selected}
-        handlers={active ? responder.panHandlers : undefined}
-        label={note.text ? t('letters.paper.noteSaid', { text: note.text }) : t('letters.paper.note')}
-        actions={active ? [{ name: 'activate', label: t('letters.paper.note') }, ...moves.map(({ name, label }) => ({ name, label }))] : undefined}
-        onAction={(name) => {
-          if (name === 'activate') {
-            onPick();
-            return;
-          }
-          const move = moves.find((m) => m.name === name);
-          if (move) onMove(note.x + move.dx, note.y + move.dy);
-        }}
-        testID={testID}
-      />
-    </View>
+    <NoteMark
+      note={note}
+      tone={tone}
+      scale={scale}
+      selected={selected}
+      held={{ thing, touch, reach }}
+      label={note.text ? t('letters.paper.noteSaid', { text: note.text }) : t('letters.paper.note')}
+      actions={active ? [{ name: 'activate', label: t('letters.paper.note') }, ...moves.map(({ name, label }) => ({ name, label }))] : undefined}
+      onAction={(name) => {
+        if (name === 'activate') {
+          onPick();
+          return;
+        }
+        const move = moves.find((m) => m.name === name);
+        if (move) onMove(note.x + move.dx, note.y + move.dy);
+      }}
+      testID={testID}
+    />
   );
 }
 

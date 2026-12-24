@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { Animated, Easing, Image, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
+import { Animated, Easing, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 import { SvgXml } from 'react-native-svg';
 import {
   SEASON_FRAME_INNER,
@@ -26,6 +26,7 @@ import { useScreenAwake } from '../a11y/useMotionAlive';
 import { useReducedMotion } from '../a11y/useReducedMotion';
 import { assetUrl } from '../api/env';
 import { useArtOverride } from '../art/overrides';
+import { Picture as OnlinePicture } from '../theme/Picture';
 import { useTheme } from '../theme/ThemeProvider';
 
 /**
@@ -117,7 +118,7 @@ function Picture({
   return (
     <View accessible accessibilityRole="image" accessibilityLabel={label} style={[{ width: size, height: size }, style]}>
       <View {...HIDDEN} pointerEvents="none" style={locked ? LOCKED_PICTURE : null}>
-        <Image source={{ uri }} style={{ width: size, height: size }} resizeMode="contain" onError={onError} accessibilityIgnoresInvertColors />
+        <OnlinePicture uri={uri} style={{ width: size, height: size }} fit="contain" onError={onError} />
       </View>
     </View>
   );
@@ -337,7 +338,7 @@ export function PictureFramed({
       <View style={{ width: inner, height: inner }}>{children}</View>
       {uri && uri !== broken ? (
         <View {...HIDDEN} pointerEvents="none" style={StyleSheet.absoluteFill}>
-          <Image source={{ uri }} style={{ width: size, height: size }} resizeMode="contain" onError={() => setBroken(uri)} accessibilityIgnoresInvertColors />
+          <OnlinePicture uri={uri} style={{ width: size, height: size }} fit="contain" onError={() => setBroken(uri)} />
         </View>
       ) : null}
     </View>

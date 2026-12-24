@@ -1,7 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
-  KeyboardAvoidingView,
-  Platform,
   ScrollView,
   StyleSheet,
   View,
@@ -24,6 +22,7 @@ import { playSound } from '../feedback/sounds';
 import { describeError } from '../api/errors';
 import { MIN_TOUCH_TARGET } from '../a11y/a11y';
 import { useReducedMotion } from '../a11y/useReducedMotion';
+import { KeyboardFollow } from '../theme/KeyboardFollow';
 import { ClayButton, GlassCard, GlassRow, GradientBackground, Segmented } from '../theme/glass';
 import { GameArt } from '../games/GameArt';
 import { PersonalBest } from '../games/PersonalBest';
@@ -285,7 +284,7 @@ export function RaceScreen({ onExit }: { onExit: () => void }): React.JSX.Elemen
 
   return (
     <GradientBackground>
-      <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
+      <KeyboardFollow>
         <ScreenHeader
           title={t('games.race.name')}
           onBack={onExit}
@@ -469,7 +468,7 @@ export function RaceScreen({ onExit }: { onExit: () => void }): React.JSX.Elemen
             ) : null}
           </View>
         )}
-      </KeyboardAvoidingView>
+      </KeyboardFollow>
 
       <KeyboardSettingsSheet
         visible={settingsOpen}

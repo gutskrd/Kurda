@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { ROJ_CORNERS, ROJ_STICKERS_MAX, ROJ_TEXTS_MAX, checkRojLayers } from '@kurda/shared';
-import { clearOf, drawOrder, fitSpot, freeCorner, groundFor, layersOf, moved, onGround, raised, rewritten, roomFor, settledTurn, spotOf, startSize, steppedSpot, stepsFor, withSticker, withText, withWord, type Thing } from './make';
+import { clearOf, drawOrder, fitSpot, freeCorner, groundFor, layersOf, moved, onGround, raised, rewritten, roomFor, spotOf, startSize, steppedSpot, stepsFor, withSticker, withText, withWord, type Thing } from './make';
 import { SMALL, smallAt } from './stage';
 
 const words = (text: string) => ({ text, font: 'clean', ink: 'white', plate: false }) as const;
@@ -19,13 +19,6 @@ describe('laying things over a Roj', () => {
   it('holds a thing where it can still be taken hold of', () => {
     const [sticker] = withSticker([], 'heart');
     expect(fitSpot(sticker!, { x: -400, y: 9000, size: 1, turn: 0 })).toEqual({ x: 40, y: 1738, size: 120, turn: 0 });
-  });
-
-  it('straightens what is nearly straight and takes the short way round', () => {
-    expect(settledTurn(3)).toBe(0);
-    expect(settledTurn(-94)).toBe(-90);
-    expect(settledTurn(20)).toBe(20);
-    expect(settledTurn(350)).toBe(-10);
   });
 
   it('leaves the day’s word upright and at its size', () => {

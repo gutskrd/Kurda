@@ -8,3 +8,7 @@
 # A device storage name, not a secret: the constant once named ROAD_KEY held where
 # the chosen road dialect is kept on the phone.
 714458985c86fd3ab57b3df57ee7d2e93c3c633f:mobile/src/learn/courseDialect.ts:generic-api-key:15
+#
+# A device storage name as well: the constant once named PLAIN_KEY held where the
+# reactions sent without a face are remembered on the phone.
+32c7ed82b67c268b490be93c93e0eacabe183c9e:mobile/src/roj/faces.ts:generic-api-key:28

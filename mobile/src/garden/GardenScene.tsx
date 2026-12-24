@@ -1,5 +1,8 @@
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { Animated, Easing, Image, PanResponder, StyleSheet, View, type GestureResponderEvent, type ImageSourcePropType, type PanResponderGestureState } from 'react-native';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { Animated, Easing, Image, StyleSheet, View, type ImageSourcePropType } from 'react-native';
+import { Gesture, GestureDetector } from 'react-native-gesture-handler';
+import Moving, { cancelAnimation, Easing as Ease, useAnimatedStyle, useSharedValue, withSequence, withSpring, withTiming, type SharedValue } from 'react-native-reanimated';
+import { scheduleOnRN } from 'react-native-worklets';
 import Svg, { Circle, Defs, Ellipse, Polygon, RadialGradient, Stop } from 'react-native-svg';
 import {
   GARDEN_PICTURES,
@@ -19,20 +22,18 @@ import {
   hillPicture,
   isOpen,
   layOutGarden,
-  paintedAt,
+  paintedUnder,
   pictureBox,
   gardenPlacesLaid,
-  placeAt,
+  placeUnder,
   squareAt,
   squareCorners,
   squareMiddle,
-  standingAt,
-  standsOn,
   thingAt,
   visitorPictureOf,
   type GardenBox,
   type GardenPlaced,
-  type GardenKey,
+  type GardenPlaceLaid,
   type GardenLevel,
   type GardenLight,
   type GardenPictureName,
@@ -48,8 +49,11 @@ import { useMotionAlive } from '../a11y/useMotionAlive';
 import { useReducedMotion } from '../a11y/useReducedMotion';
 import { haptic } from '../feedback/haptics';
 import { Icon } from '../theme/Icon';
+import { spring } from '../theme/motion';
 import { Pressable } from '../theme/Pressable';
+import { glide, letGo, settle } from '../theme/settle';
 import { radii } from '../theme/tokens';
+import { useSteady } from '../theme/useSteady';
 import { useGardenStill } from './calm';
 import { GardenCritters } from './GardenCritters';
 import { GardenDrift } from './GardenDrift';
@@ -130,23 +134,31 @@ const BREATH = Easing.bezier(0.42, 0, 0.58, 1);
 /** The gift is drawn in the text's colour, which is pale at night; on the cream disc it stays dark. */
 const SIGN_INK = '#12281e';
 
-/** As on the website (web/src/garden/GardenScene.tsx): a finger holds still this long, within `SLOP`, to lift a thing. */
+/** As on the website (web/src/garden/GardenScene.tsx): a finger holds still this long to lift a thing. */
 const HOLD_MS = 280;
+/** A finger that moves further than this is no tap: it scrolls the page, or draws a path. */
 const SLOP = 8;
-/** How a carried thing rides above the ground: risen a little, a little larger, swinging with its speed. */
+/** However long a finger rests on something it cannot lift, letting go is still a tap. */
+const TAP_MS = 60_000;
+/** How a carried thing rides above the ground: risen a little, a little larger, over a smaller, paler shadow. */
 const LIFT_RISE = 0.12;
 const LIFT_SCALE = 1.08;
-const TILT_PER_SPEED = 9;
+const LIFT_SHADOW = { scale: 0.88, opacity: 0.65 };
+/** Up off the grass with a little overshoot, most of the way in a tenth of a second. */
+const LIFT_SPRING = { stiffness: 600, damping: 29, mass: 1 };
+/** It swings with the finger's speed, in degrees for each point a second, and hangs straight again once that is still. */
+const TILT_PER_SPEED = 0.009;
 const TILT_MOST = 7;
-/** How long a thing glides to its new place, how it lands, and how something new drops in. */
+const TILT_MS = 48;
+/** The share of a spring's energy left when what it moves has come to rest to the eye. */
+const AT_REST = 1e-5;
+/** How long a thing takes to its new place, or down to the ground, how it lands, and how something new drops in. */
 const GLIDE_MS = 240;
 const SETTLE_MS = 300;
 const ARRIVE_MS = 520;
 /** How a planted thing rises out of the ground: from this share of its size, over this long. */
 const SPROUT_FROM = 0.15;
 const SPROUT_MS = 640;
-/** How long a refused thing takes to go home, quicker than a move so the no reads at once. */
-const RETURN_MS = 200;
 /** A refused square's red: in quickly, held a moment, then gone (as garden.css `garden-refused`). */
 const REFUSE_IN_MS = 90;
 const REFUSE_HOLD_MS = 120;
@@ -183,35 +195,75 @@ const ACTIVATE = [{ name: 'activate' as const }];
 /** Laid down and painted over, never touched or read on its own. */
 const UNSEEN = { pointerEvents: 'none' as const, accessibilityElementsHidden: true, importantForAccessibility: 'no-hide-descendants' as const };
 
-/** Where a thing stood when last drawn: the middle of its square, or where it was let go, still in the air. */
-interface Spot {
-  x: number;
-  y: number;
-  tilt?: number;
-  /** let go where it could not stay, so it hurries home */
-  back?: boolean;
-}
-
 /** How one drawn piece of a thing (the thing, its shadow, its ground) gets to where it now stands. */
 interface Mover {
-  /** from `dx`, `dy` points away, `r` times its size, risen and turned when it was let go in the air */
-  glide: (m: { dx: number; dy: number; r: number; rise: number; tilt: number; settle: boolean; quick?: boolean }) => void;
+  /** from `dx`, `dy` points away, `r` times its size */
+  glide: (m: { dx: number; dy: number; r: number; settle: boolean }) => void;
   /** come in new: dropped in from above, or with `up` risen out of the ground */
   arrive: (up?: boolean) => void;
+  /** set down where it stands by a finger */
+  land?: () => void;
 }
 
-/** A thing picked up: what it shows, the square it came from, and where on it the finger holds it. */
-interface Carry {
+/** A thing in a finger's hold: how it stood when it was touched, and the point held, in shares of its picture, which it swings from. */
+interface Grip {
   id: string;
-  picture: GardenPictureName;
-  kind: GardenKey;
-  from: [number, number];
-  /** the finger less the ground under the thing, in scene units */
-  grab: [number, number];
-  /** the point held, in hundredths of the picture, which it swings from */
+  p: GardenPlaced<SceneThing>;
   hold: [number, number];
-  /** how far it rises when lifted, in points */
-  rise: number;
+}
+
+/** One lifted: `held` by the finger, let go and `landing`, then `down`, when what stands there shows again. */
+interface Carry extends Grip {
+  stage: 'held' | 'landing' | 'down';
+}
+
+/**
+ * A thing in the air. The finger moves these on the phone's own thread, and only the carried picture, its shadow and the
+ * square under it wear them, so nothing is drawn again while it moves.
+ */
+interface Flight {
+  id: SharedValue<string | null>;
+  /** the point of the ground it is over, in scene units */
+  x: SharedValue<number>;
+  y: SharedValue<number>;
+  /** how far it is lifted, from 0 on the ground to 1 */
+  up: SharedValue<number>;
+  /** how it swings, in degrees */
+  tilt: SharedValue<number>;
+  /** the open square it is over, numbered row by row, or -1 over none, and whether something else stands there */
+  over: SharedValue<number>;
+  blocked: SharedValue<boolean>;
+}
+
+function useFlight(): Flight {
+  const id = useSharedValue<string | null>(null);
+  const x = useSharedValue(0);
+  const y = useSharedValue(0);
+  const up = useSharedValue(0);
+  const tilt = useSharedValue(0);
+  const over = useSharedValue(-1);
+  const blocked = useSharedValue(false);
+  return useMemo(() => ({ id, x, y, up, tilt, over, blocked }), [id, x, y, up, tilt, over, blocked]);
+}
+
+/** What a finger can meet, laid out plainly for the phone's own thread, where it is worked out what is under it. */
+interface Ground {
+  view: GardenBox;
+  /** points to a scene unit */
+  k: number;
+  level: GardenLevel;
+  reduce: boolean;
+  /** the things, back to front */
+  stood: ReadonlyArray<Pick<GardenPlaced<{ id?: string; u: number; v: number }>, 'thing' | 'picture' | 'box'>>;
+  /** the ids that carry a sign, and the one under the pin */
+  signed: readonly string[];
+  pinned: string | null;
+  places: readonly GardenPlaceLaid[];
+  /** the visitor, when it answers a touch */
+  guest: PlacedGuest | null;
+  /** whether the things answer, and the places */
+  picking: boolean;
+  placing: boolean;
 }
 
 /**
@@ -331,9 +383,12 @@ export function GardenScene({
   const reduce = useReducedMotion();
   const still = useGardenStill();
   const alive = useMotionAlive();
+  const [pressed, setPressed] = useState<Grip | null>(null);
   const [carry, setCarry] = useState<Carry | null>(null);
-  const [over, setOver] = useState<[number, number] | null>(null);
-  const [pressing, setPressing] = useState<string | null>(null);
+  const held = carry?.stage === 'held' ? carry : null;
+  /** The thing whose place stands empty, since it is in the air. */
+  const away = carry && carry.stage !== 'down' ? carry.id : null;
+  const flight = useFlight();
   const [refused, setRefused] = useState<{ u: number; v: number; n: number } | null>(null);
   const refusing = useRef<ReturnType<typeof setTimeout> | null>(null);
   useEffect(
@@ -345,6 +400,7 @@ export function GardenScene({
   const picking = onThing !== undefined && onSquare === undefined && onPaint === undefined;
   // The places answer whenever nothing is being moved or laid.
   const placing = onPlace !== undefined && onSquare === undefined && onPaint === undefined;
+  const greets = onVisitor !== undefined;
 
   const laid = useMemo(() => layOutGarden(things), [things]);
   // A critter keeps off what carries a sign or the marker for the next step, which would hide it once it settled.
@@ -381,12 +437,26 @@ export function GardenScene({
   const guest = useMemo(() => guestOf(visitor ?? null), [visitor]);
   /** Where the visitor comes in the drawing order: before the first thing in front of it. */
   const guestAt = guest ? laid.findIndex((p) => p.thing.u + p.thing.v > guest.u + guest.v || (p.thing.u + p.thing.v === guest.u + guest.v && p.thing.u > guest.u)) : -1;
-  /** Whether something other than `id` stands on a square. */
-  const taken = (u: number, v: number, id: string | null | undefined): boolean => standsOn(things as Array<SceneThing & { id: string }>, u, v, id ?? undefined) !== null;
-  const blocked = carry !== null && over !== null && taken(over[0], over[1], carry.id);
-  const view = gardenCamera(level);
+  const view = useMemo(() => gardenCamera(level), [level]);
   const k = width / view.width;
   const height = view.height * k;
+  const ground = useMemo<Ground>(
+    () => ({
+      view,
+      k,
+      level,
+      reduce,
+      stood: laid.map(({ thing: { id, u, v }, picture, box }) => ({ thing: { id, u, v }, picture, box })),
+      signed: laid.flatMap(({ thing }) => (thing.id && signOf(thing, thirsty) ? [thing.id] : [])),
+      pinned: pointAt ?? null,
+      places,
+      guest: greets ? guest : null,
+      picking,
+      placing,
+    }),
+    [view, k, level, reduce, laid, thirsty, pointAt, places, guest, greets, picking, placing],
+  );
+  const taken = (u: number, v: number, id: string | null | undefined): boolean => standsThere(ground.stood, u, v, id ?? undefined);
   /** A box in scene units as a place in the view, in points. */
   const placed = (box: GardenBox): Placed => ({
     position: 'absolute',
@@ -402,7 +472,8 @@ export function GardenScene({
   }, [level]);
 
   const movers = useRef(new Map<string, Mover>()).current;
-  const spots = useRef<Map<string, Spot> | null>(null);
+  /** The middle of the square each thing stood on when last drawn. */
+  const spots = useRef<Map<string, { x: number; y: number }> | null>(null);
   /** Keeps how each piece moves, by what it is and whose. */
   const keep = (part: string, id: string | undefined) => (m: Mover | null) => {
     if (!id) return;
@@ -412,10 +483,10 @@ export function GardenScene({
 
   // Each time the things are drawn, whatever stands somewhere new glides there from where it was, and lands softly
   // unless it is only stepping aside for something still carried; whatever was not there before drops in, or rises if
-  // it was planted.
+  // it was planted. The one in the air comes down by itself.
   useLayoutEffect(() => {
     const known = spots.current;
-    const now = new Map<string, Spot>();
+    const now = new Map<string, { x: number; y: number }>();
     for (const p of laid) {
       const [x, y] = squareMiddle(p.thing.u, p.thing.v);
       if (p.thing.id) now.set(p.thing.id, { x, y });
@@ -424,86 +495,21 @@ export function GardenScene({
     if (!known || reduce) return;
     for (const p of laid) {
       const id = p.thing.id;
-      if (!id || id === carry?.id) continue;
+      if (!id || id === away) continue;
       const to = now.get(id)!;
       const from = known.get(id);
       if (!from) {
         for (const part of ['thing', 'shadow', 'ground']) movers.get(`${part}:${id}`)?.arrive(sprout?.has(id));
         continue;
       }
-      const air = from.tilt !== undefined;
-      if (from.x === to.x && from.y === to.y && !air) continue;
-      const move = { dx: (from.x - to.x) * k, dy: (from.y - to.y) * k, r: depthScale(from.y) / depthScale(to.y), tilt: 0, rise: 0, settle: false, quick: from.back };
-      const lifted = { tilt: from.tilt ?? 0, rise: air ? LIFT_RISE * p.box.height * k : 0 };
-      movers.get(`thing:${id}`)?.glide({ ...move, ...lifted, r: move.r * (air ? LIFT_SCALE : 1), settle: !carry });
+      if (from.x === to.x && from.y === to.y) continue;
+      const move = { dx: (from.x - to.x) * k, dy: (from.y - to.y) * k, r: depthScale(from.y) / depthScale(to.y), settle: !held };
+      movers.get(`thing:${id}`)?.glide(move);
       movers.get(`shadow:${id}`)?.glide(move);
-      // The ground keeps its size, filling its square, and comes down from the air with its thing.
-      movers.get(`ground:${id}`)?.glide({ ...move, ...lifted, r: air ? LIFT_SCALE : 1 });
+      // The ground keeps its size, filling its square.
+      movers.get(`ground:${id}`)?.glide({ ...move, r: 1 });
     }
-  }, [laid, carry, k, reduce, movers, sprout]);
-
-  // The carried thing, drawn above everything where the finger holds it, over its shadow on the grass.
-  const ghost = useRef({
-    box: { left: new Animated.Value(0), top: new Animated.Value(0), width: new Animated.Value(0), height: new Animated.Value(0) },
-    shadow: { left: new Animated.Value(0), top: new Animated.Value(0), width: new Animated.Value(0), height: new Animated.Value(0) },
-    /** the ground it stands on, within its box, so it rides with it */
-    ground: { left: new Animated.Value(0), top: new Animated.Value(0), width: new Animated.Value(0), height: new Animated.Value(0) },
-    lift: new Animated.Value(0),
-    tilt: new Animated.Value(0),
-  }).current;
-  const finger = useRef({
-    x: 0,
-    y: 0,
-    tilt: 0,
-    start: [0, 0] as [number, number],
-    timer: null as ReturnType<typeof setTimeout> | null,
-    id: null as string | null,
-    lifted: null as Carry | null,
-    over: null as [number, number] | null,
-    /** while laying paths: the square last changed, and whether the finger has been drawn rather than tapped */
-    painted: null as [number, number] | null,
-    painting: false,
-    toldClosed: false,
-  });
-  const latest = useRef({ laid, level, view, k, reduce, picking, placing, fire, onThing, onSquare, onCarry, onDrop, onDropClosed, onRefuse, moving, taken, guest, onVisitor, onPaint, onPainting, onPaintClosed, onPlace, thirsty, pointAt });
-  useLayoutEffect(() => {
-    latest.current = { laid, level, view, k, reduce, picking, placing, fire, onThing, onSquare, onCarry, onDrop, onDropClosed, onRefuse, moving, taken, guest, onVisitor, onPaint, onPainting, onPaintClosed, onPlace, thirsty, pointAt };
-  });
-
-  /**
-   * What a finger at a point of the scene picks: a thing's sign or the pin over the next step, which are drawn over
-   * everything; else a place below the garden where it is painted, in front of the garden; else the visitor where it is
-   * painted in front, else the thing there.
-   */
-  const pickAt = (x: number, y: number): { id: string } | { place: GardenMeadowSpot } | 'visitor' | null => {
-    const { laid: now, guest: g, onVisitor: greets, picking: picks, placing: places, fire: lit, k: scale, thirsty: dry, pointAt: next } = latest.current;
-    if (picks) {
-      const sign = signAt(now, dry, scale, x, y);
-      if (sign) return { id: sign };
-      const pinned = next ? now.find((p) => p.thing.id === next) : undefined;
-      if (pinned && pinAt(pinned, dry, scale, x, y)) return { id: next! };
-    }
-    const place = places ? placeAt(x, y, lit) : null;
-    if (place) return { place };
-    if (placeAt(x, y, lit)) return null;
-    const hit = thingAt(now, x, y);
-    if (g && greets && guestUnder(g, x, y) && (!hit || hit.u + hit.v <= g.u + g.v)) return 'visitor';
-    return hit?.id ? { id: hit.id } : null;
-  };
-
-  /** Lays the square under a point of the scene, when it is open and not the one just laid. */
-  const paintAt = (x: number, y: number, tap: boolean): void => {
-    const f = finger.current;
-    const square = dropSquare(x, y, latest.current.level);
-    // Only a gesture begun on closed land says why nothing changed; one wandering off the open land mid-stroke stays quiet.
-    if (!square && f.painted === null && !f.toldClosed && squareAt(x, y)) {
-      f.toldClosed = true;
-      latest.current.onPaintClosed?.();
-    }
-    if (!square || (f.painted?.[0] === square[0] && f.painted[1] === square[1])) return;
-    f.painted = square;
-    latest.current.onPaint?.(square[0], square[1], tap);
-  };
+  }, [laid, held, away, k, reduce, movers, sprout]);
 
   /** Shows a square red for a moment, where something else stands, and says no. */
   const refuse = (id: string | null | undefined, u: number, v: number): void => {
@@ -515,215 +521,97 @@ export function GardenScene({
       setRefused(null);
     }, REFUSE_MS);
     haptic('wrong');
-    if (id) latest.current.onRefuse?.(id, u, v);
+    if (id) onRefuse?.(id, u, v);
   };
 
-  /** Sets the carried thing, its ground and its shadow over the ground point the finger holds it above. */
-  const follow = (c: Carry, x: number, y: number): void => {
-    const { view: v, k: scale } = latest.current;
-    const held: [number, number] = [x - c.grab[0], y - c.grab[1]];
-    const at = standingAt(c.picture, c.kind, ...held);
-    /** Places a box in points, from the view's corner or else from the corner of another box. */
-    const set = (values: typeof ghost.box, box: GardenBox, within: { left: number; top: number } = v): void => {
-      values.left.setValue((box.left - within.left) * scale);
-      values.top.setValue((box.top - within.top) * scale);
-      values.width.setValue(box.width * scale);
-      values.height.setValue(box.height * scale);
-    };
-    set(ghost.box, at.box);
-    if (at.shadow) set(ghost.shadow, at.shadow.box);
-    const ground = groundOf(c.kind);
-    if (ground) set(ghost.ground, pictureBox(ground, ...held), at.box);
+  /** A finger lifted where it came down, at a point of the scene. */
+  const tapped = (x: number, y: number): void => {
+    if (onPaint) {
+      const square = dropSquare(x, y, level);
+      if (square) onPaint(square[0], square[1], true);
+      else if (squareAt(x, y)) onPaintClosed?.();
+      return;
+    }
+    if (onSquare) {
+      const square = dropSquare(x, y, level);
+      if (!square) return;
+      if (taken(square[0], square[1], moving)) refuse(moving, square[0], square[1]);
+      else onSquare(square[0], square[1]);
+      return;
+    }
+    const picked = pickAt(ground, x, y);
+    if (picked === 'visitor') onVisitor?.();
+    else if (picked && 'place' in picked) onPlace?.(picked.place);
+    else if (picked) onThing?.(picked.id);
   };
 
-  const lift = (): void => {
-    const f = finger.current;
-    const spot = f.id ? latest.current.laid.find((p) => p.thing.id === f.id) : null;
-    if (!spot || !f.id) return;
-    const [gx, gy] = squareMiddle(spot.thing.u, spot.thing.v);
-    const c: Carry = {
-      id: f.id,
-      picture: spot.picture,
-      kind: spot.thing.kind,
-      from: [spot.thing.u, spot.thing.v],
-      grab: [f.x - gx, f.y - gy],
-      hold: [(f.x - spot.box.left) / spot.box.width, (f.y - spot.box.top) / spot.box.height],
-      rise: LIFT_RISE * spot.box.height * latest.current.k,
-    };
-    f.lifted = c;
-    f.over = c.from;
-    f.tilt = 0;
-    follow(c, f.x, f.y);
-    ghost.tilt.setValue(0);
-    ghost.lift.setValue(latest.current.reduce ? 1 : 0);
-    // Up off the grass with a little overshoot, most of the way in a tenth of a second.
-    if (!latest.current.reduce) Animated.spring(ghost.lift, { toValue: 1, stiffness: 600, damping: 29, mass: 1, useNativeDriver: true }).start();
-    setCarry(c);
-    setOver(c.from);
-    setPressing(null);
-    haptic('tap');
-    latest.current.onCarry?.(c.id);
+  const gripOf = (id: string, x: number, y: number): Grip | null => {
+    const p = laid.find((one) => one.thing.id === id);
+    return p ? { id, p, hold: [(x - p.box.left) / p.box.width, (y - p.box.top) / p.box.height] } : null;
   };
 
   /**
-   * Sets a carried thing down: on the square under it when `drop` and that is open and free, else back where it came
-   * from. Let go over something else, or over land not yet open, that square flashes red as the thing goes home.
+   * What a finger did, told by the layer it touches (`GardenTouch`), which already follows it. A lifted thing is set down
+   * on the square under it when that is open and free, else it goes back where it came from; let go over something else,
+   * or over land not yet open, that square flashes red as the thing goes home.
    */
-  const letGo = (drop: boolean): void => {
-    const f = finger.current;
-    const c = f.lifted;
-    if (!c) return;
-    f.lifted = null;
-    f.over = null;
-    const gx = f.x - c.grab[0];
-    const gy = f.y - c.grab[1];
-    const to = drop ? dropSquare(gx, gy, latest.current.level) : null;
-    const closedAt = drop && !to ? squareAt(gx, gy) : null;
-    const elsewhere = to !== null && (to[0] !== c.from[0] || to[1] !== c.from[1]);
-    const no = elsewhere && latest.current.taken(to[0], to[1], c.id);
-    spots.current?.set(c.id, { x: gx, y: gy, tilt: f.tilt, back: no || closedAt !== null });
-    setCarry(null);
-    setOver(null);
-    latest.current.onCarry?.(null);
-    if (no) refuse(c.id, to[0], to[1]);
-    else if (closedAt) {
-      refuse(null, closedAt[0], closedAt[1]);
-      latest.current.onDropClosed?.(c.id);
-    } else if (elsewhere) latest.current.onDrop?.(c.id, to[0], to[1]);
+  const heard = (e: Did): void => {
+    switch (e.did) {
+      case 'tap':
+        return tapped(e.x, e.y);
+      case 'press':
+        return setPressed(gripOf(e.id, e.x, e.y));
+      case 'release':
+        return setPressed(null);
+      case 'lift': {
+        const grip = gripOf(e.id, e.x, e.y);
+        setPressed(null);
+        if (!grip) return setCarry(null);
+        // Caught while still coming down, it keeps the picture it is already flying in.
+        setCarry((c) => ({ ...(c?.id === e.id ? c : grip), stage: 'held' }));
+        haptic('tap');
+        return onCarry?.(e.id);
+      }
+      case 'over':
+        // A tick for each square it could be set down on; over something else the red says it, not the hand.
+        return haptic('select');
+      case 'drop':
+        setCarry((c) => (c?.id === e.id ? { ...c, stage: 'landing' } : c));
+        onCarry?.(null);
+        if (e.on === 'taken') refuse(e.id, e.u, e.v);
+        else if (e.on === 'closed') {
+          refuse(null, e.u, e.v);
+          onDropClosed?.(e.id);
+        } else if (e.on === 'free') onDrop?.(e.id, e.u, e.v);
+        return;
+      case 'land':
+        // Should the garden have it elsewhere after all, it glides there from here.
+        spots.current?.set(e.id, { x: e.x, y: e.y });
+        if (!reduce) movers.get(`thing:${e.id}`)?.land?.();
+        return setCarry((c) => (c?.id === e.id && c.stage === 'landing' ? { ...c, stage: 'down' } : c));
+      case 'draw':
+        return onPainting?.(e.on);
+      case 'lay':
+        return onPaint?.(e.u, e.v, false);
+      case 'closed':
+        return onPaintClosed?.();
+    }
   };
 
-  /** Where a finger is, in scene units, from where it came down and how far it has moved. */
-  const sceneAt = (gesture: PanResponderGestureState): [number, number] => {
-    const { view: v, k: scale } = latest.current;
-    const [sx, sy] = finger.current.start;
-    return [v.left + (sx + gesture.dx) / scale, v.top + (sy + gesture.dy) / scale];
-  };
-
-  const stopHold = (): void => {
-    const f = finger.current;
-    if (f.timer) clearTimeout(f.timer);
-    f.timer = null;
-    f.id = null;
-    setPressing(null);
-  };
-
-  const touch = useRef(
-    PanResponder.create({
-      onStartShouldSetPanResponder: () => true,
-      // While a thing is carried, or a path drawn, the finger stays here; until then the page may take it to scroll.
-      onPanResponderTerminationRequest: () => finger.current.lifted === null && !finger.current.painting,
-      onPanResponderGrant: (e: GestureResponderEvent) => {
-        const f = finger.current;
-        const { view: v, k: scale, picking: picks, onDrop: drops } = latest.current;
-        f.start = [e.nativeEvent.locationX, e.nativeEvent.locationY];
-        f.x = v.left + f.start[0] / scale;
-        f.y = v.top + f.start[1] / scale;
-        f.painted = null;
-        f.painting = false;
-        f.toldClosed = false;
-        const picked = picks ? pickAt(f.x, f.y) : null;
-        f.id = picked && picked !== 'visitor' && 'id' in picked ? picked.id : null;
-        if (f.id && drops) {
-          setPressing(f.id);
-          f.timer = setTimeout(lift, HOLD_MS);
-        }
-      },
-      onPanResponderMove: (_e: GestureResponderEvent, gesture: PanResponderGestureState) => {
-        const f = finger.current;
-        if (latest.current.onPaint) {
-          if (!f.painting) {
-            if (gesture.numberActiveTouches > 1 || Math.hypot(gesture.dx, gesture.dy) <= SLOP) return;
-            // Drawn rather than tapped: the square it came down on is laid first, then each it passes over.
-            f.painting = true;
-            latest.current.onPainting?.(true);
-            paintAt(f.x, f.y, false);
-          }
-          const [x, y] = sceneAt(gesture);
-          paintAt(x, y, false);
-          return;
-        }
-        if (!f.lifted) {
-          // Moving first, or a second finger come down for a pinch, is no pick-up.
-          if (gesture.numberActiveTouches > 1 || Math.hypot(gesture.dx, gesture.dy) > SLOP) stopHold();
-          return;
-        }
-        [f.x, f.y] = sceneAt(gesture);
-        const c = f.lifted;
-        follow(c, f.x, f.y);
-        if (!latest.current.reduce) {
-          const aim = Math.max(-TILT_MOST, Math.min(TILT_MOST, gesture.vx * TILT_PER_SPEED));
-          f.tilt += (aim - f.tilt) * 0.35;
-          ghost.tilt.setValue(f.tilt);
-        }
-        const square = dropSquare(f.x - c.grab[0], f.y - c.grab[1], latest.current.level);
-        if (square?.[0] !== f.over?.[0] || square?.[1] !== f.over?.[1]) {
-          f.over = square;
-          setOver(square);
-          // A tick for each square it could be set down on; over something else the red says it, not the hand.
-          if (square && !latest.current.taken(square[0], square[1], c.id)) haptic('select');
-        }
-      },
-      onPanResponderRelease: (_e: GestureResponderEvent, gesture: PanResponderGestureState) => {
-        const f = finger.current;
-        if (latest.current.onPaint) {
-          if (f.painting) latest.current.onPainting?.(false);
-          else if (Math.hypot(gesture.dx, gesture.dy) <= SLOP) paintAt(f.x, f.y, true);
-          f.painting = false;
-          f.painted = null;
-          return;
-        }
-        if (f.lifted) {
-          [f.x, f.y] = sceneAt(gesture);
-          letGo(true);
-        } else if (Math.hypot(gesture.dx, gesture.dy) <= SLOP) {
-          const { onSquare: chooses, onThing: opens, level: open, moving: mover, taken: full } = latest.current;
-          if (chooses) {
-            const square = squareAt(f.x, f.y);
-            if (square && isOpen(square[0], square[1], open)) {
-              if (full(square[0], square[1], mover)) refuse(mover, square[0], square[1]);
-              else chooses(square[0], square[1]);
-            }
-          } else {
-            const picked = pickAt(f.x, f.y);
-            if (picked === 'visitor') latest.current.onVisitor?.();
-            else if (picked && 'place' in picked) latest.current.onPlace?.(picked.place);
-            else if (picked) opens?.(picked.id);
-          }
-        }
-        stopHold();
-      },
-      onPanResponderTerminate: () => {
-        const f = finger.current;
-        if (f.painting) latest.current.onPainting?.(false);
-        f.painting = false;
-        f.painted = null;
-        letGo(false);
-        stopHold();
-      },
-    }),
-  ).current;
-
-  // A carried thing swings back upright once the finger is still.
+  // The carried picture leaves a moment after what stands there shows again, so the place is never empty between them.
+  const down = carry?.stage === 'down';
   useEffect(() => {
-    if (!carry || reduce) return;
-    const settle = setInterval(() => {
-      const f = finger.current;
-      if (Math.abs(f.tilt) < 0.05) return;
-      f.tilt *= 0.7;
-      ghost.tilt.setValue(f.tilt);
-    }, 50);
-    return () => clearInterval(settle);
-  }, [carry, reduce, ghost]);
+    if (!down) return;
+    let frame = requestAnimationFrame(() => {
+      frame = requestAnimationFrame(() => setCarry((c) => (c?.stage === 'down' ? null : c)));
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [down]);
 
-  useEffect(() => {
-    const f = finger.current;
-    return () => void (f.timer && clearTimeout(f.timer));
-  }, []);
-
-  const carried = carry ? laid.find((p) => p.thing.id === carry.id) : undefined;
-  const carriedGround = carry ? groundOf(carry.kind) : null;
+  /** Ready, unseen, from the moment a finger is on something it can lift, so it is there to follow even while the app is busy. */
+  const ghost = carry ?? pressed;
   // The next step's thing is pointed at only while the garden is simply looked at.
-  const pointed = pointAt && !carry && !onSquare && !onPaint ? (laid.find((p) => p.thing.id === pointAt) ?? null) : null;
+  const pointed = pointAt && !away && !onSquare && !onPaint ? (laid.find((p) => p.thing.id === pointAt) ?? null) : null;
   return (
     <View
       style={[styles.scene, { width, height, backgroundColor: GARDEN_THEME_KINDS[theme].sky }]}
@@ -749,32 +637,35 @@ export function GardenScene({
             register={keep('ground', p.thing.id)}
             source={pictureOf(p.ground.picture)}
             box={box}
-            hidden={carry?.id === p.thing.id}
+            hidden={away !== null && away === p.thing.id}
             origin={footOf(p, box, view, k, true)}
           />
         );
       })}
       {pointed ? <PointerRing key={`ring-${pointAt}`} id={pointAt!} u={pointed.thing.u} v={pointed.thing.v} view={view} k={k} /> : null}
-      {carry ? (
-        <Svg {...UNSEEN} style={StyleSheet.absoluteFill} viewBox={`${view.left} ${view.top} ${view.width} ${view.height}`}>
-          {squares.map(([u, v]) => {
-            if (taken(u, v, carry.id)) return null;
-            const lit = over?.[0] === u && over[1] === v;
-            return (
-              <Polygon
-                key={`${u},${v}`}
-                points={squareCorners(u, v)
-                  .map(([x, y]) => `${x},${y}`)
-                  .join(' ')}
-                fill={lit ? 'rgba(255, 250, 215, 0.42)' : 'rgba(255, 253, 240, 0.08)'}
-                stroke={lit ? '#fffbe8' : 'rgba(255, 253, 240, 0.55)'}
-                strokeWidth={(lit ? 1.6 : 1) / k}
-                strokeDasharray={lit ? undefined : `${4 / k} ${3 / k}`}
-              />
-            );
-          })}
-          {blocked && over ? <RedSquare u={over[0]} v={over[1]} k={k} /> : null}
-        </Svg>
+      {held ? (
+        <>
+          <Svg {...UNSEEN} style={StyleSheet.absoluteFill} viewBox={`${view.left} ${view.top} ${view.width} ${view.height}`}>
+            {squares.map(([u, v]) =>
+              taken(u, v, held.id) ? null : (
+                <Polygon
+                  key={`${u},${v}`}
+                  points={cornersOf(u, v)}
+                  fill="rgba(255, 253, 240, 0.08)"
+                  stroke="rgba(255, 253, 240, 0.55)"
+                  strokeWidth={1 / k}
+                  strokeDasharray={`${4 / k} ${3 / k}`}
+                />
+              ),
+            )}
+          </Svg>
+          <SquareUnder flight={flight} view={view} k={k} when={false}>
+            <Polygon points={cornersOf(0, 0)} fill="rgba(255, 250, 215, 0.42)" stroke="#fffbe8" strokeWidth={1.6 / k} />
+          </SquareUnder>
+          <SquareUnder flight={flight} view={view} k={k} when>
+            <RedSquare u={0} v={0} k={k} />
+          </SquareUnder>
+        </>
       ) : null}
       {refused ? <RedFlash key={refused.n} u={refused.u} v={refused.v} view={view} k={k} /> : null}
       <View {...UNSEEN} style={[StyleSheet.absoluteFill, { opacity: GARDEN_SHADOW_ALPHA }]} needsOffscreenAlphaCompositing>
@@ -783,10 +674,10 @@ export function GardenScene({
           if (!p.shadow) return null;
           const box = placed(p.shadow.box);
           const foot = footOf(p, box, view, k);
-          return <Glider key={`shadow-${p.thing.id ?? i}`} register={keep('shadow', p.thing.id)} source={pictureOf(p.shadow.picture)} box={box} hidden={carry?.id === p.thing.id} origin={foot} />;
+          return <Glider key={`shadow-${p.thing.id ?? i}`} register={keep('shadow', p.thing.id)} source={pictureOf(p.shadow.picture)} box={box} hidden={away !== null && away === p.thing.id} origin={foot} />;
         })}
-        {carry && carried?.shadow ? (
-          <Animated.Image source={pictureOf(carried.shadow.picture)} style={[styles.carriedShadow, { position: 'absolute', ...ghost.shadow }]} />
+        {ghost?.p.shadow ? (
+          <CarriedShadow key={`shadow-${ghost.id}`} grip={ghost} lifted={carry !== null} flight={flight} source={pictureOf(ghost.p.shadow.picture)} box={placed(ghost.p.shadow.box)} view={view} k={k} />
         ) : null}
         {guest?.shadow ? <Guest key={`shadow-${guest.kind}`} source={pictureOf(guest.shadow.picture)} box={placed(guest.shadow.box)} arriving={guest.arriving} /> : null}
       </View>
@@ -804,10 +695,10 @@ export function GardenScene({
             chosen={id !== undefined && selected === id}
             springs={id !== undefined && grew?.has(id) === true}
             drinks={id !== undefined && rain?.has(id) === true}
-            pressed={id !== undefined && pressing === id}
+            pressed={id !== undefined && pressed?.id === id}
             nudge={refused !== null && refused.u === p.thing.u && refused.v === p.thing.v ? refused.n : 0}
-            hidden={id !== undefined && carry?.id === id}
-            sway={alive && !still && id !== undefined && carry?.id !== id ? gardenSway({ id, kind: p.thing.kind, stage: p.thing.stage }, p.picture) : null}
+            hidden={id !== undefined && away === id}
+            sway={alive && !still && id !== undefined && away !== id ? gardenSway({ id, kind: p.thing.kind, stage: p.thing.stage }, p.picture) : null}
             light={tint}
           />
         );
@@ -830,7 +721,7 @@ export function GardenScene({
           view={view}
           k={k}
           light={tint}
-          quiet={quiet || carry !== null || onSquare !== undefined || onPaint !== undefined || shower || !critterHour(light?.part)}
+          quiet={quiet || away !== null || onSquare !== undefined || onPaint !== undefined || shower || !critterHour(light?.part)}
         />
       ) : null}
       <Lit source={pictureOf(cloudsPicture(theme))} style={placed(cloudsBox(theme))} light={tint} />
@@ -854,7 +745,7 @@ export function GardenScene({
       {/* Every sign over everything painted, so a crop behind a tree still shows it can be picked; keyed by its square, it pops up afresh where its thing is set down. */}
       {laid.map((p) => {
         const id = p.thing.id;
-        const sign = id && carry?.id !== id ? signOf(p.thing, thirsty) : null;
+        const sign = id && away !== id ? signOf(p.thing, thirsty) : null;
         if (!sign) return null;
         const at = placed(p.box);
         return <ThingSign key={`sign-${id}-${p.thing.u},${p.thing.v}`} sign={sign} x={at.left + at.width / 2} top={at.top - SIGN * SIGN_UP} bob={alive ? bob : null} />;
@@ -867,33 +758,19 @@ export function GardenScene({
           tip={(pointed.box.top - view.top) * k - (signOf(pointed.thing, thirsty) ? SIGN * SIGN_UP : 0) - MARKER_GAP}
         />
       ) : null}
-      {carry ? (
-        <Animated.View {...UNSEEN} style={{ position: 'absolute', ...ghost.box }} testID="garden-carried">
-          <Animated.View
-            style={[
-              StyleSheet.absoluteFill,
-              {
-                transformOrigin: shareOrigin(carry.hold[0], carry.hold[1]),
-                transform: [
-                  { translateY: ghost.lift.interpolate({ inputRange: [0, 1], outputRange: [0, -carry.rise] }) },
-                  { rotate: ghost.tilt.interpolate({ inputRange: [-90, 90], outputRange: ['-90deg', '90deg'] }) },
-                  { scale: ghost.lift.interpolate({ inputRange: [0, 1], outputRange: [1, LIFT_SCALE] }) },
-                ],
-              },
-            ]}
-          >
-            {carriedGround ? <Animated.Image source={pictureOf(carriedGround)} style={{ position: 'absolute', ...ghost.ground }} /> : null}
-            {carriedGround && tint ? (
-              <Animated.Image source={pictureOf(carriedGround)} style={[{ position: 'absolute', ...ghost.ground }, lightOn('multiply', tint.alpha)]} tintColor={tint.color} />
-            ) : null}
-            <Lit source={pictureOf(carry.picture)} style={[StyleSheet.absoluteFill, styles.fill]} light={tint} />
-          </Animated.View>
-          {blocked ? (
-            <View style={styles.noSign} testID="garden-blocked">
-              <Icon name="block" size={15} color="#ffffff" />
-            </View>
-          ) : null}
-        </Animated.View>
+      {ghost ? (
+        <Carried
+          key={ghost.id}
+          grip={ghost}
+          lifted={carry !== null}
+          flight={flight}
+          view={view}
+          k={k}
+          box={placed(ghost.p.box)}
+          ground={ghost.p.ground ? placed(ghost.p.ground.box) : null}
+          light={tint}
+          testID={held ? 'garden-carried' : undefined}
+        />
       ) : null}
       {onSquare ? (
         <Svg {...UNSEEN} style={StyleSheet.absoluteFill} viewBox={`${view.left} ${view.top} ${view.width} ${view.height}`}>
@@ -903,9 +780,7 @@ export function GardenScene({
             return (
               <Polygon
                 key={`${u},${v}`}
-                points={squareCorners(u, v)
-                  .map(([x, y]) => `${x},${y}`)
-                  .join(' ')}
+                points={cornersOf(u, v)}
                 fill={full ? 'none' : 'rgba(255, 253, 240, 0.22)'}
                 stroke={full ? 'rgba(255, 253, 240, 0.35)' : 'rgba(255, 253, 240, 0.85)'}
                 strokeWidth={1.5 / k}
@@ -920,9 +795,7 @@ export function GardenScene({
           {squares.map(([u, v]) => (
             <Polygon
               key={`${u},${v}`}
-              points={squareCorners(u, v)
-                .map(([x, y]) => `${x},${y}`)
-                .join(' ')}
+              points={cornersOf(u, v)}
               fill="none"
               stroke="rgba(255, 253, 240, 0.6)"
               strokeWidth={1 / k}
@@ -970,7 +843,7 @@ export function GardenScene({
           testID="garden-visitor"
         />
       ) : null}
-      {placing && !carry
+      {placing && !away
         ? places.map((p) => (
             <Pressable
               key={`a11y-place-${p.place}`}
@@ -1029,7 +902,7 @@ export function GardenScene({
           })
         : null}
       {onThing || onSquare || onPaint || onPlace ? (
-        <View accessible={false} importantForAccessibility="no" style={StyleSheet.absoluteFill} testID="garden-touch" {...touch.panHandlers} />
+        <GardenTouch ground={ground} flight={flight} lifts={picking && onDrop !== undefined} draws={onPaint !== undefined} onDid={heard} />
       ) : null}
     </View>
   );
@@ -1047,12 +920,13 @@ function signOf(thing: SceneThing, thirsty: ReadonlySet<string> | undefined): Si
  * The thing whose sign a point of the scene is on: the frontmost whose drawn disc is under it, else the one whose middle
  * is nearest within a fingertip's reach, so a reach never takes a tap from a neighbour's sign that shows there.
  */
-function signAt(laid: ReadonlyArray<GardenPlaced<SceneThing>>, thirsty: ReadonlySet<string> | undefined, k: number, x: number, y: number): string | null {
+function signAt({ stood, signed, k }: Ground, x: number, y: number): string | null {
+  'worklet';
   const reach = SIGN_REACH / 2 / k;
   let near: { id: string; d: number } | null = null;
-  for (let i = laid.length - 1; i >= 0; i--) {
-    const { thing, box } = laid[i]!;
-    if (!thing.id || !signOf(thing, thirsty)) continue;
+  for (let i = stood.length - 1; i >= 0; i--) {
+    const { thing, box } = stood[i]!;
+    if (!thing.id || !signed.includes(thing.id)) continue;
     // The sign's middle, a little above the top of its thing's picture.
     const middle = box.top - (SIGN * SIGN_UP - SIGN / 2) / k;
     const d = Math.hypot(x - (box.left + box.width / 2), y - middle);
@@ -1062,11 +936,379 @@ function signAt(laid: ReadonlyArray<GardenPlaced<SceneThing>>, thirsty: Readonly
   return near?.id ?? null;
 }
 
-/** Whether a point of the scene is on the pin over a thing, as `PointerMarker` draws it, within a fingertip's reach. */
-function pinAt(p: GardenPlaced<SceneThing>, thirsty: ReadonlySet<string> | undefined, k: number, x: number, y: number): boolean {
-  const up = signOf(p.thing, thirsty) ? SIGN * SIGN_UP : 0;
-  const middle = p.box.top - (up + MARKER_GAP + MARKER / Math.SQRT2) / k;
-  return Math.hypot(x - (p.box.left + p.box.width / 2), y - middle) <= SIGN_REACH / 2 / k;
+/** Whether a point of the scene is on the pin over the next step's thing, as `PointerMarker` draws it, within a fingertip's reach. */
+function onPin({ stood, signed, pinned, k }: Ground, x: number, y: number): boolean {
+  'worklet';
+  const box = stood.find((p) => p.thing.id !== undefined && p.thing.id === pinned)?.box;
+  if (!box || pinned === null) return false;
+  const middle = box.top - ((signed.includes(pinned) ? SIGN * SIGN_UP : 0) + MARKER_GAP + MARKER / Math.SQRT2) / k;
+  return Math.hypot(x - (box.left + box.width / 2), y - middle) <= SIGN_REACH / 2 / k;
+}
+
+/**
+ * What a finger at a point of the scene picks: a thing's sign or the pin over the next step, which are drawn over
+ * everything; else a place below the garden where it is painted, in front of the garden; else the visitor where it is
+ * painted in front, else the thing there.
+ */
+function pickAt(g: Ground, x: number, y: number): { id: string } | { place: GardenMeadowSpot } | 'visitor' | null {
+  'worklet';
+  if (g.picking) {
+    const sign = signAt(g, x, y);
+    if (sign) return { id: sign };
+    if (g.pinned !== null && onPin(g, x, y)) return { id: g.pinned };
+  }
+  const place = placeUnder(g.places, x, y);
+  if (place) return g.placing ? { place } : null;
+  const hit = thingAt(g.stood, x, y);
+  if (g.guest && paintedUnder(g.guest, x, y) && (!hit || hit.u + hit.v <= g.guest.u + g.guest.v)) return 'visitor';
+  return hit?.id ? { id: hit.id } : null;
+}
+
+/** Whether something other than `id` stands on a square. */
+function standsThere(stood: Ground['stood'], u: number, v: number, id: string | undefined): boolean {
+  'worklet';
+  return stood.some(({ thing }) => thing.u === u && thing.v === v && thing.id !== id);
+}
+
+/** Down to where it will stand, at the speed it was let go of, over once the eye sees it there. */
+function comeDown(to: number, speed: number, done: (finished?: boolean) => void): number {
+  'worklet';
+  return withSpring(to, { ...spring.chrome, velocity: speed, energyThreshold: AT_REST }, done);
+}
+
+/** What a finger did on the garden, at points of the scene and on its squares. */
+type Did =
+  | { did: 'tap'; x: number; y: number }
+  /** on a thing it can lift, which it then lifts, or lets go of */
+  | { did: 'press' | 'lift'; id: string; x: number; y: number }
+  | { did: 'release' }
+  /** a lifted thing over another free square; let go on a square, or on none; standing again */
+  | { did: 'over' }
+  | { did: 'drop'; id: string; on: 'free' | 'taken' | 'closed' | 'none'; u: number; v: number }
+  | { did: 'land'; id: string; x: number; y: number }
+  /** a path begun or ended, a square it passes over, and one begun on land not yet open */
+  | { did: 'draw'; on: boolean }
+  | { did: 'lay'; u: number; v: number }
+  | { did: 'closed' };
+
+/**
+ * The finger on the garden: a tap; a thing held still until it lifts, then carried; or, with `draws`, a path drawn over
+ * the squares. All of it is followed on the phone's own thread, which works out what is under the finger and moves the
+ * `flight`, so the thing stays under the finger while the app is busy. The app hears only of what happened (`onDid`).
+ * Until something is lifted or drawn the page may still take the finger to scroll.
+ */
+function GardenTouch({ ground, flight, lifts, draws, onDid }: { ground: Ground; flight: Flight; lifts: boolean; draws: boolean; onDid: (e: Did) => void }): React.JSX.Element {
+  const tell = useSteady(onDid);
+  const live = useSharedValue(ground);
+  useLayoutEffect(() => live.set(ground), [live, ground]);
+  /** Where the finger came down, in points of the layer. */
+  const start = useSharedValue({ x: 0, y: 0 });
+  /** What the finger may lift, from the touch until it lets go, and whether it has. */
+  const grip = useSharedValue<{ id: string; u: number; v: number; x: number; y: number } | null>(null);
+  const lifted = useSharedValue(false);
+  /** Where a drag is measured from: a carried thing's ground in scene units, or a drawing finger in points. */
+  const from = useSharedValue({ x: 0, y: 0 });
+  const movedAt = useSharedValue(0);
+  /** How many of a landing's moves are still under way. */
+  const falling = useSharedValue(0);
+  /** While a path is drawn: whether it is, the square last changed, and whether closed land has been told of. */
+  const drawing = useSharedValue(false);
+  const last = useSharedValue(-1);
+  const told = useSharedValue(false);
+
+  const touch = useMemo(() => {
+    /** The point of the scene under a point of the layer. */
+    const sceneAt = (x: number, y: number): { x: number; y: number } => {
+      'worklet';
+      const { view, k } = live.get();
+      return { x: view.left + x / k, y: view.top + y / k };
+    };
+
+    const tap = Gesture.Tap()
+      .maxDuration(TAP_MS)
+      .maxDistance(SLOP)
+      .onBegin((e) => start.set({ x: e.x, y: e.y }))
+      .onEnd((_e, done) => {
+        if (done) scheduleOnRN(tell, { did: 'tap', ...sceneAt(start.get().x, start.get().y) });
+      });
+
+    const carry = Gesture.Pan()
+      .enabled(lifts)
+      .activateAfterLongPress(HOLD_MS)
+      .onTouchesDown((e, state) => {
+        // A thing already lifted stays with its finger; before that, a second one is a pinch and no pick-up.
+        if (lifted.get()) return;
+        const finger = e.changedTouches[0];
+        if (e.numberOfTouches === 1 && finger) {
+          const g = live.get();
+          const at = sceneAt(finger.x, finger.y);
+          const picked = pickAt(g, at.x, at.y);
+          const thing = picked !== null && picked !== 'visitor' && 'id' in picked ? g.stood.find((p) => p.thing.id === picked.id)?.thing : undefined;
+          if (thing?.id) {
+            grip.set({ id: thing.id, u: thing.u, v: thing.v, ...at });
+            scheduleOnRN(tell, { did: 'press', id: thing.id, ...at });
+            return;
+          }
+        }
+        state.fail();
+      })
+      .onStart((e) => {
+        const g = grip.get();
+        if (!g) return;
+        const { k } = live.get();
+        // Still coming down from the last time, it is caught where it is.
+        const caught = falling.get() > 0 && flight.id.get() === g.id;
+        for (const value of [flight.x, flight.y, flight.up, flight.tilt]) cancelAnimation(value);
+        falling.set(0);
+        if (!caught) {
+          const [x, y] = squareMiddle(g.u, g.v);
+          flight.id.set(g.id);
+          flight.x.set(x);
+          flight.y.set(y);
+          flight.up.set(0);
+          flight.tilt.set(0);
+        }
+        from.set({ x: flight.x.get() - e.translationX / k, y: flight.y.get() - e.translationY / k });
+        flight.over.set(g.u * GARDEN_SIDE + g.v);
+        flight.blocked.set(false);
+        flight.up.set(withSpring(1, LIFT_SPRING));
+        lifted.set(true);
+        scheduleOnRN(tell, { did: 'lift', id: g.id, x: g.x, y: g.y });
+      })
+      .onUpdate((e) => {
+        const g = grip.get();
+        if (!g || !lifted.get()) return;
+        const { k, level, stood, reduce } = live.get();
+        const x = from.get().x + e.translationX / k;
+        const y = from.get().y + e.translationY / k;
+        flight.x.set(x);
+        flight.y.set(y);
+        movedAt.set(Date.now());
+        if (!reduce) {
+          const aim = Math.max(-TILT_MOST, Math.min(TILT_MOST, e.velocityX * TILT_PER_SPEED));
+          flight.tilt.set(withSequence(withTiming(aim, { duration: TILT_MS, easing: Ease.linear }), settle(0, 0, 'arrive')));
+        }
+        const square = dropSquare(x, y, level);
+        const over = square ? square[0] * GARDEN_SIDE + square[1] : -1;
+        if (over === flight.over.get()) return;
+        const blocked = square !== null && standsThere(stood, square[0], square[1], g.id);
+        flight.over.set(over);
+        flight.blocked.set(blocked);
+        if (square && !blocked) scheduleOnRN(tell, { did: 'over' });
+      })
+      .onEnd((e, done) => {
+        const g = grip.get();
+        if (!g || !lifted.get()) return;
+        const { k, level, stood } = live.get();
+        const x = flight.x.get();
+        const y = flight.y.get();
+        const open = done ? dropSquare(x, y, level) : null;
+        const square = open ?? (done ? squareAt(x, y) : null) ?? [g.u, g.v];
+        const elsewhere = square[0] !== g.u || square[1] !== g.v;
+        const on = !elsewhere ? 'none' : !open ? 'closed' : standsThere(stood, square[0], square[1], g.id) ? 'taken' : 'free';
+        const [toX, toY] = on === 'free' ? squareMiddle(square[0], square[1]) : squareMiddle(g.u, g.v);
+        lifted.set(false);
+        flight.over.set(-1);
+        flight.blocked.set(false);
+        scheduleOnRN(tell, { did: 'drop', id: g.id, on, u: square[0], v: square[1] });
+        const id = g.id;
+        const landed = (finished?: boolean): void => {
+          'worklet';
+          if (!finished) return;
+          falling.set(falling.get() - 1);
+          if (falling.get() === 0) scheduleOnRN(tell, { did: 'land', id, x: toX, y: toY });
+        };
+        falling.set(3);
+        flight.x.set(comeDown(toX, letGo(e.velocityX, movedAt.get()) / k, landed));
+        flight.y.set(comeDown(toY, letGo(e.velocityY, movedAt.get()) / k, landed));
+        flight.up.set(glide(0, GLIDE_MS, landed));
+        flight.tilt.set(settle(0, 0, 'chrome'));
+      })
+      .onFinalize(() => {
+        if (!grip.get()) return;
+        grip.set(null);
+        scheduleOnRN(tell, { did: 'release' });
+      });
+
+    /** Lays the square under a point of the layer, when it is open and not the one just laid. */
+    const lay = (px: number, py: number): void => {
+      'worklet';
+      const { x, y } = sceneAt(px, py);
+      const square = dropSquare(x, y, live.get().level);
+      if (!square) {
+        // Only a path begun on closed land says why nothing changed; one wandering off the open land stays quiet.
+        if (last.get() >= 0 || told.get() || !squareAt(x, y)) return;
+        told.set(true);
+        scheduleOnRN(tell, { did: 'closed' });
+        return;
+      }
+      const at = square[0] * GARDEN_SIDE + square[1];
+      if (at === last.get()) return;
+      last.set(at);
+      scheduleOnRN(tell, { did: 'lay', u: square[0], v: square[1] });
+    };
+    const draw = Gesture.Pan()
+      .enabled(draws)
+      .minDistance(SLOP)
+      .onTouchesDown((e, state) => {
+        if (e.numberOfTouches > 1 && !drawing.get()) state.fail();
+      })
+      .onStart((e) => {
+        drawing.set(true);
+        last.set(-1);
+        told.set(false);
+        from.set({ x: e.x - e.translationX, y: e.y - e.translationY });
+        scheduleOnRN(tell, { did: 'draw', on: true });
+        // The square it came down on is laid first, then each it passes over.
+        lay(start.get().x, start.get().y);
+      })
+      .onUpdate((e) => lay(from.get().x + e.translationX, from.get().y + e.translationY))
+      .onEnd(() => {
+        drawing.set(false);
+        scheduleOnRN(tell, { did: 'draw', on: false });
+      });
+    return Gesture.Race(tap, carry, draw);
+  }, [tell, live, start, grip, lifted, from, movedAt, falling, drawing, last, told, flight, lifts, draws]);
+
+  return (
+    <GestureDetector gesture={touch}>
+      <View accessible={false} importantForAccessibility="no" style={StyleSheet.absoluteFill} testID="garden-touch" />
+    </GestureDetector>
+  );
+}
+
+/**
+ * The carried thing with the ground it stands on, drawn over everything as it stood and moved from there as one picture:
+ * under the finger, risen and swinging from the point held. A sign by it says when it cannot be set down where it is.
+ */
+function Carried({
+  grip: { id, p, hold },
+  lifted,
+  flight,
+  view,
+  k,
+  box,
+  ground,
+  light,
+  testID,
+}: {
+  grip: Grip;
+  /** the app knows it is up; before that it shows itself as it leaves the ground */
+  lifted: boolean;
+  flight: Flight;
+  view: GardenBox;
+  k: number;
+  box: Placed;
+  ground: Placed | null;
+  light: GardenLight | null;
+  testID?: string;
+}): React.JSX.Element {
+  const [homeX, homeY] = squareMiddle(p.thing.u, p.thing.v);
+  const rise = LIFT_RISE * box.height;
+  const ride = useAnimatedStyle(() => {
+    const up = flight.up.get();
+    return {
+      opacity: flight.id.get() === id && (lifted || up > 0) ? 1 : 0,
+      transform: [
+        { translateX: (flight.x.get() - homeX) * k },
+        { translateY: (flight.y.get() - homeY) * k - up * rise },
+        { rotate: `${flight.tilt.get()}deg` },
+        { scale: 1 + (LIFT_SCALE - 1) * up },
+      ],
+    };
+  });
+  // The thing grows as it comes nearer; its ground keeps its size, filling a square.
+  const near = useAnimatedStyle(() => ({ transform: [{ scale: depthScale(flight.y.get()) / depthScale(homeY) }] }));
+  const no = useAnimatedStyle(() => ({
+    opacity: flight.blocked.get() ? 1 : 0,
+    transform: [{ translateX: (flight.x.get() - homeX) * k }, { translateY: (flight.y.get() - homeY) * k }],
+  }));
+  const bed = ground ? { ...ground, left: ground.left - box.left, top: ground.top - box.top } : null;
+  return (
+    <>
+      <Moving.View {...UNSEEN} style={[box, { transformOrigin: shareOrigin(hold[0], hold[1]) }, ride]} testID={testID}>
+        {bed ? <Lit source={pictureOf(p.ground!.picture)} style={bed} light={light} /> : null}
+        <Moving.View style={[StyleSheet.absoluteFill, { transformOrigin: footOf(p, box, view, k) }, near]}>
+          <Lit source={pictureOf(p.picture)} style={[StyleSheet.absoluteFill, styles.fill]} light={light} />
+        </Moving.View>
+      </Moving.View>
+      <Moving.View {...UNSEEN} style={[styles.noSign, { left: box.left + box.width * 0.98 - NO_SIGN, top: box.top + box.height * 0.02 }, no]} testID="garden-blocked">
+        <Icon name="block" size={15} color="#ffffff" />
+      </Moving.View>
+    </>
+  );
+}
+
+/** The carried thing's shadow, staying on the grass under it, smaller and paler while it is up. */
+function CarriedShadow({
+  grip: { id, p },
+  lifted,
+  flight,
+  source,
+  box,
+  view,
+  k,
+}: {
+  grip: Grip;
+  lifted: boolean;
+  flight: Flight;
+  source: ImageSourcePropType;
+  box: Placed;
+  view: GardenBox;
+  k: number;
+}): React.JSX.Element {
+  const [homeX, homeY] = squareMiddle(p.thing.u, p.thing.v);
+  // How far its middle is from the thing's foot, which grows with it as it comes nearer.
+  const offX = box.left + box.width / 2 - (homeX - view.left) * k;
+  const offY = box.top + box.height / 2 - (footY(p.thing) - view.top) * k;
+  const ride = useAnimatedStyle(() => {
+    const up = flight.up.get();
+    const r = depthScale(flight.y.get()) / depthScale(homeY);
+    return {
+      opacity: flight.id.get() === id && (lifted || up > 0) ? 1 + (LIFT_SHADOW.opacity - 1) * up : 0,
+      transform: [
+        { translateX: (flight.x.get() - homeX) * k + (r - 1) * offX },
+        { translateY: (flight.y.get() - homeY) * k + (r - 1) * offY },
+        { scale: r * (1 + (LIFT_SHADOW.scale - 1) * up) },
+      ],
+    };
+  });
+  return <Moving.Image source={source} style={[box, ride]} />;
+}
+
+/** The far corner's square, with room round it for its lines: what is drawn over it is moved to the square a finger is over. */
+const EDGE = 3;
+const [CORNER_TOP, CORNER_RIGHT, CORNER_BOTTOM, CORNER_LEFT] = squareCorners(0, 0) as [[number, number], [number, number], [number, number], [number, number]];
+const CORNER_BOX: GardenBox = {
+  left: CORNER_LEFT[0] - EDGE,
+  top: CORNER_TOP[1] - EDGE,
+  width: CORNER_RIGHT[0] - CORNER_LEFT[0] + 2 * EDGE,
+  height: CORNER_BOTTOM[1] - CORNER_TOP[1] + 2 * EDGE,
+};
+const CORNER_MIDDLE = squareMiddle(0, 0);
+
+/** Marks the square a carried thing is over, `when` something else stands there or when it is free: drawn once, and moved there. */
+function SquareUnder({ flight, view, k, when, children }: { flight: Flight; view: GardenBox; k: number; when: boolean; children: ReactNode }): React.JSX.Element {
+  const there = useAnimatedStyle(() => {
+    const over = flight.over.get();
+    const [x, y] = squareMiddle(Math.floor(over / GARDEN_SIDE), over % GARDEN_SIDE);
+    return {
+      opacity: over >= 0 && flight.blocked.get() === when ? 1 : 0,
+      transform: [{ translateX: (x - CORNER_MIDDLE[0]) * k }, { translateY: (y - CORNER_MIDDLE[1]) * k }],
+    };
+  });
+  const { left, top, width, height } = CORNER_BOX;
+  return (
+    <Moving.View
+      {...UNSEEN}
+      style={[{ position: 'absolute', left: (left - view.left) * k, top: (top - view.top) * k, width: width * k, height: height * k }, there]}
+      testID={when ? 'garden-square-taken' : 'garden-square-free'}
+    >
+      <Svg style={StyleSheet.absoluteFill} viewBox={`${left} ${top} ${width} ${height}`}>
+        {children}
+      </Svg>
+    </Moving.View>
+  );
 }
 
 /** A thing's sign, its middle at `x` and its top at `top` in the view: popping up when it comes, then bobbing to the scene's beat. */
@@ -1190,14 +1432,18 @@ function PointerMarker({ id, x, tip }: { id: string; x: number; tip: number }): 
   );
 }
 
+/** A square's outline, for drawing it. */
+const cornersOf = (u: number, v: number): string =>
+  squareCorners(u, v)
+    .map(([x, y]) => `${x},${y}`)
+    .join(' ');
+
 /**
  * A square that says no: a red wash edged by a cream line under a deep red one, so the edge shows on the light grass
  * and the dark alike, and the red is never all there is to see. Drawn inside a scene's own view box.
  */
 function RedSquare({ u, v, k }: { u: number; v: number; k: number }): React.JSX.Element {
-  const points = squareCorners(u, v)
-    .map(([x, y]) => `${x},${y}`)
-    .join(' ');
+  const points = cornersOf(u, v);
   return (
     <>
       <Polygon points={points} fill={NO_WASH} stroke={NO_EDGE} strokeWidth={3.2 / k} strokeLinejoin="round" />
@@ -1254,14 +1500,6 @@ function guestOf(visitor: SceneVisitor | null): PlacedGuest | null {
   const scale = depthScale(y);
   const shade = `${picture}.shadow`;
   return { ...visitor, picture, box: pictureBox(picture, x, foot, scale), shadow: hasPicture(shade) ? { picture: shade, box: pictureBox(shade, x, foot, scale) } : null };
-}
-
-/** Whether a visitor is painted at a point of the scene. */
-function guestUnder(g: PlacedGuest, x: number, y: number): boolean {
-  const { box, picture } = g;
-  if (x < box.left || y < box.top || x >= box.left + box.width || y >= box.top + box.height) return false;
-  const p = GARDEN_PICTURES[picture];
-  return paintedAt(picture, ((x - box.left) / box.width) * p.w, ((y - box.top) / box.height) * p.h);
 }
 
 /** A visitor, or its shadow: still, and faded in the first time it comes. */
@@ -1370,13 +1608,16 @@ function Shower({ width, height }: { width: number; height: number }): React.JSX
   );
 }
 
+/** The line a thing's foot stands on: a little up on a ground, a little down into the grass, as shared `standingAt` lays it. */
+const footY = ({ u, v, kind }: SceneThing): number => squareMiddle(u, v)[1] + (groundOf(kind) ? -0.5 : 1.5);
+
 /**
  * Where a laid thing stands in a box of it, as a transform origin, so it grows and swings about its foot; or, for its
  * ground, about the middle of its square.
  */
 function footOf(p: { thing: SceneThing }, box: Placed, view: GardenBox, k: number, middle = false): Origin {
   const [x, y] = squareMiddle(p.thing.u, p.thing.v);
-  const foot = middle ? y : y + (groundOf(p.thing.kind) ? -0.5 : 1.5);
+  const foot = middle ? y : footY(p.thing);
   const left = box.width === 0 ? 0.5 : ((x - view.left) * k - box.left) / box.width;
   const top = box.height === 0 ? 0.92 : ((foot - view.top) * k - box.top) / box.height;
   return shareOrigin(left, top);
@@ -1386,7 +1627,6 @@ interface Glide {
   tx: Animated.Value;
   ty: Animated.Value;
   r: Animated.Value;
-  turn: Animated.Value;
   /** faded in when new or set down, and out while carried */
   seen: Animated.Value;
   shown: Animated.Value;
@@ -1399,7 +1639,7 @@ function useGlide(hidden: boolean): Glide {
   if (!g.current) {
     const seen = new Animated.Value(1);
     const shown = new Animated.Value(1);
-    g.current = { tx: new Animated.Value(0), ty: new Animated.Value(0), r: new Animated.Value(1), turn: new Animated.Value(0), seen, shown, opacity: Animated.multiply(seen, shown) };
+    g.current = { tx: new Animated.Value(0), ty: new Animated.Value(0), r: new Animated.Value(1), seen, shown, opacity: Animated.multiply(seen, shown) };
   }
   const glide = g.current;
   useLayoutEffect(() => glide.shown.setValue(hidden ? 0 : 1), [glide, hidden]);
@@ -1409,11 +1649,10 @@ function useGlide(hidden: boolean): Glide {
 /** Plays a glide on its values: set back to where the piece was, then out to rest. */
 function glideBack(g: Glide, m: Parameters<Mover['glide']>[0], done?: () => void): void {
   g.tx.setValue(m.dx);
-  g.ty.setValue(m.dy - m.rise);
+  g.ty.setValue(m.dy);
   g.r.setValue(m.r);
-  g.turn.setValue(m.tilt);
-  const to = (value: Animated.Value, toValue: number) => Animated.timing(value, { toValue, duration: m.quick ? RETURN_MS : GLIDE_MS, easing: Easing.out(Easing.cubic), useNativeDriver: true });
-  Animated.parallel([to(g.tx, 0), to(g.ty, 0), to(g.r, 1), to(g.turn, 0)]).start(({ finished }) => finished && done?.());
+  const to = (value: Animated.Value, toValue: number) => Animated.timing(value, { toValue, duration: GLIDE_MS, easing: Easing.out(Easing.cubic), useNativeDriver: true });
+  Animated.parallel([to(g.tx, 0), to(g.ty, 0), to(g.r, 1)]).start(({ finished }) => finished && done?.());
 }
 
 /** A shadow or a ground: laid on the grass, gliding with its thing, faded in when the thing is new. */
@@ -1527,8 +1766,10 @@ function Thing({
   );
 
   useLayoutEffect(() => {
+    const land = (): void => squash(1.07, 0.9);
     register({
-      glide: (m) => glideBack(g, m, m.settle ? () => squash(1.07, 0.9) : undefined),
+      glide: (m) => glideBack(g, m, m.settle ? land : undefined),
+      land,
       arrive: (up) => {
         g.seen.setValue(0);
         if (up) {
@@ -1593,12 +1834,7 @@ function Thing({
         {
           opacity: g.opacity,
           transformOrigin: origin,
-          transform: [
-            { translateX: g.tx },
-            { translateY: g.ty },
-            { rotate: g.turn.interpolate({ inputRange: [-90, 90], outputRange: ['-90deg', '90deg'] }) },
-            { scale: g.r },
-          ],
+          transform: [{ translateX: g.tx }, { translateY: g.ty }, { scale: g.r }],
         },
       ]}
     >
@@ -1703,11 +1939,8 @@ const styles = StyleSheet.create({
   picture: { width: '100%', height: '100%', transformOrigin: '50% 92%' },
   rim: { width: '100%', height: '100%', opacity: 0.9, transform: [{ scale: 1.05 }], transformOrigin: '50% 92%' },
   fill: { width: '100%', height: '100%' },
-  carriedShadow: { opacity: 0.65, transform: [{ scale: 0.88 }] },
   noSign: {
     position: 'absolute',
-    top: '2%',
-    right: '2%',
     width: NO_SIGN,
     height: NO_SIGN,
     borderRadius: NO_SIGN / 2,

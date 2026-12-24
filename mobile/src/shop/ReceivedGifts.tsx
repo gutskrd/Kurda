@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { giftQuantity } from '@kurda/shared';
-import { Image, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
+import { Picture } from '../theme/Picture';
 import { Text } from '../theme/Text';
 import { useAuth } from '../auth/AuthContext';
 import { assetUrl } from '../api/env';
@@ -75,7 +76,7 @@ export function ReceivedGifts({ onRead }: { onRead?: (count: number) => void } =
           >
             <View style={[styles.thumb, { backgroundColor: colors.controlTrack }]}>
               {art ? (
-                <Image source={{ uri: art }} style={styles.art} resizeMode="cover" accessibilityIgnoresInvertColors />
+                <Picture uri={art} style={styles.art} />
               ) : (
                 <Icon name="gift" size={20} color={colors.textSecondary} />
               )}

@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Animated, Image, StyleSheet, View, type NativeScrollEvent, type NativeSyntheticEvent } from 'react-native';
+import { Animated, StyleSheet, View, type NativeScrollEvent, type NativeSyntheticEvent } from 'react-native';
+import { Picture } from '../theme/Picture';
 import { Text } from '../theme/Text';
 import { useNavigation } from '@react-navigation/native';
 import { LinearGradient } from 'expo-linear-gradient';
@@ -360,7 +361,7 @@ function PostTile({ item, size }: { item: FeedItem; size: { width: number; heigh
     >
       {picture ? (
         <>
-          <Image source={{ uri: picture }} style={[styles.fill, item.review === 'held' ? styles.held : null]} resizeMode="cover" accessibilityIgnoresInvertColors />
+          <Picture uri={picture} fade style={[styles.fill, item.review === 'held' ? styles.held : null]} />
           <PictureStickerLayer stickers={stickersOn(item.decor?.stickers, 0)} uri={picture} aspect={aspectOf(pictures[0]!)} fit="cover" box={size} />
         </>
       ) : (

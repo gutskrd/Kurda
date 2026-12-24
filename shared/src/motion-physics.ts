@@ -2,7 +2,9 @@
  * How things move on the phone's system, as numbers with no screen behind them: springs, the rubber band past an edge,
  * and where a flick comes to rest. The phone's sheets, side menu and springs use these, so a half-dragged sheet decides as
  * a system sheet does and the numbers test without a device. Units are points, seconds for a spring, and points per second
- * for a finger's speed (the gesture library reports points per millisecond: multiply by 1000).
+ * for a finger's speed.
+ *
+ * Those marked 'worklet' are also run by the phone's own engine while a finger drags; anywhere else the mark means nothing.
  */
 
 /** A spring as the animation library's `Animated.spring` takes it. */
@@ -80,6 +82,7 @@ export const RUBBER_BAND = 0.55;
  * negative.
  */
 export function rubberBand(offset: number, dimension: number, c: number = RUBBER_BAND): number {
+  'worklet';
   if (offset === 0 || !(dimension > 0)) return 0;
   const x = Math.abs(offset);
   return Math.sign(offset) * (1 - 1 / ((c * x) / dimension + 1)) * dimension;
@@ -87,6 +90,7 @@ export function rubberBand(offset: number, dimension: number, c: number = RUBBER
 
 /** How much further something let go at `velocityPtPerS` travels before resting, decelerating like a scroll view: (v / 1000) · r / (1 − r). */
 export function project(velocityPtPerS: number, decelerationRate: number = DECELERATION.normal): number {
+  'worklet';
   return ((velocityPtPerS / 1000) * decelerationRate) / (1 - decelerationRate);
 }
 
@@ -95,6 +99,7 @@ export function project(velocityPtPerS: number, decelerationRate: number = DECEL
  * flick would carry it, not where the finger lifted. With no stops, where it is.
  */
 export function snapTarget(position: number, velocity: number, stops: readonly number[]): number {
+  'worklet';
   const end = position + project(velocity);
   let best = position;
   let distance = Number.POSITIVE_INFINITY;
@@ -114,6 +119,7 @@ export function snapTarget(position: number, velocity: number, stops: readonly n
  * near the top closes, and a flick back up keeps it.
  */
 export function shouldDismiss(position: number, velocity: number, height: number): boolean {
+  'worklet';
   return position + project(velocity) > height / 2;
 }
 

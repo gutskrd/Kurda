@@ -21,7 +21,7 @@ import { patchReactNativeWeb } from '../reports/testing/rnWebPatches';
 import { forgetReach, reachLimitOf, reachOf } from '../testing/reach';
 import { usePressScale } from './animate';
 import { PRESS_SCALE } from './motion';
-import { PRESS_DELAY_MS, PressAtOnce, Pressable, QUICK_RELEASE_MS, ReachGroup, ReachReset, TAP_FLASH_MS, resolveReach } from './Pressable';
+import { PRESS_DELAY_MS, PressAtOnce, Pressable, QUICK_RELEASE_MS, ReachGroup, ReachReset, TAP_FLASH_MS, pressWait, resolveReach } from './Pressable';
 
 // How far past its drawing a control answers, how neighbours share the gap, and how a too-quick press is still seen.
 
@@ -218,6 +218,16 @@ describe('a press too quick to see', () => {
     const lit = vi.getTimerCount();
     unmount();
     expect(vi.getTimerCount()).toBe(lit - 1);
+  });
+});
+
+describe('how long a touch stays unseen', () => {
+  it('waits only inside something that scrolls, and never where the control or its bar says not to', () => {
+    expect(pressWait(undefined, null, null)).toBe(0);
+    expect(pressWait(undefined, null, { horizontal: false })).toBe(PRESS_DELAY_MS);
+    expect(pressWait(undefined, null, { horizontal: true })).toBe(PRESS_DELAY_MS);
+    expect(pressWait(undefined, 0, { horizontal: false })).toBe(0);
+    expect(pressWait(200, 0, null)).toBe(200);
   });
 });
 

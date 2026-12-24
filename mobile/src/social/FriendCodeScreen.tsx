@@ -1,10 +1,12 @@
-import { useMemo, useRef } from 'react';
-import { Animated, PanResponder, Platform, ScrollView, Share, StyleSheet, View, useWindowDimensions } from 'react-native';
+import { useMemo } from 'react';
+import { Platform, ScrollView, Share, StyleSheet, View, useWindowDimensions, type ViewStyle } from 'react-native';
+import { Gesture, GestureDetector } from 'react-native-gesture-handler';
+import Animated, { cancelAnimation, useAnimatedStyle, useSharedValue, type AnimatedStyle } from 'react-native-reanimated';
 import { useNavigation } from '@react-navigation/native';
 import Svg, { G, Path, Rect } from 'react-native-svg';
-import { FRIEND_CODE_INK, deerMarkPath, friendCodeDrawing, friendCodeText, friendCodeUrl } from '@kurda/shared';
+import { scheduleOnRN } from 'react-native-worklets';
+import { FRIEND_CODE_INK, deerMarkPath, friendCodeDrawing, friendCodeText, friendCodeUrl, shouldDismiss } from '@kurda/shared';
 import { useAuth } from '../auth/AuthContext';
-import { useReducedMotion } from '../a11y/useReducedMotion';
 import { MIN_TOUCH_TARGET } from '../a11y/a11y';
 import { SITE_ORIGIN } from '../feed/api';
 import { useI18n } from '../i18n/I18nContext';
@@ -13,7 +15,6 @@ import { useScreenBottomInset, useScreenTopInset } from '../navigation/tabBarLay
 import { Avatar, ownAvatarUrl } from '../profile/Avatar';
 import { atHandle } from '../profile/handle';
 import { useDirection } from '../reports/direction';
-import { releaseSpring } from '../theme/animate';
 import { floating } from '../theme/floating';
 import { display } from '../theme/fonts';
 import { ClayButton } from '../theme/glass';
@@ -22,9 +23,11 @@ import { DRAG_SLOP } from '../theme/motion';
 import { heldDim } from '../theme/MotionParts';
 import { usePageWidth } from '../theme/pageWidth';
 import { Pressable, ReachReset } from '../theme/Pressable';
+import { letGo, settle } from '../theme/settle';
 import { Text } from '../theme/Text';
 import { useTheme } from '../theme/ThemeProvider';
 import { layout, radii, spacing, typography } from '../theme/tokens';
+import { useSteady } from '../theme/useSteady';
 
 /**
  * Your friend code, full screen: your face, name and handle over the code, large, for a friend's phone to scan. It holds
@@ -63,29 +66,40 @@ export function FriendCodeArt({ text, size, label }: { text: string; size: numbe
 }
 
 /**
- * Android has no page sheet to pull down, so there the page follows a downward drag and closes once let go past a quarter
- * of the screen or flicked. iOS's page sheet does this itself.
+ * Android has no page sheet to pull down, so there the page follows a downward drag and closes once let go where it would
+ * come to rest past half way. iOS's page sheet does this itself.
  */
-function useDragDownToClose(onClose: () => void): { style: object; handlers: object } | null {
-  const reduceMotion = useReducedMotion();
+function useDragDownToClose(onClose: () => void): { style: AnimatedStyle<ViewStyle>; gesture: ReturnType<typeof Gesture.Pan> } {
   const { height } = useWindowDimensions();
-  const down = useRef(new Animated.Value(0)).current;
-  const latest = useRef({ onClose, height, reduceMotion });
-  latest.current = { onClose, height, reduceMotion };
-  const pan = useRef(
-    PanResponder.create({
-      // Only a drag that is clearly downward claims the gesture, so the buttons still take their taps.
-      onMoveShouldSetPanResponder: (_e, g) => g.dy > DRAG_SLOP && g.dy > Math.abs(g.dx) * 2,
-      onPanResponderMove: (_e, g) => down.setValue(Math.max(0, g.dy)),
-      onPanResponderRelease: (_e, g) => {
-        if (g.dy > latest.current.height / 4 || g.vy > 1) latest.current.onClose();
-        else if (latest.current.reduceMotion) down.setValue(0);
-        else releaseSpring(down, 0, 0).start();
-      },
-      onPanResponderTerminate: () => down.setValue(0),
-    }),
-  ).current;
-  return Platform.OS === 'android' ? { style: { transform: [{ translateY: down }] }, handlers: pan.panHandlers } : null;
+  const down = useSharedValue(0);
+  const from = useSharedValue(0);
+  const movedAt = useSharedValue(0);
+  const close = useSteady(onClose);
+  const gesture = useMemo(
+    () =>
+      Gesture.Pan()
+        .enabled(Platform.OS === 'android')
+        // Only a drag that is clearly downward is the page's, so the buttons still take their taps.
+        .activeOffsetY(DRAG_SLOP)
+        .failOffsetY(-DRAG_SLOP)
+        .failOffsetX([-DRAG_SLOP, DRAG_SLOP])
+        .onStart((e) => {
+          cancelAnimation(down);
+          from.set(down.get() - e.translationY);
+        })
+        .onUpdate((e) => {
+          down.set(Math.max(0, from.get() + e.translationY));
+          movedAt.set(Date.now());
+        })
+        .onEnd((e, success) => {
+          const speed = letGo(e.velocityY, movedAt.get());
+          if (success && shouldDismiss(down.get(), speed, height)) scheduleOnRN(close);
+          else down.set(settle(0, speed));
+        }),
+    [down, from, movedAt, close, height],
+  );
+  const style = useAnimatedStyle(() => ({ transform: [{ translateY: down.get() }] }));
+  return { style, gesture };
 }
 
 export function FriendCodeScreen({ onExit }: { onExit: () => void }): React.JSX.Element | null {
@@ -108,53 +122,55 @@ export function FriendCodeScreen({ onExit }: { onExit: () => void }): React.JSX.
 
   return (
     <ReachReset>
-      <Animated.View style={[styles.screen, { backgroundColor: colors.background }, drag?.style]} {...(drag?.handlers ?? {})}>
-        {/* The page sheet sits below the status bar on iOS; on Android the page is the whole screen. */}
-        <View style={[styles.top, { flexDirection: dir.row, paddingTop: Platform.OS === 'ios' ? spacing.sm : topInset }]}>
-          <Pressable
-            onPress={onExit}
-            accessibilityRole="button"
-            accessibilityLabel={t('common.close')}
-            // Alone at the top of the page: it answers 8 past every edge.
-            reach="open"
-            testID="friend-code-close"
-            style={({ pressed }) => [styles.close, { backgroundColor: colors.controlTrack }, pressed && heldDim]}
-          >
-            <Icon name="close" size={22} color={colors.textSecondary} />
-          </Pressable>
-        </View>
-        <ScrollView contentContainerStyle={[styles.body, { paddingBottom: bottomInset }]} bounces={false}>
-          {/* Dark ink on white paper in either scheme: a camera reads that best, and it is what a code looks like. */}
-          <View style={[styles.card, floating.raised, { backgroundColor: FRIEND_CODE_INK.paper, borderColor: colors.separator, shadowColor: colors.softShadow }]}>
-            <Avatar name={name} size={FACE} photoUrl={ownAvatarUrl(user)} />
-            <Text style={[styles.name, { color: FRIEND_CODE_INK.ink }]} numberOfLines={1}>
-              {name}
-            </Text>
-            <Text style={[styles.handle, { color: FRIEND_CODE_INK.soft }]} numberOfLines={1}>
-              {atHandle(user.username)}
-            </Text>
-            <View style={styles.code}>
-              <FriendCodeArt text={friendCodeText(url)} size={code} label={t('friendCode.codeOf', { name })} />
+      <GestureDetector gesture={drag.gesture}>
+        <Animated.View style={[styles.screen, { backgroundColor: colors.background }, drag.style]}>
+          {/* The page sheet sits below the status bar on iOS; on Android the page is the whole screen. */}
+          <View style={[styles.top, { flexDirection: dir.row, paddingTop: Platform.OS === 'ios' ? spacing.sm : topInset }]}>
+            <Pressable
+              onPress={onExit}
+              accessibilityRole="button"
+              accessibilityLabel={t('common.close')}
+              // Alone at the top of the page: it answers 8 past every edge.
+              reach="open"
+              testID="friend-code-close"
+              style={({ pressed }) => [styles.close, { backgroundColor: colors.controlTrack }, pressed && heldDim]}
+            >
+              <Icon name="close" size={22} color={colors.textSecondary} />
+            </Pressable>
+          </View>
+          <ScrollView contentContainerStyle={[styles.body, { paddingBottom: bottomInset }]} bounces={false}>
+            {/* Dark ink on white paper in either scheme: a camera reads that best, and it is what a code looks like. */}
+            <View style={[styles.card, floating.raised, { backgroundColor: FRIEND_CODE_INK.paper, borderColor: colors.separator, shadowColor: colors.softShadow }]}>
+              <Avatar name={name} size={FACE} photoUrl={ownAvatarUrl(user)} />
+              <Text style={[styles.name, { color: FRIEND_CODE_INK.ink }]} numberOfLines={1}>
+                {name}
+              </Text>
+              <Text style={[styles.handle, { color: FRIEND_CODE_INK.soft }]} numberOfLines={1}>
+                {atHandle(user.username)}
+              </Text>
+              <View style={styles.code}>
+                <FriendCodeArt text={friendCodeText(url)} size={code} label={t('friendCode.codeOf', { name })} />
+              </View>
+              {/* Lines of even length, so a wrapped sentence never leaves one word alone under the code. */}
+              <Text style={[styles.line, { color: FRIEND_CODE_INK.soft }]} textBreakStrategy="balanced" lineBreakStrategyIOS="push-out">
+                {t('friendCode.scanToAdd')}
+              </Text>
             </View>
-            {/* Lines of even length, so a wrapped sentence never leaves one word alone under the code. */}
-            <Text style={[styles.line, { color: FRIEND_CODE_INK.soft }]} textBreakStrategy="balanced" lineBreakStrategyIOS="push-out">
-              {t('friendCode.scanToAdd')}
-            </Text>
-          </View>
-          <View style={styles.actions}>
-            <ClayButton label={t('friendCode.share')} icon="share" tone="primary" size="large" onPress={share} testID="friend-code-share" />
-            <ClayButton
-              label={t('friendCode.scan')}
-              icon="scan"
-              variant="outline"
-              tone="primary"
-              size="large"
-              onPress={() => navigation.navigate('ScanCode')}
-              testID="friend-code-scan"
-            />
-          </View>
-        </ScrollView>
-      </Animated.View>
+            <View style={styles.actions}>
+              <ClayButton label={t('friendCode.share')} icon="share" tone="primary" size="large" onPress={share} testID="friend-code-share" />
+              <ClayButton
+                label={t('friendCode.scan')}
+                icon="scan"
+                variant="outline"
+                tone="primary"
+                size="large"
+                onPress={() => navigation.navigate('ScanCode')}
+                testID="friend-code-scan"
+              />
+            </View>
+          </ScrollView>
+        </Animated.View>
+      </GestureDetector>
     </ReachReset>
   );
 }

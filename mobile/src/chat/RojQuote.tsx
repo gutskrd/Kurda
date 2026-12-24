@@ -1,4 +1,4 @@
-import { Image, StyleSheet, type PressableProps } from 'react-native';
+import { StyleSheet, type PressableProps } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 import { ROJ_H, ROJ_W, type ChatRoj } from '@kurda/shared';
 import { useI18n } from '../i18n/I18nContext';
@@ -6,6 +6,7 @@ import type { RootNavigation } from '../navigation/rootStack';
 import { useDirection } from '../reports/direction';
 import { RojGroundArt } from '../roj/RojPicture';
 import { PressableScale } from '../theme/MotionParts';
+import { Picture } from '../theme/Picture';
 import { Text } from '../theme/Text';
 import { useTheme } from '../theme/ThemeProvider';
 import { radii, spacing, typography } from '../theme/tokens';
@@ -57,7 +58,7 @@ export function RojQuote({
         style={styles.picture}
         testID="roj-quote"
       >
-        {roj.picture ? <Image source={{ uri: roj.picture }} style={styles.fill} resizeMode="cover" accessible={false} /> : <RojGroundArt ground={roj.ground ?? 'night'} width={WIDTH} />}
+        {roj.picture ? <Picture uri={roj.picture} style={styles.fill} accessible={false} /> : <RojGroundArt ground={roj.ground ?? 'night'} width={WIDTH} />}
       </PressableScale>
     </>
   );

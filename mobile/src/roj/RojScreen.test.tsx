@@ -29,6 +29,7 @@ import { act, cleanup, fireEvent, screen, waitFor } from '@testing-library/react
 import { AccessibilityInfo } from 'react-native';
 import { NO_LAYERS, type RojItem } from '@kurda/shared';
 import { renderWithProviders } from '../reports/testing/harness';
+import { drag, screenSize } from '../testing/finger';
 import { patchReactNativeWeb } from '../reports/testing/rnWebPatches';
 import { fakeClient, ok, testAuth } from '../reports/testing/auth';
 import { navigation } from '../play/testing/navigation';
@@ -110,6 +111,46 @@ describe('a day opened from a face', () => {
     open({}, { 'GET /roj': ok({ own: [item('m1', { reacted: { count: 0, latest: [] } })], friends: [] }) });
     await said();
     expect(screen.queryByTestId('roj-seen-by')).toBeNull();
+  });
+});
+
+describe('a day pulled down', () => {
+  let plain: () => void;
+  beforeEach(() => {
+    plain = screenSize();
+  });
+  afterEach(() => plain());
+  const stage = (): Promise<HTMLElement> => screen.findByTestId('roj-stage');
+
+  it('waits under the finger, and leaves when let go of past halfway', async () => {
+    const { onExit } = open({ userId: 'u2' });
+    const lift = await drag(await stage(), [0, 560], { lift: false });
+    await waitFor(() => expect(clock.running).toBe(false));
+    expect(onExit).not.toHaveBeenCalled();
+    lift();
+    expect(onExit).toHaveBeenCalledTimes(1);
+  });
+
+  it('leaves on a short flick', async () => {
+    const { onExit } = open({ userId: 'u2' });
+    await drag(await stage(), [0, 120], { flick: true });
+    expect(onExit).toHaveBeenCalledTimes(1);
+  });
+
+  it('comes back when let go of early, and plays on from the same one', async () => {
+    const { onExit } = open({ userId: 'u2' });
+    const before = await said();
+    await drag(await stage(), [0, 90]);
+    expect(onExit).not.toHaveBeenCalled();
+    expect(await said()).toBe(before);
+    await waitFor(() => expect(clock.running).toBe(true));
+  });
+
+  it('is not pulled by a finger that goes sideways or up', async () => {
+    const { onExit } = open({ userId: 'u2' });
+    await drag(await stage(), [-200, 150], { flick: true });
+    await drag(await stage(), [0, -300], { flick: true });
+    expect(onExit).not.toHaveBeenCalled();
   });
 });
 

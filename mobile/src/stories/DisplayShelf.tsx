@@ -1,6 +1,9 @@
-import { memo, useEffect, useMemo, useRef, useState } from 'react';
-import { Animated, PanResponder, StyleSheet, View, useWindowDimensions, type AccessibilityActionEvent, type ViewStyle } from 'react-native';
+import { memo, useCallback, useEffect, useMemo, useState } from 'react';
+import { StyleSheet, View, useWindowDimensions, type AccessibilityActionEvent } from 'react-native';
+import { Gesture, GestureDetector } from 'react-native-gesture-handler';
+import Animated, { cancelAnimation, useAnimatedReaction, useAnimatedStyle, useSharedValue, withSpring, type SharedValue } from 'react-native-reanimated';
 import Svg, { Polygon } from 'react-native-svg';
+import { scheduleOnRN } from 'react-native-worklets';
 import {
   DISPLAY_PLINTH,
   bookCloth,
@@ -10,11 +13,11 @@ import {
   displaySettle,
   displaySize,
   isFinished,
+  ringCatches,
   storyCoverFor,
   type DisplaySize,
   type StoryListItem,
 } from '@kurda/shared';
-import { useReducedMotion } from '../a11y/useReducedMotion';
 import { haptic } from '../feedback/haptics';
 import { ringRoom } from '../games/ringRoom';
 import { useI18n } from '../i18n/I18nContext';
@@ -22,25 +25,23 @@ import { useDirection } from '../reports/direction';
 import { sectionLabel } from '../theme/fonts';
 import { ClayButton } from '../theme/glass';
 import { Icon } from '../theme/Icon';
+import { DRAG_SLOP } from '../theme/motion';
 import { Pressable } from '../theme/Pressable';
+import { letGo } from '../theme/settle';
 import { Skeleton, SkeletonText } from '../theme/Skeleton';
 import { Text } from '../theme/Text';
 import { useTheme } from '../theme/ThemeProvider';
 import { radii, spacing, typography } from '../theme/tokens';
+import { useSteady } from '../theme/useSteady';
 import { StoryCover } from './covers';
 import { levelName } from './labels';
 import { minutesLeft } from './reading';
 import { storyTextProps, storyTextStyle } from './storyText';
 
-/** A touch that moves less than this is a tap on a book, not a swipe. */
-const TAP = 6;
 /** The spring that settles the shelf on a book: quick, and damped so it never swings back (the website's). */
 const SPRING = { stiffness: 170, damping: 26, mass: 1 } as const;
 /** How far past either end the shelf gives under a finger before it holds. */
 const END_GIVE = 0.3;
-/** The shelf's curves are sampled this often, in books, out to where the furthest have faded. */
-const SAMPLE_STEP = 0.05;
-const SAMPLE_REACH = 3.2;
 /** The arrows beside the button, a fingertip across. */
 const ARROW = 44;
 /** Books further than this from the plinth have faded out, so they are not drawn at all. */
@@ -73,9 +74,9 @@ export interface DisplayShelfProps {
  * otherwise (marked as finished for one read to the end), and one button that goes on with it, starts it or reads it
  * again, between the arrows.
  *
- * Every book follows one animated position through curves sampled from the shared maths, so a move runs on the native
- * thread. The shelf takes a sideways swipe and gives an upright one back to the page, so the page still scrolls over
- * it; it finds the book under a tap from where it landed. Only the books near the plinth are drawn, so a long row costs
+ * Every book follows one position through the shared maths, on the phone's own engine, so the row stays under the finger
+ * while the app is busy. The shelf takes a sideways swipe and leaves an upright one to the page, so the page still scrolls
+ * over it; it finds the book under a tap from where it landed. Only the books near the plinth are drawn, so a long row costs
  * no more than a short one. For a screen reader it is one adjustable control whose activation opens the plinth's story.
  */
 export function DisplayShelf({ shelf, title, stories, seeAll, onOpen }: DisplayShelfProps): React.JSX.Element | null {
@@ -83,153 +84,98 @@ export function DisplayShelf({ shelf, title, stories, seeAll, onOpen }: DisplayS
   const { colors } = useTheme();
   const dir = useDirection();
   const way = dir.rtl ? -1 : 1;
-  const reduceMotion = useReducedMotion();
   const { width: windowWidth } = useWindowDimensions();
   const { column } = ringRoom(windowWidth);
-  const size = displaySize(column);
+  const size = useMemo(() => displaySize(column), [column]);
   const count = stories.length;
   const [front, setFront] = useState(0);
   const at = Math.max(0, Math.min(front, count - 1));
   const current = stories[at];
 
-  const position = useRef(new Animated.Value(at)).current;
-  // Where the row stands, the book last on the plinth, and where a spring is taking it, read by the gestures between frames.
-  const now = useRef(at);
-  const shown = useRef(at);
-  const spin = useRef<{ id: number; heading: number | null }>({ id: 0, heading: null });
-  const counted = useRef(count);
-  counted.current = count;
+  const position = useSharedValue(at);
+  /** The book a spring is taking the row to; none while it stands or a finger has it. */
+  const heading = useSharedValue<number | null>(null);
+  const from = useSharedValue(at);
+  const movedAt = useSharedValue(0);
+  const caught = useSharedValue(false);
 
-  // Every change of the position is followed here: a tick for the hand and the page told as another book reaches the plinth.
+  // Another book on the plinth: a tick for the hand, and the page told.
+  const arrive = useSteady((book: number) => {
+    haptic('select');
+    setFront(book);
+  });
+  useAnimatedReaction(
+    () => displayFront(position.get(), count),
+    (book, before) => {
+      if (before !== null && book !== before) scheduleOnRN(arrive, book);
+    },
+  );
+  // A list that has grown shorter leaves no row standing past its last book.
   useEffect(() => {
-    const id = position.addListener(({ value }) => {
-      now.current = value;
-      const next = displayFront(value, counted.current);
-      if (next === shown.current) return;
-      shown.current = next;
-      haptic('select');
-      setFront(next);
-    });
-    return () => position.removeListener(id);
-  }, [position]);
+    if (position.get() > count - 1) position.set(Math.max(0, count - 1));
+  }, [count, position]);
 
-  /** Springs the row to `target`, starting at `velocity` books a second; a jump where motion is off. */
-  const settle = (target: number, velocity = 0): void => {
-    if (reduceMotion) {
-      position.setValue(target);
-      return;
-    }
-    const id = ++spin.current.id;
-    spin.current.heading = target;
-    Animated.spring(position, {
-      toValue: target,
-      velocity,
-      ...SPRING,
-      restDisplacementThreshold: 0.001,
-      restSpeedThreshold: 0.001,
-      useNativeDriver: true,
-    }).start(() => {
-      // A spring stopped by the next one reports after that one has started, so only the latest clears the heading.
-      if (spin.current.id === id) spin.current.heading = null;
-    });
-  };
+  /** Springs the row to `target`, starting at `velocity` books a second. */
+  const go = useCallback(
+    (target: number, velocity = 0): void => {
+      'worklet';
+      heading.set(target);
+      position.set(
+        withSpring(target, { ...SPRING, velocity }, (finished) => {
+          'worklet';
+          if (finished) heading.set(null);
+        }),
+      );
+    },
+    [heading, position],
+  );
   /** Moves the row by `by` books from where it stands or is heading. */
-  const turn = (by: number): void => settle(displayFront((spin.current.heading ?? Math.round(now.current)) + by, count));
-  /** A tap `x` pixels across the stage: the plinth's book opens, any other comes onto the plinth. */
-  const tap = (x: number): void => {
-    const book = displayAt((x - column / 2) * way, shown.current, count, size);
+  const turn = (by: number): void => go(displayFront((heading.get() ?? Math.round(position.get())) + by, count));
+
+  const open = useSteady((book: number) => {
     const story = stories[book];
-    if (book === shown.current && story) onOpen(story);
-    else settle(book);
-  };
-  // The gestures are made once for the shelf's shape and reach the latest render's moves through here.
-  const moves = useRef({ settle, tap });
-  moves.current = { settle, tap };
-
-  // `swiping` says the touch has gone sideways and the row is the finger's; until then an upright move is the page's.
-  const grabbed = useRef({ from: 0, caught: false, x: 0, swiping: false });
-  const swipe = useMemo(
-    () =>
-      PanResponder.create({
-        // The shelf hears every touch from its start, so a tap can find its book and a moving row can be caught.
-        onStartShouldSetPanResponder: () => true,
-        onMoveShouldSetPanResponder: (_, g) => Math.abs(g.dx) > TAP && Math.abs(g.dx) > Math.abs(g.dy),
-        onPanResponderGrant: (e) => {
-          // A touch on a moving row catches it, as a scrolling list is caught, and is not also a tap on a book.
-          const caught = spin.current.heading !== null;
-          spin.current.heading = null;
-          grabbed.current = { from: now.current, caught, x: e.nativeEvent.locationX, swiping: false };
-          position.stopAnimation((value) => {
-            grabbed.current.from = value;
-            now.current = value;
-          });
-        },
-        onPanResponderMove: (_, g) => {
-          if (!grabbed.current.swiping) {
-            if (Math.abs(g.dx) < TAP || Math.abs(g.dx) < Math.abs(g.dy)) return;
-            grabbed.current.swiping = true;
-          }
-          if (counted.current < 2) return;
-          // Drawn towards the start of the line, the books after the plinth come onto it.
-          const to = grabbed.current.from - (g.dx * way) / size.pitch;
-          const held = Math.max(0, Math.min(counted.current - 1, to));
-          position.setValue(held + (to - held) * END_GIVE);
-        },
-        onPanResponderRelease: (_, g) => {
-          if (!grabbed.current.swiping && Math.abs(g.dx) < TAP && Math.abs(g.dy) < TAP) {
-            if (grabbed.current.caught) moves.current.settle(displaySettle(now.current, 0, counted.current));
-            else moves.current.tap(grabbed.current.x);
-            return;
-          }
-          const velocity = grabbed.current.swiping ? -(g.vx * 1000 * way) / size.pitch : 0;
-          moves.current.settle(displaySettle(now.current, velocity, counted.current), velocity);
-        },
-        onPanResponderTerminate: () => moves.current.settle(displaySettle(now.current, 0, counted.current)),
-        // An upright move belongs to the page; once the row is the finger's, it keeps it.
-        onPanResponderTerminationRequest: () => !grabbed.current.swiping,
-      }),
-    [position, size.pitch, way],
-  );
-
-  // The shelf's curves for one book's offset from the plinth: where it stands, its size and turn, and how strongly it
-  // is drawn, all mirrored for a right-to-left page.
-  const curves = useMemo(() => {
-    const inputRange: number[] = [];
-    const steps = Math.round(SAMPLE_REACH / SAMPLE_STEP);
-    for (let k = -steps; k <= steps; k++) inputRange.push(k * SAMPLE_STEP);
-    const placed = inputRange.map((offset) => displayPlace(offset, size));
-    return {
-      inputRange,
-      x: placed.map((p) => p.x * way),
-      // Scaled from the foot of its middle, so every book stands on the plinth's line.
-      lift: placed.map((p) => (size.height * (1 - p.scale)) / 2),
-      scale: placed.map((p) => p.scale),
-      turn: placed.map((p) => `${p.turn * way}deg`),
-      opacity: placed.map((p) => p.opacity),
-    };
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- the size is made afresh each render from these two
-  }, [size.pitch, size.height, way]);
-
-  // Each book's moving parts, made once for the shelf's shape, so a render as another book reaches the plinth never
-  // re-attaches a moving book.
-  const parts = useMemo(
-    () =>
-      stories.map((_, i) => {
-        const offset = Animated.add(Animated.multiply(position, -1), i);
-        const curve = (outputRange: number[] | string[]) => offset.interpolate({ inputRange: curves.inputRange, outputRange, extrapolate: 'clamp' });
-        return {
-          opacity: curve(curves.opacity),
-          transform: [
-            { perspective: size.perspective },
-            { translateX: curve(curves.x) },
-            { translateY: curve(curves.lift) },
-            { rotateY: curve(curves.turn) },
-            { scale: curve(curves.scale) },
-          ],
-        };
-      }),
-    [stories, position, curves, size.perspective],
-  );
+    if (story) onOpen(story);
+  });
+  const touch = useMemo(() => {
+    const swipe = Gesture.Pan()
+      .activeOffsetX([-DRAG_SLOP, DRAG_SLOP])
+      // An upright move belongs to the page.
+      .failOffsetY([-DRAG_SLOP, DRAG_SLOP])
+      .onBegin(() => {
+        // A touch on a row still seen moving catches it, as a scrolling list is caught, and is not also a tap on a book.
+        caught.set(ringCatches(position.get(), heading.get()));
+        if (caught.get()) cancelAnimation(position);
+      })
+      .onStart((e) => {
+        cancelAnimation(position);
+        heading.set(null);
+        from.set(position.get() + (e.translationX * way) / size.pitch);
+      })
+      .onUpdate((e) => {
+        // Drawn towards the start of the line, the books after the plinth come onto it.
+        const to = from.get() - (e.translationX * way) / size.pitch;
+        const held = Math.max(0, Math.min(count - 1, to));
+        position.set(held + (to - held) * END_GIVE);
+        movedAt.set(Date.now());
+      })
+      .onEnd((e) => {
+        const velocity = -(letGo(e.velocityX, movedAt.get()) * way) / size.pitch;
+        go(displaySettle(position.get(), velocity, count), velocity);
+      })
+      .onFinalize((_, swiped) => {
+        if (!swiped && caught.get()) go(displaySettle(position.get(), 0, count));
+      });
+    // The plinth's book opens; any other comes onto the plinth.
+    const tap = Gesture.Tap()
+      .maxDistance(DRAG_SLOP)
+      .onEnd((e) => {
+        if (caught.get()) return;
+        const book = displayAt((e.x - column / 2) * way, position.get(), count, size);
+        if (book === displayFront(position.get(), count)) scheduleOnRN(open, book);
+        else go(book);
+      });
+    return Gesture.Race(swipe, tap);
+  }, [caught, heading, position, from, movedAt, go, open, way, size, count, column]);
 
   if (!current) return null;
   const place = (i: number): string => t('games.ring.place', { n: i + 1, total: count });
@@ -258,39 +204,42 @@ export function DisplayShelf({ shelf, title, stories, seeAll, onOpen }: DisplayS
           </Pressable>
         ) : null}
       </View>
-      <View
-        {...swipe.panHandlers}
-        accessible
-        accessibilityRole="adjustable"
-        accessibilityLabel={title}
-        aria-valuetext={`${place(at)}: ${current.title}`}
-        accessibilityHint={current.summary ?? undefined}
-        accessibilityActions={[{ name: 'increment' }, { name: 'decrement' }, { name: 'activate' }]}
-        onAccessibilityAction={onAction}
-        testID="story-display"
-        style={[styles.stage, { width: column, height: size.stage }]}
-      >
-        {/* The plinth and the books take no touches themselves, so a tap lands on the stage and is placed from its side. */}
-        <View pointerEvents="none" style={StyleSheet.absoluteFill}>
-          <Plinth size={size} left={(column - size.plinth.width) / 2} face={plinth.face} side={plinth.side} />
-          {stories.map((story, i) =>
-            !near(i, at) ? null : (
-              <ShelfBook
-                key={story.id}
-                story={story}
-                parts={parts[i]!}
-                size={size}
-                left={(column - size.width - size.pages) / 2}
-                // Mirrored by hand unless the platform already mirrors the screen.
-                mirror={dir.row === 'row-reverse'}
-                // The books nearest the plinth are drawn over those further away.
-                layer={100 - Math.abs(i - at) * 4}
-                onPlinth={i === at}
-              />
-            ),
-          )}
+      <GestureDetector gesture={touch}>
+        <View
+          accessible
+          accessibilityRole="adjustable"
+          accessibilityLabel={title}
+          aria-valuetext={`${place(at)}: ${current.title}`}
+          accessibilityHint={current.summary ?? undefined}
+          accessibilityActions={[{ name: 'increment' }, { name: 'decrement' }, { name: 'activate' }]}
+          onAccessibilityAction={onAction}
+          testID="story-display"
+          style={[styles.stage, { width: column, height: size.stage }]}
+        >
+          {/* The plinth and the books take no touches themselves, so a tap lands on the stage and is placed from its side. */}
+          <View pointerEvents="none" style={StyleSheet.absoluteFill}>
+            <Plinth size={size} left={(column - size.plinth.width) / 2} face={plinth.face} side={plinth.side} />
+            {stories.map((story, i) =>
+              !near(i, at) ? null : (
+                <ShelfBook
+                  key={story.id}
+                  story={story}
+                  index={i}
+                  position={position}
+                  way={way}
+                  size={size}
+                  left={(column - size.width - size.pages) / 2}
+                  // Mirrored by hand unless the platform already mirrors the screen.
+                  mirror={dir.row === 'row-reverse'}
+                  // The books nearest the plinth are drawn over those further away.
+                  layer={100 - Math.abs(i - at) * 4}
+                  onPlinth={i === at}
+                />
+              ),
+            )}
+          </View>
         </View>
-      </View>
+      </GestureDetector>
 
       {/* What the plinth's story is about, how far in the reader is or how long it is, and the one thing to do, between the arrows. */}
       <Text style={[styles.about, storyTextStyle(current.dialect), styles.centred, { color: colors.textSecondary, maxWidth: column }]} numberOfLines={2} {...storyTextProps(current.dialect)}>
@@ -392,12 +341,6 @@ function Plinth({ size, left, face, side }: { size: DisplaySize; left: number; f
   );
 }
 
-/** A book's moving parts, kept for as long as the shelf keeps its shape. */
-interface BookParts {
-  opacity: Animated.AnimatedNode;
-  transform: Animated.WithAnimatedValue<ViewStyle['transform']>;
-}
-
 /**
  * One book on the shelf, its cover to the reader and seen from a little to its fore-edge's side: the back board peeks
  * past the page block, and the cover carries its painting in a window with the title printed under it in the cloth's
@@ -405,7 +348,9 @@ interface BookParts {
  */
 const ShelfBook = memo(function ShelfBook({
   story,
-  parts,
+  index,
+  position,
+  way,
   size,
   left,
   mirror,
@@ -413,7 +358,10 @@ const ShelfBook = memo(function ShelfBook({
   onPlinth,
 }: {
   story: StoryListItem;
-  parts: BookParts;
+  index: number;
+  position: SharedValue<number>;
+  /** 1 on a page read from the left, -1 on one read from the right. */
+  way: 1 | -1;
   size: DisplaySize;
   left: number;
   mirror: boolean;
@@ -427,12 +375,28 @@ const ShelfBook = memo(function ShelfBook({
   // The cover stands at the binding's side, the pages and the board at the fore-edge's.
   const start = mirror ? { right: 0 } : { left: 0 };
   const end = (by: number) => (mirror ? { left: by } : { right: by });
+  // Where it stands, its size and turn, and how strongly it is drawn, by how far it is from the plinth.
+  const stands = useAnimatedStyle(() => {
+    const place = displayPlace(index - position.get(), size);
+    return {
+      opacity: place.opacity,
+      transform: [
+        { perspective: size.perspective },
+        { translateX: place.x * way },
+        // Scaled from the foot of its middle, so every book stands on the plinth's line.
+        { translateY: (size.height * (1 - place.scale)) / 2 },
+        { rotateY: `${place.turn * way}deg` },
+        { scale: place.scale },
+      ],
+    };
+  });
   return (
     <Animated.View
       testID={onPlinth ? 'story-display-front' : undefined}
       style={[
         styles.book,
-        { left, bottom: size.plinth.front + size.plinth.top / 2, width: size.width + size.pages, height: size.height, zIndex: layer, opacity: parts.opacity, transform: parts.transform },
+        { left, bottom: size.plinth.front + size.plinth.top / 2, width: size.width + size.pages, height: size.height, zIndex: layer },
+        stands,
       ]}
     >
       <View style={[styles.part, end(0), { width: size.width, height: size.height, borderRadius: radius, backgroundColor: board }]} />

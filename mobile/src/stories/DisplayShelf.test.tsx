@@ -12,6 +12,7 @@ import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/re
 import type { StoryListItem } from '@kurda/shared';
 import { renderWithProviders } from '../reports/testing/harness';
 import { patchReactNativeWeb } from '../reports/testing/rnWebPatches';
+import { drag } from '../testing/finger';
 import { DisplayShelf } from './DisplayShelf';
 
 patchReactNativeWeb({ reduceMotion: true });
@@ -95,6 +96,36 @@ describe('the display shelf of stories begun', () => {
 
     fireEvent.click(screen.getByTestId('story-display-back'));
     await waitFor(() => expect(onPlinth().textContent).toContain('Bajar'));
+  });
+
+  it('follows a finger: a slow pull settles on the nearest book, a flick carries on, and an upright move is the page’s', async () => {
+    renderWithProviders(<DisplayShelf shelf="reading" title="Continue reading" stories={begun} onOpen={() => undefined} />);
+    const stage = screen.getByTestId('story-display');
+    await drag(stage, [-30, 0]);
+    expect(onPlinth().textContent).toContain('Nanê Germ');
+    await drag(stage, [0, -200]);
+    expect(onPlinth().textContent).toContain('Nanê Germ');
+    await drag(stage, [-40, 0], { flick: true });
+    expect(onPlinth().textContent).not.toContain('Nanê Germ');
+    // Pulled past the first book, it comes back to it.
+    await drag(stage, [600, 0]);
+    expect(onPlinth().textContent).toContain('Nanê Germ');
+  });
+
+  it('brings a book beside the plinth onto it with a tap, and opens the one on it', () => {
+    const onOpen = vi.fn();
+    renderWithProviders(<DisplayShelf shelf="reading" title="Continue reading" stories={begun} onOpen={onOpen} />);
+    const stage = screen.getByTestId('story-display');
+    const tap = (x: number): void => {
+      fireEvent.mouseDown(stage, { clientX: x, clientY: 60 });
+      fireEvent.mouseUp(stage, { clientX: x, clientY: 60 });
+    };
+    const middle = Number.parseFloat(stage.style.width) / 2;
+    tap(middle + 150);
+    expect(onOpen).not.toHaveBeenCalled();
+    expect(onPlinth().textContent).toContain('Bajar');
+    tap(middle);
+    expect(onOpen).toHaveBeenCalledWith(begun[1]);
   });
 
   it('draws only the books near the plinth, however long the row', () => {

@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useFocusEffect } from '@react-navigation/native';
-import { Alert, FlatList, KeyboardAvoidingView, ScrollView, StyleSheet, View } from 'react-native';
+import { Alert, FlatList, ScrollView, StyleSheet, View } from 'react-native';
 import { Text } from '../theme/Text';
 import { Pressable } from '../theme/Pressable';
 import {
@@ -29,7 +29,7 @@ import { ScreenHeader } from '../navigation/ScreenHeader';
 import { ActionPill, HeaderButton, HeaderMenu } from '../navigation/HeaderButton';
 import { GroupAvatar } from './GroupAvatar';
 import { useFootBar } from '../navigation/footRoom';
-import { useScreenBottomInset } from '../navigation/tabBarLayout';
+import { useBarRoom } from '../navigation/tabBarLayout';
 import { useDirection } from '../reports/direction';
 import { MessageField } from '../chat/SendButton';
 import { useI18n } from '../i18n/I18nContext';
@@ -69,7 +69,7 @@ import { Loading } from '../theme/Loading';
 import { groupDraft, useChatDraft } from '../chat/drafts';
 import { PageFoot } from '../theme/PageFoot';
 import { GiftLoopRow, GiftLoopViewportProvider, useGiftLoopViewport } from '../gifts/loopStage';
-import { KEYBOARD_ROOM } from '../theme/keyboard';
+import { KeyboardFollow } from '../theme/KeyboardFollow';
 import { useOlderPages } from '../chat/olderPages';
 
 const MAX_LEN = 2000;
@@ -129,8 +129,8 @@ export function GroupThreadScreen({
   const { colors } = useTheme();
   // Mirrored in right-to-left languages, as a chat with one friend is.
   const dir = useDirection();
-  const bottom = useScreenBottomInset(spacing.md);
-  const footBar = useFootBar();
+  const { bottom, behind } = useBarRoom(spacing.md);
+  const footBar = useFootBar(behind);
   const { t, locale } = useI18n();
   const reduce = useReducedMotion();
   // A held account reads the group as usual; the field waits until a person has checked the account.
@@ -621,7 +621,7 @@ export function GroupThreadScreen({
 
   return (
     <GradientBackground>
-      <KeyboardAvoidingView style={styles.screen} behavior={KEYBOARD_ROOM}>
+      <View style={styles.screen}>
         <ScreenHeader
           title={notFound ? t('groups.missing.title') : name}
           titleAvatar={notFound ? undefined : <GroupAvatar name={name} size={30} photoUrl={group.photoUrl} />}
@@ -645,143 +645,145 @@ export function GroupThreadScreen({
           }
         />
         {member ? <SafetyNote kind="group" /> : null}
-
-        {loading ? (
-          <ClubThreadSkeleton />
-        ) : notFound ? (
-          <ScrollView contentContainerStyle={styles.centred}>
-            <EmptyState title={t('groups.missing.title')} body={t('groups.missing.body')} action={{ label: t('groups.missing.back'), onPress: onExit }} />
-          </ScrollView>
-        ) : outside ? (
-          <ScrollView contentContainerStyle={styles.centred}>
-            {banned || missing ? (
-              <StandingCard
-                group={group}
-                banned={banned}
-                left={outside.left}
-                onStanding={(next) => setDetail((d) => (d ? { ...d, standing: next } : d))}
-                onReload={loadDetail}
+        <KeyboardFollow newestBelow={thread.length > 0} behind={behind}>
+          {loading ? (
+            <ClubThreadSkeleton />
+          ) : notFound ? (
+            <ScrollView contentContainerStyle={styles.centred}>
+              <EmptyState title={t('groups.missing.title')} body={t('groups.missing.body')} action={{ label: t('groups.missing.back'), onPress: onExit }} />
+            </ScrollView>
+          ) : outside ? (
+            <ScrollView contentContainerStyle={styles.centred}>
+              {banned || missing ? (
+                <StandingCard
+                  group={group}
+                  banned={banned}
+                  left={outside.left}
+                  onStanding={(next) => setDetail((d) => (d ? { ...d, standing: next } : d))}
+                  onReload={loadDetail}
+                />
+              ) : (
+                <Loading />
+              )}
+            </ScrollView>
+          ) : loadError && messages.length === 0 ? (
+            <ScrollView contentContainerStyle={styles.centred}>
+              <ErrorRetry
+                message={describeError(loadError, t)}
+                onRetry={() => {
+                  setLoading(true);
+                  setReloadKey((k) => k + 1);
+                }}
               />
-            ) : (
-              <Loading />
-            )}
-          </ScrollView>
-        ) : loadError && messages.length === 0 ? (
-          <ScrollView contentContainerStyle={styles.centred}>
-            <ErrorRetry
-              message={describeError(loadError, t)}
-              onRetry={() => {
-                setLoading(true);
-                setReloadKey((k) => k + 1);
-              }}
-            />
-          </ScrollView>
-        ) : thread.length === 0 ? (
-          <ScrollView contentContainerStyle={styles.welcome}>
-            {view.kind === 'everyone' ? <ClearedLine by={view.by} at={view.at} me={user?.username ?? ''} /> : null}
-            <View style={styles.centred}>
-              <WelcomeCard
-                group={group}
-                view={view}
-                canGreet={canPost}
-                onGreet={(greeting) => void greet(greeting)}
-                onAddFriends={lonely ? () => setAddingFriends(true) : undefined}
+            </ScrollView>
+          ) : thread.length === 0 ? (
+            <ScrollView contentContainerStyle={styles.welcome}>
+              {view.kind === 'everyone' ? <ClearedLine by={view.by} at={view.at} me={user?.username ?? ''} /> : null}
+              <View style={styles.centred}>
+                <WelcomeCard
+                  group={group}
+                  view={view}
+                  canGreet={canPost}
+                  onGreet={(greeting) => void greet(greeting)}
+                  onAddFriends={lonely ? () => setAddingFriends(true) : undefined}
+                />
+              </View>
+            </ScrollView>
+          ) : (
+            <GiftLoopViewportProvider viewport={viewport}>
+              <View style={styles.flex}>
+                <FlatList
+                  ref={list}
+                  data={newestFirst}
+                  inverted
+                  keyboardDismissMode="interactive"
+                  keyExtractor={(m) => keyOf(m.id)}
+                  viewabilityConfigCallbackPairs={viewport.pairs}
+                  contentContainerStyle={styles.list}
+                  onScroll={onScroll}
+                  scrollEventThrottle={64}
+                  onEndReached={() => void loadOlder()}
+                  onEndReachedThreshold={0.4}
+                  // Under the newest message, where theirs is about to land (an inverted list's head is its foot).
+                  ListHeaderComponent={<TypingBubble names={typing} named />}
+                  // The top of the history: older messages on their way, or above everything held, who cleared the chat.
+                  ListFooterComponent={
+                    loadingOlder || olderFailed ? (
+                      <PageFoot state={loadingOlder ? 'loading' : 'failed'} onRetry={() => void loadOlder(true)} />
+                    ) : view.kind === 'everyone' ? (
+                      <ClearedLine by={view.by} at={view.at} me={user?.username ?? ''} />
+                    ) : null
+                  }
+                  renderItem={({ item }) => (
+                    <GiftLoopRow id={keyOf(item.id)}>
+                      {/* One view, so the line stays above its message: an inverted list lays a cell’s children out bottom first. */}
+                      <View>
+                        {item.id === unreadFrom ? <UnreadLine /> : null}
+                        <MessageRow
+                          message={item}
+                          mine={item.senderId === me}
+                          place={places.get(item.id) ?? LONE}
+                          named
+                          senderName={item.displayName?.trim() || item.username}
+                          onOpenGift={startUnwrap}
+                          onReport={reportMessage}
+                          // Reacting is posting in a small way; unsending your own stays open to any member.
+                          onReact={canPost && !outside && !missing && !accountHeld ? actions.react : undefined}
+                          onUnsend={item.senderId === me && !outside && !missing ? actions.unsend : undefined}
+                          onRetry={retryOne}
+                          onDiscard={cancel}
+                          arriving={isArriving(keyOf(item.id))}
+                        />
+                      </View>
+                    </GiftLoopRow>
+                  )}
+                />
+                {away ? <JumpToLatest unseen={unseen} onPress={toLatest} /> : null}
+              </View>
+            </GiftLoopViewportProvider>
+          )}
+
+          {error ? <Text style={[styles.error, { color: colors.danger }]}>{error}</Text> : null}
+          {giftNote ? (
+            <Text style={[styles.giftNote, { color: colors.textSecondary }]} accessibilityLiveRegion="polite">
+              {giftNote}
+            </Text>
+          ) : null}
+          <SendErrorNotice error={sendError} onDismiss={() => setSendError(null)} heldShownBeside />
+
+          {/* Out of the group there is nothing to send: the card says where they stand. */}
+          {outside || missing ? null : accountHeld ? (
+            <View onLayout={footBar} style={[styles.heldRow, { paddingBottom: bottom, borderTopColor: colors.separator }]}>
+              <HeldNotice />
+            </View>
+          ) : (
+            <View onLayout={footBar} style={[styles.inputRow, { flexDirection: dir.row, paddingBottom: bottom, borderTopColor: colors.separator }]}>
+              {canGiveGifts(user) ? (
+                <Pressable
+                  onPress={() => openPicker()}
+                  accessibilityRole="button"
+                  accessibilityLabel={t('gift.button')}
+                  style={({ pressed }) => [styles.giftBtn, pressed && { backgroundColor: colors.controlTrack }]}
+                >
+                  <Icon name="gift" size={22} color={colors.goldText} />
+                </Pressable>
+              ) : null}
+              <ChatGameButton target={{ kind: 'group', groupId }} />
+              <MessageField
+                value={draft}
+                onChangeText={(next) => {
+                  setDraft(next);
+                  setSendError(null);
+                  setGiftNote(null);
+                  signalTyping();
+                }}
+                onSend={() => void send()}
+                maxLength={MAX_LEN}
               />
             </View>
-          </ScrollView>
-        ) : (
-          <GiftLoopViewportProvider viewport={viewport}>
-            <View style={styles.flex}>
-              <FlatList
-                ref={list}
-                data={newestFirst}
-                inverted
-                keyExtractor={(m) => keyOf(m.id)}
-                viewabilityConfigCallbackPairs={viewport.pairs}
-                contentContainerStyle={styles.list}
-                onScroll={onScroll}
-                scrollEventThrottle={64}
-                onEndReached={() => void loadOlder()}
-                onEndReachedThreshold={0.4}
-                // Under the newest message, where theirs is about to land (an inverted list's head is its foot).
-                ListHeaderComponent={<TypingBubble names={typing} named />}
-                // The top of the history: older messages on their way, or above everything held, who cleared the chat.
-                ListFooterComponent={
-                  loadingOlder || olderFailed ? (
-                    <PageFoot state={loadingOlder ? 'loading' : 'failed'} onRetry={() => void loadOlder(true)} />
-                  ) : view.kind === 'everyone' ? (
-                    <ClearedLine by={view.by} at={view.at} me={user?.username ?? ''} />
-                  ) : null
-                }
-                renderItem={({ item }) => (
-                  <GiftLoopRow id={keyOf(item.id)}>
-                    {/* One view, so the line stays above its message: an inverted list lays a cell’s children out bottom first. */}
-                    <View>
-                      {item.id === unreadFrom ? <UnreadLine /> : null}
-                      <MessageRow
-                        message={item}
-                        mine={item.senderId === me}
-                        place={places.get(item.id) ?? LONE}
-                        named
-                        senderName={item.displayName?.trim() || item.username}
-                        onOpenGift={startUnwrap}
-                        onReport={reportMessage}
-                        // Reacting is posting in a small way; unsending your own stays open to any member.
-                        onReact={canPost && !outside && !missing && !accountHeld ? actions.react : undefined}
-                        onUnsend={item.senderId === me && !outside && !missing ? actions.unsend : undefined}
-                        onRetry={retryOne}
-                        onDiscard={cancel}
-                        arriving={isArriving(keyOf(item.id))}
-                      />
-                    </View>
-                  </GiftLoopRow>
-                )}
-              />
-              {away ? <JumpToLatest unseen={unseen} onPress={toLatest} /> : null}
-            </View>
-          </GiftLoopViewportProvider>
-        )}
-
-        {error ? <Text style={[styles.error, { color: colors.danger }]}>{error}</Text> : null}
-        {giftNote ? (
-          <Text style={[styles.giftNote, { color: colors.textSecondary }]} accessibilityLiveRegion="polite">
-            {giftNote}
-          </Text>
-        ) : null}
-        <SendErrorNotice error={sendError} onDismiss={() => setSendError(null)} heldShownBeside />
-
-        {/* Out of the group there is nothing to send: the card says where they stand. */}
-        {outside || missing ? null : accountHeld ? (
-          <View onLayout={footBar} style={[styles.heldRow, { paddingBottom: bottom, borderTopColor: colors.separator }]}>
-            <HeldNotice />
-          </View>
-        ) : (
-          <View onLayout={footBar} style={[styles.inputRow, { flexDirection: dir.row, paddingBottom: bottom, borderTopColor: colors.separator }]}>
-            {canGiveGifts(user) ? (
-              <Pressable
-                onPress={() => openPicker()}
-                accessibilityRole="button"
-                accessibilityLabel={t('gift.button')}
-                style={({ pressed }) => [styles.giftBtn, pressed && { backgroundColor: colors.controlTrack }]}
-              >
-                <Icon name="gift" size={22} color={colors.goldText} />
-              </Pressable>
-            ) : null}
-            <ChatGameButton target={{ kind: 'group', groupId }} />
-            <MessageField
-              value={draft}
-              onChangeText={(next) => {
-                setDraft(next);
-                setSendError(null);
-                setGiftNote(null);
-                signalTyping();
-              }}
-              onSend={() => void send()}
-              maxLength={MAX_LEN}
-            />
-          </View>
-        )}
-      </KeyboardAvoidingView>
+          )}
+        </KeyboardFollow>
+      </View>
 
       {flying ? (
         <GiftSendAnimation

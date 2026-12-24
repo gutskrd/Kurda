@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
-import { Image, StyleSheet, View, type LayoutChangeEvent } from 'react-native';
+import { StyleSheet, View, type LayoutChangeEvent } from 'react-native';
+import { Picture } from '../theme/Picture';
 import { Text } from '../theme/Text';
 import { useNavigation } from '@react-navigation/native';
 import {
@@ -637,7 +638,7 @@ function IconsTab({
           return (
             <View key={icon.sku} style={[styles.cell, { width: size }]}>
               <Tile size={size} label={on ? `${icon.name}, ${t('collection.wearing')}` : icon.name} on={on} onPress={own ? () => wearing.want('icon', on ? null : icon.sku, heard) : undefined}>
-                {art ? <Image source={{ uri: art }} style={{ width: size * 0.66, height: size * 0.66 }} resizeMode="contain" accessibilityIgnoresInvertColors /> : <Icon name="star" size={28} tone="secondary" />}
+                {art ? <Picture uri={art} style={{ width: size * 0.66, height: size * 0.66 }} fit="contain" /> : <Icon name="star" size={28} tone="secondary" />}
               </Tile>
               {on ? (
                 <Text style={[styles.worn, { color: colors.textSecondary }]} numberOfLines={1} maxFontSizeMultiplier={fontScaleCap.fixedBox}>
@@ -789,7 +790,7 @@ function ItemArt({ url, sku, size, lifted = false }: { url: string | null; sku?:
   const term = plusTermOf(sku);
   if (term) return <PlusGiftArt term={term} path={url} size={Math.round(side)} play={false} style={lift} />;
   return art ? (
-    <Image source={{ uri: art }} style={[{ width: side, height: side, borderRadius: radii.sm }, lift]} resizeMode="contain" accessibilityIgnoresInvertColors />
+    <Picture uri={art} style={[{ width: side, height: side, borderRadius: radii.sm }, lift]} fit="contain" />
   ) : (
     <View style={lift}>
       <Icon name="gift" size={28} tone="secondary" />

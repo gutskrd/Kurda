@@ -1,11 +1,12 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Image, StyleSheet, View, type ImageStyle, type StyleProp, type ViewStyle } from 'react-native';
+import { StyleSheet, View, type ImageStyle, type StyleProp, type ViewStyle } from 'react-native';
 import { giftLoopPicture, type GiftLoopLayer } from '@kurda/shared';
 import { assetUrl } from '../api/env';
 import { useScreenAwake } from '../a11y/useMotionAlive';
 import { useReducedMotion } from '../a11y/useReducedMotion';
 import { LoopPart, useLoopClocks } from './loopParts';
 import { useGiftLoopPlace, useGiftLoopTurn } from './loopStage';
+import { Picture } from '../theme/Picture';
 
 const NO_LAYERS: readonly GiftLoopLayer[] = [];
 
@@ -65,17 +66,16 @@ export function GiftArt({
   const onFail = (): void => setFailed(true);
   return (
     <View style={[{ width: size, height: size }, style]} pointerEvents="none" accessibilityElementsHidden importantForAccessibility="no-hide-descendants" testID={testID}>
-      <Image
-        source={{ uri }}
+      <Picture
+        uri={uri}
         style={[StyleSheet.absoluteFill, imageStyle, playing ? styles.hidden : null]}
-        resizeMode="contain"
+        fit="contain"
         onError={onError}
-        accessibilityIgnoresInvertColors
         testID={testID ? `${testID}-still` : undefined}
       />
       {live && picture ? (
         <View style={[StyleSheet.absoluteFill, playing ? null : styles.hidden]} testID={testID ? `${testID}-parts` : undefined}>
-          {picture.base ? <Image source={{ uri: picture.base }} style={StyleSheet.absoluteFill} onLoad={onLoad} onError={onFail} accessibilityIgnoresInvertColors /> : null}
+          {picture.base ? <Picture uri={picture.base} style={StyleSheet.absoluteFill} onLoad={onLoad} onError={onFail} /> : null}
           {picture.layers.map(({ layer, src }) => (
             <LoopPart key={layer.name} layer={layer} src={src} unit={unit} clock={clocks.get(layer.ms)!} onLoad={onLoad} onError={onFail} />
           ))}
