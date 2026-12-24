@@ -1,8 +1,13 @@
-# A page opened by a press, pulled back slowly from the left edge: it has to follow the finger.
+# Hevalo started fresh, with its bottom bar on glass over the wall; then a page opened by a press, pulled back slowly
+# from the left edge: it has to follow the finger.
 appId: app.hevalo.mobile
 ---
-- openLink: hevalo://app/settings
+- openLink: hevalo://home
 - tapOn: { text: Open, optional: true }
+- extendedWaitUntil: { visible: Garden, timeout: 60000 }
+- waitForAnimationToEnd: { timeout: 6000 }
+- takeScreenshot: 02-start
+- openLink: hevalo://app/settings
 - extendedWaitUntil: { visible: { id: settings-search }, timeout: 60000 }
 - takeScreenshot: 02-settings
 - tapOn: { id: settings-notifications }
