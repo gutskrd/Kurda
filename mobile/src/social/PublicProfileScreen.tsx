@@ -31,7 +31,7 @@ import { Avatar } from '../profile/Avatar';
 import { ActivityGrid, ActivityTabs, ProfileActivitySkeleton, nearEnd, useProfileActivity } from '../profile/ProfileActivity';
 import { PROFILE_FRIENDS_SHOWN, ProfileFriends, ProfileFriendsSkeleton, type FriendOf } from '../profile/ProfileFriends';
 import { ProfileFacts, type ProfileFact } from '../profile/ProfileFacts';
-import { FACE, FRAMED, PROFILE_RAYS, ProfileHead, ProfileHeadSkeleton } from '../profile/ProfileHead';
+import { FACE, FRAMED, ProfileHead, ProfileHeadSkeleton } from '../profile/ProfileHead';
 import { DayFace } from '../roj/DayFace';
 import { BadgePill, BadgePillSkeleton } from '../profile/BadgeRow';
 import { CollectionSheet } from '../profile/CollectionSheet';
@@ -318,7 +318,7 @@ export function PublicProfileScreen({ userId, onExit }: { userId: string; onExit
                     <ProfileHead
                       width={windowWidth}
                       face={
-                        <DayFace userId={userId} name={shownName} sign={profile.day} size={framed ? FRAMED : FACE} room={PROFILE_RAYS}>
+                        <DayFace userId={userId} name={shownName} sign={profile.day} size={framed ? FRAMED : FACE}>
                           <Framed sku={profile.frameSku} url={profile.frameUrl} size={FRAMED} label={(tier) => t('season.frameOf', { tier: t(TIER_NAME_KEY[tier]) })}>
                             <Avatar name={shownName} size={FACE} photoUrl={profile.avatarUrl} />
                           </Framed>

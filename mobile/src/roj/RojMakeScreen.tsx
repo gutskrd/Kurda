@@ -3,7 +3,7 @@ import { AccessibilityInfo, StyleSheet, View, useWindowDimensions } from 'react-
 import { StatusBar } from 'expo-status-bar';
 import { useNavigation, usePreventRemove, type NavigationAction } from '@react-navigation/native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { SUN_RAYS, type DayWordId, type RojCorner, type RojGround, type RojPage } from '@kurda/shared';
+import type { DayWordId, RojCorner, RojGround, RojPage } from '@kurda/shared';
 import { useAuth } from '../auth/AuthContext';
 import { typeOf, type PickedPicture } from '../composer/picked';
 import { pickFromLibrary } from '../composer/useComposerPictures';
@@ -110,7 +110,7 @@ function Told({ children, onExit }: { children: React.ReactNode; onExit: () => v
       {told === null ? null : (
         <>
           <View style={styles.told}>
-            <RojFace name="" photoUrl={ownAvatarUrl(user)} size={TOLD_FACE} ring={{ rays: SUN_RAYS, fresh: true }} />
+            <RojFace name="" photoUrl={ownAvatarUrl(user)} size={TOLD_FACE} ring={{ fresh: true }} />
             <Text style={styles.toldText}>{t('roj.make.who')}</Text>
           </View>
           <ClayButton

@@ -1,6 +1,5 @@
 /**
- * Roj: what someone shares of their day. The word means both day and sun, so a friend who shared wears the sun's rays
- * round their picture (art/sun-ring.ts), and the rays set as the twenty-four hours pass. A Roj is a photo, a Rûbirû
+ * Roj: what someone shares of their day. The word means day, and a Roj lasts twenty-four hours. It is a photo, a Rûbirû
  * (the view and the face in front of it, in one picture), words on a painted ground, or a painted card of something
  * they finished or grew, with texts, stickers and the day's word laid over it as data, so they can be read aloud, checked
  * and shown in each reader's own Kurdish. A photo can have a page of words as its other side, small in a corner like the
@@ -10,7 +9,6 @@
  */
 import type { GardenGlimpse } from './garden.js';
 import { WORD_PICTURES, type WordPictureId } from './art/word-pictures.js';
-import { SUN_RAYS } from './art/sun-ring.js';
 import { STICKERS, cleanNoteText, type StickerKind } from './letter-paper.js';
 import type { RojMark, RojReacted } from './roj-faces.js';
 import { isRecord } from './sanitize.js';
@@ -270,18 +268,6 @@ export interface ChatRoj {
 export const ROJ_MEMORIES_MAX = 30;
 export const ROJ_MEMORY_ITEMS_MAX = 50;
 export const ROJ_MEMORY_TITLE_MAX = 24;
-
-/** How many of the sun's rays are still up: all of them as it is shared, the last one until the very end. */
-export function raysUp(createdAt: string | Date, expiresAt: string | Date, now: number = Date.now()): number {
-  const from = new Date(createdAt).getTime();
-  const to = new Date(expiresAt).getTime();
-  if (!(to > from)) return 0;
-  const left = (to - now) / (to - from);
-  return Math.max(0, Math.min(SUN_RAYS, Math.ceil(left * SUN_RAYS)));
-}
-
-/** The same, of a day known only by when it ends. */
-export const raysUntil = (until: string, now: number = Date.now()): number => raysUp(new Date(Date.parse(until) - ROJ_HOURS * 3_600_000), until, now);
 
 /** Where a day opens: at the first one not yet seen, or from the start when all are. */
 export function firstUnseen(items: readonly Pick<RojItem, 'seen'>[]): number {

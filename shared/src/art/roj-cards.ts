@@ -33,7 +33,7 @@ const cloud = (x: number, y: number, s: number, colour: string): string =>
 /** The Kurdish sun, low behind whatever stands on the hill. */
 function sun(x: number, y: number, r: number): string {
   const size = r * 3.1;
-  return `<g transform="translate(${n(x - size / 2)} ${n(y - size / 2)})">${path(sunRing(size, r * 2.12).up, '#F8DD93')}</g>${disc(x, y, r, '#FCEDBE')}`;
+  return `<g transform="translate(${n(x - size / 2)} ${n(y - size / 2)})">${path(sunRing(size, r * 2.12), '#F8DD93')}</g>${disc(x, y, r, '#FCEDBE')}`;
 }
 
 /** A drawing of its own set into the frame, its foot on `foot`. */

@@ -134,7 +134,7 @@ function shutter(c: Paint, side: 'left' | 'right', p: string): string {
     rect(from + board, O.y, board, O.h, c.boardLight),
     `<path d="M${n(from + board)} ${O.y}V${FOOT}M${n(from + board * 2)} ${O.y}V${FOOT}" stroke="${c.gap}" stroke-width="1.1" fill="none"/>`,
     rect(from, FOOT - 26, half, 9, c.batten),
-    `<g transform="translate(${n(sx)} ${n(sy)})">${path(sunRing(size, 34).up, c.rays)}<circle cx="${n(size / 2)}" cy="${n(size / 2)}" r="13.5" fill="${c.sun}"/></g>`,
+    `<g transform="translate(${n(sx)} ${n(sy)})">${path(sunRing(size, 34), c.rays)}<circle cx="${n(size / 2)}" cy="${n(size / 2)}" r="13.5" fill="${c.sun}"/></g>`,
     // Where the two meet, and the edge by the hinge.
     rect(left ? to - 0.7 : from, O.y, 0.7, O.h, c.gap),
     rect(left ? from : to - 2, O.y, 2, O.h, c.batten),

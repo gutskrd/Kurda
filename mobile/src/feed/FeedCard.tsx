@@ -49,8 +49,6 @@ import { RepostSheet } from './RepostSheet';
 
 /** The author's avatar: big enough to recognise, small enough for one line. */
 const AUTHOR = 32;
-/** How far the rays of an author's day reach past their picture: into the gap before the name. */
-const RAYS = 6;
 /**
  * Two taps closer than this are a double tap. It is also how long a single tap waits before opening the post, so
  * it is as short as a comfortable double tap; the press shows feedback at once, so the wait is never silent.
@@ -389,7 +387,7 @@ export const FeedCard = memo(function FeedCard({
           {gone ? (
             <Avatar name="" size={AUTHOR} photoUrl={null} />
           ) : (
-            <DayFace userId={item.author.id} name={who} sign={item.author.day} size={AUTHOR} room={RAYS} onPress={openAuthor}>
+            <DayFace userId={item.author.id} name={who} sign={item.author.day} size={AUTHOR} onPress={openAuthor}>
               <Avatar name={who} size={AUTHOR} photoUrl={item.author.avatarUrl} />
             </DayFace>
           )}

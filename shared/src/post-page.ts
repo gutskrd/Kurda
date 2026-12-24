@@ -50,6 +50,19 @@ const ARABIC = 0.47;
 
 const ARABIC_LETTER = /[\u0600-\u06FF\u0750-\u077F]/;
 
+/** How wide one word is as a share of its size, letter by letter in bold: an average would let the phone break a wide word in two. */
+function wordWidth(word: string): number {
+  if (ARABIC_LETTER.test(word)) return [...word].length * ARABIC;
+  let wide = 0;
+  for (const letter of word.normalize('NFD').replace(/\p{M}/gu, '')) {
+    if (/[iljI1.,:;!'’|]/.test(letter)) wide += 0.31;
+    else if (/[tfr()-]/.test(letter)) wide += 0.42;
+    else if (/[mwMW@%]/.test(letter)) wide += 0.92;
+    else wide += /\p{Lu}/u.test(letter) ? 0.72 : 0.62;
+  }
+  return wide;
+}
+
 /** How many lines `text` takes at `size` in `width`, broken between words as the phone breaks them; Infinity when a word is too wide. */
 export function linesOf(text: string, size: number, width: number): number {
   const letter = size * (ARABIC_LETTER.test(text) ? ARABIC : LATIN);
@@ -60,7 +73,7 @@ export function linesOf(text: string, size: number, width: number): number {
     lines += 1;
     for (const word of verse.split(/\s+/).filter(Boolean)) {
       const long = [...word].length;
-      if (long > most) return Infinity;
+      if (long > most || wordWidth(word) * size > width) return Infinity;
       if (used > 0 && used + 1 + long > most) {
         lines += 1;
         used = long;

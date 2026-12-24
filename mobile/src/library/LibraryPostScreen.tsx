@@ -280,7 +280,7 @@ export function LibraryPostScreen({ postId, openGift, onExit }: { postId: string
               ) : post.author ? (
                 <View style={[styles.byline, styles.bylineFace, { flexDirection: dir.row, alignSelf: edge }]}>
                   <ReachGroup gap={BYLINE_GAP}>
-                    <DayFace userId={post.author.id} name={shownName(post.author)} sign={post.author.day} size={BYLINE_FACE} room={BYLINE_RAYS} onPress={openAuthor}>
+                    <DayFace userId={post.author.id} name={shownName(post.author)} sign={post.author.day} size={BYLINE_FACE} onPress={openAuthor}>
                       <Avatar name={shownName(post.author)} size={BYLINE_FACE} photoUrl={post.author.avatarUrl} />
                     </DayFace>
                     <Pressable
@@ -450,8 +450,7 @@ const BODY_LINE = 24;
 
 /** The face in the byline: as big as the wall's. */
 const BYLINE_FACE = 28;
-/** How far the rays of its day reach past it, and the room to the name, which keeps clear of them. */
-const BYLINE_RAYS = 6;
+/** The room to the name, which keeps clear of the ring round a face with a day. */
 const BYLINE_GAP = spacing.ms;
 
 /** "Report this post" is drawn one line of the small words tall, about this. */

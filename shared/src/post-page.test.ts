@@ -55,5 +55,8 @@ describe('how large words are set', () => {
     expect(linesOf('nivîskarekîpirdirêj', 58, 300)).toBe(Infinity);
     const fit = fitWords({ ...page, text: 'nivîskarekîpirdirêj' });
     expect(linesOf('nivîskarekîpirdirêj', fit.size, 300)).toBe(1);
+    // Seven wide letters take more room than seven average ones.
+    expect(linesOf('Baxçeyê', 28, 113)).toBe(Infinity);
+    expect(linesOf('Baxçeyê', 24, 113)).toBe(1);
   });
 });

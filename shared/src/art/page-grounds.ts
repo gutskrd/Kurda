@@ -79,7 +79,7 @@ const level = (skyline: string): string => `${skyline.replace(/^M-?\d+ (-?\d+)/,
 
 function sun(x: number, y: number, r: number, face: string, rays: string): string {
   const size = r * 3.1;
-  return at(x - size / 2, y - size / 2, 1, 0, path(sunRing(size, r * 2.12).up, rays)) + disc(x, y, r, face);
+  return at(x - size / 2, y - size / 2, 1, 0, path(sunRing(size, r * 2.12), rays)) + disc(x, y, r, face);
 }
 
 const cloud = (x: number, y: number, s: number, fill: string): string =>

@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useEffectEvent, useRef, useState, type ReactNode } from 'react';
 import { useNavigation } from '@react-navigation/native';
 import { Animated, ScrollView, StyleSheet, View } from 'react-native';
-import { SUN_RAYS, type RojItem } from '@kurda/shared';
+import type { RojItem } from '@kurda/shared';
 import { reachRoom } from '../a11y/a11y';
 import { useFocusRead } from '../api/focusRead';
 import { useAccountGate } from '../auth/AccountGate';
@@ -22,21 +22,19 @@ import { Pressable } from '../theme/Pressable';
 import { Text } from '../theme/Text';
 import { useTheme } from '../theme/ThemeProvider';
 import { layout, radii, spacing, typography } from '../theme/tokens';
-import { RojFace, facesSide, ringOf } from './RojFace';
+import { DayTile, TILE_W } from './DayTile';
 import { RojActions } from './RojSheets';
 import { sendAgain, takeBack, useKeepSending, useSender, useSending, type Made, type Sending } from './sending';
 import { ROW_KEPT_MS, useRoj, useRojOpen, useRojReads } from './store';
 
 /**
- * The row of faces at the top of Home: your own day first, then the friends who shared theirs, with the sun's rays
- * round them, new ones before seen ones, then your other friends with a dot on whoever is here now. A face with rays
- * opens that day, one without opens the person. Yours opens the camera until there is a day to look at; while one is on
- * its way up its rays rise with it, and one that could not go up waits here. A guest, and anyone whose posts are off,
- * has no day of their own here; with no friends either there is no row.
+ * The row of cards at the top of Home: your own day first, then the friends who shared theirs, framed while there is
+ * something new and before the seen ones, then your other friends with a dot on whoever is here now. A card with a day
+ * opens it, one with a face alone opens the person. Yours opens the camera until there is a day to look at; one on its
+ * way up shows how far it is, and one that could not go up waits here. A guest, and anyone whose posts are off, has no
+ * day of their own here; with no friends either there is no row.
  */
 
-const FACE = 60;
-const SIDE = facesSide(FACE);
 /** How many friends without a day the row holds: the people most worth a tap, not everybody. */
 const MOST = 20;
 
@@ -130,16 +128,16 @@ export function RojRow({ refreshKey = 0 }: { refreshKey?: number }): React.JSX.E
         ) : null}
         {sharing.map((d) => {
           const name = d.user.displayName || d.user.username;
-          const ring = ringOf(d.items);
+          const day = dayShown(d.items);
           return (
             <Face
               key={d.user.id}
               label={name}
-              spoken={t(ring?.fresh ? 'roj.new' : 'roj.seen', { name })}
+              spoken={t(day?.fresh ? 'roj.new' : 'roj.seen', { name })}
               testID={`roj-day-${d.user.id}`}
               onPress={() => navigation.navigate('Roj', { userId: d.user.id })}
             >
-              <RojFace name={name} photoUrl={d.user.avatarUrl} size={FACE} ring={ring} here={known.get(d.user.id)?.online} />
+              <DayTile photoUrl={d.user.avatarUrl} day={day} owner={name} here={known.get(d.user.id)?.online} />
             </Face>
           );
         })}
@@ -148,7 +146,7 @@ export function RojRow({ refreshKey = 0 }: { refreshKey?: number }): React.JSX.E
           const spoken = f.activity ? t('feed.friends.playing', { name }) : f.online ? t('feed.friends.online', { name }) : name;
           return (
             <Face key={f.userId} label={name} spoken={spoken} delay={entering(i)} onPress={() => navigation.navigate('UserProfile', { userId: f.userId })}>
-              <RojFace name={name} photoUrl={f.avatarUrl} size={FACE} ring={null} here={f.online} />
+              <DayTile photoUrl={f.avatarUrl} here={f.online} />
             </Face>
           );
         })}
@@ -179,6 +177,7 @@ function Mine({
   const stuck = sending.find((s) => s.error !== null) ?? null;
   const going = stuck ? null : (sending[0] ?? null);
   const seen = own.length > 0;
+  const latest = own.at(-1);
   const act = (then: () => void) => () => {
     setAsking(false);
     then();
@@ -212,7 +211,7 @@ function Mine({
         testID="roj-mine"
         onPress={press}
       >
-        <RojFace name={name} photoUrl={photoUrl} size={FACE} ring={going ? { rays: Math.round(going.sent * SUN_RAYS), fresh: true } : ownRing(own)} />
+        <DayTile photoUrl={photoUrl} day={latest ? { item: latest, fresh: false } : null} owner={name} sending={going && { uri: (going.made.swapped ? going.made.face : going.made.view)?.uri ?? null, part: going.sent }} />
         {stuck ? <Badge icon="alert" testID="roj-stuck" /> : going ? <Badge icon="send" testID="roj-going" /> : seen ? null : <Badge icon="plus" testID="roj-plus" />}
       </Face>
       <RojActions visible={asking && stuck !== null} title={stuck?.error || t('roj.share')} actions={actions} onClose={() => setAsking(false)} />
@@ -220,10 +219,10 @@ function Mine({
   );
 }
 
-/** Your own sun is always lit: it is your day that shows how long friends still see it. */
-function ownRing(own: readonly RojItem[]): { rays: number; fresh: boolean } | null {
-  const ring = ringOf(own);
-  return ring && { ...ring, fresh: true };
+/** What a card shows of a day: the first one that is new, or the last once all are seen. */
+function dayShown(items: readonly RojItem[]): { item: RojItem; fresh: boolean } | null {
+  const item = items.find((i) => !i.seen) ?? items.at(-1);
+  return item ? { item, fresh: !item.seen } : null;
 }
 
 /** On your own face: a "+" while there is no day of yours yet, an arrow while one goes out, a warning when one could not. */
@@ -285,8 +284,8 @@ const ROOM = reachRoom(spacing.xs);
 
 const styles = StyleSheet.create({
   bleed: { paddingVertical: spacing.xs },
-  row: { gap: spacing.xs, paddingHorizontal: layout.gutter - 4 },
-  face: { width: SIDE, alignItems: 'center', gap: 2 },
+  row: { gap: spacing.sm, paddingHorizontal: layout.gutter - 5 },
+  face: { width: TILE_W, alignItems: 'center', gap: 2 },
   pressed: { opacity: pressedDim },
   badge: {
     position: 'absolute',
@@ -299,5 +298,5 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  name: { fontSize: typography.sizes.text, maxWidth: SIDE, textAlign: 'center' },
+  name: { fontSize: typography.sizes.text, maxWidth: TILE_W, textAlign: 'center' },
 });

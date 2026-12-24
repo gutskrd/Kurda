@@ -15,19 +15,19 @@ const READ_BY_SERVER: ReadonlySet<string> = new Set(['image/jpeg', 'image/png', 
 export async function readyToSend(picture: PickedPicture): Promise<PickedPicture> {
   const { uri, contentType, width = 0, height = 0, bytes = 0 } = picture;
   const large = Math.max(width, height) > LONGEST_SENT;
-  if (!large && bytes <= HEAVY_BYTES && READ_BY_SERVER.has(contentType)) return picture;
+  const heavy = bytes > HEAVY_BYTES;
+  if (READ_BY_SERVER.has(contentType) && !large && !heavy) return picture;
   try {
     const { ImageManipulator, SaveFormat } = await import('expo-image-manipulator');
     const work = ImageManipulator.manipulate(uri);
     if (large) work.resize(width >= height ? { width: LONGEST_SENT } : { height: LONGEST_SENT });
     const made = await work.renderAsync();
     // A PNG may be a cut-out, so it stays one.
-    const png = contentType === 'image/png' && bytes <= HEAVY_BYTES;
+    const png = contentType === 'image/png' && !heavy;
     const saved = await made.saveAsync({ compress: 0.85, format: png ? SaveFormat.PNG : SaveFormat.JPEG });
     made.release();
     work.release();
-    const { bytes: _before, ...rest } = picture;
-    return { ...rest, uri: saved.uri, contentType: png ? 'image/png' : 'image/jpeg', width: saved.width, height: saved.height };
+    return { ...picture, bytes: undefined, uri: saved.uri, contentType: png ? 'image/png' : 'image/jpeg', width: saved.width, height: saved.height };
   } catch {
     // The original goes up instead; the server says so if it cannot use it.
     return picture;

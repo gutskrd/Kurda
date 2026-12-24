@@ -28,7 +28,7 @@ const item = (id: string, ends: number, seen = false): RojItem => ({
 const profile = vi.fn();
 const face = (sign?: RojSign) =>
   renderWithProviders(
-    <DayFace userId="u7" name="Dilan" sign={sign} size={32} room={6} onPress={profile}>
+    <DayFace userId="u7" name="Dilan" sign={sign} size={32} onPress={profile}>
       <Text>face</Text>
     </DayFace>,
   );
@@ -49,7 +49,7 @@ afterEach(() => {
 describe('a face beside somebody’s words', () => {
   it('opens the person while they have no day, or one that ran out since the page was read', () => {
     face();
-    expect(screen.queryByTestId('rays-up')).toBeNull();
+    expect(screen.queryByTestId('day-ring')).toBeNull();
     press();
     cleanup();
     face({ until: at(-0.1), fresh: true });
@@ -59,9 +59,9 @@ describe('a face beside somebody’s words', () => {
     expect(navigation.navigate).not.toHaveBeenCalled();
   });
 
-  it('wears the rays of a day the reader may open, and opens it alone', () => {
+  it('wears the line of a day the reader may open, and opens it alone', () => {
     face({ until: at(12), fresh: true });
-    expect(screen.getByTestId('rays-up')).toBeTruthy();
+    expect(screen.getByTestId('day-ring')).toBeTruthy();
     expect(spoken()).toBe('Dilan’s day, new');
     press();
     expect(navigation.navigate).toHaveBeenCalledWith('Roj', { userId: 'u7', only: true });
@@ -76,7 +76,7 @@ describe('a face beside somebody’s words', () => {
     act(() => noteSeen(client, 'a'));
     expect(spoken()).toMatch(/seen$/);
     rerender(
-      <DayFace userId="u7" name="Dilan" sign={{ until: at(20), fresh: true }} size={32} room={6} onPress={profile}>
+      <DayFace userId="u7" name="Dilan" sign={{ until: at(20), fresh: true }} size={32} onPress={profile}>
         <Text>face</Text>
       </DayFace>,
     );
@@ -91,7 +91,7 @@ describe('a face beside somebody’s words', () => {
     testAuth.user = { ...me, guest: true } as never;
     face({ until: at(12), fresh: true });
     press();
-    expect(screen.queryByTestId('rays-up')).toBeNull();
+    expect(screen.queryByTestId('day-ring')).toBeNull();
     expect(profile).toHaveBeenCalledTimes(1);
   });
 });

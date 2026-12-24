@@ -828,13 +828,12 @@ export * from './shop-bundles.js';
 export * from './chat-cards.js';
 /** Reactions on chat messages: the six emoji, one each, and how a message's chips are counted and kept current. */
 export * from './chat-reactions.js';
-/** Roj, what someone shares of their day with friends: its limits, what may lie over a picture, and the sun ring round its owner. */
+/** Roj, what someone shares of their day with friends: its limits, and what may lie over a picture. */
 export * from './roj.js';
 export * from './roj-faces.js';
 export * from './day-word.js';
 export * from './first-post.js';
 export * from './no-proof.js';
-export { SUN_RAYS, sunRing, type SunRing } from './art/sun-ring.js';
 export {
   DAY_WINDOW,
   WALL_INK,

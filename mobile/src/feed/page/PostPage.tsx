@@ -53,8 +53,6 @@ export interface PageRoom {
 }
 
 const FACE = 40;
-/** How far the rays of the author's day reach past their face. */
-const RAYS = 7;
 /** The author's line with the room round it, and the button to the whole text under it. */
 const FOOT = FACE + spacing.ms * 2 + spacing.xs;
 const MORE = 36 + spacing.sm;
@@ -244,7 +242,7 @@ export const PostPage = memo(function PostPage({
             {gone ? (
               <Avatar name="" size={FACE} photoUrl={null} />
             ) : (
-              <DayFace userId={item.author.id} name={who} sign={item.author.day} size={FACE} room={RAYS} onPress={openAuthor}>
+              <DayFace userId={item.author.id} name={who} sign={item.author.day} size={FACE} onPress={openAuthor}>
                 <Avatar name={who} size={FACE} photoUrl={item.author.avatarUrl} />
               </DayFace>
             )}
