@@ -18,7 +18,7 @@ import { springTo, timing } from '../../theme/animate';
 import { duration, pressedDim } from '../../theme/motion';
 import { Icon } from '../../theme/Icon';
 import { DrawnCheck } from '../../theme/MotionParts';
-import { useScreenBottomInset } from '../../navigation/tabBarLayout';
+import { useBarRoom } from '../../navigation/tabBarLayout';
 import { useDirection } from '../../reports/direction';
 import { autoplayOn } from '../../feedback/autoplayPref';
 import { CHARACTER_SIZE, SpeakingCharacter, knownVoice, type CharacterReaction } from '../../characters/SpeakingCharacter';
@@ -123,7 +123,7 @@ export function FeedbackFooter({
   const slide = useRef(new Animated.Value(0)).current;
   const [height, setHeight] = useState(0);
   const model = useAudio(feedback?.modelAudioUrl);
-  const bottom = useScreenBottomInset(spacing.lg);
+  const { bottom } = useBarRoom(spacing.lg);
   const dir = useDirection();
   const kurdish: TextStyle = isSoraniDialect(dialect) ? { writingDirection: 'rtl' } : { writingDirection: 'ltr' };
   // a meaning is set as its own language reads, whatever the course's Kurdish does

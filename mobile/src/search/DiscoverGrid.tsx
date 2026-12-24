@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { useNavigation } from '@react-navigation/native';
-import { Image, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
+import { Picture } from '../theme/Picture';
 import { Text } from '../theme/Text';
 import { PressableScale } from '../theme/MotionParts';
 import { useAuth } from '../auth/AuthContext';
@@ -98,7 +99,7 @@ export function DiscoverGrid({ width, onCount }: { width: number; onCount?: (n: 
               accessibilityHint={t('memes.openPost')}
               style={[styles.tile, { width: tile, height: tile, backgroundColor: colors.controlTrack }]}
             >
-              <Image source={{ uri: first.url }} style={styles.fill} resizeMode="cover" accessibilityIgnoresInvertColors />
+              <Picture uri={first.url} fade style={styles.fill} />
               <PictureStickerLayer stickers={stickersOn(item.decor?.stickers, 0)} uri={first.url} aspect={aspectOf(first)} fit="cover" box={{ width: tile, height: tile }} />
               {pictures.length > 1 ? (
                 <View style={styles.more} pointerEvents="none">

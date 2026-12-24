@@ -1,5 +1,8 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { Animated, Easing, PanResponder, StyleSheet, View } from 'react-native';
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { Animated, Easing, StyleSheet, View } from 'react-native';
+import { Gesture, GestureDetector } from 'react-native-gesture-handler';
+import Moving, { cancelAnimation, useAnimatedReaction, useAnimatedStyle, useSharedValue, withSpring, type SharedValue } from 'react-native-reanimated';
+import { scheduleOnRN } from 'react-native-worklets';
 import { LinearGradient } from 'expo-linear-gradient';
 import { GOAL_OPTIONS, defaultRoadTitle, roadInitial, roadName, type GoalOption, type RoadFor, type RoadLevel } from '@kurda/shared';
 import { useReducedMotion } from '../a11y/useReducedMotion';
@@ -10,9 +13,12 @@ import { useDirection } from '../reports/direction';
 import { RoadSeal } from '../road/RoadSeal';
 import { GOAL_WORDS } from '../road/words';
 import { Icon } from '../theme/Icon';
+import { DRAG_SLOP } from '../theme/motion';
 import { Pressable } from '../theme/Pressable';
+import { letGo } from '../theme/settle';
 import { Text, TextInput } from '../theme/Text';
 import { radii } from '../theme/tokens';
+import { useSteady } from '../theme/useSteady';
 import type { Picture } from './art';
 import { Bubble } from './Bubble';
 import { useSerif } from './Emphasis';
@@ -188,6 +194,13 @@ const GOAL_CARDS: Record<GoalOption, { picture: Picture; colors: readonly [strin
 /** How far apart the cards stand, and the deck's own size. */
 const CARD_STEP = 168;
 const CARD = { w: 214, h: 290 } as const;
+/** The spring a card settles in front on, with a little life in it. */
+const DECK_SPRING = { stiffness: 303, damping: 25, mass: 1 } as const;
+/** How far a flick carries the deck on, in seconds of its speed. */
+const FLICK_CARRIES = 0.35;
+/** The depth the cards stand in, and how much further back each one from the front is. */
+const DEPTH = 900;
+const STEP_BACK = 120;
 
 /**
  * The daily goal as cards standing in depth, the chosen one in front: a swipe carries them with the finger, ticking as
@@ -196,63 +209,64 @@ const CARD = { w: 214, h: 290 } as const;
  */
 export function GoalDeck({ value, onChange }: { value: GoalOption | null; onChange: (goal: GoalOption) => void }): React.JSX.Element {
   const { t } = useI18n();
-  const reduce = useReducedMotion();
   const dir = useDirection();
   const sign = dir.row === 'row-reverse' ? -1 : 1;
   const index = Math.max(0, value === null ? 0 : GOAL_OPTIONS.indexOf(value));
-  const [at] = useState(() => new Animated.Value(index));
+  const at = useSharedValue(index);
+  const from = useSharedValue(index);
+  const movedAt = useSharedValue(0);
   const [front, setFront] = useState(index);
-  const live = useRef(index);
-  const ticked = useRef(index);
-  const changeRef = useRef(onChange);
-  changeRef.current = onChange;
+  const last = GOAL_OPTIONS.length - 1;
 
   // The deck always has a goal in front, so the step can go on as it stands.
+  const choose = useSteady((to: number) => onChange(GOAL_OPTIONS[to]!));
   useEffect(() => {
-    if (value === null) changeRef.current(GOAL_OPTIONS[0]!);
-  }, [value]);
+    if (value === null) choose(0);
+  }, [value, choose]);
 
-  const settle = (to: number): void => {
-    const target = Math.max(0, Math.min(GOAL_OPTIONS.length - 1, to));
-    live.current = target;
-    setFront(target);
-    if (ticked.current !== target) haptic('select');
-    ticked.current = target;
-    if (reduce) at.setValue(target);
-    else Animated.spring(at, { toValue: target, friction: 8, tension: 60, useNativeDriver: true }).start();
-    changeRef.current(GOAL_OPTIONS[target]!);
+  // Another card in front, by a finger or a spring: a tick for the hand, and it is drawn over the others.
+  const pass = useSteady((to: number) => {
+    haptic('select');
+    setFront(to);
+  });
+  useAnimatedReaction(
+    () => Math.round(Math.max(0, Math.min(last, at.get()))),
+    (now, before) => {
+      if (before !== null && now !== before) scheduleOnRN(pass, now);
+    },
+  );
+
+  /** Springs to the card nearest `to`, which is then the goal. */
+  const go = (to: number): void => {
+    const target = Math.max(0, Math.min(last, to));
+    at.set(withSpring(target, DECK_SPRING));
+    choose(target);
   };
-  const settleRef = useRef(settle);
-  settleRef.current = settle;
+  const swipe = useMemo(
+    () =>
+      Gesture.Pan()
+        .activeOffsetX([-DRAG_SLOP, DRAG_SLOP])
+        .failOffsetY([-DRAG_SLOP, DRAG_SLOP])
+        .onStart((e) => {
+          cancelAnimation(at);
+          from.set(at.get() + (e.translationX * sign) / CARD_STEP);
+        })
+        .onUpdate((e) => {
+          const next = from.get() - (e.translationX * sign) / CARD_STEP;
+          // Past either end the deck gives a little and no more.
+          const held = Math.max(0, Math.min(last, next));
+          at.set(held + (next - held) * 0.3);
+          movedAt.set(Date.now());
+        })
+        .onEnd((e) => {
+          const speed = (-letGo(e.velocityX, movedAt.get()) * sign) / CARD_STEP;
+          const target = Math.max(0, Math.min(last, Math.round(at.get() + speed * FLICK_CARRIES)));
+          at.set(withSpring(target, { ...DECK_SPRING, velocity: speed }));
+          scheduleOnRN(choose, target);
+        }),
+    [at, from, movedAt, sign, last, choose],
+  );
 
-  const start = useRef(index);
-  const pan = useRef(
-    PanResponder.create({
-      onMoveShouldSetPanResponder: (_, g) => Math.abs(g.dx) > 8 && Math.abs(g.dx) > Math.abs(g.dy),
-      onPanResponderGrant: () => {
-        start.current = live.current;
-        at.stopAnimation();
-      },
-      onPanResponderMove: (_, g) => {
-        let next = start.current - (g.dx * sign) / CARD_STEP;
-        const last = GOAL_OPTIONS.length - 1;
-        // Past either end the deck gives a little and no more.
-        if (next < 0) next = next * 0.3;
-        if (next > last) next = last + (next - last) * 0.3;
-        at.setValue(next);
-        const near = Math.round(Math.max(0, Math.min(last, next)));
-        if (near !== ticked.current) {
-          ticked.current = near;
-          haptic('select');
-        }
-      },
-      onPanResponderRelease: (_, g) => settleRef.current(Math.round(start.current - (g.dx * sign) / CARD_STEP - g.vx * sign * 0.35)),
-      onPanResponderTerminate: () => settleRef.current(live.current),
-    }),
-  ).current;
-
-  // Nearest in front: the cards are drawn farthest first.
-  const order = GOAL_OPTIONS.map((g, i) => ({ g, i })).sort((a, b) => Math.abs(b.i - front) - Math.abs(a.i - front));
   const goal = GOAL_OPTIONS[front]!;
   return (
     <View
@@ -261,54 +275,69 @@ export function GoalDeck({ value, onChange }: { value: GoalOption | null; onChan
       accessibilityLabel={t('start.goal.title')}
       accessibilityValue={{ text: `${t(GOAL_WORDS[goal].label)}, ${t(GOAL_WORDS[goal].note)}` }}
       accessibilityActions={[{ name: 'increment' }, { name: 'decrement' }]}
-      onAccessibilityAction={(e) => settle(live.current + (e.nativeEvent.actionName === 'increment' ? 1 : -1))}
+      onAccessibilityAction={(e) => go(front + (e.nativeEvent.actionName === 'increment' ? 1 : -1))}
       testID="goal-deck"
     >
-      <View style={styles.deck} {...pan.panHandlers}>
-        {order.map(({ g, i }) => (
-          <GoalCard key={g} goal={g} i={i} at={at} sign={sign} onPress={() => settle(i)} />
-        ))}
-      </View>
+      <GestureDetector gesture={swipe}>
+        <View style={styles.deck}>
+          {/* The nearer to the front, the later it is drawn. */}
+          {GOAL_OPTIONS.map((g, i) => (
+            <GoalCard key={g} goal={g} i={i} at={at} sign={sign} layer={GOAL_OPTIONS.length - Math.abs(i - front)} onPress={() => go(i)} />
+          ))}
+        </View>
+      </GestureDetector>
       <View style={[styles.dots, { flexDirection: dir.row }]}>
-        {GOAL_OPTIONS.map((g, i) => {
-          const near = at.interpolate({ inputRange: [i - 1, i, i + 1], outputRange: [0, 1, 0], extrapolate: 'clamp' });
-          return (
-            <View key={g} style={styles.dotSlot}>
-              <Animated.View style={[styles.dot, { opacity: near.interpolate({ inputRange: [0, 1], outputRange: [1, 0] }) }]} />
-              <Animated.View style={[styles.dotLong, { opacity: near }]} />
-            </View>
-          );
-        })}
+        {GOAL_OPTIONS.map((g, i) => (
+          <GoalDot key={g} i={i} at={at} />
+        ))}
       </View>
     </View>
   );
 }
 
-function GoalCard({ goal, i, at, sign, onPress }: { goal: GoalOption; i: number; at: Animated.Value; sign: number; onPress: () => void }): React.JSX.Element {
+/** One card's dot under the deck, drawn out into a line as its card comes to the front. */
+function GoalDot({ i, at }: { i: number; at: SharedValue<number> }): React.JSX.Element {
+  const round = useAnimatedStyle(() => ({ opacity: Math.min(1, Math.abs(at.get() - i)) }));
+  const long = useAnimatedStyle(() => ({ opacity: 1 - Math.min(1, Math.abs(at.get() - i)) }));
+  return (
+    <View style={styles.dotSlot}>
+      <Moving.View style={[styles.dot, round]} />
+      <Moving.View style={[styles.dotLong, long]} />
+    </View>
+  );
+}
+
+function GoalCard({
+  goal,
+  i,
+  at,
+  sign,
+  layer,
+  onPress,
+}: {
+  goal: GoalOption;
+  i: number;
+  at: SharedValue<number>;
+  sign: number;
+  layer: number;
+  onPress: () => void;
+}): React.JSX.Element {
   const { t } = useI18n();
   const serif = useSerif();
   const card = GOAL_CARDS[goal];
-  const span = [i - 3, i - 2, i - 1, i, i + 1, i + 2, i + 3];
-  const along = (out: number[]) => at.interpolate({ inputRange: span, outputRange: out, extrapolate: 'clamp' });
-  const turned = (out: string[]) => at.interpolate({ inputRange: span, outputRange: out, extrapolate: 'clamp' });
-  // `at` past this card (d < 0) puts it to the left; each step away is further back and turned a little more.
-  const d = [3, 2, 1, 0, -1, -2, -3];
-  const depth = (k: number): number => 900 / (900 + Math.abs(k) * 120);
+  // Each step from the front is further back, turned a little more and fainter.
+  const stands = useAnimatedStyle(() => {
+    const k = i - at.get();
+    const away = Math.abs(k);
+    const depth = DEPTH / (DEPTH + away * STEP_BACK);
+    return {
+      opacity: away <= 1 ? 1 - away * 0.28 : Math.max(0, 0.72 - (away - 1) * 0.9),
+      transform: [{ perspective: DEPTH }, { translateX: sign * k * CARD_STEP * depth }, { scale: depth }, { rotateY: `${-sign * k * 34}deg` }],
+    };
+  });
+  const shaded = useAnimatedStyle(() => ({ opacity: Math.min(1, Math.abs(i - at.get())) * 0.3 }));
   return (
-    <Animated.View
-      style={[
-        styles.card,
-        {
-          opacity: along(d.map((k) => (Math.abs(k) <= 1 ? 1 - Math.abs(k) * 0.28 : Math.max(0, 0.72 - (Math.abs(k) - 1) * 0.9)))),
-          transform: [
-            { perspective: 900 },
-            { translateX: along(d.map((k) => sign * k * CARD_STEP * depth(k))) },
-            { scale: along(d.map(depth)) },
-            { rotateY: turned(d.map((k) => `${-sign * k * 34}deg`)) },
-          ],
-        },
-      ]}
-    >
+    <Moving.View style={[styles.card, { zIndex: layer }, stands]}>
       <Pressable onPress={onPress} style={styles.cardPress} accessible={false}>
         <LinearGradient colors={card.colors} start={{ x: 0.2, y: 0 }} end={{ x: 0.8, y: 1 }} style={StyleSheet.absoluteFill} />
         <View style={styles.cardPic}>
@@ -317,9 +346,9 @@ function GoalCard({ goal, i, at, sign, onPress }: { goal: GoalOption; i: number;
         <Text style={styles.cardLabel}>{t(GOAL_WORDS[goal].label)}</Text>
         <Text style={[styles.cardNote, serif && { fontFamily: SERIF, fontStyle: 'normal' }]}>{t(GOAL_WORDS[goal].note)}</Text>
         {/* The cards away from the front are in shade. */}
-        <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, styles.shade, { opacity: along(d.map((k) => Math.min(1, Math.abs(k)) * 0.3)) }]} />
+        <Moving.View pointerEvents="none" style={[StyleSheet.absoluteFill, styles.shade, shaded]} />
       </Pressable>
-    </Animated.View>
+    </Moving.View>
   );
 }
 

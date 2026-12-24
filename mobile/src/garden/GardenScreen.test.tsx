@@ -503,11 +503,14 @@ describe('the garden’s screen', () => {
       const was = screen.getByTestId('garden-thing-oak').style.left;
       fireEvent.mouseDown(layer, { ...from, button: 0 });
       expect(await screen.findByTestId('garden-carried', {}, { timeout: 1000 })).toBeTruthy();
+      expect(screen.getByTestId('garden-blocked').style.opacity).toBe('0');
       fireEvent.mouseMove(layer, { clientX: (from.clientX + to.clientX) / 2, clientY: (from.clientY + to.clientY) / 2 });
       await pause();
       fireEvent.mouseMove(layer, to);
       // Over it, a sign by the thing says no, beside the red square.
-      expect(screen.getByTestId('garden-blocked')).toBeTruthy();
+      expect(screen.getByTestId('garden-blocked').style.opacity).toBe('1');
+      expect(screen.getByTestId('garden-square-taken').style.opacity).toBe('1');
+      expect(screen.getByTestId('garden-square-free').style.opacity).toBe('0');
       fireEvent.mouseUp(layer, to);
       expect(screen.getByTestId('garden-refused')).toBeTruthy();
       expect(screen.queryByTestId('garden-carried')).toBeNull();

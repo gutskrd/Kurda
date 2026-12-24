@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useEffectEvent, useMemo, useRef, useState } from 'react';
 import { Animated, Easing } from 'react-native';
-import { releaseVelocity, type DragSample } from '@kurda/shared';
 import { useReducedMotion } from '../a11y/useReducedMotion';
 import { haptic } from '../feedback/haptics';
 import { QUICK_RELEASE_MS } from './Pressable';
@@ -54,46 +53,6 @@ export function springTo(value: Animated.Value, toValue: number, kind: keyof typ
  */
 export function turnCard(value: Animated.Value): Animated.CompositeAnimation {
   return timing(value, 1, CARD_TURN_MS, { easing: Easing.out(Easing.back(CARD_TURN_SETTLE)) });
-}
-
-/**
- * A spring taking over from a finger: `value` (in points) goes to `toValue` starting at the release velocity (points
- * per second, `DragSamples.velocity`) on the release spring, so there is no seam. `clamp` stops it on arrival, for
- * something leaving the screen. A new touch can interrupt it with `stopAnimation`.
- */
-export function releaseSpring(
-  value: Animated.Value,
-  toValue: number,
-  velocity: number,
-  { kind = 'release', clamp = false }: { kind?: keyof typeof spring; clamp?: boolean } = {},
-): Animated.CompositeAnimation {
-  return Animated.spring(value, {
-    toValue,
-    ...spring[kind],
-    velocity,
-    overshootClamping: clamp,
-    // In points rather than 0…1: at rest within half a point.
-    restDisplacementThreshold: 0.5,
-    restSpeedThreshold: 0.5,
-    useNativeDriver: true,
-  });
-}
-
-/** Recent finger positions, for the release velocity: `add` on every move, `velocity` on release, in points per second. */
-export class DragSamples {
-  private samples: DragSample[] = [];
-
-  add(position: number, time: number = Date.now()): void {
-    this.samples.push({ time, position });
-    // `releaseVelocity` reads only a tenth of a second; a little more is kept for a slow frame.
-    if (this.samples.length > 12) this.samples.shift();
-  }
-
-  velocity(now: number = Date.now()): number {
-    const v = releaseVelocity(this.samples, now);
-    this.samples = [];
-    return v;
-  }
 }
 
 /** The dip's duration for a press released at once: quick enough that the spring back still feels like the press. */

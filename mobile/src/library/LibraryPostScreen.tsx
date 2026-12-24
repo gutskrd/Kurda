@@ -1,7 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
-  KeyboardAvoidingView,
-  Platform,
   ScrollView,
   StyleSheet,
   View,
@@ -54,7 +52,8 @@ import { PollBlock } from '../feed/PollBlock';
 import { QuoteCard } from '../feed/QuoteCard';
 import { repliesClosedKey } from '../composer/ReplyRule';
 import { useFootBar } from '../navigation/footRoom';
-import { useScreenBottomInset } from '../navigation/tabBarLayout';
+import { useBarRoom } from '../navigation/tabBarLayout';
+import { KeyboardFollow } from '../theme/KeyboardFollow';
 import { showNotice } from '../theme/notice';
 import { SheetSlot } from '../theme/SheetSlot';
 import type { ReplyRule } from '@kurda/shared';
@@ -84,6 +83,7 @@ export function LibraryPostScreen({ postId, openGift, onExit }: { postId: string
   const [engagement, setEngagement] = useState<PostEngagement | null>(null);
   const [failed, setFailed] = useState<ApiError | null>(null);
   const { require } = useAccountGate();
+  const { behind } = useBarRoom(spacing.md);
   const [draft, setDraft] = useState('');
   const [voiceUri, setVoiceUri] = useState<string | null>(null);
 
@@ -200,14 +200,13 @@ export function LibraryPostScreen({ postId, openGift, onExit }: { postId: string
 
   return (
     <GradientBackground>
-      {/* The screen starts at the window's top, so the keyboard needs no offset; Android draws edge to edge and resizes nothing itself. */}
-      <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
+      <KeyboardFollow behind={behind}>
         {header}
         <View style={styles.screen}>
           {post === null ? (
             <PostSkeleton />
           ) : (
-            <ScrollView contentContainerStyle={styles.body} keyboardShouldPersistTaps="handled">
+            <ScrollView contentContainerStyle={styles.body} keyboardShouldPersistTaps="handled" keyboardDismissMode="interactive">
               <View style={[styles.reads, { flexDirection: dir.row, alignSelf: edge }]}>
                 <Icon name="eye" size={14} color={colors.textSecondary} />
                 {/* Short ("3.4K reads"), and whole for a screen reader. */}
@@ -312,7 +311,7 @@ export function LibraryPostScreen({ postId, openGift, onExit }: { postId: string
             </CommentComposer>
           )}
         </View>
-      </KeyboardAvoidingView>
+      </KeyboardFollow>
       {/* the author's own gift on this post, from its notice: it opens in its light over the post */}
       {openGift && giftOpen ? <PostGiftOpen giftId={openGift} onDone={() => setGiftOpen(false)} /> : null}
       <SheetSlot>
@@ -334,8 +333,8 @@ export function RepliesClosed({ rule }: { rule: ReplyRule | undefined }): React.
   const { colors } = useTheme();
   const { t } = useI18n();
   const dir = useDirection();
-  const bottom = useScreenBottomInset(spacing.md);
-  const footBar = useFootBar();
+  const { bottom, behind } = useBarRoom(spacing.md);
+  const footBar = useFootBar(behind);
   return (
     <View onLayout={footBar} style={[styles.closed, { flexDirection: dir.row, paddingBottom: bottom, borderTopColor: colors.separator }]} testID="replies-closed">
       <Icon name="lock" size={16} color={colors.textSecondary} />

@@ -369,6 +369,99 @@ describe('the stickers tool', () => {
     expect(sent[0]!.decor.stickers![0]).toMatchObject({ x: MIDDLE.x, y: MIDDLE.y, size: Math.round(STICKER_SIZE * 1.5), turn: -6 + 30 });
   });
 
+  /** Where a view is moved to on the phone's own thread, in points, with its turn and stretch if it has them. */
+  const seenAt = (el: HTMLElement): { x: number; y: number; turn: number; scale: number } => {
+    const said = (part: string): number => Number(new RegExp(`${part}\\((-?[\\d.e-]+)`).exec(el.style.transform)?.[1] ?? NaN);
+    return { x: said('translateX'), y: said('translateY'), turn: said('rotate'), scale: said('scale') };
+  };
+  const board = (key: number): HTMLElement => screen.getByTestId(`c-sticker-${key}`).parentElement!.parentElement!.parentElement!.parentElement!;
+  const move = async (target: Element, x: number, y: number): Promise<void> => {
+    await new Promise((resolve) => setTimeout(resolve, 3));
+    fireEvent.mouseMove(target, { clientX: x, clientY: y, buttons: 1 });
+  };
+
+  it('is seen under the finger all the way with its controls on its corners, and is put once', async () => {
+    const sent = compose();
+    fireEvent.click(screen.getByRole('tab', { name: 'Stickers' }));
+    await slap('Hevalo the deer');
+    const held = screen.getByTestId('c-sticker-0');
+    const corner = (part: 'remove' | 'handle') => (part === 'remove' ? screen.getByTestId('c-sticker-0-remove').parentElement! : screen.getByTestId('c-sticker-0-handle'));
+    const from = seenAt(board(0));
+    const [first, last] = [seenAt(corner('remove')), seenAt(corner('handle'))];
+    fireEvent.mouseDown(held, { clientX: 100, clientY: 100, button: 0, buttons: 1 });
+    await move(held, 117, 125);
+    expect(seenAt(board(0)).x).toBeCloseTo(from.x + 17);
+    expect(seenAt(board(0)).y).toBeCloseTo(from.y + 25);
+    for (const [part, was] of [['remove', first], ['handle', last]] as const) {
+      expect(seenAt(corner(part)).x).toBeCloseTo(was.x + 17);
+      expect(seenAt(corner(part)).y).toBeCloseTo(was.y + 25);
+    }
+    // Off the sheet's side it gives, less than the finger goes, and comes back to the edge.
+    await move(held, -200, 100);
+    expect(seenAt(board(0)).x).toBeLessThan(0);
+    expect(seenAt(board(0)).x).toBeGreaterThan(from.x - 300);
+    fireEvent.mouseUp(held, { clientX: -200, clientY: 100, button: 0 });
+    expect(seenAt(board(0)).x).toBeCloseTo(0);
+    await writeAndSend();
+    expect(sent[0]!.decor.stickers![0]).toMatchObject({ x: 0, y: MIDDLE.y, size: STICKER_SIZE, turn: -6 });
+  });
+
+  it('counts a second finger that lands beside a small sticker, and keeps the point between them between them', async () => {
+    const sent = compose();
+    fireEvent.click(screen.getByRole('tab', { name: 'Stickers' }));
+    await slap('Hevalo the deer');
+    const held = screen.getByTestId('c-sticker-0');
+    const beside = board(0).parentElement!;
+    const from = seenAt(board(0));
+    const down: Record<number, [number, number]> = { 1: [100, 200] };
+    await touch(held, 'touchstart', [1], down);
+    down[2] = [200, 200];
+    await touch(beside, 'touchstart', [2], down);
+    // Half as far apart again and thirty points lower, round a point that was at (150, 200) and is now at (150, 230).
+    down[1] = [75, 230];
+    down[2] = [225, 230];
+    await touch(held, 'touchmove', [1, 2], down);
+    const [x, y] = [150 + 1.5 * (from.x - 150), 230 + 1.5 * (from.y - 200)];
+    expect(seenAt(board(0)).scale).toBeCloseTo(1.5);
+    expect(seenAt(board(0)).x).toBeCloseTo(x);
+    expect(seenAt(board(0)).y).toBeCloseTo(y);
+    // The first lifts, and the other goes on with it from there.
+    await touch(held, 'touchend', [1], down);
+    delete down[1];
+    down[2] = [235, 230];
+    await touch(beside, 'touchmove', [2], down);
+    expect(seenAt(board(0)).x).toBeCloseTo(x + 10);
+    expect(seenAt(board(0)).y).toBeCloseTo(y);
+    await touch(beside, 'touchend', [2], down);
+    await writeAndSend();
+    expect(sent[0]!.decor.stickers![0]).toMatchObject({ size: STICKER_SIZE * 1.5, turn: -6 });
+  });
+
+  it('leaves a sticker where it is when it is only touched, and takes no second one while one is held', async () => {
+    const host = pageHost();
+    const sent = compose({ host });
+    fireEvent.click(screen.getByRole('tab', { name: 'Stickers' }));
+    await slap('Hevalo the deer');
+    await slap('Gift');
+    const was = [seenAt(board(0)), seenAt(board(1))];
+    await drag(screen.getByTestId('c-sticker-0'), [[100, 100]]);
+    expect(host.lock).toHaveBeenLastCalledWith(false);
+    expect(screen.getByTestId('c-sticker-0-handle')).toBeTruthy();
+    expect(seenAt(board(0))).toEqual(was[0]);
+    // The handle only touched changes nothing either.
+    await drag(screen.getByTestId('c-sticker-0-handle'), [[100, 100]]);
+    expect(host.lock).toHaveBeenLastCalledWith(false);
+    const down: Record<number, [number, number]> = { 1: [100, 200] };
+    await touch(screen.getByTestId('c-sticker-0'), 'touchstart', [1], down);
+    down[2] = [200, 200];
+    await touch(screen.getByTestId('c-sticker-1'), 'touchstart', [2], down);
+    expect(screen.queryByTestId('c-sticker-1-remove')).toBeNull();
+    await touch(screen.getByTestId('c-sticker-0'), 'touchend', [1, 2], down);
+    expect(seenAt(board(1))).toEqual(was[1]);
+    await writeAndSend();
+    expect(sent[0]!.decor.stickers![1]).toMatchObject({ kind: 'gift', size: STICKER_SIZE });
+  });
+
   it('names each sticker to a screen reader, and moves, sizes, turns and removes it by actions', async () => {
     const sent = compose();
     fireEvent.click(screen.getByRole('tab', { name: 'Stickers' }));

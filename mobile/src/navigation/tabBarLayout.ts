@@ -64,6 +64,16 @@ export function useScreenBottomInset(min: number): number {
   return keyboard ? min : Math.max(insets.bottom, min);
 }
 
+/**
+ * The same for a page that rises with the keyboard (theme/KeyboardFollow): `bottom` stays as it is, so nothing in the bar
+ * moves within it, and `behind` is the part of it that goes behind the keyboard, leaving `min`.
+ */
+export function useBarRoom(min: number): { bottom: number; behind: number } {
+  const insets = useSafeAreaInsets();
+  const bottom = Math.max(insets.bottom, min);
+  return { bottom, behind: bottom - min };
+}
+
 /** How tall the on-screen keyboard stands, 0 while it is down; from the moment it starts to rise on iOS, once it is up on Android. */
 export function useKeyboardHeight(): number {
   const [height, setHeight] = useState(0);

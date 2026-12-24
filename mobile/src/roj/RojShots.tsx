@@ -1,10 +1,11 @@
-import { useEffect, useEffectEvent, useRef, useState } from 'react';
-import { Animated, Image, StyleSheet, View, type ImageStyle, type StyleProp } from 'react-native';
+import { useEffect, useEffectEvent, useRef } from 'react';
+import { Image, StyleSheet, View, type ImageStyle, type StyleProp } from 'react-native';
+import { GestureDetector } from 'react-native-gesture-handler';
+import Moving, { Extrapolation, interpolate, useAnimatedStyle, useSharedValue, withDelay, withSpring, type SharedValue } from 'react-native-reanimated';
 import type { RojCorner } from '@kurda/shared';
 import { decorative } from '../a11y/a11y';
-import { useReducedMotion } from '../a11y/useReducedMotion';
-import { springTo, timing } from '../theme/animate';
-import { CornerButton, GROW, awayFrom, coverFrame, smallFrame, useCorner } from './corner';
+import { glide, settle } from '../theme/settle';
+import { CornerButton, GROW, awayFrom, coverFrame, smallFrame, useCorner, type CornerSpot } from './corner';
 import { smallAt } from './stage';
 
 /**
@@ -62,37 +63,30 @@ export function RojShots({
 }
 
 function Trading({ picture, face, corner, scale, swapped, onSwap, onCorner, swapLabel, onLoad, onError }: Shots & { picture: string; face: string; swapped: boolean; onSwap: () => void; onCorner?: (corner: RojCorner) => void; swapLabel?: string }): React.JSX.Element {
-  const reduce = useReducedMotion();
   const uris = [picture, face] as const;
   const large = swapped ? 1 : 0;
   // Each picture is there twice: grown over the frame, and small in the corner, sharp at that size. `grown` says how
   // far the first has grown out of the corner, `landed` how far the second has landed in it.
-  const [grown] = useState(() => uris.map((_, i) => new Animated.Value(i === large ? 1 : 0)));
-  const [landed] = useState(() => uris.map((_, i) => new Animated.Value(i === large ? 0 : 1)));
-  const { at, handlers, moves } = useCorner({ corner, scale, reduce, onCorner });
+  const grown = [useSharedValue(large === 0 ? 1 : 0), useSharedValue(large === 1 ? 1 : 0)] as const;
+  const landed = [useSharedValue(large === 0 ? 0 : 1), useSharedValue(large === 1 ? 0 : 1)] as const;
+  const { at, place, finger, moves } = useCorner({ corner, scale, onCorner });
 
-  const trade = useEffectEvent((to: number) => {
-    const was = 1 - to;
-    if (reduce) {
-      grown[to]!.setValue(1);
-      landed[to]!.setValue(0);
-      grown[was]!.setValue(0);
-      landed[was]!.setValue(1);
-      return undefined;
-    }
-    const run = Animated.parallel([
-      Animated.spring(grown[to]!, GROW),
-      timing(landed[to]!, 0, 60),
-      springTo(landed[was]!, 1, 'bouncy', LAND_AFTER_MS),
-    ]);
-    // Covered by the other one, it goes back to the corner unseen.
-    run.start(({ finished }) => (finished ? grown[was]!.setValue(0) : undefined));
+  const trade = useEffectEvent((to: 0 | 1) => {
+    const [growing, covered] = [grown[to], grown[to === 0 ? 1 : 0]];
+    const [leaving, landing] = [landed[to], landed[to === 0 ? 1 : 0]];
+    growing.set(
+      withSpring(1, GROW, (finished) => {
+        // Covered by the other one, it goes back to the corner unseen.
+        if (finished) covered.set(0);
+      }),
+    );
+    leaving.set(glide(0, 60));
+    landing.set(withDelay(LAND_AFTER_MS, settle(1, 0, 'bouncy')));
     return () => {
-      run.stop();
-      grown[to]!.setValue(1);
-      landed[to]!.setValue(0);
-      grown[was]!.setValue(0);
-      landed[was]!.setValue(1);
+      growing.set(1);
+      leaving.set(0);
+      covered.set(0);
+      landing.set(1);
     };
   });
   const first = useRef(true);
@@ -105,47 +99,52 @@ function Trading({ picture, face, corner, scale, swapped, onSwap, onCorner, swap
   }, [large]);
 
   const box = smallFrame(scale);
-  const over = coverFrame(scale);
 
   return (
     <>
-      {[large === 0 ? 1 : 0, large].map((i) => (
-        <Animated.View
-          key={`large-${i}`}
-          pointerEvents="none"
-          style={[
-            styles.frame,
-            over,
-            {
-              opacity: grown[i]!.interpolate({ inputRange: [0, 0.001], outputRange: [0, 1], extrapolate: 'clamp' }),
-              transform: awayFrom(at, grown[i]!, scale),
-            },
-          ]}
-        >
-          <Shot uri={uris[i]!} style={StyleSheet.absoluteFill} onLoad={i === large ? onLoad : undefined} onError={i === large ? onError : undefined} />
-        </Animated.View>
+      {([large === 0 ? 1 : 0, large] as const).map((i) => (
+        <Grown key={`large-${i}`} at={at} grown={grown[i]} scale={scale}>
+          <Shot uri={uris[i]} style={StyleSheet.absoluteFill} onLoad={i === large ? onLoad : undefined} onError={i === large ? onError : undefined} />
+        </Grown>
       ))}
-      <Animated.View style={[styles.small, { width: box.width, height: box.height, transform: [{ translateX: at.x }, { translateY: at.y }] }]} {...handlers}>
-        {uris.map((uri, i) => (
-          <Animated.View
-            key={`small-${i}`}
-            pointerEvents="none"
-            style={[
-              styles.small,
-              styles.frame,
-              box,
-              {
-                opacity: landed[i]!.interpolate({ inputRange: [0, 0.35], outputRange: [0, 1], extrapolate: 'clamp' }),
-                transform: [{ scale: landed[i]!.interpolate({ inputRange: [0, 1], outputRange: [0.7, 1] }) }],
-              },
-            ]}
-          >
-            <Shot uri={uri} style={StyleSheet.absoluteFill} />
-          </Animated.View>
-        ))}
-        <CornerButton label={swapLabel} onPress={onSwap} moves={moves} radius={box.borderRadius} />
-      </Animated.View>
+      <GestureDetector gesture={finger}>
+        <Moving.View style={[styles.small, { width: box.width, height: box.height }, place]}>
+          {([0, 1] as const).map((i) => (
+            <Landed key={`small-${i}`} landed={landed[i]} scale={scale}>
+              <Shot uri={uris[i]} style={StyleSheet.absoluteFill} />
+            </Landed>
+          ))}
+          <CornerButton label={swapLabel} onPress={onSwap} moves={moves} radius={box.borderRadius} />
+        </Moving.View>
+      </GestureDetector>
     </>
+  );
+}
+
+/** A picture on its way between the corner and the whole frame. */
+function Grown({ at, grown, scale, children }: { at: CornerSpot; grown: SharedValue<number>; scale: number; children: React.ReactNode }): React.JSX.Element {
+  const { x, y } = at;
+  const grows = useAnimatedStyle(() => ({
+    opacity: interpolate(grown.get(), [0, 0.001], [0, 1], Extrapolation.CLAMP),
+    transform: awayFrom(x.get(), y.get(), grown.get(), scale),
+  }));
+  return (
+    <Moving.View pointerEvents="none" style={[styles.frame, coverFrame(scale), grows]}>
+      {children}
+    </Moving.View>
+  );
+}
+
+/** A picture landing in the corner. */
+function Landed({ landed, scale, children }: { landed: SharedValue<number>; scale: number; children: React.ReactNode }): React.JSX.Element {
+  const lands = useAnimatedStyle(() => ({
+    opacity: interpolate(landed.get(), [0, 0.35], [0, 1], Extrapolation.CLAMP),
+    transform: [{ scale: 0.7 + 0.3 * landed.get() }],
+  }));
+  return (
+    <Moving.View pointerEvents="none" style={[styles.small, styles.frame, smallFrame(scale), lands]}>
+      {children}
+    </Moving.View>
   );
 }
 

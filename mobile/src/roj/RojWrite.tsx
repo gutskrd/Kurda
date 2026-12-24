@@ -1,14 +1,15 @@
 import { useState } from 'react';
-import { KeyboardAvoidingView, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ROJ_INKS, ROJ_TEXT_MAX, cleanRojText, type RojInk } from '@kurda/shared';
 import { MIN_TOUCH_TARGET } from '../a11y/a11y';
 import { haptic } from '../feedback/haptics';
 import { useI18n } from '../i18n/I18nContext';
 import type { TranslationKey } from '../i18n/translations';
+import { useBarRoom } from '../navigation/tabBarLayout';
 import { useDirection } from '../reports/direction';
 import { Icon } from '../theme/Icon';
-import { KEYBOARD_ROOM } from '../theme/keyboard';
+import { KeyboardFollow } from '../theme/KeyboardFollow';
 import { ON_MEDIA } from '../theme/MediaGlass';
 import { pressedDim } from '../theme/motion';
 import { Pressable } from '../theme/Pressable';
@@ -41,6 +42,7 @@ export function RojWrite({ start, arabic, onDone }: { start: NewText; /** the wr
   const { t } = useI18n();
   const dir = useDirection();
   const insets = useSafeAreaInsets();
+  const { bottom, behind } = useBarRoom(spacing.sm);
   useWritingFaces();
   const [draft, setDraft] = useState(start);
 
@@ -54,81 +56,83 @@ export function RojWrite({ start, arabic, onDone }: { start: NewText; /** the wr
   const size = Math.round(startSize(draft.text) * 0.32);
   const letters = faceStyle(draft.font, draft.text || hint, size);
   return (
-    <KeyboardAvoidingView behavior={KEYBOARD_ROOM} style={[StyleSheet.absoluteFill, styles.dim]} testID="roj-writing">
-      <Pressable onPress={done} accessible={false} importantForAccessibility="no" style={StyleSheet.absoluteFill} testID="roj-writing-away" />
-      <View style={[styles.top, { flexDirection: dir.row, paddingTop: insets.top + spacing.sm }]} pointerEvents="box-none">
-        <Pressable
-          onPress={done}
-          accessibilityRole="button"
-          accessibilityLabel={t('common.done')}
-          testID="roj-writing-done"
-          style={({ pressed }) => [styles.done, pressed && { opacity: pressedDim }]}
-        >
-          <Icon name="check" size={28} color="#17242B" weight="bold" />
-        </Pressable>
-      </View>
-      <View style={styles.middle} pointerEvents="box-none">
-        <TextInput
-          autoFocus
-          multiline
-          value={draft.text}
-          onChangeText={(text) => setDraft((d) => ({ ...d, text }))}
-          maxLength={ROJ_TEXT_MAX}
-          placeholder={hint}
-          placeholderTextColor={draft.plate ? on : 'rgba(255,255,255,0.6)'}
-          accessibilityLabel={hint}
-          allowFontScaling={false}
-          style={[styles.input, letters, { color: draft.plate ? on : ink, backgroundColor: draft.plate ? ink : 'transparent' }]}
-          testID="roj-writing-field"
-        />
-      </View>
-      <View style={[styles.tools, { paddingBottom: Math.max(insets.bottom, spacing.sm) }]}>
-        <View style={[styles.row, { flexDirection: dir.row }]}>
+    <View style={[StyleSheet.absoluteFill, styles.dim]} testID="roj-writing">
+      <KeyboardFollow behind={behind}>
+        <Pressable onPress={done} accessible={false} importantForAccessibility="no" style={StyleSheet.absoluteFill} testID="roj-writing-away" />
+        <View style={[styles.top, { flexDirection: dir.row, paddingTop: insets.top + spacing.sm }]} pointerEvents="box-none">
           <Pressable
-            onPress={() => {
-              haptic('select');
-              setDraft((d) => ({ ...d, plate: !d.plate }));
-            }}
-            accessibilityRole="switch"
-            accessibilityState={{ checked: draft.plate }}
-            accessibilityLabel={t('roj.make.plate')}
-            testID="roj-writing-plate"
-            reach="none"
-            style={styles.tool}
+            onPress={done}
+            accessibilityRole="button"
+            accessibilityLabel={t('common.done')}
+            testID="roj-writing-done"
+            style={({ pressed }) => [styles.done, pressed && { opacity: pressedDim }]}
           >
-            <View style={[styles.plate, draft.plate && styles.plateOn]}>
-              <Icon name="text-t" size={22} color={draft.plate ? '#17242B' : ON_MEDIA.ink} weight="bold" />
-            </View>
+            <Icon name="check" size={28} color="#17242B" weight="bold" />
           </Pressable>
-          <View style={[styles.row, styles.inks, { flexDirection: dir.row }]} accessibilityRole="radiogroup" accessibilityLabel={t('letters.paper.colour')}>
-            {ROJ_INKS.map((name) => {
-              const checked = draft.ink === name;
-              return (
-                <Pressable
-                  key={name}
-                  onPress={() => {
-                    if (checked) return;
-                    haptic('select');
-                    setDraft((d) => ({ ...d, ink: name }));
-                  }}
-                  accessibilityRole="radio"
-                  accessibilityState={{ checked }}
-                  accessibilityLabel={t(INK_NAME[name])}
-                  testID={`roj-ink-${name}`}
-                  reach="none"
-                  style={styles.tool}
-                >
-                  <View style={[styles.ink, checked && styles.inkOn]}>
-                    <View style={[styles.dot, { backgroundColor: INK[name].ink }]} />
-                  </View>
-                </Pressable>
-              );
-            })}
-          </View>
         </View>
-        <FontChips value={draft.font} onChange={(font) => setDraft((d) => ({ ...d, font }))} arabic={draft.text ? hasArabic(draft.text) : arabic} colors={SAMPLES} testID="roj-writing-fonts" />
-      </View>
-    </KeyboardAvoidingView>
+        <View style={styles.middle} pointerEvents="box-none">
+          <TextInput
+            autoFocus
+            multiline
+            value={draft.text}
+            onChangeText={(text) => setDraft((d) => ({ ...d, text }))}
+            maxLength={ROJ_TEXT_MAX}
+            placeholder={hint}
+            placeholderTextColor={draft.plate ? on : 'rgba(255,255,255,0.6)'}
+            accessibilityLabel={hint}
+            allowFontScaling={false}
+            style={[styles.input, letters, { color: draft.plate ? on : ink, backgroundColor: draft.plate ? ink : 'transparent' }]}
+            testID="roj-writing-field"
+          />
+        </View>
+        <View style={[styles.tools, { paddingBottom: bottom }]}>
+          <View style={[styles.row, { flexDirection: dir.row }]}>
+            <Pressable
+              onPress={() => {
+                haptic('select');
+                setDraft((d) => ({ ...d, plate: !d.plate }));
+              }}
+              accessibilityRole="switch"
+              accessibilityState={{ checked: draft.plate }}
+              accessibilityLabel={t('roj.make.plate')}
+              testID="roj-writing-plate"
+              reach="none"
+              style={styles.tool}
+            >
+              <View style={[styles.plate, draft.plate && styles.plateOn]}>
+                <Icon name="text-t" size={22} color={draft.plate ? '#17242B' : ON_MEDIA.ink} weight="bold" />
+              </View>
+            </Pressable>
+            <View style={[styles.row, styles.inks, { flexDirection: dir.row }]} accessibilityRole="radiogroup" accessibilityLabel={t('letters.paper.colour')}>
+              {ROJ_INKS.map((name) => {
+                const checked = draft.ink === name;
+                return (
+                  <Pressable
+                    key={name}
+                    onPress={() => {
+                      if (checked) return;
+                      haptic('select');
+                      setDraft((d) => ({ ...d, ink: name }));
+                    }}
+                    accessibilityRole="radio"
+                    accessibilityState={{ checked }}
+                    accessibilityLabel={t(INK_NAME[name])}
+                    testID={`roj-ink-${name}`}
+                    reach="none"
+                    style={styles.tool}
+                  >
+                    <View style={[styles.ink, checked && styles.inkOn]}>
+                      <View style={[styles.dot, { backgroundColor: INK[name].ink }]} />
+                    </View>
+                  </Pressable>
+                );
+              })}
+            </View>
+          </View>
+          <FontChips value={draft.font} onChange={(font) => setDraft((d) => ({ ...d, font }))} arabic={draft.text ? hasArabic(draft.text) : arabic} colors={SAMPLES} testID="roj-writing-fonts" />
+        </View>
+      </KeyboardFollow>
+    </View>
   );
 }
 

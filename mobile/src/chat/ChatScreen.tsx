@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Alert, FlatList, KeyboardAvoidingView, ScrollView, StyleSheet, View } from 'react-native';
+import { Alert, FlatList, ScrollView, StyleSheet, View } from 'react-native';
 import { Pressable } from '../theme/Pressable';
 import { giftSenderName, placeMessages, type GiftCard, type GiftTier } from '@kurda/shared';
 import { useNavigation } from '@react-navigation/native';
@@ -19,7 +19,7 @@ import { ScreenHeader } from '../navigation/ScreenHeader';
 import { HeaderMenu } from '../navigation/HeaderButton';
 import type { SheetAction } from '../theme/actionSheet';
 import { useBlock } from '../social/blocks';
-import { useScreenBottomInset } from '../navigation/tabBarLayout';
+import { useBarRoom } from '../navigation/tabBarLayout';
 import { useDirection } from '../reports/direction';
 import { MessageField } from './SendButton';
 import { Avatar } from '../profile/Avatar';
@@ -52,7 +52,7 @@ import { appendOnce, mergeLatest, useCatchUp } from '../realtime/catchUp';
 import { restoredDraft, useOutgoing } from './sending';
 import { dmDraft, useChatDraft } from './drafts';
 import { GiftLoopRow, GiftLoopViewportProvider, useGiftLoopViewport } from '../gifts/loopStage';
-import { KEYBOARD_ROOM } from '../theme/keyboard';
+import { KeyboardFollow } from '../theme/KeyboardFollow';
 import { useFootBar } from '../navigation/footRoom';
 import { PageFoot } from '../theme/PageFoot';
 import { useOlderPages } from './olderPages';
@@ -101,8 +101,8 @@ export function ChatScreen({
   // In Soranî and Arabic the thread is mirrored: your words on the left, and the composer's Send too.
   const dir = useDirection();
   const mirrored = dir.row === 'row-reverse';
-  const bottom = useScreenBottomInset(spacing.md);
-  const footBar = useFootBar();
+  const { bottom, behind } = useBarRoom(spacing.md);
+  const footBar = useFootBar(behind);
   // A held account reads the chat as usual; the field waits until a person has checked the account.
   const held = useAccountHeld();
   const me = user?.id ?? '';
@@ -431,7 +431,7 @@ export function ChatScreen({
 
   return (
     <GradientBackground>
-      <KeyboardAvoidingView style={styles.screen} behavior={KEYBOARD_ROOM}>
+      <View style={styles.screen}>
         {/* Report and block at the top of the conversation, about the person, as well as on a held message about that message. */}
         <ScreenHeader
           title={name}
@@ -449,95 +449,97 @@ export function ChatScreen({
           right={<HeaderMenu label={t('chat.moreAbout', { name })} title={name} actions={personActions} cancel={t('common.cancel')} />}
         />
         <SafetyNote kind="dm" />
+        <KeyboardFollow newestBelow={thread.length > 0} behind={behind}>
+          {loading ? (
+            <ThreadSkeleton mirrored={mirrored} />
+          ) : loadError && messages.length === 0 ? (
+            <ScrollView contentContainerStyle={styles.welcome}>
+              <ErrorRetry message={describeError(loadError, t)} onRetry={() => setAttempt((n) => n + 1)} style={styles.failed} />
+            </ScrollView>
+          ) : thread.length === 0 ? (
+            // Nothing said yet: who it is with, and a first hello to send.
+            <ScrollView contentContainerStyle={styles.welcome} keyboardShouldPersistTaps="handled">
+              <DmWelcome name={name} photoUrl={face} onGreet={(greeting) => void greet(greeting)} />
+              <TypingBubble names={typing} face={{ id: userId, name, photoUrl: face }} />
+            </ScrollView>
+          ) : (
+            <GiftLoopViewportProvider viewport={viewport}>
+              <View style={styles.flex}>
+                {/* Newest at the bottom and opening there: an inverted list, as a club's thread is, so new replies land in view. */}
+                <FlatList
+                  ref={list}
+                  data={newestFirst}
+                  inverted
+                  keyboardDismissMode="interactive"
+                  testID="chat-thread"
+                  keyExtractor={(m) => keyOf(m.id)}
+                  viewabilityConfigCallbackPairs={viewport.pairs}
+                  contentContainerStyle={styles.list}
+                  onScroll={onScroll}
+                  scrollEventThrottle={64}
+                  onEndReached={() => void loadOlder()}
+                  onEndReachedThreshold={0.4}
+                  // Under the newest message, where theirs is about to land (an inverted list's header is its foot).
+                  ListHeaderComponent={<TypingBubble names={typing} face={{ id: userId, name, photoUrl: face }} />}
+                  // Above the oldest message held: the older ones on their way.
+                  ListFooterComponent={<PageFoot state={loadingOlder ? 'loading' : olderFailed ? 'failed' : 'more'} onRetry={() => void loadOlder(true)} />}
+                  renderItem={({ item }) => {
+                    const mine = item.senderId === me;
+                    return (
+                      <GiftLoopRow id={keyOf(item.id)}>
+                        {/* One view, so the line stays above its message: an inverted list lays a cell’s children out bottom first. */}
+                        <View>
+                          {item.id === unreadFrom ? <UnreadLine /> : null}
+                          <MessageRow
+                            message={item}
+                            mine={mine}
+                            place={places.get(item.id) ?? LONE}
+                            senderName={mine ? item.username || name : name}
+                            other={withWhom}
+                            receipt={mine && item.id === receiptOn ? t(item.readAt ? 'chat.receipt.read' : item.deliveredAt ? 'chat.receipt.delivered' : 'chat.receipt.sent') : null}
+                            onOpenGift={startUnwrap}
+                            // The controls inside a message (a gift, an invite link) report it too.
+                            onReport={mine ? undefined : reportMessage}
+                            onReact={canReact ? actions.react : undefined}
+                            onUnsend={mine ? actions.unsend : undefined}
+                            onRetry={retryOne}
+                            onDiscard={cancel}
+                            arriving={isArriving(keyOf(item.id))}
+                          />
+                        </View>
+                      </GiftLoopRow>
+                    );
+                  }}
+                />
+                {away ? <JumpToLatest unseen={unseen} onPress={toLatest} /> : null}
+              </View>
+            </GiftLoopViewportProvider>
+          )}
 
-        {loading ? (
-          <ThreadSkeleton mirrored={mirrored} />
-        ) : loadError && messages.length === 0 ? (
-          <ScrollView contentContainerStyle={styles.welcome}>
-            <ErrorRetry message={describeError(loadError, t)} onRetry={() => setAttempt((n) => n + 1)} style={styles.failed} />
-          </ScrollView>
-        ) : thread.length === 0 ? (
-          // Nothing said yet: who it is with, and a first hello to send.
-          <ScrollView contentContainerStyle={styles.welcome} keyboardShouldPersistTaps="handled">
-            <DmWelcome name={name} photoUrl={face} onGreet={(greeting) => void greet(greeting)} />
-            <TypingBubble names={typing} face={{ id: userId, name, photoUrl: face }} />
-          </ScrollView>
-        ) : (
-          <GiftLoopViewportProvider viewport={viewport}>
-            <View style={styles.flex}>
-              {/* Newest at the bottom and opening there: an inverted list, as a club's thread is, so new replies land in view. */}
-              <FlatList
-                ref={list}
-                data={newestFirst}
-                inverted
-                testID="chat-thread"
-                keyExtractor={(m) => keyOf(m.id)}
-                viewabilityConfigCallbackPairs={viewport.pairs}
-                contentContainerStyle={styles.list}
-                onScroll={onScroll}
-                scrollEventThrottle={64}
-                onEndReached={() => void loadOlder()}
-                onEndReachedThreshold={0.4}
-                // Under the newest message, where theirs is about to land (an inverted list's header is its foot).
-                ListHeaderComponent={<TypingBubble names={typing} face={{ id: userId, name, photoUrl: face }} />}
-                // Above the oldest message held: the older ones on their way.
-                ListFooterComponent={<PageFoot state={loadingOlder ? 'loading' : olderFailed ? 'failed' : 'more'} onRetry={() => void loadOlder(true)} />}
-                renderItem={({ item }) => {
-                  const mine = item.senderId === me;
-                  return (
-                    <GiftLoopRow id={keyOf(item.id)}>
-                      {/* One view, so the line stays above its message: an inverted list lays a cell’s children out bottom first. */}
-                      <View>
-                        {item.id === unreadFrom ? <UnreadLine /> : null}
-                        <MessageRow
-                          message={item}
-                          mine={mine}
-                          place={places.get(item.id) ?? LONE}
-                          senderName={mine ? item.username || name : name}
-                          other={withWhom}
-                          receipt={mine && item.id === receiptOn ? t(item.readAt ? 'chat.receipt.read' : item.deliveredAt ? 'chat.receipt.delivered' : 'chat.receipt.sent') : null}
-                          onOpenGift={startUnwrap}
-                          // The controls inside a message (a gift, an invite link) report it too.
-                          onReport={mine ? undefined : reportMessage}
-                          onReact={canReact ? actions.react : undefined}
-                          onUnsend={mine ? actions.unsend : undefined}
-                          onRetry={retryOne}
-                          onDiscard={cancel}
-                          arriving={isArriving(keyOf(item.id))}
-                        />
-                      </View>
-                    </GiftLoopRow>
-                  );
-                }}
-              />
-              {away ? <JumpToLatest unseen={unseen} onPress={toLatest} /> : null}
+          <SendErrorNotice error={sendError} onDismiss={() => setSendError(null)} heldShownBeside />
+
+          {held ? (
+            <View onLayout={footBar} style={[styles.heldRow, { paddingBottom: bottom, borderTopColor: colors.separator }]}>
+              <HeldNotice />
             </View>
-          </GiftLoopViewportProvider>
-        )}
-
-        <SendErrorNotice error={sendError} onDismiss={() => setSendError(null)} heldShownBeside />
-
-        {held ? (
-          <View onLayout={footBar} style={[styles.heldRow, { paddingBottom: bottom, borderTopColor: colors.separator }]}>
-            <HeldNotice />
-          </View>
-        ) : (
-          <View onLayout={footBar} style={[styles.inputRow, { flexDirection: dir.row, paddingBottom: bottom, borderTopColor: colors.separator }]}>
-            {canGiveGifts(user) ? (
-              <Pressable
-                onPress={() => setPicking(true)}
-                accessibilityRole="button"
-                accessibilityLabel={t('gift.button')}
-                style={({ pressed }) => [styles.giftBtn, pressed && { backgroundColor: colors.controlTrack }]}
-              >
-                <Icon name="gift" size={22} color={colors.goldText} />
-              </Pressable>
-            ) : null}
-            <ChatGameButton target={{ kind: 'dm', friendId: userId }} />
-            <MessageField value={draft} onChangeText={onType} onSend={() => void send()} maxLength={MAX_LEN} />
-          </View>
-        )}
-      </KeyboardAvoidingView>
+          ) : (
+            <View onLayout={footBar} style={[styles.inputRow, { flexDirection: dir.row, paddingBottom: bottom, borderTopColor: colors.separator }]}>
+              {canGiveGifts(user) ? (
+                <Pressable
+                  onPress={() => setPicking(true)}
+                  accessibilityRole="button"
+                  accessibilityLabel={t('gift.button')}
+                  style={({ pressed }) => [styles.giftBtn, pressed && { backgroundColor: colors.controlTrack }]}
+                >
+                  <Icon name="gift" size={22} color={colors.goldText} />
+                </Pressable>
+              ) : null}
+              <ChatGameButton target={{ kind: 'dm', friendId: userId }} />
+              <MessageField value={draft} onChangeText={onType} onSend={() => void send()} maxLength={MAX_LEN} />
+            </View>
+          )}
+        </KeyboardFollow>
+      </View>
 
       {flying ? <GiftSendAnimation key={flying.key} tier={flying.tier} item={flying.item} caption={sendCaption([name], t, locale)} onDone={() => setFlying(null)} /> : null}
 

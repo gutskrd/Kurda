@@ -1,7 +1,8 @@
 import { useState } from 'react';
-import { Image, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
+import { StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 import { storyCoverFor } from '@kurda/shared';
 import { assetUrl } from '../api/env';
+import { Picture } from '../theme/Picture';
 import { radii } from '../theme/tokens';
 
 /**
@@ -38,7 +39,7 @@ export function StoryCover({
       testID="story-cover"
     >
       {picture ? (
-        <Image source={{ uri: picture }} style={styles.fill} resizeMode="cover" onError={() => setFailed(picture)} accessibilityIgnoresInvertColors />
+        <Picture uri={picture} fade style={styles.fill} onError={() => setFailed(picture)} />
       ) : null}
     </View>
   );

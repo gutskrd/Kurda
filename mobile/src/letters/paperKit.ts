@@ -14,9 +14,10 @@ import {
   STROKE_WIDTHS,
   decorBytes,
   simplifyStroke,
+  strokeCurve,
+  strokePasses,
   type DrawTool,
   type LetterDecor,
-  type Paint,
   type PaperNote,
   type PaperSticker,
   type PaperStroke,
@@ -26,8 +27,8 @@ import {
 /**
  * The phone's arithmetic for a sheet of letter paper (shared letter-paper.ts defines the sheet and its limits):
  * drawing history, turning a finger's path into a stroke, what the eraser touches, writing position, sheet length,
- * and note placement. Pure, so tests call it directly; LetterComposer.tsx wires it to touches. Everything is in page
- * units (shared PAPER_W wide), so the sheet is the same page on every phone.
+ * and note placement. Pure, so tests call it directly; usePen.ts wires a line to the finger and PaperDesk.tsx the rest.
+ * Everything is in page units (shared PAPER_W wide), so the sheet is the same page on every phone.
  */
 
 /** The three widths each drawing tool comes in, within what the server allows (shared STROKE_WIDTHS). */
@@ -155,7 +156,7 @@ export function redo(drawing: Drawing): Drawing {
 /** How far either side of the finger the eraser reaches, in page units, for each of its sizes. */
 export const RUB_REACH: Readonly<Record<PenSize, number>> = { s: 12, m: 24, l: 44 };
 /** How far the eraser travels before it counts as moving, in page units: a pen's smallest step. */
-const RUB_STILL = 4;
+export const RUB_STILL = 4;
 
 /** The distance between the segments a–b and c–d. */
 function segmentsApart(ax: number, ay: number, bx: number, by: number, cx: number, cy: number, dx: number, dy: number): number {
@@ -207,7 +208,6 @@ export class Rub {
   private readonly bounds: Bounds[];
   private x: number;
   private y: number;
-  private travelled = 0;
 
   constructor(
     /** The drawing it rubs over, as it stood when the pass began. */
@@ -224,14 +224,8 @@ export class Rub {
   /** Follows the finger to (x, y); returns whether it touched a stroke it had not touched before. */
   to(x: number, y: number): boolean {
     const found = this.test(this.x, this.y, x, y);
-    this.travelled += Math.hypot(x - this.x, y - this.y);
     [this.x, this.y] = [x, y];
     return found;
-  }
-
-  /** Whether the finger has moved from where it touched down, as a pen's line counts it. */
-  get moved(): boolean {
-    return this.travelled >= RUB_STILL;
   }
 
   private test(ax: number, ay: number, bx: number, by: number): boolean {
@@ -262,55 +256,57 @@ export const DRAWING_DEEPEST = PAPER_H * PAPER_PAGES;
 
 /** A point clamped to the sheet (and the drawable pages) and rounded to whole page units, as the server keeps them. */
 function onSheet(x: number, y: number, length: number): [number, number] {
+  'worklet';
   return [Math.round(Math.max(0, Math.min(PAPER_W, x))), Math.round(Math.max(0, Math.min(length, DRAWING_DEEPEST, y)))];
 }
 
+/** What a finger draws with. */
+export type Pen = Pick<PaperStroke, 'tool' | 'color' | 'width'>;
+
 /**
  * A stroke in progress, as flat page-unit points x, y, x, y… It takes a point only once the finger has moved far
- * enough, and none beyond the letter's remaining room, so a stroke simply ends there instead of being refused later.
+ * enough, and none beyond the letter's remaining room, so a stroke simply ends there instead of being refused later. The
+ * phone's own thread keeps it while the finger draws.
  */
-export class PenLine {
-  readonly points: number[];
-  private readonly step: number;
-  private readonly most: number;
+export interface PenLine extends Pen {
+  points: number[];
+  /** The curves settled so far, for each pass of its paint (shared strokePasses), so a long line costs no more to lengthen than a short one. */
+  curves: string[];
+  length: number;
+  /** The most points it may have. */
+  most: number;
+}
 
-  constructor(
-    readonly tool: DrawTool,
-    readonly color: Paint,
-    readonly width: number,
-    x: number,
-    y: number,
-    private readonly length: number,
-    /** Points the letter can still take. */
-    room: number,
-  ) {
-    this.points = [...onSheet(x, y, length)];
-    this.step = STEP[tool];
-    this.most = Math.max(1, room);
-  }
+/** A line begun at (x, y) on a sheet `length` deep, in a letter that can still take `room` points. */
+export function startLine({ tool, color, width }: Pen, x: number, y: number, length: number, room: number): PenLine {
+  'worklet';
+  return { tool, color, width, points: onSheet(x, y, length), curves: strokePasses({ tool, width }).map(() => ''), length, most: Math.max(1, room) };
+}
 
-  /** Follows the finger to (x, y); returns whether a point was taken. */
-  to(x: number, y: number): boolean {
-    if (this.points.length / 2 >= this.most) return false;
-    const [px, py] = onSheet(x, y, this.length);
-    const lx = this.points[this.points.length - 2]!;
-    const ly = this.points[this.points.length - 1]!;
-    if (Math.hypot(px - lx, py - ly) < this.step) return false;
-    this.points.push(px, py);
-    return true;
-  }
+/** Whether a line has moved from where the finger touched down. */
+export function hasMoved(line: PenLine): boolean {
+  'worklet';
+  return line.points.length > 2;
+}
 
-  /** Whether the line has moved from where the finger touched down. */
-  get moved(): boolean {
-    return this.points.length > 2;
-  }
+/** Follows the finger to (x, y); returns whether a point was taken. */
+export function drawTo(line: PenLine, x: number, y: number): boolean {
+  'worklet';
+  const p = line.points;
+  if (p.length / 2 >= line.most) return false;
+  const [px, py] = onSheet(x, y, line.length);
+  if (Math.hypot(px - p[p.length - 2]!, py - p[p.length - 1]!) < STEP[line.tool]) return false;
+  p.push(px, py);
+  const settled = p.length / 2 - 2;
+  if (settled > 0) strokePasses(line).forEach(({ dx, dy }, i) => (line.curves[i] += strokeCurve(p, settled, dx, dy)));
+  return true;
+}
 
-  /** The finished stroke: near-duplicate points dropped, and a touch that never moved becomes a dot. */
-  done(): PaperStroke {
-    const kept = this.points.length > 4 ? simplifyStroke(this.points) : this.points;
-    const points = kept.length >= 4 ? kept : [kept[0] ?? 0, kept[1] ?? 0, kept[0] ?? 0, kept[1] ?? 0];
-    return { tool: this.tool, color: this.color, width: this.width, points: [...points] };
-  }
+/** The finished stroke: near-duplicate points dropped, and a touch that never moved becomes a dot. */
+export function finishedStroke({ tool, color, width, points: drawn }: Pen & { points: readonly number[] }): PaperStroke {
+  const kept = drawn.length > 4 ? simplifyStroke(drawn) : drawn;
+  const points = kept.length >= 4 ? kept : [kept[0] ?? 0, kept[1] ?? 0, kept[0] ?? 0, kept[1] ?? 0];
+  return { tool, color, width, points: [...points] };
 }
 
 /**

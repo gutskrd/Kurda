@@ -1,21 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { SWIPE, swipeClaims, swipeOffset, swipeRest, swipeTakesAway } from './swipe';
+import { SWIPE, swipeOffset, swipeRest, swipeTakesAway } from './swipe';
 
 describe('a notification row pulled aside', () => {
   it('opens on two buttons’ width and is taken away past most of the row, as on the website', () => {
     expect(SWIPE.open).toBe(168);
     expect(SWIPE.away).toBe(0.62);
-  });
-
-  it('decides in the first few points whether it is a pull aside or the list scrolling', () => {
-    expect(swipeClaims(4, 1)).toBeNull();
-    expect(swipeClaims(-8, 2)).toBe(true);
-    expect(swipeClaims(9, 0)).toBe(true);
-    // Up or down first is a scroll, and stays one.
-    expect(swipeClaims(3, 12)).toBe(false);
-    expect(swipeClaims(9, 11)).toBe(false);
-    // Diagonal but more across than down still pulls the row.
-    expect(swipeClaims(14, 11)).toBe(true);
   });
 
   it('follows the finger, gives a little past its stops, and never leaves its own width', () => {

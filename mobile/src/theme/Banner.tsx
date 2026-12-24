@@ -1,14 +1,22 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { Animated, PanResponder, StyleSheet } from 'react-native';
+import { StyleSheet } from 'react-native';
+import { Gesture, GestureDetector } from 'react-native-gesture-handler';
+import Animated, { Extrapolation, cancelAnimation, interpolate, useAnimatedStyle, useSharedValue, withDecay } from 'react-native-reanimated';
+import { scheduleOnRN } from 'react-native-worklets';
 import { useReducedMotion } from '../a11y/useReducedMotion';
 import { useScreenReaderAnswer } from '../a11y/useScreenReader';
-import { springTo, timing } from './animate';
 import { GlassFill, useGlassShape } from './LiquidGlass';
 import { duration } from './motion';
+import { glide, letGo, settle } from './settle';
 import { radii } from './tokens';
+import { useSteady } from './useSteady';
 
 /** How far down a banner is pulled before letting go sends it away. */
 const FLING_PX = 28;
+/** The speed down, in points per second, that sends it away from anywhere. */
+const FLING_SPEED = 500;
+/** A finger that has moved this far up or down is moving the banner. */
+const PULL_SLOP = 6;
 /** How long a banner stays after a finger lets go of it without sending it away. */
 const LINGER_MS = 3000;
 /** The least a timed banner stays while a screen reader is on, so there is time to reach it. */
@@ -39,8 +47,9 @@ export function Banner({
   const reduce = useReducedMotion();
   const reader = useScreenReaderAnswer();
   const glass = useGlassShape('raised');
-  const shown = useRef(new Animated.Value(0)).current;
-  const drag = useRef(new Animated.Value(0)).current;
+  const shown = useSharedValue(0);
+  const drag = useSharedValue(0);
+  const movedAt = useSharedValue(0);
   const [leaving, setLeaving] = useState(false);
   const clock = useRef<ReturnType<typeof setTimeout>>(undefined);
   const gone = useRef<ReturnType<typeof setTimeout>>(undefined);
@@ -52,7 +61,7 @@ export function Banner({
     if (gone.current) return;
     clearTimeout(clock.current);
     setLeaving(true);
-    timing(shown, 0, duration.base).start();
+    shown.set(glide(0));
     gone.current = setTimeout(() => done.current(), duration.base);
   }, [shown]);
   const wait = useCallback(
@@ -70,54 +79,57 @@ export function Banner({
   useEffect(() => () => clearTimeout(gone.current), []);
   useEffect(() => {
     if (gone.current) return;
-    const run = reduce ? timing(shown, 1, duration.base) : springTo(shown, 1, 'arrive');
-    run.start();
-    return () => run.stop();
+    shown.set(reduce ? 1 : settle(1, 0, 'arrive'));
   }, [shown, reduce]);
 
-  const linger = stay === undefined ? undefined : LINGER_MS;
-  const pan = useMemo(
+  // A finger on it holds it there, whether or not it goes on to pull it.
+  const hold = useSteady(() => clearTimeout(clock.current));
+  const linger = useSteady(() => wait(stay === undefined ? undefined : LINGER_MS));
+  const away = useSteady(leave);
+  const pull = useMemo(
     () =>
-      PanResponder.create({
-        onMoveShouldSetPanResponder: (_, g) => Math.abs(g.dy) > 6 && Math.abs(g.dy) > Math.abs(g.dx),
-        onPanResponderGrant: () => clearTimeout(clock.current),
+      Gesture.Pan()
+        .activeOffsetY([-PULL_SLOP, PULL_SLOP])
+        .failOffsetX([-2 * PULL_SLOP, 2 * PULL_SLOP])
+        .onBegin(() => scheduleOnRN(hold))
+        .onStart(() => cancelAnimation(drag))
         // Down follows the finger; up gives a little and no more.
-        onPanResponderMove: (_, g) => drag.setValue(g.dy > 0 ? g.dy : Math.max(g.dy * 0.25, -GIVE)),
-        onPanResponderRelease: (_, g) => {
-          if (g.dy > FLING_PX || g.vy > 0.5) return leave();
-          springTo(drag, 0, 'release').start();
-          wait(linger);
-        },
-        onPanResponderTerminate: () => {
-          springTo(drag, 0, 'release').start();
-          wait(linger);
-        },
-      }),
-    [drag, leave, wait, linger],
+        .onUpdate((e) => {
+          drag.set(e.translationY > 0 ? e.translationY : Math.max(e.translationY * 0.25, -GIVE));
+          movedAt.set(Date.now());
+        })
+        .onEnd((e) => {
+          const speed = letGo(e.velocityY, movedAt.get());
+          if (drag.get() > FLING_PX || speed > FLING_SPEED) {
+            drag.set(withDecay({ velocity: Math.max(0, speed) }));
+            scheduleOnRN(away);
+          } else {
+            drag.set(settle(0, speed));
+          }
+        })
+        .onFinalize(() => scheduleOnRN(linger)),
+    [drag, movedAt, hold, linger, away],
   );
 
-  const rise = shown.interpolate({ inputRange: [0, 1], outputRange: [RISE, 0] });
-  const fade = shown.interpolate({ inputRange: [0, 0.5, 1], outputRange: [0, 1, 1], extrapolate: 'clamp' });
+  const place = useAnimatedStyle(() => {
+    const up = shown.get();
+    if (reduce) return { opacity: up, transform: [{ translateY: drag.get() }] };
+    return { opacity: interpolate(up, [0, 0.5, 1], [0, 1, 1], Extrapolation.CLAMP), transform: [{ translateY: (1 - up) * RISE + drag.get() }] };
+  });
   return (
-    <Animated.View
-      {...pan.panHandlers}
-      onTouchStart={() => clearTimeout(clock.current)}
-      onTouchEnd={() => wait(linger)}
-      onTouchCancel={() => wait(linger)}
-      accessibilityLiveRegion="polite"
-      pointerEvents={leaving ? 'none' : 'auto'}
-      accessibilityElementsHidden={leaving}
-      importantForAccessibility={leaving ? 'no-hide-descendants' : 'auto'}
-      style={[
-        styles.card,
-        ...glass,
-        reduce ? { opacity: shown, transform: [{ translateY: drag }] } : { opacity: fade, transform: [{ translateY: Animated.add(rise, drag) }] },
-      ]}
-      testID={testID}
-    >
-      <GlassFill radius={radii.xl} lift="raised" />
-      {children(leave)}
-    </Animated.View>
+    <GestureDetector gesture={pull}>
+      <Animated.View
+        accessibilityLiveRegion="polite"
+        pointerEvents={leaving ? 'none' : 'auto'}
+        accessibilityElementsHidden={leaving}
+        importantForAccessibility={leaving ? 'no-hide-descendants' : 'auto'}
+        style={[styles.card, ...glass, place]}
+        testID={testID}
+      >
+        <GlassFill radius={radii.xl} lift="raised" />
+        {children(leave)}
+      </Animated.View>
+    </GestureDetector>
   );
 }
 

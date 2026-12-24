@@ -1,8 +1,7 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import {
   AccessibilityInfo,
   Image,
-  PanResponder,
   ScrollView,
   StyleSheet,
   View,
@@ -10,16 +9,22 @@ import {
   type NativeScrollEvent,
   type NativeSyntheticEvent,
 } from 'react-native';
+import { Gesture, GestureDetector } from 'react-native-gesture-handler';
+import Animated, { cancelAnimation, useAnimatedReaction, useAnimatedStyle, useSharedValue, type SharedValue } from 'react-native-reanimated';
+import { scheduleOnRN } from 'react-native-worklets';
 import { ArabicScript, Text, TextInput } from '../theme/Text';
 import { PAPER_TONES, type LetterPaper } from '@kurda/shared';
 import { Pressable } from '../theme/Pressable';
 import { PressableScale, heldDim } from '../theme/MotionParts';
 import { Icon } from '../theme/Icon';
+import { usePageWidth } from '../theme/pageWidth';
+import { settle } from '../theme/settle';
+import { useSteady } from '../theme/useSteady';
 import { useTheme } from '../theme/ThemeProvider';
 import { useI18n } from '../i18n/I18nContext';
 import { useDirection } from '../reports/direction';
 import { MIN_TOUCH_TARGET, reachRoom } from '../a11y/a11y';
-import { radii, spacing, typography } from '../theme/tokens';
+import { layout, radii, spacing, typography } from '../theme/tokens';
 import { haptic } from '../feedback/haptics';
 import { Choice, Glyph, MiniSheet, SwatchRow } from '../letters/PaperTools';
 import { PictureStickerLayer } from '../letters/StickerArt';
@@ -294,10 +299,31 @@ const PRINT_GUESS = 290;
 const PRINT_WHITE = '#FFFFFF';
 const PRINT_INK = '#1F1F1F';
 
+/** How long a small print is held before it lifts, and how much larger it is then. */
+const LIFT_MS = 250;
+const LIFTED = 1.1;
+/** From one small print to the next, along the row and down to the next line. */
+const THUMB_STEP = THUMB + spacing.sm;
+
+/** Where place `n` is in a row of `across`, `width` wide, laid from the right for a page read that way. */
+function placeAt(n: number, across: number, width: number, rtl: boolean): { x: number; y: number } {
+  'worklet';
+  const x = (n % across) * THUMB_STEP;
+  return { x: rtl ? width - THUMB - x : x, y: Math.floor(n / across) * THUMB_STEP };
+}
+
+/** The place nearest a print standing at `x`, `y`, of `count`. */
+function placeNear(x: number, y: number, count: number, across: number, width: number, rtl: boolean): number {
+  'worklet';
+  const column = Math.max(0, Math.min(across - 1, Math.round((rtl ? width - THUMB - x : x) / THUMB_STEP)));
+  const line = Math.max(0, Math.round(y / THUMB_STEP));
+  return Math.min(count - 1, line * across + column);
+}
+
 /**
- * The row of small prints that orders them: held, a print lifts and follows the finger, landing in each place it
- * passes with a tick; a tap brings it to the front above. Hidden from screen readers, which move each print by its
- * actions instead.
+ * The row of small prints that orders them: held, a print lifts and stays under the finger while the others make room for
+ * it, with a tick at each new place, and let go it lands in the nearest; a tap brings it to the front above. Hidden from
+ * screen readers, which move each print by its actions instead.
  */
 export function PrintRow({
   pictures,
@@ -313,103 +339,131 @@ export function PrintRow({
   /** Told when a print is picked up and put down, so the page holds still meanwhile. */
   onDragging: (dragging: boolean) => void;
 }): React.JSX.Element {
-  const { colors } = useTheme();
   const { t } = useI18n();
-  const dir = useDirection();
-  const [dragging, setDragging] = useState<string | null>(null);
-  const drag = useRef<{ id: string | null; granted: boolean; origin: { x: number; y: number } }>({ id: null, granted: false, origin: { x: 0, y: 0 } });
-  const row = useRef<View>(null);
-  const frames = useRef(new Map<string, { x: number; y: number; width: number; height: number }>());
-  const latest = useRef(pictures);
-  latest.current = pictures;
-  const now = useRef({ onMove, onDragging, t });
-  now.current = { onMove, onDragging, t };
+  const rtl = useDirection().row === 'row-reverse';
+  const page = usePageWidth();
+  // The page's own width stands in until the row is measured.
+  const [width, setWidth] = useState(page - 2 * layout.gutter);
+  const across = Math.max(1, Math.floor((width + spacing.sm) / THUMB_STEP));
+  /** The prints as they stand now, by name, which a finger changes before the post hears of it. */
+  const ids = pictures.map((p) => p.id);
+  const order = useSharedValue<readonly string[]>(ids);
+  const held = useSharedValue<string | null>(null);
+  const key = ids.join(' ');
+  useLayoutEffect(() => {
+    order.set(key.split(' '));
+  }, [key, order]);
 
-  const endDrag = (): void => {
-    const id = drag.current.id;
-    drag.current = { ...drag.current, id: null, granted: false };
-    setDragging(null);
-    now.current.onDragging(false);
-    const at = latest.current.findIndex((p) => p.id === id);
-    if (id && at >= 0) AccessibilityInfo.announceForAccessibility?.(now.current.t('composer.movedTo', { n: at + 1, total: latest.current.length }));
-  };
-  const ending = useRef(endDrag);
-  ending.current = endDrag;
-
-  const pickUp = (id: string): void => {
-    drag.current = { ...drag.current, id, granted: false };
-    setDragging(id);
-    onDragging(true);
+  const pickUp = useSteady(() => {
     haptic('select');
-    row.current?.measureInWindow?.((x, y) => {
-      drag.current.origin = { x, y };
-    });
-  };
-  const responder = useMemo(
-    () =>
-      PanResponder.create({
-        onMoveShouldSetPanResponderCapture: () => drag.current.id !== null,
-        onPanResponderGrant: () => {
-          drag.current.granted = true;
-        },
-        onPanResponderMove: (e) => {
-          const id = drag.current.id;
-          if (!id) return;
-          const x = e.nativeEvent.pageX - drag.current.origin.x;
-          const y = e.nativeEvent.pageY - drag.current.origin.y;
-          const list = latest.current;
-          const over = list.findIndex((p) => {
-            const f = frames.current.get(p.id);
-            return f && x >= f.x && x <= f.x + f.width && y >= f.y && y <= f.y + f.height;
-          });
-          const at = list.findIndex((p) => p.id === id);
-          if (over >= 0 && at >= 0 && over !== at) {
-            now.current.onMove(at, over);
-            haptic('select');
-          }
-        },
-        onPanResponderRelease: () => ending.current(),
-        onPanResponderTerminate: () => ending.current(),
-        // A print being dragged keeps the finger rather than giving it to the page.
-        onPanResponderTerminationRequest: () => false,
-      }),
-    [],
-  );
+    onDragging(true);
+  });
+  const tick = useSteady(() => haptic('select'));
+  const putDown = useSteady((id: string, to: number) => {
+    onDragging(false);
+    const from = ids.indexOf(id);
+    if (from >= 0 && to >= 0 && to !== from) onMove(from, to);
+    AccessibilityInfo.announceForAccessibility?.(t('composer.movedTo', { n: to + 1, total: ids.length }));
+  });
+  const row = useMemo<PrintRowShape>(() => ({ order, held, across, width, rtl, pickUp, tick, putDown }), [order, held, across, width, rtl, pickUp, tick, putDown]);
 
   return (
     <View
-      ref={row}
-      style={[styles.row, { flexDirection: dir.row }]}
+      style={{ height: Math.ceil(pictures.length / across) * THUMB_STEP - spacing.sm }}
+      onLayout={(e) => setWidth(e.nativeEvent.layout.width)}
       accessibilityElementsHidden
       importantForAccessibility="no-hide-descendants"
-      {...responder.panHandlers}
     >
       {pictures.map((p, i) => (
-        <View key={p.id} onLayout={(e) => frames.current.set(p.id, e.nativeEvent.layout)}>
-          <Pressable
-            onPress={() => onShow(i)}
-            onLongPress={() => pickUp(p.id)}
-            delayLongPress={250}
-            onPressOut={() => {
-              // Held and let go without dragging: put down where it was.
-              if (drag.current.id && !drag.current.granted) endDrag();
-            }}
-            style={[
-              styles.thumb,
-              { backgroundColor: PRINT_WHITE, borderColor: i === shown ? colors.primary : colors.separator },
-              dragging === p.id && styles.lifted,
-            ]}
-          >
-            {p.localUri ? (
-              <View style={styles.thumbPhoto}>
-                <Image source={{ uri: p.localUri }} style={styles.fill} resizeMode="cover" accessibilityIgnoresInvertColors />
-                <PictureStickerLayer stickers={p.stickers} uri={p.localUri} aspect={p.aspect} fit="cover" box={{ width: THUMB_PHOTO, height: THUMB_PHOTO }} />
-              </View>
-            ) : null}
-          </Pressable>
-        </View>
+        <SmallPrint key={p.id} picture={p} at={i} row={row} chosen={i === shown} onShow={() => onShow(i)} />
       ))}
     </View>
+  );
+}
+
+/** What each small print knows of its row. */
+interface PrintRowShape {
+  order: SharedValue<readonly string[]>;
+  /** The print under a finger. */
+  held: SharedValue<string | null>;
+  across: number;
+  width: number;
+  rtl: boolean;
+  pickUp: () => void;
+  tick: () => void;
+  putDown: (id: string, to: number) => void;
+}
+
+function SmallPrint({ picture, at, row, chosen, onShow }: { picture: ComposerPicture; at: number; row: PrintRowShape; chosen: boolean; onShow: () => void }): React.JSX.Element {
+  const { colors } = useTheme();
+  const { order, held, across, width, rtl, pickUp, tick, putDown } = row;
+  const { id } = picture;
+  const x = useSharedValue(placeAt(at, across, width, rtl).x);
+  const y = useSharedValue(placeAt(at, across, width, rtl).y);
+  const from = useSharedValue({ x: 0, y: 0 });
+  const size = useSharedValue(1);
+
+  // It goes to its place whenever that changes, unless a finger has it.
+  useAnimatedReaction(
+    () => placeAt(Math.max(0, order.get().indexOf(id)), across, width, rtl),
+    (to, before) => {
+      if (held.get() === id || (before !== null && before.x === to.x && before.y === to.y)) return;
+      x.set(before === null ? to.x : settle(to.x, 0, 'chrome'));
+      y.set(before === null ? to.y : settle(to.y, 0, 'chrome'));
+    },
+  );
+
+  const drag = useMemo(
+    () =>
+      Gesture.Pan()
+        .activateAfterLongPress(LIFT_MS)
+        .onStart(() => {
+          held.set(id);
+          cancelAnimation(x);
+          cancelAnimation(y);
+          from.set({ x: x.get(), y: y.get() });
+          size.set(settle(LIFTED, 0, 'chrome'));
+          scheduleOnRN(pickUp);
+        })
+        .onUpdate((e) => {
+          x.set(from.get().x + e.translationX);
+          y.set(from.get().y + e.translationY);
+          const now = order.get();
+          const over = placeNear(x.get(), y.get(), now.length, across, width, rtl);
+          if (now.indexOf(id) === over) return;
+          const others = now.filter((other) => other !== id);
+          order.set([...others.slice(0, over), id, ...others.slice(over)]);
+          scheduleOnRN(tick);
+        })
+        .onEnd(() => {
+          const to = order.get().indexOf(id);
+          const place = placeAt(Math.max(0, to), across, width, rtl);
+          held.set(null);
+          x.set(settle(place.x));
+          y.set(settle(place.y));
+          size.set(settle(1));
+          scheduleOnRN(putDown, id, to);
+        }),
+    [order, held, across, width, rtl, pickUp, tick, putDown, id, x, y, from, size],
+  );
+  const stands = useAnimatedStyle(() => ({
+    zIndex: held.get() === id ? 1 : 0,
+    transform: [{ translateX: x.get() }, { translateY: y.get() }, { scale: size.get() }],
+  }));
+
+  return (
+    <GestureDetector gesture={drag}>
+      <Animated.View style={[styles.smallPrint, stands]} testID={`print-small-${at + 1}`}>
+        <Pressable onPress={onShow} style={[styles.thumb, { backgroundColor: PRINT_WHITE, borderColor: chosen ? colors.primary : colors.separator }]}>
+          {picture.localUri ? (
+            <View style={styles.thumbPhoto}>
+              <Image source={{ uri: picture.localUri }} style={styles.fill} resizeMode="cover" accessibilityIgnoresInvertColors />
+              <PictureStickerLayer stickers={picture.stickers} uri={picture.localUri} aspect={picture.aspect} fit="cover" box={{ width: THUMB_PHOTO, height: THUMB_PHOTO }} />
+            </View>
+          ) : null}
+        </Pressable>
+      </Animated.View>
+    </GestureDetector>
   );
 }
 
@@ -512,11 +566,9 @@ const styles = StyleSheet.create({
   alt: { minWidth: MIN_TOUCH_TARGET, height: MIN_TOUCH_TARGET, justifyContent: 'center', alignSelf: 'flex-start' },
   dots: { justifyContent: 'center', gap: 6, paddingBottom: spacing.xs },
   dot: { width: 7, height: 7, borderRadius: radii.pill },
-  row: { flexWrap: 'wrap', gap: spacing.sm },
+  smallPrint: { position: 'absolute', top: 0, left: 0 },
   thumb: { width: THUMB, height: THUMB, padding: 3, borderWidth: 2, borderRadius: radii.xs },
   thumbPhoto: { flex: 1, overflow: 'hidden' },
-  // Picked up to be moved: a little larger, a little lifted.
-  lifted: { transform: [{ scale: 1.1 }], opacity: 0.92 },
   caption: { gap: spacing.sm },
   // A strip of the paper, as if torn from the sheet and laid under the print.
   strip: { borderRadius: radii.xs, borderWidth: StyleSheet.hairlineWidth, paddingHorizontal: spacing.md, paddingVertical: spacing.sm, transform: [{ rotate: '-0.6deg' }] },

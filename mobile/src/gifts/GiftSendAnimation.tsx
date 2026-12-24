@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef } from 'react';
-import { AccessibilityInfo, Animated, Easing, Image, StyleSheet, View, type ViewStyle } from 'react-native';
+import { AccessibilityInfo, Animated, Easing, StyleSheet, View, type ViewStyle } from 'react-native';
+import { Picture } from '../theme/Picture';
 import { AnimatedText } from '../theme/Text';
 import { SvgXml } from 'react-native-svg';
 import {
@@ -147,7 +148,7 @@ export function GiftSendAnimation({
   const picture = term ? (
     <PlusGiftArt term={term} path={item?.assetUrl} size={ART} play={false} />
   ) : uri ? (
-    <Image source={{ uri }} style={styles.art} resizeMode="contain" accessibilityIgnoresInvertColors />
+    <Picture uri={uri} style={styles.art} fit="contain" />
   ) : null;
   return (
     <View style={styles.overlay} accessibilityElementsHidden importantForAccessibility="no-hide-descendants" testID="gift-sent">

@@ -1,5 +1,7 @@
 import { useEffect, useId, useMemo, useRef } from 'react';
 import { Animated, Image, StyleSheet, View, useWindowDimensions } from 'react-native';
+import { GestureDetector } from 'react-native-gesture-handler';
+import Moving, { Extrapolation, interpolate, useAnimatedStyle, type SharedValue } from 'react-native-reanimated';
 import { Text } from '../theme/Text';
 import { Pressable } from '../theme/Pressable';
 import { SvgXml } from 'react-native-svg';
@@ -114,78 +116,77 @@ export function NotificationRow(props: NoticeRowProps): React.JSX.Element {
   const deleteWhat = t('notifications.deleteWhat', { what: title });
 
   return (
-    <Animated.View onLayout={swipe.onRowLayout} style={swipe.height ? { height: swipe.height, overflow: 'hidden' } : null}>
+    <Moving.View onLayout={swipe.onRowLayout} style={swipe.box}>
       <Rise delay={enter}>
         <View style={styles.box} onLayout={swipe.onBoxLayout}>
           {swipe.exposed ? <Under offset={swipe.offset} width={swipe.width} open={open} mirrored={mirrored} deleteLabel={deleteWhat} onSettings={onSettings} onDelete={onRemove} /> : null}
-          <Animated.View
-            {...swipe.panHandlers}
-            style={[styles.slide, { backgroundColor: swipe.exposed ? colors.background : 'transparent', transform: [{ translateX: swipe.translateX }] }]}
-          >
-            <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, { backgroundColor: wash, opacity: fresh }]} />
-            <Animated.View
-              pointerEvents="none"
-              style={[styles.dot, mirrored ? styles.dotRight : styles.dotLeft, { backgroundColor: colors.primary, opacity: fresh, transform: [{ scale: fresh }] }]}
-            />
-            <Pressable
-              onPress={() => {
-                // The end of a pull is not a tap, nor felt as one.
-                if (swipe.pulled()) stayStill();
-                else onPress();
-              }}
-              onLongPress={() => {
-                if (open || leaving) return;
-                onOpen(true);
-              }}
-              accessibilityRole="button"
-              accessibilityLabel={label}
-              accessibilityActions={[{ name: 'activate' }, ...(action ? [{ name: 'act', label: action.label }] : []), { name: 'delete', label: t('notifications.delete') }]}
-              onAccessibilityAction={(e) => {
-                const name = e.nativeEvent.actionName;
-                if (name === 'act') action?.onPress();
-                else if (name === 'delete') onRemove();
-                else onPress();
-              }}
-              style={({ pressed }) => [styles.row, { flexDirection: dir.row }, pressed && !open && { backgroundColor: colors.controlTrack }]}
-            >
-              <Face actor={actor} kind={kind} ring={ring} mirrored={mirrored} />
-              <View style={styles.main}>
-                <Text style={[styles.title, titleDir, { color: colors.textPrimary }, unread && styles.titleUnread]} numberOfLines={2}>
-                  {line.before}
-                  {line.name ? <Text style={styles.name}>{line.name}</Text> : null}
-                  {line.after}
-                  {/* After the words, quieter: kept in one piece so "6 Min." never breaks, and isolated so a time in
-                     Arabic letters never joins a Latin name. */}
-                  <Text style={[styles.time, { color: colors.textSecondary }]}>{` \u2068${time.replace(/ /g, '\u00a0')}\u2069`}</Text>
-                </Text>
-                {body ? (
-                  <Text style={[styles.body, dir.free, { color: colors.textSecondary }]} numberOfLines={1}>
-                    {body}
+          <GestureDetector gesture={swipe.drag}>
+            <Moving.View style={[styles.slide, { backgroundColor: swipe.exposed ? colors.background : 'transparent' }, swipe.slide]}>
+              <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, { backgroundColor: wash, opacity: fresh }]} />
+              <Animated.View
+                pointerEvents="none"
+                style={[styles.dot, mirrored ? styles.dotRight : styles.dotLeft, { backgroundColor: colors.primary, opacity: fresh, transform: [{ scale: fresh }] }]}
+              />
+              <Pressable
+                onPress={() => {
+                  // The end of a pull is not a tap, nor felt as one.
+                  if (swipe.pulled()) stayStill();
+                  else onPress();
+                }}
+                onLongPress={() => {
+                  if (open || leaving) return;
+                  onOpen(true);
+                }}
+                accessibilityRole="button"
+                accessibilityLabel={label}
+                accessibilityActions={[{ name: 'activate' }, ...(action ? [{ name: 'act', label: action.label }] : []), { name: 'delete', label: t('notifications.delete') }]}
+                onAccessibilityAction={(e) => {
+                  const name = e.nativeEvent.actionName;
+                  if (name === 'act') action?.onPress();
+                  else if (name === 'delete') onRemove();
+                  else onPress();
+                }}
+                style={({ pressed }) => [styles.row, { flexDirection: dir.row }, pressed && !open && { backgroundColor: colors.controlTrack }]}
+              >
+                <Face actor={actor} kind={kind} ring={ring} mirrored={mirrored} />
+                <View style={styles.main}>
+                  <Text style={[styles.title, titleDir, { color: colors.textPrimary }, unread && styles.titleUnread]} numberOfLines={2}>
+                    {line.before}
+                    {line.name ? <Text style={styles.name}>{line.name}</Text> : null}
+                    {line.after}
+                    {/* After the words, quieter: kept in one piece so "6 Min." never breaks, and isolated so a time in
+                       Arabic letters never joins a Latin name. */}
+                    <Text style={[styles.time, { color: colors.textSecondary }]}>{` \u2068${time.replace(/ /g, '\u00a0')}\u2069`}</Text>
                   </Text>
-                ) : null}
-                {action ? (
-                  <View style={[styles.actionRow, { flexDirection: dir.row }]}>
-                    {/* Reaches a fingertip up and down from its 32pt within the row, so a near miss does what the
-                       button says rather than opening the notification. */}
-                    <PressableScale
-                      onPress={action.onPress}
-                      accessibilityRole="button"
-                      accessibilityLabel={action.label}
-                      style={[styles.action, { backgroundColor: colors.primary }]}
-                    >
-                      <Text style={[styles.actionText, { color: colors.textOnPrimary }]} numberOfLines={1}>
-                        {action.label}
-                      </Text>
-                    </PressableScale>
-                  </View>
-                ) : null}
-              </View>
-              {picture ? <NoticeArt picture={picture} plusGift={plusGift} /> : null}
-            </Pressable>
-          </Animated.View>
+                  {body ? (
+                    <Text style={[styles.body, dir.free, { color: colors.textSecondary }]} numberOfLines={1}>
+                      {body}
+                    </Text>
+                  ) : null}
+                  {action ? (
+                    <View style={[styles.actionRow, { flexDirection: dir.row }]}>
+                      {/* Reaches a fingertip up and down from its 32pt within the row, so a near miss does what the
+                         button says rather than opening the notification. */}
+                      <PressableScale
+                        onPress={action.onPress}
+                        accessibilityRole="button"
+                        accessibilityLabel={action.label}
+                        style={[styles.action, { backgroundColor: colors.primary }]}
+                      >
+                        <Text style={[styles.actionText, { color: colors.textOnPrimary }]} numberOfLines={1}>
+                          {action.label}
+                        </Text>
+                      </PressableScale>
+                    </View>
+                  ) : null}
+                </View>
+                {picture ? <NoticeArt picture={picture} plusGift={plusGift} /> : null}
+              </Pressable>
+            </Moving.View>
+          </GestureDetector>
         </View>
       </Rise>
-    </Animated.View>
+    </Moving.View>
   );
 }
 
@@ -209,7 +210,7 @@ function Under({
   onSettings,
   onDelete,
 }: {
-  offset: Animated.Value;
+  offset: SharedValue<number>;
   width: number;
   open: boolean;
   mirrored: boolean;
@@ -222,8 +223,10 @@ function Under({
   const w = Math.max(width, SWIPE.open + 1);
   const away = w * SWIPE.away;
   const sign = mirrored ? -1 : 1;
-  const follow = offset.interpolate({ inputRange: [-w, -SWIPE.open, 0], outputRange: [-(w - SWIPE.open) * sign, 0, 0], extrapolate: 'clamp' });
-  const fade = offset.interpolate({ inputRange: [-away, -away + 48], outputRange: [0, 1], extrapolate: 'clamp' });
+  const beside = useAnimatedStyle(() => ({
+    opacity: interpolate(offset.get(), [-away, -away + 48], [0, 1], Extrapolation.CLAMP),
+    transform: [{ translateX: interpolate(offset.get(), [-w, -SWIPE.open, 0], [-(w - SWIPE.open) * sign, 0, 0], Extrapolation.CLAMP) }],
+  }));
   const end = mirrored ? styles.atLeft : styles.atRight;
   const hidden = open ? null : ({ accessibilityElementsHidden: true, importantForAccessibility: 'no-hide-descendants' } as const);
   return (
@@ -239,7 +242,7 @@ function Under({
           {t('notifications.delete')}
         </Text>
       </Pressable>
-      <Animated.View style={[styles.underSettings, mirrored ? styles.besideLeft : styles.besideRight, { opacity: fade, transform: [{ translateX: follow }] }]}>
+      <Moving.View style={[styles.underSettings, mirrored ? styles.besideLeft : styles.besideRight, beside]}>
         <Pressable
           onPress={onSettings}
           accessibilityRole="button"
@@ -252,7 +255,7 @@ function Under({
             {t('settings.title')}
           </Text>
         </Pressable>
-      </Animated.View>
+      </Moving.View>
     </View>
   );
 }

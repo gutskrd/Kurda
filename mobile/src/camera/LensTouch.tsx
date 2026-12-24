@@ -1,9 +1,12 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Animated, PanResponder, StyleSheet, View, type GestureResponderEvent } from 'react-native';
+import { Animated, StyleSheet, View } from 'react-native';
+import { Gesture, GestureDetector } from 'react-native-gesture-handler';
+import { scheduleOnRN } from 'react-native-worklets';
 import { useReducedMotion } from '../a11y/useReducedMotion';
 import { springTo, timing } from '../theme/animate';
 import { ON_MEDIA } from '../theme/MediaGlass';
 import { radii } from '../theme/tokens';
+import { useSteady } from '../theme/useSteady';
 
 /**
  * A finger on the live picture: a tap makes it sharp and rightly lit there, with a ring to show where; two quick taps
@@ -18,9 +21,6 @@ const STILL = 10;
 const NEARBY = 48;
 const RING = 76;
 const RING_STAYS_MS = 650;
-
-type Touches = GestureResponderEvent['nativeEvent']['touches'];
-const apart = (touches: Touches): number => Math.hypot(touches[0]!.pageX - touches[1]!.pageX, touches[0]!.pageY - touches[1]!.pageY);
 
 export function LensTouch({
   near,
@@ -39,53 +39,48 @@ export function LensTouch({
   testID?: string;
 }): React.JSX.Element {
   const [ring, setRing] = useState<{ x: number; y: number; n: number } | null>(null);
-  const latest = useRef({ near, onNear, onPoint, onTwice });
-  useEffect(() => {
-    latest.current = { near, onNear, onPoint, onTwice };
+  const last = useRef<{ x: number; y: number; at: number } | null>(null);
+  const from = useRef(near);
+
+  const tapped = useSteady((x: number, y: number) => {
+    const now = Date.now();
+    const before = last.current;
+    if (onTwice && before && now - before.at < TWICE_MS && Math.hypot(before.x - x, before.y - y) < NEARBY) {
+      last.current = null;
+      setRing(null);
+      onTwice();
+      return;
+    }
+    last.current = { x, y, at: now };
+    onPoint(x, y);
+    setRing({ x, y, n: now });
   });
-  const handlers = useMemo(() => {
-    let down = { x: 0, y: 0, at: 0 };
-    let last: { x: number; y: number; at: number } | null = null;
-    let pinch: { from: number; apart: number } | null = null;
-    let pinched = false;
-    return PanResponder.create({
-      onStartShouldSetPanResponder: () => true,
-      onMoveShouldSetPanResponder: () => true,
-      onPanResponderTerminationRequest: () => false,
-      onPanResponderGrant: (e) => {
-        down = { x: e.nativeEvent.locationX, y: e.nativeEvent.locationY, at: Date.now() };
-        pinch = null;
-        pinched = false;
-      },
-      onPanResponderMove: (e) => {
-        const { touches } = e.nativeEvent;
-        if (touches.length < 2) {
-          pinch = null;
-          return;
-        }
-        pinched = true;
-        pinch ??= { from: latest.current.near, apart: Math.max(1, apart(touches)) };
-        latest.current.onNear((pinch.from * apart(touches)) / pinch.apart);
-      },
-      onPanResponderRelease: (_, g) => {
-        const now = Date.now();
-        if (pinched || now - down.at > TAP_MS || Math.hypot(g.dx, g.dy) > STILL) return;
-        if (latest.current.onTwice && last && now - last.at < TWICE_MS && Math.hypot(last.x - down.x, last.y - down.y) < NEARBY) {
-          last = null;
-          setRing(null);
-          latest.current.onTwice();
-          return;
-        }
-        last = { ...down, at: now };
-        latest.current.onPoint(down.x, down.y);
-        setRing({ x: down.x, y: down.y, n: now });
-      },
-    }).panHandlers;
-  }, []);
+  const parting = useSteady(() => {
+    from.current = near;
+  });
+  const parted = useSteady((scale: number) => onNear(from.current * scale));
+  const touch = useMemo(
+    () =>
+      Gesture.Race(
+        Gesture.Pinch()
+          .onStart(() => scheduleOnRN(parting))
+          .onUpdate((e) => scheduleOnRN(parted, e.scale)),
+        // The first of two taps is answered at once, so making the picture sharp never waits for a second.
+        Gesture.Tap()
+          .maxDuration(TAP_MS)
+          .maxDistance(STILL)
+          .onEnd((e, done) => {
+            if (done) scheduleOnRN(tapped, e.x, e.y);
+          }),
+      ),
+    [parting, parted, tapped],
+  );
   return (
-    <View style={StyleSheet.absoluteFill} accessible={false} testID={testID} {...handlers}>
-      {ring ? <Ring key={ring.n} x={ring.x} y={ring.y} onGone={() => setRing((r) => (r?.n === ring.n ? null : r))} /> : null}
-    </View>
+    <GestureDetector gesture={touch}>
+      <View style={StyleSheet.absoluteFill} accessible={false} testID={testID}>
+        {ring ? <Ring key={ring.n} x={ring.x} y={ring.y} onGone={() => setRing((r) => (r?.n === ring.n ? null : r))} /> : null}
+      </View>
+    </GestureDetector>
   );
 }
 

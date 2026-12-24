@@ -14,6 +14,7 @@ import { onHaptic, resetHaptics } from '../feedback/haptics';
 import type { HapticEvent } from '../feedback/hapticPacing';
 import { PictureViewer } from './PictureViewer';
 import type { SlideImage } from './PostPictures';
+import { doubleTap, drag, pinch, screenSize } from '../testing/finger';
 
 patchReactNativeWeb({ reduceMotion: true });
 afterEach(() => {
@@ -22,6 +23,15 @@ afterEach(() => {
 });
 
 const img = (n: number, alt: string | null = null): SlideImage => ({ url: `https://cdn.test/${n}.webp`, alt, width: 800, height: 600 });
+
+const wait = (ms: number): Promise<void> => new Promise((go) => setTimeout(go, ms));
+
+/** Where a picture stands on the screen, and how large. */
+function placeOf(picture: HTMLElement): { x: number; y: number; scale: number } {
+  const said = (picture.firstElementChild as HTMLElement).style.transform;
+  const n = (name: string): number => Number(new RegExp(`${name}\\((-?[\\d.e-]+)`).exec(said)?.[1] ?? NaN) + 0;
+  return { x: n('translateX'), y: n('translateY'), scale: n('scale') };
+}
 
 describe('a post’s pictures full screen', () => {
   it('opens on the picture chosen, with where it is and what it shows, and closes back to it', () => {
@@ -63,19 +73,62 @@ describe('a post’s pictures full screen', () => {
     Reflect.deleteProperty(document.documentElement, 'clientWidth');
   });
 
-  it('zooms in on a double tap, with a tick, and not on a single one', () => {
+  it('zooms in where a double tap lands, with a tick, and back out on the next, and not on a single one', async () => {
+    const plain = screenSize();
     resetHaptics();
     const felt: HapticEvent[] = [];
     const stop = onHaptic((e) => felt.push(e));
     renderWithProviders(<PictureViewer images={[img(1, 'Bajar')]} start={0} onClose={() => undefined} />);
     const picture = screen.getByLabelText('Bajar');
-    fireEvent.click(picture);
+    fireEvent.mouseDown(picture, { clientX: 100, clientY: 400 });
+    fireEvent.mouseUp(picture, { clientX: 100, clientY: 400 });
     expect(felt).toEqual([]);
-    fireEvent.click(picture);
+    expect(placeOf(picture)).toEqual({ x: 0, y: 0, scale: 1 });
+    await wait(320);
+    await doubleTap(picture, [100, 400]);
     expect(felt).toEqual(['select']);
+    // The point tapped, 95 left of the middle, is still under the finger.
+    const at = placeOf(picture);
+    expect(at.scale).toBe(2.5);
+    expect(-95 * at.scale + at.x).toBeCloseTo(-95);
+    await wait(320);
+    await doubleTap(picture, [100, 400]);
+    expect(placeOf(picture)).toEqual({ x: 0, y: 0, scale: 1 });
     // a single picture has no counter to show
     expect(screen.queryByText('1/1')).toBeNull();
     stop();
+    plain();
+  });
+
+  it('is enlarged between two fingers, moved about by one, and never past its edges', async () => {
+    const plain = screenSize();
+    renderWithProviders(<PictureViewer images={[img(1, 'Bajar'), img(2)]} start={0} onClose={() => undefined} />);
+    const picture = screen.getByLabelText('Bajar');
+    await pinch(picture, 100, 200);
+    expect(placeOf(picture).scale).toBeCloseTo(2);
+    await drag(picture, [60, 0]);
+    expect(placeOf(picture).x).toBeGreaterThan(40);
+    await drag(picture, [900, 0]);
+    expect(placeOf(picture).x).toBeCloseTo(195);
+    // Let go of at more than its limit, it comes back to it.
+    await pinch(picture, 40, 390);
+    expect(placeOf(picture).scale).toBe(4);
+    await pinch(picture, 390, 20);
+    expect(placeOf(picture)).toEqual({ x: 0, y: 0, scale: 1 });
+    plain();
+  });
+
+  it('goes away when it is pulled down, and comes back when let go of early', async () => {
+    const plain = screenSize();
+    const onClose = vi.fn();
+    renderWithProviders(<PictureViewer images={[img(1), img(2, 'Bajar')]} start={1} onClose={onClose} />);
+    const picture = screen.getByLabelText('Bajar');
+    await drag(picture, [10, 100]);
+    expect(onClose).not.toHaveBeenCalled();
+    expect(placeOf(picture)).toEqual({ x: 0, y: 0, scale: 1 });
+    await drag(picture, [10, 560]);
+    expect(onClose).toHaveBeenCalledWith(1);
+    plain();
   });
 
   it('shows a picture taken down as a gap, as its author sees it in the post', () => {

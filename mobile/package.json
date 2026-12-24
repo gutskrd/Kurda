@@ -7,7 +7,7 @@
     "dev": "expo start",
     "android": "expo start --android",
     "ios": "expo start --ios",
-    "lint": "eslint App.tsx app.config.ts src modules && node ../scripts/check-hardcoded-english.mjs mobile && node scripts/generate-icon-paths.mjs --check && node scripts/check-surface-style.mjs && node scripts/check-reach.mjs && node ../scripts/check-design-rules.mjs mobile",
+    "lint": "eslint App.tsx app.config.ts src modules && node ../scripts/check-hardcoded-english.mjs mobile && node scripts/generate-icon-paths.mjs --check && node scripts/check-surface-style.mjs && node scripts/check-reach.mjs && node scripts/check-worklets.mjs && node ../scripts/check-design-rules.mjs mobile",
     "typecheck": "tsc --noEmit",
     "test": "vitest run --passWithNoTests",
     "web": "expo start --web --port 8081"
@@ -40,6 +40,7 @@
     "expo-glass-effect": "~57.0.4",
     "expo-haptics": "~57.0.3",
     "expo-iap": "6.5.0",
+    "expo-image": "~57.0.5",
     "expo-image-picker": "~57.0.20",
     "expo-linear-gradient": "~57.0.2",
     "expo-linking": "~57.0.13",
@@ -55,11 +56,15 @@
     "react-dom": "19.2.8",
     "react-native": "0.86.3",
     "react-native-android-widget": "0.26.0",
+    "react-native-gesture-handler": "~2.32.0",
+    "react-native-keyboard-controller": "1.22.9",
+    "react-native-reanimated": "4.5.5",
     "react-native-safe-area-context": "~5.8.0",
     "react-native-screens": "4.26.2",
     "react-native-svg": "15.15.5",
     "react-native-web": "^0.21.2",
-    "react-native-webview": "^13.16.1"
+    "react-native-webview": "^13.16.1",
+    "react-native-worklets": "0.10.5"
   },
   "main": "index.ts",
   "devDependencies": {
