@@ -70,10 +70,10 @@ function created(over: Partial<ComposerPost> = {}): ComposerPost {
 /** Pictures picked one after another, and uploads that finish when the test says. */
 function pictures(...uris: string[]) {
   const pick = vi.fn(async (): Promise<PickedPicture[]> => uris.map((uri) => ({ uri, contentType: 'image/jpeg' })));
-  const pending: Array<{ uri: string; ownWork: boolean; finish: (r: PictureUpload) => void; progress: (f: number) => void }> = [];
+  const pending: Array<{ uri: string; finish: (r: PictureUpload) => void; progress: (f: number) => void }> = [];
   const upload = vi.fn(
-    (_client: unknown, p: { uri: string; ownWork: boolean }, _t: unknown, onProgress: (f: number) => void) =>
-      new Promise<PictureUpload>((resolve) => pending.push({ uri: p.uri, ownWork: p.ownWork, finish: resolve, progress: onProgress })),
+    (_client: unknown, p: { uri: string }, _t: unknown, onProgress: (f: number) => void) =>
+      new Promise<PictureUpload>((resolve) => pending.push({ uri: p.uri, finish: resolve, progress: onProgress })),
   );
   const done = (i: number, key = `images/${i}.webp`) =>
     pending[i]!.finish({ ok: true, mediaKey: key, url: null, width: 800, height: 600, review: 'clear' });
@@ -245,8 +245,6 @@ describe('pictures', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Add pictures' }));
     await waitFor(() => expect(p.upload).toHaveBeenCalledTimes(2));
     expect(p.pick).toHaveBeenCalledWith(10);
-    // The signature goes on unless "I made this" is switched off.
-    expect(p.pending.map((x) => x.ownWork)).toEqual([true, true]);
 
     // Nothing goes up while a picture is on its way.
     p.pending[0]!.progress(0.5);
@@ -295,22 +293,6 @@ describe('pictures', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Remove picture 1 of 1' }));
     expect(screen.queryByRole('button', { name: 'Remove picture 1 of 1' })).toBeNull();
     expect(disabled(postButton())).toBe(true);
-  });
-
-  it('uploads a picture again, unsigned, when "I made this" is switched off', async () => {
-    testAuth.client = fakeClient({ [DRAFTS]: ok({ posts: [] }) });
-    const p = pictures('file:///one.jpg');
-    renderWithProviders(<ComposeScreen onExit={() => undefined} store={memoryStore()} pick={p.pick} upload={p.upload} />);
-    await screen.findByLabelText('Your post');
-    fireEvent.click(screen.getByRole('button', { name: 'Add pictures' }));
-    await waitFor(() => expect(p.upload).toHaveBeenCalledTimes(1));
-    p.done(0);
-    fireEvent.click(await screen.findByRole('button', { name: 'Describe picture 1 of 1' }));
-    expect(screen.getByText('Hevalo adds a small mark with your name to it.')).toBeTruthy();
-    fireEvent.click(screen.getByRole('switch', { name: 'I made this' }));
-    await waitFor(() => expect(p.upload).toHaveBeenCalledTimes(2));
-    expect(p.pending[1]!.ownWork).toBe(false);
-    expect(screen.getByText('No mark. Add the source so people know whose it is.')).toBeTruthy();
   });
 
   it('opens the photos at once from "Choose a picture" on Memes, and makes what is picked a meme', async () => {
@@ -837,10 +819,6 @@ describe('editing', () => {
     expect(await screen.findByText('Edit post')).toBeTruthy();
     const save = screen.getByRole('button', { name: 'Save' });
     expect(disabled(save)).toBe(true);
-    // A picture already on the post keeps its signature as it went up.
-    fireEvent.click(screen.getByRole('button', { name: 'Describe picture 1 of 1' }));
-    expect(screen.queryByRole('switch', { name: 'I made this' })).toBeNull();
-    fireEvent.click(screen.getByRole('button', { name: 'Done' }));
 
     const saved = vi.fn();
     const stop = onPostSaved(saved);

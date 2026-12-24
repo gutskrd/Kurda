@@ -27,18 +27,17 @@ describe('uploadPicture', () => {
   it('sends the file to the signed address by default, and reports how far it got', async () => {
     const send = vi.fn(answer(201, { imageMediaId: 'images/x.webp', url: 'https://cdn/x.webp', width: 640, height: 480 }));
     const progress: number[] = [];
-    const res = await uploadPicture(client(), { uri: 'file:///x.jpg', contentType: 'image/jpeg', ownWork: true }, t, (f) => progress.push(f), { send });
+    const res = await uploadPicture(client(), { uri: 'file:///x.jpg', contentType: 'image/jpeg' }, t, (f) => progress.push(f), { send });
     expect(res).toEqual({ ok: true, mediaKey: 'images/x.webp', url: 'https://cdn/x.webp', width: 640, height: 480, review: 'clear' });
     expect(send.mock.calls[0]![0]).toBe('http://api.test/images/upload');
     expect(send.mock.calls[0]![2]).toEqual({ authorization: 'Bearer old', 'content-type': 'image/jpeg' });
     expect(progress).toEqual([0.5, 1]);
   });
 
-  it('asks for no signature on a picture somebody else made', async () => {
+  it('sends a photo type the server cannot route as bytes, and a Roj picture to its own size', async () => {
     const send = vi.fn(answer(201, { imageMediaId: 'k' }));
-    await uploadPicture(client(), { uri: 'file:///x.heic', contentType: 'image/heic', ownWork: false }, t, () => undefined, { send });
-    expect(send.mock.calls[0]![0]).toBe('http://api.test/images/upload?ownWork=false');
-    // A type the API's parser does not route is sent as bytes for the server to sniff.
+    await uploadPicture(client(), { uri: 'file:///x.heic', contentType: 'image/heic', use: 'roj' }, t, () => undefined, { send });
+    expect(send.mock.calls[0]![0]).toBe('http://api.test/images/upload?use=roj');
     expect(send.mock.calls[0]![2]['content-type']).toBe('application/octet-stream');
   });
 
@@ -48,7 +47,7 @@ describe('uploadPicture', () => {
       .fn<UploadDeps['send']>()
       .mockResolvedValueOnce({ status: 401, body: '{}' })
       .mockResolvedValueOnce({ status: 201, body: JSON.stringify({ imageMediaId: 'k' }) });
-    const res = await uploadPicture(c, { uri: 'file:///x.jpg', contentType: 'image/jpeg', ownWork: true }, t, () => undefined, { send });
+    const res = await uploadPicture(c, { uri: 'file:///x.jpg', contentType: 'image/jpeg' }, t, () => undefined, { send });
     expect(res.ok).toBe(true);
     expect(c.get).toHaveBeenCalledWith('/me');
     expect(send.mock.calls[1]![2].authorization).toBe('Bearer new');
@@ -56,7 +55,7 @@ describe('uploadPicture', () => {
 
   it('says what went wrong in words, by the code', async () => {
     const run = (status: number, body: unknown) =>
-      uploadPicture(client(), { uri: 'file:///x.jpg', contentType: 'image/jpeg', ownWork: true }, t, () => undefined, { send: answer(status, body) });
+      uploadPicture(client(), { uri: 'file:///x.jpg', contentType: 'image/jpeg' }, t, () => undefined, { send: answer(status, body) });
     expect(await run(422, { code: 'IMAGE_REJECTED' })).toEqual({ ok: false, error: 'composer.picture.rejected' });
     expect(await run(415, { code: 'HEIC_UNSUPPORTED' })).toEqual({ ok: false, error: 'composer.picture.notImage' });
     expect(await run(413, { code: 'UPLOAD_TOO_LARGE' })).toEqual({ ok: false, error: 'composer.picture.tooLarge' });
@@ -65,7 +64,7 @@ describe('uploadPicture', () => {
     expect(await run(403, { code: 'MUTED', details: { scope: 'media', until: null } })).toEqual({ ok: false, error: 'restriction.media' });
     const until = await uploadPicture(
       client(),
-      { uri: 'file:///x.jpg', contentType: 'image/jpeg', ownWork: true },
+      { uri: 'file:///x.jpg', contentType: 'image/jpeg' },
       t,
       () => undefined,
       { send: answer(403, { code: 'MUTED', details: { scope: 'media', until: '2030-10-17T10:34:00.000Z' } }) },
@@ -78,13 +77,13 @@ describe('uploadPicture', () => {
 
   it('says when a picture waits for a person, with its owner-only link', async () => {
     const send = vi.fn(answer(201, { imageMediaId: 'images/h.webp', url: 'https://media.test/private/h.webp?sig=1', width: 640, height: 480, review: 'held' }));
-    const res = await uploadPicture(client(), { uri: 'file:///x.jpg', contentType: 'image/jpeg', ownWork: true }, t, () => undefined, { send });
+    const res = await uploadPicture(client(), { uri: 'file:///x.jpg', contentType: 'image/jpeg' }, t, () => undefined, { send });
     expect(res).toMatchObject({ ok: true, mediaKey: 'images/h.webp', url: 'https://media.test/private/h.webp?sig=1', review: 'held' });
   });
 
   it('says why the check refused a picture, and keeps what asking a person needs', async () => {
     const run = (reason: string, reviewId: string | null) =>
-      uploadPicture(client(), { uri: 'file:///x.jpg', contentType: 'image/jpeg', ownWork: true }, t, () => undefined, {
+      uploadPicture(client(), { uri: 'file:///x.jpg', contentType: 'image/jpeg' }, t, () => undefined, {
         send: answer(422, { code: 'IMAGE_REJECTED', message: 'rejected', reason, reviewId }),
       });
     expect(await run('sexual', 'rv1')).toEqual({
@@ -100,7 +99,7 @@ describe('uploadPicture', () => {
 
   it('is offline when the request never arrives', async () => {
     const send = vi.fn<UploadDeps['send']>().mockRejectedValue(new Error('network'));
-    expect(await uploadPicture(client(), { uri: 'file:///x.jpg', contentType: 'image/jpeg', ownWork: true }, t, () => undefined, { send })).toEqual({
+    expect(await uploadPicture(client(), { uri: 'file:///x.jpg', contentType: 'image/jpeg' }, t, () => undefined, { send })).toEqual({
       ok: false,
       error: 'error.offline',
     });

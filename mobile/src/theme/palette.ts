@@ -161,6 +161,8 @@ export interface Palette {
   like: string;
   saved: string;
   savedEdge: string;
+  /** The Kurdish sun: the rays round someone who shared their day (roj/RojFace). */
+  sun: string;
 }
 
 const DAY = ACCENT.light;
@@ -186,6 +188,7 @@ export const LIGHT: Palette = {
   like: '#E0263F',
   saved: '#F5B400',
   savedEdge: '#A87600',
+  sun: '#C9720A',
   success: ANSWER.light.right.text,
   successFill: '#E6EFE1',
   dangerFill: '#FAE8E6',
@@ -265,6 +268,7 @@ export const DARK: Palette = {
   like: '#FF5A6A',
   saved: '#FFC83D',
   savedEdge: '#FFC83D',
+  sun: '#F5B23C',
   success: ANSWER.dark.right.text,
   successFill: ANSWER.dark.right.soft,
   dangerFill: ANSWER.dark.wrong.soft,

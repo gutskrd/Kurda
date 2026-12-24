@@ -254,7 +254,7 @@ export function LibraryPostScreen({ postId, openGift, onExit }: { postId: string
               ) : null}
               {/* Your own post while its pictures wait for a person: only you see it meanwhile. */}
               {post.review === 'held' ? <HeldNote testID="post-held" /> : null}
-              <PostPictures images={postImages(post)} />
+              <PostPictures images={postImages(post)} by={post.author && !post.author.unavailable ? { name: shownName(post.author), photoUrl: post.author.avatarUrl } : undefined} />
               {post.audioUrl ? <AudioPlayer url={post.audioUrl} /> : null}
               {/* Written on paper: whole on its sheet, or over pictures on a strip of its colour (feed/PostPaper.tsx). */}
               {decor && postImages(post).length === 0 ? (

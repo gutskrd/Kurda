@@ -806,13 +806,7 @@ export function ComposeScreen({
             index={state.pictures.indexOf(altPicture)}
             total={state.pictures.length}
             onMove={(to) => placePicture(state.pictures.indexOf(altPicture), to)}
-            onChange={(patchPic) => {
-              patchPicture(altPicture.id, patchPic);
-              // "I made this" decides the signature, which is added at upload, so a new choice means a new upload.
-              if (patchPic.ownWork !== undefined && patchPic.ownWork !== altPicture.ownWork) {
-                void startUpload({ ...altPicture, ownWork: patchPic.ownWork });
-              }
-            }}
+            onChange={(patchPic) => patchPicture(altPicture.id, patchPic)}
             onClose={() => setAltFor(null)}
           />
         ) : null}

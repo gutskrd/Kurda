@@ -1,15 +1,17 @@
 /**
- * The three ways into a post, one small picture each for the chooser's tiles: a silver-topped camera, a fan of prints
- * and an olive typewriter with a page in it. Drawn like the stickers (stickers.ts): chunky forms each shaded gently
- * from light to deep on a darker lip, one glint of light, standing on a soft shade over a clear ground so it sits on a
- * tile in either scheme. On a dark tile the colours move toward the dusk and the darkest are lifted.
+ * The ways to share something, one small picture each for the chooser's tiles: a picture of the morning with your face
+ * in its corner for your day, and for a post a silver-topped camera, a fan of prints and an olive typewriter with a page
+ * in it. Drawn like the stickers (stickers.ts): chunky forms each shaded gently from light to deep on a darker lip, one
+ * glint of light, standing on a soft shade over a clear ground so it sits on a tile in either scheme. On a dark tile the
+ * colours move toward the dusk and the darkest are lifted.
  */
+import { SUN_RAYS } from './sun-ring.js';
 import { CANVAS, escapeXml, n2, prefixFor } from './svg.js';
 import { VALLEY, dusk, ellipsePath } from './valley.js';
 import { box, night, oval, poly } from './word-pictures.js';
 
 /** The ways in, in the order the chooser shows them. */
-export const POST_WAYS = ['camera', 'photos', 'write'] as const;
+export const POST_WAYS = ['day', 'camera', 'photos', 'write'] as const;
 export type PostWay = (typeof POST_WAYS)[number];
 
 export interface PostWayArtOptions {
@@ -31,16 +33,32 @@ const GLASS: Tone = ['#6e8ff0', '#2c3286', '#1d2160'];
 const OLIVE: Tone = ['#9aa65c', '#5d6a2e', '#424b1e'];
 const PLATEN: Tone = ['#4b4e5a', '#24262e', '#16171c'];
 const PRINT: Tone = ['#ffffff', '#ebe4d6', '#cfc4ae'];
+const FRAME: Tone = ['#f6efe2', '#e8dfcd', '#c9bda3'];
 const PAGE: Tone = ['#ffffff', '#f1ebdd', '#d8ceb8'];
 const KEYCAP: Tone = ['#fffdf6', '#e4dac4', '#a69d8b'];
 
 const circle = (cx: number, cy: number, r: number): string => ellipsePath(cx, cy, r, r);
+
+/** The sun's rays from `foot` out to `tip`, broad and round-ended, one straight up. */
+function sunRays(cx: number, cy: number, foot: number, tip: number): string {
+  let d = '';
+  for (let i = 0; i < SUN_RAYS; i++) {
+    const a = (i / SUN_RAYS) * 2 * Math.PI - Math.PI / 2;
+    const half = (Math.PI / SUN_RAYS) * 0.9;
+    const end = half * 0.6 * (foot / tip);
+    const round = (tip - foot) * 0.24;
+    const at = (r: number, t: number): string => `${n2(cx + r * Math.cos(t))} ${n2(cy + r * Math.sin(t))}`;
+    d += `M${at(foot, a - half)}L${at(tip - round, a - end)}Q${at(tip + round * 0.4, a)} ${at(tip - round, a + end)}L${at(foot, a + half)}Z`;
+  }
+  return d;
+}
 
 /** Fills, every colour given as the day's and shown as the tile needs, runs of colour kept as gradients of its own. */
 class Painter {
   private out = '';
   private defs = '';
   private runs = 0;
+  private alight = false;
 
   constructor(
     readonly dark: boolean,
@@ -48,7 +66,14 @@ class Painter {
   ) {}
 
   private c(hex: string): string {
-    return this.dark ? night(hex) : hex;
+    return this.dark && !this.alight ? night(hex) : hex;
+  }
+
+  /** What gives its own light and keeps its colours in the evening. */
+  lit(draw: () => void): void {
+    this.alight = true;
+    draw();
+    this.alight = false;
   }
 
   fill(d: string, hex: string, more = ''): void {
@@ -96,6 +121,25 @@ class Painter {
 }
 
 const PICTURES: Record<PostWay, (p: Painter) => void> = {
+  // A picture of the day as it is shared: the Kurdish sun coming up over a meadow, and in the corner whoever took it.
+  // The sun is a light, so it keeps its colours in the evening.
+  day: (p) => {
+    p.ground(36, 111);
+    p.group('rotate(4 60 58)', () => {
+      p.lip(box(21, 5, 78, 101, 15), FRAME, 3.4);
+      p.run(box(27.5, 11.5, 65, 88, 9.5), '#45aefb', '#d3f0ff');
+      p.lit(() => {
+        p.run(sunRays(67, 63, 13, 23.5), '#ffd65c', '#f59f1a');
+        p.run(circle(67, 63, 14.5), '#ffeb9c', '#ffbd2e');
+      });
+      p.run('M27.5 74C36 64 45 63 54 69C64 75.5 74 73 92.5 66V90A9.5 9.5 0 0 1 83 99.5H37A9.5 9.5 0 0 1 27.5 90Z', '#9be37f', '#3f9c50');
+      p.lip(box(32.5, 16.5, 31, 38, 8), PRINT, 2.2);
+      p.run(box(36, 20, 24, 31, 5.5), '#ffb07c', '#f8705f');
+      p.run('M38.2 49.4C38.6 42.6 42.6 39.6 48 39.6S57.4 42.6 57.8 49.4A5.5 5.5 0 0 1 54.5 51H41.5A5.5 5.5 0 0 1 38.2 49.4Z', '#ffffff', '#fff1e6');
+      p.run(circle(48, 31.4, 6.6), '#ffffff', '#fff1e6');
+    });
+  },
+
   // A coral camera with a silver top: a dial and a gold shutter button on it, a deep glass lens catching the light.
   camera: (p) => {
     p.ground(42);

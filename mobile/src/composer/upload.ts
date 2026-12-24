@@ -11,11 +11,10 @@ import { describePictureFailure } from './errors';
  * Upload one picture for a post, reporting progress. Pictures go up as soon as they are attached, so Post is instant;
  * the server keeps an upload unconfirmed until a post uses it and clears unused ones after a day.
  *
- * "I made this" decides the address (`pictureUploadPath`): on, the picture gets the small Hevalo signature with the
- * poster's handle; off, none, since a signature would claim somebody else's picture. The bytes go straight from the
- * file (`ApiClient.request()` would JSON-encode them), via expo-file-system's upload task on a phone and XMLHttpRequest
- * on the web, both with progress. A token that expired since the screen opened is refreshed once and the upload
- * retried. A picture held for a person comes back with an owner-only link; one refused says why (pictures/review.ts).
+ * The bytes go straight from the file (`ApiClient.request()` would JSON-encode them), via expo-file-system's upload task
+ * on a phone and XMLHttpRequest on the web, both with progress. A token that expired since the screen opened is
+ * refreshed once and the upload retried. A picture held for a person comes back with an owner-only link; one refused
+ * says why (pictures/review.ts).
  */
 export type PictureUpload =
   | { ok: true; mediaKey: string; url: string | null; width: number | null; height: number | null; review: PictureReviewState }
@@ -59,7 +58,7 @@ const defaultUploadDeps: UploadDeps = { send: Platform.OS === 'web' ? webSend : 
 
 export async function uploadPicture(
   client: ApiClient,
-  picture: { uri: string; contentType: string; ownWork: boolean },
+  picture: { uri: string; contentType: string; use?: 'roj' },
   t: Translate,
   onProgress: (fraction: number) => void,
   deps: UploadDeps = defaultUploadDeps,
@@ -70,7 +69,7 @@ export async function uploadPicture(
     const token = await client.getAccessToken();
     if (!token) return null;
     return deps.send(
-      `${client.baseUrl}${pictureUploadPath(picture.ownWork)}`,
+      `${client.baseUrl}${pictureUploadPath(picture.use)}`,
       picture.uri,
       { authorization: `Bearer ${token}`, 'content-type': normalizeContentType(picture.contentType) },
       (sent, total) => onProgress(total > 0 ? Math.min(1, sent / total) : 0),

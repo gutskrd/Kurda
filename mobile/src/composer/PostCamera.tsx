@@ -1,27 +1,23 @@
-import { useCallback, useEffect, useEffectEvent, useMemo, useRef, useState } from 'react';
-import { AccessibilityInfo, Animated, AppState, Image, Linking, Platform, StyleSheet, View, useWindowDimensions } from 'react-native';
+import { useCallback, useEffect, useEffectEvent, useRef, useState } from 'react';
+import { AccessibilityInfo, Animated, Image, StyleSheet, View, useWindowDimensions } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
-import { CameraView, useCameraPermissions, type CameraType, type FlashMode } from 'expo-camera';
+import { CameraView, type CameraType } from 'expo-camera';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { SvgXml } from 'react-native-svg';
-import { postWaySvg } from '@kurda/shared';
 import { MIN_TOUCH_TARGET } from '../a11y/a11y';
 import { useReducedMotion } from '../a11y/useReducedMotion';
+import { CameraOff, FLASHES, LibraryButton, PICTURE_SIZE, SHOT, Shutter } from '../camera/CameraParts';
+import { useCameraAccess } from '../camera/useCameraAccess';
 import { haptic } from '../feedback/haptics';
 import { useI18n } from '../i18n/I18nContext';
-import { allowsPictureCheck, pictureCheckAllowed } from '../legal/pictureCheck';
-import type { TranslationKey } from '../i18n/translations';
 import { useDirection } from '../reports/direction';
 import { springTo, timing } from '../theme/animate';
-import { ClayButton } from '../theme/glass';
 import { Icon, type IconName } from '../theme/Icon';
 import { heldDim } from '../theme/MotionParts';
 import { duration } from '../theme/motion';
 import { MediaGlassButton } from '../theme/MediaGlass';
 import { Pressable, ReachReset } from '../theme/Pressable';
-import { Text } from '../theme/Text';
 import { useTheme } from '../theme/ThemeProvider';
-import { layout, radii, spacing, typography } from '../theme/tokens';
+import { layout, radii, spacing } from '../theme/tokens';
 import type { PickedPicture } from './useComposerPictures';
 
 /**
@@ -33,24 +29,6 @@ import type { PickedPicture } from './useComposerPictures';
 
 /** The camera's own dark, whatever the phone's scheme: controls over it are white. */
 const OVER_CAMERA = { ink: '#FFFFFF', veil: 'rgba(0,0,0,0.45)', ground: '#000000', shade: 'rgba(0,0,0,0.55)' } as const;
-/** A photo's JPEG quality: the server re-encodes it smaller still, so more would only slow the upload. */
-const SHOT_QUALITY = 0.7;
-/**
- * On Android the camera's largest picture can run past the server's 5 MB; this size or the nearest under it keeps a
- * photo well clear while staying larger than the server keeps. iOS takes its usual photo, which is already small enough.
- */
-const ANDROID_PICTURE_SIZE = '2048x1536';
-/** The flash's settings in the order a tap moves through them. */
-const FLASHES: readonly { mode: FlashMode; icon: IconName; label: TranslationKey }[] = [
-  { mode: 'off', icon: 'flash-off', label: 'postCamera.flashOff' },
-  { mode: 'auto', icon: 'flash-auto', label: 'postCamera.flashAuto' },
-  { mode: 'on', icon: 'flash-on', label: 'postCamera.flashOn' },
-];
-
-/** The shutter: a white ring round a disc that squishes under the thumb. */
-const SHUTTER = 78;
-const SHUTTER_DISC = 62;
-const SQUISH = 0.84;
 /** The print a photo becomes: its share of the screen's width, its white border, the deeper foot and its tilt. */
 const PRINT_SHARE = 0.68;
 const PRINT_EDGE = 10;
@@ -87,7 +65,6 @@ export function PostCamera({
   const reduce = useReducedMotion();
   const insets = useSafeAreaInsets();
   const { width, height } = useWindowDimensions();
-  const [permission, requestPermission, getPermission] = useCameraPermissions();
   const camera = useRef<CameraView>(null);
   const [facing, setFacing] = useState<CameraType>('back');
   const [flash, setFlash] = useState(0);
@@ -95,7 +72,6 @@ export function PostCamera({
   const [broken, setBroken] = useState(false);
   const [shot, setShot] = useState<Shot | null>(null);
   const shooting = useRef(false);
-  const asked = useRef(false);
   const alive = useRef(true);
   useEffect(
     () => () => {
@@ -107,49 +83,14 @@ export function PostCamera({
   const latest = useRef({ onPicture, onDone, onClose });
   latest.current = { onPicture, onDone, onClose };
 
-  // Whether the person has agreed to pictures being checked (legal/pictureCheck.ts); asked once, before the phone's own
-  // camera question, and without a yes the camera closes.
-  const [checked, setChecked] = useState(pictureCheckAllowed);
-  const checking = useRef(false);
-  useEffect(() => {
-    if (checked || checking.current) return;
-    checking.current = true;
-    void allowsPictureCheck(t).then((allowed) => {
-      if (!alive.current) return;
-      if (allowed) setChecked(true);
-      else latest.current.onClose();
-    });
-  }, [checked, t]);
-
-  // Asked as the camera first opens: the tap that opened it is the reason, so nothing of ours but the picture check,
-  // asked once ever, stands before the question.
-  useEffect(() => {
-    if (!checked || !permission || permission.granted || permission.status !== 'undetermined' || !permission.canAskAgain || asked.current) return;
-    asked.current = true;
-    void requestPermission();
-  }, [checked, permission, requestPermission]);
-
-  // Back from the phone's settings, the camera may be on now.
-  useEffect(() => {
-    if (permission?.granted !== false) return undefined;
-    const sub = AppState.addEventListener('change', (state) => {
-      if (state === 'active') void getPermission();
-    });
-    return () => sub.remove();
-  }, [permission?.granted, getPermission]);
-
-  const squish = useRef(new Animated.Value(0)).current;
-  const press = (to: number): void => {
-    if (reduce) return;
-    squish.stopAnimation();
-    springTo(squish, to, to === 1 ? 'chrome' : 'bouncy').start();
-  };
+  const access = useCameraAccess({ onNoCheck: () => latest.current.onClose() });
+  const allowed = access.state === 'on';
 
   const shoot = useCallback(async () => {
-    if (!checked || !camera.current || shooting.current) return;
+    if (!allowed || !camera.current || shooting.current) return;
     shooting.current = true;
     try {
-      const taken = await camera.current.takePictureAsync({ quality: SHOT_QUALITY, exif: false });
+      const taken = await camera.current.takePictureAsync(SHOT);
       if (!alive.current) return;
       if (!taken?.uri) throw new Error('no photo');
       setShot({ uri: taken.uri, width: taken.width, height: taken.height });
@@ -159,7 +100,7 @@ export function PostCamera({
       shooting.current = false;
       haptic('error');
     }
-  }, [checked]);
+  }, [allowed]);
 
   // The print's moment: a flash, the frame shrinking into a white-bordered print, a rest, and up into the post.
   const flashLight = useRef(new Animated.Value(0)).current;
@@ -198,12 +139,9 @@ export function PostCamera({
   // Once per photo.
   useEffect(() => (shot ? print() : undefined), [shot]);
 
-  const live = permission?.granted === true && !broken;
-  const refused = !!permission && !permission.granted && permission.status !== 'undetermined';
+  const live = allowed && !broken;
   const front = facing === 'front';
   const flashNow = FLASHES[flash]!;
-  const thumb = useMemo(() => postWaySvg({ way: 'photos', dark: true, size: 40 }), []);
-  const offArt = useMemo(() => postWaySvg({ way: 'camera', dark: colors.scheme === 'dark', size: 120 }), [colors.scheme]);
 
   // The print's size: most of the screen's width, never taller than about two thirds of the screen.
   const aspect = shot && shot.width > 0 && shot.height > 0 ? shot.height / shot.width : 4 / 3;
@@ -229,7 +167,7 @@ export function PostCamera({
             style={StyleSheet.absoluteFill}
             facing={facing}
             flash={front ? 'off' : flashNow.mode}
-            pictureSize={Platform.OS === 'android' ? ANDROID_PICTURE_SIZE : undefined}
+            pictureSize={PICTURE_SIZE}
             onCameraReady={() => setReady(true)}
             onMountError={() => setBroken(true)}
           />
@@ -244,33 +182,8 @@ export function PostCamera({
 
         {live && !shot ? (
           <View style={[styles.controls, { flexDirection: dir.row, paddingBottom: insets.bottom + spacing.lg }]}>
-            <Pressable
-              onPress={onLibrary}
-              accessibilityRole="button"
-              accessibilityLabel={t('postCamera.library')}
-              testID="post-camera-library"
-              style={({ pressed }) => [styles.library, { borderColor: OVER_CAMERA.ink, backgroundColor: OVER_CAMERA.veil }, pressed && heldDim]}
-            >
-              <SvgXml xml={thumb} width={40} height={40} />
-            </Pressable>
-            <Pressable
-              onPress={() => void shoot()}
-              onPressIn={() => press(1)}
-              onPressOut={() => press(0)}
-              disabled={!ready}
-              accessibilityRole="button"
-              accessibilityLabel={t('postCamera.take')}
-              accessibilityState={{ disabled: !ready }}
-              testID="post-camera-shutter"
-              style={({ pressed }) => [styles.shutter, { borderColor: OVER_CAMERA.ink }, !ready && styles.waiting, reduce && pressed && heldDim]}
-            >
-              <Animated.View
-                style={[
-                  styles.disc,
-                  { backgroundColor: OVER_CAMERA.ink, transform: [{ scale: squish.interpolate({ inputRange: [0, 1], outputRange: [1, SQUISH] }) }] },
-                ]}
-              />
-            </Pressable>
+            <LibraryButton onPress={onLibrary} testID="post-camera-library" />
+            <Shutter ready={ready} onPress={() => void shoot()} testID="post-camera-shutter" />
             <Round
               icon="camera-flip"
               label={t('postCamera.flip')}
@@ -311,37 +224,7 @@ export function PostCamera({
           </View>
         ) : null}
 
-        {!live && (broken || refused) ? (
-          <View style={styles.closed}>
-            <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants" aria-hidden>
-              <SvgXml xml={offArt} width={120} height={120} />
-            </View>
-            <Text style={[styles.closedText, { color: colors.textPrimary }]}>{t(broken ? 'scanner.unavailable' : 'postCamera.off')}</Text>
-            <View style={styles.closedActions}>
-              {broken ? null : permission?.canAskAgain ? (
-                // Where the phone will still ask, its own question comes again; where it will not, its settings open.
-                <ClayButton label={t('common.continue')} tone="primary" size="large" onPress={() => void requestPermission()} testID="post-camera-again" />
-              ) : (
-                <ClayButton
-                  label={t('notifications.device.openSettings')}
-                  tone="primary"
-                  size="large"
-                  onPress={() => void Linking.openSettings()}
-                  testID="post-camera-settings"
-                />
-              )}
-              <ClayButton
-                label={t('postCamera.library')}
-                tone={broken ? 'primary' : 'neutral'}
-                variant={broken ? 'solid' : 'outline'}
-                size="large"
-                icon="image"
-                onPress={onLibrary}
-                testID="post-camera-photos"
-              />
-            </View>
-          </View>
-        ) : null}
+        {!live && (broken || access.state === 'off') ? <CameraOff broken={broken} mayAsk={access.mayAsk} onAsk={access.ask} onLibrary={onLibrary} testID="post-camera" /> : null}
       </Animated.View>
     </ReachReset>
   );
@@ -390,18 +273,6 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     paddingHorizontal: layout.gutter + spacing.md,
   },
-  library: {
-    width: 52,
-    height: 52,
-    borderRadius: radii.md,
-    borderWidth: 2,
-    alignItems: 'center',
-    justifyContent: 'center',
-    overflow: 'hidden',
-  },
-  shutter: { width: SHUTTER, height: SHUTTER, borderRadius: radii.pill, borderWidth: 4, alignItems: 'center', justifyContent: 'center' },
-  disc: { width: SHUTTER_DISC, height: SHUTTER_DISC, borderRadius: radii.pill },
-  waiting: { opacity: 0.5 },
   printPlace: { position: 'absolute', top: 0, bottom: 0, left: 0, right: 0, alignItems: 'center', justifyContent: 'center' },
   print: {
     paddingTop: PRINT_EDGE,
@@ -413,7 +284,4 @@ const styles = StyleSheet.create({
     shadowOffset: { width: 0, height: 10 },
     elevation: 12,
   },
-  closed: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: spacing.lg, paddingHorizontal: layout.gutter + spacing.md },
-  closedText: { fontSize: typography.sizes.text, lineHeight: 23, textAlign: 'center', maxWidth: layout.column },
-  closedActions: { alignSelf: 'stretch', gap: spacing.sm, maxWidth: layout.column },
 });

@@ -12,7 +12,7 @@ import { heldDim } from '../theme/MotionParts';
 import { usePageWidth } from '../theme/pageWidth';
 import { haptic } from '../feedback/haptics';
 import { HeldChip } from '../pictures/PictureReview';
-import { PictureViewer } from './PictureViewer';
+import { PictureViewer, type PictureOwner } from './PictureViewer';
 import { PictureStickerLayer, aspectOf } from '../letters/StickerArt';
 
 /**
@@ -48,6 +48,7 @@ export function PostPictures({
   images,
   onPress,
   onLongPress,
+  by,
   wall = false,
 }: {
   images: readonly SlideImage[];
@@ -55,6 +56,8 @@ export function PostPictures({
   onPress?: () => void;
   /** The post's menu, on a long press on a picture as on the words. */
   onLongPress?: () => void;
+  /** Whose pictures they are, said beside them where they fill the screen. */
+  by?: PictureOwner;
   /** As the wall shows a post's pictures: inside the page's margins, rounder. */
   wall?: boolean;
 }): React.JSX.Element | null {
@@ -127,6 +130,7 @@ export function PostPictures({
         <PictureViewer
           images={images}
           start={viewing}
+          by={by}
           onClose={(at) => {
             setViewing(null);
             setLand({ at });

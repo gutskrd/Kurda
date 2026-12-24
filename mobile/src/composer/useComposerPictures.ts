@@ -99,13 +99,13 @@ export function useComposerPictures({
 
   const queue = useMemo(() => limitConcurrency(UPLOADS_AT_ONCE), []);
   const startUpload = useCallback(
-    async (picture: Pick<ComposerPicture, 'id' | 'localUri' | 'ownWork'>) => {
+    async (picture: Pick<ComposerPicture, 'id' | 'localUri'>) => {
       if (!picture.localUri) return;
       patchPicture(picture.id, { status: 'uploading', progress: 0, error: null, mediaKey: null, review: undefined, rejection: null });
       const res = await queue(() =>
         upload(
           client,
-          { uri: picture.localUri!, contentType: typeOf(picture.localUri!), ownWork: picture.ownWork },
+          { uri: picture.localUri!, contentType: typeOf(picture.localUri!) },
           t,
           (progress) => patchPicture(picture.id, { progress }),
           undefined,
@@ -152,7 +152,6 @@ export function useComposerPictures({
           mediaKey: null,
           localUri,
           altText: '',
-          ownWork: true,
           status: 'uploading',
           progress: 0,
           error: null,

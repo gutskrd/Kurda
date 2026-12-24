@@ -82,6 +82,13 @@ export type RootStackParamList = {
    * the thread then names them from the messages.
    */
   Chat: { userId: string; username: string; displayName?: string | null; openGift?: string };
+  /**
+   * A day opened full screen (roj/RojScreen): yours, or a friend's with the friends after them (`userId`), or a memory
+   * from a profile (`memoryId`).
+   */
+  Roj: { userId?: string; memoryId?: string } | undefined;
+  /** Making one for your day (roj/RojMakeScreen): the camera, unless `with` says to start from a picture or words. */
+  RojMake: { with?: 'photos' | 'words' } | undefined;
   /** The friend requests waiting on you, opened from the row at the top of Messages. */
   FriendRequests: undefined;
   /**

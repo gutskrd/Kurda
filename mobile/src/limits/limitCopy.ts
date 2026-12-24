@@ -31,8 +31,8 @@ const LIMIT_COPY: Record<LimitKind, { mine: TranslationKey; theirs?: Translation
   comments_per_day: { mine: 'limits.commentsToday' },
   messages_per_day: { mine: 'limits.messagesToday' },
   posts_per_day: { mine: 'limits.postsToday' },
-  roj_per_day: { mine: 'limits.postsToday' },
-  roj_memories: { mine: 'limits.savedPosts' },
+  roj_per_day: { mine: 'limits.rojToday' },
+  roj_memories: { mine: 'limits.rojMemories' },
 };
 
 /** The sentence for a limit reached, with its number. */

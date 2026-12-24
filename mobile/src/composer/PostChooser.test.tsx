@@ -57,15 +57,15 @@ afterEach(() => {
 });
 
 describe('the ways into a new post', () => {
-  it('opens out of the “+” into three ways in order, each with its picture and its name', async () => {
+  it('opens out of the “+” into its ways in order, your day first, each with its picture and its name', async () => {
     tapPlus();
     const menu = await screen.findByTestId('post-chooser');
     expect(menu.getAttribute('aria-label')).toBe('New post');
-    const ways = ['post-way-camera', 'post-way-photos', 'post-way-write'].map((id) => within(menu).getByTestId(id));
-    expect(ways.map((way) => way.getAttribute('aria-label'))).toEqual(['Take a photo', 'Choose photos', 'Write']);
+    const ways = ['post-way-day', 'post-way-camera', 'post-way-photos', 'post-way-write'].map((id) => within(menu).getByTestId(id));
+    expect(ways.map((way) => way.getAttribute('aria-label'))).toEqual(['My day', 'Take a photo', 'Choose photos', 'Write']);
     // Each way draws its own picture, hidden from a screen reader since the way already says what it is.
     const pictures = ways.map((way) => way.querySelector('svg[data-markup]')?.getAttribute('data-markup') ?? '');
-    expect(new Set(pictures).size).toBe(3);
+    expect(new Set(pictures).size).toBe(4);
     for (const picture of pictures) expect(picture).toContain('aria-hidden="true"');
   });
 
@@ -83,6 +83,12 @@ describe('the ways into a new post', () => {
     expect(navigation.navigate).toHaveBeenCalledWith('Compose', params);
     expect(screen.queryByTestId('post-chooser')).toBeNull();
     expect(felt).toEqual(['select', 'tap']);
+  });
+
+  it('opens the camera for your day', async () => {
+    tapPlus();
+    fireEvent.click(within(await screen.findByTestId('post-chooser')).getByRole('button', { name: 'My day' }));
+    await waitFor(() => expect(navigation.navigate).toHaveBeenCalledWith('RojMake'));
   });
 
   it('closes from its ✕ or the dimmed page and opens nothing', async () => {
@@ -107,7 +113,7 @@ describe('the ways into a new post', () => {
         .getAllByRole('button')
         .map((b) => b.getAttribute('data-testid'))
         .filter((id) => id?.startsWith('post-way-'));
-      expect(order).toEqual(['post-way-camera', 'post-way-photos', 'post-way-write']);
+      expect(order).toEqual(['post-way-day', 'post-way-camera', 'post-way-photos', 'post-way-write']);
     } finally {
       localStorage.removeItem('kurda_locale_v1');
     }
@@ -123,7 +129,7 @@ describe('who goes another way', () => {
     expect(navigation.navigate).not.toHaveBeenCalled();
   });
 
-  it('takes a held account straight to the composer, which says why, rather than through three ways that all end there', () => {
+  it('takes a held account straight to the composer, which says why, rather than through ways that all end there', () => {
     testAuth.user = { ...signedIn, accountHold: HOLD };
     tapPlus();
     expect(screen.queryByTestId('post-chooser')).toBeNull();

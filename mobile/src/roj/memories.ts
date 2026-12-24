@@ -1,0 +1,38 @@
+import { useCallback, useState } from 'react';
+import type { RojMemory } from '@kurda/shared';
+import type { ApiError, ApiResult } from '../api/types';
+import type { ApiClient } from '../api/client';
+import { useFocusRead } from '../api/focusRead';
+import { useAuth } from '../auth/AuthContext';
+
+/** Memories (Bîranîn): the days someone keeps on their profile, under names, as the server holds them. */
+
+export const readMemories = (client: ApiClient, userId: string): Promise<ApiResult<{ memories: RojMemory[] }>> => client.get(`/users/${encodeURIComponent(userId)}/memories`);
+
+export const newMemory = (client: ApiClient, title: string, items: readonly string[]): Promise<ApiResult<RojMemory>> => client.post('/roj/memories', { title, items });
+
+export const changeMemory = (client: ApiClient, id: string, change: { title?: string; items?: readonly string[] }): Promise<ApiResult<RojMemory>> =>
+  client.patch(`/roj/memories/${id}`, change);
+
+export const removeMemory = (client: ApiClient, id: string): Promise<ApiResult<unknown>> => client.delete(`/roj/memories/${id}`);
+
+/** Someone's memories, read again each time the screen comes back; null until the first answer. */
+export function useMemories(userId: string | null): { memories: RojMemory[] | null; error: ApiError | null; again: () => void } {
+  const { client } = useAuth();
+  const [state, setState] = useState<{ of: string; memories: RojMemory[] } | null>(null);
+  const [error, setError] = useState<ApiError | null>(null);
+  const again = useFocusRead(
+    useCallback(
+      (live: () => boolean) => {
+        if (!userId) return;
+        void readMemories(client, userId).then((res) => {
+          if (!live()) return;
+          setError(res.ok ? null : res.error);
+          if (res.ok) setState({ of: userId, memories: res.data.memories });
+        });
+      },
+      [client, userId],
+    ),
+  );
+  return { memories: state && state.of === userId ? state.memories : null, error, again };
+}

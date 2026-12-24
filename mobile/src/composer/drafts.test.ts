@@ -38,7 +38,7 @@ describe('a draft kept on the phone', () => {
   });
 
   it('lets a sticker go with a picture that cannot come back, and moves those on the pictures after it up a place', async () => {
-    const picture = (key: string | null, uri: string | null) => ({ mediaKey: key, localUri: uri, altText: '', ownWork: true });
+    const picture = (key: string | null, uri: string | null) => ({ mediaKey: key, localUri: uri, altText: '' });
     const kept = {
       ...emptyPostDraft(1),
       pictures: [picture('k/a', null), picture(null, null), picture(null, 'file:///c.jpg')],

@@ -110,6 +110,8 @@ import { UnreadProvider, useUnread } from './src/messages/unread';
 import { PublicProfileScreen } from './src/social/PublicProfileScreen';
 import { FriendCodeScreen } from './src/social/FriendCodeScreen';
 import { ScanCodeScreen } from './src/social/ScanCodeScreen';
+import { RojMakeScreen } from './src/roj/RojMakeScreen';
+import { RojScreen } from './src/roj/RojScreen';
 import { ChatScreen } from './src/chat/ChatScreen';
 import { GroupThreadScreen } from './src/groups/GroupThreadScreen';
 import { GroupMembersScreen } from './src/groups/GroupMembersScreen';
@@ -821,6 +823,20 @@ function SignedInRoot() {
               quoteOf={route.params?.quoteOf}
               onExit={backFrom(navigation)}
             />
+          </GuestWall>
+        )}
+      </RootStack.Screen>
+      {/* A day over the page it was opened from, which shows again as the picture is pulled down. */}
+      <RootStack.Screen name="Roj" options={{ presentation: 'transparentModal', animation: reduceMotion ? 'none' : 'fade', contentStyle: { backgroundColor: 'transparent' } }}>
+        {({ route, navigation }) => <RojScreen userId={route.params?.userId} memoryId={route.params?.memoryId} onExit={backFrom(navigation)} />}
+      </RootStack.Screen>
+      {/* The camera takes the whole screen, and a finger moving words about must not pull it away. */}
+      <RootStack.Screen name="RojMake" options={{ presentation: 'fullScreenModal', gestureEnabled: false }}>
+        {({ route, navigation }) => (
+          <GuestWall reason="post" leading="close" onBack={backFrom(navigation)}>
+            <ParentalWall part="posts" onBack={backFrom(navigation)}>
+              <RojMakeScreen start={route.params?.with} onExit={backFrom(navigation)} />
+            </ParentalWall>
           </GuestWall>
         )}
       </RootStack.Screen>

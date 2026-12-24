@@ -1,0 +1,144 @@
+import { useState } from 'react';
+import { KeyboardAvoidingView, ScrollView, StyleSheet, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { ROJ_INKS, ROJ_TEXT_MAX, cleanRojText, type RojInk } from '@kurda/shared';
+import { MIN_TOUCH_TARGET } from '../a11y/a11y';
+import { haptic } from '../feedback/haptics';
+import { useI18n } from '../i18n/I18nContext';
+import type { TranslationKey } from '../i18n/translations';
+import { useDirection } from '../reports/direction';
+import { Icon } from '../theme/Icon';
+import { KEYBOARD_ROOM } from '../theme/keyboard';
+import { ON_MEDIA } from '../theme/MediaGlass';
+import { pressedDim } from '../theme/motion';
+import { Pressable, ReachGroup } from '../theme/Pressable';
+import { TextInput } from '../theme/Text';
+import { layout, radii, spacing } from '../theme/tokens';
+import { FontChips } from '../writing/FontChips';
+import { faceStyle, hasArabic, useWritingFaces } from '../writing/faces';
+import { startSize, type NewText } from './make';
+import { INK } from './RojPicture';
+
+/**
+ * Writing on a Roj: the picture dims, the words stand in the middle as they will look, and over the keyboard are the
+ * four faces, the colours and the paper behind the words. Done, or a tap beside the words, puts them on the picture.
+ */
+
+/** Each colour's name, for screen readers. */
+const INK_NAME: Readonly<Record<RojInk, TranslationKey>> = {
+  white: 'letters.paint.white',
+  black: 'letters.paint.charcoal',
+  sun: 'letters.paint.sun',
+  leaf: 'letters.paint.leaf',
+  rose: 'letters.paper.tone.rose',
+  sea: 'letters.paint.sea',
+};
+
+/** The sheet the face samples stand on: the dark of the dimmed picture. */
+const SAMPLES = { sheet: 'rgba(255,255,255,0.16)', ink: ON_MEDIA.ink, edge: ON_MEDIA.rim };
+
+export function RojWrite({ start, arabic, onDone }: { start: NewText; /** the writer's language is in Arabic script */ arabic: boolean; onDone: (text: NewText | null) => void }): React.JSX.Element {
+  const { t } = useI18n();
+  const dir = useDirection();
+  const insets = useSafeAreaInsets();
+  useWritingFaces();
+  const [draft, setDraft] = useState(start);
+
+  const done = (): void => {
+    const text = cleanRojText(draft.text);
+    onDone(text === '' ? null : { ...draft, text });
+  };
+
+  const { ink, on } = INK[draft.ink];
+  const hint = t('roj.make.write');
+  const size = Math.round(startSize(draft.text) * 0.32);
+  const letters = faceStyle(draft.font, draft.text || hint, size);
+  return (
+    <KeyboardAvoidingView behavior={KEYBOARD_ROOM} style={[StyleSheet.absoluteFill, styles.dim]} testID="roj-writing">
+      <Pressable onPress={done} accessible={false} importantForAccessibility="no" style={StyleSheet.absoluteFill} testID="roj-writing-away" />
+      <View style={[styles.top, { flexDirection: dir.row, paddingTop: insets.top + spacing.sm }]} pointerEvents="box-none">
+        <Pressable
+          onPress={done}
+          accessibilityRole="button"
+          accessibilityLabel={t('common.done')}
+          testID="roj-writing-done"
+          style={({ pressed }) => [styles.done, pressed && { opacity: pressedDim }]}
+        >
+          <Icon name="check" size={28} color="#17242B" weight="bold" />
+        </Pressable>
+      </View>
+      <View style={styles.middle} pointerEvents="box-none">
+        <TextInput
+          autoFocus
+          multiline
+          value={draft.text}
+          onChangeText={(text) => setDraft((d) => ({ ...d, text }))}
+          maxLength={ROJ_TEXT_MAX}
+          placeholder={hint}
+          placeholderTextColor={draft.plate ? on : 'rgba(255,255,255,0.6)'}
+          accessibilityLabel={hint}
+          allowFontScaling={false}
+          style={[styles.input, letters, { color: draft.plate ? on : ink, backgroundColor: draft.plate ? ink : 'transparent' }]}
+          testID="roj-writing-field"
+        />
+      </View>
+      <View style={[styles.tools, { paddingBottom: Math.max(insets.bottom, spacing.sm) }]}>
+        <ScrollView horizontal keyboardShouldPersistTaps="always" showsHorizontalScrollIndicator={false} contentContainerStyle={[styles.inks, { flexDirection: dir.row }]}>
+          <Pressable
+            onPress={() => {
+              haptic('select');
+              setDraft((d) => ({ ...d, plate: !d.plate }));
+            }}
+            accessibilityRole="switch"
+            accessibilityState={{ checked: draft.plate }}
+            accessibilityLabel={t('roj.make.plate')}
+            testID="roj-writing-plate"
+            style={[styles.plate, draft.plate && styles.plateOn]}
+          >
+            <Icon name="text-t" size={22} color={draft.plate ? '#17242B' : ON_MEDIA.ink} weight="bold" />
+          </Pressable>
+          <ReachGroup gap={spacing.sm}>
+            <View style={[styles.inks, { flexDirection: dir.row }]} accessibilityRole="radiogroup" accessibilityLabel={t('letters.paper.colour')}>
+              {ROJ_INKS.map((name) => {
+                const checked = draft.ink === name;
+                return (
+                  <Pressable
+                    key={name}
+                    onPress={() => {
+                      if (checked) return;
+                      haptic('select');
+                      setDraft((d) => ({ ...d, ink: name }));
+                    }}
+                    accessibilityRole="radio"
+                    accessibilityState={{ checked }}
+                    accessibilityLabel={t(INK_NAME[name])}
+                    testID={`roj-ink-${name}`}
+                    style={[styles.ink, checked && styles.inkOn]}
+                  >
+                    <View style={[styles.dot, { backgroundColor: INK[name].ink }]} />
+                  </Pressable>
+                );
+              })}
+            </View>
+          </ReachGroup>
+        </ScrollView>
+        <FontChips value={draft.font} onChange={(font) => setDraft((d) => ({ ...d, font }))} arabic={draft.text ? hasArabic(draft.text) : arabic} colors={SAMPLES} testID="roj-writing-fonts" />
+      </View>
+    </KeyboardAvoidingView>
+  );
+}
+
+const styles = StyleSheet.create({
+  dim: { backgroundColor: 'rgba(11,16,19,0.72)' },
+  top: { justifyContent: 'flex-end', paddingHorizontal: spacing.ms },
+  done: { width: 52, height: 52, borderRadius: radii.pill, backgroundColor: ON_MEDIA.ink, alignItems: 'center', justifyContent: 'center' },
+  middle: { flex: 1, justifyContent: 'center', alignItems: 'center', paddingHorizontal: layout.gutter },
+  input: { minHeight: MIN_TOUCH_TARGET, maxWidth: '100%', minWidth: 160, textAlign: 'center', fontWeight: '600', paddingHorizontal: spacing.md, paddingVertical: spacing.sm, borderRadius: radii.lg },
+  tools: { gap: spacing.sm, paddingHorizontal: layout.gutter },
+  inks: { alignItems: 'center', gap: spacing.sm },
+  plate: { width: 48, height: 48, borderRadius: radii.md, borderWidth: 2, borderColor: ON_MEDIA.ink, alignItems: 'center', justifyContent: 'center' },
+  plateOn: { backgroundColor: ON_MEDIA.ink },
+  ink: { width: 48, height: 48, borderRadius: radii.pill, borderWidth: 2, borderColor: 'transparent', alignItems: 'center', justifyContent: 'center' },
+  inkOn: { borderColor: ON_MEDIA.ink },
+  dot: { width: 34, height: 34, borderRadius: radii.pill, borderWidth: 2, borderColor: ON_MEDIA.rim },
+});

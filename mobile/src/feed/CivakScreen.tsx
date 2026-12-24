@@ -29,7 +29,6 @@ import { CaughtUp, type CaughtUpOffer } from './CaughtUp';
 import { useQuietRefocus } from './keep';
 import { NewPostsPill } from './NewPostsPill';
 import { FeedCard, FeedSkeleton } from './FeedCard';
-import { FriendsRow } from './FriendsRow';
 import { asSection, feedImages, type FeedItem } from './types';
 import {
   FeedFilterSheet,
@@ -52,6 +51,7 @@ import { HeldBanner } from '../reports/HeldNotice';
 import { usePostChooser } from '../composer/PostChooser';
 import { WhatsNewRow } from './WhatsNewRow';
 import { useClosedHere } from '../parental/supervision';
+import { RojRow } from '../roj/RojRow';
 import { ParentalWallBody } from '../parental/ParentalNote';
 
 /** How many posts below the last one in view have their pictures fetched ahead, so a picture is there as its post scrolls in. */
@@ -355,7 +355,7 @@ export function CivakScreen({
             showsVerticalScrollIndicator={false}
             ListHeaderComponent={
               <>
-                <FriendsRow refreshKey={pulls} />
+                <RojRow refreshKey={pulls} />
                 <View style={styles.top}>
                   {/* Where a held account lands: what waits and that learning does not. */}
                   <HeldBanner />
