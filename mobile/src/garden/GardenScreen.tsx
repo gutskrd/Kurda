@@ -6,6 +6,7 @@ import {
   GARDEN_WEEK_DAYS,
   LANDING_ORDER,
   cardPictureOf,
+  gardenAsSeen,
   gardenGoals,
   gardenNextStep,
   gardenStepThing,
@@ -41,12 +42,15 @@ import { formatNumber } from '../i18n/format';
 import { useI18n } from '../i18n/I18nContext';
 import type { TranslationKey } from '../i18n/translations';
 import type { RootNavigation } from '../navigation/rootStack';
+import { HeaderButton } from '../navigation/HeaderButton';
 import { ScreenHeader } from '../navigation/ScreenHeader';
 import { useTabBarInset } from '../navigation/tabBarLayout';
 import { useTabBarScroll } from '../navigation/tabBarScroll';
 import { TabHeader } from '../navigation/TopBar';
 import { AsyncBoundary } from '../net/AsyncBoundary';
 import { useDirection } from '../reports/direction';
+import type { MadeCard } from '../roj/sending';
+import { ShareCardSheet, useCardsOpen } from '../share/ShareCard';
 import { Sheet } from '../stories/ui';
 import { ClayButton, GradientBackground } from '../theme/glass';
 import { Icon } from '../theme/Icon';
@@ -172,6 +176,10 @@ export function GardenScreen({ onExit, seeds = false, onSeedsShown }: { onExit?:
   const [selected, setSelected] = useState<string | null>(null);
   const [moving, setMoving] = useState<string | null>(null);
   const [shop, setShop] = useState(seeds);
+  /** The garden as it stands, being shown to friends. */
+  const [showing, setShowing] = useState<MadeCard | null>(null);
+  const [showUp, setShowUp] = useState(false);
+  const cardsOpen = useCardsOpen();
   const seedsShown = useEffectEvent(() => onSeedsShown?.());
   useEffect(() => {
     if (!seeds) return;
@@ -759,9 +767,22 @@ export function GardenScreen({ onExit, seeds = false, onSeedsShown }: { onExit?:
     dock.push({ key: 'shed', icon: 'home', label: t('garden.shed.title'), name: t('garden.shed', { count }), badge: count, onPress: () => setShed(true), testID: 'garden-open-shed' });
   }
 
+  const share =
+    garden && cardsOpen ? (
+      <HeaderButton
+        icon="share"
+        label={t('share.title')}
+        onPress={() => {
+          setShowing({ card: { of: 'garden', unit: 0, title: null, garden: gardenAsSeen(garden) } });
+          setShowUp(true);
+        }}
+        testID="garden-share"
+      />
+    ) : undefined;
+
   return (
     <GradientBackground>
-      {onExit ? <ScreenHeader title={name} onBack={onExit} browse /> : <TabHeader title={name} />}
+      {onExit ? <ScreenHeader title={name} onBack={onExit} browse right={share} /> : <TabHeader title={name} action={share} />}
       <AsyncBoundary loading={!answer && !error && !missing} error={!answer ? error : null} onRetry={load} skeleton={<Skeleton width="100%" height={full * SCENE_TALL} radius={radii.none} />}>
         {() =>
           missing ? (
@@ -1160,6 +1181,7 @@ export function GardenScreen({ onExit, seeds = false, onSeedsShown }: { onExit?:
           </Sheet>
         ) : null}
       </SheetSlot>
+      {showing ? <ShareCardSheet visible={showUp} card={showing} onClose={() => setShowUp(false)} /> : null}
     </GradientBackground>
   );
 }

@@ -6,8 +6,8 @@ import { nothingKept, shareRoj, type Kept, type RojDraft } from './share';
 
 const VIEW = { uri: 'file:///view.jpg', contentType: 'image/jpeg', width: 1080, height: 1920 };
 const FACE = { uri: 'file:///face.jpg', contentType: 'image/jpeg', width: 1080, height: 1920 };
-const RUBIRU: RojDraft = { kind: 'rubiru', picture: VIEW, face: FACE, ground: 'meadow', layers: NO_LAYERS };
-const WORDS: RojDraft = { kind: 'words', picture: null, face: null, ground: 'tea', layers: { ...NO_LAYERS, texts: [{ text: 'Roj baş', font: 'clean', ink: 'white', plate: false, x: 500, y: 500, size: 130, turn: 0 }] } };
+const RUBIRU: RojDraft = { kind: 'rubiru', picture: VIEW, face: FACE, ground: 'meadow', card: null, layers: NO_LAYERS };
+const WORDS: RojDraft = { kind: 'words', picture: null, face: null, ground: 'tea', card: null, layers: { ...NO_LAYERS, texts: [{ text: 'Roj baş', font: 'clean', ink: 'white', plate: false, x: 500, y: 500, size: 130, turn: 0 }] } };
 const SINCE = Date.parse('2026-12-24T09:00:00Z');
 
 const arrived = { id: 'r1', kind: 'rubiru' } as RojItem;
@@ -30,6 +30,14 @@ describe('sharing a day', () => {
     expect(await run()).toEqual({ ok: true, item: arrived });
     expect(sent).toHaveBeenCalledTimes(2);
     expect(client.post).toHaveBeenLastCalledWith('/roj', { kind: 'rubiru', pictureKey: 'key:file:///view.jpg', faceKey: 'key:file:///face.jpg', layers: NO_LAYERS });
+  });
+
+  it('sends a card as what was finished, never as a picture', async () => {
+    const card: RojDraft = { ...WORDS, kind: 'card', card: { id: 'c1', card: { of: 'chapter', unit: 0, title: 'Silav', garden: null } }, ground: 'meadow', layers: NO_LAYERS };
+    const { client, sent, run } = sharing(card, nothingKept(), allowed(() => good(arrived)));
+    expect(await run()).toEqual({ ok: true, item: arrived });
+    expect(sent).not.toHaveBeenCalled();
+    expect(client.post).toHaveBeenLastCalledWith('/roj', { kind: 'card', card: { of: 'chapter', id: 'c1' }, layers: NO_LAYERS });
   });
 
   it('sends only the picture that is missing after a lost connection', async () => {

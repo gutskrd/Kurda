@@ -68,26 +68,37 @@ export function streakSpeech(streak: { current: number; longest: number; daysLea
   return { mood: streakMood(streak), line: Math.abs(streak.current) % 2 === 0 ? 0 : 1 };
 }
 
+/** The chapter a lesson's first finish closed: its place in its course counted from one, its Kurdish name, and whether that finished the whole road. */
+export interface ChapterDone {
+  id: string;
+  number: number;
+  title: string;
+  road: boolean;
+}
+
 /**
- * What follows the results, in order, each shown once: the streak's moment when this lesson kept it, today's quests when
+ * What follows the results, in order, each shown once: the chapter (or the road) this lesson finished, the streak's moment when this lesson kept it, today's quests when
  * it moved any, then for a guest on the phone (`saveDue`) the offer to keep what they learned with an account, and
  * last, when due on the phone (`remindersDue`), the screen saying what Hevalo would send before the phone asks about
  * notifications, so the lesson's own moments never wait behind a question.
  */
-export type AfterResults = 'streak' | 'quests' | 'save' | 'reminders';
+export type AfterResults = 'chapter' | 'streak' | 'quests' | 'save' | 'reminders';
 
 export function afterResults({
+  chapterDone = false,
   streakKept,
   questsMoved,
   saveDue = false,
   remindersDue = false,
 }: {
+  chapterDone?: boolean;
   streakKept: boolean;
   questsMoved: boolean;
   saveDue?: boolean;
   remindersDue?: boolean;
 }): AfterResults[] {
   return [
+    ...(chapterDone ? (['chapter'] as const) : []),
     ...(streakKept ? (['streak'] as const) : []),
     ...(questsMoved ? (['quests'] as const) : []),
     ...(saveDue ? (['save'] as const) : []),

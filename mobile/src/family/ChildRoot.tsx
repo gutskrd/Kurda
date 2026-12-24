@@ -38,6 +38,7 @@ import { useTheme } from '../theme/ThemeProvider';
 import { GardenScreen } from '../garden/GardenScreen';
 import { WordleScreen } from '../wordle/WordleScreen';
 import { WordSetScreen } from '../words/WordSetScreen';
+import { MyWordsScreen } from '../dayword/MyWordsScreen';
 import { WordsScreen } from '../words/WordsScreen';
 import { ChildCodeGamesScreen } from './ChildCodeGamesScreen';
 import { ChildHome } from './ChildHome';
@@ -145,6 +146,9 @@ export function ChildRoot(): React.JSX.Element {
         </ChildStack.Screen>
         <ChildStack.Screen name="Words" options={card}>
           {({ navigation }) => <WordsScreen onExit={backFrom(navigation)} />}
+        </ChildStack.Screen>
+        <ChildStack.Screen name="MyWords" options={card}>
+          {({ navigation }) => <MyWordsScreen onExit={backFrom(navigation)} />}
         </ChildStack.Screen>
         <ChildStack.Screen name="WordSet" options={card}>
           {({ route, navigation }) =>

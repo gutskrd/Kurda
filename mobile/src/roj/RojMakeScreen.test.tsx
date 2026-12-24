@@ -27,13 +27,13 @@ import { renderWithProviders } from '../reports/testing/harness';
 import { patchReactNativeWeb } from '../reports/testing/rnWebPatches';
 import { testAuth } from '../reports/testing/auth';
 import { RojMakeScreen } from './RojMakeScreen';
-import type { Made } from './sending';
+import type { Made, MadeCard } from './sending';
 
 patchReactNativeWeb({ reduceMotion: true });
 const VIEW = { uri: 'file:///view.jpg', contentType: 'image/jpeg', width: 1080, height: 1920 };
 const FACE = { uri: 'file:///face.jpg', contentType: 'image/jpeg', width: 1080, height: 1920 };
 
-function open(props: { start?: 'words'; made?: Made } = {}) {
+function open(props: { start?: 'words'; made?: Made; card?: MadeCard } = {}) {
   const onExit = vi.fn();
   renderWithProviders(<RojMakeScreen {...props} onExit={onExit} />);
   return onExit;
@@ -55,6 +55,17 @@ describe('making a day', () => {
     expect(onExit).toHaveBeenCalledTimes(1);
     expect(sent.run).toHaveBeenCalledTimes(1);
     expect(sent.run.mock.calls[0]![1]).toMatchObject({ kind: 'rubiru', view: VIEW, face: FACE, swapped: true, corner: 'top-left', things: [] });
+  });
+
+  it('opens on a card already made, with no camera, and shares that card', async () => {
+    const card: MadeCard = { id: 'c1', card: { of: 'chapter', unit: 0, title: 'Silav', garden: null } };
+    const onExit = open({ card });
+    await settle();
+    expect(camera.now).toBeNull();
+    expect(screen.queryByTestId('roj-make-again')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Share your day' }));
+    expect(onExit).toHaveBeenCalledTimes(1);
+    expect(sent.run.mock.calls[0]![1]).toMatchObject({ kind: 'card', card, view: null, face: null });
   });
 
   it('keeps the large one and the corner as they stood in the camera', async () => {
@@ -119,6 +130,6 @@ describe('making a day', () => {
     open({ made });
     await settle();
     fireEvent.click(screen.getByRole('button', { name: 'Share your day' }));
-    expect(sent.run.mock.calls[0]![1]).toEqual(made);
+    expect(sent.run.mock.calls[0]![1]).toEqual({ ...made, card: null });
   });
 });

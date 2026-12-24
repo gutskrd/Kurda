@@ -1,8 +1,10 @@
 import type pg from 'pg';
 import {
+  DAY_WORDS,
   LESSON_AUDIO_TEXT_MAX,
   conversationClips,
   conversationLineKey,
+  dayWordKurdish,
   isReactionKey,
   isSpeakerId,
   lessonAudioKey,
@@ -113,6 +115,8 @@ const STORY_COURSE_TITLE: Record<StoryDialect, string> = {
   sorani: 'Stories — Soranî',
 };
 
+const DAY_WORDS_TITLE = { kmr: 'The day’s words — Kurmancî', ckb: 'The day’s words — Soranî' } as const;
+
 interface RecordingRow {
   key: string;
   text: string;
@@ -220,8 +224,9 @@ export class LessonAudioService {
    * who it is planned for.
    *
    * Then every playable sentence of every unarchived story, filed as a course per variety ("Stories — Kurmancî") with
-   * the story as its unit and lesson; a sentence a lesson also uses stays under the lesson. `withLipsync` adds each
-   * stored timeline, left out otherwise as too large for the other screens.
+   * the story as its unit and lesson; a sentence a lesson also uses stays under the lesson. Last the day's words, which
+   * the phone says from the same recordings, a course per variety too. `withLipsync` adds each stored timeline, left out
+   * otherwise as too large for the other screens.
    */
   async list(options: { withLipsync?: boolean } = {}): Promise<LessonAudioList> {
     const withLipsync = options.withLipsync === true;
@@ -347,6 +352,34 @@ export class LessonAudioService {
           // one usage per story, however often the story says it
           if (!item.usedIn.includes(usage)) item.usedIn.push(usage);
         }
+      }
+    }
+    for (const dialect of ['kmr', 'ckb'] as const) {
+      const id = `day-words:${dialect}`;
+      const title = DAY_WORDS_TITLE[dialect];
+      const usage: LessonAudioUsage = {
+        courseId: id,
+        courseSlug: id,
+        courseTitle: title,
+        unitId: id,
+        unitTitle: title,
+        skillId: id,
+        skillTitle: title,
+        lessonPosition: 0,
+        lessonId: id,
+        lessonTitle: title,
+        lessonStatus: 'published',
+        lessonVersion: 1,
+        live: true,
+        exerciseTypes: [],
+        listeningNeedsIt: false,
+      };
+      for (const word of DAY_WORDS) {
+        const text = dayWordKurdish(word, dialect);
+        const key = lessonAudioKey(text);
+        const item = items.get(key) ?? unrecorded(key, text);
+        items.set(key, item);
+        item.usedIn.push(usage);
       }
     }
     const needed = items.size;

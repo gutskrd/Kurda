@@ -255,6 +255,7 @@ export function registerLiveSocial(
   options: BuildAppOptions,
   deps: Community & {
     friends: FriendService;
+    gardens: GardenService;
     push: PushService;
     inbox: InboxService;
     wallet: WalletService;
@@ -307,7 +308,7 @@ export function registerLiveSocial(
   registerChatRoutes(app, chat, trust, aiMod);
 
   // Roj: what someone shares of their day with their friends for twenty-four hours, and the memories they keep of it.
-  registerRojRoutes(app, { moderation, pictures: moderationKit.pictures, trust, aiMod });
+  registerRojRoutes(app, { moderation, pictures: moderationKit.pictures, trust, aiMod, garden: (id) => deps.gardens.glimpse(id) });
 
   // Letters by bird: pen pals in Kurdish, met by sending a bird out, within an age band (letters/service.ts).
   const letterService = new LetterService(app.db, {

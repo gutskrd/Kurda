@@ -302,6 +302,7 @@ export function buildApp(config: AppConfig, options: BuildAppOptions = {}): Fast
     const live = registerLiveSocial(app, config, options, {
       ...community,
       friends,
+      gardens,
       push,
       inbox,
       wallet,

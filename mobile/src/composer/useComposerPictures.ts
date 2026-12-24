@@ -137,7 +137,7 @@ export function useComposerPictures({
           id: pictureId(),
           mediaKey: null,
           localUri,
-          altText: '',
+          altText: p.altText ?? '',
           status: 'uploading',
           progress: 0,
           error: null,

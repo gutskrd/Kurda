@@ -109,6 +109,11 @@ export async function exportProgress(db: Executor, userId: string): Promise<Reco
     savedWords: await q(
       `SELECT e.headword, e.dialect, w.saved_at FROM saved_words w JOIN dict_entries e ON e.id = w.entry_id WHERE w.user_id = $1 ORDER BY w.saved_at`,
     ),
+    // The day's words they met: when, how many times running they knew each since, and when it was last asked.
+    dayWords: await q(
+      `SELECT word, to_char(met_on, 'YYYY-MM-DD') AS met_on, known, to_char(asked_on, 'YYYY-MM-DD') AS asked_on
+         FROM user_day_words WHERE user_id = $1 ORDER BY met_on, word`,
+    ),
     // Each lesson taken, newest first, with how each exercise was answered.
     lessons: bounded(
       await q(

@@ -1,0 +1,32 @@
+# One's own garden, shared: the card and its ways, a picture of it standing in a new post, then the card on one's day.
+appId: app.hevalo.mobile
+---
+- openLink: hevalo://home
+- tapOn: { text: Open, optional: true }
+- tapOn: Garden
+- extendedWaitUntil: { visible: { id: garden-share }, timeout: 30000 }
+- waitForAnimationToEnd: { timeout: 8000 }
+- tapOn: { id: garden-share }
+- extendedWaitUntil: { visible: { id: share-way-day }, timeout: 15000 }
+- waitForAnimationToEnd: { timeout: 6000 }
+- takeScreenshot: 16-ways
+- tapOn: { id: share-way-post }
+- extendedWaitUntil: { visible: New post, timeout: 20000 }
+- tapOn: { text: Allow, optional: true }
+- waitForAnimationToEnd: { timeout: 10000 }
+- takeScreenshot: 16-post
+- swipe: { start: "50%,13%", end: "50%,95%", duration: 700 }
+- waitForAnimationToEnd: { timeout: 6000 }
+- tapOn: Delete draft
+- extendedWaitUntil: { visible: { id: garden-share }, timeout: 15000 }
+- waitForAnimationToEnd: { timeout: 4000 }
+- tapOn: { id: garden-share }
+- extendedWaitUntil: { visible: { id: share-way-day }, timeout: 15000 }
+- waitForAnimationToEnd: { timeout: 6000 }
+- tapOn: { id: share-way-day }
+- extendedWaitUntil: { visible: { id: roj-make-share }, timeout: 20000 }
+- waitForAnimationToEnd: { timeout: 6000 }
+- takeScreenshot: 16-card
+- tapOn: { id: roj-make-share }
+- extendedWaitUntil: { notVisible: { id: roj-make-share }, timeout: 15000 }
+- takeScreenshot: 16-shared

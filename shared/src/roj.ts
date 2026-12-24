@@ -1,11 +1,12 @@
 /**
  * Roj: what someone shares of their day. The word means both day and sun, so a friend who shared wears the sun's rays
  * round their picture (art/sun-ring.ts), and the rays set as the twenty-four hours pass. A Roj is a photo, a Rûbirû
- * (the view and the face in front of it, in one picture) or words on a painted ground, with texts, stickers and the
- * day's word laid over it as data, so they can be read aloud, checked and shown in each reader's own Kurdish. Friends
+ * (the view and the face in front of it, in one picture), words on a painted ground, or a painted card of something
+ * they finished or grew, with texts, stickers and the day's word laid over it as data, so they can be read aloud, checked and shown in each reader's own Kurdish. Friends
  * see it for a day; its owner may keep it on their profile as a memory. Nobody is told to post, nothing counts who
  * posts, and no number is public. The rules here are the server's and the app's alike.
  */
+import type { GardenGlimpse } from './garden.js';
 import { WORD_PICTURES, type WordPictureId } from './art/word-pictures.js';
 import { SUN_RAYS } from './art/sun-ring.js';
 import { STICKERS, cleanNoteText, type StickerKind } from './letter-paper.js';
@@ -24,8 +25,32 @@ export const ROJ_PER_DAY_MAX = 20;
 /** How long a day that has ended stays with its owner, to keep as a memory, before it is deleted. */
 export const ROJ_KEEP_DAYS = 30;
 
-export const ROJ_KINDS = ['photo', 'rubiru', 'words'] as const;
+export const ROJ_KINDS = ['photo', 'rubiru', 'words', 'card'] as const;
 export type RojKind = (typeof ROJ_KINDS)[number];
+
+/** What a painted card can be of: a lesson, a chapter or the whole road finished, or the sharer's garden as it stood. */
+export const ROJ_CARDS = ['lesson', 'chapter', 'road', 'garden'] as const;
+export type RojCardOf = (typeof ROJ_CARDS)[number];
+
+/** A card as its viewers get it, written by the server from what it knows is so. It never says a score, a rank or a place. */
+/** What a finished road is called on its card; the lesson road is Kurmancî. */
+export const ROJ_ROAD_TITLE = 'Hemû rê qediya';
+
+export interface RojCard {
+  of: RojCardOf;
+  /** the chapter's place in its course from 0, whose land it is painted in; 0 for a road and a garden */
+  unit: number;
+  /** what the lesson or the chapter is called, in the Kurdish it teaches */
+  title: string | null;
+  /** the garden as it stood when it was shared */
+  garden: GardenGlimpse | null;
+}
+
+/** What a card is asked for by: the lesson or the chapter it is of. */
+export interface NewRojCard {
+  of: RojCardOf;
+  id?: string;
+}
 
 /** The painted grounds words stand on. */
 export const ROJ_GROUNDS = ['meadow', 'dawn', 'tea', 'clay', 'sky', 'night'] as const;
@@ -85,13 +110,14 @@ export interface RojLayers {
 
 export const NO_LAYERS: RojLayers = { texts: [], stickers: [], word: null };
 
-/** One Roj as its viewer gets it. `picture` is the view and `face` the second picture of a Rûbirû; both null for words. */
+/** One Roj as its viewer gets it. `picture` is the view and `face` the second picture of a Rûbirû; both null for words and a card. */
 export interface RojItem {
   id: string;
   kind: RojKind;
   picture: string | null;
   face: string | null;
   ground: RojGround | null;
+  card: RojCard | null;
   layers: RojLayers;
   createdAt: string;
   expiresAt: string;
@@ -130,13 +156,14 @@ export interface RojTray {
 
 /**
  * What `POST /roj` takes: the pictures by the keys their upload answered with (images/upload), the view first and for a
- * Rûbirû the face, or a ground for words alone.
+ * Rûbirû the face, or a ground for words alone, or what a card is of.
  */
 export interface NewRoj {
   kind: RojKind;
   pictureKey?: string;
   faceKey?: string;
   ground?: RojGround;
+  card?: NewRojCard;
   layers?: RojLayers;
 }
 
@@ -151,7 +178,7 @@ export interface RojSeenBy {
 export interface RojMemory {
   id: string;
   title: string;
-  cover: Pick<RojItem, 'kind' | 'picture' | 'ground' | 'layers'> | null;
+  cover: Pick<RojItem, 'kind' | 'picture' | 'ground' | 'card' | 'layers'> | null;
   count: number;
 }
 
@@ -169,12 +196,13 @@ export interface RojKept {
   next: string | null;
 }
 
-/** The Roj a chat message answers. `picture` is null for words alone, and all but the id once it is gone. */
+/** The Roj a chat message answers. `picture` is null for words and a card, and all but the id once it is gone. */
 export interface ChatRoj {
   id: string;
   kind: RojKind | null;
   picture: string | null;
   ground: RojGround | null;
+  card: RojCard | null;
   /** it can still be opened by the reader */
   open: boolean;
   /** the memory it is opened from, once its day is over */

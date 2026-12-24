@@ -45,6 +45,7 @@ import { EmptyState } from '../theme/EmptyState';
 import { FilterChip, FilterChips } from '../theme/FilterSheet';
 import { PageFoot } from '../theme/PageFoot';
 import { fetchAhead } from '../theme/Picture';
+import { DayWordCard } from '../dayword/DayWordCard';
 import { EventBanner } from '../events/EventBanner';
 import { TodayDaySheet, TodayRow, TodayTitleFire, useHomeDay } from '../home/TodayRow';
 import { learnedToday } from '../daily/today';
@@ -360,6 +361,7 @@ export function CivakScreen({
                   <HeldBanner />
                   {/* An event while one runs, then the day in one slim row: the streak, today's quests and at most one button. */}
                   <EventBanner />
+                  <DayWordCard />
                   {day ? <TodayRow day={day} /> : null}
                 </View>
                 <WhatsNewRow />

@@ -43,6 +43,8 @@ function Page({ words, two, onSaid, onWriting }: { words: boolean; two: boolean;
       onCorner={setCorner}
       onPicture={() => undefined}
       ground={ground}
+      card={null}
+      owner="Azad"
       onGroundChange={setGround}
       things={things}
       onThings={setThings}

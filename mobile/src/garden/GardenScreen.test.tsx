@@ -23,6 +23,7 @@ import {
   cropGewherOf,
   fetchWater,
   gardenCamera,
+  gardenGlimpse,
   hurryPrice,
   isOpen,
   moveThing,
@@ -184,6 +185,15 @@ describe('the garden’s screen', () => {
     rerender(<GardenScreen seeds onSeedsShown={shown} />);
     expect(await screen.findByTestId('garden-seed-shop')).toBeTruthy();
     expect(shown).toHaveBeenCalledTimes(1);
+  });
+
+  it('is shown to friends as it stands, from its own button', async () => {
+    const start = first();
+    testAuth.client = fakeClient({ 'GET /me/garden': ok(answer(start)) });
+    renderWithProviders(<GardenScreen onExit={() => undefined} />);
+    fireEvent.click(await screen.findByTestId('garden-share'));
+    fireEvent.click(await screen.findByRole('button', { name: 'My day' }));
+    await waitFor(() => expect(navigation.navigate).toHaveBeenCalledWith('RojMake', { card: { card: { of: 'garden', unit: 0, title: null, garden: gardenGlimpse(start) } } }));
   });
 
   it('says once which keepsake came while the garden was away', async () => {

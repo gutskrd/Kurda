@@ -87,7 +87,7 @@ export class RojMemories {
       return {
         id: r.memory_id,
         title: r.title,
-        cover: cover ? { kind: cover.kind, picture: cover.picture, ground: cover.ground, layers: cover.layers } : null,
+        cover: cover ? { kind: cover.kind, picture: cover.picture, ground: cover.ground, card: cover.card, layers: cover.layers } : null,
         count: r.days ?? 0,
       };
     });

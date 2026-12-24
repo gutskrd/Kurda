@@ -37,7 +37,7 @@ import {
   type Feedback,
   type PeyvokDialect,
 } from './board';
-import { shareOut } from '../share/ShareWin';
+import { shareOut } from '../share/shareOut';
 import { wordGameShare } from '../share/winText';
 import { WordleBoard, cellSizeFor, turnMs } from './WordleBoard';
 import { WordleKeyboard } from './WordleKeyboard';

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useSyncExternalStore } from 'react';
-import type { RojCorner, RojGround, RojItem, RojKind } from '@kurda/shared';
+import type { RojCard, RojCorner, RojGround, RojItem, RojKind } from '@kurda/shared';
 import type { ApiClient } from '../api/client';
 import type { Translate } from '../api/errors';
 import { useAuth } from '../auth/AuthContext';
@@ -18,9 +18,16 @@ import { noteShared, readRoj } from './store';
  * connection is back, also after the app was closed; one that was refused waits there with the reason.
  */
 
+/** A painted card as it looks here, and the lesson or chapter the server makes it from. */
+export interface MadeCard {
+  id?: string;
+  card: RojCard;
+}
+
 /** A day as it was made, which is enough to share it or to open it again. */
 export interface Made {
   kind: RojKind;
+  card?: MadeCard | null;
   view: PickedPicture | null;
   face: PickedPicture | null;
   /** The face is the large one. */
@@ -93,9 +100,9 @@ const without = (id: number): void => {
 };
 
 /** The two pictures as they stand on the screen: the large one, and a Rûbirû's small one. */
-export function draftOf({ kind, view, face, swapped, corner, ground, things }: Made): RojDraft {
+export function draftOf({ kind, card = null, view, face, swapped, corner, ground, things }: Made): RojDraft {
   const trade = swapped && face !== null;
-  return { kind, picture: trade ? face : view, face: trade ? view : face, ground, layers: layersOf(things, kind === 'rubiru' ? corner : undefined) };
+  return { kind, card, picture: trade ? face : view, face: trade ? view : face, ground, layers: layersOf(things, kind === 'rubiru' ? corner : undefined) };
 }
 
 /** Sends what waits, the oldest first, until nothing is left that can go. */

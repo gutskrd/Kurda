@@ -269,9 +269,13 @@ export function isStoryUsage(u: Pick<Usage, 'courseId'>): boolean {
   return u.courseId.startsWith('stories:');
 }
 
-/** "Greetings 1 (multiple choice, translate)", or "Şorbeya Nîskê (story)" — where a text is used, for the row. */
+/** One of the day's words, which the app says from the same recordings (courseId `day-words:<variety>`). */
+const isDayWordUsage = (u: Pick<Usage, 'courseId'>): boolean => u.courseId.startsWith('day-words:');
+
+/** "Greetings 1 (multiple choice, translate)", "Şorbeya Nîskê (story)" or "The day’s words — Soranî": where a text is used, for the row. */
 export function describeUsage(u: Usage): string {
   if (isStoryUsage(u)) return `${u.lessonTitle} (story)`;
+  if (isDayWordUsage(u)) return u.lessonTitle;
   return `${u.lessonTitle} (${u.exerciseTypes.map((t) => TYPE_LABELS[t] ?? t).join(', ')})`;
 }
 

@@ -8,7 +8,7 @@ vi.mock('react-native-safe-area-context', () => import('../reports/testing/stubs
 vi.mock('@react-native-community/netinfo', () => import('../reports/testing/netinfo'));
 vi.mock('../auth/AuthContext', () => import('../reports/testing/auth'));
 vi.mock('@react-navigation/native', () => import('../play/testing/navigation'));
-vi.mock('./wordSound', () => ({ useWordSound: () => undefined }));
+vi.mock('../dayword/sound', () => ({ useDayWordVoice: () => ({ say: () => undefined, speaking: () => false }) }));
 vi.mock('./RojFaceCamera', () => ({ RojFaceCamera: () => null }));
 vi.mock('../composer/upload', () => ({ uploadPicture: vi.fn() }));
 // The time each one has, handed to the test: it runs out when the test says so, and only while it is running.
@@ -27,7 +27,7 @@ vi.mock('./clock', async () => {
 vi.mock('expo-status-bar', () => ({ StatusBar: () => null }));
 import { act, cleanup, fireEvent, screen, waitFor } from '@testing-library/react';
 import { AccessibilityInfo } from 'react-native';
-import { NO_LAYERS, type RojItem } from '@kurda/shared';
+import { NO_LAYERS, gardenGlimpse, newGarden, type RojCard, type RojItem } from '@kurda/shared';
 import { renderWithProviders } from '../reports/testing/harness';
 import { drag, screenSize } from '../testing/finger';
 import { patchReactNativeWeb } from '../reports/testing/rnWebPatches';
@@ -49,15 +49,18 @@ afterEach(() => {
 });
 
 const HOUR = 3_600_000;
+// One moment for all of them: whoever shared last comes first, so a clock read for each would decide the order.
+const NOW = Date.now();
 const item = (id: string, over: Partial<RojItem> = {}): RojItem => ({
   id,
   kind: 'words',
   picture: null,
   face: null,
   ground: 'meadow',
+  card: null,
   layers: NO_LAYERS,
-  createdAt: new Date(Date.now() - HOUR).toISOString(),
-  expiresAt: new Date(Date.now() + 23 * HOUR).toISOString(),
+  createdAt: new Date(NOW - HOUR).toISOString(),
+  expiresAt: new Date(NOW + 23 * HOUR).toISOString(),
   seen: false,
   reaction: null,
   ...over,
@@ -115,6 +118,29 @@ describe('a day opened from a face', () => {
     open({}, { 'GET /roj': ok({ own: [item('m1', { reacted: { count: 0, latest: [] } })], friends: [] }) });
     await said();
     expect(screen.queryByTestId('roj-seen-by')).toBeNull();
+  });
+});
+
+describe('a friend’s card', () => {
+  const card = (of: RojCard['of'], garden: RojCard['garden'] = null) => item('k', { kind: 'card', ground: null, card: { of, unit: 0, title: of === 'garden' ? null : 'Silav', garden } });
+
+  it('leads to their garden', async () => {
+    open({ userId: 'u2' }, { 'GET /roj': ok({ own: [], friends: [day('u2', 'rojda', [card('garden', gardenGlimpse(newGarden('oak', 'patch', 'well')))])] }) });
+    fireEvent.click(await screen.findByTestId('roj-offer'));
+    expect(navigation.navigate).toHaveBeenLastCalledWith('FriendGarden', { userId: 'u2' });
+  });
+
+  it('leads from a chapter to the lessons', async () => {
+    open({ userId: 'u2' }, { 'GET /roj': ok({ own: [], friends: [day('u2', 'rojda', [card('chapter')])] }) });
+    expect(await said()).toMatch(/Silav, Chapter finished/);
+    fireEvent.click(await screen.findByTestId('roj-offer'));
+    expect(navigation.popTo).toHaveBeenLastCalledWith('Tabs', { screen: 'Learn', params: { view: 'lessons' } });
+  });
+
+  it('offers nothing on your own', async () => {
+    open({}, { 'GET /roj': ok({ own: [card('chapter')], friends: [] }) });
+    await said();
+    expect(screen.queryByTestId('roj-offer')).toBeNull();
   });
 });
 

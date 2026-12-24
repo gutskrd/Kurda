@@ -931,6 +931,26 @@ export function gardenGlimpse(s: GardenState, tiles: GardenTile[] = [], theme: G
   };
 }
 
+/** The same from the garden its owner has on the screen. A well waits for them alone, so to others it is never ready. */
+export function gardenAsSeen({
+  level,
+  things,
+  tiles,
+  theme = 'default',
+}: {
+  level: GardenLevel;
+  things: readonly GardenThingView[];
+  tiles: GardenTile[];
+  theme?: GardenThemeKey;
+}): GardenGlimpse {
+  return {
+    level,
+    tiles,
+    theme,
+    things: things.flatMap(({ kind, u, v, stage, ready, level, fetch }) => (u === null || v === null ? [] : [{ kind, u, v, stage, ready: ready && !fetch, level }])),
+  };
+}
+
 /**
  * A new garden's tomato patch beside the oak, a drop short of ripe, so the first visit fetches water, pours it, picks
  * its first gem and learns that it gathers more on each day of learning.

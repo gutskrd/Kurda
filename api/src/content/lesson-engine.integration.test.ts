@@ -167,6 +167,8 @@ describe.skipIf(!DATABASE_URL)('lesson engine (integration)', () => {
     const { graded, results } = await play(learner, true);
     expect(graded.map((g) => g.verdict)).toEqual(['correct', 'correct', 'correct']);
     expect(results).toMatchObject({ correct: 3, total: 3, accuracy: 1, firstCompletion: true, mistakes: [] });
+    // the only lesson of its chapter ends it; the whole road is the road course's alone
+    expect(results).toMatchObject({ place: { unit: 0, title: 'D' }, chapter: { number: 1, title: 'Y', road: false } });
 
     expect(await zerEarned(learner.id, 'perfect_lesson')).toBe(15);
     const page = await authed(learner, 'GET', '/me/badges');

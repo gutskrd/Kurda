@@ -10,6 +10,7 @@ import pg from 'pg';
 import { ROJ_PER_DAY_MAX, type RojSeenBy, type RojTray } from '@kurda/shared';
 import { buildApp } from '../app.js';
 import { loadConfig } from '../config/env.js';
+import { ContentRepository } from '../content/repository.js';
 import { linkParent } from '../test/parental.js';
 import { queriesDuring } from '../test/query-count.js';
 import { rojKit, saying, type RojPersonRef } from '../test/roj.js';
@@ -245,6 +246,41 @@ describe.skipIf(!DATABASE_URL)('Roj between friends (integration)', () => {
       // and nobody is told
       expect((await pool.query(`SELECT 1 FROM notifications WHERE user_id = $1`, [friend.id])).rowCount).toBe(0);
       expect((await pool.query(`SELECT 1 FROM activity_events WHERE actor_id = $1`, [me.id])).rowCount).toBe(0);
+    });
+
+    it('shares a card only of what its author finished or grew, written from the server’s own records', async () => {
+      const repo = new ContentRepository(pool);
+      const course = await repo.createCourse({ slug: `rj-${randomUUID()}`, titleKu: 'K', titleEn: 'Cards' });
+      await repo.createUnit(course, 1, 'Yek', 'One');
+      const unit = await repo.createUnit(course, 2, 'Çay û nan', 'Tea and bread');
+      const skill = await repo.createSkill(unit, 1, 'B', 'Basics');
+      const [first, second] = [await repo.createLesson(skill, 1, 'Çay, nan, av', 'Tea, bread, water'), await repo.createLesson(skill, 2, 'Li malê', 'At home')];
+      for (const id of [first!, second!]) await repo.publishLesson(id);
+      const finish = (lesson: string) =>
+        pool.query(`INSERT INTO lesson_sessions (user_id, lesson_id, total_count, expires_at, completed_at) VALUES ($1, $2, 1, now() + interval '1 hour', now())`, [me.id, lesson]);
+      const card = (of: string, id?: string) => post(me, { kind: 'card', card: { of, id } });
+      const refused = async (of: string, id?: string) => {
+        const res = await card(of, id);
+        expect(res.statusCode, res.body).toBe(422);
+        expect([res.json().code, res.json().details]).toEqual(['INVALID_ROJ', { problem: 'card' }]);
+      };
+
+      await refused('lesson', first!);
+      await finish(first!);
+      const lesson = await card('lesson', first!);
+      expect(lesson.statusCode, lesson.body).toBe(201);
+      expect(lesson.json()).toMatchObject({ kind: 'card', picture: null, ground: null, card: { of: 'lesson', unit: 1, title: 'Çay, nan, av', garden: null } });
+
+      for (const [of, id] of [['chapter', unit], ['road', undefined], ['garden', undefined], ['lesson', undefined], ['lesson', second!], ['chapter', first!]] as const) await refused(of, id);
+      await finish(second!);
+      expect((await card('chapter', unit)).json().card).toEqual({ of: 'chapter', unit: 1, title: 'Çay û nan', garden: null });
+
+      await pool.query(`INSERT INTO gardens (user_id) VALUES ($1)`, [me.id]);
+      const garden = (await card('garden')).json().card;
+      expect(garden).toMatchObject({ of: 'garden', title: null, garden: { level: 1, things: [] } });
+      // what a friend gets is what was shared, however the garden has changed since
+      await pool.query(`UPDATE gardens SET level = 2 WHERE user_id = $1`, [me.id]);
+      expect((await tray(friend)).friends[0]!.items.map((i) => [i.card!.of, i.card!.garden?.level])).toEqual([['lesson', undefined], ['chapter', undefined], ['garden', 1]]);
     });
 
     it('refuses a shape that is none, saying what is wrong, and counts nothing for it', async () => {

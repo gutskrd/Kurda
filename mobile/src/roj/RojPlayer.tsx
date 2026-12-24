@@ -10,6 +10,7 @@ import { decorative, reachRoom } from '../a11y/a11y';
 import { useReducedMotion } from '../a11y/useReducedMotion';
 import { useScreenAwake } from '../a11y/useMotionAlive';
 import { useScreenReader } from '../a11y/useScreenReader';
+import { useDayWordVoice } from '../dayword/sound';
 import { useI18n } from '../i18n/I18nContext';
 import { useDirection } from '../reports/direction';
 import { DRAG_SLOP, duration } from '../theme/motion';
@@ -22,10 +23,11 @@ import { radii, spacing, typography } from '../theme/tokens';
 import { useSteady } from '../theme/useSteady';
 import { useTakesTouch } from '../theme/useTakesTouch';
 import { useRojClock } from './clock';
-import { RojGroundArt, RojOver, RojStill } from './RojPicture';
+import { rojLabel } from './RojCard';
+import { isPainted } from './make';
+import { RojOver, RojPaint, RojStill } from './RojPicture';
 import { RojShots } from './RojShots';
 import { stageFor, stepped, tapStep, type Place, type Stage } from './stage';
-import { useWordSound } from './wordSound';
 
 /**
  * A day played full screen: one Roj after another, each with its bar filling along the top. A tap goes on, a tap where
@@ -86,7 +88,7 @@ export function RojPlayer({
   const itemAt = day ? Math.min(at.item, day.items.length - 1) : -1;
   const item = day?.items[itemAt];
   const id = item?.id ?? '';
-  const settled = item ? item.kind === 'words' || ready?.id === id : false;
+  const settled = item ? isPainted(item.kind) || ready?.id === id : false;
 
   const scroller = useRef<ScrollView>(null);
   /** Which page lies where: from the right in a language read from the right. */
@@ -137,10 +139,9 @@ export function RojPlayer({
 
   if (!day || !item) return null;
   const shown: Shown = { day, item, n: itemAt + 1 };
-  const words = rojWords(item.layers);
   const spoken = [
-    t(item.kind === 'words' ? 'roj.a11y.words' : item.kind === 'rubiru' ? 'roj.a11y.rubiru' : 'roj.a11y.photo', { name: day.user.displayName || day.user.username }),
-    words,
+    rojLabel(t, item, whose(day), whose(day)),
+    rojWords(item.layers),
     t('roj.a11y.place', { n: itemAt + 1, total: day.items.length }),
   ]
     .filter(Boolean)
@@ -199,11 +200,11 @@ export function RojPlayer({
                     testID="roj-stage"
                     style={[styles.stage, { left: stage.left, top: stage.top, width: stage.width, height: stage.height }]}
                   >
-                    <Playing key={item.id} item={item} stage={stage} failed={ready?.id === id && !ready.ok} onReady={(ok) => setReady({ id, ok })} />
+                    <Playing key={item.id} item={item} owner={whose(day)} stage={stage} failed={ready?.id === id && !ready.ok} onReady={(ok) => setReady({ id, ok })} />
                   </Pressable>
                 ) : near ? (
                   <View style={[styles.stage, { left: stage.left, top: stage.top, width: stage.width, height: stage.height }]} {...decorative()}>
-                    <RojStill item={d.items[firstUnseen(d.items)]!} width={stage.width} />
+                    <RojStill item={d.items[firstUnseen(d.items)]!} width={stage.width} owner={whose(d)} />
                   </View>
                 ) : null}
               </View>
@@ -225,21 +226,24 @@ export function RojPlayer({
   );
 }
 
+const whose = ({ user }: RojDay): string => user.displayName || user.username;
+
 const PAGE_ROOM = reachRoom(0);
 /** How long a finger rests before the screen clears for the picture. */
 const HOLD_MS = 220;
 
 /** The one being looked at: its pictures and what lies over them, with a wheel until the picture is there. */
-function Playing({ item, stage, failed, onReady }: { item: RojItem; stage: Stage; failed: boolean; onReady: (ok: boolean) => void }): React.JSX.Element {
+function Playing({ item, owner, stage, failed, onReady }: { item: RojItem; owner: string; stage: Stage; failed: boolean; onReady: (ok: boolean) => void }): React.JSX.Element {
   const { t } = useI18n();
   const [swapped, setSwapped] = useState(false);
-  const [here, setHere] = useState(item.kind === 'words');
-  const say = useWordSound(item.layers.word?.id ?? null);
+  const [here, setHere] = useState(isPainted(item.kind));
+  const voice = useDayWordVoice();
+  const say = item.layers.word ? voice.say(item.layers.word.id) : undefined;
   const scale = stage.width / ROJ_W;
   return (
     <>
-      {item.kind === 'words' ? (
-        <RojGroundArt ground={item.ground ?? 'meadow'} width={stage.width} />
+      {isPainted(item.kind) ? (
+        <RojPaint item={item} width={stage.width} owner={owner} />
       ) : (
         <RojShots
           picture={item.picture}
