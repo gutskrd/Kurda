@@ -21,14 +21,13 @@ const firstSql = (p: string): string => `(${p}.status = 'published' AND ${p}.aut
     AND NOT EXISTS (SELECT 1 FROM image_posts e WHERE e.author_id = ${p}.author_id)
     AND EXISTS (SELECT 1 FROM users u WHERE u.id = ${p}.author_id AND NOT ${unavailableSql('u')}))`;
 
-/** Which of these posts are somebody else's first, as `viewerId` reads them. */
-export async function firstPostsAmong(pool: pg.Pool, ids: readonly string[], viewerId: string | null): Promise<Set<string>> {
-  if (ids.length === 0) return new Set();
-  const r = await pool.query<{ id: string }>(
-    `SELECT p.id FROM library_posts p WHERE p.id = ANY($1) AND p.author_id IS DISTINCT FROM $2::uuid AND ${firstSql('p')}`,
-    [ids, viewerId],
-  );
-  return new Set(r.rows.map((row) => row.id));
+/** SQL: `p` (library_posts) is somebody else's first post, as `viewer` reads it. */
+export const othersFirstSql = (p: string, viewer: string): string => `(${p}.author_id IS DISTINCT FROM ${viewer} AND ${firstSql(p)})`;
+
+/** Whether this post is somebody else's first, as `viewerId` reads it. */
+export async function isOthersFirst(pool: pg.Pool, id: string, viewerId: string | null): Promise<boolean> {
+  const r = await pool.query<{ first: boolean }>(`SELECT ${othersFirstSql('p', '$2::uuid')} AS first FROM library_posts p WHERE p.id = $1`, [id, viewerId]);
+  return r.rows[0]?.first ?? false;
 }
 
 /** SQL: nobody but its author has answered `p`. */

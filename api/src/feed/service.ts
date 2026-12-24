@@ -17,7 +17,7 @@ import { notBlockedSql } from '../friends/blocked.js';
 import { postGiftsFor } from '../gifts/posts.js';
 import { readableCommentCounts } from '../social/comment-counts.js';
 import { pictureStateSql } from '../media/postMedia.js';
-import { firstPostsAmong } from '../library/first-posts.js';
+import { othersFirstSql } from '../library/first-posts.js';
 import { OPEN_ANSWERS, answerRuleColumnsSql, answersFrom, type AnswerRuleRow, type PostAnswers } from '../library/answers.js';
 import { encodeCursor, type FeedCursor } from './cursor.js';
 import { EDGE_SQL, LAST_ID, RANKED_SQL, WINDOW_DAYS, WINDOW_MAX, spreadAuthors } from './forYou.js';
@@ -427,7 +427,7 @@ export class FeedService {
     // a few lookups for the whole page, not a few per card
     const counted = (type: 'library' | 'image') =>
       readableCommentCounts(this.pool, type, rows.filter((r) => r.source === type).map((r) => ({ id: r.id, stored: r.comment_count })), viewerId);
-    const [authors, libraryEngagement, imageEngagement, pictures, { decors, answers }, gifts, libraryComments, imageComments, first] = await Promise.all([
+    const [authors, libraryEngagement, imageEngagement, pictures, { decors, answers, first }, gifts, libraryComments, imageComments] = await Promise.all([
       loadAuthors(this.pool, rows.map((r) => r.author_id), publicUrl),
       this.engagement.forPosts(viewerId, 'library', libraryIds),
       this.engagement.forPosts(viewerId, 'image', rows.filter((r) => r.source === 'image').map((r) => r.id)),
@@ -436,7 +436,6 @@ export class FeedService {
       postGiftsFor(this.pool, rows.map((r) => ({ type: r.source, id: r.id })), viewerId, publicUrl),
       counted('library'),
       counted('image'),
-      firstPostsAmong(this.pool, libraryIds, viewerId),
     ]);
 
     return rows.map((r) => {
@@ -473,22 +472,22 @@ export class FeedService {
   }
 
   /**
-   * The papers these written posts are on and who may answer them, in one read for the page alone, since a drawing can
-   * be large and a ranked wall reads every row before it pages.
+   * The papers these written posts are on, who may answer them and which are a newcomer's first, in one read for the
+   * page alone, since a drawing can be large and a ranked wall reads every row before it pages.
    */
   private async written(
     postIds: string[],
     viewerId: string | null,
     publicUrl: PublicUrl,
-  ): Promise<{ decors: Map<string, LetterDecor>; answers: Map<string, PostAnswers> }> {
-    if (postIds.length === 0) return { decors: new Map(), answers: new Map() };
-    const res = await this.pool.query<AnswerRuleRow & { decor: LetterDecor | null }>(
-      `SELECT ${answerRuleColumnsSql('$2::uuid')}, l.decor FROM library_posts l WHERE l.id = ANY($1::uuid[])`,
+  ): Promise<{ decors: Map<string, LetterDecor>; answers: Map<string, PostAnswers>; first: Set<string> }> {
+    if (postIds.length === 0) return { decors: new Map(), answers: new Map(), first: new Set() };
+    const res = await this.pool.query<AnswerRuleRow & { decor: LetterDecor | null; first: boolean }>(
+      `SELECT ${answerRuleColumnsSql('$2::uuid')}, l.decor, ${othersFirstSql('l', '$2::uuid')} AS first FROM library_posts l WHERE l.id = ANY($1::uuid[])`,
       [postIds, viewerId],
     );
     const decors = new Map<string, LetterDecor>();
     for (const r of res.rows) if (r.decor) decors.set(r.id, r.decor);
-    return { decors, answers: await answersFrom(this.pool, res.rows, viewerId, publicUrl) };
+    return { decors, answers: await answersFrom(this.pool, res.rows, viewerId, publicUrl), first: new Set(res.rows.filter((r) => r.first).map((r) => r.id)) };
   }
 
   /**

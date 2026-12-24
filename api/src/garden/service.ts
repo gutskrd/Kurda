@@ -85,7 +85,7 @@ import { grantBagGiftWithin } from '../gifts/bag.js';
 import { areFriendsSql } from '../users/age.js';
 import { assertParentalAllowed } from '../parental/supervision.js';
 import { dayDiff, localDate } from '../streaks/streak-logic.js';
-import { builtBy, builtWith } from '../together/works.js';
+import { builtKindsSql, builtWith } from '../together/works.js';
 import type { WalletService } from '../wallet/service.js';
 
 /**
@@ -358,9 +358,9 @@ async function setDown(
 /**
  * Sets down the keepsakes the learner has come to and does not hold: a week's and a month's streak at their longest,
  * a hundred drops poured, a league promotion, the whole lesson road finished, a lesson during Newroz (`newroz`, which
- * only a finished lesson tells), and what they built with a circle. Asked whenever the garden is opened or watered, so a keepsake earned elsewhere
- * arrives the next time the learner is here. The road is only asked about while its trophy is still to come, since it
- * is the dearest of these to work out.
+ * only a finished lesson tells), and what they built with a circle. Asked whenever the garden is opened or watered, so
+ * a keepsake earned elsewhere arrives the next time the learner is here. The road is only asked about while its trophy
+ * is still to come, since it is the dearest of these to work out.
  */
 async function bringKeepsakes(
   db: Executor,
@@ -368,9 +368,10 @@ async function bringKeepsakes(
   s: GardenState,
   newroz = false,
 ): Promise<{ state: GardenState; arrived: string[]; kinds: KeepsakeKey[] }> {
-  const facts = await db.query<{ longest: number | null; promoted: boolean }>(
+  const facts = await db.query<{ longest: number | null; promoted: boolean; built: string[] }>(
     `SELECT (SELECT longest_streak FROM user_streaks WHERE user_id = $1) AS longest,
-            EXISTS (SELECT 1 FROM league_weeks WHERE user_id = $1 AND outcome = 'promoted') AS promoted`,
+            EXISTS (SELECT 1 FROM league_weeks WHERE user_id = $1 AND outcome = 'promoted') AS promoted,
+            ${builtKindsSql('$1')} AS built`,
     [userId],
   );
   const held = await db.query<{ kind: string }>(`SELECT kind FROM garden_things WHERE user_id = $1 AND source = 'keepsake'`, [userId]);
@@ -381,7 +382,7 @@ async function bringKeepsakes(
     promoted: facts.rows[0]?.promoted ?? false,
     road: !holds.has('appleCup') && (await roadDone(db, userId)),
     newroz,
-    built: await builtBy(db, userId),
+    built: new Set(facts.rows[0]?.built ?? []),
   });
   let state = s;
   const arrived: string[] = [];

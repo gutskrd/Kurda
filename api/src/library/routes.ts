@@ -35,7 +35,7 @@ import { PostGate, sendRefusal } from '../trust/post-gate.js';
 import { pageQuery, queryUuid, queryWord } from '../http/query.js';
 import { staffActsOn } from '../admin/admin-gate.js';
 import { OPEN_ANSWERS, answersFor, castVote, quoteProblem, type PostAnswers } from './answers.js';
-import { firstPostsAmong } from './first-posts.js';
+import { isOthersFirst } from './first-posts.js';
 
 const ADMIN_ROLES = ['admin', 'superadmin', 'content_editor'];
 /** A staff role: what a new post records as its author's role. */
@@ -248,9 +248,9 @@ export function registerLibraryRoutes(
     const viewerId = req.user?.id ?? null;
     const [[withAuthor], first] = await Promise.all([
       library.withAuthors([post], (k) => (app.storage ? app.storage.publicUrl(k) : null)),
-      firstPostsAmong(app.db, [post.id], viewerId),
+      isOthersFirst(app.db, post.id, viewerId),
     ]);
-    return { ...(await withAudioUrl(withAuthor!, viewerId)), ...(first.has(post.id) ? { firstPost: true } : {}) };
+    return { ...(await withAudioUrl(withAuthor!, viewerId)), ...(first ? { firstPost: true } : {}) };
   });
 
   /**

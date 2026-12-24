@@ -137,11 +137,9 @@ export async function buildOn(
   return people.map((p) => p.id);
 }
 
-/** The kinds a learner has built with any circle, which their garden sets down. */
-export async function builtBy(db: Executor, userId: string): Promise<Set<string>> {
-  const rows = await db.query<{ kind: string }>(`SELECT DISTINCT w.kind FROM together_builders b JOIN together_works w ON w.id = b.work_id WHERE b.user_id = $1`, [userId]);
-  return new Set(rows.rows.map((r) => r.kind));
-}
+/** SQL: the kinds a learner has built with any circle, which their garden sets down; read along with its other facts. */
+export const builtKindsSql = (user: string): string =>
+  `ARRAY(SELECT DISTINCT w.kind::text FROM together_builders b JOIN together_works w ON w.id = b.work_id WHERE b.user_id = ${user})`;
 
 /** With whom a learner built each kind, by name, for their own eyes: only people they could still share a circle with. */
 export async function builtWith(db: Executor, userId: string): Promise<Partial<Record<CircleWorkKey, string[]>>> {
