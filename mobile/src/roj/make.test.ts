@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { ROJ_CORNERS, ROJ_STICKERS_MAX, ROJ_TEXTS_MAX, checkRojLayers } from '@kurda/shared';
-import { clearOf, drawOrder, fitSpot, freeCorner, groundFor, layersOf, moved, onGround, raised, rewritten, roomFor, spotOf, startSize, steppedSpot, stepsFor, withSticker, withText, withWord, type Thing } from './make';
+import { clearOf, drawOrder, fitSpot, freeCorner, groundFor, layersOf, moved, onGround, raised, rewritten, roomFor, spotOf, startSize, steppedSpot, stepsFor, textWidth, withSticker, withText, withWord, type Thing } from './make';
 import { SMALL, smallAt } from './stage';
 
 const words = (text: string) => ({ text, font: 'clean', ink: 'white', plate: false }) as const;
@@ -101,6 +101,14 @@ describe('laying things over a Roj', () => {
 
   it('starts words on the ground of the hour', () => {
     expect([6, 12, 18, 23, 2].map(groundFor)).toEqual(['dawn', 'meadow', 'tea', 'night', 'night']);
+  });
+
+  it('breaks a text’s lines in the same places at every size', () => {
+    for (const text of ['Roj baş', 'a'.repeat(50), 'a'.repeat(200)]) {
+      const across = (size: number): number => textWidth({ text, size }) / size;
+      expect(textWidth({ text, size: startSize(text) })).toBeCloseTo(940);
+      expect(across(40)).toBeCloseTo(across(200));
+    }
   });
 
   it('sizes changed words afresh unless they were sized by hand', () => {
