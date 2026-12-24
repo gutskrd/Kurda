@@ -356,17 +356,15 @@ export function kew(dr: Drawing, rnd: Rnd): void {
  */
 const HEVALO_FLAT: Readonly<Record<string, string>> = {
   fur: '#c48a4e',
-  bib: '#e1bf8c',
+  bib: '#e4c190',
   hoof: '#5e3f2c',
-  antler: '#4f3029',
-  earL: '#be7b41',
-  earR: '#be7b41',
-  head: '#be7b41',
-  patch: '#cf9560',
-  bridge: '#dca35e',
-  muzzle: '#ecc791',
-  white: '#fbf3e8',
-  nose: '#4a2a22',
+  antlers: '#4c2d28',
+  earL: '#9c5529',
+  earR: '#9c5529',
+  head: '#c07d41',
+  patch: '#c98a53',
+  muzzle: '#e6c28c',
+  nose: '#46241f',
 };
 
 /** Part of Hevalo's drawing with its gradients laid flat; the lids take the colour of the fur round his eyes. */

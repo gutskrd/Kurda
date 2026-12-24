@@ -41,7 +41,7 @@ export const HEAD_RIG = {
   earOut: 38,
   antlerOut: 32,
   /** how far an ear's back and the hollow inside it sit behind its rim, and the colour of its back */
-  ear: { back: 16, hollow: 18, colour: '#8a4f22' },
+  ear: { back: 16, hollow: 18, colour: '#7f4322' },
   /** how far an antler's far side sits behind its near one, drawn as that many copies of its outline, and its colour */
   antler: { far: 16, copies: 4, colour: '#2b1712' },
   /**

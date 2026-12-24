@@ -17,8 +17,8 @@ export const SPLASH_IMAGE_WIDTH = 280;
 export const SPLASH_TILE = 0.46;
 /** The round corner that stays just inside the icon tile's own, as a share of its side: what the deer is cut to as it ducks. */
 export const SPLASH_CORNER = 0.26;
-/** Where the deer's head drawing lies on the icon tile, as shares of its side. */
-export const SPLASH_DEER_AT = { x: 0.0463, y: 0.0536, w: 0.9089 } as const;
+/** How high the deer's own layer of the tile is, as a share of its side: more of the neck than the tile shows. */
+export const SPLASH_DEER_HIGH = 1.0625;
 
 /** The launch's own beats beside the scene's (show.ts), in milliseconds. */
 export const LAUNCH = {

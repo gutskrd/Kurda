@@ -12,12 +12,12 @@ import {
   appleTwig,
   boughWood,
   characterArt,
-  characterSvg,
   crumb,
   cropBox,
   foldedLeaf,
   launchApple,
 } from '@kurda/shared';
+import DEER from '../../../assets/launch-deer.webp';
 import MEADOW from '../../../assets/launch-meadow.webp';
 import SPLASH from '../../../assets/splash-icon.png';
 import { SpeakingCharacter } from '../../characters/SpeakingCharacter';
@@ -28,11 +28,10 @@ import { pointOrigin, shareOrigin } from '../../theme/turnPoint';
 import { typography } from '../../theme/tokens';
 import { ACTOR, APPLE_AT, ORCHARD, orchardOf, orchardTracks, type Orchard } from './orchard';
 import type { Track } from './show';
-import { SPLASH_CORNER, SPLASH_DEER_AT, SPLASH_IMAGE_WIDTH, SPLASH_TILE } from './splash';
+import { SPLASH_CORNER, SPLASH_DEER_HIGH, SPLASH_IMAGE_WIDTH, SPLASH_TILE } from './splash';
 
 const WHOLE = cropBox(characterArt('hevalo'), 'full');
 const HALF = cropBox(characterArt('hevalo'), 'half');
-const HEAD = cropBox(characterArt('hevalo'), 'head');
 /** Down at the apple, in his drawing's terms, as he peeks and as he bites. */
 const AT_APPLE = { x: -0.2, y: 1 } as const;
 
@@ -125,13 +124,11 @@ export function LaunchOrchard({ page, still, leave }: { page: Orchard; still: bo
       leaf: [foldedLeaf(0), foldedLeaf(1)],
       apple: [launchApple(false, 'launch-whole'), launchApple(true, 'launch-bitten')],
       crumb: { flesh: crumb('flesh'), skin: crumb('skin') },
-      deer: characterSvg('hevalo', { crop: 'head' }),
     }),
     [],
   );
 
   const tile = { left: (page.width - page.tile) / 2, top: (page.height - page.tile) / 2, width: page.tile, height: page.tile };
-  const deer = { left: SPLASH_DEER_AT.x * page.tile, top: SPLASH_DEER_AT.y * page.tile, width: SPLASH_DEER_AT.w * page.tile, height: (SPLASH_DEER_AT.w * page.tile * HEAD.h) / HEAD.w };
   // His drawing whole, its half standing `ACTOR.high` high on the point he leans about.
   const unit = (ACTOR.high * scale) / HALF.h;
   const him = { left: ACTOR.x * scale - (WHOLE.w * unit) / 2, top: ACTOR.y * scale - (HALF.y + HALF.h - WHOLE.y) * unit };
@@ -148,9 +145,7 @@ export function LaunchOrchard({ page, still, leave }: { page: Orchard; still: bo
               <Animated.Image source={MEADOW} resizeMode="contain" style={StyleSheet.absoluteFill} />
               {/* Cut to the picture's own round shape, so he goes down inside it. */}
               <View style={[styles.cut, { width: page.tile, height: page.tile, borderRadius: SPLASH_CORNER * page.tile }]}>
-                <Animated.View style={[styles.at, deer, scene.deer]}>
-                  <SvgXml xml={art.deer} width={deer.width} height={deer.height} />
-                </Animated.View>
+                <Animated.Image source={DEER} resizeMode="stretch" style={[styles.at, { left: 0, top: 0, width: page.tile, height: SPLASH_DEER_HIGH * page.tile }, scene.deer]} />
               </View>
             </Animated.View>
             {/* The splash's own picture first, so nothing jumps as the app takes over. */}
