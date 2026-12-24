@@ -27,8 +27,6 @@ export interface PictureUploads {
   /** Moves a picture to another place in the slideshow. */
   movePicture: (from: number, to: number) => void;
   removePicture: (id: string) => void;
-  /** "I made this" switched: the signature is added at upload, so the picture uploads again. */
-  setOwnWork: (id: string, own: boolean) => void;
   /** A picture edited in place uploads as its new file. */
   replaceFile: (id: string, edited: File) => void;
   retry: (id: string) => void;
@@ -79,15 +77,15 @@ export function usePictureUploads({
 
   const queue = useMemo(() => limitConcurrency(UPLOADS_AT_ONCE), []);
   const upload = useCallback(
-    async (id: string, file: File, ownWork: boolean): Promise<void> => {
+    async (id: string, file: File): Promise<void> => {
       patchPicture(id, { status: 'uploading', progress: 0, error: null, mediaKey: null, serverUrl: null, review: null, rejection: null });
       const res = await queue(() =>
-        client.uploadWithProgress<UploadedPicture>(pictureUploadPath(ownWork), file, (progress) => patchPicture(id, { progress })),
+        client.uploadWithProgress<UploadedPicture>(pictureUploadPath(), file, (progress) => patchPicture(id, { progress })),
       );
       // The picture may have been removed or replaced while it uploaded.
       setPictures((list) =>
         list.map((p) => {
-          if (p.id !== id || p.file !== file || p.ownWork !== ownWork) return p;
+          if (p.id !== id || p.file !== file) return p;
           return res.ok
             ? { ...p, status: 'ready', progress: 1, mediaKey: res.data.imageMediaId, serverUrl: res.data.url ?? null, review: res.data.review ?? 'clear' }
             : { ...p, status: 'failed', error: composerErrorText(res.error, t), rejection: res.error.rejection ?? null };
@@ -132,17 +130,15 @@ export function usePictureUploads({
       mediaKey: null,
       serverUrl: null,
       altText: '',
-      ownWork: true,
       status: 'uploading',
       progress: 0,
       error: null,
       review: null,
       rejection: null,
-      existing: false,
     }));
     setPictures((list) => [...list, ...added]);
     onAdded();
-    for (const p of added) void upload(p.id, p.file!, p.ownWork);
+    for (const p of added) void upload(p.id, p.file!);
   }
 
   function movePicture(from: number, to: number): void {
@@ -168,24 +164,17 @@ export function usePictureUploads({
     });
   }
 
-  function setOwnWork(id: string, own: boolean): void {
-    const p = pictures.find((x) => x.id === id);
-    if (!p || !p.file || p.existing) return;
-    patchPicture(id, { ownWork: own });
-    void upload(id, p.file, own);
-  }
-
   function replaceFile(id: string, edited: File): void {
     const p = pictures.find((x) => x.id === id);
     if (!p) return;
-    patchPicture(id, { file: edited, previewUrl: previewOf(edited) ?? p.previewUrl, existing: false });
-    void upload(id, edited, p.ownWork);
+    patchPicture(id, { file: edited, previewUrl: previewOf(edited) ?? p.previewUrl });
+    void upload(id, edited);
   }
 
   function retry(id: string): void {
     const p = pictures.find((x) => x.id === id);
-    if (p?.file) void upload(id, p.file, p.ownWork);
+    if (p?.file) void upload(id, p.file);
   }
 
-  return { pictures, setPictures, reserving, patchPicture, addFiles, movePicture, removePicture, setOwnWork, replaceFile, retry };
+  return { pictures, setPictures, reserving, patchPicture, addFiles, movePicture, removePicture, replaceFile, retry };
 }

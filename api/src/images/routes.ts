@@ -79,9 +79,8 @@ export function registerImagePostRoutes(
 
   /**
    * Through-server upload: raw image bytes to a stored WebP and a media id, owned by the uploader and unconfirmed until a
-   * post uses it. `?ownWork=false` leaves off the signature, which would otherwise claim someone else's picture as the
-   * poster's; omitted, as installed apps do, it is on. `?use=roj` is a picture for a Roj, kept larger and never signed:
-   * it goes to friends under its owner's name.
+   * post uses it. Nothing is drawn on it: whose it is stands beside it wherever it is shown. `?use=roj` is a picture for a
+   * Roj, kept larger.
    */
   app.post(
     '/images/upload',
@@ -98,16 +97,12 @@ export function registerImagePostRoutes(
       const raw = Buffer.isBuffer(req.body) ? req.body : null;
       if (!raw) return reply.code(415).send({ code: 'INVALID_IMAGE', message: 'send raw image bytes with an image/* content-type' });
 
-      // The handle comes from the database, never the request, so nobody can sign with someone else's name.
-      const who = await app.db.query<{ username: string }>(`SELECT username FROM users WHERE id = $1`, [req.user!.id]);
-
       const forRoj = uncheckedString(req.query, 'use') === 'roj';
-      const signed = !forRoj && !['false', '0'].includes(uncheckedString(req.query, 'ownWork') ?? '');
       const res = await storeImageMedia(
         { pool: app.db, storage: app.storage, usage, pictures: app.pictures, limits: forRoj ? rojLimits : limits, log: app.log },
         IMAGE_POST_KIND,
         raw,
-        { signAs: signed ? who.rows[0]?.username : undefined, ownerId: req.user!.id },
+        { ownerId: req.user!.id },
       );
       if (!res.ok) {
         req.log.warn({ userId: req.user!.id, reason: res.reason, bytes: raw.length }, 'image upload rejected');
@@ -121,7 +116,6 @@ export function registerImagePostRoutes(
         url: res.url,
         width: res.width,
         height: res.height,
-        signed: res.signed,
         review: res.review,
       });
     },

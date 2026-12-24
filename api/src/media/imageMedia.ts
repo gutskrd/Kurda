@@ -2,7 +2,6 @@ import { createHash, randomUUID } from 'node:crypto';
 import type pg from 'pg';
 import { mediaKey, type MediaStorage } from './storage.js';
 import { processImage } from './imageProcess.js';
-import { signatureOverlay } from './signature.js';
 import {
   ACCOUNT_STORAGE_LIMIT_BYTES,
   ACCOUNT_STORAGE_MESSAGE,
@@ -24,8 +23,6 @@ export type StoreImageResult =
       /** the stored picture's size, px */
       width: number;
       height: number;
-      /** Whether the signature is on it: asked for, and the picture large enough to carry it. */
-      signed: boolean;
       /** `held`: a person checks it first, and `url` is a short-lived link only its owner gets */
       review: PictureReviewState;
     }
@@ -71,8 +68,6 @@ const reject = (status: number, code: string, message: string, reason: string): 
  * job and nothing servable; an owned upload deliberately stops short of confirming.
  */
 export interface StoreImageOptions {
-  /** Signs the picture for this handle before storing it: only for a picture posted as the poster's own work. */
-  signAs?: string;
   /**
    * The uploader of a picture a post will use. Recorded on the row and mixed into the key, so two people uploading the
    * same bytes get an object each and a post can require its author's own (media/postMedia.ts). It is left unconfirmed
@@ -99,20 +94,10 @@ export async function storeImageMedia(
     return reject(503, 'MEDIA_OP_LIMIT_REACHED', 'media operation limit reached; try later', 'op-limit');
   }
 
-  const { signAs } = options;
   const proc = await processImage(raw, {
     maxDimension: limits.maxDimension,
     maxStoredBytes: limits.maxStoredBytes,
     allowedTypes: limits.allowedTypes,
-    mark: signAs
-      ? async (width, height) => {
-          const sig = await signatureOverlay(width, height, signAs);
-          if (sig.ok) return sig.overlay;
-          // an unsigned picture is still a picture; losing the upload would be worse
-          log.warn({ reason: sig.reason, kind }, 'could not sign image');
-          return null;
-        }
-      : undefined,
   });
   if (!proc.ok) {
     const [status, code, message] =
@@ -131,12 +116,8 @@ export async function storeImageMedia(
     return reject(status as number, code as string, message as string, proc.reason);
   }
 
-  /*
-   * The key hashes the stored bytes, and the signature is part of them, so two people posting the same photo do not
-   * collide. An owned upload hashes its owner in too, for an unsigned picture.
-   */
+  // The key hashes the stored bytes and, for an owned upload, its owner, so two people posting the same photo do not collide.
   const stored = proc.webp;
-  const signed = proc.marked;
 
   const keyFor = (upload?: string): string => {
     const hash = createHash('sha256').update(stored);
@@ -154,7 +135,6 @@ export async function storeImageMedia(
     reused,
     width: proc.width,
     height: proc.height,
-    signed,
     review,
   });
 

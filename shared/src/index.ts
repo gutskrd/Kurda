@@ -1347,7 +1347,6 @@ export {
   type DeerLoopPose,
 } from './art/deer-mark.js';
 /** The deer-and-handle mark on a poster's own picture, laid out once for the server and the photo editor. */
-export * from './signature-mark.js';
 /** A drawing bent through a map of the plane, as his head turned in the round is drawn. */
 export { mapMarkup, mapPath, type PlaneMap } from './art/warp.js';
 /** The wrapped gift box, and how it waits, opens and gives way, drawn and played the same by both apps. */

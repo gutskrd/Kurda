@@ -20,9 +20,6 @@ ENV NODE_ENV=production
 COPY package.json package-lock.json ./
 COPY api/package.json api/
 COPY shared/package.json shared/
-# a font, so sharp can draw the signature every community picture carries;
-# node:22-alpine ships none, and text would render as empty boxes without one
-RUN apk add --no-cache font-dejavu
 RUN npm ci --omit=dev --workspace api --workspace shared --include-workspace-root
 
 COPY shared/ shared/

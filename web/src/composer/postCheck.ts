@@ -57,7 +57,7 @@ export function draftOf(w: Written, stuck: PostStickers): PostDraft {
     type: w.type,
     title: w.showTitle ? w.title : '',
     body: w.body,
-    pictures: kept.map((p) => ({ mediaKey: p.mediaKey, localUri: p.serverUrl, altText: p.altText, ownWork: p.ownWork })),
+    pictures: kept.map((p) => ({ mediaKey: p.mediaKey, localUri: p.serverUrl, altText: p.altText })),
     meme: w.meme && w.pictures.length > 0,
     sourceCredit: w.showSource ? w.source : '',
     decor: decorWith(null, joinStickers(stuck, kept.map((p) => p.id))),

@@ -9,7 +9,6 @@ import {
   isPlaced,
   keepInside,
   newId,
-  signatureBox,
   type Layer,
   type PlacedLayer,
   type StrokeLayer,
@@ -58,20 +57,18 @@ const MODES: ReadonlyArray<{ key: Mode; labelKey: MessageKey; icon: React.ReactN
  * The photo editor: framing first, kept available so re-cropping keeps the layers, then one list of layers in the
  * order added. Positions are shares of the picture so a layout in a small preview lands the same in the stored file.
  * The whole document lives in one history: `set` for a discrete change, `preview` then `settle` for a gesture, so a
- * drag is one undo. The signature is not a layer; the server adds it last, and the editor shades its corner.
+ * drag is one undo.
  */
 export function PhotoEditor({
   image,
   iw,
   ih,
-  handle,
   history,
 }: {
   image: CanvasImageSource;
   /** The source picture's own pixels. */
   iw: number;
   ih: number;
-  handle: string;
   history: History<Composition>;
 }): React.JSX.Element {
   const t = useT();
@@ -306,8 +303,6 @@ export function PhotoEditor({
     };
   };
 
-  const sig = signatureBox(size.width, size.height, handle);
-
   return (
     <div className="editor">
       {mode === 'frame' ? (
@@ -340,20 +335,6 @@ export function PhotoEditor({
               onSettle={history.settle}
             />
           )}
-
-          {/* The corner the mark will take, so nothing important goes under it. */}
-          <span
-            className="editor-sig-zone"
-            style={{
-              left: `${(sig.x / size.width) * 100}%`,
-              top: `${(sig.y / size.height) * 100}%`,
-              width: `${(sig.w / size.width) * 100}%`,
-              height: `${(sig.h / size.height) * 100}%`,
-            }}
-            aria-hidden
-          >
-            @{handle}
-          </span>
         </div>
       )}
 

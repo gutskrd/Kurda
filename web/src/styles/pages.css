@@ -3987,19 +3987,6 @@ button.mkp-fact {
 .editor-canvas.is-drawing {
   cursor: crosshair;
 }
-/* The corner the signature mark takes, shaded as a courtesy, since the server draws the mark last over anything. */
-.editor-sig-zone {
-  position: absolute;
-  display: grid;
-  place-items: center;
-  border-radius: 999px;
-  border: 1px dashed rgba(255, 255, 255, 0.4);
-  background: rgba(8, 10, 14, 0.35);
-  color: rgba(255, 255, 255, 0.7);
-  font-size: var(--text);
-  pointer-events: none;
-  overflow: hidden;
-}
 
 /* the editor names itself, so a loaded picture does not look finished */
 .editor-head {

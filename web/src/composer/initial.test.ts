@@ -32,24 +32,24 @@ describe('what the composer starts from', () => {
   it('opens a post’s pictures as uploaded, leaving out one taken down and marking one still held', () => {
     const pictures = initialPictures(post({ media: [picture('a'), picture('b', 'removed'), picture('c', 'held')] }), undefined);
     expect(pictures.map((p) => p.mediaKey)).toEqual(['a', 'c']);
-    expect(pictures.every((p) => p.existing && p.status === 'ready' && p.file === null)).toBe(true);
+    expect(pictures.every((p) => p.status === 'ready' && p.file === null)).toBe(true);
     expect(pictures.map((p) => p.review)).toEqual([null, 'held']);
     expect(new Set(pictures.map((p) => p.id)).size).toBe(2);
   });
 
-  it('opens a kept draft’s pictures as new ones, with their descriptions and signature choice', () => {
+  it('opens a kept draft’s pictures as new ones, with their descriptions', () => {
     const draft: PostDraft = {
       version: POST_DRAFT_VERSION,
       type: null,
       title: '',
       body: '',
-      pictures: [{ mediaKey: 'k', localUri: 'https://cdn.test/k', altText: 'Snow', ownWork: false }],
+      pictures: [{ mediaKey: 'k', localUri: 'https://cdn.test/k', altText: 'Snow' }],
       meme: false,
       sourceCredit: '',
       decor: null,
       savedAt: 0,
     };
-    expect(initialPictures(null, draft)).toMatchObject([{ mediaKey: 'k', previewUrl: 'https://cdn.test/k', altText: 'Snow', ownWork: false, existing: false }]);
+    expect(initialPictures(null, draft)).toMatchObject([{ mediaKey: 'k', previewUrl: 'https://cdn.test/k', altText: 'Snow' }]);
     expect(initialPictures(null, undefined)).toEqual([]);
   });
 

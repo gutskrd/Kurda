@@ -169,9 +169,9 @@ describe('whether a post can be posted', () => {
 });
 
 describe('uploading a picture', () => {
-  it('signs it unless "I made this" is switched off', () => {
-    expect(pictureUploadPath(true)).toBe('/images/upload');
-    expect(pictureUploadPath(false)).toBe('/images/upload?ownWork=false');
+  it('asks for a larger one for a Roj', () => {
+    expect(pictureUploadPath()).toBe('/images/upload');
+    expect(pictureUploadPath('roj')).toBe('/images/upload?use=roj');
   });
 });
 
@@ -189,7 +189,7 @@ describe('drafts on the device', () => {
     expect(isEmptyDraft(draft({ quoteOf: 'q1' }))).toBe(true);
     expect(isEmptyDraft(draft({ quoteOf: 'q1', body: 'Rast e' }))).toBe(false);
     expect(isEmptyDraft(draft({ title: 'Nav' }))).toBe(false);
-    expect(isEmptyDraft(draft({ pictures: [{ mediaKey: null, localUri: 'file:///a.jpg', altText: '', ownWork: true }] }))).toBe(false);
+    expect(isEmptyDraft(draft({ pictures: [{ mediaKey: null, localUri: 'file:///a.jpg', altText: '' }] }))).toBe(false);
   });
 
   it('keeps a draft with only a sticker on its paper', () => {
@@ -219,7 +219,7 @@ describe('drafts on the device', () => {
       body: 'rêz',
       meme: true,
       pictures: [
-        { mediaKey: 'image-post/a.webp', altText: 'a', ownWork: false },
+        { mediaKey: 'image-post/a.webp', altText: 'a' },
         { localUri: 'file:///b.jpg' },
         { altText: 'nothing to show' },
         'junk',
@@ -228,9 +228,9 @@ describe('drafts on the device', () => {
     });
     expect(parsed).toMatchObject({ type: null, title: '', body: 'rêz', meme: true, sourceCredit: '', savedAt: 0 });
     expect(parsed!.pictures).toEqual([
-      { mediaKey: 'image-post/a.webp', localUri: null, altText: 'a', ownWork: false },
-      { mediaKey: null, localUri: 'file:///b.jpg', altText: '', ownWork: true },
-      { mediaKey: 'image-post/c.webp', localUri: null, altText: '', ownWork: true },
+      { mediaKey: 'image-post/a.webp', localUri: null, altText: 'a' },
+      { mediaKey: null, localUri: 'file:///b.jpg', altText: '' },
+      { mediaKey: 'image-post/c.webp', localUri: null, altText: '' },
     ]);
   });
 
@@ -251,7 +251,7 @@ describe('the request for a finished draft', () => {
 
   it('waits while a picture is still uploading', () => {
     expect(
-      toCreatePostRequest({ ...base, pictures: [{ mediaKey: null, localUri: 'file:///a.jpg', altText: '', ownWork: true }] }),
+      toCreatePostRequest({ ...base, pictures: [{ mediaKey: null, localUri: 'file:///a.jpg', altText: '' }] }),
     ).toBeNull();
   });
 
@@ -268,8 +268,8 @@ describe('the request for a finished draft', () => {
         ...base,
         title: ' Çiya ',
         pictures: [
-          { mediaKey: 'image-post/1.webp', localUri: null, altText: ' A mountain at dawn ', ownWork: true },
-          { mediaKey: 'image-post/2.webp', localUri: null, altText: '', ownWork: false },
+          { mediaKey: 'image-post/1.webp', localUri: null, altText: ' A mountain at dawn ' },
+          { mediaKey: 'image-post/2.webp', localUri: null, altText: '' },
         ],
         meme: true,
         sourceCredit: 'Wêne: Rojda',

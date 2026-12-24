@@ -214,11 +214,6 @@ export const ku: Catalogue = {
   'composer.altLabel': 'Vî wêneyî bide nasîn',
   'composer.altPlaceholder': 'Çi nîşan dide?',
   'composer.altHint': 'Ji bo kesên ku nikarin bibînin. Xwendevanên ekranê vê dixwînin.',
-  'composer.ownWork': 'Min ev çêkir',
-  'composer.ownWorkHint': 'Nîşaneke biçûk a Hevalo bi navê te zêde dike. Ji bo wêneyekî ku kesekî din çêkiriye, vê bigire.',
-  'composer.ownWorkFixed': 'Ev dema ku wêne hat zêdekirin hat biryardan. Ji bo guhertinê, wêneyê rake û dîsa zêde bike.',
-  'composer.ownWorkPosted':
-    'Ka nîşana te ya Hevalo li ser vî wêneyî heye an na, dema ku hat weşandin hat biryardan. Ji bo guhertinê, wêneyê rake û dîsa zêde bike.',
   'composer.editPicture': 'Wêneyê biguherîne',
   'composer.detailsDone': 'Qediya',
   'composer.charsLeft': '{n} tîp mane',
@@ -4157,7 +4152,7 @@ export const ku: Catalogue = {
     'Tomara te: navnîşana e-nameyê, navê bikarhêner, navê xuyayî, meh û sala ku tu tê de ji dayik bûyî, ziman û qada demê ya te, û şîfreya te, ku tenê bi şêweyekî heşkirî (hash) û nexwendbar tê tomarkirin. Heke tu bi Apple an Google têkevî, ew navnîşana e-nameyê û navê te didin me, û em tomar dikin ka te kîjan tomara xwe ya li cem wan girê daye; ji bo Apple em her wiha mifteyeke şîfrekirî jî diparêzin, da ku dema tu tomara xwe jê dibî em karibin wê girêdanê bi dawî bikin.',
   'privacy.collect.profile':
     'Tiştên ku tu bixwazî lê zêde bikî: çend gotin derbarê xwe de, welat, wêneyê profîlê û etîket. Hin etîket, wek koka etnîkî, zayend an koma temenê, tiştekî hestyar derbarê te de dibêjin: tu dikarî wan tenê lê zêde bikî heke tu 16 salî an mezintir bî û dema lê zêde dikî razîbûna xwe bidî, û tu dikarî wan her dem rakî.',
-  'privacy.collect.content': 'Tiştên ku tu diweşînî û dişînî: şandî, şîrove, peyam, name, wêne û tomarkirinên dengî, û bertek, ecibandin û diyariyên ku tu didî. Wêne bêyî agahiyên xwe yên veşartî, wek cihê ku lê hatine kişandin, tên parastin, û wêneyê ku tu wek karê xwe nîşan didî navê te yê bikarhêner hildigire.',
+  'privacy.collect.content': 'Tiştên ku tu diweşînî û dişînî: şandî, şîrove, peyam, name, wêne û tomarkirinên dengî, û bertek, ecibandin û diyariyên ku tu didî. Wêne bêyî agahiyên xwe yên veşartî, wek cihê ku lê hatine kişandin, tên parastin.',
   'privacy.collect.learning':
     'Fêrbûna te: wane, bersiv, XP, rêze, nîşan, encamên lîstikan û baxçeyê te, û cara dawî tu kengê çalak bûyî, ya ku hevalên te wek “serhêl” dibînin.',
   'privacy.collect.security':
@@ -4302,7 +4297,7 @@ export const ku: Catalogue = {
   'terms.people.title': 'Hevalekî baş be',
   'terms.content.title': 'Tiştên ku tu diweşînî',
   'terms.content.body':
-    'Tiştên ku tu dinivîsî, tomar dikî û bar dikî yên te dimînin. Şandiyên civakê yên fêrxwazên 18 salî û mezintir dikarin ji aliyê her kesî ve, bêyî tomar jî, werin dîtin; tiştên ku fêrxwazên di bin 18 saliyê de dinivîsin tenê ji wan û hevalên wan re tên nîşandan. Peyam û name tenê diçin ba kesên ku tu ji wan re dişînî. Wêneyê ku tu wek karê xwe nîşan didî, nîşaneke biçûk a Hevalo bi navê te yê bikarhêner hildigire.',
+    'Tiştên ku tu dinivîsî, tomar dikî û bar dikî yên te dimînin. Şandiyên civakê yên fêrxwazên 18 salî û mezintir dikarin ji aliyê her kesî ve, bêyî tomar jî, werin dîtin; tiştên ku fêrxwazên di bin 18 saliyê de dinivîsin tenê ji wan û hevalên wan re tên nîşandan. Peyam û name tenê diçin ba kesên ku tu ji wan re dişînî.',
   'terms.moderation.title': 'Em Hevalo çawa ewle dihêlin',
   'terms.moderation.body':
     'Fêrxwaz dikarin şandî, şîrove, peyam, name û profîlan di sepanê de ragihînin, û çavdêr tiştên ku tên ragihandin kontrol dikin. Tîma me ya ewlehiyê dikare peyamek an nameyeke ragihandî bixwîne; her car, ev tê tomarkirin.',

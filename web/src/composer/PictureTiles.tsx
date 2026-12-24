@@ -10,7 +10,7 @@ import { textDir } from './textDir';
 export interface ComposerPicture {
   /** This page's own id for it. */
   id: string;
-  /** The picked file while this page has it, needed to upload again after an edit or an "I made this" change. */
+  /** The picked file while this page has it, needed to upload again after an edit. */
   file: File | null;
   /** What the tile shows: an object URL or the uploaded picture's address. */
   previewUrl: string | null;
@@ -18,8 +18,6 @@ export interface ComposerPicture {
   /** The uploaded picture's public address, which a draft keeps to show it again. */
   serverUrl: string | null;
   altText: string;
-  /** "I made this", which adds the signature at upload. */
-  ownWork: boolean;
   status: 'uploading' | 'ready' | 'failed';
   /** From 0 to 1 while uploading. */
   progress: number;
@@ -28,8 +26,6 @@ export interface ComposerPicture {
   review: PictureReviewState | null;
   /** Refused at upload, with its reason and whether a person can be asked to look; uploading it again cannot help. */
   rejection: PictureRejection | null;
-  /** Already on the post being edited, so its signature is settled. */
-  existing: boolean;
 }
 
 /** How long a finger rests on a tile before it can be dragged, so a swipe still scrolls the composer. */
@@ -42,7 +38,7 @@ const SLOP_PX = 6;
  * The pictures on a post being written, as a grid of tiles with the count against the limit ("12 / 30") above them:
  * upload progress, errors and retry, remove, and describe. A tile is dragged to a new place (a finger rests on it
  * first), or moved with its arrows from the keyboard, and the new place is announced. "Describe" opens the details
- * (alt text, "I made this", Edit, move) below rather than in a nested dialog. A tile says "ALT" until described and
+ * (alt text, Edit, move) below rather than in a nested dialog. A tile says "ALT" until described and
  * shows a tick once it is. A picture held for a person to check is marked, with one line under the tiles saying so; a
  * refused one is dimmed, and why it was refused is said under the tiles (PictureRefusals). Each shows its stickers
  * where they are stuck, cropped with the picture.
@@ -301,7 +297,6 @@ export function PictureDetails({
   total,
   onMove,
   onAltChange,
-  onOwnWorkChange,
   onEdit,
   onStickers,
   onDone,
@@ -312,7 +307,6 @@ export function PictureDetails({
   /** Moves it to this place among the post's pictures. */
   onMove: (to: number) => void;
   onAltChange: (text: string) => void;
-  onOwnWorkChange: (own: boolean) => void;
   /** Omitted when this page does not have the file to edit. */
   onEdit?: () => void;
   /** Opens it large to put stickers on. */
@@ -322,10 +316,7 @@ export function PictureDetails({
   const t = useT();
   const locale = useLocale();
   const altId = useId();
-  const ownId = useId();
   const used = postTextLength(picture.altText);
-  // The signature is set at upload, so only a picture this page still has can be uploaded again.
-  const canChangeOwn = !picture.existing && picture.file !== null;
 
   return (
     <section className="cmp-details" aria-label={t('composer.detailsN', { n: index + 1 })}>
@@ -348,32 +339,6 @@ export function PictureDetails({
           <span className={used > POST_ALT_MAX ? ' cmp-over' : ''}> {t('composer.charsLeft', { n: numberText(POST_ALT_MAX - used, locale) })}</span>
         )}
       </p>
-
-      {picture.existing ? (
-        // The server does not say whether a posted picture was signed, so no switch claims either way.
-        <p className="cmp-hint cmp-own-posted">{t('composer.ownWorkPosted')}</p>
-      ) : (
-        <>
-          <div className="cmp-switch-row">
-            <input
-              id={ownId}
-              type="checkbox"
-              role="switch"
-              className="cmp-switch"
-              checked={picture.ownWork}
-              disabled={!canChangeOwn}
-              aria-describedby={`${ownId}-hint`}
-              onChange={(e) => onOwnWorkChange(e.target.checked)}
-            />
-            <label htmlFor={ownId} className="cmp-switch-label">
-              {t('composer.ownWork')}
-            </label>
-          </div>
-          <p className="cmp-hint" id={`${ownId}-hint`}>
-            {canChangeOwn ? t('composer.ownWorkHint') : t('composer.ownWorkFixed')}
-          </p>
-        </>
-      )}
 
       <div className="cmp-details-actions">
         {total > 1 && (

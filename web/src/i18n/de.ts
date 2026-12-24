@@ -207,11 +207,6 @@ export const de: Catalogue = {
   'composer.altLabel': 'Beschreibe dieses Bild',
   'composer.altPlaceholder': 'Was zeigt es?',
   'composer.altHint': 'Für Menschen, die es nicht sehen können. Screenreader lesen das vor.',
-  'composer.ownWork': 'Von mir gemacht',
-  'composer.ownWorkHint': 'Fügt ein kleines Hevalo-Zeichen mit deinem Namen hinzu. Schalte es aus, wenn jemand anderes das Bild gemacht hat.',
-  'composer.ownWorkFixed': 'Das wurde beim Hinzufügen des Bildes festgelegt. Um es zu ändern, entferne das Bild und füge es neu hinzu.',
-  'composer.ownWorkPosted':
-    'Ob dieses Bild dein Hevalo-Zeichen trägt, wurde beim Veröffentlichen festgelegt. Um es zu ändern, entferne das Bild und füge es neu hinzu.',
   'composer.editPicture': 'Bild bearbeiten',
   'composer.detailsDone': 'Fertig',
   'composer.charsLeft': 'Noch {n} Zeichen',
@@ -4151,7 +4146,7 @@ export const de: Catalogue = {
     'Dein Konto: E-Mail-Adresse, Benutzername, Anzeigename, Monat und Jahr deiner Geburt, deine Sprache und Zeitzone sowie dein Passwort, das nur als unkenntlich gemachter Hash gespeichert wird. Wenn du dich mit Apple oder Google anmeldest, geben sie uns deine E-Mail-Adresse und deinen Namen, und wir speichern, welches ihrer Konten du verknüpft hast; bei Apple speichern wir außerdem einen verschlüsselten Schlüssel, mit dem wir die Verknüpfung aufheben können, wenn du dein Konto löschst.',
   'privacy.collect.profile':
     'Was du selbst hinzufügst: einen Text über dich, ein Land, ein Profilbild und Tags. Manche Tags, etwa zu ethnischer Herkunft, Geschlecht oder Altersgruppe, verraten etwas Sensibles über dich: Du kannst sie nur hinzufügen, wenn du mindestens 16 bist und beim Hinzufügen einwilligst, und du kannst sie jederzeit wieder entfernen.',
-  'privacy.collect.content': 'Was du postest und schickst: Beiträge, Kommentare, Nachrichten, Briefe, Bilder und Sprachaufnahmen, dazu die Reaktionen, Likes und Geschenke, die du gibst. Bilder werden ohne ihre versteckten Angaben gespeichert, etwa wo sie aufgenommen wurden, und eines, das du als von dir gemacht markierst, trägt deinen Benutzernamen.',
+  'privacy.collect.content': 'Was du postest und schickst: Beiträge, Kommentare, Nachrichten, Briefe, Bilder und Sprachaufnahmen, dazu die Reaktionen, Likes und Geschenke, die du gibst. Bilder werden ohne ihre versteckten Angaben gespeichert, etwa wo sie aufgenommen wurden.',
   'privacy.collect.learning':
     'Dein Lernen: Lektionen, Antworten, XP, Serien, Abzeichen, Spielergebnisse und dein Garten, und wann du zuletzt aktiv warst – das sehen deine Freunde als „online“.',
   'privacy.collect.security':
@@ -4293,7 +4288,7 @@ export const de: Catalogue = {
   'terms.people.title': 'Sei ein guter Heval',
   'terms.content.title': 'Was du postest',
   'terms.content.body':
-    'Was du schreibst, aufnimmst und hochlädst, bleibt deins. Community-Beiträge von Lernenden ab 18 kann jeder sehen, auch ohne Konto; was Lernende unter 18 schreiben, sehen nur sie selbst und ihre Freunde. Nachrichten und Briefe gehen nur an die Menschen, denen du sie schickst. Ein Bild, das du als von dir gemacht markierst, trägt ein kleines Hevalo-Zeichen mit deinem Benutzernamen.',
+    'Was du schreibst, aufnimmst und hochlädst, bleibt deins. Community-Beiträge von Lernenden ab 18 kann jeder sehen, auch ohne Konto; was Lernende unter 18 schreiben, sehen nur sie selbst und ihre Freunde. Nachrichten und Briefe gehen nur an die Menschen, denen du sie schickst.',
   'terms.moderation.title': 'Wie wir Hevalo sicher halten',
   'terms.moderation.body':
     'Lernende können in der App Beiträge, Kommentare, Nachrichten, Briefe und Profile melden, und Moderatorinnen und Moderatoren prüfen, was gemeldet wird. Unser Sicherheitsteam darf eine gemeldete Nachricht oder einen gemeldeten Brief lesen; das wird jedes Mal festgehalten.',

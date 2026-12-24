@@ -33,14 +33,12 @@ export function initialPictures(post: ComposedPost | null | undefined, draft: Po
       serverUrl: m.url,
       altText: m.altText ?? '',
       // Unknown for a posted picture (PostMediaView does not say), and never shown for one.
-      ownWork: true,
       status: 'ready',
       progress: 1,
       error: null,
       // One still waiting for a person is marked as it is on the post's page.
       review: m.state === 'held' ? 'held' : null,
       rejection: null,
-      existing: true,
     }));
   }
   return (draft?.pictures ?? []).map((p) => ({
@@ -50,13 +48,11 @@ export function initialPictures(post: ComposedPost | null | undefined, draft: Po
     mediaKey: p.mediaKey,
     serverUrl: p.localUri,
     altText: p.altText,
-    ownWork: p.ownWork,
     status: 'ready',
     progress: 1,
     error: null,
     // A draft does not keep whether its picture was held; the post says so once posted.
     review: null,
     rejection: null,
-    existing: false,
   }));
 }

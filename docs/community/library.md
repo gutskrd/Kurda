@@ -58,10 +58,8 @@ so poem line breaks survive; web/admin surfaces `escapeHtml` on render.
 ## Pictures
 
 1. Upload each picture with `POST /images/upload` (raw bytes). The answer is
-   `{ imageMediaId, url, width, height, signed }`. "I made this" is on unless
-   the upload is `POST /images/upload?ownWork=false`; when on, the picture
-   carries the Hevalo signature with the poster's handle, and when off it goes
-   up without it (a signature on somebody else's picture would claim it).
+   `{ imageMediaId, url, width, height }`. A picture somebody else made is
+   credited in the post's source.
 2. Name the uploads on the post as `media: [{ mediaKey, altText? }]`.
 
 A post may use a picture only if **its author uploaded it**, it is a picture

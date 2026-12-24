@@ -208,11 +208,6 @@ export const es: Catalogue = {
   'composer.altLabel': 'Describe esta imagen',
   'composer.altPlaceholder': '¿Qué muestra?',
   'composer.altHint': 'Para quien no puede verla. Los lectores de pantalla leen este texto en voz alta.',
-  'composer.ownWork': 'Lo hice yo',
-  'composer.ownWorkHint': 'Añade una pequeña marca de Hevalo con tu nombre. Desactívala para una imagen que hizo otra persona.',
-  'composer.ownWorkFixed': 'Esto se decidió al añadir la imagen. Para cambiarlo, quita la imagen y vuelve a añadirla.',
-  'composer.ownWorkPosted':
-    'Que esta imagen lleve o no tu marca de Hevalo se decidió al publicarla. Para cambiarlo, quita la imagen y vuelve a añadirla.',
   'composer.editPicture': 'Editar imagen',
   'composer.detailsDone': 'Listo',
   'composer.charsLeft': 'Quedan {n} caracteres',
@@ -4141,7 +4136,7 @@ export const es: Catalogue = {
     'Tu cuenta: correo electrónico, nombre de usuario, nombre visible, el mes y el año en que naciste, tu idioma y tu zona horaria, y tu contraseña, que solo se guarda codificada en forma de hash. Si inicias sesión con Apple o Google, nos dan tu correo electrónico y tu nombre, y guardamos cuál de sus cuentas has vinculado; en el caso de Apple, también guardamos una clave cifrada que nos permite deshacer el vínculo cuando eliminas tu cuenta.',
   'privacy.collect.profile':
     'Lo que decides añadir: una biografía, un país, una foto de perfil y etiquetas. Algunas etiquetas, como el origen étnico, el género o el grupo de edad, dicen algo sensible sobre ti: solo puedes añadirlas si tienes 16 años o más y das tu consentimiento al añadirlas, y puedes quitarlas en cualquier momento.',
-  'privacy.collect.content': 'Lo que publicas y envías: publicaciones, comentarios, mensajes, cartas, imágenes y grabaciones de voz, además de las reacciones, los «me gusta» y los regalos que das. Las imágenes se guardan sin sus datos ocultos, como el lugar donde se tomaron, y una que marques como hecha por ti lleva tu nombre de usuario.',
+  'privacy.collect.content': 'Lo que publicas y envías: publicaciones, comentarios, mensajes, cartas, imágenes y grabaciones de voz, además de las reacciones, los «me gusta» y los regalos que das. Las imágenes se guardan sin sus datos ocultos, como el lugar donde se tomaron.',
   'privacy.collect.learning':
     'Tu aprendizaje: lecciones, respuestas, XP, rachas, insignias, resultados de partidas y tu jardín, y cuándo tuviste actividad por última vez, lo que permite a tus amigos ver si estás «en línea».',
   'privacy.collect.security':
@@ -4284,7 +4279,7 @@ export const es: Catalogue = {
   'terms.people.title': 'Sé un buen heval',
   'terms.content.title': 'Lo que publicas',
   'terms.content.body':
-    'Lo que escribes, grabas y subes sigue siendo tuyo. Las publicaciones en la comunidad de los estudiantes de 18 años o más las puede ver cualquiera, también sin cuenta; lo que escriben los estudiantes menores de 18 años solo se muestra a ellos y a sus amigos. Los mensajes y las cartas solo llegan a las personas a las que se los envías. Una imagen que marques como hecha por ti lleva una pequeña marca de Hevalo con tu nombre de usuario.',
+    'Lo que escribes, grabas y subes sigue siendo tuyo. Las publicaciones en la comunidad de los estudiantes de 18 años o más las puede ver cualquiera, también sin cuenta; lo que escriben los estudiantes menores de 18 años solo se muestra a ellos y a sus amigos. Los mensajes y las cartas solo llegan a las personas a las que se los envías.',
   'terms.moderation.title': 'Cómo mantenemos Hevalo seguro',
   'terms.moderation.body':
     'Los estudiantes pueden denunciar publicaciones, comentarios, mensajes, cartas y perfiles en la app, y los moderadores revisan lo que se denuncia. Nuestro equipo de seguridad puede leer un mensaje o una carta denunciados; cada vez que lo hace, queda registrado.',
