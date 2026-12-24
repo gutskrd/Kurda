@@ -8,7 +8,8 @@
  * - app code is reached through `scheduleOnRN(code, …)`, whose `code` is made outside, never on the spot;
  * - a ref's `.current` is not read: that thread keeps the copy it was first given. What changes goes in a shared value;
  * - what it uses is written above it. It is made ready with everything it needs where it stands, and it is no longer
- *   lifted to the top of its file as an ordinary function is: a name from further down closes the app as it starts.
+ *   lifted to the top of its file as an ordinary function is: a name from further down closes the app as it starts;
+ * - a parameter's default is a plain value: what the function carries with it is unpacked in its body, after the defaults.
  *
  * Runs inside `npm run lint --workspace @kurda/mobile`.
  */
@@ -181,9 +182,18 @@ for (const path of [...sources(join(ROOT, 'src')), ...sources(SHARED_SRC)]) {
     say(call, `${name}() is ordinary app code called on the phone's thread: mark it 'worklet' where it is written, or reach it with scheduleOnRN.`);
   };
 
+  /** Names from outside in a parameter's default, on its own or inside a pattern. */
+  const checkDefaults = (node, fn) => {
+    if (isUse(node) && (imports.has(node.text) || declaration(node, node.text, fn)?.inside === false)) {
+      say(node, `${node.text} is a parameter's default on the phone's thread, which does not know it yet there: leave the parameter optional and fill it in the body.`);
+    }
+    if (!ts.isTypeNode(node)) ts.forEachChild(node, (child) => checkDefaults(child, fn));
+  };
+
   const walk = (node, there) => {
     const next = isFunction(node) && !there && runsThere(node) ? node : there;
     if (next !== there) looked += 1;
+    if (isFunction(node) && runsThere(node)) for (const one of node.parameters) checkDefaults(one, node);
     if (next && ts.isCallExpression(node)) check(node, next);
     if (isUse(node)) {
       const own = next && declaration(node, node.text, next)?.inside;
