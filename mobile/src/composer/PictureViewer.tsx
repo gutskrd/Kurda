@@ -3,7 +3,6 @@ import {
   Animated,
   FlatList,
   Image,
-  Modal,
   PanResponder,
   StyleSheet,
   View,
@@ -20,6 +19,7 @@ import { Icon } from '../theme/Icon';
 import { MediaGlassButton } from '../theme/MediaGlass';
 import { reachRoom } from '../a11y/a11y';
 import { radii, spacing, typography } from '../theme/tokens';
+import { Modal } from '../theme/Modal';
 import { useI18n } from '../i18n/I18nContext';
 import { useDirection } from '../reports/direction';
 import { useReducedMotion } from '../a11y/useReducedMotion';

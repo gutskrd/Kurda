@@ -13,6 +13,7 @@ import { Pressable } from '../theme/Pressable';
 import { pressedDim } from '../theme/motion';
 import { useTheme } from '../theme/ThemeProvider';
 import { layout, spacing, typography } from '../theme/tokens';
+import { SheetSlot } from '../theme/SheetSlot';
 import { postGifts, type PostTarget } from '../gifts/api';
 import { GiftPickerSheet } from '../gifts/GiftPickerSheet';
 import { GiftSendAnimation, sendCaption } from '../gifts/GiftSendAnimation';
@@ -117,7 +118,7 @@ export function PostGiftsRow({ item, gifts }: { item: Pick<FeedItem, 'targetType
           {givers(short)}
         </Text>
       </Pressable>
-      {open ? <PostGiftsSheet post={postTarget(item)} onClose={() => setOpen(false)} /> : null}
+      <SheetSlot>{open ? <PostGiftsSheet post={postTarget(item)} onClose={() => setOpen(false)} /> : null}</SheetSlot>
     </>
   );
 }

@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { cardOptions, stackOptions } from './stackOptions';
+import { card, heldCard, stackOptions } from './stackOptions';
+
+/** The last of these pages, as the stack asks for its options. */
+const on = (...names: string[]) => {
+  const routes = names.map((name, i) => ({ key: `${name}-${i}`, name }));
+  return { route: routes[routes.length - 1]!, navigation: { getState: () => ({ routes }) } };
+};
 
 describe('the options every stack shares', () => {
   it('slide a screen in, over the theme’s background, with no bar of the stack’s own', () => {
@@ -17,11 +23,23 @@ describe('the options every stack shares', () => {
 });
 
 describe('a pushed page', () => {
-  it('fades in when a press opened it, and its swipe back runs that fade under the finger', () => {
-    expect(cardOptions(true)).toEqual({ presentation: 'card', animation: 'fade', animationMatchesGesture: true });
+  it('slides in and out as the system does, so a swipe back follows the finger', () => {
+    expect(card(on('Tabs', 'Garden'))).toEqual({ presentation: 'card' });
+    expect(card(on('Tabs', 'Settings', 'Devices'))).toEqual({ presentation: 'card' });
   });
 
-  it('slides in as the stack does otherwise', () => {
-    expect(cardOptions(false)).toEqual({ presentation: 'card' });
+  it('keeps its swipe to itself while a round is under way', () => {
+    expect(heldCard(on('Tabs', 'Flight'))).toEqual({ presentation: 'card', gestureEnabled: false });
+  });
+
+  it('comes over a page that is itself over the app, never underneath it', () => {
+    expect(card(on('Tabs', 'Plus', 'SettingsPage'))).toEqual({ presentation: 'fullScreenModal' });
+    expect(card(on('Tabs', 'Plus', 'SettingsPage', 'Devices'))).toEqual({ presentation: 'fullScreenModal' });
+    expect(heldCard(on('Tabs', 'Quests', 'Flight'))).toEqual({ presentation: 'fullScreenModal', gestureEnabled: false });
+  });
+
+  it('is not moved by a page opened later over it', () => {
+    const { navigation } = on('Tabs', 'Garden', 'Plus');
+    expect(card({ route: { key: 'Garden-1' }, navigation })).toEqual({ presentation: 'card' });
   });
 });

@@ -33,6 +33,7 @@ import { storyTextProps, storyTextStyle } from '../storyText';
 import { Card, Note, SectionLabel, Sheet } from '../ui';
 import { ExtraTimeSwitch } from './ExtraTimeSwitch';
 import { heldDim } from '../../theme/MotionParts';
+import { SheetSlot } from '../../theme/SheetSlot';
 
 /** A player's name as this viewer may see it: their own, a friend's, or "Player 3". */
 export function playerName(p: Pick<StoryGamePlayer, 'name' | 'seat' | 'isMe'>, t: (k: 'stories.player' | 'games.you', v?: Record<string, string | number>) => string): string {
@@ -211,7 +212,7 @@ export function Lobby({
         onPress={leave}
       />
 
-      {editing ? <SettingsSheet view={view} apply={apply} onClose={() => setEditing(false)} /> : null}
+      <SheetSlot>{editing ? <SettingsSheet view={view} apply={apply} onClose={() => setEditing(false)} /> : null}</SheetSlot>
     </>
   );
 }

@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Linking, Modal, Platform, ScrollView, StyleSheet, View } from 'react-native';
+import { Linking, Platform, ScrollView, StyleSheet, View } from 'react-native';
 import { Pressable, ReachReset } from '../theme/Pressable';
 import { MIN_TOUCH_TARGET } from '../a11y/a11y';
 import { useModalSlide } from '../a11y/useReducedMotion';
@@ -13,6 +13,7 @@ import { useScreenTopInset } from '../navigation/tabBarLayout';
 import { rateUrl } from './appInfo';
 import { RatingBox } from './RatingBox';
 import { heldDim } from '../theme/MotionParts';
+import { Modal } from '../theme/Modal';
 import { useDirection } from '../reports/direction';
 
 /**

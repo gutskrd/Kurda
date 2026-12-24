@@ -9,6 +9,7 @@ import { Icon } from '../../theme/Icon';
 import { useTheme } from '../../theme/ThemeProvider';
 import { display, statCaption, statValue } from '../../theme/fonts';
 import { radii, spacing, typography } from '../../theme/tokens';
+import { SheetSlot } from '../../theme/SheetSlot';
 import { useI18n } from '../../i18n/I18nContext';
 import { InviteSheet } from '../../play/InviteSheet';
 import { RematchPanel } from '../../play/RematchPanel';
@@ -286,7 +287,7 @@ export function Results({
         </View>
       ) : null}
 
-      {inviting ? <InviteSheet target={{ kind: 'new', game: 'stories' }} onClose={() => setInviting(false)} /> : null}
+      <SheetSlot>{inviting ? <InviteSheet target={{ kind: 'new', game: 'stories' }} onClose={() => setInviting(false)} /> : null}</SheetSlot>
     </>
   );
 }

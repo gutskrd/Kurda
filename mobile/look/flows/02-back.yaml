@@ -1,0 +1,16 @@
+# A page opened by a press, pulled back slowly from the left edge: it has to follow the finger.
+appId: app.hevalo.mobile
+---
+- openLink: hevalo://app/settings
+- tapOn: { text: Open, optional: true }
+- extendedWaitUntil: { visible: { id: settings-search }, timeout: 60000 }
+- takeScreenshot: 02-settings
+- tapOn: { id: settings-notifications }
+- waitForAnimationToEnd
+- takeScreenshot: 02-page
+- swipe: { start: "0%,50%", end: "40%,50%", duration: 3000 }
+- waitForAnimationToEnd
+- takeScreenshot: 02-after-short-pull
+- swipe: { start: "0%,50%", end: "90%,50%", duration: 2500 }
+- waitForAnimationToEnd
+- takeScreenshot: 02-after-long-pull

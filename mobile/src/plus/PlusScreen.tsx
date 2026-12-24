@@ -578,11 +578,13 @@ function Hero(): React.JSX.Element {
     loop.start();
     return () => loop.stop();
   }, [reduce, alive, float]);
-  const layer = (xml: string) => <SvgXml xml={xml} width="100%" height="100%" />;
+  // The crown stands clear of whatever the phone has at the top of its screen; the sky grows to fill the room.
+  const lower = Math.max(0, useSafeAreaInsets().top - spacing.xl);
+  const layer = (xml: string, fit = 'xMidYMid meet') => <SvgXml xml={xml} width="100%" height="100%" preserveAspectRatio={fit} />;
   return (
-    <View style={styles.hero} accessible={false} importantForAccessibility="no-hide-descendants" accessibilityElementsHidden>
-      <View style={StyleSheet.absoluteFill}>{layer(art.sky)}</View>
-      <Animated.View style={[StyleSheet.absoluteFill, { transform: [{ translateY: float.interpolate({ inputRange: [0, 1], outputRange: [0, -3] }) }] }]}>
+    <View style={[styles.hero, { paddingTop: lower }]} accessible={false} importantForAccessibility="no-hide-descendants" accessibilityElementsHidden>
+      <View style={StyleSheet.absoluteFill}>{layer(art.sky, 'xMidYMax slice')}</View>
+      <Animated.View style={[styles.heroFigure, { transform: [{ translateY: float.interpolate({ inputRange: [0, 1], outputRange: [0, -3] }) }] }]}>
         {layer(art.figure)}
       </Animated.View>
       {/* The picture melts into the page instead of ending at an edge. */}
@@ -696,7 +698,8 @@ function FineLink({ label, onPress }: { label: string; onPress: () => void }): R
 
 const styles = StyleSheet.create({
   screen: { flex: 1 },
-  hero: { width: '100%', aspectRatio: PLUS_HERO_VIEW.w / PLUS_HERO_VIEW.h, overflow: 'hidden' },
+  hero: { width: '100%', overflow: 'hidden' },
+  heroFigure: { width: '100%', aspectRatio: PLUS_HERO_VIEW.w / PLUS_HERO_VIEW.h },
   heroFade: { position: 'absolute', left: 0, right: 0, bottom: 0, height: '24%' },
   close: { position: 'absolute' },
   // Once the page scrolls, the top darkens so prices slip under the close button instead of beside it.

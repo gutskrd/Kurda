@@ -1,0 +1,35 @@
+# The first screen, then a made-up learner signs in.
+appId: app.hevalo.mobile
+---
+- launchApp:
+    clearState: true
+    clearKeychain: true
+    permissions: { all: deny }
+- extendedWaitUntil: { visible: { id: welcome-open }, timeout: 90000 }
+- takeScreenshot: 01-welcome
+- tapOn: { id: welcome-open }
+- extendedWaitUntil: { visible: { id: welcome-sign-in }, timeout: 60000 }
+- tapOn: { id: welcome-sign-in }
+- extendedWaitUntil: { visible: { id: email }, timeout: 60000 }
+- tapOn: { id: email }
+- inputText: rojda.look@example.com
+- takeScreenshot: 01-email
+- tapOn: { id: step-continue }
+- extendedWaitUntil: { visible: { id: password }, timeout: 60000 }
+- tapOn: { id: password }
+- inputText: ${PASSWORD}
+- tapOn: { id: step-continue }
+- tapOn: { text: Not Now, optional: true }
+- extendedWaitUntil: { visible: Learn|See your badges, timeout: 90000 }
+# A badge earned before is shown once, over the first page.
+- extendedWaitUntil: { visible: See your badges, timeout: 15000, optional: true }
+- repeat:
+    times: 4
+    while: { visible: See your badges }
+    commands:
+      - takeScreenshot: 01-badge
+      - tapOn: Continue
+      - waitForAnimationToEnd: { timeout: 6000 }
+- extendedWaitUntil: { visible: Learn, timeout: 30000 }
+- waitForAnimationToEnd
+- takeScreenshot: 01-home

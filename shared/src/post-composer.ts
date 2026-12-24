@@ -355,7 +355,7 @@ export function emptyPostDraft(now: number = Date.now()): PostDraft {
   return { version: POST_DRAFT_VERSION, type: null, title: '', body: '', pictures: [], meme: false, sourceCredit: '', savedAt: now };
 }
 
-/** Nothing worth keeping, so closing the composer need not ask. */
+/** Nothing worth keeping, so closing the composer need not ask. A quote alone is one tap, not something written. */
 export function isEmptyDraft(draft: PostDraft): boolean {
   return (
     !postTextLength(draft.title) &&
@@ -363,7 +363,6 @@ export function isEmptyDraft(draft: PostDraft): boolean {
     !postTextLength(draft.sourceCredit) &&
     draft.pictures.length === 0 &&
     !draft.poll?.choices.some((c) => postTextLength(c) > 0) &&
-    !draft.quoteOf &&
     !draft.decor?.strokes.length &&
     !draft.decor?.notes.length &&
     !draft.decor?.stickers?.length

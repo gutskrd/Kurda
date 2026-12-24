@@ -39,6 +39,7 @@ import { PostOnPaper, PostStrip, decorated, useStripType } from './PostPaper';
 import { fontOf } from '../writing/faces';
 import { withStickers } from '../letters/stickerKit';
 import { showSnack } from '../theme/snack';
+import { SheetSlot } from '../theme/SheetSlot';
 import { PollBlock } from './PollBlock';
 import { QuoteCard } from './QuoteCard';
 import { RepostSheet } from './RepostSheet';
@@ -221,22 +222,24 @@ export function PostActions({
           onPress={() => engage.act('bookmark')}
         />
       </ReachGroup>
-      {sharing && !held ? <SharePostSheet item={item} onClose={() => setSharing(false)} /> : null}
-      {reposting && !held ? (
-        <RepostSheet
-          item={item}
-          reposted={e.reposted}
-          onRepost={() => {
-            setReposting(false);
-            engage.act('repost');
-          }}
-          onQuote={() => {
-            setReposting(false);
-            navigation.navigate('Compose', { quoteOf: item.id });
-          }}
-          onClose={() => setReposting(false)}
-        />
-      ) : null}
+      <SheetSlot>{sharing && !held ? <SharePostSheet item={item} onClose={() => setSharing(false)} /> : null}</SheetSlot>
+      <SheetSlot>
+        {reposting && !held ? (
+          <RepostSheet
+            item={item}
+            reposted={e.reposted}
+            onRepost={() => {
+              setReposting(false);
+              engage.act('repost');
+            }}
+            onQuote={() => {
+              setReposting(false);
+              navigation.navigate('Compose', { quoteOf: item.id });
+            }}
+            onClose={() => setReposting(false)}
+          />
+        ) : null}
+      </SheetSlot>
       {giftable ? gifts.sheet : null}
     </View>
     </>
@@ -456,14 +459,16 @@ export const FeedCard = memo(function FeedCard({
       <PostActions item={item} engage={engage} onComment={standalone && onComment ? onComment : open} />
       {menu.sheet}
 
-      {reporting ? (
-        <ReportSheet
-          visible
-          target={item.targetType === 'library' ? { type: 'library_post', postId: item.id } : { type: 'image_post', postId: item.id }}
-          blockable={{ userId: item.author.id, name: item.author.username }}
-          onClose={() => setReporting(false)}
-        />
-      ) : null}
+      <SheetSlot>
+        {reporting ? (
+          <ReportSheet
+            visible
+            target={item.targetType === 'library' ? { type: 'library_post', postId: item.id } : { type: 'image_post', postId: item.id }}
+            blockable={{ userId: item.author.id, name: item.author.username }}
+            onClose={() => setReporting(false)}
+          />
+        ) : null}
+      </SheetSlot>
     </View>
   );
 });

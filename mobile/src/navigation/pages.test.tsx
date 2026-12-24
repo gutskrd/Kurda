@@ -28,14 +28,14 @@ describe('the frame every page is drawn in', () => {
   });
 
   it('keeps a page’s crash to that page, with the way back it came', async () => {
-    const navigation = { goBack: vi.fn() };
-    renderWithProviders(pageLayout({ children: <BrokenPage />, route: { key: 'Riddle-1', name: 'Riddle' }, options: {}, navigation }));
+    const navigation = { goBack: vi.fn(), setOptions: vi.fn() };
+    renderWithProviders(pageLayout({ children: <BrokenPage />, route: { name: 'Riddle' }, options: { presentation: 'card' }, navigation }));
     fireEvent.click(await screen.findByTestId('crash-back'));
     expect(navigation.goBack).toHaveBeenCalledTimes(1);
   });
 
   it('offers only another try on the home, which has nowhere to go back to', async () => {
-    renderWithProviders(pageLayout({ children: <BrokenPage />, route: { key: 'Tabs-1', name: 'Tabs' }, options: {}, navigation: { goBack: vi.fn() } }));
+    renderWithProviders(pageLayout({ children: <BrokenPage />, route: { name: 'Tabs' }, options: {}, navigation: { goBack: vi.fn(), setOptions: vi.fn() } }));
     expect(await screen.findByTestId('crash-retry')).toBeTruthy();
     expect(screen.queryByTestId('crash-back')).toBeNull();
   });

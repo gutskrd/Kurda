@@ -1,0 +1,26 @@
+# The same pages read from the right, in the dark: the way back stands on the right and a page slides in from the left.
+appId: app.hevalo.mobile
+---
+- openLink: hevalo://app/settings
+- tapOn: { text: Open, optional: true }
+- extendedWaitUntil: { visible: { id: settings-display }, timeout: 60000 }
+- tapOn: { id: settings-display }
+- tapOn: Language.*
+- tapOn: العربية
+- waitForAnimationToEnd: { timeout: 6000 }
+- takeScreenshot: 11-language
+- swipe: { start: "100%,50%", end: "40%,50%", duration: 2500 }
+- waitForAnimationToEnd: { timeout: 6000 }
+- takeScreenshot: 11-back
+- openLink: hevalo://app/shop
+- waitForAnimationToEnd: { timeout: 6000 }
+- takeScreenshot: 11-shop
+- openLink: hevalo://app/messages
+- extendedWaitUntil: { visible: { id: "conversation-.*" }, timeout: 60000 }
+- tapOn: { id: "conversation-.*", index: 0 }
+- waitForAnimationToEnd: { timeout: 6000 }
+- takeScreenshot: 11-chat
+- openLink: hevalo://learn
+- tapOn: { id: learn-bar-goal }
+- waitForAnimationToEnd: { timeout: 6000 }
+- takeScreenshot: 11-sheet

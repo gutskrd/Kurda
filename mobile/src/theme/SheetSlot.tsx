@@ -1,0 +1,43 @@
+import { createContext, useCallback, useContext, useMemo, useRef, useState, type ReactNode } from 'react';
+
+/** What a sheet hears from the slot it stands in: whether its page still wants it, and whom to tell once it has gone. */
+interface Slot {
+  wanted: boolean;
+  gone: () => void;
+}
+
+const FREE: Slot = { wanted: true, gone: () => undefined };
+const SlotContext = createContext<Slot>(FREE);
+const InSheetContext = createContext(false);
+
+export const useSlot = (): Slot => useContext(SlotContext);
+
+/** Whether this stands inside a sheet, so over it is the right place to open. */
+export const useInSheet = (): boolean => useContext(InSheetContext);
+
+/** A sheet's own content: a sheet inside it stands in no slot of the outer one's. */
+export function InSheet({ children }: { children: ReactNode }): React.JSX.Element {
+  return (
+    <InSheetContext value={true}>
+      <SlotContext value={FREE}>{children}</SlotContext>
+    </InSheetContext>
+  );
+}
+
+/**
+ * Round a sheet that its page mounts only while it wants one (`{open ? <GiftSheet … /> : null}`): taken away by the
+ * page, the sheet stays as it was until it has slid off, so it never blinks out from under the finger.
+ */
+export function SheetSlot({ children }: { children: ReactNode }): React.JSX.Element {
+  const wanted = Boolean(children);
+  const kept = useRef<ReactNode>(null);
+  if (wanted) kept.current = children;
+  const [, redraw] = useState(0);
+  const gone = useCallback(() => {
+    if (kept.current === null) return;
+    kept.current = null;
+    redraw((n) => n + 1);
+  }, []);
+  const slot = useMemo(() => ({ wanted, gone }), [wanted, gone]);
+  return <SlotContext value={slot}>{kept.current}</SlotContext>;
+}

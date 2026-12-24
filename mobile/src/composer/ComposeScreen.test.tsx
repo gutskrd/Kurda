@@ -26,6 +26,7 @@ vi.mock('expo-camera', async () => {
   };
 });
 vi.mock('expo-file-system/legacy', () => ({ documentDirectory: null }));
+import { Platform } from 'react-native';
 import { act, cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { DEFAULT_PAPER, PICTURE_CHECKS_PATH, STICKERS_MAX, STICKER_SIZE, paperColors, postDraftStorageKey, writingFace, type LetterDecor, type PaperSticker } from '@kurda/shared';
 import { renderWithProviders } from '../reports/testing/harness';
@@ -42,7 +43,7 @@ import { pressBack, resetHardwareBack } from '../navigation/testing/hardwareBack
 import type { HapticEvent } from '../feedback/hapticPacing';
 import { CheckoutContextProvider, type CheckoutApi } from '../checkout/CheckoutProvider';
 import { CLOSED } from '../checkout/checkout';
-import { backOut, navigation } from '../play/testing/navigation';
+import { backOut, navigation, swipeBack } from '../play/testing/navigation';
 import { watchDialogs } from '../testing/dialogs';
 
 patchReactNativeWeb({ reduceMotion: true });
@@ -770,6 +771,28 @@ describe('drafts', () => {
       expect(pressBack()).toBe(true);
     });
     expect(onExit).toHaveBeenCalledTimes(1);
+  });
+
+  it('is pulled away on an iPhone, asks if something is written, and stays put under the pen', async () => {
+    const { OS } = Platform;
+    Object.assign(Platform, { OS: 'ios' });
+    try {
+      testAuth.client = fakeClient({ [DRAFTS]: ok({ posts: [] }) });
+      renderWithProviders(<ComposeScreen onExit={vi.fn()} store={memoryStore()} />);
+      fireEvent.change(await screen.findByLabelText('Your post'), { target: { value: 'Silav' } });
+      expect(navigation.setOptions).toHaveBeenLastCalledWith({ gestureEnabled: true });
+
+      fireEvent.click(screen.getByRole('tab', { name: 'Draw' }));
+      expect(navigation.setOptions).toHaveBeenLastCalledWith({ gestureEnabled: false });
+      act(swipeBack);
+      expect(screen.queryByText('Keep this draft?')).toBeNull();
+
+      fireEvent.click(screen.getByRole('tab', { name: 'Write' }));
+      act(swipeBack);
+      expect(screen.getByText('Keep this draft?')).toBeTruthy();
+    } finally {
+      Object.assign(Platform, { OS });
+    }
   });
 
   it('closes at once when nothing was written', async () => {

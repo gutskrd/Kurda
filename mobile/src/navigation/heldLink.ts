@@ -1,6 +1,7 @@
 /**
  * A link opened before the signed-in screens exist (while signed out, or while an email code or birth month is still
- * asked for). It is kept here and opened once the app can reach it; only the latest is kept, and it opens once.
+ * asked for), or one that starts the app on a page over the tabs (tabsUp). It is kept here and opened once the app can
+ * reach it; only the latest is kept, and it opens once.
  */
 let held: string | null = null;
 
@@ -36,6 +37,27 @@ export function launchLinkKeeper(): (holding: LinkHolding) => boolean {
 export function holdLink(url: string | null | undefined, prefixes: readonly string[]): void {
   const path = url ? pathOf(url, prefixes) : null;
   if (path) held = path;
+}
+
+/**
+ * The link that started the app, for the navigation's start: a tab opens with the app, and a page is kept. Asked again
+ * by screens that start over, it answers null.
+ */
+export function launchLink(
+  read: () => Promise<string | null>,
+  prefixes: readonly string[],
+  opensPage: (path: string) => boolean,
+): () => Promise<string | null> {
+  let asked = false;
+  return async () => {
+    if (asked) return null;
+    asked = true;
+    const url = await read();
+    const path = url ? pathOf(url, prefixes) : null;
+    if (!path || !opensPage(path)) return url;
+    held = path;
+    return null;
+  };
 }
 
 /** The kept link's path, once: a second call answers null. */

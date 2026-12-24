@@ -13,10 +13,12 @@ import type { FeedItem } from '../feed/types';
 import { haptic } from '../feedback/haptics';
 import type { RootNavigation } from '../navigation/rootStack';
 import { HeaderMenu } from '../navigation/HeaderButton';
+import { ScreenHeader } from '../navigation/ScreenHeader';
 import { showActions, type SheetAction } from '../theme/actionSheet';
 import { Icon } from '../theme/Icon';
 import { spacing, typography } from '../theme/tokens';
 import { useTheme } from '../theme/ThemeProvider';
+import { SheetSlot } from '../theme/SheetSlot';
 import { useI18n } from '../i18n/I18nContext';
 import { hideDeleting, postDeleted, unhideDeleting } from './postDeleted';
 import { useDirection } from '../reports/direction';
@@ -234,7 +236,9 @@ export function usePostMenu(
     [open, onActivate],
   );
   if (!actions) return { actions: undefined, open: undefined, a11y: {}, sheet: null };
-  const sheet = choosing ? <ReplyRuleSheet visible value={choosing} onChange={setChoosing} onClose={() => void closeRule()} /> : null;
+  const sheet = (
+    <SheetSlot>{choosing ? <ReplyRuleSheet visible value={choosing} onChange={setChoosing} onClose={() => void closeRule()} /> : null}</SheetSlot>
+  );
   return {
     actions,
     open,
@@ -246,22 +250,20 @@ export function usePostMenu(
   };
 }
 
-/** "⋯" in the header of a post's page, opening its menu; a blocked author's page closes as a deleted one does. */
-export function PostMenuButton({
-  post,
-  onDeleted,
-  onReport,
-}: {
-  post: MenuPost;
-  onDeleted?: () => void;
-  onReport?: () => void;
-}): React.JSX.Element | null {
+/**
+ * The header of a post's page, with its "⋯"; a blocked author's page closes as a deleted one does. The sheet the menu
+ * opens stands beside the header, since the phone's own bar could not hold it.
+ */
+export function PostHeader({ post, title, onExit, onReport }: { post: MenuPost; title: string; onExit: () => void; onReport?: () => void }): React.JSX.Element {
   const { t } = useI18n();
-  const menu = usePostMenu(post, { onDeleted, onReport, onBlocked: onDeleted });
-  if (!menu.actions) return null;
+  const menu = usePostMenu(post, { onDeleted: onExit, onReport, onBlocked: onExit });
   return (
     <>
-      <HeaderMenu label={t('post.menu')} actions={menu.actions} cancel={t('common.cancel')} />
+      <ScreenHeader
+        title={title}
+        onBack={onExit}
+        right={menu.actions ? <HeaderMenu label={t('post.menu')} actions={menu.actions} cancel={t('common.cancel')} /> : undefined}
+      />
       {menu.sheet}
     </>
   );

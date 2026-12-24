@@ -90,8 +90,6 @@ export function UnfinishedSheet({
             label={t('stories.continueButton')}
             tone="primary"
             size="large"
-            // The game it goes back to grows out of this button, in its colour.
-            grows
             onPress={onContinue}
           />
           <ClayButton label={t('stories.reader.startAgain')} busy={starting} onPress={onStartAgain} />

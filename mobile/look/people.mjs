@@ -1,0 +1,78 @@
+/**
+ * Fills the practice server with made-up people for the iPhone walk: one learner who signs in on the phone, friends,
+ * a wall long enough to scroll and a chat. It only ever talks to a server on this machine.
+ */
+import pg from 'pg';
+
+const API = process.env.LOOK_API ?? 'http://localhost:3000';
+if (!/^http:\/\/(localhost|127\.0\.0\.1):\d+$/.test(API)) throw new Error('The practice people are only for a server on this machine.');
+
+const { LOOK_PASSWORD: PASSWORD, LOOK_DATABASE_URL: DATABASE } = process.env;
+if (!PASSWORD || !DATABASE) throw new Error('LOOK_PASSWORD and LOOK_DATABASE_URL must be set.');
+if (!/@(localhost|127\.0\.0\.1):\d+\//.test(DATABASE)) throw new Error('The practice people are only for a database on this machine.');
+
+const PEOPLE = [
+  { username: 'rojda.look', displayName: 'Rojda' },
+  { username: 'baran.look', displayName: 'Baran' },
+  { username: 'zelal.look', displayName: 'Zelal' },
+];
+
+async function call(method, path, { token, body, device = 'look-device-0001' } = {}) {
+  const res = await fetch(API + path, {
+    method,
+    headers: { 'x-device-id': device, ...(body ? { 'content-type': 'application/json' } : {}), ...(token ? { authorization: `Bearer ${token}` } : {}) },
+    body: body ? JSON.stringify(body) : undefined,
+  });
+  const text = await res.text();
+  if (!res.ok) throw new Error(`${method} ${path}: ${res.status} ${text.slice(0, 200)}`);
+  return text ? JSON.parse(text) : null;
+}
+
+async function signUp(person, i) {
+  const { tokens, user } = await call('POST', '/auth/register', {
+    device: `look-device-${i}`,
+    body: {
+      email: `${person.username}@example.com`,
+      username: person.username,
+      password: PASSWORD,
+      displayName: person.displayName,
+      acceptTerms: true,
+      birthYear: 1994,
+      birthMonth: 5,
+      timezone: 'Europe/Amsterdam',
+      locale: 'en',
+    },
+  });
+  return { token: tokens.accessToken, id: user.id };
+}
+
+const POSTS = [
+  ['Roj baş', 'Îro ez li ber çem rûniştim û min çay vexwar. Hewa xweş bû.'],
+  ['Pirtûkek nû', 'Min pirtûkek nû kirî. Her êvar ez du rûpelan dixwînim.'],
+  ['Baxçeyê min', 'Di baxçeyê min de gul vebûn. Mêşên hingiv jî hatin.'],
+  ['Nanê germ', 'Dayika min nan pat. Bêhna nanê germ li malê belav bû.'],
+];
+
+const people = [];
+for (const [i, person] of PEOPLE.entries()) people.push(await signUp(person, i));
+const [me, ...friends] = people;
+
+// No email reaches made-up people, and a day-old account may post only twice an hour.
+const database = new pg.Client({ connectionString: DATABASE });
+await database.connect();
+await database.query("UPDATE users SET email_verified_at = now(), created_at = now() - interval '200 days' WHERE username LIKE '%.look'");
+await database.end();
+
+for (const friend of friends) {
+  await call('POST', '/friends/requests', { token: friend.token, body: { userId: me.id } });
+  await call('POST', `/friends/requests/${friend.id}/accept`, { token: me.token, body: {} });
+}
+for (let i = 0; i < 12; i += 1) {
+  const [title, body] = POSTS[i % POSTS.length];
+  await call('POST', '/library/posts', { token: friends[i % friends.length].token, body: { type: 'story', title: `${title} ${i + 1}`, body, publish: true } });
+}
+for (let i = 0; i < 14; i += 1) {
+  const [from, to] = i % 2 ? [me, friends[0]] : [friends[0], me];
+  await call('POST', `/chat/${to.id}/messages`, { token: from.token, body: { body: POSTS[i % POSTS.length][1] } });
+}
+console.log(`Filled the practice server: ${people.length} people, 12 posts, 14 messages.`);

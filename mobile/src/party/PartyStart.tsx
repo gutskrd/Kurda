@@ -11,6 +11,7 @@ import { useTheme } from '../theme/ThemeProvider';
 import { radii, spacing, typography } from '../theme/tokens';
 import { usePartyOffer, type PartyGame } from './offer';
 import { Loading } from '../theme/Loading';
+import { SheetSlot } from '../theme/SheetSlot';
 
 /** A party game's levels, named as the solo games name them. */
 export const PARTY_LEVEL_KEY = {
@@ -89,7 +90,7 @@ export function PartyStart({
       </GlassCard>
       {/* A code opens somebody else's game, whichever game it is. */}
       <JoinCodeCard />
-      {inviting ? <InviteSheet target={{ kind: 'new', game }} onClose={() => setInviting(false)} /> : null}
+      <SheetSlot>{inviting ? <InviteSheet target={{ kind: 'new', game }} onClose={() => setInviting(false)} /> : null}</SheetSlot>
     </>
   );
 }

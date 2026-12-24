@@ -34,6 +34,7 @@ import { inkArt } from '../theme/inkArt';
 import { tileTone, type TileState } from '../theme/tileTones';
 import { useTheme } from '../theme/ThemeProvider';
 import { layout, radii, spacing, typography } from '../theme/tokens';
+import { SheetSlot } from '../theme/SheetSlot';
 import { Sheet, useAnnouncer } from '../stories/ui';
 import { joinByCode } from './api';
 import { Face } from './CodeTicket';
@@ -387,15 +388,17 @@ export function JoinCodeCard({
         </View>
         <Icon name="chevron-right" size={18} color={colors.textSecondary} style={dir.flip} />
       </PressableScale>
-      {open ? (
-        <JoinCodeSheet
-          code={linked}
-          onClose={() => {
-            setOpen(false);
-            setLinked(undefined);
-          }}
-        />
-      ) : null}
+      <SheetSlot>
+        {open ? (
+          <JoinCodeSheet
+            code={linked}
+            onClose={() => {
+              setOpen(false);
+              setLinked(undefined);
+            }}
+          />
+        ) : null}
+      </SheetSlot>
     </>
   );
 }

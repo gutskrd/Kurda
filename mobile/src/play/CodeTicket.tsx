@@ -27,6 +27,7 @@ import { GAME_NAME_KEY } from './labels';
 import { codePath, codeTone, shareMessage, spelledCode } from './joinCode';
 import { TicketTear } from './Ticket';
 import { IconSwap } from '../theme/IconSwap';
+import { SheetSlot } from '../theme/SheetSlot';
 
 /**
  * A lobby's join code as a ticket, the way in for anyone the host tells in person or elsewhere ("Invite friends"
@@ -324,7 +325,7 @@ export function LobbyShare({
       <CodeTicket game={game} code={code} note={note} storyTitle={storyTitle}>
         {canInvite ? <ClayButton label={t('stories.lobby.invite')} icon="user-plus" tone="primary" variant="outline" onPress={() => setInviting(true)} /> : null}
       </CodeTicket>
-      {inviting ? <InviteSheet target={{ kind: 'lobby', game, lobbyId, mode }} onClose={() => setInviting(false)} /> : null}
+      <SheetSlot>{inviting ? <InviteSheet target={{ kind: 'lobby', game, lobbyId, mode }} onClose={() => setInviting(false)} /> : null}</SheetSlot>
     </>
   );
 }

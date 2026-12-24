@@ -11,6 +11,7 @@ import { SpeakingCharacter, type CharacterReaction } from './SpeakingCharacter';
 import { StillHead } from './StillHead';
 import { usePeekMotion } from './usePeekMotion';
 import type { PlaybackClock } from './voice';
+import { shareOrigin, type Origin } from '../theme/turnPoint';
 
 /** The share of his coming through at which he is through enough to cheer. */
 const GLAD_AT = 0.55;
@@ -207,7 +208,7 @@ export function HevaloPeek({
 }
 
 /** A point given as shares of a box, as a transform origin. */
-const origin = ({ x, y }: { x: number; y: number }): string => `${(x * 100).toFixed(2)}% ${(y * 100).toFixed(2)}%`;
+const origin = ({ x, y }: { x: number; y: number }): Origin => shareOrigin(x, y);
 
 const styles = StyleSheet.create({
   flip: { transform: [{ scaleX: -1 }] },

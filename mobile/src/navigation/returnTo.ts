@@ -1,6 +1,7 @@
 import type { NavigationAction, ParamListBase, Router, StackNavigationState } from '@react-navigation/native';
 import type { AuthStackParamList } from './authStack';
 import type { RootStackParamList } from './rootStack';
+import { afterSheets } from './afterSheets';
 
 /**
  * A place is open once: opening it again from a screen above goes back to it instead of stacking a second copy. Places
@@ -78,12 +79,13 @@ export function renamed<Action extends NavigationAction>(action: Action, names: 
   return { ...action, payload: { ...action.payload, name: to.name, params: to.params } };
 }
 
-/** The stack's own router with `renamed` and `returningTo` in front of it, for a navigator's `UNSTABLE_router`. */
+/** The stack's own router with `renamed` and `returningTo` in front of it and `afterSheets` behind, for a navigator's `UNSTABLE_router`. */
 function placesRouter<ParamList extends ParamListBase>(places: ReadonlySet<string>, names: Readonly<Record<string, { name: string; params?: object }>> = {}) {
   return <Action extends NavigationAction>(
     original: Router<StackNavigationState<ParamList>, Action>,
   ): Partial<Router<StackNavigationState<ParamList>, Action>> => ({
-    getStateForAction: (state, action, options) => original.getStateForAction(state, returningTo(renamed(action, names), places), options),
+    getStateForAction: (state, action, options) =>
+      afterSheets(state, action, original.getStateForAction(state, returningTo(renamed(action, names), places), options)),
   });
 }
 

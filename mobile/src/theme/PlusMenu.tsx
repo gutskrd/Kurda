@@ -1,5 +1,5 @@
 import { useEffect, useEffectEvent, useRef, useState, type ReactNode } from 'react';
-import { Animated, Modal, StyleSheet, View, useWindowDimensions } from 'react-native';
+import { Animated, StyleSheet, View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { MIN_TOUCH_TARGET } from '../a11y/a11y';
 import { useReducedMotion } from '../a11y/useReducedMotion';
@@ -13,6 +13,7 @@ import { Pressable, ReachReset } from './Pressable';
 import { Text } from './Text';
 import { useTheme } from './ThemeProvider';
 import { radii, spacing, typography } from './tokens';
+import { Modal } from './Modal';
 
 /** One way on from the "+": its words, its picture, and what it does. */
 export interface PlusMenuItem {

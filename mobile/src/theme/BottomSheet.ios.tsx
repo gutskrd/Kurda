@@ -1,0 +1,206 @@
+import { useEffect, useEffectEvent, useRef, useState, type Ref } from 'react';
+import { ScrollView, StyleSheet, View, useWindowDimensions, type ScrollViewProps } from 'react-native';
+import { initialWindowMetrics, useSafeAreaInsets } from 'react-native-safe-area-context';
+import { ScreenStack, ScreenStackItem } from 'react-native-screens';
+import { useKeyboardHeight } from '../navigation/tabBarLayout';
+import { ReachReset } from './Pressable';
+import { SheetHeader, type BottomSheetProps } from './SheetHeader';
+import type { SheetDetent } from './sheetMotion';
+import { leftAtOnce, sheetOnScreen, startLeaving, whenClear } from './sheetLeaving';
+import { InSheet, useSlot } from './SheetSlot';
+import { useTheme } from './ThemeProvider';
+import { layout, spacing } from './tokens';
+
+export type { SheetDetent } from './sheetMotion';
+
+/** How far below the status bar the system stands its tallest sheet. */
+const TOP_GAP = 12;
+
+/** Room over the header for the system's grabber, which floats over the content. */
+const GRABBER_ROOM = spacing.lg;
+
+/** The system drops a sheet asked for while the screen under it is still on its way out. After this long without one, ask again. */
+const RISE_LIMIT_MS = 700;
+const ATTEMPTS = 5;
+
+/** A sheet that never says it is up is taken off after this long, and one that never says it has gone counts as gone. */
+const LEAVE_LIMIT_MS = 1200;
+
+/** Content that may outgrow its sheet. The system's sheet reads its scroll view by itself, so this is a plain one. */
+export function SheetScrollView(props: ScrollViewProps & { ref?: Ref<ScrollView> }): React.JSX.Element {
+  return <ScrollView {...props} />;
+}
+
+const FRACTION = { medium: 0.5, large: 1 } as const;
+const fractionOf = (detent: SheetDetent): number => (typeof detent === 'number' ? detent : FRACTION[detent]);
+
+/**
+ * Where a sheet is: `away`; `here`, on the stack; or `leaving`, told to go. `rise` says how far the system has got with
+ * showing it: a sheet taken off the stack halfway up would go without its slide, so one told to go waits to be `up`.
+ */
+type Stage = 'away' | 'here' | 'leaving';
+type Rise = 'none' | 'rising' | 'shown' | 'up';
+
+/**
+ * The app's sheet on an iPhone: the system's own, so its rise, its rubber band, the way it follows a finger and hands a
+ * drag to the content inside are the phone's. It takes what the drawn sheet takes (BottomSheet.tsx, for Android and the
+ * web build), so screens use one or the other without knowing.
+ *
+ * It is shown by a stack of its own, of no size: an empty page, and the sheet on top while it is wanted. Taking the
+ * sheet off slides it away; `onClose` is called once it has gone.
+ */
+export function BottomSheet(props: BottomSheetProps): React.JSX.Element | null {
+  const { onClose, dismissible = true } = props;
+  const slot = useSlot();
+  const visible = props.visible && slot.wanted;
+  const { colors } = useTheme();
+  const window = useWindowDimensions();
+  const pageInsets = useSafeAreaInsets();
+  // The phone's own edges: inside a tab the page's reach over the tab bar, which a sheet covers.
+  const insets = initialWindowMetrics?.insets ?? pageInsets;
+  const keyboard = useKeyboardHeight();
+
+  const [stage, setStage] = useState<Stage>('away');
+  const [rise, setRise] = useState<Rise>('none');
+  const [attempt, setAttempt] = useState(0);
+  const [detent, setDetent] = useState(0);
+  const leftTurn = useRef<(() => void) | null>(null);
+  const standing = useRef(false);
+
+  // What it held while it was wanted, so a caller clearing its choice does not empty the sheet as it slides away.
+  const kept = useRef(props);
+  if (visible) kept.current = props;
+  const { detents, children, contentStyle, testID, ...header } = kept.current;
+
+  const gone = (): void => {
+    setStage('away');
+    setRise('none');
+    leftTurn.current?.();
+    leftTurn.current = null;
+    if (visible) onClose();
+  };
+
+  /** Gone from here, though the system may still be busy with it. */
+  const goneUnheard = (): void => {
+    leftAtOnce();
+    gone();
+  };
+
+  const leave = (): void => {
+    if (stage !== 'here') return;
+    if (rise === 'none') return goneUnheard();
+    leftTurn.current = startLeaving();
+    setStage('leaving');
+  };
+
+  const closedByCaller = useEffectEvent(leave);
+  useEffect(() => {
+    if (!visible) return closedByCaller();
+    return whenClear(() => {
+      setStage('here');
+      setRise('none');
+      setDetent(0);
+      setAttempt(1);
+    });
+  }, [visible]);
+
+  useEffect(() => {
+    if (stage !== 'here' || rise !== 'none' || attempt >= ATTEMPTS) return;
+    const timer = setTimeout(() => setAttempt((n) => n + 1), RISE_LIMIT_MS);
+    return () => clearTimeout(timer);
+  }, [stage, rise, attempt]);
+
+  const off = stage === 'leaving' && rise === 'up';
+  const waitedLongEnough = useEffectEvent(() => (off ? goneUnheard() : setRise('up')));
+  useEffect(() => {
+    if (stage !== 'leaving') return;
+    const timer = setTimeout(() => waitedLongEnough(), LEAVE_LIMIT_MS);
+    return () => clearTimeout(timer);
+  }, [stage, off]);
+
+  const closedByPage = useEffectEvent(() => {
+    if (dismissible) leave();
+  });
+  const away = stage === 'away';
+  useEffect(() => {
+    standing.current = !away;
+    return away ? undefined : sheetOnScreen(() => closedByPage());
+  }, [away]);
+  useEffect(
+    () => () => {
+      if (standing.current) leftAtOnce();
+      leftTurn.current?.();
+    },
+    [],
+  );
+  useEffect(() => {
+    if (away && !slot.wanted) slot.gone();
+  }, [away, slot]);
+
+  if (away) return null;
+
+  const tallest = window.height - insets.top - TOP_GAP;
+  const bottom = Math.max(insets.bottom, spacing.md);
+  const fractions = detents?.map(fractionOf);
+  // A height counts from the home indicator up, as the system counts it.
+  const heights = fractions?.map((f) => Math.round((tallest - insets.bottom) * f + insets.bottom));
+  const height = heights?.[heights.length - 1];
+  const below = height === undefined ? 0 : height - (heights?.[detent] ?? height);
+  const size =
+    height !== undefined
+      ? { height, paddingBottom: Math.max(below + bottom, keyboard + spacing.sm) }
+      : // It fits its content, and the system adds the home indicator's room below.
+        { maxHeight: tallest - Math.max(insets.bottom, keyboard), paddingBottom: insets.bottom > 0 ? spacing.sm : spacing.md };
+
+  return (
+    <ScreenStack
+      key={attempt}
+      style={styles.stack}
+      onFinishTransitioning={() => {
+        // The sheet's own word and this one can come in one breath, before a redraw, so the newest is asked.
+        if (off) gone();
+        else setRise((r) => (r === 'shown' ? 'up' : r));
+      }}
+    >
+      <ScreenStackItem screenId="page" activityState={2} headerConfig={HIDDEN} style={styles.stack} />
+      {off ? null : (
+        <ScreenStackItem
+          screenId="sheet"
+          activityState={2}
+          stackPresentation="formSheet"
+          headerConfig={HIDDEN}
+          sheetAllowedDetents={fractions ?? 'fitToContents'}
+          sheetGrabberVisible
+          gestureEnabled={dismissible}
+          onSheetDetentChanged={(e) => setDetent(e.nativeEvent.index)}
+          onWillAppear={() => setRise((r) => (r === 'none' ? 'rising' : r))}
+          onAppear={() => setRise((r) => (r === 'up' ? r : 'shown'))}
+          onDismissed={gone}
+          style={[styles.sheet, { width: window.width, height: window.height }]}
+          contentStyle={{ backgroundColor: colors.panel }}
+        >
+          {/* The sheet is not beside its opener's controls, so their reach group caps nothing here. */}
+          <ReachReset>
+            <View testID={testID} style={[styles.body, size]}>
+              <SheetHeader {...header} dismissible={dismissible} onDismiss={() => dismissible && leave()} />
+              <View style={[styles.content, height !== undefined && styles.fill, contentStyle]}>
+                <InSheet>{children}</InSheet>
+              </View>
+            </View>
+          </ReachReset>
+        </ScreenStackItem>
+      )}
+    </ScreenStack>
+  );
+}
+
+const HIDDEN = { hidden: true } as const;
+
+const styles = StyleSheet.create({
+  stack: { position: 'absolute', top: 0, left: 0, width: 0, height: 0 },
+  sheet: { position: 'absolute', top: 0, left: 0 },
+  body: { paddingTop: GRABBER_ROOM },
+  // Shrinks under the cap, so a scroll view inside scrolls instead of being cut off.
+  content: { flexShrink: 1, paddingHorizontal: layout.gutter, gap: spacing.sm },
+  fill: { flexGrow: 1 },
+});

@@ -1,0 +1,60 @@
+# Every page with a title bar, one picture each.
+appId: app.hevalo.mobile
+---
+- openLink: hevalo://app/friends
+- waitForAnimationToEnd: { timeout: 6000 }
+- takeScreenshot: 07-friends
+- openLink: hevalo://app/shop
+- waitForAnimationToEnd: { timeout: 6000 }
+- takeScreenshot: 07-shop
+- openLink: hevalo://app/garden
+- waitForAnimationToEnd: { timeout: 6000 }
+- takeScreenshot: 07-garden
+- openLink: hevalo://app/saved
+- waitForAnimationToEnd: { timeout: 6000 }
+- takeScreenshot: 07-saved
+- openLink: hevalo://app/badges
+- waitForAnimationToEnd: { timeout: 6000 }
+- takeScreenshot: 07-badges
+- openLink: hevalo://app/rankings
+- waitForAnimationToEnd: { timeout: 6000 }
+- takeScreenshot: 07-rankings
+- openLink: hevalo://app/rankings/league
+- waitForAnimationToEnd: { timeout: 6000 }
+- takeScreenshot: 07-rankings-league
+- openLink: hevalo://app/learn/practice
+- waitForAnimationToEnd: { timeout: 6000 }
+- takeScreenshot: 07-learn-practice
+- openLink: hevalo://app/learn/words
+- waitForAnimationToEnd: { timeout: 6000 }
+- takeScreenshot: 07-learn-words
+- openLink: hevalo://app/learn/riddles
+- waitForAnimationToEnd: { timeout: 6000 }
+- takeScreenshot: 07-learn-riddles
+- openLink: hevalo://app/learn/proverbs
+- waitForAnimationToEnd: { timeout: 6000 }
+- takeScreenshot: 07-learn-proverbs
+- openLink: hevalo://app/alphabet
+- waitForAnimationToEnd: { timeout: 6000 }
+- takeScreenshot: 07-alphabet
+- openLink: hevalo://app/letters
+- waitForAnimationToEnd: { timeout: 6000 }
+- takeScreenshot: 07-letters
+- openLink: hevalo://app/games/peyvok
+- waitForAnimationToEnd: { timeout: 6000 }
+- takeScreenshot: 07-games-peyvok
+- openLink: hevalo://app/games/detective
+- waitForAnimationToEnd: { timeout: 6000 }
+- takeScreenshot: 07-games-detective
+- openLink: hevalo://app/games/quiz
+- waitForAnimationToEnd: { timeout: 6000 }
+- takeScreenshot: 07-games-quiz
+- openLink: hevalo://app/together
+- waitForAnimationToEnd: { timeout: 6000 }
+- takeScreenshot: 07-together
+- openLink: hevalo://app/search
+- waitForAnimationToEnd: { timeout: 6000 }
+- takeScreenshot: 07-search
+- openLink: hevalo://app/plus
+- waitForAnimationToEnd: { timeout: 6000 }
+- takeScreenshot: 07-plus

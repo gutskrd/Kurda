@@ -1,0 +1,36 @@
+# The light look, which Hevalo takes from the phone once its Appearance is Automatic: the bars, a list, a painted page, a chat and a sheet; then back to the dark one.
+appId: app.hevalo.mobile
+---
+- openLink: hevalo://app/settings
+- tapOn: { text: Open, optional: true }
+- tapOn: { id: quick-appearance }
+- waitForAnimationToEnd: { timeout: 6000 }
+- takeScreenshot: 12-settings
+- openLink: hevalo://home
+- waitForAnimationToEnd: { timeout: 6000 }
+- takeScreenshot: 12-home
+- openLink: hevalo://app/shop
+- waitForAnimationToEnd: { timeout: 6000 }
+- takeScreenshot: 12-shop
+- openLink: hevalo://app/garden
+- waitForAnimationToEnd: { timeout: 6000 }
+- takeScreenshot: 12-garden
+- openLink: hevalo://app/plus
+- waitForAnimationToEnd: { timeout: 6000 }
+- takeScreenshot: 12-plus
+- tapOn: Close
+- openLink: hevalo://app/messages
+- extendedWaitUntil: { visible: { id: "conversation-.*" }, timeout: 60000 }
+- takeScreenshot: 12-messages
+- tapOn: { id: "conversation-.*", index: 0 }
+- waitForAnimationToEnd: { timeout: 6000 }
+- takeScreenshot: 12-chat
+- openLink: hevalo://learn
+- tapOn: { id: learn-bar-goal }
+- waitForAnimationToEnd: { timeout: 6000 }
+- takeScreenshot: 12-sheet
+- tapOn: Close
+- openLink: hevalo://app/settings
+- tapOn: { id: quick-appearance }
+- waitForAnimationToEnd: { timeout: 6000 }
+- tapOn: { id: quick-appearance }

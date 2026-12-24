@@ -6,6 +6,7 @@ import { useAuth } from '../auth/AuthContext';
 import { useUnread } from '../messages/unread';
 import { announceArrival, arrivalsShown, toastsInApp } from '../notifications/arrivals';
 import type { RootNavigation } from '../navigation/rootStack';
+import { whenTabsUp } from '../navigation/tabsUp';
 import { pushSupported } from './device';
 import { isConversationOnScreen, isShownInAppAnyway, openPushTarget, pushTarget, type RouteLike } from './routing';
 
@@ -75,7 +76,7 @@ export function PushHost(): null {
     // The tap that started the app, from cold.
     try {
       const launching = Notifications.getLastNotificationResponse();
-      if (launching) follow(launching);
+      if (launching) whenTabsUp(() => follow(launching));
     } catch {
       // Not available: the listener below still hears taps from here on.
     }

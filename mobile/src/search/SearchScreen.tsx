@@ -319,7 +319,7 @@ export function SearchScreen({ onExit }: { onExit: () => void }): React.JSX.Elem
   return (
     <GradientBackground>
       <View style={[styles.controls, { paddingTop: insets.top + spacing.xs }]}>
-        {/* Back, and the field in the magnifier's place: the page grows out of the tapped magnifier (theme/origin), with the keyboard up at once. */}
+        {/* Back, and the field in the magnifier's place, with the keyboard up at once. */}
         <View style={[styles.bar, { flexDirection: dir.row }]}>
           <BackButton onPress={onExit} />
           <View style={styles.fieldWrap}>

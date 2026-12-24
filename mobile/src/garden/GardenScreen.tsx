@@ -52,6 +52,7 @@ import { Text } from '../theme/Text';
 import { useTheme } from '../theme/ThemeProvider';
 import { layout, radii, spacing, typography } from '../theme/tokens';
 import { usePageWidth } from '../theme/pageWidth';
+import { SheetSlot } from '../theme/SheetSlot';
 import { useGarden, type GardenAction, type GardenResult } from './api';
 import { NOTHING_STAGED, batchesOf, changeOf, costOf, squareKey, stageSquare, stagedFloor, type FloorTool, type Staged } from './floor';
 import { GardenCameBy } from './GardenCameBy';
@@ -985,149 +986,163 @@ export function GardenScreen({ onExit, seeds = false }: { onExit: () => void; se
         }
       </AsyncBoundary>
 
-      {thing && !moving && !paths && garden ? (
-        <Sheet
-          title={kindNamed(t, thing.kind).name}
-          onClose={() => {
-            setSelected(null);
-            setSaid(null);
-          }}
-        >
-          <ThingDetail
-            key={thing.id}
-            thing={thing}
-            water={garden.water}
-            gems={garden.gewher}
-            busy={busy}
-            number={number}
-            bursts={picked.get(thing.id) ?? null}
-            revealed={revealed.id === thing.id ? revealed.n : 0}
-            said={said?.id === thing.id ? said.text : null}
-            failed={failed}
-            left={left}
-            onFetch={(pay) => void fetchWell(pay)}
-            onWater={() => void pour(thing.id)}
-            onPick={() => void pick(thing.id)}
-            onMove={
-              opened('move')
-                ? () => {
-                    setMoving(thing.id);
-                    setSelected(null);
-                  }
-                : undefined
-            }
-            onShed={opened('shed') ? () => void toShed(thing) : undefined}
-            onRaise={() => void raise(thing)}
-          />
-        </Sheet>
-      ) : null}
-
-      {shed ? (
-        <Sheet title={t('garden.shed.title')} onClose={() => setShed(false)}>
-          <Keeper who="xezo">
-            <Text style={[styles.line, dir.text, { color: colors.textSecondary }]} testID="garden-shed-says">
-              {stored.length === 0 ? t('garden.shed.empty') : roomless ? noRoom : t('garden.shed.sub')}
-            </Text>
-          </Keeper>
-          {stored.map((x) => (
-            <View key={x.id} style={[styles.shedRow, { flexDirection: dir.row, backgroundColor: colors.surface }]} testID={`garden-shed-${x.id}`}>
-              <Image source={pictureOf(cardPictureOf(x.kind, x.stage, x.ready, x.level))} style={styles.shedPicture} resizeMode="contain" accessibilityIgnoresInvertColors />
-              <Text style={[styles.line, styles.grow, dir.text, { color: colors.textPrimary }]}>{kindLabel(t, x.kind)}</Text>
-              <ClayButton
-                label={t('garden.place')}
-                size="compact"
-                variant="outline"
-                disabled={roomless}
-                whyDisabled={roomless ? noRoom : null}
-                onPress={() => {
-                  setShed(false);
-                  setMoving(x.id);
-                }}
-              />
-            </View>
-          ))}
-        </Sheet>
-      ) : null}
-
-      {shop && garden ? (
-        <SeedShopSheet
-          garden={garden}
-          busy={busy}
-          number={number}
-          failed={failed}
-          onBuy={(kind, pay) => void buy(kind, pay)}
-          onGems={setGems}
-          onClose={() => setShop(false)}
-        />
-      ) : null}
-
-      {newroz && garden?.festival ? (
-        <Sheet title={t('garden.newroz.title')} onClose={() => setNewroz(false)}>
-          <GardenNewroz
-            garden={garden}
-            festival={garden.festival}
-            number={number}
-            onStall={() => {
-              haptic('select');
-              setNewroz(false);
-              setShop(true);
+      <SheetSlot>
+        {thing && !moving && !paths && garden ? (
+          <Sheet
+            title={kindNamed(t, thing.kind).name}
+            onClose={() => {
+              setSelected(null);
+              setSaid(null);
             }}
-          />
-        </Sheet>
-      ) : null}
-
-      {orchard && garden && goals ? (
-        <Sheet title={t('garden.orchard.title')} onClose={() => setOrchard(false)}>
-          <View style={styles.orchard} testID="garden-orchard">
-            <Keeper who="hevalo">
-              {!woke ? <Text style={[styles.line, dir.text, { color: colors.textSecondary }]}>{t('garden.woke')}</Text> : null}
-              {woke || !leads ? (
-                <Text style={[styles.line, dir.text, { color: colors.textSecondary }]} testID="garden-hevalo-says">
-                  {step === 'fetch' ? t('garden.step.fetch', { count: number(well?.drops ?? 0) }) : t(stepKey(step, !opened('pourAll')))}
-                </Text>
-              ) : null}
-            </Keeper>
-            <GoalsCard
-              goals={goals}
+          >
+            <ThingDetail
+              key={thing.id}
+              thing={thing}
+              water={garden.water}
+              gems={garden.gewher}
+              busy={busy}
               number={number}
-              onLearn={() => {
-                setOrchard(false);
-                learn();
-              }}
-              onAlbum={
-                visiting
+              bursts={picked.get(thing.id) ?? null}
+              revealed={revealed.id === thing.id ? revealed.n : 0}
+              said={said?.id === thing.id ? said.text : null}
+              failed={failed}
+              left={left}
+              onFetch={(pay) => void fetchWell(pay)}
+              onWater={() => void pour(thing.id)}
+              onPick={() => void pick(thing.id)}
+              onMove={
+                opened('move')
                   ? () => {
-                      setOrchard(false);
-                      setAlbum(true);
+                      setMoving(thing.id);
+                      setSelected(null);
                     }
                   : undefined
               }
+              onShed={opened('shed') ? () => void toShed(thing) : undefined}
+              onRaise={() => void raise(thing)}
             />
-          </View>
-        </Sheet>
-      ) : null}
+          </Sheet>
+        ) : null}
+      </SheetSlot>
 
-      {looks && garden ? (
-        <Sheet title={t('garden.looks.title')} onClose={() => setLooks(false)}>
-          <GardenLooks
+      <SheetSlot>
+        {shed ? (
+          <Sheet title={t('garden.shed.title')} onClose={() => setShed(false)}>
+            <Keeper who="xezo">
+              <Text style={[styles.line, dir.text, { color: colors.textSecondary }]} testID="garden-shed-says">
+                {stored.length === 0 ? t('garden.shed.empty') : roomless ? noRoom : t('garden.shed.sub')}
+              </Text>
+            </Keeper>
+            {stored.map((x) => (
+              <View key={x.id} style={[styles.shedRow, { flexDirection: dir.row, backgroundColor: colors.surface }]} testID={`garden-shed-${x.id}`}>
+                <Image source={pictureOf(cardPictureOf(x.kind, x.stage, x.ready, x.level))} style={styles.shedPicture} resizeMode="contain" accessibilityIgnoresInvertColors />
+                <Text style={[styles.line, styles.grow, dir.text, { color: colors.textPrimary }]}>{kindLabel(t, x.kind)}</Text>
+                <ClayButton
+                  label={t('garden.place')}
+                  size="compact"
+                  variant="outline"
+                  disabled={roomless}
+                  whyDisabled={roomless ? noRoom : null}
+                  onPress={() => {
+                    setShed(false);
+                    setMoving(x.id);
+                  }}
+                />
+              </View>
+            ))}
+          </Sheet>
+        ) : null}
+      </SheetSlot>
+
+      <SheetSlot>
+        {shop && garden ? (
+          <SeedShopSheet
             garden={garden}
-            things={standing}
-            tiles={garden.tiles}
-            width={full - layout.gutter * 2}
             busy={busy}
-            failed={failed}
             number={number}
-            onUse={(key) => void wearLook(key)}
-            onBuy={(key, pay) => void buyLook(key, pay)}
+            failed={failed}
+            onBuy={(kind, pay) => void buy(kind, pay)}
+            onGems={setGems}
+            onClose={() => setShop(false)}
           />
-        </Sheet>
-      ) : null}
+        ) : null}
+      </SheetSlot>
 
-      {album && garden ? (
-        <Sheet title={t('garden.album')} onClose={() => setAlbum(false)}>
-          <VisitorAlbum beauty={beauty} number={number} />
-        </Sheet>
-      ) : null}
+      <SheetSlot>
+        {newroz && garden?.festival ? (
+          <Sheet title={t('garden.newroz.title')} onClose={() => setNewroz(false)}>
+            <GardenNewroz
+              garden={garden}
+              festival={garden.festival}
+              number={number}
+              onStall={() => {
+                haptic('select');
+                setNewroz(false);
+                setShop(true);
+              }}
+            />
+          </Sheet>
+        ) : null}
+      </SheetSlot>
+
+      <SheetSlot>
+        {orchard && garden && goals ? (
+          <Sheet title={t('garden.orchard.title')} onClose={() => setOrchard(false)}>
+            <View style={styles.orchard} testID="garden-orchard">
+              <Keeper who="hevalo">
+                {!woke ? <Text style={[styles.line, dir.text, { color: colors.textSecondary }]}>{t('garden.woke')}</Text> : null}
+                {woke || !leads ? (
+                  <Text style={[styles.line, dir.text, { color: colors.textSecondary }]} testID="garden-hevalo-says">
+                    {step === 'fetch' ? t('garden.step.fetch', { count: number(well?.drops ?? 0) }) : t(stepKey(step, !opened('pourAll')))}
+                  </Text>
+                ) : null}
+              </Keeper>
+              <GoalsCard
+                goals={goals}
+                number={number}
+                onLearn={() => {
+                  setOrchard(false);
+                  learn();
+                }}
+                onAlbum={
+                  visiting
+                    ? () => {
+                        setOrchard(false);
+                        setAlbum(true);
+                      }
+                    : undefined
+                }
+              />
+            </View>
+          </Sheet>
+        ) : null}
+      </SheetSlot>
+
+      <SheetSlot>
+        {looks && garden ? (
+          <Sheet title={t('garden.looks.title')} onClose={() => setLooks(false)}>
+            <GardenLooks
+              garden={garden}
+              things={standing}
+              tiles={garden.tiles}
+              width={full - layout.gutter * 2}
+              busy={busy}
+              failed={failed}
+              number={number}
+              onUse={(key) => void wearLook(key)}
+              onBuy={(key, pay) => void buyLook(key, pay)}
+            />
+          </Sheet>
+        ) : null}
+      </SheetSlot>
+
+      <SheetSlot>
+        {album && garden ? (
+          <Sheet title={t('garden.album')} onClose={() => setAlbum(false)}>
+            <VisitorAlbum beauty={beauty} number={number} />
+          </Sheet>
+        ) : null}
+      </SheetSlot>
     </GradientBackground>
   );
 }

@@ -65,6 +65,7 @@ import { ProfilePreview, canTryOn, lookOf, type PreviewLook } from './ProfilePre
 import { TagPill } from '../profile/TagPill';
 import type { TranslationKey } from '../i18n/translations';
 import { useNarrowPage } from '../theme/pageWidth';
+import { SheetSlot } from '../theme/SheetSlot';
 import { ZerPacks } from '../checkout/ZerPacks';
 import { PlusRow } from '../checkout/PlusRow';
 import { NotEnoughZer } from '../checkout/NotEnoughZer';
@@ -664,18 +665,20 @@ export function ShopScreen({ onExit, onEarnMore, getZer = false }: { onExit: () 
 
         {unwrapped ? <BundleMoment bundle={unwrapped} onWear={() => wearSet(unwrapped)} onClose={() => setUnwrapped(null)} /> : null}
 
-        {gifting ? (
-          <GiftSheet
-            item={{ sku: gifting.sku, name: gifting.name, price: gifting.price, currency: ZER }}
-            onClose={() => setGifting(null)}
-            onSent={(balance, to) => {
-              const item = gifting;
-              setGifting(null);
-              setBalances((b) => ({ ...b, zer: balance }));
-              setSentGift({ item, to, flying: true });
-            }}
-          />
-        ) : null}
+        <SheetSlot>
+          {gifting ? (
+            <GiftSheet
+              item={{ sku: gifting.sku, name: gifting.name, price: gifting.price, currency: ZER }}
+              onClose={() => setGifting(null)}
+              onSent={(balance, to) => {
+                const item = gifting;
+                setGifting(null);
+                setBalances((b) => ({ ...b, zer: balance }));
+                setSentGift({ item, to, flying: true });
+              }}
+            />
+          ) : null}
+        </SheetSlot>
 
         {sentGift?.flying ? (
           <GiftSendAnimation

@@ -21,6 +21,7 @@ import { haptic } from '../feedback/haptics';
 import { Icon } from '../theme/Icon';
 import { radii } from '../theme/tokens';
 import { STOP_FACE } from './PathWorld';
+import { shareOrigin } from '../theme/turnPoint';
 
 /**
  * A finished stop's round wax seal (shared `pathWaxSvg`) in its tile's place, an apple pressed in it for each full round, as
@@ -287,7 +288,7 @@ export function stampTrack(t: Animated.Value, keys: readonly (readonly [number, 
 const SAMPLES = 40;
 
 /** Where the drop lands and splashes and the poured disc spreads from: the seal's middle (shared PATH_SEAL), on the tile's canvas. */
-const POUR_ORIGIN = `${(PATH_SEAL.cx / PATH_STOP_ART.box) * 100}% ${(PATH_SEAL.cy / PATH_STOP_ART.box) * 100}%`;
+const POUR_ORIGIN = shareOrigin(PATH_SEAL.cx / PATH_STOP_ART.box, PATH_SEAL.cy / PATH_STOP_ART.box);
 const BLOB_ORIGIN = POUR_ORIGIN;
 /** A lean in degrees, as a rotation. */
 const DEGREES = { inputRange: [-360, 360], outputRange: ['-360deg', '360deg'] };

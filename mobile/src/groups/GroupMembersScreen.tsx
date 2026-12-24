@@ -43,6 +43,7 @@ import {
 } from './api';
 import { Loading } from '../theme/Loading';
 import { heldDim } from '../theme/MotionParts';
+import { SheetSlot } from '../theme/SheetSlot';
 import { PendingPhoto } from '../pictures/PictureReview';
 import { pendingOf } from '../pictures/review';
 
@@ -299,9 +300,11 @@ export function GroupMembersScreen({
             {busy === 'leave' || busy === 'delete' ? <Loading style={styles.working} /> : null}
           </ScrollView>
         )}
-        {reporting ? (
-          <ReportSheet visible target={{ type: 'group', groupId }} name={groupName} onClose={() => setReporting(false)} onLeftGroup={onLeft} />
-        ) : null}
+        <SheetSlot>
+          {reporting ? (
+            <ReportSheet visible target={{ type: 'group', groupId }} name={groupName} onClose={() => setReporting(false)} onLeftGroup={onLeft} />
+          ) : null}
+        </SheetSlot>
         {moderator && detail ? (
           <AddFriendsSheet
             visible={adding}

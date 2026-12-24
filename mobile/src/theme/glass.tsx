@@ -17,7 +17,6 @@ import { LensGlass } from './LiquidGlass';
 import { pressedDim } from './motion';
 import { DrawnCheck, heldRow, heldDim } from './MotionParts';
 import { EmptyState } from './EmptyState';
-import { usePressOrigin } from './origin';
 import { WhyBubble } from './WhyBubble';
 
 /** A screen's full-bleed gradient background. */
@@ -146,7 +145,6 @@ export function ClayButton({
   whyDisabled,
   whyPlace,
   onWhy,
-  grows = false,
   accessibilityLabel,
   style,
   testID,
@@ -187,8 +185,6 @@ export function ClayButton({
   whyPlace?: 'above' | 'below';
   /** A press reached it while it cannot be pressed: point at what is missing. */
   onWhy?: () => void;
-  /** It opens a page of its own, which grows out of the button in its colour (theme/origin.tsx). */
-  grows?: boolean;
   style?: StyleProp<ViewStyle>;
   /** For scripted walks of a screen, where the label changes with the language. */
   testID?: string;
@@ -217,14 +213,12 @@ export function ClayButton({
   const faded = disabled && !waiting;
   const press = usePressSink(CLAY_LIP, !off && !done);
   const reduce = useReducedMotion();
-  const origin = usePressOrigin();
   const [asked, setAsked] = useState(0);
   // The icon leads on the reading side, and the badge closes on the far one.
   const dir = useDirection();
   const radius = size === 'large' ? radii.lg : size === 'compact' ? radii.pill : radii.md + 2;
   return (
     <Pressable
-      ref={grows ? origin.ref : undefined}
       onPress={() => {
         if (waiting) return;
         if (explains) {
@@ -234,10 +228,7 @@ export function ClayButton({
         }
         onPress();
       }}
-      onPressIn={() => {
-        if (grows && !off) origin.note({ tint: fill });
-        press.onPressIn();
-      }}
+      onPressIn={press.onPressIn}
       onPressOut={press.onPressOut}
       disabled={off && !explains}
       accessibilityRole="button"

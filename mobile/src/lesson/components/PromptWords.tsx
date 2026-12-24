@@ -1,5 +1,5 @@
 import { useMemo, useRef, useState, type ReactNode } from 'react';
-import { Modal, StyleSheet, View, useWindowDimensions, type StyleProp, type TextStyle } from 'react-native';
+import { StyleSheet, View, useWindowDimensions, type StyleProp, type TextStyle } from 'react-native';
 import { Text } from '../../theme/Text';
 import { Pressable, ReachReset } from '../../theme/Pressable';
 import Svg, { Line } from 'react-native-svg';
@@ -9,6 +9,7 @@ import { useI18n } from '../../i18n/I18nContext';
 import { MenuIn, heldDim } from '../../theme/MotionParts';
 import { useTheme } from '../../theme/ThemeProvider';
 import { layout, radii, spacing, typography } from '../../theme/tokens';
+import { Modal } from '../../theme/Modal';
 import { useValley } from '../ValleyScope';
 import { CARD } from '../valley';
 import { aroundGap, explained, glossTokens, isWord, type GlossToken } from '../asks';

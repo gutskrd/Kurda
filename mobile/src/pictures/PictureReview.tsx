@@ -12,6 +12,7 @@ import { Icon } from '../theme/Icon';
 import { PressableScale } from '../theme/MotionParts';
 import { useTheme } from '../theme/ThemeProvider';
 import { layout, radii, spacing, typography } from '../theme/tokens';
+import { SheetSlot } from '../theme/SheetSlot';
 import { MIN_TOUCH_TARGET } from '../a11y/a11y';
 import { REFUSAL_KEY, askForReview, askOutcome } from './review';
 
@@ -80,16 +81,18 @@ export function PictureRefusal({
           ) : null}
         </View>
       ) : null}
-      {asking && rejection.reviewId ? (
-        <AskPersonSheet
-          reviewId={rejection.reviewId}
-          onClose={() => setAsking(false)}
-          onDone={(text) => {
-            setAsking(false);
-            setAnswered(text);
-          }}
-        />
-      ) : null}
+      <SheetSlot>
+        {asking && rejection.reviewId ? (
+          <AskPersonSheet
+            reviewId={rejection.reviewId}
+            onClose={() => setAsking(false)}
+            onDone={(text) => {
+              setAsking(false);
+              setAnswered(text);
+            }}
+          />
+        ) : null}
+      </SheetSlot>
     </View>
   );
 }

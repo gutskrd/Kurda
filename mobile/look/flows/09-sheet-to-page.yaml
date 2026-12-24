@@ -1,0 +1,27 @@
+# A sheet whose button opens a full page: the sheet slides away, the page comes up, and the next full page still opens.
+appId: app.hevalo.mobile
+---
+- openLink: hevalo://home
+- tapOn: { text: Open, optional: true }
+- tapOn: Home
+- waitForAnimationToEnd: { timeout: 6000 }
+- tapOn: { text: Repost, index: 0 }
+- extendedWaitUntil: { visible: { id: repost-sheet }, timeout: 10000 }
+- takeScreenshot: 09-sheet
+- tapOn: Quote
+- extendedWaitUntil: { notVisible: { id: repost-sheet }, timeout: 10000 }
+- waitForAnimationToEnd: { timeout: 6000 }
+- takeScreenshot: 09-quote
+- tapOn: Cancel
+- waitForAnimationToEnd: { timeout: 6000 }
+- takeScreenshot: 09-closed
+- openLink: hevalo://app/plus
+- waitForAnimationToEnd: { timeout: 6000 }
+- takeScreenshot: 09-next-page
+- tapOn: Close
+- waitForAnimationToEnd: { timeout: 6000 }
+- tapOn: { text: Repost, index: 0 }
+- extendedWaitUntil: { visible: { id: repost-sheet }, timeout: 10000 }
+- tapOn: { text: Repost, index: 0 }
+- extendedWaitUntil: { notVisible: { id: repost-sheet }, timeout: 10000 }
+- takeScreenshot: 09-reposted

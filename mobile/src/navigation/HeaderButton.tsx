@@ -11,6 +11,7 @@ import { useTheme } from '../theme/ThemeProvider';
 import { radii } from '../theme/tokens';
 import { useDirection } from '../reports/direction';
 import { GlassFill, useGlassShape } from '../theme/LiquidGlass';
+import { InSystemBar } from './pageBar';
 
 /** The glyph in a header control: a little under the tab bar's, since it sits in a shape of its own. */
 const GLYPH = 22;
@@ -24,6 +25,9 @@ const PILL_BUTTON = 46;
 /** How far a pill button's centre sits from where a lone button's does, so the dot stays over the glyph. */
 const PILL_NUDGE = (PILL_BUTTON - MIN_TOUCH_TARGET) / 2;
 
+/** A lone button in the phone's own bar, which adds its own room at the sides: together a disc as wide as it is high. */
+export const BAR_BUTTON = MIN_TOUCH_TARGET - 8;
+
 /** Whether a header button is inside a pill of them: the pill is the shape then, and the button draws none of its own. */
 const InPill = createContext(false);
 
@@ -33,7 +37,8 @@ const InPill = createContext(false);
  *
  * `dot` marks something new without a number; `label` must say it too, since a screen reader cannot see the dot.
  *
- * It reaches a fingertip past its edge (`reach="open"`); in a pill, neighbours meet exactly at the pill's middle.
+ * It reaches a fingertip past its edge (`reach="open"`); in a pill, neighbours meet exactly at the pill's middle. In the
+ * phone's own bar (pageBar) the glass is the system's, and button and pill draw none.
  */
 export function HeaderButton({
   icon,
@@ -51,15 +56,16 @@ export function HeaderButton({
 }): React.JSX.Element {
   const { colors } = useTheme();
   const grouped = useContext(InPill);
-  // A page this opens grows out of the button, inside a pill too.
+  // A menu this opens stands beside the button, inside a pill too.
   const origin = usePressOrigin();
   const glass = useGlassShape('control');
+  const bare = useContext(InSystemBar);
   const marks = (
     <>
       <Icon name={icon} size={GLYPH} color={colors.textPrimary} />
       {dot ? (
         <View
-          style={[styles.dot, grouped && styles.dotInPill, { backgroundColor: colors.primary, borderColor: colors.barFill }]}
+          style={[styles.dot, grouped ? styles.dotInPill : bare && styles.dotInBar, { backgroundColor: colors.primary, borderColor: colors.barFill }]}
           pointerEvents="none"
           testID={testID ? `${testID}-dot` : undefined}
         />
@@ -90,9 +96,9 @@ export function HeaderButton({
       accessibilityLabel={label}
       testID={testID}
       reach="open"
-      style={[styles.button, ...glass]}
+      style={[styles.button, ...(bare ? [styles.inBar] : glass)]}
     >
-      <GlassFill interactive />
+      {bare ? null : <GlassFill interactive />}
       {marks}
     </PressableScale>
   );
@@ -131,10 +137,11 @@ export function HeaderMenu({
 export function ActionPill({ children }: { children: ReactNode }): React.JSX.Element {
   const dir = useDirection();
   const glass = useGlassShape('control');
+  const bare = useContext(InSystemBar);
   return (
     <InPill.Provider value>
-      <View style={[styles.pill, ...glass, { flexDirection: dir.row }]}>
-        <GlassFill />
+      <View style={[styles.pill, ...(bare ? [] : glass), { flexDirection: dir.row }]}>
+        {bare ? null : <GlassFill />}
         <ReachGroup gap={0}>{children}</ReachGroup>
       </View>
     </InPill.Provider>
@@ -151,8 +158,10 @@ const styles = StyleSheet.create({
   },
   // The room at each end is in the wider buttons, where a tap on it counts.
   inPill: { width: PILL_BUTTON },
+  inBar: { width: BAR_BUTTON },
   pill: { height: MIN_TOUCH_TARGET, borderRadius: radii.pill, alignItems: 'center' },
   // Over the glyph's top-end corner, ringed in the shape's colour so it reads as sitting on the icon.
   dot: { position: 'absolute', top: 10, end: 10, width: 10, height: 10, borderRadius: radii.pill, borderWidth: 2 },
   dotInPill: { end: 10 + PILL_NUDGE },
+  dotInBar: { end: 10 - (MIN_TOUCH_TARGET - BAR_BUTTON) / 2 },
 });

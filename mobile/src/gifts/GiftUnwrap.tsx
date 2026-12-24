@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { AccessibilityInfo, Animated, Modal, StyleSheet, View, useWindowDimensions } from 'react-native';
+import { AccessibilityInfo, Animated, StyleSheet, View, useWindowDimensions } from 'react-native';
 import { Text } from '../theme/Text';
 import { Pressable, ReachReset } from '../theme/Pressable';
 import {
@@ -44,6 +44,7 @@ import { GiftCountChip } from './GiftBubble';
 import { countedAround, countedName } from './quantity';
 import { heldDim } from '../theme/MotionParts';
 import { ConfettiBurst, GlowRing, useCelebration } from '../theme/CelebrationParts';
+import { Modal } from '../theme/Modal';
 import { PLUS_LENGTH, plusTermOf, plusTimeLine } from './plusGift';
 import { PlusUnwrapStage } from './PlusUnwrap';
 

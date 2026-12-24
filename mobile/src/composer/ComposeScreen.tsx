@@ -83,6 +83,7 @@ import { useScreenBottomInset } from '../navigation/tabBarLayout';
 import { getPost } from '../library/api';
 import { QuoteCard, quoteOfPost } from '../feed/QuoteCard';
 import type { SheetAction } from '../theme/actionSheet';
+import { SheetSlot } from '../theme/SheetSlot';
 import { PollEditor, PollLocked } from './PollEditor';
 import { ReplyRuleChip, ReplyRuleSheet, saveReplyRule } from './ReplyRule';
 
@@ -414,8 +415,13 @@ export function ComposeScreen({
    */
   const [headedTo, setHeadedTo] = useState<NavigationAction | null>(null);
   const leaving = useRef(false);
+  // The page sheet is pulled away as any sheet, and one with something in it asks. It stays put while it posts, and while
+  // a finger going down belongs to the camera, the pen or a picture being moved.
+  const pullable = sheet && !cameraUp && !posting && !plane && !dragging && page.scroll.scrollEnabled;
+  useEffect(() => navigation.setOptions({ gestureEnabled: pullable }), [navigation, pullable]);
   usePreventRemove(changed && ready, ({ data }) => {
     if (leaving.current) return navigation.dispatch(data.action);
+    if (sheet && !pullable && data.action.type === 'POP') return;
     setHeadedTo(data.action);
     setClosing(true);
   });
@@ -793,22 +799,24 @@ export function ComposeScreen({
         />
       ) : null}
 
-      {altPicture ? (
-        <AltSheet
-          picture={altPicture}
-          index={state.pictures.indexOf(altPicture)}
-          total={state.pictures.length}
-          onMove={(to) => placePicture(state.pictures.indexOf(altPicture), to)}
-          onChange={(patchPic) => {
-            patchPicture(altPicture.id, patchPic);
-            // "I made this" decides the signature, which is added at upload, so a new choice means a new upload.
-            if (patchPic.ownWork !== undefined && patchPic.ownWork !== altPicture.ownWork) {
-              void startUpload({ ...altPicture, ownWork: patchPic.ownWork });
-            }
-          }}
-          onClose={() => setAltFor(null)}
-        />
-      ) : null}
+      <SheetSlot>
+        {altPicture ? (
+          <AltSheet
+            picture={altPicture}
+            index={state.pictures.indexOf(altPicture)}
+            total={state.pictures.length}
+            onMove={(to) => placePicture(state.pictures.indexOf(altPicture), to)}
+            onChange={(patchPic) => {
+              patchPicture(altPicture.id, patchPic);
+              // "I made this" decides the signature, which is added at upload, so a new choice means a new upload.
+              if (patchPic.ownWork !== undefined && patchPic.ownWork !== altPicture.ownWork) {
+                void startUpload({ ...altPicture, ownWork: patchPic.ownWork });
+              }
+            }}
+            onClose={() => setAltFor(null)}
+          />
+        ) : null}
+      </SheetSlot>
 
       <ReplyRuleSheet visible={ruleOpen} value={rule} onChange={chooseRule} onClose={() => setRuleOpen(false)} />
 

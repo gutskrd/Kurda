@@ -146,7 +146,7 @@ export function planMonthlyCents(plan: PlusPlan): number {
   return Math.round(plan.priceCents / plan.months);
 }
 
-/** What a longer plan's months would cost at the monthly price: the figure crossed out beside its own price. */
+/** What a longer plan's months would cost at the monthly price: what its saving is worked out against. */
 export function planAtMonthlyCents(plan: PlusPlan, monthly: PlusPlan): number {
   return monthly.priceCents * plan.months;
 }

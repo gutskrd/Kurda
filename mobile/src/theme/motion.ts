@@ -36,7 +36,7 @@ export const curve = {
  * damping). `chrome` is the interface's own: no bounce, 99% there at 300 ms, for segment capsules, steps,
  * menus and sheets. `standard` is Apple's smooth half-second spring, for a moment's own parts. `release` has a touch
  * of bounce, for something just let go with momentum. `bouncy` is for joyful moments (an emblem landing). `arrive`
- * grows a page out of the card that opened it (theme/origin), as long as the stack's fade so the two read as one.
+ * is a bounceless third of a second, for the tab bar growing back to size.
  * `tabLead` and `tabFollow` carry the tab bar's capsule to another tab (shared `TAB_CAPSULE`).
  */
 export const spring = {

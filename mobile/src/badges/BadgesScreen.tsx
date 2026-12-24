@@ -45,6 +45,7 @@ import {
 } from './format';
 import { pressedDim } from '../theme/motion';
 import { usePageWidth } from '../theme/pageWidth';
+import { SheetSlot } from '../theme/SheetSlot';
 
 /**
  * Badges: every badge by family, the tier reached, progress to the next ("7 / 30 days"), secrets as "???" until
@@ -168,7 +169,9 @@ export function BadgesScreen({ onExit }: { onExit: () => void }): React.JSX.Elem
           ) : null
         }
       </AsyncBoundary>
-      {open && shown ? <BadgeSheet badge={open} showcase={shown.showcase} onClose={() => setOpen(null)} onShowcase={isChild ? undefined : choose} /> : null}
+      <SheetSlot>
+        {open && shown ? <BadgeSheet badge={open} showcase={shown.showcase} onClose={() => setOpen(null)} onShowcase={isChild ? undefined : choose} /> : null}
+      </SheetSlot>
       {picking && shown && !isChild ? <ShowcasePicker data={shown} onClose={() => setPicking(false)} onSaved={choose} /> : null}
     </GradientBackground>
   );

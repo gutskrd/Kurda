@@ -40,6 +40,7 @@ import { characterLayers, irisesMoved } from './layers';
 import { SpeakingCharacter, type PlaybackClock } from './SpeakingCharacter';
 import { fakeFrames, type Frames } from './testing/audio';
 import { sameIds } from '../reports/testing/sameIds';
+import { shareOrigin } from '../theme/turnPoint';
 
 // A word said over a second: the lips pressed, then wide open, then rounded.
 const SAID: RecordingVoice = {
@@ -134,7 +135,7 @@ describe('SpeakingCharacter', () => {
     expect(drawn.markups).toContain(XEZO.brows.neutral);
     expect(drawn.markups).not.toContain(XEZO.head);
     const hair = [...document.querySelectorAll('svg[data-markup]')].find((el) => el.getAttribute('data-markup') === XEZO.hair!.art)!;
-    expect((hair.parentElement as HTMLElement).style.transformOrigin).toBe(`${XEZO.hair!.pivot.x * 100}% ${XEZO.hair!.pivot.y * 100}%`);
+    expect((hair.parentElement as HTMLElement).style.transformOrigin).toBe(`${shareOrigin(XEZO.hair!.pivot.x, XEZO.hair!.pivot.y).join(' ')}px`);
     // Nothing blushes until something pleases her.
     expect(drawn.markups).not.toContain(XEZO.cheeks);
   });
@@ -291,7 +292,7 @@ describe('SpeakingCharacter', () => {
     // A nod, and at most the head's own slow drift on top of it.
     expect(moving.turns.every((deg) => Math.abs(deg) <= NOD_DEGREES + SWAY.degrees + 1e-6)).toBe(true);
     // The head's own pivot, where the neck meets it.
-    expect(moving.origin).toBe(`${HAMO.pivot.x * 100}% ${HAMO.pivot.y * 100}%`);
+    expect(moving.origin).toBe(`${shareOrigin(HAMO.pivot.x, HAMO.pivot.y).join(' ')}px`);
 
     const still = await speak(true);
     expect(still.mouth).toBe('a');

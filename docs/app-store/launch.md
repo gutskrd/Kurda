@@ -354,6 +354,12 @@ much of what the App Store does, in its own words.
       details (`shared/src/provider.ts`), and then shows Zagrosian as the
       developer; ask for the number for the eenmanszaak first. If Google does
       not take it, a personal account names the owner, as on the App Store.
+- [ ] **Trader status**, declared in the Play Console's account details as soon
+      as the account exists: a trader, since Hevalo sells in the EU, with the
+      address, telephone number and email in `shared/src/provider.ts`. Google
+      asks every developer for it by 1 February 2027 and may block updates or
+      take the app down without it. From 1 March 2027 a trader's details stand
+      on the store page, a personal account's address among them.
 - [ ] **Push on Android**: Android phones get their notification token through
       Firebase. Create a Firebase project for `app.hevalo.mobile`, download its
       `google-services.json`, and add it to the build service as a file

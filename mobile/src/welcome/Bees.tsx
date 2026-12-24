@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useReducer, useRef } from 'react';
 import { Animated, Easing, Image, StyleSheet, View, type ImageSourcePropType } from 'react-native';
-import Svg, { Circle, Defs, Path, RadialGradient, Stop } from 'react-native-svg';
+import Svg, { Defs, Path, RadialGradient, Stop } from 'react-native-svg';
 import BODY_0 from '../../assets/welcome/bee-body-0.png';
 import BODY_1 from '../../assets/welcome/bee-body-1.png';
 import BODY_2 from '../../assets/welcome/bee-body-2.png';
@@ -200,21 +200,19 @@ function BeeSprite({ bee, hive, bind }: { bee: Bee; hive: Hive; bind: (draw: Spr
   );
 }
 
-/** The blur of beating wings: a soft amber-cream fan from the hinge, with a few bright flecks in it. */
+/** Fans laid over each other in the blur, each a little narrower than the last, so its sides fade out instead of ending in a line. */
+const BLUR_FANS = 10;
+
+/** The blur of beating wings: a soft amber-cream fan from the hinge that fades to nothing on every side. */
 function WingBlur({ L }: { L: number }): React.JSX.Element {
   const r = L * 0.9;
-  const a0 = DOWN - 0.2;
-  const a1 = UP + 0.15;
-  const fan = `M ${r} ${r} L ${r + Math.cos(a0) * r} ${r + Math.sin(a0) * r} A ${r} ${r} 0 0 1 ${r + Math.cos(a1) * r} ${r + Math.sin(a1) * r} Z`;
-  const flecks = useMemo(() => {
-    let seed = 5;
-    const rand = (): number => (seed = (seed * 16807) % 2147483647) / 2147483647;
-    return Array.from({ length: 10 }, () => {
-      const a = a0 + rand() * (a1 - a0);
-      const d = r * (0.55 + rand() * 0.45);
-      return { x: r + Math.cos(a) * d, y: r + Math.sin(a) * d, size: r * (0.008 + rand() * 0.01) };
-    });
-  }, [r, a0, a1]);
+  const a0 = DOWN - 0.28;
+  const a1 = UP + 0.3;
+  const fan = (inset: number): string => {
+    const from = a0 + inset;
+    const to = a1 - inset;
+    return `M ${r} ${r} L ${r + Math.cos(from) * r} ${r + Math.sin(from) * r} A ${r} ${r} 0 0 1 ${r + Math.cos(to) * r} ${r + Math.sin(to) * r} Z`;
+  };
   return (
     <Svg width={r * 2} height={r * 2} style={{ position: 'absolute', left: -r, top: -r, opacity: 0.8 }}>
       <Defs>
@@ -224,9 +222,8 @@ function WingBlur({ L }: { L: number }): React.JSX.Element {
           <Stop offset="1" stopColor="#fae6cd" stopOpacity={0} />
         </RadialGradient>
       </Defs>
-      <Path d={fan} fill="url(#beeBlur)" />
-      {flecks.map((f, i) => (
-        <Circle key={i} cx={f.x} cy={f.y} r={f.size} fill="#fffaeb" fillOpacity={0.55} />
+      {Array.from({ length: BLUR_FANS }, (_, i) => (
+        <Path key={i} d={fan(((a1 - a0) / 2) * (i / BLUR_FANS))} fill="url(#beeBlur)" fillOpacity={1.6 / BLUR_FANS} />
       ))}
     </Svg>
   );

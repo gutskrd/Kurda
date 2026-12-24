@@ -31,6 +31,7 @@ import { OUT, SOFT, SPRING, arrive, partStyle, run } from './motion';
 import { Pill } from './Pill';
 import { SKY_GREEN } from './SkyParts';
 import { guideBee, useWorld } from './world';
+import { shareOrigin } from '../theme/turnPoint';
 
 // The acorn before it cracks: the seed drawn thirsty is the shut one, drawn once and kept.
 let acorn: string | null = null;
@@ -365,7 +366,7 @@ export function Finale({
               StyleSheet.absoluteFill,
               {
                 opacity: v.acorn.on,
-                transformOrigin: `${SEED.x * 100}% ${SEED.y * 100}%`,
+                transformOrigin: shareOrigin(SEED.x, SEED.y),
                 transform: [{ translateX: v.acorn.x }, { translateY: v.acorn.y }, { rotate: v.acorn.r.interpolate({ inputRange: [-360, 360], outputRange: ['-360deg', '360deg'] }) }],
               },
             ]}

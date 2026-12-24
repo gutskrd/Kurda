@@ -1,5 +1,5 @@
 import { Fragment, useEffect, useEffectEvent, useRef, type ReactNode } from 'react';
-import { Animated, Keyboard, Modal, StyleSheet, View, useWindowDimensions } from 'react-native';
+import { Animated, Keyboard, StyleSheet, View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { MESSAGE_REACTIONS, type MessageReaction } from '@kurda/shared';
 import { useReducedMotion } from '../a11y/useReducedMotion';
@@ -13,6 +13,7 @@ import { PressAtOnce, Pressable, ReachReset } from '../theme/Pressable';
 import { Text } from '../theme/Text';
 import { useTheme } from '../theme/ThemeProvider';
 import { fontScaleCap, radii, spacing, typography } from '../theme/tokens';
+import { Modal } from '../theme/Modal';
 import { reactionLabel, type MessageAction, type MessageOptions } from './messageOptions';
 
 /** Where the held message is drawn, in the window's points. */

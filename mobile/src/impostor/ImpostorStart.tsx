@@ -22,6 +22,7 @@ import { TABLE } from './table';
 import { WAY_KEY, WAY_NOTE } from './ways';
 import { pressedDim } from '../theme/motion';
 import { FadeEdges } from '../theme/FadeEdges';
+import { SheetSlot } from '../theme/SheetSlot';
 import { useReader } from '../games/reader';
 
 const STEPS = ['games.impostor.how.card', 'games.impostor.how.clues', 'games.impostor.how.vote'] as const;
@@ -168,7 +169,7 @@ export function ImpostorStart({ onCouch }: { onCouch: (ask?: CouchAsk) => void }
 
       {/* A game somebody else made: its code opens it, whichever game it is. */}
       <JoinCodeCard />
-      {inviting ? <InviteSheet target={{ kind: 'new', game: 'impostor' }} onClose={() => setInviting(false)} /> : null}
+      <SheetSlot>{inviting ? <InviteSheet target={{ kind: 'new', game: 'impostor' }} onClose={() => setInviting(false)} /> : null}</SheetSlot>
     </>
   );
 }

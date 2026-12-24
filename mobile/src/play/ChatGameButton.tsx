@@ -5,6 +5,7 @@ import { MIN_TOUCH_TARGET } from '../a11y/a11y';
 import { Icon } from '../theme/Icon';
 import { useTheme } from '../theme/ThemeProvider';
 import { radii } from '../theme/tokens';
+import { SheetSlot } from '../theme/SheetSlot';
 import { useI18n } from '../i18n/I18nContext';
 import { InviteSheet, type InviteTarget } from './InviteSheet';
 
@@ -26,7 +27,7 @@ export function ChatGameButton({ target }: { target: Extract<InviteTarget, { kin
       >
         <Icon name="play" size={22} color={colors.textPrimary} />
       </Pressable>
-      {open ? <InviteSheet target={target} onClose={() => setOpen(false)} /> : null}
+      <SheetSlot>{open ? <InviteSheet target={target} onClose={() => setOpen(false)} /> : null}</SheetSlot>
     </>
   );
 }

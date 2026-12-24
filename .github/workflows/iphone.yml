@@ -1,0 +1,123 @@
+name: iPhone
+
+# The phone app on a simulated iPhone, walked against a practice server on the same machine with made-up people. The
+# pictures are the run's downloads. Nobody has to wait for it: ci-ok does not ask for it.
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - 'mobile/**'
+      - '.github/workflows/iphone.yml'
+
+permissions:
+  contents: read
+
+env:
+  EXPO_PUBLIC_API_URL: http://localhost:3000
+  LOOK_APP: ${{ github.workspace }}/.look/Hevalo.app
+  LOOK_OUT: ${{ github.workspace }}/.look/out
+  EXPO_NO_TELEMETRY: 1
+
+jobs:
+  look:
+    # Two kinds of Mac, each with a queue of its own: when one kind is short, the other still brings the pictures.
+    strategy:
+      fail-fast: false
+      matrix:
+        mac: [macos-26, macos-26-intel]
+    # One at a time per kind: a machine that no longer answers holds up only its own kind.
+    concurrency:
+      group: iphone-${{ matrix.mac }}-${{ github.ref }}
+      cancel-in-progress: true
+    runs-on: ${{ matrix.mac }}
+    timeout-minutes: 240
+    env:
+      MAESTRO_CLI_NO_ANALYTICS: 1
+      MAESTRO_DISABLE_UPDATE_CHECK: 1
+      MAESTRO_DRIVER_STARTUP_TIMEOUT: 240000
+      # The simulator needs most of the machine's memory.
+      JAVA_OPTS: -Xmx512m
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - uses: actions/cache/restore@v6
+        id: app
+        with:
+          path: .look/Hevalo.app
+          key: iphone-app-${{ runner.arch }}-${{ hashFiles('package-lock.json', 'mobile/package.json', 'mobile/app.json', 'mobile/app.config.ts', 'mobile/modules/**', 'mobile/plugins/**', 'mobile/targets/**', 'mobile/look/build.sh') }}
+      # Indexing thousands of new files for search would compete with the build.
+      - run: sudo mdutil -a -i off || true
+      - run: mobile/look/build.sh
+        timeout-minutes: 120
+      # The native build is kept until something native changes, also when the walk after it goes wrong.
+      - if: steps.app.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v6
+        with:
+          path: .look/Hevalo.app
+          key: ${{ steps.app.outputs.cache-primary-key }}
+      - name: A new password for this run's made-up people
+        run: echo "LOOK_PASSWORD=Look-$(uuidgen)" >> "$GITHUB_ENV"
+      - name: Practice server
+        run: |
+          mobile/look/server.sh > "$RUNNER_TEMP/look-server.log" 2>&1 || { tail -40 "$RUNNER_TEMP"/look-*.log; exit 1; }
+        timeout-minutes: 15
+      - name: Tap-and-swipe tool
+        run: |
+          curl -fsSL --retry 6 --retry-delay 10 --retry-all-errors https://github.com/mobile-dev-inc/maestro/releases/download/cli-2.14.0/maestro.zip -o "$RUNNER_TEMP/maestro.zip"
+          unzip -q "$RUNNER_TEMP/maestro.zip" -d "$HOME"
+          echo "$HOME/maestro/bin" >> "$GITHUB_PATH"
+      - name: The phone
+        id: phone
+        run: LOOK_OUT="$LOOK_OUT/0" mobile/look/phone.sh
+        timeout-minutes: 45
+      - name: The hand that taps
+        id: hand
+        run: LOOK_OUT="$LOOK_OUT/0" mobile/look/hand.sh
+        timeout-minutes: 30
+      - if: always()
+        run: mkdir -p .look/out/0 && cp "$RUNNER_TEMP"/look-*.log .look/out/0/ && { top -l 2 -o cpu -n 25; vm_stat; df -h .; } > .look/out/0/machine.txt
+      - if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: iphone-${{ matrix.mac }}-0
+          path: .look/out/0
+          retention-days: 7
+      # In groups, each with a limit and an upload of its own, so a walk that hangs costs only its own pictures.
+      # Every page after this needs somebody signed in, so a second try is worth its minutes.
+      - name: Sign in
+        id: person
+        run: LOOK_OUT="$LOOK_OUT/1" mobile/look/walk.sh 01 || LOOK_OUT="$LOOK_OUT/1" mobile/look/walk.sh 01
+        timeout-minutes: 25
+      - name: 'Walk 1: back and sheets'
+        run: LOOK_OUT="$LOOK_OUT/1" mobile/look/walk.sh 02 05
+        timeout-minutes: 15
+      - if: always() && steps.hand.outcome == 'success'
+        uses: actions/upload-artifact@v7
+        with:
+          name: iphone-${{ matrix.mac }}-1
+          path: .look/out/1
+          retention-days: 7
+      - name: 'Walk 2: pages, tabs and typing'
+        if: always() && steps.person.outcome == 'success'
+        run: LOOK_OUT="$LOOK_OUT/2" mobile/look/walk.sh 07 03 04
+        timeout-minutes: 25
+      - if: always() && steps.person.outcome == 'success'
+        uses: actions/upload-artifact@v7
+        with:
+          name: iphone-${{ matrix.mac }}-2
+          path: .look/out/2
+          retention-days: 7
+      - name: 'Walk 3: new post, menus, chat, dark and right to left'
+        if: always() && steps.person.outcome == 'success'
+        run: LOOK_OUT="$LOOK_OUT/3" mobile/look/walk.sh 10 09 06 08 12 11
+        timeout-minutes: 45
+      - if: always() && steps.person.outcome == 'success'
+        uses: actions/upload-artifact@v7
+        with:
+          name: iphone-${{ matrix.mac }}-3
+          path: .look/out/3
+          retention-days: 7

@@ -40,6 +40,8 @@ export async function pickFromLibrary(room: number): Promise<PickedPicture[]> {
     selectionLimit: room,
     orderedSelection: true,
     quality: 0.9,
+    // An iPhone keeps its photos in a format only its own system reads, and hands them over so unless asked not to.
+    preferredAssetRepresentationMode: ImagePicker.UIImagePickerPreferredAssetRepresentationMode.Compatible,
   });
   if (picked.canceled) return [];
   return picked.assets.slice(0, room).map((a) => ({ uri: a.uri, contentType: a.mimeType ?? typeOf(a.uri), width: a.width, height: a.height }));

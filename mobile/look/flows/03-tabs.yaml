@@ -1,0 +1,23 @@
+# The wall scrolled fast, then the tab it is on: it has to go back to the top.
+appId: app.hevalo.mobile
+---
+- openLink: hevalo://home
+- tapOn: Home
+- waitForAnimationToEnd
+- repeat:
+    times: 5
+    commands:
+      - swipe: { start: "50%,75%", end: "50%,20%", duration: 180 }
+- takeScreenshot: 03-scrolled
+- tapOn: Home
+- waitForAnimationToEnd
+- takeScreenshot: 03-top
+- tapOn: Learn
+- waitForAnimationToEnd
+- takeScreenshot: 03-learn
+- tapOn: Messages.*
+- waitForAnimationToEnd
+- takeScreenshot: 03-third-tab
+- tapOn: Profile
+- waitForAnimationToEnd
+- takeScreenshot: 03-profile
