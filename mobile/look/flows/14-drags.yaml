@@ -1,0 +1,40 @@
+# What else a finger drags: the ring of games, a shelf of stories, the keyboard pulled away in a chat, and the side menu.
+appId: app.hevalo.mobile
+---
+- openLink: hevalo://app/games
+- tapOn: { text: Open, optional: true }
+- extendedWaitUntil: { visible: { id: "ring-.*" }, timeout: 60000 }
+- waitForAnimationToEnd: { timeout: 6000 }
+- takeScreenshot: 14-ring
+- swipe: { start: "80%,45%", end: "30%,45%", duration: 900 }
+- waitForAnimationToEnd: { timeout: 6000 }
+- takeScreenshot: 14-ring-turned
+- openLink: hevalo://app/games/stories
+- waitForAnimationToEnd: { timeout: 8000 }
+- takeScreenshot: 14-shelf
+# Only where the practice server has stories to put on it.
+- runFlow:
+    when: { visible: { id: story-display } }
+    commands:
+      - swipe: { from: { id: story-display }, direction: LEFT, duration: 700 }
+      - waitForAnimationToEnd: { timeout: 6000 }
+      - takeScreenshot: 14-shelf-next
+- openLink: hevalo://app/messages
+- extendedWaitUntil: { visible: { id: "conversation-.*" }, timeout: 60000 }
+- tapOn: { id: "conversation-.*", index: 0 }
+- extendedWaitUntil: { visible: { id: chat-thread }, timeout: 60000 }
+- waitForAnimationToEnd: { timeout: 6000 }
+- tapOn: { point: "58%,94%" }
+- waitForAnimationToEnd: { timeout: 6000 }
+- swipe: { start: "50%,30%", end: "50%,95%", duration: 1500 }
+- waitForAnimationToEnd: { timeout: 6000 }
+- takeScreenshot: 14-keyboard-away
+- openLink: hevalo://home
+- tapOn: Profile
+- tapOn: { id: profile-menu }
+- extendedWaitUntil: { visible: { id: side-menu-close }, timeout: 10000 }
+- waitForAnimationToEnd: { timeout: 6000 }
+- takeScreenshot: 14-menu
+- swipe: { start: "40%,50%", end: "98%,50%", duration: 700 }
+- extendedWaitUntil: { notVisible: { id: side-menu-close }, timeout: 10000 }
+- takeScreenshot: 14-menu-away
