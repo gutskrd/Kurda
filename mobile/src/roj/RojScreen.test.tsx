@@ -83,18 +83,22 @@ function open(props: Partial<React.ComponentProps<typeof RojScreen>>, routes: Re
 
 /** What the picture on the screen is read out as: whose, and which of how many. */
 const said = async (): Promise<string> => (await screen.findByTestId('roj-stage')).getAttribute('aria-label') ?? '';
-const forward = (): void => act(() => clock.runOut());
+/** The time runs out, once it has started: the picture stands still first. */
+const forward = async (): Promise<void> => {
+  await waitFor(() => expect(clock.running).toBe(true));
+  act(() => clock.runOut());
+};
 
 describe('a day opened from a face', () => {
   it('starts at the first one not seen yet, says so to the server, and goes on to the next friend', async () => {
     const { client, onExit } = open({ userId: 'u2' });
     expect(await said()).toMatch(/rojda.*2.*3/);
     await waitFor(() => expect(client.calls.filter((c) => c.path === '/roj/seen').map((c) => c.body)).toEqual([{ ids: ['b'] }]));
-    forward();
+    await forward();
     expect(await said()).toMatch(/rojda.*3.*3/);
-    forward();
+    await forward();
     expect(await said()).toMatch(/bawer/);
-    forward();
+    await forward();
     expect(onExit).toHaveBeenCalledTimes(1);
   });
 
@@ -182,7 +186,7 @@ describe('a day opened from an answer in a chat', () => {
   it('starts at the picture that was answered, and closes after that friend’s day', async () => {
     const { onExit } = open({ userId: 'u2', itemId: 'c' });
     expect(await said()).toMatch(/rojda.*3.*3/);
-    forward();
+    await forward();
     expect(onExit).toHaveBeenCalledTimes(1);
   });
 

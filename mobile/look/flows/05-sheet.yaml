@@ -1,4 +1,4 @@
-# A sheet pulled half way, let go, then pulled away.
+# A sheet pulled half way, let go, then pulled away; and one with a list, which stays under its title and scrolls.
 appId: app.hevalo.mobile
 ---
 - openLink: hevalo://learn
@@ -13,3 +13,14 @@ appId: app.hevalo.mobile
 - swipe: { start: "50%,55%", end: "50%,98%", duration: 700 }
 - waitForAnimationToEnd
 - takeScreenshot: 05-gone
+- openLink: hevalo://home
+- tapOn: Home
+- tapOn: Sort and filter
+- extendedWaitUntil: { visible: { id: feed-filter-sheet }, timeout: 15000 }
+- waitForAnimationToEnd: { timeout: 6000 }
+- takeScreenshot: 05-list
+- swipe: { start: "50%,75%", end: "50%,55%", duration: 700 }
+- waitForAnimationToEnd: { timeout: 6000 }
+- takeScreenshot: 05-list-scrolled
+- tapOn: Close
+- extendedWaitUntil: { notVisible: { id: feed-filter-sheet }, timeout: 10000 }

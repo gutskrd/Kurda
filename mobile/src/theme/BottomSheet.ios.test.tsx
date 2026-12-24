@@ -31,7 +31,7 @@ import { Text } from 'react-native';
 import { act, cleanup, fireEvent, screen, waitFor } from '@testing-library/react';
 import { renderWithProviders } from '../reports/testing/harness';
 import { patchReactNativeWeb } from '../reports/testing/rnWebPatches';
-import { BottomSheet } from './BottomSheet.ios';
+import { BottomSheet, SheetScrollView } from './BottomSheet.ios';
 import { SheetSlot } from './SheetSlot';
 import { closeSheets, sheetIsUp, whenClear } from './sheetLeaving';
 
@@ -64,6 +64,19 @@ describe('the sheet on an iPhone', () => {
     expect(await screen.findByRole('heading', { name: 'Rojda' })).toBeTruthy();
     expect(screen.getByText('Silav')).toBeTruthy();
     expect(system.sheet).toMatchObject({ stackPresentation: 'formSheet', sheetAllowedDetents: 'fitToContents', sheetGrabberVisible: true, gestureEnabled: true });
+  });
+
+  it('keeps a list under its title: the body’s first child is bare room, where the system finds no scroll view to stretch', async () => {
+    renderWithProviders(
+      <BottomSheet visible onClose={vi.fn()} title="Rojda" testID="people">
+        <SheetScrollView>
+          <Text>Silav</Text>
+        </SheetScrollView>
+      </BottomSheet>,
+    );
+    const [room, header] = [...(await screen.findByTestId('people')).children];
+    expect(room!.childElementCount).toBe(0);
+    expect(header!.contains(screen.getByRole('heading', { name: 'Rojda' }))).toBe(true);
   });
 
   it('shows nothing while it is closed', async () => {
