@@ -2,6 +2,7 @@ import { PICTURE_CHECKS_PATH, checksLeftOf, type NewRoj, type PictureCheckAllowa
 import type { ApiClient } from '../api/client';
 import { describeError, isOffline, notReached, type Translate } from '../api/errors';
 import { typeOf, type PickedPicture } from '../composer/picked';
+import { readyToSend } from '../composer/readyToSend';
 import type { uploadPicture } from '../composer/upload';
 import { isPainted } from './make';
 import type { MadeCard } from './sending';
@@ -85,9 +86,10 @@ export async function shareRoj({
   const send = missing.length > 0 ? (upload ?? (await import('../composer/upload')).uploadPicture) : null;
   const results = await Promise.all(
     missing.map(async (p) => {
+      const ready = await readyToSend(p);
       const res = await send!(
         client,
-        { uri: p.uri, contentType: p.contentType || typeOf(p.uri), use: 'roj' },
+        { uri: ready.uri, contentType: ready.contentType || typeOf(ready.uri), use: 'roj' },
         t,
         (fraction) => {
           sent.set(p.uri, fraction);
