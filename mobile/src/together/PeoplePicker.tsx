@@ -183,6 +183,7 @@ export function PeoplePicker({
             size="large"
             busy={busy}
             disabled={picked.length === 0}
+            whyDisabled={t('press.why.friendFirst')}
             onPress={() => onPick(picked)}
             testID="together-picker-go"
           />

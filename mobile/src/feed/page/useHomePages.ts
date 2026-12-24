@@ -1,0 +1,256 @@
+import { useCallback, useEffect, useEffectEvent, useRef, useState } from 'react';
+import { AppState } from 'react-native';
+import { useFocusEffect } from '@react-navigation/native';
+import { SEEN_AFTER_MS, SEEN_AT_ONCE, pageGroundOf, pageWords, type HomePage, type HomeScope, type PageGround } from '@kurda/shared';
+import { useAuth } from '../../auth/AuthContext';
+import type { ApiError } from '../../api/types';
+import type { ComposerPost } from '../../composer/api';
+import { onPostDeleted, samePost, useDeleting } from '../../composer/postDeleted';
+import { onPostShared } from '../../composer/postSaved';
+import { asFeedItem } from '../../library/asFeedItem';
+import { ownAvatarUrl } from '../../profile/Avatar';
+import { quietKey, useMutedAuthors, useNotInterested } from '../quiet';
+import { getHomePages, tellSeen, type FeedQuery } from '../api';
+import { sidesOf, wordsLarge } from '../postSides';
+import { feedImages, type FeedItem } from '../types';
+
+/**
+ * Home's pages as the server lays them out, and what is told back: which posts were looked at. The pages never change
+ * under the reader. Coming back after a while, newer ones are read and wait to be asked for. What the reader shares
+ * themselves stands in front at once.
+ */
+
+export type HomePageItem = HomePage<FeedItem>;
+
+/** What Home is asked for: whose posts, and what the reader narrowed them to. */
+export type HomeQuery = { scope: HomeScope } & Pick<FeedQuery, 'section' | 'kind' | 'sort' | 'period'>;
+
+/** Home is read again on coming back to it after this long. */
+const STALE_MS = 10 * 60_000;
+/** The next pages are asked for when this few are left. */
+const LEFT = 5;
+/** Posts looked at are told together, this many or this long after the first. */
+const TELL_AT = 8;
+const TELL_AFTER_MS = 15_000;
+
+export interface HomePagesState {
+  pages: HomePageItem[] | null;
+  error: ApiError | null;
+  /** The first read of these pages is on its way, asked for by a pull. */
+  refreshing: boolean;
+  more: 'more' | 'loading' | 'failed' | 'end';
+  /** Newer pages have come and wait. */
+  waiting: boolean;
+  showWaiting: () => void;
+  refresh: () => Promise<void>;
+  loadMore: (again?: boolean) => void;
+  /** Replaces one post in place, so a like does not ask for the pages again. */
+  replace: (next: FeedItem) => void;
+  /** The page of this post, or null for another page, is the one standing still. */
+  standing: (index: number) => void;
+}
+
+type PostPageItem = Extract<HomePageItem, { type: 'post' }>;
+const isPost = (page: HomePageItem): page is PostPageItem => page.type === 'post';
+/** What a page is painted on, for the ink of what stands over it: a ground, pictures, or null for a plain page. A post's two sides may have been `turned`. */
+export function groundOf(page: { type: string } | HomePageItem, turned = false): PageGround | 'pictures' | null {
+  if (page.type === 'post' && 'post' in page) {
+    const sides = sidesOf(page.post);
+    if (sides && wordsLarge(sides, turned)) return sides.ground;
+    return feedImages(page.post).length > 0 ? 'pictures' : pageGroundOf(page.post.id);
+  }
+  if (page.type === 'learn' && 'learn' in page) return pageGroundOf(page.learn.slug);
+  return null;
+}
+
+const seenKey = (post: FeedItem): string => `${post.targetType}:${post.id}`;
+
+/** `onShared` is called when a post of the reader's own has just come to stand in front. */
+export function useHomePages(query: HomeQuery, closed: boolean, onShared?: () => void): HomePagesState {
+  const { client, isGuest, user } = useAuth();
+  const { scope, section, kind, sort, period } = query;
+  const [pages, setPages] = useState<HomePageItem[] | null>(null);
+  const [next, setNext] = useState<string | null>(null);
+  const [error, setError] = useState<ApiError | null>(null);
+  const [refreshing, setRefreshing] = useState(false);
+  const [more, setMore] = useState<'loading' | 'failed' | null>(null);
+  const [fresh, setFresh] = useState<{ pages: HomePageItem[]; next: string | null } | null>(null);
+  /** What the reader shared since these pages were read, the newest first. */
+  const [mine, setMine] = useState<PostPageItem[]>([]);
+  const readAt = useRef(0);
+  // Which pages an answer belongs to: one for pages the reader has left is let go.
+  const turn = useRef(0);
+
+  const read = useCallback((cursor: string | null) => getHomePages(client, { scope, section, kind, sort, period, cursor }), [client, scope, section, kind, sort, period]);
+
+  const first = useCallback(async () => {
+    const mine = ++turn.current;
+    if (closed) {
+      setPages([]);
+      setNext(null);
+      return;
+    }
+    const res = await read(null);
+    if (turn.current !== mine) return;
+    if (!res.ok) {
+      setError(res.error);
+      return;
+    }
+    readAt.current = Date.now();
+    setPages(res.data.pages);
+    setNext(res.data.next);
+    setMine([]);
+    setFresh(null);
+    setMore(null);
+    setError(null);
+  }, [read, closed]);
+
+  useEffect(() => {
+    setPages(null);
+    setError(null);
+    void first();
+  }, [first]);
+
+  const refresh = useCallback(async () => {
+    setRefreshing(true);
+    await first();
+    setRefreshing(false);
+  }, [first]);
+
+  const now = useRef({ pages, next, error });
+  now.current = { pages, next, error };
+  useFocusEffect(
+    useCallback(() => {
+      let here = true;
+      if (now.current.error && !now.current.pages) void first();
+      else if (now.current.pages && !closed && Date.now() - readAt.current > STALE_MS) {
+        const mine = turn.current;
+        void read(null).then((res) => {
+          if (!here || !res.ok || turn.current !== mine) return;
+          readAt.current = Date.now();
+          const had = new Set((now.current.pages ?? []).map((p) => p.key));
+          if (res.data.pages.some((p) => isPost(p) && !had.has(p.key))) setFresh(res.data);
+        });
+      }
+      return () => {
+        here = false;
+      };
+    }, [first, read, closed]),
+  );
+
+  const showWaiting = useCallback(() => {
+    if (!fresh) return;
+    turn.current += 1;
+    setPages(fresh.pages);
+    setNext(fresh.next);
+    setMine([]);
+    setFresh(null);
+    setMore(null);
+  }, [fresh]);
+
+  const busy = useRef(false);
+  const loadMore = useCallback(
+    (again = false) => {
+      const cursor = now.current.next;
+      if (busy.current || !cursor || (more === 'failed' && !again)) return;
+      busy.current = true;
+      setMore('loading');
+      const mine = turn.current;
+      void read(cursor).then(async (page) => {
+        // Where these pages stood is not known to the server any more: they go on with what is new.
+        const res = !page.ok && page.error.code === 'BAD_CURSOR' ? await read(null) : page;
+        busy.current = false;
+        if (turn.current !== mine) return;
+        if (!res.ok) {
+          setMore('failed');
+          return;
+        }
+        setPages((was) => {
+          const had = new Set((was ?? []).map((p) => p.key));
+          return [...(was ?? []), ...res.data.pages.filter((p) => !had.has(p.key))];
+        });
+        setNext(res.data.next);
+        setMore(null);
+      });
+    },
+    [read, more],
+  );
+
+  const replace = useCallback((post: FeedItem) => {
+    const changed = <P extends HomePageItem>(p: P): P => (isPost(p) && p.key === post.key ? { ...p, post: { ...p.post, ...post } } : p);
+    setPages((was) => was && was.map(changed));
+    setMine((was) => was.map(changed));
+  }, []);
+
+  useEffect(
+    () =>
+      onPostDeleted((gone) => {
+        const stays = (p: HomePageItem): boolean => !isPost(p) || !samePost(p.post, gone);
+        setPages((was) => was && was.filter(stays));
+        setMine((was) => was.filter(stays));
+      }),
+    [],
+  );
+
+  const share = useEffectEvent((post: ComposerPost) => {
+    if (closed || !user) return;
+    const item: FeedItem = {
+      ...asFeedItem(post),
+      author: { id: user.id, username: user.username, displayName: user.displayName, avatarUrl: ownAvatarUrl(user) },
+      poll: post.poll ?? null,
+      quoted: post.quoted ?? null,
+    };
+    setMine((was) => [{ type: 'post', key: item.key, post: { ...item, words: pageWords(post.body) } }, ...was.filter((p) => p.key !== item.key)]);
+    onShared?.();
+  });
+  useEffect(() => onPostShared((post) => share(post)), []);
+
+  const deleting = useDeleting();
+  const muted = useMutedAuthors();
+  const notInterested = useNotInterested();
+  const own = new Set(mine.map((p) => p.key));
+  const shown = pages && [...mine, ...pages.filter((p) => !own.has(p.key))].filter((p) => !isPost(p) || (!deleting(p.post) && !muted.has(p.post.author.id) && !notInterested.has(quietKey(p.post))));
+
+  // What was looked at, told a few at a time, and whatever is left when Home is.
+  const told = useRef(new Set<string>());
+  const untold = useRef<string[]>([]);
+  const later = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  const tell = useCallback(() => {
+    clearTimeout(later.current);
+    later.current = undefined;
+    const posts = untold.current.splice(0, SEEN_AT_ONCE);
+    if (posts.length > 0) void tellSeen(client, posts);
+  }, [client]);
+  useFocusEffect(useCallback(() => tell, [tell]));
+  useEffect(() => {
+    const sub = AppState.addEventListener('change', (state) => {
+      if (state !== 'active') tell();
+    });
+    return () => sub.remove();
+  }, [tell]);
+
+  const list = useRef(shown);
+  list.current = shown;
+  const still = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  useEffect(() => () => clearTimeout(still.current), []);
+  const standing = useCallback(
+    (index: number) => {
+      clearTimeout(still.current);
+      const all = list.current ?? [];
+      if (all.length - 1 - index <= LEFT) loadMore();
+      const page = all[index];
+      if (isGuest || !page || !isPost(page)) return;
+      const key = seenKey(page.post);
+      if (told.current.has(key)) return;
+      still.current = setTimeout(() => {
+        told.current.add(key);
+        untold.current.push(key);
+        if (untold.current.length >= TELL_AT) tell();
+        else later.current ??= setTimeout(tell, TELL_AFTER_MS);
+      }, SEEN_AFTER_MS);
+    },
+    [isGuest, loadMore, tell],
+  );
+
+  return { pages: shown, error, refreshing, more: more ?? (next ? 'more' : 'end'), waiting: fresh !== null, showWaiting, refresh, loadMore, replace, standing };
+}

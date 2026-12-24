@@ -3,6 +3,7 @@ import type { PublicUrl } from '../cosmetics/access.js';
 import { loadAuthors, unknownAuthor, type Author } from '../social/authors.js';
 import { writtenForSql } from '../users/age.js';
 import { notBlockedSql } from '../friends/blocked.js';
+import { countedOnHomeSql } from '../feed/homeSeen.js';
 import { claimPostPictures, type PictureClaimFailure } from '../media/postMedia.js';
 import { attachPostContext } from '../moderation/pictures-service.js';
 import { assertPostsToday } from '../limits/posts.js';
@@ -141,9 +142,10 @@ export class ImagePostService {
     return posts.map((p) => ({ ...p, author: authors.get(p.authorId) ?? unknownAuthor(p.authorId) }));
   }
 
+  /** Reads a picture post and counts the view, except one Home has counted for this reader already (feed/homeSeen.ts). */
   async get(id: string, viewerId: string | null = null): Promise<ImagePost | null> {
     const res = await this.pool.query<Row>(
-      `UPDATE image_posts SET view_count = view_count + CASE WHEN status = 'held' THEN 0 ELSE 1 END
+      `UPDATE image_posts SET view_count = view_count + CASE WHEN status = 'held' OR ${countedOnHomeSql('image_posts.id', '$2::uuid')} THEN 0 ELSE 1 END
         WHERE id = $1 AND (status = 'published' OR (status = 'held' AND author_id IS NOT DISTINCT FROM $2::uuid))
           AND ${writtenForSql('image_posts.author_id', '$2::uuid')}
           AND ${notBlockedSql('image_posts.author_id', '$2::uuid')}

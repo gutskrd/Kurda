@@ -124,6 +124,31 @@ describe('the privacy policy on children', () => {
   });
 });
 
+describe('the privacy policy on what Home has shown', () => {
+  it('says how long that is kept, what for, and that nobody’s looking is timed', () => {
+    const text = en['privacy.collect.home'];
+    // the days a reader’s record is kept (api feed/homeSeen.ts SEEN_KEPT_DAYS)
+    expect(text).toMatch(/kept for 30 days so you do not see them twice/);
+    expect(text).toMatch(/if you are 18 or over, counted to decide the order of Home/);
+    expect(text).toMatch(/never how long you looked/);
+  });
+
+  it('is written for every language the app speaks, naming Home as its tab does, in its own digits', () => {
+    for (const [code, catalogue] of Object.entries(CATALOGUES)) {
+      const text = catalogue['privacy.collect.home'];
+      expect(text, code).toContain(catalogue['nav.home']!);
+      expect(text, code).toMatch(code === 'ckb' ? /٣٠/ : code === 'fa' ? /۳۰/ : /30/);
+      if (code !== 'en') expect(text, code).not.toBe(en['privacy.collect.home']);
+    }
+  });
+
+  it('stands on the page, after what people post', () => {
+    renderApp(<Privacy />);
+    const paragraphs = screen.getAllByText(/./, { selector: 'p' }).map((p) => p.textContent);
+    expect(paragraphs[paragraphs.indexOf(en['privacy.collect.content']) + 1]).toBe(en['privacy.collect.home']);
+  });
+});
+
 describe('the privacy policy on what the law asks to be stated', () => {
   it('sets the right to object apart, in its own box', () => {
     const { container } = renderApp(<Privacy />);

@@ -37,7 +37,7 @@ export function WallButton({
     >
       <Icon name={icon} size={22} color={ink} />
       {bare ? null : (
-        <Text style={[styles.label, { color: ink }]} numberOfLines={1} adjustsFontSizeToFit>
+        <Text style={[styles.label, { color: ink }]} numberOfLines={2} adjustsFontSizeToFit>
           {label}
         </Text>
       )}
@@ -51,8 +51,8 @@ const LIT = '38';
 const SIDE = MIN_TOUCH_TARGET + 4;
 
 const styles = StyleSheet.create({
-  button: { height: SIDE, borderRadius: radii.pill, alignItems: 'center', justifyContent: 'center', gap: spacing.sm },
+  button: { minHeight: SIDE, borderRadius: radii.pill, alignItems: 'center', justifyContent: 'center', gap: spacing.sm },
   round: { width: SIDE },
-  wide: { maxWidth: '100%', paddingHorizontal: spacing.md - 2 },
-  label: { flexShrink: 1, fontSize: typography.sizes.text, fontWeight: typography.weights.semibold },
+  wide: { maxWidth: '100%', paddingHorizontal: spacing.md - 2, paddingVertical: spacing.xs },
+  label: { flexShrink: 1, fontSize: typography.sizes.text, lineHeight: 21, fontWeight: typography.weights.semibold, textAlign: 'center' },
 });

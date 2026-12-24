@@ -13,6 +13,7 @@ import { MIN_TOUCH_TARGET } from '../a11y/a11y';
 import { ClayButton, ErrorRetry, GlassCard, GradientBackground } from '../theme/glass';
 import { display } from '../theme/fonts';
 import { useTheme } from '../theme/ThemeProvider';
+import { ON_MEDIA } from '../theme/MediaGlass';
 import { Icon } from '../theme/Icon';
 import { SkeletonText } from '../theme/Skeleton';
 import { useTabBarInset } from '../navigation/tabBarLayout';
@@ -187,7 +188,9 @@ function AccountProfile() {
     sections: ProfileSections | null;
   } | null>(null);
   const [iconsOwned, setIconsOwned] = useState<number | null>(null);
-  const [uploading, setUploading] = useState(false);
+  // The photo on its way up, which shows at once in the place of the one before.
+  const [sending, setSending] = useState<string | null>(null);
+  const uploading = sending !== null;
   // A new photo waiting for a person, and one the check refused, said under the avatar.
   const [pending, setPending] = useState<{ photo: PendingPicture | null } | null>(null);
   const [refusal, setRefusal] = useState<PictureRejection | null>(null);
@@ -289,10 +292,10 @@ function AccountProfile() {
     });
     const asset = picked.canceled ? null : picked.assets[0];
     if (!asset) return;
-    setUploading(true);
+    setSending(asset.uri);
     setRefusal(null);
     const res = await uploadProfilePhoto(client, { uri: asset.uri, contentType: asset.mimeType ?? 'image/jpeg' }, t, locale);
-    setUploading(false);
+    setSending(null);
     if (res.ok && res.review === 'held') {
       // Everyone else keeps seeing the photo before; the new one shows small, waiting.
       if (res.url) setPhotoUrl(res.url);
@@ -368,12 +371,14 @@ function AccountProfile() {
     >
       {/* The frame rings the avatar; the avatar and its icon keep their size inside it. */}
       <Framed sku={progress?.frameSku} url={progress?.frameUrl} size={FRAMED} label={(tier) => t('season.frameOf', { tier: t(TIER_NAME_KEY[tier]) })}>
-        <Avatar name={user?.displayName ?? user?.username ?? ''} size={FACE} photoUrl={photoUrl ?? me?.avatarUrl ?? ownAvatarUrl(user)} />
+        <Avatar name={user?.displayName ?? user?.username ?? ''} size={FACE} photoUrl={sending ?? photoUrl ?? me?.avatarUrl ?? ownAvatarUrl(user)} />
         {me?.icon ? <IconOverlay icon={me.icon} size={FACE} /> : null}
       </Framed>
       {uploading ? (
-        <View style={[styles.avatarOverlay, { backgroundColor: colors.scrim }]}>
-          <ActivityIndicator color={colors.textOnScrim} />
+        <View style={styles.avatarOverlay} testID="photo-sending">
+          <View style={[styles.sending, { backgroundColor: ON_MEDIA.veil }]}>
+            <ActivityIndicator color={ON_MEDIA.ink} />
+          </View>
         </View>
       ) : null}
     </Pressable>
@@ -612,6 +617,8 @@ const styles = StyleSheet.create({
   bleed: { marginHorizontal: -layout.gutter },
   // The upload spinner covers the avatar alone.
   avatarOverlay: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, borderRadius: radii.pill, alignItems: 'center', justifyContent: 'center' },
+  // Small, so the new photo is seen while it is on its way.
+  sending: { width: 40, height: 40, borderRadius: radii.pill, alignItems: 'center', justifyContent: 'center' },
   aboutRow: { flexWrap: 'wrap', alignItems: 'center', columnGap: spacing.md, rowGap: spacing.xs },
   about: { alignItems: 'center', gap: spacing.xs },
   aboutText: { fontSize: typography.sizes.text },

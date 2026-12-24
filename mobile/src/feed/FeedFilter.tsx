@@ -69,10 +69,11 @@ export function sortLabel(t: (key: TranslationKey) => string, value: Pick<FeedFi
 }
 
 /**
- * Sort and filter the wall in one sheet: the order (For you, newest, oldest, most popular, most discussed), the time range
- * for the two that rank, and which posts. Nothing applies until "Show posts", so choosing three things does not
- * reload the wall three times, and closing any other way leaves it unchanged. "Reset" restores the reader's plain wall.
- * Built from theme/FilterSheet.tsx, as the stories library is; the chips under the faces are its FilterChip.
+ * Sort and filter Home in one sheet: the order (For you, newest, oldest, most popular, most discussed), the time range
+ * for the two that rank, and which posts. For you is offered only to whom Home opens in it, a known grown-up. Nothing
+ * applies until "Show posts", so choosing three things does not reload Home three times, and closing any other way
+ * leaves it unchanged. "Reset" restores the reader's plain Home. Built from theme/FilterSheet.tsx, as the stories
+ * library is.
  */
 export function FeedFilterSheet({
   visible,
@@ -117,7 +118,7 @@ export function FeedFilterSheet({
         <>
           <FilterHeading>{t('feed.sort.title')}</FilterHeading>
           <FilterOptions label={t('feed.sort.title')}>
-            {FEED_SORTS.map((s) => (
+            {FEED_SORTS.filter((s) => s !== 'foryou' || plain === 'foryou').map((s) => (
               <FilterOption
                 key={s}
                 label={t(SORT_WORD[s])}

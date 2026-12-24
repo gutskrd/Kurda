@@ -17,6 +17,7 @@ import { useAuth } from '../auth/AuthContext';
 import { haptic } from '../feedback/haptics';
 import { playSound } from '../feedback/sounds';
 import { describeError, isMaintenance, notReached } from '../api/errors';
+import { kept, useKept } from '../api/kept';
 import type { ApiError, ApiResult } from '../api/types';
 import { radii, spacing, typography } from '../theme/tokens';
 import { MIN_TOUCH_TARGET } from '../a11y/a11y';
@@ -86,6 +87,7 @@ const isOutside = (error: ApiError): boolean => error.code === 'NOT_A_MEMBER' ||
 /** The group's own page refused as not found: deleted, or private and the reader is neither in it nor banned from it. */
 const isMissing = (error: ApiError): boolean => error.code === 'GROUP_NOT_FOUND' || error.status === 404;
 const noMorePages = (count: number): boolean => count === 0;
+const NO_MESSAGES: Message[] = [];
 
 /** The ban a refusal tells of, when the group's page did not say. Null for any other refusal. */
 function bannedFrom(error: ApiError): Banned | null {
@@ -138,7 +140,7 @@ export function GroupThreadScreen({
   const accountHeld = useAccountHeld();
   const me = user?.id ?? '';
 
-  const [messages, setMessages] = useState<Message[]>([]);
+  const [messages, setMessages] = useKept<Message[]>(`group:${groupId}:thread`, NO_MESSAGES);
   // The first message not read before the room opened, under a line; gone once the reader writes.
   const [unreadFrom, setUnreadFrom] = useState<string | null>(null);
   // What the room's listener (made once) reads: the messages held now.
@@ -182,14 +184,14 @@ export function GroupThreadScreen({
   const toLatest = useCallback(() => list.current?.scrollToOffset({ offset: 0, animated: !reduce }), [reduce]);
   // What is typed here stays here, unsent, until it is sent or cleared (chat/drafts.ts).
   const [draft, setDraft] = useChatDraft(me || null, groupDraft(groupId));
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(() => kept(`group:${groupId}:thread`) === undefined);
   const [error, setError] = useState<string | null>(null);
   // The history could not be read at all: said, with the way to ask again, rather than passing for an empty group.
   const [loadError, setLoadError] = useState<ApiError | null>(null);
   const [sendError, setSendError] = useState<ApiError | null>(null);
   const [name, setName] = useState(nameParam);
   // Null until the group is read: its menu waits rather than flash a report button at its owner.
-  const [detail, setDetail] = useState<GroupDetail | null>(null);
+  const [detail, setDetail] = useKept<GroupDetail | null>(`group:${groupId}`, null);
   const [cleared, setCleared] = useState<GroupChatCleared | null>(null);
   // A read or send refused because the reader is not in the group; `left` when they were in it as this screen showed
   // it.
@@ -248,16 +250,17 @@ export function GroupThreadScreen({
     return () => {
       active = false;
     };
-  }, [client, groupId]);
+  }, [client, groupId, setDetail]);
   useFocusEffect(loadDetail);
 
   /** Not in the group any more: the chat gives way to where the reader stands. */
   const goOutside = useCallback(
     (refusal: ApiError) => {
       setOutside({ left: readOnce.current, error: refusal });
+      setMessages(NO_MESSAGES);
       loadDetail();
     },
-    [loadDetail],
+    [loadDetail, setMessages],
   );
 
   // Older pages, read as the thread is scrolled back (chat/olderPages.ts); a reader no longer in the group is shown so.
@@ -300,7 +303,7 @@ export function GroupThreadScreen({
     return () => {
       active = false;
     };
-  }, [client, groupId, me, t, goOutside, reloadKey]);
+  }, [client, groupId, me, t, goOutside, reloadKey, setMessages]);
 
   // What was said while the connection was away, and the card of a game started from here.
   useCatchUp(
@@ -316,7 +319,7 @@ export function GroupThreadScreen({
         setMessages((prev) => mergeLatest(afterClear(prev, since), res.data.messages as Message[]));
         void markGroupRead(client, groupId);
       });
-    }, [client, groupId, goOutside]),
+    }, [client, groupId, setMessages, goOutside]),
   );
 
   /** A clear made on this phone (here or on the group's page): what is held from before it goes at once. */
@@ -325,10 +328,10 @@ export function GroupThreadScreen({
     setMessages((prev) => afterClear(prev, clearedSince(next)));
     // Nothing older is left to page back to.
     setExhausted(true);
-  }, [setExhausted]);
+  }, [setExhausted, setMessages]);
   useClearedHere(groupId, applyCleared);
   const clearChat = useClearChat(groupId, detail?.memberCount ?? 0, setError);
-  const mutedHere = useCallback((notifications: GroupNotifications) => setDetail((d) => (d ? { ...d, notifications } : d)), []);
+  const mutedHere = useCallback((notifications: GroupNotifications) => setDetail((d) => (d ? { ...d, notifications } : d)), [setDetail]);
   const muting = useGroupMute(groupId, detail?.notifications, mutedHere, setError);
 
   /**
@@ -428,7 +431,7 @@ export function GroupThreadScreen({
           note(ev.username);
         }
       },
-      [groupId, client, me, note, clearTyping, echoed, inFront, actions, setExhausted],
+      [groupId, me, echoed, setMessages, clearTyping, inFront, client, actions, setExhausted, note],
     ),
   );
 
@@ -488,7 +491,7 @@ export function GroupThreadScreen({
       setMessages((prev) => appendOnce(prev, res.data as Message));
       return null;
     },
-    [client, groupId, begin, settle, hold],
+    [begin, client, groupId, settle, setMessages, hold],
   );
 
   /** A one-tap thanks for a gift: its own line in the room, and the card offers no second one. */
@@ -500,7 +503,7 @@ export function GroupThreadScreen({
       setMessages((prev) => appendOnce(withCard(prev, { ...card, myThanked: true }), res.data as Message));
       return null;
     },
-    [client, groupId, t],
+    [client, groupId, setMessages, t],
   );
 
   /**

@@ -14,6 +14,7 @@ import { normalizeKurdish } from './kurdish-text.js';
 import { isRecord, stripControlChars } from './sanitize.js';
 import { mix } from './art/svg.js';
 import { DEFAULT_WRITING_FONT, isWritingFont, type WritingFont } from './writing-fonts.js';
+import type { PostSides } from './post-composer.js';
 
 // ───────────────────────────────────────────────────────────── the page
 
@@ -124,6 +125,8 @@ export interface LetterDecor {
   strokes: PaperStroke[];
   notes: PaperNote[];
   stickers?: PaperSticker[];
+  /** Only on a post with pictures: its words stand on a side of their own (post-composer.ts). */
+  sides?: PostSides;
 }
 
 // ───────────────────────────────────────────────────────────── limits
@@ -499,6 +502,7 @@ export function isPlainDecor(decor: LetterDecor): boolean {
     decor.strokes.length === 0 &&
     decor.notes.length === 0 &&
     (decor.stickers?.length ?? 0) === 0 &&
+    !decor.sides &&
     p.style === DEFAULT_PAPER.style &&
     p.tone === DEFAULT_PAPER.tone &&
     p.ink === DEFAULT_PAPER.ink &&

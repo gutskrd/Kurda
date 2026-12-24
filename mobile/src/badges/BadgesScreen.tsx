@@ -7,6 +7,7 @@ import { PressableScale } from '../theme/MotionParts';
 import { dateText, SHOWCASE_SIZE, badgeColour, hasBadgeArt, nearestBadges, type BadgeView, type BadgesResponse } from '@kurda/shared';
 import { useAuth } from '../auth/AuthContext';
 import { useIntents } from '../api/optimistic';
+import { useKept } from '../api/kept';
 import type { ApiError } from '../api/types';
 import { MIN_TOUCH_TARGET } from '../a11y/a11y';
 import { AsyncBoundary } from '../net/AsyncBoundary';
@@ -60,7 +61,7 @@ export function BadgesScreen({ onExit }: { onExit: () => void }): React.JSX.Elem
   const { colors } = useTheme();
   const { t, locale } = useI18n();
   const width = usePageWidth();
-  const [data, setData] = useState<BadgesResponse | null>(null);
+  const [data, setData] = useKept<BadgesResponse | null>('badges', null);
   const [error, setError] = useState<ApiError | null>(null);
   const [open, setOpen] = useState<BadgeView | null>(null);
   const [picking, setPicking] = useState(false);
@@ -74,7 +75,7 @@ export function BadgesScreen({ onExit }: { onExit: () => void }): React.JSX.Elem
         setError(null);
       } else setError(res.error);
     });
-  }, [client]);
+  }, [client, setData]);
   useFocusEffect(
     useCallback(() => {
       void load();

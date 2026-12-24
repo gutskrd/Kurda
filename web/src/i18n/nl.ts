@@ -4131,6 +4131,8 @@ export const nl: Catalogue = {
   'privacy.collect.profile':
     'Wat je zelf toevoegt: een bio, een land, een profielfoto en tags, en hoe je met het Koerdisch leeft, zoals dat je het spreekt of net begint; dat zien alleen je vrienden. Sommige tags, zoals etniciteit, gender of leeftijdsgroep, zeggen iets gevoeligs over je: die kun je alleen toevoegen als je 16 of ouder bent en er bij het toevoegen toestemming voor geeft, en je kunt ze altijd weer verwijderen.',
   'privacy.collect.content': 'Wat je plaatst en verstuurt: berichten, reacties, chatberichten, brieven, afbeeldingen en spraakopnames, en de emoji-reacties, likes en cadeaus die je geeft. Afbeeldingen worden bewaard zonder hun verborgen gegevens, zoals waar ze zijn gemaakt.',
+  'privacy.collect.home':
+    'Welke berichten je op Start te zien kreeg: 30 dagen bewaard zodat je ze niet twee keer ziet en, als je 18 jaar of ouder bent, geteld om de volgorde op Start te bepalen; nooit hoelang je ernaar keek.',
   'privacy.collect.learning':
     'Je leervoortgang: lessen, antwoorden, XP, reeksen, badges, spelresultaten en je tuin, en wanneer je voor het laatst actief was; je vrienden zien dat als ‘online’.',
   'privacy.collect.security':

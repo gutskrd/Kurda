@@ -28,7 +28,7 @@ export * from './join-link.js';
 export * from './post-links.js';
 export * from './date-tag.js';
 export { dateText, KURDISH_MONTHS, listText, numberFormat, numberText } from './locale-text.js';
-export { figureDigits, persianDigits, plusFirst } from './digits.js';
+export { figureDigits, persianDigits, plusFirst, westernDigits } from './digits.js';
 export {
   APP_LOCALES,
   APP_LOCALE_CODES,
@@ -842,6 +842,10 @@ export {
   type DayWindowPart,
 } from './art/day-window.js';
 export { ROJ_GROUND_COLOUR, ROJ_GROUND_INK, rojGroundSvg } from './art/roj-grounds.js';
+/** Home as pages, one to a screen, and the painted pages words stand on. */
+export * from './home-feed.js';
+export * from './post-page.js';
+export { PAGE_GROUNDS, PAGE_GROUND_LOOK, pageGroundReach, pageGroundSvg, type PageGround, type PageGroundBox, type PageGroundLook } from './art/page-grounds.js';
 export { ROJ_CARD_GARDEN, ROJ_CARD_SKY, ROJ_CARD_WORDS, rojCardInk, rojCardSvg } from './art/roj-cards.js';
 /** Unread chat counts for the badges, a group's capped, and how a badge writes one. */
 export * from './chat-unread.js';

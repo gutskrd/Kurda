@@ -8,6 +8,7 @@ import { stripControlChars } from './sanitize.js';
 import { checkLetterDecor, type DecorCheck, type LetterDecor, type PaperSticker } from './letter-paper.js';
 import { checkPoll, parsePollDraft, pollRequest, type PollDraft, type PollInput, type PollProblem } from './post-poll.js';
 import { DEFAULT_REPLY_RULE, isReplyRule, type ReplyRule } from './post-replies.js';
+import { PAGE_GROUNDS, type PageGround } from './art/page-grounds.js';
 
 /** A çîrok's or a helbest's name. */
 export const POST_TITLE_MAX = 200;
@@ -218,18 +219,47 @@ export interface UpdatePostRequest {
   replyRule?: ReplyRule;
 }
 
+/** The side of a post that is large when somebody comes to it; anyone may trade the two for themselves. */
+export const POST_FRONTS = ['picture', 'words'] as const;
+export type PostFront = (typeof POST_FRONTS)[number];
+
+/**
+ * A post whose words stand on a painted page of their own, the other side of its pictures: one side large and the other
+ * small in a corner. Without it the words are a caption.
+ */
+export interface PostSides {
+  front: PostFront;
+  /** The page the words stand on, chosen by the writer. */
+  ground: PageGround;
+}
+
+/** Sides as received or kept: read as sides, or null for anything else. */
+export function readPostSides(raw: unknown): PostSides | null {
+  if (!raw || typeof raw !== 'object') return null;
+  const { front, ground } = raw as Record<string, unknown>;
+  return POST_FRONTS.includes(front as PostFront) && PAGE_GROUNDS.includes(ground as PageGround) ? { front: front as PostFront, ground: ground as PageGround } : null;
+}
+
+/** The two sides a post shows, or null for one with nothing on one of them: it is then shown as any other. */
+export function postSides(post: { decor?: Pick<LetterDecor, 'sides'> | null; pictures: number; words: string | null | undefined }): PostSides | null {
+  return post.pictures > 0 && post.words?.trim() ? readPostSides(post.decor?.sides) : null;
+}
+
 /**
  * A post's decor as received, checked as a letter's is and returned as it will be kept. A written post's paper is a
  * letter's: paper, ink and face, lines drawn, notes and stickers stuck on. A post with `pictures` has the caption's paper
- * and face, and stickers on the pictures themselves; lines, notes and stickers on its paper are refused there
- * ('drawing-not-here').
+ * and face, stickers on the pictures themselves and its two sides; lines, notes and stickers on its paper are refused
+ * there ('drawing-not-here').
  */
 export function checkPostDecor(raw: unknown, opts: { pictures: number }): DecorCheck {
   const checked = checkLetterDecor(raw, { strokes: opts.pictures === 0, pictures: opts.pictures });
   if (!checked.ok || opts.pictures === 0) return checked;
   const onPaper = (checked.value.stickers ?? []).some((s) => s.on === undefined);
   if (checked.value.notes.length > 0 || onPaper) return { ok: false, problem: 'drawing-not-here' };
-  return checked;
+  const asked = (raw as { sides?: unknown }).sides;
+  if (asked === undefined || asked === null) return checked;
+  const sides = readPostSides(asked);
+  return sides ? { ok: true, value: { ...checked.value, sides } } : { ok: false, problem: 'shape' };
 }
 
 /** The stickers stuck on a decor's paper rather than on a picture. */
@@ -252,7 +282,7 @@ export function moveStickers(decor: LetterDecor, from: readonly string[], to: re
     const on = key === undefined ? undefined : at.get(key);
     return on === undefined ? [] : [{ ...s, on }];
   });
-  const rest: LetterDecor = { paper: decor.paper, strokes: decor.strokes, notes: decor.notes };
+  const rest: LetterDecor = { paper: decor.paper, strokes: decor.strokes, notes: decor.notes, ...(decor.sides ? { sides: decor.sides } : {}) };
   return stickers.length > 0 ? { ...rest, stickers } : rest;
 }
 

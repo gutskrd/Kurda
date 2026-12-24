@@ -14,11 +14,12 @@ import { ON_MEDIA } from '../theme/MediaGlass';
 import { pressedDim } from '../theme/motion';
 import { Pressable } from '../theme/Pressable';
 import { TextInput } from '../theme/Text';
+import { DarkScheme } from '../theme/ThemeProvider';
 import { layout, radii, spacing } from '../theme/tokens';
 import { FontChips } from '../writing/FontChips';
 import { faceStyle, hasArabic, useWritingFaces } from '../writing/faces';
 import { startSize, type NewText } from './make';
-import { INK } from './RojPicture';
+import { INK } from './RojGround';
 
 /**
  * Writing on a Roj: the picture dims, the words stand in the middle as they will look, and over the keyboard are the
@@ -129,7 +130,9 @@ export function RojWrite({ start, arabic, onDone }: { start: NewText; /** the wr
               })}
             </View>
           </View>
-          <FontChips value={draft.font} onChange={(font) => setDraft((d) => ({ ...d, font }))} arabic={draft.text ? hasArabic(draft.text) : arabic} colors={SAMPLES} testID="roj-writing-fonts" />
+          <DarkScheme>
+            <FontChips value={draft.font} onChange={(font) => setDraft((d) => ({ ...d, font }))} arabic={draft.text ? hasArabic(draft.text) : arabic} colors={SAMPLES} testID="roj-writing-fonts" />
+          </DarkScheme>
         </View>
       </KeyboardFollow>
     </View>

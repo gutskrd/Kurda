@@ -1,16 +1,21 @@
 import {
   NO_LAYERS,
   ROJ_CORNERS,
+  ROJ_GROUND_INK,
   ROJ_H,
+  ROJ_PAGE_MAX,
   ROJ_STICKERS_MAX,
   ROJ_STICKER_SIZES,
   ROJ_TEXTS_MAX,
+  ROJ_TEXT_MAX,
   ROJ_TEXT_SIZES,
   ROJ_W,
+  cleanPageText,
   type RojCorner,
   type RojGround,
   type RojInk,
   type RojLayers,
+  type RojPage,
   type RojSticker,
   type RojText,
   type RojWord,
@@ -149,8 +154,8 @@ function smallBox(corner: RojCorner): Box {
 const MIDDLE = { x: ROJ_W / 2, y: ROJ_H * 0.46 };
 
 /**
- * The free place nearest `from` for something `room` large, clear of the things already there and of a Rûbirû's small
- * picture in `corner`; when it is crowded, the place that covers least.
+ * The free place nearest `from` for something `room` large, clear of the things already there and of the small side in
+ * `corner`; when it is crowded, the place that covers least.
  */
 function freePlace(things: readonly Thing[], corner: RojCorner | null, room: { w: number; h: number }, from: { x: number; y: number } = MIDDLE): { x: number; y: number } {
   const taken = things.map(boxOf);
@@ -164,7 +169,7 @@ function freePlace(things: readonly Thing[], corner: RojCorner | null, room: { w
 
 export type NewText = Pick<RojText, 'text' | 'font' | 'ink' | 'plate'>;
 
-/** `corner` is where a Rûbirû's small picture stands, which new things land clear of; null without one. */
+/** `corner` is where the small side of two stands, which new things land clear of; null without one. */
 export function withText(things: readonly Thing[], text: NewText, corner: RojCorner | null = null): Thing[] {
   const size = startSize(text.text);
   return [...things, { key: nextKey(things), kind: 'text', at: { ...text, ...freePlace(things, corner, textRoom({ text: text.text, size })), size, turn: 0 } }];
@@ -182,13 +187,16 @@ export function withWord(things: readonly Thing[], id: WordPictureId, corner: Ro
   return [...others, { key: nextKey(things), kind: 'word', at: { id, ...freePlace(others, corner, WORD_ROOM, { x: 790, y: 1380 }) } }];
 }
 
-/** This much of the small picture under the day's word is too much: both are tapped, so neither may cover the other. */
+/** This much of the small side under the day's word is too much: both are tapped, so neither may cover the other. */
 const COVERED = 0.1;
 
 const wordOver = (things: readonly Thing[], corner: RojCorner): boolean =>
   things.some((t) => t.kind === 'word' && shared(boxOf(t), smallBox(corner)) > SMALL.width * SMALL.height * COVERED);
 
-/** The corner the small picture stands in once the day's word was let go: its own, or the nearest one left free. */
+/** The corners the small side may not be dragged to, since the day's word lies there to be heard. */
+export const shutCorners = ({ word }: Pick<RojLayers, 'word'>): RojCorner[] => (word ? ROJ_CORNERS.filter((corner) => wordOver([{ key: 0, kind: 'word', at: word }], corner)) : []);
+
+/** The corner the small side stands in once the day's word was let go: its own, or the nearest one left free. */
 export function freeCorner(things: readonly Thing[], corner: RojCorner): RojCorner {
   if (!wordOver(things, corner)) return corner;
   const from = smallAt(corner);
@@ -196,7 +204,7 @@ export function freeCorner(things: readonly Thing[], corner: RojCorner): RojCorn
   return ROJ_CORNERS.filter((to) => !wordOver(things, to)).sort((a, b) => far(a) - far(b))[0] ?? corner;
 }
 
-/** The things once the small picture stands in `corner`: the day's word makes way for it. */
+/** The things once the small side stands in `corner`: the day's word makes way for it. */
 export function clearOf(things: readonly Thing[], corner: RojCorner): Thing[] {
   if (!wordOver(things, corner)) return [...things];
   const others = things.filter((t) => t.kind !== 'word');
@@ -204,11 +212,11 @@ export function clearOf(things: readonly Thing[], corner: RojCorner): Thing[] {
 }
 
 /**
- * The things as they are kept, in the order they are drawn: stickers, then texts, then the day's word over both; and
- * the `corner` a Rûbirû's small picture stands in, where it is not the first one.
+ * The things as they are kept, in the order they are drawn: stickers, then texts, then the day's word over both; the
+ * `corner` the small side of two stands in, where it is not the first one; and the `page` that is a photo's other side.
  */
-export function layersOf(things: readonly Thing[], corner?: RojCorner): RojLayers {
-  const layers: RojLayers = { ...NO_LAYERS, texts: [], stickers: [], ...(corner && corner !== ROJ_CORNERS[0] ? { corner } : {}) };
+export function layersOf(things: readonly Thing[], corner?: RojCorner, page?: RojPage | null): RojLayers {
+  const layers: RojLayers = { ...NO_LAYERS, texts: [], stickers: [], ...(corner && corner !== ROJ_CORNERS[0] ? { corner } : {}), ...(page ? { page } : {}) };
   for (const thing of things) {
     if (thing.kind === 'text') layers.texts.push(thing.at);
     else if (thing.kind === 'sticker') layers.stickers.push(thing.at);
@@ -244,4 +252,35 @@ export function onGround(things: readonly Thing[], was: RojInk, now: RojInk): Th
 /** Words changed after they were placed: where they stand, in the size they were given or the one that suits the new length. */
 export function rewritten(at: RojText, to: NewText): RojText {
   return { ...at, ...to, size: at.size === startSize(at.text) ? startSize(to.text) : at.size };
+}
+
+/** The page's other way round: large first where it was small, small where it was large. */
+export const traded = ({ first, ...page }: RojPage): RojPage => (first ? page : { ...page, first: true });
+
+const textsOf = (things: readonly Thing[]): (Thing & { kind: 'text' })[] => things.filter((t) => t.kind === 'text');
+
+/** The words on a ground of their own as one page, read from the top down, for the photo that comes beside them; null without any, or with more than a page holds. */
+export function pageOf(things: readonly Thing[], ground: RojGround): RojPage | null {
+  const texts = textsOf(things).sort((a, b) => a.at.y - b.at.y);
+  const text = cleanPageText(texts.map((t) => t.at.text).join('\n'));
+  return text === '' || [...text].length > ROJ_PAGE_MAX ? null : { text, ground, font: texts[0]!.at.font, first: true };
+}
+
+/** A page's words as pieces no longer than a text may be, each ending at a line's end or between two words. */
+function piecesOf(text: string): string[] {
+  if (text.length <= ROJ_TEXT_MAX) return [text];
+  const part = text.slice(0, ROJ_TEXT_MAX);
+  const at = Math.max(part.lastIndexOf('\n'), part.lastIndexOf(' '));
+  const end = at > 0 ? at : ROJ_TEXT_MAX;
+  return [text.slice(0, end), ...piecesOf(text.slice(end).trim())];
+}
+
+/** The way back: a page's words laid on its ground, as they lay there before (`were`) or as texts of their own. */
+export function withPage(things: readonly Thing[], page: RojPage, were: readonly Thing[]): Thing[] {
+  if (pageOf(were, page.ground)?.text === page.text) {
+    const from = nextKey(things);
+    return [...things, ...textsOf(were).map((t, i) => ({ ...t, key: from + i }))];
+  }
+  const ink = ROJ_GROUND_INK[page.ground] === 'white' ? 'white' : 'black';
+  return piecesOf(page.text).reduce<Thing[]>((all, text) => withText(all, { text, font: page.font, ink, plate: false }), [...things]);
 }

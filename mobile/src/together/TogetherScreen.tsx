@@ -17,6 +17,7 @@ import {
   type TogetherWork,
 } from '@kurda/shared';
 import { useIntents } from '../api/optimistic';
+import { useKept } from '../api/kept';
 import type { ApiError, ApiResult } from '../api/types';
 import { useAuth } from '../auth/AuthContext';
 import { haptic } from '../feedback/haptics';
@@ -60,7 +61,7 @@ export function TogetherScreen({ onExit }: { onExit: () => void }): React.JSX.El
   const { colors } = useTheme();
   const { t } = useI18n();
   const dir = useDirection();
-  const [view, setView] = useState<TogetherView | null>(null);
+  const [view, setView] = useKept<TogetherView | null>('together', null);
   const [error, setError] = useState<ApiError | null>(null);
   const [attempt, setAttempt] = useState(0);
   const [busy, setBusy] = useState<string | null>(null);
@@ -76,7 +77,7 @@ export function TogetherScreen({ onExit }: { onExit: () => void }): React.JSX.El
       setView(viewOf(res.data));
       setError(null);
     } else setError(res.error);
-  }, [client]);
+  }, [client, setView]);
   useEffect(() => {
     void load();
   }, [load, attempt]);

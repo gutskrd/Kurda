@@ -2,8 +2,8 @@ import type pg from 'pg';
 
 /**
  * Someone's place among others, for their data export: the comments they wrote (voice notes as links), the tags on
- * their profile with the sensitive ones, their friends and friend requests, whom they blocked, and their poll votes. Others appear by
- * handle and display name only. Who blocked them is left out, since a block is there to keep that person away.
+ * their profile with the sensitive ones, their friends and friend requests, whom they blocked, the posts Home has shown them, and
+ * their poll votes. Others appear by handle and display name only. Who blocked them is left out, since a block is there to keep that person away.
  */
 
 /** Comments an export holds of each kind, newest first; `complete` says whether that was all of them. */
@@ -56,6 +56,7 @@ export async function exportSocial(
     notInterested: await q(
       `SELECT target_type, target_id, created_at FROM posts_not_interested WHERE user_id = $1 ORDER BY created_at`,
     ),
+    homeSeen: await q(`SELECT to_char(day, 'YYYY-MM-DD') AS day, posts FROM home_seen WHERE user_id = $1 ORDER BY day`),
     // Each vote with the words of the choice, since a choice's number means nothing outside its poll.
     pollVotes: await q(
       `SELECT v.post_id, p.choices[v.choice + 1] AS choice, v.created_at

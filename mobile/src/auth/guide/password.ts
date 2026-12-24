@@ -20,7 +20,7 @@ export function passwordStrength(password: string): PasswordStrength {
   if (password.length < PASSWORD_MIN) return 1;
   let score = 1;
   if (password.length >= 12) score += 1;
-  if (/\p{L}/u.test(password) && /[0-9]/.test(password)) score += 1;
+  if (/\p{L}/u.test(password) && /\p{Nd}/u.test(password)) score += 1;
   if ((/\p{Lu}/u.test(password) && /\p{Ll}/u.test(password)) || /[^\p{L}\p{N}\s]/u.test(password)) score += 1;
   return Math.min(STRENGTH_LEVELS, score) as PasswordStrength;
 }

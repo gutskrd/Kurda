@@ -146,8 +146,8 @@ export function renumberStickers(stickers: readonly PaperSticker[] | undefined, 
 
 /** A decor carrying `stickers`, which are left out altogether when there are none. */
 export function decorWithStickers(decor: LetterDecor, stickers: readonly PaperSticker[]): LetterDecor {
-  const { paper, strokes, notes } = decor;
-  return stickers.length > 0 ? { paper, strokes, notes, stickers: [...stickers] } : { paper, strokes, notes };
+  const { paper, strokes, notes, sides } = decor;
+  return { paper, strokes, notes, ...(stickers.length > 0 ? { stickers: [...stickers] } : {}), ...(sides ? { sides } : {}) };
 }
 
 /** Each picture with the stickers on it, by its place in the post. */

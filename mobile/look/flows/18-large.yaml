@@ -1,0 +1,28 @@
+# Home for a reader whose phone sets large letters and keeps still: today's page, a post, its comments, and a post with two sides.
+appId: app.hevalo.mobile
+---
+- openLink: hevalo://home
+- tapOn: { text: Open, optional: true }
+- tapOn: Home
+- extendedWaitUntil: { visible: { id: today-page }, timeout: 60000 }
+- waitForAnimationToEnd: { timeout: 6000 }
+- takeScreenshot: 18-today
+- swipe: { start: "50%,75%", end: "50%,25%", duration: 300 }
+- extendedWaitUntil: { visible: { id: page-like }, timeout: 15000 }
+- waitForAnimationToEnd: { timeout: 6000 }
+- takeScreenshot: 18-post
+- tapOn: { id: page-comment }
+- extendedWaitUntil: { visible: { id: page-comments }, timeout: 15000 }
+- waitForAnimationToEnd: { timeout: 6000 }
+- takeScreenshot: 18-comments
+- tapOn: Close
+- extendedWaitUntil: { notVisible: { id: page-comments }, timeout: 10000 }
+- scrollUntilVisible: { element: { id: post-swap }, direction: DOWN, timeout: 120000, speed: 60 }
+- waitForAnimationToEnd: { timeout: 6000 }
+- takeScreenshot: 18-sides
+- tapOn: { id: post-swap }
+- waitForAnimationToEnd: { timeout: 4000 }
+- takeScreenshot: 18-turned
+- tapOn: Learn
+- waitForAnimationToEnd: { timeout: 6000 }
+- takeScreenshot: 18-learn

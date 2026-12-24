@@ -195,15 +195,36 @@ describe('editing a post', () => {
 });
 
 describe('the paper a post is written on', () => {
+  const said = { title: '', body: 'Roj baş' };
   const stroke = { tool: 'crayon' as const, color: 'sun' as const, width: 14, points: [120, 300, 300, 340] };
   const note = { text: 'Ha!', x: 400, y: 500, size: 'm' as const, color: 'sea' as const, turn: 3 };
   const drawn: LetterDecor = { paper: { style: 'grid', tone: 'sky', ink: 'teal', font: 'hand' }, strokes: [stroke], notes: [note] };
 
   it('goes up as none when it adds nothing to plain paper, and over pictures as its colour and face only', () => {
-    expect(decorToSend({ decor: null, pictures: [] })).toBeNull();
-    expect(decorToSend({ decor: { paper: DEFAULT_PAPER, strokes: [], notes: [] }, pictures: [] })).toBeNull();
-    expect(decorToSend({ decor: drawn, pictures: [] })).toEqual(drawn);
-    expect(decorToSend({ decor: drawn, pictures: [pic()] })).toEqual({ paper: drawn.paper, strokes: [], notes: [] });
+    expect(decorToSend({ ...said, decor: null, pictures: [] })).toBeNull();
+    expect(decorToSend({ ...said, decor: { paper: DEFAULT_PAPER, strokes: [], notes: [] }, pictures: [] })).toBeNull();
+    expect(decorToSend({ ...said, decor: drawn, pictures: [] })).toEqual(drawn);
+    expect(decorToSend({ ...said, decor: drawn, pictures: [pic()] })).toEqual({ paper: drawn.paper, strokes: [], notes: [] });
+  });
+
+  it('keeps two sides with the draft, and sends them only while there is a picture and something said', () => {
+    const sides = { front: 'words' as const, ground: 'river' as const };
+    const decor: LetterDecor = { paper: DEFAULT_PAPER, strokes: [], notes: [], sides };
+    expect(readStoredDecor(decor)).toEqual(decor);
+    expect(readStoredDecor({ ...decor, sides: { front: 'both', ground: 'river' } })?.sides).toBeUndefined();
+    expect(decorToSend({ ...said, decor, pictures: [pic()] })).toEqual(decor);
+    expect(decorToSend({ title: 'Çem', body: '', decor, pictures: [pic()] })).toEqual(decor);
+    expect(decorToSend({ title: ' ', body: ' ', decor, pictures: [pic()] })).toBeNull();
+    expect(decorToSend({ ...said, decor, pictures: [] })).toBeNull();
+  });
+
+  it('sends the paper of an edit that only turned the two sides', () => {
+    const decor: LetterDecor = { paper: DEFAULT_PAPER, strokes: [], notes: [], sides: { front: 'words', ground: 'river' } };
+    const before = post({ decor, media: [{ mediaKey: 'k1', url: 'u1', altText: null, width: null, height: null }] });
+    const opened = fromPost(before);
+    expect(toUpdateRequest(before, opened)).toEqual({});
+    const turned: LetterDecor = { ...decor, sides: { front: 'picture', ground: 'river' } };
+    expect(toUpdateRequest(before, { ...opened, draft: { ...opened.draft, decor: turned } })).toEqual({ decor: turned });
   });
 
   it('makes a drawing alone a post, but never notes alone or a drawing under pictures', () => {
@@ -236,6 +257,7 @@ describe('the paper a post is written on', () => {
 });
 
 describe('stickers on a post', () => {
+  const said = { title: '', body: 'Roj baş' };
   const tea: PaperSticker = { kind: 'tea', x: 500, y: 600, size: 170, turn: -6 };
   const moon: PaperSticker = { kind: 'moon', x: 300, y: 200, size: 220, turn: 12 };
   const rose: PaperSticker = { kind: 'rose', x: 700, y: 900, size: 150, turn: 0 };
@@ -248,10 +270,10 @@ describe('stickers on a post', () => {
   const sent = (state: ComposerState) => toPostRequest(withPictures(withPictureStickers(state)))?.decor?.stickers;
 
   it('sends the stickers on the paper of a post without pictures, and over pictures only those on the pictures', () => {
-    expect(decorToSend({ decor: plain([tea, { ...moon, on: 0 }]), pictures: [] })).toEqual(plain([tea]));
-    expect(decorToSend({ decor: plain([tea, { ...moon, on: 0 }, { ...rose, on: 3 }]), pictures: [pic()] })).toEqual(plain([{ ...moon, on: 0 }]));
+    expect(decorToSend({ ...said, decor: plain([tea, { ...moon, on: 0 }]), pictures: [] })).toEqual(plain([tea]));
+    expect(decorToSend({ ...said, decor: plain([tea, { ...moon, on: 0 }, { ...rose, on: 3 }]), pictures: [pic()] })).toEqual(plain([{ ...moon, on: 0 }]));
     // Stickers on the paper alone add nothing under pictures, so the paper goes up as none.
-    expect(decorToSend({ decor: plain([tea]), pictures: [pic()] })).toBeNull();
+    expect(decorToSend({ ...said, decor: plain([tea]), pictures: [pic()] })).toBeNull();
     // A sheet with only a sticker on it is a post, as a drawing is; under pictures, stickers on the paper make nothing.
     expect(canPost(postContent({ ...emptyPostDraft(1), decor: plain([tea]) })).ok).toBe(true);
     expect(postContent({ ...emptyPostDraft(1), decor: plain([tea]), pictures: [{ mediaKey: 'k/a', localUri: null, altText: '' }] }).stuck).toBe(false);

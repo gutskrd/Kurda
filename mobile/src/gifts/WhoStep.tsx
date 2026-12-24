@@ -81,7 +81,7 @@ export function WhoStep({
         ))}
       </SheetScrollView>
       <View style={pickerStyles.footer}>
-        <ClayButton label={t('gift.picker.next')} tone="primary" size="large" disabled={chosen.length === 0} onPress={onNext} />
+        <ClayButton label={t('gift.picker.next')} tone="primary" size="large" disabled={chosen.length === 0} whyDisabled={t('press.why.friendFirst')} onPress={onNext} />
       </View>
     </>
   );

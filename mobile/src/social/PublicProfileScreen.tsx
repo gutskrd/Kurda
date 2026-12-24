@@ -5,6 +5,7 @@ import { Text } from '../theme/Text';
 import { useAuth } from '../auth/AuthContext';
 import { useAccountGate } from '../auth/AccountGate';
 import { haptic } from '../feedback/haptics';
+import { useKept } from '../api/kept';
 import type { ApiError } from '../api/types';
 import { useIntents, useSayNotSaved } from '../api/optimistic';
 import { useUnread } from '../messages/unread';
@@ -113,9 +114,9 @@ export function PublicProfileScreen({ userId, onExit }: { userId: string; onExit
   // In right-to-left languages the numbers start on the right, as reading does.
   const dir = useDirection();
   const windowWidth = usePageWidth();
-  const [profile, setProfile] = useState<Profile | null>(null);
+  const [profile, setProfile] = useKept<Profile | null>(`profile:${userId}`, null);
   // Who they know, read with the profile so the figures and the line under them arrive together.
-  const [circle, setCircle] = useState<{ friends: FriendOf[]; total: number }>({ friends: [], total: 0 });
+  const [circle, setCircle] = useKept<{ friends: FriendOf[]; total: number }>(`profile:${userId}:friends`, { friends: [], total: 0 });
   const [circleOpen, setCircleOpen] = useState(false);
   // Gone or hidden from you, or an account that is suspended or banned, which is said as that.
   const [notFound, setNotFound] = useState<false | 'profile' | 'account'>(false);
@@ -136,18 +137,19 @@ export function PublicProfileScreen({ userId, onExit }: { userId: string; onExit
     ]).then(([res, f]) => {
       // An API that predates paging sends no total; it sent every friend.
       const friends = f.ok ? (f.data.friends ?? []) : [];
-      setCircle({ friends, total: f.ok ? (f.data.total ?? friends.length) : 0 });
+      if (f.ok) setCircle({ friends, total: f.data.total ?? friends.length });
       if (res.ok) {
         setProfile(res.data);
         setError(null);
       } else if (res.error.kind === 'client' && res.error.status === 404) {
         // Genuinely unavailable, as distinct from offline or a server error.
+        setProfile(null);
         setNotFound(res.error.code === 'ACCOUNT_UNAVAILABLE' ? 'account' : 'profile');
       } else {
         setError(res.error);
       }
     });
-  }, [client, userId]);
+  }, [client, userId, setCircle, setProfile]);
 
   useFocusEffect(useCallback(() => load(), [load]));
   // They accepted, declined or withdrew while this page was open: the server pings, and the button follows at once.

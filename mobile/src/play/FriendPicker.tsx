@@ -17,6 +17,7 @@ import { radii, spacing, typography } from '../theme/tokens';
 import type { InviteLists } from '@kurda/shared';
 import { listFriends, listInvites, type FriendSummary } from './api';
 import { atHandle } from '../profile/handle';
+import { findsPerson } from '../social/toWhom';
 
 /** Friends who recently joined your games through an accepted invite, newest first; declined or expired invites do not count. */
 export function recentPlayers(lists: InviteLists): string[] {
@@ -28,9 +29,7 @@ export function orderFriends(friends: readonly FriendSummary[], recentIds: reado
   recent: FriendSummary[];
   rest: FriendSummary[];
 } {
-  const q = query.trim().toLowerCase();
-  const match = (f: FriendSummary) =>
-    !q || f.username.toLowerCase().includes(q) || (f.displayName ?? '').toLowerCase().includes(q);
+  const match = findsPerson(query);
   const byId = new Map(friends.map((f) => [f.userId, f]));
   const recent = [...new Set(recentIds)].map((id) => byId.get(id)).filter((f): f is FriendSummary => !!f && match(f)).slice(0, 5);
   const shown = new Set(recent.map((f) => f.userId));

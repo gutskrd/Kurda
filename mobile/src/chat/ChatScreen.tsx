@@ -7,6 +7,8 @@ import { useAuth } from '../auth/AuthContext';
 import type { RootNavigation } from '../navigation/rootStack';
 import { haptic } from '../feedback/haptics';
 import { playSound } from '../feedback/sounds';
+import { isGone, kept, useKept } from '../api/kept';
+import { KEPT_CHATS, type DirectConversation } from '../messages/list';
 import type { ApiError } from '../api/types';
 import { describeError, isMaintenance, notReached } from '../api/errors';
 import { radii, spacing, typography } from '../theme/tokens';
@@ -73,6 +75,10 @@ interface Other {
   kurdishSign: KurdishSign | null;
 }
 
+const asOther = (o: Partial<Other> | undefined): Other | null =>
+  o ? { avatarUrl: o.avatarUrl ?? null, online: o.online === true, displayName: o.displayName ?? null, kurdishSign: o.kurdishSign ?? null } : null;
+const NO_MESSAGES: ChatMessage[] = [];
+
 /** The online dot on the header face, and the ring that separates it from the face. */
 const ONLINE_DOT = 10;
 
@@ -115,12 +121,12 @@ export function ChatScreen({
   // A held account reads the chat as usual; the field waits until a person has checked the account.
   const held = useAccountHeld();
   const me = user?.id ?? '';
-  const [messages, setMessages] = useState<ChatMessage[]>([]);
+  const [messages, setMessages] = useKept<ChatMessage[]>(`dm:${userId}`, NO_MESSAGES);
   // The first message not read before the thread opened, under a line; gone once the reader writes back.
   const [unreadFrom, setUnreadFrom] = useState<string | null>(null);
   // What is typed here stays here, unsent, until it is sent or cleared (chat/drafts.ts).
   const [draft, setDraft] = useChatDraft(me || null, dmDraft(userId));
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(() => kept(`dm:${userId}`) === undefined);
   // The conversation failed to load: say so with a retry rather than looking like one nobody has written in.
   const [loadError, setLoadError] = useState<ApiError | null>(null);
   const [attempt, setAttempt] = useState(0);
@@ -142,7 +148,7 @@ export function ChatScreen({
   // The header's report: about the person, not one message.
   const [reportingPerson, setReportingPerson] = useState(false);
   // Their picture and presence: the conversation list knows both, the thread's own messages neither.
-  const [other, setOther] = useState<Other | null>(null);
+  const [other, setOther] = useState<Other | null>(() => asOther(kept<DirectConversation[]>(KEPT_CHATS)?.find((c) => c.userId === userId)));
   const list = useRef<FlatList<ShownMessage>>(null);
   // Which rows are in view, so only the gifts on screen play their loops.
   const viewport = useGiftLoopViewport();
@@ -193,7 +199,6 @@ export function ChatScreen({
 
   useEffect(() => {
     let active = true;
-    setLoading(true);
     void client.get<{ messages: ChatMessage[] }>(`/chat/${userId}/messages`).then((res) => {
       if (!active) return;
       if (res.ok) {
@@ -203,6 +208,7 @@ export function ChatScreen({
         setLoadError(null);
         markRead();
       } else {
+        if (isGone(res.error)) setMessages(NO_MESSAGES);
         setLoadError(res.error);
       }
       setLoading(false);
@@ -211,7 +217,7 @@ export function ChatScreen({
       active = false;
     };
     // A retry reads the conversation again.
-  }, [client, userId, me, markRead, setExhausted, attempt]);
+  }, [client, userId, me, markRead, setExhausted, setMessages, attempt]);
 
   useEffect(() => {
     let active = true;
@@ -225,7 +231,7 @@ export function ChatScreen({
       return profile.ok ? profile.data : null;
     };
     void read().then((o) => {
-      if (active && o) setOther({ avatarUrl: o.avatarUrl ?? null, online: o.online === true, displayName: o.displayName ?? null, kurdishSign: o.kurdishSign ?? null });
+      if (active && o) setOther(asOther(o));
     });
     return () => {
       active = false;
@@ -240,7 +246,7 @@ export function ChatScreen({
         setMessages((prev) => mergeLatest(prev, res.data.messages));
         markRead();
       });
-    }, [client, userId, markRead]),
+    }, [client, userId, setMessages, markRead]),
   );
 
   // Reactions and unsending, shown at once and settled by the server; a refusal is said where a refused send is.
@@ -277,7 +283,7 @@ export function ChatScreen({
           else actions.live(ev.messageId, { was: ev.was ?? null, now: ev.emoji ?? null, mine: ev.from === me });
         }
       },
-      [userId, me, markRead, noteTyping, clearTyping, name, inFront, actions],
+      [userId, me, setMessages, clearTyping, name, inFront, markRead, noteTyping, actions],
     ),
   );
 
@@ -340,7 +346,7 @@ export function ChatScreen({
       setMessages((prev) => appendOnce(prev, res.data));
       return null;
     },
-    [client, userId, begin, settle, hold],
+    [begin, client, userId, settle, setMessages, hold],
   );
 
   /** A one-tap thanks for a gift: its own line in the thread, and the card offers no second one. */
@@ -352,7 +358,7 @@ export function ChatScreen({
       setMessages((prev) => appendOnce(withCard(prev, { ...card, myThanked: true }), res.data));
       return null;
     },
-    [client, userId, t],
+    [client, userId, t, setMessages],
   );
 
   // The person, not one message: their profile, a report, or a block.
@@ -468,7 +474,14 @@ export function ChatScreen({
             <ThreadSkeleton mirrored={mirrored} />
           ) : loadError && messages.length === 0 ? (
             <ScrollView contentContainerStyle={styles.welcome}>
-              <ErrorRetry message={describeError(loadError, t)} onRetry={() => setAttempt((n) => n + 1)} style={styles.failed} />
+              <ErrorRetry
+                message={describeError(loadError, t)}
+                onRetry={() => {
+                  setLoading(true);
+                  setAttempt((n) => n + 1);
+                }}
+                style={styles.failed}
+              />
             </ScrollView>
           ) : thread.length === 0 ? (
             // Nothing said yet: who it is with, and a first hello to send.

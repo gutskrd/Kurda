@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { ROJ_CORNERS, ROJ_STICKERS_MAX, ROJ_TEXTS_MAX, checkRojLayers } from '@kurda/shared';
-import { clearOf, drawOrder, fitSpot, freeCorner, groundFor, layersOf, moved, onGround, raised, rewritten, roomFor, spotOf, startSize, steppedSpot, stepsFor, textWidth, withSticker, withText, withWord, type Thing } from './make';
+import { ROJ_CORNERS, ROJ_PAGE_MAX, ROJ_STICKERS_MAX, ROJ_TEXTS_MAX, ROJ_TEXT_MAX, checkRojLayers } from '@kurda/shared';
+import { clearOf, drawOrder, fitSpot, freeCorner, groundFor, layersOf, moved, onGround, pageOf, raised, rewritten, roomFor, shutCorners, spotOf, startSize, steppedSpot, stepsFor, textWidth, traded, withPage, withSticker, withText, withWord, type Thing } from './make';
 import { SMALL, smallAt } from './stage';
 
 const words = (text: string) => ({ text, font: 'clean', ink: 'white', plate: false }) as const;
@@ -116,5 +116,50 @@ describe('laying things over a Roj', () => {
     const at = (thing as Extract<Thing, { kind: 'text' }>).at;
     expect(rewritten(at, words('a'.repeat(150))).size).toBe(startSize('a'.repeat(150)));
     expect(rewritten({ ...at, size: 180 }, words('a'.repeat(150))).size).toBe(180);
+  });
+});
+
+describe('a photo and its page of words', () => {
+  const page = { text: 'Roj baş', ground: 'clay', font: 'book' } as const;
+
+  it('are kept as the server takes them, with the corner of the small one', () => {
+    const layers = layersOf(withWord([], 'tea'), 'bottom-left', page);
+    expect(layers).toMatchObject({ corner: 'bottom-left', page });
+    expect(checkRojLayers(layers, 'photo')).toEqual({ ok: true, value: layers });
+    expect(layersOf([], 'top-left', null)).not.toHaveProperty('page');
+  });
+
+  it('trade which one is seen first, and back', () => {
+    expect(traded(page)).toEqual({ ...page, first: true });
+    expect(traded(traded(page))).toEqual(page);
+  });
+
+  it('start as words read from the top down, large as they were', () => {
+    const lower = withText([], words('Dapîra min'))[0]!;
+    const upper = withText([lower], { ...words('Roj baş'), font: 'hand' })[1]!;
+    const things = [moved(lower, { ...spotOf(lower), y: 1200 }), moved(upper, { ...spotOf(upper), y: 400 }), ...withSticker([], 'heart')];
+    expect(pageOf(things, 'tea')).toEqual({ text: 'Roj baş\nDapîra min', ground: 'tea', font: 'hand', first: true });
+    expect(pageOf(withSticker([], 'heart'), 'tea')).toBeNull();
+    expect(pageOf(Array.from({ length: 3 }, () => withText([], words('a'.repeat(ROJ_PAGE_MAX / 2)))[0]!), 'tea')).toBeNull();
+  });
+
+  it('go back to words on a ground as they lay there, or as new texts once they were changed', () => {
+    const were = withText(withText([], words('Roj baş')), words('Silav')).map((t, i) => moved(t, { ...spotOf(t), y: 500 + i * 300, turn: 20 }));
+    const made = pageOf(were, 'meadow')!;
+    const back = withPage(withSticker([], 'heart'), made, were);
+    expect(back.map((t) => t.at)).toEqual([expect.anything(), ...were.map((t) => t.at)]);
+    expect(new Set(back.map((t) => t.key)).size).toBe(3);
+    const changed = withPage([], { ...made, ground: 'clay', text: 'Peyvên nû' }, were);
+    expect(changed).toMatchObject([{ at: { text: 'Peyvên nû', ink: 'black', turn: 0 } }]);
+    const long = 'Peyvek dirêj '.repeat(21).trim();
+    const pieces = withPage([], { ...made, text: long }, []);
+    expect(pieces.every((t) => t.kind === 'text' && t.at.text.length <= ROJ_TEXT_MAX)).toBe(true);
+    expect(pieces.map((t) => (t.kind === 'text' ? t.at.text : '')).join(' ')).toBe(long);
+  });
+
+  it('keep the small one off the day’s word, which is tapped to be heard', () => {
+    expect(shutCorners({ word: null })).toEqual([]);
+    const { x, y } = smallAt('bottom-right');
+    expect(shutCorners({ word: { id: 'tea', x: x + SMALL.width / 2, y: y + SMALL.height / 2 } })).toEqual(['bottom-right']);
   });
 });

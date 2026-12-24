@@ -6,11 +6,13 @@ import { Pressable } from '../theme/Pressable';
 import { useAuth } from '../auth/AuthContext';
 import { useAccountGate } from '../auth/AccountGate';
 import { SendButton } from '../chat/SendButton';
+import { useInSheet } from '../theme/SheetSlot';
 import { MIN_TOUCH_TARGET, decorative, reachSlop } from '../a11y/a11y';
 import { useI18n } from '../i18n/I18nContext';
 import { formatCompact, formatNumber } from '../i18n/format';
 import type { RootNavigation } from '../navigation/rootStack';
 import { useFootBar } from '../navigation/footRoom';
+import type { VoiceNote } from '../library/VoiceRecorder';
 import { useBarRoom } from '../navigation/tabBarLayout';
 import { noticeTime } from '../notifications/inbox';
 import { Avatar } from '../profile/Avatar';
@@ -291,7 +293,7 @@ export function CommentComposer({
   ready,
   placeholder,
   maxLength,
-  children,
+  voice,
 }: {
   thread: CommentThread;
   value: string;
@@ -301,14 +303,19 @@ export function CommentComposer({
   ready: boolean;
   placeholder: string;
   maxLength: number;
-  children?: ReactNode;
+  /** Where a comment may be spoken: the microphone stands in Send's place until there is something to send. */
+  voice?: VoiceNote;
 }): React.JSX.Element {
   const { colors } = useTheme();
   const { t } = useI18n();
   // In Soranî and Arabic the words start on the right and Send sits on the left, as in a chat.
   const dir = useDirection();
-  const { bottom, behind } = useBarRoom(spacing.md);
-  const footBar = useFootBar(behind);
+  const room = useBarRoom(spacing.md);
+  // A sheet keeps clear of the screen's foot by itself.
+  const inSheet = useInSheet();
+  const bottom = inSheet ? 0 : room.bottom;
+  const footBar = useFootBar(inSheet ? 0 : room.behind);
+  const field = inSheet ? colors.controlTrack : colors.glassFill;
   const { isGuest, require } = useAccountGate();
   const held = useAccountHeld();
   const postsOff = useParentalOff('posts');
@@ -323,7 +330,7 @@ export function CommentComposer({
           accessibilityRole="button"
           accessibilityLabel={placeholder}
           testID="comment-composer-guest"
-          style={({ pressed }) => [styles.composer, dir.row === 'row-reverse' ? styles.composerRtl : null, { flexDirection: dir.row, backgroundColor: colors.glassFill, opacity: pressed ? pressedDim : 1 }]}
+          style={({ pressed }) => [styles.composer, dir.row === 'row-reverse' ? styles.composerRtl : null, { flexDirection: dir.row, backgroundColor: field, opacity: pressed ? pressedDim : 1 }]}
         >
           <Text style={[styles.input, dir.text, { color: colors.textSecondary }]} numberOfLines={1}>
             {placeholder}
@@ -362,12 +369,13 @@ export function CommentComposer({
           </Pressable>
         </View>
       ) : null}
-      {children}
+      {voice?.note}
       {/* A minor's comments are read only by them and their friends, so they are told before they write one. */}
       {user?.minor === true ? (
         <Text style={[styles.note, dir.text, { color: colors.textSecondary }]}>{t('comments.friendsOnly')}</Text>
       ) : null}
-      <View style={[styles.composer, dir.row === 'row-reverse' ? styles.composerRtl : null, { flexDirection: dir.row, backgroundColor: colors.glassFill }]}>
+      {/* Out of the way while a recording runs, but there, so its words and the keyboard are kept. */}
+      <View style={[styles.composer, dir.row === 'row-reverse' ? styles.composerRtl : null, { flexDirection: dir.row, backgroundColor: field }, voice?.recording && styles.away]}>
         <TextInput
           ref={thread.inputRef}
           style={[styles.input, dir.free, { color: colors.textPrimary }]}
@@ -381,7 +389,7 @@ export function CommentComposer({
           nativeID={BAR_FIELD}
         />
         {/* The one send control every field in the app has. */}
-        <SendButton ready={ready} onPress={onSubmit} label={t('comments.post')} />
+        {voice && !ready ? voice.button : <SendButton ready={ready} onPress={onSubmit} label={t('comments.post')} />}
       </View>
     </View>
   );
@@ -455,6 +463,7 @@ const styles = StyleSheet.create({
   note: { paddingHorizontal: spacing.md, fontSize: typography.sizes.text },
   cancel: { width: 24, height: 24, alignItems: 'center', justifyContent: 'center' },
   composer: { flexDirection: 'row', alignItems: 'flex-end', gap: spacing.sm, borderRadius: radii.lg, paddingLeft: spacing.md, paddingRight: spacing.xs, paddingVertical: 2 },
+  away: { display: 'none' },
   // The words' room on the right, Send's on the left.
   composerRtl: { paddingLeft: spacing.xs, paddingRight: spacing.md },
   input: { minHeight: MIN_TOUCH_TARGET, flex: 1, fontSize: typography.sizes.text, maxHeight: 120, paddingVertical: spacing.sm },

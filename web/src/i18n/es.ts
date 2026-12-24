@@ -4137,6 +4137,8 @@ export const es: Catalogue = {
   'privacy.collect.profile':
     'Lo que decides añadir: una biografía, un país, una foto de perfil y etiquetas, y cómo vives el kurdo, por ejemplo si lo hablas o acabas de empezar, algo que solo ven tus amigos. Algunas etiquetas, como el origen étnico, el género o el grupo de edad, dicen algo sensible sobre ti: solo puedes añadirlas si tienes 16 años o más y das tu consentimiento al añadirlas, y puedes quitarlas en cualquier momento.',
   'privacy.collect.content': 'Lo que publicas y envías: publicaciones, comentarios, mensajes, cartas, imágenes y grabaciones de voz, además de las reacciones, los «me gusta» y los regalos que das. Las imágenes se guardan sin sus datos ocultos, como el lugar donde se tomaron.',
+  'privacy.collect.home':
+    'Qué publicaciones se te han mostrado en Inicio: se guarda durante 30 días para que no las veas dos veces y, si tienes 18 años o más, se cuenta para decidir el orden de Inicio; nunca cuánto tiempo las miraste.',
   'privacy.collect.learning':
     'Tu aprendizaje: lecciones, respuestas, XP, rachas, insignias, resultados de partidas y tu jardín, y cuándo tuviste actividad por última vez, lo que permite a tus amigos ver si estás «en línea».',
   'privacy.collect.security':

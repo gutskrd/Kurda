@@ -21,8 +21,8 @@ appId: app.hevalo.mobile
 - tapOn: { id: roj-react-open }
 - extendedWaitUntil: { visible: { id: roj-react-2 }, timeout: 5000 }
 - takeScreenshot: 13-faces
-- tapOn: { id: roj-react-2 }
-- extendedWaitUntil: { visible: { id: roj-react-mine }, timeout: 5000 }
+- tapOn: { id: roj-react-2, waitToSettleTimeoutMs: 300 }
+# The day goes on a moment after the answer, sooner than a slow Mac may look, so this is a picture and not a question.
 - takeScreenshot: 13-sent
 - tapOn: { id: roj-react-open }
 - extendedWaitUntil: { visible: { id: roj-react-0 }, timeout: 5000 }

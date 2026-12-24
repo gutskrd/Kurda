@@ -27,6 +27,6 @@ export function newPasswordFault(value: string, t: Translate): string | null {
   if (value.length < PASSWORD_MIN) return t('error.code.passwordTooShort', { count: PASSWORD_MIN });
   if (value.length > PASSWORD_MAX) return t('error.code.passwordTooLong', { count: PASSWORD_MAX });
   if (!/\p{L}/u.test(value)) return t('error.code.passwordNeedsLetter');
-  if (!/[0-9]/.test(value)) return t('error.code.passwordNeedsNumber');
+  if (!/\p{Nd}/u.test(value)) return t('error.code.passwordNeedsNumber');
   return null;
 }

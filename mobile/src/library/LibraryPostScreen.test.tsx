@@ -563,6 +563,36 @@ describe('deleting your own post', () => {
   });
 });
 
+describe('a post with two sides', () => {
+  const media = [{ mediaKey: 'images/b.webp', url: 'https://cdn.test/b.webp', altText: null, width: 800, height: 600, state: 'clear' as const }];
+  const decor = { paper: DEFAULT_PAPER, strokes: [], notes: [], sides: { front: 'words' as const, ground: 'river' as const } };
+
+  it('shows both in one card whoever reads can turn, a tap on the picture showing it full screen', async () => {
+    open({ 'GET /library/posts/p1': ok({ ...POST, media, decor }) });
+    const card = await screen.findByTestId('post-sides');
+    // The words are large first, as they were written, and are not said again under the card.
+    expect(within(card).getAllByText('Carekê hebû…').length).toBeGreaterThan(0);
+    expect(screen.queryByTestId('post-strip')).toBeNull();
+    expect(screen.queryByTestId('post-sides-open')?.getAttribute('aria-disabled')).toBe('true');
+    fireEvent.click(within(card).getByTestId('post-swap'));
+    fireEvent.click(screen.getByTestId('post-sides-open'));
+    expect(screen.getByTestId('picture-viewer-close')).toBeTruthy();
+  });
+
+  it('says the words whole under the card when they are too long for it', async () => {
+    const body = 'Li gundekî biçûk zarokek hebû û wî ji çîrokan hez dikir. '.repeat(30).trim();
+    open({ 'GET /library/posts/p1': ok({ ...POST, body, media, decor }) });
+    const card = await screen.findByTestId('post-sides');
+    expect(screen.getAllByText(body).filter((el) => !card.contains(el))).toHaveLength(1);
+  });
+
+  it('is an ordinary post once it has no picture', async () => {
+    open({ 'GET /library/posts/p1': ok({ ...POST, decor }) });
+    expect(await screen.findByText('Carekê hebû…')).toBeTruthy();
+    expect(screen.queryByTestId('post-sides')).toBeNull();
+  });
+});
+
 describe('a post written on paper', () => {
   const paper = { style: 'lined' as const, tone: 'sage' as const, ink: 'forest' as const, font: 'hand' as const };
 

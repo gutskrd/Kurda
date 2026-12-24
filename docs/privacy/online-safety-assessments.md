@@ -39,7 +39,7 @@ a parent makes. It is small: one owner, a few staff, a moderation console read e
 | Messages to strangers | pen-pal letters to someone chosen at random in the same age band (13–15, 16–17, adults); 13–15 only with a linked parent who allows letters; no contact details or links (`api/src/letters/service.ts`, `shared/src/letters.ts`) |
 | Games with others | games opened with a code; where players write to each other (stories, impostor) only within the host’s band, 13–15, 16–17 or adults, and no contact details or links in what anyone writes; elsewhere no writing, and strangers stay nameless unless all are adults (`api/src/play/access.ts`, `api/src/mp/free-text.ts`) |
 | Learning circles | family, friends, or non-friends in the same letter band (`api/src/together/service.ts`) |
-| Recommender | the Home wall’s For you order, by freshness, hearts and comments, and friends, never by what someone looked at (`api/src/feed/forYou.ts`); minors start on Newest |
+| Recommender | the Home wall’s For you order, by freshness, hearts and comments, and friends, never by how long someone looked (`api/src/feed/forYou.ts`); on the phone’s Home, for adults alone, also by how many adults a post was shown to, and no post is shown to a member twice (`api/src/feed/homeOrder.ts`); minors read Newest |
 | Virtual currency and gifts | Zêr, bought by adults only; gifts to a minor only from a friend and at most 1,000 Zêr (`shared/src/gift-safety.ts`) |
 | Livestreaming, video, location sharing, anonymous posting, end-to-end encryption | none |
 | Children’s profiles | no chat, posts, friends, letters, rankings, uploads or purchases; play only in games without writing; phone app only (`api/src/family/child-gate.ts`) |
@@ -112,7 +112,8 @@ band.
 | Contact from adults (also in section 2, grooming) | See grooming above; for 13–15, new pen pals only with a parent’s yes | as listed | medium | medium |
 | Time and wellbeing (not a content harm, recorded for completeness) | Streaks and leagues for all; no notifications at night (21:00–07:00 under 16, 22:00–07:00 at 16–17), during a parent’s bedtime or past their limit; reminders off by default; no marketing to minors; Home on Newest | as listed | low | low |
 
-The recommender: For you ranks only by open signals and minors start on Newest, so it does not push a child towards
+The recommender: For you ranks only by open signals and minors start on Newest. On the phone’s Home there is no For you
+for them at all: which posts a minor was shown only keeps those from coming again. So it does not push a child towards
 more of what they looked at. Primary priority content is not allowed at all and pictures of it are refused before they
 are shown, which is why the levels above are low without age checks.
 

@@ -14,6 +14,10 @@ describe('validatePassword', () => {
     expect(validatePassword('şêrîn123')).toEqual({ ok: true });
   });
 
+  it('accepts a number typed on an Arabic or a Persian keyboard', () => {
+    expect([validatePassword('şêrînek٣'), validatePassword('şêrînek۳')]).toEqual([{ ok: true }, { ok: true }]);
+  });
+
   it('rejects too-short', () => {
     expect(validatePassword('ab12')).toEqual({ ok: false, reason: 'too-short' });
   });

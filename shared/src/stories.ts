@@ -6,6 +6,7 @@
  * length bands and where sentences split, or recordings stop lining up. The presets favour beginners: short texts, three
  * options, questions in text order with the overall one last, generous or no timers, and accuracy over speed.
  */
+import { westernDigits } from './digits.js';
 import { foldVariantChar, isInvisibleChar, lessonAudioKey } from './lesson-audio.js';
 import type { RecordingVoice } from './lipsync/speakers.js';
 import type { RatedState } from './ranks.js';
@@ -400,11 +401,6 @@ export function normalizeJoinCode(input: string): string | null {
   if (code.length !== JOIN_CODE_LENGTH) return null;
   for (const ch of code) if (!JOIN_CODE_ALPHABET.includes(ch)) return null;
   return code;
-}
-
-/** Arabic and Persian digits as Western ones, as an Arabic or a Soranî keyboard types them. */
-function westernDigits(text: string): string {
-  return text.replace(/[٠-٩]/g, (d) => String(d.charCodeAt(0) - 0x0660)).replace(/[۰-۹]/g, (d) => String(d.charCodeAt(0) - 0x06f0));
 }
 
 const inJoinAlphabet = (ch: string): boolean => JOIN_CODE_ALPHABET.includes(ch);

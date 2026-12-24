@@ -184,6 +184,37 @@ describe.skipIf(!DATABASE_URL)('query budgets (integration)', { timeout: 60_000 
       for (const tab of [five, friends]) expect(shown(tab)).not.toMatch(/FROM game_ratings|badge_showcase/);
     });
 
+    it('Home’s first pages cost the same for one post as for forty, within its budget, and so does telling what was seen', async () => {
+      const post = async (author: string, n: number): Promise<string[]> =>
+        (
+          await pool.query<{ id: string }>(
+            `INSERT INTO library_posts (author_id, author_role, type, body, status, published_at)
+             SELECT $1, 'user', 'gotin', 'Silav ' || i, 'published', now() - i * interval '1 minute' FROM generate_series(1, $2::int) i RETURNING id`,
+            [author, n],
+          )
+        ).rows.map((r) => r.id);
+      await befriend(pool, ids.la!, ids.lb!);
+      await post(ids.lb!, 1);
+      const ofHome = (x: { statements: readonly string[] }) => x.statements.filter((sql) => !/FROM game_content/.test(sql));
+      const one = ofHome(await steady('GET', '/home?scope=friends', 'la'));
+      const written = await post(ids.lb!, 40);
+      const forty = await steady('GET', '/home?scope=friends', 'la');
+      expect(forty.body.pages.length).toBeGreaterThanOrEqual(5);
+      expect(ofHome(forty)).toHaveLength(one.length);
+      // the session read, the reader, their order with the two counts it is measured against (kept for ten minutes where
+      // there is a cache, as there is not here), the page's posts, and what makes them cards
+      expect(ofHome(forty).length, forty.statements.join('\n')).toBeLessThanOrEqual(12);
+      // the session read and one statement, however many are told of
+      const tell = async (posts: string[]) => {
+        await settle();
+        const run = await queriesDuring(app.db, () => call('POST', '/home/seen', 'la', { posts: posts.map((id) => `library:${id}`) }));
+        expect(run.result.statusCode).toBe(204);
+        return run.statements.filter((sql) => !SHARED_CACHE.test(sql));
+      };
+      expect(await tell(written.slice(0, 1))).toHaveLength(2);
+      expect(await tell(written)).toHaveLength(2);
+    });
+
     it('the account read is the session, the row, its profile and the streak, without ranks or badges', async () => {
       const me = await steady('GET', '/me', 'me');
       expect(me.body.user.id).toBe(ids.me);

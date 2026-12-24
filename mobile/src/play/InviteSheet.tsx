@@ -5,6 +5,7 @@ import { Text } from '../theme/Text';
 import { Pressable } from '../theme/Pressable';
 import { useReducedMotion } from '../a11y/useReducedMotion';
 import { haptic } from '../feedback/haptics';
+import { deviceStore } from '../keyboard/deviceStore';
 import {
   IMPOSTOR_CLUE_SECONDS,
   IMPOSTOR_DEFAULT_CLUE_SECONDS,
@@ -102,6 +103,26 @@ function openingVariety(chosen: StoryDialect | null, course: 'kmr' | 'ckb', loca
   return chosen ?? (course === 'ckb' ? 'sorani' : shownDialect(locale, null));
 }
 
+const LAST_GAME_KEY = 'play.game';
+
+/** The game a sheet opens on: the one it is for, else the last one invited to from this device, else Stories. */
+function useLastGame(fixed: PlayGame | undefined): [PlayGame, (game: PlayGame) => void] {
+  const [chosen, setChosen] = useState<PlayGame | null>(null);
+  const [last, setLast] = useState<PlayGame | null>(null);
+  useEffect(() => {
+    if (fixed) return;
+    let live = true;
+    void deviceStore.get(LAST_GAME_KEY).then((held) => {
+      const game = PLAY_GAMES.find((g) => g === held);
+      if (live && game) setLast(game);
+    });
+    return () => {
+      live = false;
+    };
+  }, [fixed]);
+  return [chosen ?? fixed ?? last ?? 'stories', setChosen];
+}
+
 const RHYME_DIALECTS: readonly StoryDialect[] = ['kurmanci', 'sorani'];
 
 /**
@@ -156,7 +177,7 @@ export function InviteSheet({
   const canHostOpen = useCanHostOpen();
 
   const fixedGame = target.kind === 'lobby' ? target.game : target.kind === 'new' ? target.game : undefined;
-  const [game, setGame] = useState<PlayGame>(fixedGame ?? 'stories');
+  const [game, setGame] = useLastGame(fixedGame);
   const ownRound = useDailyRound(target.kind === 'lobby' || pageRound ? null : dailyPlayOf(game));
   const round = pageRound ?? ownRound;
   const [difficulty, setDifficulty] = useState<Difficulty>('medium');
@@ -339,6 +360,7 @@ export function InviteSheet({
     haptic('tap');
     setPhase('flying');
     const text = sentText(going, res.data.invited, t);
+    if (!fixedGame) void deviceStore.set(LAST_GAME_KEY, game);
     const created = 'lobbyId' in res.data ? lobbyRoute(res.data.game, res.data.lobbyId) : null;
     if (created) goToLobby.current = () => navigation.navigate(created.name, created.params as never);
     after(flightMs(going.length, reduce), () => {
@@ -395,6 +417,7 @@ export function InviteSheet({
               size="large"
               busy={busy}
               disabled={disabled || storyDisabled || partyDisabled}
+              whyDisabled={disabled ? t('press.why.friendFirst') : null}
               onPress={() => void submit()}
             />
             <RoundNote round={round} hosting />

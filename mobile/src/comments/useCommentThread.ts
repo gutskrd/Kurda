@@ -3,6 +3,7 @@ import { Alert } from 'react-native';
 import { type TextInput } from '../theme/Text';
 import { useAuth } from '../auth/AuthContext';
 import { describeError, notReached } from '../api/errors';
+import { useKept } from '../api/kept';
 import type { ApiError } from '../api/types';
 import { haptic } from '../feedback/haptics';
 import { useI18n } from '../i18n/I18nContext';
@@ -71,6 +72,9 @@ export interface CommentDraft {
   audioUrl?: string | null;
 }
 
+/** The thread without what is still on its way or did not go: the request to send it again goes with the page. */
+const asTheServerHasIt = ({ top }: ThreadState): ThreadState => ({ top: top && top.filter((c) => !c.pending && !c.failed), replies: {} });
+
 /**
  * A post's comment thread: loading, opening reply branches, replying and deleting your own. Both writes are
  * optimistic and rolled back with the reason when the server refuses; a comment the server was not reached for stays
@@ -88,7 +92,7 @@ export function useCommentThread(
   const showSendError = useSendErrorAlert();
   const calls = THREAD_CALLS[surface];
 
-  const [state, setState] = useState<ThreadState>({ top: null, replies: {} });
+  const [state, setState] = useKept<ThreadState>(`comments:${surface}:${postId}`, { top: null, replies: {} }, asTheServerHasIt);
   const [failed, setFailed] = useState<string | null>(null);
   const [loadingReplies, setLoadingReplies] = useState<string[]>([]);
   const [older, setOlder] = useState<PageState>('end');
@@ -121,7 +125,7 @@ export function useCommentThread(
       return { top: [...(prev.top ?? []).filter((c) => c.pending), ...fresh], replies: {} };
     });
     setOlder(res.data.comments.length < COMMENTS_PAGE ? 'end' : 'more');
-  }, [calls, client, postId, t]);
+  }, [calls, client, postId, setState, t]);
 
   const loadOlder = useCallback(async () => {
     const top = stateRef.current.top;
@@ -138,7 +142,7 @@ export function useCommentThread(
       return { ...prev, top: [...(prev.top ?? []), ...res.data.comments.filter((c) => !shown.has(c.id))] };
     });
     setOlder(res.data.comments.length < COMMENTS_PAGE ? 'end' : 'more');
-  }, [calls, client, postId]);
+  }, [calls, client, postId, setState]);
 
   const showReplies = useCallback(
     async (commentId: string) => {
@@ -149,7 +153,7 @@ export function useCommentThread(
       if (!res.ok) return;
       setState((prev) => ({ ...prev, replies: { ...prev.replies, [commentId]: mergeBranch(res.data.comments, prev.replies[commentId]) } }));
     },
-    [calls, client],
+    [calls, client, setState],
   );
 
   const reply = useCallback(
@@ -187,7 +191,7 @@ export function useCommentThread(
       setState((prev) => updateComment(prev, pending.id, () => taken));
       return true;
     },
-    [showSendError],
+    [setState, showSendError],
   );
 
   const send = useCallback<CommentThread['send']>(
@@ -221,7 +225,7 @@ export function useCommentThread(
 
       return deliver(pending, parent, request);
     },
-    [user, replyingTo, postId, showReplies, deliver],
+    [user, replyingTo, postId, setState, deliver, showReplies],
   );
 
   const retry = useCallback(
@@ -233,7 +237,7 @@ export function useCommentThread(
         if (!kept) wordsBack.current?.({ body: c.body, audioUrl: c.audioUrl });
       });
     },
-    [deliver],
+    [deliver, setState],
   );
 
   const discard = useCallback((c: ThreadComment) => {
@@ -241,7 +245,7 @@ export function useCommentThread(
     setState((prev) => withdrawFromThread(prev, c));
     countRef.current(-1);
     wordsBack.current?.({ body: c.body, audioUrl: c.audioUrl });
-  }, []);
+  }, [setState]);
 
   const remove = useCallback(
     async (c: ThreadComment) => {
@@ -257,7 +261,7 @@ export function useCommentThread(
       haptic('error');
       showSendError(t('comments.deleteFailed'), res.error);
     },
-    [calls, client, showSendError, t],
+    [calls, client, setState, showSendError, t],
   );
 
   const confirmDelete = useCallback(

@@ -10,7 +10,9 @@ import { decorative, reachRoom } from '../a11y/a11y';
 import { useReducedMotion } from '../a11y/useReducedMotion';
 import { useScreenAwake } from '../a11y/useMotionAlive';
 import { useScreenReader } from '../a11y/useScreenReader';
+import type { Translate } from '../api/errors';
 import { useDayWordVoice } from '../dayword/sound';
+import { haptic } from '../feedback/haptics';
 import { useI18n } from '../i18n/I18nContext';
 import { useDirection } from '../reports/direction';
 import { DRAG_SLOP, duration } from '../theme/motion';
@@ -24,16 +26,18 @@ import { useSteady } from '../theme/useSteady';
 import { useTakesTouch } from '../theme/useTakesTouch';
 import { useRojClock } from './clock';
 import { rojLabel } from './RojCard';
-import { isPainted } from './make';
+import { isPainted, shutCorners } from './make';
 import { RojOver, RojPaint, RojStill } from './RojPicture';
-import { RojShots } from './RojShots';
+import { RojShots, WithPhoto, sidesOf } from './RojShots';
 import { stageFor, stepped, tapStep, type Place, type Stage } from './stage';
 
 /**
  * A day played full screen: one Roj after another, each with its bar filling along the top. A tap goes on, a tap where
  * reading starts goes back, a finger held down stops the time and clears the screen, a swipe sideways turns to the next
- * person, and pulling down takes the day away under the finger. With a screen reader on, nothing moves by itself. The
- * same player shows a friend's day, your own and a memory; `head` and `foot` are what belongs to each.
+ * person, and pulling down takes the day away under the finger. Of a Roj with two sides a tap on the small one makes it
+ * the large one, and a drag takes it to another corner, for the one who looks and for now. With a screen reader on,
+ * nothing moves by itself. The same player shows a friend's day, your own and a memory; `head` and `foot` are what
+ * belongs to each.
  */
 
 export interface Shown {
@@ -81,6 +85,9 @@ export function RojPlayer({
   const [pulling, setPulling] = useState(false);
   // Which Roj has its picture there, or could not get it.
   const [ready, setReady] = useState<{ id: string; ok: boolean } | null>(null);
+  // Which Roj has its sides the other way round than they were shared, and which has a finger on its small side.
+  const [traded, setTraded] = useState<string | null>(null);
+  const [held, setHeld] = useState<string | null>(null);
 
   // One may have ended or been taken away since the day was opened.
   const dayAt = Math.min(at.day, days.length - 1);
@@ -88,7 +95,15 @@ export function RojPlayer({
   const itemAt = day ? Math.min(at.item, day.items.length - 1) : -1;
   const item = day?.items[itemAt];
   const id = item?.id ?? '';
-  const settled = item ? isPainted(item.kind) || ready?.id === id : false;
+  const twoSided = item !== undefined && !isPainted(item.kind) && sidesOf(item).length > 1;
+  // Words need no waiting for: they can be read while the photo in the corner is still on its way.
+  const readable = item !== undefined && (isPainted(item.kind) || opensOnWords(item));
+  const settled = item ? readable || ready?.id === id : false;
+  const holding = id !== '' && held === id;
+  const trade = (): void => {
+    haptic('select');
+    setTraded(traded === id ? null : id);
+  };
 
   const scroller = useRef<ScrollView>(null);
   /** Which page lies where: from the right in a language read from the right. */
@@ -108,7 +123,7 @@ export function RojPlayer({
     setAt(next);
   };
 
-  const running = settled && awake && !reader && !waiting && !pressing && !turning && !pulling;
+  const running = settled && awake && !reader && !waiting && !pressing && !turning && !pulling && !holding;
   const progress = useRojClock(`${dayAt}:${id}`, item ? rojMillis(item.layers, item.kind) : 1, running, () => go(1));
 
   const tellSeen = useEffectEvent(() => {
@@ -168,7 +183,7 @@ export function RojPlayer({
           ref={scroller}
           horizontal
           pagingEnabled
-          scrollEnabled={days.length > 1 && !pulling}
+          scrollEnabled={days.length > 1 && !pulling && !holding}
           bounces={false}
           overScrollMode="never"
           showsHorizontalScrollIndicator={false}
@@ -199,12 +214,24 @@ export function RojPlayer({
                     accessibilityActions={[
                       { name: 'increment', label: t('roj.next') },
                       { name: 'decrement', label: t('roj.back') },
+                      // The small side lies inside this one element, where an iPhone's reader does not go.
+                      ...(twoSided ? [{ name: 'trade', label: swapLabel(t, item) }] : []),
                     ]}
-                    onAccessibilityAction={(e) => go(e.nativeEvent.actionName === 'decrement' ? -1 : 1)}
+                    onAccessibilityAction={({ nativeEvent: { actionName } }) => (actionName === 'trade' ? trade() : go(actionName === 'decrement' ? -1 : 1))}
                     testID="roj-stage"
                     style={[styles.stage, { left: stage.left, top: stage.top, width: stage.width, height: stage.height }]}
                   >
-                    <Playing key={item.id} item={item} owner={whose(day)} stage={stage} failed={ready?.id === id && !ready.ok} onReady={(ok) => setReady({ id, ok })} />
+                    <Playing
+                      key={item.id}
+                      item={item}
+                      owner={whose(day)}
+                      stage={stage}
+                      swapped={opensOnWords(item) !== (traded === id)}
+                      onSwap={trade}
+                      onHold={(on) => setHeld(on ? id : null)}
+                      failed={ready?.id === id && !ready.ok}
+                      onReady={(ok) => setReady({ id, ok })}
+                    />
                   </Pressable>
                 ) : near ? (
                   <View style={[styles.stage, { left: stage.left, top: stage.top, width: stage.width, height: stage.height }]} {...decorative()}>
@@ -231,16 +258,42 @@ export function RojPlayer({
 }
 
 const whose = ({ user }: RojDay): string => user.displayName || user.username;
+/** Whether the words are what is seen first: their maker said so, or the photo beside them is gone. */
+const opensOnWords = ({ layers: { page }, picture }: RojItem): boolean => page !== undefined && (page.first === true || picture === null);
+const swapLabel = (t: Translate, { layers }: RojItem): string => t(layers.page ? 'roj.swapPage' : 'roj.swap');
 
 const PAGE_ROOM = reachRoom(0);
 /** How long a finger rests before the screen clears for the picture. */
 const HOLD_MS = 220;
 
-/** The one being looked at: its pictures and what lies over them, with a wheel until the picture is there. */
-function Playing({ item, owner, stage, failed, onReady }: { item: RojItem; owner: string; stage: Stage; failed: boolean; onReady: (ok: boolean) => void }): React.JSX.Element {
+/** The one being looked at: its sides and what lies over the photo, with a wheel until the picture is there. */
+function Playing({
+  item,
+  owner,
+  stage,
+  swapped,
+  onSwap,
+  onHold,
+  failed,
+  onReady,
+}: {
+  item: RojItem;
+  owner: string;
+  stage: Stage;
+  /** The second side is the large one. */
+  swapped: boolean;
+  onSwap: () => void;
+  /** A finger is on the small side, or has left it. */
+  onHold: (held: boolean) => void;
+  failed: boolean;
+  onReady: (ok: boolean) => void;
+}): React.JSX.Element {
   const { t } = useI18n();
-  const [swapped, setSwapped] = useState(false);
   const [here, setHere] = useState(isPainted(item.kind));
+  /** Where the one who looks has put the small side, which nobody else sees. */
+  const [corner, setCorner] = useState(item.layers.corner);
+  const shut = useMemo(() => shutCorners(item.layers), [item.layers]);
+  const words = swapped && item.layers.page !== undefined;
   const voice = useDayWordVoice();
   const say = item.layers.word ? voice.say(item.layers.word.id) : undefined;
   const scale = stage.width / ROJ_W;
@@ -250,13 +303,15 @@ function Playing({ item, owner, stage, failed, onReady }: { item: RojItem; owner
         <RojPaint item={item} width={stage.width} owner={owner} />
       ) : (
         <RojShots
-          picture={item.picture}
-          face={item.face}
-          corner={item.layers.corner}
+          sides={sidesOf(item)}
+          corner={corner}
+          onCorner={setCorner}
+          shut={shut}
+          onHold={onHold}
           scale={scale}
           swapped={swapped}
-          onSwap={() => setSwapped((s) => !s)}
-          swapLabel={t('roj.swap')}
+          onSwap={onSwap}
+          swapLabel={swapLabel(t, item)}
           onLoad={() => {
             setHere(true);
             onReady(true);
@@ -264,8 +319,10 @@ function Playing({ item, owner, stage, failed, onReady }: { item: RojItem; owner
           onError={() => onReady(false)}
         />
       )}
-      <RojOver layers={item.layers} scale={scale} onWord={say} wordLabel={t('roj.hearWord')} />
-      {failed ? (
+      <WithPhoto away={words}>
+        <RojOver layers={item.layers} scale={scale} onWord={say} wordLabel={t('roj.hearWord')} />
+      </WithPhoto>
+      {words ? null : failed ? (
         <View style={styles.wait}>
           <Text style={styles.failed}>{t('roj.noPicture')}</Text>
         </View>

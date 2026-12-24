@@ -40,7 +40,7 @@ import { HeldNotice, useAccountHeld } from '../reports/HeldNotice';
 import { ParentalNote } from '../parental/ParentalNote';
 import { useParentalOff } from '../parental/supervision';
 import type { ApiError } from '../api/types';
-import { postSaved } from './postSaved';
+import { postSaved, postShared } from './postSaved';
 import {
   FIELD_MAX,
   counterFor,
@@ -66,7 +66,9 @@ import { PictureRefusal } from '../pictures/PictureReview';
 import { PostCamera } from './PostCamera';
 import { CaptionStrip, PrintPager, PrintRow } from './PostPrints';
 import { PictureStickers } from './PictureStickers';
+import { PostLook } from './PostLook';
 import { PaperDesk, type DeskWords, type PaperDeskProps } from '../letters/PaperDesk';
+import { fontOf } from '../writing/faces';
 import { usePaperScroll } from '../letters/usePaperScroll';
 import { useSheetColors } from '../letters/PaperSheet';
 import { useReducedMotion } from '../a11y/useReducedMotion';
@@ -79,7 +81,6 @@ import { pickFromLibrary, useComposerPictures } from './useComposerPictures';
 import { useComposerLoad } from './useComposerLoad';
 import { usePaperFlight } from './usePaperFlight';
 import { usePostPaper } from './usePostPaper';
-import { whatsNewPrompt } from './whatsNew';
 import { Avatar, ownAvatarUrl } from '../profile/Avatar';
 import { useScreenBottomInset } from '../navigation/tabBarLayout';
 import { getPost } from '../library/api';
@@ -114,9 +115,9 @@ export function composePresentation(start: ComposeStart | undefined): 'modal' | 
  * pen to draw with, notes to stick on and a paper to choose. With pictures (ten, or thirty with Hevalo+, uploading while
  * you write) they lie as instant prints with the caption on a strip of the paper under them (PostPrints.tsx); a drawing
  * cannot go over pictures, so adding pictures to one asks first. It opens for a new post (its draft kept on this phone,
- * drafts.ts), asking what the wall's "What’s new?" row asked (`prompt`), for editing your own post (`postId`), or to
- * finish a draft an older app saved on the server. `@kurda/shared` post-composer, which the API runs too, decides what
- * may be posted, so Post is enabled exactly when the server would accept it.
+ * drafts.ts), for editing your own post (`postId`), or to finish a draft an older app saved on the server.
+ * `@kurda/shared` post-composer, which the API runs too, decides what may be posted, so Post is enabled exactly when the
+ * server would accept it.
  *
  * A new post may carry a poll instead of pictures, its question the post's words, and may quote another post
  * (`quoteOf`, from a post's Quote). The chip at the foot says who may reply to and quote it.
@@ -136,7 +137,6 @@ export function ComposeScreen({
   store,
   startWithPictures = false,
   start,
-  prompt,
   asMeme = false,
 }: {
   postId?: string;
@@ -148,8 +148,6 @@ export function ComposeScreen({
   startWithPictures?: boolean;
   /** A new post opened on the camera, or with the words ready to type: the ways in from the "+" (PostChooser). */
   start?: ComposeStart;
-  /** What the wall's "What’s new?" row was asking as it was tapped, asked again in the empty words. */
-  prompt?: string;
   /** Pictures added make a meme to start with (from Memes); the switch can still turn it off. */
   asMeme?: boolean;
   onExit: () => void;
@@ -314,8 +312,8 @@ export function ComposeScreen({
 
   const draft = withPictures(full);
   const check = canPost(postContent(draft), { maxPictures, maxBody });
-  const uploading = state.pictures.some((p) => p.status === 'uploading');
-  const failedPicture = state.pictures.some((p) => p.status === 'failed');
+  const uploading = state.pictures.filter((p) => p.status === 'uploading').length;
+  const failedAt = state.pictures.findIndex((p) => p.status === 'failed');
   const patch = original ? toUpdateRequest(original, full) : null;
   const changed = mode === 'new' ? !isEmptyComposerDraft(toStoredDraft(full)) : hasChanges(patch);
   const kind = derivePostType(state.draft);
@@ -323,10 +321,11 @@ export function ComposeScreen({
   // With pictures the post is its prints and a caption; without, a sheet of paper.
   const prints = state.pictures.length > 0;
   const front = Math.min(shown, Math.max(0, state.pictures.length - 1));
+  const words = [state.draft.title.trim(), state.draft.body.trim()].filter(Boolean).join('\n');
   // A drawing goes up only on a post without pictures; its checks are the day's picture checks.
   const drawn = !prints && drawing.strokes.length > 0;
   const postable =
-    !held && check.ok && !uploading && !failedPicture && !posting && !plane && (mode === 'new' ? true : mode === 'finish' || hasChanges(patch));
+    !held && check.ok && uploading === 0 && failedAt < 0 && !posting && !plane && (mode === 'new' ? true : mode === 'finish' || hasChanges(patch));
   const rule = state.draft.replyRule ?? DEFAULT_REPLY_RULE;
   const poll = state.draft.poll ?? null;
   // A poll goes on a new post only: once posted it cannot change, and an old draft is finished as it was begun.
@@ -497,6 +496,7 @@ export function ComposeScreen({
       for (const p of state.pictures) void dropPicture(p.localUri);
     }
     if (mode === 'edit') postSaved(res.data);
+    else postShared(res.data);
     if (flying && alive.current) flight.fly(leave);
     else leave();
   };
@@ -559,9 +559,16 @@ export function ComposeScreen({
   const name = user?.displayName || user?.username || '';
   const titled = showTitle || kind !== 'gotin';
   const chip = state.draft.title.trim() || (kind !== 'gotin' ? t(kindLabel(kind)) : t('composer.addTitle'));
-  // What Post waits for, said over it when pressed: what the poll still needs, or words for an empty post.
+  // What Post waits for, said over it when pressed: what the poll still needs, a picture on its way, or words for an empty post.
   const blocked = !check.ok ? blockerText(check.problem, t) : null;
-  const whyDisabled = blocked ?? (mode === 'new' && !hasContent ? t('press.why.writeFirst') : null);
+  const pictureWait =
+    failedAt >= 0 ? t('composer.wait.failed') : uploading === 1 ? t('composer.wait.one') : uploading > 1 ? t('composer.wait.many', { n: uploading }) : null;
+  const whyDisabled = blocked ?? pictureWait ?? (mode === 'new' && !hasContent ? t('press.why.writeFirst') : null);
+  // Asking why leads to what is missing: the picture that did not go up, or the words.
+  const showWhy = () => {
+    if (blocked || !pictureWait) bodyRef.current?.focus();
+    else if (failedAt >= 0) setShown(failedAt);
+  };
   const shownQuote = mode === 'new' ? quoted : (original?.quoted ?? null);
 
   // The "⋯": who may reply, the title and source fields on or off, and starting a new post over.
@@ -668,6 +675,20 @@ export function ComposeScreen({
                         label={t('composer.bodyLabel')}
                         placeholder={t('composer.captionPlaceholder')}
                         inputRef={bodyRef}
+                        tones={!desk.sides}
+                        look={
+                          <PostLook
+                            sides={desk.sides}
+                            onSides={(sides) => {
+                              desk.setSides(sides);
+                              // A side of words needs some.
+                              if (sides && !words) bodyRef.current?.focus();
+                            }}
+                            picture={state.pictures[front]!}
+                            words={words}
+                            font={fontOf(paper)}
+                          />
+                        }
                       />
                       <PictureCount count={state.pictures.length} max={maxPictures} />
                       {state.pictures.length > 1 ? (
@@ -686,7 +707,7 @@ export function ComposeScreen({
                         label={t('composer.bodyLabel')}
                         fieldLabel={t('composer.bodyLabel')}
                         hint={t('composer.paper.hint')}
-                        placeholder={poll ? t('composer.poll.ask') : t(whatsNewPrompt(prompt))}
+                        placeholder={poll ? t('composer.poll.ask') : t('whatsNew.p1')}
                         body={state.draft.body}
                         onBody={(v) => setDraftField('body', v)}
                         paper={paper}
@@ -789,7 +810,7 @@ export function ComposeScreen({
               whyDisabled={whyDisabled}
               bottom={footRoom}
               onPost={() => void submit()}
-              onWhy={() => bodyRef.current?.focus()}
+              onWhy={showWhy}
             />
           ) : null}
         </KeyboardAvoidingView>

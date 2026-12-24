@@ -1,5 +1,6 @@
 import { afterEach, vi } from 'vitest';
 import { configure } from '@testing-library/dom';
+import { forgetKept } from '../api/kept';
 import { resetSheetTurns } from '../theme/sheetTurns';
 import { resetWebViews } from '../auth/challenge/testing/webview';
 
@@ -51,8 +52,12 @@ vi.mock('../auth/challenge/ChallengeView', () => import('../auth/challenge/Chall
 /* Every test has agreed to pictures being checked (legal/pictureCheck.ts); that question's own tests use the real one. */
 vi.mock('../legal/pictureCheck', () => ({ allowsPictureCheck: () => Promise.resolve(true), pictureCheckAllowed: () => true }));
 
-/* Each test starts with no sheet up or just gone: sheets that open by themselves take turns (theme/sheetTurns). */
+/*
+ * Each test starts with no sheet up or just gone, since sheets that open by themselves take turns (theme/sheetTurns),
+ * and with no page held from the test before (api/kept).
+ */
 afterEach(() => {
+  forgetKept();
   resetSheetTurns();
   resetWebViews();
 });

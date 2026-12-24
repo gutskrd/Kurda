@@ -55,6 +55,16 @@ describe('the memories on a profile', () => {
 });
 
 describe('making a memory', () => {
+  it('shows a day with two sides by both, and says so', async () => {
+    const page = { text: 'Roj baş', ground: 'dawn', font: 'clean', first: true } as const;
+    use({ 'GET /roj/kept': ok({ items: [{ ...DAYS[0], id: 'two', kind: 'photo', picture: 'https://cdn.test/p.jpg', layers: { ...NO_LAYERS, page } }], next: null }) });
+    renderWithProviders(<MemoryMakeScreen onExit={vi.fn()} />);
+    const tile = await screen.findByTestId('day-two');
+    expect(tile.getAttribute('aria-label')).toMatch(/a photo and words/);
+    expect(tile.textContent).toContain('Roj baş');
+    expect(tile.querySelector('img')).not.toBeNull();
+  });
+
   it('keeps the chosen days in the order they were tapped, under a name', async () => {
     const client = use({ 'GET /roj/kept': ok({ items: DAYS, next: null }), 'POST /roj/memories': ok(MEMORY) });
     const onExit = vi.fn();
