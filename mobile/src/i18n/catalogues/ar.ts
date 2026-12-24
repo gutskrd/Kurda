@@ -5690,7 +5690,6 @@ export const ar: Catalog = {
   'roj.face.from': 'تفاعل {name}',
   'memories.newShort': 'جديدة',
   'dayWord.mine': 'كلماتي',
-  'dayWord.open': 'افتح النافذة',
   'dayWord.found': 'وجدته',
   'dayWord.foundBy': 'وجده {name}',
   'dayWord.which': 'أيّها هو؟',

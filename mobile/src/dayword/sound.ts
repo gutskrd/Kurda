@@ -8,7 +8,7 @@ import { useCourseDialect, type CourseScript } from '../learn/courseDialect';
 
 /**
  * Where the day's words are said aloud, in both Kurdishes: one short list for all of them, asked for once a day and
- * kept on the phone, so a word speaks the moment its window opens. A word without a recording has no speaker.
+ * kept on the phone, so a word speaks the moment it is touched. A word without a recording has no speaker.
  */
 
 const KEY = 'hevalo_day_word_sounds_v1';

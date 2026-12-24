@@ -9,7 +9,7 @@ import { deviceStore, type DeviceStore } from '../keyboard/deviceStore';
 
 /**
  * The day's word and the ones someone has met, held once for the app. The word itself is worked out on the phone
- * (shared/day-word.ts), so its window opens at once and with no connection. What was opened and asked is kept on the
+ * (shared/day-word.ts), so its card is there at once and with no connection. What was met and asked is kept on the
  * phone and handed to the server when it can be reached, so the words follow the account to another phone.
  */
 
@@ -27,7 +27,7 @@ interface Held {
   /** what this phone keeps has been read */
   ready: boolean;
   met: readonly MetDayWord[];
-  /** the last day whose window was opened here */
+  /** the last day whose word was met here */
   openedOn: string | null;
   /** not yet taken by the server */
   news: News;
@@ -68,7 +68,7 @@ function withNews(met: readonly MetDayWord[], news: News): MetDayWord[] {
   return [...words.values()].sort((a, b) => b.metOn.localeCompare(a.metOn));
 }
 
-const isMet = (m: Partial<MetDayWord> | null): m is MetDayWord => !!m && isDayWord(m.word) && typeof m.metOn === 'string' && typeof m.known === 'number';
+const isMetWord = (m: Partial<MetDayWord> | null): m is MetDayWord => !!m && isDayWord(m.word) && typeof m.metOn === 'string' && typeof m.known === 'number';
 
 /** What this phone kept for one account; anything unreadable counts as nothing. */
 function parse(raw: string | null, userId: string): Pick<Held, 'met' | 'openedOn' | 'news'> {
@@ -76,7 +76,13 @@ function parse(raw: string | null, userId: string): Pick<Held, 'met' | 'openedOn
   try {
     const kept = JSON.parse(raw ?? 'null') as (Partial<Held> & { userId?: string }) | null;
     if (kept?.userId !== userId) return nothing;
-    return { met: (kept.met ?? []).filter(isMet), openedOn: kept.openedOn ?? null, news: { met: kept.news?.met ?? [], asked: kept.news?.asked ?? [] } };
+    // News of a word that has since left the list would be refused, and hold up all the news behind it.
+    const still = (line: { word: unknown }): boolean => isDayWord(line.word);
+    return {
+      met: (kept.met ?? []).filter(isMetWord),
+      openedOn: kept.openedOn ?? null,
+      news: { met: (kept.news?.met ?? []).filter(still), asked: (kept.news?.asked ?? []).filter(still) },
+    };
   } catch {
     return nothing;
   }
@@ -105,7 +111,7 @@ async function talk(client: ApiClient, userId: string, store: DeviceStore): Prom
   if (talking === userId) talking = null;
   if (!res.ok || held.userId !== userId) return;
   const news: News = { met: held.news.met.filter((m) => !sent.met.includes(m)), asked: held.news.asked.filter((a) => !sent.asked.includes(a)) };
-  keep({ ...held, news, met: withNews((res.data.words ?? []).filter(isMet), news) }, store);
+  keep({ ...held, news, met: withNews((res.data.words ?? []).filter(isMetWord), news) }, store);
   if (news.met.length + news.asked.length > 0) await talk(client, userId, store);
 }
 
@@ -127,17 +133,17 @@ export function useToday(): string {
 }
 
 export interface DayWords {
-  /** False until this phone has said what it keeps, so nothing opened is shown closed first. */
+  /** False until this phone has said what it keeps, so no question is asked twice. */
   ready: boolean;
   today: string;
   word: DayWordId;
-  /** The window was opened today. */
-  opened: boolean;
+  /** Today's word is already among the words met. */
+  isMet: boolean;
   /** An earlier word to ask about before today's, or none. */
   ask: DayWordId | null;
   /** Every word met, the latest first. */
   met: readonly MetDayWord[];
-  open: () => void;
+  meet: () => void;
   answer: (word: DayWordId, right: boolean) => void;
 }
 
@@ -156,10 +162,10 @@ export function useDayWords(store: DeviceStore = deviceStore): DayWords {
   );
 
   const word = dayWord(today);
-  const opened = mine.openedOn === today || mine.met.some((m) => m.word === word && m.metOn === today);
-  const ask = useMemo(() => (opened ? null : dayWordToAsk(mine.met, today)), [opened, mine.met, today]);
+  const isMet = mine.openedOn === today || mine.met.some((m) => m.word === word && m.metOn === today);
+  const ask = useMemo(() => (isMet ? null : dayWordToAsk(mine.met, today)), [isMet, mine.met, today]);
 
-  const open = useCallback(() => {
+  const meet = useCallback(() => {
     if (!userId || held.userId !== userId || held.openedOn === today) return;
     const known = held.met.some((m) => m.word === word);
     const news = known ? held.news : { ...held.news, met: [...held.news.met, { word, on: today }] };
@@ -177,5 +183,12 @@ export function useDayWords(store: DeviceStore = deviceStore): DayWords {
     [client, userId, today, store],
   );
 
-  return { ready: mine.ready, today, word, opened, ask, met: mine.met, open, answer };
+  return { ready: mine.ready, today, word, isMet, ask, met: mine.met, meet, answer };
+}
+
+/** Counts today's word as met once it stands in front of someone, which is after an earlier word has had its question. */
+export function useMeetToday({ ready, ask, isMet, meet }: DayWords, waiting = false): void {
+  useEffect(() => {
+    if (ready && !waiting && !ask && !isMet) meet();
+  }, [ready, waiting, ask, isMet, meet]);
 }

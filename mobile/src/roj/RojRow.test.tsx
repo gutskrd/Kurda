@@ -82,6 +82,12 @@ describe('the row of days on Home', () => {
     expect(navigation.navigate).toHaveBeenLastCalledWith('UserProfile', { userId: 'o' });
   });
 
+  it('writes a first name under a card and says the whole one', async () => {
+    open([{ userId: 'o', username: 'rojin', displayName: 'Rojîn Ehmed', online: false }], { own: [], friends: [{ user: { ...friend('n', 'nur'), displayName: 'Nûr Dilovan' }, items: [item('2')] }] });
+    expect(within(await screen.findByRole('button', { name: 'Nûr Dilovan, new' })).getByText('Nûr')).toBeTruthy();
+    expect(within(await screen.findByRole('button', { name: 'Rojîn Ehmed' })).getByText('Rojîn')).toBeTruthy();
+  });
+
   it('opens the camera from your own face until there is a day of yours, then that day', async () => {
     open([]);
     fireEvent.click(await screen.findByTestId('roj-mine'));

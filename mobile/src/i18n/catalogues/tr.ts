@@ -5695,7 +5695,6 @@ export const tr: Catalog = {
   'roj.face.from': '{name}: tepkisi',
   'memories.newShort': 'Yeni',
   'dayWord.mine': 'Kelimelerim',
-  'dayWord.open': 'Pencereyi aç',
   'dayWord.found': 'Bulundu',
   'dayWord.foundBy': '{name} onu buldu',
   'dayWord.which': 'Hangisi?',

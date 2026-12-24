@@ -337,7 +337,8 @@ describe('a post that leaves Home', () => {
     act(() => snacks.at(-1)!.action!.onPress());
     expect(await screen.findByText('Words a')).toBeTruthy();
     await waitFor(() =>
-      expect(client.calls.filter((c) => c.method !== 'GET').map((c) => [`${c.method} ${c.path}`, c.body])).toEqual([
+      // The day's word on the first page tells the server it was met; the menu's own calls are these.
+      expect(client.calls.filter((c) => c.method !== 'GET' && c.path !== '/me/day-words').map((c) => [`${c.method} ${c.path}`, c.body])).toEqual([
         ['POST /posts/library/a/not-interested', { on: true }],
         ['POST /posts/library/a/not-interested', { on: false }],
         ['PUT /me/mutes/u-azad', {}],

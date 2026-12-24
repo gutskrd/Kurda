@@ -8,7 +8,7 @@ import { curve } from '../characters/pen.js';
 import { KURDISH_SIGNS, type KurdishSign } from '../kurdish-sign.js';
 import { Painter, type Tone } from './post-ways.js';
 import { CANVAS, escapeXml, n2, prefixFor } from './svg.js';
-import { box, oval } from './word-pictures.js';
+import { box, oval } from './word-brush.js';
 
 export interface KurdishSignArtOptions {
   sign: KurdishSign;

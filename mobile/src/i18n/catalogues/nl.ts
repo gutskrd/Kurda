@@ -5702,7 +5702,6 @@ export const nl: Catalog = {
   'roj.face.from': 'Reactie van {name}',
   'memories.newShort': 'Nieuw',
   'dayWord.mine': 'Mijn woorden',
-  'dayWord.open': 'Open het raam',
   'dayWord.found': 'Gevonden',
   'dayWord.foundBy': '{name} heeft het gevonden',
   'dayWord.which': 'Welke is het?',

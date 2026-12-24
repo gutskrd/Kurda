@@ -5718,7 +5718,6 @@ export type TranslationKey =
   | 'roj.face.from'
   | 'memories.newShort'
   | 'dayWord.mine'
-  | 'dayWord.open'
   | 'dayWord.found'
   | 'dayWord.foundBy'
   | 'dayWord.which'

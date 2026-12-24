@@ -6,8 +6,8 @@ import { PressableScale } from '../theme/MotionParts';
 import { Text } from '../theme/Text';
 import { radii, spacing, typography } from '../theme/tokens';
 
-/** A button on the painted wall: a wash of the wall's own ink, round where it is a picture alone. */
-export function WallButton({
+/** A button on a word's card: a wash of the card's own ink, round where it is a picture alone, else as wide as it may be. */
+export function CardButton({
   icon,
   label,
   bare = false,
@@ -53,6 +53,6 @@ const SIDE = MIN_TOUCH_TARGET + 4;
 const styles = StyleSheet.create({
   button: { minHeight: SIDE, borderRadius: radii.pill, alignItems: 'center', justifyContent: 'center', gap: spacing.sm },
   round: { width: SIDE },
-  wide: { maxWidth: '100%', paddingHorizontal: spacing.md - 2, paddingVertical: spacing.xs },
+  wide: { flexGrow: 1, flexShrink: 1, paddingHorizontal: spacing.md - 2, paddingVertical: spacing.xs },
   label: { flexShrink: 1, fontSize: typography.sizes.text, lineHeight: 21, fontWeight: typography.weights.semibold, textAlign: 'center' },
 });

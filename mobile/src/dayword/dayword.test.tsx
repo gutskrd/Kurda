@@ -22,7 +22,7 @@ import { deviceStore } from '../keyboard/deviceStore';
 import { navigation } from '../play/testing/navigation';
 import { readRoj, resetRoj } from '../roj/store';
 import { DayWordCard } from './DayWordCard';
-import { MyWordsScreen, wallOf } from './MyWordsScreen';
+import { MyWordsScreen, cardsOf } from './MyWordsScreen';
 import { resetDayWordSounds } from './sound';
 import { resetDayWords } from './store';
 
@@ -56,52 +56,63 @@ function serve(words: MetDayWord[] = [], sounds: unknown[] = [{ word, dialect: '
   return client;
 }
 const told = (client: ReturnType<typeof serve>): unknown[] => client.calls.filter((c) => c.method === 'POST' && c.path === '/me/day-words').map((c) => c.body);
-const shut = (): Promise<HTMLElement> => screen.findByRole('button', { name: 'Open the window' });
+/** What this phone already holds of someone's words. */
+const holds = (words: MetDayWord[], over: object = {}): Promise<void> =>
+  deviceStore.set('hevalo_day_words_v1', JSON.stringify({ userId: me!.id, met: words, openedOn: null, news: { met: [], asked: [] }, ...over }));
+const KURDISH = dayWordKurdish(word, 'kmr');
+const MEANING = wordPictureName(word, 'en');
 
 describe('the day’s word on Home', () => {
-  it('stands behind a shut window that says nothing of it, and opens at a tap: the word, its meaning, its sound', async () => {
+  it('stands there at a glance: the thing, its name and its meaning, and counts as met without a tap', async () => {
     const client = serve();
     renderWithProviders(<DayWordCard />);
-    await shut();
-    expect(screen.queryByText(dayWordKurdish(word, 'kmr'))).toBeNull();
-    await waitFor(() => expect(client.calls.some((c) => c.path === '/dictionary/day-words')).toBe(true));
-    await act(async () => undefined);
-    fireEvent.click(await shut());
-    expect(await screen.findByText(dayWordKurdish(word, 'kmr'))).toBeTruthy();
-    expect(screen.getByText(wordPictureName(word, 'en'))).toBeTruthy();
-    expect(clips.play).toHaveBeenCalledWith(URL);
+    expect(await screen.findByText(KURDISH)).toBeTruthy();
+    expect(screen.getByText(MEANING)).toBeTruthy();
+    expect(clips.play).not.toHaveBeenCalled();
     await waitFor(() => expect(told(client)).toEqual([{ met: [{ word, on: TODAY }], asked: [] }]));
   });
 
-  it('is still open when Home comes back later that day, also with no connection', async () => {
+  it('says the word from its speaker, and a tap on the thing says it and opens it large', async () => {
     serve();
+    renderWithProviders(<DayWordCard />);
+    fireEvent.click(await screen.findByTestId('day-word-say'));
+    expect(clips.play).toHaveBeenCalledExactlyOnceWith(URL);
+    expect(screen.queryByTestId('my-word-sheet')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: `${KURDISH}, ${MEANING}` }));
+    expect(clips.play).toHaveBeenCalledTimes(2);
+    expect(within(await screen.findByTestId('my-word-sheet')).getByLabelText(`Soranî: ${dayWordKurdish(word, 'ckb')}`)).toBeTruthy();
+  });
+
+  it('is told to the server once a day, and stands there with no connection too', async () => {
+    const client = serve();
     const first = renderWithProviders(<DayWordCard />);
-    fireEvent.click(await shut());
-    await screen.findByText(dayWordKurdish(word, 'kmr'));
-    await act(async () => undefined);
+    await waitFor(() => expect(told(client)).toHaveLength(1));
     first.unmount();
     resetDayWords();
-    testAuth.client = fakeClient({});
+    const offline = fakeClient({});
+    testAuth.client = offline;
     renderWithProviders(<DayWordCard />);
-    expect(await screen.findByText(dayWordKurdish(word, 'kmr'))).toBeTruthy();
-    expect(screen.queryByRole('button', { name: 'Open the window' })).toBeNull();
+    expect(await screen.findByText(KURDISH)).toBeTruthy();
+    await act(async () => undefined);
+    expect(offline.calls.some((c) => c.method === 'POST' && JSON.stringify(c.body).includes(`"${word}"`) && c.path === '/me/day-words')).toBe(false);
   });
 
   it('has no speaker where nobody has recorded the word', async () => {
     serve([], []);
     renderWithProviders(<DayWordCard />);
-    fireEvent.click(await shut());
-    await screen.findByText(dayWordKurdish(word, 'kmr'));
+    fireEvent.click(await screen.findByTestId('day-word-thing'));
     expect(screen.queryByTestId('day-word-say')).toBeNull();
     expect(clips.play).not.toHaveBeenCalled();
   });
 
-  it('asks about an earlier word first, takes one answer, and then shows today’s window', async () => {
+  it('asks about an earlier word first, takes one answer, and then shows today’s word in its place', async () => {
     const words = [met('cat', { metOn: '2026-12-11' }), met('bread')];
+    await holds(words);
     const client = serve(words, [], { 'POST /me/day-words': ok({ words: [words[0], met('bread', { known: 1, askedOn: TODAY })] }) });
     renderWithProviders(<DayWordCard />);
     const asking = await screen.findByTestId('day-word-asking');
     expect(within(asking).getByText('nan')).toBeTruthy();
+    expect(screen.queryByText(KURDISH)).toBeNull();
     const choices = dayWordChoices('bread', TODAY, words);
     expect(within(asking).getAllByRole('button').map((b) => b.getAttribute('aria-label'))).toEqual(choices.map((c) => wordPictureName(c, 'en')));
     fireEvent.click(screen.getByTestId('day-word-choice-bread'));
@@ -110,11 +121,22 @@ describe('the day’s word on Home', () => {
     fireEvent.click(screen.getByTestId(`day-word-choice-${choices.find((c) => c !== 'bread')}`));
     await waitFor(() => expect(told(client)).toEqual([{ met: [], asked: [{ word: 'bread', right: true, on: TODAY }] }]));
     await act(async () => vi.advanceTimersByTimeAsync(1600));
-    await shut();
+    expect(await screen.findByText(KURDISH)).toBeTruthy();
+    expect(screen.queryByTestId('day-word-asking')).toBeNull();
+    await waitFor(() => expect(told(client).at(-1)).toEqual({ met: [{ word, on: TODAY }], asked: [] }));
+  });
+
+  it('never swaps today’s word for a question once it is in front of someone, as on a new phone whose words arrive late', async () => {
+    const client = serve([met('bread')], [], { 'POST /me/day-words': ok({ words: [met(word, { metOn: TODAY }), met('bread')] }) });
+    renderWithProviders(<DayWordCard />);
+    await screen.findByText(KURDISH);
+    await waitFor(() => expect(told(client)).toHaveLength(1));
+    expect(await screen.findByText('2')).toBeTruthy();
     expect(screen.queryByTestId('day-word-asking')).toBeNull();
   });
 
-  it('shows the right window when another was tapped, without telling anyone off', async () => {
+  it('shows the right thing when another was tapped, without telling anyone off', async () => {
+    await holds([met('bread')]);
     const client = serve([met('bread')]);
     renderWithProviders(<DayWordCard />);
     await screen.findByTestId('day-word-asking');
@@ -128,7 +150,6 @@ describe('the day’s word on Home', () => {
   it('leads to the camera with the word in hand, or to your day once it is there', async () => {
     serve();
     renderWithProviders(<DayWordCard />);
-    fireEvent.click(await shut());
     fireEvent.click(await screen.findByRole('button', { name: 'Take a photo' }));
     expect(navigation.navigate).toHaveBeenLastCalledWith('RojMake', { word });
     const item: RojItem = {
@@ -149,33 +170,30 @@ describe('who may look for the word', () => {
     serve();
     testAuth.user = { ...me, guest: true };
     renderWithProviders(<DayWordCard />);
-    fireEvent.click(await shut());
     fireEvent.click(await screen.findByRole('button', { name: 'Take a photo' }));
     expect(navigation.navigate).not.toHaveBeenCalledWith('RojMake', expect.anything());
   });
 
-  it('leaves a child the window and the word, without the camera', async () => {
+  it('leaves a child the word and its sound, without the camera', async () => {
     serve();
     testAuth.user = { ...me, kind: 'child' };
     renderWithProviders(<DayWordCard />);
-    fireEvent.click(await shut());
-    await screen.findByText(dayWordKurdish(word, 'kmr'));
+    await screen.findByText(KURDISH);
+    expect(await screen.findByTestId('day-word-say')).toBeTruthy();
     expect(screen.queryByTestId('day-word-find')).toBeNull();
   });
 });
 
 describe('My words', () => {
-  it('puts today’s shut window first, then what was met, then shut ones to the end of the row', () => {
-    const list = [met('bread'), met('cat')];
-    expect(wallOf(list, word).map((p) => p.key)).toEqual([word, 'bread', 'cat', 'shut-0', 'shut-1', 'shut-2']);
-    expect(wallOf([met('bread')], null).map((p) => p.key)).toEqual(['bread', 'shut-0', 'shut-1']);
+  it('gives every word met a card and leaves the rest of the last row waiting', () => {
+    expect(cardsOf([met('bread'), met('cat')]).map((p) => p.key)).toEqual(['bread', 'cat', 'empty-2']);
+    expect(cardsOf([met('bread'), met('cat'), met('key')])).toHaveLength(3);
   });
 
-  it('opens today’s window there too, and a word large with both Kurdishes and the day it was met', async () => {
+  it('counts today’s word as met there too, and opens a word large with both Kurdishes and the day it was met', async () => {
     const client = serve([met('bread', { askedOn: '2026-12-23', known: 1 })], [{ word: 'bread', dialect: 'ckb', url: URL }]);
     renderWithProviders(<MyWordsScreen onExit={() => undefined} />);
-    await screen.findByTestId('my-word-bread');
-    fireEvent.click(await shut());
+    expect(await screen.findByTestId(`my-word-${word}`)).toBeTruthy();
     await waitFor(() => expect(told(client)).toHaveLength(1));
     fireEvent.click(await screen.findByTestId('my-word-bread'));
     const sheet = await screen.findByTestId('my-word-sheet');
@@ -185,5 +203,17 @@ describe('My words', () => {
     expect(within(sheet).queryByTestId('my-word-say-kmr')).toBeNull();
     fireEvent.click(within(sheet).getByTestId('my-word-say-ckb'));
     expect(clips.play).toHaveBeenCalledWith(URL);
+  });
+});
+
+describe('a word that has left the list', () => {
+  it('is neither shown nor handed in, so the news behind it still gets through', async () => {
+    const gone = 'hand' as DayWordId;
+    const asked = { word: 'bread' as DayWordId, right: true, on: '2026-12-23' };
+    await holds([met(gone), met('bread')], { openedOn: TODAY, news: { met: [{ word: gone, on: '2026-12-22' }], asked: [{ ...asked, word: gone }, asked] } });
+    const client = serve([met('bread', { known: 1, askedOn: '2026-12-23' })]);
+    renderWithProviders(<MyWordsScreen onExit={() => undefined} />);
+    await waitFor(() => expect(told(client)).toEqual([{ met: [], asked: [asked] }]));
+    expect(screen.queryByTestId(`my-word-${gone}`)).toBeNull();
   });
 });

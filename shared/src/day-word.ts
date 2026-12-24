@@ -9,10 +9,18 @@ import { seeded } from './art/svg.js';
 
 /** The words, in an order where neighbours differ in kind: things to eat, wear, hold and look up at take turns. */
 export const DAY_WORDS = [
-  'tea', 'tree', 'shoe', 'door', 'apple', 'cloud', 'book', 'cat', 'bread', 'window', 'hand', 'flower', 'key', 'egg', 'chair', 'sun', 'cup', 'bag',
-  'stone', 'tomato', 'clock', 'leaf', 'pen', 'water', 'bird', 'sock', 'table', 'cheese', 'eye', 'car', 'onion', 'moon', 'glasses', 'milk', 'house',
-  'spoon', 'rose', 'phone', 'honey', 'bicycle', 'cap', 'cucumber', 'star', 'gift', 'yoghurt', 'ball', 'teapot', 'dog', 'potato', 'bus', 'foot',
-  'grapes', 'letter', 'glass', 'walnut', 'heart', 'olive', 'basket', 'money', 'pomegranate', 'nose', 'sugar',
+  'broom', 'book', 'bag', 'tomato', 'apple', 'ball', 'chocolate', 'lamp', 'bread', 'door', 'cat', 'shoe', 'tree', 'tea', 'guitar', 'bird', 'clock', 'grapes',
+  'egg', 'car', 'onion', 'window', 'pomegranate', 'cheese', 'pen', 'dog', 'leaf', 'water', 'stone', 'cap', 'balloon', 'hammer', 'honey', 'walnut', 'cloud',
+  'basket', 'potato', 'table', 'bicycle', 'butterfly', 'phone', 'soap', 'yoghurt', 'horse', 'olive', 'flower', 'notebook', 'milk', 'sugar', 'pear',
+  'icecream', 'glasses', 'chair', 'cucumber', 'bus', 'cow', 'rose', 'rice', 'chess', 'tembur', 'banana', 'river', 'bee', 'paper', 'gift', 'television',
+  'soup', 'candle', 'coffee', 'carpet', 'rope', 'lemon', 'carrot', 'goat', 'glove', 'grass', 'butter', 'train', 'bucket', 'orange', 'jam', 'dice', 'curtain',
+  'teapot', 'newspaper', 'ewe', 'strawberry', 'garlic', 'branch', 'salt', 'duck', 'radio', 'mountain', 'coat', 'plane', 'moon', 'umbrella', 'cherry', 'cake',
+  'pasta', 'stairs', 'donkey', 'sunflower', 'glass', 'violin', 'pepper', 'ladder', 'ruler', 'peach', 'pizza', 'kite', 'tractor', 'scarf', 'brush', 'sofa',
+  'apricot', 'spoon', 'pigeon', 'rabbit', 'battery', 'pine', 'cabbage', 'cup', 'road', 'fork', 'fig', 'eraser', 'key', 'lantern', 'cupboard', 'taxi',
+  'plate', 'tortoise', 'boot', 'melon', 'daffodil', 'swing', 'aubergine', 'teaglass', 'bowl', 'thread', 'kiwi', 'biscuit', 'rooster', 'camera', 'wall',
+  'scissors', 'motorbike', 'fish', 'wheat', 'pot', 'drum', 'comb', 'pineapple', 'bridge', 'button', 'mushroom', 'star', 'padlock', 'pan', 'samovar',
+  'fridge', 'date', 'backgammon', 'snail', 'mint', 'tray', 'truck', 'map', 'hen', 'almond', 'keyboard', 'corn', 'hat', 'sieve', 'stove', 'bottle', 'ant',
+  'wheel', 'watermelon', 'vase', 'rollingpin', 'sand', 'boat',
 ] as const satisfies readonly WordPictureId[];
 
 export type DayWordId = (typeof DAY_WORDS)[number];
@@ -36,7 +44,7 @@ export function dayWordKurdish(id: WordPictureId, dialect: 'kmr' | 'ckb'): strin
   return dialect === 'ckb' ? wordPictureName(id, 'ckb') : WORD_PICTURES[id].ku;
 }
 
-/** A word someone has met: the day they opened its window, how many times running they have known it since, and when it was last asked. */
+/** A word someone has met: the day it was theirs, how many times running they have known it since, and when it was last asked. */
 export interface MetDayWord {
   word: DayWordId;
   metOn: string;
@@ -78,21 +86,35 @@ export function dayWordToAsk(met: readonly MetDayWord[], today: string): DayWord
 /** A met word once it has been asked about on a day. */
 export const afterAsking = (met: MetDayWord, right: boolean, on: string): MetDayWord => ({ ...met, known: right ? met.known + 1 : 0, askedOn: on });
 
-/** What kind of thing each word is, so that the windows it is asked among never hold two that look or feel alike. */
+/** What kind of thing each word is, so that no two of the things it is asked among look or feel alike. */
 const KINDS: Readonly<Record<string, readonly DayWordId[]>> = {
-  drink: ['tea', 'cup', 'water', 'milk', 'teapot', 'glass'],
-  round: ['apple', 'tomato', 'onion', 'pomegranate', 'potato', 'ball', 'walnut', 'olive', 'grapes', 'stone'],
-  sky: ['cloud', 'sun', 'moon', 'star'],
-  plant: ['tree', 'leaf', 'flower', 'rose', 'cucumber'],
-  body: ['hand', 'eye', 'foot', 'nose', 'heart'],
-  worn: ['shoe', 'sock', 'cap', 'glasses'],
-  carried: ['bag', 'basket', 'gift', 'money'],
-  paper: ['book', 'pen', 'letter'],
-  table: ['bread', 'egg', 'cheese', 'honey', 'yoghurt', 'sugar', 'spoon'],
-  home: ['door', 'window', 'house', 'chair', 'table'],
-  animal: ['cat', 'bird', 'dog'],
-  ride: ['car', 'bicycle', 'bus'],
-  small: ['key', 'clock', 'phone'],
+  fruit: [
+    'apple', 'grapes', 'pomegranate', 'walnut', 'olive', 'pear', 'banana', 'lemon', 'orange', 'strawberry', 'cherry', 'peach', 'apricot', 'fig', 'melon',
+    'kiwi', 'pineapple', 'date', 'almond', 'watermelon',
+  ],
+  vegetable: ['tomato', 'onion', 'potato', 'cucumber', 'carrot', 'garlic', 'pepper', 'cabbage', 'aubergine', 'mushroom', 'corn'],
+  table: [
+    'bread', 'egg', 'cheese', 'honey', 'yoghurt', 'sugar', 'rice', 'soup', 'butter', 'jam', 'salt', 'pasta', 'pizza', 'spoon', 'fork', 'plate', 'bowl',
+    'pot', 'pan', 'tray', 'sieve', 'rollingpin',
+  ],
+  sweet: ['chocolate', 'icecream', 'cake', 'biscuit'],
+  drink: ['tea', 'water', 'milk', 'coffee', 'teapot', 'glass', 'cup', 'teaglass', 'samovar', 'bottle'],
+  room: ['door', 'window', 'table', 'chair', 'carpet', 'curtain', 'stairs', 'sofa', 'cupboard', 'wall', 'fridge', 'stove'],
+  light: ['lamp', 'candle', 'lantern'],
+  sky: ['cloud', 'moon', 'star'],
+  clean: ['broom', 'soap', 'bucket', 'brush', 'comb'],
+  worn: ['shoe', 'cap', 'glasses', 'glove', 'coat', 'scarf', 'boot', 'button', 'hat'],
+  carried: ['bag', 'basket', 'gift', 'umbrella', 'key', 'padlock'],
+  paper: ['book', 'pen', 'notebook', 'paper', 'newspaper', 'ruler', 'eraser', 'scissors', 'map'],
+  machine: ['clock', 'phone', 'television', 'radio', 'battery', 'camera', 'keyboard'],
+  tool: ['hammer', 'rope', 'ladder', 'thread', 'wheel'],
+  play: ['ball', 'balloon', 'chess', 'dice', 'kite', 'swing', 'backgammon'],
+  music: ['guitar', 'tembur', 'violin', 'drum'],
+  plant: ['tree', 'leaf', 'flower', 'rose', 'grass', 'branch', 'sunflower', 'pine', 'daffodil', 'wheat', 'mint', 'vase'],
+  land: ['stone', 'river', 'mountain', 'road', 'bridge', 'sand'],
+  animal: ['cat', 'dog', 'horse', 'cow', 'goat', 'ewe', 'donkey', 'rabbit', 'tortoise', 'fish', 'snail', 'ant'],
+  winged: ['bird', 'butterfly', 'bee', 'duck', 'pigeon', 'rooster', 'hen'],
+  ride: ['car', 'bicycle', 'bus', 'train', 'plane', 'tractor', 'taxi', 'motorbike', 'truck', 'boat'],
 };
 
 export const dayWordKind = (id: DayWordId): string => Object.keys(KINDS).find((kind) => KINDS[kind]!.includes(id))!;

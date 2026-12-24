@@ -5702,7 +5702,6 @@ export const fr: Catalog = {
   'roj.face.from': 'Réaction de {name}',
   'memories.newShort': 'Nouveau',
   'dayWord.mine': 'Mes mots',
-  'dayWord.open': 'Ouvre la fenêtre',
   'dayWord.found': 'Trouvé',
   'dayWord.foundBy': '{name} l’a trouvé',
   'dayWord.which': 'Lequel est-ce ?',

@@ -8,7 +8,7 @@
 import { isCircleWork, type CircleWorkKey } from '../circle-works.js';
 import { CANVAS, checkSize, escapeXml, mix, n, n2, prefixFor, seeded, tint, type Pt } from './svg.js';
 import { ellipsePath } from './valley.js';
-import { night } from './word-pictures.js';
+import { night } from './word-brush.js';
 
 /** Canvas units to a unit of the garden's scene, and where the middle of the square lies. */
 export const WORK_SCALE = 2.2;

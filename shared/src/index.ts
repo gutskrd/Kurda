@@ -834,14 +834,7 @@ export * from './roj-faces.js';
 export * from './day-word.js';
 export * from './first-post.js';
 export * from './no-proof.js';
-export {
-  DAY_WINDOW,
-  WALL_INK,
-  dayWallSvg,
-  dayWindowPlace,
-  dayWindowSvg,
-  type DayWindowPart,
-} from './art/day-window.js';
+export { dayCardColors, dayCardTone, type DayCardColors, type DayCardTone } from './art/day-card.js';
 export { ROJ_GROUND_COLOUR, ROJ_GROUND_INK, rojGroundSvg } from './art/roj-grounds.js';
 /** Home as pages, one to a screen, how a post's words are set and the paper they are written on. */
 export * from './home-feed.js';

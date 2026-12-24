@@ -3,8 +3,8 @@ import { useNavigation } from '@react-navigation/native';
 import { ScrollView, StyleSheet, View } from 'react-native';
 import { Text } from '../theme/Text';
 import { SvgXml } from 'react-native-svg';
-import { KURDISH_NUMBER_MAX, WORD_SET_IDS, wordSet, wordSetSvg, type AlphabetScript, type WordSetId, type WordsCardId } from '@kurda/shared';
-import { DayWindow } from '../dayword/DayWindow';
+import { KURDISH_NUMBER_MAX, WORD_SET_IDS, dayCardColors, wordSet, wordSetSvg, type AlphabetScript, type WordSetId, type WordsCardId } from '@kurda/shared';
+import { DayThing } from '../dayword/DayThing';
 import { useDayWords } from '../dayword/store';
 import { useI18n } from '../i18n/I18nContext';
 import { formatNumber } from '../i18n/format';
@@ -123,10 +123,11 @@ function Card({ id, script, title, body, seen, total, onPress }: CardProps): Rea
 
 /** The day's words met so far, behind the newest one's window; before the first, behind a shut one. */
 function MineCard({ onPress }: { onPress: () => void }): React.JSX.Element {
-  const { colors } = useTheme();
+  const { colors, scheme } = useTheme();
   const { t, locale } = useI18n();
   const dir = useDirection();
-  const { met } = useDayWords();
+  const { met, word } = useDayWords();
+  const newest = met[0]?.word ?? word;
   return (
     <PressableScale
       onPress={onPress}
@@ -135,8 +136,8 @@ function MineCard({ onPress }: { onPress: () => void }): React.JSX.Element {
       testID="words-mine"
       style={[styles.card, { backgroundColor: colors.surface, flexDirection: dir.row }]}
     >
-      <View style={[styles.teaser, { backgroundColor: colors.controlTrack }]}>
-        <DayWindow key={met[0]?.word ?? 'none'} word={met[0]?.word ?? null} width={WINDOW} open={met.length > 0} shutters={met.length === 0} />
+      <View style={[styles.teaser, { backgroundColor: dayCardColors(newest, scheme === 'dark').sheet }]}>
+        <DayThing word={newest} size={PICTURE} />
       </View>
       <View style={styles.text}>
         <Text style={[styles.title, dir.text, { color: colors.textPrimary }]}>{t('dayWord.mine')}</Text>
@@ -164,7 +165,6 @@ function Teaser({ id, script }: { id: WordsCardId; script: AlphabetScript }): Re
 
 const TEASER = 56;
 const PICTURE = 44;
-const WINDOW = 38;
 
 const styles = StyleSheet.create({
   screen: { flex: 1 },

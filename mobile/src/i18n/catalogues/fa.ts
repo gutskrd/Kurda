@@ -5690,7 +5690,6 @@ export const fa: Catalog = {
   'roj.face.from': 'واکنش {name}',
   'memories.newShort': 'جدید',
   'dayWord.mine': 'واژه‌های من',
-  'dayWord.open': 'پنجره را باز کنید',
   'dayWord.found': 'پیدا شد',
   'dayWord.foundBy': '{name} پیدایش کرد',
   'dayWord.which': 'کدام است؟',

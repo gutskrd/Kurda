@@ -2998,7 +2998,7 @@ describe('a letter’s paper', () => {
 /** The word pictures (word-pictures.ts): one small painted thing per "pick the picture" word, legible on a 72–96 px card by day and evening. */
 describe('the word pictures', () => {
   /** What hangs in the sky, and the parts of the body, float on the card; everything else stands on its patch of shade. */
-  const ALOFT: readonly WordPictureId[] = ['sun', 'moon', 'star', 'cloud', 'rain', 'snow', 'plane', 'eye', 'hand', 'ear', 'nose', 'tooth', 'foot'];
+  const ALOFT: readonly WordPictureId[] = ['sun', 'moon', 'star', 'cloud', 'rain', 'snow', 'plane', 'eye', 'hand', 'ear', 'nose', 'tooth', 'foot', 'kite', 'butterfly'];
   const both = WORD_PICTURE_IDS.flatMap((id) => [false, true].map((dark) => ({ id, dark })));
 
   it('draws every word, by day and by evening, labelled when named and hidden when not', () => {
@@ -3079,7 +3079,7 @@ describe('the word pictures', () => {
   });
 
   it('refuses a word it has no picture for, a size that is not one, or a prefix that is not an identifier', () => {
-    expect(() => wordPictureSvg({ id: 'banana' as WordPictureId })).toThrow(RangeError);
+    expect(() => wordPictureSvg({ id: 'dragon' as WordPictureId })).toThrow(RangeError);
     expect(() => wordPictureSvg({ id: 'toString' as WordPictureId })).toThrow(RangeError);
     for (const size of [0, -4, Number.NaN, Number.POSITIVE_INFINITY]) expect(() => wordPictureSvg({ id: 'apple', size })).toThrow(RangeError);
     expect(() => wordPictureSvg({ id: 'apple', idPrefix: '1 bad' })).toThrow(RangeError);
@@ -3087,21 +3087,21 @@ describe('the word pictures', () => {
 
   it('names its words in Hawar Kurmancî, lowercase and each once, with the English beside each', () => {
     expect(WORD_PICTURE_IDS).toEqual(Object.keys(WORD_PICTURES));
-    expect(WORD_PICTURE_IDS.length).toBe(103);
+    expect(WORD_PICTURE_IDS.length).toBe(217);
     const hawar = /^[abcçdeêfghiîjklmnopqrsştuûvwxyz]+$/u;
     for (const id of WORD_PICTURE_IDS) {
       const { ku, en } = WORD_PICTURES[id];
       expect(id).toMatch(/^[a-z]+$/);
       expect(ku, id).toMatch(hawar);
       expect(ku.normalize('NFC'), id).toBe(ku);
-      expect(en, id).toMatch(/^[a-z]+( [a-z]+)*$/);
+      expect(en, id).toMatch(/^[a-zû]+( [a-z]+)*$/);
     }
     expect(new Set(WORD_PICTURE_IDS.map((id) => WORD_PICTURES[id].ku)).size).toBe(WORD_PICTURE_IDS.length);
     expect(new Set(WORD_PICTURE_IDS.map((id) => WORD_PICTURES[id].en)).size).toBe(WORD_PICTURE_IDS.length);
     // a car is the Kurmancî trimbêl, not the borrowed erebe
     expect(WORD_PICTURES.car.ku).toBe('trimbêl');
     // the second set, for the later chapters, follows the first eighty in order
-    expect(WORD_PICTURE_IDS.slice(80)).toEqual([
+    expect(WORD_PICTURE_IDS.slice(80, 103)).toEqual([
       'tractor', 'train', 'plane', 'taxi', 'bicycle', 'ticket', 'wolf', 'bear', 'fox', 'deer', 'gazelle', 'snake', 'kid', 'tent', 'hand', 'ear', 'nose', 'tooth', 'foot',
       'medicine', 'drum', 'wheat', 'corn',
     ]);

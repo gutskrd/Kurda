@@ -1,4 +1,4 @@
-# The day's word: its window shut, opened with a tap, the camera it leads to, and the words met so far.
+# The day's word: its card, the word large, the camera it leads to, and the words met so far.
 appId: app.hevalo.mobile
 ---
 - openLink: hevalo://home
@@ -6,11 +6,13 @@ appId: app.hevalo.mobile
 - tapOn: Home
 - extendedWaitUntil: { visible: { id: day-word }, timeout: 30000 }
 - waitForAnimationToEnd: { timeout: 6000 }
-- takeScreenshot: 15-shut
-- tapOn: { id: day-word-window }
-- extendedWaitUntil: { visible: { id: day-word-find }, timeout: 8000 }
+- takeScreenshot: 15-card
+- tapOn: { id: day-word-thing }
+- extendedWaitUntil: { visible: { id: my-word-sheet }, timeout: 8000 }
 - waitForAnimationToEnd: { timeout: 4000 }
-- takeScreenshot: 15-open
+- takeScreenshot: 15-large
+- swipe: { start: "50%,55%", end: "50%,96%", duration: 300 }
+- extendedWaitUntil: { notVisible: { id: my-word-sheet }, timeout: 8000 }
 - tapOn: { id: day-word-find }
 # Its first visit says what "My day" is; a simulator has no camera, so what follows is the page that says so.
 - extendedWaitUntil: { visible: { id: "roj-(told-start|camera-close)" }, timeout: 15000 }

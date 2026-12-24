@@ -21,6 +21,20 @@ it('brings every word once before any comes again, a new one each day', () => {
   expect(days.at(-1)).toBe(days[0]);
 });
 
+it('lasts half a year before a word returns, and puts things of one kind days apart', () => {
+  expect(DAY_WORDS.length).toBeGreaterThan(182);
+  DAY_WORDS.forEach((id, i) => {
+    const next = [1, 2, 3].map((d) => dayWordKind(DAY_WORDS[(i + d) % DAY_WORDS.length]!));
+    expect(next, id).not.toContain(dayWordKind(id));
+  });
+});
+
+it('never asks for a picture of a person, of something private, or of something dangerous', () => {
+  const close = ['hand', 'foot', 'eye', 'ear', 'nose', 'tooth', 'heart', 'sock', 'shirt', 'dress', 'trousers', 'ring', 'bed', 'house', 'school', 'letter', 'ticket', 'money', 'medicine'];
+  const dangerous = ['fire', 'snake', 'wolf', 'bear', 'knife'];
+  for (const id of [...close, ...dangerous]) expect(isDayWord(id), id).toBe(false);
+});
+
 it('is the same for everyone on a day, and refuses what is no day', () => {
   expect(dayWord('2027-03-21')).toBe(dayWord('2027-03-21'));
   expect(() => dayWord('soon')).toThrow(RangeError);

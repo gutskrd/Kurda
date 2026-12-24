@@ -121,7 +121,7 @@ describe.skipIf(!DATABASE_URL)('the day’s words (integration)', () => {
     expect((await call('GET', '/dictionary/day-words')).json()).toEqual({ sounds: expect.any(Array) });
   });
 
-  it('gives the dictionary the same word of the day as the window, by its Kurmancî name', async () => {
+  it('gives the dictionary the same word of the day as Home, by its Kurmancî name', async () => {
     const on = '2026-07-09';
     const word = dayWordKurdish(dayWord(on), 'kmr');
     entries.push(await repo.createEntry(word));

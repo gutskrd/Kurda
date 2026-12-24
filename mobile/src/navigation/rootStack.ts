@@ -203,7 +203,7 @@ export type RootStackParamList = {
   Alphabet: { script?: AlphabetScript } | undefined;
   /** Words to know (colours, numbers, days, months), from Learn's tools and the alphabet's last card. */
   Words: undefined;
-  /** Every day's word met so far, each in its window (dayword/MyWordsScreen). */
+  /** Every day's word met so far, each on its card (dayword/MyWordsScreen). */
   MyWords: undefined;
   /** Today's quests and any chest waiting (quests/QuestsScreen); `chest` opens the waiting chests at once, from Home's day. */
   Quests: { chest?: boolean } | undefined;

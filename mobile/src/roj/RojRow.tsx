@@ -132,7 +132,7 @@ export function RojRow({ refreshKey = 0 }: { refreshKey?: number }): React.JSX.E
           return (
             <Face
               key={d.user.id}
-              label={name}
+              label={calledShort(name)}
               spoken={t(day?.fresh ? 'roj.new' : 'roj.seen', { name })}
               testID={`roj-day-${d.user.id}`}
               onPress={() => navigation.navigate('Roj', { userId: d.user.id })}
@@ -145,7 +145,7 @@ export function RojRow({ refreshKey = 0 }: { refreshKey?: number }): React.JSX.E
           const name = f.displayName || f.username;
           const spoken = f.activity ? t('feed.friends.playing', { name }) : f.online ? t('feed.friends.online', { name }) : name;
           return (
-            <Face key={f.userId} label={name} spoken={spoken} delay={entering(i)} onPress={() => navigation.navigate('UserProfile', { userId: f.userId })}>
+            <Face key={f.userId} label={calledShort(name)} spoken={spoken} delay={entering(i)} onPress={() => navigation.navigate('UserProfile', { userId: f.userId })}>
               <DayTile photoUrl={f.avatarUrl} here={f.online} />
             </Face>
           );
@@ -252,6 +252,9 @@ function SpringIn({ delay, children }: { delay: number | null; children: ReactNo
   return <Animated.View style={{ opacity, transform: [{ scale }] }}>{children}</Animated.View>;
 }
 
+/** The first word of a name, which is what fits under a card; whoever has the screen read to them hears all of it. */
+const calledShort = (name: string): string => name.trim().split(/\s+/)[0] ?? name;
+
 /** One face and the name under it. */
 function Face({
   label,
@@ -272,7 +275,7 @@ function Face({
   return (
     <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={spoken} testID={testID} style={({ pressed }) => [styles.face, pressed && styles.pressed]}>
       <SpringIn delay={delay}>{children}</SpringIn>
-      <Text style={[styles.name, { color: colors.textPrimary }]} numberOfLines={1}>
+      <Text style={[styles.name, { color: colors.textPrimary }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}>
         {label}
       </Text>
     </Pressable>
@@ -298,5 +301,6 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  name: { fontSize: typography.sizes.text, maxWidth: TILE_W, textAlign: 'center' },
+  // A little into the gaps beside the card, so a longer word stands whole.
+  name: { fontSize: typography.sizes.text, width: TILE_W + spacing.sm - 2, textAlign: 'center' },
 });

@@ -5701,7 +5701,6 @@ export const ku: Catalog = {
   'roj.face.from': 'Berteka {name}',
   'memories.newShort': 'Nû',
   'dayWord.mine': 'Peyvên min',
-  'dayWord.open': 'Pencereyê veke',
   'dayWord.found': 'Hat dîtin',
   'dayWord.foundBy': '{name} ew dît',
   'dayWord.which': 'Kîjan e?',

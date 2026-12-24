@@ -5708,7 +5708,6 @@ export const ckb: Catalog = {
   'roj.face.from': 'کاردانەوەی {name}',
   'memories.newShort': 'نوێ',
   'dayWord.mine': 'وشەکانم',
-  'dayWord.open': 'پەنجەرەکە بکەرەوە',
   'dayWord.found': 'دۆزرایەوە',
   'dayWord.foundBy': '{name} دۆزییەوە',
   'dayWord.which': 'کامەیانە؟',

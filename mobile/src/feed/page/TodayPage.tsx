@@ -15,7 +15,7 @@ import { layout, radii, spacing } from '../../theme/tokens';
 import type { PageRoom } from './PostPage';
 
 /**
- * Home's first page, today: friends' days as faces, the day's word in its window, and the one thing to do next. The
+ * Home's first page, today: friends' days as faces, the day's word, and the one thing to do next. The
  * posts begin one swipe further, or a tap on the arrow at its foot. It scrolls inside itself only where it is taller
  * than the screen.
  */
@@ -59,7 +59,7 @@ export function TodayPage({ day, width, height, room, refreshKey, onPosts }: { d
 }
 
 const styles = StyleSheet.create({
-  rest: { paddingHorizontal: layout.gutter, gap: spacing.sm },
+  rest: { paddingHorizontal: layout.gutter, paddingTop: spacing.sm, gap: spacing.sm },
   on: { marginTop: 'auto', alignItems: 'center', paddingVertical: spacing.sm },
   arrow: { width: 48, height: 48, borderRadius: radii.pill, alignItems: 'center', justifyContent: 'center' },
 });
