@@ -309,17 +309,29 @@ function OwnDay({ days, itemId, onExit }: { days: RojDay[]; itemId?: string; onE
         head={(shown) => <Head person={shown.day.user} title={t('roj.mine')} line={elapsed(shown.item.createdAt, t)} checking={shown.item.checking} onClose={onExit} />}
         foot={(shown) => (
           <View style={[styles.foot, { flexDirection: dir.row, bottom: Math.max(insets.bottom, spacing.sm) }]}>
-            <Pressable
-              onPress={() => setSeenOf(shown.item.id)}
-              accessibilityRole="button"
-              accessibilityLabel={[t('roj.seenBy'), shown.item.seenBy ?? 0, ...(shown.item.reacted?.count ? [t('chat.reactions.label'), shown.item.reacted.count] : [])].join(', ')}
-              testID="roj-seen-by"
-              style={({ pressed }) => [styles.seen, { flexDirection: dir.row }, pressed && styles.held]}
-            >
-              {shown.item.reacted?.count ? <Reacted latest={shown.item.reacted.latest} /> : null}
-              <Icon name="eye" size={24} color={ON_MEDIA.ink} />
-              <Text style={styles.count}>{shown.item.seenBy ?? 0}</Text>
-            </Pressable>
+            {/* Under 18 the server says who answered and not who looked, so without an answer there is nothing to open. */}
+            {shown.item.seenBy !== undefined || shown.item.reacted?.count ? (
+              <Pressable
+                onPress={() => setSeenOf(shown.item.id)}
+                accessibilityRole="button"
+                accessibilityLabel={[
+                  ...(shown.item.seenBy === undefined ? [] : [t('roj.seenBy'), shown.item.seenBy]),
+                  ...(shown.item.reacted?.count ? [t('chat.reactions.label'), shown.item.reacted.count] : []),
+                ].join(', ')}
+                testID="roj-seen-by"
+                style={({ pressed }) => [styles.seen, { flexDirection: dir.row }, pressed && styles.held]}
+              >
+                {shown.item.reacted?.count ? <Reacted latest={shown.item.reacted.latest} /> : null}
+                {shown.item.seenBy === undefined ? null : (
+                  <>
+                    <Icon name="eye" size={24} color={ON_MEDIA.ink} />
+                    <Text style={styles.count}>{shown.item.seenBy}</Text>
+                  </>
+                )}
+              </Pressable>
+            ) : (
+              <View />
+            )}
             <View style={[styles.tools, { flexDirection: dir.row }]}>
               <MediaGlassButton icon="trash" label={t('common.delete')} size={48} onPress={() => setDeleting(shown.item)} testID="roj-delete" />
               <MediaGlassButton icon="bookmark" label={t('memories.keep')} size={48} onPress={() => setKeeping(shown.item)} testID="roj-keep-open" />

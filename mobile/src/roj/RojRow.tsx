@@ -2,6 +2,7 @@ import { useCallback, useEffect, useEffectEvent, useRef, useState, type ReactNod
 import { useNavigation } from '@react-navigation/native';
 import { Animated, ScrollView, StyleSheet, View } from 'react-native';
 import { SUN_RAYS, type RojItem } from '@kurda/shared';
+import { reachRoom } from '../a11y/a11y';
 import { useFocusRead } from '../api/focusRead';
 import { useAccountGate } from '../auth/AccountGate';
 import { useAuth } from '../auth/AuthContext';
@@ -99,7 +100,7 @@ export function RojRow({ refreshKey = 0 }: { refreshKey?: number }): React.JSX.E
   if (!mine && sharing.length === 0 && others.length === 0) return null;
 
   return (
-    <FadeEdges>
+    <FadeEdges style={styles.bleed}>
       <ScrollView
         ref={scroller}
         // Right to left, you are on the right: start the row there, until it has been scrolled by hand.
@@ -111,7 +112,8 @@ export function RojRow({ refreshKey = 0 }: { refreshKey?: number }): React.JSX.E
         }}
         horizontal
         showsHorizontalScrollIndicator={false}
-        contentContainerStyle={[styles.row, { flexDirection: dir.row }]}
+        style={ROOM.scroller}
+        contentContainerStyle={[styles.row, ROOM.content, { flexDirection: dir.row }]}
         accessibilityLabel={t('roj.row')}
         testID="roj-row"
       >
@@ -277,8 +279,12 @@ function Face({
   );
 }
 
+/** The faces are pressed past their edge above and below, up to what stands round the row. */
+const ROOM = reachRoom(spacing.xs);
+
 const styles = StyleSheet.create({
-  row: { gap: spacing.xs, paddingHorizontal: layout.gutter - 4, paddingVertical: spacing.xs },
+  bleed: { paddingVertical: spacing.xs },
+  row: { gap: spacing.xs, paddingHorizontal: layout.gutter - 4 },
   face: { width: SIDE, alignItems: 'center', gap: 2 },
   pressed: { opacity: pressedDim },
   badge: {

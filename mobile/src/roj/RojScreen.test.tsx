@@ -105,6 +105,12 @@ describe('a day opened from a face', () => {
     fireEvent.click(screen.getByTestId('roj-delete'));
     await waitFor(() => expect(clock.running).toBe(false));
   });
+
+  it('has nothing to open at the foot of a day nobody answered, where the server tells no count', async () => {
+    open({}, { 'GET /roj': ok({ own: [item('m1', { reacted: { count: 0, latest: [] } })], friends: [] }) });
+    await said();
+    expect(screen.queryByTestId('roj-seen-by')).toBeNull();
+  });
 });
 
 describe('a day opened from an answer in a chat', () => {

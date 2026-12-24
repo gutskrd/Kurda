@@ -55,8 +55,9 @@ const HARD = new Set(['bareToggle', 'modal', 'persistTaps']);
 const EXEMPT = {
   // The switch itself, and the settings row that turns it from its words.
   bareToggle: new Set(['theme/Toggle.tsx', 'settings/list.tsx']),
-  // The tab bar responds on touch and sets its own reach; the couch card is held to be read.
-  pressDelayZero: new Set(['navigation/TabBar.tsx', 'impostor/CouchGame.tsx']),
+  // The tab bar responds on touch and sets its own reach; the couch card is held to be read; a photo is of the moment
+  // the finger lands on the shutter, which is far larger than any reach.
+  pressDelayZero: new Set(['navigation/TabBar.tsx', 'impostor/CouchGame.tsx', 'camera/CameraParts.tsx', 'roj/RojFaceCamera.tsx']),
   // A pager holds whole pages, not a row of controls with reach to keep.
   scroller: new Set(['theme/SwipePager.tsx']),
 };

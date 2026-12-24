@@ -185,7 +185,7 @@ export function RojCamera({
         {first && live && !done ? (
           <View style={styles.middle} pointerEvents="none">
             <Text style={styles.now}>{t(NOW[side])}</Text>
-            {counting && count > 0 ? <Count key={count} n={count} reduce={reduce} /> : null}
+            {counting && count > 0 ? <Count key={count} n={count} size={Math.round(stage.width * COUNT_SHARE)} reduce={reduce} /> : null}
           </View>
         ) : null}
 
@@ -268,7 +268,7 @@ export function RojWays({ way, onWay, width }: { way: RojWay; onWay: (way: RojWa
 }
 
 /** One number of the count, landing and fading as the next one comes. */
-function Count({ n, reduce }: { n: number; reduce: boolean }): React.JSX.Element {
+function Count({ n, size, reduce }: { n: number; size: number; reduce: boolean }): React.JSX.Element {
   const beat = useRef(new Animated.Value(reduce ? 1 : 0)).current;
   useEffect(() => {
     if (reduce) return undefined;
@@ -278,21 +278,22 @@ function Count({ n, reduce }: { n: number; reduce: boolean }): React.JSX.Element
   }, [beat, reduce]);
   return (
     <Animated.View style={{ opacity: beat, transform: [{ scale: beat.interpolate({ inputRange: [0, 1], outputRange: [1.5, 1] }) }] }} testID="roj-count">
-      <Text allowFontScaling={false} style={styles.count}>
+      <Text allowFontScaling={false} style={[styles.count, { fontSize: size, lineHeight: size * 1.16 }]}>
         {n}
       </Text>
     </Animated.View>
   );
 }
 
-const COUNT_SIZE = 132;
+/** How much of the picture's width a number of the count takes, so it is read from an arm's length away. */
+const COUNT_SHARE = 0.34;
 const SHADE = { textShadowColor: 'rgba(0,0,0,0.5)', textShadowRadius: 14, textShadowOffset: { width: 0, height: 0 } } as const;
 
 const styles = StyleSheet.create({
   stage: { position: 'absolute', overflow: 'hidden', borderRadius: radii.xl, backgroundColor: '#17242B' },
   middle: { position: 'absolute', left: 0, right: 0, top: '46%', alignItems: 'center', gap: spacing.sm },
   now: { color: ON_MEDIA.ink, fontSize: typography.sizes.title, fontWeight: typography.weights.bold, ...SHADE },
-  count: { color: ON_MEDIA.ink, fontSize: COUNT_SIZE, lineHeight: COUNT_SIZE * 1.16, fontWeight: typography.weights.bold, ...SHADE },
+  count: { color: ON_MEDIA.ink, fontWeight: typography.weights.bold, ...SHADE },
   bar: { position: 'absolute', left: spacing.ms, right: spacing.ms, top: spacing.ms, justifyContent: 'space-between' },
   foot: { position: 'absolute', left: 0, right: 0, bottom: spacing.ml, alignItems: 'center', gap: spacing.ms },
   controls: { alignSelf: 'stretch', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: spacing.lg },

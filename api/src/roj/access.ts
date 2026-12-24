@@ -9,7 +9,7 @@ import { notBlockedSql } from '../friends/blocked.js';
 import { pictureStateSql } from '../media/postMedia.js';
 import { availableSql } from '../moderation/availability.js';
 import { AppError } from '../plugins/errors.js';
-import { areFriendsSql, writtenForSql } from '../users/age.js';
+import { areFriendsSql, minorSql, writtenForSql } from '../users/age.js';
 
 /** SQL: the days of Roj `r` friends still see are not over. */
 export const liveSql = (r: string): string => `${r}.expires_at > now()`;
@@ -82,3 +82,6 @@ export function rojGone(): AppError {
 export function invalidRoj(problem: RojLayersProblem | 'pictures' | 'ground'): AppError {
   return new AppError('INVALID_ROJ', 422, 'this Roj cannot be shared as it is', { problem });
 }
+
+/** SQL: the owner is known to be under 18. Who looked is not counted or told to them: only who answered. */
+export const rojOwnerMinorSql = (owner: string): string => `EXISTS (SELECT 1 FROM users ou WHERE ou.id = ${owner} AND ${minorSql('ou')})`;

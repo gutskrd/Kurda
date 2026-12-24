@@ -21,10 +21,11 @@ vi.mock('./RojCamera', () => ({
 }));
 const sent = vi.hoisted(() => ({ run: vi.fn() }));
 vi.mock('./sending', async (real) => ({ ...(await real<object>()), sendRoj: sent.run }));
-import { act, cleanup, fireEvent, screen } from '@testing-library/react';
+import { act, cleanup, fireEvent, screen, waitFor } from '@testing-library/react';
 import { backOut } from '../play/testing/navigation';
 import { renderWithProviders } from '../reports/testing/harness';
 import { patchReactNativeWeb } from '../reports/testing/rnWebPatches';
+import { testAuth } from '../reports/testing/auth';
 import { RojMakeScreen } from './RojMakeScreen';
 import type { Made } from './sending';
 
@@ -95,6 +96,22 @@ describe('making a day', () => {
     expect(screen.getByText('Write something first.')).toBeTruthy();
     expect(onExit).not.toHaveBeenCalled();
     expect(sent.run).not.toHaveBeenCalled();
+  });
+
+  it('tells someone under 18 who will see it before the camera opens, once', async () => {
+    const adult = testAuth.user;
+    testAuth.user = { ...adult, id: 'teen', minor: true } as never;
+    open();
+    fireEvent.click(await screen.findByTestId('roj-told-start'));
+    expect(screen.queryByText('Your friends can see it for 24 hours.')).toBeNull();
+    expect(camera.now).not.toBeNull();
+    await settle();
+    cleanup();
+    camera.now = null;
+    open();
+    await waitFor(() => expect(camera.now).not.toBeNull());
+    expect(screen.queryByTestId('roj-told-start')).toBeNull();
+    testAuth.user = adult;
   });
 
   it('opens one that could not be shared as it was made', async () => {

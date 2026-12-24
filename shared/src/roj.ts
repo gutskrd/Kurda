@@ -103,7 +103,7 @@ export interface RojItem {
   reactionFace?: string | null;
   /** the owner's own only: a person is checking a picture before friends see it */
   checking?: boolean;
-  /** the owner's own only: how many friends opened it */
+  /** the owner's own only, and only from 18: how many friends opened it */
   seenBy?: number;
   /** the owner's own only: how many friends reacted, and the newest few of them */
   reacted?: { count: number; latest: RojReacted[] };
@@ -140,7 +140,7 @@ export interface NewRoj {
   layers?: RojLayers;
 }
 
-/** One friend who opened a Roj, for its owner (`GET /roj/:id/seen`). */
+/** One friend who opened a Roj, for its owner (`GET /roj/:id/seen`); for an owner under 18, one who reacted to it. */
 export interface RojSeenBy {
   user: RojPerson;
   seenAt: string;

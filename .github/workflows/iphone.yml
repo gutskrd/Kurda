@@ -111,13 +111,23 @@ jobs:
           name: iphone-${{ matrix.mac }}-2
           path: .look/out/2
           retention-days: 7
-      - name: 'Walk 3: new post, menus, chat, dark and right to left'
+      - name: 'Walk 3: a day and its faces'
         if: always() && steps.person.outcome == 'success'
-        run: LOOK_OUT="$LOOK_OUT/3" mobile/look/walk.sh 10 09 06 08 12 11
-        timeout-minutes: 45
+        run: LOOK_OUT="$LOOK_OUT/3" mobile/look/walk.sh 13
+        timeout-minutes: 15
       - if: always() && steps.person.outcome == 'success'
         uses: actions/upload-artifact@v7
         with:
           name: iphone-${{ matrix.mac }}-3
           path: .look/out/3
+          retention-days: 7
+      - name: 'Walk 4: new post, menus, chat, dark and right to left'
+        if: always() && steps.person.outcome == 'success'
+        run: LOOK_OUT="$LOOK_OUT/4" mobile/look/walk.sh 10 09 06 08 12 11
+        timeout-minutes: 45
+      - if: always() && steps.person.outcome == 'success'
+        uses: actions/upload-artifact@v7
+        with:
+          name: iphone-${{ matrix.mac }}-4
+          path: .look/out/4
           retention-days: 7

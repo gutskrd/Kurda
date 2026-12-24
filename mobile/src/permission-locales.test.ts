@@ -105,8 +105,8 @@ describe('the permission prompts in every language', () => {
     }
     const english = localeFile('en').ios;
     expect(english.NSPhotoLibraryUsageDescription).toMatch(/^Hevalo uploads the photos you choose /);
-    expect(english.NSCameraUsageDescription).toMatch(/^Hevalo uses the camera to take the photos you choose to post and to read the friend codes /);
-    expect(english.NSCameraUsageDescription).toMatch(/keeps only the photos you post\.$/);
+    expect(english.NSCameraUsageDescription).toMatch(/^Hevalo uses the camera to take the photos you choose to share and to read the friend codes /);
+    expect(english.NSCameraUsageDescription).toMatch(/keeps only the photos you share\.$/);
     expect(english.NSMicrophoneUsageDescription).toMatch(/^Hevalo records your voice when you tap record, /);
     expect(english.NSMotionUsageDescription).toMatch(/^Hevalo reads how you tilt and turn your phone /);
     for (const key of PROMPTS) expect(english[key], key).not.toMatch(/allow|access|need|turn on|better experience|would like|please/i);

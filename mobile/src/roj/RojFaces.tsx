@@ -1,6 +1,7 @@
 import { ROJ_NOW, type RojSeenBy } from '@kurda/shared';
 import { useEffect, useRef, useState } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
+import { reachRoom } from '../a11y/a11y';
 import { useReducedMotion } from '../a11y/useReducedMotion';
 import { useI18n } from '../i18n/I18nContext';
 import { useDirection } from '../reports/direction';
@@ -75,6 +76,8 @@ export function RojFacesSheet({
           ref={pages}
           horizontal
           pagingEnabled
+          style={ROOM.scroller}
+          contentContainerStyle={ROOM.content}
           scrollEnabled={count > 1}
           showsHorizontalScrollIndicator={false}
           scrollEventThrottle={32}
@@ -103,7 +106,7 @@ export function RojFacesSheet({
         </ScrollView>
       </View>
       {count > 1 ? (
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.row} style={styles.strip}>
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={[styles.row, ROOM.content]} style={[styles.strip, ROOM.scroller]}>
           {inOrder.map((p) => {
             const i = people.indexOf(p);
             return (
@@ -140,11 +143,14 @@ export function RojFacesSheet({
 const LARGE = 260;
 const SMALL = 52;
 
+/** The faces are larger than any reach, so nothing of theirs is cut off. */
+const ROOM = reachRoom(0);
+
 const styles = StyleSheet.create({
   flush: { paddingHorizontal: 0 },
   page: { alignItems: 'center', paddingVertical: spacing.ms },
-  strip: { flexGrow: 0 },
-  row: { flexGrow: 1, justifyContent: 'center', gap: spacing.sm, paddingHorizontal: spacing.md, paddingBottom: spacing.ms },
+  strip: { flexGrow: 0, marginBottom: spacing.ms },
+  row: { flexGrow: 1, justifyContent: 'center', gap: spacing.sm, paddingHorizontal: spacing.md },
   small: { padding: spacing.xs, borderWidth: 3, borderRadius: radii.pill },
   actions: { paddingHorizontal: spacing.md },
 });

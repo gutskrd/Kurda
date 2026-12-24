@@ -29,7 +29,7 @@ import type { MediaStorage } from '../media/storage.js';
 import { attachPostContext, type PictureReviewService } from '../moderation/pictures-service.js';
 import { assertUnrestricted } from '../moderation/restrictions.js';
 import { inTransaction } from '../moderation/tx.js';
-import { invalidRoj, liveSql, namedToSql, openToSql, reactedJoinSql, rojGone, sharesWithSql, shownSql, takenDownSql } from './access.js';
+import { invalidRoj, liveSql, namedToSql, openToSql, reactedJoinSql, rojGone, rojOwnerMinorSql, sharesWithSql, shownSql, takenDownSql } from './access.js';
 import { dropFaces, nowFacesOn } from './faces.js';
 import type { RojGate } from './gate.js';
 import { itemColumnsSql, itemJoinsSql, toItems, toPerson, toReacted, type ItemRow, type PersonRow, type PictureLinks, type ReactedRow } from './items.js';
@@ -191,14 +191,14 @@ export class RojService {
     );
   }
 
-  /** Who opened one, for its owner alone: those who reacted first, each newest first. */
+  /** Who opened one, for its owner alone: those who reacted first, each newest first. An owner under 18 gets only those who reacted. */
   async seenBy(userId: string, id: string, publicUrl: PublicUrl): Promise<RojSeenBy[]> {
     const own = await this.pool.query(`SELECT 1 FROM roj_items r WHERE r.id = $1 AND r.author_id = $2 AND NOT ${takenDownSql('r')}`, [id, userId]);
     if (!own.rowCount) throw rojGone();
     const people = await this.pool.query<PersonRow & { id: string; seen_at: Date } & (ReactedRow | { reaction: null })>(
       `SELECT u.id, u.username, u.display_name, u.profile_photo_key, u.selected_avatar_key, s.seen_at, shown.*
          FROM roj_seen s JOIN users u ON u.id = s.viewer_id ${reactedJoinSql('s', 'shown')}
-        WHERE s.roj_id = $1 AND ${namedToSql('u', '$2::uuid')}
+        WHERE s.roj_id = $1 AND ${namedToSql('u', '$2::uuid')} AND (shown.reaction IS NOT NULL OR NOT ${rojOwnerMinorSql('$2::uuid')})
         ORDER BY shown.reaction IS NULL, CASE WHEN shown.reaction IS NOT NULL THEN s.reacted_at END DESC NULLS LAST, s.seen_at DESC, u.id LIMIT $3`,
       [id, userId, ROJ_SEEN_SHOWN],
     );

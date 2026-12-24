@@ -2,6 +2,7 @@ import { useRef } from 'react';
 import { useNavigation } from '@react-navigation/native';
 import { ScrollView, StyleSheet } from 'react-native';
 import { ROJ_MEMORIES_MAX } from '@kurda/shared';
+import { reachRoom } from '../a11y/a11y';
 import { useI18n } from '../i18n/I18nContext';
 import type { RootNavigation } from '../navigation/rootStack';
 import { useDirection } from '../reports/direction';
@@ -45,7 +46,8 @@ export function MemoriesRow({ userId, own = false }: { userId: string; own?: boo
         }}
         horizontal
         showsHorizontalScrollIndicator={false}
-        contentContainerStyle={[styles.row, { flexDirection: dir.row }]}
+        style={ROOM.scroller}
+        contentContainerStyle={[styles.row, ROOM.content, { flexDirection: dir.row }]}
         accessibilityLabel={t('memories.title')}
         testID="memories-row"
       >
@@ -58,8 +60,11 @@ export function MemoriesRow({ userId, own = false }: { userId: string; own?: boo
   );
 }
 
+/** The windows are pressed past their edge above and below, up to what stands round the row. */
+const ROOM = reachRoom(spacing.sm);
+
 const styles = StyleSheet.create({
-  bleed: { marginHorizontal: -layout.gutter },
+  bleed: { marginHorizontal: -layout.gutter, paddingVertical: spacing.sm },
   // Grows to the screen's width, so a short row right to left still starts at the right.
-  row: { flexGrow: 1, gap: spacing.sm, paddingHorizontal: layout.gutter, paddingVertical: spacing.sm },
+  row: { flexGrow: 1, gap: spacing.sm, paddingHorizontal: layout.gutter },
 });

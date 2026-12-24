@@ -3,7 +3,8 @@ import { AccessibilityInfo, StyleSheet, View, useWindowDimensions } from 'react-
 import { StatusBar } from 'expo-status-bar';
 import { useNavigation, usePreventRemove, type NavigationAction } from '@react-navigation/native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import type { RojCorner, RojGround } from '@kurda/shared';
+import { SUN_RAYS, type RojCorner, type RojGround } from '@kurda/shared';
+import { useAuth } from '../auth/AuthContext';
 import { typeOf, type PickedPicture } from '../composer/picked';
 import { pickFromLibrary } from '../composer/useComposerPictures';
 import { haptic } from '../feedback/haptics';
@@ -11,6 +12,7 @@ import { useI18n } from '../i18n/I18nContext';
 import { deviceStore } from '../keyboard/deviceStore';
 import { allowsPictureCheck, pictureCheckAllowed } from '../legal/pictureCheck';
 import type { RootNavigation } from '../navigation/rootStack';
+import { ownAvatarUrl } from '../profile/Avatar';
 import { HeldNotice, useAccountHeld } from '../reports/HeldNotice';
 import { useDirection } from '../reports/direction';
 import { ClayButton } from '../theme/glass';
@@ -22,6 +24,7 @@ import { layout, radii, spacing, typography } from '../theme/tokens';
 import { clearOf, groundFor, layersOf, type Thing } from './make';
 import { RojCamera, type RojWay } from './RojCamera';
 import { RojEdit } from './RojEdit';
+import { RojFace } from './RojFace';
 import { RojActions } from './RojSheets';
 import { sendRoj, useSender, type Made } from './sending';
 import { stageFor } from './stage';
@@ -36,6 +39,9 @@ import { stageFor } from './stage';
 const PANEL = 116;
 /** The way in chosen last, so the camera opens as it was left. */
 const WAY_KEY = 'hevalo_roj_way_v1';
+/** Set once someone under 18 has read who sees their day, per account. */
+const TOLD_KEY = 'hevalo_roj_told_v1';
+const TOLD_FACE = 132;
 /** How long a line over the picture stays. */
 const SAID_MS = 4200;
 
@@ -67,8 +73,53 @@ export function RojMakeScreen(props: Props): React.JSX.Element {
   }
   return (
     <ReachReset>
-      <Maker {...props} />
+      <Told onExit={onExit}>
+        <Maker {...props} />
+      </Told>
     </ReachReset>
+  );
+}
+
+/** Under 18, who will see a day and for how long stands before the camera opens, once; nothing is made until they start. */
+function Told({ children, onExit }: { children: React.ReactNode; onExit: () => void }): React.JSX.Element {
+  const { user } = useAuth();
+  const { t } = useI18n();
+  const insets = useSafeAreaInsets();
+  const key = user?.minor ? `${TOLD_KEY}:${user.id}` : null;
+  const [told, setTold] = useState<boolean | null>(key ? null : true);
+  useEffect(() => {
+    if (!key) return undefined;
+    let live = true;
+    void deviceStore.get(key).then((was) => live && setTold(was === '1'));
+    return () => {
+      live = false;
+    };
+  }, [key]);
+  if (told || !key) return <>{children}</>;
+  return (
+    <View style={[styles.screen, { paddingTop: insets.top + spacing.sm, paddingBottom: Math.max(insets.bottom, spacing.md), paddingHorizontal: layout.gutter }]}>
+      <StatusBar style="light" />
+      <MediaGlassButton icon="close" label={t('common.close')} onPress={onExit} testID="roj-told-close" />
+      {told === null ? null : (
+        <>
+          <View style={styles.told}>
+            <RojFace name="" photoUrl={ownAvatarUrl(user)} size={TOLD_FACE} ring={{ rays: SUN_RAYS, fresh: true }} />
+            <Text style={styles.toldText}>{t('roj.make.who')}</Text>
+          </View>
+          <ClayButton
+            label={t('roj.share')}
+            icon="camera"
+            tone="primary"
+            size="large"
+            onPress={() => {
+              setTold(true);
+              void deviceStore.set(key, '1');
+            }}
+            testID="roj-told-start"
+          />
+        </>
+      )}
+    </View>
   );
 }
 
@@ -277,6 +328,8 @@ function Maker({ start, made, onExit }: Props): React.JSX.Element {
 
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: '#0B1013' },
+  told: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: spacing.lg },
+  toldText: { color: ON_MEDIA.ink, fontSize: typography.sizes.title, fontWeight: typography.weights.semibold, textAlign: 'center' },
   panel: { position: 'absolute', left: 0, right: 0, bottom: 0, alignItems: 'center', justifyContent: 'center', gap: spacing.sm },
   actions: { alignItems: 'center', gap: spacing.ms },
   share: { flex: 1 },

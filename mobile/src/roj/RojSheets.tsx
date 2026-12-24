@@ -72,7 +72,10 @@ export function RojActions({
   );
 }
 
-/** Who opened it, with the face or the emoji they answered: whoever answered first of all. Only its owner sees this. */
+/**
+ * Who opened it, with the face or the emoji they answered: whoever answered first of all. Only its owner sees this, and
+ * an owner under 18 only who answered.
+ */
 export function RojSeenSheet({
   id,
   onClose,
@@ -85,7 +88,7 @@ export function RojSeenSheet({
   /** A face was tapped: everyone who answered, and which of them. */
   onOpenFace: (people: readonly RojSeenBy[], at: number) => void;
 }): React.JSX.Element {
-  const { client } = useAuth();
+  const { client, user } = useAuth();
   const { t } = useI18n();
   const { colors } = useTheme();
   const dir = useDirection();
@@ -104,7 +107,7 @@ export function RojSeenSheet({
   const answered = people?.filter((p) => p.reacted !== null) ?? [];
 
   return (
-    <BottomSheet visible={id !== null} onClose={onClose} title={t('roj.seenBy')} icon="eye" contentStyle={styles.flush} testID="roj-seen">
+    <BottomSheet visible={id !== null} onClose={onClose} title={t(user?.minor ? 'chat.reactions.label' : 'roj.seenBy')} icon={user?.minor ? 'heart' : 'eye'} contentStyle={styles.flush} testID="roj-seen">
       <SheetScrollView contentContainerStyle={styles.list}>
         {people === null ? (
           failed ? (

@@ -381,5 +381,18 @@ describe.skipIf(!DATABASE_URL)('Roj between friends (integration)', () => {
       expect((await tray(friend)).own[0]).toMatchObject({ seenBy: 2, reacted: { count: 1, latest: [{ reaction: '✌️', face: null, faceId: null }] } });
       for (const p of [me, stranger]) expect((await call(p, 'GET', `/roj/${id}/seen`)).statusCode).toBe(404);
     });
+
+    it('tells an owner under 18 who answered, never who only looked or how many', async () => {
+      const id = await shared(friend, { ageHours: 2 });
+      const looked = await person(`lk${n}`);
+      await befriend(pool, looked.id, friend.id);
+      await call(looked, 'POST', '/roj/seen', { ids: [id] });
+      await call(me, 'PUT', `/roj/${id}/reaction`, { emoji: '👍' });
+      await pool.query(`UPDATE users SET birth_year = extract(year FROM now())::int - 15, birth_month = 1 WHERE id = $1`, [friend.id]);
+      expect(((await call(friend, 'GET', `/roj/${id}/seen`)).json().people as RojSeenBy[]).map((p) => p.user.id)).toEqual([me.id]);
+      const [own] = (await tray(friend)).own;
+      expect(own).not.toHaveProperty('seenBy');
+      expect(own).toMatchObject({ reacted: { count: 1 } });
+    });
   });
 });

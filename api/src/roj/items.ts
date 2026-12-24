@@ -16,7 +16,7 @@ import {
 } from '@kurda/shared';
 import { resolveAvatarUrl, type PublicUrl } from '../cosmetics/access.js';
 import { pictureStateSql } from '../media/postMedia.js';
-import { faceStateSql, namedToSql, reactedJoinSql } from './access.js';
+import { faceStateSql, namedToSql, reactedJoinSql, rojOwnerMinorSql } from './access.js';
 import { pictureKeys } from './pictures.js';
 
 export type PictureState = 'clear' | 'removed' | 'held';
@@ -61,7 +61,7 @@ export const itemColumnsSql = (viewer: string): string => `r.id, r.author_id, r.
        CASE WHEN r.picture_key IS NOT NULL THEN ${pictureStateSql('rp')} END AS picture_state,
        CASE WHEN r.face_key IS NOT NULL THEN ${pictureStateSql('rf')} END AS face_state,
        rs.roj_id IS NOT NULL AS seen, rs.reaction, rrf.picture_key AS reaction_face_key, ${faceStateSql('rrf', 'rrm')} AS reaction_face_state,
-       CASE WHEN r.author_id = ${viewer}
+       CASE WHEN r.author_id = ${viewer} AND NOT ${rojOwnerMinorSql('r.author_id')}
             THEN (SELECT count(*)::int FROM roj_seen sb JOIN users su ON su.id = sb.viewer_id WHERE sb.roj_id = r.id AND ${namedToSql('su', viewer)}) END AS seen_by,
        CASE WHEN r.author_id = ${viewer}
             THEN (SELECT json_build_object('count', count(*),
@@ -124,7 +124,7 @@ export async function toItems(rows: readonly ItemRow[], viewer: string, links: P
         ? {
             reaction: null,
             ...(waits(r) ? { checking: true } : {}),
-            seenBy: r.seen_by ?? 0,
+            ...(r.seen_by === null ? {} : { seenBy: r.seen_by }),
             reacted: { count: r.reacted?.count ?? 0, latest: (r.reacted?.latest ?? []).map((l) => toReacted(l, links.publicUrl)) },
           }
         : reaction(r)),
