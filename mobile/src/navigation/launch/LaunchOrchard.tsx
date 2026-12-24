@@ -28,7 +28,7 @@ import { pointOrigin, shareOrigin } from '../../theme/turnPoint';
 import { typography } from '../../theme/tokens';
 import { ACTOR, APPLE_AT, ORCHARD, orchardOf, orchardTracks, type Orchard } from './orchard';
 import type { Track } from './show';
-import { SPLASH_DEER_AT, SPLASH_IMAGE_WIDTH, SPLASH_TILE } from './splash';
+import { SPLASH_CORNER, SPLASH_DEER_AT, SPLASH_IMAGE_WIDTH, SPLASH_TILE } from './splash';
 
 const WHOLE = cropBox(characterArt('hevalo'), 'full');
 const HALF = cropBox(characterArt('hevalo'), 'half');
@@ -146,9 +146,9 @@ export function LaunchOrchard({ page, still, leave }: { page: Orchard; still: bo
           <>
             <Animated.View style={[styles.at, tile, scene.tile]} testID="launch-icon">
               <Animated.Image source={MEADOW} resizeMode="contain" style={StyleSheet.absoluteFill} />
-              {/* Cut at the picture's foot only, where he ducks out of it. */}
-              <View style={[styles.cut, { left: -page.tile, right: -page.tile, top: -page.tile, height: page.tile * 2 }]}>
-                <Animated.View style={[styles.at, { ...deer, left: deer.left + page.tile, top: deer.top + page.tile }, scene.deer]}>
+              {/* Cut to the picture's own round shape, so he goes down inside it. */}
+              <View style={[styles.cut, { width: page.tile, height: page.tile, borderRadius: SPLASH_CORNER * page.tile }]}>
+                <Animated.View style={[styles.at, deer, scene.deer]}>
                   <SvgXml xml={art.deer} width={deer.width} height={deer.height} />
                 </Animated.View>
               </View>
