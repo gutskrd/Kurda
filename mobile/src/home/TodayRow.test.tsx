@@ -20,9 +20,9 @@ import { TODAY_PATH, fourDayView, todayView } from '../daily/testing/today';
 import type { TodayView } from '../daily/today';
 import type { ApiResult } from '../api/types';
 import { onSnack, type Snack } from '../theme/snack';
-import { TodayDaySheet, TodayRow, TodayTitleFire, useHomeDay, type HomeDay } from './TodayRow';
+import { TodayDaySheet, TodayRow, useHomeDay } from './TodayRow';
 
-/* Home's day: the slim row over the wall, the fire by the title, and the one sheet both open. */
+/* Home's day: the slim row on today's page, and the one sheet it opens. */
 
 patchReactNativeWeb({ reduceMotion: true });
 const before = testAuth.user;
@@ -82,15 +82,11 @@ const waiting = (): TodayView =>
     daily: { member: false },
   });
 
-let held: HomeDay | null = null;
-
-/** Home's own wiring, without the wall: the title's fire, the row, and the sheet. */
+/** Home's own wiring, without the posts: the row and the sheet. */
 function Home(): React.JSX.Element {
   const day = useHomeDay();
-  held = day;
   return (
     <>
-      {day ? <TodayTitleFire day={day} /> : null}
       {day ? <TodayRow day={day} /> : null}
       {day ? <TodayDaySheet day={day} /> : null}
     </>
@@ -243,57 +239,13 @@ describe('the day’s row on Home', () => {
 });
 
 describe('a finished day', () => {
-  it('shows the lit row a moment, then folds it into the fire by the title for the rest of the day', async () => {
+  it('stays on Home with its fire lit and nothing left to press but its sheet', async () => {
     adult();
     open({ day: quests({ done: 3 }) });
     const row = await screen.findByTestId('today-row-done');
-    expect(within(row).getByRole('button', { name: '4 days. Today’s lesson is done' })).toBeTruthy();
     expect(within(row).queryByTestId('today-row-step')).toBeNull();
-    expect(screen.queryByTestId('today-title-fire')).toBeNull();
-    await waitFor(() => expect(screen.queryByTestId('today-row-done')).toBeNull(), { timeout: 3000 });
-    expect(screen.getByRole('button', { name: '4 days. Today’s lesson is done' }).getAttribute('data-testid')).toBe('today-title-fire');
-    expect(JSON.parse(localStorage.getItem('home.day.me')!)).toMatchObject({ folded: '2026-11-18' });
-    // Back later the same day, it is folded from the start.
-    cleanup();
-    open({ day: quests({ done: 3 }) });
-    expect(await screen.findByTestId('today-title-fire')).toBeTruthy();
-    expect(screen.queryByTestId('today-row-done')).toBeNull();
-  });
-
-  it('folds at once when the wall is scrolled', async () => {
-    adult();
-    open({ day: quests({ done: 3 }) });
-    await screen.findByTestId('today-row-done');
-    act(() => held!.scrolled());
-    await waitFor(() => expect(screen.queryByTestId('today-row-done')).toBeNull());
-    expect(screen.getByTestId('today-title-fire')).toBeTruthy();
-  });
-
-  it('does not fold while the sheet covers it', async () => {
-    adult();
-    open({ day: quests({ done: 3 }) });
-    fireEvent.click(await screen.findByRole('button', { name: '4 days. Today’s lesson is done' }));
-    await screen.findByTestId('today-sheet');
-    act(() => held!.scrolled());
-    await new Promise((r) => setTimeout(r, 1700));
-    expect(screen.getByTestId('today-row-done')).toBeTruthy();
-  });
-
-  it('also folds with only quests left, as they need no press from the row', async () => {
-    adult();
-    open();
-    await screen.findByTestId('today-row-learned');
-    act(() => held!.scrolled());
-    await waitFor(() => expect(screen.queryByTestId('today-row-learned')).toBeNull());
-  });
-
-  it('stays open while a reward waits', async () => {
-    adult();
-    open({ today: fourDayView() });
-    await screen.findByTestId('today-row-learned');
-    act(() => held!.scrolled());
-    expect(screen.getByTestId('today-row-learned')).toBeTruthy();
-    expect(screen.queryByTestId('today-title-fire')).toBeNull();
+    fireEvent.click(within(row).getByRole('button', { name: '4 days. Today’s lesson is done' }));
+    expect(await screen.findByTestId('today-sheet')).toBeTruthy();
   });
 });
 
@@ -320,7 +272,7 @@ describe('the day’s sheet', () => {
     expect(within(sheet).queryByTestId('today-sheet-league')).toBeNull();
   });
 
-  it('hides the row from Home, keeping the fire by the title, and puts it back if the account says no', async () => {
+  it('hides the row from Home, keeping its fire, and puts it back if the account says no', async () => {
     adult();
     let allow = true;
     // The account read again says what was saved.
@@ -333,7 +285,7 @@ describe('the day’s sheet', () => {
     expect(within(sheet).getByText('The fire at the top of Home stays and opens this.')).toBeTruthy();
     fireEvent.click(within(sheet).getByRole('button', { name: 'Hide on Home' }));
     expect(screen.queryByTestId('today-row-todo')).toBeNull();
-    expect(screen.getByTestId('today-title-fire')).toBeTruthy();
+    expect(screen.getByTestId('today-fire')).toBeTruthy();
     expect(client.calls.find((c) => c.method === 'PATCH')).toEqual({ method: 'PATCH', path: '/me', body: { homeToday: false } });
     await waitFor(() => expect(testAuth.refreshUser).toHaveBeenCalled());
     await new Promise((r) => setTimeout(r, 10));
@@ -344,7 +296,7 @@ describe('the day’s sheet', () => {
     await waitFor(() => expect(screen.queryByTestId('today-row-todo')).toBeNull());
   });
 
-  it('is not on Home when the account keeps it hidden, and the fire by the title opens it', async () => {
+  it('is not on Home when the account keeps it hidden, and its fire opens the sheet', async () => {
     adult({ homeToday: false });
     open({ today: waiting() });
     fireEvent.click(await screen.findByRole('button', { name: '3 days. Today' }));
@@ -352,10 +304,10 @@ describe('the day’s sheet', () => {
     expect(screen.queryByTestId('today-row-todo')).toBeNull();
   });
 
-  it('keeps the fire by the title for someone new who took the row off Home, as the switch promises', async () => {
+  it('keeps the fire for someone new who took the row off Home, as the switch promises', async () => {
     adult({ homeToday: false });
     open({ today: todayView({ daily: { member: false } }), day: quests({ done: 0 }) });
-    expect(await screen.findByTestId('today-title-fire')).toBeTruthy();
+    expect(await screen.findByTestId('today-fire')).toBeTruthy();
     expect(screen.queryByTestId('first-lesson')).toBeNull();
   });
 });

@@ -1,8 +1,8 @@
 import { LinearGradient } from 'expo-linear-gradient';
-import { memo } from 'react';
+import { memo, useMemo } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { SvgXml } from 'react-native-svg';
-import { GARDEN_THEME_KINDS, ROJ_CARD_GARDEN, ROJ_CARD_SKY, ROJ_CARD_WORDS, ROJ_H, ROJ_W, rojCardInk, rojCardSvg, type RojCard, type RojItem } from '@kurda/shared';
+import { GARDEN_THEME_KINDS, ROJ_CARD_GARDEN, ROJ_CARD_SKY, ROJ_CARD_WORDS, ROJ_H, ROJ_W, knownGarden, rojCardInk, rojCardSvg, type RojCard, type RojItem } from '@kurda/shared';
 import type { Translate } from '../api/errors';
 import { decorative } from '../a11y/a11y';
 import { GardenScene } from '../garden/GardenScene';
@@ -66,7 +66,7 @@ export const POST_FRAME = { y: 450, h: 1250 } as const;
 const POST_WORDS = { ...ROJ_CARD_WORDS, y: POST_FRAME.y + 14, h: 150 } as const;
 
 export const RojCardArt = memo(function RojCardArt({
-  card,
+  card: sent,
   width,
   owner,
   forPost = false,
@@ -79,6 +79,7 @@ export const RojCardArt = memo(function RojCardArt({
   forPost?: boolean;
 }): React.JSX.Element {
   const { t } = useI18n();
+  const card = useMemo(() => (sent.garden ? { ...sent, garden: knownGarden(sent.garden) } : sent), [sent]);
   const scale = width / ROJ_W;
   const height = ROJ_H * scale;
   const { title, line } = cardWords(t, card, owner);

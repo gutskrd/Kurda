@@ -11,7 +11,6 @@ import { useReducedMotion } from '../a11y/useReducedMotion';
 import { useScreenAwake } from '../a11y/useMotionAlive';
 import { useScreenReader } from '../a11y/useScreenReader';
 import type { Translate } from '../api/errors';
-import { useDayWordVoice } from '../dayword/sound';
 import { haptic } from '../feedback/haptics';
 import { useI18n } from '../i18n/I18nContext';
 import { useDirection } from '../reports/direction';
@@ -26,7 +25,7 @@ import { useSteady } from '../theme/useSteady';
 import { useTakesTouch } from '../theme/useTakesTouch';
 import { useRojClock } from './clock';
 import { rojLabel } from './RojCard';
-import { isPainted, shutCorners } from './make';
+import { isPainted } from './make';
 import { RojOver, RojPaint, RojStill } from './RojPicture';
 import { RojShots, WithPhoto, sidesOf } from './RojShots';
 import { stageFor, stepped, tapStep, type Place, type Stage } from './stage';
@@ -292,10 +291,7 @@ function Playing({
   const [here, setHere] = useState(isPainted(item.kind));
   /** Where the one who looks has put the small side, which nobody else sees. */
   const [corner, setCorner] = useState(item.layers.corner);
-  const shut = useMemo(() => shutCorners(item.layers), [item.layers]);
   const words = swapped && item.layers.page !== undefined;
-  const voice = useDayWordVoice();
-  const say = item.layers.word ? voice.say(item.layers.word.id) : undefined;
   const scale = stage.width / ROJ_W;
   return (
     <>
@@ -306,7 +302,6 @@ function Playing({
           sides={sidesOf(item)}
           corner={corner}
           onCorner={setCorner}
-          shut={shut}
           onHold={onHold}
           scale={scale}
           swapped={swapped}
@@ -320,7 +315,7 @@ function Playing({
         />
       )}
       <WithPhoto away={words}>
-        <RojOver layers={item.layers} scale={scale} onWord={say} wordLabel={t('roj.hearWord')} />
+        <RojOver layers={item.layers} scale={scale} />
       </WithPhoto>
       {words ? null : failed ? (
         <View style={styles.wait}>

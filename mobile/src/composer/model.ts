@@ -6,6 +6,7 @@ import {
   NOTE_SIZES,
   PAINTS,
   PAPER_STYLES,
+  PAPER_TEXTS,
   PAPER_TONES,
   POST_ALT_MAX,
   POST_BODY_MAX,
@@ -17,6 +18,7 @@ import {
   emptyPostDraft,
   isEmptyDraft,
   isPlainDecor,
+  paperOfPost,
   postSides,
   readPostSides,
   isWritingFont,
@@ -195,6 +197,7 @@ export function fromPost(post: ComposerPost): ComposerState {
     // one still waiting for a person is marked, as on the post
     ...(m.state === 'held' ? { review: 'held' as const } : {}),
   }));
+  const on = paperBefore(post);
   return {
     draft: {
       ...emptyPostDraft(0),
@@ -204,7 +207,7 @@ export function fromPost(post: ComposerPost): ComposerState {
       body: post.body,
       meme: post.meme,
       sourceCredit: post.sourceCredit ?? '',
-      decor: post.decor ? decorWithStickers(post.decor, paperStickers(post.decor.stickers)) : null,
+      decor: on ? decorWithStickers(on, paperStickers(on.stickers)) : null,
       // Its poll and its quote stay as posted; who may reply can change.
       replyRule: post.replyRule ?? DEFAULT_REPLY_RULE,
     },
@@ -262,10 +265,16 @@ export function toUpdateRequest(before: ComposerPost, state: ComposerState): Upd
   if (source !== (before.sourceCredit ?? '')) patch.sourceCredit = source || null;
   // The paper only when the writer changed it: left out, the server keeps what the post has.
   const decor = decorToSend({ ...state.draft, pictures: state.pictures });
-  if (decorKey(decor) !== decorKey(before.decor && !isPlainDecor(before.decor) ? before.decor : null)) patch.decor = decor;
+  if (decorKey(decor) !== decorKey(paperBefore(before))) patch.decor = decor;
   const rule = state.draft.replyRule ?? DEFAULT_REPLY_RULE;
   if (rule !== (before.replyRule ?? DEFAULT_REPLY_RULE)) patch.replyRule = rule;
   return patch;
+}
+
+/** The paper a post is on as it is posted: its own, or without pictures the ready-made one it is shown on. */
+export function paperBefore(post: Pick<ComposerPost, 'id' | 'decor' | 'media'>): LetterDecor | null {
+  if (post.decor && !isPlainDecor(post.decor)) return post.decor;
+  return post.media.length === 0 ? { paper: paperOfPost({ id: post.id }), strokes: [], notes: [] } : null;
 }
 
 /** Whether an edit has anything to save. */
@@ -281,9 +290,10 @@ export function drawnOrNoted(decor: LetterDecor | null | undefined): boolean {
 }
 
 /**
- * The paper a post goes up with: none when it adds nothing to plain paper, and over pictures only the paper and face
- * and the stickers on the pictures, since a drawing, notes or stickers on the paper cannot go there. Stickers on the
- * paper wait, unsent, in case the pictures are taken out again. Two sides go only while there is something on both.
+ * The paper a post goes up with. Words of their own always say which paper they are on, plain or not; over pictures only
+ * the paper and face go, and only when they are not the plain ones, with the stickers on the pictures, since a drawing,
+ * notes or stickers on the paper cannot go there. Stickers on the paper wait, unsent, in case the pictures are taken out
+ * again. Two sides go only while there is something on both.
  */
 export function decorToSend(draft: { decor?: LetterDecor | null; pictures: readonly unknown[]; title: string; body: string }): LetterDecor | null {
   const decor = draft.decor;
@@ -291,12 +301,15 @@ export function decorToSend(draft: { decor?: LetterDecor | null; pictures: reado
   const count = draft.pictures.length;
   const stickers = (decor.stickers ?? []).filter((s) => (count > 0 ? s.on !== undefined && s.on < count : s.on === undefined));
   const sides = postSides({ decor, pictures: count, words: draft.title.trim() || draft.body }) ?? undefined;
-  const { paper, strokes, notes } = decor;
+  const { strokes, notes } = decor;
+  const paper = count > 0 ? { ...decor.paper } : decor.paper;
+  // A caption has a size of its own, whatever its paper.
+  if (count > 0) delete paper.text;
   const kept = decorWithStickers(count > 0 ? { paper, strokes: [], notes: [], sides } : { paper, strokes, notes }, stickers);
   return isPlainDecor(kept) ? null : kept;
 }
 
-/** A decor in one canonical form, so an edit that leaves the paper as it was sends nothing for it. */
+/** A decor in one canonical form, so an edit that leaves the paper as it was sends nothing for it; the words' size follows them. */
 function decorKey(decor: LetterDecor | null): string {
   if (!decor) return '';
   const { style, tone, ink, font } = decor.paper;
@@ -308,7 +321,7 @@ function decorKey(decor: LetterDecor | null): string {
     decor.strokes.map((s) => [s.tool, s.color, s.width, s.points]),
     decor.notes.map((n) => [n.text, n.x, n.y, n.size, n.color, n.turn]),
     (decor.stickers ?? []).map((k) => [k.kind, k.x, k.y, k.size, k.turn, k.on ?? null]),
-    decor.sides ? [decor.sides.front, decor.sides.ground] : null,
+    decor.sides?.front ?? null,
   ]);
 }
 
@@ -343,9 +356,15 @@ const isRecord = (v: unknown): v is Record<string, unknown> => !!v && typeof v =
  */
 export function readStoredDecor(raw: unknown): LetterDecor | null {
   if (!isRecord(raw) || !isRecord(raw.paper)) return null;
-  const { style, tone, ink, font } = raw.paper;
+  const { style, tone, ink, font, text } = raw.paper;
   if (!oneOf(PAPER_STYLES, style) || !oneOf(PAPER_TONES, tone) || !oneOf(INKS, ink)) return null;
-  const paper: LetterPaper = isWritingFont(font) && font !== DEFAULT_WRITING_FONT ? { style, tone, ink, font } : { style, tone, ink };
+  const paper: LetterPaper = {
+    style,
+    tone,
+    ink,
+    ...(isWritingFont(font) && font !== DEFAULT_WRITING_FONT ? { font } : {}),
+    ...(isNum(text) && (PAPER_TEXTS as readonly number[]).includes(text) ? { text } : {}),
+  };
   const strokes = (Array.isArray(raw.strokes) ? raw.strokes : []).flatMap((s: unknown): PaperStroke[] => {
     if (!isRecord(s) || !oneOf(DRAW_TOOLS, s.tool) || !oneOf(PAINTS, s.color) || !isNum(s.width) || !Array.isArray(s.points)) return [];
     const points: unknown[] = s.points;

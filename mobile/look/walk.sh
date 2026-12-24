@@ -51,12 +51,8 @@ for number in "$@"; do
       failed=1 left=1
       echo "failed: $name"
       tail -25 "$name.log"
-      # What the phone told the tapping tool was on the screen, which is also what it tells a screen reader.
-      node -e '
-        const { readFileSync, writeFileSync } = require("node:fs");
-        const seen = process.argv.slice(2).flatMap((f) => JSON.parse(readFileSync(f, "utf8"))).map((c) => c.metadata?.error && (c.metadata.hierarchy ?? c.metadata.error.hierarchyRoot)).filter(Boolean);
-        if (seen.length) writeFileSync(process.argv[1], JSON.stringify(seen.at(-1), null, 1));
-      ' "$name-seen.json" $(find "$kept" -name 'commands-*.json') 2>&1 | head -3
+      # What the phone tells the tapping tool is on the screen, which is also what it tells a screen reader.
+      within 120 maestro --device "$phone" hierarchy --no-reinstall-driver --compact >"$name-seen.csv" 2>&1
       # Why the app closed, when it did: the machine writes one report for each time, a little after.
       sleep 5
       find ~/Library/Logs/DiagnosticReports -name 'Hevalo*.ips' -exec mv {} . \; 2>/dev/null

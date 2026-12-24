@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
-import { pageGroundOf, type PostSides as Sides, type WritingFont } from '@kurda/shared';
+import { albumPaper, type LetterPaper, type PostSides as Sides } from '@kurda/shared';
 import type { SlideImage } from '../composer/PostPictures';
 import { PictureViewer, type PictureOwner } from '../composer/PictureViewer';
 import { haptic } from '../feedback/haptics';
@@ -29,17 +29,17 @@ export interface SidesCardPost {
   id: string;
   title: string | null;
   text: string | null;
-  font: WritingFont;
+  paper: LetterPaper;
   images: readonly SlideImage[];
 }
 
 /** Words of a post with two sides, set for a card this wide. */
-function settle(sides: Sides, { title, text, font }: SidesCardPost, width: number, rtl: boolean): { page: ReturnType<typeof layOutSides>; set: ReturnType<typeof setBeside> } {
+function settle({ title, text, paper }: SidesCardPost, width: number, rtl: boolean): { page: ReturnType<typeof layOutSides>; set: ReturnType<typeof setBeside> } {
   const height = Math.round(width * TALL);
   const page = layOutSides({ width, height, room: ROOM, inset: spacing.ms, rtl });
   return {
     page,
-    set: setBeside({ frame: page.frame, room: ROOM, ground: sides.ground, bed: FOOT, title, text, font, width: width - SIDE.left - SIDE.right, most: WORDS_MOST, least: typography.sizes.text }),
+    set: setBeside({ frame: page.frame, room: ROOM, paper, bed: FOOT, title, text, width: width - SIDE.left - SIDE.right, most: WORDS_MOST, least: typography.sizes.text }),
   };
 }
 
@@ -68,7 +68,7 @@ export function SidesCard({
   const [measured, setMeasured] = useState(0);
   const screen = usePageWidth();
   const width = measured || Math.max(1, screen - 2 * layout.gutter);
-  const { page, set } = useMemo(() => settle(sides, post, width, rtl), [sides, post, width, rtl]);
+  const { page, set } = useMemo(() => settle(post, width, rtl), [post, width, rtl]);
   const [turned, setTurned] = useState(false);
   const [viewing, setViewing] = useState(false);
   const large = wordsLarge(sides, turned);
@@ -77,7 +77,6 @@ export function SidesCard({
     <>
       <View style={[styles.card, { height: page.frame.height }]} onLayout={(e) => setMeasured(e.nativeEvent.layout.width)} testID="post-sides">
         <PostSides
-          sides={sides}
           words={post}
           set={set}
           layout={page}
@@ -86,7 +85,7 @@ export function SidesCard({
           side={SIDE}
           bed={FOOT}
           mirrored={rtl}
-          under={pageGroundOf(post.id, { under: 'pictures' })}
+          under={albumPaper(post.id)}
           wordsLarge={large}
           onSwap={() => {
             haptic('select');

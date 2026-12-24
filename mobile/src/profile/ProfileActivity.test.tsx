@@ -145,7 +145,7 @@ describe('the grid', () => {
 
   it('draws a post with two sides as the one its writer made large, with a small mark', async () => {
     const images = [{ url: 'https://cdn.test/0.webp', alt: null, width: 1, height: 1 }];
-    const decor = (front: 'picture' | 'words') => ({ paper: DEFAULT_PAPER, strokes: [], notes: [], sides: { front, ground: 'river' as const } });
+    const decor = (front: 'picture' | 'words') => ({ paper: DEFAULT_PAPER, strokes: [], notes: [], sides: { front } });
     const two = (id: string, front: 'picture' | 'words') => post(id, { title: front, imageUrl: images[0]!.url, images, decor: decor(front) });
     open({ own: true }, { 'GET /users/u1/activity?kind=posts&limit=12': ok({ items: [two('a', 'words'), two('b', 'picture')] }) });
     const words = await screen.findByRole('button', { name: 'Story: words' });

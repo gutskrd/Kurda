@@ -1,5 +1,4 @@
 import { describe, expect, it } from 'vitest';
-import { SUN_RAYS } from './art/sun-ring.js';
 import {
   NO_LAYERS,
   ROJ_PAGE_MAX,
@@ -9,8 +8,6 @@ import {
   checkRojLayers,
   firstUnseen,
   orderDays,
-  raysUntil,
-  raysUp,
   rojMillis,
   rojWords,
   settledRojWho,
@@ -34,40 +31,6 @@ const item = (id: string, createdAt: string, seen: boolean): RojItem => ({
   reaction: null,
 });
 const day = (id: string, items: RojItem[]): RojDay => ({ user: { id, username: id, displayName: null, avatarUrl: null }, items });
-
-describe('the sun going down over a day', () => {
-  const from = '2026-03-21T08:00:00.000Z';
-  const to = '2026-03-22T08:00:00.000Z';
-  const at = (hours: number): number => Date.parse(from) + hours * 3_600_000;
-
-  it('has every ray up as it is shared and the last one until the end', () => {
-    expect(raysUp(from, to, at(0))).toBe(SUN_RAYS);
-    expect(raysUp(from, to, at(23.99))).toBe(1);
-    expect(raysUp(from, to, at(24))).toBe(0);
-    expect(raysUp(from, to, at(30))).toBe(0);
-  });
-
-  it('sets one ray after another', () => {
-    const seen = Array.from({ length: 25 }, (_, h) => raysUp(from, to, at(h)));
-    expect(seen).toEqual([...seen].sort((a, b) => b - a));
-    expect(raysUp(from, to, at(12))).toBe(11);
-  });
-
-  it('is never fuller than the sun when a phone’s clock runs behind', () => {
-    expect(raysUp(from, to, at(-5))).toBe(SUN_RAYS);
-    expect(raysUp(to, from, at(1))).toBe(0);
-  });
-});
-
-describe('the sun seen from outside a day, by its end alone', () => {
-  it('has as many rays up as the day itself has', () => {
-    const until = '2026-03-22T08:00:00.000Z';
-    const at = (hours: number): number => Date.parse(until) - hours * 3_600_000;
-    expect(raysUntil(until, at(24))).toBe(SUN_RAYS);
-    expect(raysUntil(until, at(12))).toBe(11);
-    expect(raysUntil(until, at(0))).toBe(0);
-  });
-});
 
 describe('who a day is for', () => {
   it('lets everyone react only where everyone sees it', () => {

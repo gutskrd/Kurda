@@ -16,7 +16,7 @@ import { patchReactNativeWeb } from '../reports/testing/rnWebPatches';
 import { fakeClient, ok, testAuth } from '../reports/testing/auth';
 import { navigation } from '../play/testing/navigation';
 import { onPostDeleted, type DeletedPost } from '../composer/postDeleted';
-import { DEFAULT_PAPER, paperColors, writingFace } from '@kurda/shared';
+import { paperColors, paperOfPost, writingFace } from '@kurda/shared';
 import { DOUBLE_TAP_MS, FeedCard } from './FeedCard';
 import type { FeedItem } from './types';
 import { watchNotices } from '../testing/notices';
@@ -394,11 +394,12 @@ describe('a post written on paper', () => {
     notes: [],
   };
 
-  it('reads as it always did on plain paper, or with none from an older API', () => {
-    renderWithProviders(<FeedCard item={item({ decor: { paper: DEFAULT_PAPER, strokes: [], notes: [] } })} />);
-    expect(screen.getByText('Şev e…')).toBeTruthy();
-    expect(screen.queryByTestId('post-paper')).toBeNull();
-    expect(screen.queryByTestId('post-strip')).toBeNull();
+  it('is on a ready-made paper where its writer chose none, its title on the sheet with it', () => {
+    renderWithProviders(<FeedCard item={item({ decor: null })} />);
+    const sheet = screen.getByTestId('post-paper');
+    expect(within(sheet).getByTestId('post-paper-words').textContent).toBe('Şev e…');
+    expect(within(sheet).getByText('Şev')).toBeTruthy();
+    expect(getComputedStyle(sheet).backgroundColor).toBe(rgb(paperColors(paperOfPost({ id: item({}).id })).sheet));
   });
 
   it('reads on its sheet, in its face, with its drawing', () => {

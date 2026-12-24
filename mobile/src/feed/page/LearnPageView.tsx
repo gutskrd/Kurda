@@ -1,7 +1,7 @@
 import { memo, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
-import { pageGroundOf, type LearnPage } from '@kurda/shared';
+import { paperOfPost, type LearnPage } from '@kurda/shared';
 import { useAuth } from '../../auth/AuthContext';
 import { useI18n } from '../../i18n/I18nContext';
 import { revealRiddle } from '../../lore/api';
@@ -11,7 +11,7 @@ import { heldDim, Rise } from '../../theme/MotionParts';
 import { Pressable } from '../../theme/Pressable';
 import { Text } from '../../theme/Text';
 import { fontScaleCap, radii, spacing, typography } from '../../theme/tokens';
-import { WordsArt, inkOnPage } from '../WordsArt';
+import { WordsOnPaper, inkOver } from '../PaperPage';
 import { usePageLetters } from './letters';
 import type { PageRoom } from './PostPage';
 
@@ -26,8 +26,8 @@ export const LearnPageView = memo(function LearnPageView({ learn, width, height,
   const { client, user, isGuest } = useAuth();
   const under = Math.round(UNDER * usePageLetters());
   const [answered, setAnswered] = useState(false);
-  const ground = pageGroundOf(learn.slug);
-  const ink = inkOnPage(ground);
+  const paper = paperOfPost({ id: learn.slug });
+  const ink = inkOver(paper);
   const riddle = learn.type === 'riddle';
   const meant = riddle ? learn.translations[locale]?.question : learn.translations[locale]?.translation;
   const answer = riddle ? learn.answer : null;
@@ -43,11 +43,12 @@ export const LearnPageView = memo(function LearnPageView({ learn, width, height,
   };
   return (
     <View style={{ width, height, overflow: 'hidden' }} testID="learn-page">
-      <WordsArt
-        ground={pageGroundOf(learn.slug)}
+      <WordsOnPaper
+        paper={paper}
         text={riddle ? learn.question : learn.text}
         width={width}
         height={height}
+        head={room.top}
         bed={room.bottom + under}
         mirrored={dir.rtl}
         room={{ top: room.top + spacing.xxl, bottom: room.bottom + under + spacing.md, left: spacing.lg, right: spacing.lg }}

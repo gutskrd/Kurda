@@ -6,8 +6,9 @@
  * console and the server (for the home-screen widget, via sharp) all draw it, so it uses only a rectangle, paths and a
  * title: no patterns or filters.
  */
-import { DEFAULT_PAPER, PAPER_H, PAPER_MARGIN_X, PAPER_PAGES, PAPER_RULE, PAPER_SIDE, PAPER_TOP, PAPER_W, paintColor, paperColors, strokeLayers } from '../letter-paper.js';
+import { DEFAULT_PAPER, PAPER_H, PAPER_MARGIN_X, PAPER_PAGES, PAPER_PRINT, PAPER_SIDE, PAPER_W, paintColor, paperColors, paperLay, strokeLayers } from '../letter-paper.js';
 import type { LetterPaper, PaperSticker, PaperStroke } from '../letter-paper.js';
+import { paperPrint } from './paper-page.js';
 import { stickerInner } from './stickers.js';
 import { escapeXml, hashOf, n, n2, prefixFor, seeded } from './svg.js';
 
@@ -19,6 +20,8 @@ export interface LetterPaperOptions {
   stickers?: readonly PaperSticker[];
   /** The sheet's length in page units: one page by default, up to `PAPER_H * PAPER_PAGES` for a long letter. */
   length?: number;
+  /** The sheet goes on past this drawing, so what is printed at a sheet's foot is left out. */
+  goesOn?: boolean;
   /**
    * Display size in pixels. Given one, the other follows the sheet; given both in another shape, the sheet fills them
    * from the top, where the writing starts (a widget shows a letter's top).
@@ -37,13 +40,11 @@ const RULE_WIDTH = 2;
 const GRID_WIDTH = 1.5;
 const MARGIN_WIDTH = 2.5;
 const DOT_SIZE = 5;
-/** 'grid' squares and 'dotted' dots sit on the writing lines; squares are half a line apart. */
-const SQUARE = PAPER_RULE / 2;
 
 /** The y of every ruled line on a sheet `length` long, the last a line's height clear of the bottom. */
-function ruledLines(length: number): number[] {
+function ruledLines(first: number, rule: number, length: number): number[] {
   const ys: number[] = [];
-  for (let y = PAPER_TOP; y <= length - PAPER_RULE; y += PAPER_RULE) ys.push(y);
+  for (let y = first; y <= length - rule; y += rule) ys.push(y);
   return ys;
 }
 
@@ -84,6 +85,7 @@ export function letterPaperSvg(opts: LetterPaperOptions): string {
     if (s !== undefined && (!Number.isFinite(s) || s <= 0)) throw new RangeError(`art: size must be a positive number, got ${String(s)}`);
   }
   const strokes = opts.strokes ?? [];
+  const { first, rule } = paperLay(paper);
   const width = opts.width ?? (opts.height !== undefined ? (opts.height * PAPER_W) / length : PAPER_W);
   const height = opts.height ?? (width * length) / PAPER_W;
   const fill = opts.width !== undefined && opts.height !== undefined && Math.abs(width / height - PAPER_W / length) > 0.001;
@@ -94,25 +96,27 @@ export function letterPaperSvg(opts: LetterPaperOptions): string {
     parts.push(`<path d="${fibres(paper.tone, length)}" fill="none" stroke="${colors.fibre}" stroke-width="1.6" stroke-linecap="round"/>`);
   }
   if (paper.style === 'lined' || paper.style === 'margin') {
-    const d = ruledLines(length).map((y) => `M0 ${n(y)}H${PAPER_W}`).join('');
+    const d = ruledLines(first, rule, length).map((y) => `M0 ${n(y)}H${PAPER_W}`).join('');
     parts.push(`<path d="${d}" fill="none" stroke="${colors.rule}" stroke-width="${RULE_WIDTH}"/>`);
   }
   if (paper.style === 'margin') {
     parts.push(`<path d="M${PAPER_MARGIN_X} 0V${n(length)}" fill="none" stroke="${colors.margin}" stroke-width="${MARGIN_WIDTH}"/>`);
   }
   if (paper.style === 'grid') {
-    const rows = across(PAPER_TOP, SQUARE, length).map((y) => `M0 ${n(y)}H${PAPER_W}`);
-    const columns = across(PAPER_W / 2, SQUARE, PAPER_W).map((x) => `M${n(x)} 0V${n(length)}`);
+    // Squares are half a line apart, so the writing stands on every other one.
+    const rows = across(first, rule / 2, length).map((y) => `M0 ${n(y)}H${PAPER_W}`);
+    const columns = across(PAPER_W / 2, rule / 2, PAPER_W).map((x) => `M${n(x)} 0V${n(length)}`);
     parts.push(`<path d="${[...rows, ...columns].join('')}" fill="none" stroke="${colors.grid}" stroke-width="${GRID_WIDTH}"/>`);
   }
   if (paper.style === 'dotted') {
     // Each dot is a round cap on a 0.1-unit step, so every dot on the page is one path.
-    const columns = across(PAPER_W / 2, PAPER_RULE, PAPER_W).filter((x) => x >= PAPER_SIDE / 2 && x <= PAPER_W - PAPER_SIDE / 2);
-    const d = ruledLines(length)
+    const columns = across(PAPER_W / 2, rule, PAPER_W).filter((x) => x >= PAPER_SIDE / 2 && x <= PAPER_W - PAPER_SIDE / 2);
+    const d = ruledLines(first, rule, length)
       .flatMap((y) => columns.map((x) => `M${n(x)} ${n(y)}h0.1`))
       .join('');
     parts.push(`<path d="${d}" fill="none" stroke="${colors.dot}" stroke-width="${DOT_SIZE}" stroke-linecap="round"/>`);
   }
+  if (!opts.goesOn || !PAPER_PRINT[paper.style]?.foot) parts.push(paperPrint(paper, { head: 0, foot: length }));
 
   if (strokes.length > 0) {
     const lines: string[] = [];

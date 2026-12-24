@@ -32,14 +32,20 @@ export const PAPER_TOP = 150;
 export const PAPER_SIDE = 90;
 /** Where the 'margin' style draws its red line; the writing starts a little after it. */
 export const PAPER_MARGIN_X = 140;
-/** The body's type size in page units. */
+/** The body's type size in page units, on a letter. */
 export const PAPER_TEXT = 34;
+/** The sizes a post's words are written in: a few words fill the sheet, a long text is set as small as is easily read. */
+export const PAPER_TEXTS = [104, 86, 72, 60, 50, 44] as const;
 
-export const PAPER_STYLES = ['plain', 'lined', 'margin', 'grid', 'dotted'] as const;
+/** The first five are ruled, or not; the rest carry a print at the head or the foot (art/paper-page.ts). */
+export const PAPER_STYLES = ['plain', 'lined', 'margin', 'grid', 'dotted', 'kilim', 'mountains', 'pomegranate', 'tulips'] as const;
 export type PaperStyle = (typeof PAPER_STYLES)[number];
 
-export const PAPER_TONES = ['cream', 'white', 'rose', 'sky', 'sage', 'lavender', 'kraft', 'night'] as const;
+export const PAPER_TONES = ['cream', 'white', 'rose', 'sky', 'sage', 'lavender', 'kraft', 'clay', 'pomegranate', 'forest', 'sea', 'night'] as const;
 export type PaperTone = (typeof PAPER_TONES)[number];
+/** The deep sheets, written on in light ink. */
+const DARK_TONES: readonly PaperTone[] = ['clay', 'pomegranate', 'forest', 'sea', 'night'];
+export const isDarkTone = (tone: PaperTone): boolean => DARK_TONES.includes(tone);
 
 /** The writing colours. */
 export const INKS = ['navy', 'charcoal', 'sepia', 'forest', 'crimson', 'plum', 'teal', 'gold'] as const;
@@ -62,10 +68,48 @@ export interface LetterPaper {
   ink: Ink;
   /** The face the words are set in (writing-fonts.ts); left out for the app's own face, so older apps read it unchanged. */
   font?: WritingFont;
+  /** The size the words are written in, one of `PAPER_TEXTS`; left out for a letter's (`PAPER_TEXT`). */
+  text?: number;
 }
 
 /** The paper a letter is on until its writer chooses another. */
 export const DEFAULT_PAPER: LetterPaper = { style: 'lined', tone: 'cream', ink: 'navy' };
+
+/** How much of the sheet's head and foot each print takes from the words, in page units; they may stand over the mountains' faint peaks. */
+export const PAPER_PRINT: Readonly<Partial<Record<PaperStyle, { head: number; foot: number }>>> = {
+  kilim: { head: 128, foot: 0 },
+  mountains: { head: 0, foot: 120 },
+  pomegranate: { head: 186, foot: 0 },
+  tulips: { head: 0, foot: 170 },
+};
+
+/** Where the writing goes on a sheet, in page units. */
+export interface PaperLay {
+  /** The type size and the distance between lines. */
+  text: number;
+  rule: number;
+  /** The top of the first line, and the rule it stands on. */
+  top: number;
+  first: number;
+  /** What is left free under the last line. */
+  foot: number;
+}
+
+/** Between a print at the head and the first line, where a letter says who it is from. */
+const HEAD_LINE = 72;
+/** Text is centred in its line, so its baseline is half a line and about a third of its size under the line's top. */
+const BASELINE = 0.35;
+/** The top of a letter's first line. */
+const FIRST_TOP = Math.round(PAPER_TOP - PAPER_RULE / 2 - PAPER_TEXT * BASELINE);
+/** Larger words stand closer together, as a share of their size. */
+const LARGE_LEADING = 1.4;
+
+export function paperLay({ style, text = PAPER_TEXT }: Pick<LetterPaper, 'style' | 'text'>): PaperLay {
+  const print = PAPER_PRINT[style] ?? { head: 0, foot: 0 };
+  const rule = text === PAPER_TEXT ? PAPER_RULE : Math.round(text * LARGE_LEADING);
+  const top = print.head > 0 ? Math.max(FIRST_TOP, print.head + HEAD_LINE) : FIRST_TOP;
+  return { text, rule, top, first: top === FIRST_TOP && text === PAPER_TEXT ? PAPER_TOP : Math.round(top + rule / 2 + text * BASELINE), foot: rule * 2 + print.foot };
+}
 
 /** One line drawn on the page; `points` is x,y,x,y… in whole page units. */
 export interface PaperStroke {
@@ -203,7 +247,7 @@ export const STROKE_LOOK: Readonly<Record<DrawTool, { opacity: number; halo: { w
 
 // ───────────────────────────────────────────────────────────── colours
 
-/** The sheets: real paper colours, never loud; 'night' is a deep blue-black sheet. */
+/** The sheets: real paper colours, the pale ones never loud, the deep ones as dyed paper is. */
 const SHEETS: Readonly<Record<PaperTone, string>> = {
   cream: '#fbf3e1',
   white: '#fcfcf9',
@@ -212,6 +256,10 @@ const SHEETS: Readonly<Record<PaperTone, string>> = {
   sage: '#eaf0e1',
   lavender: '#f0ebf7',
   kraft: '#dcc29b',
+  clay: '#a34a30',
+  pomegranate: '#7b2531',
+  forest: '#1f4a3a',
+  sea: '#1d5360',
   night: '#161d33',
 };
 
@@ -224,10 +272,14 @@ const RULE_TINT: Readonly<Record<PaperTone, string>> = {
   sage: '#6f8a72',
   lavender: '#7d74ad',
   kraft: '#6b4f2c',
+  clay: '#ffd9c2',
+  pomegranate: '#ffc9c4',
+  forest: '#bfe3cd',
+  sea: '#b9dfe6',
   night: '#a8b8e6',
 };
 
-/** The inks on pale paper; on kraft they are darkened and on night lightened until they read well (`inkOn`). */
+/** The inks on pale paper; on kraft they are darkened until they read well (`inkOn`). */
 const INK_DAY: Readonly<Record<Ink, string>> = {
   navy: '#1f3a6e',
   charcoal: '#34373d',
@@ -239,9 +291,9 @@ const INK_DAY: Readonly<Record<Ink, string>> = {
   gold: '#7d5810',
 };
 
-/** The inks on the night sheet. */
+/** The inks on the deep sheets, lightened there until they read well. */
 const INK_NIGHT: Readonly<Record<Ink, string>> = {
-  navy: '#aec4ff',
+  navy: '#b8d6f2',
   charcoal: '#e4e7ee',
   sepia: '#ecc9a2',
   forest: '#a6dcb4',
@@ -287,12 +339,10 @@ function readableOn(hex: string, against: string, min: number, toward: '#000000'
   return c;
 }
 
-const isNight = (tone: PaperTone): boolean => tone === 'night';
-
 /** An ink as written on a tone of paper. */
 export function inkOn(ink: Ink, tone: PaperTone): string {
   const sheet = SHEETS[tone];
-  return isNight(tone) ? readableOn(INK_NIGHT[ink], sheet, INK_CONTRAST_MIN, '#ffffff') : readableOn(INK_DAY[ink], sheet, INK_CONTRAST_MIN, '#000000');
+  return isDarkTone(tone) ? readableOn(INK_NIGHT[ink], sheet, INK_CONTRAST_MIN, '#ffffff') : readableOn(INK_DAY[ink], sheet, INK_CONTRAST_MIN, '#000000');
 }
 
 /** A drawing colour on a tone of paper; an ink matches the writing there. */
@@ -331,14 +381,14 @@ export function paperColors(paper: LetterPaper, scheme: 'light' | 'dark' = 'ligh
   const ink = INKS.includes(paper.ink) ? paper.ink : DEFAULT_PAPER.ink;
   const sheet = SHEETS[tone];
   const tint = RULE_TINT[tone];
-  const night = isNight(tone);
+  const night = isDarkTone(tone);
   const written = inkOn(ink, tone);
   return {
     sheet,
     rule: mix(sheet, tint, night ? 0.2 : tone === 'kraft' ? 0.3 : 0.27),
     grid: mix(sheet, tint, night ? 0.14 : tone === 'kraft' ? 0.2 : 0.18),
     dot: mix(sheet, tint, night ? 0.36 : 0.52),
-    margin: mix(sheet, night ? '#ef8a8a' : '#d9534f', night ? 0.4 : tone === 'kraft' ? 0.55 : 0.45),
+    margin: mix(sheet, night ? '#ef8a8a' : '#d9534f', night ? 0.41 : tone === 'kraft' ? 0.55 : 0.45),
     ink: written,
     muted: readableOn(mix(written, sheet, 0.4), sheet, 3, night ? '#ffffff' : '#000000'),
     fibre: mix(sheet, night ? '#ffffff' : '#7a6440', night ? 0.035 : 0.07),
@@ -407,9 +457,10 @@ const onPage = (x: number, y: number): boolean => x >= 0 && x <= PAPER_W && y >=
 export function checkLetterDecor(raw: unknown, opts: { strokes: boolean; pictures?: number }): DecorCheck {
   const fail = (problem: DecorProblem): DecorCheck => ({ ok: false, problem });
   if (!isRecord(raw) || !isRecord(raw.paper)) return fail('shape');
-  const { style, tone, ink, font } = raw.paper;
+  const { style, tone, ink, font, text: size } = raw.paper;
   if (!oneOf(PAPER_STYLES, style) || !oneOf(PAPER_TONES, tone) || !oneOf(INKS, ink)) return fail('shape');
   if (font !== undefined && font !== null && !isWritingFont(font)) return fail('shape');
+  if (size !== undefined && size !== null && !(PAPER_TEXTS as readonly unknown[]).includes(size)) return fail('shape');
   const rawStrokes = raw.strokes ?? [];
   const rawNotes = raw.notes ?? [];
   const rawStickers = raw.stickers ?? [];
@@ -484,7 +535,7 @@ export function checkLetterDecor(raw: unknown, opts: { strokes: boolean; picture
   }
 
   // The app's own face is kept as no face at all, so a decor reads the same to an app from before faces.
-  const paper: LetterPaper = font && font !== DEFAULT_WRITING_FONT ? { style, tone, ink, font } : { style, tone, ink };
+  const paper: LetterPaper = { style, tone, ink, ...(font && font !== DEFAULT_WRITING_FONT ? { font } : {}), ...(size ? { text: size as number } : {}) };
   const value: LetterDecor = stickers.length > 0 ? { paper, strokes, notes, stickers } : { paper, strokes, notes };
   if (decorBytes(value) > DECOR_BYTES_MAX) return fail('too-big');
   return { ok: true, value };
@@ -495,7 +546,10 @@ export function decorErrorCode(problem: DecorProblem): string {
   return `DECOR_${problem.toUpperCase().replace(/-/g, '_')}`;
 }
 
-/** Whether a decor adds nothing to no decor at all (default paper, nothing drawn or stuck on); such a decor is stored as none. */
+/**
+ * Whether a decor adds nothing to no decor at all (default paper, nothing drawn or stuck on); such a decor is stored as
+ * none. A paper with a size of its own was chosen for its post, whatever it is.
+ */
 export function isPlainDecor(decor: LetterDecor): boolean {
   const p = decor.paper;
   return (
@@ -506,6 +560,7 @@ export function isPlainDecor(decor: LetterDecor): boolean {
     p.style === DEFAULT_PAPER.style &&
     p.tone === DEFAULT_PAPER.tone &&
     p.ink === DEFAULT_PAPER.ink &&
+    p.text === undefined &&
     (p.font ?? DEFAULT_WRITING_FONT) === DEFAULT_WRITING_FONT
   );
 }

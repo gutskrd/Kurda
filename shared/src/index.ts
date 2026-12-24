@@ -172,8 +172,10 @@ export * from './garden-goals.js';
 export * from './garden-themes.js';
 export * from './garden-week.js';
 export * from './garden-visits.js';
+export * from './garden-known.js';
 export * from './garden-festival.js';
 export * from './garden-shop.js';
+export * from './garden-step.js';
 export * from './garden-light.js';
 export * from './garden-critters.js';
 export * from './garden-wind.js';
@@ -826,26 +828,17 @@ export * from './shop-bundles.js';
 export * from './chat-cards.js';
 /** Reactions on chat messages: the six emoji, one each, and how a message's chips are counted and kept current. */
 export * from './chat-reactions.js';
-/** Roj, what someone shares of their day with friends: its limits, what may lie over a picture, and the sun ring round its owner. */
+/** Roj, what someone shares of their day with friends: its limits, and what may lie over a picture. */
 export * from './roj.js';
 export * from './roj-faces.js';
-export * from './day-word.js';
 export * from './first-post.js';
 export * from './no-proof.js';
-export { SUN_RAYS, sunRing, type SunRing } from './art/sun-ring.js';
-export {
-  DAY_WINDOW,
-  WALL_INK,
-  dayWallSvg,
-  dayWindowPlace,
-  dayWindowSvg,
-  type DayWindowPart,
-} from './art/day-window.js';
 export { ROJ_GROUND_COLOUR, ROJ_GROUND_INK, rojGroundSvg } from './art/roj-grounds.js';
-/** Home as pages, one to a screen, and the painted pages words stand on. */
+/** Home as pages, one to a screen, how a post's words are set and the paper they are written on. */
 export * from './home-feed.js';
 export * from './post-page.js';
-export { PAGE_GROUNDS, PAGE_GROUND_LOOK, pageGroundReach, pageGroundSvg, type PageGround, type PageGroundBox, type PageGroundLook } from './art/page-grounds.js';
+export * from './post-paper.js';
+export { paperPageSvg, paperPrint, paperPrintRoom, type PaperPageOptions } from './art/paper-page.js';
 export { ROJ_CARD_GARDEN, ROJ_CARD_SKY, ROJ_CARD_WORDS, rojCardInk, rojCardSvg } from './art/roj-cards.js';
 /** Unread chat counts for the badges, a group's capped, and how a badge writes one. */
 export * from './chat-unread.js';

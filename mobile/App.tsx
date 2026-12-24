@@ -72,7 +72,6 @@ import { LearnScreen } from './src/learn/LearnScreen';
 import { DictionaryScreen } from './src/screens/DictionaryScreen';
 import { EntryDetail } from './src/dictionary/EntryDetail';
 import { AlphabetScreen } from './src/alphabet/AlphabetScreen';
-import { MyWordsScreen } from './src/dayword/MyWordsScreen';
 import { WordSetScreen } from './src/words/WordSetScreen';
 import { WordsScreen } from './src/words/WordsScreen';
 import { QuestsScreen } from './src/quests/QuestsScreen';
@@ -840,7 +839,7 @@ function SignedInRoot() {
         {({ route, navigation }) => (
           <GuestWall reason="post" leading="close" onBack={backFrom(navigation)}>
             <ParentalWall part="posts" onBack={backFrom(navigation)}>
-              <RojMakeScreen start={route.params?.with} word={route.params?.word} card={route.params?.card} made={route.params?.made} onExit={backFrom(navigation)} />
+              <RojMakeScreen start={route.params?.with} card={route.params?.card} made={route.params?.made} onExit={backFrom(navigation)} />
             </ParentalWall>
           </GuestWall>
         )}
@@ -899,9 +898,6 @@ function SignedInRoot() {
       </RootStack.Screen>
       <RootStack.Screen name="Words" options={card}>
         {({ navigation }) => <WordsScreen onExit={backFrom(navigation)} />}
-      </RootStack.Screen>
-      <RootStack.Screen name="MyWords" options={card}>
-        {({ navigation }) => <MyWordsScreen onExit={backFrom(navigation)} />}
       </RootStack.Screen>
       {/* Over Learn, as something viewed and closed; a chest opened in it takes the whole screen. */}
       <RootStack.Screen name="Quests" options={{ presentation: 'fullScreenModal' }}>

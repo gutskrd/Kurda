@@ -1556,7 +1556,6 @@ export type TranslationKey =
   | 'dictionary.pos.question'
   | 'dictionary.pos.determiner'
   | 'dictionary.pos.copula'
-  | 'dictionary.wordOfDay'
   | 'comments.post'
   | 'comments.showOneReply'
   | 'comments.showReplies'
@@ -5660,7 +5659,6 @@ export type TranslationKey =
   | 'roj.next'
   | 'roj.back'
   | 'roj.swap'
-  | 'roj.hearWord'
   | 'roj.noPicture'
   | 'roj.write'
   | 'roj.sent'
@@ -5717,12 +5715,6 @@ export type TranslationKey =
   | 'roj.face.delete'
   | 'roj.face.from'
   | 'memories.newShort'
-  | 'dayWord.mine'
-  | 'dayWord.open'
-  | 'dayWord.found'
-  | 'dayWord.foundBy'
-  | 'dayWord.which'
-  | 'dayWord.daily'
   | 'roj.card.chapter'
   | 'roj.card.road'
   | 'roj.card.learn'
@@ -5815,7 +5807,17 @@ export type TranslationKey =
   | 'composer.wait.failed'
   | 'shop.giftAsk'
   | 'shop.giftAsk.body'
-  | 'press.why.friendFirst';
+  | 'press.why.friendFirst'
+  | 'garden.step.save'
+  | 'letters.paper.ready'
+  | 'letters.paper.style.kilim'
+  | 'letters.paper.style.mountains'
+  | 'letters.paper.style.pomegranate'
+  | 'letters.paper.style.tulips'
+  | 'letters.paper.tone.clay'
+  | 'letters.paper.tone.pomegranate'
+  | 'letters.paper.tone.forest'
+  | 'letters.paper.tone.sea';
 
 /** One language's strings, every key required, so a missing one is a type error in that language's file. */
 export type Catalog = Record<TranslationKey, string>;

@@ -37,6 +37,7 @@ import type { ComposerPost } from './api';
 import type { ApiResult } from '../api/types';
 import { ComposeScreen, type PickedPicture } from './ComposeScreen';
 import type { PictureUpload } from './upload';
+import { resetLastPaper } from './lastPaper';
 import { onPostSaved } from './postSaved';
 import { onHaptic, resetHaptics } from '../feedback/haptics';
 import { pressBack, resetHardwareBack } from '../navigation/testing/hardwareBack';
@@ -88,7 +89,8 @@ const postButton = () => screen.getByRole('button', { name: 'Post' });
 // An off button fades its face, the button's first child.
 const disabled = (el: HTMLElement) => el.getAttribute('aria-disabled') === 'true' || getComputedStyle(el.firstElementChild ?? el).opacity === '0.5';
 
-beforeEach(() => {
+beforeEach(async () => {
+  await resetLastPaper();
   // no Hevalo+ and no known age unless a test says so
   testAuth.user = { ...testAuth.user, id: 'me', knownAdult: undefined, premiumUntil: null };
 });
@@ -98,7 +100,7 @@ afterEach(() => {
 });
 
 describe('writing a post', () => {
-  it('is laid out as a thread: Cancel over your face and name, the words with their tools under them, and Post at the foot', async () => {
+  it('is laid out as a page: Cancel over your face and name, the words with their tools under them, and Post at the foot', async () => {
     testAuth.client = fakeClient({ [DRAFTS]: ok({ posts: [] }) });
     renderWithProviders(<ComposeScreen onExit={() => undefined} store={memoryStore()} />);
     const box = await screen.findByLabelText('Your post');
@@ -183,7 +185,7 @@ describe('writing a post', () => {
     expect(disabled(postButton())).toBe(false);
     fireEvent.click(postButton());
     await waitFor(() =>
-      expect(client.calls.find((c) => c.method === 'POST' && c.path === '/library/posts')?.body).toEqual({ type: 'story', title: 'Rovî û Gur', body: 'Carekê hebû…', decor: null }),
+      expect(client.calls.find((c) => c.method === 'POST' && c.path === '/library/posts')?.body).toEqual({ type: 'story', title: 'Rovî û Gur', body: 'Carekê hebû…', decor: { paper: { ...DEFAULT_PAPER, text: 104 }, strokes: [], notes: [] } }),
     );
   });
 
@@ -709,7 +711,7 @@ describe('source and credit', () => {
     fireEvent.change(screen.getByLabelText('Source or credit'), { target: { value: 'Gotina pêşiyan' } });
     fireEvent.click(postButton());
     await waitFor(() =>
-      expect(client.calls.find((c) => c.method === 'POST' && c.path === '/library/posts')?.body).toEqual({ type: 'gotin', body: 'Dar bi rehan e.', sourceCredit: 'Gotina pêşiyan', decor: null }),
+      expect(client.calls.find((c) => c.method === 'POST' && c.path === '/library/posts')?.body).toEqual({ type: 'gotin', body: 'Dar bi rehan e.', sourceCredit: 'Gotina pêşiyan', decor: { paper: { ...DEFAULT_PAPER, text: 104 }, strokes: [], notes: [] } }),
     );
   });
 });
@@ -960,13 +962,15 @@ describe('writing on paper', () => {
     renderWithProviders(<ComposeScreen onExit={() => undefined} store={store} />);
     fireEvent.change(await screen.findByLabelText('Your post'), { target: { value: 'Silav' } });
     expect(screen.getByTestId('composer-paper-sheet')).toBeTruthy();
+    fireEvent.click(screen.getByRole('tab', { name: 'Paper' }));
     fireEvent.click(screen.getByRole('radio', { name: 'Typewriter' }));
+    fireEvent.click(screen.getByRole('tab', { name: 'Write' }));
     expect(screen.getByLabelText('Your post').style.fontFamily).toContain(writingFace('typewriter', 'Silav')!.family);
     await waitFor(() => expect(JSON.parse(store.data.get(KEY)!).decor.paper.font).toBe('typewriter'));
 
     fireEvent.click(postButton());
     await waitFor(() =>
-      expect(posted(client)).toEqual({ type: 'gotin', body: 'Silav', decor: { paper: { ...DEFAULT_PAPER, font: 'typewriter' }, strokes: [], notes: [] } }),
+      expect(posted(client)).toEqual({ type: 'gotin', body: 'Silav', decor: { paper: { ...DEFAULT_PAPER, font: 'typewriter', text: 104 }, strokes: [], notes: [] } }),
     );
   });
 
@@ -1033,6 +1037,7 @@ describe('writing on paper', () => {
     testAuth.client = client;
     renderWithProviders(<ComposeScreen postId="post-1" onExit={() => undefined} />);
     await screen.findByLabelText('Your post');
+    fireEvent.click(screen.getByRole('tab', { name: 'Paper' }));
     fireEvent.click(screen.getByRole('radio', { name: 'Book' }));
     fireEvent.click(screen.getByRole('button', { name: 'Save' }));
     await waitFor(() => expect(client.calls.find((c) => c.method === 'PATCH')?.body).toEqual({ decor: { ...DRAWN, paper: { ...DRAWN.paper, font: 'book' } } }));
@@ -1216,7 +1221,7 @@ describe('stickers on a post', () => {
     await screen.findByLabelText('Your post');
     await waitFor(() => expect(screen.getByTestId('composer-paper-sticker-0')).toBeTruthy());
     fireEvent.click(postButton());
-    await waitFor(() => expect(posted(client)).toEqual({ type: 'gotin', body: 'Silav', decor: { paper: DEFAULT_PAPER, strokes: [], notes: [], stickers: [stuck] } }));
+    await waitFor(() => expect(posted(client)).toEqual({ type: 'gotin', body: 'Silav', decor: { paper: { ...DEFAULT_PAPER, text: 104 }, strokes: [], notes: [], stickers: [stuck] } }));
   });
 
   it('says a post refused for too many stickers in the stickers’ own number', async () => {

@@ -1,5 +1,5 @@
 import { useRef } from 'react';
-import { PAPER_H, PAPER_RULE, PAPER_SIDE, PAPER_TOP, PAPER_W, isPlainDecor, paperColors, paperStickers, type LetterDecor, type PaperSticker } from '@kurda/shared';
+import { PAPER_H, PAPER_SIDE, PAPER_W, isPlainDecor, paperColors, paperLay, paperStickers, type LetterDecor, type PaperSticker } from '@kurda/shared';
 import { useT } from '../i18n/I18nProvider';
 import { writingFaceStyle } from '../lib/writingFaces';
 import { BaselineProbe, PaperArt, noteStyle, reachOf, sheetStyle, useBaseline, useScheme, useUnitsTall } from '../letters/PaperSheet';
@@ -32,8 +32,8 @@ export function pictureStickers(decor: LetterDecor | null | undefined): Map<numb
 /** Whether anything is drawn or stuck on the paper, which a post with pictures cannot carry. */
 export const drawnOn = (decor: LetterDecor | null | undefined): boolean => Boolean(decor && (decor.strokes.length > 0 || decor.notes.length > 0));
 
-/** The shortest sheet on a card: the top margin, three lines and the foot. */
-const CARD_LEAST = PAPER_TOP + PAPER_RULE * 3 + PAPER_SIDE;
+/** The fewest lines a sheet has on a card. */
+const CARD_LINES = 3;
 /** The tallest sheet on a card: a square, so a post on paper takes no more of the wall than one with a picture. */
 const CARD_MOST = PAPER_W;
 /** The shortest sheet on the post's own page, and the step a longer one grows by, as a letter's does. */
@@ -50,10 +50,11 @@ export function PostOnPaper({ body, decor, card = false, board }: { body: string
   useBaseline(sheet, probe);
   const words = useUnitsTall(text, sheet);
   const stickers = paperStickers(decor);
+  const { first, rule } = paperLay(paper);
   const reach = Math.max(words, reachOf(decor.strokes, decor.notes, stickers));
   // Measured before the first paint, so the card takes its height at once; it grows by whole lines, never past a square.
   const length = card
-    ? Math.min(CARD_MOST, Math.max(CARD_LEAST, Math.ceil(reach / PAPER_RULE) * PAPER_RULE))
+    ? Math.min(CARD_MOST, Math.max(first + rule * CARD_LINES + PAPER_SIDE, Math.ceil(reach / rule) * rule))
     : Math.min(PAGE_FOOT, Math.max(HALF_PAGE, Math.ceil(reach / HALF_PAGE) * HALF_PAGE));
   const cut = card && reach > CARD_MOST;
   return (

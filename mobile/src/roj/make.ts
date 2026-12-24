@@ -18,9 +18,7 @@ import {
   type RojPage,
   type RojSticker,
   type RojText,
-  type RojWord,
   type StickerKind,
-  type WordPictureId,
   type RojKind,
 } from '@kurda/shared';
 import { rested, type Limits, type Pose } from '../theme/holding';
@@ -30,36 +28,28 @@ import { SMALL, smallAt } from './stage';
 export const isPainted = (kind: RojKind): boolean => kind === 'words' || kind === 'card';
 
 /**
- * What is laid over a Roj while it is made, as rules without a screen behind them: words, stickers and the day's word,
- * each with a place that a finger, two fingers or a screen reader's step can change. RojBoard.tsx moves them.
+ * What is laid over a Roj while it is made, as rules without a screen behind them: words and stickers, each with a
+ * place that a finger, two fingers or a screen reader's step can change. RojBoard.tsx moves them.
  */
 
-export type Thing =
-  | { key: number; kind: 'sticker'; at: RojSticker }
-  | { key: number; kind: 'text'; at: RojText }
-  | { key: number; kind: 'word'; at: RojWord };
+export type Thing = { key: number; kind: 'sticker'; at: RojSticker } | { key: number; kind: 'text'; at: RojText };
 
-/** Where a thing stands. The day's word keeps one size and stays upright. */
+/** Where a thing stands. */
 export type Spot = Pose;
 
 /** A thing's centre stays this far inside the frame, so it can always be taken hold of again. */
 const EDGE = 40;
 
-export const spotOf = (thing: Thing): Spot =>
-  thing.kind === 'word' ? { x: thing.at.x, y: thing.at.y, size: 1, turn: 0 } : { x: thing.at.x, y: thing.at.y, size: thing.at.size, turn: thing.at.turn };
+export const spotOf = ({ at }: Thing): Spot => ({ x: at.x, y: at.y, size: at.size, turn: at.turn });
 
-/** How far a thing of one kind may go: its size within its kind's, and all the way round unless it is the day's word. */
-export function limitsOf(kind: Thing['kind']): Limits {
-  const size = kind === 'text' ? ROJ_TEXT_SIZES : kind === 'sticker' ? ROJ_STICKER_SIZES : ([1, 1] as const);
-  return { x: [EDGE, ROJ_W - EDGE], y: [EDGE, ROJ_H - EDGE], size, turn: kind === 'word' ? [0, 0] : null };
-}
+/** How far a thing of one kind may go: its size within its kind's, and all the way round. */
+export const limitsOf = (kind: Thing['kind']): Limits => ({ x: [EDGE, ROJ_W - EDGE], y: [EDGE, ROJ_H - EDGE], size: kind === 'text' ? ROJ_TEXT_SIZES : ROJ_STICKER_SIZES, turn: null });
 
 /** The nearest spot to `spot` that `thing` may stand at. */
 export const fitSpot = (thing: Thing, spot: Spot): Spot => rested(spot, limitsOf(thing.kind));
 
 export function moved(thing: Thing, spot: Spot): Thing {
   const { x, y, size, turn } = fitSpot(thing, spot);
-  if (thing.kind === 'word') return { ...thing, at: { ...thing.at, x, y } };
   if (thing.kind === 'text') return { ...thing, at: { ...thing.at, x, y, size, turn } };
   return { ...thing, at: { ...thing.at, x, y, size, turn } };
 }
@@ -104,8 +94,7 @@ export function stepsFor(thing: Thing): Step[] {
 
 /** Whether one more of its kind has room. */
 export function roomFor(things: readonly Thing[], kind: Thing['kind']): boolean {
-  const count = things.filter((t) => t.kind === kind).length;
-  return count < (kind === 'text' ? ROJ_TEXTS_MAX : kind === 'sticker' ? ROJ_STICKERS_MAX : 1);
+  return things.filter((t) => t.kind === kind).length < (kind === 'text' ? ROJ_TEXTS_MAX : ROJ_STICKERS_MAX);
 }
 
 /** How large a text starts: a few words fill the width, a long one still fits the frame. */
@@ -136,10 +125,8 @@ function textRoom({ text, size }: Pick<RojText, 'text' | 'size'>): { w: number; 
   return { w: Math.min(most, Math.max(...lines)), h: lines.reduce((sum, w) => sum + Math.max(1, Math.ceil(w / most)), 0) * size * 1.25 };
 }
 
-const WORD_ROOM = { w: 300, h: 300 };
-
 function boxOf(thing: Thing): Box {
-  const room = thing.kind === 'text' ? textRoom(thing.at) : thing.kind === 'word' ? WORD_ROOM : { w: thing.at.size, h: thing.at.size };
+  const room = thing.kind === 'text' ? textRoom(thing.at) : { w: thing.at.size, h: thing.at.size };
   return { x: thing.at.x, y: thing.at.y, ...room };
 }
 
@@ -151,18 +138,18 @@ function smallBox(corner: RojCorner): Box {
   return { x: x + SMALL.width / 2, y: y + SMALL.height / 2, w: SMALL.width, h: SMALL.height };
 }
 
-const MIDDLE = { x: ROJ_W / 2, y: ROJ_H * 0.46 };
+const MIDDLE = { x: ROJ_W / 2, y: Math.round(ROJ_H * 0.46) };
 
 /**
- * The free place nearest `from` for something `room` large, clear of the things already there and of the small side in
- * `corner`; when it is crowded, the place that covers least.
+ * The free place nearest the middle for something `room` large, clear of the things already there and of the small side
+ * in `corner`; when it is crowded, the place that covers least.
  */
-function freePlace(things: readonly Thing[], corner: RojCorner | null, room: { w: number; h: number }, from: { x: number; y: number } = MIDDLE): { x: number; y: number } {
+function freePlace(things: readonly Thing[], corner: RojCorner | null, room: { w: number; h: number }): { x: number; y: number } {
   const taken = things.map(boxOf);
   if (corner) taken.push(smallBox(corner));
   const columns = room.w > ROJ_W * 0.6 ? [ROJ_W / 2] : [ROJ_W / 2, 230, 770];
-  const places = [from, ...columns.flatMap((x) => Array.from({ length: 13 }, (_, i) => ({ x, y: 340 + i * 90 })))];
-  const near = (p: { x: number; y: number }): number => Math.hypot(p.x - from.x, p.y - from.y);
+  const places = [MIDDLE, ...columns.flatMap((x) => Array.from({ length: 13 }, (_, i) => ({ x, y: 340 + i * 90 })))];
+  const near = (p: { x: number; y: number }): number => Math.hypot(p.x - MIDDLE.x, p.y - MIDDLE.y);
   const covers = (p: { x: number; y: number }): number => taken.reduce((sum, box) => sum + shared({ ...p, ...room }, box), 0);
   return places.map((p) => ({ p, covers: covers(p), near: near(p) })).sort((a, b) => a.covers - b.covers || a.near - b.near)[0]!.p;
 }
@@ -181,55 +168,21 @@ export function withSticker(things: readonly Thing[], kind: StickerKind, corner:
   return [...things, { key: nextKey(things), kind: 'sticker', at: { kind, ...freePlace(things, corner, { w: STICKER, h: STICKER }), size: STICKER, turn: 0 } }];
 }
 
-/** The day's word stands low and to one side, clear of a face in the middle, where there is room for it there. */
-export function withWord(things: readonly Thing[], id: WordPictureId, corner: RojCorner | null = null): Thing[] {
-  const others = things.filter((t) => t.kind !== 'word');
-  return [...others, { key: nextKey(things), kind: 'word', at: { id, ...freePlace(others, corner, WORD_ROOM, { x: 790, y: 1380 }) } }];
-}
-
-/** This much of the small side under the day's word is too much: both are tapped, so neither may cover the other. */
-const COVERED = 0.1;
-
-const wordOver = (things: readonly Thing[], corner: RojCorner): boolean =>
-  things.some((t) => t.kind === 'word' && shared(boxOf(t), smallBox(corner)) > SMALL.width * SMALL.height * COVERED);
-
-/** The corners the small side may not be dragged to, since the day's word lies there to be heard. */
-export const shutCorners = ({ word }: Pick<RojLayers, 'word'>): RojCorner[] => (word ? ROJ_CORNERS.filter((corner) => wordOver([{ key: 0, kind: 'word', at: word }], corner)) : []);
-
-/** The corner the small side stands in once the day's word was let go: its own, or the nearest one left free. */
-export function freeCorner(things: readonly Thing[], corner: RojCorner): RojCorner {
-  if (!wordOver(things, corner)) return corner;
-  const from = smallAt(corner);
-  const far = (to: RojCorner): number => Math.hypot(smallAt(to).x - from.x, smallAt(to).y - from.y);
-  return ROJ_CORNERS.filter((to) => !wordOver(things, to)).sort((a, b) => far(a) - far(b))[0] ?? corner;
-}
-
-/** The things once the small side stands in `corner`: the day's word makes way for it. */
-export function clearOf(things: readonly Thing[], corner: RojCorner): Thing[] {
-  if (!wordOver(things, corner)) return [...things];
-  const others = things.filter((t) => t.kind !== 'word');
-  return things.map((t) => (t.kind === 'word' ? { ...t, at: { ...t.at, ...freePlace(others, corner, WORD_ROOM, t.at) } } : t));
-}
-
 /**
- * The things as they are kept, in the order they are drawn: stickers, then texts, then the day's word over both; the
- * `corner` the small side of two stands in, where it is not the first one; and the `page` that is a photo's other side.
+ * The things as they are kept, in the order they are drawn: stickers, then texts; the `corner` the small side of two
+ * stands in, where it is not the first one; and the `page` that is a photo's other side.
  */
 export function layersOf(things: readonly Thing[], corner?: RojCorner, page?: RojPage | null): RojLayers {
   const layers: RojLayers = { ...NO_LAYERS, texts: [], stickers: [], ...(corner && corner !== ROJ_CORNERS[0] ? { corner } : {}), ...(page ? { page } : {}) };
   for (const thing of things) {
     if (thing.kind === 'text') layers.texts.push(thing.at);
-    else if (thing.kind === 'sticker') layers.stickers.push(thing.at);
-    else layers.word = thing.at;
+    else layers.stickers.push(thing.at);
   }
   return layers;
 }
 
-/** The things in the order they are drawn. */
-export const drawOrder = (things: readonly Thing[]): Thing[] => {
-  const level = { sticker: 0, text: 1, word: 2 } as const;
-  return things.map((thing, i) => ({ thing, i })).sort((a, b) => level[a.thing.kind] - level[b.thing.kind] || a.i - b.i).map(({ thing }) => thing);
-};
+/** The things in the order they are drawn, texts over stickers. */
+export const drawOrder = (things: readonly Thing[]): Thing[] => [...things.filter((t) => t.kind === 'sticker'), ...things.filter((t) => t.kind === 'text')];
 
 /** The one just touched comes to the front of its kind. */
 export function raised(things: readonly Thing[], key: number): Thing[] {

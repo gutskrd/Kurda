@@ -1,17 +1,17 @@
 import type { ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
-import { raysUntil, type RojSign } from '@kurda/shared';
+import type { RojSign } from '@kurda/shared';
 import { useI18n } from '../i18n/I18nContext';
 import type { RootNavigation } from '../navigation/rootStack';
 import { heldDim } from '../theme/MotionParts';
 import { Pressable } from '../theme/Pressable';
-import { Rays, ringOf, type Ring } from './RojFace';
+import { DayRing, ringOf, ringRoom, type Ring } from './RojFace';
 import { dropDay, useDayOf, useRojOpen } from './store';
 
 /**
  * Somebody's face away from the row on Home, beside what they wrote or on their profile. While they have a day the
- * reader may open, the sun's rays stand round it and a tap opens the day; otherwise it does what the face always did.
+ * reader may open, a line stands round it and a tap opens the day; otherwise it does what the face always did.
  */
 
 /**
@@ -24,8 +24,7 @@ function useRing(userId: string, sign: RojSign | undefined): { ring: Ring | null
   if (!open) return { ring: null, newer: false };
   const last = day?.items.at(-1);
   if (day && (!last || !sign || Date.parse(sign.until) <= Date.parse(last.expiresAt))) return { ring: ringOf(day.items), newer: false };
-  const rays = sign ? raysUntil(sign.until) : 0;
-  return { ring: sign && rays > 0 ? { rays, fresh: sign.fresh } : null, newer: day !== undefined };
+  return { ring: sign && Date.parse(sign.until) > Date.now() ? { fresh: sign.fresh } : null, newer: day !== undefined };
 }
 
 export function DayFace({
@@ -33,7 +32,6 @@ export function DayFace({
   name,
   sign,
   size,
-  room,
   onPress,
   children,
 }: {
@@ -41,9 +39,8 @@ export function DayFace({
   name: string;
   /** What the server said of their day, with the page the face is on. */
   sign?: RojSign;
-  /** The face's side, and how far the rays reach past it; they take no room of their own. */
+  /** The face's side. The ring stands past it and takes no room of its own. */
   size: number;
-  room: number;
   /** What a tap does while there is no day: opens the person, or nothing where the page is theirs already. */
   onPress?: () => void;
   children: ReactNode;
@@ -60,8 +57,8 @@ export function DayFace({
   const face = (
     <>
       {ring ? (
-        <View style={[styles.rays, { left: -room, top: -room }]} pointerEvents="none">
-          <Rays side={size + room * 2} face={size} ring={ring} />
+        <View style={[styles.ring, { left: -ringRoom(size), top: -ringRoom(size) }]} pointerEvents="none">
+          <DayRing face={size} ring={ring} />
         </View>
       ) : null}
       {children}
@@ -83,5 +80,5 @@ export function DayFace({
 }
 
 const styles = StyleSheet.create({
-  rays: { position: 'absolute' },
+  ring: { position: 'absolute' },
 });

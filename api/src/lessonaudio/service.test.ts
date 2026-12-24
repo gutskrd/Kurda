@@ -143,14 +143,7 @@ describe('who each text is planned for', () => {
 
   it('never lists the English answer of a translation from Kurdish', async () => {
     const items = await list([row(road(1), 'translate', { say: 'Ez ji Amedê me.', prompt: 'Translate into English', accepted: ['I am from Amed.'], voice: 'hamo' })]);
-    const lessons = items.filter((i) => !i.usedIn.some((u) => u.courseId.startsWith('day-words:')));
-    expect(lessons.map((i) => i.text)).toEqual(['Ez ji Amedê me.']);
-    expect(lessons[0]!.plannedSpeaker).toBe('hamo');
-  });
-
-  it('lists the day’s words in both Kurdishes after the lessons, one a lesson also says under both', async () => {
-    const items = await list([row(road(1), 'speaking', { say: 'Çay' })]);
-    expect(find(items, 'Çay')!.usedIn.map((u) => u.courseId)).toEqual([expect.not.stringContaining('day-words'), 'day-words:kmr']);
-    expect(find(items, 'چا')).toMatchObject({ recorded: false, usedIn: [expect.objectContaining({ courseId: 'day-words:ckb', live: true })] });
+    expect(items.map((i) => i.text)).toEqual(['Ez ji Amedê me.']);
+    expect(items[0]!.plannedSpeaker).toBe('hamo');
   });
 });

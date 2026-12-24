@@ -3,9 +3,10 @@ appId: app.hevalo.mobile
 ---
 - openLink: hevalo://home
 - tapOn: { text: Open, optional: true }
+- extendedWaitUntil: { visible: Home, timeout: 60000 }
 - tapOn: Home
 - waitForAnimationToEnd: { timeout: 6000 }
-# The first post starts under the bottom bar, below the day's word and the lesson.
+# The first post is a page below today's.
 - scrollUntilVisible: { element: { text: Repost, index: 0 }, direction: DOWN, centerElement: true, timeout: 20000 }
 - waitForAnimationToEnd: { timeout: 4000 }
 - tapOn: { text: Repost, index: 0 }

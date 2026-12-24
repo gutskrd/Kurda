@@ -12,7 +12,6 @@ const share = vi.hoisted(() => ({ run: vi.fn() }));
 vi.mock('./share', async (real) => ({ ...(await real<object>()), shareRoj: share.run }));
 import { act, cleanup, fireEvent, screen, within } from '@testing-library/react';
 import { NO_LAYERS, type RojItem } from '@kurda/shared';
-import { DARK, LIGHT } from '../theme/palette';
 import { renderWithProviders } from '../reports/testing/harness';
 import { patchReactNativeWeb } from '../reports/testing/rnWebPatches';
 import { fakeClient, ok, testAuth } from '../reports/testing/auth';
@@ -57,9 +56,10 @@ function open(friends: unknown[], tray: { own: RojItem[]; friends: unknown[] } =
   renderWithProviders(<RojRow />);
 }
 
-const lit = (testID: string): string | null => within(screen.getByTestId(testID)).getByTestId('rays-up').getAttribute('fill');
+/** Whether a card shows a day, and whether it is framed as new. */
+const shows = (testID: string): string | null => within(screen.getByTestId(testID)).queryByTestId(/^day-(new|seen)$/)?.getAttribute('data-testid') ?? null;
 
-describe('the row of faces on Home', () => {
+describe('the row of days on Home', () => {
   it('puts your own first, then new days, days already seen, and friends without one', async () => {
     open(
       [
@@ -74,12 +74,18 @@ describe('the row of faces on Home', () => {
     await screen.findByRole('button', { name: 'nur, new' });
     const names = screen.getAllByRole('button').map((b) => b.getAttribute('aria-label'));
     expect(names).toEqual(['Share your day', 'nur, new', 'sara, seen', 'azad, playing now', 'rojin, online', 'away']);
-    expect([LIGHT.sun, DARK.sun]).toContain(lit('roj-day-n'));
-    expect([LIGHT.lockedMark, DARK.lockedMark]).toContain(lit('roj-day-s'));
+    expect(shows('roj-day-n')).toBe('day-new');
+    expect(shows('roj-day-s')).toBe('day-seen');
     fireEvent.click(screen.getByRole('button', { name: 'nur, new' }));
     expect(navigation.navigate).toHaveBeenLastCalledWith('Roj', { userId: 'n' });
     fireEvent.click(screen.getByRole('button', { name: 'rojin, online' }));
     expect(navigation.navigate).toHaveBeenLastCalledWith('UserProfile', { userId: 'o' });
+  });
+
+  it('writes a first name under a card and says the whole one', async () => {
+    open([{ userId: 'o', username: 'rojin', displayName: 'Rojîn Ehmed', online: false }], { own: [], friends: [{ user: { ...friend('n', 'nur'), displayName: 'Nûr Dilovan' }, items: [item('2')] }] });
+    expect(within(await screen.findByRole('button', { name: 'Nûr Dilovan, new' })).getByText('Nûr')).toBeTruthy();
+    expect(within(await screen.findByRole('button', { name: 'Rojîn Ehmed' })).getByText('Rojîn')).toBeTruthy();
   });
 
   it('opens the camera from your own face until there is a day of yours, then that day', async () => {
@@ -89,10 +95,10 @@ describe('the row of faces on Home', () => {
     expect(screen.getByTestId('roj-plus')).toBeTruthy();
     cleanup();
 
-    open([], { own: [item('1', { seen: true })], friends: [] });
-    await vi.waitFor(() => expect(screen.queryByTestId('rays-up')).toBeTruthy());
+    open([], { own: [item('1')], friends: [] });
+    // Your own is never news to you.
+    await vi.waitFor(() => expect(shows('roj-mine')).toBe('day-seen'));
     expect(screen.queryByTestId('roj-plus')).toBeNull();
-    expect([LIGHT.sun, DARK.sun]).toContain(lit('roj-mine'));
     fireEvent.click(screen.getByTestId('roj-mine'));
     expect(navigation.navigate).toHaveBeenLastCalledWith('Roj', { userId: testAuth.user!.id });
   });
@@ -126,7 +132,7 @@ describe('the row of faces on Home', () => {
       await act(async () => sendRoj(sender!, made));
     }
 
-    it('lights the sun’s rays as it goes up, and lets the finished one be seen', async () => {
+    it('shows how far it is as it goes up, and lets the finished one be seen', async () => {
       let arrive: (answer: unknown) => void = () => undefined;
       share.run.mockImplementation(({ onProgress }: { onProgress: (fraction: number) => void }) => {
         onProgress(0.5);
@@ -136,7 +142,7 @@ describe('the row of faces on Home', () => {
       expect(screen.getByRole('button', { name: 'Sharing…' }).textContent).toBe('My day');
       expect(screen.getByTestId('roj-going')).toBeTruthy();
       expect(screen.queryByTestId('roj-plus')).toBeNull();
-      expect([LIGHT.sun, DARK.sun]).toContain(lit('roj-mine'));
+      expect(within(screen.getByTestId('roj-mine')).getByTestId('day-ring')).toBeTruthy();
       fireEvent.click(screen.getByTestId('roj-mine'));
       expect(navigation.navigate).not.toHaveBeenCalled();
 

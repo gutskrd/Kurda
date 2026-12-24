@@ -1,6 +1,6 @@
 /**
- * The learner's time zone, told to the server, which counts every day (streaks, daily quests, the word of the day,
- * reminders, quiet hours) in the account's zone, UTC until told otherwise. The device's zone goes with a sign-up and
+ * The learner's time zone, told to the server, which counts every day (streaks, daily quests, reminders, quiet hours) in
+ * the account's zone, UTC until told otherwise. The device's zone goes with a sign-up and
  * with "Try Hevalo first", and an account whose zone differs is updated when the app opens or returns to the front. The
  * server allows one change a week, so streaks cannot be farmed by hopping zones; that refusal is kept quietly until the
  * next start.

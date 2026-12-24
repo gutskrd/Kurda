@@ -16,7 +16,7 @@ import { renderWithProviders } from '../reports/testing/harness';
 import { patchReactNativeWeb } from '../reports/testing/rnWebPatches';
 import { FriendGardenScreen } from './FriendGardenScreen';
 import { GardenCameBy } from './GardenCameBy';
-import { VisitGarden } from './ProfileGarden';
+import { ProfileGarden, VisitGarden } from './ProfileGarden';
 
 /*
  * A friend’s garden on the phone against a stand-in server: the garden under its owner’s name, watering what is thirsty
@@ -63,12 +63,25 @@ describe('a friend’s garden on the phone', () => {
     expect(screen.getAllByTestId('garden-ready-sign')).toHaveLength(1);
     expect(screen.queryByRole('button', { name: /Seeds|Water everything/ })).toBeNull();
 
-    fireEvent.click(screen.getByRole('button', { name: 'Water Bacanê sor (Tomatoes)' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Water Bacansor (Tomatoes)' }));
     expect(await screen.findByText(`Thank you for helping! Gems: +${VISIT_WATER_GEWHER}.`)).toBeTruthy();
     expect(client.calls.find((c) => c.method === 'POST')).toEqual({ method: 'POST', path: '/gardens/f1/water', body: patch });
     // Watered today: the drop is gone and the plants are no longer buttons.
     expect(screen.queryAllByTestId('garden-ready-sign')).toHaveLength(0);
     expect(screen.queryByRole('button', { name: /Berû \(Oak\)/ })).toBeNull();
+  });
+
+  it('shows a garden newer than the app without what the app cannot draw', async () => {
+    const plain = visit().garden;
+    const garden = { ...plain, theme: 'moonlight', things: [...plain.things, { kind: 'watermill', u: 1, v: 1, stage: 1, ready: false, level: 1 }], tiles: [{ u: 1, v: 2, kind: 'glassTiles' }] };
+    testAuth.client = fakeClient({ 'GET /gardens/f1': ok(visit({ garden: garden as unknown as FriendGardenAnswer['garden'] })) });
+    open();
+    expect(await screen.findByRole('button', { name: /Berû \(Oak\)/ })).toBeTruthy();
+    cleanup();
+
+    renderWithProviders(<ProfileGarden garden={garden as unknown as FriendGardenAnswer['garden']} name="Berîvan" />);
+    // Counted by what is seen.
+    expect(screen.getByLabelText(new RegExp(`\\b${plain.things.length}\\b`))).toBeTruthy();
   });
 
   it('says a plant that is not thirsty needs nothing, without asking the server', async () => {
@@ -94,7 +107,7 @@ describe('a friend’s garden on the phone', () => {
     const client = fakeClient({ 'GET /gardens/f1': ok(visit()), 'POST /gardens/f1/water': fail({ status: 409, code: 'GARDEN_HELPS_USED' }) });
     testAuth.client = client;
     open();
-    fireEvent.click(await screen.findByRole('button', { name: 'Water Bacanê sor (Tomatoes)' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Water Bacansor (Tomatoes)' }));
     expect((await screen.findByRole('alert')).textContent).toBe('You’ve helped all you can for today. Come back tomorrow.');
     await waitFor(() => expect(client.calls.filter((c) => c.path === '/gardens/f1' && c.method === 'GET')).toHaveLength(2));
   });
@@ -114,17 +127,17 @@ describe('friends who came by', () => {
     { id: 'f2', username: 'dilan', name: 'Dîlan', reaction: 'grow', watered: false, at: '2026-12-09T09:00:00.000Z' },
   ];
 
-  it('lists who came and what they did, with a visit back that reads them', () => {
+  it('lists who came and what they did, with a visit back that leaves the others unread', () => {
     const onRead = vi.fn();
     const onVisit = vi.fn();
     renderWithProviders(<GardenCameBy visits={visits} onRead={onRead} onVisit={onVisit} />);
     expect(screen.getByText('Watered one of your plants and said: “What a lovely garden!”')).toBeTruthy();
     expect(screen.getByText('Said: “Keep growing!”')).toBeTruthy();
     fireEvent.click(screen.getByTestId('garden-came-back-f2'));
-    expect(onRead).toHaveBeenCalledTimes(1);
+    expect(onRead).not.toHaveBeenCalled();
     expect(onVisit).toHaveBeenCalledWith('f2');
     fireEvent.click(screen.getByRole('button', { name: 'Mark as read' }));
-    expect(onRead).toHaveBeenCalledTimes(2);
+    expect(onRead).toHaveBeenCalledTimes(1);
   });
 
   it('opens a friend’s garden from their profile', () => {

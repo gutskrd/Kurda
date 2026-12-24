@@ -1,4 +1,4 @@
-/** The words picked for a dictionary that lacks the day's own (day-words.integration.test.ts), against real Postgres. */
+/** Word of the day against real Postgres. */
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import pg from 'pg';
 import { DictionaryRepository } from './repository.js';
@@ -16,9 +16,7 @@ describe.skipIf(!DATABASE_URL)('word of the day (integration)', () => {
   beforeAll(async () => {
     pool = new pg.Pool({ connectionString: DATABASE_URL });
     repo = new DictionaryRepository(pool);
-    // a dictionary without the painted words: looking one up by its spelling finds nothing
-    const lacking = { query: (sql: string, params?: unknown[]) => (sql.includes('headword_folded') ? Promise.resolve({ rows: [] }) : pool.query(sql, params)) };
-    service = new WordOfDayService(lacking as unknown as pg.Pool);
+    service = new WordOfDayService(pool);
 
     // curate a tiny pool of 3 words
     await pool.query(`DELETE FROM dict_wotd_pool`);

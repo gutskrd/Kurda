@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react';
+import { Fragment, useEffect, useRef } from 'react';
 import { Animated, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { HomeScope } from '@kurda/shared';
@@ -98,19 +98,21 @@ export function HomeHeader({
                 ? (['all', 'friends'] as const).map((scope) => {
                     const on = scopes.value === scope;
                     return (
-                      <Pressable
-                        key={scope}
-                        onPress={() => scopes.onChange(scope)}
-                        accessibilityRole="tab"
-                        accessibilityState={{ selected: on }}
-                        testID={`home-scope-${scope}`}
-                        style={({ pressed }) => [styles.scope, page > 0 && page <= CLOSE_UNDER && styles.close, pressed && styles.pressed]}
-                      >
-                        <Text maxFontSizeMultiplier={1.2} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8} style={[styles.scopeText, { color: ink }, !on && styles.quiet]}>
-                          {scope === 'all' ? scopes.first : t('page.friends')}
-                        </Text>
-                        <View style={[styles.mark, { backgroundColor: ink, opacity: on ? 1 : 0 }]} />
-                      </Pressable>
+                      <Fragment key={scope}>
+                        {scope === 'friends' ? <View style={styles.apart} /> : null}
+                        <Pressable
+                          onPress={() => scopes.onChange(scope)}
+                          accessibilityRole="tab"
+                          accessibilityState={{ selected: on }}
+                          testID={`home-scope-${scope}`}
+                          style={({ pressed }) => [styles.scope, page > 0 && page <= CLOSE_UNDER && styles.close, pressed && styles.pressed]}
+                        >
+                          <Text maxFontSizeMultiplier={1.2} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8} style={[styles.scopeText, { color: ink }, !on && styles.quiet]}>
+                            {scope === 'all' ? scopes.first : t('page.friends')}
+                          </Text>
+                          <View style={[styles.mark, { backgroundColor: ink, opacity: on ? 1 : 0 }]} />
+                        </Pressable>
+                      </Fragment>
                     );
                   })
                 : null}
@@ -136,6 +138,8 @@ const styles = StyleSheet.create({
   pressed: { opacity: pressedDim },
   scope: { flexShrink: 1, height: HOME_HEADER, justifyContent: 'center', alignItems: 'center', paddingHorizontal: spacing.sm + 2 },
   close: { paddingHorizontal: spacing.xs + 1 },
+  // Gives way before a word does, where both words and this do not fit.
+  apart: { width: spacing.md, flexShrink: 100 },
   narrowed: { maxWidth: '100%', minHeight: MIN_TOUCH_TARGET, alignItems: 'center', gap: spacing.xs, paddingHorizontal: spacing.sm },
   shrink: { flexShrink: 1 },
   scopeText: { fontSize: typography.sizes.text, fontWeight: typography.weights.bold },

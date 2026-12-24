@@ -62,6 +62,9 @@ interface Rig {
 const TYPE_RIG: Rig = { w: 46, h: 37, tip: 0, rod: 24.3, anchor: 23.1, rodThick: 10.5, lamp: { x: 23.1, y: 12.9 }, unit: 0.075 };
 const PEN_RIG: Rig = { w: 24, h: 28, tip: 1, rod: 21, anchor: 12, rodThick: 0, lamp: { x: 20.4, y: 10.6 }, unit: 1.3 / 28 };
 
+/** The tallest line the head is drawn to, in points. */
+const LARGEST = 27;
+
 /** How long a key's spark lasts, in milliseconds. */
 const SPARK_MS = 170;
 
@@ -112,18 +115,20 @@ export function Carriage({ caret, move, font, frame, width, colors, lamp }: Carr
   const typewriter = font === 'typewriter';
   const rig = typewriter ? TYPE_RIG : PEN_RIG;
   const line = caret?.line ?? 0;
-  const unit = frame.step * rig.unit;
+  // On large writing the head keeps the size it has on a letter, or it would hide the words.
+  const size = Math.min(frame.step, LARGEST);
+  const unit = size * rig.unit;
   const headW = rig.w * unit;
   const headH = rig.h * unit;
   // The head's tip sits just under the line being typed, so the letters stay clear above it.
   const tipY = frame.top + (line + 1) * frame.step - frame.step * 0.08;
   const headTop = tipY - rig.tip * unit;
   const rodY = headTop + rig.rod * unit;
-  const rodH = typewriter ? rig.rodThick * unit : Math.max(6, frame.step * 0.34);
+  const rodH = typewriter ? rig.rodThick * unit : Math.max(6, size * 0.34);
   // The lamp shines from the head's top; its light carries up over the lines above and fades as it goes.
   const lampY = headTop + rig.lamp.y * unit;
   const lampDx = (rig.lamp.x - rig.anchor) * unit;
-  const reach = Math.max(width * 0.72, frame.step * 8);
+  const reach = Math.max(width * 0.72, size * 8);
   const glow = headW * 1.6;
 
   return (

@@ -7,6 +7,7 @@ import { useI18n } from '../i18n/I18nContext';
 import { dropPicture, keepPicture } from './drafts';
 import { movePicture, pictureId, roomForPictures, type ComposerPicture, type ComposerState } from './model';
 import { typeOf, type PickedPicture } from './picked';
+import { readyToSend } from './readyToSend';
 import { uploadPicture } from './upload';
 import { allowsPictureCheck, pictureCheckAllowed } from '../legal/pictureCheck';
 
@@ -25,12 +26,12 @@ export async function pickFromLibrary(room: number): Promise<PickedPicture[]> {
     allowsMultipleSelection: room > 1,
     selectionLimit: room,
     orderedSelection: true,
-    quality: 0.9,
-    // An iPhone keeps its photos in a format only its own system reads, and hands them over so unless asked not to.
-    preferredAssetRepresentationMode: ImagePicker.UIImagePickerPreferredAssetRepresentationMode.Compatible,
+    // The originals, copied as they are: they show at once, and readyToSend makes the copy that goes up.
+    quality: 1,
+    preferredAssetRepresentationMode: ImagePicker.UIImagePickerPreferredAssetRepresentationMode.Current,
   });
   if (picked.canceled) return [];
-  return picked.assets.slice(0, room).map((a) => ({ uri: a.uri, contentType: a.mimeType ?? typeOf(a.uri), width: a.width, height: a.height }));
+  return picked.assets.slice(0, room).map((a) => ({ uri: a.uri, contentType: a.mimeType ?? typeOf(a.uri), width: a.width, height: a.height, bytes: a.fileSize }));
 }
 
 /** The post without these pictures. A meme is a post with pictures; with the last one gone, it is a post again. */
@@ -159,8 +160,8 @@ export function useComposerPictures({
         setNotice(left > 0 ? t('composer.checksLeft', { count: left }) : t('composer.checksNone'));
         return;
       }
-      for (const picture of added) {
-        const localUri = await keepPicture(picture.localUri!);
+      for (const [i, picture] of added.entries()) {
+        const localUri = await keepPicture((await readyToSend(picked[i]!)).uri);
         // Taken off again meanwhile: nothing goes up, and the copy goes too.
         if (takenOff.current.has(picture.id)) {
           void dropPicture(localUri);

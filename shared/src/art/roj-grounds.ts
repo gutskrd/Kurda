@@ -24,7 +24,7 @@ const land = (skyline: string, fill: string): string => path(`${skyline} L${ROJ_
 /** The Kurdish sun, its twenty-one rays round a disc. */
 function sun(x: number, y: number, r: number, disc_: string, rays: string): string {
   const size = r * 3.1;
-  return `<g transform="translate(${n(x - size / 2)} ${n(y - size / 2)})">${path(sunRing(size, r * 2.12).up, rays)}</g>${disc(x, y, r, disc_)}`;
+  return `<g transform="translate(${n(x - size / 2)} ${n(y - size / 2)})">${path(sunRing(size, r * 2.12), rays)}</g>${disc(x, y, r, disc_)}`;
 }
 
 /** A cloud lying flat along its foot. */

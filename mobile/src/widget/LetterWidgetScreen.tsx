@@ -225,7 +225,7 @@ function WidgetPreview({ settings, config, width }: { settings: WidgetSettings; 
     const subject = letter ? `${letter.id}-${letter.from.bird}` : 'empty';
     return { uri: `${widgetImageUrl(config.apiBase, size, widgetSkyAt(new Date().getHours()))}&v=${subject}`, headers: { authorization: widgetAuthorization(config.token) } };
   }, [config, height, letter, width]);
-  const paperXml = useMemo(() => (letter && !picture ? letterPaperSvg({ paper, width, height, idPrefix: 'lwp' }) : null), [height, letter, paper, picture, width]);
+  const paperXml = useMemo(() => (letter && !picture ? letterPaperSvg({ paper, goesOn: true, width, height, idPrefix: 'lwp' }) : null), [height, letter, paper, picture, width]);
 
   const heading = letter ? (sealed ? widgetText(locale, 'sealed', { name: letter.from.name }) : letter.from.name) : widgetText(locale, 'empty');
   const body = letter ? (sealed ? null : letter.excerpt) : widgetText(locale, 'emptyMore');

@@ -3,20 +3,18 @@ import { deviceStore, type DeviceStore } from '../keyboard/deviceStore';
 
 /**
  * What this device last showed of Home's day for one account, so the row moves on from there rather than replay the
- * day: the streak's number to roll on from, each quest's filled share to sweep on from, and the day the row folded away.
+ * day: the streak's number to roll on from and each quest's filled share to sweep on from.
  */
 export interface Seen {
   streak?: number;
   bars?: Record<string, number>;
-  /** The learner's date (YYYY-MM-DD) the row last folded away on; it stays folded on later visits that day. */
-  folded?: string;
 }
 
 const seenKey = (who: string): string => `home.day.${who}`;
 
 /**
  * The record as the last visit left it, read once (`ready` once read; empty where nothing was kept or it could not be
- * read), and `write` to merge a change into it. A write that fails is harmless: the row may roll or fold again.
+ * read), and `write` to merge a change into it. A write that fails is harmless: the row may roll again.
  */
 export function useSeen(who: string, store: DeviceStore = deviceStore): { ready: boolean; seen: Seen; write: (change: Seen) => void } {
   const [state, setState] = useState<{ ready: boolean; seen: Seen }>({ ready: false, seen: {} });

@@ -1,9 +1,8 @@
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import {
   numberText,
-  PAPER_RULE,
-  PAPER_TOP,
   PAPER_W,
+  paperLay,
   POST_BODY_MAX_PLUS,
   SLIDESHOW_MAX_PICTURES_PLUS,
   DEFAULT_PAPER,
@@ -218,7 +217,10 @@ export function Composer({ onClose, onPosted, editing = null, startFiles, prompt
   /** Where stickers go on the paper: around the middle of the part of the sheet in view. */
   function paperSpot(): { x: number; y: number } {
     const r = sheetRef.current?.querySelector('.paper-sheet')?.getBoundingClientRect();
-    if (!r || r.width === 0) return { x: PAPER_W / 2, y: PAPER_TOP + PAPER_RULE * 3 };
+    if (!r || r.width === 0) {
+      const { first, rule } = paperLay(decor?.paper ?? DEFAULT_PAPER);
+      return { x: PAPER_W / 2, y: first + rule * 3 };
+    }
     const top = Math.max(r.top, 0);
     const bottom = Math.min(r.bottom, typeof innerHeight === 'number' ? innerHeight : r.bottom);
     const middle = bottom > top ? (top + bottom) / 2 : r.top + r.height / 4;

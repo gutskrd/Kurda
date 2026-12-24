@@ -155,15 +155,17 @@ export function useRojOpen(): boolean {
   return !isGuest && !off;
 }
 
+/** How long the row of faces stands as read when Home comes back: what is done here changes it at once, and a new friend is told live. */
+export const ROW_KEPT_MS = 60_000;
+
 /** Keeps the days read while the screen is in front; the answer reads them again (a pull, a friend added). */
 export function useRojReads(): () => void {
   const { client, user } = useAuth();
   const open = useRojOpen();
   const userId = user && !user.guest ? user.id : null;
   const again = useFocusRead(
-    useCallback(() => {
-      if (open && userId) void readRoj(client, userId);
-    }, [client, open, userId]),
+    useCallback(async () => (open && userId ? readRoj(client, userId) : true), [client, open, userId]),
+    { keepFor: ROW_KEPT_MS },
   );
   useEffect(() => {
     if (!open || !userId) resetRoj();

@@ -22,7 +22,7 @@ import { fail, ok, testAuth } from '../reports/testing/auth';
 import { watchDialogs } from '../testing/dialogs';
 import { watchNotices } from '../testing/notices';
 import { onSnack, type Snack } from '../theme/snack';
-import { FIRST, FRIENDS, learn, openHome, post, rest, turnTo } from './testing/home';
+import { FIRST, FRIENDS, learn, openHome, post, rest, todayIs, turnTo } from './testing/home';
 
 patchReactNativeWeb({ reduceMotion: true });
 const signedIn = testAuth.user;
@@ -78,6 +78,54 @@ describe('Home', () => {
     const scroll = vi.spyOn(list, 'scrollTo').mockImplementation(() => undefined);
     fireEvent.click(screen.getByTestId('today-page-posts'));
     expect(scroll).toHaveBeenCalledWith(expect.objectContaining({ y: 800 }));
+  });
+
+  it('sets the first post under today where there is room, and the next one a swipe further', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    const client = openHome([post('a'), post('b')], {}, { top: 220 });
+    const today = screen.getByTestId('today-page');
+    expect(await within(today).findByText('Words a')).toBeTruthy();
+    expect(within(today).queryByTestId('today-page-posts')).toBeNull();
+    // It has stood on the screen, so it counts as seen.
+    act(() => void vi.advanceTimersByTime(1200));
+    act(() => turnTo(1));
+    const next = screen.getAllByTestId('post-page').filter((page) => !today.contains(page));
+    expect(next.map((page) => page.textContent)).toEqual([expect.stringContaining('Words b')]);
+    act(() => refocus());
+    expect(client.calls.find((c) => c.path === '/home/seen')?.body).toEqual({ posts: ['library:a'] });
+  });
+
+  it('keeps the pages where they are for somebody further on, whatever today becomes meanwhile', async () => {
+    openHome([post('a'), post('b')], {}, { top: 220 });
+    const today = screen.getByTestId('today-page');
+    await within(today).findByText('Words a');
+    act(() => turnTo(1));
+    todayIs(700);
+    expect(within(today).getByText('Words a')).toBeTruthy();
+    act(() => turnTo(0));
+    await waitFor(() => expect(within(today).queryByText('Words a')).toBeNull());
+    expect(within(today).getByTestId('today-page-posts')).toBeTruthy();
+  });
+
+  it('stands on what was just shared under today too', async () => {
+    openHome([post('a'), post('b')], {}, { top: 220 });
+    const today = screen.getByTestId('today-page');
+    await within(today).findByText('Words a');
+    const list = screen.getByTestId('civak-list') as HTMLElement & { scrollTo: (to: { y: number }) => void };
+    const scroll = vi.spyOn(list, 'scrollTo').mockImplementation(() => undefined);
+    act(() => postShared({ id: 'mine', authorId: 'me', type: 'gotin', title: null, body: 'Silav ji min', status: 'published', media: [], meme: false, sourceCredit: null, updatedAt: '2026-12-24T10:00:00Z' }));
+    expect(within(today).getByText('Silav ji min')).toBeTruthy();
+    expect(scroll).toHaveBeenLastCalledWith(expect.objectContaining({ y: 0 }));
+  });
+
+  it('keeps today below its header, and draws a line there once something is above it', async () => {
+    openHome([post('a')]);
+    const scroll = screen.getByTestId('today-page-scroll');
+    expect(parseFloat(getComputedStyle(scroll).marginTop)).toBeGreaterThan(0);
+    expect(screen.queryByTestId('today-page-line')).toBeNull();
+    scroll.scrollTop = 40;
+    fireEvent.scroll(scroll);
+    expect(await screen.findByTestId('today-page-line')).toBeTruthy();
   });
 
   it('opens every way to post from the “+”, and search from its corner', async () => {

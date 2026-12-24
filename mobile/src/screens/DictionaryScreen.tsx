@@ -6,7 +6,6 @@ import { Pressable } from '../theme/Pressable';
 import { heldRow, heldDim } from '../theme/MotionParts';
 import { useAuth } from '../auth/AuthContext';
 import { useSayNotSaved } from '../api/optimistic';
-import { WordOfDayCard } from '../dictionary/WordOfDayCard';
 import { DictionaryArt } from '../dictionary/DictionaryArt';
 import type { RootNavigation } from '../navigation/rootStack';
 import { SourceLine } from '../dictionary/SourceLine';
@@ -115,12 +114,11 @@ export function DictionaryScreen({ onBack }: { onBack: () => void }) {
   const towardWord = dir.row === 'row-reverse' ? 'right' : 'left';
   const removeReach = reachSlop(MIN_TOUCH_TARGET, MIN_TOUCH_TARGET, { edge: SAVED_ROW_REACH, limit: { [towardWord]: 0 } });
 
-  // Before a search, never a blank page: the picture, today's word, the way in for beginners, what you searched, and
+  // Before a search, never a blank page: the picture, the way in for beginners, what you searched, and
   // the heading of the saved words, which are the list's own rows since there can be thousands of them.
   const idleHeader = (
     <View style={[styles.idle, saved.length > 0 && styles.idleOverSaved]}>
       <DictionaryArt />
-      <WordOfDayCard />
       <Pressable
         onPress={() => navigation.navigate('Alphabet')}
         accessibilityRole="link"
@@ -293,7 +291,7 @@ const styles = StyleSheet.create({
   recents: { gap: spacing.xs },
   idle: { gap: spacing.md, paddingBottom: spacing.md },
   idleOverSaved: { paddingBottom: spacing.xs },
-  // A card beside today's word: the letters' glyph, the way in, and where it leads.
+  // The letters' glyph, the way in, and where it leads.
   alphabetCard: { alignItems: 'center', gap: spacing.md, minHeight: 56, borderRadius: radii.lg, paddingHorizontal: spacing.md, paddingVertical: spacing.sm },
   alphabetText: { flex: 1, fontSize: typography.sizes.text, fontWeight: typography.weights.semibold },
   savedHeading: { alignItems: 'center', gap: spacing.xs },

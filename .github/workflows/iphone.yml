@@ -111,7 +111,7 @@ jobs:
           name: iphone-${{ matrix.mac }}-2
           path: .look/out/2
           retention-days: 7
-      - name: 'Walk 3: a day, its faces, all that is dragged, the word and a card'
+      - name: 'Walk 3: a day, its faces, all that is dragged and a card'
         if: always() && steps.person.outcome == 'success'
         run: LOOK_OUT="$LOOK_OUT/3" mobile/look/walk.sh 13 14 15 16
         timeout-minutes: 45

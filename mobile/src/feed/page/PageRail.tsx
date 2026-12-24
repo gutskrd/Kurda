@@ -24,6 +24,8 @@ const BUTTON = 56;
 /** On a short phone the buttons move closer together, never under a fingertip. */
 const BUTTON_SHORT = 48;
 const GLYPH = 30;
+/** Smaller there, so each count stays nearer its own glyph than the next one. */
+const GLYPH_SHORT = 26;
 /** The count under a glyph, a share of the text size. */
 const COUNT = 0.76;
 
@@ -44,17 +46,18 @@ export function PageRail({
 }): React.JSX.Element {
   const { t } = useI18n();
   const height = short ? BUTTON_SHORT : BUTTON;
+  const glyph = short ? GLYPH_SHORT : GLYPH;
   return (
     <View style={styles.rail} testID="page-rail">
       <ReachGroup rowGap={0}>
         {deeds.map(({ key, ...deed }) => (
-          <View key={key} onLayout={key === 'like' && onHeart ? (e) => onHeart(e.nativeEvent.layout.y + GLYPH / 2 + (height - GLYPH - COUNT_LINE) / 2) : undefined}>
-            <RailButton {...deed} height={height} ink={ink} counted={key === 'comment'} testID={`page-${key}`} />
+          <View key={key} onLayout={key === 'like' && onHeart ? (e) => onHeart(e.nativeEvent.layout.y + (height - COUNT_LINE) / 2) : undefined}>
+            <RailButton {...deed} height={height} size={glyph} ink={ink} counted={key === 'comment'} testID={`page-${key}`} />
           </View>
         ))}
         {menu ? (
           <ActionMenu actions={menu} cancel={t('common.cancel')}>
-            {(open) => <RailButton icon="more" label={t('post.menu')} onPress={open} height={height} ink={ink} testID="page-menu" />}
+            {(open) => <RailButton icon="more" label={t('post.menu')} onPress={open} height={height} size={glyph} ink={ink} testID="page-menu" />}
           </ActionMenu>
         ) : null}
       </ReachGroup>
@@ -65,7 +68,7 @@ export function PageRail({
 /** How high the rail is with this many buttons, "⋯" among them, before it is drawn. */
 export const railHeight = (buttons: number, short: boolean): number => buttons * (short ? BUTTON_SHORT : BUTTON);
 
-const COUNT_LINE = 16;
+const COUNT_LINE = 15;
 
 function RailButton({
   icon,
@@ -77,6 +80,7 @@ function RailButton({
   burst,
   onPress,
   height,
+  size,
   ink,
   testID,
 }: Omit<PostDeed, 'key' | 'edge'> & {
@@ -84,12 +88,14 @@ function RailButton({
   /** The label already says how many. */
   counted?: boolean;
   height: number;
+  /** the glyph's */
+  size: number;
   ink: string;
   testID?: string;
 }): React.JSX.Element {
   const { colors } = useTheme();
   const { locale } = useI18n();
-  const glyph = <Icon name={icon} size={GLYPH} color={tint ?? ink} />;
+  const glyph = <Icon name={icon} size={size} color={tint ?? ink} />;
   return (
     <Pressable
       onPress={onPress}
@@ -100,7 +106,7 @@ function RailButton({
       style={({ pressed }) => [styles.button, { height }, pressed && styles.pressed]}
     >
       {burst !== undefined ? (
-        <HeartBurst fired={burst} color={colors.like} size={GLYPH}>
+        <HeartBurst fired={burst} color={colors.like} size={size}>
           {glyph}
         </HeartBurst>
       ) : (

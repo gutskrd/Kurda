@@ -21,7 +21,8 @@ import { Linking } from 'react-native';
 import { renderWithProviders } from '../../reports/testing/harness';
 import { patchReactNativeWeb } from '../../reports/testing/rnWebPatches';
 import { FakeAudio } from '../../characters/testing/audio';
-import { DENIED, GRANTED, RecordingPresets, mic } from '../../recording/testing/fakeMic';
+import { SPEECH } from '../../recording/speech';
+import { DENIED, GRANTED, mic } from '../../recording/testing/fakeMic';
 import { onHaptic, resetHaptics } from '../../feedback/haptics';
 import type { HapticEvent } from '../../feedback/hapticPacing';
 import type { Exercise, SelfRating } from '../types';
@@ -264,7 +265,7 @@ describe('speaking on a phone', () => {
     expect(FakeAudio.of('file:///cache/Audio/take-2.m4a')?.paused).toBe(false);
     expect(mic.modes).toEqual([PLAYBACK, RECORDING, PLAYBACK, RECORDING, PLAYBACK]);
     // Each take is prepared with the named preset, which on iOS gives it its own file.
-    expect(mic.prepared).toEqual([RecordingPresets.HIGH_QUALITY, RecordingPresets.HIGH_QUALITY]);
+    expect(mic.prepared).toEqual([SPEECH, SPEECH]);
   });
 
   it('stops by itself at fifteen seconds, keeping the take, without a buzz nobody asked for', async () => {

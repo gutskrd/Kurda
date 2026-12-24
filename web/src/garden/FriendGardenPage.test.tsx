@@ -78,11 +78,11 @@ describe('a friend’s garden', () => {
     expect(document.querySelectorAll('.garden-ready.is-thirsty')).toHaveLength(1);
     expect(screen.queryByRole('button', { name: /Seeds|Water everything/ })).toBeNull();
 
-    await userEvent.click(screen.getByRole('button', { name: 'Water Bacanê sor (Tomatoes)' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Water Bacansor (Tomatoes)' }));
     expect(await screen.findByText(`Thank you for helping! Gems: +${VISIT_WATER_GEWHER}.`)).toBeInTheDocument();
     expect(sent.find((s) => s.key === 'POST /gardens/f1/water')?.body).toEqual(patch);
     // Watered once today, nothing is a button any more and no drop asks for more.
-    expect(screen.queryByRole('button', { name: /Bacanê sor/ })).toBeNull();
+    expect(screen.queryByRole('button', { name: /Bacansor/ })).toBeNull();
     expect(document.querySelectorAll('.garden-ready.is-thirsty')).toHaveLength(0);
   });
 
@@ -112,10 +112,10 @@ describe('a friend’s garden', () => {
       'POST /gardens/f1/water': jsonResponse(409, { code: 'GARDEN_HELPS_USED', message: 'no' }),
     });
     open();
-    await userEvent.click(await screen.findByRole('button', { name: 'Water Bacanê sor (Tomatoes)' }));
+    await userEvent.click(await screen.findByRole('button', { name: 'Water Bacansor (Tomatoes)' }));
     expect(await screen.findByRole('alert')).toHaveTextContent('You’ve helped all you can for today. Come back tomorrow.');
     await vi.waitFor(() => expect(reads).toBe(2));
-    expect(screen.queryByRole('button', { name: /Bacanê sor/ })).toBeNull();
+    expect(screen.queryByRole('button', { name: /Bacansor/ })).toBeNull();
   });
 
   it('says plainly when a garden may not be visited', async () => {

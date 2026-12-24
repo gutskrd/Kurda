@@ -1,15 +1,15 @@
 import { memo, useMemo } from 'react';
 import { Image, StyleSheet, View } from 'react-native';
-import { SvgXml } from 'react-native-svg';
 import { LinearGradient } from 'expo-linear-gradient';
-import { PAGE_GROUNDS, PAGE_GROUND_LOOK, pageGroundOf, pageGroundSvg, type PageGround, type PostFront, type PostSides, type WritingFont } from '@kurda/shared';
+import { paperColors, type LetterPaper, type PostFront, type PostSides } from '@kurda/shared';
 import { decorative } from '../a11y/a11y';
-import { PageArt, SetWords, inkOnPage } from '../feed/WordsArt';
+import { PaperArt, SetWords } from '../feed/PaperPage';
 import { layOutSides, setBeside } from '../feed/postSides';
 import { haptic } from '../feedback/haptics';
 import { useI18n } from '../i18n/I18nContext';
 import type { TranslationKey } from '../i18n/translations';
-import { Choice, SwatchRow } from '../letters/PaperTools';
+import { useCourseDialect } from '../learn/courseDialect';
+import { ReadyPapers } from '../letters/PaperTools';
 import { PictureStickerLayer } from '../letters/StickerArt';
 import { useDirection } from '../reports/direction';
 import { StillSides } from '../sides/TwoSides';
@@ -17,6 +17,7 @@ import { PressableScale } from '../theme/MotionParts';
 import { ReachGroup } from '../theme/Pressable';
 import { useTheme } from '../theme/ThemeProvider';
 import { fitted, radii, spacing, typography } from '../theme/tokens';
+import { fontOf, hasArabic } from '../writing/faces';
 import type { ComposerPicture } from './model';
 
 /**
@@ -41,20 +42,22 @@ export function PostLook({
   onSides,
   picture,
   words,
-  font,
+  paper,
+  onPaper,
 }: {
   sides: PostSides | null;
   onSides: (sides: PostSides | null) => void;
   /** The picture in front. */
   picture: ComposerPicture;
   words: string;
-  font: WritingFont;
+  /** What the words are written on. */
+  paper: LetterPaper;
+  onPaper: (paper: LetterPaper) => void;
 }): React.JSX.Element {
   const { t } = useI18n();
   const { colors } = useTheme();
   const dir = useDirection();
-  // Until the writer picks one, the page is painted by the picture it goes with.
-  const ground = sides?.ground ?? pageGroundOf(picture.id);
+  const dialect = useCourseDialect();
   const look: Look = sides?.front ?? 'under';
   return (
     <View style={styles.block}>
@@ -68,7 +71,7 @@ export function PostLook({
                 onPress={() => {
                   if (chosen) return;
                   haptic('select');
-                  onSides(each === 'under' ? null : { front: each, ground });
+                  onSides(each === 'under' ? null : { front: each });
                 }}
                 accessibilityRole="radio"
                 accessibilityState={{ checked: chosen }}
@@ -77,38 +80,24 @@ export function PostLook({
                 style={[styles.tile, { borderColor: chosen ? colors.accent : colors.separator }]}
               >
                 <View style={styles.inner} {...decorative()}>
-                  <SmallPage look={each} ground={ground} picture={picture} words={words} font={font} rtl={dir.rtl} />
+                  <SmallPage look={each} paper={paper} picture={picture} words={words} rtl={dir.rtl} />
                 </View>
               </PressableScale>
             );
           })}
         </View>
       </ReachGroup>
-      {sides ? (
-        <SwatchRow label={t('roj.make.ground')} testID="composer-grounds">
-          {PAGE_GROUNDS.map((name, i) => (
-            <Choice
-              key={name}
-              label={`${t('roj.make.ground')} ${t('roj.a11y.place', { n: i + 1, total: PAGE_GROUNDS.length })}`}
-              checked={name === ground}
-              onPress={() => onSides({ ...sides, ground: name })}
-              testID={`composer-ground-${name}`}
-            >
-              <GroundDot ground={name} />
-            </Choice>
-          ))}
-        </SwatchRow>
-      ) : null}
+      {sides ? <ReadyPapers paper={paper} onPaper={onPaper} arabic={words.trim() ? hasArabic(words) : dialect === 'ckb'} testID="composer-papers" /> : null}
     </View>
   );
 }
 
 /** The post as it will be, small. */
-const SmallPage = memo(function SmallPage({ look, ground, picture, words, font, rtl }: { look: Look; ground: PageGround; picture: ComposerPicture; words: string; font: WritingFont; rtl: boolean }): React.JSX.Element {
+const SmallPage = memo(function SmallPage({ look, paper, picture, words, rtl }: { look: Look; paper: LetterPaper; picture: ComposerPicture; words: string; rtl: boolean }): React.JSX.Element {
   const { frame, first } = useMemo(() => layOutSides({ ...INNER, room: ROOM, inset: spacing.sm, rtl, share: SMALL_SHARE }), [rtl]);
   const set = useMemo(
-    () => (look === 'words' && words.trim() ? setBeside({ frame, room: ROOM, ground, bed: FOOT, text: words, font, width: INNER.width - 2 * spacing.sm, most: WORDS_MOST, least: WORDS_LEAST }) : null),
-    [look, frame, ground, words, font],
+    () => (look === 'words' && words.trim() ? setBeside({ frame, room: ROOM, paper, bed: FOOT, text: words, width: INNER.width - 2 * spacing.sm, most: WORDS_MOST, least: WORDS_LEAST }) : null),
+    [look, frame, paper, words],
   );
   const photo = (box: { width: number; height: number }): React.JSX.Element => (
     <>
@@ -126,22 +115,22 @@ const SmallPage = memo(function SmallPage({ look, ground, picture, words, font, 
     );
   }
   const small = { width: frame.small.width - 2 * frame.small.edge, height: frame.small.height - 2 * frame.small.edge };
-  const ink = inkOnPage(ground);
+  const { ink, sheet } = paperColors(paper);
   if (look === 'picture') {
     const page = (
       <>
-        <PageArt ground={ground} {...small} />
+        <PaperArt paper={paper} {...small} />
         <Lines ink={ink} widths={[1, 0.8, 0.9]} rtl={rtl} style={styles.written} />
       </>
     );
-    return <StillSides frame={frame} large={photo(INNER)} small={page} corner={first} colour={PAGE_GROUND_LOOK[ground].colour} />;
+    return <StillSides frame={frame} large={photo(INNER)} small={page} corner={first} colour={sheet} />;
   }
   const page = (
     <View style={StyleSheet.absoluteFill}>
-      <PageArt ground={ground} {...INNER} bed={FOOT} low />
+      <PaperArt paper={paper} {...INNER} bed={FOOT} />
       {set ? (
         <View style={[styles.words, { top: set.under - set.height / 2, height: set.height }]}>
-          <SetWords text={words} fit={set.fit} ink={ink} font={font} room={set.height} />
+          <SetWords text={words} fit={set.fit} ink={ink} font={fontOf(paper)} room={set.height} />
         </View>
       ) : (
         <Lines ink={ink} widths={[1, 0.86, 0.6]} rtl={rtl} style={styles.empty} />
@@ -164,23 +153,6 @@ function Lines({ ink, widths, rtl, style }: { ink: string; widths: readonly numb
   );
 }
 
-const DOT = 36;
-/** A round piece of the painting, drawn at a page's size so its patterns keep theirs. */
-const DRAWN = 150;
-const dots = new Map<PageGround, string>();
-const GroundDot = memo(function GroundDot({ ground }: { ground: PageGround }): React.JSX.Element {
-  let xml = dots.get(ground);
-  if (xml === undefined) {
-    xml = pageGroundSvg({ ground, width: DRAWN, height: DRAWN });
-    dots.set(ground, xml);
-  }
-  return (
-    <View style={[styles.dot, { backgroundColor: PAGE_GROUND_LOOK[ground].colour }]} {...decorative()}>
-      <SvgXml xml={xml} width={DOT} height={DOT} />
-    </View>
-  );
-});
-
 const styles = StyleSheet.create({
   block: { gap: spacing.ms },
   tiles: { gap: spacing.sm },
@@ -193,5 +165,4 @@ const styles = StyleSheet.create({
   written: { left: 4, right: 4, top: 6, gap: 3 },
   words: { position: 'absolute', left: spacing.sm, right: spacing.sm, justifyContent: 'center' },
   empty: { left: spacing.sm, right: spacing.sm, top: INNER.height * 0.52 },
-  dot: { width: DOT, height: DOT, borderRadius: radii.pill, overflow: 'hidden' },
 });

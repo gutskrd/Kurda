@@ -18,7 +18,6 @@ import { renderWithProviders } from '../reports/testing/harness';
 import { patchReactNativeWeb } from '../reports/testing/rnWebPatches';
 import { spotOf, traded, type Thing } from './make';
 import { RojEdit } from './RojEdit';
-import { SMALL, smallAt } from './stage';
 
 patchReactNativeWeb({ reduceMotion: true });
 /** One point on the screen to two units of the frame, from the screen's own corner. */
@@ -157,31 +156,16 @@ describe('writing on a day', () => {
   });
 });
 
-/** The day's word is the first thing among the stickers. */
-const takeWord = (): void => {
+/** Lays the first sticker of the tray on the picture. */
+const stick = (): void => {
   fireEvent.click(screen.getByTestId('roj-tool-sticker'));
-  fireEvent.click(screen.getByTestId('roj-tool-word'));
+  fireEvent.click(within(screen.getByTestId('roj-sticker-tray')).getAllByRole('button')[0]!);
 };
 
 describe('what lies on a day', () => {
-  it('lays the day’s word on at a tap and takes it off at the next', () => {
-    open();
-    takeWord();
-    expect(only('word')).toHaveLength(1);
-    fireEvent.click(screen.getByTestId('roj-tool-sticker'));
-    const word = screen.getByRole('switch', { name: /^Word of the day: / });
-    expect(word.getAttribute('aria-checked')).toBe('true');
-    fireEvent.click(word);
-    expect(now.things).toEqual([]);
-  });
-
   it('says when no more stickers fit, rather than opening the tray', () => {
     const { said } = open();
-    takeWord();
-    for (let i = 0; i < ROJ_STICKERS_MAX; i += 1) {
-      fireEvent.click(screen.getByTestId('roj-tool-sticker'));
-      fireEvent.click(within(screen.getByTestId('roj-sticker-tray')).getAllByRole('button')[0]!);
-    }
+    for (let i = 0; i < ROJ_STICKERS_MAX; i += 1) stick();
     expect(only('sticker')).toHaveLength(ROJ_STICKERS_MAX);
     fireEvent.click(screen.getByTestId('roj-tool-sticker'));
     expect(said).toHaveBeenCalledWith('No more fits.');
@@ -189,11 +173,11 @@ describe('what lies on a day', () => {
 
   it('moves with the finger, and the tools stand aside while it is held', async () => {
     open();
-    takeWord();
-    const [word] = only('word') as [Thing];
-    const from = middle(word.key);
-    const before = spotOf(word);
-    await drag(thing(word.key), from, [from[0] - 60, from[1] - 100], () => {
+    stick();
+    const [sticker] = only('sticker') as [Thing];
+    const from = middle(sticker.key);
+    const before = spotOf(sticker);
+    await drag(thing(sticker.key), from, [from[0] - 60, from[1] - 100], () => {
       expect(screen.queryByTestId('roj-edit-close')).toBeNull();
       expect(screen.getByTestId('roj-bin')).toBeTruthy();
     });
@@ -206,16 +190,15 @@ describe('what lies on a day', () => {
 
   it('goes when it is let go over the bin', async () => {
     open();
-    takeWord();
-    const [{ key }] = only('word') as [Thing];
+    stick();
+    const [{ key }] = only('sticker') as [Thing];
     await drag(thing(key), middle(key), [STAGE.width / 2, STAGE.height - 40], () => expect(screen.getByText('Let go to remove')).toBeTruthy());
     expect(now.things).toEqual([]);
   });
 
   it('grows and turns between two fingers', async () => {
     open();
-    fireEvent.click(screen.getByTestId('roj-tool-sticker'));
-    fireEvent.click(within(screen.getByTestId('roj-sticker-tray')).getAllByRole('button')[0]!);
+    stick();
     const [sticker] = only('sticker') as [Thing];
     const el = thing(sticker.key);
     const [x, y] = middle(sticker.key);
@@ -334,16 +317,6 @@ describe('what lies on a day', () => {
     expect(screen.queryByTestId('roj-writing-field')).toBeNull();
     expect(screen.queryByTestId('roj-bin')).toBeNull();
   });
-
-  // The word card is the lesson on the picture, so the small picture never hides it.
-  it('and the small picture of two make way for each other', async () => {
-    open({ two: true });
-    takeWord();
-    const [{ key }] = only('word') as [Thing];
-    const small = smallAt('top-left');
-    await drag(thing(key), middle(key), [(small.x + SMALL.width / 2) * STAGE.scale, (small.y + SMALL.height / 2) * STAGE.scale]);
-    expect(now.corner).not.toBe('top-left');
-  });
 });
 
 describe('a photo with words as its other side', () => {
@@ -431,19 +404,6 @@ describe('a photo with words as its other side', () => {
     fireEvent.click(tool());
     write('Roj baş');
     expect(pictures().every((src) => src.includes('face'))).toBe(true);
-  });
-
-  it('lands clear of the day’s word', () => {
-    open();
-    takeWord();
-    const [{ key }] = only('word') as [Thing];
-    const before = spotOf(now.things[0]!);
-    fireEvent.click(tool());
-    write('Roj baş');
-    const word = spotOf(now.things.find((t) => t.key === key)!);
-    const at = smallAt(now.corner);
-    expect(word).toEqual(before);
-    expect(word.y > at.y + SMALL.height || word.x > at.x + SMALL.width).toBe(true);
   });
 
   it('is only for a photo: words alone and their ground have no such tool', () => {

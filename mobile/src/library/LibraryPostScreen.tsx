@@ -30,9 +30,8 @@ import type { LibraryPost } from './types';
 import { useI18n } from '../i18n/I18nContext';
 import { PostHeader, SourceCredit, postImages } from '../composer/PostExtras';
 import { PostPictures } from '../composer/PostPictures';
-import { PostOnPaper, PostStrip, decorated, useStripType } from '../feed/PostPaper';
+import { PostOnPaper, PostStrip, decorated, sheetFor, useStripType } from '../feed/PostPaper';
 import { faceFamily, fontOf } from '../writing/faces';
-import type { LetterDecor } from '@kurda/shared';
 import { onPostSaved } from '../composer/postSaved';
 import { CommentComposer, CommentList, CommentsSkeleton } from '../comments/CommentList';
 import { useCommentThread, type CommentDraft } from '../comments/useCommentThread';
@@ -63,7 +62,7 @@ import { useBarRoom } from '../navigation/tabBarLayout';
 import { KeyboardFollow } from '../theme/KeyboardFollow';
 import { showNotice } from '../theme/notice';
 import { SheetSlot } from '../theme/SheetSlot';
-import { FIRST_POST_ANSWERS, postSides, type ReplyRule } from '@kurda/shared';
+import { FIRST_POST_ANSWERS, drawnOn, paperOfPost, postSides, type LetterDecor, type ReplyRule } from '@kurda/shared';
 
 /**
  * Read a written post: how often it was read, its title and body, an inline audio player when it has a narration, the
@@ -122,13 +121,17 @@ export function LibraryPostScreen({ postId, openGift, onExit }: { postId: string
 
   // The post in the wall's shape, so its row of actions is the wall's own.
   const item = useMemo(() => (post ? asFeedItem(post, engagement ?? NO_ENGAGEMENT) : null), [post, engagement]);
-  const decor = post && decorated(post.decor) ? post.decor : null;
+  const pictured = !!post && (post.media?.length ?? 0) > 0;
+  const decor = post && pictured && decorated(post.decor) ? post.decor : null;
+  // Without pictures the words are on their sheet, with the title unless something is drawn there.
+  const sheet = useMemo(() => (post && !pictured && (post.title || post.body || drawnOn(post.decor)) ? sheetFor(post, post.title, post.body) : null), [post, pictured]);
+  const titled = !sheet || drawnOn(sheet);
   // Its pictures and its words as two sides, where its writer made them so.
   const sided = useMemo(() => {
     if (!post) return null;
     const images = postImages(post);
     const sides = postSides({ decor: post.decor, pictures: images.length, words: post.title || post.body });
-    return sides ? { sides, post: { id: post.id, title: post.title, text: post.body, font: fontOf(post.decor?.paper), images } } : null;
+    return sides ? { sides, post: { id: post.id, title: post.title, text: post.body, paper: paperOfPost(post), images } } : null;
   }, [post]);
   const [holding, setHolding] = useState(false);
 
@@ -250,20 +253,23 @@ export function LibraryPostScreen({ postId, openGift, onExit }: { postId: string
             <PostSkeleton />
           ) : (
             <ScrollView style={styles.page} contentContainerStyle={[styles.body, styles.gutter]} keyboardShouldPersistTaps="handled" keyboardDismissMode="interactive" scrollEnabled={!holding}>
-              <View style={[styles.reads, { flexDirection: dir.row, alignSelf: edge }]}>
-                <Icon name="eye" size={14} color={colors.textSecondary} />
-                {/* Short ("3.4K reads"), and whole for a screen reader. */}
-                <Text
-                  style={[styles.readsText, { color: colors.textSecondary }]}
-                  numberOfLines={1}
-                  accessibilityLabel={t(post.viewCount === 1 ? 'library.readOne' : 'library.reads', { count: formatNumber(post.viewCount, locale) })}
-                >
-                  {t(post.viewCount === 1 ? 'library.readOne' : 'library.reads', { count: formatCompact(post.viewCount, locale) })}
-                </Text>
-              </View>
+              {/* Nobody is told that nobody has read them yet. */}
+              {post.viewCount > 0 ? (
+                <View style={[styles.reads, { flexDirection: dir.row, alignSelf: edge }]}>
+                  <Icon name="eye" size={14} color={colors.textSecondary} />
+                  {/* Short ("3.4K reads"), and whole for a screen reader. */}
+                  <Text
+                    style={[styles.readsText, { color: colors.textSecondary }]}
+                    numberOfLines={1}
+                    accessibilityLabel={t(post.viewCount === 1 ? 'library.readOne' : 'library.reads', { count: formatNumber(post.viewCount, locale) })}
+                  >
+                    {t(post.viewCount === 1 ? 'library.readOne' : 'library.reads', { count: formatCompact(post.viewCount, locale) })}
+                  </Text>
+                </View>
+              ) : null}
               {/* A gotin has no title; its pictures come first on its own page, words under them. */}
-              {post.title && !sided ? (
-                <Text style={[styles.title, dir.free, decor ? faceFamily(fontOf(decor.paper), post.title) : null, { color: colors.textPrimary }]}>{post.title}</Text>
+              {post.title && !sided && titled ? (
+                <Text style={[styles.title, dir.free, decor || sheet ? faceFamily(fontOf((decor ?? sheet)!.paper), post.title) : null, { color: colors.textPrimary }]}>{post.title}</Text>
               ) : null}
               {/* Who wrote it and when, as the wall says it: a tap opens their profile. */}
               {post.author?.unavailable ? (
@@ -280,7 +286,7 @@ export function LibraryPostScreen({ postId, openGift, onExit }: { postId: string
               ) : post.author ? (
                 <View style={[styles.byline, styles.bylineFace, { flexDirection: dir.row, alignSelf: edge }]}>
                   <ReachGroup gap={BYLINE_GAP}>
-                    <DayFace userId={post.author.id} name={shownName(post.author)} sign={post.author.day} size={BYLINE_FACE} room={BYLINE_RAYS} onPress={openAuthor}>
+                    <DayFace userId={post.author.id} name={shownName(post.author)} sign={post.author.day} size={BYLINE_FACE} onPress={openAuthor}>
                       <Avatar name={shownName(post.author)} size={BYLINE_FACE} photoUrl={post.author.avatarUrl} />
                     </DayFace>
                     <Pressable
@@ -308,9 +314,9 @@ export function LibraryPostScreen({ postId, openGift, onExit }: { postId: string
                 <PostPictures images={postImages(post)} by={owner} />
               )}
               {post.audioUrl ? <AudioPlayer url={post.audioUrl} /> : null}
-              {/* Written on paper: whole on its sheet, or over pictures on a strip of its colour (feed/PostPaper.tsx). */}
-              {decor && postImages(post).length === 0 ? (
-                <PostOnPaper body={post.body} decor={decor} testID="post-paper" />
+              {/* Whole on its sheet, or over pictures on a strip of its paper's colour (feed/PostPaper.tsx). */}
+              {sheet ? (
+                <PostOnPaper title={titled ? null : post.title} body={post.body} decor={sheet} testID="post-paper" />
               ) : sided ? null : decor && post.body ? (
                 <PostStrip decor={decor} testID="post-strip">
                   <StripWords decor={decor} text={post.body} />
@@ -450,8 +456,7 @@ const BODY_LINE = 24;
 
 /** The face in the byline: as big as the wall's. */
 const BYLINE_FACE = 28;
-/** How far the rays of its day reach past it, and the room to the name, which keeps clear of them. */
-const BYLINE_RAYS = 6;
+/** The room to the name, which keeps clear of the ring round a face with a day. */
 const BYLINE_GAP = spacing.ms;
 
 /** "Report this post" is drawn one line of the small words tall, about this. */

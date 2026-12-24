@@ -15,7 +15,7 @@ children.
 | Data | Why | Kept |
 |---|---|---|
 | First name or nickname, birth month and year, preset avatar | to greet the child, apply the age rules, show the profile to the family | while the profile exists |
-| Lessons, answers, the day’s words met, XP, streaks, badges, garden | the learning itself and the parent’s week view | while the profile exists |
+| Lessons, answers, the daily words met up to December 2026, XP, streaks, badges, garden | the learning itself and the parent’s week view | while the profile exists |
 | Minutes in the app per day | the parent’s daily limit and bedtime | while the profile exists |
 | Time zone and app language, as the child’s phone sets them | to end the child’s day, bedtime and daily limit on their own clock; to show the app in their language | while the profile exists |
 | Devices signed in (random id, last use) | keep the child signed in; let the parent sign a device out | 180 days after last use |

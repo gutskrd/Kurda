@@ -82,6 +82,7 @@ import {
   lockPurse,
 } from '../earn/gewher.js';
 import { grantBagGiftWithin } from '../gifts/bag.js';
+import { availableSql } from '../moderation/availability.js';
 import { areFriendsSql } from '../users/age.js';
 import { assertParentalAllowed } from '../parental/supervision.js';
 import { dayDiff, localDate } from '../streaks/streak-logic.js';
@@ -233,6 +234,8 @@ interface Loaded {
   now: number;
   /** the learner's own day (YYYY-MM-DD) */
   day: string;
+  /** the time zone that day is counted in */
+  zone: string;
   /** the request that fetched the well last */
   fetchId: string | null;
   /** things a new day brought ready to pick */
@@ -266,7 +269,7 @@ async function load(db: Executor, userId: string, now: Date, learned = false): P
   const zone = row.timezone ?? 'UTC';
   const day = localDate(now, zone);
   const woke = row.tended_on !== null && day <= row.tended_on;
-  const base = { now: now.getTime(), day, fetchId: row.fetch_id, gathered: [], woke, counted: false, days: null };
+  const base = { now: now.getTime(), day, zone, fetchId: row.fetch_id, gathered: [], woke, counted: false, days: null };
   if (!learned) {
     const fetchedOn = row.fetched_at ? localDate(row.fetched_at, zone) : null;
     const away = fetchedOn !== null && dayDiff(fetchedOn, day) >= GARDEN_RAIN_AFTER_DAYS && (row.rain_on === null || row.rain_on < fetchedOn);
@@ -356,7 +359,7 @@ async function setDown(
 }
 
 /**
- * Sets down the keepsakes the learner has come to and does not hold: a week's and a month's streak at their longest,
+ * Sets down the keepsakes the learner has come to and does not hold: seven and thirty days learned, with breaks or without,
  * a hundred drops poured, a league promotion, the whole lesson road finished, a lesson during Newroz (`newroz`, which
  * only a finished lesson tells), and what they built with a circle. Asked whenever the garden is opened or watered, so
  * a keepsake earned elsewhere arrives the next time the learner is here. The road is only asked about while its trophy
@@ -368,8 +371,8 @@ async function bringKeepsakes(
   s: GardenState,
   newroz = false,
 ): Promise<{ state: GardenState; arrived: string[]; kinds: KeepsakeKey[] }> {
-  const facts = await db.query<{ longest: number | null; promoted: boolean; built: string[] }>(
-    `SELECT (SELECT longest_streak FROM user_streaks WHERE user_id = $1) AS longest,
+  const facts = await db.query<{ days: number | null; promoted: boolean; built: string[] }>(
+    `SELECT (SELECT days_learned FROM user_streaks WHERE user_id = $1) AS days,
             EXISTS (SELECT 1 FROM league_weeks WHERE user_id = $1 AND outcome = 'promoted') AS promoted,
             ${builtKindsSql('$1')} AS built`,
     [userId],
@@ -377,7 +380,7 @@ async function bringKeepsakes(
   const held = await db.query<{ kind: string }>(`SELECT kind FROM garden_things WHERE user_id = $1 AND source = 'keepsake'`, [userId]);
   const holds = new Set(held.rows.map((r) => r.kind).filter(isGardenKey));
   const due = keepsakesDue(holds, {
-    streak: facts.rows[0]?.longest ?? 0,
+    days: facts.rows[0]?.days ?? 0,
     poured: s.poured,
     promoted: facts.rows[0]?.promoted ?? false,
     road: !holds.has('appleCup') && (await roadDone(db, userId)),
@@ -434,7 +437,8 @@ async function visitNotes(db: Executor, userId: string, seen: Date | null): Prom
   const rows = await db.query<{ id: string; username: string; name: string; reaction: string | null; watered: boolean; at: Date }>(
     `SELECT u.id, u.username::text AS username, COALESCE(u.display_name, u.username::text) AS name, gv.reaction, gv.watered, gv.at
        FROM garden_visits gv JOIN users u ON u.id = gv.visitor_id
-      WHERE gv.owner_id = $1 AND gv.at > $2 AND u.deleted_at IS NULL AND ${areFriendsSql('gv.visitor_id', '$1')}
+      WHERE gv.owner_id = $1 AND gv.at > $2 AND (gv.seen_at IS NULL OR gv.at > gv.seen_at)
+        AND u.deleted_at IS NULL AND ${availableSql('u')} AND ${areFriendsSql('gv.visitor_id', '$1')}
       ORDER BY gv.at DESC LIMIT ${VISIT_NOTES_MOST}`,
     [userId, seen ?? new Date(0)],
   );
@@ -521,7 +525,7 @@ export class GardenService {
     const held = (c: string): number => purse.rows.find((r) => r.currency === c)?.balance ?? 0;
     const well = wellOf(s);
     const readyIn = wellReadyIn(s, at.now);
-    const cropsPay = (await gewherPaidToday(db, userId, 'crop')) < TREE_GEM_CROPS_A_DAY;
+    const cropsPay = (await gewherPaidToday(db, userId, 'crop', at.zone)) < TREE_GEM_CROPS_A_DAY;
     return {
       level: s.level,
       water: s.water,
@@ -652,7 +656,7 @@ export class GardenService {
           source: 'crop',
           refId: id,
           idempotencyKey: `garden-crop:${id}:${round}`,
-          perDay: TREE_GEM_CROPS_A_DAY,
+          perDay: { most: TREE_GEM_CROPS_A_DAY, zone: at.zone },
         });
         gewher += crop.granted;
         cropLater = crop.cappedBy === 'daily_count';
@@ -855,9 +859,10 @@ export class GardenService {
     });
   }
 
-  /** Marks friends' visits read, and lets go of visits a month old, which nobody will read again. */
-  async seenVisits(userId: string): Promise<void> {
-    await this.pool.query(`UPDATE gardens SET seen_visits_at = now() WHERE user_id = $1`, [userId]);
+  /** Marks friends' visits read, those of `from` alone when given, and lets go of visits a month old, which nobody will read again. */
+  async seenVisits(userId: string, from?: string): Promise<void> {
+    if (from) await this.pool.query(`UPDATE garden_visits SET seen_at = now() WHERE owner_id = $1 AND visitor_id = $2`, [userId, from]);
+    else await this.pool.query(`UPDATE gardens SET seen_visits_at = now() WHERE user_id = $1`, [userId]);
     await this.pool.query(`DELETE FROM garden_visits WHERE owner_id = $1 AND at < now() - interval '30 days'`, [userId]);
   }
 

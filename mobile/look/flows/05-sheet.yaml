@@ -3,6 +3,7 @@ appId: app.hevalo.mobile
 ---
 - openLink: hevalo://learn
 - tapOn: { text: Open, optional: true }
+- extendedWaitUntil: { visible: Learn, timeout: 60000 }
 - tapOn: Learn
 - tapOn: { id: learn-bar-goal }
 - waitForAnimationToEnd

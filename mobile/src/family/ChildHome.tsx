@@ -5,7 +5,6 @@ import { Text } from '../theme/Text';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { MIN_TOUCH_TARGET } from '../a11y/a11y';
 import { useAuth } from '../auth/AuthContext';
-import { DayWordCard } from '../dayword/DayWordCard';
 import { useI18n } from '../i18n/I18nContext';
 import { formatCompact, formatNumber } from '../i18n/format';
 import type { TranslationKey } from '../i18n/translations';
@@ -139,7 +138,6 @@ export function ChildHome(): React.JSX.Element {
 
         <ClayButton label={t('child.start')} tone="primary" size="large" onPress={() => navigation.navigate('NextLesson')} testID="child-start" />
 
-        <DayWordCard />
 
         <Text style={[styles.section, dir.text, { color: colors.textSecondary }]} accessibilityRole="header">
           {t('child.section.learn')}

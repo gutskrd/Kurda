@@ -66,9 +66,12 @@ describe('the letter desk in the typewriter’s face', () => {
     await keys(input, 'S', 'Si');
     expect(heard).toEqual([]);
     expect(felt).toEqual([]);
+    fireEvent.click(screen.getByRole('tab', { name: 'Paper' }));
     fireEvent.click(screen.getByRole('radio', { name: 'Typewriter' }));
-    act(() => input.focus());
-    await keys(input, 'Sil');
+    fireEvent.click(screen.getByRole('tab', { name: 'Write' }));
+    const back = screen.getByTestId('c-input') as HTMLTextAreaElement;
+    act(() => back.focus());
+    await keys(back, 'Sil');
     expect(heard).toEqual(['strike']);
   });
 

@@ -35,8 +35,8 @@ import { ReportSheet } from '../reports/ReportSheet';
 import { pressedDim } from '../theme/motion';
 import { HeldNote } from '../pictures/PictureReview';
 import { usePageWidth } from '../theme/pageWidth';
-import { DEFAULT_WRITING_FONT, type LetterDecor } from '@kurda/shared';
-import { PostOnPaper, PostStrip, decorated, useStripType } from './PostPaper';
+import { DEFAULT_WRITING_FONT, drawnOn, paperOfPost, type LetterDecor } from '@kurda/shared';
+import { PostOnPaper, PostStrip, decorated, sheetFor, useStripType } from './PostPaper';
 import { fontOf } from '../writing/faces';
 import { withStickers } from '../letters/stickerKit';
 import { showSnack } from '../theme/snack';
@@ -49,8 +49,6 @@ import { RepostSheet } from './RepostSheet';
 
 /** The author's avatar: big enough to recognise, small enough for one line. */
 const AUTHOR = 32;
-/** How far the rays of an author's day reach past their picture: into the gap before the name. */
-const RAYS = 6;
 /**
  * Two taps closer than this are a double tap. It is also how long a single tap waits before opening the post, so
  * it is as short as a comfortable double tap; the press shows feedback at once, so the wait is never silent.
@@ -366,15 +364,15 @@ export const FeedCard = memo(function FeedCard({
   // Each picture with the stickers stuck on it.
   const pictures = withStickers(feedImages(item), item.decor);
   const when = noticeTime(item.at, t, locale);
-  // A picture's words are its caption, under it; a written post's words are the post.
-  const decor = decorated(item.decor) ? item.decor : null;
-  // Words on paper need a sheet only without pictures; a drawing alone is a post with nothing else to show.
-  const onSheet = decor !== null && pictures.length === 0;
+  // A picture's words are its caption, under it; a written post's words are the post, on their sheet, as is a drawing alone.
+  const pictured = pictures.length > 0;
+  const strip = pictured && decorated(item.decor) ? item.decor : null;
+  const drawn = !pictured && drawnOn(item.decor);
   const sided = useMemo(() => {
     const sides = sidesOf(item);
-    return sides ? { sides, post: { id: item.id, title: item.title, text: item.excerpt, font: fontOf(item.decor?.paper), images: withStickers(feedImages(item), item.decor) } } : null;
+    return sides ? { sides, post: { id: item.id, title: item.title, text: item.excerpt, paper: paperOfPost(item), images: withStickers(feedImages(item), item.decor) } } : null;
   }, [item]);
-  const words = !sided && (item.title || item.excerpt || onSheet);
+  const words = !sided && (item.title || item.excerpt || drawn);
   // Somebody just blocked leaves the wall at once, before the server has the block (social/blocks.ts).
   if (blocked.has(item.author.id)) return null;
 
@@ -389,7 +387,7 @@ export const FeedCard = memo(function FeedCard({
           {gone ? (
             <Avatar name="" size={AUTHOR} photoUrl={null} />
           ) : (
-            <DayFace userId={item.author.id} name={who} sign={item.author.day} size={AUTHOR} room={RAYS} onPress={openAuthor}>
+            <DayFace userId={item.author.id} name={who} sign={item.author.day} size={AUTHOR} onPress={openAuthor}>
               <Avatar name={who} size={AUTHOR} photoUrl={item.author.avatarUrl} />
             </DayFace>
           )}
@@ -440,8 +438,10 @@ export const FeedCard = memo(function FeedCard({
             // Feedback is immediate, as for a held row; the tap itself waits briefly to see whether a second follows.
             style={({ pressed }) => [styles.words, pressed && !standalone && { backgroundColor: colors.controlTrack }]}
           >
-            {decor ? (
-              <WrittenWords decor={decor} title={item.title} excerpt={item.excerpt} onSheet={onSheet} standalone={standalone} />
+            {!pictured ? (
+              <WordsSheet item={item} />
+            ) : strip ? (
+              <WrittenWords decor={strip} title={item.title} excerpt={item.excerpt} standalone={standalone} />
             ) : (
               <>
                 {item.title ? (
@@ -513,41 +513,42 @@ function MoreButton({ label, onPress }: { label: string; onPress: () => void }):
   );
 }
 
-/**
- * A post written on paper (PostPaper.tsx): the title in its face over the sheet, or, over pictures, title and words on
- * a strip of the paper's colour.
- */
+/** A written post on its sheet (PostPaper.tsx). A title joins the words there, or stands over a sheet that something is drawn on. */
+function WordsSheet({ item }: { item: FeedItem }): React.JSX.Element {
+  const { colors } = useTheme();
+  const dir = useDirection();
+  const sheet = useMemo(() => sheetFor(item, item.title, item.excerpt), [item]);
+  const over = item.title && drawnOn(item.decor) ? item.title : null;
+  const titleType = useStripType(sheet, over ?? '', TITLE_SIZE, TITLE_LINE);
+  return (
+    <>
+      {over ? (
+        <Text style={[styles.title, fontOf(sheet.paper) !== DEFAULT_WRITING_FONT && styles.written, dir.free, { ...titleType, color: colors.textPrimary }]} numberOfLines={3}>
+          {over}
+        </Text>
+      ) : null}
+      <PostOnPaper title={over ? null : item.title} body={item.excerpt ?? ''} decor={sheet} card testID="post-paper" />
+    </>
+  );
+}
+
+/** Title and words over pictures, on a strip of the paper their writer chose. */
 function WrittenWords({
   decor,
   title,
   excerpt,
-  onSheet,
   standalone,
 }: {
   decor: LetterDecor;
   title: string | null;
   excerpt: string | null;
-  onSheet: boolean;
   standalone: boolean;
 }): React.JSX.Element {
-  const { colors } = useTheme();
   const dir = useDirection();
   const titleType = useStripType(decor, title ?? '', TITLE_SIZE, TITLE_LINE);
   const wordsType = useStripType(decor, excerpt ?? '', typography.sizes.text, 24);
   // A writing face has no bold of its own, so its title is set at the face's weight.
   const written = fontOf(decor.paper) !== DEFAULT_WRITING_FONT && styles.written;
-  if (onSheet) {
-    return (
-      <>
-        {title ? (
-          <Text style={[styles.title, written, dir.free, { ...titleType, color: colors.textPrimary }]} numberOfLines={standalone ? undefined : 3}>
-            {title}
-          </Text>
-        ) : null}
-        <PostOnPaper body={excerpt ?? ''} decor={decor} card testID="post-paper" />
-      </>
-    );
-  }
   return (
     <PostStrip decor={decor} testID="post-strip">
       {title ? (

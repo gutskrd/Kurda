@@ -28,8 +28,9 @@ import { useTheme } from '../theme/ThemeProvider';
 import { layout, spacing } from '../theme/tokens';
 import { FeedFilterSheet, filterLabel, isDefaultFilter, normalise, plainFilter, sortLabel, type FeedFilterValue } from './FeedFilter';
 import { NewPostsPill } from './NewPostsPill';
-import { PAGE_INK, inkOnPage } from './WordsArt';
+import { PAGE_INK, inkOver } from './PaperPage';
 import { HOME_HEADER, HomeHeader } from './page/HomeHeader';
+import { leadOf, leads } from './page/lead';
 import { LearnPageView } from './page/LearnPageView';
 import { PageComments } from './page/PageComments';
 import { PostPage, type PageRoom } from './page/PostPage';
@@ -39,9 +40,9 @@ import { groundOf, useHomePages, type HomePageItem, type HomeQuery } from './pag
 import { asSection, feedImages, type FeedItem } from './types';
 
 /**
- * Home, one page to a screen: today first (friends' faces, the day's word, the one thing to do next), then what people
- * shared, swiped through one at a time with a page from Hevalo now and then, to an honest end. The header over the pages
- * starts a post, chooses whose posts and which, and opens search.
+ * Home, one page to a screen: today first (friends' days, the one thing to do next, and the first post under them where
+ * there is room), then what people shared, swiped through one at a time with a page from Hevalo now and then, to an
+ * honest end. The header over the pages starts a post, chooses whose posts and which, and opens search.
  *
  * `section` and `kind` open Home on one half or kind (a link, or the menu's Writing and Pictures); the screen applies
  * them once and calls `onFilterShown`.
@@ -52,9 +53,11 @@ const PICTURES_AHEAD = 3;
 /** Scrolled this far the header goes, or comes back. */
 const TURN = 24;
 
-type Page = { type: 'today'; key: 'today' } | { type: 'state'; key: 'state' } | HomePageItem;
+type Below = { type: 'state'; key: 'state'; loading: boolean } | HomePageItem;
+type Page = { type: 'today'; key: 'today' } | Below;
 const TODAY: Page = { type: 'today', key: 'today' };
-const STATE: Page = { type: 'state', key: 'state' };
+/** Room over the words of what stands under today, whose header is above it. */
+const UNDER_TOP = spacing.ml;
 const NONE: ReadonlySet<string> = new Set();
 
 export function CivakScreen({
@@ -98,20 +101,35 @@ export function CivakScreen({
   );
   const listRef = useRef<FlatList<Page>>(null);
   const tall = useRef(0);
+  const [index, setIndex] = useState(0);
+  const at = useRef({ index: 0, from: 0, back: false });
   // The page Home opens on, when one is asked for before the screen has been measured.
   const [start, setStart] = useState(0);
   const toPage = useCallback((to: number, animated: boolean) => {
-    if (tall.current > 0) listRef.current?.scrollToOffset({ offset: to * tall.current, animated });
-    else setStart(to);
+    if (tall.current > 0) {
+      listRef.current?.scrollToOffset({ offset: to * tall.current, animated });
+      return;
+    }
+    at.current.index = to;
+    setIndex(to);
+    setStart(to);
   }, []);
+  // Asked to stand on the first post, which is only known once the posts are.
+  const land = useRef<{ animated: boolean } | null>(null);
   // What somebody just shared stands in front, and Home is on it when the composer closes.
   const home = useHomePages(
     query,
     wallClosed,
-    useCallback(() => toPage(1, false), [toPage]),
+    useCallback(() => {
+      land.current = { animated: false };
+    }, []),
   );
   const { pages: read, standing, replace, loadMore } = home;
-  const pages = useMemo<Page[]>(() => [TODAY, ...(read && read.length > 0 && !(read.length === 1 && read[0]!.type === 'rest' && scope === 'friends') ? read : [STATE])], [read, scope]);
+  const loading = !wallClosed && read === null && !home.error;
+  const below = useMemo<Below[]>(
+    () => (read && read.length > 0 && !(read.length === 1 && read[0]!.type === 'rest' && scope === 'friends') ? read : [{ type: 'state', key: 'state', loading }]),
+    [read, scope, loading],
+  );
 
   // The room a page has, exactly as the phone measured it, so every page is one swipe and none drifts.
   const [size, setSize] = useState<{ width: number; height: number } | null>(null);
@@ -126,15 +144,42 @@ export function CivakScreen({
 
   // Tapping Home while on Home goes back to today's page.
   useScrollToTop(listRef);
-  const [index, setIndex] = useState(0);
   const [headed, setHeaded] = useState(true);
-  const at = useRef({ index: 0, from: 0, back: false });
+
+  // The room under today's own part, for the first post. Settled only while today is on screen, so the pages never move
+  // under somebody further on, and only once the day is read, since a first lesson takes that room.
+  const [top, setTop] = useState<number | null>(null);
+  const dayKnown = !day || day.row !== null || day.today.failed || !day.onHome;
+  const settled = top !== null && dayKnown;
+  const [left, setLeft] = useState(0);
+  useEffect(() => {
+    if (index === 0) setLeft(size && settled ? Math.max(0, size.height - room.top - top) : 0);
+  }, [index, size, top, settled, room.top]);
+  const free = left - room.bottom;
+  const lead = leadOf(below, free);
+  const first = lead >= 0 ? below[lead]! : null;
+  const pages = useMemo<Page[]>(() => [TODAY, ...below.filter((page) => page !== first)], [below, first]);
+  const underRoom = useMemo<PageRoom>(() => ({ top: UNDER_TOP, bottom: room.bottom, open: true }), [room.bottom]);
+
+  useEffect(() => {
+    if (!land.current || loading) return;
+    toPage(lead === 0 ? 0 : 1, land.current.animated);
+    land.current = null;
+  }, [below, loading, lead, toPage]);
+  /** Goes to the first post: at once to where it will most likely be, and there once it is known. */
+  const toFirst = useCallback(
+    (animated: boolean) => {
+      land.current = { animated };
+      toPage(leads(free) ? 0 : 1, animated);
+    },
+    [toPage, free],
+  );
   const choose = useCallback(
     (next: FeedFilterValue) => {
       setChosen(normalise(next));
-      toPage(1, false);
+      toFirst(false);
     },
-    [toPage],
+    [toFirst],
   );
   const openOn = useEffectEvent((asked: string) => {
     choose({ ...plainFilter(plainSort), section: asSection(asked), kind: kind ?? null });
@@ -153,15 +198,13 @@ export function CivakScreen({
     }, [refreshBadges]),
   );
 
-  // A finished day's row folds at the first swipe; the header goes on the way on and comes back on the way back.
-  const dayScrolled = day?.scrolled;
+  // The header goes on the way on and comes back on the way back.
   const height = size?.height ?? 0;
   const onScroll = useCallback(
     (e: NativeSyntheticEvent<NativeScrollEvent>) => {
       if (height <= 0) return;
       const y = e.nativeEvent.contentOffset.y;
       const now = at.current;
-      if (y > 0) dayScrolled?.();
       // The farthest point of the way being gone, which a turn is measured from.
       if (now.back ? y < now.from : y > now.from) now.from = y;
       const turned = now.back ? y - now.from > TURN : now.from - y > TURN;
@@ -176,19 +219,20 @@ export function CivakScreen({
         setIndex(page);
       }
     },
-    [height, dayScrolled],
+    [height],
   );
   const tabScroll = useTabBarScroll(onScroll);
 
   // What the page shown means for the rest: its post is noted as seen, and the next pictures are on their way.
   useEffect(() => {
-    if (focused) standing(index - 1);
+    const shown = index === 0 ? first : pages[index];
+    if (focused) standing(shown && shown.type !== 'state' && shown.type !== 'today' ? (read?.indexOf(shown) ?? -1) : -1);
     fetchAhead(
       pages
         .slice(index + 1, index + 1 + PICTURES_AHEAD)
         .flatMap((page) => (page.type === 'post' ? feedImages(page.post).slice(0, 1).map((picture) => picture.url) : [])),
     );
-  }, [index, pages, standing, focused]);
+  }, [index, pages, first, read, standing, focused]);
 
   // A pull asks the friends row again too: who is online moves faster than the posts.
   const [pulls, setPulls] = useState(0);
@@ -215,21 +259,18 @@ export function CivakScreen({
   const offerLesson = !isGuest && user?.knownAdult === true && view !== null && !learnedToday(view);
   const toLesson = useCallback(() => navigation.navigate('NextLesson'), [navigation]);
 
-  const renderPage = ({ item: page, index: i }: { item: Page; index: number }): React.JSX.Element | null => {
-    if (!size) return null;
-    const box = { ...size, room };
+  /** One of the pages under today, in the box it is given: a screen of its own, or what today leaves. */
+  const draw = (page: Below, box: { width: number; height: number; room: PageRoom }, near: boolean): React.JSX.Element => {
     switch (page.type) {
-      case 'today':
-        return <TodayPage day={day} {...box} refreshKey={pulls} onPosts={() => toPage(1, !reduce)} />;
       case 'post':
-        return <PostPage item={page.post} {...box} near={Math.abs(i - index) <= 1} turned={turned.has(page.key)} onTurned={onTurned} onHold={setHolding} onChanged={replace} onComments={setTalk} />;
+        return <PostPage item={page.post} {...box} near={near} turned={turned.has(page.key)} onTurned={onTurned} onHold={setHolding} onChanged={replace} onComments={setTalk} />;
       case 'learn':
         return <LearnPageView learn={page.learn} {...box} />;
       case 'rest':
         return <RestPage why={page.why} {...box} onLesson={offerLesson ? toLesson : null} />;
       case 'state':
         return (
-          <View style={[styles.state, size, { paddingTop: room.top, paddingBottom: room.bottom, backgroundColor: colors.background }]}>
+          <View style={[styles.state, { width: box.width, height: box.height, paddingTop: box.room.top, paddingBottom: box.room.bottom }]}>
             {wallClosed ? (
               <ParentalWallBody part="posts" />
             ) : read === null ? (
@@ -257,10 +298,19 @@ export function CivakScreen({
         );
     }
   };
+  const renderPage = ({ item: page, index: i }: { item: Page; index: number }): React.JSX.Element | null => {
+    if (!size) return null;
+    if (page.type !== 'today') return draw(page, { ...size, room }, Math.abs(i - index) <= 1);
+    return (
+      <TodayPage day={day} {...size} room={room} refreshKey={pulls} onPosts={settled ? () => toPage(1, !reduce) : null} onTop={setTop} left={left}>
+        {first ? draw(first, { width: size.width, height: left, room: underRoom }, index <= 1) : null}
+      </TodayPage>
+    );
+  };
 
   const front = pages[Math.min(index, pages.length - 1)]!;
   const ground = groundOf(front, turned.has(front.key));
-  const ink = ground === null ? colors.textPrimary : ground === 'pictures' ? PAGE_INK.light : inkOnPage(ground);
+  const ink = ground === null ? colors.textPrimary : ground === 'pictures' ? PAGE_INK.light : inkOver(ground);
   const light = ground === null ? scheme === 'dark' : ink === PAGE_INK.light;
 
   return (
@@ -301,7 +351,7 @@ export function CivakScreen({
                 onChange: (next) => {
                   if (next === 'friends' && !mayDo('friends')) return;
                   if (next !== scope) setScope(next);
-                  toPage(1, next === scope && !reduce);
+                  toFirst(next === scope && !reduce);
                 },
               }
         }
@@ -323,7 +373,7 @@ export function CivakScreen({
           count={home.waiting ? 1 : 0}
           onPress={() => {
             home.showWaiting();
-            toPage(1, !reduce);
+            toFirst(!reduce);
           }}
         />
       </View>

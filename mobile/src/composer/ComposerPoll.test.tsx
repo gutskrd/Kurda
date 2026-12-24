@@ -12,7 +12,7 @@ vi.mock('expo-image-picker', () => ({}));
 vi.mock('expo-camera', () => ({ CameraView: () => null, useCameraPermissions: () => [{ granted: true, status: 'granted', canAskAgain: true }, async () => undefined] }));
 vi.mock('expo-file-system/legacy', () => ({ documentDirectory: null }));
 import { act, cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react';
-import { postDraftStorageKey } from '@kurda/shared';
+import { DEFAULT_PAPER, postDraftStorageKey } from '@kurda/shared';
 import { renderWithProviders } from '../reports/testing/harness';
 import { patchReactNativeWeb } from '../reports/testing/rnWebPatches';
 import { fakeClient, ok, testAuth } from '../reports/testing/auth';
@@ -159,7 +159,7 @@ describe('writing a poll', () => {
       type: 'gotin',
       body: 'Kîjan çêtir e?',
       poll: { choices: ['Çay', 'Qehwe'], days: 3 },
-      decor: null,
+      decor: { paper: { ...DEFAULT_PAPER, text: 104 }, strokes: [], notes: [] },
     });
   });
 

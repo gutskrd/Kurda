@@ -1,4 +1,4 @@
-/** A part of speech in the reader's language, wherever a word shows one (dictionary, search, stories, word of the day). */
+/** A part of speech in the reader's language, wherever a word shows one (dictionary, search, stories). */
 import { partOfSpeech, unknownPartOfSpeech, type PartOfSpeech } from '@kurda/shared';
 import type { TranslationKey } from '../i18n/translations';
 

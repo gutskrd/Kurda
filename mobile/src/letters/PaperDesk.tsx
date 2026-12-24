@@ -12,13 +12,14 @@ import {
   NOTE_SIZES,
   PAINTS,
   PAPER_H,
+  PAPER_PRINT,
   PAPER_RULE,
   PAPER_STYLES,
-  PAPER_TEXT,
   PAPER_TONES,
   PAPER_W,
   STICKERS_MAX,
   letterProblem,
+  paperLay,
   type DrawTool,
   type LetterDecor,
   type LetterPaper,
@@ -49,8 +50,6 @@ import {
   PEN_SIZES,
   RUB_REACH,
   Rub,
-  WRITING_FOOT,
-  WRITING_TOP,
   addStroke,
   canDrawMore,
   clearDrawing,
@@ -68,6 +67,7 @@ import {
   type PenSize,
 } from './paperKit';
 import {
+  HIDDEN,
   LiveLines,
   NoteMark,
   PAINT_NAME,
@@ -85,7 +85,7 @@ import {
   writingFrame,
   writingType,
 } from './PaperSheet';
-import { Choice, EraserSample, Glyph, InkSample, MiniSheet, PaintDot, SizeDot, SwatchRow, ToolAction, ToolBar, ToolSample, type PaperTool } from './PaperTools';
+import { Choice, EraserSample, Glyph, InkSample, MiniSheet, PaintDot, ReadyPapers, SizeDot, SwatchRow, ToneDot, ToolAction, ToolBar, ToolSample, type PaperTool } from './PaperTools';
 import { CaretMirror } from '../writing/CaretMirror';
 import { Carriage, useCarriage } from '../writing/Carriage';
 import { FirstLine, useTypeOut } from '../writing/FirstLine';
@@ -102,10 +102,11 @@ import { keptStickers, middleInSight, nextStickerKey, placeSticker, type Stuck }
 
 /**
  * The desk a sheet of paper is written on, for a letter (LetterComposer.tsx) and a post (composer/ComposeScreen.tsx)
- * alike. Five tools sit above the sheet, where a drawing hand does not cover them: Write (type on the rules in one of
- * four faces, a typewriter's carriage riding the line being written), Draw (pen, brush, marker, pencil or crayon and an
- * eraser, with undo, redo and an undoable clear), Text (notes placed by a tap, dragged, and restyled), Stickers (slapped
- * on from a tray, then dragged, sized and turned; StickerBoard.tsx), and Paper (lines, colour and ink). An empty page
+ * alike. Five tools sit above the sheet, where a drawing hand does not cover them: Write (type on the rules, a
+ * typewriter's carriage riding the line being written, with ready-made papers to change to in a tap), Paper (its colour,
+ * lines, face and ink, one by one), Stickers (slapped on from a tray, then dragged, sized and turned; StickerBoard.tsx),
+ * Draw (pen, brush, marker, pencil or crayon and an eraser, with undo, redo and an undoable clear) and Text (notes placed
+ * by a tap, dragged, and restyled). An empty page
  * offers a first line in the writer's Kurdish (writing/FirstLine.tsx).
  *
  * What is written is the host's to keep (words, paper, drawing, notes and stickers come in and go out as props), so each host
@@ -286,12 +287,13 @@ export function PaperDesk({
   const caretLine = carriage.caret?.line ?? null;
 
   const scale = width / PAPER_W;
-  const step = PAPER_RULE * scale;
+  const lay = useMemo(() => paperLay(paper), [paper]);
+  const step = lay.rule * scale;
   const notes = useMemo(() => placed.map((p) => p.note), [placed]);
   const decor = useMemo(() => decorOf(paper, drawing, placed, stuck), [paper, drawing, placed, stuck]);
   const kept = decor.notes;
-  const writing = scale > 0 ? written / scale - WRITING_FOOT : 0;
-  const length = pagesFor(writing, drawing.strokes, notes, decor.stickers) * PAPER_H;
+  const writing = scale > 0 ? written / scale - lay.foot : 0;
+  const length = pagesFor(writing + lay.foot, drawing.strokes, notes, decor.stickers) * PAPER_H;
   const room = useMemo(() => canDrawMore(decor), [decor]);
   const drawingOn = tool === 'draw' && canDraw;
 
@@ -535,6 +537,8 @@ export function PaperDesk({
     </SwatchRow>
   );
 
+  // Samples are shown in the script the writing is in, or will be: the course's, until the first word says.
+  const arabic = body.trim() ? hasArabic(body) : dialect === 'ckb';
   let panel: React.JSX.Element | null = null;
   if (tool === 'draw' && !canDraw) {
     panel = (
@@ -617,12 +621,10 @@ export function PaperDesk({
       </View>
     );
   } else if (tool === 'write') {
-    // Each face shown in the script the writing is in, or will be: the course's, until the first word says.
-    const arabic = body.trim() ? hasArabic(body) : dialect === 'ckb';
     panel = (
       <View style={[styles.writeRow, { flexDirection: dir.row }]}>
         <View style={styles.writeFaces}>
-          <FontChips value={font} onChange={(next) => changePaper(withFont(paper, next))} arabic={arabic} colors={sheet} testID={id('fonts')} />
+          <ReadyPapers paper={paper} onPaper={changePaper} arabic={arabic} testID={id('ready')} />
         </View>
         <LampSwitch on={lightsOut} onChange={setLightsOut} testID={id('lights')} />
       </View>
@@ -696,6 +698,13 @@ export function PaperDesk({
   } else if (tool === 'paper') {
     panel = (
       <View style={styles.panel}>
+        <SwatchRow label={t('letters.paper.sheet')} shown testID={id('tones')}>
+          {PAPER_TONES.map((tone) => (
+            <Choice key={tone} label={t(TONE_NAME[tone])} checked={paper.tone === tone} onPress={() => changePaper({ ...paper, tone })} testID={id(`tone-${tone}`)}>
+              <ToneDot tone={tone} />
+            </Choice>
+          ))}
+        </SwatchRow>
         <SwatchRow label={t('letters.paper.lines')} shown testID={id('styles')}>
           {PAPER_STYLES.map((style) => (
             <Choice key={style} label={t(STYLE_NAME[style])} checked={paper.style === style} onPress={() => changePaper({ ...paper, style })} testID={id(`style-${style}`)}>
@@ -703,13 +712,12 @@ export function PaperDesk({
             </Choice>
           ))}
         </SwatchRow>
-        <SwatchRow label={t('letters.paper.sheet')} shown testID={id('tones')}>
-          {PAPER_TONES.map((tone) => (
-            <Choice key={tone} label={t(TONE_NAME[tone])} checked={paper.tone === tone} onPress={() => changePaper({ ...paper, tone })} testID={id(`tone-${tone}`)}>
-              <MiniSheet paper={{ ...paper, tone }} />
-            </Choice>
-          ))}
-        </SwatchRow>
+        <View>
+          <Text {...HIDDEN} style={[styles.rowName, dir.text, { color: colors.textSecondary }]}>
+            {t('writing.font')}
+          </Text>
+          <FontChips value={font} onChange={(next) => changePaper(withFont(paper, next))} arabic={arabic} colors={sheet} testID={id('fonts')} />
+        </View>
         <SwatchRow label={t('letters.paper.ink')} shown testID={id('inks')}>
           {INKS.map((ink) => (
             <Choice key={ink} label={t(inkName(ink))} checked={paper.ink === ink} onPress={() => changePaper({ ...paper, ink })} testID={id(`ink-${ink}`)}>
@@ -724,10 +732,13 @@ export function PaperDesk({
   // ── the writing and its carriage
 
   // The face's half for the script of what the field holds, or of its placeholder while it is empty.
-  const type = writingType(scale, font, body || placeholder);
+  const type = writingType(scale, paper, body || placeholder);
   const direction = writingDirection(body, rtl);
   const inset = writingInsets(paper.style);
-  const lineFrame = { top: WRITING_TOP * scale, step, start: direction.writingDirection === 'rtl' ? width - inset.right * scale : inset.left * scale };
+  const lineFrame = { top: lay.top * scale, step, start: direction.writingDirection === 'rtl' ? width - inset.right * scale : inset.left * scale };
+  // What is printed at the head reaches the sheet's corners, which then stay square.
+  const printed = Boolean(PAPER_PRINT[paper.style]?.head);
+  const firstLineTop = printed ? lineFrame.top + step + spacing.sm : Math.max(2, lineFrame.top - FIRST_LINE_ABOVE);
   const empty = body.length === 0;
   const offerFirst = tool === 'write' && empty && !typeOut.typing;
   // The carriage rides the page while it is written on, waits at the start of an empty one, and stays with its lamp
@@ -735,8 +746,8 @@ export function PaperDesk({
   const showCarriage = tool === 'write' && (focused || empty || typeOut.typing || lightsOut) && !offering;
   // The caret's line, the one above it and the carriage under it are kept above the keyboard; until the caret is
   // measured, the last written line and the two under it.
-  const caretTop = caretLine !== null ? lineFrame.top + Math.max(0, caretLine - 1) * step : Math.max(0, written - (WRITING_FOOT + PAPER_RULE * 2) * scale);
-  const caretHeight = caretLine !== null ? step * 3.4 : PAPER_RULE * 3 * scale;
+  const caretTop = caretLine !== null ? lineFrame.top + Math.max(0, caretLine - 1) * step : Math.max(0, written - (lay.foot + lay.rule * 2) * scale);
+  const caretHeight = caretLine !== null ? step * 3.4 : lay.rule * 3 * scale;
 
   return (
     <View ref={canvas} collapsable={false} style={styles.block}>
@@ -791,7 +802,7 @@ export function PaperDesk({
                 }}
                 onContentSizeChange={keepCaretInSight}
                 testID={id('input')}
-                style={[styles.writing, type, writingFrame(paper.style, scale), direction, { paddingBottom: WRITING_FOOT * scale, minHeight: PAPER_H * scale, color: sheet.ink }]}
+                style={[styles.writing, type, writingFrame(paper, scale), direction, { paddingBottom: lay.foot * scale, minHeight: PAPER_H * scale, color: sheet.ink }]}
               />
               <View ref={caret} collapsable={false} pointerEvents="none" onLayout={keepCaretInSight} style={[styles.caret, { top: caretTop, height: caretHeight }]} />
             </View>
@@ -816,10 +827,10 @@ export function PaperDesk({
               pointerEvents="none"
               allowFontScaling={false}
               onLayout={(e) => {
-                setWritten(e.nativeEvent.layout.height + WRITING_FOOT * scale);
+                setWritten(e.nativeEvent.layout.height + lay.foot * scale);
                 keepCaretInSight();
               }}
-              style={[styles.twin, type, writingFrame(paper.style, scale), direction]}
+              style={[styles.twin, type, writingFrame(paper, scale), direction]}
             >
               {body.endsWith('\n') || body.length === 0 ? `${body} ` : body}
             </Text>
@@ -831,8 +842,8 @@ export function PaperDesk({
               onPick={(line) => typeOut.type(line)}
               font={font}
               colors={sheet}
-              size={PAPER_TEXT * scale}
-              style={[styles.firstLine, { top: Math.max(2, lineFrame.top - FIRST_LINE_ABOVE), left: inset.left * scale, right: inset.right * scale }]}
+              size={FIRST_LINE_SIZE * scale}
+              style={[styles.firstLine, { top: firstLineTop, left: inset.left * scale, right: inset.right * scale }]}
               testID={id('first-line')}
             />
           ) : null}
@@ -895,7 +906,7 @@ export function PaperDesk({
             </GestureDetector>
           ) : null}
         </View>
-        <SheetTop width={width} edge={sheet.edge} />
+        {printed ? null : <SheetTop width={width} edge={sheet.edge} />}
       </View>
     </View>
   );
@@ -903,6 +914,8 @@ export function PaperDesk({
 
 /** How far above the first line "Need a first line?" sits, in points: its own height and a little air. */
 const FIRST_LINE_ABOVE = 34;
+/** The size its lines are offered at, in page units. */
+const FIRST_LINE_SIZE = 44;
 
 /** The size of the "A" each note size shows as, in points. */
 const LETTER_A: Readonly<Record<PaperNote['size'], number>> = { s: 13, m: 17, l: 23 };
@@ -974,6 +987,7 @@ const styles = StyleSheet.create({
   writeFaces: { flex: 1 },
   line: { alignItems: 'center', justifyContent: 'space-between', gap: spacing.xs },
   group: { alignItems: 'center', gap: 2 },
+  rowName: { fontSize: typography.sizes.text, fontWeight: typography.weights.semibold, marginBottom: 2 },
   fill: { flex: 1 },
   reason: { alignItems: 'center', gap: spacing.sm, minHeight: MIN_TOUCH_TARGET, paddingHorizontal: spacing.xs },
   quiet: { fontSize: typography.sizes.text, lineHeight: 21 },

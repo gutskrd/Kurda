@@ -8,7 +8,6 @@ vi.mock('react-native-safe-area-context', () => import('../reports/testing/stubs
 vi.mock('@react-native-community/netinfo', () => import('../reports/testing/netinfo'));
 vi.mock('../auth/AuthContext', () => import('../reports/testing/auth'));
 vi.mock('@react-navigation/native', () => import('../play/testing/navigation'));
-vi.mock('../dayword/sound', () => ({ useDayWordVoice: () => ({ say: () => undefined, speaking: () => false }) }));
 vi.mock('./RojFaceCamera', () => ({ RojFaceCamera: () => null }));
 vi.mock('../composer/upload', () => ({ uploadPicture: vi.fn() }));
 // The time each one has, handed to the test: it runs out when the test says so, and only while it is running.

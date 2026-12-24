@@ -216,6 +216,35 @@ describe.skipIf(!DATABASE_URL)('the garden’s looks, gift, first week and visit
     expect((await garden(owner)).visits).toEqual([]);
   });
 
+  it('reads one friend’s visit without the others’, and hears of that friend again when they come again', async () => {
+    const [owner, ada, bo] = [await learner('reads'), await learner('readsa'), await learner('readsb')];
+    await garden(owner);
+    for (const f of [ada, bo]) {
+      await befriend(pool, owner.id, f.id);
+      expect((await call(f, 'POST', `/gardens/${owner.id}/react`, { reaction: 'cozy' })).statusCode).toBe(200);
+    }
+    const who = async (): Promise<string[]> => (await garden(owner)).visits.map((v: { id: string }) => v.id).sort();
+    expect(await who()).toEqual([ada.id, bo.id].sort());
+    expect((await call(owner, 'POST', '/me/garden/visits/seen', { from: 'nobody' })).statusCode).toBe(400);
+    expect((await call(owner, 'POST', '/me/garden/visits/seen', { from: ada.id })).json()).toEqual({ seen: true });
+    expect(await who()).toEqual([bo.id]);
+    await call(ada, 'POST', `/gardens/${owner.id}/react`, { reaction: 'grow' });
+    expect(await who()).toEqual([ada.id, bo.id].sort());
+  });
+
+  it('neither opens a banned friend’s garden nor shows a visit of theirs', async () => {
+    const [owner, gone] = [await learner('stays'), await learner('banned')];
+    await garden(owner);
+    await garden(gone);
+    await befriend(pool, owner.id, gone.id);
+    await call(gone, 'POST', `/gardens/${owner.id}/react`, { reaction: 'lovely' });
+    expect((await garden(owner)).visits).toHaveLength(1);
+    await pool.query(`UPDATE users SET banned_at = now() WHERE id = $1`, [gone.id]);
+    expect((await call(owner, 'GET', `/gardens/${gone.id}`)).statusCode).toBe(404);
+    expect((await call(owner, 'POST', `/gardens/${gone.id}/react`, { reaction: 'lovely' })).statusCode).toBe(404);
+    expect((await garden(owner)).visits).toEqual([]);
+  });
+
   it('holds a helper to the day’s help, and keeps a child’s garden closed to visitors', async () => {
     const helper = await learner('helper');
     const owners = [];

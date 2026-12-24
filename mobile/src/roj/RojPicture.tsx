@@ -1,11 +1,10 @@
 import { memo, type ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { SvgXml } from 'react-native-svg';
-import { ROJ_H, ROJ_W, dayWordKurdish, wordPictureSvg, type RojItem, type RojLayers, type RojText, type RojWord } from '@kurda/shared';
+import { ROJ_H, ROJ_W, WORD_PICTURES, wordPictureName, wordPictureSvg, type RojItem, type RojLayers, type RojText, type RojWord } from '@kurda/shared';
 import { decorative } from '../a11y/a11y';
 import { useCourseDialect } from '../learn/courseDialect';
 import { StickerLayer } from '../letters/StickerArt';
-import { Pressable } from '../theme/Pressable';
 import { Text } from '../theme/Text';
 import { radii } from '../theme/tokens';
 import { faceStyle, useWritingFaces } from '../writing/faces';
@@ -45,10 +44,10 @@ export function around(place: { x: number; y: number; turn?: number }, scale: nu
   return { left: place.x * scale - width / 2, top: place.y * scale - height / 2, width, height, transform: [{ rotate: `${place.turn ?? 0}deg` }] };
 }
 
-/** The day's word as a painted card, named in the reader's own Kurdish. */
-export function RojWordCard({ word, scale }: { word: Pick<RojWord, 'id'>; scale: number }): React.JSX.Element {
+/** A thing and its name on a painted card, in the reader's own Kurdish, as some kept days have on them. */
+function RojWordCard({ word, scale }: { word: Pick<RojWord, 'id'>; scale: number }): React.JSX.Element {
   const dialect = useCourseDialect();
-  const name = dayWordKurdish(word.id, dialect);
+  const name = dialect === 'ckb' ? wordPictureName(word.id, 'ckb') : WORD_PICTURES[word.id].ku;
   const side = WORD_SIDE * scale;
   return (
     <View style={[styles.card, { width: side, paddingVertical: 18 * scale, borderRadius: 44 * scale }]}>
@@ -60,7 +59,7 @@ export function RojWordCard({ word, scale }: { word: Pick<RojWord, 'id'>; scale:
   );
 }
 /** The card's width, in the frame's units. */
-export const WORD_SIDE = 300;
+const WORD_SIDE = 300;
 
 const words = new Map<string, string>();
 function wordXml(id: RojWord['id']): string {
@@ -72,30 +71,21 @@ function wordXml(id: RojWord['id']): string {
   return xml;
 }
 
-/** What is laid over the picture. `onWord` makes the word's card a button that says it. */
-export function RojOver({ layers, scale, onWord, wordLabel }: { layers: RojLayers; scale: number; onWord?: () => void; wordLabel?: string }): React.JSX.Element {
+/** What is laid over the picture. */
+export function RojOver({ layers, scale }: { layers: RojLayers; scale: number }): React.JSX.Element {
   // The writing faces load once on the web preview; on a phone they are always there.
   useWritingFaces();
-  const card = layers.word ? <RojWordCard word={layers.word} scale={scale} /> : null;
   return (
-    <View style={StyleSheet.absoluteFill} pointerEvents={onWord ? 'box-none' : 'none'}>
+    <View style={StyleSheet.absoluteFill} pointerEvents="none">
       <StickerLayer stickers={layers.stickers} frame={{ scale, left: 0, top: 0 }} />
       {layers.texts.map((text, i) => (
         <View key={i} style={[styles.around, around(text, scale, textWidth(text))]} pointerEvents="none" {...decorative()}>
           <RojWords text={text} scale={scale} />
         </View>
       ))}
-      {layers.word && card ? (
-        <View style={[styles.around, around(layers.word, scale)]} pointerEvents="box-none">
-          {onWord ? (
-            <Pressable onPress={onWord} accessibilityRole="button" accessibilityLabel={wordLabel} testID="roj-word" style={({ pressed }) => pressed && styles.held}>
-              {card}
-            </Pressable>
-          ) : (
-            <View pointerEvents="none" {...decorative()}>
-              {card}
-            </View>
-          )}
+      {layers.word ? (
+        <View style={[styles.around, around(layers.word, scale)]} pointerEvents="none" {...decorative()}>
+          <RojWordCard word={layers.word} scale={scale} />
         </View>
       ) : null}
     </View>
@@ -140,5 +130,4 @@ const styles = StyleSheet.create({
   words: { textAlign: 'center', fontWeight: '600' },
   card: { alignItems: 'center', backgroundColor: '#FDFEFE' },
   cardWord: { color: '#17242B', fontWeight: '600', paddingHorizontal: 6 },
-  held: { opacity: 0.86 },
 });

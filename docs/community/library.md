@@ -71,13 +71,22 @@ use. Uploading the same file again gives back the same upload while it is
 unposted, and a new upload once it is on a post — so a picture can go on a new
 post after its first post was deleted (the removed post keeps its own file).
 
+### Paper
+
+A post's words stand on a sheet of paper its writer chose, kept in `decor.paper` as `{ style, tone, ink, font?, text? }`
+(`shared/src/letter-paper.ts`, the same sheets as letters). `style` is what is ruled or printed on it (plain, lined,
+margin, grid, dotted, kilim, mountains, pomegranate, tulips), `tone` its colour, `ink` and `font` the writing, and `text`
+the size it was set in. `READY_PAPERS` in `shared/src/post-paper.ts` are the sheets offered in one tap, and a post
+without a paper gets one of them by its id, the same everywhere. `shared/src/art/paper-page.ts` draws a page at any size:
+the whole screen on Home, a tile with a turned-up corner on a profile. Home and the tiles set the words afresh, as large
+as they fit; a sheet with a drawing, a note or a sticker on it is shown as it was written, so nothing moves off the words.
+
 ### Two sides
 
-A post with pictures may carry `decor.sides: { front: 'picture' | 'words', ground }`: its words become a page on one of
-Hevalo's painted grounds (`shared/src/art/page-grounds.ts`), and `front` is the side the writer made large. Everyone who
-looks may turn them round with a tap, which is theirs alone and never saved. A post left without a picture loses its
-sides. The phone draws both with `mobile/src/sides`, as it does a day's two pictures; the website and older apps show the
-picture with the words under it.
+A post with pictures may carry `decor.sides: { front: 'picture' | 'words' }`: its words become a page of its paper, and
+`front` is the side the writer made large. Everyone who looks may turn them round with a tap, which is theirs alone and
+never saved. A post left without a picture loses its sides. The phone draws both with `mobile/src/sides`, as it does a
+day's two pictures; the website and older apps show the picture with the words under it.
 
 ## API
 

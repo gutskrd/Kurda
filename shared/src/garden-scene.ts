@@ -6,7 +6,7 @@
  * Those marked 'worklet' are also run by the phone's own engine while a finger is on the garden; anywhere else the mark
  * means nothing.
  */
-import { GARDEN_SIDE, inBed, isOpen, isTree, lookOf, onBoard, type GardenGlimpse, type GardenKey, type GardenLevel, type GardenStage } from './garden.js';
+import { GARDEN_SIDE, inBed, isGardenKey, isOpen, isTree, lookOf, onBoard, type GardenGlimpse, type GardenKey, type GardenLevel, type GardenStage } from './garden.js';
 import { GARDEN_ART_SCALE, GARDEN_PICTURES, type GardenPictureName } from './garden-pictures.js';
 import { GARDEN_MASK_CELL, GARDEN_MASKS } from './garden-masks.js';
 import type { GardenVisitorKey } from './garden-beauty.js';
@@ -342,6 +342,7 @@ export const visitorAlbumPictureOf = (kind: GardenVisitorKey): GardenPictureName
  */
 export function gardenEmblem(garden: GardenGlimpse): GardenPictureName | null {
   const ring = (t: GardenGlimpse['things'][number]): number => Math.max(Math.abs(t.u - 3), Math.abs(t.v - 3));
-  const pick = [...garden.things].sort((a, b) => Number(isTree(b.kind)) - Number(isTree(a.kind)) || b.stage - a.stage || ring(a) - ring(b))[0];
+  // Asked wherever a profile or a badge row is, so what this app has no picture for is passed over here too.
+  const pick = garden.things.filter((t) => isGardenKey(t.kind)).sort((a, b) => Number(isTree(b.kind)) - Number(isTree(a.kind)) || b.stage - a.stage || ring(a) - ring(b))[0];
   return pick ? gardenPictureOf(pick.kind, pick.stage, pick.ready, pick.level) : null;
 }

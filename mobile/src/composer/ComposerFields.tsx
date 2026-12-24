@@ -22,7 +22,7 @@ import { Counter, Tool } from './ComposerParts';
  * picture count, the tools under the words and the foot with who may reply, the count and Post.
  */
 
-/** Cancel at the start, the heading in the middle, and the saved drafts and the "⋯" at the end. */
+/** The way out at the start, the heading in the middle, and the saved drafts and the "⋯" at the end. */
 export function ComposerTopBar({
   heading,
   sheet,
@@ -46,16 +46,7 @@ export function ComposerTopBar({
   return (
     <View style={[styles.top, styles.column, { flexDirection: dir.row, paddingTop: sheet ? spacing.ms : topInset }]}>
       <View style={[styles.end, { alignItems: 'flex-start' }]}>
-        <Pressable
-          onPress={onCancel}
-          accessibilityRole="button"
-          accessibilityLabel={t('common.cancel')}
-          style={({ pressed }) => [styles.cancel, pressed && heldDim]}
-          // The way out stands alone at the bar's start, as a back button does, and reaches past every edge.
-          reach="open"
-        >
-          <Text style={[styles.cancelText, { color: colors.textPrimary }]}>{t('common.cancel')}</Text>
-        </Pressable>
+        <HeaderButton icon="close" label={t('common.cancel')} onPress={onCancel} testID="composer-close" />
       </View>
       <Text style={[styles.headingText, { color: colors.textPrimary }]} accessibilityRole="header" numberOfLines={1}>
         {heading}
@@ -329,8 +320,6 @@ const styles = StyleSheet.create({
   // The bar's two ends share what the heading leaves, so the heading stays in the middle with or without drafts.
   end: { flex: 1, minHeight: MIN_TOUCH_TARGET, justifyContent: 'center' },
   endTools: { alignItems: 'center', gap: spacing.xs },
-  cancel: { minHeight: MIN_TOUCH_TARGET, justifyContent: 'center', paddingHorizontal: spacing.xs },
-  cancelText: { fontSize: typography.sizes.text },
   headingText: { flexShrink: 1, textAlign: 'center', fontSize: typography.sizes.text, fontWeight: typography.weights.bold },
   author: { alignItems: 'center', gap: spacing.xs, minHeight: MIN_TOUCH_TARGET },
   authorName: { flexShrink: 1, fontSize: typography.sizes.text, fontWeight: typography.weights.bold },

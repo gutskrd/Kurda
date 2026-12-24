@@ -4,9 +4,8 @@ import {
   LETTER_MAX,
   NOTE_MAX,
   PAPER_H,
-  PAPER_RULE,
-  PAPER_TOP,
   PAPER_W,
+  paperLay,
   checkLetterDecor,
   letterProblem,
   paintColor,
@@ -398,8 +397,9 @@ function LetterPaperComposer({
    */
   function freeSpot(count: number): { x: number; y: number } {
     const r = sheet.current?.getBoundingClientRect();
-    const step = (count % 4) * PAPER_RULE;
-    if (!r || r.width === 0) return onPage(PAPER_W / 2, PAPER_TOP + PAPER_RULE * 3 + step, foot);
+    const { first, rule } = paperLay(paper);
+    const step = (count % 4) * rule;
+    if (!r || r.width === 0) return onPage(PAPER_W / 2, first + rule * 3 + step, foot);
     const tools = dock.current?.getBoundingClientRect();
     const top = Math.max(r.top, 0);
     const bottom = Math.min(r.bottom, typeof innerHeight === 'number' ? innerHeight : r.bottom, tools && tools.top > top && tools.top < r.bottom ? tools.top : r.bottom);

@@ -1,20 +1,6 @@
 /**
- * A post without a picture as a painted page (art/page-grounds.ts): which page its words stand on and how large they
- * are set. The same post has the same page wherever it is shown, from the whole screen on Home to a tile on a profile.
+ * How a post's words are set: as large as their page allows, from the whole screen on Home to a tile on a profile.
  */
-import { PAGE_GROUNDS, PAGE_GROUND_LOOK, type PageGround } from './art/page-grounds.js';
-
-/** The pages with light ink, which a picture stands on: its captions and buttons are then white, as over any photo. */
-const UNDER_PICTURES = PAGE_GROUNDS.filter((g) => PAGE_GROUND_LOOK[g].ink === 'light');
-
-/** The page a post's words stand on, chosen by its id and so always the same; one of those with light ink under pictures. */
-export function pageGroundOf(postId: string, { under }: { under?: 'pictures' } = {}): PageGround {
-  const grounds = under === 'pictures' ? UNDER_PICTURES : PAGE_GROUNDS;
-  let h = 0x811c9dc5;
-  for (let i = 0; i < postId.length; i += 1) h = Math.imul(h ^ postId.charCodeAt(i), 0x01000193);
-  h = Math.imul(h ^ (h >>> 15), 0x2c1b3c6d);
-  return grounds[((h ^ (h >>> 13)) >>> 0) % grounds.length]!;
-}
 
 export interface WordsBox {
   title?: string | null;
@@ -50,6 +36,19 @@ const ARABIC = 0.47;
 
 const ARABIC_LETTER = /[\u0600-\u06FF\u0750-\u077F]/;
 
+/** How wide one word is as a share of its size, letter by letter in bold: an average would let the phone break a wide word in two. */
+function wordWidth(word: string): number {
+  if (ARABIC_LETTER.test(word)) return [...word].length * ARABIC;
+  let wide = 0;
+  for (const letter of word.normalize('NFD').replace(/\p{M}/gu, '')) {
+    if (/[iljI1.,:;!'’|]/.test(letter)) wide += 0.31;
+    else if (/[tfr()-]/.test(letter)) wide += 0.42;
+    else if (/[mwMW@%]/.test(letter)) wide += 0.92;
+    else wide += /\p{Lu}/u.test(letter) ? 0.72 : 0.62;
+  }
+  return wide;
+}
+
 /** How many lines `text` takes at `size` in `width`, broken between words as the phone breaks them; Infinity when a word is too wide. */
 export function linesOf(text: string, size: number, width: number): number {
   const letter = size * (ARABIC_LETTER.test(text) ? ARABIC : LATIN);
@@ -60,7 +59,7 @@ export function linesOf(text: string, size: number, width: number): number {
     lines += 1;
     for (const word of verse.split(/\s+/).filter(Boolean)) {
       const long = [...word].length;
-      if (long > most) return Infinity;
+      if (long > most || wordWidth(word) * size > width) return Infinity;
       if (used > 0 && used + 1 + long > most) {
         lines += 1;
         used = long;

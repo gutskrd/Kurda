@@ -58,7 +58,7 @@ comes once; the card asking for the choice waits until it is made.
 - **Ring two** (5 by 5) opens for 250 gems once the learner has poured 40 buckets.
 - **Ring three** (7 by 7) opens for 1,000 gems once the learner has poured 200 buckets.
 - Anything goes on any open square: flowers and vegetables sit in a raised soil bed, trees and things on the grass.
-- A thing can be moved free at any time, swapped with another, or put in the shed and brought back.
+- A thing can be moved free to any free square at any time, or put in the shed and brought back.
 - Something new lands on the square the learner chose, or else on the free square with most room for it: tall things (trees, the
   well, the hive, the flag, the cups, the birdhouse, sunflowers) keep a square of grass from each other unless they stand side by
   side across the view, nothing low is set just behind something tall, and tall things lean to the back of the land and low ones
@@ -242,7 +242,7 @@ a thing can be raised to.
 ## Friends visiting
 
 A friend's garden can be visited from their profile (`GET /gardens/:id`): it stands as its owner left it, with nothing
-to move or buy. Only friends visit, never a child's garden and never across a block; any other garden answers 404,
+to move or buy. Only friends visit, never a child's garden, never across a block and never a suspended account's; any other garden answers 404,
 the same for every reason.
 
 - **A warm word.** The visitor may leave one of four: "What a lovely garden!", "So cozy here!", "Beautiful flowers!"
@@ -253,8 +253,8 @@ the same for every reason.
   grows the thing but leaves the owner's own water and their count of buckets poured, which opens land, as their own
   learning made them.
 - **Who came.** The owner's garden shows the friends who came by since they last looked, with what they said and
-  whether they watered, each with a way to visit back. Marking them read puts the card away
-  (`POST /me/garden/visits/seen`). Nothing is ranked or compared, and a garden nobody visits loses nothing.
+  whether they watered, each with a way to visit back, which reads that friend's visit and leaves the others. Marking
+  them read puts the card away (`POST /me/garden/visits/seen`, with `from` for one friend's). Nothing is ranked or compared, and a garden nobody visits loses nothing.
 
 ## Garden news
 
@@ -282,10 +282,10 @@ Some things are never sold, only earned, and stay in the garden as its history:
 
 | Keepsake | Earned |
 |---|---|
-| Flag of Kurdistan | the first 7-day streak |
+| Flag of Kurdistan | seven days learned, one after another or not |
 | Sun stone | 100 buckets poured |
 | League cup (bearing the Kanî crest) | the first league promotion |
-| Kilim with tea | the first 30-day streak |
+| Kilim with tea | thirty days learned, one after another or not |
 | Cup of apples (the road certificate’s trophy) | every lesson on the lesson road finished, as earns its first certificate |
 | Fire bowl | a lesson finished during Newroz |
 | Spring, bridge, swing, vine shelter, loom, dovecote, stone pen, small castle | built with a circle (`docs/community/circles.md`) |
@@ -317,7 +317,7 @@ Some things are never sold, only earned, and stay in the garden as its history:
   waiting in the garden.
 - **The first months.** A bed earns its seed back in two or three weeks of days. Two rings of land to open, a beehive
   and a well that reward where things stand, fruit trees that gather more each day, potions for hard lessons,
-  keepsakes for the first streaks and the first promotion, and every kind's Kurdish name to learn.
+  keepsakes for the first days learned and the first promotion, and every kind's Kurdish name to learn.
 - **The long run.** Filling the hill costs a few months of steady gems, and raising everything to its top is a goal
   of a year or more, the visitors and the goals card marking the way. A full garden of harvest kinds pays for potions,
   new land and levels, while the rare trees, the keepsakes, the looks and the garden's own arrangement are what a

@@ -14,6 +14,7 @@ import {
 import { AppError } from '../plugins/errors.js';
 import { earnGewherWithin, lockPurse } from '../earn/gewher.js';
 import { notBlockedSql } from '../friends/blocked.js';
+import { availableSql } from '../moderation/availability.js';
 import { areFriendsSql, closedHereSql } from '../users/age.js';
 import type { ProgressNotices } from '../notifications/progress-notices.js';
 import { localDate } from '../streaks/streak-logic.js';
@@ -41,7 +42,7 @@ async function reach(db: Executor, visitorId: string, ownerId: string, now: Date
   const found = await db.query<{ zone: string | null }>(
     `SELECT (SELECT timezone FROM users WHERE id = $1) AS zone
        FROM gardens g JOIN users o ON o.id = g.user_id
-      WHERE g.user_id = $2 AND o.deleted_at IS NULL AND o.kind <> 'child'
+      WHERE g.user_id = $2 AND o.deleted_at IS NULL AND ${availableSql('o')} AND o.kind <> 'child'
         AND ${areFriendsSql('$1::uuid', '$2::uuid')} AND ${notBlockedSql('$1::uuid', '$2::uuid')}
         -- nor where either one's country keeps friends from their age
         AND NOT ${closedHereSql('o', 'friends')}

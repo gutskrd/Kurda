@@ -9,7 +9,6 @@ export const WEB_PATH_LINKS = {
   PracticeHub: { path: 'app/learn/practice', alias: ['practice'] },
   // The colours, numbers, days and months, and one set by name: `app/learn/words/colours?script=ckb`.
   Words: { path: 'app/learn/words', alias: ['app/words'] },
-  MyWords: 'app/learn/my-words',
   WordSet: { path: 'app/learn/words/:set', alias: ['app/words/:set'] },
   // A riddle's answer is asked for on the riddle's own page, so a link to the answer opens the riddle.
   Riddle: { path: 'app/learn/riddles/:slug', alias: ['app/learn/riddles/:slug/answer'] },

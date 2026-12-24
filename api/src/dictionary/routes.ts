@@ -1,14 +1,12 @@
 import type { FastifyInstance } from 'fastify';
 import { zodRoutes } from '../plugins/zod-provider.js';
 import { z } from 'zod';
-import { isDayWord, type DayWordId } from '@kurda/shared';
 import { lowerUuid } from '../http/ids.js';
 import { requireAuth } from '../plugins/auth.js';
 import { AppError } from '../plugins/errors.js';
 import { DictionaryRepository } from './repository.js';
 import { DictionarySearchService, type PreferredDialect } from './search-service.js';
 import { WordOfDayService } from './word-of-day-service.js';
-import { DayWordsService } from './day-words.js';
 import { SavedWordsService, type SavedWordsBadges } from './saved-words-service.js';
 
 const searchQuery = z.object({
@@ -16,23 +14,11 @@ const searchQuery = z.object({
   limit: z.coerce.number().int().min(1).max(50).optional(),
 });
 
-const dayWordId = z.string().max(40).refine(isDayWord, 'no such word').transform((word) => word as DayWordId);
-const calendarDay = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
-
-/** What a phone hands in about the day's words: at most what gathers on one that was offline for a while. */
-const dayWordNews = z
-  .object({
-    met: z.array(z.object({ word: dayWordId, on: calendarDay }).strict()).max(31).default([]),
-    asked: z.array(z.object({ word: dayWordId, right: z.boolean(), on: calendarDay }).strict()).max(31).default([]),
-  })
-  .strict();
-
 export function registerDictionaryRoutes(server: FastifyInstance, badges?: SavedWordsBadges): void {
   const app = zodRoutes(server);
   const search = new DictionarySearchService(app.db, app.cache);
   const repo = new DictionaryRepository(app.db);
   const wotd = new WordOfDayService(app.db);
-  const dayWords = new DayWordsService(app.db, app.cache);
   const saved = new SavedWordsService(app.db, undefined, badges);
 
   /** The Kurdish the learner's road is in, whose words lead a search; none while they are not sure yet. */
@@ -52,17 +38,6 @@ export function registerDictionaryRoutes(server: FastifyInstance, badges?: Saved
     const word = await wotd.today(await timezoneOf(req.user!.id));
     return { word };
   });
-
-  /** Where every day's word is said aloud, in both Kurdishes. */
-  app.get('/dictionary/day-words', { preHandler: requireAuth }, async () => ({ sounds: await dayWords.sounds() }));
-
-  /** The day's words the learner has met, and how well each has stuck. */
-  app.get('/me/day-words', { preHandler: requireAuth }, async (req) => ({ words: await dayWords.met(req.user!.id) }));
-
-  /** Hands in words met and asked about, and answers with the whole list as it now stands. */
-  app.post('/me/day-words', { schema: { body: dayWordNews }, preHandler: requireAuth }, async (req) => ({
-    words: await dayWords.handIn(req.user!.id, req.body),
-  }));
 
   /** The learner's saved words. */
   app.get('/me/saved-words', { preHandler: requireAuth }, async (req) => {

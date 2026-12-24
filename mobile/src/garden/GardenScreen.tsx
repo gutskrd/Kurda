@@ -20,7 +20,6 @@ import {
   tileAt,
   topLevelOf,
   visitorOn,
-  visitorsMet,
   zerForGems,
   zerPriceOf,
   type GardenAnswer,
@@ -105,13 +104,15 @@ function announce(line: string): void {
 const NO_SIGNS: ReadonlyMap<string, 'gem' | 'gift'> = new Map();
 
 /** The line under the garden saying the one thing worth doing next, but fetching, which the full well's own card says. */
-const STEP_WORDS: Record<Exclude<GardenStep, 'fetch'>, TranslationKey> = {
+type SaidStep = Exclude<GardenStep, 'fetch'>;
+const STEP_WORDS: Record<SaidStep, TranslationKey> = {
   gift: 'garden.step.gift',
   pick: 'garden.step.pick',
   pour: 'garden.step.pour',
   land: 'garden.step.land',
   plant: 'garden.step.plant',
   raise: 'garden.step.raise',
+  save: 'garden.step.save',
   wait: 'garden.step.wait',
   learn: 'garden.step.learn',
 };
@@ -198,7 +199,8 @@ export function GardenScreen({ onExit, seeds = false, onSeedsShown }: { onExit?:
   const [tilesPay, setTilesPay] = useState<GardenPay>('gewher');
   const [busy, setBusy] = useState<string | null>(null);
   // The newest visit read, so the card stays away until a friend comes by again, even as the garden is read anew.
-  const [cameRead, setCameRead] = useState<string | null>(null);
+  // How far friends' visits were read here: everyone's under '', and those of one friend visited back under theirs.
+  const [cameRead, setCameRead] = useState<Readonly<Record<string, string>>>({});
   const [note, setNote] = useState<string | null>(null);
   const [failed, setFailed] = useState<string | null>(null);
   // A word about the thing whose sheet is open, said in the sheet, where the eye is.
@@ -296,18 +298,18 @@ export function GardenScreen({ onExit, seeds = false, onSeedsShown }: { onExit?:
   const arriving = seenLoaded && garden && visiting ? arrivingVisitor(beauty, seenNow.met) : null;
   useEffect(() => {
     if (!arriving || guest) return;
-    setGuest(arriving);
-    markMet(visitorsMet(beauty).length);
+    setGuest(arriving.kind);
+    markMet(arriving.greeted);
     // An arrival is heard, never felt: buzzes answer only what the learner did (feedback/haptics.ts).
     playSound('garden-visitor');
-    const line = visitorCame(t, arriving);
+    const line = visitorCame(t, arriving.kind);
     // A keepsake said on opening keeps its line; the visitor is said after it.
     setNote((was) => (was ? `${was} ${line}` : line));
     announce(line);
-  }, [arriving, guest, beauty, markMet, t]);
+  }, [arriving, guest, markMet, t]);
   const visitorKind = garden && seenLoaded && visiting ? (guest ?? visitorOn(beauty, localDay(), null)) : null;
-  const visitorSpot = garden && visitorKind ? visitorSquare(garden.level, standing) : null;
-  const visitor: SceneVisitor | null = visitorKind && visitorSpot ? { kind: visitorKind, u: visitorSpot[0], v: visitorSpot[1], arriving: guest === visitorKind } : null;
+  const [visitorU, visitorV] = garden ? visitorSquare(garden.level, standing) : [0, 0];
+  const visitor: SceneVisitor | null = visitorKind ? { kind: visitorKind, u: visitorU, v: visitorV, arriving: guest === visitorKind } : null;
 
   /** Says what an answer did: what grew, what came ready, what was picked. */
   const tell = useCallback(
@@ -711,6 +713,14 @@ export function GardenScreen({ onExit, seeds = false, onSeedsShown }: { onExit?:
     else setOrchard(true);
   };
 
+  const came = (garden?.visits ?? []).filter((v) => v.at > (cameRead[''] ?? '') && v.at > (cameRead[v.id] ?? ''));
+  /** Puts friends' visits away, one friend's or everyone's, and tells the server; a failure only shows them again next time. */
+  const readVisits = (from = ''): void => {
+    const newest = came.find((v) => !from || v.id === from);
+    if (newest) setCameRead((was) => ({ ...was, [from]: newest.at }));
+    void client.post('/me/garden/visits/seen', from ? { from } : undefined);
+  };
+
   const visitorTap = (): void => {
     if (!visitorKind) return;
     haptic('select');
@@ -734,9 +744,11 @@ export function GardenScreen({ onExit, seeds = false, onSeedsShown }: { onExit?:
   const step = live ? gardenNextStep(live) : 'learn';
   // The thing the next step is done on is pointed at in the picture, while no sheet covers it.
   const target = live ? gardenStepThing(live, step, !opened('pourAll')) : null;
-  const sheetOpen = (thing !== null && !moving && !paths) || shop || shed || album || orchard || looks;
-  // While the well fills, as when nothing else waits, a lesson is the way on.
-  const leads = step === 'learn' || step === 'wait';
+  const sheetOpen = (thing !== null && !moving && !paths) || shop || shed || album || orchard || looks || newroz || showUp;
+  // While the well fills or gems are saved, as when nothing else waits, a lesson is the way on.
+  const leads = leadsToLesson(step);
+  /** The gems held and the gems the next land asks, for the line that says to save them. */
+  const saved = { have: number(garden?.gewher ?? 0), need: number(garden?.next?.price ?? 0) };
   const learn = (): void => navigation.navigate('NextLesson');
 
   // The garden is called by its owner's name, in Kurdish in every language, with what it means beneath it where that is another.
@@ -931,19 +943,19 @@ export function GardenScreen({ onExit, seeds = false, onSeedsShown }: { onExit?:
                     {/* A full well says so on its own card, right under this line, with the button to fetch it. */}
                     {/* The gift's own card, right under this line, says the gift step itself. */}
                     {!moving && !note && !failed && step !== 'fetch' && step !== 'gift' && (woke || step !== 'learn') ? (
-                      <Step step={step} tapToPour={!opened('pourAll')} onLearn={woke ? learn : undefined} />
+                      <Step step={step} saved={saved} tapToPour={!opened('pourAll')} onLearn={woke ? learn : undefined} />
                     ) : null}
 
                     {!moving && garden.gift ? <GardenGift busy={busy?.startsWith('gift:') ? (busy.slice(5) as GiftFlower) : null} onChoose={(kind) => void plantGift(kind)} /> : null}
 
-                    {!moving && garden.visits && garden.visits.length > 0 && garden.visits[0]!.at !== cameRead ? (
+                    {!moving && came.length > 0 ? (
                       <GardenCameBy
-                        visits={garden.visits}
-                        onRead={() => {
-                          setCameRead(garden.visits![0]!.at);
-                          void client.post('/me/garden/visits/seen');
+                        visits={came}
+                        onRead={() => readVisits()}
+                        onVisit={(id) => {
+                          readVisits(id);
+                          navigation.navigate('FriendGarden', { userId: id });
                         }}
-                        onVisit={(id) => navigation.navigate('FriendGarden', { userId: id })}
                       />
                     ) : null}
 
@@ -1133,7 +1145,7 @@ export function GardenScreen({ onExit, seeds = false, onSeedsShown }: { onExit?:
                 {!woke ? <Text style={[styles.line, dir.text, { color: colors.textSecondary }]}>{t('garden.woke')}</Text> : null}
                 {woke || !leads ? (
                   <Text style={[styles.line, dir.text, { color: colors.textSecondary }]} testID="garden-hevalo-says">
-                    {step === 'fetch' ? t('garden.step.fetch', { count: number(well?.drops ?? 0) }) : t(stepKey(step, !opened('pourAll')))}
+                    {step === 'fetch' ? t('garden.step.fetch', { count: number(well?.drops ?? 0) }) : t(stepKey(step, !opened('pourAll')), saved)}
                   </Text>
                 ) : null}
               </Keeper>
@@ -1189,16 +1201,18 @@ export function GardenScreen({ onExit, seeds = false, onSeedsShown }: { onExit?:
 }
 
 /** The words for the next step; before everything can be watered at once, watering is a tap on each plant. */
-const stepKey = (step: Exclude<GardenStep, 'fetch'>, tapToPour: boolean): TranslationKey => (step === 'pour' && tapToPour ? 'garden.pour.tap' : STEP_WORDS[step]);
+const stepKey = (step: SaidStep, tapToPour: boolean): TranslationKey => (step === 'pour' && tapToPour ? 'garden.pour.tap' : STEP_WORDS[step]);
+
+const leadsToLesson = (step: GardenStep): boolean => step === 'learn' || step === 'wait' || step === 'save';
 
 /** The one thing worth doing next, and while a lesson is the way on, the way to one. */
-function Step({ step, tapToPour, onLearn }: { step: Exclude<GardenStep, 'fetch'>; tapToPour: boolean; onLearn?: () => void }): React.JSX.Element {
+function Step({ step, saved, tapToPour, onLearn }: { step: SaidStep; saved: { have: string; need: string }; tapToPour: boolean; onLearn?: () => void }): React.JSX.Element {
   const { t } = useI18n();
   const { colors } = useTheme();
   return (
     <View style={styles.step} testID={`garden-step-${step}`}>
-      <Text style={[styles.line, styles.center, { color: colors.textSecondary }]}>{t(stepKey(step, tapToPour))}</Text>
-      {onLearn && (step === 'learn' || step === 'wait') ? <ClayButton label={t('garden.step.learnGo')} size="compact" variant="outline" onPress={onLearn} testID="garden-learn" /> : null}
+      <Text style={[styles.line, styles.center, { color: colors.textSecondary }]}>{t(stepKey(step, tapToPour), saved)}</Text>
+      {onLearn && leadsToLesson(step) ? <ClayButton label={t('garden.step.learnGo')} size="compact" variant="outline" onPress={onLearn} testID="garden-learn" /> : null}
     </View>
   );
 }

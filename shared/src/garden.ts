@@ -71,7 +71,7 @@ const kind = (key: GardenKey, family: GardenFamily, price: number, drops: number
 export const GARDEN_USES = ['harvest', 'decoration'] as const;
 export type GardenUse = (typeof GARDEN_USES)[number];
 
-/** Drops a tree needs to grow up: young at 16, grown at 48, about two dozen lessons. */
+/** Drops a tree needs to grow up: young at 16, grown at 48. */
 export const TREE_YOUNG_DROPS = 16;
 export const TREE_GROWN_DROPS = 48;
 
@@ -159,7 +159,7 @@ export function zerPriceOf(key: GardenKey): number | null {
 }
 
 /**
- * A grown tree bears again every this many drops, ten lessons' worth: gems for everyone, a gift for the bag, and a
+ * A grown tree bears again every this many drops: gems for everyone, a gift for the bag, and a
  * member's Zêr, as the tree always paid. A fruit tree gathers its gems each day besides.
  */
 export const TREE_CROP_DROPS = 20;
@@ -294,8 +294,8 @@ export const GARDEN_POUR_MOST = TREE_POUR_MOST;
 export const GARDEN_WATER_MOST = 9999;
 
 /**
- * A shower of rain that greets a learner opening their garden after a week or more without fetching water: a bucket and
- * a half, so the garden welcomes them back rather than counting what they missed. It falls once for each time away.
+ * A shower of rain that greets a learner opening their garden after a week or more without fetching water, so the
+ * garden welcomes them back rather than counting what they missed. It falls once for each time away.
  */
 export const GARDEN_RAIN = 6;
 export const GARDEN_RAIN_AFTER_DAYS = 7;
@@ -352,7 +352,7 @@ export const GARDEN_MOST: Readonly<Record<GardenKey, number>> = Object.fromEntri
 ) as Record<GardenKey, number>;
 
 /** How many of a kind a garden has, standing or in the shed. */
-export const ownedOf = (s: Pick<GardenState, 'things'>, kind: GardenKey): number => s.things.filter((t) => t.kind === kind).length;
+export const ownedOf = (s: { things: ReadonlyArray<{ kind: GardenKey }> }, kind: GardenKey): number => s.things.filter((t) => t.kind === kind).length;
 
 /** Whether a garden may have one more of a kind. */
 export const roomFor = (s: Pick<GardenState, 'things'>, kind: GardenKey): boolean => ownedOf(s, kind) < GARDEN_MOST[kind];
@@ -364,13 +364,13 @@ export const roomFor = (s: Pick<GardenState, 'things'>, kind: GardenKey): boolea
 export const KEEPSAKES: Readonly<
   Record<
     'flag' | 'sunStone' | 'awardCup' | 'kilim' | 'appleCup' | 'fireBowl' | CircleWorkKey,
-    { streak?: number; poured?: number; promotion?: true; road?: true; newroz?: true; circle?: true }
+    { days?: number; poured?: number; promotion?: true; road?: true; newroz?: true; circle?: true }
   >
 > = {
-  flag: { streak: 7 },
+  flag: { days: 7 },
   sunStone: { poured: 100 },
   awardCup: { promotion: true },
-  kilim: { streak: 30 },
+  kilim: { days: 30 },
   appleCup: { road: true },
   fireBowl: { newroz: true },
   kani: { circle: true },
@@ -777,18 +777,18 @@ export function nextLevel(s: Pick<GardenState, 'level' | 'poured'>): (GardenGrow
 }
 
 /**
- * The keepsakes a learner has come to and does not hold, for a streak, the drops poured into the garden, whether they
+ * The keepsakes a learner has come to and does not hold, for the days they have learned, one after another or not, the drops poured into the garden, whether they
  * have moved up a league, whether they have finished the whole lesson road, by the rule that earns its first certificate,
  * whether they have just finished a lesson during Newroz, and what they have built with a circle.
  */
 export function keepsakesDue(
   held: ReadonlySet<GardenKey>,
-  facts: { streak?: number; poured?: number; promoted?: boolean; road?: boolean; newroz?: boolean; built?: ReadonlySet<string> },
+  facts: { days?: number; poured?: number; promoted?: boolean; road?: boolean; newroz?: boolean; built?: ReadonlySet<string> },
 ): KeepsakeKey[] {
   return (Object.keys(KEEPSAKES) as KeepsakeKey[]).filter((key) => {
     if (held.has(key)) return false;
     const rule = KEEPSAKES[key];
-    if (rule.streak !== undefined) return (facts.streak ?? 0) >= rule.streak;
+    if (rule.days !== undefined) return (facts.days ?? 0) >= rule.days;
     if (rule.poured !== undefined) return (facts.poured ?? 0) >= rule.poured;
     if (rule.road === true) return facts.road === true;
     if (rule.newroz === true) return facts.newroz === true;
@@ -890,54 +890,6 @@ export interface MyGarden {
   festival?: GardenFestival | null;
   /** with whom each thing a circle built was built, by name; missing from an older server */
   builtWith?: Partial<Record<CircleWorkKey, string[]>>;
-}
-
-/** The one thing most worth doing in a garden now, said in a line under it. */
-export type GardenStep = 'gift' | 'pick' | 'pour' | 'fetch' | 'land' | 'plant' | 'raise' | 'wait' | 'learn';
-
-/** The fewest gems that buy anything. */
-export const GARDEN_CHEAPEST = Math.min(...GARDEN_KEYS.map((k) => GARDEN_KINDS[k]).filter((k) => k.currency === 'gewher').map((k) => k.price));
-
-/**
- * What to do next: choose the gift flower while it waits, pick what waits, pour the water held, fetch from a full well while something drinks, open land once
- * it can be, plant while gems buy something and a square is free, raise a grown harvest thing or the well the gems
- * reach; then wait for the well while something still drinks, and otherwise learn, which brings the gems. Hurrying the
- * well and raising a thing for its looks are the learner's own choices and are never pressed on them.
- */
-export function gardenNextStep(g: MyGarden): GardenStep {
-  const standing = g.things.filter((t) => t.u !== null && t.v !== null);
-  const thirsty = standing.some((t) => t.toward !== null && !t.ready);
-  if (g.gift) return 'gift';
-  if (standing.some((t) => t.ready && t.kind !== 'well')) return 'pick';
-  if (g.water > 0 && thirsty) return 'pour';
-  if (thirsty && g.well?.readyIn === 0) return 'fetch';
-  if (g.next && g.next.dropsLeft === 0 && g.gewher >= g.next.price) return 'land';
-  const squares = (2 * g.level + 1) ** 2;
-  if (g.gewher >= GARDEN_CHEAPEST && standing.length < squares) return 'plant';
-  if (standing.some((t) => t.stage === 2 && t.raise !== null && t.raise.of !== 'look' && g.gewher >= t.raise.gewher)) return 'raise';
-  return thirsty ? 'wait' : 'learn';
-}
-
-/** What one tap on a thing in the learner's own garden does: picks what is ready, fetches a full well, or opens its card. */
-export type GardenTap = 'pick' | 'fetch' | 'open';
-
-export function gardenTap(g: MyGarden, t: GardenThingView): GardenTap {
-  if (t.u === null || t.v === null) return 'open';
-  if (t.kind === 'well') return g.well?.id === t.id && g.well.readyIn === 0 ? 'fetch' : 'open';
-  return t.ready ? 'pick' : 'open';
-}
-
-/**
- * The thing the next step is done on, for the apps to point at: what is ready to pick, the full well, a thirsty plant
- * while watering is still a tap on each plant, or what the gems can raise. Null where the step is a button instead.
- */
-export function gardenStepThing(g: MyGarden, step: GardenStep, tapToPour: boolean): string | null {
-  const standing = g.things.filter((t) => t.u !== null && t.v !== null);
-  if (step === 'pick') return standing.find((t) => t.ready && t.kind !== 'well')?.id ?? null;
-  if (step === 'fetch') return g.well?.id ?? null;
-  if (step === 'pour') return tapToPour ? (standing.find((t) => t.toward !== null && !t.ready)?.id ?? null) : null;
-  if (step === 'raise') return standing.find((t) => t.stage === 2 && t.raise !== null && t.raise.of !== 'look' && g.gewher >= t.raise.gewher)?.id ?? null;
-  return null;
 }
 
 /** A garden as anyone sees it on its owner's profile: what stands where and how it has grown, nothing held. */

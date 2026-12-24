@@ -240,7 +240,7 @@ describe.skipIf(!DATABASE_URL || !REDIS_URL)('posts on paper (integration)', () 
     const me = await person('sided');
     const reader = await person('sidedreader');
     const [a, b] = [await upload(me), await upload(me)];
-    const sides = { front: 'words', ground: 'river' } as const;
+    const sides = { front: 'words' } as const;
     const decor = { paper: DEFAULT_PAPER, strokes: [], notes: [], sides };
     const made = await write(me, { body: 'Li ber çem', media: [{ mediaKey: a }], decor });
     expect(made.statusCode, made.body).toBe(201);
@@ -255,15 +255,15 @@ describe.skipIf(!DATABASE_URL || !REDIS_URL)('posts on paper (integration)', () 
     expect(pages.find((page) => page.post?.id === id)?.post?.decor).toEqual(decor);
 
     // turned by an edit, and kept by one that says nothing of them
-    const turned = await edit(me, id, { decor: { ...decor, sides: { front: 'picture', ground: 'river' } } });
-    expect(turned.json().decor.sides).toEqual({ front: 'picture', ground: 'river' });
-    expect((await edit(me, id, { body: 'Li ber çemê Dîcleyê' })).json().decor.sides).toEqual({ front: 'picture', ground: 'river' });
+    const turned = await edit(me, id, { decor: { ...decor, sides: { front: 'picture' } } });
+    expect(turned.json().decor.sides).toEqual({ front: 'picture' });
+    expect((await edit(me, id, { body: 'Li ber çemê Dîcleyê' })).json().decor.sides).toEqual({ front: 'picture' });
     const bare = await edit(me, id, { media: [] });
     expect(bare.statusCode, bare.body).toBe(200);
     expect(bare.json().decor).toBeNull();
 
     expect((await write(me, { body: 'Tenê nivîs', decor })).json().decor).toBeNull();
-    const unknown = await write(me, { body: 'Na', media: [{ mediaKey: b }], decor: { ...decor, sides: { front: 'words', ground: 'moon' } } });
+    const unknown = await write(me, { body: 'Na', media: [{ mediaKey: b }], decor: { ...decor, sides: { front: 'both' } } });
     expect(unknown.statusCode).toBeGreaterThanOrEqual(400);
     expect(unknown.statusCode).toBeLessThan(500);
   });

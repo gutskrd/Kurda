@@ -42,6 +42,8 @@ const giftBody = z.object({ kind: z.string().min(1).max(24), u: square.optional(
 const friendParams = z.object({ id: lowerUuid() });
 const reactBody = z.object({ reaction: z.string().min(1).max(24) });
 const helpBody = z.object({ u: square, v: square });
+/** The one friend whose visits were read; all of them when left out. */
+const readBody = z.object({ from: lowerUuid().optional() }).nullish();
 
 /** What a person's hand changes, a few times a minute at most; watering and moving can come quicker. */
 const HAND = { rateLimit: { max: 30, windowMs: 60_000, per: 'user-or-ip' as const } };
@@ -112,9 +114,9 @@ export function registerGardenRoutes(server: FastifyInstance, gardens: GardenSer
     return gardens.gift(req.user!.id, kind, u !== undefined && v !== undefined ? [u, v] : null);
   });
 
-  /** Marks friends' visits read. */
-  app.post('/me/garden/visits/seen', { config: { skipValidation: true, ...QUICK }, preHandler: requireAuth }, async (req) => {
-    await gardens.seenVisits(req.user!.id);
+  /** Marks friends' visits read, all of them or one friend's. */
+  app.post('/me/garden/visits/seen', { schema: { body: readBody }, config: QUICK, preHandler: requireAuth }, async (req) => {
+    await gardens.seenVisits(req.user!.id, req.body?.from);
     return { seen: true };
   });
 

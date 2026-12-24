@@ -537,7 +537,7 @@ export class GdprService {
     const gardenTileStock = await this.pool.query(`SELECT kind, count FROM garden_tile_stock WHERE user_id = $1 ORDER BY kind`, [userId]);
     const gardenThemes = await this.pool.query(`SELECT theme, created_at FROM garden_themes WHERE user_id = $1 ORDER BY created_at`, [userId]);
     const gardenVisitors = await this.pool.query(
-      `SELECT u.username AS visitor, gv.day, gv.reaction, gv.watered, gv.at FROM garden_visits gv JOIN users u ON u.id = gv.visitor_id
+      `SELECT u.username AS visitor, gv.day, gv.reaction, gv.watered, gv.at, gv.seen_at FROM garden_visits gv JOIN users u ON u.id = gv.visitor_id
         WHERE gv.owner_id = $1 ORDER BY gv.at`,
       [userId],
     );
