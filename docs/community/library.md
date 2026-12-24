@@ -224,6 +224,61 @@ A reader not known to be an adult opens on newest first instead, and For you is
 theirs to choose. Their newest-first pages carry `olderFrom` too, where the
 last 7 days end, so the apps can stop their wall there for a rest.
 
+## Home as pages (`GET /home`)
+
+The phone's Home shows the same posts one to a screen. `GET /home?scope=all|friends`
+takes the wall's `section`, `kind`, `sort` and `period`, keeps every rule of the
+wall about whose posts a reader may see, and answers pages
+(`shared/src/home-feed.ts`): a post as `GET /feed` sends it with its words
+(`words`, up to 700 characters with their line breaks), a proverb or riddle in
+the reader's own written form after every 8 posts (every 5 when fewer than 10
+are left), and a place to rest after 30 posts, or after 20 for anyone not known
+to be an adult. The first answer holds 6 pages and the others 12. `GET /feed`
+stays as it is for the website and older apps.
+
+A signed-in reader is shown each post once. The phone tells which posts it
+showed (`POST /home/seen`, up to 50 at a time), and they do not come again.
+When nothing is left Home says so and ends. A visitor has no such record and
+reads the wall newest first; an adult who picks another order in the menu gets
+the wall's own pages, seen posts included.
+
+**A known adult's order** (`api/src/feed/homeOrder.ts`) is chosen among the
+newest 400 unseen posts of the last 14 days. A post's score is
+
+    how well it was met × 0.5 ^ (hours ÷ half-life) × closeness × 1.25 for an author's first 14 days
+
+- How well it was met: points per adult who saw it, against what is normal for
+  a post with or without pictures, held between 0.4 and 2.5. Each person counts
+  once per act: heart 1, save 2, repost 2, commenting 2, a person the author
+  answered 1, a poll vote ½, "not interested" −4, a report −8 (none if a
+  moderator found nothing wrong). Only adults' acts and views count.
+- The half-life is 48 hours below 50 posts a day, 24 up to 1,000, then 12.
+- Closeness: 2 for friends, 1.3 for someone in the same learning circle.
+
+The pages are then set one after another: a friend's post first, nobody twice
+in 8 pages while there is anyone else, never three of a kind in a row, and
+three to six friends' posts in ten. The fifth place of every ten goes to the
+new post furthest from the first views every post is owed: a tenth of a day's
+adult readers, 25 at most, twice that for a member's first three posts.
+
+**Anyone not known to be an adult** reads the newest unseen posts first. Nothing
+is scored for them, and their acts and views count in nobody's order.
+
+Only what people did openly, how many adults a post was shown to and which
+posts a reader was already shown are used. How long anyone looked, or what they
+passed over, is never recorded, and gifts bought with money never lift a post.
+
+What a reader was shown is one row a day (`home_seen`), deleted after 30 days
+(`gdpr/retention.ts`), in their data export and gone with their account. A post
+shown on Home counts as one view, and opening it afterwards as the same one.
+`library_posts.seen_by_adults` and `image_posts.seen_by_adults` hold the count
+of adults, without who they were.
+
+The cursor carries the rest of the reader's order, so hearts and new posts do
+not move the pages still to come, and no session is kept on the server. Every
+post is checked against the wall's rules again when its page is read. The
+request log leaves cursors out (`observability/redact.ts`).
+
 ## Follow-ups
 
 - Full-text search over titles/bodies (out of scope here).

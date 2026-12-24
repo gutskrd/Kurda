@@ -8,7 +8,7 @@ import { useT } from '../i18n/I18nProvider';
  * comes from, each purpose with its basis, the right to object set apart (Art. 21(4)), automated decisions (Art. 22,
  * DSA Art. 17), recipients and transfers, retention per kind, rights and the authority. Each sentence matches something
  * the product does and must change with it: data and permissions (docs/app-store/privacy.md), what the age decides
- * (api/src/users/age.ts), visibility (api/src/social) and the rankings (api/src/leaderboards), pictures and their mark
+ * (api/src/users/age.ts), visibility (api/src/social) and the rankings (api/src/leaderboards), what Home has shown (api/src/feed/homeSeen.ts), pictures and their mark
  * (api/src/media), the picture check, the word filter and their limits (api/src/moderation), payment holds (api/src/fraud), spam limits
  * (api/src/trust), bot and ban checks (api/src/antibot, moderation/ban-registry.ts), staff reading of messages (shared
  * message-access.ts), unsent messages (api/src/chat), message notifications (chat/message-push.ts), the security log
@@ -25,6 +25,7 @@ const SECTIONS: ReadonlyArray<DocSection> = [
           'privacy.collect.account',
           'privacy.collect.profile',
           'privacy.collect.content',
+          'privacy.collect.home',
           'privacy.collect.learning',
           'privacy.collect.security',
           'privacy.collect.challenge',

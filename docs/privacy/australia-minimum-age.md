@@ -50,8 +50,8 @@ features that let them interact were taken away. These are the points weighed:
 | How it is used | The numbers in section 5. |
 
 The For you order is the one place where Hevalo has the kind of feature the 2026 amendment names. It ranks posts only
-by freshness, hearts, comments and friends, never by what someone looked at (`api/src/feed/forYou.ts`). Minors start
-on Newest, and Australians under 16 never get it (section 4).
+by freshness, hearts, comments and friends, and on the phone's Home by how many adults a post was shown to; never by how
+long someone looked (`api/src/feed/forYou.ts`, `api/src/feed/homeOrder.ts`). Minors start on Newest, and Australians under 16 never get it (section 4).
 
 ## 4. What Hevalo does for Australians under 16
 
@@ -63,7 +63,7 @@ Australian teens:
   friends, letters or rankings (`docs/privacy/children.md`).
 - **13 to 15 in Australia:** the Home wall reads newest first, shows only the last seven days and then ends, with no
   ranking and no endless scroll. Letters to new pen pals are closed (`shared/src/country-rules.ts`, `AU`;
-  `api/src/feed/routes.ts`).
+  `api/src/feed/routes.ts`, `api/src/feed/home.ts`).
 - **Every minor, everywhere:**
   - profiles are friends-only under 16;
   - minors never receive friend requests and are never suggested or found in search;

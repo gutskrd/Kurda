@@ -30,6 +30,7 @@ import {
   LIBRARY_AT,
   LIBRARY_COLUMNS,
   atKey,
+  byFriendsSql,
   imageHalf,
   libraryHalf,
   type FeedRow,
@@ -166,14 +167,15 @@ const half = (select: string, order: string | undefined): string =>
  * Both tables in one shape and one ordering. A UNION, because paging a merge done in code needs over-fetching both
  * sides to find the boundary. The order is one of four fixed strings, `$6` is how far back a ranked wall looks (null for
  * all time, and always for the time orders, whose halves are cut at the page's end), and a time order goes on past a
- * cursor's post (`$7`, `$8`) or an offset (`$4`), which builds from before cursors send.
+ * cursor's post (`$7`, `$8`) or an offset (`$4`), which builds from before cursors send. `friends` leaves only what the
+ * reader and their friends wrote, and `read` is how much of each body to read.
  */
-const feedSql = (sort: Exclude<FeedSort, 'foryou'>): string => `
+const feedSql = (sort: Exclude<FeedSort, 'foryou'>, friends = false, read = BODY_READ_CHARS): string => `
   SELECT ${COLUMNS}, ${atKey('at')} AS at_key FROM (
     SELECT wall.*, ${sort === 'popular' ? POPULARITY : '0'} AS score FROM (
-    ${half(libraryHalf(past(PAST[sort]?.library)), HALF_ORDER[sort]?.library)}
+    ${half(libraryHalf(past(PAST[sort]?.library) + (friends ? byFriendsSql('l.author_id') : ''), read), HALF_ORDER[sort]?.library)}
     UNION ALL
-    ${half(imageHalf(past(PAST[sort]?.image)), HALF_ORDER[sort]?.image)}
+    ${half(imageHalf(past(PAST[sort]?.image) + (friends ? byFriendsSql('i.author_id') : ''), read), HALF_ORDER[sort]?.image)}
     ) AS wall
      WHERE ($6::timestamptz IS NULL OR wall.at >= $6::timestamptz)
   ) AS ranked
@@ -229,6 +231,10 @@ export interface FeedPageOptions {
    * (shared/src/country-rules.ts `feedEnds`); the route passes newest with it.
    */
   endsRecent?: boolean;
+  /** only what the reader and their friends wrote, in every order but For you: Home's Friends side (home.ts) */
+  friends?: boolean;
+  /** how much of each body to read, when a card's excerpt is not enough */
+  bodyChars?: number;
 }
 
 export interface FeedPage {
@@ -237,11 +243,20 @@ export interface FeedPage {
   olderFrom: number | null;
 }
 
+/** The posts of a page as they are read, before what makes them cards. */
+export interface FeedRows {
+  rows: PagedRow[];
+  next: FeedCursor | null;
+  olderFrom: number | null;
+}
+
 /** The wall one request reads: its half, its kind as stored, and who is reading. */
 interface WallAsked {
   section: FeedSection;
   dbType: string | null;
   viewerId: string | null;
+  friends?: boolean;
+  bodyChars?: number;
 }
 
 /** A time cursor past a page's last post. */
@@ -264,16 +279,25 @@ export class FeedService {
    * Builds from before cursors send an offset instead, which every order but For you still follows.
    */
   async page(viewerId: string | null, opts: FeedPageOptions = {}): Promise<FeedPage | null> {
+    const read = await this.read(viewerId, opts);
+    if (!read) return null;
+    const newest = (opts.sort ?? 'newest') === 'newest' && !opts.endsRecent;
+    const after = opts.cursor?.k === 't' ? opts.cursor : null;
+    const olderFrom = newest && viewerId ? await this.recentEnd(read.rows, after, viewerId, opts.now ?? new Date()) : read.olderFrom;
+    return { items: await this.cards(read.rows, viewerId, opts.publicUrl ?? (() => null)), next: read.next && encodeCursor(read.next), olderFrom };
+  }
+
+  /** The posts of one page, as `page` gives them but not yet cards; null for a kind that cannot be in its half. */
+  async read(viewerId: string | null, opts: FeedPageOptions = {}): Promise<FeedRows | null> {
     const resolved = resolveKind(opts.section ?? 'all', opts.kind ?? 'all');
     // A kind that cannot be in the half asked for is a contradiction, not an empty wall.
     if (!resolved.ok) return null;
 
     const limit = Math.min(50, Math.max(1, opts.limit ?? 20));
     const offset = Math.max(0, opts.offset ?? 0);
-    const publicUrl = opts.publicUrl ?? (() => null);
     const sort = opts.sort ?? 'newest';
     const cursor = opts.cursor ?? null;
-    const wall: WallAsked = { section: resolved.section, dbType: resolved.dbType, viewerId };
+    const wall: WallAsked = { section: resolved.section, dbType: resolved.dbType, viewerId, friends: opts.friends, bodyChars: opts.bodyChars };
 
     let rows: PagedRow[];
     let next: FeedCursor | null;
@@ -284,7 +308,7 @@ export class FeedService {
       const from = cursor?.k === 'n' ? cursor.n : offset;
       const period = opts.period ?? 'all';
       const since = period === 'all' ? null : new Date((opts.now ?? new Date()).getTime() - FEED_PERIOD_DAYS[period] * 86_400_000);
-      rows = (await this.pool.query<PagedRow>(feedSql(sort), [wall.section, wall.dbType, limit, from, viewerId, since])).rows;
+      rows = (await this.pool.query<PagedRow>(feedSql(sort, wall.friends, wall.bodyChars), [wall.section, wall.dbType, limit, from, viewerId, since])).rows;
       next = rows.length === limit ? { k: 'n', n: from + rows.length } : null;
     } else {
       const after = cursor?.k === 't' ? cursor : null;
@@ -294,9 +318,9 @@ export class FeedService {
         const since = new Date((opts.now ?? new Date()).getTime() - WINDOW_DAYS * 86_400_000).toISOString().replace('Z', '000Z');
         const end = rows.findIndex((r) => r.at_key <= since);
         if (end >= 0) [rows, next] = [rows.slice(0, end), null];
-      } else if (sort === 'newest' && viewerId) olderFrom = await this.recentEnd(rows, after, viewerId, opts.now ?? new Date());
+      }
     }
-    return { items: await this.hydrate(rows, viewerId, publicUrl), next: next && encodeCursor(next), olderFrom };
+    return { rows, next, olderFrom };
   }
 
   /**
@@ -365,7 +389,7 @@ export class FeedService {
     offset: number,
   ): Promise<PagedRow[]> {
     const params = [wall.section, wall.dbType, limit, offset, wall.viewerId, null, after?.at ?? null, after?.id ?? null];
-    return (await this.pool.query<PagedRow>(feedSql(sort), params)).rows;
+    return (await this.pool.query<PagedRow>(feedSql(sort, wall.friends, wall.bodyChars), params)).rows;
   }
 
   /** What you have saved, most recently saved first; posts since removed drop out. */
@@ -398,7 +422,7 @@ export class FeedService {
       opts.viewerId ?? null,
     ]);
 
-    const items = await this.hydrate(rows.rows, opts.viewerId ?? null, publicUrl);
+    const items = await this.cards(rows.rows, opts.viewerId ?? null, publicUrl);
     // the database cannot order by when you saved something, so the pointers do
     const byKey = new Map(items.map((i) => [i.key, i]));
     return refs
@@ -416,11 +440,11 @@ export class FeedService {
     const publicUrl = opts.publicUrl ?? (() => null);
 
     const rows = await this.pool.query<FeedRow>(BY_AUTHOR_SQL, [authorId, limit, offset, opts.viewerId ?? null]);
-    return this.hydrate(rows.rows, opts.viewerId ?? null, publicUrl);
+    return this.cards(rows.rows, opts.viewerId ?? null, publicUrl);
   }
 
-  /** Attach authors, engagement, pictures, papers, gifts and answers to a page of rows, in a handful of lookups. */
-  private async hydrate(rows: FeedRow[], viewerId: string | null, publicUrl: PublicUrl): Promise<FeedItem[]> {
+  /** A page of rows as cards: authors, engagement, pictures, papers, gifts and answers attached in a handful of lookups. */
+  async cards(rows: FeedRow[], viewerId: string | null, publicUrl: PublicUrl): Promise<FeedItem[]> {
     if (rows.length === 0) return [];
     const libraryIds = rows.filter((r) => r.source === 'library').map((r) => r.id);
 

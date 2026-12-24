@@ -39,6 +39,7 @@ import { REFUSAL_MESSAGES, attachPostContext, uploadRefusal, type PictureReviewS
 import { loadAuthors, unknownAuthor, type Author } from '../social/authors.js';
 import { writtenForSql } from '../users/age.js';
 import { notBlockedSql } from '../friends/blocked.js';
+import { countedOnHomeSql } from '../feed/homeSeen.js';
 import { quoteProblem, writePoll, type QuoteProblem } from './answers.js';
 import { readableCommentCounts } from '../social/comment-counts.js';
 
@@ -471,11 +472,14 @@ export class LibraryService {
     return res.rows[0]!.n;
   }
 
-  /** Reads a published post and counts the view, except the author's own, so authors cannot raise their own count. */
+  /**
+   * Reads a published post and counts the view, except the author's own, so authors cannot raise their own count, and
+   * one Home has counted for this reader already (feed/homeSeen.ts).
+   */
   async get(id: string, viewerId: string | null = null): Promise<LibraryPost | null> {
     const res = await this.pool.query<Row>(
       `UPDATE library_posts
-          SET view_count = view_count + CASE WHEN author_id IS NOT DISTINCT FROM $2::uuid THEN 0 ELSE 1 END
+          SET view_count = view_count + CASE WHEN author_id IS NOT DISTINCT FROM $2::uuid OR ${countedOnHomeSql('library_posts.id', '$2::uuid')} THEN 0 ELSE 1 END
        WHERE id = $1 AND (status = 'published' OR (status = 'held' AND author_id IS NOT DISTINCT FROM $2::uuid))
          AND ${writtenForSql('library_posts.author_id', '$2::uuid')}
          AND ${notBlockedSql('library_posts.author_id', '$2::uuid')}

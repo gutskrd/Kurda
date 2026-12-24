@@ -55,6 +55,12 @@ describe('the request log line', () => {
     return JSON.stringify(serialize({ method: 'POST', url, headers: {}, host: 'api.test', ip: '10.0.0.1', socket: { remotePort: 4000 } }));
   }
 
+  it('keeps which posts Home sent its reader out of the log', () => {
+    const line = logged('/home?scope=all&cursor=eyJwIjo2fQ.b3Jyb2o&sort=foryou');
+    expect(line).not.toContain('b3Jyb2o');
+    expect(line).toContain('/home?scope=all&cursor=[redacted]&sort=foryou');
+  });
+
   it('keeps the store notification address’s token out of the log, and the rest of the address in it', () => {
     const line = logged('/iap/notifications/apple?token=store-secret-0123456789abcdef&x=1');
     expect(line).not.toContain('store-secret-0123456789abcdef');

@@ -1,12 +1,13 @@
 import type pg from 'pg';
 import { DELETE_BATCH, deleteInBatches } from '../db/batches.js';
+import { forgetOldHomeSeen } from '../feed/homeSeen.js';
 import { transactionHashSql } from '../iap/locks.js';
 import { OPEN_CASE_PREDICATE } from '../moderation/reports-service.js';
 
 /**
  * Ends for the records nothing else deletes while the account lives: support mail, store receipts and ended
- * subscriptions, copyright notices once their case is closed, deleted accounts' usernames once their hold is over, and
- * the staff audit trail and Access log, each kept only as long as the privacy policy says.
+ * subscriptions, copyright notices once their case is closed, deleted accounts' usernames once their hold is over, what
+ * Home has shown each reader, and the staff audit trail and Access log, each kept only as long as the privacy policy says.
  * Run daily by jobs/retention-jobs.ts, beside data exports' own end (gdpr/service.ts `expireExports`). The wallet's
  * ledger is not among them: it is the account's balance, and goes only with the account.
  */
@@ -31,6 +32,7 @@ export interface RetentionCounts {
   releasedUsernames: number;
   auditTrail: number;
   accessLog: number;
+  homeSeen: number;
 }
 
 /** Support mail received more than SUPPORT_MAIL_KEPT_YEARS ago, with the replies to it (by foreign key). */
@@ -142,5 +144,6 @@ export async function endKeptRecords(db: Pick<pg.Pool, 'query'>): Promise<Retent
     releasedUsernames: await forgetReleasedUsernames(db),
     auditTrail: await forgetOldAuditTrail(db),
     accessLog: await forgetOldAccessLog(db),
+    homeSeen: await forgetOldHomeSeen(db),
   };
 }
