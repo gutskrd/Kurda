@@ -32,7 +32,6 @@ const STONES = ['#d6cbb1', '#c8bb9e', '#ddd2ba', '#c0b294', '#d1c2a2'];
 const MORTAR: Tone = { top: '#b5a88b', left: '#a3967a', right: '#857a66' };
 const WOOD = tone('#b27a45');
 const DARKWOOD = tone('#8d5b32');
-const MUD = tone('#d9a66d');
 const WATER = '#6fc3dc';
 const WATER_LIGHT = '#c6ecf4';
 const RED = '#c8372f';
