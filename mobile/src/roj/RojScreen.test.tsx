@@ -134,6 +134,68 @@ describe('a day opened from a face', () => {
   });
 });
 
+describe('a Roj with two sides', () => {
+  const PAGE = { text: 'Roj baş, hevalno!', ground: 'dawn', font: 'clean' } as const;
+  const two = (over: Partial<RojItem> = {}) => item('p', { kind: 'photo', picture: 'https://cdn.test/p.jpg', ground: null, layers: { ...NO_LAYERS, page: PAGE }, ...over });
+  const show = async (shown: RojItem) => {
+    open({ userId: 'u2' }, { 'GET /roj': ok({ own: [], friends: [day('u2', 'rojda', [shown]), BAWER] }) });
+    return said();
+  };
+  const small = () => screen.getByTestId('roj-swap');
+  const over = () => screen.getByTestId('roj-over').style.opacity;
+
+  it('names both sides and reads the words, and a tap on the small one trades them for whoever looks', async () => {
+    expect(await show(two())).toBe('rojda: a photo and words. Roj baş, hevalno!. 1 of 1');
+    expect(small().getAttribute('aria-label')).toBe('Swap the photo and the words');
+    expect(over()).toBe('1');
+    fireEvent.click(small());
+    expect(over()).toBe('0');
+    fireEvent.click(small());
+    expect(over()).toBe('1');
+    // It was a tap on the small one, not on the day.
+    expect(await said()).toMatch(/rojda/);
+  });
+
+  it('opens on the words where their maker put them first, and does not wait for the photo in the corner', async () => {
+    await show(two({ layers: { ...NO_LAYERS, page: { ...PAGE, first: true } } }));
+    expect(over()).toBe('0');
+    await waitFor(() => expect(clock.running).toBe(true));
+    await forward();
+    expect(await said()).toMatch(/bawer/);
+  });
+
+  it('shows the words alone when the photo is gone', async () => {
+    await show(two({ picture: null }));
+    expect(screen.queryByTestId('roj-swap')).toBeNull();
+    await waitFor(() => expect(clock.running).toBe(true));
+  });
+
+  it('lets a finger take the small one to another corner while the time waits, and tells nobody', async () => {
+    const back = screenSize();
+    await show(two({ layers: { ...NO_LAYERS, page: { ...PAGE, first: true } } }));
+    await waitFor(() => expect(clock.running).toBe(true));
+    const stands = () => small().parentElement!.style.transform;
+    const from = stands();
+    const lift = await drag(small(), [200, 380], { lift: false });
+    expect(clock.running).toBe(false);
+    act(lift);
+    await waitFor(() => expect(clock.running).toBe(true));
+    expect(stands()).not.toBe(from);
+    // Neither the day nor its sides were traded by letting go.
+    expect(over()).toBe('0');
+    expect(await said()).toMatch(/rojda/);
+    back();
+  });
+
+  it('trades a Rûbirû’s two pictures as well', async () => {
+    await show(two({ kind: 'rubiru', face: 'https://cdn.test/f.jpg', layers: NO_LAYERS }));
+    expect(small().getAttribute('aria-label')).toBe('Swap the two photos');
+    fireEvent.click(small());
+    // What lies on it stays over both.
+    expect(over()).toBe('1');
+  });
+});
+
 describe('a friend’s card', () => {
   const card = (of: RojCard['of'], garden: RojCard['garden'] = null) => item('k', { kind: 'card', ground: null, card: { of, unit: 0, title: of === 'garden' ? null : 'Silav', garden } });
 

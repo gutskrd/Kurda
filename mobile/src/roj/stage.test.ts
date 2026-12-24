@@ -50,6 +50,7 @@ describe('a Rûbirû’s small picture', () => {
       expect(y).toBeGreaterThan(0);
       expect(y + SMALL.height).toBeLessThan(ROJ_H);
       expect(cornerAt({ x: x + SMALL.width / 2, y: y + SMALL.height / 2 })).toBe(corner);
+      expect(cornerAt({ x: x + SMALL.width / 2, y: y + SMALL.height / 2 }, [corner])).not.toBe(corner);
     }
   });
 

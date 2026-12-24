@@ -14,7 +14,7 @@ import { useTakesTouch } from '../theme/useTakesTouch';
 import { SMALL, cornerAt, cornerBeside, smallAt, type Beside } from './stage';
 
 /**
- * The small picture of a Rûbirû, the same in the camera, in the editor and in someone's day: its frame, the corner it
+ * The small one of two sides, the same in the camera, in the editor and in someone's day: its frame, the corner it
  * stands in, the finger that drags or flicks it to another, and how it grows over the whole frame from there.
  */
 
@@ -90,7 +90,21 @@ export function CornerButton({ label, onPress, moves, radius }: { label?: string
  * Where the small picture stands: in its corner, under the finger that drags it, or springing to the corner it was let go
  * near. `place` is the style of the view that `finger` is on.
  */
-export function useCorner({ corner, scale, onCorner }: { corner?: RojCorner; scale: number; onCorner?: (corner: RojCorner) => void }): {
+export function useCorner({
+  corner,
+  scale,
+  shut,
+  onCorner,
+  onHold,
+}: {
+  corner?: RojCorner;
+  scale: number;
+  /** Corners it may not stand in, since something to be tapped is there. */
+  shut?: readonly RojCorner[];
+  onCorner?: (corner: RojCorner) => void;
+  /** A finger is on it, or has left it. */
+  onHold?: (held: boolean) => void;
+}): {
   at: CornerSpot;
   place: ReturnType<typeof useAnimatedStyle>;
   finger: PanGesture;
@@ -130,13 +144,22 @@ export function useCorner({ corner, scale, onCorner }: { corner?: RojCorner; sca
     haptic('select');
     onCorner?.(to);
   });
+  const hold = useSteady((held: boolean) => onHold?.(held));
   const movable = onCorner !== undefined;
+  const told = onHold !== undefined;
+  const closed = useMemo(() => (shut ? [...shut] : []), [shut]);
   const finger = useMemo(
     () =>
       Gesture.Pan()
         .enabled(movable)
         .minDistance(TAP_REACH)
         .averageTouches(true)
+        .onBegin(() => {
+          if (told) scheduleOnRN(hold, true);
+        })
+        .onFinalize(() => {
+          if (told) scheduleOnRN(hold, false);
+        })
         .onStart((e) => {
           cancelAnimation(x);
           cancelAnimation(y);
@@ -151,10 +174,8 @@ export function useCorner({ corner, scale, onCorner }: { corner?: RojCorner; sca
         .onEnd((e) => {
           held.set(false);
           const speed = { x: letGo(e.velocityX, movedAt.get()), y: letGo(e.velocityY, movedAt.get()) };
-          const to = cornerAt({
-            x: SMALL.width / 2 + (x.get() + speed.x * FLICK_AHEAD) / scale,
-            y: SMALL.height / 2 + (y.get() + speed.y * FLICK_AHEAD) / scale,
-          });
+          const middle = { x: SMALL.width / 2 + (x.get() + speed.x * FLICK_AHEAD) / scale, y: SMALL.height / 2 + (y.get() + speed.y * FLICK_AHEAD) / scale };
+          const to = cornerAt(middle, closed);
           const rest = smallAt(to);
           x.set(settle(rest.x * scale, speed.x));
           y.set(settle(rest.y * scale, speed.y));
@@ -162,13 +183,13 @@ export function useCorner({ corner, scale, onCorner }: { corner?: RojCorner; sca
           stands.set(to);
           scheduleOnRN(dropped, to);
         }),
-    [movable, scale, x, y, stands, from, held, movedAt, dropped],
+    [movable, told, closed, scale, x, y, stands, from, held, movedAt, dropped, hold],
   );
   const taken = useTakesTouch('any', TAP_REACH);
   const place = useAnimatedStyle(() => ({ transform: [{ translateX: x.get() }, { translateY: y.get() }] }));
 
   // A screen reader moves it a corner at a time.
-  const ways = movable ? WAYS.filter((way) => cornerBeside(now, way) !== now) : [];
+  const ways = movable ? WAYS.filter((way) => cornerBeside(now, way) !== now && !closed.includes(cornerBeside(now, way))) : [];
   const moves = {
     actions: ways.map((way) => ({ name: way, label: t(MOVE_LABEL[way]) })),
     act: (name: string): void => {

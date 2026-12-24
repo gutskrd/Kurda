@@ -34,6 +34,16 @@ describe('what a new Roj may be', () => {
     expect(problemOf(() => checkNewRoj({ kind: 'photo', pictureKey: 'a', ground: 'tea' }))).toBe('ground');
     expect(problemOf(() => checkNewRoj({ kind: 'words', ground: 'tea' }))).toBe('empty');
   });
+
+  it('has a page of words on the other side of a photo, and on no other kind', () => {
+    const page = { text: 'Roj baş', ground: 'dawn', font: 'book' };
+    const layers = { ...NONE, page };
+    expect(checkNewRoj({ kind: 'photo', pictureKey: 'a', layers }).layers).toEqual({ ...NONE, page });
+    expect(checkNewRoj({ kind: 'rubiru', pictureKey: 'a', faceKey: 'b', layers }).layers).not.toHaveProperty('page');
+    expect(checkNewRoj({ kind: 'words', ground: 'tea', layers: { ...words, page } }).layers).not.toHaveProperty('page');
+    expect(checkNewRoj({ kind: 'card', card: { of: 'garden' }, layers }).layers).not.toHaveProperty('page');
+    expect(problemOf(() => checkNewRoj({ kind: 'photo', pictureKey: 'a', layers: { ...NONE, page: { ...page, ground: 'lava' } } }))).not.toBeNull();
+  });
 });
 
 describe('a new card', () => {

@@ -1,7 +1,7 @@
 import { memo, type ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { SvgXml } from 'react-native-svg';
-import { ROJ_GROUND_COLOUR, ROJ_GROUND_INK, ROJ_H, ROJ_W, dayWordKurdish, rojGroundSvg, wordPictureSvg, type RojGround, type RojInk, type RojItem, type RojLayers, type RojText, type RojWord } from '@kurda/shared';
+import { ROJ_H, ROJ_W, dayWordKurdish, wordPictureSvg, type RojItem, type RojLayers, type RojText, type RojWord } from '@kurda/shared';
 import { decorative } from '../a11y/a11y';
 import { useCourseDialect } from '../learn/courseDialect';
 import { StickerLayer } from '../letters/StickerArt';
@@ -11,46 +11,14 @@ import { radii } from '../theme/tokens';
 import { faceStyle, useWritingFaces } from '../writing/faces';
 import { isPainted, textWidth } from './make';
 import { RojCardArt } from './RojCard';
-import { RojShots } from './RojShots';
+import { INK, RojGroundArt } from './RojGround';
+import { RojShots, sidesOf } from './RojShots';
 
 /**
- * One Roj drawn at any width, from the viewer's whole screen to a memory's small cover: the photo, a Rûbirû's two
- * pictures (a tap on the small one trades their places), words on a painted ground or a painted card, with what was laid over it.
+ * One Roj drawn at any width, from the viewer's whole screen to a memory's small cover: a photo, two sides of which one
+ * is large and one small (RojShots.tsx), words on a painted ground or a painted card, with what was laid over it.
  * Everything is placed in the frame's own units (shared roj.ts), so it looks the same on every phone.
  */
-
-/** The inks a text can have, and what is legible on a plate of each. */
-export const INK: Readonly<Record<RojInk, { ink: string; on: string }>> = {
-  white: { ink: '#FFFFFF', on: '#17242B' },
-  black: { ink: '#17242B', on: '#FFFFFF' },
-  sun: { ink: '#F5B23C', on: '#3A2503' },
-  leaf: { ink: '#0E7A3E', on: '#FFFFFF' },
-  rose: { ink: '#C8344A', on: '#FFFFFF' },
-  sea: { ink: '#1F6E8C', on: '#FFFFFF' },
-};
-
-const grounds = new Map<RojGround, string>();
-function groundXml(ground: RojGround): string {
-  let xml = grounds.get(ground);
-  if (xml === undefined) {
-    xml = rojGroundSvg({ ground, width: ROJ_W, height: ROJ_H });
-    grounds.set(ground, xml);
-  }
-  return xml;
-}
-
-/** A painted ground, filling a box of the frame's shape. */
-export const RojGroundArt = memo(function RojGroundArt({ ground, width }: { ground: RojGround; width: number }): React.JSX.Element {
-  const height = (width * ROJ_H) / ROJ_W;
-  return (
-    <View style={{ width, height, backgroundColor: ROJ_GROUND_COLOUR[ground] }} {...decorative()}>
-      <SvgXml xml={groundXml(ground)} width={width} height={height} />
-    </View>
-  );
-});
-
-/** The ink a text on `ground` starts in: whichever reads on it. */
-export const inkFor = (ground: RojGround): RojInk => (ROJ_GROUND_INK[ground] === 'white' ? 'white' : 'black');
 
 /** One text as it is set, without its place: the letters, and the plate behind them when it has one. */
 export function RojWords({ text, scale, children }: { text: Omit<RojText, 'x' | 'y' | 'turn'>; scale: number; children?: ReactNode }): React.JSX.Element {
@@ -139,21 +107,29 @@ export function RojPaint({ item, width, owner }: { item: Pick<RojItem, 'ground' 
   return item.card ? <RojCardArt card={item.card} width={width} owner={owner} /> : <RojGroundArt ground={item.ground ?? 'meadow'} width={width} />;
 }
 
-/** A Roj as a still picture `width` wide: a cover, a kept day, a neighbour in the viewer. `owner` names whose garden a card shows, unless it is the reader's. */
+/**
+ * A Roj as a still picture `width` wide: a cover, a kept day, a neighbour in the viewer. `owner` names whose garden a card
+ * shows, unless it is the reader's, and `one` leaves out the small side, where it would be too small to see.
+ */
 export const RojStill = memo(function RojStill({
   item,
   width,
   owner,
+  one = false,
 }: {
   item: Pick<RojItem, 'kind' | 'picture' | 'ground' | 'card' | 'layers'> & { face?: string | null };
   width: number;
   owner?: string;
+  one?: boolean;
 }): React.JSX.Element {
   const scale = width / ROJ_W;
+  const sides = sidesOf(item);
+  // Words that are looked at first hide the photo, and with it what lies over it.
+  const words = item.layers.page?.first === true;
   return (
     <View style={[styles.still, { width, height: ROJ_H * scale }]} pointerEvents="none">
-      {isPainted(item.kind) ? <RojPaint item={item} width={width} owner={owner} /> : <RojShots picture={item.picture} face={item.face} corner={item.layers.corner} scale={scale} />}
-      <RojOver layers={item.layers} scale={scale} />
+      {isPainted(item.kind) ? <RojPaint item={item} width={width} owner={owner} /> : <RojShots sides={one ? sides.slice(words ? -1 : 0).slice(0, 1) : sides} corner={item.layers.corner} scale={scale} swapped={words} />}
+      {words ? null : <RojOver layers={item.layers} scale={scale} />}
     </View>
   );
 });

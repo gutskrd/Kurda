@@ -3,7 +3,7 @@ import { AccessibilityInfo, StyleSheet, View, useWindowDimensions } from 'react-
 import { StatusBar } from 'expo-status-bar';
 import { useNavigation, usePreventRemove, type NavigationAction } from '@react-navigation/native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { SUN_RAYS, type DayWordId, type RojCorner, type RojGround } from '@kurda/shared';
+import { SUN_RAYS, type DayWordId, type RojCorner, type RojGround, type RojPage } from '@kurda/shared';
 import { useAuth } from '../auth/AuthContext';
 import { typeOf, type PickedPicture } from '../composer/picked';
 import { pickFromLibrary } from '../composer/useComposerPictures';
@@ -20,10 +20,11 @@ import { MediaGlassButton, ON_MEDIA } from '../theme/MediaGlass';
 import { ReachReset } from '../theme/Pressable';
 import { Text } from '../theme/Text';
 import { layout, radii, spacing, typography } from '../theme/tokens';
-import { clearOf, groundFor, layersOf, withWord, type Thing } from './make';
+import { clearOf, groundFor, layersOf, onGround, pageOf, traded, withPage, withWord, type Thing } from './make';
 import { RojCamera, type RojWay } from './RojCamera';
 import { RojEdit } from './RojEdit';
 import { RojFace } from './RojFace';
+import { inkFor } from './RojGround';
 import { RojActions } from './RojSheets';
 import { useRojWho, WhoButton, WhoSheet } from './RojWho';
 import { sendRoj, useSender, type Made, type MadeCard } from './sending';
@@ -33,7 +34,8 @@ import { stageFor } from './stage';
  * Making one for your day: take it, put something on it if you like, share it. The picture keeps one place and size
  * from the camera to the last touch, with the one big button always under it. Share closes it at once and the day goes
  * up behind whatever comes next (sending.ts). A card of something finished comes painted, so it opens past the camera,
- * ready to share. Leaving with something made asks first.
+ * ready to share. A photo can have words as its other side, written after it or before it. Leaving with something made
+ * asks first.
  */
 
 /** The room under the picture for the ways in, and later the button that shares it. */
@@ -150,6 +152,9 @@ function Maker({ start, word: looking, card: brought, made, onExit }: Props): Re
   const [corner, setCorner] = useState<RojCorner>(made?.corner ?? 'top-left');
   const [ground, setGround] = useState<RojGround>(() => made?.ground ?? groundFor(new Date().getHours()));
   const [things, setThings] = useState<readonly Thing[]>(() => made?.things ?? (looking ? withWord([], looking, 'top-left') : []));
+  const [page, setPage] = useState<RojPage | null>(made?.page ?? null);
+  /** The words as they lay on their ground before they became the page. */
+  const lain = useRef<readonly Thing[]>([]);
   const [writing, setWriting] = useState(false);
   const [said, setSaid] = useState<string | null>(null);
   const [asking, setAsking] = useState(false);
@@ -186,17 +191,32 @@ function Maker({ start, word: looking, card: brought, made, onExit }: Props): Re
   }, [asLeft]);
   const goTo = (next: RojWay): void => {
     setWay(next);
-    if (next === 'words') return;
+    if (next === 'words') {
+      if (!page) return;
+      setThings((all) => withPage(all, page, onGround(lain.current, inkFor(ground), inkFor(page.ground))));
+      setGround(page.ground);
+      setPage(null);
+      return;
+    }
     camera.current = next;
     void deviceStore.set(WAY_KEY, next);
+  };
+  /** From words to their photo: what is written becomes its other side, large as it was. */
+  const addPhoto = (): void => {
+    const written = pageOf(things, ground);
+    if (!written) return goTo(camera.current);
+    lain.current = things;
+    setPage(written);
+    setThings(things.filter((thing) => thing.kind !== 'text'));
+    setWay('photo');
   };
 
   const take = useCallback(
     (view: PickedPicture, face: PickedPicture | null): void => {
       setShots({ view, face });
-      if (face) setThings((all) => clearOf(all, corner));
+      if (face || page) setThings((all) => clearOf(all, corner));
     },
-    [corner],
+    [corner, page],
   );
   const library = useCallback(async (): Promise<void> => {
     if (!pictureCheckAllowed() && !(await allowsPictureCheck(t))) return;
@@ -213,7 +233,7 @@ function Maker({ start, word: looking, card: brought, made, onExit }: Props): Re
   }, [start, library]);
 
   // Leaving: anything made is asked about first, whichever way out was taken; the screen's own way out is let through.
-  const begun = made !== undefined || shots !== null || things.some((thing) => thing.kind !== 'word' || thing.at.id !== looking);
+  const begun = made !== undefined || shots !== null || page !== null || things.some((thing) => thing.kind !== 'word' || thing.at.id !== looking);
   const leaving = useRef(false);
   const [headed, setHeaded] = useState<NavigationAction | null>(null);
   usePreventRemove(begun, ({ data }) => {
@@ -238,7 +258,7 @@ function Maker({ start, word: looking, card: brought, made, onExit }: Props): Re
       return say(t('roj.make.empty'));
     }
     const kind = card ? 'card' : words ? 'words' : shots?.face ? 'rubiru' : 'photo';
-    sendRoj(sender, { kind, card, view: shots?.view ?? null, face: shots?.face ?? null, swapped, corner, ground, things, who });
+    sendRoj(sender, { kind, card, view: shots?.view ?? null, face: shots?.face ?? null, swapped, corner, ground, things, ...(page ? { page } : {}), who });
     leaving.current = true;
     onExit();
   };
@@ -277,9 +297,12 @@ function Maker({ start, word: looking, card: brought, made, onExit }: Props): Re
           picture={shots?.view ?? null}
           face={shots?.face ?? null}
           swapped={swapped}
+          page={page}
+          onPage={setPage}
           onSwap={() => {
             haptic('select');
-            setSwapped((s) => !s);
+            if (page) setPage(traded(page));
+            else setSwapped((s) => !s);
           }}
           corner={corner}
           onCorner={setCorner}
@@ -298,12 +321,12 @@ function Maker({ start, word: looking, card: brought, made, onExit }: Props): Re
       ) : null}
       {editing && !writing ? (
         <View style={[styles.panel, { top: stage.top + stage.height, paddingBottom: foot }]}>
-          <View style={[styles.actions, { flexDirection: dir.row, width: Math.min(stage.width - 2 * spacing.ms, layout.column) }]}>
+          <View style={[styles.actions, { flexDirection: dir.row, width: Math.min(width - 2 * layout.gutter, layout.column) }]}>
             {card ? null : (
               <MediaGlassButton
                 icon={words ? 'camera' : 'undo'}
                 label={t(words ? 'roj.make.photo' : 'roj.make.again')}
-                onPress={words ? () => goTo(camera.current) : again}
+                onPress={words ? addPhoto : again}
                 size={52}
                 testID="roj-make-again"
               />

@@ -1,4 +1,4 @@
-import { ROJ_H, ROJ_W, type RojCorner, type RojDay } from '@kurda/shared';
+import { ROJ_CORNERS, ROJ_H, ROJ_W, type RojCorner, type RojDay } from '@kurda/shared';
 
 /**
  * How a day is played on the screen, as rules without a screen behind them: where the picture stands, which side a tap
@@ -50,20 +50,29 @@ export function tapStep(x: number, width: number, rtl: boolean): 1 | -1 {
   return fromStart < width / 3 ? -1 : 1;
 }
 
-/** A Rûbirû's small picture: its shape, and how far it stands from the frame's sides, in the frame's units. */
+/** The small side of two: its shape, and how far it stands from the frame's sides, in the frame's units. */
 export const SMALL = { side: 44, end: 236, width: 290, height: 386, radius: 44, edge: 8 } as const;
 
-/** Where the small picture stands in `corner`, by its own top left; clear of the names above and the answer below. */
+/** Where the small side stands in `corner`, by its own top left; clear of the names above and the answer below. */
 export function smallAt(corner: RojCorner = 'top-left'): { x: number; y: number } {
   'worklet';
   const [end, side] = corner.split('-') as ['top' | 'bottom', 'left' | 'right'];
   return { x: side === 'left' ? SMALL.side : ROJ_W - SMALL.width - SMALL.side, y: end === 'top' ? SMALL.end : ROJ_H - SMALL.height - SMALL.end };
 }
 
-/** The corner nearest to where the small picture's middle was let go, in the frame's units. */
-export function cornerAt(middle: { x: number; y: number }): RojCorner {
+const CORNERS: readonly RojCorner[] = ROJ_CORNERS;
+
+/** The corner nearest to where the small side's middle was let go, in the frame's units, other than those that are `shut`. */
+export function cornerAt(middle: { x: number; y: number }, shut: readonly RojCorner[] = []): RojCorner {
   'worklet';
-  return `${middle.y < ROJ_H / 2 ? 'top' : 'bottom'}-${middle.x < ROJ_W / 2 ? 'left' : 'right'}`;
+  const far = (corner: RojCorner): number => {
+    'worklet';
+    const at = smallAt(corner);
+    return shut.includes(corner) ? Infinity : Math.hypot(at.x + SMALL.width / 2 - middle.x, at.y + SMALL.height / 2 - middle.y);
+  };
+  let nearest = CORNERS[0]!;
+  for (const corner of CORNERS) if (far(corner) < far(nearest)) nearest = corner;
+  return nearest;
 }
 
 export type Beside = 'up' | 'down' | 'left' | 'right';

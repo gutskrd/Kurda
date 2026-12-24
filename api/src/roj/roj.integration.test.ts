@@ -11,6 +11,7 @@ import { ROJ_PER_DAY_MAX, type RojSeenBy, type RojTray } from '@kurda/shared';
 import { buildApp } from '../app.js';
 import { loadConfig } from '../config/env.js';
 import { ContentRepository } from '../content/repository.js';
+import { GdprService } from '../gdpr/service.js';
 import { linkParent } from '../test/parental.js';
 import { queriesDuring } from '../test/query-count.js';
 import { rojKit, saying, type RojPersonRef } from '../test/roj.js';
@@ -281,6 +282,24 @@ describe.skipIf(!DATABASE_URL)('Roj between friends (integration)', () => {
       // what a friend gets is what was shared, however the garden has changed since
       await pool.query(`UPDATE gardens SET level = 2 WHERE user_id = $1`, [me.id]);
       expect((await tray(friend)).friends[0]!.items.map((i) => [i.card!.of, i.card!.garden?.level])).toEqual([['lesson', undefined], ['chapter', undefined], ['garden', 1]]);
+    });
+
+    it('shares a photo with a page of words, whose words are checked, reported and handed over as any others', async () => {
+      const page = (text: string, over: object = {}) => ({ texts: [], stickers: [], word: null, corner: 'bottom-right', page: { text, ground: 'dawn', font: 'book', ...over } });
+      const made = await post(me, { kind: 'photo', pictureKey: await picture(me), layers: page('  Roj baş,\n hevalno! ', { first: true, sneaky: 1 }) });
+      expect(made.statusCode, made.body).toBe(201);
+      const kept = { text: 'Roj baş,\nhevalno!', ground: 'dawn', font: 'book', first: true };
+      const [theirs] = (await tray(friend)).friends[0]!.items;
+      expect(theirs!.layers).toEqual({ texts: [], stickers: [], word: null, corner: 'bottom-right', page: kept });
+
+      for (const [text, code] of [['you fuck', 'TEXT_NOT_ALLOWED'], ['Binivîse rojda@example.com', 'ROJ_CONTACT'], ['a'.repeat(281), 'INVALID_ROJ']] as const) {
+        expect((await post(me, { kind: 'photo', pictureKey: await picture(me), layers: page(text) })).json().code, text.slice(0, 20)).toBe(code);
+      }
+
+      expect((await call(friend, 'POST', '/reports', { targetType: 'roj', targetId: made.json().id, category: 'spam' })).statusCode).toBeLessThan(300);
+      const cases = await pool.query<{ evidence: object }>(`SELECT evidence FROM moderation_cases WHERE target_type = 'roj' AND target_id = $1`, [made.json().id]);
+      expect(JSON.stringify(cases.rows[0]!.evidence)).toContain(JSON.stringify(kept.text).slice(1, -1));
+      expect(await new GdprService(pool, { storage }).buildExport(me.id)).toMatchObject({ roj: { shared: [{ kind: 'photo', layers: { page: kept } }] } });
     });
 
     it('refuses a shape that is none, saying what is wrong, and counts nothing for it', async () => {

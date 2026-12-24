@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useSyncExternalStore } from 'react';
-import type { RojCard, RojCorner, RojGround, RojItem, RojKind, RojWho } from '@kurda/shared';
+import type { RojCard, RojCorner, RojGround, RojItem, RojKind, RojPage, RojWho } from '@kurda/shared';
 import type { ApiClient } from '../api/client';
 import type { Translate } from '../api/errors';
 import { useAuth } from '../auth/AuthContext';
@@ -35,6 +35,8 @@ export interface Made {
   corner: RojCorner;
   ground: RojGround;
   things: readonly Thing[];
+  /** The words that are the photo's other side. */
+  page?: RojPage;
   /** Who it is for; friends where it was made before that was asked. */
   who?: RojWho;
 }
@@ -101,10 +103,11 @@ const without = (id: number): void => {
   save();
 };
 
-/** The two pictures as they stand on the screen: the large one, and a Rûbirû's small one. */
-export function draftOf({ kind, card = null, view, face, swapped, corner, ground, things, who }: Made): RojDraft {
-  const trade = swapped && face !== null;
-  return { kind, card, picture: trade ? face : view, face: trade ? view : face, ground, layers: layersOf(things, kind === 'rubiru' ? corner : undefined), ...(who ? { who } : {}) };
+/** The two pictures as they stand on the screen: the large one, and a Rûbirû's small one, unless a page has taken its place. */
+export function draftOf({ kind, card = null, view, face, swapped, corner, ground, things, page, who }: Made): RojDraft {
+  const [large, small] = swapped && face !== null ? [face, view] : [view, face];
+  const sides = page ? ({ kind: 'photo', picture: large, face: null } as const) : { kind, picture: large, face: small };
+  return { ...sides, card, ground, layers: layersOf(things, page || kind === 'rubiru' ? corner : undefined, page), ...(who ? { who } : {}) };
 }
 
 /** Sends what waits, the oldest first, until nothing is left that can go. */
