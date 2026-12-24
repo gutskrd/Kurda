@@ -22,7 +22,6 @@ describe('cachePolicy', () => {
 
   it('classifies edge-cacheable routes for the audit', () => {
     expect(isEdgeCacheable('/dictionary/word-of-day')).toBe(true);
-    expect(isEdgeCacheable('/me/day-words')).toBe(false);
     expect(isEdgeCacheable('/me')).toBe(false);
   });
 });

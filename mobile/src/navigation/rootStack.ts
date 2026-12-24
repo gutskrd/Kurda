@@ -1,7 +1,7 @@
 import type { CompositeNavigationProp, NavigatorScreenParams } from '@react-navigation/native';
 import type { BottomTabNavigationProp } from '@react-navigation/bottom-tabs';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
-import type { AlphabetScript, DayWordId, GameDialect, PlusFrom, PlusPlanId, PracticeMode, ProverbRoundMode } from '@kurda/shared';
+import type { AlphabetScript, GameDialect, PlusFrom, PlusPlanId, PracticeMode, ProverbRoundMode } from '@kurda/shared';
 import type { LearnView, MessagesView } from './tabs';
 import type { SettingsPageKey } from '../settings/SettingsPageScreen';
 import type { PickedPicture } from '../composer/picked';
@@ -92,7 +92,7 @@ export type RootStackParamList = {
    * Making one for your day (roj/RojMakeScreen): the camera, unless `with` says to start from a picture or words;
    * `made` opens one again that could not be shared as it was.
    */
-  RojMake: { with?: 'photos' | 'words'; word?: DayWordId; card?: MadeCard; made?: Made } | undefined;
+  RojMake: { with?: 'photos' | 'words'; card?: MadeCard; made?: Made } | undefined;
   /** Choosing which of your days become a memory on your profile, or join the one named (roj/MemoryMakeScreen). */
   MemoryMake: { memoryId?: string } | undefined;
   /** The friend requests waiting on you, opened from the row at the top of Messages. */
@@ -197,14 +197,12 @@ export type RootStackParamList = {
   ScanCode: undefined;
   /** The dictionary, opened from Learn's tools. */
   Dictionary: undefined;
-  /** One word (dictionary/EntryDetail), from the dictionary, today's word, a search or another word it is related to. */
+  /** One word (dictionary/EntryDetail), from the dictionary, a search or another word it is related to. */
   DictionaryWord: { entryId: string };
   /** Both alphabets, opened from Learn's tools: `script` to open on one, else the reader's own dialect. */
   Alphabet: { script?: AlphabetScript } | undefined;
   /** Words to know (colours, numbers, days, months), from Learn's tools and the alphabet's last card. */
   Words: undefined;
-  /** Every day's word met so far, each on its card (dayword/MyWordsScreen). */
-  MyWords: undefined;
   /** Today's quests and any chest waiting (quests/QuestsScreen); `chest` opens the waiting chests at once, from Home's day. */
   Quests: { chest?: boolean } | undefined;
   /** The learner's garden by name: the Garden tab (navigation/returnTo.ts `TABS_BY_NAME`), and a page of its own on a child's profile. */

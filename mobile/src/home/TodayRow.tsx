@@ -13,7 +13,7 @@ import type { RootNavigation } from '../navigation/rootStack';
 import { useQuestToday, type QuestToday } from '../quests/useQuestToday';
 import { useDirection } from '../reports/direction';
 import { dailyAction, hasDailyZer } from '../rewards/daily';
-import { ease, timing, useEnter } from '../theme/animate';
+import { ease, timing } from '../theme/animate';
 import { Fire } from '../theme/Fire';
 import { ClayButton } from '../theme/glass';
 import { Icon } from '../theme/Icon';
@@ -36,10 +36,6 @@ const ROW_HEIGHT = 48;
 /** Room under the presses matching the room over them, so the button, lip and all, sits midway between the lines. */
 const ROW_UNDER = spacing.sm;
 
-/** How long a finished day's lit row stays before it folds away, unless the wall is scrolled first. */
-const DWELL_MS = 1500;
-/** The fold's own length, after which the row is gone; instant under Reduce Motion. */
-const FOLD_MS = 300;
 /** How long the number rolls on and the quest ring sweeps on from what the last visit showed. */
 const ROLL_MS = 240;
 const SWEEP_MS = 360;
@@ -51,10 +47,7 @@ const UNLIT_SHOWS = 0.55;
 
 const AnimatedCircle = Animated.createAnimatedComponent(Circle);
 
-/** How the row stands once today's lesson is done and nothing waits: shown, folding, or folded into the title's fire. */
-type Fold = 'open' | 'folding' | 'folded';
-
-/** Home's day as one piece of state, shared by the row over the wall, the fire by the title and the day's sheet. */
+/** Home's day as one piece of state, shared by the row on today's page and the day's sheet. */
 export interface HomeDay {
   today: Today;
   quests: QuestToday;
@@ -67,17 +60,12 @@ export interface HomeDay {
   seenReady: boolean;
   onHome: boolean;
   showOnHome: (show: boolean) => void;
-  fold: Fold;
-  /** The row has folded away for the rest of the day. */
-  folded: boolean;
   sheet: { open: boolean; at: TodayPart };
   openSheet: (at: TodayPart) => void;
   closeSheet: () => void;
   /** Opens the waiting chests, one after another, on the quests screen. */
   openChest: () => void;
   openLesson: () => void;
-  /** The wall was scrolled: a finished day's row folds away at once. */
-  scrolled: () => void;
   /** Home's greeting after a gap of three days or more, shown over the row (home/WelcomeBack). */
   welcome: WelcomeBack;
   /** Last week's card early in a new one, shown over the row (home/WeekRecap). */
@@ -87,8 +75,6 @@ export interface HomeDay {
 /**
  * Home's day for a signed-in account, as on the website (shared `homeRow`): the streak and its week, today's quests and
  * the one next step, read again whenever Home comes back into view. Null for a guest, who has no streak or quests yet.
- * Once the lesson is done and nothing waits, the lit row stays a moment and folds away (at the wall's first scroll or
- * after `DWELL_MS`) for the rest of the day, never while the sheet covers it.
  */
 export function useHomeDay(): HomeDay | null {
   const { client, user, isGuest, refreshUser } = useAuth();
@@ -98,8 +84,6 @@ export function useHomeDay(): HomeDay | null {
   const quests = useQuestToday(member);
   const who = member ? user.id : '';
   const { ready: seenReady, seen, write } = useSeen(who);
-  const reduce = useReducedMotion();
-  const [fold, setFold] = useState<Fold>('open');
   const [sheet, setSheet] = useState<{ open: boolean; at: TodayPart }>({ open: false, at: 'top' });
   // Shown at once and saved; a refusal puts it back.
   const [onHomeChosen, setOnHomeChosen] = useState<boolean | null>(null);
@@ -133,38 +117,10 @@ export function useHomeDay(): HomeDay | null {
           hour: new Date().getHours(),
         })
       : null;
-  const dayDone = !!row && (row.mood === 'done' || (row.mood === 'learned' && !row.action));
   // Early in a new week, a look back at the last one; a return after a gap is greeted first, and someone new not at all.
   const away = view ? daysMissed(view.lastLearnedOn ?? null, view.today) : null;
   const returning = !!view && away !== null && away >= WELCOME_BACK_CARD_FROM && !learnedToday(view);
   const lastWeek = useWeekRecap(member ? view : null, !onHome || returning || !!welcome.back || !row || row.mood === 'first');
-  const date = view?.today ?? null;
-  const foldedBefore = dayDone && seenReady && seen.folded === date;
-  const folded = dayDone && (foldedBefore || fold === 'folded');
-
-  // A finished day's row folds at the first scroll or after the dwell, and is kept folded for the day. Never under the
-  // sheet, where the fold would go unseen: the dwell starts again once it closes.
-  const foldNow = useRef<(() => void) | null>(null);
-  useEffect(() => {
-    if (!dayDone || foldedBefore || fold !== 'open' || !onHome || !date || sheet.open || !seenReady) return undefined;
-    const start = (): void => {
-      clearTimeout(timer);
-      foldNow.current = null;
-      write({ folded: date });
-      setFold('folding');
-    };
-    const timer = setTimeout(start, DWELL_MS);
-    foldNow.current = start;
-    return () => {
-      clearTimeout(timer);
-      foldNow.current = null;
-    };
-  }, [dayDone, foldedBefore, fold, onHome, date, sheet.open, seenReady, write]);
-  useEffect(() => {
-    if (fold !== 'folding') return undefined;
-    const timer = setTimeout(() => setFold('folded'), reduce ? 0 : FOLD_MS);
-    return () => clearTimeout(timer);
-  }, [fold, reduce]);
 
   // The streak and the ring as shown now are where the next visit moves on from.
   const streakNow = view?.streak.current;
@@ -194,7 +150,6 @@ export function useHomeDay(): HomeDay | null {
     navigation.navigate('Quests', { chest: true });
   }, [navigation]);
   const openLesson = useCallback(() => navigation.navigate('NextLesson'), [navigation]);
-  const scrolled = useCallback(() => foldNow.current?.(), []);
 
   if (!member) return null;
   return {
@@ -206,14 +161,11 @@ export function useHomeDay(): HomeDay | null {
     seenReady,
     onHome,
     showOnHome,
-    fold,
-    folded,
     sheet,
     openSheet,
     closeSheet,
     openChest,
     openLesson,
-    scrolled,
     welcome,
     lastWeek,
   };
@@ -225,16 +177,16 @@ function barShares(day: QuestDay): Record<string, number> {
 }
 
 /**
- * The day as one slim row over the wall, in the wall's own surface: the streak's fire and days, today's quests as a
- * ring, and at most one button. Someone new sees only the first lesson's card, and anyone not shown a day count this week's learned
- * days as dots; only an adult ever sees the late tint. A finished day folds away into the fire by the title. Each part
- * opens the day's sheet, and a press is felt as the app's light tick.
+ * The day as one slim row: the streak's fire and days, today's quests as a ring, and at most one button. Someone new
+ * sees only the first lesson's card, `tall` where the page has the height for its picture, and anyone not shown a day
+ * count this week's learned days as dots; only an adult ever sees the late tint. Taken off Home, the fire alone stays.
+ * Each part opens the day's sheet, and a press is felt as the app's light tick.
  */
-export function TodayRow({ day }: { day: HomeDay }): React.JSX.Element | null {
+export function TodayRow({ day, tall = false }: { day: HomeDay; tall?: boolean }): React.JSX.Element | null {
   const { t } = useI18n();
   const { colors } = useTheme();
   const dir = useDirection();
-  const { today, row, onHome, folded, seenReady } = day;
+  const { today, row, onHome, seenReady } = day;
   const view = today.view;
   // A return after a gap is met first, even with the row kept off Home; it holds the way back in, so the row has no button.
   const back = row && view && row.mood !== 'first' ? day.welcome.back : null;
@@ -242,12 +194,19 @@ export function TodayRow({ day }: { day: HomeDay }): React.JSX.Element | null {
     <WelcomeBackCard back={back} view={view} onPutAway={day.welcome.putAway} onLesson={day.openLesson} onRepair={() => day.openSheet('top')} />
   ) : null;
   const recap = day.lastWeek.recap ? <WeekRecapCard recap={day.lastWeek.recap} onPutAway={day.lastWeek.putAway} /> : null;
-  if (!onHome || folded) return card ?? recap;
+  if (!onHome) {
+    return (
+      <>
+        {card ?? recap}
+        {row && view ? <DayFire day={day} view={view} /> : null}
+      </>
+    );
+  }
   if (!row || !view || !seenReady) {
     if (today.failed && !view) {
       return (
-        <View style={[styles.row, { flexDirection: dir.row, borderBottomColor: colors.separator }]} testID="today-row">
-          <Pressable onPress={today.reload} accessibilityRole="button" style={({ pressed }) => [styles.chip, styles.lead, { flexDirection: dir.row }, pressed && styles.pressed]}>
+        <View style={[styles.row, { flexDirection: dir.row }]} testID="today-row">
+          <Pressable onPress={today.reload} accessibilityRole="button" style={({ pressed }) => [styles.chip, dir.rtl ? styles.leadRtl : styles.lead, { flexDirection: dir.row }, pressed && styles.pressed]}>
             <Text style={[styles.words, { color: colors.textSecondary }]}>{t('net.loadFailed')}</Text>
             <Text style={[styles.words, styles.strong, { color: colors.textPrimary }]}>{t('common.retry')}</Text>
           </Pressable>
@@ -256,9 +215,9 @@ export function TodayRow({ day }: { day: HomeDay }): React.JSX.Element | null {
         </View>
       );
     }
-    return <View style={[styles.row, { borderBottomColor: colors.separator }]} testID="today-row-loading" />;
+    return <View style={styles.row} testID="today-row-loading" />;
   }
-  if (row.mood === 'first') return <FirstLessonCard onStart={day.openLesson} />;
+  if (row.mood === 'first') return <FirstLessonCard onStart={day.openLesson} tall={tall} />;
   if (card) {
     return (
       <>
@@ -275,35 +234,17 @@ export function TodayRow({ day }: { day: HomeDay }): React.JSX.Element | null {
   );
 }
 
-/** The row itself, which folds to nothing once the day is done, closing the gap over the wall. */
+/** The row itself. */
 function RowBody({ day, row, view }: { day: HomeDay; row: HomeRow; view: TodayView }): React.JSX.Element {
-  const { colors } = useTheme();
   const dir = useDirection();
-  const reduce = useReducedMotion();
   const lit = row.mood === 'learned' || row.mood === 'done';
-  const [height, setHeight] = useState(0);
-  const fold = useRef(new Animated.Value(0)).current;
-  const folding = day.fold === 'folding';
-  useEffect(() => {
-    if (!folding || reduce) return undefined;
-    const run = Animated.timing(fold, { toValue: 1, duration: FOLD_MS, easing: ease.out, useNativeDriver: false });
-    run.start();
-    return () => run.stop();
-  }, [folding, reduce, fold]);
-  const shut = folding && height > 0 ? { height: fold.interpolate({ inputRange: [0, 1], outputRange: [height, 0] }), opacity: fold.interpolate({ inputRange: [0, 0.6, 1], outputRange: [1, 0, 0] }) } : null;
   return (
-    <Animated.View style={[styles.fold, shut]}>
-      <View
-        style={[styles.row, { flexDirection: dir.row, borderBottomColor: colors.separator }]}
-        onLayout={(e) => (folding ? undefined : setHeight(e.nativeEvent.layout.height))}
-        testID={`today-row-${row.mood}`}
-      >
-        <StreakChip view={view} mood={row.mood} lit={lit} weekly={day.weekly} from={day.seen.streak} onOpen={() => day.openSheet('top')} />
-        <QuestsChip quests={day.quests} from={day.seen.bars} onOpen={() => day.openSheet('quests')} />
-        <View style={styles.gap} />
-        {row.action ? <StepButton step={row.step} onChest={day.openChest} onZer={() => day.openSheet('top')} onLesson={day.openLesson} /> : null}
-      </View>
-    </Animated.View>
+    <View style={[styles.row, { flexDirection: dir.row }]} testID={`today-row-${row.mood}`}>
+      <StreakChip view={view} mood={row.mood} lit={lit} weekly={day.weekly} from={day.seen.streak} onOpen={() => day.openSheet('top')} />
+      <QuestsChip quests={day.quests} from={day.seen.bars} onOpen={() => day.openSheet('quests')} />
+      <View style={styles.gap} />
+      {row.action ? <StepButton step={row.step} onChest={day.openChest} onZer={() => day.openSheet('top')} onLesson={day.openLesson} /> : null}
+    </View>
   );
 }
 
@@ -352,7 +293,7 @@ function StreakChip({
         accessibilityRole="button"
         accessibilityLabel={learned === 1 ? t('home.row.weekDaysOne') : t('home.row.weekDays', { count: formatNumber(learned, locale) })}
         testID="today-row-week"
-        style={({ pressed }) => [styles.chip, styles.lead, { flexDirection: dir.row }, pressed && styles.pressed]}
+        style={({ pressed }) => [styles.chip, dir.rtl ? styles.leadRtl : styles.lead, { flexDirection: dir.row }, pressed && styles.pressed]}
       >
         <View style={[styles.dots, { flexDirection: dir.row }]}>
           {week.map((d) => (
@@ -377,7 +318,7 @@ function StreakChip({
       accessibilityRole="button"
       accessibilityLabel={lit ? `${words}. ${t('home.today.learned')}` : words}
       testID="today-row-streak"
-      style={({ pressed }) => [styles.chip, styles.lead, { flexDirection: dir.row }, pressed && styles.pressed]}
+      style={({ pressed }) => [styles.chip, dir.rtl ? styles.leadRtl : styles.lead, { flexDirection: dir.row }, pressed && styles.pressed]}
     >
       <RowFire days={days} mood={lit ? 'lit' : mood} />
       <StreakNumber days={days} from={from} colour={ink} />
@@ -501,47 +442,37 @@ function StepButton({ step, onChest, onZer, onLesson }: { step: HomeStep; onChes
 }
 
 /**
- * The fire by the title: lit once today's lesson is done, grey before, with the streak beside it for anyone shown a day
- * count. Shown while the row is hidden from Home or has folded away, fading in as it folds. A press opens the sheet.
+ * What stays of the day for somebody who took it off Home, as the switch promises: its fire, lit once today's lesson
+ * is done and grey before, with the streak beside it for anyone shown a day count. A press opens the sheet.
  */
-export function TodayTitleFire({ day }: { day: HomeDay }): React.JSX.Element | null {
-  const view = day.today.view;
-  // Taken off Home, the fire stays even before the first lesson, as the switch promises; on Home that first card stands in for it.
-  const show = !!view && !!day.row && (!day.onHome || (day.row.mood !== 'first' && (day.folded || day.fold === 'folding')));
-  if (!show || !view) return null;
-  return <TitleFire view={view} lit={learnedToday(view)} weekly={day.weekly} appear={day.fold === 'folding'} onOpen={() => day.openSheet('top')} />;
-}
-
-function TitleFire({ view, lit, weekly, appear, onOpen }: { view: TodayView; lit: boolean; weekly: boolean; appear: boolean; onOpen: () => void }): React.JSX.Element {
+function DayFire({ day, view }: { day: HomeDay; view: TodayView }): React.JSX.Element {
   const { colors } = useTheme();
   const { t, locale } = useI18n();
   const dir = useDirection();
-  const shows = useEnter(appear);
+  const lit = learnedToday(view);
   const days = view.streak.current;
   const number = formatNumber(days, locale);
   const state = lit ? t('home.today.learned') : t('learn.today.title');
-  const label = weekly ? state : `${t(days === 1 ? 'streak.day' : 'streak.days', { count: number })}. ${state}`;
+  const label = day.weekly ? state : `${t(days === 1 ? 'streak.day' : 'streak.days', { count: number })}. ${state}`;
   return (
-    <Animated.View style={{ opacity: shows }}>
-      <Pressable
-        onPress={onOpen}
-        accessibilityRole="button"
-        accessibilityLabel={label}
-        testID="today-title-fire"
-        style={({ pressed }) => [styles.chip, styles.title, { flexDirection: dir.row }, pressed && styles.pressed]}
-      >
-        <RowFire days={days} mood={lit ? 'lit' : 'todo'} weekly={weekly} />
-        {weekly ? null : (
-          <Text style={[styles.number, { color: lit ? colors.textPrimary : colors.textSecondary }]} maxFontSizeMultiplier={1.3}>
-            {number}
-          </Text>
-        )}
-      </Pressable>
-    </Animated.View>
+    <Pressable
+      onPress={() => day.openSheet('top')}
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      testID="today-fire"
+      style={({ pressed }) => [styles.chip, dir.rtl ? styles.leadRtl : styles.lead, styles.alone, { flexDirection: dir.row, alignSelf: dir.rtl ? 'flex-end' : 'flex-start' }, pressed && styles.pressed]}
+    >
+      <RowFire days={days} mood={lit ? 'lit' : 'todo'} weekly={day.weekly} />
+      {day.weekly ? null : (
+        <Text style={[styles.number, { color: lit ? colors.textPrimary : colors.textSecondary }]} maxFontSizeMultiplier={1.3}>
+          {number}
+        </Text>
+      )}
+    </Pressable>
   );
 }
 
-/** The day's sheet, opened from any part of the row or the fire by the title. */
+/** The day's sheet, opened from any part of the row. */
 export function TodayDaySheet({ day }: { day: HomeDay }): React.JSX.Element {
   return (
     <TodaySheet
@@ -559,12 +490,12 @@ export function TodayDaySheet({ day }: { day: HomeDay }): React.JSX.Element {
 }
 
 const styles = StyleSheet.create({
-  fold: { overflow: 'hidden' },
-  row: { alignItems: 'center', gap: spacing.sm, minHeight: ROW_HEIGHT + ROW_UNDER, paddingBottom: ROW_UNDER, borderBottomWidth: StyleSheet.hairlineWidth },
+  row: { alignItems: 'center', gap: spacing.sm, minHeight: ROW_HEIGHT + ROW_UNDER, paddingBottom: ROW_UNDER },
   // Each part is one press the row's full height; the first lines its fire up with the gutter's edge.
   chip: { alignItems: 'center', gap: spacing.sm, minHeight: ROW_HEIGHT, minWidth: ROW_HEIGHT, paddingHorizontal: spacing.sm, borderRadius: radii.md },
-  lead: { marginStart: -spacing.sm },
-  title: { minHeight: 44, gap: 4 },
+  lead: { marginLeft: -spacing.sm },
+  leadRtl: { marginRight: -spacing.sm },
+  alone: { gap: spacing.xs },
   pressed: { opacity: pressedDim },
   gap: { flex: 1 },
   // As wide as its drawing, and raised a little, as a young flame stands low in its box.

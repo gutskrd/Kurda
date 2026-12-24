@@ -18,7 +18,7 @@ import {
 import { CANVAS, escapeXml, n, n2, prefixFor, type Pt } from './svg.js';
 import { VALLEY, ellipsePath } from './valley.js';
 // The word pictures' own tones and shapes, so an apple here matches the apple there.
-import { BARK, LEAF, RED, oval, type Tone } from './word-brush.js';
+import { BARK, LEAF, RED, oval, type Tone } from './word-pictures.js';
 
 /** A bitten apple's flesh. */
 const FLESH: Tone = ['#f8e6b4', '#e3cb90', '#fff5d8'];

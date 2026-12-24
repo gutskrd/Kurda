@@ -1,11 +1,10 @@
 /**
  * Roj: what someone shares of their day. The word means day, and a Roj lasts twenty-four hours. It is a photo, a Rûbirû
  * (the view and the face in front of it, in one picture), words on a painted ground, or a painted card of something
- * they finished or grew, with texts, stickers and the day's word laid over it as data, so they can be read aloud, checked
- * and shown in each reader's own Kurdish. A photo can have a page of words as its other side, small in a corner like the
- * face of a Rûbirû. Friends see it for a day, or everyone where its owner says so; they may keep it on their profile as a
- * memory. Nobody is told to post, nothing counts who posts, and no number is public. The rules here are the server's and
- * the app's alike.
+ * they finished or grew, with texts and stickers laid over it as data, so they can be read aloud and checked. A photo
+ * can have a page of words as its other side, small in a corner like the face of a Rûbirû. Friends see it for a day, or
+ * everyone where its owner says so; they may keep it on their profile as a memory. Nobody is told to post, nothing
+ * counts who posts, and no number is public. The rules here are the server's and the app's alike.
  */
 import type { GardenGlimpse } from './garden.js';
 import { WORD_PICTURES, type WordPictureId } from './art/word-pictures.js';
@@ -114,7 +113,7 @@ export interface RojSticker {
   turn: number;
 }
 
-/** The day's word, as a small painted card on the picture: tapped, it is said aloud. */
+/** A painted thing with its Kurdish name, as some days that people kept have on them. New ones are not made. */
 export interface RojWord {
   id: WordPictureId;
   x: number;
@@ -321,7 +320,7 @@ function checkPage(raw: unknown): RojPage | null | 'shape' | 'text' {
 
 /**
  * What lies over a picture, as it came from outside: known fields only, every place inside the frame and every size
- * inside its bounds. Words alone need something to say, a text or the day's word. A photo alone has a page, and a corner
+ * inside its bounds. Words alone need something to say. A photo alone has a page, and a corner
  * is only for what has two sides.
  */
 export function checkRojLayers(raw: unknown, kind: RojKind): RojLayersCheck {

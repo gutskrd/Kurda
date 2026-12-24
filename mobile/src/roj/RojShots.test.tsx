@@ -120,16 +120,15 @@ describe('a Rûbirû’s two pictures', () => {
     near(stands(screen.getByRole('button', { name: 'Swap' })), corner('bottom-left'));
   });
 
-  it('does not go where something else is tapped, and tells while a finger is on it', async () => {
+  it('tells while a finger is on it', async () => {
     const onCorner = vi.fn();
     const onHold = vi.fn();
-    renderWithProviders(<RojShots sides={RUBIRU} scale={SCALE} corner="top-left" shut={['bottom-right']} onSwap={vi.fn()} onCorner={onCorner} onHold={onHold} swapLabel="Swap" />);
+    renderWithProviders(<RojShots sides={RUBIRU} scale={SCALE} corner="top-left" onSwap={vi.fn()} onCorner={onCorner} onHold={onHold} swapLabel="Swap" />);
     const lift = await drag(screen.getByRole('button', { name: 'Swap' }), [230, 420], { lift: false });
     expect(onHold.mock.calls).toEqual([[true]]);
     act(lift);
     expect(onHold.mock.lastCall).toEqual([false]);
-    expect(onCorner).toHaveBeenCalledTimes(1);
-    expect(onCorner).not.toHaveBeenCalledWith('bottom-right');
+    expect(onCorner.mock.calls).toEqual([['bottom-right']]);
   });
 });
 

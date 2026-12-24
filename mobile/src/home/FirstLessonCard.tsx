@@ -16,17 +16,18 @@ import { showSnack } from '../theme/snack';
 import { Text } from '../theme/Text';
 import { useTheme } from '../theme/ThemeProvider';
 import { fontScaleCap, radii, spacing, typography } from '../theme/tokens';
+import { TodayScene } from './TodayScene';
 
 const HIDDEN_KEY = 'hevalo.firstLesson.hidden';
 /** How tall Hevalo's window is drawn beside the words, as on the website. */
 const WINDOW_H = 96;
 
 /**
- * Home's one invitation for someone who has not learned yet, as on the website: Hevalo leaning in at his window, what
- * lesson 1 is, and one button into it. A ✕ hides it for this account on this phone, with Undo, since the lesson always
+ * Home's one invitation for someone who has not learned yet: what lesson 1 is and one button into it, `tall` under the
+ * village at the reader's hour, and otherwise with Hevalo leaning in at his window beside the words. A ✕ hides it for this account on this phone, with Undo, since the lesson always
  * waits in Learn; it goes by itself once a lesson is done (shared `homeRow`).
  */
-export function FirstLessonCard({ onStart, store = deviceStore }: { onStart: () => void; store?: DeviceStore }): React.JSX.Element | null {
+export function FirstLessonCard({ onStart, tall = false, store = deviceStore }: { onStart: () => void; tall?: boolean; store?: DeviceStore }): React.JSX.Element | null {
   const { user } = useAuth();
   const { t, locale } = useI18n();
   const { colors } = useTheme();
@@ -44,7 +45,7 @@ export function FirstLessonCard({ onStart, store = deviceStore }: { onStart: () 
     };
   }, [store, userId]);
 
-  if (state !== 'shown' || !userId) return null;
+  if (state === 'hidden' || !userId) return null;
   const hide = (): void => {
     haptic('tap');
     setState('hidden');
@@ -62,21 +63,23 @@ export function FirstLessonCard({ onStart, store = deviceStore }: { onStart: () 
     });
   };
   return (
-    <View style={[styles.card, { backgroundColor: colors.surface }]} testID="first-lesson">
+    // It keeps its place until the phone has said whether it was hidden, so nothing under it jumps.
+    <View style={[styles.card, { backgroundColor: colors.surface }, state === 'deciding' && styles.waits]} testID="first-lesson">
+      {tall ? <TodayScene hour={new Date().getHours()} /> : null}
       <View style={[styles.top, { flexDirection: dir.row }]}>
-        <HevaloWindow size={WINDOW_H} flip={dir.rtl} style={styles.art} />
+        {tall ? null : <HevaloWindow size={WINDOW_H} flip={dir.rtl} style={styles.art} />}
         <View style={[styles.words, { alignItems: dir.rtl ? 'flex-end' : 'flex-start' }]}>
           <Text maxFontSizeMultiplier={fontScaleCap.page} style={[styles.kicker, dir.text, { color: colors.accentText }]}>{t('home.first.kicker', { n: formatNumber(1, locale) })}</Text>
-          <Text maxFontSizeMultiplier={fontScaleCap.page} style={[styles.title, dir.text, { color: colors.textPrimary }]} accessibilityRole="header">
+          <Text maxFontSizeMultiplier={fontScaleCap.page} style={[styles.title, tall && styles.large, dir.text, { color: colors.textPrimary }]} accessibilityRole="header">
             {t('home.first.title')}
           </Text>
-          <Text maxFontSizeMultiplier={fontScaleCap.page} style={[styles.line, dir.text, { color: colors.textSecondary }]}>{t('home.first.line')}</Text>
+          {tall ? <Text maxFontSizeMultiplier={fontScaleCap.page} style={[styles.line, dir.text, { color: colors.textSecondary }]}>{t('home.first.line')}</Text> : null}
         </View>
         <Pressable
           onPress={hide}
           accessibilityRole="button"
           accessibilityLabel={t('home.first.hide')}
-          style={({ pressed }) => [styles.hide, { opacity: pressed ? pressedDim : 1 }]}
+          style={({ pressed }) => [styles.hide, tall && [styles.corner, dir.rtl ? { left: 0 } : { right: 0 }], { opacity: pressed ? pressedDim : 1 }]}
           testID="first-lesson-hide"
         >
           <Icon name="close" size={16} color={colors.textSecondary} />
@@ -89,12 +92,16 @@ export function FirstLessonCard({ onStart, store = deviceStore }: { onStart: () 
 
 const styles = StyleSheet.create({
   card: { gap: spacing.md, padding: spacing.md, borderRadius: radii.lg, marginBottom: spacing.md },
+  waits: { opacity: 0 },
   top: { alignItems: 'flex-start', gap: spacing.ms },
   art: { alignSelf: 'center' },
   words: { flex: 1, minWidth: 0, gap: 2, alignSelf: 'center' },
   kicker: { fontSize: typography.sizes.text, lineHeight: 22, fontWeight: typography.weights.semibold },
   title: { fontSize: typography.sizes.text, lineHeight: 22, fontWeight: typography.weights.bold },
+  large: { fontSize: typography.sizes.title, lineHeight: 34 },
   line: { fontSize: typography.sizes.text, lineHeight: 22 },
+  // Beside the short first line, so the words under it have the card's width.
+  corner: { position: 'absolute', top: 0 },
   // A 16pt ✕ in a fingertip's target, pulled into the corner so it lines up with the padding.
   hide: { width: MIN_TOUCH_TARGET, height: MIN_TOUCH_TARGET, alignItems: 'center', justifyContent: 'center', marginTop: -spacing.sm, marginEnd: -spacing.sm },
 });

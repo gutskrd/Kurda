@@ -2,13 +2,12 @@ import { memo, useMemo, useRef, useState } from 'react';
 import { Animated, StyleSheet, View } from 'react-native';
 import { GestureDetector } from 'react-native-gesture-handler';
 import Moving, { useAnimatedStyle } from 'react-native-reanimated';
-import { dayWordKurdish, type RojText } from '@kurda/shared';
+import type { RojText } from '@kurda/shared';
 import { reachSlop } from '../a11y/a11y';
 import { useReducedMotion } from '../a11y/useReducedMotion';
 import { haptic } from '../feedback/haptics';
 import { useI18n } from '../i18n/I18nContext';
 import type { TranslationKey } from '../i18n/translations';
-import { useCourseDialect } from '../learn/courseDialect';
 import { StickerArt, stickerName } from '../letters/StickerArt';
 import { springTo } from '../theme/animate';
 import { Icon } from '../theme/Icon';
@@ -17,7 +16,7 @@ import { Text } from '../theme/Text';
 import { radii, spacing, typography } from '../theme/tokens';
 import { useHeld, useHolding, type Holding } from '../theme/useHolding';
 import { STEPS, drawOrder, limitsOf, moved, spotOf, steppedSpot, stepsFor, textWidth, type Step, type Thing } from './make';
-import { RojWordCard, RojWords, around } from './RojPicture';
+import { RojWords, around } from './RojPicture';
 
 /**
  * What lies over a Roj being made, under the fingers: one drags a thing, two pinch it bigger or smaller and twist it,
@@ -149,12 +148,11 @@ function Movable({
 }): React.JSX.Element {
   const { t } = useI18n();
   const reduce = useReducedMotion();
-  const dialect = useCourseDialect();
   const pop = useRef(new Animated.Value(1)).current;
   const own = spotOf(thing);
   const limits = useMemo(() => limitsOf(thing.kind), [thing.kind]);
   // Its height, and at least as wide: a small word is no harder to take than a sticker.
-  const tall = thing.kind === 'word' ? null : own.size * scale + 2 * spacing.sm;
+  const tall = own.size * scale + 2 * spacing.sm;
   const reach = useMemo(() => reachSlop(tall, tall), [tall]);
   const { thing: seen, touch, from } = useHeld(holding, {
     key: thing.key,
@@ -175,7 +173,7 @@ function Movable({
     transform: [{ translateX: x.get() * scale }, { translateY: y.get() * scale }, { rotate: `${turn.get()}deg` }, { scale: (size.get() / from) * (over.get() ? BINNED : 1) }],
   }));
 
-  const label = thing.kind === 'text' ? thing.at.text : thing.kind === 'sticker' ? stickerName(t, thing.at.kind) : dayWordKurdish(thing.at.id, dialect);
+  const label = thing.kind === 'text' ? thing.at.text : stickerName(t, thing.at.kind);
   const actions = [
     ...(thing.kind === 'text' ? [{ name: 'activate' }] : []),
     ...stepsFor(thing).map((step) => ({ name: step, label: t(STEP_LABEL[step]) })),
@@ -214,8 +212,7 @@ function Movable({
 
 /** The thing itself, drawn again only as it changes and not as it moves. */
 const Drawn = memo(function Drawn({ thing, scale }: { thing: Thing; scale: number }): React.JSX.Element {
-  if (thing.kind === 'sticker') return <StickerArt kind={thing.at.kind} size={thing.at.size * scale} />;
-  return thing.kind === 'text' ? <RojWords text={thing.at} scale={scale} /> : <RojWordCard word={thing.at} scale={scale} />;
+  return thing.kind === 'text' ? <RojWords text={thing.at} scale={scale} /> : <StickerArt kind={thing.at.kind} size={thing.at.size * scale} />;
 });
 
 const styles = StyleSheet.create({

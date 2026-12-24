@@ -8,7 +8,7 @@
 import { SUN_RAYS } from './sun-ring.js';
 import { CANVAS, escapeXml, n2, prefixFor } from './svg.js';
 import { VALLEY, dusk, ellipsePath } from './valley.js';
-import { box, night, oval, poly } from './word-brush.js';
+import { box, night, oval, poly } from './word-pictures.js';
 
 /** The ways in, in the order the chooser shows them. */
 export const POST_WAYS = ['day', 'camera', 'photos', 'write'] as const;

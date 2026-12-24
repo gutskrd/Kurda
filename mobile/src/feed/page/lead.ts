@@ -1,0 +1,28 @@
+import { sidesOf } from '../postSides';
+import type { HomePageItem } from './useHomePages';
+
+/**
+ * Home opens on today with the first post already under it, wherever there is room: which of the pages that follow goes
+ * there. One of the first few that fits is taken, so a poll in front does not leave the place empty.
+ */
+
+/** How far down a page is looked for. */
+const AMONG = 3;
+
+/** How high each kind of page has to be, clear of the tab bar, to be read and answered whole. */
+const LEAST = { loading: 200, state: 400, rest: 320, learn: 400, post: 300, sides: 400, asked: 560 } as const;
+
+export type LeadPage = HomePageItem | { type: 'state'; key: string; loading: boolean };
+
+function leastOf(page: LeadPage): number {
+  if (page.type === 'state') return page.loading ? LEAST.loading : LEAST.state;
+  if (page.type !== 'post') return LEAST[page.type];
+  if (page.post.poll || page.post.quoted) return LEAST.asked;
+  return sidesOf(page.post) ? LEAST.sides : LEAST.post;
+}
+
+/** Where in `pages` the one that goes under today is, for this much `room`; -1 where none fits. */
+export const leadOf = (pages: readonly LeadPage[], room: number): number => pages.slice(0, AMONG).findIndex((page) => room >= leastOf(page));
+
+/** Whether a post would most likely stand under today, asked before the posts are known. */
+export const leads = (room: number): boolean => room >= LEAST.post;

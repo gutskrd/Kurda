@@ -66,18 +66,15 @@ describe('the saved words', () => {
 });
 
 describe('a word’s own page', () => {
-  it('opens from a saved word, a result and today’s word, and the saved words are read again on the way back', async () => {
+  it('opens from a saved word and a result, and the saved words are read again on the way back', async () => {
     const client = fakeClient({
       'GET /me/saved-words': ok({ words: SAVED }),
-      'GET /dictionary/word-of-day': ok({ word: { entryId: 'e9', headword: 'baran', pos: 'noun', definitionEn: 'rain', definitionKu: null } }),
       'GET /dictionary/search?q=ba': ok({ query: 'ba', fuzzy: false, results: [{ entryId: 'e7', headword: 'ba', dialect: 'kurmanji', pos: 'noun', definitionEn: 'wind', definitionKu: null, matchType: 'exact' }] }),
     });
     testAuth.client = client;
     renderWithProviders(<DictionaryScreen onBack={() => undefined} />);
     fireEvent.click(await screen.findByText('mal'));
     expect(navigation.navigate).toHaveBeenLastCalledWith('DictionaryWord', { entryId: 'e1' });
-    fireEvent.click(await screen.findByText('baran'));
-    expect(navigation.navigate).toHaveBeenLastCalledWith('DictionaryWord', { entryId: 'e9' });
     const reads = (): number => client.calls.filter((c) => c.path === '/me/saved-words').length;
     expect(reads()).toBe(1);
     act(refocus);
@@ -108,14 +105,10 @@ describe('a search', () => {
 });
 
 describe('before a search', () => {
-  it('is never a blank page: it points a beginner to the alphabet and shows today’s word', async () => {
-    testAuth.client = fakeClient({
-      'GET /me/saved-words': ok({ words: [] }),
-      'GET /dictionary/word-of-day': ok({ word: { entryId: 'e9', headword: 'baran', pos: 'noun', definitionEn: 'rain', definitionKu: null } }),
-    });
+  it('is never a blank page: it points a beginner to the alphabet', async () => {
+    testAuth.client = fakeClient({ 'GET /me/saved-words': ok({ words: [] }) });
     renderWithProviders(<DictionaryScreen onBack={() => undefined} />);
-    expect(await screen.findByText('baran')).toBeTruthy();
-    fireEvent.click(screen.getByRole('link', { name: 'New to the letters? Start with the alphabet' }));
+    fireEvent.click(await screen.findByRole('link', { name: 'New to the letters? Start with the alphabet' }));
     expect(navigation.navigate).toHaveBeenCalledWith('Alphabet');
   });
 });

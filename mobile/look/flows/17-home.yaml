@@ -1,4 +1,4 @@
-# Home, one page to a screen: today's page, posts swiped through, a heart by two taps, the comments over the post, a post's two sides turned round, and the way back up.
+# Home, one page to a screen: today's page, the first post under it once the first lesson's card is put away, posts swiped through, a heart by two taps, the comments over the post, a post's two sides turned round, and the way back up.
 appId: app.hevalo.mobile
 ---
 - openLink: hevalo://home
@@ -8,6 +8,10 @@ appId: app.hevalo.mobile
 - extendedWaitUntil: { visible: { id: today-page }, timeout: 30000 }
 - waitForAnimationToEnd: { timeout: 6000 }
 - takeScreenshot: 17-today
+- tapOn: { id: first-lesson-hide }
+- extendedWaitUntil: { visible: { id: page-like }, timeout: 15000 }
+- waitForAnimationToEnd: { timeout: 6000 }
+- takeScreenshot: 17-under-today
 - swipe: { start: "50%,75%", end: "50%,25%", duration: 300 }
 - extendedWaitUntil: { visible: { id: page-like }, timeout: 15000 }
 - waitForAnimationToEnd: { timeout: 6000 }

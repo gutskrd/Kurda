@@ -1,25 +1,17 @@
-import { useEffect, useEffectEvent, useMemo, useRef, useState } from 'react';
+import { useEffect, useEffectEvent, useRef, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
-import { SvgXml } from 'react-native-svg';
-import { dayWord, dayWordKurdish, wordPictureSvg, type DayWordId, type RojCard, type RojCorner, type RojGround, type RojPage, type RojText, type StickerKind } from '@kurda/shared';
-import { decorative } from '../a11y/a11y';
+import type { RojCard, RojCorner, RojGround, RojPage, RojText, StickerKind } from '@kurda/shared';
 import type { PickedPicture } from '../composer/picked';
 import { haptic } from '../feedback/haptics';
-import { localDay } from '../garden/visits';
 import { useI18n } from '../i18n/I18nContext';
 import { isRTL } from '../i18n/format';
-import { useCourseDialect } from '../learn/courseDialect';
 import { StickerTray } from '../letters/StickerBoard';
 import { useDirection } from '../reports/direction';
 import { BottomSheet, SheetScrollView } from '../theme/BottomSheet';
-import { Icon } from '../theme/Icon';
 import { MediaGlassButton } from '../theme/MediaGlass';
-import { PressableScale } from '../theme/MotionParts';
 import { ReachGroup } from '../theme/Pressable';
-import { Text } from '../theme/Text';
-import { useTheme } from '../theme/ThemeProvider';
-import { radii, spacing, typography } from '../theme/tokens';
-import { clearOf, freeCorner, groundFor, onGround, raised, rewritten, roomFor, withSticker, withText, withWord, type NewText, type Thing } from './make';
+import { radii, spacing } from '../theme/tokens';
+import { groundFor, onGround, raised, rewritten, roomFor, withSticker, withText, type NewText, type Thing } from './make';
 import { RojBoard } from './RojBoard';
 import { RojCardArt } from './RojCard';
 import { GroundDots, RojGroundArt, inkFor } from './RojGround';
@@ -29,10 +21,10 @@ import { RojWrite } from './RojWrite';
 import type { Stage } from './stage';
 
 /**
- * A day being dressed: the picture as friends will see it, with words and stickers laid on by the tools at its top, the
- * day's word first among the stickers. A photo has one tool more, which gives it a page of words as its other side; while that page is the large
- * side, a tap on it opens it again and the tools for the photo are away with the photo. Words alone stand on a painted
- * ground, chosen from the row at the foot; a card is painted already.
+ * A day being dressed: the picture as friends will see it, with words and stickers laid on by the tools at its top. A
+ * photo has one tool more, which gives it a page of words as its other side; while that page is the large side, a tap on
+ * it opens it again and the tools for the photo are away with the photo. Words alone stand on a painted ground, chosen
+ * from the row at the foot; a card is painted already.
  */
 
 const TOOL = 48;
@@ -108,9 +100,6 @@ export function RojEdit({
   const latest = useRef(things);
   latest.current = things;
 
-  const word = dayWord(localDay());
-  const hasWord = things.some((thing) => thing.kind === 'word');
-
   const photo = swapped && face ? face : picture;
   const sides: Side[] = page && photo ? [{ picture: photo.uri, anyShape: true }, { page }] : [picture, face].flatMap((shot) => (shot ? [{ picture: shot.uri }] : []));
   /** Where something small stands that the things keep clear of. */
@@ -132,29 +121,11 @@ export function RojEdit({
     setPicking(false);
     onThings((all) => withSticker(all, kind, small));
   };
-  const takeWord = (): void => {
-    haptic('select');
-    setPicking(false);
-    onThings((all) => (hasWord ? all.filter((thing) => thing.kind !== 'word') : withWord(all, word, small)));
-  };
   const paged = (next: RojPage | null): void => {
     setPaging(null);
     if ((next === null) !== (page === null)) setCame(true);
-    if (next && !page) {
-      haptic('tap');
-      onThings((all) => clearOf(all, corner));
-    }
+    if (next && !page) haptic('tap');
     onPage(next);
-  };
-  // The small side and the day's word make way for each other, whichever was moved last.
-  const change = (thing: Thing): void => {
-    onThings((all) => all.map((other) => (other.key === thing.key ? thing : other)));
-    const free = freeCorner([thing], corner);
-    if (small && free !== corner) onCorner(free);
-  };
-  const stand = (to: RojCorner): void => {
-    onCorner(to);
-    onThings((all) => clearOf(all, to));
   };
   const choose = (next: RojGround): void => {
     if (page) return onPage({ ...page, ground: next });
@@ -187,7 +158,7 @@ export function RojEdit({
             swapped={page ? pageLarge : swapped}
             onSwap={onSwap}
             swapLabel={t(page ? 'roj.swapPage' : 'roj.swap')}
-            onCorner={stand}
+            onCorner={onCorner}
             onPage={() => setPaging(page)}
             pageLabel={page ? `${t('roj.make.words')}: ${page.text}` : undefined}
             arrives={came}
@@ -199,7 +170,7 @@ export function RojEdit({
           <RojBoard
             things={shown}
             stage={stage}
-            onChange={change}
+            onChange={(thing) => onThings((all) => all.map((other) => (other.key === thing.key ? thing : other)))}
             onTouch={(key) => (latest.current[latest.current.length - 1]?.key === key ? undefined : onThings((all) => raised(all, key)))}
             onRemove={(key) => onThings((all) => all.filter((thing) => thing.key !== key))}
             onEdit={(key, { text, font, ink, plate }: RojText) => setWriting({ key, start: { text, font, ink, plate } })}
@@ -214,7 +185,7 @@ export function RojEdit({
                 {pageLarge ? null : (
                   <>
                     <MediaGlassButton icon="text-t" label={t('roj.make.write')} onPress={write} size={size} testID="roj-tool-text" />
-                    <MediaGlassButton icon="sticker" label={t('letters.paper.stickers')} onPress={() => (roomFor(things, 'sticker') || !hasWord ? setPicking(true) : onSaid(t('roj.make.full')))} size={size} testID="roj-tool-sticker" />
+                    <MediaGlassButton icon="sticker" label={t('letters.paper.stickers')} onPress={() => (roomFor(things, 'sticker') ? setPicking(true) : onSaid(t('roj.make.full')))} size={size} testID="roj-tool-sticker" />
                   </>
                 )}
                 {photo ? (
@@ -241,7 +212,6 @@ export function RojEdit({
       {paging ? <RojPageWrite start={paging} scale={stage.scale} arabic={isRTL(locale)} onDone={paged} /> : null}
       <BottomSheet visible={picking} onClose={() => setPicking(false)} title={t('letters.paper.stickers')} icon="sticker" testID="roj-stickers">
         <SheetScrollView>
-          <DayWordRow word={word} on={hasWord} onPress={takeWord} />
           <StickerTray onPick={stick} full={!roomFor(things, 'sticker')} fullSaid={t('roj.make.full')} brief testID="roj-sticker-tray" />
         </SheetScrollView>
       </BottomSheet>
@@ -249,49 +219,8 @@ export function RojEdit({
   );
 }
 
-/** The day's word first among the stickers: its painted card with its name, on the picture at a tap and off at the next. */
-function DayWordRow({ word, on, onPress }: { word: DayWordId; on: boolean; onPress: () => void }): React.JSX.Element {
-  const { t } = useI18n();
-  const { colors } = useTheme();
-  const dir = useDirection();
-  const name = dayWordKurdish(word, useCourseDialect());
-  const xml = useMemo(() => wordPictureSvg({ id: word }), [word]);
-  return (
-    <PressableScale
-      onPress={onPress}
-      accessibilityRole="switch"
-      accessibilityState={{ checked: on }}
-      accessibilityLabel={`${t('dictionary.wordOfDay')}: ${name}`}
-      testID="roj-tool-word"
-      style={[styles.word, { flexDirection: dir.row, backgroundColor: colors.controlTrack }]}
-    >
-      <View style={styles.card} {...decorative()}>
-        <SvgXml xml={xml} width={WORD_ART} height={WORD_ART} />
-      </View>
-      <View style={styles.names}>
-        <Text style={[styles.name, dir.text, { color: colors.textPrimary }]} numberOfLines={1}>
-          {name}
-        </Text>
-        <Text style={[styles.what, dir.text, { color: colors.textSecondary }]} numberOfLines={1}>
-          {t('dictionary.wordOfDay')}
-        </Text>
-      </View>
-      <Icon name={on ? 'check' : 'plus'} size={24} color={on ? colors.accentText : colors.textPrimary} />
-    </PressableScale>
-  );
-}
-
-const WORD_CARD = 60;
-const WORD_ART = 48;
-
 const styles = StyleSheet.create({
   stage: { position: 'absolute', overflow: 'hidden', borderRadius: radii.xl },
   bar: { position: 'absolute', top: spacing.ms, justifyContent: 'space-between' },
-  word: { alignItems: 'center', gap: spacing.ms, padding: spacing.sm, paddingHorizontal: spacing.ms, borderRadius: radii.lg, marginBottom: spacing.md },
-  // White in both schemes, as the card is on the picture.
-  card: { width: WORD_CARD, height: WORD_CARD, borderRadius: radii.md, backgroundColor: '#FDFEFE', alignItems: 'center', justifyContent: 'center' },
-  names: { flex: 1, minWidth: 0 },
-  name: { fontSize: typography.sizes.text, fontWeight: typography.weights.bold },
-  what: { fontSize: typography.sizes.text },
   grounds: { position: 'absolute', left: spacing.ms, right: spacing.ms, bottom: spacing.ms },
 });

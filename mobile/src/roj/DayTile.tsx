@@ -52,7 +52,7 @@ export const DayTile = memo(function DayTile({
         {sending?.uri ? <Picture uri={sending.uri} style={StyleSheet.absoluteFill} /> : null}
         {day && !sending ? (
           <View style={styles.still}>
-            {/* The day's word stays for whoever opens it. */}
+            {/* A word's card is left for whoever opens it. */}
             <RojStill item={{ ...day.item, layers: { ...day.item.layers, word: null } }} width={INNER} owner={owner} one />
           </View>
         ) : null}

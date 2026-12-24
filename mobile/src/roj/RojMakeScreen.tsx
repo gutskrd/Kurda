@@ -3,7 +3,7 @@ import { AccessibilityInfo, StyleSheet, View, useWindowDimensions } from 'react-
 import { StatusBar } from 'expo-status-bar';
 import { useNavigation, usePreventRemove, type NavigationAction } from '@react-navigation/native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import type { DayWordId, RojCorner, RojGround, RojPage } from '@kurda/shared';
+import type { RojCorner, RojGround, RojPage } from '@kurda/shared';
 import { useAuth } from '../auth/AuthContext';
 import { typeOf, type PickedPicture } from '../composer/picked';
 import { pickFromLibrary } from '../composer/useComposerPictures';
@@ -20,7 +20,7 @@ import { MediaGlassButton, ON_MEDIA } from '../theme/MediaGlass';
 import { ReachReset } from '../theme/Pressable';
 import { Text } from '../theme/Text';
 import { layout, radii, spacing, typography } from '../theme/tokens';
-import { clearOf, groundFor, layersOf, onGround, pageOf, traded, withPage, withWord, type Thing } from './make';
+import { groundFor, onGround, pageOf, traded, withPage, type Thing } from './make';
 import { RojCamera, type RojWay } from './RojCamera';
 import { RojEdit } from './RojEdit';
 import { RojFace } from './RojFace';
@@ -55,8 +55,6 @@ interface Shots {
 
 interface Props {
   start?: 'photos' | 'words';
-  /** The day's word already laid on, for someone who went looking for it. */
-  word?: DayWordId;
   /** A lesson, a chapter, the road or a garden, to put on the day as a painted card. */
   card?: MadeCard;
   /** One that could not be shared, opened again as it was. */
@@ -130,7 +128,7 @@ function Told({ children, onExit }: { children: React.ReactNode; onExit: () => v
   );
 }
 
-function Maker({ start, word: looking, card: brought, made, onExit }: Props): React.JSX.Element {
+function Maker({ start, card: brought, made, onExit }: Props): React.JSX.Element {
   const navigation = useNavigation<RootNavigation>();
   const sender = useSender();
   const { user } = useAuth();
@@ -151,7 +149,7 @@ function Maker({ start, word: looking, card: brought, made, onExit }: Props): Re
   const [swapped, setSwapped] = useState(made?.swapped ?? false);
   const [corner, setCorner] = useState<RojCorner>(made?.corner ?? 'top-left');
   const [ground, setGround] = useState<RojGround>(() => made?.ground ?? groundFor(new Date().getHours()));
-  const [things, setThings] = useState<readonly Thing[]>(() => made?.things ?? (looking ? withWord([], looking, 'top-left') : []));
+  const [things, setThings] = useState<readonly Thing[]>(() => made?.things ?? []);
   const [page, setPage] = useState<RojPage | null>(made?.page ?? null);
   /** The words as they lay on their ground before they became the page. */
   const lain = useRef<readonly Thing[]>([]);
@@ -211,13 +209,7 @@ function Maker({ start, word: looking, card: brought, made, onExit }: Props): Re
     setWay('photo');
   };
 
-  const take = useCallback(
-    (view: PickedPicture, face: PickedPicture | null): void => {
-      setShots({ view, face });
-      if (face || page) setThings((all) => clearOf(all, corner));
-    },
-    [corner, page],
-  );
+  const take = useCallback((view: PickedPicture, face: PickedPicture | null): void => setShots({ view, face }), []);
   const library = useCallback(async (): Promise<void> => {
     if (!pictureCheckAllowed() && !(await allowsPictureCheck(t))) return;
     const [picked] = await pickFromLibrary(1);
@@ -233,7 +225,7 @@ function Maker({ start, word: looking, card: brought, made, onExit }: Props): Re
   }, [start, library]);
 
   // Leaving: anything made is asked about first, whichever way out was taken; the screen's own way out is let through.
-  const begun = made !== undefined || shots !== null || page !== null || things.some((thing) => thing.kind !== 'word' || thing.at.id !== looking);
+  const begun = made !== undefined || shots !== null || page !== null || things.length > 0;
   const leaving = useRef(false);
   const [headed, setHeaded] = useState<NavigationAction | null>(null);
   usePreventRemove(begun, ({ data }) => {
@@ -252,8 +244,7 @@ function Maker({ start, word: looking, card: brought, made, onExit }: Props): Re
   const words = way === 'words' && !card;
   const share = (): void => {
     if (!sender || leaving.current) return;
-    const { texts, word } = layersOf(things);
-    if (words && texts.length === 0 && !word) {
+    if (words && !things.some((thing) => thing.kind === 'text')) {
       haptic('error');
       return say(t('roj.make.empty'));
     }

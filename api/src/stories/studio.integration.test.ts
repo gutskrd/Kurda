@@ -210,12 +210,10 @@ describe.skipIf(!DATABASE_URL)('story sentences in the audio studio (integration
     const items = await studio();
     const shared = item(items, T.shared)!;
     expect(shared.usedIn.map((u) => u.courseId)).toEqual([courseId, 'stories:kurmanci']);
-    // story-only sentences come after every lesson's, before the day's words and before the recordings nothing uses
+    // story-only sentences come after every lesson's, and before the recordings nothing uses
     const at = (text: string) => items.findIndex((i) => i.key === lessonAudioKey(text));
-    const filedAs = (it: (typeof items)[number], course: string) => it.usedIn[0]?.courseId.startsWith(course) ?? false;
-    const lastLesson = items.reduce((last, it, i) => (it.usedIn[0] && !filedAs(it, 'stories:') && !filedAs(it, 'day-words:') ? i : last), -1);
+    const lastLesson = items.reduce((last, it, i) => (it.usedIn[0] && !it.usedIn[0].courseId.startsWith('stories:') ? i : last), -1);
     expect(at(T.one)).toBeGreaterThan(lastLesson);
-    expect(at(T.one)).toBeLessThan(items.findIndex((it) => filedAs(it, 'day-words:')));
     expect(at(T.one)).toBeLessThan(items.findIndex((i) => i.unused) === -1 ? Infinity : items.findIndex((i) => i.unused));
   });
 

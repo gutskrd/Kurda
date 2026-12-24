@@ -49,9 +49,8 @@ interface Hands {
   /** Makes the small side a button that trades places with the large one. */
   onSwap: () => void;
   swapLabel?: string;
-  /** Lets the small side be dragged to another corner, other than those that are `shut`. */
+  /** Lets the small side be dragged to another corner. */
   onCorner?: (corner: RojCorner) => void;
-  shut?: readonly RojCorner[];
   /** A finger is on the small side, or has left it. */
   onHold?: (held: boolean) => void;
   /** Makes the page a button while it is the large side, called `pageLabel`. */

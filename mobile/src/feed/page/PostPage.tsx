@@ -49,6 +49,8 @@ export type PagePost = FeedItem & { words?: PageWords };
 export interface PageRoom {
   top: number;
   bottom: number;
+  /** Nothing lies over the top, so a picture begins at the page's own edge. */
+  open?: boolean;
 }
 
 const FACE = 40;
@@ -179,6 +181,9 @@ export const PostPage = memo(function PostPage({
   // There is more to read than the page shows: the server sent only the opening, or it is too long for the page.
   const [paperCut, setPaperCut] = useState(false);
   const buttons = deeds.length + 1;
+  // Where pictures and what is printed on the paper begin, and the dots of several pictures.
+  const head = room.open ? 0 : room.top;
+  const dots = room.open ? room.top : undefined;
   const pair = useMemo(() => {
     if (!sides) return null;
     const words = { title: item.title, text, paper };
@@ -200,16 +205,16 @@ export const PostPage = memo(function PostPage({
     const wide = width - RAIL - EDGE - spacing.sm - spacing.lg;
     if (under) return linesOf(text ?? '', typography.sizes.title, wide) + linesOf(item.title ?? '', typography.sizes.title, wide) > ASKED_LINES;
     const from = room.bottom + foot;
-    return settleWords({ paper, title: item.title, text, width, height, head: room.top, bed: from, room: { top: room.top + spacing.md, bottom: from + spacing.md, left: 0, right: width - wide }, most, least }).fit.cut;
-  }, [pictured, pair, item.words?.goesOn, drawn, paper, paperCut, under, width, height, text, item.title, room, most, foot, least]);
+    return settleWords({ paper, title: item.title, text, width, height, head, bed: from, room: { top: room.top + spacing.md, bottom: from + spacing.md, left: 0, right: width - wide }, most, least }).fit.cut;
+  }, [pictured, pair, item.words?.goesOn, drawn, paper, paperCut, under, width, height, text, item.title, room, head, most, foot, least]);
   // What the name and the bar stand on, clear of what is printed on the paper.
   const bed = room.bottom + foot + (goesOn ? MORE : 0);
   const words = { top: room.top + spacing.md, bottom: bed + spacing.md, ...side };
-  const page = { paper, width, height, head: room.top, bed, rail: RAIL + EDGE, mirrored: dir.rtl };
+  const page = { paper, width, height, head, bed, rail: RAIL + EDGE, mirrored: dir.rtl };
 
   const shade = (
     <>
-      <LinearGradient pointerEvents="none" colors={['rgba(0,0,0,0.42)', 'rgba(0,0,0,0)']} style={[styles.shade, { top: 0, height: room.top + spacing.xl }]} />
+      {room.open ? null : <LinearGradient pointerEvents="none" colors={['rgba(0,0,0,0.42)', 'rgba(0,0,0,0)']} style={[styles.shade, { top: 0, height: room.top + spacing.xl }]} />}
       <LinearGradient pointerEvents="none" colors={['rgba(0,0,0,0)', 'rgba(0,0,0,0.62)']} style={[styles.shade, { bottom: 0, height: Math.min(height * 0.5, room.bottom + 260) }]} />
     </>
   );
@@ -286,9 +291,10 @@ export const PostPage = memo(function PostPage({
           set={pair.set}
           layout={pair.layout}
           images={pictures}
-          room={{ top: room.top, bottom: pair.bed }}
+          room={{ top: head, bottom: pair.bed }}
+          dots={dots}
           side={side}
-          head={room.top}
+          head={head}
           bed={pair.bed}
           rail={RAIL + EDGE}
           mirrored={dir.rtl}
@@ -309,7 +315,7 @@ export const PostPage = memo(function PostPage({
               <>
                 <PictureBed paper={album} />
                 <View style={StyleSheet.absoluteFill}>
-                  <PagePictures images={pictures} width={width} height={height} room={{ top: room.top, bottom: room.bottom + foot }} near={near} />
+                  <PagePictures images={pictures} width={width} height={height} room={{ top: head, bottom: room.bottom + foot }} dots={dots} near={near} />
                 </View>
                 {shade}
               </>
@@ -326,7 +332,7 @@ export const PostPage = memo(function PostPage({
                 </View>
               </>
             ) : under ? (
-              <PaperArt paper={paper} width={width} height={height} top={room.top} bed={bed} rail={RAIL + EDGE} mirrored={dir.rtl} />
+              <PaperArt paper={paper} width={width} height={height} top={head} bed={bed} rail={RAIL + EDGE} mirrored={dir.rtl} />
             ) : (
               <WordsOnPaper {...page} title={item.title} text={text} room={words} most={most} least={least} />
             ),

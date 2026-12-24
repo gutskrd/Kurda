@@ -19,6 +19,8 @@ import { radii, spacing } from '../../theme/tokens';
 
 /** The most of a picture that may be cut away for it to fill the page. */
 const LOST_MOST = 0.14;
+/** Of what is cut off a picture taller than its room, the share taken from its top: faces are in the upper half. */
+const LOST_ABOVE = 0.3;
 
 /** Where a picture of `ratio` (width by height) stands on a page of this size, and in the room left free on it. */
 function boxFor(ratio: number, page: { width: number; height: number }, room: { top: number; bottom: number }): { top: number; width: number; height: number; fills: boolean } {
@@ -26,9 +28,10 @@ function boxFor(ratio: number, page: { width: number; height: number }, room: { 
   const kept = Math.min(ratio / pageRatio, pageRatio / ratio);
   if (kept >= 1 - LOST_MOST) return { top: 0, width: page.width, height: page.height, fills: true };
   const free = page.height - room.top - room.bottom;
-  const height = Math.min(page.width / ratio, page.height - room.top);
-  // A picture taller than its room starts under the header and lies behind the caption, which has its own shade.
-  return { top: Math.round(room.top + Math.max(0, (free - height) / 2)), width: page.width, height: Math.round(height), fills: false };
+  const height = page.width / ratio;
+  // A picture taller than its room lies behind the caption, which has its own shade.
+  const over = Math.max(0, height - (page.height - room.top));
+  return { top: Math.round(room.top + Math.max(0, (free - height) / 2) - over * LOST_ABOVE), width: page.width, height: Math.round(height), fills: false };
 }
 
 const ratioOf = (image: SlideImage): number => (image.width && image.height ? image.width / image.height : 3 / 4);
