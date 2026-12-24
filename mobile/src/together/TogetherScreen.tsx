@@ -135,7 +135,11 @@ export function TogetherScreen({ onExit }: { onExit: () => void }): React.JSX.El
   /** Takes the finished work and goes with it to the garden, where it stands waiting for a place. */
   const collect = async (circle: TogetherCircle, work: TogetherWork): Promise<void> => {
     const done = await send(`collect:${circle.id}`, () => client.post<TogetherCollectAnswer>(`/me/together/circles/${circle.id}/collect`, { n: work.n }));
-    if (!done) return;
+    if (!done) {
+      // Taken on another phone, or by the garden itself: what the circle does next is shown under the refusal.
+      void load();
+      return;
+    }
     haptic('celebrate');
     playSound('reward');
     if (done.granted > 0) showSnack({ text: t('together.got', { count: done.granted }), icon: 'gem' });

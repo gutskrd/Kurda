@@ -228,9 +228,10 @@ describe('learning together on the phone', () => {
     });
   });
 
-  it('says a refused collection in the screen’s own words, and stays', async () => {
+  it('says a refused collection in the screen’s own words, stays, and shows what comes next', async () => {
+    let read = 0;
     testAuth.client = fakeClient({
-      'GET /me/together': ok(view({ circles: [circle({ work: work({ pieces: 9, built: true }) })] })),
+      'GET /me/together': () => ok(view({ circles: [circle({ work: read++ === 0 ? work({ pieces: 9, built: true }) : work({ n: 2, kind: null, pieces: 0 }) })] })),
       'POST /me/together/circles/c1/collect': fail({ status: 409, code: 'TOGETHER_NOTHING_TO_CLAIM' }),
     });
     await noticing(async (felt, heard) => {
@@ -240,6 +241,7 @@ describe('learning together on the phone', () => {
       expect(felt).toContain('error');
       expect(heard).not.toContain('reward');
       expect(navigation.popTo).not.toHaveBeenCalled();
+      expect(await screen.findByRole('heading', { name: 'What shall we build?' })).toBeTruthy();
     });
   });
 

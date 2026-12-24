@@ -74,7 +74,7 @@ function Faces({ people, onAsk, askID }: { people: readonly TogetherPerson[]; on
           onPress={onAsk}
           accessibilityRole="button"
           accessibilityLabel={t('together.ask')}
-          style={({ pressed }) => [styles.face, pressed && heldDim]}
+          style={({ pressed }) => [styles.place, pressed && heldDim]}
           testID={askID}
         >
           <View style={[styles.empty, { borderColor: colors.textSecondary }]}>
@@ -271,9 +271,11 @@ const styles = StyleSheet.create({
   site: { alignItems: 'center' },
   middle: { textAlign: 'center' },
   // a face with the word for an ask under it is taller; the others keep to the top of the row
-  faces: { flexWrap: 'wrap', alignItems: 'flex-start', gap: spacing.ms },
+  faces: { flexWrap: 'wrap', alignItems: 'flex-start', columnGap: spacing.sm, rowGap: spacing.ms },
   empty: { width: FACE + 10, height: FACE + 10, borderRadius: radii.pill, borderWidth: 2, borderStyle: 'dashed', alignItems: 'center', justifyContent: 'center' },
   face: { width: 64, alignItems: 'center', gap: spacing.xs },
+  // its word is never cut, so it may stand wider than a face
+  place: { minWidth: 64, alignItems: 'center', gap: spacing.xs },
   asked: { opacity: 0.55 },
   ring: { padding: 3, borderRadius: radii.pill, borderWidth: 2 },
   tick: {
