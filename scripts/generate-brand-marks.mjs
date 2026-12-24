@@ -109,18 +109,17 @@ function field(width, height) {
 
 /**
  * The deer on a transparent canvas, his width a share of the shorter side, his antlers starting at `top`. His neck has
- * to run past the bottom edge (or, for a layer a launcher masks, past `reach`), so it never shows where it ends. `below`
- * makes the canvas that much taller, with more of his neck in it, for a layer that moves up.
+ * to run past the bottom edge (or, for a layer a launcher masks, past `reach`), so it never shows where it ends.
  */
-async function placed(source, width, height, span, top, reach = 1, below = 0) {
+async function placed(source, width, height, span, top, reach = 1) {
   const meta = await sharp(source).metadata();
   const w = Math.round(span * Math.min(width, height));
   const h = Math.round((meta.height * w) / meta.width);
   const y = Math.round(top * height);
   if (y + h < reach * height) throw new Error(`the neck would end inside a ${width}x${height} frame`);
   const scaled = await sharp(source).resize(w, h, { kernel: 'lanczos3' }).toBuffer();
-  const shown = await sharp(scaled).extract({ left: 0, top: 0, width: w, height: Math.min(h, height + below - y) }).toBuffer();
-  return sharp({ create: { width, height: height + below, channels: 4, background: { r: 0, g: 0, b: 0, alpha: 0 } } })
+  const shown = await sharp(scaled).extract({ left: 0, top: 0, width: w, height: Math.min(h, height - y) }).toBuffer();
+  return sharp({ create: { width, height, channels: 4, background: { r: 0, g: 0, b: 0, alpha: 0 } } })
     .composite([{ input: shown, left: Math.round((width - w) / 2), top: y }])
     .png()
     .toBuffer();
@@ -226,19 +225,6 @@ await write('docs/app-store/screenshots/play-icon.png', await sharp(await square
     .png(PNG)
     .toBuffer();
   await write('mobile/assets/splash-icon.png', splash);
-}
-{
-  // The launch opens on the splash's tile and Hevalo ducks out of it, so the tile comes apart in two: the icon's own
-  // meadow, painted in where he stood, and the icon's own deer with the neck that shows as he hops (splash.ts places it).
-  const art = await placed(deer, 1024, 1024, ICON.span, ICON.top);
-  // A little inside his outline, so the seam is under him.
-  const inside = await sharp(await sharp(art).extractChannel('alpha').blur(6).toBuffer()).linear(4, -760).toColourspace('b-w').png().toBuffer();
-  const whole = await sharp(await meadow(1024, 1024, MEADOW)).removeAlpha().png().toBuffer();
-  const under = await sharp(whole).joinChannel(inside).png().toBuffer();
-  const ground = await sharp(iconMeadow).composite([{ input: under }]).png().toBuffer();
-  await write('mobile/assets/launch-meadow.webp', await sharp(await tile(ground, 480)).webp({ quality: 86, alphaQuality: 100, effort: 6 }).toBuffer());
-  const tall = await placed(deer, 1024, 1024, ICON.span, ICON.top, 1, 64);
-  await write('mobile/assets/launch-deer.webp', await sharp(tall).resize(480, 510, { kernel: 'lanczos3' }).webp({ quality: 92, alphaQuality: 100, effort: 6 }).toBuffer());
 }
 // an adaptive icon is masked to whatever shape the launcher likes: the meadow is its own layer, the deer the other
 {

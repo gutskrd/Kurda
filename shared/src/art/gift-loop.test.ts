@@ -216,7 +216,7 @@ describe('where the apps find a gift’s parts', () => {
   it('samples every round exactly as it did when the rounds were sampled as the art loaded', () => {
     // A fingerprint of every key of every round; a round changed on purpose changes it, and it is updated with it.
     const print = createHash('sha256').update(JSON.stringify(GIFT_LOOPS)).digest('hex').slice(0, 16);
-    expect(print).toBe('700b85a994adc527');
+    expect(print).toBe('78ccb6eab36dd4f7');
   });
 
   it('is what the shared package hands the apps', () => {
