@@ -81,17 +81,19 @@ export const RUBBER_BAND = 0.55;
  * follows the finger at first and gives less and less, never reaching `dimension`. Signed, so past the other edge it is
  * negative.
  */
-export function rubberBand(offset: number, dimension: number, c: number = RUBBER_BAND): number {
+export function rubberBand(offset: number, dimension: number, stiffness?: number): number {
   'worklet';
   if (offset === 0 || !(dimension > 0)) return 0;
+  const c = stiffness ?? RUBBER_BAND;
   const x = Math.abs(offset);
   return Math.sign(offset) * (1 - 1 / ((c * x) / dimension + 1)) * dimension;
 }
 
 /** How much further something let go at `velocityPtPerS` travels before resting, decelerating like a scroll view: (v / 1000) · r / (1 − r). */
-export function project(velocityPtPerS: number, decelerationRate: number = DECELERATION.normal): number {
+export function project(velocityPtPerS: number, decelerationRate?: number): number {
   'worklet';
-  return ((velocityPtPerS / 1000) * decelerationRate) / (1 - decelerationRate);
+  const rate = decelerationRate ?? DECELERATION.normal;
+  return ((velocityPtPerS / 1000) * rate) / (1 - rate);
 }
 
 /**

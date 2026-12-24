@@ -33,8 +33,8 @@ export function land(to: number, velocity = 0, kind: keyof typeof spring = 'rele
 const OUT = Easing.bezier(...curve.out);
 
 /** A timed move on the app's out-curve. */
-export function glide(to: number, ms: number = duration.base, done?: AnimationCallback): number {
+export function glide(to: number, ms?: number, done?: AnimationCallback): number {
   'worklet';
-  const config: WithTimingConfig = { duration: ms, easing: OUT };
+  const config: WithTimingConfig = { duration: ms ?? duration.base, easing: OUT };
   return withTiming(to, config, done);
 }
