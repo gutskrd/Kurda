@@ -95,7 +95,7 @@ export const de: PushLanguage = {
     gardenWatered: { title: 'Hilfe in deinem Garten', body: '{name} war da und hat deinen Garten gegossen.' },
     gardenWord: { title: 'Besuch in deinem Garten', body: '{name} war in deinem Garten und hat dir ein liebes Wort dagelassen.' },
     togetherAsked: { title: 'Gemeinsam lernen', body: '{name} möchte diese Woche mit dir zusammen lernen.' },
-    togetherReached: { title: 'Ziel gemeinsam erreicht', body: 'Euer Kreis hat das Wochenziel geschafft. Deine Edelsteine warten auf dich.' },
+    togetherBuilt: { title: 'Zusammen gebaut', body: 'Was euer Kreis gebaut hat, ist fertig. Es wartet auf deinen Garten.' },
     togetherCheered: { title: 'Ein Glückwunsch für dich', body: '{name} feiert deinen Fortschritt.' },
     plusTrialEnds: {
       title: 'Deine kostenlose Woche endet am {date}',

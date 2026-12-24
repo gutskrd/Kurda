@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { isCircleWork } from './circle-works.js';
 import {
   GARDEN_CHEAPEST,
   GARDEN_KEYS,
@@ -463,8 +464,8 @@ describe('raising things', () => {
 describe('how many of a kind', () => {
   it('lets a garden have one well, one hive and one of each tree, and two of each flower and crop', () => {
     expect([GARDEN_MOST.well, GARDEN_MOST.beehive, GARDEN_MOST.apple, GARDEN_MOST.kaj, GARDEN_MOST.roses, GARDEN_MOST.pumpkin]).toEqual([1, 1, 1, 1, 2, 2]);
-    // with the most of everything, the open hill is about full, and the shed keeps the odd one over
-    const all = GARDEN_KEYS.reduce((n, k) => n + GARDEN_MOST[k], 0);
+    // with the most of everything but what circles build, the open hill is about full, and the shed keeps the odd one over
+    const all = GARDEN_KEYS.filter((k) => !isCircleWork(k)).reduce((n, k) => n + GARDEN_MOST[k], 0);
     expect(all).toBeLessThanOrEqual(52);
     expect(all).toBeGreaterThan(40);
   });

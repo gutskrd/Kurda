@@ -23,6 +23,14 @@ describe('togetherNotification', () => {
     });
   });
 
+  it('tells the circle what it built is finished', () => {
+    expect(togetherNotification(note({ kind: 'together_built', circleId: 'c1' }), t)).toEqual({
+      title: en['notify.togetherBuilt.title'],
+      body: en['notify.togetherBuilt.body'],
+      to: '/app/together',
+    });
+  });
+
   it('says a cheer in the reader’s language', () => {
     const view = togetherNotification(note({ kind: 'together_cheer', fromName: 'Rojîn' }), translator({ ...en, ...ckb }));
     expect(view).toMatchObject({ title: ckb['notify.togetherCheered.title'], to: '/app/together' });

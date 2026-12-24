@@ -88,7 +88,7 @@ export const es: PushLanguage = {
     gardenWatered: { title: 'Ayuda en tu jardín', body: '{name} pasó por tu jardín y lo regó.' },
     gardenWord: { title: 'Una visita a tu jardín', body: '{name} pasó por tu jardín y te dejó unas palabras bonitas.' },
     togetherAsked: { title: 'Aprender juntos', body: '{name} te invita a aprender juntos esta semana.' },
-    togetherReached: { title: 'Meta alcanzada en grupo', body: 'Vuestro círculo ha alcanzado la meta de la semana. Tus gemas te esperan.' },
+    togetherBuilt: { title: 'Construido entre todos', body: 'Lo que estaba construyendo vuestro círculo está terminado. Espera en tu jardín.' },
     togetherCheered: { title: 'Te han felicitado', body: '{name} ha celebrado tu progreso.' },
     plusTrialEnds: {
       title: 'Tu semana gratis termina el {date}',

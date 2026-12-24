@@ -52,6 +52,14 @@ const KIND: Record<GardenKey, { name: TranslationKey; meaning: TranslationKey; a
   kilim: { name: 'garden.kind.kilim.name', meaning: 'garden.kind.kilim.meaning', about: 'garden.kind.kilim.about' },
   appleCup: { name: 'garden.kind.appleCup.name', meaning: 'garden.kind.appleCup.meaning', about: 'garden.kind.appleCup.about' },
   fireBowl: { name: 'garden.kind.fireBowl.name', meaning: 'garden.kind.fireBowl.meaning', about: 'garden.kind.fireBowl.about' },
+  kani: { name: 'garden.kind.kani.name', meaning: 'garden.kind.kani.meaning', about: 'garden.kind.kani.about' },
+  pir: { name: 'garden.kind.pir.name', meaning: 'garden.kind.pir.meaning', about: 'garden.kind.pir.about' },
+  colan: { name: 'garden.kind.colan.name', meaning: 'garden.kind.colan.meaning', about: 'garden.kind.colan.about' },
+  kepir: { name: 'garden.kind.kepir.name', meaning: 'garden.kind.kepir.meaning', about: 'garden.kind.kepir.about' },
+  tevn: { name: 'garden.kind.tevn.name', meaning: 'garden.kind.tevn.meaning', about: 'garden.kind.tevn.about' },
+  kevokxane: { name: 'garden.kind.kevokxane.name', meaning: 'garden.kind.kevokxane.meaning', about: 'garden.kind.kevokxane.about' },
+  koz: { name: 'garden.kind.koz.name', meaning: 'garden.kind.koz.meaning', about: 'garden.kind.koz.about' },
+  kela: { name: 'garden.kind.kela.name', meaning: 'garden.kind.kela.meaning', about: 'garden.kind.kela.about' },
 };
 
 const FAMILY: Record<GardenFamily, TranslationKey> = {

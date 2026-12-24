@@ -11,6 +11,7 @@ import { BOX, sprite, lay, flatten, SHADOW } from './cast.js';
 import { LANDMARKS, loadCast } from './landmarks.js';
 import { FESTIVAL_PICTURES, FESTIVAL_FIRES } from './festival.js';
 import { CRITTER_PICTURES } from './critters.js';
+import { WORK_PICTURES, loadWorks } from './works.js';
 
 function canvas(w, h) {
   const c = document.createElement('canvas');
@@ -114,7 +115,7 @@ export default async function run() {
     grain(body.getContext('2d'), body.width, body.height, seed++, 12, 6);
     keep(name, cropped(body, -BOX.x * S, -BOX.y * S));
   }
-  // The bee and the sparrow come last of all, so every picture before them keeps its grain.
+  // The bee and the sparrow come after the rest, so every picture before them keeps its grain.
   for (const [name, draw] of Object.entries(CRITTER_PICTURES)) {
     const body = sprite(draw, S);
     grain(body.getContext('2d'), body.width, body.height, seed++, 12, 6);
@@ -127,5 +128,13 @@ export default async function run() {
   grain(whole.getContext('2d'), whole.width, whole.height, seed++, 12, 6);
   keep('kilim-card', cropped(whole, -BOX.x * CARD, -BOX.y * CARD));
   env.scale = S;
+  // What circles build comes last of all, for the same reason.
+  await loadWorks('.');
+  for (const [name, draw] of Object.entries(WORK_PICTURES)) {
+    const body = sprite(draw, S);
+    keep(`${name}.shadow`, shadowOf(body));
+    grain(body.getContext('2d'), body.width, body.height, seed++, 12, 6);
+    keep(name, cropped(body, -BOX.x * S, -BOX.y * S));
+  }
   return { images, meta };
 }

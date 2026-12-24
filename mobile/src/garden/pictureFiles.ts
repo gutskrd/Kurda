@@ -62,6 +62,8 @@ import cloudsNight from '../../assets/garden/clouds-night.webp';
 import cloudsSpring from '../../assets/garden/clouds-spring.webp';
 import cloudsVolcano from '../../assets/garden/clouds-volcano.webp';
 import cloudsWinter from '../../assets/garden/clouds-winter.webp';
+import colan from '../../assets/garden/colan.webp';
+import colanShadow from '../../assets/garden/colan.shadow.webp';
 import critterBee from '../../assets/garden/critter-bee.webp';
 import critterSparrow from '../../assets/garden/critter-sparrow.webp';
 import critterSparrowDown from '../../assets/garden/critter-sparrow-down.webp';
@@ -144,8 +146,18 @@ import kaj1 from '../../assets/garden/kaj-1.webp';
 import kaj1Shadow from '../../assets/garden/kaj-1.shadow.webp';
 import kaj2 from '../../assets/garden/kaj-2.webp';
 import kaj2Shadow from '../../assets/garden/kaj-2.shadow.webp';
+import kani from '../../assets/garden/kani.webp';
+import kaniShadow from '../../assets/garden/kani.shadow.webp';
+import kela from '../../assets/garden/kela.webp';
+import kelaShadow from '../../assets/garden/kela.shadow.webp';
+import kepir from '../../assets/garden/kepir.webp';
+import kepirShadow from '../../assets/garden/kepir.shadow.webp';
+import kevokxane from '../../assets/garden/kevokxane.webp';
+import kevokxaneShadow from '../../assets/garden/kevokxane.shadow.webp';
 import kilim from '../../assets/garden/kilim.webp';
 import kilimCard from '../../assets/garden/kilim-card.webp';
+import koz from '../../assets/garden/koz.webp';
+import kozShadow from '../../assets/garden/koz.shadow.webp';
 import lavender from '../../assets/garden/lavender.webp';
 import lavenderLook2 from '../../assets/garden/lavender-look2.webp';
 import lavenderLook2Shadow from '../../assets/garden/lavender-look2.shadow.webp';
@@ -196,6 +208,8 @@ import payiz1 from '../../assets/garden/payiz-1.webp';
 import payiz1Shadow from '../../assets/garden/payiz-1.shadow.webp';
 import payiz2 from '../../assets/garden/payiz-2.webp';
 import payiz2Shadow from '../../assets/garden/payiz-2.shadow.webp';
+import pir from '../../assets/garden/pir.webp';
+import pirShadow from '../../assets/garden/pir.shadow.webp';
 import planterCarved0 from '../../assets/garden/planter-carved-0.webp';
 import planterCarved0Shadow from '../../assets/garden/planter-carved-0.shadow.webp';
 import planterCarved1 from '../../assets/garden/planter-carved-1.webp';
@@ -263,6 +277,8 @@ import sunflowersLook4Shadow from '../../assets/garden/sunflowers-look4.shadow.w
 import sunflowersLook5 from '../../assets/garden/sunflowers-look5.webp';
 import sunflowersLook5Shadow from '../../assets/garden/sunflowers-look5.shadow.webp';
 import sunflowersShadow from '../../assets/garden/sunflowers.shadow.webp';
+import tevn from '../../assets/garden/tevn.webp';
+import tevnShadow from '../../assets/garden/tevn.shadow.webp';
 import tileBlueTiles from '../../assets/garden/tile-blueTiles.webp';
 import tileBricks from '../../assets/garden/tile-bricks.webp';
 import tileCobbles from '../../assets/garden/tile-cobbles.webp';
@@ -386,6 +402,8 @@ export const GARDEN_PICTURE_FILES: Record<GardenPictureName, ImageSourcePropType
   'clouds-spring': cloudsSpring,
   'clouds-volcano': cloudsVolcano,
   'clouds-winter': cloudsWinter,
+  'colan': colan,
+  'colan.shadow': colanShadow,
   'critter-bee': critterBee,
   'critter-sparrow': critterSparrow,
   'critter-sparrow-down': critterSparrowDown,
@@ -468,8 +486,18 @@ export const GARDEN_PICTURE_FILES: Record<GardenPictureName, ImageSourcePropType
   'kaj-1.shadow': kaj1Shadow,
   'kaj-2': kaj2,
   'kaj-2.shadow': kaj2Shadow,
+  'kani': kani,
+  'kani.shadow': kaniShadow,
+  'kela': kela,
+  'kela.shadow': kelaShadow,
+  'kepir': kepir,
+  'kepir.shadow': kepirShadow,
+  'kevokxane': kevokxane,
+  'kevokxane.shadow': kevokxaneShadow,
   'kilim': kilim,
   'kilim-card': kilimCard,
+  'koz': koz,
+  'koz.shadow': kozShadow,
   'lavender': lavender,
   'lavender-look2': lavenderLook2,
   'lavender-look2.shadow': lavenderLook2Shadow,
@@ -520,6 +548,8 @@ export const GARDEN_PICTURE_FILES: Record<GardenPictureName, ImageSourcePropType
   'payiz-1.shadow': payiz1Shadow,
   'payiz-2': payiz2,
   'payiz-2.shadow': payiz2Shadow,
+  'pir': pir,
+  'pir.shadow': pirShadow,
   'planter-carved-0': planterCarved0,
   'planter-carved-0.shadow': planterCarved0Shadow,
   'planter-carved-1': planterCarved1,
@@ -587,6 +617,8 @@ export const GARDEN_PICTURE_FILES: Record<GardenPictureName, ImageSourcePropType
   'sunflowers-look5': sunflowersLook5,
   'sunflowers-look5.shadow': sunflowersLook5Shadow,
   'sunflowers.shadow': sunflowersShadow,
+  'tevn': tevn,
+  'tevn.shadow': tevnShadow,
   'tile-blueTiles': tileBlueTiles,
   'tile-bricks': tileBricks,
   'tile-cobbles': tileCobbles,

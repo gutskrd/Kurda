@@ -8,7 +8,7 @@ vi.mock('expo-secure-store', () => import('../reports/testing/stubs'));
 vi.mock('react-native-safe-area-context', () => import('../reports/testing/stubs'));
 vi.mock('../auth/AuthContext', () => import('../reports/testing/auth'));
 vi.mock('@react-navigation/native', () => import('../play/testing/navigation'));
-import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react';
+import { act, cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import {
   TOGETHER_GEWHER,
   type FriendMilestone,
@@ -17,6 +17,8 @@ import {
   type TogetherGoal,
   type TogetherPerson,
   type TogetherView,
+  type TogetherWork,
+  workOffers,
 } from '@kurda/shared';
 import type { HapticEvent } from '../feedback/hapticPacing';
 import { onHaptic, resetHaptics } from '../feedback/haptics';
@@ -25,20 +27,23 @@ import { navigation } from '../play/testing/navigation';
 import { fail, fakeClient, ok, testAuth } from '../reports/testing/auth';
 import { renderWithProviders } from '../reports/testing/harness';
 import { patchReactNativeWeb } from '../reports/testing/rnWebPatches';
+import { hostActions, type SheetAction } from '../theme/actionSheet';
 import { onSnack, type Snack } from '../theme/snack';
 import { fadeOut } from '../testing/sheets';
 import { TogetherCard } from './TogetherCard';
 import { TogetherScreen } from './TogetherScreen';
 
 /*
- * Learning together on the phone against a stand-in server: a circle’s weekly goal and collecting its gems, starting a
- * circle from the people picker, cheering a friend’s milestone, answering an ask, leaving, a refusal in the screen’s own
- * words, and the small card on the Learn screen that leads here.
+ * Learning together on the phone against a stand-in server: choosing what to build, watching it grow and taking it home,
+ * starting a circle from the people picker, cheering a friend’s milestone, answering an ask, leaving, a refusal in the
+ * screen’s own words, and the small card on the Learn screen that leads here.
  */
 
 patchReactNativeWeb({ reduceMotion: true });
 beforeEach(() => {
   navigation.navigate.mockReset();
+  navigation.popTo.mockReset();
+  localStorage.clear();
   resetHaptics();
   resetSounds();
 });
@@ -60,12 +65,20 @@ function goal(over: Partial<TogetherGoal> = {}): TogetherGoal {
   return { ...week, done: false, claimable: false, claimed: false, gems: TOGETHER_GEWHER, ...over };
 }
 
+const OFFERS = workOffers('c1', []);
+
+/** What the circle builds: nine pieces make it, four of them laid, unless the test says otherwise. */
+function work(over: Partial<TogetherWork> = {}): TogetherWork {
+  return { n: 1, offers: OFFERS, choices: [], kind: 'pir', pieces: 4, of: 9, built: false, gems: TOGETHER_GEWHER, ...over };
+}
+
 function circle(over: Partial<TogetherCircle> = {}): TogetherCircle {
   return {
     id: 'c1',
     people: [person('u1', 'Rojda', { you: true }), person('u2', 'Berîvan', { helped: false })],
     goal: goal(),
     last: null,
+    work: work(),
     asked: false,
     askedBy: null,
     ...over,
@@ -113,57 +126,129 @@ async function noticing(body: (felt: HapticEvent[], heard: string[], snacks: Sna
 }
 
 describe('learning together on the phone', () => {
-  it('shows the circle’s goal, each person’s part and who learned this week, never a count', async () => {
+  it('shows what the circle builds, how far it is and who learned this week, never a count of anyone', async () => {
     testAuth.client = fakeClient({ 'GET /me/together': ok(view({ circles: [circle()], milestones: [milestone] })) });
     open();
-    expect(await screen.findByRole('progressbar', { name: '3 of 8 lessons this week' })).toBeTruthy();
-    expect(screen.getByText('Your part: about 4 lessons')).toBeTruthy();
-    const how = `Share one small goal each week. Reach it together and everyone who learned collects ${TOGETHER_GEWHER} gems. Miss it and nobody loses a thing.`;
-    expect(screen.getByText(how)).toBeTruthy();
+    expect(await screen.findByRole('heading', { name: 'Pir' })).toBeTruthy();
+    expect(screen.getByText('Stone bridge')).toBeTruthy();
+    expect(screen.getByRole('progressbar', { name: '4 of 9 pieces' })).toBeTruthy();
+    expect(screen.getByTestId('together-site-c1')).toBeTruthy();
     // A tick for who learned, nothing for who has not yet: no numbers and no order between friends.
     expect(screen.getByLabelText('You, Learned this week')).toBeTruthy();
     expect(screen.getByLabelText('Berîvan, Not yet this week')).toBeTruthy();
     expect(screen.getByTestId('together-tick-u1')).toBeTruthy();
     expect(screen.queryByTestId('together-tick-u2')).toBeNull();
-    // Room for three more, so one more can be asked; nothing to collect yet.
+    // Room for three more, so one more can be asked; nothing to take home yet.
     expect(screen.getByRole('button', { name: 'Ask someone' })).toBeTruthy();
-    expect(screen.queryByRole('button', { name: /Collect/ })).toBeNull();
+    expect(screen.queryByTestId('together-take-c1')).toBeNull();
     expect(screen.getByRole('radio', { name: 'Aferîn!' })).toBeTruthy();
   });
 
-  it('collects the gems of a goal reached, with a reward and a word of thanks', async () => {
-    const reached = goal({ progress: 8, done: true, claimable: true });
+  it('is felt once when pieces came since last time, and not on the first look or the next', async () => {
+    testAuth.client = fakeClient({ 'GET /me/together': ok(view({ circles: [circle()] })) });
+    await noticing(async (felt) => {
+      open();
+      const kept = (): string | null => localStorage.getItem('hevalo_circle_works_v1');
+      await waitFor(() => expect(kept()).toContain('c1'));
+      cleanup();
+      felt.length = 0;
+      testAuth.client = fakeClient({ 'GET /me/together': ok(view({ circles: [circle({ work: work({ pieces: 7 }) })] })) });
+      open();
+      await waitFor(() => expect(felt).toEqual(['tap']));
+      cleanup();
+      open();
+      expect(await screen.findByRole('progressbar', { name: '7 of 9 pieces' })).toBeTruthy();
+      await waitFor(() => expect(kept()).toContain('c1'));
+      expect(felt).toEqual(['tap']);
+    });
+  });
+
+  it('picks what to build with one tap, shown at once, and lets the pick change', async () => {
+    const open2 = work({ kind: null, pieces: 0, choices: [{ id: 'u2', kind: OFFERS[1] }] });
+    const chosen = (kind: TogetherWork['offers'][number]): TogetherWork => ({ ...open2, choices: [...open2.choices, { id: 'u1', kind }] });
     const client = fakeClient({
-      'GET /me/together': ok(view({ circles: [circle({ goal: reached })] })),
-      'POST /me/together/circles/c1/claim': ok({ ...view({ circles: [circle({ goal: { ...reached, claimable: false, claimed: true } })] }), granted: 40 }),
+      'GET /me/together': ok(view({ circles: [circle({ work: open2 })] })),
+      'POST /me/together/circles/c1/choose': ok(view({ circles: [circle({ work: chosen(OFFERS[0]) })] })),
+    });
+    testAuth.client = client;
+    await noticing(async (felt) => {
+      open();
+      expect(await screen.findByRole('heading', { name: 'What shall we build?' })).toBeTruthy();
+      const [first, second] = [screen.getByTestId(`together-choose-${OFFERS[0]}`), screen.getByTestId(`together-choose-${OFFERS[1]}`)];
+      expect(second.getAttribute('aria-label')).toContain('picked by Berîvan');
+      expect(first.getAttribute('aria-checked')).toBe('false');
+      fireEvent.click(first);
+      expect(first.getAttribute('aria-checked')).toBe('true');
+      expect(first.getAttribute('aria-label')).toContain('picked by You');
+      expect(screen.getByText('We start when everyone has picked, or tomorrow.')).toBeTruthy();
+      expect(felt).toEqual(['select']);
+      await waitFor(() =>
+        expect(client.calls.filter((c) => c.method === 'POST')).toEqual([{ method: 'POST', path: '/me/together/circles/c1/choose', body: { n: 1, kind: OFFERS[0] } }]),
+      );
+      // Tapping what is already picked asks for nothing.
+      fireEvent.click(first);
+      expect(client.calls.filter((c) => c.method === 'POST')).toHaveLength(1);
+    });
+  });
+
+  it('puts a refused pick back and says why', async () => {
+    testAuth.client = fakeClient({
+      'GET /me/together': ok(view({ circles: [circle({ work: work({ kind: null, pieces: 0 }) })] })),
+      'POST /me/together/circles/c1/choose': fail({ status: 409, code: 'TOGETHER_SETTLED' }),
+    });
+    await noticing(async (felt) => {
+      open();
+      const first = await screen.findByTestId(`together-choose-${OFFERS[0]}`);
+      fireEvent.click(first);
+      expect((await screen.findByRole('alert')).textContent).toBe('Building has already started.');
+      expect(first.getAttribute('aria-checked')).toBe('false');
+      expect(felt).toContain('error');
+    });
+  });
+
+  it('takes a finished work home to the garden, with a reward', async () => {
+    const built = work({ pieces: 9, built: true });
+    const client = fakeClient({
+      'GET /me/together': ok(view({ circles: [circle({ work: built })] })),
+      'POST /me/together/circles/c1/collect': ok({ ...view({ circles: [circle({ work: work({ n: 2, kind: null, pieces: 0 }) })] }), kind: 'pir', granted: 40 }),
     });
     testAuth.client = client;
     await noticing(async (felt, heard, snacks) => {
       open();
-      expect(await screen.findByText('Goal reached together!')).toBeTruthy();
-      fireEvent.click(screen.getByRole('button', { name: 'Collect 40 gems' }));
-      expect(await screen.findByText('Gems collected')).toBeTruthy();
-      expect(client.calls.find((c) => c.method === 'POST')).toEqual({ method: 'POST', path: '/me/together/circles/c1/claim', body: { week: '2026-12-14' } });
-      expect(screen.queryByRole('button', { name: 'Collect 40 gems' })).toBeNull();
+      expect(await screen.findByRole('heading', { name: 'We built it!' })).toBeTruthy();
+      expect(screen.queryByRole('progressbar')).toBeNull();
+      fireEvent.click(screen.getByRole('button', { name: 'Put it in my garden' }));
+      await waitFor(() => expect(navigation.popTo).toHaveBeenCalledWith('Tabs', { screen: 'Garden' }));
+      expect(client.calls.find((c) => c.method === 'POST')).toEqual({ method: 'POST', path: '/me/together/circles/c1/collect', body: { n: 1 } });
       expect(snacks).toEqual([{ text: 'Gems collected: 40', icon: 'gem' }]);
       expect(felt).toContain('celebrate');
       expect(heard).toContain('reward');
+      // The next two to choose from are there on coming back.
+      expect(screen.getByRole('heading', { name: 'What shall we build?' })).toBeTruthy();
     });
   });
 
-  it('says a refused collection in the screen’s own words, with a buzz', async () => {
-    const reached = goal({ progress: 8, done: true, claimable: true });
+  it('says a refused collection in the screen’s own words, and stays', async () => {
     testAuth.client = fakeClient({
-      'GET /me/together': ok(view({ circles: [circle({ goal: reached })] })),
-      'POST /me/together/circles/c1/claim': fail({ status: 409, code: 'TOGETHER_NOTHING_TO_CLAIM' }),
+      'GET /me/together': ok(view({ circles: [circle({ work: work({ pieces: 9, built: true }) })] })),
+      'POST /me/together/circles/c1/collect': fail({ status: 409, code: 'TOGETHER_NOTHING_TO_CLAIM' }),
     });
     await noticing(async (felt, heard) => {
       open();
-      fireEvent.click(await screen.findByRole('button', { name: 'Collect 40 gems' }));
-      expect((await screen.findByRole('alert')).textContent).toBe('There’s nothing to collect for that week.');
+      fireEvent.click(await screen.findByRole('button', { name: 'Put it in my garden' }));
+      expect((await screen.findByRole('alert')).textContent).toBe('It’s already in your garden.');
       expect(felt).toContain('error');
       expect(heard).not.toContain('reward');
+      expect(navigation.popTo).not.toHaveBeenCalled();
     });
+  });
+
+  it('shows one alone in a circle what will be built once someone joins', async () => {
+    const people = [person('u1', 'Rojda', { you: true }), person('u2', 'Berîvan', { joined: false })];
+    testAuth.client = fakeClient({ 'GET /me/together': ok(view({ circles: [circle({ work: null, people })] })) });
+    open();
+    expect(await screen.findByText('We start when someone joins.')).toBeTruthy();
+    expect(screen.queryByRole('radio')).toBeNull();
   });
 
   it('starts a circle from the picker, family first and someone in too many circles left out', async () => {
@@ -175,7 +260,7 @@ describe('learning together on the phone', () => {
     });
     testAuth.client = client;
     open();
-    expect(await screen.findByText('Learn alongside someone')).toBeTruthy();
+    expect(await screen.findByText('Build something together')).toBeTruthy();
     // The people are asked for only once the picker opens.
     expect(client.calls.some((c) => c.path === '/me/together/people')).toBe(false);
     fireEvent.click(screen.getByRole('button', { name: 'Start a circle' }));
@@ -240,48 +325,68 @@ describe('learning together on the phone', () => {
     expect(await screen.findByText('Berîvan asked you to learn together')).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Not now' })).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'Join' }));
-    expect(await screen.findByRole('progressbar', { name: '3 of 8 lessons this week' })).toBeTruthy();
+    expect(await screen.findByRole('progressbar', { name: '4 of 9 pieces' })).toBeTruthy();
     expect(client.calls.find((c) => c.method === 'POST')).toEqual({ method: 'POST', path: '/me/together/circles/c1/join', body: {} });
     expect(screen.queryByText('Berîvan asked you to learn together')).toBeNull();
   });
 
-  it('leaves a circle only once the sheet is answered', async () => {
+  it('leaves a circle from its menu, only once the sheet is answered', async () => {
+    const actions: SheetAction[] = [];
+    const stop = hostActions((request) => actions.push(...request.actions));
     const client = fakeClient({
       'GET /me/together': ok(view({ circles: [circle()] })),
       'POST /me/together/circles/c1/leave': ok(view()),
     });
     testAuth.client = client;
-    open();
-    fireEvent.click(await screen.findByRole('button', { name: 'Leave circle' }));
-    expect(await screen.findByText('Leave this circle? The others keep learning together.')).toBeTruthy();
-    expect(client.calls.some((c) => c.method === 'POST')).toBe(false);
-    fireEvent.click(screen.getByRole('button', { name: 'Leave' }));
-    expect(await screen.findByText('Learn alongside someone')).toBeTruthy();
-    expect(client.calls.find((c) => c.method === 'POST')).toEqual({ method: 'POST', path: '/me/together/circles/c1/leave', body: {} });
+    try {
+      open();
+      fireEvent.click(await screen.findByTestId('together-more-c1'));
+      expect(actions.map((a) => a.label)).toEqual(['Leave circle']);
+      act(() => actions[0]!.onPress());
+      expect(await screen.findByText('Leave this circle? The others keep learning together.')).toBeTruthy();
+      expect(client.calls.some((c) => c.method === 'POST')).toBe(false);
+      fireEvent.click(screen.getByRole('button', { name: 'Leave' }));
+      expect(await screen.findByText('Build something together')).toBeTruthy();
+      expect(client.calls.find((c) => c.method === 'POST')).toEqual({ method: 'POST', path: '/me/together/circles/c1/leave', body: {} });
+    } finally {
+      stop();
+    }
   });
 
-  it('says it is at the most circles and offers no start then', async () => {
+  it('offers another circle while there is room for one, and none at the most', async () => {
+    testAuth.client = fakeClient({ 'GET /me/together': ok(view({ circles: [circle()] })) });
+    open();
+    expect(await screen.findByRole('button', { name: 'Start a circle' })).toBeTruthy();
+    cleanup();
     testAuth.client = fakeClient({ 'GET /me/together': ok(view({ circles: [circle()], canStart: false })) });
     open();
-    expect(await screen.findByText('You’re in 3 circles, the most at once. Leave one to start another.')).toBeTruthy();
+    expect(await screen.findByRole('heading', { name: 'Pir' })).toBeTruthy();
     expect(screen.queryByRole('button', { name: 'Start a circle' })).toBeNull();
   });
 
-  it('sends one to find friends from an empty start', async () => {
-    testAuth.client = fakeClient({ 'GET /me/together': ok(view()) });
+  it('sends one without friends to find some from the picker', async () => {
+    testAuth.client = fakeClient({ 'GET /me/together': ok(view()), 'GET /me/together/people': ok({ people: [] }) });
     open();
+    fireEvent.click(await screen.findByRole('button', { name: 'Start a circle' }));
     fireEvent.click(await screen.findByRole('button', { name: 'Find friends' }));
     expect(navigation.navigate).toHaveBeenCalledWith('Friends');
   });
 });
 
 describe('the Learn screen’s together card', () => {
-  it('shows the goal of a circle and opens the circles', async () => {
+  it('shows what a circle builds and opens the circles', async () => {
     testAuth.client = fakeClient({ 'GET /me/together': ok(view({ circles: [circle()] })) });
     renderWithProviders(<TogetherCard />);
-    const card = await screen.findByRole('button', { name: 'Learn together, 3 of 8 lessons this week' });
+    const card = await screen.findByRole('button', { name: 'Learn together, 4 of 9 pieces' });
     fireEvent.click(card);
     expect(navigation.navigate).toHaveBeenCalledWith('Together');
+  });
+
+  it('puts a finished work before one still growing', async () => {
+    const growing = circle({ id: 'c0' });
+    testAuth.client = fakeClient({ 'GET /me/together': ok(view({ circles: [growing, circle({ work: work({ pieces: 9, built: true }) })] })) });
+    renderWithProviders(<TogetherCard />);
+    expect(await screen.findByRole('button', { name: 'Learn together, We built it!' })).toBeTruthy();
   });
 
   it('shows nothing with nothing to say, even for an answer without its lists', async () => {

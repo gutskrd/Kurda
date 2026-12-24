@@ -227,10 +227,11 @@ function plusText(data: Record<string, unknown>, t: Translate, locale: string): 
 }
 
 /**
- * Learning together's news: an ask to join a circle and a cheer, naming the friend, and a circle's goal met, which needs
- * no name. Without the friend's name the server's line stays.
+ * Learning together's news: an ask to join a circle and a cheer, naming the friend, and a circle's work finished or an
+ * earlier goal met, which need no name. Without the friend's name the server's line stays.
  */
 function togetherText(data: Record<string, unknown>, t: Translate): { title: string; body: string } | null {
+  if (data.kind === 'together_built') return { title: t('notifications.togetherBuilt.title'), body: t('notifications.togetherBuilt.body') };
   if (data.kind === 'together_reached') return { title: t('notifications.togetherReached.title'), body: t('notifications.togetherReached.body') };
   if (data.kind !== 'together_ask' && data.kind !== 'together_cheer') return null;
   const name = typeof data.fromName === 'string' && data.fromName.trim() ? data.fromName.trim() : null;

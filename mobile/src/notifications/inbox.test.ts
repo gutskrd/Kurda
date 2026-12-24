@@ -126,9 +126,10 @@ describe('progress notifications', () => {
     expect(noticeKind({ category: 'garden', data: { kind: 'garden_visit' } })).toEqual({ icon: 'heart', reward: false });
   });
 
-  it('opens learning together for an ask, a goal reached and a cheer, drawn as friends', () => {
+  it('opens learning together for an ask, a work finished, a goal reached and a cheer, drawn as friends', () => {
     const notices = [
       { kind: 'together_ask', circleId: 'c1', fromName: 'Berîvan', fromUserId: 'u2' },
+      { kind: 'together_built', circleId: 'c1' },
       { kind: 'together_reached', circleId: 'c1' },
       { kind: 'together_cheer', fromName: 'Berîvan', fromUserId: 'u2' },
     ];
