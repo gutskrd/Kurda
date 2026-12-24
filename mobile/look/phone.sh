@@ -44,3 +44,5 @@ limit 60 xcrun simctl spawn "$phone" defaults write com.apple.launchservices.sch
 limit 300 xcrun simctl launch "$phone" app.hevalo.mobile
 sleep 20
 limit 120 xcrun simctl io "$phone" screenshot first-start.png
+# Its first page never stops moving, which keeps a small Mac too busy to answer while the hand gets ready.
+limit 120 xcrun simctl terminate "$phone" app.hevalo.mobile || true
