@@ -388,12 +388,21 @@ export interface GardenState {
 }
 
 /** How far a square lies from the middle: 0 the middle, 3 the outer ring. */
-export const ringOf = (u: number, v: number): number => Math.max(Math.abs(u - GARDEN_MIDDLE), Math.abs(v - GARDEN_MIDDLE));
+export const ringOf = (u: number, v: number): number => {
+  'worklet';
+  return Math.max(Math.abs(u - GARDEN_MIDDLE), Math.abs(v - GARDEN_MIDDLE));
+};
 
-export const onBoard = (u: number, v: number): boolean => Number.isInteger(u) && Number.isInteger(v) && u >= 0 && v >= 0 && u < GARDEN_SIDE && v < GARDEN_SIDE;
+export const onBoard = (u: number, v: number): boolean => {
+  'worklet';
+  return Number.isInteger(u) && Number.isInteger(v) && u >= 0 && v >= 0 && u < GARDEN_SIDE && v < GARDEN_SIDE;
+};
 
 /** Whether a square is open at a level. */
-export const isOpen = (u: number, v: number, level: GardenLevel): boolean => onBoard(u, v) && ringOf(u, v) <= level;
+export const isOpen = (u: number, v: number, level: GardenLevel): boolean => {
+  'worklet';
+  return onBoard(u, v) && ringOf(u, v) <= level;
+};
 
 /**
  * Every square in the order new things land: ring by ring from the middle, and round each ring from the front, the
