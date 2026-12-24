@@ -341,6 +341,10 @@ describe.skipIf(!DATABASE_URL)('GDPR (integration)', () => {
         [user.id, other.id, story.id],
       );
       await pool.query(`INSERT INTO saved_words (user_id, entry_id) VALUES ($1, $2)`, [user.id, entryId]);
+      await pool.query(`INSERT INTO user_day_words (user_id, word, met_on, known, asked_on) VALUES ($1, 'tea', '2026-12-01', 1, '2026-12-02'), ($2, 'tree', '2026-12-02', 0, NULL)`, [
+        user.id,
+        other.id,
+      ]);
 
       const doc = await new GdprService(pool).buildExport(user.id);
       const progress = doc.progress as Record<string, Array<Record<string, unknown>>>;
@@ -349,6 +353,7 @@ describe.skipIf(!DATABASE_URL)('GDPR (integration)', () => {
         { slug: story.slug, title: story.title, paragraph: 3, share: 1, finished_at: expect.any(Date), updated_at: expect.any(Date) },
       ]);
       expect(progress.savedWords).toEqual([{ headword: `bazar${suffix}`, dialect: 'kurmanji', saved_at: expect.any(Date) }]);
+      expect(progress.dayWords).toEqual([{ word: 'tea', met_on: '2026-12-01', known: 1, asked_on: '2026-12-02' }]);
     } finally {
       await pool.query(`DELETE FROM dict_entries WHERE id = $1`, [entryId]);
       await deleteStories(pool, [story.id]);

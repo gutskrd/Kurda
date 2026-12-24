@@ -7,7 +7,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { FastifyInstance } from 'fastify';
 import pg from 'pg';
 import { CreateBucketCommand, S3Client } from '@aws-sdk/client-s3';
-import { lessonAudioKey } from '@kurda/shared';
+import { dayWordKurdish, lessonAudioKey } from '@kurda/shared';
 import { buildApp } from '../app.js';
 import { loadConfig } from '../config/env.js';
 import { ContentRepository } from '../content/repository.js';
@@ -313,6 +313,12 @@ describe.skipIf(!DATABASE_URL)('lesson audio (integration)', () => {
     expect(at(T.translate)).toBeLessThan(at(T.draftOnly));
 
     expect(summary.needed).toBe(summary.recorded + summary.missing);
+
+    // the day's words, in both Kurdishes, after everything the lessons and stories say
+    for (const dialect of ['kmr', 'ckb'] as const) {
+      const word = item(items, dayWordKurdish('pomegranate', dialect))!;
+      expect(word.usedIn).toContainEqual(expect.objectContaining({ courseId: `day-words:${dialect}`, live: true, listeningNeedsIt: false }));
+    }
   });
 
   it('stores a recording and files it under the sentence, however it is punctuated', async () => {

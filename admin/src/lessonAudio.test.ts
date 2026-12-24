@@ -241,6 +241,7 @@ describe('stories in the studio', () => {
 
   it('says a story uses a text, not an empty list of exercise types', () => {
     expect(describeUsage(story())).toBe('Şorbeya Nîskê (story)');
+    expect(describeUsage(usage({ courseId: 'day-words:ckb', lessonTitle: 'The day’s words — Soranî', exerciseTypes: [] }))).toBe('The day’s words — Soranî');
     expect(isStoryUsage(story())).toBe(true);
     expect(isStoryUsage(usage())).toBe(false);
   });
