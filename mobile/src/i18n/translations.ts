@@ -5764,7 +5764,15 @@ export type TranslationKey =
   | 'roj.card.chapter'
   | 'roj.card.road'
   | 'roj.card.learn'
-  | 'share.elsewhere';
+  | 'share.elsewhere'
+  | 'firstPost.mark'
+  | 'firstPost.hello'
+  | 'firstPost.welcome'
+  | 'firstPost.hands'
+  | 'firstPost.lovely'
+  | 'noProof.title'
+  | 'noProof.change'
+  | 'noProof.send';
 
 /** One language's strings, every key required, so a missing one is a type error in that language's file. */
 export type Catalog = Record<TranslationKey, string>;

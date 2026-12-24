@@ -21,6 +21,8 @@ export interface LibraryPost {
   audioUrl: string | null;
   language: string;
   status: 'draft' | 'published' | 'removed';
+  /** Its author is new and this is the first thing they share; never said to the author. */
+  firstPost?: true;
   viewCount: number;
   commentCount: number;
   createdAt: string;

@@ -390,7 +390,7 @@ export const FeedCard = memo(function FeedCard({
               </Pressable>
             )}
             <Text style={[styles.meta, { color: colors.textSecondary }]} numberOfLines={1}>
-              {`${badge} · ${when}`}
+              {`${item.firstPost ? t('firstPost.mark') : badge} · ${when}`}
             </Text>
           </View>
           {/* The menu hangs from the "⋯": the link, sharing, the author, Report and Block, or your own Edit and Delete. */}
