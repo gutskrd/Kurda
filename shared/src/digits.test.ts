@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { figureDigits, persianDigits, plusFirst } from './digits.js';
+import { figureDigits, persianDigits, plusFirst, westernDigits } from './digits.js';
+
+describe('westernDigits', () => {
+  it('reads what an Arabic, a Soranî or a Persian keyboard types', () => {
+    expect([westernDigits('٤٨٢ ٩١٣'), westernDigits('۴۸۲۹۱۳'), westernDigits('+31 6')]).toEqual(['482 913', '482913', '+31 6']);
+  });
+});
 
 describe('figureDigits', () => {
   it('writes a finished figure in the digits of the language', () => {

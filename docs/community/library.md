@@ -71,6 +71,14 @@ use. Uploading the same file again gives back the same upload while it is
 unposted, and a new upload once it is on a post — so a picture can go on a new
 post after its first post was deleted (the removed post keeps its own file).
 
+### Two sides
+
+A post with pictures may carry `decor.sides: { front: 'picture' | 'words', ground }`: its words become a page on one of
+Hevalo's painted grounds (`shared/src/art/page-grounds.ts`), and `front` is the side the writer made large. Everyone who
+looks may turn them round with a tap, which is theirs alone and never saved. A post left without a picture loses its
+sides. The phone draws both with `mobile/src/sides`, as it does a day's two pictures; the website and older apps show the
+picture with the words under it.
+
 ## API
 
 | Method | Route | Auth | Notes |

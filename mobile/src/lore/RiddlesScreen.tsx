@@ -6,6 +6,7 @@ import { RIDDLE_DIFFICULTIES, type GameDialect, type RiddleCard, type RiddleDiff
 import { MIN_TOUCH_TARGET } from '../a11y/a11y';
 import { useReducedMotion } from '../a11y/useReducedMotion';
 import { describeError } from '../api/errors';
+import { useKept } from '../api/kept';
 import type { ApiError } from '../api/types';
 import { useAuth } from '../auth/AuthContext';
 import { useI18n } from '../i18n/I18nContext';
@@ -64,7 +65,7 @@ export function RiddlesScreen({ dialect: asked, onExit }: { dialect?: GameDialec
   const dialect = picked ?? asked ?? defaultLoreDialect(locale, course);
   // Only the newest read may fill the list, so an answer for a Kurdish the screen has since left never covers it.
   const reads = useRef(0);
-  const [list, setList] = useState<RiddleList | null>(null);
+  const [list, setList] = useKept<RiddleList | null>(`riddles:${dialect}`, null);
   const [error, setError] = useState<ApiError | null>(null);
   const [filter, setFilter] = useState<Filter>('all');
   const [translated, setTranslated] = useState(false);
@@ -79,7 +80,7 @@ export function RiddlesScreen({ dialect: asked, onExit }: { dialect?: GameDialec
       rememberList(dialect, res.data.riddles, res.data.daily);
       setList(res.data);
     } else setError(res.error);
-  }, [client, dialect]);
+  }, [client, dialect, setList]);
 
   // Read again on coming back from a riddle: one just solved moves the count and its mark.
   useFocusEffect(
@@ -106,7 +107,6 @@ export function RiddlesScreen({ dialect: asked, onExit }: { dialect?: GameDialec
 
   const switchDialect = (d: GameDialect): void => {
     if (d === dialect) return;
-    setList(null);
     setFilter('all');
     setPicked(d);
   };

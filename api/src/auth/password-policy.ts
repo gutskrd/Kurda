@@ -22,6 +22,7 @@ export function validatePassword(password: string): { ok: true } | { ok: false; 
   if (password.length < PASSWORD_MIN) return { ok: false, reason: 'too-short' };
   if (password.length > PASSWORD_MAX) return { ok: false, reason: 'too-long' };
   if (!/\p{L}/u.test(password)) return { ok: false, reason: 'needs-letter' };
-  if (!/[0-9]/.test(password)) return { ok: false, reason: 'needs-number' };
+  // A number from any keyboard: an Arabic or Persian one types ٣ or ۳.
+  if (!/\p{Nd}/u.test(password)) return { ok: false, reason: 'needs-number' };
   return { ok: true };
 }

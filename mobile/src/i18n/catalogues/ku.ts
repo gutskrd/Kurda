@@ -5792,4 +5792,11 @@ export const ku: Catalog = {
   'composer.look.under': 'Nivîs li bin wêneyê',
   'composer.look.picture': 'Wêne mezin, nivîs biçûk',
   'composer.look.words': 'Nivîs mezin, wêne biçûk',
+  'composer.picture.checking': 'Wêne tê kontrolkirin',
+  'composer.wait.one': 'Wêneyê te hîn tê barkirin',
+  'composer.wait.many': '{n} wêne hîn tên barkirin',
+  'composer.wait.failed': 'Wêneyek nehat barkirin. Dîsa biceribîne an wê rake.',
+  'shop.giftAsk': '{item} ji bo {name}?',
+  'shop.giftAsk.body': '{price} {currency}. Diyarî piştî şandinê nayê vegerandin.',
+  'press.why.friendFirst': 'Pêşî hevalekî hilbijêre',
 };

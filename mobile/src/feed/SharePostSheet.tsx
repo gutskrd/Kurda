@@ -9,6 +9,7 @@ import { listFriends, type FriendSummary } from '../play/api';
 import { Avatar } from '../profile/Avatar';
 import { useDirection } from '../reports/direction';
 import { SendErrorNotice } from '../reports/SendError';
+import { findsPerson, recentChats, thoseFirst } from '../social/toWhom';
 import { Sheet } from '../stories/ui';
 import { CopyButton } from '../theme/CopyButton';
 import { ClayButton, ErrorRetry } from '../theme/glass';
@@ -60,9 +61,9 @@ export function SharePostSheet({ item, onClose }: { item: FeedItem; onClose: () 
   useEffect(() => {
     if (isGuest) return;
     let live = true;
-    void listFriends(client).then((res) => {
+    void Promise.all([listFriends(client), recentChats(client)]).then(([res, recent]) => {
       if (!live) return;
-      if (res.ok) setFriends(res.data.friends);
+      if (res.ok) setFriends(thoseFirst(res.data.friends, recent));
       else setUnread(res.error);
     });
     return () => {
@@ -95,8 +96,7 @@ export function SharePostSheet({ item, onClose }: { item: FeedItem; onClose: () 
     AccessibilityInfo.announceForAccessibility?.(t('share.sentTo', { name: nameOf(friend) }));
   };
 
-  const wanted = query.trim().toLowerCase();
-  const shown = (friends ?? []).filter((f) => f.username.toLowerCase().includes(wanted) || nameOf(f).toLowerCase().includes(wanted));
+  const shown = (friends ?? []).filter(findsPerson(query));
   const searchable = (friends?.length ?? 0) > SEARCH_FROM;
 
   return (

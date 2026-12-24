@@ -17,6 +17,7 @@ import { AnswerSummary } from '../../auth/guide/AnswerSummary';
 import { birthYearFrom } from '../../auth/guide/age';
 import { checkAgeWithStore } from '../../auth/storeAge';
 import { checkUsername } from '../../username/validate';
+import { refuseTakenName } from '../../username/taken';
 import { UsernameStepField } from '../../username/UsernameStepField';
 import { LinkText } from './AuthForm';
 import { AppleButton, GoogleButton, ProviderNote, useSocialSignIn } from './SocialSignIn';
@@ -50,7 +51,7 @@ export function ClaimAccountScreen({
   onSignIn: (email?: string) => void;
   onForgotPassword: (email: string) => void;
 }): React.JSX.Element {
-  const { user, claimAccount, stopForAge, logout } = useAuth();
+  const { client, user, claimAccount, stopForAge, logout } = useAuth();
   const dir = useDirection();
   const { t, locale } = useI18n();
   const [username, setUsername] = useState(user?.username ?? '');
@@ -108,6 +109,8 @@ export function ClaimAccountScreen({
         const checked = checkUsername(username);
         return checked.ok ? null : t(checked.message, checked.vars);
       },
+      // The name the guest already goes by is theirs to keep.
+      commit: async () => (chosenName === user?.username ? { ok: true } : refuseTakenName(client, chosenName, t)),
       render: (tools) => (
         <UsernameStepField
           tools={tools}

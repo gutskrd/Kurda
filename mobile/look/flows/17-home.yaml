@@ -1,0 +1,38 @@
+# Home, one page to a screen: today's page, posts swiped through, a heart by two taps, the comments over the post, a post's two sides turned round, and the way back up.
+appId: app.hevalo.mobile
+---
+- openLink: hevalo://home
+- tapOn: { text: Open, optional: true }
+- tapOn: Home
+- extendedWaitUntil: { visible: { id: today-page }, timeout: 30000 }
+- waitForAnimationToEnd: { timeout: 6000 }
+- takeScreenshot: 17-today
+- swipe: { start: "50%,75%", end: "50%,25%", duration: 300 }
+- extendedWaitUntil: { visible: { id: page-like }, timeout: 15000 }
+- waitForAnimationToEnd: { timeout: 6000 }
+- takeScreenshot: 17-post
+# Pulled part of the way and let go, a page goes back to where it was.
+- swipe: { start: "50%,60%", end: "50%,50%", duration: 1500 }
+- waitForAnimationToEnd: { timeout: 6000 }
+- takeScreenshot: 17-let-go
+- doubleTapOn: { point: "45%,40%" }
+- takeScreenshot: 17-heart
+- tapOn: { id: page-comment }
+- extendedWaitUntil: { visible: { id: page-comments }, timeout: 15000 }
+- waitForAnimationToEnd: { timeout: 6000 }
+- takeScreenshot: 17-comments
+- tapOn: Close
+- extendedWaitUntil: { notVisible: { id: page-comments }, timeout: 10000 }
+- scrollUntilVisible: { element: { id: post-swap }, direction: DOWN, timeout: 120000, speed: 60 }
+- waitForAnimationToEnd: { timeout: 6000 }
+- takeScreenshot: 17-sides
+- tapOn: { id: post-swap }
+- waitForAnimationToEnd: { timeout: 4000 }
+- takeScreenshot: 17-turned
+- swipe: { start: "50%,75%", end: "50%,25%", duration: 300 }
+- waitForAnimationToEnd: { timeout: 6000 }
+- takeScreenshot: 17-next
+- tapOn: Home
+- extendedWaitUntil: { visible: { id: today-page }, timeout: 15000 }
+- waitForAnimationToEnd: { timeout: 6000 }
+- takeScreenshot: 17-top

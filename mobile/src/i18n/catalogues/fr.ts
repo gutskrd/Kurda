@@ -5793,4 +5793,11 @@ export const fr: Catalog = {
   'composer.look.under': 'Texte sous la photo',
   'composer.look.picture': 'Photo en grand, texte en petit',
   'composer.look.words': 'Texte en grand, photo en petit',
+  'composer.picture.checking': 'Vérification de l’image',
+  'composer.wait.one': 'Ton image est encore en route',
+  'composer.wait.many': '{n} images sont encore en route',
+  'composer.wait.failed': 'Une image n’a pas été envoyée. Réessaie ou retire-la.',
+  'shop.giftAsk': '{item} pour {name} ?',
+  'shop.giftAsk.body': '{price} {currency}. Un cadeau envoyé ne peut pas être repris.',
+  'press.why.friendFirst': 'Choisis d’abord un ami',
 };

@@ -39,7 +39,7 @@ export function validatePassword(value: string): FieldError | null {
   if (value.length < PASSWORD_MIN) return 'password_too_short';
   if (value.length > PASSWORD_MAX) return 'password_too_long';
   if (!/\p{L}/u.test(value)) return 'password_needs_letter';
-  if (!/[0-9]/.test(value)) return 'password_needs_number';
+  if (!/\p{Nd}/u.test(value)) return 'password_needs_number';
   return null;
 }
 

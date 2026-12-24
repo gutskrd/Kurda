@@ -101,17 +101,19 @@ export class UsernameChangeService {
     };
   }
 
-  /** Whether `raw` could be this account's username now: well formed, not in use and not held for someone else. */
-  async available(userId: string, raw: string): Promise<UsernameAvailability> {
+  /** Whether `raw` could be this account's username now, or a new one's (null): well formed, not in use and not held for someone else. */
+  async available(userId: string | null, raw: string): Promise<UsernameAvailability> {
     const checked = validateUsername(raw);
     if (!checked.ok) return { available: false, reason: checked.reason, ...(checked.reason === 'invalid-chars' ? { chars: checked.chars } : {}) };
-    const mine = await this.pool.query<{ username: string }>(`SELECT username FROM users WHERE id = $1 AND deleted_at IS NULL`, [userId]);
-    if (mine.rows[0]?.username === checked.value) return { available: false, reason: 'same' };
+    if (userId) {
+      const mine = await this.pool.query<{ username: string }>(`SELECT username FROM users WHERE id = $1 AND deleted_at IS NULL`, [userId]);
+      if (mine.rows[0]?.username === checked.value) return { available: false, reason: 'same' };
+    }
     const taken = await this.pool.query(
-      `SELECT 1 FROM users WHERE username = $1 AND deleted_at IS NULL AND id <> $2
+      `SELECT 1 FROM users WHERE username = $1 AND deleted_at IS NULL AND id IS DISTINCT FROM $2::uuid
        UNION ALL
        SELECT 1 FROM username_history h LEFT JOIN users u ON u.id = h.user_id
-        WHERE h.username = $1 AND h.held_until > now() AND (h.user_id IS NULL OR (h.user_id <> $2 AND u.deleted_at IS NULL))
+        WHERE h.username = $1 AND h.held_until > now() AND (h.user_id IS NULL OR (h.user_id IS DISTINCT FROM $2::uuid AND u.deleted_at IS NULL))
        LIMIT 1`,
       [checked.value, userId],
     );

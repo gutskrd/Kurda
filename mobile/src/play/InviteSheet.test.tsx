@@ -411,7 +411,10 @@ describe('InviteSheet', () => {
     try {
       renderWithProviders(<InviteSheet target={{ kind: 'new', game: 'wordle-battle' }} onClose={() => undefined} />);
       const who = await screen.findByRole('radiogroup', { name: 'Who can join' });
-      expect(screen.getByRole('button', { name: 'Create the game' }).getAttribute('aria-disabled')).toBe('true');
+      // With friends only, somebody has to be asked: pressed too soon, the button says so.
+      fireEvent.click(screen.getByRole('button', { name: 'Create the game' }));
+      expect(await screen.findByText('Choose a friend first')).toBeTruthy();
+      expect(client.calls.some((c) => c.path === '/play/lobbies')).toBe(false);
       fireEvent.click(within(who).getByRole('radio', { name: 'Open' }));
       expect(screen.getByText('Anyone with the code can join. This game has no chat.')).toBeTruthy();
       // Open to the code, it needs nobody picked: the code is how the others come in.
@@ -422,14 +425,30 @@ describe('InviteSheet', () => {
     }
   });
 
+  it('opens on the game last invited to, and says to choose a friend when the button is pressed too soon', async () => {
+    const client = fakeClient(routes({ 'POST /play/lobbies': ok({ game: 'wordle-battle', lobbyId: 'b1', invited: 1 }) }));
+    testAuth.client = client;
+    const first = renderWithProviders(<InviteSheet target={{ kind: 'new' }} onClose={() => undefined} />);
+    fireEvent.click(await screen.findByRole('radio', { name: 'Pêşbaziya Peyvan' }));
+    fireEvent.click(await screen.findByText('Rojda'));
+    fireEvent.click(screen.getByRole('button', { name: 'Create the game' }));
+    await waitFor(() => expect(client.calls.some((c) => c.path === '/play/lobbies')).toBe(true));
+    first.unmount();
+    renderWithProviders(<InviteSheet target={{ kind: 'new' }} onClose={() => undefined} />);
+    await waitFor(() => expect(screen.getByRole('radio', { name: 'Pêşbaziya Peyvan' }).getAttribute('aria-checked')).toBe('true'));
+    fireEvent.click(screen.getByRole('button', { name: 'Create the game' }));
+    expect(await screen.findByText('Choose a friend first')).toBeTruthy();
+    localStorage.removeItem('play.game');
+  });
+
   it('needs a friend picked before a new game can be made from a profile', async () => {
     testAuth.client = fakeClient(routes());
     renderWithProviders(<InviteSheet target={{ kind: 'new' }} onClose={() => undefined} />);
     await act(async () => undefined);
-    const create = screen.getByRole('button', { name: 'Create the game' });
-    expect(create.getAttribute('aria-disabled')).toBe('true');
+    fireEvent.click(screen.getByRole('button', { name: 'Create the game' }));
+    expect(await screen.findByText('Choose a friend first')).toBeTruthy();
     fireEvent.click(await screen.findByRole('radio', { name: 'Sipan' }));
-    expect(screen.getByRole('button', { name: 'Create the game' }).getAttribute('aria-disabled')).not.toBe('true');
+    expect(screen.queryByText('Choose a friend first')).toBeNull();
   });
 });
 

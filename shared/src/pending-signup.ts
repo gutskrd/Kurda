@@ -1,5 +1,7 @@
 /** The numbers of a sign-up whose address is not yet confirmed, shared by the server and the apps; the rules are in api/src/auth/pending-signups.ts. */
 
+import { westernDigits } from './digits.js';
+
 /** How long an unconfirmed sign-up is kept, from the day it was made or the day a guest gave the address. */
 export const UNCONFIRMED_SIGNUP_DAYS = 7;
 
@@ -16,7 +18,7 @@ export const VERIFICATION_CODE_LENGTH = 6;
  * the rest dropped. The server decides whether a code is right.
  */
 export function codeDigits(typed: string, length: number = VERIFICATION_CODE_LENGTH): string {
-  const western = typed.replace(/[٠-٩]/g, (d) => String(d.charCodeAt(0) - 0x0660)).replace(/[۰-۹]/g, (d) => String(d.charCodeAt(0) - 0x06f0));
+  const western = westernDigits(typed);
   const alone = new RegExp(`(?<!\\d)\\d{${length}}(?!\\d)`).exec(western);
   return alone ? alone[0] : western.replace(/\D/g, '').slice(0, length);
 }

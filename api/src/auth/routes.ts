@@ -17,6 +17,7 @@ import { AuthService, notAGuest } from './service.js';
 import { GuestService } from './guest.js';
 import { RiskService } from '../risk/service.js';
 import { invalidUsername, validateUsername } from '../users/username.js';
+import { UsernameChangeService } from '../users/username-change.js';
 import { validatePassword, PASSWORD_ERROR_MESSAGE, PASSWORD_MIN, PASSWORD_MAX } from './password-policy.js';
 import { requireAuth } from '../plugins/auth.js';
 import { edgeCountry } from '../plugins/client-ip.js';
@@ -252,6 +253,17 @@ export function registerAuthRoutes(server: FastifyInstance, config: AppConfig, c
     const r = await app.db.query(`SELECT 1 FROM device_sightings WHERE user_id = $1 AND device_hash = $2 LIMIT 1`, [userId, deviceHashOf(deviceId)]);
     return r.rowCount === 0;
   };
+
+  /**
+   * Whether a new account could take this username, asked as the name is given. It tells no more than signing up with
+   * it does, and signing up still decides.
+   */
+  const usernames = new UsernameChangeService(app.db, { jobs: app.jobs ?? null, security: app.securityLog, log: app.log });
+  app.get(
+    '/auth/username-available',
+    { schema: { querystring: z.object({ username: z.string().max(100) }) }, config: { rateLimit: strict(30, 60_000, 'ip') } },
+    async (req) => usernames.available(null, req.query.username),
+  );
 
   app.post(
     '/auth/register',

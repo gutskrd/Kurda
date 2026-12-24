@@ -12,6 +12,7 @@ import { display } from '../theme/fonts';
 import { ErrorRetry, GradientBackground } from '../theme/glass';
 import { EmptyState } from '../theme/EmptyState';
 import { describeError } from '../api/errors';
+import { isGone, useKept } from '../api/kept';
 import type { ApiError } from '../api/types';
 import { Icon } from '../theme/Icon';
 import { useTheme } from '../theme/ThemeProvider';
@@ -82,9 +83,9 @@ export function LibraryPostScreen({ postId, openGift, onExit }: { postId: string
   // What is being reported, and whose it is (the Hevalo team's own posts offer no block).
   const [reporting, setReporting] = useState<{ target: ReportTarget; authorId: string | null; name?: string } | null>(null);
 
-  const [post, setPost] = useState<LibraryPost | null>(null);
+  const [post, setPost] = useKept<LibraryPost | null>(`post:${postId}`, null);
   const [giftOpen, setGiftOpen] = useState(true);
-  const [engagement, setEngagement] = useState<PostEngagement | null>(null);
+  const [engagement, setEngagement] = useKept<PostEngagement | null>(`post:${postId}:engagement`, null);
   const [failed, setFailed] = useState<ApiError | null>(null);
   const { require } = useAccountGate();
   const held = useAccountHeld();
@@ -95,7 +96,7 @@ export function LibraryPostScreen({ postId, openGift, onExit }: { postId: string
 
   const countBy = useCallback(
     (delta: number) => setPost((prev) => (prev ? { ...prev, commentCount: Math.max(0, prev.commentCount + delta) } : prev)),
-    [],
+    [setPost],
   );
   // A comment cancelled, or refused on a retry: its words and voice note come back unless something new is there.
   const wordsBack = useCallback((back: CommentDraft) => {
@@ -110,13 +111,14 @@ export function LibraryPostScreen({ postId, openGift, onExit }: { postId: string
     setFailed(null);
     const [p, e] = await Promise.all([getPost(client, postId), getEngagement(client, { targetType: 'library', id: postId }), loadComments()]);
     if (!p.ok) {
+      if (isGone(p.error)) setPost(null);
       setFailed(p.error);
       return;
     }
     setPost(p.data);
     // Numbers that did not come are shown as none rather than holding the post back.
     setEngagement(e.ok && e.data.engagement ? e.data.engagement : NO_ENGAGEMENT);
-  }, [client, postId, loadComments]);
+  }, [client, postId, loadComments, setPost, setEngagement]);
 
   // The post in the wall's shape, so its row of actions is the wall's own.
   const item = useMemo(() => (post ? asFeedItem(post, engagement ?? NO_ENGAGEMENT) : null), [post, engagement]);
@@ -165,7 +167,7 @@ export function LibraryPostScreen({ postId, openGift, onExit }: { postId: string
         }
         return { ok: false, title: t('comment.failed'), error: res.error };
       }),
-    [client, postId, post?.replyRule, send, t, locale],
+    [send, client, postId, t, locale, post?.replyRule, setPost],
   );
 
   const submit = useCallback(async () => {

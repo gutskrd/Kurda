@@ -36,10 +36,12 @@ import { PlusMenu } from '../theme/PlusMenu';
 import { resolveDeepLink, type InboxItem } from '../notifications/inbox';
 import { messagePreview, previewIcon } from '../chat/preview';
 import type { Translate } from '../api/errors';
+import { useKept } from '../api/kept';
 import { CaringMessageDialog, type CaringMessage } from '../reports/CaringMessage';
 import { useLeftGroups, type Group } from '../groups/api';
 import { membersLine } from '../groups/memberCount';
 import {
+  KEPT_CHATS,
   FILTER_LABEL,
   MESSAGE_FILTERS,
   listTime,
@@ -117,7 +119,7 @@ export function MessagesScreen({ view, onViewShown }: { view?: string; onViewSho
 
   const [filter, setFilter] = useState<MessageFilter>('all');
   const [query, setQuery] = useState('');
-  const [chats, setChats] = useState<DirectConversation[] | null>(null);
+  const [chats, setChats] = useKept<DirectConversation[] | null>(KEPT_CHATS, null);
   const [groups, setGroups] = useState<GroupConversation[]>([]);
   const [requests, setRequests] = useState<RequestRow[]>([]);
   const [caringItems, setCaringItems] = useState<InboxItem[]>([]);
@@ -139,12 +141,19 @@ export function MessagesScreen({ view, onViewShown }: { view?: string; onViewSho
   const load = useCallback(async () => {
     // Every one of these refuses guests, and chat a parent switched off, so the tab asks for none of it then.
     if (isGuest || chatOff) return;
-    const [c, g, gu, r, n, l] = await Promise.all([
+    // Each shows as it arrives, so the conversations never wait for what stands around them.
+    const requested = client.get<{ requests: RequestRow[] }>('/friends/requests').then((r) => {
+      if (!r.ok) return;
+      setRequests(r.data.requests);
+      report({ requests: r.data.requests.length });
+    });
+    const cared = client.get<{ notifications: InboxItem[] }>('/me/notifications').then((n) => {
+      if (n.ok) setCaringItems(n.data.notifications.filter((i) => !i.readAt && resolveDeepLink(i.data)?.screen === 'CaringMessage'));
+    });
+    const [c, g, gu, l] = await Promise.all([
       client.get<{ conversations: DirectConversation[] }>('/chat/conversations'),
       client.get<{ groups: Group[] }>('/me/groups'),
       client.get<{ unread: { groupId: string; unread: number }[] }>('/me/groups/unread'),
-      client.get<{ requests: RequestRow[] }>('/friends/requests'),
-      client.get<{ notifications: InboxItem[] }>('/me/notifications'),
       // With the letters still to land, so listing them here never marks one as landed at the window (letters/homePath.ts).
       client.get<LettersHome>(LETTERS_HOME_PATH),
     ]);
@@ -172,17 +181,13 @@ export function MessagesScreen({ view, onViewShown }: { view?: string; onViewSho
     if (c.ok) setChats(c.data.conversations);
     setGroups(nextGroups);
     if (g.ok) setCreateLimit(groupLimits(g.data.groups).create);
-    if (r.ok) setRequests(r.data.requests);
-    if (n.ok) {
-      setCaringItems(n.data.notifications.filter((i) => !i.readAt && resolveDeepLink(i.data)?.screen === 'CaringMessage'));
-    }
     // The tab badge, from what was just loaded rather than fetched again.
     report({
       ...(c.ok ? { chats: c.data.conversations.reduce((sum, x) => sum + Math.max(0, x.unread), 0) } : {}),
       ...(gu.ok ? { groups: gu.data.unread.reduce((sum, x) => sum + Math.max(0, x.unread), 0) } : {}),
-      ...(r.ok ? { requests: r.data.requests.length } : {}),
     });
-  }, [client, report, isGuest, chatOff]);
+    await Promise.all([requested, cared]);
+  }, [client, report, isGuest, chatOff, setChats]);
 
   useFocusEffect(
     useCallback(() => {

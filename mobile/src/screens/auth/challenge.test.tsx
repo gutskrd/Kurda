@@ -9,8 +9,15 @@ vi.mock('expo-audio', () => import('../../reports/testing/stubs'));
 vi.mock('@react-navigation/native', () => import('../../auth/guide/testing/navigation'));
 // The phone's own check, not the stand-in every other test gets.
 vi.mock('../../auth/challenge/ChallengeView', async () => await vi.importActual('../../auth/challenge/ChallengeView'));
-const auth = vi.hoisted(() => ({ login: vi.fn(), register: vi.fn(), stopForAge: vi.fn(), requestPasswordReset: vi.fn() }));
-vi.mock('../../auth/AuthContext', () => ({ useAuth: () => auth }));
+const auth = vi.hoisted(() => ({
+  login: vi.fn(),
+  register: vi.fn(),
+  stopForAge: vi.fn(),
+  requestPasswordReset: vi.fn(),
+}));
+vi.mock('../../auth/AuthContext', () => ({
+  useAuth: () => ({ ...auth, client: { get: async () => ({ ok: true, data: { available: true } }) } }),
+}));
 import { act, cleanup, fireEvent, screen, waitFor } from '@testing-library/react';
 import { TRANSLATIONS } from '../../i18n/translations';
 import { renderWithProviders } from '../../reports/testing/harness';

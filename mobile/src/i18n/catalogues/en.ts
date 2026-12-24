@@ -5785,4 +5785,11 @@ export const en: Catalog = {
   'composer.look.under': 'Words under the photo',
   'composer.look.picture': 'Photo big, words small',
   'composer.look.words': 'Words big, photo small',
+  'composer.picture.checking': 'Checking the picture',
+  'composer.wait.one': 'Your picture is still on its way',
+  'composer.wait.many': '{n} pictures are still on their way',
+  'composer.wait.failed': 'One picture did not go up. Try it again or take it off.',
+  'shop.giftAsk': '{item} for {name}?',
+  'shop.giftAsk.body': '{price} {currency}. A gift can’t be taken back once it’s sent.',
+  'press.why.friendFirst': 'Choose a friend first',
 };

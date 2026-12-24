@@ -358,6 +358,25 @@ describe('the ways in from the “+”', () => {
     );
   });
 
+  it('shows a chosen picture at once, says what Post waits for, and takes the picture off again when today’s checks are used up', async () => {
+    let answer: (value: unknown) => void = () => undefined;
+    const client = fakeClient({ [DRAFTS]: ok({ posts: [] }), [`POST ${PICTURE_CHECKS_PATH}`]: () => new Promise((resolve) => (answer = resolve)) as never });
+    testAuth.client = client;
+    const p = pictures('file:///one.jpg', 'file:///two.jpg');
+    renderWithProviders(<ComposeScreen onExit={() => undefined} store={memoryStore()} pick={p.pick} upload={p.upload} />);
+    await screen.findByLabelText('Your post');
+    fireEvent.click(screen.getByRole('button', { name: 'Add pictures' }));
+    // Both stand in the post while the server is still being asked.
+    expect(await screen.findByTestId('composer-print-1')).toBeTruthy();
+    expect(p.upload).not.toHaveBeenCalled();
+    fireEvent.click(postButton());
+    expect(await screen.findByText('2 pictures are still on their way')).toBeTruthy();
+    await act(async () => answer(fail({ kind: 'client', status: 429, code: 'RATE_LIMITED', details: { left: 0, limit: 100 } })));
+    expect(screen.queryByTestId('composer-print-0')).toBeNull();
+    expect(p.upload).not.toHaveBeenCalled();
+    expect(screen.getByText(/all the pictures that can be checked today/)).toBeTruthy();
+  });
+
   it('goes back where it began from the camera’s ✕ or Android’s back when nothing was taken', async () => {
     testAuth.client = fakeClient({ [DRAFTS]: ok({ posts: [] }) });
     const onExit = vi.fn();

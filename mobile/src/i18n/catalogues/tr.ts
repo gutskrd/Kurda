@@ -5786,4 +5786,11 @@ export const tr: Catalog = {
   'composer.look.under': 'Yazı fotoğrafın altında',
   'composer.look.picture': 'Fotoğraf büyük, yazı küçük',
   'composer.look.words': 'Yazı büyük, fotoğraf küçük',
+  'composer.picture.checking': 'Resim kontrol ediliyor',
+  'composer.wait.one': 'Resmin hâlâ yükleniyor',
+  'composer.wait.many': '{n} resim hâlâ yükleniyor',
+  'composer.wait.failed': 'Bir resim yüklenmedi. Tekrar dene ya da kaldır.',
+  'shop.giftAsk': '{name} için {item}?',
+  'shop.giftAsk.body': '{price} {currency}. Gönderilen hediye geri alınamaz.',
+  'press.why.friendFirst': 'Önce bir arkadaş seç',
 };

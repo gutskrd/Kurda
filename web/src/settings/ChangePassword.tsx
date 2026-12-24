@@ -28,7 +28,7 @@ function policyReason(password: string): string | null {
   if (password.length < 8) return 'too-short';
   if (password.length > 128) return 'too-long';
   if (!/\p{L}/u.test(password)) return 'needs-letter';
-  if (!/[0-9]/.test(password)) return 'needs-number';
+  if (!/\p{Nd}/u.test(password)) return 'needs-number';
   return null;
 }
 

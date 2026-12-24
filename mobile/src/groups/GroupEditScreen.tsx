@@ -13,6 +13,7 @@ import { ErrorRetry, GradientBackground } from '../theme/glass';
 import { Icon } from '../theme/Icon';
 import { showActions } from '../theme/actionSheet';
 import { useTheme } from '../theme/ThemeProvider';
+import { ON_MEDIA } from '../theme/MediaGlass';
 import { ScreenHeader } from '../navigation/ScreenHeader';
 import { useI18n } from '../i18n/I18nContext';
 import { useDirection } from '../reports/direction';
@@ -43,6 +44,8 @@ export function GroupEditScreen({ groupId, onExit }: { groupId: string; onExit: 
   const [name, setName] = useState('');
   const [description, setDescription] = useState('');
   const [photoUrl, setPhotoUrl] = useState<string | null>(null);
+  // The picture on its way up, which shows at once in the place of the one before.
+  const [sending, setSending] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const [uploading, setUploading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -100,10 +103,12 @@ export function GroupEditScreen({ groupId, onExit }: { groupId: string; onExit: 
     const picked = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], allowsEditing: true, aspect: [1, 1], quality: 0.85 });
     const asset = picked.canceled ? null : picked.assets[0];
     if (!asset) return;
+    setSending(asset.uri);
     setUploading(true);
     setError(null);
     setRefusal(null);
     const res = await uploadGroupPhoto(client, groupId, { uri: asset.uri, contentType: asset.mimeType ?? 'image/jpeg' }, t, locale);
+    setSending(null);
     setUploading(false);
     if (res.ok && res.review === 'held') {
       if (res.url) setPhotoUrl(res.url);
@@ -179,10 +184,12 @@ export function GroupEditScreen({ groupId, onExit }: { groupId: string; onExit: 
                 accessibilityLabel={photoUrl ? t('groups.photo.change') : t('groups.photo.add')}
                 style={({ pressed }) => pressed && heldDim}
               >
-                <GroupAvatar name={trimmed || detail.name} size={PHOTO} photoUrl={photoUrl} />
+                <GroupAvatar name={trimmed || detail.name} size={PHOTO} photoUrl={sending ?? photoUrl} />
                 {uploading ? (
-                  <View style={[styles.uploading, { backgroundColor: colors.scrim }]}>
-                    <ActivityIndicator color={colors.textOnScrim} />
+                  <View style={styles.uploading}>
+                    <View style={[styles.sending, { backgroundColor: ON_MEDIA.veil }]}>
+                      <ActivityIndicator color={ON_MEDIA.ink} />
+                    </View>
                   </View>
                 ) : (
                   <View style={[styles.camera, { backgroundColor: colors.textPrimary, borderColor: colors.background }]}>
@@ -287,6 +294,8 @@ const styles = StyleSheet.create({
   saveText: { fontSize: typography.sizes.text, fontWeight: typography.weights.semibold },
   photo: { alignItems: 'center', gap: spacing.ms, paddingTop: spacing.md },
   uploading: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, borderRadius: Math.round(PHOTO * 0.22), alignItems: 'center', justifyContent: 'center' },
+  // Small, so the new picture is seen while it is on its way.
+  sending: { width: 40, height: 40, borderRadius: radii.pill, alignItems: 'center', justifyContent: 'center' },
   // A small camera badge at the picture's corner: the picture is the button.
   camera: {
     position: 'absolute',

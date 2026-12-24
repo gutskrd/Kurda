@@ -5793,4 +5793,11 @@ export const nl: Catalog = {
   'composer.look.under': 'Tekst onder de foto',
   'composer.look.picture': 'Foto groot, tekst klein',
   'composer.look.words': 'Tekst groot, foto klein',
+  'composer.picture.checking': 'Afbeelding wordt gecontroleerd',
+  'composer.wait.one': 'Je afbeelding is nog onderweg',
+  'composer.wait.many': 'Er zijn nog {n} afbeeldingen onderweg',
+  'composer.wait.failed': 'Eén afbeelding is niet geüpload. Probeer het opnieuw of haal hem weg.',
+  'shop.giftAsk': '{item} voor {name}?',
+  'shop.giftAsk.body': '{price} {currency}. Een verstuurd cadeau kun je niet terugnemen.',
+  'press.why.friendFirst': 'Kies eerst een vriend',
 };

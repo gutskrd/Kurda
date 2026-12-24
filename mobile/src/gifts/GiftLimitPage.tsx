@@ -9,6 +9,7 @@ import {
   SPEND_LIMIT_MIN_ZER,
   SPEND_LIMIT_PERIODS,
   isValidSpendLimit,
+  westernDigits,
   type GiftSpendLimitView,
   type SpendLimit,
   type SpendLimitPeriod,
@@ -138,7 +139,7 @@ export function GiftLimitPage(): React.JSX.Element {
         <View style={styles.now}>
           <TextInput
             value={amount}
-            onChangeText={(v) => setAmount(v.replace(/[^0-9]/g, ''))}
+            onChangeText={(v) => setAmount(westernDigits(v).replace(/\D/g, ''))}
             keyboardType="number-pad"
             inputMode="numeric"
             maxLength={7}

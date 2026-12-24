@@ -312,8 +312,8 @@ export function ComposeScreen({
 
   const draft = withPictures(full);
   const check = canPost(postContent(draft), { maxPictures, maxBody });
-  const uploading = state.pictures.some((p) => p.status === 'uploading');
-  const failedPicture = state.pictures.some((p) => p.status === 'failed');
+  const uploading = state.pictures.filter((p) => p.status === 'uploading').length;
+  const failedAt = state.pictures.findIndex((p) => p.status === 'failed');
   const patch = original ? toUpdateRequest(original, full) : null;
   const changed = mode === 'new' ? !isEmptyComposerDraft(toStoredDraft(full)) : hasChanges(patch);
   const kind = derivePostType(state.draft);
@@ -325,7 +325,7 @@ export function ComposeScreen({
   // A drawing goes up only on a post without pictures; its checks are the day's picture checks.
   const drawn = !prints && drawing.strokes.length > 0;
   const postable =
-    !held && check.ok && !uploading && !failedPicture && !posting && !plane && (mode === 'new' ? true : mode === 'finish' || hasChanges(patch));
+    !held && check.ok && uploading === 0 && failedAt < 0 && !posting && !plane && (mode === 'new' ? true : mode === 'finish' || hasChanges(patch));
   const rule = state.draft.replyRule ?? DEFAULT_REPLY_RULE;
   const poll = state.draft.poll ?? null;
   // A poll goes on a new post only: once posted it cannot change, and an old draft is finished as it was begun.
@@ -559,9 +559,16 @@ export function ComposeScreen({
   const name = user?.displayName || user?.username || '';
   const titled = showTitle || kind !== 'gotin';
   const chip = state.draft.title.trim() || (kind !== 'gotin' ? t(kindLabel(kind)) : t('composer.addTitle'));
-  // What Post waits for, said over it when pressed: what the poll still needs, or words for an empty post.
+  // What Post waits for, said over it when pressed: what the poll still needs, a picture on its way, or words for an empty post.
   const blocked = !check.ok ? blockerText(check.problem, t) : null;
-  const whyDisabled = blocked ?? (mode === 'new' && !hasContent ? t('press.why.writeFirst') : null);
+  const pictureWait =
+    failedAt >= 0 ? t('composer.wait.failed') : uploading === 1 ? t('composer.wait.one') : uploading > 1 ? t('composer.wait.many', { n: uploading }) : null;
+  const whyDisabled = blocked ?? pictureWait ?? (mode === 'new' && !hasContent ? t('press.why.writeFirst') : null);
+  // Asking why leads to what is missing: the picture that did not go up, or the words.
+  const showWhy = () => {
+    if (blocked || !pictureWait) bodyRef.current?.focus();
+    else if (failedAt >= 0) setShown(failedAt);
+  };
   const shownQuote = mode === 'new' ? quoted : (original?.quoted ?? null);
 
   // The "⋯": who may reply, the title and source fields on or off, and starting a new post over.
@@ -803,7 +810,7 @@ export function ComposeScreen({
               whyDisabled={whyDisabled}
               bottom={footRoom}
               onPost={() => void submit()}
-              onWhy={() => bodyRef.current?.focus()}
+              onWhy={showWhy}
             />
           ) : null}
         </KeyboardAvoidingView>

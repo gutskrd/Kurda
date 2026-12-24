@@ -6,6 +6,7 @@ import { PROVERB_ROUND_ITEMS, isProverbTheme, type GameDialect, type ProverbList
 import { MIN_TOUCH_TARGET } from '../a11y/a11y';
 import { useReducedMotion } from '../a11y/useReducedMotion';
 import { describeError } from '../api/errors';
+import { useKept } from '../api/kept';
 import type { ApiError } from '../api/types';
 import { useAuth } from '../auth/AuthContext';
 import { useI18n } from '../i18n/I18nContext';
@@ -52,7 +53,7 @@ export function ProverbsScreen({ dialect: asked, theme, onExit }: { dialect?: Ga
   const dialect = picked ?? asked ?? defaultLoreDialect(locale, course);
   // Only the newest read may fill the list, so an answer for a Kurdish the screen has since left never covers it.
   const reads = useRef(0);
-  const [list, setList] = useState<ProverbList | null>(null);
+  const [list, setList] = useKept<ProverbList | null>(`proverbs:${dialect}`, null);
   const [error, setError] = useState<ApiError | null>(null);
   const [filter, setFilter] = useState<Filter>(isProverbTheme(theme) ? theme : 'all');
 
@@ -63,7 +64,7 @@ export function ProverbsScreen({ dialect: asked, theme, onExit }: { dialect?: Ga
     if (read !== reads.current) return;
     if (res.ok) setList(res.data);
     else setError(res.error);
-  }, [client, dialect]);
+  }, [client, dialect, setList]);
   useFocusEffect(
     useCallback(() => {
       void load();
@@ -74,7 +75,6 @@ export function ProverbsScreen({ dialect: asked, theme, onExit }: { dialect?: Ga
 
   const switchDialect = (d: GameDialect): void => {
     if (d === dialect) return;
-    setList(null);
     setFilter('all');
     setPicked(d);
   };

@@ -5799,4 +5799,11 @@ export const ckb: Catalog = {
   'composer.look.under': 'نووسین لەژێر وێنەکە',
   'composer.look.picture': 'وێنە گەورە، نووسین بچووک',
   'composer.look.words': 'نووسین گەورە، وێنە بچووک',
+  'composer.picture.checking': 'وێنەکە دەپشکنرێت',
+  'composer.wait.one': 'وێنەکەت هێشتا بار دەکرێت',
+  'composer.wait.many': '{n} وێنە هێشتا بار دەکرێن',
+  'composer.wait.failed': 'وێنەیەک بار نەکرا. دووبارە هەوڵ بدەرەوە یان لایبە.',
+  'shop.giftAsk': '{item} بۆ {name}؟',
+  'shop.giftAsk.body': '{price} {currency}. دیاری دوای ناردن ناگەڕێتەوە.',
+  'press.why.friendFirst': 'سەرەتا هاوڕێیەک هەڵبژێرە',
 };

@@ -10,6 +10,7 @@ import { layout, radii, spacing, typography } from '../theme/tokens';
 import { ErrorRetry, GradientBackground } from '../theme/glass';
 import { EmptyState } from '../theme/EmptyState';
 import { describeError } from '../api/errors';
+import { isGone, useKept } from '../api/kept';
 import type { ApiError } from '../api/types';
 import { useTheme } from '../theme/ThemeProvider';
 import { Skeleton, SkeletonText } from '../theme/Skeleton';
@@ -42,14 +43,14 @@ export function MemeDetailScreen({ postId, onExit }: { postId: string; onExit: (
   const [reporting, setReporting] = useState<{ target: ReportTarget; authorId: string | null; name?: string } | null>(null);
 
   const { behind } = useBarRoom(spacing.md);
-  const [post, setPost] = useState<ImagePost | null>(null);
-  const [engagement, setEngagement] = useState<PostEngagement | null>(null);
+  const [post, setPost] = useKept<ImagePost | null>(`image:${postId}`, null);
+  const [engagement, setEngagement] = useKept<PostEngagement | null>(`image:${postId}:engagement`, null);
   const [failed, setFailed] = useState<ApiError | null>(null);
   const [draft, setDraft] = useState('');
 
   const countBy = useCallback(
     (delta: number) => setPost((prev) => (prev ? { ...prev, commentCount: Math.max(0, prev.commentCount + delta) } : prev)),
-    [],
+    [setPost],
   );
   const thread = useCommentThread('images', postId, countBy, (back) => setDraft((now) => now || back.body || ''));
   const { require } = useAccountGate();
@@ -67,13 +68,14 @@ export function MemeDetailScreen({ postId, onExit }: { postId: string; onExit: (
     setFailed(null);
     const [p, e] = await Promise.all([getPost(client, postId), getEngagement(client, { targetType: 'image', id: postId }), loadComments()]);
     if (!p.ok) {
+      if (isGone(p.error)) setPost(null);
       setFailed(p.error);
       return;
     }
     setPost(p.data);
     // Numbers that did not come are shown as none rather than holding the picture back.
     setEngagement(e.ok && e.data.engagement ? e.data.engagement : NO_ENGAGEMENT);
-  }, [client, postId, loadComments]);
+  }, [client, postId, loadComments, setPost, setEngagement]);
 
   useEffect(() => {
     void loadAll();

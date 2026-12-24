@@ -4,6 +4,7 @@
  * (api/content/lessons/road/i18n). Kurmancî is not one, since a beginner cannot be taught Kurmancî in Kurmancî, so a
  * learner whose app is in Kurmancî chooses one.
  */
+import { westernDigits } from './digits.js';
 import { APP_LOCALES, LOCALES_IN_REVIEW } from './locales.js';
 import { INVISIBLE } from './kurdish-text.js';
 
@@ -104,14 +105,6 @@ function persianJoined(text: string): string {
 }
 
 const GERMAN_LETTERS: Readonly<Record<string, string>> = { 'ß': 'ss', 'ä': 'ae', 'ö': 'oe', 'ü': 'ue' };
-
-/** Arabic-Indic and Persian digits as the digits a Latin keyboard types. */
-function westernDigits(text: string): string {
-  return text.replace(/[۰-۹٠-٩]/g, (d) => {
-    const code = d.charCodeAt(0);
-    return String(code - (code >= 0x06f0 ? 0x06f0 : 0x0660));
-  });
-}
 
 /** Lower case as the language writes it: Turkish I is ı and İ is i, elsewhere İ is a plain i. */
 function lower(lang: LessonLang, text: string): string {

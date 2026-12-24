@@ -6,6 +6,7 @@ import { Pressable } from '../theme/Pressable';
 import { canEditGroup, canManage, canModerateGroup, canSetRole, roleRank, type Role } from '@kurda/shared';
 import { useAuth } from '../auth/AuthContext';
 import { describeError } from '../api/errors';
+import { useKept } from '../api/kept';
 import type { ApiError } from '../api/types';
 import { haptic } from '../feedback/haptics';
 import { layout, radii, spacing, typography } from '../theme/tokens';
@@ -74,7 +75,7 @@ export function GroupMembersScreen({
   const navigation = useNavigation<RootNavigation>();
   const me = user?.id ?? '';
 
-  const [detail, setDetail] = useState<GroupDetail | null>(null);
+  const [detail, setDetail] = useKept<GroupDetail | null>(`group:${groupId}`, null);
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   // The page could not be read at all: said, with the way to ask again.
@@ -93,10 +94,13 @@ export function GroupMembersScreen({
           setLoadError(null);
           // Someone banned is told a group's name and nothing of its people: this page is not theirs either.
           setMissing(res.data.myRole === null);
-        } else if (res.error.code === 'GROUP_NOT_FOUND' || res.error.status === 404) setMissing(true);
+        } else if (res.error.code === 'GROUP_NOT_FOUND' || res.error.status === 404) {
+          setDetail(null);
+          setMissing(true);
+        }
         else setLoadError(res.error);
       }),
-    [client, groupId],
+    [client, groupId, setDetail],
   );
 
   useFocusEffect(

@@ -5781,4 +5781,11 @@ export const fa: Catalog = {
   'composer.look.under': 'نوشته زیر عکس',
   'composer.look.picture': 'عکس بزرگ، نوشته کوچک',
   'composer.look.words': 'نوشته بزرگ، عکس کوچک',
+  'composer.picture.checking': 'در حال بررسی تصویر',
+  'composer.wait.one': 'تصویرتان هنوز در حال آپلود است',
+  'composer.wait.many': '{n} تصویر هنوز در حال آپلود است',
+  'composer.wait.failed': 'یک تصویر آپلود نشد. دوباره امتحان کنید یا آن را بردارید.',
+  'shop.giftAsk': '{item} برای {name}؟',
+  'shop.giftAsk.body': '{price} {currency}. هدیه‌ای را که فرستادید، نمی‌شود پس گرفت.',
+  'press.why.friendFirst': 'اول یک دوست انتخاب کنید',
 };

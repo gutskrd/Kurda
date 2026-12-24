@@ -4,6 +4,7 @@ import { Alert, Animated, Easing, FlatList, ScrollView, StyleSheet, View, useWin
 import { Text } from '../theme/Text';
 import { Pressable } from '../theme/Pressable';
 import { dateText, FIRST_LEAGUE_TIER, LEAGUE_TIERS, leagueTierIndex, type LeagueTier, type LeagueView, type LeagueWeekXp } from '@kurda/shared';
+import { useKept } from '../api/kept';
 import type { ApiError } from '../api/types';
 import { AsyncBoundary } from '../net/AsyncBoundary';
 import { usePullRefresh } from '../net/usePullRefresh';
@@ -53,7 +54,7 @@ import { FadeEdges } from '../theme/FadeEdges';
 export function LeagueScreen({ onExit }: { onExit: () => void }) {
   const { client } = useAuth();
   const { t } = useI18n();
-  const [league, setLeague] = useState<LeagueView | null>(null);
+  const [league, setLeague] = useKept<LeagueView | null>('league', null);
   const [leagueError, setLeagueError] = useState<ApiError | null>(null);
 
   const loadLeague = useCallback(
@@ -64,7 +65,7 @@ export function LeagueScreen({ onExit }: { onExit: () => void }) {
           setLeagueError(null);
         } else setLeagueError(res.error);
       }),
-    [client],
+    [client, setLeague],
   );
 
   useFocusEffect(

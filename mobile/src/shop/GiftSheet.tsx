@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { MAX_FRIENDS } from '@kurda/shared';
-import { StyleSheet } from 'react-native';
+import { Alert, StyleSheet } from 'react-native';
 import { Text } from '../theme/Text';
 import { Pressable } from '../theme/Pressable';
 import { useAuth } from '../auth/AuthContext';
@@ -16,6 +16,7 @@ import { spacing, typography } from '../theme/tokens';
 import { BottomSheet, SheetScrollView } from '../theme/BottomSheet';
 import { useTheme } from '../theme/ThemeProvider';
 import { useI18n } from '../i18n/I18nContext';
+import { findsPerson, recentChats, thoseFirst } from '../social/toWhom';
 import { giftItem } from './gifts';
 import { SearchField } from '../theme/SearchField';
 import { Loading } from '../theme/Loading';
@@ -67,9 +68,9 @@ export function GiftSheet({
   useEffect(() => {
     let alive = true;
     // Every friend, so the search below can find anyone; the server keeps at most MAX_FRIENDS.
-    void client.get<{ friends: Friend[] }>(`/friends?limit=${MAX_FRIENDS}`).then((res) => {
+    void Promise.all([client.get<{ friends: Friend[] }>(`/friends?limit=${MAX_FRIENDS}`), recentChats(client)]).then(([res, recent]) => {
       if (!alive) return;
-      if (res.ok) setFriends(res.data.friends ?? []);
+      if (res.ok) setFriends(thoseFirst(res.data.friends ?? [], recent));
       else setLoadError(res.error);
     });
     return () => {
@@ -102,10 +103,16 @@ export function GiftSheet({
     [busy, client, item, onSent],
   );
 
-  const needle = query.trim().toLowerCase();
-  const shown = (friends ?? []).filter(
-    (f) => !needle || f.username.toLowerCase().includes(needle) || (f.displayName ?? '').toLowerCase().includes(needle),
-  );
+  // It is paid for and cannot be taken back, so it is asked once more, with the price and the name.
+  const ask = (to: Friend) => {
+    if (busy) return;
+    Alert.alert(t('shop.giftAsk', { item: item.name, name: to.displayName || to.username }), t('shop.giftAsk.body', { price: item.price, currency: item.currency }), [
+      { text: t('common.cancel'), style: 'cancel' },
+      { text: t('gift.picker.send'), onPress: () => send(to) },
+    ]);
+  };
+
+  const shown = (friends ?? []).filter(findsPerson(query));
 
   return (
     <BottomSheet visible onClose={onClose} title={t('shop.giftTo', { name: item.name })}>
@@ -138,7 +145,7 @@ export function GiftSheet({
             {shown.map((f) => (
               <Pressable
                 key={f.userId}
-                onPress={() => send(f)}
+                onPress={() => ask(f)}
                 accessibilityRole="button"
                 // Each row names its friend, not only the item.
                 accessibilityLabel={t('gift.picker.titleFor', { name: f.displayName || f.username })}

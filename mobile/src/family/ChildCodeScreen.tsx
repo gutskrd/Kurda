@@ -2,7 +2,7 @@ import { useRef, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { Text, TextInput } from '../theme/Text';
 import { radii, typography } from '../theme/tokens';
-import { PAIRING_CODE_LENGTH, formatPairingCode, normalizePairingCode } from '@kurda/shared';
+import { PAIRING_CODE_LENGTH, formatPairingCode, normalizePairingCode, westernDigits } from '@kurda/shared';
 import { MIN_TOUCH_TARGET } from '../a11y/a11y';
 import { useAuth } from '../auth/AuthContext';
 import type { FlowStep } from '../auth/guide/StepFlow';
@@ -42,7 +42,7 @@ export function ChildCodeScreen({ onBack }: { onBack: () => void }): React.JSX.E
             ref={field}
             value={formatPairingCode(typed)}
             onChangeText={(text) => {
-              setTyped(text.replace(/\D/g, '').slice(0, PAIRING_CODE_LENGTH));
+              setTyped(westernDigits(text).replace(/\D/g, '').slice(0, PAIRING_CODE_LENGTH));
               tools.edited();
             }}
             onSubmitEditing={tools.submit}

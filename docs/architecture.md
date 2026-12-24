@@ -120,6 +120,13 @@ an exact match first, then a start, then the query anywhere inside, then near
 spellings only when nothing else matched. The apps mark the matched part with
 `matchedParts` (`shared/src/search-highlight.ts`), which folds the same way.
 
+## What the phone keeps
+
+Pages somebody opened before show what they showed last at once and read again behind it (`mobile/src/api/kept.ts`): up
+to 60 of them, in memory only, forgotten when the account changes and as soon as the server says a page is gone. What a
+tap changes is shown before the server answers and taken back if it refuses (`mobile/src/api/optimistic.ts`). Money,
+gifts and deletions are the exceptions: those wait for the answer.
+
 ## Cost
 
 The API, its database and its Redis are small plans, and most of their work

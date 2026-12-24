@@ -77,9 +77,9 @@ for (let i = 0; i < 14; i += 1) {
   await call('POST', `/chat/${to.id}/messages`, { token: from.token, body: { body: POSTS[i % POSTS.length][1] } });
 }
 
-/** Uploads one of the app's own pictures, as the kind it will be used for. */
+/** Uploads one of the app's own pictures, as the kind it will be used for (null for a post's). */
 async function picture(token, use, number) {
-  const res = await fetch(`${API}/images/upload?use=${use}`, {
+  const res = await fetch(`${API}/images/upload${use ? `?use=${use}` : ''}`, {
     method: 'POST',
     headers: { 'x-device-id': 'look-device-0001', 'content-type': 'image/jpeg', authorization: `Bearer ${token}` },
     body: readFileSync(new URL(`../../web/public/cosmetics/avatars/default-0${number}.png`, import.meta.url)),
@@ -87,6 +87,18 @@ async function picture(token, use, number) {
   if (!res.ok) throw new Error(`picture ${number}: ${res.status} ${(await res.text()).slice(0, 200)}`);
   return (await res.json()).imageMediaId;
 }
+// One post with two sides, its words the large one.
+await call('POST', '/library/posts', {
+  token: friends[0].token,
+  body: {
+    type: 'story',
+    title: POSTS[2][0],
+    body: POSTS[2][1],
+    media: [{ mediaKey: await picture(friends[0].token, null, 6) }],
+    decor: { paper: { style: 'lined', tone: 'cream', ink: 'navy' }, strokes: [], notes: [], sides: { front: 'words', ground: 'meadow' } },
+    publish: true,
+  },
+});
 const words = (text) => ({ texts: [{ text, x: 500, y: 800, size: text.length > 60 ? 62 : 96, turn: 0, ink: 'white', font: 'clean', plate: false }], stickers: [], word: null });
 const share = async (person, ground, text) => (await call('POST', '/roj', { token: person.token, body: { kind: 'words', ground, layers: words(text) } })).id;
 
@@ -109,4 +121,4 @@ for (const [i, friend] of friends.entries()) {
   await call('POST', '/roj/seen', { token: friend.token, body: { ids: [mine] } });
   await call('PUT', `/roj/${mine}/reaction`, { token: friend.token, body: { emoji: ['😍', '😂'][i], pictureKey: await picture(friend.token, 'face', i + 7) } });
 }
-console.log(`Filled the practice server: ${people.length} people, 12 posts, 14 messages, 8 days.`);
+console.log(`Filled the practice server: ${people.length} people, 13 posts, 14 messages, 8 days.`);

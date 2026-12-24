@@ -4,6 +4,7 @@ import { ScrollView, StyleSheet, View } from 'react-native';
 import { GARDEN_REACTIONS, VISIT_WATER_GEWHER, type FriendGarden, type FriendGardenAnswer, type GardenReactionKey } from '@kurda/shared';
 import { useReducedMotion } from '../a11y/useReducedMotion';
 import { describeError } from '../api/errors';
+import { isGone, useKept } from '../api/kept';
 import type { ApiError } from '../api/types';
 import { useAuth } from '../auth/AuthContext';
 import { haptic } from '../feedback/haptics';
@@ -56,7 +57,7 @@ export function FriendGardenScreen({ userId, onExit }: { userId: string; onExit:
   const reduce = useReducedMotion();
   const width = usePageWidth();
   const number = useCallback((n: number) => formatNumber(n, locale), [locale]);
-  const [seen, setSeen] = useState<FriendGarden | null>(null);
+  const [seen, setSeen] = useKept<FriendGarden | null>(`garden:${userId}`, null);
   const light = useGardenLight(seen?.garden.theme ?? 'default');
   const [error, setError] = useState<ApiError | null>(null);
   const [attempt, setAttempt] = useState(0);
@@ -74,12 +75,15 @@ export function FriendGardenScreen({ userId, onExit }: { userId: string; onExit:
       if (res.ok) {
         setSeen(res.data);
         setError(null);
-      } else setError(res.error);
+      } else {
+        if (isGone(res.error)) setSeen(null);
+        setError(res.error);
+      }
     });
     return () => {
       cancelled = true;
     };
-  }, [client, userId, attempt]);
+  }, [client, userId, attempt, setSeen]);
 
   const retry = useCallback(() => setAttempt((n) => n + 1), []);
 

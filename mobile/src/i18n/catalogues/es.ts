@@ -5792,4 +5792,11 @@ export const es: Catalog = {
   'composer.look.under': 'Texto debajo de la foto',
   'composer.look.picture': 'Foto grande, texto pequeño',
   'composer.look.words': 'Texto grande, foto pequeña',
+  'composer.picture.checking': 'Revisando la imagen',
+  'composer.wait.one': 'Tu imagen aún se está subiendo',
+  'composer.wait.many': 'Aún se están subiendo {n} imágenes',
+  'composer.wait.failed': 'Una imagen no se ha subido. Inténtalo de nuevo o quítala.',
+  'shop.giftAsk': '¿{item} para {name}?',
+  'shop.giftAsk.body': '{price} {currency}. Un regalo no se puede recuperar una vez enviado.',
+  'press.why.friendFirst': 'Elige primero a un amigo',
 };

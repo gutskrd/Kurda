@@ -5800,4 +5800,11 @@ export const de: Catalog = {
   'composer.look.under': 'Text unter dem Foto',
   'composer.look.picture': 'Foto groß, Text klein',
   'composer.look.words': 'Text groß, Foto klein',
+  'composer.picture.checking': 'Bild wird geprüft',
+  'composer.wait.one': 'Dein Bild ist noch unterwegs',
+  'composer.wait.many': '{n} Bilder sind noch unterwegs',
+  'composer.wait.failed': 'Ein Bild wurde nicht hochgeladen. Versuche es erneut oder entferne es.',
+  'shop.giftAsk': '{item} für {name}?',
+  'shop.giftAsk.body': '{price} {currency}. Ein Geschenk lässt sich nach dem Senden nicht zurücknehmen.',
+  'press.why.friendFirst': 'Wähle zuerst einen Freund',
 };

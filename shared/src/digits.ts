@@ -1,6 +1,12 @@
-/** A number or a time as Persian text writes it: 1404 is ۱۴۰۴. The server uses it where a runtime's own formatting does not reach. */
+/** Figures between the scripts: written in a language's own digits, and read back from whichever keyboard typed them. */
 import { numberFormat } from './locale-text.js';
 
+/** Arabic and Persian digits as Western ones, as an Arabic, a Soranî or a Persian keyboard types them. */
+export function westernDigits(typed: string): string {
+  return typed.replace(/[٠-٩۰-۹]/g, (d) => String(d.charCodeAt(0) & 0xf));
+}
+
+/** A number or a time as Persian text writes it: 1404 is ۱۴۰۴. The server uses it where a runtime's own formatting does not reach. */
 export function persianDigits(value: string | number): string {
   return String(value).replace(/[0-9]/g, (d) => String.fromCharCode(0x06f0 + Number(d)));
 }

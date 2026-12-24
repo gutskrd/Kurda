@@ -15,10 +15,8 @@ appId: app.hevalo.mobile
 - takeScreenshot: 05-gone
 - openLink: hevalo://home
 - tapOn: Home
-# The wall's filter starts under the bottom bar, below the day's word and the lesson.
-- swipe: { start: "50%,70%", end: "50%,35%", duration: 700 }
 - waitForAnimationToEnd: { timeout: 6000 }
-- tapOn: Sort and filter
+- tapOn: { id: home-filter }
 - extendedWaitUntil: { visible: { id: feed-filter-sheet }, timeout: 15000 }
 - waitForAnimationToEnd: { timeout: 6000 }
 - takeScreenshot: 05-list

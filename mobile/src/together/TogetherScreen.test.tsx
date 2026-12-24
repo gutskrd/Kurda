@@ -273,7 +273,9 @@ describe('learning together on the phone', () => {
 
     const full = within(friends).getByRole('checkbox', { name: 'Azad, In 3 circles' });
     expect(full.getAttribute('aria-disabled')).toBe('true');
-    expect(screen.getByRole('button', { name: 'Start the circle' }).getAttribute('aria-disabled')).toBe('true');
+    fireEvent.click(screen.getByRole('button', { name: 'Start the circle' }));
+    expect(screen.getByText('Choose a friend first')).toBeTruthy();
+    expect(client.calls.some((c) => c.method === 'POST')).toBe(false);
 
     const berivan = within(friends).getByRole('checkbox', { name: 'Berîvan' });
     fireEvent.click(berivan);

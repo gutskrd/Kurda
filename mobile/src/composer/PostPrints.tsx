@@ -58,6 +58,7 @@ const THUMB_PHOTO = THUMB - 2 * 2 - 3 * 2;
 
 /** Where a picture stands, in words: uploading, failed, or held for a person. */
 function statusOf(picture: ComposerPicture, t: ReturnType<typeof useI18n>['t']): string | null {
+  if (picture.status === 'uploading' && picture.progress >= 1) return t('composer.picture.checking');
   if (picture.status === 'uploading') return t('composer.picture.uploading', { percent: Math.round(picture.progress * 100) });
   if (picture.status === 'failed') return picture.error ?? t('picture.uploadFailed');
   return picture.status === 'done' && picture.review === 'held' ? t('picture.held.upload') : null;
@@ -221,8 +222,14 @@ function Print({
         {picture.status === 'uploading' ? (
           <View style={[styles.shade, { backgroundColor: colors.scrim }]} pointerEvents="none">
             <View style={[styles.track, { backgroundColor: colors.glassFill }]}>
-              <View style={[styles.progress, { width: `${Math.max(4, picture.progress * 100)}%`, backgroundColor: colors.primary }]} />
+              <View style={[styles.progress, { width: `${Math.max(4, picture.progress * 100)}%`, backgroundColor: colors.accent }]} />
             </View>
+            {/* All of it is there; what it still waits for is the check. */}
+            {picture.progress >= 1 ? (
+              <Text style={[styles.checking, { color: colors.textOnScrim }]} testID={`composer-print-${index}-checking`}>
+                {t('composer.picture.checking')}
+              </Text>
+            ) : null}
           </View>
         ) : null}
         {refused ? (
@@ -561,6 +568,7 @@ const styles = StyleSheet.create({
   shade: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, justifyContent: 'center', paddingHorizontal: spacing.lg },
   track: { height: 6, borderRadius: radii.pill, overflow: 'hidden' },
   progress: { height: 6, borderRadius: radii.pill },
+  checking: { marginTop: spacing.sm, fontSize: typography.sizes.text, fontWeight: typography.weights.semibold, textAlign: 'center' },
   heldPlace: { position: 'absolute', top: spacing.sm, left: spacing.sm, right: MIN_TOUCH_TARGET },
   pill: { flexDirection: 'row', alignItems: 'center', alignSelf: 'flex-start', gap: 4, paddingHorizontal: spacing.sm, paddingVertical: 3, borderRadius: radii.sm },
   pillText: { fontSize: typography.sizes.text, fontWeight: typography.weights.semibold },

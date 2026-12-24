@@ -5781,4 +5781,11 @@ export const ar: Catalog = {
   'composer.look.under': 'النص تحت الصورة',
   'composer.look.picture': 'الصورة كبيرة والنص صغير',
   'composer.look.words': 'النص كبير والصورة صغيرة',
+  'composer.picture.checking': 'جارٍ فحص الصورة',
+  'composer.wait.one': 'صورتك ما زالت قيد الرفع',
+  'composer.wait.many': 'صور ما زالت قيد الرفع: {n}',
+  'composer.wait.failed': 'لم تُرفع إحدى الصور. حاول مرة أخرى أو أزلها.',
+  'shop.giftAsk': '{item} لـ{name}؟',
+  'shop.giftAsk.body': '{price} {currency}. لا يمكن استرجاع الهدية بعد إرسالها.',
+  'press.why.friendFirst': 'اختر صديقًا أولًا',
 };
