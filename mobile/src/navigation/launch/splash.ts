@@ -14,12 +14,42 @@ export const SPLASH_BACKGROUND: Record<ColorScheme, string> = { light: LIGHT.gra
 /** How wide the splash picture is drawn, in points, centred in the window. */
 export const SPLASH_IMAGE_WIDTH = 280;
 
-/** The launch's own beats beside the scene's (show.ts), in milliseconds. */
+/**
+ * Where the deer is in the splash picture, as shares of its side: the picture is square with the deer's head and
+ * shoulders centred, this wide, eyes this far down. Measured from its pixels so Hevalo arrives with his eyes on the
+ * picture's.
+ */
+export const SPLASH_DEER = { width: 0.42, eyes: 0.53 } as const;
+
+/** The launch's beats, in milliseconds from the first frame. */
 export const LAUNCH = {
   /** The gradient starts to come in over the flat colour. */
   groundMs: 60,
-  /** The loader comes in under the words, for a launch that is taking a while. */
-  loaderMs: 2300,
-  /** The launch giving way to the app. */
-  leaveMs: 260,
+  /** The splash deer starts to give way to Hevalo. */
+  heroMs: 120,
+  /** How long the picture takes to go. */
+  pictureMs: 260,
+  /** The name and the line under it rise. */
+  wordsMs: 280,
+  /** The loader comes in under them, for a launch that is taking a while. */
+  loaderMs: 600,
+  /** One pass of the light across the page, there and back. */
+  washMs: 7000,
 } as const;
+
+/** The light drifting across the launch page: faint enough to be felt rather than seen. */
+export const WASH: Record<ColorScheme, string> = { light: 'rgba(255,255,255,0.6)', dark: 'rgba(255,255,255,0.05)' };
+
+/**
+ * Where Hevalo is drawn in the splash picture's `box`-point square, matching the picture's deer: as wide, eyes on its
+ * eyes. `figure` is his drawing's frame and `eyes` its eye position, as shares of that frame.
+ */
+export function heroPlace(
+  box: number,
+  figure: { w: number; h: number },
+  eyes: { x: number; y: number },
+): { width: number; height: number; left: number; top: number } {
+  const width = box * SPLASH_DEER.width;
+  const height = (width * figure.h) / figure.w;
+  return { width, height, left: box / 2 - eyes.x * width, top: box * SPLASH_DEER.eyes - eyes.y * height };
+}

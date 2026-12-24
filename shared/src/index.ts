@@ -825,7 +825,6 @@ export * from './roj.js';
 export * from './roj-faces.js';
 export * from './day-word.js';
 export { SUN_RAYS, sunRing, type SunRing } from './art/sun-ring.js';
-export { LAUNCH_CREST, LAUNCH_MEADOW, launchMeadow } from './art/launch-meadow.js';
 export { ROJ_GROUND_COLOUR, ROJ_GROUND_INK, rojGroundSvg } from './art/roj-grounds.js';
 /** Unread chat counts for the badges, a group's capped, and how a badge writes one. */
 export * from './chat-unread.js';
