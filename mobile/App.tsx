@@ -17,6 +17,8 @@ import { inviteRoutePath, isWordSetId, offersJump } from '@kurda/shared';
 import { useCallback, useEffect, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { layout } from './src/theme/tokens';
+import { GestureHandlerRootView } from 'react-native-gesture-handler';
+import { ReduceMotion, ReducedMotionConfig } from 'react-native-reanimated';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { AuthProvider, useAuth } from './src/auth/AuthContext';
 import { AccountGateProvider, GuestWall, useAccountGate } from './src/auth/AccountGate';
@@ -1196,6 +1198,11 @@ function ThemedNavigation() {
   );
 }
 
+/** Reduce Motion for what the phone's own engine moves, live: by itself it asks only as the app starts. */
+function CalmMotion(): React.JSX.Element {
+  return <ReducedMotionConfig mode={useReducedMotion() ? ReduceMotion.Always : ReduceMotion.Never} />;
+}
+
 export default function App() {
   // Sounds follow the ring switch from launch; a lesson or a word's recording plays through it (recording/audioSession).
   useEffect(() => {
@@ -1204,6 +1211,9 @@ export default function App() {
   return (
     // A throw in the providers themselves still ends on a screen with a way back, not a closed app.
     <LastResort>
+    {/* What a finger drags is followed by the phone's own engine from here in; a page over the screen has its own (theme/Modal). */}
+    <GestureHandlerRootView style={styles.root}>
+    <CalmMotion />
     <SafeAreaProvider>
       {/* Keeps every screen clear of the camera on a phone that reports no top inset. */}
       <SafeAreaFloor>
@@ -1228,11 +1238,13 @@ export default function App() {
         </ThemeProvider>
       </SafeAreaFloor>
     </SafeAreaProvider>
+    </GestureHandlerRootView>
     </LastResort>
   );
 }
 
 const styles = StyleSheet.create({
+  root: { flex: 1 },
   page: { flex: 1, alignItems: 'center' },
   // Clipped at its sides as a phone's screen is, so a screen waiting off to the side never shows beside it.
   pageColumn: { flex: 1, width: '100%', maxWidth: layout.page, overflow: 'hidden' },

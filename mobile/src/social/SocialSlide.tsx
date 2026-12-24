@@ -1,5 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from 'react';
-import { Animated, FlatList, StyleSheet, View } from 'react-native';
+import { FlatList, StyleSheet, View } from 'react-native';
+import { GestureDetector } from 'react-native-gesture-handler';
+import Animated from 'react-native-reanimated';
 import { Text } from '../theme/Text';
 import { Pressable } from '../theme/Pressable';
 import { PressableScale, heldDim } from '../theme/MotionParts';
@@ -68,8 +70,7 @@ export function SocialSlide({ open, onClose }: { open: boolean; onClose: () => v
   const [round, setRound] = useState(0);
 
   const width = Math.round(pageWidth() * WIDTH_RATIO);
-  // How far it is from open towards its edge: 0 is open, `width` is gone.
-  const { away, panHandlers } = useEdgePanel({ open, onClose, width, sign });
+  const { drag, slide, scrim } = useEdgePanel({ open, onClose, width, sign });
 
   /*
    * Read when it opens, not on a timer: it aggregates six queries, so polling it would be the app's most expensive
@@ -220,10 +221,7 @@ export function SocialSlide({ open, onClose }: { open: boolean; onClose: () => v
       importantForAccessibility={open ? 'auto' : 'no-hide-descendants'}
     >
       <Animated.View
-        style={[
-          StyleSheet.absoluteFill,
-          { backgroundColor: colors.scrim, opacity: away.interpolate({ inputRange: [0, width], outputRange: [1, 0], extrapolate: 'clamp' }) },
-        ]}
+        style={[StyleSheet.absoluteFill, { backgroundColor: colors.scrim }, scrim]}
         pointerEvents={open ? 'auto' : 'none'}
       >
         <Pressable
@@ -234,56 +232,57 @@ export function SocialSlide({ open, onClose }: { open: boolean; onClose: () => v
         />
       </Animated.View>
 
-      <Animated.View
-        {...panHandlers}
-        accessibilityViewIsModal={open}
-        style={[
-          styles.panel,
-          fromRight ? styles.panelRight : styles.panelLeft,
-          {
-            width,
-            backgroundColor: colors.background,
-            paddingTop: insets.top + spacing.md,
-            paddingBottom: insets.bottom,
-            transform: [{ translateX: away.interpolate({ inputRange: [0, 1], outputRange: [0, sign] }) }],
-          },
-        ]}
-      >
-        {/* Past the screen's edge, so a panel pulled further open shows more panel rather than a gap. */}
-        <View pointerEvents="none" style={[styles.skirt, fromRight ? styles.skirtRight : styles.skirtLeft, { width, backgroundColor: colors.background }]} />
-        <View style={[styles.head, { flexDirection: dir.row }]}>
-          {/* Opened by Messages' new-message pencil: your people by who is around, and a tap on one opens the
-             conversation. */}
-          <Text style={[styles.title, dir.text, { color: colors.textPrimary }]} numberOfLines={1} accessibilityRole="header">
-            {t('messages.new')}
-          </Text>
-          <Pressable
-            onPress={onClose}
-            // A 20pt glyph, reaching a fingertip.
-            reachSize={{ width: 20, height: 20 }}
-            accessibilityRole="button"
-            accessibilityLabel={t('rail.closePanel')}
-            style={({ pressed }) => pressed && heldDim}
-          >
-            <Icon name="close" size={20} tone="secondary" />
-          </Pressable>
-        </View>
+      <GestureDetector gesture={drag}>
+        <Animated.View
+          accessibilityViewIsModal={open}
+          style={[
+            styles.panel,
+            fromRight ? styles.panelRight : styles.panelLeft,
+            {
+              width,
+              backgroundColor: colors.background,
+              paddingTop: insets.top + spacing.md,
+              paddingBottom: insets.bottom,
+            },
+            slide,
+          ]}
+        >
+          {/* Past the screen's edge, so a panel pulled further open shows more panel rather than a gap. */}
+          <View pointerEvents="none" style={[styles.skirt, fromRight ? styles.skirtRight : styles.skirtLeft, { width, backgroundColor: colors.background }]} />
+          <View style={[styles.head, { flexDirection: dir.row }]}>
+            {/* Opened by Messages' new-message pencil: your people by who is around, and a tap on one opens the
+               conversation. */}
+            <Text style={[styles.title, dir.text, { color: colors.textPrimary }]} numberOfLines={1} accessibilityRole="header">
+              {t('messages.new')}
+            </Text>
+            <Pressable
+              onPress={onClose}
+              // A 20pt glyph, reaching a fingertip.
+              reachSize={{ width: 20, height: 20 }}
+              accessibilityRole="button"
+              accessibilityLabel={t('rail.closePanel')}
+              style={({ pressed }) => pressed && heldDim}
+            >
+              <Icon name="close" size={20} tone="secondary" />
+            </Pressable>
+          </View>
 
-        {loading && data === null ? (
-          <Loading style={{ marginTop: spacing.lg }} />
-        ) : failed && data === null ? (
-          <ErrorRetry message={failed} onRetry={() => setRound((r) => r + 1)} />
-        ) : (
-          <FlatList
-            data={rows}
-            keyExtractor={(r) => r.key}
-            renderItem={({ item }) => <View style={item.starts ? styles.startsGroup : styles.inGroup}>{item.draw()}</View>}
-            initialNumToRender={16}
-            contentContainerStyle={styles.body}
-            showsVerticalScrollIndicator={false}
-          />
-        )}
-      </Animated.View>
+          {loading && data === null ? (
+            <Loading style={{ marginTop: spacing.lg }} />
+          ) : failed && data === null ? (
+            <ErrorRetry message={failed} onRetry={() => setRound((r) => r + 1)} />
+          ) : (
+            <FlatList
+              data={rows}
+              keyExtractor={(r) => r.key}
+              renderItem={({ item }) => <View style={item.starts ? styles.startsGroup : styles.inGroup}>{item.draw()}</View>}
+              initialNumToRender={16}
+              contentContainerStyle={styles.body}
+              showsVerticalScrollIndicator={false}
+            />
+          )}
+        </Animated.View>
+      </GestureDetector>
     </View>
   );
 }

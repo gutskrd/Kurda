@@ -1,5 +1,7 @@
 import { createContext, useContext } from 'react';
-import { Animated, ScrollView, StyleSheet, View } from 'react-native';
+import { ScrollView, StyleSheet, View } from 'react-native';
+import { GestureDetector } from 'react-native-gesture-handler';
+import Animated from 'react-native-reanimated';
 import { Text } from '../theme/Text';
 import { Pressable } from '../theme/Pressable';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -44,8 +46,8 @@ export interface MenuGroup {
 /**
  * The menu panel: the places with no tab of their own. It belongs to Profile and slides in over the app, on a scrim,
  * from the edge its button is on. Whose menu it is heads it, beside a close button, and its places stand on cards
- * laid out as Settings lays out its own, so the two read as one app. It moves with `useEdgePanel` (React Native's
- * `Animated` and `PanResponder`), shared with the new-message panel, so one panel needs no extra native dependencies.
+ * laid out as Settings lays out its own, so the two read as one app. It moves with `useEdgePanel`, as the new-message
+ * panel does.
  */
 export function SideMenu({
   open,
@@ -68,7 +70,7 @@ export function SideMenu({
   const insets = useSafeAreaInsets();
   const width = Math.round(pageWidth() * WIDTH_RATIO);
   // The motion every edge panel shares: the interface spring, a drag to close, and Android's back.
-  const { away, panHandlers } = useEdgePanel({ open, onClose, width, sign });
+  const { drag, slide, scrim } = useEdgePanel({ open, onClose, width, sign });
 
   const { user } = useAuth();
   const name = user?.displayName || user?.username || '';
@@ -81,10 +83,7 @@ export function SideMenu({
       importantForAccessibility={open ? 'auto' : 'no-hide-descendants'}
     >
       <Animated.View
-        style={[
-          StyleSheet.absoluteFill,
-          { backgroundColor: colors.scrim, opacity: away.interpolate({ inputRange: [0, width], outputRange: [1, 0], extrapolate: 'clamp' }) },
-        ]}
+        style={[StyleSheet.absoluteFill, { backgroundColor: colors.scrim }, scrim]}
         pointerEvents={open ? 'auto' : 'none'}
       >
         <Pressable
@@ -95,61 +94,62 @@ export function SideMenu({
         />
       </Animated.View>
 
-      <Animated.View
-        {...panHandlers}
-        accessibilityViewIsModal={open}
-        style={[
-          styles.panel,
-          fromRight ? styles.panelRight : styles.panelLeft,
-          {
-            width,
-            backgroundColor: colors.background,
-            paddingTop: insets.top + spacing.sm,
-            paddingBottom: insets.bottom,
-            transform: [{ translateX: away.interpolate({ inputRange: [0, 1], outputRange: [0, sign] }) }],
-          },
-        ]}
-      >
-        {/* Past the screen's edge, so a panel pulled further open shows more panel rather than a gap. */}
-        <View pointerEvents="none" style={[styles.skirt, fromRight ? styles.skirtRight : styles.skirtLeft, { width, backgroundColor: colors.background }]} />
+      <GestureDetector gesture={drag}>
+        <Animated.View
+          accessibilityViewIsModal={open}
+          style={[
+            styles.panel,
+            fromRight ? styles.panelRight : styles.panelLeft,
+            {
+              width,
+              backgroundColor: colors.background,
+              paddingTop: insets.top + spacing.sm,
+              paddingBottom: insets.bottom,
+            },
+            slide,
+          ]}
+        >
+          {/* Past the screen's edge, so a panel pulled further open shows more panel rather than a gap. */}
+          <View pointerEvents="none" style={[styles.skirt, fromRight ? styles.skirtRight : styles.skirtLeft, { width, backgroundColor: colors.background }]} />
 
-        <View style={[styles.head, { flexDirection: dir.row }]}>
-          {/* Whose menu it is: their picture and name, as their profile shows them. */}
-          <View style={[styles.who, { flexDirection: dir.row }]}>
-            {user ? <Avatar name={name} size={AVATAR} photoUrl={ownAvatarUrl(user)} /> : null}
-            <View style={styles.whoWords}>
-              <Text style={[styles.name, dir.text, { color: colors.textPrimary }]} numberOfLines={1}>
-                {name}
-              </Text>
-              {user?.displayName ? (
-                <Text style={[styles.handle, dir.text, { color: colors.textSecondary }]} numberOfLines={1}>
-                  {atHandle(user.username)}
+          <View style={[styles.head, { flexDirection: dir.row }]}>
+            {/* Whose menu it is: their picture and name, as their profile shows them. */}
+            <View style={[styles.who, { flexDirection: dir.row }]}>
+              {user ? <Avatar name={name} size={AVATAR} photoUrl={ownAvatarUrl(user)} /> : null}
+              <View style={styles.whoWords}>
+                <Text style={[styles.name, dir.text, { color: colors.textPrimary }]} numberOfLines={1}>
+                  {name}
                 </Text>
-              ) : null}
+                {user?.displayName ? (
+                  <Text style={[styles.handle, dir.text, { color: colors.textSecondary }]} numberOfLines={1}>
+                    {atHandle(user.username)}
+                  </Text>
+                ) : null}
+              </View>
             </View>
+            <HeaderButton icon="close" label={t('common.close')} onPress={onClose} testID="side-menu-close" />
           </View>
-          <HeaderButton icon="close" label={t('common.close')} onPress={onClose} testID="side-menu-close" />
-        </View>
 
-        <ScrollView contentContainerStyle={styles.body} showsVerticalScrollIndicator={false}>
-          {groups.map((group, i) => (
-            <SettingsSection key={group.titleKey ?? 'group-' + i} title={group.titleKey ? t(group.titleKey) : undefined} first={i === 0}>
-              {group.links.map((link) => (
-                <SettingsRow
-                  key={link.key}
-                  icon={link.icon}
-                  title={t(link.labelKey)}
-                  badge={link.badge ? { count: link.badge, label: String(link.badge) } : undefined}
-                  onPress={() => {
-                    onClose();
-                    link.onPress();
-                  }}
-                />
-              ))}
-            </SettingsSection>
-          ))}
-        </ScrollView>
-      </Animated.View>
+          <ScrollView contentContainerStyle={styles.body} showsVerticalScrollIndicator={false}>
+            {groups.map((group, i) => (
+              <SettingsSection key={group.titleKey ?? 'group-' + i} title={group.titleKey ? t(group.titleKey) : undefined} first={i === 0}>
+                {group.links.map((link) => (
+                  <SettingsRow
+                    key={link.key}
+                    icon={link.icon}
+                    title={t(link.labelKey)}
+                    badge={link.badge ? { count: link.badge, label: String(link.badge) } : undefined}
+                    onPress={() => {
+                      onClose();
+                      link.onPress();
+                    }}
+                  />
+                ))}
+              </SettingsSection>
+            ))}
+          </ScrollView>
+        </Animated.View>
+      </GestureDetector>
     </View>
   );
 }

@@ -1,6 +1,9 @@
 import { useEffect, useEffectEvent, useMemo, useRef, useState, type ReactNode } from 'react';
-import { ActivityIndicator, Animated, Image, PanResponder, ScrollView, StyleSheet, View, useWindowDimensions, type NativeScrollEvent, type NativeSyntheticEvent } from 'react-native';
+import { ActivityIndicator, Animated, Image, ScrollView, StyleSheet, View, useWindowDimensions, type NativeScrollEvent, type NativeSyntheticEvent } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
+import { Gesture, GestureDetector } from 'react-native-gesture-handler';
+import Moving, { Extrapolation, cancelAnimation, interpolate, useAnimatedStyle, useSharedValue, type SharedValue } from 'react-native-reanimated';
+import { scheduleOnRN } from 'react-native-worklets';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ROJ_W, firstUnseen, rojMillis, rojWords, shouldDismiss, type RojDay, type RojItem } from '@kurda/shared';
 import { decorative, reachRoom } from '../a11y/a11y';
@@ -9,12 +12,13 @@ import { useScreenAwake } from '../a11y/useMotionAlive';
 import { useScreenReader } from '../a11y/useScreenReader';
 import { useI18n } from '../i18n/I18nContext';
 import { useDirection } from '../reports/direction';
-import { DragSamples, releaseSpring, timing } from '../theme/animate';
-import { duration } from '../theme/motion';
+import { DRAG_SLOP, duration } from '../theme/motion';
 import { ON_MEDIA } from '../theme/MediaGlass';
 import { Pressable, ReachReset } from '../theme/Pressable';
+import { glide, letGo, settle } from '../theme/settle';
 import { Text } from '../theme/Text';
 import { radii, spacing, typography } from '../theme/tokens';
+import { useSteady } from '../theme/useSteady';
 import { useRojClock } from './clock';
 import { RojGroundArt, RojOver, RojStill } from './RojPicture';
 import { RojShots } from './RojShots';
@@ -121,7 +125,13 @@ export function RojPlayer({
     if (over) leave();
   }, [over]);
 
-  const { pull, handlers } = usePullAway({ height: screen.height, reduce, onPull: setPulling, onAway: onClose });
+  const { pull, gesture } = usePullAway({ height: screen.height, onPull: setPulling, onAway: onClose });
+
+  const tall = screen.height;
+  const pulled = useAnimatedStyle(() => ({
+    transform: [{ translateY: pull.get() }, { scale: interpolate(pull.get(), [0, tall], [1, 0.8], Extrapolation.CLAMP) }],
+  }));
+  const shade = useAnimatedStyle(() => ({ opacity: interpolate(pull.get(), [0, tall * 0.6], [1, 0], Extrapolation.CLAMP) }));
 
   if (!day || !item) return null;
   const shown: Shown = { day, item, n: itemAt + 1 };
@@ -141,14 +151,12 @@ export function RojPlayer({
     if (to !== dayAt) setAt({ day: to, item: firstUnseen(days[to]!.items) });
   };
 
-  const scale = pull.interpolate({ inputRange: [0, screen.height], outputRange: [1, 0.8], extrapolate: 'clamp' });
-  const shade = pull.interpolate({ inputRange: [0, screen.height * 0.6], outputRange: [1, 0], extrapolate: 'clamp' });
-
   return (
     <ReachReset>
       <StatusBar style="light" />
-      <Animated.View style={[StyleSheet.absoluteFill, styles.black, { opacity: shade }]} />
-      <Animated.View style={[styles.sheet, { transform: [{ translateY: pull }, { scale }] }]} {...handlers} onAccessibilityEscape={onClose} accessibilityViewIsModal>
+      <Moving.View style={[StyleSheet.absoluteFill, styles.black, shade]} />
+      <GestureDetector gesture={gesture}>
+      <Moving.View style={[styles.sheet, pulled]} onAccessibilityEscape={onClose} accessibilityViewIsModal testID="roj-player">
         <ScrollView
           ref={scroller}
           horizontal
@@ -209,7 +217,8 @@ export function RojPlayer({
             {foot(shown, stage.below)}
           </>
         ) : null}
-      </Animated.View>
+      </Moving.View>
+      </GestureDetector>
     </ReachReset>
   );
 }
@@ -278,46 +287,43 @@ function Bars({ total, at, progress, rtl }: { total: number; at: number; progres
 }
 
 /** Pulling the day down: it follows the finger, and leaves when let go far enough or fast enough, or springs back. */
-function usePullAway({ height, reduce, onPull, onAway }: { height: number; reduce: boolean; onPull: (pulling: boolean) => void; onAway: () => void }) {
-  const pull = useRef(new Animated.Value(0)).current;
-  const samples = useRef(new DragSamples()).current;
-  const latest = useRef({ height, reduce, onPull, onAway });
-  useEffect(() => {
-    latest.current = { height, reduce, onPull, onAway };
-  });
-  const responder = useMemo(
+function usePullAway({ height, onPull, onAway }: { height: number; onPull: (pulling: boolean) => void; onAway: () => void }): {
+  pull: SharedValue<number>;
+  gesture: ReturnType<typeof Gesture.Pan>;
+} {
+  const pull = useSharedValue(0);
+  /** Where the day stood when the finger took it, less the few points it took to tell a pull from a tap. */
+  const from = useSharedValue(0);
+  const movedAt = useSharedValue(0);
+  const away = useSteady(onAway);
+  const say = useSteady(onPull);
+  const gesture = useMemo(
     () =>
-      PanResponder.create({
-        onMoveShouldSetPanResponder: (_, g) => g.dy > 10 && g.dy > Math.abs(g.dx) * 1.5,
-        onMoveShouldSetPanResponderCapture: (_, g) => g.dy > 14 && g.dy > Math.abs(g.dx) * 1.5,
-        onPanResponderGrant: () => {
-          pull.stopAnimation();
-          latest.current.onPull(true);
-        },
-        onPanResponderMove: (_, g) => {
-          samples.add(g.dy);
-          pull.setValue(Math.max(0, g.dy));
-        },
-        onPanResponderTerminationRequest: () => false,
-        onPanResponderRelease: (_, g) => {
-          const { height: tall, reduce: still, onPull: say, onAway: away } = latest.current;
-          const v = samples.velocity();
-          if (shouldDismiss(g.dy, v, tall)) {
-            if (still) away();
-            else timing(pull, tall, duration.base).start(away);
+      Gesture.Pan()
+        .activeOffsetY(DRAG_SLOP)
+        .failOffsetY(-DRAG_SLOP)
+        .failOffsetX([-DRAG_SLOP, DRAG_SLOP])
+        .onStart((e) => {
+          cancelAnimation(pull);
+          from.set(pull.get() - e.translationY);
+          scheduleOnRN(say, true);
+        })
+        .onUpdate((e) => {
+          pull.set(Math.max(0, from.get() + e.translationY));
+          movedAt.set(Date.now());
+        })
+        .onEnd((e, done) => {
+          const speed = letGo(e.velocityY, movedAt.get());
+          if (done && shouldDismiss(pull.get(), speed, height)) {
+            pull.set(glide(height, duration.base, (finished) => finished && scheduleOnRN(away)));
             return;
           }
-          say(false);
-          releaseSpring(pull, 0, v).start();
-        },
-        onPanResponderTerminate: () => {
-          latest.current.onPull(false);
-          releaseSpring(pull, 0, 0).start();
-        },
-      }),
-    [pull, samples],
+          scheduleOnRN(say, false);
+          pull.set(settle(0, speed));
+        }),
+    [pull, from, movedAt, away, say, height],
   );
-  return { pull, handlers: responder.panHandlers };
+  return { pull, gesture };
 }
 
 const styles = StyleSheet.create({
