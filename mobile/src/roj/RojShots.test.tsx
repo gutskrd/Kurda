@@ -11,10 +11,10 @@ import { onHaptic, resetHaptics } from '../feedback/haptics';
 import { renderWithProviders } from '../reports/testing/harness';
 import { patchReactNativeWeb } from '../reports/testing/rnWebPatches';
 import { drag, type At } from '../testing/finger';
-import { COVER, smallFrame } from './corner';
+import { smallBox } from '../sides/frame';
 import { WIDER, groundXml } from './RojGround';
 import { RojShots, WithPhoto, sidesOf, type Side } from './RojShots';
-import { SMALL, smallAt } from './stage';
+import { SMALL, rojSides, smallAt } from './stage';
 
 patchReactNativeWeb({ reduceMotion: true });
 afterEach(cleanup);
@@ -49,10 +49,11 @@ describe('a Rûbirû’s two pictures', () => {
   });
 
   it('covers the whole frame when the small one has grown, its white edge outside', () => {
-    const grown = smallFrame(1, COVER);
+    const frame = rojSides(1);
+    const grown = smallBox(frame, frame.cover);
     expect(grown.height - 2 * grown.borderWidth).toBeCloseTo(ROJ_H);
     expect(grown.width - 2 * grown.borderWidth).toBeGreaterThanOrEqual(1000);
-    expect(smallFrame(1)).toMatchObject({ width: SMALL.width, height: SMALL.height });
+    expect(smallBox(frame)).toMatchObject({ width: SMALL.width, height: SMALL.height });
     // A page is painted on past both sides of the Roj, to that edge.
     expect(WIDER).toBeGreaterThan((grown.width - 2 * grown.borderWidth - 1000) / 2);
   });

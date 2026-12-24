@@ -13,6 +13,7 @@ vi.mock('../feedback/haptics', async (actual) => ({ ...(await actual<object>()),
 import { act, cleanup, fireEvent, screen } from '@testing-library/react';
 import { renderWithProviders } from '../reports/testing/harness';
 import { patchReactNativeWeb } from '../reports/testing/rnWebPatches';
+import { DEFAULT_PAPER } from '@kurda/shared';
 import { fakeClient, ok, testAuth } from '../reports/testing/auth';
 import { navigation } from '../play/testing/navigation';
 import { ActivityGrid, ActivityTabs, useProfileActivity } from './ProfileActivity';
@@ -140,6 +141,19 @@ describe('the grid', () => {
     expect(tile.querySelector('img')?.getAttribute('src')).toBe('https://cdn.test/0.webp');
     expect(tile.querySelector('svg')).not.toBeNull();
     expect(tile.querySelector('svg[data-xml="drawn"]')).toBeNull();
+  });
+
+  it('draws a post with two sides as the one its writer made large, with a small mark', async () => {
+    const images = [{ url: 'https://cdn.test/0.webp', alt: null, width: 1, height: 1 }];
+    const decor = (front: 'picture' | 'words') => ({ paper: DEFAULT_PAPER, strokes: [], notes: [], sides: { front, ground: 'river' as const } });
+    const two = (id: string, front: 'picture' | 'words') => post(id, { title: front, imageUrl: images[0]!.url, images, decor: decor(front) });
+    open({ own: true }, { 'GET /users/u1/activity?kind=posts&limit=12': ok({ items: [two('a', 'words'), two('b', 'picture')] }) });
+    const words = await screen.findByRole('button', { name: 'Story: words' });
+    expect(words.querySelector('img')).toBeNull();
+    expect(words.textContent).toContain('words');
+    const picture = screen.getByRole('button', { name: 'Story: picture' });
+    expect(picture.querySelector('img')?.getAttribute('src')).toBe('https://cdn.test/0.webp');
+    expect(picture.querySelector('svg')).not.toBeNull();
   });
 
   it('draws the stickers stuck on a post’s first picture on its tile', async () => {

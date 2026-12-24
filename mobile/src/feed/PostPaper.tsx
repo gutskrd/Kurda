@@ -20,10 +20,10 @@ import { faceStyle, fontOf, useWritingFaces } from '../writing/faces';
 
 /**
  * Whether a post's decor shows at all: a plain one, or none from an older API, leaves the post as it always was.
- * Stickers on its pictures are on the pictures, so they alone put no paper under its words.
+ * Stickers on its pictures are on the pictures, and two sides have a page of their own, so neither puts paper under words.
  */
 export function decorated(decor: LetterDecor | null | undefined): decor is LetterDecor {
-  return Boolean(decor?.paper) && !isPlainDecor({ ...decor!, stickers: paperStickers(decor!.stickers) });
+  return Boolean(decor?.paper) && !isPlainDecor({ ...decor!, sides: undefined, stickers: paperStickers(decor!.stickers) });
 }
 
 /** The shortest sheet on a card: the top margin, three lines and the foot. */

@@ -1,4 +1,4 @@
-import { memo, useCallback, useEffect, useEffectEvent, useRef, useState } from 'react';
+import { memo, useCallback, useEffect, useEffectEvent, useMemo, useRef, useState } from 'react';
 import { useNavigation } from '@react-navigation/native';
 import { Animated, StyleSheet, View, useWindowDimensions, type StyleProp, type ViewStyle } from 'react-native';
 import { Text, AnimatedText } from '../theme/Text';
@@ -43,6 +43,8 @@ import { showSnack } from '../theme/snack';
 import { SheetSlot } from '../theme/SheetSlot';
 import { PollBlock } from './PollBlock';
 import { QuoteCard } from './QuoteCard';
+import { SidesCard } from './SidesCard';
+import { sidesOf } from './postSides';
 import { RepostSheet } from './RepostSheet';
 
 /** The author's avatar: big enough to recognise, small enough for one line. */
@@ -368,7 +370,11 @@ export const FeedCard = memo(function FeedCard({
   const decor = decorated(item.decor) ? item.decor : null;
   // Words on paper need a sheet only without pictures; a drawing alone is a post with nothing else to show.
   const onSheet = decor !== null && pictures.length === 0;
-  const words = item.title || item.excerpt || onSheet;
+  const sided = useMemo(() => {
+    const sides = sidesOf(item);
+    return sides ? { sides, post: { id: item.id, title: item.title, text: item.excerpt, font: fontOf(item.decor?.paper), images: withStickers(feedImages(item), item.decor) } } : null;
+  }, [item]);
+  const words = !sided && (item.title || item.excerpt || onSheet);
   // Somebody just blocked leaves the wall at once, before the server has the block (social/blocks.ts).
   if (blocked.has(item.author.id)) return null;
 
@@ -453,7 +459,11 @@ export const FeedCard = memo(function FeedCard({
           </Pressable>
         ) : null}
 
-        {pictures.length > 0 ? (
+        {sided ? (
+          <View style={styles.pictures}>
+            <SidesCard {...sided} onPress={tap} onLongPress={menu.open} />
+          </View>
+        ) : pictures.length > 0 ? (
           // Under the text, within the margins, each labelled by what it shows; the double tap reaches them too.
           <View style={styles.pictures}>
             <PostPictures images={pictures} onPress={tap} onLongPress={menu.open} wall />
@@ -490,14 +500,10 @@ export const FeedCard = memo(function FeedCard({
   );
 });
 
-/**
- * A post written on paper (PostPaper.tsx): the title in its face over the sheet, or, over pictures, title and words on
- * a strip of the paper's colour.
- */
-/** The "⋯" at a post's top corner. */
 /** On iOS the system menu's own button lies over the ⋯ and takes its taps, so it answers as far as the ⋯ would: up and down, not into the byline. */
 const MORE_REACH = reachSlop(MIN_TOUCH_TARGET, MIN_TOUCH_TARGET, { edge: REACH_OPEN, axis: 'y' });
 
+/** The "⋯" at a post's top corner. */
 function MoreButton({ label, onPress }: { label: string; onPress: () => void }): React.JSX.Element {
   const { colors } = useTheme();
   return (
@@ -507,6 +513,10 @@ function MoreButton({ label, onPress }: { label: string; onPress: () => void }):
   );
 }
 
+/**
+ * A post written on paper (PostPaper.tsx): the title in its face over the sheet, or, over pictures, title and words on
+ * a strip of the paper's colour.
+ */
 function WrittenWords({
   decor,
   title,

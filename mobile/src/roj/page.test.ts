@@ -3,7 +3,7 @@ import { describe, expect, it, vi } from 'vitest';
 vi.mock('react-native', () => import('../play/testing/native'));
 vi.mock('expo-secure-store', () => import('../reports/testing/stubs'));
 import { ROJ_GROUNDS, ROJ_H, ROJ_PAGE_MAX, WRITING_FONTS, type RojGround } from '@kurda/shared';
-import { SMALL_ROOM, isCentred, isUnder, madeWay, setPage, setSmall, setWriting, whileWriting, type PageSetting, type Stand } from './page';
+import { SMALL_ROOM, isCentred, madeWay, setPage, setSmall, setWriting, whileWriting, type PageSetting, type Stand } from './page';
 import { SMALL, smallAt } from './stage';
 
 const page = (text: string, ground: RojGround = 'meadow', font: (typeof WRITING_FONTS)[number] = 'clean') => ({ text, ground, font });
@@ -44,9 +44,6 @@ describe('a page of words, large', () => {
     expect(set.under.middle).toBeGreaterThan(set.over.middle);
     // A few words have room in the middle whichever corner it is.
     expect(setPage(page('Silav!'), true).over.middle).toBe(setPage(page('Silav!'), false).over.middle);
-    expect(isUnder('top-right')).toBe(true);
-    expect(isUnder('bottom-left')).toBe(false);
-    expect(isUnder(null)).toBe(true);
   });
 
   it('stays clear of the photo when the words turn out taller than reckoned', () => {

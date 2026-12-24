@@ -470,8 +470,8 @@ function SmallPrint({ picture, at, row, chosen, onShow }: { picture: ComposerPic
 }
 
 /**
- * The caption, written on a strip of the post's paper in its face, under the prints; the four faces and the paper's
- * colours sit just under it.
+ * The caption, written on a strip of the post's paper in its face, under the prints, with the four faces just under it,
+ * then how the post looks (`look`), and the paper's colours while the words stand on it.
  */
 export function CaptionStrip({
   body,
@@ -481,6 +481,8 @@ export function CaptionStrip({
   label,
   placeholder,
   inputRef,
+  look,
+  tones = true,
 }: {
   body: string;
   onBody: (text: string) => void;
@@ -489,6 +491,8 @@ export function CaptionStrip({
   label: string;
   placeholder: string;
   inputRef?: React.RefObject<TextInput | null>;
+  look?: React.ReactNode;
+  tones?: boolean;
 }): React.JSX.Element {
   const { t, rtl } = useI18n();
   const dialect = useCourseDialect();
@@ -516,13 +520,16 @@ export function CaptionStrip({
         </ArabicScript.Provider>
       </View>
       <FontChips value={font} onChange={(next) => onPaper(withFont(paper, next))} arabic={arabic} colors={sheet} testID="composer-caption-fonts" />
-      <SwatchRow label={t('letters.paper.sheet')} testID="composer-caption-tones">
-        {PAPER_TONES.map((tone) => (
-          <Choice key={tone} label={t(TONE_NAME[tone])} checked={paper.tone === tone} onPress={() => onPaper({ ...paper, tone })} testID={`composer-tone-${tone}`}>
-            <MiniSheet paper={{ ...paper, tone }} />
-          </Choice>
-        ))}
-      </SwatchRow>
+      {look}
+      {tones ? (
+        <SwatchRow label={t('letters.paper.sheet')} testID="composer-caption-tones">
+          {PAPER_TONES.map((tone) => (
+            <Choice key={tone} label={t(TONE_NAME[tone])} checked={paper.tone === tone} onPress={() => onPaper({ ...paper, tone })} testID={`composer-tone-${tone}`}>
+              <MiniSheet paper={{ ...paper, tone }} />
+            </Choice>
+          ))}
+        </SwatchRow>
+      ) : null}
     </View>
   );
 }

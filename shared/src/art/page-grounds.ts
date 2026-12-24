@@ -35,6 +35,8 @@ export const PAGE_GROUND_LOOK: Readonly<Record<PageGround, PageGroundLook>> = {
 const W = 1000;
 /** How far past either edge a foot is painted, so a foot drawn smaller on a tile still reaches both. */
 const OUT = 820;
+/** From there its ground goes on level, as far as a page that is seen wider shows of it. */
+const FAR = 1900;
 
 const rect = (x: number, y: number, w: number, h: number, fill: string, r = 0): string =>
   `<rect x="${n(x)}" y="${n(y)}" width="${n(w)}" height="${n(h)}"${r ? ` rx="${n(r)}"` : ''} fill="${fill}"/>`;
@@ -66,12 +68,14 @@ interface Lay {
 
 /** The painting's foot, standing on plain ground of `colour` when there is any. */
 const grounded = ({ h, s, bed }: Lay, inner: string, colour: string): string =>
-  foot(h - bed, s, inner) + (bed > 0 ? path(`M0 ${n(h - bed + 4)}C260 ${n(h - bed - 22)} 640 ${n(h - bed + 20)} ${W} ${n(h - bed - 6)}V${n(h)}H0Z`, colour) : '');
+  foot(h - bed, s, inner) + (bed > 0 ? path(`M${-OUT} ${n(h - bed + 4)}H0C260 ${n(h - bed - 22)} 640 ${n(h - bed + 20)} ${W} ${n(h - bed - 6)}H${W + OUT}V${n(h)}H${-OUT}Z`, colour) : '');
 /** Whether a thing at `x` on a foot drawn at scale `s` keeps clear of the buttons at the page's edge. */
 const clearOf = ({ s, edge }: Lay) => (x: number, half: number): boolean => W / 2 + (x - W / 2) * s + half * s <= edge;
 
 /** Land from a soft skyline down past the foot. */
-const land = (skyline: string, fill: string): string => path(`${skyline}V40H${-OUT}Z`, fill);
+const land = (skyline: string, fill: string): string => path(`${level(skyline)}V40H${-FAR}Z`, fill);
+/** A skyline from edge to edge, gone on level past both. */
+const level = (skyline: string): string => `${skyline.replace(/^M-?\d+ (-?\d+)/, `M${-FAR} $1H${-OUT}`)}H${W + FAR}`;
 
 function sun(x: number, y: number, r: number, face: string, rays: string): string {
   const size = r * 3.1;
@@ -93,7 +97,7 @@ interface Weave { field: string; dark: string; light: string; second: string; ed
 
 /** One end of a kilim: its fringe side at y 0, then a plain stripe, teeth, a row of diamonds, teeth and a thin line. */
 function kilimEnd(c: Weave, shift: number): string {
-  const out = [rect(-OUT, 0, W + 2 * OUT, 34, c.edge), rect(-OUT, 34, W + 2 * OUT, 10, c.light), rect(-OUT, 44, W + 2 * OUT, 226, c.dark)];
+  const out = [rect(-FAR, 0, W + 2 * FAR, 34, c.edge), rect(-FAR, 34, W + 2 * FAR, 10, c.light), rect(-FAR, 44, W + 2 * FAR, 226, c.dark)];
   const teeth = (y: number, dir: number): string => {
     let d = `M${-OUT} ${y}`;
     for (let x = -OUT; x < W + OUT; x += 50) d += `l25 ${26 * dir}l25 ${-26 * dir}`;
@@ -103,17 +107,21 @@ function kilimEnd(c: Weave, shift: number): string {
   // Every diamond of a colour is one path, so a wall of small pages stays light to draw.
   const row = (r: number, which: (i: number) => boolean): string => Array.from({ length: 13 }, (_, k) => k - 4).filter(which).map((i) => diamond(i * 200 + shift, 157, r)).join('');
   out.push(path(row(72, (i) => i % 2 === 0), c.light), path(row(72, (i) => i % 2 !== 0), c.second), path(row(42, () => true), c.field), path(row(15, () => true), c.light));
-  out.push(rect(-OUT, 270, W + 2 * OUT, 10, c.light), rect(-OUT, 292, W + 2 * OUT, 8, c.second));
+  out.push(rect(-FAR, 270, W + 2 * FAR, 10, c.light), rect(-FAR, 292, W + 2 * FAR, 8, c.second));
   return out.join('');
 }
 
+/** As tall as this, a page has room for a kilim's lower end under what stands on its foot; a tile does not. */
+const BOTH_ENDS = 1500;
 /** A kilim's lower end lies along the page's edge, under the plain weave a name stands on. */
 const woven = (c: Weave) => ({ h, s, bed }: Lay): string =>
-  rect(0, 0, W, h, c.field) + top(s, kilimEnd(c, 0)) + foot(h, bed > 0 ? Math.min(s, (bed * 0.5) / 300) : s, `<g transform="scale(1 -1)">${kilimEnd(c, 100)}</g>`);
+  rect(-OUT, 0, W + 2 * OUT, h, c.field) +
+  top(s, kilimEnd(c, 0)) +
+  (bed > 0 && h < BOTH_ENDS ? '' : foot(h, bed > 0 ? Math.min(s, (bed * 0.5) / 300) : s, `<g transform="scale(1 -1)">${kilimEnd(c, 100)}</g>`));
 
 function dawn(lay: Lay): string {
   const { h, low } = lay;
-  return rect(0, 0, W, h, '#BF4F35') + path(`M0 0H${W}V${n(h * 0.24)}C700 ${n(h * 0.3)} 320 ${n(h * 0.21)} 0 ${n(h * 0.27)}Z`, '#A8412C')
+  return rect(-OUT, 0, W + 2 * OUT, h, '#BF4F35') + path(`M${-OUT} 0H${W + OUT}V${n(h * 0.24)}H${W}C700 ${n(h * 0.3)} 320 ${n(h * 0.21)} 0 ${n(h * 0.27)}H${-OUT}Z`, '#A8412C')
     + grounded(lay, [
       // the bright strip of sky lies low, under the words
       land(`M${-OUT} -650C-200 -700 700 -610 ${W + OUT} -690`, '#E98A5C'),
@@ -136,7 +144,7 @@ function meadow(lay: Lay): string {
     const drawn = tulip(x, -70 - r() * 70, 1 + r() * 0.5, -9 + r() * 18, i % 3 === 1 ? '#EB8064' : '#D4463F');
     return free(x, 50) ? drawn : '';
   });
-  return rect(0, 0, W, h, '#3F7D50') + path(`M0 0H${W}V${n(h * 0.16)}C760 ${n(h * 0.24)} 420 ${n(h * 0.12)} 0 ${n(h * 0.21)}Z`, '#35704A')
+  return rect(-OUT, 0, W + 2 * OUT, h, '#3F7D50') + path(`M${-OUT} 0H${W + OUT}V${n(h * 0.16)}H${W}C760 ${n(h * 0.24)} 420 ${n(h * 0.12)} 0 ${n(h * 0.21)}H${-OUT}Z`, '#35704A')
     + grounded(lay, [land(`M${-OUT} -520C-100 -620 420 -470 800 -560S1300 -520 ${W + OUT} -560`, '#36704A'), land(`M${-OUT} -300C0 -390 500 -250 ${W + OUT} -340`, '#2C5E3D'), flowers.join('')].join(''), '#2C5E3D');
 }
 
@@ -145,7 +153,7 @@ function night(lay: Lay): string {
   const r = seeded('page-night');
   const stars = spots(Array.from({ length: 34 }, () => [r() * W, (0.02 + r() * 0.2) * h, 2.6 + r() * 3.6] as const), '#CFE0DE');
   const house = (x: number, y: number, w: number, high: number): string => rect(x, y, w, high, '#0C2126');
-  return rect(0, 0, W, h, '#14313B') + path(`M0 0H${W}V${n(h * 0.3)}C660 ${n(h * 0.36)} 330 ${n(h * 0.28)} 0 ${n(h * 0.33)}Z`, '#0F2730') + (low ? '' : stars)
+  return rect(-OUT, 0, W + 2 * OUT, h, '#14313B') + path(`M${-OUT} 0H${W + OUT}V${n(h * 0.3)}H${W}C660 ${n(h * 0.36)} 330 ${n(h * 0.28)} 0 ${n(h * 0.33)}H${-OUT}Z`, '#0F2730') + (low ? '' : stars)
     + (low ? '' : top(s, path('M812 330a122 122 0 1 0 74 214a142 142 0 0 1-74-214Z', '#F2E4B8')))
     + grounded(lay, [
       land(`M${-OUT} -420L-300 -590-130 -460 60 -660 250 -480 420 -620 560 -500 760 -700 940 -500 1160 -620 ${W + OUT} -440`, '#1D4650'),
@@ -167,7 +175,7 @@ function pomegranate(lay: Lay): string {
     ...[[60, 24, 1.1, 40], [130, 50, 1.2, -52], [250, 86, 1.25, 34], [300, 116, 1.1, -58], [222, 190, 1.1, 60], [216, 176, 1.05, -128], [380, 160, 1.15, 20], [440, 214, 1, -40], [474, 276, 1, 66]].map(([x, y, k, a], i) => leaf(x!, y!, k!, a!, i % 2 ? '#5E8B4E' : '#48764A')),
     fruit(206, 356, 1, 180), fruit(496, 398, 0.8, 172),
   ].join('')}</g>`;
-  return rect(0, 0, W, h, '#F2E2C6') + path(`M0 0H${W}V${n(h * 0.3)}C660 ${n(h * 0.38)} 320 ${n(h * 0.24)} 0 ${n(h * 0.33)}Z`, '#EED7B2')
+  return rect(-OUT, 0, W + 2 * OUT, h, '#F2E2C6') + path(`M${-OUT} 0H${W + OUT}V${n(h * 0.3)}H${W}C660 ${n(h * 0.38)} 320 ${n(h * 0.24)} 0 ${n(h * 0.33)}H${-OUT}Z`, '#EED7B2')
     + (low ? '' : top(s, at(W, 0, 1.02, 0, spray(-1))))
     + grounded(lay, lay.bed > 0 ? '' : at(-30, 0, 1.15, 0, `<g transform="scale(1 -1)">${spray(1)}</g>`), '#EED7B2');
 }
@@ -175,13 +183,13 @@ function pomegranate(lay: Lay): string {
 function river(lay: Lay): string {
   const { h } = lay;
   const arch = (x: number, r: number): string => `M${x - r} 0V-150A${r} ${r} 0 0 1 ${x + r} -150V0Z`;
-  return rect(0, 0, W, h, '#1F5F66') + path(`M0 0H${W}V${n(h * 0.2)}C720 ${n(h * 0.27)} 300 ${n(h * 0.15)} 0 ${n(h * 0.24)}Z`, '#2B757A')
+  return rect(-OUT, 0, W + 2 * OUT, h, '#1F5F66') + path(`M${-OUT} 0H${W + OUT}V${n(h * 0.2)}H${W}C720 ${n(h * 0.27)} 300 ${n(h * 0.15)} 0 ${n(h * 0.24)}H${-OUT}Z`, '#2B757A')
     + grounded(lay, [
       land(`M${-OUT} -520L-250 -690-60 -560 160 -760 360 -580 560 -700 760 -560 980 -720 1200 -560 ${W + OUT} -640`, '#184F57'),
       land(`M${-OUT} -430C-100 -500 300 -420 640 -480S1200 -470 ${W + OUT} -430`, '#123F45'),
-      `<path d="M${-OUT} -300C-100 -330 200 -470 500 -470S1100 -330 ${W + OUT} -300V-60H${-OUT}Z${arch(500, 150)}${arch(140, 92)}${arch(860, 92)}" fill="#C9B48C" fill-rule="evenodd"/>`,
-      line(`M${-OUT} -300C-100 -330 200 -470 500 -470S1100 -330 ${W + OUT} -300`, '#E4D3AE', 26),
-      path(`M${-OUT} -110C-200 -150 100 -90 400 -120S1000 -150 ${W + OUT} -110V40H${-OUT}Z`, '#3E9AA0'),
+      `<path d="${level(`M${-OUT} -300C-100 -330 200 -470 500 -470S1100 -330 ${W + OUT} -300`)}V-60H${-FAR}Z${arch(500, 150)}${arch(140, 92)}${arch(860, 92)}" fill="#C9B48C" fill-rule="evenodd"/>`,
+      line(level(`M${-OUT} -300C-100 -330 200 -470 500 -470S1100 -330 ${W + OUT} -300`), '#E4D3AE', 26),
+      land(`M${-OUT} -110C-200 -150 100 -90 400 -120S1000 -150 ${W + OUT} -110`, '#3E9AA0'),
       line('M150 -66h190M560 -40h230M-60 -24h140M820 -84h120', '#7CC3C4', 11),
     ].join(''), '#1B565C');
 }
@@ -200,7 +208,7 @@ function wheat(lay: Lay): string {
       return free(x, 80) ? drawn : '';
     }).join('');
   const swallow = (x: number, y: number, k: number, turn: number): string => at(x, y, k, turn, path('M0 0C-40-34-90-44-140-26-96-22-66-6-40 22-54 34-70 52-84 80-54 58-28 46 0 44 28 46 54 58 84 80 70 52 54 34 40 22 66-6 96-22 140-26 90-44 40-34 0 0Z', '#5B3A2B'));
-  return rect(0, 0, W, h, '#E7C08A') + path(`M0 0H${W}V${n(h * 0.22)}C680 ${n(h * 0.3)} 320 ${n(h * 0.18)} 0 ${n(h * 0.26)}Z`, '#EFD0A0')
+  return rect(-OUT, 0, W + 2 * OUT, h, '#E7C08A') + path(`M${-OUT} 0H${W + OUT}V${n(h * 0.22)}H${W}C680 ${n(h * 0.3)} 320 ${n(h * 0.18)} 0 ${n(h * 0.26)}H${-OUT}Z`, '#EFD0A0')
     + (low ? '' : top(s, swallow(770, 330, 0.8, -14) + swallow(610, 420, 0.5, 10)))
     + grounded(lay, [land(`M${-OUT} -420C-100 -500 420 -390 ${W + OUT} -470`, '#DDAE6E'), row(13, -110, 0.92, '#C98F45', '#A8733A'), land(`M${-OUT} -130C0 -170 500 -100 ${W + OUT} -160`, '#B97F40'), row(11, 20, 1.02, '#A96C31', '#8A5429')].join(''), '#D7AA68');
 }
@@ -212,7 +220,7 @@ function snow(lay: Lay): string {
   const free = clearOf(lay);
   const r = seeded('page-snow');
   const flakes = spots(Array.from({ length: 34 }, () => [r() * W, r() * h * 0.8, 5 + r() * 7] as const), '#F7FBFC');
-  return rect(0, 0, W, h, '#D5E5EC') + path(`M0 0H${W}V${n(h * 0.24)}C680 ${n(h * 0.31)} 300 ${n(h * 0.2)} 0 ${n(h * 0.28)}Z`, '#C5DAE4') + flakes
+  return rect(-OUT, 0, W + 2 * OUT, h, '#D5E5EC') + path(`M${-OUT} 0H${W + OUT}V${n(h * 0.24)}H${W}C680 ${n(h * 0.31)} 300 ${n(h * 0.2)} 0 ${n(h * 0.28)}H${-OUT}Z`, '#C5DAE4') + flakes
     + grounded(lay, [
       land(`M${-OUT} -430L-240 -640-60 -500 180 -760 420 -500 590 -640 760 -500 960 -700 1220 -480 ${W + OUT} -560`, '#A9C6D4'),
       path('M180 -760L286 -646 226 -662 196 -616 150 -668 88 -646ZM960 -700L1062 -606 1000 -624 966 -580 930 -632 872 -604Z', '#F7FBFC'),
@@ -229,7 +237,7 @@ function poplars(lay: Lay): string {
   const poplar = (x: number, y: number, k: number, fill: string, lit: string): string =>
     at(x, y, k, 0, rect(-9, -90, 18, 100, '#4A2A20') + path('M0-620C52-520 78-380 66-240 60-140 34-70 0-70S-60-140-66-240C-78-380-52-520 0-620Z', fill) + path('M0-620C52-520 78-380 66-240 60-140 34-70 0-70 26-200 34-420 0-620Z', lit));
   const leaves = Array.from({ length: 9 }, () => at(r() * W, 190 + r() * 300, 0.3 + r() * 0.22, r() * 360, path('M0 0C10-34 40-58 104-60 96-14 62 14 0 0Z', '#E0A04E')));
-  return rect(0, 0, W, h, '#A9502F') + path(`M0 0H${W}V${n(h * 0.24)}C700 ${n(h * 0.3)} 320 ${n(h * 0.2)} 0 ${n(h * 0.27)}Z`, '#9A4529') + (low ? '' : top(s, leaves.join('')))
+  return rect(-OUT, 0, W + 2 * OUT, h, '#A9502F') + path(`M${-OUT} 0H${W + OUT}V${n(h * 0.24)}H${W}C700 ${n(h * 0.3)} 320 ${n(h * 0.2)} 0 ${n(h * 0.27)}H${-OUT}Z`, '#9A4529') + (low ? '' : top(s, leaves.join('')))
     + grounded(lay, [
       land(`M${-OUT} -430C-120 -540 260 -430 600 -500S1200 -520 ${W + OUT} -440`, '#8A3B25'),
       ...[[-300, 0.8], [-170, 0.95], [40, 1], [170, 0.86], [300, 0.74], [730, 0.78], [860, 0.96], [990, 1.06], [1130, 0.9], [1290, 1]].map(([x, k], i) => free(x!, 44) ? poplar(x!, -190 - (i % 3) * 14, k! * 0.64, i % 2 ? '#D9913F' : '#CC7B35', i % 2 ? '#E5AA58' : '#DB9246') : ''),
@@ -249,15 +257,15 @@ function tea(lay: Lay): string {
   const steam = line('M-26-330c-26-38 26-62 0-104s22-56 6-92M30-340c-20-30 22-50 2-88', '#7FAE95', 13);
   const row = (r: number, which: (i: number) => boolean): string => Array.from({ length: 11 }, (_, i) => i).filter(which).map((i) => diamond(-680 + i * 240, -40, r)).join('');
   const checks = path(row(46, (i) => i % 2 === 1), '#C9A668') + path(row(46, (i) => i % 2 === 0), '#8E2F2A') + path(row(20, () => true), '#255A45');
-  return rect(0, 0, W, h, '#255A45') + path(`M0 0H${W}V${n(h * 0.2)}C700 ${n(h * 0.27)} 320 ${n(h * 0.16)} 0 ${n(h * 0.23)}Z`, '#2F6B53')
-    + grounded(lay, [land(`M${-OUT} -270H${W + OUT}`, '#7A4A2C'), rect(-OUT, -270, W + 2 * OUT, 18, '#96603A'), rect(-OUT, -150, W + 2 * OUT, 190, '#6E2320'), rect(-OUT, -150, W + 2 * OUT, 12, '#E9C58B'), checks, at(290, -170, 1.12, 0, steam + glass)].join(''), '#5C1D1B');
+  return rect(-OUT, 0, W + 2 * OUT, h, '#255A45') + path(`M${-OUT} 0H${W + OUT}V${n(h * 0.2)}H${W}C700 ${n(h * 0.27)} 320 ${n(h * 0.16)} 0 ${n(h * 0.23)}H${-OUT}Z`, '#2F6B53')
+    + grounded(lay, [land(`M${-OUT} -270H${W + OUT}`, '#7A4A2C'), rect(-FAR, -270, W + 2 * FAR, 18, '#96603A'), rect(-FAR, -150, W + 2 * FAR, 190, '#6E2320'), rect(-FAR, -150, W + 2 * FAR, 12, '#E9C58B'), checks, at(290, -170, 1.12, 0, steam + glass)].join(''), '#5C1D1B');
 }
 
 function sky(lay: Lay): string {
   const { h, s, low } = lay;
-  return rect(0, 0, W, h, '#A9D3E6') + path(`M0 0H${W}V${n(h * 0.24)}C700 ${n(h * 0.3)} 280 ${n(h * 0.21)} 0 ${n(h * 0.27)}Z`, '#93C5DC')
+  return rect(-OUT, 0, W + 2 * OUT, h, '#A9D3E6') + path(`M${-OUT} 0H${W + OUT}V${n(h * 0.24)}H${W}C700 ${n(h * 0.3)} 280 ${n(h * 0.21)} 0 ${n(h * 0.27)}H${-OUT}Z`, '#93C5DC')
     + (low ? '' : top(s, sun(210, 400, 84, '#FBEBB9', '#F5D98C') + cloud(600, 520, 1.6, '#F4FAFC')))
-    + grounded(lay, [path(`M${-OUT} -230c110-70 190-24 250-44 60-60 180-56 236 12 90-60 190-40 232 24 90-48 200-40 282 10 90-60 200-40 250 10 60-40 160-30 250 10 80-40 160-30 200 0 90-48 200-40 282 10 90-60 200-40 250 10 60-40 160-30 250 10 90-50 190-40 260 6V40H${-OUT}Z`, '#F4FAFC')].join(''), '#F4FAFC');
+    + grounded(lay, [land(`M${-OUT} -230c110-70 190-24 250-44 60-60 180-56 236 12 90-60 190-40 232 24 90-48 200-40 282 10 90-60 200-40 250 10 60-40 160-30 250 10 80-40 160-30 200 0 90-48 200-40 282 10 90-60 200-40 250 10 60-40 160-30 250 10 90-50 190-40 260 6`, '#F4FAFC')].join(''), '#F4FAFC');
 }
 
 const PAINT: Readonly<Record<PageGround, (lay: Lay) => string>> = {
@@ -275,6 +283,8 @@ export interface PageGroundBox {
   rail?: number;
   /** A page full of words: the foot small and nothing in the sky. */
   low?: boolean;
+  /** How much further it is painted past each side, for a page that is seen wider while it grows. */
+  beside?: number;
 }
 
 /** The smallest a foot is drawn and still reaches both edges. */
@@ -302,8 +312,9 @@ export function pageGroundReach(ground: PageGround, box: PageGroundBox): { top: 
 
 /** A page's painting for a box of this shape, as an SVG document. */
 export function pageGroundSvg({ ground, ...box }: { ground: PageGround } & PageGroundBox): string {
-  const { width, height } = box;
+  const { width, height, beside = 0 } = box;
   if (!(width > 0) || !(height > 0)) throw new RangeError(`a page needs a size, got ${width} by ${height}`);
   const lay = layOf(box);
-  return `<svg xmlns="http://www.w3.org/2000/svg" width="${n(width)}" height="${n(height)}" viewBox="0 0 ${W} ${n(lay.h)}">${PAINT[ground](lay)}</svg>`;
+  const more = Math.min(OUT, (W * beside) / width);
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="${n(width + 2 * beside)}" height="${n(height)}" viewBox="${n(-more)} 0 ${n(W + 2 * more)} ${n(lay.h)}">${PAINT[ground](lay)}</svg>`;
 }

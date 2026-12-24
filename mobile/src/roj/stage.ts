@@ -1,4 +1,5 @@
-import { ROJ_CORNERS, ROJ_H, ROJ_W, type RojCorner, type RojDay } from '@kurda/shared';
+import { ROJ_H, ROJ_W, type RojCorner, type RojDay } from '@kurda/shared';
+import { sidesFrame, type SidesFrame } from '../sides/frame';
 
 /**
  * How a day is played on the screen, as rules without a screen behind them: where the picture stands, which side a tap
@@ -60,26 +61,16 @@ export function smallAt(corner: RojCorner = 'top-left'): { x: number; y: number 
   return { x: side === 'left' ? SMALL.side : ROJ_W - SMALL.width - SMALL.side, y: end === 'top' ? SMALL.end : ROJ_H - SMALL.height - SMALL.end };
 }
 
-const CORNERS: readonly RojCorner[] = ROJ_CORNERS;
-
-/** The corner nearest to where the small side's middle was let go, in the frame's units, other than those that are `shut`. */
-export function cornerAt(middle: { x: number; y: number }, shut: readonly RojCorner[] = []): RojCorner {
-  'worklet';
-  const far = (corner: RojCorner): number => {
-    'worklet';
-    const at = smallAt(corner);
-    return shut.includes(corner) ? Infinity : Math.hypot(at.x + SMALL.width / 2 - middle.x, at.y + SMALL.height / 2 - middle.y);
+/** The large side and the small one of a Roj drawn at `scale` points to one unit of its frame. */
+export function rojSides(scale: number): SidesFrame {
+  const spot = (corner: RojCorner): { x: number; y: number } => {
+    const { x, y } = smallAt(corner);
+    return { x: x * scale, y: y * scale };
   };
-  let nearest = CORNERS[0]!;
-  for (const corner of CORNERS) if (far(corner) < far(nearest)) nearest = corner;
-  return nearest;
-}
-
-export type Beside = 'up' | 'down' | 'left' | 'right';
-
-/** The corner one step that way from `corner`; the same one at the frame's edge. */
-export function cornerBeside(corner: RojCorner, way: Beside): RojCorner {
-  const [end, side] = corner.split('-') as ['top' | 'bottom', 'left' | 'right'];
-  if (way === 'up' || way === 'down') return `${way === 'up' ? 'top' : 'bottom'}-${side}`;
-  return `${end}-${way}`;
+  return sidesFrame({
+    width: ROJ_W * scale,
+    height: ROJ_H * scale,
+    small: { width: SMALL.width * scale, height: SMALL.height * scale, radius: SMALL.radius * scale, edge: SMALL.edge * scale },
+    spots: { 'top-left': spot('top-left'), 'top-right': spot('top-right'), 'bottom-left': spot('bottom-left'), 'bottom-right': spot('bottom-right') },
+  });
 }

@@ -1,17 +1,23 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useEffectEvent, useRef, useState } from 'react';
 import { AppState } from 'react-native';
 import { useFocusEffect } from '@react-navigation/native';
-import { SEEN_AFTER_MS, SEEN_AT_ONCE, pageGroundOf, type HomePage, type HomeScope, type PageGround } from '@kurda/shared';
+import { SEEN_AFTER_MS, SEEN_AT_ONCE, pageGroundOf, pageWords, type HomePage, type HomeScope, type PageGround } from '@kurda/shared';
 import { useAuth } from '../../auth/AuthContext';
 import type { ApiError } from '../../api/types';
+import type { ComposerPost } from '../../composer/api';
 import { onPostDeleted, samePost, useDeleting } from '../../composer/postDeleted';
+import { onPostShared } from '../../composer/postSaved';
+import { asFeedItem } from '../../library/asFeedItem';
+import { ownAvatarUrl } from '../../profile/Avatar';
 import { quietKey, useMutedAuthors, useNotInterested } from '../quiet';
 import { getHomePages, tellSeen, type FeedQuery } from '../api';
+import { sidesOf, wordsLarge } from '../postSides';
 import { feedImages, type FeedItem } from '../types';
 
 /**
  * Home's pages as the server lays them out, and what is told back: which posts were looked at. The pages never change
- * under the reader. Coming back after a while, newer ones are read and wait to be asked for.
+ * under the reader. Coming back after a while, newer ones are read and wait to be asked for. What the reader shares
+ * themselves stands in front at once.
  */
 
 export type HomePageItem = HomePage<FeedItem>;
@@ -44,18 +50,24 @@ export interface HomePagesState {
   standing: (index: number) => void;
 }
 
-const isPost = (page: HomePageItem): page is Extract<HomePageItem, { type: 'post' }> => page.type === 'post';
-/** What a page is painted on, for the ink of what stands over it: a ground, pictures, or null for a plain page. */
-export function groundOf(page: { type: string } | HomePageItem): PageGround | 'pictures' | null {
-  if (page.type === 'post' && 'post' in page) return feedImages(page.post).length > 0 ? 'pictures' : pageGroundOf(page.post.id);
+type PostPageItem = Extract<HomePageItem, { type: 'post' }>;
+const isPost = (page: HomePageItem): page is PostPageItem => page.type === 'post';
+/** What a page is painted on, for the ink of what stands over it: a ground, pictures, or null for a plain page. A post's two sides may have been `turned`. */
+export function groundOf(page: { type: string } | HomePageItem, turned = false): PageGround | 'pictures' | null {
+  if (page.type === 'post' && 'post' in page) {
+    const sides = sidesOf(page.post);
+    if (sides && wordsLarge(sides, turned)) return sides.ground;
+    return feedImages(page.post).length > 0 ? 'pictures' : pageGroundOf(page.post.id);
+  }
   if (page.type === 'learn' && 'learn' in page) return pageGroundOf(page.learn.slug);
   return null;
 }
 
 const seenKey = (post: FeedItem): string => `${post.targetType}:${post.id}`;
 
-export function useHomePages(query: HomeQuery, closed: boolean): HomePagesState {
-  const { client, isGuest } = useAuth();
+/** `onShared` is called when a post of the reader's own has just come to stand in front. */
+export function useHomePages(query: HomeQuery, closed: boolean, onShared?: () => void): HomePagesState {
+  const { client, isGuest, user } = useAuth();
   const { scope, section, kind, sort, period } = query;
   const [pages, setPages] = useState<HomePageItem[] | null>(null);
   const [next, setNext] = useState<string | null>(null);
@@ -63,6 +75,8 @@ export function useHomePages(query: HomeQuery, closed: boolean): HomePagesState 
   const [refreshing, setRefreshing] = useState(false);
   const [more, setMore] = useState<'loading' | 'failed' | null>(null);
   const [fresh, setFresh] = useState<{ pages: HomePageItem[]; next: string | null } | null>(null);
+  /** What the reader shared since these pages were read, the newest first. */
+  const [mine, setMine] = useState<PostPageItem[]>([]);
   const readAt = useRef(0);
   // Which pages an answer belongs to: one for pages the reader has left is let go.
   const turn = useRef(0);
@@ -85,6 +99,7 @@ export function useHomePages(query: HomeQuery, closed: boolean): HomePagesState 
     readAt.current = Date.now();
     setPages(res.data.pages);
     setNext(res.data.next);
+    setMine([]);
     setFresh(null);
     setMore(null);
     setError(null);
@@ -128,6 +143,7 @@ export function useHomePages(query: HomeQuery, closed: boolean): HomePagesState 
     turn.current += 1;
     setPages(fresh.pages);
     setNext(fresh.next);
+    setMine([]);
     setFresh(null);
     setMore(null);
   }, [fresh]);
@@ -161,14 +177,39 @@ export function useHomePages(query: HomeQuery, closed: boolean): HomePagesState 
   );
 
   const replace = useCallback((post: FeedItem) => {
-    setPages((was) => was && was.map((p) => (isPost(p) && p.key === post.key ? { ...p, post: { ...p.post, ...post } } : p)));
+    const changed = <P extends HomePageItem>(p: P): P => (isPost(p) && p.key === post.key ? { ...p, post: { ...p.post, ...post } } : p);
+    setPages((was) => was && was.map(changed));
+    setMine((was) => was.map(changed));
   }, []);
 
-  useEffect(() => onPostDeleted((gone) => setPages((was) => was && was.filter((p) => !isPost(p) || !samePost(p.post, gone)))), []);
+  useEffect(
+    () =>
+      onPostDeleted((gone) => {
+        const stays = (p: HomePageItem): boolean => !isPost(p) || !samePost(p.post, gone);
+        setPages((was) => was && was.filter(stays));
+        setMine((was) => was.filter(stays));
+      }),
+    [],
+  );
+
+  const share = useEffectEvent((post: ComposerPost) => {
+    if (closed || !user) return;
+    const item: FeedItem = {
+      ...asFeedItem(post),
+      author: { id: user.id, username: user.username, displayName: user.displayName, avatarUrl: ownAvatarUrl(user) },
+      poll: post.poll ?? null,
+      quoted: post.quoted ?? null,
+    };
+    setMine((was) => [{ type: 'post', key: item.key, post: { ...item, words: pageWords(post.body) } }, ...was.filter((p) => p.key !== item.key)]);
+    onShared?.();
+  });
+  useEffect(() => onPostShared((post) => share(post)), []);
+
   const deleting = useDeleting();
   const muted = useMutedAuthors();
   const notInterested = useNotInterested();
-  const shown = pages && pages.filter((p) => !isPost(p) || (!deleting(p.post) && !muted.has(p.post.author.id) && !notInterested.has(quietKey(p.post))));
+  const own = new Set(mine.map((p) => p.key));
+  const shown = pages && [...mine, ...pages.filter((p) => !own.has(p.key))].filter((p) => !isPost(p) || (!deleting(p.post) && !muted.has(p.post.author.id) && !notInterested.has(quietKey(p.post))));
 
   // What was looked at, told a few at a time, and whatever is left when Home is.
   const told = useRef(new Set<string>());

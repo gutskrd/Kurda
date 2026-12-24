@@ -5695,7 +5695,6 @@ export const en: Catalog = {
   'memories.newShort': 'New',
   'dayWord.mine': 'My words',
   'dayWord.open': 'Open the window',
-  'dayWord.find': 'Find it',
   'dayWord.found': 'Found',
   'dayWord.foundBy': '{name} found it',
   'dayWord.which': 'Which one is it?',
@@ -5782,4 +5781,8 @@ export const en: Catalog = {
   'roj.a11y.page': '{name}: a photo and words',
   'roj.swapPage': 'Swap the photo and the words',
   'roj.make.page': 'A page of words',
+  'composer.look': 'How it looks',
+  'composer.look.under': 'Words under the photo',
+  'composer.look.picture': 'Photo big, words small',
+  'composer.look.words': 'Words big, photo small',
 };

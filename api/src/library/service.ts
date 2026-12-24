@@ -223,11 +223,13 @@ const stuckOn = (decor: LetterDecor | null | undefined): boolean => paperSticker
 /**
  * A post's decor as one reader is shown it. Stickers on pictures are stored counted along all the post's pictures, so
  * for someone sent only some of them (`shown`, media keys in order) they are counted along those, and one on a picture
- * they are not sent comes off. Its author is sent every picture, and the decor as it is.
+ * they are not sent comes off. Without a picture there are no two sides either. Its author is sent every picture, and
+ * the decor as it is.
  */
 export function decorFor(decor: LetterDecor | null, all: readonly string[], shown: readonly string[]): LetterDecor | null {
   if (!decor) return null;
-  const moved = moveStickers(decor, all, shown);
+  const { sides, ...rest } = moveStickers(decor, all, shown);
+  const moved: LetterDecor = sides && shown.length > 0 ? { ...rest, sides } : rest;
   return isPlainDecor(moved) ? null : moved;
 }
 

@@ -40,7 +40,7 @@ import { HeldNotice, useAccountHeld } from '../reports/HeldNotice';
 import { ParentalNote } from '../parental/ParentalNote';
 import { useParentalOff } from '../parental/supervision';
 import type { ApiError } from '../api/types';
-import { postSaved } from './postSaved';
+import { postSaved, postShared } from './postSaved';
 import {
   FIELD_MAX,
   counterFor,
@@ -66,7 +66,9 @@ import { PictureRefusal } from '../pictures/PictureReview';
 import { PostCamera } from './PostCamera';
 import { CaptionStrip, PrintPager, PrintRow } from './PostPrints';
 import { PictureStickers } from './PictureStickers';
+import { PostLook } from './PostLook';
 import { PaperDesk, type DeskWords, type PaperDeskProps } from '../letters/PaperDesk';
+import { fontOf } from '../writing/faces';
 import { usePaperScroll } from '../letters/usePaperScroll';
 import { useSheetColors } from '../letters/PaperSheet';
 import { useReducedMotion } from '../a11y/useReducedMotion';
@@ -319,6 +321,7 @@ export function ComposeScreen({
   // With pictures the post is its prints and a caption; without, a sheet of paper.
   const prints = state.pictures.length > 0;
   const front = Math.min(shown, Math.max(0, state.pictures.length - 1));
+  const words = [state.draft.title.trim(), state.draft.body.trim()].filter(Boolean).join('\n');
   // A drawing goes up only on a post without pictures; its checks are the day's picture checks.
   const drawn = !prints && drawing.strokes.length > 0;
   const postable =
@@ -493,6 +496,7 @@ export function ComposeScreen({
       for (const p of state.pictures) void dropPicture(p.localUri);
     }
     if (mode === 'edit') postSaved(res.data);
+    else postShared(res.data);
     if (flying && alive.current) flight.fly(leave);
     else leave();
   };
@@ -664,6 +668,20 @@ export function ComposeScreen({
                         label={t('composer.bodyLabel')}
                         placeholder={t('composer.captionPlaceholder')}
                         inputRef={bodyRef}
+                        tones={!desk.sides}
+                        look={
+                          <PostLook
+                            sides={desk.sides}
+                            onSides={(sides) => {
+                              desk.setSides(sides);
+                              // A side of words needs some.
+                              if (sides && !words) bodyRef.current?.focus();
+                            }}
+                            picture={state.pictures[front]!}
+                            words={words}
+                            font={fontOf(paper)}
+                          />
+                        }
                       />
                       <PictureCount count={state.pictures.length} max={maxPictures} />
                       {state.pictures.length > 1 ? (

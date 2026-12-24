@@ -5703,7 +5703,6 @@ export const nl: Catalog = {
   'memories.newShort': 'Nieuw',
   'dayWord.mine': 'Mijn woorden',
   'dayWord.open': 'Open het raam',
-  'dayWord.find': 'Zoek het',
   'dayWord.found': 'Gevonden',
   'dayWord.foundBy': '{name} heeft het gevonden',
   'dayWord.which': 'Welke is het?',
@@ -5790,4 +5789,8 @@ export const nl: Catalog = {
   'roj.a11y.page': '{name}: een foto en tekst',
   'roj.swapPage': 'Foto en tekst omwisselen',
   'roj.make.page': 'Een bladzijde tekst',
+  'composer.look': 'Hoe het eruitziet',
+  'composer.look.under': 'Tekst onder de foto',
+  'composer.look.picture': 'Foto groot, tekst klein',
+  'composer.look.words': 'Tekst groot, foto klein',
 };

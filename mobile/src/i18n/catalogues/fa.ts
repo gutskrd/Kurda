@@ -5691,7 +5691,6 @@ export const fa: Catalog = {
   'memories.newShort': 'جدید',
   'dayWord.mine': 'واژه‌های من',
   'dayWord.open': 'پنجره را باز کنید',
-  'dayWord.find': 'پیدایش کنید',
   'dayWord.found': 'پیدا شد',
   'dayWord.foundBy': '{name} پیدایش کرد',
   'dayWord.which': 'کدام است؟',
@@ -5778,4 +5777,8 @@ export const fa: Catalog = {
   'roj.a11y.page': '{name}: عکس و نوشته',
   'roj.swapPage': 'جابه‌جا کردن عکس و نوشته',
   'roj.make.page': 'یک صفحه نوشته',
+  'composer.look': 'شیوهٔ نمایش',
+  'composer.look.under': 'نوشته زیر عکس',
+  'composer.look.picture': 'عکس بزرگ، نوشته کوچک',
+  'composer.look.words': 'نوشته بزرگ، عکس کوچک',
 };

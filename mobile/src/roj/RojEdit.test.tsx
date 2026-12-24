@@ -157,12 +157,19 @@ describe('writing on a day', () => {
   });
 });
 
+/** The day's word is the first thing among the stickers. */
+const takeWord = (): void => {
+  fireEvent.click(screen.getByTestId('roj-tool-sticker'));
+  fireEvent.click(screen.getByTestId('roj-tool-word'));
+};
+
 describe('what lies on a day', () => {
   it('lays the day’s word on at a tap and takes it off at the next', () => {
     open();
-    const word = screen.getByTestId('roj-tool-word');
-    fireEvent.click(word);
+    takeWord();
     expect(only('word')).toHaveLength(1);
+    fireEvent.click(screen.getByTestId('roj-tool-sticker'));
+    const word = screen.getByRole('switch', { name: /^Word of the day: / });
     expect(word.getAttribute('aria-checked')).toBe('true');
     fireEvent.click(word);
     expect(now.things).toEqual([]);
@@ -170,6 +177,7 @@ describe('what lies on a day', () => {
 
   it('says when no more stickers fit, rather than opening the tray', () => {
     const { said } = open();
+    takeWord();
     for (let i = 0; i < ROJ_STICKERS_MAX; i += 1) {
       fireEvent.click(screen.getByTestId('roj-tool-sticker'));
       fireEvent.click(within(screen.getByTestId('roj-sticker-tray')).getAllByRole('button')[0]!);
@@ -181,7 +189,7 @@ describe('what lies on a day', () => {
 
   it('moves with the finger, and the tools stand aside while it is held', async () => {
     open();
-    fireEvent.click(screen.getByTestId('roj-tool-word'));
+    takeWord();
     const [word] = only('word') as [Thing];
     const from = middle(word.key);
     const before = spotOf(word);
@@ -198,7 +206,7 @@ describe('what lies on a day', () => {
 
   it('goes when it is let go over the bin', async () => {
     open();
-    fireEvent.click(screen.getByTestId('roj-tool-word'));
+    takeWord();
     const [{ key }] = only('word') as [Thing];
     await drag(thing(key), middle(key), [STAGE.width / 2, STAGE.height - 40], () => expect(screen.getByText('Let go to remove')).toBeTruthy());
     expect(now.things).toEqual([]);
@@ -330,7 +338,7 @@ describe('what lies on a day', () => {
   // The word card is the lesson on the picture, so the small picture never hides it.
   it('and the small picture of two make way for each other', async () => {
     open({ two: true });
-    fireEvent.click(screen.getByTestId('roj-tool-word'));
+    takeWord();
     const [{ key }] = only('word') as [Thing];
     const small = smallAt('top-left');
     await drag(thing(key), middle(key), [(small.x + SMALL.width / 2) * STAGE.scale, (small.y + SMALL.height / 2) * STAGE.scale]);
@@ -427,7 +435,7 @@ describe('a photo with words as its other side', () => {
 
   it('lands clear of the day’s word', () => {
     open();
-    fireEvent.click(screen.getByTestId('roj-tool-word'));
+    takeWord();
     const [{ key }] = only('word') as [Thing];
     const before = spotOf(now.things[0]!);
     fireEvent.click(tool());

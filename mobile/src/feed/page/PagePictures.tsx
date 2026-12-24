@@ -21,7 +21,7 @@ import { radii, spacing } from '../../theme/tokens';
 const LOST_MOST = 0.14;
 
 /** Where a picture of `ratio` (width by height) stands on a page of this size, and in the room left free on it. */
-export function pictureBox(ratio: number, page: { width: number; height: number }, room: { top: number; bottom: number }): { top: number; width: number; height: number; fills: boolean } {
+function boxFor(ratio: number, page: { width: number; height: number }, room: { top: number; bottom: number }): { top: number; width: number; height: number; fills: boolean } {
   const pageRatio = page.width / page.height;
   const kept = Math.min(ratio / pageRatio, pageRatio / ratio);
   if (kept >= 1 - LOST_MOST) return { top: 0, width: page.width, height: page.height, fills: true };
@@ -32,6 +32,11 @@ export function pictureBox(ratio: number, page: { width: number; height: number 
 }
 
 const ratioOf = (image: SlideImage): number => (image.width && image.height ? image.width / image.height : 3 / 4);
+/** The same for one of a post's pictures. */
+export function pictureBox(image: SlideImage, page: { width: number; height: number }, room: { top: number; bottom: number }): { top: number; width: number; height: number } {
+  const { top, width, height } = boxFor(ratioOf(image), page, room);
+  return { top, width, height };
+}
 
 export function PagePictures({
   images,
@@ -39,6 +44,9 @@ export function PagePictures({
   height,
   room,
   near,
+  rail = true,
+  dots = room.top - DOTS,
+  onShown,
 }: {
   images: readonly SlideImage[];
   width: number;
@@ -46,6 +54,12 @@ export function PagePictures({
   room: { top: number; bottom: number };
   /** The page is the one shown or beside it; further away nothing is loaded. */
   near: boolean;
+  /** Buttons stand at the page's side, so there is shade for them. */
+  rail?: boolean;
+  /** Where the dots of several pictures stand, from the top. */
+  dots?: number;
+  /** Told which of them is shown. */
+  onShown?: (index: number) => void;
 }): React.JSX.Element {
   const { t } = useI18n();
   const dir = useDirection();
@@ -58,13 +72,14 @@ export function PagePictures({
     at.current = now;
     haptic('select');
     setIndex(now);
+    onShown?.(now);
   };
   useEffect(() => {
     if (near) fetchAhead([images[index + 1]?.url]);
   }, [images, index, near]);
 
   const slide = (image: SlideImage, i: number): React.JSX.Element => {
-    const box = pictureBox(ratioOf(image), { width, height }, room);
+    const box = pictureBox(image, { width, height }, room);
     const place = t('composer.picture.label', { n: i + 1, total: images.length });
     const alt = image.alt?.trim();
     return (
@@ -74,9 +89,11 @@ export function PagePictures({
             <Picture uri={image.url} fade style={StyleSheet.absoluteFill} accessible accessibilityRole="image" accessibilityLabel={alt || place} testID={`page-picture-${i}`} />
             <PictureStickerLayer stickers={image.stickers} uri={image.url} aspect={aspectOf(image)} fit="cover" box={{ width: box.width, height: box.height }} />
             {/* Behind the page's buttons, so they read on a bright picture. */}
-            <View pointerEvents="none" {...decorative()} style={[styles.side, { top: height * 0.32 - box.top, height: height * 0.7 }, dir.rtl ? { left: -SHADE } : { right: -SHADE }]}>
-              <SvgXml xml={SIDE} width="100%" height="100%" />
-            </View>
+            {rail ? (
+              <View pointerEvents="none" {...decorative()} style={[styles.side, { top: height * 0.32 - box.top, height: height * 0.7 }, dir.rtl ? { left: -SHADE } : { right: -SHADE }]}>
+                <SvgXml xml={SIDE} width="100%" height="100%" />
+              </View>
+            ) : null}
           </View>
         ) : null}
       </View>
@@ -103,7 +120,7 @@ export function PagePictures({
         scrollEventThrottle={32}
         testID="page-pictures"
       />
-      <View style={[styles.dots, { top: room.top - DOTS, flexDirection: mirror ? 'row-reverse' : 'row' }]} pointerEvents="none" {...decorative()}>
+      <View style={[styles.dots, { top: dots, flexDirection: mirror ? 'row-reverse' : 'row' }]} pointerEvents="none" {...decorative()}>
         {slideDots(images.length, index).map((d) => (
           <View key={d.index} style={[styles.dot, d.on && styles.on, d.size === 'near' ? styles.closer : d.size === 'far' ? styles.further : null]} />
         ))}

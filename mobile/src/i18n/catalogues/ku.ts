@@ -5702,7 +5702,6 @@ export const ku: Catalog = {
   'memories.newShort': 'Nû',
   'dayWord.mine': 'Peyvên min',
   'dayWord.open': 'Pencereyê veke',
-  'dayWord.find': 'Wê bibîne',
   'dayWord.found': 'Hat dîtin',
   'dayWord.foundBy': '{name} ew dît',
   'dayWord.which': 'Kîjan e?',
@@ -5789,4 +5788,8 @@ export const ku: Catalog = {
   'roj.a11y.page': '{name}: wêne û nivîs',
   'roj.swapPage': 'Cihê wêne û nivîsê biguherîne',
   'roj.make.page': 'Rûpelek nivîs',
+  'composer.look': 'Xuyabûn',
+  'composer.look.under': 'Nivîs li bin wêneyê',
+  'composer.look.picture': 'Wêne mezin, nivîs biçûk',
+  'composer.look.words': 'Nivîs mezin, wêne biçûk',
 };

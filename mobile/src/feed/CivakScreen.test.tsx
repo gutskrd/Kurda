@@ -12,7 +12,9 @@ vi.mock('@react-native-community/netinfo', () => import('../reports/testing/neti
 vi.mock('../auth/AuthContext', () => import('../reports/testing/auth'));
 vi.mock('@react-navigation/native', () => import('../play/testing/navigation'));
 import { act, cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react';
+import type { ComposerPost } from '../composer/api';
 import { hideDeleting, postDeleted, unhideDeleting } from '../composer/postDeleted';
+import { postShared } from '../composer/postSaved';
 import { TODAY_PATH, todayView } from '../daily/testing/today';
 import { navigation, refocus } from '../play/testing/navigation';
 import { patchReactNativeWeb } from '../reports/testing/rnWebPatches';
@@ -48,6 +50,22 @@ async function narrowTo(radio: string | RegExp): Promise<void> {
 const showPosts = () => fireEvent.click(within(screen.getByTestId('feed-filter-sheet')).getByRole('button', { name: 'Show posts' }));
 
 describe('Home', () => {
+  it('stands on what the reader just shared, in front of the others, until the posts are read again', async () => {
+    openHome([post('a'), post('b')]);
+    expect(await screen.findByText('Words a')).toBeTruthy();
+    const list = screen.getByTestId('civak-list') as HTMLElement & { scrollTo: (to: { y: number }) => void };
+    const scroll = vi.spyOn(list, 'scrollTo').mockImplementation(() => undefined);
+    const mine: ComposerPost = { id: 'mine', authorId: 'me', type: 'gotin', title: null, body: 'Silav ji min', status: 'published', media: [], meme: false, sourceCredit: null, updatedAt: '2026-12-24T10:00:00Z' };
+    act(() => postShared(mine));
+    expect(scroll).toHaveBeenLastCalledWith(expect.objectContaining({ y: 800 }));
+    turnTo(1);
+    const pages = screen.getAllByTestId('post-page').map((page) => page.textContent);
+    expect(pages[0]).toContain('Silav ji min');
+    expect(pages[1]).toContain('Words a');
+    act(() => postDeleted({ targetType: 'library', id: 'mine' }));
+    expect(screen.queryByText('Silav ji min')).toBeNull();
+  });
+
   it('opens on today, with the posts one tap or one swipe further', async () => {
     openHome([post('a')], { [TODAY_PATH]: ok(todayView()), 'GET /me/quests': ok({ date: '2026-11-18', monthDone: 0, waiting: [], quests: [] }) });
     const today = screen.getByTestId('today-page');

@@ -4,6 +4,8 @@ import {
   HOME_PAGES,
   PAUSE_AFTER,
   PAUSE_AFTER_YOUNG,
+  WORDS_READ_CHARS,
+  pageWords,
   type FeedPeriod,
   type FeedSort,
   type GameDialect,
@@ -20,7 +22,7 @@ import { WINDOW_DAYS } from './forYou.js';
 import { HOME_DAYS } from './homeOrder.js';
 import { decodeHomeCursor, encodeHomeCursor, type HomeCursor, type Run } from './homeCursor.js';
 import { learnPage, learnShelf } from './homeLearn.js';
-import { LEARN_EVERY, LEARN_WHEN_EMPTY, START, WORDS_READ_CHARS, pageWords, slots } from './homePages.js';
+import { LEARN_EVERY, LEARN_WHEN_EMPTY, START, slots } from './homePages.js';
 import { HomePlanner, type HomeAsked } from './homePlan.js';
 import { seenTodaySql } from './homeSeen.js';
 import { FeedService, resolveKind, type FeedItem, type FeedKind, type FeedSection } from './service.js';

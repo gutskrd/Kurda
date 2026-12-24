@@ -5691,7 +5691,6 @@ export const ar: Catalog = {
   'memories.newShort': 'جديدة',
   'dayWord.mine': 'كلماتي',
   'dayWord.open': 'افتح النافذة',
-  'dayWord.find': 'ابحث عنه',
   'dayWord.found': 'وجدته',
   'dayWord.foundBy': 'وجده {name}',
   'dayWord.which': 'أيّها هو؟',
@@ -5778,4 +5777,8 @@ export const ar: Catalog = {
   'roj.a11y.page': '{name}: صورة وكلمات',
   'roj.swapPage': 'بدّل بين الصورة والكلمات',
   'roj.make.page': 'صفحة كلمات',
+  'composer.look': 'طريقة العرض',
+  'composer.look.under': 'النص تحت الصورة',
+  'composer.look.picture': 'الصورة كبيرة والنص صغير',
+  'composer.look.words': 'النص كبير والصورة صغيرة',
 };

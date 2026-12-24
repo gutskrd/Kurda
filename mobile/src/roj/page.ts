@@ -1,5 +1,6 @@
-import { ROJ_H, ROJ_W, TEXT_LEADING, fitWords, isRtlText, linesOf, type RojCorner, type RojGround, type WritingFont } from '@kurda/shared';
+import { ROJ_H, ROJ_W, TEXT_LEADING, fitWords, isRtlText, linesOf, type RojGround, type WritingFont } from '@kurda/shared';
 import { ARABIC } from '../theme/Text';
+import { wideOf } from '../writing/setting';
 import { SMALL, smallAt } from './stage';
 
 /**
@@ -24,9 +25,6 @@ const PHOTO_ROOM = Math.min(BOTTOM - UNDER, OVER - TOP);
 const MIDDLE = 850;
 /** From this many letters on, words are read as lines from one side rather than looked at as one shape. */
 const READ_FROM = 90;
-
-/** How wide a face's letters are beside the ones `fitWords` counts with, in Latin and in Arabic script. */
-const WIDE: Readonly<Record<WritingFont, readonly [latin: number, arabic: number]>> = { clean: [1, 1.13], typewriter: [1.02, 0.88], hand: [0.9, 0.84], book: [0.98, 0.84] };
 
 /** Line height beside the letters' size: open for many small words, tighter the larger they are. */
 const leadingOf = (size: number): number => TEXT_LEADING - 0.18 * Math.max(0, Math.min(1, (size - 54) / (MOST - 54)));
@@ -60,7 +58,7 @@ export function setIn(text: string, font: WritingFont, { width, height, most, le
   // The app's own face draws Arabic script larger than its size says, and every face of it needs more room between its lines.
   const tall = rtl ? ARABIC.size : 1;
   const open = (TEXT_LEADING / Math.max(leading(least), leading(most))) / tall;
-  const { size, textLines, cut } = fitWords({ text, width: width / WIDE[font][rtl ? 1 : 0], height: height * open, most, least });
+  const { size, textLines, cut } = fitWords({ text, width: width / wideOf(font, text), height: height * open, most, least });
   return { size, leading: size * leading(size) * tall, lines: textLines, cut };
 }
 
@@ -135,9 +133,6 @@ export function setWriting(page: { text: string; ground: RojGround; font: Writin
   return { ...set, width: width * scale, size: set.size * scale, leading: set.leading * scale };
 }
 
-/** Whether the photo stands at the top, with the words under it. */
-export const isUnder = (corner: RojCorner | null): boolean => corner === null || corner.startsWith('top');
-
 /**
  * The small page is set anew rather than shrunk: its first words large enough to read, on the part of the painting that
  * looks well this small, its foot. `zoom` is how large the painting is drawn beside the frame's, and `foot` and `middle`
@@ -160,7 +155,7 @@ const SMALL_LEAST = [40, 34, 29, 25] as const;
 /** The small page's words and how they are set. Where there are more than it holds, they run on past their line breaks, so the first of them fill it. */
 export function setSmall(text: string, font: WritingFont): Setting & { text: string } {
   const width = SMALL.width - 2 * SMALL.edge - 2 * SMALL_ROOM.side;
-  const wide = width / WIDE[font][isRtlText(text) ? 1 : 0];
+  const wide = width / wideOf(font, text);
   const least = SMALL_LEAST.find((size) => Number.isFinite(linesOf(text, size, wide))) ?? SMALL_LEAST[SMALL_LEAST.length - 1]!;
   const set = (words: string): Setting & { text: string } => ({ text: words, ...setIn(words, font, { width, height: SMALL_ROOM.height, most: SMALL_MOST, least }, () => SMALL_LEADING) });
   const kept = set(text);

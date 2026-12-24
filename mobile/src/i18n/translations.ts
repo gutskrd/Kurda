@@ -5719,7 +5719,6 @@ export type TranslationKey =
   | 'memories.newShort'
   | 'dayWord.mine'
   | 'dayWord.open'
-  | 'dayWord.find'
   | 'dayWord.found'
   | 'dayWord.foundBy'
   | 'dayWord.which'
@@ -5805,7 +5804,11 @@ export type TranslationKey =
   | 'page.friends.empty'
   | 'roj.a11y.page'
   | 'roj.swapPage'
-  | 'roj.make.page';
+  | 'roj.make.page'
+  | 'composer.look'
+  | 'composer.look.under'
+  | 'composer.look.picture'
+  | 'composer.look.words';
 
 /** One language's strings, every key required, so a missing one is a type error in that language's file. */
 export type Catalog = Record<TranslationKey, string>;

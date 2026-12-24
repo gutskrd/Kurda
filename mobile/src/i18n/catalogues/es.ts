@@ -5702,7 +5702,6 @@ export const es: Catalog = {
   'memories.newShort': 'Nuevo',
   'dayWord.mine': 'Mis palabras',
   'dayWord.open': 'Abre la ventana',
-  'dayWord.find': 'Encuéntralo',
   'dayWord.found': 'Encontrado',
   'dayWord.foundBy': '{name} lo encontró',
   'dayWord.which': '¿Cuál es?',
@@ -5789,4 +5788,8 @@ export const es: Catalog = {
   'roj.a11y.page': '{name}: una foto y palabras',
   'roj.swapPage': 'Cambiar de sitio la foto y las palabras',
   'roj.make.page': 'Una página de palabras',
+  'composer.look': 'Cómo se ve',
+  'composer.look.under': 'Texto debajo de la foto',
+  'composer.look.picture': 'Foto grande, texto pequeño',
+  'composer.look.words': 'Texto grande, foto pequeña',
 };

@@ -3,7 +3,7 @@ import { StyleSheet } from 'react-native';
 import { Gesture, type PanGesture } from 'react-native-gesture-handler';
 import { cancelAnimation, useAnimatedStyle, useSharedValue, type SharedValue, type WithSpringConfig } from 'react-native-reanimated';
 import { scheduleOnRN, scheduleOnUI } from 'react-native-worklets';
-import { ROJ_H, ROJ_W, type RojCorner } from '@kurda/shared';
+import type { RojCorner } from '@kurda/shared';
 import { haptic } from '../feedback/haptics';
 import { useI18n } from '../i18n/I18nContext';
 import type { TranslationKey } from '../i18n/translations';
@@ -11,15 +11,13 @@ import { Pressable } from '../theme/Pressable';
 import { letGo, settle } from '../theme/settle';
 import { useSteady } from '../theme/useSteady';
 import { useTakesTouch } from '../theme/useTakesTouch';
-import { SMALL, cornerAt, cornerBeside, smallAt, type Beside } from './stage';
+import { cornerBeside, cornerNear, type Beside, type SidesFrame } from './frame';
 
 /**
- * The small one of two sides, the same in the camera, in the editor and in someone's day: its frame, the corner it
- * stands in, the finger that drags or flicks it to another, and how it grows over the whole frame from there.
+ * The small one of two sides, the same in the camera, in the editor, in someone's day and on a post: the corner it stands
+ * in, and the finger that drags or flicks it to another.
  */
 
-/** Grown by this, the small picture's frame covers the whole Roj, with its white edge just outside it. */
-export const COVER = ROJ_H / (SMALL.height - 2 * SMALL.edge);
 /** How the small one grows over the frame: quick to start, and it stops where it covers. */
 export const GROW: WithSpringConfig = { stiffness: 260, damping: 32, mass: 1, overshootClamping: true };
 /** A finger that moved less than this meant to tap. */
@@ -35,35 +33,10 @@ const MOVE_LABEL: Readonly<Record<Beside, TranslationKey>> = {
 };
 const WAYS = Object.keys(MOVE_LABEL) as Beside[];
 
-/** The small picture's frame at `grown` times its size. */
-export const smallFrame = (scale: number, grown = 1): { width: number; height: number; borderRadius: number; borderWidth: number } => ({
-  width: SMALL.width * scale * grown,
-  height: SMALL.height * scale * grown,
-  borderRadius: SMALL.radius * scale * grown,
-  borderWidth: Math.max(1, SMALL.edge * scale) * grown,
-});
-
-/** The same frame grown over the whole Roj, where it stands for as long as it is the large one. */
-export function coverFrame(scale: number): ReturnType<typeof smallFrame> & { left: number; top: number } {
-  const cover = smallFrame(scale, COVER);
-  return { ...cover, left: (ROJ_W * scale - cover.width) / 2, top: (ROJ_H * scale - cover.height) / 2 };
-}
-
-/** Where the small picture's own top left stands now, in points. */
+/** Where the small side's own top left stands now, in points. */
 export interface CornerSpot {
   x: SharedValue<number>;
   y: SharedValue<number>;
-}
-
-/** Takes a frame laid out by `coverFrame` back to the small one's place, for as long as it has not `grown`. */
-export function awayFrom(x: number, y: number, grown: number, scale: number): [{ translateX: number }, { translateY: number }, { scale: number }] {
-  'worklet';
-  const left = 1 - grown;
-  return [
-    { translateX: left * (x + ((SMALL.width - ROJ_W) * scale) / 2) },
-    { translateY: left * (y + ((SMALL.height - ROJ_H) * scale) / 2) },
-    { scale: 1 / COVER + (1 - 1 / COVER) * grown },
-  ];
 }
 
 export interface CornerMoves {
@@ -71,8 +44,8 @@ export interface CornerMoves {
   act: (name: string) => void;
 }
 
-/** The whole small picture as a button; a screen reader moves it with its actions. */
-export function CornerButton({ label, onPress, moves, radius }: { label?: string; onPress: () => void; moves: CornerMoves; radius: number }): React.JSX.Element {
+/** The whole small side as a button; a screen reader moves it with its actions. */
+export function CornerButton({ label, onPress, moves, radius, testID = 'side-swap' }: { label?: string; onPress: () => void; moves: CornerMoves; radius: number; testID?: string }): React.JSX.Element {
   return (
     <Pressable
       onPress={onPress}
@@ -80,25 +53,25 @@ export function CornerButton({ label, onPress, moves, radius }: { label?: string
       accessibilityLabel={label}
       accessibilityActions={moves.actions}
       onAccessibilityAction={(e) => moves.act(e.nativeEvent.actionName)}
-      testID="roj-swap"
+      testID={testID}
       style={({ pressed }) => [StyleSheet.absoluteFill, { borderRadius: radius }, pressed && styles.held]}
     />
   );
 }
 
 /**
- * Where the small picture stands: in its corner, under the finger that drags it, or springing to the corner it was let go
+ * Where the small side stands: in its corner, under the finger that drags it, or springing to the corner it was let go
  * near. `place` is the style of the view that `finger` is on.
  */
 export function useCorner({
-  corner,
-  scale,
+  corner: now,
+  frame,
   shut,
   onCorner,
   onHold,
 }: {
-  corner?: RojCorner;
-  scale: number;
+  corner: RojCorner;
+  frame: SidesFrame;
   /** Corners it may not stand in, since something to be tapped is there. */
   shut?: readonly RojCorner[];
   onCorner?: (corner: RojCorner) => void;
@@ -113,10 +86,9 @@ export function useCorner({
   moves: CornerMoves;
 } {
   const { t } = useI18n();
-  const now: RojCorner = corner ?? 'top-left';
-  const home = smallAt(now);
-  const x = useSharedValue(home.x * scale);
-  const y = useSharedValue(home.y * scale);
+  const home = frame.spots[now];
+  const x = useSharedValue(home.x);
+  const y = useSharedValue(home.y);
   /** The corner it stands in or is on its way to, known here before the app has heard of it. */
   const stands = useSharedValue(now);
   const from = useSharedValue({ x: 0, y: 0 });
@@ -130,15 +102,15 @@ export function useCorner({
       first.current = false;
       return;
     }
+    const to = frame.spots[now];
     scheduleOnUI(() => {
       'worklet';
       stands.set(now);
       if (held.get()) return;
-      const to = smallAt(now);
-      x.set(settle(to.x * scale));
-      y.set(settle(to.y * scale));
+      x.set(settle(to.x));
+      y.set(settle(to.y));
     });
-  }, [now, scale, stands, held, x, y]);
+  }, [now, frame, stands, held, x, y]);
 
   const dropped = useSteady((to: RojCorner) => {
     haptic('select');
@@ -174,16 +146,16 @@ export function useCorner({
         .onEnd((e) => {
           held.set(false);
           const speed = { x: letGo(e.velocityX, movedAt.get()), y: letGo(e.velocityY, movedAt.get()) };
-          const middle = { x: SMALL.width / 2 + (x.get() + speed.x * FLICK_AHEAD) / scale, y: SMALL.height / 2 + (y.get() + speed.y * FLICK_AHEAD) / scale };
-          const to = cornerAt(middle, closed);
-          const rest = smallAt(to);
-          x.set(settle(rest.x * scale, speed.x));
-          y.set(settle(rest.y * scale, speed.y));
+          const middle = { x: x.get() + frame.small.width / 2 + speed.x * FLICK_AHEAD, y: y.get() + frame.small.height / 2 + speed.y * FLICK_AHEAD };
+          const to = cornerNear(middle, frame, closed);
+          const rest = frame.spots[to];
+          x.set(settle(rest.x, speed.x));
+          y.set(settle(rest.y, speed.y));
           if (to === stands.get()) return;
           stands.set(to);
           scheduleOnRN(dropped, to);
         }),
-    [movable, told, closed, scale, x, y, stands, from, held, movedAt, dropped, hold],
+    [movable, told, closed, frame, x, y, stands, from, held, movedAt, dropped, hold],
   );
   const taken = useTakesTouch('any', TAP_REACH);
   const place = useAnimatedStyle(() => ({ transform: [{ translateX: x.get() }, { translateY: y.get() }] }));

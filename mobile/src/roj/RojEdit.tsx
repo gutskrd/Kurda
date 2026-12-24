@@ -1,7 +1,8 @@
 import { useEffect, useEffectEvent, useMemo, useRef, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { SvgXml } from 'react-native-svg';
-import { dayWord, dayWordKurdish, wordPictureSvg, type RojCard, type RojCorner, type RojGround, type RojPage, type RojText, type StickerKind } from '@kurda/shared';
+import { dayWord, dayWordKurdish, wordPictureSvg, type DayWordId, type RojCard, type RojCorner, type RojGround, type RojPage, type RojText, type StickerKind } from '@kurda/shared';
+import { decorative } from '../a11y/a11y';
 import type { PickedPicture } from '../composer/picked';
 import { haptic } from '../feedback/haptics';
 import { localDay } from '../garden/visits';
@@ -11,10 +12,13 @@ import { useCourseDialect } from '../learn/courseDialect';
 import { StickerTray } from '../letters/StickerBoard';
 import { useDirection } from '../reports/direction';
 import { BottomSheet, SheetScrollView } from '../theme/BottomSheet';
+import { Icon } from '../theme/Icon';
 import { MediaGlassButton } from '../theme/MediaGlass';
-import { pressedDim } from '../theme/motion';
-import { Pressable, ReachGroup } from '../theme/Pressable';
-import { radii, spacing } from '../theme/tokens';
+import { PressableScale } from '../theme/MotionParts';
+import { ReachGroup } from '../theme/Pressable';
+import { Text } from '../theme/Text';
+import { useTheme } from '../theme/ThemeProvider';
+import { radii, spacing, typography } from '../theme/tokens';
 import { clearOf, freeCorner, groundFor, onGround, raised, rewritten, roomFor, withSticker, withText, withWord, type NewText, type Thing } from './make';
 import { RojBoard } from './RojBoard';
 import { RojCardArt } from './RojCard';
@@ -25,8 +29,8 @@ import { RojWrite } from './RojWrite';
 import type { Stage } from './stage';
 
 /**
- * A day being dressed: the picture as friends will see it, with words, stickers and the day's word laid on by the tools
- * at its top. A photo has one tool more, which gives it a page of words as its other side; while that page is the large
+ * A day being dressed: the picture as friends will see it, with words and stickers laid on by the tools at its top, the
+ * day's word first among the stickers. A photo has one tool more, which gives it a page of words as its other side; while that page is the large
  * side, a tap on it opens it again and the tools for the photo are away with the photo. Words alone stand on a painted
  * ground, chosen from the row at the foot; a card is painted already.
  */
@@ -94,7 +98,6 @@ export function RojEdit({
 }): React.JSX.Element {
   const { t, locale } = useI18n();
   const dir = useDirection();
-  const dialect = useCourseDialect();
   const blank: NewText = { text: '', font: 'clean', ink: ground ? inkFor(ground) : card ? 'black' : 'white', plate: false };
   const [writing, setWriting] = useState<{ key: number | null; start: NewText } | null>(() => (writeFirst ? { key: null, start: blank } : null));
   const [paging, setPaging] = useState<RojPage | null>(null);
@@ -106,7 +109,6 @@ export function RojEdit({
   latest.current = things;
 
   const word = dayWord(localDay());
-  const wordXml = useMemo(() => wordPictureSvg({ id: word }), [word]);
   const hasWord = things.some((thing) => thing.kind === 'word');
 
   const photo = swapped && face ? face : picture;
@@ -132,6 +134,7 @@ export function RojEdit({
   };
   const takeWord = (): void => {
     haptic('select');
+    setPicking(false);
     onThings((all) => (hasWord ? all.filter((thing) => thing.kind !== 'word') : withWord(all, word, small)));
   };
   const paged = (next: RojPage | null): void => {
@@ -211,17 +214,7 @@ export function RojEdit({
                 {pageLarge ? null : (
                   <>
                     <MediaGlassButton icon="text-t" label={t('roj.make.write')} onPress={write} size={size} testID="roj-tool-text" />
-                    <MediaGlassButton icon="sticker" label={t('letters.paper.stickers')} onPress={() => (roomFor(things, 'sticker') ? setPicking(true) : onSaid(t('roj.make.full')))} size={size} testID="roj-tool-sticker" />
-                    <Pressable
-                      onPress={takeWord}
-                      accessibilityRole="switch"
-                      accessibilityState={{ checked: hasWord }}
-                      accessibilityLabel={`${t('dictionary.wordOfDay')}: ${dayWordKurdish(word, dialect)}`}
-                      testID="roj-tool-word"
-                      style={({ pressed }) => [styles.word, { width: size, height: size }, hasWord && styles.wordOn, pressed && { opacity: pressedDim }]}
-                    >
-                      <SvgXml xml={wordXml} width={size * 0.7} height={size * 0.7} />
-                    </Pressable>
+                    <MediaGlassButton icon="sticker" label={t('letters.paper.stickers')} onPress={() => (roomFor(things, 'sticker') || !hasWord ? setPicking(true) : onSaid(t('roj.make.full')))} size={size} testID="roj-tool-sticker" />
                   </>
                 )}
                 {photo ? (
@@ -248,6 +241,7 @@ export function RojEdit({
       {paging ? <RojPageWrite start={paging} scale={stage.scale} arabic={isRTL(locale)} onDone={paged} /> : null}
       <BottomSheet visible={picking} onClose={() => setPicking(false)} title={t('letters.paper.stickers')} icon="sticker" testID="roj-stickers">
         <SheetScrollView>
+          <DayWordRow word={word} on={hasWord} onPress={takeWord} />
           <StickerTray onPick={stick} full={!roomFor(things, 'sticker')} fullSaid={t('roj.make.full')} brief testID="roj-sticker-tray" />
         </SheetScrollView>
       </BottomSheet>
@@ -255,10 +249,49 @@ export function RojEdit({
   );
 }
 
+/** The day's word first among the stickers: its painted card with its name, on the picture at a tap and off at the next. */
+function DayWordRow({ word, on, onPress }: { word: DayWordId; on: boolean; onPress: () => void }): React.JSX.Element {
+  const { t } = useI18n();
+  const { colors } = useTheme();
+  const dir = useDirection();
+  const name = dayWordKurdish(word, useCourseDialect());
+  const xml = useMemo(() => wordPictureSvg({ id: word }), [word]);
+  return (
+    <PressableScale
+      onPress={onPress}
+      accessibilityRole="switch"
+      accessibilityState={{ checked: on }}
+      accessibilityLabel={`${t('dictionary.wordOfDay')}: ${name}`}
+      testID="roj-tool-word"
+      style={[styles.word, { flexDirection: dir.row, backgroundColor: colors.controlTrack }]}
+    >
+      <View style={styles.card} {...decorative()}>
+        <SvgXml xml={xml} width={WORD_ART} height={WORD_ART} />
+      </View>
+      <View style={styles.names}>
+        <Text style={[styles.name, dir.text, { color: colors.textPrimary }]} numberOfLines={1}>
+          {name}
+        </Text>
+        <Text style={[styles.what, dir.text, { color: colors.textSecondary }]} numberOfLines={1}>
+          {t('dictionary.wordOfDay')}
+        </Text>
+      </View>
+      <Icon name={on ? 'check' : 'plus'} size={24} color={on ? colors.accentText : colors.textPrimary} />
+    </PressableScale>
+  );
+}
+
+const WORD_CARD = 60;
+const WORD_ART = 48;
+
 const styles = StyleSheet.create({
   stage: { position: 'absolute', overflow: 'hidden', borderRadius: radii.xl },
   bar: { position: 'absolute', top: spacing.ms, justifyContent: 'space-between' },
-  word: { borderRadius: radii.pill, backgroundColor: '#FDFEFE', alignItems: 'center', justifyContent: 'center', borderWidth: 3, borderColor: 'transparent' },
-  wordOn: { borderColor: '#32D46B' },
+  word: { alignItems: 'center', gap: spacing.ms, padding: spacing.sm, paddingHorizontal: spacing.ms, borderRadius: radii.lg, marginBottom: spacing.md },
+  // White in both schemes, as the card is on the picture.
+  card: { width: WORD_CARD, height: WORD_CARD, borderRadius: radii.md, backgroundColor: '#FDFEFE', alignItems: 'center', justifyContent: 'center' },
+  names: { flex: 1, minWidth: 0 },
+  name: { fontSize: typography.sizes.text, fontWeight: typography.weights.bold },
+  what: { fontSize: typography.sizes.text },
   grounds: { position: 'absolute', left: spacing.ms, right: spacing.ms, bottom: spacing.ms },
 });

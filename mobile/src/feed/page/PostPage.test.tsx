@@ -112,6 +112,44 @@ describe('a post as a page', () => {
   });
 });
 
+describe('a post with two sides', () => {
+  const sided = (front: 'picture' | 'words', over: Partial<PagePost> = {}): PagePost =>
+    page({ imageUrl: picture.url, images: [picture], decor: { paper: DEFAULT_PAPER, strokes: [], notes: [], sides: { front, ground: 'river' } }, ...over });
+  const opened = (item: PagePost, turned = false) => {
+    const onTurned = vi.fn();
+    testAuth.client = fakeClient({});
+    renderWithProviders(<PostPage item={item} width={390} height={800} room={{ top: 100, bottom: 90 }} turned={turned} onTurned={onTurned} onChanged={vi.fn()} onComments={vi.fn()} />);
+    return onTurned;
+  };
+
+  it('trades them for whoever taps the small one, and tells Home which stands large', async () => {
+    const onTurned = opened(sided('picture'));
+    // Its words are on the other side, so they are not said again under the picture.
+    expect(screen.queryByTestId('page-caption')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Swap the photo and the words' }));
+    await waitFor(() => expect(onTurned).toHaveBeenLastCalledWith('library:p1', true));
+    cleanup();
+    // Come back to, it stands as it was left, and turns back.
+    const back = opened(sided('picture'), true);
+    fireEvent.click(screen.getByTestId('post-swap'));
+    await waitFor(() => expect(back).toHaveBeenLastCalledWith('library:p1', false));
+  });
+
+  it('still likes with two taps, and offers the rest of words too long for their side', async () => {
+    opened(sided('words', { words: { text: 'Li gundekî biçûk zarokek hebû û wî ji çîrokan hez dikir. '.repeat(14), goesOn: false } }));
+    expect(screen.getByTestId('page-more')).toBeTruthy();
+    expect(screen.getByTestId('page-body')).toBeTruthy();
+  });
+
+  it('is an ordinary post again without its picture or its words', () => {
+    opened(sided('words', { images: [], imageUrl: null }));
+    expect(screen.queryByTestId('post-swap')).toBeNull();
+    cleanup();
+    opened(sided('words', { excerpt: null, words: { text: null, goesOn: false } }));
+    expect(screen.queryByTestId('post-swap')).toBeNull();
+  });
+});
+
 describe('a post’s comments over its page', () => {
   const THREAD = 'GET /library/posts/p1/comments?sort=newest';
   const now = '2026-10-19T10:00:00Z';

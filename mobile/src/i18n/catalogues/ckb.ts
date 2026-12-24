@@ -5709,7 +5709,6 @@ export const ckb: Catalog = {
   'memories.newShort': 'نوێ',
   'dayWord.mine': 'وشەکانم',
   'dayWord.open': 'پەنجەرەکە بکەرەوە',
-  'dayWord.find': 'بیدۆزەرەوە',
   'dayWord.found': 'دۆزرایەوە',
   'dayWord.foundBy': '{name} دۆزییەوە',
   'dayWord.which': 'کامەیانە؟',
@@ -5796,4 +5795,8 @@ export const ckb: Catalog = {
   'roj.a11y.page': '{name}: وێنە و نووسین',
   'roj.swapPage': 'جێگەی وێنەکە و نووسینەکە بگۆڕە',
   'roj.make.page': 'لاپەڕەیەک نووسین',
+  'composer.look': 'شێواز',
+  'composer.look.under': 'نووسین لەژێر وێنەکە',
+  'composer.look.picture': 'وێنە گەورە، نووسین بچووک',
+  'composer.look.words': 'نووسین گەورە، وێنە بچووک',
 };

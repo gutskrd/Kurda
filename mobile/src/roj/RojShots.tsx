@@ -1,24 +1,20 @@
-import { useEffect, useEffectEvent, useRef } from 'react';
+import { useEffect, useMemo, useRef } from 'react';
 import { Image, StyleSheet, View, type ImageStyle, type StyleProp } from 'react-native';
-import { GestureDetector } from 'react-native-gesture-handler';
-import Moving, { Extrapolation, interpolate, useAnimatedStyle, useSharedValue, withDelay, withSpring, type SharedValue } from 'react-native-reanimated';
-import { ROJ_GROUND_COLOUR, ROJ_H, ROJ_W, type RojCorner, type RojItem, type RojPage } from '@kurda/shared';
+import Moving, { useAnimatedStyle, useSharedValue, withDelay } from 'react-native-reanimated';
+import { ROJ_GROUND_COLOUR, type RojCorner, type RojItem, type RojPage } from '@kurda/shared';
 import { decorative } from '../a11y/a11y';
+import { LAND_AFTER_MS, StillSides, TwoSides } from '../sides/TwoSides';
+import { insideCover, type SidesFrame } from '../sides/frame';
 import { Pressable } from '../theme/Pressable';
-import { glide, settle } from '../theme/settle';
-import { CornerButton, GROW, awayFrom, coverFrame, smallFrame, useCorner, type CornerSpot } from './corner';
+import { glide } from '../theme/settle';
 import { PageLarge, PageSmall } from './RojPage';
-import { smallAt } from './stage';
+import { rojSides } from './stage';
 
 /**
  * The sides of a Roj: a photo alone, or two, the view and the face of a Rûbirû or a photo and its page of words. One fills
- * the frame and the other stands small in a corner. A tap on the small one makes it grow over the whole frame while the
- * other lands in its corner, so it is seen where each one went. The small one can be dragged to any corner, off whatever
- * it covers.
+ * the frame and the other stands small in a corner, traded with a tap and dragged where it is wanted (sides/TwoSides.tsx).
  */
 
-/** The one that was large lands in the corner this long after the other started to grow. */
-const LAND_AFTER_MS = 110;
 /** How long what lies over a photo takes to go with it, and to come back once the photo has grown under it. */
 const FADE_MS = 130;
 
@@ -34,7 +30,7 @@ export function sidesOf({ picture, face, layers: { page } }: Pick<RojItem, 'pict
 const isPage = (side: Side | undefined): side is { page: RojPage } => side !== undefined && 'page' in side;
 
 /** The colour behind a side, which shows as a hairline along its frame: a page's own. */
-const behind = (side: Side): { backgroundColor: string } | null => (isPage(side) ? { backgroundColor: ROJ_GROUND_COLOUR[side.page.ground] } : null);
+const behind = (side: Side): string | undefined => (isPage(side) ? ROJ_GROUND_COLOUR[side.page.ground] : undefined);
 
 interface Shots {
   /** One or two; without any there is nothing to show. */
@@ -66,21 +62,22 @@ interface Hands {
 }
 
 export function RojShots({ onSwap, ...shots }: Shots & Partial<Hands>): React.JSX.Element | null {
-  const { sides, corner, scale, swapped = false, onLoad, onError } = shots;
+  const { sides, corner = 'top-left', scale, swapped = false, onLoad, onError } = shots;
+  const frame = useMemo(() => rojSides(scale), [scale]);
   const [one, two] = sides;
   if (!one) return null;
   if (!two) return <Alone side={one} scale={scale} photo={null} onLoad={onLoad} onError={onError} />;
   // Another kind of second side is another pair.
-  if (onSwap) return <Trading key={isPage(two) ? 'page' : 'face'} {...shots} one={one} two={two} swapped={swapped} onSwap={onSwap} />;
+  if (onSwap) return <Trading key={isPage(two) ? 'page' : 'face'} {...shots} frame={frame} one={one} two={two} corner={corner} swapped={swapped} onSwap={onSwap} />;
   const [large, small] = swapped ? [two, one] : [one, two];
-  const { x, y } = smallAt(corner);
   return (
-    <>
-      <Alone side={large} scale={scale} photo={corner ?? 'top-left'} onLoad={onLoad} onError={onError} />
-      <View style={[styles.frame, smallFrame(scale), behind(small), { left: x * scale, top: y * scale }]}>
-        <Small side={small} scale={scale} />
-      </View>
-    </>
+    <StillSides
+      frame={frame}
+      corner={corner}
+      colour={behind(small)}
+      large={<Alone side={large} scale={scale} photo={corner} onLoad={onLoad} onError={onError} />}
+      small={<Small side={small} scale={scale} />}
+    />
   );
 }
 
@@ -95,10 +92,9 @@ function Small({ side, scale }: { side: Side; scale: number }): React.JSX.Elemen
 }
 
 /** A side as it is drawn grown: the frame it grows in is wider than the Roj, so there is more of it on both sides. */
-function Large({ side, scale, corner, onLoad, onError }: { side: Side; scale: number; corner: RojCorner; onLoad?: () => void; onError?: () => void }): React.JSX.Element {
+function Large({ side, scale, frame, corner, onLoad, onError }: { side: Side; scale: number; frame: SidesFrame; corner: RojCorner; onLoad?: () => void; onError?: () => void }): React.JSX.Element {
   if (!isPage(side) && !side.anyShape) return <Shot uri={side.picture} style={StyleSheet.absoluteFill} onLoad={onLoad} onError={onError} />;
-  const frame = coverFrame(scale);
-  const inside = { position: 'absolute', left: -frame.left - frame.borderWidth, top: 0, width: ROJ_W * scale, height: ROJ_H * scale } as const;
+  const inside = insideCover(frame);
   if (isPage(side)) {
     return (
       <View style={inside}>
@@ -118,111 +114,29 @@ function Large({ side, scale, corner, onLoad, onError }: { side: Side; scale: nu
 function Trading({
   one,
   two,
+  frame,
   corner,
   scale,
   swapped,
-  onSwap,
-  swapLabel,
-  onCorner,
-  shut,
-  onHold,
   onPage,
   pageLabel,
-  arrives = false,
   onLoad,
   onError,
-}: Shots & Hands & { one: Side; two: Side; swapped: boolean }): React.JSX.Element {
-  const sides = [one, two] as const;
+  ...hands
+}: Omit<Shots, 'sides'> & Hands & { one: Side; two: Side; frame: SidesFrame; corner: RojCorner; swapped: boolean }): React.JSX.Element {
+  const both = [one, two] as const;
   const large = swapped ? 1 : 0;
   /** The one whose picture is waited for: beside a page that is the photo, wherever it stands. */
-  const awaited = isPage(sides[large]) ? 1 - large : large;
-  const comes = useRef(arrives).current;
-  // Each side is there twice: grown over the frame, and small in the corner, sharp at that size. `grown` says how
-  // far the first has grown out of the corner, `landed` how far the second has landed in it.
-  const grown = [useSharedValue(large === 0 ? 1 : 0), useSharedValue(large === 1 ? 1 : 0)] as const;
-  const landed = [useSharedValue(large === 0 || comes ? 0 : 1), useSharedValue(large === 1 || comes ? 0 : 1)] as const;
-  const { at, place, finger, taken, moves } = useCorner({ corner, scale, shut, onCorner, onHold });
-
-  const trade = useEffectEvent((to: 0 | 1) => {
-    const [growing, covered] = [grown[to], grown[to === 0 ? 1 : 0]];
-    const [leaving, landing] = [landed[to], landed[to === 0 ? 1 : 0]];
-    growing.set(
-      withSpring(1, GROW, (finished) => {
-        // Covered by the other one, it goes back to the corner unseen.
-        if (finished) covered.set(0);
-      }),
-    );
-    leaving.set(glide(0, 60));
-    landing.set(withDelay(LAND_AFTER_MS, settle(1, 0, 'bouncy')));
-    return () => {
-      growing.set(1);
-      leaving.set(0);
-      covered.set(0);
-      landing.set(1);
-    };
+  const awaited = isPage(both[large]) ? 1 - large : large;
+  const view = (i: 0 | 1): React.ComponentProps<typeof TwoSides>['sides'][number] => ({
+    large: <Large side={both[i]} scale={scale} frame={frame} corner={corner} onLoad={i === awaited ? onLoad : undefined} onError={i === awaited ? onError : undefined} />,
+    small: <Small side={both[i]} scale={scale} />,
+    colour: behind(both[i]),
   });
-  const land = useEffectEvent(() => {
-    if (comes) landed[large === 0 ? 1 : 0].set(settle(1, 0, 'bouncy'));
-  });
-  const first = useRef(true);
-  useEffect(() => {
-    if (first.current) {
-      first.current = false;
-      land();
-      return undefined;
-    }
-    return trade(large);
-  }, [large]);
-
-  const box = smallFrame(scale);
-  const shown = sides[large];
-
   return (
-    <>
-      {([large === 0 ? 1 : 0, large] as const).map((i) => (
-        <Grown key={`large-${i}`} at={at} grown={grown[i]} scale={scale} colour={behind(sides[i])}>
-          <Large side={sides[i]} scale={scale} corner={corner ?? 'top-left'} onLoad={i === awaited ? onLoad : undefined} onError={i === awaited ? onError : undefined} />
-        </Grown>
-      ))}
-      {onPage && isPage(shown) ? <Pressable onPress={onPage} accessibilityRole="button" accessibilityLabel={pageLabel} testID="roj-page" style={StyleSheet.absoluteFill} /> : null}
-      <GestureDetector gesture={finger}>
-        <Moving.View {...taken} style={[styles.small, { width: box.width, height: box.height }, place]}>
-          {([0, 1] as const).map((i) => (
-            <Landed key={`small-${i}`} landed={landed[i]} scale={scale} colour={behind(sides[i])}>
-              <Small side={sides[i]} scale={scale} />
-            </Landed>
-          ))}
-          <CornerButton label={swapLabel} onPress={onSwap} moves={moves} radius={box.borderRadius} />
-        </Moving.View>
-      </GestureDetector>
-    </>
-  );
-}
-
-/** A side on its way between the corner and the whole frame. */
-function Grown({ at, grown, scale, colour, children }: { at: CornerSpot; grown: SharedValue<number>; scale: number; colour: ReturnType<typeof behind>; children: React.ReactNode }): React.JSX.Element {
-  const { x, y } = at;
-  const grows = useAnimatedStyle(() => ({
-    opacity: interpolate(grown.get(), [0, 0.001], [0, 1], Extrapolation.CLAMP),
-    transform: awayFrom(x.get(), y.get(), grown.get(), scale),
-  }));
-  return (
-    <Moving.View pointerEvents="none" style={[styles.frame, coverFrame(scale), colour, grows]}>
-      {children}
-    </Moving.View>
-  );
-}
-
-/** A side landing in the corner. */
-function Landed({ landed, scale, colour, children }: { landed: SharedValue<number>; scale: number; colour: ReturnType<typeof behind>; children: React.ReactNode }): React.JSX.Element {
-  const lands = useAnimatedStyle(() => ({
-    opacity: interpolate(landed.get(), [0, 0.35], [0, 1], Extrapolation.CLAMP),
-    transform: [{ scale: 0.7 + 0.3 * landed.get() }],
-  }));
-  return (
-    <Moving.View pointerEvents="none" style={[styles.small, styles.frame, smallFrame(scale), colour, lands]}>
-      {children}
-    </Moving.View>
+    <TwoSides {...hands} frame={frame} sides={[view(0), view(1)]} corner={corner} swapped={swapped} testID="roj-swap">
+      {onPage && isPage(both[large]) ? <Pressable onPress={onPage} accessibilityRole="button" accessibilityLabel={pageLabel} testID="roj-page" style={StyleSheet.absoluteFill} /> : null}
+    </TwoSides>
   );
 }
 
@@ -245,8 +159,3 @@ export function WithPhoto({ away, children }: { away: boolean; children: React.R
 function Shot({ uri, style, onLoad, onError }: { uri: string; style: StyleProp<ImageStyle>; onLoad?: () => void; onError?: () => void }): React.JSX.Element {
   return <Image source={{ uri }} style={style} resizeMode="cover" fadeDuration={0} onLoad={onLoad} onError={onError} {...decorative()} />;
 }
-
-const styles = StyleSheet.create({
-  frame: { position: 'absolute', overflow: 'hidden', borderColor: '#FFFFFF', backgroundColor: '#17242B' },
-  small: { position: 'absolute', left: 0, top: 0 },
-});

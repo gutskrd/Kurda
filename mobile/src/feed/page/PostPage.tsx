@@ -1,4 +1,4 @@
-import { memo, useCallback, useMemo, useRef, useState } from 'react';
+import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 import { LinearGradient } from 'expo-linear-gradient';
@@ -22,21 +22,25 @@ import { Pressable, ReachGroup } from '../../theme/Pressable';
 import { SheetSlot } from '../../theme/SheetSlot';
 import { Text } from '../../theme/Text';
 import { fitted, radii, spacing, typography } from '../../theme/tokens';
+import { LAND_AFTER_MS } from '../../sides/TwoSides';
 import { useSteady } from '../../theme/useSteady';
+import { fontOf } from '../../writing/faces';
 import { usePostDeeds, usePostEngagement } from '../FeedCard';
 import { PollBlock } from '../PollBlock';
 import { PostOnPaper, decorated } from '../PostPaper';
+import { PostSides } from '../PostSides';
 import { QuoteCard } from '../QuoteCard';
+import { layOutSides, setBeside, sidesOf, wordsLarge, type PostSidesLayout, type WordsBeside } from '../postSides';
 import { CARD_LABEL_KEY, feedImages, type FeedItem } from '../types';
 import { PAGE_INK, PageArt, WordsArt, inkOnPage, settleWords } from '../WordsArt';
 import { LikeFlight, type LikeFlightRef } from './LikeFlight';
 import { PagePictures } from './PagePictures';
-import { PageRail, RAIL } from './PageRail';
+import { PageRail, RAIL, railHeight } from './PageRail';
 
 /**
  * One post as a page of Home, filling the screen: its pictures, or its words set large on their painted page, with who
  * wrote it at the foot and what can be done with it at the side. Two taps like it, and the heart flies to its button;
- * a finger held down opens the post's menu.
+ * a finger held down opens the post's menu. A post with two sides shows both, one small in a corner.
  */
 
 export type PagePost = FeedItem & { words?: PageWords };
@@ -68,6 +72,9 @@ export const PostPage = memo(function PostPage({
   height,
   room,
   near = true,
+  turned = false,
+  onTurned,
+  onHold,
   onChanged,
   onComments,
 }: {
@@ -76,6 +83,12 @@ export const PostPage = memo(function PostPage({
   height: number;
   room: PageRoom;
   near?: boolean;
+  /** Of two sides, the one its writer left small is the large one now. */
+  turned?: boolean;
+  /** Told once that side covers the page, so what stands over it takes its ink. */
+  onTurned?: (key: string, turned: boolean) => void;
+  /** A finger is on the small side, or has left it. */
+  onHold?: (held: boolean) => void;
   /** Told the fresh totals, so a like does not ask for the pages again. */
   onChanged?: (next: FeedItem) => void;
   /** Opens the post's comments over the page. */
@@ -102,8 +115,22 @@ export const PostPage = memo(function PostPage({
   const pictured = pictures.length > 0;
   const paper = !pictured && decorated(item.decor) ? item.decor : null;
   const ground = pageGroundOf(item.id, pictured ? { under: 'pictures' } : {});
-  const ink = pictured ? PAGE_INK.light : inkOnPage(ground);
   const text = item.words?.text ?? item.excerpt;
+  const sides = useMemo(() => sidesOf(item), [item]);
+  const sideGround = sides?.ground ?? null;
+  // The side is told a moment after it is chosen, when it has grown over what stands at the page's top and foot.
+  const [flipped, setFlipped] = useState(turned);
+  const swap = useSteady(() => {
+    haptic('select');
+    setFlipped((was) => !was);
+  });
+  const tell = useSteady((now: boolean) => onTurned?.(item.key, now));
+  useEffect(() => {
+    if (flipped === turned) return undefined;
+    const timer = setTimeout(() => tell(flipped), LAND_AFTER_MS);
+    return () => clearTimeout(timer);
+  }, [flipped, turned, tell]);
+  const ink = sides && wordsLarge(sides, turned) ? inkOnPage(sides.ground) : pictured ? PAGE_INK.light : inkOnPage(ground);
   const short = height - room.top - room.bottom < SHORT;
 
   // Where the heart stands, for the one that flies to it.
@@ -147,57 +174,51 @@ export const PostPage = memo(function PostPage({
   const most = Math.min(WORDS_CAP, Math.round(width * WORDS_MOST));
   // There is more to read than the page shows: the server sent only the opening, or it is too long for the page.
   const [paperCut, setPaperCut] = useState(false);
+  const buttons = deeds.length + 1;
+  const pair = useMemo(() => {
+    if (!sideGround) return null;
+    const words = { title: item.title, text, font: fontOf(item.decor?.paper) };
+    const railTop = height - room.bottom - spacing.xs - railHeight(buttons, short);
+    const lay = (more: number): { layout: PostSidesLayout; set: WordsBeside; bed: number } => {
+      const bed = room.bottom + FOOT + more;
+      const free = { top: room.top + spacing.sm, bottom: bed };
+      const layout = layOutSides({ width, height, room: free, inset: spacing.md, rtl: dir.rtl, railTop });
+      return { layout, bed, set: setBeside({ ...words, frame: layout.frame, room: free, ground: sideGround, bed, width: width - RAIL - EDGE - spacing.sm - spacing.lg, most, least: WORDS_LEAST }) };
+    };
+    const whole = lay(0);
+    // What does not fit is read on the post's own page, by a button that needs room of its own.
+    return item.words?.goesOn || whole.set.fit.cut ? { ...lay(MORE), words, cut: true } : { ...whole, words, cut: false };
+  }, [sideGround, item.title, item.decor, item.words?.goesOn, text, width, height, room, buttons, short, dir.rtl, most]);
   const goesOn = useMemo(() => {
-    if (pictured) return false;
+    if (pictured) return pair?.cut ?? false;
     if (item.words?.goesOn) return true;
     if (paper) return paperCut;
     const wide = width - RAIL - EDGE - spacing.sm - spacing.lg;
     if (under) return linesOf(text ?? '', typography.sizes.title, wide) + linesOf(item.title ?? '', typography.sizes.title, wide) > ASKED_LINES;
     const foot = room.bottom + FOOT;
     return settleWords({ ground, title: item.title, text, width, height, bed: foot, room: { top: room.top + spacing.md, bottom: foot + spacing.md, left: 0, right: width - wide }, most, least: WORDS_LEAST }).fit.cut;
-  }, [pictured, item.words?.goesOn, paper, paperCut, under, width, height, text, item.title, room, ground, most]);
+  }, [pictured, pair, item.words?.goesOn, paper, paperCut, under, width, height, text, item.title, room, ground, most]);
   // The plain ground at the foot of the painting, which the name and the bar stand on.
   const bed = room.bottom + FOOT + (goesOn ? MORE : 0);
   const words = { top: room.top + spacing.md, bottom: bed + spacing.md, ...side };
   const page = { ground, width, height, bed, rail: RAIL + EDGE, mirrored: dir.rtl };
 
-  return (
-    <View style={{ width, height, overflow: 'hidden' }} testID="post-page">
-      <GestureDetector gesture={gesture}>
-        <View style={StyleSheet.absoluteFill} {...menu.a11y} accessible={!pictured} accessibilityLabel={pictured ? undefined : `${badge} — ${who}. ${said}`} accessibilityHint={t('feed.doubleTapHint')} testID="page-body">
-          {pictured ? (
-            <>
-              <PageArt {...page} low />
-              <View style={StyleSheet.absoluteFill}>
-                <PagePictures images={pictures} width={width} height={height} room={{ top: room.top, bottom: room.bottom + FOOT }} near={near} />
-              </View>
-            </>
-          ) : paper ? (
-            <>
-              <PageArt {...page} low />
-              <View style={[styles.paper, words]}>
-                {item.title ? (
-                  <Text allowFontScaling={false} numberOfLines={2} style={[styles.paperTitle, dir.free, { color: ink }]}>
-                    {item.title}
-                  </Text>
-                ) : null}
-                <PostOnPaper body={text ?? ''} decor={paper} card onCut={setPaperCut} testID="page-paper" />
-              </View>
-            </>
-          ) : under ? (
-            <PageArt {...page} low />
-          ) : (
-            <WordsArt postId={item.id} title={item.title} text={text} width={width} height={height} bed={bed} rail={RAIL + EDGE} mirrored={dir.rtl} room={words} most={most} least={WORDS_LEAST} />
-          )}
-          {pictured ? (
-            <>
-              <LinearGradient pointerEvents="none" colors={['rgba(0,0,0,0.42)', 'rgba(0,0,0,0)']} style={[styles.shade, { top: 0, height: room.top + spacing.xl }]} />
-              <LinearGradient pointerEvents="none" colors={['rgba(0,0,0,0)', 'rgba(0,0,0,0.62)']} style={[styles.shade, { bottom: 0, height: Math.min(height * 0.5, room.bottom + 260) }]} />
-            </>
-          ) : null}
-        </View>
-      </GestureDetector>
-
+  const shade = (
+    <>
+      <LinearGradient pointerEvents="none" colors={['rgba(0,0,0,0.42)', 'rgba(0,0,0,0)']} style={[styles.shade, { top: 0, height: room.top + spacing.xl }]} />
+      <LinearGradient pointerEvents="none" colors={['rgba(0,0,0,0)', 'rgba(0,0,0,0.62)']} style={[styles.shade, { bottom: 0, height: Math.min(height * 0.5, room.bottom + 260) }]} />
+    </>
+  );
+  /** What the post is of, with the touches that belong to it: two taps, and a finger held down. */
+  const body = (of: React.ReactNode): React.JSX.Element => (
+    <GestureDetector gesture={gesture}>
+      <View style={StyleSheet.absoluteFill} {...menu.a11y} accessible={!pictured} accessibilityLabel={pictured ? undefined : `${badge} — ${who}. ${said}`} accessibilityHint={t('feed.doubleTapHint')} testID="page-body">
+        {of}
+      </View>
+    </GestureDetector>
+  );
+  const over = (
+    <>
       {under && !pictured ? (
         <View style={[styles.under, words]} pointerEvents="box-none">
           {said ? (
@@ -231,7 +252,7 @@ export const PostPage = memo(function PostPage({
             </Pressable>
           </ReachGroup>
         </View>
-        {pictured && said ? (
+        {pictured && !pair && said ? (
           <Pressable onPress={open} accessibilityRole="button" testID="page-caption" style={({ pressed }) => pressed && heldDim}>
             <Text allowFontScaling={false} numberOfLines={2} style={[styles.caption, dir.free, { color: ink }]}>
               {said}
@@ -250,6 +271,65 @@ export const PostPage = memo(function PostPage({
       <View style={[styles.rail, { bottom: room.bottom + spacing.xs }, dir.rtl ? { left: EDGE } : { right: EDGE }]} onLayout={(e) => (railTop.current = e.nativeEvent.layout.y)} pointerEvents="box-none">
         <PageRail deeds={deeds} menu={menu.actions ?? null} ink={ink} short={short} onHeart={(y) => (heart.current = y)} />
       </View>
+    </>
+  );
+
+  return (
+    <View style={{ width, height, overflow: 'hidden' }} testID="post-page">
+      {pair ? (
+        <PostSides
+          sides={sides!}
+          words={pair.words}
+          set={pair.set}
+          layout={pair.layout}
+          images={pictures}
+          room={{ top: room.top, bottom: pair.bed }}
+          side={side}
+          bed={pair.bed}
+          rail={RAIL + EDGE}
+          mirrored={dir.rtl}
+          under={ground}
+          wordsLarge={wordsLarge(sides!, flipped)}
+          onSwap={swap}
+          near={near}
+          shade={shade}
+          onHold={onHold}
+          within={body}
+        >
+          {over}
+        </PostSides>
+      ) : (
+        <>
+          {body(
+            pictured ? (
+              <>
+                <PageArt {...page} low />
+                <View style={StyleSheet.absoluteFill}>
+                  <PagePictures images={pictures} width={width} height={height} room={{ top: room.top, bottom: room.bottom + FOOT }} near={near} />
+                </View>
+                {shade}
+              </>
+            ) : paper ? (
+              <>
+                <PageArt {...page} low />
+                <View style={[styles.paper, words]}>
+                  {item.title ? (
+                    <Text allowFontScaling={false} numberOfLines={2} style={[styles.paperTitle, dir.free, { color: ink }]}>
+                      {item.title}
+                    </Text>
+                  ) : null}
+                  <PostOnPaper body={text ?? ''} decor={paper} card onCut={setPaperCut} testID="page-paper" />
+                </View>
+              </>
+            ) : under ? (
+              <PageArt {...page} low />
+            ) : (
+              <WordsArt ground={ground} title={item.title} text={text} width={width} height={height} bed={bed} rail={RAIL + EDGE} mirrored={dir.rtl} room={words} most={most} least={WORDS_LEAST} />
+            ),
+          )}
+          {over}
+        </>
+      )}
       <LikeFlight ref={flight} onLanded={landed} />
       {sheets}
       {menu.sheet}

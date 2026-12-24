@@ -62,6 +62,9 @@ export function PageRail({
   );
 }
 
+/** How high the rail is with this many buttons, "⋯" among them, before it is drawn. */
+export const railHeight = (buttons: number, short: boolean): number => buttons * (short ? BUTTON_SHORT : BUTTON);
+
 const COUNT_LINE = 16;
 
 function RailButton({

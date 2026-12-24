@@ -39,6 +39,15 @@ describe('the painted pages', () => {
     }
   });
 
+  it('are painted on past both sides for a page that is seen wider, the middle unchanged', () => {
+    for (const ground of PAGE_GROUNDS) {
+      const wide = pageGroundSvg({ ground, ...PHONE, low: true, beside: 140 });
+      const plain = pageGroundSvg({ ground, ...PHONE, low: true });
+      expect(wide).toMatch(/^<svg [^>]*width="673" height="852" viewBox="-356\.\d+ 0 1712\.\d+ /);
+      expect(wide.replace(/^<svg [^>]*>/, '')).toBe(plain.replace(/^<svg [^>]*>/, ''));
+    }
+  });
+
   it('refuse a box without a size', () => {
     expect(() => pageGroundSvg({ ground: 'kilim', width: 0, height: 100 })).toThrow(RangeError);
   });

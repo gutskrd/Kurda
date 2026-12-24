@@ -3,11 +3,12 @@ import { StyleSheet, View, type TextStyle } from 'react-native';
 import Moving, { useAnimatedStyle, useSharedValue } from 'react-native-reanimated';
 import { ROJ_GROUND_COLOUR, ROJ_H, ROJ_W, isRtlText, type RojCorner, type RojGround, type RojPage } from '@kurda/shared';
 import { decorative } from '../a11y/a11y';
+import { isUnder } from '../sides/frame';
 import { settle } from '../theme/settle';
 import { ArabicScript, Text } from '../theme/Text';
 import { faceStyle, useWritingFaces } from '../writing/faces';
 import { INK, RojGroundArt, WIDER, WideGroundArt, inkFor } from './RojGround';
-import { SMALL_PAGE, SMALL_ROOM, beyond, isCentred, isUnder, setPage, setSmall, type Setting } from './page';
+import { SMALL_PAGE, SMALL_ROOM, beyond, isCentred, setPage, setSmall, type Setting } from './page';
 import { SMALL } from './stage';
 
 /**

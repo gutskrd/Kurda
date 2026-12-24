@@ -42,7 +42,7 @@ export const LearnPageView = memo(function LearnPageView({ learn, width, height,
   return (
     <View style={{ width, height, overflow: 'hidden' }} testID="learn-page">
       <WordsArt
-        postId={learn.slug}
+        ground={pageGroundOf(learn.slug)}
         text={riddle ? learn.question : learn.text}
         width={width}
         height={height}

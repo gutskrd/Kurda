@@ -19,3 +19,18 @@ export function onPostSaved(l: Listener): () => void {
     listeners.delete(l);
   };
 }
+
+/** "This is a new post", which Home shows at once in front of the others. */
+const forNew = new Set<Listener>();
+
+export function postShared(post: ComposerPost): void {
+  for (const l of forNew) l(post);
+}
+
+/** Hear about new posts. Returns how to stop. */
+export function onPostShared(l: Listener): () => void {
+  forNew.add(l);
+  return () => {
+    forNew.delete(l);
+  };
+}

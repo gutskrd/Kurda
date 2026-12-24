@@ -10,6 +10,7 @@ import { useReducedMotion } from '../a11y/useReducedMotion';
 import { onPostDeleted, samePost, useDeleting } from '../composer/postDeleted';
 import { CARD_LABEL_KEY, feedImages, type FeedItem } from '../feed/types';
 import { decorated } from '../feed/PostPaper';
+import { sidesOf } from '../feed/postSides';
 import { WordsArt, inkOnPage } from '../feed/WordsArt';
 import { faceFamily, fontOf } from '../writing/faces';
 import { PictureStickerLayer, aspectOf } from '../letters/StickerArt';
@@ -346,19 +347,22 @@ function PostTile({ item, size }: { item: FeedItem; size: { width: number; heigh
   const { t, locale } = useI18n();
   const dir = useDirection();
   const pictures = feedImages(item);
-  const picture = pictures[0]?.url ?? null;
+  // Of two sides, the tile shows the one its writer made large.
+  const sides = sidesOf(item);
+  const picture = sides?.front === 'words' ? null : (pictures[0]?.url ?? null);
+  const ground = sides?.ground ?? pageGroundOf(item.id);
   // Words written on paper show on a scrap of it, in their face (feed/PostPaper.tsx).
   const decor = !picture && decorated(item.decor) ? item.decor : null;
   const sheet = decor ? paperColors(decor.paper, scheme) : null;
   const face = decor ? faceFamily(fontOf(decor.paper), item.title || item.excerpt || '') : null;
   // Other words stand on their painted page, the one they have on Home.
-  const under = picture ? colors.textOnScrim : decor ? colors.textSecondary : inkOnPage(pageGroundOf(item.id));
+  const under = picture ? colors.textOnScrim : decor ? colors.textSecondary : inkOnPage(ground);
   const labelKey = CARD_LABEL_KEY[item.kind];
   const label = labelKey ? t(labelKey) : item.kind;
   const name = item.title || item.excerpt || label;
-  const mark = picture ? (pictures.length > 1 ? 'tiles' : null) : (WORDS_MARK[item.kind] ?? null);
+  const mark = pictures.length > 1 ? 'tiles' : sides ? 'photo-page' : picture ? null : (WORDS_MARK[item.kind] ?? null);
   // a slideshow shows its first picture with a small mark, and says how many it has
-  const count = picture && pictures.length > 1 ? `, ${t('pictures.count', { count: pictures.length })}` : '';
+  const count = pictures.length > 1 ? `, ${t('pictures.count', { count: pictures.length })}` : '';
   return (
     <PressableScale
       onPress={() => (item.targetType === 'library' ? navigation.navigate('LibraryPost', { postId: item.id }) : navigation.navigate('MemeDetail', { postId: item.id }))}
@@ -372,7 +376,7 @@ function PostTile({ item, size }: { item: FeedItem; size: { width: number; heigh
           <PictureStickerLayer stickers={stickersOn(item.decor?.stickers, 0)} uri={picture} aspect={aspectOf(pictures[0]!)} fit="cover" box={size} />
         </>
       ) : !decor ? (
-        <WordsArt postId={item.id} title={item.title} text={item.title ? null : item.excerpt} {...size} bed={TILE_FOOT} mirrored={dir.rtl} room={TILE_ROOM} most={typography.sizes.title} least={TILE_LEAST} />
+        <WordsArt ground={ground} font={sides ? fontOf(item.decor?.paper) : undefined} title={item.title} text={item.title ? null : item.excerpt} {...size} bed={TILE_FOOT} mirrored={dir.rtl} room={TILE_ROOM} most={typography.sizes.title} least={TILE_LEAST} />
       ) : (
         // Clipped to its own box, clear of the mark and the count below.
         <View style={styles.words}>

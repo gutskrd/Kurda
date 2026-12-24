@@ -23,6 +23,7 @@ import { ReportSheet, type ReportTarget } from '../reports/ReportSheet';
 import { PostGiftOpen } from '../gifts/GiftUnwrap';
 import { uploadVoiceNote } from './voiceUpload';
 import { useVoiceNote } from './VoiceRecorder';
+import { NO_ENGAGEMENT, asFeedItem } from './asFeedItem';
 import { FirstPostWelcome } from './FirstPostWelcome';
 import type { LibraryPost } from './types';
 import { useI18n } from '../i18n/I18nContext';
@@ -49,9 +50,9 @@ import { useAccountHeld } from '../reports/HeldNotice';
 import { getEngagement } from '../feed/api';
 import { PostActions, usePostEngagement } from '../feed/FeedCard';
 import type { FeedItem, PostEngagement } from '../feed/types';
+import { SidesCard } from '../feed/SidesCard';
 import { formatCompact, formatNumber } from '../i18n/format';
 import { HeldNote } from '../pictures/PictureReview';
-import { decorWithStickers, renumberStickers } from '../letters/stickerKit';
 import { shownName } from '../social/format';
 import { PollBlock } from '../feed/PollBlock';
 import { QuoteCard } from '../feed/QuoteCard';
@@ -61,9 +62,7 @@ import { useBarRoom } from '../navigation/tabBarLayout';
 import { KeyboardFollow } from '../theme/KeyboardFollow';
 import { showNotice } from '../theme/notice';
 import { SheetSlot } from '../theme/SheetSlot';
-import { FIRST_POST_ANSWERS, type ReplyRule } from '@kurda/shared';
-
-const NO_ENGAGEMENT: PostEngagement = { likes: 0, bookmarks: 0, reposts: 0, liked: false, bookmarked: false, reposted: false };
+import { FIRST_POST_ANSWERS, postSides, type ReplyRule } from '@kurda/shared';
 
 /**
  * Read a written post: how often it was read, its title and body, an inline audio player when it has a narration, the
@@ -122,6 +121,14 @@ export function LibraryPostScreen({ postId, openGift, onExit }: { postId: string
   // The post in the wall's shape, so its row of actions is the wall's own.
   const item = useMemo(() => (post ? asFeedItem(post, engagement ?? NO_ENGAGEMENT) : null), [post, engagement]);
   const decor = post && decorated(post.decor) ? post.decor : null;
+  // Its pictures and its words as two sides, where its writer made them so.
+  const sided = useMemo(() => {
+    if (!post) return null;
+    const images = postImages(post);
+    const sides = postSides({ decor: post.decor, pictures: images.length, words: post.title || post.body });
+    return sides ? { sides, post: { id: post.id, title: post.title, text: post.body, font: fontOf(post.decor?.paper), images } } : null;
+  }, [post]);
+  const [holding, setHolding] = useState(false);
 
   useEffect(() => {
     void loadAll();
@@ -176,6 +183,7 @@ export function LibraryPostScreen({ postId, openGift, onExit }: { postId: string
     }
   }, [draft, voiceUri, say, t]);
 
+  const owner = post?.author && !post.author.unavailable ? { name: shownName(post.author), photoUrl: post.author.avatarUrl } : undefined;
   const openAuthor = (): void => {
     if (post?.author) navigation.navigate('UserProfile', { userId: post.author.id });
   };
@@ -239,7 +247,7 @@ export function LibraryPostScreen({ postId, openGift, onExit }: { postId: string
           {post === null ? (
             <PostSkeleton />
           ) : (
-            <ScrollView style={styles.page} contentContainerStyle={[styles.body, styles.gutter]} keyboardShouldPersistTaps="handled" keyboardDismissMode="interactive">
+            <ScrollView style={styles.page} contentContainerStyle={[styles.body, styles.gutter]} keyboardShouldPersistTaps="handled" keyboardDismissMode="interactive" scrollEnabled={!holding}>
               <View style={[styles.reads, { flexDirection: dir.row, alignSelf: edge }]}>
                 <Icon name="eye" size={14} color={colors.textSecondary} />
                 {/* Short ("3.4K reads"), and whole for a screen reader. */}
@@ -252,7 +260,7 @@ export function LibraryPostScreen({ postId, openGift, onExit }: { postId: string
                 </Text>
               </View>
               {/* A gotin has no title; its pictures come first on its own page, words under them. */}
-              {post.title ? (
+              {post.title && !sided ? (
                 <Text style={[styles.title, dir.free, decor ? faceFamily(fontOf(decor.paper), post.title) : null, { color: colors.textPrimary }]}>{post.title}</Text>
               ) : null}
               {/* Who wrote it and when, as the wall says it: a tap opens their profile. */}
@@ -292,12 +300,16 @@ export function LibraryPostScreen({ postId, openGift, onExit }: { postId: string
               ) : null}
               {/* Your own post while its pictures wait for a person: only you see it meanwhile. */}
               {post.review === 'held' ? <HeldNote testID="post-held" /> : null}
-              <PostPictures images={postImages(post)} by={post.author && !post.author.unavailable ? { name: shownName(post.author), photoUrl: post.author.avatarUrl } : undefined} />
+              {sided ? (
+                <SidesCard {...sided} by={owner} onHold={setHolding} after={(cut) => (cut ? <Text style={[styles.postBody, dir.free, { color: colors.textPrimary }]}>{post.body}</Text> : null)} />
+              ) : (
+                <PostPictures images={postImages(post)} by={owner} />
+              )}
               {post.audioUrl ? <AudioPlayer url={post.audioUrl} /> : null}
               {/* Written on paper: whole on its sheet, or over pictures on a strip of its colour (feed/PostPaper.tsx). */}
               {decor && postImages(post).length === 0 ? (
                 <PostOnPaper body={post.body} decor={decor} testID="post-paper" />
-              ) : decor && post.body ? (
+              ) : sided ? null : decor && post.body ? (
                 <PostStrip decor={decor} testID="post-strip">
                   <StripWords decor={decor} text={post.body} />
                 </PostStrip>
@@ -391,44 +403,6 @@ export function RepliesClosed({ rule }: { rule: ReplyRule | undefined }): React.
 function PostRow({ item, onChanged, onComment }: { item: FeedItem; onChanged: (next: FeedItem) => void; onComment: () => void }): React.JSX.Element {
   const engage = usePostEngagement(item, onChanged);
   return <PostActions item={item} engage={engage} onComment={onComment} />;
-}
-
-/** A written post in the wall's own shape. */
-function asFeedItem(post: LibraryPost, engagement: PostEngagement): FeedItem {
-  // what a share or a gift shows of it: the pictures others can see, each keeping its stickers
-  const seen = (post.media ?? []).flatMap((m, i) => (m.url && m.state !== 'removed' ? [i] : []));
-  const images = seen.map((i) => {
-    const m = post.media![i]!;
-    return { url: m.url!, alt: m.altText, width: m.width, height: m.height };
-  });
-  const decor = post.decor ? decorWithStickers(post.decor, renumberStickers(post.decor.stickers, seen)) : null;
-  return {
-    key: `library:${post.id}`,
-    targetType: 'library',
-    id: post.id,
-    kind: post.meme ? 'meme' : post.type,
-    author: {
-      id: post.author?.id ?? post.authorId,
-      username: post.author?.username ?? '',
-      displayName: null,
-      avatarUrl: post.author?.avatarUrl ?? null,
-      ...(post.author?.unavailable ? { unavailable: true as const } : {}),
-    },
-    title: post.title,
-    excerpt: post.body || null,
-    imageUrl: images[0]?.url ?? null,
-    images,
-    meme: post.meme,
-    href: `/app/library/${post.id}`,
-    viewCount: post.viewCount,
-    commentCount: post.commentCount,
-    engagement,
-    at: post.publishedAt ?? post.createdAt,
-    ...(post.review === 'held' ? { review: 'held' as const } : {}),
-    ...(decor ? { decor } : {}),
-    ...(post.replyRule ? { replyRule: post.replyRule } : {}),
-    ...(post.canReply !== undefined ? { canReply: post.canReply } : {}),
-  };
 }
 
 /** A post's words on its strip, in its face and ink, a poem's line breaks kept. */

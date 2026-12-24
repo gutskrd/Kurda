@@ -140,6 +140,8 @@ export const cancelAnimation = (): void => undefined;
 export const Extrapolation = { IDENTITY: 'identity', CLAMP: 'clamp', EXTEND: 'extend' } as const;
 export const ReduceMotion = { System: 'system', Always: 'always', Never: 'never' } as const;
 
+/** Between two colours a test sees only where the movement ends. */
+export const interpolateColor = (x: number, from: readonly number[], to: readonly string[]): string => to[from.findIndex((at) => x <= at)] ?? to[to.length - 1]!;
 export function interpolate(x: number, from: readonly number[], to: readonly number[], outside?: string): number {
   let i = 1;
   while (i < from.length - 1 && x > from[i]!) i += 1;

@@ -55,6 +55,7 @@ const TURN = 24;
 type Page = { type: 'today'; key: 'today' } | { type: 'state'; key: 'state' } | HomePageItem;
 const TODAY: Page = { type: 'today', key: 'today' };
 const STATE: Page = { type: 'state', key: 'state' };
+const NONE: ReadonlySet<string> = new Set();
 
 export function CivakScreen({
   section,
@@ -95,13 +96,25 @@ export function CivakScreen({
     () => ({ scope, section: filter.section, kind: filter.kind, ...(filter.sort === plainSort ? {} : { sort: filter.sort, period: filter.period }) }),
     [scope, filter, plainSort],
   );
-  const home = useHomePages(query, wallClosed);
+  const listRef = useRef<FlatList<Page>>(null);
+  const tall = useRef(0);
+  // The page Home opens on, when one is asked for before the screen has been measured.
+  const [start, setStart] = useState(0);
+  const toPage = useCallback((to: number, animated: boolean) => {
+    if (tall.current > 0) listRef.current?.scrollToOffset({ offset: to * tall.current, animated });
+    else setStart(to);
+  }, []);
+  // What somebody just shared stands in front, and Home is on it when the composer closes.
+  const home = useHomePages(
+    query,
+    wallClosed,
+    useCallback(() => toPage(1, false), [toPage]),
+  );
   const { pages: read, standing, replace, loadMore } = home;
   const pages = useMemo<Page[]>(() => [TODAY, ...(read && read.length > 0 && !(read.length === 1 && read[0]!.type === 'rest' && scope === 'friends') ? read : [STATE])], [read, scope]);
 
   // The room a page has, exactly as the phone measured it, so every page is one swipe and none drifts.
   const [size, setSize] = useState<{ width: number; height: number } | null>(null);
-  const tall = useRef(0);
   const measure = useCallback((e: LayoutChangeEvent) => {
     const { width, height } = e.nativeEvent.layout;
     tall.current = height;
@@ -111,19 +124,11 @@ export function CivakScreen({
   const bar = useTabBarRoom();
   const room = useMemo<PageRoom>(() => ({ top: insets.top + HOME_HEADER, bottom: bar + spacing.sm }), [insets.top, bar]);
 
-  const listRef = useRef<FlatList<Page>>(null);
   // Tapping Home while on Home goes back to today's page.
   useScrollToTop(listRef);
   const [index, setIndex] = useState(0);
   const [headed, setHeaded] = useState(true);
   const at = useRef({ index: 0, from: 0, back: false });
-  // The page Home opens on, when one is asked for before the screen has been measured.
-  const [start, setStart] = useState(0);
-  const toPage = useCallback((to: number, animated: boolean) => {
-    if (tall.current > 0) listRef.current?.scrollToOffset({ offset: to * tall.current, animated });
-    else setStart(to);
-  }, []);
-
   const choose = useCallback(
     (next: FeedFilterValue) => {
       setChosen(normalise(next));
@@ -193,6 +198,18 @@ export function CivakScreen({
     await refresh();
   }, [refresh]);
 
+  // Posts of which somebody looked at the other side, by key, and whether a finger is moving a small side now.
+  const [turned, setTurned] = useState<ReadonlySet<string>>(NONE);
+  const onTurned = useCallback((key: string, now: boolean) => {
+    setTurned((was) => {
+      const next = new Set(was);
+      if (now) next.add(key);
+      else next.delete(key);
+      return next;
+    });
+  }, []);
+  const [holding, setHolding] = useState(false);
+
   const [talk, setTalk] = useState<FeedItem | null>(null);
   const view = day?.today.view ?? null;
   const offerLesson = !isGuest && user?.knownAdult === true && view !== null && !learnedToday(view);
@@ -205,7 +222,7 @@ export function CivakScreen({
       case 'today':
         return <TodayPage day={day} {...box} refreshKey={pulls} onPosts={() => toPage(1, !reduce)} />;
       case 'post':
-        return <PostPage item={page.post} {...box} near={Math.abs(i - index) <= 1} onChanged={replace} onComments={setTalk} />;
+        return <PostPage item={page.post} {...box} near={Math.abs(i - index) <= 1} turned={turned.has(page.key)} onTurned={onTurned} onHold={setHolding} onChanged={replace} onComments={setTalk} />;
       case 'learn':
         return <LearnPageView learn={page.learn} {...box} />;
       case 'rest':
@@ -241,7 +258,8 @@ export function CivakScreen({
     }
   };
 
-  const ground = groundOf(pages[Math.min(index, pages.length - 1)]!);
+  const front = pages[Math.min(index, pages.length - 1)]!;
+  const ground = groundOf(front, turned.has(front.key));
   const ink = ground === null ? colors.textPrimary : ground === 'pictures' ? PAGE_INK.light : inkOnPage(ground);
   const light = ground === null ? scheme === 'dark' : ink === PAGE_INK.light;
 
@@ -253,7 +271,8 @@ export function CivakScreen({
           ref={listRef}
           testID="civak-list"
           data={pages}
-          extraData={index}
+          extraData={turned}
+          scrollEnabled={!holding}
           keyExtractor={(page) => page.key}
           renderItem={renderPage}
           pagingEnabled

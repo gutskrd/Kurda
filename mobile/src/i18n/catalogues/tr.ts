@@ -5696,7 +5696,6 @@ export const tr: Catalog = {
   'memories.newShort': 'Yeni',
   'dayWord.mine': 'Kelimelerim',
   'dayWord.open': 'Pencereyi aç',
-  'dayWord.find': 'Onu bul',
   'dayWord.found': 'Bulundu',
   'dayWord.foundBy': '{name} onu buldu',
   'dayWord.which': 'Hangisi?',
@@ -5783,4 +5782,8 @@ export const tr: Catalog = {
   'roj.a11y.page': '{name}: fotoğraf ve yazı',
   'roj.swapPage': 'Fotoğrafla yazının yerini değiştir',
   'roj.make.page': 'Bir sayfa yazı',
+  'composer.look': 'Görünüm',
+  'composer.look.under': 'Yazı fotoğrafın altında',
+  'composer.look.picture': 'Fotoğraf büyük, yazı küçük',
+  'composer.look.words': 'Yazı büyük, fotoğraf küçük',
 };

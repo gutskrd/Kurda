@@ -23,6 +23,33 @@ export interface PageWords {
   goesOn: boolean;
 }
 
+/** How much of a body a page's words are cut from: room for what collapses out of it. */
+export const WORDS_READ_CHARS = PAGE_TEXT_CHARS * 2;
+/** The word a cut would fall in, left out whole unless it is very long. */
+const WORD_CUT = /\s\S{1,40}$/u;
+
+/**
+ * A post's words for its page, from its body as read (WORDS_READ_CHARS and one more): its lines kept, without the spare
+ * room around them. The phone cuts a post its reader just wrote the same way.
+ */
+export function pageWords(body: string | null): PageWords {
+  // Counted as Postgres counts characters, so an emoji is one.
+  const readOn = body !== null && [...body].length > WORDS_READ_CHARS;
+  const clean = (body ?? '')
+    .replace(/\r\n?/g, '\n')
+    .replace(/[^\S\n]+/g, ' ')
+    .replace(/ ?\n ?/g, '\n')
+    .replace(/\n{3,}/g, '\n\n')
+    .trim();
+  if (clean === '') return { text: null, goesOn: false };
+  const chars = [...clean];
+  if (chars.length <= PAGE_TEXT_CHARS && !readOn) return { text: clean, goesOn: false };
+  const cut = chars.slice(0, PAGE_TEXT_CHARS).join('');
+  const inWord = /\S/.test(chars[PAGE_TEXT_CHARS] ?? ' ');
+  const word = inWord ? WORD_CUT.exec(cut) : null;
+  return { text: cut.slice(0, word?.index).trimEnd(), goesOn: true };
+}
+
 /** A page from Hevalo itself, in the reader's own written form. */
 export type LearnPage =
   | {
