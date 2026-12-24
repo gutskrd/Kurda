@@ -4151,7 +4151,7 @@ export const ku: Catalogue = {
   'privacy.collect.account':
     'Tomara te: navnîşana e-nameyê, navê bikarhêner, navê xuyayî, meh û sala ku tu tê de ji dayik bûyî, ziman û qada demê ya te, û şîfreya te, ku tenê bi şêweyekî heşkirî (hash) û nexwendbar tê tomarkirin. Heke tu bi Apple an Google têkevî, ew navnîşana e-nameyê û navê te didin me, û em tomar dikin ka te kîjan tomara xwe ya li cem wan girê daye; ji bo Apple em her wiha mifteyeke şîfrekirî jî diparêzin, da ku dema tu tomara xwe jê dibî em karibin wê girêdanê bi dawî bikin.',
   'privacy.collect.profile':
-    'Tiştên ku tu bixwazî lê zêde bikî: çend gotin derbarê xwe de, welat, wêneyê profîlê û etîket. Hin etîket, wek koka etnîkî, zayend an koma temenê, tiştekî hestyar derbarê te de dibêjin: tu dikarî wan tenê lê zêde bikî heke tu 16 salî an mezintir bî û dema lê zêde dikî razîbûna xwe bidî, û tu dikarî wan her dem rakî.',
+    'Tiştên ku tu bixwazî lê zêde bikî: çend gotin derbarê xwe de, welat, wêneyê profîlê, etîket, û têkiliya te bi kurdî re, wek ku tu diaxivî an nû dest pê dikî, ku tenê hevalên te dibînin. Hin etîket, wek koka etnîkî, zayend an koma temenê, tiştekî hestyar derbarê te de dibêjin: tu dikarî wan tenê lê zêde bikî heke tu 16 salî an mezintir bî û dema lê zêde dikî razîbûna xwe bidî, û tu dikarî wan her dem rakî.',
   'privacy.collect.content': 'Tiştên ku tu diweşînî û dişînî: şandî, şîrove, peyam, name, wêne û tomarkirinên dengî, û bertek, ecibandin û diyariyên ku tu didî. Wêne bêyî agahiyên xwe yên veşartî, wek cihê ku lê hatine kişandin, tên parastin.',
   'privacy.collect.learning':
     'Fêrbûna te: wane, bersiv, XP, rêze, nîşan, encamên lîstikan û baxçeyê te, û cara dawî tu kengê çalak bûyî, ya ku hevalên te wek “serhêl” dibînin.',

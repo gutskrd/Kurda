@@ -7,6 +7,7 @@ import {
   type ChatMessageExtras,
   type ChatMessageKind,
   type ChatThanksRef,
+  type KurdishSign,
   type MessageReaction,
   type MessageReactionCount,
   type MessageReactionExtras,
@@ -25,6 +26,7 @@ import type { FriendService } from '../friends/service.js';
 import { resolveAvatarUrl } from '../cosmetics/access.js';
 import type { PublicUrl } from '../cosmetics/access.js';
 import { isOnline } from '../social/presence.js';
+import { areFriendsSql } from '../users/age.js';
 import { notBlockedSql } from '../friends/blocked.js';
 import { accountUnavailable, availableSql } from '../moderation/availability.js';
 import type { FlaggedMessage } from '../moderation/service.js';
@@ -81,6 +83,8 @@ export interface Conversation {
   displayName: string | null;
   avatarUrl: string | null;
   online: boolean;
+  /** "Kurdish and you" (shared kurdish-sign.ts), while the two are friends and they show it */
+  kurdishSign: KurdishSign | null;
   /** the text of the last message; for a gift or a game card, an English stand-in (chat/kinds.ts) */
   lastMessage: string;
   /** what the last message is, so the apps can write their own line for a gift or a game */
@@ -527,6 +531,7 @@ export class ChatService {
       profile_photo_key: string | null;
       selected_avatar_key: string | null;
       last_seen_at: Date | null;
+      kurdish_sign: KurdishSign | null;
       body: string | null;
       kind: ChatMessageKind;
       created_at: Date;
@@ -539,6 +544,7 @@ export class ChatService {
        )
        SELECT CASE WHEN c.user_lo = $1 THEN c.user_hi ELSE c.user_lo END AS other,
               u.username, u.display_name, u.profile_photo_key, u.selected_avatar_key, u.last_seen_at, c.body, c.kind, c.created_at, c.sender_id,
+              CASE WHEN u.kurdish_sign IS NOT NULL AND ${areFriendsSql('u.id', '$1::uuid')} THEN u.kurdish_sign END AS kurdish_sign,
               (SELECT count(*)::int FROM dm_messages m
                 WHERE m.user_lo = c.user_lo AND m.user_hi = c.user_hi
                   AND m.sender_id <> $1 AND m.read_at IS NULL AND m.deleted_at IS NULL) AS unread
@@ -559,6 +565,7 @@ export class ChatService {
       displayName: r.display_name,
       avatarUrl: resolveAvatarUrl(r.profile_photo_key, r.selected_avatar_key, publicUrl),
       online: isOnline(r.last_seen_at, now),
+      kurdishSign: r.kurdish_sign,
       lastMessage: previewText(r.kind, r.body),
       lastKind: r.kind,
       lastAt: r.created_at.toISOString(),

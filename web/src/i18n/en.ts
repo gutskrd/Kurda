@@ -4239,7 +4239,7 @@ export const en = {
   'privacy.collect.account':
     'Your account: email address, username, display name, the month and year you were born, your language and time zone, and your password, stored only as a scrambled hash. If you sign in with Apple or Google, they give us your email address and name, and we keep which of their accounts you linked; for Apple we also keep an encrypted key that lets us end the link when you delete your account.',
   'privacy.collect.profile':
-    'What you choose to add: a bio, a country, a profile picture and tags. Some tags, such as ethnicity, gender or age group, say something sensitive about you: you can add them only if you are 16 or over and agree when you add them, and you can remove them at any time.',
+    'What you choose to add: a bio, a country, a profile picture and tags, and how you live with Kurdish, such as speaking it or just starting, which only your friends see. Some tags, such as ethnicity, gender or age group, say something sensitive about you: you can add them only if you are 16 or over and agree when you add them, and you can remove them at any time.',
   'privacy.collect.content': 'What you post and send: posts, comments, messages, letters, pictures and voice recordings, and the reactions, likes and gifts you give. Pictures are stored without their hidden details, such as where they were taken.',
   'privacy.collect.learning':
     'Your learning: lessons, answers, XP, streaks, badges, game results and your garden, and when you were last active, which your friends see as “online”.',

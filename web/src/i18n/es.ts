@@ -4135,7 +4135,7 @@ export const es: Catalogue = {
   'privacy.collect.account':
     'Tu cuenta: correo electrónico, nombre de usuario, nombre visible, el mes y el año en que naciste, tu idioma y tu zona horaria, y tu contraseña, que solo se guarda codificada en forma de hash. Si inicias sesión con Apple o Google, nos dan tu correo electrónico y tu nombre, y guardamos cuál de sus cuentas has vinculado; en el caso de Apple, también guardamos una clave cifrada que nos permite deshacer el vínculo cuando eliminas tu cuenta.',
   'privacy.collect.profile':
-    'Lo que decides añadir: una biografía, un país, una foto de perfil y etiquetas. Algunas etiquetas, como el origen étnico, el género o el grupo de edad, dicen algo sensible sobre ti: solo puedes añadirlas si tienes 16 años o más y das tu consentimiento al añadirlas, y puedes quitarlas en cualquier momento.',
+    'Lo que decides añadir: una biografía, un país, una foto de perfil y etiquetas, y cómo vives el kurdo, por ejemplo si lo hablas o acabas de empezar, algo que solo ven tus amigos. Algunas etiquetas, como el origen étnico, el género o el grupo de edad, dicen algo sensible sobre ti: solo puedes añadirlas si tienes 16 años o más y das tu consentimiento al añadirlas, y puedes quitarlas en cualquier momento.',
   'privacy.collect.content': 'Lo que publicas y envías: publicaciones, comentarios, mensajes, cartas, imágenes y grabaciones de voz, además de las reacciones, los «me gusta» y los regalos que das. Las imágenes se guardan sin sus datos ocultos, como el lugar donde se tomaron.',
   'privacy.collect.learning':
     'Tu aprendizaje: lecciones, respuestas, XP, rachas, insignias, resultados de partidas y tu jardín, y cuándo tuviste actividad por última vez, lo que permite a tus amigos ver si estás «en línea».',

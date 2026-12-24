@@ -2,7 +2,7 @@ import type { FastifyInstance } from 'fastify';
 import { zodRoutes } from '../plugins/zod-provider.js';
 import { z } from 'zod';
 import { lowerUuid } from '../http/ids.js';
-import { APP_LOCALE_CODES, LESSON_LANGS, childProfileUntil, isPlusOnly, normalizeKurdish, resolveLessonLang, ruleSubdivision, signupAgeIn } from '@kurda/shared';
+import { APP_LOCALE_CODES, KURDISH_SIGNS, LESSON_LANGS, type KurdishSign, childProfileUntil, isPlusOnly, normalizeKurdish, resolveLessonLang, ruleSubdivision, signupAgeIn } from '@kurda/shared';
 import { CURRENT_POLICY_VERSION } from '../gdpr/consent.js';
 import { DELETION_GRACE_DAYS, GdprService, exportJobId } from '../gdpr/service.js';
 import { appleTokens } from '../auth/apple-tokens.js';
@@ -98,6 +98,8 @@ export const patchMeBodySchema = z
     leaguesEnabled: z.boolean().optional(),
     /** show the day's row over Home's wall; hidden, the day's fire stays by Home's title */
     homeToday: z.boolean().optional(),
+    /** "Kurdish and you", which friends see on the profile; null takes it off */
+    kurdishSign: z.enum(KURDISH_SIGNS).nullable().optional(),
   })
   .refine((body) => Object.keys(body).length > 0, { message: 'no fields to update' });
 
@@ -129,6 +131,7 @@ interface MeRow {
   birth_month: number | null;
   leagues_enabled: boolean | null;
   home_today: boolean;
+  kurdish_sign: KurdishSign | null;
   xp: number;
   skip_speaking: boolean;
   profile_visibility: Visibility;
@@ -204,6 +207,8 @@ function toMe(row: MeRow) {
     leaguesEnabled: row.leagues_enabled ?? isKnownAdultRow(row),
     /** Home shows the day's row over the wall; false keeps only the fire by Home's title. */
     homeToday: row.home_today ?? true,
+    /** "Kurdish and you" as they chose it for their friends to see; null while not shown */
+    kurdishSign: row.kurdish_sign,
     xp: row.xp,
     skipSpeaking: row.skip_speaking,
     /** as others see it now: below 16 or with no age on record, friends only, whatever was stored (social/service.ts) */
@@ -666,9 +671,9 @@ export function registerUserRoutes(server: FastifyInstance, config: AppConfig): 
       // What others read about you is published text, so not while you may not post, and not as a guest, whom nobody reads;
       // nor may a guest join the leagues. Language, time zone, country and the speaking setting stay open to a guest.
       const published = body.displayName !== undefined || body.bio !== undefined || body.username !== undefined;
-      if (req.user!.guest === true && (published || body.leaguesEnabled !== undefined)) throw guestAccountError();
+      if (req.user!.guest === true && (published || body.leaguesEnabled !== undefined || body.kurdishSign !== undefined)) throw guestAccountError();
       // A child's name is their parent's to set, and a child takes no part in leagues; the language, zone and speaking stay theirs.
-      if (req.user!.child === true && (published || body.leaguesEnabled !== undefined || body.country !== undefined)) throw childRefused();
+      if (req.user!.child === true && (published || body.leaguesEnabled !== undefined || body.country !== undefined || body.kurdishSign !== undefined)) throw childRefused();
       if (published) await assertUnrestricted(app.db, userId, 'post');
 
       const sets: string[] = [];
@@ -686,6 +691,7 @@ export function registerUserRoutes(server: FastifyInstance, config: AppConfig): 
       if (body.country !== undefined) add('country', body.country === '' ? null : body.country.toUpperCase());
       if (body.leaguesEnabled !== undefined) add('leagues_enabled', body.leaguesEnabled);
       if (body.homeToday !== undefined) add('home_today', body.homeToday);
+      if (body.kurdishSign !== undefined) add('kurdish_sign', body.kurdishSign);
 
       if (body.timezone !== undefined) {
         // a zone the app's date code takes but the database does not would fail every query of the account's day

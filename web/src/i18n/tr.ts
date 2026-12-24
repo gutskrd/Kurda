@@ -4129,7 +4129,7 @@ export const tr: Catalogue = {
   'privacy.collect.account':
     'Hesabın: e-posta adresin, kullanıcı adın, görünen adın, doğduğun ay ve yıl, dilin ve saat dilimin, bir de yalnızca karıştırılmış bir özet (hash) olarak saklanan parolan. Apple ya da Google ile giriş yaparsan e-posta adresini ve adını bize onlar verir; hangi Apple ya da Google hesabını bağladığını da saklarız. Apple için ayrıca, hesabını sildiğinde bu bağlantıyı sonlandırabilmemizi sağlayan şifrelenmiş bir anahtar saklarız.',
   'privacy.collect.profile':
-    'Eklemeyi seçtiklerin: bir tanıtım yazısı, bir ülke, bir profil resmi ve etiketler. Etnik köken, cinsiyet ya da yaş grubu gibi bazı etiketler senin hakkında hassas bir şey söyler: bunları yalnızca 16 yaşında ya da daha büyüksen ve eklerken buna onay verirsen ekleyebilirsin; istediğin zaman da kaldırabilirsin.',
+    'Eklemeyi seçtiklerin: bir tanıtım yazısı, bir ülke, bir profil resmi, etiketler ve Kürtçeyle ilişkin, örneğin konuşup konuşmadığın ya da yeni başladığın; bunu yalnızca arkadaşların görür. Etnik köken, cinsiyet ya da yaş grubu gibi bazı etiketler senin hakkında hassas bir şey söyler: bunları yalnızca 16 yaşında ya da daha büyüksen ve eklerken buna onay verirsen ekleyebilirsin; istediğin zaman da kaldırabilirsin.',
   'privacy.collect.content': 'Paylaştıkların ve gönderdiklerin: gönderiler, yorumlar, mesajlar, mektuplar, resimler ve ses kayıtları, ayrıca verdiğin tepkiler, beğeniler ve hediyeler. Resimler, nerede çekildikleri gibi gizli bilgileri olmadan saklanır.',
   'privacy.collect.learning':
     'Öğrenmen: dersler, cevaplar, XP, seriler, rozetler, oyun sonuçları ve bahçen, bir de en son ne zaman etkin olduğun; arkadaşların bunu “çevrimiçi” olarak görür.',

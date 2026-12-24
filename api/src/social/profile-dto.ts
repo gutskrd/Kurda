@@ -1,4 +1,4 @@
-import type { LeagueTier, ProfileBadge, ProfileLeague, ProfileWordTag, ShowcaseBadge } from '@kurda/shared';
+import type { KurdishSign, LeagueTier, ProfileBadge, ProfileLeague, ProfileWordTag, ShowcaseBadge } from '@kurda/shared';
 import type { MediaStorage } from '../media/storage.js';
 import { cosmeticArtUrl, resolveCosmetics, levelInfo, type LevelInfo, type ResolvedBackground, type ResolvedIcon } from '../cosmetics/access.js';
 import type { PublicProfile } from './service.js';
@@ -24,6 +24,8 @@ export interface PublicProfileDto {
   profilePhotoUrl: string | null;
   avatarUrl: string | null;
   country: string | null;
+  /** "Kurdish and you": only present for the user themselves or their friends */
+  kurdishSign?: KurdishSign | null;
   background: ResolvedBackground | null;
   icon: ResolvedIcon | null;
   premium: boolean;
@@ -82,6 +84,7 @@ export function toPublicProfileDto(
     profilePhotoUrl: profile.profilePhotoKey ? publicUrl(profile.profilePhotoKey) : null,
     avatarUrl: cosmetics.avatarUrl,
     country: profile.country ?? null,
+    kurdishSign: profile.kurdishSign,
     background: cosmetics.background,
     icon: cosmetics.icon,
     premium: cosmetics.premium,

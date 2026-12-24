@@ -4129,7 +4129,7 @@ export const nl: Catalogue = {
   'privacy.collect.account':
     'Je account: e-mailadres, gebruikersnaam, weergavenaam, de maand en het jaar waarin je geboren bent, je taal en tijdzone, en je wachtwoord, dat alleen als onherkenbaar gemaakte hash wordt opgeslagen. Log je in met Apple of Google, dan geven zij ons je e-mailadres en naam, en bewaren we welk account van hen je hebt gekoppeld; bij Apple bewaren we ook een versleutelde sleutel waarmee we die koppeling kunnen verbreken als je je account verwijdert.',
   'privacy.collect.profile':
-    'Wat je zelf toevoegt: een bio, een land, een profielfoto en tags. Sommige tags, zoals etniciteit, gender of leeftijdsgroep, zeggen iets gevoeligs over je: die kun je alleen toevoegen als je 16 of ouder bent en er bij het toevoegen toestemming voor geeft, en je kunt ze altijd weer verwijderen.',
+    'Wat je zelf toevoegt: een bio, een land, een profielfoto en tags, en hoe je met het Koerdisch leeft, zoals dat je het spreekt of net begint; dat zien alleen je vrienden. Sommige tags, zoals etniciteit, gender of leeftijdsgroep, zeggen iets gevoeligs over je: die kun je alleen toevoegen als je 16 of ouder bent en er bij het toevoegen toestemming voor geeft, en je kunt ze altijd weer verwijderen.',
   'privacy.collect.content': 'Wat je plaatst en verstuurt: berichten, reacties, chatberichten, brieven, afbeeldingen en spraakopnames, en de emoji-reacties, likes en cadeaus die je geeft. Afbeeldingen worden bewaard zonder hun verborgen gegevens, zoals waar ze zijn gemaakt.',
   'privacy.collect.learning':
     'Je leervoortgang: lessen, antwoorden, XP, reeksen, badges, spelresultaten en je tuin, en wanneer je voor het laatst actief was; je vrienden zien dat als ‘online’.',

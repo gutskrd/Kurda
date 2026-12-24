@@ -6,6 +6,7 @@ import {
   handleName,
   normalizeKurdish,
   toLeagueTier,
+  type KurdishSign,
   type LeagueTier,
   type ProfileBadge,
   type ProfileLeague,
@@ -93,6 +94,8 @@ export interface PublicProfile {
   icon?: EquippedItem | null;
   premiumIconEnabled?: boolean;
   country?: string | null;
+  /** "Kurdish and you" (shared kurdish-sign.ts), for themselves and their friends; null when not chosen. */
+  kurdishSign?: KurdishSign | null;
   favoritePoem?: FavoriteRef | null;
   favoriteStory?: FavoriteRef | null;
   xp?: number;
@@ -294,6 +297,7 @@ export class SocialService {
       ic_owned: boolean;
       premium_icon_enabled: boolean;
       country: string | null;
+      kurdish_sign: KurdishSign | null;
       fp_title: string | null;
       fp_type: string | null;
       fp_status: string | null;
@@ -311,7 +315,7 @@ export class SocialService {
       // favourite's author are named to the viewer only as allowed for minors (users/age.ts), and favourites across a
       // block are not shown.
       `SELECT u.username, u.display_name, u.bio, u.profile_photo_key, u.selected_avatar_key,
-              u.last_seen_at, pl.plus_until AS premium_until, u.xp, u.profile_visibility, u.country,
+              u.last_seen_at, pl.plus_until AS premium_until, u.xp, u.profile_visibility, u.country, u.kurdish_sign,
               -- a child's profile is answered as a guest's is: nobody's but its own
               u.birth_year, u.birth_month, ${unseenByOthersSql('u')} AS guest, NOT ${availableSql('u')} AS unavailable,
               ${closedHereSql('u', 'friends')} AS closed_here,
@@ -434,6 +438,7 @@ export class SocialService {
       icon,
       premiumIconEnabled: u.premium_icon_enabled,
       country: u.country,
+      kurdishSign: isSelf || friendStatus === 'friends' ? u.kurdish_sign : undefined,
       favoritePoem,
       favoriteStory,
       xp: u.xp,

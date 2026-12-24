@@ -378,6 +378,9 @@ export {
   type RoadView,
   type RoadWhen,
 } from './road-plan.js';
+/** "Kurdish and you": four equal answers to how somebody lives with the language, and their pictures. */
+export { KURDISH_SIGNS, LEVEL_SIGN, SIGN_LEVEL, isKurdishSign, writeKurdishTo, type KurdishSign } from './kurdish-sign.js';
+export { kurdishSignSvg, type KurdishSignArtOptions } from './art/kurdish-signs.js';
 /** The road certificate: its stamp, number, checking address and where its words sit, and the words in each language. */
 export {
   CERTIFICATE_CODE_LENGTH,

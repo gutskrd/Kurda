@@ -84,7 +84,7 @@ describe.skipIf(!DATABASE_URL)('closing a child’s account (integration)', () =
     evidence.push(keys.evidence);
 
     await pool.query(
-      `UPDATE users SET profile_photo_key = $2, country = 'SE', analytics_consent = true,
+      `UPDATE users SET profile_photo_key = $2, country = 'SE', kurdish_sign = 'voice', analytics_consent = true,
               consent_version = '2026-07-01', consented_at = now()
         WHERE id = $1`,
       [child.id, keys.photo],
@@ -302,7 +302,7 @@ describe.skipIf(!DATABASE_URL)('closing a child’s account (integration)', () =
     // the account itself: no name, address, photo, country, birth or consent
     const user = (
       await pool.query(
-        `SELECT email, username, profile_photo_key, country, birth_year, consent_version, consented_at,
+        `SELECT email, username, profile_photo_key, country, kurdish_sign, birth_year, consent_version, consented_at,
                 analytics_consent, deleted_at FROM users WHERE id = $1`,
         id,
       )
@@ -310,6 +310,7 @@ describe.skipIf(!DATABASE_URL)('closing a child’s account (integration)', () =
     expect(user).toMatchObject({
       profile_photo_key: null,
       country: null,
+      kurdish_sign: null,
       birth_year: null,
       consent_version: null,
       consented_at: null,
