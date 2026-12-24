@@ -8,7 +8,6 @@ import {
   BOUGH_VIEW,
   CRUMB_VIEW,
   LEAF_VIEW,
-  LOGO_GREEN,
   TWIG_VIEW,
   appleTwig,
   boughWood,
@@ -19,6 +18,7 @@ import {
   launchApple,
 } from '@kurda/shared';
 import DEER from '../../../assets/launch-deer.webp';
+import MEADOW from '../../../assets/launch-meadow.webp';
 import SPLASH from '../../../assets/splash-icon.png';
 import { SpeakingCharacter } from '../../characters/SpeakingCharacter';
 import { haptic } from '../../feedback/haptics';
@@ -28,7 +28,7 @@ import { pointOrigin, shareOrigin } from '../../theme/turnPoint';
 import { typography } from '../../theme/tokens';
 import { ACTOR, APPLE_AT, ORCHARD, orchardOf, orchardTracks, type Orchard } from './orchard';
 import type { Track } from './show';
-import { SPLASH_CORNER, SPLASH_DEER, SPLASH_IMAGE_WIDTH, SPLASH_TILE } from './splash';
+import { SPLASH_CORNER, SPLASH_DEER_HIGH, SPLASH_IMAGE_WIDTH, SPLASH_TILE } from './splash';
 
 const WHOLE = cropBox(characterArt('hevalo'), 'full');
 const HALF = cropBox(characterArt('hevalo'), 'half');
@@ -101,7 +101,7 @@ export function LaunchOrchard({ page, still, leave }: { page: Orchard; still: bo
     return {
       splash: { opacity: plain(o.splash) },
       tile: { transform: [{ scale: plain(o.tile.scale) }] },
-      deer: { transform: [{ translateX: plain(o.tile.deer.x) }, { translateY: plain(o.tile.deer.y) }] },
+      deer: { transform: [{ translateY: plain(o.tile.deer) }] },
       him: { transform: [{ translateX: plain(o.him.x) }, { translateY: plain(o.him.y) }, { rotate: degrees(o.him.lean) }, { scaleY: plain(o.him.stretch) }] },
       bough: { transform: [{ translateX: plain(o.bough.x) }, { rotate: degrees(o.bough.turn) }] },
       twig: { transform: [{ rotate: degrees(o.twig) }] },
@@ -141,9 +141,12 @@ export function LaunchOrchard({ page, still, leave }: { page: Orchard; still: bo
       <View style={StyleSheet.absoluteFill} pointerEvents="none" accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
         {icon ? (
           <>
-            {/* The tile is cut to its own round shape, so he goes back inside it. */}
-            <Animated.View style={[styles.tile, tile, { borderRadius: SPLASH_CORNER * page.tile }, scene.tile]} testID="launch-icon">
-              <Animated.Image source={DEER} resizeMode="stretch" style={[styles.at, { left: 0, top: 0, width: SPLASH_DEER * page.tile, height: SPLASH_DEER * page.tile }, scene.deer]} />
+            <Animated.View style={[styles.at, tile, scene.tile]} testID="launch-icon">
+              <Animated.Image source={MEADOW} resizeMode="contain" style={StyleSheet.absoluteFill} />
+              {/* Cut to the picture's own round shape, so he goes down inside it. */}
+              <View style={[styles.cut, { width: page.tile, height: page.tile, borderRadius: SPLASH_CORNER * page.tile }]}>
+                <Animated.Image source={DEER} resizeMode="stretch" style={[styles.at, { left: 0, top: 0, width: page.tile, height: SPLASH_DEER_HIGH * page.tile }, scene.deer]} />
+              </View>
             </Animated.View>
             {/* The splash's own picture first, so nothing jumps as the app takes over. */}
             <Animated.Image
@@ -217,7 +220,7 @@ const RISE = 0.95;
 const styles = StyleSheet.create({
   at: { position: 'absolute' },
   stage: { position: 'absolute', left: 0, right: 0, height: 0 },
-  tile: { position: 'absolute', overflow: 'hidden', backgroundColor: LOGO_GREEN },
+  cut: { position: 'absolute', overflow: 'hidden' },
   point: { position: 'absolute', left: 0, top: 0, width: 0, height: 0 },
   // A leaf turns round its stem.
   leaf: { position: 'absolute', transformOrigin: shareOrigin(0, 0.5) },

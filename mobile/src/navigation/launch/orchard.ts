@@ -1,9 +1,8 @@
 import { APPLE_VIEW, BOUGH_LEAVES, BOUGH_TWIG } from '@kurda/shared';
 import { track, type Track } from './show';
-import { SPLASH_LEAN } from './splash';
 
 /**
- * How the app opens on the lesson road's own scene, drawn big: the deer on the icon draws back out of his picture, an apple
+ * How the app opens on the lesson road's own scene, drawn big: the deer on the icon ducks out of his picture, an apple
  * bough swings in from the page's edge, Hevalo peeks out from behind it, leans down to the apple and takes one bite, and
  * the name comes in on that bite. All of it is worked out here as tracks over one clock, so the scene runs beside the
  * app's own start and never waits for it. Pure, so it is tested without a screen.
@@ -11,7 +10,7 @@ import { SPLASH_LEAN } from './splash';
 
 /** The scene's beats, in milliseconds from the first frame. */
 export const ORCHARD = {
-  /** The splash picture gives way to one that can move; its deer looks in a little more and draws back out, and the empty picture goes. */
+  /** The splash picture gives way to one that can move; its deer hops and ducks out, and the empty picture goes. */
   wake: 20,
   woken: 90,
   duck: 90,
@@ -82,15 +81,6 @@ const through = (t: number, keys: readonly (readonly [number, number])[]): numbe
   return mix(from[1], to[1], smooth(share(t, from[0], to[0])));
 };
 
-/** How far the icon's deer is back along his own neck, as a share of the tile: a little further in first, then all the way out. */
-const drawnBack = (t: number): number =>
-  through(t, [
-    [ORCHARD.duck, 0],
-    [ORCHARD.duck + 120, -0.045],
-    [ORCHARD.ducked, 0.95],
-  ]);
-const LEAN = (SPLASH_LEAN * Math.PI) / 180;
-
 /** Hevalo: where the middle of his foot is off its place, how he leans, and how far he stretches. */
 export function pose(t: number): { x: number; y: number; lean: number; stretch: number } {
   const { bite, lean, peek } = ORCHARD;
@@ -131,8 +121,8 @@ export const twigTurn = (t: number): number => 22 * spring(t, ORCHARD.bough + 60
 
 export interface OrchardTracks {
   splash: Track;
-  /** The icon's tile, and the deer drawing back out of it. */
-  tile: { scale: Track; deer: { x: Track; y: Track } };
+  /** The icon's picture without its deer, and the deer ducking out of it. */
+  tile: { scale: Track; deer: Track };
   him: { x: Track; y: Track; lean: Track; stretch: Track };
   bough: { x: Track; turn: Track };
   twig: Track;
@@ -160,7 +150,15 @@ export function orchardTracks(page: Orchard): OrchardTracks {
     tile: {
       // A small swell, then away to nothing.
       scale: whole((t) => (1 + 0.07 * smooth(share(t, ORCHARD.wake, ORCHARD.ducked))) * (1 - smooth(share(t, ORCHARD.ducked - 20, ORCHARD.gone)))),
-      deer: { x: whole((t) => drawnBack(t) * tile * Math.sin(LEAN)), y: whole((t) => drawnBack(t) * tile * Math.cos(LEAN)) },
+      deer: whole(
+        (t) =>
+          tile *
+          through(t, [
+            [ORCHARD.duck, 0],
+            [ORCHARD.duck + 120, -0.045],
+            [ORCHARD.ducked, 1.05],
+          ]),
+      ),
     },
     him: {
       x: whole((t) => pose(t).x * scale),

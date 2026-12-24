@@ -50,9 +50,6 @@ export const ACCENT: Readonly<Record<ThemeScheme, AccentColors>> = {
   dark: { fill: '#32D46B', lip: '#019A46', ink: '#0A2A17', text: '#32D46B' },
 };
 
-/** The leaf green Hevalo's logo stands on, by day and by night (scripts/generate-brand-marks.mjs draws every size of it). */
-export const LOGO_GREEN = '#7CC46B';
-
 /**
  * Right and wrong answers keep colours of their own, never the accent's: a softer leaf green and a red, each with a
  * tint for the panel that says so. `text` is the colour as words on the page, `soft` the panel's ground.

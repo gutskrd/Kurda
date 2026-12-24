@@ -1,6 +1,6 @@
 /**
- * The painted grass of the store pictures, stroke by stroke on canvases in a page: the function here runs in the browser,
- * written to stand on its own so a page can be handed its source.
+ * The painted grass of the store pictures and the logo's meadow, stroke by stroke on canvases in a page: the functions
+ * here run in the browser, each written to stand on its own so a page can be handed its source.
  */
 
 /**
@@ -382,5 +382,109 @@ export function paintField(ground, over, spec) {
       half(1);
       oc.restore();
     }
+  }
+}
+
+
+/**
+ * White flowers laid over finished grass in loose clusters, `list` as { x, y, n, spread, size }: five tapered petals lit
+ * from the heart out with a crease down each, a dotted golden heart, and here and there a closed bud. Each is lit by the
+ * grass under it, read from the canvases in `under` (the topmost painted one wins), so a flower in shade turns cool and
+ * one in the sun stays warm white, and each casts a soft shadow so it sits in the grass rather than on it.
+ */
+export function paintFlowers(canvas, under, list, seed) {
+  const ctx = canvas.getContext('2d');
+  const TAU = Math.PI * 2;
+  let st = 0;
+  for (const ch of seed) st = Math.imul(st ^ ch.charCodeAt(0), 2654435761) + 12345;
+  const rand = () => {
+    st = (st + 0x6d2b79f5) | 0;
+    let t = Math.imul(st ^ (st >>> 15), 1 | st);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+  const px = under.map((c) => c.getContext('2d'));
+  const light = (x, y) => {
+    let sum = 0;
+    for (const c of px) {
+      const d = c.getImageData(Math.round(x), Math.round(y), 1, 1).data;
+      if (d[3] > 0) sum = (0.3 * d[0] + 0.59 * d[1] + 0.11 * d[2]) / 255;
+    }
+    return Math.min(1, Math.max(0, (sum - 0.18) / 0.45));
+  };
+  const items = [];
+  for (const c of list) {
+    for (let k = 0; k < c.n; k++) {
+      const [a, d] = [rand() * TAU, Math.sqrt(rand()) * c.spread];
+      items.push({ x: c.x + Math.cos(a) * d, y: c.y + Math.sin(a) * d * 0.65, r: c.size * (0.55 + rand() * 0.55), tilt: 0.62 + rand() * 0.3, turn: rand() * TAU, bud: rand() < 0.2 });
+    }
+  }
+  // Far ones first, so a nearer flower overlaps the one behind it.
+  items.sort((p, q) => p.y - q.y);
+  const rgb = (r, g, b) => 'rgb(' + (r | 0) + ',' + (g | 0) + ',' + (b | 0) + ')';
+  for (const f of items) {
+    const k = light(f.x, f.y);
+    const cool = 1 - k;
+    const r = f.bud ? f.r * 0.34 : f.r;
+    ctx.save();
+    ctx.translate(f.x, f.y);
+    ctx.filter = 'blur(' + (r * 0.16).toFixed(1) + 'px)';
+    ctx.fillStyle = 'rgba(6, 28, 24, 0.42)';
+    ctx.beginPath();
+    ctx.ellipse(r * 0.24, r * 0.34, r * 1.02, r * 0.78 * f.tilt, 0, 0, TAU);
+    ctx.fill();
+    ctx.filter = 'none';
+    // Seen from above at a slant, so each flower is a little foreshortened.
+    ctx.scale(1, f.tilt);
+    if (f.bud) {
+      const g = ctx.createRadialGradient(-r * 0.3, -r * 0.3, 0, 0, 0, r);
+      g.addColorStop(0, '#FFFFFF');
+      g.addColorStop(1, rgb(214 - cool * 30, 226 - cool * 16, 206));
+      ctx.fillStyle = g;
+      ctx.beginPath();
+      ctx.ellipse(0, 0, r, r * 0.86, -0.4, 0, TAU);
+      ctx.fill();
+      ctx.restore();
+      continue;
+    }
+    ctx.rotate(f.turn);
+    for (let i = 0; i < 5; i++) {
+      ctx.save();
+      ctx.rotate((i / 5) * TAU + (rand() - 0.5) * 0.16);
+      const pr = r * (0.92 + rand() * 0.14);
+      const g = ctx.createLinearGradient(0, 0, pr, 0);
+      g.addColorStop(0, rgb(214 - cool * 44, 222 - cool * 26, 190 + cool * 10));
+      g.addColorStop(0.5, rgb(249 - cool * 44, 251 - cool * 28, 242 - cool * 8));
+      g.addColorStop(1, rgb(255 - cool * 38, 255 - cool * 24, 251 - cool * 6));
+      ctx.fillStyle = g;
+      ctx.beginPath();
+      ctx.moveTo(0, 0);
+      ctx.bezierCurveTo(pr * 0.28, -pr * 0.52, pr * 1.02, -pr * 0.5, pr, 0);
+      ctx.bezierCurveTo(pr * 1.02, pr * 0.5, pr * 0.28, pr * 0.52, 0, 0);
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(130, 150, 125, 0.3)';
+      ctx.lineWidth = Math.max(0.8, pr * 0.045);
+      ctx.beginPath();
+      ctx.moveTo(pr * 0.32, 0);
+      ctx.lineTo(pr * 0.76, 0);
+      ctx.stroke();
+      ctx.restore();
+    }
+    const heart = ctx.createRadialGradient(-r * 0.07, -r * 0.07, 0, 0, 0, r * 0.28);
+    heart.addColorStop(0, k > 0.35 ? '#FCE37C' : '#E2C866');
+    heart.addColorStop(0.7, k > 0.35 ? '#EBB238' : '#C9A040');
+    heart.addColorStop(1, '#B9821F');
+    ctx.fillStyle = heart;
+    ctx.beginPath();
+    ctx.arc(0, 0, r * 0.27, 0, TAU);
+    ctx.fill();
+    ctx.fillStyle = 'rgba(140, 88, 18, 0.55)';
+    for (let i = 0; i < 7; i++) {
+      const a = (i / 7) * TAU;
+      ctx.beginPath();
+      ctx.arc(Math.cos(a) * r * 0.16, Math.sin(a) * r * 0.16, r * 0.032, 0, TAU);
+      ctx.fill();
+    }
+    ctx.restore();
   }
 }

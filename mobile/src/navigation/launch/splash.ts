@@ -15,12 +15,10 @@ export const SPLASH_BACKGROUND: Record<ColorScheme, string> = { light: LIGHT.gra
 export const SPLASH_IMAGE_WIDTH = 280;
 /** How much of the splash picture's width its icon tile takes. */
 export const SPLASH_TILE = 0.46;
-/** The tile's round corner, as a share of its side: the picture is cut to it, so the launch can draw the same tile. */
-export const SPLASH_CORNER = 0.225;
-/** Hevalo's own layer of the tile, as a share of its side: more of his neck than the tile shows. */
-export const SPLASH_DEER = 1.0625;
-/** How far Hevalo leans in the tile, in degrees from upright: his neck runs out of its lower right corner. */
-export const SPLASH_LEAN = 32;
+/** The round corner that stays just inside the icon tile's own, as a share of its side: what the deer is cut to as it ducks. */
+export const SPLASH_CORNER = 0.26;
+/** How high the deer's own layer of the tile is, as a share of its side: more of the neck than the tile shows. */
+export const SPLASH_DEER_HIGH = 1.0625;
 
 /** The launch's own beats beside the scene's (show.ts), in milliseconds. */
 export const LAUNCH = {
