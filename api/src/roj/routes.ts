@@ -68,6 +68,7 @@ export function registerRojRoutes(
   );
 
   /** Allowed under any restriction, since it mostly takes something back; opening one to everyone is asked about in the service. */
+  /** Letting fewer people in is allowed under any restriction; letting more in is asked about in the service, as sharing is. */
   app.patch('/roj/:id', { schema: { params: idParams, body: z.object({ who: rojWho }) }, config: perMinute(30), preHandler: requireAccount }, async (req) => ({
     who: await roj.setWho(req.user!.id, req.params.id, req.body.who),
   }));

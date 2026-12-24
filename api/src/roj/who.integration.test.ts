@@ -211,6 +211,25 @@ describe.skipIf(!DATABASE_URL)('who a Roj is for (integration)', () => {
       expect((await call(author, 'PATCH', `/roj/${id}`, { who: ALL })).statusCode).toBe(403);
       expect(await stored(id)).toEqual({ audience: 'friends', answers: 'nobody' });
     });
+
+    it('may be narrowed by a held account, and not opened up', async () => {
+      const id = await shared(author, { who: ALL });
+      await pool.query(`UPDATE users SET held_at = now(), hold_reason = 'possible_return' WHERE id = $1`, [author.id]);
+      expect((await call(author, 'PATCH', `/roj/${id}`, { who: { audience: 'friends', answers: 'nobody' } })).statusCode).toBe(200);
+      const refused = await call(author, 'PATCH', `/roj/${id}`, { who: { audience: 'friends', answers: 'friends' } });
+      expect([refused.statusCode, refused.json().code]).toEqual([403, 'ACCOUNT_HELD']);
+      expect(await stored(id)).toEqual({ audience: 'friends', answers: 'nobody' });
+    });
+
+    it('may be narrowed by a teen whose parent switched posts off, and not opened up', async () => {
+      const id = await shared(teen);
+      await pool.query(`INSERT INTO parental_links (parent_id, teen_id) VALUES ($1, $2)`, [author.id, teen.id]);
+      await pool.query(`INSERT INTO parental_controls (teen_id, posts) VALUES ($1, false)`, [teen.id]);
+      expect((await call(teen, 'PATCH', `/roj/${id}`, { who: { audience: 'friends', answers: 'nobody' } })).statusCode).toBe(200);
+      const refused = await call(teen, 'PATCH', `/roj/${id}`, { who: { audience: 'friends', answers: 'friends' } });
+      expect([refused.statusCode, refused.json().code]).toEqual([403, 'PARENTAL_BLOCKED']);
+      expect(await stored(id)).toEqual({ audience: 'friends', answers: 'nobody' });
+    });
   });
 
   describe('the sign beside a name', () => {

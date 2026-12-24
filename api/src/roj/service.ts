@@ -7,6 +7,8 @@
 import { randomUUID } from 'node:crypto';
 import type pg from 'pg';
 import {
+  ROJ_ANSWERS,
+  ROJ_AUDIENCES,
   ROJ_GROUNDS,
   ROJ_HOURS,
   ROJ_KEEP_DAYS,
@@ -35,6 +37,7 @@ import type { MediaStorage } from '../media/storage.js';
 import { attachPostContext, type PictureReviewService } from '../moderation/pictures-service.js';
 import { assertUnrestricted } from '../moderation/restrictions.js';
 import { inTransaction } from '../moderation/tx.js';
+import { assertParentalAllowed } from '../parental/supervision.js';
 import { AppError } from '../plugins/errors.js';
 import { isKnownAdultAccount } from '../users/age.js';
 import { invalidRoj, liveSql, namedToSql, openToSql, reactedJoinSql, rojGone, rojOwnerMinorSql, sharesWithSql, shownSql, takenDownSql } from './access.js';
@@ -82,6 +85,11 @@ async function whoFor(pool: pg.Pool, userId: string, who: RojWho): Promise<RojWh
     throw new AppError('ROJ_FRIENDS_ONLY', 403, 'only an adult shares a day with everyone');
   }
   return settledRojWho(who, true);
+}
+
+/** Whether `to` lets anyone see it or answer it who could not before. */
+function opensRoj(from: RojWho, to: RojWho): boolean {
+  return ROJ_AUDIENCES.indexOf(to.audience) > ROJ_AUDIENCES.indexOf(from.audience) || ROJ_ANSWERS.indexOf(to.answers) < ROJ_ANSWERS.indexOf(from.answers);
 }
 
 export class RojService {
@@ -149,15 +157,21 @@ export class RojService {
 
   /** The owner thinks again about who one is for. Those it no longer reaches are shown it no more; a reaction already there stays. */
   async setWho(userId: string, id: string, who: RojWho): Promise<RojWho> {
-    // opening one to everyone is sharing it, so what holds for that holds here
-    if (who.audience === 'everyone') await assertUnrestricted(this.pool, userId, 'post');
     const to = await whoFor(this.pool, userId, who);
-    const set = await this.pool.query(
-      `UPDATE roj_items r SET audience = $3, answers = $4, updated_at = now() WHERE r.id = $1 AND r.author_id = $2 AND NOT ${takenDownSql('r')}`,
-      [id, userId, to.audience, to.answers],
-    );
-    if (!set.rowCount) throw rojGone();
-    return to;
+    return inTransaction(this.pool, async (client) => {
+      const mine = await client.query<RojWho>(
+        `SELECT r.audience, r.answers FROM roj_items r WHERE r.id = $1 AND r.author_id = $2 AND NOT ${takenDownSql('r')} FOR UPDATE`,
+        [id, userId],
+      );
+      if (!mine.rows[0]) throw rojGone();
+      // letting more people in is sharing it, so what holds for that holds here; letting fewer in never waits on anything
+      if (opensRoj(mine.rows[0], to)) {
+        await assertUnrestricted(client, userId, 'post');
+        await assertParentalAllowed(client, userId, 'posts');
+      }
+      await client.query(`UPDATE roj_items SET audience = $2, answers = $3, updated_at = now() WHERE id = $1`, [id, to.audience, to.answers]);
+      return to;
+    });
   }
 
   /**
