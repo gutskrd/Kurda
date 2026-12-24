@@ -32,13 +32,13 @@ import { noteGone, noteSeen, readRoj, useRoj } from './store';
  * can be done with it; or a memory from a profile. All three are the same player (RojPlayer.tsx).
  */
 
-export function RojScreen({ userId, memoryId, onExit }: { userId?: string; memoryId?: string; onExit: () => void }): React.JSX.Element {
-  if (memoryId) return <Memory key={memoryId} id={memoryId} onExit={onExit} />;
-  return <Days key={userId ?? ''} userId={userId ?? null} onExit={onExit} />;
+export function RojScreen({ userId, memoryId, itemId, onExit }: { userId?: string; memoryId?: string; itemId?: string; onExit: () => void }): React.JSX.Element {
+  if (memoryId) return <Memory key={memoryId} id={memoryId} itemId={itemId} onExit={onExit} />;
+  return <Days key={userId ?? ''} userId={userId ?? null} itemId={itemId} onExit={onExit} />;
 }
 
 /** The days of friends from one on, or your own. */
-function Days({ userId, onExit }: { userId: string | null; onExit: () => void }): React.JSX.Element {
+function Days({ userId, itemId, onExit }: { userId: string | null; itemId?: string; onExit: () => void }): React.JSX.Element {
   const { client, user } = useAuth();
   const roj = useRoj();
   const me = user?.id ?? null;
@@ -50,8 +50,8 @@ function Days({ userId, onExit }: { userId: string | null; onExit: () => void })
   const at = mine ? -1 : roj.friends.findIndex((d) => d.user.id === userId);
   if (!opened && at >= 0) {
     const fresh = (d: RojDay): boolean => d.items.some((i) => !i.seen);
-    // From something new on to what else is new; from a day already seen, through them all.
-    const days = fresh(roj.friends[at]!) ? roj.friends.filter(fresh) : roj.friends;
+    // One of them named: that friend's day alone. From something new on to what else is new; from a day already seen, through them all.
+    const days = itemId ? [roj.friends[at]!] : fresh(roj.friends[at]!) ? roj.friends.filter(fresh) : roj.friends;
     setOpened({ days, start: days.findIndex((d) => d.user.id === userId) });
   }
 
@@ -71,10 +71,13 @@ function Days({ userId, onExit }: { userId: string | null; onExit: () => void })
   }, [opened, roj.friends]);
 
   if (!here) return <Waiting over={asked} onExit={onExit} />;
-  return mine ? <OwnDay days={own} onExit={onExit} /> : <FriendsDays days={days} start={opened!.start} onExit={onExit} />;
+  return mine ? <OwnDay days={own} itemId={itemId} onExit={onExit} /> : <FriendsDays days={days} start={opened!.start} itemId={itemId} onExit={onExit} />;
 }
 
-function FriendsDays({ days, start, onExit }: { days: RojDay[]; start: number; onExit: () => void }): React.JSX.Element {
+/** Where `itemId` stands among `items`, or -1. */
+const placeOf = (items: readonly RojItem[], itemId?: string): number => (itemId ? items.findIndex((i) => i.id === itemId) : -1);
+
+function FriendsDays({ days, start, itemId, onExit }: { days: RojDay[]; start: number; itemId?: string; onExit: () => void }): React.JSX.Element {
   const { client } = useAuth();
   const { t } = useI18n();
   const navigation = useNavigation<RootNavigation>();
@@ -84,7 +87,11 @@ function FriendsDays({ days, start, onExit }: { days: RojDay[]; start: number; o
   const [reporting, setReporting] = useState<Shown | null>(null);
   const [reportUp, setReportUp] = useState(false);
   const [said, setSaid] = useState<string | null>(null);
-  const [from] = useState(() => ({ day: start, item: firstUnseen(days[start]?.items ?? []) }));
+  const [from] = useState(() => {
+    const items = days[start]?.items ?? [];
+    const named = placeOf(items, itemId);
+    return { day: start, item: named >= 0 ? named : firstUnseen(items) };
+  });
 
   const actions: RojAction[] = more
     ? [
@@ -155,13 +162,14 @@ function FriendsDays({ days, start, onExit }: { days: RojDay[]; start: number; o
   );
 }
 
-function OwnDay({ days, onExit }: { days: RojDay[]; onExit: () => void }): React.JSX.Element {
+function OwnDay({ days, itemId, onExit }: { days: RojDay[]; itemId?: string; onExit: () => void }): React.JSX.Element {
   const { client } = useAuth();
   const { t } = useI18n();
   const dir = useDirection();
   const insets = useSafeAreaInsets();
   const navigation = useNavigation<RootNavigation>();
   const inFront = useIsFocused();
+  const [from] = useState(() => ({ day: 0, item: Math.max(0, placeOf(days[0]?.items ?? [], itemId)) }));
   const [seenOf, setSeenOf] = useState<string | null>(null);
   const [keeping, setKeeping] = useState<RojItem | null>(null);
   const [deleting, setDeleting] = useState<RojItem | null>(null);
@@ -182,7 +190,7 @@ function OwnDay({ days, onExit }: { days: RojDay[]; onExit: () => void }): React
     <>
       <RojPlayer
         days={days}
-        start={{ day: 0, item: 0 }}
+        start={from}
         waiting={!inFront || seenOf !== null || keeping !== null || deleting !== null || said !== null}
         onClose={onExit}
         head={(shown) => <Head person={shown.day.user} title={t('roj.mine')} line={elapsed(shown.item.createdAt, t)} checking={shown.item.checking} onClose={onExit} />}
@@ -236,7 +244,7 @@ function OwnDay({ days, onExit }: { days: RojDay[]; onExit: () => void }): React
 }
 
 /** One memory, played like a day; its owner can rename it, take a day out or delete it. */
-function Memory({ id, onExit }: { id: string; onExit: () => void }): React.JSX.Element {
+function Memory({ id, itemId, onExit }: { id: string; itemId?: string; onExit: () => void }): React.JSX.Element {
   const { client, user } = useAuth();
   const { t } = useI18n();
   const navigation = useNavigation<RootNavigation>();
@@ -318,7 +326,7 @@ function Memory({ id, onExit }: { id: string; onExit: () => void }): React.JSX.E
     <>
       <RojPlayer
         days={days}
-        start={{ day: 0, item: 0 }}
+        start={{ day: 0, item: Math.max(0, placeOf(open.items, itemId)) }}
         waiting={!inFront || more !== null || naming || reportUp || said !== null}
         onClose={onExit}
         head={(shown) => (

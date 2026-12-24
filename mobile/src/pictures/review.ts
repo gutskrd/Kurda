@@ -87,7 +87,7 @@ export function pictureReviewOf(data: Record<string, unknown>): PictureReviewNot
   return { kind: 'picture_review', outcome: data.outcome, surface, asked: data.asked === true, target: targetOf(data.target) };
 }
 
-const TARGET_TYPES: readonly PictureReviewTarget['type'][] = ['library_post', 'image_post', 'group', 'letter_thread'];
+const TARGET_TYPES: readonly PictureReviewTarget['type'][] = ['library_post', 'image_post', 'group', 'letter_thread', 'roj'];
 const UUIDISH = /^[0-9a-f-]{8,64}$/i;
 
 /** A target this app can open; an unknown kind or an id that is not an id is never followed. */
@@ -110,7 +110,8 @@ const APPROVED_KEY: Readonly<Record<PictureSurface, TranslationKey>> = {
  */
 export function pictureReviewText(review: PictureReviewNotificationData, t: Translate): { title: string; body: string } {
   if (review.outcome === 'upheld') return { title: t('notifications.picture.upheldTitle'), body: t('notifications.picture.upheldBody') };
-  return { title: t('notifications.picture.approvedTitle'), body: t(review.asked ? 'notifications.picture.approvedAsked' : APPROVED_KEY[review.surface]) };
+  const approved = review.asked ? 'notifications.picture.approvedAsked' : review.target?.type === 'roj' ? 'roj.make.shared' : APPROVED_KEY[review.surface];
+  return { title: t('notifications.picture.approvedTitle'), body: t(approved) };
 }
 
 /** Where a tap goes: what the picture belongs to, your own profile for a profile photo, else nowhere. */
@@ -119,6 +120,7 @@ export type PictureReviewLink =
   | { screen: 'MemeDetail'; params: { postId: string } }
   | { screen: 'GroupThread'; params: { groupId: string; name: string } }
   | { screen: 'LetterThread'; params: { threadId: string } }
+  | { screen: 'Roj'; params: { itemId: string } }
   | { screen: 'Tabs'; params: { screen: 'Profile' } };
 
 export function pictureReviewLink(review: PictureReviewNotificationData): PictureReviewLink | null {
@@ -134,6 +136,6 @@ export function pictureReviewLink(review: PictureReviewNotificationData): Pictur
     case 'letter_thread':
       return { screen: 'LetterThread', params: { threadId: target.id } };
     case 'roj':
-      return null;
+      return { screen: 'Roj', params: { itemId: target.id } };
   }
 }

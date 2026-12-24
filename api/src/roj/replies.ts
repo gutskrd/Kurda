@@ -22,14 +22,15 @@ export async function canAnswerRoj(db: Executor, input: { rojId: string; authorI
 }
 
 /** What is left of one that is over or gone. */
-export const closedRoj = (id: string): ChatRoj => ({ id, kind: null, picture: null, ground: null, open: false });
+export const closedRoj = (id: string): ChatRoj => ({ id, kind: null, picture: null, ground: null, open: false, memoryId: null });
 
 /** The card of each Roj the messages of a page answer, as `readerId` may see it, from one read. */
 export async function rojRefs(db: Executor, readerId: string, rojIds: readonly string[], publicUrl: PublicUrl): Promise<Map<string, ChatRoj>> {
   if (rojIds.length === 0) return new Map();
   const ids = [...new Set(rojIds)];
-  const open = await db.query<{ id: string; kind: RojKind; ground: RojGround | null; picture_key: string | null }>(
-    `SELECT r.id, r.kind, r.ground, CASE WHEN ${pictureStateSql('m')} = 'clear' THEN r.picture_key END AS picture_key
+  const open = await db.query<{ id: string; kind: RojKind; ground: RojGround | null; picture_key: string | null; memory_id: string | null }>(
+    `SELECT r.id, r.kind, r.ground, CASE WHEN ${pictureStateSql('m')} = 'clear' THEN r.picture_key END AS picture_key,
+            CASE WHEN NOT ${liveSql('r')} THEN (SELECT mi.memory_id FROM roj_memory_items mi WHERE mi.roj_id = r.id ORDER BY mi.memory_id LIMIT 1) END AS memory_id
        FROM roj_items r LEFT JOIN media_uploads m ON m.key = r.picture_key
       WHERE r.id = ANY($1::uuid[])
         AND ((r.author_id = $2::uuid AND NOT ${takenDownSql('r')} AND (${liveSql('r')} OR ${inMemorySql('r')})) OR ${openToSql('r', '$2::uuid')})`,
@@ -37,7 +38,7 @@ export async function rojRefs(db: Executor, readerId: string, rojIds: readonly s
   );
   const refs = new Map(ids.map((id) => [id, closedRoj(id)]));
   for (const r of open.rows) {
-    refs.set(r.id, { id: r.id, kind: r.kind, picture: r.picture_key ? publicUrl(r.picture_key) : null, ground: r.ground, open: true });
+    refs.set(r.id, { id: r.id, kind: r.kind, picture: r.picture_key ? publicUrl(r.picture_key) : null, ground: r.ground, open: true, memoryId: r.memory_id });
   }
   return refs;
 }

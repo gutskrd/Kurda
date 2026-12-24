@@ -176,6 +176,8 @@ export interface ChatRoj {
   ground: RojGround | null;
   /** it can still be opened by the reader */
   open: boolean;
+  /** the memory it is opened from, once its day is over */
+  memoryId: string | null;
 }
 
 /** The most memories on a profile, the most days in one, and how long a name may be. */

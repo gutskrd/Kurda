@@ -245,7 +245,7 @@ describe.skipIf(!DATABASE_URL)('Roj kept and Roj over (integration)', () => {
       const id = await shared(friend, { pictures: [key] });
       const sent = await answer(me, friend, id);
       expect(sent.statusCode, sent.body).toBe(200);
-      const card = { id, kind: 'photo', picture: `https://cdn.test/${key}`, ground: null, open: true };
+      const card = { id, kind: 'photo', picture: `https://cdn.test/${key}`, ground: null, open: true, memoryId: null };
       expect(sent.json().roj).toEqual(card);
       const plain = await call(me, 'POST', `/chat/${friend.id}/messages`, { body: 'Û bê Roj' });
       expect(plain.json().roj ?? null).toBeNull();
@@ -255,7 +255,7 @@ describe.skipIf(!DATABASE_URL)('Roj kept and Roj over (integration)', () => {
       }
 
       await pool.query(`UPDATE roj_items SET created_at = created_at - interval '2 days', expires_at = expires_at - interval '2 days' WHERE id = $1`, [id]);
-      const over = { id, kind: null, picture: null, ground: null, open: false };
+      const over = { id, kind: null, picture: null, ground: null, open: false, memoryId: null };
       for (const [who, other] of [[me, friend], [friend, me]] as const) {
         const said = await thread(who, other);
         expect(said.map((m) => m.roj ?? null)).toEqual(expect.arrayContaining([over, null]));
@@ -263,7 +263,7 @@ describe.skipIf(!DATABASE_URL)('Roj kept and Roj over (integration)', () => {
       }
       // kept in a memory it opens again; deleted, the message stays without its card
       const memory = await made(friend, 'Bîranîn', [id]);
-      expect((await thread(me, friend)).map((m) => m.roj ?? null)).toEqual(expect.arrayContaining([card]));
+      expect((await thread(me, friend)).map((m) => m.roj ?? null)).toEqual(expect.arrayContaining([{ ...card, memoryId: memory.id }]));
       await call(friend, 'DELETE', `/roj/memories/${memory.id}`);
       await call(friend, 'DELETE', `/roj/${id}`);
       const left = await thread(me, friend);

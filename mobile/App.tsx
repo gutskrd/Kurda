@@ -828,7 +828,7 @@ function SignedInRoot() {
       </RootStack.Screen>
       {/* A day over the page it was opened from, which shows again as the picture is pulled down. */}
       <RootStack.Screen name="Roj" options={{ presentation: 'transparentModal', animation: reduceMotion ? 'none' : 'fade', contentStyle: { backgroundColor: 'transparent' } }}>
-        {({ route, navigation }) => <RojScreen userId={route.params?.userId} memoryId={route.params?.memoryId} onExit={backFrom(navigation)} />}
+        {({ route, navigation }) => <RojScreen {...route.params} onExit={backFrom(navigation)} />}
       </RootStack.Screen>
       {/* The camera takes the whole screen, and a finger moving words about must not pull it away. */}
       <RootStack.Screen name="RojMake" options={{ presentation: 'fullScreenModal', gestureEnabled: false }}>

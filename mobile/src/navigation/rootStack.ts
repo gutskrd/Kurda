@@ -85,9 +85,9 @@ export type RootStackParamList = {
   Chat: { userId: string; username: string; displayName?: string | null; openGift?: string };
   /**
    * A day opened full screen (roj/RojScreen): yours, or a friend's with the friends after them (`userId`), or a memory
-   * from a profile (`memoryId`).
+   * from a profile (`memoryId`); `itemId` is the one of them to start at.
    */
-  Roj: { userId?: string; memoryId?: string } | undefined;
+  Roj: { userId?: string; memoryId?: string; itemId?: string } | undefined;
   /**
    * Making one for your day (roj/RojMakeScreen): the camera, unless `with` says to start from a picture or words;
    * `made` opens one again that could not be shared as it was.

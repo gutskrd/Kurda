@@ -104,6 +104,10 @@ describe('a person’s decision in the inbox', () => {
       params: { postId: POST },
     });
     // A profile photo has nothing else to open: your own profile, wearing it.
+    expect(said({ outcome: 'approved', surface: 'post', asked: false, target: { type: 'roj', id: POST } })).toMatchObject({
+      body: 'Your friends can see it now.',
+      link: { screen: 'Roj', params: { itemId: POST } },
+    });
     expect(said({ outcome: 'approved', surface: 'profile_photo', asked: false, target: null })).toEqual({
       title: 'Your picture was checked and it’s fine.',
       body: 'Your new photo is now on your profile.',
