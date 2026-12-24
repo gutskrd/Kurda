@@ -298,7 +298,7 @@ function layOf({ width, height, bed = 0, rail = 0, low = false }: PageGroundBox)
 
 /** How far the painting reaches up from its ground and down from the top, where words would be hard to read on it. */
 const REACH: Readonly<Record<PageGround, readonly [foot: number, sky: number]>> = {
-  kilim: [0, 300], indigo: [0, 300], dawn: [710, 0], meadow: [380, 0], night: [380, 560], pomegranate: [0, 520], river: [500, 0], wheat: [550, 500], snow: [560, 0], poplars: [600, 540], tea: [520, 0], sky: [280, 560],
+  kilim: [0, 300], indigo: [0, 300], dawn: [710, 0], meadow: [380, 0], night: [380, 560], pomegranate: [0, 520], river: [500, 0], wheat: [550, 500], snow: [560, 0], poplars: [600, 540], tea: [700, 0], sky: [280, 560],
 };
 
 /** What a page's painting takes from its top and, above the plain ground, from its foot. */

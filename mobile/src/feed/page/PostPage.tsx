@@ -21,7 +21,7 @@ import { heldDim } from '../../theme/MotionParts';
 import { Pressable, ReachGroup } from '../../theme/Pressable';
 import { SheetSlot } from '../../theme/SheetSlot';
 import { Text } from '../../theme/Text';
-import { fitted, radii, spacing, typography } from '../../theme/tokens';
+import { fitted, fontScaleCap, radii, spacing, typography } from '../../theme/tokens';
 import { LAND_AFTER_MS } from '../../sides/TwoSides';
 import { useSteady } from '../../theme/useSteady';
 import { fontOf } from '../../writing/faces';
@@ -35,6 +35,7 @@ import { CARD_LABEL_KEY, feedImages, type FeedItem } from '../types';
 import { PAGE_INK, PageArt, WordsArt, inkOnPage, settleWords } from '../WordsArt';
 import { LikeFlight, type LikeFlightRef } from './LikeFlight';
 import { PagePictures } from './PagePictures';
+import { usePageLetters } from './letters';
 import { PageRail, RAIL, railHeight } from './PageRail';
 
 /**
@@ -57,6 +58,8 @@ const RAYS = 7;
 /** The author's line with the room round it, and the button to the whole text under it. */
 const FOOT = FACE + spacing.ms * 2 + spacing.xs;
 const MORE = 36 + spacing.sm;
+/** The writer's name with the kind and time under it, which outgrow the face where letters are set large. */
+const NAMES = 39;
 /** Under this much free room the side buttons move closer together. */
 const SHORT = 560;
 /** The largest words are set, as a share of the page's width, and the most on a wide screen. */
@@ -97,6 +100,9 @@ export const PostPage = memo(function PostPage({
   const { t, locale } = useI18n();
   const dir = useDirection();
   const navigation = useNavigation<RootNavigation>();
+  const letters = usePageLetters();
+  const foot = FOOT + Math.max(0, Math.round(NAMES * letters) - FACE);
+  const least = Math.round(WORDS_LEAST * letters);
   const { require: mayDo } = useAccountGate();
   const [reporting, setReporting] = useState(false);
   const engage = usePostEngagement(item, onChanged);
@@ -180,26 +186,26 @@ export const PostPage = memo(function PostPage({
     const words = { title: item.title, text, font: fontOf(item.decor?.paper) };
     const railTop = height - room.bottom - spacing.xs - railHeight(buttons, short);
     const lay = (more: number): { layout: PostSidesLayout; set: WordsBeside; bed: number } => {
-      const bed = room.bottom + FOOT + more;
+      const bed = room.bottom + foot + more;
       const free = { top: room.top + spacing.sm, bottom: bed };
       const layout = layOutSides({ width, height, room: free, inset: spacing.md, rtl: dir.rtl, railTop });
-      return { layout, bed, set: setBeside({ ...words, frame: layout.frame, room: free, ground: sideGround, bed, width: width - RAIL - EDGE - spacing.sm - spacing.lg, most, least: WORDS_LEAST }) };
+      return { layout, bed, set: setBeside({ ...words, frame: layout.frame, room: free, ground: sideGround, bed, width: width - RAIL - EDGE - spacing.sm - spacing.lg, most, least }) };
     };
     const whole = lay(0);
     // What does not fit is read on the post's own page, by a button that needs room of its own.
     return item.words?.goesOn || whole.set.fit.cut ? { ...lay(MORE), words, cut: true } : { ...whole, words, cut: false };
-  }, [sideGround, item.title, item.decor, item.words?.goesOn, text, width, height, room, buttons, short, dir.rtl, most]);
+  }, [sideGround, item.title, item.decor, item.words?.goesOn, text, width, height, room, buttons, short, dir.rtl, most, foot, least]);
   const goesOn = useMemo(() => {
     if (pictured) return pair?.cut ?? false;
     if (item.words?.goesOn) return true;
     if (paper) return paperCut;
     const wide = width - RAIL - EDGE - spacing.sm - spacing.lg;
     if (under) return linesOf(text ?? '', typography.sizes.title, wide) + linesOf(item.title ?? '', typography.sizes.title, wide) > ASKED_LINES;
-    const foot = room.bottom + FOOT;
-    return settleWords({ ground, title: item.title, text, width, height, bed: foot, room: { top: room.top + spacing.md, bottom: foot + spacing.md, left: 0, right: width - wide }, most, least: WORDS_LEAST }).fit.cut;
-  }, [pictured, pair, item.words?.goesOn, paper, paperCut, under, width, height, text, item.title, room, ground, most]);
+    const from = room.bottom + foot;
+    return settleWords({ ground, title: item.title, text, width, height, bed: from, room: { top: room.top + spacing.md, bottom: from + spacing.md, left: 0, right: width - wide }, most, least }).fit.cut;
+  }, [pictured, pair, item.words?.goesOn, paper, paperCut, under, width, height, text, item.title, room, ground, most, foot, least]);
   // The plain ground at the foot of the painting, which the name and the bar stand on.
-  const bed = room.bottom + FOOT + (goesOn ? MORE : 0);
+  const bed = room.bottom + foot + (goesOn ? MORE : 0);
   const words = { top: room.top + spacing.md, bottom: bed + spacing.md, ...side };
   const page = { ground, width, height, bed, rail: RAIL + EDGE, mirrored: dir.rtl };
 
@@ -243,10 +249,10 @@ export const PostPage = memo(function PostPage({
               </DayFace>
             )}
             <Pressable onPress={gone ? undefined : openAuthor} disabled={gone} accessibilityRole="link" testID="post-author" reach="open" style={({ pressed }) => [styles.names, pressed && heldDim]}>
-              <Text allowFontScaling={false} numberOfLines={1} style={[styles.name, dir.text, { color: ink }]}>
+              <Text maxFontSizeMultiplier={fontScaleCap.page} numberOfLines={1} style={[styles.name, dir.text, { color: ink }]}>
                 {who}
               </Text>
-              <Text allowFontScaling={false} numberOfLines={1} style={[styles.when, dir.text, { color: ink }]}>
+              <Text maxFontSizeMultiplier={fontScaleCap.page} numberOfLines={1} style={[styles.when, dir.text, { color: ink }]}>
                 {`${badge} · ${noticeTime(item.at, t, locale)}`}
               </Text>
             </Pressable>
@@ -254,14 +260,14 @@ export const PostPage = memo(function PostPage({
         </View>
         {pictured && !pair && said ? (
           <Pressable onPress={open} accessibilityRole="button" testID="page-caption" style={({ pressed }) => pressed && heldDim}>
-            <Text allowFontScaling={false} numberOfLines={2} style={[styles.caption, dir.free, { color: ink }]}>
+            <Text maxFontSizeMultiplier={fontScaleCap.page} numberOfLines={2} style={[styles.caption, dir.free, { color: ink }]}>
               {said}
             </Text>
           </Pressable>
         ) : null}
         {goesOn ? (
           <Pressable onPress={open} accessibilityRole="button" testID="page-more" reach="open" style={({ pressed }) => [styles.more, { alignSelf: dir.rtl ? 'flex-end' : 'flex-start', borderColor: ink }, pressed && heldDim]}>
-            <Text allowFontScaling={false} style={[styles.moreText, { color: ink }]}>
+            <Text maxFontSizeMultiplier={fontScaleCap.page} style={[styles.moreText, { color: ink }]}>
               {t('page.more')}
             </Text>
           </Pressable>
@@ -305,7 +311,7 @@ export const PostPage = memo(function PostPage({
               <>
                 <PageArt {...page} low />
                 <View style={StyleSheet.absoluteFill}>
-                  <PagePictures images={pictures} width={width} height={height} room={{ top: room.top, bottom: room.bottom + FOOT }} near={near} />
+                  <PagePictures images={pictures} width={width} height={height} room={{ top: room.top, bottom: room.bottom + foot }} near={near} />
                 </View>
                 {shade}
               </>
@@ -314,7 +320,7 @@ export const PostPage = memo(function PostPage({
                 <PageArt {...page} low />
                 <View style={[styles.paper, words]}>
                   {item.title ? (
-                    <Text allowFontScaling={false} numberOfLines={2} style={[styles.paperTitle, dir.free, { color: ink }]}>
+                    <Text maxFontSizeMultiplier={fontScaleCap.page} numberOfLines={2} style={[styles.paperTitle, dir.free, { color: ink }]}>
                       {item.title}
                     </Text>
                   ) : null}
@@ -324,7 +330,7 @@ export const PostPage = memo(function PostPage({
             ) : under ? (
               <PageArt {...page} low />
             ) : (
-              <WordsArt ground={ground} title={item.title} text={text} width={width} height={height} bed={bed} rail={RAIL + EDGE} mirrored={dir.rtl} room={words} most={most} least={WORDS_LEAST} />
+              <WordsArt ground={ground} title={item.title} text={text} width={width} height={height} bed={bed} rail={RAIL + EDGE} mirrored={dir.rtl} room={words} most={most} least={least} />
             ),
           )}
           {over}

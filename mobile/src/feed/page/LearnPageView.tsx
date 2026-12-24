@@ -10,8 +10,9 @@ import { useDirection } from '../../reports/direction';
 import { heldDim, Rise } from '../../theme/MotionParts';
 import { Pressable } from '../../theme/Pressable';
 import { Text } from '../../theme/Text';
-import { radii, spacing, typography } from '../../theme/tokens';
+import { fontScaleCap, radii, spacing, typography } from '../../theme/tokens';
 import { WordsArt, inkOnPage } from '../WordsArt';
+import { usePageLetters } from './letters';
 import type { PageRoom } from './PostPage';
 
 /**
@@ -23,6 +24,7 @@ export const LearnPageView = memo(function LearnPageView({ learn, width, height,
   const dir = useDirection();
   const navigation = useNavigation<RootNavigation>();
   const { client, user, isGuest } = useAuth();
+  const under = Math.round(UNDER * usePageLetters());
   const [answered, setAnswered] = useState(false);
   const ground = pageGroundOf(learn.slug);
   const ink = inkOnPage(ground);
@@ -46,18 +48,18 @@ export const LearnPageView = memo(function LearnPageView({ learn, width, height,
         text={riddle ? learn.question : learn.text}
         width={width}
         height={height}
-        bed={room.bottom + UNDER}
+        bed={room.bottom + under}
         mirrored={dir.rtl}
-        room={{ top: room.top + spacing.xxl, bottom: room.bottom + UNDER + spacing.md, left: spacing.lg, right: spacing.lg }}
+        room={{ top: room.top + spacing.xxl, bottom: room.bottom + under + spacing.md, left: spacing.lg, right: spacing.lg }}
         most={Math.min(72, Math.round(width * 0.15))}
         least={22}
       />
-      <Text allowFontScaling={false} style={[styles.kicker, dir.text, { top: room.top + spacing.md, color: ink }]}>
+      <Text maxFontSizeMultiplier={fontScaleCap.page} style={[styles.kicker, dir.text, { top: room.top + spacing.md, color: ink }]}>
         {t(riddle ? 'page.riddle' : 'page.proverb')}
       </Text>
       <View style={[styles.under, { bottom: room.bottom + spacing.ml }]}>
         {meant ? (
-          <Text allowFontScaling={false} numberOfLines={4} style={[styles.meant, dir.text, { color: ink }]}>
+          <Text maxFontSizeMultiplier={fontScaleCap.page} numberOfLines={4} style={[styles.meant, dir.text, { color: ink }]}>
             {meant}
           </Text>
         ) : null}
@@ -69,7 +71,7 @@ export const LearnPageView = memo(function LearnPageView({ learn, width, height,
                   {answer}
                 </Text>
                 {answerMeant ? (
-                  <Text allowFontScaling={false} style={[styles.meant, dir.text, { color: ink }]}>
+                  <Text maxFontSizeMultiplier={fontScaleCap.page} style={[styles.meant, dir.text, { color: ink }]}>
                     {answerMeant}
                   </Text>
                 ) : null}
@@ -77,14 +79,14 @@ export const LearnPageView = memo(function LearnPageView({ learn, width, height,
             </Rise>
           ) : (
             <Pressable onPress={show} accessibilityRole="button" testID="learn-page-answer" style={({ pressed }) => [styles.button, { alignSelf: dir.rtl ? 'flex-end' : 'flex-start', borderColor: ink }, pressed && heldDim]}>
-              <Text allowFontScaling={false} style={[styles.buttonText, { color: ink }]}>
+              <Text maxFontSizeMultiplier={fontScaleCap.page} style={[styles.buttonText, { color: ink }]}>
                 {t('lore.riddle.seeAnswer')}
               </Text>
             </Pressable>
           )
         ) : (
           <Pressable onPress={open} accessibilityRole="button" testID="learn-page-open" style={({ pressed }) => [styles.button, { alignSelf: dir.rtl ? 'flex-end' : 'flex-start', borderColor: ink }, pressed && heldDim]}>
-            <Text allowFontScaling={false} style={[styles.buttonText, { color: ink }]}>
+            <Text maxFontSizeMultiplier={fontScaleCap.page} style={[styles.buttonText, { color: ink }]}>
               {t('page.more')}
             </Text>
           </Pressable>

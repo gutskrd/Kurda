@@ -11,6 +11,7 @@ import { Icon, type IconName } from '../../theme/Icon';
 import { duration, pressedDim } from '../../theme/motion';
 import { PressAtOnce, Pressable, ReachGroup } from '../../theme/Pressable';
 import { Text } from '../../theme/Text';
+import { usePageWidth } from '../../theme/pageWidth';
 import { radii, spacing, typography } from '../../theme/tokens';
 
 /**
@@ -21,6 +22,8 @@ import { radii, spacing, typography } from '../../theme/tokens';
 
 /** The header's height under the status bar. */
 export const HOME_HEADER = 52;
+/** Up to this page width the two choices stand closer together. */
+const CLOSE_UNDER = 360;
 
 export function HomeHeader({
   shown,
@@ -45,6 +48,9 @@ export function HomeHeader({
   const dir = useDirection();
   const insets = useSafeAreaInsets();
   const reduce = useReducedMotion();
+  const page = usePageWidth();
+  // What the middle may take before its words are cut: everything but the round buttons.
+  const room = page > 0 ? { maxWidth: page - spacing.xs * 2 - MIN_TOUCH_TARGET * 3 } : null;
   const at = useRef(new Animated.Value(shown ? 1 : 0)).current;
   useEffect(() => {
     if (reduce) {
@@ -72,7 +78,7 @@ export function HomeHeader({
         <ReachGroup gap={0}>
           <View style={[styles.side, { flexDirection: dir.row }]}>{button('plus', t('post.open'), onNew, 'home-plus')}</View>
           {narrowed ? (
-            <View style={styles.middle}>
+            <View style={[styles.middle, room]}>
               <Pressable
                 onPress={narrowed.onClear}
                 accessibilityRole="button"
@@ -87,7 +93,7 @@ export function HomeHeader({
               </Pressable>
             </View>
           ) : (
-            <View style={[styles.middle, { flexDirection: dir.row }]} accessibilityRole="tablist" accessibilityLabel={t('page.whose')}>
+            <View style={[styles.middle, room, { flexDirection: dir.row }]} accessibilityRole="tablist" accessibilityLabel={t('page.whose')}>
               {scopes
                 ? (['all', 'friends'] as const).map((scope) => {
                     const on = scopes.value === scope;
@@ -98,9 +104,9 @@ export function HomeHeader({
                         accessibilityRole="tab"
                         accessibilityState={{ selected: on }}
                         testID={`home-scope-${scope}`}
-                        style={({ pressed }) => [styles.scope, pressed && styles.pressed]}
+                        style={({ pressed }) => [styles.scope, page > 0 && page <= CLOSE_UNDER && styles.close, pressed && styles.pressed]}
                       >
-                        <Text maxFontSizeMultiplier={1.2} numberOfLines={1} style={[styles.scopeText, { color: ink }, !on && styles.quiet]}>
+                        <Text maxFontSizeMultiplier={1.2} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8} style={[styles.scopeText, { color: ink }, !on && styles.quiet]}>
                           {scope === 'all' ? scopes.first : t('page.friends')}
                         </Text>
                         <View style={[styles.mark, { backgroundColor: ink, opacity: on ? 1 : 0 }]} />
@@ -122,13 +128,14 @@ export function HomeHeader({
 
 const styles = StyleSheet.create({
   head: { position: 'absolute', top: 0, left: 0, right: 0, alignItems: 'center', paddingHorizontal: spacing.xs },
-  // Both ends take the same room, so whose posts stay in the middle of the screen.
-  side: { width: MIN_TOUCH_TARGET * 2, height: HOME_HEADER, alignItems: 'center' },
-  end: { justifyContent: 'flex-end' },
-  middle: { flex: 1, height: HOME_HEADER, alignItems: 'center', justifyContent: 'center' },
+  // Both ends take the same room, so whose posts stay in the middle of the screen; where that is too tight, the start gives way first.
+  side: { flexGrow: 1, flexShrink: 1, flexBasis: MIN_TOUCH_TARGET * 2, minWidth: MIN_TOUCH_TARGET, height: HOME_HEADER, alignItems: 'center' },
+  end: { flexShrink: 0, justifyContent: 'flex-end' },
+  middle: { flexShrink: 0, height: HOME_HEADER, alignItems: 'center', justifyContent: 'center' },
   button: { width: MIN_TOUCH_TARGET, height: MIN_TOUCH_TARGET, alignItems: 'center', justifyContent: 'center' },
   pressed: { opacity: pressedDim },
   scope: { flexShrink: 1, height: HOME_HEADER, justifyContent: 'center', alignItems: 'center', paddingHorizontal: spacing.sm + 2 },
+  close: { paddingHorizontal: spacing.xs + 1 },
   narrowed: { maxWidth: '100%', minHeight: MIN_TOUCH_TARGET, alignItems: 'center', gap: spacing.xs, paddingHorizontal: spacing.sm },
   shrink: { flexShrink: 1 },
   scopeText: { fontSize: typography.sizes.text, fontWeight: typography.weights.bold },

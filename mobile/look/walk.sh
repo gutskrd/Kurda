@@ -39,6 +39,7 @@ for number in "$@"; do
   for flow in "$look"/flows/"$number"*.yaml; do
     name=$(basename "$flow" .yaml)
     case "$name" in *dark*) limit 60 xcrun simctl ui "$phone" appearance dark ;; esac
+    case "$name" in *large*) limit 60 xcrun simctl ui "$phone" content_size accessibility-large && reduce_motion true ;; esac
     # The welcome page never stops moving, which a small Mac cannot draw and tap at once, so it stands still while signing in.
     case "$name" in 01-*) reduce_motion true ;; esac
     echo "$(date +%T) $name"
@@ -67,6 +68,7 @@ for number in "$@"; do
     # What a flow that failed left open, such as a question over the screen, would stand in the next one's way.
     [ -n "$left" ] && limit 60 xcrun simctl terminate "$phone" app.hevalo.mobile >/dev/null 2>&1
     case "$name" in 01-*) reduce_motion false ;; esac
+    case "$name" in *large*) limit 60 xcrun simctl ui "$phone" content_size large && reduce_motion false ;; esac
   done
 done
 echo "$(date +%T) done"
