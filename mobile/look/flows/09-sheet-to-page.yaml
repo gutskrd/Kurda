@@ -5,6 +5,9 @@ appId: app.hevalo.mobile
 - tapOn: { text: Open, optional: true }
 - tapOn: Home
 - waitForAnimationToEnd: { timeout: 6000 }
+# The first post starts under the bottom bar, below the day's word and the lesson.
+- scrollUntilVisible: { element: { text: Repost, index: 0 }, direction: DOWN, centerElement: true, timeout: 20000 }
+- waitForAnimationToEnd: { timeout: 4000 }
 - tapOn: { text: Repost, index: 0 }
 - extendedWaitUntil: { visible: { id: repost-sheet }, timeout: 10000 }
 - takeScreenshot: 09-sheet
