@@ -14,12 +14,12 @@ export const ORCHARD = {
   wake: 20,
   woken: 90,
   duck: 90,
-  ducked: 440,
-  gone: 600,
+  ducked: 370,
+  gone: 530,
   /** The bough swings in. */
   bough: 170,
   /** He peeks out behind it, sees the apple, then leans down to it. */
-  peek: 470,
+  peek: 430,
   look: 640,
   lean: 900,
   /** His teeth close on the apple, and the name comes in. */
@@ -155,7 +155,7 @@ export function orchardTracks(page: Orchard): OrchardTracks {
           tile *
           through(t, [
             [ORCHARD.duck, 0],
-            [ORCHARD.duck + 120, -0.045],
+            [ORCHARD.duck + 110, -0.07],
             [ORCHARD.ducked, 1.05],
           ]),
       ),
