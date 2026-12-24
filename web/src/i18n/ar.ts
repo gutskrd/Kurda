@@ -6266,8 +6266,6 @@ export const ar: Catalogue = {
   'notify.togetherBuilt.title': 'بنيتموه معًا',
   'notify.togetherBuilt.body': 'اكتمل ما كانت دائرتكم تبنيه، وهو بانتظار حديقتك.',
   'garden.step.save': 'احتفظ بجواهرك لأرض جديدة: {have} من {need}.',
-  'letters.paper.lines': 'النقش',
-  'letters.paper.ready': 'الأوراق',
   'letters.paper.style.kilim': 'كليم',
   'letters.paper.style.mountains': 'جبال',
   'letters.paper.style.pomegranate': 'رمّان',

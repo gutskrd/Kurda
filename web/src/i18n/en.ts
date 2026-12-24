@@ -6388,8 +6388,6 @@ export const en = {
   'notify.togetherBuilt.title': 'You built it together',
   'notify.togetherBuilt.body': 'What your circle was building is finished. It is waiting for your garden.',
   'garden.step.save': 'Save your gems for new land: {have} of {need}.',
-  'letters.paper.lines': 'Style',
-  'letters.paper.ready': 'Papers',
   'letters.paper.style.kilim': 'Kilim',
   'letters.paper.style.mountains': 'Mountains',
   'letters.paper.style.pomegranate': 'Pomegranates',

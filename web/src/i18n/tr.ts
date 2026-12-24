@@ -6290,8 +6290,6 @@ export const tr: Catalogue = {
   'notify.togetherBuilt.title': 'Birlikte yaptınız',
   'notify.togetherBuilt.body': 'Çemberinizin yaptığı şey tamamlandı. Bahçende yerini bekliyor.',
   'garden.step.save': 'Mücevherlerini yeni toprak için biriktir: {have} / {need}.',
-  'letters.paper.lines': 'Desen',
-  'letters.paper.ready': 'Kâğıtlar',
   'letters.paper.style.kilim': 'Kilim',
   'letters.paper.style.mountains': 'Dağlar',
   'letters.paper.style.pomegranate': 'Narlar',

@@ -6308,8 +6308,6 @@ export const ckb: Catalogue = {
   'notify.togetherBuilt.title': 'پێکەوە دروستتان کرد',
   'notify.togetherBuilt.body': 'ئەوەی بازنەکەتان دروستی دەکرد تەواو بوو. چاوەڕێی باخچەکەتە.',
   'garden.step.save': 'گەوهەرەکانت بۆ زەویی نوێ هەڵبگرە: {have} لە {need}.',
-  'letters.paper.lines': 'نەخش',
-  'letters.paper.ready': 'کاغەزەکان',
   'letters.paper.style.kilim': 'بەڕە',
   'letters.paper.style.mountains': 'چیا',
   'letters.paper.style.pomegranate': 'هەنار',

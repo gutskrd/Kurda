@@ -6310,8 +6310,6 @@ export const de: Catalogue = {
   'notify.togetherBuilt.title': 'Zusammen gebaut',
   'notify.togetherBuilt.body': 'Was euer Kreis gebaut hat, ist fertig. Es wartet auf deinen Garten.',
   'garden.step.save': 'Spar deine Edelsteine für neues Land: {have} von {need}.',
-  'letters.paper.lines': 'Stil',
-  'letters.paper.ready': 'Papiere',
   'letters.paper.style.kilim': 'Kelim',
   'letters.paper.style.mountains': 'Berge',
   'letters.paper.style.pomegranate': 'Granatäpfel',

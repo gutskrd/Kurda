@@ -6300,8 +6300,6 @@ export const es: Catalogue = {
   'notify.togetherBuilt.title': 'Construido entre todos',
   'notify.togetherBuilt.body': 'Lo que estaba construyendo vuestro círculo está terminado. Espera en tu jardín.',
   'garden.step.save': 'Guarda tus gemas para tierra nueva: {have} de {need}.',
-  'letters.paper.lines': 'Estilo',
-  'letters.paper.ready': 'Papeles',
   'letters.paper.style.kilim': 'Kilim',
   'letters.paper.style.mountains': 'Montañas',
   'letters.paper.style.pomegranate': 'Granadas',

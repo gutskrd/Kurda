@@ -6315,8 +6315,6 @@ export const ku: Catalogue = {
   'notify.togetherBuilt.title': 'We bi hev re ava kir',
   'notify.togetherBuilt.body': 'Tiştê ku xeleka we ava dikir qediya. Ew li benda baxçeyê te ye.',
   'garden.step.save': 'Gewherên xwe ji bo erdê nû bihêle: {have} ji {need}.',
-  'letters.paper.lines': 'Neqş',
-  'letters.paper.ready': 'Kaxez',
   'letters.paper.style.kilim': 'Kilîm',
   'letters.paper.style.mountains': 'Çiya',
   'letters.paper.style.pomegranate': 'Hinar',

@@ -6261,8 +6261,6 @@ export const fa: Catalogue = {
   'notify.togetherBuilt.title': 'با هم ساختید',
   'notify.togetherBuilt.body': 'چیزی که حلقهٔ شما می‌ساخت کامل شد و منتظر باغچهٔ شماست.',
   'garden.step.save': 'گوهرهایتان را برای زمین تازه نگه دارید: {have} از {need}.',
-  'letters.paper.lines': 'طرح',
-  'letters.paper.ready': 'کاغذها',
   'letters.paper.style.kilim': 'گلیم',
   'letters.paper.style.mountains': 'کوه‌ها',
   'letters.paper.style.pomegranate': 'انار',

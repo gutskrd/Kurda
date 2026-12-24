@@ -6298,8 +6298,6 @@ export const nl: Catalogue = {
   'notify.togetherBuilt.title': 'Samen gebouwd',
   'notify.togetherBuilt.body': 'Wat jullie kring aan het bouwen was, is klaar. Het wacht op je tuin.',
   'garden.step.save': 'Bewaar je edelstenen voor nieuwe grond: {have} van {need}.',
-  'letters.paper.lines': 'Stijl',
-  'letters.paper.ready': 'Soorten papier',
   'letters.paper.style.kilim': 'Kelim',
   'letters.paper.style.mountains': 'Bergen',
   'letters.paper.style.pomegranate': 'Granaatappels',
