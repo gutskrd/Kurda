@@ -1,12 +1,12 @@
 import { useMemo, useRef, useState, type ReactNode } from 'react';
 import {
-  Image,
   ScrollView,
   StyleSheet,
   View,
   type StyleProp,
   type ViewStyle,
 } from 'react-native';
+import { Picture } from '../theme/Picture';
 import { Text } from '../theme/Text';
 import { Pressable } from '../theme/Pressable';
 import { ActionMenu } from '../theme/ActionMenu';
@@ -327,12 +327,11 @@ export function ItemArt({
       {uri && loop && !wide && width !== undefined ? (
         <GiftArt path={path} size={Math.round(width * 0.86)} onError={() => setBroken(uri)} />
       ) : uri ? (
-        <Image
-          source={{ uri }}
+        <Picture
+          uri={uri}
           style={wide ? styles.fill : styles.inset}
-          resizeMode={wide ? 'cover' : 'contain'}
+          fit={wide ? 'cover' : 'contain'}
           onError={() => setBroken(uri)}
-          accessibilityIgnoresInvertColors
         />
       ) : (
         <Icon name={KIND_GLYPH[kind]} size={glyph} color={colors.textSecondary} />

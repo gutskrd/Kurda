@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useEffectEvent, useMemo, useReducer, useRef, useState } from 'react';
-import { KeyboardAvoidingView, ScrollView, StyleSheet, View } from 'react-native';
+import { ScrollView, StyleSheet, View } from 'react-native';
 import { Text } from '../theme/Text';
 import { PressAtOnce, Pressable, ReachReset } from '../theme/Pressable';
 import { useListening } from '../recording/audioSession';
@@ -35,7 +35,7 @@ import { useTheme } from '../theme/ThemeProvider';
 import { Skeleton, SkeletonLines } from '../theme/Skeleton';
 import { BottomSheet } from '../theme/BottomSheet';
 import { SlideSwap } from '../theme/SlideSwap';
-import { useScreenBottomInset, useScreenTopInset } from '../navigation/tabBarLayout';
+import { useBarRoom, useScreenTopInset } from '../navigation/tabBarLayout';
 import { useHardwareBack } from '../navigation/hardwareBack';
 import { MIN_TOUCH_TARGET } from '../a11y/a11y';
 import { useModalSlide, useReducedMotion } from '../a11y/useReducedMotion';
@@ -92,7 +92,7 @@ import { LessonLanguageSheet, asksForLessonLang } from './LessonLanguage';
 import { serverTransport, type SessionPaths, type SessionTransport } from './transport';
 import { useOffline } from '../offline/OfflineContext';
 import { OfflineLesson } from '../offline/OfflineLesson';
-import { KEYBOARD_ROOM } from '../theme/keyboard';
+import { KeyboardFollow } from '../theme/KeyboardFollow';
 import { Modal } from '../theme/Modal';
 import { HeartsButton, HeartsHint, HeartsSheet } from '../hearts/HeartsBar';
 import { OutOfHearts } from '../hearts/OutOfHearts';
@@ -402,7 +402,7 @@ function SessionPlayerBody({
   const valley = useValley();
   const { t, locale } = useI18n();
   const topInset = useScreenTopInset();
-  const bottomInset = useScreenBottomInset(spacing.lg);
+  const { bottom, behind } = useBarRoom(spacing.lg);
   // The way out and the bar mirror for right-to-left languages, like every screen's header.
   const dir = useDirection();
   const [state, dispatch] = useReducer(reduce, view, (v) => initPlayer(v, memory));
@@ -925,7 +925,7 @@ function SessionPlayerBody({
   return (
     <GradientBackground>
       {/* Check rides above the keyboard while an answer is typed. */}
-      <KeyboardAvoidingView style={styles.screen} behavior={KEYBOARD_ROOM}>
+      <KeyboardFollow behind={behind}>
         {/* The hills behind the bar and the lesson's name, drawn first so everything sits over them. */}
         <Hills top={topInset - HILLS_ABOVE} />
         <View style={[styles.header, { flexDirection: dir.row, paddingTop: topInset }]} onLayout={(e) => setHeaderHeight(e.nativeEvent.layout.height)}>
@@ -1045,7 +1045,7 @@ function SessionPlayerBody({
             disabled={submitting}
             accessibilityRole="button"
             accessibilityState={{ disabled: submitting, busy: submitting }}
-            style={[styles.offline, { backgroundColor: colors.controlTrack, marginBottom: bottomInset }]}
+            style={[styles.offline, { backgroundColor: colors.controlTrack, marginBottom: bottom }]}
           >
             <Text style={[styles.offlineText, { color: colors.textSecondary }]}>
               {submitting ? t('lesson.syncing') : stall === 'offline' ? t('lesson.offlineRetry') : t('lesson.failedRetry')}
@@ -1097,7 +1097,7 @@ function SessionPlayerBody({
             }}
           />
         ) : null}
-      </KeyboardAvoidingView>
+      </KeyboardFollow>
     </GradientBackground>
   );
 }

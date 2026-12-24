@@ -5,7 +5,8 @@
  * Reduce Motion the light is there and nothing moves.
  */
 import { useEffect, useRef, useState } from 'react';
-import { AccessibilityInfo, Animated, Image, StyleSheet, View } from 'react-native';
+import { AccessibilityInfo, Animated, StyleSheet, View } from 'react-native';
+import { Picture } from '../theme/Picture';
 import { Text } from '../theme/Text';
 import { GIFT_MOMENT_LOOK, bundleGlow, type BundleView } from '@kurda/shared';
 import { useReducedMotion } from '../a11y/useReducedMotion';
@@ -68,7 +69,7 @@ export function BundleMoment({
               </Text>
               <GiftLight sku={bundle.id} look={GIFT_MOMENT_LOOK.rare} art={SET} lit still={reduce} glow={bundleGlow(bundle.id)}>
                 <Animated.View style={[styles.set, { opacity: pop, transform: [{ scale }] }]} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
-                  {background ? <Image source={{ uri: background }} style={styles.disc} resizeMode="cover" /> : null}
+                  {background ? <Picture uri={background} style={styles.disc} /> : null}
                   <WornFace frameUrl={partOf(bundle, 'frame')?.assetUrl} iconUrl={partOf(bundle, 'icon')?.assetUrl} size={ART} />
                 </Animated.View>
               </GiftLight>

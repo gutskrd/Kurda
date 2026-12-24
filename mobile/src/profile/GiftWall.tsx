@@ -1,5 +1,6 @@
 import { useMemo, useState, type ReactNode } from 'react';
-import { Image, StyleSheet, View, type LayoutChangeEvent } from 'react-native';
+import { StyleSheet, View, type LayoutChangeEvent } from 'react-native';
+import { Picture } from '../theme/Picture';
 import { Text } from '../theme/Text';
 import { SvgXml } from 'react-native-svg';
 import {
@@ -214,7 +215,7 @@ function GiftTile({ gift, size, big = false, on, onPress }: { gift: GiftWallItem
       {xml ? (
         <SvgXml xml={xml} width={art} height={art} />
       ) : url ? (
-        <Image source={{ uri: url }} style={{ width: art, height: art, marginBottom: !big && gift.count > 1 ? spacing.ms : 0 }} resizeMode="contain" accessibilityIgnoresInvertColors />
+        <Picture uri={url} style={{ width: art, height: art, marginBottom: !big && gift.count > 1 ? spacing.ms : 0 }} fit="contain" />
       ) : (
         <Icon name="gift" size={28} tone="secondary" />
       )}

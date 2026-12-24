@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Image, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
+import { Picture } from '../theme/Picture';
 import { Text } from '../theme/Text';
 import { Pressable } from '../theme/Pressable';
 import { useNavigation } from '@react-navigation/native';
@@ -273,15 +274,13 @@ function RemovedPicture({ picture }: { picture: PendingPicture | null }): React.
           {t('standing.pictureUnavailable')}
         </Text>
       ) : (
-        <Image
-          source={{ uri: picture.url }}
+        <Picture
+          uri={picture.url} fade
           onError={() => setBroken(true)}
           style={[styles.pictureImage, { backgroundColor: colors.controlTrack }]}
-          resizeMode="cover"
           accessible
           accessibilityRole="image"
           accessibilityLabel={t('standing.picture')}
-          accessibilityIgnoresInvertColors
         />
       )}
     </View>

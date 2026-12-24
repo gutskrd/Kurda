@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useEffectEvent, useMemo, useRef, useState } from 'react';
+import { KeyboardController } from 'react-native-keyboard-controller';
 import { useFocusEffect, useNavigation, useScrollToTop } from '@react-navigation/native';
 import { FlatList, RefreshControl, ScrollView, StyleSheet, View, useWindowDimensions } from 'react-native';
 import { Text } from '../theme/Text';
@@ -110,6 +111,9 @@ export function MessagesScreen({ view, onViewShown }: { view?: string; onViewSho
     setShown(view);
     viewShown();
   }, [view]);
+
+  // The first keyboard of the day takes a moment to come; a chat is next, so it is readied here.
+  useEffect(() => KeyboardController.preload(), []);
 
   const [filter, setFilter] = useState<MessageFilter>('all');
   const [query, setQuery] = useState('');

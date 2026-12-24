@@ -1,6 +1,7 @@
-import { Image, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
+import { StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 import { quoteExcerpt, type PostQuoteView } from '@kurda/shared';
+import { Picture } from '../theme/Picture';
 import { Text } from '../theme/Text';
 import { decorative } from '../a11y/a11y';
 import { useI18n } from '../i18n/I18nContext';
@@ -96,7 +97,7 @@ export function QuoteCard({
         </View>
         {quoted.image ? (
           <View style={styles.thumb} {...decorative()}>
-            <Image source={{ uri: quoted.image.url }} style={styles.thumbImage} resizeMode="cover" accessibilityIgnoresInvertColors />
+            <Picture uri={quoted.image.url} fade style={styles.thumbImage} />
             {extra > 0 ? (
               <View style={[styles.more, { backgroundColor: colors.scrim }]}>
                 <Text style={[styles.moreText, { color: colors.textOnScrim }]}>{digits(`+${extra}`)}</Text>

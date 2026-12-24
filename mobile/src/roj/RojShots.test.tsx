@@ -5,14 +5,15 @@ vi.mock('react-native-svg', () => import('../reports/testing/svg'));
 vi.mock('expo-secure-store', () => import('../reports/testing/stubs'));
 vi.mock('expo-linear-gradient', () => import('../reports/testing/stubs'));
 vi.mock('react-native-safe-area-context', () => import('../reports/testing/stubs'));
-import { cleanup, fireEvent, screen } from '@testing-library/react';
+import { act, cleanup, fireEvent, screen } from '@testing-library/react';
 import { ROJ_H, type RojCorner } from '@kurda/shared';
 import { onHaptic, resetHaptics } from '../feedback/haptics';
 import { renderWithProviders } from '../reports/testing/harness';
 import { patchReactNativeWeb } from '../reports/testing/rnWebPatches';
+import { drag, type At } from '../testing/finger';
 import { COVER, smallFrame } from './corner';
 import { RojShots } from './RojShots';
-import { SMALL } from './stage';
+import { SMALL, smallAt } from './stage';
 
 patchReactNativeWeb({ reduceMotion: true });
 afterEach(cleanup);
@@ -24,19 +25,16 @@ function show(corner: RojCorner = 'top-left', movable = true) {
   renderWithProviders(<RojShots picture="view.jpg" face="face.jpg" scale={SCALE} corner={corner} onSwap={onSwap} onCorner={movable ? onCorner : undefined} swapLabel="Swap" />);
   return { onSwap, onCorner, small: screen.getByRole('button', { name: 'Swap' }) };
 }
-/** A finger down on the small picture, moved by `by` in steps a few milliseconds apart, as a hand moves. */
-async function drag(on: HTMLElement, by: { x: number; y: number }): Promise<void> {
-  const at = (n: number) => ({ clientX: 60 + (by.x * n) / 6, clientY: 160 + (by.y * n) / 6, buttons: 1 });
-  fireEvent.mouseDown(on, at(0));
-  for (let n = 1; n <= 6; n++) {
-    await new Promise((resolve) => setTimeout(resolve, 3));
-    fireEvent.mouseMove(on, at(n));
-  }
-  // Held still before it is let go, so where it is counts and not how fast it came.
-  await new Promise((resolve) => setTimeout(resolve, 160));
-  fireEvent.mouseMove(on, at(6));
-  fireEvent.mouseUp(on, { ...at(6), buttons: 0 });
+/** Where the small picture stands, in points. */
+function stands(small: HTMLElement): At {
+  const [, x, y] = /translateX\((.+?)px\) translateY\((.+?)px\)/.exec(small.parentElement!.style.transform)!;
+  return [Number(x), Number(y)];
 }
+const corner = (at: RojCorner): At => [smallAt(at).x * SCALE, smallAt(at).y * SCALE];
+const near = (at: At, to: At): void => {
+  expect(at[0]).toBeCloseTo(to[0]);
+  expect(at[1]).toBeCloseTo(to[1]);
+};
 
 describe('a Rûbirû’s two pictures', () => {
   it('trade places with one tap on the small one', () => {
@@ -58,7 +56,7 @@ describe('a Rûbirû’s two pictures', () => {
     const felt: string[] = [];
     const stop = onHaptic((event) => felt.push(event));
     const { onSwap, onCorner, small } = show();
-    await drag(small, { x: 230, y: 420 });
+    await drag(small, [230, 420]);
     expect(onCorner).toHaveBeenCalledWith('bottom-right');
     expect(onSwap).not.toHaveBeenCalled();
     expect(felt.filter((event) => event === 'select')).toHaveLength(1);
@@ -66,12 +64,45 @@ describe('a Rûbirû’s two pictures', () => {
   });
 
   it('stays where it was when it is let go near its own corner, and never moves in the viewer', async () => {
-    const near = show();
-    await drag(near.small, { x: 30, y: 24 });
-    expect(near.onCorner).not.toHaveBeenCalled();
+    const maker = show();
+    const lift = await drag(maker.small, [30, 24], { lift: false });
+    // It leaves its place at the step that told a drag from a tap, without a jump.
+    const [x, y] = corner('top-left');
+    near(stands(maker.small), [x + 25, y + 20]);
+    act(lift);
+    expect(maker.onCorner).not.toHaveBeenCalled();
+    near(stands(maker.small), [x, y]);
     cleanup();
     const viewer = show('top-left', false);
-    await drag(viewer.small, { x: 230, y: 420 });
+    await drag(viewer.small, [230, 420]);
     expect(viewer.onCorner).not.toHaveBeenCalled();
+    near(stands(viewer.small), corner('top-left'));
+  });
+
+  it('goes to the corner it is flicked at, not where the finger left it', async () => {
+    const { onCorner, small } = show();
+    await drag(small, [60, 0]);
+    expect(onCorner).not.toHaveBeenCalled();
+    await drag(small, [60, 0], { flick: true });
+    expect(onCorner).toHaveBeenCalledExactlyOnceWith('top-right');
+    near(stands(small), corner('top-right'));
+  });
+
+  it('is picked up again from where it is, before the app has heard where it went', async () => {
+    const { onCorner, small } = show();
+    await drag(small, [230, 420]);
+    const lift = await drag(small, [-40, -20], { steps: 4, lift: false });
+    const [x, y] = corner('bottom-right');
+    near(stands(small), [x - 30, y - 15]);
+    act(lift);
+    // It was in that corner already, so nothing new is told.
+    expect(onCorner).toHaveBeenCalledTimes(1);
+  });
+
+  it('goes where the app puts it', () => {
+    const of = (at: RojCorner) => <RojShots picture="view.jpg" face="face.jpg" scale={SCALE} corner={at} onSwap={vi.fn()} onCorner={vi.fn()} swapLabel="Swap" />;
+    const { rerender } = renderWithProviders(of('top-left'));
+    rerender(of('bottom-left'));
+    near(stands(screen.getByRole('button', { name: 'Swap' })), corner('bottom-left'));
   });
 });

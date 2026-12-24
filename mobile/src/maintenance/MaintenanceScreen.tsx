@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Animated, AppState, BackHandler, Image, Platform, ScrollView, StyleSheet, View } from 'react-native';
+import { Picture } from '../theme/Picture';
 import { Text } from '../theme/Text';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { MAINTENANCE_POLL_SECONDS, type MaintenanceNotice } from '@kurda/shared';
@@ -137,7 +138,7 @@ function OfflineNotice({ notice }: { notice: MaintenanceNotice }): React.JSX.Ele
               importantForAccessibility="no-hide-descendants"
             >
               {picture ? (
-                <Image source={{ uri: picture }} style={styles.fill} resizeMode="cover" onError={() => setBrokenPicture(picture)} />
+                <Picture uri={picture} style={styles.fill} onError={() => setBrokenPicture(picture)} />
               ) : (
                 <Image source={MASCOT} style={styles.deer} resizeMode="contain" />
               )}

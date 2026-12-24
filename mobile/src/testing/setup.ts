@@ -25,6 +25,17 @@ vi.mock('expo-clipboard', () => import('../reports/testing/stubs'));
 /* Gradients are drawn natively; every test gets a plain view in their place. */
 vi.mock('expo-linear-gradient', () => import('../reports/testing/stubs'));
 
+/* Drags and the motion that follows them run in the phone's own engine; every test gets stand-ins on the one thread it has. */
+vi.mock('react-native-gesture-handler', () => import('./gestures'));
+vi.mock('react-native-reanimated', () => import('./reanimated'));
+vi.mock('react-native-worklets', () => import('./worklets'));
+
+/* The keyboard is the phone's; every test gets one it can move itself. */
+vi.mock('react-native-keyboard-controller', () => import('./keyboard'));
+
+/* Pictures from the internet are drawn by the phone's own picture engine; every test gets react-native's image in its place. */
+vi.mock('expo-image', () => import('./picture'));
+
 /* The welcome's glass is drawn with Skia, which tests cannot run; every test gets a stand-in that draws nothing. */
 vi.mock('../welcome/Glass', () => import('../welcome/testing/glass'));
 

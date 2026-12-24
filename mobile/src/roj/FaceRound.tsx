@@ -1,9 +1,10 @@
-import { Image, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import { ROJ_NOW, type RojMark } from '@kurda/shared';
 import { decorative } from '../a11y/a11y';
 import { useDirection } from '../reports/direction';
 import { Icon } from '../theme/Icon';
 import { ON_MEDIA } from '../theme/MediaGlass';
+import { Picture } from '../theme/Picture';
 import { Text } from '../theme/Text';
 
 /**
@@ -39,7 +40,7 @@ export function FaceRound({
   return (
     <View style={{ width: size, height: size }} {...decorative()}>
       {face ? (
-        <Image source={{ uri: face }} resizeMode="cover" style={[round, styles.face, size >= LARGE && styles.framed]} />
+        <Picture uri={face} style={[round, styles.face, size >= LARGE && styles.framed]} />
       ) : (
         <View style={[round, styles.alone, ground === 'veil' && styles.veil, empty && !ring && styles.empty]}>
           <Mark mark={mark} size={ground === 'none' ? size * 0.74 : size * 0.56} color={ON_MEDIA.ink} />

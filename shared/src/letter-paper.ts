@@ -513,25 +513,40 @@ export const paperOf = (decor: LetterDecor | null | undefined): LetterPaper => d
 
 /** A coordinate as written into a path: at most a tenth of a unit, never "-0". */
 function num(v: number): string {
+  'worklet';
   const x = Math.round(v * 10) / 10;
   return String(Object.is(x, -0) ? 0 : x);
 }
 
 /**
  * A line's SVG path as a smooth curve: quadratic curves through each point to the middle of the next step, then straight
- * to the end. A single point is a dot, a step a tenth of a unit long with round caps.
+ * to the end. A single point is a dot, a step a tenth of a unit long with round caps. Its parts are apart so the phone can
+ * lengthen a line under a finger by its newest curve; each is told how far off the line's middle it is laid.
  */
-export function strokePath(stroke: Pick<PaperStroke, 'points'>): string {
+export function strokePath(stroke: Pick<PaperStroke, 'points'>, dx = 0, dy = 0): string {
   const p = stroke.points;
-  const count = Math.floor(p.length / 2);
-  if (count === 0) return '';
-  const x = (i: number): number => p[i * 2] as number;
-  const y = (i: number): number => p[i * 2 + 1] as number;
-  let d = `M${num(x(0))} ${num(y(0))}`;
-  if (count === 1) return `${d}h0.1`;
-  if (count === 2) return `${d}L${num(x(1))} ${num(y(1))}`;
-  for (let i = 1; i < count - 1; i++) d += `Q${num(x(i))} ${num(y(i))} ${num((x(i) + x(i + 1)) / 2)} ${num((y(i) + y(i + 1)) / 2)}`;
-  return `${d}L${num(x(count - 1))} ${num(y(count - 1))}`;
+  if (p.length < 2) return '';
+  let d = strokeStart(p, dx, dy);
+  for (let i = 1; i < Math.floor(p.length / 2) - 1; i++) d += strokeCurve(p, i, dx, dy);
+  return d + strokeEnd(p, dx, dy);
+}
+
+export function strokeStart(p: readonly number[], dx = 0, dy = 0): string {
+  'worklet';
+  return `M${num(p[0]! + dx)} ${num(p[1]! + dy)}`;
+}
+
+/** The curve through point `i`, settled once the point after it is known. */
+export function strokeCurve(p: readonly number[], i: number, dx = 0, dy = 0): string {
+  'worklet';
+  const [x, y] = [p[i * 2]! + dx, p[i * 2 + 1]! + dy];
+  return `Q${num(x)} ${num(y)} ${num((x + p[i * 2 + 2]! + dx) / 2)} ${num((y + p[i * 2 + 3]! + dy) / 2)}`;
+}
+
+export function strokeEnd(p: readonly number[], dx = 0, dy = 0): string {
+  'worklet';
+  const last = Math.floor(p.length / 2) - 1;
+  return last === 0 ? 'h0.1' : `L${num(p[last * 2]! + dx)} ${num(p[last * 2 + 1]! + dy)}`;
 }
 
 /** One pass of paint along a line: its path, width and opacity in page units, its cap, and for a broken line its dash and gap. */
@@ -543,38 +558,49 @@ export interface StrokeLayer {
   dash: [number, number] | null;
 }
 
-/** A line's points moved by dx, dy, for a pass laid a little off the line's middle. */
-function shifted(points: readonly number[], dx: number, dy: number): number[] {
-  return points.map((v, i) => v + (i % 2 === 0 ? dx : dy));
+/** A pass of paint before its line is known, with how far off the line's middle it is laid. */
+export interface StrokePass extends Omit<StrokeLayer, 'd'> {
+  dx: number;
+  dy: number;
 }
 
 /**
- * Every pass of paint that draws `stroke`, bottom first, so the website, the phone and the server's drawing picture lay
- * each tool down alike: a pencil is a soft graphite line with a broken grain over it, a crayon two waxy passes either
- * side of a faint middle with gaps where the paper shows through.
+ * Every pass of paint a tool lays down, bottom first, so the website, the phone and the server's drawing picture draw each
+ * alike: a pencil is a soft graphite line with a broken grain over it, a crayon two waxy passes either side of a faint
+ * middle with gaps where the paper shows through.
  */
-export function strokeLayers(stroke: Pick<PaperStroke, 'tool' | 'width' | 'points'>): StrokeLayer[] {
-  const w = stroke.width;
-  const d = strokePath(stroke);
-  const one = (width: number, opacity: number, extra: Partial<StrokeLayer> = {}): StrokeLayer => ({ d, width, opacity, cap: 'round', dash: null, ...extra });
-  switch (stroke.tool) {
+export function strokePasses({ tool, width: w }: Pick<PaperStroke, 'tool' | 'width'>): StrokePass[] {
+  'worklet';
+  const plain = { dx: 0, dy: 0, cap: 'round', dash: null } as const;
+  switch (tool) {
     case 'brush':
-      return [one(w * 1.3, 0.28), one(w, 0.9)];
+      return [
+        { ...plain, width: w * 1.3, opacity: 0.28 },
+        { ...plain, width: w, opacity: 0.9 },
+      ];
     case 'marker':
-      return [one(w, 0.45)];
+      return [{ ...plain, width: w, opacity: 0.45 }];
     case 'pencil':
-      return [one(w, 0.45), one(w * 0.6, 0.55, { cap: 'butt', dash: [w * 1.4, w * 0.9] })];
+      return [
+        { ...plain, width: w, opacity: 0.45 },
+        { ...plain, width: w * 0.6, opacity: 0.55, cap: 'butt', dash: [w * 1.4, w * 0.9] },
+      ];
     case 'crayon': {
       const [dx, dy] = [w * 0.18, w * 0.12];
       return [
-        one(w * 0.8, 0.32),
-        { d: strokePath({ points: shifted(stroke.points, -dx, -dy) }), width: w * 0.5, opacity: 0.5, cap: 'butt', dash: [w * 0.9, w * 0.35] },
-        { d: strokePath({ points: shifted(stroke.points, dx, dy) }), width: w * 0.5, opacity: 0.5, cap: 'butt', dash: [w * 0.7, w * 0.45] },
+        { ...plain, width: w * 0.8, opacity: 0.32 },
+        { dx: -dx, dy: -dy, width: w * 0.5, opacity: 0.5, cap: 'butt', dash: [w * 0.9, w * 0.35] },
+        { dx, dy, width: w * 0.5, opacity: 0.5, cap: 'butt', dash: [w * 0.7, w * 0.45] },
       ];
     }
     default:
-      return [one(w, 1)];
+      return [{ ...plain, width: w, opacity: 1 }];
   }
+}
+
+/** Every pass that draws `stroke`, bottom first, each with its path. */
+export function strokeLayers(stroke: Pick<PaperStroke, 'tool' | 'width' | 'points'>): StrokeLayer[] {
+  return strokePasses(stroke).map(({ dx, dy, ...pass }) => ({ d: strokePath(stroke, dx, dy), ...pass }));
 }
 
 /** The distance from point p to the segment a–b. */

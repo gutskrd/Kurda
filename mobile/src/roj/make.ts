@@ -17,6 +17,7 @@ import {
   type StickerKind,
   type WordPictureId,
 } from '@kurda/shared';
+import { rested, type Limits, type Pose } from '../theme/holding';
 import { SMALL, smallAt } from './stage';
 
 /**
@@ -30,40 +31,22 @@ export type Thing =
   | { key: number; kind: 'word'; at: RojWord };
 
 /** Where a thing stands. The day's word keeps one size and stays upright. */
-export interface Spot {
-  x: number;
-  y: number;
-  size: number;
-  turn: number;
-}
+export type Spot = Pose;
 
 /** A thing's centre stays this far inside the frame, so it can always be taken hold of again. */
 const EDGE = 40;
-/** A turn this close to upright, or to lying on its side, is meant to be. */
-const NEARLY_STRAIGHT = 5;
-
-const clamp = (v: number, lo: number, hi: number): number => Math.max(lo, Math.min(hi, v));
 
 export const spotOf = (thing: Thing): Spot =>
   thing.kind === 'word' ? { x: thing.at.x, y: thing.at.y, size: 1, turn: 0 } : { x: thing.at.x, y: thing.at.y, size: thing.at.size, turn: thing.at.turn };
 
-/** An angle within half a turn either way, straightened when it nearly is. */
-export function settledTurn(turn: number): number {
-  const short = ((((turn + 180) % 360) + 360) % 360) - 180;
-  const straight = Math.round(short / 90) * 90;
-  return Math.abs(short - straight) <= NEARLY_STRAIGHT ? straight : short;
+/** How far a thing of one kind may go: its size within its kind's, and all the way round unless it is the day's word. */
+export function limitsOf(kind: Thing['kind']): Limits {
+  const size = kind === 'text' ? ROJ_TEXT_SIZES : kind === 'sticker' ? ROJ_STICKER_SIZES : ([1, 1] as const);
+  return { x: [EDGE, ROJ_W - EDGE], y: [EDGE, ROJ_H - EDGE], size, turn: kind === 'word' ? [0, 0] : null };
 }
 
 /** The nearest spot to `spot` that `thing` may stand at. */
-export function fitSpot(thing: Thing, spot: Spot): Spot {
-  const [least, most] = thing.kind === 'text' ? ROJ_TEXT_SIZES : thing.kind === 'sticker' ? ROJ_STICKER_SIZES : [1, 1];
-  return {
-    x: clamp(spot.x, EDGE, ROJ_W - EDGE),
-    y: clamp(spot.y, EDGE, ROJ_H - EDGE),
-    size: clamp(spot.size, least, most),
-    turn: thing.kind === 'word' ? 0 : settledTurn(spot.turn),
-  };
-}
+export const fitSpot = (thing: Thing, spot: Spot): Spot => rested(spot, limitsOf(thing.kind));
 
 export function moved(thing: Thing, spot: Spot): Thing {
   const { x, y, size, turn } = fitSpot(thing, spot);
@@ -133,10 +116,13 @@ interface Box {
   h: number;
 }
 
-/** About the room a text takes: its longest line and all its lines, wrapped where they are wider than the frame. */
+/** The width a text's lines wrap at: the frame's at the size it starts in, and with its size after that, so its lines break in the same places however large two fingers make it. */
+export const textWidth = ({ text, size }: Pick<RojText, 'text' | 'size'>): number => (ROJ_W * 0.94 * size) / startSize(text);
+
+/** About the room a text takes: its longest line and all its lines, wrapped where they are too wide. */
 function textRoom({ text, size }: Pick<RojText, 'text' | 'size'>): { w: number; h: number } {
   const letters = size * 0.56;
-  const most = ROJ_W * 0.94;
+  const most = textWidth({ text, size });
   const lines = text.split('\n').map((line) => line.length * letters);
   return { w: Math.min(most, Math.max(...lines)), h: lines.reduce((sum, w) => sum + Math.max(1, Math.ceil(w / most)), 0) * size * 1.25 };
 }

@@ -5,13 +5,19 @@ vi.mock('react-native-svg', () => import('../reports/testing/svg'));
 vi.mock('expo-linear-gradient', () => import('../reports/testing/stubs'));
 vi.mock('expo-secure-store', () => import('../reports/testing/stubs'));
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
-import { GARDEN_FIRST_WELL, GARDEN_MIDDLE } from '@kurda/shared';
+import { useState } from 'react';
+import { GARDEN_FIRST_WELL, GARDEN_MIDDLE, gardenCamera, squareMiddle, type GardenLevel } from '@kurda/shared';
 import { Animated } from 'react-native';
+import { onHaptic, resetHaptics, type HapticEvent } from '../feedback/haptics';
 import { patchReactNativeWeb } from '../reports/testing/rnWebPatches';
+import { drag, touch, type At } from '../testing/finger';
 import { ThemeProvider } from '../theme/ThemeProvider';
 import { GardenScene, thingPoint, type SceneThing } from './GardenScene';
 
-/* How the phone's garden scene draws its things: each fills its own square's box, and a planted one rises out of the ground. */
+/*
+ * How the phone's garden scene draws its things: each fills its own square's box, and a planted one rises out of the
+ * ground; and what a finger does on it: taps, carries a thing held still, or draws a path.
+ */
 
 patchReactNativeWeb();
 
@@ -77,5 +83,202 @@ describe('garden scene on the phone', () => {
     fireEvent.mouseDown(touch, { clientX: left, clientY: top, pageX: left, pageY: top, button: 0 });
     fireEvent.mouseUp(touch, { clientX: left, clientY: top, pageX: left, pageY: top, button: 0 });
     expect(onThing).toHaveBeenCalledWith('tom');
+  });
+});
+
+/** Long enough to lift a thing. */
+const HELD = 320;
+const LEVEL: GardenLevel = 2;
+const M = GARDEN_MIDDLE;
+
+describe('a finger on the garden', () => {
+  let felt: HapticEvent[] = [];
+  let stop = (): void => undefined;
+
+  beforeEach(() => {
+    vi.useRealTimers();
+    resetHaptics();
+    felt = [];
+    stop = onHaptic((e) => felt.push(e));
+  });
+  afterEach(() => stop());
+
+  /** A garden 360 points wide that keeps what is set down in it, and the point of the screen each square's middle is at. */
+  function open(props: Partial<Parameters<typeof GardenScene>[0]> = {}, first: readonly SceneThing[] = [OAK]) {
+    const told = { carry: vi.fn(), drop: vi.fn(), thing: vi.fn(), refuse: vi.fn(), closed: vi.fn() };
+    function Garden(): React.JSX.Element {
+      const [things, setThings] = useState(first);
+      return (
+        <ThemeProvider>
+          <GardenScene
+            level={LEVEL}
+            things={things}
+            width={360}
+            label="garden"
+            onThing={told.thing}
+            onCarry={told.carry}
+            onDrop={(id, u, v) => {
+              told.drop(id, u, v);
+              setThings((all) => all.map((x) => (x.id === id ? { ...x, u, v } : x)));
+            }}
+            onRefuse={told.refuse}
+            onDropClosed={told.closed}
+            {...props}
+          />
+        </ThemeProvider>
+      );
+    }
+    render(<Garden />);
+    const view = gardenCamera(props.level ?? LEVEL);
+    const k = 360 / view.width;
+    const at = (u: number, v: number): [number, number] => {
+      const [x, y] = squareMiddle(u, v);
+      return [(x - view.left) * k, (y - view.top) * k];
+    };
+    return { layer: screen.getByTestId('garden-touch'), told, at, by: (from: At, to: At): At => [to[0] - from[0], to[1] - from[1]] };
+  }
+
+  /** How far the carried picture has been moved from where its thing stood, in points. */
+  const moved = (): number[] => [...screen.getByTestId('garden-carried').style.transform.matchAll(/translate[XY]\((-?[\d.e-]+)px\)/g)].map((m) => Number(m[1]));
+  const standing = (id: string): string => screen.getByTestId(`garden-thing-${id}`).style.left;
+
+  it('keeps a lifted thing under the finger, without drawing the garden again while it moves', async () => {
+    // Asked for with every drawing of the garden.
+    const thingLabel = vi.fn(() => 'Oak');
+    const { layer, told, at, by } = open({ thingLabel });
+    const from = at(M, M);
+    const up = await drag(layer, [4, 0], { from, hold: HELD, lift: false });
+    expect(told.carry.mock.calls).toEqual([['oak']]);
+    const [x, y] = moved();
+    expect(x).toBeCloseTo(4, 3);
+    // It rides a little above the ground it is held over.
+    expect(y).toBeLessThan(0);
+    thingLabel.mockClear();
+    const way = by(from, at(M + 1, M));
+    fireEvent.mouseMove(layer, { clientX: from[0] + way[0], clientY: from[1] + way[1] });
+    expect(moved()[0]).toBeCloseTo(way[0], 3);
+    expect(moved()[1]).toBeCloseTo(y! + way[1], 3);
+    expect(screen.getByTestId('garden-square-free').style.opacity).toBe('1');
+    expect(thingLabel).not.toHaveBeenCalled();
+    act(() => up());
+    // Lifted, then over one other square.
+    expect(felt).toEqual(['tap', 'select']);
+  });
+
+  it('sets a lifted thing down on the square under the finger, however fast it was let go', async () => {
+    const { layer, told, at, by } = open();
+    const was = standing('oak');
+    const from = at(M, M);
+    await act(async () => void (await drag(layer, by(from, at(M, M + 1)), { from, hold: HELD, flick: true })));
+    expect(told.drop.mock.calls).toEqual([['oak', M, M + 1]]);
+    expect(told.carry.mock.calls).toEqual([['oak'], [null]]);
+    expect(standing('oak')).not.toBe(was);
+    expect(screen.queryByTestId('garden-carried')).toBeNull();
+    // Lifted again at once, it is carried from where it now stands.
+    const next = at(M, M + 1);
+    await act(async () => void (await drag(layer, by(next, at(M, M)), { from: next, hold: HELD })));
+    expect(told.drop.mock.calls.at(-1)).toEqual(['oak', M, M]);
+    expect(standing('oak')).toBe(was);
+    expect(told.thing).not.toHaveBeenCalled();
+  });
+
+  it('puts a lifted thing back where it stood when it is let go there, taken, or on closed land', async () => {
+    const { layer, told, at, by } = open({}, [OAK, WELL]);
+    const was = standing('oak');
+    const from = at(M, M);
+    await act(async () => void (await drag(layer, [4, 2], { from, hold: HELD })));
+    expect(screen.queryByTestId('garden-refused')).toBeNull();
+    await act(async () => void (await drag(layer, by(from, at(WELL.u, WELL.v)), { from, hold: HELD })));
+    expect(told.refuse).toHaveBeenCalledWith('oak', WELL.u, WELL.v);
+    expect(told.closed).not.toHaveBeenCalled();
+    await act(async () => void (await drag(layer, by(from, at(M, M + 3)), { from, hold: HELD })));
+    expect(told.closed).toHaveBeenCalledWith('oak');
+    expect(screen.getByTestId('garden-refused')).toBeTruthy();
+    expect(standing('oak')).toBe(was);
+    expect(told.drop).not.toHaveBeenCalled();
+    expect(told.carry).toHaveBeenLastCalledWith(null);
+  });
+
+  it('leaves a finger that moves before the hold is over to the page', async () => {
+    const { layer, told, at } = open();
+    await act(async () => void (await drag(layer, [0, 60], { from: at(M, M) })));
+    await act(() => new Promise((go) => setTimeout(go, HELD)));
+    expect(told.carry).not.toHaveBeenCalled();
+    expect(told.thing).not.toHaveBeenCalled();
+    expect(felt).toEqual([]);
+  });
+
+  it('takes two fingers for a pinch before the lift, and keeps what is lifted when a second one lands', async () => {
+    const { layer, told, at } = open();
+    const one = at(M, M);
+    const two: At = [one[0] + 40, one[1]];
+    const wait = (): Promise<void> => act(() => new Promise<void>((go) => setTimeout(go, HELD)));
+    touch(layer, 'touchstart', [one]);
+    touch(layer, 'touchstart', [one, two]);
+    await wait();
+    touch(layer, 'touchend', [], [one, two]);
+    expect(told.carry).not.toHaveBeenCalled();
+    touch(layer, 'touchstart', [one]);
+    await wait();
+    touch(layer, 'touchstart', [one, two]);
+    touch(layer, 'touchmove', [one, two]);
+    const before = moved()[0]!;
+    touch(layer, 'touchmove', [one, two].map(([x, y]): At => [x! + 10, y!]));
+    expect(moved()[0]).toBeCloseTo(before + 10, 3);
+    touch(layer, 'touchend', [], [one, two]);
+    expect(told.carry.mock.calls).toEqual([['oak'], [null]]);
+  });
+
+  it('sends a lifted thing home when the phone takes the finger away', async () => {
+    const { layer, told, at } = open();
+    const [x, y] = at(M, M);
+    touch(layer, 'touchstart', [[x, y]]);
+    await act(() => new Promise((go) => setTimeout(go, HELD)));
+    const to = at(M + 1, M);
+    touch(layer, 'touchmove', [to]);
+    act(() => void document.dispatchEvent(new Event('touchcancel')));
+    expect(told.carry).toHaveBeenLastCalledWith(null);
+    expect(told.drop).not.toHaveBeenCalled();
+    expect(screen.queryByTestId('garden-carried')).toBeNull();
+  });
+
+  it('counts a long rest on something it cannot lift as a tap', async () => {
+    const onPlace = vi.fn();
+    const { layer, told } = open({ onPlace });
+    const view = gardenCamera(LEVEL);
+    const k = 360 / view.width;
+    await act(async () => void (await drag(layer, [0, 0], { from: [(90 - view.left) * k, (318 - view.top) * k], hold: HELD })));
+    expect(onPlace.mock.calls).toEqual([['hut']]);
+    expect(told.carry).not.toHaveBeenCalled();
+  });
+
+  it('lays each square a finger draws over once, from the one it came down on, and tells a tap from it', async () => {
+    const onPaint = vi.fn();
+    const onPainting = vi.fn();
+    const onPaintClosed = vi.fn();
+    const { layer, at, by } = open({ onThing: undefined, onDrop: undefined, onPaint, onPainting, onPaintClosed });
+    const from = at(M - 1, M);
+    await act(async () => void (await drag(layer, by(from, at(M + 1, M)), { from, steps: 12 })));
+    expect(onPaint.mock.calls).toEqual([
+      [M - 1, M, false],
+      [M, M, false],
+      [M + 1, M, false],
+    ]);
+    expect(onPainting.mock.calls).toEqual([[true], [false]]);
+    fireEvent.mouseDown(layer, { clientX: from[0], clientY: from[1] });
+    fireEvent.mouseUp(layer, { clientX: from[0], clientY: from[1] });
+    expect(onPaint.mock.calls.at(-1)).toEqual([M - 1, M, true]);
+    // Off the open land and back it stays quiet; begun out there, it says once why nothing is laid.
+    await act(async () => void (await drag(layer, by(from, at(M - 3, M)), { from, steps: 12 })));
+    expect(onPaintClosed).not.toHaveBeenCalled();
+    const out = at(M - 3, M);
+    await act(async () => void (await drag(layer, [12, 6], { from: out })));
+    expect(onPaintClosed).toHaveBeenCalledTimes(1);
+  });
+
+  it('has nothing to touch where a garden is only shown', () => {
+    render(<GardenScene level={LEVEL} things={[OAK]} width={200} label="garden" />);
+    expect(screen.queryByTestId('garden-touch')).toBeNull();
+    expect(screen.getByRole('img', { name: 'garden' })).toBeTruthy();
   });
 });

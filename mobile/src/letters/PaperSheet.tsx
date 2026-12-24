@@ -1,5 +1,7 @@
-import { memo, useMemo, useState } from 'react';
-import { Animated, StyleSheet, View, type GestureResponderHandlers, type TextStyle, type ViewStyle } from 'react-native';
+import { memo, useMemo, useState, type ReactNode } from 'react';
+import { Animated, StyleSheet, View, type StyleProp, type TextStyle, type ViewStyle } from 'react-native';
+import { GestureDetector, type TapGesture } from 'react-native-gesture-handler';
+import Moving, { useAnimatedProps, useAnimatedStyle, type SharedValue } from 'react-native-reanimated';
 import { ArabicScript, Text } from '../theme/Text';
 import Svg, { Path, SvgXml } from 'react-native-svg';
 import {
@@ -14,7 +16,10 @@ import {
   letterPaperSvg,
   paintColor,
   paperColors,
+  strokeEnd,
   strokeLayers,
+  strokePasses,
+  strokeStart,
   type Ink,
   type LetterDecor,
   type LetterPaper,
@@ -24,15 +29,19 @@ import {
   type PaperStroke,
   type PaperStyle,
   type PaperTone,
+  type StrokePass,
   type WritingFont,
 } from '@kurda/shared';
 import { useI18n } from '../i18n/I18nContext';
 import type { TranslationKey } from '../i18n/translations';
 import type { Translate } from '../api/errors';
+import { reachSlop, type HitSlop } from '../a11y/a11y';
 import { useTheme } from '../theme/ThemeProvider';
+import type { Held } from '../theme/useHolding';
 import { fontScaleCap, layout, radii, typography } from '../theme/tokens';
 import { Icon } from '../theme/Icon';
-import { DRAWING_DEEPEST, NOTE_WIDTH, WRITING_TOP, pagesFor, writingInsets } from './paperKit';
+import { DRAWING_DEEPEST, NOTE_WIDTH, WRITING_TOP, pagesFor, writingInsets, type Pen } from './paperKit';
+import type { LiveLine } from './usePen';
 import { usePageWidth } from '../theme/pageWidth';
 import { FONT_NAME, faceStyle, fontOf, useWritingFaces } from '../writing/faces';
 import { SheetShade } from '../writing/SheetShade';
@@ -164,7 +173,7 @@ export const PaperPicture = memo(function PaperPicture({
         <SvgXml xml={xml} width={width} height={(drawn * width) / PAPER_W} />
       </View>
       <SheetShade colors={colors} length={length} width={width} />
-      {strokes && strokes.length > 0 ? <StrokeLines strokes={strokes} live={null} tone={paper.tone} length={length} width={width} /> : null}
+      {strokes && strokes.length > 0 ? <StrokeLines strokes={strokes} tone={paper.tone} length={length} width={width} /> : null}
     </>
   );
 });
@@ -197,13 +206,11 @@ const StrokeShape = memo(function StrokeShape({ stroke, tone }: { stroke: Pick<P
 export const RUBBED = 0.3;
 
 /**
- * The drawing as native lines over the paper, so adding a line draws only that line and the one under the finger
- * (`live`) follows it without redrawing the page. Lines the eraser is on (`rubbed`, by place) are set apart at
- * `fade`, which falls to nothing as they go.
+ * The drawing as native lines over the paper, so adding a line draws only that line. Lines the eraser is on (`rubbed`, by
+ * place) are set apart at `fade`, which falls to nothing as they go.
  */
 export function StrokeLines({
   strokes,
-  live,
   tone,
   length,
   width,
@@ -211,7 +218,6 @@ export function StrokeLines({
   fade,
 }: {
   strokes: readonly PaperStroke[];
-  live: Pick<PaperStroke, 'tool' | 'color' | 'width' | 'points'> | null;
   tone: PaperTone;
   length: number;
   width: number;
@@ -225,7 +231,6 @@ export function StrokeLines({
     <View {...HIDDEN} pointerEvents="none" style={[styles.picture, { height }]}>
       <Svg width={width} height={height} viewBox={`0 0 ${PAPER_W} ${drawn}`} testID="letter-paper-strokes">
         {strokes.map((s, i) => (out?.has(i) ? null : <StrokeShape key={i} stroke={s} tone={tone} />))}
-        {live ? <StrokeShape key="live" stroke={live} tone={tone} /> : null}
       </Svg>
       {out ? (
         <Animated.View style={[StyleSheet.absoluteFill, { opacity: fade ?? RUBBED }]}>
@@ -238,19 +243,78 @@ export function StrokeLines({
   );
 }
 
+const LivePath = Moving.createAnimatedComponent(Path);
+/** Lines ready for the pen: the one under the finger, and those begun before the app has drawn the one before. */
+const LIVE_LINES = 3;
+
+/**
+ * The lines a finger is drawing (usePen.ts), over the drawing and apart from it, so nothing but them is drawn again as they
+ * grow. They are numbered on from `first`, the next the drawing will have: a line leaves here as it is drawn there.
+ */
+export function LiveLines({
+  lines,
+  first,
+  pen,
+  tone,
+  length,
+  width,
+}: {
+  lines: SharedValue<LiveLine[]>;
+  first: number;
+  pen: Pen;
+  tone: PaperTone;
+  length: number;
+  width: number;
+}): React.JSX.Element {
+  const drawn = Math.min(length, DRAWING_DEEPEST);
+  const height = (drawn * width) / PAPER_W;
+  const color = paintColor(pen.color, tone);
+  return (
+    <View {...HIDDEN} pointerEvents="none" style={[styles.picture, { height }]}>
+      <Svg width={width} height={height} viewBox={`0 0 ${PAPER_W} ${drawn}`} testID="letter-paper-live">
+        {Array.from({ length: LIVE_LINES }, (_, i) => first + i).map((n) =>
+          strokePasses(pen).map((pass, i) => <LivePass key={`${n}-${i}`} lines={lines} n={n} pass={pass} at={i} color={color} />),
+        )}
+      </Svg>
+    </View>
+  );
+}
+
+/** One pass of a live line's paint, lengthened by the phone's own thread. */
+function LivePass({ lines, n, pass, at, color }: { lines: SharedValue<LiveLine[]>; n: number; pass: StrokePass; at: number; color: string }): React.JSX.Element {
+  const { dx, dy } = pass;
+  const path = useAnimatedProps(() => {
+    const line = lines.get().find((one) => one.n === n);
+    return { d: line ? strokeStart(line.points, dx, dy) + (line.curves[at] ?? '') + strokeEnd(line.points, dx, dy) : '' };
+  });
+  return (
+    <LivePath
+      animatedProps={path}
+      stroke={color}
+      strokeWidth={pass.width}
+      strokeOpacity={pass.opacity}
+      strokeLinecap={pass.cap}
+      strokeLinejoin="round"
+      strokeDasharray={pass.dash ? `${pass.dash[0]} ${pass.dash[1]}` : undefined}
+      fill="none"
+    />
+  );
+}
+
 /** The height of the box a note is centred in, in page units: taller than any note. */
 const NOTE_BOX = 520;
 
 /**
  * A note on the paper, in its colour and size, centred where it was put and turned as placed. Only the note itself
- * takes touches, so the paper round it stays touchable.
+ * takes touches, so the paper round it stays touchable. One a finger can move (`held`) is laid out round the sheet's corner
+ * and moved from there.
  */
 export function NoteMark({
   note,
   tone,
   scale,
   selected = false,
-  handlers,
+  held,
   label,
   actions,
   onAction,
@@ -261,7 +325,7 @@ export function NoteMark({
   scale: number;
   /** The note being edited, ringed so it is clear which one the tools act on. */
   selected?: boolean;
-  handlers?: GestureResponderHandlers;
+  held?: { thing: Held; touch: TapGesture; reach: HitSlop };
   label: string;
   actions?: { name: string; label: string }[];
   onAction?: (name: string) => void;
@@ -269,36 +333,61 @@ export function NoteMark({
 }): React.JSX.Element {
   const colors = paperColors({ ...DEFAULT_PAPER, tone });
   const size = NOTE_TEXT[note.size] * scale;
-  return (
+  const at = held ? { x: 0, y: 0 } : note;
+  const box = [
+    styles.noteBox,
+    { left: (at.x - NOTE_WIDTH / 2) * scale, top: (at.y - NOTE_BOX / 2) * scale, width: NOTE_WIDTH * scale, height: NOTE_BOX * scale },
+  ];
+  const mark = (
     <View
-      pointerEvents="box-none"
+      accessible
+      accessibilityLabel={label}
+      accessibilityActions={actions}
+      onAccessibilityAction={onAction ? (e) => onAction(e.nativeEvent.actionName) : undefined}
+      hitSlop={held?.reach}
+      testID={testID}
       style={[
-        styles.noteBox,
-        { left: (note.x - NOTE_WIDTH / 2) * scale, top: (note.y - NOTE_BOX / 2) * scale, width: NOTE_WIDTH * scale, height: NOTE_BOX * scale },
+        styles.note,
+        { transform: [{ rotate: `${note.turn}deg` }], paddingHorizontal: 10 * scale, paddingVertical: 4 * scale },
+        selected ? { borderWidth: 1.5, borderStyle: 'dashed', borderColor: colors.muted } : styles.noteQuiet,
       ]}
     >
-      <View
-        {...handlers}
-        accessible
-        accessibilityLabel={label}
-        accessibilityActions={actions}
-        onAccessibilityAction={onAction ? (e) => onAction(e.nativeEvent.actionName) : undefined}
-        testID={testID}
-        style={[
-          styles.note,
-          { transform: [{ rotate: `${note.turn}deg` }], paddingHorizontal: 10 * scale, paddingVertical: 4 * scale },
-          selected ? { borderWidth: 1.5, borderStyle: 'dashed', borderColor: colors.muted } : styles.noteQuiet,
-        ]}
+      <Text
+        allowFontScaling={false}
+        style={[styles.noteText, writingDirection(note.text, false), { fontSize: size, lineHeight: size * 1.25, color: paintColor(note.color, tone), textAlign: 'center' }]}
       >
-        <Text
-          allowFontScaling={false}
-          style={[styles.noteText, writingDirection(note.text, false), { fontSize: size, lineHeight: size * 1.25, color: paintColor(note.color, tone), textAlign: 'center' }]}
-        >
-          {note.text || ' '}
-        </Text>
-      </View>
+        {note.text || ' '}
+      </Text>
     </View>
   );
+  if (!held) {
+    return (
+      <View pointerEvents="box-none" style={box}>
+        {mark}
+      </View>
+    );
+  }
+  return (
+    <HeldBox thing={held.thing} scale={scale} style={box}>
+      <GestureDetector gesture={held.touch}>{mark}</GestureDetector>
+    </HeldBox>
+  );
+}
+
+/** A note's box, where the finger has it. */
+function HeldBox({ thing: { x, y }, scale, style, children }: { thing: Held; scale: number; style: StyleProp<ViewStyle>; children: ReactNode }): React.JSX.Element {
+  const stands = useAnimatedStyle(() => ({ transform: [{ translateX: x.get() * scale }, { translateY: y.get() * scale }] }));
+  return (
+    <Moving.View pointerEvents="box-none" style={[style, stands]}>
+      {children}
+    </Moving.View>
+  );
+}
+
+/** How far round a note a finger still takes it: a small one is a line of small writing. */
+export function noteReach(size: PaperNote['size'], scale: number): HitSlop {
+  const tall = (NOTE_TEXT[size] * 1.25 + 8) * scale;
+  return reachSlop(tall, tall);
 }
 
 /**

@@ -17,11 +17,13 @@ const SIDEWAYS = 90;
 
 /** Whether `count` stamps close the ring. */
 export function ringLoops(count: number): boolean {
+  'worklet';
   return count >= RING_CLOSES;
 }
 
 /** The angle between neighbouring stamps, in degrees. */
 export function ringStep(count: number): number {
+  'worklet';
   return 360 / (ringLoops(count) ? count : RING_PLACES);
 }
 
@@ -33,6 +35,7 @@ export function ringRadius(width: number, gap: number, count: number): number {
 
 /** Where `index` stands from the front at `position`, in stamps; on a closed ring wrapped into [-count/2, count/2). */
 export function ringOffset(index: number, position: number, count: number): number {
+  'worklet';
   if (count <= 0) return 0;
   if (!ringLoops(count)) return index - position;
   const raw = (((index - position) % count) + count) % count;
@@ -41,12 +44,14 @@ export function ringOffset(index: number, position: number, count: number): numb
 
 /** A position brought into [0, count): round a closed ring, or held at the ends of an arc. */
 export function ringWrap(position: number, count: number): number {
+  'worklet';
   if (count <= 0) return 0;
   return ringLoops(count) ? ((position % count) + count) % count : Math.max(0, Math.min(count - 1, position));
 }
 
 /** The stamp in front at `position`. */
 export function ringFront(position: number, count: number): number {
+  'worklet';
   return count > 0 ? Math.round(ringWrap(position, count)) % count : 0;
 }
 
@@ -65,6 +70,7 @@ export interface RingPlace {
 
 /** How a stamp `offset` places from the front sits on a drum of `count` stamps. */
 export function ringPlace(offset: number, count: number): RingPlace {
+  'worklet';
   const angle = offset * ringStep(count);
   const radians = angle * (Math.PI / 180);
   return {
@@ -83,6 +89,7 @@ export function ringPlace(offset: number, count: number): RingPlace {
  * short way; an arc stops at its ends.
  */
 export function ringSettle(position: number, velocity: number, count: number): number {
+  'worklet';
   if (count <= 0) return 0;
   const coast = Math.max(-2, Math.min(2, velocity * 0.2));
   const to = Math.round(position + coast);
@@ -94,10 +101,12 @@ export function ringSettle(position: number, velocity: number, count: number): n
  * still seen is caught; one already still to the eye is left to end, so a tap just after a swipe reaches its stamp.
  */
 export function ringCatches(position: number, target: number | null): boolean {
+  'worklet';
   return target !== null && Math.abs(position - target) > RING_AT_REST;
 }
 
 /** The target nearest `position` that shows stamp `index`, so a jump turns the short way round. */
 export function ringTowards(position: number, index: number, count: number): number {
+  'worklet';
   return position + ringOffset(index, position, count);
 }

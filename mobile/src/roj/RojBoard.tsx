@@ -1,6 +1,9 @@
-import { memo, useRef, useState } from 'react';
-import { Animated, PanResponder, StyleSheet, View, type GestureResponderEvent, type PanResponderGestureState } from 'react-native';
+import { memo, useMemo, useRef, useState } from 'react';
+import { Animated, StyleSheet, View } from 'react-native';
+import { GestureDetector } from 'react-native-gesture-handler';
+import Moving, { useAnimatedStyle } from 'react-native-reanimated';
 import { dayWordKurdish, type RojText } from '@kurda/shared';
+import { reachSlop } from '../a11y/a11y';
 import { useReducedMotion } from '../a11y/useReducedMotion';
 import { haptic } from '../feedback/haptics';
 import { useI18n } from '../i18n/I18nContext';
@@ -12,7 +15,8 @@ import { Icon } from '../theme/Icon';
 import { ON_MEDIA } from '../theme/MediaGlass';
 import { Text } from '../theme/Text';
 import { radii, spacing, typography } from '../theme/tokens';
-import { STEPS, drawOrder, fitSpot, moved, spotOf, steppedSpot, stepsFor, type Spot, type Step, type Thing } from './make';
+import { useHeld, useHolding, type Holding } from '../theme/useHolding';
+import { STEPS, drawOrder, limitsOf, moved, spotOf, steppedSpot, stepsFor, textWidth, type Step, type Thing } from './make';
 import { RojWordCard, RojWords, around } from './RojPicture';
 
 /**
@@ -21,9 +25,8 @@ import { RojWordCard, RojWords, around } from './RojPicture';
  * thing and moves, sizes, turns or removes it a step at a time.
  */
 
-/** A touch that moved less than this and was this short is a tap. */
+/** A touch that moved less than this is a tap. */
 const TAP_REACH = 8;
-const TAP_MS = 350;
 /** The bin, and how near a finger comes before it takes what is held. */
 const BIN = 60;
 const BIN_REACH = 62;
@@ -51,8 +54,8 @@ export function RojBoard({
   onHolding,
 }: {
   things: readonly Thing[];
-  /** Where the frame stands on the screen, and points to one of its units. */
-  stage: { left: number; top: number; width: number; height: number; scale: number };
+  /** How large the frame is on the screen, and points to one of its units. */
+  stage: { width: number; height: number; scale: number };
   onChange: (thing: Thing) => void;
   /** One was picked up. */
   onTouch: (key: number) => void;
@@ -63,32 +66,60 @@ export function RojBoard({
   onHolding: (holding: boolean) => void;
 }): React.JSX.Element {
   const { t } = useI18n();
-  const [held, setHeld] = useState<{ key: number; over: boolean } | null>(null);
-  const bin = { x: stage.left + stage.width / 2, y: stage.top + stage.height - BIN / 2 - spacing.md };
+  const [held, setHeld] = useState<{ over: boolean } | null>(null);
+  const change = (key: number, to: (thing: Thing) => Thing): void => {
+    const thing = things.find((one) => one.key === key);
+    if (thing) onChange(to(thing));
+  };
+  const holding = useHolding(
+    {
+      scale: stage.scale,
+      tapReach: TAP_REACH,
+      bin: { x: stage.width / 2, y: stage.height - BIN / 2 - spacing.md, reach: BIN_REACH },
+    },
+    {
+      onMove: (key) => {
+        onTouch(key);
+        setHeld({ over: false });
+        onHolding(true);
+      },
+      onOver: (over) => {
+        if (over) haptic('select');
+        setHeld({ over });
+      },
+      onStraight: () => haptic('select'),
+      onLetGo: () => {
+        setHeld(null);
+        onHolding(false);
+      },
+      onPut: (key, spot) => change(key, (thing) => moved(thing, spot)),
+      onBin: (key) => {
+        haptic('tap');
+        onRemove(key);
+      },
+    },
+  );
 
   return (
     <View style={StyleSheet.absoluteFill} pointerEvents="box-none" testID="roj-board">
-      {drawOrder(things).map((thing) => (
-        <Movable
-          key={thing.key}
-          thing={thing}
-          scale={stage.scale}
-          bin={bin}
-          onHeld={(over) => {
-            if (over === null) {
-              setHeld(null);
-              onHolding(false);
-              return;
-            }
-            setHeld({ key: thing.key, over });
-            onHolding(true);
-          }}
-          onChange={onChange}
-          onTouch={() => onTouch(thing.key)}
-          onRemove={() => onRemove(thing.key)}
-          onTap={() => (thing.kind === 'text' ? onEdit(thing.key, thing.at) : undefined)}
-        />
-      ))}
+      <GestureDetector gesture={holding.fingers}>
+        <Moving.View style={StyleSheet.absoluteFill} animatedProps={holding.net}>
+          {drawOrder(things).map((thing) => (
+            <Movable
+              key={thing.key}
+              thing={thing}
+              scale={stage.scale}
+              holding={holding}
+              onChange={onChange}
+              onRemove={() => onRemove(thing.key)}
+              onTap={() => {
+                onTouch(thing.key);
+                if (thing.kind === 'text') onEdit(thing.key, thing.at);
+              }}
+            />
+          ))}
+        </Moving.View>
+      </GestureDetector>
       {held ? (
         <View style={[styles.binPlace, { bottom: spacing.md }]} pointerEvents="none" testID="roj-bin">
           <View style={[styles.bin, held.over && styles.binTakes]}>
@@ -101,133 +132,49 @@ export function RojBoard({
   );
 }
 
-const span = (e: GestureResponderEvent): { span: number; angle: number } | null => {
-  const [a, b] = e.nativeEvent.touches ?? [];
-  return a && b ? { span: Math.hypot(b.pageX - a.pageX, b.pageY - a.pageY), angle: Math.atan2(b.pageY - a.pageY, b.pageX - a.pageX) } : null;
-};
-const fingersOf = (e: GestureResponderEvent): number => Math.max(1, e.nativeEvent.touches?.length ?? 1);
-
-/** An angle's change in degrees, the short way round. */
-const turned = (to: number, from: number): number => {
-  const d = (((to - from) * 180) / Math.PI) % 360;
-  return d > 180 ? d - 360 : d < -180 ? d + 360 : d;
-};
-
 function Movable({
   thing,
   scale,
-  bin,
-  onHeld,
+  holding,
   onChange,
-  onTouch,
   onRemove,
   onTap,
 }: {
   thing: Thing;
   scale: number;
-  bin: { x: number; y: number };
-  /** Held and dragged, over the bin or not; null as it is let go. */
-  onHeld: (over: boolean | null) => void;
+  holding: Holding;
   onChange: (thing: Thing) => void;
-  onTouch: () => void;
   onRemove: () => void;
   onTap: () => void;
 }): React.JSX.Element {
   const { t } = useI18n();
   const reduce = useReducedMotion();
   const dialect = useCourseDialect();
-  // Where it is while a finger moves it; only this one is drawn again until it is let go.
-  const [live, setLive] = useState<Spot | null>(null);
-  const [over, setOver] = useState(false);
   const pop = useRef(new Animated.Value(1)).current;
-
-  const now = useRef({ thing, scale, bin, onHeld, onChange, onTouch, onRemove, onTap });
-  now.current = { thing, scale, bin, onHeld, onChange, onTouch, onRemove, onTap };
-  const held = useRef<{ from: Spot; at: Spot; fingers: number; dx: number; dy: number; span: number; angle: number; since: number; moved: boolean; over: boolean } | null>(null);
-
-  const body = useRef(
-    PanResponder.create({
-      onStartShouldSetPanResponder: () => true,
-      onMoveShouldSetPanResponder: () => true,
-      onPanResponderTerminationRequest: () => false,
-      onShouldBlockNativeResponder: () => true,
-      onPanResponderGrant: (e, g) => take(e, g, true),
-      onPanResponderMove: (e, g) => drag(e, g),
-      onPanResponderRelease: () => letGo(true),
-      onPanResponderTerminate: () => letGo(false),
-    }),
-  ).current;
-
-  /** Starts the gesture from where the thing is, afresh whenever a finger comes or goes, so nothing jumps. */
-  function take(e: GestureResponderEvent, g: PanResponderGestureState, first: boolean): void {
-    const two = span(e);
-    const from = first ? spotOf(now.current.thing) : (held.current?.at ?? spotOf(now.current.thing));
-    held.current = {
-      from,
-      at: from,
-      fingers: fingersOf(e),
-      dx: g.dx,
-      dy: g.dy,
-      span: two?.span ?? 0,
-      angle: two?.angle ?? 0,
-      since: first ? Date.now() : (held.current?.since ?? Date.now()),
-      moved: first ? false : (held.current?.moved ?? false),
-      over: held.current?.over ?? false,
-    };
-    if (first) now.current.onTouch();
-  }
-
-  function drag(e: GestureResponderEvent, g: PanResponderGestureState): void {
-    const h = held.current;
-    if (!h || h.fingers !== fingersOf(e)) return take(e, g, !h);
-    if (!h.moved && Math.hypot(g.dx, g.dy) < TAP_REACH && h.fingers === 1) return;
-    const two = h.fingers >= 2 ? span(e) : null;
-    const { scale: s, bin: b, thing: at } = now.current;
-    const next = fitSpot(at, {
-      x: h.from.x + (g.dx - h.dx) / s,
-      y: h.from.y + (g.dy - h.dy) / s,
-      size: two && h.span > 0 ? (h.from.size * two.span) / h.span : h.from.size,
-      turn: two ? h.from.turn + turned(two.angle, h.angle) : h.from.turn,
-    });
-    if (next.turn !== h.at.turn && next.turn % 90 === 0) haptic('select');
-    const first = !h.moved;
-    const nowOver = h.fingers === 1 && Math.hypot(g.moveX - b.x, g.moveY - b.y) < BIN_REACH;
-    if (first || nowOver !== h.over) {
-      if (nowOver) haptic('select');
-      now.current.onHeld(nowOver);
-      setOver(nowOver);
-    }
-    held.current = { ...h, at: next, moved: true, over: nowOver };
-    setLive(next);
-  }
-
-  function letGo(released: boolean): void {
-    const h = held.current;
-    held.current = null;
-    if (!h) return;
-    setLive(null);
-    setOver(false);
-    if (h.moved) now.current.onHeld(null);
-    if (!released && !h.moved) return;
-    if (h.over) {
-      haptic('tap');
-      now.current.onRemove();
-      return;
-    }
-    if (h.moved) now.current.onChange(moved(now.current.thing, h.at));
-    else if (Date.now() - h.since < TAP_MS) {
-      now.current.onTap();
-      if (!reduce) {
-        pop.setValue(0.94);
-        springTo(pop, 1, 'bouncy').start();
-      }
-    }
-  }
-
   const own = spotOf(thing);
-  const at = live ?? own;
-  // A pinch stretches what is drawn; let go, it is drawn again at its new size.
-  const stretch = (at.size / own.size) * (over ? BINNED : 1);
+  const limits = useMemo(() => limitsOf(thing.kind), [thing.kind]);
+  // Its height, and at least as wide: a small word is no harder to take than a sticker.
+  const tall = thing.kind === 'word' ? null : own.size * scale + 2 * spacing.sm;
+  const reach = useMemo(() => reachSlop(tall, tall), [tall]);
+  const { thing: seen, touch, from } = useHeld(holding, {
+    key: thing.key,
+    pose: own,
+    limits,
+    tapReach: TAP_REACH,
+    reach,
+    onTap: () => {
+      onTap();
+      if (reduce) return;
+      pop.setValue(0.94);
+      springTo(pop, 1, 'bouncy').start();
+    },
+  });
+  const { x, y, size, turn, over } = seen;
+  const stands = useAnimatedStyle(() => ({
+    opacity: over.get() ? 0.7 : 1,
+    transform: [{ translateX: x.get() * scale }, { translateY: y.get() * scale }, { rotate: `${turn.get()}deg` }, { scale: (size.get() / from) * (over.get() ? BINNED : 1) }],
+  }));
+
   const label = thing.kind === 'text' ? thing.at.text : thing.kind === 'sticker' ? stickerName(t, thing.at.kind) : dayWordKurdish(thing.at.id, dialect);
   const actions = [
     ...(thing.kind === 'text' ? [{ name: 'activate' }] : []),
@@ -240,21 +187,28 @@ function Movable({
     else if ((STEPS as readonly string[]).includes(action)) onChange(moved(thing, steppedSpot(own, action as Step)));
   };
 
+  // Laid out round the frame's corner and moved from there. A pinch stretches what is drawn; let go, it is drawn again
+  // at its new size, and the view inside takes the stretch back in the same moment.
+  const { left, top, width, height } = around({ x: 0, y: 0 }, scale, thing.kind === 'text' ? textWidth(thing.at) : undefined);
   return (
-    <View style={[styles.around, around(at, scale)]} pointerEvents="box-none">
-      <Animated.View
-        {...body.panHandlers}
-        accessible
-        accessibilityRole={thing.kind === 'text' ? 'button' : 'image'}
-        accessibilityLabel={label}
-        accessibilityActions={actions}
-        onAccessibilityAction={(e) => act(e.nativeEvent.actionName)}
-        testID={`roj-thing-${thing.key}`}
-        style={[styles.thing, { opacity: over ? 0.7 : 1, transform: [{ scale: Animated.multiply(pop, stretch) }] }]}
-      >
-        <Drawn thing={thing} scale={scale} />
-      </Animated.View>
-    </View>
+    <Moving.View style={[styles.around, { left, top, width, height }, stands]} pointerEvents="box-none">
+      <View style={{ transform: [{ scale: from / own.size }] }} pointerEvents="box-none">
+        <GestureDetector gesture={touch}>
+          <Animated.View
+            accessible
+            accessibilityRole={thing.kind === 'text' ? 'button' : 'image'}
+            accessibilityLabel={label}
+            accessibilityActions={actions}
+            onAccessibilityAction={(e) => act(e.nativeEvent.actionName)}
+            hitSlop={reach}
+            testID={`roj-thing-${thing.key}`}
+            style={[styles.thing, { transform: [{ scale: pop }] }]}
+          >
+            <Drawn thing={thing} scale={scale} />
+          </Animated.View>
+        </GestureDetector>
+      </View>
+    </Moving.View>
   );
 }
 

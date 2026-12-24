@@ -5,7 +5,8 @@
  * shared code and shown only to a known adult (`nudges`); anyone else sees the same bundles and prices plainly.
  */
 import { useRef } from 'react';
-import { Image, ScrollView, StyleSheet, View, useWindowDimensions, type StyleProp, type TextStyle } from 'react-native';
+import { ScrollView, StyleSheet, View, useWindowDimensions, type StyleProp, type TextStyle } from 'react-native';
+import { Picture } from '../theme/Picture';
 import { Text } from '../theme/Text';
 import { bestValueBundle, bundleWords, giftMeaning, itemRarity, shopItemDescription, type BundleView, type BundlesView, type Rarity } from '@kurda/shared';
 import { reachRoom } from '../a11y/a11y';
@@ -71,7 +72,7 @@ export function WornFace({ frameUrl, iconUrl, size }: { frameUrl?: string | null
       ) : (
         <Avatar name={name} size={framedAvatarSize(size)} photoUrl={ownAvatarUrl(user)} />
       )}
-      {icon ? <Image source={{ uri: icon }} style={[styles.icon, { width: size * 0.3, height: size * 0.3 }]} resizeMode="contain" accessibilityIgnoresInvertColors /> : null}
+      {icon ? <Picture uri={icon} style={[styles.icon, { width: size * 0.3, height: size * 0.3 }]} fit="contain" /> : null}
     </View>
   );
 }
@@ -86,7 +87,7 @@ export function BundleShowcase({ bundle, width }: { bundle: Pick<BundleView, 'pa
   const ring = Math.round(Math.min(height * 0.66, 150));
   return (
     <View style={[styles.show, { width, height, backgroundColor: colors.controlTrack }]} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
-      {background ? <Image source={{ uri: background }} style={StyleSheet.absoluteFill} resizeMode="cover" accessibilityIgnoresInvertColors /> : null}
+      {background ? <Picture uri={background} style={StyleSheet.absoluteFill} /> : null}
       <View style={styles.wearer}>
         <WornFace frameUrl={partOf(bundle, 'frame')?.assetUrl} iconUrl={partOf(bundle, 'icon')?.assetUrl} size={ring} />
         {tag ? <TagPill tag={{ sku: tag.sku, label: tag.name, meaning: tag.description }} solid style={styles.center} /> : null}
@@ -95,7 +96,7 @@ export function BundleShowcase({ bundle, width }: { bundle: Pick<BundleView, 'pa
         <View style={[styles.gifts, { backgroundColor: colors.background }]}>
           {bundle.gifts.map((g) => (
             <View key={g.sku} style={styles.giftRow}>
-              {g.assetUrl ? <Image source={{ uri: assetUrl(g.assetUrl)! }} style={styles.giftArt} resizeMode="contain" /> : null}
+              {g.assetUrl ? <Picture uri={assetUrl(g.assetUrl)!} style={styles.giftArt} fit="contain" /> : null}
               <Text style={[styles.giftCount, { color: colors.textPrimary }]}>{digits(`×${g.count}`)}</Text>
             </View>
           ))}
@@ -315,7 +316,7 @@ export function BundleDetail({
           </Text>
           {bundle.gifts.map((g) => (
             <View key={g.sku} style={[styles.part, { flexDirection: dir.row, borderBottomColor: colors.separator }]}>
-              <View style={styles.partArt}>{g.assetUrl ? <Image source={{ uri: assetUrl(g.assetUrl)! }} style={styles.giftBig} resizeMode="contain" /> : null}</View>
+              <View style={styles.partArt}>{g.assetUrl ? <Picture uri={assetUrl(g.assetUrl)!} style={styles.giftBig} fit="contain" /> : null}</View>
               <View style={styles.partWords}>
                 <Text style={[styles.partName, dir.text, { color: colors.textPrimary }]}>{t('bundle.giftCount', { count: formatNumber(g.count, locale), name: g.name })}</Text>
                 {giftMeaning(g.sku, locale) ? <Text style={[styles.note, dir.text, { color: colors.textSecondary }]}>{giftMeaning(g.sku, locale)}</Text> : null}

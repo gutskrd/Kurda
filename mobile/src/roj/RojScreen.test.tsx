@@ -29,6 +29,7 @@ import { act, cleanup, fireEvent, screen, waitFor } from '@testing-library/react
 import { AccessibilityInfo } from 'react-native';
 import { NO_LAYERS, type RojItem } from '@kurda/shared';
 import { renderWithProviders } from '../reports/testing/harness';
+import { drag, screenSize } from '../testing/finger';
 import { patchReactNativeWeb } from '../reports/testing/rnWebPatches';
 import { fakeClient, ok, testAuth } from '../reports/testing/auth';
 import { navigation } from '../play/testing/navigation';
@@ -81,18 +82,22 @@ function open(props: Partial<React.ComponentProps<typeof RojScreen>>, routes: Re
 
 /** What the picture on the screen is read out as: whose, and which of how many. */
 const said = async (): Promise<string> => (await screen.findByTestId('roj-stage')).getAttribute('aria-label') ?? '';
-const forward = (): void => act(() => clock.runOut());
+/** The time runs out, once it has started: the picture stands still first. */
+const forward = async (): Promise<void> => {
+  await waitFor(() => expect(clock.running).toBe(true));
+  act(() => clock.runOut());
+};
 
 describe('a day opened from a face', () => {
   it('starts at the first one not seen yet, says so to the server, and goes on to the next friend', async () => {
     const { client, onExit } = open({ userId: 'u2' });
     expect(await said()).toMatch(/rojda.*2.*3/);
     await waitFor(() => expect(client.calls.filter((c) => c.path === '/roj/seen').map((c) => c.body)).toEqual([{ ids: ['b'] }]));
-    forward();
+    await forward();
     expect(await said()).toMatch(/rojda.*3.*3/);
-    forward();
+    await forward();
     expect(await said()).toMatch(/bawer/);
-    forward();
+    await forward();
     expect(onExit).toHaveBeenCalledTimes(1);
   });
 
@@ -113,11 +118,51 @@ describe('a day opened from a face', () => {
   });
 });
 
+describe('a day pulled down', () => {
+  let plain: () => void;
+  beforeEach(() => {
+    plain = screenSize();
+  });
+  afterEach(() => plain());
+  const stage = (): Promise<HTMLElement> => screen.findByTestId('roj-stage');
+
+  it('waits under the finger, and leaves when let go of past halfway', async () => {
+    const { onExit } = open({ userId: 'u2' });
+    const lift = await drag(await stage(), [0, 560], { lift: false });
+    await waitFor(() => expect(clock.running).toBe(false));
+    expect(onExit).not.toHaveBeenCalled();
+    lift();
+    expect(onExit).toHaveBeenCalledTimes(1);
+  });
+
+  it('leaves on a short flick', async () => {
+    const { onExit } = open({ userId: 'u2' });
+    await drag(await stage(), [0, 120], { flick: true });
+    expect(onExit).toHaveBeenCalledTimes(1);
+  });
+
+  it('comes back when let go of early, and plays on from the same one', async () => {
+    const { onExit } = open({ userId: 'u2' });
+    const before = await said();
+    await drag(await stage(), [0, 90]);
+    expect(onExit).not.toHaveBeenCalled();
+    expect(await said()).toBe(before);
+    await waitFor(() => expect(clock.running).toBe(true));
+  });
+
+  it('is not pulled by a finger that goes sideways or up', async () => {
+    const { onExit } = open({ userId: 'u2' });
+    await drag(await stage(), [-200, 150], { flick: true });
+    await drag(await stage(), [0, -300], { flick: true });
+    expect(onExit).not.toHaveBeenCalled();
+  });
+});
+
 describe('a day opened from an answer in a chat', () => {
   it('starts at the picture that was answered, and closes after that friend’s day', async () => {
     const { onExit } = open({ userId: 'u2', itemId: 'c' });
     expect(await said()).toMatch(/rojda.*3.*3/);
-    forward();
+    await forward();
     expect(onExit).toHaveBeenCalledTimes(1);
   });
 

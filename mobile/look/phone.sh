@@ -7,7 +7,8 @@ mkdir -p "$LOOK_OUT" && cd "$LOOK_OUT"
 
 # Its own keyboard on the screen, as a hand would see it.
 defaults write com.apple.iphonesimulator ConnectHardwareKeyboard -bool false
-phone=$(limit 120 xcrun simctl create Look "iPhone 17")
+# A Mac that has just started wakes its simulators with the first question it is asked, which can take minutes.
+phone=$(limit 400 xcrun simctl create Look "iPhone 17" || limit 400 xcrun simctl create Look "iPhone 17")
 
 # A new phone studies its sample photos, fetches news and fills widgets for as long as it runs, which swamps the machine.
 # The walk needs none of that. The phone reads this list each time it starts and leaves the services on it alone.

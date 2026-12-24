@@ -181,7 +181,10 @@ export function BottomSheet(props: BottomSheetProps): React.JSX.Element | null {
         >
           {/* The sheet is not beside its opener's controls, so their reach group caps nothing here. */}
           <ReachReset>
-            <View testID={testID} style={[styles.body, size]}>
+            {/* The system's sheet stretches a scroll view it finds straight under it, or down its first children, over the
+                whole sheet, title and all. A body that stays a view of its own, with the grabber's room first, keeps it here. */}
+            <View testID={testID} collapsable={false} style={size}>
+              <View collapsable={false} style={styles.grabber} />
               <SheetHeader {...header} dismissible={dismissible} onDismiss={() => dismissible && leave()} />
               <View style={[styles.content, height !== undefined && styles.fill, contentStyle]}>
                 <InSheet>{children}</InSheet>
@@ -199,7 +202,7 @@ const HIDDEN = { hidden: true } as const;
 const styles = StyleSheet.create({
   stack: { position: 'absolute', top: 0, left: 0, width: 0, height: 0 },
   sheet: { position: 'absolute', top: 0, left: 0 },
-  body: { paddingTop: GRABBER_ROOM },
+  grabber: { height: GRABBER_ROOM },
   // Shrinks under the cap, so a scroll view inside scrolls instead of being cut off.
   content: { flexShrink: 1, paddingHorizontal: layout.gutter, gap: spacing.sm },
   fill: { flexGrow: 1 },

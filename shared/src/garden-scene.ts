@@ -2,6 +2,9 @@
  * Where the garden's painted pictures go on the hill, the same in both apps. The scene is the 360 by 460 painting; a
  * garden is drawn in five layers: the hill with its open land, the grounds things stand on, every shadow at once at one
  * alpha, the things from the back to the front, and the sea of cloud in front of the hill.
+ *
+ * Those marked 'worklet' are also run by the phone's own engine while a finger is on the garden; anywhere else the mark
+ * means nothing.
  */
 import { GARDEN_SIDE, inBed, isOpen, isTree, lookOf, onBoard, type GardenGlimpse, type GardenKey, type GardenLevel, type GardenStage } from './garden.js';
 import { GARDEN_ART_SCALE, GARDEN_PICTURES, type GardenPictureName } from './garden-pictures.js';
@@ -19,13 +22,20 @@ const HALF_H = 11;
 const CORNER: readonly [number, number] = [180, 252 - GARDEN_SIDE * HALF_H];
 
 /** A point on the grid: u runs down to the right, v down to the left, [0, 0] is the far corner. */
-export const gardenPoint = (u: number, v: number): [number, number] => [CORNER[0] + (u - v) * HALF_W, CORNER[1] + (u + v) * HALF_H];
+export const gardenPoint = (u: number, v: number): [number, number] => {
+  'worklet';
+  return [CORNER[0] + (u - v) * HALF_W, CORNER[1] + (u + v) * HALF_H];
+};
 
 /** The middle of a square. */
-export const squareMiddle = (u: number, v: number): [number, number] => gardenPoint(u + 0.5, v + 0.5);
+export const squareMiddle = (u: number, v: number): [number, number] => {
+  'worklet';
+  return gardenPoint(u + 0.5, v + 0.5);
+};
 
 /** The square under a point of the scene, or null off the grid. */
 export function squareAt(x: number, y: number): [number, number] | null {
+  'worklet';
   const a = (x - CORNER[0]) / HALF_W;
   const b = (y - CORNER[1]) / HALF_H;
   const u = Math.floor((a + b) / 2);
@@ -96,10 +106,14 @@ export function pictureBox(name: GardenPictureName, x: number, y: number, scale 
 }
 
 /** Things nearer the viewer are drawn a little larger, as the painting has them; y is a square's middle, or between. */
-export const depthScale = (y: number): number => 0.84 + ((y - CORNER[1]) / HALF_H - 1) * (0.1 / 12);
+export const depthScale = (y: number): number => {
+  'worklet';
+  return 0.84 + ((y - CORNER[1]) / HALF_H - 1) * (0.1 / 12);
+};
 
 /** The open square under a point of the scene, where something carried there would be set down; null off the land. */
 export function dropSquare(x: number, y: number, level: GardenLevel): [number, number] | null {
+  'worklet';
   const square = squareAt(x, y);
   return square && isOpen(square[0], square[1], level) ? square : null;
 }
@@ -202,52 +216,36 @@ export function layOutGarden<T extends GardenSpot>(things: readonly T[]): Array<
 }
 
 const BASE64 = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/';
-const unpacked = new Map<GardenPictureName, Uint8Array>();
-
-/** A mask's bytes, unpacked from base64 the first time it is asked for. */
-function maskBytes(name: GardenPictureName): Uint8Array | null {
-  const known = unpacked.get(name);
-  if (known) return known;
-  const text = GARDEN_MASKS[name];
-  if (text === undefined) return null;
-  const out = new Uint8Array(Math.floor((text.replace(/=+$/, '').length * 3) / 4));
-  let bits = 0;
-  let held = 0;
-  let at = 0;
-  for (const char of text) {
-    if (char === '=') break;
-    bits = (bits << 6) | BASE64.indexOf(char);
-    held += 6;
-    if (held >= 8) {
-      held -= 8;
-      out[at++] = (bits >> held) & 0xff;
-    }
-  }
-  unpacked.set(name, out);
-  return out;
-}
 
 /** Whether a picture is painted at a point of it, in its own pixels; one without a mask counts as painted all over. */
 export function paintedAt(name: GardenPictureName, px: number, py: number): boolean {
+  'worklet';
   const p = GARDEN_PICTURES[name];
   if (px < 0 || py < 0 || px >= p.w || py >= p.h) return false;
-  const bytes = maskBytes(name);
-  if (!bytes) return true;
+  const mask = GARDEN_MASKS[name];
+  if (mask === undefined) return true;
   const cell = Math.floor(py / GARDEN_MASK_CELL) * Math.ceil(p.w / GARDEN_MASK_CELL) + Math.floor(px / GARDEN_MASK_CELL);
-  return ((bytes[cell >> 3] ?? 0) & (1 << (cell & 7))) !== 0;
+  // Read straight from the base64: each of its characters holds six bits, and a byte's lowest bit, its first cell, comes last.
+  const bit = cell - (cell % 8) + 7 - (cell % 8);
+  const six = BASE64.indexOf(mask.charAt(Math.floor(bit / 6)) || '=');
+  return six >= 0 && ((six >> (5 - (bit % 6))) & 1) === 1;
+}
+
+/** Whether a laid picture is painted under a point of the scene. */
+export function paintedUnder({ box, picture }: { box: GardenBox; picture: GardenPictureName }, x: number, y: number): boolean {
+  'worklet';
+  if (x < box.left || y < box.top || x >= box.left + box.width || y >= box.top + box.height) return false;
+  const p = GARDEN_PICTURES[picture];
+  return paintedAt(picture, ((x - box.left) / box.width) * p.w, ((y - box.top) / box.height) * p.h);
 }
 
 /**
  * The thing under a point of the scene: the front-most one painted there, so a tree behind another can still be picked
  * where it shows; else the one standing on the square under the point; else null.
  */
-export function thingAt<T extends GardenSpot>(laid: ReadonlyArray<GardenPlaced<T>>, x: number, y: number): T | null {
-  for (let i = laid.length - 1; i >= 0; i--) {
-    const { box, picture, thing } = laid[i]!;
-    if (x < box.left || y < box.top || x >= box.left + box.width || y >= box.top + box.height) continue;
-    const p = GARDEN_PICTURES[picture];
-    if (paintedAt(picture, ((x - box.left) / box.width) * p.w, ((y - box.top) / box.height) * p.h)) return thing;
-  }
+export function thingAt<T extends Pick<GardenSpot, 'u' | 'v'>>(laid: ReadonlyArray<Pick<GardenPlaced<T>, 'thing' | 'picture' | 'box'>>, x: number, y: number): T | null {
+  'worklet';
+  for (let i = laid.length - 1; i >= 0; i--) if (paintedUnder(laid[i]!, x, y)) return laid[i]!.thing;
   const square = squareAt(x, y);
   return (square && laid.find((p) => p.thing.u === square[0] && p.thing.v === square[1])?.thing) ?? null;
 }
@@ -321,17 +319,16 @@ export function gardenPlacesLaid(fire: NewrozStage | null = null): readonly Gard
 /** The three places, with no fire. */
 export const GARDEN_PLACES_LAID: readonly GardenPlaceLaid[] = gardenPlacesLaid();
 
-/** The spot painted under a point of the scene, the front-most one there, or null; the fire counts while it stands. */
-export function placeAt(x: number, y: number, fire: NewrozStage | null = null): GardenMeadowSpot | null {
-  const spots = fire === null ? GARDEN_PLACES_LAID : gardenPlacesLaid(fire);
-  for (let i = spots.length - 1; i >= 0; i--) {
-    const { box, picture, place } = spots[i]!;
-    if (x < box.left || y < box.top || x >= box.left + box.width || y >= box.top + box.height) continue;
-    const p = GARDEN_PICTURES[picture];
-    if (paintedAt(picture, ((x - box.left) / box.width) * p.w, ((y - box.top) / box.height) * p.h)) return place;
-  }
+/** The spot painted under a point of the scene, the front-most of those laid out there, or null. */
+export function placeUnder(spots: readonly GardenPlaceLaid[], x: number, y: number): GardenMeadowSpot | null {
+  'worklet';
+  for (let i = spots.length - 1; i >= 0; i--) if (paintedUnder(spots[i]!, x, y)) return spots[i]!.place;
   return null;
 }
+
+/** The same with nothing laid out yet; the fire counts while it stands. */
+export const placeAt = (x: number, y: number, fire: NewrozStage | null = null): GardenMeadowSpot | null =>
+  placeUnder(fire === null ? GARDEN_PLACES_LAID : gardenPlacesLaid(fire), x, y);
 
 /** A visiting animal's picture where it stands in the garden. */
 export const visitorPictureOf = (kind: GardenVisitorKey): GardenPictureName => `visitor-${kind}` as GardenPictureName;

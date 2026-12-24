@@ -2,12 +2,14 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 // react-native-web drops hitSlop, so the native Pressable is wrapped to record the reach a phone would use.
-const native = vi.hoisted(() => ({ given: new Map<string, unknown>() }));
+type Given = { testID?: string; hitSlop?: unknown; onPressIn?: (e: never) => void; onLongPress?: ((e: never) => void) | null; onPress?: ((e: never) => void) | null };
+const native = vi.hoisted(() => ({ given: new Map<string, unknown>(), props: new Map<string, unknown>() }));
 vi.mock('react-native', async () => {
   const web = await import('react-native-web');
   const { createElement } = await import('react');
-  function Pressable(props: { testID?: string; hitSlop?: unknown }): React.JSX.Element {
+  function Pressable(props: Given): React.JSX.Element {
     if (props.testID) native.given.set(props.testID, props.hitSlop);
+    if (props.testID) native.props.set(props.testID, props);
     return createElement(web.Pressable as never, props);
   }
   return { ...web, Pressable };
@@ -15,13 +17,14 @@ vi.mock('react-native', async () => {
 vi.mock('./Pressable', () => import('../testing/reach'));
 
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { useState } from 'react';
 import { Animated, StyleSheet, View } from 'react-native';
 import { haptic, onHaptic, resetHaptics } from '../feedback/haptics';
 import { patchReactNativeWeb } from '../reports/testing/rnWebPatches';
 import { forgetReach, reachLimitOf, reachOf } from '../testing/reach';
 import { usePressScale } from './animate';
 import { PRESS_SCALE } from './motion';
-import { PRESS_DELAY_MS, PressAtOnce, Pressable, QUICK_RELEASE_MS, ReachGroup, ReachReset, TAP_FLASH_MS, resolveReach } from './Pressable';
+import { PRESS_DELAY_MS, PressAtOnce, Pressable, QUICK_RELEASE_MS, ReachGroup, ReachReset, TAP_FLASH_MS, pressWait, resolveReach } from './Pressable';
 
 // How far past its drawing a control answers, how neighbours share the gap, and how a too-quick press is still seen.
 
@@ -30,6 +33,7 @@ afterEach(() => {
   cleanup();
   forgetReach();
   native.given.clear();
+  native.props.clear();
   vi.useRealTimers();
   vi.unstubAllEnvs();
   vi.restoreAllMocks();
@@ -221,6 +225,16 @@ describe('a press too quick to see', () => {
   });
 });
 
+describe('how long a touch stays unseen', () => {
+  it('waits only inside something that scrolls, and never where the control or its bar says not to', () => {
+    expect(pressWait(undefined, null, null)).toBe(0);
+    expect(pressWait(undefined, null, { horizontal: false })).toBe(PRESS_DELAY_MS);
+    expect(pressWait(undefined, null, { horizontal: true })).toBe(PRESS_DELAY_MS);
+    expect(pressWait(undefined, 0, { horizontal: false })).toBe(0);
+    expect(pressWait(200, 0, null)).toBe(200);
+  });
+});
+
 describe('a bar with nothing under it that scrolls', () => {
   function Held(): React.JSX.Element {
     return (
@@ -355,6 +369,39 @@ describe('a press felt', () => {
     );
     expect(feel(() => fireEvent.click(screen.getByTestId('off')))).toEqual([]);
     expect(feel(() => fireEvent.click(screen.getByTestId('held')))).toEqual([]);
+  });
+});
+
+describe('a hold', () => {
+  /** A finger as the phone follows it: a hold leaves the tap out only while the control still has an `onLongPress`. */
+  const now = (): Given => native.props.get('face') as Given;
+  const finger = (held: boolean): void => {
+    act(() => now().onPressIn?.({} as never));
+    if (held) act(() => now().onLongPress?.({} as never));
+    if (held && now().onLongPress) return;
+    act(() => now().onPress?.({} as never));
+  };
+
+  it('is not also a tap when it took its own hold away', () => {
+    const said: string[] = [];
+    function Face(): React.JSX.Element {
+      const [changing, setChanging] = useState(false);
+      return <Pressable testID="face" onPress={() => said.push(changing ? 'delete' : 'send')} onLongPress={changing ? undefined : () => setChanging(true)} style={styles.icon} />;
+    }
+    render(<Face />);
+    finger(false);
+    finger(true);
+    expect(said).toEqual(['send']);
+    finger(false);
+    expect(said).toEqual(['send', 'delete']);
+  });
+
+  it('leaves the next tap alone where the phone left the tap out itself', () => {
+    const said: string[] = [];
+    render(<Pressable testID="face" onPress={() => said.push('tap')} onLongPress={() => said.push('hold')} style={styles.icon} />);
+    finger(true);
+    finger(false);
+    expect(said).toEqual(['hold', 'tap']);
   });
 });
 

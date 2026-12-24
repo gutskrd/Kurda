@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
-import { FlatList, Image, StyleSheet, View, type NativeScrollEvent, type NativeSyntheticEvent } from 'react-native';
+import { FlatList, StyleSheet, View, type NativeScrollEvent, type NativeSyntheticEvent } from 'react-native';
+import { Picture, fetchAhead } from '../theme/Picture';
 import { Text } from '../theme/Text';
 import { Pressable } from '../theme/Pressable';
 import { slideDots, type FeedImage, type PaperSticker, type PostPictureState } from '@kurda/shared';
@@ -90,12 +91,11 @@ export function PostPictures({
       );
     }
     const picture = (
-      <Image
-        source={{ uri: image.url }}
+      <Picture
+        uri={image.url} fade
         style={styles.fill}
-        resizeMode={fit}
+        fit={fit}
         accessible={false}
-        accessibilityIgnoresInvertColors
       />
     );
     return (
@@ -182,7 +182,7 @@ function Slideshow({
   // the next picture is fetched while this one is looked at, so a swipe never shows an empty frame
   useEffect(() => {
     const next = images[index + 1];
-    if (next && shown(next) && typeof Image.prefetch === 'function') void Image.prefetch(next.url).catch(() => undefined);
+    if (next && shown(next)) fetchAhead([next.url]);
   }, [images, index]);
 
   useEffect(() => {

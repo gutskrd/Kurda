@@ -11,8 +11,9 @@ vi.mock('@react-native-community/netinfo', () => import('../reports/testing/neti
 vi.mock('../auth/AuthContext', () => import('../reports/testing/auth'));
 vi.mock('@react-navigation/native', () => import('../play/testing/navigation'));
 import { useState } from 'react';
-import { cleanup, fireEvent, screen, within } from '@testing-library/react';
+import { act, cleanup, fireEvent, screen, within } from '@testing-library/react';
 import { ROJ_INKS, ROJ_STICKERS_MAX, type RojCorner, type RojGround } from '@kurda/shared';
+import { onHaptic, resetHaptics } from '../feedback/haptics';
 import { renderWithProviders } from '../reports/testing/harness';
 import { patchReactNativeWeb } from '../reports/testing/rnWebPatches';
 import { spotOf, type Thing } from './make';
@@ -87,6 +88,19 @@ const middle = (key: number): Finger => {
   const at = spotOf(now.things.find((t) => t.key === key)!);
   return [at.x * STAGE.scale, at.y * STAGE.scale];
 };
+/** Where a thing is seen now, in the frame's units, which is not told to the app until it is let go. */
+function seen(key: number): { x: number; y: number; turn: number; scale: number } {
+  const moved = thing(key).parentElement!.parentElement!.parentElement!.style.transform;
+  const [x, y, turn, scale] = /translateX\((.+?)px\) translateY\((.+?)px\) rotate\((.+?)deg\) scale\((.+?)\)/.exec(moved)!.slice(1).map(Number) as [number, number, number, number];
+  return { x: x / STAGE.scale, y: y / STAGE.scale, turn, scale };
+}
+/** The view round all the things, where a second finger lands beside the one held. */
+const beside = (): Element => thing(now.things[0]!.key).parentElement!.parentElement!.parentElement!.parentElement!;
+function addSticker(): Thing {
+  fireEvent.click(screen.getByTestId('roj-tool-sticker'));
+  fireEvent.click(within(screen.getByTestId('roj-sticker-tray')).getAllByRole('button')[0]!);
+  return only('sticker').at(-1)!;
+}
 afterEach(cleanup);
 
 describe('writing on a day', () => {
@@ -201,6 +215,110 @@ describe('what lies on a day', () => {
     const after = spotOf(now.things[0]!);
     expect(after.size).toBeCloseTo(spotOf(sticker).size * 1.5, 0);
     expect(after.turn).toBe(90);
+  });
+
+  it('is seen under the finger all the way, and the app hears of it once it is let go', async () => {
+    open();
+    const { key } = addSticker();
+    const [x, y] = middle(key);
+    const before = spotOf(now.things[0]!);
+    touch(thing(key), 'touchstart', [[x + 9, y - 4]]);
+    await pause();
+    touch(thing(key), 'touchmove', [[x + 49, y + 16]]);
+    expect(seen(key)).toMatchObject({ x: before.x + 80, y: before.y + 40 });
+    expect(spotOf(now.things[0]!)).toEqual(before);
+    touch(thing(key), 'touchend', [], [[x + 49, y + 16]]);
+    expect(spotOf(now.things[0]!)).toEqual({ ...before, x: before.x + 80, y: before.y + 40 });
+    expect(seen(key)).toMatchObject({ x: before.x + 80, y: before.y + 40, scale: 1 });
+  });
+
+  it('stays where it is put, however fast the finger left it', async () => {
+    open();
+    const { key } = addSticker();
+    const before = spotOf(now.things[0]!);
+    const [x, y] = middle(key);
+    touch(thing(key), 'touchstart', [[x, y]]);
+    for (const by of [20, 45, 80]) {
+      await pause();
+      touch(thing(key), 'touchmove', [[x, y - by]]);
+    }
+    touch(thing(key), 'touchend', [], [[x, y - 80]]);
+    expect(spotOf(now.things[0]!)).toEqual({ ...before, y: before.y - 160 });
+  });
+
+  it('gives past the edge of the picture, and comes back inside when it is let go', async () => {
+    open();
+    const { key } = addSticker();
+    const [x, y] = middle(key);
+    touch(thing(key), 'touchstart', [[x, y]]);
+    await pause();
+    touch(thing(key), 'touchmove', [[-60, y]]);
+    // The finger is 160 units past where its middle may be, and it has come after it, but not as far.
+    expect(seen(key).x).toBeLessThan(0);
+    expect(seen(key).x).toBeGreaterThan(-120);
+    touch(thing(key), 'touchend', [], [[-60, y]]);
+    expect(seen(key).x).toBe(40);
+    expect(spotOf(now.things[0]!).x).toBe(40);
+  });
+
+  it('is enlarged by a second finger beside it, and the point between the two stays between them', async () => {
+    open();
+    const { key } = addSticker();
+    const from = spotOf(now.things[0]!);
+    const [x, y] = middle(key);
+    const el = thing(key);
+    touch(el, 'touchstart', [[x, y]]);
+    await pause();
+    touch(el, 'touchmove', [[x + 20, y]]);
+    // Beside a small sticker, where only the board is.
+    expect(getComputedStyle(beside()).pointerEvents).toBe('auto');
+    touch(beside(), 'touchstart', [[x + 20, y], [x + 120, y]]);
+    expect(seen(key).x).toBeCloseTo(from.x + 40);
+    await pause();
+    // Twice as far apart and thirty points lower: what was between them, fifty points from its middle, is still there.
+    touch(el, 'touchmove', [[x - 30, y + 30], [x + 170, y + 30]]);
+    expect(seen(key).scale).toBeCloseTo(2);
+    expect(seen(key).x).toBeCloseTo(from.x + 2 * (70 - 100));
+    expect(seen(key).y).toBeCloseTo(from.y + 60);
+    // One lifts, and the other goes on with it from there.
+    touch(beside(), 'touchend', [[x - 30, y + 30]], [[x + 170, y + 30]]);
+    await pause();
+    touch(el, 'touchmove', [[x - 20, y + 30]]);
+    touch(el, 'touchend', [], [[x - 20, y + 30]]);
+    const after = spotOf(now.things[0]!);
+    expect(after.size).toBeCloseTo(from.size * 2);
+    expect(after.x).toBeCloseTo(from.x - 60 + 20);
+    expect(seen(key).scale).toBeCloseTo(2);
+  });
+
+  it('ticks once as it is turned straight, and is no tap when it is held', async () => {
+    const felt: string[] = [];
+    resetHaptics();
+    const stop = onHaptic((event) => felt.push(event));
+    open();
+    fireEvent.click(screen.getByTestId('roj-tool-text'));
+    type('Silav');
+    done();
+    const [{ key }] = only('text') as [Thing];
+    const [x, y] = middle(key);
+    const round = (degrees: number): Finger[] => [1, -1].map((side) => [x + side * 50 * Math.cos((degrees * Math.PI) / 180), y + side * 50 * Math.sin((degrees * Math.PI) / 180)] as const);
+    touch(thing(key), 'touchstart', round(0));
+    felt.length = 0;
+    for (const degrees of [30, 60, 87, 92, 94]) {
+      await pause(20);
+      touch(thing(key), 'touchmove', round(degrees));
+    }
+    expect(seen(key).turn).toBe(90);
+    touch(thing(key), 'touchend', [], round(94));
+    expect(felt.filter((event) => event === 'select')).toHaveLength(1);
+    expect(spotOf(now.things[0]!).turn).toBe(90);
+    stop();
+
+    touch(thing(key), 'touchstart', [[x, y]]);
+    await act(() => pause(400) as Promise<void>);
+    touch(thing(key), 'touchend', [], [[x, y]]);
+    expect(screen.queryByTestId('roj-writing-field')).toBeNull();
+    expect(screen.queryByTestId('roj-bin')).toBeNull();
   });
 
   // The word card is the lesson on the picture, so the small picture never hides it.

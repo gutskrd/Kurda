@@ -1,14 +1,20 @@
-import { useEffect, useEffectEvent, useRef, useState } from 'react';
-import { Animated, Easing, PanResponder, StyleSheet, View, useWindowDimensions } from 'react-native';
+import { useEffect, useEffectEvent, useMemo, useRef, useState } from 'react';
+import { Animated, Easing, StyleSheet, View, useWindowDimensions } from 'react-native';
+import { Gesture, GestureDetector } from 'react-native-gesture-handler';
+import Moving, { useAnimatedStyle, useSharedValue } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { scheduleOnRN } from 'react-native-worklets';
 import { useReducedMotion } from '../a11y/useReducedMotion';
 import { useMotionAlive } from '../a11y/useMotionAlive';
 import type { StepTools } from '../auth/guide/StepFlow';
 import { haptic } from '../feedback/haptics';
 import { useI18n } from '../i18n/I18nContext';
 import { Icon } from '../theme/Icon';
+import { DRAG_SLOP } from '../theme/motion';
 import { Pressable } from '../theme/Pressable';
+import { letGo, settle } from '../theme/settle';
 import { Text } from '../theme/Text';
+import { useSteady } from '../theme/useSteady';
 import { BubbleField } from './BubbleField';
 import { snapshotOf } from './Glass';
 import type { Snapshot } from './glassTypes';
@@ -25,6 +31,11 @@ import { guideBee, useWorld } from './world';
 const BIG = 13.5;
 /** How far up a swipe must carry before letting go opens the welcome. */
 const SWIPE = 70;
+/** A flick at least this fast opens it from any height, in points per second. */
+const FLICK = 600;
+/** The furthest a swipe is followed, and how much of the finger's way the hint goes with it. */
+const PULL_MAX = 160;
+const LIFT = 0.6;
 /** How long the opening's bubble takes to rise from the knob and hold the screen. */
 const RISE_MS = 1600;
 const RISE = Easing.bezier(0.65, 0, 0.35, 1);
@@ -68,7 +79,6 @@ export function WelcomeStep({ tools, onHaveAccount }: { tools: StepTools; onHave
       markOut: new Animated.Value(0),
       splash: new Animated.Value(0),
       splashOut: new Animated.Value(0),
-      drag: new Animated.Value(0),
       nudge: new Animated.Value(0),
       hubScale: new Animated.Value(was ? 0.86 : BIG),
       hubOpacity: new Animated.Value(0),
@@ -213,27 +223,34 @@ export function WelcomeStep({ tools, onHaveAccount }: { tools: StepTools; onHave
   };
 
   // A swipe up anywhere carries the hint with the finger; past the line it ticks, and letting go there opens.
-  const passed = useRef(false);
-  const swipe = useRef(
-    PanResponder.create({
-      onMoveShouldSetPanResponder: (_, g) => !world.opened.current && g.dy < -8 && Math.abs(g.dy) > Math.abs(g.dx),
-      onPanResponderMove: (_, g) => {
-        v.drag.setValue(Math.max(-160, Math.min(0, g.dy)));
-        const past = g.dy < -SWIPE;
-        if (past && !passed.current) haptic('select');
-        passed.current = past;
-      },
-      onPanResponderRelease: (_, g) => {
-        passed.current = false;
-        if (g.dy < -SWIPE || g.vy < -0.6) openUp(Math.max(-160, Math.min(0, g.dy)) * 0.6);
-        Animated.spring(v.drag, { toValue: 0, friction: 7, tension: 60, useNativeDriver: true }).start();
-      },
-      onPanResponderTerminate: () => {
-        passed.current = false;
-        Animated.spring(v.drag, { toValue: 0, friction: 7, tension: 60, useNativeDriver: true }).start();
-      },
-    }),
-  ).current;
+  const drag = useSharedValue(0);
+  const passed = useSharedValue(false);
+  const movedAt = useSharedValue(0);
+  const tick = useSteady(() => haptic('select'));
+  const goUp = useSteady(openUp);
+  const swipe = useMemo(
+    () =>
+      Gesture.Pan()
+        .enabled(!open)
+        .activeOffsetY(-DRAG_SLOP)
+        .failOffsetY(DRAG_SLOP)
+        .failOffsetX([-DRAG_SLOP, DRAG_SLOP])
+        .onUpdate((e) => {
+          drag.set(Math.max(-PULL_MAX, Math.min(0, e.translationY)));
+          movedAt.set(Date.now());
+          const past = e.translationY < -SWIPE;
+          if (past && !passed.get()) scheduleOnRN(tick);
+          passed.set(past);
+        })
+        .onEnd((e, success) => {
+          const speed = letGo(e.velocityY, movedAt.get());
+          if (success && (e.translationY < -SWIPE || speed < -FLICK)) scheduleOnRN(goUp, drag.get() * LIFT);
+          passed.set(false);
+          drag.set(settle(0, speed));
+        }),
+    [open, drag, passed, movedAt, tick, goUp],
+  );
+  const lifted = useAnimatedStyle(() => ({ transform: [{ translateY: drag.get() * LIFT }] }));
 
   // Get started: everything rushes past as if flown through, and the first question rises on its sheet.
   const start = (): void => {
@@ -269,112 +286,117 @@ export function WelcomeStep({ tools, onHaveAccount }: { tools: StepTools; onHave
       { scale: Animated.add(v.focus.interpolate({ inputRange: [0, 1], outputRange: [1.14, 1] }), v.rush.interpolate({ inputRange: [0, 1], outputRange: [0, 0.6] })) },
     ],
   };
-  const lift = v.drag.interpolate({ inputRange: [-160, 0], outputRange: [-96, 0] });
 
   return (
-    <View style={StyleSheet.absoluteFill} {...(open ? null : swipe.panHandlers)} testID="welcome">
-      {open ? (
-        <Animated.View style={[StyleSheet.absoluteFill, fieldStyle]} pointerEvents="none">
-          <BubbleField cx={hub.x} cy={hub.y} top={H * 0.28} />
-        </Animated.View>
-      ) : null}
-      {ball || reduce ? null : (
-        <OpeningLens from={from} to={hub} far={farFrom(hub, W, H, (BIG * HUB) / 2)} rest={HUB / 2} lens={v.lens} markOut={v.fade} mark={open ? shot : null} />
-      )}
-      {open ? <HubWord x={hub.x} y={hub.y} scale={v.hubScale} opacity={v.hubOpacity} ball={ball} words={!leaving && alive} /> : null}
+    <GestureDetector gesture={swipe}>
+      <View style={StyleSheet.absoluteFill} testID="welcome">
+        {open ? (
+          <Animated.View style={[StyleSheet.absoluteFill, fieldStyle]} pointerEvents="none">
+            <BubbleField cx={hub.x} cy={hub.y} top={H * 0.28} />
+          </Animated.View>
+        ) : null}
+        {ball || reduce ? null : (
+          <OpeningLens from={from} to={hub} far={farFrom(hub, W, H, (BIG * HUB) / 2)} rest={HUB / 2} lens={v.lens} markOut={v.fade} mark={open ? shot : null} />
+        )}
+        {open ? <HubWord x={hub.x} y={hub.y} scale={v.hubScale} opacity={v.hubOpacity} ball={ball} words={!leaving && alive} /> : null}
 
-      {/* The opening: the name, and under it the hint to swipe up. Once open it is only faded out, so it is not read out. */}
-      <Animated.View
-        ref={markView}
-        collapsable={false}
-        onLayout={(e) => {
-          const { x, y, width, height } = e.nativeEvent.layout;
-          markBox.current = [x, y, width, height];
-        }}
-        pointerEvents="none"
-        aria-hidden={open}
-        style={[
-          styles.mark,
-          {
-            top: H * 0.417,
-            // While the opening's bubble carries the name, the name is its picture there.
-            opacity: open && shot && !ball ? 0 : Animated.multiply(v.mark, v.markOut.interpolate({ inputRange: [0, 1], outputRange: [1, 0] })),
-            transform: [{ scale: Animated.add(v.mark.interpolate({ inputRange: [0, 1], outputRange: [0.96, 1] }), v.markOut.interpolate({ inputRange: [0, 1], outputRange: [0, 0.12] })) }],
-          },
-        ]}
-      >
-        <Text style={[styles.wordmark, serif ? { fontFamily: SERIF } : styles.wordmarkPlain]} accessibilityRole="header">
-          Hevalo
-        </Text>
-        <Text style={styles.tagline}>{t('welcome.tagline')}</Text>
-      </Animated.View>
-      {open && reduce ? null : (
+        {/* The opening: the name, and under it the hint to swipe up. Once open it is only faded out, so it is not read out. */}
         <Animated.View
-          pointerEvents={open ? 'none' : 'box-none'}
+          ref={markView}
+          collapsable={false}
           onLayout={(e) => {
-            knobAt.current = e.nativeEvent.layout.y + KNOB / 2;
+            const { x, y, width, height } = e.nativeEvent.layout;
+            markBox.current = [x, y, width, height];
           }}
+          pointerEvents="none"
+          aria-hidden={open}
           style={[
-            styles.splash,
+            styles.mark,
             {
-              bottom: foot + 6,
-              opacity: Animated.multiply(v.splash, v.splashOut.interpolate({ inputRange: [0, 1], outputRange: [1, 0] })),
-              transform: [
-                {
-                  translateY: Animated.add(
-                    Animated.add(lift, v.splash.interpolate({ inputRange: [0, 1], outputRange: [16, 0] })),
-                    v.splashOut.interpolate({ inputRange: [0, 1], outputRange: [0, -90] }),
-                  ),
-                },
-              ],
+              top: H * 0.417,
+              // While the opening's bubble carries the name, the name is its picture there.
+              opacity: open && shot && !ball ? 0 : Animated.multiply(v.mark, v.markOut.interpolate({ inputRange: [0, 1], outputRange: [1, 0] })),
+              transform: [{ scale: Animated.add(v.mark.interpolate({ inputRange: [0, 1], outputRange: [0.96, 1] }), v.markOut.interpolate({ inputRange: [0, 1], outputRange: [0, 0.12] })) }],
             },
           ]}
         >
-          <Pressable
-            onPress={() => {
-              haptic('tap');
-              openUp();
-            }}
-            accessibilityRole="button"
-            accessibilityLabel={t('welcome.swipe')}
-            reachSize={{ width: KNOB, height: KNOB }}
-            testID="welcome-open"
-          >
-            <Animated.View style={[styles.knob, { transform: [{ translateY: v.nudge.interpolate({ inputRange: [0, 1], outputRange: [0, -7] }) }] }]}>
-              <Icon name="chevron-down" size={16} color="#8a3418" weight="bold" style={styles.up} />
-            </Animated.View>
-          </Pressable>
-          <Text style={styles.hint} importantForAccessibility="no" accessibilityElementsHidden>
-            {t('welcome.swipe')}
+          <Text style={[styles.wordmark, serif ? { fontFamily: SERIF } : styles.wordmarkPlain]} accessibilityRole="header">
+            Hevalo
           </Text>
+          <Text style={styles.tagline}>{t('welcome.tagline')}</Text>
         </Animated.View>
-      )}
+        {open && reduce ? null : (
+          <Moving.View
+            pointerEvents={open ? 'none' : 'box-none'}
+            onLayout={(e) => {
+              knobAt.current = e.nativeEvent.layout.y + KNOB / 2;
+            }}
+            style={[styles.splash, { bottom: foot + 6 }, lifted]}
+          >
+            <Animated.View
+              pointerEvents="box-none"
+              style={[
+                styles.splashIn,
+                {
+                  opacity: Animated.multiply(v.splash, v.splashOut.interpolate({ inputRange: [0, 1], outputRange: [1, 0] })),
+                  transform: [
+                    {
+                      translateY: Animated.add(
+                        v.splash.interpolate({ inputRange: [0, 1], outputRange: [16, 0] }),
+                        v.splashOut.interpolate({ inputRange: [0, 1], outputRange: [0, -90] }),
+                      ),
+                    },
+                  ],
+                },
+              ]}
+            >
+              <Pressable
+                onPress={() => {
+                  haptic('tap');
+                  openUp();
+                }}
+                accessibilityRole="button"
+                accessibilityLabel={t('welcome.swipe')}
+                reachSize={{ width: KNOB, height: KNOB }}
+                testID="welcome-open"
+              >
+                <Animated.View style={[styles.knob, { transform: [{ translateY: v.nudge.interpolate({ inputRange: [0, 1], outputRange: [0, -7] }) }] }]}>
+                  <Icon name="chevron-down" size={16} color="#8a3418" weight="bold" style={styles.up} />
+                </Animated.View>
+              </Pressable>
+              <Text style={styles.hint} importantForAccessibility="no" accessibilityElementsHidden>
+                {t('welcome.swipe')}
+              </Text>
+            </Animated.View>
+          </Moving.View>
+        )}
 
-      {/* The welcome itself. */}
-      {open ? (
-        <>
-          <View style={[styles.head, { top: insets.top + 49 }]} pointerEvents="none">
-            <Animated.View style={partStyle(v.head[0]!, 18, -30)}>
-              <Text style={styles.eyebrow}>{t('welcome.eyebrow')}</Text>
-            </Animated.View>
-            <Animated.View style={partStyle(v.head[1]!, 18, -30)}>
-              <Emphasis text={t('welcome.sky.title')} style={styles.title} accessibilityRole="header" />
-            </Animated.View>
-            <Animated.View style={partStyle(v.head[2]!, 18, -30)}>
-              <Text style={styles.lead}>{t('welcome.hero.lead')}</Text>
-            </Animated.View>
-          </View>
-          <View style={[styles.actions, { bottom: foot }]} pointerEvents={leaving ? 'none' : 'box-none'}>
-            <Animated.View style={partStyle(v.actions[0]!, 20, -30)}>
-              <Pill label={t('welcome.start')} onPress={start} testID="welcome-start" />
-            </Animated.View>
-            <Animated.View style={partStyle(v.actions[1]!, 20, -30)}>
-              <Pill label={t('welcome.haveAccount')} tone="glass" felt onPress={onHaveAccount} testID="welcome-sign-in" />
-            </Animated.View>
-          </View>
-        </>
-      ) : null}
-    </View>
+        {/* The welcome itself. */}
+        {open ? (
+          <>
+            <View style={[styles.head, { top: insets.top + 49 }]} pointerEvents="none">
+              <Animated.View style={partStyle(v.head[0]!, 18, -30)}>
+                <Text style={styles.eyebrow}>{t('welcome.eyebrow')}</Text>
+              </Animated.View>
+              <Animated.View style={partStyle(v.head[1]!, 18, -30)}>
+                <Emphasis text={t('welcome.sky.title')} style={styles.title} accessibilityRole="header" />
+              </Animated.View>
+              <Animated.View style={partStyle(v.head[2]!, 18, -30)}>
+                <Text style={styles.lead}>{t('welcome.hero.lead')}</Text>
+              </Animated.View>
+            </View>
+            <View style={[styles.actions, { bottom: foot }]} pointerEvents={leaving ? 'none' : 'box-none'}>
+              <Animated.View style={partStyle(v.actions[0]!, 20, -30)}>
+                <Pill label={t('welcome.start')} onPress={start} testID="welcome-start" />
+              </Animated.View>
+              <Animated.View style={partStyle(v.actions[1]!, 20, -30)}>
+                <Pill label={t('welcome.haveAccount')} tone="glass" felt onPress={onHaveAccount} testID="welcome-sign-in" />
+              </Animated.View>
+            </View>
+          </>
+        ) : null}
+      </View>
+    </GestureDetector>
   );
 }
 
@@ -383,7 +405,8 @@ const styles = StyleSheet.create({
   wordmark: { fontSize: 58, lineHeight: 64, letterSpacing: -0.5, color: '#fff4ea', fontWeight: 'normal' },
   wordmarkPlain: { fontSize: 50, fontWeight: '700', fontStyle: 'italic' },
   tagline: { marginTop: 10, fontSize: 11, fontWeight: '500', letterSpacing: 2.6, color: 'rgba(255,255,255,0.6)' },
-  splash: { position: 'absolute', left: 0, right: 0, alignItems: 'center', gap: 10 },
+  splash: { position: 'absolute', left: 0, right: 0 },
+  splashIn: { alignItems: 'center', gap: 10 },
   knob: {
     width: KNOB,
     height: KNOB,
