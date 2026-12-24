@@ -42,12 +42,12 @@ for number in "$@"; do
     # The welcome page never stops moving, which a small Mac cannot draw and tap at once, so it stands still while signing in.
     case "$name" in 01-*) reduce_motion true ;; esac
     echo "$(date +%T) $name"
-    strip=
+    strip= left=
     case "$name" in 02-* | 05-* | 09-* | 10-* | 13-* | 14-*) strip "$name" >/dev/null 2>&1 & strip=$! ;; esac
     # The program that taps is running already (hand.sh). It keeps its pictures in a folder of its own.
     kept=$(mktemp -d "$RUNNER_TEMP/walk.XXXXXX")
     within 420 maestro --device "$phone" test --no-reinstall-driver --test-output-dir "$kept" -e PASSWORD="$LOOK_PASSWORD" "$flow" >"$name.log" 2>&1 || {
-      failed=1
+      failed=1 left=1
       echo "failed: $name"
       tail -25 "$name.log"
       # Why the app closed, when it did: the machine writes one report for each time, a little after.
@@ -58,6 +58,8 @@ for number in "$@"; do
     find "$kept" -name '[0-9][0-9]-*.png' -exec cp {} . \;
     [ -n "$strip" ] && kill -KILL -- "-$strip" 2>/dev/null
     limit 60 xcrun simctl io "$phone" screenshot "$name-end.png" >/dev/null 2>&1
+    # What a flow that failed left open, such as a question over the screen, would stand in the next one's way.
+    [ -n "$left" ] && limit 60 xcrun simctl terminate "$phone" app.hevalo.mobile >/dev/null 2>&1
     case "$name" in 01-*) reduce_motion false ;; esac
   done
 done

@@ -21,6 +21,7 @@ import { glide, letGo, settle } from '../theme/settle';
 import { Text } from '../theme/Text';
 import { radii, spacing, typography } from '../theme/tokens';
 import { useSteady } from '../theme/useSteady';
+import { useTakesTouch } from '../theme/useTakesTouch';
 import { useRojClock } from './clock';
 import { rojLabel } from './RojCard';
 import { isPainted } from './make';
@@ -128,6 +129,8 @@ export function RojPlayer({
 
   const { pull, gesture } = usePullAway({ height: screen.height, onPull: setPulling, onAway: onClose });
 
+  const taken = useTakesTouch('down');
+
   const tall = screen.height;
   const pulled = useAnimatedStyle(() => ({
     transform: [{ translateY: pull.get() }, { scale: interpolate(pull.get(), [0, tall], [1, 0.8], Extrapolation.CLAMP) }],
@@ -156,7 +159,7 @@ export function RojPlayer({
       <StatusBar style="light" />
       <Moving.View style={[StyleSheet.absoluteFill, styles.black, shade]} />
       <GestureDetector gesture={gesture}>
-      <Moving.View style={[styles.sheet, pulled]} onAccessibilityEscape={onClose} accessibilityViewIsModal testID="roj-player">
+      <Moving.View {...taken} style={[styles.sheet, pulled]} onAccessibilityEscape={onClose} accessibilityViewIsModal testID="roj-player">
         <ScrollView
           ref={scroller}
           horizontal

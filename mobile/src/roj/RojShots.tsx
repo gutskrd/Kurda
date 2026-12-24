@@ -69,7 +69,7 @@ function Trading({ picture, face, corner, scale, swapped, onSwap, onCorner, swap
   // far the first has grown out of the corner, `landed` how far the second has landed in it.
   const grown = [useSharedValue(large === 0 ? 1 : 0), useSharedValue(large === 1 ? 1 : 0)] as const;
   const landed = [useSharedValue(large === 0 ? 0 : 1), useSharedValue(large === 1 ? 0 : 1)] as const;
-  const { at, place, finger, moves } = useCorner({ corner, scale, onCorner });
+  const { at, place, finger, taken, moves } = useCorner({ corner, scale, onCorner });
 
   const trade = useEffectEvent((to: 0 | 1) => {
     const [growing, covered] = [grown[to], grown[to === 0 ? 1 : 0]];
@@ -108,7 +108,7 @@ function Trading({ picture, face, corner, scale, swapped, onSwap, onCorner, swap
         </Grown>
       ))}
       <GestureDetector gesture={finger}>
-        <Moving.View style={[styles.small, { width: box.width, height: box.height }, place]}>
+        <Moving.View {...taken} style={[styles.small, { width: box.width, height: box.height }, place]}>
           {([0, 1] as const).map((i) => (
             <Landed key={`small-${i}`} landed={landed[i]} scale={scale}>
               <Shot uri={uris[i]} style={StyleSheet.absoluteFill} />
