@@ -94,6 +94,10 @@ export function RojPlayer({
   /** Which page lies where: from the right in a language read from the right. */
   const pageAt = (d: number): number => (rtl ? days.length - 1 - d : d);
 
+  // The page looked at stays in sight when the window changes its size, as on a folding phone.
+  const stay = useEffectEvent(() => scroller.current?.scrollTo({ x: pageAt(dayAt) * screen.width, animated: false }));
+  useEffect(() => stay(), [screen.width]);
+
   const go = (step: 1 | -1): void => {
     const next = stepped(days, { day: dayAt, item: itemAt }, step, (d) => firstUnseen(days[d]?.items ?? []));
     if (!next) {
