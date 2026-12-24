@@ -108,7 +108,7 @@ describe.skipIf(!DATABASE_URL)('Roj kept and Roj over (integration)', () => {
       const [a, b] = [await shared(me, { ageHours: 72 }), await shared(me, { ageHours: 71 })];
       const memory = await made(me, 'Du roj', [a, b]);
       expect((await call(friend, 'GET', '/roj')).json().friends).toEqual([]);
-      expect((await call(friend, 'PUT', `/roj/${a}/reaction`, { emoji: '❤️' })).statusCode).toBe(200);
+      expect((await call(friend, 'PUT', `/roj/${a}/reaction`, { emoji: '😍' })).statusCode).toBe(200);
       expect((await call(me, 'PATCH', `/roj/memories/${memory.id}`, { items: [b] })).json()).toMatchObject({ count: 1 });
       expect((await call(friend, 'PUT', `/roj/${a}/reaction`, { emoji: '👍' })).statusCode).toBe(404);
       expect(((await opened(friend, memory.id)).json() as RojMemoryOpen).items.map((i) => i.id)).toEqual([b]);
@@ -181,7 +181,7 @@ describe.skipIf(!DATABASE_URL)('Roj kept and Roj over (integration)', () => {
     it('deletes what is in no memory with who saw it, and nothing else, however often it runs', async () => {
       const picked = await picture(me);
       const [over, keptOver, nearly] = [await shared(me, { ageHours: OVER, pictures: [picked] }), await shared(me, { ageHours: OVER }), await shared(me, { ageHours: OVER - 2 })];
-      await pool.query(`INSERT INTO roj_seen (roj_id, viewer_id, reaction) VALUES ($1, $2, '❤️')`, [over, friend.id]);
+      await pool.query(`INSERT INTO roj_seen (roj_id, viewer_id, reaction) VALUES ($1, $2, '😍')`, [over, friend.id]);
       await made(me, 'Bimîne', [keptOver]);
       expect(await deleteEndedRoj(pool, storage)).toBeGreaterThanOrEqual(1);
       expect([await exists(over), await exists(keptOver), await exists(nearly)]).toEqual([false, true, true]);

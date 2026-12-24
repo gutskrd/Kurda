@@ -33,7 +33,7 @@ a parent makes. It is small: one owner, a few staff, a moderation console read e
 | Connections | friends by request; minors never receive requests and are never suggested (`api/src/friends/service.ts`) |
 | Search for people | adults only; minors, unknown ages and children never appear |
 | Posting and commenting | posts with pictures and voice notes, comments, reactions; adults’ posts are public, minors’ reach only their friends (`writtenForSql`, `api/src/users/age.ts`) |
-| Roj | a picture or a few words shown to friends for 24 hours, then only in memories the member keeps on their profile for friends; no public view, no reposting, no notification of a new one, a view or a reaction; the member sees who opened it (`api/src/roj`) |
+| Roj | a picture or a few words shown to friends for 24 hours, then only in memories the member keeps on their profile for friends; no public view, no reposting, no notification of a new one, a view or a reaction; the member sees who opened it; friends react with an emoji or their own face, which only the member sees and can take off or report, and on which no face recognition is run (`api/src/roj`) |
 | Direct messages | between friends only (`api/src/chat/service.ts`) |
 | Group messages | private groups filled with members’ own friends; a group with a minor in it holds only that minor’s friends (`api/src/groups`) |
 | Messages to strangers | pen-pal letters to someone chosen at random in the same age band (13–15, 16–17, adults); 13–15 only with a linked parent who allows letters; no contact details or links (`api/src/letters/service.ts`, `shared/src/letters.ts`) |
@@ -49,7 +49,7 @@ sexual words and slurs that masks them in messages, letters, group names and gam
 spam check; the AI picture check before any picture is shown, with a category for sexualised pictures of minors
 (`docs/security/image-scanning.md`); the contact-detail check, refusing phone numbers, emails, links and handles in
 letters, game text, Roj and the names of memories, and holding them in chats with a minor; reports on every post, Roj,
-comment, message, letter, group and profile, with reports involving a minor raised in priority
+face reaction, comment, message, letter, group and profile, with reports involving a minor raised in priority
 (`api/src/moderation/rules.ts`) and a reported Roj kept past its 30 days until the report is decided; and people, who
 decide every case. There is no text classifier for meaning and no matching against lists of known abuse images.
 

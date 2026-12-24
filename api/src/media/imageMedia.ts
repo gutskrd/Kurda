@@ -97,6 +97,7 @@ export async function storeImageMedia(
   const proc = await processImage(raw, {
     maxDimension: limits.maxDimension,
     maxStoredBytes: limits.maxStoredBytes,
+    square: limits.square,
     allowedTypes: limits.allowedTypes,
   });
   if (!proc.ok) {

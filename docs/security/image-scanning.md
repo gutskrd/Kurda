@@ -1,8 +1,9 @@
 # The picture check
 
-Every picture someone shares is checked before anyone else can see it: a post's pictures, a profile or group picture,
-and a drawing on a letter (`PICTURE_SURFACES`, `shared/src/picture-review.ts`). Children's profiles cannot upload
-pictures at all. This page says what the check does and, as plainly, what it does not.
+Every picture someone shares is checked before anyone else can see it: a post's pictures, a Roj's, a face to react to a
+friend's Roj with, a profile or group picture, and a drawing on a letter (`PICTURE_SURFACES`,
+`shared/src/picture-review.ts`; a Roj's pictures and faces are held to the rules of a post's). Children's profiles cannot
+upload pictures at all. This page says what the check does and, as plainly, what it does not.
 
 ## What runs
 
@@ -23,9 +24,12 @@ pictures at all. This page says what the check does and, as plainly, what it doe
 
 - **Exact copies.** The same bytes as a picture already refused are refused again without a new check, and the same
   bytes as a picture already cleared are not checked twice (`pictures-service.ts`). This compares Hevalo's own
-  pictures with each other only.
+  pictures with each other only. A face is cut to the middle square of the picture sent before it is checked and stored, so
+  a clear one says nothing of the rest: the same file shared as anything else is checked whole.
 - **People.** Held pictures, refusals their owners ask about and reported pictures wait on the admin console's
   Picture checks page for a moderator. A picture reported by three learners within a day is hidden until one decides.
+- **Faces.** While a face is held, refused or taken down, the friend whose Roj it answers gets the emoji alone, and
+  nothing but that it was opened for a face taken on the spot (`api/src/roj/access.ts` `reactedJoinSql`).
 
 ## When the check cannot answer
 
@@ -49,6 +53,8 @@ Preserved evidence is deleted 365 days after the decision unless a legal hold is
 
 - **No matching against lists of known abuse images.** Hevalo has no access to such a list and compares no picture
   with one. If one is added later, it belongs in this page and in the privacy texts on the day it runs.
+- **No face recognition.** Hevalo never works out who is in a picture: a face is checked for the categories above like any
+  other picture, and is not measured, compared with other faces or used to tell people apart.
 - **No check of voice notes or other audio.** They are handled by reports and people.
 - **No guarantee.** The AI check can miss things and can be wrong; reports, the hold for anything uncertain and people
   reviewing are what stand behind it.

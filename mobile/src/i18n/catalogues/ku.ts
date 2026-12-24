@@ -5728,4 +5728,13 @@ export const ku: Catalog = {
   'roj.make.view': 'Niha ya ku tu dibînî!',
   'roj.make.one': 'Tenê ev',
   'postCamera.near': 'Nêzîkkirin {n}',
+  'roj.face.pose': 'Wisa bike!',
+  'roj.face.who': 'Tenê {name} dibîne.',
+  'roj.face.without': 'Bê wêne',
+  'roj.face.now': 'Rûyê te, tenê vê carê',
+  'roj.face.mine': '{emoji}, wêneyê te',
+  'roj.face.takeOff': 'Ji vir rake',
+  'roj.face.delete': 'Vî wêneyê {emoji} jê bibî?',
+  'roj.face.from': 'Berteka {name}',
+  'memories.newShort': 'Nû',
 };

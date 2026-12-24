@@ -63,6 +63,7 @@ export async function releasePicture(db: Executor, key: string, opts: ReleaseOpt
         AND NOT EXISTS (SELECT 1 FROM image_posts i WHERE i.image_media_id = m.key)
         AND NOT EXISTS (SELECT 1 FROM library_post_media pm WHERE pm.media_key = m.key)
         AND NOT EXISTS (SELECT 1 FROM roj_items r WHERE r.picture_key = m.key OR r.face_key = m.key)
+        AND NOT EXISTS (SELECT 1 FROM roj_faces f WHERE f.picture_key = m.key)
       RETURNING m.key`,
     [keys, POST_PICTURE_KIND],
   );
@@ -98,13 +99,14 @@ export async function releasePicture(db: Executor, key: string, opts: ReleaseOpt
   );
   target ??= at('roj', rojs.rows[0]?.id);
   if (!target) {
-    // still the post it belongs to, when it waits on another picture or is live already
-    const post = await db.query<{ id: string; type: 'image_post' | 'library_post' | 'roj' }>(
+    // still the post it belongs to, when it waits on another picture or is live already; a face never waits itself, only its picture
+    const post = await db.query<{ id: string; type: 'image_post' | 'library_post' | 'roj' | 'roj_face' }>(
       `SELECT id, 'image_post' AS type FROM image_posts WHERE image_media_id = $1 AND status <> 'removed'
        UNION ALL SELECT pm.post_id, 'library_post' FROM library_post_media pm JOIN library_posts p ON p.id = pm.post_id
                   WHERE pm.media_key = $1 AND p.status <> 'removed'
        UNION ALL SELECT id, 'library_post' FROM library_posts WHERE drawing_key = $1 AND status <> 'removed'
        UNION ALL SELECT id, 'roj' FROM roj_items WHERE (picture_key = $1 OR face_key = $1) AND status <> 'removed'
+       UNION ALL SELECT id, 'roj_face' FROM roj_faces WHERE picture_key = $1 AND status <> 'removed'
        LIMIT 1`,
       [key],
     );

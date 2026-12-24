@@ -5736,4 +5736,13 @@ export const de: Catalog = {
   'roj.make.view': 'Jetzt das, was du siehst!',
   'roj.make.one': 'Nur dieses',
   'postCamera.near': 'Zoom {n}',
+  'roj.face.pose': 'Mach es so!',
+  'roj.face.who': 'Nur {name} sieht es.',
+  'roj.face.without': 'Ohne Foto',
+  'roj.face.now': 'Dein Gesicht, nur dieses Mal',
+  'roj.face.mine': '{emoji}, dein Foto',
+  'roj.face.takeOff': 'Hier entfernen',
+  'roj.face.delete': 'Dieses {emoji}-Foto löschen?',
+  'roj.face.from': 'Reaktion von {name}',
+  'memories.newShort': 'Neu',
 };

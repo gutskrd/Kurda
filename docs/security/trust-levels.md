@@ -61,7 +61,7 @@ NULL** (a system action), so it is visible in the user's moderation history and
 - `GET /me/trust` answers the caller's own level and caps.
 
 Uploads are held by their own limits rather than by the `upload` cap: how many an account may send an hour
-(`MEDIA_*_UPLOAD_RATE_MAX`) and how many new pictures it may have checked a day
+(`MEDIA_*_UPLOAD_RATE_MAX`, counted apart for posts, Roj and faces) and how many new pictures it may have checked a day
 (`moderation/image-moderation-service.ts`).
 
 An automatic mute or suspension is an ordinary sanction with an automatic origin, so the console lists it, the person is

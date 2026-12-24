@@ -66,7 +66,7 @@ export interface QueueFilters extends CaseQueueQuery {
 export const QUEUE_PAGE_SIZE = 50;
 
 /** Letters, private messages and what friends share: what a flag shows of them is the flagged one alone. */
-const PRIVATE_TARGETS: ReadonlySet<ReportTargetType> = new Set(['letter', 'dm_message', 'group_message', 'roj']);
+const PRIVATE_TARGETS: ReadonlySet<ReportTargetType> = new Set(['letter', 'dm_message', 'group_message', 'roj', 'roj_face']);
 
 /** What a word-filter case says it is about. */
 const FLAGGED_WHAT: Readonly<Record<string, string>> = {
@@ -280,6 +280,7 @@ export class ModerationQueueService {
                        (SELECT l.author_id FROM library_post_media pm JOIN library_posts l ON l.id = pm.post_id
                          WHERE pm.media_key = s.media_key),
                        (SELECT r.author_id FROM roj_items r WHERE r.picture_key = s.media_key OR r.face_key = s.media_key LIMIT 1),
+                       (SELECT f.user_id FROM roj_faces f WHERE f.picture_key = s.media_key),
                        (SELECT u.id FROM users u WHERE u.profile_photo_key = s.media_key LIMIT 1),
                        (SELECT m.uploader_id FROM media_uploads m WHERE m.key = s.media_key)) AS subject
          FROM image_scans s
@@ -804,6 +805,7 @@ async function releaseEvidenceMedia(db: Executor, keys: string[]): Promise<void>
                  AND NOT EXISTS (SELECT 1 FROM image_posts i WHERE i.image_media_id = m.key)
                  AND NOT EXISTS (SELECT 1 FROM library_post_media pm WHERE pm.media_key = m.key)
                  AND NOT EXISTS (SELECT 1 FROM roj_items r WHERE r.picture_key = m.key OR r.face_key = m.key)
+                 AND NOT EXISTS (SELECT 1 FROM roj_faces f WHERE f.picture_key = m.key)
                  AND NOT EXISTS (SELECT 1 FROM library_posts l WHERE l.audio_media_id = m.key)
                  AND NOT EXISTS (SELECT 1 FROM library_comments c WHERE c.audio_media_id = m.key)))`,
     [released.rows.map((r) => r.key)],

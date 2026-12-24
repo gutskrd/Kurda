@@ -282,7 +282,11 @@ so only Cloudflare can see them.**
 | `MEDIA_IMAGE_MAX_STORED_KB` | 500 | hard cap on a stored image/meme (processed WebP) |
 | `MEDIA_ROJ_MAX_DIMENSION` | 1920 | longest edge of a processed Roj picture |
 | `MEDIA_ROJ_MAX_STORED_KB` | 900 | hard cap on a stored Roj picture (processed WebP) |
-| `MEDIA_IMAGE_UPLOAD_RATE_MAX` / `_WINDOW_MIN` | 20 / 60 | per-user image/meme/Roj upload rate limit |
+| `MEDIA_FACE_MAX_DIMENSION` | 480 | edge of a stored face to react with, a square |
+| `MEDIA_FACE_MAX_STORED_KB` | 90 | hard cap on a stored face (processed WebP) |
+| `MEDIA_IMAGE_UPLOAD_RATE_MAX` / `_WINDOW_MIN` | 20 / 60 | per-user image/meme upload rate limit; the window holds for the next two too |
+| `MEDIA_ROJ_UPLOAD_RATE_MAX` | 60 | per-user Roj picture upload rate limit, counted apart (a Rûbirû is two) |
+| `MEDIA_FACE_UPLOAD_RATE_MAX` | 30 | per-user face upload rate limit, counted apart |
 | `MEDIA_AUDIO_MAX_UPLOAD_MB` | 3 | hard cap on a voice note (not transcoded: its container is checked and cleaned, see `api/src/media/audioCheck.ts`) |
 | `MEDIA_AUDIO_MAX_SECONDS` | 120 | longest recording, read from the file’s own container; longer uploads are refused |
 | `MEDIA_AUDIO_ALLOWED_TYPES` | mpeg,mp4,webm | accepted audio types (sniffed, not declared; webm is what a browser records) |

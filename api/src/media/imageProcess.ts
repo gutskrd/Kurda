@@ -23,6 +23,8 @@ export interface ProcessOptions {
   maxDimension: number;
   /** Hard cap for the encoded output, bytes. */
   maxStoredBytes: number;
+  /** Keep the middle square alone, cut before anything is stored. */
+  square?: boolean;
   /** Accepted source types (sniffed, not declared). */
   allowedTypes: ReadonlySet<string>;
 }
@@ -56,9 +58,9 @@ const QUALITY_LADDER = [82, 72, 62, 52, 42, 32];
 /**
  * Validates and normalises an image for storage, for profile photos and image posts: sniff the real type and reject
  * what is not allowed or decodes as another format; decode the first frame only, within the pixel and time limits;
- * auto-orient, strip metadata and resize to fit `maxDimension` without enlarging; encode WebP
- * once, lowering quality until it fits `maxStoredBytes`, rejecting it if even the lowest does not. Pure buffers in and
- * out; the caller supplies the limits.
+ * auto-orient, strip metadata and resize to fit `maxDimension` without enlarging, cropped to the middle for a `square`;
+ * encode WebP once, lowering quality until it fits `maxStoredBytes`, rejecting it if even the lowest does not. Pure buffers
+ * in and out; the caller supplies the limits.
  */
 export async function processImage(input: Buffer, opts: ProcessOptions): Promise<ProcessResult> {
   const sniffed = sniffImageType(input);
@@ -67,12 +69,20 @@ export async function processImage(input: Buffer, opts: ProcessOptions): Promise
   let base: Sharp;
   let format: string | undefined;
   try {
-    base = sharp(input, { failOn: 'error', limitInputPixels: MAX_INPUT_PIXELS })
-      .rotate() // apply EXIF orientation, then drop it
-      .resize(opts.maxDimension, opts.maxDimension, { fit: 'inside', withoutEnlargement: true })
-      .timeout({ seconds: IMAGE_TIMEOUT_SECONDS });
+    const source = sharp(input, { failOn: 'error', limitInputPixels: MAX_INPUT_PIXELS });
     // Read the header now, so a malformed image is caught here.
-    format = (await base.clone().metadata()).format;
+    const header = await source.metadata();
+    format = header.format;
+    // the shorter side is the same whichever way up the picture is
+    const side = Math.min(header.width, header.height, opts.maxDimension);
+    base = source
+      .rotate() // apply EXIF orientation, then drop it
+      .resize(
+        opts.square
+          ? { width: side, height: side, fit: 'cover' }
+          : { width: opts.maxDimension, height: opts.maxDimension, fit: 'inside', withoutEnlargement: true },
+      )
+      .timeout({ seconds: IMAGE_TIMEOUT_SECONDS });
   } catch {
     // a format we admit but cannot decode is a missing codec, not a bad file
     return { ok: false, reason: CODEC_DEPENDENT.has(sniffed) ? 'codec-unavailable' : 'malformed' };

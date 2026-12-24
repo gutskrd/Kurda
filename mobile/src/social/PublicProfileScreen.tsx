@@ -35,6 +35,7 @@ import { BadgePill, BadgePillSkeleton } from '../profile/BadgeRow';
 import { CollectionSheet } from '../profile/CollectionSheet';
 import type { LevelInfo } from '../profile/types';
 import type { ProfileSections } from '../profile/sections';
+import { MemoriesRow } from '../roj/MemoriesRow';
 import { ReportSheet } from '../reports/ReportSheet';
 import { useBlock } from './blocks';
 import { useRealtimeListener } from '../realtime/RealtimeProvider';
@@ -398,6 +399,7 @@ export function PublicProfileScreen({ userId, onExit }: { userId: string; onExit
                       ) : null}
                       {profile.private ? null : <ProfileFriends friends={circle.friends} total={circle.total} open={circleOpen} onOpenChange={setCircleOpen} />}
                     </ProfileHead>
+                    {profile.private ? null : <MemoriesRow userId={profile.userId} own={profile.friendStatus === 'self'} />}
 
                     {profile.private ? null : (
                       <CollectionSheet

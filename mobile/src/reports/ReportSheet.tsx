@@ -48,7 +48,8 @@ export type ReportTarget =
   | { type: 'image_comment'; commentId: string }
   | { type: 'game_player'; game: PlayGame; gameId: string; seat: number }
   | { type: 'letter'; letterId: string }
-  | { type: 'roj'; rojId: string };
+  | { type: 'roj'; rojId: string }
+  | { type: 'roj_face'; faceId: string };
 
 /**
  * The one report sheet, everywhere something can be reported: `visible` (keep it mounted and flip this), `target`,
@@ -142,6 +143,7 @@ const TITLE: Record<ReportTarget['type'], TranslationKey> = {
   game_player: 'report.title.player',
   letter: 'report.title.message',
   roj: 'report.title.roj',
+  roj_face: 'report.title.roj',
 };
 
 /** A step's heading, announced when the step changes, since the sheet does not move focus by itself. */
@@ -461,6 +463,8 @@ export function requestFor(target: ReportTarget, category: ReportCategory, note:
       return { ...base, targetType: 'letter', targetId: target.letterId };
     case 'roj':
       return { ...base, targetType: 'roj', targetId: target.rojId };
+    case 'roj_face':
+      return { ...base, targetType: 'roj_face', targetId: target.faceId };
   }
 }
 

@@ -65,6 +65,7 @@ const TARGET_LABEL: Readonly<Record<ReportTargetType, string>> = {
   game_player: 'Game player',
   letter: 'Letter',
   roj: 'Roj',
+  roj_face: 'Face reaction',
 };
 
 export function targetTypeLabel(type: ReportTargetType): string {

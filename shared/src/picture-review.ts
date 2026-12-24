@@ -52,9 +52,9 @@ export interface PendingPicture {
 export const PICTURE_REVIEW_OUTCOMES = ['approved', 'upheld'] as const;
 export type PictureReviewOutcome = (typeof PICTURE_REVIEW_OUTCOMES)[number];
 
-/** Where a checked picture can be opened: a written post, a Dîmen picture post, a group, a letter's correspondence, or a Roj. */
+/** Where a checked picture can be opened: a written post, a Dîmen picture post, a group, a letter's correspondence, a Roj, or a face to react with. */
 export interface PictureReviewTarget {
-  type: 'library_post' | 'image_post' | 'group' | 'letter_thread' | 'roj';
+  type: 'library_post' | 'image_post' | 'group' | 'letter_thread' | 'roj' | 'roj_face';
   id: string;
 }
 

@@ -56,6 +56,8 @@ const NEEDS_NO_GUARD: Record<string, string> = {
   'DELETE /images/:id/reaction': 'taking a reaction back',
   'DELETE /roj/:id': 'deleting one’s own Roj',
   'DELETE /roj/memories/:id': 'forgetting one’s own memory',
+  'DELETE /roj/faces/:id': 'deleting one’s own face',
+  'DELETE /roj/:id/reactions/:userId': 'taking a friend’s reaction off one’s own Roj',
   'DELETE /images/comments/:id': 'deleting one’s own comment',
   'POST /images/:id/report': 'a report',
   'POST /images/comments/:id/report': 'a report',

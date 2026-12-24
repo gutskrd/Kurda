@@ -22,7 +22,7 @@ function targetOf(value: unknown): PictureReviewTarget | null {
   return typeof type === 'string' && TARGET_TYPES.has(type) && typeof id === 'string' && ID.test(id) ? { type: type as PictureReviewTarget['type'], id } : null;
 }
 
-/** Where a checked picture is seen: its written post, its Dîmen picture, its group, or its letter's correspondence. A Roj is seen on the phone. */
+/** Where a checked picture is seen: its written post, its Dîmen picture, its group, or its letter's correspondence. A Roj and a face are seen on the phone. */
 function placeOf(target: PictureReviewTarget): string | null {
   switch (target.type) {
     case 'library_post':
@@ -34,6 +34,7 @@ function placeOf(target: PictureReviewTarget): string | null {
     case 'letter_thread':
       return `/app/letters/${target.id}`;
     case 'roj':
+    case 'roj_face':
       return null;
   }
 }

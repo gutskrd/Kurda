@@ -189,7 +189,7 @@ describe.skipIf(!DATABASE_URL)('the pictures of a Roj (integration)', () => {
       const [me, friend] = await pair();
       const keys = [(await upload(me)).imageMediaId, (await upload(me)).imageMediaId];
       const item = await post(me, { kind: 'rubiru', pictureKey: keys[0], faceKey: keys[1] });
-      await call(friend, 'PUT', `/roj/${item.id}/reaction`, { emoji: '❤️' });
+      await call(friend, 'PUT', `/roj/${item.id}/reaction`, { emoji: '😍' });
       expect(onPublic(keys)).toEqual([true, true]);
       expect((await call(friend, 'DELETE', `/roj/${item.id}`)).statusCode).toBe(404);
       expect(onPublic(keys)).toEqual([true, true]);
@@ -381,20 +381,20 @@ describe.skipIf(!DATABASE_URL)('the pictures of a Roj (integration)', () => {
       const keys = [(await upload(me)).imageMediaId, (await upload(me)).imageMediaId];
       const item = await post(me, { kind: 'rubiru', pictureKey: keys[0], faceKey: keys[1], layers: saying('Roja min') });
       await call(me, 'POST', '/roj/memories', { title: 'Havîn', items: [item.id] });
-      await call(friend, 'PUT', `/roj/${item.id}/reaction`, { emoji: '😮' });
+      await call(friend, 'PUT', `/roj/${item.id}/reaction`, { emoji: '😲' });
       await call(friend, 'POST', `/chat/${me.id}/messages`, { body: 'Çi xweş e', rojId: item.id });
 
       const gdpr = new GdprService(pool, { storage });
       const mine = await gdpr.buildExport(me.id);
       expect(mine.roj).toMatchObject({
         shared: [{ id: item.id, kind: 'rubiru', pictureUrl: `https://cdn.test/${keys[0]}`, faceUrl: `https://cdn.test/${keys[1]}`, status: 'published',
-          openedBy: [{ username: friend.username, reaction: '😮' }] }],
+          openedBy: [{ username: friend.username, reaction: '😲' }] }],
         memories: [{ title: 'Havîn', days: [item.id] }],
         opened: [],
       });
       expect(JSON.stringify(mine.roj)).toContain('Roja min');
       const theirs = await gdpr.buildExport(friend.id);
-      expect(theirs.roj).toMatchObject({ shared: [], memories: [], opened: [{ of_person: me.username, reaction: '😮' }] });
+      expect(theirs.roj).toMatchObject({ shared: [], memories: [], opened: [{ of_person: me.username, reaction: '😲' }] });
       // the picture is its owner's, so the friend's copy never links it
       for (const key of keys) expect(JSON.stringify(theirs)).not.toContain(key);
     });

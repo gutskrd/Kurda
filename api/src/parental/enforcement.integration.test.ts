@@ -130,7 +130,7 @@ describe.skipIf(!DATABASE_URL || !REDIS_URL)('parental switches at every write (
     ['POST', `/posts/image/${someId}/repost`, { on: true }, 'posts'],
     ['POST', `/activity/${someId}/congrats`, undefined, 'posts'],
     ['POST', '/roj', { kind: 'words', ground: 'tea', layers: { word: { id: 'none', x: 1, y: 1 } } }, 'posts'],
-    ['PUT', `/roj/${someId}/reaction`, { emoji: '❤️' }, 'posts'],
+    ['PUT', `/roj/${someId}/reaction`, { emoji: '😍' }, 'posts'],
     ['POST', '/roj/memories', { title: 'Havîn', items: [someId] }, 'posts'],
     ['PATCH', `/roj/memories/${someId}`, { title: 'Havîn' }, 'posts'],
     // online games with other people
@@ -250,6 +250,7 @@ describe.skipIf(!DATABASE_URL || !REDIS_URL)('parental switches at every write (
       [`/letters/threads/${someId}`, 'letters'],
       ['/roj', 'posts'],
       ['/roj/kept', 'posts'],
+      ['/roj/faces', 'posts'],
       [`/roj/${someId}/seen`, 'posts'],
       [`/roj/memories/${someId}`, 'posts'],
       [`/users/${friend.id}/memories`, 'posts'],

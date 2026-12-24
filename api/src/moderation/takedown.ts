@@ -7,9 +7,9 @@ import type { Executor } from './tx.js';
  * What a suspension or ban does to the person's content, as the moderator chose (shared/src/account-hold.ts):
  *
  * - **Keep**: nothing changes here; bylines show the account as unavailable (moderation/availability.ts).
- * - **Hide**: everything others see goes from their view at once: written and picture posts, Roj, comments, group messages,
- *   letters still in flight, the profile's photo, name, bio, country, background and tags, and the group photos they
- *   set. Each item's state before is kept (`ban_takedown_items`), so lifting, overturning or an ending suspension puts
+ * - **Hide**: everything others see goes from their view at once: written and picture posts, Roj, the faces they react with,
+ *   comments, group messages, letters still in flight, the profile's photo, name, bio, country, background and tags, and
+ *   the group photos they set. Each item's state before is kept (`ban_takedown_items`), so lifting, overturning or an ending suspension puts
  *   back exactly that, wherever nobody changed it since.
  * - **Remove**: hidden the same way, and their pictures and voice leave the public bucket (the picture checks'
  *   `withdrawn` path, picture-release.ts `runHoldMoves`); once the appeal window has passed with no appeal open and the
@@ -50,7 +50,7 @@ export interface ContentSummary {
 /** One statement: what is public of this person now. */
 export async function contentSummary(db: Executor, userId: string): Promise<ContentSummary> {
   const r = await db.query<{
-    library_posts: number; image_posts: number; post_pictures: number; rojs: number; roj_pictures: number; comments: number; group_messages: number;
+    library_posts: number; image_posts: number; post_pictures: number; rojs: number; roj_pictures: number; faces: number; comments: number; group_messages: number;
     direct_messages: number; letters: number; profile: boolean; group_photos: number;
   }>(
     `SELECT (SELECT count(*)::int FROM library_posts WHERE author_id = $1 AND status IN ('published','held')) AS library_posts,
@@ -59,6 +59,7 @@ export async function contentSummary(db: Executor, userId: string): Promise<Cont
               WHERE p.author_id = $1 AND p.status IN ('published','held')) AS post_pictures,
             (SELECT count(*)::int FROM roj_items WHERE author_id = $1 AND status IN ('published','held')) AS rojs,
             (SELECT (count(picture_key) + count(face_key))::int FROM roj_items WHERE author_id = $1 AND status IN ('published','held')) AS roj_pictures,
+            (SELECT count(*)::int FROM roj_faces WHERE user_id = $1 AND status = 'published') AS faces,
             (SELECT count(*)::int FROM library_comments WHERE author_id = $1 AND status = 'visible')
               + (SELECT count(*)::int FROM image_comments WHERE author_id = $1 AND status = 'visible') AS comments,
             (SELECT count(*)::int FROM group_messages WHERE sender_id = $1 AND deleted_at IS NULL AND moderated_at IS NULL) AS group_messages,
@@ -74,8 +75,8 @@ export async function contentSummary(db: Executor, userId: string): Promise<Cont
   const c = r.rows[0]!;
   return {
     posts: c.library_posts + c.image_posts + c.rojs,
-    // a picture post is one picture; a written post has its whole slideshow, a Roj up to two
-    pictures: c.image_posts + c.post_pictures + c.roj_pictures,
+    // a picture post is one picture; a written post has its whole slideshow, a Roj up to two, a face to react with one
+    pictures: c.image_posts + c.post_pictures + c.roj_pictures + c.faces,
     comments: c.comments,
     groupMessages: c.group_messages,
     directMessages: c.direct_messages,
@@ -151,6 +152,15 @@ export async function takeDown(db: Executor, input: TakedownInput): Promise<Take
       p,
     ),
   };
+
+  // the faces they react with, which are no post: the reactions they stand behind are the emoji alone
+  await db.query(
+    `WITH t AS (SELECT id, status FROM roj_faces WHERE user_id = $2 AND status = 'published' FOR UPDATE),
+     ins AS (INSERT INTO ban_takedown_items (takedown_id, item_type, item_id, previous)
+             SELECT $1, 'roj_face', t.id::text, jsonb_build_object('status', t.status) FROM t)
+     UPDATE roj_faces x SET status = 'removed', updated_at = now() FROM t WHERE x.id = t.id`,
+    p,
+  );
 
   // a comment becomes a tombstone, as a removal makes it, and its post counts one fewer
   let comments = 0;
@@ -240,6 +250,7 @@ export async function takeDown(db: Executor, input: TakedownInput): Promise<Take
          UNION SELECT m.media_key FROM library_post_media m JOIN taken t ON t.item_type = 'library_post' AND t.item_id = m.post_id::text
          UNION SELECT r.picture_key FROM roj_items r JOIN taken t ON t.item_type = 'roj' AND t.item_id = r.id::text WHERE r.picture_key IS NOT NULL
          UNION SELECT r.face_key FROM roj_items r JOIN taken t ON t.item_type = 'roj' AND t.item_id = r.id::text WHERE r.face_key IS NOT NULL
+         UNION SELECT f.picture_key FROM roj_faces f JOIN taken t ON t.item_type = 'roj_face' AND t.item_id = f.id::text
          UNION SELECT l.audio_media_id FROM library_posts l JOIN taken t ON t.item_type = 'library_post' AND t.item_id = l.id::text
           WHERE l.audio_media_id IS NOT NULL
          UNION SELECT t.previous->>'audio' FROM taken t WHERE t.item_type = 'library_comment' AND t.previous->>'audio' IS NOT NULL
@@ -298,7 +309,7 @@ interface TakedownRow {
  */
 export async function restoreTakedown(db: Executor, takedownId: string, reason: string): Promise<void> {
   const p = [takedownId];
-  for (const [table, type] of [['library_posts', 'library_post'], ['image_posts', 'image_post'], ['roj_items', 'roj']] as const) {
+  for (const [table, type] of [['library_posts', 'library_post'], ['image_posts', 'image_post'], ['roj_items', 'roj'], ['roj_faces', 'roj_face']] as const) {
     await db.query(
       `UPDATE ${table} x SET status = i.previous->>'status', updated_at = now()
          FROM ban_takedown_items i
@@ -429,7 +440,7 @@ export async function takedownsToSettle(db: Executor, limit = 200): Promise<stri
 
 /**
  * Removals past the appeal window, with no appeal open and the ban still standing (or ended without being overturned):
- * posts, Roj and letters are deleted, and what was kept to restore everything goes. The withdrawn pictures' private copies
+ * posts, Roj, faces and letters are deleted, and what was kept to restore everything goes. The withdrawn pictures' private copies
  * are deleted by the refused-picture sweep once nothing keeps them (pictures-service.ts `expireRefused`). Bounded.
  */
 export async function purgeDue(db: Executor, limit = 50): Promise<number> {
@@ -455,6 +466,11 @@ export async function purgeDue(db: Executor, limit = 50): Promise<number> {
     await db.query(
       `DELETE FROM roj_items x USING ban_takedown_items i
         WHERE i.takedown_id = $1 AND i.item_type = 'roj' AND x.id = i.item_id::uuid AND x.status = 'removed'`,
+      [id],
+    );
+    await db.query(
+      `DELETE FROM roj_faces x USING ban_takedown_items i
+        WHERE i.takedown_id = $1 AND i.item_type = 'roj_face' AND x.id = i.item_id::uuid AND x.status = 'removed'`,
       [id],
     );
     await db.query(

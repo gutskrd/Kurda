@@ -822,6 +822,7 @@ export * from './chat-cards.js';
 export * from './chat-reactions.js';
 /** Roj, what someone shares of their day with friends: its limits, what may lie over a picture, and the sun ring round its owner. */
 export * from './roj.js';
+export * from './roj-faces.js';
 export * from './day-word.js';
 export { SUN_RAYS, sunRing, type SunRing } from './art/sun-ring.js';
 export { APPLE_VIEW, BOUGH_LEAVES, BOUGH_ROOT, BOUGH_TWIG, BOUGH_VIEW, CRUMB_VIEW, LEAF_VIEW, TWIG_VIEW, appleTwig, boughWood, crumb, foldedLeaf, launchApple, type CrumbKind, type LeafPlace, type LeafTone } from './art/launch-bough.js';

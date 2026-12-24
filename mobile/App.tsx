@@ -110,6 +110,7 @@ import { UnreadProvider, useUnread } from './src/messages/unread';
 import { PublicProfileScreen } from './src/social/PublicProfileScreen';
 import { FriendCodeScreen } from './src/social/FriendCodeScreen';
 import { ScanCodeScreen } from './src/social/ScanCodeScreen';
+import { MemoryMakeScreen } from './src/roj/MemoryMakeScreen';
 import { RojMakeScreen } from './src/roj/RojMakeScreen';
 import { RojScreen } from './src/roj/RojScreen';
 import { ChatScreen } from './src/chat/ChatScreen';
@@ -836,6 +837,15 @@ function SignedInRoot() {
           <GuestWall reason="post" leading="close" onBack={backFrom(navigation)}>
             <ParentalWall part="posts" onBack={backFrom(navigation)}>
               <RojMakeScreen start={route.params?.with} made={route.params?.made} onExit={backFrom(navigation)} />
+            </ParentalWall>
+          </GuestWall>
+        )}
+      </RootStack.Screen>
+      <RootStack.Screen name="MemoryMake" options={card}>
+        {({ route, navigation }) => (
+          <GuestWall reason="post" onBack={backFrom(navigation)}>
+            <ParentalWall part="posts" onBack={backFrom(navigation)}>
+              <MemoryMakeScreen memoryId={route.params?.memoryId} onExit={backFrom(navigation)} />
             </ParentalWall>
           </GuestWall>
         )}

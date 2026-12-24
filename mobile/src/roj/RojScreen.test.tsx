@@ -9,6 +9,8 @@ vi.mock('@react-native-community/netinfo', () => import('../reports/testing/neti
 vi.mock('../auth/AuthContext', () => import('../reports/testing/auth'));
 vi.mock('@react-navigation/native', () => import('../play/testing/navigation'));
 vi.mock('./wordSound', () => ({ useWordSound: () => undefined }));
+vi.mock('./RojFaceCamera', () => ({ RojFaceCamera: () => null }));
+vi.mock('../composer/upload', () => ({ uploadPicture: vi.fn() }));
 // The time each one has, handed to the test: it runs out when the test says so, and only while it is running.
 const clock = vi.hoisted(() => ({ running: false, runOut: (): void => undefined }));
 vi.mock('./clock', async () => {
@@ -69,6 +71,7 @@ function open(props: Partial<React.ComponentProps<typeof RojScreen>>, routes: Re
   const client = fakeClient({
     'GET /roj': ok({ own: [item('m1', { seenBy: 3 }), item('m2', { seenBy: 1 })], friends: [ROJDA, BAWER] }),
     'POST /roj/seen': ok(null),
+    'GET /roj/faces': ok({ faces: [] }),
     ...routes,
   } as never);
   testAuth.client = client;

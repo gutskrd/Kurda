@@ -5729,4 +5729,13 @@ export const nl: Catalog = {
   'roj.make.view': 'Nu wat je ziet!',
   'roj.make.one': 'Alleen deze',
   'postCamera.near': 'Zoom {n}',
+  'roj.face.pose': 'Doe zo!',
+  'roj.face.who': 'Alleen {name} ziet het.',
+  'roj.face.without': 'Zonder foto',
+  'roj.face.now': 'Je gezicht, alleen deze keer',
+  'roj.face.mine': '{emoji}, jouw foto',
+  'roj.face.takeOff': 'Hier weghalen',
+  'roj.face.delete': 'Deze {emoji}-foto verwijderen?',
+  'roj.face.from': 'Reactie van {name}',
+  'memories.newShort': 'Nieuw',
 };

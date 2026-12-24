@@ -1,4 +1,4 @@
-import { Image, StyleSheet, View, type PressableProps } from 'react-native';
+import { Image, StyleSheet, type PressableProps } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 import { ROJ_H, ROJ_W, type ChatRoj } from '@kurda/shared';
 import { useI18n } from '../i18n/I18nContext';

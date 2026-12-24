@@ -1,16 +1,29 @@
 /**
- * The end of a Roj's pictures. Nothing else uses them, so once its row is gone they leave the public bucket and the CDN,
- * whether its owner deleted it or its thirty days are over. What a moderator still needs is kept, but privately.
+ * The pictures of a Roj and the faces friends react with. Nothing else uses them, so once their row is gone they leave the
+ * public bucket and the CDN, whether somebody deleted it or its days are over. What a moderator still needs is kept, but
+ * privately.
  */
 import type pg from 'pg';
+import type { PictureClaimFailure } from '../media/postMedia.js';
 import { MediaService } from '../media/service.js';
 import type { MediaStorage } from '../media/storage.js';
 import { runHoldMoves } from '../moderation/picture-release.js';
 import type { Executor } from '../moderation/tx.js';
+import { AppError } from '../plugins/errors.js';
 
 /** A Roj's pictures by key, the view first. */
 export const pictureKeys = (r: { picture_key: string | null; face_key: string | null }): string[] =>
   [r.picture_key, r.face_key].filter((k): k is string => k !== null);
+
+const CLAIM_MESSAGES: Readonly<Record<PictureClaimFailure, string>> = {
+  INVALID_MEDIA: 'upload the picture first',
+  MEDIA_IN_USE: 'this picture has already been shared',
+};
+
+/** Why an upload cannot go on a Roj or be a face. */
+export function pictureRefused(code: PictureClaimFailure): AppError {
+  return new AppError(code, code === 'MEDIA_IN_USE' ? 409 : 422, CLAIM_MESSAGES[code]);
+}
 
 /** Locks uploads before the Roj that use them, the order every claim and decision takes, so none of them deadlock. */
 export async function lockPictures(db: Executor, keys: readonly string[]): Promise<void> {
@@ -26,8 +39,8 @@ export interface LetGo {
 }
 
 /**
- * Lets go of the pictures of Roj deleted in this transaction. They are marked past the orphan sweep's window, so it
- * takes any whose file is not deleted right after.
+ * Lets go of the pictures of Roj and faces deleted in this transaction, or of a face taken again. They are marked past the
+ * orphan sweep's window, so it takes any whose file is not deleted right after.
  *
  * A picture kept as evidence, or in a check nobody has decided, is marked withdrawn, which moves it to private storage
  * (moderation/picture-release.ts `runHoldMoves`). One held for a person is private already and stays for their decision;
@@ -64,6 +77,6 @@ export async function finishPictures(
     await new MediaService(pool, storage).deleteReleased(freed);
     await runHoldMoves(pool, storage, { keys: withdrawn, log });
   } catch (err) {
-    log?.warn({ err }, 'the pictures of a Roj that is gone wait for the sweeps');
+    log?.warn({ err }, 'the pictures of a Roj or a face that is gone wait for the sweeps');
   }
 }

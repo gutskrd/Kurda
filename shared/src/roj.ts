@@ -8,8 +8,8 @@
  */
 import { WORD_PICTURES, type WordPictureId } from './art/word-pictures.js';
 import { SUN_RAYS } from './art/sun-ring.js';
-import { MESSAGE_REACTIONS, type MessageReaction } from './chat-reactions.js';
 import { STICKERS, cleanNoteText, type StickerKind } from './letter-paper.js';
+import type { RojMark, RojReacted } from './roj-faces.js';
 import { isRecord } from './sanitize.js';
 import { WRITING_FONTS, type WritingFont } from './writing-fonts.js';
 
@@ -85,9 +85,6 @@ export interface RojLayers {
 
 export const NO_LAYERS: RojLayers = { texts: [], stickers: [], word: null };
 
-export type RojReaction = MessageReaction;
-export const ROJ_REACTIONS = MESSAGE_REACTIONS;
-
 /** One Roj as its viewer gets it. `picture` is the view and `face` the second picture of a Rûbirû; both null for words. */
 export interface RojItem {
   id: string;
@@ -101,11 +98,15 @@ export interface RojItem {
   /** the reader has opened it; always true of their own */
   seen: boolean;
   /** the reader's own reaction */
-  reaction: RojReaction | null;
+  reaction: RojMark | null;
+  /** the reader's own face behind it, while they have one */
+  reactionFace?: string | null;
   /** the owner's own only: a person is checking a picture before friends see it */
   checking?: boolean;
   /** the owner's own only: how many friends opened it */
   seenBy?: number;
+  /** the owner's own only: how many friends reacted, and the newest few of them */
+  reacted?: { count: number; latest: RojReacted[] };
 }
 
 export interface RojPerson {
@@ -143,7 +144,7 @@ export interface NewRoj {
 export interface RojSeenBy {
   user: RojPerson;
   seenAt: string;
-  reaction: RojReaction | null;
+  reacted: RojReacted | null;
 }
 
 /** A memory on a profile: days kept under a name, its first picture the cover. */

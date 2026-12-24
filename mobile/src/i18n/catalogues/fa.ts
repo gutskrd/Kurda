@@ -5717,4 +5717,13 @@ export const fa: Catalog = {
   'roj.make.view': 'حالا آنچه می‌بینید!',
   'roj.make.one': 'فقط همین',
   'postCamera.near': 'بزرگ‌نمایی {n}',
+  'roj.face.pose': 'این‌طوری!',
+  'roj.face.who': 'فقط {name} می‌بیند.',
+  'roj.face.without': 'بدون عکس',
+  'roj.face.now': 'چهره‌تان، فقط همین بار',
+  'roj.face.mine': '{emoji}، عکس شما',
+  'roj.face.takeOff': 'برداشتن از اینجا',
+  'roj.face.delete': 'این عکس {emoji} حذف شود؟',
+  'roj.face.from': 'واکنش {name}',
+  'memories.newShort': 'جدید',
 };

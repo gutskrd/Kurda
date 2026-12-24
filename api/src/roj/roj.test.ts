@@ -47,7 +47,8 @@ describe('a memory’s name', () => {
 describe('a Roj as its reader gets it', () => {
   const row = (over: Partial<ItemRow> = {}): ItemRow => ({
     id: 'r', author_id: 'owner', kind: 'rubiru', picture_key: 'view', face_key: 'face', ground: null, layers: NONE, status: 'published',
-    created_at: new Date(0), expires_at: new Date(1), picture_state: 'clear', face_state: 'clear', seen: false, reaction: null, seen_by: null, ...over,
+    created_at: new Date(0), expires_at: new Date(1), picture_state: 'clear', face_state: 'clear', seen: false, reaction: null,
+    reaction_face_key: null, reaction_face_state: null, seen_by: null, reacted: null, ...over,
   });
   const links = () => ({ publicUrl: (key: string) => `public/${key}`, ownerLinks: vi.fn(async (keys: readonly string[]) => new Map(keys.map((k) => [k, `private/${k}`]))) });
 
@@ -67,5 +68,21 @@ describe('a Roj as its reader gets it', () => {
     const asked = links();
     expect((await toItems([row({ picture_state: 'removed', seen_by: 2 })], 'owner', asked))[0]).toMatchObject({ picture: null, face: 'public/face', seenBy: 2 });
     expect(asked.ownerLinks).not.toHaveBeenCalled();
+  });
+
+  it('gives a reader the face behind their own reaction, and none for the emoji alone', async () => {
+    const kept = links();
+    const mine = { reaction: '😂' as const, reaction_face_key: 'mine', seen: true };
+    const [clear, held, gone, plain] = await toItems(
+      [row({ ...mine, reaction_face_state: 'clear' }), row({ ...mine, reaction_face_state: 'held' }), row({ ...mine, reaction_face_state: 'removed' }), row({ reaction: '😂' })], 'friend', kept,
+    );
+    expect([clear, held, gone, plain].map((i) => [i!.reaction, i!.reactionFace])).toEqual([['😂', 'public/mine'], ['😂', 'private/mine'], ['😂', null], ['😂', null]]);
+    expect(kept.ownerLinks).toHaveBeenCalledExactlyOnceWith(['mine']);
+  });
+
+  it('has no reaction left of a face taken on the spot once that is gone', async () => {
+    const now = { reaction: 'now' as const, reaction_face_key: 'mine' };
+    const [held, gone, deleted] = await toItems([row({ ...now, reaction_face_state: 'held' }), row({ ...now, reaction_face_state: 'removed' }), row({ reaction: 'now' })], 'friend', links());
+    expect([held, gone, deleted].map((i) => [i!.reaction, i!.reactionFace])).toEqual([['now', 'private/mine'], [null, null], [null, null]]);
   });
 });

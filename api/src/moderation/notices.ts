@@ -220,7 +220,9 @@ export function pictureReviewNotice(
       ? 'You can share it now.'
       : target?.type === 'roj'
         ? 'Your friends can see your Roj for the rest of its day.'
-        : APPROVED_NEXT[surface];
+        : target?.type === 'roj_face'
+          ? 'Friends you react to with it can see it now.'
+          : APPROVED_NEXT[surface];
   return { title: 'Your picture was checked', body: `Your picture was checked and it’s fine. ${next}`, data };
 }
 

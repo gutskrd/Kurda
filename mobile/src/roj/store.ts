@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useSyncExternalStore } from 'react';
-import { orderDays, type RojDay, type RojItem, type RojReaction, type RojTray } from '@kurda/shared';
+import { orderDays, type RojDay, type RojItem, type RojMark, type RojTray } from '@kurda/shared';
 import type { ApiClient } from '../api/client';
 import { useFocusRead } from '../api/focusRead';
 import { useAccountGate } from '../auth/AccountGate';
@@ -68,8 +68,8 @@ export function noteSeen(client: ApiClient, id: string): void {
   });
 }
 
-export function noteReaction(id: string, reaction: RojReaction | null): void {
-  change((i) => (i.id === id ? { ...i, reaction } : i));
+export function noteReaction(id: string, reaction: RojMark | null, reactionFace: string | null = null): void {
+  change((i) => (i.id === id ? { ...i, reaction, reactionFace } : i));
 }
 
 export function noteShared(userId: string, item: RojItem): void {

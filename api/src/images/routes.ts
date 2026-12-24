@@ -9,7 +9,7 @@ import { requireUnrestricted } from '../moderation/restrictions.js';
 import { requireParental } from '../parental/supervision.js';
 import { AppError } from '../plugins/errors.js';
 import type { AppConfig } from '../config/env.js';
-import { imagePostLimits, rojPictureLimits } from '../media/mediaLimits.js';
+import { facePictureLimits, imagePostLimits, rojPictureLimits, type MediaLimits } from '../media/mediaLimits.js';
 import { MediaUsageService } from '../media/mediaUsage.js';
 import { storeImageMedia } from '../media/imageMedia.js';
 import type { AiModerationService } from '../moderation/ai-service.js';
@@ -19,6 +19,7 @@ import { POST_PICTURE_KIND, checkPostPictures, type PictureClaimFailure } from '
 import { ImagePostService, type AuthorRole } from './service.js';
 import { pageQuery, queryUuid, queryWord } from '../http/query.js';
 import { uncheckedString } from '../plugins/unchecked.js';
+import type { RateLimitOptions } from '../ratelimit/plugin.js';
 import { staffActsOn } from '../admin/admin-gate.js';
 
 const IMAGE_POST_KIND = POST_PICTURE_KIND;
@@ -56,7 +57,13 @@ export function registerImagePostRoutes(
 ): void {
   const app = zodRoutes(server);
   const limits = imagePostLimits(config);
-  const rojLimits = rojPictureLimits(config);
+  /** What a picture that is not a post's is for, as the upload's address says it: each has its own size and hourly count. */
+  const otherUses: ReadonlyMap<string, MediaLimits> = new Map([['roj', rojPictureLimits(config)], ['face', facePictureLimits(config)]]);
+  const useOf = (req: FastifyRequest): string | null => {
+    const use = uncheckedString(req.query, 'use');
+    return use && otherUses.has(use) ? use : null;
+  };
+  const limitsFor = (use: string | null): MediaLimits => (use && otherUses.get(use)) || limits;
   const publicUrl = (key: string): string | null => (app.storage ? app.storage.publicUrl(key) : null);
   const usage = new MediaUsageService(app.db, app.redis ?? null);
   const gate = new PostGate(trust, aiMod, app.log);
@@ -80,14 +87,18 @@ export function registerImagePostRoutes(
   /**
    * Through-server upload: raw image bytes to a stored WebP and a media id, owned by the uploader and unconfirmed until a
    * post uses it. Nothing is drawn on it: whose it is stands beside it wherever it is shown. `?use=roj` is a picture for a
-   * Roj, kept larger.
+   * Roj, kept larger, and `?use=face` a face to react to one with, kept as a small square.
    */
   app.post(
     '/images/upload',
     {
       config: {
         rawBody: true,
-        rateLimit: { max: limits.uploadRateMax, windowMs: limits.uploadRateWindowMs, per: 'user-or-ip' as const },
+        rateLimit: (req: FastifyRequest): RateLimitOptions => {
+          const use = useOf(req);
+          const { uploadRateMax: max, uploadRateWindowMs: windowMs } = limitsFor(use);
+          return { max, windowMs, per: 'user-or-ip', ...(use ? { bucket: `/images/upload?use=${use}` } : {}) };
+        },
         skipValidation: true,
       },
       preHandler: [requireAccount, requireBirthMonth, requireUnrestricted('post'), requireUnrestricted('media'), requireParental('posts')],
@@ -97,9 +108,8 @@ export function registerImagePostRoutes(
       const raw = Buffer.isBuffer(req.body) ? req.body : null;
       if (!raw) return reply.code(415).send({ code: 'INVALID_IMAGE', message: 'send raw image bytes with an image/* content-type' });
 
-      const forRoj = uncheckedString(req.query, 'use') === 'roj';
       const res = await storeImageMedia(
-        { pool: app.db, storage: app.storage, usage, pictures: app.pictures, limits: forRoj ? rojLimits : limits, log: app.log },
+        { pool: app.db, storage: app.storage, usage, pictures: app.pictures, limits: limitsFor(useOf(req)), log: app.log },
         IMAGE_POST_KIND,
         raw,
         { ownerId: req.user!.id },

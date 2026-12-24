@@ -115,14 +115,14 @@ export async function removableTarget(
     case 'report':
     case 'copyright': {
       if (!c.target_type || !c.target_id) return null;
-      // A reported person or group is removed as the picture they were reported with (the report's snapshot), a removal
-      // about the picture itself. A copyright notice about a profile has no picture to take down.
-      if (c.source === 'report' && (c.target_type === 'user' || c.target_type === 'group')) {
+      // A reported person, group or face to react with is removed as the picture it was reported with (the report's
+      // snapshot), a removal about the picture itself. A copyright notice about a profile has no picture to take down.
+      if (c.source === 'report' && ['user', 'group', 'roj_face'].includes(c.target_type)) {
         const keys = (c.evidence as { mediaKeys?: unknown }).mediaKeys;
         const key = Array.isArray(keys) && typeof keys[0] === 'string' ? keys[0] : null;
         return key ? { type: 'media', id: key } : null;
       }
-      return ['user', 'group', 'game_player'].includes(c.target_type) ? null : { type: c.target_type, id: c.target_id };
+      return ['user', 'group', 'game_player', 'roj_face'].includes(c.target_type) ? null : { type: c.target_type, id: c.target_id };
     }
     case 'library_report':
     case 'image_report': {
@@ -299,8 +299,9 @@ async function picturesOfPost(db: Executor, type: keyof typeof POST_TABLES, id: 
  * is a written post with no other picture left, or whose drawing it is; a slideshow that keeps others only loses this
  * one, and if it waited only for this one it goes up with the rest. The file comes off every profile and group it is the
  * photo of (live or waiting for a person; chat, comments and leaderboards draw avatars from there), a letter held for it
- * is not delivered, a Roj goes whole with its other picture withdrawn as a removed post's are, and every copy is blocked from being served or accepted again. The caller moves the bytes off the
- * public bucket.
+ * is not delivered, a Roj goes whole with its other picture withdrawn as a removed post's are, a face to react with stops
+ * showing with its upload (roj/access.ts `faceStateSql`), and every copy is blocked from being served or accepted again.
+ * The caller moves the bytes off the public bucket.
  */
 export async function removeMedia(db: Executor, key: string): Promise<MediaRemoval> {
   const media = await db.query<{ scan_status: string }>(`SELECT scan_status FROM media_uploads WHERE key = $1 FOR UPDATE`, [key]);

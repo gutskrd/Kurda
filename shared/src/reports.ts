@@ -136,6 +136,7 @@ export const REPORT_TARGET_TYPES = [
   'game_player',
   'letter',
   'roj',
+  'roj_face',
 ] as const;
 export type ReportTargetType = (typeof REPORT_TARGET_TYPES)[number];
 

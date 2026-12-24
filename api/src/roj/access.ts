@@ -1,8 +1,10 @@
 /**
  * Who may see a Roj, as SQL. Every read, write and report about somebody else's Roj asks these, so nothing shows one to a
  * person it was not shared with: it goes to the author's friends for a day, and after that only while it is in one of the
- * author's memories. All arguments are aliases or uuid expressions from this codebase, never input.
+ * author's memories. The faces friends react with go the other way, to the day's owner alone. All arguments are aliases or
+ * uuid expressions from this codebase, never input.
  */
+import type { RojLayersProblem } from '@kurda/shared';
 import { notBlockedSql } from '../friends/blocked.js';
 import { pictureStateSql } from '../media/postMedia.js';
 import { availableSql } from '../moderation/availability.js';
@@ -49,7 +51,34 @@ export function takenDownSql(r: string): string {
        OR EXISTS (SELECT 1 FROM media_uploads rt WHERE rt.key IN (${r}.picture_key, ${r}.face_key) AND ${pictureStateSql('rt')} = 'removed'))`;
 }
 
+/**
+ * SQL: where face `f` stands, from its upload `m` (both LEFT JOINed): 'clear', 'held' or 'removed', and null without one. The
+ * row outlives the upload of a picture that was taken down, so one with no upload is removed.
+ */
+export function faceStateSql(f: string, m: string): string {
+  return `CASE WHEN ${f}.id IS NULL THEN NULL WHEN ${f}.status = 'removed' OR ${m}.key IS NULL THEN 'removed' ELSE ${pictureStateSql(m)} END`;
+}
+
+/**
+ * SQL: joins `as`, the reaction of seen row `s` as the day's owner gets it, null where nobody reacted. A face shows only
+ * while its picture is clear: without one the emoji stands alone, and a face taken on the spot is no reaction at all, so
+ * its owner learns only that the friend looked.
+ */
+export function reactedJoinSql(s: string, as: string): string {
+  return `LEFT JOIN LATERAL (
+         SELECT CASE WHEN ${s}.reaction <> 'now' OR x.clear THEN ${s}.reaction END AS reaction,
+                CASE WHEN x.clear THEN x.id END AS face_id, CASE WHEN x.clear THEN x.picture_key END AS face_key
+           FROM (SELECT ff.id, ff.picture_key, COALESCE(${faceStateSql('ff', 'fm')} = 'clear', false) AS clear
+                   FROM (SELECT 1) one LEFT JOIN roj_faces ff ON ff.id = ${s}.face_id LEFT JOIN media_uploads fm ON fm.key = ff.picture_key) x
+       ) ${as} ON true`;
+}
+
 /** One answer for a Roj that is not there, is over, or was not shared with the reader, so it never says which. */
 export function rojGone(): AppError {
   return new AppError('ROJ_NOT_FOUND', 404, 'no such Roj');
+}
+
+/** 422 INVALID_ROJ: what was sent is no Roj, or no reaction to one; `problem` says what is wrong with it. */
+export function invalidRoj(problem: RojLayersProblem | 'pictures' | 'ground'): AppError {
+  return new AppError('INVALID_ROJ', 422, 'this Roj cannot be shared as it is', { problem });
 }

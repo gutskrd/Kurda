@@ -1,104 +1,203 @@
-import { useEffect, useRef, useState, type ComponentRef, type RefObject } from 'react';
-import { AccessibilityInfo, Animated, KeyboardAvoidingView, StyleSheet, View } from 'react-native';
+import { useEffect, useMemo, useRef, useState, type ComponentRef, type ReactElement, type RefObject } from 'react';
+import { AccessibilityInfo, Animated, Easing, KeyboardAvoidingView, StyleSheet, View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { ROJ_REACTIONS, type RojReaction } from '@kurda/shared';
+import { ROJ_MARKS, ROJ_NOW, type RojItem, type RojMark } from '@kurda/shared';
 import { MIN_TOUCH_TARGET } from '../a11y/a11y';
+import { useMotionAlive } from '../a11y/useMotionAlive';
 import { useReducedMotion } from '../a11y/useReducedMotion';
 import { describeError } from '../api/errors';
 import { useAuth } from '../auth/AuthContext';
-import { reactionLabel } from '../chat/messageOptions';
+import { haptic } from '../feedback/haptics';
 import { useI18n } from '../i18n/I18nContext';
+import { useHardwareBack } from '../navigation/hardwareBack';
 import { useParentalOff } from '../parental/supervision';
 import { useDirection } from '../reports/direction';
 import { springTo, timing } from '../theme/animate';
 import { Icon } from '../theme/Icon';
 import { KEYBOARD_ROOM } from '../theme/keyboard';
 import { MediaGlassButton, ON_MEDIA } from '../theme/MediaGlass';
+import { PressableScale } from '../theme/MotionParts';
 import { Pressable, ReachGroup } from '../theme/Pressable';
 import { Text, TextInput } from '../theme/Text';
 import { radii, spacing, typography } from '../theme/tokens';
-import { noteReaction } from './store';
+import { FaceRound } from './FaceRound';
+import type { FacesNow } from './faces';
 
 /**
- * Answering a friend's Roj, under it: a row of reactions, one tap each and no words needed, and a button to write
- * something, which goes to your chat with them. The words are written over the picture, so it is still seen.
+ * Answering a friend's Roj, under it: a row of faces, your own where you have made them, one tap each and no words
+ * needed. A tap on the chosen one takes it off again, and holding one lets the row be changed: every one you made then
+ * sways and carries a ✕, and a tap on it deletes it. Over the picture's corner stands a button to write something, which goes to your chat with them. The
+ * words are written over the picture, so it is still seen.
  */
 
 const LONGEST = 1000;
 type Field = ComponentRef<typeof TextInput>;
 
 export function RojAnswer({
-  id,
+  item,
   to,
   name,
-  mine,
+  faces,
+  room,
+  editing,
+  onPick,
+  onEditing,
+  onDelete,
   onWriting,
   onSaid,
 }: {
-  id: string;
+  item: RojItem;
   /** whose Roj it is */
   to: string;
   name: string;
-  mine: RojReaction | null;
+  faces: FacesNow;
+  /** What the screen leaves free under the picture. */
+  room: number;
+  /** The row is being changed. */
+  editing: boolean;
+  /** A tap: sends it, or takes the chosen one off. */
+  onPick: (mark: RojMark) => void;
+  onEditing: (editing: boolean) => void;
+  /** One of the reader's own, to be made anew at the next tap. */
+  onDelete: (mark: RojMark) => void;
   /** The field is open: the time waits. */
   onWriting: (writing: boolean) => void;
   /** Something to tell the reader, over the picture. */
   onSaid: (text: string) => void;
 }): React.JSX.Element {
-  const { client } = useAuth();
   const { t } = useI18n();
   const dir = useDirection();
   const insets = useSafeAreaInsets();
+  const { width } = useWindowDimensions();
   const chatOff = useParentalOff('chat');
   const [writing, setWriting] = useState(false);
-  const [risen, setRisen] = useState<{ emoji: RojReaction; n: number } | null>(null);
   const field = useRef<Field>(null);
+  const mine = item.reaction;
+  const lean = useSway(editing, dir.rtl);
+  const change = (): void => {
+    haptic('select');
+    onEditing(true);
+  };
+  useHardwareBack(editing ? () => onEditing(false) : null);
 
   const write = (on: boolean): void => {
     setWriting(on);
     onWriting(on);
   };
 
-  const react = async (emoji: RojReaction): Promise<void> => {
-    const next = mine === emoji ? null : emoji;
-    noteReaction(id, next);
-    if (next) setRisen((was) => ({ emoji: next, n: (was?.n ?? 0) + 1 }));
-    const res = await client.put<{ reaction: RojReaction | null }>(`/roj/${id}/reaction`, { emoji: next });
-    if (res.ok) return;
-    noteReaction(id, mine);
-    onSaid(describeError(res.error, t));
-  };
+  if (writing) return <Writing id={item.id} to={to} name={name} field={field} onDone={() => write(false)} onSaid={onSaid} />;
 
+  const pitch = Math.min(WIDEST, (width - 2 * spacing.sm) / ROJ_MARKS.length);
+  const round = Math.round(Math.min(ROUND, pitch - AIR));
+  const foot = Math.max(insets.bottom, spacing.sm);
   return (
     <>
-      {risen ? <Risen key={risen.n} emoji={risen.emoji} onGone={() => setRisen(null)} /> : null}
-      {writing ? (
-        <Writing id={id} to={to} name={name} field={field} onDone={() => write(false)} onSaid={onSaid} />
-      ) : (
-        <View style={[styles.row, { flexDirection: dir.row, bottom: Math.max(insets.bottom, spacing.sm) }]}>
-          <ReachGroup gap={0}>
-            <View style={[styles.reactions, { flexDirection: dir.row }]} accessibilityRole="radiogroup" accessibilityLabel={t('chat.reactions.label')}>
-              {ROJ_REACTIONS.map((emoji) => (
-                <Pressable
-                  key={emoji}
-                  onPress={() => void react(emoji)}
-                  accessibilityRole="radio"
-                  accessibilityState={{ checked: mine === emoji }}
-                  accessibilityLabel={reactionLabel(t, emoji, mine)}
-                  testID={`roj-react-${ROJ_REACTIONS.indexOf(emoji)}`}
-                  style={({ pressed }) => [styles.reaction, mine === emoji && styles.chosen, pressed && styles.held]}
-                >
-                  <Text allowFontScaling={false} style={styles.emoji}>
-                    {emoji}
-                  </Text>
-                </Pressable>
-              ))}
-            </View>
-          </ReachGroup>
-          {chatOff ? null : <MediaGlassButton icon="chat" label={t('roj.write', { name })} size={48} onPress={() => write(true)} testID="roj-write" />}
+      {editing ? (
+        <Pressable onPress={() => onEditing(false)} haptic={false} reach="none" accessibilityLabel={t('common.done')} style={StyleSheet.absoluteFill} testID="roj-react-done" />
+      ) : null}
+      <View style={[styles.row, { flexDirection: dir.row, bottom: foot }]} accessibilityRole="radiogroup" accessibilityLabel={t('chat.reactions.label')}>
+        <ReachGroup gap={0}>
+          {ROJ_MARKS.map((mark, at) => {
+            const chosen = mine === mark;
+            const kept = faces.face(mark);
+            const face = chosen ? (item.reactionFace ?? null) : kept;
+            const own = kept !== null || faces.plain(mark);
+            const label = mark === ROJ_NOW ? t('roj.face.now') : t(face ? 'roj.face.mine' : 'chat.reactions.with', { emoji: mark });
+            return (
+              <PressableScale
+                key={mark}
+                onPress={() => (!editing ? onPick(mark) : own ? onDelete(mark) : onEditing(false))}
+                onLongPress={own && !editing ? change : undefined}
+                delayLongPress={HOLD_MS}
+                accessibilityRole="radio"
+                accessibilityState={{ checked: chosen }}
+                accessibilityLabel={label}
+                accessibilityActions={own ? [{ name: 'delete', label: t('common.delete') }] : undefined}
+                onAccessibilityAction={own ? () => onDelete(mark) : undefined}
+                testID={`roj-react-${at}`}
+                style={[styles.reaction, { width: pitch }]}
+              >
+                <Animated.View style={own && { transform: [{ rotate: lean }] }}>
+                  <Fading face={face} mark={mark} size={round}>
+                    <FaceRound
+                      mark={mark}
+                      face={face}
+                      size={round}
+                      ring={chosen}
+                      empty={mark !== ROJ_NOW && faces.way(mark) === 'take'}
+                      cross={editing && own}
+                    />
+                  </Fading>
+                </Animated.View>
+              </PressableScale>
+            );
+          })}
+        </ReachGroup>
+      </View>
+      {chatOff || editing ? null : (
+        <View style={[styles.write, { bottom: Math.max(room, foot + REACTION_H) + spacing.ms }, dir.row === 'row-reverse' ? { left: spacing.ms } : { right: spacing.ms }]}>
+          <MediaGlassButton icon="chat" label={t('roj.write', { name })} size={WRITE} onPress={() => write(true)} testID="roj-write" />
         </View>
       )}
     </>
+  );
+}
+
+/**
+ * How the rounds sway while the row is being changed: from upright over to one side and back, all to one beat. Each
+ * there-and-back is a single timing with its easing written into the interpolation, because only that loops wholly on
+ * the native side, without a wait for JavaScript at either end. Upright under Reduce Motion.
+ */
+function useSway(on: boolean, rtl: boolean): Animated.AnimatedInterpolation<string> {
+  const alive = useMotionAlive();
+  const [beat] = useState(() => new Animated.Value(0));
+  const [much] = useState(() => new Animated.Value(0));
+  useEffect(() => {
+    if (!on || !alive) return undefined;
+    beat.setValue(0);
+    much.setValue(1);
+    const run = Animated.loop(timing(beat, 1, 2 * SWAY_MS, { easing: Easing.linear }));
+    run.start();
+    return () => timing(much, 0, UPRIGHT_MS).start(() => run.stop());
+  }, [on, alive, beat, much]);
+  return useMemo(
+    () =>
+      Animated.multiply(beat.interpolate({ inputRange: SWAY.map((_, i) => i / (SWAY.length - 1)), outputRange: SWAY }), much).interpolate({
+        inputRange: [0, 1],
+        outputRange: ['0deg', `${rtl ? LEAN : -LEAN}deg`],
+      }),
+    [beat, much, rtl],
+  );
+}
+
+/** A round whose face was just deleted: the picture melts into the empty place it leaves. */
+function Fading({ face, mark, size, children }: { face: string | null; mark: RojMark; size: number; children: ReactElement }): React.JSX.Element {
+  const reduce = useReducedMotion();
+  const [was, setWas] = useState(face);
+  const [gone, setGone] = useState<string | null>(null);
+  if (was !== face) {
+    setWas(face);
+    setGone(face === null && !reduce ? was : null);
+  }
+  const over = useRef(new Animated.Value(0)).current;
+  useEffect(() => {
+    if (gone === null) return undefined;
+    over.setValue(1);
+    const run = timing(over, 0, FADE_MS);
+    run.start(({ finished }) => {
+      if (finished) setGone(null);
+    });
+    return () => run.stop();
+  }, [gone, over]);
+  return (
+    <View>
+      {children}
+      {gone !== null ? (
+        <Animated.View style={[StyleSheet.absoluteFill, { opacity: over }]} pointerEvents="none">
+          <FaceRound mark={mark} face={gone} size={size} />
+        </Animated.View>
+      ) : null}
+    </View>
   );
 }
 
@@ -172,19 +271,22 @@ function Writing({
   );
 }
 
-/** The chosen reaction, large over the picture for a moment as it goes up; not under Reduce Motion, where its button says it. */
-function Risen({ emoji, onGone }: { emoji: RojReaction; onGone: () => void }): React.JSX.Element | null {
+/** What was sent, large over the picture for a moment as it goes up; not under Reduce Motion, where its round says it. */
+export function RojRisen({ mark, face, onGone }: { mark: RojMark; face: string | null; onGone: () => void }): React.JSX.Element | null {
   const reduce = useReducedMotion();
   const pop = useRef(new Animated.Value(0)).current;
   const go = useRef(new Animated.Value(0)).current;
   const gone = useRef(onGone);
   useEffect(() => {
-    const run = Animated.sequence([springTo(pop, 1, 'bouncy'), timing(go, 1, 320)]);
+    gone.current = onGone;
+  });
+  useEffect(() => {
+    const run = Animated.sequence([springTo(pop, 1, 'bouncy'), timing(go, 1, 320, { delay: face ? 260 : 0 })]);
     run.start(({ finished }) => {
       if (finished) gone.current();
     });
     return () => run.stop();
-  }, [pop, go]);
+  }, [pop, go, face]);
   if (reduce) return null;
   return (
     <View style={styles.risen} pointerEvents="none">
@@ -194,13 +296,13 @@ function Risen({ emoji, onGone }: { emoji: RojReaction; onGone: () => void }): R
           transform: [{ translateY: go.interpolate({ inputRange: [0, 1], outputRange: [0, -90] }) }, { scale: pop.interpolate({ inputRange: [0, 1], outputRange: [0.3, 1] }) }],
         }}
       >
-        <Text allowFontScaling={false} style={styles.risenEmoji}>
-          {emoji}
-        </Text>
+        <FaceRound mark={mark} face={face} size={face ? RISEN_FACE : RISEN} ground="none" />
       </Animated.View>
     </View>
   );
 }
+const RISEN = 150;
+const RISEN_FACE = 220;
 
 /** A short line over the picture (sent, refused), said to a screen reader too; it goes by itself. */
 export function RojSaid({ text, onGone }: { text: string | null; onGone: () => void }): React.JSX.Element | null {
@@ -225,20 +327,37 @@ export function RojSaid({ text, onGone }: { text: string | null; onGone: () => v
 }
 const SAID_MS = 2200;
 
+/** The room each reaction takes across a wide screen, the round in it, and the air between two of them. */
+const WIDEST = 56;
+const ROUND = 44;
+const AIR = 11;
+const REACTION_H = 60;
+const WRITE = 52;
+/** How long a finger rests on a face before the row can be changed. */
+const HOLD_MS = 350;
+/** From upright to the far side, and how far that is, in degrees. */
+const SWAY_MS = 150;
+const LEAN = 10;
+/** Upright again once the row is done with. */
+const UPRIGHT_MS = 120;
+/** One sway, 0 upright and 1 at the far side, eased at both ends. */
+const SWAY: number[] = (() => {
+  const eased = Easing.bezier(0.42, 0, 0.58, 1);
+  const over = Array.from({ length: 13 }, (_, i) => eased(i / 12));
+  return [...over, ...over.slice(0, -1).reverse()];
+})();
+const FADE_MS = 220;
+
 const styles = StyleSheet.create({
-  row: { position: 'absolute', left: spacing.ms, right: spacing.ms, alignItems: 'center', justifyContent: 'space-between', gap: spacing.sm },
-  reactions: { flexShrink: 1, borderRadius: radii.pill, backgroundColor: ON_MEDIA.veil, paddingHorizontal: 2 },
-  reaction: { width: 46, height: 48, alignItems: 'center', justifyContent: 'center', borderRadius: radii.pill, flexShrink: 1 },
-  chosen: { backgroundColor: 'rgba(255,255,255,0.32)' },
-  held: { transform: [{ scale: 1.2 }] },
-  emoji: { fontSize: typography.sizes.title },
+  row: { position: 'absolute', left: spacing.sm, right: spacing.sm, justifyContent: 'center' },
+  reaction: { height: REACTION_H, alignItems: 'center', justifyContent: 'center' },
+  write: { position: 'absolute' },
   beside: { flex: 1 },
   field: { marginHorizontal: spacing.ms, alignItems: 'flex-end', gap: spacing.sm, borderRadius: radii.xl, backgroundColor: 'rgba(11,16,19,0.82)', borderWidth: 1, borderColor: ON_MEDIA.rim, padding: 4 },
   input: { flex: 1, minHeight: MIN_TOUCH_TARGET, maxHeight: 120, paddingHorizontal: spacing.ms, paddingVertical: 11, color: ON_MEDIA.ink, fontSize: typography.sizes.text },
   send: { width: MIN_TOUCH_TARGET, height: MIN_TOUCH_TARGET, borderRadius: radii.pill, backgroundColor: ON_MEDIA.ink, alignItems: 'center', justifyContent: 'center' },
   off: { opacity: 0.45 },
   risen: { ...StyleSheet.absoluteFill, alignItems: 'center', justifyContent: 'center' },
-  risenEmoji: { fontSize: 112 },
   said: { ...StyleSheet.absoluteFill, alignItems: 'center', justifyContent: 'center' },
   saidPill: { maxWidth: '80%', borderRadius: radii.xl, backgroundColor: 'rgba(11,16,19,0.82)', paddingHorizontal: spacing.md, paddingVertical: spacing.ms },
   saidText: { color: ON_MEDIA.ink, fontSize: typography.sizes.text, textAlign: 'center' },

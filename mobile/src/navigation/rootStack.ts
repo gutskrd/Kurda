@@ -93,6 +93,8 @@ export type RootStackParamList = {
    * `made` opens one again that could not be shared as it was.
    */
   RojMake: { with?: 'photos' | 'words'; made?: Made } | undefined;
+  /** Choosing which of your days become a memory on your profile, or join the one named (roj/MemoryMakeScreen). */
+  MemoryMake: { memoryId?: string } | undefined;
   /** The friend requests waiting on you, opened from the row at the top of Messages. */
   FriendRequests: undefined;
   /**

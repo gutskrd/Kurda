@@ -282,9 +282,12 @@ export interface FeedImage {
   height: number | null;
 }
 
-/** Where to upload a picture for a post. One for a Roj is kept larger, as it fills a phone. */
-export function pictureUploadPath(use?: 'roj'): string {
-  return use === 'roj' ? '/images/upload?use=roj' : '/images/upload';
+/** What a picture is for, when it is not a post's: a day is kept larger, as it fills a phone, and a face small and square. */
+export type PictureUse = 'roj' | 'face';
+
+/** Where to upload a picture. */
+export function pictureUploadPath(use?: PictureUse): string {
+  return use ? `/images/upload?use=${use}` : '/images/upload';
 }
 
 /**

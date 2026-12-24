@@ -87,7 +87,7 @@ export function pictureReviewOf(data: Record<string, unknown>): PictureReviewNot
   return { kind: 'picture_review', outcome: data.outcome, surface, asked: data.asked === true, target: targetOf(data.target) };
 }
 
-const TARGET_TYPES: readonly PictureReviewTarget['type'][] = ['library_post', 'image_post', 'group', 'letter_thread', 'roj'];
+const TARGET_TYPES: readonly PictureReviewTarget['type'][] = ['library_post', 'image_post', 'group', 'letter_thread', 'roj', 'roj_face'];
 const UUIDISH = /^[0-9a-f-]{8,64}$/i;
 
 /** A target this app can open; an unknown kind or an id that is not an id is never followed. */
@@ -104,13 +104,15 @@ const APPROVED_KEY: Readonly<Record<PictureSurface, TranslationKey>> = {
   letter: 'notifications.picture.approvedLetter',
 };
 
+const ofADay = (target: PictureReviewTarget | null): boolean => target?.type === 'roj' || target?.type === 'roj_face';
+
 /**
  * The inbox's words for a person's decision, in the reader's language: where an approved picture now shows, or for a
  * refused one its owner asked about, that it may be shared again, since nothing was put back for them.
  */
 export function pictureReviewText(review: PictureReviewNotificationData, t: Translate): { title: string; body: string } {
   if (review.outcome === 'upheld') return { title: t('notifications.picture.upheldTitle'), body: t('notifications.picture.upheldBody') };
-  const approved = review.asked ? 'notifications.picture.approvedAsked' : review.target?.type === 'roj' ? 'roj.make.shared' : APPROVED_KEY[review.surface];
+  const approved = review.asked ? 'notifications.picture.approvedAsked' : ofADay(review.target) ? 'roj.make.shared' : APPROVED_KEY[review.surface];
   return { title: t('notifications.picture.approvedTitle'), body: t(approved) };
 }
 
@@ -137,5 +139,8 @@ export function pictureReviewLink(review: PictureReviewNotificationData): Pictur
       return { screen: 'LetterThread', params: { threadId: target.id } };
     case 'roj':
       return { screen: 'Roj', params: { itemId: target.id } };
+    case 'roj_face':
+      // It stands on a friend's day, or on several, which may be over: nothing to open.
+      return null;
   }
 }

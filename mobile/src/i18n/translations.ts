@@ -5744,7 +5744,16 @@ export type TranslationKey =
   | 'reports.target.roj'
   | 'roj.make.view'
   | 'roj.make.one'
-  | 'postCamera.near';
+  | 'postCamera.near'
+  | 'roj.face.pose'
+  | 'roj.face.who'
+  | 'roj.face.without'
+  | 'roj.face.now'
+  | 'roj.face.mine'
+  | 'roj.face.takeOff'
+  | 'roj.face.delete'
+  | 'roj.face.from'
+  | 'memories.newShort';
 
 /** One language's strings, every key required, so a missing one is a type error in that language's file. */
 export type Catalog = Record<TranslationKey, string>;

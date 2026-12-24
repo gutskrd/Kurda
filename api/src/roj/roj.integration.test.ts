@@ -7,7 +7,7 @@ import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import type { FastifyInstance } from 'fastify';
 import pg from 'pg';
-import { ROJ_PER_DAY_MAX, type RojTray } from '@kurda/shared';
+import { ROJ_PER_DAY_MAX, type RojSeenBy, type RojTray } from '@kurda/shared';
 import { buildApp } from '../app.js';
 import { loadConfig } from '../config/env.js';
 import { linkParent } from '../test/parental.js';
@@ -83,7 +83,7 @@ describe.skipIf(!DATABASE_URL)('Roj between friends (integration)', () => {
 
       const got = await tray(me);
       expect(got.own.map((i) => i.id)).toEqual([own]);
-      expect(got.own[0]).toMatchObject({ kind: 'words', ground: 'tea', picture: null, face: null, seen: true, reaction: null, seenBy: 0 });
+      expect(got.own[0]).toMatchObject({ kind: 'words', ground: 'tea', picture: null, face: null, seen: true, reaction: null, seenBy: 0, reacted: { count: 0, latest: [] } });
       expect(got.own[0]).not.toHaveProperty('checking');
       // the friend with one new comes first, then the other with something new, then the one all seen though newest
       expect(got.friends.map((d) => d.user.id)).toEqual([friend.id, third.id, second.id]);
@@ -230,7 +230,7 @@ describe.skipIf(!DATABASE_URL)('Roj between friends (integration)', () => {
       const layers = { ...saying('  Roj   baş '), word: { id: 'tea', x: 5000, y: 100 }, sneaky: '<script>' };
       const photo = await post(me, { kind: 'photo', pictureKey: a, layers });
       expect(photo.statusCode, photo.body).toBe(201);
-      expect(photo.json()).toMatchObject({ kind: 'photo', picture: `https://cdn.test/${a}`, face: null, ground: null, seen: true, reaction: null, seenBy: 0 });
+      expect(photo.json()).toMatchObject({ kind: 'photo', picture: `https://cdn.test/${a}`, face: null, ground: null, seen: true, reaction: null, seenBy: 0, reacted: { count: 0, latest: [] } });
       expect(photo.json().layers.texts[0].text).toBe('Roj baş');
       expect(photo.json().layers.word).toEqual({ id: 'tea', x: 1000, y: 100 });
       expect(photo.json().layers).not.toHaveProperty('sneaky');
@@ -355,28 +355,30 @@ describe.skipIf(!DATABASE_URL)('Roj between friends (integration)', () => {
 
     it('keeps one reaction a person, which counts as opening it, and takes it off again', async () => {
       const id = await shared(friend);
-      expect((await call(me, 'PUT', `/roj/${id}/reaction`, { emoji: '❤️' })).json()).toEqual({ reaction: '❤️' });
-      expect((await call(me, 'PUT', `/roj/${id}/reaction`, { emoji: '😂' })).json()).toEqual({ reaction: '😂' });
+      const alone = { reactionFace: null, checking: false, kept: null };
+      expect((await call(me, 'PUT', `/roj/${id}/reaction`, { emoji: '😍' })).json()).toEqual({ reaction: '😍', ...alone });
+      expect((await call(me, 'PUT', `/roj/${id}/reaction`, { emoji: '😂' })).json()).toEqual({ reaction: '😂', ...alone });
       expect((await tray(me)).friends[0]!.items[0]).toMatchObject({ seen: true, reaction: '😂' });
-      expect((await call(me, 'PUT', `/roj/${id}/reaction`, { emoji: null })).json()).toEqual({ reaction: null });
+      expect((await call(me, 'PUT', `/roj/${id}/reaction`, { emoji: null })).json()).toEqual({ reaction: null, ...alone });
       expect((await tray(me)).friends[0]!.items[0]).toMatchObject({ seen: true, reaction: null });
-      expect((await call(me, 'PUT', `/roj/${id}/reaction`, { emoji: '🔥' })).statusCode).toBe(400);
+      for (const emoji of ['🔥', '❤️', '✌']) expect((await call(me, 'PUT', `/roj/${id}/reaction`, { emoji })).statusCode, emoji).toBe(400);
       // one's own is not reacted to
-      expect((await call(friend, 'PUT', `/roj/${id}/reaction`, { emoji: '❤️' })).statusCode).toBe(404);
+      expect((await call(friend, 'PUT', `/roj/${id}/reaction`, { emoji: '😍' })).statusCode).toBe(404);
     });
 
-    it('tells its owner alone who did, newest first, without anyone blocked, suspended or gone', async () => {
+    it('tells its owner alone who did, without anyone blocked, suspended or gone', async () => {
       const id = await shared(friend, { ageHours: 2 });
       const more = [await person(`v1${n}`), await person(`v2${n}`), await person(`v3${n}`), await person(`v4${n}`)];
       for (const p of more) await befriend(pool, p.id, friend.id);
-      await call(me, 'PUT', `/roj/${id}/reaction`, { emoji: '🙏' });
+      await call(me, 'PUT', `/roj/${id}/reaction`, { emoji: '✌️' });
       for (const p of more) await call(p, 'POST', '/roj/seen', { ids: [id] });
       await pool.query(`UPDATE users SET banned_at = now(), banned_until = now() + interval '1 day' WHERE id = $1`, [more[1]!.id]);
       await block(pool, more[2]!.id, friend.id);
       await pool.query(`UPDATE users SET deleted_at = now() WHERE id = $1`, [more[3]!.id]);
       const res = await call(friend, 'GET', `/roj/${id}/seen`);
-      expect(res.json().people.map((p: { user: { id: string }; reaction: string | null }) => [p.user.id, p.reaction])).toEqual([[more[0]!.id, null], [me.id, '🙏']]);
-      expect((await tray(friend)).own[0]!.seenBy).toBe(2);
+      // whoever reacted stands before whoever only looked
+      expect((res.json().people as RojSeenBy[]).map((p) => [p.user.id, p.reacted])).toEqual([[me.id, { reaction: '✌️', face: null, faceId: null }], [more[0]!.id, null]]);
+      expect((await tray(friend)).own[0]).toMatchObject({ seenBy: 2, reacted: { count: 1, latest: [{ reaction: '✌️', face: null, faceId: null }] } });
       for (const p of [me, stranger]) expect((await call(p, 'GET', `/roj/${id}/seen`)).statusCode).toBe(404);
     });
   });

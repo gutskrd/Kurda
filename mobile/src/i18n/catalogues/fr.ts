@@ -5729,4 +5729,13 @@ export const fr: Catalog = {
   'roj.make.view': 'Maintenant, ce que tu vois !',
   'roj.make.one': 'Juste celle-ci',
   'postCamera.near': 'Zoom {n}',
+  'roj.face.pose': 'Fais comme ça !',
+  'roj.face.who': 'Visible par {name} seulement.',
+  'roj.face.without': 'Sans photo',
+  'roj.face.now': 'Ton visage, juste cette fois',
+  'roj.face.mine': '{emoji}, ta photo',
+  'roj.face.takeOff': 'Retirer d’ici',
+  'roj.face.delete': 'Supprimer cette photo {emoji} ?',
+  'roj.face.from': 'Réaction de {name}',
+  'memories.newShort': 'Nouveau',
 };

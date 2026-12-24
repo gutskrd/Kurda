@@ -5717,4 +5717,13 @@ export const ar: Catalog = {
   'roj.make.view': 'والآن ما تراه!',
   'roj.make.one': 'هذه فقط',
   'postCamera.near': 'التقريب {n}',
+  'roj.face.pose': 'افعل هكذا!',
+  'roj.face.who': 'لا يراها إلا {name}.',
+  'roj.face.without': 'بدون صورة',
+  'roj.face.now': 'وجهك، هذه المرة فقط',
+  'roj.face.mine': '{emoji}، صورتك',
+  'roj.face.takeOff': 'إزالة من هنا',
+  'roj.face.delete': 'هل تحذف صورة {emoji} هذه؟',
+  'roj.face.from': 'تفاعل {name}',
+  'memories.newShort': 'جديدة',
 };

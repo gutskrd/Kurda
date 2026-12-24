@@ -5735,4 +5735,13 @@ export const ckb: Catalog = {
   'roj.make.view': 'ئێستا ئەوەی دەیبینیت!',
   'roj.make.one': 'تەنها ئەمە',
   'postCamera.near': 'نزیککردنەوە {n}',
+  'roj.face.pose': 'وا بکە!',
+  'roj.face.who': 'تەنها {name} دەیبینێت.',
+  'roj.face.without': 'بەبێ وێنە',
+  'roj.face.now': 'ڕووخسارت، تەنها ئەم جارە',
+  'roj.face.mine': '{emoji}، وێنەی تۆ',
+  'roj.face.takeOff': 'لێرە لایببە',
+  'roj.face.delete': 'ئەم وێنەیەی {emoji} دەسڕیتەوە؟',
+  'roj.face.from': 'کاردانەوەی {name}',
+  'memories.newShort': 'نوێ',
 };

@@ -186,6 +186,7 @@ const TARGET_NAME: Readonly<Record<ReportTargetType, string>> = {
   game_player: 'Player in a game',
   letter: 'Letter to a pen pal',
   roj: 'Roj shared with friends',
+  roj_face: 'Face reaction on a Roj',
 };
 
 export function targetName(target: string | null | undefined): string {

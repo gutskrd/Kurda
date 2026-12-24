@@ -659,7 +659,7 @@ export class GdprService {
       gardenVisitsMade: gardenVisitsMade.rows,
       learningTogether: await exportTogether(this.pool, userId),
       posts,
-      // what they shared of their days with who opened it, their memories, and whose they opened (roj/gdpr.ts)
+      // what they shared of their days with who opened it, their memories, the faces they react with, and whose they opened (roj/gdpr.ts)
       roj: await exportRoj(this.pool, userId, publicUrl),
       sessions: sessions.rows,
       signInDevices: devices.rows,
@@ -884,6 +884,7 @@ export async function eraseAccountData(executor: Pick<pg.Pool, 'query'>, userId:
      UNION SELECT image_media_id FROM image_posts WHERE author_id = $1
      UNION SELECT picture_key FROM roj_items WHERE author_id = $1 AND picture_key IS NOT NULL
      UNION SELECT face_key FROM roj_items WHERE author_id = $1 AND face_key IS NOT NULL
+     UNION SELECT picture_key FROM roj_faces WHERE user_id = $1
      UNION SELECT audio_media_id FROM library_posts WHERE author_id = $1 AND audio_media_id IS NOT NULL
      UNION SELECT audio_media_id FROM library_comments WHERE author_id = $1 AND audio_media_id IS NOT NULL`,
     [userId],
@@ -920,7 +921,7 @@ export async function eraseAccountData(executor: Pick<pg.Pool, 'query'>, userId:
   // Their votes in others' polls go too, so the counts no longer hold them.
   await q(`DELETE FROM post_poll_votes WHERE user_id = $1`);
 
-  // what they shared of their days, their memories, and that they opened others' (roj/gdpr.ts)
+  // what they shared of their days, their memories, the faces they react with, and that they opened others' (roj/gdpr.ts)
   await eraseRoj(executor, userId);
 
   // their comments elsewhere: emptied and uncounted, as a deleted comment is
@@ -1105,6 +1106,7 @@ export async function eraseAccountData(executor: Pick<pg.Pool, 'query'>, userId:
         AND NOT EXISTS (SELECT 1 FROM library_posts l WHERE l.audio_media_id = k.key)
         AND NOT EXISTS (SELECT 1 FROM library_post_media pm WHERE pm.media_key = k.key)
         AND NOT EXISTS (SELECT 1 FROM roj_items r WHERE r.picture_key = k.key OR r.face_key = k.key)
+        AND NOT EXISTS (SELECT 1 FROM roj_faces f WHERE f.picture_key = k.key)
         AND NOT EXISTS (SELECT 1 FROM library_comments c WHERE c.audio_media_id = k.key)`,
     // Once each: an old picture post's upload is both its picture and their upload, and a duplicate key would fail the
     // marking.

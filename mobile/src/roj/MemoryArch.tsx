@@ -4,7 +4,11 @@ import Svg, { Path } from 'react-native-svg';
 import type { RojMemory } from '@kurda/shared';
 import { decorative } from '../a11y/a11y';
 import { Icon } from '../theme/Icon';
+import { pressedDim } from '../theme/motion';
+import { Pressable } from '../theme/Pressable';
+import { Text } from '../theme/Text';
 import { useTheme } from '../theme/ThemeProvider';
+import { spacing, typography } from '../theme/tokens';
 import { RojStill } from './RojPicture';
 
 /**
@@ -58,6 +62,37 @@ export const MemoryArch = memo(function MemoryArch({ cover, width, chosen = fals
   );
 });
 
+/** A memory to tap: its window with the name under it. */
+export function ArchButton({
+  label,
+  name = label,
+  cover,
+  width,
+  onPress,
+  testID,
+}: {
+  label: string;
+  /** What stands under the window, where the label is too long for it. */
+  name?: string;
+  cover: RojMemory['cover'] | 'new';
+  width: number;
+  onPress: () => void;
+  testID: string;
+}): React.JSX.Element {
+  const { colors } = useTheme();
+  return (
+    <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={label} testID={testID} style={({ pressed }) => [styles.button, { width: width + 8 }, pressed && styles.held]}>
+      <MemoryArch cover={cover} width={width} />
+      <Text style={[styles.name, { color: colors.textPrimary, maxWidth: width + 8 }]} numberOfLines={1}>
+        {name}
+      </Text>
+    </Pressable>
+  );
+}
+
 const styles = StyleSheet.create({
+  button: { alignItems: 'center', gap: spacing.xs },
+  name: { fontSize: typography.sizes.text, textAlign: 'center' },
+  held: { opacity: pressedDim },
   opening: { position: 'absolute', overflow: 'hidden', alignItems: 'center', justifyContent: 'center', borderBottomLeftRadius: 6, borderBottomRightRadius: 6 },
 });

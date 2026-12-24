@@ -5723,4 +5723,13 @@ export const tr: Catalog = {
   'roj.make.view': 'Şimdi gördüğün şey!',
   'roj.make.one': 'Sadece bu',
   'postCamera.near': 'Yakınlaştırma {n}',
+  'roj.face.pose': 'Böyle yap!',
+  'roj.face.who': 'Yalnızca {name} görür.',
+  'roj.face.without': 'Fotoğrafsız',
+  'roj.face.now': 'Yüzün, sadece bu seferlik',
+  'roj.face.mine': '{emoji}, senin fotoğrafın',
+  'roj.face.takeOff': 'Buradan kaldır',
+  'roj.face.delete': 'Bu {emoji} fotoğrafı silinsin mi?',
+  'roj.face.from': '{name}: tepkisi',
+  'memories.newShort': 'Yeni',
 };

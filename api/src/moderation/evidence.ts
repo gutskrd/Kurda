@@ -9,7 +9,7 @@ import {
   type ReportableGame,
   type RojLayers,
 } from '@kurda/shared';
-import { openToSql } from '../roj/access.js';
+import { faceStateSql, openToSql } from '../roj/access.js';
 import { pictureKeys } from '../roj/pictures.js';
 import { writtenForSql } from '../users/age.js';
 import type { Executor } from './tx.js';
@@ -23,9 +23,9 @@ import type { Executor } from './tx.js';
  *
  * Resolvers also decide whether the reporter may report it: only what they can see. A chat only from inside it, a group
  * only by a member (groups are private), a post or comment only as a reader would find it (published, not removed, not
- * a minor's friends-only writing, users/age.ts `writtenForSql`), a Roj only by a friend it was shared with, a game player only by someone in that game, and never
- * oneself. Anything else is "not found", so an id cannot reveal a draft's title or a private group's name via the
- * receipt or "My reports".
+ * a minor's friends-only writing, users/age.ts `writtenForSql`), a Roj only by a friend it was shared with, a face to react
+ * with only by the owner of a day it stands on, a game player only by someone in that game, and never oneself. Anything
+ * else is "not found", so an id cannot reveal a draft's title or a private group's name via the receipt or "My reports".
  *
  * Game players are reported by seat; each game registers how seats map to people (`registerGameSeats`), so a new game
  * needs only a reader.
@@ -311,6 +311,45 @@ const resolveRoj: Resolver = async (db, targetId, ctx) => {
         word: p.layers.word?.id ?? null,
         expiresAt: p.expires_at.toISOString(),
       },
+    },
+  };
+};
+
+/**
+ * A face is seen by the owner of each day it stands on and by nobody else, so only they can report it: while they see it,
+ * or once their own report about it is there.
+ */
+const resolveRojFace: Resolver = async (db, targetId, ctx) => {
+  if (!UUID_RE.test(targetId)) return { refused: 'not_found' };
+  const r = await db.query<{
+    id: string; user_id: string; username: string | null; reaction: string; picture_key: string; status: string;
+    created_at: Date; updated_at: Date; visible: boolean;
+  }>(
+    `SELECT f.id, f.user_id, u.username, f.reaction, f.picture_key, f.status, f.created_at, f.updated_at,
+            ((${faceStateSql('f', 'm')} = 'clear'
+              AND EXISTS (SELECT 1 FROM roj_seen s JOIN roj_items r ON r.id = s.roj_id WHERE s.face_id = f.id AND r.author_id = $2::uuid))
+             OR EXISTS (SELECT 1 FROM reports p WHERE p.target_type = 'roj_face' AND p.target_id = f.id::text AND p.reporter_id = $2::uuid)) AS visible
+       FROM roj_faces f LEFT JOIN media_uploads m ON m.key = f.picture_key LEFT JOIN users u ON u.id = f.user_id WHERE f.id = $1`,
+    [targetId, ctx.reporterId],
+  );
+  const f = r.rows[0];
+  if (!f) return { refused: 'not_found' };
+  const self = selfRefusal(ctx, f.user_id);
+  if (self) return self;
+  if (!visibleTo(ctx, f.visible)) return { refused: 'not_found' };
+  return {
+    targetId: f.id,
+    subjectUserId: f.user_id,
+    evidence: {
+      ...base('roj_face', f.id, ctx.now),
+      author: f.username ? { id: f.user_id, username: f.username } : null,
+      createdAt: iso(f.created_at),
+      // taken again since
+      editedAt: editedAt(f.created_at, f.updated_at),
+      status: f.status,
+      mediaKeys: [f.picture_key],
+      pictures: [{ mediaKey: f.picture_key, altText: null }],
+      extra: { reaction: f.reaction },
     },
   };
 };
@@ -680,6 +719,7 @@ const RESOLVERS: Readonly<Record<ReportTargetType, Resolver>> = {
   game_player: resolveGamePlayer,
   letter: resolveLetter,
   roj: resolveRoj,
+  roj_face: resolveRojFace,
 };
 
 /** Snapshot a report's target, or say why it cannot be reported. */

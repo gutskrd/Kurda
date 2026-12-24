@@ -1,6 +1,6 @@
 import { Platform } from 'react-native';
 import * as FileSystem from 'expo-file-system/legacy';
-import { pictureUploadPath, type PictureRejection, type PictureReviewState } from '@kurda/shared';
+import { pictureUploadPath, type PictureRejection, type PictureReviewState, type PictureUse } from '@kurda/shared';
 import type { ApiClient } from '../api/client';
 import type { Translate } from '../api/errors';
 import { normalizeContentType } from '../profile/photoUploadResult';
@@ -58,7 +58,7 @@ const defaultUploadDeps: UploadDeps = { send: Platform.OS === 'web' ? webSend : 
 
 export async function uploadPicture(
   client: ApiClient,
-  picture: { uri: string; contentType: string; use?: 'roj' },
+  picture: { uri: string; contentType: string; use?: PictureUse },
   t: Translate,
   onProgress: (fraction: number) => void,
   deps: UploadDeps = defaultUploadDeps,

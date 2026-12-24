@@ -1,6 +1,6 @@
 /**
  * Roj on the server: sharing one, the tray of a person's own day and their friends', who opened it and how they
- * reacted, and the days they can still keep. A Roj is friends-only, and who sees which is decided by access.ts alone.
+ * reacted (faces.ts), and the days they can still keep. A Roj is friends-only, and who sees which is decided by access.ts alone.
  * Nobody is told of a new one, a look or a reaction; their owner finds them on the Roj itself.
  */
 import { randomUUID } from 'node:crypto';
@@ -18,27 +18,25 @@ import {
   type RojItem,
   type RojKept,
   type RojLayers,
-  type RojLayersProblem,
-  type RojReaction,
   type RojSeenBy,
   type RojTray,
 } from '@kurda/shared';
 import type { PublicUrl } from '../cosmetics/access.js';
 import { atKey } from '../feed/wallSql.js';
 import { dailyLimitReached, lockPersonFor } from '../limits/limits.js';
-import { checkPostPictures, claimPostPictures, type PictureClaimFailure } from '../media/postMedia.js';
+import { checkPostPictures, claimPostPictures } from '../media/postMedia.js';
 import type { MediaStorage } from '../media/storage.js';
 import { attachPostContext, type PictureReviewService } from '../moderation/pictures-service.js';
 import { assertUnrestricted } from '../moderation/restrictions.js';
 import { inTransaction } from '../moderation/tx.js';
-import { AppError } from '../plugins/errors.js';
-import { liveSql, namedToSql, openToSql, rojGone, sharesWithSql, shownSql, takenDownSql } from './access.js';
+import { invalidRoj, liveSql, namedToSql, openToSql, reactedJoinSql, rojGone, sharesWithSql, shownSql, takenDownSql } from './access.js';
+import { dropFaces, nowFacesOn } from './faces.js';
 import type { RojGate } from './gate.js';
-import { itemColumnsSql, itemJoinsSql, toItems, toPerson, type ItemRow, type PersonRow, type PictureLinks } from './items.js';
+import { itemColumnsSql, itemJoinsSql, toItems, toPerson, toReacted, type ItemRow, type PersonRow, type PictureLinks, type ReactedRow } from './items.js';
 import { MEMORIES_LOCK, dropEmptyMemories } from './memories.js';
-import { finishPictures, letGoOfPictures, lockPictures, pictureKeys } from './pictures.js';
+import { finishPictures, lockPictures, pictureKeys, pictureRefused } from './pictures.js';
 
-/** How many who opened a Roj its owner is shown, newest first. */
+/** How many who opened a Roj its owner is shown: those who reacted first, newest first. */
 export const ROJ_SEEN_SHOWN = 200;
 /** How many of the kept days one page has. */
 export const ROJ_KEPT_PAGE = 30;
@@ -50,16 +48,6 @@ export interface RojDeps {
   storage: () => MediaStorage | null;
   log?: { warn(obj: unknown, msg: string): void };
 }
-
-/** 422 INVALID_ROJ: what was sent is no Roj; `problem` says what is wrong with it. */
-function invalidRoj(problem: RojLayersProblem | 'pictures' | 'ground'): AppError {
-  return new AppError('INVALID_ROJ', 422, 'this Roj cannot be shared as it is', { problem });
-}
-
-const CLAIM_MESSAGES: Readonly<Record<PictureClaimFailure, string>> = {
-  INVALID_MEDIA: 'upload the picture first',
-  MEDIA_IN_USE: 'this picture has already been shared',
-};
 
 /** A new Roj's pictures and ground, held to its kind, and its layers as they are kept. */
 export function checkNewRoj(input: { kind: NewRoj['kind']; pictureKey?: string; faceKey?: string; ground?: string; layers?: unknown }): {
@@ -134,7 +122,7 @@ export class RojService {
     // a media restriction also covers a picture uploaded before it
     if (keys.length > 0) await assertUnrestricted(this.pool, userId, 'media');
     const usable = await checkPostPictures(this.pool, userId, keys);
-    if (!usable.ok) throw new AppError(usable.code, usable.code === 'MEDIA_IN_USE' ? 409 : 422, CLAIM_MESSAGES[usable.code]);
+    if (!usable.ok) throw pictureRefused(usable.code);
     const id = randomUUID();
     const words = rojWords(layers);
     await this.deps.gate.pace(userId);
@@ -149,7 +137,7 @@ export class RojService {
       );
       if (!counted.rowCount) throw dailyLimitReached('roj_per_day', `at most ${ROJ_PER_DAY_MAX} a day`);
       const claim = await claimPostPictures(client, userId, keys);
-      if (!claim.ok) throw new AppError(claim.code, claim.code === 'MEDIA_IN_USE' ? 409 : 422, CLAIM_MESSAGES[claim.code]);
+      if (!claim.ok) throw pictureRefused(claim.code);
       const held = claim.pictures.filter((p) => p.held).map((p) => p.key);
       await client.query(
         `INSERT INTO roj_items (id, author_id, kind, picture_key, face_key, ground, layers, status, expires_at)
@@ -168,7 +156,8 @@ export class RojService {
   }
 
   /**
-   * The owner's own, gone with who saw it, out of any memory, its pictures deleted (roj/pictures.ts). One moderation
+   * The owner's own, gone with who saw it, out of any memory, its pictures deleted (roj/pictures.ts), and so are the faces
+   * friends took on the spot for it. One moderation
    * took down is not theirs to delete: it stays for the appeal and goes with its days.
    */
   async remove(userId: string, id: string): Promise<void> {
@@ -180,11 +169,12 @@ export class RojService {
       );
       if (!found.rows[0]) throw rojGone();
       const keys = pictureKeys(found.rows[0]);
-      await lockPictures(client, keys);
+      const faces = await nowFacesOn(client, id);
+      await lockPictures(client, [...keys, ...faces.map((f) => f.picture_key)]);
       const gone = await client.query(`DELETE FROM roj_items r WHERE r.id = $1 AND NOT ${takenDownSql('r')}`, [id]);
       if (!gone.rowCount) throw rojGone();
       await dropEmptyMemories(client, userId);
-      return letGoOfPictures(client, keys);
+      return dropFaces(client, faces, keys);
     });
     await finishPictures(this.pool, this.deps.storage(), letGo, this.deps.log);
   }
@@ -201,31 +191,22 @@ export class RojService {
     );
   }
 
-  /** Puts the reader's reaction on a friend's, swaps it, or takes it off; reacting is opening it too. */
-  async react(userId: string, id: string, emoji: RojReaction | null): Promise<RojReaction | null> {
-    const put = await this.pool.query(
-      `INSERT INTO roj_seen (roj_id, viewer_id, reaction)
-       SELECT r.id, $1::uuid, $3 FROM roj_items r
-        WHERE r.id = $2::uuid AND r.author_id <> $1::uuid AND ${openToSql('r', '$1::uuid')}
-       ON CONFLICT (roj_id, viewer_id) DO UPDATE SET reaction = EXCLUDED.reaction`,
-      [userId, id, emoji],
-    );
-    if (!put.rowCount) throw rojGone();
-    return emoji;
-  }
-
-  /** Who opened one, newest first, for its owner alone. */
+  /** Who opened one, for its owner alone: those who reacted first, each newest first. */
   async seenBy(userId: string, id: string, publicUrl: PublicUrl): Promise<RojSeenBy[]> {
     const own = await this.pool.query(`SELECT 1 FROM roj_items r WHERE r.id = $1 AND r.author_id = $2 AND NOT ${takenDownSql('r')}`, [id, userId]);
     if (!own.rowCount) throw rojGone();
-    const people = await this.pool.query<PersonRow & { id: string; seen_at: Date; reaction: RojReaction | null }>(
-      `SELECT u.id, u.username, u.display_name, u.profile_photo_key, u.selected_avatar_key, s.seen_at, s.reaction
-         FROM roj_seen s JOIN users u ON u.id = s.viewer_id
+    const people = await this.pool.query<PersonRow & { id: string; seen_at: Date } & (ReactedRow | { reaction: null })>(
+      `SELECT u.id, u.username, u.display_name, u.profile_photo_key, u.selected_avatar_key, s.seen_at, shown.*
+         FROM roj_seen s JOIN users u ON u.id = s.viewer_id ${reactedJoinSql('s', 'shown')}
         WHERE s.roj_id = $1 AND ${namedToSql('u', '$2::uuid')}
-        ORDER BY s.seen_at DESC, u.id LIMIT $3`,
+        ORDER BY shown.reaction IS NULL, CASE WHEN shown.reaction IS NOT NULL THEN s.reacted_at END DESC NULLS LAST, s.seen_at DESC, u.id LIMIT $3`,
       [id, userId, ROJ_SEEN_SHOWN],
     );
-    return people.rows.map((p) => ({ user: toPerson(p.id, p, publicUrl), seenAt: p.seen_at.toISOString(), reaction: p.reaction }));
+    return people.rows.map((p) => ({
+      user: toPerson(p.id, p, publicUrl),
+      seenAt: p.seen_at.toISOString(),
+      reacted: p.reaction === null ? null : toReacted(p, publicUrl),
+    }));
   }
 
   /** The owner's own of the last ROJ_KEEP_DAYS, over or not, newest first: what they can put in a memory. */

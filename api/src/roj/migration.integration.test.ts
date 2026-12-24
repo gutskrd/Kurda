@@ -1,6 +1,7 @@
 /**
- * Migration 1751001250000 against real Postgres: down takes away every Roj with what pointed at one and leaves other
- * reports and messages alone, and up brings the same tables and checks back. Run through node-pg-migrate.
+ * Migrations 1751001250000 and 1751001260000 against real Postgres: down takes away every Roj, and the faces friends react
+ * with, with what pointed at one, and leaves other reports and messages alone; up brings the same tables and checks back.
+ * Run through node-pg-migrate.
  */
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { randomUUID } from 'node:crypto';
@@ -14,13 +15,16 @@ const DATABASE_URL = process.env.DATABASE_URL;
 const MIGRATIONS = join(dirname(fileURLToPath(import.meta.url)), '..', '..', 'migrations');
 const TABLES = ['roj_items', 'roj_seen', 'roj_memories', 'roj_memory_items', 'roj_day_counts'];
 
-async function migrate(direction: 'up' | 'down'): Promise<void> {
+const ROJ = '1751001250000_roj';
+const FACES = '1751001260000_roj-faces';
+
+async function migrate(direction: 'up' | 'down', file: string): Promise<void> {
   await runner({
     databaseUrl: DATABASE_URL!,
     dir: MIGRATIONS,
     migrationsTable: 'pgmigrations',
     direction,
-    file: '1751001250000_roj',
+    file,
     // later migrations stay applied while this one goes down and up
     checkOrder: false,
     log: () => undefined,
@@ -31,6 +35,18 @@ describe.skipIf(!DATABASE_URL)('the Roj migration (integration)', () => {
   let pool: pg.Pool;
   const people: string[] = [];
   const tables = async () => (await pool.query<{ t: string }>(`SELECT t FROM unnest($1::text[]) t WHERE to_regclass(t) IS NOT NULL`, [TABLES])).rows.map((r) => r.t);
+
+  const hasFaces = async () => (await pool.query<{ t: string | null }>(`SELECT to_regclass('roj_faces')::text AS t`)).rows[0]!.t !== null;
+  const report = (type: string, id: string) =>
+    pool.query(
+      `INSERT INTO reports (reporter_id, reporter_hash, target_type, target_id, category, priority) VALUES ($1, 'rjm', $2, $3, 'spam', 3)`,
+      [people[1], type, id],
+    );
+  const share = () =>
+    pool.query<{ id: string }>(
+      `INSERT INTO roj_items (author_id, kind, ground, expires_at) VALUES ($1, 'words', 'tea', now() + interval '1 day') RETURNING id`,
+      [people[0]],
+    );
 
   beforeAll(async () => {
     pool = new pg.Pool({ connectionString: DATABASE_URL });
@@ -46,7 +62,8 @@ describe.skipIf(!DATABASE_URL)('the Roj migration (integration)', () => {
 
   afterAll(async () => {
     // whatever happened above, the schema is left migrated
-    if ((await tables()).length === 0) await migrate('up');
+    if ((await tables()).length === 0) await migrate('up', ROJ);
+    if (!(await hasFaces())) await migrate('up', FACES);
     await pool.query(`DELETE FROM reports WHERE reporter_id = ANY($1::uuid[])`, [people]);
     await pool.query(`DELETE FROM users WHERE id = ANY($1::uuid[])`, [people]);
     await pool.end();
@@ -54,27 +71,59 @@ describe.skipIf(!DATABASE_URL)('the Roj migration (integration)', () => {
 
   it('goes down with Roj in it and up again', async () => {
     const [author, friend] = people as [string, string];
-    const share = () =>
-      pool.query<{ id: string }>(`INSERT INTO roj_items (author_id, kind, ground, expires_at) VALUES ($1, 'words', 'tea', now() + interval '1 day') RETURNING id`, [author]);
     const roj = (await share()).rows[0]!.id;
     await pool.query(`INSERT INTO roj_seen (roj_id, viewer_id) VALUES ($1, $2)`, [roj, friend]);
     const { lo, hi } = canonicalPair(author, friend);
     await pool.query(`INSERT INTO dm_messages (user_lo, user_hi, sender_id, body, roj_id) VALUES ($1, $2, $3, 'Silav', $4)`, [lo, hi, friend, roj]);
-    const report = (type: string, id: string) =>
-      pool.query(`INSERT INTO reports (reporter_id, reporter_hash, target_type, target_id, category, priority) VALUES ($1, 'rjm', $2, $3, 'spam', 3)`, [friend, type, id]);
     await report('roj', roj);
     await report('user', author);
 
-    await migrate('down');
+    // the newer one builds on this one, so it goes down first and comes back last
+    await migrate('down', FACES);
+    await migrate('down', ROJ);
     expect(await tables()).toEqual([]);
     expect((await pool.query(`SELECT target_type FROM reports WHERE reporter_id = $1`, [friend])).rows).toEqual([{ target_type: 'user' }]);
     expect((await pool.query(`SELECT body FROM dm_messages WHERE sender_id = $1`, [friend])).rows).toEqual([{ body: 'Silav' }]);
     await expect(report('roj', roj)).rejects.toMatchObject({ code: '23514' });
 
-    await migrate('up');
+    await migrate('up', ROJ);
+    await migrate('up', FACES);
     expect(await tables()).toEqual(TABLES);
     expect((await share()).rows).toHaveLength(1);
     await report('roj', randomUUID());
+  });
+
+  it('takes the faces down and up alone: the emoji on offer stay, the rest are cleared', async () => {
+    const [author, friend] = people as [string, string];
+    const [kept, now] = [(await share()).rows[0]!.id, (await share()).rows[0]!.id];
+    for (const [roj, reaction] of [[kept, '😍'], [now, 'now']] as const) {
+      const face = await pool.query<{ id: string }>(
+        `INSERT INTO roj_faces (user_id, reaction, picture_key) VALUES ($1, $2, $3) RETURNING id`,
+        [friend, reaction, randomUUID()],
+      );
+      const { id } = face.rows[0]!;
+      await pool.query(`INSERT INTO roj_seen (roj_id, viewer_id, reaction, face_id, reacted_at) VALUES ($1, $2, $3, $4, now())`, [roj, friend, reaction, id]);
+      await report('roj_face', id);
+    }
+    await expect(pool.query(`UPDATE roj_seen SET reaction = NULL WHERE roj_id = $1`, [kept])).rejects.toMatchObject({ code: '23514' });
+    const reactions = async () => {
+      const r = await pool.query<{ reaction: string | null }>(`SELECT reaction FROM roj_seen WHERE roj_id = ANY($1::uuid[]) ORDER BY reaction NULLS LAST`, [[kept, now]]);
+      return r.rows.map((x) => x.reaction);
+    };
+
+    await migrate('down', FACES);
+    expect(await hasFaces()).toBe(false);
+    expect(await reactions()).toEqual(['😍', null]);
+    await expect(report('roj_face', randomUUID())).rejects.toMatchObject({ code: '23514' });
+    await report('roj', kept);
+    // one that is no longer on offer
+    await pool.query(`UPDATE roj_seen SET reaction = '🙏' WHERE roj_id = $1`, [now]);
+
+    await migrate('up', FACES);
+    expect(await reactions()).toEqual(['😍', null]);
+    const at = await pool.query<{ same: boolean | null }>(`SELECT reacted_at = seen_at AS same FROM roj_seen WHERE roj_id = $1`, [kept]);
+    expect(at.rows).toEqual([{ same: true }]);
+    await pool.query(`DELETE FROM roj_items WHERE author_id = $1`, [author]);
   });
 
   it('refuses a row that is no Roj, and an upload on two of them', async () => {

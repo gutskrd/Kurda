@@ -1,11 +1,11 @@
 /**
- * Roj over HTTP: a person's own day and their friends', sharing one, who opened it, and the memories kept on a profile
- * (service.ts, memories.ts). Sharing carries the guards of posting, reading those of reading posts. Closed to guests, and
+ * Roj over HTTP: a person's own day and their friends', sharing one, who opened it and reacted, and the memories kept on a
+ * profile (service.ts, faces.ts, memories.ts). Sharing carries the guards of posting, reading those of reading posts. Closed to guests, and
  * to children by their gate (family/child-gate.ts).
  */
 import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
-import { MESSAGE_REACTIONS, ROJ_KINDS, ROJ_MEMORY_ITEMS_MAX } from '@kurda/shared';
+import { ROJ_KINDS, ROJ_MARKS, ROJ_MEMORY_ITEMS_MAX } from '@kurda/shared';
 import { lowerUuid } from '../http/ids.js';
 import { takeDailyOrRefuse } from '../limits/limits.js';
 import type { AiModerationService } from '../moderation/ai-service.js';
@@ -17,6 +17,7 @@ import { requireAccount } from '../plugins/auth.js';
 import { zodRoutes } from '../plugins/zod-provider.js';
 import type { TrustService } from '../trust/service.js';
 import { requireBirthMonth } from '../users/age.js';
+import { RojFaces } from './faces.js';
 import { RojGate } from './gate.js';
 import { RojMemories } from './memories.js';
 import { RojService } from './service.js';
@@ -31,6 +32,7 @@ const newRoj = z.object({
   ground: z.string().max(20).optional(),
   layers: z.unknown().optional(),
 });
+const newReaction = z.object({ emoji: z.enum(ROJ_MARKS).nullable(), pictureKey: mediaKeyBody.optional(), plain: z.boolean().optional() });
 const memoryTitleBody = z.string().max(200);
 const memoryDays = z.array(lowerUuid()).max(ROJ_MEMORY_ITEMS_MAX);
 
@@ -44,6 +46,7 @@ export function registerRojRoutes(
   const publicUrl = (key: string): string | null => storage()?.publicUrl(key) ?? null;
   const gate = new RojGate({ db: app.db, moderation: deps.moderation, trust: deps.trust, aiMod: deps.aiMod, log: app.log });
   const roj = new RojService(app.db, { gate, pictures: deps.pictures, storage, log: app.log });
+  const faces = new RojFaces(app.db, { pictures: deps.pictures, storage, log: app.log });
   const memories = new RojMemories(app.db, { gate, pictures: deps.pictures });
 
   const reads = [requireAccount, requireSwitchOn('posts')];
@@ -71,21 +74,38 @@ export function registerRojRoutes(
     },
   );
 
-  /** A reaction counts toward a day's ceiling as a like does, kept apart from likes. */
+  /** A reaction counts toward a day's ceiling as a like does, kept apart from likes. A new face with it is asked about as a shared picture is (faces.ts). */
   app.put(
     '/roj/:id/reaction',
     {
-      schema: { params: idParams, body: z.object({ emoji: z.enum(MESSAGE_REACTIONS).nullable() }) },
+      schema: { params: idParams, body: newReaction },
       config: perMinute(60),
       preHandler: [requireAccount, requireBirthMonth, requireParental('posts')],
     },
     async (req) => {
-      const { emoji } = req.body;
-      if (emoji) {
+      await faces.check(req.user!.id, req.params.id, req.body);
+      if (req.body.emoji) {
         const redis = app.hasDecorator('redis') ? app.redis : undefined;
         await takeDailyOrRefuse(redis, 'likes_per_day', req.user!.id, 'too many reactions today; try again tomorrow', { prefix: 'roj-reactions', log: app.log });
       }
-      return { reaction: await roj.react(req.user!.id, req.params.id, emoji) };
+      return faces.react(req.user!.id, req.params.id, req.body, publicUrl);
+    },
+  );
+
+  app.get('/roj/faces', { config: perMinute(60), preHandler: reads }, async (req) => ({ faces: await faces.list(req.user!.id, publicUrl) }));
+
+  /** This and the next are allowed under any restriction, since they only take something back. */
+  app.delete('/roj/faces/:id', { schema: { params: idParams }, config: perMinute(30), preHandler: requireAccount }, async (req, reply) => {
+    await faces.remove(req.user!.id, req.params.id);
+    return reply.code(204).send();
+  });
+
+  app.delete(
+    '/roj/:id/reactions/:userId',
+    { schema: { params: z.object({ id: lowerUuid(), userId: lowerUuid() }) }, config: perMinute(60), preHandler: requireAccount },
+    async (req, reply) => {
+      await faces.takeOff(req.user!.id, req.params.id, req.params.userId);
+      return reply.code(204).send();
     },
   );
 

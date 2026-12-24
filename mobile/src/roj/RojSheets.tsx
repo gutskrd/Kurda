@@ -13,12 +13,15 @@ import { ClayButton } from '../theme/glass';
 import { Icon, type IconName } from '../theme/Icon';
 import { Loading } from '../theme/Loading';
 import { heldRow } from '../theme/MotionParts';
+import { pressedDim } from '../theme/motion';
 import { Pressable } from '../theme/Pressable';
 import { Text, TextInput } from '../theme/Text';
 import { useTheme } from '../theme/ThemeProvider';
 import { layout, radii, spacing, typography } from '../theme/tokens';
 import { changeMemory, newMemory, readMemories } from './memories';
-import { MemoryArch } from './MemoryArch';
+import { FaceRound } from './FaceRound';
+import { reactionLabel } from './RojFaces';
+import { ArchButton, MemoryArch } from './MemoryArch';
 
 /** The sheets over a day: what can be done with it, who saw it, and keeping it as a memory. */
 
@@ -30,31 +33,58 @@ export interface RojAction {
   destructive?: boolean;
 }
 
-/** What can be done with this one: each a picture and a few words, large enough for a thumb. */
-export function RojActions({ visible, title, actions, onClose }: { visible: boolean; title: string; actions: readonly RojAction[]; onClose: () => void }): React.JSX.Element {
+export function RojActionRow({ action }: { action: RojAction }): React.JSX.Element {
   const { colors } = useTheme();
   const dir = useDirection();
+  const ink = action.destructive ? colors.danger : colors.textPrimary;
+  return (
+    <Pressable
+      onPress={action.onPress}
+      accessibilityRole="button"
+      accessibilityLabel={action.label}
+      testID={`roj-action-${action.key}`}
+      style={({ pressed }) => [styles.action, { flexDirection: dir.row }, pressed && heldRow(colors.controlTrack)]}
+    >
+      <Icon name={action.icon} size={24} color={ink} />
+      <Text style={[styles.actionText, dir.text, { color: ink }]}>{action.label}</Text>
+    </Pressable>
+  );
+}
+
+/** What can be done with this one: each a picture and a few words, large enough for a thumb. */
+export function RojActions({
+  visible,
+  title,
+  actions,
+  onClose,
+}: {
+  visible: boolean;
+  title: string;
+  actions: readonly RojAction[];
+  onClose: () => void;
+}): React.JSX.Element {
   return (
     <BottomSheet visible={visible} onClose={onClose} title={title} testID="roj-actions">
       {actions.map((a) => (
-        <Pressable
-          key={a.key}
-          onPress={a.onPress}
-          accessibilityRole="button"
-          accessibilityLabel={a.label}
-          testID={`roj-action-${a.key}`}
-          style={({ pressed }) => [styles.action, { flexDirection: dir.row }, pressed && heldRow(colors.controlTrack)]}
-        >
-          <Icon name={a.icon} size={24} color={a.destructive ? colors.danger : colors.textPrimary} />
-          <Text style={[styles.actionText, dir.text, { color: a.destructive ? colors.danger : colors.textPrimary }]}>{a.label}</Text>
-        </Pressable>
+        <RojActionRow key={a.key} action={a} />
       ))}
     </BottomSheet>
   );
 }
 
-/** Who opened it, the latest first, with what they answered. Only its owner sees this. */
-export function RojSeenSheet({ id, onClose, onOpenUser }: { id: string | null; onClose: () => void; onOpenUser: (userId: string) => void }): React.JSX.Element {
+/** Who opened it, with the face or the emoji they answered: whoever answered first of all. Only its owner sees this. */
+export function RojSeenSheet({
+  id,
+  onClose,
+  onOpenUser,
+  onOpenFace,
+}: {
+  id: string | null;
+  onClose: () => void;
+  onOpenUser: (userId: string) => void;
+  /** A face was tapped: everyone who answered, and which of them. */
+  onOpenFace: (people: readonly RojSeenBy[], at: number) => void;
+}): React.JSX.Element {
   const { client } = useAuth();
   const { t } = useI18n();
   const { colors } = useTheme();
@@ -71,6 +101,7 @@ export function RojSeenSheet({ id, onClose, onOpenUser }: { id: string | null; o
   }, [client, id, t]);
   useEffect(() => void read(), [read]);
   const people = state && state.id === id ? state.people : null;
+  const answered = people?.filter((p) => p.reacted !== null) ?? [];
 
   return (
     <BottomSheet visible={id !== null} onClose={onClose} title={t('roj.seenBy')} icon="eye" contentStyle={styles.flush} testID="roj-seen">
@@ -92,25 +123,37 @@ export function RojSeenSheet({ id, onClose, onOpenUser }: { id: string | null; o
         ) : (
           people.map((p) => {
             const name = p.user.displayName || p.user.username;
+            const { reacted } = p;
             return (
-              <Pressable
-                key={p.user.id}
-                onPress={() => onOpenUser(p.user.id)}
-                accessibilityRole="button"
-                accessibilityLabel={[name, p.reaction, lastSeen(p.seenAt, t)].filter(Boolean).join(', ')}
-                style={({ pressed }) => [styles.person, { flexDirection: dir.row }, pressed && heldRow(colors.controlTrack)]}
-              >
-                <Avatar name="" size={44} photoUrl={p.user.avatarUrl} />
-                <View style={styles.who}>
-                  <Text style={[styles.name, dir.text, { color: colors.textPrimary }]} numberOfLines={1}>
-                    {name}
-                  </Text>
-                  <Text style={[styles.when, dir.text, { color: colors.textSecondary }]} numberOfLines={1}>
-                    {lastSeen(p.seenAt, t)}
-                  </Text>
-                </View>
-                {p.reaction ? <Text style={styles.reaction}>{p.reaction}</Text> : null}
-              </Pressable>
+              <View key={p.user.id} style={[styles.line, { flexDirection: dir.row }]}>
+                <Pressable
+                  onPress={() => onOpenUser(p.user.id)}
+                  accessibilityRole="button"
+                  accessibilityLabel={`${name}, ${lastSeen(p.seenAt, t)}`}
+                  style={({ pressed }) => [styles.person, { flexDirection: dir.row }, pressed && heldRow(colors.controlTrack)]}
+                >
+                  <Avatar name="" size={44} photoUrl={p.user.avatarUrl} />
+                  <View style={styles.who}>
+                    <Text style={[styles.name, dir.text, { color: colors.textPrimary }]} numberOfLines={1}>
+                      {name}
+                    </Text>
+                    <Text style={[styles.when, dir.text, { color: colors.textSecondary }]} numberOfLines={1}>
+                      {lastSeen(p.seenAt, t)}
+                    </Text>
+                  </View>
+                </Pressable>
+                {reacted ? (
+                  <Pressable
+                    onPress={() => onOpenFace(answered, answered.indexOf(p))}
+                    accessibilityRole="button"
+                    accessibilityLabel={reactionLabel(p, t)}
+                    testID={`roj-reacted-${p.user.id}`}
+                    style={({ pressed }) => [styles.reacted, pressed && { opacity: pressedDim }]}
+                  >
+                    <FaceRound mark={reacted.reaction} face={reacted.face} size={FACE} ground="none" />
+                  </Pressable>
+                ) : null}
+              </View>
             );
           })
         )}
@@ -207,9 +250,9 @@ export function RojKeepSheet({ item, day, onClose, onKept }: { item: string | nu
           </>
         ) : (
           <View style={[styles.arches, { flexDirection: dir.row }]}>
-            {memories.length < ROJ_MEMORIES_MAX ? <Arch label={t('memories.new')} cover="new" onPress={() => setNaming(true)} testID="memory-new" /> : null}
+            {memories.length < ROJ_MEMORIES_MAX ? <ArchButton label={t('memories.new')} cover="new" width={ARCH} onPress={() => setNaming(true)} testID="memory-new" /> : null}
             {memories.map((m) => (
-              <Arch key={m.id} label={m.title} cover={m.cover} onPress={() => void keepIn(m)} testID={`memory-${m.id}`} />
+              <ArchButton key={m.id} label={m.title} cover={m.cover} width={ARCH} onPress={() => void keepIn(m)} testID={`memory-${m.id}`} />
             ))}
           </View>
         )}
@@ -218,35 +261,54 @@ export function RojKeepSheet({ item, day, onClose, onKept }: { item: string | nu
   );
 }
 
-/** A memory's name, written again. */
-export function MemoryNameSheet({ visible, memory, onClose, onNamed }: { visible: boolean; memory: RojMemory; onClose: () => void; onNamed: (title: string) => void }): React.JSX.Element {
-  const { client } = useAuth();
+/** A memory's name, filled in already so that it can simply be kept. `save` answers with what went wrong, or null. */
+export function MemoryNameSheet({
+  visible,
+  heading,
+  start,
+  cover,
+  action,
+  onClose,
+  save,
+}: {
+  visible: boolean;
+  heading: string;
+  start: string;
+  /** The picture its window will show, for a memory being made. */
+  cover?: RojMemory['cover'];
+  action: string;
+  onClose: () => void;
+  save: (title: string) => Promise<string | null>;
+}): React.JSX.Element {
   const { t } = useI18n();
   const { colors } = useTheme();
   const dir = useDirection();
-  const [title, setTitle] = useState(memory.title);
+  const [title, setTitle] = useState(start);
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState<string | null>(null);
   const [wasUp, setWasUp] = useState(visible);
   if (wasUp !== visible) {
     setWasUp(visible);
-    setTitle(memory.title);
+    if (visible) setTitle(start);
     setFailed(null);
   }
   const name = title.trim();
 
-  const save = async (): Promise<void> => {
+  const keep = async (): Promise<void> => {
     if (busy || name === '') return;
-    if (name === memory.title) return onClose();
     setBusy(true);
-    const res = await changeMemory(client, memory.id, { title: name });
+    const wrong = await save(name);
     setBusy(false);
-    if (res.ok) onNamed(res.data.title);
-    else setFailed(describeError(res.error, t));
+    setFailed(wrong);
   };
 
   return (
-    <BottomSheet visible={visible} onClose={onClose} title={t('memories.rename')} dismissible={!busy} testID="memory-rename">
+    <BottomSheet visible={visible} onClose={onClose} title={heading} dismissible={!busy} testID="memory-naming">
+      {cover ? (
+        <View style={styles.cover}>
+          <MemoryArch cover={cover} width={COVER} />
+        </View>
+      ) : null}
       <TextInput
         value={title}
         onChangeText={setTitle}
@@ -255,7 +317,7 @@ export function MemoryNameSheet({ visible, memory, onClose, onNamed }: { visible
         placeholder={t('memories.name')}
         placeholderTextColor={colors.textSecondary}
         returnKeyType="done"
-        onSubmitEditing={() => void save()}
+        onSubmitEditing={() => void keep()}
         testID="memory-title"
         style={[styles.title, dir.free, { color: colors.textPrimary, backgroundColor: colors.controlTrack }]}
       />
@@ -264,24 +326,15 @@ export function MemoryNameSheet({ visible, memory, onClose, onNamed }: { visible
           {failed}
         </Text>
       ) : null}
-      <ClayButton label={t('composer.save')} icon="check" tone="primary" busy={busy} disabled={name === ''} onPress={() => void save()} testID="memory-save" />
+      <ClayButton label={action} icon="check" tone="primary" busy={busy} disabled={name === ''} onPress={() => void keep()} testID="memory-save" />
     </BottomSheet>
   );
 }
 
 const ARCH = 88;
-
-function Arch({ label, cover, onPress, testID }: { label: string; cover: RojMemory['cover'] | 'new'; onPress: () => void; testID: string }): React.JSX.Element {
-  const { colors } = useTheme();
-  return (
-    <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={label} testID={testID} style={({ pressed }) => [styles.arch, pressed && styles.held]}>
-      <MemoryArch cover={cover} width={ARCH} />
-      <Text style={[styles.archName, { color: colors.textPrimary }]} numberOfLines={1}>
-        {label}
-      </Text>
-    </Pressable>
-  );
-}
+/** A friend's face, large enough to see who and what. */
+const FACE = 60;
+const COVER = 104;
 
 const styles = StyleSheet.create({
   flush: { paddingHorizontal: 0 },
@@ -290,15 +343,14 @@ const styles = StyleSheet.create({
   list: { paddingHorizontal: layout.gutter, paddingBottom: spacing.md },
   middle: { alignItems: 'center', gap: spacing.ms, paddingVertical: spacing.xl },
   soft: { fontSize: typography.sizes.text, textAlign: 'center' },
-  person: { minHeight: 60, alignItems: 'center', gap: spacing.ms, borderRadius: radii.md, paddingVertical: spacing.xs },
+  person: { flex: 1, minHeight: 60, alignItems: 'center', gap: spacing.ms, borderRadius: radii.md, paddingVertical: spacing.xs },
   who: { flex: 1 },
   name: { fontSize: typography.sizes.text, fontWeight: typography.weights.medium },
   when: { fontSize: typography.sizes.text },
-  reaction: { fontSize: typography.sizes.title },
+  line: { alignItems: 'center', gap: spacing.sm },
+  reacted: { width: FACE, height: 68, alignItems: 'center', justifyContent: 'center' },
   keep: { paddingHorizontal: layout.gutter, paddingBottom: spacing.md, gap: spacing.md },
   title: { minHeight: Math.max(MIN_TOUCH_TARGET, 52), borderRadius: radii.lg, paddingHorizontal: spacing.md, fontSize: typography.sizes.text },
   arches: { flexWrap: 'wrap', gap: spacing.md },
-  arch: { width: ARCH + 8, alignItems: 'center', gap: spacing.xs },
-  archName: { fontSize: typography.sizes.text, maxWidth: ARCH + 8, textAlign: 'center' },
-  held: { opacity: 0.7 },
+  cover: { alignItems: 'center', paddingBottom: spacing.sm },
 });

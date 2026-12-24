@@ -5,6 +5,8 @@ export interface MediaLimits {
   maxUploadBytes: number;
   maxStoredBytes: number;
   maxDimension: number;
+  /** keep the middle square alone */
+  square?: boolean;
   storageLimitBytes: number;
   classALimit: number;
   classBLimit: number;
@@ -42,12 +44,24 @@ export function imagePostLimits(config: AppConfig): MediaLimits {
   };
 }
 
-/** Limits for a Roj's pictures: a post's, with room for one that fills a phone's screen. The rate limit stays shared with posts. */
+/** Limits for a Roj's pictures: a post's, with room for one that fills a phone's screen, and their own hourly count. */
 export function rojPictureLimits(config: AppConfig): MediaLimits {
   return {
     ...imagePostLimits(config),
     maxStoredBytes: Math.round(config.MEDIA_ROJ_MAX_STORED_KB * 1024),
     maxDimension: config.MEDIA_ROJ_MAX_DIMENSION,
+    uploadRateMax: config.MEDIA_ROJ_UPLOAD_RATE_MAX,
+  };
+}
+
+/** Limits for a face to react to a Roj with: a small square, since a circle shows it and what stood round that is nobody's business. */
+export function facePictureLimits(config: AppConfig): MediaLimits {
+  return {
+    ...imagePostLimits(config),
+    maxStoredBytes: Math.round(config.MEDIA_FACE_MAX_STORED_KB * 1024),
+    maxDimension: config.MEDIA_FACE_MAX_DIMENSION,
+    uploadRateMax: config.MEDIA_FACE_UPLOAD_RATE_MAX,
+    square: true,
   };
 }
 

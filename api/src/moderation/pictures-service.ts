@@ -22,6 +22,7 @@ import {
   type ReportTargetType,
   type RojLayers,
 } from '@kurda/shared';
+import { POST_PICTURE_KIND } from '../media/postMedia.js';
 import { mediaKey, type MediaStorage } from '../media/storage.js';
 import type { MediaUsageService } from '../media/mediaUsage.js';
 import { AppError } from '../plugins/errors.js';
@@ -289,6 +290,9 @@ export class PictureReviewService {
    * What the automatic check found in these bytes before (as stored, or as sent), under any key and kind, so the same
    * picture is never sent to the checker twice. A verdict a person gave is not here: clear and removed bytes are found
    * before this (`clearedBefore`, `refusedBefore`).
+   *
+   * A post upload stored as a square may be a face cut from the middle of a wider file (media/imageProcess.ts `square`).
+   * Nobody looked at the edges, so what was found in one never answers for the file it was sent as.
    */
   private async knownFindings(contentHash: string, key: string, sourceHash?: string | null): Promise<{ levels: PictureLevels; model: string } | null> {
     const r = await this.pool.query<{ levels: unknown; model_version: string }>(
@@ -296,9 +300,10 @@ export class PictureReviewService {
         WHERE s.checked_by = 'auto' AND s.levels IS NOT NULL
           AND (s.media_key = $2
                OR s.media_key IN (SELECT m.key FROM media_uploads m
-                                   WHERE m.content_sha256 = $1 OR (m.source_sha256 IS NOT NULL AND m.source_sha256 = $3)))
+                                   WHERE m.content_sha256 = $1
+                                      OR (m.source_sha256 = $3 AND NOT (m.kind = $4 AND m.width IS NOT DISTINCT FROM m.height))))
         ORDER BY s.created_at DESC LIMIT 1`,
-      [contentHash, key, sourceHash ?? null],
+      [contentHash, key, sourceHash ?? null, POST_PICTURE_KIND],
     );
     const levels = parseLevels(r.rows[0]?.levels);
     if (!levels) return null;
@@ -966,6 +971,15 @@ export class PictureReviewService {
         return p
           ? { keys: pictureKeys(p), ownerId: p.author_id, postTable: 'roj_items', postId: targetId, context: { text: rojWords(p.layers) || null } }
           : { keys: [], ownerId: null };
+      }
+      case 'roj_face': {
+        // the reactions it stands behind show the emoji alone while its picture is held, so no row of its own waits
+        const r = await this.pool.query<{ k: string; user_id: string }>(
+          `SELECT picture_key AS k, user_id FROM roj_faces WHERE id = $1::uuid AND status = 'published'`,
+          [targetId],
+        );
+        const f = r.rows[0];
+        return f ? { keys: [f.k], ownerId: f.user_id } : { keys: [], ownerId: null };
       }
       case 'user': {
         const r = await this.pool.query<{ k: string | null }>(`SELECT profile_photo_key AS k FROM users WHERE id = $1::uuid`, [targetId]);

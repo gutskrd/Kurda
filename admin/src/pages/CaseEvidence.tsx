@@ -77,7 +77,7 @@ function automatedFacts(evidence: Record<string, unknown>): Array<{ label: strin
 }
 
 /** Letters, private messages and what friends share, which only someone it reached or an automatic check brings to a case. */
-const PRIVATE_TARGETS: ReadonlySet<string> = new Set(['letter', 'dm_message', 'group_message', 'roj']);
+const PRIVATE_TARGETS: ReadonlySet<string> = new Set(['letter', 'dm_message', 'group_message', 'roj', 'roj_face']);
 
 /**
  * One captured thing: who, when, what it said, its pictures, and what was around it. An automatic flag on a letter or
@@ -157,7 +157,7 @@ export function Snapshot({
       {s.context && s.context.length > 0 && <ChatContext messages={s.context} letters={s.targetType === 'letter'} />}
       {flagged && PRIVATE_TARGETS.has(s.targetType) && (!s.context || s.context.length === 0) && (
         <p className="note">
-          {s.targetType === 'roj'
+          {s.targetType === 'roj' || s.targetType === 'roj_face'
             ? 'An automatic check flagged this one alone. It was shared with friends only, and nobody reported it.'
             : `An automatic check flagged this one alone. Nobody in the conversation reported it, so the ${s.targetType === 'letter' ? 'letters' : 'messages'} around it are not shown.`}
         </p>
