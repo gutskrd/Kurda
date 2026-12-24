@@ -18,7 +18,7 @@ const FACE = 36;
 
 /**
  * Friends' milestones from the last days, each with the four words to cheer it with. A cheer can be changed for another
- * but never taken back to nothing, so the words are a choice of one, like radio buttons.
+ * but never taken back to nothing, so the words are a choice of one, like radio buttons. Nothing while there are none.
  */
 export function CheerList({
   milestones,
@@ -28,16 +28,16 @@ export function CheerList({
   milestones: readonly FriendMilestone[];
   busy: string | null;
   onCheer: (milestone: FriendMilestone, cheer: Cheer) => void;
-}): React.JSX.Element {
+}): React.JSX.Element | null {
   const { colors } = useTheme();
   const { t, locale } = useI18n();
   const dir = useDirection();
+  if (milestones.length === 0) return null;
   return (
     <View style={styles.section}>
       <Text style={[styles.heading, dir.text, { color: colors.textPrimary }]} accessibilityRole="header">
         {t('together.cheer.title')}
       </Text>
-      <Text style={[styles.line, dir.text, { color: colors.textSecondary }]}>{milestones.length > 0 ? t('together.cheer.sub') : t('together.cheer.empty')}</Text>
       {milestones.map((m) => {
         const sending = busy === `cheer:${m.id}`;
         return (

@@ -98,7 +98,7 @@ export const ku: PushLanguage = {
     gardenWatered: { title: 'Alîkarî li baxçeyê te', body: '{name} hat û baxçeyê te av da.' },
     gardenWord: { title: 'Serdanek li baxçeyê te', body: '{name} hat baxçeyê te û gotineke xweş ji te re hişt.' },
     togetherAsked: { title: 'Bi hev re hîn bibin', body: '{name} ji te xwest ku hûn vê hefteyê bi hev re hîn bibin.' },
-    togetherReached: { title: 'Armanc bi hev re hat cih', body: 'Xeleka we armanca vê hefteyê bi cih anî. Gewherên te li benda te ne.' },
+    togetherBuilt: { title: 'We bi hev re ava kir', body: 'Tiştê ku xeleka we ava dikir qediya. Ew li benda baxçeyê te ye.' },
     togetherCheered: { title: 'Pîrozbahiyek ji bo te', body: '{name} pêşketina te pîroz kir.' },
     plusTrialEnds: {
       title: 'Hefteya te ya bêpere di {date} de diqede',

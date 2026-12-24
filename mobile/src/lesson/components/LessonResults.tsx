@@ -21,7 +21,6 @@ import {
   type AfterResults,
   type GardenLesson,
   type Hearts,
-  type KeepsakeKey,
   type ResultsAction,
   type WordPictureId,
 } from '@kurda/shared';
@@ -52,7 +51,7 @@ import { QuestsScreen } from '../../quests/QuestsScreen';
 import { useAuth } from '../../auth/AuthContext';
 import type { Locale, TranslationKey } from '../../i18n/translations';
 import type { Exercise, SessionResults } from '../types';
-import { newOnDay } from '../../garden/names';
+import { kindNamed, newOnDay } from '../../garden/names';
 import { GARDEN_PICTURE_FILES } from '../../garden/pictureFiles';
 import { ShareCardWin } from '../../share/ShareCard';
 import { ShareWin } from '../../share/ShareWin';
@@ -107,16 +106,6 @@ const KEPT_HEART = 28;
 
 /** A keepsake's picture in the row that says it came to the garden. */
 const KEEPSAKE = 28;
-
-/** Each keepsake's Kurdish name, which the row that says it arrived gives. */
-const KEEPSAKE_NAME: Record<KeepsakeKey, TranslationKey> = {
-  flag: 'garden.kind.flag.name',
-  sunStone: 'garden.kind.sunStone.name',
-  awardCup: 'garden.kind.awardCup.name',
-  kilim: 'garden.kind.kilim.name',
-  appleCup: 'garden.kind.appleCup.name',
-  fireBowl: 'garden.kind.fireBowl.name',
-};
 
 const ACTION_WORDS: Record<ResultsAction, TranslationKey> = {
   next: 'lesson.results.next',
@@ -770,7 +759,7 @@ function Rows({
             accessibilityElementsHidden
             importantForAccessibility="no-hide-descendants"
           />
-          <Text style={[styles.rowText, dir.text, { color: colors.textPrimary }]}>{t('garden.keepsake.arrived', { name: t(KEEPSAKE_NAME[key]) })}</Text>
+          <Text style={[styles.rowText, dir.text, { color: colors.textPrimary }]}>{t('garden.keepsake.arrived', { name: kindNamed(t, key).name })}</Text>
         </Animated.View>
       ))}
       {news.map((line, i) => (

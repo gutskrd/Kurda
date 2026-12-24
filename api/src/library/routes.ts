@@ -35,6 +35,7 @@ import { PostGate, sendRefusal } from '../trust/post-gate.js';
 import { pageQuery, queryUuid, queryWord } from '../http/query.js';
 import { staffActsOn } from '../admin/admin-gate.js';
 import { OPEN_ANSWERS, answersFor, castVote, quoteProblem, type PostAnswers } from './answers.js';
+import { isOthersFirst } from './first-posts.js';
 
 const ADMIN_ROLES = ['admin', 'superadmin', 'content_editor'];
 /** A staff role: what a new post records as its author's role. */
@@ -244,10 +245,12 @@ export function registerLibraryRoutes(
   app.get('/library/posts/:id', { schema: { params: idParam } }, async (req, reply) => {
     const post = await library.get(req.params.id, req.user?.id ?? null);
     if (!post) return reply.code(404).send({ code: 'NOT_FOUND', message: 'no such post' });
-    const [withAuthor] = await library.withAuthors([post], (k) =>
-      app.storage ? app.storage.publicUrl(k) : null,
-    );
-    return withAudioUrl(withAuthor!, req.user?.id ?? null);
+    const viewerId = req.user?.id ?? null;
+    const [[withAuthor], first] = await Promise.all([
+      library.withAuthors([post], (k) => (app.storage ? app.storage.publicUrl(k) : null), req.user?.id ?? null),
+      isOthersFirst(app.db, post.id, viewerId),
+    ]);
+    return { ...(await withAudioUrl(withAuthor!, viewerId)), ...(first ? { firstPost: true } : {}) };
   });
 
   /**

@@ -91,7 +91,7 @@ export const tr: PushLanguage = {
     gardenWatered: { title: 'Bahçende yardım', body: '{name} uğradı ve bahçeni suladı.' },
     gardenWord: { title: 'Bahçene bir ziyaret', body: '{name} bahçene uğradı ve sana güzel bir söz bıraktı.' },
     togetherAsked: { title: 'Birlikte öğrenin', body: '{name} bu hafta birlikte öğrenmeyi önerdi.' },
-    togetherReached: { title: 'Hedefe birlikte ulaştınız', body: 'Çemberiniz bu haftanın hedefine ulaştı. Mücevherlerin seni bekliyor.' },
+    togetherBuilt: { title: 'Birlikte yaptınız', body: 'Çemberinizin yaptığı şey tamamlandı. Bahçende yerini bekliyor.' },
     togetherCheered: { title: 'Sana bir tebrik', body: '{name} ilerlemeni kutladı.' },
     plusTrialEnds: {
       title: 'Ücretsiz haftan {date} tarihinde bitiyor',

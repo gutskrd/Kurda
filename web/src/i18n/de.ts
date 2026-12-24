@@ -4145,7 +4145,7 @@ export const de: Catalogue = {
   'privacy.collect.account':
     'Dein Konto: E-Mail-Adresse, Benutzername, Anzeigename, Monat und Jahr deiner Geburt, deine Sprache und Zeitzone sowie dein Passwort, das nur als unkenntlich gemachter Hash gespeichert wird. Wenn du dich mit Apple oder Google anmeldest, geben sie uns deine E-Mail-Adresse und deinen Namen, und wir speichern, welches ihrer Konten du verknüpft hast; bei Apple speichern wir außerdem einen verschlüsselten Schlüssel, mit dem wir die Verknüpfung aufheben können, wenn du dein Konto löschst.',
   'privacy.collect.profile':
-    'Was du selbst hinzufügst: einen Text über dich, ein Land, ein Profilbild und Tags. Manche Tags, etwa zu ethnischer Herkunft, Geschlecht oder Altersgruppe, verraten etwas Sensibles über dich: Du kannst sie nur hinzufügen, wenn du mindestens 16 bist und beim Hinzufügen einwilligst, und du kannst sie jederzeit wieder entfernen.',
+    'Was du selbst hinzufügst: einen Text über dich, ein Land, ein Profilbild und Tags sowie dein Verhältnis zum Kurdischen, etwa ob du es sprichst oder gerade erst anfängst; das sehen nur deine Freunde. Manche Tags, etwa zu ethnischer Herkunft, Geschlecht oder Altersgruppe, verraten etwas Sensibles über dich: Du kannst sie nur hinzufügen, wenn du mindestens 16 bist und beim Hinzufügen einwilligst, und du kannst sie jederzeit wieder entfernen.',
   'privacy.collect.content': 'Was du postest und schickst: Beiträge, Kommentare, Nachrichten, Briefe, Bilder und Sprachaufnahmen, dazu die Reaktionen, Likes und Geschenke, die du gibst. Bilder werden ohne ihre versteckten Angaben gespeichert, etwa wo sie aufgenommen wurden.',
   'privacy.collect.learning':
     'Dein Lernen: Lektionen, Antworten, XP, Serien, Abzeichen, Spielergebnisse und dein Garten, und wann du zuletzt aktiv warst – das sehen deine Freunde als „online“.',
@@ -4192,8 +4192,7 @@ export const de: Catalogue = {
     'Du entscheidest, wer dein Profil sieht: alle im Netz, Lernende auf Hevalo, nur Freunde oder niemand. Für Erwachsene ist „Lernende auf Hevalo“ voreingestellt. Unter 18 startet dein Profil bei „Nur Freunde“ und kann nie für alle im Netz offen sein: Unter 16 bleibt die Wahl bei Freunden oder niemandem, ab 16 kannst du „Lernende auf Hevalo“ wählen, nachdem wir erklärt haben, was das bedeutet. Deine Freunde sehen, wann du online bist. Dein Freundescode enthält einen Link zu deinem Profil: Wer ihn scannt, sieht dein Profil so, wie deine Einstellung es erlaubt, und kann dir eine Freundschaftsanfrage schicken.',
   'privacy.visibility.posts':
     'Community-Beiträge von Lernenden ab 18 kann jeder lesen, auch ohne Konto, und sie können in Suchmaschinen erscheinen. Was Lernende unter 18 schreiben, sehen nur sie selbst und ihre Freunde. Nachrichten und Briefe gehen nur an die Menschen, denen du sie schickst.',
-  'privacy.visibility.day':
-    'Mein Tag in der Handy-App ist nur für deine Freunde. Sie sehen ihn 24 Stunden lang und nur dann länger, wenn du ihn als Erinnerung in deinem Profil behältst. Wenn du mit deinem Gesicht auf den Tag eines Freundes reagierst, sieht das nur dieser Freund. Wir verwenden nie Gesichtserkennung.',
+  'privacy.visibility.day': 'Mein Tag in der Handy-App ist für deine Freunde. Sie sehen ihn 24 Stunden lang und nur dann länger, wenn du ihn als Erinnerung in deinem Profil behältst. Ab 18 kannst du ihn in diesen 24 Stunden auch allen mit einem Konto zeigen. Du bestimmst, wer darauf reagieren darf. Wenn du mit deinem Gesicht auf den Tag einer Person reagierst, sieht das nur diese Person. Wir verwenden nie Gesichtserkennung.',
   'privacy.visibility.rankings':
     'Die Ranglisten zeigen einen Benutzernamen, ein Bild und eine Punktzahl: die XP dieser Woche, alle jemals verdienten XP oder die Zêr, die jemand gerade hat. Die Ranglisten für alle und für ein Land sind auch ohne Konto zu sehen und zeigen nur Erwachsene, deren Profil für alle oder für Lernende auf Hevalo sichtbar ist; Freunde sehen einander auf den Ranglisten ihrer Freunde, und die anderen in deiner Wochenliga sehen deinen Benutzernamen und deine XP. Lernende unter 18 sind nur dann in einer Wochenliga, wenn sie sie selbst einschalten, und dort sieht niemand, der nicht mit ihnen befreundet ist, ihren Benutzernamen. Alle, auch das Hevalo-Team, werden nach denselben Regeln eingestuft. Wenn du Wochenligen in den Einstellungen ausschaltest, stehst du auf keiner Rangliste mehr; ist dein Profil nur für Freunde sichtbar, stehst du nur auf den Ranglisten deiner Freunde, und ist es für niemanden sichtbar, auf keiner.',
   'privacy.visibility.games':
@@ -6281,4 +6280,31 @@ export const de: Catalogue = {
   'flight.soundOff': 'Ton aus',
   'flight.skip': 'Überspringen',
   'flight.notOffered': 'Kevok gibt es auf {dialect} noch nicht. Neue Wörter sind unterwegs.',
+  'garden.kind.kani.name': 'Kanî',
+  'garden.kind.kani.meaning': 'Quelle',
+  'garden.kind.kani.about': 'Kaltes Wasser aus den Bergen, für alle, die vorbeikommen.',
+  'garden.kind.pir.name': 'Pir',
+  'garden.kind.pir.meaning': 'Steinbrücke',
+  'garden.kind.pir.about': 'Ein Bogen über dem Bach, Stein für Stein.',
+  'garden.kind.colan.name': 'Colan',
+  'garden.kind.colan.meaning': 'Schaukel',
+  'garden.kind.colan.about': 'Ein Kelim auf dem Sitz, und am Pfosten klettern Rosen hoch.',
+  'garden.kind.kepir.name': 'Kepir',
+  'garden.kind.kepir.meaning': 'Weinlaube',
+  'garden.kind.kepir.about': 'Schatten vom Wein, Tee auf dem Tablett, Platz für alle.',
+  'garden.kind.tevn.name': 'Tevn',
+  'garden.kind.tevn.meaning': 'Webstuhl',
+  'garden.kind.tevn.about': 'Ein Kelim, der Reihe um Reihe gewachsen ist.',
+  'garden.kind.kevokxane.name': 'Mala Kevokan',
+  'garden.kind.kevokxane.meaning': 'Taubenhaus',
+  'garden.kind.kevokxane.about': 'Kleine Fenster, durch die die Tauben heimkommen.',
+  'garden.kind.koz.name': 'Koz',
+  'garden.kind.koz.meaning': 'Lämmerpferch',
+  'garden.kind.koz.about': 'Ein Ring aus Steinen, in dem die Lämmer sicher schlafen.',
+  'garden.kind.kela.name': 'Kela',
+  'garden.kind.kela.meaning': 'Kleine Burg',
+  'garden.kind.kela.about': 'Ein Turm auf dem Fels, mit Blick weit über die Wolken.',
+  'garden.keepsake.circle': 'Verdient, wenn du es mit deinem Kreis baust.',
+  'notify.togetherBuilt.title': 'Zusammen gebaut',
+  'notify.togetherBuilt.body': 'Was euer Kreis gebaut hat, ist fertig. Es wartet auf deinen Garten.',
 };

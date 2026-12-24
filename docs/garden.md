@@ -288,6 +288,7 @@ Some things are never sold, only earned, and stay in the garden as its history:
 | Kilim with tea | the first 30-day streak |
 | Cup of apples (the road certificate’s trophy) | every lesson on the lesson road finished, as earns its first certificate |
 | Fire bowl | a lesson finished during Newroz |
+| Spring, bridge, swing, vine shelter, loom, dovecote, stone pen, small castle | built with a circle (`docs/community/circles.md`) |
 
 ## Earning Gewher
 

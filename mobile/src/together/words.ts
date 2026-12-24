@@ -1,6 +1,6 @@
 /**
- * Learning together's words on the phone, as the website says them (web/src/together/words.ts): a refusal in the
- * screen's own words, a cheer in the reader's script, and a week's goal counted in words.
+ * Learning together's words on the phone: a refusal in the screen's own words, a cheer in the reader's script, and the
+ * line for each milestone.
  */
 import {
   CHEER_WORDS,
@@ -10,7 +10,6 @@ import {
   TOGETHER_REFUSALS,
   type Cheer,
   type MilestoneKind,
-  type TogetherGoal,
   type TogetherRefusal,
   type TogetherView,
 } from '@kurda/shared';
@@ -40,6 +39,8 @@ export function refusalText(error: ApiError, t: Translate): string {
       return t('together.refused.tooMany', { max: CIRCLES_EACH });
     case 'TOGETHER_ALREADY_IN':
       return t('together.refused.alreadyIn');
+    case 'TOGETHER_SETTLED':
+      return t('together.refused.settled');
     case 'TOGETHER_NOTHING_TO_CLAIM':
       return t('together.refused.nothing');
     case 'TOGETHER_NOT_FOUND':
@@ -76,12 +77,6 @@ export const RECEIVED_LINE: Record<MilestoneKind, TranslationKey> = {
   road: 'together.received.road',
   story: 'together.received.story',
 };
-
-/** The goal's progress in words, such as "3 of 9 learning days this week". */
-export function goalLine(goal: Pick<TogetherGoal, 'kind' | 'progress' | 'target'>, t: Translate): string {
-  const values = { progress: goal.progress, target: goal.target };
-  return goal.kind === 'days' ? t('together.goal.days', values) : t('together.goal.lessons', values);
-}
 
 /**
  * The view with its lists always present, so an answer from a server that does not know learning together yet shows an

@@ -2,6 +2,7 @@ import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import {
+  CIRCLE_WORKS,
   GARDEN_KINDS,
   GARDEN_MOST,
   GARDEN_PICTURES,
@@ -936,7 +937,7 @@ describe('the seed shop’s sections', () => {
     const shop = await screen.findByRole('dialog', { name: 'Seeds and more' });
     await userEvent.click(within(shop).getByRole('tab', { name: 'Keepsakes' }));
     expect(within(shop).getByText('Earned by finishing a lesson during Newroz.')).toBeInTheDocument();
-    expect(within(shop).getAllByText('To earn')).toHaveLength(6);
+    expect(within(shop).getAllByText('To earn')).toHaveLength(6 + CIRCLE_WORKS.length);
     expect(within(shop).queryByRole('region', { name: 'After your first week' })).toBeNull();
     expect(within(shop).queryAllByRole('button', { name: /^Buy / })).toHaveLength(0);
   });

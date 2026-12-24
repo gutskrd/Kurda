@@ -5,7 +5,7 @@ import {
   View,
 } from 'react-native';
 import { Text } from '../theme/Text';
-import { Pressable } from '../theme/Pressable';
+import { Pressable, ReachGroup } from '../theme/Pressable';
 import { useAuth } from '../auth/AuthContext';
 import { layout, radii, spacing, typography } from '../theme/tokens';
 import { display } from '../theme/fonts';
@@ -23,6 +23,7 @@ import { ReportSheet, type ReportTarget } from '../reports/ReportSheet';
 import { PostGiftOpen } from '../gifts/GiftUnwrap';
 import { uploadVoiceNote } from './voiceUpload';
 import { VoiceRecorder } from './VoiceRecorder';
+import { FirstPostWelcome } from './FirstPostWelcome';
 import type { LibraryPost } from './types';
 import { useI18n } from '../i18n/I18nContext';
 import { PostHeader, SourceCredit, postImages } from '../composer/PostExtras';
@@ -33,14 +34,18 @@ import type { LetterDecor } from '@kurda/shared';
 import { onPostSaved } from '../composer/postSaved';
 import { CommentComposer, CommentList, CommentsSkeleton } from '../comments/CommentList';
 import { useCommentThread, type CommentDraft } from '../comments/useCommentThread';
+import { askFirst } from '../comments/askFirst';
 import { heldDim } from '../theme/MotionParts';
 import { useNavigation } from '@react-navigation/native';
 import type { RootNavigation } from '../navigation/rootStack';
 import { Avatar } from '../profile/Avatar';
+import { DayFace } from '../roj/DayFace';
 import { useDirection } from '../reports/direction';
 import { noticeTime } from '../notifications/inbox';
 import { MIN_TOUCH_TARGET } from '../a11y/a11y';
 import { useAccountGate } from '../auth/AccountGate';
+import { useParentalOff } from '../parental/supervision';
+import { useAccountHeld } from '../reports/HeldNotice';
 import { getEngagement } from '../feed/api';
 import { PostActions, usePostEngagement } from '../feed/FeedCard';
 import type { FeedItem, PostEngagement } from '../feed/types';
@@ -56,7 +61,7 @@ import { useBarRoom } from '../navigation/tabBarLayout';
 import { KeyboardFollow } from '../theme/KeyboardFollow';
 import { showNotice } from '../theme/notice';
 import { SheetSlot } from '../theme/SheetSlot';
-import type { ReplyRule } from '@kurda/shared';
+import { FIRST_POST_ANSWERS, type ReplyRule } from '@kurda/shared';
 
 const NO_ENGAGEMENT: PostEngagement = { likes: 0, bookmarks: 0, reposts: 0, liked: false, bookmarked: false, reposted: false };
 
@@ -68,7 +73,7 @@ const NO_ENGAGEMENT: PostEngagement = { likes: 0, bookmarks: 0, reposts: 0, like
  * notice (`openGift`), its author sees that gift open over the post.
  */
 export function LibraryPostScreen({ postId, openGift, onExit }: { postId: string; openGift?: string; onExit: () => void }): React.JSX.Element {
-  const { client } = useAuth();
+  const { client, user } = useAuth();
   const { colors } = useTheme();
   const { t, locale } = useI18n();
   const navigation = useNavigation<RootNavigation>();
@@ -83,6 +88,8 @@ export function LibraryPostScreen({ postId, openGift, onExit }: { postId: string
   const [engagement, setEngagement] = useState<PostEngagement | null>(null);
   const [failed, setFailed] = useState<ApiError | null>(null);
   const { require } = useAccountGate();
+  const held = useAccountHeld();
+  const postsOff = useParentalOff('posts');
   const { behind } = useBarRoom(spacing.md);
   const [draft, setDraft] = useState('');
   const [voiceUri, setVoiceUri] = useState<string | null>(null);
@@ -128,36 +135,61 @@ export function LibraryPostScreen({ postId, openGift, onExit }: { postId: string
     [postId, loadAll],
   );
 
+  const send = thread.send;
+  /** A comment into the thread and to the server; false when it was refused. */
+  const say = useCallback(
+    (body: string, voice: string | null) =>
+      send({ body: body || null, audioUrl: voice }, async (parentId) => {
+        // The voice note goes up first; the comment carries the id it comes back with.
+        let audioMediaId: string | undefined;
+        if (voice) {
+          const up = await uploadVoiceNote(client, { uri: voice }, t, locale);
+          if (!up.ok) return { ok: false, title: t('library.voiceCommentFailed'), error: { message: up.error, limited: up.limited } };
+          audioMediaId = up.audioMediaId;
+        }
+        const res = await addComment(client, postId, { body: body || undefined, audioMediaId, parentId });
+        if (res.ok) return { ok: true, comment: res.data };
+        // Its author closed replies since the page was read: said in a word, and the composer gives way to the line saying so.
+        if (res.error.code === 'REPLIES_CLOSED') {
+          showNotice(t(repliesClosedKey(post?.replyRule)));
+          setPost((prev) => (prev ? { ...prev, canReply: false } : prev));
+          return { ok: false, title: t('comment.failed'), error: res.error, told: true };
+        }
+        return { ok: false, title: t('comment.failed'), error: res.error };
+      }),
+    [client, postId, post?.replyRule, send, t, locale],
+  );
+
   const submit = useCallback(async () => {
     const body = draft.trim();
     const voice = voiceUri;
     if (!body && !voice) return;
+    if (!(await askFirst(body, t))) return;
     setDraft('');
     setVoiceUri(null);
-    const sent = await thread.send({ body: body || null, audioUrl: voice }, async (parentId) => {
-      // The voice note goes up first; the comment carries the id it comes back with.
-      let audioMediaId: string | undefined;
-      if (voice) {
-        const up = await uploadVoiceNote(client, { uri: voice }, t, locale);
-        if (!up.ok) return { ok: false, title: t('library.voiceCommentFailed'), error: { message: up.error, limited: up.limited } };
-        audioMediaId = up.audioMediaId;
-      }
-      const res = await addComment(client, postId, { body: body || undefined, audioMediaId, parentId });
-      if (res.ok) return { ok: true, comment: res.data };
-      // Its author closed replies since the page was read: said in a word, and the composer gives way to the line saying so.
-      if (res.error.code === 'REPLIES_CLOSED') {
-        showNotice(t(repliesClosedKey(post?.replyRule)));
-        setPost((prev) => (prev ? { ...prev, canReply: false } : prev));
-        return { ok: false, title: t('comment.failed'), error: res.error, told: true };
-      }
-      return { ok: false, title: t('comment.failed'), error: res.error };
-    });
+    const sent = await say(body, voice);
     // A refused comment goes back into the composer, so nothing written is lost.
     if (!sent) {
       setDraft((current) => current || body);
       setVoiceUri((current) => current ?? voice);
     }
-  }, [client, postId, post?.replyRule, draft, voiceUri, thread, t, locale]);
+  }, [draft, voiceUri, say, t]);
+
+  const openAuthor = (): void => {
+    if (post?.author) navigation.navigate('UserProfile', { userId: post.author.id });
+  };
+  // A newcomer's first post asks for a greeting until this reader has said something, or enough others have.
+  const greet =
+    post?.firstPost === true &&
+    !!post.author &&
+    !post.author.unavailable &&
+    post.commentCount < FIRST_POST_ANSWERS &&
+    thread.state.top !== null &&
+    !thread.state.top.some((c) => c.authorId === user?.id) &&
+    !thread.replyingTo &&
+    post.canReply !== false &&
+    !held &&
+    !postsOff;
 
   const title = t(post?.type === 'poem' ? 'library.kind.poem' : post?.type === 'gotin' ? 'civak.kind.saying' : 'library.kind.story');
   const header = post ? (
@@ -206,7 +238,7 @@ export function LibraryPostScreen({ postId, openGift, onExit }: { postId: string
           {post === null ? (
             <PostSkeleton />
           ) : (
-            <ScrollView contentContainerStyle={styles.body} keyboardShouldPersistTaps="handled" keyboardDismissMode="interactive">
+            <ScrollView style={styles.page} contentContainerStyle={[styles.body, styles.gutter]} keyboardShouldPersistTaps="handled" keyboardDismissMode="interactive">
               <View style={[styles.reads, { flexDirection: dir.row, alignSelf: edge }]}>
                 <Icon name="eye" size={14} color={colors.textSecondary} />
                 {/* Short ("3.4K reads"), and whole for a screen reader. */}
@@ -235,21 +267,27 @@ export function LibraryPostScreen({ postId, openGift, onExit }: { postId: string
                   </Text>
                 </View>
               ) : post.author ? (
-                <Pressable
-                  onPress={() => post.author && navigation.navigate('UserProfile', { userId: post.author.id })}
-                  accessibilityRole="button"
-                  accessibilityLabel={t('friends.openProfile', { username: shownName(post.author) })}
-                  testID="library-post-author"
-                  style={({ pressed }) => [styles.byline, { flexDirection: dir.row, alignSelf: edge }, pressed && heldDim]}
-                >
-                  <Avatar name={shownName(post.author)} size={BYLINE_FACE} photoUrl={post.author.avatarUrl} />
-                  <Text style={[styles.author, dir.free, { color: colors.textPrimary }]} numberOfLines={1}>
-                    {shownName(post.author)}
-                  </Text>
-                  <Text style={[styles.when, { color: colors.textSecondary }]} numberOfLines={1}>
-                    {noticeTime(post.publishedAt ?? post.createdAt, t, locale)}
-                  </Text>
-                </Pressable>
+                <View style={[styles.byline, styles.bylineFace, { flexDirection: dir.row, alignSelf: edge }]}>
+                  <ReachGroup gap={BYLINE_GAP}>
+                    <DayFace userId={post.author.id} name={shownName(post.author)} sign={post.author.day} size={BYLINE_FACE} room={BYLINE_RAYS} onPress={openAuthor}>
+                      <Avatar name={shownName(post.author)} size={BYLINE_FACE} photoUrl={post.author.avatarUrl} />
+                    </DayFace>
+                    <Pressable
+                      onPress={openAuthor}
+                      accessibilityRole="button"
+                      accessibilityLabel={t('friends.openProfile', { username: shownName(post.author) })}
+                      testID="library-post-author"
+                      style={({ pressed }) => [styles.byline, styles.bylineWords, { flexDirection: dir.row }, pressed && heldDim]}
+                    >
+                      <Text style={[styles.author, dir.free, { color: colors.textPrimary }]} numberOfLines={1}>
+                        {shownName(post.author)}
+                      </Text>
+                      <Text style={[styles.when, { color: colors.textSecondary }]} numberOfLines={1}>
+                        {noticeTime(post.publishedAt ?? post.createdAt, t, locale)}
+                      </Text>
+                    </Pressable>
+                  </ReachGroup>
+                </View>
               ) : null}
               {/* Your own post while its pictures wait for a person: only you see it meanwhile. */}
               {post.review === 'held' ? <HeldNote testID="post-held" /> : null}
@@ -274,24 +312,30 @@ export function LibraryPostScreen({ postId, openGift, onExit }: { postId: string
                 </View>
               ) : null}
 
-              <Text
-                style={[styles.commentsTitle, { color: colors.textSecondary }]}
-                accessibilityLabel={post.commentCount === 1 ? undefined : t('feed.comments', { count: formatNumber(post.commentCount, locale) })}
-              >
-                {post.commentCount === 1 ? t('composer.commentOne') : t('feed.comments', { count: formatCompact(post.commentCount, locale) })}
-              </Text>
-              <CommentList
-                thread={thread}
-                closed={post.canReply === false}
-                renderAudio={(url) => <AudioPlayer url={url} />}
-                onReport={(c) =>
-                  setReporting({
-                    target: { type: 'library_comment', commentId: c.id },
-                    authorId: c.authorRole === 'user' ? c.authorId : null,
-                    name: c.author?.username,
-                  })
-                }
-              />
+              {greet && post.author ? <FirstPostWelcome name={shownName(post.author)} onSay={(word) => require('comment') && void say(word, null)} /> : null}
+              {/* With nobody's answer yet, the greeting stands where the empty thread would say so. */}
+              {greet && post.commentCount === 0 ? null : (
+                <>
+                  <Text
+                    style={[styles.commentsTitle, { color: colors.textSecondary }]}
+                    accessibilityLabel={post.commentCount === 1 ? undefined : t('feed.comments', { count: formatNumber(post.commentCount, locale) })}
+                  >
+                    {post.commentCount === 1 ? t('composer.commentOne') : t('feed.comments', { count: formatCompact(post.commentCount, locale) })}
+                  </Text>
+                  <CommentList
+                    thread={thread}
+                    closed={post.canReply === false}
+                    renderAudio={(url) => <AudioPlayer url={url} />}
+                    onReport={(c) =>
+                      setReporting({
+                        target: { type: 'library_comment', commentId: c.id },
+                        authorId: c.authorRole === 'user' ? c.authorId : null,
+                        name: c.author?.username,
+                      })
+                    }
+                  />
+                </>
+              )}
             </ScrollView>
           )}
 
@@ -430,12 +474,17 @@ const BODY_LINE = 24;
 
 /** The face in the byline: as big as the wall's. */
 const BYLINE_FACE = 28;
+/** How far the rays of its day reach past it, and the room to the name, which keeps clear of them. */
+const BYLINE_RAYS = 6;
+const BYLINE_GAP = spacing.ms;
 
 /** "Report this post" is drawn one line of the small words tall, about this. */
 
 const styles = StyleSheet.create({
   flex: { flex: 1 },
   byline: { alignItems: 'center', gap: spacing.sm, minHeight: MIN_TOUCH_TARGET },
+  bylineFace: { gap: BYLINE_GAP },
+  bylineWords: { flexShrink: 1 },
   author: { flexShrink: 1, fontSize: typography.sizes.text, fontWeight: typography.weights.semibold },
   when: { fontSize: typography.sizes.text },
   reads: { alignItems: 'center', gap: spacing.xs },
@@ -444,6 +493,9 @@ const styles = StyleSheet.create({
   actions: { marginHorizontal: -layout.gutter },
   screen: { flex: 1, paddingHorizontal: layout.gutter },
   missing: { flex: 1, justifyContent: 'center' },
+  // What scrolls reaches the page's edges, so nothing that stands out past the gutter is cut there.
+  page: { marginHorizontal: -layout.gutter },
+  gutter: { paddingHorizontal: layout.gutter },
   body: { paddingBottom: spacing.xl, gap: spacing.md },
   title: { ...display(typography.sizes.title) },
   postBody: { fontSize: typography.sizes.text, lineHeight: BODY_LINE },

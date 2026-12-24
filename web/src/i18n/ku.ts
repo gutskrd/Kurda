@@ -4151,7 +4151,7 @@ export const ku: Catalogue = {
   'privacy.collect.account':
     'Tomara te: navnîşana e-nameyê, navê bikarhêner, navê xuyayî, meh û sala ku tu tê de ji dayik bûyî, ziman û qada demê ya te, û şîfreya te, ku tenê bi şêweyekî heşkirî (hash) û nexwendbar tê tomarkirin. Heke tu bi Apple an Google têkevî, ew navnîşana e-nameyê û navê te didin me, û em tomar dikin ka te kîjan tomara xwe ya li cem wan girê daye; ji bo Apple em her wiha mifteyeke şîfrekirî jî diparêzin, da ku dema tu tomara xwe jê dibî em karibin wê girêdanê bi dawî bikin.',
   'privacy.collect.profile':
-    'Tiştên ku tu bixwazî lê zêde bikî: çend gotin derbarê xwe de, welat, wêneyê profîlê û etîket. Hin etîket, wek koka etnîkî, zayend an koma temenê, tiştekî hestyar derbarê te de dibêjin: tu dikarî wan tenê lê zêde bikî heke tu 16 salî an mezintir bî û dema lê zêde dikî razîbûna xwe bidî, û tu dikarî wan her dem rakî.',
+    'Tiştên ku tu bixwazî lê zêde bikî: çend gotin derbarê xwe de, welat, wêneyê profîlê, etîket, û têkiliya te bi kurdî re, wek ku tu diaxivî an nû dest pê dikî, ku tenê hevalên te dibînin. Hin etîket, wek koka etnîkî, zayend an koma temenê, tiştekî hestyar derbarê te de dibêjin: tu dikarî wan tenê lê zêde bikî heke tu 16 salî an mezintir bî û dema lê zêde dikî razîbûna xwe bidî, û tu dikarî wan her dem rakî.',
   'privacy.collect.content': 'Tiştên ku tu diweşînî û dişînî: şandî, şîrove, peyam, name, wêne û tomarkirinên dengî, û bertek, ecibandin û diyariyên ku tu didî. Wêne bêyî agahiyên xwe yên veşartî, wek cihê ku lê hatine kişandin, tên parastin.',
   'privacy.collect.learning':
     'Fêrbûna te: wane, bersiv, XP, rêze, nîşan, encamên lîstikan û baxçeyê te, û cara dawî tu kengê çalak bûyî, ya ku hevalên te wek “serhêl” dibînin.',
@@ -4199,8 +4199,7 @@ export const ku: Catalogue = {
     'Tu hildibijêrî ka kî profîla te dibîne: her kes li ser înternetê, fêrxwazên Hevalo, tenê heval, an tu kes. Ji bo mezinan ya standard “Fêrxwazên Hevalo” ye. Profîla fêrxwazekî di bin 18 saliyê de bi “Tenê heval” dest pê dike û tu caran nikare ji her kesî re li ser înternetê vekirî be: di bin 16 saliyê de tenê heval an tu kes dikarin wê bibînin, û ji 16 saliyê pê ve ciwan dikare “Fêrxwazên Hevalo” hilbijêre, piştî ku em rave dikin ev tê çi wateyê. Hevalên te dibînin ka tu serhêl î. Koda te ya hevaltiyê girêdaneke profîla te digire: yê ku wê skan bike, profîla te bi qasî ku mîhenga te destûr dide dibîne û dikare daxwaza hevaltiyê ji te re bişîne.',
   'privacy.visibility.posts':
     'Şandiyên civakê yên fêrxwazên 18 salî û mezintir dikarin ji aliyê her kesî ve, bêyî tomar jî, werin xwendin û dikarin di motorên lêgerînê de xuya bibin. Tiştên ku fêrxwazên di bin 18 saliyê de dinivîsin tenê ji wan û hevalên wan re tên nîşandan. Peyam û name tenê diçin ba kesên ku tu ji wan re dişînî.',
-  'privacy.visibility.day':
-    'Roja min a di sepana telefonê de tenê ji bo hevalên te ye. Ew 24 demjimêran wê dibînin, û dirêjtir tenê heke tu wê wekî bîranîn li ser profîla xwe bihêlî. Gava tu bi rûyê xwe bertekê nîşanî roja hevalekî didî, tenê ew heval wê dibîne. Em tu carî naskirina rûyan bi kar naynin.',
+  'privacy.visibility.day': 'Roja min a di sepana telefonê de ji bo hevalên te ye. Ew 24 demjimêran wê dibînin, û dirêjtir tenê heke tu wê wekî bîranîn li ser profîla xwe bihêlî. Ji 18 saliyê û pê ve tu dikarî hilbijêrî ku di wan 24 demjimêran de her kesê ku tomara wî heye wê bibîne. Tu hildibijêrî kî dikare bertekê nîşanî wê bide. Gava tu bi rûyê xwe bertekê nîşanî roja kesekî didî, tenê ew kes wê dibîne. Em tu carî naskirina rûyan bi kar naynin.',
   'privacy.visibility.rankings':
     'Rêzbendî navê bikarhêner, wêneyek û xalek nîşan didin: XP ya vê hefteyê, hemû XP ya ku heta niha hatiye qezenckirin, an Zêra ku kesek niha heye. Rêzbendiya her kesî û ya welatekî bêyî tomar jî tên dîtin, û tenê mezinên ku profîla wan ji her kesî an ji fêrxwazên Hevalo re xuya ye nîşan didin; heval hev du di rêzbendiya hevalan de dibînin, û yên din ên di lîga te ya heftane de navê te yê bikarhêner û XP ya te dibînin. Fêrxwazên di bin 18 saliyê de tenê heke bi xwe lîgê vekin di lîgeke heftane de cih digirin, û li wir yên ku ne hevalên wan in navê wan ê bikarhêner nabînin. Her kes, tîma Hevalo jî, bi heman rêzikan tê rêzkirin. Heke tu Lîgên heftane di Mîhengê de bigirî, tu di tu rêzbendiyê de nayî nîşandan; heke profîla te tenê ji hevalan re xuya be, tu tenê di rêzbendiya hevalên xwe de yî, û heke ji tu kesî re xuya nebe, di tu yekê de.',
   'privacy.visibility.games':
@@ -6286,4 +6285,31 @@ export const ku: Catalogue = {
   'flight.soundOff': 'Deng girtî ye',
   'flight.skip': 'Derbas bike',
   'flight.notOffered': 'Kevok hîn bi {dialect} nayê lîstin. Peyvên nû di rê de ne.',
+  'garden.kind.kani.name': 'Kanî',
+  'garden.kind.kani.meaning': 'Kanî',
+  'garden.kind.kani.about': 'Ava sar a çiyê, ji bo her kesê ku dibihure.',
+  'garden.kind.pir.name': 'Pir',
+  'garden.kind.pir.meaning': 'Pir',
+  'garden.kind.pir.about': 'Kevanek li ser avê, kevir bi kevir.',
+  'garden.kind.colan.name': 'Colan',
+  'garden.kind.colan.meaning': 'Colan',
+  'garden.kind.colan.about': 'Kilîmek li ser rûniştekê û gulên ku bi stûnê re hildikişin.',
+  'garden.kind.kepir.name': 'Kepir',
+  'garden.kind.kepir.meaning': 'Kepir',
+  'garden.kind.kepir.about': 'Siya mêwê, çay li ser sêniyê, cih ji bo her kesî.',
+  'garden.kind.tevn.name': 'Tevn',
+  'garden.kind.tevn.meaning': 'Tevn',
+  'garden.kind.tevn.about': 'Kilîmek ku rêz bi rêz mezin bû.',
+  'garden.kind.kevokxane.name': 'Mala Kevokan',
+  'garden.kind.kevokxane.meaning': 'Mala Kevokan',
+  'garden.kind.kevokxane.about': 'Pencereyên piçûk ên ku kevok tê re vedigerin malê.',
+  'garden.kind.koz.name': 'Koz',
+  'garden.kind.koz.meaning': 'Koz',
+  'garden.kind.koz.about': 'Xelekek ji keviran ku berx tê de bi ewle radizên.',
+  'garden.kind.kela.name': 'Kela',
+  'garden.kind.kela.meaning': 'Kela',
+  'garden.kind.kela.about': 'Birceke li ser zinêr, ku ji jor li ewran dinêre.',
+  'garden.keepsake.circle': 'Bi avakirina bi xeleka xwe re tê qezenckirin.',
+  'notify.togetherBuilt.title': 'We bi hev re ava kir',
+  'notify.togetherBuilt.body': 'Tiştê ku xeleka we ava dikir qediya. Ew li benda baxçeyê te ye.',
 };

@@ -25,11 +25,14 @@ export function MessageField({
   onChangeText,
   onSend,
   maxLength,
+  placeholder,
 }: {
   value: string;
   onChangeText: (text: string) => void;
   onSend: () => void;
   maxLength: number;
+  /** What the empty field says; "Message" without one, which is also its name to a screen reader. */
+  placeholder?: string;
 }): React.JSX.Element {
   const { colors } = useTheme();
   const { t } = useI18n();
@@ -42,7 +45,7 @@ export function MessageField({
         style={[styles.fieldInput, dir.free, { color: colors.textPrimary }]}
         onFocus={() => setFocused(true)}
         onBlur={() => setFocused(false)}
-        placeholder={t('chat.messagePlaceholder')}
+        placeholder={placeholder ?? t('chat.messagePlaceholder')}
         placeholderTextColor={colors.textSecondary}
         value={value}
         onChangeText={onChangeText}

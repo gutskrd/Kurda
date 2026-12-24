@@ -4129,7 +4129,7 @@ export const tr: Catalogue = {
   'privacy.collect.account':
     'Hesabın: e-posta adresin, kullanıcı adın, görünen adın, doğduğun ay ve yıl, dilin ve saat dilimin, bir de yalnızca karıştırılmış bir özet (hash) olarak saklanan parolan. Apple ya da Google ile giriş yaparsan e-posta adresini ve adını bize onlar verir; hangi Apple ya da Google hesabını bağladığını da saklarız. Apple için ayrıca, hesabını sildiğinde bu bağlantıyı sonlandırabilmemizi sağlayan şifrelenmiş bir anahtar saklarız.',
   'privacy.collect.profile':
-    'Eklemeyi seçtiklerin: bir tanıtım yazısı, bir ülke, bir profil resmi ve etiketler. Etnik köken, cinsiyet ya da yaş grubu gibi bazı etiketler senin hakkında hassas bir şey söyler: bunları yalnızca 16 yaşında ya da daha büyüksen ve eklerken buna onay verirsen ekleyebilirsin; istediğin zaman da kaldırabilirsin.',
+    'Eklemeyi seçtiklerin: bir tanıtım yazısı, bir ülke, bir profil resmi, etiketler ve Kürtçeyle ilişkin, örneğin konuşup konuşmadığın ya da yeni başladığın; bunu yalnızca arkadaşların görür. Etnik köken, cinsiyet ya da yaş grubu gibi bazı etiketler senin hakkında hassas bir şey söyler: bunları yalnızca 16 yaşında ya da daha büyüksen ve eklerken buna onay verirsen ekleyebilirsin; istediğin zaman da kaldırabilirsin.',
   'privacy.collect.content': 'Paylaştıkların ve gönderdiklerin: gönderiler, yorumlar, mesajlar, mektuplar, resimler ve ses kayıtları, ayrıca verdiğin tepkiler, beğeniler ve hediyeler. Resimler, nerede çekildikleri gibi gizli bilgileri olmadan saklanır.',
   'privacy.collect.learning':
     'Öğrenmen: dersler, cevaplar, XP, seriler, rozetler, oyun sonuçları ve bahçen, bir de en son ne zaman etkin olduğun; arkadaşların bunu “çevrimiçi” olarak görür.',
@@ -4176,8 +4176,7 @@ export const tr: Catalogue = {
     'Profilini kimin göreceğini sen seçersin: internetteki herkes, Hevalo öğrencileri, yalnızca arkadaşlar ya da hiç kimse. Yetişkinlerde, sen değiştirmedikçe profilini Hevalo öğrencileri görür. 18 yaşından küçük bir öğrencinin profili “Yalnızca arkadaşlar” ile başlar ve asla internetteki herkese açılamaz: 16 yaşından küçükken yalnızca arkadaşlar ya da hiç kimse seçilebilir; 16 yaşından itibaren ise bir genç, bunun ne anlama geldiğini biz açıkladıktan sonra “Hevalo öğrencileri”ni seçebilir. Arkadaşların, çevrimiçi olduğunda bunu görür. Arkadaş kodun, profiline giden bir bağlantı içerir: onu tarayan kişi profilini ayarının izin verdiği kadar görür ve sana arkadaşlık isteği gönderebilir.',
   'privacy.visibility.posts':
     '18 yaşında ya da daha büyük öğrencilerin topluluk gönderilerini, hesabı olmayanlar da dâhil herkes okuyabilir ve bu gönderiler arama motorlarında görünebilir. 18 yaşından küçük öğrencilerin yazdıkları yalnızca kendilerine ve arkadaşlarına gösterilir. Mesajlar ve mektuplar yalnızca onları gönderdiğin kişilere gider.',
-  'privacy.visibility.day':
-    'Telefon uygulamasındaki Günüm yalnızca arkadaşların içindir. Onu 24 saat boyunca, profilinde anı olarak saklarsan daha uzun süre görürler. Bir arkadaşının gününe yüzünle tepki verdiğinde bunu yalnızca o arkadaşın görür. Yüz tanımayı asla kullanmayız.',
+  'privacy.visibility.day': 'Telefon uygulamasındaki Günüm arkadaşların içindir. Onu 24 saat boyunca, profilinde anı olarak saklarsan daha uzun süre görürler. 18 yaşından itibaren, bu 24 saat boyunca hesabı olan herkese göstermeyi seçebilirsin. Kimin tepki verebileceğini sen seçersin. Birinin gününe yüzünle tepki verdiğinde bunu yalnızca o kişi görür. Yüz tanımayı asla kullanmayız.',
   'privacy.visibility.rankings':
     'Sıralamalar bir kullanıcı adı, bir resim ve bir puan gösterir: bu haftanın XP’si, şimdiye kadar kazanılan tüm XP ya da birinin şu anda sahip olduğu Zêr. Herkesin ve bir ülkenin sıralamaları hesap olmadan da görülebilir ve yalnızca profili herkese ya da Hevalo öğrencilerine açık olan yetişkinleri gösterir; arkadaşlar birbirlerini arkadaş sıralamalarında görür, haftalık ligindeki diğer kişiler de kullanıcı adını ve XP’ni görür. 18 yaşından küçük öğrenciler bir haftalık lige yalnızca kendileri açarlarsa katılır ve orada arkadaşları olmayan kişiler onların kullanıcı adını görmez. Hevalo ekibi de dâhil herkes aynı kurallarla sıralanır. Ayarlar’da Haftalık ligler’i kapatırsan hiçbir sıralamada yer almazsın; profilin yalnızca arkadaşlarına açıksa yalnızca arkadaşlarının sıralamalarında, hiç kimseye açık değilse hiçbirinde yer alırsın.',
   'privacy.visibility.games':
@@ -6261,4 +6260,31 @@ export const tr: Catalogue = {
   'flight.soundOff': 'Ses kapalı',
   'flight.skip': 'Geç',
   'flight.notOffered': 'Kevok henüz {dialect} için hazır değil. Yeni kelimeler yolda.',
+  'garden.kind.kani.name': 'Kanî',
+  'garden.kind.kani.meaning': 'Pınar',
+  'garden.kind.kani.about': 'Gelip geçen herkes için dağın soğuk suyu.',
+  'garden.kind.pir.name': 'Pir',
+  'garden.kind.pir.meaning': 'Taş köprü',
+  'garden.kind.pir.about': 'Derenin üstünde taş taş örülmüş tek bir kemer.',
+  'garden.kind.colan.name': 'Colan',
+  'garden.kind.colan.meaning': 'Salıncak',
+  'garden.kind.colan.about': 'Oturağında bir kilim, direğine tırmanan güller.',
+  'garden.kind.kepir.name': 'Kepir',
+  'garden.kind.kepir.meaning': 'Çardak',
+  'garden.kind.kepir.about': 'Asmanın gölgesi, tepside çay, herkese yer.',
+  'garden.kind.tevn.name': 'Tevn',
+  'garden.kind.tevn.meaning': 'Dokuma tezgâhı',
+  'garden.kind.tevn.about': 'Sıra sıra büyüyen bir kilim.',
+  'garden.kind.kevokxane.name': 'Mala Kevokan',
+  'garden.kind.kevokxane.meaning': 'Güvercinlik',
+  'garden.kind.kevokxane.about': 'Güvercinlerin yuvaya döndüğü küçük pencereler.',
+  'garden.kind.koz.name': 'Koz',
+  'garden.kind.koz.meaning': 'Kuzu ağılı',
+  'garden.kind.koz.about': 'Kuzuların güvenle uyuduğu taştan bir halka.',
+  'garden.kind.kela.name': 'Kela',
+  'garden.kind.kela.meaning': 'Küçük kale',
+  'garden.kind.kela.about': 'Kayanın üstünde, bulutlara tepeden bakan bir kule.',
+  'garden.keepsake.circle': 'Çemberinle birlikte yaparak kazanılır.',
+  'notify.togetherBuilt.title': 'Birlikte yaptınız',
+  'notify.togetherBuilt.body': 'Çemberinizin yaptığı şey tamamlandı. Bahçende yerini bekliyor.',
 };

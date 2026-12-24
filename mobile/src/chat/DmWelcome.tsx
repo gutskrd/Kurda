@@ -1,6 +1,8 @@
 import { StyleSheet, View } from 'react-native';
+import type { KurdishSign } from '@kurda/shared';
 import { CalmFrame, CalmLine, Greetings } from '../groups/Welcome';
 import { useI18n } from '../i18n/I18nContext';
+import { FriendSign } from '../kurdish/signs';
 import { Avatar } from '../profile/Avatar';
 import { spacing } from '../theme/tokens';
 
@@ -11,10 +13,13 @@ import { spacing } from '../theme/tokens';
 export function DmWelcome({
   name,
   photoUrl,
+  sign,
   onGreet,
 }: {
   name: string;
   photoUrl?: string | null;
+  /** "Kurdish and you", in place of the opening line when they show it: how to begin with them. */
+  sign?: KurdishSign | null;
   /** Sends a greeting as the reader's first message. */
   onGreet: (greeting: string) => void;
 }): React.JSX.Element {
@@ -22,7 +27,7 @@ export function DmWelcome({
   return (
     <View style={styles.centred}>
       <CalmFrame name={name} picture={(size) => <Avatar name={name} size={size} photoUrl={photoUrl} />}>
-        <CalmLine>{t('chat.welcome.start', { name })}</CalmLine>
+        {sign ? <FriendSign sign={sign} centred /> : <CalmLine>{t('chat.welcome.start', { name })}</CalmLine>}
         <Greetings hint={t('chat.welcome.greetHint')} onGreet={onGreet} />
       </CalmFrame>
     </View>

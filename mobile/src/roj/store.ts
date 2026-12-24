@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useSyncExternalStore } from 'react';
-import { orderDays, type RojDay, type RojItem, type RojMark, type RojTray } from '@kurda/shared';
+import { orderDays, type RojDay, type RojDayAnswer, type RojItem, type RojMark, type RojTray, type RojWho } from '@kurda/shared';
 import type { ApiClient } from '../api/client';
 import { useFocusRead } from '../api/focusRead';
 import { useAccountGate } from '../auth/AccountGate';
@@ -19,11 +19,14 @@ interface Held {
   /** whose days these are; another account's are never shown */
   userId: string | null;
   tray: RojTray;
+  /** days opened from a face that is not in the tray; one that was not there for the reader has nothing in it */
+  visited: readonly RojDay[];
   /** the server has answered at least once */
   read: boolean;
 }
 
-let held: Held = { userId: null, tray: EMPTY, read: false };
+const NOTHING: Held = { userId: null, tray: EMPTY, visited: [], read: false };
+let held: Held = NOTHING;
 const listeners = new Set<() => void>();
 const set = (next: Held): void => {
   held = next;
@@ -41,7 +44,7 @@ const opened = new Set<string>();
 
 export function resetRoj(): void {
   opened.clear();
-  set({ userId: null, tray: EMPTY, read: false });
+  set(NOTHING);
 }
 
 const withSeen = (item: RojItem): RojItem => (item.seen || !opened.has(item.id) ? item : { ...item, seen: true });
@@ -50,14 +53,25 @@ export async function readRoj(client: ApiClient, userId: string): Promise<boolea
   const res = await client.get<RojTray>('/roj');
   if (!res.ok) return false;
   const friends = (res.data.friends ?? []).map((d) => ({ ...d, items: d.items.map(withSeen) }));
-  set({ userId, read: true, tray: { own: res.data.own ?? [], friends } });
+  set({ userId, read: true, tray: { own: res.data.own ?? [], friends }, visited: held.userId === userId ? held.visited.filter((d) => d.items.length > 0) : [] });
+  return true;
+}
+
+/** One person's day by itself, for a face that is not in the row: somebody the reader muted, or who shared with everyone. */
+async function readDay(client: ApiClient, userId: string, of: string): Promise<boolean> {
+  const res = await client.get<RojDayAnswer>(`/roj/of/${of}`);
+  if (!res.ok) return false;
+  const day = res.data.day ?? { user: { id: of, username: '', displayName: null, avatarUrl: null }, items: [] };
+  const mine = held.userId === userId ? held : { ...NOTHING, userId };
+  set({ ...mine, visited: [...mine.visited.filter((d) => d.user.id !== of), { ...day, items: day.items.map(withSeen) }] });
   return true;
 }
 
 const change = (item: (i: RojItem) => RojItem): void =>
-  set({ ...held, tray: { own: held.tray.own.map(item), friends: held.tray.friends.map((d) => ({ ...d, items: d.items.map(item) })) } });
+  set({ ...held, tray: { own: held.tray.own.map(item), friends: held.tray.friends.map(inDay(item)) }, visited: held.visited.map(inDay(item)) });
+const inDay = (item: (i: RojItem) => RojItem) => (d: RojDay): RojDay => ({ ...d, items: d.items.map(item) });
 
-/** A friend's Roj has been on the screen. */
+/** Somebody's Roj has been on the screen. */
 export function noteSeen(client: ApiClient, id: string): void {
   if (opened.has(id)) return;
   opened.add(id);
@@ -72,8 +86,13 @@ export function noteReaction(id: string, reaction: RojMark | null, reactionFace:
   change((i) => (i.id === id ? { ...i, reaction, reactionFace } : i));
 }
 
+/** Its owner thought again about who one is for. */
+export function noteWho(id: string, who: RojWho): void {
+  change((i) => (i.id === id ? { ...i, who } : i));
+}
+
 export function noteShared(userId: string, item: RojItem): void {
-  const mine = held.userId === userId ? held : { userId, tray: EMPTY, read: false };
+  const mine = held.userId === userId ? held : { ...NOTHING, userId };
   set({ ...mine, tray: { ...mine.tray, own: [...mine.tray.own.filter((i) => i.id !== item.id), item] } });
 }
 
@@ -91,6 +110,28 @@ export function trayNow(state: Held, userId: string | null, hidden: ReadonlySet<
   const running = live(now);
   const friends: RojDay[] = state.tray.friends.filter((d) => !hidden.has(d.user.id)).map((d) => ({ ...d, items: d.items.filter(running) }));
   return { own: state.tray.own.filter(running), friends: orderDays(friends) };
+}
+
+/** The day held for one person, from the row or read by itself; undefined while nothing is known of it here. */
+const dayIn = (state: Held, me: string | null, of: string): RojDay | undefined =>
+  !me || state.userId !== me ? undefined : (state.tray.friends.find((d) => d.user.id === of) ?? state.visited.find((d) => d.user.id === of));
+
+/** A newer day of theirs is there than the one read by itself: the next to open it reads again. */
+export function dropDay(of: string): void {
+  if (held.visited.some((d) => d.user.id === of)) set({ ...held, visited: held.visited.filter((d) => d.user.id !== of) });
+}
+
+/** Reads one person's day, from the row's own read where that has not been made yet; whether it is there is `useDayOf`'s to say. */
+export async function findDay(client: ApiClient, me: string, of: string, only: boolean): Promise<void> {
+  if (!only && !(held.read && held.userId === me)) await readRoj(client, me);
+  if (!dayIn(held, me, of)) await readDay(client, me, of);
+}
+
+export function useDayOf(of: string): RojDay | undefined {
+  const { user } = useAuth();
+  const me = user && !user.guest ? user.id : null;
+  const day = useSyncExternalStore(subscribe, () => dayIn(held, me, of));
+  return useMemo(() => day && { ...day, items: day.items.filter(live(Date.now())) }, [day]);
 }
 
 export interface RojNow extends RojTray {

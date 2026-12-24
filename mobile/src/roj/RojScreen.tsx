@@ -3,13 +3,14 @@ import { Alert, StyleSheet, View } from 'react-native';
 import { useIsFocused, useNavigation } from '@react-navigation/native';
 import { StatusBar } from 'expo-status-bar';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { firstUnseen, ROJ_MEMORY_ITEMS_MAX, type RojDay, type RojItem, type RojMark, type RojMemoryOpen, type RojPerson, type RojReacted, type RojSeenBy } from '@kurda/shared';
+import { firstUnseen, ROJ_MEMORY_ITEMS_MAX, type RojDay, type RojItem, type RojMark, type RojMemoryOpen, type RojPerson, type RojReacted, type RojSeenBy, type RojWho } from '@kurda/shared';
 import { MIN_TOUCH_TARGET } from '../a11y/a11y';
 import { describeError } from '../api/errors';
 import { useFocusRead } from '../api/focusRead';
 import { useAuth } from '../auth/AuthContext';
 import type { PickedPicture } from '../composer/picked';
 import { haptic } from '../feedback/haptics';
+import { formatNumber } from '../i18n/format';
 import { useI18n } from '../i18n/I18nContext';
 import type { RootNavigation } from '../navigation/rootStack';
 import { Avatar, ownAvatarUrl } from '../profile/Avatar';
@@ -27,26 +28,27 @@ import { radii, spacing, typography } from '../theme/tokens';
 import { FaceRound } from './FaceRound';
 import { answerRoj, deleteFace, forgetPlain, useFaces } from './faces';
 import { changeMemory, removeMemory } from './memories';
-import { RojAnswer, RojRisen, RojSaid } from './RojAnswer';
+import { RojAnswer, RojSaid, type FaceRow } from './RojAnswer';
 import { RojFaceCamera } from './RojFaceCamera';
 import { RojFacesSheet, type FacesOpen } from './RojFaces';
 import { RojPlayer, type Shown } from './RojPlayer';
 import { MemoryNameSheet, RojActions, RojKeepSheet, RojSeenSheet, type RojAction } from './RojSheets';
 import { useSender } from './sending';
-import { noteGone, noteSeen, readRoj, useRoj } from './store';
+import { useRojWho, whoGlyph, whoSaid, WhoSheet } from './RojWho';
+import { findDay, noteGone, noteSeen, noteWho, readRoj, useDayOf, useRoj } from './store';
 
 /**
- * A day opened from its face: a friend's, with the friends after them one swipe away; your own, with who saw it and what
- * can be done with it; or a memory from a profile. All three are the same player (RojPlayer.tsx).
+ * A day opened from its face: a friend's, with the friends after them one swipe away, or one person's alone; your own,
+ * with who saw it, who it is for and what can be done with it; or a memory from a profile. All three are the same player (RojPlayer.tsx).
  */
 
-export function RojScreen({ userId, memoryId, itemId, onExit }: { userId?: string; memoryId?: string; itemId?: string; onExit: () => void }): React.JSX.Element {
+export function RojScreen({ userId, memoryId, itemId, only, onExit }: { userId?: string; memoryId?: string; itemId?: string; only?: true; onExit: () => void }): React.JSX.Element {
   if (memoryId) return <Memory key={memoryId} id={memoryId} itemId={itemId} onExit={onExit} />;
-  return <Days key={userId ?? ''} userId={userId ?? null} itemId={itemId} onExit={onExit} />;
+  return <Days key={userId ?? ''} userId={userId ?? null} itemId={itemId} only={only} onExit={onExit} />;
 }
 
-/** The days of friends from one on, or your own. */
-function Days({ userId, itemId, onExit }: { userId: string | null; itemId?: string; onExit: () => void }): React.JSX.Element {
+/** The days of friends from one on, one person's alone, or your own. */
+function Days({ userId, itemId, only = false, onExit }: { userId: string | null; itemId?: string; only?: boolean; onExit: () => void }): React.JSX.Element {
   const { client, user } = useAuth();
   const roj = useRoj();
   const me = user?.id ?? null;
@@ -55,32 +57,37 @@ function Days({ userId, itemId, onExit }: { userId: string | null; itemId?: stri
   const [opened, setOpened] = useState<{ days: RojDay[]; start: number } | null>(null);
   const [asked, setAsked] = useState(false);
 
-  const at = mine ? -1 : roj.friends.findIndex((d) => d.user.id === userId);
-  if (!opened && at >= 0) {
+  // Somebody who is not in the row is read by themselves.
+  const day = useDayOf(mine ? '' : userId);
+  if (!opened && !mine && day && day.items.length > 0) {
     const fresh = (d: RojDay): boolean => d.items.some((i) => !i.seen);
-    // One of them named: that friend's day alone. From something new on to what else is new; from a day already seen, through them all.
-    const days = itemId ? [roj.friends[at]!] : fresh(roj.friends[at]!) ? roj.friends.filter(fresh) : roj.friends;
+    const alone = only || itemId !== undefined || !roj.friends.some((d) => d.user.id === userId);
+    // From something new on to what else is new; from a day already seen, through them all.
+    const days = alone ? [day] : fresh(day) ? roj.friends.filter(fresh) : roj.friends;
     setOpened({ days, start: days.findIndex((d) => d.user.id === userId) });
   }
 
   const here = mine ? roj.own.length > 0 : opened !== null;
   useEffect(() => {
     if (here || asked || !me) return;
-    void readRoj(client, me).then(() => setAsked(true));
-  }, [here, asked, client, me]);
+    void (mine ? readRoj(client, me) : findDay(client, me, userId, only)).then(() => setAsked(true));
+  }, [here, asked, client, me, mine, userId, only]);
 
   const own = useMemo<RojDay[]>(
     () => (user ? [{ user: { id: user.id, username: user.username, displayName: user.displayName, avatarUrl: ownAvatarUrl(user) ?? null }, items: roj.own }] : []),
     [user, roj.own],
   );
   const days = useMemo(() => {
-    const now = new Map(roj.friends.flatMap((d) => d.items).map((i) => [i.id, i]));
+    const now = new Map([...roj.friends, ...(day ? [day] : [])].flatMap((d) => d.items).map((i) => [i.id, i]));
     return (opened?.days ?? []).map((d) => ({ ...d, items: d.items.map((i) => now.get(i.id) ?? i) }));
-  }, [opened, roj.friends]);
+  }, [opened, roj.friends, day]);
 
   if (!here) return <Waiting over={asked} onExit={onExit} />;
   return mine ? <OwnDay days={own} itemId={itemId} onExit={onExit} /> : <FriendsDays days={days} start={opened!.start} itemId={itemId} onExit={onExit} />;
 }
+
+/** How long the time waits on an answer that has just come to its place. */
+const LANDING_MS = 900;
 
 interface Answering {
   item: RojItem;
@@ -97,7 +104,7 @@ const nameIn = (days: readonly RojDay[], itemId: string): string => {
 const placeOf = (items: readonly RojItem[], itemId?: string): number => (itemId ? items.findIndex((i) => i.id === itemId) : -1);
 
 function FriendsDays({ days, start, itemId, onExit }: { days: RojDay[]; start: number; itemId?: string; onExit: () => void }): React.JSX.Element {
-  const { client } = useAuth();
+  const { client, user } = useAuth();
   const { t } = useI18n();
   const navigation = useNavigation<RootNavigation>();
   const inFront = useIsFocused();
@@ -110,9 +117,16 @@ function FriendsDays({ days, start, itemId, onExit }: { days: RojDay[]; start: n
   const faces = useFaces(sender);
   /** A reaction whose face is being taken, and the Roj it is for. */
   const [taking, setTaking] = useState<Answering | null>(null);
-  /** The row of faces is being changed. */
-  const [editing, setEditing] = useState(false);
-  const [risen, setRisen] = useState<{ mark: RojMark; face: string | null; n: number } | null>(null);
+  const [row, setRow] = useState<FaceRow>('shut');
+  /** The answer given to a Roj, looked at large. */
+  const [mine, setMine] = useState<FacesOpen | null>(null);
+  /** Answered a moment ago: the time waits until the face has been seen in its place. */
+  const [landing, setLanding] = useState(false);
+  useEffect(() => {
+    if (!landing) return undefined;
+    const timer = setTimeout(() => setLanding(false), LANDING_MS);
+    return () => clearTimeout(timer);
+  }, [landing]);
   const here = useRef(true);
   useEffect(() => {
     here.current = true;
@@ -125,15 +139,20 @@ function FriendsDays({ days, start, itemId, onExit }: { days: RojDay[]; start: n
   const answer = async ({ item, mark }: Answering, how: { shot?: PickedPicture; plain?: boolean } = {}): Promise<void> => {
     if (!sender) return;
     setTaking(null);
-    setRisen((was) => ({ mark, face: how.shot?.uri ?? (how.plain ? null : faces.face(mark)), n: (was?.n ?? 0) + 1 }));
+    setRow('shut');
+    setLanding(true);
     const { error, checking } = await answerRoj(sender, item, mark, how);
     if (error !== undefined) say(error);
     else if (checking) say(t('roj.checking'));
   };
+  const takeOff = (item: RojItem): void => {
+    setRow('shut');
+    setMine(null);
+    if (sender) void answerRoj(sender, item, null).then(({ error }) => error !== undefined && say(error));
+  };
   const pick = (item: RojItem, mark: RojMark): void => {
-    if (item.reaction === mark) {
-      if (sender) void answerRoj(sender, item, null).then(({ error }) => error !== undefined && say(error));
-    } else if (faces.way(mark) === 'take') setTaking({ item, mark });
+    if (item.reaction === mark) takeOff(item);
+    else if (faces.way(mark) === 'take') setTaking({ item, mark });
     else void answer({ item, mark });
   };
   const deleteOwn = (mark: RojMark): void => {
@@ -141,7 +160,7 @@ function FriendsDays({ days, start, itemId, onExit }: { days: RojDay[]; start: n
     // Only an emoji, so there is nothing to lose: the next tap takes a picture for it.
     if (!faces.face(mark)) {
       forgetPlain(sender, mark);
-      return setEditing(false);
+      return setRow('open');
     }
     Alert.alert(t('roj.face.delete', { emoji: mark }), t('common.cantUndo'), [
       { text: t('common.cancel'), style: 'cancel' },
@@ -149,7 +168,7 @@ function FriendsDays({ days, start, itemId, onExit }: { days: RojDay[]; start: n
         text: t('common.delete'),
         style: 'destructive',
         onPress: () => {
-          setEditing(false);
+          setRow('open');
           void deleteFace(sender, mark).then((error) => {
             if (error !== null) say(error);
             else void readRoj(sender.client, sender.userId);
@@ -157,6 +176,15 @@ function FriendsDays({ days, start, itemId, onExit }: { days: RojDay[]; start: n
         },
       },
     ]);
+  };
+  const lookAtMine = (item: RojItem): void => {
+    if (!user || !item.reaction) return;
+    const me = { id: user.id, username: user.username, displayName: user.displayName, avatarUrl: null };
+    setMine({ itemId: item.id, at: 0, people: [{ user: me, seenAt: item.createdAt, reacted: { reaction: item.reaction, face: item.reactionFace ?? null, faceId: null } }] });
+  };
+  const takeOffMine = (itemId: string): void => {
+    const item = days.flatMap((d) => d.items).find((i) => i.id === itemId);
+    if (item) takeOff(item);
   };
   const [from] = useState(() => {
     const items = days[start]?.items ?? [];
@@ -201,7 +229,7 @@ function FriendsDays({ days, start, itemId, onExit }: { days: RojDay[]; start: n
       <RojPlayer
         days={days}
         start={from}
-        waiting={!inFront || writing || more !== null || reportUp || said !== null || taking !== null || editing || risen !== null}
+        waiting={!inFront || writing || more !== null || reportUp || said !== null || taking !== null || row !== 'shut' || mine !== null || landing}
         onSeen={(shown) => noteSeen(client, shown.item.id)}
         onClose={onExit}
         head={(shown) => (
@@ -213,25 +241,31 @@ function FriendsDays({ days, start, itemId, onExit }: { days: RojDay[]; start: n
             onClose={onExit}
           />
         )}
-        foot={(shown, room) => (
+        foot={(shown, stage) => (
           <RojAnswer
             key={shown.item.id}
             item={shown.item}
             to={shown.day.user.id}
             name={nameOf(shown.day.user)}
             faces={faces}
-            room={room}
+            stage={stage}
             offer={offerOf(shown)}
-            editing={editing}
-            onEditing={setEditing}
+            row={row}
+            onRow={setRow}
             onPick={(mark) => pick(shown.item, mark)}
+            onMine={() => lookAtMine(shown.item)}
             onDelete={deleteOwn}
             onWriting={setWriting}
             onSaid={setSaid}
           />
         )}
       />
-      {risen ? <RojRisen key={risen.n} mark={risen.mark} face={risen.face} onGone={() => setRisen(null)} /> : null}
+      <RojFacesSheet
+        open={mine}
+        title={t('roj.face.yours')}
+        actions={mine ? [{ key: 'off', icon: 'close', label: t('roj.face.takeOff'), onPress: () => takeOffMine(mine.itemId) }] : []}
+        onClose={() => setMine(null)}
+      />
       {taking ? (
         <RojFaceCamera
           mark={taking.mark}
@@ -270,6 +304,10 @@ function OwnDay({ days, itemId, onExit }: { days: RojDay[]; itemId?: string; onE
   const [reporting, setReporting] = useState<{ faceId: string; person: RojPerson } | null>(null);
   const [reportUp, setReportUp] = useState(false);
   const [keeping, setKeeping] = useState<RojItem | null>(null);
+  /** Who one is for, being thought over: sent as the sheet goes away, so a choice tried and undone tells nobody anything. */
+  const [choosing, setChoosing] = useState<{ id: string; was: RojWho; who: RojWho } | null>(null);
+  const [choosingUp, setChoosingUp] = useState(false);
+  const { choose } = useRojWho();
   const [deleting, setDeleting] = useState<RojItem | null>(null);
   const [said, setSaid] = useState<string | null>(null);
 
@@ -282,6 +320,19 @@ function OwnDay({ days, itemId, onExit }: { days: RojDay[]; itemId?: string; onE
     }
     haptic('correct');
     noteGone(item.id);
+  };
+
+  const setWho = (): void => {
+    setChoosingUp(false);
+    if (!choosing || (choosing.who.audience === choosing.was.audience && choosing.who.answers === choosing.was.answers)) return;
+    const { id, was, who } = choosing;
+    noteWho(id, who);
+    // the next one starts from what was chosen here
+    choose(who);
+    void client.patch<{ who: RojWho }>(`/roj/${id}`, { who }).then((res) => {
+      noteWho(id, res.ok ? res.data.who : was);
+      if (!res.ok) setSaid(describeError(res.error, t));
+    });
   };
 
   const shownFace = looking?.people[looking.at] ?? null;
@@ -312,11 +363,18 @@ function OwnDay({ days, itemId, onExit }: { days: RojDay[]; itemId?: string; onE
       <RojPlayer
         days={days}
         start={from}
-        waiting={!inFront || seenOf !== null || looking !== null || reportUp || keeping !== null || deleting !== null || said !== null}
+        waiting={!inFront || seenOf !== null || looking !== null || reportUp || keeping !== null || choosingUp || deleting !== null || said !== null}
         onClose={onExit}
-        head={(shown) => <Head person={shown.day.user} title={t('roj.mine')} line={elapsed(shown.item.createdAt, t)} checking={shown.item.checking} onClose={onExit} />}
-        foot={(shown) => (
-          <View style={[styles.foot, { flexDirection: dir.row, bottom: Math.max(insets.bottom, spacing.sm) }]}>
+        head={(shown) => {
+          const { id, who } = shown.item;
+          const think = (of: RojWho): void => {
+            setChoosing({ id, was: of, who: of });
+            setChoosingUp(true);
+          };
+          return <Head person={shown.day.user} title={t('roj.mine')} line={elapsed(shown.item.createdAt, t)} checking={shown.item.checking} who={who} onWho={who && (() => think(who))} onClose={onExit} />;
+        }}
+        foot={(shown, { left }) => (
+          <View style={[styles.foot, { flexDirection: dir.row, left: left + spacing.ms, right: left + spacing.ms, bottom: Math.max(insets.bottom, spacing.sm) }]}>
             {/* Under 18 the server says who answered and not who looked, so without an answer there is nothing to open. */}
             {shown.item.seenBy !== undefined || shown.item.reacted?.count ? (
               <Pressable
@@ -329,7 +387,7 @@ function OwnDay({ days, itemId, onExit }: { days: RojDay[]; itemId?: string; onE
                 testID="roj-seen-by"
                 style={({ pressed }) => [styles.seen, { flexDirection: dir.row }, pressed && styles.held]}
               >
-                {shown.item.reacted?.count ? <Reacted latest={shown.item.reacted.latest} /> : null}
+                {shown.item.reacted?.count ? <Reacted {...shown.item.reacted} /> : null}
                 {shown.item.seenBy === undefined ? null : (
                   <>
                     <Icon name="eye" size={24} color={ON_MEDIA.ink} />
@@ -373,6 +431,7 @@ function OwnDay({ days, itemId, onExit }: { days: RojDay[]; itemId?: string; onE
           }}
         />
       ) : null}
+      {choosing ? <WhoSheet visible={choosingUp} who={choosing.who} onChange={(who) => setChoosing({ ...choosing, who })} onClose={setWho} /> : null}
       <RojKeepSheet
         item={keeping?.id ?? null}
         day={keeping?.createdAt ?? null}
@@ -395,15 +454,17 @@ function OwnDay({ days, itemId, onExit }: { days: RojDay[]; itemId?: string; onE
 
 const SMALL_FACE = 40;
 
-/** The newest few who reacted, overlapping, the newest in front. */
-function Reacted({ latest }: { latest: readonly RojReacted[] }): React.JSX.Element {
+/** The newest few who reacted, each lying a little over the one before; the last carries how many more there are. */
+function Reacted({ count, latest }: { count: number; latest: readonly RojReacted[] }): React.JSX.Element {
   const dir = useDirection();
+  const { locale } = useI18n();
+  const more = count - latest.length;
   const over = { [dir.row === 'row-reverse' ? 'marginRight' : 'marginLeft']: -SMALL_FACE * 0.34 };
   return (
     <View style={{ flexDirection: dir.row }} testID="roj-reacted">
       {latest.map((r, i) => (
-        <View key={i} style={[r.face !== null && styles.apart, i > 0 && over, { zIndex: latest.length - i }]}>
-          <FaceRound mark={r.reaction} face={r.face} size={SMALL_FACE} />
+        <View key={i} style={[latest.length > 1 && styles.apart, i > 0 && over]}>
+          <FaceRound mark={r.reaction} face={r.face} size={SMALL_FACE} piled={latest.length > 1} more={more > 0 && i === latest.length - 1 ? `+${formatNumber(more, locale)}` : null} />
         </View>
       ))}
     </View>
@@ -562,6 +623,8 @@ function Head({
   title,
   line,
   checking = false,
+  who,
+  onWho,
   onPerson,
   onMore,
   onClose,
@@ -572,6 +635,9 @@ function Head({
   line: string;
   /** a person is looking at the picture before friends see it */
   checking?: boolean;
+  /** on your own: who it is for, and the way to think again */
+  who?: RojWho;
+  onWho?: () => void;
   onPerson?: () => void;
   onMore?: () => void;
   onClose: () => void;
@@ -607,6 +673,7 @@ function Head({
       ) : (
         <View style={[styles.person, { flexDirection: dir.row }]}>{words}</View>
       )}
+      {who && onWho ? <MediaGlassButton icon={whoGlyph(who)} label={whoSaid(who, t)} onPress={onWho} testID="roj-who" /> : null}
       {onMore ? <MediaGlassButton icon="more" label={t('composer.menu')} onPress={onMore} testID="roj-options" /> : null}
       <MediaGlassButton icon="close" label={t('common.close')} onPress={onClose} testID="roj-close" />
     </View>
@@ -641,13 +708,14 @@ const styles = StyleSheet.create({
   names: { flexShrink: 1 },
   name: { color: ON_MEDIA.ink, fontSize: typography.sizes.text, fontWeight: typography.weights.semibold, textShadowColor: 'rgba(0,0,0,0.5)', textShadowRadius: 6 },
   line: { color: ON_MEDIA.ink, fontSize: typography.sizes.text, textShadowColor: 'rgba(0,0,0,0.5)', textShadowRadius: 6 },
-  foot: { position: 'absolute', left: spacing.ms, right: spacing.ms, alignItems: 'center', justifyContent: 'space-between' },
-  seen: { minHeight: 48, minWidth: 72, alignItems: 'center', gap: spacing.sm, paddingHorizontal: spacing.md, borderRadius: radii.pill, backgroundColor: ON_MEDIA.veil },
+  // On a narrow phone the buttons go beneath whoever answered.
+  foot: { position: 'absolute', flexWrap: 'wrap', rowGap: spacing.sm, alignItems: 'center', justifyContent: 'space-between' },
+  seen: { minHeight: 48, minWidth: 72, alignItems: 'center', gap: spacing.sm, paddingHorizontal: spacing.ms, borderRadius: radii.pill, backgroundColor: ON_MEDIA.veil },
   /** A line of the veil between two pictures that lie over each other. */
   apart: { borderRadius: radii.pill, borderWidth: 2, borderColor: 'rgba(12,16,20,0.9)' },
   held: { opacity: pressedDim },
   count: { color: ON_MEDIA.ink, fontSize: typography.sizes.text, fontWeight: typography.weights.semibold },
-  tools: { gap: spacing.ms },
+  tools: { gap: spacing.sm },
   waiting: { flex: 1, backgroundColor: '#0B1013', alignItems: 'center', justifyContent: 'center', paddingHorizontal: spacing.lg },
   over: { color: ON_MEDIA.ink, fontSize: typography.sizes.text, textAlign: 'center' },
   alone: { position: 'absolute', left: spacing.ms, right: spacing.ms, justifyContent: 'flex-end' },

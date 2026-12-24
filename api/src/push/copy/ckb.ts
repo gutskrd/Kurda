@@ -96,7 +96,7 @@ export const ckb: PushLanguage = {
     gardenWatered: { title: 'یارمەتی لە باخچەکەتدا', body: '{name} هات و باخچەکەتی ئاو دا.' },
     gardenWord: { title: 'سەردانێک بۆ باخچەکەت', body: '{name} سەردانی باخچەکەتی کرد و قسەیەکی خۆشی بۆت جێهێشت.' },
     togetherAsked: { title: 'پێکەوە فێربن', body: '{name} داوای لێکردیت ئەم هەفتەیە پێکەوە فێربن.' },
-    togetherReached: { title: 'ئامانج پێکەوە بەدیهات', body: 'بازنەکەتان ئامانجی ئەم هەفتەیەی بەدیهێنا. گەوهەرەکانت چاوەڕێتن.' },
+    togetherBuilt: { title: 'پێکەوە دروستتان کرد', body: 'ئەوەی بازنەکەتان دروستی دەکرد تەواو بوو. چاوەڕێی باخچەکەتە.' },
     togetherCheered: { title: 'پیرۆزباییەک بۆ تۆ', body: '{name} پێشکەوتنەکەتی پیرۆز کرد.' },
     plusTrialEnds: {
       title: 'هەفتە بەخۆڕاییەکەت لە {date} کۆتایی دێت',

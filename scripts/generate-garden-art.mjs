@@ -12,7 +12,7 @@
  * paints the same pictures on every machine: every random choice comes from a fixed seed. The keepsake for the lesson
  * road is the road certificate's own trophy (shared/src/art/trophy.ts), and the league cup is the same cup empty; both
  * are handed to the painter as SVG. So are the three characters who keep the places beside the garden, from their own
- * drawings (shared/src/characters/).
+ * drawings (shared/src/characters/), and what circles build (shared/src/art/circle-works.ts).
  */
 import http from 'node:http';
 import { createRequire } from 'node:module';
@@ -31,6 +31,8 @@ const { chromium } = require('playwright');
 register();
 const { trophySvg } = await import(pathToFileURL(join(ROOT, 'shared', 'src', 'art', 'trophy.ts')).href);
 const { characterSvg } = await import(pathToFileURL(join(ROOT, 'shared', 'src', 'characters', 'index.ts')).href);
+const { circleWorkSvg } = await import(pathToFileURL(join(ROOT, 'shared', 'src', 'art', 'circle-works.ts')).href);
+const { CIRCLE_WORKS } = await import(pathToFileURL(join(ROOT, 'shared', 'src', 'circle-works.ts')).href);
 
 /** The road certificate's trophy as one SVG file, its gradients in the file's own definitions: heaped, or empty. */
 function trophyFile(heaped) {
@@ -46,6 +48,7 @@ function trophyFile(heaped) {
 /** The SVG pictures the painter borrows, served beside it: the two cups and the three characters. */
 const SVGS = { '/trophy.svg': trophyFile(true), '/cup.svg': trophyFile(false) };
 for (const id of ['hevalo', 'hamo', 'xezo']) SVGS[`/${id}.svg`] = characterSvg(id, { width: 600 });
+for (const kind of CIRCLE_WORKS) SVGS[`/work-${kind}.svg`] = circleWorkSvg({ kind, size: 512 });
 
 /** WebP settings: the hill is opaque and large, a look's hill a little lighter still, shadows are one soft colour, everything else keeps crisp edges. */
 const webp = (name) => (/^hill-[a-z]+-\d$/.test(name) ? { quality: 74, effort: 6 } : name.startsWith('hill-') ? { quality: 80, effort: 6 } : name.endsWith('.shadow') ? { quality: 50, alphaQuality: 60, effort: 6 } : { quality: 84, alphaQuality: 90, effort: 6 });

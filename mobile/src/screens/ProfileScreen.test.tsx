@@ -48,6 +48,7 @@ function open({ league = null as { tier: string } | null, bio = 'Fêrî Kurmanc�
         ...me,
       },
     }),
+    'PATCH /me': ok({ user: {} }),
     'GET /me/wallet': ok({ balances: { zer: 1240 } }),
     'GET /friends?limit=1': ok({ friends: [], total: 23 }),
     'GET /me/inventory': ok({ items: [] }),
@@ -71,6 +72,13 @@ function open({ league = null as { tier: string } | null, bio = 'Fêrî Kurmanc�
 }
 
 describe('your profile', () => {
+  it('keeps "Kurdish and you" on show after it is chosen', async () => {
+    open({ me: { kurdishSign: null } });
+    fireEvent.click(await screen.findByRole('button', { name: 'Kurdish and you' }));
+    fireEvent.click(await screen.findByTestId('sign-voice'));
+    expect(await screen.findByRole('button', { name: 'Kurdish and you, I speak it, but don’t read it' })).toBeTruthy();
+  });
+
   it('shows the face with the name, the handle and the year, then the level and three figures', async () => {
     open();
     expect(await screen.findByText('23')).toBeTruthy();

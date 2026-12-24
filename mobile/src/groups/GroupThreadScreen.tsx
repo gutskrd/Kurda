@@ -27,6 +27,7 @@ import { Skeleton, SkeletonText, lineOf } from '../theme/Skeleton';
 import { EmptyState } from '../theme/EmptyState';
 import { ScreenHeader } from '../navigation/ScreenHeader';
 import { ActionPill, HeaderButton, HeaderMenu } from '../navigation/HeaderButton';
+import { askFirst } from '../comments/askFirst';
 import { GroupAvatar } from './GroupAvatar';
 import { useFootBar } from '../navigation/footRoom';
 import { useBarRoom } from '../navigation/tabBarLayout';
@@ -526,7 +527,7 @@ export function GroupThreadScreen({
 
   const send = useCallback(async () => {
     const body = draft.trim();
-    if (!body) return;
+    if (!body || !(await askFirst(body, t))) return;
     setDraft('');
     setError(null);
     setSendError(null);
@@ -539,7 +540,7 @@ export function GroupThreadScreen({
     // The draft comes back when the message did not go, before anything typed since, so nothing is lost.
     setDraft((now) => restoredDraft(body, now));
     refusedSend(refused);
-  }, [draft, post, refusedSend, toLatest, setDraft]);
+  }, [draft, post, refusedSend, toLatest, setDraft, t]);
 
   /** Try again: the not-sent message goes once more; refused this time, its words come back as a fresh send's do. */
   const retry = useCallback(

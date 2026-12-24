@@ -130,6 +130,72 @@ describe('making a day', () => {
     open({ made });
     await settle();
     fireEvent.click(screen.getByRole('button', { name: 'Share your day' }));
-    expect(sent.run.mock.calls[0]![1]).toEqual({ ...made, card: null });
+    expect(sent.run.mock.calls[0]![1]).toEqual({ ...made, card: null, who: { audience: 'friends', answers: 'friends' } });
+  });
+});
+
+describe('who a day is for', () => {
+  const adult = testAuth.user;
+  const FRIENDS = { audience: 'friends', answers: 'friends' };
+  const as = (over: object): void => {
+    testAuth.user = { ...adult, id: `who-${Math.random()}`, ...over } as never;
+  };
+  const choice = (id: string) => screen.queryByTestId(id);
+  /** Opens on a card, so nothing stands between here and Share. */
+  const start = async (props: Parameters<typeof open>[0] = {}): Promise<void> => {
+    open({ card: { card: { of: 'road', unit: 0, title: null, garden: null } }, ...props });
+    await settle();
+  };
+  const shared = () => {
+    fireEvent.click(screen.getByTestId('roj-make-share'));
+    return (sent.run.mock.lastCall![1] as Made).who;
+  };
+  afterEach(() => {
+    testAuth.user = adult;
+  });
+
+  it('is friends until an adult says otherwise, and starts as it was last chosen', async () => {
+    as({ knownAdult: true });
+    await start();
+    expect(screen.getByTestId('roj-who').getAttribute('aria-label')).toBe('Who can see it? Friends. Who can react? Friends');
+    fireEvent.click(screen.getByTestId('roj-who'));
+    // nobody else sees it, so there is no everyone to react
+    expect(choice('roj-answers-everyone')).toBeNull();
+    expect(screen.getByText('Your friends can see it for 24 hours.')).toBeTruthy();
+    fireEvent.click(screen.getByTestId('roj-see-everyone'));
+    expect(screen.getByText('Everyone on Hevalo can see it for 24 hours.')).toBeTruthy();
+    expect(choice('roj-answers-everyone')!.getAttribute('aria-checked')).toBe('true');
+    fireEvent.click(screen.getByTestId('roj-answers-nobody'));
+    fireEvent.click(screen.getByTestId('roj-who-done'));
+    expect(shared()).toEqual({ audience: 'everyone', answers: 'nobody' });
+    cleanup();
+    await start();
+    expect(shared()).toEqual({ audience: 'everyone', answers: 'nobody' });
+    cleanup();
+    // One that waited goes out as it was made, whatever was chosen since.
+    await start({ made: { kind: 'card', card: { card: { of: 'road', unit: 0, title: null, garden: null } }, view: null, face: null, swapped: false, corner: 'top-left', ground: 'tea', things: [], who: { audience: 'friends', answers: 'nobody' } } });
+    expect(shared()).toEqual({ audience: 'friends', answers: 'nobody' });
+  });
+
+  it('keeps reactions closed when more people may see it, and to friends when fewer may', async () => {
+    as({ knownAdult: true });
+    await start();
+    fireEvent.click(screen.getByTestId('roj-who'));
+    fireEvent.click(screen.getByTestId('roj-answers-nobody'));
+    fireEvent.click(screen.getByTestId('roj-see-everyone'));
+    expect(choice('roj-answers-nobody')!.getAttribute('aria-checked')).toBe('true');
+    fireEvent.click(screen.getByTestId('roj-answers-everyone'));
+    fireEvent.click(screen.getByTestId('roj-see-friends'));
+    expect(shared()).toEqual(FRIENDS);
+  });
+
+  it('is friends for anyone not known to be an adult, who chooses only who may react', async () => {
+    as({ knownAdult: false });
+    await start();
+    fireEvent.click(screen.getByTestId('roj-who'));
+    expect(choice('roj-see-everyone')).toBeNull();
+    expect(choice('roj-answers-everyone')).toBeNull();
+    fireEvent.click(screen.getByTestId('roj-answers-nobody'));
+    expect(shared()).toEqual({ audience: 'friends', answers: 'nobody' });
   });
 });

@@ -41,9 +41,9 @@ describe('role presets', () => {
     expect(rolePreset('superadmin')).toEqual([...PERMISSION_KEYS]);
   });
 
-  it('keeps what each role reached before permissions', () => {
-    expect(rolePreset('moderator')).toEqual(['users.view', 'moderation.act', 'feedback.read']);
-    expect(rolePreset('support')).toEqual(['users.view', 'email.read', 'feedback.read']);
+  it('gives each role its pages', () => {
+    expect(rolePreset('moderator')).toEqual(['users.view', 'people.welcome', 'moderation.act', 'feedback.read']);
+    expect(rolePreset('support')).toEqual(['users.view', 'email.read', 'people.welcome', 'feedback.read']);
     expect(rolePreset('voice_actor')).toEqual(['audio.record']);
     expect(rolePreset('founder')).toEqual(['tags.manage']);
     expect(rolePreset('content_editor')).toEqual(
@@ -69,7 +69,7 @@ describe('role presets', () => {
 describe('staff access', () => {
   it('is the union of the roles’ presets', () => {
     const access = staffAccess(['moderator', 'support'], [], NOW);
-    expect(access.permissions).toEqual(['users.view', 'email.read', 'moderation.act', 'feedback.read']);
+    expect(access.permissions).toEqual(['users.view', 'email.read', 'people.welcome', 'moderation.act', 'feedback.read']);
     expect(access.owner).toBe(false);
   });
 

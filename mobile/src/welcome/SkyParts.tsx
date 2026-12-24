@@ -4,7 +4,7 @@ import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import Moving, { cancelAnimation, useAnimatedReaction, useAnimatedStyle, useSharedValue, withSpring, type SharedValue } from 'react-native-reanimated';
 import { scheduleOnRN } from 'react-native-worklets';
 import { LinearGradient } from 'expo-linear-gradient';
-import { GOAL_OPTIONS, defaultRoadTitle, roadInitial, roadName, type GoalOption, type RoadFor, type RoadLevel } from '@kurda/shared';
+import { GOAL_OPTIONS, defaultRoadTitle, roadInitial, roadName, type GoalOption, type RoadFor } from '@kurda/shared';
 import { useReducedMotion } from '../a11y/useReducedMotion';
 import type { StepTools } from '../auth/guide/StepFlow';
 import { haptic } from '../feedback/haptics';
@@ -44,7 +44,7 @@ export interface SkyOption<T> {
   value: T;
   label: string;
   note?: string;
-  /** Drawn before the words: a picture in its bubble, the level's bars. */
+  /** Drawn before the words: a picture in its bubble, or a drawing. */
   lead?: ReactNode;
 }
 
@@ -172,23 +172,11 @@ export const FOR_PICTURES: Record<RoadFor, Picture> = {
   curious: 'gift:sev',
 };
 
-/** How much Kurdish, as one, two or three bars lit. */
-export function Bars({ level }: { level: RoadLevel }): React.JSX.Element {
-  const lit = level === 'new' ? 1 : level === 'some' ? 2 : 3;
-  return (
-    <View style={styles.bars}>
-      {[1, 2, 3].map((j) => (
-        <View key={j} style={[styles.barsOne, { height: 6 + j * 4, backgroundColor: j <= lit ? '#8fe38a' : 'rgba(255,255,255,0.2)' }]} />
-      ))}
-    </View>
-  );
-}
-
 /** The daily goals' cards: each one's picture and colours. */
 const GOAL_CARDS: Record<GoalOption, { picture: Picture; colors: readonly [string, string] }> = {
   10: { picture: 'gift:cay', colors: ['#f2a65a', '#b8521f'] },
   20: { picture: 'gift:qehwe', colors: ['#e0744f', '#8f2f2a'] },
-  30: { picture: 'gift:saz', colors: ['#c06a9a', '#5b2a63'] },
+  30: { picture: 'gift:saz', colors: ['#5fa08c', '#1f4f4c'] },
   50: { picture: 'gift:pet', colors: ['#f0643c', '#7a1410'] },
 };
 /** How far apart the cards stand, and the deck's own size. */
@@ -517,8 +505,6 @@ const styles = StyleSheet.create({
   rowNoteStart: { textAlign: 'left' },
   radio: { width: 24, height: 24, borderRadius: radii.pill, boxShadow: 'inset 0 0 0 1.5px rgba(255,255,255,0.28)', alignItems: 'center', justifyContent: 'center' },
   radioFill: { position: 'absolute', left: 0, top: 0, width: 24, height: 24, borderRadius: radii.pill, backgroundColor: SKY_GREEN },
-  bars: { flexDirection: 'row', gap: 3, alignItems: 'flex-end', width: 22, height: 18 },
-  barsOne: { width: 5, borderRadius: radii.pill },
   deck: { height: 330, marginTop: -6 },
   card: { position: 'absolute', left: '50%', top: 6, width: CARD.w, height: CARD.h, marginLeft: -CARD.w / 2, borderRadius: radii.xl, boxShadow: '0 24px 50px rgba(0,0,0,0.45)' },
   cardPress: { flex: 1, borderRadius: radii.xl, overflow: 'hidden', alignItems: 'center', justifyContent: 'flex-end', padding: 18, boxShadow: 'inset 0 1px 0 rgba(255,255,255,0.35)' },

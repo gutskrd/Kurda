@@ -70,7 +70,7 @@ export const fa: PushLanguage = {
     gardenWatered: { title: 'کمک در باغچه‌تان', body: 'مهمان امروزتان، {name}، باغچه‌تان را آب داد.' },
     gardenWord: { title: 'مهمان باغچه‌تان', body: 'مهمان امروزتان، {name}، در باغچه‌تان حرف قشنگی برایتان گذاشت.' },
     togetherAsked: { title: 'یادگیری با هم', body: 'از طرف {name} دعوت شده‌اید که این هفته با هم یاد بگیرید.' },
-    togetherReached: { title: 'با هم به هدف رسیدید', body: 'حلقهٔ شما به هدف این هفته رسید. گوهرهایتان منتظرند.' },
+    togetherBuilt: { title: 'با هم ساختید', body: 'چیزی که حلقهٔ شما می‌ساخت کامل شد و منتظر باغچهٔ شماست.' },
     togetherCheered: { title: 'یک تشویق برای شما', body: 'برای پیشرفتتان از طرف {name} تشویق شدید.' },
     plusTrialEnds: {
       title: 'هفتهٔ رایگانتان {date} تمام می‌شود',

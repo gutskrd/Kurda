@@ -83,7 +83,7 @@ export const ar: PushLanguage = {
     gardenWatered: { title: 'مساعدة في حديقتك', body: 'سُقيت حديقتك بمساعدة {name}.' },
     gardenWord: { title: 'زيارة لحديقتك', body: 'كلمة طيبة في حديقتك من {name}.' },
     togetherAsked: { title: 'تعلّموا معًا', body: '{name} يدعوك إلى التعلّم معًا هذا الأسبوع.' },
-    togetherReached: { title: 'حقّقتم الهدف معًا', body: 'حقّقت دائرتكم هدف هذا الأسبوع. جواهرك بانتظارك.' },
+    togetherBuilt: { title: 'بنيتموه معًا', body: 'اكتمل ما كانت دائرتكم تبنيه، وهو بانتظار حديقتك.' },
     togetherCheered: { title: 'تهنئة لك', body: 'هنّأك {name} على تقدّمك.' },
     plusTrialEnds: {
       title: 'ينتهي أسبوعك المجاني في {date}',

@@ -1,35 +1,36 @@
 /**
- * Learning together on the phone, as on the website (web/src/together/TogetherPage.tsx): the learner's circles with
- * their shared weekly goal, asks waiting for an answer, starting a circle with family or friends, and friends' milestones
- * to cheer. Every answer from the server is the whole view again, so the screen shows exactly what was saved.
+ * Learning together on the phone: the learner's circles, each building something small from a Kurdish village out of the
+ * days its people learn; asks waiting for an answer; and friends' milestones to cheer. Every answer from the server is
+ * the whole view again, so the screen shows exactly what was saved.
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigation } from '@react-navigation/native';
 import { ScrollView, StyleSheet, View } from 'react-native';
 import {
   CIRCLE_MAX,
-  CIRCLES_EACH,
-  TOGETHER_GEWHER,
   type Cheer,
+  type CircleWorkKey,
   type FriendMilestone,
   type TogetherCircle,
-  type TogetherClaimAnswer,
+  type TogetherCollectAnswer,
   type TogetherView,
+  type TogetherWork,
 } from '@kurda/shared';
+import { useIntents } from '../api/optimistic';
 import type { ApiError, ApiResult } from '../api/types';
 import { useAuth } from '../auth/AuthContext';
 import { haptic } from '../feedback/haptics';
 import { playSound } from '../feedback/sounds';
 import { useI18n } from '../i18n/I18nContext';
+import { HeaderButton } from '../navigation/HeaderButton';
 import type { RootNavigation } from '../navigation/rootStack';
 import { ScreenHeader } from '../navigation/ScreenHeader';
 import { AsyncBoundary } from '../net/AsyncBoundary';
 import { usePullRefresh } from '../net/usePullRefresh';
 import { useDirection } from '../reports/direction';
 import { BottomSheet } from '../theme/BottomSheet';
-import { display, sectionLabel } from '../theme/fonts';
+import { display } from '../theme/fonts';
 import { ClayButton, GradientBackground } from '../theme/glass';
-import { ReachGroup } from '../theme/Pressable';
 import { Skeleton } from '../theme/Skeleton';
 import { showSnack } from '../theme/snack';
 import { Text } from '../theme/Text';
@@ -39,9 +40,19 @@ import { CheerList, ReceivedList } from './Cheers';
 import { AskedCard, CircleCard } from './CircleCard';
 import { PeoplePicker } from './PeoplePicker';
 import { refusalText, viewOf } from './words';
+import { WorkWhole } from './WorkArt';
 
 /** Who the picker is choosing for: a new circle, or one more person for a circle the learner is in. */
 type Picking = { circle: TogetherCircle | null } | null;
+
+/** The picture over the start of a first circle. */
+const START_ART = 220;
+
+/** What the learner has picked for their circle, as the server has it. */
+function pickedBy(circle: TogetherCircle, work: TogetherWork): CircleWorkKey | null {
+  const me = circle.people.find((p) => p.you)?.id;
+  return work.choices.find((c) => c.id === me)?.kind ?? null;
+}
 
 export function TogetherScreen({ onExit }: { onExit: () => void }): React.JSX.Element {
   const navigation = useNavigation<RootNavigation>();
@@ -96,12 +107,43 @@ export function TogetherScreen({ onExit }: { onExit: () => void }): React.JSX.El
     }
   };
 
-  const claim = async (circle: TogetherCircle, week: string): Promise<void> => {
-    const done = await send(`claim:${circle.id}:${week}`, () => client.post<TogetherClaimAnswer>(`/me/together/circles/${circle.id}/claim`, { week }));
-    if (!done) return;
+  // A pick shows at once and can be changed as fast as it is tapped; the last tap is the one that counts.
+  const picks = useIntents<string, CircleWorkKey | null, TogetherView>(
+    async (key, kind) => {
+      const [id, n] = key.split(':');
+      const res = await client.post<TogetherView>(`/me/together/circles/${id}/choose`, { n: Number(n), kind });
+      if (res.ok) setView(viewOf(res.data));
+      return res;
+    },
+    {
+      failed: (refused) => {
+        setFailed(refusalText(refused, t));
+        haptic('error');
+        void load();
+      },
+    },
+  );
+  const choose = (circle: TogetherCircle, work: TogetherWork, kind: CircleWorkKey): void => {
+    const key = `${circle.id}:${work.n}`;
+    const now = pickedBy(circle, work);
+    if (picks.shown(key, now) === kind) return;
+    setFailed(null);
+    haptic('select');
+    picks.want(key, kind, now);
+  };
+
+  /** Takes the finished work and goes with it to the garden, where it stands waiting for a place. */
+  const collect = async (circle: TogetherCircle, work: TogetherWork): Promise<void> => {
+    const done = await send(`collect:${circle.id}`, () => client.post<TogetherCollectAnswer>(`/me/together/circles/${circle.id}/collect`, { n: work.n }));
+    if (!done) {
+      // Taken on another phone, or by the garden itself: what the circle does next is shown under the refusal.
+      void load();
+      return;
+    }
     haptic('celebrate');
     playSound('reward');
-    showSnack({ text: done.granted > 0 ? t('together.got', { count: done.granted }) : t('together.gotNone'), icon: 'gem' });
+    if (done.granted > 0) showSnack({ text: t('together.got', { count: done.granted }), icon: 'gem' });
+    navigation.popTo('Tabs', { screen: 'Garden' });
   };
 
   const pick = async (ids: string[]): Promise<void> => {
@@ -157,71 +199,67 @@ export function TogetherScreen({ onExit }: { onExit: () => void }): React.JSX.El
   const room = picking?.circle ? CIRCLE_MAX - picking.circle.people.length : CIRCLE_MAX - 1;
   const leavingBusy = leaving !== null && busy === `leave:${leaving.id}`;
 
-  const body = (shown: TogetherView): React.JSX.Element => {
-    const asked = shown.circles.filter((c) => c.asked);
-    const mine = shown.circles.filter((c) => !c.asked);
-    return (
-      <>
-        <Text style={[styles.line, dir.text, { color: colors.textPrimary }]}>{t('together.how', { gems: TOGETHER_GEWHER })}</Text>
-        {failed && !picking && !leaving ? (
-          <Text style={[styles.line, dir.text, { color: colors.danger }]} accessibilityRole="alert" accessibilityLiveRegion="polite" testID="together-failed">
-            {failed}
-          </Text>
-        ) : null}
+  const mine = view?.circles.filter((c) => !c.asked) ?? [];
+  const body = (shown: TogetherView): React.JSX.Element => (
+    <>
+      {failed && !picking && !leaving ? (
+        <Text style={[styles.line, dir.text, { color: colors.danger }]} accessibilityRole="alert" accessibilityLiveRegion="polite" testID="together-failed">
+          {failed}
+        </Text>
+      ) : null}
 
-        {asked.map((c) => (
+      {shown.circles
+        .filter((c) => c.asked)
+        .map((c) => (
           <AskedCard key={c.id} circle={c} busy={busy} onJoin={() => void join(c)} onDecline={() => void leave(c)} />
         ))}
 
-        <View style={styles.section}>
-          <View style={[styles.sectionHead, { flexDirection: dir.row }]}>
-            <Text style={[styles.heading, styles.grow, dir.text, { color: colors.textPrimary }]} accessibilityRole="header">
-              {t('together.circles')}
-            </Text>
-            {mine.length > 0 && shown.canStart ? (
-              <ClayButton label={t('together.start')} variant="outline" size="compact" onPress={() => openPicker(null)} testID="together-start" />
-            ) : null}
-          </View>
-          {mine.length === 0 ? (
-            <View style={[styles.card, { backgroundColor: colors.surface }]}>
-              <Text style={[styles.line, styles.strong, dir.text, { color: colors.textPrimary }]} accessibilityRole="header">
-                {t('together.empty.title')}
-              </Text>
-              <Text style={[styles.line, dir.text, { color: colors.textSecondary }]}>{t('together.empty.sub')}</Text>
-              <View style={[styles.actions, { flexDirection: dir.row }]}>
-                <ReachGroup gap={spacing.sm}>
-                  <ClayButton label={t('together.start')} tone="primary" disabled={!shown.canStart} onPress={() => openPicker(null)} testID="together-start" />
-                  <ClayButton label={t('together.empty.findFriends')} variant="outline" onPress={() => navigation.navigate('Friends')} testID="together-find" />
-                </ReachGroup>
-              </View>
-            </View>
-          ) : (
-            mine.map((c) => (
-              <CircleCard key={c.id} circle={c} busy={busy} onClaim={(week) => void claim(c, week)} onAsk={() => openPicker(c)} onLeave={() => askLeave(c)} />
-            ))
-          )}
-          {!shown.canStart && mine.length > 0 ? (
-            <Text style={[styles.line, dir.text, { color: colors.textSecondary }]}>{t('together.atMost', { max: CIRCLES_EACH })}</Text>
-          ) : null}
-        </View>
+      {mine.map((c, i) => {
+        const work = c.work ?? null;
+        return (
+          <CircleCard
+            key={c.id}
+            first={i === 0}
+            circle={c}
+            chosen={work ? picks.shown(`${c.id}:${work.n}`, pickedBy(c, work)) : null}
+            busy={busy}
+            onChoose={(kind) => work && choose(c, work, kind)}
+            onCollect={() => work && void collect(c, work)}
+            onAsk={() => openPicker(c)}
+            onLeave={() => askLeave(c)}
+          />
+        );
+      })}
 
-        <CheerList milestones={shown.milestones} busy={busy} onCheer={(m, c) => void cheer(m, c)} />
-        <ReceivedList received={shown.received} />
-      </>
-    );
-  };
+      {mine.length === 0 && shown.canStart ? (
+        <View style={styles.start}>
+          <WorkWhole kind="kepir" width={START_ART} />
+          <Text style={[styles.title, { color: colors.textPrimary }]} accessibilityRole="header">
+            {t('together.work.start')}
+          </Text>
+          <Text style={[styles.line, styles.middle, { color: colors.textSecondary }]}>{t('together.work.how')}</Text>
+          <View style={styles.wide}>
+            <ClayButton label={t('together.start')} icon="people" tone="primary" size="large" onPress={() => openPicker(null)} testID="together-start" />
+          </View>
+        </View>
+      ) : null}
+
+      <CheerList milestones={shown.milestones} busy={busy} onCheer={(m, c) => void cheer(m, c)} />
+      <ReceivedList received={shown.received} />
+    </>
+  );
 
   return (
     <GradientBackground>
-      <ScreenHeader onBack={onExit} browse />
+      <ScreenHeader
+        title={t('together.eyebrow')}
+        onBack={onExit}
+        browse
+        right={
+          view?.canStart && mine.length > 0 ? <HeaderButton icon="plus" label={t('together.start')} onPress={() => openPicker(null)} testID="together-start" /> : undefined
+        }
+      />
       <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false} refreshControl={view ? pull : undefined}>
-        <View style={styles.head}>
-          <Text style={[sectionLabel, dir.text, { color: colors.textSecondary }]}>{t('together.eyebrow')}</Text>
-          <Text style={[styles.title, dir.text, { color: colors.textPrimary }]} accessibilityRole="header">
-            {t('together.title')}
-          </Text>
-          <Text style={[styles.line, dir.text, { color: colors.textSecondary }]}>{t('together.sub')}</Text>
-        </View>
         <AsyncBoundary loading={!view && !error} error={view ? null : error} onRetry={retry} skeleton={<TogetherSkeleton />}>
           {() => (view ? body(view) : null)}
         </AsyncBoundary>
@@ -271,29 +309,23 @@ export function TogetherScreen({ onExit }: { onExit: () => void }): React.JSX.El
   );
 }
 
-/** The circles and the cheers, in their shapes, while the first answer is on its way. */
+/** A circle in its shape, while the first answer is on its way. */
 function TogetherSkeleton(): React.JSX.Element {
   const { t } = useI18n();
   return (
     <View style={styles.skeleton} accessibilityLabel={t('common.loading')} testID="together-loading">
-      <Skeleton height={180} radius={radii.lg} />
-      <Skeleton height={120} radius={radii.lg} />
+      <Skeleton height={460} radius={radii.lg} />
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  content: { paddingHorizontal: layout.gutter, paddingBottom: spacing.xxl, gap: spacing.lg, width: '100%', maxWidth: layout.page, alignSelf: 'center' },
-  head: { gap: spacing.xs },
-  title: { ...display(typography.sizes.title) },
+  content: { paddingHorizontal: layout.gutter, paddingTop: spacing.sm, paddingBottom: spacing.xxl, gap: spacing.lg, width: '100%', maxWidth: layout.page, alignSelf: 'center' },
+  title: { ...display(typography.sizes.title), textAlign: 'center' },
   line: { fontSize: typography.sizes.text },
-  strong: { fontWeight: typography.weights.semibold },
-  grow: { flex: 1 },
-  heading: { fontSize: typography.sizes.text, fontWeight: typography.weights.semibold },
-  section: { gap: spacing.ms },
-  sectionHead: { alignItems: 'center', gap: spacing.sm, minHeight: 44 },
-  card: { gap: spacing.ms, padding: spacing.md, borderRadius: radii.lg },
-  actions: { flexWrap: 'wrap', gap: spacing.sm },
+  middle: { textAlign: 'center' },
+  start: { alignItems: 'center', gap: spacing.ms, paddingTop: spacing.lg },
+  wide: { alignSelf: 'stretch', marginTop: spacing.sm },
   sheetActions: { gap: spacing.sm, marginTop: spacing.xs },
   skeleton: { gap: spacing.md },
 });

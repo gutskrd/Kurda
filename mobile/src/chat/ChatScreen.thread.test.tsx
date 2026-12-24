@@ -159,6 +159,27 @@ describe('a conversation as it is read', () => {
 });
 
 describe('a conversation nobody has written in yet', () => {
+  it('says how to begin with a friend who shows how they live with Kurdish, and asks for Kurdish in the field', async () => {
+    open({
+      'GET /chat/u2/messages': ok({ messages: [] }),
+      'GET /chat/conversations': ok({ conversations: [] }),
+      'GET /users/u2': ok({ userId: 'u2', username: 'rojda', displayName: 'Rojda', avatarUrl: null, online: true, kurdishSign: 'hear' }),
+    });
+    expect(await screen.findByText('Speak Kurdish to me. I may answer in another language.')).toBeTruthy();
+    expect(screen.queryByText(/This is the start of your conversation/)).toBeNull();
+    expect(screen.getByPlaceholderText('Write in Kurdish')).toBeTruthy();
+    expect(screen.getByTestId('header-online')).toBeTruthy();
+  });
+
+  it('keeps the plain field for somebody just starting', async () => {
+    open({
+      'GET /chat/u2/messages': ok({ messages: [] }),
+      'GET /chat/conversations': ok({ conversations: [{ userId: 'u2', username: 'rojda', avatarUrl: null, online: false, kurdishSign: 'start' }] }),
+    });
+    expect(await screen.findByText('Short words, please. I’m just starting.')).toBeTruthy();
+    expect(screen.queryByPlaceholderText('Write in Kurdish')).toBeNull();
+  });
+
   it('opens on who it is with and three greetings, and sends one with a tap', async () => {
     const client = open({
       'GET /chat/u2/messages': ok({ messages: [] }),

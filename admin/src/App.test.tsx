@@ -73,6 +73,7 @@ describe('the admin’s navigation', () => {
     expect(sidebarLinks()).toEqual([
       'Dashboard',
       'Users',
+      'First posts',
       'Queue',
       'Picture checks',
       'Appeals',

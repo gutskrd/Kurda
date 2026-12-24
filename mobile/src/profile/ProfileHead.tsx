@@ -19,6 +19,8 @@ export const FACE = 96;
 export const FRAMED = Math.round(FACE / SEASON_FRAME_INNER);
 /** The ring of page colour that cuts the face out of the banner. */
 const RING = 4;
+/** How far the rays of a day reach past the face: over the ring of page colour and a little beyond it. */
+export const PROFILE_RAYS = 13;
 const BANNER = 128;
 /** The level ring's size and the width of its line. */
 const LEVEL = 34;

@@ -29,6 +29,14 @@ const EARNED_BY: Record<KeepsakeKey, TranslationKey> = {
   awardCup: 'garden.keepsake.awardCup',
   appleCup: 'garden.keepsake.appleCup',
   fireBowl: 'garden.keepsake.fireBowl',
+  kani: 'garden.keepsake.circle',
+  pir: 'garden.keepsake.circle',
+  colan: 'garden.keepsake.circle',
+  kepir: 'garden.keepsake.circle',
+  tevn: 'garden.keepsake.circle',
+  kevokxane: 'garden.keepsake.circle',
+  koz: 'garden.keepsake.circle',
+  kela: 'garden.keepsake.circle',
 };
 
 export function SeedCard({

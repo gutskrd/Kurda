@@ -1,4 +1,5 @@
-# One's own garden, shared: the card and its ways, a picture of it standing in a new post, then the card on one's day.
+# One's own garden, shared: the card and its ways, a picture of it standing in a new post, then the card on one's day,
+# shown to everyone with reactions closed.
 appId: app.hevalo.mobile
 ---
 - openLink: hevalo://home
@@ -27,6 +28,18 @@ appId: app.hevalo.mobile
 - extendedWaitUntil: { visible: { id: roj-make-share }, timeout: 20000 }
 - waitForAnimationToEnd: { timeout: 6000 }
 - takeScreenshot: 16-card
+- tapOn: { id: roj-who }
+- extendedWaitUntil: { visible: { id: roj-who-done }, timeout: 10000 }
+- waitForAnimationToEnd: { timeout: 6000 }
+- takeScreenshot: 16-who
+- tapOn: { id: roj-see-everyone }
+- tapOn: { id: roj-answers-nobody }
+- waitForAnimationToEnd: { timeout: 4000 }
+- takeScreenshot: 16-who-everyone
+- tapOn: { id: roj-who-done }
+- extendedWaitUntil: { notVisible: { id: roj-who-done }, timeout: 10000 }
+- waitForAnimationToEnd: { timeout: 6000 }
+- takeScreenshot: 16-chosen
 - tapOn: { id: roj-make-share }
 - extendedWaitUntil: { notVisible: { id: roj-make-share }, timeout: 15000 }
 - takeScreenshot: 16-shared

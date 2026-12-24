@@ -427,7 +427,8 @@ const styles = StyleSheet.create({
   body: { paddingHorizontal: 24, paddingBottom: 24 },
   question: { fontSize: 25, lineHeight: 28, fontWeight: '600', letterSpacing: -0.5, color: '#FFFFFF', textAlign: 'center' },
   subtitle: { marginTop: 8, fontSize: 13.5, lineHeight: 19, color: 'rgba(255,255,255,0.6)', textAlign: 'center' },
-  says: { gap: 8, alignItems: 'flex-start', justifyContent: 'center', marginTop: 12, alignSelf: 'center', maxWidth: 310 },
+  // Room for two lines from the start, so an answer longer than the question's own line does not move the choices.
+  says: { gap: 8, alignItems: 'flex-start', justifyContent: 'center', marginTop: 12, alignSelf: 'center', maxWidth: 310, minHeight: 39 },
   saysText: { flexShrink: 1, fontSize: 13.5, lineHeight: 19.5, color: 'rgba(255,255,255,0.66)' },
   face: { overflow: 'hidden', marginTop: -1 },
   answer: { marginTop: 22 },

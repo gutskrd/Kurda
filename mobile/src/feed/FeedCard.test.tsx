@@ -119,6 +119,11 @@ describe('your own post on the wall', () => {
 });
 
 describe('a post in the chain', () => {
+  it('says that it is somebody’s first, where another post says its kind', () => {
+    renderWithProviders(<FeedCard item={item({ firstPost: true })} />);
+    expect(screen.getByText(/^First post · /)).toBeTruthy();
+  });
+
   it('says who, what and when on one line, the words before the picture, and keeps its numbers in the pills', () => {
     renderWithProviders(
       <FeedCard

@@ -24,7 +24,7 @@ export interface PostWayArtOptions {
 }
 
 /** A form's colours: its face from top to bottom, and the lip it stands on. */
-type Tone = readonly [top: string, bottom: string, lip: string];
+export type Tone = readonly [top: string, bottom: string, lip: string];
 
 const SILVER: Tone = ['#f6f8fb', '#b9c1cc', '#8a93a1'];
 const CORAL: Tone = ['#ff7666', '#d93d40', '#ad2c35'];
@@ -53,8 +53,8 @@ function sunRays(cx: number, cy: number, foot: number, tip: number): string {
   return d;
 }
 
-/** Fills, every colour given as the day's and shown as the tile needs, runs of colour kept as gradients of its own. */
-class Painter {
+/** Fills, every colour given as the day’s and shown as the tile needs, runs of colour kept as gradients of its own. */
+export class Painter {
   private out = '';
   private defs = '';
   private runs = 0;

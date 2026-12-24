@@ -6,6 +6,7 @@ import { Icon } from '../theme/Icon';
 import { ON_MEDIA } from '../theme/MediaGlass';
 import { Picture } from '../theme/Picture';
 import { Text } from '../theme/Text';
+import { fitted, typography } from '../theme/tokens';
 
 /**
  * A reaction as a round: someone's face with the emoji it stands for at its foot, or the emoji alone. It looks the same
@@ -20,6 +21,8 @@ export function FaceRound({
   ring = false,
   cross = false,
   ground = 'veil',
+  piled = false,
+  more = null,
 }: {
   mark: RojMark;
   /** The picture, or null for the emoji alone. */
@@ -33,21 +36,33 @@ export function FaceRound({
   cross?: boolean;
   /** What the emoji alone stands on: dark glass over a picture, or nothing on a page. */
   ground?: 'veil' | 'none';
+  /** One of a pile, where the next round would lie over its emoji: the face goes without. */
+  piled?: boolean;
+  /** The last of a pile: how many more there are, written over it. */
+  more?: string | null;
 }): React.JSX.Element {
   const dir = useDirection();
   const rtl = dir.row === 'row-reverse';
   const round = { width: size, height: size, borderRadius: size / 2 };
+  const fit = Math.min(1, MORE_ROOM / (more?.length ?? 1));
   return (
     <View style={{ width: size, height: size }} {...decorative()}>
       {face ? (
         <Picture uri={face} style={[round, styles.face, size >= LARGE && styles.framed]} />
       ) : (
         <View style={[round, styles.alone, ground === 'veil' && styles.veil, empty && !ring && styles.empty]}>
-          <Mark mark={mark} size={ground === 'none' ? size * 0.74 : size * 0.56} color={ON_MEDIA.ink} />
+          {more === null ? <Mark mark={mark} size={ground === 'none' ? size * 0.74 : size * 0.56} color={ON_MEDIA.ink} /> : null}
+        </View>
+      )}
+      {more === null ? null : (
+        <View style={[styles.more, { borderRadius: size / 2 }]}>
+          <Text allowFontScaling={false} numberOfLines={1} style={[styles.count, { fontSize: fitted(typography.sizes.text, fit) }]}>
+            {`\u2066${more}\u2069`}
+          </Text>
         </View>
       )}
       {ring && size < LARGE ? <View style={[styles.ring, { borderRadius: size / 2 + RING }]} /> : null}
-      {face ? <FaceBadge mark={mark} size={size} /> : null}
+      {face && !piled ? <FaceBadge mark={mark} size={size} /> : null}
       {cross ? (
         <View style={[styles.cross, crossPlace(size, rtl)]} testID="roj-face-cross">
           <Icon name="close" size={size * CROSS * 0.5} color={ON_MEDIA.ink} />
@@ -94,6 +109,8 @@ function crossPlace(size: number, rtl: boolean): { width: number; height: number
   const middle = size / 2 - side / 2;
   return { width: side, height: side, borderRadius: side / 2, top: middle - (size / 2) * CROSS_Y, left: middle + (rtl ? -1 : 1) * (size / 2) * CROSS_X };
 }
+/** The signs of a number that a small round has room for before it is written smaller. */
+const MORE_ROOM = 3.2;
 /** From this size a round is a picture to look at, no longer a button in a row. */
 const LARGE = 100;
 
@@ -108,4 +125,6 @@ const styles = StyleSheet.create({
   cross: { position: 'absolute', alignItems: 'center', justifyContent: 'center', backgroundColor: RED },
   camera: { backgroundColor: ON_MEDIA.ink },
   mark: { textAlign: 'center' },
+  more: { position: 'absolute', top: 0, bottom: 0, left: 0, right: 0, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(12,16,20,0.62)' },
+  count: { color: ON_MEDIA.ink, fontWeight: typography.weights.semibold, textAlign: 'center' },
 });

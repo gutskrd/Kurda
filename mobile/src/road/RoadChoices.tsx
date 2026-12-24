@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { Text } from '../theme/Text';
 import { MIN_TOUCH_TARGET } from '../a11y/a11y';
@@ -13,6 +14,8 @@ export interface RoadOption<T> {
   value: T;
   label: string;
   note?: string;
+  /** Drawn before the words. */
+  lead?: ReactNode;
 }
 
 /**
@@ -89,6 +92,7 @@ export function RoadChoices<T extends string | number>({
             testID={testID ? `${testID}-${o.value}` : undefined}
           >
             {i > 0 && <View style={[styles.hairline, { backgroundColor: colors.separator }]} />}
+            {o.lead}
             <View style={styles.words}>
               <Text style={[styles.label, dir.text, { color: colors.textPrimary }]}>{o.label}</Text>
               {o.note ? <Text style={[styles.note, dir.free, !dir.rtl && styles.noteStart, { color: colors.textSecondary }]}>{o.note}</Text> : null}

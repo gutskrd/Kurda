@@ -46,6 +46,7 @@ import { makePushSendJob, pushRecorded } from '../jobs/push-jobs.js';
 import { registerLetterRoutes } from '../letters/routes.js';
 import { LetterService } from '../letters/service.js';
 import { registerLibraryCommentRoutes } from '../library/comment-routes.js';
+import { registerFirstPostRoutes } from '../library/first-post-routes.js';
 import { registerLibraryReportRoutes } from '../library/report-routes.js';
 import { registerLibraryRoutes } from '../library/routes.js';
 import { LibraryService } from '../library/service.js';
@@ -156,6 +157,8 @@ export function registerCommunity(
   registerLibraryRoutes(app, new LibraryService(app.db, { pictures: moderationKit.pictures }), aiMod, trust, moderationKit.cases);
   // Threaded comments on library posts.
   registerLibraryCommentRoutes(app, undefined, aiMod, trust);
+  // A newcomer's first post that nobody has answered, for a named person at Hevalo to answer.
+  registerFirstPostRoutes(app);
   // Library reports into the shared moderation queue.
   registerLibraryReportRoutes(app, moderationKit.reports);
   // Community image posts, with the cost-safe through-server upload.

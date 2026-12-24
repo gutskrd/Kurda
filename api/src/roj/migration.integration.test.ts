@@ -1,5 +1,5 @@
 /**
- * Migrations 1751001250000, 1751001260000 and 1751001280000 against real Postgres: down takes away every Roj, and the faces friends react
+ * Migrations 1751001250000, 1751001260000, 1751001280000 and 1751001310000 against real Postgres: down takes away every Roj, and the faces friends react
  * with, with what pointed at one, and leaves other reports and messages alone; up brings the same tables and checks back.
  * Run through node-pg-migrate.
  */
@@ -18,6 +18,7 @@ const TABLES = ['roj_items', 'roj_seen', 'roj_memories', 'roj_memory_items', 'ro
 const ROJ = '1751001250000_roj';
 const FACES = '1751001260000_roj-faces';
 const CARDS = '1751001280000_roj-cards';
+const WHO = '1751001310000_roj-who';
 
 async function migrate(direction: 'up' | 'down', file: string): Promise<void> {
   await runner({
@@ -38,8 +39,8 @@ describe.skipIf(!DATABASE_URL)('the Roj migration (integration)', () => {
   const tables = async () => (await pool.query<{ t: string }>(`SELECT t FROM unnest($1::text[]) t WHERE to_regclass(t) IS NOT NULL`, [TABLES])).rows.map((r) => r.t);
 
   const hasFaces = async () => (await pool.query<{ t: string | null }>(`SELECT to_regclass('roj_faces')::text AS t`)).rows[0]!.t !== null;
-  const hasCards = async () =>
-    ((await pool.query(`SELECT 1 FROM information_schema.columns WHERE table_name = 'roj_items' AND column_name = 'card'`)).rowCount ?? 0) > 0;
+  const hasColumn = async (name: string) =>
+    ((await pool.query(`SELECT 1 FROM information_schema.columns WHERE table_name = 'roj_items' AND column_name = $1`, [name])).rowCount ?? 0) > 0;
   const report = (type: string, id: string) =>
     pool.query(
       `INSERT INTO reports (reporter_id, reporter_hash, target_type, target_id, category, priority) VALUES ($1, 'rjm', $2, $3, 'spam', 3)`,
@@ -67,7 +68,8 @@ describe.skipIf(!DATABASE_URL)('the Roj migration (integration)', () => {
     // whatever happened above, the schema is left migrated
     if ((await tables()).length === 0) await migrate('up', ROJ);
     if (!(await hasFaces())) await migrate('up', FACES);
-    if (!(await hasCards())) await migrate('up', CARDS);
+    if (!(await hasColumn('card'))) await migrate('up', CARDS);
+    if (!(await hasColumn('audience'))) await migrate('up', WHO);
     await pool.query(`DELETE FROM reports WHERE reporter_id = ANY($1::uuid[])`, [people]);
     await pool.query(`DELETE FROM users WHERE id = ANY($1::uuid[])`, [people]);
     await pool.end();
@@ -83,6 +85,7 @@ describe.skipIf(!DATABASE_URL)('the Roj migration (integration)', () => {
     await report('user', author);
 
     // the newer ones build on this one, so they go down first and come back last
+    await migrate('down', WHO);
     await migrate('down', CARDS);
     await migrate('down', FACES);
     await migrate('down', ROJ);
@@ -94,6 +97,7 @@ describe.skipIf(!DATABASE_URL)('the Roj migration (integration)', () => {
     await migrate('up', ROJ);
     await migrate('up', FACES);
     await migrate('up', CARDS);
+    await migrate('up', WHO);
     expect(await tables()).toEqual(TABLES);
     expect((await share()).rows).toHaveLength(1);
     await report('roj', randomUUID());
@@ -138,7 +142,21 @@ describe.skipIf(!DATABASE_URL)('the Roj migration (integration)', () => {
     await migrate('down', CARDS);
     expect((await pool.query(`SELECT id FROM roj_items WHERE author_id = $1 AND created_at >= (SELECT created_at FROM roj_items WHERE id = $2)`, [people[0], words])).rows).toEqual([{ id: words }]);
     await migrate('up', CARDS);
-    expect(await hasCards()).toBe(true);
+    expect(await hasColumn('card')).toBe(true);
+    await pool.query(`DELETE FROM roj_items WHERE author_id = $1`, [people[0]]);
+  });
+
+  it('makes every day shared before one for friends, and refuses who it cannot be for', async () => {
+    const id = (await share()).rows[0]!.id;
+    await migrate('down', WHO);
+    await migrate('up', WHO);
+    expect((await pool.query(`SELECT audience, answers FROM roj_items WHERE id = $1`, [id])).rows).toEqual([{ audience: 'friends', answers: 'friends' }]);
+    const put = (audience: string, answers: string) => pool.query(`UPDATE roj_items SET audience = $2, answers = $3 WHERE id = $1`, [id, audience, answers]);
+    for (const answers of ['everyone', 'friends', 'nobody']) await put('everyone', answers);
+    await put('friends', 'nobody');
+    for (const [audience, answers] of [['friends', 'everyone'], ['public', 'friends'], ['everyone', 'some']] as const) {
+      await expect(put(audience, answers), `${audience} ${answers}`).rejects.toMatchObject({ code: '23514' });
+    }
     await pool.query(`DELETE FROM roj_items WHERE author_id = $1`, [people[0]]);
   });
 

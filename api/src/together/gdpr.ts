@@ -1,5 +1,6 @@
 /**
- * Learning together in a data export and an erasure: the circles someone was in or asked to, the gems they collected,
+ * Learning together in a data export and an erasure: the circles someone was in or asked to, what they chose and built
+ * there, the gems they collected,
  * their counted weeks, their milestones with the cheers they were given, and the cheers they gave. Accounts are
  * anonymised rather than deleted, so erasing removes these rows by hand.
  */
@@ -17,6 +18,10 @@ export async function eraseTogether(db: Executor, userId: string): Promise<void>
   );
   await db.query(`UPDATE together_members SET asked_by = NULL WHERE asked_by = $1`, [userId]);
   await db.query(`UPDATE together_circles SET created_by = NULL WHERE created_by = $1`, [userId]);
+  await db.query(`DELETE FROM together_choices WHERE user_id = $1`, [userId]);
+  await db.query(`DELETE FROM together_builders WHERE user_id = $1`, [userId]);
+  // what they laid stays laid for the others, without saying by whom
+  await db.query(`UPDATE together_pieces SET user_id = NULL WHERE user_id = $1`, [userId]);
   await db.query(`DELETE FROM together_claims WHERE user_id = $1`, [userId]);
   await db.query(`DELETE FROM learning_weeks WHERE user_id = $1`, [userId]);
   await db.query(`DELETE FROM friend_milestones WHERE user_id = $1`, [userId]);
@@ -34,6 +39,15 @@ export async function exportTogether(db: Executor, userId: string): Promise<Reco
       WHERE m.user_id = $1 ORDER BY m.asked_at`,
     [userId],
   );
+  const works = await db.query(
+    `SELECT w.circle_id, w.kind AS built, w.finished_at, b.taken_at, c.kind AS chose, c.at AS chose_at,
+            (SELECT array_agg(p.day ORDER BY p.day) FROM together_pieces p WHERE p.work_id = w.id AND p.user_id = $1) AS pieces
+       FROM together_works w LEFT JOIN together_builders b ON b.work_id = w.id AND b.user_id = $1
+       LEFT JOIN together_choices c ON c.work_id = w.id AND c.user_id = $1
+      WHERE b.user_id IS NOT NULL OR c.user_id IS NOT NULL OR EXISTS (SELECT 1 FROM together_pieces p WHERE p.work_id = w.id AND p.user_id = $1)
+      ORDER BY w.created_at`,
+    [userId],
+  );
   const claims = await db.query(`SELECT circle_id, week, gems, claimed_at FROM together_claims WHERE user_id = $1 ORDER BY week`, [userId]);
   const weeks = await db.query(`SELECT week, days, sessions FROM learning_weeks WHERE user_id = $1 ORDER BY week`, [userId]);
   const milestones = await db.query(
@@ -49,5 +63,5 @@ export async function exportTogether(db: Executor, userId: string): Promise<Reco
       WHERE mc.from_id = $1 ORDER BY mc.at`,
     [userId],
   );
-  return { circles: circles.rows, goalGems: claims.rows, learningWeeks: weeks.rows, milestones: milestones.rows, cheersGiven: given.rows };
+  return { circles: circles.rows, circleWorks: works.rows, goalGems: claims.rows, learningWeeks: weeks.rows, milestones: milestones.rows, cheersGiven: given.rows };
 }

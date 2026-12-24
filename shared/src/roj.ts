@@ -3,7 +3,7 @@
  * round their picture (art/sun-ring.ts), and the rays set as the twenty-four hours pass. A Roj is a photo, a Rûbirû
  * (the view and the face in front of it, in one picture), words on a painted ground, or a painted card of something
  * they finished or grew, with texts, stickers and the day's word laid over it as data, so they can be read aloud, checked and shown in each reader's own Kurdish. Friends
- * see it for a day; its owner may keep it on their profile as a memory. Nobody is told to post, nothing counts who
+ * see it for a day, or everyone where its owner says so; they may keep it on their profile as a memory. Nobody is told to post, nothing counts who
  * posts, and no number is public. The rules here are the server's and the app's alike.
  */
 import type { GardenGlimpse } from './garden.js';
@@ -18,12 +18,33 @@ import { WRITING_FONTS, type WritingFont } from './writing-fonts.js';
 export const ROJ_W = 1000;
 export const ROJ_H = 1778;
 
-/** How long friends see it. */
+/** How long others see it. */
 export const ROJ_HOURS = 24;
 /** The most one person shares in a day. */
 export const ROJ_PER_DAY_MAX = 20;
 /** How long a day that has ended stays with its owner, to keep as a memory, before it is deleted. */
 export const ROJ_KEEP_DAYS = 30;
+
+/** Who sees a Roj while its day runs. Everyone is anybody with an account of their own; a member under 18 has friends only. */
+export const ROJ_AUDIENCES = ['friends', 'everyone'] as const;
+export type RojAudience = (typeof ROJ_AUDIENCES)[number];
+
+/** Who may react to it. A written answer goes to the chat two friends have, so friends alone write one, and nobody where nobody may react. */
+export const ROJ_ANSWERS = ['everyone', 'friends', 'nobody'] as const;
+export type RojAnswers = (typeof ROJ_ANSWERS)[number];
+
+/** Who a Roj is for, as its owner chose it. */
+export interface RojWho {
+  audience: RojAudience;
+  answers: RojAnswers;
+}
+export const ROJ_WHO: Readonly<RojWho> = { audience: 'friends', answers: 'friends' };
+
+/** `who` as it can be: only an adult shares with everyone, and only those who see a Roj can answer it. */
+export function settledRojWho({ audience, answers }: RojWho, adult: boolean): RojWho {
+  const seen = adult ? audience : 'friends';
+  return { audience: seen, answers: seen === 'friends' && answers === 'everyone' ? 'friends' : answers };
+}
 
 export const ROJ_KINDS = ['photo', 'rubiru', 'words', 'card'] as const;
 export type RojKind = (typeof ROJ_KINDS)[number];
@@ -32,10 +53,10 @@ export type RojKind = (typeof ROJ_KINDS)[number];
 export const ROJ_CARDS = ['lesson', 'chapter', 'road', 'garden'] as const;
 export type RojCardOf = (typeof ROJ_CARDS)[number];
 
-/** A card as its viewers get it, written by the server from what it knows is so. It never says a score, a rank or a place. */
 /** What a finished road is called on its card; the lesson road is Kurmancî. */
 export const ROJ_ROAD_TITLE = 'Hemû rê qediya';
 
+/** A card as its viewers get it, written by the server from what it knows is so. It never says a score, a rank or a place. */
 export interface RojCard {
   of: RojCardOf;
   /** the chapter's place in its course from 0, whose land it is painted in; 0 for a road and a garden */
@@ -131,8 +152,13 @@ export interface RojItem {
   checking?: boolean;
   /** the owner's own only, and only from 18: how many friends opened it */
   seenBy?: number;
-  /** the owner's own only: how many friends reacted, and the newest few of them */
+  /** the owner's own only: how many reacted, and the newest few of them */
   reacted?: { count: number; latest: RojReacted[] };
+  /** the owner's own only: who it is for */
+  who?: RojWho;
+  /** somebody else's only, each missing where the reader may: react to it, and write to its owner about it */
+  mayReact?: false;
+  mayWrite?: false;
 }
 
 export interface RojPerson {
@@ -142,10 +168,23 @@ export interface RojPerson {
   avatarUrl: string | null;
 }
 
-/** One friend's day, their Roj oldest first, as they are played. */
+/** One person's day, their Roj oldest first, as they are played. */
 export interface RojDay {
   user: RojPerson;
   items: RojItem[];
+}
+
+/** `GET /roj/of/:userId`: one person's day as the reader may see it, friends or not; null when there is none for them. */
+export interface RojDayAnswer {
+  day: RojDay | null;
+}
+
+/** That somebody's day is open to the reader, beside their name on the wall and on their profile. */
+export interface RojSign {
+  /** when the newest of it ends */
+  until: string;
+  /** the reader has not seen all of it */
+  fresh: boolean;
 }
 
 /** `GET /roj`: the reader's own day and their friends', in the order the row shows them. */
@@ -165,9 +204,11 @@ export interface NewRoj {
   ground?: RojGround;
   card?: NewRojCard;
   layers?: RojLayers;
+  /** friends alone, and friends' reactions, when it is not said */
+  who?: RojWho;
 }
 
-/** One friend who opened a Roj, for its owner (`GET /roj/:id/seen`); for an owner under 18, one who reacted to it. */
+/** One person who opened a Roj, for its owner (`GET /roj/:id/seen`); for an owner under 18, one who reacted to it. */
 export interface RojSeenBy {
   user: RojPerson;
   seenAt: string;
@@ -222,6 +263,9 @@ export function raysUp(createdAt: string | Date, expiresAt: string | Date, now: 
   const left = (to - now) / (to - from);
   return Math.max(0, Math.min(SUN_RAYS, Math.ceil(left * SUN_RAYS)));
 }
+
+/** The same, of a day known only by when it ends. */
+export const raysUntil = (until: string, now: number = Date.now()): number => raysUp(new Date(Date.parse(until) - ROJ_HOURS * 3_600_000), until, now);
 
 /** Where a day opens: at the first one not yet seen, or from the start when all are. */
 export function firstUnseen(items: readonly Pick<RojItem, 'seen'>[]): number {

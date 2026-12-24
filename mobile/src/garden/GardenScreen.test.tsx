@@ -11,6 +11,7 @@ vi.mock('@react-navigation/native', () => import('../play/testing/navigation'));
 import { act, cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import {
   GARDEN_KINDS,
+  CIRCLE_WORKS,
   GARDEN_MOST,
   GARDEN_PLACES_LAID,
   GARDEN_SIDE,
@@ -1048,7 +1049,7 @@ describe('the seed shop’s sections', () => {
     within(await within(shop).findByRole('tablist', { name: 'Seed shop sections' }))
       .getAllByRole('tab')
       .map((tab) => tab.getAttribute('aria-label') ?? '');
-  const KEEPSAKES = ['flag', 'sunStone', 'awardCup', 'kilim', 'appleCup', 'fireBowl'];
+  const KEEPSAKES = ['flag', 'sunStone', 'awardCup', 'kilim', 'appleCup', 'fireBowl', ...CIRCLE_WORKS];
 
   it('shows its sections as tabs, the first open with its name and what it holds', async () => {
     testAuth.client = fakeClient({ 'GET /me/garden': ok(answer(first())) });

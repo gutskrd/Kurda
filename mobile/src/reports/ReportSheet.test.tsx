@@ -54,13 +54,13 @@ describe('ReportSheet', () => {
     // The most urgent categories come first, in plain words.
     const options = screen.getAllByRole('button').map((b) => b.getAttribute('aria-label'));
     expect(options.indexOf('A child is in danger (including sexual messages or pictures)')).toBeLessThan(
-      options.indexOf('Bullying or harassment'),
+      options.indexOf('Bullying, or making fun of someone’s Kurdish'),
     );
     // Shared REPORT_CATEGORIES' copyright category, in the app's words, after harassment.
-    expect(options.indexOf('Copies someone else’s work')).toBeGreaterThan(options.indexOf('Bullying or harassment'));
+    expect(options.indexOf('Copies someone else’s work')).toBeGreaterThan(options.indexOf('Bullying, or making fun of someone’s Kurdish'));
 
-    fireEvent.click(screen.getByRole('button', { name: 'Bullying or harassment' }));
-    expect(screen.getByText('You chose: Bullying or harassment')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Bullying, or making fun of someone’s Kurdish' }));
+    expect(screen.getByText('You chose: Bullying, or making fun of someone’s Kurdish')).toBeTruthy();
     // No minimum: sending with an empty note is fine.
     fireEvent.click(screen.getByRole('button', { name: 'Send report' }));
 
@@ -227,7 +227,7 @@ describe('PlayerReportButton', () => {
     renderWithProviders(<PlayerReportButton game="rhyme-match" gameId="m1" seat={2} name={null} />);
     fireEvent.click(screen.getByRole('button', { name: 'Report Player 2' }));
     expect(screen.getByText('Report Player 2')).toBeTruthy();
-    fireEvent.click(screen.getByRole('button', { name: 'Bullying or harassment' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Bullying, or making fun of someone’s Kurdish' }));
     fireEvent.click(screen.getByRole('button', { name: 'Send report' }));
     expect(await screen.findByText('Thanks for telling us')).toBeTruthy();
     expect(client.calls.find((c) => c.path === '/reports')?.body).toEqual({

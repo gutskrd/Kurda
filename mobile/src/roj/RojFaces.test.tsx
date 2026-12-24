@@ -89,11 +89,16 @@ async function openFriend({ faces = [], shown = {}, routes = {} }: { faces?: Roj
   } as never);
   testAuth.client = client;
   renderWithProviders(<RojScreen onExit={vi.fn()} userId="u2" />);
-  await screen.findByTestId(at(HEARTS));
+  await screen.findByTestId('roj-react-open');
   await act(async () => undefined);
+  // Nothing but the smile until it is asked for.
+  expect(screen.queryByTestId('roj-react-row')).toBeNull();
+  openRow();
   const answers = () => client.calls.filter((c) => c.path === '/roj/a/reaction').map((c) => c.body);
   return { client, answers };
 }
+/** The smile tapped: the faces are there to pick from. */
+const openRow = (): void => void fireEvent.click(screen.getByTestId('roj-react-open'));
 const chosen = (mark: RojReaction): string | null => screen.getByTestId(at(mark)).getAttribute('aria-checked');
 /** A finger that rests on it for as long as holding asks. */
 async function hold(mark: RojReaction): Promise<void> {
@@ -113,15 +118,45 @@ async function tap(mark: RojReaction): Promise<void> {
 }
 
 describe('answering a friend’s day with a face', () => {
-  it('sends a face that is made already with one tap, and a tap on the chosen one takes it off', async () => {
+  it('waits behind a smile: a tap brings the faces and holds the time, and a tap beside them puts them away', async () => {
+    const { answers } = await openFriend({ faces: [kept(HEARTS)] });
+    expect(screen.getByTestId(at(HEARTS))).toBeTruthy();
+    expect(clock.running).toBe(false);
+    fireEvent.click(screen.getByTestId('roj-react-shut'));
+    await waitFor(() => expect(screen.queryByTestId('roj-react-row')).toBeNull());
+    expect(clock.running).toBe(true);
+    expect(answers()).toEqual([]);
+  });
+
+  it('sends a face that is made already with one tap, and the faces go away again', async () => {
     const { answers } = await openFriend({ faces: [kept(HEARTS)] });
     fireEvent.click(screen.getByTestId(at(HEARTS)));
     await waitFor(() => expect(answers()).toEqual([{ emoji: HEARTS }]));
-    expect(chosen(HEARTS)).toBe('true');
     expect(up.send).not.toHaveBeenCalled();
+    await waitFor(() => expect(screen.queryByTestId('roj-react-row')).toBeNull());
+    expect(screen.getByTestId('roj-react-mine')).toBeTruthy();
+    // The time waits a moment on the answer in its place, then goes on.
+    expect(clock.running).toBe(false);
+    await waitFor(() => expect(clock.running).toBe(true), { timeout: 2000 });
+  });
+
+  it('takes an answer off with a tap on the chosen one', async () => {
+    const { answers } = await openFriend({ faces: [kept(HEARTS)], shown: { reaction: HEARTS } });
+    expect(chosen(HEARTS)).toBe('true');
     fireEvent.click(screen.getByTestId(at(HEARTS)));
-    await waitFor(() => expect(answers()).toEqual([{ emoji: HEARTS }, { emoji: null }]));
-    expect(chosen(HEARTS)).toBe('false');
+    await waitFor(() => expect(answers()).toEqual([{ emoji: null }]));
+    expect(screen.queryByTestId('roj-react-mine')).toBeNull();
+  });
+
+  it('shows the answer given large, where it can be taken off', async () => {
+    const { answers } = await openFriend({ shown: { reaction: THUMB } });
+    fireEvent.click(screen.getByTestId('roj-react-mine'));
+    const sheet = await screen.findByTestId('roj-faces');
+    expect(within(sheet).getByText('Your reaction')).toBeTruthy();
+    expect(clock.running).toBe(false);
+    fireEvent.click(screen.getByTestId('roj-action-off'));
+    await waitFor(() => expect(answers()).toEqual([{ emoji: null }]));
+    expect(screen.queryByTestId('roj-react-mine')).toBeNull();
   });
 
   it('takes the picture the first time, sends it, and keeps it for the next tap', async () => {
@@ -134,6 +169,7 @@ describe('answering a friend’s day with a face', () => {
     await waitFor(() => expect(answers()).toEqual([{ emoji: THUMB, pictureKey: 'key-1' }]));
     expect(up.send.mock.calls[0]![1]).toMatchObject({ uri: FACE.uri, use: 'face' });
     expect(screen.queryByTestId('roj-face-camera')).toBeNull();
+    openRow();
     expect(chosen(THUMB)).toBe('true');
   });
 
@@ -146,6 +182,7 @@ describe('answering a friend’s day with a face', () => {
     fireEvent.click(await screen.findByTestId('roj-face-send'));
     expect(await screen.findByText('This picture can’t be shared.')).toBeTruthy();
     expect(answers()).toEqual([]);
+    openRow();
     expect(chosen(THUMB)).toBe('false');
     // Nothing was kept, so the next tap takes a new one.
     fireEvent.click(screen.getByTestId(at(THUMB)));
@@ -157,8 +194,10 @@ describe('answering a friend’s day with a face', () => {
     fireEvent.click(screen.getByTestId(at(HEARTS)));
     fireEvent.click(await screen.findByTestId('roj-face-without'));
     await waitFor(() => expect(answers()).toEqual([{ emoji: HEARTS, plain: true }]));
+    openRow();
     fireEvent.click(screen.getByTestId(at(HEARTS)));
     await waitFor(() => expect(answers()).toHaveLength(2));
+    openRow();
     fireEvent.click(screen.getByTestId(at(HEARTS)));
     expect(screen.queryByTestId('roj-face-camera')).toBeNull();
     await waitFor(() => expect(answers()).toHaveLength(3));
@@ -187,7 +226,6 @@ describe('holding a face', () => {
     /** Presses a button of the question last asked. */
     const press = async (style: string): Promise<void> => act(async () => void asked.mock.lastCall?.[2]?.find((b) => b.style === style)?.onPress?.());
     const { client, answers } = await openFriend({ faces: [kept(HEARTS), kept(THUMB)], routes: { [`DELETE /roj/faces/f-${THUMB}`]: ok(null) } });
-    await waitFor(() => expect(clock.running).toBe(true));
     expect(crosses()).toEqual([]);
     await hold(THUMB);
     expect(screen.getByTestId('roj-react-done')).toBeTruthy();
@@ -219,6 +257,7 @@ describe('holding a face', () => {
     fireEvent.click(screen.getByTestId(at(WOW)));
     fireEvent.click(await screen.findByTestId('roj-face-without'));
     await waitFor(() => expect(screen.queryByTestId('roj-face-camera')).toBeNull());
+    openRow();
     await hold(WOW);
     expect(crosses()).toEqual([at(WOW)]);
     await tap(WOW);
@@ -231,6 +270,8 @@ describe('holding a face', () => {
     await hold(HEARTS);
     fireEvent.click(screen.getByTestId('roj-react-done'));
     expect(screen.queryByTestId('roj-react-done')).toBeNull();
+    // Back to picking one; only the next tap beside them puts the faces away.
+    expect(screen.getByTestId('roj-react-shut')).toBeTruthy();
     await hold(HEARTS);
     fireEvent.click(screen.getByTestId(at(THUMB)));
     expect(screen.queryByTestId('roj-react-done')).toBeNull();
