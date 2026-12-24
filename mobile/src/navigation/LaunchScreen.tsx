@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Animated, StyleSheet, View } from 'react-native';
 import { Text } from '../theme/Text';
 import { PEEK_VIEW } from '@kurda/shared';
@@ -130,40 +130,32 @@ export function LaunchScreen({ reaching = false }: { reaching?: boolean }): Reac
 }
 
 /**
- * The app arriving, once it knows where it is going: whatever follows the launch (intro, sign-in or tabs) fades and
- * scales up through it on the standard spring, rather than cutting in between two frames.
+ * The app arriving, once it knows where it is going: whatever follows the launch (intro, sign-in or tabs) comes through
+ * as the launch's own colour fades off it, rather than cutting in between two frames.
  *
- * Behind it while it is still faint is the launch's own colour, not the window's, which would flash white or black for
- * a frame.
+ * The colour fades and never the app: a system bar put on the screen while it is see-through is left without its glass
+ * by iOS for as long as it stands there, and one in a scaled view measures the wrong room at the top of the phone.
  */
 export function Entrance({ children }: { children: React.ReactNode }): React.JSX.Element {
   const { colors } = useTheme();
   const reduceMotion = useReducedMotion();
-  const enter = useRef(new Animated.Value(reduceMotion ? 1 : 0)).current;
+  const cover = useRef(new Animated.Value(1)).current;
+  const [arrived, setArrived] = useState(reduceMotion);
 
   useEffect(() => {
-    if (reduceMotion) {
-      enter.setValue(1);
-      return;
-    }
-    const settle = springTo(enter, 1, 'standard');
-    settle.start();
-    return () => settle.stop();
-  }, [enter, reduceMotion]);
+    if (arrived) return;
+    if (reduceMotion) return setArrived(true);
+    const lift = timing(cover, 0, duration.slow);
+    lift.start(({ finished }) => finished && setArrived(true));
+    return () => lift.stop();
+  }, [arrived, cover, reduceMotion]);
 
   return (
-    <View style={[styles.fill, { backgroundColor: SPLASH_BACKGROUND[colors.scheme] }]} testID="entrance-ground">
-      <Animated.View
-        style={[
-          styles.fill,
-          {
-            opacity: enter,
-            transform: [{ scale: enter.interpolate({ inputRange: [0, 1], outputRange: [0.97, 1] }) }],
-          },
-        ]}
-      >
-        {children}
-      </Animated.View>
+    <View style={styles.fill}>
+      {children}
+      {arrived ? null : (
+        <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, { backgroundColor: SPLASH_BACKGROUND[colors.scheme], opacity: cover }]} testID="entrance-cover" />
+      )}
     </View>
   );
 }

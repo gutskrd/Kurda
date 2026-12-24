@@ -40,6 +40,8 @@ vi.mock('@react-native-community/netinfo', () => net.module);
 const asked = vi.hoisted(() => ({
   springs: [] as { to: number; kind: string; delay: number }[],
   timings: [] as { to: number; ms: number; delay: number }[],
+  /** Ends the timing begun last. */
+  end: () => undefined as void,
 }));
 vi.mock('../theme/animate', async (original) => ({
   ...(await original<typeof import('../theme/animate')>()),
@@ -49,7 +51,7 @@ vi.mock('../theme/animate', async (original) => ({
   },
   timing: (_value: unknown, to: number, ms: number, opts: { delay?: number } = {}) => {
     asked.timings.push({ to, ms, delay: opts.delay ?? 0 });
-    return { start: () => undefined, stop: () => undefined, reset: () => undefined };
+    return { start: (done?: (result: { finished: boolean }) => void) => void (asked.end = () => done?.({ finished: true })), stop: () => undefined, reset: () => undefined };
   },
 }));
 
@@ -252,28 +254,39 @@ describe('where Hevalo is drawn in the picture’s box', () => {
 });
 
 describe('Entrance', () => {
-  it('settles the next screen in on the standard spring, over the launch’s own colour', async () => {
-    await device({ reduceMotion: false });
+  const arrive = () =>
     renderWithProviders(
       <Entrance>
         <Text>next</Text>
       </Entrance>,
     );
+
+  it('fades the launch’s own colour off the next screen, then takes it away', async () => {
+    await device({ reduceMotion: false });
+    arrive();
+    expect(getComputedStyle(screen.getByTestId('entrance-cover')).backgroundColor).toBe(rgb(SPLASH_BACKGROUND.dark));
+    expect(asked.timings).toEqual([expect.objectContaining({ to: 0 })]);
+    act(() => asked.end());
+    expect(screen.queryByTestId('entrance-cover')).toBeNull();
+  });
+
+  it('never makes the next screen see-through or smaller, which would cost the iPhone’s bottom bar its glass', async () => {
+    await device({ reduceMotion: false });
+    arrive();
+    for (let at = screen.getByText('next').parentElement; at; at = at.parentElement) {
+      const { opacity, transform } = getComputedStyle(at);
+      expect(['', '1']).toContain(opacity);
+      expect(['', 'none']).toContain(transform);
+    }
     await settle();
-    expect(asked.springs).toEqual([{ to: 1, kind: 'standard', delay: 0 }]);
-    // Nothing of the window shows through while the screen is still faint.
-    expect(getComputedStyle(screen.getByTestId('entrance-ground')).backgroundColor).toBe(rgb(SPLASH_BACKGROUND.dark));
   });
 
   it('has it simply there under Reduce Motion', async () => {
     await device({ reduceMotion: true });
-    renderWithProviders(
-      <Entrance>
-        <Text>next</Text>
-      </Entrance>,
-    );
+    arrive();
     await settle();
-    expect(asked.springs).toEqual([]);
+    expect(asked.timings).toEqual([]);
+    expect(screen.queryByTestId('entrance-cover')).toBeNull();
     expect(screen.getByText('next')).toBeTruthy();
   });
 });
