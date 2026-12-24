@@ -5780,4 +5780,5 @@ export const ku: Catalog = {
   'garden.builtWith': 'Bi {names} re hatiye avakirin',
   'notifications.togetherBuilt.title': 'We bi hev re ava kir',
   'notifications.togetherBuilt.body': 'Tiştê ku xeleka we ava dikir qediya. Ew li benda baxçeyê te ye.',
+  'roj.face.yours': 'Berteka te',
 };

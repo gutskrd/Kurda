@@ -62,7 +62,7 @@ export function RojPlayer({
   onSeen?: (shown: Shown) => void;
   onClose: () => void;
   head: (shown: Shown) => ReactNode;
-  foot: (shown: Shown, room: number) => ReactNode;
+  foot: (shown: Shown, stage: Stage) => ReactNode;
 }): React.JSX.Element | null {
   const { t } = useI18n();
   const dir = useDirection();
@@ -221,7 +221,7 @@ export function RojPlayer({
               <Bars total={day.items.length} at={itemAt} progress={progress} rtl={rtl} />
               {head(shown)}
             </View>
-            {foot(shown, stage.below)}
+            {foot(shown, stage)}
           </>
         ) : null}
       </Moving.View>

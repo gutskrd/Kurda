@@ -5781,4 +5781,5 @@ export const nl: Catalog = {
   'garden.builtWith': 'Gebouwd met {names}',
   'notifications.togetherBuilt.title': 'Samen gebouwd',
   'notifications.togetherBuilt.body': 'Wat jullie kring aan het bouwen was, is klaar. Het wacht op je tuin.',
+  'roj.face.yours': 'Jouw reactie',
 };

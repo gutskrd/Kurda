@@ -29,17 +29,20 @@ export function reactionLabel(p: RojSeenBy, t: ReturnType<typeof useI18n>['t']):
 }
 
 /**
- * Friends' faces, large, one at a time: swipe to the next, or tap one of the small ones beneath. What can be done with
- * a face is about the one in the middle.
+ * The faces a day was answered with, large, one at a time: swipe to the next, or tap one of the small ones beneath.
+ * What can be done with a face is about the one in the middle. An answer of one's own is shown in it alone.
  */
 export function RojFacesSheet({
   open,
+  title,
   onAt,
   actions,
   onClose,
 }: {
   open: FacesOpen | null;
-  onAt: (at: number) => void;
+  /** What it is called, where that is not whose face it is. */
+  title?: string;
+  onAt?: (at: number) => void;
   actions: readonly RojAction[];
   onClose: () => void;
 }): React.JSX.Element {
@@ -70,7 +73,7 @@ export function RojFacesSheet({
   }, [open]);
 
   return (
-    <BottomSheet visible={open !== null} onClose={onClose} title={current ? t('roj.face.from', { name: personName(current) }) : ''} contentStyle={styles.flush} testID="roj-faces">
+    <BottomSheet visible={open !== null} onClose={onClose} title={title ?? (current ? t('roj.face.from', { name: personName(current) }) : '')} contentStyle={styles.flush} testID="roj-faces">
       <View onLayout={(e) => setWidth(e.nativeEvent.layout.width)}>
         <ScrollView
           ref={pages}
@@ -92,7 +95,7 @@ export function RojFacesSheet({
               if (now === aim.current) aim.current = null;
               return;
             }
-            if (now !== at && now >= 0 && now < count) onAt(now);
+            if (now !== at && now >= 0 && now < count) onAt?.(now);
           }}
           testID="roj-faces-pages"
         >
@@ -115,7 +118,7 @@ export function RojFacesSheet({
                 onPress={() => {
                   if (i === at) return;
                   aim.current = i;
-                  onAt(i);
+                  onAt?.(i);
                 }}
                 reach="none"
                 accessibilityRole="button"

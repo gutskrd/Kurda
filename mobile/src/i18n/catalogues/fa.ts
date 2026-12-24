@@ -5769,4 +5769,5 @@ export const fa: Catalog = {
   'garden.builtWith': 'ساخته‌شده همراه با {names}',
   'notifications.togetherBuilt.title': 'با هم ساختید',
   'notifications.togetherBuilt.body': 'چیزی که حلقهٔ شما می‌ساخت کامل شد و منتظر باغچهٔ شماست.',
+  'roj.face.yours': 'واکنش شما',
 };

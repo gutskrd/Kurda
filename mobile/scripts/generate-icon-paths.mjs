@@ -54,6 +54,7 @@ const MAP = {
   close: { glyph: 'X', note: 'web CloseIcon' },
   plus: { glyph: 'Plus', weight: 'bold', note: 'web PlusIcon, which it renders bold — add something, saying nothing about what' },
   heart: { glyph: 'Heart', note: 'web HeartIcon' },
+  smiley: { glyph: 'Smiley', weight: 'fill', note: 'the faces to answer a day with, behind one smile' },
   'heart-fill': { glyph: 'Heart', weight: 'fill', note: 'web HeartIcon at fill — already liked' },
   repost: { glyph: 'Repeat', note: 'web RepostIcon — putting it on your own wall' },
   share: { glyph: 'ShareNetwork', note: 'web ShareIcon — not the iOS box-and-arrow, which means nothing off iOS' },

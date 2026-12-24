@@ -5796,7 +5796,8 @@ export type TranslationKey =
   | 'together.refused.settled'
   | 'garden.builtWith'
   | 'notifications.togetherBuilt.title'
-  | 'notifications.togetherBuilt.body';
+  | 'notifications.togetherBuilt.body'
+  | 'roj.face.yours';
 
 /** One language's strings, every key required, so a missing one is a type error in that language's file. */
 export type Catalog = Record<TranslationKey, string>;

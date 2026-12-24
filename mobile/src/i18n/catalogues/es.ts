@@ -5780,4 +5780,5 @@ export const es: Catalog = {
   'garden.builtWith': 'Construido con {names}',
   'notifications.togetherBuilt.title': 'Construido entre todos',
   'notifications.togetherBuilt.body': 'Lo que estaba construyendo vuestro círculo está terminado. Espera en tu jardín.',
+  'roj.face.yours': 'Tu reacción',
 };

@@ -5788,4 +5788,5 @@ export const de: Catalog = {
   'garden.builtWith': 'Gebaut mit {names}',
   'notifications.togetherBuilt.title': 'Zusammen gebaut',
   'notifications.togetherBuilt.body': 'Was euer Kreis gebaut hat, ist fertig. Es wartet auf deinen Garten.',
+  'roj.face.yours': 'Deine Reaktion',
 };

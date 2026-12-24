@@ -5774,4 +5774,5 @@ export const tr: Catalog = {
   'garden.builtWith': '{names} ile birlikte yapıldı',
   'notifications.togetherBuilt.title': 'Birlikte yaptınız',
   'notifications.togetherBuilt.body': 'Çemberinizin yaptığı şey tamamlandı. Bahçende yerini bekliyor.',
+  'roj.face.yours': 'Senin tepkin',
 };

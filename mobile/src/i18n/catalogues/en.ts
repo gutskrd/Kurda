@@ -5773,4 +5773,5 @@ export const en: Catalog = {
   'garden.builtWith': 'Built with {names}',
   'notifications.togetherBuilt.title': 'You built it together',
   'notifications.togetherBuilt.body': 'What your circle was building is finished. It is waiting for your garden.',
+  'roj.face.yours': 'Your reaction',
 };

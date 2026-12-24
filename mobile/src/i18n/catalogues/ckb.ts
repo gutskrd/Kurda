@@ -5787,4 +5787,5 @@ export const ckb: Catalog = {
   'garden.builtWith': 'لەگەڵ {names} دروست کراوە',
   'notifications.togetherBuilt.title': 'پێکەوە دروستتان کرد',
   'notifications.togetherBuilt.body': 'ئەوەی بازنەکەتان دروستی دەکرد تەواو بوو. چاوەڕێی باخچەکەتە.',
+  'roj.face.yours': 'کاردانەوەی تۆ',
 };

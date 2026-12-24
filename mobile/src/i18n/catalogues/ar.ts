@@ -5769,4 +5769,5 @@ export const ar: Catalog = {
   'garden.builtWith': 'بُني مع {names}',
   'notifications.togetherBuilt.title': 'بنيتموه معًا',
   'notifications.togetherBuilt.body': 'اكتمل ما كانت دائرتكم تبنيه، وهو بانتظار حديقتك.',
+  'roj.face.yours': 'تفاعلك',
 };
