@@ -458,11 +458,8 @@ describe('InviteSheet, its tickets', () => {
     testAuth.client = client;
     renderWithProviders(<InviteSheet target={{ kind: 'lobby', game: 'wordle-battle', lobbyId: 'b1', mode: 'group' }} onClose={() => undefined} />);
     await screen.findByRole('checkbox', { name: 'Azad, online now' });
-    // The sheet buzzes once as it lands. Wait for it and forget it, so the send's own buzz is neither paced away nor
-    // joined by it, however slow the machine.
-    await waitFor(() => expect(felt).toEqual(['tap']));
-    resetHaptics();
-    felt.length = 0;
+    // Opening a sheet is not felt: nothing has happened yet.
+    expect(felt).toEqual([]);
     fireEvent.click(screen.getByRole('checkbox', { name: 'Azad, online now' }));
     // The row says who is picked; their ticket is a picture of it.
     expect(screen.getAllByText('Azad')).toHaveLength(2);
@@ -481,9 +478,6 @@ describe('InviteSheet, its tickets', () => {
     testAuth.client = fakeClient(routes({ 'POST /play/invites': fail({ status: 404, code: 'NOT_FOUND', message: 'route not found' }) }));
     renderWithProviders(<InviteSheet target={{ kind: 'lobby', game: 'rhyme-match', lobbyId: 'm1', mode: 'group' }} onClose={() => undefined} />);
     await screen.findByRole('checkbox', { name: 'Sipan' });
-    // The sheet is felt as it settles open (theme/BottomSheet); from there on, the only buzz is the refusal's.
-    await waitFor(() => expect(felt).toEqual(['tap']));
-    felt = [];
     fireEvent.click(screen.getByRole('checkbox', { name: 'Sipan' }));
     fireEvent.click(screen.getByRole('button', { name: 'Send invites (1)' }));
     expect(await screen.findByText('This part of Hevalo isn’t available yet. Please try again later.')).toBeTruthy();
