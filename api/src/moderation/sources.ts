@@ -38,11 +38,16 @@ export const CHAT_FLAG_CONTENT: Readonly<Record<'dm_message' | 'group_message' |
 /** The `content_type` of a text flag on what a player typed in a game (surface 'chat'); nothing stored to show or remove. */
 export const GAME_FLAG_CONTENT = 'game';
 
+/** The `content_type` of a text flag on what someone wrote on a Roj, and on the name of a memory. */
+export const ROJ_FLAG_CONTENT = 'roj';
+export const ROJ_MEMORY_FLAG_CONTENT = 'roj_memory';
+
 /** What a text flag is about, from its surface and content type; null when nothing stored can be shown or removed. */
 export function flagTarget(surface: string, contentType: string): ReportTargetType | null {
   if (surface === 'library' && contentType === 'post') return 'library_post';
   if (surface === 'library' && contentType === 'comment') return 'library_comment';
   if (surface === 'caption' && contentType === 'comment') return 'image_comment';
+  if (surface === 'caption' && contentType === ROJ_FLAG_CONTENT) return 'roj';
   if (surface === 'chat') {
     for (const [target, type] of Object.entries(CHAT_FLAG_CONTENT)) if (type === contentType) return target as ReportTargetType;
   }

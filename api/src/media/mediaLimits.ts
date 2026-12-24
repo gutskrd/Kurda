@@ -42,6 +42,15 @@ export function imagePostLimits(config: AppConfig): MediaLimits {
   };
 }
 
+/** Limits for a Roj's pictures: a post's, with room for one that fills a phone's screen. The rate limit stays shared with posts. */
+export function rojPictureLimits(config: AppConfig): MediaLimits {
+  return {
+    ...imagePostLimits(config),
+    maxStoredBytes: Math.round(config.MEDIA_ROJ_MAX_STORED_KB * 1024),
+    maxDimension: config.MEDIA_ROJ_MAX_DIMENSION,
+  };
+}
+
 /** Limits for voice-note audio, stored as uploaded, so `maxUploadBytes` is the cost lever; shares the storage and op ceilings. */
 export interface AudioLimits {
   maxUploadBytes: number;

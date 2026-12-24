@@ -38,6 +38,7 @@ import { EconomyService } from '../economy/service.js';
 import { makeAnalyticsRollupJob, makeEconomyRollupJob } from './rollup-jobs.js';
 import { JobQueue, QUEUE_NAME, createQueueConnection } from './queue.js';
 import { makeLeagueMergeJob, makeLeagueSettleJob } from './league-jobs.js';
+import { makeRojCleanupJob } from './roj-jobs.js';
 import { createProgression } from '../badges/progression.js';
 import { badgeNotices, makeBadgePushJob, makeBadgeRarityJob } from './badge-jobs.js';
 import { RedisRoomPublisher } from '../realtime/bus.js';
@@ -77,6 +78,8 @@ export function buildRegistry(config?: AppConfig, log?: pino.Logger): JobRegistr
     registry.register(makeRoyalTakeOffJob(pool));
     // and, once a day, the records whose time to keep has passed
     registry.register(makeRecordsRetentionJob(gdpr, pool));
+    // and the Roj whose thirty days are over, with their pictures
+    registry.register(makeRojCleanupJob(pool, storage));
     // and the day's bot scoring, whose flagged accounts wait for a person
     registry.register(makeBotScoringJob(new BotDetectionService(pool)));
     // and the nightly check of the staff audit trail; a break is a critical event, which the API's alert sweep emails

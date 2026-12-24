@@ -33,6 +33,7 @@ a parent makes. It is small: one owner, a few staff, a moderation console read e
 | Connections | friends by request; minors never receive requests and are never suggested (`api/src/friends/service.ts`) |
 | Search for people | adults only; minors, unknown ages and children never appear |
 | Posting and commenting | posts with pictures and voice notes, comments, reactions; adults’ posts are public, minors’ reach only their friends (`writtenForSql`, `api/src/users/age.ts`) |
+| Roj | a picture or a few words shown to friends for 24 hours, then only in memories the member keeps on their profile for friends; no public view, no reposting, no notification of a new one, a view or a reaction; the member sees who opened it (`api/src/roj`) |
 | Direct messages | between friends only (`api/src/chat/service.ts`) |
 | Group messages | private groups filled with members’ own friends; a group with a minor in it holds only that minor’s friends (`api/src/groups`) |
 | Messages to strangers | pen-pal letters to someone chosen at random in the same age band (13–15, 16–17, adults); 13–15 only with a linked parent who allows letters; no contact details or links (`api/src/letters/service.ts`, `shared/src/letters.ts`) |
@@ -44,12 +45,13 @@ a parent makes. It is small: one owner, a few staff, a moderation console read e
 | Children’s profiles | no chat, posts, friends, letters, rankings, uploads or purchases; play only in games without writing; phone app only (`api/src/family/child-gate.ts`) |
 
 **What moderation runs** (`docs/privacy/security-program.md`, "Moderation"): the word filter, a short list of rude and
-sexual words and slurs that masks them in messages, letters, group names and game words; the spam check; the AI
-picture check before any picture is shown, with a category for sexualised pictures of minors
+sexual words and slurs that masks them in messages, letters, group names and game words and refuses them in Roj; the
+spam check; the AI picture check before any picture is shown, with a category for sexualised pictures of minors
 (`docs/security/image-scanning.md`); the contact-detail check, refusing phone numbers, emails, links and handles in
-letters and game text and holding them in chats with a minor; reports on every post, comment, message, letter, group and profile,
-with reports involving a minor raised in priority (`api/src/moderation/rules.ts`); and people, who decide every case.
-There is no text classifier for meaning and no matching against lists of known abuse images.
+letters, game text, Roj and the names of memories, and holding them in chats with a minor; reports on every post, Roj,
+comment, message, letter, group and profile, with reports involving a minor raised in priority
+(`api/src/moderation/rules.ts`) and a reported Roj kept past its 30 days until the report is decided; and people, who
+decide every case. There is no text classifier for meaning and no matching against lists of known abuse images.
 
 **Evidence used.** The code and its tests; the moderation records (too few reports so far to show trends); Ofcom’s
 register of risks. The next review adds a year of report counts by category.
@@ -93,7 +95,7 @@ safety duties apply. This assessment is repeated by 16 December 2027, or sooner 
 Children of 6 to 12 in profiles see only Hevalo’s own lessons, stories and games, their family’s board and other
 players’ moves in games without writing (`api/src/family/child-gate.ts`): their exposure to what others post is close
 to none, and the levels below are for teens unless a row says otherwise. Teens see adults’ public posts and comments,
-their friends’ posts, messages from friends, letters from their band, and what players write in open games of their
+their friends’ posts and Roj, messages from friends, letters from their band, and what players write in open games of their
 band.
 
 | Content | What raises or lowers the risk here | Measures | 13–15 | 16–17 |

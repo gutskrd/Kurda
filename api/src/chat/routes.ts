@@ -53,14 +53,18 @@ export function registerChatRoutes(
   app.post(
     '/chat/:userId/messages',
     {
-      // `thanksFor`: a one-tap thanks for a gift in this chat, stored with a fixed text (ChatService.send)
-      schema: { params: userParam, body: z.object({ body: z.string().min(1).max(MAX_MESSAGE_LEN), thanksFor: lowerUuid().optional() }) },
+      // `thanksFor`: a one-tap thanks for a gift in this chat, stored with a fixed text; `rojId`: the other person's Roj
+      // these words answer (ChatService.send)
+      schema: {
+        params: userParam,
+        body: z.object({ body: z.string().min(1).max(MAX_MESSAGE_LEN), thanksFor: lowerUuid().optional(), rojId: lowerUuid().optional() }),
+      },
       config: { rateLimit: { max: 60, windowMs: 60_000, per: 'user-or-ip' as const } },
       preHandler: [requireAccount, requireBirthMonth, requireUnrestricted('chat')],
     },
     async (req, reply) => {
       const { userId } = req.params;
-      const { body, thanksFor } = req.body;
+      const { body, thanksFor, rojId } = req.body;
       if (thanksFor) {
         // the words are not the sender's, so only the pace is checked
         const pace = trust ? await trust.checkAction(req.user!.id, 'message') : null;
@@ -70,7 +74,7 @@ export function registerChatRoutes(
             .header('retry-after', String(pace.retryAfterSec))
             .send({ code: 'TRUST_VELOCITY', message: 'you are messaging too fast. Slow down while your account is new' });
         }
-        const msg = await chat.send(req.user!.id, userId, body, (k) => (app.storage ? app.storage.publicUrl(k) : null), thanksFor);
+        const msg = await chat.send(req.user!.id, userId, body, (k) => (app.storage ? app.storage.publicUrl(k) : null), { thanksFor });
         if (trust) await trust.recordAction(req.user!.id, 'message');
         return msg;
       }
@@ -102,9 +106,7 @@ export function registerChatRoutes(
         }
         flagId = verdict.flagId;
       }
-      const msg = await chat.send(req.user!.id, userId, body, (k) =>
-        app.storage ? app.storage.publicUrl(k) : null,
-      );
+      const msg = await chat.send(req.user!.id, userId, body, (k) => (app.storage ? app.storage.publicUrl(k) : null), { rojId });
       // a flagged message that was sent is the one its case shows, when a moderator must read it
       if (aiMod && flagId) {
         await aiMod.attachMessage(flagId, msg.id, userId).catch((err: unknown) => req.log.warn({ err }, 'a flag could not be pointed at its message'));

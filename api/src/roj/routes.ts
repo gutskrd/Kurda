@@ -1,0 +1,136 @@
+/**
+ * Roj over HTTP: a person's own day and their friends', sharing one, who opened it, and the memories kept on a profile
+ * (service.ts, memories.ts). Sharing carries the guards of posting, reading those of reading posts. Closed to guests, and
+ * to children by their gate (family/child-gate.ts).
+ */
+import type { FastifyInstance } from 'fastify';
+import { z } from 'zod';
+import { MESSAGE_REACTIONS, ROJ_KINDS, ROJ_MEMORY_ITEMS_MAX } from '@kurda/shared';
+import { lowerUuid } from '../http/ids.js';
+import { takeDailyOrRefuse } from '../limits/limits.js';
+import type { AiModerationService } from '../moderation/ai-service.js';
+import type { PictureReviewService } from '../moderation/pictures-service.js';
+import { requireUnrestricted } from '../moderation/restrictions.js';
+import type { ModerationService } from '../moderation/service.js';
+import { requireParental, requireSwitchOn } from '../parental/supervision.js';
+import { requireAccount } from '../plugins/auth.js';
+import { zodRoutes } from '../plugins/zod-provider.js';
+import type { TrustService } from '../trust/service.js';
+import { requireBirthMonth } from '../users/age.js';
+import { RojGate } from './gate.js';
+import { RojMemories } from './memories.js';
+import { RojService } from './service.js';
+
+const idParams = z.object({ id: lowerUuid() });
+const mediaKeyBody = z.string().min(1).max(200);
+/** The layers are read by the shared check, which says what is wrong with them. */
+const newRoj = z.object({
+  kind: z.enum(ROJ_KINDS),
+  pictureKey: mediaKeyBody.optional(),
+  faceKey: mediaKeyBody.optional(),
+  ground: z.string().max(20).optional(),
+  layers: z.unknown().optional(),
+});
+const memoryTitleBody = z.string().max(200);
+const memoryDays = z.array(lowerUuid()).max(ROJ_MEMORY_ITEMS_MAX);
+
+export function registerRojRoutes(
+  server: FastifyInstance,
+  deps: { moderation: ModerationService; pictures: PictureReviewService; trust?: TrustService; aiMod?: AiModerationService },
+): { roj: RojService; memories: RojMemories } {
+  const app = zodRoutes(server);
+  // looked up when needed, since a test gives the app its bucket after it is built
+  const storage = () => (app.hasDecorator('storage') ? (app.storage ?? null) : null);
+  const publicUrl = (key: string): string | null => storage()?.publicUrl(key) ?? null;
+  const gate = new RojGate({ db: app.db, moderation: deps.moderation, trust: deps.trust, aiMod: deps.aiMod, log: app.log });
+  const roj = new RojService(app.db, { gate, pictures: deps.pictures, storage, log: app.log });
+  const memories = new RojMemories(app.db, { gate, pictures: deps.pictures });
+
+  const reads = [requireAccount, requireSwitchOn('posts')];
+  const writes = [requireAccount, requireBirthMonth, requireUnrestricted('post'), requireParental('posts')];
+  const perMinute = (max: number) => ({ rateLimit: { max, windowMs: 60_000, per: 'user-or-ip' as const } });
+
+  app.get('/roj', { config: perMinute(60), preHandler: reads }, async (req) => roj.tray(req.user!.id, publicUrl));
+
+  app.post('/roj', { schema: { body: newRoj }, config: perMinute(20), preHandler: writes }, async (req, reply) =>
+    reply.code(201).send(await roj.create(req.user!.id, req.body, publicUrl)),
+  );
+
+  /** Allowed under any restriction, since it only takes something back. */
+  app.delete('/roj/:id', { schema: { params: idParams }, config: perMinute(30), preHandler: requireAccount }, async (req, reply) => {
+    await roj.remove(req.user!.id, req.params.id);
+    return reply.code(204).send();
+  });
+
+  app.post(
+    '/roj/seen',
+    { schema: { body: z.object({ ids: z.array(lowerUuid()).min(1).max(50) }) }, config: perMinute(120), preHandler: reads },
+    async (req, reply) => {
+      await roj.markSeen(req.user!.id, req.body.ids);
+      return reply.code(204).send();
+    },
+  );
+
+  /** A reaction counts toward a day's ceiling as a like does, kept apart from likes. */
+  app.put(
+    '/roj/:id/reaction',
+    {
+      schema: { params: idParams, body: z.object({ emoji: z.enum(MESSAGE_REACTIONS).nullable() }) },
+      config: perMinute(60),
+      preHandler: [requireAccount, requireBirthMonth, requireParental('posts')],
+    },
+    async (req) => {
+      const { emoji } = req.body;
+      if (emoji) {
+        const redis = app.hasDecorator('redis') ? app.redis : undefined;
+        await takeDailyOrRefuse(redis, 'likes_per_day', req.user!.id, 'too many reactions today; try again tomorrow', { prefix: 'roj-reactions', log: app.log });
+      }
+      return { reaction: await roj.react(req.user!.id, req.params.id, emoji) };
+    },
+  );
+
+  app.get('/roj/:id/seen', { schema: { params: idParams }, config: perMinute(60), preHandler: reads }, async (req) => ({
+    people: await roj.seenBy(req.user!.id, req.params.id, publicUrl),
+  }));
+
+  app.get(
+    '/roj/kept',
+    { schema: { querystring: z.object({ before: z.string().datetime().optional() }) }, config: perMinute(60), preHandler: reads },
+    async (req) => roj.kept(req.user!.id, req.query.before, publicUrl),
+  );
+
+  app.get('/users/:id/memories', { schema: { params: idParams }, config: perMinute(60), preHandler: reads }, async (req) => ({
+    memories: await memories.list(req.user!.id, req.params.id, publicUrl),
+  }));
+
+  app.get('/roj/memories/:id', { schema: { params: idParams }, config: perMinute(60), preHandler: reads }, async (req) =>
+    memories.open(req.user!.id, req.params.id, publicUrl),
+  );
+
+  app.post(
+    '/roj/memories',
+    { schema: { body: z.object({ title: memoryTitleBody, items: memoryDays.min(1) }) }, config: perMinute(10), preHandler: writes },
+    async (req, reply) => reply.code(201).send(await memories.create(req.user!.id, req.body, publicUrl)),
+  );
+
+  /** Answers 204 when the last of its days was taken out, which deletes it. */
+  app.patch(
+    '/roj/memories/:id',
+    {
+      schema: { params: idParams, body: z.object({ title: memoryTitleBody.optional(), items: memoryDays.optional() }) },
+      config: perMinute(20),
+      preHandler: writes,
+    },
+    async (req, reply) => {
+      const memory = await memories.update(req.user!.id, req.params.id, req.body, publicUrl);
+      return memory ? reply.send(memory) : reply.code(204).send();
+    },
+  );
+
+  app.delete('/roj/memories/:id', { schema: { params: idParams }, config: perMinute(30), preHandler: requireAccount }, async (req, reply) => {
+    await memories.remove(req.user!.id, req.params.id);
+    return reply.code(204).send();
+  });
+
+  return { roj, memories };
+}

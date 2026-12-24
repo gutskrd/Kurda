@@ -44,16 +44,19 @@ export function getTrustLevel(facts: AccountFacts): TrustLevel {
 }
 
 /** High-abuse actions that carry a per-level velocity cap. */
-export type ThrottledAction = 'message' | 'group_create' | 'comment' | 'upload' | 'post';
+export type ThrottledAction = 'message' | 'group_create' | 'comment' | 'upload' | 'post' | 'roj';
 
 /** The window the caps are measured over. */
 export const VELOCITY_WINDOW_MS = 60 * 60 * 1000; // 1 hour
 
-/** Most actions per VELOCITY_WINDOW_MS by level: tight for `new` (a bot's first hour), generous for `established`. Defaults. */
+/**
+ * Most actions per VELOCITY_WINDOW_MS by level: tight for `new` (a bot's first hour), generous for `established`. Defaults.
+ * A Rûbirû takes two uploads, so `new` may upload twice as many pictures as it may share Roj.
+ */
 export const VELOCITY_CAPS: Record<TrustLevel, Record<ThrottledAction, number>> = {
-  new: { message: 20, group_create: 1, comment: 15, upload: 3, post: 2 },
-  basic: { message: 100, group_create: 5, comment: 60, upload: 20, post: 10 },
-  established: { message: 500, group_create: 20, comment: 300, upload: 100, post: 50 },
+  new: { message: 20, group_create: 1, comment: 15, upload: 12, post: 2, roj: 6 },
+  basic: { message: 100, group_create: 5, comment: 60, upload: 30, post: 10, roj: 15 },
+  established: { message: 500, group_create: 20, comment: 300, upload: 100, post: 50, roj: 40 },
 };
 
 export interface ActionAllowance {

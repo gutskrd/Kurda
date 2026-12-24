@@ -29,7 +29,7 @@ export type RemovalRecord =
    * earlier version did. Absent from removals recorded before either.
    */
   | {
-      type: 'library_post' | 'image_post';
+      type: 'library_post' | 'image_post' | 'roj';
       id: string;
       previousStatus: string;
       withdrawn?: Array<{ key: string; previousScanStatus: string }>;
@@ -66,6 +66,10 @@ export interface MediaRemoval {
    * from removals recorded before written posts had pictures.
    */
   libraryPosts?: Array<{ id: string; previousStatus: string }>;
+  /** The Roj it was a picture of, taken down whole: neither half of a Rûbirû is one alone. Absent from older removals. */
+  rojs?: Array<{ id: string; previousStatus: string }>;
+  /** the other picture of those Roj, off the public bucket with them and no verdict on it */
+  withdrawn?: Array<{ key: string; previousScanStatus: string }>;
   profilePhotoOf: string[];
   /**
    * The same bytes stored under other keys (`media_uploads.content_sha256`), blocked with it; their posts are among
@@ -93,6 +97,7 @@ export function mediaRemovals(rec: RemovalRecord | null | undefined): MediaRemov
       return [rec];
     case 'library_post':
     case 'image_post':
+    case 'roj':
       return rec.media ?? [];
     case 'csam':
       return rec.parts.flatMap(mediaRemovals);
@@ -158,8 +163,9 @@ export async function removeContent(db: Executor, c: CaseSourceRow, adminId: str
   if (!target) throw new AppError('NOTHING_TO_REMOVE', 422, 'this case is not about a piece of content');
   switch (target.type) {
     case 'library_post':
-    case 'image_post': {
-      const table = target.type === 'library_post' ? 'library_posts' : 'image_posts';
+    case 'image_post':
+    case 'roj': {
+      const table = POST_TABLES[target.type];
       const r = await db.query<{ status: string }>(`SELECT status FROM ${table} WHERE id = $1::uuid FOR UPDATE`, [target.id]);
       const held = await claimFromTakedown(db, target.type, target.id);
       const previousStatus = typeof held?.status === 'string' ? held.status : (r.rows[0]?.status ?? 'removed');
@@ -245,12 +251,14 @@ export async function removeContent(db: Executor, c: CaseSourceRow, adminId: str
 /**
  * A removed post's own copies of its pictures, off the public bucket with it (the caller moves them private:
  * picture-release.ts `runHoldMoves`). The bytes are not blocked anywhere else; a picture already blocked or refused is
- * left as it is.
+ * left as it is. A public one that also kept a private copy as evidence is moved again, since the move is what deletes
+ * the public object.
  */
 async function withdrawPictures(db: Executor, keys: string[]): Promise<Array<{ key: string; previousScanStatus: string }>> {
   if (keys.length === 0) return [];
   const r = await db.query<{ key: string; previous: string }>(
-    `UPDATE media_uploads m SET scan_status = 'withdrawn', withdrawn_at = now(), publish_state = NULL
+    `UPDATE media_uploads m SET scan_status = 'withdrawn', withdrawn_at = now(), publish_state = NULL,
+            private_key = CASE WHEN o.scan_status = 'cleared' THEN NULL ELSE m.private_key END
        FROM (SELECT key, scan_status FROM media_uploads WHERE key = ANY($1::text[]) AND scan_status IN ('cleared','held','gated')
               ORDER BY key FOR UPDATE) o
       WHERE m.key = o.key
@@ -260,20 +268,27 @@ async function withdrawPictures(db: Executor, keys: string[]): Promise<Array<{ k
   return r.rows.map((w) => ({ key: w.key, previousScanStatus: w.previous }));
 }
 
-/** Every picture a removal withdrew with its post, however it is nested. */
+/** Every picture a removal withdrew with its post or Roj, however it is nested. */
 export function withdrawnKeys(rec: RemovalRecord | null | undefined): string[] {
   if (!rec) return [];
-  if (rec.type === 'library_post' || rec.type === 'image_post') return (rec.withdrawn ?? []).map((w) => w.key);
+  if (rec.type === 'library_post' || rec.type === 'image_post' || rec.type === 'roj') return (rec.withdrawn ?? []).map((w) => w.key);
+  if (rec.type === 'media') return (rec.withdrawn ?? []).map((w) => w.key);
   if (rec.type === 'csam') return rec.parts.flatMap(withdrawnKeys);
   return [];
 }
 
-/** The pictures a post shows: a picture post's one, every one of a written post's slideshow. */
-async function picturesOfPost(db: Executor, type: 'library_post' | 'image_post', id: string): Promise<string[]> {
-  const r =
-    type === 'image_post'
-      ? await db.query<{ k: string }>(`SELECT image_media_id AS k FROM image_posts WHERE id = $1::uuid`, [id])
-      : await db.query<{ k: string }>(`SELECT media_key AS k FROM library_post_media WHERE post_id = $1::uuid ORDER BY position`, [id]);
+/** Where each kind of post that is removed whole is kept. */
+const POST_TABLES = { library_post: 'library_posts', image_post: 'image_posts', roj: 'roj_items' } as const;
+
+/** The pictures of each kind: a picture post's one, every one of a written post's slideshow, the one or two of a Roj. */
+const PICTURES_OF: Readonly<Record<keyof typeof POST_TABLES, string>> = {
+  image_post: `SELECT image_media_id AS k FROM image_posts WHERE id = $1::uuid`,
+  library_post: `SELECT media_key AS k FROM library_post_media WHERE post_id = $1::uuid ORDER BY position`,
+  roj: `SELECT p.k FROM roj_items r, unnest(ARRAY[r.picture_key, r.face_key]) AS p(k) WHERE r.id = $1::uuid AND p.k IS NOT NULL`,
+};
+
+async function picturesOfPost(db: Executor, type: keyof typeof POST_TABLES, id: string): Promise<string[]> {
+  const r = await db.query<{ k: string }>(PICTURES_OF[type], [id]);
   return r.rows.map((x) => x.k);
 }
 
@@ -284,7 +299,7 @@ async function picturesOfPost(db: Executor, type: 'library_post' | 'image_post',
  * is a written post with no other picture left, or whose drawing it is; a slideshow that keeps others only loses this
  * one, and if it waited only for this one it goes up with the rest. The file comes off every profile and group it is the
  * photo of (live or waiting for a person; chat, comments and leaderboards draw avatars from there), a letter held for it
- * is not delivered, and every copy is blocked from being served or accepted again. The caller moves the bytes off the
+ * is not delivered, a Roj goes whole with its other picture withdrawn as a removed post's are, and every copy is blocked from being served or accepted again. The caller moves the bytes off the
  * public bucket.
  */
 export async function removeMedia(db: Executor, key: string): Promise<MediaRemoval> {
@@ -336,6 +351,18 @@ export async function removeMedia(db: Executor, key: string): Promise<MediaRemov
       [ready],
     );
   }
+  const rojs = await db.query<{ id: string; previous: string; picture_key: string | null; face_key: string | null }>(
+    `UPDATE roj_items r SET status = 'removed', updated_at = now()
+       FROM (SELECT id, status FROM roj_items
+              WHERE (picture_key = ANY($1::text[]) OR face_key = ANY($1::text[])) AND status <> 'removed' ORDER BY id FOR UPDATE) o
+      WHERE r.id = o.id
+      RETURNING r.id, o.status AS previous, r.picture_key, r.face_key`,
+    [keys],
+  );
+  const withdrawn = await withdrawPictures(
+    db,
+    rojs.rows.flatMap((r) => [r.picture_key, r.face_key]).filter((k): k is string => k !== null && !keys.includes(k)),
+  );
   const photos = await db.query<{ id: string }>(
     `UPDATE users SET profile_photo_key = NULL WHERE profile_photo_key = ANY($1::text[]) RETURNING id`,
     [keys],
@@ -381,6 +408,8 @@ export async function removeMedia(db: Executor, key: string): Promise<MediaRemov
     previousScanStatus: media.rows[0]?.scan_status ?? null,
     posts: posts.rows.map((p) => ({ id: p.id, previousStatus: p.status })),
     libraryPosts: written.map((p) => ({ id: p.id, previousStatus: p.status })),
+    rojs: rojs.rows.map((r) => ({ id: r.id, previousStatus: r.previous })),
+    ...(withdrawn.length > 0 ? { withdrawn } : {}),
     profilePhotoOf: photos.rows.map((p) => p.id),
     copies: copies.rows.map((c) => ({ key: c.key, previousScanStatus: c.scan_status })),
     pendingProfilePhotoOf: pendingPhotos.rows.map((p) => p.id),
@@ -391,15 +420,16 @@ export async function removeMedia(db: Executor, key: string): Promise<MediaRemov
 }
 
 /**
- * The files a removal took down with the content: a picture post's image, a written post's pictures and voice, a
- * comment's voice.
+ * The files a removal took down with the content: a picture post's image, a written post's pictures and voice, a Roj's
+ * one or two pictures, a comment's voice.
  */
 export async function mediaOfRemoval(db: Executor, rec: RemovalRecord): Promise<string[]> {
   switch (rec.type) {
-    case 'image_post': {
-      const r = await db.query<{ k: string }>(`SELECT image_media_id AS k FROM image_posts WHERE id = $1::uuid`, [rec.id]);
-      return [...new Set([...r.rows.map((x) => x.k), ...(rec.media ?? []).flatMap(removedKeys)])];
-    }
+    case 'image_post':
+      return [...new Set([...(await picturesOfPost(db, rec.type, rec.id)), ...(rec.media ?? []).flatMap(removedKeys)])];
+    // a Roj is deleted after its days, so the removal's own record names its pictures too
+    case 'roj':
+      return [...new Set([...(await picturesOfPost(db, rec.type, rec.id)), ...(rec.withdrawn ?? []).map((w) => w.key), ...(rec.media ?? []).flatMap(removedKeys)])];
     case 'library_post': {
       const r = await db.query<{ k: string | null }>(
         `SELECT m.media_key AS k FROM library_post_media m WHERE m.post_id = $1::uuid
@@ -420,6 +450,18 @@ export async function mediaOfRemoval(db: Executor, rec: RemovalRecord): Promise<
   }
 }
 
+/** Pictures withdrawn with what was removed: one still waiting for a person waits again, any other is public again. */
+async function restoreWithdrawn(db: Executor, withdrawn: ReadonlyArray<{ key: string; previousScanStatus: string }> = []): Promise<void> {
+  for (const w of withdrawn) {
+    if (w.previousScanStatus === 'held') {
+      await db.query(`UPDATE media_uploads SET scan_status = 'held', withdrawn_at = NULL WHERE key = $1 AND scan_status = 'withdrawn'`, [w.key]);
+    } else {
+      const still = await db.query(`SELECT 1 FROM media_uploads WHERE key = $1 AND scan_status = 'withdrawn'`, [w.key]);
+      if (still.rowCount) await releasePicture(db, w.key);
+    }
+  }
+}
+
 /**
  * Undo a removal after an overturned decision or a lifted removal. Only what the removal changed is restored, and only
  * where nobody changed it since (an author who deleted their post meanwhile keeps it deleted). A picture comes back
@@ -429,20 +471,13 @@ export async function mediaOfRemoval(db: Executor, rec: RemovalRecord): Promise<
 export async function restoreContent(db: Executor, rec: RemovalRecord): Promise<void> {
   switch (rec.type) {
     case 'library_post':
-    case 'image_post': {
-      const table = rec.type === 'library_post' ? 'library_posts' : 'image_posts';
+    case 'image_post':
+    case 'roj': {
+      const table = POST_TABLES[rec.type];
       if (rec.previousStatus !== 'removed') {
         await db.query(`UPDATE ${table} SET status = $2, updated_at = now() WHERE id = $1::uuid AND status = 'removed'`, [rec.id, rec.previousStatus]);
       }
-      for (const w of rec.withdrawn ?? []) {
-        // a picture still waiting for a person waits again; any other is public again
-        if (w.previousScanStatus === 'held') {
-          await db.query(`UPDATE media_uploads SET scan_status = 'held', withdrawn_at = NULL WHERE key = $1 AND scan_status = 'withdrawn'`, [w.key]);
-        } else {
-          const still = await db.query(`SELECT 1 FROM media_uploads WHERE key = $1 AND scan_status = 'withdrawn'`, [w.key]);
-          if (still.rowCount) await releasePicture(db, w.key);
-        }
-      }
+      await restoreWithdrawn(db, rec.withdrawn);
       for (const media of rec.media ?? []) await restoreContent(db, media);
       return;
     }
@@ -518,6 +553,16 @@ export async function restoreContent(db: Executor, rec: RemovalRecord): Promise<
           [libraryPosts.map((p) => p.id), libraryPosts.map((p) => p.previousStatus)],
         );
       }
+      const rojs = rec.rojs ?? [];
+      if (rojs.length > 0) {
+        await db.query(
+          `UPDATE roj_items t SET status = p.previous, updated_at = now()
+             FROM unnest($1::uuid[], $2::text[]) AS p(id, previous)
+            WHERE t.id = p.id AND t.status = 'removed' AND p.previous <> 'removed'`,
+          [rojs.map((r) => r.id), rojs.map((r) => r.previousStatus)],
+        );
+      }
+      await restoreWithdrawn(db, rec.withdrawn);
       const letters = rec.letters ?? [];
       if (letters.length > 0) {
         await db.query(`UPDATE letters SET status = 'held' WHERE id = ANY($1::uuid[]) AND status = 'removed'`, [letters.map((l) => l.id)]);

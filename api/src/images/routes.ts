@@ -9,7 +9,7 @@ import { requireUnrestricted } from '../moderation/restrictions.js';
 import { requireParental } from '../parental/supervision.js';
 import { AppError } from '../plugins/errors.js';
 import type { AppConfig } from '../config/env.js';
-import { imagePostLimits } from '../media/mediaLimits.js';
+import { imagePostLimits, rojPictureLimits } from '../media/mediaLimits.js';
 import { MediaUsageService } from '../media/mediaUsage.js';
 import { storeImageMedia } from '../media/imageMedia.js';
 import type { AiModerationService } from '../moderation/ai-service.js';
@@ -56,6 +56,7 @@ export function registerImagePostRoutes(
 ): void {
   const app = zodRoutes(server);
   const limits = imagePostLimits(config);
+  const rojLimits = rojPictureLimits(config);
   const publicUrl = (key: string): string | null => (app.storage ? app.storage.publicUrl(key) : null);
   const usage = new MediaUsageService(app.db, app.redis ?? null);
   const gate = new PostGate(trust, aiMod, app.log);
@@ -79,7 +80,8 @@ export function registerImagePostRoutes(
   /**
    * Through-server upload: raw image bytes to a stored WebP and a media id, owned by the uploader and unconfirmed until a
    * post uses it. `?ownWork=false` leaves off the signature, which would otherwise claim someone else's picture as the
-   * poster's; omitted, as installed apps do, it is on.
+   * poster's; omitted, as installed apps do, it is on. `?use=roj` is a picture for a Roj, kept larger and never signed:
+   * it goes to friends under its owner's name.
    */
   app.post(
     '/images/upload',
@@ -99,12 +101,13 @@ export function registerImagePostRoutes(
       // The handle comes from the database, never the request, so nobody can sign with someone else's name.
       const who = await app.db.query<{ username: string }>(`SELECT username FROM users WHERE id = $1`, [req.user!.id]);
 
-      const ownWork = !['false', '0'].includes(uncheckedString(req.query, 'ownWork') ?? '');
+      const forRoj = uncheckedString(req.query, 'use') === 'roj';
+      const signed = !forRoj && !['false', '0'].includes(uncheckedString(req.query, 'ownWork') ?? '');
       const res = await storeImageMedia(
-        { pool: app.db, storage: app.storage, usage, pictures: app.pictures, limits, log: app.log },
+        { pool: app.db, storage: app.storage, usage, pictures: app.pictures, limits: forRoj ? rojLimits : limits, log: app.log },
         IMAGE_POST_KIND,
         raw,
-        { signAs: ownWork ? who.rows[0]?.username : undefined, ownerId: req.user!.id },
+        { signAs: signed ? who.rows[0]?.username : undefined, ownerId: req.user!.id },
       );
       if (!res.ok) {
         req.log.warn({ userId: req.user!.id, reason: res.reason, bytes: raw.length }, 'image upload rejected');

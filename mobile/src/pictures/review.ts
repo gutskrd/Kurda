@@ -133,5 +133,7 @@ export function pictureReviewLink(review: PictureReviewNotificationData): Pictur
       return { screen: 'GroupThread', params: { groupId: target.id, name: '' } };
     case 'letter_thread':
       return { screen: 'LetterThread', params: { threadId: target.id } };
+    case 'roj':
+      return null;
   }
 }

@@ -6,6 +6,7 @@
  */
 import { MAX_GROUP_MEMBERS } from './group-roles.js';
 import { REPORTS_PER_DAY } from './reports.js';
+import { ROJ_MEMORIES_MAX, ROJ_PER_DAY_MAX } from './roj.js';
 
 /** Groups one person owns at once, archived ones aside: several communities' worth, too few for a spammer's hundred rooms. */
 export const MAX_GROUPS_OWNED = 10;
@@ -82,6 +83,8 @@ export const LIMITS = {
   comments_per_day: COMMENTS_PER_DAY,
   messages_per_day: MESSAGES_PER_DAY,
   posts_per_day: POSTS_PER_DAY,
+  roj_per_day: ROJ_PER_DAY_MAX,
+  roj_memories: ROJ_MEMORIES_MAX,
 } as const;
 
 export type LimitKind = keyof typeof LIMITS;

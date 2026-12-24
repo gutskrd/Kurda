@@ -49,11 +49,27 @@ export class MediaService {
         WHERE m.confirmed_at IS NULL AND m.created_at < $1 AND NOT m.preserve_evidence AND ${NOT_UNDER_REVIEW} LIMIT 500`,
       [cutoff],
     );
-    let cleaned = 0;
+    const cleaned: string[] = [];
     for (const row of orphans.rows) {
-      if (await this.reclaim(row.key, cutoff)) cleaned++;
+      if (await this.reclaim(row.key, cutoff)) cleaned.push(row.key);
     }
-    return cleaned;
+    // an upload is public from the start, so a copy may still sit on the CDN for its year
+    await this.storage.purgePublic(cleaned);
+    return cleaned.length;
+  }
+
+  /**
+   * Deletes uploads just released with what used them (a deleted Roj's pictures, marked past the orphan window) rather
+   * than at the next sweep, which takes any that fail here or that a moderator still needs.
+   */
+  async deleteReleased(keys: readonly string[]): Promise<number> {
+    const now = new Date();
+    const deleted: string[] = [];
+    for (const key of keys) {
+      if (await this.reclaim(key, now).catch(() => false)) deleted.push(key);
+    }
+    await this.storage.purgePublic(deleted);
+    return deleted.length;
   }
 
   /**

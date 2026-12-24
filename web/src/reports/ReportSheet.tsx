@@ -68,6 +68,7 @@ const TITLE: Record<ReportTargetType, MessageKey> = {
   library_comment: 'report.title.comment',
   image_comment: 'report.title.comment',
   letter: 'report.title.message',
+  roj: 'report.title.post',
 };
 
 /** Report-specific refusals said plainly; anything else as the app says errors. */

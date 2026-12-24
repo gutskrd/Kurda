@@ -23,7 +23,8 @@ plain images.
 
 Raw image bytes in, a stored WebP out: sniffed, resized, compressed, scanned
 (#294), and signed with the uploader's handle unless `?ownWork=false` ("I made
-this" switched off). Answers `{ imageMediaId, url, width, height, signed }`.
+this" switched off). `?use=roj` is a picture for a Roj: kept up to
+`MEDIA_ROJ_MAX_DIMENSION` on the long side and never signed. Answers `{ imageMediaId, url, width, height, signed }`.
 
 `media_uploads` records the **uploader**, the **kind** (`image-post`) and the
 size. The key mixes in the uploader, so two people uploading the same file get
