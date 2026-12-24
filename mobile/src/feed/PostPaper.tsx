@@ -1,39 +1,51 @@
 import { memo, useEffect, useMemo, useState } from 'react';
 import { StyleSheet, View, type StyleProp, type TextStyle, type ViewStyle } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
-import { PAPER_H, PAPER_RULE, PAPER_SIDE, PAPER_TOP, PAPER_W, isPlainDecor, type LetterDecor } from '@kurda/shared';
+import { DEFAULT_WRITING_FONT, PAPER_H, PAPER_RULE, PAPER_W, isPlainDecor, paperLay, paperOfPost, sheetOfPost, type LetterDecor } from '@kurda/shared';
 import { ArabicScript, Text } from '../theme/Text';
 import { useI18n } from '../i18n/I18nContext';
 import { radii, spacing, typography } from '../theme/tokens';
 import { NoteMark, PaperPicture, describePaper, useSheetColors, useSheetWidth, writingDirection, writingFrame, writingType } from '../letters/PaperSheet';
-import { WRITING_FOOT, WRITING_TOP } from '../letters/paperKit';
 import { StickerLayer } from '../letters/StickerArt';
 import { paperStickers } from '../letters/stickerKit';
 import { faceStyle, fontOf, useWritingFaces } from '../writing/faces';
+import { wideOf } from '../writing/setting';
 
 /**
  * A post written on paper (shared checkPostDecor), read as a letter is (letters/PaperSheet.tsx): its words on the sheet
  * in their face, with the drawing, the notes and the stickers. On a card the sheet is at most as tall as it is wide and fades where
- * the post goes on; on the post's own page it is whole. Over pictures a post carries only its face and paper colour,
- * so its words sit on a strip of that colour instead. The website reads a post the same way.
+ * the post goes on; on the post's own page it is whole. A post whose writer chose no paper has one of the ready-made ones
+ * (`sheetFor`). Over pictures a post carries only its face and paper colour, so its words sit on a strip of that colour.
  */
 
 /**
- * Whether a post's decor shows at all: a plain one, or none from an older API, leaves the post as it always was.
- * Stickers on its pictures are on the pictures, and two sides have a page of their own, so neither puts paper under words.
+ * Whether a post with pictures was given a paper for its caption: a plain one, or none, leaves the caption as it always
+ * was. Stickers on its pictures are on the pictures, and two sides have a sheet of their own, so neither puts a strip
+ * under the words.
  */
 export function decorated(decor: LetterDecor | null | undefined): decor is LetterDecor {
   return Boolean(decor?.paper) && !isPlainDecor({ ...decor!, sides: undefined, stickers: paperStickers(decor!.stickers) });
 }
 
-/** The shortest sheet on a card: the top margin, three lines and the foot. */
-const CARD_LEAST = PAPER_TOP + PAPER_RULE * 3 + PAPER_SIDE;
+/** The sheet a post is read on where it has no pictures (shared `sheetOfPost`), its words measured in their own face. */
+export function sheetFor(post: { id: string; decor?: LetterDecor | null }, title: string | null | undefined, body: string | null | undefined): LetterDecor {
+  const words = [title, body].filter(Boolean).join('\n');
+  return sheetOfPost(post, words, wideOf(fontOf(paperOfPost(post)), words));
+}
+
+/** The fewest lines a sheet has on a card. */
+const CARD_LINES = 2;
 /** The tallest sheet on a card: a square, so a post on paper takes no more of the wall than one with a picture. */
 const CARD_MOST = PAPER_W;
 /** The shortest sheet on the post's own page, and the step a longer one grows by. */
 const HALF_PAGE = PAPER_H / 2;
-/** How far the fade at a cut card's foot reaches, in page units. */
-const FADE = PAPER_RULE * 2.5;
+/** How far the fade at a cut card's foot reaches, in lines. */
+const FADE = 1.6;
+
+/** The room under the words on a card, as a share of a sheet's. */
+const CARD_FOOT = 0.6;
+/** A title's size beside its words', which its line still holds. */
+const TITLE_SHARE = 1.16;
 
 /** How far down the drawing, notes and stickers reach, in page units. */
 function deepestOf(decor: LetterDecor): number {
@@ -46,15 +58,21 @@ function deepestOf(decor: LetterDecor): number {
 
 /** A post on its paper: on a card (`card`), or whole on its own page. */
 export const PostOnPaper = memo(function PostOnPaper({
+  title,
   body,
   decor,
   card = false,
+  fill,
   onCut,
   testID,
 }: {
+  /** Written above the words, on the sheet's own lines. */
+  title?: string | null;
   body: string;
   decor: LetterDecor;
   card?: boolean;
+  /** The height, in points, of a small picture of the sheet that it fills from the top. */
+  fill?: number;
   /** Told whether the post goes on past its card, for a page that offers the rest itself. */
   onCut?: (cut: boolean) => void;
   testID?: string;
@@ -68,11 +86,14 @@ export const PostOnPaper = memo(function PostOnPaper({
   const scale = width / PAPER_W;
   const deepest = useMemo(() => deepestOf(decor), [decor]);
   const stickers = useMemo(() => paperStickers(decor.stickers), [decor.stickers]);
-  const words = scale > 0 && written > 0 ? WRITING_TOP + written / scale + WRITING_FOOT : 0;
+  const lay = useMemo(() => paperLay(paper), [paper]);
+  const words = scale > 0 && written > 0 ? lay.top + written / scale + lay.foot * (card ? CARD_FOOT : 1) : 0;
   const reach = Math.max(words, deepest);
   // It grows by whole lines on a card, never past a square, and by half pages on the post's own page.
-  const length = card
-    ? Math.min(CARD_MOST, Math.max(CARD_LEAST, Math.ceil(reach / PAPER_RULE) * PAPER_RULE))
+  const length = fill !== undefined && scale > 0
+    ? fill / scale
+    : card
+    ? Math.min(CARD_MOST, Math.max(lay.top + CARD_LINES * lay.rule + lay.foot * CARD_FOOT, Math.ceil(reach)))
     : Math.max(HALF_PAGE, Math.ceil(reach / HALF_PAGE) * HALF_PAGE);
   const cut = card && reach > CARD_MOST;
   useEffect(() => onCut?.(cut), [cut, onCut]);
@@ -85,16 +106,32 @@ export const PostOnPaper = memo(function PostOnPaper({
       testID={testID}
     >
       <PaperPicture paper={paper} strokes={decor.strokes} length={length} width={width} />
-      <View pointerEvents="none" style={writingFrame(paper.style, scale)}>
+      <View pointerEvents="none" style={writingFrame(paper, scale)}>
         <ArabicScript.Provider value={false}>
-          <Text
-            allowFontScaling={false}
-            onLayout={(e) => setWritten(e.nativeEvent.layout.height)}
-            style={[writingType(scale, fontOf(paper), body), writingDirection(body, rtl), { color: colors.ink }]}
-            testID={testID ? `${testID}-words` : undefined}
-          >
-            {body}
-          </Text>
+          <View onLayout={(e) => setWritten(e.nativeEvent.layout.height)}>
+            {title ? (
+              <Text
+                allowFontScaling={false}
+                style={[
+                  faceStyle(fontOf(paper), title, lay.text * TITLE_SHARE * scale, lay.rule * scale),
+                  fontOf(paper) === DEFAULT_WRITING_FONT && styles.title,
+                  writingDirection(title, rtl),
+                  { color: colors.ink },
+                ]}
+              >
+                {title}
+              </Text>
+            ) : null}
+            {body ? (
+              <Text
+                allowFontScaling={false}
+                style={[writingType(scale, paper, body), writingDirection(body, rtl), { color: colors.ink }]}
+                testID={testID ? `${testID}-words` : undefined}
+              >
+                {body}
+              </Text>
+            ) : null}
+          </View>
         </ArabicScript.Provider>
       </View>
       {decor.notes.map((note, i) => (
@@ -105,7 +142,7 @@ export const PostOnPaper = memo(function PostOnPaper({
         <LinearGradient
           pointerEvents="none"
           colors={[`${colors.sheet}00`, colors.sheet]}
-          style={[styles.fade, { height: FADE * scale }]}
+          style={[styles.fade, { height: FADE * lay.rule * scale }]}
           testID={testID ? `${testID}-fade` : undefined}
         />
       ) : null}
@@ -143,6 +180,7 @@ export function PostStrip({
 const styles = StyleSheet.create({
   // Barely rounded corners, and a hairline where the paper meets the screen, as a letter's sheet.
   sheet: { alignSelf: 'stretch', overflow: 'hidden', borderRadius: radii.xs, borderWidth: StyleSheet.hairlineWidth },
+  title: { fontWeight: typography.weights.bold },
   fade: { position: 'absolute', left: 0, right: 0, bottom: 0 },
   strip: { borderRadius: radii.xs, borderWidth: StyleSheet.hairlineWidth, paddingHorizontal: spacing.md, paddingVertical: spacing.sm + 2, gap: spacing.xs },
 });

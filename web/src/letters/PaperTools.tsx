@@ -9,11 +9,13 @@ import {
   PAINTS,
   PAPER_STYLES,
   PAPER_TONES,
+  PAPER_W,
   STROKE_WIDTHS,
   WRITING_FONTS,
   inkOn,
   paintColor,
   paperColors,
+  paperPrint,
   strokeLayers,
   type DrawTool,
   type Ink,
@@ -115,6 +117,10 @@ const STYLE_NAMES: Readonly<Record<PaperStyle, MessageKey>> = {
   margin: 'letters.paper.style.margin',
   grid: 'letters.paper.style.grid',
   dotted: 'letters.paper.style.dotted',
+  kilim: 'letters.paper.style.kilim',
+  mountains: 'letters.paper.style.mountains',
+  pomegranate: 'letters.paper.style.pomegranate',
+  tulips: 'letters.paper.style.tulips',
 };
 
 const TONE_NAMES: Readonly<Record<PaperTone, MessageKey>> = {
@@ -125,6 +131,10 @@ const TONE_NAMES: Readonly<Record<PaperTone, MessageKey>> = {
   sage: 'letters.paper.tone.sage',
   lavender: 'letters.paper.tone.lavender',
   kraft: 'letters.paper.tone.kraft',
+  clay: 'letters.paper.tone.clay',
+  pomegranate: 'letters.paper.tone.pomegranate',
+  forest: 'letters.paper.tone.forest',
+  sea: 'letters.paper.tone.sea',
   night: 'letters.paper.tone.night',
 };
 
@@ -172,10 +182,12 @@ export function PaintChoice({ value, onChange, tone, legend, only }: { value: Pa
   );
 }
 
-/** A small sheet for a paper swatch: its tone, lines and a stroke of ink, drawn at the swatch's scale. */
+/** A small sheet for a paper swatch: its tone, its lines or print and a stroke of ink, drawn at the swatch's scale. */
 function MiniSheet({ paper }: { paper: LetterPaper }): React.JSX.Element {
   const c = paperColors(paper);
   const rows = [15, 22, 29, 36, 43];
+  const print = paperPrint(paper, { head: 0, foot: PAPER_W * (49 / 35) });
+  const clip = `mini${useId().replace(/[^A-Za-z0-9_-]/g, '')}`;
   return (
     <svg className="paper-mini" viewBox="0 0 36 50" width="36" height="50" aria-hidden="true">
       <rect x="0.5" y="0.5" width="35" height="49" rx="3" fill={c.sheet} stroke={c.edge} />
@@ -185,6 +197,16 @@ function MiniSheet({ paper }: { paper: LetterPaper }): React.JSX.Element {
         <path d={[...[8, 15, 22, 29, 36, 43].map((y) => `M1 ${y}H35`), ...[4.5, 11.5, 18.5, 25.5, 32.5].map((x) => `M${x} 1V49`)].join('')} stroke={c.grid} strokeWidth="0.9" />
       )}
       {paper.style === 'dotted' && <path d={rows.flatMap((y) => [8, 15, 22, 29].map((x) => `M${x} ${y}h0.1`)).join('')} stroke={c.dot} strokeWidth="1.8" strokeLinecap="round" />}
+      {print && (
+        <>
+          <clipPath id={clip}>
+            <rect x="1" y="1" width="34" height="48" rx="2.5" />
+          </clipPath>
+          <g clipPath={`url(#${clip})`}>
+            <g transform="translate(0.5 0.5) scale(0.035)" dangerouslySetInnerHTML={{ __html: print }} />
+          </g>
+        </>
+      )}
       <path d={paper.style === 'margin' ? 'M12 20.5q3-4 6 0t6 0' : 'M7 20.5q3-4 6 0t6 0'} fill="none" stroke={c.ink} strokeWidth="1.5" strokeLinecap="round" />
     </svg>
   );

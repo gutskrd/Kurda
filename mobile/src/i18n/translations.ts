@@ -5816,7 +5816,16 @@ export type TranslationKey =
   | 'shop.giftAsk'
   | 'shop.giftAsk.body'
   | 'press.why.friendFirst'
-  | 'garden.step.save';
+  | 'garden.step.save'
+  | 'letters.paper.ready'
+  | 'letters.paper.style.kilim'
+  | 'letters.paper.style.mountains'
+  | 'letters.paper.style.pomegranate'
+  | 'letters.paper.style.tulips'
+  | 'letters.paper.tone.clay'
+  | 'letters.paper.tone.pomegranate'
+  | 'letters.paper.tone.forest'
+  | 'letters.paper.tone.sea';
 
 /** One language's strings, every key required, so a missing one is a type error in that language's file. */
 export type Catalog = Record<TranslationKey, string>;

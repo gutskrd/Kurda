@@ -759,7 +759,7 @@ export function letterDecorOf(raw: unknown): { decor: LetterDecor | null; unread
   return checked.ok ? { decor: checked.value, unreadable: false } : { decor: null, unreadable: true };
 }
 
-const STYLE_NAME: Readonly<Record<LetterPaper['style'], string>> = { plain: 'Plain', lined: 'Lined', margin: 'Lined with a margin', grid: 'Squared', dotted: 'Dotted' };
+const STYLE_NAME: Readonly<Record<LetterPaper['style'], string>> = { plain: 'Plain', lined: 'Lined', margin: 'Lined with a margin', grid: 'Squared', dotted: 'Dotted', kilim: 'Kilim', mountains: 'Mountains', pomegranate: 'Pomegranates', tulips: 'Tulips' };
 
 /** A paper in words: "Lined · cream · navy ink". */
 export function paperName(paper: LetterPaper): string {

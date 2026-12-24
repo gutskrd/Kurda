@@ -68,7 +68,6 @@ import { CaptionStrip, PrintPager, PrintRow } from './PostPrints';
 import { PictureStickers } from './PictureStickers';
 import { PostLook } from './PostLook';
 import { PaperDesk, type DeskWords, type PaperDeskProps } from '../letters/PaperDesk';
-import { fontOf } from '../writing/faces';
 import { usePaperScroll } from '../letters/usePaperScroll';
 import { useSheetColors } from '../letters/PaperSheet';
 import { useReducedMotion } from '../a11y/useReducedMotion';
@@ -107,9 +106,9 @@ export function composePresentation(start: ComposeStart | undefined): 'modal' | 
 }
 
 /**
- * Writing a post, laid out as a thread: your face with a line running down beside what you write, your name with a chip
- * for a title and the kind of post, the words, and the tools right under them. Cancel is at the top and Post at the
- * foot with the count, above the keyboard, which is up as it opens.
+ * Writing a post: your face and name with a chip for a title and the kind of post, then the words across the whole
+ * width, and the tools right under them. The way out is at the top and Post at the foot with the count, above the keyboard,
+ * which is up as it opens.
  *
  * Without pictures the post is written on a sheet of paper as a letter is (letters/PaperDesk.tsx): a face to type in, a
  * pen to draw with, notes to stick on and a paper to choose. With pictures (ten, or thirty with Hevalo+, uploading while
@@ -196,7 +195,7 @@ export function ComposeScreen({
   const took = useRef(false);
 
   // The paper and what is on it, joined to the draft (`full`) to save and to send; each picture keeps its own stickers.
-  const desk = usePostPaper();
+  const desk = usePostPaper({ words: state.draft.body, pictured: state.pictures.length > 0 });
   const { paper, setPaper, drawing, decor, restorePaper, unlessDrawn } = desk;
   const full = useMemo<ComposerState>(() => withPictureStickers({ ...state, draft: { ...state.draft, decor } }), [state, decor]);
   const sheetColors = useSheetColors(paper);
@@ -629,165 +628,164 @@ export function ComposeScreen({
               contentContainerStyle={[styles.body, styles.column]}
               keyboardShouldPersistTaps="handled"
             >
-              {/* A thread of one: the face, with a line down beside everything the post holds. */}
-              <View style={[styles.thread, { flexDirection: dir.row }]}>
-                <View style={styles.side} {...decorative()} aria-hidden>
+              <View style={[styles.who, { flexDirection: dir.row }]}>
+                <View {...decorative()} aria-hidden>
                   <Avatar name={name} size={FACE} photoUrl={ownAvatarUrl(user)} />
-                  <View style={[styles.threadLine, { backgroundColor: colors.separator }]} />
                 </View>
-                <View style={styles.main}>
+                <View style={styles.name}>
                   <AuthorLine name={name} chip={chip} chipOn={titled} onChip={toggleTitle} />
-
-                  {titled ? (
-                    <>
-                      <TitleField
-                        inputRef={titleRef}
-                        value={state.draft.title}
-                        onChange={(v) => setDraftField('title', v)}
-                        missing={titleMissing}
-                        counter={titleCounter}
-                        onNext={() => bodyRef.current?.focus()}
-                      />
-                      <KindChips kind={kind} onChoose={chooseKind} />
-                    </>
-                  ) : null}
-
-                  {prints ? (
-                    <>
-                      <PrintPager
-                        pictures={state.pictures}
-                        shown={front}
-                        onShown={setShown}
-                        onRemove={removePicture}
-                        onDescribe={setAltFor}
-                        onRetry={(p) => void startUpload(p)}
-                        onMove={placePicture}
-                        onStickers={(id) => {
-                          Keyboard.dismiss();
-                          setStickersFor(id);
-                        }}
-                      />
-                      <CaptionStrip
-                        body={state.draft.body}
-                        onBody={(v) => setDraftField('body', v)}
-                        paper={paper}
-                        onPaper={setPaper}
-                        label={t('composer.bodyLabel')}
-                        placeholder={t('composer.captionPlaceholder')}
-                        inputRef={bodyRef}
-                        tones={!desk.sides}
-                        look={
-                          <PostLook
-                            sides={desk.sides}
-                            onSides={(sides) => {
-                              desk.setSides(sides);
-                              // A side of words needs some.
-                              if (sides && !words) bodyRef.current?.focus();
-                            }}
-                            picture={state.pictures[front]!}
-                            words={words}
-                            font={fontOf(paper)}
-                          />
-                        }
-                      />
-                      <PictureCount count={state.pictures.length} max={maxPictures} />
-                      {state.pictures.length > 1 ? (
-                        <PrintRow
-                          pictures={state.pictures}
-                          shown={front}
-                          onShow={setShown}
-                          onMove={(from, to) => setState((s) => movePicture(s, from, to))}
-                          onDragging={setDragging}
-                        />
-                      ) : null}
-                    </>
-                  ) : (
-                    <Animated.View style={{ opacity: flight.deskFade }}>
-                      <PaperDesk
-                        label={t('composer.bodyLabel')}
-                        fieldLabel={t('composer.bodyLabel')}
-                        hint={t('composer.paper.hint')}
-                        placeholder={poll ? t('composer.poll.ask') : t('whatsNew.p1')}
-                        body={state.draft.body}
-                        onBody={(v) => setDraftField('body', v)}
-                        paper={paper}
-                        onPaper={setPaper}
-                        drawing={drawing}
-                        onDrawing={desk.setDrawing}
-                        placed={desk.placed}
-                        onPlaced={desk.setPlaced}
-                        stuck={desk.stuck}
-                        onStuck={desk.setStuck}
-                        canDraw
-                        maxLength={maxBody + 200}
-                        autoFocus={mode === 'new' && start !== 'camera'}
-                        host={page.host}
-                        words={POST_WORDS}
-                        inputRef={bodyRef}
-                        sheetRef={flight.sheetRef}
-                        asked={asked}
-                        testID="composer-paper"
-                      />
-                    </Animated.View>
-                  )}
-
-                  {poll && pollOffered ? <PollEditor poll={poll} onChange={(next) => setState((s) => ({ ...s, draft: { ...s.draft, poll: next } }))} onRemove={removePoll} /> : null}
-                  {mode !== 'new' && original?.poll ? <PollLocked choices={original.poll.choices.map((c) => c.text)} /> : null}
-                  {shownQuote ? (
-                    <QuoteCard
-                      quoted={shownQuote}
-                      openable={false}
-                      onRemove={mode === 'new' ? () => setState((s) => ({ ...s, draft: { ...s.draft, quoteOf: null } })) : undefined}
-                    />
-                  ) : null}
-
-                  <ComposerToolbar
-                    noRoom={roomForPictures(state, maxPictures) === 0}
-                    camera={!postsOff}
-                    pollOffered={pollOffered}
-                    pollOn={!!poll}
-                    pictures={prints}
-                    onPictures={() => unlessDrawn(() => void addPictures())}
-                    onCamera={() => unlessDrawn(openCamera)}
-                    onStickers={openStickers}
-                    onPoll={openPoll}
-                  />
-
-                  {drawingRefused ? <PictureRefusal rejection={drawingRefused} testID="composer-drawing-refused" /> : null}
-                  {bodyCounter.left <= 0 && maxBody < POST_BODY_MAX_PLUS && !member && isKnownAdult(user) && canBuyPlus ? (
-                    <PlusLine text={t('composer.plusLonger', { max: formatNumber(POST_BODY_MAX_PLUS, locale) })} testID="composer-plus-longer" />
-                  ) : null}
-                  {state.pictures.length >= maxPictures && !member && isKnownAdult(user) && canBuyPlus ? (
-                    <PlusLine text={t('composer.plusMore', { max: SLIDESHOW_MAX_PICTURES_PLUS })} testID="composer-plus-more" />
-                  ) : null}
-                  {/* Why a picture was refused, under them all, with the way to ask a person; removing it posts the rest. */}
-                  {state.pictures.map((p, i) =>
-                    p.status === 'failed' && p.rejection ? (
-                      <PictureRefusal
-                        key={`refused-${p.id}`}
-                        rejection={p.rejection}
-                        label={state.pictures.length > 1 ? t('composer.picture.label', { n: i + 1, total: state.pictures.length }) : undefined}
-                        testID={`composer-refused-${i}`}
-                      />
-                    ) : null,
-                  )}
-
-                  {state.pictures.length > 0 ? (
-                    <SwitchCard
-                      title={t('composer.meme')}
-                      hint={t('composer.memeHint')}
-                      value={state.draft.meme}
-                      onValueChange={(meme) => setState((s) => ({ ...s, draft: { ...s.draft, meme } }))}
-                    />
-                  ) : null}
-
-                  {showSource ? (
-                    <SourceField inputRef={sourceRef} value={state.draft.sourceCredit} onChange={(v) => setDraftField('sourceCredit', v)} counter={sourceCounter} />
-                  ) : null}
-
-                  {notice ? <Text style={[styles.hint, { color: colors.textSecondary }]}>{notice}</Text> : null}
                 </View>
               </View>
+
+              {titled ? (
+                <>
+                  <TitleField
+                    inputRef={titleRef}
+                    value={state.draft.title}
+                    onChange={(v) => setDraftField('title', v)}
+                    missing={titleMissing}
+                    counter={titleCounter}
+                    onNext={() => bodyRef.current?.focus()}
+                  />
+                  <KindChips kind={kind} onChoose={chooseKind} />
+                </>
+              ) : null}
+
+              {prints ? (
+                <>
+                  <PrintPager
+                    pictures={state.pictures}
+                    shown={front}
+                    onShown={setShown}
+                    onRemove={removePicture}
+                    onDescribe={setAltFor}
+                    onRetry={(p) => void startUpload(p)}
+                    onMove={placePicture}
+                    onStickers={(id) => {
+                      Keyboard.dismiss();
+                      setStickersFor(id);
+                    }}
+                  />
+                  <CaptionStrip
+                    body={state.draft.body}
+                    onBody={(v) => setDraftField('body', v)}
+                    paper={paper}
+                    onPaper={setPaper}
+                    label={t('composer.bodyLabel')}
+                    placeholder={t('composer.captionPlaceholder')}
+                    inputRef={bodyRef}
+                    tones={!desk.sides}
+                    look={
+                      <PostLook
+                        sides={desk.sides}
+                        onSides={(sides) => {
+                          desk.setSides(sides);
+                          // A side of words needs some.
+                          if (sides && !words) bodyRef.current?.focus();
+                        }}
+                        picture={state.pictures[front]!}
+                        words={words}
+                        paper={paper}
+                        onPaper={setPaper}
+                      />
+                    }
+                  />
+                  <PictureCount count={state.pictures.length} max={maxPictures} />
+                  {state.pictures.length > 1 ? (
+                    <PrintRow
+                      pictures={state.pictures}
+                      shown={front}
+                      onShow={setShown}
+                      onMove={(from, to) => setState((s) => movePicture(s, from, to))}
+                      onDragging={setDragging}
+                    />
+                  ) : null}
+                </>
+              ) : (
+                <Animated.View style={{ opacity: flight.deskFade }}>
+                  <PaperDesk
+                    label={t('composer.bodyLabel')}
+                    fieldLabel={t('composer.bodyLabel')}
+                    hint={t('composer.paper.hint')}
+                    placeholder={poll ? t('composer.poll.ask') : t('whatsNew.p1')}
+                    body={state.draft.body}
+                    onBody={(v) => setDraftField('body', v)}
+                    paper={paper}
+                    onPaper={setPaper}
+                    drawing={drawing}
+                    onDrawing={desk.setDrawing}
+                    placed={desk.placed}
+                    onPlaced={desk.setPlaced}
+                    stuck={desk.stuck}
+                    onStuck={desk.setStuck}
+                    canDraw
+                    maxLength={maxBody + 200}
+                    autoFocus={mode === 'new' && start !== 'camera'}
+                    host={page.host}
+                    words={POST_WORDS}
+                    inputRef={bodyRef}
+                    sheetRef={flight.sheetRef}
+                    asked={asked}
+                    testID="composer-paper"
+                  />
+                </Animated.View>
+              )}
+
+              {poll && pollOffered ? <PollEditor poll={poll} onChange={(next) => setState((s) => ({ ...s, draft: { ...s.draft, poll: next } }))} onRemove={removePoll} /> : null}
+              {mode !== 'new' && original?.poll ? <PollLocked choices={original.poll.choices.map((c) => c.text)} /> : null}
+              {shownQuote ? (
+                <QuoteCard
+                  quoted={shownQuote}
+                  openable={false}
+                  onRemove={mode === 'new' ? () => setState((s) => ({ ...s, draft: { ...s.draft, quoteOf: null } })) : undefined}
+                />
+              ) : null}
+
+              <ComposerToolbar
+                noRoom={roomForPictures(state, maxPictures) === 0}
+                camera={!postsOff}
+                pollOffered={pollOffered}
+                pollOn={!!poll}
+                pictures={prints}
+                onPictures={() => unlessDrawn(() => void addPictures())}
+                onCamera={() => unlessDrawn(openCamera)}
+                onStickers={openStickers}
+                onPoll={openPoll}
+              />
+
+              {drawingRefused ? <PictureRefusal rejection={drawingRefused} testID="composer-drawing-refused" /> : null}
+              {bodyCounter.left <= 0 && maxBody < POST_BODY_MAX_PLUS && !member && isKnownAdult(user) && canBuyPlus ? (
+                <PlusLine text={t('composer.plusLonger', { max: formatNumber(POST_BODY_MAX_PLUS, locale) })} testID="composer-plus-longer" />
+              ) : null}
+              {state.pictures.length >= maxPictures && !member && isKnownAdult(user) && canBuyPlus ? (
+                <PlusLine text={t('composer.plusMore', { max: SLIDESHOW_MAX_PICTURES_PLUS })} testID="composer-plus-more" />
+              ) : null}
+              {/* Why a picture was refused, under them all, with the way to ask a person; removing it posts the rest. */}
+              {state.pictures.map((p, i) =>
+                p.status === 'failed' && p.rejection ? (
+                  <PictureRefusal
+                    key={`refused-${p.id}`}
+                    rejection={p.rejection}
+                    label={state.pictures.length > 1 ? t('composer.picture.label', { n: i + 1, total: state.pictures.length }) : undefined}
+                    testID={`composer-refused-${i}`}
+                  />
+                ) : null,
+              )}
+
+              {state.pictures.length > 0 ? (
+                <SwitchCard
+                  title={t('composer.meme')}
+                  hint={t('composer.memeHint')}
+                  value={state.draft.meme}
+                  onValueChange={(meme) => setState((s) => ({ ...s, draft: { ...s.draft, meme } }))}
+                />
+              ) : null}
+
+              {showSource ? (
+                <SourceField inputRef={sourceRef} value={state.draft.sourceCredit} onChange={(v) => setDraftField('sourceCredit', v)} counter={sourceCounter} />
+              ) : null}
+
+              {notice ? <Text style={[styles.hint, { color: colors.textSecondary }]}>{notice}</Text> : null}
             </ScrollView>
           )}
 
@@ -871,11 +869,8 @@ const styles = StyleSheet.create({
   flex: { flex: 1 },
   // On a tablet or a wide window the composer keeps a reading width.
   column: { width: '100%', maxWidth: 640, alignSelf: 'center' },
-  thread: { gap: spacing.ms },
-  side: { width: FACE, alignItems: 'center', gap: spacing.xs },
-  // The thread's line runs from under the face to the end of the post.
-  threadLine: { flex: 1, width: 2, borderRadius: radii.pill, minHeight: spacing.lg },
-  main: { flex: 1, minWidth: 0, gap: spacing.md },
+  who: { alignItems: 'center', gap: spacing.ms },
+  name: { flex: 1, minWidth: 0 },
   banner: {
     flexDirection: 'row',
     alignItems: 'center',

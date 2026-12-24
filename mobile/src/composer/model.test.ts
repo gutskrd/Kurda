@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { DEFAULT_PAPER, POST_DRAFT_VERSION, canPost, emptyPostDraft, type LetterDecor, type PaperSticker, type PostDraft } from '@kurda/shared';
+import { DEFAULT_PAPER, POST_DRAFT_VERSION, canPost, emptyPostDraft, paperOfPost, type LetterDecor, type PaperSticker, type PostDraft } from '@kurda/shared';
 import type { ComposerPost } from './api';
 import {
   UPLOAD_KEEP_MS,
@@ -200,18 +200,20 @@ describe('the paper a post is written on', () => {
   const note = { text: 'Ha!', x: 400, y: 500, size: 'm' as const, color: 'sea' as const, turn: 3 };
   const drawn: LetterDecor = { paper: { style: 'grid', tone: 'sky', ink: 'teal', font: 'hand' }, strokes: [stroke], notes: [note] };
 
-  it('goes up as none when it adds nothing to plain paper, and over pictures as its colour and face only', () => {
+  it('goes up with its words, however plain, and over pictures as its colour and face only', () => {
+    const plain: LetterDecor = { paper: { ...DEFAULT_PAPER, text: 104 }, strokes: [], notes: [] };
     expect(decorToSend({ ...said, decor: null, pictures: [] })).toBeNull();
-    expect(decorToSend({ ...said, decor: { paper: DEFAULT_PAPER, strokes: [], notes: [] }, pictures: [] })).toBeNull();
+    expect(decorToSend({ ...said, decor: plain, pictures: [] })).toEqual(plain);
+    expect(decorToSend({ ...said, decor: plain, pictures: [pic()] })).toBeNull();
     expect(decorToSend({ ...said, decor: drawn, pictures: [] })).toEqual(drawn);
     expect(decorToSend({ ...said, decor: drawn, pictures: [pic()] })).toEqual({ paper: drawn.paper, strokes: [], notes: [] });
   });
 
   it('keeps two sides with the draft, and sends them only while there is a picture and something said', () => {
-    const sides = { front: 'words' as const, ground: 'river' as const };
+    const sides = { front: 'words' as const };
     const decor: LetterDecor = { paper: DEFAULT_PAPER, strokes: [], notes: [], sides };
     expect(readStoredDecor(decor)).toEqual(decor);
-    expect(readStoredDecor({ ...decor, sides: { front: 'both', ground: 'river' } })?.sides).toBeUndefined();
+    expect(readStoredDecor({ ...decor, sides: { front: 'both' } })?.sides).toBeUndefined();
     expect(decorToSend({ ...said, decor, pictures: [pic()] })).toEqual(decor);
     expect(decorToSend({ title: 'Çem', body: '', decor, pictures: [pic()] })).toEqual(decor);
     expect(decorToSend({ title: ' ', body: ' ', decor, pictures: [pic()] })).toBeNull();
@@ -219,11 +221,11 @@ describe('the paper a post is written on', () => {
   });
 
   it('sends the paper of an edit that only turned the two sides', () => {
-    const decor: LetterDecor = { paper: DEFAULT_PAPER, strokes: [], notes: [], sides: { front: 'words', ground: 'river' } };
+    const decor: LetterDecor = { paper: DEFAULT_PAPER, strokes: [], notes: [], sides: { front: 'words' } };
     const before = post({ decor, media: [{ mediaKey: 'k1', url: 'u1', altText: null, width: null, height: null }] });
     const opened = fromPost(before);
     expect(toUpdateRequest(before, opened)).toEqual({});
-    const turned: LetterDecor = { ...decor, sides: { front: 'picture', ground: 'river' } };
+    const turned: LetterDecor = { ...decor, sides: { front: 'picture' } };
     expect(toUpdateRequest(before, { ...opened, draft: { ...opened.draft, decor: turned } })).toEqual({ decor: turned });
   });
 
@@ -235,16 +237,21 @@ describe('the paper a post is written on', () => {
     expect(toPostRequest(draft)).toEqual({ type: 'gotin', body: '', decor: drawn });
   });
 
-  it('leaves the paper out of an edit that did not touch it, and sends it once it changes or goes plain', () => {
+  it('leaves the paper out of an edit that did not touch it, and sends it once it changes', () => {
     const before = post({ decor: drawn });
     const opened = fromPost(before);
     expect(toUpdateRequest(before, { ...opened, draft: { ...opened.draft, body: 'Niha' } })).toEqual({ body: 'Niha' });
     const typed = { ...drawn, paper: { ...drawn.paper, font: 'typewriter' as const } };
     expect(toUpdateRequest(before, { ...opened, draft: { ...opened.draft, decor: typed } })).toEqual({ decor: typed });
-    expect(toUpdateRequest(before, { ...opened, draft: { ...opened.draft, decor: { paper: DEFAULT_PAPER, strokes: [], notes: [] } } })).toEqual({ decor: null });
-    // A plain post opened and left plain sends nothing for its paper.
-    const plain = post({ decor: null });
-    expect(toUpdateRequest(plain, { ...fromPost(plain), draft: { ...fromPost(plain).draft, decor: { paper: DEFAULT_PAPER, strokes: [], notes: [] } } })).toEqual({});
+    // Its words growing, and so written smaller, are no change of paper.
+    const smaller = { ...drawn, paper: { ...drawn.paper, text: 60 } };
+    expect(toUpdateRequest(before, { ...opened, draft: { ...opened.draft, decor: smaller } })).toEqual({});
+    // A post without a paper opens on the ready-made one it is shown on, and sends one only when another is chosen.
+    const bare = post({ decor: null });
+    const shown = fromPost(bare);
+    expect(shown.draft.decor?.paper).toEqual(paperOfPost({ id: bare.id }));
+    expect(toUpdateRequest(bare, shown)).toEqual({});
+    expect(toUpdateRequest(bare, { ...shown, draft: { ...shown.draft, decor: typed } })).toEqual({ decor: typed });
   });
 
   it('reads a kept paper back leniently, leaving out what is not a line or a note', () => {

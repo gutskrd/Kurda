@@ -12,7 +12,7 @@ vi.mock('expo-image-picker', () => ({}));
 vi.mock('expo-camera', () => ({ CameraView: () => null, useCameraPermissions: () => [{ granted: true, status: 'granted', canAskAgain: true }, async () => undefined] }));
 vi.mock('expo-file-system/legacy', () => ({ documentDirectory: null }));
 import { act, cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react';
-import { postDraftStorageKey } from '@kurda/shared';
+import { DEFAULT_PAPER, postDraftStorageKey } from '@kurda/shared';
 import { renderWithProviders } from '../reports/testing/harness';
 import { patchReactNativeWeb } from '../reports/testing/rnWebPatches';
 import { fail, fakeClient, ok, testAuth } from '../reports/testing/auth';
@@ -128,7 +128,7 @@ describe('who may reply to a new post', () => {
       type: 'gotin',
       body: 'Tenê ji bo hevalan',
       replyRule: 'friends',
-      decor: null,
+      decor: { paper: { ...DEFAULT_PAPER, text: 104 }, strokes: [], notes: [] },
     });
   });
 
@@ -229,7 +229,7 @@ describe('quoting a post', () => {
     await waitFor(() => expect(JSON.parse(store.data.get(KEY) ?? '{}').quoteOf).toBe('q1'));
     fireEvent.click(postButton());
     await waitFor(() => expect(onExit).toHaveBeenCalled());
-    expect(client.calls.find((c) => c.method === 'POST' && c.path === '/library/posts')?.body).toEqual({ type: 'gotin', body: 'Rast e', quoteOf: 'q1', decor: null });
+    expect(client.calls.find((c) => c.method === 'POST' && c.path === '/library/posts')?.body).toEqual({ type: 'gotin', body: 'Rast e', quoteOf: 'q1', decor: { paper: { ...DEFAULT_PAPER, text: 104 }, strokes: [], notes: [] } });
   });
 
   it('closes at once while nothing is written, and keeps no draft', async () => {
@@ -250,7 +250,7 @@ describe('quoting a post', () => {
     write(screen.getByLabelText('Your post'), 'Rast e');
     fireEvent.click(postButton());
     await waitFor(() => expect(onExit).toHaveBeenCalled());
-    expect(client.calls.find((c) => c.method === 'POST' && c.path === '/library/posts')?.body).toEqual({ type: 'gotin', body: 'Rast e', decor: null });
+    expect(client.calls.find((c) => c.method === 'POST' && c.path === '/library/posts')?.body).toEqual({ type: 'gotin', body: 'Rast e', decor: { paper: { ...DEFAULT_PAPER, text: 104 }, strokes: [], notes: [] } });
   });
 
   it('shows a post no longer there as gone', async () => {

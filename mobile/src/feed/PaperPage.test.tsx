@@ -7,7 +7,7 @@ vi.mock('react-native-svg', () => import('../reports/testing/svg'));
 vi.mock('expo-secure-store', () => import('../reports/testing/stubs'));
 vi.mock('react-native-safe-area-context', () => import('../reports/testing/stubs'));
 import { cleanup, render, screen } from '@testing-library/react';
-import { SetWords } from './WordsArt';
+import { SetWords } from './PaperPage';
 
 /** Lays the words out as tall as `lines` lines of whatever size they are set in. */
 const tallAs = (lines: number): void => {
@@ -28,7 +28,7 @@ afterEach(() => {
   delete (HTMLElement.prototype as { offsetHeight?: number }).offsetHeight;
 });
 
-describe('words on their painted page', () => {
+describe('words on their page of paper', () => {
   it('keep the size they were reckoned at where that fits', () => {
     tallAs(1);
     render(<SetWords text={text} fit={fit} ink="#FFFFFF" room={100} />);

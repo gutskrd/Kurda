@@ -9,13 +9,13 @@ import {
   DEFAULT_WRITING_FONT,
   NOTE_TEXT,
   PAPER_H,
-  PAPER_RULE,
-  PAPER_TEXT,
+  PAPER_PRINT,
   PAPER_W,
   isRtlText,
   letterPaperSvg,
   paintColor,
   paperColors,
+  paperLay,
   strokeEnd,
   strokeLayers,
   strokePasses,
@@ -30,7 +30,6 @@ import {
   type PaperStyle,
   type PaperTone,
   type StrokePass,
-  type WritingFont,
 } from '@kurda/shared';
 import { useI18n } from '../i18n/I18nContext';
 import type { TranslationKey } from '../i18n/translations';
@@ -40,7 +39,7 @@ import { useTheme } from '../theme/ThemeProvider';
 import type { Held } from '../theme/useHolding';
 import { fontScaleCap, layout, radii, typography } from '../theme/tokens';
 import { Icon } from '../theme/Icon';
-import { DRAWING_DEEPEST, NOTE_WIDTH, WRITING_TOP, pagesFor, writingInsets, type Pen } from './paperKit';
+import { DRAWING_DEEPEST, NOTE_WIDTH, pagesFor, writingInsets, type Pen } from './paperKit';
 import type { LiveLine } from './usePen';
 import { usePageWidth } from '../theme/pageWidth';
 import { FONT_NAME, faceStyle, fontOf, useWritingFaces } from '../writing/faces';
@@ -68,6 +67,10 @@ export const STYLE_NAME: Readonly<Record<PaperStyle, TranslationKey>> = {
   margin: 'letters.paper.style.margin',
   grid: 'letters.paper.style.grid',
   dotted: 'letters.paper.style.dotted',
+  kilim: 'letters.paper.style.kilim',
+  mountains: 'letters.paper.style.mountains',
+  pomegranate: 'letters.paper.style.pomegranate',
+  tulips: 'letters.paper.style.tulips',
 };
 export const TONE_NAME: Readonly<Record<PaperTone, TranslationKey>> = {
   cream: 'letters.paper.tone.cream',
@@ -77,6 +80,10 @@ export const TONE_NAME: Readonly<Record<PaperTone, TranslationKey>> = {
   sage: 'letters.paper.tone.sage',
   lavender: 'letters.paper.tone.lavender',
   kraft: 'letters.paper.tone.kraft',
+  clay: 'letters.paper.tone.clay',
+  pomegranate: 'letters.paper.tone.pomegranate',
+  forest: 'letters.paper.tone.forest',
+  sea: 'letters.paper.tone.sea',
   night: 'letters.paper.tone.night',
 };
 export const PAINT_NAME: Readonly<Record<Paint, TranslationKey>> = {
@@ -124,18 +131,19 @@ export function useSheetColors(paper: LetterPaper): PaperColors {
 }
 
 /**
- * The writing's type at `scale` points per page unit, in its face: the page's own size, lines one rule apart. `text`
+ * The writing's type at `scale` points per page unit, in its paper's face and size, lines one rule apart. `text`
  * chooses the face's half for its script (writing/faces.ts). Set it inside `ArabicScript` false, so the sheet keeps
  * its measure whatever the reader's language.
  */
-export function writingType(scale: number, font?: WritingFont | null, text = ''): TextStyle {
-  return faceStyle(font, text, PAPER_TEXT * scale, PAPER_RULE * scale);
+export function writingType(scale: number, paper: LetterPaper, text = ''): TextStyle {
+  const { text: size, rule } = paperLay(paper);
+  return faceStyle(fontOf(paper), text, size * scale, rule * scale);
 }
 
 /** The writing's frame: from its first line down, inset as the paper's style asks. */
-export function writingFrame(style: PaperStyle, scale: number): ViewStyle {
-  const inset = writingInsets(style);
-  return { paddingTop: WRITING_TOP * scale, paddingLeft: inset.left * scale, paddingRight: inset.right * scale };
+export function writingFrame(paper: LetterPaper, scale: number): ViewStyle {
+  const inset = writingInsets(paper.style);
+  return { paddingTop: paperLay(paper).top * scale, paddingLeft: inset.left * scale, paddingRight: inset.right * scale };
 }
 
 /** A letter's direction comes from its own script; an empty one follows the screen. */
@@ -164,7 +172,7 @@ export const PaperPicture = memo(function PaperPicture({
   const drawn = Math.min(length, DRAWING_DEEPEST);
   // Titled in the reader's language (it would default to English), though screen readers read the sheet around it.
   const title = describePaper(t, { paper, strokes: NONE, notes: NONE_NOTES });
-  const xml = useMemo(() => (width > 0 ? letterPaperSvg({ paper, length: drawn, width, title }) : ''), [paper, drawn, width, title]);
+  const xml = useMemo(() => (width > 0 ? letterPaperSvg({ paper, length: drawn, goesOn: length > drawn, width, title }) : ''), [paper, drawn, length, width, title]);
   const colors = useMemo(() => paperColors(paper), [paper]);
   if (!xml) return null;
   return (
@@ -420,7 +428,10 @@ export function LetterOnPaper({
   const [width, setWidth] = useSheetWidth();
   const [written, setWritten] = useState(0);
   const scale = width / PAPER_W;
-  const length = pagesFor(scale > 0 ? WRITING_TOP + written / scale : 0, strokes, notes, stickers) * PAPER_H;
+  const lay = paperLay(paper);
+  const length = pagesFor(scale > 0 ? lay.top + written / scale + lay.foot : 0, strokes, notes, stickers) * PAPER_H;
+  // Who it is from stands at the head, or under what is printed there.
+  const headTop = 34 + (PAPER_PRINT[paper.style]?.head ?? 0) * 0.86;
   const inset = writingInsets(paper.style);
   const head = `${t('letters.fromWhom', { name: from })}, ${when}. ${describePaper(t, { paper, strokes, notes })}${pinned ? ` ${t('letters.pin.mark')}.` : ''}`;
   return (
@@ -433,7 +444,7 @@ export function LetterOnPaper({
       <View
         accessible
         accessibilityLabel={head}
-        style={[styles.head, { top: 34 * scale, left: inset.left * scale, right: inset.right * scale, flexDirection: rtl ? 'row-reverse' : 'row' }]}
+        style={[styles.head, { top: headTop * scale, left: inset.left * scale, right: inset.right * scale, flexDirection: rtl ? 'row-reverse' : 'row' }]}
       >
         <Text maxFontSizeMultiplier={fontScaleCap.fixedBox} numberOfLines={1} style={[styles.from, { color: colors.ink }]}>
           {from}
@@ -445,13 +456,13 @@ export function LetterOnPaper({
           </Text>
         </View>
       </View>
-      <View pointerEvents="box-none" style={writingFrame(paper.style, scale)}>
+      <View pointerEvents="box-none" style={writingFrame(paper, scale)}>
         <ArabicScript.Provider value={false}>
           <Text
             allowFontScaling={false}
             selectable
             onLayout={(e) => setWritten(e.nativeEvent.layout.height)}
-            style={[writingType(scale, fontOf(paper), body), writingDirection(body, rtl), { color: colors.ink }]}
+            style={[writingType(scale, paper, body), writingDirection(body, rtl), { color: colors.ink }]}
           >
             {body}
           </Text>

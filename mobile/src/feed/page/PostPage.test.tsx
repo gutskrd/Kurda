@@ -11,7 +11,7 @@ vi.mock('@react-native-community/netinfo', () => import('../../reports/testing/n
 vi.mock('../../auth/AuthContext', () => import('../../reports/testing/auth'));
 vi.mock('@react-navigation/native', () => import('../../play/testing/navigation'));
 import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react';
-import { DEFAULT_PAPER } from '@kurda/shared';
+import { DEFAULT_PAPER, type LetterDecor } from '@kurda/shared';
 import { navigation } from '../../play/testing/navigation';
 import { fail, fakeClient, ok, testAuth } from '../../reports/testing/auth';
 import { renderWithProviders } from '../../reports/testing/harness';
@@ -90,10 +90,15 @@ describe('a post as a page', () => {
     expect(navigation.navigate).toHaveBeenCalledWith('LibraryPost', { postId: 'p1' });
   });
 
-  it('keeps a post written on paper on its paper', () => {
-    const decor = { paper: { ...DEFAULT_PAPER, style: 'grid' as const, tone: 'rose' as const }, strokes: [], notes: [] };
+  it('is a page of the paper its writer chose, and the sheet itself once something is drawn on it', () => {
+    const decor: LetterDecor = { paper: { ...DEFAULT_PAPER, style: 'grid', tone: 'rose' }, strokes: [], notes: [] };
     open(page({ decor }));
+    expect(screen.queryByTestId('page-paper')).toBeNull();
+    expect(document.querySelector('[data-xml], [data-markup]')).toBeTruthy();
+    cleanup();
+    open(page({ decor: { ...decor, notes: [{ text: 'Ha!', x: 400, y: 500, size: 'm', color: 'sea', turn: 3 }] } }));
     expect(screen.getByTestId('page-paper-words').textContent).toBe('Words p1');
+    expect(screen.getByText('Ha!')).toBeTruthy();
   });
 
   it('lets a poll be answered on its page', () => {
@@ -114,7 +119,7 @@ describe('a post as a page', () => {
 
 describe('a post with two sides', () => {
   const sided = (front: 'picture' | 'words', over: Partial<PagePost> = {}): PagePost =>
-    page({ imageUrl: picture.url, images: [picture], decor: { paper: DEFAULT_PAPER, strokes: [], notes: [], sides: { front, ground: 'river' } }, ...over });
+    page({ imageUrl: picture.url, images: [picture], decor: { paper: DEFAULT_PAPER, strokes: [], notes: [], sides: { front } }, ...over });
   const opened = (item: PagePost, turned = false) => {
     const onTurned = vi.fn();
     testAuth.client = fakeClient({});

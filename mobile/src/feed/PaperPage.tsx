@@ -1,0 +1,271 @@
+import { memo, useCallback, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { StyleSheet, View } from 'react-native';
+import { SvgXml } from 'react-native-svg';
+import {
+  DEFAULT_WRITING_FONT,
+  TEXT_LEADING,
+  TITLE_LEADING,
+  fitWords,
+  isDarkTone,
+  isRtlText,
+  paperColors,
+  paperPageSvg,
+  paperPrintRoom,
+  underSheet,
+  type LetterPaper,
+  type PaperPageOptions,
+  type WordsFit,
+  type WritingFont,
+} from '@kurda/shared';
+import { decorative } from '../a11y/a11y';
+import { ArabicScript, Text } from '../theme/Text';
+import { typography } from '../theme/tokens';
+import { faceStyle, fontOf, useWritingFaces } from '../writing/faces';
+import { wideOnPage } from '../writing/setting';
+
+/**
+ * A post's words on a page of the paper its writer chose (shared post-paper.ts), at any size: the whole screen on Home,
+ * a tile on a profile. The words are set as large as the room they are given allows, and stand on the paper's lines.
+ */
+
+/** The ink of what stands over a deep and a pale page: the header, the buttons and the writer's name. */
+export const PAGE_INK = { light: '#FFFFFF', dark: '#17242B' } as const;
+
+export const inkOver = (paper: Pick<LetterPaper, 'tone'>): string => (isDarkTone(paper.tone) ? PAGE_INK.light : PAGE_INK.dark);
+
+/** The paper alone, filling its box, or reaching `beside` past each side of it. */
+export const PaperArt = memo(function PaperArt({ paper, width, height, lines, top = 0, bed = 0, rail = 0, beside = 0, fold = 0, mirrored = false }: PaperPageOptions): React.JSX.Element {
+  const { step, from, above } = lines ?? {};
+  const xml = useMemo(
+    () =>
+      width > 0 && height > 0
+        ? paperPageSvg({ paper, width, height, lines: step !== undefined && from !== undefined ? { step, from, above } : undefined, top, bed, rail, beside, fold, mirrored })
+        : null,
+    [paper, width, height, step, from, above, top, bed, rail, beside, fold, mirrored],
+  );
+  const whole = width + 2 * beside;
+  return (
+    <View style={{ width: whole, height, marginHorizontal: -beside, backgroundColor: paperColors(paper).sheet }} pointerEvents="none" {...decorative()}>
+      {xml ? <SvgXml xml={xml} width={whole} height={height} /> : null}
+    </View>
+  );
+});
+
+/** The paper pictures lie on: its colour alone, since a fold or a print beside a photo would look like a part of it. */
+export const PictureBed = ({ paper }: { paper: LetterPaper }): React.JSX.Element => <View style={[StyleSheet.absoluteFill, { backgroundColor: paperColors(paper).sheet }]} {...decorative()} />;
+
+/** What a sheet lies on where it is shown as a sheet: its own colour in the shade. */
+export const UnderSheet = ({ paper }: { paper: LetterPaper }): React.JSX.Element => <View style={[StyleSheet.absoluteFill, { backgroundColor: underSheet(paper) }]} {...decorative()} />;
+
+export interface WordsRoom {
+  top: number;
+  bottom: number;
+  left: number;
+  right: number;
+}
+
+interface WordsSet {
+  top: number;
+  bottom: number;
+  fit: WordsFit;
+}
+
+/** Words at the size their page allows, clear of what is printed on the paper. `head` is where its print begins. */
+export function settleWords({
+  paper,
+  title,
+  text,
+  width,
+  height,
+  head = 0,
+  bed,
+  room,
+  most,
+  least,
+}: {
+  paper: LetterPaper;
+  title?: string | null;
+  text?: string | null;
+  width: number;
+  height: number;
+  head?: number;
+  bed: number;
+  room: WordsRoom;
+  most: number;
+  least: number;
+}): WordsSet {
+  const print = paperPrintRoom(paper.style, width);
+  const top = Math.max(room.top, head + print.head);
+  const bottom = Math.max(room.bottom, bed + print.foot);
+  const wide = wideOnPage(fontOf(paper), title || text || '');
+  return { top, bottom, fit: fitWords({ title, text, width: (width - room.left - room.right) / wide, height: height - top - bottom, most, least }) };
+}
+
+/** A laid out part's height, known before it is painted; nothing is laid out in a test. */
+const tallOf = (part: unknown): number => (part as { offsetHeight?: number } | null)?.offsetHeight ?? 0;
+
+/** One step down, and how far it may go before the words are cut instead. */
+const STEP = 0.94;
+const STEPS_MOST = 5;
+
+/** Where words came to stand once they were set. */
+export interface WordsLaid {
+  /** The height of title and text together, and of the text's first line under it. */
+  height: number;
+  text: number;
+  size: number;
+  line: number;
+}
+
+/** What `SetWords` will come to, reckoned from its fit until it is measured. */
+function reckon({ size, textSize, titleLines, textLines }: WordsFit, title: boolean): WordsLaid {
+  const line = Math.round(textSize * TEXT_LEADING);
+  const text = title ? titleLines * Math.round(size * TITLE_LEADING) + Math.round(size * GAP) : 0;
+  return { height: text + textLines * line, text, size: textSize, line };
+}
+
+/** Between a title and its text, as a share of the title's size. */
+const GAP = 0.45;
+
+/** The paper's lines under words whose text begins at `from`: a line's text stands a little over a third of its size under its middle. */
+export const linesUnder = (from: number, { size, line }: Pick<WordsLaid, 'size' | 'line'>, titled: boolean): NonNullable<PaperPageOptions['lines']> => ({
+  step: line,
+  from: from + line / 2 + size * BASELINE,
+  above: !titled,
+});
+const BASELINE = 0.4;
+
+/** Room under the last line for the tails of handwritten letters, which reach past their line and would be cut there. It takes no place. */
+const tailOf = (size: number): number => Math.ceil(size * 0.2);
+
+/** The words' place once set, and the callback that `SetWords` tells it with. */
+export function useLaid(fit: WordsFit, title: boolean): [WordsLaid, (next: WordsLaid) => void] {
+  const [laid, setLaid] = useState<{ fit: WordsFit; at: WordsLaid } | null>(null);
+  const reckoned = useMemo(() => reckon(fit, title), [fit, title]);
+  const tell = useCallback((at: WordsLaid) => setLaid((was) => (was?.fit === fit && was.at.height === at.height && was.at.text === at.text && was.at.size === at.size ? was : { fit, at })), [fit]);
+  return [laid?.fit === fit ? laid.at : reckoned, tell];
+}
+
+/**
+ * The words as they were settled, in the page's ink and the writer's face. The size was reckoned from how wide the
+ * letters are on average, so it is measured once they are set, before anybody sees it, and stepped down where they stand
+ * taller than their `room`.
+ */
+export function SetWords({
+  title,
+  text,
+  fit,
+  ink,
+  font = DEFAULT_WRITING_FONT,
+  room,
+  onLaid,
+}: {
+  title?: string | null;
+  text?: string | null;
+  fit: WordsFit;
+  ink: string;
+  font?: WritingFont;
+  room: number;
+  /** Told where the words stand, before anybody sees them. */
+  onLaid?: (laid: WordsLaid) => void;
+}): React.JSX.Element {
+  const box = useRef<View>(null);
+  const said = useRef<React.ComponentRef<typeof Text>>(null);
+  const [tight, setTight] = useState({ fit, steps: 0 });
+  const steps = tight.fit === fit ? tight.steps : 0;
+  const share = STEP ** steps;
+  const cut = fit.cut || steps >= STEPS_MOST;
+  const textSize = Math.round(fit.textSize * share);
+  useLayoutEffect(() => {
+    const tall = tallOf(box.current);
+    if (tall > room + 1 && steps < STEPS_MOST) setTight({ fit, steps: steps + 1 });
+    else if (tall > 0) onLaid?.({ height: tall, text: said.current ? tall - tallOf(said.current) + tailOf(textSize) : 0, size: textSize, line: Math.round(textSize * TEXT_LEADING) });
+  }, [fit, room, steps, textSize, onLaid]);
+  // The writing faces load once on the web preview; on a phone they are always there.
+  useWritingFaces();
+  const words = (words: string, size: number, leading: number, lines: number, heading: boolean): React.JSX.Element => {
+    const rtl = isRtlText(words);
+    const line = Math.round(size * leading);
+    return (
+      <Text
+        ref={heading && text ? undefined : said}
+        allowFontScaling={false}
+        numberOfLines={lines}
+        style={[
+          heading ? styles.title : styles.text,
+          { color: ink, textAlign: rtl ? 'right' : 'left', writingDirection: rtl ? 'rtl' : 'ltr' },
+          font === DEFAULT_WRITING_FONT ? { fontSize: size, lineHeight: line } : faceStyle(font, words, size, line),
+          { paddingBottom: tailOf(size), marginBottom: -tailOf(size) },
+        ]}
+      >
+        {words}
+      </Text>
+    );
+  };
+  return (
+    <ArabicScript.Provider value={false}>
+      <View ref={box} collapsable={false} style={{ gap: Math.round(fit.size * share * GAP) }}>
+        {title ? words(title.trim(), Math.round(fit.size * share), TITLE_LEADING, Math.max(1, fit.titleLines + 1), true) : null}
+        {text ? words(text.trim(), textSize, TEXT_LEADING, cut ? Math.max(1, fit.textLines) : fit.textLines + 3, !title) : null}
+      </View>
+    </ArabicScript.Provider>
+  );
+}
+
+export const WordsOnPaper = memo(function WordsOnPaper({
+  paper,
+  title,
+  text,
+  width,
+  height,
+  head = 0,
+  bed = 0,
+  rail = 0,
+  fold = 0,
+  mirrored = false,
+  room,
+  most,
+  least = typography.sizes.text,
+}: {
+  paper: LetterPaper;
+  title?: string | null;
+  text?: string | null;
+  width: number;
+  height: number;
+  /** What lies over the page's head and foot, and the buttons' strip (shared `PaperPageOptions`). */
+  head?: number;
+  bed?: number;
+  rail?: number;
+  /** The size of the corner turned up at its foot. */
+  fold?: number;
+  mirrored?: boolean;
+  /** What the words leave free on each side, more where something is printed. */
+  room: WordsRoom;
+  /** The largest the words are set. */
+  most: number;
+  least?: number;
+}): React.JSX.Element {
+  const { left, right, top: above, bottom: below } = room;
+  const { fit, top, bottom } = useMemo(
+    () => settleWords({ paper, title, text, width, height, head, bed, room: { left, right, top: above, bottom: below }, most, least }),
+    [paper, title, text, width, height, head, bed, left, right, above, below, most, least],
+  );
+  const [laid, onLaid] = useLaid(fit, Boolean(title));
+  const free = height - top - bottom;
+  const { step, from, above: ruled } = linesUnder(top + Math.max(0, (free - laid.height) / 2) + laid.text, laid, Boolean(title));
+  const lines = useMemo(() => ({ step, from, above: ruled }), [step, from, ruled]);
+  return (
+    <View style={{ width, height }}>
+      <PaperArt paper={paper} width={width} height={height} lines={lines} top={head} bed={bed} rail={rail} fold={fold} mirrored={mirrored} />
+      <View style={[styles.words, { left, right, top, bottom }]} pointerEvents="none">
+        <SetWords title={title} text={text} fit={fit} ink={paperColors(paper).ink} font={fontOf(paper)} room={free} onLaid={onLaid} />
+      </View>
+    </View>
+  );
+});
+
+const styles = StyleSheet.create({
+  words: { position: 'absolute', overflow: 'hidden', justifyContent: 'center' },
+  title: { fontWeight: typography.weights.bold },
+  text: { fontWeight: typography.weights.medium },
+});

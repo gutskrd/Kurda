@@ -1,8 +1,8 @@
-import { useRef, type ReactNode } from 'react';
+import { memo, useRef, type ReactNode } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
-import { Text } from '../theme/Text';
-import Svg, { Circle, Path, Rect } from 'react-native-svg';
-import { STROKE_LOOK, paintColor, paperColors, strokeLayers, type DrawTool, type Ink, type LetterPaper, type Paint, type PaperTone } from '@kurda/shared';
+import { ArabicScript, Text } from '../theme/Text';
+import Svg, { Path } from 'react-native-svg';
+import { READY_PAPERS, STROKE_LOOK, paintColor, paperColors, paperPrintRoom, samePaper, strokeLayers, type DrawTool, type Ink, type LetterPaper, type Paint, type PaperTone } from '@kurda/shared';
 import { useI18n } from '../i18n/I18nContext';
 import type { TranslationKey } from '../i18n/translations';
 import { useTheme } from '../theme/ThemeProvider';
@@ -13,17 +13,19 @@ import { Icon, type IconName } from '../theme/Icon';
 import { fontScaleCap, radii, typography } from '../theme/tokens';
 import { MIN_TOUCH_TARGET } from '../a11y/a11y';
 import { haptic } from '../feedback/haptics';
-import { HIDDEN } from './PaperSheet';
+import { PaperArt } from '../feed/PaperPage';
+import { FONT_NAME, faceStyle, fontOf, useWritingFaces } from '../writing/faces';
+import { HIDDEN, STYLE_NAME, TONE_NAME } from './PaperSheet';
 import { PEN_WIDTHS, RUB_REACH, type PenSize } from './paperKit';
 
 /**
- * The paper's tools (PaperDesk.tsx), kept quiet so the paper stays the focus: a bar of Write, Draw, Text, Stickers
- * and Paper, and under it the chosen tool's controls. Each choice is a small live sample of itself rather than a word,
+ * The paper's tools (PaperDesk.tsx), kept quiet so the paper stays the focus: a bar of Write, Paper, Stickers,
+ * Draw and Text, and under it the chosen tool's controls. Each choice is a small live sample of itself rather than a word,
  * at least a fingertip wide, and named for screen readers.
  */
 
 export type PaperTool = 'write' | 'draw' | 'text' | 'stickers' | 'paper';
-const TOOLS: readonly PaperTool[] = ['write', 'draw', 'text', 'stickers', 'paper'];
+const TOOLS: readonly PaperTool[] = ['write', 'paper', 'stickers', 'draw', 'text'];
 
 /**
  * The five tools above the paper, under the bar's `label`. Where drawing is not allowed (a first letter) Draw stays in
@@ -96,7 +98,7 @@ export function ToolBar({
               numberOfLines={1}
               adjustsFontSizeToFit
               minimumFontScale={0.75}
-              style={[styles.barText, { color: tint }, active ? styles.barTextOn : null]}
+              style={[styles.barText, { color: tint }]}
             >
               {name[each]}
             </Text>
@@ -302,35 +304,71 @@ export function SizeDot({ tool, size, paint, tone }: { tool: DrawTool | 'eraser'
   );
 }
 
-/** A miniature sheet: its tone, its lines, and a stroke of its ink across the top. */
-export function MiniSheet({ paper }: { paper: LetterPaper }): React.JSX.Element {
-  const c = paperColors(paper);
-  const rules = [14, 20, 26, 32, 38];
-  let lines: React.JSX.Element | null = null;
-  if (paper.style === 'lined' || paper.style === 'margin') {
-    lines = <Path d={rules.map((y) => `M2 ${y}H28`).join('')} stroke={c.rule} strokeWidth={1} fill="none" />;
-  } else if (paper.style === 'grid') {
-    const at = [5, 10, 15, 20, 25];
-    const across = [10, 15, 20, 25, 30, 35, 40].map((y) => `M0 ${y}H30`).join('');
-    lines = <Path d={across + at.map((x) => `M${x} 0V42`).join('')} stroke={c.grid} strokeWidth={0.8} fill="none" />;
-  } else if (paper.style === 'dotted') {
-    lines = (
-      <>
-        {rules.flatMap((y) => [6, 12, 18, 24].map((x) => <Circle key={`${x}-${y}`} cx={x} cy={y} r={0.9} fill={c.dot} />))}
-      </>
-    );
-  }
+/** A paper's colour as a round of it. */
+export function ToneDot({ tone }: { tone: PaperTone }): React.JSX.Element {
+  const c = paperColors({ style: 'plain', tone, ink: 'navy' });
+  return <View {...HIDDEN} style={[styles.toneDot, { backgroundColor: c.sheet, borderColor: c.edge }]} />;
+}
+
+/** A miniature sheet with its lines and print; `sample` is written on it in its face and ink. */
+export function MiniSheet({ paper, sample }: { paper: LetterPaper; sample?: string }): React.JSX.Element {
+  const { edge, ink } = paperColors(paper);
+  const { width, height } = sample ? READY : MINI;
+  const print = paperPrintRoom(paper.style, width);
   return (
-    <View {...HIDDEN}>
-      <Svg width={30} height={42} viewBox="0 0 30 42">
-        <Rect x={0.5} y={0.5} width={29} height={41} rx={2} fill={c.sheet} stroke={c.edge} strokeWidth={1} />
-        {lines}
-        {paper.style === 'margin' ? <Path d="M7 0V42" stroke={c.margin} strokeWidth={1} /> : null}
-        <Path d="M9 9 q2 -3 4 0 t4 0 t4 0" stroke={c.ink} strokeWidth={1.3} fill="none" strokeLinecap="round" />
-      </Svg>
+    <View {...HIDDEN} style={[styles.mini, { width, height, borderColor: edge }]}>
+      <PaperArt paper={paper} width={width} height={height} lines={MINI_LINES} />
+      {sample ? (
+        <View style={[styles.miniWords, { top: print.head, bottom: print.foot }]}>
+          <ArabicScript.Provider value={false}>
+            <Text allowFontScaling={false} numberOfLines={1} style={[faceStyle(fontOf(paper), sample, typography.sizes.title * SAMPLE_SHARE), { color: ink }]}>
+              {sample}
+            </Text>
+          </ArabicScript.Provider>
+        </View>
+      ) : null}
     </View>
   );
 }
+
+const MINI = { width: 34, height: 44 } as const;
+const READY = { width: 50, height: 64 } as const;
+const MINI_LINES = { step: 9, from: 14 } as const;
+const SAMPLE_SHARE = 0.78;
+/** What is written on a sample: Latin letters, or the Arabic-script letter a Soranî reader begins with. */
+export const SAMPLE = { latin: 'Aa', arabic: 'ئا' } as const;
+
+/** The ready-made sheets in a row: one tap gives colour, lines, ink and face together. */
+export const ReadyPapers = memo(function ReadyPapers({
+  paper,
+  onPaper,
+  arabic,
+  testID,
+}: {
+  paper: LetterPaper;
+  onPaper: (paper: LetterPaper) => void;
+  /** The writing is in Arabic script. */
+  arabic: boolean;
+  testID?: string;
+}): React.JSX.Element {
+  const { t } = useI18n();
+  useWritingFaces();
+  return (
+    <SwatchRow label={t('letters.paper.ready')} testID={testID}>
+      {READY_PAPERS.map((ready, i) => (
+        <Choice
+          key={`${ready.style}-${ready.tone}`}
+          label={`${t('letters.paper.describe', { tone: t(TONE_NAME[ready.tone]), style: t(STYLE_NAME[ready.style]) })} ${t(FONT_NAME[fontOf(ready)])}`}
+          checked={samePaper(ready, paper)}
+          onPress={() => onPaper(ready)}
+          testID={testID ? `${testID}-${i}` : undefined}
+        >
+          <MiniSheet paper={ready} sample={arabic ? SAMPLE.arabic : SAMPLE.latin} />
+        </Choice>
+      ))}
+    </SwatchRow>
+  );
+});
 
 /** An ink as a looped stroke on a round of the sheet: a stroke rather than letters, so it is the same in every script. */
 export function InkSample({ ink, tone }: { ink: Ink; tone: PaperTone }): React.JSX.Element {
@@ -368,9 +406,9 @@ export function Glyph({ kind, color, size = 17 }: { kind: 'draw' | 'sticker' | '
 
 const styles = StyleSheet.create({
   bar: { borderRadius: radii.md, padding: BAR_PAD, gap: BAR_GAP },
-  barItem: { flex: 1, minHeight: MIN_TOUCH_TARGET, alignItems: 'center', justifyContent: 'center', gap: 2, borderRadius: radii.sm, paddingHorizontal: 2, paddingVertical: 4 },
+  // Each tool is as wide as its name needs, and they share what is left over.
+  barItem: { flexGrow: 1, flexShrink: 1, flexBasis: 'auto', minWidth: MIN_TOUCH_TARGET, minHeight: MIN_TOUCH_TARGET, alignItems: 'center', justifyContent: 'center', gap: 2, borderRadius: radii.sm, paddingHorizontal: 2, paddingVertical: 4 },
   barText: { fontSize: typography.sizes.text, fontWeight: typography.weights.medium },
-  barTextOn: { fontWeight: typography.weights.semibold },
   locked: { opacity: 0.45 },
   rowBlock: { gap: 2 },
   rowLabel: { fontSize: typography.sizes.text, fontWeight: typography.weights.semibold },
@@ -382,5 +420,8 @@ const styles = StyleSheet.create({
   ring: { borderWidth: 1.5, borderStyle: 'dashed' },
   sample: { width: 36, height: 34, borderRadius: radii.xs, borderWidth: StyleSheet.hairlineWidth, overflow: 'hidden' },
   sizeBox: { width: 34, height: 34, alignItems: 'center', justifyContent: 'center' },
+  toneDot: { width: 34, height: 34, borderRadius: radii.pill, borderWidth: 1 },
+  mini: { overflow: 'hidden', borderRadius: radii.xs, borderWidth: StyleSheet.hairlineWidth },
+  miniWords: { position: 'absolute', left: 0, right: 0, alignItems: 'center', justifyContent: 'center' },
   inkRound: { width: 34, height: 34, alignItems: 'center', justifyContent: 'center', borderRadius: radii.pill, borderWidth: StyleSheet.hairlineWidth },
 });

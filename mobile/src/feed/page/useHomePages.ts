@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useEffectEvent, useRef, useState } from 'react';
 import { AppState } from 'react-native';
 import { useFocusEffect } from '@react-navigation/native';
-import { SEEN_AFTER_MS, SEEN_AT_ONCE, pageGroundOf, pageWords, type HomePage, type HomeScope, type PageGround } from '@kurda/shared';
+import { SEEN_AFTER_MS, SEEN_AT_ONCE, pageWords, paperOfPost, type HomePage, type HomeScope, type LetterPaper } from '@kurda/shared';
 import { useAuth } from '../../auth/AuthContext';
 import type { ApiError } from '../../api/types';
 import type { ComposerPost } from '../../composer/api';
@@ -52,14 +52,14 @@ export interface HomePagesState {
 
 type PostPageItem = Extract<HomePageItem, { type: 'post' }>;
 const isPost = (page: HomePageItem): page is PostPageItem => page.type === 'post';
-/** What a page is painted on, for the ink of what stands over it: a ground, pictures, or null for a plain page. A post's two sides may have been `turned`. */
-export function groundOf(page: { type: string } | HomePageItem, turned = false): PageGround | 'pictures' | null {
+/** What a page is on, for the ink of what stands over it: its paper, pictures, or null for a plain page. A post's two sides may have been `turned`. */
+export function groundOf(page: { type: string } | HomePageItem, turned = false): LetterPaper | 'pictures' | null {
   if (page.type === 'post' && 'post' in page) {
     const sides = sidesOf(page.post);
-    if (sides && wordsLarge(sides, turned)) return sides.ground;
-    return feedImages(page.post).length > 0 ? 'pictures' : pageGroundOf(page.post.id);
+    if (sides && wordsLarge(sides, turned)) return paperOfPost(page.post);
+    return feedImages(page.post).length > 0 ? 'pictures' : paperOfPost(page.post);
   }
-  if (page.type === 'learn' && 'learn' in page) return pageGroundOf(page.learn.slug);
+  if (page.type === 'learn' && 'learn' in page) return paperOfPost({ id: page.learn.slug });
   return null;
 }
 

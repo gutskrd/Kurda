@@ -314,7 +314,7 @@ describe('stickers on a post’s pictures', () => {
 });
 
 describe('a post with two sides', () => {
-  const sides = { front: 'words', ground: 'night' } as const;
+  const sides = { front: 'words' } as const;
   const plain: LetterDecor = { paper: DEFAULT_PAPER, strokes: [], notes: [] };
 
   it('keeps which side is large and what the words stand on, only with pictures', () => {
@@ -329,7 +329,7 @@ describe('a post with two sides', () => {
   });
 
   it('refuses sides it does not know, and reads them as none', () => {
-    for (const wrong of [{ front: 'both', ground: 'night' }, { front: 'words', ground: 'space' }, { front: 'words' }, 'words', 7]) {
+    for (const wrong of [{ front: 'both' }, { front: 7 }, {}, 'words', 7]) {
       expect(checkPostDecor({ ...plain, sides: wrong }, { pictures: 1 })).toEqual({ ok: false, problem: 'shape' });
       expect(readPostSides(wrong)).toBeNull();
     }

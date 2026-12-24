@@ -62,7 +62,7 @@
   display: block;
   width: 100%;
   margin: 0;
-  padding: calc(var(--u) * var(--top-u) - var(--baseline)) calc(var(--u) * var(--side-u)) calc(var(--u) * var(--side-u)) calc(var(--u) * var(--start-u));
+  padding: calc(var(--u) * var(--top-u) - var(--baseline)) calc(var(--u) * var(--side-u)) calc(var(--u) * var(--foot-u)) calc(var(--u) * var(--start-u));
   border: 0;
   background: transparent;
   color: var(--sheet-ink);

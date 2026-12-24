@@ -4,15 +4,14 @@ import { Picture } from '../theme/Picture';
 import { Text } from '../theme/Text';
 import { useNavigation } from '@react-navigation/native';
 import { LinearGradient } from 'expo-linear-gradient';
-import { dateText, gameEmblemNamed, pageGroundOf, paperColors } from '@kurda/shared';
+import { dateText, drawnOn, gameEmblemNamed, paperColors, paperOfPost } from '@kurda/shared';
 import { useAuth } from '../auth/AuthContext';
 import { useReducedMotion } from '../a11y/useReducedMotion';
 import { onPostDeleted, samePost, useDeleting } from '../composer/postDeleted';
 import { CARD_LABEL_KEY, feedImages, type FeedItem } from '../feed/types';
-import { decorated } from '../feed/PostPaper';
+import { PostOnPaper } from '../feed/PostPaper';
 import { sidesOf } from '../feed/postSides';
-import { WordsArt, inkOnPage } from '../feed/WordsArt';
-import { faceFamily, fontOf } from '../writing/faces';
+import { WordsOnPaper, inkOver } from '../feed/PaperPage';
 import { PictureStickerLayer, aspectOf } from '../letters/StickerArt';
 import { stickersOn } from '../letters/stickerKit';
 import { GameArt } from '../games/GameArt';
@@ -36,10 +35,11 @@ const PAGE = 12;
 /** The hairline between tiles. */
 const GAP = 2;
 const TAB_HEIGHT = 48;
-/** A tile of words: what they leave free round them, the plain ground its mark and count stand on, and their smallest size. */
+/** A tile of words: what they leave free round them, the strip its count stands on, their smallest size, and its turned up corner. */
 const TILE_ROOM = { top: spacing.sm, bottom: spacing.sm, left: spacing.sm, right: spacing.sm };
 const TILE_FOOT = 32;
 const TILE_LEAST = fitted(typography.sizes.text, 0.88);
+const TILE_FOLD = 22;
 /** How near the end of the page, in points, the next page is asked for. */
 const NEAR_END = 600;
 
@@ -58,9 +58,6 @@ const GLYPH: Record<ProfileSection, IconName> = {
   reposts: 'repost',
   saved: 'bookmark',
 };
-
-/** The mark a post of words wears under them, across from its count, so a poem, a story and a saying tell apart at a glance. */
-const WORDS_MARK: Record<string, IconName> = { poem: 'quotes', story: 'story', gotin: 'statement' };
 
 /** A game played, which the route answers as a line in a history rather than a post. */
 interface ActivityEntry {
@@ -340,27 +337,26 @@ function TileSkeletons({ size, width, games = false }: { size: { width: number; 
   );
 }
 
-/** A post as a tile: its first picture (marked when there are several), or its title and opening words, with how often it was seen. */
+/**
+ * A post as a tile, with how often it was seen: its first picture, marked when there are several or words on its other
+ * side, or its words on their paper, a corner of the sheet turned up. A sheet with something drawn on it is shown small.
+ */
 function PostTile({ item, size }: { item: FeedItem; size: { width: number; height: number } }): React.JSX.Element {
   const navigation = useNavigation<RootNavigation>();
-  const { colors, scheme } = useTheme();
+  const { colors } = useTheme();
   const { t, locale } = useI18n();
   const dir = useDirection();
   const pictures = feedImages(item);
   // Of two sides, the tile shows the one its writer made large.
   const sides = sidesOf(item);
   const picture = sides?.front === 'words' ? null : (pictures[0]?.url ?? null);
-  const ground = sides?.ground ?? pageGroundOf(item.id);
-  // Words written on paper show on a scrap of it, in their face (feed/PostPaper.tsx).
-  const decor = !picture && decorated(item.decor) ? item.decor : null;
-  const sheet = decor ? paperColors(decor.paper, scheme) : null;
-  const face = decor ? faceFamily(fontOf(decor.paper), item.title || item.excerpt || '') : null;
-  // Other words stand on their painted page, the one they have on Home.
-  const under = picture ? colors.textOnScrim : decor ? colors.textSecondary : inkOnPage(ground);
+  const paper = paperOfPost(item);
+  const drawn = !picture && !sides && drawnOn(item.decor) ? item.decor : null;
+  const under = picture ? colors.textOnScrim : inkOver(paper);
   const labelKey = CARD_LABEL_KEY[item.kind];
   const label = labelKey ? t(labelKey) : item.kind;
   const name = item.title || item.excerpt || label;
-  const mark = pictures.length > 1 ? 'tiles' : sides ? 'photo-page' : picture ? null : (WORDS_MARK[item.kind] ?? null);
+  const mark = pictures.length > 1 ? 'tiles' : sides ? 'photo-page' : null;
   // a slideshow shows its first picture with a small mark, and says how many it has
   const count = pictures.length > 1 ? `, ${t('pictures.count', { count: pictures.length })}` : '';
   return (
@@ -368,29 +364,28 @@ function PostTile({ item, size }: { item: FeedItem; size: { width: number; heigh
       onPress={() => (item.targetType === 'library' ? navigation.navigate('LibraryPost', { postId: item.id }) : navigation.navigate('MemeDetail', { postId: item.id }))}
       accessibilityRole="button"
       accessibilityLabel={`${label}: ${name}${count}`}
-      style={[styles.tile, size, { backgroundColor: sheet?.sheet ?? colors.controlTrack }]}
+      style={[styles.tile, size, { backgroundColor: picture ? colors.controlTrack : paperColors(paper).sheet }]}
     >
       {picture ? (
         <>
           <Picture uri={picture} fade style={[styles.fill, item.review === 'held' ? styles.held : null]} />
           <PictureStickerLayer stickers={stickersOn(item.decor?.stickers, 0)} uri={picture} aspect={aspectOf(pictures[0]!)} fit="cover" box={size} />
         </>
-      ) : !decor ? (
-        <WordsArt ground={ground} font={sides ? fontOf(item.decor?.paper) : undefined} title={item.title} text={item.title ? null : item.excerpt} {...size} bed={TILE_FOOT} mirrored={dir.rtl} room={TILE_ROOM} most={typography.sizes.title} least={TILE_LEAST} />
+      ) : drawn ? (
+        <PostOnPaper body={item.excerpt ?? ''} decor={drawn} fill={size.height} />
       ) : (
-        // Clipped to its own box, clear of the mark and the count below.
-        <View style={styles.words}>
-          {item.title ? (
-            <Text style={[styles.wordsTitle, dir.text, face, { color: sheet?.ink ?? colors.textPrimary }]} numberOfLines={3}>
-              {item.title}
-            </Text>
-          ) : null}
-          {item.excerpt ? (
-            <Text style={[styles.wordsBody, dir.text, face, { color: sheet?.muted ?? colors.textSecondary }]} numberOfLines={item.title ? 3 : 5}>
-              {item.excerpt}
-            </Text>
-          ) : null}
-        </View>
+        <WordsOnPaper
+          paper={paper}
+          title={item.title}
+          text={item.title ? null : item.excerpt}
+          {...size}
+          bed={TILE_FOOT}
+          fold={mark ? 0 : TILE_FOLD}
+          mirrored={dir.rtl}
+          room={TILE_ROOM}
+          most={typography.sizes.title}
+          least={TILE_LEAST}
+        />
       )}
       {mark ? (
         <View style={[styles.mark, dir.rtl ? styles.markLeft : styles.markRight, picture ? styles.markOnArt : styles.markUnder]} pointerEvents="none">
@@ -469,9 +464,6 @@ const styles = StyleSheet.create({
   gameCaption: { paddingHorizontal: spacing.sm, paddingTop: 6, paddingBottom: spacing.sm },
   fill: { width: '100%', height: '100%' },
   held: { opacity: 0.55 },
-  words: { position: 'absolute', top: 10, left: 10, right: 10, bottom: 30, overflow: 'hidden', gap: 4 },
-  wordsTitle: { fontSize: typography.sizes.text, fontWeight: typography.weights.bold, lineHeight: 21 },
-  wordsBody: { fontSize: typography.sizes.text, lineHeight: 22 },
   mark: { position: 'absolute' },
   markLeft: { left: spacing.sm },
   markRight: { right: spacing.sm },

@@ -33,7 +33,7 @@ import { navigation } from '../play/testing/navigation';
 import type { ApiResult } from '../api/types';
 import { onPostDeleted, type DeletedPost } from '../composer/postDeleted';
 import type { LibraryComment, LibraryPost } from './types';
-import { DEFAULT_PAPER, paperColors, writingFace } from '@kurda/shared';
+import { DEFAULT_PAPER, paperColors, paperOfPost, writingFace } from '@kurda/shared';
 import { LibraryPostScreen } from './LibraryPostScreen';
 import { watchNotices } from '../testing/notices';
 import { watchDialogs } from '../testing/dialogs';
@@ -565,7 +565,7 @@ describe('deleting your own post', () => {
 
 describe('a post with two sides', () => {
   const media = [{ mediaKey: 'images/b.webp', url: 'https://cdn.test/b.webp', altText: null, width: 800, height: 600, state: 'clear' as const }];
-  const decor = { paper: DEFAULT_PAPER, strokes: [], notes: [], sides: { front: 'words' as const, ground: 'river' as const } };
+  const decor = { paper: DEFAULT_PAPER, strokes: [], notes: [], sides: { front: 'words' as const } };
 
   it('shows both in one card whoever reads can turn, a tap on the picture showing it full screen', async () => {
     open({ 'GET /library/posts/p1': ok({ ...POST, media, decor }) });
@@ -596,11 +596,11 @@ describe('a post with two sides', () => {
 describe('a post written on paper', () => {
   const paper = { style: 'lined' as const, tone: 'sage' as const, ink: 'forest' as const, font: 'hand' as const };
 
-  it('reads as it always did on plain paper', async () => {
-    open({ 'GET /library/posts/p1': ok({ ...POST, decor: { paper: DEFAULT_PAPER, strokes: [], notes: [] } }) });
-    expect(await screen.findByText('Carekê hebû…')).toBeTruthy();
-    expect(screen.queryByTestId('post-paper')).toBeNull();
-    expect(screen.queryByTestId('post-strip')).toBeNull();
+  it('is on a ready-made paper where its writer chose none', async () => {
+    open({ 'GET /library/posts/p1': ok({ ...POST, decor: null }) });
+    const sheet = await screen.findByTestId('post-paper');
+    expect(screen.getByTestId('post-paper-words').textContent).toBe('Carekê hebû…');
+    expect(getComputedStyle(sheet).backgroundColor).toBe(rgb(paperColors(paperOfPost({ id: POST.id })).sheet));
   });
 
   it('reads whole on its sheet, in its face, with its notes', async () => {

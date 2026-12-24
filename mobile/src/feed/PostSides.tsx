@@ -1,7 +1,7 @@
 import { memo, useEffect, useMemo, useRef, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import Moving, { useAnimatedStyle, useSharedValue } from 'react-native-reanimated';
-import { PAGE_GROUND_LOOK, isRtlText, type PageGround, type PostSides as Sides, type RojCorner, type WritingFont } from '@kurda/shared';
+import { isRtlText, paperColors, type LetterPaper, type RojCorner } from '@kurda/shared';
 import type { SlideImage } from '../composer/PostPictures';
 import { useI18n } from '../i18n/I18nContext';
 import { PictureStickerLayer, aspectOf } from '../letters/StickerArt';
@@ -10,12 +10,13 @@ import { insideCover, isUnder, type SidesFrame } from '../sides/frame';
 import { Picture } from '../theme/Picture';
 import { settle } from '../theme/settle';
 import { fitted, spacing, typography } from '../theme/tokens';
-import { PageArt, SetWords, WordsArt, inkOnPage } from './WordsArt';
+import { fontOf } from '../writing/faces';
+import { PaperArt, PictureBed, SetWords, WordsOnPaper, linesUnder, useLaid } from './PaperPage';
 import { PagePictures, pictureBox } from './page/PagePictures';
 import type { PostSidesLayout, SidesRoom, WordsBeside } from './postSides';
 
 /**
- * A post with two sides (postSides.ts): its pictures and its words on their painted page, one large and the other small
+ * A post with two sides (postSides.ts): its pictures and its words on their sheet of paper, one large and the other small
  * in a corner. A tap trades them and a finger moves the small one, for whoever looks; the writer chose which is large
  * when the post is come to. It fills a page of Home and the card of the post's own page.
  */
@@ -24,23 +25,22 @@ import type { PostSidesLayout, SidesRoom, WordsBeside } from './postSides';
 const CARD_MOST = 22;
 const CARD_LEAST = fitted(typography.sizes.text, 0.74);
 const CARD_ROOM = { top: spacing.sm + 2, bottom: spacing.sm, left: spacing.sm + 2, right: spacing.sm };
-/** The painting keeps a little ground of its own at the foot of so small a page. */
-const CARD_BED = spacing.ms;
 
 export interface PostWords {
   title?: string | null;
   text?: string | null;
-  font: WritingFont;
+  /** What they are written on. */
+  paper: LetterPaper;
 }
 
 export function PostSides({
-  sides,
   words,
   set,
   images,
   layout,
   room,
   side,
+  head = 0,
   bed,
   rail = 0,
   mirrored = false,
@@ -54,7 +54,6 @@ export function PostSides({
   within,
   children,
 }: {
-  sides: Sides;
   words: PostWords;
   /** How the words are set (`setBeside`). */
   set: WordsBeside;
@@ -64,11 +63,13 @@ export function PostSides({
   room: SidesRoom;
   /** What the words leave free on each side. */
   side: { left: number; right: number };
+  /** What lies over the page's head and foot. */
+  head?: number;
   bed: number;
   rail?: number;
   mirrored?: boolean;
-  /** The painted ground pictures stand on. */
-  under: PageGround;
+  /** The paper pictures are laid on. */
+  under: LetterPaper;
   wordsLarge: boolean;
   onSwap: () => void;
   near?: boolean;
@@ -93,7 +94,7 @@ export function PostSides({
 
   const picture: SideView = {
     live: true,
-    colour: PAGE_GROUND_LOOK[under].colour,
+    colour: paperColors(under).sheet,
     small: (
       <>
         {image.url ? <Picture uri={image.url} style={StyleSheet.absoluteFill} /> : null}
@@ -104,15 +105,15 @@ export function PostSides({
     part: {
       place: { left: 0, ...pictureBox(image, { width, height }, room) },
       node: image.url ? <Picture uri={image.url} style={StyleSheet.absoluteFill} /> : null,
-      behind: <PageArt ground={under} width={width} height={height} bed={bed} rail={rail} low mirrored={mirrored} />,
+      behind: <PictureBed paper={under} />,
       over: shade,
     },
   };
   const written: SideView = {
     live: true,
-    colour: PAGE_GROUND_LOOK[sides.ground].colour,
-    small: <WordsArt ground={sides.ground} title={words.title} text={words.text} font={words.font} width={inner.width} height={inner.height} bed={CARD_BED} mirrored={isRtlText(words.title || words.text || '')} room={CARD_ROOM} most={CARD_MOST} least={CARD_LEAST} />,
-    large: <WordsLarge ground={sides.ground} words={words} set={set} frame={frame} side={side} bed={bed} rail={rail} mirrored={mirrored} under={isUnder(corner)} />,
+    colour: paperColors(words.paper).sheet,
+    small: <WordsOnPaper {...words} width={inner.width} height={inner.height} mirrored={isRtlText(words.title || words.text || '')} room={CARD_ROOM} most={CARD_MOST} least={CARD_LEAST} />,
+    large: <WordsLarge words={words} set={set} frame={frame} side={side} head={head} bed={bed} rail={rail} mirrored={mirrored} under={isUnder(corner)} />,
   };
   return (
     <TwoSides
@@ -135,21 +136,21 @@ export function PostSides({
 
 /** The words as the large side: they slide out of the small one's way as it goes to another corner. */
 const WordsLarge = memo(function WordsLarge({
-  ground,
   words,
   set,
   frame,
   side,
+  head,
   bed,
   rail,
   mirrored,
   under,
 }: {
-  ground: PageGround;
   words: PostWords;
   set: WordsBeside;
   frame: SidesFrame;
   side: { left: number; right: number };
+  head: number;
   bed: number;
   rail: number;
   mirrored: boolean;
@@ -163,14 +164,19 @@ const WordsLarge = memo(function WordsLarge({
     if (first.current) first.current = false;
     else goes.set(settle(under ? 0 : 1));
   }, [under, goes]);
-  const [low, high] = [set.under - set.height / 2, set.over - set.height / 2];
+  const [laid, onLaid] = useLaid(set.fit, Boolean(words.title));
+  const low = set.under - set.height / 2;
+  // It moves by whole lines, so the words stand on the paper's lines at either end.
+  const high = low - Math.round((set.under - set.over) / laid.line) * laid.line;
+  const { step, from, above } = linesUnder(low + Math.max(0, (set.height - laid.height) / 2) + laid.text, laid, Boolean(words.title));
+  const lines = useMemo(() => ({ step, from, above }), [step, from, above]);
   const stands = useAnimatedStyle(() => ({ transform: [{ translateY: low + (high - low) * goes.get() }] }));
   const { inside, beside } = useMemo(() => ({ inside: insideCover(frame), beside: Math.max(0, insideCover(frame).left) }), [frame]);
   return (
     <View style={inside}>
-      <PageArt ground={ground} width={frame.width} height={frame.height} bed={bed} rail={rail} low beside={beside} mirrored={mirrored} />
+      <PaperArt paper={words.paper} width={frame.width} height={frame.height} lines={lines} top={head} bed={bed} rail={rail} beside={beside} mirrored={mirrored} />
       <Moving.View style={[styles.words, side, { height: set.height }, stands]}>
-        <SetWords title={words.title} text={words.text} fit={set.fit} ink={inkOnPage(ground)} font={words.font} room={set.height} />
+        <SetWords title={words.title} text={words.text} fit={set.fit} ink={paperColors(words.paper).ink} font={fontOf(words.paper)} room={set.height} onLaid={onLaid} />
       </Moving.View>
     </View>
   );

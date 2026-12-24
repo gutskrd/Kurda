@@ -60,8 +60,8 @@ describe('the page', () => {
     expect(PAPER_H / PAPER_W).toBeCloseTo(Math.SQRT2, 2);
     expect(PAPER_PAGES).toBe(2);
     expect(PAPER_TOP).toBeGreaterThan(PAPER_RULE);
-    expect(PAPER_STYLES).toEqual(['plain', 'lined', 'margin', 'grid', 'dotted']);
-    expect(PAPER_TONES).toHaveLength(8);
+    expect(PAPER_STYLES).toEqual(['plain', 'lined', 'margin', 'grid', 'dotted', 'kilim', 'mountains', 'pomegranate', 'tulips']);
+    expect(PAPER_TONES).toHaveLength(12);
     expect(INKS).toHaveLength(8);
     // the paints begin with every ink, so a line can be drawn in the writing’s own colour
     expect(PAINTS.slice(0, INKS.length)).toEqual([...INKS]);

@@ -8,7 +8,6 @@ import {
   PAPER_PAGES,
   PAPER_RULE,
   PAPER_SIDE,
-  PAPER_TEXT,
   PAPER_TOP,
   PAPER_W,
   STROKE_WIDTHS,
@@ -309,25 +308,17 @@ export function finishedStroke({ tool, color, width, points: drawn }: Pen & { po
   return { tool, color, width, points: [...points] };
 }
 
-/**
- * The first line's top, in page units. The baseline sits on the first rule (shared PAPER_TOP), and text is centred
- * in its line with cap tops about a third of the size above the middle, hence half a rule plus that third.
- */
-export const WRITING_TOP = Math.round(PAPER_TOP - PAPER_RULE / 2 - PAPER_TEXT * 0.35);
-/** The room under the last line of writing, and so how far the sheet runs past it. */
-export const WRITING_FOOT = PAPER_RULE * 2;
-
 /** The writing's horizontal insets; on 'margin' paper it starts a little after the red line. */
 export function writingInsets(style: PaperStyle): { left: number; right: number } {
   return { left: style === 'margin' ? PAPER_MARGIN_X + 30 : PAPER_SIDE, right: PAPER_SIDE };
 }
 
 /**
- * The sheet's page count: two once the writing (`writing`, its depth in page units), a drawing, a note or a sticker reaches
- * past the first. Longer writing adds pages one at a time, though only the first two may be drawn on.
+ * The sheet's page count: two once the writing (`writing`, its depth in page units with the room under it), a drawing, a
+ * note or a sticker reaches past the first. Longer writing adds pages one at a time, though only the first two may be drawn on.
  */
 export function pagesFor(writing: number, strokes: readonly PaperStroke[], notes: readonly PaperNote[], stickers: readonly PaperSticker[] = []): number {
-  const byWriting = Math.ceil((writing + WRITING_FOOT) / PAPER_H);
+  const byWriting = Math.ceil(writing / PAPER_H);
   let deepest = 0;
   for (const s of strokes) for (let i = 1; i < s.points.length; i += 2) deepest = Math.max(deepest, s.points[i]!);
   for (const n of notes) deepest = Math.max(deepest, n.y);

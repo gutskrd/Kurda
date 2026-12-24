@@ -8,7 +8,6 @@ import { stripControlChars } from './sanitize.js';
 import { checkLetterDecor, type DecorCheck, type LetterDecor, type PaperSticker } from './letter-paper.js';
 import { checkPoll, parsePollDraft, pollRequest, type PollDraft, type PollInput, type PollProblem } from './post-poll.js';
 import { DEFAULT_REPLY_RULE, isReplyRule, type ReplyRule } from './post-replies.js';
-import { PAGE_GROUNDS, type PageGround } from './art/page-grounds.js';
 
 /** A çîrok's or a helbest's name. */
 export const POST_TITLE_MAX = 200;
@@ -224,20 +223,18 @@ export const POST_FRONTS = ['picture', 'words'] as const;
 export type PostFront = (typeof POST_FRONTS)[number];
 
 /**
- * A post whose words stand on a painted page of their own, the other side of its pictures: one side large and the other
+ * A post whose words stand on a sheet of paper of their own, the other side of its pictures: one side large and the other
  * small in a corner. Without it the words are a caption.
  */
 export interface PostSides {
   front: PostFront;
-  /** The page the words stand on, chosen by the writer. */
-  ground: PageGround;
 }
 
 /** Sides as received or kept: read as sides, or null for anything else. */
 export function readPostSides(raw: unknown): PostSides | null {
   if (!raw || typeof raw !== 'object') return null;
-  const { front, ground } = raw as Record<string, unknown>;
-  return POST_FRONTS.includes(front as PostFront) && PAGE_GROUNDS.includes(ground as PageGround) ? { front: front as PostFront, ground: ground as PageGround } : null;
+  const { front } = raw as Record<string, unknown>;
+  return POST_FRONTS.includes(front as PostFront) ? { front: front as PostFront } : null;
 }
 
 /** The two sides a post shows, or null for one with nothing on one of them: it is then shown as any other. */

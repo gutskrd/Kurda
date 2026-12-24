@@ -843,10 +843,11 @@ export {
   type DayWindowPart,
 } from './art/day-window.js';
 export { ROJ_GROUND_COLOUR, ROJ_GROUND_INK, rojGroundSvg } from './art/roj-grounds.js';
-/** Home as pages, one to a screen, and the painted pages words stand on. */
+/** Home as pages, one to a screen, how a post's words are set and the paper they are written on. */
 export * from './home-feed.js';
 export * from './post-page.js';
-export { PAGE_GROUNDS, PAGE_GROUND_LOOK, pageGroundReach, pageGroundSvg, type PageGround, type PageGroundBox, type PageGroundLook } from './art/page-grounds.js';
+export * from './post-paper.js';
+export { paperPageSvg, paperPrint, paperPrintRoom, type PaperPageOptions } from './art/paper-page.js';
 export { ROJ_CARD_GARDEN, ROJ_CARD_SKY, ROJ_CARD_WORDS, rojCardInk, rojCardSvg } from './art/roj-cards.js';
 /** Unread chat counts for the badges, a group's capped, and how a badge writes one. */
 export * from './chat-unread.js';

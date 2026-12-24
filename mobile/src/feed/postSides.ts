@@ -1,11 +1,11 @@
-import { TEXT_LEADING, fitWords, pageGroundReach, postSides, type PageGround, type PostSides, type RojCorner, type WordsFit, type WritingFont } from '@kurda/shared';
+import { DEFAULT_WRITING_FONT, TEXT_LEADING, fitWords, paperPrintRoom, postSides, type LetterPaper, type PostSides, type RojCorner, type WordsFit } from '@kurda/shared';
 import { sidesFrame, type SidesFrame } from '../sides/frame';
 import { spacing } from '../theme/tokens';
 import { wideOnPage } from '../writing/setting';
 import { feedImages, type FeedItem } from './types';
 
 /**
- * A post with two sides, its pictures and its words on a painted page (shared post-composer.ts `PostSides`), as rules
+ * A post with two sides, its pictures and its words on a sheet of paper (shared post-composer.ts `PostSides`), as rules
  * without a screen behind them: how large the small side is and where it may stand, and how the words are set clear of
  * it. The same rules lay out a whole page of Home and a card on the post's own page; PostSides.tsx draws by them.
  */
@@ -89,40 +89,38 @@ export interface WordsBeside {
   over: number;
 }
 
-/** The words set beside the small side, on a painting that gives way to them. */
+/** The words set beside the small side, clear of what is printed on their paper. */
 export function setBeside({
   frame,
   room,
-  ground,
+  paper,
   bed,
   title,
   text,
-  font,
   width,
   most,
   least,
 }: {
   frame: SidesFrame;
   room: SidesRoom;
-  ground: PageGround;
-  /** The plain ground at the painting's foot. */
+  paper: LetterPaper;
+  /** What lies over the page's foot. */
   bed: number;
   title?: string | null;
   text?: string | null;
-  font: WritingFont;
   /** How wide the words may run. */
   width: number;
   most: number;
   least: number;
 }): WordsBeside {
   const { small, spots } = frame;
-  const reach = pageGroundReach(ground, { width: frame.width, height: frame.height, bed, low: true });
+  const print = paperPrintRoom(paper.style, frame.width);
   const apart = Math.min(APART, small.height * 0.12);
-  const under = { from: spots['top-left'].y + small.height + apart, to: frame.height - Math.max(room.bottom, bed + reach.foot) };
-  const over = { from: Math.max(room.top, reach.top), to: spots['bottom-left'].y - apart };
+  const under = { from: spots['top-left'].y + small.height + apart, to: frame.height - Math.max(room.bottom, bed + print.foot) };
+  const over = { from: room.top + print.head, to: spots['bottom-left'].y - apart };
   const height = Math.max(least * TEXT_LEADING, Math.min(under.to - under.from, over.to - over.from));
   return {
-    fit: fitWords({ title, text, width: width / wideOnPage(font, title || text || ''), height, most, least }),
+    fit: fitWords({ title, text, width: width / wideOnPage(paper.font ?? DEFAULT_WRITING_FONT, title || text || ''), height, most, least }),
     height,
     under: (under.from + under.to) / 2,
     over: (over.from + over.to) / 2,

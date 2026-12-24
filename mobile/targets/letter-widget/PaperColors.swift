@@ -113,10 +113,62 @@ enum PaperColors {
         "gold": Ink(ink: "#67480d", muted: "#7b6339"),
       ]
     ),
+    "clay": Sheet(
+      sheet: "#a34a30",
+      inks: [
+        "navy": Ink(ink: "#d2e5f7", muted: "#cbb7b7"),
+        "charcoal": Ink(ink: "#e4e7ee", muted: "#d4b8b3"),
+        "sepia": Ink(ink: "#f4e0c9", muted: "#dcb4a1"),
+        "forest": Ink(ink: "#cbebd4", muted: "#c7baa6"),
+        "crimson": Ink(ink: "#ffdadd", muted: "#e1b1ab"),
+        "plum": Ink(ink: "#f2ddf6", muted: "#dab3b7"),
+        "teal": Ink(ink: "#beece9", muted: "#c1bab0"),
+        "gold": Ink(ink: "#f7e0a3", muted: "#ddb48e"),
+      ]
+    ),
+    "pomegranate": Sheet(
+      sheet: "#7b2531",
+      inks: [
+        "navy": Ink(ink: "#b8d6f2", muted: "#a08fa5"),
+        "charcoal": Ink(ink: "#e4e7ee", muted: "#ba99a2"),
+        "sepia": Ink(ink: "#ecc9a2", muted: "#bf8775"),
+        "forest": Ink(ink: "#a6dcb4", muted: "#959380"),
+        "crimson": Ink(ink: "#ffa3ab", muted: "#cd7a82"),
+        "plum": Ink(ink: "#e2b6ec", muted: "#b97ca1"),
+        "teal": Ink(ink: "#8fded9", muted: "#879496"),
+        "gold": Ink(ink: "#f3d37c", muted: "#c38d5e"),
+      ]
+    ),
+    "forest": Sheet(
+      sheet: "#1f4a3a",
+      inks: [
+        "navy": Ink(ink: "#b8d6f2", muted: "#7b9ea8"),
+        "charcoal": Ink(ink: "#e4e7ee", muted: "#95a8a6"),
+        "sepia": Ink(ink: "#ecc9a2", muted: "#9a9678"),
+        "forest": Ink(ink: "#a6dcb4", muted: "#70a283"),
+        "crimson": Ink(ink: "#ffa3ab", muted: "#aa8786"),
+        "plum": Ink(ink: "#e2b6ec", muted: "#948ba5"),
+        "teal": Ink(ink: "#8fded9", muted: "#62a399"),
+        "gold": Ink(ink: "#f3d37c", muted: "#9e9c62"),
+      ]
+    ),
+    "sea": Sheet(
+      sheet: "#1d5360",
+      inks: [
+        "navy": Ink(ink: "#b8d6f2", muted: "#7aa2b8"),
+        "charcoal": Ink(ink: "#e4e7ee", muted: "#94acb5"),
+        "sepia": Ink(ink: "#ecc9a2", muted: "#9fa08f"),
+        "forest": Ink(ink: "#a6dcb4", muted: "#6fa592"),
+        "crimson": Ink(ink: "#ffa3ab", muted: "#b0929b"),
+        "plum": Ink(ink: "#e2b6ec", muted: "#a09cbd"),
+        "teal": Ink(ink: "#8fded9", muted: "#61a6a9"),
+        "gold": Ink(ink: "#f3d37c", muted: "#9da071"),
+      ]
+    ),
     "night": Sheet(
       sheet: "#161d33",
       inks: [
-        "navy": Ink(ink: "#aec4ff", muted: "#7181ad"),
+        "navy": Ink(ink: "#b8d6f2", muted: "#778ca6"),
         "charcoal": Ink(ink: "#e4e7ee", muted: "#9296a3"),
         "sepia": Ink(ink: "#ecc9a2", muted: "#968476"),
         "forest": Ink(ink: "#a6dcb4", muted: "#6c9080"),

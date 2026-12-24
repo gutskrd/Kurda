@@ -51,7 +51,7 @@ const REACH = { x0: 0.24, x1: 0.88, y1: 0.86 } as const;
 /** The letter on its paper, the top of it filling the picture, its writer's pigeon in the corner away from where the writing starts. */
 function letterSvg(picture: Extract<WidgetPicture, { kind: 'letter' }>, width: number, height: number): string {
   const decor = picture.decor;
-  const paper = letterPaperSvg({ paper: decor?.paper ?? DEFAULT_PAPER, strokes: decor?.strokes ?? [], stickers: decor?.stickers, width, height, idPrefix: 'wp' });
+  const paper = letterPaperSvg({ paper: decor?.paper ?? DEFAULT_PAPER, strokes: decor?.strokes ?? [], stickers: decor?.stickers, goesOn: true, width, height, idPrefix: 'wp' });
   const short = Math.min(width, height);
   const side = short * 0.5;
   const margin = short * 0.035;

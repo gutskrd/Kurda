@@ -4,7 +4,7 @@ import { useAuth } from '../auth/AuthContext';
 import type { DeviceStore } from '../keyboard/deviceStore';
 import { getWrittenPost, listServerDrafts, type ComposerPost } from './api';
 import { clearDraft, loadDraft, pictureExists, saveDraft } from './drafts';
-import { fromPost, fromStoredDraft, toStoredDraft, type ComposerPicture, type ComposerState } from './model';
+import { fromPost, fromStoredDraft, paperBefore, toStoredDraft, type ComposerPicture, type ComposerState } from './model';
 import { loadReplyRule } from './ReplyRule';
 
 /**
@@ -47,8 +47,8 @@ export function useComposerLoad({
     setOriginal(post);
     setMode(as);
     setState(fromPost(post));
-    // A post opens on its own paper, with its drawing and notes.
-    onOpen(post.decor, !!post.title, !!post.sourceCredit);
+    // A post opens on the paper it is shown on, with its drawing and notes.
+    onOpen(paperBefore(post), !!post.title, !!post.sourceCredit);
     setReady(true);
   };
 

@@ -182,7 +182,7 @@ describe('the paper’s arithmetic', () => {
 
   it('runs onto a second page for long writing or something placed down there, and no further for a drawing', () => {
     expect(pagesFor(400, [], [])).toBe(1);
-    expect(pagesFor(PAPER_H, [], [])).toBe(2);
+    expect(pagesFor(PAPER_H + 1, [], [])).toBe(2);
     expect(pagesFor(200, [line([10, PAPER_H + 40, 20, PAPER_H + 60])], [])).toBe(2);
     expect(pagesFor(200, [], [note({ y: PAPER_H + 100 })])).toBe(2);
     expect(pagesFor(PAPER_H * 2.5, [], [])).toBe(3);
@@ -261,7 +261,7 @@ async function writeAndSend(body = 'Silav Baran!'): Promise<void> {
 describe('the composer', () => {
   it('offers five tools over the sheet, and sends the words with the paper they are on', async () => {
     const sent = compose();
-    expect(screen.getAllByRole('tab').map((tab) => tab.textContent)).toEqual(['Write', 'Draw', 'Text', 'Stickers', 'Paper']);
+    expect(screen.getAllByRole('tab').map((tab) => tab.textContent)).toEqual(['Write', 'Paper', 'Stickers', 'Draw', 'Text']);
     expect(screen.getByRole('tab', { name: 'Write' }).getAttribute('aria-selected')).toBe('true');
     // The sheet is the paper itself, drawn under the writing.
     expect(screen.getByTestId('c-sheet').querySelector('[data-markup]')?.getAttribute('data-markup')).toContain(paperColors(DEFAULT_PAPER).sheet);
@@ -562,8 +562,9 @@ describe('the composer', () => {
     expect(sent[0]!.decor.notes.map((n) => n.text)).toEqual(Array.from({ length: NOTES_MAX }, (_, i) => `Not ${i + 1}`));
   });
 
-  it('writes in the face chosen under Write, keeps it with the paper, and says so to a screen reader', async () => {
+  it('writes in the face chosen with the paper, keeps it with the paper, and says so to a screen reader', async () => {
     const sent = compose();
+    fireEvent.click(screen.getByRole('tab', { name: 'Paper' }));
     for (const name of ['Clean', 'Typewriter', 'Handwriting', 'Book']) expect(screen.getByRole('radio', { name })).toBeTruthy();
     expect(screen.getByRole('radio', { name: 'Clean' }).getAttribute('aria-checked')).toBe('true');
     // Each face is a live sample of itself.
@@ -571,6 +572,7 @@ describe('the composer', () => {
     fireEvent.click(screen.getByRole('radio', { name: 'Typewriter' }));
     expect(screen.getByRole('radio', { name: 'Typewriter' }).getAttribute('aria-checked')).toBe('true');
     // The carriage's head is a type head now, and the sheet names its face.
+    fireEvent.click(screen.getByRole('tab', { name: 'Write' }));
     expect(screen.getByTestId('writing-head-typewriter')).toBeTruthy();
     expect(screen.getByTestId('c-input').getAttribute('aria-label')).toBe('Your letter. Paper: Cream, Lined. Font: Typewriter.');
     await writeAndSend();
@@ -580,7 +582,9 @@ describe('the composer', () => {
   it('keeps no face on a letter written in the app’s own', async () => {
     const sent = compose({ paper: { ...DEFAULT_PAPER, font: 'book' } });
     expect(screen.getByTestId('writing-head-book')).toBeTruthy();
+    fireEvent.click(screen.getByRole('tab', { name: 'Paper' }));
     fireEvent.click(screen.getByRole('radio', { name: 'Clean' }));
+    fireEvent.click(screen.getByRole('tab', { name: 'Write' }));
     expect(screen.getByTestId('writing-head-clean')).toBeTruthy();
     await writeAndSend();
     expect(sent[0]!.decor.paper).toEqual(DEFAULT_PAPER);
@@ -636,7 +640,9 @@ describe('the composer', () => {
   it('offers Soranî first lines to a learner of Soranî, and shows each face in its script', () => {
     rememberCourseDialect('ckb', memoryStore());
     compose();
+    fireEvent.click(screen.getByRole('tab', { name: 'Paper' }));
     expect(screen.getByTestId('c-fonts-hand').textContent).toBe('ئا');
+    fireEvent.click(screen.getByRole('tab', { name: 'Write' }));
     fireEvent.click(screen.getByRole('button', { name: 'Need a first line?' }));
     expect(screen.getByRole('button', { name: 'سڵاو! چۆنیت؟, Hello! How are you?' })).toBeTruthy();
     expect(screen.queryByRole('button', { name: /^Silav!/ })).toBeNull();

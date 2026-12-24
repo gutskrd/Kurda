@@ -1,23 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { PAGE_GROUNDS, PAGE_GROUND_LOOK } from './art/page-grounds.js';
-import { TEXT_LEADING, TITLE_LEADING, fitWords, linesOf, pageGroundOf } from './post-page.js';
-
-const ids = Array.from({ length: 1200 }, (_, i) => `post-${i}-${(i * 7919) % 997}`);
-
-describe('the page a post’s words stand on', () => {
-  it('is always the same for a post, and every page is used about as often', () => {
-    expect(ids.map((id) => pageGroundOf(id))).toEqual(ids.map((id) => pageGroundOf(id)));
-    for (const ground of PAGE_GROUNDS) {
-      const used = ids.filter((id) => pageGroundOf(id) === ground).length;
-      expect(used).toBeGreaterThan(60);
-      expect(used).toBeLessThan(140);
-    }
-  });
-
-  it('has light ink under pictures, whose captions are white', () => {
-    for (const id of ids) expect(PAGE_GROUND_LOOK[pageGroundOf(id, { under: 'pictures' })].ink).toBe('light');
-  });
-});
+import { TEXT_LEADING, TITLE_LEADING, fitWords, linesOf } from './post-page.js';
 
 describe('how large words are set', () => {
   const page = { width: 300, height: 420, most: 58, least: 20 };

@@ -28,7 +28,7 @@ import { useTheme } from '../theme/ThemeProvider';
 import { layout, spacing } from '../theme/tokens';
 import { FeedFilterSheet, filterLabel, isDefaultFilter, normalise, plainFilter, sortLabel, type FeedFilterValue } from './FeedFilter';
 import { NewPostsPill } from './NewPostsPill';
-import { PAGE_INK, inkOnPage } from './WordsArt';
+import { PAGE_INK, inkOver } from './PaperPage';
 import { HOME_HEADER, HomeHeader } from './page/HomeHeader';
 import { LearnPageView } from './page/LearnPageView';
 import { PageComments } from './page/PageComments';
@@ -260,7 +260,7 @@ export function CivakScreen({
 
   const front = pages[Math.min(index, pages.length - 1)]!;
   const ground = groundOf(front, turned.has(front.key));
-  const ink = ground === null ? colors.textPrimary : ground === 'pictures' ? PAGE_INK.light : inkOnPage(ground);
+  const ink = ground === null ? colors.textPrimary : ground === 'pictures' ? PAGE_INK.light : inkOver(ground);
   const light = ground === null ? scheme === 'dark' : ink === PAGE_INK.light;
 
   return (

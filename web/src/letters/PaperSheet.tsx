@@ -4,14 +4,13 @@ import {
   NOTE_TEXT,
   PAPER_H,
   PAPER_MARGIN_X,
-  PAPER_RULE,
+  PAPER_PRINT,
   PAPER_SIDE,
-  PAPER_TEXT,
-  PAPER_TOP,
   PAPER_W,
   letterPaperSvg,
   paintColor,
   paperColors,
+  paperLay,
   strokeLayers,
   type LetterDecor,
   type LetterPaper,
@@ -57,17 +56,19 @@ export function useScheme(): 'light' | 'dark' {
 /** The sheet's custom properties: colours from the shared paperColors, measures in units of `--u`, and the writing inset. */
 export function sheetStyle(paper: LetterPaper, scheme: 'light' | 'dark'): React.CSSProperties {
   const c = paperColors(paper, scheme);
+  const { text, rule, first } = paperLay(paper);
   return {
     '--sheet': c.sheet,
     '--sheet-ink': c.ink,
     '--sheet-muted': c.muted,
     '--sheet-edge': c.edge,
     '--page-u': PAPER_H,
-    '--rule-u': PAPER_RULE,
-    '--top-u': PAPER_TOP - LIFT,
+    '--rule-u': rule,
+    '--top-u': first - LIFT,
+    '--foot-u': PAPER_SIDE + (PAPER_PRINT[paper.style]?.foot ?? 0),
     '--side-u': PAPER_SIDE,
     '--start-u': paper.style === 'margin' ? MARGIN_WRITING : PAPER_SIDE,
-    '--type-u': PAPER_TEXT,
+    '--type-u': text,
   } as React.CSSProperties;
 }
 

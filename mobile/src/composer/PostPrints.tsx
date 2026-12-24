@@ -27,7 +27,7 @@ import { useDirection } from '../reports/direction';
 import { MIN_TOUCH_TARGET, reachRoom } from '../a11y/a11y';
 import { layout, radii, spacing, typography } from '../theme/tokens';
 import { haptic } from '../feedback/haptics';
-import { Choice, Glyph, MiniSheet, SwatchRow } from '../letters/PaperTools';
+import { Choice, Glyph, SwatchRow, ToneDot } from '../letters/PaperTools';
 import { PictureStickerLayer } from '../letters/StickerArt';
 import { TONE_NAME, useSheetColors, writingDirection } from '../letters/PaperSheet';
 import { FontChips } from '../writing/FontChips';
@@ -532,7 +532,7 @@ export function CaptionStrip({
         <SwatchRow label={t('letters.paper.sheet')} testID="composer-caption-tones">
           {PAPER_TONES.map((tone) => (
             <Choice key={tone} label={t(TONE_NAME[tone])} checked={paper.tone === tone} onPress={() => onPaper({ ...paper, tone })} testID={`composer-tone-${tone}`}>
-              <MiniSheet paper={{ ...paper, tone }} />
+              <ToneDot tone={tone} />
             </Choice>
           ))}
         </SwatchRow>
