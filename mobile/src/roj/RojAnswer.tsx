@@ -115,7 +115,7 @@ export function RojAnswer({
   const round = Math.round(Math.min(ROUND, pitch - AIR));
   const foot = Math.max(insets.bottom, spacing.sm);
   const side = stage.left + spacing.ms;
-  const tools = { transform: [{ scale: come.interpolate({ inputRange: [0, 0.4], outputRange: [1, 0], extrapolate: 'clamp' }) }] };
+  const tools = { transform: [{ scale: come.interpolate({ inputRange: [0, CLEAR], outputRange: [1, 0], extrapolate: 'clamp' }) }] };
   return (
     <>
       {row === 'shut' ? null : (
@@ -145,7 +145,7 @@ export function RojAnswer({
             styles.row,
             { flexDirection: dir.row, bottom: foot },
             {
-              opacity: come.interpolate({ inputRange: [0, 0.3], outputRange: [0, 1], extrapolate: 'clamp' }),
+              opacity: come.interpolate({ inputRange: [CLEAR, 0.35], outputRange: [0, 1], extrapolate: 'clamp' }),
               transform: [{ translateX: come.interpolate({ inputRange: [0, 1], outputRange: [still ? 0 : width * (dir.rtl ? -1 : 1), 0] }) }],
             },
           ]}
@@ -375,6 +375,8 @@ const AIR = 11;
 const REACTION_H = 60;
 /** The smile, the button to write, and the answer given. */
 const TOOL = 48;
+/** How far the row is on its way when it has cleared the buttons, which it never crosses. */
+const CLEAR = 0.12;
 const MARK = 26;
 /** How long a finger rests on a face before the row can be changed. */
 const HOLD_MS = 350;
