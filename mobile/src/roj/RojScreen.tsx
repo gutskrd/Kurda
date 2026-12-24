@@ -10,6 +10,7 @@ import { useFocusRead } from '../api/focusRead';
 import { useAuth } from '../auth/AuthContext';
 import type { PickedPicture } from '../composer/picked';
 import { haptic } from '../feedback/haptics';
+import { formatNumber } from '../i18n/format';
 import { useI18n } from '../i18n/I18nContext';
 import type { RootNavigation } from '../navigation/rootStack';
 import { Avatar, ownAvatarUrl } from '../profile/Avatar';
@@ -359,7 +360,7 @@ function OwnDay({ days, itemId, onExit }: { days: RojDay[]; itemId?: string; onE
                 testID="roj-seen-by"
                 style={({ pressed }) => [styles.seen, { flexDirection: dir.row }, pressed && styles.held]}
               >
-                {shown.item.reacted?.count ? <Reacted latest={shown.item.reacted.latest} /> : null}
+                {shown.item.reacted?.count ? <Reacted {...shown.item.reacted} /> : null}
                 {shown.item.seenBy === undefined ? null : (
                   <>
                     <Icon name="eye" size={24} color={ON_MEDIA.ink} />
@@ -425,15 +426,17 @@ function OwnDay({ days, itemId, onExit }: { days: RojDay[]; itemId?: string; onE
 
 const SMALL_FACE = 40;
 
-/** The newest few who reacted, overlapping, the newest in front. */
-function Reacted({ latest }: { latest: readonly RojReacted[] }): React.JSX.Element {
+/** The newest few who reacted, each lying a little over the one before; the last carries how many more there are. */
+function Reacted({ count, latest }: { count: number; latest: readonly RojReacted[] }): React.JSX.Element {
   const dir = useDirection();
+  const { locale } = useI18n();
+  const more = count - latest.length;
   const over = { [dir.row === 'row-reverse' ? 'marginRight' : 'marginLeft']: -SMALL_FACE * 0.34 };
   return (
     <View style={{ flexDirection: dir.row }} testID="roj-reacted">
       {latest.map((r, i) => (
-        <View key={i} style={[r.face !== null && styles.apart, i > 0 && over, { zIndex: latest.length - i }]}>
-          <FaceRound mark={r.reaction} face={r.face} size={SMALL_FACE} />
+        <View key={i} style={[latest.length > 1 && styles.apart, i > 0 && over]}>
+          <FaceRound mark={r.reaction} face={r.face} size={SMALL_FACE} piled={latest.length > 1} more={more > 0 && i === latest.length - 1 ? `+${formatNumber(more, locale)}` : null} />
         </View>
       ))}
     </View>
@@ -671,13 +674,14 @@ const styles = StyleSheet.create({
   names: { flexShrink: 1 },
   name: { color: ON_MEDIA.ink, fontSize: typography.sizes.text, fontWeight: typography.weights.semibold, textShadowColor: 'rgba(0,0,0,0.5)', textShadowRadius: 6 },
   line: { color: ON_MEDIA.ink, fontSize: typography.sizes.text, textShadowColor: 'rgba(0,0,0,0.5)', textShadowRadius: 6 },
-  foot: { position: 'absolute', alignItems: 'center', justifyContent: 'space-between' },
-  seen: { minHeight: 48, minWidth: 72, alignItems: 'center', gap: spacing.sm, paddingHorizontal: spacing.md, borderRadius: radii.pill, backgroundColor: ON_MEDIA.veil },
+  // On a narrow phone the buttons go beneath whoever answered.
+  foot: { position: 'absolute', flexWrap: 'wrap', rowGap: spacing.sm, alignItems: 'center', justifyContent: 'space-between' },
+  seen: { minHeight: 48, minWidth: 72, alignItems: 'center', gap: spacing.sm, paddingHorizontal: spacing.ms, borderRadius: radii.pill, backgroundColor: ON_MEDIA.veil },
   /** A line of the veil between two pictures that lie over each other. */
   apart: { borderRadius: radii.pill, borderWidth: 2, borderColor: 'rgba(12,16,20,0.9)' },
   held: { opacity: pressedDim },
   count: { color: ON_MEDIA.ink, fontSize: typography.sizes.text, fontWeight: typography.weights.semibold },
-  tools: { gap: spacing.ms },
+  tools: { gap: spacing.sm },
   waiting: { flex: 1, backgroundColor: '#0B1013', alignItems: 'center', justifyContent: 'center', paddingHorizontal: spacing.lg },
   over: { color: ON_MEDIA.ink, fontSize: typography.sizes.text, textAlign: 'center' },
   alone: { position: 'absolute', left: spacing.ms, right: spacing.ms, justifyContent: 'flex-end' },

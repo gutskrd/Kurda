@@ -114,6 +114,19 @@ describe('a day opened from a face', () => {
     await waitFor(() => expect(clock.running).toBe(false));
   });
 
+  it('shows the newest three who answered, and how many more there are over the last', async () => {
+    const latest = ['a', 'b', 'c'].map((key) => ({ reaction: '👍' as const, face: `https://cdn.test/${key}.jpg`, faceId: key }));
+    open({}, { 'GET /roj': ok({ own: [item('m1', { seenBy: 9, reacted: { count: 3, latest } })], friends: [] }) });
+    await said();
+    expect(screen.getByTestId('roj-reacted').textContent).toBe('');
+    cleanup();
+    resetRoj();
+    open({}, { 'GET /roj': ok({ own: [item('m1', { seenBy: 400, reacted: { count: 296, latest } })], friends: [] }) });
+    await said();
+    expect(screen.getByTestId('roj-reacted').children).toHaveLength(3);
+    expect(screen.getByTestId('roj-reacted').textContent).toBe('\u2066+293\u2069');
+  });
+
   it('has nothing to open at the foot of a day nobody answered, where the server tells no count', async () => {
     open({}, { 'GET /roj': ok({ own: [item('m1', { reacted: { count: 0, latest: [] } })], friends: [] }) });
     await said();
