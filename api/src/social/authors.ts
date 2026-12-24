@@ -1,6 +1,8 @@
 import type pg from 'pg';
+import type { RojSign } from '@kurda/shared';
 import { resolveAvatarUrl, type PublicUrl } from '../cosmetics/access.js';
 import { unavailableSql } from '../moderation/availability.js';
+import { daySignSql } from '../roj/access.js';
 
 /** Who wrote something: one loader for every posting surface, so each person has one face across the app. */
 export interface Author {
@@ -15,6 +17,8 @@ export interface Author {
    * isn't available (moderation/availability.ts).
    */
   unavailable?: true;
+  /** Present while they have a day the reader may open, on the pages that read it (`loadAuthors` with a `viewerId`). */
+  day?: RojSign;
 }
 
 /** Looks up a batch of authors in one query; callers pass every id on the page, duplicates included. */
@@ -22,6 +26,7 @@ export async function loadAuthors(
   pool: pg.Pool,
   ids: readonly string[],
   publicUrl: PublicUrl = () => null,
+  viewerId: string | null = null,
 ): Promise<Map<string, Author>> {
   const unique = [...new Set(ids)];
   if (unique.length === 0) return new Map();
@@ -32,9 +37,12 @@ export async function loadAuthors(
     profile_photo_key: string | null;
     selected_avatar_key: string | null;
     unavailable: boolean;
+    day: RojSign | null;
   }>(
-    `SELECT id, username, display_name, profile_photo_key, selected_avatar_key, ${unavailableSql('users')} AS unavailable FROM users WHERE id = ANY($1)`,
-    [unique],
+    `SELECT id, username, display_name, profile_photo_key, selected_avatar_key, ${unavailableSql('users')} AS unavailable,
+            ${viewerId === null ? 'NULL' : daySignSql('users.id', '$2::uuid')} AS day
+       FROM users WHERE id = ANY($1)`,
+    viewerId === null ? [unique] : [unique, viewerId],
   );
   return new Map(
     rows.rows.map((r) => [
@@ -45,6 +53,7 @@ export async function loadAuthors(
         displayName: r.display_name,
         avatarUrl: resolveAvatarUrl(r.profile_photo_key, r.selected_avatar_key, publicUrl),
         ...(r.unavailable ? { unavailable: true as const } : {}),
+        ...(r.day ? { day: r.day } : {}),
       },
     ]),
   );

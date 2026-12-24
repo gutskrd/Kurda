@@ -11,6 +11,7 @@ import {
   type ProfileBadge,
   type ProfileLeague,
   type ProfileWordTag,
+  type RojSign,
   type ShowcaseBadge,
 } from '@kurda/shared';
 import { AppError } from '../plugins/errors.js';
@@ -37,6 +38,7 @@ import {
 import { notBlockedSql } from '../friends/blocked.js';
 import { unseenByOthersSql } from '../users/kind.js';
 import { availableSql, accountUnavailable } from '../moderation/availability.js';
+import { daySignSql } from '../roj/access.js';
 import { resolveSections, type SectionVisibility } from './profile-activity.js';
 
 /** A favorite poem/story reference, as joined from library_posts (raw). */
@@ -117,6 +119,8 @@ export interface PublicProfile {
   earnedBadges?: ProfileBadge[];
   /** presence — only populated for the user themselves or their friends */
   online?: boolean;
+  /** Present while they have a day the viewer may open, whatever the profile itself shows. */
+  day?: RojSign;
 }
 
 const MIN_QUERY = 2;
@@ -310,6 +314,7 @@ export class SocialService {
       bg_gifter_name: string | null;
       ic_gifter_id: string | null;
       ic_gifter_name: string | null;
+      day: RojSign | null;
     }>(
       // One query for the profile, stats, equipped cosmetics with ownership, and favourites. A gift's sender and a
       // favourite's author are named to the viewer only as allowed for minors (users/age.ts), and favourites across a
@@ -319,6 +324,7 @@ export class SocialService {
               -- a child's profile is answered as a guest's is: nobody's but its own
               u.birth_year, u.birth_month, ${unseenByOthersSql('u')} AS guest, NOT ${availableSql('u')} AS unavailable,
               ${closedHereSql('u', 'friends')} AS closed_here,
+              ${daySignSql('u.id', '$2::uuid')} AS day,
               u.equipped_background_sku, u.equipped_icon_sku, u.premium_icon_enabled,
               u.favorite_poem_id, u.favorite_story_id,
               COALESCE(s.current_streak, 0) AS streak,
@@ -392,6 +398,7 @@ export class SocialService {
       displayName: u.display_name,
       friendStatus,
       private: !canSeeDetail,
+      ...(u.day ? { day: u.day } : {}),
     };
     if (!canSeeDetail) return base;
     const background: EquippedItem | null = u.equipped_background_sku

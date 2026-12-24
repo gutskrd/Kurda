@@ -247,7 +247,7 @@ export function registerLibraryRoutes(
     if (!post) return reply.code(404).send({ code: 'NOT_FOUND', message: 'no such post' });
     const viewerId = req.user?.id ?? null;
     const [[withAuthor], first] = await Promise.all([
-      library.withAuthors([post], (k) => (app.storage ? app.storage.publicUrl(k) : null)),
+      library.withAuthors([post], (k) => (app.storage ? app.storage.publicUrl(k) : null), req.user?.id ?? null),
       isOthersFirst(app.db, post.id, viewerId),
     ]);
     return { ...(await withAudioUrl(withAuthor!, viewerId)), ...(first ? { firstPost: true } : {}) };

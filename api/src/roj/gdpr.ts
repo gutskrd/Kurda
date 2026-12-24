@@ -26,10 +26,10 @@ export async function eraseRoj(db: Executor, userId: string): Promise<void> {
  */
 export async function exportRoj(db: Executor, userId: string, publicUrl: (key: string) => string | null): Promise<Record<string, unknown>> {
   const shared = await db.query<{
-    id: string; kind: string; picture_key: string | null; face_key: string | null; ground: string | null; card: RojCard | null; layers: RojLayers; status: string;
+    id: string; kind: string; picture_key: string | null; face_key: string | null; ground: string | null; card: RojCard | null; layers: RojLayers; status: string; audience: string; answers: string;
     created_at: Date; expires_at: Date; opened_by: Array<{ username: string; at: string; reaction: string | null }>;
   }>(
-    `SELECT r.id, r.kind, r.picture_key, r.face_key, r.ground, r.card, r.layers, r.status, r.created_at, r.expires_at,
+    `SELECT r.id, r.kind, r.picture_key, r.face_key, r.ground, r.card, r.layers, r.status, r.audience, r.answers, r.created_at, r.expires_at,
             COALESCE((SELECT json_agg(json_build_object('username', u.username, 'at', s.seen_at, 'reaction', shown.reaction) ORDER BY s.seen_at)
                         FROM roj_seen s JOIN users u ON u.id = s.viewer_id ${reactedJoinSql('s', 'shown')}
                        WHERE s.roj_id = r.id AND ${namedToSql('u', '$1::uuid')}), '[]'::json) AS opened_by
@@ -55,7 +55,7 @@ export async function exportRoj(db: Executor, userId: string, publicUrl: (key: s
   return {
     shared: shared.rows.map((r) => ({
       id: r.id, kind: r.kind, pictureUrl: url(r.picture_key), faceUrl: url(r.face_key), ground: r.ground, card: r.card, layers: r.layers, status: r.status,
-      createdAt: r.created_at, expiresAt: r.expires_at, openedBy: r.opened_by,
+      sharedWith: r.audience, reactionsFrom: r.answers, createdAt: r.created_at, expiresAt: r.expires_at, openedBy: r.opened_by,
     })),
     memories: memories.rows,
     faces: faces.rows.map((f) => ({ reaction: f.reaction, pictureUrl: url(f.picture_key), status: f.status, createdAt: f.created_at, updatedAt: f.updated_at })),

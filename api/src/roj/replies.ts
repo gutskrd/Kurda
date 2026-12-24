@@ -12,12 +12,12 @@ import { inMemorySql, liveSql, openToSql, shownSql, takenDownSql } from './acces
 type Executor = Pick<pg.Pool, 'query'>;
 
 /**
- * `authorId` shared Roj `rojId` and `senderId` may open it. With `blocked`, a block between them is left out of the
+ * `authorId` shared Roj `rojId`, takes answers on it, and `senderId` may open it. With `blocked`, a block between them is left out of the
  * question, so a message that is dropped for it is refused exactly where one that is sent would be.
  */
 export async function canAnswerRoj(db: Executor, input: { rojId: string; authorId: string; senderId: string; blocked?: boolean }): Promise<boolean> {
   const open = input.blocked ? `${shownSql('r')} AND (${liveSql('r')} OR ${inMemorySql('r')}) AND $3::uuid IS NOT NULL` : openToSql('r', '$3::uuid');
-  const found = await db.query(`SELECT 1 FROM roj_items r WHERE r.id = $1::uuid AND r.author_id = $2::uuid AND ${open}`, [input.rojId, input.authorId, input.senderId]);
+  const found = await db.query(`SELECT 1 FROM roj_items r WHERE r.id = $1::uuid AND r.author_id = $2::uuid AND r.answers <> 'nobody' AND ${open}`, [input.rojId, input.authorId, input.senderId]);
   return (found.rowCount ?? 0) > 0;
 }
 

@@ -420,8 +420,8 @@ export class LibraryService {
   }
 
   /** Attaches authors in one extra query keyed by the ids in hand, rather than joining users into every post statement. */
-  async withAuthors(posts: LibraryPost[], publicUrl: PublicUrl = () => null): Promise<LibraryPostWithAuthor[]> {
-    const authors = await loadAuthors(this.pool, posts.map((p) => p.authorId), publicUrl);
+  async withAuthors(posts: LibraryPost[], publicUrl: PublicUrl = () => null, viewerId: string | null = null): Promise<LibraryPostWithAuthor[]> {
+    const authors = await loadAuthors(this.pool, posts.map((p) => p.authorId), publicUrl, viewerId);
     return posts.map((p) => ({ ...p, author: authors.get(p.authorId) ?? unknownAuthor(p.authorId) }));
   }
 
