@@ -24,7 +24,7 @@ beforeEach(() => navigation.navigate.mockReset());
 afterEach(cleanup);
 
 const kept = (id: string, createdAt: string): RojItem => ({
-  id, kind: 'words', picture: null, face: null, ground: 'meadow', layers: NO_LAYERS, createdAt, expiresAt: createdAt, seen: true, reaction: null,
+  id, kind: 'words', picture: null, face: null, ground: 'meadow', card: null, layers: NO_LAYERS, createdAt, expiresAt: createdAt, seen: true, reaction: null,
 });
 const DAYS = [kept('d1', '2026-12-20T18:00:00Z'), kept('d2', '2026-12-20T08:00:00Z'), kept('d3', '2026-12-18T08:00:00Z')];
 const MEMORY = { id: 'm1', title: 'Newroz', cover: DAYS[0], count: 2 };
@@ -39,7 +39,7 @@ const checked = (id: string): string | null => screen.getByTestId(`day-${id}`).g
 describe('the memories on a profile', () => {
   it('opens one, and on your own starts a new one', async () => {
     use({ 'GET /users/u1/memories': ok({ memories: [MEMORY] }) });
-    renderWithProviders(<MemoriesRow userId="u1" own />);
+    renderWithProviders(<MemoriesRow userId="u1" name="Azad" own />);
     fireEvent.click(await screen.findByTestId('memories-m1'));
     expect(navigation.navigate).toHaveBeenLastCalledWith('Roj', { memoryId: 'm1' });
     fireEvent.click(screen.getByTestId('memories-new'));
@@ -48,7 +48,7 @@ describe('the memories on a profile', () => {
 
   it('takes no room on a friend’s profile without any', async () => {
     const client = use({ 'GET /users/u2/memories': ok({ memories: [] }) });
-    renderWithProviders(<MemoriesRow userId="u2" />);
+    renderWithProviders(<MemoriesRow userId="u2" name="Narîn" />);
     await waitFor(() => expect(client.calls).toHaveLength(1));
     expect(screen.queryByTestId('memories-row')).toBeNull();
   });

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useEffectEvent, useMemo, useRef, useState } from 'react';
 import { Alert, Animated, Keyboard, KeyboardAvoidingView, Platform, ScrollView, StyleSheet, View } from 'react-native';
 import { Text, TextInput } from '../theme/Text';
 import { useNavigation, usePreventRemove, type NavigationAction } from '@react-navigation/native';
@@ -59,6 +59,7 @@ import {
   withPictures,
   type ComposerState,
 } from './model';
+import { allowsPictureCheck, pictureCheckAllowed } from '../legal/pictureCheck';
 import { uploadPicture } from './upload';
 import { haptic } from '../feedback/haptics';
 import { PictureRefusal } from '../pictures/PictureReview';
@@ -128,6 +129,7 @@ export function composePresentation(start: ComposeStart | undefined): 'modal' | 
 export function ComposeScreen({
   postId,
   quoteOf,
+  pictures: brought,
   onExit,
   pick = pickFromLibrary,
   upload = uploadPicture,
@@ -140,6 +142,8 @@ export function ComposeScreen({
   postId?: string;
   /** The post to quote under the words, from its Quote. */
   quoteOf?: string;
+  /** Pictures the app made for the post (a painted card), in it as it opens. */
+  pictures?: PickedPicture[];
   /** Open the photo library as it opens: the way in from "Choose a picture". */
   startWithPictures?: boolean;
   /** A new post opened on the camera, or with the words ready to type: the ways in from the "+" (PostChooser). */
@@ -265,6 +269,17 @@ export function ComposeScreen({
     }, 350);
     return () => clearTimeout(timer);
   }, [startWithPictures, ready, mode, held, postsOff, unlessDrawn]);
+
+  const broughtIn = useRef(false);
+  const bring = useEffectEvent(async (pictures: PickedPicture[]): Promise<void> => {
+    if (!pictureCheckAllowed() && !(await allowsPictureCheck(t))) return;
+    if (alive.current) await addPicked(pictures);
+  });
+  useEffect(() => {
+    if (!brought || !ready || mode !== 'new' || held || postsOff || broughtIn.current) return;
+    broughtIn.current = true;
+    void bring(brought);
+  }, [brought, ready, mode, held, postsOff]);
 
   /*
    * The cursor goes into the words once the composer is in, so the keyboard is up at once, as the library waits above.

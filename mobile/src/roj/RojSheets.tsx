@@ -253,7 +253,7 @@ export function RojKeepSheet({ item, day, onClose, onKept }: { item: string | nu
           </>
         ) : (
           <View style={[styles.arches, { flexDirection: dir.row }]}>
-            {memories.length < ROJ_MEMORIES_MAX ? <ArchButton label={t('memories.new')} cover="new" width={ARCH} onPress={() => setNaming(true)} testID="memory-new" /> : null}
+            {memories.length < ROJ_MEMORIES_MAX ? <ArchButton label={t('memories.new')} name={t('memories.newShort')} cover="new" width={ARCH} onPress={() => setNaming(true)} testID="memory-new" /> : null}
             {memories.map((m) => (
               <ArchButton key={m.id} label={m.title} cover={m.cover} width={ARCH} onPress={() => void keepIn(m)} testID={`memory-${m.id}`} />
             ))}

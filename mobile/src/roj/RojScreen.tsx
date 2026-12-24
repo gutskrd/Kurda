@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type ComponentProps } from 'react';
 import { Alert, StyleSheet, View } from 'react-native';
 import { useIsFocused, useNavigation } from '@react-navigation/native';
 import { StatusBar } from 'expo-status-bar';
@@ -164,6 +164,13 @@ function FriendsDays({ days, start, itemId, onExit }: { days: RojDay[]; start: n
     return { day: start, item: named >= 0 ? named : firstUnseen(items) };
   });
 
+  /** From a friend's card to what it shows: their garden to walk in, or the lessons they came by. */
+  const offerOf = ({ item, day }: Shown): ComponentProps<typeof RojAnswer>['offer'] => {
+    if (!item.card) return null;
+    if (item.card.of === 'garden') return { label: t('garden.friend.visit'), icon: 'plant', onPress: () => navigation.navigate('FriendGarden', { userId: day.user.id }) };
+    return { label: t('roj.card.learn'), icon: 'book', onPress: () => navigation.popTo('Tabs', { screen: 'Learn', params: { view: 'lessons' } }) };
+  };
+
   const actions: RojAction[] = more
     ? [
         {
@@ -214,6 +221,7 @@ function FriendsDays({ days, start, itemId, onExit }: { days: RojDay[]; start: n
             name={nameOf(shown.day.user)}
             faces={faces}
             room={room}
+            offer={offerOf(shown)}
             editing={editing}
             onEditing={setEditing}
             onPick={(mark) => pick(shown.item, mark)}

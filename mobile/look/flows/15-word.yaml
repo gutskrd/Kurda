@@ -1,0 +1,30 @@
+# The day's word: its window shut, opened with a tap, the camera it leads to, and the words met so far.
+appId: app.hevalo.mobile
+---
+- openLink: hevalo://home
+- tapOn: { text: Open, optional: true }
+- tapOn: Home
+- extendedWaitUntil: { visible: { id: day-word }, timeout: 30000 }
+- waitForAnimationToEnd: { timeout: 6000 }
+- takeScreenshot: 15-shut
+- tapOn: { id: day-word-window }
+- extendedWaitUntil: { visible: { id: day-word-find }, timeout: 8000 }
+- waitForAnimationToEnd: { timeout: 4000 }
+- takeScreenshot: 15-open
+- tapOn: { id: day-word-find }
+# Its first visit says what "My day" is; a simulator has no camera, so what follows is the page that says so.
+- extendedWaitUntil: { visible: { id: "roj-(told-start|camera-close)" }, timeout: 15000 }
+- waitForAnimationToEnd: { timeout: 4000 }
+- takeScreenshot: 15-find
+- tapOn: { id: roj-told-start, optional: true }
+- extendedWaitUntil: { visible: { id: roj-camera-close }, timeout: 15000 }
+- takeScreenshot: 15-camera
+- tapOn: { id: roj-camera-close }
+- extendedWaitUntil: { visible: { id: day-word-mine }, timeout: 15000 }
+- tapOn: { id: day-word-mine }
+- extendedWaitUntil: { visible: { id: "my-word-.*" }, timeout: 15000 }
+- waitForAnimationToEnd: { timeout: 6000 }
+- takeScreenshot: 15-words
+- tapOn: { id: "my-word-.*", index: 0 }
+- waitForAnimationToEnd: { timeout: 6000 }
+- takeScreenshot: 15-word

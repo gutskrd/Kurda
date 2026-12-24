@@ -1074,6 +1074,7 @@ export async function eraseAccountData(executor: Pick<pg.Pool, 'query'>, userId:
   await q(`DELETE FROM app_feedback WHERE user_id = $1`);
   await q(`DELETE FROM user_tags WHERE user_id = $1`);
   await q(`DELETE FROM saved_words WHERE user_id = $1`);
+  await q(`DELETE FROM user_day_words WHERE user_id = $1`);
   // The badges shown on their profile.
   await q(`DELETE FROM user_badges WHERE user_id = $1`);
   await q(`DELETE FROM badge_users WHERE user_id = $1`);

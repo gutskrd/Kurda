@@ -79,7 +79,7 @@ export function rojGone(): AppError {
 }
 
 /** 422 INVALID_ROJ: what was sent is no Roj, or no reaction to one; `problem` says what is wrong with it. */
-export function invalidRoj(problem: RojLayersProblem | 'pictures' | 'ground'): AppError {
+export function invalidRoj(problem: RojLayersProblem | 'pictures' | 'ground' | 'card'): AppError {
   return new AppError('INVALID_ROJ', 422, 'this Roj cannot be shared as it is', { problem });
 }
 

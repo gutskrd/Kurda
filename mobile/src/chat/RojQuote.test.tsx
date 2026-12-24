@@ -19,7 +19,7 @@ patchReactNativeWeb({ reduceMotion: true });
 beforeEach(() => navigation.navigate.mockReset());
 afterEach(cleanup);
 
-const DAY: ChatRoj = { id: 'r1', kind: 'photo', picture: 'https://pictures.example/r1.jpg', ground: null, open: true, memoryId: null };
+const DAY: ChatRoj = { id: 'r1', kind: 'photo', picture: 'https://pictures.example/r1.jpg', ground: null, card: null, open: true, memoryId: null };
 const LONE = { first: true, last: true, timed: false, day: null };
 
 function show(roj: Partial<ChatRoj> | null, { mine = false, body = 'Çiqas xweş e', other = { id: 'u2', name: 'Rojda' } as { id: string; name: string } | null } = {}): void {

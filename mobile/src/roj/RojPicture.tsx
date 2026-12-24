@@ -9,12 +9,13 @@ import { Pressable } from '../theme/Pressable';
 import { Text } from '../theme/Text';
 import { radii } from '../theme/tokens';
 import { faceStyle, useWritingFaces } from '../writing/faces';
-import { textWidth } from './make';
+import { isPainted, textWidth } from './make';
+import { RojCardArt } from './RojCard';
 import { RojShots } from './RojShots';
 
 /**
  * One Roj drawn at any width, from the viewer's whole screen to a memory's small cover: the photo, a Rûbirû's two
- * pictures (a tap on the small one trades their places) or words on a painted ground, with what was laid over it.
+ * pictures (a tap on the small one trades their places), words on a painted ground or a painted card, with what was laid over it.
  * Everything is placed in the frame's own units (shared roj.ts), so it looks the same on every phone.
  */
 
@@ -133,12 +134,25 @@ export function RojOver({ layers, scale, onWord, wordLabel }: { layers: RojLayer
   );
 }
 
-/** A Roj as a still picture `width` wide: a cover, a kept day, a neighbour in the viewer. */
-export const RojStill = memo(function RojStill({ item, width }: { item: Pick<RojItem, 'kind' | 'picture' | 'ground' | 'layers'> & { face?: string | null }; width: number }): React.JSX.Element {
+/** What a kind without a photo is painted on. */
+export function RojPaint({ item, width, owner }: { item: Pick<RojItem, 'ground' | 'card'>; width: number; owner?: string }): React.JSX.Element {
+  return item.card ? <RojCardArt card={item.card} width={width} owner={owner} /> : <RojGroundArt ground={item.ground ?? 'meadow'} width={width} />;
+}
+
+/** A Roj as a still picture `width` wide: a cover, a kept day, a neighbour in the viewer. `owner` names whose garden a card shows, unless it is the reader's. */
+export const RojStill = memo(function RojStill({
+  item,
+  width,
+  owner,
+}: {
+  item: Pick<RojItem, 'kind' | 'picture' | 'ground' | 'card' | 'layers'> & { face?: string | null };
+  width: number;
+  owner?: string;
+}): React.JSX.Element {
   const scale = width / ROJ_W;
   return (
     <View style={[styles.still, { width, height: ROJ_H * scale }]} pointerEvents="none">
-      {item.kind === 'words' ? <RojGroundArt ground={item.ground ?? 'meadow'} width={width} /> : <RojShots picture={item.picture} face={item.face} corner={item.layers.corner} scale={scale} />}
+      {isPainted(item.kind) ? <RojPaint item={item} width={width} owner={owner} /> : <RojShots picture={item.picture} face={item.face} corner={item.layers.corner} scale={scale} />}
       <RojOver layers={item.layers} scale={scale} />
     </View>
   );

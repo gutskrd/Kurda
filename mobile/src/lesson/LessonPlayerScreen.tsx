@@ -846,7 +846,7 @@ function SessionPlayerBody({
           exercises={state.exercises}
           skipped={state.skipped.length}
           // A finished lesson can be shared by its name where the map gave it; a review is practice and cannot.
-          lesson={kind === 'lesson' ? { title: title ?? null } : null}
+          lesson={kind === 'lesson' ? { id: view.lessonId ?? null, title: title ?? null } : null}
           moments={moments}
           offerReminders={offerReminders}
           next={next}

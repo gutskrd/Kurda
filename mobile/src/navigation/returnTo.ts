@@ -38,6 +38,7 @@ export const ROOT_PLACES: ReadonlySet<keyof RootStackParamList> = new Set<keyof 
   'Dictionary',
   'Alphabet',
   'Words',
+  'MyWords',
   'Quests',
   'Saved',
   'EditProfile',

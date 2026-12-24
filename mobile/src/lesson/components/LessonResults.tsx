@@ -54,8 +54,10 @@ import type { Locale, TranslationKey } from '../../i18n/translations';
 import type { Exercise, SessionResults } from '../types';
 import { newOnDay } from '../../garden/names';
 import { GARDEN_PICTURE_FILES } from '../../garden/pictureFiles';
+import { ShareCardWin } from '../../share/ShareCard';
 import { ShareWin } from '../../share/ShareWin';
 import { lessonShare } from '../../share/winText';
+import { ChapterMoment } from './ChapterMoment';
 import { StreakMoment } from './StreakMoment';
 import { PlayDisc } from './ModelButton';
 import { useAudio } from '../useAudio';
@@ -71,7 +73,7 @@ interface Props {
   /** Exercises put off ("can't listen now") and never answered this time. */
   skipped?: number;
   /** The lesson these results are for, named for its Share; absent for a review, which has no Share. */
-  lesson?: { title: string | null } | null;
+  lesson?: { id: string | null; title: string | null } | null;
   /** What else the lesson did: today's goal, the streak, a new level, the league. */
   moments?: LessonMoments;
   /** A lesson (not practice) may end with the screen before the phone's notification question (push/ReminderOffer.tsx). */
@@ -224,6 +226,7 @@ export function LessonResults({
     const steps = afterShown.current
       ? []
       : afterResults({
+          chapterDone: results.chapter !== undefined,
           streakKept: moments.streakKept,
           questsMoved: !isChild && (results.quests ?? []).length > 0,
           saveDue: saveDue === true,
@@ -247,11 +250,16 @@ export function LessonResults({
   // The sun's golds (the website's tone-zer), and a little of the right-answer green.
   const flecks = [colors.gold, '#FFE16A', '#FFBD1F', colors.success];
 
+  if (after?.steps[0] === 'chapter' && results.chapter) {
+    return <ChapterMoment chapter={results.chapter} text={lessonShare(t, locale, lesson?.title)} onContinue={onward} />;
+  }
   if (after?.steps[0] === 'streak') return <StreakMoment streak={results.streak} goalDone={goalDone} onContinue={onward} />;
   if (after?.steps[0] === 'quests') return <QuestsScreen place="lesson" steps={results.quests} onDone={onward} />;
   if (after?.steps[0] === 'save' && onSave) return <SaveProgressOffer streak={results.streak.current} onSave={onSave} onNotNow={onward} />;
   if (after?.steps[0] === 'reminders') return <ReminderOffer onDone={onward} />;
 
+  // Its card, once the server has said where the lesson sits.
+  const lessonCard = lesson?.id && results.place ? { id: lesson.id, card: { of: 'lesson' as const, ...results.place, garden: null } } : null;
   const canPractise = practise.length > 0 && !!onPractise;
   const actions = resultsActions({ next: next !== null && !!onNext, practise: canPractise, goalDone });
   // The goal row above already says the day's goal is done, so the note under it need not say it again.
@@ -421,7 +429,11 @@ export function LessonResults({
                 <Text style={[styles.backText, { color: colors.textSecondary }]}>{t('lesson.results.backToPath')}</Text>
               </Pressable>
             ) : null}
-            {lesson ? <ShareWin text={lessonShare(t, locale, lesson.title)} testID="lesson-share" /> : null}
+            {lesson && lessonCard ? (
+              <ShareCardWin text={lessonShare(t, locale, lesson.title)} card={lessonCard} testID="lesson-share" />
+            ) : lesson ? (
+              <ShareWin text={lessonShare(t, locale, lesson.title)} testID="lesson-share" />
+            ) : null}
           </View>
         ) : null}
         {actions.secondary ? <ClayButton label={t(ACTION_WORDS[actions.secondary])} tone="primary" variant="outline" size="large" onPress={run(actions.secondary)} /> : null}

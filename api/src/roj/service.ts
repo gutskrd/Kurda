@@ -14,6 +14,7 @@ import {
   orderDays,
   rojWords,
   type NewRoj,
+  type NewRojCard,
   type RojDay,
   type RojItem,
   type RojKept,
@@ -30,6 +31,7 @@ import { attachPostContext, type PictureReviewService } from '../moderation/pict
 import { assertUnrestricted } from '../moderation/restrictions.js';
 import { inTransaction } from '../moderation/tx.js';
 import { invalidRoj, liveSql, namedToSql, openToSql, reactedJoinSql, rojGone, rojOwnerMinorSql, sharesWithSql, shownSql, takenDownSql } from './access.js';
+import { makeRojCard, type GardenLook } from './cards.js';
 import { dropFaces, nowFacesOn } from './faces.js';
 import type { RojGate } from './gate.js';
 import { itemColumnsSql, itemJoinsSql, toItems, toPerson, toReacted, type ItemRow, type PersonRow, type PictureLinks, type ReactedRow } from './items.js';
@@ -43,23 +45,25 @@ export const ROJ_KEPT_PAGE = 30;
 
 export interface RojDeps {
   gate: RojGate;
+  garden: GardenLook;
   pictures: Pick<PictureReviewService, 'ownerLinks'>;
   /** looked up when needed; null where no bucket is configured */
   storage: () => MediaStorage | null;
   log?: { warn(obj: unknown, msg: string): void };
 }
 
-/** A new Roj's pictures and ground, held to its kind, and its layers as they are kept. */
-export function checkNewRoj(input: { kind: NewRoj['kind']; pictureKey?: string; faceKey?: string; ground?: string; layers?: unknown }): {
+/** A new Roj's pictures, ground and card, held to its kind, and its layers as they are kept. */
+export function checkNewRoj(input: { kind: NewRoj['kind']; pictureKey?: string; faceKey?: string; ground?: string; card?: NewRojCard; layers?: unknown }): {
   keys: string[];
   ground: string | null;
   layers: RojLayers;
 } {
-  const { kind, pictureKey, faceKey, ground } = input;
+  const { kind, pictureKey, faceKey, ground, card } = input;
   const keys = [pictureKey, faceKey].filter((k): k is string => k !== undefined);
-  const asked = kind === 'words' ? 0 : kind === 'photo' ? 1 : 2;
+  const asked = { photo: 1, rubiru: 2, words: 0, card: 0 }[kind];
   if (keys.length !== asked || new Set(keys).size !== asked || (asked > 0 && pictureKey === undefined)) throw invalidRoj('pictures');
   if (kind === 'words' ? !(ROJ_GROUNDS as readonly string[]).includes(ground ?? '') : ground !== undefined) throw invalidRoj('ground');
+  if ((kind === 'card') !== (card !== undefined)) throw invalidRoj('card');
   const layers = checkRojLayers(input.layers, kind);
   if (!layers.ok) throw invalidRoj(layers.problem);
   return { keys, ground: ground ?? null, layers: layers.value };
@@ -119,6 +123,7 @@ export class RojService {
    */
   async create(userId: string, input: Parameters<typeof checkNewRoj>[0], publicUrl: PublicUrl): Promise<RojItem> {
     const { keys, ground, layers } = checkNewRoj(input);
+    const card = input.card ? await makeRojCard(this.pool, userId, input.card, this.deps.garden) : null;
     // a media restriction also covers a picture uploaded before it
     if (keys.length > 0) await assertUnrestricted(this.pool, userId, 'media');
     const usable = await checkPostPictures(this.pool, userId, keys);
@@ -140,9 +145,9 @@ export class RojService {
       if (!claim.ok) throw pictureRefused(claim.code);
       const held = claim.pictures.filter((p) => p.held).map((p) => p.key);
       await client.query(
-        `INSERT INTO roj_items (id, author_id, kind, picture_key, face_key, ground, layers, status, expires_at)
-         VALUES ($1, $2, $3, $4, $5, $6, $7::jsonb, $8, now() + make_interval(hours => $9::int))`,
-        [id, userId, input.kind, keys[0] ?? null, keys[1] ?? null, ground, JSON.stringify(layers), held.length > 0 ? 'held' : 'published', ROJ_HOURS],
+        `INSERT INTO roj_items (id, author_id, kind, picture_key, face_key, ground, card, layers, status, expires_at)
+         VALUES ($1, $2, $3, $4, $5, $6, $7::jsonb, $8::jsonb, $9, now() + make_interval(hours => $10::int))`,
+        [id, userId, input.kind, keys[0] ?? null, keys[1] ?? null, ground, card && JSON.stringify(card), JSON.stringify(layers), held.length > 0 ? 'held' : 'published', ROJ_HOURS],
       );
       await attachPostContext(client, held, words || null, id);
       const made = await client.query<ItemRow>(

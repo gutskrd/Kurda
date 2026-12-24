@@ -20,7 +20,7 @@ import { useRojOpen } from './store';
 
 const ARCH = 76;
 
-export function MemoriesRow({ userId, own = false }: { userId: string; own?: boolean }): React.JSX.Element | null {
+export function MemoriesRow({ userId, name, own = false }: { userId: string; /** Whose memories they are. */ name: string; own?: boolean }): React.JSX.Element | null {
   const { t } = useI18n();
   const dir = useDirection();
   const navigation = useNavigation<RootNavigation>();
@@ -53,7 +53,7 @@ export function MemoriesRow({ userId, own = false }: { userId: string; own?: boo
       >
         {more ? <ArchButton label={t('memories.new')} name={t('memories.newShort')} cover="new" width={ARCH} onPress={() => navigation.navigate('MemoryMake')} testID="memories-new" /> : null}
         {shown.map((m) => (
-          <ArchButton key={m.id} label={m.title} cover={m.cover} width={ARCH} onPress={() => navigation.navigate('Roj', { memoryId: m.id })} testID={`memories-${m.id}`} />
+          <ArchButton key={m.id} label={m.title} cover={m.cover} owner={name} width={ARCH} onPress={() => navigation.navigate('Roj', { memoryId: m.id })} testID={`memories-${m.id}`} />
         ))}
       </ScrollView>
     </FadeEdges>

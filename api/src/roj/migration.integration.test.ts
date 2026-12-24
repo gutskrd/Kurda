@@ -1,5 +1,5 @@
 /**
- * Migrations 1751001250000 and 1751001260000 against real Postgres: down takes away every Roj, and the faces friends react
+ * Migrations 1751001250000, 1751001260000 and 1751001280000 against real Postgres: down takes away every Roj, and the faces friends react
  * with, with what pointed at one, and leaves other reports and messages alone; up brings the same tables and checks back.
  * Run through node-pg-migrate.
  */
@@ -17,6 +17,7 @@ const TABLES = ['roj_items', 'roj_seen', 'roj_memories', 'roj_memory_items', 'ro
 
 const ROJ = '1751001250000_roj';
 const FACES = '1751001260000_roj-faces';
+const CARDS = '1751001280000_roj-cards';
 
 async function migrate(direction: 'up' | 'down', file: string): Promise<void> {
   await runner({
@@ -37,6 +38,8 @@ describe.skipIf(!DATABASE_URL)('the Roj migration (integration)', () => {
   const tables = async () => (await pool.query<{ t: string }>(`SELECT t FROM unnest($1::text[]) t WHERE to_regclass(t) IS NOT NULL`, [TABLES])).rows.map((r) => r.t);
 
   const hasFaces = async () => (await pool.query<{ t: string | null }>(`SELECT to_regclass('roj_faces')::text AS t`)).rows[0]!.t !== null;
+  const hasCards = async () =>
+    ((await pool.query(`SELECT 1 FROM information_schema.columns WHERE table_name = 'roj_items' AND column_name = 'card'`)).rowCount ?? 0) > 0;
   const report = (type: string, id: string) =>
     pool.query(
       `INSERT INTO reports (reporter_id, reporter_hash, target_type, target_id, category, priority) VALUES ($1, 'rjm', $2, $3, 'spam', 3)`,
@@ -64,6 +67,7 @@ describe.skipIf(!DATABASE_URL)('the Roj migration (integration)', () => {
     // whatever happened above, the schema is left migrated
     if ((await tables()).length === 0) await migrate('up', ROJ);
     if (!(await hasFaces())) await migrate('up', FACES);
+    if (!(await hasCards())) await migrate('up', CARDS);
     await pool.query(`DELETE FROM reports WHERE reporter_id = ANY($1::uuid[])`, [people]);
     await pool.query(`DELETE FROM users WHERE id = ANY($1::uuid[])`, [people]);
     await pool.end();
@@ -78,7 +82,8 @@ describe.skipIf(!DATABASE_URL)('the Roj migration (integration)', () => {
     await report('roj', roj);
     await report('user', author);
 
-    // the newer one builds on this one, so it goes down first and comes back last
+    // the newer ones build on this one, so they go down first and come back last
+    await migrate('down', CARDS);
     await migrate('down', FACES);
     await migrate('down', ROJ);
     expect(await tables()).toEqual([]);
@@ -88,6 +93,7 @@ describe.skipIf(!DATABASE_URL)('the Roj migration (integration)', () => {
 
     await migrate('up', ROJ);
     await migrate('up', FACES);
+    await migrate('up', CARDS);
     expect(await tables()).toEqual(TABLES);
     expect((await share()).rows).toHaveLength(1);
     await report('roj', randomUUID());
@@ -126,12 +132,23 @@ describe.skipIf(!DATABASE_URL)('the Roj migration (integration)', () => {
     await pool.query(`DELETE FROM roj_items WHERE author_id = $1`, [author]);
   });
 
+  it('takes the cards down and up alone, with the days that were one and no others', async () => {
+    const words = (await share()).rows[0]!.id;
+    await pool.query(`INSERT INTO roj_items (author_id, kind, card, expires_at) VALUES ($1, 'card', '{"of":"road"}', now() + interval '1 day')`, [people[0]]);
+    await migrate('down', CARDS);
+    expect((await pool.query(`SELECT id FROM roj_items WHERE author_id = $1 AND created_at >= (SELECT created_at FROM roj_items WHERE id = $2)`, [people[0], words])).rows).toEqual([{ id: words }]);
+    await migrate('up', CARDS);
+    expect(await hasCards()).toBe(true);
+    await pool.query(`DELETE FROM roj_items WHERE author_id = $1`, [people[0]]);
+  });
+
   it('refuses a row that is no Roj, and an upload on two of them', async () => {
-    const add = (kind: string, picture: string | null, face: string | null, ground: string | null) =>
-      pool.query(`INSERT INTO roj_items (author_id, kind, picture_key, face_key, ground, expires_at) VALUES ($1, $2, $3, $4, $5, now() + interval '1 day')`, [people[0], kind, picture, face, ground]);
+    const add = (kind: string, picture: string | null, face: string | null, ground: string | null, card: string | null = null) =>
+      pool.query(`INSERT INTO roj_items (author_id, kind, picture_key, face_key, ground, card, expires_at) VALUES ($1, $2, $3, $4, $5, $6, now() + interval '1 day')`, [people[0], kind, picture, face, ground, card]);
     const key = randomUUID();
     const none: ReadonlyArray<Parameters<typeof add>> = [
       ['photo', null, null, null], ['photo', key, `${key}f`, null], ['rubiru', key, null, null], ['rubiru', key, key, null], ['words', null, null, null], ['words', key, null, 'tea'],
+      ['card', null, null, null], ['card', null, null, 'tea', '{}'], ['card', key, null, null, '{}'], ['words', null, null, 'tea', '{}'],
     ];
     for (const row of none) {
       await expect(add(...row), row.join()).rejects.toMatchObject({ code: '23514' });

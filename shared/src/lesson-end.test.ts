@@ -61,6 +61,10 @@ describe('afterResults', () => {
     expect(afterResults({ streakKept: false, questsMoved: false })).toEqual([]);
   });
 
+  it('puts a finished chapter before everything else', () => {
+    expect(afterResults({ chapterDone: true, streakKept: true, questsMoved: true, saveDue: true })).toEqual(['chapter', 'streak', 'quests', 'save']);
+  });
+
   it('puts the phone’s question about notifications last, and only where it is due', () => {
     expect(afterResults({ streakKept: true, questsMoved: true, remindersDue: true })).toEqual(['streak', 'quests', 'reminders']);
     expect(afterResults({ streakKept: false, questsMoved: false, remindersDue: true })).toEqual(['reminders']);
