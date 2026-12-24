@@ -5,6 +5,7 @@
  *
  *   node scripts/generate-garden-art.mjs              write into the repo
  *   node scripts/generate-garden-art.mjs --out <dir>  write the same tree under <dir>
+ *   node scripts/generate-garden-art.mjs --only <re>  paint only the pictures whose name matches, and keep the rest
  *
  * It writes WebP files to web/public/garden/ and mobile/assets/garden/, each picture's size and standing point to
  * shared/src/garden-pictures.ts, where each standing picture is painted to shared/src/garden-masks.ts, and the phone's
@@ -26,6 +27,8 @@ const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const ART = join(ROOT, 'scripts', 'garden-art');
 const outFlag = process.argv.indexOf('--out');
 const OUT = outFlag >= 0 ? process.argv[outFlag + 1] : ROOT;
+const onlyFlag = process.argv.indexOf('--only');
+const ONLY = onlyFlag >= 0 ? process.argv[onlyFlag + 1] : null;
 const require = createRequire(import.meta.url);
 const { chromium } = require('playwright');
 register();
@@ -55,7 +58,7 @@ const webp = (name) => (/^hill-[a-z]+-\d$/.test(name) ? { quality: 74, effort: 6
 
 /** The pictures that stand on a square and can be tapped: not the hill, the clouds, a ground, a shadow, an album portrait, a passing critter or a card's own picture. */
 const GROUNDS = ['bed', 'paving', 'plinth', 'rug', 'meadow'];
-const standing = (name) => !name.endsWith('.shadow') && !name.startsWith('hill-') && !name.startsWith('album-') && !name.startsWith('critter-') && !name.endsWith('-card') && !/^clouds(-|$)/.test(name) && !GROUNDS.includes(name) && !/^((bed|ring|meadow|paving)-look\d|tile-\w+)$/.test(name);
+const standing = (name) => !name.endsWith('.shadow') && !name.startsWith('hill-') && !name.startsWith('album-') && !name.startsWith('critter-') && !name.endsWith('-card') && !name.startsWith('way-') && !/^clouds(-|$)/.test(name) && !GROUNDS.includes(name) && !/^((bed|ring|meadow|paving)-look\d|tile-\w+)$/.test(name);
 
 /** Pixels to a side of a cell of a tap mask: two units of the scene. */
 const MASK_CELL = 6;
@@ -80,7 +83,7 @@ const server = http.createServer((req, res) => {
   const path = join(ART, decodeURIComponent(req.url.split('?')[0]));
   if (req.url === '/') {
     res.setHeader('content-type', 'text/html');
-    return res.end(`<!doctype html><body><script type="module">try { const m = await import('./export.js'); window.result = await m.default(); } catch (e) { window.failed = String(e.stack || e); } window.done = true;</script></body>`);
+    return res.end(`<!doctype html><body><script type="module">try { const m = await import('./export.js'); window.result = await m.default(${JSON.stringify(ONLY)}); } catch (e) { window.failed = String(e.stack || e); } window.done = true;</script></body>`);
   }
   if (req.url in SVGS) {
     res.setHeader('content-type', 'image/svg+xml');
@@ -107,10 +110,18 @@ server.close();
 
 const dirs = [join(OUT, 'web', 'public', 'garden'), join(OUT, 'mobile', 'assets', 'garden')];
 for (const dir of dirs) mkdirSync(dir, { recursive: true });
-const names = Object.keys(images).sort();
+const painted = Object.keys(images).sort();
 let bytes = 0;
 const masks = {};
-for (const name of names) {
+if (ONLY) {
+  // The rest stay as they are: their sizes and masks come from the files written last time.
+  const { GARDEN_PICTURES } = await import(pathToFileURL(join(ROOT, 'shared', 'src', 'garden-pictures.ts')).href);
+  const { GARDEN_MASKS } = await import(pathToFileURL(join(ROOT, 'shared', 'src', 'garden-masks.ts')).href);
+  for (const [name, size] of Object.entries(GARDEN_PICTURES)) meta[name] ??= size;
+  Object.assign(masks, GARDEN_MASKS);
+}
+const names = Object.keys(meta).sort();
+for (const name of painted) {
   const png = Buffer.from(images[name].split(',')[1], 'base64');
   const file = await sharp(png).webp(webp(name)).toBuffer();
   bytes += file.length;
@@ -158,6 +169,7 @@ export const GARDEN_MASK_CELL = ${MASK_CELL};
 
 export const GARDEN_MASKS: Readonly<Partial<Record<GardenPictureName, string>>> = {
 ${Object.keys(masks)
+  .sort()
   .map((n) => `  '${n}': '${masks[n]}',`)
   .join('\n')}
 };
@@ -178,4 +190,4 @@ ${names.map((n) => `  '${n}': ${ident(n)},`).join('\n')}
 };
 `,
 );
-console.log(`${names.length} pictures, ${(bytes / 1024).toFixed(0)} KB in each app`);
+console.log(`${painted.length} pictures painted, ${(bytes / 1024).toFixed(0)} KB in each app${ONLY ? `; ${names.length} in all` : ''}`);

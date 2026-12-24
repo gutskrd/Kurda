@@ -28,7 +28,7 @@ export interface PlusMenuItem {
 }
 
 /** How big each way's disc is, and the gap between them. */
-export const PLUS_MENU_DISC = 56;
+const DISC = 56;
 const GAP = 14;
 /** The button's own picture. */
 const GLYPH = 22;
@@ -123,7 +123,7 @@ export function PlusMenu({
   const centre = anchor.x + anchor.width / 2;
   // The discs line up under the button and the names reach back across the page, whichever side it is on.
   const atRight = centre > window.width / 2;
-  const side = atRight ? { right: Math.max(window.width - (centre + PLUS_MENU_DISC / 2), spacing.sm) } : { left: Math.max(centre - PLUS_MENU_DISC / 2, spacing.sm) };
+  const side = atRight ? { right: Math.max(window.width - (centre + DISC / 2), spacing.sm) } : { left: Math.max(centre - DISC / 2, spacing.sm) };
   const start = downward ? anchor.y + anchor.height + GAP : undefined;
   const end = downward ? undefined : window.height - anchor.y + GAP;
   const turn = open.interpolate({ inputRange: [0, 1], outputRange: ['0deg', '135deg'] });
@@ -154,7 +154,7 @@ export function PlusMenu({
                   style={{
                     opacity: p.interpolate({ inputRange: [0, 0.5, 1], outputRange: [0, 1, 1], extrapolate: 'clamp' }),
                     transform: [
-                      { translateY: p.interpolate({ inputRange: [0, 1], outputRange: [(downward ? -1 : 1) * (PLUS_MENU_DISC + GAP) * (i + 0.6), 0] }) },
+                      { translateY: p.interpolate({ inputRange: [0, 1], outputRange: [(downward ? -1 : 1) * (DISC + GAP) * (i + 0.6), 0] }) },
                       { scale: p.interpolate({ inputRange: [0, 1], outputRange: [0.5, 1] }) },
                     ],
                   }}
@@ -226,9 +226,9 @@ const styles = StyleSheet.create({
   },
   nameText: { fontSize: typography.sizes.text, fontWeight: typography.weights.semibold },
   disc: {
-    width: PLUS_MENU_DISC,
-    height: PLUS_MENU_DISC,
-    borderRadius: PLUS_MENU_DISC / 2,
+    width: DISC,
+    height: DISC,
+    borderRadius: DISC / 2,
     alignItems: 'center',
     justifyContent: 'center',
     overflow: 'hidden',

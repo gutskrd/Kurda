@@ -41,7 +41,7 @@ const REFUSED: Partial<Record<string, TranslationKey>> = {
 
 const RAIN_MS = 1000;
 /** What each warm word is about, for whoever does not read it. */
-const WORD_ART: Record<GardenReactionKey, GardenPictureName> = { lovely: 'hill-spring-2', cozy: 'hut', flowers: 'tulips', grow: 'seedlings' };
+const WORD_ART: Record<GardenReactionKey, GardenPictureName> = { lovely: 'way-looks', cozy: 'hut', flowers: 'tulips', grow: 'seedlings' };
 const NONE: ReadonlySet<string> = new Set();
 const spot = (u: number, v: number): string => `${u},${v}`;
 
@@ -245,7 +245,7 @@ export function FriendGardenScreen({ userId, onExit }: { userId: string; onExit:
         items={GARDEN_REACTIONS.map((key) => ({
           key,
           label: t(REACTION_WORDS[key]),
-          art: <WayArt picture={WORD_ART[key]} view={key === 'lovely'} />,
+          art: <WayArt picture={WORD_ART[key]} />,
           chosen: seen?.reaction === key,
           onPress: () => void react(key),
           testID: `friend-garden-word-${key}`,

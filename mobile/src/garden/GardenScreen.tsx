@@ -935,13 +935,13 @@ export function GardenScreen({ onExit, seeds = false, onSeedsShown }: { onExit?:
   // What the spade holds, each as the first week opens it.
   const ways: GardenWay[] = [{ key: 'shop', label: t('garden.shop'), art: <WayArt picture="tulips" />, onPress: () => setShop(true), testID: 'garden-open-shop' }];
   if (opened('paths')) ways.push({ key: 'paths', label: t('garden.paths'), art: <WayArt picture="tile-steppingStones" />, onPress: startPaths, testID: 'garden-open-paths' });
-  if (opened('week')) ways.push({ key: 'looks', label: t('garden.looks'), art: <WayArt picture="hill-spring-2" view />, onPress: () => setLooks(true), testID: 'garden-open-looks' });
+  if (opened('week')) ways.push({ key: 'looks', label: t('garden.looks'), art: <WayArt picture="way-looks" />, onPress: () => setLooks(true), testID: 'garden-open-looks' });
   if (visiting) ways.push({ key: 'album', label: t('garden.album'), art: <WayArt picture="album-hoopoe" />, onPress: () => setAlbum(true), testID: 'garden-open-album' });
   if (garden && cardsOpen) {
     ways.push({
       key: 'share',
       label: t('share.title'),
-      art: <Icon name="share" size={24} tone="primary" />,
+      art: <WayArt picture="way-share" />,
       onPress: () => {
         setShowing({ card: { of: 'garden', unit: 0, title: null, garden: gardenAsSeen(garden) } });
         setShowUp(true);

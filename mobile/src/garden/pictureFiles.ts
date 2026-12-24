@@ -323,6 +323,8 @@ import visitorStork from '../../assets/garden/visitor-stork.webp';
 import visitorStorkShadow from '../../assets/garden/visitor-stork.shadow.webp';
 import visitorTortoise from '../../assets/garden/visitor-tortoise.webp';
 import visitorTortoiseShadow from '../../assets/garden/visitor-tortoise.shadow.webp';
+import wayLooks from '../../assets/garden/way-looks.webp';
+import wayShare from '../../assets/garden/way-share.webp';
 import well from '../../assets/garden/well.webp';
 import wellLook2 from '../../assets/garden/well-look2.webp';
 import wellLook2Shadow from '../../assets/garden/well-look2.shadow.webp';
@@ -663,6 +665,8 @@ export const GARDEN_PICTURE_FILES: Record<GardenPictureName, ImageSourcePropType
   'visitor-stork.shadow': visitorStorkShadow,
   'visitor-tortoise': visitorTortoise,
   'visitor-tortoise.shadow': visitorTortoiseShadow,
+  'way-looks': wayLooks,
+  'way-share': wayShare,
   'well': well,
   'well-look2': wellLook2,
   'well-look2.shadow': wellLook2Shadow,

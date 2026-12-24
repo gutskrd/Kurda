@@ -8,8 +8,7 @@ import { Image, StyleSheet } from 'react-native';
 import type { GardenPictureName } from '@kurda/shared';
 import { useI18n } from '../i18n/I18nContext';
 import { HeaderButton } from '../navigation/HeaderButton';
-import { PLUS_MENU_DISC, PlusMenu } from '../theme/PlusMenu';
-import { radii } from '../theme/tokens';
+import { PlusMenu } from '../theme/PlusMenu';
 import { pictureOf } from './GardenScene';
 
 /** A garden picture's width and height in its disc: small enough that its corners stay inside the round. */
@@ -25,9 +24,9 @@ export interface GardenWay {
   testID: string;
 }
 
-/** One of the garden's own painted pictures, for a way's disc. A view with its own sky fills the whole round (`view`). */
-export function WayArt({ picture, view = false }: { picture: GardenPictureName; view?: boolean }): React.JSX.Element {
-  return <Image source={pictureOf(picture)} style={view ? styles.view : styles.art} resizeMode={view ? 'cover' : 'contain'} accessibilityIgnoresInvertColors />;
+/** One of the garden's own painted pictures, for a way's disc: always a thing cut out on the plain round, never a view that fills it. */
+export function WayArt({ picture }: { picture: GardenPictureName }): React.JSX.Element {
+  return <Image source={pictureOf(picture)} style={styles.art} resizeMode="contain" accessibilityIgnoresInvertColors />;
 }
 
 /** The spade and its ways, each as the first week opens it; while there is only one, the spade does it at once. */
@@ -45,5 +44,4 @@ export function GardenWays({ ways }: { ways: readonly GardenWay[] }): React.JSX.
 
 const styles = StyleSheet.create({
   art: { width: ART, height: ART },
-  view: { width: PLUS_MENU_DISC, height: PLUS_MENU_DISC, borderRadius: radii.pill },
 });
