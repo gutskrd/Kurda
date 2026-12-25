@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest';
 import {
-  GARDEN_KEYS,
   GARDEN_KINDS,
   GARDEN_LEVELS,
   GARDEN_LOOK_PRICES,
@@ -12,9 +11,9 @@ import {
   type GardenThing,
   type MyGarden,
 } from './garden.js';
-import { VISITOR_BEAUTY } from './garden-beauty.js';
 import { gardenGoals } from './garden-goals.js';
 import { noTileStock } from './garden-tiles.js';
+import { GARDEN_VISITORS } from './garden-visitors.js';
 
 const thing = (id: string, kind: GardenThing['kind'], u: number | null, v: number | null, growth = 0, extra: Partial<GardenThing> = {}): GardenThing => ({
   id,
@@ -49,7 +48,7 @@ describe('the garden’s goals', () => {
   it('asks a new garden for a lesson today, points to the first visitor and to the next ring of land', () => {
     const goals = gardenGoals(mine(newGarden('oak', 'patch', 'well')));
     expect(goals.today).toEqual({ learned: false, picked: true, poured: true });
-    expect(goals.visitor).toEqual({ kind: 'butterflies', beauty: { done: goals.beauty, of: VISITOR_BEAUTY.butterflies } });
+    expect(goals.visitor).toEqual({ kind: 'butterflies', likes: [{ like: 'flower', there: false }], ready: false });
     const ring = GARDEN_LEVELS[0]!;
     expect(goals.season).toEqual({ goal: 'land', to: 2, drops: { done: 0, of: ring.poured }, gewher: { done: 0, of: ring.price } });
   });
@@ -91,12 +90,11 @@ describe('the garden’s goals', () => {
     expect(gardenGoals(mine({ ...s, things: [s.things[0]!] })).season).toBeNull();
   });
 
-  it('has no next visitor once every animal has come', () => {
-    const s: GardenState = { level: 3, water: 0, poured: 999, fetchedAt: null, things: [] };
-    const tiles = Array.from({ length: 49 }, (_, i) => ({ u: i % 7, v: Math.floor(i / 7), kind: 'mosaic' as const }));
-    const many = GARDEN_KEYS.map((kind) => thing(kind, kind, null, null, 999, { level: topLevelOf(kind) }));
-    const goals = gardenGoals(mine({ ...s, things: many }, { tiles }));
-    expect(goals.beauty).toBeGreaterThanOrEqual(VISITOR_BEAUTY.nightingale);
-    expect(goals.visitor).toBeNull();
+  it('says whether the next lesson brings the animal that waits, and waits for nobody once all have come', () => {
+    const s = newGarden('oak', 'patch', 'well');
+    s.things.push(thing('n', 'narcissus', 2, 2, GARDEN_KINDS.narcissus.drops * 2));
+    expect(gardenGoals(mine(s)).visitor).toMatchObject({ kind: 'butterflies', ready: true });
+    expect(gardenGoals(mine(s, { visitors: ['butterflies'] })).visitor).toMatchObject({ kind: 'tortoise', ready: false });
+    expect(gardenGoals(mine(s, { visitors: [...GARDEN_VISITORS] })).visitor).toBeNull();
   });
 });

@@ -20,7 +20,7 @@ import { areFriendsSql, closedHereSql } from '../users/age.js';
 import type { ProgressNotices } from '../notifications/progress-notices.js';
 import { localDate } from '../streaks/streak-logic.js';
 import type { WalletService } from '../wallet/service.js';
-import { GARDEN_COLUMNS, THING_COLUMNS, TILES_SQL, floorOf, looksOf, save, stateOf, type GardenRow, type ThingRow, type TileRow } from './service.js';
+import { GARDEN_COLUMNS, THING_COLUMNS, TILES_SQL, cameTo, floorOf, looksOf, save, stateOf, type GardenRow, type ThingRow, type TileRow } from './service.js';
 
 /**
  * Friends visiting a garden (shared `garden-visits.ts`): a friend sees it as it stands, leaves a warm word, and may water
@@ -68,6 +68,7 @@ async function friendGarden(db: Executor, visitorId: string, ownerId: string, da
   const tiles = await db.query<TileRow>(TILES_SQL, [ownerId]);
   const looks = await looksOf(db, ownerId, g.rows[0]!.theme);
   const state = stateOf(g.rows[0]!, things.rows);
+  const floor = floorOf(tiles.rows);
   const visit = await db.query<{ reaction: string | null; watered: boolean }>(
     `SELECT reaction, watered FROM garden_visits WHERE owner_id = $1 AND visitor_id = $2 AND day = $3::date`,
     [ownerId, visitorId, day],
@@ -80,7 +81,7 @@ async function friendGarden(db: Executor, visitorId: string, ownerId: string, da
   return {
     name: owner.rows[0]!.name,
     username: owner.rows[0]!.username,
-    garden: gardenGlimpse(state, floorOf(tiles.rows).tiles, looks.theme, askingOf(g.rows[0]!.asking).stones),
+    garden: gardenGlimpse(state, floor.tiles, looks.theme, askingOf(g.rows[0]!.asking).stones, cameTo(g.rows[0]!.visitors, state, floor)),
     thirsty: state.things.filter((t) => t.u !== null && t.v !== null && drinks(t)).map((t) => ({ u: t.u!, v: t.v! })),
     reaction: isGardenReaction(said) ? said : null,
     watered: visit.rows[0]?.watered ?? false,

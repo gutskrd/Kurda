@@ -12,6 +12,7 @@ import type { GardenThemeKey } from './garden-themes.js';
 import type { GardenVisitNote } from './garden-visits.js';
 import type { GardenFestival } from './garden-festival.js';
 import type { GardenAsking, GardenBuild, GardenGood, GardenWant } from './garden-asks.js';
+import type { GardenVisitorKey } from './garden-visitors.js';
 import { GEWHER_PER_ZER } from './shop-prices.js';
 import { TREE_POUR_MOST, isTreeSpecies, type TreeSpecies } from './tree.js';
 
@@ -909,6 +910,8 @@ export interface MyGarden {
   builtWith?: Partial<Record<CircleWorkKey, string[]>>;
   /** what Hevalo asks for and what his stones have built (garden-asks.ts); missing from an older server */
   asking?: GardenAsking;
+  /** the animals that came, in the order they did (garden-visitors.ts); missing from an older server */
+  visitors?: GardenVisitorKey[];
 }
 
 /** A garden as anyone sees it on its owner's profile: what stands where and how it has grown, nothing held. */
@@ -922,14 +925,23 @@ export interface GardenGlimpse {
   theme?: GardenThemeKey;
   /** the stones laid on the oven and the mill (garden-asks.ts); missing from a glimpse an older server sent, which shows neither */
   stones?: number;
+  /** the animals that came (garden-visitors.ts); missing from a glimpse an older server sent, which shows none */
+  visitors?: GardenVisitorKey[];
 }
 
-export function gardenGlimpse(s: GardenState, tiles: GardenTile[] = [], theme: GardenThemeKey = 'default', stones = 0): GardenGlimpse {
+export function gardenGlimpse(
+  s: GardenState,
+  tiles: GardenTile[] = [],
+  theme: GardenThemeKey = 'default',
+  stones = 0,
+  visitors: GardenVisitorKey[] = [],
+): GardenGlimpse {
   return {
     level: s.level,
     tiles,
     theme,
     stones,
+    visitors,
     things: s.things.filter(placed).map((t) => ({ kind: t.kind, u: t.u, v: t.v, stage: stageOf(t), ready: isReady(t), level: shownLevel(t) })),
   };
 }
@@ -941,12 +953,14 @@ export function gardenAsSeen({
   tiles,
   theme = 'default',
   asking,
-}: Pick<MyGarden, 'level' | 'tiles' | 'theme' | 'asking'> & { things: readonly GardenThingView[] }): GardenGlimpse {
+  visitors = [],
+}: Pick<MyGarden, 'level' | 'tiles' | 'theme' | 'asking' | 'visitors'> & { things: readonly GardenThingView[] }): GardenGlimpse {
   return {
     level,
     tiles,
     theme,
     stones: asking?.stones ?? 0,
+    visitors,
     things: things.flatMap(({ kind, u, v, stage, ready, level, fetch }) => (u === null || v === null ? [] : [{ kind, u, v, stage, ready: ready && !fetch, level }])),
   };
 }
@@ -1030,7 +1044,9 @@ export interface GardenLesson {
   gewher?: number;
   /** what the oven and the mill have ready with it (garden-asks.ts); missing when neither was at work */
   made?: GardenGood[];
+  /** the animal that came with it (garden-visitors.ts); missing when none did */
+  came?: GardenVisitorKey;
 }
 
 /** Whether a finished lesson has anything to say about the garden, so an answer that would say nothing leaves it out. */
-export const saysOfGarden = (g: GardenLesson): boolean => g.woke || g.keepsakes.length > 0 || (g.gewher ?? 0) > 0 || (g.made?.length ?? 0) > 0;
+export const saysOfGarden = (g: GardenLesson): boolean => g.woke || g.keepsakes.length > 0 || (g.gewher ?? 0) > 0 || (g.made?.length ?? 0) > 0 || g.came !== undefined;

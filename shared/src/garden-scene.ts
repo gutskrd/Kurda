@@ -10,7 +10,7 @@ import { GARDEN_SIDE, inBed, isGardenKey, isOpen, isTree, lookOf, onBoard, type 
 import { buildAt, type GardenAsking, type GardenBuild, type GardenGood, type GardenWant } from './garden-asks.js';
 import { GARDEN_ART_SCALE, GARDEN_PICTURES, type GardenPictureName } from './garden-pictures.js';
 import { GARDEN_MASK_CELL, GARDEN_MASKS } from './garden-masks.js';
-import type { GardenVisitorKey } from './garden-beauty.js';
+import type { GardenVisitorKey } from './garden-visitors.js';
 import type { GardenThemeKey } from './garden-themes.js';
 import { newrozFirePicture, type NewrozStage } from './garden-festival.js';
 

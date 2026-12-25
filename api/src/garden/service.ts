@@ -2,9 +2,11 @@ import { randomUUID } from 'node:crypto';
 import type pg from 'pg';
 import {
   askMore,
+  cameOf,
   askingOf,
   askingShown,
   finishMaking,
+  gardenBeauty,
   giveWant,
   isGardenWant,
   startMaking,
@@ -52,7 +54,10 @@ import {
   pourGarden,
   pouredKeepsake,
   raiseThing,
+  stageOf,
   topLevelOf,
+  visitorsByBeauty,
+  waitingVisitor,
   wearLook,
   wellAt,
   themeZerPrice,
@@ -80,6 +85,7 @@ import {
   type GardenFestival,
   type GardenLesson,
   type GardenVisitNote,
+  type GardenVisitorKey,
   type MyGarden,
 } from '@kurda/shared';
 import { roadDone } from '../certificates/service.js';
@@ -131,6 +137,9 @@ export interface GardenRow {
   rain_on: string | null;
   /** what Hevalo asks for and what the oven and the mill make, as stored */
   asking: unknown;
+  /** the animals that came, as stored; null while nobody has written them down */
+  visitors: unknown;
+  learned_days: number;
 }
 
 export interface ThingRow {
@@ -180,7 +189,7 @@ export function stateOf(g: GardenRow, rows: ThingRow[]): GardenState {
 
 /** Creates the learner's garden when it is missing, with the first sapling, the tomato patch and a full well; true when it was made now. */
 async function ensureGarden(db: Executor, userId: string): Promise<boolean> {
-  const made = await db.query(`INSERT INTO gardens (user_id) VALUES ($1) ON CONFLICT (user_id) DO NOTHING`, [userId]);
+  const made = await db.query(`INSERT INTO gardens (user_id, visitors) VALUES ($1, '[]') ON CONFLICT (user_id) DO NOTHING`, [userId]);
   if ((made.rowCount ?? 0) === 0) return false;
   const [patch, well] = [GARDEN_FIRST_PATCH, GARDEN_FIRST_WELL];
   await db.query(
@@ -191,7 +200,7 @@ async function ensureGarden(db: Executor, userId: string): Promise<boolean> {
   return true;
 }
 
-export const GARDEN_COLUMNS = `level, water, poured, fetched_at, fetch_id, tended_on::text AS tended_on, rain_on::text AS rain_on, asking`;
+export const GARDEN_COLUMNS = `level, water, poured, fetched_at, fetch_id, tended_on::text AS tended_on, rain_on::text AS rain_on, asking, visitors, learned_days`;
 export const THING_COLUMNS = `id, kind, u, v, growth, harvests, held, level, worn`;
 export const TILES_SQL = `SELECT u, v, kind FROM garden_tiles WHERE user_id = $1 ORDER BY v, u`;
 
@@ -273,6 +282,9 @@ interface Loaded {
   days: number | null;
   /** what Hevalo asks for, the stones laid for him, and what the oven and the mill make and have ready */
   asking: GardenAskingKept;
+  /** the animals that came, and the one this lesson brought; null while nobody has written them down */
+  visitors: GardenVisitorKey[] | null;
+  came: GardenVisitorKey | null;
   /** what the oven and the mill finished with the lesson that loaded it */
   made: GardenGood[];
 }
@@ -286,6 +298,12 @@ interface Loaded {
  * brings a shower of rain instead, once for each time away. A garden somehow without its well is given one, so water can
  * always be had.
  */
+/** The animals that came: those written down, else those its beauty had brought before they came for a reason. */
+export const cameTo = (raw: unknown, s: GardenState, floor: GardenFloor): GardenVisitorKey[] =>
+  raw === null
+    ? visitorsByBeauty(gardenBeauty({ level: s.level, things: s.things.map((t) => ({ ...t, stage: stageOf(t) })), tiles: floor.tiles, tileStock: floor.stock }))
+    : cameOf(raw);
+
 async function load(db: Executor, userId: string, now: Date, learned = false): Promise<Loaded> {
   const g = await db.query<GardenRow & { timezone: string | null; child: boolean }>(
     `SELECT ${GARDEN_COLUMNS}, (SELECT timezone FROM users WHERE id = $1) AS timezone, EXISTS (SELECT 1 FROM users WHERE id = $1 AND kind = 'child') AS child
@@ -299,7 +317,7 @@ async function load(db: Executor, userId: string, now: Date, learned = false): P
   const zone = row.timezone ?? 'UTC';
   const day = localDate(now, zone);
   const woke = row.tended_on !== null && day <= row.tended_on;
-  const base = { now: now.getTime(), day, zone, child: row.child, fetchId: row.fetch_id, gathered: [], woke, counted: false, days: null, asking: askingOf(row.asking), made: [] };
+  const base = { now: now.getTime(), day, zone, child: row.child, fetchId: row.fetch_id, gathered: [], woke, counted: false, days: null, asking: askingOf(row.asking), made: [], visitors: row.visitors === null ? null : cameOf(row.visitors), came: null };
   if (!learned) {
     const fetchedOn = row.fetched_at ? localDate(row.fetched_at, zone) : null;
     const away = fetchedOn !== null && dayDiff(fetchedOn, day) >= GARDEN_RAIN_AFTER_DAYS && (row.rain_on === null || row.rain_on < fetchedOn);
@@ -312,19 +330,23 @@ async function load(db: Executor, userId: string, now: Date, learned = false): P
   }
   const rain = row.rain_on === day ? GARDEN_RAIN : 0;
   const { asking: finished, made } = finishMaking(base.asking);
+  const before = base.visitors ?? cameTo(row.visitors, state, await loadFloor(db, userId));
+  const next = row.learned_days >= GARDEN_WEEK.visitors ? waitingVisitor({ things: state.things.map((t) => ({ ...t, stage: stageOf(t) })), asking: finished }, before) : null;
+  const came = next?.ready ? next.kind : null;
+  const visitors = came ? [...before, came] : before;
   if (woke) {
-    if (made.length > 0) await keepAsking(db, userId, finished);
-    return { ...base, state, rain, asking: finished, made };
+    if (made.length > 0 || came) await keepAsking(db, userId, finished, visitors);
+    return { ...base, state, rain, asking: finished, made, visitors, came };
   }
   const fresh = gardenNewDay(state);
   await save(db, userId, state, fresh.state);
-  const asking = askMore(finished, fresh.state.things);
+  const asking = askMore(finished, fresh.state.things, visitors);
   // A day past the first week counts no further, and tells of nothing new.
   const counted = await db.query<{ days: number; rose: boolean }>(
     `WITH was AS (SELECT learned_days FROM gardens WHERE user_id = $1)
-     UPDATE gardens SET tended_on = $2::date, learned_days = LEAST(gardens.learned_days + 1, $3), asking = $4::jsonb FROM was
+     UPDATE gardens SET tended_on = $2::date, learned_days = LEAST(gardens.learned_days + 1, $3), asking = $4::jsonb, visitors = $5::jsonb FROM was
      WHERE user_id = $1 RETURNING gardens.learned_days AS days, gardens.learned_days > was.learned_days AS rose`,
-    [userId, day, GARDEN_WEEK_DAYS, JSON.stringify(asking)],
+    [userId, day, GARDEN_WEEK_DAYS, JSON.stringify(asking), JSON.stringify(visitors)],
   );
   const { days, rose } = counted.rows[0]!;
   if (rose && days === GARDEN_WEEK.paths) {
@@ -334,12 +356,16 @@ async function load(db: Executor, userId: string, now: Date, learned = false): P
       [userId, FIRST_PATHS.kind, FIRST_PATHS.count],
     );
   }
-  return { ...base, state: fresh.state, gathered: fresh.ready, woke: true, rain, counted: true, days: rose ? days : null, asking, made };
+  return { ...base, state: fresh.state, gathered: fresh.ready, woke: true, rain, counted: true, days: rose ? days : null, asking, made, visitors, came };
 }
 
-/** Keeps what Hevalo asks for and what the places make; the caller holds the garden's row. */
-async function keepAsking(db: Executor, userId: string, asking: GardenAskingKept): Promise<void> {
-  await db.query(`UPDATE gardens SET asking = $2::jsonb, updated_at = now() WHERE user_id = $1`, [userId, JSON.stringify(asking)]);
+/** Keeps what Hevalo asks for and what the places make, and the animals that came when a lesson brought one; the caller holds the garden's row. */
+async function keepAsking(db: Executor, userId: string, asking: GardenAskingKept, visitors: GardenVisitorKey[] | null = null): Promise<void> {
+  await db.query(`UPDATE gardens SET asking = $2::jsonb, visitors = COALESCE($3::jsonb, visitors), updated_at = now() WHERE user_id = $1`, [
+    userId,
+    JSON.stringify(asking),
+    visitors && JSON.stringify(visitors),
+  ]);
 }
 
 /**
@@ -443,7 +469,8 @@ async function bringKeepsakes(
 
 /**
  * A completed lesson or practice session, inside the completion's transaction: the day's first counts the learner's
- * day, which gathers for the garden, what the oven and the mill were making is ready, and keepsakes earned come. It brings no water; the well does. A learner's first
+ * day, which gathers for the garden, what the oven and the mill were making is ready, the animal that found what it likes
+ * comes, and keepsakes earned do too. It brings no water; the well does. A learner's first
  * lesson makes their garden. A child's profile has no chests, no daily claim and no league, so its lessons pay gems
  * themselves: the first chest's with the garden, under the same key, so nobody is given them twice, and a few for each of
  * the day's first `CHILD_LESSONS_A_DAY`. `refId` is the finished session, which pays once.
@@ -460,6 +487,7 @@ export async function gardenLearned(db: pg.PoolClient, wallet: WalletService, us
     ...(day.days !== null ? { days: day.days } : {}),
     ...(gewher > 0 ? { gewher } : {}),
     ...(day.made.length > 0 ? { made: day.made } : {}),
+    ...(day.came ? { came: day.came } : {}),
   };
 }
 
@@ -623,6 +651,7 @@ export class GardenService {
       festival: await this.festival(db, at.day),
       builtWith: s.things.some((t) => isCircleWork(t.kind)) ? await builtWith(db, userId) : {},
       asking: askingShown(at.asking),
+      visitors: at.visitors ?? cameTo(null, s, floor),
     };
   }
 
@@ -1006,6 +1035,7 @@ export class GardenService {
     const things = await this.pool.query<ThingRow>(`SELECT ${THING_COLUMNS} FROM garden_things WHERE user_id = $1 ORDER BY seq`, [userId]);
     const tiles = await this.pool.query<TileRow>(TILES_SQL, [userId]);
     const looks = await looksOf(this.pool, userId, g.rows[0].theme);
-    return gardenGlimpse(stateOf(g.rows[0], things.rows), floorOf(tiles.rows).tiles, looks.theme, askingOf(g.rows[0].asking).stones);
+    const [state, floor] = [stateOf(g.rows[0], things.rows), floorOf(tiles.rows)];
+    return gardenGlimpse(state, floor.tiles, looks.theme, askingOf(g.rows[0].asking).stones, cameTo(g.rows[0].visitors, state, floor));
   }
 }

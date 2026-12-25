@@ -26,6 +26,7 @@ import {
   startMaking,
   swapAsk,
   wantHow,
+  type GardenAsk,
   type GardenAsking,
   type GardenAskingKept,
   type GardenGiven,
@@ -33,6 +34,7 @@ import {
 } from './garden-asks.js';
 import { gardenStepPlace, gardenStepThing, gardenTap, gardenNextStep } from './garden-step.js';
 import type { MyGarden } from './garden.js';
+import type { GardenVisitorKey } from './garden-visitors.js';
 
 const grown = (kind: GardenKey, n = 0): GardenThing => ({ id: `${kind}${n}`, kind, u: n, v: 0, growth: GARDEN_KINDS[kind].drops * 2, harvests: 0, held: 0, level: 1, worn: null });
 const START = askingOf({});
@@ -271,5 +273,54 @@ describe('the asks as they are kept', () => {
     expect(GARDEN_BUILDS).toEqual(['oven', 'mill']);
     expect(GARDEN_GOODS.every((good) => isGardenGood(good))).toBe(true);
     expect(ASKED_KINDS.some((kind) => isGardenGood(kind))).toBe(false);
+  });
+});
+
+describe('an animal that asks', () => {
+  /** What was asked over many learning days, everything answered as it comes. */
+  const asked = (things: readonly GardenThing[], came: readonly GardenVisitorKey[], days = 60): GardenAsk[] => {
+    let s = START;
+    const all: GardenAsk[] = [];
+    for (let i = 0; i < days; i++) {
+      s = askMore(finishMaking(s).asking, things, came);
+      const ask = s.waiting.at(-1)!;
+      if (ask.n !== all.at(-1)?.n) all.push(ask);
+      s = { ...s, waiting: [] };
+    }
+    return all;
+  };
+
+  it('is one that came and would like something the garden has, every third time from the sixth', () => {
+    const all = asked([...PLOT, grown('cabbage', 3), grown('poppies', 4)], ['tortoise', 'cat', 'hare', 'hedgehog', 'ladybird']);
+    const theirs = all.filter((a) => a.who);
+    expect(theirs.map((a) => a.n).slice(0, 3)).toEqual([6, 9, 12]);
+    // The cat asks for nothing, and there are no roses for the ladybird.
+    expect(new Set(theirs.map((a) => a.who))).toEqual(new Set(['tortoise', 'hare', 'hedgehog']));
+    for (const a of theirs) expect(a.wants).toEqual([{ tortoise: 'cabbage', hare: 'poppies', hedgehog: 'apple' }[a.who as 'hare']]);
+    for (const a of all.filter((x) => !x.who)) expect(a.n % 3 !== 0 || a.n < 6 || a.wants.length === 3).toBe(true);
+  });
+
+  it('is nobody while none came, or while the garden has nothing they would like', () => {
+    expect(asked(PLOT, []).some((a) => a.who)).toBe(false);
+    expect(asked([grown('tomatoes')], ['tortoise', 'hare']).some((a) => a.who)).toBe(false);
+  });
+
+  it('is answered like Hevalo, with a stone and the gems, and gives way to him when swapped', () => {
+    const s: GardenAskingKept = { ...START, asked: 6, waiting: [{ n: 6, wants: ['cabbage'], given: [], who: 'tortoise' }] };
+    const things = [...PLOT, grown('cabbage', 3)];
+    expect(given(giveWant(s, things, 6, 'cabbage'))).toMatchObject({ done: true, gewher: ASK_GEWHER, build: 'oven' });
+    const other = swapAsk(s, things, 6) as GardenAskingKept;
+    expect(other.waiting).toHaveLength(1);
+    expect(other.waiting[0]).not.toHaveProperty('who');
+    expect(other.waiting[0]!.wants).not.toContain('cabbage');
+  });
+
+  it('is kept by name, and an animal this version does not know leaves the asking to Hevalo', () => {
+    const waiting = [{ n: 6, wants: ['cabbage'], given: [], who: 'tortoise' }] as GardenAsk[];
+    const kept = { ...START, waiting };
+    expect(askingOf(JSON.parse(JSON.stringify(kept))).waiting).toEqual(waiting);
+    expect(knownAsking(kept)).toBe(kept);
+    const newer = { ...START, waiting: [{ ...waiting[0]!, who: 'dragon' as GardenVisitorKey }] };
+    expect(knownAsking(newer).waiting).toEqual([{ n: 6, wants: ['cabbage'], given: [] }]);
   });
 });

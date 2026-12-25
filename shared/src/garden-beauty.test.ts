@@ -1,15 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { GARDEN_KEYS, GARDEN_KINDS, GARDEN_MOST, newGarden, stageOf, topLevelOf, type GardenKey } from './garden.js';
+import { GARDEN_KEYS, GARDEN_MOST, newGarden, stageOf, topLevelOf, type GardenKey } from './garden.js';
 import { GARDEN_TILE_KEYS, noTileStock, type GardenTile } from './garden-tiles.js';
 import {
   BEAUTY_PER_LOOK,
-  GARDEN_VISITORS,
-  VISITOR_BEAUTY,
   gardenBeauty,
-  nextVisitor,
   thingBeauty,
-  visitorOn,
-  visitorsMet,
+  visitorsByBeauty,
   type BeautyGarden,
   type BeautyThing,
 } from './garden-beauty.js';
@@ -19,13 +15,13 @@ const hill = (things: BeautyThing[], extra: Partial<BeautyGarden> = {}): BeautyG
 const row = (kind: GardenTile['kind'], n: number): GardenTile[] => Array.from({ length: n }, (_, i) => ({ u: i % 7, v: Math.floor(i / 7), kind }));
 
 describe('a garden’s beauty', () => {
-  it('starts small, and brings the first visitor with the first thing bought', () => {
+  it('starts too small to have brought anyone, and brought the first animal with the first thing bought', () => {
     const start = newGarden('oak', 'patch', 'well');
     const things = start.things.map((t) => ({ kind: t.kind, level: t.level, stage: stageOf(t) }));
     const beauty = gardenBeauty(hill(things));
-    expect(beauty).toBeLessThan(VISITOR_BEAUTY.butterflies);
+    expect(visitorsByBeauty(beauty)).toEqual([]);
     const grown = things.map((t) => (t.kind === 'tomatoes' ? { ...t, stage: 2 as const } : t));
-    expect(gardenBeauty(hill([...grown, one('daisies', 1, 0)]))).toBeGreaterThanOrEqual(VISITOR_BEAUTY.butterflies);
+    expect(visitorsByBeauty(gardenBeauty(hill([...grown, one('daisies', 1, 0)])))).toEqual(['butterflies']);
   });
 
   it('adds for each finer look a thing has reached, whichever it wears, and a point for a seedling until it has grown', () => {
@@ -63,36 +59,12 @@ describe('a garden’s beauty', () => {
     expect(gardenBeauty(hill([], { level: 3 })) - gardenBeauty(hill([], { level: 1 }))).toBe(20);
   });
 
-  it('leaves the last visitor a long goal that a full garden reaches with room to spare', () => {
+  it('brought them one by one, all of them to a garden with everything at its finest', () => {
     const things = GARDEN_KEYS.flatMap((k) => Array.from({ length: GARDEN_MOST[k] }, () => one(k, topLevelOf(k))));
-    const most = gardenBeauty(hill(things, { level: 3, tiles: row('mosaic', 49) }));
-    expect(most).toBeGreaterThan(VISITOR_BEAUTY.nightingale * 1.5);
-    expect(most).toBeLessThan(3000);
-    const bought = GARDEN_KEYS.filter((k) => GARDEN_KINDS[k].family !== 'keepsake').flatMap((k) => Array.from({ length: GARDEN_MOST[k] }, () => one(k)));
-    expect(gardenBeauty(hill(bought, { level: 3 }))).toBeLessThan(VISITOR_BEAUTY.stork);
-  });
-});
-
-describe('the garden’s visitors', () => {
-  it('come one by one as beauty grows, each waiting for more than the last', () => {
-    const at = GARDEN_VISITORS.map((k) => VISITOR_BEAUTY[k]);
-    expect([...at].sort((a, b) => a - b)).toEqual(at);
-    expect(new Set(at).size).toBe(at.length);
-    expect(visitorsMet(0)).toEqual([]);
-    expect(visitorsMet(VISITOR_BEAUTY.hoopoe)).toEqual(['butterflies', 'hedgehog', 'hoopoe']);
-    expect(nextVisitor(VISITOR_BEAUTY.hoopoe)).toEqual({ kind: 'tortoise', beauty: VISITOR_BEAUTY.tortoise });
-    expect(nextVisitor(VISITOR_BEAUTY.nightingale)).toBeNull();
-  });
-
-  it('sends one met animal a day in turn, and one newly met first', () => {
-    const beauty = VISITOR_BEAUTY.hoopoe;
-    expect(visitorOn(0, '2026-05-01')).toBeNull();
-    const week = ['2026-05-01', '2026-05-02', '2026-05-03'].map((d) => visitorOn(beauty, d));
-    expect(new Set(week)).toEqual(new Set(['butterflies', 'hedgehog', 'hoopoe']));
-    expect(visitorOn(beauty, '2026-05-01')).toBe(visitorOn(beauty, '2026-05-01'));
-    expect(visitorOn(beauty, '2026-05-02', 'hoopoe')).toBe('hoopoe');
-    expect(visitorOn(beauty, '2026-05-02', 'stork')).not.toBe('stork');
-    expect(visitorOn(beauty, 'not a day')).toBe('butterflies');
+    const all = visitorsByBeauty(gardenBeauty(hill(things, { level: 3, tiles: row('mosaic', 49) })));
+    expect(all).toHaveLength(8);
+    expect(visitorsByBeauty(100)).toEqual(all.slice(0, 3));
+    expect(visitorsByBeauty(0)).toEqual([]);
   });
 
   it('knows every tile kind', () => {
