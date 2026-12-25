@@ -1,19 +1,16 @@
 import { useRef, useState } from 'react';
-import { Image, StyleSheet, View, type ScrollView } from 'react-native';
+import { StyleSheet, View, type ScrollView } from 'react-native';
 import type { GardenKey, GardenPay, GardenPictureName, MyGarden } from '@kurda/shared';
-import { haptic } from '../feedback/haptics';
 import { formatCompact } from '../i18n/format';
 import { useI18n } from '../i18n/I18nContext';
 import type { TranslationKey } from '../i18n/translations';
 import { useDirection } from '../reports/direction';
 import { BottomSheet, SheetScrollView } from '../theme/BottomSheet';
 import { Icon } from '../theme/Icon';
-import { Pressable } from '../theme/Pressable';
 import { Text } from '../theme/Text';
 import { useTheme } from '../theme/ThemeProvider';
-import { pressedDim } from '../theme/motion';
-import { fontScaleCap, layout, radii, spacing, typography } from '../theme/tokens';
-import { pictureOf } from './GardenScene';
+import { layout, radii, spacing, typography } from '../theme/tokens';
+import { PictureTabs } from './PictureTabs';
 import { SeedCard } from './SeedCard';
 import { useSeedSection } from './seedSection';
 import { SEED_STALLS, pickStall, stallShelf, type SeedStall } from './stalls';
@@ -45,7 +42,6 @@ export function SeedShopSheet({
   onClose: () => void;
 }): React.JSX.Element {
   const { t } = useI18n();
-  const { colors } = useTheme();
   const dir = useDirection();
   const memory = useSeedSection();
   const [chosen, setChosen] = useState<SeedStall | null>(at);
@@ -56,7 +52,6 @@ export function SeedShopSheet({
   const card = width > 0 ? Math.floor((width - COLUMN_GAP) / 2) : UNMEASURED;
 
   const choose = (next: SeedStall): void => {
-    if (next !== stall) haptic('select');
     setChosen(next);
     memory.remember(next);
     scroller.current?.scrollTo({ y: 0, animated: false });
@@ -78,33 +73,13 @@ export function SeedShopSheet({
       contentStyle={styles.sheet}
     >
       <SheetScrollView ref={scroller} stickyHeaderIndices={[0]} contentContainerStyle={styles.body} showsVerticalScrollIndicator={false} testID="garden-seed-shop">
-        {/* The stalls stay in sight on the sheet's own fill, so the pictures pass under them. */}
-        <View style={{ backgroundColor: colors.panel }}>
-          <View style={[styles.stalls, { flexDirection: dir.row }]} accessibilityRole="tablist" accessibilityLabel={t('garden.shop.sections')} testID="garden-seed-sections">
-            {SEED_STALLS.map((s) => {
-              const on = memory.ready && s === stall;
-              return (
-                <Pressable
-                  key={s}
-                  onPress={() => choose(s)}
-                  // The stalls meet edge to edge, so each answers over its own width and no further.
-                  reach="none"
-                  accessibilityRole="tab"
-                  accessibilityState={{ selected: on }}
-                  aria-selected={on}
-                  accessibilityLabel={t(LABEL[s])}
-                  style={({ pressed }) => [styles.stall, { backgroundColor: on ? colors.chosenFill : 'transparent', opacity: pressed && !on ? pressedDim : 1 }]}
-                  testID={`garden-seed-sections-${s}`}
-                >
-                  <Image source={pictureOf(PICTURE[s])} style={styles.stallPicture} resizeMode="contain" accessibilityIgnoresInvertColors />
-                  <Text style={[styles.stallName, { color: on ? colors.chosenInk : colors.textSecondary }]} numberOfLines={2} maxFontSizeMultiplier={fontScaleCap.fixedBox}>
-                    {t(LABEL[s])}
-                  </Text>
-                </Pressable>
-              );
-            })}
-          </View>
-        </View>
+        <PictureTabs
+          name={t('garden.shop.sections')}
+          tabs={SEED_STALLS.map((key) => ({ key, label: t(LABEL[key]), picture: PICTURE[key] }))}
+          value={memory.ready ? stall : null}
+          onChange={choose}
+          testID="garden-seed-sections"
+        />
 
         <View style={styles.shelf} testID={memory.ready ? `garden-seed-${stall}` : undefined}>
           <View style={[styles.grid, { flexDirection: dir.row }]} onLayout={(e) => setWidth(e.nativeEvent.layout.width)}>
@@ -138,17 +113,12 @@ function Balance({ icon, count, words }: { icon: 'gem' | 'coin'; count: number; 
 
 const GUTTER = layout.gutter;
 const COLUMN_GAP = spacing.md;
-const STALL_PICTURE = 56;
 /** A card's width for the first frame, before the shelf is measured. */
 const UNMEASURED = 160;
 
 const styles = StyleSheet.create({
   sheet: { paddingHorizontal: 0, gap: 0 },
   body: { paddingBottom: spacing.xl },
-  stalls: { paddingHorizontal: GUTTER, paddingBottom: spacing.sm },
-  stall: { flex: 1, alignItems: 'center', gap: spacing.xs, paddingVertical: spacing.sm, paddingHorizontal: spacing.xs, borderRadius: radii.lg },
-  stallPicture: { width: STALL_PICTURE, height: STALL_PICTURE },
-  stallName: { fontSize: typography.sizes.text, fontWeight: typography.weights.semibold, textAlign: 'center' },
   shelf: { paddingHorizontal: GUTTER, paddingTop: spacing.md },
   grid: { flexWrap: 'wrap', columnGap: COLUMN_GAP, rowGap: spacing.lg },
   purse: { alignItems: 'center', gap: spacing.xs },

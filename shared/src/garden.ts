@@ -12,6 +12,7 @@ import type { GardenThemeKey } from './garden-themes.js';
 import type { GardenVisitNote } from './garden-visits.js';
 import type { GardenFestival } from './garden-festival.js';
 import type { GardenAsking, GardenBuild, GardenGood, GardenWant } from './garden-asks.js';
+import type { GardenCards, GardenPostcard } from './garden-postcards.js';
 import type { GardenVisitorKey } from './garden-visitors.js';
 import { GEWHER_PER_ZER } from './shop-prices.js';
 import { TREE_POUR_MOST, isTreeSpecies, type TreeSpecies } from './tree.js';
@@ -912,6 +913,8 @@ export interface MyGarden {
   asking?: GardenAsking;
   /** the animals that came, in the order they did (garden-visitors.ts); missing from an older server */
   visitors?: GardenVisitorKey[];
+  /** the postcards opened and the one the pigeon holds (garden-postcards.ts); missing from an older server */
+  cards?: GardenCards;
 }
 
 /** A garden as anyone sees it on its owner's profile: what stands where and how it has grown, nothing held. */
@@ -1046,7 +1049,9 @@ export interface GardenLesson {
   made?: GardenGood[];
   /** the animal that came with it (garden-visitors.ts); missing when none did */
   came?: GardenVisitorKey;
+  /** the postcard the pigeon brought with it (garden-postcards.ts), waiting to be opened; missing when it brought none */
+  card?: GardenPostcard;
 }
 
 /** Whether a finished lesson has anything to say about the garden, so an answer that would say nothing leaves it out. */
-export const saysOfGarden = (g: GardenLesson): boolean => g.woke || g.keepsakes.length > 0 || (g.gewher ?? 0) > 0 || (g.made?.length ?? 0) > 0 || g.came !== undefined;
+export const saysOfGarden = (g: GardenLesson): boolean => g.woke || g.keepsakes.length > 0 || (g.gewher ?? 0) > 0 || (g.made?.length ?? 0) > 0 || g.came !== undefined || g.card !== undefined;

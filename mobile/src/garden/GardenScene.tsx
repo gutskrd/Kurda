@@ -6,6 +6,7 @@ import { scheduleOnRN } from 'react-native-worklets';
 import Svg, { Circle, Defs, Ellipse, Polygon, RadialGradient, Stop } from 'react-native-svg';
 import { LinearGradient } from 'expo-linear-gradient';
 import {
+  GARDEN_MAIL_LAID,
   GARDEN_PICTURES,
   GARDEN_SHADOW_ALPHA,
   GARDEN_SIDE,
@@ -70,6 +71,7 @@ import { GardenCritters } from './GardenCritters';
 import { GardenDrift } from './GardenDrift';
 import { lightOn, seenIn } from './light';
 import { Lit, UNSEEN } from './Lit';
+import { MailPigeon } from './MailPigeon';
 import { GARDEN_PICTURE_FILES } from './pictureFiles';
 import { shareOrigin, type Origin } from '../theme/turnPoint';
 
@@ -95,7 +97,7 @@ export function thingPoint(level: GardenLevel, width: number, things: readonly S
 }
 
 /** A place on the meadow a tap opens: the hut, the stall, the apple tree and the fire, and what the stones build. */
-export type MeadowPlace = GardenMeadowSpot | GardenBuild;
+export type MeadowPlace = GardenMeadowSpot | GardenBuild | 'mail';
 
 /** Nothing being made and nothing ready, for a garden seen by somebody else. */
 const IDLE = { waiting: [], making: {}, goods: {} };
@@ -332,8 +334,10 @@ interface Ground {
  * and one begun on land not yet open says so (`onPaintClosed`). The places beside the garden stand on the grass below
  * it, in front of everything in it; given `onPlace`, a tap where one is painted is for it, and each is a button for a
  * screen reader; `inHut` hangs the number of things put away over the hut. The stones Hevalo's asks lay stand there as an
- * oven and a mill (`asking`, or `stones` in somebody else's garden), and what he asks for now shows in a bubble over him (`ask`). Given `beyond`, the scene is a page's whole
- * background: its hill and clouds are not cut at the view's edges, and the sea of clouds runs on to the page's bottom.
+ * oven and a mill (`asking`, or `stones` in somebody else's garden), and what he asks for now shows in a bubble over him
+ * (`ask`). While `mail` waits, the pigeon stands before the garden with a postcard, one more place to tap. Given `beyond`,
+ * the scene is a page's whole background: its hill and clouds are not cut at the view's edges, and the sea of clouds runs
+ * on to the page's bottom.
  */
 export function GardenScene({
   level,
@@ -378,6 +382,7 @@ export function GardenScene({
   ask = null,
   onAsk,
   askLabel = '',
+  mail = false,
   critters = false,
   quiet = false,
   sprout,
@@ -449,6 +454,8 @@ export function GardenScene({
   ask?: GardenAsk | null;
   onAsk?: () => void;
   askLabel?: string;
+  /** whether the pigeon stands there with a postcard; it flies off when this ends */
+  mail?: boolean;
   /** a bee or a sparrow now and then, over what calls it */
   critters?: boolean;
   /** the learner is busy elsewhere on the screen, so no critter comes and one here leaves */
@@ -496,8 +503,8 @@ export function GardenScene({
   const builds = useMemo(() => buildsOf(asking, stones), [asking, stones]);
   // The oven stands on the meadow just behind the apple tree; the mill at the back, behind all that grows.
   const places = useMemo(
-    () => gardenPlacesLaid(fire).flatMap<GardenPlaceLaid<MeadowPlace>>((p) => (p.place === 'orchard' ? [...builds.filter((b) => b.place === 'oven'), p] : [p])),
-    [fire, builds],
+    () => gardenPlacesLaid(fire).flatMap<GardenPlaceLaid<MeadowPlace>>((p) => (p.place === 'orchard' ? [...builds.filter((b) => b.place === 'oven'), ...(mail ? [GARDEN_MAIL_LAID] : []), p] : [p])),
+    [fire, builds, mail],
   );
   const behind = useMemo(() => builds.filter((b) => b.place === 'mill'), [builds]);
   const baking = asking?.making.oven !== undefined;
@@ -736,7 +743,7 @@ export function GardenScene({
   /** While squares are chosen the signs are put away: nothing is picked then, and they would cover the grass. */
   const choosing = onSquare !== undefined || onPaint !== undefined;
   const pointed = aim && !away ? (laid.find((p) => p.thing.id === aim) ?? null) : null;
-  const pointedPlace = pointAtPlace && placing && !away ? (builds.find((b) => b.place === pointAtPlace) ?? null) : null;
+  const pointedPlace = pointAtPlace && placing && !away ? ([...behind, ...places].find((p) => p.place === pointAtPlace) ?? null) : null;
   /** The oven or the mill, with what is made there over it. */
   const building = (p: GardenPlaceLaid<GardenBuild>): React.JSX.Element => (
     <GardenBuilding
@@ -855,10 +862,11 @@ export function GardenScene({
         return before ? [...before.map(animal), thing] : thing;
       })}
       {guestsAt.get(-1)?.map(animal)}
+      <MailPigeon here={mail} placed={placed} light={tint} lively={alive} />
       {places.map((p) =>
         p.place === 'oven' ? (
           builds.filter((b) => b.place === 'oven').map(building)
-        ) : !hasPicture(p.picture) ? null : p.place === 'fire' && (fire === 1 || fire === 2) ? (
+        ) : p.place === 'mail' ? null : !hasPicture(p.picture) ? null : p.place === 'fire' && (fire === 1 || fire === 2) ? (
           <VillageFire key="place-fire" source={pictureOf(p.picture)} box={placed(p.box)} stage={fire} />
         ) : (
           <Lit key={`place-${p.place}`} source={pictureOf(p.picture)} style={placed(p.box)} light={tint} testID={`garden-place-${p.place}`} />
@@ -1098,13 +1106,17 @@ function onPlacePin({ places, behind, pinnedPlace, k }: Ground, x: number, y: nu
   return Math.hypot(x - (box.left + box.width / 2), y - box.top + (MARKER_GAP + MARKER / Math.SQRT2) / k) <= SIGN_REACH / 2 / k;
 }
 
-/** The place under a point, the front-most first: where it is painted, and for one still being built anywhere it will stand. */
+/** How far round the pigeon a finger still means it, in units of the scene: it is small, and nothing else stands so near. */
+const MAIL_ROOM = 8;
+
+/** The place under a point, the front-most first: where it is painted, for one still being built anywhere it will stand, and for the pigeon close by it too. */
 function meadowUnder(spots: Ground['places'], x: number, y: number): MeadowPlace | null {
   'worklet';
   for (let i = spots.length - 1; i >= 0; i--) {
     const { place, box, picture } = spots[i]!;
-    const built = place === 'oven' || place === 'mill';
-    if (built ? x >= box.left && x < box.left + box.width && y >= box.top && y < box.top + box.height : paintedUnder({ box, picture }, x, y)) return place;
+    const room = place === 'mail' ? MAIL_ROOM : 0;
+    const whole = place === 'oven' || place === 'mill' || place === 'mail';
+    if (whole ? x >= box.left - room && x < box.left + box.width + room && y >= box.top - room && y < box.top + box.height + room : paintedUnder({ box, picture }, x, y)) return place;
   }
   return null;
 }

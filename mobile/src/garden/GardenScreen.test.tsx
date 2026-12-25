@@ -76,7 +76,7 @@ beforeEach(() => {
 afterEach(cleanup);
 
 /** What the purse holds, and the floor, the day, the looks, the gift and the friends who came by, besides its things. */
-type Money = { gewher?: number; zer?: number; zerBuys?: boolean } & Partial<Pick<MyGarden, 'tiles' | 'tileStock' | 'woke' | 'rain' | 'theme' | 'themes' | 'gift' | 'days' | 'visits' | 'today' | 'festival' | 'asking' | 'visitors'>>;
+type Money = { gewher?: number; zer?: number; zerBuys?: boolean } & Partial<Pick<MyGarden, 'tiles' | 'tileStock' | 'woke' | 'rain' | 'theme' | 'themes' | 'gift' | 'days' | 'visits' | 'today' | 'festival' | 'asking' | 'visitors' | 'cards'>>;
 
 const MINUTE = 60_000;
 
@@ -110,6 +110,7 @@ function answer(state: GardenState, money: Money = {}, over: Partial<GardenAnswe
       ...(money.festival === undefined ? {} : { festival: money.festival }),
       ...(money.asking === undefined ? {} : { asking: money.asking }),
       ...(money.visitors === undefined ? {} : { visitors: money.visitors }),
+      ...(money.cards === undefined ? {} : { cards: money.cards }),
     },
     grew: [],
     ready: [],
@@ -1613,10 +1614,98 @@ describe('the animals', () => {
     expect(within(album).getByTestId('garden-album-butterflies').getAttribute('aria-label')).toBe('Perperok (Butterflies)');
     expect(within(album).getByTestId('garden-album-hedgehog').getAttribute('aria-label')).toMatch(/^Not met yet\. Likes: /);
     // Keepsakes are earned, never bought: each says what brings it until it stands in the garden.
-    expect(within(album).getByRole('heading', { name: 'Keepsakes' })).toBeTruthy();
+    fireEvent.click(within(album).getByRole('tab', { name: 'Keepsakes' }));
+    expect(within(album).queryByTestId('garden-album-butterflies')).toBeNull();
     const keepsakes = within(album).getAllByTestId(/^garden-keepsake-/);
     expect(keepsakes.map((k) => k.getAttribute('data-testid')!.replace('garden-keepsake-', ''))).toEqual(expect.arrayContaining(['flag', 'sunStone', 'awardCup', 'kilim', 'appleCup', 'fireBowl', ...CIRCLE_WORKS]));
     expect(within(album).getByTestId('garden-keepsake-fireBowl').textContent).toContain('Earned by finishing a lesson during Newroz.');
+  });
+});
+
+describe('the postcards', () => {
+  const kept = [{ card: 'olives' as const, on: '2026-11-02' }];
+  const heading = (name: string): Promise<HTMLElement> => screen.findByRole('heading', { name });
+  /** The garden with a card waiting, and as it stands once that card has been opened. */
+  const waits = (over: Money = {}) => ({
+    'GET /me/garden': ok(answer(first(), { woke: true, cards: { kept, waiting: 'cranes' }, ...over })),
+    'POST /me/garden/card': ok(answer(first(), { woke: true, cards: { kept: [...kept, { card: 'cranes', on: '2026-11-20' }], waiting: null }, ...over })),
+  });
+
+  it('are brought by a pigeon that waits on the hill, is the next step, and leaves once the card is put away', async () => {
+    const client = fakeClient(waits());
+    testAuth.client = client;
+    renderWithProviders(<GardenScreen onExit={() => undefined} />);
+    expect((await screen.findByTestId('garden-step-card')).textContent).toBe('The pigeon brought you a postcard!');
+    expect(screen.getByTestId('garden-mail')).toBeTruthy();
+    expect(screen.getByTestId('garden-open-mail').getAttribute('aria-label')).toBe('See the card');
+    await sensed(async (heard, felt) => {
+      fireEvent.click(screen.getByTestId('garden-go'));
+      expect(await screen.findByTestId('garden-postcard-cranes')).toBeTruthy();
+      expect(heard).toContain('garden-visitor');
+      expect(felt.filter((x) => x === 'select')).toHaveLength(1);
+    });
+    expect(await heading('Quling')).toBeTruthy();
+    expect(screen.getByTestId('garden-postcard-cranes').textContent).toContain('In spring and autumn they fly over in long lines, calling.');
+    await waitFor(() => expect(client.calls.filter((c) => c.path === '/me/garden/card').map((c) => c.body)).toEqual([{ card: 'cranes' }]));
+    // It waits while its card is looked at.
+    expect(screen.getByTestId('garden-mail')).toBeTruthy();
+    fireEvent.click(screen.getAllByRole('button', { name: 'Close' })[0]!);
+    await waitFor(() => expect(screen.queryByTestId('garden-mail')).toBeNull());
+    expect(screen.queryByTestId('garden-step-card')).toBeNull();
+  });
+
+  it('are kept by month in the album, where each opens large and Back returns to the page', async () => {
+    testAuth.client = fakeClient(waits());
+    renderWithProviders(<GardenScreen onExit={() => undefined} />);
+    fireEvent.click(await screen.findByTestId('garden-go'));
+    fireEvent.click(within(await screen.findByTestId('garden-postcard-cranes')).getByRole('button', { name: 'Album' }));
+    const album = await screen.findByTestId('garden-album');
+    expect(within(album).getByRole('tab', { name: 'Postcards' }).getAttribute('aria-selected')).toBe('true');
+    expect(within(album).getAllByRole('heading')).toHaveLength(12);
+    expect(within(album).getByTestId('garden-card-cranes').getAttribute('aria-label')).toBe('Quling (Cranes)');
+    expect(within(album).getByTestId('garden-card-newroz').getAttribute('aria-label')).toBe('March. Still to come');
+    fireEvent.click(within(album).getByTestId('garden-card-olives'));
+    expect(await heading('Zeytûn')).toBeTruthy();
+    expect(within(album).getByTestId('garden-postcard-olives').textContent).toContain('Efrîn is known for its olive trees.');
+    // The sheet's own, over the page's.
+    fireEvent.click(screen.getAllByRole('button', { name: 'Back' }).at(-1)!);
+    expect(await heading('Album')).toBeTruthy();
+    expect(within(album).getByTestId('garden-card-olives')).toBeTruthy();
+  });
+
+  it('stay with the pigeon when the server could not be told, and are in the album when another phone opened them', async () => {
+    const lost = { ...waits(), 'POST /me/garden/card': fail({ kind: 'network', message: '' }) };
+    testAuth.client = fakeClient(lost);
+    renderWithProviders(<GardenScreen onExit={() => undefined} />);
+    fireEvent.click(await screen.findByTestId('garden-go'));
+    await screen.findByTestId('garden-postcard-cranes');
+    fireEvent.click(screen.getAllByRole('button', { name: 'Close' })[0]!);
+    await waitFor(() => expect(screen.queryByTestId('garden-postcard-cranes')).toBeNull());
+    expect(screen.getByTestId('garden-mail')).toBeTruthy();
+    expect(screen.queryByTestId('garden-failed')).toBeNull();
+    cleanup();
+
+    let opened = false;
+    const there = waits();
+    testAuth.client = fakeClient({
+      'GET /me/garden': () => there[opened ? 'POST /me/garden/card' : 'GET /me/garden']!,
+      'POST /me/garden/card': () => {
+        opened = true;
+        return fail({ kind: 'client', status: 409, code: 'GARDEN_NO_CARD', message: '' });
+      },
+    });
+    renderWithProviders(<GardenScreen onExit={() => undefined} />);
+    fireEvent.click(await screen.findByTestId('garden-go'));
+    await screen.findByTestId('garden-postcard-cranes');
+    fireEvent.click(screen.getAllByRole('button', { name: 'Close' })[0]!);
+    await waitFor(() => expect(screen.queryByTestId('garden-mail')).toBeNull());
+  });
+
+  it('let a first gift be chosen before them', async () => {
+    testAuth.client = fakeClient(waits({ gift: true }));
+    renderWithProviders(<GardenScreen onExit={() => undefined} />);
+    expect(await screen.findByTestId('garden-step-gift')).toBeTruthy();
+    expect(screen.getByTestId('garden-mail')).toBeTruthy();
   });
 });
 

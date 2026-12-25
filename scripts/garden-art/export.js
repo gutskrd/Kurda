@@ -16,6 +16,7 @@ import { WAY_PICTURES } from './ways.js';
 import { BUILD_PICTURES } from './builds.js';
 import { GIVE_PICTURES } from './gives.js';
 import { ANIMAL_PICTURES } from './animals.js';
+import { MAIL_PICTURES } from './mail.js';
 
 function canvas(w, h) {
   const c = document.createElement('canvas');
@@ -179,8 +180,8 @@ export default async function run(only) {
     grain(body.getContext('2d'), body.width, body.height, turn, 12, 6);
     keep(name, cropped(body, -BOX.x * S, -BOX.y * S));
   }
-  // The animals that joined the first eight. A new kind of picture goes in a list after this one.
-  for (const [name, draw] of Object.entries(ANIMAL_PICTURES)) {
+  // The animals that joined the first eight, then the pigeon with its postcard. A new kind of picture goes in a list after these.
+  for (const [name, draw] of [...Object.entries(ANIMAL_PICTURES), ...Object.entries(MAIL_PICTURES)]) {
     const turn = seed++;
     if (!wanted(name)) continue;
     const body = sprite(draw, S);

@@ -2,7 +2,10 @@ import { randomUUID } from 'node:crypto';
 import type pg from 'pg';
 import {
   askMore,
+  bringPostcard,
   cameOf,
+  cardsOf,
+  cardsShown,
   askingOf,
   askingShown,
   finishMaking,
@@ -51,6 +54,7 @@ import {
   moveThing,
   nextLevel,
   noTileStock,
+  openPostcard,
   pourGarden,
   pouredKeepsake,
   raiseThing,
@@ -69,11 +73,13 @@ import {
   type GardenFloor,
   type GardenPay,
   type GardenAskingKept,
+  type GardenCardsKept,
   type GardenBuild,
   type GardenGlimpse,
   type GardenGood,
   type GardenKey,
   type GardenLevel,
+  type GardenPostcard,
   type GardenState,
   type GardenThemeKey,
   type GardenThing,
@@ -139,6 +145,8 @@ export interface GardenRow {
   asking: unknown;
   /** the animals that came, as stored; null while nobody has written them down */
   visitors: unknown;
+  /** the postcards that came, as stored; null while none has */
+  cards: unknown;
   learned_days: number;
 }
 
@@ -200,7 +208,7 @@ async function ensureGarden(db: Executor, userId: string): Promise<boolean> {
   return true;
 }
 
-export const GARDEN_COLUMNS = `level, water, poured, fetched_at, fetch_id, tended_on::text AS tended_on, rain_on::text AS rain_on, asking, visitors, learned_days`;
+export const GARDEN_COLUMNS = `level, water, poured, fetched_at, fetch_id, tended_on::text AS tended_on, rain_on::text AS rain_on, asking, visitors, cards, learned_days`;
 export const THING_COLUMNS = `id, kind, u, v, growth, harvests, held, level, worn`;
 export const TILES_SQL = `SELECT u, v, kind FROM garden_tiles WHERE user_id = $1 ORDER BY v, u`;
 
@@ -285,6 +293,8 @@ interface Loaded {
   /** the animals that came, and the one this lesson brought; null while nobody has written them down */
   visitors: GardenVisitorKey[] | null;
   came: GardenVisitorKey | null;
+  /** the postcards opened, the one waiting and when the last came */
+  cards: GardenCardsKept;
   /** what the oven and the mill finished with the lesson that loaded it */
   made: GardenGood[];
 }
@@ -317,7 +327,7 @@ async function load(db: Executor, userId: string, now: Date, learned = false): P
   const zone = row.timezone ?? 'UTC';
   const day = localDate(now, zone);
   const woke = row.tended_on !== null && day <= row.tended_on;
-  const base = { now: now.getTime(), day, zone, child: row.child, fetchId: row.fetch_id, gathered: [], woke, counted: false, days: null, asking: askingOf(row.asking), made: [], visitors: row.visitors === null ? null : cameOf(row.visitors), came: null };
+  const base = { now: now.getTime(), day, zone, child: row.child, fetchId: row.fetch_id, gathered: [], woke, counted: false, days: null, asking: askingOf(row.asking), made: [], visitors: row.visitors === null ? null : cameOf(row.visitors), came: null, cards: cardsOf(row.cards) };
   if (!learned) {
     const fetchedOn = row.fetched_at ? localDate(row.fetched_at, zone) : null;
     const away = fetchedOn !== null && dayDiff(fetchedOn, day) >= GARDEN_RAIN_AFTER_DAYS && (row.rain_on === null || row.rain_on < fetchedOn);
@@ -366,6 +376,11 @@ async function keepAsking(db: Executor, userId: string, asking: GardenAskingKept
     JSON.stringify(asking),
     visitors && JSON.stringify(visitors),
   ]);
+}
+
+/** Keeps the postcards; the caller holds the garden's row. */
+async function keepCards(db: Executor, userId: string, cards: GardenCardsKept): Promise<void> {
+  await db.query(`UPDATE gardens SET cards = $2::jsonb WHERE user_id = $1`, [userId, JSON.stringify(cards)]);
 }
 
 /**
@@ -437,17 +452,18 @@ async function bringKeepsakes(
   userId: string,
   s: GardenState,
   newroz = false,
-): Promise<{ state: GardenState; arrived: string[]; kinds: KeepsakeKey[] }> {
+): Promise<{ state: GardenState; arrived: string[]; kinds: KeepsakeKey[]; days: number }> {
   const facts = await db.query<{ days: number | null; promoted: boolean; built: string[] }>(
     `SELECT (SELECT days_learned FROM user_streaks WHERE user_id = $1) AS days,
             EXISTS (SELECT 1 FROM league_weeks WHERE user_id = $1 AND outcome = 'promoted') AS promoted,
             ${builtKindsSql('$1')} AS built`,
     [userId],
   );
+  const days = facts.rows[0]?.days ?? 0;
   const held = await db.query<{ kind: string }>(`SELECT kind FROM garden_things WHERE user_id = $1 AND source = 'keepsake'`, [userId]);
   const holds = new Set(held.rows.map((r) => r.kind).filter(isGardenKey));
   const due = keepsakesDue(holds, {
-    days: facts.rows[0]?.days ?? 0,
+    days,
     poured: s.poured,
     promoted: facts.rows[0]?.promoted ?? false,
     road: !holds.has('appleCup') && (await roadDone(db, userId)),
@@ -464,13 +480,13 @@ async function bringKeepsakes(
     arrived.push(set.id);
     kinds.push(key);
   }
-  return { state, arrived, kinds };
+  return { state, arrived, kinds, days };
 }
 
 /**
  * A completed lesson or practice session, inside the completion's transaction: the day's first counts the learner's
  * day, which gathers for the garden, what the oven and the mill were making is ready, the animal that found what it likes
- * comes, and keepsakes earned do too. It brings no water; the well does. A learner's first
+ * comes, keepsakes earned do too, and every eighth learning day the pigeon brings a postcard. It brings no water; the well does. A learner's first
  * lesson makes their garden. A child's profile has no chests, no daily claim and no league, so its lessons pay gems
  * themselves: the first chest's with the garden, under the same key, so nobody is given them twice, and a few for each of
  * the day's first `CHILD_LESSONS_A_DAY`. `refId` is the finished session, which pays once.
@@ -481,6 +497,8 @@ export async function gardenLearned(db: pg.PoolClient, wallet: WalletService, us
   const day = await load(db, userId, now, true);
   const gewher = day.child ? (made ? await welcomeChild(db, wallet, userId) : 0) + (await payChildLesson(db, wallet, userId, refId, day.zone)) : 0;
   const kept = await bringKeepsakes(db, userId, day.state, newrozOn(day.day) !== null);
+  const cards = bringPostcard(day.cards, kept.days, day.day);
+  if (cards) await keepCards(db, userId, cards);
   return {
     woke: day.counted,
     keepsakes: kept.kinds,
@@ -488,6 +506,7 @@ export async function gardenLearned(db: pg.PoolClient, wallet: WalletService, us
     ...(gewher > 0 ? { gewher } : {}),
     ...(day.made.length > 0 ? { made: day.made } : {}),
     ...(day.came ? { came: day.came } : {}),
+    ...(cards?.waiting ? { card: cards.waiting } : {}),
   };
 }
 
@@ -652,6 +671,7 @@ export class GardenService {
       builtWith: s.things.some((t) => isCircleWork(t.kind)) ? await builtWith(db, userId) : {},
       asking: askingShown(at.asking),
       visitors: at.visitors ?? cameTo(null, s, floor),
+      cards: cardsShown(at.cards),
     };
   }
 
@@ -1018,6 +1038,17 @@ export class GardenService {
       if ((open.rowCount ?? 0) === 0) throw new AppError('GARDEN_NO_GIFT', 409, 'no gift flower waits now');
       const set = await setDown(db, userId, s, kind, 'gift', want);
       return { ...NOTHING, placed: set?.id ?? null, garden: await this.view(db, userId, set?.state ?? s, at) };
+    });
+  }
+
+  /** Opens the postcard waiting, which keeps it in the album with the learner's day; opened again, it changes nothing. 409 GARDEN_NO_CARD. */
+  async openCard(userId: string, card: GardenPostcard, now: Date = new Date()): Promise<GardenChange> {
+    return this.change(userId, false, now, async (db, s, at) => {
+      if (at.cards.kept.some((k) => k.card === card)) return { ...NOTHING, garden: await this.view(db, userId, s, at) };
+      const cards = openPostcard(at.cards, card, at.day);
+      if (!cards) throw new AppError('GARDEN_NO_CARD', 409, 'the pigeon holds no such card');
+      await keepCards(db, userId, cards);
+      return { ...NOTHING, garden: await this.view(db, userId, s, { ...at, cards }) };
     });
   }
 

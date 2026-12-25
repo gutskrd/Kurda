@@ -51,6 +51,7 @@ import {
   type GardenGood,
   type GardenKey,
   type GardenPay,
+  type GardenPostcard,
   type GardenPictureName,
   type GardenMeadowSpot,
   type GardenStep,
@@ -101,7 +102,8 @@ import { useGarden, type GardenAction, type GardenResult } from './api';
 import { NOTHING_STAGED, batchesOf, changeOf, costOf, squareKey, stageSquare, stagedFloor, type FloorTool, type Staged } from './floor';
 import { GardenCameBy } from './GardenCameBy';
 import { GardenGift } from './GardenGift';
-import { GardenAlbum, GoalsCard } from './GardenGoals';
+import { GardenAlbum, type AlbumPage } from './GardenAlbum';
+import { GoalsCard } from './GardenGoals';
 import { GardenNewroz } from './GardenNewroz';
 import { isLightInk, seenIn, skyInk, useGardenLight } from './light';
 import { GardenLooks, lookName } from './GardenLooks';
@@ -112,9 +114,10 @@ import { GardenScene, SHOWER_MS, buildPoint, pictureOf, thingPoint, type MeadowP
 import { Keeper } from './Keeper';
 import { LandCard } from './LandCard';
 import { useMoment } from './moment';
-import { buildLabel, buildNamed, counted, gardenName, kindLabel, kindNamed, newOnDay, stageWords, tileName, visitorCame, visitorLabel, visitorNamed, wantLabel, wantNamed, wantsLine, withMeaning } from './names';
+import { buildLabel, buildNamed, cardNamed, counted, gardenName, kindLabel, kindNamed, newOnDay, stageWords, tileName, visitorCame, visitorLabel, visitorNamed, wantLabel, wantNamed, wantsLine, withMeaning } from './names';
 import { PathsTray } from './PathsTray';
 import { PlaceTray } from './PlaceTray';
+import { PostcardView } from './Postcard';
 import { SeedShopSheet } from './SeedShop';
 import { shortOf, stallOf, type SeedStall } from './stalls';
 import { ThingDetail } from './ThingDetail';
@@ -300,7 +303,10 @@ export function GardenScreen({ onExit, seeds = false, onSeedsShown }: { onExit?:
   const focused = useIsFocused();
   const online = useIsOnline();
   const [shed, setShed] = useState(false);
-  const [album, setAlbum] = useState(false);
+  /** The album, by the page it opens on. */
+  const [album, setAlbum] = useState<AlbumPage | null>(null);
+  /** The postcard being looked at as it arrives. */
+  const [postcard, setPostcard] = useState<GardenPostcard | null>(null);
   const [looks, setLooks] = useState(false);
   const [orchard, setOrchard] = useState(false);
   /** the sheet of the animal still to come */
@@ -1061,6 +1067,7 @@ export function GardenScreen({ onExit, seeds = false, onSeedsShown }: { onExit?:
    * and the Newroz fire the festival. The oven and the mill hand over what he asks for or are set to work at once.
    */
   const visit = (place: MeadowPlace): void => {
+    if (place === 'mail') return openMail();
     if (place === 'oven' || place === 'mill') {
       const does = live ? buildTap(live, place) : null;
       if (does?.do === 'give') return void give(does.ask, does.want);
@@ -1075,6 +1082,21 @@ export function GardenScreen({ onExit, seeds = false, onSeedsShown }: { onExit?:
     else if (place === 'fire') setNewroz(true);
     else if (place !== 'orchard') setBuilding(place);
     else setOrchard(true);
+  };
+
+  const mail = garden?.cards?.waiting ?? null;
+  /** The postcard in the pigeon's bill, shown at once. One the server never heard was opened stays with the pigeon, which then waits on. */
+  const openMail = (): void => {
+    if (!mail) return;
+    haptic('select');
+    playSound('garden-visitor');
+    setFailed(null);
+    setSelected(null);
+    setPostcard(mail);
+    void act('card', { card: mail }).then((res) => {
+      // Opened already on another phone: the garden is read again, and the card is in its album.
+      if (!res.ok && res.code === 'GARDEN_NO_CARD') load();
+    });
   };
 
   const came = (garden?.visits ?? []).filter((v) => v.at > (cameRead[''] ?? '') && v.at > (cameRead[v.id] ?? ''));
@@ -1142,7 +1164,7 @@ export function GardenScreen({ onExit, seeds = false, onSeedsShown }: { onExit?:
   };
   // The thing the next step is done on is pointed at in the picture, while no sheet covers it.
   const target = live ? gardenStepThing(live, step, !opened('pourAll')) : null;
-  const sheetOpen = (thing !== null && !placing && !paths) || shop !== null || shed || album || orchard || looks || newroz || gift || callers || showUp || building !== null || awaiting;
+  const sheetOpen = (thing !== null && !placing && !paths) || shop !== null || shed || album !== null || orchard || looks || newroz || gift || callers || showUp || building !== null || awaiting || postcard !== null;
 
   // What happened, or went wrong, is said for a while; then the line is the next step's again. What went wrong stays
   // as long as a sheet or a tray shows it, which is where it is put right.
@@ -1160,7 +1182,9 @@ export function GardenScreen({ onExit, seeds = false, onSeedsShown }: { onExit?:
   // While the well fills or gems are saved, as when nothing else waits, a lesson is the way on: the day's first one is
   // the green button, and once it is done nothing is pressed for any more and Hevalo rests.
   const leads = leadsToLesson(step);
-  const rests = woke && leads;
+  /** A postcard is opened before the rest: it is one tap, and the pigeon waits with it. */
+  const brings = mail !== null && step !== 'gift' && !doing;
+  const rests = woke && leads && !brings;
   /** The gems held and the gems the next land asks, for the line that says to save them. */
   const saved = { have: number(garden?.gewher ?? 0), need: number(garden?.next?.price ?? 0) };
   const learn = (): void => navigation.navigate('NextLesson');
@@ -1170,15 +1194,19 @@ export function GardenScreen({ onExit, seeds = false, onSeedsShown }: { onExit?:
 
   // The line under the hill: what went wrong, what just happened, or what is worth doing next. Until a lesson has woken
   // it today, a garden with nothing else to do says that one will.
-  const stepLine = step === 'give' || step === 'make' ? asks('garden.ask.have', deed?.do === 'give' ? [deed.want] : wantsOpen(deed?.ask ?? null), deed?.ask.who) : t(stepKey(step, !opened('pourAll')), saved);
+  const stepLine = brings
+    ? t('garden.card.came')
+    : step === 'give' || step === 'make'
+      ? asks('garden.ask.have', deed?.do === 'give' ? [deed.want] : wantsOpen(deed?.ask ?? null), deed?.ask.who)
+      : t(stepKey(step, !opened('pourAll')), saved);
   const says =
     failed !== null
       ? { words: failed, testID: 'garden-failed', wrong: true }
       : note !== null
         ? { words: note, testID: 'garden-note' }
-        : !woke && leads
+        : !woke && leads && !brings
           ? { words: t('garden.woke'), testID: 'garden-woke' }
-          : { words: stepLine, testID: `garden-step-${step}` };
+          : { words: stepLine, testID: brings ? 'garden-step-card' : `garden-step-${step}` };
 
   /** The green button beside it: the next step itself, done with one press. */
   const goes = (icon: IconName, label: string, onPress: () => void, slot?: string): GoButton => ({ icon, label, onPress, busy: slot !== undefined && busy === slot, testID: 'garden-go' });
@@ -1188,7 +1216,7 @@ export function GardenScreen({ onExit, seeds = false, onSeedsShown }: { onExit?:
     does.do === 'give'
       ? goes('hand-heart-fill', t('garden.ask.give'), () => void give(does.ask, does.want))
       : goes(does.build === 'oven' ? 'flame-fill' : 'grains-fill', t(does.build === 'oven' ? 'garden.ask.oven' : 'garden.ask.mill'), () => void make(does.build, does.good, does.ask));
-  const goButton = (): GoButton => {
+  const stepButton = (): GoButton => {
     if (deed && (step === 'give' || step === 'make')) return forHim(deed);
     if (step === 'gift') return goes('gift-fill', t('garden.gift.title'), () => setGift(true));
     if (step === 'fetch') return goes('drop-fill', t('garden.well.fetch'), () => void fetchWell(), 'fetch');
@@ -1203,11 +1231,12 @@ export function GardenScreen({ onExit, seeds = false, onSeedsShown }: { onExit?:
     }
     return toLesson();
   };
+  const goButton = (): GoButton => (brings ? goes('mail', t('garden.card.open'), openMail) : stepButton());
   /** The same from Hevalo's sheet, which goes first: what can be done for the ask it shows, the water a plant he asks for waits for, or a lesson; without an ask, the next step. */
   const fromSheet = (): GoButton => {
     const thirsty = live && asked && wantsOpen(asked).some((want) => wantHow(live, asked, want) === 'grow');
     const waters = step === 'pour' || step === 'fetch';
-    const does = deed && deed.ask.n === asked?.n ? forHim(deed) : !asked || (waters && thirsty) ? goButton() : toLesson();
+    const does = deed && deed.ask.n === asked?.n ? forHim(deed) : !asked ? goButton() : waters && thirsty ? stepButton() : toLesson();
     return afterwards(does, () => setOrchard(false));
   };
 
@@ -1250,7 +1279,7 @@ export function GardenScreen({ onExit, seeds = false, onSeedsShown }: { onExit?:
   const ways: GardenWay[] = [{ key: 'shop', label: t('garden.shop'), art: <WayArt picture="tulips" />, onPress: () => setShop('any'), testID: 'garden-open-shop' }];
   if (opened('paths')) ways.push({ key: 'paths', label: t('garden.paths'), art: <WayArt picture="tile-steppingStones" />, onPress: startPaths, testID: 'garden-open-paths' });
   if (opened('week')) ways.push({ key: 'looks', label: t('garden.looks'), art: <WayArt picture="way-looks" />, onPress: () => setLooks(true), testID: 'garden-open-looks' });
-  if (visiting) ways.push({ key: 'album', label: t('garden.album'), art: <WayArt picture="album-hoopoe" />, onPress: () => setAlbum(true), testID: 'garden-open-album' });
+  if (visiting) ways.push({ key: 'album', label: t('garden.album'), art: <WayArt picture="album-hoopoe" />, onPress: () => setAlbum(garden?.cards?.kept.length ? 'cards' : 'animals'), testID: 'garden-open-album' });
   if (garden && cardsOpen) {
     ways.push({
       key: 'share',
@@ -1376,6 +1405,7 @@ export function GardenScreen({ onExit, seeds = false, onSeedsShown }: { onExit?:
                     onPlace={paths || placing ? undefined : visit}
                     placeLabel={(place) => {
                       if (place === 'oven' || place === 'mill') return buildLabel(t, place);
+                      if (place === 'mail') return t('garden.card.open');
                       return place === 'hut' && stored.length > 0 ? `${t(PLACE_WORDS.hut)}. ${t('garden.shed', { count: number(stored.length) })}` : t(PLACE_WORDS[place]);
                     }}
                     inHut={stored.length > 0 ? number(stored.length) : null}
@@ -1384,9 +1414,11 @@ export function GardenScreen({ onExit, seeds = false, onSeedsShown }: { onExit?:
                     ask={asked}
                     onAsk={paths || placing ? undefined : () => visit('orchard')}
                     askLabel={asked ? wantsLine(t, wantsOpen(asked), asked.who) : ''}
+                    // The pigeon waits while the card is looked at and leaves as it is put away.
+                    mail={mail !== null || postcard !== null}
                     light={light}
-                    pointAt={placing || paths || sheetOpen || handing ? null : target}
-                    pointAtPlace={placing || paths || sheetOpen || handing || !live ? null : gardenStepPlace(live, step)}
+                    pointAt={placing || paths || sheetOpen || handing || brings ? null : target}
+                    pointAtPlace={placing || paths || sheetOpen || handing || !live ? null : brings ? 'mail' : gardenStepPlace(live, step)}
                     critters
                     quiet={sheetOpen || placing || paths || busy !== null}
                   />
@@ -1605,7 +1637,7 @@ export function GardenScreen({ onExit, seeds = false, onSeedsShown }: { onExit?:
                 <View style={styles.orchard}>
                   <Keeper who="hevalo">
                     <Text style={[styles.line, dir.text, { color: colors.textSecondary }]} testID="garden-hevalo-says">
-                      {!woke && leads ? t('garden.woke') : stepLine}
+                      {!woke && leads && !brings ? t('garden.woke') : stepLine}
                     </Text>
                   </Keeper>
                   {step === 'land' ? null : <AsButton go={fromSheet()} />}
@@ -1628,7 +1660,7 @@ export function GardenScreen({ onExit, seeds = false, onSeedsShown }: { onExit?:
                   }}
                   onAlbum={() => {
                     setOrchard(false);
-                    setAlbum(true);
+                    setAlbum('animals');
                   }}
                 />
               ) : null}
@@ -1664,12 +1696,16 @@ export function GardenScreen({ onExit, seeds = false, onSeedsShown }: { onExit?:
         ) : null}
       </SheetSlot>
 
-      <SheetSlot>
-        {album && garden ? (
-          <Sheet title={t('garden.album')} onClose={() => setAlbum(false)}>
-            <GardenAlbum came={animalsCame} things={garden.things} />
+      <SheetSlot onGone={thenDo}>
+        {postcard ? (
+          <Sheet title={cardNamed(t, postcard).name} onClose={() => setPostcard(null)}>
+            <PostcardView card={postcard} go={afterwards(goes('image-fill', t('garden.album'), () => setAlbum('cards')), () => setPostcard(null))} />
           </Sheet>
         ) : null}
+      </SheetSlot>
+
+      <SheetSlot>
+        {album && garden ? <GardenAlbum at={album} cards={garden.cards} came={animalsCame} things={garden.things} today={today} onClose={() => setAlbum(null)} /> : null}
       </SheetSlot>
       {showing ? <ShareCardSheet visible={showUp} card={showing} onClose={() => setShowUp(false)} /> : null}
     </GradientBackground>

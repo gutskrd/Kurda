@@ -27,8 +27,9 @@ of ripe, and a full well beside the patch. The first visit fetches the well, wat
 first day's gem.
 
 One line on the garden's page names the one thing most worth doing now (`gardenNextStep`), and in the phone app one green
-button beside it does it: pick everything that is ready, hand Hevalo what he asks for, pour the water held, fetch the well
-when it is full and something drinks, light the oven or start the mill for what he asks for, open land once it can be, plant while gems buy something and a square is free, or give something a finer look. Once nothing
+button beside it does it: open the postcard a pigeon brought, pick everything that is ready, hand Hevalo what he asks for,
+pour the water held, fetch the well when it is full and something drinks, light the oven or start the mill for what he
+asks for, open land once it can be, plant while gems buy something and a square is free, or give something a finer look. Once nothing
 is left to do the button goes, Hevalo rests and one line says that all is done for now. The next lesson stays one quiet tap away.
 
 ## The first week
@@ -46,6 +47,7 @@ learning and the apps show what each day brought once, in a line under the garde
 | 6 | moving things and the shed |
 | 7 | the garden's looks, and paying in Zêr for an adult |
 | 8 | the whole seed shop; until then Hamo's stall sells daisies, tulips, tomatoes and cabbage, and in the phone app shows the next two kinds as shapes |
+| 9 | the pigeon with the first postcard (phone app) |
 
 A garden past its first week, or one an older server describes without a count, has everything.
 
@@ -282,6 +284,26 @@ Animals come to a garden, each for a reason that can be seen (`shared/src/garden
 A garden from before this kept every animal its beauty had brought (`garden-beauty.ts`): while `gardens.visitors` is
 empty they are read from its beauty, and the next finished lesson writes them down.
 
+## The postcards
+
+A grey pigeon brings a painted postcard, twenty-four in all, two for each month of the year
+(`shared/src/garden-postcards.ts`): the clay oven and the partridges in January, up to the terraced villages and the
+longest night in December. Each has its Kurdish name, what that means and one short true sentence.
+
+- **When one comes.** With the first finished lesson on the ninth learning day, and after that with a lesson every eighth
+  learning day. It is this month's first card still missing, then those of the months before, so a year of learning
+  meets most of them in their own season. Only one waits at a time, for as long as it takes.
+- **Opening it** (`POST /me/garden/card`). The pigeon stands before the garden with the card in its bill, and opening it
+  is the next step. Put away, the card is in the album and the pigeon flies off into the clouds.
+- **They pay nothing**, are never sold and cannot be missed: what did not come this year comes later.
+
+What was brought, what waits and what is kept, with the day it was opened, is in `gardens.cards`. A friend's garden and the
+website show no pigeon; the website's lesson results leave the card out and it waits for the phone.
+
+**The album** (phone app) has three pages told apart by a picture each: the postcards by month, this month on top; the
+animals, the ones still to come as shapes with what they like; and the keepsakes with what earns them. A postcard still
+to come keeps its place as an empty card. A tap opens a card large in the same sheet.
+
 ## Goals
 
 A card points the way, and pays nothing for it: the next animal to come with what it likes, and the season's
@@ -385,7 +407,7 @@ Some things are never sold, only earned, and stay in the garden as its history:
 - In the phone app the garden fills the page, from the sky behind the header to the clouds behind the tab bar, and nothing
   on it scrolls. The garden's name stands at the top with what is held under it: water, gems and, for an adult, Zêr. Over
   the clouds is one plate: Hevalo's head, which opens what he asks for and the goals, one line, and the green button. Beside the name a spade
-  opens what is wanted now and then, each a painted picture with a word: seeds, paths, looks, the animals met and
+  opens what is wanted now and then, each a painted picture with a word: seeds, paths, looks, the album and
   sharing. Friends who came by (the newest one's face, with how many came) and taking a move back are round buttons
   under the header's own, there only while there is something behind them.
 - A friend's garden has the same plate: the green button waters the first plant that is thirsty, and a smile holds the
@@ -402,7 +424,8 @@ Some things are never sold, only earned, and stay in the garden as its history:
   "Visit garden", which opens their garden (`/app/gardens/:id` on the web, the same address in the phone app).
 - The looks open from the garden in a sheet of their own, each shown on the hill before it is bought.
 - The garden's art is painted on canvas by `scripts/generate-garden-art.mjs` into pictures for the web and the phone,
-  the one place the app's art is not drawn as SVG; `shared/src/garden-pictures.ts` says where each one stands.
+  the one place the app's art is not drawn as SVG; `shared/src/garden-pictures.ts` says where each one stands. The
+  postcards come from the same brushes (`scripts/generate-garden-cards.mjs`) and are in the phone app alone.
 
 ## Old trees
 

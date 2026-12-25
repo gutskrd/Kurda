@@ -358,6 +358,35 @@ describe.skipIf(!DATABASE_URL)('the learner’s garden (integration)', () => {
     expect(kept.rows[0]!.visitors).toEqual(['butterflies']);
   });
 
+  it('has the pigeon bring a postcard from the ninth learning day, one at a time, which the album keeps once opened', async () => {
+    const berf = await learner('postcard');
+    const learned = (days: number) =>
+      pool.query(`INSERT INTO user_streaks (user_id, days_learned) VALUES ($1, $2) ON CONFLICT (user_id) DO UPDATE SET days_learned = $2`, [berf.id, days]);
+    const cards = async () => ((await garden(berf)) as unknown as { cards: unknown }).cards;
+    await pool.query(`UPDATE users SET timezone = 'UTC' WHERE id = $1`, [berf.id]);
+    await learned(8);
+    expect(await learnAt(berf, new Date('2027-01-08T12:00:00Z'))).not.toHaveProperty('card');
+    expect(await cards()).toEqual({ kept: [], waiting: null });
+    expect((await call(berf, 'POST', '/me/garden/card', { card: 'oven' })).json()).toMatchObject({ code: 'GARDEN_NO_CARD' });
+    await learned(9);
+    expect(await learnAt(berf, new Date('2027-01-09T12:00:00Z'))).toMatchObject({ card: 'oven' });
+    // The day’s next lesson, and one long after, bring no other while it waits.
+    expect(await learnAt(berf, new Date('2027-01-09T13:00:00Z'))).not.toHaveProperty('card');
+    await learned(30);
+    expect(await learnAt(berf, new Date('2027-02-20T12:00:00Z'))).not.toHaveProperty('card');
+    expect(await cards()).toEqual({ kept: [], waiting: 'oven' });
+
+    expect((await call(berf, 'POST', '/me/garden/card', { card: 'partridge' })).statusCode).toBe(409);
+    expect((await call(berf, 'POST', '/me/garden/card', { card: 'comet' })).statusCode).toBe(400);
+    const gardens = new GardenService(pool, wallet);
+    const kept = { kept: [{ card: 'oven', on: '2027-02-21' }], waiting: null };
+    expect((await gardens.openCard(berf.id, 'oven', new Date('2027-02-21T12:00:00Z'))).garden.cards).toEqual(kept);
+    // Asked again after a lost answer, it stays as it was.
+    expect((await gardens.openCard(berf.id, 'oven', new Date('2027-02-22T12:00:00Z'))).garden.cards).toEqual(kept);
+    expect(await learnAt(berf, new Date('2027-02-23T12:00:00Z'))).toMatchObject({ card: 'narcissus' });
+    expect(await new GdprService(pool).buildExport(berf.id)).toMatchObject({ garden: { postcards: { ...kept, waiting: 'narcissus', brought: 30 } } });
+  });
+
   it('fetches the well’s water, then lets it rest, and fetches it once for one request', async () => {
     const ola = await learner('fetch');
     await garden(ola);

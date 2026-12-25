@@ -1,4 +1,4 @@
-import type { GardenBuild, GardenFamily, GardenGood, GardenKey, GardenReactionKey, GardenThingView, GardenTileKey, GardenUnlock, GardenVisitorKey, GardenWant, VisitorLike } from '@kurda/shared';
+import type { GardenBuild, GardenFamily, GardenGood, GardenKey, GardenPostcard, GardenReactionKey, GardenThingView, GardenTileKey, GardenUnlock, GardenVisitorKey, GardenWant, VisitorLike } from '@kurda/shared';
 import { FIRST_PATHS, GARDEN_KINDS, inBed, isGardenGood, isTree, unlocksOn } from '@kurda/shared';
 import type { TranslationKey } from '../i18n/translations';
 
@@ -227,6 +227,19 @@ export function visitorNamed(t: Translate, kind: GardenVisitorKey): Named {
 /** The one-line form, "Jûjî (Hedgehog)". */
 export function visitorLabel(t: Translate, kind: GardenVisitorKey): string {
   const n = visitorNamed(t, kind);
+  return n.meaning ? t('garden.nameMeaning', { name: n.name, meaning: n.meaning }) : n.name;
+}
+
+/** What a postcard shows, by its Kurdish name, and the sentence on it. */
+export function cardNamed(t: Translate, card: GardenPostcard): Named {
+  const name = t(`garden.card.${card}.name`);
+  const meaning = t(`garden.card.${card}.meaning`);
+  return { name, meaning: meaning && meaning !== name ? meaning : null };
+}
+export const cardText = (t: Translate, card: GardenPostcard): string => t(`garden.card.${card}.text`);
+/** The same for a screen reader: the Kurdish name, with its meaning where that differs. */
+export function cardLabel(t: Translate, card: GardenPostcard): string {
+  const n = cardNamed(t, card);
   return n.meaning ? t('garden.nameMeaning', { name: n.name, meaning: n.meaning }) : n.name;
 }
 

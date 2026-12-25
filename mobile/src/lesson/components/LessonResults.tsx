@@ -11,6 +11,7 @@ import {
   endMoment,
   hueSteps,
   isGardenGood,
+  isPostcard,
   isVisitor,
   reactionDelayMs,
   resultsActions,
@@ -656,6 +657,8 @@ function Rows({
   const made = (garden?.made ?? []).filter(isGardenGood);
   // The animal that found what it likes there.
   const came = isVisitor(garden?.came) ? garden.came : null;
+  // The postcard the pigeon brought with it.
+  const mail = isPostcard(garden?.card) ? garden.card : null;
   // What the learning day this lesson counted brought to the garden in its first week.
   const news = garden?.days ? newOnDay(t, garden.days, (n) => formatNumber(n, locale)) : [];
   const tier = moments.league ? knownTier(moments.league.tier) : null;
@@ -679,7 +682,7 @@ function Rows({
   }, [from, to, travel]);
 
   // The league, the level and the garden fade in after the goal, whenever their numbers arrive.
-  const later = league !== null || moments.level !== null || gems > 0 || made.length > 0 || came !== null || keepsakes.length > 0 || news.length > 0;
+  const later = league !== null || moments.level !== null || gems > 0 || made.length > 0 || came !== null || mail !== null || keepsakes.length > 0 || news.length > 0;
   useEffect(() => {
     if (!later) return;
     if (!travel) {
@@ -691,7 +694,7 @@ function Rows({
     return () => run.stop();
   }, [later, travel, rows]);
 
-  if (!hearts && !goal && !moments.goalMet && !league && moments.level === null && gems === 0 && made.length === 0 && came === null && keepsakes.length === 0 && news.length === 0) return null;
+  if (!hearts && !goal && !moments.goalMet && !league && moments.level === null && gems === 0 && made.length === 0 && came === null && mail === null && keepsakes.length === 0 && news.length === 0) return null;
   const met = goal ? goal.to >= goal.target : moments.goalMet;
   const goalWords = met
     ? t('learn.today.goalMet')
@@ -788,6 +791,12 @@ function Rows({
             importantForAccessibility="no-hide-descendants"
           />
           <Text style={[styles.rowText, dir.text, { color: colors.textPrimary }]}>{visitorCame(t, came)}</Text>
+        </Animated.View>
+      ) : null}
+      {mail ? (
+        <Animated.View style={[styles.row, { flexDirection: dir.row, backgroundColor: colors.controlTrack, opacity: rows }]} testID="lesson-card">
+          <Image source={GARDEN_PICTURE_FILES['mail-pigeon']} style={styles.keepsake} resizeMode="contain" accessibilityElementsHidden importantForAccessibility="no-hide-descendants" />
+          <Text style={[styles.rowText, dir.text, { color: colors.textPrimary }]}>{t('garden.card.came')}</Text>
         </Animated.View>
       ) : null}
       {keepsakes.map((key) => (

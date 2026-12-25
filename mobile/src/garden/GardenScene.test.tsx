@@ -4,9 +4,9 @@ vi.mock('react-native', () => import('react-native-web'));
 vi.mock('react-native-svg', () => import('../reports/testing/svg'));
 vi.mock('expo-linear-gradient', () => import('../reports/testing/stubs'));
 vi.mock('expo-secure-store', () => import('../reports/testing/stubs'));
-import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { useState } from 'react';
-import { GARDEN_FIRST_WELL, GARDEN_MIDDLE, WAITING_PLACE, gardenCamera, squareMiddle, visitorBox, type GardenLevel, type GardenVisitorKey } from '@kurda/shared';
+import { GARDEN_FIRST_WELL, GARDEN_MAIL_LAID, GARDEN_MIDDLE, WAITING_PLACE, gardenCamera, squareMiddle, visitorBox, type GardenLevel, type GardenVisitorKey } from '@kurda/shared';
 import { Animated } from 'react-native';
 import { onHaptic, resetHaptics, type HapticEvent } from '../feedback/haptics';
 import { patchReactNativeWeb } from '../reports/testing/rnWebPatches';
@@ -299,6 +299,28 @@ describe('a finger on the garden', () => {
     // A screen reader finds both by name.
     expect(screen.getByRole('button', { name: 'cat' })).toBeTruthy();
     expect(screen.getByRole('button', { name: 'frog' })).toBeTruthy();
+  });
+
+  it('tells of a tap on the pigeon with a postcard, or close by it, and is without it once it has nothing left to bring', async () => {
+    const onPlace = vi.fn();
+    const scene = (mail: boolean) => <GardenScene level={LEVEL} things={[OAK]} width={360} label="garden" onPlace={onPlace} placeLabel={(place) => place} mail={mail} />;
+    const { rerender } = render(scene(true));
+    const layer = screen.getByTestId('garden-touch');
+    const camera = gardenCamera(LEVEL);
+    const { box } = GARDEN_MAIL_LAID;
+    const at = (x: number, y: number): At => [((x - camera.left) * 360) / camera.width, ((y - camera.top) * 360) / camera.width];
+    const tap = (where: At): void => {
+      touch(layer, 'touchstart', [where]);
+      touch(layer, 'touchend', [], [where]);
+    };
+    tap(at(box.left + box.width / 2, box.top + box.height / 2));
+    tap(at(box.left + box.width / 2, box.top - 5));
+    expect(onPlace.mock.calls).toEqual([['mail'], ['mail']]);
+    expect(screen.getByRole('button', { name: 'mail' })).toBeTruthy();
+    act(() => rerender(scene(false)));
+    expect(screen.queryByTestId('garden-mail')).toBeNull();
+    expect(screen.queryByRole('button', { name: 'mail' })).toBeNull();
+    await waitFor(() => expect(screen.queryByTestId('garden-mail-away')).toBeNull());
   });
 
   it('has nothing to touch where a garden is only shown', () => {

@@ -1,6 +1,6 @@
 import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
-import { GARDEN_BUILDS, GARDEN_POUR_MOST, GARDEN_SIDE, GARDEN_TILE_CHANGE_MOST } from '@kurda/shared';
+import { GARDEN_BUILDS, GARDEN_POSTCARDS, GARDEN_POUR_MOST, GARDEN_SIDE, GARDEN_TILE_CHANGE_MOST, type GardenPostcard } from '@kurda/shared';
 import { lowerUuid } from '../http/ids.js';
 import { zodRoutes } from '../plugins/zod-provider.js';
 import { requireAuth } from '../plugins/auth.js';
@@ -45,6 +45,8 @@ const giftBody = z.object({ kind: z.string().min(1).max(24), u: square.optional(
 const giveBody = z.object({ ask: z.number().int().min(1), want: z.string().min(1).max(24) });
 const swapBody = z.object({ ask: z.number().int().min(1) });
 const makeBody = z.object({ place: z.enum(GARDEN_BUILDS) });
+/** The postcard to open. */
+const cardBody = z.object({ card: z.enum(Object.keys(GARDEN_POSTCARDS) as [GardenPostcard, ...GardenPostcard[]]) });
 /** A friend's garden, by its learner's account. */
 const friendParams = z.object({ id: lowerUuid() });
 const reactBody = z.object({ reaction: z.string().min(1).max(24) });
@@ -133,6 +135,9 @@ export function registerGardenRoutes(server: FastifyInstance, gardens: GardenSer
 
   /** Lights the oven, or lets the water onto the mill. 409 GARDEN_NOT_BUILT or GARDEN_SHELF_FULL. */
   app.post('/me/garden/make', { schema: { body: makeBody }, config: HAND, preHandler: requireAuth }, async (req) => gardens.make(req.user!.id, req.body.place));
+
+  /** Opens the postcard the pigeon holds, which the album then keeps. 409 GARDEN_NO_CARD. */
+  app.post('/me/garden/card', { schema: { body: cardBody }, config: HAND, preHandler: requireAuth }, async (req) => gardens.openCard(req.user!.id, req.body.card));
 
   /** Marks friends' visits read, all of them or one friend's. */
   app.post('/me/garden/visits/seen', { schema: { body: readBody }, config: QUICK, preHandler: requireAuth }, async (req) => {
