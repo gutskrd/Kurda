@@ -5867,7 +5867,7 @@ export const ku: Catalog = {
   'garden.card.melons.text': 'Zebeşên Amedê, yên li kêleka Dîcleyê, li her derê navdar in.',
   'garden.card.beeEater.name': 'Şalûl',
   'garden.card.beeEater.meaning': 'Şalûl',
-  'garden.card.beeEater.text': 'Ew bi rastî mêşên hingiv dixwe û hêlîna xwe di xîzê de dikole.',
+  'garden.card.beeEater.text': 'Ew di firînê de kêzikan digire û hêlîna xwe di xîzê de dikole.',
   'garden.card.grapes.name': 'Tirî',
   'garden.card.grapes.meaning': 'Tirî',
   'garden.card.grapes.text': 'Mêw hildikişe ser kepirê û siya hênik jî dide.',

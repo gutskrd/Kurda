@@ -5867,7 +5867,7 @@ export const es: Catalog = {
   'garden.card.melons.text': 'Las sandías de Amed, junto al Tigris, son famosas muy lejos.',
   'garden.card.beeEater.name': 'Şalûl',
   'garden.card.beeEater.meaning': 'Abejaruco',
-  'garden.card.beeEater.text': 'De verdad come abejas, y cava su nido en la arena.',
+  'garden.card.beeEater.text': 'Caza insectos al vuelo y cava su nido en la arena.',
   'garden.card.grapes.name': 'Tirî',
   'garden.card.grapes.meaning': 'Uvas',
   'garden.card.grapes.text': 'La parra trepa por la pérgola y también da sombra fresca.',

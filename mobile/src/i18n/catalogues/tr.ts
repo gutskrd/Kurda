@@ -5861,7 +5861,7 @@ export const tr: Catalog = {
   'garden.card.melons.text': 'Dicle kıyısındaki Amed’in karpuzları çok uzaklarda bile bilinir.',
   'garden.card.beeEater.name': 'Şalûl',
   'garden.card.beeEater.meaning': 'Arı kuşu',
-  'garden.card.beeEater.text': 'Gerçekten arı yer, yuvasını kuma kazar.',
+  'garden.card.beeEater.text': 'Böcekleri havada yakalar, yuvasını kuma kazar.',
   'garden.card.grapes.name': 'Tirî',
   'garden.card.grapes.meaning': 'Üzüm',
   'garden.card.grapes.text': 'Asma çardağa tırmanır, serin gölge de verir.',

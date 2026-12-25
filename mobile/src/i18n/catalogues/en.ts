@@ -5860,7 +5860,7 @@ export const en: Catalog = {
   'garden.card.melons.text': 'The watermelons of Amed, beside the Tigris, are known far away.',
   'garden.card.beeEater.name': 'Şalûl',
   'garden.card.beeEater.meaning': 'Bee-eater',
-  'garden.card.beeEater.text': 'It really eats bees, and digs its nest in the sand.',
+  'garden.card.beeEater.text': 'It catches insects in flight and digs its nest in the sand.',
   'garden.card.grapes.name': 'Tirî',
   'garden.card.grapes.meaning': 'Grapes',
   'garden.card.grapes.text': 'The vine climbs the shelter and gives cool shade too.',

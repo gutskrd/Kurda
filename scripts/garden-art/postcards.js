@@ -11,6 +11,9 @@ export { CARD } from './postcard-kit.js';
 
 const P = (d) => new Path2D(d);
 
+/** The point a part `t` of the way along a curve of four points, where a twig leaves its bough or a fruit its twig. */
+const along = (c, t) => [0, 1].map((k) => (1 - t) ** 3 * c[0][k] + 3 * (1 - t) ** 2 * t * c[1][k] + 3 * (1 - t) * t * t * c[2][k] + t ** 3 * c[3][k]);
+
 /** Colours of a cloud toward evening, its shade warm grey and its light the colour of cream. */
 const DUSK = [[-1, [150, 158, 170]], [-0.3, [182, 186, 190]], [0.15, [221, 212, 200]], [0.5, [245, 232, 210]], [1, [255, 246, 228]]];
 
@@ -57,6 +60,8 @@ function partridges(g) {
   mountains(g, 151, { y: 70, high: 26, wide: 60, base: '#9db4ca', shade: '#8fa8c2', light: '#cbd9e4', snow: 30, snowShade: '#a9bed8', snowLight: '#ffffff', haze: '#eee9df', hazeAlpha: 0.65, to: 96 });
   land(g, 157, [84, 82, 80, 81, 83, 82, 80, 79], { base: '#e3ebf4', light: '#ffffff', shade: '#aabfda', flat: true, strokes: 300 });
   boughs(g, 160, 92, 52, 12, '#83736a', (x, y) => soft(g, x, y - 0.3, 1.2, 0.6, '#ffffff', 0.85, 0.25));
+  soft(g, 161, 92.6, 7, 1.7, '#ffffff', 1, 0.5);
+  soft(g, 164, 93.4, 9, 1.2, '#a9bddb', 0.5, 0.6);
   const wall = P('M -4 124 L -4 91 L 60 89 L 112 90 L 126 97 L 140 98 L 146 106 L 186 108 L 186 124 Z');
   stones(g, wall, [-4, 88, 186, 124], 13, { row: 8.6, colours: ['#b0a48f', '#877b69', '#4b443b'], shade: '#38455e', shadeAlpha: 0.4 });
   snowCap(g, -6, 91, 114, 90, 4.6, 14);
@@ -664,11 +669,10 @@ function fish(g) {
     g.restore();
   };
   for (const [x, y, w, h, s] of [[30, 91, 17, 14, 1], [150, 92, 18, 14, 2], [12, 103, 15, 11, 3], [171, 104, 16, 12, 4], [64, 82, 7, 4.5, 5], [118, 82, 6.5, 4, 6]]) boulder(x, y, w, h, 500 + s);
-  // the fish, three in the air and a fin or two in the white water
+  // the fish, two in the air and one leaving the white water
   silverFish(g, 72, 77, 1.5, -0.95);
   silverFish(g, 101, 66, 1.75, -0.62);
   silverFish(g, 120, 88, 1.35, -1.15);
-  for (const [x, y] of [[74, 98], [112, 101]]) taper(g, [[x + 3.4, y], [x + 2, y - 2.6], [x + 0.6, y - 4], [x - 1.6, y - 5.2]], [3, 2, 0.1], '#5d7684');
   for (let i = 0; i < 44; i++) {
     const [x, y] = [58 + r() * 72, 60 + r() * 36];
     dab(g, x, y, 0.7 + r() * 0.7, 0.6 + r() * 0.4, r() * 3, '#ffffff', 0.85);
@@ -713,42 +717,54 @@ function tent(g) {
   mountains(g, 283, { y: 66, high: 40, wide: 58, base: '#7f9fae', shade: '#698fa3', light: '#b2cbc4', snow: 11, snowShade: '#98b5cf', snowLight: '#ffffff', haze: '#dbe7cb', hazeAlpha: 0.6, to: 88 });
   land(g, 287, [80, 76, 73, 74, 78, 80, 77, 73], { base: '#8bb458', light: '#c4dc88', shade: '#568545', strokes: 1000 });
   const r = rng(91);
-  for (let i = 0; i < 18; i++) sheep(g, 112 + r() * 62, 80 + r() * 9, 0.42 + r() * 0.12, r() < 0.5, 60 + i, true);
+  for (let i = 0; i < 9; i++) sheep(g, 163 + r() * 13, 78 + r() * 9, 0.42 + r() * 0.1, r() < 0.5, 60 + i, true);
   land(g, 289, [96, 94, 93, 94, 96, 95, 93, 92], { base: '#7eab4e', light: '#bdd87f', shade: '#487a3b', strokes: 1500 });
-  soft(g, 90, 110, 72, 6, '#2c4a28', 0.5, 2.6);
+  soft(g, 90, 110, 82, 6, '#2c4a28', 0.5, 2.6);
   // inside: the dark back cloth, a woven screen and bedding piled along it
-  form(g, P('M 28 64 L 148 62 L 154 106 L 22 108 Z'), [22, 62, 154, 108], { base: '#2f2620', light: '#5a4838', lightAt: [0.3, 0.9], shade: '#15100d' });
+  const inside = P('M 34 60 L 146 58 L 156 108 L 24 109 Z');
+  form(g, inside, [24, 58, 156, 109], { base: '#2f2620', light: '#5a4838', lightAt: [0.3, 0.9], shade: '#15100d' });
   g.save();
-  g.clip(P('M 28 64 L 148 62 L 154 106 L 22 108 Z'));
+  g.clip(inside);
   for (let i = 0; i < 62; i++) line(g, [[26 + i * 2.1, 78], [25 + i * 2.13, 104]], 0.7, ['#a37a45', '#c09a5e', '#7e5a33'][i % 3], 0.75);
   for (const y of [83, 91, 99]) for (let x = 24, i = 0; x < 156; x += 5, i++) form(g, P(`M ${x} ${y - 2.2} L ${x + 2.5} ${y} L ${x} ${y + 2.2} L ${x - 2.5} ${y} Z`), [x - 2.5, y - 2.2, x + 2.5, y + 2.2], { base: i % 2 ? '#a33a2c' : '#2c4a62' });
-  [['#a33a2c', '#d9705a'], ['#e0c791', '#fff2cf'], ['#2f6b62', '#6fa79a'], ['#c98a35', '#f0c070']].forEach(([a, b], i) => form(g, outline([[52 + i, 84 + i * 4.4], [60, 82.4 + i * 4.4], [92, 82.2 + i * 4.4], [100 - i, 84 + i * 4.4], [100 - i, 87 + i * 4.4], [76, 88 + i * 4.4], [52 + i, 87 + i * 4.4]]).path, [50, 82 + i * 4.4, 102, 88 + i * 4.4], { base: a, light: b, lightAt: [0.3, 0.2], shade: '#2a1712', shadeAlpha: 0.5 }));
+  [['#a33a2c', '#d9705a'], ['#e0c791', '#fff2cf'], ['#2f6b62', '#6fa79a'], ['#c98a35', '#f0c070']].forEach(([a, b], i) => form(g, outline([[50 + i, 84 + i * 4.4], [56, 82.4 + i * 4.4], [78, 82.2 + i * 4.4], [84 - i, 84 + i * 4.4], [84 - i, 87 + i * 4.4], [68, 88 + i * 4.4], [50 + i, 87 + i * 4.4]]).path, [48, 82 + i * 4.4, 86, 88 + i * 4.4], { base: a, light: b, lightAt: [0.3, 0.2], shade: '#2a1712', shadeAlpha: 0.5 }));
   g.restore();
   // the floor's rug, out into the sun
-  form(g, P('M 40 103 L 138 102 L 146 113 L 34 114.5 Z'), [34, 102, 146, 114], { base: '#9c382b', light: '#d1664e', lightAt: [0.35, 0.7], shade: '#5a1d1b' });
-  for (const [t, c] of [[0.16, '#ead7b0'], [0.84, '#ead7b0'], [0.26, '#23405a'], [0.74, '#23405a']]) line(g, [[40 - 6 * t, 103 + 11.5 * t], [138 + 8 * t, 102 + 11 * t]], 0.9, c);
-  for (let i = 0; i < 12; i++) form(g, P(`M ${44 + i * 8.2} 108.4 l 3.6 -2.8 l 3.6 2.8 l -3.6 2.8 Z`), [44 + i * 8.2, 105.6, 51.2 + i * 8.2, 111.2], { base: i % 2 ? '#e0a84a' : '#ead7b0' });
-  // ropes to their pegs, behind the cloth and before it
-  const rope = (x0, y0, x1, y1) => {
-    line(g, [[x0, y0], [(x0 + x1) / 2, (y0 + y1) / 2 + 1.4], [x1, y1]], 0.55, '#d8c39a');
-    line(g, [[x1 - 0.8, y1 + 1.6], [x1 + 1, y1 - 2.4]], 1.1, '#6a4c2f');
-  };
-  // the roof: strips of black hair cloth sagging between three poles, its near edge scalloped
+  form(g, P('M 44 103 L 134 102 L 142 113 L 38 114.5 Z'), [38, 102, 142, 114], { base: '#9c382b', light: '#d1664e', lightAt: [0.35, 0.7], shade: '#5a1d1b' });
+  for (const [t, c] of [[0.16, '#ead7b0'], [0.84, '#ead7b0'], [0.26, '#23405a'], [0.74, '#23405a']]) line(g, [[44 - 6 * t, 103 + 11.5 * t], [134 + 8 * t, 102 + 11 * t]], 0.9, c);
+  for (let i = 0; i < 11; i++) form(g, P(`M ${45.5 + i * 8.2} 108.4 l 3.6 -2.8 l 3.6 2.8 l -3.6 2.8 Z`), [45.5 + i * 8.2, 105.6, 52.7 + i * 8.2, 111.2], { base: i % 2 ? '#e0a84a' : '#ead7b0' });
+  // three poles, and over them one great cloth of black hair: a roof sagging between them, its two sides down to the ground
   for (const [x, y] of [[44, 46], [90, 41], [134, 45]]) taper(g, [[x + 0.4, y - 6], [x, y + 12], [x, y + 30], [x, 107]], [1.5, 1.7, 1.7], '#8b6840');
-  const roof = P('M 6 76 C 20 62 34 53 44 45 C 60 51 76 49 90 40 C 104 49 120 51 134 44 C 146 52 160 61 174 74 C 158 71 146 70 134 72 C 120 77 104 77 90 73 C 74 78 58 77 44 74 C 30 72 18 73 6 76 Z');
-  form(g, roof, [6, 40, 174, 78], { base: '#372f2c', light: '#7d6f66', lightAt: [0.3, 0.12], lightSize: 0.6, shade: '#171210', shadeFrom: [0.4, 0.2], shadeTo: [0.7, 1.1] });
-  g.save();
-  g.clip(roof);
-  for (let i = 0; i < 15; i++) line(g, [[-6 + i * 13, 30], [0 + i * 12.6, 58], [-4 + i * 13, 84]], 0.5, '#0f0b0a', 0.6);
-  for (let i = 0; i < 420; i++) dab(g, r() * W, 38 + r() * 42, 4.6, 0.36, (r() - 0.5) * 0.3 + 0.1, r() < 0.5 ? '#93847a' : '#0f0b0a', 0.3);
-  g.restore();
+  const HAIR = { base: '#372f2c', light: '#7d6f66', shade: '#171210' };
+  const weave = (path, folds, [x0, y0, x1, y1]) => {
+    g.save();
+    g.clip(path);
+    for (let i = 0; i < 300; i++) dab(g, x0 + r() * (x1 - x0), y0 + r() * (y1 - y0), 4.6, 0.36, (r() - 0.5) * 0.3 + 0.1, r() < 0.5 ? '#93847a' : '#0f0b0a', 0.3);
+    for (const fold of folds) line(g, fold, 0.5, '#0f0b0a', 0.6);
+    g.restore();
+  };
+  const left = P('M 44 45 C 34 54 21 78 6 107 C 13 109 21 111 29 112.4 C 35 100 41 87 44.6 73 Z');
+  form(g, left, [6, 45, 45, 113], { ...HAIR, lightAt: [0.55, 0.25], lightSize: 0.7, shadeFrom: [0.5, 0.35], shadeTo: [0.9, 1] });
+  weave(left, [0.24, 0.5, 0.76].map((t) => [[44, 45], [31 + t * 11, 78], [6 + t * 23, 107 + t * 5.4]]), [4, 44, 46, 114]);
+  const right = P('M 134 44 C 145 53 158 77 174 106 C 167 108 159 110 151 111.4 C 145 99 138.6 86 133.6 71 Z');
+  form(g, right, [133, 44, 174, 112], { ...HAIR, base: '#2c2522', light: '#5d514a', lightAt: [0.3, 0.2], lightSize: 0.6, shadeFrom: [0.2, 0.2], shadeTo: [0.8, 1] });
+  weave(right, [0.24, 0.5, 0.76].map((t) => [[134, 44], [147 - t * 11, 77], [174 - t * 23, 106 + t * 5.4]]), [132, 42, 176, 113]);
+  const roof = P('M 44 45 C 60 51 76 49 90 40 C 104 49 120 51 134 44 L 133.8 72 C 120 77 104 77 90 73 C 74 78 58 77 44.4 74 Z');
+  form(g, roof, [44, 40, 134, 78], { ...HAIR, lightAt: [0.25, 0.15], lightSize: 0.6, shadeFrom: [0.4, 0.2], shadeTo: [0.7, 1.1] });
+  weave(roof, Array.from({ length: 8 }, (_, i) => [[45 + i * 12.6, 38], [46.6 + i * 12.6, 58], [45 + i * 12.6, 80]]), [42, 38, 136, 80]);
   g.save();
   g.lineWidth = 0.8;
   g.strokeStyle = '#a89684';
   g.globalAlpha = 0.55;
-  g.stroke(P('M 6 76 C 20 62 34 53 44 45 C 60 51 76 49 90 40 C 104 49 120 51 134 44'));
+  g.stroke(P('M 6 107 C 21 78 34 54 44 45 C 60 51 76 49 90 40 C 104 49 120 51 134 44 C 145 53 158 77 174 106'));
   g.restore();
-  for (const [x, y, x1, y1] of [[6, 76, -2, 96], [174, 74, 182, 95], [44, 74, 32, 113], [90, 73, 90, 116], [134, 72, 148, 112]]) rope(x, y, x1, y1);
+  // pegs along the cloth's foot, and the two ropes that hold its eave open
+  const peg = (x, y, lean) => line(g, [[x - lean, y - 2.6], [x + lean * 0.4, y + 1.8]], 1.2, '#8a6540');
+  for (const [x, y, lean] of [[6.4, 107.4, 1], [17.6, 110.4, 1], [28.6, 112.6, 1], [173.6, 106.4, -1], [162.4, 109.4, -1], [151.4, 111.6, -1]]) peg(x, y, lean);
+  for (const [x, y, x1, y1] of [[44.4, 74, 37, 117], [133.8, 72, 143, 116]]) {
+    line(g, [[x, y], [(x + x1) / 2, (y + y1) / 2 + 1.4], [x1, y1]], 0.55, '#d8c39a');
+    peg(x1, y1 + 0.6, x < 90 ? 1 : -1);
+  }
   // the grass close by, in flower
   for (let i = 0; i < 170; i++) {
     const [x, h] = [r() * W, 3 + r() * 6];
@@ -814,7 +830,7 @@ function fireflies(g) {
   const r = rng(101);
   const crown = (x, y, k, seed) => {
     const q = rng(seed);
-    taper(g, [[x, y], [x + 0.6, y - k * 0.6], [x - 0.4, y - k * 1.1], [x, y - k * 1.6]], [k * 0.26, k * 0.18, k * 0.08], '#1b2c2c');
+    taper(g, [[x, y + 7], [x + 0.6, y - k * 0.6], [x - 0.4, y - k * 1.1], [x, y - k * 1.6]], [k * 0.32, k * 0.18, k * 0.08], '#1b2c2c');
     for (let i = 0; i < 260; i++) {
       const [a, l] = [q() * 6.283, Math.sqrt(q())];
       const [dx, dy] = [Math.cos(a) * l * k * 1.05, Math.sin(a) * l * k * 0.86];
@@ -971,16 +987,17 @@ function melons(g) {
   land(g, 317, [92, 90, 88, 87, 87, 88, 90, 91], { base: '#b99a63', light: '#dfc48c', shade: '#7f6238', flat: true, strokes: 500 });
   const vine = (x, y, k, seed) => {
     const q = rng(seed);
+    taper(g, [[x - 15 * k, y + 1.4 * k], [x - 5 * k, y - 2 * k], [x + 5 * k, y + 2.4 * k], [x + 15 * k, y - 0.6 * k]], [0.5 * k, 0.8 * k, 0.3 * k], '#6f8f4a');
     for (let j = 0; j < 9; j++) {
       const [lx, ly] = [x + (q() - 0.5) * 22 * k, y + (q() - 0.5) * 7 * k];
       melonLeaf(g, lx, ly, (2.6 + q() * 1.3) * k, q() * 6);
     }
   };
   for (const [x, y, k, s] of [[20, 94, 0.8, 1], [58, 93, 0.75, 2], [104, 92, 0.75, 3], [146, 93, 0.8, 4], [172, 95, 0.85, 5]]) vine(x, y, k, s);
-  for (const [x, y, k] of [[36, 95, 4.6], [84, 93.5, 4], [126, 94, 4.3], [160, 98, 5.4]]) melon(g, x, y, k);
+  for (const [x, y, k] of [[66, 96, 4.4], [80, 92.6, 3.6], [126, 94, 4.3], [160, 98, 5.4]]) melon(g, x, y, k);
   for (const [x, y, k, s] of [[6, 108, 1.25, 6], [150, 113, 1.4, 7], [178, 108, 1.2, 8]]) vine(x, y, k, s);
-  melon(g, 42, 108, 13);
-  cutMelon(g, 100, 107, 15.5);
+  melon(g, 42, 104.4, 12);
+  cutMelon(g, 100, 102.6, 14);
   vine(24, 121, 1.3, 9);
   vine(66, 122, 1.2, 10);
   vine(134, 121, 1.3, 11);
@@ -1045,7 +1062,7 @@ function cutMelon(g, x, y, k) {
   }
 }
 
-/** A bee-eater on a dry twig with a bee in its bill, its colony's holes in the sandy bank behind. */
+/** A bee-eater on a dry twig with a dragonfly in its bill, its colony's holes in the sandy bank behind. */
 function beeEater(g) {
   sky(g, [[0, '#6bb0d6'], [0.6, '#cbe4e6'], [1, '#f7efd8']], 171);
   // the bank, soft with distance
@@ -1056,18 +1073,21 @@ function beeEater(g) {
   g.clip(bank.path);
   const r = rng(131);
   for (let i = 0; i < 160; i++) dab(g, r() * W, 58 + r() * 66, 10 + r() * 24, 0.9 + r() * 1.3, (r() - 0.5) * 0.1, r() < 0.5 ? '#fbeac6' : '#b5874f', 0.32);
-  for (const [x, y, k] of [[20, 76, 2.6], [34, 84, 2.3], [150, 72, 2.8], [164, 82, 2.4], [140, 88, 2.5], [172, 96, 2.8], [48, 74, 2], [14, 95, 2.7]]) {
+  for (const [x, y, k] of [[8, 73, 2.6], [32, 82, 2.3], [150, 70, 2.8], [166, 64, 2.4], [146, 104, 2.5], [172, 94, 2.8], [62, 104, 2.2], [24, 108, 2.7]]) {
     dab(g, x + 0.4, y + 0.6, k * 2.5, k * 2.1, 0, '#f6dfb2', 0.7);
     dab(g, x, y, k * 2.1, k * 1.7, 0, '#4a3220');
     dab(g, x + 0.5, y + 0.6, k * 1.4, k, 0, '#2c1c12');
   }
   g.restore();
   land(g, 331, [118, 116, 113, 114, 117, 116, 113, 112], { base: '#a9b06a', light: '#d5d79a', shade: '#75804a', strokes: 500 });
-  // the twig
-  taper(g, [[-6, 104], [40, 92], [96, 97], [186, 76]], [4.4, 3.4, 1.4], '#7d6552');
-  taper(g, [[-6, 102.8], [40, 91], [96, 96], [186, 75.4]], [1.2, 1, 0.4], '#c1a88f', 0.75);
-  taper(g, [[128, 90.6], [140, 84], [146, 74], [158, 66]], [1.8, 1.2, 0.3], '#8a705c');
-  taper(g, [[34, 93.6], [30, 84], [22, 78], [20, 68]], [1.7, 1.1, 0.3], '#8a705c');
+  // the branch, with two dry twigs growing out of it
+  const branch = [[-6, 104], [40, 92], [96, 97], [186, 76]];
+  const [ax, ay] = along(branch, 0.27);
+  const [bx, by] = along(branch, 0.68);
+  taper(g, [[ax, ay + 0.6], [ax - 7, ay - 7], [ax - 15, ay - 13], [ax - 18, ay - 25]], [2.2, 1.3, 0.3], '#8a705c');
+  taper(g, [[bx, by + 0.6], [bx + 11, by - 5], [bx + 18, by - 14], [bx + 29, by - 21]], [2.2, 1.3, 0.3], '#8a705c');
+  taper(g, branch, [4.4, 3.4, 1.4], '#7d6552');
+  taper(g, branch.map(([x, y]) => [x, y - 1.1]), [1.2, 1, 0.4], '#c1a88f', 0.75);
   colourBird(g, 92, 95, 4.6);
 }
 
@@ -1097,20 +1117,47 @@ function colourBird(g, x, y, k) {
   // the gold throat under the black line
   form(g, P('M -4.6 -10.2 C -3.0 -9.7 -1.2 -9.7 0.4 -9.9 L 0.6 -7 L -4.6 -7 Z'), [-4.6, -10.2, 0.6, -7], { base: '#f0bd3c', light: '#ffe48a', lightAt: [0.25, 0.4], shade: '#c98a22' });
   g.restore();
-  taper(g, [[-2.8, -7.75], [-1.7, -7.35], [-0.6, -7.4], [0.4, -8.1]], [0.3, 0.44, 0.2], '#1d1a1c');
-  taper(g, [[-4.6, -10.7], [-3.2, -10.75], [-1.4, -10.5], [0.5, -9.9]], [0.5, 0.95, 0.4], '#1d1a1c');
+  taper(g, [[-2.8, -7.75], [-1.7, -7.35], [-0.6, -7.4], [0.4, -8.1]], [0.06, 0.38, 0.06], '#1d1a1c');
+  taper(g, [[-4.3, -10.65], [-3.2, -10.75], [-1.4, -10.5], [0.5, -9.8]], [0.7, 1, 0.08], '#1d1a1c');
   eye(g, -2.55, -10.72, 0.36, { iris: '#a8332a', ring: '#0f0d0e', ringSize: 1.25 });
-  // the long curved bill and the bee held across it
-  form(g, P('M -4.2 -11.15 C -6.2 -11.35 -8.2 -10.8 -9.9 -9.7 C -8.2 -10.2 -6.2 -10.35 -4.2 -10.1 Z'), [-9.9, -11.3, -4.2, -9.7], { base: '#2b2729', light: '#6f686b', lightAt: [0.4, 0.05], shade: '#0f0d0e' });
+  // the long curved bill, closed on a dragonfly held across it near the tip
+  form(g, P('M -4.1 -10.8 C -6.3 -10.8 -8.4 -10.2 -10.3 -9.05 C -8.4 -9.72 -6.2 -10.02 -4.2 -10.06 C -3.9 -10.1 -3.6 -10.3 -3.4 -10.6 Z'), [-10.3, -10.8, -3.4, -9], { base: '#1c191b', light: '#575053', lightAt: [0.4, 0.05], shade: '#0f0d0e' });
   g.save();
-  g.translate(-8.6, -10.2);
-  g.rotate(-0.5);
-  for (const s of [-1, 1]) dab(g, 0.35, s * 0.62 - 0.35, 1.5, 0.62, s * 0.7, '#eef6f6', 0.85);
-  dab(g, 0, 0, 1.9, 0.95, 0, '#e8a832');
-  for (const bx of [-0.45, 0.05, 0.5]) dab(g, bx, 0, 0.2, 0.9, 0, '#3a2412');
-  dab(g, -0.98, 0, 0.62, 0.66, 0, '#3a2412');
+  g.translate(-8.7, -9.75);
+  g.rotate(0.2);
+  g.scale(1.16, 1.16);
+  dragonfly(g);
   g.restore();
+  form(g, P('M -4.2 -11.2 C -6.3 -11.42 -8.6 -10.75 -10.7 -8.95 C -8.6 -9.98 -6.3 -10.46 -3.2 -10.5 C -3.4 -10.9 -3.8 -11.15 -4.2 -11.2 Z'), [-10.7, -11.4, -3.2, -9], { base: '#2b2729', light: '#7a7276', lightAt: [0.4, 0.05], shade: '#0f0d0e' });
   g.restore();
+}
+
+/** A red dragonfly seen from the side, its head up, its long body hanging down and its four wings out to the left. */
+function dragonfly(g) {
+  for (const [y, a, l] of [[-0.85, -2.42, 3.3], [-0.35, 2.52, 3.1], [-0.75, -2.86, 3.7], [-0.45, 2.98, 3.5]]) {
+    g.save();
+    g.translate(-0.2, y);
+    g.rotate(a);
+    const wing = P(`M 0 0 C ${l * 0.3} -0.34 ${l * 0.8} -0.52 ${l} -0.12 C ${l * 1.02} 0.3 ${l * 0.7} 0.44 ${l * 0.4} 0.34 C ${l * 0.2} 0.28 ${l * 0.08} 0.12 0 0 Z`);
+    g.globalAlpha = 0.72;
+    form(g, wing, [0, -0.5, l, 0.44], { base: '#e6f1f3', light: '#ffffff', lightAt: [0.7, 0.3], shade: '#a9c4cc', shadeFrom: [0.6, 0.5], shadeTo: [0, 0.5] });
+    g.globalAlpha = 1;
+    line(g, [[0, 0], [l * 0.5, -0.36], [l * 0.97, -0.12]], 0.07, '#7c5a4c', 0.85);
+    line(g, [[l * 0.08, 0.04], [l * 0.5, 0], [l * 0.92, 0.1]], 0.04, '#8b8f92', 0.7);
+    dab(g, l * 0.82, -0.27, 0.36, 0.13, 0.1, '#7a2c20');
+    g.restore();
+  }
+  // the slender body in its rings, then the thorax and the great eyes
+  taper(g, [[-0.05, -0.1], [0.12, 1.2], [0.1, 2.6], [-0.14, 4]], [0.56, 0.5, 0.2], '#b9301f');
+  taper(g, [[-0.2, 0.1], [-0.02, 1.2], [-0.04, 2.6], [-0.24, 3.8]], [0.14, 0.12, 0.08], '#f08a68', 0.9);
+  for (let i = 0; i < 6; i++) {
+    const [x, y] = along([[-0.05, -0.1], [0.12, 1.2], [0.1, 2.6], [-0.14, 4]], 0.16 + i * 0.14);
+    line(g, [[x - 0.22, y], [x, y + 0.05], [x + 0.22, y]], 0.07, '#6d1710', 0.8);
+  }
+  for (const y of [-0.8, -0.5, -0.25]) line(g, [[0.2, y], [0.55, y + 0.2], [0.5, y + 0.55]], 0.08, '#3a1a14');
+  form(g, outline([[0, -1.3], [0.4, -1.05], [0.46, -0.5], [0.26, 0], [-0.18, 0.02], [-0.44, -0.45], [-0.36, -1.05]]).path, [-0.45, -1.3, 0.46, 0.02], { base: '#a83323', light: '#ea8463', lightAt: [0.3, 0.3], shade: '#5a1a12' });
+  form(g, outline([[0.02, -2.02], [0.42, -1.86], [0.48, -1.5], [0.2, -1.22], [-0.2, -1.22], [-0.44, -1.5], [-0.36, -1.88]]).path, [-0.45, -2.02, 0.48, -1.2], { base: '#7d2018', light: '#e07a5c', lightAt: [0.35, 0.25], shade: '#3a0f0b' });
+  dab(g, -0.12, -1.76, 0.24, 0.16, -0.4, '#ffd9c8', 0.9);
 }
 
 /* ------------------------------------------------------------------------------------------------ September */
@@ -1128,20 +1175,19 @@ function vineLeaf(g, x, y, k, a, tone = 0) {
   g.restore();
 }
 
-/** A bunch of grapes hanging from (x, y), each grape its own bead with the light on it. */
+/** A bunch of grapes hanging from (x, y): rows set close, each grape in the gap between two of the row above, so the bunch is whole. */
 function bunch(g, x, y, k, seed, [base, light, shade]) {
   const r = rng(seed);
-  taper(g, [[x, y - 5 * k], [x + 0.6 * k, y - 3 * k], [x - 0.3 * k, y - 1.4 * k], [x, y]], [0.9 * k, 0.8 * k, 0.7 * k], '#7d6a3c');
-  const beads = [];
-  for (let row = 0; row < 9; row++) {
-    const w = [3.5, 4.4, 4.6, 4.2, 3.6, 2.9, 2.1, 1.3, 0.5][row];
-    const n = Math.max(1, Math.round(w * 1.15));
-    for (let i = 0; i < n; i++) beads.push([x + ((n === 1 ? 0 : i / (n - 1) - 0.5) * 2 * w + (r() - 0.5) * 0.7) * k, y + (row * 1.72 + 0.6 + (r() - 0.5) * 0.6) * k]);
-  }
-  beads.sort(() => r() - 0.5);
-  soft(g, x + 1.6 * k, y + 7 * k, 5 * k, 8 * k, '#2a2417', 0.22, 1.2 * k);
-  for (const [bx, by] of beads) {
-    const q = 1.35 * k;
+  taper(g, [[x, y - 5 * k], [x + 0.6 * k, y - 3 * k], [x - 0.3 * k, y - 1.4 * k], [x, y + k]], [0.9 * k, 0.8 * k, 0.7 * k], '#7d6a3c');
+  const q = 1.42 * k;
+  const lean = r() * 6;
+  const beads = [4, 5, 4, 5, 4, 3, 2, 1].flatMap((n, row) => Array.from({ length: n }, (_, i) => [
+    x + ((i - (n - 1) / 2) * 2.06 + Math.sin(row * 0.8 + lean) * 0.3 + (r() - 0.5) * 0.36) * k,
+    y + (row * 1.78 + 0.6 - Math.abs(i - (n - 1) / 2) * 0.22 + (r() - 0.5) * 0.3) * k,
+  ]));
+  // the shade between the grapes, then the grapes, the lowest first so each hangs from the ones above
+  for (const [bx, by] of beads) dab(g, bx, by, q * 2.16, q * 2.16, 0, shade);
+  for (const [bx, by] of beads.reverse()) {
     g.beginPath();
     g.arc(bx, by, q, 0, Math.PI * 2);
     const grad = g.createRadialGradient(bx - q * 0.35, by - q * 0.4, q * 0.1, bx, by, q * 1.05);
@@ -1185,7 +1231,8 @@ function grapes(g) {
   g.restore();
   // the low table with a bowl of grapes on it
   soft(g, 128, 117, 27, 3, '#6b5230', 0.5, 1.4);
-  for (const x of [108, 148]) taper(g, [[x, 103], [x, 108], [x, 112], [x, 118]], [2.4, 2.2, 2.4], '#74502e');
+  for (const x of [116, 153]) taper(g, [[x, 103], [x, 106], [x, 110], [x, 114]], [2, 1.8, 2], '#553820');
+  for (const x of [108.6, 148]) taper(g, [[x, 103], [x, 108], [x, 112], [x, 118]], [2.4, 2.2, 2.4], '#74502e');
   form(g, P('M 102 100 L 150 99 L 157 103 L 106 104.4 Z'), [102, 99, 157, 104], { base: '#b88952', light: '#eac48c', lightAt: [0.3, 0.2], shade: '#7d5630' });
   form(g, P('M 106 104.4 L 157 103 L 157 105.4 L 106 107 Z'), [106, 103, 157, 107], { base: '#7d5630' });
   for (let i = 0; i < 34; i++) {
@@ -1243,8 +1290,8 @@ function citadel(g) {
   };
   town(90, ['#c9a985', '#b3906f'], 3, 6, 0.05);
   // the hill, steep and bare, with the ramp to the gate
-  const hill = outline([[4, 98], [22, 78], [34, 66], [58, 61], [92, 60], [126, 61], [148, 66], [160, 78], [178, 98], [92, 106]]);
-  form(g, hill.path, [4, 60, 178, 104], { base: '#c79c66', light: '#f4d29a', lightAt: [0.18, 0.2], lightSize: 0.55, shade: '#7d5539', shadeFrom: [0.35, 0.2], shadeTo: [0.9, 0.9] });
+  const hill = outline([[-12, 100], [15, 81], [28, 66.5], [54, 61.4], [92, 60], [130, 61.4], [156, 66.5], [169, 81], [196, 100], [92, 112]]);
+  form(g, hill.path, [0, 60, 184, 104], { base: '#c79c66', light: '#f4d29a', lightAt: [0.18, 0.2], lightSize: 0.55, shade: '#7d5539', shadeFrom: [0.35, 0.2], shadeTo: [0.9, 0.9] });
   g.save();
   g.clip(hill.path);
   for (let i = 0; i < 420; i++) {
@@ -1253,14 +1300,18 @@ function citadel(g) {
   }
   for (let i = 0; i < 70; i++) dab(g, r() * W, 88 + r() * 14, 2.4, 1.1, r() * 3, r() < 0.5 ? '#8f9a52' : '#6d7f45', 0.7);
   g.restore();
-  // the ring of house fronts standing shoulder to shoulder along its edge
+  // the ring of house fronts standing shoulder to shoulder on its edge, from either end right up behind the gate
   const rim = (x) => 63.4 - Math.cos(((x - 92) / 62) * 1.35) * 3.6 + Math.abs((x - 92) / 62) ** 5 * 3;
-  for (let x = 30, i = 0; x < 154; i++) {
-    const w = 5.4 + r() * 4.6;
-    if (x < 102 && x + w > 82) {
-      x = 102;
-      continue;
-    }
+  const row = (from, to) => {
+    const wide = [];
+    for (let left = to - from; left > 0; left -= wide.at(-1)) wide.push(5.4 + r() * 4.6);
+    const fit = (to - from) / wide.reduce((a, b) => a + b, 0);
+    let x = from;
+    return wide.map((w) => [(x += w * fit) - w * fit, w * fit]);
+  };
+  soft(g, 60, 66.4, 30, 2, '#6b4630', 0.4, 0.9);
+  soft(g, 126, 66.4, 28, 2, '#4f3223', 0.5, 0.9);
+  for (const [x, w] of [...row(32.5, 80.4), ...row(103.6, 151.5)]) {
     const far = Math.abs(x + w / 2 - 92) / 62;
     const h = 15.5 + r() * 4.6 - far * 3.4;
     const y = rim(x + w / 2);
@@ -1281,14 +1332,13 @@ function citadel(g) {
       g.fillStyle = lit ? '#ffd98f' : '#5b3d30';
       g.fill(P(`M ${wx - 0.75} ${wy + 1.7} L ${wx - 0.75} ${wy - 0.6} C ${wx - 0.75} ${wy - 1.7} ${wx + 0.75} ${wy - 1.7} ${wx + 0.75} ${wy - 0.6} L ${wx + 0.75} ${wy + 1.7} Z`));
     }
-    x += w;
   }
   // the great gate and the way up to it
   const way = P('M 87 66 L 97 66 L 104 78 L 122 98 L 98 106 L 90 84 Z');
   form(g, way, [87, 66, 122, 106], { base: '#e2c08a', light: '#fff0cc', lightAt: [0.3, 0.5], shade: '#a37c50' });
   for (let i = 0; i < 16; i++) line(g, [[87.4 + i * 0.7, 68 + i * 2.2], [97.6 + i * 1.5, 67.6 + i * 2]], 0.26, '#a37c50', 0.6);
   form(g, P('M 80 64 L 80 37 L 104 37 L 104 64 Z'), [80, 37, 104, 64], { base: '#dca871', light: '#ffe8bd', lightAt: [0.2, 0.25], shade: '#8a5c3f', shadeAlpha: 0.75 });
-  for (let k = 80; k < 103.4; k += 2.6) form(g, P(`M ${k} 37.4 L ${k} 35.2 L ${k + 1.5} 35.2 L ${k + 1.5} 37.4 Z`), [k, 35, k + 1.5, 37.4], { base: '#dca871', light: '#ffe8bd' });
+  for (let k = 80; k < 103; k += 2.5) form(g, P(`M ${k} 37.4 L ${k} 35.2 L ${k + 1.5} 35.2 L ${k + 1.5} 37.4 Z`), [k, 35, k + 1.5, 37.4], { base: '#dca871', light: '#ffe8bd' });
   form(g, P('M 84.6 65 L 84.6 50 C 84.6 44.4 88 41.4 92 39.8 C 96 41.4 99.4 44.4 99.4 50 L 99.4 65 Z'), [84, 40, 100, 65], { base: '#b9804e', shade: '#7d4f33' });
   form(g, P('M 87 66 L 87 52 C 87 47.4 89.6 45 92 43.8 C 94.4 45 97 47.4 97 52 L 97 66 Z'), [87, 44, 97, 66], { base: '#4a3027', light: '#ffc46a', lightAt: [0.5, 0.9], lightSize: 0.5 });
   // the town close by, its trees and its lamps
@@ -1349,6 +1399,7 @@ function pomegranates(g) {
   leaves(10, 72, 104, (x) => 26 + (x - 72) * 0.4);
   pomegranate(g, 40, 58, 17.5, false);
   pomegranate(g, 104, 63, 20.5, true);
+  taper(g, [[150, 18.6], [152, 21], [153.4, 24], [153, 30]], [2, 1.6, 1.4], '#7d6048');
   pomegranate(g, 153, 42, 13.5, false);
   taper(g, [[40, 40], [40, 41], [40, 42], [40, 44]], [1.6, 1.8, 2], '#7d6048');
   for (const [x, y, l, a, t] of [[38, 40, 13, 0.5, 0], [41, 41, 12, 2.7, 1], [103, 41, 14, 0.35, 1], [104, 42, 14, 2.6, 0], [152, 27, 11, 0.7, 0], [153, 28, 11, 2.3, 2]]) leaf(x, y, l, a, t);
@@ -1368,19 +1419,48 @@ function pomegranate(g, x, y, k, open, standing = false) {
   for (const t of [-0.5, 0.45]) blush(g, x + t * k, y, 0.05 * k, 0.8 * k, '#8a2322', 0.24, 0.06 * k);
   g.restore();
   if (!open) return;
-  // the split: pale pith, and chambers of ruby seeds
-  const gap = outline([[x - 0.56 * k, y - 0.42 * k], [x - 0.2 * k, y - 0.62 * k], [x + 0.3 * k, y - 0.54 * k], [x + 0.62 * k, y - 0.16 * k], [x + 0.6 * k, y + 0.34 * k], [x + 0.2 * k, y + 0.62 * k], [x - 0.3 * k, y + 0.54 * k], [x - 0.62 * k, y + 0.1 * k]]);
-  form(g, gap.path, [x - 0.6 * k, y - 0.6 * k, x + 0.6 * k, y + 0.6 * k], { base: '#f7e6bd', light: '#fffbe9', lightAt: [0.3, 0.2], shade: '#dcb57c', edge: '#a8301f', edgeWidth: 0.1 * k, edgeSoft: 0.03 * k });
-  const cells = [[-0.25, -0.24, 0.24], [0.2, -0.28, 0.22], [0.36, 0.08, 0.2], [0.06, 0.08, 0.2], [-0.32, 0.18, 0.2], [0.02, 0.38, 0.2]];
-  for (const [cx, cy, cr] of cells) {
-    dab(g, x + cx * k, y + cy * k, cr * 2.2 * k, cr * 2 * k, 0, '#7d1420', 0.95);
-    for (let i = 0; i < 9; i++) {
-      const [a, l] = [(i / 8) * 6.283, i === 8 ? 0 : cr * 0.68];
-      const [sx, sy] = [x + (cx + Math.cos(a) * l) * k, y + (cy + Math.sin(a) * l) * k];
-      dab(g, sx, sy, 0.15 * k, 0.12 * k, a, '#c81e30');
-      dab(g, sx - 0.018 * k, sy - 0.02 * k, 0.075 * k, 0.045 * k, a, '#ff8f86', 0.95);
+  // split as a ripe one splits: the torn rind, the pale pith under it, and seeds packed tight between its thin walls
+  const reach = (a) => 0.6 + 0.04 * Math.sin(2 * a + 0.6) + 0.035 * Math.sin(3 * a + 1) + 0.02 * Math.sin(7 * a);
+  const tear = (f) => outline(Array.from({ length: 22 }, (_, i) => (i / 22) * 6.283).map((a) => [x + Math.cos(a) * reach(a) * f * k, y + Math.sin(a) * reach(a) * f * k])).path;
+  const box = [x - 0.66 * k, y - 0.66 * k, x + 0.66 * k, y + 0.66 * k];
+  form(g, tear(1.09), box, { base: '#8a2018', light: '#d9583f', lightAt: [0.7, 0.9], shade: '#5a1210', shadeFrom: [0.6, 0.6], shadeTo: [0.1, 0.1] });
+  form(g, tear(1), box, { base: '#f6e3b8', light: '#fffbe9', lightAt: [0.6, 0.7], shade: '#d9b27a', shadeFrom: [0.5, 0.5], shadeTo: [0.05, 0.05] });
+  // each chamber lies between two thin walls that bend on their way out from the core, no two alike
+  const walls = [[-2.72, 0.2], [-1.32, -0.22], [-0.3, 0.16], [0.98, 0.24], [2.2, -0.2]];
+  const [cx, cy] = [x - 0.09 * k, y + 0.06 * k];
+  walls.forEach(([from, bend], i) => {
+    const [next, bent] = i + 1 < walls.length ? walls[i + 1] : [walls[0][0] + 6.283, walls[0][1]];
+    const mid = (from + next) / 2;
+    const tip = 0.024 / Math.sin(Math.min(1.5, (next - from) / 2));
+    const out = (a, l) => [cx + (Math.cos(mid) * tip + Math.cos(a) * l) * k, cy + (Math.sin(mid) * tip + Math.sin(a) * l) * k];
+    const chamber = new Path2D();
+    chamber.moveTo(...out(mid, 0));
+    chamber.quadraticCurveTo(...out(from + bend, 0.36), ...out(from, 0.86));
+    chamber.lineTo(...out(mid, 1.5));
+    chamber.lineTo(...out(next, 0.86));
+    chamber.quadraticCurveTo(...out(next + bent, 0.36), ...out(mid, 0));
+    chamber.closePath();
+    g.save();
+    g.clip(tear(0.92));
+    g.clip(chamber);
+    g.fillStyle = '#6a0b1b';
+    g.fillRect(x - k, y - k, 2 * k, 2 * k);
+    const step = 0.158;
+    for (let row = -5; row <= 5; row++) for (let col = -5; col <= 5; col++) {
+      const [sx, sy] = [x + ((col + (row % 2 ? 0.5 : 0)) * step + (r() - 0.5) * 0.03) * k, y + (row * step * 0.86 + (r() - 0.5) * 0.03) * k];
+      const a = Math.atan2(sy - cy, sx - cx);
+      const q = 0.088 * k;
+      g.save();
+      g.translate(sx, sy);
+      g.rotate(a);
+      const grain = outline([[-1.1, 0], [-0.5, -0.78], [0.5, -0.88], [1, -0.32], [1, 0.36], [0.44, 0.88], [-0.5, 0.76]].map(([u, v]) => [u * q, v * q])).path;
+      form(g, grain, [-q, -q, q, q], { base: '#c8172f', light: '#ff7166', lightAt: [0.55, 0.45], lightSize: 0.55, shade: '#840d22', shadeFrom: [0.45, 0.5], shadeTo: [0, 0.5], edge: '#6a0b1b', edgeWidth: 0.3 * q, edgeSoft: 0.16 * q });
+      g.rotate(-a);
+      dab(g, -q * 0.26, -q * 0.3, q * 0.5, q * 0.28, -0.6, '#ffe3dc', 0.95);
+      g.restore();
     }
-  }
+    g.restore();
+  });
 }
 
 /** A squirrel storing walnuts in an old oak. */
@@ -1399,29 +1479,32 @@ function squirrel(g) {
   g.restore();
   land(g, 373, [104, 102, 101, 102, 104, 103, 101, 100], { base: '#a88f45', light: '#dcc47a', shade: '#6d5d2e', strokes: 700 });
   // the oak: its trunk with a hollow, and a bough reaching across
-  const trunk = P('M 124 126 C 130 100 128 70 122 44 C 118 26 118 8 122 -6 L 186 -6 L 186 126 Z');
-  form(g, trunk, [118, -6, 186, 126], { base: '#8a6a4c', light: '#c6a27a', lightAt: [0.12, 0.35], lightSize: 0.6, shade: '#4a3525', shadeFrom: [0.3, 0.2], shadeTo: [0.9, 0.7] });
+  for (const [x0, y0, x1, y1] of [[22, 80, 12, 54], [31, 86, 24, 106], [132, 36, 104, 22], [132, 22, 92, 8]]) taper(g, [[x0, y0], [(x0 * 2 + x1) / 3 + 3, (y0 * 2 + y1) / 3], [(x0 + 2 * x1) / 3 - 2, (y0 + 2 * y1) / 3], [x1, y1]], [3, 2, 0.6], '#74583f');
+  const trunk = P('M 124 126 C 129 113 128 102 115 96.4 C 100 93 70 92.6 42 90 C 26 88 10 83 -6 78 L -6 70 C 8 74 24 78 40 80 C 66 84 96 80.4 111 76.6 C 121 73 123.6 64 122.6 50 C 121.4 36 118 14 122 -6 L 186 -6 L 186 126 Z');
+  form(g, trunk, [-20, -6, 186, 126], { base: '#8a6a4c', light: '#c6a27a', lightAt: [0.71, 0.35], lightSize: 0.24, shade: '#4a3525', shadeFrom: [0.72, 0.4], shadeTo: [1.02, 0.7] });
   g.save();
   g.clip(trunk);
+  // light along the top of the bough and shade beneath it, both running on into the trunk
+  g.save();
+  g.filter = `blur(${1.6 * px(g)}px)`;
+  taper(g, [[-10, 72], [30, 82], [84, 84], [126, 72]], [5, 5, 1], '#cfac84', 0.75);
+  taper(g, [[-10, 81], [30, 92], [84, 94], [128, 104]], [7, 8, 2], '#46311f', 0.8);
+  g.restore();
+  for (let i = 0; i < 44; i++) {
+    const t = r();
+    const y = 73 + Math.sin(Math.min(1, t * 1.6) * 1.57) * 7.5 + r() * 10;
+    const x = t * 122 - 4;
+    taper(g, [[x - 7, y - 0.8], [x - 2, y + 0.2], [x + 3, y], [x + 8, y + 0.5]], [0.2, 0.9, 0.2], r() < 0.6 ? '#4f3928' : '#d6b892', 0.5);
+  }
   for (let i = 0; i < 74; i++) {
-    const [x, y] = [120 + r() * 66, r() * 120];
+    const [x, y] = [124 + r() * 62, r() * 120];
     taper(g, [[x, y - 8], [x + (r() - 0.5) * 3, y - 2], [x + (r() - 0.5) * 3, y + 5], [x + (r() - 0.5) * 2, y + 12]], [0.3, 1.5, 0.3], r() < 0.62 ? '#4f3928' : '#c8a882', 0.55);
   }
-  for (let i = 0; i < 30; i++) dab(g, 122 + r() * 22, 78 + r() * 44, 4, 1.6, r(), '#8e9a54', 0.5);
+  for (let i = 0; i < 30; i++) soft(g, 126 + r() * 16, 96 + r() * 28, 2 + r() * 2, 1.4 + r(), '#8e9a54', 0.2, 0.9);
   g.restore();
   form(g, outline([[146, 50], [154, 41], [164, 43], [169, 54], [165, 67], [155, 70], [147, 62]]).path, [146, 41, 169, 70], { base: '#b08a62', light: '#e2c096', lightAt: [0.2, 0.2], shade: '#5d4530' });
   form(g, outline([[149.5, 51.5], [155, 45], [162.4, 47], [165.8, 55], [162.6, 64.4], [155.4, 66], [150, 60.4]]).path, [149, 45, 166, 66], { base: '#3a271b', shade: '#160d08' });
-  for (const [x, y, k] of [[154, 62.6, 2.9], [159.6, 62.8, 3], [157, 59.4, 2.8]]) walnut(g, x, y, k);
-  const bough = P('M 130 78 C 110 78 70 84 40 80 C 24 78 8 74 -6 70 L -6 78 C 10 83 26 88 42 90 C 74 93 108 92 132 96 Z');
-  form(g, bough, [-6, 70, 132, 96], { base: '#8a6a4c', light: '#cfac84', lightAt: [0.35, 0.1], shade: '#46311f', shadeFrom: [0.5, 0.2], shadeTo: [0.52, 1.05] });
-  g.save();
-  g.clip(bough);
-  for (let i = 0; i < 40; i++) {
-    const [x, y] = [r() * 134, 74 + r() * 20];
-    taper(g, [[x - 7, y - 0.4], [x - 2, y + 0.4], [x + 3, y - 0.2], [x + 8, y + 0.5]], [0.2, 0.9, 0.2], r() < 0.6 ? '#4f3928' : '#d6b892', 0.5);
-  }
-  g.restore();
-  for (const [x0, y0, x1, y1] of [[22, 78, 12, 54], [30, 88, 24, 106], [128, 34, 104, 22], [126, 20, 92, 8]]) taper(g, [[x0, y0], [(x0 * 2 + x1) / 3 + 3, (y0 * 2 + y1) / 3], [(x0 + 2 * x1) / 3 - 2, (y0 + 2 * y1) / 3], [x1, y1]], [2.8, 2, 0.6], '#74583f');
+  for (const [x, y, k, a] of [[156.9, 58.8, 2.8, 0.2], [154, 62, 2.9, -0.3], [159.8, 62.2, 3, 0.4]]) walnut(g, x, y, k, a);
   const tones = [['#c97a30', '#f2bd6a', '#803f1a'], ['#d8a03e', '#f8dc8e', '#8d6222'], ['#9aa04a', '#d6da86', '#5c6a2c'], ['#b5552a', '#ea9a62', '#6d2a16']];
   const oak = (x, y, k, a, t) => {
     g.save();
@@ -1429,7 +1512,8 @@ function squirrel(g) {
     g.rotate(a);
     g.scale(k, k);
     form(g, P('M 0 0 C -0.5 -0.4 -0.9 -0.5 -0.8 -1 C -1.5 -1.0 -1.5 -1.7 -1.0 -1.9 C -1.7 -2.1 -1.6 -2.9 -1.0 -2.9 C -1.4 -3.5 -0.7 -4 0 -4.2 C 0.7 -4 1.4 -3.5 1.0 -2.9 C 1.6 -2.9 1.7 -2.1 1.0 -1.9 C 1.5 -1.7 1.5 -1.0 0.8 -1 C 0.9 -0.5 0.5 -0.4 0 0 Z'), [-1.7, -4.2, 1.7, 0], { base: tones[t][0], light: tones[t][1], lightAt: [0.3, 0.3], shade: tones[t][2] });
-    line(g, [[0, 0.6], [0.05, -2], [0, -3.8]], 0.16, '#f9e6b4', 0.75);
+    line(g, [[0, 1], [0.08, 0.5], [0, -0.1]], 0.2, '#8a5f38');
+    line(g, [[0, -0.1], [0.05, -1.8], [0, -3.5]], 0.14, '#f9e6b4', 0.65);
     g.restore();
   };
   for (const [cx, cy, n, sp] of [[12, 52, 12, 10], [24, 106, 7, 8], [102, 21, 11, 11], [90, 8, 12, 13], [120, 4, 9, 11]]) for (let i = 0; i < n; i++) oak(cx + (r() - 0.5) * sp * 2, cy + (r() - 0.5) * sp, 2.1 + r() * 0.8, (r() - 0.5) * 4.4, Math.floor(r() * 4));
@@ -1437,13 +1521,20 @@ function squirrel(g) {
   squirrelBody(g, 74, 82, 4.3);
 }
 
-function walnut(g, x, y, k) {
-  const o = outline(Array.from({ length: 10 }, (_, i) => [x + Math.cos(i * 0.628) * k * 1.05, y + Math.sin(i * 0.628) * k * 0.95]));
-  form(g, o.path, [x - k, y - k, x + k, y + k], { base: '#c29560', light: '#f0cf9e', lightAt: [0.3, 0.2], shade: '#74502c' });
+/** A walnut: its two halves meeting in a raised seam, the shell furrowed on either side; `a` tips it over. */
+function walnut(g, x, y, k, a = 0) {
+  g.save();
+  g.translate(x, y);
+  g.rotate(a);
+  g.scale(k, k);
+  const o = outline([[0, -1.1], [0.46, -0.94], [0.9, -0.44], [1, 0.12], [0.78, 0.62], [0.36, 0.9], [0, 0.96], [-0.36, 0.9], [-0.78, 0.62], [-1, 0.12], [-0.9, -0.44], [-0.46, -0.94]]);
+  form(g, o.path, [-1, -1.1, 1, 0.96], { base: '#bd8d55', light: '#f0cf9e', lightAt: [0.3, 0.22], lightSize: 0.6, shade: '#6b4726', edge: '#5a3a1e', edgeWidth: 0.16, edgeSoft: 0.1 });
   g.save();
   g.clip(o.path);
-  line(g, [[x, y - k], [x + k * 0.12, y], [x, y + k]], k * 0.12, '#74502c', 0.8);
-  for (const [a, b] of [[-0.55, -0.3], [-0.5, 0.35], [0.55, -0.35], [0.6, 0.3]]) line(g, [[x + a * k, y + (b - 0.3) * k], [x + a * 0.8 * k, y + b * k], [x + a * 1.05 * k, y + (b + 0.3) * k]], k * 0.09, '#8a6236', 0.7);
+  for (const s of [-1, 1]) for (const [u0, v0, u1, v1, u2, v2] of [[0.24, -0.62, 0.5, -0.5, 0.56, -0.2], [0.22, -0.18, 0.44, 0.06, 0.82, -0.12], [0.24, 0.3, 0.52, 0.22, 0.66, 0.5], [0.66, -0.5, 0.74, -0.3, 0.96, -0.24], [0.2, 0.62, 0.36, 0.58, 0.46, 0.8]]) line(g, [[s * u0, v0], [s * u1, v1], [s * u2, v2]], 0.08, '#7a5230', 0.5);
+  line(g, [[0.04, -1.1], [0.13, 0], [0.04, 1]], 0.13, '#6b4726', 0.6);
+  line(g, [[-0.04, -1.1], [0.04, 0], [-0.04, 1]], 0.1, '#eccb98', 0.75);
+  g.restore();
   g.restore();
 }
 
@@ -1565,7 +1656,7 @@ function cranes(g) {
 /** Olives ripe in Efrîn, the groves running over the red hills behind. */
 function olives(g) {
   sky(g, [[0, '#63a5cb'], [0.55, '#cbe0e2'], [0.85, '#f7e9c8']], 221);
-  cumulus(g, [[138, 24, 8], [150, 20, 11], [164, 25, 8]], 111, 32);
+  cumulus(g, [[30, 26, 8], [43, 21, 11], [57, 27, 8]], 111, 34);
   land(g, 381, [58, 52, 50, 53, 57, 55, 50, 47], { base: '#a9b089', light: '#d9d8b2', shade: '#7f8f72', strokes: 400 });
   const r = rng(201);
   const olive = (x, y, k) => {
@@ -1599,27 +1690,35 @@ function olives(g) {
     g.restore();
   };
   const fruit = (x, y, k, ripe) => {
-    taper(g, [[x, y - k * 1.9], [x + 0.2, y - k * 1.6], [x - 0.1, y - k * 1.2], [x, y - k * 0.9]], [0.4, 0.4, 0.4], '#7d8a55');
     const o = outline(Array.from({ length: 12 }, (_, i) => [x + Math.cos(i * 0.5236) * k * 0.82, y + Math.sin(i * 0.5236) * k * 1.08]));
     const [base, light, shade] = ripe === 2 ? ['#33282f', '#8a7d8a', '#140d12'] : ripe === 1 ? ['#74404a', '#c99a92', '#3c1c28'] : ['#8d9c45', '#dbe08e', '#55652a'];
     form(g, o.path, [x - k, y - k * 1.1, x + k, y + k * 1.1], { base, light, lightAt: [0.3, 0.22], lightSize: 0.45, shade });
     dab(g, x - k * 0.3, y - k * 0.45, k * 0.3, k * 0.18, -0.7, '#ffffff', 0.75);
   };
   const twigs = [[[186, 6], [150, 16], [112, 14], [72, 34]], [[140, 15], [128, 28], [122, 40], [104, 54]], [[162, 12], [160, 30], [166, 44], [158, 62]]];
-  const on = (c, t) => [0, 1].map((k) => (1 - t) ** 3 * c[0][k] + 3 * (1 - t) ** 2 * t * c[1][k] + 3 * (1 - t) * t * t * c[2][k] + t ** 3 * c[3][k]);
-  for (const c of twigs) {
-    for (let i = 0; i < 20; i++) {
-      const t = 0.1 + (i / 19) * 0.9;
-      const [x, y] = on(c, t);
-      const [nx, ny] = on(c, Math.min(1, t + 0.02));
-      const a = Math.atan2(ny - y, nx - x) || 2.4;
-      leaf(x, y, 12 + r() * 4, a + (i % 2 ? 0.75 : -0.75) + (r() - 0.5) * 0.3, r() < 0.32);
+  const turn = (c, t) => {
+    const [[x, y], [nx, ny]] = [along(c, t), along(c, Math.min(1, t + 0.02))];
+    return Math.atan2(ny - y, nx - x) || 2.4;
+  };
+  const leaves = (c, n, from, to) => {
+    for (let i = 0; i < n; i++) {
+      const t = from + (i / (n - 1)) * (to - from);
+      leaf(...along(c, t), 12 + r() * 4, turn(c, t) + (i % 2 ? 0.75 : -0.75) + (r() - 0.5) * 0.3, r() < 0.32);
     }
-    for (let i = 0; i < 9; i++) {
-      const [x, y] = on(c, 0.2 + (i / 8) * 0.74);
-      fruit(x + (r() - 0.5) * 5, y + 7 + r() * 3, 3.5 + r() * 0.8, i % 4 === 0 ? 0 : i % 3 === 0 ? 1 : 2);
+  };
+  // leaves, the fruit on short stalks to one side and the other, a few leaves over it
+  twigs.forEach((c, n) => {
+    leaves(c, 20, 0.1, 1);
+    for (let i = 0; i < 6; i++) {
+      const t = (n ? 0.3 : 0.2) + i * (n ? 0.125 : 0.14);
+      const [x, y] = along(c, t);
+      const side = (i % 2 ? 1 : -1) * Math.abs(Math.sin(turn(c, t)));
+      const [fx, fy, k] = [x + side * 6.4, y + 7.4 - Math.abs(side) * 2.4, 3.3 + r() * 0.6];
+      taper(g, [[x, y], [x + side * 3.4, y + 0.6], [fx, fy - k * 1.7], [fx, fy - k * 0.9]], [0.6, 0.5, 0.4], '#7d8a55');
+      fruit(fx, fy, k, (i * 2 + n) % 3);
     }
-  }
+    leaves(c, 5, 0.24, 0.9);
+  });
 }
 
 /* ------------------------------------------------------------------------------------------------ December */
@@ -1755,10 +1854,13 @@ function longestNight(g) {
   pomegranate(g, 88, 100, 12.5, true, true);
   pomegranate(g, 109, 103, 10, false, true);
   soft(g, 158, 114, 19, 3, '#3a1510', 0.55, 1.6);
-  for (const [x, y] of [[149, 99], [156.6, 97.4], [164, 99], [152.6, 95], [160.4, 94.6], [168, 101], [146, 101.6]]) walnut(g, x, y, 4.1);
+  form(g, outline([[140, 101.6], [147, 98.8], [157, 98], [167, 98.8], [174, 101.6], [167, 104.6], [157, 105.6], [147, 104.6]]).path, [140, 98, 174, 106], { base: '#1c4442', light: '#3f7d74', lightAt: [0.8, 0.2], shade: '#0f2a2a' });
+  // the nuts heaped in it row on row, each lying in the hollow between two beneath
+  for (const [y, xs] of [[94, [157.4]], [96.6, [153.4, 161.2]], [99.6, [149.4, 157, 164.8]], [102.6, [145.8, 153, 160.6, 168]]]) xs.forEach((x, i) => walnut(g, x, y, 4.3, [0.3, -0.5, 0.9, -0.2][(i + Math.round(y)) % 4]));
   form(g, P('M 140 101.6 C 142.6 111 149 114.6 157 114.6 C 165 114.6 171.4 111 174 101.6 C 168 105.6 146 105.6 140 101.6 Z'), [140, 101, 174, 115], { base: '#3f7d74', light: '#a5d6c2', lightAt: [0.3, 0.15], shade: '#1c4442' });
   line(g, [[142.6, 106], [157, 110.4], [171.4, 106]], 0.9, '#ead7b0', 0.9);
-  walnut(g, 131, 112, 3.6);
+  soft(g, 132, 115, 5, 1.2, '#3a1510', 0.55, 0.8);
+  walnut(g, 131, 111.6, 3.9, 0.9);
   // warm light over everything near the lamp, the corners going dark
   g.save();
   const glow = g.createRadialGradient(141, 60, 8, 118, 72, 128);

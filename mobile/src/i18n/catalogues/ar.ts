@@ -5856,7 +5856,7 @@ export const ar: Catalog = {
   'garden.card.melons.text': 'بطيخ آمد على ضفة دجلة مشهور في كل مكان.',
   'garden.card.beeEater.name': 'Şalûl',
   'garden.card.beeEater.meaning': 'آكل النحل',
-  'garden.card.beeEater.text': 'يأكل النحل حقًا ويحفر عشّه في الرمل.',
+  'garden.card.beeEater.text': 'يصطاد الحشرات وهو طائر ويحفر عشّه في الرمل.',
   'garden.card.grapes.name': 'Tirî',
   'garden.card.grapes.meaning': 'عنب',
   'garden.card.grapes.text': 'تتسلق الكرمة العريشة وتعطي ظلًا باردًا أيضًا.',
