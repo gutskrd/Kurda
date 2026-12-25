@@ -14,6 +14,7 @@ import { CRITTER_PICTURES } from './critters.js';
 import { WORK_PICTURES, loadWorks } from './works.js';
 import { WAY_PICTURES } from './ways.js';
 import { BUILD_PICTURES } from './builds.js';
+import { GIVE_PICTURES } from './gives.js';
 
 function canvas(w, h) {
   const c = document.createElement('canvas');
@@ -160,12 +161,20 @@ export default async function run(only) {
     grain(body.getContext('2d'), body.width, body.height, turn, 12, 6);
     keep(name, cropped(body, -BOX.x * S, -BOX.y * S));
   }
-  // What the learner builds on the meadow, at every stone. A new kind of picture goes in a list after this one.
+  // What the learner builds on the meadow, at every stone.
   for (const [name, draw] of Object.entries(BUILD_PICTURES)) {
     const turn = seed++;
     if (!wanted(name)) continue;
     const body = sprite(draw, S);
     if (!draw.flat) keep(`${name}.shadow`, shadowOf(sprite(draw.casts, S)));
+    grain(body.getContext('2d'), body.width, body.height, turn, 12, 6);
+    keep(name, cropped(body, -BOX.x * S, -BOX.y * S));
+  }
+  // What Hevalo asks for out of a garden. A new kind of picture goes in a list after this one.
+  for (const [name, draw] of Object.entries(GIVE_PICTURES)) {
+    const turn = seed++;
+    if (!wanted(name)) continue;
+    const body = sprite(draw, S);
     grain(body.getContext('2d'), body.width, body.height, turn, 12, 6);
     keep(name, cropped(body, -BOX.x * S, -BOX.y * S));
   }

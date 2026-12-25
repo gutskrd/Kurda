@@ -40,6 +40,7 @@ import {
   raiseThing,
   ringOf,
   roomFor,
+  saysOfGarden,
   stageOf,
   thingView,
   topLevelOf,
@@ -644,6 +645,18 @@ describe('keepsakes and the glimpse', () => {
 
   it('shows others what stands in the garden, never what waits in the shed or what is held', () => {
     const s = garden([thing('a', 'roses', 2, 3, 20), thing('b', 'well', null, null)], { water: 30 });
-    expect(gardenGlimpse(s)).toEqual({ level: 1, tiles: [], theme: 'default', things: [{ kind: 'roses', u: 2, v: 3, stage: 2, ready: false, level: 1 }] });
+    expect(gardenGlimpse(s)).toEqual({ level: 1, tiles: [], theme: 'default', stones: 0, things: [{ kind: 'roses', u: 2, v: 3, stage: 2, ready: false, level: 1 }] });
+  });
+});
+
+describe('what a finished lesson says of the garden', () => {
+  it('says something once it woke it, set a keepsake down, paid a child or finished what a place was making', () => {
+    const quiet = { woke: false, keepsakes: [] };
+    expect(saysOfGarden(quiet)).toBe(false);
+    expect(saysOfGarden({ ...quiet, days: 3, gewher: 0, made: [] })).toBe(false);
+    expect(saysOfGarden({ ...quiet, woke: true })).toBe(true);
+    expect(saysOfGarden({ ...quiet, keepsakes: ['flag'] })).toBe(true);
+    expect(saysOfGarden({ ...quiet, gewher: 10 })).toBe(true);
+    expect(saysOfGarden({ ...quiet, made: ['bread'] })).toBe(true);
   });
 });

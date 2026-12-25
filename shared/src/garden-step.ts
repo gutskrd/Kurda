@@ -3,10 +3,11 @@
  * of a learner who is saving for land: a wider hill is what gives everything after it a place.
  */
 import { GARDEN_KINDS, GARDEN_MOST, ownedOf, type GardenKey, type GardenThingView, type MyGarden } from './garden.js';
+import { GOOD_FROM, askDeed, askFor, isGardenGood, type GardenBuild } from './garden-asks.js';
 import { SEED_SHOP_SECTIONS, seedShelf } from './garden-shop.js';
 
 /** The one thing most worth doing in a garden now. */
-export type GardenStep = 'gift' | 'pick' | 'pour' | 'fetch' | 'land' | 'plant' | 'raise' | 'save' | 'wait' | 'learn';
+export type GardenStep = 'gift' | 'pick' | 'give' | 'pour' | 'fetch' | 'make' | 'land' | 'plant' | 'raise' | 'save' | 'wait' | 'learn';
 
 /** The kinds on the stall today that the gems held can buy and the garden still has room for by count. */
 export function gardenBuys(g: Pick<MyGarden, 'gewher' | 'things' | 'days' | 'today' | 'zerBuys'>): GardenKey[] {
@@ -21,19 +22,22 @@ const mayRaise = (g: MyGarden, t: GardenThingView): boolean =>
   t.stage === 2 && t.raise !== null && t.raise.of !== 'look' && g.gewher - t.raise.gewher >= (g.next?.price ?? 0);
 
 /**
- * What to do next: choose the gift flower while it waits, pick what waits, pour the water held, fetch from a full well while
- * something drinks, open land once it can be, plant while the stall has something the gems buy and a square is free, raise a
- * grown harvest thing or the well with what the next land does not need, and otherwise save for that land. Then wait for the
- * well while something still drinks, or learn, which brings the gems. A finer look for its beauty alone is the learner's own
- * choice and is never pressed on them.
+ * What to do next: choose the gift flower while it waits, pick what waits, hand Hevalo what he asks for, pour the water
+ * held, fetch from a full well while something drinks, set the oven or the mill to work for him, open land once it can be,
+ * plant while the stall has something the gems buy and a square is free, raise a grown harvest thing or the well with what
+ * the next land does not need, and otherwise save for that land. Then wait for the well while something still drinks, or
+ * learn, which brings the gems. A finer look for its beauty alone is the learner's own choice and is never pressed on them.
  */
 export function gardenNextStep(g: MyGarden): GardenStep {
   const standing = g.things.filter((t) => t.u !== null && t.v !== null);
   const thirsty = standing.some((t) => t.toward !== null && !t.ready);
+  const deed = askDeed(g)?.do;
   if (g.gift) return 'gift';
   if (standing.some((t) => t.ready && t.kind !== 'well')) return 'pick';
+  if (deed === 'give') return 'give';
   if (g.water > 0 && thirsty) return 'pour';
   if (thirsty && g.well?.readyIn === 0) return 'fetch';
+  if (deed === 'make') return 'make';
   if (g.next && g.next.dropsLeft === 0 && g.gewher >= g.next.price) return 'land';
   const squares = (2 * g.level + 1) ** 2;
   if (standing.length < squares && gardenBuys(g).length > 0) return 'plant';
@@ -42,24 +46,37 @@ export function gardenNextStep(g: MyGarden): GardenStep {
   return thirsty ? 'wait' : 'learn';
 }
 
-/** What one tap on a thing in the learner's own garden does: picks what is ready, fetches a full well, or opens its card. */
-export type GardenTap = 'pick' | 'fetch' | 'open';
+/** What one tap on a thing in the learner's own garden does: picks what is ready, fetches a full well, hands Hevalo what he asks for, or opens it. */
+export type GardenTap = 'pick' | 'fetch' | 'give' | 'open';
 
 export function gardenTap(g: MyGarden, t: GardenThingView): GardenTap {
   if (t.u === null || t.v === null) return 'open';
   if (t.kind === 'well') return g.well?.id === t.id && g.well.readyIn === 0 ? 'fetch' : 'open';
-  return t.ready ? 'pick' : 'open';
+  if (t.ready) return 'pick';
+  return t.stage === 2 && askFor(g, t.kind) ? 'give' : 'open';
 }
 
 /**
- * The thing the next step is done on, for the apps to point at: what is ready to pick, the full well, a thirsty plant
- * while watering is still a tap on each plant, or what the gems can raise. Null where the step is a button instead.
+ * The thing the next step is done on, for the apps to point at: what is ready to pick, what Hevalo asks for, the full well,
+ * a thirsty plant while watering is still a tap on each plant, or what the gems can raise. Null where the step is a button
+ * instead.
  */
 export function gardenStepThing(g: MyGarden, step: GardenStep, tapToPour: boolean): string | null {
   const standing = g.things.filter((t) => t.u !== null && t.v !== null);
   if (step === 'pick') return standing.find((t) => t.ready && t.kind !== 'well')?.id ?? null;
+  if (step === 'give') {
+    const deed = askDeed(g);
+    return deed?.do === 'give' ? (standing.find((t) => t.kind === deed.want && t.stage === 2)?.id ?? null) : null;
+  }
   if (step === 'fetch') return g.well?.id ?? null;
   if (step === 'pour') return tapToPour ? (standing.find((t) => t.toward !== null && !t.ready)?.id ?? null) : null;
   if (step === 'raise') return standing.find((t) => mayRaise(g, t))?.id ?? null;
   return null;
+}
+
+/** The place the next step is done at: the oven or the mill to set to work, or the one that holds what Hevalo asks for. */
+export function gardenStepPlace(g: MyGarden, step: GardenStep): GardenBuild | null {
+  const deed = step === 'make' || step === 'give' ? askDeed(g) : null;
+  if (deed?.do === 'make') return deed.build;
+  return deed?.do === 'give' && isGardenGood(deed.want) ? GOOD_FROM[deed.want] : null;
 }

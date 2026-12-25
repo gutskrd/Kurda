@@ -3,6 +3,7 @@
  * and a phone that has not been updated meets them in its own garden, a friend's, or on a card: it leaves out what it
  * has no picture for and shows the rest, so an older app never fails over a newer thing.
  */
+import { knownAsking } from './garden-asks.js';
 import { isGardenKey, type GardenGlimpse, type MyGarden } from './garden.js';
 import { isGardenTheme } from './garden-themes.js';
 import { isGardenTileKey } from './garden-tiles.js';
@@ -13,7 +14,7 @@ function only<T>(list: T[], known: (one: T) => boolean): T[] {
   return list.every(known) ? list : list.filter(known);
 }
 
-type Drawn = Pick<MyGarden, 'theme' | 'themes' | 'visits'> & { things: Array<{ kind: string }>; tiles?: Array<{ kind: string }> };
+type Drawn = Pick<MyGarden, 'theme' | 'themes' | 'visits' | 'asking'> & { things: Array<{ kind: string }>; tiles?: Array<{ kind: string }> };
 
 /** The garden without what this app cannot draw; a look it does not know is shown as the default one. */
 export function knownGarden<G extends GardenGlimpse | MyGarden>(garden: G): G {
@@ -23,6 +24,7 @@ export function knownGarden<G extends GardenGlimpse | MyGarden>(garden: G): G {
     things: only(g.things, (x) => isGardenKey(x.kind)),
     ...(g.tiles ? { tiles: only(g.tiles, (x) => isGardenTileKey(x.kind)) } : {}),
     ...(g.theme === undefined || isGardenTheme(g.theme) ? {} : { theme: 'default' }),
+    ...(g.asking ? { asking: knownAsking(g.asking) } : {}),
     ...(g.themes ? { themes: only(g.themes, isGardenTheme) } : {}),
     ...(g.visits ? { visits: g.visits.map((v) => (v.reaction === null || isGardenReaction(v.reaction) ? v : { ...v, reaction: null })) } : {}),
   };

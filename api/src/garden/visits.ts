@@ -1,5 +1,6 @@
 import type pg from 'pg';
 import {
+  askingOf,
   VISIT_HELPS_GIVEN,
   VISIT_HELPS_TAKEN,
   VISIT_WATER_DROPS,
@@ -79,7 +80,7 @@ async function friendGarden(db: Executor, visitorId: string, ownerId: string, da
   return {
     name: owner.rows[0]!.name,
     username: owner.rows[0]!.username,
-    garden: gardenGlimpse(state, floorOf(tiles.rows).tiles, looks.theme),
+    garden: gardenGlimpse(state, floorOf(tiles.rows).tiles, looks.theme, askingOf(g.rows[0]!.asking).stones),
     thirsty: state.things.filter((t) => t.u !== null && t.v !== null && drinks(t)).map((t) => ({ u: t.u!, v: t.v! })),
     reaction: isGardenReaction(said) ? said : null,
     watered: visit.rows[0]?.watered ?? false,

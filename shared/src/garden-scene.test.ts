@@ -1,14 +1,18 @@
 import { describe, expect, it } from 'vitest';
 import { CIRCLE_WORKS } from './circle-works.js';
+import { ASKED_KINDS, BUILD_STONES, GARDEN_GOODS, GARDEN_STONES_MOST } from './garden-asks.js';
 import { GARDEN_KEYS, GARDEN_SIDE, isTree } from './garden.js';
 import { GARDEN_MASK_CELL, GARDEN_MASKS } from './garden-masks.js';
 import { GARDEN_PICTURES, type GardenPictureName } from './garden-pictures.js';
 import {
   GARDEN_PLACES,
   GARDEN_PLACES_LAID,
+  gardenBuildOver,
+  gardenBuildsLaid,
   gardenPlacesLaid,
   GARDEN_SCENE_HEIGHT,
   GARDEN_SCENE_WIDTH,
+  HEVALO_HEAD,
   cloudsBox,
   depthScale,
   dropSquare,
@@ -23,11 +27,13 @@ import {
   paintedAt,
   pictureBox,
   placeAt,
+  placeUnder,
   squareAt,
   squareCorners,
   squareMiddle,
   standingAt,
   thingAt,
+  wantPictureOf,
 } from './garden-scene.js';
 
 describe('the garden scene', () => {
@@ -243,10 +249,54 @@ describe('the places beside the garden', () => {
       expect(fire.box.left).toBeGreaterThan(view.left);
       expect(fire.box.left + fire.box.width).toBeLessThan(view.left + view.width);
     }
-    expect(placeAt(228, 380)).toBeNull();
-    expect(placeAt(228, 380, 0)).toBe('fire');
-    expect(placeAt(228, 380, 1)).toBe('fire');
+    expect(placeAt(210, 380)).toBeNull();
+    expect(placeAt(210, 380, 0)).toBe('fire');
+    expect(placeAt(210, 380, 1)).toBe('fire');
     expect(placeAt(...squareMiddle(3, 3), 1)).toBeNull();
+  });
+});
+
+describe('what Hevalo’s stones build, beside the garden', () => {
+  it('shows the oven from its chalked outline on, and the mill once the oven stands, each stage with its picture', () => {
+    expect(gardenBuildsLaid(0).map((b) => b.picture)).toEqual(['oven-0']);
+    expect(gardenBuildsLaid(BUILD_STONES.oven - 1).map((b) => b.picture)).toEqual(['oven-7']);
+    expect(gardenBuildsLaid(BUILD_STONES.oven).map((b) => b.picture)).toEqual(['mill-0', 'oven-8']);
+    expect(gardenBuildsLaid(GARDEN_STONES_MOST).map((b) => b.picture)).toEqual(['mill-16', 'oven-8']);
+    for (let stones = 0; stones <= GARDEN_STONES_MOST; stones++) {
+      for (const { picture, shadow, place } of gardenBuildsLaid(stones)) {
+        expect(GARDEN_PICTURES, `${place} ${stones}`).toHaveProperty([picture]);
+        expect(shadow === null, `${place} ${stones}`).toBe(picture === `${place}-0`);
+      }
+    }
+  });
+
+  it('stands off the garden’s land, clear of the other places and inside a young garden’s closest view', () => {
+    const view = gardenCamera(1);
+    for (const { place, picture, box } of gardenBuildsLaid(GARDEN_STONES_MOST)) {
+      const p = GARDEN_PICTURES[picture];
+      expect(squareAt(box.left + (p.x / p.w) * box.width, box.top + (p.y / p.h) * box.height), place).toBeNull();
+      expect(box.left, place).toBeGreaterThan(view.left);
+      expect(box.left + box.width, place).toBeLessThan(view.left + view.width);
+      expect(placeAt(box.left + box.width / 2, box.top + box.height / 2, 1), place).toBeNull();
+      expect(placeUnder(gardenBuildsLaid(GARDEN_STONES_MOST), box.left + box.width / 2, box.top + box.height / 2), place).toBe(place);
+    }
+  });
+
+  it('paints what a place makes and has ready over it: its fire, one thing on the cloth, the flour at the door', () => {
+    const a = { waiting: [], stones: GARDEN_STONES_MOST, making: {}, goods: {} };
+    const over = (build: 'oven' | 'mill', x: object): string[] => gardenBuildOver(build, { ...a, ...x }).map((o) => o.picture);
+    expect(over('oven', {})).toEqual([]);
+    expect(over('oven', { making: { oven: 'bread' }, goods: { bread: 2 } })).toEqual(['build-fire', 'build-bread']);
+    expect(over('oven', { goods: { bread: 1, kulice: 1 } })).toEqual(['build-kulice']);
+    expect(over('oven', { goods: { bread: 1, kulice: 1 }, waiting: [{ n: 1, wants: ['bread'], given: [] }] })).toEqual(['build-bread']);
+    expect(over('mill', { making: { mill: 'flour' }, goods: { flour: 1 } })).toEqual(['build-dust', 'build-flour']);
+  });
+
+  it('has a picture of everything he asks for by itself, and his bubble points at him under his tree', () => {
+    for (const want of [...ASKED_KINDS, ...GARDEN_GOODS]) expect(GARDEN_PICTURES[wantPictureOf(want)], want).toBeDefined();
+    expect(placeAt(HEVALO_HEAD[0], HEVALO_HEAD[1] + 4)).toBe('orchard');
+    const head = GARDEN_PLACES_LAID.find((p) => p.place === 'orchard')!.box;
+    expect(HEVALO_HEAD[0]).toBeLessThan(head.left + head.width / 2);
   });
 });
 

@@ -11,7 +11,7 @@ import { localDate } from '../streaks/streak-logic.js';
  */
 
 /** Where earned gems come from; each lands in the ledger as `gewher:<source>`. */
-export type GewherSource = 'chest' | 'first_chest' | 'daily' | 'league' | 'harvest' | 'crop' | 'honey' | 'help' | 'together' | 'lesson';
+export type GewherSource = 'chest' | 'first_chest' | 'daily' | 'league' | 'harvest' | 'crop' | 'honey' | 'help' | 'together' | 'lesson' | 'ask';
 
 export const gewherReason = (source: GewherSource): string => `gewher:${source}`;
 

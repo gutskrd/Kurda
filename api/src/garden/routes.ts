@@ -1,6 +1,6 @@
 import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
-import { GARDEN_POUR_MOST, GARDEN_SIDE, GARDEN_TILE_CHANGE_MOST } from '@kurda/shared';
+import { GARDEN_BUILDS, GARDEN_POUR_MOST, GARDEN_SIDE, GARDEN_TILE_CHANGE_MOST } from '@kurda/shared';
 import { lowerUuid } from '../http/ids.js';
 import { zodRoutes } from '../plugins/zod-provider.js';
 import { requireAuth } from '../plugins/auth.js';
@@ -41,6 +41,10 @@ const themeBody = z.object({ theme: z.string().min(1).max(24) });
 const buyThemeBody = themeBody.extend({ requestId: z.string().uuid(), pay });
 /** The gift flower chosen, and the square it is wanted on. */
 const giftBody = z.object({ kind: z.string().min(1).max(24), u: square.optional(), v: square.optional() });
+/** One thing an ask wants, by the ask's number; an ask to swap; and a place to set to work. */
+const giveBody = z.object({ ask: z.number().int().min(1), want: z.string().min(1).max(24) });
+const swapBody = z.object({ ask: z.number().int().min(1) });
+const makeBody = z.object({ place: z.enum(GARDEN_BUILDS) });
 /** A friend's garden, by its learner's account. */
 const friendParams = z.object({ id: lowerUuid() });
 const reactBody = z.object({ reaction: z.string().min(1).max(24) });
@@ -54,7 +58,8 @@ const QUICK = { rateLimit: { max: 120, windowMs: 60_000, per: 'user-or-ip' as co
 
 /**
  * The learner's garden: reading it, fetching water, watering, picking, buying, making finer, moving, laying tiles, opening
- * more land, its looks and its gift flower (garden/service.ts); and friends' gardens to visit (garden/visits.ts).
+ * more land, its looks, its gift flower, and answering what Hevalo asks for (garden/service.ts); and friends' gardens to
+ * visit (garden/visits.ts).
  */
 export function registerGardenRoutes(server: FastifyInstance, gardens: GardenService, visits: GardenVisits): void {
   const app = zodRoutes(server);
@@ -119,6 +124,15 @@ export function registerGardenRoutes(server: FastifyInstance, gardens: GardenSer
     const { kind, u, v } = req.body;
     return gardens.gift(req.user!.id, kind, u !== undefined && v !== undefined ? [u, v] : null);
   });
+
+  /** Hands Hevalo one thing an ask wants. 404 GARDEN_ASK_NOT_FOUND, 409 GARDEN_NOT_READY. */
+  app.post('/me/garden/give', { schema: { body: giveBody }, config: QUICK, preHandler: requireAuth }, async (req) => gardens.give(req.user!.id, req.body.ask, req.body.want));
+
+  /** Has Hevalo ask for something else. 404 GARDEN_ASK_NOT_FOUND, 409 GARDEN_NOTHING_ELSE. */
+  app.post('/me/garden/ask/swap', { schema: { body: swapBody }, config: HAND, preHandler: requireAuth }, async (req) => gardens.swap(req.user!.id, req.body.ask));
+
+  /** Lights the oven, or lets the water onto the mill. 409 GARDEN_NOT_BUILT or GARDEN_SHELF_FULL. */
+  app.post('/me/garden/make', { schema: { body: makeBody }, config: HAND, preHandler: requireAuth }, async (req) => gardens.make(req.user!.id, req.body.place));
 
   /** Marks friends' visits read, all of them or one friend's. */
   app.post('/me/garden/visits/seen', { schema: { body: readBody }, config: QUICK, preHandler: requireAuth }, async (req) => {

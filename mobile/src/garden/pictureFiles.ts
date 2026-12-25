@@ -102,9 +102,25 @@ import flag from '../../assets/garden/flag.webp';
 import flagShadow from '../../assets/garden/flag.shadow.webp';
 import flowerBush from '../../assets/garden/flowerBush.webp';
 import flowerBushShadow from '../../assets/garden/flowerBush.shadow.webp';
+import goodApple from '../../assets/garden/good-apple.webp';
+import goodBeehive from '../../assets/garden/good-beehive.webp';
 import goodBread from '../../assets/garden/good-bread.webp';
+import goodCabbage from '../../assets/garden/good-cabbage.webp';
+import goodCrownImperials from '../../assets/garden/good-crownImperials.webp';
+import goodDaisies from '../../assets/garden/good-daisies.webp';
 import goodFlour from '../../assets/garden/good-flour.webp';
+import goodHinar from '../../assets/garden/good-hinar.webp';
+import goodIrises from '../../assets/garden/good-irises.webp';
 import goodKulice from '../../assets/garden/good-kulice.webp';
+import goodLavender from '../../assets/garden/good-lavender.webp';
+import goodNarcissus from '../../assets/garden/good-narcissus.webp';
+import goodPoppies from '../../assets/garden/good-poppies.webp';
+import goodPumpkin from '../../assets/garden/good-pumpkin.webp';
+import goodRoses from '../../assets/garden/good-roses.webp';
+import goodSunflowers from '../../assets/garden/good-sunflowers.webp';
+import goodTomatoes from '../../assets/garden/good-tomatoes.webp';
+import goodTu from '../../assets/garden/good-tu.webp';
+import goodTulips from '../../assets/garden/good-tulips.webp';
 import goodWheat from '../../assets/garden/good-wheat.webp';
 import hill1 from '../../assets/garden/hill-1.webp';
 import hill2 from '../../assets/garden/hill-2.webp';
@@ -504,9 +520,25 @@ export const GARDEN_PICTURE_FILES: Record<GardenPictureName, ImageSourcePropType
   'flag.shadow': flagShadow,
   'flowerBush': flowerBush,
   'flowerBush.shadow': flowerBushShadow,
+  'good-apple': goodApple,
+  'good-beehive': goodBeehive,
   'good-bread': goodBread,
+  'good-cabbage': goodCabbage,
+  'good-crownImperials': goodCrownImperials,
+  'good-daisies': goodDaisies,
   'good-flour': goodFlour,
+  'good-hinar': goodHinar,
+  'good-irises': goodIrises,
   'good-kulice': goodKulice,
+  'good-lavender': goodLavender,
+  'good-narcissus': goodNarcissus,
+  'good-poppies': goodPoppies,
+  'good-pumpkin': goodPumpkin,
+  'good-roses': goodRoses,
+  'good-sunflowers': goodSunflowers,
+  'good-tomatoes': goodTomatoes,
+  'good-tu': goodTu,
+  'good-tulips': goodTulips,
   'good-wheat': goodWheat,
   'hill-1': hill1,
   'hill-2': hill2,
