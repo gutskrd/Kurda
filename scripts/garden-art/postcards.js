@@ -275,13 +275,26 @@ function spindle(g, x, y) {
 
 /* ------------------------------------------------------------------------------------------------ March */
 
-/** A small fire seen from afar: its glow on the ground and a few flames. */
-function farFire(g, x, y, s) {
-  soft(g, x, y, 5.5 * s, 3.6 * s, '#ff9a3c', 0.5, 1.6 * s);
-  soft(g, x, y - 0.4 * s, 2.2 * s, 1.9 * s, '#ffc35a', 0.75, 0.6 * s);
-  taper(g, [[x - 0.4 * s, y + 0.5 * s], [x - 1.0 * s, y - 0.8 * s], [x + 0.2 * s, y - 1.6 * s], [x - 0.1 * s, y - 2.9 * s]], [1.5 * s, 1.35 * s, 0.05], '#f4782a');
-  taper(g, [[x + 0.5 * s, y + 0.5 * s], [x + 1.0 * s, y - 0.4 * s], [x + 0.2 * s, y - 1.0 * s], [x + 0.6 * s, y - 2.0 * s]], [1.2 * s, 1.0 * s, 0.05], '#f89a34');
-  taper(g, [[x, y + 0.5 * s], [x - 0.3 * s, y - 0.4 * s], [x + 0.2 * s, y - 0.8 * s], [x, y - 1.6 * s]], [1.0 * s, 0.8 * s, 0.05], '#ffe9a0');
+/**
+ * A fire in strokes of the brush, its foot at (x, y) and `high` tall: dark red tongues first, the orange ones over them,
+ * and its pale heart last, all leaning the way the wind goes.
+ */
+function flames(g, r, x, y, high, wide, count) {
+  const tones = [
+    { colours: count > 6 ? ['#c4481f', '#d9581f', '#e2661f'] : ['#e5671f', '#ee7426'], up: 1, out: 1 },
+    { colours: ['#ee7f2c', '#f59338', '#f8a545'], up: 0.78, out: 0.76 },
+    { colours: ['#ffc366', '#ffdc97', '#fff0c8'], up: 0.5, out: 0.46 },
+  ];
+  for (const { colours, up, out } of tones) {
+    for (let i = 0; i < count; i++) {
+      const t = (i + r()) / count;
+      const side = (r() - 0.5) * 2;
+      const at = t * up;
+      const half = wide * out * Math.sqrt(1 - t) * (0.62 + 0.38 * Math.sin(Math.min(1, t * 2.4 + 0.15) * Math.PI * 0.5));
+      const len = high * up * (0.46 - 0.2 * t) * (0.8 + r() * 0.4);
+      dab(g, x + side * half * 0.8 + high * 0.07 * at * at, y - high * at * 0.86 - len * 0.36, len, wide * out * (0.62 - 0.36 * t), -Math.PI / 2 + 0.1 * at - side * 0.34 * (1 - t), colours[Math.floor(r() * colours.length)], 0.92);
+    }
+  }
 }
 
 /** The evening before Newroz: fires climbing the mountain above Akrê, the town's lamps at its foot. */
@@ -290,20 +303,10 @@ function newroz(g) {
   stars(g, 14, 110, 52);
   mountains(g, 41, { y: 66, high: 34, wide: 52, base: '#46658a', shade: '#3b587d', light: '#6f8fae', snow: 14, snowShade: '#6585ae', snowLight: '#d5e3f2', haze: '#a08f8d', hazeAlpha: 0.5, to: 92 });
   // the mountain the fires climb
-  mountains(g, 57, { y: 92, high: 20, wide: 70, peak: [104, 96, 50, 1.15], base: '#2c4a4a', shade: '#1f393f', light: '#4d7264', haze: '#223c3f', hazeAlpha: 0.4 });
-  const way = [[60, 96], [88, 93], [116, 90], [135, 84.5], [122, 78], [104, 73.5], [90, 69], [100, 62.5], [113, 57], [108, 51], [104, 45]];
-  g.save();
-  g.filter = `blur(${0.5 * px(g)}px)`;
-  way.slice(1).forEach((p, i) => line(g, [way[i], p], 1.7 - i * 0.1, '#c98a52', 0.35));
-  g.restore();
-  way.forEach(([x, y], i) => {
-    const k = 1.5 - (i / way.length) * 0.95;
-    farFire(g, x, y, k);
-    const next = way[i + 1];
-    if (next) for (const t of [0.34, 0.67]) farFire(g, x + (next[0] - x) * t, y + (next[1] - y) * t + Math.sin(t * 9 + i) * 0.5, k * 0.72);
-  });
-  farFire(g, 104, 38.5, 1.9);
-  soft(g, 104, 37, 17, 11, '#ffb35c', 0.24, 5);
+  const edge = mountains(g, 57, { y: 92, high: 20, wide: 70, peak: [104, 96, 46, 1.15], base: '#2c4a4a', shade: '#1f393f', light: '#4d7264', haze: '#223c3f', hazeAlpha: 0.4 });
+  let peak = 90;
+  for (let x = 90; x < 120; x += 0.25) if (edge(x) < edge(peak)) peak = x;
+  torches(g, edge, [[54, 98], [80, 95.4], [108, 93], [133, 87.6], [124, 81.4], [104, 77], [86.5, 71.6], [94, 65.4], [109, 60.4], [115.5, 55.6], [109, 51], [100, 47], [101, 42.4], [peak, edge(peak)]]);
   // the town, dark against the slope but for its windows
   land(g, 71, [104, 102, 100, 100, 101, 102, 101, 99], { base: '#1f3a35', light: '#355a47', shade: '#142a2b', strokes: 300 });
   const r = rng(77);
@@ -332,6 +335,74 @@ function newroz(g) {
   twig([[12, 64], [16, 52], [24, 46], [27, 36]], 1.1);
   twig([[23, 63.5], [34, 70], [42, 68], [50, 72]], 0.9);
   for (const [x, y] of [[6, 67], [15, 58], [18, 50], [24, 44.5], [27, 36], [22, 62], [31, 60], [37, 55], [43, 50], [34, 68.5], [42, 69], [50, 72], [28.5, 65.5], [12.5, 62.5], [20, 47]]) blossom(g, x + (r() - 0.5) * 1.4, y + (r() - 0.5) * 1.4, 1.5 + r() * 0.7, r() * 6);
+}
+
+/** People with torches all the way up a mountain by the given turns, their light on the grass beside them, and the great fire on its top. */
+function torches(g, edge, way) {
+  const r = rng(63);
+  const [px1, py1] = way[way.length - 1];
+  const legs = way.slice(1).map((b, i) => ({ a: way[i], b, long: Math.hypot(b[0] - way[i][0], b[1] - way[i][1]) }));
+  /** How far a place is from the nearest torch, and how near to us that torch is: 1 at the foot, 0 on the top. */
+  const reach = (x, y) => legs.reduce((best, { a, b, long }) => {
+    const t = Math.max(0, Math.min(1, ((x - a[0]) * (b[0] - a[0]) + (y - a[1]) * (b[1] - a[1])) / (long * long)));
+    const cy = a[1] + (b[1] - a[1]) * t;
+    const far = Math.hypot(x - a[0] - (b[0] - a[0]) * t, (y - cy) * 1.25);
+    return far < best[0] ? [far, (cy - py1) / (way[0][1] - py1)] : best;
+  }, [99, 0]);
+  const night = g.createRadialGradient(px1, py1 - 4, 0, px1, py1 - 4, 34);
+  night.addColorStop(0, 'rgba(240, 150, 84, 0.5)');
+  night.addColorStop(0.4, 'rgba(206, 122, 88, 0.2)');
+  night.addColorStop(1, 'rgba(160, 100, 90, 0)');
+  g.fillStyle = night;
+  g.fillRect(0, 0, W, H);
+  // the sky takes the great fire's light in soft strokes, as it takes its cloud
+  g.save();
+  g.filter = `blur(${1.4 * px(g)}px)`;
+  for (let i = 0; i < 90; i++) {
+    const [a, d] = [r() * 6.283, 4 + r() * 20];
+    dab(g, px1 + Math.cos(a) * d * 1.3, py1 - 4 + Math.sin(a) * d * 0.8, 5 + r() * 7, 1 + r() * 1.4, (r() - 0.5) * 0.3, r() < 0.5 ? '#f0a068' : '#c97a5c', 0.2 * (1 - d / 26));
+  }
+  g.restore();
+  g.save();
+  g.beginPath();
+  g.moveTo(-2, H);
+  for (let x = -2; x <= W + 2; x += 0.6) g.lineTo(x, edge(x));
+  g.lineTo(W + 2, H);
+  g.closePath();
+  g.clip();
+  // the slope's own strokes, lit: warm at the torches' feet and green again a few steps off
+  for (let i = 0; i < 9000; i++) {
+    const [x, y] = [30 + r() * 125, py1 + r() * (106 - py1)];
+    const [far, near] = reach(x, y);
+    const lit = Math.max(Math.exp(-far / (1.7 + near * 2.4)), 0.95 * Math.exp(-Math.hypot(x - px1, (y - py1) * 0.9) / 8));
+    if (lit < 0.05 || r() > 0.25 + lit) continue;
+    g.globalCompositeOperation = r() < 0.72 ? 'overlay' : 'source-over';
+    const deep = g.globalCompositeOperation === 'overlay';
+    dab(g, x, y, 2.4 + near * 1.8, 0.95 + near * 0.7, 1.05 + (r() - 0.5) * 1.1, deep ? mix('#ff7a34', '#ffab66', r()) : mix('#8a5a34', '#c98247', lit), deep ? 0.1 + lit * 0.2 : lit * 0.26);
+  }
+  g.restore();
+  // from the top down, so that the nearer torches stand before those behind them
+  for (const { a, b, long } of legs.reverse()) {
+    for (let d = long; d > 0; ) {
+      const t = d / long;
+      const [x, y] = [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];
+      const near = (y - py1) / (way[0][1] - py1);
+      const k = 0.62 + near * 1.05;
+      const [tx, ty] = [x + (r() - 0.5) * k, y + (r() - 0.5) * k * 1.1];
+      if (Math.hypot(x - px1, y - py1) > 3) {
+        soft(g, tx, ty - k * 0.8, k * 1.4, k * 1.3, '#ff9440', 0.45, k * 0.6);
+        flames(g, r, tx, ty, k * (1.9 + r() * 1.1), k * (0.72 + r() * 0.2), 4);
+      }
+      d -= k * (1.7 + r() * 1.3);
+    }
+  }
+  // the great fire, on logs laid across the very top
+  const log = (x, y, a, long, w, colour) => dab(g, px1 + x, py1 + y, long, w, a, colour);
+  for (const [x, a] of [[-1.7, -0.5], [1.7, 0.5], [0, 0.04]]) log(x, 0.5, a, 4.4, 1, '#2a1a16');
+  flames(g, r, px1 - 1.9, py1 + 0.7, 6.4, 1.5, 9);
+  flames(g, r, px1 + 2, py1 + 0.7, 5.6, 1.4, 9);
+  flames(g, r, px1, py1 + 0.7, 10.6, 2.5, 26);
+  for (const [x, a] of [[-1.9, -0.42], [2, 0.44], [0.2, -0.06]]) log(x, 1, a, 3.8, 0.75, '#5a3322');
 }
 
 /** An almond flower: five pale petals round a rosy heart. */

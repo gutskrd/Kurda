@@ -23,7 +23,7 @@ export const POSTCARD_BACKGROUNDS = [
   { key: 'keleha-hewlere', card: 'citadel', ku: 'Keleha Hewlêrê', en: 'The citadel of Hewlêr', top: 2 },
   { key: 'pira-delal', card: 'bridge', ku: 'Pira Delal', en: 'The Delal bridge', top: 1 },
   { key: 'hewraman', card: 'village', ku: 'Hewraman', en: 'Winter evening in Hewraman', top: 10 },
-  { key: 'newroza-akre', card: 'newroz', ku: 'Newroza Akrê', en: 'Newroz torches in Akrê', top: 2 },
+  { key: 'newroza-akre', card: 'newroz', ku: 'Newroza Akrê', en: 'Newroz torches in Akrê', top: 0 },
   { key: 'kone-res', card: 'tent', ku: 'Konê Reş', en: 'The black tent', top: 10 },
   { key: 'merga-nergizan', card: 'narcissus', ku: 'Mêrga Nêrgizan', en: 'Narcissus meadow', top: 18.75 },
   { key: 'zebesen-amede', card: 'melons', ku: 'Zebeşên Amedê', en: 'Watermelons of Amed', top: 17 },
