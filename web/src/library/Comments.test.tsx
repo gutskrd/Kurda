@@ -75,6 +75,13 @@ describe('Comments', () => {
     expect(within(players[0]!).getByRole('button', { name: 'Play' })).toBeInTheDocument();
   });
 
+  it('shows a sticker sent from the phone app', async () => {
+    const { fetch } = commentFetch([comment('c1', '', { body: null, sticker: 'tea' })]);
+    vi.stubGlobal('fetch', fetch);
+    renderApp(<Comments postId="p1" commentCount={1} />);
+    expect(await screen.findByRole('img', { name: 'Sticker: Glass of tea' })).toBeInTheDocument();
+  });
+
   it('names a voice comment the server cannot serve, so it is not blank either', async () => {
     const { fetch } = commentFetch([comment('c1', '', { body: null, audioMediaId: 'voice/v1.m4a', audioUrl: null })]);
     vi.stubGlobal('fetch', fetch);

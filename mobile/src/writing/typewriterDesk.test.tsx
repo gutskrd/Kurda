@@ -67,6 +67,7 @@ describe('the letter desk in the typewriter’s face', () => {
     expect(heard).toEqual([]);
     expect(felt).toEqual([]);
     fireEvent.click(screen.getByRole('tab', { name: 'Paper' }));
+    fireEvent.click(screen.getByRole('tab', { name: 'Font' }));
     fireEvent.click(screen.getByRole('radio', { name: 'Typewriter' }));
     fireEvent.click(screen.getByRole('tab', { name: 'Write' }));
     const back = screen.getByTestId('c-input') as HTMLTextAreaElement;

@@ -61,6 +61,8 @@ export const fa: PushLanguage = {
     badgeOne: { title: 'یک نشان تازه', body: 'امروز نشان {badge} را گرفتید.' },
     badgeSecret: { title: 'یک نشان تازه', body: 'امروز یک نشان پنهان پیدا کردید.' },
     badgeMany: { title: 'نشان‌های تازه', body: 'امروز {count} نشان گرفتید.' },
+    messageGroupSticker: { title: '{group}', body: 'از طرف {name} یک استیکر رسید' },
+    messageDirectSticker: { title: '{name}', body: 'برایتان استیکر فرستاد' },
     messageGroupGift: { title: '{group}', body: 'از طرف {name} یک هدیه رسید 🎁' },
     messageGroupGame: { title: '{group}', body: 'همه را {name} به بازی دعوت کرد 🎮' },
     messageDirectGift: { title: '{name}', body: 'برایتان هدیه فرستاد 🎁' },

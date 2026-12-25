@@ -9,8 +9,10 @@ import {
   isDarkTone,
   isRtlText,
   paperColors,
+  paperPageEdgeSvg,
   paperPageSvg,
   paperPrintRoom,
+  paperSheetRoom,
   underSheet,
   type LetterPaper,
   type PaperPageOptions,
@@ -20,6 +22,7 @@ import {
 import { decorative } from '../a11y/a11y';
 import { ArabicScript, Text } from '../theme/Text';
 import { typography } from '../theme/tokens';
+import { PaperLayers } from '../letters/PaperLayers';
 import { faceStyle, fontOf, useWritingFaces } from '../writing/faces';
 import { wideOnPage } from '../writing/setting';
 
@@ -36,17 +39,20 @@ export const inkOver = (paper: Pick<LetterPaper, 'tone'>): string => (isDarkTone
 /** The paper alone, filling its box, or reaching `beside` past each side of it. */
 export const PaperArt = memo(function PaperArt({ paper, width, height, lines, top = 0, bed = 0, rail = 0, beside = 0, fold = 0, mirrored = false }: PaperPageOptions): React.JSX.Element {
   const { step, from, above } = lines ?? {};
-  const xml = useMemo(
-    () =>
-      width > 0 && height > 0
-        ? paperPageSvg({ paper, width, height, lines: step !== undefined && from !== undefined ? { step, from, above } : undefined, top, bed, rail, beside, fold, mirrored })
-        : null,
-    [paper, width, height, step, from, above, top, bed, rail, beside, fold, mirrored],
-  );
+  // Where the paper is painted, its ends are drawn over the painting; else they are a part of the page.
+  const [xml, edge] = useMemo(() => {
+    if (!(width > 0) || !(height > 0)) return [null, null];
+    const page = { paper, width, height, lines: step !== undefined && from !== undefined ? { step, from, above } : undefined, top, bed, rail, beside, fold, mirrored };
+    return [paperPageSvg(page, !paper.feel), paper.feel ? paperPageEdgeSvg(page) : null];
+  }, [paper, width, height, step, from, above, top, bed, rail, beside, fold, mirrored]);
   const whole = width + 2 * beside;
+  const cut = paperSheetRoom(paper, width);
+  const head = paper.edge ? top + cut.head : 0;
   return (
     <View style={{ width: whole, height, marginHorizontal: -beside, backgroundColor: paperColors(paper).sheet }} pointerEvents="none" {...decorative()}>
       {xml ? <SvgXml xml={xml} width={whole} height={height} /> : null}
+      <PaperLayers paper={paper} width={whole} top={head} height={height - head - (paper.edge ? bed + cut.foot : 0)} />
+      {edge ? <SvgXml xml={edge} width={whole} height={height} style={StyleSheet.absoluteFill} /> : null}
     </View>
   );
 });
@@ -94,7 +100,7 @@ export function settleWords({
   most: number;
   least: number;
 }): WordsSet {
-  const print = paperPrintRoom(paper.style, width);
+  const print = paperPrintRoom(paper, width);
   const top = Math.max(room.top, head + print.head);
   const bottom = Math.max(room.bottom, bed + print.foot);
   const wide = wideOnPage(fontOf(paper), title || text || '');

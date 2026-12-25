@@ -1,5 +1,6 @@
 /** Types and pure helpers for the meme and image feed. */
 
+import type { StickerKind } from '@kurda/shared';
 import type { Translate } from '../api/errors';
 import type { CommentAuthor } from '../comments/thread';
 
@@ -36,6 +37,8 @@ export interface Comment {
   parentCommentId: string | null;
   depth: number;
   body: string | null;
+  /** a sticker instead of words; left out by an older server */
+  sticker?: StickerKind | null;
   status: 'visible' | 'removed';
   replyCount: number;
   createdAt: string;

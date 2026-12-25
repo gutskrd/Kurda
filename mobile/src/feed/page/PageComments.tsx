@@ -1,10 +1,12 @@
-import { useCallback, useEffect, useState } from 'react';
-import { StyleSheet, View } from 'react-native';
+import type { StickerKind } from '@kurda/shared';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { StyleSheet, View, type ScrollView } from 'react-native';
 import { useAuth } from '../../auth/AuthContext';
 import { askFirst } from '../../comments/askFirst';
 import { CommentComposer, CommentList } from '../../comments/CommentList';
 import { howManyComments } from '../../comments/howMany';
 import { useCommentThread, type CommentDraft } from '../../comments/useCommentThread';
+import { useSeenWhenSent } from '../../comments/useSeenWhenSent';
 import { repliesClosedKey } from '../../composer/ReplyRule';
 import { useI18n } from '../../i18n/I18nContext';
 import { formatNumber } from '../../i18n/format';
@@ -45,6 +47,8 @@ export function PageComments({ item, onChanged, onClose }: { item: FeedItem; onC
     if (back.audioUrl) setVoice((now) => now ?? back.audioUrl ?? null);
   }, []);
   const thread = useCommentThread(written ? 'library' : 'images', item.id, countBy, wordsBack);
+  const list = useRef<ScrollView>(null);
+  useSeenWhenSent(thread, list);
   const voiceNote = useVoiceNote({ value: voice, onChange: setVoice });
   const load = thread.load;
   useEffect(() => void load(), [load]);
@@ -60,9 +64,16 @@ export function PageComments({ item, onChanged, onClose }: { item: FeedItem; onC
     if ((!body && !spoken) || !(await askFirst(body, t))) return;
     setDraft('');
     setVoice(null);
-    const sent = await thread.send({ body: body || null, audioUrl: spoken }, async (parentId) => {
+    // A refused comment goes back into the box, so nothing written is lost.
+    if (await say(body, spoken)) return;
+    setDraft((now) => now || body);
+    setVoice((now) => now ?? spoken);
+  };
+
+  const say = (body: string, spoken: string | null, sticker?: StickerKind): Promise<boolean> =>
+    thread.send({ body: body || null, audioUrl: spoken, sticker }, async (parentId) => {
       if (!written) {
-        const res = await answerPicture(client, item.id, body, parentId);
+        const res = await answerPicture(client, item.id, sticker ? { sticker } : { body }, parentId);
         return res.ok ? { ok: true, comment: res.data } : { ok: false, title: t('comment.failed'), error: res.error };
       }
       let audioMediaId: string | undefined;
@@ -71,7 +82,7 @@ export function PageComments({ item, onChanged, onClose }: { item: FeedItem; onC
         if (!up.ok) return { ok: false, title: t('library.voiceCommentFailed'), error: { message: up.error, limited: up.limited } };
         audioMediaId = up.audioMediaId;
       }
-      const res = await answerPost(client, item.id, { body: body || undefined, audioMediaId, parentId });
+      const res = await answerPost(client, item.id, { body: body || undefined, audioMediaId, sticker, parentId });
       if (res.ok) return { ok: true, comment: res.data };
       if (res.error.code === 'REPLIES_CLOSED') {
         showNotice(t(repliesClosedKey(item.replyRule)));
@@ -80,11 +91,6 @@ export function PageComments({ item, onChanged, onClose }: { item: FeedItem; onC
       }
       return { ok: false, title: t('comment.failed'), error: res.error };
     });
-    // A refused comment goes back into the box, so nothing written is lost.
-    if (sent) return;
-    setDraft((now) => now || body);
-    setVoice((now) => now ?? spoken);
-  };
 
   return (
     <BottomSheet
@@ -95,7 +101,7 @@ export function PageComments({ item, onChanged, onClose }: { item: FeedItem; onC
       contentStyle={styles.sheet}
       testID="page-comments"
     >
-      <SheetScrollView style={styles.list} contentContainerStyle={styles.body} keyboardShouldPersistTaps="handled" keyboardDismissMode="interactive">
+      <SheetScrollView ref={list} style={styles.list} contentContainerStyle={styles.body} keyboardShouldPersistTaps="handled" keyboardDismissMode="interactive">
         <CommentList
           thread={thread}
           closed={closed}
@@ -120,6 +126,7 @@ export function PageComments({ item, onChanged, onClose }: { item: FeedItem; onC
             value={draft}
             onChangeText={setDraft}
             onSubmit={() => void submit()}
+            onSticker={(sticker) => void say('', null, sticker)}
             ready={!!draft.trim() || !!voice}
             placeholder={t(voice ? 'library.notePlaceholder' : 'comments.add')}
             maxLength={written ? 10000 : 2000}

@@ -9,7 +9,8 @@
 import { escapeXml, n, n2 } from './svg.js';
 import { ZER_COIN, ZER_OUTLINE, zerFace } from './currency.js';
 import { deerMarkPath } from './deer-mark.js';
-import type { StickerKind } from '../letter-paper.js';
+import type { DrawnSticker, StickerKind } from '../letter-paper.js';
+import { PAINTED_STICKERS, paintedLabel, type PaintedSticker } from '../stickers.js';
 
 /** The square every sticker is drawn in. */
 export const STICKER_BOX = 100;
@@ -155,7 +156,7 @@ const LEAF: Paint = ['#7fd66b', '#3f9f4a'];
 
 // ───────────────────────────────────────────────────────────── the stickers
 
-const ART: Readonly<Record<StickerKind, () => Sticker>> = {
+const ART: Readonly<Record<DrawnSticker, () => Sticker>> = {
   // ── Hevalo's own
 
   hevalo: () => {
@@ -478,6 +479,7 @@ const ART: Readonly<Record<StickerKind, () => Sticker>> = {
 
 /** What each sticker shows, said to a screen reader until an app passes a translated name. */
 export const STICKER_LABELS: Readonly<Record<StickerKind, string>> = {
+  ...(Object.fromEntries(PAINTED_STICKERS.map((kind) => [kind, paintedLabel(kind)])) as Record<PaintedSticker, string>),
   hevalo: 'Hevalo the deer',
   streak: 'A streak flame',
   zer: 'A Zêr coin',
@@ -503,7 +505,7 @@ export const STICKER_LABELS: Readonly<Record<StickerKind, string>> = {
 };
 
 export interface StickerOptions {
-  kind: StickerKind;
+  kind: DrawnSticker;
   /** The width and height it is shown at. */
   size?: number;
   /** The accessible name; without one the sticker is decorative and hidden, as it is on a page being read. */
@@ -564,6 +566,6 @@ export function stickerSvg({ kind, size = STICKER_BOX, title }: StickerOptions):
 }
 
 /** A sticker's drawing alone, without the document round it, to set inside another drawing at (0, 0)–(100, 100). */
-export function stickerInner(kind: StickerKind): string {
+export function stickerInner(kind: DrawnSticker): string {
   return stickerSvg({ kind }).replace(/^<svg[^>]*>/, '').replace(/<\/svg>$/, '');
 }

@@ -6327,4 +6327,7 @@ export const ku: Catalogue = {
   'garden.visitor.hare.name': 'Kîvroşk',
   'garden.visitor.hare.meaning': 'Kîvroşk',
   'garden.visitor.hare.came': 'Kîvroşkek hat serdanê!',
+  'letters.paper.tone.azure': 'Şînê vekirî',
+  'chat.preview.sticker': 'Zeliqok',
+  'chat.sticker': 'Zeliqok: {name}',
 };

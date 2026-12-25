@@ -12,9 +12,9 @@ export type ReactionTable = 'dm_message_reactions' | 'group_message_reactions';
 
 type Db = Pick<pg.Pool, 'query'>;
 
-/** SQL: the message behind `alias` can take a reaction: words or a card, not a one-tap thanks, which is a quiet line rather than a bubble. */
+/** SQL: the message behind `alias` can take a reaction: words, a sticker or a card, not a one-tap thanks, which is a quiet line rather than a bubble. */
 export function reactableSql(alias: string): string {
-  return `${alias}.kind IN ('text', 'gift', 'game')`;
+  return `${alias}.kind IN ('text', 'sticker', 'gift', 'game')`;
 }
 
 /** Each message's chips as `reader` sees them, leaving out anyone across a block from the reader. */

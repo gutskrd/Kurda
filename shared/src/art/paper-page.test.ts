@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { PAPER_STYLES, PAPER_TONES, type LetterPaper } from '../letter-paper.js';
+import { EDGE_DEEP, PAPER_EDGE, PAPER_EDGES, PAPER_STYLES, PAPER_TONES, type LetterPaper } from '../letter-paper.js';
 import { READY_PAPERS } from '../post-paper.js';
-import { paperPageSvg, paperPrintRoom } from './paper-page.js';
+import { paperPageEdgeSvg, paperPageSvg, paperPrintRoom, paperSheetRoom } from './paper-page.js';
 
 const PHONE = { width: 390, height: 844, top: 100, bed: 120, rail: 60 };
 const TILE = { width: 130, height: 163, bed: 32, fold: 22 };
@@ -27,12 +27,46 @@ describe('a page of paper', () => {
 
   it('leaves most of itself to the words, whatever is printed on it', () => {
     for (const style of PAPER_STYLES) {
-      const { head, foot } = paperPrintRoom(style, PHONE.width);
+      const { head, foot } = paperPrintRoom({ style }, PHONE.width);
       expect(head + foot).toBeLessThan(PHONE.height * 0.15);
-      const tile = paperPrintRoom(style, TILE.width);
+      const tile = paperPrintRoom({ style }, TILE.width);
       expect(tile.head + tile.foot).toBeLessThan(TILE.height * 0.35);
     }
-    expect(paperPrintRoom('lined', 390)).toEqual({ head: 0, foot: 0 });
+    expect(paperPrintRoom({ style: 'lined' }, 390)).toEqual({ head: 0, foot: 0 });
+  });
+
+  it('ends in its edge at its head and foot, drawn with it or laid over it', () => {
+    const plain: LetterPaper = { style: 'plain', tone: 'white', ink: 'navy' };
+    expect(paperPageEdgeSvg({ paper: plain, ...PHONE })).toBeNull();
+    for (const edge of PAPER_EDGES) {
+      for (const at of [PHONE, TILE, { width: 50, height: 64 }]) {
+        const paper: LetterPaper = { ...plain, edge };
+        const alone = paperPageEdgeSvg({ paper, ...at })!;
+        expect(alone).not.toMatch(/NaN|undefined|Infinity/);
+        expect(alone.length, edge).toBeLessThan(18_000);
+        const ends = alone.replace(/^<svg[^>]*>|<\/svg>$/g, '');
+        expect(paperPageSvg({ paper, ...at })).toContain(ends);
+        expect(paperPageSvg({ paper, ...at }, false)).not.toContain(ends);
+        const { head, foot } = paperSheetRoom(paper, at.width);
+        expect(head + foot).toBeLessThan(at.height * 0.32);
+        // What is painted on the sheet goes a little past its ends, which are laid over it.
+        const sheet = paperPrintRoom(paper, at.width);
+        expect(head).toBeLessThan(sheet.head);
+        expect(foot).toBeLessThan(sheet.foot);
+        expect(foot).toBeGreaterThan(0);
+      }
+    }
+  });
+
+  it('keeps words clear of what its edge does to the sheet: the tape, the holes and the tears', () => {
+    for (const edge of PAPER_EDGES) {
+      const plain = paperPrintRoom({ style: 'plain', edge }, 1000);
+      expect(plain.head).toBeGreaterThanOrEqual(PAPER_EDGE[edge].head + EDGE_DEEP[edge].head);
+      expect(plain.foot).toBeGreaterThanOrEqual(PAPER_EDGE[edge].foot + EDGE_DEEP[edge].foot);
+    }
+    // A woven band is taller than the tape across it, so it keeps the words clear by itself.
+    const band = paperPrintRoom({ style: 'kilim', edge: 'taped' }, 1000).head - paperPrintRoom({ style: 'kilim' }, 1000).head;
+    expect(band).toBeCloseTo(PAPER_EDGE.taped.head);
   });
 
   it('is wider by what stands beside it, and turns its print and its corner round for a reader from the right', () => {

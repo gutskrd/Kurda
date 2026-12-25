@@ -1,13 +1,14 @@
 import { memo, useEffect, useMemo, useState } from 'react';
 import { Image, StyleSheet, View } from 'react-native';
 import { SvgXml } from 'react-native-svg';
-import { PICTURE_W, STICKER_LABELS, stickerSvg, type PaperSticker, type StickerKind } from '@kurda/shared';
+import { PICTURE_W, STICKER_LABELS, isPaintedSticker, isStickerKind, stickerSays, stickerSvg, type DrawnSticker, type PaperSticker, type PicturedSticker, type StickerKind } from '@kurda/shared';
 import type { Translate } from '../api/errors';
 import type { TranslationKey } from '../i18n/translations';
+import { STICKER_FILES } from './stickerFiles';
 import { pictureFrame, type StickerFrame } from './stickerKit';
 
 /**
- * Stickers as they are seen: one sticker's picture (shared art/stickers.ts), its name in the reader's language, and the
+ * Stickers as they are seen: one sticker's picture, drawn (shared art/stickers.ts) or painted (stickerFiles.ts), its name in the reader's language, and the
  * layer of stickers a sheet or a picture carries when read. While reading they are decoration, hidden from screen
  * readers and from touches, so the words and the picture under them are what is read and tapped.
  */
@@ -16,8 +17,8 @@ import { pictureFrame, type StickerFrame } from './stickerKit';
 const HIDDEN = { accessibilityElementsHidden: true, importantForAccessibility: 'no-hide-descendants' as const };
 
 /** Each sticker's drawing is made once, whatever number of copies are on screen. */
-const drawn = new Map<StickerKind, string>();
-export function stickerXml(kind: StickerKind): string {
+const drawn = new Map<DrawnSticker, string>();
+export function stickerXml(kind: DrawnSticker): string {
   let xml = drawn.get(kind);
   if (xml === undefined) {
     xml = stickerSvg({ kind });
@@ -28,11 +29,12 @@ export function stickerXml(kind: StickerKind): string {
 
 /** One sticker's picture, `size` points square. */
 export const StickerArt = memo(function StickerArt({ kind, size }: { kind: StickerKind; size: number }): React.JSX.Element {
+  if (isPaintedSticker(kind)) return <Image source={STICKER_FILES[kind]} resizeMode="contain" resizeMethod="resize" fadeDuration={0} style={{ width: size, height: size }} />;
   return <SvgXml xml={stickerXml(kind)} width={size} height={size} />;
 });
 
-/** Each sticker's name; a sticker added to the shared set before it is named here is called by its English name. */
-const STICKER_NAME: Partial<Record<StickerKind, TranslationKey>> = {
+/** The name of each sticker that shows something; one with words on it is called by those. */
+const STICKER_NAME: Readonly<Record<DrawnSticker | PicturedSticker, TranslationKey>> = {
   hevalo: 'letters.sticker.name.hevalo',
   streak: 'letters.sticker.name.streak',
   zer: 'letters.sticker.name.zer',
@@ -55,11 +57,64 @@ const STICKER_NAME: Partial<Record<StickerKind, TranslationKey>> = {
   moon: 'letters.sticker.name.moon',
   rainbow: 'letters.sticker.name.rainbow',
   cloud: 'letters.sticker.name.cloud',
+  logo: 'letters.sticker.name.logo',
+  three: 'letters.sticker.name.three',
+  hamo: 'letters.sticker.name.hamo',
+  xezo: 'letters.sticker.name.xezo',
+  peek: 'letters.sticker.name.peek',
+  peekHamo: 'letters.sticker.name.peekHamo',
+  peekXezo: 'letters.sticker.name.peekXezo',
+  daisyPrint: 'letters.sticker.name.daisyPrint',
+  lily: 'letters.sticker.name.lily',
+  tulips: 'letters.sticker.name.tulips',
+  bouquetNews: 'letters.sticker.name.bouquetNews',
+  bouquetPainted: 'letters.sticker.name.bouquetPainted',
+  bouquetDaisies: 'letters.sticker.name.bouquetDaisies',
+  breathNews: 'letters.sticker.name.breathNews',
+  daisyScrap: 'letters.sticker.name.daisyScrap',
+  lineFlowers: 'letters.sticker.name.lineFlowers',
+  blossoms: 'letters.sticker.name.blossoms',
+  fernPage: 'letters.sticker.name.fernPage',
+  ladybirds: 'letters.sticker.name.ladybirds',
+  goose: 'letters.sticker.name.goose',
+  friends: 'letters.sticker.name.friends',
+  penguins: 'letters.sticker.name.penguins',
+  fawns: 'letters.sticker.name.fawns',
+  sleepingFawn: 'letters.sticker.name.sleepingFawn',
+  bee: 'letters.sticker.name.bee',
+  birds: 'letters.sticker.name.birds',
+  gardenBirds: 'letters.sticker.name.gardenBirds',
+  paws: 'letters.sticker.name.paws',
+  noteLined: 'letters.sticker.name.noteLined',
+  noteGrid: 'letters.sticker.name.noteGrid',
+  strip: 'letters.sticker.name.strip',
+  news: 'letters.sticker.name.news',
+  taped: 'letters.sticker.name.taped',
+  tape: 'letters.sticker.name.tape',
+  kilimTape: 'letters.sticker.name.kilimTape',
+  stamp: 'letters.sticker.name.stamp',
+  stampFlower: 'letters.sticker.name.stampFlower',
+  stampBlock: 'letters.sticker.name.stampBlock',
+  stampHeart: 'letters.sticker.name.stampHeart',
+  collage: 'letters.sticker.name.collage',
+  sealCard: 'letters.sticker.name.sealCard',
+  ribbon: 'letters.sticker.name.ribbon',
+  laceBow: 'letters.sticker.name.laceBow',
+  laceMat: 'letters.sticker.name.laceMat',
+  arrowRight: 'letters.sticker.name.arrowRight',
+  arrowDown: 'letters.sticker.name.arrowDown',
+  arrowTurn: 'letters.sticker.name.arrowTurn',
+  crayonHearts: 'letters.sticker.name.crayonHearts',
+  pixelHeart: 'letters.sticker.name.pixelHeart',
+  starScraps: 'letters.sticker.name.starScraps',
+  paperSun: 'letters.sticker.name.paperSun',
+  paperStar: 'letters.sticker.name.paperStar',
+  smile: 'letters.sticker.name.smile',
+  sky: 'letters.sticker.name.sky',
 };
 
 export function stickerName(t: Translate, kind: StickerKind): string {
-  const key = STICKER_NAME[kind];
-  return key ? t(key) : STICKER_LABELS[kind];
+  return stickerSays(kind)?.says ?? (kind in STICKER_NAME ? t(STICKER_NAME[kind as keyof typeof STICKER_NAME]) : STICKER_LABELS[kind]);
 }
 
 /** Where a sticker sits in its box on screen, centred on its place and turned about it. */
@@ -68,16 +123,18 @@ export function stickerBox(s: PaperSticker, frame: StickerFrame): { left: number
   return { left: frame.left + s.x * frame.scale - side / 2, top: frame.top + s.y * frame.scale - side / 2, width: side, height: side, transform: [{ rotate: `${s.turn}deg` }] };
 }
 
-/** Stickers as read, over whatever they are stuck on; `frame` maps their units onto this layer. */
+/** Stickers as read, over whatever they are stuck on; `frame` maps their units onto this layer. One this app does not know yet is left out. */
 export function StickerLayer({ stickers, frame, testID }: { stickers: readonly PaperSticker[]; frame: StickerFrame; testID?: string }): React.JSX.Element | null {
   if (stickers.length === 0 || frame.scale <= 0) return null;
   return (
     <View {...HIDDEN} pointerEvents="none" style={StyleSheet.absoluteFill} testID={testID}>
-      {stickers.map((s, i) => (
-        <View key={i} style={[styles.sticker, stickerBox(s, frame)]}>
-          <StickerArt kind={s.kind} size={s.size * frame.scale} />
-        </View>
-      ))}
+      {stickers.map((s, i) =>
+        isStickerKind(s.kind) ? (
+          <View key={i} style={[styles.sticker, stickerBox(s, frame)]}>
+            <StickerArt kind={s.kind} size={s.size * frame.scale} />
+          </View>
+        ) : null,
+      )}
     </View>
   );
 }

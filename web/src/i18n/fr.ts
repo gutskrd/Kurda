@@ -6305,4 +6305,7 @@ export const fr: Catalogue = {
   'garden.visitor.hare.name': 'Kîvroşk',
   'garden.visitor.hare.meaning': 'Lièvre',
   'garden.visitor.hare.came': 'Un lièvre est venu te rendre visite !',
+  'letters.paper.tone.azure': 'Bleu clair',
+  'chat.preview.sticker': 'Autocollant',
+  'chat.sticker': 'Autocollant : {name}',
 };

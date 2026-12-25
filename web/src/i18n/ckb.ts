@@ -6320,4 +6320,7 @@ export const ckb: Catalogue = {
   'garden.visitor.hare.name': 'کەروێشک',
   'garden.visitor.hare.meaning': 'کەروێشک',
   'garden.visitor.hare.came': 'کەروێشکێک هاتە سەردانی باخچەکەت!',
+  'letters.paper.tone.azure': 'شینی کاڵ',
+  'chat.preview.sticker': 'ستیکەر',
+  'chat.sticker': 'ستیکەر: {name}',
 };

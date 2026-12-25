@@ -6,7 +6,6 @@ import { ArabicScript, Text, TextInput } from '../theme/Text';
 import {
   DECOR_STROKES_MAX,
   DRAW_TOOLS,
-  INKS,
   NOTES_MAX,
   NOTE_MAX,
   NOTE_SIZES,
@@ -14,8 +13,6 @@ import {
   PAPER_H,
   PAPER_PRINT,
   PAPER_RULE,
-  PAPER_STYLES,
-  PAPER_TONES,
   PAPER_W,
   STICKERS_MAX,
   letterProblem,
@@ -67,17 +64,13 @@ import {
   type PenSize,
 } from './paperKit';
 import {
-  HIDDEN,
   LiveLines,
   NoteMark,
   PAINT_NAME,
   PaperPicture,
   RUBBED,
-  STYLE_NAME,
   StrokeLines,
-  TONE_NAME,
   describePaper,
-  inkName,
   noteReach,
   useSheetColors,
   useSheetWidth,
@@ -85,20 +78,21 @@ import {
   writingFrame,
   writingType,
 } from './PaperSheet';
-import { Choice, EraserSample, Glyph, InkSample, MiniSheet, PaintDot, ReadyPapers, SizeDot, SwatchRow, ToneDot, ToolAction, ToolBar, ToolSample, type PaperTool } from './PaperTools';
+import { PaperChoices } from './PaperChoices';
+import { Choice, EraserSample, Glyph, PaintDot, ReadyPapers, SizeDot, SwatchRow, ToolAction, ToolBar, ToolSample, type PaperTool } from './PaperTools';
 import { CaretMirror } from '../writing/CaretMirror';
 import { Carriage, useCarriage } from '../writing/Carriage';
 import { FirstLine, useTypeOut } from '../writing/FirstLine';
-import { FontChips } from '../writing/FontChips';
 import { LampSwitch } from '../writing/LampSwitch';
 import { useLightsOut } from '../writing/lightsOut';
 import { SheetTop } from '../writing/SheetTop';
-import { fontOf, hasArabic, useWritingFaces, withFont } from '../writing/faces';
+import { fontOf, hasArabic, useWritingFaces } from '../writing/faces';
 import { useTypewriterFeel } from '../writing/typewriterFeel';
 import type { PaperHost } from './usePaperScroll';
 import { usePen } from './usePen';
-import { StickerBoard, StickerTray } from './StickerBoard';
-import { keptStickers, middleInSight, nextStickerKey, placeSticker, type Stuck } from './stickerKit';
+import { StickerBoard } from './StickerBoard';
+import { StickerSheet } from './StickerTray';
+import { freeInSight, keptStickers, middleInSight, nextStickerKey, placeSticker, type Stuck } from './stickerKit';
 
 /**
  * The desk a sheet of paper is written on, for a letter (LetterComposer.tsx) and a post (composer/ComposeScreen.tsx)
@@ -259,9 +253,10 @@ export function PaperDesk({
   const [pen, setPen] = useState<{ tool: PenTool; size: PenSize; paint: Paint }>({ tool: 'pen', size: 'm', paint: paper.ink });
   const [chosen, setChosen] = useState<number | null>(null);
   const [asking, setAsking] = useState(false);
+  const [picking, setPicking] = useState(false);
   const [notesFull, setNotesFull] = useState(false);
-  // How far down the sheet the writing reaches, plus the room under it, in points (measured by the writing's twin).
-  const [written, setWritten] = useState(0);
+  // The height of the writing alone, in points (measured by its twin).
+  const [wordsTall, setWordsTall] = useState(0);
   const [width, setWidth] = useSheetWidth();
   const sheet = useSheetColors(paper);
   const font = fontOf(paper);
@@ -292,7 +287,9 @@ export function PaperDesk({
   const notes = useMemo(() => placed.map((p) => p.note), [placed]);
   const decor = useMemo(() => decorOf(paper, drawing, placed, stuck), [paper, drawing, placed, stuck]);
   const kept = decor.notes;
-  const writing = scale > 0 ? written / scale - lay.foot : 0;
+  // How far down the sheet the writing reaches, in page units, and in points with the room under it.
+  const writing = scale > 0 && wordsTall > 0 ? wordsTall / scale + lay.top : 0;
+  const written = (writing + lay.foot) * scale;
   const length = pagesFor(writing + lay.foot, drawing.strokes, notes, decor.stickers) * PAPER_H;
   const room = useMemo(() => canDrawMore(decor), [decor]);
   const drawingOn = tool === 'draw' && canDraw;
@@ -349,6 +346,7 @@ export function PaperDesk({
     }
     input.current?.blur();
     Keyboard.dismiss();
+    if (next === 'stickers') setPicking(true);
     // Brings the tools and the sheet into sight together, to draw, stick on or choose a paper.
     if (next === 'draw' || next === 'stickers' || next === 'paper') host?.reveal(canvas.current, { once: true });
   };
@@ -490,13 +488,19 @@ export function PaperDesk({
 
   // A sticker lies anywhere a note may, on the sheet as long as it is now.
   const stickerArea = { width: PAPER_W, height: deep };
-  /** Slaps a sticker on the middle of the part of the sheet in sight. */
+  /** Slaps a sticker on the part of the sheet in sight, clear of the words while there is room. */
   const addSticker = (kind: StickerKind): void => {
     if (stuck.length >= STICKERS_MAX) return;
     const area = stickerArea;
     const place = (top: number, height: number): void => {
-      const centre = middleInSight(top, height || length * scale, Dimensions.get('window').height, scale, area);
-      setStuck((list) => (list.length >= STICKERS_MAX ? list : [...list, { key: nextStickerKey(list), sticker: placeSticker(kind, centre, area, list.length) }]));
+      const sight = [top, height || length * scale, Dimensions.get('window').height, scale, area] as const;
+      const centre = middleInSight(...sight);
+      const free = freeInSight(...sight, body ? writing : 0);
+      setStuck((list) => {
+        if (list.length >= STICKERS_MAX) return list;
+        const sticker = placeSticker(kind, centre, area, list.length, { ...free, stuck: list.map((s) => s.sticker) });
+        return [...list, { key: nextStickerKey(list), sticker }];
+      });
       haptic('tap');
     };
     const node = sheetView.current;
@@ -694,39 +698,19 @@ export function PaperDesk({
       </View>
     );
   } else if (tool === 'stickers') {
-    panel = <StickerTray onPick={addSticker} full={stuck.length >= STICKERS_MAX} fullSaid={t(words.stickersFull, { max: STICKERS_MAX })} testID={id('stickers')} />;
-  } else if (tool === 'paper') {
+    const full = stuck.length >= STICKERS_MAX;
     panel = (
       <View style={styles.panel}>
-        <SwatchRow label={t('letters.paper.sheet')} shown testID={id('tones')}>
-          {PAPER_TONES.map((tone) => (
-            <Choice key={tone} label={t(TONE_NAME[tone])} checked={paper.tone === tone} onPress={() => changePaper({ ...paper, tone })} testID={id(`tone-${tone}`)}>
-              <ToneDot tone={tone} />
-            </Choice>
-          ))}
-        </SwatchRow>
-        <SwatchRow label={t('letters.paper.lines')} shown testID={id('styles')}>
-          {PAPER_STYLES.map((style) => (
-            <Choice key={style} label={t(STYLE_NAME[style])} checked={paper.style === style} onPress={() => changePaper({ ...paper, style })} testID={id(`style-${style}`)}>
-              <MiniSheet paper={{ ...paper, style }} />
-            </Choice>
-          ))}
-        </SwatchRow>
-        <View>
-          <Text {...HIDDEN} style={[styles.rowName, dir.text, { color: colors.textSecondary }]}>
-            {t('writing.font')}
+        <ClayButton label={t('letters.sticker.add')} onPress={() => setPicking(true)} variant="outline" icon="plus" disabled={full} testID={id('add-sticker')} />
+        {full || stuck.length > 0 ? (
+          <Text style={[styles.caption, dir.text, { color: full ? colors.textPrimary : colors.textSecondary }]} accessibilityLiveRegion="polite" testID={id('sticker-hint')}>
+            {full ? t(words.stickersFull, { max: STICKERS_MAX }) : t('letters.paper.stickerHint')}
           </Text>
-          <FontChips value={font} onChange={(next) => changePaper(withFont(paper, next))} arabic={arabic} colors={sheet} testID={id('fonts')} />
-        </View>
-        <SwatchRow label={t('letters.paper.ink')} shown testID={id('inks')}>
-          {INKS.map((ink) => (
-            <Choice key={ink} label={t(inkName(ink))} checked={paper.ink === ink} onPress={() => changePaper({ ...paper, ink })} testID={id(`ink-${ink}`)}>
-              <InkSample ink={ink} tone={paper.tone} />
-            </Choice>
-          ))}
-        </SwatchRow>
+        ) : null}
       </View>
     );
+  } else if (tool === 'paper') {
+    panel = <PaperChoices paper={paper} onPaper={changePaper} arabic={arabic} id={id} />;
   }
 
   // ── the writing and its carriage
@@ -736,8 +720,9 @@ export function PaperDesk({
   const direction = writingDirection(body, rtl);
   const inset = writingInsets(paper.style);
   const lineFrame = { top: lay.top * scale, step, start: direction.writingDirection === 'rtl' ? width - inset.right * scale : inset.left * scale };
-  // What is printed at the head reaches the sheet's corners, which then stay square.
+  // What is printed at the head, or cut into its edge, reaches the sheet's corners, which then stay square.
   const printed = Boolean(PAPER_PRINT[paper.style]?.head);
+  const curved = !printed && !paper.edge;
   const firstLineTop = printed ? lineFrame.top + step + spacing.sm : Math.max(2, lineFrame.top - FIRST_LINE_ABOVE);
   const empty = body.length === 0;
   const offerFirst = tool === 'write' && empty && !typeOut.typing;
@@ -763,7 +748,7 @@ export function PaperDesk({
           style={[styles.sheet, { height: length * scale, backgroundColor: sheet.sheet, borderColor: sheet.edge }]}
           testID={id('sheet')}
         >
-          <PaperPicture paper={paper} length={length} width={width} />
+          <PaperPicture paper={paper} length={length} width={width} bent={curved && !paper.feel} />
           <StrokeLines strokes={drawing.strokes} tone={paper.tone} length={length} width={width} rubbed={rubbed} fade={fade} />
           {drawingOn && pen.tool !== 'eraser' ? <LiveLines lines={hand.lines} first={hand.first} pen={line} tone={paper.tone} length={length} width={width} /> : null}
 
@@ -827,7 +812,7 @@ export function PaperDesk({
               pointerEvents="none"
               allowFontScaling={false}
               onLayout={(e) => {
-                setWritten(e.nativeEvent.layout.height + lay.foot * scale);
+                setWordsTall(Math.max(0, e.nativeEvent.layout.height - lay.top * scale));
                 keepCaretInSight();
               }}
               style={[styles.twin, type, writingFrame(paper, scale), direction]}
@@ -906,8 +891,16 @@ export function PaperDesk({
             </GestureDetector>
           ) : null}
         </View>
-        {printed ? null : <SheetTop width={width} edge={sheet.edge} />}
+        {curved ? <SheetTop width={width} edge={sheet.edge} /> : null}
       </View>
+      <StickerSheet
+        visible={picking}
+        onClose={() => setPicking(false)}
+        onPick={addSticker}
+        full={stuck.length >= STICKERS_MAX}
+        fullSaid={t(words.stickersFull, { max: STICKERS_MAX })}
+        testID={id('stickers')}
+      />
     </View>
   );
 }
@@ -987,7 +980,6 @@ const styles = StyleSheet.create({
   writeFaces: { flex: 1 },
   line: { alignItems: 'center', justifyContent: 'space-between', gap: spacing.xs },
   group: { alignItems: 'center', gap: 2 },
-  rowName: { fontSize: typography.sizes.text, fontWeight: typography.weights.semibold, marginBottom: 2 },
   fill: { flex: 1 },
   reason: { alignItems: 'center', gap: spacing.sm, minHeight: MIN_TOUCH_TARGET, paddingHorizontal: spacing.xs },
   quiet: { fontSize: typography.sizes.text, lineHeight: 21 },

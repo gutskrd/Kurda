@@ -87,6 +87,8 @@ export const ckb: PushLanguage = {
     badgeOne: { title: 'نیشانەیەکی نوێ', body: 'ئەمڕۆ نیشانەی {badge} بەدەستت هێنا.' },
     badgeSecret: { title: 'نیشانەیەکی نوێ', body: 'ئەمڕۆ نیشانەیەکی نهێنیت دۆزییەوە.' },
     badgeMany: { title: 'نیشانەی نوێ', body: 'ئەمڕۆ {count} نیشانەت بەدەست هێنا.' },
+    messageGroupSticker: { title: '{group}', body: '{name} ستیکەرێکی نارد' },
+    messageDirectSticker: { title: '{name}', body: 'ستیکەرێکی بۆ ناردیت' },
     messageGroupGift: { title: '{group}', body: '{name} دیارییەکی نارد 🎁' },
     messageGroupGame: { title: '{group}', body: '{name} هەمووتانی بۆ یاری بانگهێشت کرد 🎮' },
     messageDirectGift: { title: '{name}', body: 'دیارییەکی بۆ ناردیت 🎁' },

@@ -15,6 +15,7 @@ import { isRecord, stripControlChars } from './sanitize.js';
 import { mix } from './art/svg.js';
 import { DEFAULT_WRITING_FONT, isWritingFont, type WritingFont } from './writing-fonts.js';
 import type { PostSides } from './post-composer.js';
+import { PAINTED_STICKERS, isPaintedSticker, stickerSays, type PaintedSticker } from './stickers.js';
 
 // ───────────────────────────────────────────────────────────── the page
 
@@ -41,11 +42,19 @@ export const PAPER_TEXTS = [104, 86, 72, 60, 50, 44] as const;
 export const PAPER_STYLES = ['plain', 'lined', 'margin', 'grid', 'dotted', 'kilim', 'mountains', 'pomegranate', 'tulips'] as const;
 export type PaperStyle = (typeof PAPER_STYLES)[number];
 
-export const PAPER_TONES = ['cream', 'white', 'rose', 'sky', 'sage', 'lavender', 'kraft', 'clay', 'pomegranate', 'forest', 'sea', 'night'] as const;
+export const PAPER_TONES = ['cream', 'white', 'rose', 'sky', 'sage', 'lavender', 'kraft', 'clay', 'pomegranate', 'forest', 'sea', 'night', 'azure'] as const;
 export type PaperTone = (typeof PAPER_TONES)[number];
 /** The deep sheets, written on in light ink. */
 const DARK_TONES: readonly PaperTone[] = ['clay', 'pomegranate', 'forest', 'sea', 'night'];
 export const isDarkTone = (tone: PaperTone): boolean => DARK_TONES.includes(tone);
+
+/** What the paper is made of, beside smooth: a painted layer over the sheet (`PAPER_FEEL`), which an app may leave out. */
+export const PAPER_FEELS = ['rough', 'fibre', 'linen', 'petals', 'flecks', 'clouds', 'aged', 'chalk'] as const;
+export type PaperFeel = (typeof PAPER_FEELS)[number];
+
+/** How the sheet ends at its head and foot, beside straight (art/paper-page.ts draws them). */
+export const PAPER_EDGES = ['torn', 'holes', 'stamp', 'taped'] as const;
+export type PaperEdge = (typeof PAPER_EDGES)[number];
 
 /** The writing colours. */
 export const INKS = ['navy', 'charcoal', 'sepia', 'forest', 'crimson', 'plum', 'teal', 'gold'] as const;
@@ -70,6 +79,9 @@ export interface LetterPaper {
   font?: WritingFont;
   /** The size the words are written in, one of `PAPER_TEXTS`; left out for a letter's (`PAPER_TEXT`). */
   text?: number;
+  /** Left out for smooth paper with straight edges. */
+  feel?: PaperFeel;
+  edge?: PaperEdge;
 }
 
 /** The paper a letter is on until its writer chooses another. */
@@ -82,6 +94,45 @@ export const PAPER_PRINT: Readonly<Partial<Record<PaperStyle, { head: number; fo
   pomegranate: { head: 186, foot: 0 },
   tulips: { head: 0, foot: 170 },
 };
+
+/** How far in from the head and the foot each edge ends the sheet, in page units. */
+export const PAPER_EDGE: Readonly<Record<PaperEdge, { head: number; foot: number }>> = {
+  torn: { head: 50, foot: 50 },
+  holes: { head: 74, foot: 30 },
+  stamp: { head: 46, foot: 46 },
+  taped: { head: 56, foot: 34 },
+};
+
+/** How far each edge reaches into the sheet itself, in page units: the tears, the holes, the tape's lower half. Words stand clear of it. */
+export const EDGE_DEEP: Readonly<Record<PaperEdge, { head: number; foot: number }>> = {
+  torn: { head: 24, foot: 24 },
+  holes: { head: 50, foot: 0 },
+  stamp: { head: 20, foot: 20 },
+  taped: { head: 48, foot: 0 },
+};
+
+/**
+ * How far under a sheet's head its print begins, in page units: a pad's holes are punched above a woven band, not through
+ * it.
+ */
+export const printBelow = ({ style, edge }: Pick<LetterPaper, 'style' | 'edge'>): number => (edge === 'holes' && PAPER_PRINT[style]?.head ? EDGE_DEEP.holes.head : 0);
+
+/** The painted layers a feel is made of: the light and shade in the paper, tinted to its tone, and what lies on it in its own colours. */
+export const PAPER_FEEL: Readonly<Record<PaperFeel, { shade?: 'rough' | 'fibre' | 'linen' | 'handmade'; laid?: 'petals' | 'flecks' | 'clouds' | 'aged' | 'chalk' }>> = {
+  rough: { shade: 'rough' },
+  fibre: { shade: 'fibre' },
+  linen: { shade: 'linen' },
+  petals: { shade: 'handmade', laid: 'petals' },
+  flecks: { laid: 'flecks' },
+  clouds: { shade: 'linen', laid: 'clouds' },
+  aged: { shade: 'fibre', laid: 'aged' },
+  chalk: { laid: 'chalk' },
+};
+/** How strongly what is laid on a sheet shows: pale clouds and dust stay faint under light ink. */
+const LAID_FAINT: Readonly<Partial<Record<PaperFeel, number>>> = { clouds: 0.3 };
+export const feelLaid = (feel: PaperFeel, tone: PaperTone): number => (isDarkTone(tone) ? (LAID_FAINT[feel] ?? 1) : 1);
+/** The shade in a sheet's paper: brown on a pale one; light on a deep one, and fainter, under light ink. */
+export const feelShade = (tone: PaperTone): { colour: string; opacity: number } => (isDarkTone(tone) ? { colour: '#ebf0ff', opacity: 0.55 } : { colour: '#3c2816', opacity: 1 });
 
 /** Where the writing goes on a sheet, in page units. */
 export interface PaperLay {
@@ -104,11 +155,13 @@ const FIRST_TOP = Math.round(PAPER_TOP - PAPER_RULE / 2 - PAPER_TEXT * BASELINE)
 /** Larger words stand closer together, as a share of their size. */
 const LARGE_LEADING = 1.4;
 
-export function paperLay({ style, text = PAPER_TEXT }: Pick<LetterPaper, 'style' | 'text'>): PaperLay {
+export function paperLay({ style, text = PAPER_TEXT, edge }: Pick<LetterPaper, 'style' | 'text' | 'edge'>): PaperLay {
   const print = PAPER_PRINT[style] ?? { head: 0, foot: 0 };
+  const cut = edge ? PAPER_EDGE[edge] : { head: 0, foot: 0 };
   const rule = text === PAPER_TEXT ? PAPER_RULE : Math.round(text * LARGE_LEADING);
-  const top = print.head > 0 ? Math.max(FIRST_TOP, print.head + HEAD_LINE) : FIRST_TOP;
-  return { text, rule, top, first: top === FIRST_TOP && text === PAPER_TEXT ? PAPER_TOP : Math.round(top + rule / 2 + text * BASELINE), foot: rule * 2 + print.foot };
+  const top = print.head > 0 ? Math.max(FIRST_TOP, print.head + printBelow({ style, edge }) + HEAD_LINE) : FIRST_TOP;
+  const first = top === FIRST_TOP && text === PAPER_TEXT ? PAPER_TOP : Math.round(top + rule / 2 + text * BASELINE);
+  return { text, rule, top: top + cut.head, first: first + cut.head, foot: rule * 2 + print.foot + cut.foot };
 }
 
 /** One line drawn on the page; `points` is x,y,x,y… in whole page units. */
@@ -133,9 +186,9 @@ export interface PaperNote {
 }
 
 /**
- * The stickers a sheet or a post's picture may carry: thick die-cut pictures from the app's own art (art/stickers.ts), so
- * unlike a drawing they need no picture check and may go anywhere notes may. In three trays: Hevalo's own things,
- * Kurdish ones, and a few for any mood (`STICKER_SETS`).
+ * The stickers a sheet or a post's picture may carry: pictures from the app's own art, so unlike a drawing they need no
+ * picture check and may go anywhere notes may. Some are drawn (art/stickers.ts), in the website's three trays: Hevalo's
+ * own things, Kurdish ones, and a few for any mood. The rest are painted (stickers.ts), which also holds the phone's trays.
  */
 export const STICKER_SETS = {
   hevalo: ['hevalo', 'streak', 'zer', 'gift', 'chest', 'pigeon', 'book', 'trophy'],
@@ -143,8 +196,13 @@ export const STICKER_SETS = {
   mood: ['heart', 'star', 'sparkle', 'moon', 'rainbow', 'cloud'],
 } as const;
 export type StickerSet = keyof typeof STICKER_SETS;
-export const STICKERS = [...STICKER_SETS.hevalo, ...STICKER_SETS.kurdish, ...STICKER_SETS.mood] as const;
-export type StickerKind = (typeof STICKERS)[number];
+export const DRAWN_STICKERS = [...STICKER_SETS.hevalo, ...STICKER_SETS.kurdish, ...STICKER_SETS.mood] as const;
+/** The stickers drawn as pictures of paths; the painted ones (stickers.ts) are files. */
+export type DrawnSticker = (typeof DRAWN_STICKERS)[number];
+export type StickerKind = DrawnSticker | PaintedSticker;
+export const STICKERS: readonly StickerKind[] = [...DRAWN_STICKERS, ...PAINTED_STICKERS];
+const STUCK: ReadonlySet<string> = new Set(STICKERS);
+export const isStickerKind = (kind: unknown): kind is StickerKind => typeof kind === 'string' && STUCK.has(kind);
 
 /**
  * A sticker on the page: its centre and width in page units, turned −45…45 degrees. One stuck on a post's picture says
@@ -200,11 +258,16 @@ export const NOTE_TEXT: Readonly<Record<NoteSize, number>> = { s: 30, m: 42, l: 
 export const STICKERS_MAX = 12;
 /** A sticker's width in page units: as first placed, and at its smallest and largest. */
 export const STICKER_SIZE = 170;
-export const STICKER_SIZES: readonly [min: number, max: number] = [80, 320];
+export const STICKER_SIZES: readonly [min: number, max: number] = [80, 640];
+/** A painted sticker lands larger than a drawn one, being whole scenes, and larger again where it is to be read. */
+const PAINTED_SIZE = 300;
+const WORDED_SIZE = 380;
+/** The width a sticker lands at. */
+export const stickerSize = (kind: StickerKind): number => (!isPaintedSticker(kind) ? STICKER_SIZE : stickerSays(kind) ? WORDED_SIZE : PAINTED_SIZE);
 /** How far a sticker may be turned either way, in degrees. */
 export const STICKER_TURN_MAX = 45;
-/** How far apart new stickers land on their spiral, about two thirds of a sticker, and how each leans as first stuck on. */
-const STICKER_SPREAD = 110;
+/** How far apart new stickers land on their spiral, as a share of a sticker, and how each leans as first stuck on. */
+const STICKER_SPREAD = 0.65;
 const GOLDEN_ANGLE = 2.39996;
 const STICKER_LEANS = [-6, 5, -3, 8, -8, 3, 7, -5, 2, -7, 6, -2] as const;
 
@@ -213,11 +276,11 @@ const STICKER_LEANS = [-6, 5, -3, 8, -8, 3, 7, -5, 2, -7, 6, -2] as const;
  * on a spiral, so a few taps leave every sticker in sight rather than one pile; each leaning its own way, as stickers
  * slapped on by hand do; and kept whole inside the area where it fits. The website and the phone place them alike.
  */
-export function stickerSpot(centre: { x: number; y: number }, area: { width: number; height: number }, count: number): { x: number; y: number; turn: number } {
-  const reach = STICKER_SPREAD * Math.sqrt(count);
+export function stickerSpot(centre: { x: number; y: number }, area: { width: number; height: number }, count: number, size = STICKER_SIZE): { x: number; y: number; turn: number } {
+  const reach = STICKER_SPREAD * size * Math.sqrt(count);
   const angle = count * GOLDEN_ANGLE;
-  const half = STICKER_SIZE / 2;
-  const within = (v: number, length: number): number => (length > STICKER_SIZE ? Math.max(half, Math.min(length - half, v)) : length / 2);
+  const half = size / 2;
+  const within = (v: number, length: number): number => (length > size ? Math.max(half, Math.min(length - half, v)) : length / 2);
   return {
     x: Math.round(within(centre.x + Math.cos(angle) * reach, area.width)),
     y: Math.round(within(centre.y + Math.sin(angle) * reach, area.height)),
@@ -261,6 +324,7 @@ const SHEETS: Readonly<Record<PaperTone, string>> = {
   forest: '#1f4a3a',
   sea: '#1d5360',
   night: '#161d33',
+  azure: '#a4c6dd',
 };
 
 /** The colour of each sheet's faint lines before it is mixed into the sheet. */
@@ -277,9 +341,10 @@ const RULE_TINT: Readonly<Record<PaperTone, string>> = {
   forest: '#bfe3cd',
   sea: '#b9dfe6',
   night: '#a8b8e6',
+  azure: '#2f5877',
 };
 
-/** The inks on pale paper; on kraft they are darkened until they read well (`inkOn`). */
+/** The inks on pale paper; on kraft and azure they are darkened until they read well (`inkOn`). */
 const INK_DAY: Readonly<Record<Ink, string>> = {
   navy: '#1f3a6e',
   charcoal: '#34373d',
@@ -366,8 +431,6 @@ export interface PaperColors {
   ink: string;
   /** secondary writing such as the date or a placeholder, at least 3 : 1 against the sheet */
   muted: string;
-  /** the fibres in the paper, barely there */
-  fibre: string;
   /** a hairline round the sheet where it meets the screen */
   edge: string;
 }
@@ -391,7 +454,6 @@ export function paperColors(paper: LetterPaper, scheme: 'light' | 'dark' = 'ligh
     margin: mix(sheet, night ? '#ef8a8a' : '#d9534f', night ? 0.41 : tone === 'kraft' ? 0.55 : 0.45),
     ink: written,
     muted: readableOn(mix(written, sheet, 0.4), sheet, 3, night ? '#ffffff' : '#000000'),
-    fibre: mix(sheet, night ? '#ffffff' : '#7a6440', night ? 0.035 : 0.07),
     edge: night ? mix(sheet, '#ffffff', scheme === 'dark' ? 0.18 : 0.1) : mix(sheet, '#000000', scheme === 'dark' ? 0.04 : 0.1),
   };
 }
@@ -457,10 +519,12 @@ const onPage = (x: number, y: number): boolean => x >= 0 && x <= PAPER_W && y >=
 export function checkLetterDecor(raw: unknown, opts: { strokes: boolean; pictures?: number }): DecorCheck {
   const fail = (problem: DecorProblem): DecorCheck => ({ ok: false, problem });
   if (!isRecord(raw) || !isRecord(raw.paper)) return fail('shape');
-  const { style, tone, ink, font, text: size } = raw.paper;
+  const { style, tone, ink, font, text: size, feel, edge } = raw.paper;
   if (!oneOf(PAPER_STYLES, style) || !oneOf(PAPER_TONES, tone) || !oneOf(INKS, ink)) return fail('shape');
   if (font !== undefined && font !== null && !isWritingFont(font)) return fail('shape');
   if (size !== undefined && size !== null && !(PAPER_TEXTS as readonly unknown[]).includes(size)) return fail('shape');
+  if (feel !== undefined && feel !== null && !oneOf(PAPER_FEELS, feel)) return fail('shape');
+  if (edge !== undefined && edge !== null && !oneOf(PAPER_EDGES, edge)) return fail('shape');
   const rawStrokes = raw.strokes ?? [];
   const rawNotes = raw.notes ?? [];
   const rawStickers = raw.stickers ?? [];
@@ -519,7 +583,7 @@ export function checkLetterDecor(raw: unknown, opts: { strokes: boolean; picture
 
   const stickers: PaperSticker[] = [];
   for (const k of rawStickers) {
-    if (!isRecord(k) || !oneOf(STICKERS, k.kind) || !isNum(k.x) || !isNum(k.y) || !isNum(k.size) || !isNum(k.turn)) return fail('shape');
+    if (!isRecord(k) || !isStickerKind(k.kind) || !isNum(k.x) || !isNum(k.y) || !isNum(k.size) || !isNum(k.turn)) return fail('shape');
     const size = Math.round(k.size);
     if (size < STICKER_SIZES[0] || size > STICKER_SIZES[1] || Math.abs(k.turn) > STICKER_TURN_MAX) return fail('shape');
     const [x, y] = [Math.round(k.x), Math.round(k.y)];
@@ -535,7 +599,7 @@ export function checkLetterDecor(raw: unknown, opts: { strokes: boolean; picture
   }
 
   // The app's own face is kept as no face at all, so a decor reads the same to an app from before faces.
-  const paper: LetterPaper = { style, tone, ink, ...(font && font !== DEFAULT_WRITING_FONT ? { font } : {}), ...(size ? { text: size as number } : {}) };
+  const paper: LetterPaper = { style, tone, ink, ...(font && font !== DEFAULT_WRITING_FONT ? { font } : {}), ...(size ? { text: size as number } : {}), ...(feel ? { feel } : {}), ...(edge ? { edge } : {}) };
   const value: LetterDecor = stickers.length > 0 ? { paper, strokes, notes, stickers } : { paper, strokes, notes };
   if (decorBytes(value) > DECOR_BYTES_MAX) return fail('too-big');
   return { ok: true, value };
@@ -561,6 +625,8 @@ export function isPlainDecor(decor: LetterDecor): boolean {
     p.tone === DEFAULT_PAPER.tone &&
     p.ink === DEFAULT_PAPER.ink &&
     p.text === undefined &&
+    !p.feel &&
+    !p.edge &&
     (p.font ?? DEFAULT_WRITING_FONT) === DEFAULT_WRITING_FONT
   );
 }

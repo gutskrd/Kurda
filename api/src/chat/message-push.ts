@@ -41,8 +41,9 @@ export function pushExcerpt(text: string): string {
   return `${(space > MESSAGE_PUSH_CHARS * 0.6 ? cut.slice(0, space) : cut).trimEnd()}…`;
 }
 
-/** What a message push says: the writer's own words, or for a gift or a game the English that push/copy/en.ts has. */
+/** What a message push says: the writer's own words, or for a sticker, a gift or a game the English that push/copy/en.ts has. */
 function words(preview: MessagePreview, name: string, inGroup: boolean): string {
+  if (preview.kind === 'sticker') return inGroup ? `${name} sent a sticker` : 'Sent you a sticker';
   if (preview.kind === 'gift') return inGroup ? `${name} sent a gift 🎁` : 'Sent you a gift 🎁';
   if (preview.kind === 'game') return inGroup ? `${name} invited everyone to play 🎮` : 'Invited you to play 🎮';
   const text = pushExcerpt(preview.body ?? '');

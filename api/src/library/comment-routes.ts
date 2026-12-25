@@ -1,6 +1,7 @@
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { zodRoutes } from '../plugins/zod-provider.js';
 import { z } from 'zod';
+import { STICKERS } from '@kurda/shared';
 import { lowerUuid } from '../http/ids.js';
 import { requireAccount } from '../plugins/auth.js';
 import { requireBirthMonth } from '../users/age.js';
@@ -18,11 +19,14 @@ const ADMIN_ROLES = ['admin', 'superadmin', 'content_editor'];
 /** A staff role: what a new comment records as its author's role. */
 const isAdmin = (req: FastifyRequest): boolean => !!req.user?.roles.some((r) => ADMIN_ROLES.includes(r));
 
-const createBody = z.object({
-  body: z.string().min(1).max(10_000).optional(),
-  audioMediaId: z.string().max(512).optional(),
-  parentId: lowerUuid().optional(),
-});
+const createBody = z.union([
+  z.object({ sticker: z.enum(STICKERS), parentId: lowerUuid().optional() }),
+  z.object({
+    body: z.string().min(1).max(10_000).optional(),
+    audioMediaId: z.string().max(512).optional(),
+    parentId: lowerUuid().optional(),
+  }),
+]);
 const editBody = z.object({
   body: z.string().min(1).max(10_000).nullable().optional(),
   audioMediaId: z.string().max(512).nullable().optional(),
@@ -52,7 +56,7 @@ export function registerLibraryCommentRoutes(
     audioUrl: c.audioMediaId && app.storage ? app.storage.publicUrl(c.audioMediaId) : null,
   });
 
-  /** Post a comment (text / audio / both) or a reply. */
+  /** Post a comment (text / audio / both, or a sticker) or a reply. */
   app.post(
     '/library/posts/:postId/comments',
     {
@@ -64,7 +68,7 @@ export function registerLibraryCommentRoutes(
       const { postId } = req.params;
       const input = req.body;
       // A voice note must have cleared the upload pipeline, and its author must not be barred from media (403 MUTED).
-      if (input.audioMediaId && !(await voiceAttachable(app.db, req.user!.id, input.audioMediaId))) {
+      if ('audioMediaId' in input && input.audioMediaId && !(await voiceAttachable(app.db, req.user!.id, input.audioMediaId))) {
         return reply.code(422).send({ code: 'INVALID_AUDIO', message: 'attach audio uploaded via /media/voice first' });
       }
       if (trust) {
@@ -77,7 +81,7 @@ export function registerLibraryCommentRoutes(
         const redis = app.hasDecorator('redis') ? app.redis : undefined;
         await takeDailyOrRefuse(redis, 'comments_per_day', req.user!.id, 'too many comments today; try again tomorrow', { log: app.log });
         // duplicate/burst spam on the text → auto-mute/suspend before it lands
-        if (input.body) {
+        if ('body' in input && input.body) {
           const spam = await trust.assessContent(req.user!.id, input.body);
           if (spam.enforced) {
             return reply.code(403).send({ code: 'AUTO_MODERATED', message: 'your account has been restricted for spam-like activity' });

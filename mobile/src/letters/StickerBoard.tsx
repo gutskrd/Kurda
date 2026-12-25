@@ -3,18 +3,14 @@ import { Animated, StyleSheet, View } from 'react-native';
 import { GestureDetector } from 'react-native-gesture-handler';
 import Moving, { useAnimatedStyle } from 'react-native-reanimated';
 import Svg, { Path } from 'react-native-svg';
-import { STICKER_SETS, STICKER_SIZES, STICKER_TURN_MAX, type PaperSticker, type StickerKind, type StickerSet } from '@kurda/shared';
-import { Text } from '../theme/Text';
-import { Pressable, ReachGroup } from '../theme/Pressable';
-import { PressableScale } from '../theme/MotionParts';
-import { Segmented } from '../theme/glass';
+import { STICKER_SIZES, STICKER_TURN_MAX, type PaperSticker } from '@kurda/shared';
+import { Pressable } from '../theme/Pressable';
 import { Icon } from '../theme/Icon';
 import { useTheme } from '../theme/ThemeProvider';
-import { layout, radii, spacing, typography } from '../theme/tokens';
+import { radii } from '../theme/tokens';
 import { springTo } from '../theme/animate';
 import type { Limits } from '../theme/holding';
 import { useHandle, useHeld, useHolding, type Held, type Holding } from '../theme/useHolding';
-import { usePageWidth } from '../theme/pageWidth';
 import { MIN_TOUCH_TARGET, reachSlop } from '../a11y/a11y';
 import { useReducedMotion } from '../a11y/useReducedMotion';
 import { useI18n } from '../i18n/I18nContext';
@@ -25,9 +21,9 @@ import { STICKER_STEPS, canStep, fitSticker, stepSticker, type StickerArea, type
 import type { PaperHost } from './usePaperScroll';
 
 /**
- * Stickers being stuck on, on a sheet (PaperDesk.tsx) or a post's picture (composer/PictureStickers.tsx), and the tray
- * they are picked from. A touch picks one up: one finger drags it, two pinch it bigger or smaller and twist it round,
- * and the one picked shows a corner handle that does both with one finger, and a button to take it off. A tap anywhere
+ * Stickers being stuck on, on a sheet (PaperDesk.tsx) or a post's picture (composer/PictureStickers.tsx); they are picked
+ * in StickerTray.tsx. A touch picks one up: one finger drags it, two pinch it bigger or smaller and twist it round, and
+ * the one picked shows a corner handle that does both with one finger, and a button to take it off. A tap anywhere
  * else puts it down. The fingers are followed by theme/useHolding.ts. Screen readers name each sticker and move, size, turn and remove it by actions, a step at a time.
  * The page holds still while a sticker is held (`host`).
  */
@@ -348,81 +344,6 @@ function TurnGlyph({ color, flip }: { color: string; flip: boolean }): React.JSX
   );
 }
 
-/** Tiles in the tray: never smaller than this, and as many to a row as fit. */
-const TILE_LEAST = 64;
-const TILE_GAP = spacing.sm;
-/** Each sticker in the tray leans a little, as stickers on a sheet of them do. */
-const TRAY_LEANS = [-4, 3, -2, 5, -5, 2, 4, -3] as const;
-
-/** What each tray is called. */
-const TRAY_NAME: Readonly<Record<StickerSet, TranslationKey>> = {
-  hevalo: 'letters.paper.stickerTray.hevalo',
-  kurdish: 'letters.paper.stickerTray.kurdish',
-  mood: 'letters.paper.stickerTray.mood',
-};
-const TRAYS = Object.keys(STICKER_SETS) as StickerSet[];
-
-/**
- * The trays of stickers to pick from, Hevalo's own, Kurdish ones and a few for any mood, each a big tile; a tap sticks
- * one on (`onPick`). Once there is no room for another (`full`) the tiles rest and the line under them says so; until
- * then it says how they are moved, unless `brief`.
- */
-export function StickerTray({
-  onPick,
-  full,
-  fullSaid,
-  brief = false,
-  testID,
-}: {
-  onPick: (kind: StickerKind) => void;
-  full: boolean;
-  fullSaid: string;
-  brief?: boolean;
-  testID?: string;
-}): React.JSX.Element {
-  const { t } = useI18n();
-  const { colors } = useTheme();
-  const dir = useDirection();
-  const screen = usePageWidth();
-  const [tray, setTray] = useState<StickerSet>('hevalo');
-  const [measured, setMeasured] = useState(0);
-  const width = measured || (screen > 0 ? screen - layout.gutter * 2 : 340);
-  const across = Math.max(1, Math.floor((width + TILE_GAP) / (TILE_LEAST + TILE_GAP)));
-  const tile = Math.floor((width - TILE_GAP * (across - 1)) / across);
-  const id = (part: string): string | undefined => (testID ? `${testID}-${part}` : undefined);
-  return (
-    <View style={styles.tray} testID={testID}>
-      <Segmented options={TRAYS} value={tray} onChange={setTray} labelOf={(set) => t(TRAY_NAME[set])} groupLabel={t('letters.paper.stickerTrays')} />
-      <ReachGroup gap={TILE_GAP} rowGap={TILE_GAP}>
-        <View onLayout={(e) => setMeasured(e.nativeEvent.layout.width)} style={[styles.tiles, { flexDirection: dir.row }]} testID={id('tiles')}>
-          {STICKER_SETS[tray].map((kind, i) => (
-            <PressableScale
-              key={kind}
-              onPress={() => onPick(kind)}
-              disabled={full}
-              accessibilityRole="button"
-              accessibilityLabel={stickerName(t, kind)}
-              accessibilityHint={t('letters.sticker.addHint')}
-              accessibilityState={{ disabled: full }}
-              style={[styles.tile, { width: tile, height: tile, backgroundColor: colors.controlTrack }, full ? styles.resting : null]}
-              testID={id(kind)}
-            >
-              <View style={{ transform: [{ rotate: `${TRAY_LEANS[i % TRAY_LEANS.length]}deg` }] }}>
-                <StickerArt kind={kind} size={Math.round(tile * 0.84)} />
-              </View>
-            </PressableScale>
-          ))}
-        </View>
-      </ReachGroup>
-      {full || !brief ? (
-        <Text style={[styles.caption, dir.text, { color: full ? colors.textPrimary : colors.textSecondary }]} accessibilityLiveRegion="polite" testID={id('hint')}>
-          {full ? fullSaid : t('letters.paper.stickerHint')}
-        </Text>
-      ) : null}
-    </View>
-  );
-}
-
 /** The controls' round, inside their fingertip-wide target. */
 const DOT = 26;
 const HANDLE_REACH = reachSlop(MIN_TOUCH_TARGET, MIN_TOUCH_TARGET);
@@ -436,9 +357,4 @@ const styles = StyleSheet.create({
   centred: { width: MIN_TOUCH_TARGET, height: MIN_TOUCH_TARGET, alignItems: 'center', justifyContent: 'center' },
   dot: { width: DOT, height: DOT, borderRadius: radii.pill, borderWidth: StyleSheet.hairlineWidth, alignItems: 'center', justifyContent: 'center' },
   flip: { transform: [{ scaleX: -1 }] },
-  tray: { gap: spacing.sm },
-  tiles: { flexWrap: 'wrap', gap: TILE_GAP },
-  tile: { alignItems: 'center', justifyContent: 'center', borderRadius: radii.md },
-  resting: { opacity: 0.45 },
-  caption: { fontSize: typography.sizes.text, lineHeight: 23 },
 });

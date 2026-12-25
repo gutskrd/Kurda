@@ -6400,6 +6400,9 @@ export const en = {
   'garden.visitor.hare.name': 'Kîvroşk',
   'garden.visitor.hare.meaning': 'Hare',
   'garden.visitor.hare.came': 'A hare came to visit!',
+  'letters.paper.tone.azure': 'Pale blue',
+  'chat.preview.sticker': 'Sticker',
+  'chat.sticker': 'Sticker: {name}',
 } as const;
 
 export type MessageKey = keyof typeof en;

@@ -11,6 +11,7 @@ import {
   type MessageReaction,
   type MessageReactionCount,
   type MessageReactionExtras,
+  type StickerKind,
 } from '@kurda/shared';
 import { AppError } from '../plugins/errors.js';
 import { assertUnrestricted } from '../moderation/restrictions.js';
@@ -20,7 +21,7 @@ import { claimThanks, thanksRefs } from '../gifts/thanks.js';
 import { canAnswerRoj, closedRoj, rojRefs } from '../roj/replies.js';
 import { rojGone } from '../roj/access.js';
 import { inTransaction } from '../moderation/tx.js';
-import { gameRef, previewText, type KindColumns } from './kinds.js';
+import { gameRef, previewText, stickerRef, type KindColumns } from './kinds.js';
 import { canonicalPair } from '../friends/pair.js';
 import type { FriendService } from '../friends/service.js';
 import { resolveAvatarUrl } from '../cosmetics/access.js';
@@ -54,7 +55,7 @@ export interface ChatBadges {
   onLetterSent(fromUserId: string, toUserId: string): Promise<void>;
 }
 
-/** A direct message. Most are text; a gift or a game card has a kind and its reference instead of a body. */
+/** A direct message. Most are text; a sticker, a gift or a game card has a kind and its reference instead of a body. */
 export interface DmMessage extends ChatMessageExtras, MessageReactionExtras {
   id: string;
   senderId: string;
@@ -62,7 +63,7 @@ export interface DmMessage extends ChatMessageExtras, MessageReactionExtras {
   username: string;
   /** already resolved (uploaded photo -> chosen avatar); null when unknown */
   avatarUrl: string | null;
-  /** null for a gift or a game card */
+  /** null for a sticker, a gift or a game card */
   body: string | null;
   createdAt: string;
   deliveredAt: string | null;
@@ -85,9 +86,9 @@ export interface Conversation {
   online: boolean;
   /** "Kurdish and you" (shared kurdish-sign.ts), while the two are friends and they show it */
   kurdishSign: KurdishSign | null;
-  /** the text of the last message; for a gift or a game card, an English stand-in (chat/kinds.ts) */
+  /** the text of the last message; for a sticker, a gift or a game card, an English stand-in (chat/kinds.ts) */
   lastMessage: string;
-  /** what the last message is, so the apps can write their own line for a gift or a game */
+  /** what the last message is, so the apps can write their own line for one without words */
   lastKind: ChatMessageKind;
   lastAt: string;
   lastFromMe: boolean;
@@ -114,20 +115,21 @@ export class ChatService {
 
   /**
    * A text message, or with `thanksFor` (a gift batch the sender was given in this chat) a one-tap thanks for it, which
-   * is stored with a fixed text rather than the client's and marks the gift thanked (gifts/thanks.ts). With `rojId` it
-   * answers a Roj of `to`'s that the sender may open (roj/replies.ts).
+   * is stored with a fixed text rather than the client's and marks the gift thanked (gifts/thanks.ts), or with `sticker` a
+   * sticker, which has no words and so nothing to check them for. With `rojId` it answers a Roj of `to`'s that the sender
+   * may open (roj/replies.ts).
    */
   async send(
     from: string,
     to: string,
     rawBody: string,
     publicUrl: PublicUrl = () => null,
-    { thanksFor, rojId }: { thanksFor?: string; rojId?: string } = {},
+    { thanksFor, rojId, sticker = null }: { thanksFor?: string; rojId?: string; sticker?: StickerKind | null } = {},
   ): Promise<DmMessage> {
     if (from === to) throw new AppError('SELF_DM', 400, 'you cannot message yourself');
-    const kind = thanksFor ? 'thanks' : 'text';
-    const trimmed = thanksFor ? THANKS_FALLBACK_BODY : stripControlChars(rawBody).trim();
-    if (!trimmed || trimmed.length > MAX_MESSAGE_LEN) {
+    const kind = sticker ? 'sticker' : thanksFor ? 'thanks' : 'text';
+    const trimmed = sticker ? '' : thanksFor ? THANKS_FALLBACK_BODY : stripControlChars(rawBody).trim();
+    if (!sticker && (!trimmed || trimmed.length > MAX_MESSAGE_LEN)) {
       throw new AppError('BAD_MESSAGE', 400, `message must be 1–${MAX_MESSAGE_LEN} characters`);
     }
     // a supervised teen's parent may have switched messages off, or Hevalo may be resting
@@ -146,7 +148,7 @@ export class ChatService {
         senderId: from,
         username: '',
         avatarUrl: null,
-        body: trimmed,
+        body: sticker ? null : trimmed,
         createdAt: new Date().toISOString(),
         deliveredAt: null,
         readAt: null,
@@ -154,6 +156,7 @@ export class ChatService {
         gift: null,
         game: null,
         thanks: null,
+        sticker,
         roj: rojId ? closedRoj(rojId) : null,
         reactions: [],
       };
@@ -162,13 +165,13 @@ export class ChatService {
       throw new AppError('NOT_FRIENDS', 403, 'you can only message friends');
     }
     if (rojId && !(await canAnswerRoj(this.pool, { rojId, authorId: to, senderId: from }))) throw rojGone();
-    if (!thanksFor) {
+    if (kind === 'text') {
       await refuseContactDetails(this.pool, this.moderation, { writerId: from, text: trimmed, targetType: 'dm_message', readersSql: '$2', params: [to] }, this.log);
     }
 
-    // mask profanity on delivery; flagged messages feed repeat-offender escalation (a thanks has no words of its own)
-    const filtered = this.moderation && !thanksFor ? this.moderation.filter(trimmed) : { masked: trimmed, flagged: false };
-    const body = filtered.masked;
+    // mask profanity on delivery; flagged messages feed repeat-offender escalation (a thanks and a sticker have no words of their own)
+    const filtered = this.moderation && kind === 'text' ? this.moderation.filter(trimmed) : { masked: trimmed, flagged: false };
+    const body = sticker ? null : filtered.masked;
 
     const { lo, hi } = canonicalPair(from, to);
     // The sender's name comes back with the insert so the notification can say who wrote, even for a first message
@@ -184,13 +187,13 @@ export class ChatService {
       }>(
         // a suspended or banned person cannot be written to: nothing is stored, and the sender is told it isn't available
         `WITH ins AS (
-           INSERT INTO dm_messages (user_lo, user_hi, sender_id, body, kind, gift_batch_id, roj_id)
-           SELECT $1, $2, $3, $4, $6::text, $7::uuid, $8::uuid WHERE EXISTS (SELECT 1 FROM users t WHERE t.id = $5 AND ${availableSql('t')})
+           INSERT INTO dm_messages (user_lo, user_hi, sender_id, body, kind, gift_batch_id, roj_id, sticker)
+           SELECT $1, $2, $3, $4, $6::text, $7::uuid, $8::uuid, $9::text WHERE EXISTS (SELECT 1 FROM users t WHERE t.id = $5 AND ${availableSql('t')})
            RETURNING id, created_at, sender_id
          )
          SELECT ins.id, ins.created_at, u.username, u.profile_photo_key, u.selected_avatar_key, ${switchedOffSql('$5::uuid', 'chat')} AS to_muted
            FROM ins JOIN users u ON u.id = ins.sender_id`,
-        [lo, hi, from, body, to, kind, thanksFor ?? null, rojId ?? null],
+        [lo, hi, from, body, to, kind, thanksFor ?? null, rojId ?? null, sticker],
       );
     let thanks: ChatThanksRef | null = null;
     const row = thanksFor
@@ -207,7 +210,7 @@ export class ChatService {
       const flagged: FlaggedMessage = { targetType: 'dm_message', id: row.rows[0].id, words: filtered.hits ?? [] };
       void this.moderation.recordOffense(from, flagged).catch(bestEffort(this.log, 'flagged message not recorded', { userId: from, messageId: flagged.id }));
     }
-    if (this.badges && !thanksFor) void this.badges.onLetterSent(from, to).catch(() => undefined);
+    if (this.badges && kind === 'text') void this.badges.onLetterSent(from, to).catch(() => undefined);
     const message: DmMessage = {
       id: row.rows[0]!.id,
       senderId: from,
@@ -221,6 +224,7 @@ export class ChatService {
       gift: null,
       game: null,
       thanks,
+      sticker,
       roj: null,
       reactions: [],
     };
@@ -360,7 +364,7 @@ export class ChatService {
          LEFT JOIN LATERAL (
            SELECT m.id, m.sender_id, u.username, u.profile_photo_key, u.selected_avatar_key,
                   m.body, m.created_at, m.delivered_at, m.read_at, m.deleted_at,
-                  m.kind, m.gift_batch_id, m.game, m.game_lobby_id, m.roj_id
+                  m.kind, m.gift_batch_id, m.game, m.game_lobby_id, m.sticker, m.roj_id
              FROM dm_messages m JOIN users u ON u.id = m.sender_id
             WHERE m.user_lo = $1 AND m.user_hi = $2 ${before ? 'AND m.created_at < $6::timestamptz' : ''}
             ORDER BY m.created_at DESC LIMIT $3
@@ -401,13 +405,14 @@ export class ChatService {
           kind: r.kind,
         };
         // an unsent message keeps its place in the thread, and nothing of what it said
-        if (r.deleted_at) return { ...base, body: '', gift: null, game: null, thanks: null, roj: null, reactions: [], unsent: true, deleted: true };
+        if (r.deleted_at) return { ...base, body: '', gift: null, game: null, thanks: null, sticker: null, roj: null, reactions: [], unsent: true, deleted: true };
         return {
           ...base,
           body: r.body,
           gift: r.kind === 'gift' && r.gift_batch_id ? cards.get(r.gift_batch_id) ?? null : null,
           game: gameRef(r),
           thanks: r.kind === 'thanks' && r.gift_batch_id ? thanked.get(r.gift_batch_id) ?? null : null,
+          sticker: stickerRef(r),
           roj: r.roj_id ? rojs.get(r.roj_id) ?? null : null,
           reactions: reactions.get(r.id) ?? [],
         };
@@ -471,7 +476,7 @@ export class ChatService {
   }
 
   /**
-   * Takes back one of the writer's own text messages, at any time: it keeps its place in the thread as unsent, its words
+   * Takes back one of the writer's own texts or stickers, at any time: it keeps its place in the thread as unsent, its words
    * leave every answer and its reactions go, and both sides' open apps hear at once. The row stays for a moderator, as
    * a removed group message does. Unsending it again answers the same, so a second tap is harmless.
    */
@@ -480,7 +485,7 @@ export class ChatService {
     const res = await this.pool.query<{ unsent_now: boolean; to_muted: boolean }>(
       `WITH mine AS (
          SELECT id, deleted_at FROM dm_messages
-          WHERE id = $1 AND user_lo = $2 AND user_hi = $3 AND sender_id = $4 AND kind = 'text'
+          WHERE id = $1 AND user_lo = $2 AND user_hi = $3 AND sender_id = $4 AND kind IN ('text', 'sticker')
           FOR UPDATE
        ), unsent AS (
          UPDATE dm_messages m SET deleted_at = now() FROM mine WHERE m.id = mine.id AND mine.deleted_at IS NULL RETURNING m.id

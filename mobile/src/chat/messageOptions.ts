@@ -11,6 +11,8 @@ type Translate = (key: TranslationKey, vars?: Record<string, string | number>) =
 export interface MessageOptions {
   /** Its words, to copy; none for a card or a message that is gone. */
   words?: string | null;
+  /** For a sticker: whether it is one of the reader's favourites, and the way to keep it or let it go. */
+  keep?: { on: boolean; toggle: () => void };
   /** The reader's own reaction on it and the way to change it; absent where they cannot react. */
   react?: { mine: MessageReaction | null; onReact: (emoji: MessageReaction | null) => void };
   /** Unsend one of the reader's own, once they confirm. */
@@ -21,7 +23,7 @@ export interface MessageOptions {
 
 /** One action under a held message, as its menu lists it (chat/MessageMenu.tsx). */
 export interface MessageAction {
-  key: 'copy' | 'unsend' | 'report';
+  key: 'copy' | 'keep' | 'unsend' | 'report';
   label: string;
   icon: IconName;
   /** In red: it cannot be taken back in a tap. */
@@ -30,12 +32,13 @@ export interface MessageAction {
 }
 
 /**
- * What can be done with a message besides reacting: Copy its words, Unsend your own (asked first) and Report someone
- * else's, in that order, the ones that cannot be taken back last.
+ * What can be done with a message besides reacting: Copy its words or keep its sticker, Unsend your own (asked first) and
+ * Report someone else's, in that order, the ones that cannot be taken back last.
  */
-export function messageActions(t: Translate, { words, onUnsend, onReport }: MessageOptions): MessageAction[] {
+export function messageActions(t: Translate, { words, keep, onUnsend, onReport }: MessageOptions): MessageAction[] {
   const actions: MessageAction[] = [];
   if (words?.trim()) actions.push({ key: 'copy', label: t('chat.copy'), icon: 'copy', onPress: () => void Clipboard.setStringAsync(words) });
+  if (keep) actions.push({ key: 'keep', label: t(keep.on ? 'letters.sticker.unfavourite' : 'letters.sticker.favourite'), icon: keep.on ? 'heart-fill' : 'heart', onPress: keep.toggle });
   if (onUnsend) actions.push({ key: 'unsend', label: t('chat.unsend'), icon: 'trash', destructive: true, onPress: () => confirmUnsend(t, onUnsend) });
   if (onReport) actions.push({ key: 'report', label: t('moderation.report'), icon: 'flag', destructive: true, onPress: onReport });
   return actions;

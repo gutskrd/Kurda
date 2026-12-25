@@ -10,7 +10,7 @@ import { GROUP_TYPING_ROUTE, TYPING_RATE_LIMIT } from '../chat/typing.js';
 import type { TrustService } from '../trust/service.js';
 import { takeDailyOrRefuse } from '../limits/limits.js';
 import { parentalAllows, requireSwitchOn } from '../parental/supervision.js';
-import { GROUP_NOTIFY_MUTES, MESSAGE_REACTIONS } from '@kurda/shared';
+import { GROUP_NOTIFY_MUTES, MESSAGE_REACTIONS, STICKERS } from '@kurda/shared';
 
 const idParam = z.object({ id: lowerUuid() });
 
@@ -26,7 +26,13 @@ export function registerGroupChatRoutes(server: FastifyInstance, chat: GroupChat
     '/groups/:id/chat',
     {
       // `thanksFor`: a one-tap thanks for a gift in this group, stored with a fixed text (GroupChatService.send)
-      schema: { params: idParam, body: z.object({ body: z.string().min(1).max(MAX_GROUP_MESSAGE_LEN), thanksFor: lowerUuid().optional() }) },
+      schema: {
+        params: idParam,
+        body: z.union([
+          z.object({ sticker: z.enum(STICKERS) }),
+          z.object({ body: z.string().min(1).max(MAX_GROUP_MESSAGE_LEN), thanksFor: lowerUuid().optional() }),
+        ]),
+      },
       config: { rateLimit: { max: 60, windowMs: 60_000, per: 'user-or-ip' as const } },
       // No requireUnrestricted('chat') here: `send` checks it first (`assertCanPost`) with the same 403 MUTED, and a
       // second check would cost a query per message.
@@ -34,7 +40,8 @@ export function registerGroupChatRoutes(server: FastifyInstance, chat: GroupChat
     },
     async (req, reply) => {
       const userId = req.user!.id;
-      const { body, thanksFor } = req.body;
+      const sticker = 'sticker' in req.body ? req.body.sticker : null;
+      const { body, thanksFor } = 'body' in req.body ? req.body : { body: '', thanksFor: undefined };
       if (trust) {
         const gate = await trust.checkAction(userId, 'message');
         if (!gate.allowed) {
@@ -42,13 +49,13 @@ export function registerGroupChatRoutes(server: FastifyInstance, chat: GroupChat
         }
         const redis = app.hasDecorator('redis') ? app.redis : undefined;
         await takeDailyOrRefuse(redis, 'messages_per_day', userId, 'too many messages today; try again tomorrow', { prefix: 'group-chat', log: app.log });
-        // duplicate/burst spam → auto-mute/suspend before the message lands; a thanks has no words of the sender's to judge
-        const spam = thanksFor ? null : await trust.assessContent(userId, body);
+        // duplicate/burst spam → auto-mute/suspend before the message lands; a thanks and a sticker have no words of the sender's to judge
+        const spam = thanksFor || sticker ? null : await trust.assessContent(userId, body);
         if (spam?.enforced) {
           return reply.code(403).send({ code: 'AUTO_MODERATED', message: 'your account has been restricted for spam-like activity' });
         }
       }
-      const message = await chat.send(userId, req.params.id, body, (k) => (app.storage ? app.storage.publicUrl(k) : null), thanksFor);
+      const message = await chat.send(userId, req.params.id, body, (k) => (app.storage ? app.storage.publicUrl(k) : null), { thanksFor, sticker });
       if (trust) await trust.recordAction(userId, 'message');
       return message;
     },

@@ -1,5 +1,5 @@
 import type pg from 'pg';
-import { stripControlChars } from '@kurda/shared';
+import { isStickerKind, stripControlChars, type StickerKind } from '@kurda/shared';
 import type { PublicUrl } from '../cosmetics/access.js';
 import { loadAuthors, unknownAuthor, type Author } from './service.js';
 import { writtenForSql } from '../users/age.js';
@@ -12,6 +12,8 @@ export const MAX_COMMENT_LEN = 10_000;
 export interface CreateCommentInput {
   body?: string | null;
   audioMediaId?: string | null;
+  /** a sticker instead of words and voice */
+  sticker?: StickerKind | null;
   parentId?: string | null;
 }
 
@@ -24,6 +26,7 @@ export interface Comment {
   depth: number;
   body: string | null;
   audioMediaId: string | null;
+  sticker: StickerKind | null;
   status: 'visible' | 'removed';
   replyCount: number;
   createdAt: Date;
@@ -48,12 +51,12 @@ export type MutateResult = { ok: true; comment: Comment } | { ok: false; reason:
 
 interface Row {
   id: string; post_id: string; author_id: string; author_role: AuthorRole; parent_comment_id: string | null;
-  depth: number; body: string | null; audio_media_id: string | null; status: 'visible' | 'removed';
+  depth: number; body: string | null; audio_media_id: string | null; sticker: string | null; status: 'visible' | 'removed';
   reply_count: number; created_at: Date; updated_at: Date;
 }
 
 /**
- * Threaded comments on library posts: text, audio or both. Replies nest without limit via `parent_comment_id`, the
+ * Threaded comments on library posts: text, audio or both, or a sticker. Replies nest without limit via `parent_comment_id`, the
  * thread loads top-level first with per-branch load-more, and soft deletes leave a tombstone that keeps the subtree.
  * Post `comment_count` and parent `reply_count` change in each mutation's transaction. A minor's comments, and the
  * replies under them, are read only by them and their friends (users/age.ts `writtenForSql`), and nobody comments on
@@ -63,9 +66,10 @@ export class LibraryCommentService {
   constructor(private readonly pool: pg.Pool) {}
 
   async create(postId: string, authorId: string, authorRole: AuthorRole, input: CreateCommentInput): Promise<CreateResult> {
-    const body = input.body != null ? clean(input.body) : null;
-    const audio = input.audioMediaId ?? null;
-    if (!body && !audio) return { ok: false, reason: 'empty' };
+    const sticker = input.sticker ?? null;
+    const body = input.body != null && !sticker ? clean(input.body) : null;
+    const audio = sticker ? null : input.audioMediaId ?? null;
+    if (!body && !audio && !sticker) return { ok: false, reason: 'empty' };
 
     const client = await this.pool.connect();
     try {
@@ -97,9 +101,9 @@ export class LibraryCommentService {
       }
 
       const res = await client.query<Row>(
-        `INSERT INTO library_comments (post_id, author_id, author_role, parent_comment_id, depth, body, audio_media_id)
-         VALUES ($1,$2,$3,$4,$5,$6,$7) RETURNING *`,
-        [postId, authorId, authorRole, input.parentId ?? null, depth, body, audio],
+        `INSERT INTO library_comments (post_id, author_id, author_role, parent_comment_id, depth, body, audio_media_id, sticker)
+         VALUES ($1,$2,$3,$4,$5,$6,$7,$8) RETURNING *`,
+        [postId, authorId, authorRole, input.parentId ?? null, depth, body, audio, sticker],
       );
       await client.query(`UPDATE library_posts SET comment_count = comment_count + 1 WHERE id = $1`, [postId]);
       await client.query('COMMIT');
@@ -160,13 +164,13 @@ export class LibraryCommentService {
   }
 
   /** Edit own comment (text/audio). Admins may edit any. */
-  async edit(commentId: string, actorId: string, actorIsAdmin: boolean, patch: CreateCommentInput): Promise<MutateResult> {
+  async edit(commentId: string, actorId: string, actorIsAdmin: boolean, patch: Omit<CreateCommentInput, 'sticker' | 'parentId'>): Promise<MutateResult> {
     return this.owned(commentId, actorId, actorIsAdmin, async (client, row) => {
       const nextBody = patch.body !== undefined ? (patch.body != null ? clean(patch.body) : null) : row.body;
       const nextAudio = patch.audioMediaId !== undefined ? patch.audioMediaId : row.audio_media_id;
       if (!nextBody && !nextAudio) return { ok: false as const, reason: 'empty' as const };
       const res = await client.query<Row>(
-        `UPDATE library_comments SET body = $2, audio_media_id = $3, updated_at = now() WHERE id = $1 RETURNING *`,
+        `UPDATE library_comments SET body = $2, audio_media_id = $3, sticker = NULL, updated_at = now() WHERE id = $1 RETURNING *`,
         [commentId, nextBody, nextAudio],
       );
       return { ok: true as const, comment: toComment(res.rows[0]!) };
@@ -178,7 +182,7 @@ export class LibraryCommentService {
     return this.owned(commentId, actorId, actorIsAdmin, async (client, row) => {
       if (row.status === 'removed') return { ok: true as const, comment: toComment(row) };
       const res = await client.query<Row>(
-        `UPDATE library_comments SET status = 'removed', body = NULL, audio_media_id = NULL, updated_at = now()
+        `UPDATE library_comments SET status = 'removed', body = NULL, audio_media_id = NULL, sticker = NULL, updated_at = now()
          WHERE id = $1 RETURNING *`,
         [commentId],
       );
@@ -224,6 +228,6 @@ function toComment(r: Row): Comment {
   return {
     id: r.id, postId: r.post_id, authorId: r.author_id, authorRole: r.author_role,
     parentCommentId: r.parent_comment_id, depth: r.depth, body: r.body, audioMediaId: r.audio_media_id,
-    status: r.status, replyCount: r.reply_count, createdAt: r.created_at, updatedAt: r.updated_at,
+    sticker: isStickerKind(r.sticker) ? r.sticker : null, status: r.status, replyCount: r.reply_count, createdAt: r.created_at, updatedAt: r.updated_at,
   };
 }

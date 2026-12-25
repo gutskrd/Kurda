@@ -8,10 +8,12 @@ import {
   DEFAULT_PAPER,
   DEFAULT_WRITING_FONT,
   NOTE_TEXT,
+  PAPER_EDGE,
   PAPER_H,
   PAPER_PRINT,
   PAPER_W,
   isRtlText,
+  letterEdgeSvg,
   letterPaperSvg,
   paintColor,
   paperColors,
@@ -25,6 +27,8 @@ import {
   type LetterPaper,
   type Paint,
   type PaperColors,
+  type PaperEdge,
+  type PaperFeel,
   type PaperNote,
   type PaperStroke,
   type PaperStyle,
@@ -44,12 +48,13 @@ import type { LiveLine } from './usePen';
 import { usePageWidth } from '../theme/pageWidth';
 import { FONT_NAME, faceStyle, fontOf, useWritingFaces } from '../writing/faces';
 import { SheetShade } from '../writing/SheetShade';
+import { PaperLayers } from './PaperLayers';
 import { StickerLayer } from './StickerArt';
 import { paperStickers } from './stickerKit';
 
 /**
  * A sheet of letter paper, as read and as written on (LetterComposer.tsx): the paper from the shared picture
- * (art/letter-paper.ts) with a real sheet's bend and grain over it, the drawing, the writing on its rules in the face
+ * (art/letter-paper.ts) with a real sheet's grain over it, the drawing, the writing on its rules in the face
  * its writer chose, the notes and the stickers. The website draws the same page.
  *
  * The page is laid out in its own units (shared PAPER_W wide) and scaled to the screen, so writing wraps exactly
@@ -79,12 +84,32 @@ export const TONE_NAME: Readonly<Record<PaperTone, TranslationKey>> = {
   sky: 'letters.paper.tone.sky',
   sage: 'letters.paper.tone.sage',
   lavender: 'letters.paper.tone.lavender',
+  azure: 'letters.paper.tone.azure',
   kraft: 'letters.paper.tone.kraft',
   clay: 'letters.paper.tone.clay',
   pomegranate: 'letters.paper.tone.pomegranate',
   forest: 'letters.paper.tone.forest',
   sea: 'letters.paper.tone.sea',
   night: 'letters.paper.tone.night',
+};
+/** What a paper is made of and how it ends; without either it is smooth and straight. */
+export const FEEL_NAME: Readonly<Record<PaperFeel | 'smooth', TranslationKey>> = {
+  smooth: 'letters.paper.feel.smooth',
+  rough: 'letters.paper.feel.rough',
+  fibre: 'letters.paper.feel.fibre',
+  linen: 'letters.paper.feel.linen',
+  petals: 'letters.paper.feel.petals',
+  flecks: 'letters.paper.feel.flecks',
+  clouds: 'letters.paper.feel.clouds',
+  aged: 'letters.paper.feel.aged',
+  chalk: 'letters.paper.feel.chalk',
+};
+export const EDGE_NAME: Readonly<Record<PaperEdge | 'straight', TranslationKey>> = {
+  straight: 'letters.paper.edge.straight',
+  torn: 'letters.paper.edge.torn',
+  holes: 'letters.paper.edge.holes',
+  stamp: 'letters.paper.edge.stamp',
+  taped: 'letters.paper.edge.taped',
 };
 export const PAINT_NAME: Readonly<Record<Paint, TranslationKey>> = {
   navy: 'letters.paint.navy',
@@ -104,10 +129,18 @@ export const PAINT_NAME: Readonly<Record<Paint, TranslationKey>> = {
 };
 export const inkName = (ink: Ink): TranslationKey => PAINT_NAME[ink];
 
+/** A paper in words: its colour and lines, then what it is made of and how it ends where either is not plain. */
+export function paperName(t: Translate, { tone, style, feel, edge }: LetterPaper): string {
+  const parts = [t('letters.paper.describe', { tone: t(TONE_NAME[tone]), style: t(STYLE_NAME[style]) })];
+  if (feel) parts.push(`${t(FEEL_NAME[feel])}.`);
+  if (edge) parts.push(`${t(EDGE_NAME[edge])}.`);
+  return parts.join(' ');
+}
+
 /** The sheet described in words: its paper, its face unless the app's own, and whether something is drawn or stuck on it. */
 export function describePaper(t: Translate, decor: { paper: LetterPaper; strokes: readonly PaperStroke[]; notes: readonly PaperNote[] }): string {
   const { paper, strokes, notes } = decor;
-  const parts = [t('letters.paper.describe', { tone: t(TONE_NAME[paper.tone]), style: t(STYLE_NAME[paper.style]) })];
+  const parts = [paperName(t, paper)];
   const font = fontOf(paper);
   if (font !== DEFAULT_WRITING_FONT) parts.push(t('letters.paper.describeFace', { face: t(FONT_NAME[font]) }));
   if (strokes.length > 0) parts.push(t('letters.paper.hasDrawing'));
@@ -153,7 +186,7 @@ export function writingDirection(body: string, screenRtl: boolean): TextStyle {
 }
 
 /**
- * The paper with its rules, margin, squares or dots and a real sheet's bend and grain, plus the drawing when it is
+ * The paper with its rules, margin, squares or dots and a real sheet's grain, plus the drawing when it is
  * only being looked at, drawn as the composer draws it (`StrokeLines`).
  */
 export const PaperPicture = memo(function PaperPicture({
@@ -161,26 +194,37 @@ export const PaperPicture = memo(function PaperPicture({
   strokes,
   length,
   width,
+  bent,
 }: {
   paper: LetterPaper;
   strokes?: readonly PaperStroke[];
   /** In page units: the picture goes no further than a drawing may, and the sheet's colour fills the rest. */
   length: number;
   width: number;
+  /** The sheet stands in the typewriter, and bends away round it at both ends. */
+  bent?: boolean;
 }): React.JSX.Element | null {
   const { t } = useI18n();
   const drawn = Math.min(length, DRAWING_DEEPEST);
   // Titled in the reader's language (it would default to English), though screen readers read the sheet around it.
   const title = describePaper(t, { paper, strokes: NONE, notes: NONE_NOTES });
-  const xml = useMemo(() => (width > 0 ? letterPaperSvg({ paper, length: drawn, goesOn: length > drawn, width, title }) : ''), [paper, drawn, length, width, title]);
+  const goesOn = length > drawn;
+  const xml = useMemo(() => (width > 0 ? letterPaperSvg({ paper, length: drawn, goesOn, width, title, edged: !paper.feel }) : ''), [paper, drawn, goesOn, width, title]);
+  // Where the paper is painted, its ends are drawn over the painting.
+  const ends = useMemo(() => (width > 0 && paper.feel ? letterEdgeSvg({ paper, length: drawn, goesOn, width }) : null), [paper, drawn, goesOn, width]);
   const colors = useMemo(() => paperColors(paper), [paper]);
   if (!xml) return null;
+  const tall = (drawn * width) / PAPER_W;
+  const cut = paper.edge ? PAPER_EDGE[paper.edge] : null;
+  const [head, foot] = cut ? [((cut.head - PAST) * width) / PAPER_W, goesOn ? 0 : ((cut.foot - PAST) * width) / PAPER_W] : [0, 0];
   return (
     <>
-      <View {...HIDDEN} pointerEvents="none" style={[styles.picture, { height: (drawn * width) / PAPER_W }]}>
-        <SvgXml xml={xml} width={width} height={(drawn * width) / PAPER_W} />
+      <View {...HIDDEN} pointerEvents="none" style={[styles.picture, { height: tall }]}>
+        <SvgXml xml={xml} width={width} height={tall} />
+        <PaperLayers paper={paper} width={width} top={head} height={tall - head - foot} />
+        {ends ? <SvgXml xml={ends} width={width} height={tall} style={StyleSheet.absoluteFill} /> : null}
       </View>
-      <SheetShade colors={colors} length={length} width={width} />
+      <SheetShade colors={colors} length={length} width={width} bent={bent} />
       {strokes && strokes.length > 0 ? <StrokeLines strokes={strokes} tone={paper.tone} length={length} width={width} /> : null}
     </>
   );
@@ -431,7 +475,7 @@ export function LetterOnPaper({
   const lay = paperLay(paper);
   const length = pagesFor(scale > 0 ? lay.top + written / scale + lay.foot : 0, strokes, notes, stickers) * PAPER_H;
   // Who it is from stands at the head, or under what is printed there.
-  const headTop = 34 + (PAPER_PRINT[paper.style]?.head ?? 0) * 0.86;
+  const headTop = 34 + (PAPER_PRINT[paper.style]?.head ?? 0) * 0.86 + (paper.edge ? PAPER_EDGE[paper.edge].head : 0);
   const inset = writingInsets(paper.style);
   const head = `${t('letters.fromWhom', { name: from })}, ${when}. ${describePaper(t, { paper, strokes, notes })}${pinned ? ` ${t('letters.pin.mark')}.` : ''}`;
   return (
@@ -475,6 +519,9 @@ export function LetterOnPaper({
     </View>
   );
 }
+
+/** How far past its sheet a painting goes, in page units, so a torn end never wanders off it. */
+const PAST = 14;
 
 const NONE: readonly PaperStroke[] = [];
 const NONE_NOTES: readonly PaperNote[] = [];

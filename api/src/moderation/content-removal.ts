@@ -42,6 +42,7 @@ export type RemovalRecord =
       previousStatus: string;
       previousBody: string | null;
       previousAudio: string | null;
+      previousSticker?: string | null;
     }
   | { type: 'dm_message' | 'group_message'; id: string; previousBody: string | null; kind: string }
   /** a letter between pen pals: taken down for both, its words kept for the case and for an appeal */
@@ -178,8 +179,8 @@ export async function removeContent(db: Executor, c: CaseSourceRow, adminId: str
       const table = target.type === 'library_comment' ? 'library_comments' : 'image_comments';
       const posts = target.type === 'library_comment' ? 'library_posts' : 'image_posts';
       const audioCol = target.type === 'library_comment' ? 'audio_media_id' : 'NULL::text';
-      const r = await db.query<{ status: string; body: string | null; audio: string | null; post_id: string }>(
-        `SELECT status, body, ${audioCol} AS audio, post_id FROM ${table} WHERE id = $1::uuid FOR UPDATE`,
+      const r = await db.query<{ status: string; body: string | null; audio: string | null; sticker: string | null; post_id: string }>(
+        `SELECT status, body, ${audioCol} AS audio, sticker, post_id FROM ${table} WHERE id = $1::uuid FOR UPDATE`,
         [target.id],
       );
       const row = r.rows[0];
@@ -194,11 +195,12 @@ export async function removeContent(db: Executor, c: CaseSourceRow, adminId: str
           previousStatus: 'visible',
           previousBody: typeof held.body === 'string' ? held.body : null,
           previousAudio: typeof held.audio === 'string' ? held.audio : null,
+          previousSticker: typeof held.sticker === 'string' ? held.sticker : null,
         };
       }
       if (row.status === 'visible') {
         const clearAudio = target.type === 'library_comment' ? ', audio_media_id = NULL' : '';
-        await db.query(`UPDATE ${table} SET status = 'removed', body = NULL${clearAudio}, updated_at = now() WHERE id = $1::uuid`, [target.id]);
+        await db.query(`UPDATE ${table} SET status = 'removed', body = NULL${clearAudio}, sticker = NULL, updated_at = now() WHERE id = $1::uuid`, [target.id]);
         await db.query(`UPDATE ${posts} SET comment_count = GREATEST(0, comment_count - 1) WHERE id = $1`, [row.post_id]);
       }
       return {
@@ -208,6 +210,7 @@ export async function removeContent(db: Executor, c: CaseSourceRow, adminId: str
         previousStatus: row.status,
         previousBody: row.body,
         previousAudio: row.audio,
+        previousSticker: row.sticker,
       };
     }
     case 'dm_message':
@@ -223,10 +226,10 @@ export async function removeContent(db: Executor, c: CaseSourceRow, adminId: str
       const held = await claimFromTakedown(db, target.type, target.id);
       if (held) return { type: target.type, id: target.id, previousBody: typeof held.body === 'string' ? held.body : null, kind: row.kind };
       if (row.moderated_at === null) {
-        // a gift or game card has no words to hide; it is marked, not rewritten
+        // the words stand in a sticker's place; a gift or game card has none to hide, so it is marked, not rewritten
         await db.query(
           `UPDATE ${table} SET moderated_at = now(), moderated_by = $2,
-                  body = CASE WHEN kind = 'text' THEN $3 ELSE body END
+                  body = CASE WHEN kind IN ('text', 'sticker') THEN $3 ELSE body END
             WHERE id = $1::uuid`,
           [target.id, adminId, MODERATED_MESSAGE_BODY],
         );
@@ -487,10 +490,10 @@ export async function restoreContent(db: Executor, rec: RemovalRecord): Promise<
       if (rec.previousStatus !== 'visible') return;
       const table = rec.type === 'library_comment' ? 'library_comments' : 'image_comments';
       const posts = rec.type === 'library_comment' ? 'library_posts' : 'image_posts';
-      const setAudio = rec.type === 'library_comment' ? ', audio_media_id = $3' : '';
-      const params = rec.type === 'library_comment' ? [rec.id, rec.previousBody, rec.previousAudio] : [rec.id, rec.previousBody];
+      const setAudio = rec.type === 'library_comment' ? ', audio_media_id = $4' : '';
+      const params = [rec.id, rec.previousBody, rec.previousSticker ?? null, ...(rec.type === 'library_comment' ? [rec.previousAudio] : [])];
       const r = await db.query(
-        `UPDATE ${table} SET status = 'visible', body = $2${setAudio}, updated_at = now() WHERE id = $1::uuid AND status = 'removed'`,
+        `UPDATE ${table} SET status = 'visible', body = $2, sticker = $3${setAudio}, updated_at = now() WHERE id = $1::uuid AND status = 'removed'`,
         params,
       );
       if (r.rowCount) await db.query(`UPDATE ${posts} SET comment_count = comment_count + 1 WHERE id = $1`, [rec.postId]);
@@ -529,7 +532,7 @@ export async function restoreContent(db: Executor, rec: RemovalRecord): Promise<
       const table = rec.type === 'dm_message' ? 'dm_messages' : 'group_messages';
       await db.query(
         `UPDATE ${table} SET moderated_at = NULL, moderated_by = NULL,
-                body = CASE WHEN kind = 'text' THEN COALESCE($2, body) ELSE body END
+                body = CASE kind WHEN 'text' THEN COALESCE($2, body) WHEN 'sticker' THEN NULL ELSE body END
           WHERE id = $1::uuid AND moderated_at IS NOT NULL`,
         [rec.id, rec.previousBody],
       );

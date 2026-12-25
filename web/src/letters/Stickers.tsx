@@ -2,12 +2,17 @@ import { useEffect, useId, useRef, useState } from 'react';
 import {
   PICTURE_W,
   STICKERS_MAX,
+  STICKER_LABELS,
   STICKER_SETS,
-  STICKER_SIZE,
   STICKER_SIZES,
   STICKER_TURN_MAX,
+  isPaintedSticker,
+  isStickerKind,
+  stickerSays,
+  stickerSize,
   stickerSpot,
   stickerSvg,
+  type DrawnSticker,
   type PaperSticker,
   type StickerKind,
   type StickerSet,
@@ -20,13 +25,13 @@ import './paper.css';
 import './stickers.css';
 
 /**
- * Stickers on a sheet of paper and on a post's pictures (shared `PaperSticker`): read as images of the shared drawing,
+ * Stickers on a sheet of paper and on a post's pictures (shared `PaperSticker`): read as images of the shared drawing or painting,
  * and placed from a tray onto a board where each is dragged, sized and turned by its corner, or moved with the keys.
  * Places are in the sheet's or the picture's own units (`--u`, a thousandth of its width), so they hold at any size.
  */
 
-/** Each sticker's name, for whoever cannot see it. */
-export const STICKER_NAMES: Readonly<Record<StickerKind, MessageKey>> = {
+/** Each drawn sticker's name, for whoever cannot see it. */
+export const STICKER_NAMES: Readonly<Record<DrawnSticker, MessageKey>> = {
   hevalo: 'letters.sticker.hevalo',
   streak: 'letters.sticker.streak',
   zer: 'letters.sticker.zer',
@@ -51,6 +56,16 @@ export const STICKER_NAMES: Readonly<Record<StickerKind, MessageKey>> = {
   cloud: 'letters.sticker.cloud',
 };
 
+/** A sticker's name: a painted one, which the phone app sticks on, is called by the words on it or its English name. */
+const stickerName = (t: ReturnType<typeof useT>, kind: StickerKind): string => (isPaintedSticker(kind) ? (stickerSays(kind)?.says ?? STICKER_LABELS[kind]) : t(STICKER_NAMES[kind]));
+
+/** A sticker sent by itself from the phone app, as a message or a comment; one this version does not know is named as a sticker. */
+export function SentSticker({ kind }: { kind: string | null | undefined }): React.JSX.Element {
+  const t = useT();
+  if (!isStickerKind(kind)) return <em className="muted">{t('chat.preview.sticker')}</em>;
+  return <img className="sent-sticker" src={stickerUrl(kind)} alt={t('chat.sticker', { name: stickerName(t, kind) })} width={132} height={132} draggable={false} />;
+}
+
 const SET_NAMES: Readonly<Record<StickerSet, MessageKey>> = {
   hevalo: 'letters.stickers.set.hevalo',
   kurdish: 'letters.stickers.set.kurdish',
@@ -58,10 +73,11 @@ const SET_NAMES: Readonly<Record<StickerSet, MessageKey>> = {
 };
 const SETS = Object.keys(STICKER_SETS) as StickerSet[];
 
-const urls = new Map<StickerKind, string>();
+const urls = new Map<DrawnSticker, string>();
 
-/** A sticker's drawing as an image address, made once per kind. */
+/** A sticker's image address: its painting's, or its drawing itself, made once per kind. */
 export function stickerUrl(kind: StickerKind): string {
+  if (isPaintedSticker(kind)) return `/paper-stickers/${kind}.webp`;
   let url = urls.get(kind);
   if (!url) {
     url = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(stickerSvg({ kind }))}`;
@@ -94,7 +110,7 @@ export function keptSticker(s: PaperSticker, room: StickerRoom): PaperSticker {
 /** The `count`th sticker stuck on near a spot, where the shared spiral puts it so none hides another (letter-paper.ts `stickerSpot`). */
 export function newSticker(kind: StickerKind, at: { x: number; y: number }, room: StickerRoom, count = 0): PaperSticker {
   const spot = stickerSpot(at, { width: room.w, height: room.h }, count);
-  return keptSticker({ kind, x: spot.x, y: spot.y, size: STICKER_SIZE, turn: spot.turn }, room);
+  return keptSticker({ kind, x: spot.x, y: spot.y, size: stickerSize(kind), turn: spot.turn }, room);
 }
 
 function stickerStyle(s: PaperSticker): React.CSSProperties {
@@ -315,7 +331,7 @@ export function StickerBoard({
             }}
             type="button"
             className="stk-grab"
-            aria-label={t('letters.stickers.placed', { name: t(STICKER_NAMES[s.kind]) })}
+            aria-label={t('letters.stickers.placed', { name: stickerName(t, s.kind) })}
             aria-pressed={i === chosen}
             aria-describedby={hintId}
             onPointerDown={(e) => grab(e, i)}
@@ -365,7 +381,7 @@ export function StickerTray({ count, onPick, firstRef }: { count: number; onPick
       </fieldset>
       <div className="stk-picks" role="group" aria-label={t(SET_NAMES[set])}>
         {STICKER_SETS[set].map((kind, i) => {
-          const name = t(STICKER_NAMES[kind]);
+          const name = stickerName(t, kind);
           return (
             <button
               key={kind}

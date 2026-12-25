@@ -205,3 +205,12 @@
     transform: none;
   }
 }
+
+/* sent by itself, in a chat or as a comment: big, and with nothing round it */
+.sent-sticker {
+  display: block;
+  width: 132px;
+  height: 132px;
+  object-fit: contain;
+  user-select: none;
+}

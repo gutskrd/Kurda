@@ -33,7 +33,7 @@ export const BAR_WIDTH = MESSAGE_REACTIONS.length * EMOJI + (MESSAGE_REACTIONS.l
 /** One action's row, the list's inner padding, and its width. */
 export const ACTION_ROW = 48;
 const ACTIONS_PAD = 6;
-export const ACTIONS_WIDTH = 240;
+export const ACTIONS_WIDTH = 272;
 /** Between the bar, the message and the actions; and the least room kept from the screen's edges. */
 const GAP = spacing.sm;
 const EDGE = spacing.sm;

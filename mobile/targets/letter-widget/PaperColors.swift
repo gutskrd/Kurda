@@ -178,6 +178,19 @@ enum PaperColors {
         "gold": Ink(ink: "#f3d37c", muted: "#9b8a5f"),
       ]
     ),
+    "azure": Sheet(
+      sheet: "#a4c6dd",
+      inks: [
+        "navy": Ink(ink: "#1f3a6e", muted: "#4f6b91"),
+        "charcoal": Ink(ink: "#34373d", muted: "#5b6976"),
+        "sepia": Ink(ink: "#6a4322", muted: "#6a6259"),
+        "forest": Ink(ink: "#2a5938", muted: "#4b6d64"),
+        "crimson": Ink(ink: "#95202d", muted: "#885665"),
+        "plum": Ink(ink: "#5c2a63", muted: "#72628b"),
+        "teal": Ink(ink: "#11575d", muted: "#3e6b76"),
+        "gold": Ink(ink: "#67480d", muted: "#68644f"),
+      ]
+    ),
   ]
 
   /// The paper a letter is on when it names none the widget knows: cream, written in navy, as in the app.

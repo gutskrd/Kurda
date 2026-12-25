@@ -45,6 +45,15 @@ describe('the widget’s letter', () => {
       size,
     );
     expect(stuck.png.equals(plain.png)).toBe(false);
+    // The painted ones are pictures of their own, set into the drawing.
+    const painted = await widgetImage(
+      letter('w-painted', { paper: DEFAULT_PAPER, strokes: [], notes: [], stickers: [{ kind: 'wordLove', x: 420, y: 300, size: 500, turn: 0 }] }),
+      'day',
+      size,
+    );
+    const at = await sharp(painted.png).extract({ left: 134, top: 131, width: 1, height: 1 }).raw().toBuffer();
+    expect(at[0]!).toBeGreaterThan(150);
+    expect(at[1]!).toBeLessThan(90);
     expect((await sharp(stuck.png).metadata()).width).toBe(320);
   });
 });

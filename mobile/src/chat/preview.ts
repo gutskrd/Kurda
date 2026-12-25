@@ -3,13 +3,15 @@ import type { Translate } from '../api/errors';
 import type { IconName } from '../theme/Icon';
 
 /**
- * The line a conversation list shows for its last message. A gift, a game card or a one-tap thanks has no words of its
- * own; the API sends a stand-in in `lastMessage` for older builds and the kind in `lastKind`, so the phone writes its
+ * The line a conversation list shows for its last message. A sticker, a gift, a game card or a one-tap thanks has no words of
+ * its own; the API sends a stand-in in `lastMessage` for older builds and the kind in `lastKind`, so the phone writes its
  * own line in the reader's language. A shared post reads as the words sent with it and "Post", never its bare
  * address; other text is shown as is.
  */
 export function messagePreview(convo: { lastMessage: string; lastKind?: ChatMessageKind }, t: Translate): string {
   switch (convo.lastKind) {
+    case 'sticker':
+      return t('chat.preview.sticker');
     case 'gift':
       return t('chat.preview.gift');
     case 'game':
@@ -26,8 +28,9 @@ export function messagePreview(convo: { lastMessage: string; lastKind?: ChatMess
   }
 }
 
-/** The glyph drawn before that line when the last message was a card: the gift's glyph or the game's play mark. */
+/** The glyph drawn before that line when the last message has no words. */
 export function previewIcon(kind: ChatMessageKind | undefined): IconName | null {
+  if (kind === 'sticker') return 'sticker';
   if (kind === 'gift') return 'gift';
   if (kind === 'game') return 'game';
   if (kind === 'thanks') return 'heart-fill';

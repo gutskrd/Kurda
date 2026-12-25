@@ -120,7 +120,7 @@ describe('the sticker board', () => {
     fireEvent.keyDown(sticker, { key: '[' });
     fireEvent.keyDown(sticker, { key: '[' });
     expect(last().turn).toBe(-5);
-    for (let i = 0; i < 30; i++) fireEvent.keyDown(sticker, { key: '+' });
+    for (let i = 0; i < 60; i++) fireEvent.keyDown(sticker, { key: '+' });
     for (let i = 0; i < 20; i++) fireEvent.keyDown(sticker, { key: ']' });
     expect(last()).toMatchObject({ size: STICKER_SIZES[1], turn: STICKER_TURN_MAX });
     // Escape lets it go without closing whatever the board is in.

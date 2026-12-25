@@ -1,3 +1,4 @@
+import type { StickerKind } from '@kurda/shared';
 import type { ApiClient } from '../api/client';
 import type { ApiResult } from '../api/types';
 import type { Category, Comment, ImagePost } from './types';
@@ -25,9 +26,9 @@ export const listComments = (
 export const addComment = (
   client: ApiClient,
   postId: string,
-  body: string,
+  said: { body: string } | { sticker: StickerKind },
   parentId?: string,
-): Promise<ApiResult<Comment>> => client.post(`/images/${encodeURIComponent(postId)}/comments`, { body, ...(parentId ? { parentId } : {}) });
+): Promise<ApiResult<Comment>> => client.post(`/images/${encodeURIComponent(postId)}/comments`, { ...said, ...(parentId ? { parentId } : {}) });
 
 /** Direct replies to a comment, oldest first: one branch, loaded when it is opened. */
 export const listReplies = (client: ApiClient, commentId: string): Promise<ApiResult<{ comments: Comment[] }>> =>

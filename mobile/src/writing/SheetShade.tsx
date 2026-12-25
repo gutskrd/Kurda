@@ -4,8 +4,8 @@ import Svg, { Path } from 'react-native-svg';
 import { PAPER_H, PAPER_W, luminance, type PaperColors } from '@kurda/shared';
 
 /**
- * The feel of a real sheet over the paper's picture: the head and foot shaded a step where the sheet bends away round
- * the platen, and a faint grain of specks. Flat, one shade step and one speck colour, drawn in page units and scaled
+ * The feel of a real sheet over the paper's picture: a faint grain of specks and, while the sheet is in the typewriter,
+ * its head and foot shaded a step where it bends away round the platen. Flat, one shade step and one speck colour, drawn in page units and scaled
  * like the picture under it; decoration, hidden from screen readers.
  */
 
@@ -14,6 +14,8 @@ export interface SheetShadeProps {
   /** The sheet's length in page units, and its width in points. */
   length: number;
   width: number;
+  /** The sheet stands in the typewriter. */
+  bent?: boolean;
 }
 
 /** How deep the bend reaches at the sheet's sides and at its middle, in page units. */
@@ -43,7 +45,7 @@ function grain(length: number): string {
   return d;
 }
 
-export const SheetShade = memo(function SheetShade({ colors, length, width }: SheetShadeProps): React.JSX.Element | null {
+export const SheetShade = memo(function SheetShade({ colors, length, width, bent = false }: SheetShadeProps): React.JSX.Element | null {
   const specks = useMemo(() => grain(length), [length]);
   if (width <= 0 || length <= 0) return null;
   const night = luminance(colors.sheet) < 0.2;
@@ -52,7 +54,7 @@ export const SheetShade = memo(function SheetShade({ colors, length, width }: Sh
   return (
     <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants" pointerEvents="none" style={[styles.box, { height: (length * width) / PAPER_W }]}>
       <Svg width={width} height={(length * width) / PAPER_W} viewBox={`0 0 ${PAPER_W} ${length}`} testID="sheet-shade">
-        <Path d={head + foot} fill="#000000" fillOpacity={night ? 0.22 : 0.045} />
+        {bent ? <Path d={head + foot} fill="#000000" fillOpacity={night ? 0.22 : 0.045} /> : null}
         <Path d={specks} stroke={colors.muted} strokeOpacity={night ? 0.22 : 0.16} strokeWidth={SPECK} strokeLinecap="round" fill="none" />
       </Svg>
     </View>

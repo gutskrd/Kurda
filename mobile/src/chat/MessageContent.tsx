@@ -41,6 +41,7 @@ export function MessageContent({
   /** The row's screen-reader actions (react, unsend, report), for a card read as its own element. */
   a11y?: Pick<PressableProps, 'accessibilityActions' | 'onAccessibilityAction'>;
 }): React.JSX.Element {
+  const { t } = useI18n();
   if (message.kind === 'gift') {
     return message.gift ? (
       <GiftBubble card={message.gift} mine={mine} senderName={senderName} onOpen={onOpenGift} onReport={onReport} />
@@ -57,7 +58,8 @@ export function MessageContent({
   if (message.kind === 'game') return <GameFallback onReport={onReport} />;
   const post = sharedPostOf(message);
   if (post) return <PostCard link={post.link} rest={post.rest} mine={mine} onHold={onHold} a11y={a11y} />;
-  return <TextBody body={message.body ?? ''} mine={mine} />;
+  // Its words, or the word for a sticker this app does not have yet.
+  return <TextBody body={message.body ?? (message.kind === 'sticker' ? t('chat.preview.sticker') : '')} mine={mine} />;
 }
 
 /** A post sent from the wall's share sheet, with the words sent beside its link; only a text carries one. */

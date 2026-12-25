@@ -32,7 +32,7 @@ export function usePostPaper({ words, pictured }: { words: string; pictured: boo
   const look = chosen ?? (pictured && !sides ? DEFAULT_PAPER : (last ?? DEFAULT_PAPER));
   const held = useRef<number | undefined>(undefined);
   const wide = wideOf(fontOf(look), words);
-  held.current = onPaper ? heldText(held.current, words, look.style, wide) : paperText(words, look.style, wide);
+  held.current = onPaper ? heldText(held.current, words, look, wide) : paperText(words, look, wide);
   const text = held.current;
   const paper = useMemo<LetterPaper>(() => ({ ...look, text }), [look, text]);
   const setPaper = useCallback((next: LetterPaper): void => {

@@ -17,6 +17,7 @@ import { fail, fakeClient, ok, testAuth } from '../reports/testing/auth';
 import { NO_ENGAGEMENT } from '../feed/types';
 import { navigation } from '../play/testing/navigation';
 import { chooseWay, waysOpen } from '../testing/postSheet';
+import { tapSticker } from '../testing/stickers';
 import type { Comment, ImagePost } from './types';
 import { MemeDetailScreen } from './MemeDetailScreen';
 
@@ -171,5 +172,28 @@ describe('your own picture', () => {
     act(() => (alert.mock.calls[0] as [string, string, Button[]])[2].find((b) => b.text === 'Delete')!.onPress!());
     await waitFor(() => expect(onExit).toHaveBeenCalled());
     expect(client.calls.find((c) => c.method === 'DELETE')?.path).toBe('/images/i1');
+  });
+});
+
+describe('a sticker as a comment', () => {
+  it('is posted with one tap and shown as it is, and gives its place to Send once words are typed', async () => {
+    const { client } = open({ 'POST /images/i1/comments': ok(comment('new', { body: null, sticker: 'hamo', author: undefined })) });
+    await screen.findByText('comment c1');
+    await tapSticker('comment-sticker', 'hamo');
+    expect(await screen.findByTestId('sticker-hamo')).toBeTruthy();
+    expect(client.calls.filter((c) => c.method === 'POST' && c.path === '/images/i1/comments').map((c) => c.body)).toEqual([{ sticker: 'hamo' }]);
+    // With words in the box, Send stands there instead.
+    fireEvent.change(screen.getByPlaceholderText('Add a comment…'), { target: { value: 'Spas' } });
+    expect(screen.queryByTestId('comment-sticker')).toBeNull();
+  });
+
+  it('answers a comment as a reply to it', async () => {
+    const { client } = open({
+      'POST /images/i1/comments': ok(comment('new', { body: null, sticker: 'xezo', parentCommentId: 'c1', depth: 1 })),
+      'GET /images/comments/c1/replies?limit=50': ok({ comments: [] }),
+    });
+    fireEvent.click(await screen.findByTestId('comment-reply-c1'));
+    await tapSticker('comment-sticker', 'xezo');
+    await waitFor(() => expect(client.calls.filter((c) => c.method === 'POST' && c.path === '/images/i1/comments').map((c) => c.body)).toEqual([{ sticker: 'xezo', parentId: 'c1' }]));
   });
 });

@@ -980,6 +980,7 @@ describe('writing on paper', () => {
     fireEvent.change(await screen.findByLabelText('Your post'), { target: { value: 'Silav' } });
     expect(screen.getByTestId('composer-paper-sheet')).toBeTruthy();
     fireEvent.click(screen.getByRole('tab', { name: 'Paper' }));
+    fireEvent.click(screen.getByRole('tab', { name: 'Font' }));
     fireEvent.click(screen.getByRole('radio', { name: 'Typewriter' }));
     fireEvent.click(screen.getByRole('tab', { name: 'Write' }));
     expect(screen.getByLabelText('Your post').style.fontFamily).toContain(writingFace('typewriter', 'Silav')!.family);
@@ -1055,6 +1056,7 @@ describe('writing on paper', () => {
     renderWithProviders(<ComposeScreen postId="post-1" onExit={() => undefined} />);
     await screen.findByLabelText('Your post');
     fireEvent.click(screen.getByRole('tab', { name: 'Paper' }));
+    fireEvent.click(screen.getByRole('tab', { name: 'Font' }));
     fireEvent.click(screen.getByRole('radio', { name: 'Book' }));
     fireEvent.click(screen.getByRole('button', { name: 'Save' }));
     await waitFor(() => expect(client.calls.find((c) => c.method === 'PATCH')?.body).toEqual({ decor: { ...DRAWN, paper: { ...DRAWN.paper, font: 'book' } } }));
@@ -1174,7 +1176,7 @@ describe('stickers on a post', () => {
           notes: [],
           stickers: [
             { kind: 'hevalo', x: MIDDLE.x, y: MIDDLE.y, size: STICKER_SIZE, turn: -6, on: 1 },
-            { kind: 'gift', x: 419, y: 449, size: STICKER_SIZE, turn: 5, on: 1 },
+            { kind: 'gift', x: 419, y: 450, size: STICKER_SIZE, turn: 5, on: 1 },
           ],
         },
       }),
@@ -1226,7 +1228,7 @@ describe('stickers on a post', () => {
     const { unmount } = renderWithProviders(<ComposeScreen onExit={() => undefined} store={store} />);
     fireEvent.change(await screen.findByLabelText('Your post'), { target: { value: 'Silav' } });
     fireEvent.click(screen.getByRole('tab', { name: 'Stickers' }));
-    fireEvent.click(screen.getByRole('radio', { name: 'Kurdish' }));
+    fireEvent.click(screen.getByRole('tab', { name: 'Kurdish' }));
     fireEvent.click(screen.getByRole('button', { name: 'Pomegranate' }));
     await waitFor(() => expect(screen.getByTestId('composer-paper-sticker-0')).toBeTruthy());
     await waitFor(() => expect(JSON.parse(store.data.get(KEY)!).decor.stickers).toHaveLength(1));

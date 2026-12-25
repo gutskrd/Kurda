@@ -1,16 +1,18 @@
 /**
- * A sheet of letter paper (the model is shared/src/letter-paper.ts): its tone, ruling, fibres, the pen, brush or marker
+ * A sheet of letter paper (the model is shared/src/letter-paper.ts): its tone, ruling, the pen, brush or marker
  * strokes on it and the stickers stuck over them, but never its text, which each app sets in its own type so Kurmancî
  * and Soranî shape properly.
  * Drawn in page units (`PAPER_W` across) so writing lands on the lines at any size. The web, the phone, the admin
  * console and the server (for the home-screen widget, via sharp) all draw it, so it uses only a rectangle, paths and a
  * title: no patterns or filters.
  */
-import { DEFAULT_PAPER, PAPER_H, PAPER_MARGIN_X, PAPER_PAGES, PAPER_PRINT, PAPER_SIDE, PAPER_W, paintColor, paperColors, paperLay, strokeLayers } from '../letter-paper.js';
+import { DEFAULT_PAPER, PAPER_EDGE, PAPER_H, PAPER_MARGIN_X, PAPER_PAGES, PAPER_PRINT, PAPER_SIDE, PAPER_W, paintColor, paperColors, paperLay, printBelow, strokeLayers } from '../letter-paper.js';
 import type { LetterPaper, PaperSticker, PaperStroke } from '../letter-paper.js';
+import { isPaintedSticker, type PaintedSticker } from '../stickers.js';
+import { paperEdge } from './paper-edge.js';
 import { paperPrint } from './paper-page.js';
 import { stickerInner } from './stickers.js';
-import { escapeXml, hashOf, n, n2, prefixFor, seeded } from './svg.js';
+import { escapeXml, hashOf, n, n2, prefixFor } from './svg.js';
 
 export interface LetterPaperOptions {
   paper: LetterPaper;
@@ -18,6 +20,8 @@ export interface LetterPaperOptions {
   strokes?: readonly PaperStroke[];
   /** The stickers stuck on it, in page units; one stuck on a post's picture (`on`) is not on the paper and is left out. */
   stickers?: readonly PaperSticker[];
+  /** A painted sticker's picture as an address the drawing can hold; without one, painted stickers are left out. */
+  picture?: (kind: PaintedSticker) => string | null;
   /** The sheet's length in page units: one page by default, up to `PAPER_H * PAPER_PAGES` for a long letter. */
   length?: number;
   /** The sheet goes on past this drawing, so what is printed at a sheet's foot is left out. */
@@ -28,8 +32,8 @@ export interface LetterPaperOptions {
    */
   width?: number;
   height?: number;
-  /** The faint paper fibres; on by default. */
-  texture?: boolean;
+  /** The sheet's ends (letter-paper.ts `PAPER_EDGES`); on by default, off where they are laid over a painted paper (`letterEdgeSvg`). */
+  edged?: boolean;
   /** The accessible label; apps usually say who the letter is from beside it. */
   title?: string;
   idPrefix?: string;
@@ -57,20 +61,17 @@ function across(start: number, step: number, end: number): number[] {
   return out;
 }
 
-/** A few dozen faint fibres per page, the same on every sheet of a tone. */
-function fibres(tone: string, length: number): string {
-  const rand = seeded(`letter-paper-fibres-${tone}`);
-  const count = Math.round((44 * length) / PAPER_H);
-  let d = '';
-  for (let i = 0; i < count; i++) {
-    const [x, y] = [rand() * PAPER_W, rand() * length];
-    const turn = rand() * Math.PI * 2;
-    const len = 14 + rand() * 30;
-    const [dx, dy] = [Math.cos(turn) * len, Math.sin(turn) * len];
-    const bend = (rand() - 0.5) * len * 0.6;
-    d += `M${n(x)} ${n(y)}q${n(dx / 2 - (dy / len) * bend)} ${n(dy / 2 + (dx / len) * bend)} ${n(dx)} ${n(dy)}`;
-  }
-  return d;
+/** The ends of a sheet `length` long; one that goes on has no foot. */
+function edgeOf(paper: LetterPaper, length: number, goesOn = false): string {
+  if (!paper.edge) return '';
+  const { head, foot } = PAPER_EDGE[paper.edge];
+  return paperEdge(paper, { head, foot: goesOn ? undefined : length - foot, height: length });
+}
+
+/** A sheet's ends alone, to lay over whatever is painted on its paper; null for one without an edge. */
+export function letterEdgeSvg({ paper, length, goesOn, width }: { paper: LetterPaper; length: number; goesOn?: boolean; width: number }): string | null {
+  if (!paper.edge) return null;
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="${n2(width)}" height="${n2((width * length) / PAPER_W)}" viewBox="0 0 ${PAPER_W} ${n(length)}">${edgeOf(paper, length, goesOn)}</svg>`;
 }
 
 /** A sheet of letter paper with what is drawn on it, and no text. */
@@ -89,12 +90,9 @@ export function letterPaperSvg(opts: LetterPaperOptions): string {
   const width = opts.width ?? (opts.height !== undefined ? (opts.height * PAPER_W) / length : PAPER_W);
   const height = opts.height ?? (width * length) / PAPER_W;
   const fill = opts.width !== undefined && opts.height !== undefined && Math.abs(width / height - PAPER_W / length) > 0.001;
-  const prefix = prefixFor(opts.idPrefix, 'letter-paper', paper.style, paper.tone, paper.ink, length, opts.texture === false ? 'smooth' : '', hashOf(JSON.stringify(strokes)));
+  const prefix = prefixFor(opts.idPrefix, 'letter-paper', paper.style, paper.tone, paper.ink, length, hashOf(JSON.stringify(strokes)));
   const parts: string[] = [`<rect width="${PAPER_W}" height="${n(length)}" fill="${colors.sheet}"/>`];
 
-  if (opts.texture !== false) {
-    parts.push(`<path d="${fibres(paper.tone, length)}" fill="none" stroke="${colors.fibre}" stroke-width="1.6" stroke-linecap="round"/>`);
-  }
   if (paper.style === 'lined' || paper.style === 'margin') {
     const d = ruledLines(first, rule, length).map((y) => `M0 ${n(y)}H${PAPER_W}`).join('');
     parts.push(`<path d="${d}" fill="none" stroke="${colors.rule}" stroke-width="${RULE_WIDTH}"/>`);
@@ -116,7 +114,9 @@ export function letterPaperSvg(opts: LetterPaperOptions): string {
       .join('');
     parts.push(`<path d="${d}" fill="none" stroke="${colors.dot}" stroke-width="${DOT_SIZE}" stroke-linecap="round"/>`);
   }
-  if (!opts.goesOn || !PAPER_PRINT[paper.style]?.foot) parts.push(paperPrint(paper, { head: 0, foot: length }));
+  const cut = paper.edge ? PAPER_EDGE[paper.edge] : { head: 0, foot: 0 };
+  if (!opts.goesOn || !PAPER_PRINT[paper.style]?.foot) parts.push(paperPrint(paper, { head: cut.head + printBelow(paper), foot: length - cut.foot }));
+  if (opts.edged !== false) parts.push(edgeOf(paper, length, opts.goesOn));
 
   if (strokes.length > 0) {
     const lines: string[] = [];
@@ -139,11 +139,16 @@ export function letterPaperSvg(opts: LetterPaperOptions): string {
     // Copies of one sticker share its gradients, so each kind's are written once, with the first copy.
     const defined = new Set<string>();
     const placed = stuck.map((k) => {
+      const place = `translate(${n(k.x)} ${n(k.y)}) rotate(${n(k.turn)}) scale(${n2(k.size / 100)}) translate(-50 -50)`;
+      if (isPaintedSticker(k.kind)) {
+        const href = opts.picture?.(k.kind);
+        return href ? `<g transform="${place}"><image href="${escapeXml(href)}" width="100" height="100"/></g>` : '';
+      }
       const inner = stickerInner(k.kind);
-      const cut = inner.indexOf('</defs>') + '</defs>'.length;
-      const defs = defined.has(k.kind) ? '' : inner.slice(0, cut);
+      const end = inner.indexOf('</defs>') + '</defs>'.length;
+      const defs = defined.has(k.kind) ? '' : inner.slice(0, end);
       defined.add(k.kind);
-      return `${defs}<g transform="translate(${n(k.x)} ${n(k.y)}) rotate(${n(k.turn)}) scale(${n2(k.size / 100)}) translate(-50 -50)">${inner.slice(cut)}</g>`;
+      return `${defs}<g transform="${place}">${inner.slice(end)}</g>`;
     });
     parts.push(placed.join(''));
   }

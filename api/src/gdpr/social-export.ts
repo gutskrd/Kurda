@@ -19,13 +19,13 @@ export async function exportSocial(
 ): Promise<Record<string, unknown>> {
   const q = async (sql: string, params: unknown[] = [userId]) => (await db.query(sql, params)).rows;
   const library = await db.query<{ audio_media_id: string | null } & Record<string, unknown>>(
-    `SELECT c.post_id, p.title AS post_title, c.parent_comment_id, c.body, c.audio_media_id, c.status, c.created_at, c.updated_at
+    `SELECT c.post_id, p.title AS post_title, c.parent_comment_id, c.body, c.sticker, c.audio_media_id, c.status, c.created_at, c.updated_at
        FROM library_comments c LEFT JOIN library_posts p ON p.id = c.post_id
       WHERE c.author_id = $1 ORDER BY c.created_at DESC LIMIT $2`,
     [userId, max + 1],
   );
   const pictures = await q(
-    `SELECT post_id, parent_comment_id, body, status, created_at, updated_at
+    `SELECT post_id, parent_comment_id, body, sticker, status, created_at, updated_at
        FROM image_comments WHERE author_id = $1 ORDER BY created_at DESC LIMIT $2`,
     [userId, max + 1],
   );
@@ -60,6 +60,7 @@ export async function exportSocial(
     notInterested: await q(
       `SELECT target_type, target_id, created_at FROM posts_not_interested WHERE user_id = $1 ORDER BY created_at`,
     ),
+    favouriteStickers: await q(`SELECT kind, created_at FROM favourite_stickers WHERE user_id = $1 ORDER BY created_at`),
     homeSeen: await q(`SELECT to_char(day, 'YYYY-MM-DD') AS day, posts FROM home_seen WHERE user_id = $1 ORDER BY day`),
     // Each vote with the words of the choice, since a choice's number means nothing outside its poll.
     pollVotes: await q(

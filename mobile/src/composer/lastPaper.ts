@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
-import { DEFAULT_WRITING_FONT, INKS, PAPER_STYLES, PAPER_TONES, isWritingFont, type LetterPaper } from '@kurda/shared';
+import type { LetterPaper } from '@kurda/shared';
 import { deviceStore } from '../keyboard/deviceStore';
+import { readStoredPaper } from './model';
 
 /** The paper last chosen for a post, kept on this phone, so the next one begins on it. */
 
@@ -8,19 +9,22 @@ const KEY = 'hevalo_post_paper_v1';
 let last: LetterPaper | null = null;
 let loading: Promise<void> | null = null;
 
+/** The paper's looks, without the size the last words were set in. */
+function look({ text: _text, ...paper }: LetterPaper): LetterPaper {
+  return paper;
+}
+
 function read(raw: string | null): LetterPaper | null {
   try {
-    const kept = JSON.parse(raw ?? 'null') as Partial<LetterPaper> | null;
-    const { style, tone, ink, font } = kept ?? {};
-    if (!style || !tone || !ink || !PAPER_STYLES.includes(style) || !PAPER_TONES.includes(tone) || !INKS.includes(ink)) return null;
-    return isWritingFont(font) && font !== DEFAULT_WRITING_FONT ? { style, tone, ink, font } : { style, tone, ink };
+    const paper = readStoredPaper(JSON.parse(raw ?? 'null'));
+    return paper && look(paper);
   } catch {
     return null;
   }
 }
 
-export function keepLastPaper({ style, tone, ink, font }: LetterPaper): void {
-  last = { style, tone, ink, ...(font ? { font } : {}) };
+export function keepLastPaper(paper: LetterPaper): void {
+  last = look(paper);
   void deviceStore.set(KEY, JSON.stringify(last));
 }
 

@@ -5,9 +5,8 @@ import type { PickedPicture } from '../composer/picked';
 import { haptic } from '../feedback/haptics';
 import { useI18n } from '../i18n/I18nContext';
 import { isRTL } from '../i18n/format';
-import { StickerTray } from '../letters/StickerBoard';
+import { StickerSheet } from '../letters/StickerTray';
 import { useDirection } from '../reports/direction';
-import { BottomSheet, SheetScrollView } from '../theme/BottomSheet';
 import { MediaGlassButton } from '../theme/MediaGlass';
 import { ReachGroup } from '../theme/Pressable';
 import { radii, spacing } from '../theme/tokens';
@@ -117,10 +116,7 @@ export function RojEdit({
     }
     onThings((all) => (text ? all.map((thing) => (thing.key === at.key && thing.kind === 'text' ? { ...thing, at: rewritten(thing.at, text) } : thing)) : all.filter((thing) => thing.key !== at.key)));
   };
-  const stick = (kind: StickerKind): void => {
-    setPicking(false);
-    onThings((all) => withSticker(all, kind, small));
-  };
+  const stick = (kind: StickerKind): void => onThings((all) => withSticker(all, kind, small));
   const paged = (next: RojPage | null): void => {
     setPaging(null);
     if ((next === null) !== (page === null)) setCame(true);
@@ -210,11 +206,7 @@ export function RojEdit({
       </View>
       {writing ? <RojWrite key={writing.key ?? 'new'} start={writing.start} arabic={isRTL(locale)} onDone={written} /> : null}
       {paging ? <RojPageWrite start={paging} scale={stage.scale} arabic={isRTL(locale)} onDone={paged} /> : null}
-      <BottomSheet visible={picking} onClose={() => setPicking(false)} title={t('letters.paper.stickers')} icon="sticker" testID="roj-stickers">
-        <SheetScrollView>
-          <StickerTray onPick={stick} full={!roomFor(things, 'sticker')} fullSaid={t('roj.make.full')} brief testID="roj-sticker-tray" />
-        </SheetScrollView>
-      </BottomSheet>
+      <StickerSheet visible={picking} onClose={() => setPicking(false)} onPick={stick} full={!roomFor(things, 'sticker')} fullSaid={t('roj.make.full')} testID="roj-stickers" />
     </>
   );
 }

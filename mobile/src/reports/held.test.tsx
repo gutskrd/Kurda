@@ -174,7 +174,7 @@ describe('each place a held account would post, message, upload, write or join',
     signIn(true);
     const thread = { replyingTo: null, cancelReply: () => undefined } as unknown as CommentThread;
     renderWithProviders(
-      <CommentComposer thread={thread} value="" onChangeText={() => undefined} onSubmit={() => undefined} ready={false} placeholder="Add a comment…" maxLength={2000} />,
+      <CommentComposer thread={thread} value="" onChangeText={() => undefined} onSubmit={() => undefined} onSticker={() => undefined} ready={false} placeholder="Add a comment…" maxLength={2000} />,
     );
     expect(screen.getByText(HELD_SENTENCE)).toBeTruthy();
     expect(screen.queryByLabelText('Add a comment…')).toBeNull();

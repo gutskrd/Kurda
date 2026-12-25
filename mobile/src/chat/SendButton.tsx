@@ -8,6 +8,8 @@ import { useDirection } from '../reports/direction';
 import { Icon } from '../theme/Icon';
 import { BAR_FIELD } from '../theme/KeyboardFollow';
 import { useTheme } from '../theme/ThemeProvider';
+import type { StickerKind } from '@kurda/shared';
+import { StickerButton } from './StickerButton';
 import { radii, spacing, typography } from '../theme/tokens';
 import { pressedDim } from '../theme/motion';
 
@@ -26,6 +28,7 @@ export function MessageField({
   onSend,
   maxLength,
   placeholder,
+  onSticker,
 }: {
   value: string;
   onChangeText: (text: string) => void;
@@ -33,6 +36,8 @@ export function MessageField({
   maxLength: number;
   /** What the empty field says; "Message" without one, which is also its name to a screen reader. */
   placeholder?: string;
+  /** Sends a sticker: its button stands in Send's place until something is typed. */
+  onSticker?: (kind: StickerKind) => void;
 }): React.JSX.Element {
   const { colors } = useTheme();
   const { t } = useI18n();
@@ -56,7 +61,7 @@ export function MessageField({
         accessibilityLabel={t('chat.messagePlaceholder')}
         nativeID={BAR_FIELD}
       />
-      <SendButton ready={value.trim().length > 0} onPress={onSend} />
+      {onSticker && value.trim() === '' ? <StickerButton onPick={onSticker} testID="chat-sticker" /> : <SendButton ready={value.trim().length > 0} onPress={onSend} />}
     </View>
   );
 }

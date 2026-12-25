@@ -73,9 +73,10 @@ post after its first post was deleted (the removed post keeps its own file).
 
 ### Paper
 
-A post's words stand on a sheet of paper its writer chose, kept in `decor.paper` as `{ style, tone, ink, font?, text? }`
-(`shared/src/letter-paper.ts`, the same sheets as letters). `style` is what is ruled or printed on it (plain, lined,
-margin, grid, dotted, kilim, mountains, pomegranate, tulips), `tone` its colour, `ink` and `font` the writing, and `text`
+A post's words stand on a sheet of paper its writer chose, kept in `decor.paper` as `{ style, tone, ink, feel?, edge?, font?, text? }`
+(`shared/src/letter-paper.ts`, the same sheets as letters; see stickers.md). `style` is what is ruled or printed on it (plain, lined,
+margin, grid, dotted, kilim, mountains, pomegranate, tulips), `tone` its colour, `feel` what the
+paper is made of, `edge` how it is cut or torn, `ink` and `font` the writing, and `text`
 the size it was set in. `READY_PAPERS` in `shared/src/post-paper.ts` are the sheets offered in one tap, and a post
 without a paper gets one of them by its id, the same everywhere. `shared/src/art/paper-page.ts` draws a page at any size:
 the whole screen on Home, a tile with a turned-up corner on a profile. Home and the tiles set the words afresh, as large

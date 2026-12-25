@@ -15,7 +15,7 @@ import { MIN_TOUCH_TARGET } from '../a11y/a11y';
 import { haptic } from '../feedback/haptics';
 import { PaperArt } from '../feed/PaperPage';
 import { FONT_NAME, faceStyle, fontOf, useWritingFaces } from '../writing/faces';
-import { HIDDEN, STYLE_NAME, TONE_NAME } from './PaperSheet';
+import { HIDDEN, paperName } from './PaperSheet';
 import { PEN_WIDTHS, RUB_REACH, type PenSize } from './paperKit';
 
 /**
@@ -314,7 +314,7 @@ export function ToneDot({ tone }: { tone: PaperTone }): React.JSX.Element {
 export function MiniSheet({ paper, sample }: { paper: LetterPaper; sample?: string }): React.JSX.Element {
   const { edge, ink } = paperColors(paper);
   const { width, height } = sample ? READY : MINI;
-  const print = paperPrintRoom(paper.style, width);
+  const print = paperPrintRoom(paper, width);
   return (
     <View {...HIDDEN} style={[styles.mini, { width, height, borderColor: edge }]}>
       <PaperArt paper={paper} width={width} height={height} lines={MINI_LINES} />
@@ -357,8 +357,8 @@ export const ReadyPapers = memo(function ReadyPapers({
     <SwatchRow label={t('letters.paper.ready')} testID={testID}>
       {READY_PAPERS.map((ready, i) => (
         <Choice
-          key={`${ready.style}-${ready.tone}`}
-          label={`${t('letters.paper.describe', { tone: t(TONE_NAME[ready.tone]), style: t(STYLE_NAME[ready.style]) })} ${t(FONT_NAME[fontOf(ready)])}`}
+          key={i}
+          label={`${paperName(t, ready)} ${t(FONT_NAME[fontOf(ready)])}`}
           checked={samePaper(ready, paper)}
           onPress={() => onPaper(ready)}
           testID={testID ? `${testID}-${i}` : undefined}

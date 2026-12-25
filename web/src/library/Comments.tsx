@@ -13,6 +13,7 @@ import { repliesClosedText } from '../feed/replyRule';
 import { showNotice } from '../lib/notice';
 import { PostAuthor, type Author } from './PostAuthor';
 import { useT } from '../i18n/I18nProvider';
+import { SentSticker } from '../letters/Stickers';
 import { SendError } from '../reports/SendError';
 import { HeldNotice, useAccountHeld } from '../reports/HeldNotice';
 import { ParentalNote, useParentalOff } from '../parental/ParentalNote';
@@ -55,6 +56,8 @@ interface Comment {
   parentCommentId: string | null;
   depth: number;
   body: string | null;
+  /** A sticker instead of words, sent from the phone app. */
+  sticker?: string | null;
   /** A voice note recorded on the phone; the URL is null where the server has no storage to serve it from. */
   audioMediaId?: string | null;
   audioUrl?: string | null;
@@ -349,6 +352,7 @@ function CommentNode({
               <bdi>{comment.body}</bdi>
             </div>
           )}
+          {comment.sticker && <SentSticker kind={comment.sticker} />}
           {comment.audioUrl ? (
             <VoicePlayer src={comment.audioUrl} label={t('comments.voice')} />
           ) : (

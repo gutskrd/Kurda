@@ -82,6 +82,8 @@ export const tr: PushLanguage = {
     badgeOne: { title: 'Yeni bir rozet', body: 'Bugün {badge} rozetini kazandın.' },
     badgeSecret: { title: 'Yeni bir rozet', body: 'Bugün gizli bir rozet buldun.' },
     badgeMany: { title: 'Yeni rozetler', body: 'Bugün {count} rozet kazandın.' },
+    messageGroupSticker: { title: '{group}', body: '{name} bir çıkartma gönderdi' },
+    messageDirectSticker: { title: '{name}', body: 'Sana bir çıkartma gönderdi' },
     messageGroupGift: { title: '{group}', body: '{name} bir hediye gönderdi 🎁' },
     messageGroupGame: { title: '{group}', body: '{name} herkesi oyuna davet ediyor 🎮' },
     messageDirectGift: { title: '{name}', body: 'Sana bir hediye gönderdi 🎁' },

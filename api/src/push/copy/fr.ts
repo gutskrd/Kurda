@@ -87,6 +87,8 @@ export const fr: PushLanguage = {
     badgeOne: { title: 'Un nouveau badge', body: 'Tu as obtenu {badge} aujourd’hui.' },
     badgeSecret: { title: 'Un nouveau badge', body: 'Tu as trouvé un badge secret aujourd’hui.' },
     badgeMany: { title: 'Nouveaux badges', body: 'Tu as obtenu {count} badges aujourd’hui.' },
+    messageGroupSticker: { title: '{group}', body: '{name} a envoyé un autocollant' },
+    messageDirectSticker: { title: '{name}', body: 'T’a envoyé un autocollant' },
     messageGroupGift: { title: '{group}', body: '{name} a envoyé un cadeau 🎁' },
     messageGroupGame: { title: '{group}', body: '{name} invite tout le monde à jouer 🎮' },
     messageDirectGift: { title: '{name}', body: 'T’a envoyé un cadeau 🎁' },
