@@ -26,7 +26,19 @@ import { Still } from './still.mjs';
 register();
 const shared = (file) => pathToFileURL(path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../shared/src', file)).href;
 const { giftArtSvg } = await import(shared('art/gift-art.ts'));
-const { ANTLER: HEVALO_ANTLER, ANTLER_LIGHT: HEVALO_ANTLER_LIGHT } = await import(shared('characters/hevalo.ts'));
+
+/** The fawn's left antler, its outline and the light along its tines, on the page a character is drawn on. */
+const FAWN_ANTLER = [
+  [159.6, 160], [158.8, 150], [156, 142], [151.6, 135.4], [138, 130], [118, 123.6], [106, 117.2], [96, 109.4], [86.8, 100], [79.6, 91.6], [74, 82],
+  [70.4, 72], [66.4, 50], [65.6, 27], [70, 9.6], [82.7, 2.2], [96, 2], [107.7, 7.7], [113.5, 19.2], [113.5, 34.6], [111.6, 46], [113.5, 55.8],
+  [119, 61.2, 0.5], [126.6, 54], [128.8, 38.5], [134.6, 28.8], [146, 26], [161.5, 30.8], [169, 42.3], [171, 57.7], [165.4, 71], [155.8, 80.8],
+  [152.4, 86.6], [157.7, 92.3], [167.3, 94, 0.5], [177, 86.5], [182.7, 75], [192.3, 69.2], [205.8, 69.2], [217.3, 77], [222.3, 90.4], [219, 105.8],
+  [209.6, 117.3], [200.6, 125.6], [198.4, 134], [200, 160],
+];
+const FAWN_ANTLER_LIGHT = [
+  [[74, 60], [72.4, 30], [80, 10.6], [95, 7.4]], [[131.6, 44], [138, 32.6], [152, 31.4]], [[184.2, 84], [192, 74.4], [206, 74.6]],
+  [[86, 96], [108, 113.6], [140, 122.4]],
+];
 
 /** The square of the tea gift's picture (in its 120 units) the icon shows: the glass and saucer, with a little room. */
 const TEA_GIFT_FRAME = [5.8, 4.1, 112, 112];
@@ -486,7 +498,7 @@ export const ICONS = [
     ku: 'Ask',
     en: 'Deer',
     // a fawn standing three-quarters on to us, painted and inked over in a soft dark pencil line that swells and thins
-    // and leaves gaps: big leaf-shaped ears out at its sides, Hevalo's own dark branched antlers with a tuft between
+    // and leaves gaps: big leaf-shaped ears out at its sides, dark branched antlers with a tuft between
     // them, a darker blaze down its brow, two dots for eyes over a pale muzzle, its head running on into its chest; a
     // pale patch on the chest, its back darker with pale spots, a flick of a tail, and slim legs on cloven hooves
     still(rnd) {
@@ -522,10 +534,10 @@ export const ICONS = [
         hoofed(430, 441, 384, 486, 58, 25, COAT),
       ];
       const tail = spline([[452, 284], [468, 288], [480, 304], [484, 322], [478, 336], [466, 336], [458, 324]]);
-      // Hevalo's left antler set on the fawn's crown: his outline scaled down round the foot of the antler
+      // the left antler set on the crown, scaled down round its foot
       const onCrown = ([x, y]) => [236 + (x - 255) * 0.68, 104 + (y - 160) * 0.68];
-      const ANTLER_L = HEVALO_ANTLER.map(onCrown);
-      const ANTLER_LIGHT_L = HEVALO_ANTLER_LIGHT.map((stroke) => stroke.map(onCrown));
+      const ANTLER_L = FAWN_ANTLER.map(onCrown);
+      const ANTLER_LIGHT_L = FAWN_ANTLER_LIGHT.map((stroke) => stroke.map(onCrown));
       const earL = [[54, 65], [78, 61], [104, 65], [128, 76], [150, 98], [146, 130], [134, 158], [112, 161], [90, 152], [70, 132], [57, 100]];
       const earInL = [[68, 77], [92, 74], [116, 84], [134, 102], [137, 128], [125, 146], [104, 146], [85, 132], [72, 108]];
       const tuft = spline([[186, 112], [188, 102], [198, 94], [206, 89], [212, 94], [220, 85], [230, 92], [238, 88], [248, 95], [264, 96], [280, 104], [282, 114]]);
@@ -538,7 +550,7 @@ export const ICONS = [
         }
         lay(cv, tail, COAT);
         lay(cv, blob(rnd, [473, 318], 7, 15, -20, 0.05), PALE, 2.2);
-        // the antlers, Hevalo's own in his dark brown, lit along the top of each tine and deeper at the foot, inked round;
+        // the antlers in a dark brown, lit along the top of each tine and deeper at the foot, inked round;
         // then the ears, pale inside and darker at their rims, all behind the head
         for (const side of [-1, 1]) {
           const X = (pts) => (side < 0 ? pts : mirror(pts));

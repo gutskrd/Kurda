@@ -55,22 +55,20 @@ vi.mock('../theme/animate', async (original) => ({
   },
 }));
 
-import { act, cleanup, screen, within } from '@testing-library/react';
-import { PEEK_VIEW } from '@kurda/shared';
-import { Animated, Text } from 'react-native';
+import { act, cleanup, fireEvent, screen, within } from '@testing-library/react';
+import { ACCENT } from '@kurda/shared';
+import { Text } from 'react-native';
 import { renderWithProviders } from '../reports/testing/harness';
 import { patchReactNativeWeb } from '../reports/testing/rnWebPatches';
-import { characterLayers } from '../characters/layers';
 import { duration } from '../theme/motion';
 import { DARK, LIGHT } from '../theme/palette';
-import { ACCENT } from '@kurda/shared';
 import config from '../../app.json';
 import { Entrance, LaunchScreen } from './LaunchScreen';
-import { LAUNCH, SPLASH_BACKGROUND, SPLASH_DEER, SPLASH_IMAGE_WIDTH, heroPlace } from './launch/splash';
+import { LAUNCH, SPLASH_BACKGROUND, SPLASH_IMAGE_WIDTH } from './launch/splash';
 
 /*
- * The launch opens on what the native splash showed and comes alive from there, all of it still under Reduce Motion;
- * the native splash in app.json uses the same colours.
+ * The launch opens on what the native splash showed and comes alive from there, still under Reduce Motion, and fades its
+ * own ground off the app; the native splash in app.json uses the same colours.
  */
 
 beforeEach(() => {
@@ -88,10 +86,13 @@ async function settle(): Promise<void> {
   await act(async () => undefined);
 }
 
+const noop = (): void => undefined;
+const launch = (props: Partial<Parameters<typeof LaunchScreen>[0]> = {}): React.JSX.Element => <LaunchScreen phase="showing" plays onSkip={noop} onGone={noop} {...props} />;
+
 /** A device that has said whether it wants motion, known from the launch's first frame. */
 async function device({ reduceMotion }: { reduceMotion: boolean }): Promise<void> {
   patchReactNativeWeb({ reduceMotion });
-  renderWithProviders(<LaunchScreen />).unmount();
+  renderWithProviders(launch()).unmount();
   await settle();
   asked.springs = [];
   asked.timings = [];
@@ -111,145 +112,93 @@ function unread(el: HTMLElement): boolean {
   return false;
 }
 
-/** How many loops were started: the drifting light and the waiting deer. */
-function loops(): { started: number } {
-  const seen = { started: 0 };
-  const real = Animated.loop;
-  vi.spyOn(Animated, 'loop').mockImplementation((animation, config) => {
-    const loop = real(animation, config);
-    return {
-      ...loop,
-      start: (cb) => {
-        seen.started += 1;
-        loop.start(cb);
-      },
-    };
-  });
-  return seen;
-}
-
 /** A colour as the browser reports it. */
 const rgb = (hex: string): string => `rgb(${[1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16)).join(', ')})`;
 /** How much of an element shows; one when nothing says otherwise. */
 const shown = (el: Element): number => Number(getComputedStyle(el).opacity || 1);
 
 describe('LaunchScreen', () => {
-  it('opens on the splash: its colour under everything, the picture’s deer whole in its box, the gradient not yet come in', async () => {
-    renderWithProviders(<LaunchScreen />);
+  it('opens on the splash: its colour under everything, its picture as wide as the splash drew it, the gradient not yet come in', async () => {
+    await device({ reduceMotion: false });
+    renderWithProviders(launch({ plays: false }));
     await settle();
     // The screen is dark unless asked otherwise, so the splash's dark colour.
-    expect(getComputedStyle(screen.getByTestId('launch-first-frame')).backgroundColor).toBe(rgb(SPLASH_BACKGROUND.dark));
+    const ground = screen.getByTestId('launch-first-frame');
+    expect(getComputedStyle(ground).backgroundColor).toBe(rgb(SPLASH_BACKGROUND.dark));
+    expect(shown(ground)).toBe(1);
     const picture = screen.getByTestId('launch-picture');
     expect(shown(picture)).toBe(1);
-    // The picture is as wide as the splash drew it, not as wide as the file.
     expect(getComputedStyle(picture).width).toBe(`${SPLASH_IMAGE_WIDTH}px`);
-    expect(getComputedStyle(picture.parentElement as HTMLElement).width).toBe(`${SPLASH_IMAGE_WIDTH}px`);
     expect(shown(screen.getByTestId('launch-ground'))).toBe(0);
-    expect(screen.getByText('Hevalo')).toBeTruthy();
-    expect(screen.getByText('Jiyan bi kurdî xweştire')).toBeTruthy();
-    // Then the gradient comes in and the picture gives way, each in its own time.
-    expect(asked.timings).toContainEqual({ to: 1, ms: duration.slow + 180, delay: LAUNCH.groundMs });
-    expect(asked.timings).toContainEqual({ to: 0, ms: LAUNCH.pictureMs, delay: LAUNCH.heroMs });
+    // Only the gradient comes in while the picture waits for the app.
+    expect(asked.timings).toEqual([{ to: 1, ms: duration.slow + 180, delay: LAUNCH.groundMs }]);
   });
 
-  it('brings Hevalo in on a spring where the picture’s deer was, and the words after him on the standard one', async () => {
+  it('shows the loader for a launch that takes a while, where the line under the name was', async () => {
     await device({ reduceMotion: false });
-    renderWithProviders(<LaunchScreen />);
+    renderWithProviders(launch());
     await settle();
-    expect(asked.springs).toEqual([
-      { to: 1, kind: 'bouncy', delay: LAUNCH.heroMs },
-      { to: 1, kind: 'standard', delay: LAUNCH.wordsMs },
-    ]);
-    // Waiting to arrive: not there yet, and small.
-    const hero = screen.getByTestId('launch-hero');
-    expect(shown(hero)).toBe(0);
-    expect(hero.style.transform).toContain('scale(0.6)');
-    // Drawn as the picture's deer: as big, with his eyes on its eyes.
-    const layers = characterLayers('hevalo', 'half');
-    const place = heroPlace(SPLASH_IMAGE_WIDTH, layers.frame, layers.eyesAt);
-    const scale = place.width / layers.frame.w;
-    const px = (v: string): number => Number.parseFloat(v);
-    expect(px(hero.style.width)).toBeCloseTo(PEEK_VIEW.w * scale);
-    expect(px(hero.style.height)).toBeCloseTo(PEEK_VIEW.h * scale);
-    // His frame sits where the picture's deer did, so his eyes do too.
-    expect(px(hero.style.left) + (layers.frame.x - PEEK_VIEW.x) * scale).toBeCloseTo(place.left);
-    expect(px(hero.style.top) + (layers.frame.y - PEEK_VIEW.y) * scale).toBeCloseTo(place.top);
-    expect(within(hero).getByTestId('hevalo-peek')).toBeTruthy();
-  });
-
-  it('has a light drifting across the page while he waits, and the loader under the words for a launch that takes a while', async () => {
-    await device({ reduceMotion: false });
-    const seen = loops();
-    renderWithProviders(<LaunchScreen />);
-    await settle();
-    expect(screen.getByTestId('launch-wash')).toBeTruthy();
-    expect(seen.started).toBeGreaterThanOrEqual(2);
-    // Not there at first, so a quick launch never shows it.
-    expect(shown(screen.getByTestId('launch-loader'))).toBe(0);
+    const loader = screen.getByTestId('launch-loader');
+    expect(shown(loader)).toBe(0);
     expect(asked.timings).toContainEqual({ to: 1, ms: duration.slow, delay: LAUNCH.loaderMs });
-    expect(within(screen.getByTestId('launch-loader')).getByTestId('deer-loader')).toBeTruthy();
+    expect(within(loader).getByTestId('deer-loader')).toBeTruthy();
+    expect(getComputedStyle(loader).top).toBe(getComputedStyle(screen.getByTestId('launch-slogan')).top);
   });
 
-  it('says the phone is offline in place of the loader, and goes back to waiting once the connection returns', async () => {
+  it('leaves the loader and the line out while offline, where the offline banner stands, and waits again once the connection returns', async () => {
     net.set(false);
-    renderWithProviders(<LaunchScreen />);
+    renderWithProviders(launch());
     await settle();
     expect(screen.queryByTestId('launch-loader')).toBeNull();
-    const offline = screen.getByTestId('launch-offline');
-    expect(offline.textContent).toContain('You’re offline');
-    expect(offline.textContent).toContain('Everything will load again when you’re back online.');
-    // As late as the loader would have come, so a launch that is only slow to hear from the network never shows it.
-    expect(shown(offline)).toBe(0);
+    expect(shown(screen.getByTestId('launch-slogan').parentElement!)).toBe(0);
     act(() => net.set(true));
-    expect(screen.queryByTestId('launch-offline')).toBeNull();
     expect(screen.getByTestId('launch-loader')).toBeTruthy();
   });
 
   it('says it is still trying under the loader once Hevalo has not answered, and nothing of it before', async () => {
-    renderWithProviders(<LaunchScreen />);
+    renderWithProviders(launch());
     await settle();
     expect(screen.queryByTestId('launch-reaching')).toBeNull();
     cleanup();
-    renderWithProviders(<LaunchScreen reaching />);
+    renderWithProviders(launch({ reaching: true }));
     await settle();
-    const loader = screen.getByTestId('launch-loader');
-    expect(within(loader).getByTestId('launch-reaching').textContent).toBe('Taking longer than usual. Still trying…');
+    expect(within(screen.getByTestId('launch-loader')).getByTestId('launch-reaching').textContent).toBe('Taking longer than usual. Still trying…');
   });
 
-  it('leaves only the pictures out for screen readers, so what the launch waits on is read', async () => {
-    net.set(false);
-    renderWithProviders(<LaunchScreen />);
+  it('leaves only the pictures out for screen readers', async () => {
+    renderWithProviders(launch());
     await settle();
-    expect(unread(screen.getByTestId('launch-picture'))).toBe(true);
-    expect(unread(screen.getByTestId('launch-hero'))).toBe(true);
-    expect(unread(screen.getByTestId('launch-offline'))).toBe(false);
+    for (const picture of ['launch-picture', 'launch-hero', 'launch-bough']) expect(unread(screen.getByTestId(picture))).toBe(true);
+    expect(unread(screen.getByTestId('launch-loader'))).toBe(false);
     expect(unread(screen.getByText('Hevalo'))).toBe(false);
+    expect(unread(screen.getByText('Jiyan bi kurdî xweştire'))).toBe(false);
   });
 
-  it('is still under Reduce Motion: no light, no spring, Hevalo and the words simply fading in, the loader only breathing', async () => {
-    await device({ reduceMotion: true });
-    const seen = loops();
-    renderWithProviders(<LaunchScreen />);
+  it('goes at a touch, and is gone once it has left', async () => {
+    await device({ reduceMotion: false });
+    const onSkip = vi.fn();
+    const onGone = vi.fn();
+    const { rerender } = renderWithProviders(launch({ onSkip, onGone }));
     await settle();
-    expect(screen.queryByTestId('launch-wash')).toBeNull();
-    // The one loop left is the waiting deer's breath, in opacity alone.
-    expect(seen.started).toBe(1);
-    expect(screen.getByTestId('deer-loader').style.transform).not.toContain('rotate(');
-    expect(asked.springs).toEqual([]);
-    expect(asked.timings).toContainEqual({ to: 1, ms: duration.slow, delay: LAUNCH.heroMs });
-    expect(asked.timings).toContainEqual({ to: 1, ms: duration.slow, delay: LAUNCH.wordsMs });
-    expect(screen.getByTestId('launch-hero').style.transform).toBe('');
+    fireEvent.mouseDown(screen.getByTestId('launch'), { button: 0 });
+    expect(onSkip).toHaveBeenCalledTimes(1);
+    asked.timings = [];
+    rerender(launch({ phase: 'leaving', onSkip, onGone }));
+    expect(asked.timings).toEqual([expect.objectContaining({ to: 1, ms: LAUNCH.leaveMs })]);
+    expect(onGone).not.toHaveBeenCalled();
+    act(() => asked.end());
+    expect(onGone).toHaveBeenCalledTimes(1);
   });
-});
 
-describe('where Hevalo is drawn in the picture’s box', () => {
-  it('puts his eyes on the picture’s eyes, as wide as the picture’s deer', () => {
-    // A drawing twice as tall as wide, its eyes a quarter of the way down, in a box 100 wide.
-    const place = heroPlace(100, { w: 1, h: 2 }, { x: 0.5, y: 0.25 });
-    expect(place.width).toBeCloseTo(100 * SPLASH_DEER.width);
-    expect(place.height).toBeCloseTo(place.width * 2);
-    expect(place.left + 0.5 * place.width).toBeCloseTo(50);
-    expect(place.top + 0.25 * place.height).toBeCloseTo(100 * SPLASH_DEER.eyes);
+  it('is still under Reduce Motion: the scene as it ends fades in over the splash’s picture, with nothing travelling', async () => {
+    await device({ reduceMotion: true });
+    renderWithProviders(launch());
+    await settle();
+    expect(shown(screen.getByTestId('launch-scene'))).toBe(0);
+    expect(shown(screen.getByTestId('launch-picture'))).toBe(1);
+    expect(screen.queryByTestId('launch-icon')).toBeNull();
+    expect(asked.timings).toContainEqual({ to: 1, ms: duration.slow, delay: 0 });
+    expect(asked.springs).toEqual([]);
   });
 });
 
