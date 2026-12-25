@@ -3,7 +3,7 @@ import { Animated, StyleSheet, View, type ViewStyle } from 'react-native';
 import { SELECTOR_LENS } from '@kurda/shared';
 import { dropLens, lensSupported, takeLens, type Lens } from '@kurda/shared/src/glass-lens';
 import type { LensLook } from './LiquidGlass';
-import { floating } from './floating';
+import { useSolidCard } from './SolidCard';
 import { blend } from './tileTones';
 import { useTheme } from './ThemeProvider';
 import { radii } from './tokens';
@@ -36,9 +36,8 @@ export function GlassFill({ radius = radii.pill }: { interactive?: boolean; radi
 
 /** The floating shape's own style: clear over glass that draws its own face, or the bar's fill and lift. */
 export function useGlassShape(lift: 'control' | 'raised'): ViewStyle[] {
-  const { colors } = useTheme();
-  if (BENDING_GLASS) return [styles.clear];
-  return [floating[lift], { backgroundColor: colors.barFill, shadowColor: colors.softShadow }];
+  const solid = useSolidCard(lift);
+  return BENDING_GLASS ? [styles.clear] : solid;
 }
 
 /** The bar's glass where the tabs sit, as one opaque colour: its tint over the page where the browser blurs, else its fill. */

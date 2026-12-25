@@ -1,0 +1,29 @@
+# Hevalo asks for a flower under his apple tree: his bubble, giving it with the one green button, the last stone laid on
+# the clay oven, and the oven lit and opened.
+appId: app.hevalo.mobile
+---
+- openLink: hevalo://home
+- tapOn: { text: Open, optional: true }
+- extendedWaitUntil: { visible: Garden, timeout: 60000 }
+- tapOn: Garden
+- extendedWaitUntil: { visible: { id: garden-bubble }, timeout: 30000 }
+- waitForAnimationToEnd: { timeout: 8000 }
+- takeScreenshot: 19-asks
+- tapOn: { id: garden-hevalo }
+- extendedWaitUntil: { visible: { id: garden-ask-card }, timeout: 10000 }
+- waitForAnimationToEnd: { timeout: 6000 }
+- takeScreenshot: 19-card
+- tapOn: { id: garden-ask-go }
+- extendedWaitUntil: { notVisible: { id: garden-ask-card }, timeout: 10000 }
+- takeScreenshot: 19-given
+- extendedWaitUntil: { notVisible: { id: garden-bubble }, timeout: 10000 }
+- waitForAnimationToEnd: { timeout: 8000 }
+- takeScreenshot: 19-stands
+# The first tap lights it, the next one opens it.
+- tapOn: { id: garden-open-oven }
+- waitForAnimationToEnd: { timeout: 6000 }
+- takeScreenshot: 19-lit
+- tapOn: { id: garden-open-oven }
+- extendedWaitUntil: { visible: { id: garden-build-oven }, timeout: 10000 }
+- waitForAnimationToEnd: { timeout: 6000 }
+- takeScreenshot: 19-oven

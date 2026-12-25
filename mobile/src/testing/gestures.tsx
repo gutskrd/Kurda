@@ -236,7 +236,7 @@ function follow(one: Recogniser, first: Point[], box: HTMLElement) {
       if (one.kind === 'Tap' && state === 'maybe') {
         // A double tap is its second tap, soon after the first.
         const taps = setting<number>('numberOfTaps') ?? 1;
-        const soon = Date.now() - (tapped.get(one)?.at ?? 0) < 300;
+        const soon = Date.now() - (tapped.get(one)?.at ?? 0) < (setting<number>('maxDelay') ?? 200);
         const n = (soon ? tapped.get(one)!.n : 0) + 1;
         tapped.set(one, { at: Date.now(), n: n >= taps ? 0 : n });
         if (n >= taps) start();

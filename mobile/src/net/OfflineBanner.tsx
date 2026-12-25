@@ -4,7 +4,7 @@ import { Text } from '../theme/Text';
 import { useReducedMotion } from '../a11y/useReducedMotion';
 import { useFootStyle } from '../navigation/footStack';
 import { timing } from '../theme/animate';
-import { GlassFill, useGlassShape } from '../theme/LiquidGlass';
+import { SolidEdge, useSolidCard } from '../theme/SolidCard';
 import { duration } from '../theme/motion';
 import { useTheme } from '../theme/ThemeProvider';
 import { radii, spacing, typography } from '../theme/tokens';
@@ -15,14 +15,14 @@ import { useI18n } from '../i18n/I18nContext';
  * A slim pill that rises in at the foot of the screen while the device is offline, lowest in the column every notice
  * shares (navigation/footStack.ts), so notices raised meanwhile stand above it. Mounted once over the whole app and
  * informational only; screens handle their own retries. It moves in `duration.base` on the shared out-curve, and fades
- * in place under Reduce Motion. Being offline is not a failure, so it wears the notices' glass rather than an error's red.
+ * in place under Reduce Motion. Being offline is not a failure, so it looks as the notices do rather than an error's red.
  */
 export function OfflineBanner(): React.JSX.Element {
   const online = useIsOnline();
   const { colors } = useTheme();
   const { t } = useI18n();
   const reduce = useReducedMotion();
-  const glass = useGlassShape('raised');
+  const card = useSolidCard();
   const [height, setHeight] = useState(0);
   const place = useFootStyle('offline', online ? 0 : height);
   const anim = useRef(new Animated.Value(0)).current; // 0 = hidden, 1 = shown.
@@ -38,8 +38,8 @@ export function OfflineBanner(): React.JSX.Element {
   return (
     <Animated.View pointerEvents="none" accessibilityLiveRegion="polite" style={[styles.wrap, place]}>
       <Animated.View onLayout={(e) => setHeight(Math.round(e.nativeEvent.layout.height))} style={{ opacity: anim, transform: [{ translateY }] }}>
-        <View style={[styles.banner, ...glass]}>
-          <GlassFill radius={radii.pill} lift="raised" />
+        <View style={[styles.banner, ...card]}>
+          <SolidEdge radius={radii.pill} />
           <Text style={[styles.text, { color: colors.textPrimary }]}>{t('net.offline.banner')}</Text>
         </View>
       </Animated.View>

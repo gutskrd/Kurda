@@ -74,7 +74,8 @@ const WORDS_MOST = 0.15;
 const WORDS_CAP = 72;
 /** How long a finger rests before the menu opens, as a held row's does. */
 const HOLD_MS = 380;
-const TWICE_MS = 260;
+/** The longest pause between the two taps of a reaction. One tap does nothing here, so nothing waits for it, and slow fingers are given time. */
+const TWICE_MS = 450;
 
 export const PostPage = memo(function PostPage({
   item,

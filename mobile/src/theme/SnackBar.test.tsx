@@ -70,6 +70,12 @@ describe('the snack at the foot of the screen', () => {
     expect(navigation.navigate).toHaveBeenCalledWith('Saved');
   });
 
+  it('stands on the bar’s solid fill, so its words are read over any page', () => {
+    renderWithProviders(<SnackBar />);
+    act(() => showSnack({ text: 'Saved' }));
+    expect(getComputedStyle(screen.getByTestId('snack')).backgroundColor).toBe('rgb(36, 39, 43)');
+  });
+
   it('says a post let go of plainly, with nothing to press', async () => {
     testAuth.client = fakeClient({ 'POST /posts/library/p1/bookmark': ok({ on: false, engagement: engagement(false) }) });
     renderWithProviders(

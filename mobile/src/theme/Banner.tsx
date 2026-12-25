@@ -5,9 +5,9 @@ import Animated, { Extrapolation, cancelAnimation, interpolate, useAnimatedStyle
 import { scheduleOnRN } from 'react-native-worklets';
 import { useReducedMotion } from '../a11y/useReducedMotion';
 import { useScreenReaderAnswer } from '../a11y/useScreenReader';
-import { GlassFill, useGlassShape } from './LiquidGlass';
 import { duration } from './motion';
 import { glide, letGo, settle } from './settle';
+import { SolidEdge, useSolidCard } from './SolidCard';
 import { radii } from './tokens';
 import { useSteady } from './useSteady';
 
@@ -27,7 +27,7 @@ const RISE = 24;
 const GIVE = 12;
 
 /**
- * Every in-app notice's card (navigation/footStack.ts places them): a rounded glass card that rises into its place at
+ * Every in-app notice's card (navigation/footStack.ts places them): a rounded card that rises into its place at
  * the foot of the screen on a spring and sinks back the way it came, by itself after `stayMs`, or sooner when flicked
  * down or when its contents call `leave`. Without `stayMs` it stays until answered. A finger resting on it holds it
  * there. Under Reduce Motion it fades in and out where it stands.
@@ -46,7 +46,7 @@ export function Banner({
 }): React.JSX.Element {
   const reduce = useReducedMotion();
   const reader = useScreenReaderAnswer();
-  const glass = useGlassShape('raised');
+  const card = useSolidCard();
   const shown = useSharedValue(0);
   const drag = useSharedValue(0);
   const movedAt = useSharedValue(0);
@@ -123,10 +123,10 @@ export function Banner({
         pointerEvents={leaving ? 'none' : 'auto'}
         accessibilityElementsHidden={leaving}
         importantForAccessibility={leaving ? 'no-hide-descendants' : 'auto'}
-        style={[styles.card, ...glass, place]}
+        style={[styles.card, ...card, place]}
         testID={testID}
       >
-        <GlassFill radius={radii.xl} lift="raised" />
+        <SolidEdge radius={radii.xl} />
         {children(leave)}
       </Animated.View>
     </GestureDetector>
