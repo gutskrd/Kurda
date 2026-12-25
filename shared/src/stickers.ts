@@ -27,7 +27,7 @@ export const STICKER_SAYS = {
   wordHuman: { says: 'Ez ne robot im', dialect: 'ku' },
   wordDream: { says: 'Ev bîranîn e an xewn e?', dialect: 'ku' },
   board: { says: '2 + 2 = 1', dialect: 'ku' },
-  postcard: { says: 'Her roj tiştekî bike ku dilê te pê xweş bibe!', dialect: 'ku' },
+  postcard: { says: 'Ji bo tiştên ku dilê te şad dikin, dem veqetîne!', dialect: 'ku' },
   labelMorning: { says: 'Roj baş', dialect: 'ku' },
   labelThanks: { says: 'Spas!', dialect: 'ku' },
   labelLove: { says: 'Bi evînê hatiye çêkirin', dialect: 'ku' },

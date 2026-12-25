@@ -405,7 +405,7 @@ const bites = (g, x, y, w, h, each, r) => {
   g.restore();
 };
 
-/** A postcard with a wish: every day, do something that gladdens your heart. */
+/** A postcard with a wish: make time for the things that gladden your heart. */
 function postcard() {
   const { pic, face } = card((g) => g.fillRect(3, 16, 94, 68), 591, hex('#efe4ca'));
   ink(pic, (g) => {
@@ -430,7 +430,7 @@ function postcard() {
     bites(g, 77, 25.4, 9.6, 11.2, 1.3, 0.36);
   }, hex('#d9c6a2'), 598);
   ink(pic, put(filled(HEART), { x: 81.8, y: 31.2, s: 0.3 }), hex('#c2514b'), 596);
-  return ink(pic, fit(write(['Her roj tiştekî', 'bike ku dilê te', 'pê xweş bibe!'], { font: 'CaveatBrush', lead: 19 }), { x: 15, y: 39.5, w: 70, h: 34, turn: -3 }), hex('#262a30'), 597, { face, room: 9 }).shade();
+  return ink(pic, fit(write(['Ji bo tiştên ku', 'dilê te şad dikin,', 'dem veqetîne!'], { font: 'CaveatBrush', lead: 19 }), { x: 15, y: 39.5, w: 70, h: 34, turn: -3 }), hex('#262a30'), 597, { face, room: 9 }).shade();
 }
 
 /** Words lettered on white bits of paper, with stars of gold paper between them: all will be well. */
