@@ -30,6 +30,7 @@ import { reporterIdsOf, type CaseSourceRow } from '../moderation/sources.js';
 import { inTransaction, type Executor } from '../moderation/tx.js';
 import { AppError } from '../plugins/errors.js';
 import type { SecurityRecorder } from '../security/log.js';
+import { stickerWords } from '../chat/kinds.js';
 
 /**
  * Staff reading letters and private chats, and the record of it (migration 1751000870000). A moderator reads a
@@ -438,11 +439,12 @@ export class MessageAccessService {
     const body = group ? 'CASE WHEN m.deleted_at IS NULL THEN m.body END' : 'm.body';
     const kindCol = scope.table === 'letters' ? `'letter'` : 'm.kind';
     const decor = scope.table === 'letters' ? 'm.decor' : 'NULL::jsonb';
+    const sticker = scope.table === 'letters' ? 'NULL::text' : 'm.sticker';
     const res = await this.pool.query<{
-      id: string; sender_id: string | null; username: string | null; kind: string; body: string | null; decor: LetterDecor | null;
+      id: string; sender_id: string | null; username: string | null; kind: string; body: string | null; sticker: string | null; decor: LetterDecor | null;
       status: string | null; created_at: Date;
     }>(
-      `SELECT m.id, m.sender_id, u.username, ${kindCol} AS kind, ${body} AS body, ${decor} AS decor, ${status} AS status, m.created_at
+      `SELECT m.id, m.sender_id, u.username, ${kindCol} AS kind, ${body} AS body, ${sticker} AS sticker, ${decor} AS decor, ${status} AS status, m.created_at
          FROM ${scope.table} m LEFT JOIN users u ON u.id = m.sender_id
         WHERE ${scope.where}
           ${before ? `AND (m.created_at, m.id) < (SELECT c.created_at, c.id FROM ${scope.table} c WHERE c.id = $${n + 1})` : ''}
@@ -457,7 +459,7 @@ export class MessageAccessService {
       sender: m.sender_id ? { id: m.sender_id, username: m.username } : null,
       fromSubject: m.sender_id === subjectId,
       kind: m.kind,
-      body: m.body,
+      body: m.body ?? stickerWords(m.sticker),
       createdAt: m.created_at.toISOString(),
       status: m.status,
       ...(scope.table === 'letters' ? { decor: m.decor } : {}),

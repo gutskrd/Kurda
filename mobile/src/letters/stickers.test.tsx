@@ -10,7 +10,7 @@ vi.mock('@react-native-community/netinfo', () => import('../reports/testing/neti
 vi.mock('../auth/AuthContext', () => import('../reports/testing/auth'));
 vi.mock('@react-navigation/native', () => import('../play/testing/navigation'));
 vi.mock('../widget/reload', () => ({ reloadLetterWidget: vi.fn() }));
-import { act, cleanup, fireEvent, screen, waitFor } from '@testing-library/react';
+import { act, cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { Animated } from 'react-native';
 import {
   DEFAULT_PAPER,
@@ -19,11 +19,12 @@ import {
   PICTURE_W,
   STICKERS,
   STICKERS_MAX,
-  STICKER_SETS,
+  STICKER_TRAYS,
   STICKER_SIZE,
   STICKER_SIZES,
   STICKER_TURN_MAX,
   decorErrorCode,
+  stickerSays,
   type LetterDecor,
   type LetterItem,
   type PaperSticker,
@@ -44,6 +45,7 @@ import {
   canStep,
   decorWithStickers,
   fitSticker,
+  freeInSight,
   middleInSight,
   numberedStickers,
   paperStickers,
@@ -77,6 +79,28 @@ describe('the stickers’ arithmetic', () => {
     for (const [i, a] of placed.entries()) for (const b of placed.slice(i + 1)) expect(Math.hypot(a.x - b.x, a.y - b.y)).toBeGreaterThan(STICKER_SIZE / 2);
     for (const s of placed) expect(Math.hypot(s.x - 500, s.y - 700)).toBeLessThan(STICKER_SIZE * 2.5);
     expect(new Set(placed.map((s) => s.turn)).size).toBeGreaterThan(6);
+  });
+
+  it('puts a new sticker under the words and beside the ones already there, while there is room', () => {
+    const room = { top: 600, bottom: 1100 };
+    const stuck: PaperSticker[] = [];
+    for (const kind of ['tulips', 'tea', 'wordSmile'] as const) stuck.push(placeSticker(kind, { x: 500, y: 500 }, SHEET, stuck.length, { ...room, stuck: [...stuck] }));
+    expect(stuck[0]).toMatchObject({ x: 500, y: 850 });
+    for (const s of stuck) {
+      expect(s.y - s.size / 2).toBeGreaterThanOrEqual(room.top);
+      expect(s.y + s.size / 2).toBeLessThanOrEqual(room.bottom);
+    }
+    for (const [i, a] of stuck.entries()) for (const b of stuck.slice(i + 1)) expect(Math.hypot(a.x - b.x, a.y - b.y)).toBeGreaterThan((a.size + b.size) * 0.4);
+    // Nearly room enough: under the words all the same, a little out of sight.
+    expect(placeSticker('tulips', { x: 500, y: 500 }, SHEET, 0, { top: 599.3, bottom: 860.7, stuck: [] })).toMatchObject({ x: 500, y: 750 });
+    // No room under the words: near the middle in sight, as before.
+    expect(placeSticker('tulips', { x: 500, y: 500 }, SHEET, 0, { top: 1000, bottom: 1100, stuck: [] })).toEqual(placeSticker('tulips', { x: 500, y: 500 }, SHEET, 0));
+  });
+
+  it('finds the free part of a sheet between its words and the bar at the foot of the screen', () => {
+    expect(freeInSight(300, 1000, 896, 0.5, SHEET, 400)).toEqual({ top: 420, bottom: 1000 });
+    // Scrolled past the words, it starts where the screen does.
+    expect(freeInSight(-400, 1000, 896, 0.5, SHEET, 400)).toEqual({ top: 800, bottom: PAPER_H });
   });
 
   it('keeps a new sticker whole on what it lands on, and in the middle of something smaller than itself', () => {
@@ -151,8 +175,10 @@ describe('the stickers’ arithmetic', () => {
   });
 
   it('names every sticker in the reader’s language rather than by its English fallback', () => {
-    for (const kind of STICKERS) expect(stickerName((key) => key, kind)).toBe(`letters.sticker.name.${kind}`);
+    for (const kind of STICKERS) expect(stickerName((key) => key, kind)).toBe(stickerSays(kind)?.says ?? `letters.sticker.name.${kind}`);
     expect(stickerName(english, 'hevalo')).toBe('Hevalo the deer');
+    // One with words on it is called by them, whatever language the reader has.
+    expect(stickerName(english, 'wordSmile')).toBe('Bikene, ken li te tê');
   });
 });
 
@@ -178,9 +204,11 @@ const MIDDLE = { x: PAPER_W / 2, y: PAPER_H / 2 };
 
 const stickerCount = (): number => screen.queryAllByTestId(/^c-sticker-\d+$/).length;
 
-/** Picks a sticker from the trays and waits for it to land. */
-async function slap(name: string): Promise<void> {
+/** Picks a sticker from its tray and waits for it to land. */
+async function slap(name: string, tray = 'Hevalo'): Promise<void> {
   const before = stickerCount();
+  // The trays open where they were left, and each test starts from its own.
+  fireEvent.click(within(screen.getByTestId('c-stickers-tab')).getByRole('tab', { name: tray }));
   fireEvent.click(screen.getByRole('button', { name }));
   await waitFor(() => expect(stickerCount()).toBe(before + 1));
 }
@@ -239,20 +267,20 @@ async function touch(target: HTMLElement, type: 'touchstart' | 'touchmove' | 'to
 }
 
 describe('the stickers tool', () => {
-  it('offers Hevalo’s, Kurdish and fun stickers in big tiles, each named, with a line on how they work', () => {
+  it('opens the trays in a sheet, every sticker in big named tiles', () => {
     compose();
     fireEvent.click(screen.getByRole('tab', { name: 'Stickers' }));
-    expect(screen.getAllByRole('radio').map((r) => r.textContent)).toEqual(['Hevalo', 'Kurdish', 'Fun']);
+    const trays = within(screen.getByTestId('c-stickers-tab'));
+    expect(trays.getAllByRole('tab').map((r) => r.getAttribute('aria-label'))).toEqual(['Favourites', 'Hevalo', 'Words', 'Flowers', 'Animals', 'Kurdish', 'Paper and tape', 'Fun']);
     const tiles = () => screen.getByTestId('c-stickers-tiles').querySelectorAll('[role="button"]');
-    expect(tiles()).toHaveLength(STICKER_SETS.hevalo.length);
-    fireEvent.click(screen.getByRole('radio', { name: 'Kurdish' }));
-    expect(tiles()).toHaveLength(STICKER_SETS.kurdish.length);
+    for (const [name, tray] of [['Hevalo', 'hevalo'], ['Kurdish', 'kurdish'], ['Fun', 'mood'], ['Animals', 'animals']] as const) {
+      fireEvent.click(trays.getByRole('tab', { name }));
+      expect(tiles()).toHaveLength(STICKER_TRAYS[tray].length);
+    }
+    fireEvent.click(trays.getByRole('tab', { name: 'Kurdish' }));
     expect(screen.getByRole('button', { name: 'Glass of tea' })).toBeTruthy();
-    fireEvent.click(screen.getByRole('radio', { name: 'Fun' }));
+    fireEvent.click(trays.getByRole('tab', { name: 'Fun' }));
     expect(screen.getByRole('button', { name: 'Smiling cloud' })).toBeTruthy();
-    expect(screen.getByTestId('c-stickers-hint').textContent).toBe(
-      'Tap a sticker to stick it on. Drag it to move it; pinch, twist or pull its corner to resize and turn it.',
-    );
   });
 
   it('slaps a sticker on the middle of the paper in sight with a tap felt, picks it up, and sends it with the letter', async () => {
@@ -268,9 +296,10 @@ describe('the stickers tool', () => {
       expect(screen.getByTestId('c-sticker-0-remove')).toBeTruthy();
       expect(screen.getByTestId('c-sticker-0-handle')).toBeTruthy();
       expect(screen.getByRole('img', { name: 'Hevalo the deer' })).toBeTruthy();
+      expect(screen.getByTestId('c-sticker-hint').textContent).toBe('Drag it with one finger. Use two to make it bigger or turn it.');
       // The next lands a little apart, and is the one picked up now.
-      fireEvent.click(screen.getByRole('radio', { name: 'Fun' }));
-      await slap('Heart');
+      fireEvent.click(screen.getByTestId('c-add-sticker'));
+      await slap('Heart', 'Fun');
       expect(screen.queryByTestId('c-sticker-0-remove')).toBeNull();
       expect(screen.getByTestId('c-sticker-1-remove')).toBeTruthy();
       // A tap away from them puts it down.
@@ -278,7 +307,8 @@ describe('the stickers tool', () => {
       expect(screen.queryByTestId('c-sticker-1-remove')).toBeNull();
 
       await writeAndSend();
-      expect(sent[0]!.decor.stickers).toEqual([placeSticker('hevalo', MIDDLE, SHEET, 0), placeSticker('heart', MIDDLE, SHEET, 1)]);
+      const first = placeSticker('hevalo', MIDDLE, SHEET, 0);
+      expect(sent[0]!.decor.stickers).toEqual([first, placeSticker('heart', MIDDLE, SHEET, 1, { top: 0, bottom: PAPER_H, stuck: [first] })]);
       expect(sent[0]!.decor.stickers![0]).toEqual({ kind: 'hevalo', x: MIDDLE.x, y: MIDDLE.y, size: STICKER_SIZE, turn: -6 });
     } finally {
       stop();

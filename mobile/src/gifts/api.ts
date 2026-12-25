@@ -23,7 +23,7 @@ export interface ChatMessage extends ChatMessageExtras, MessageReactionExtras {
   senderId: string;
   username?: string;
   avatarUrl?: string | null;
-  /** Null for a gift or a game card. */
+  /** Null for a sticker, a gift or a game card. */
   body: string | null;
   createdAt: string;
   /** A DM's receipts: when it reached their phone, and when they read it. */

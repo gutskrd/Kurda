@@ -1851,9 +1851,10 @@ button.chat-run-avatar:hover {
 [dir='rtl'] .bubble.mine.bubble-tail::after {
   transform: none;
 }
-/* a card (a gift, a game) is its own shape, and one to three emoji on their own are the whole message: neither wears a bubble or a tail */
+/* a card (a gift, a game) and a sticker are their own shape, and one to three emoji on their own are the whole message: none wears a bubble or a tail */
 .bubble.is-card::after,
 .bubble.is-emoji::after,
+.bubble.is-sticker::after,
 .bubble.is-failed::after {
   display: none;
 }

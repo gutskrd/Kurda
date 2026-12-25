@@ -1,6 +1,7 @@
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { zodRoutes } from '../plugins/zod-provider.js';
 import { z } from 'zod';
+import { STICKERS } from '@kurda/shared';
 import { lowerUuid } from '../http/ids.js';
 import { requireAccount } from '../plugins/auth.js';
 import { requireBirthMonth } from '../users/age.js';
@@ -24,7 +25,10 @@ function authorRole(req: FastifyRequest): AuthorRole {
 }
 
 const reactionBody = z.object({ reaction: z.enum(REACTIONS) });
-const commentBody = z.object({ body: z.string().min(1).max(2_000), parentId: lowerUuid().optional() });
+const commentBody = z.union([
+  z.object({ sticker: z.enum(STICKERS), parentId: lowerUuid().optional() }),
+  z.object({ body: z.string().min(1).max(2_000), parentId: lowerUuid().optional() }),
+]);
 const editBody = z.object({ body: z.string().min(1).max(2_000) });
 const idParam = z.object({ id: lowerUuid() });
 
@@ -92,8 +96,8 @@ export function registerImageInteractionRoutes(
         // the day's comments, written and picture posts together
         const redis = app.hasDecorator('redis') ? app.redis : undefined;
         await takeDailyOrRefuse(redis, 'comments_per_day', req.user!.id, 'too many comments today; try again tomorrow', { log: app.log });
-        const spam = await trust.assessContent(req.user!.id, input.body);
-        if (spam.enforced) {
+        const spam = 'body' in input ? await trust.assessContent(req.user!.id, input.body) : null;
+        if (spam?.enforced) {
           return reply.code(403).send({ code: 'AUTO_MODERATED', message: 'your account has been restricted for spam-like activity' });
         }
       }

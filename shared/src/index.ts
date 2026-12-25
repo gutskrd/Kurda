@@ -769,6 +769,7 @@ export {
 } from './letters.js';
 /** A letter's own paper, the drawing and notes on it, the colours it is drawn in, and the letter widget's shapes. */
 export * from './letter-paper.js';
+export * from './stickers.js';
 export * from './writing-fonts.js';
 /** The letters window, worked out once for both apps: which bird is where on the sill, and what is said under it. */
 export {
@@ -843,7 +844,7 @@ export { ROJ_GROUND_COLOUR, ROJ_GROUND_INK, rojGroundSvg } from './art/roj-groun
 export * from './home-feed.js';
 export * from './post-page.js';
 export * from './post-paper.js';
-export { paperPageSvg, paperPrint, paperPrintRoom, type PaperPageOptions } from './art/paper-page.js';
+export { paperPageEdgeSvg, paperPageSvg, paperPrint, paperPrintRoom, paperSheetRoom, type PaperPageOptions } from './art/paper-page.js';
 export { ROJ_CARD_GARDEN, ROJ_CARD_SKY, ROJ_CARD_WORDS, rojCardInk, rojCardSvg } from './art/roj-cards.js';
 /** Unread chat counts for the badges, a group's capped, and how a badge writes one. */
 export * from './chat-unread.js';
@@ -1265,7 +1266,7 @@ export {
   type LetterSpriteOptions,
   type LetterWindowOptions,
   type LetterWindowPart,
-  letterPaperSvg,
+  letterEdgeSvg, letterPaperSvg,
   type LetterPaperOptions,
   PIGEON_POSES,
   type PigeonPose,

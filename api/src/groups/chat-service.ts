@@ -9,12 +9,13 @@ import {
   type MessageReaction,
   type MessageReactionCount,
   type MessageReactionExtras,
+  type StickerKind,
 } from '@kurda/shared';
 import { AppError } from '../plugins/errors.js';
 import { assertUnrestricted } from '../moderation/restrictions.js';
 import type { FlaggedMessage } from '../moderation/service.js';
 import { assertParentalAllowed, switchedOffSql } from '../parental/supervision.js';
-import { gameRef, type KindColumns } from '../chat/kinds.js';
+import { gameRef, stickerRef, type KindColumns } from '../chat/kinds.js';
 import { giftCards } from '../gifts/cards.js';
 import { claimThanks, thanksRefs } from '../gifts/thanks.js';
 import { inTransaction } from '../moderation/tx.js';
@@ -45,7 +46,7 @@ export interface ChatModeration extends ContactFlags {
   recordOffense(userId: string, flagged?: FlaggedMessage): Promise<unknown>;
 }
 
-/** A message in a group's channel: text, or a gift or game card with no body. A deleted message carries nothing. */
+/** A message in a group's channel: text, or a sticker, a gift or a game card with no body. A deleted message carries nothing. */
 export interface GroupMessage extends ChatMessageExtras, MessageReactionExtras {
   id: string;
   senderId: string;
@@ -54,7 +55,7 @@ export interface GroupMessage extends ChatMessageExtras, MessageReactionExtras {
   displayName: string | null;
   /** already resolved (uploaded photo -> chosen avatar); null when unknown */
   avatarUrl: string | null;
-  /** null for a gift or a game card; '' once deleted */
+  /** null for a sticker, a gift or a game card; '' once deleted */
   body: string | null;
   createdAt: string;
   deleted: boolean;
@@ -197,40 +198,41 @@ export class GroupChatService {
 
   /**
    * A text message, or with `thanksFor` (a gift batch the sender was given in this group) a one-tap thanks for it, which
-   * is stored with a fixed text rather than the client's and marks the gift thanked (gifts/thanks.ts).
+   * is stored with a fixed text rather than the client's and marks the gift thanked (gifts/thanks.ts), or with `sticker` a
+   * sticker, which has no words to check.
    */
   async send(
     userId: string,
     groupId: string,
     rawBody: string,
     publicUrl: PublicUrl = () => null,
-    thanksFor?: string,
+    { thanksFor, sticker = null }: { thanksFor?: string; sticker?: StickerKind | null } = {},
   ): Promise<GroupMessage> {
     await this.assertCanPost(groupId, userId);
-    const kind = thanksFor ? 'thanks' : 'text';
-    const trimmed = thanksFor ? THANKS_FALLBACK_BODY : stripControlChars(rawBody).trim();
-    if (!trimmed || trimmed.length > MAX_GROUP_MESSAGE_LEN) {
+    const kind = sticker ? 'sticker' : thanksFor ? 'thanks' : 'text';
+    const trimmed = sticker ? '' : thanksFor ? THANKS_FALLBACK_BODY : stripControlChars(rawBody).trim();
+    if (!sticker && (!trimmed || trimmed.length > MAX_GROUP_MESSAGE_LEN)) {
       throw new AppError('BAD_MESSAGE', 400, `message must be 1–${MAX_GROUP_MESSAGE_LEN} characters`);
     }
-    if (!thanksFor) {
+    if (kind === 'text') {
       const readersSql = 'SELECT m.user_id FROM group_members m WHERE m.group_id = $2 AND m.user_id <> $1';
       await refuseContactDetails(this.pool, this.moderation, { writerId: userId, text: trimmed, targetType: 'group_message', readersSql, params: [groupId] });
     }
-    // mask profanity on delivery; flagged messages escalate repeat offenders (a thanks has no words of its own)
-    const filtered = this.moderation && !thanksFor ? this.moderation.filter(trimmed) : { masked: trimmed, flagged: false };
-    const body = filtered.masked;
+    // mask profanity on delivery; flagged messages escalate repeat offenders (a thanks and a sticker have no words of their own)
+    const filtered = this.moderation && kind === 'text' ? this.moderation.filter(trimmed) : { masked: trimmed, flagged: false };
+    const body = sticker ? null : filtered.masked;
     const insert = (executor: Pick<pg.Pool, 'query'>) =>
       executor.query<{
         id: string; created_at: Date; username: string; display_name: string | null;
         profile_photo_key: string | null; selected_avatar_key: string | null;
       }>(
         `WITH ins AS (
-           INSERT INTO group_messages (group_id, sender_id, body, kind, gift_batch_id) VALUES ($1, $2, $3, $4::text, $5::uuid)
+           INSERT INTO group_messages (group_id, sender_id, body, kind, gift_batch_id, sticker) VALUES ($1, $2, $3, $4::text, $5::uuid, $6::text)
            RETURNING id, sender_id, created_at
          )
          SELECT ins.id, ins.created_at, u.username, u.display_name, u.profile_photo_key, u.selected_avatar_key
            FROM ins JOIN users u ON u.id = ins.sender_id`,
-        [groupId, userId, body, kind, thanksFor ?? null],
+        [groupId, userId, body, kind, thanksFor ?? null, sticker],
       );
     let thanks: ChatThanksRef | null = null;
     const row = thanksFor
@@ -257,6 +259,7 @@ export class GroupChatService {
       gift: null,
       game: null,
       thanks,
+      sticker,
     };
     await this.publishFrom(groupId, userId, { type: 'group_msg', groupId, message }).catch(() => undefined);
     void this.pushes?.group(groupId, userId, message);
@@ -327,7 +330,7 @@ export class GroupChatService {
       }
     >(
       `SELECT m.id, m.sender_id, u.username, u.display_name, u.profile_photo_key, u.selected_avatar_key,
-              m.body, m.created_at, m.deleted_at, m.deleted_by, m.kind, m.gift_batch_id, m.game, m.game_lobby_id
+              m.body, m.created_at, m.deleted_at, m.deleted_by, m.kind, m.gift_batch_id, m.game, m.game_lobby_id, m.sticker
          FROM group_messages m JOIN users u ON u.id = m.sender_id JOIN groups g ON g.id = m.group_id
          LEFT JOIN group_members me ON me.group_id = m.group_id AND me.user_id = $3
         WHERE m.group_id = $1 AND m.created_at > ${CLEARED_BEFORE}
@@ -363,6 +366,7 @@ export class GroupChatService {
           kind: r.kind,
           gift: live && r.kind === 'gift' && r.gift_batch_id ? cards.get(r.gift_batch_id) ?? null : null,
           game: live ? gameRef(r) : null,
+          sticker: live ? stickerRef(r) : null,
           thanks: live && r.kind === 'thanks' && r.gift_batch_id ? thanked.get(r.gift_batch_id) ?? null : null,
           reactions: live ? reactions.get(r.id) ?? [] : [],
           // its writer took it back, rather than a moderator removing it

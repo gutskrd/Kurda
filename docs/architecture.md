@@ -127,6 +127,9 @@ to 60 of them, in memory only, forgotten when the account changes and as soon as
 tap changes is shown before the server answers and taken back if it refuses (`mobile/src/api/optimistic.ts`). Money,
 gifts and deletions are the exceptions: those wait for the answer.
 
+The stickers used lately stay on the phone (`hevalo_lately_stickers_v1`) and are forgotten when the account changes; a
+member's favourites are on the account.
+
 ## Cost
 
 The API, its database and its Redis are small plans, and most of their work

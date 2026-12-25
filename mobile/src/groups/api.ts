@@ -19,6 +19,7 @@ import type {
   GroupStanding,
   PendingPicture,
   Role,
+  StickerKind,
 } from '@kurda/shared';
 
 /**
@@ -56,7 +57,7 @@ export interface GroupMessage extends Partial<ChatMessageExtras> {
   /** The name the sender chose to be shown by; an older server leaves it out. */
   displayName?: string | null;
   avatarUrl: string | null;
-  /** Null for a gift or a game card; '' once deleted. */
+  /** Null for a sticker, a gift or a game card; '' once deleted. */
   body: string | null;
   createdAt: string;
   deleted: boolean;
@@ -89,8 +90,8 @@ export function setGroupNotifications(client: ApiClient, groupId: string, mutedF
   return client.put<GroupNotifications>(`/groups/${groupId}/notifications`, { mutedFor });
 }
 
-export function sendToGroup(client: ApiClient, groupId: string, body: string): Promise<ApiResult<GroupMessage>> {
-  return client.post<GroupMessage>(`/groups/${groupId}/chat`, { body });
+export function sendToGroup(client: ApiClient, groupId: string, said: { body: string } | { sticker: StickerKind }): Promise<ApiResult<GroupMessage>> {
+  return client.post<GroupMessage>(`/groups/${groupId}/chat`, said);
 }
 
 /** How many messages from others wait unread in each of the reader's groups. */

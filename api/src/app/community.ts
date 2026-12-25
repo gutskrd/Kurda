@@ -44,6 +44,7 @@ import { registerImageReportRoutes } from '../images/report-routes.js';
 import { registerImagePostRoutes } from '../images/routes.js';
 import { createQueueConnection } from '../jobs/queue.js';
 import { makePushSendJob, pushRecorded } from '../jobs/push-jobs.js';
+import { registerFavouriteStickerRoutes } from '../letters/favourite-stickers.js';
 import { registerLetterRoutes } from '../letters/routes.js';
 import { LetterService } from '../letters/service.js';
 import { registerLibraryCommentRoutes } from '../library/comment-routes.js';
@@ -332,6 +333,7 @@ export function registerLiveSocial(
     pictures: moderationKit.pictures,
   });
   registerLetterRoutes(app, letterService);
+  registerFavouriteStickerRoutes(app, app.db);
   // and once a person approves it, its reader hears of it the way any letter's reader does
   moderationKit.pictures.useLetters(letterService);
 

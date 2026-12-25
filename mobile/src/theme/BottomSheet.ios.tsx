@@ -21,20 +21,25 @@ const GRABBER_ROOM = spacing.lg;
 
 /**
  * The system drops a sheet asked for while the screen under it is still on its way out, so it is asked for again: after
- * this long, and once the phone has drawn this many frames. While it is too busy to draw, the first is still on its way,
- * and a second one would take it down.
+ * this long, and once the phone has drawn this many frames without a hitch. While it is busy, the first is still on its
+ * way, and a second one would take it down. A phone that is never calm is asked in the end all the same.
  */
 const RISE_LIMIT_MS = 1000;
-const RISE_FRAMES = 60;
+const RISE_FRAMES = 45;
+const HITCH_MS = 40;
+const RISE_PATIENCE_MS = 6000;
 const ATTEMPTS = 3;
 
-/** Runs `then` once `ms` have passed and `frames` have been drawn, however long the phone takes over them. Returns its cancel. */
-function onceDrawn(ms: number, frames: number, then: () => void): () => void {
+/** Runs `then` once `ms` have passed and `frames` have come one soon after another, or after `patience`. Returns its cancel. */
+function onceCalm({ ms, frames, patience }: { ms: number; frames: number; patience: number }, then: () => void): () => void {
   const since = Date.now();
+  let last = since;
   let left = frames;
   const draw = (): void => {
-    left -= 1;
-    if (left > 0 || Date.now() - since < ms) frame = requestAnimationFrame(draw);
+    const now = Date.now();
+    if (now - last <= HITCH_MS) left -= 1;
+    last = now;
+    if (now - since < patience && (left > 0 || now - since < ms)) frame = requestAnimationFrame(draw);
     else then();
   };
   let frame = requestAnimationFrame(draw);
@@ -82,6 +87,7 @@ export function BottomSheet(props: BottomSheetProps): React.JSX.Element | null {
   const [stage, setStage] = useState<Stage>('away');
   const [rise, setRise] = useState<Rise>('none');
   const [attempt, setAttempt] = useState(0);
+  const [fallen, setFallen] = useState(false);
   const [detent, setDetent] = useState(0);
   const leftTurn = useRef<(() => void) | null>(null);
   const standing = useRef(false);
@@ -96,6 +102,7 @@ export function BottomSheet(props: BottomSheetProps): React.JSX.Element | null {
   const gone = (): void => {
     setStage('away');
     setRise('none');
+    setFallen(false);
     leftTurn.current?.();
     leftTurn.current = null;
     if (visible) onClose();
@@ -111,7 +118,7 @@ export function BottomSheet(props: BottomSheetProps): React.JSX.Element | null {
   const takenDown = (): void => {
     if (stage !== 'here' || seen.current || attempt >= ATTEMPTS) return gone();
     setRise('none');
-    setAttempt(attempt + 1);
+    setFallen(true);
   };
 
   const leave = (): void => {
@@ -129,17 +136,31 @@ export function BottomSheet(props: BottomSheetProps): React.JSX.Element | null {
       seen.current = false;
       setStage('here');
       setRise('none');
+      setFallen(false);
       setDetent(0);
       setAttempt(1);
     });
   }, [visible]);
 
   // One that never comes counts as closed in the end, so the button that asked for it works again.
-  const askAgain = useEffectEvent(() => (attempt < ATTEMPTS ? setAttempt(attempt + 1) : goneUnheard()));
+  const askAgain = useEffectEvent(() => (attempt < ATTEMPTS ? setFallen(true) : goneUnheard()));
   useEffect(() => {
-    if (stage !== 'here' || rise !== 'none') return;
-    return onceDrawn(RISE_LIMIT_MS, RISE_FRAMES, () => askAgain());
-  }, [stage, rise, attempt]);
+    if (stage !== 'here' || rise !== 'none' || fallen) return;
+    return onceCalm({ ms: RISE_LIMIT_MS, frames: RISE_FRAMES, patience: RISE_PATIENCE_MS }, () => askAgain());
+  }, [stage, rise, attempt, fallen]);
+
+  // The next one waits until nothing is left of the last, which may have been on its way after all.
+  const riseAgain = useEffectEvent(() => {
+    seen.current = false;
+    setRise('none');
+    setFallen(false);
+    setAttempt(attempt + 1);
+  });
+  useEffect(() => {
+    if (!fallen) return;
+    leftAtOnce();
+    return whenClear(() => riseAgain());
+  }, [fallen]);
 
   const off = stage === 'leaving' && rise === 'up';
   const waitedLongEnough = useEffectEvent(() => (off ? goneUnheard() : setRise('up')));
@@ -208,7 +229,7 @@ export function BottomSheet(props: BottomSheetProps): React.JSX.Element | null {
       }}
     >
       {page}
-      {off ? null : (
+      {off || fallen ? null : (
         <ScreenStackItem
           screenId="sheet"
           activityState={2}

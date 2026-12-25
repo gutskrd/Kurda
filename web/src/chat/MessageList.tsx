@@ -15,6 +15,7 @@ import { ReactionChips } from './ReactionChips';
 import { Avatar } from '../components/Avatar';
 import { MessageBody } from '../components/GameInviteCard';
 import { useLocale, useT } from '../i18n/I18nProvider';
+import { SentSticker } from '../letters/Stickers';
 
 /**
  * A chat thread shared by direct and group threads: a pill per day, runs of bubbles per sender with one face at the
@@ -24,9 +25,10 @@ import { useLocale, useT } from '../i18n/I18nProvider';
  */
 
 interface ChatMessage extends Threaded {
-  /** null for a gift or a game card, which `renderBody` draws */
+  /** null for a sticker, and for a gift or a game card, which `renderBody` draws */
   body: string | null;
   kind?: ChatMessageKind;
+  sticker?: string | null;
   /** who wrote it */
   username?: string;
   /** the name they chose to be shown by, printed over their run in a group */
@@ -150,7 +152,7 @@ export function MessageList<T extends ChatMessage>({
                       <div
                         key={m.id}
                         className={`bubble${mine ? ' mine' : ''}${i === 0 ? ' is-first' : ''}${isLast ? ' is-last bubble-tail' : ''}${
-                          m.kind && m.kind !== 'text' && !m.deleted ? ' is-card' : ''
+                          m.deleted || !m.kind || m.kind === 'text' ? '' : m.kind === 'sticker' ? ' is-sticker' : ' is-card'
                         }${!m.deleted && isEmojiOnly(words) ? ' is-emoji' : ''}${m.deleted ? ' is-removed' : ''}${m.pending ? ` is-${m.pending}` : ''}${
                           fresh.has(m.id) ? ' is-arriving' : ''
                         }`}
@@ -158,6 +160,8 @@ export function MessageList<T extends ChatMessage>({
                       >
                         {m.deleted ? (
                           <em>{m.unsent ? (mine ? t('chat.unsentMine') : t('chat.unsentTheirs')) : t('chat.messageDeleted')}</em>
+                        ) : m.kind === 'sticker' ? (
+                          <SentSticker kind={m.sticker} />
                         ) : (
                           (renderBody?.(m) ?? <MessageBody body={m.body ?? ''} />)
                         )}
@@ -190,8 +194,8 @@ export function MessageList<T extends ChatMessage>({
                     if (m.deleted) return bubble;
                     const report = onReport && !mine ? () => onReport(m) : undefined;
                     const react = onReact ? (emoji: MessageReaction | null) => onReact(m, emoji) : undefined;
-                    // only words can be taken back; a gift or a game card stays what it was
-                    const unsend = onUnsend && mine && (!m.kind || m.kind === 'text') ? () => onUnsend(m) : undefined;
+                    // words and stickers can be taken back; a gift or a game card stays what it was
+                    const unsend = onUnsend && mine && (!m.kind || m.kind === 'text' || m.kind === 'sticker') ? () => onUnsend(m) : undefined;
                     return (
                       <Fragment key={m.id}>
                         <MessageLine

@@ -6322,4 +6322,7 @@ export const de: Catalogue = {
   'garden.visitor.hare.name': 'Kîvroşk',
   'garden.visitor.hare.meaning': 'Hase',
   'garden.visitor.hare.came': 'Ein Hase ist zu Besuch gekommen!',
+  'letters.paper.tone.azure': 'Hellblau',
+  'chat.preview.sticker': 'Sticker',
+  'chat.sticker': 'Sticker: {name}',
 };

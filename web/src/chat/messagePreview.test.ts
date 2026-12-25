@@ -14,6 +14,10 @@ describe('messagePreview', () => {
     expect(messagePreview({ body: 'Spas! 💛', kind: 'thanks' }, t)).toBe('Said thanks for a gift');
   });
 
+  it('calls a sticker a sticker', () => {
+    expect(messagePreview({ body: null, kind: 'sticker' }, t)).toBe('Sticker');
+  });
+
   it('describes a game invite instead of showing its URL', () => {
     // the whole point: a conversation row used to read
     // "https://hevalo.app/app/games/peyvok-battle?id=8f3c…"

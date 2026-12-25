@@ -1,5 +1,5 @@
 import type pg from 'pg';
-import { stripControlChars } from '@kurda/shared';
+import { isStickerKind, stripControlChars, type StickerKind } from '@kurda/shared';
 import type { PublicUrl } from '../cosmetics/access.js';
 import { loadAuthors, unknownAuthor, type Author } from '../social/authors.js';
 import { writtenForSql } from '../users/age.js';
@@ -10,6 +10,8 @@ export const MAX_COMMENT_LEN = 2_000;
 
 export interface CreateCommentInput {
   body?: string | null;
+  /** a sticker instead of words */
+  sticker?: StickerKind | null;
   parentId?: string | null;
 }
 
@@ -21,6 +23,7 @@ export interface Comment {
   parentCommentId: string | null;
   depth: number;
   body: string | null;
+  sticker: StickerKind | null;
   status: 'visible' | 'removed';
   replyCount: number;
   createdAt: Date;
@@ -44,7 +47,7 @@ export type MutateResult = { ok: true; comment: Comment } | { ok: false; reason:
 
 interface Row {
   id: string; post_id: string; author_id: string; author_role: AuthorRole; parent_comment_id: string | null;
-  depth: number; body: string | null; status: 'visible' | 'removed'; reply_count: number; created_at: Date; updated_at: Date;
+  depth: number; body: string | null; sticker: string | null; status: 'visible' | 'removed'; reply_count: number; created_at: Date; updated_at: Date;
 }
 
 /**
@@ -58,8 +61,9 @@ export class ImageCommentService {
   constructor(private readonly pool: pg.Pool) {}
 
   async create(postId: string, authorId: string, authorRole: AuthorRole, input: CreateCommentInput): Promise<CreateResult> {
-    const body = input.body != null ? clean(input.body) : null;
-    if (!body) return { ok: false, reason: 'empty' };
+    const sticker = input.sticker ?? null;
+    const body = input.body != null && !sticker ? clean(input.body) : null;
+    if (!body && !sticker) return { ok: false, reason: 'empty' };
 
     const client = await this.pool.connect();
     try {
@@ -89,9 +93,9 @@ export class ImageCommentService {
       }
 
       const res = await client.query<Row>(
-        `INSERT INTO image_comments (post_id, author_id, author_role, parent_comment_id, depth, body)
-         VALUES ($1,$2,$3,$4,$5,$6) RETURNING *`,
-        [postId, authorId, authorRole, input.parentId ?? null, depth, body],
+        `INSERT INTO image_comments (post_id, author_id, author_role, parent_comment_id, depth, body, sticker)
+         VALUES ($1,$2,$3,$4,$5,$6,$7) RETURNING *`,
+        [postId, authorId, authorRole, input.parentId ?? null, depth, body, sticker],
       );
       await client.query(`UPDATE image_posts SET comment_count = comment_count + 1 WHERE id = $1`, [postId]);
       await client.query('COMMIT');
@@ -152,12 +156,12 @@ export class ImageCommentService {
   }
 
   /** Edit own comment. Admins may edit any. */
-  async edit(commentId: string, actorId: string, actorIsAdmin: boolean, patch: CreateCommentInput): Promise<MutateResult> {
+  async edit(commentId: string, actorId: string, actorIsAdmin: boolean, patch: Pick<CreateCommentInput, 'body'>): Promise<MutateResult> {
     return this.owned(commentId, actorId, actorIsAdmin, async (client, row) => {
       const nextBody = patch.body !== undefined ? (patch.body != null ? clean(patch.body) : null) : row.body;
       if (!nextBody) return { ok: false as const, reason: 'empty' as const };
       const res = await client.query<Row>(
-        `UPDATE image_comments SET body = $2, updated_at = now() WHERE id = $1 RETURNING *`,
+        `UPDATE image_comments SET body = $2, sticker = NULL, updated_at = now() WHERE id = $1 RETURNING *`,
         [commentId, nextBody],
       );
       return { ok: true as const, comment: toComment(res.rows[0]!) };
@@ -169,7 +173,7 @@ export class ImageCommentService {
     return this.owned(commentId, actorId, actorIsAdmin, async (client, row) => {
       if (row.status === 'removed') return { ok: true as const, comment: toComment(row) };
       const res = await client.query<Row>(
-        `UPDATE image_comments SET status = 'removed', body = NULL, updated_at = now() WHERE id = $1 RETURNING *`,
+        `UPDATE image_comments SET status = 'removed', body = NULL, sticker = NULL, updated_at = now() WHERE id = $1 RETURNING *`,
         [commentId],
       );
       await client.query(`UPDATE image_posts SET comment_count = GREATEST(0, comment_count - 1) WHERE id = $1`, [row.post_id]);
@@ -210,7 +214,8 @@ function clean(input: string): string {
 function toComment(r: Row): Comment {
   return {
     id: r.id, postId: r.post_id, authorId: r.author_id, authorRole: r.author_role,
-    parentCommentId: r.parent_comment_id, depth: r.depth, body: r.body, status: r.status,
+    parentCommentId: r.parent_comment_id, depth: r.depth, body: r.body,
+    sticker: isStickerKind(r.sticker) ? r.sticker : null, status: r.status,
     replyCount: r.reply_count, createdAt: r.created_at, updatedAt: r.updated_at,
   };
 }

@@ -1,3 +1,5 @@
+import type { StickerKind } from '@kurda/shared';
+
 /**
  * The comment thread under a post and the optimistic changes made to it before the server answers. Native-free,
  * so reply placement, deletes and their undo are unit-tested. Library posts and pictures share it (paths in
@@ -31,6 +33,8 @@ export interface ThreadComment {
   body: string | null;
   audioMediaId?: string | null;
   audioUrl?: string | null;
+  /** A sticker instead of words; left out by an older server. */
+  sticker?: StickerKind | null;
   status: 'visible' | 'removed';
   replyCount: number;
   createdAt: string;

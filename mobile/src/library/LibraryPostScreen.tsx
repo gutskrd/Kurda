@@ -1,5 +1,5 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { StyleSheet, View, type ScrollView } from 'react-native';
 import { Text } from '../theme/Text';
 import { Pressable, ReachGroup } from '../theme/Pressable';
 import { useAuth } from '../auth/AuthContext';
@@ -31,6 +31,7 @@ import { faceFamily, fontOf } from '../writing/faces';
 import { onPostSaved } from '../composer/postSaved';
 import { CommentComposer, CommentList, CommentsSkeleton } from '../comments/CommentList';
 import { useCommentThread, type CommentDraft } from '../comments/useCommentThread';
+import { useSeenWhenSent } from '../comments/useSeenWhenSent';
 import { askFirst } from '../comments/askFirst';
 import { heldDim } from '../theme/MotionParts';
 import { useNavigation } from '@react-navigation/native';
@@ -62,7 +63,7 @@ import { howManyComments } from '../comments/howMany';
 import { KeyboardFollow } from '../theme/KeyboardFollow';
 import { showNotice } from '../theme/notice';
 import { SheetSlot } from '../theme/SheetSlot';
-import { FIRST_POST_ANSWERS, drawnOn, paperOfPost, postSides, type LetterDecor, type ReplyRule } from '@kurda/shared';
+import { FIRST_POST_ANSWERS, drawnOn, paperOfPost, postSides, type LetterDecor, type ReplyRule, type StickerKind } from '@kurda/shared';
 
 /**
  * Read a written post: how often it was read, its title and body, an inline audio player when it has a narration, the
@@ -103,6 +104,9 @@ export function LibraryPostScreen({ postId, openGift, onExit }: { postId: string
     if (back.audioUrl) setVoiceUri((now) => now ?? back.audioUrl ?? null);
   }, []);
   const thread = useCommentThread('library', postId, countBy, wordsBack);
+  const scroll = useRef<ScrollView>(null);
+  const commentsAt = useRef(0);
+  useSeenWhenSent(thread, scroll, commentsAt);
   const voiceNote = useVoiceNote({ value: voiceUri, onChange: setVoiceUri });
   const loadComments = thread.load;
 
@@ -153,8 +157,8 @@ export function LibraryPostScreen({ postId, openGift, onExit }: { postId: string
   const send = thread.send;
   /** A comment into the thread and to the server; false when it was refused. */
   const say = useCallback(
-    (body: string, voice: string | null) =>
-      send({ body: body || null, audioUrl: voice }, async (parentId) => {
+    (body: string, voice: string | null, sticker?: StickerKind) =>
+      send({ body: body || null, audioUrl: voice, sticker }, async (parentId) => {
         // The voice note goes up first; the comment carries the id it comes back with.
         let audioMediaId: string | undefined;
         if (voice) {
@@ -162,7 +166,7 @@ export function LibraryPostScreen({ postId, openGift, onExit }: { postId: string
           if (!up.ok) return { ok: false, title: t('library.voiceCommentFailed'), error: { message: up.error, limited: up.limited } };
           audioMediaId = up.audioMediaId;
         }
-        const res = await addComment(client, postId, { body: body || undefined, audioMediaId, parentId });
+        const res = await addComment(client, postId, { body: body || undefined, audioMediaId, sticker, parentId });
         if (res.ok) return { ok: true, comment: res.data };
         // Its author closed replies since the page was read: said in a word, and the composer gives way to the line saying so.
         if (res.error.code === 'REPLIES_CLOSED') {
@@ -256,7 +260,7 @@ export function LibraryPostScreen({ postId, openGift, onExit }: { postId: string
           {post === null ? (
             <PostSkeleton />
           ) : (
-            <PostScroll style={styles.page} contentContainerStyle={[styles.body, styles.gutter]} scrollEnabled={!holding}>
+            <PostScroll scroll={scroll} style={styles.page} contentContainerStyle={[styles.body, styles.gutter]} scrollEnabled={!holding}>
               {/* Nobody is told that nobody has read them yet. */}
               {post.viewCount > 0 ? (
                 <View style={[styles.reads, { flexDirection: dir.row, alignSelf: edge }]}>
@@ -340,7 +344,7 @@ export function LibraryPostScreen({ postId, openGift, onExit }: { postId: string
               {greet && post.author ? <FirstPostWelcome name={shownName(post.author)} onSay={(word) => require('comment') && void say(word, null)} /> : null}
               {/* With nobody's answer yet, the greeting stands where the empty thread would say so. */}
               {greet && post.commentCount === 0 ? null : (
-                <>
+                <View style={styles.comments} onLayout={(e) => (commentsAt.current = e.nativeEvent.layout.y)}>
                   <Text
                     style={[styles.commentsTitle, { color: colors.textSecondary }]}
                     accessibilityLabel={post.commentCount === 1 ? undefined : howManyComments(post.commentCount, formatNumber(post.commentCount, locale), t)}
@@ -359,7 +363,7 @@ export function LibraryPostScreen({ postId, openGift, onExit }: { postId: string
                       })
                     }
                   />
-                </>
+                </View>
               )}
             </PostScroll>
           )}
@@ -372,6 +376,7 @@ export function LibraryPostScreen({ postId, openGift, onExit }: { postId: string
               value={draft}
               onChangeText={setDraft}
               onSubmit={() => void submit()}
+              onSticker={(sticker) => void say('', null, sticker)}
               ready={!!draft.trim() || !!voiceUri}
               placeholder={t(voiceUri ? 'library.notePlaceholder' : 'comments.add')}
               maxLength={10000}
@@ -484,6 +489,7 @@ const styles = StyleSheet.create({
   body: { paddingBottom: spacing.xl, gap: spacing.md },
   title: { ...display(typography.sizes.title) },
   postBody: { fontSize: typography.sizes.text, lineHeight: BODY_LINE },
+  comments: { gap: spacing.md },
   commentsTitle: { fontSize: typography.sizes.text, fontWeight: typography.weights.bold, marginTop: spacing.sm },
   commentsTitleSkeleton: { marginTop: spacing.sm },
   closed: { alignItems: 'center', justifyContent: 'center', gap: spacing.xs, paddingTop: spacing.ms, borderTopWidth: StyleSheet.hairlineWidth },

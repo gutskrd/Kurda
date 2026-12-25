@@ -1,4 +1,4 @@
-import { PICTURE_W, STICKER_SIZE, STICKER_SIZES, STICKER_TURN_MAX, stickerSpot, type LetterDecor, type PaperSticker, type StickerKind } from '@kurda/shared';
+import { PEEKING, PICTURE_W, STICKER_SIZES, STICKER_TURN_MAX, stickerSize, stickerSpot, type LetterDecor, type PaperSticker, type StickerKind } from '@kurda/shared';
 
 /**
  * The phone's arithmetic for stickers (shared letter-paper.ts defines them and their limits): where a new one lands,
@@ -49,10 +49,56 @@ export function fitSticker(s: PaperSticker, area: StickerArea): PaperSticker {
   };
 }
 
-/** A new sticker near `centre`, the `count`th on this surface, where the shared spiral puts it (letter-paper.ts `stickerSpot`). */
-export function placeSticker(kind: StickerKind, centre: { x: number; y: number }, area: StickerArea, count: number): PaperSticker {
-  const { x, y, turn } = stickerSpot(centre, area, count);
-  return fitSticker({ kind, x, y, size: STICKER_SIZE, turn }, area);
+/** The empty part of a sheet in sight, under its words, and the stickers already on the sheet. */
+export interface FreeRoom {
+  top: number;
+  bottom: number;
+  stuck: readonly PaperSticker[];
+}
+
+/** How far apart two stickers' middles lie, as a share of both sizes: clear of each other, then as close as neither hides the other. */
+const APART = [0.55, 0.48, 0.42];
+
+/** Under the words a sticker may reach out of sight by this share of its size rather than cover them. */
+const OUT_OF_SIGHT = 0.3;
+
+/** The spot nearest the middle of the free room where a sticker covers neither words nor another sticker, if there is one. */
+function clearSpot(size: number, area: StickerArea, { stuck, ...room }: FreeRoom): { x: number; y: number } | null {
+  const [top, seen] = [Math.ceil(room.top), Math.floor(room.bottom)];
+  const bottom = seen - top >= size * (1 - OUT_OF_SIGHT) ? Math.min(Math.max(seen, top + size), area.height) : seen;
+  const middle = { x: area.width / 2, y: (top + bottom) / 2 };
+  // From the middle out to every edge in steps of about a quarter of the sticker.
+  const [side, up] = [(area.width - size) / 2, (bottom - top - size) / 2];
+  if (side < 0 || up < 0) return null;
+  const [across, down] = [Math.ceil(side / (size / 4)), Math.ceil(up / (size / 4))];
+  const spots: { x: number; y: number; far: number }[] = [];
+  for (let j = -down; j <= down; j += 1) {
+    for (let i = -across; i <= across; i += 1) {
+      const [dx, dy] = [across && (i / across) * side, down && (j / down) * up];
+      spots.push({ x: middle.x + dx, y: middle.y + dy, far: Math.hypot(dx, dy) });
+    }
+  }
+  spots.sort((a, b) => a.far - b.far);
+  for (const apart of APART) {
+    const spot = spots.find(({ x, y }) => stuck.every((s) => Math.hypot(s.x - x, s.y - y) >= (s.size + size) * apart));
+    if (spot) return spot;
+  }
+  return null;
+}
+
+/**
+ * A new sticker, in the `free` room while that has a place for it; otherwise near `centre`, the `count`th on this
+ * surface, where the shared spiral puts it (letter-paper.ts `stickerSpot`). One that looks round a corner lands on the
+ * edge it looks in from.
+ */
+export function placeSticker(kind: StickerKind, centre: { x: number; y: number }, area: StickerArea, count: number, free?: FreeRoom): PaperSticker {
+  const size = stickerSize(kind);
+  const { turn, ...near } = stickerSpot(centre, area, count, size);
+  const { x, y } = (free && clearSpot(size, area, free)) ?? near;
+  const from = PEEKING[kind];
+  if (!from) return fitSticker({ kind, x, y, size, turn }, area);
+  const at = from === 'bottom' ? { x, y: area.height - size / 2 } : { x: from === 'left' ? size / 2 : area.width - size / 2, y };
+  return fitSticker({ kind, ...at, size, turn: 0 }, area);
 }
 
 /** A screen reader's steps, each one action. */
@@ -109,12 +155,27 @@ export function pictureFrame(box: { width: number; height: number }, aspect: num
  * height is taken to show the whole sheet.
  */
 export function middleInSight(top: number, height: number, seen: number, scale: number, area: StickerArea): { x: number; y: number } {
-  const s = scale || 1;
+  const { from, to } = partInSight(top, height, seen);
+  return { x: area.width / 2, y: clamp((from + to) / 2 / (scale || 1), 0, area.height) };
+}
+
+function partInSight(top: number, height: number, seen: number): { from: number; to: number } {
   const screen = seen > 0 ? seen : height;
   const from = clamp(-top, 0, height);
   const to = clamp(screen - top, 0, height);
-  const middle = to > from ? (from + to) / 2 : Math.min(height, screen) / 2;
-  return { x: area.width / 2, y: clamp(middle / s, 0, area.height) };
+  return to > from ? { from, to } : { from: 0, to: Math.min(height, screen) };
+}
+
+/** The bar with the main button covers this much of the screen's foot. */
+const FOOT_BAR = 96;
+/** Kept free under the last line of the words, in page units. */
+const UNDER_WORDS = 20;
+
+/** The part of a sheet in sight, measured as for `middleInSight`, that lies under its words: they end at `words`, in page units. */
+export function freeInSight(top: number, height: number, seen: number, scale: number, area: StickerArea, words: number): { top: number; bottom: number } {
+  const { from, to } = partInSight(top, height, seen > FOOT_BAR ? seen - FOOT_BAR : seen);
+  const s = scale || 1;
+  return { top: Math.max(from / s, words && words + UNDER_WORDS), bottom: Math.min(to / s, area.height) };
 }
 
 // ── which picture each sticker is on

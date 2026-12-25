@@ -1,5 +1,23 @@
 import { describe, expect, it } from 'vitest';
-import { PAPER_H, PAPER_SIDE, PAPER_STYLES, PAPER_TEXTS, PAPER_W, contrastRatio, isDarkTone, paperColors, paperLay, type LetterDecor } from './letter-paper.js';
+import { mix } from './art/svg.js';
+import {
+  PAPER_EDGE,
+  PAPER_EDGES,
+  PAPER_FEEL,
+  PAPER_FEELS,
+  PAPER_H,
+  PAPER_SIDE,
+  PAPER_STYLES,
+  PAPER_TEXTS,
+  PAPER_W,
+  contrastRatio,
+  feelShade,
+  isDarkTone,
+  paperColors,
+  paperLay,
+  printBelow,
+  type LetterDecor,
+} from './letter-paper.js';
 import { linesOf } from './post-page.js';
 import { READY_PAPERS, albumPaper, drawnOn, heldText, paperOfPost, paperText, samePaper, sheetOfPost, underSheet } from './post-paper.js';
 
@@ -10,7 +28,7 @@ const stroke = { tool: 'pen', color: 'navy', width: 6, points: [10, 10, 40, 40] 
 describe('the paper of a post', () => {
   it('is its writer’s, or always the same ready-made one, each about as often', () => {
     expect(paperOfPost({ id: 'a', decor: { paper: kilim } })).toBe(kilim);
-    for (const paper of READY_PAPERS) {
+    for (const paper of READY_PAPERS.slice(0, 12)) {
       const used = ids.filter((id) => paperOfPost({ id }) === paper).length;
       expect(used).toBeGreaterThan(60);
       expect(used).toBeLessThan(140);
@@ -32,24 +50,55 @@ describe('the paper of a post', () => {
   });
 });
 
+describe('what a paper is made of', () => {
+  it('keeps the words as easy to read as on smooth paper', () => {
+    // How much of the sheet a painted layer covers where words stand, seen from reading distance.
+    const COVER = { rough: 0.035, fibre: 0.087, linen: 0.101, handmade: 0.033 } as const;
+    for (const paper of READY_PAPERS) {
+      const { ink, sheet } = paperColors(paper);
+      const shade = paper.feel && PAPER_FEEL[paper.feel].shade;
+      if (!shade) continue;
+      const { colour, opacity } = feelShade(paper.tone);
+      expect(contrastRatio(ink, mix(sheet, colour, COVER[shade] * opacity)), JSON.stringify(paper)).toBeGreaterThanOrEqual(4.5);
+    }
+  });
+
+  it('is shown in the ready-made papers, every kind and every edge at least once', () => {
+    expect(new Set(READY_PAPERS.map((p) => p.feel))).toEqual(new Set([undefined, ...PAPER_FEELS]));
+    expect(new Set(READY_PAPERS.map((p) => p.edge))).toEqual(new Set([undefined, ...PAPER_EDGES]));
+  });
+
+  it('keeps the words of an edged sheet clear of its ends', () => {
+    for (const style of PAPER_STYLES) {
+      for (const edge of PAPER_EDGES) {
+        const [plain, cut] = [paperLay({ style }), paperLay({ style, edge })];
+        const head = PAPER_EDGE[edge].head + printBelow({ style, edge });
+        expect(cut.top - plain.top).toBe(head);
+        expect(cut.first - plain.first).toBe(head);
+        expect(cut.foot - plain.foot).toBe(PAPER_EDGE[edge].foot);
+      }
+    }
+  });
+});
+
 describe('how large words are written on a sheet', () => {
   const short = 'Roj baş!';
   const long = 'Îro ez bi dayika xwe re çûm bazarê û me hinarên sor kirîn. '.repeat(6);
 
   it('is large for a few words, smaller for many, and always one of the sizes', () => {
     for (const style of PAPER_STYLES) {
-      expect(paperText(short, style)).toBe(PAPER_TEXTS[0]);
-      expect(paperText('', style)).toBe(PAPER_TEXTS[0]);
-      expect(paperText(long, style)).toBeLessThan(PAPER_TEXTS[0]);
-      expect(PAPER_TEXTS).toContain(paperText(long.repeat(9), style));
+      expect(paperText(short, { style })).toBe(PAPER_TEXTS[0]);
+      expect(paperText('', { style })).toBe(PAPER_TEXTS[0]);
+      expect(paperText(long, { style })).toBeLessThan(PAPER_TEXTS[0]);
+      expect(PAPER_TEXTS).toContain(paperText(long.repeat(9), { style }));
     }
   });
 
   it('stays while something is drawn beside the words, until they would leave the page', () => {
-    expect(heldText(undefined, long, 'lined')).toBeUndefined();
-    expect(heldText(60, short, 'lined')).toBe(60);
-    expect(heldText(104, `${short} ${short}`, 'lined')).toBe(104);
-    const text = heldText(104, long, 'lined')!;
+    expect(heldText(undefined, long, { style: 'lined' })).toBeUndefined();
+    expect(heldText(60, short, { style: 'lined' })).toBe(60);
+    expect(heldText(104, `${short} ${short}`, { style: 'lined' })).toBe(104);
+    const text = heldText(104, long, { style: 'lined' })!;
     expect(text).toBeLessThan(104);
     const { top, rule } = paperLay({ style: 'lined', text });
     expect(top + linesOf(long, text, PAPER_W - 2 * PAPER_SIDE) * rule).toBeLessThan(PAPER_H);

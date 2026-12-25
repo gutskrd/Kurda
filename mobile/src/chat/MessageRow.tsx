@@ -17,10 +17,13 @@ import { MessageContent, hasControls, isCardMessage } from './MessageContent';
 import { MessageMenu, type HeldRect } from './MessageMenu';
 import { messageA11y, messageActions, openMessageOptions, type MessageOptions } from './messageOptions';
 import { ReactionChips } from './ReactionChips';
+import { SentSticker, stickerOf } from './SentSticker';
 import { RojQuote } from './RojQuote';
 import { DayPill } from './ThreadParts';
 import { UnsentNote } from './UnsentNote';
 import { ThanksLine } from '../gifts/ThanksLine';
+import { stickerName } from '../letters/StickerArt';
+import { useKeepSticker } from '../letters/favouriteStickers';
 
 /** A message as a thread shows it: the server's, or one sent from here that is on its way or was not sent. */
 export type RowMessage = ChatMessage & { pending?: 'sending' | 'failed' };
@@ -33,7 +36,7 @@ export type RowMessage = ChatMessage & { pending?: 'sending' | 'failed' };
  * pause, under the run before it, with whether your own was sent, delivered or read beside it. One of yours the server
  * was not reached for says "Not sent" under it, with Try again and Cancel.
  *
- * A message of only a few emoji is shown large without a bubble, a card (gift, game) is its own surface, and a
+ * A sticker and a message of only a few emoji are shown large without a bubble, a card (gift, game) is its own surface, and a
  * one-tap thanks is a line across the thread (gifts/ThanksLine.tsx). A message unsent or removed keeps its place as
  * a quiet outline saying which, so it does not reshuffle the conversation. An answer to someone's day has the day's small
  * picture over it (chat/RojQuote.tsx). Reactions sit under the bubble
@@ -72,7 +75,7 @@ function MessageRowView<M extends RowMessage>({
   onReport?: (message: M) => void;
   /** Put a reaction on, swap it or take it off (null); undefined where the reader cannot react. */
   onReact?: (message: M, emoji: MessageReaction | null) => void;
-  /** Unsend this message, offered on your own words once they are sent. */
+  /** Unsend this message, offered on your own words and stickers once they are sent. */
   onUnsend?: (message: M) => void;
   /** For one of yours that was not sent: send it again, or take it back out. */
   onRetry?: (id: string) => void;
@@ -88,7 +91,9 @@ function MessageRowView<M extends RowMessage>({
   const side = mine !== mirrored ? 'right' : 'left';
   const deleted = message.deleted === true;
   const card = isCardMessage(message) && !deleted;
+  const sticker = deleted ? null : stickerOf(message);
   const emoji = !card && !deleted && isEmojiOnly(message.body);
+  const keepSticker = useKeepSticker();
   // One element for screen readers, with its options among its actions, unless it holds a control of its own.
   const roj = !deleted && other ? (message.roj ?? null) : null;
   const whole = deleted || !(hasControls(message) || roj?.open);
@@ -100,8 +105,9 @@ function MessageRowView<M extends RowMessage>({
   const mineNow = myReaction(message.reactions);
   const options: MessageOptions = {
     words: card || deleted ? null : message.body,
+    keep: sticker ? keepSticker(sticker) : undefined,
     react: reacting ? { mine: mineNow, onReact: reacting } : undefined,
-    onUnsend: settled && mine && message.kind === 'text' && onUnsend ? () => onUnsend(message) : undefined,
+    onUnsend: settled && mine && (message.kind === 'text' || message.kind === 'sticker') && onUnsend ? () => onUnsend(message) : undefined,
     onReport: report,
   };
   // Where the message was when held, while its menu is up; the message itself waits in the menu meanwhile.
@@ -132,7 +138,9 @@ function MessageRowView<M extends RowMessage>({
     );
   }
 
-  const said = emoji ? (
+  const said = sticker ? (
+    <SentSticker kind={sticker} landing={arriving} />
+  ) : emoji ? (
     <Text style={styles.emoji}>{message.body}</Text>
   ) : (
     <Bubble mine={mine} side={side} first={place.first && !roj} last={place.last}>
@@ -151,9 +159,9 @@ function MessageRowView<M extends RowMessage>({
     content
   ) : roj && other ? (
     <View style={[styles.answer, side === 'right' ? styles.alignRight : styles.alignLeft]}>
-      <RojQuote roj={roj} words={message.body ?? ''} mine={mine} other={other} onHold={hold} a11y={messageA11y(t, options)} />
+      <RojQuote roj={roj} words={sticker ? stickerName(t, sticker) : (message.body ?? '')} mine={mine} other={other} onHold={hold} a11y={messageA11y(t, options)} />
       {/* Read out with the picture, which carries the message's actions. */}
-      <View accessibilityElementsHidden={roj.open} importantForAccessibility={roj.open ? 'no-hide-descendants' : 'auto'} style={emoji && roj.open ? styles.onPicture : null}>
+      <View accessibilityElementsHidden={roj.open} importantForAccessibility={roj.open ? 'no-hide-descendants' : 'auto'} style={(emoji || sticker) && roj.open ? styles.onPicture : null}>
         {said}
       </View>
     </View>
@@ -244,7 +252,7 @@ const styles = StyleSheet.create({
   alignRight: { alignItems: 'flex-end' },
   alignLeft: { alignItems: 'flex-start' },
   answer: { gap: spacing.xs },
-  // A heart sent for a day sits on the picture's foot.
+  // A heart or a sticker sent for a day sits on the picture's foot.
   onPicture: { marginTop: -28, marginHorizontal: -spacing.sm },
   sender: { fontSize: typography.sizes.text, marginBottom: 2, marginHorizontal: spacing.xs },
   // A message that is gone: an outline in the bubble's shape, without its fill or tail.

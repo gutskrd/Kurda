@@ -1,3 +1,4 @@
+import type { StickerKind } from '@kurda/shared';
 import type { ReactNode } from 'react';
 import { useNavigation } from '@react-navigation/native';
 import { StyleSheet, View } from 'react-native';
@@ -6,6 +7,9 @@ import { Pressable } from '../theme/Pressable';
 import { useAuth } from '../auth/AuthContext';
 import { useAccountGate } from '../auth/AccountGate';
 import { SendButton } from '../chat/SendButton';
+import { SentSticker, stickerOf } from '../chat/SentSticker';
+import { StickerButton } from '../chat/StickerButton';
+import { useKeepSticker } from '../letters/favouriteStickers';
 import { useInSheet } from '../theme/SheetSlot';
 import { MIN_TOUCH_TARGET, decorative, reachSlop } from '../a11y/a11y';
 import { useI18n } from '../i18n/I18nContext';
@@ -92,6 +96,7 @@ export function CommentList({
 }
 
 const AVATAR = 32;
+const STICKER = 116;
 const REPLY_AVATAR = 24;
 
 function CommentRow({
@@ -120,6 +125,9 @@ function CommentRow({
   const navigation = useNavigation<RootNavigation>();
   const author = authorOf(c, user);
   const removed = c.status === 'removed';
+  const sticker = removed ? null : stickerOf(c);
+  const keepSticker = useKeepSticker();
+  const keeping = sticker ? keepSticker(sticker) : null;
   const mine = c.authorId === user?.id;
   const size = nested ? REPLY_AVATAR : AVATAR;
   const loading = thread.loadingReplies.includes(c.id);
@@ -133,12 +141,13 @@ function CommentRow({
   const faceSlop = reachSlop(size, size, { limit: mirrored ? { left: SEAM, top: faceTop } : { right: SEAM, top: faceTop } });
   const replySlop = mirrored ? { ...ACTION_SLOP, right: SEAM } : { ...ACTION_SLOP, left: SEAM };
 
-  // What holding the comment offers: its words to copy, and Report on someone else's or Delete on your own.
+  // What holding the comment offers: its words to copy or its sticker to keep, and Report on someone else's or Delete on your own.
   const options: CommentOption[] =
     c.pending || removed
       ? []
       : [
           ...(c.body?.trim() ? [{ name: 'copy', label: t('chat.copy'), onPress: () => void Clipboard.setStringAsync(c.body ?? '') }] : []),
+          ...(keeping ? [{ name: 'keep', label: t(keeping.on ? 'letters.sticker.unfavourite' : 'letters.sticker.favourite'), onPress: keeping.toggle }] : []),
           ...(mine
             ? [{ name: 'delete', label: t('common.delete'), destructive: true, onPress: () => thread.confirmDelete(c) }]
             : [{ name: 'report', label: t('moderation.reportComment'), destructive: true, onPress: () => onReport(c) }]),
@@ -209,7 +218,11 @@ function CommentRow({
             onAccessibilityAction={(e: AccessibilityActionEvent) => options.find((a) => a.name === e.nativeEvent.actionName)?.onPress()}
             testID={`comment-words-${c.id}`}
           >
-            {voiceOnly ? (
+            {sticker ? (
+              <View style={{ alignSelf: edge }}>
+                <SentSticker kind={sticker} size={STICKER} landing={c.pending === true} />
+              </View>
+            ) : voiceOnly ? (
               <View style={[styles.voice, { flexDirection: dir.row }]}>
                 <Icon name="speaker" size={16} color={colors.textPrimary} />
                 <Text style={[styles.body, styles.voiceText, dir.text, { color: colors.textPrimary }]}>{text}</Text>
@@ -294,6 +307,7 @@ export function CommentComposer({
   placeholder,
   maxLength,
   voice,
+  onSticker,
 }: {
   thread: CommentThread;
   value: string;
@@ -305,6 +319,8 @@ export function CommentComposer({
   maxLength: number;
   /** Where a comment may be spoken: the microphone stands in Send's place until there is something to send. */
   voice?: VoiceNote;
+  /** Sends a sticker as the comment: its button stands there until there is something to send. */
+  onSticker: (kind: StickerKind) => void;
 }): React.JSX.Element {
   const { colors } = useTheme();
   const { t } = useI18n();
@@ -388,8 +404,9 @@ export function CommentComposer({
           maxLength={maxLength}
           nativeID={BAR_FIELD}
         />
+        {ready ? null : <StickerButton onPick={onSticker} testID="comment-sticker" />}
         {/* The one send control every field in the app has. */}
-        {voice && !ready ? voice.button : <SendButton ready={ready} onPress={onSubmit} label={t('comments.post')} />}
+        {ready ? <SendButton ready onPress={onSubmit} label={t('comments.post')} /> : voice?.button}
       </View>
     </View>
   );

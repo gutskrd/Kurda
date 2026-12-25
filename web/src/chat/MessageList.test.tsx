@@ -1,5 +1,5 @@
 import { beforeAll, describe, it, expect, vi } from 'vitest';
-import { act, fireEvent, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
 import { MessageList } from './MessageList';
@@ -54,6 +54,28 @@ describe('MessageList', () => {
     expect(line.closest('.bubble')).toBeNull();
     // its stored stand-in text is not shown as words someone wrote
     expect(screen.queryByText('Spas! 💛')).toBeNull();
+  });
+
+  it('shows a sticker from the phone app by itself, takes your own back, and names one it does not know', async () => {
+    const onUnsend = vi.fn();
+    show(
+      <MessageList
+        messages={[
+          msg('1', 'me', null as never, at(10, 0), { kind: 'sticker', sticker: 'tulips' }),
+          msg('2', 'u2', null as never, at(10, 5), { username: 'zana', kind: 'sticker', sticker: 'from-later' }),
+        ]}
+        myId="me"
+        onUnsend={onUnsend}
+      />,
+    );
+    const picture = screen.getByRole('img', { name: 'Sticker: Tulips' });
+    expect(picture.getAttribute('src')).toBe('/paper-stickers/tulips.webp');
+    expect(picture.closest('.bubble')!.className).toContain('is-sticker');
+    expect(screen.getByText('Sticker')).toBeTruthy();
+    fireEvent.contextMenu(picture);
+    await userEvent.click(await screen.findByRole('menuitem', { name: 'Unsend' }));
+    await userEvent.click(within(screen.getByRole('alertdialog')).getByRole('button', { name: 'Unsend' }));
+    expect(onUnsend).toHaveBeenCalledWith(expect.objectContaining({ id: '1' }));
   });
 
   it('names a group sender once per burst, not once per message, and prints the name', () => {

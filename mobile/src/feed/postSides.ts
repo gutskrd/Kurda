@@ -114,7 +114,7 @@ export function setBeside({
   least: number;
 }): WordsBeside {
   const { small, spots } = frame;
-  const print = paperPrintRoom(paper.style, frame.width);
+  const print = paperPrintRoom(paper, frame.width);
   const apart = Math.min(APART, small.height * 0.12);
   const under = { from: spots['top-left'].y + small.height + apart, to: frame.height - Math.max(room.bottom, bed + print.foot) };
   const over = { from: room.top + print.head, to: spots['bottom-left'].y - apart };

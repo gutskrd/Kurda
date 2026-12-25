@@ -1,4 +1,5 @@
 import { createHash } from 'node:crypto';
+import { readFileSync } from 'node:fs';
 import sharp from 'sharp';
 import {
   DEFAULT_PAPER,
@@ -11,6 +12,7 @@ import {
   letterPaperSvg,
   letterWindowSvg,
   type LetterDecor,
+  type PaintedSticker,
   type WidgetSky,
 } from '@kurda/shared';
 import type { WidgetPicture } from './widget.js';
@@ -45,13 +47,24 @@ function placed(svg: string, x: number, y: number, width: number, height: number
   return svg.replace(/^<svg xmlns="http:\/\/www\.w3\.org\/2000\/svg" width="[^"]*" height="[^"]*"/, `<svg x="${r(x)}" y="${r(y)}" width="${r(width)}" height="${r(height)}"`);
 }
 
+const paintings = new Map<PaintedSticker, string>();
+/** A painted sticker's small picture (scripts/generate-stickers.mjs), read once. */
+function stickerPicture(kind: PaintedSticker): string {
+  let href = paintings.get(kind);
+  if (href === undefined) {
+    href = `data:image/png;base64,${readFileSync(new URL(`../../content/stickers/${kind}.png`, import.meta.url)).toString('base64')}`;
+    paintings.set(kind, href);
+  }
+  return href;
+}
+
 /** How far a standing pigeon reaches within its square, either way round, so its corner leaves this much clear. */
 const REACH = { x0: 0.24, x1: 0.88, y1: 0.86 } as const;
 
 /** The letter on its paper, the top of it filling the picture, its writer's pigeon in the corner away from where the writing starts. */
 function letterSvg(picture: Extract<WidgetPicture, { kind: 'letter' }>, width: number, height: number): string {
   const decor = picture.decor;
-  const paper = letterPaperSvg({ paper: decor?.paper ?? DEFAULT_PAPER, strokes: decor?.strokes ?? [], stickers: decor?.stickers, goesOn: true, width, height, idPrefix: 'wp' });
+  const paper = letterPaperSvg({ paper: decor?.paper ?? DEFAULT_PAPER, strokes: decor?.strokes ?? [], stickers: decor?.stickers, picture: stickerPicture, goesOn: true, width, height, idPrefix: 'wp' });
   const short = Math.min(width, height);
   const side = short * 0.5;
   const margin = short * 0.035;
@@ -99,7 +112,7 @@ export async function letterDrawingPng(decor: Pick<LetterDecor, 'paper' | 'strok
   let lowest = 0;
   for (const stroke of decor.strokes) for (let i = 1; i < stroke.points.length; i += 2) lowest = Math.max(lowest, stroke.points[i]!);
   const length = Math.min(PAPER_H * PAPER_PAGES, Math.max(PAPER_H, Math.ceil(lowest + 40)));
-  const svg = letterPaperSvg({ paper: decor.paper, strokes: decor.strokes, length, width: DRAWING_CHECK_WIDTH, texture: false, idPrefix: 'lc' });
+  const svg = letterPaperSvg({ paper: decor.paper, strokes: decor.strokes, length, width: DRAWING_CHECK_WIDTH, idPrefix: 'lc' });
   return sharp(Buffer.from(svg)).png({ compressionLevel: 8 }).toBuffer();
 }
 

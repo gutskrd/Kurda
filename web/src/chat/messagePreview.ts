@@ -24,6 +24,7 @@ export function messagePreview(message: Previewable | string, t: Translate): str
     if (!m.gift?.myOpened) return t('chat.preview.gift');
     return t('gift.quantity.item', { count: giftQuantity(m.gift), name: m.gift.name });
   }
+  if (m.kind === 'sticker') return t('chat.preview.sticker');
   // a one-tap thanks says what it was, never its stored stand-in text
   if (m.kind === 'thanks') return m.thanks ? t('chat.preview.thanksFor', { gift: m.thanks.name }) : t('chat.preview.thanks');
   if (m.kind === 'game') {

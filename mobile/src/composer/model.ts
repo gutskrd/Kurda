@@ -5,6 +5,8 @@ import {
   INKS,
   NOTE_SIZES,
   PAINTS,
+  PAPER_EDGES,
+  PAPER_FEELS,
   PAPER_STYLES,
   PAPER_TEXTS,
   PAPER_TONES,
@@ -349,22 +351,30 @@ const isNum = (v: unknown): v is number => typeof v === 'number' && Number.isFin
 const oneOf = <T extends string>(list: readonly T[], v: unknown): v is T => typeof v === 'string' && (list as readonly string[]).includes(v);
 const isRecord = (v: unknown): v is Record<string, unknown> => !!v && typeof v === 'object' && !Array.isArray(v);
 
+/** A paper as this phone kept it; null for one this app does not know. */
+export function readStoredPaper(raw: unknown): LetterPaper | null {
+  if (!isRecord(raw)) return null;
+  const { style, tone, ink, font, text, feel, edge } = raw;
+  if (!oneOf(PAPER_STYLES, style) || !oneOf(PAPER_TONES, tone) || !oneOf(INKS, ink)) return null;
+  return {
+    style,
+    tone,
+    ink,
+    ...(isWritingFont(font) && font !== DEFAULT_WRITING_FONT ? { font } : {}),
+    ...(isNum(text) && (PAPER_TEXTS as readonly number[]).includes(text) ? { text } : {}),
+    ...(oneOf(PAPER_FEELS, feel) ? { feel } : {}),
+    ...(oneOf(PAPER_EDGES, edge) ? { edge } : {}),
+  };
+}
+
 /**
  * A draft's paper as this phone kept it, read back leniently: an unknown paper reads as none, and a line, note or
  * sticker that is not one is left out. Notes are not held to the rules here, since one half written may hold what the
  * rules refuse; the composer says so as it is written, and the server checks what is sent.
  */
 export function readStoredDecor(raw: unknown): LetterDecor | null {
-  if (!isRecord(raw) || !isRecord(raw.paper)) return null;
-  const { style, tone, ink, font, text } = raw.paper;
-  if (!oneOf(PAPER_STYLES, style) || !oneOf(PAPER_TONES, tone) || !oneOf(INKS, ink)) return null;
-  const paper: LetterPaper = {
-    style,
-    tone,
-    ink,
-    ...(isWritingFont(font) && font !== DEFAULT_WRITING_FONT ? { font } : {}),
-    ...(isNum(text) && (PAPER_TEXTS as readonly number[]).includes(text) ? { text } : {}),
-  };
+  const paper = isRecord(raw) ? readStoredPaper(raw.paper) : null;
+  if (!isRecord(raw) || !paper) return null;
   const strokes = (Array.isArray(raw.strokes) ? raw.strokes : []).flatMap((s: unknown): PaperStroke[] => {
     if (!isRecord(s) || !oneOf(DRAW_TOOLS, s.tool) || !oneOf(PAINTS, s.color) || !isNum(s.width) || !Array.isArray(s.points)) return [];
     const points: unknown[] = s.points;

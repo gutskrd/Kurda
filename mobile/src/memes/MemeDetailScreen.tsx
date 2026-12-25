@@ -1,3 +1,4 @@
+import type { StickerKind } from '@kurda/shared';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useI18n } from '../i18n/I18nContext';
 import { formatCompact, formatNumber } from '../i18n/format';
@@ -22,6 +23,7 @@ import { ScreenHeader } from '../navigation/ScreenHeader';
 import { ReportSheet, type ReportTarget } from '../reports/ReportSheet';
 import { CommentComposer, CommentList, CommentsSkeleton } from '../comments/CommentList';
 import { useCommentThread } from '../comments/useCommentThread';
+import { useSeenWhenSent } from '../comments/useSeenWhenSent';
 import { askFirst } from '../comments/askFirst';
 import { engaged, onEngaged } from '../feed/engaged';
 import { FeedCard } from '../feed/FeedCard';
@@ -58,6 +60,7 @@ export function MemeDetailScreen({ postId, onExit }: { postId: string; onExit: (
   const reduceMotion = useReducedMotion();
   const scroll = useRef<ScrollView>(null);
   const commentsAt = useRef(0);
+  useSeenWhenSent(thread, scroll, commentsAt);
   // The post's comments pill: to the thread, with the box ready to write in, or an account offered to a guest.
   const toComments = useCallback(() => {
     scroll.current?.scrollTo({ y: commentsAt.current, animated: !reduceMotion });
@@ -84,17 +87,22 @@ export function MemeDetailScreen({ postId, onExit }: { postId: string; onExit: (
   }, [loadAll]);
   useEffect(() => onEngaged((key, now) => key === `image:${postId}` && setEngagement(now)), [postId, setEngagement]);
 
+  const send = thread.send;
+  const say = useCallback(
+    (said: { body: string } | { sticker: StickerKind }) =>
+      send({ body: null, ...said }, async (parentId) => {
+        const res = await addComment(client, postId, said, parentId);
+        return res.ok ? { ok: true, comment: res.data } : { ok: false, title: t('comment.failed'), error: res.error };
+      }),
+    [client, postId, send, t],
+  );
   const submit = useCallback(async () => {
     const body = draft.trim();
     if (!body || !(await askFirst(body, t))) return;
     setDraft('');
-    const sent = await thread.send({ body }, async (parentId) => {
-      const res = await addComment(client, postId, body, parentId);
-      return res.ok ? { ok: true, comment: res.data } : { ok: false, title: t('comment.failed'), error: res.error };
-    });
     // A refused comment goes back into the composer, so nothing written is lost.
-    if (!sent) setDraft((current) => current || body);
-  }, [client, postId, draft, thread, t]);
+    if (!(await say({ body }))) setDraft((current) => current || body);
+  }, [draft, say, t]);
 
   // The post as the wall shows it, so the page and the wall are one thing.
   const item = useMemo(() => (post && engagement ? asFeedItem(post, engagement) : null), [post, engagement]);
@@ -156,6 +164,7 @@ export function MemeDetailScreen({ postId, onExit }: { postId: string; onExit: (
             value={draft}
             onChangeText={setDraft}
             onSubmit={() => void submit()}
+            onSticker={(sticker) => void say({ sticker })}
             ready={!!draft.trim()}
             placeholder={t('comments.add')}
             maxLength={2000}

@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { STICKERS } from '../letter-paper.js';
+import { DRAWN_STICKERS } from '../letter-paper.js';
 import { STICKER_LABELS, stickerInner, stickerSvg } from './stickers.js';
 
 describe('the stickers', () => {
   it('draws every sticker as a small drawing any number of which can share a page', () => {
-    for (const kind of STICKERS) {
+    for (const kind of DRAWN_STICKERS) {
       const svg = stickerSvg({ kind });
       expect(svg.startsWith('<svg xmlns="http://www.w3.org/2000/svg" width="100" height="100" viewBox="0 0 100 100"')).toBe(true);
       // nothing a phone draws unlike a browser, and ids only of its own, so copies share identical ones

@@ -25,7 +25,7 @@ afterEach(() => {
 const disabled = (el: HTMLElement) => el.getAttribute('aria-disabled') === 'true';
 
 describe('the composer’s Send', () => {
-  it('is disabled, and says so, until there is something to send', async () => {
+  it('gives its place to the stickers until there is something to send', async () => {
     const client = fakeClient({
       'GET /chat/u2/messages': ok({ messages: [] }),
       'POST /chat/u2/read': ok({ ok: true }),
@@ -35,11 +35,12 @@ describe('the composer’s Send', () => {
     testAuth.client = client;
     renderWithProviders(<ChatScreen userId="u2" username="azad" onExit={() => undefined} />);
     const field = await screen.findByLabelText('Message');
-    expect(disabled(screen.getByRole('button', { name: 'Send' }))).toBe(true);
+    expect(screen.queryByRole('button', { name: 'Send' })).toBeNull();
+    expect(screen.getByRole('button', { name: 'Stickers' })).toBeTruthy();
 
     // Spaces are not a message.
     fireEvent.change(field, { target: { value: '   ' } });
-    expect(disabled(screen.getByRole('button', { name: 'Send' }))).toBe(true);
+    expect(screen.queryByRole('button', { name: 'Send' })).toBeNull();
 
     fireEvent.change(field, { target: { value: 'Silav' } });
     expect(disabled(screen.getByRole('button', { name: 'Send' }))).toBe(false);

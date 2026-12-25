@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Alert, FlatList, ScrollView, StyleSheet, View } from 'react-native';
 import { Pressable } from '../theme/Pressable';
-import { giftSenderName, placeMessages, writeKurdishTo, type GiftCard, type GiftTier, type KurdishSign } from '@kurda/shared';
+import { giftSenderName, placeMessages, writeKurdishTo, type GiftCard, type GiftTier, type KurdishSign, type StickerKind } from '@kurda/shared';
 import { useNavigation } from '@react-navigation/native';
 import { useAuth } from '../auth/AuthContext';
 import type { RootNavigation } from '../navigation/rootStack';
@@ -51,7 +51,7 @@ import { restrictionOf } from '../reports/sendErrors';
 import { useMessageActions } from './reactions';
 import { ChatGameButton } from '../play/ChatGameButton';
 import { appendOnce, mergeLatest, useCatchUp } from '../realtime/catchUp';
-import { restoredDraft, useOutgoing } from './sending';
+import { restoredDraft, sayingOf, useOutgoing, type Said } from './sending';
 import { dmDraft, useChatDraft } from './drafts';
 import { GiftLoopRow, GiftLoopViewportProvider, useGiftLoopViewport } from '../gifts/loopStage';
 import { KeyboardFollow } from '../theme/KeyboardFollow';
@@ -177,7 +177,7 @@ export function ChatScreen({
   const thread = useMemo<ShownMessage[]>(
     () => [
       ...messages,
-      ...outgoing.map((m): ShownMessage => ({ ...m, senderId: me, kind: 'text', gift: null, game: null, pending: m.failed ? 'failed' : 'sending' })),
+      ...outgoing.map((m): ShownMessage => ({ ...m, senderId: me, kind: m.sticker ? 'sticker' : 'text', gift: null, game: null, pending: m.failed ? 'failed' : 'sending' })),
     ],
     [messages, outgoing, me],
   );
@@ -330,11 +330,11 @@ export function ChatScreen({
    * as not sent; else the refusal, for whoever asked to say. `again` is a not-sent message being tried again.
    */
   const post = useCallback(
-    async (body: string, again?: string): Promise<ApiError | null> => {
+    async (said: Said, again?: string): Promise<ApiError | null> => {
       // In the thread at once, as one on its way; the server's copy takes its place, or it is taken out.
-      const sending = again ?? begin(body);
+      const sending = again ?? begin(said);
       setUnreadFrom(null);
-      const res = await client.post<ChatMessage>(`/chat/${userId}/messages`, { body });
+      const res = await client.post<ChatMessage>(`/chat/${userId}/messages`, sayingOf(said));
       if (!res.ok && notReached(res.error)) {
         hold(sending);
         haptic('error');
@@ -397,7 +397,7 @@ export function ChatScreen({
     haptic('tap');
     // Sending scrolls back down to the newest message, wherever you were reading.
     toLatest();
-    const refused = await post(body);
+    const refused = await post({ body });
     if (!refused) return;
     haptic('error');
     // A refused message is put back, before anything typed since, so nothing typed is lost.
@@ -408,14 +408,14 @@ export function ChatScreen({
   /** Try again: the not-sent message goes once more; refused this time, its words come back as a fresh send's do. */
   const retry = useCallback(
     async (id: string) => {
-      const body = resend(id);
-      if (!body) return;
+      const said = resend(id);
+      if (!said) return;
       setSendError(null);
-      const refused = await post(body, id);
+      const refused = await post(said, id);
       if (!refused) return;
       haptic('error');
       setSendError(refused);
-      setDraft((now) => restoredDraft(body, now));
+      if (said.body) setDraft((now) => restoredDraft(said.body, now));
     },
     [post, resend, setDraft],
   );
@@ -423,7 +423,7 @@ export function ChatScreen({
   /** Cancel: the not-sent message leaves the thread, its words back in the field unless something is typed there. */
   const cancel = useCallback(
     (id: string) => {
-      const words = discard(id);
+      const words = discard(id)?.body;
       if (words) setDraft((now) => now || words);
     },
     [discard, setDraft],
@@ -433,18 +433,21 @@ export function ChatScreen({
   const retryOne = useCallback((id: string) => void retry(id), [retry]);
   const reportMessage = useCallback((message: ShownMessage) => setReporting(message.id), []);
 
-  /** A greeting from the welcome, sent as it is: the first message of the conversation. */
-  const greet = useCallback(
-    async (greeting: string) => {
+  /** Sent as it is with one tap: a sticker, or a greeting from the welcome. */
+  const sendAtOnce = useCallback(
+    async (said: Said) => {
       setSendError(null);
       haptic('tap');
-      const refused = await post(greeting);
+      toLatest();
+      const refused = await post(said);
       if (!refused) return;
       haptic('error');
       setSendError(refused);
     },
-    [post],
+    [post, toLatest],
   );
+  const greet = useCallback((greeting: string) => sendAtOnce({ body: greeting }), [sendAtOnce]);
+  const sendSticker = useCallback((sticker: StickerKind) => void sendAtOnce({ body: null, sticker }), [sendAtOnce]);
 
   // Their picture: the conversation list's, or the one their own messages carry.
   const face = other?.avatarUrl ?? messages.find((m) => m.senderId === userId)?.avatarUrl ?? null;
@@ -562,7 +565,7 @@ export function ChatScreen({
                 </Pressable>
               ) : null}
               <ChatGameButton target={{ kind: 'dm', friendId: userId }} />
-              <MessageField value={draft} onChangeText={onType} onSend={() => void send()} maxLength={MAX_LEN} placeholder={writeKurdishTo(other?.kurdishSign) ? t('chat.kurdishPlaceholder') : undefined} />
+              <MessageField value={draft} onChangeText={onType} onSend={() => void send()} onSticker={sendSticker} maxLength={MAX_LEN} placeholder={writeKurdishTo(other?.kurdishSign) ? t('chat.kurdishPlaceholder') : undefined} />
             </View>
           )}
         </KeyboardFollow>

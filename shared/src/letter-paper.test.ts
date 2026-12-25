@@ -10,6 +10,7 @@ import {
   NOTES_MAX,
   NOTE_MAX,
   PAINTS,
+  PAPER_EDGE,
   PAPER_H,
   PAPER_PAGES,
   PAPER_RULE,
@@ -34,7 +35,9 @@ import {
   isRtlText,
   paintColor,
   paperColors,
+  paperLay,
   paperOf,
+  printBelow,
   simplifyStroke,
   strokePath,
   widgetExcerpt,
@@ -61,7 +64,7 @@ describe('the page', () => {
     expect(PAPER_PAGES).toBe(2);
     expect(PAPER_TOP).toBeGreaterThan(PAPER_RULE);
     expect(PAPER_STYLES).toEqual(['plain', 'lined', 'margin', 'grid', 'dotted', 'kilim', 'mountains', 'pomegranate', 'tulips']);
-    expect(PAPER_TONES).toHaveLength(12);
+    expect(PAPER_TONES).toHaveLength(13);
     expect(INKS).toHaveLength(8);
     // the paints begin with every ink, so a line can be drawn in the writing’s own colour
     expect(PAINTS.slice(0, INKS.length)).toEqual([...INKS]);
@@ -98,7 +101,6 @@ describe('the colours', () => {
         expect(ratio, `${what} on ${tone}`).toBeLessThan(2.4);
       }
       expect(contrastRatio(c.grid, c.sheet)).toBeLessThan(contrastRatio(c.rule, c.sheet));
-      expect(contrastRatio(c.fibre, c.sheet)).toBeLessThan(1.12);
     }
   });
 
@@ -258,6 +260,15 @@ describe('checking a decor', () => {
   });
 });
 
+describe('a pad’s holes and a print', () => {
+  it('begins a print at the head under the holes, and the first line under both', () => {
+    expect(printBelow({ style: 'kilim', edge: 'holes' })).toBeGreaterThan(0);
+    for (const paper of [{ style: 'kilim', edge: 'torn' }, { style: 'kilim' }, { style: 'mountains', edge: 'holes' }, { style: 'lined', edge: 'holes' }] as const) expect(printBelow(paper)).toBe(0);
+    const [below, torn] = [paperLay({ style: 'kilim', edge: 'holes' }), paperLay({ style: 'kilim', edge: 'torn' })];
+    expect(below.top - PAPER_EDGE.holes.head).toBe(torn.top - PAPER_EDGE.torn.head + printBelow({ style: 'kilim', edge: 'holes' }));
+  });
+});
+
 describe('where a new sticker lands', () => {
   const SHEET = { width: PAPER_W, height: PAPER_H };
 
@@ -266,6 +277,9 @@ describe('where a new sticker lands', () => {
     const spots = Array.from({ length: STICKERS_MAX }, (_, i) => stickerSpot({ x: 500, y: 700 }, SHEET, i));
     for (const [i, a] of spots.entries()) for (const b of spots.slice(i + 1)) expect(Math.hypot(a.x - b.x, a.y - b.y)).toBeGreaterThan(STICKER_SIZE / 2);
     for (const s of spots) expect(Math.hypot(s.x - 500, s.y - 700)).toBeLessThan(STICKER_SIZE * 2.5);
+    // A larger one takes as much more room.
+    const [first, second] = [stickerSpot({ x: 500, y: 700 }, SHEET, 0, 300), stickerSpot({ x: 500, y: 700 }, SHEET, 1, 300)];
+    expect(Math.hypot(first.x - second.x, first.y - second.y)).toBeGreaterThan(300 / 2);
     expect(new Set(spots.map((s) => s.turn)).size).toBeGreaterThan(6);
     expect(spots.every((s) => Math.abs(s.turn) <= STICKER_TURN_MAX && Number.isInteger(s.x) && Number.isInteger(s.y))).toBe(true);
   });

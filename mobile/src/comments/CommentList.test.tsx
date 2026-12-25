@@ -229,3 +229,16 @@ describe('holding a comment', () => {
   });
 });
 
+describe('a sticker as a comment', () => {
+  it('stands large with no words, and holding it offers to keep it, never to copy it', () => {
+    show({ top: [comment({ body: null, sticker: 'logo' })], replies: {} });
+    expect(screen.getByRole('img', { name: 'Sticker: Hevalo looks at you' })).toBeTruthy();
+    (pressablePropsOf('comment-words-c1').onLongPress as () => void)();
+    expect(vi.mocked(showActions).mock.lastCall?.[0].actions.map((a) => a.label)).toEqual(['Add to favourites', 'Report this comment']);
+  });
+
+  it('is gone with its comment once that was removed', () => {
+    show({ top: [comment({ body: null, sticker: 'logo', status: 'removed', replyCount: 1 })], replies: {} });
+    expect(screen.queryByTestId('sticker-logo')).toBeNull();
+  });
+});

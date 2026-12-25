@@ -12,6 +12,7 @@ import {
   type GiftTier,
   type GroupChatCleared,
   type GroupNotifications,
+  type StickerKind,
 } from '@kurda/shared';
 import { useAuth } from '../auth/AuthContext';
 import { haptic } from '../feedback/haptics';
@@ -60,7 +61,7 @@ import { HeldNotice, useAccountHeld } from '../reports/HeldNotice';
 import { restrictionOf } from '../reports/sendErrors';
 import { ChatGameButton } from '../play/ChatGameButton';
 import { appendOnce, mergeLatest, useCatchUp } from '../realtime/catchUp';
-import { restoredDraft, useOutgoing } from '../chat/sending';
+import { restoredDraft, sayingOf, useOutgoing, type Said } from '../chat/sending';
 import { asRemoved, asUnsent, useMessageActions } from '../chat/reactions';
 import { afterClear, clearedSince, clearedView, useClearChat, useClearedHere } from './clearing';
 import { useGroupMute } from './muting';
@@ -158,7 +159,7 @@ export function GroupThreadScreen({
           username: user?.username ?? '',
           avatarUrl: null,
           deleted: false,
-          kind: 'text',
+          kind: m.sticker ? 'sticker' : 'text',
           gift: null,
           game: null,
           pending: m.failed ? 'failed' : 'sending',
@@ -383,7 +384,7 @@ export function GroupThreadScreen({
           const shown = own ? { ...message, gift: own } : message;
           // Our own words echoed by the room before the send was answered: the copy drawn as on its way gives them its
           // place.
-          if (message.senderId === me && message.body && !held.current.some((m) => m.id === message.id)) echoed(message.body, message.id);
+          if (message.senderId === me && (message.body || message.sticker) && !held.current.some((m) => m.id === message.id)) echoed(message, message.id);
           setMessages((prev) => (prev.some((m) => m.id === shown.id) ? prev : [...prev, shown]));
           clearTyping(message.username);
           // Someone else's words, heard while this room is in front; our own echo is not.
@@ -474,11 +475,11 @@ export function GroupThreadScreen({
    * not sent; else the refusal. `again` is a not-sent message being tried again.
    */
   const post = useCallback(
-    async (body: string, again?: string): Promise<ApiError | null> => {
+    async (said: Said, again?: string): Promise<ApiError | null> => {
       // In the thread at once as on its way; the server's copy takes its place, or it is taken out.
-      const sending = again ?? begin(body);
+      const sending = again ?? begin(said);
       setUnreadFrom(null);
-      const res = await sendToGroup(client, groupId, body);
+      const res = await sendToGroup(client, groupId, sayingOf(said));
       if (!res.ok && notReached(res.error)) {
         hold(sending);
         haptic('error');
@@ -537,7 +538,7 @@ export function GroupThreadScreen({
     haptic('tap');
     // Sending scrolls back down to the newest message.
     toLatest();
-    const refused = await post(body);
+    const refused = await post({ body });
     if (!refused) return;
     haptic('error');
     // The draft comes back when the message did not go, before anything typed since, so nothing is lost.
@@ -548,14 +549,14 @@ export function GroupThreadScreen({
   /** Try again: the not-sent message goes once more; refused this time, its words come back as a fresh send's do. */
   const retry = useCallback(
     async (id: string) => {
-      const body = resend(id);
-      if (!body) return;
+      const said = resend(id);
+      if (!said) return;
       setError(null);
       setSendError(null);
-      const refused = await post(body, id);
+      const refused = await post(said, id);
       if (!refused) return;
       haptic('error');
-      setDraft((now) => restoredDraft(body, now));
+      if (said.body) setDraft((now) => restoredDraft(said.body, now));
       refusedSend(refused);
     },
     [post, resend, refusedSend, setDraft],
@@ -564,7 +565,7 @@ export function GroupThreadScreen({
   /** Cancel: the not-sent message leaves the thread, its words back in the field unless something is typed there. */
   const cancel = useCallback(
     (id: string) => {
-      const words = discard(id);
+      const words = discard(id)?.body;
       if (words) setDraft((now) => now || words);
     },
     [discard, setDraft],
@@ -577,19 +578,22 @@ export function GroupThreadScreen({
     [],
   );
 
-  /** A greeting from the welcome, sent as it is. */
-  const greet = useCallback(
-    async (greeting: string) => {
+  /** Sent as it is with one tap: a sticker, or a greeting from the welcome. */
+  const sendAtOnce = useCallback(
+    async (said: Said) => {
       setError(null);
       setSendError(null);
       haptic('tap');
-      const refused = await post(greeting);
+      toLatest();
+      const refused = await post(said);
       if (!refused) return;
       haptic('error');
       refusedSend(refused);
     },
-    [post, refusedSend],
+    [post, refusedSend, toLatest],
   );
+  const greet = useCallback((greeting: string) => sendAtOnce({ body: greeting }), [sendAtOnce]);
+  const sendSticker = useCallback((sticker: StickerKind) => void sendAtOnce({ body: null, sticker }), [sendAtOnce]);
 
   /** The friend a gift is being sent back to, chosen already when the sheet opens. */
   const [backTo, setBackTo] = useState<string[] | undefined>(undefined);
@@ -782,6 +786,7 @@ export function GroupThreadScreen({
                   signalTyping();
                 }}
                 onSend={() => void send()}
+                onSticker={sendSticker}
                 maxLength={MAX_LEN}
               />
             </View>

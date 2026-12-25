@@ -6273,4 +6273,7 @@ export const fa: Catalogue = {
   'garden.visitor.hare.name': 'Kîvroşk',
   'garden.visitor.hare.meaning': 'خرگوش',
   'garden.visitor.hare.came': 'یک خرگوش به مهمانی آمد!',
+  'letters.paper.tone.azure': 'آبی روشن',
+  'chat.preview.sticker': 'استیکر',
+  'chat.sticker': 'استیکر: {name}',
 };

@@ -15,6 +15,7 @@ import { pictureKeys } from '../roj/pictures.js';
 import { namedReactorSql } from '../social/post-reactions.js';
 import { writtenForSql } from '../users/age.js';
 import type { Executor } from './tx.js';
+import { stickerWords } from '../chat/kinds.js';
 
 /**
  * Evidence snapshots: what the server freezes when something is reported.
@@ -210,9 +211,9 @@ const resolveLibraryComment: Resolver = async (db, targetId, ctx) => {
   if (!UUID_RE.test(targetId)) return { refused: 'not_found' };
   const r = await db.query<{
     id: string; post_id: string; parent_comment_id: string | null; author_id: string; username: string | null;
-    body: string | null; audio_media_id: string | null; status: string; created_at: Date; updated_at: Date; visible: boolean;
+    body: string | null; sticker: string | null; audio_media_id: string | null; status: string; created_at: Date; updated_at: Date; visible: boolean;
   }>(
-    `SELECT c.id, c.post_id, c.parent_comment_id, c.author_id, u.username, c.body, c.audio_media_id, c.status,
+    `SELECT c.id, c.post_id, c.parent_comment_id, c.author_id, u.username, c.body, c.sticker, c.audio_media_id, c.status,
             c.created_at, c.updated_at,
             (c.status = 'visible' AND ${writtenForSql('c.author_id', '$2::uuid')}
              AND EXISTS (SELECT 1 FROM library_posts lp WHERE lp.id = c.post_id AND ${writtenForSql('lp.author_id', '$2::uuid')})) AS visible
@@ -230,7 +231,7 @@ const resolveLibraryComment: Resolver = async (db, targetId, ctx) => {
     evidence: {
       ...base('library_comment', c.id, ctx.now),
       author: c.username ? { id: c.author_id, username: c.username } : null,
-      text: c.body,
+      text: c.body ?? stickerWords(c.sticker),
       createdAt: iso(c.created_at),
       editedAt: editedAt(c.created_at, c.updated_at),
       status: c.status,
@@ -362,9 +363,9 @@ const resolveImageComment: Resolver = async (db, targetId, ctx) => {
   if (!UUID_RE.test(targetId)) return { refused: 'not_found' };
   const r = await db.query<{
     id: string; post_id: string; parent_comment_id: string | null; author_id: string; username: string | null;
-    body: string | null; status: string; created_at: Date; updated_at: Date; visible: boolean;
+    body: string | null; sticker: string | null; status: string; created_at: Date; updated_at: Date; visible: boolean;
   }>(
-    `SELECT c.id, c.post_id, c.parent_comment_id, c.author_id, u.username, c.body, c.status, c.created_at, c.updated_at,
+    `SELECT c.id, c.post_id, c.parent_comment_id, c.author_id, u.username, c.body, c.sticker, c.status, c.created_at, c.updated_at,
             (c.status = 'visible' AND ${writtenForSql('c.author_id', '$2::uuid')}
              AND EXISTS (SELECT 1 FROM image_posts ip WHERE ip.id = c.post_id AND ${writtenForSql('ip.author_id', '$2::uuid')})) AS visible
        FROM image_comments c LEFT JOIN users u ON u.id = c.author_id WHERE c.id = $1`,
@@ -381,7 +382,7 @@ const resolveImageComment: Resolver = async (db, targetId, ctx) => {
     evidence: {
       ...base('image_comment', c.id, ctx.now),
       author: c.username ? { id: c.author_id, username: c.username } : null,
-      text: c.body,
+      text: c.body ?? stickerWords(c.sticker),
       createdAt: iso(c.created_at),
       editedAt: editedAt(c.created_at, c.updated_at),
       status: c.status,
@@ -404,6 +405,7 @@ interface MessageRow {
   username: string | null;
   kind: string;
   body: string | null;
+  sticker?: string | null;
   created_at: Date;
 }
 
@@ -413,7 +415,7 @@ function toEvidenceMessage(m: MessageRow, reportedId: string): EvidenceMessage {
     senderId: m.sender_id,
     username: m.username,
     kind: m.kind,
-    body: m.body,
+    body: m.body ?? stickerWords(m.sticker ?? null),
     createdAt: m.created_at.toISOString(),
     reported: m.id === reportedId,
   };
@@ -432,7 +434,7 @@ async function contextAround(
   id: string,
 ): Promise<MessageRow[]> {
   const n = scopeParams.length;
-  const cols = `m.id, m.sender_id, u.username, m.kind, m.body, m.created_at`;
+  const cols = `m.id, m.sender_id, u.username, m.kind, m.body, m.sticker, m.created_at`;
   const res = await db.query<MessageRow>(
     `WITH ref AS (SELECT created_at, id FROM ${table} WHERE id = $${n + 1}::uuid)
      SELECT * FROM (
@@ -474,7 +476,7 @@ const resolveDmMessage: Resolver = async (db, targetId, ctx) => {
     evidence: {
       ...base('dm_message', m.id, ctx.now),
       author: reported?.username ? { id: m.sender_id, username: reported.username } : null,
-      text: reported?.body ?? null,
+      text: reported?.body ?? stickerWords(reported?.sticker ?? null),
       createdAt: iso(m.created_at),
       context: rows.map((x) => toEvidenceMessage(x, m.id)),
       extra: { kind: reported?.kind ?? 'text' },
@@ -505,7 +507,7 @@ const resolveGroupMessage: Resolver = async (db, targetId, ctx) => {
     evidence: {
       ...base('group_message', m.id, ctx.now),
       author: reported?.username ? { id: m.sender_id, username: reported.username } : null,
-      text: reported?.body ?? null,
+      text: reported?.body ?? stickerWords(reported?.sticker ?? null),
       createdAt: iso(m.created_at),
       status: m.deleted_at ? 'deleted' : 'visible',
       group: { id: m.group_id, name: m.name },

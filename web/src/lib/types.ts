@@ -354,6 +354,8 @@ export interface ChatExtras {
   game?: ChatGameRef | null;
   /** for a one-tap thanks, the gift it answers */
   thanks?: ChatThanksRef | null;
+  /** for a sticker, which one (shared `StickerKind`) */
+  sticker?: string | null;
 }
 
 /** A one-to-one direct message. */

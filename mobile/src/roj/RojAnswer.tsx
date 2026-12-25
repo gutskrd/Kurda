@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState, type ComponentRef, type RefObject } from 'react';
 import { AccessibilityInfo, Animated, StyleSheet, View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { ROJ_NOW, type RojItem, type RojMark } from '@kurda/shared';
+import { ROJ_NOW, type RojItem, type RojMark, type StickerKind } from '@kurda/shared';
+import { StickerButton } from '../chat/StickerButton';
 import { decorative, MIN_TOUCH_TARGET } from '../a11y/a11y';
 import { describeError } from '../api/errors';
 import { useAuth } from '../auth/AuthContext';
@@ -157,10 +158,10 @@ function Writing({
   const [sending, setSending] = useState(false);
   const ready = text.trim() !== '' && !sending;
 
-  const send = async (): Promise<void> => {
-    if (!ready) return;
+  const send = async (said: { body: string } | { sticker: StickerKind }): Promise<void> => {
+    if (sending) return;
     setSending(true);
-    const res = await client.post(`/chat/${to}/messages`, { body: text.trim(), rojId: id });
+    const res = await client.post(`/chat/${to}/messages`, { ...said, rojId: id });
     setSending(false);
     if (!res.ok) {
       onSaid(describeError(res.error, t));
@@ -188,8 +189,9 @@ function Writing({
             style={[styles.input, dir.free]}
             testID="roj-write-field"
           />
+          {text.trim() === '' ? <StickerButton onPick={(sticker) => void send({ sticker })} color={ON_MEDIA.ink} testID="roj-write-sticker" /> : null}
           <Pressable
-            onPress={() => void send()}
+            onPress={() => void send({ body: text.trim() })}
             disabled={!ready}
             accessibilityRole="button"
             accessibilityLabel={t('chat.send')}

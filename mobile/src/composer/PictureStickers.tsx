@@ -12,14 +12,15 @@ import { useI18n } from '../i18n/I18nContext';
 import { useDirection } from '../reports/direction';
 import { useModalSlide } from '../a11y/useReducedMotion';
 import { haptic } from '../feedback/haptics';
-import { StickerBoard, StickerTray } from '../letters/StickerBoard';
+import { StickerBoard } from '../letters/StickerBoard';
+import { StickerShelf } from '../letters/StickerTray';
 import { usePictureAspect } from '../letters/StickerArt';
 import { keptStickers, nextStickerKey, pictureArea, pictureFrame, placeSticker, stuckFrom, type Stuck } from '../letters/stickerKit';
 import type { ComposerPicture } from './model';
 
 /**
  * Stickers stuck on one of a post's pictures: the picture large and whole on a dark stage with the stickers over it, and
- * under it the same tray and gestures as the paper's (letters/StickerBoard.tsx). Done, or the phone's back, keeps them
+ * under it the same stickers and gestures as the paper's (letters/StickerTray.tsx, StickerBoard.tsx). Done, or the phone's back, keeps them
  * on the picture in its own units, so they sit the same on the print and wherever the post is read. The picture itself
  * is untouched, so stickers never send it again.
  */
@@ -82,7 +83,7 @@ export function PictureStickers({
             <StickerBoard stuck={stuck} onStuck={setStuck} area={area} frame={frame} active ring={ON_DARK} testID="picture-sticker" />
           </View>
           <View style={[styles.tray, { backgroundColor: colors.background }]}>
-            <StickerTray onPick={add} full={full} fullSaid={t('composer.paper.stickersFull', { max: STICKERS_MAX })} testID="picture-stickers-tray" />
+            <StickerShelf height={Math.round(window.height * SHELF)} onPick={add} full={full} fullSaid={t('composer.paper.stickersFull', { max: STICKERS_MAX })} testID="picture-stickers-tray" />
           </View>
         </View>
       </ReachReset>
@@ -93,6 +94,8 @@ export function PictureStickers({
 // On the dark stage, whatever the theme.
 const STAGE = '#0E0E10';
 const ON_DARK = '#FFFFFF';
+/** The stickers' share of the screen, under the picture. */
+const SHELF = 0.36;
 
 const styles = StyleSheet.create({
   backdrop: { flex: 1, backgroundColor: STAGE, gap: spacing.sm },
@@ -102,5 +105,5 @@ const styles = StyleSheet.create({
   stage: { flex: 1 },
   picture: { position: 'absolute' },
   fill: { width: '100%', height: '100%' },
-  tray: { marginHorizontal: spacing.sm, padding: spacing.md, borderRadius: radii.lg },
+  tray: { marginHorizontal: spacing.sm, paddingTop: spacing.sm, borderRadius: radii.lg, overflow: 'hidden' },
 });

@@ -28,6 +28,7 @@ export interface ExportedDirectMessage {
   sent: boolean;
   kind: string;
   body: string | null;
+  sticker: string | null;
   game: string | null;
   /** it answered a Roj (roj/replies.ts) */
   answeredRoj: boolean;
@@ -45,6 +46,7 @@ export interface ExportedGroupMessage {
   sent: boolean;
   kind: string;
   body: string | null;
+  sticker: string | null;
   game: string | null;
   /** when they deleted one of their own */
   deletedAt: Date | null;
@@ -66,7 +68,7 @@ export async function exportMessages(
   const direct = await db.query<ExportedDirectMessage>(
     `SELECT m.created_at AS "at", o.username AS "withHandle", o.display_name AS "withName",
             s.username AS "fromHandle", s.display_name AS "fromName", m.sender_id = $1 AS "sent",
-            m.kind, m.body, m.game, m.roj_id IS NOT NULL AS "answeredRoj", m.read_at AS "readAt", m.deleted_at AS "unsentAt", m.moderated_at IS NOT NULL AS "removedByModeration"
+            m.kind, m.body, m.sticker, m.game, m.roj_id IS NOT NULL AS "answeredRoj", m.read_at AS "readAt", m.deleted_at AS "unsentAt", m.moderated_at IS NOT NULL AS "removedByModeration"
        FROM (SELECT * FROM dm_messages WHERE user_lo = $1 UNION ALL SELECT * FROM dm_messages WHERE user_hi = $1) m
        JOIN users s ON s.id = m.sender_id
        JOIN users o ON o.id = CASE WHEN m.user_lo = $1 THEN m.user_hi ELSE m.user_lo END
@@ -78,12 +80,12 @@ export async function exportMessages(
   const groups = await db.query<ExportedGroupMessage>(
     `SELECT * FROM (
        SELECT m.created_at AS "at", g.name AS "group", s.username AS "fromHandle", s.display_name AS "fromName", true AS "sent",
-              m.kind, m.body, m.game, m.deleted_at AS "deletedAt", m.moderated_at IS NOT NULL AS "removedByModeration"
+              m.kind, m.body, m.sticker, m.game, m.deleted_at AS "deletedAt", m.moderated_at IS NOT NULL AS "removedByModeration"
          FROM group_messages m JOIN groups g ON g.id = m.group_id JOIN users s ON s.id = m.sender_id
         WHERE m.sender_id = $1
        UNION ALL
        SELECT m.created_at, g.name, s.username, s.display_name, false,
-              m.kind, m.body, m.game, NULL, m.moderated_at IS NOT NULL
+              m.kind, m.body, m.sticker, m.game, NULL, m.moderated_at IS NOT NULL
          FROM group_members me JOIN groups g ON g.id = me.group_id
          JOIN group_messages m ON m.group_id = me.group_id JOIN users s ON s.id = m.sender_id
         WHERE me.user_id = $1 AND m.sender_id <> $1 AND m.deleted_at IS NULL AND m.created_at > ${CLEARED_BEFORE}

@@ -6310,4 +6310,7 @@ export const nl: Catalogue = {
   'garden.visitor.hare.name': 'Kîvroşk',
   'garden.visitor.hare.meaning': 'Haas',
   'garden.visitor.hare.came': 'Er is een haas op bezoek gekomen!',
+  'letters.paper.tone.azure': 'Lichtblauw',
+  'chat.preview.sticker': 'Sticker',
+  'chat.sticker': 'Sticker: {name}',
 };

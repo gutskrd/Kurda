@@ -1,13 +1,14 @@
 /**
- * Chat messages that are more than text: a gift and a game card with its live state. Stored as a message kind with a
+ * Chat messages that are more than text: a sticker, a gift, and a game card with its live state. Stored as a message kind with a
  * reference, never as text to parse, so a card can change state without editing the message. Old text messages holding an
  * invite link still render as cards through `parseInvite`.
  */
 import type { GiftCard } from './gifts.js';
 import { isMissingRoute, type LobbyCard, type PlayGame } from './play.js';
 import type { ChatRoj } from './roj.js';
+import type { StickerKind } from './letter-paper.js';
 
-export const CHAT_MESSAGE_KINDS = ['text', 'gift', 'game', 'thanks'] as const;
+export const CHAT_MESSAGE_KINDS = ['text', 'gift', 'game', 'thanks', 'sticker'] as const;
 export type ChatMessageKind = (typeof CHAT_MESSAGE_KINDS)[number];
 
 /**
@@ -29,13 +30,15 @@ export interface ChatGameRef {
   lobbyId: string;
 }
 
-/** What a message carries besides its text, by kind. `body` is null for 'gift' and 'game'; clients write the list line ("🎁 Gift") from the kind. */
+/** What a message carries besides its text, by kind. `body` is null for 'sticker', 'gift' and 'game'; clients write the list line ("🎁 Gift") from the kind. */
 export interface ChatMessageExtras {
   kind: ChatMessageKind;
   gift: GiftCard | null;
   game: ChatGameRef | null;
   /** for a one-tap thanks, the gift it answers; absent from an API older than thanks */
   thanks?: ChatThanksRef | null;
+  /** for a sticker, which one; null once a moderator took it down, whose words then stand in `body` */
+  sticker?: StickerKind | null;
   /** the friend's Roj this message answers; absent from an API older than Roj */
   roj?: ChatRoj | null;
 }

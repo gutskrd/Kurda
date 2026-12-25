@@ -38,6 +38,7 @@ import { closeSheets, isLeaving, sheetIsUp, whenClear } from './sheetLeaving';
 patchReactNativeWeb({ reduceMotion: true });
 afterEach(() => {
   cleanup();
+  vi.unstubAllGlobals();
   vi.useRealTimers();
   system.stacks = 0;
 });
@@ -209,7 +210,7 @@ describe('the sheet on an iPhone', () => {
     );
     await screen.findByTestId('item-sheet');
     expect(system.stacks).toBe(1);
-    await waitFor(() => expect(system.stacks).toBe(2), { timeout: 2000 });
+    await waitFor(() => expect(system.stacks).toBe(2), { timeout: 3000 });
     // The stack that dropped it stays, emptied, or the phone would hand it to the next that asks.
     expect(screen.getAllByTestId('stack')).toHaveLength(2);
     expect(screen.getAllByTestId('item-sheet')).toHaveLength(1);
@@ -235,6 +236,28 @@ describe('the sheet on an iPhone', () => {
     expect(system.stacks).toBe(1);
   });
 
+  it('gives a phone that draws in fits and starts more time, though not for ever', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    vi.stubGlobal('requestAnimationFrame', (draw: FrameRequestCallback) => setTimeout(() => draw(0), 60));
+    vi.stubGlobal('cancelAnimationFrame', (id: number) => clearTimeout(id));
+    renderWithProviders(
+      <BottomSheet visible onClose={vi.fn()}>
+        <Text>Silav</Text>
+      </BottomSheet>,
+    );
+    await screen.findByTestId('item-sheet');
+    act(() => void vi.advanceTimersByTime(4500));
+    expect(screen.queryByTestId('item-sheet')).toBeTruthy();
+    expect(system.stacks).toBe(1);
+    act(() => void vi.advanceTimersByTime(2000));
+    act(() => void vi.advanceTimersByTime(700));
+    act(() => void vi.advanceTimersByTime(100));
+    expect(system.stacks).toBe(2);
+    cleanup();
+    vi.advanceTimersByTime(700);
+    expect(isLeaving()).toBe(false);
+  });
+
   it('counts as closed when the system never shows it, so the button that asked for it works again', async () => {
     vi.useFakeTimers({ shouldAdvanceTime: true });
     const onClose = vi.fn();
@@ -244,8 +267,11 @@ describe('the sheet on an iPhone', () => {
       </BottomSheet>,
     );
     await screen.findByTestId('item-sheet');
+    // Each wait is the second it is given, and then the time the last one may need to go.
     act(() => void vi.advanceTimersByTime(1100));
+    act(() => void vi.advanceTimersByTime(700));
     act(() => void vi.advanceTimersByTime(1100));
+    act(() => void vi.advanceTimersByTime(700));
     expect(screen.getAllByTestId('stack')).toHaveLength(3);
     expect(onClose).not.toHaveBeenCalled();
     act(() => void vi.advanceTimersByTime(1100));
@@ -283,7 +309,10 @@ describe('the sheet on an iPhone', () => {
     tell('onWillAppear');
     tell('onDismissed');
     expect(onClose).not.toHaveBeenCalled();
-    expect(system.stacks).toBe(2);
+    // What took it down may still be on its way out, and would take the next one down as well.
+    expect(system.stacks).toBe(1);
+    expect(screen.queryByTestId('item-sheet')).toBeNull();
+    await waitFor(() => expect(system.stacks).toBe(2), { timeout: 2000 });
     await rises();
     tell('onDismissed');
     expect(onClose).toHaveBeenCalledTimes(1);

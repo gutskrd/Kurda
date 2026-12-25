@@ -1,4 +1,13 @@
 import { useCallback, useRef, useState } from 'react';
+import type { StickerKind } from '@kurda/shared';
+
+/** What one message says: words, or a sticker instead of them. */
+export type Said = { body: string; sticker?: null } | { body: null; sticker: StickerKind };
+
+/** What of `said` the server is told. */
+export const sayingOf = ({ body, sticker }: Said): { body: string } | { sticker: StickerKind } => (sticker ? { sticker } : { body: body! });
+
+const same = (a: Said, b: { body: string | null; sticker?: StickerKind | null }): boolean => a.body === b.body && (a.sticker ?? null) === (b.sticker ?? null);
 
 /**
  * Messages sent and not yet answered by the server, as on the website (web chat/useOutbox.ts). A message appears in
@@ -9,42 +18,41 @@ import { useCallback, useRef, useState } from 'react';
  * Kept apart from the thread's own messages because those are replaced wholesale when the thread catches up after
  * a dropped connection (`mergeLatest`), which would drop a pending one. Shared by DMs and group threads.
  */
-export interface Outgoing {
+export type Outgoing = Said & {
   /** Its own, on this phone only: never one of the server's ids. */
   id: string;
-  body: string;
   /** When it was sent from here, so it sorts and reads as the newest. */
   createdAt: string;
   /** The server was not reached: it waits for Try again or Cancel. */
   failed?: boolean;
-}
+};
 
 export function useOutgoing(): {
   outgoing: Outgoing[];
-  /** `body` is on its way: shown at once, and named by what this returns. */
-  begin: (body: string) => string;
+  /** This is on its way: shown at once, and named by what this returns. */
+  begin: (said: Said) => string;
   /** The server answered for it, either way, so it is no longer pending; `as` is its id in the server's copy. */
   settle: (id: string, as?: string) => void;
-  /** The server's copy of these words, `as`, arrived another way (a room's echo) before the send was answered. */
-  echoed: (body: string, as: string) => void;
+  /** The server's copy of the same, `as`, arrived another way (a room's echo) before the send was answered. */
+  echoed: (said: Pick<Outgoing, 'body' | 'sticker'>, as: string) => void;
   /** The key a message's row is drawn under: one sent from here keeps the key it had on its way, so it is not redrawn. */
   keyOf: (id: string) => string;
   /** The server was not reached for `id`: it stays, marked as not sent. */
   hold: (id: string) => void;
-  /** Try again: `id` is on its way once more; its words, or null if it is gone. */
-  resend: (id: string) => string | null;
-  /** Cancel: `id` leaves the thread; its words, for the field, or null if it is gone. */
-  discard: (id: string) => string | null;
+  /** Try again: `id` is on its way once more; what it says, or null if it is gone. */
+  resend: (id: string) => Said | null;
+  /** Cancel: `id` leaves the thread; what it said, its words for the field, or null if it is gone. */
+  discard: (id: string) => Said | null;
 } {
   const [outgoing, setOutgoing] = useState<Outgoing[]>([]);
   const held = useRef(outgoing);
   held.current = outgoing;
   const count = useRef(0);
   const keys = useRef(new Map<string, string>());
-  const begin = useCallback((body: string): string => {
+  const begin = useCallback((said: Said): string => {
     count.current += 1;
     const id = `sending-${count.current}`;
-    setOutgoing((list) => [...list, { id, body, createdAt: new Date().toISOString() }]);
+    setOutgoing((list) => [...list, { ...said, id, createdAt: new Date().toISOString() }]);
     return id;
   }, []);
   const settle = useCallback((id: string, as?: string): void => {
@@ -52,35 +60,35 @@ export function useOutgoing(): {
     setOutgoing((list) => list.filter((m) => m.id !== id));
   }, []);
   const echoed = useCallback(
-    (body: string, as: string): void =>
+    (said: Pick<Outgoing, 'body' | 'sticker'>, as: string): void =>
       setOutgoing((list) => {
-        const first = list.find((m) => m.body === body);
+        const first = list.find((m) => same(m, said));
         if (first) keys.current.set(as, first.id);
-        return withoutFirst(list, body);
+        return withoutFirst(list, said);
       }),
     [],
   );
   const keyOf = useCallback((id: string): string => keys.current.get(id) ?? id, []);
   const mark = (id: string, failed: boolean) => setOutgoing((list) => list.map((m) => (m.id === id ? { ...m, failed } : m)));
   const hold = useCallback((id: string): void => mark(id, true), []);
-  const resend = useCallback((id: string): string | null => {
+  const resend = useCallback((id: string): Said | null => {
     const message = held.current.find((m) => m.id === id && m.failed);
     if (!message) return null;
     mark(id, false);
-    return message.body;
+    return message;
   }, []);
-  const discard = useCallback((id: string): string | null => {
+  const discard = useCallback((id: string): Said | null => {
     const message = held.current.find((m) => m.id === id);
     if (!message) return null;
     setOutgoing((list) => list.filter((m) => m.id !== id));
-    return message.body;
+    return message;
   }, []);
   return { outgoing, begin, settle, echoed, keyOf, hold, resend, discard };
 }
 
-/** The list without the oldest message saying `body`: one echo answers one send, however many said the same. */
-export function withoutFirst(list: readonly Outgoing[], body: string): Outgoing[] {
-  const at = list.findIndex((m) => m.body === body);
+/** The list without the oldest message saying the same: one echo answers one send, however many did. */
+export function withoutFirst(list: readonly Outgoing[], said: Pick<Outgoing, 'body' | 'sticker'>): Outgoing[] {
+  const at = list.findIndex((m) => same(m, said));
   return at < 0 ? [...list] : [...list.slice(0, at), ...list.slice(at + 1)];
 }
 

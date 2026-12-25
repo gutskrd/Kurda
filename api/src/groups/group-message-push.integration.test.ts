@@ -97,6 +97,14 @@ describe.skipIf(!DATABASE_URL)('pushes for messages (integration)', () => {
     });
   });
 
+  it('says that a sticker came, in a group and in a chat', async () => {
+    await groupChat.send(owner.id, gid, '', undefined, { sticker: 'logo' });
+    await befriend(pool, owner.id, friend.id);
+    await chat.send(owner.id, friend.id, '', undefined, { sticker: 'logo' });
+    await settle();
+    expect(to(friend.id).map((p) => p.notification.body)).toEqual(['Rojda sent a sticker', 'Sent you a sticker']);
+  });
+
   it('leaves out a member who muted the group, and one with a block between them and the writer', async () => {
     await groupChat.muteNotifications(muted.id, gid, '8h');
     await block(pool, blocker.id, owner.id);

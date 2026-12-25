@@ -45,7 +45,7 @@ export function ComposerTopBar({
   const topInset = useScreenTopInset();
   return (
     <View style={[styles.top, styles.column, { flexDirection: dir.row, paddingTop: sheet ? spacing.ms : topInset }]}>
-      <View style={[styles.end, { alignItems: 'flex-start' }]}>
+      <View style={[styles.end, { alignItems: dir.rtl ? 'flex-end' : 'flex-start' }]}>
         <HeaderButton icon="close" label={t('common.cancel')} onPress={onCancel} testID="composer-close" />
       </View>
       <Text style={[styles.headingText, { color: colors.textPrimary }]} accessibilityRole="header" numberOfLines={1}>

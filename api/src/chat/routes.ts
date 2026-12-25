@@ -2,7 +2,7 @@ import type { FastifyInstance } from 'fastify';
 import { zodRoutes } from '../plugins/zod-provider.js';
 import { z } from 'zod';
 import { lowerUuid } from '../http/ids.js';
-import { MESSAGE_REACTIONS, type ChatUnread } from '@kurda/shared';
+import { MESSAGE_REACTIONS, STICKERS, type ChatUnread } from '@kurda/shared';
 import { requireAccount } from '../plugins/auth.js';
 import { requireBirthMonth } from '../users/age.js';
 import { requireUnrestricted } from '../moderation/restrictions.js';
@@ -54,19 +54,26 @@ export function registerChatRoutes(
     '/chat/:userId/messages',
     {
       // `thanksFor`: a one-tap thanks for a gift in this chat, stored with a fixed text; `rojId`: the other person's Roj
-      // these words answer (ChatService.send)
+      // these words, or this sticker, answer (ChatService.send)
       schema: {
         params: userParam,
-        body: z.object({ body: z.string().min(1).max(MAX_MESSAGE_LEN), thanksFor: lowerUuid().optional(), rojId: lowerUuid().optional() }),
+        body: z.union([
+          z.object({ sticker: z.enum(STICKERS), rojId: lowerUuid().optional() }),
+          z.object({ body: z.string().min(1).max(MAX_MESSAGE_LEN), thanksFor: lowerUuid().optional(), rojId: lowerUuid().optional() }),
+        ]),
       },
       config: { rateLimit: { max: 60, windowMs: 60_000, per: 'user-or-ip' as const } },
       preHandler: [requireAccount, requireBirthMonth, requireUnrestricted('chat')],
     },
     async (req, reply) => {
       const { userId } = req.params;
-      const { body, thanksFor, rojId } = req.body;
-      if (thanksFor) {
-        // the words are not the sender's, so only the pace is checked
+      const publicUrl = (k: string): string | null => (app.storage ? app.storage.publicUrl(k) : null);
+      const redis = app.hasDecorator('redis') ? app.redis : undefined;
+      const { rojId } = req.body;
+      const sticker = 'sticker' in req.body ? req.body.sticker : null;
+      const { body, thanksFor } = 'body' in req.body ? req.body : { body: '', thanksFor: undefined };
+      if (thanksFor || sticker) {
+        // no words of the sender's, so only the pace is checked, and for a sticker the day's ceiling
         const pace = trust ? await trust.checkAction(req.user!.id, 'message') : null;
         if (pace && !pace.allowed) {
           return reply
@@ -74,7 +81,8 @@ export function registerChatRoutes(
             .header('retry-after', String(pace.retryAfterSec))
             .send({ code: 'TRUST_VELOCITY', message: 'you are messaging too fast. Slow down while your account is new' });
         }
-        const msg = await chat.send(req.user!.id, userId, body, (k) => (app.storage ? app.storage.publicUrl(k) : null), { thanksFor });
+        if (trust && sticker) await takeDailyOrRefuse(redis, 'messages_per_day', req.user!.id, 'too many messages today; try again tomorrow', { prefix: 'dm-chat', log: app.log });
+        const msg = await chat.send(req.user!.id, userId, body, publicUrl, { thanksFor, sticker, rojId });
         if (trust) await trust.recordAction(req.user!.id, 'message');
         return msg;
       }
@@ -87,7 +95,6 @@ export function registerChatRoutes(
             .header('retry-after', String(gate.retryAfterSec))
             .send({ code: 'TRUST_VELOCITY', message: 'you are messaging too fast. Slow down while your account is new' });
         }
-        const redis = app.hasDecorator('redis') ? app.redis : undefined;
         await takeDailyOrRefuse(redis, 'messages_per_day', req.user!.id, 'too many messages today; try again tomorrow', { prefix: 'dm-chat', log: app.log });
         // duplicate/burst spam → auto-mute/suspend before the message lands
         const spam = await trust.assessContent(req.user!.id, body);
@@ -106,7 +113,7 @@ export function registerChatRoutes(
         }
         flagId = verdict.flagId;
       }
-      const msg = await chat.send(req.user!.id, userId, body, (k) => (app.storage ? app.storage.publicUrl(k) : null), { rojId });
+      const msg = await chat.send(req.user!.id, userId, body, publicUrl, { rojId });
       // a flagged message that was sent is the one its case shows, when a moderator must read it
       if (aiMod && flagId) {
         await aiMod.attachMessage(flagId, msg.id, userId).catch((err: unknown) => req.log.warn({ err }, 'a flag could not be pointed at its message'));

@@ -1,11 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { gameRef, previewText, type KindColumns } from './kinds.js';
+import { gameRef, previewText, stickerRef, stickerWords, type KindColumns } from './kinds.js';
 
 const row = (over: Partial<KindColumns>): KindColumns => ({
   kind: 'text',
   gift_batch_id: null,
   game: null,
   game_lobby_id: null,
+  sticker: null,
   ...over,
 });
 
@@ -21,8 +22,19 @@ describe('message kinds', () => {
     expect(gameRef(row({ kind: 'game', game: 'wordle-battle', game_lobby_id: null }))).toBeNull();
   });
 
-  it('previews text as itself and a gift or a game as a line old phone builds can print', () => {
+  it('reads a sticker until a moderator’s words stand in its place, and only one the apps know', () => {
+    expect(stickerRef({ ...row({ kind: 'sticker', sticker: 'tea' }), body: null })).toBe('tea');
+    expect(stickerRef({ ...row({ kind: 'sticker', sticker: 'tea' }), body: 'Removed by Hevalo' })).toBeNull();
+    expect(stickerRef({ ...row({ kind: 'sticker', sticker: 'a-later-one' }), body: null })).toBeNull();
+    expect(stickerRef({ ...row({ kind: 'text', sticker: 'tea' }), body: null })).toBeNull();
+    expect(stickerWords('tea')).toBe('Sticker: A glass of tea');
+    expect(stickerWords(null)).toBeNull();
+  });
+
+  it('previews text as itself and what has no words as a line an app can print', () => {
     expect(previewText('text', 'Silav!')).toBe('Silav!');
+    expect(previewText('sticker', null)).toBe('Sticker');
+    expect(previewText('sticker', 'Removed by Hevalo')).toBe('Removed by Hevalo');
     expect(previewText('gift', null)).toBe('🎁 Gift');
     expect(previewText('game', null)).toBe('🎮 Game invite');
     // never null, whatever is stored

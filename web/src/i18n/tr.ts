@@ -6302,4 +6302,7 @@ export const tr: Catalogue = {
   'garden.visitor.hare.name': 'Kîvroşk',
   'garden.visitor.hare.meaning': 'Tavşan',
   'garden.visitor.hare.came': 'Bir tavşan ziyarete geldi!',
+  'letters.paper.tone.azure': 'Açık mavi',
+  'chat.preview.sticker': 'Çıkartma',
+  'chat.sticker': 'Çıkartma: {name}',
 };

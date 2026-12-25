@@ -74,6 +74,8 @@ export const ar: PushLanguage = {
     badgeOne: { title: 'شارة جديدة', body: 'حصلت اليوم على {badge}.' },
     badgeSecret: { title: 'شارة جديدة', body: 'وجدت اليوم شارة سرية.' },
     badgeMany: { title: 'شارات جديدة', body: 'عدد الشارات التي حصلت عليها اليوم: {count}.' },
+    messageGroupSticker: { title: '{group}', body: 'ملصق من {name}' },
+    messageDirectSticker: { title: '{name}', body: 'ملصق لك' },
     messageGroupGift: { title: '{group}', body: 'هدية من {name} 🎁' },
     messageGroupGame: { title: '{group}', body: 'دعوة من {name} للعب 🎮' },
     messageDirectGift: { title: '{name}', body: 'هدية لك 🎁' },

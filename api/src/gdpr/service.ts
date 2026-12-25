@@ -934,7 +934,7 @@ export async function eraseAccountData(executor: Pick<pg.Pool, 'query'>, userId:
       WHERE p.id = c.post_id`,
   );
   await q(
-    `UPDATE library_comments SET status = 'removed', body = NULL, audio_media_id = NULL, updated_at = now()
+    `UPDATE library_comments SET status = 'removed', body = NULL, audio_media_id = NULL, sticker = NULL, updated_at = now()
       WHERE author_id = $1`,
   );
   await q(
@@ -943,7 +943,7 @@ export async function eraseAccountData(executor: Pick<pg.Pool, 'query'>, userId:
               WHERE author_id = $1 AND status = 'visible' GROUP BY post_id) c
       WHERE p.id = c.post_id`,
   );
-  await q(`UPDATE image_comments SET status = 'removed', body = NULL, updated_at = now() WHERE author_id = $1`);
+  await q(`UPDATE image_comments SET status = 'removed', body = NULL, sticker = NULL, updated_at = now() WHERE author_id = $1`);
   await q(
     `UPDATE image_posts p SET reaction_count = GREATEST(0, p.reaction_count - 1)
        FROM image_reactions r WHERE r.post_id = p.id AND r.user_id = $1`,
@@ -1065,6 +1065,7 @@ export async function eraseAccountData(executor: Pick<pg.Pool, 'query'>, userId:
   await q(`DELETE FROM less_from WHERE user_id = $1 OR author_id = $1`);
   await q(`DELETE FROM posts_not_interested WHERE user_id = $1 OR author_id = $1`);
   await q(`DELETE FROM home_seen WHERE user_id = $1`);
+  await q(`DELETE FROM favourite_stickers WHERE user_id = $1`);
   await q(`DELETE FROM device_tokens WHERE user_id = $1`);
   await q(`DELETE FROM notification_prefs WHERE user_id = $1`);
   await q(`DELETE FROM notifications WHERE user_id = $1`);

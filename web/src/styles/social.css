@@ -1090,6 +1090,12 @@ button.reaction-chip:hover {
   border: 0;
   white-space: normal;
 }
+/* a sticker has no bubble round it */
+.bubble.is-sticker {
+  padding: 0;
+  background: transparent;
+  border: 0;
+}
 /* A gift card gets a real width like an invite card, rather than the phone's 85% text-bubble cap. */
 .chat-run:has(.gift-bubble) {
   width: 100%;

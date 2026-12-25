@@ -6278,4 +6278,7 @@ export const ar: Catalogue = {
   'garden.visitor.hare.name': 'Kîvroşk',
   'garden.visitor.hare.meaning': 'أرنب',
   'garden.visitor.hare.came': 'جاء أرنب لزيارة حديقتك!',
+  'letters.paper.tone.azure': 'أزرق فاتح',
+  'chat.preview.sticker': 'ملصق',
+  'chat.sticker': 'ملصق: {name}',
 };

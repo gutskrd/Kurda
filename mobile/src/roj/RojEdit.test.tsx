@@ -103,7 +103,7 @@ function seen(key: number): { x: number; y: number; turn: number; scale: number 
 const beside = (): Element => thing(now.things[0]!.key).parentElement!.parentElement!.parentElement!.parentElement!;
 function addSticker(): Thing {
   fireEvent.click(screen.getByTestId('roj-tool-sticker'));
-  fireEvent.click(within(screen.getByTestId('roj-sticker-tray')).getAllByRole('button')[0]!);
+  fireEvent.click(screen.getByTestId('roj-stickers-hevalo'));
   return only('sticker').at(-1)!;
 }
 afterEach(cleanup);
@@ -159,7 +159,7 @@ describe('writing on a day', () => {
 /** Lays the first sticker of the tray on the picture. */
 const stick = (): void => {
   fireEvent.click(screen.getByTestId('roj-tool-sticker'));
-  fireEvent.click(within(screen.getByTestId('roj-sticker-tray')).getAllByRole('button')[0]!);
+  fireEvent.click(screen.getByTestId('roj-stickers-hevalo'));
 };
 
 describe('what lies on a day', () => {
@@ -352,7 +352,7 @@ describe('a photo with words as its other side', () => {
   it('trades at a tap: then the page is a button that opens it again, its ground is at the foot, and the photo’s tools are away', () => {
     open();
     fireEvent.click(screen.getByTestId('roj-tool-sticker'));
-    fireEvent.click(within(screen.getByTestId('roj-sticker-tray')).getAllByRole('button')[0]!);
+    fireEvent.click(screen.getByTestId('roj-stickers-hevalo'));
     fireEvent.click(tool());
     write('Roj baş');
     expect(screen.queryByTestId('roj-page')).toBeNull();

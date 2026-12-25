@@ -29,6 +29,7 @@ import { AccessibilityInfo } from 'react-native';
 import { NO_LAYERS, gardenGlimpse, newGarden, type RojCard, type RojItem } from '@kurda/shared';
 import { renderWithProviders } from '../reports/testing/harness';
 import { drag, screenSize } from '../testing/finger';
+import { tapSticker } from '../testing/stickers';
 import { patchReactNativeWeb } from '../reports/testing/rnWebPatches';
 import { fail, fakeClient, ok, testAuth } from '../reports/testing/auth';
 import { navigation } from '../play/testing/navigation';
@@ -283,6 +284,17 @@ describe('a day opened from an answer in a chat', () => {
   it('says the day is over when it has ended since', async () => {
     open({ userId: 'u9', itemId: 'x' });
     expect(await screen.findByText('This day is over.')).toBeTruthy();
+  });
+});
+
+describe('answering a day with a sticker', () => {
+  it('sends it to the friend as the answer to that picture, and goes back to the day', async () => {
+    const { client } = open({ userId: 'u3' }, { 'POST /chat/u3/messages': ok({ id: 'm1' }) });
+    expect(await said()).toMatch(/bawer/);
+    fireEvent.click(screen.getByTestId('roj-write'));
+    await tapSticker('roj-write-sticker', 'logo');
+    await waitFor(() => expect(client.calls.filter((c) => c.path === '/chat/u3/messages').map((c) => c.body)).toEqual([{ sticker: 'logo', rojId: 'd' }]));
+    await waitFor(() => expect(screen.queryByTestId('roj-write-field')).toBeNull());
   });
 });
 

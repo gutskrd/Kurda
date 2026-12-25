@@ -130,6 +130,7 @@ const TONE_NAMES: Readonly<Record<PaperTone, MessageKey>> = {
   sky: 'letters.paper.tone.sky',
   sage: 'letters.paper.tone.sage',
   lavender: 'letters.paper.tone.lavender',
+  azure: 'letters.paper.tone.azure',
   kraft: 'letters.paper.tone.kraft',
   clay: 'letters.paper.tone.clay',
   pomegranate: 'letters.paper.tone.pomegranate',

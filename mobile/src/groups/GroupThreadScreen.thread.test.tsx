@@ -18,6 +18,7 @@ import { act, cleanup, fireEvent, screen } from '@testing-library/react';
 import { renderWithProviders } from '../reports/testing/harness';
 import { patchReactNativeWeb } from '../reports/testing/rnWebPatches';
 import { fail, fakeClient, ok, testAuth } from '../reports/testing/auth';
+import { tapSticker } from '../testing/stickers';
 import { GroupThreadScreen } from './GroupThreadScreen';
 import { resetChatDrafts } from '../chat/drafts';
 
@@ -163,5 +164,18 @@ describe('a group’s thread that could not be read', () => {
     open([], () => fail({ kind: 'server', status: 500, message: 'down' }));
     expect(await screen.findByRole('button', { name: 'Try again' })).toBeTruthy();
     expect(screen.queryByRole('button', { name: 'Rojbaş!' })).toBeNull();
+  });
+});
+
+describe('a sticker in a group', () => {
+  it('is sent with one tap, and the room’s echo of it takes the place of the one on its way', async () => {
+    open([said('m1', 'u2', 'azad', 'Silav', 5)], undefined, () => new Promise(() => undefined));
+    await screen.findByText('Silav');
+    await tapSticker('chat-sticker', 'logo');
+    expect(await screen.findByTestId('message-sending')).toBeTruthy();
+    expect((testAuth.client as ReturnType<typeof fakeClient>).calls.filter((c) => c.method === 'POST' && c.path === '/groups/g1/chat').map((c) => c.body)).toEqual([{ sticker: 'logo' }]);
+    act(() => room.emit({ type: 'group_msg', groupId: 'g1', message: { ...said('m2', 'me', 'rojda', '', 0), body: null, kind: 'sticker', sticker: 'logo' } }));
+    expect(screen.queryByTestId('message-sending')).toBeNull();
+    expect(screen.getAllByTestId('sticker-logo')).toHaveLength(1);
   });
 });

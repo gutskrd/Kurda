@@ -6312,4 +6312,7 @@ export const es: Catalogue = {
   'garden.visitor.hare.name': 'Kîvroşk',
   'garden.visitor.hare.meaning': 'Liebre',
   'garden.visitor.hare.came': '¡Ha venido una liebre de visita!',
+  'letters.paper.tone.azure': 'Azul claro',
+  'chat.preview.sticker': 'Pegatina',
+  'chat.sticker': 'Pegatina: {name}',
 };

@@ -10,7 +10,7 @@ vi.mock('@react-native-community/netinfo', () => import('../reports/testing/neti
 vi.mock('../auth/AuthContext', () => import('../reports/testing/auth'));
 vi.mock('@react-navigation/native', () => import('../play/testing/navigation'));
 vi.mock('../widget/reload', () => ({ reloadLetterWidget: vi.fn() }));
-import { act, cleanup, fireEvent, screen, waitFor } from '@testing-library/react';
+import { act, cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import {
   DECOR_POINTS_MAX,
   DEFAULT_PAPER,
@@ -462,9 +462,12 @@ describe('the composer', () => {
   it('chooses the paper’s lines, colour and ink, each a small picture of itself, and a pen in the ink follows it', async () => {
     const sent = compose();
     fireEvent.click(screen.getByRole('tab', { name: 'Paper' }));
+    fireEvent.click(screen.getByRole('tab', { name: 'Style' }));
     expect(screen.getByRole('radio', { name: 'Lined' }).getAttribute('aria-checked')).toBe('true');
     fireEvent.click(screen.getByRole('radio', { name: 'Squared' }));
+    fireEvent.click(screen.getByRole('tab', { name: 'Paper colour' }));
     fireEvent.click(screen.getByRole('radio', { name: 'Night blue' }));
+    fireEvent.click(screen.getByRole('tab', { name: 'Ink' }));
     fireEvent.click(screen.getByRole('radio', { name: 'Gold' }));
     const night = { style: 'grid', tone: 'night', ink: 'gold' } as const;
     expect(screen.getByTestId('c-sheet').querySelector('[data-markup]')?.getAttribute('data-markup')).toContain(paperColors(night).sheet);
@@ -472,6 +475,51 @@ describe('the composer', () => {
     expect(screen.getByRole('radio', { name: 'Gold' }).getAttribute('aria-checked')).toBe('true');
     await writeAndSend();
     expect(sent[0]!.decor.paper).toEqual(night);
+  });
+
+  it('bends the sheet away only while it stands in the typewriter, and never one with a cut edge', () => {
+    const shaded = (): number => screen.getByTestId('c-sheet').querySelectorAll('[data-testid="sheet-shade"] path').length;
+    compose();
+    expect(shaded()).toBe(2);
+    cleanup();
+    compose({ paper: { ...DEFAULT_PAPER, edge: 'holes' } });
+    expect(shaded()).toBe(1);
+  });
+
+  it('chooses what the paper is made of and how its edge is cut, sent with the letter and said to a screen reader', async () => {
+    const sent = compose();
+    fireEvent.click(screen.getByRole('tab', { name: 'Paper' }));
+    fireEvent.click(screen.getByRole('tab', { name: 'Paper type' }));
+    expect(screen.getByTestId('c-feel-smooth').getAttribute('aria-checked')).toBe('true');
+    fireEvent.click(screen.getByTestId('c-feel-petals'));
+    fireEvent.click(screen.getByRole('tab', { name: 'Edge' }));
+    fireEvent.click(screen.getByTestId('c-edge-torn'));
+    expect(within(screen.getByTestId('c-sheet')).getByTestId('paper-feel-petals')).toBeTruthy();
+    fireEvent.click(screen.getByRole('tab', { name: 'Write' }));
+    expect(screen.getByTestId('c-input').getAttribute('aria-label')).toContain('With petals');
+    expect(screen.getByTestId('c-input').getAttribute('aria-label')).toContain('Torn');
+    // Smooth and straight again: nothing is sent for them.
+    fireEvent.click(screen.getByRole('tab', { name: 'Paper' }));
+    fireEvent.click(screen.getByRole('tab', { name: 'Edge' }));
+    fireEvent.click(screen.getByTestId('c-edge-straight'));
+    await writeAndSend();
+    expect(sent[0]!.decor.paper).toEqual({ ...DEFAULT_PAPER, feel: 'petals' });
+  });
+
+  it('turns a pale sheet green for the school board, and puts the board away for a pale colour', async () => {
+    const sent = compose();
+    fireEvent.click(screen.getByRole('tab', { name: 'Paper' }));
+    fireEvent.click(screen.getByRole('tab', { name: 'Paper type' }));
+    fireEvent.click(screen.getByRole('radio', { name: 'School board' }));
+    expect(screen.getByTestId('c-sheet').querySelector('[data-markup]')?.getAttribute('data-markup')).toContain(paperColors({ ...DEFAULT_PAPER, tone: 'forest' }).sheet);
+    fireEvent.click(screen.getByRole('tab', { name: 'Paper colour' }));
+    fireEvent.click(screen.getByRole('radio', { name: 'Night blue' }));
+    fireEvent.click(screen.getByRole('tab', { name: 'Paper type' }));
+    expect(screen.getByRole('radio', { name: 'School board' }).getAttribute('aria-checked')).toBe('true');
+    fireEvent.click(screen.getByRole('tab', { name: 'Paper colour' }));
+    fireEvent.click(screen.getByRole('radio', { name: 'White' }));
+    await writeAndSend();
+    expect(sent[0]!.decor.paper).toEqual({ ...DEFAULT_PAPER, tone: 'white' });
   });
 
   it('puts a note on the paper, takes its words, size, colour and tilt, and moves it with a finger', async () => {
@@ -565,6 +613,7 @@ describe('the composer', () => {
   it('writes in the face chosen with the paper, keeps it with the paper, and says so to a screen reader', async () => {
     const sent = compose();
     fireEvent.click(screen.getByRole('tab', { name: 'Paper' }));
+    fireEvent.click(screen.getByRole('tab', { name: 'Font' }));
     for (const name of ['Clean', 'Typewriter', 'Handwriting', 'Book']) expect(screen.getByRole('radio', { name })).toBeTruthy();
     expect(screen.getByRole('radio', { name: 'Clean' }).getAttribute('aria-checked')).toBe('true');
     // Each face is a live sample of itself.
@@ -583,6 +632,7 @@ describe('the composer', () => {
     const sent = compose({ paper: { ...DEFAULT_PAPER, font: 'book' } });
     expect(screen.getByTestId('writing-head-book')).toBeTruthy();
     fireEvent.click(screen.getByRole('tab', { name: 'Paper' }));
+    fireEvent.click(screen.getByRole('tab', { name: 'Font' }));
     fireEvent.click(screen.getByRole('radio', { name: 'Clean' }));
     fireEvent.click(screen.getByRole('tab', { name: 'Write' }));
     expect(screen.getByTestId('writing-head-clean')).toBeTruthy();
@@ -641,6 +691,7 @@ describe('the composer', () => {
     rememberCourseDialect('ckb', memoryStore());
     compose();
     fireEvent.click(screen.getByRole('tab', { name: 'Paper' }));
+    fireEvent.click(screen.getByRole('tab', { name: 'Font' }));
     expect(screen.getByTestId('c-fonts-hand').textContent).toBe('ئا');
     fireEvent.click(screen.getByRole('tab', { name: 'Write' }));
     fireEvent.click(screen.getByRole('button', { name: 'Need a first line?' }));

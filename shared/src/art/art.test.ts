@@ -181,7 +181,7 @@ import { detectiveStrangerSvg, detectiveSuspectSvg } from './suspects.js';
 import { DETECTIVE_SUSPECT_ICONS, type DetectiveSuspectIcon } from '../games/detective/rules.js';
 import { VALLEY, warm } from './valley.js';
 import { WORD_PICTURES as SHARED_WORD_PICTURES, wordPictureSvg as sharedWordPictureSvg } from '../index.js';
-import { DRAW_TOOLS, PAINTS, PAPER_H, PAPER_STYLES, PAPER_TONES, PAPER_W, STICKERS, paperColors, type PaperSticker, type PaperStroke } from '../letter-paper.js';
+import { DRAW_TOOLS, PAINTS, PAPER_H, PAPER_STYLES, PAPER_TONES, PAPER_W, DRAWN_STICKERS, paperColors, type PaperSticker, type PaperStroke } from '../letter-paper.js';
 import { TREE_HEALTHS, TREE_SPECIES, TREE_STAGES, type TreeStage } from '../tree.js';
 import { escapeXml } from './svg.js';
 import { BADGES as CATALOGUE, BADGE_FAMILIES as CATALOGUE_FAMILIES, BADGE_TIERS as CATALOGUE_TIERS } from '../badges.js';
@@ -2944,19 +2944,18 @@ describe('a letter’s paper', () => {
     }
     const one = { paper: { style: 'grid', tone: 'sage', ink: 'forest' }, strokes } as const;
     expect(letterPaperSvg(one)).toBe(letterPaperSvg(one));
-    expect(letterPaperSvg({ ...one, texture: false })).not.toBe(letterPaperSvg(one));
   });
 
   it('draws the lines on the writing’s lines, the margin where the writing starts, and nothing ruled on plain paper', () => {
-    const lined = letterPaperSvg({ paper: { style: 'lined', tone: 'cream', ink: 'navy' }, texture: false });
+    const lined = letterPaperSvg({ paper: { style: 'lined', tone: 'cream', ink: 'navy' } });
     expect(lined).toContain('M0 150H1000M0 206H1000');
     expect(letterPaperSvg({ paper: { style: 'margin', tone: 'cream', ink: 'navy' } })).toContain('M140 0V1414');
-    const plain = parse(letterPaperSvg({ paper: { style: 'plain', tone: 'cream', ink: 'navy' }, texture: false }));
+    const plain = parse(letterPaperSvg({ paper: { style: 'plain', tone: 'cream', ink: 'navy' } }));
     expect(plain.children.map((e) => e.name)).toEqual(['title', 'rect']);
   });
 
   it('lays the brush’s soft edge under it, the marker translucent, and the pencil and crayon grainy', () => {
-    const svg = (tool: PaperStroke['tool']): string => letterPaperSvg({ paper: { style: 'plain', tone: 'cream', ink: 'navy' }, texture: false, strokes: [{ tool, color: 'sea', width: 20, points: [10, 10, 90, 90] }] });
+    const svg = (tool: PaperStroke['tool']): string => letterPaperSvg({ paper: { style: 'plain', tone: 'cream', ink: 'navy' }, strokes: [{ tool, color: 'sea', width: 20, points: [10, 10, 90, 90] }] });
     expect((svg('pen').match(/<path /g) ?? []).length).toBe(1);
     expect((svg('brush').match(/<path /g) ?? []).length).toBe(2);
     expect(svg('marker')).toContain('stroke-opacity="0.45"');
@@ -2967,7 +2966,7 @@ describe('a letter’s paper', () => {
 
   it('sticks the stickers over the lines and the drawing, each placed by its centre, turn and width', () => {
     const paper = { style: 'lined', tone: 'cream', ink: 'navy' } as const;
-    const stickers: PaperSticker[] = STICKERS.map((kind, i) => ({ kind, x: 100 + (i % 6) * 160, y: 200 + Math.floor(i / 6) * 220, size: 120, turn: (i % 5) * 9 - 18 }));
+    const stickers: PaperSticker[] = DRAWN_STICKERS.map((kind, i) => ({ kind, x: 100 + (i % 6) * 160, y: 200 + Math.floor(i / 6) * 220, size: 120, turn: (i % 5) * 9 - 18 }));
     const all = paperChecks(letterPaperSvg({ paper, strokes, stickers }), `0 0 ${PAPER_W} ${PAPER_H}`);
     // after the sheet, its lines and the drawing, so they lie on top
     const last = all.children[all.children.length - 1]!;
@@ -2978,14 +2977,14 @@ describe('a letter’s paper', () => {
       { kind: 'heart', x: 300, y: 400, size: 170, turn: 12 },
       { kind: 'heart', x: 700, y: 900, size: 80, turn: -30 },
     ];
-    const svg = paperChecks(letterPaperSvg({ paper, texture: false, stickers: twice }), `0 0 ${PAPER_W} ${PAPER_H}`);
+    const svg = paperChecks(letterPaperSvg({ paper, stickers: twice }), `0 0 ${PAPER_W} ${PAPER_H}`);
     expect(svg.children.filter((e) => e.name === 'g').map((e) => e.attrs.transform)).toEqual([
       'translate(300 400) rotate(12) scale(1.7) translate(-50 -50)',
       'translate(700 900) rotate(-30) scale(0.8) translate(-50 -50)',
     ]);
     // one stuck on a post's picture is not on the paper
-    const plain = letterPaperSvg({ paper, texture: false });
-    expect(letterPaperSvg({ paper, texture: false, stickers: [{ ...twice[0]!, on: 0 }] })).toBe(plain);
+    const plain = letterPaperSvg({ paper });
+    expect(letterPaperSvg({ paper, stickers: [{ ...twice[0]!, on: 0 }] })).toBe(plain);
   });
 
   it('refuses a sheet of no length or a size that is not one', () => {
