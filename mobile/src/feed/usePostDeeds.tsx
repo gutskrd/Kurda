@@ -12,11 +12,12 @@ import { ReactedPeople } from './ReactedPeople';
 import { PostSheet } from './PostSheet';
 import type { FeedItem } from './types';
 import type { Mine, PostEngagementState } from './usePostEngagement';
+import { useRepost } from './useRepost';
 import { useSavePost } from './useSavePost';
 
 /** One thing that can be done with a post: a pill under it on a card, a button beside it on its page. */
 export interface PostDeed {
-  key: 'react' | 'comment' | 'save' | 'share' | 'gift';
+  key: 'react' | 'comment' | 'repost' | 'save' | 'share' | 'gift';
   icon: IconName;
   label: string;
   /** The reaction already given, drawn in the glyph's place. */
@@ -29,8 +30,9 @@ export interface PostDeed {
 const PostCamera = lazy(() => import('./PostCamera').then((m) => ({ default: m.PostCamera })));
 
 /**
- * What can be done with a post, in one order everywhere: react, comment, save, share and gift, with what they open.
- * Reacting brings in the row of faces, which its host draws (roj/FaceRow.tsx); share opens a sheet that passes the post on,
+ * What can be done with a post, in one order everywhere: react, comment, repost, save, share and gift, with what they open.
+ * Reacting brings in the row of faces, which its host draws (roj/FaceRow.tsx); repost passes the post on to one's friends
+ * with that one tap, never one's own; share opens a sheet that passes the post on,
  * out of the app or to somebody in chat (PostSheet); gift opens the gift sheet for this post, which says in one line when
  * the rules do not let a gift go yet. A post still being checked cannot be passed on or given to yet; nor is there a gift
  * for one's own post, or for a child's profile. The rest is in the post's own sheet (composer/PostExtras.tsx).
@@ -48,6 +50,7 @@ export function usePostDeeds(
   const gifts = usePostGifts(item);
   const { mine, answering, open, shown } = engage;
   const { saved, toggle } = useSavePost(item, shown.bookmarked);
+  const { reposted, count: reposts, toggle: repost } = useRepost(item, shown);
   const held = item.review === 'held';
   const own = user?.id === item.author.id;
   const giftable = !held && canGiveGifts(user) && !own && !item.author.unavailable;
@@ -60,14 +63,24 @@ export function usePostDeeds(
       count: item.commentCount > 0 ? item.commentCount : undefined,
       onPress: onComment,
     },
-    { key: 'save', icon: saved ? 'bookmark-fill' : 'bookmark', label: t(saved ? 'feed.removeFromSaved' : 'feed.save'), onPress: toggle },
   ];
+  if (!held && !own && !item.author.unavailable) {
+    const label = t(reposted ? 'repost.undo' : 'repost.do');
+    deeds.push({
+      key: 'repost',
+      icon: reposted ? 'repost-done' : 'repost',
+      label: reposts > 0 ? `${label} (${formatNumber(reposts, locale)})` : label,
+      count: reposts > 0 ? reposts : undefined,
+      onPress: repost,
+    });
+  }
+  deeds.push({ key: 'save', icon: saved ? 'bookmark-fill' : 'bookmark', label: t(saved ? 'feed.removeFromSaved' : 'feed.save'), onPress: toggle });
   // The paper plane, as on Messages: one picture for passing something on.
   if (!held) deeds.push({ key: 'share', icon: 'share', label: t('share.post'), onPress: () => setSharing(true) });
   if (giftable) deeds.push({ key: 'gift', icon: 'gift', label: t('post.gift'), onPress: gifts.give });
   const sheets = (
     <>
-      <SheetSlot>{sharing && !held ? <PostSheet title={t('share.title')} post={item} onClose={() => setSharing(false)} /> : null}</SheetSlot>
+      <SheetSlot>{sharing && !held ? <PostSheet post={item} onClose={() => setSharing(false)} /> : null}</SheetSlot>
       {reacted === null ? null : <ReactedPeople item={item} open={reacted} onClose={() => setReacted(false)} />}
       {giftable ? gifts.sheet : null}
       {answering.taking ? (

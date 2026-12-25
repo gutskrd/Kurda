@@ -79,11 +79,14 @@ export interface HomeCandidate extends Acts {
   /** a kind of the wall's filter, or an old picture post's: two of one may follow each other, never three */
   kind: string;
   group: HomeGroup;
+  /** since it was posted, or since a friend last reposted it */
   hours: number;
   /** grown-ups Home has shown it to */
   seen: number;
   own: boolean;
   friend: boolean;
+  /** the friend who reposted it last, whom it is then shown as coming from; null when none did */
+  repostedBy: string | null;
   /** in a learning circle with the reader */
   circle: boolean;
   /** by a member of less than NEWCOMER_DAYS */
@@ -132,7 +135,7 @@ export function halfLife(postsPerDay: number): number {
 
 export function homeScore(c: HomeCandidate, pulse: Pulse): number {
   const fresh = 0.5 ** (Math.max(0, c.hours) / halfLife(pulse.postsPerDay));
-  const close = c.own || (c.friend && !c.less) ? 2 : c.circle && !c.less ? 1.3 : 1;
+  const close = c.own || (c.friend && !c.less) ? 2 : c.repostedBy ? 1.6 : c.circle && !c.less ? 1.3 : 1;
   return quality(c, pulse.normal[c.group]) * fresh * close * (c.newcomer ? 1.25 : 1);
 }
 
@@ -152,8 +155,9 @@ export function missingViews(c: HomeCandidate, pulse: Pulse): number {
   return Math.max(0, (c.before < 3 ? 2 * share : share) - c.seen);
 }
 
-/** A person stands on a page at most once in this many. */
+/** A person stands on a page at most once in this many, whether they wrote what is on it or reposted it. */
 export const AUTHOR_APART = 8;
+const peopleOf = (c: HomeCandidate): string[] => (c.repostedBy ? [c.author, c.repostedBy] : [c.author]);
 /** In every ten places: which one is for a new post too few have seen, and how few and how many are friends’. */
 const TEN = 10;
 const FIRST_VIEWS_PLACE = 5;
@@ -168,7 +172,7 @@ const FRIENDS_MAX = 6;
 export function layOut(candidates: readonly HomeCandidate[], pulse: Pulse, max: number = HOME_PLAN): HomeCandidate[] {
   const left = candidates
     .filter((c) => c.roll < keptShare(c))
-    .map((c) => ({ c, score: homeScore(c, pulse), missing: missingViews(c, pulse), friend: c.friend && !cool(c) }))
+    .map((c) => ({ c, score: homeScore(c, pulse), missing: missingViews(c, pulse), friend: (c.friend || c.repostedBy !== null) && !cool(c) }))
     .sort((a, b) => b.score - a.score || a.c.hours - b.c.hours || (a.c.id < b.c.id ? -1 : 1));
   type Left = (typeof left)[number];
   const out: HomeCandidate[] = [];
@@ -177,10 +181,10 @@ export function layOut(candidates: readonly HomeCandidate[], pulse: Pulse, max: 
   while (left.length > 0 && out.length < max) {
     const place = out.length % TEN;
     if (place === 0) friendsInTen = 0;
-    const near = new Set(out.slice(-(AUTHOR_APART - 1)).map((c) => c.author));
+    const near = new Set(out.slice(-(AUTHOR_APART - 1)).flatMap(peopleOf));
     const [a, b] = out.slice(-2);
     const worn = a && b && a.kind === b.kind ? a.kind : null;
-    const apart = (p: Left): boolean => !near.has(p.c.author);
+    const apart = (p: Left): boolean => !peopleOf(p.c).some((who) => near.has(who));
     const varied = (p: Left): boolean => p.c.kind !== worn;
     // Friends are spread through the ten: one of its first four places at the least, two of seven, three of ten.
     const wanted = friendsInTen < Math.floor(((place + 1) * FRIENDS_MIN) / TEN) ? true : friendsInTen >= FRIENDS_MAX ? false : null;
@@ -208,7 +212,7 @@ function neediest<T extends { c: HomeCandidate; missing: number }>(pool: readonl
 
 /** When everyone left was here lately: the best post by whoever was here longest ago. */
 function longestAway<T extends { c: HomeCandidate }>(left: readonly T[], out: readonly HomeCandidate[]): T {
-  const last = new Map(out.slice(-AUTHOR_APART).map((c, i) => [c.author, i]));
-  const at = (p: T): number => last.get(p.c.author) ?? -1;
+  const last = new Map(out.slice(-AUTHOR_APART).flatMap((c, i) => peopleOf(c).map((who) => [who, i] as const)));
+  const at = (p: T): number => Math.max(...peopleOf(p.c).map((who) => last.get(who) ?? -1));
   return left.reduce((best, p) => (at(p) < at(best) ? p : best));
 }

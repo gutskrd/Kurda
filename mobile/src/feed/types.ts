@@ -91,9 +91,12 @@ export interface FeedAuthor {
 export interface PostEngagement extends PostReactionsView {
   /** kept in the reader's Saved */
   bookmarked: boolean;
+  /** how many passed it on to their friends, and whether the reader did */
+  reposts: number;
+  reposted: boolean;
 }
 
-export const NO_ENGAGEMENT: PostEngagement = { reaction: null, reactionFace: null, reacted: { count: 0, latest: [] }, bookmarked: false };
+export const NO_ENGAGEMENT: PostEngagement = { reaction: null, reactionFace: null, reacted: { count: 0, latest: [] }, bookmarked: false, reposts: 0, reposted: false };
 
 /** One card on the wall (GET /feed). */
 export interface FeedItem {
@@ -116,6 +119,8 @@ export interface FeedItem {
   href: string;
   /** Its author is new and this is the first thing they share; never said to the author. */
   firstPost?: true;
+  /** On Home: the reader's friends who passed it on, the latest first, a few of them, and how many there are. */
+  repostedBy?: { people: FeedAuthor[]; count: number };
   viewCount: number;
   commentCount: number;
   engagement: PostEngagement;

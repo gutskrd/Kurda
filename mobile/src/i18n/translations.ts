@@ -5918,7 +5918,17 @@ export type TranslationKey =
   | 'settings.quieted.none'
   | 'settings.quieted.noneBody'
   | 'settings.quieted.mute'
-  | 'settings.quieted.less';
+  | 'settings.quieted.less'
+  | 'repost.do'
+  | 'repost.undo'
+  | 'repost.tab'
+  | 'repost.sectionHint'
+  | 'repost.done'
+  | 'repost.undone'
+  | 'repost.by'
+  | 'guest.gate.title.repost'
+  | 'repost.two'
+  | 'repost.many';
 
 /** One language's strings, every key required, so a missing one is a type error in that language's file. */
 export type Catalog = Record<TranslationKey, string>;

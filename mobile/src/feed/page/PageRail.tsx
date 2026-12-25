@@ -20,7 +20,8 @@ export const RAIL = 60;
 const BUTTON = 56;
 /** On a short phone the buttons move closer together, never under a fingertip. */
 const BUTTON_SHORT = 48;
-const GLYPH = 30;
+/** The size of a glyph that stands by itself as a button: here, and in the post's sheet (PostSheet.tsx). */
+export const GLYPH = 30;
 /** Smaller there, so each count stays nearer its own glyph than the next one. */
 const GLYPH_SHORT = 26;
 /** The reader's own reaction against the glyph it takes the place of. */

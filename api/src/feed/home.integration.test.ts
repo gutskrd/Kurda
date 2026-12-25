@@ -130,7 +130,8 @@ describe.skipIf(!DATABASE_URL)('Home (integration)', () => {
     pool = new pg.Pool({ connectionString: DATABASE_URL });
     client = await pool.connect();
     db = { query: (sql: string, params?: unknown[]) => client.query(sql, params) } as unknown as pg.Pool;
-    home = new HomeService(db, new Cache(null));
+    // A draw held at its middle, so the Community grid is laid out alike each time.
+    home = new HomeService(db, new Cache(null), () => 0.25);
     planner = new HomePlanner(db, new Cache(null));
     seen = new HomeSeenService(db);
   });
@@ -393,6 +394,106 @@ describe.skipIf(!DATABASE_URL)('Home (integration)', () => {
       expect(posts(await readOn(reads(reader)))).toEqual([]);
       // Their own look at it is nobody’s view.
       expect((await client.query(`SELECT view_count, seen_by_adults FROM library_posts WHERE id = $1`, [ids.get('mine now')])).rows[0]).toEqual({ view_count: 0, seen_by_adults: 0 });
+    });
+  });
+
+  describe('a friend’s repost', () => {
+    const repost = async (who: string, name: string, hours: number): Promise<void> => {
+      await client.query(`INSERT INTO post_engagements (user_id, target_type, target_id, kind, created_at) VALUES ($1, 'library', $2, 'repost', $3)`, [who, ids.get(name), hoursAgo(hours)]);
+    };
+    /** Who stands over each post Home shows, by name. */
+    const over = async (reader: string, ask: Partial<HomeAsk> = {}): Promise<Record<string, { by: string[]; count: number }>> =>
+      Object.fromEntries(
+        (await open(reads(reader), ask)).pages.flatMap((p) =>
+          p.type === 'post' && p.post.repostedBy ? [[names.get(p.post.id)!, { by: p.post.repostedBy.people.map((who) => who.id), count: p.post.repostedBy.count }]] : [],
+        ),
+      );
+
+    it('brings a post in on both sides, however old, and says who passed it on', async () => {
+      const [reader, zelal, baran] = await people(3);
+      const [narin, dilovan] = await people(2);
+      for (const friend of [zelal, baran, narin, dilovan]) await befriend(reader!, friend!);
+      await post('old and loved', { age: 24 * 90 });
+      await post('new', { age: 2 });
+      await post('too old', { age: 24 * 90 });
+      await repost(zelal!, 'old and loved', 1);
+      expect(shown(await open(reads(reader!)))).toEqual(['old and loved', 'new', 'END']);
+      expect(shown(await open(reads(reader!), { scope: 'friends' }))).toEqual(['old and loved', 'END']);
+      expect(await over(reader!)).toEqual({ 'old and loved': { by: [zelal], count: 1 } });
+
+      await repost(narin!, 'old and loved', 5);
+      await repost(baran!, 'old and loved', 0.5);
+      await repost(dilovan!, 'old and loved', 9);
+      expect(await over(reader!, { scope: 'friends' })).toEqual({ 'old and loved': { by: [baran, zelal, narin], count: 4 } });
+    });
+
+    it('stands where it was reposted for whoever reads the newest first', async () => {
+      const teen = await person({ years: 15 });
+      const friend = await person();
+      await befriend(teen, friend);
+      await post('this morning', { age: 5 });
+      await post('last week', { age: 24 * 7 });
+      await post('yesterday', { age: 24 });
+      await repost(friend, 'last week', 10);
+      expect(shown(await open(reads(teen)))).toEqual(['this morning', 'last week', 'yesterday', 'END']);
+    });
+
+    it('is told to the reposter’s friends alone, and opens nothing its author keeps to theirs', async () => {
+      const [reader, friend, stranger] = await people(3);
+      const teen = await person({ years: 15 });
+      await befriend(reader!, friend!);
+      await befriend(friend!, teen);
+      await post('by a teen', { by: teen, age: 3 });
+      await post('fine', { age: 4 });
+      await repost(friend!, 'by a teen', 1);
+      await repost(stranger!, 'fine', 1);
+      expect(shown(await open(reads(reader!)))).toEqual(['fine', 'END']);
+      expect(await over(reader!)).toEqual({});
+      expect(await over(teen)).toEqual({});
+    });
+
+    it('comes from nobody the reader muted or wants less from, no author passing on their own, and nobody the author blocked', async () => {
+      const reader = await person();
+      const [muted, less, author, cut, banned] = await people(5);
+      for (const friend of [muted, less, author, cut, banned]) await befriend(reader, friend!);
+      await client.query(`INSERT INTO muted_users (user_id, muted_id) VALUES ($1, $2)`, [reader, muted]);
+      await client.query(`INSERT INTO less_from (user_id, author_id) VALUES ($1, $2)`, [reader, less]);
+      await client.query(`UPDATE users SET banned_at = now() WHERE id = $1`, [banned]);
+      for (const name of ['one', 'two', 'four', 'five']) await post(name, { age: 24 * 30 });
+      await post('three', { by: author, age: 24 * 30 });
+      await client.query(`INSERT INTO blocks (blocker_id, blocked_id) SELECT author_id, $1 FROM library_posts WHERE id = $2`, [cut, ids.get('four')]);
+      await repost(muted!, 'one', 1);
+      await repost(less!, 'two', 1);
+      await repost(author!, 'three', 1);
+      await repost(cut!, 'four', 1);
+      await repost(banned!, 'five', 1);
+      expect(shown(await open(reads(reader))).at(-1)).toBe('END');
+      expect(posts(shown(await open(reads(reader))))).toEqual([]);
+    });
+
+    it('shows a post once, leaves the reader’s own alone, and goes when it is taken back', async () => {
+      const [reader, friend] = await people(2);
+      await befriend(reader!, friend!);
+      await post('mine', { by: reader, age: 24 * 3 });
+      await post('met before', { age: 24 * 20 });
+      await post('passed on', { age: 24 * 20 });
+      for (const name of ['mine', 'met before', 'passed on']) await repost(friend!, name, 1);
+      await seen.mark(reader!, [`library:${ids.get('met before')}`]);
+      expect(shown(await open(reads(reader!)))).toEqual(['passed on', 'END']);
+      await client.query(`DELETE FROM post_engagements WHERE user_id = $1`, [friend]);
+      expect(posts(shown(await open(reads(reader!))))).toEqual([]);
+    });
+
+    it('lets nobody fill Home by passing on', async () => {
+      const [reader, friend] = await people(2);
+      await befriend(reader!, friend!);
+      for (let i = 0; i < 24; i++) await post(`old ${i}`, { age: 24 * 40 });
+      for (let i = 0; i < 24; i++) await repost(friend!, `old ${i}`, i + 1);
+      for (let i = 0; i < 8; i++) await post(`new ${i}`, { age: 3 + i });
+      const all = posts(await readOn(reads(reader!)));
+      expect(all.filter((name) => name.startsWith('old'))).toHaveLength(20);
+      // Between two of them stand others for as long as there are any.
+      expect(all.slice(0, 8).filter((name) => name.startsWith('old'))).toHaveLength(1);
     });
   });
 

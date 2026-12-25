@@ -17,6 +17,8 @@ export interface BottomSheetProps {
   onClose: () => void;
   /** The sheet's heading, beside the ✕. */
   title?: string;
+  /** No heading and no ✕, for a sheet whose content says it all: it is pulled down, or closed by a tap beside it. */
+  plain?: boolean;
   /** A title in its own language (a story's): the language VoiceOver reads it in, and its starting side. */
   titleLanguage?: { accessibilityLanguage: string; style?: StyleProp<TextStyle> };
   /** A glyph before the title saying what kind of sheet this is (a flag for a report). */

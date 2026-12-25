@@ -1,6 +1,6 @@
 import { useDeferredValue, useMemo, useRef, useState } from 'react';
 import { ScrollView, Share, StyleSheet, View } from 'react-native';
-import { MIN_TOUCH_TARGET, reachRoom } from '../a11y/a11y';
+import { reachRoom } from '../a11y/a11y';
 import { describeError } from '../api/errors';
 import { useAuth } from '../auth/AuthContext';
 import { GroupAvatar } from '../groups/GroupAvatar';
@@ -24,6 +24,7 @@ import { Text } from '../theme/Text';
 import { useTheme } from '../theme/ThemeProvider';
 import { fitted, fontScaleCap, layout, radii, spacing, typography } from '../theme/tokens';
 import { postUrl } from './api';
+import { GLYPH } from './page/PageRail';
 import { useSendPost, type SendTo } from './useSendPost';
 
 /** One thing to do with a post, as a round button with its words under it. */
@@ -51,12 +52,12 @@ const FIRST_ROWS = 12;
 const LINE = 120;
 
 /**
- * A post's own sheet: what can be done with it as a row of round buttons, and under it whom to pass it on to. Held down,
- * a post opens it with its `ways`; Share opens it without any. Somebody sent to is marked Sent in place, so it can go to
- * several before the sheet is closed. Who has nobody to write to here (a guest, or a child whose chats are off) gets the
- * link's two ways in the row instead.
+ * A post's own sheet: what can be done with it as a row of round buttons, its link's two last, and under it whom to pass
+ * it on to. Held down, a post opens it with its `ways`; Share opens it with the link's alone. Somebody sent to is marked
+ * Sent in place, so it can go to several before the sheet is closed. Who has nobody to write to here (a guest, or a child
+ * whose chats are off) gets the buttons only.
  */
-export function PostSheet({ title, ways = NONE, post, onWay, onClose }: { title: string; ways?: readonly PostWay[]; post: PassedOn; onWay?: (way: PostWay) => void; onClose: () => void }): React.JSX.Element {
+export function PostSheet({ ways = NONE, post, onWay, onClose }: { ways?: readonly PostWay[]; post: PassedOn; onWay?: (way: PostWay) => void; onClose: () => void }): React.JSX.Element {
   const { isGuest } = useAuth();
   const { colors } = useTheme();
   const { t } = useI18n();
@@ -82,40 +83,17 @@ export function PostSheet({ title, ways = NONE, post, onWay, onClose }: { title:
         { key: 'out', icon: 'share', label: t('share.elsewhere'), onPress: () => void shareOut() },
       ]
     : [];
-  const small = sends ? (
-    <View style={[styles.links, { flexDirection: dir.row }]}>
-      {link.map((way) => (
-        <PressableScale key={way.key} onPress={way.onPress} accessibilityRole="button" accessibilityLabel={way.label} testID={`post-way-${way.key}`} style={[styles.small, { backgroundColor: colors.controlTrack }]}>
-          <Icon name={way.icon} size={22} color={colors.textPrimary} />
-        </PressableScale>
-      ))}
-    </View>
-  ) : undefined;
-  const row = sends ? ways : [...ways, ...link];
+  const row = [...ways, ...link];
 
   return (
-    <BottomSheet
-      visible
-      title={title}
-      titleEnd={ways.length === 0 ? small : undefined}
-      detents={sends ? HEIGHTS : undefined}
-      toEdge
-      onClose={onClose}
-      contentStyle={styles.sheet}
-      testID="post-sheet"
-    >
+    <BottomSheet visible plain detents={sends ? HEIGHTS : undefined} toEdge onClose={onClose} contentStyle={styles.sheet} testID="post-sheet">
       <SheetScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={styles.body}>
         {row.length > 0 ? <Ways ways={row} onWay={(way) => (link.includes(way) || !onWay ? way.onPress() : onWay(way))} /> : null}
         {sends ? (
           <>
-            {ways.length > 0 ? (
-              <View style={[styles.heading, { flexDirection: dir.row }]}>
-                <Text accessibilityRole="header" numberOfLines={2} style={[styles.headingText, dir.text, { color: colors.textPrimary }]}>
-                  {t('share.withFriends')}
-                </Text>
-                {small}
-              </View>
-            ) : null}
+            <Text accessibilityRole="header" numberOfLines={2} style={[styles.heading, dir.text, { color: colors.textPrimary }]}>
+              {t('share.withFriends')}
+            </Text>
             <People text={line ? `${line}\n${url}` : url} onClose={onClose} />
           </>
         ) : null}
@@ -155,9 +133,9 @@ function Ways({ ways, onWay }: { ways: readonly PostWay[]; onWay: (way: PostWay)
       {ways.map((way) => (
         <PressableScale key={way.key} onPress={() => onWay(way)} accessibilityRole="button" accessibilityLabel={way.label} testID={`post-way-${way.key}`} style={styles.way}>
           <View style={[styles.disc, { backgroundColor: colors.controlTrack }]}>
-            <Icon name={way.icon} size={26} color={way.danger ? colors.danger : colors.textPrimary} />
+            <Icon name={way.icon} size={GLYPH} color={way.danger ? colors.danger : colors.textPrimary} />
           </View>
-          <Text maxFontSizeMultiplier={fontScaleCap.fixedBox} numberOfLines={2} style={[styles.wayLabel, { color: way.danger ? colors.danger : colors.textPrimary }]}>
+          <Text maxFontSizeMultiplier={fontScaleCap.fixedBox} numberOfLines={3} style={[styles.wayLabel, { color: way.danger ? colors.danger : colors.textPrimary }]}>
             {way.label}
           </Text>
         </PressableScale>
@@ -263,23 +241,20 @@ function Person({ to, handle, state, onSend }: { to: SendTo; handle: boolean; st
 const FACE = 44;
 const DISC = 60;
 /** Four and a bit on the narrowest usual phone, so the one cut at the edge says there are more. */
-const WAY = 84;
+const WAY = 92;
 /** The words under one, a share of the text size. */
 const WAY_LABEL = 0.78;
 
 const styles = StyleSheet.create({
   // The rows run to the sheet's edges, and take the gutter inside.
   sheet: { paddingHorizontal: 0 },
-  body: { paddingBottom: spacing.sm },
+  body: { paddingTop: spacing.sm, paddingBottom: spacing.sm },
   // Grows to the sheet's width, so a short row right to left still starts at the right.
   ways: { flexGrow: 1, paddingHorizontal: layout.gutter - (WAY - DISC) / 2 },
   way: { width: WAY, alignItems: 'center', gap: spacing.sm },
   disc: { width: DISC, height: DISC, borderRadius: radii.pill, alignItems: 'center', justifyContent: 'center' },
   wayLabel: { fontSize: fitted(typography.sizes.text, WAY_LABEL), lineHeight: 17, textAlign: 'center', paddingHorizontal: spacing.xs },
-  heading: { alignItems: 'center', gap: spacing.ms, paddingHorizontal: layout.gutter, paddingTop: spacing.md, paddingBottom: spacing.xs },
-  headingText: { flex: 1, fontSize: typography.sizes.text, fontWeight: typography.weights.semibold },
-  links: { gap: spacing.sm },
-  small: { width: MIN_TOUCH_TARGET, height: MIN_TOUCH_TARGET, borderRadius: radii.pill, alignItems: 'center', justifyContent: 'center' },
+  heading: { paddingHorizontal: layout.gutter, paddingTop: spacing.lg, paddingBottom: spacing.xs, fontSize: typography.sizes.text, fontWeight: typography.weights.semibold },
   search: { paddingHorizontal: layout.gutter, paddingBottom: spacing.xs },
   person: { alignItems: 'center', gap: spacing.ms, minHeight: FACE + spacing.md, paddingHorizontal: layout.gutter, paddingVertical: spacing.sm },
   who: { flex: 1, minWidth: 0 },

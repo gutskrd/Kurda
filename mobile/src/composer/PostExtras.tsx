@@ -246,7 +246,6 @@ export function usePostMenu(
         >
           {up ? (
             <PostSheet
-              title={t('post.menu')}
               ways={ways}
               post={post}
               onWay={(way) => {

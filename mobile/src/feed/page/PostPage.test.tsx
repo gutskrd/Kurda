@@ -55,7 +55,7 @@ describe('a post as a page', () => {
   it('says its words and who wrote them, with everything to do with it at the side', async () => {
     const { talk } = open(page({ commentCount: 1240, engagement: { ...NO_ENGAGEMENT, reacted: { count: 3, latest: [{ reaction: '👍', face: null, faceId: null }] } } }));
     expect(screen.getByTestId('page-body').getAttribute('aria-label')).toBe('Poem — rojda. Words p1');
-    expect(keys()).toEqual(['page-react', 'page-comment', 'page-save', 'page-share', 'page-gift', 'page-menu']);
+    expect(keys()).toEqual(['page-react', 'page-comment', 'page-repost', 'page-save', 'page-share', 'page-gift', 'page-menu']);
     expect(screen.getByTestId('page-react').getAttribute('aria-label')).toBe('React');
     expect(screen.getByTestId('page-comment').getAttribute('aria-label')).toBe('1,240 comments');
     expect(screen.getByTestId('page-comment').textContent).toBe('1.2K');
@@ -66,6 +66,21 @@ describe('a post as a page', () => {
     expect(talk).toHaveBeenCalledWith(expect.objectContaining({ id: 'p1' }));
     fireEvent.click(screen.getByTestId('post-author'));
     expect(navigation.navigate).toHaveBeenCalledWith('UserProfile', { userId: 'u1' });
+  });
+
+  it('says over it which friends passed it on, the latest first, whose profile that opens', () => {
+    const who = (name: string) => ({ id: `id-${name}`, username: name.toLowerCase(), displayName: name, avatarUrl: null });
+    const said = (names: string[], count: number) => {
+      open(page({ repostedBy: { people: names.map(who), count } }));
+      const text = screen.getByTestId('post-reposted-by').getAttribute('aria-label');
+      if (count < 4) cleanup();
+      return text;
+    };
+    expect(said(['Zelal'], 1)).toBe('Zelal reposted');
+    expect(said(['Zelal', 'Baran'], 2)).toBe('Reposts: Zelal and Baran');
+    expect(said(['Zelal', 'Baran', 'Narin'], 4)).toBe('Reposts: Zelal and 3 more');
+    fireEvent.click(screen.getByTestId('post-reposted-by'));
+    expect(navigation.navigate).toHaveBeenCalledWith('UserProfile', { userId: 'id-Zelal' });
   });
 
   it('is reacted to by two taps, once, and a second pair takes nothing back', async () => {

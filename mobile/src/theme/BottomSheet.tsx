@@ -126,6 +126,7 @@ export function BottomSheet({
   icon,
   titleEnd,
   onBack,
+  plain = false,
   dismissible = true,
   detents,
   toEdge = false,
@@ -378,15 +379,17 @@ export function BottomSheet({
                       <View style={[styles.grabber, { backgroundColor: colors.separator }]} />
                     </View>
                   )}
-                  <SheetHeader
-                    title={title}
-                    titleLanguage={titleLanguage}
-                    icon={icon}
-                    titleEnd={titleEnd}
-                    onBack={onBack}
-                    dismissible={dismissible}
-                    onDismiss={dismiss}
-                  />
+                  {plain ? null : (
+                    <SheetHeader
+                      title={title}
+                      titleLanguage={titleLanguage}
+                      icon={icon}
+                      titleEnd={titleEnd}
+                      onBack={onBack}
+                      dismissible={dismissible}
+                      onDismiss={dismiss}
+                    />
+                  )}
                 </View>
                 <SheetScrollContext.Provider value={bridge}>
                   <View style={[styles.content, contentStyle]}>

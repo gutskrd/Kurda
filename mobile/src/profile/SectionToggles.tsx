@@ -18,6 +18,7 @@ const COPY: Record<ShareableSection, { label: TranslationKey; hint: TranslationK
   posts: { label: 'profile.tab.posts', hint: 'edit.sections.posts' },
   games: { label: 'nav.games', hint: 'edit.sections.games' },
   likes: { label: 'profile.tab.likes', hint: 'edit.sections.likes' },
+  reposts: { label: 'repost.tab', hint: 'repost.sectionHint' },
 };
 
 /**

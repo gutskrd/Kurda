@@ -1,4 +1,4 @@
-# Home, one page to a screen: today's page, the first post under it once the first lesson's card is put away, posts swiped through, a reaction by two taps, the row of faces, the comments over the post, the sheet a held post opens, saving and sharing, a post's two sides turned round, and the way back up.
+# Home, one page to a screen: today's page, the first post under it once the first lesson's card is put away, posts swiped through, a reaction by two taps, the row of faces, the comments over the post, the sheet a held post opens, saving, reposting and sharing, a post's two sides turned round, and the way back up.
 appId: app.hevalo.mobile
 ---
 - openLink: hevalo://home
@@ -50,12 +50,16 @@ appId: app.hevalo.mobile
 - tapOn: { id: page-save }
 - waitForAnimationToEnd: { timeout: 2000 }
 - takeScreenshot: 17-saved
+- tapOn: { id: page-repost }
+- waitForAnimationToEnd: { timeout: 2000 }
+- takeScreenshot: 17-reposted
 - tapOn: { id: page-share }
 - extendedWaitUntil: { visible: { id: post-sheet }, timeout: 8000 }
 - waitForAnimationToEnd: { timeout: 6000 }
 - takeScreenshot: 17-share
-- tapOn: Close
-- extendedWaitUntil: { notVisible: Close, timeout: 10000 }
+# It has no button to close it: pulled down by its top, it goes.
+- swipe: { start: "50%,41%", end: "50%,95%", duration: 400 }
+- extendedWaitUntil: { notVisible: { id: post-sheet }, timeout: 10000 }
 - scrollUntilVisible: { element: { id: post-swap }, direction: DOWN, timeout: 120000, speed: 60 }
 - waitForAnimationToEnd: { timeout: 6000 }
 - takeScreenshot: 17-sides
