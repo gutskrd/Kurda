@@ -1,39 +1,60 @@
 import { useCallback, useEffect, useState } from 'react';
-import { SHOW } from './show';
+import { startLeaving } from '../../theme/sheetLeaving';
 import { firstOpenToday } from './firstToday';
+import { ORCHARD } from './orchard';
+import { LAUNCH } from './splash';
 
 /** Where the opening is: on the screen, giving way to the app, or gone. */
 export type LaunchPhase = 'showing' | 'leaving' | 'gone';
 
+/** Once the opening has gone it stays away until the app is started again, also when the screens are mounted anew. */
+let over = false;
+
+/** For tests: the app as it is when it starts. */
+export const resetLaunch = (): void => void (over = false);
+
 /**
- * How long the opening stays. It gives way as soon as the app is `ready`, except on the day's first opening, which is
- * shown to its end; the app starts behind it meanwhile, and a touch lets it go at once.
+ * How long the opening stays and whether its scene plays. The day's first opening plays it to its end, with the app
+ * starting behind it meanwhile, and a touch lets it go at once. Any other gives way as soon as the app is `ready`, and
+ * plays the scene only when that takes a moment. `still` is the scene without motion, which is read rather than watched.
  */
-export function useLaunch(ready: boolean): { phase: LaunchPhase; skip: () => void; gone: () => void } {
-  // Not known until the phone has said whether this is the day's first opening.
+export function useLaunch(ready: boolean, still: boolean): { phase: LaunchPhase; plays: boolean; skip: () => void; gone: () => void } {
+  // Whether the opening is kept to its end; not known until the phone has said if this is the day's first.
   const [held, setHeld] = useState<boolean | null>(null);
-  const [left, setLeft] = useState(false);
+  const [plays, setPlays] = useState(false);
+  const [left, setLeft] = useState(over);
+  const phase: LaunchPhase = left ? 'gone' : ready && held === false ? 'leaving' : 'showing';
 
   useEffect(() => {
-    let over = false;
-    const opened = Date.now();
-    let timer: ReturnType<typeof setTimeout> | undefined;
+    if (left) return;
+    let mounted = true;
     void firstOpenToday().then((first) => {
-      const rest = SHOW.told - (Date.now() - opened);
-      if (over) return;
-      setHeld(first && rest > 0);
-      if (!first || rest <= 0) return;
-      timer = setTimeout(() => setHeld(false), rest);
+      if (!mounted) return;
+      setHeld((now) => now ?? first);
+      if (first) setPlays(true);
     });
     return () => {
-      over = true;
-      clearTimeout(timer);
+      mounted = false;
     };
-  }, []);
+  }, [left]);
+
+  useEffect(() => {
+    if (held === null || phase !== 'showing') return;
+    const timer = held ? setTimeout(() => setHeld(false), still ? LAUNCH.stillMs : ORCHARD.told) : setTimeout(() => setPlays(true), LAUNCH.waitMs);
+    return () => clearTimeout(timer);
+  }, [held, phase, still]);
+
+  // A sheet the app would open behind the opening waits until it has gone, since the system would put it in front.
+  const covering = ready && !left;
+  useEffect(() => (covering ? startLeaving() : undefined), [covering]);
 
   return {
-    phase: !ready ? 'showing' : left ? 'gone' : held === false ? 'leaving' : 'showing',
+    phase,
+    plays,
     skip: useCallback(() => setHeld(false), []),
-    gone: useCallback(() => setLeft(true), []),
+    gone: useCallback(() => {
+      over = true;
+      setLeft(true);
+    }, []),
   };
 }

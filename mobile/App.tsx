@@ -41,6 +41,7 @@ import { SafeAreaFloor } from './src/navigation/SafeAreaFloor';
 import { useCloseOnBlur } from './src/navigation/edgePanel';
 import { SlideProvider, SocialSlide } from './src/social/SocialSlide';
 import { Entrance, LaunchScreen } from './src/navigation/LaunchScreen';
+import { useLaunch } from './src/navigation/launch/useLaunch';
 import {
   chatRouteId,
   dictionaryWordRouteId,
@@ -984,14 +985,12 @@ function SignedInRoot() {
   );
 }
 
+/** The opening, and under it the screens it gives way to. */
 function Root() {
-  const { status, user, ageStop, ageStopLine, suspension, clearSuspension, baseUrl, reaching } = useAuth();
+  const { status, user, reaching } = useAuth();
   const onboarding = useOnboarding();
-  const { locale } = useI18n();
-  // Past the intro, a later launch opens on the sign-in choice; the language is kept with it.
-  const introSeen = (): void => onboarding.complete({ completed: true, preferredLanguage: locale });
-  const reduceMotion = useReducedMotion();
-  const { colors } = useTheme();
+  const ready = status !== 'restoring' && onboarding.ready;
+  const launch = useLaunch(ready, useReducedMotion());
 
   // A link opened before the signed-in screens exist waits for them; the launch link only for the first screens
   // (navigation/heldLink).
@@ -1005,9 +1004,29 @@ function Root() {
     return () => sub.remove();
   }, [status, holding, keepLaunchLink]);
 
-  if (status === 'restoring' || !onboarding.ready) {
-    return <LaunchScreen reaching={reaching} />;
-  }
+  // The app itself starts behind the opening. The screens before it arrive with a motion of their own, or a keyboard, so
+  // they come once it leaves.
+  const started = ready && (launch.phase !== 'showing' || (status === 'signedIn' && holding === 'none'));
+  const covered = launch.phase !== 'gone';
+  return (
+    <View style={{ flex: 1 }}>
+      {/* Never collapsed: the system's bars inside would be taken off the screen and put back as the opening goes. */}
+      <View style={{ flex: 1 }} collapsable={false} importantForAccessibility={covered ? 'no-hide-descendants' : 'auto'} accessibilityElementsHidden={covered}>
+        {started ? <Screens onboarding={onboarding} /> : null}
+      </View>
+      {launch.phase === 'gone' ? null : <LaunchScreen phase={launch.phase} plays={launch.plays} reaching={reaching} onSkip={launch.skip} onGone={launch.gone} />}
+    </View>
+  );
+}
+
+/** Where this account is: held up, signing in, or in the app. */
+function Screens({ onboarding }: { onboarding: ReturnType<typeof useOnboarding> }) {
+  const { status, user, ageStop, ageStopLine, suspension, clearSuspension, baseUrl } = useAuth();
+  const { locale } = useI18n();
+  // Past the intro, a later launch opens on the sign-in choice; the language is kept with it.
+  const introSeen = (): void => onboarding.complete({ completed: true, preferredLanguage: locale });
+  const reduceMotion = useReducedMotion();
+  const { colors } = useTheme();
 
   // Refused at sign-in or refresh because the account is suspended: show the reasons and how to request a review.
   if (status === 'signedOut' && suspension) {

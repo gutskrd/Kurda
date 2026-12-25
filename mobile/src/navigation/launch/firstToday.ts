@@ -1,42 +1,40 @@
 import { Platform } from 'react-native';
 import * as Linking from 'expo-linking';
 import * as Notifications from 'expo-notifications';
+import { localDay } from '../../garden/visits';
+import { deviceStore } from '../../keyboard/deviceStore';
 import { pushSupported } from '../../push/device';
 
-const KEY = 'kurda_opened_v1';
+const KEY = 'hevalo_opened_v1';
 
-interface Store {
-  getItem(key: string): Promise<string | null> | string | null;
-  setItem(key: string, value: string): Promise<void> | void;
-}
-
-function store(): Store | null {
-  if (Platform.OS === 'web') return globalThis.localStorage ?? null;
-  // Loaded on the phone only: the web build never evaluates the native module.
-  // eslint-disable-next-line @typescript-eslint/no-require-imports
-  return require('@react-native-async-storage/async-storage').default as Store;
-}
-
-const dayOf = (now: Date): string => `${now.getFullYear()}-${now.getMonth() + 1}-${now.getDate()}`;
+/** How long the phone has to answer, so an answer that never comes cannot keep the app shut. */
+const ANSWER_MS = 400;
 
 /** Whether someone came for something of their own: a link or a notification they tapped. */
 async function broughtHere(): Promise<boolean> {
-  if (await Linking.getInitialURL()) return true;
+  // A browser always has an address, which says nothing about how someone came.
+  if (Platform.OS !== 'web' && (await Linking.getInitialURL())) return true;
   return pushSupported() && Notifications.getLastNotificationResponse() !== null;
+}
+
+async function read(now: Date): Promise<boolean> {
+  const today = localDay(now);
+  if ((await deviceStore.get(KEY)) === today) return false;
+  await deviceStore.set(KEY, today);
+  return !(await broughtHere());
 }
 
 /**
  * Whether this is the day's first opening, the one that is shown to its end, and notes it. Any other opening makes way
- * as soon as the app is ready, and so does one that follows a link or a notification, or whose answer cannot be read.
+ * as soon as the app is ready, and so does one that follows a link or a notification, or whose answer comes too late.
  */
-export async function firstOpenToday(now = new Date()): Promise<boolean> {
-  try {
-    const kept = store();
-    const today = dayOf(now);
-    if (!kept || (await kept.getItem(KEY)) === today) return false;
-    await kept.setItem(KEY, today);
-    return !(await broughtHere());
-  } catch {
-    return false;
-  }
+export function firstOpenToday(now = new Date()): Promise<boolean> {
+  return new Promise((answer) => {
+    const say = (first: boolean): void => {
+      clearTimeout(late);
+      answer(first);
+    };
+    const late = setTimeout(() => say(false), ANSWER_MS);
+    read(now).then(say, () => say(false));
+  });
 }

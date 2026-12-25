@@ -21,14 +21,15 @@ import {
 import DEER from '../../../assets/launch-deer.webp';
 import SPLASH from '../../../assets/splash-icon.png';
 import { SpeakingCharacter } from '../../characters/SpeakingCharacter';
-import { haptic } from '../../feedback/haptics';
+import { timing } from '../../theme/animate';
+import { duration } from '../../theme/motion';
 import { AnimatedText } from '../../theme/Text';
 import { useTheme } from '../../theme/ThemeProvider';
 import { pointOrigin, shareOrigin } from '../../theme/turnPoint';
-import { typography } from '../../theme/tokens';
+import { fontScaleCap, typography } from '../../theme/tokens';
 import { ACTOR, APPLE_AT, ORCHARD, orchardOf, orchardTracks, type Orchard } from './orchard';
-import type { Track } from './show';
 import { SPLASH_CORNER, SPLASH_DEER, SPLASH_IMAGE_WIDTH, SPLASH_TILE } from './splash';
+import type { Track } from './track';
 
 const WHOLE = cropBox(characterArt('hevalo'), 'full');
 const HALF = cropBox(characterArt('hevalo'), 'half');
@@ -37,6 +38,9 @@ const AT_APPLE = { x: -0.2, y: 1 } as const;
 
 /** Where everything stands on a page this big. */
 export const orchardPage = (width: number, height: number): Orchard => orchardOf(width, height, SPLASH_IMAGE_WIDTH * SPLASH_TILE);
+
+/** Where the line under the name starts. */
+export const noteTop = (page: Orchard): number => page.line + page.size * 0.26;
 
 /** One leaf, held by its stem at `left`, `top` in its parent and turned round it. */
 function Leaf({ xml, long, left = 0, top = 0, style }: { xml: string; long: number; left?: number; top?: number; style: object }): React.JSX.Element {
@@ -51,30 +55,46 @@ function Leaf({ xml, long, left = 0, top = 0, style }: { xml: string; long: numb
 /**
  * The opening with the apple (orchard.ts): the lesson road's scene, big. Hevalo peeks out from behind an apple bough at
  * the page's edge and takes one bite of the apple, and the name comes in. One clock on the native side moves all of it,
- * so it stays smooth while the app starts behind it. `leave` runs from 0 to 1 once the app is ready: the name fades and he
- * draws back out the way he came, the bough after him. `still` is the scene as it ends, for Reduce Motion. A screen reader
- * hears the name and the line only.
+ * so it stays smooth while the app starts behind it. Until it `plays`, the splash's own picture stands there. `leave`
+ * runs from 0 to 1 once the app is ready: the name fades and he draws back out the way he came, the bough after him.
+ * `waiting` runs from 0 to 1 as what the launch waits on takes the place of the line under the name. `still` is the scene
+ * as it ends, fading in, for Reduce Motion. A screen reader hears the name and the line only.
  */
-export function LaunchOrchard({ page, still, leave }: { page: Orchard; still: boolean; leave: Animated.Value }): React.JSX.Element {
+export function LaunchOrchard({
+  page,
+  still,
+  plays,
+  leave,
+  waiting,
+}: {
+  page: Orchard;
+  still: boolean;
+  plays: boolean;
+  leave: Animated.Value;
+  waiting: Animated.Value;
+}): React.JSX.Element {
   const { colors } = useTheme();
   const clock = useRef(new Animated.Value(0)).current;
-  const [icon, setIcon] = useState(!still);
+  /** The still scene over the splash's picture. */
+  const shown = useRef(new Animated.Value(0)).current;
+  const [icon, setIcon] = useState(true);
   const [look, setLook] = useState<{ x: number; y: number } | null>(null);
   const [eating, setEating] = useState(false);
 
   useEffect(() => {
+    if (!plays) return;
     if (still) {
       clock.stopAnimation();
       clock.setValue(ORCHARD.end);
-      setIcon(false);
-      return;
+      const fade = timing(shown, 1, duration.slow);
+      fade.start(({ finished }) => finished && setIcon(false));
+      return () => fade.stop();
     }
     const run = Animated.timing(clock, { toValue: ORCHARD.end, duration: ORCHARD.end, easing: Easing.linear, useNativeDriver: true });
     run.start();
     const beats: [number, () => void][] = [
       [ORCHARD.look, () => (setLook(AT_APPLE), setEating(true))],
       [ORCHARD.lean, () => setIcon(false)],
-      [ORCHARD.bite, () => haptic('tap')],
       [ORCHARD.bite + 60, () => setLook(null)],
     ];
     const timers = beats.map(([at, go]) => setTimeout(go, at));
@@ -82,12 +102,13 @@ export function LaunchOrchard({ page, still, leave }: { page: Orchard; still: bo
       run.stop();
       timers.forEach(clearTimeout);
     };
-  }, [clock, still]);
+  }, [clock, plays, shown, still]);
 
   const { scale, top, size, line, width } = page;
   const away = useMemo(() => {
     const over = (from: number, to: number, a: number, b: number) => leave.interpolate({ inputRange: [from, to], outputRange: [a, b], extrapolate: 'clamp' });
     return {
+      icon: { opacity: over(0, 0.5, 1, 0) },
       words: { opacity: over(0, 0.3, 1, 0) },
       him: still ? { opacity: over(0, 1, 1, 0) } : { transform: [{ translateX: over(0, 0.8, 0, -width) }] },
       bough: still ? { opacity: over(0, 1, 1, 0) } : { transform: [{ translateX: over(0.08, 1, 0, -width * 1.1) }] },
@@ -99,7 +120,7 @@ export function LaunchOrchard({ page, still, leave }: { page: Orchard; still: bo
     const o = orchardTracks(page);
     const slogan = (from: number, to: number) => clock.interpolate({ inputRange: [ORCHARD.slogan, ORCHARD.slogan + 260], outputRange: [from, to], extrapolate: 'clamp' });
     return {
-      splash: { opacity: plain(o.splash) },
+      splash: { opacity: still ? shown.interpolate({ inputRange: [0, 1], outputRange: [1, 0] }) : plain(o.splash) },
       tile: { transform: [{ scale: plain(o.tile.scale) }] },
       deer: { transform: [{ translateX: plain(o.tile.deer.x) }, { translateY: plain(o.tile.deer.y) }] },
       him: { transform: [{ translateX: plain(o.him.x) }, { translateY: plain(o.him.y) }, { rotate: degrees(o.him.lean) }, { scaleY: plain(o.him.stretch) }] },
@@ -115,8 +136,9 @@ export function LaunchOrchard({ page, still, leave }: { page: Orchard; still: bo
       })),
       name: { opacity: plain(o.name.seen), transform: [{ translateY: plain(o.name.y) }] },
       slogan: { opacity: slogan(0, 1), transform: [{ translateY: slogan(8, 0) }] },
+      told: { opacity: waiting.interpolate({ inputRange: [0, 0.5], outputRange: [1, 0], extrapolate: 'clamp' }) },
     };
-  }, [clock, page]);
+  }, [clock, page, shown, still, waiting]);
   const art = useMemo(
     () => ({
       wood: boughWood(),
@@ -140,11 +162,13 @@ export function LaunchOrchard({ page, still, leave }: { page: Orchard; still: bo
     <>
       <View style={StyleSheet.absoluteFill} pointerEvents="none" accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
         {icon ? (
-          <>
+          <Animated.View style={[StyleSheet.absoluteFill, away.icon]}>
             {/* The tile is cut to its own round shape, so he goes back inside it. */}
-            <Animated.View style={[styles.tile, tile, { borderRadius: SPLASH_CORNER * page.tile }, scene.tile]} testID="launch-icon">
-              <Animated.Image source={DEER} resizeMode="stretch" style={[styles.at, { left: 0, top: 0, width: SPLASH_DEER * page.tile, height: SPLASH_DEER * page.tile }, scene.deer]} />
-            </Animated.View>
+            {still ? null : (
+              <Animated.View style={[styles.tile, tile, { borderRadius: SPLASH_CORNER * page.tile }, scene.tile]} testID="launch-icon">
+                <Animated.Image source={DEER} resizeMode="stretch" style={[styles.at, { left: 0, top: 0, width: SPLASH_DEER * page.tile, height: SPLASH_DEER * page.tile }, scene.deer]} />
+              </Animated.View>
+            )}
             {/* The splash's own picture first, so nothing jumps as the app takes over. */}
             <Animated.Image
               source={SPLASH}
@@ -152,9 +176,9 @@ export function LaunchOrchard({ page, still, leave }: { page: Orchard; still: bo
               style={[styles.at, { width: SPLASH_IMAGE_WIDTH, height: SPLASH_IMAGE_WIDTH, left: (page.width - SPLASH_IMAGE_WIDTH) / 2, top: (page.height - SPLASH_IMAGE_WIDTH) / 2 }, scene.splash]}
               testID="launch-picture"
             />
-          </>
+          </Animated.View>
         ) : null}
-        <View style={[styles.stage, { top }]}>
+        <Animated.View style={[styles.stage, { top }, still && { opacity: shown }]} testID="launch-scene">
           <Animated.View style={[styles.point, away.him]}>
             <Animated.View style={[styles.at, him, { transformOrigin: pointOrigin((WHOLE.w * unit) / 2, (HALF.y + HALF.h - WHOLE.y) * unit) }, scene.him]} testID="launch-hero">
               <SpeakingCharacter speaker="hevalo" player={null} playing={false} source={null} crop="full" size={WHOLE.w * unit} gaze={look} cue={eating ? { act: 'browse', at: 1 } : null} />
@@ -181,7 +205,7 @@ export function LaunchOrchard({ page, still, leave }: { page: Orchard; still: bo
               ))}
             </Animated.View>
           </Animated.View>
-        </View>
+        </Animated.View>
         {still ? null : (
           <Animated.View style={[styles.point, away.words]}>
             {scene.crumbs.map((c, i) => (
@@ -196,15 +220,21 @@ export function LaunchOrchard({ page, still, leave }: { page: Orchard; still: bo
         )}
       </View>
       <Animated.View style={[StyleSheet.absoluteFill, away.words]} pointerEvents="none">
-        <AnimatedText
-          accessibilityRole="header"
-          allowFontScaling={false}
-          style={[styles.name, { top: line - size * RISE, color: colors.primary, fontSize: size, lineHeight: size * LEADING }, scene.name]}
-          testID="launch-name"
-        >
-          Hevalo
-        </AnimatedText>
-        <AnimatedText style={[styles.slogan, { top: line + size * 0.26, color: colors.textSecondary }, scene.slogan]}>Jiyan bi kurdî xweştire</AnimatedText>
+        <Animated.View style={[StyleSheet.absoluteFill, still && { opacity: shown }]}>
+          <AnimatedText
+            accessibilityRole="header"
+            allowFontScaling={false}
+            style={[styles.name, { top: line - size * RISE, color: colors.primary, fontSize: size, lineHeight: size * LEADING }, scene.name]}
+            testID="launch-name"
+          >
+            Hevalo
+          </AnimatedText>
+          <Animated.View style={[StyleSheet.absoluteFill, scene.told]}>
+            <AnimatedText maxFontSizeMultiplier={fontScaleCap.fixedBox} style={[styles.slogan, { top: noteTop(page), color: colors.textSecondary }, scene.slogan]} testID="launch-slogan">
+              Jiyan bi kurdî xweştire
+            </AnimatedText>
+          </Animated.View>
+        </Animated.View>
       </Animated.View>
     </>
   );

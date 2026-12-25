@@ -22,12 +22,16 @@ export const SPLASH_DEER = 1.0625;
 /** How far Hevalo leans in the tile, in degrees from upright: his neck runs out of its lower right corner. */
 export const SPLASH_LEAN = 32;
 
-/** The launch's own beats beside the scene's (show.ts), in milliseconds. */
+/** The launch's own beats beside the scene's (orchard.ts), in milliseconds. */
 export const LAUNCH = {
   /** The gradient starts to come in over the flat colour. */
   groundMs: 60,
-  /** The loader comes in under the words, for a launch that is taking a while. */
-  loaderMs: 2300,
+  /** How long an opening that is not the day's first waits for the app before its scene starts. */
+  waitMs: 500,
+  /** How long the scene stays without motion. */
+  stillMs: 1100,
+  /** From the scene's start, when what the launch waits on takes the place of the line under the name. */
+  loaderMs: 2400,
   /** The launch giving way to the app. */
-  leaveMs: 260,
+  leaveMs: 420,
 } as const;

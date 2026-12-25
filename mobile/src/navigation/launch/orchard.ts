@@ -1,6 +1,6 @@
 import { APPLE_VIEW, BOUGH_LEAVES, BOUGH_TWIG } from '@kurda/shared';
-import { track, type Track } from './show';
 import { SPLASH_LEAN } from './splash';
+import { track, type Track } from './track';
 
 /**
  * How the app opens on the lesson road's own scene, drawn big: the deer on the icon draws back out of his picture, an apple
@@ -27,7 +27,7 @@ export const ORCHARD = {
   bite: 1380,
   name: 1410,
   slogan: 1640,
-  /** The scene has said what it has to say, and the app may take over. */
+  /** The scene is told, and the app may take over. */
   told: 2250,
   /** Nothing moves any more. */
   end: 2700,
