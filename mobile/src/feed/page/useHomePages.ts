@@ -36,6 +36,8 @@ const TELL_AFTER_MS = 15_000;
 
 export interface HomePagesState {
   pages: HomePageItem[] | null;
+  /** For the Community grid: the kinds there are enough posts of to narrow it to. */
+  kinds: readonly string[];
   error: ApiError | null;
   /** The first read of these pages is on its way, asked for by a pull. */
   refreshing: boolean;
@@ -66,12 +68,18 @@ export function groundOf(page: { type: string } | HomePageItem, turned = false):
 
 const seenKey = (post: FeedItem): string => `${post.targetType}:${post.id}`;
 
-/** `onShared` is called when a post of the reader's own has just come to stand in front. */
-export function useHomePages(query: HomeQuery, closed: boolean, onShared?: () => void): HomePagesState {
+const NO_KINDS: readonly string[] = [];
+
+/**
+ * `onShared` is called when a post of the reader's own has just come to stand in front. With `quietStays`, what the reader
+ * turns down is not taken out, for a grid that keeps its place and says so there.
+ */
+export function useHomePages(query: HomeQuery, closed: boolean, onShared?: () => void, quietStays = false): HomePagesState {
   const { client, isGuest, user } = useAuth();
   const { scope, section, kind, sort, period } = query;
   const [pages, setPages] = useState<HomePageItem[] | null>(null);
   const [next, setNext] = useState<string | null>(null);
+  const [kinds, setKinds] = useState(NO_KINDS);
   const [error, setError] = useState<ApiError | null>(null);
   const [refreshing, setRefreshing] = useState(false);
   const [more, setMore] = useState<'loading' | 'failed' | null>(null);
@@ -100,6 +108,7 @@ export function useHomePages(query: HomeQuery, closed: boolean, onShared?: () =>
     readAt.current = Date.now();
     setPages(res.data.pages);
     setNext(res.data.next);
+    if (res.data.kinds) setKinds(res.data.kinds);
     setMine([]);
     setFresh(null);
     setMore(null);
@@ -221,7 +230,7 @@ export function useHomePages(query: HomeQuery, closed: boolean, onShared?: () =>
   const quieted = useQuieted();
   const notInterested = useNotInterested();
   const own = new Set(mine.map((p) => p.key));
-  const shown = pages && [...mine, ...pages.filter((p) => !own.has(p.key))].filter((p) => !isPost(p) || (!deleting(p.post) && !quieted(p.post.author.id) && !notInterested.has(quietKey(p.post))));
+  const shown = pages && [...mine, ...pages.filter((p) => !own.has(p.key))].filter((p) => !isPost(p) || (!deleting(p.post) && (quietStays || (!quieted(p.post.author.id) && !notInterested.has(quietKey(p.post))))));
 
   // What was looked at, told a few at a time, and whatever is left when Home is.
   const told = useRef(new Set<string>());
@@ -264,5 +273,5 @@ export function useHomePages(query: HomeQuery, closed: boolean, onShared?: () =>
     [isGuest, loadMore, tell],
   );
 
-  return { pages: shown, error, refreshing, more: more ?? (next ? 'more' : 'end'), waiting: fresh !== null, showWaiting, refresh, loadMore, replace, standing };
+  return { pages: shown, kinds, error, refreshing, more: more ?? (next ? 'more' : 'end'), waiting: fresh !== null, showWaiting, refresh, loadMore, replace, standing };
 }

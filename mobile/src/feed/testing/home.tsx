@@ -15,6 +15,7 @@ export const SIZE = { width: 390, height: 800 };
 /** Where Home's first pages are read: everybody's, and friends'. */
 export const FIRST = '/home?scope=all&section=all';
 export const FRIENDS = '/home?scope=friends&section=all';
+export const COMMUNITY = '/home?scope=community&section=all';
 
 export const post = (id: string, over: Partial<FeedItem> = {}, goesOn = false): HomePageItem => {
   const item = written(id, over);
@@ -37,7 +38,7 @@ const FRAME = {
 type Routes = Parameters<typeof fakeClient>[0];
 
 /** react-native-web reports layout only through a ResizeObserver, which the test page lacks, so the handler is called as a phone would. */
-function layOut(testID: string, size = SIZE): void {
+export function layOut(testID: string, size = SIZE): void {
   const handler = (screen.getByTestId(testID) as unknown as { __reactLayoutHandler?: (e: unknown) => void }).__reactLayoutHandler;
   act(() => handler?.({ nativeEvent: { layout: { x: 0, y: 0, ...size } } }));
 }

@@ -5959,7 +5959,7 @@ export const ku: Catalog = {
   'letters.sticker.name.fernPage': 'Serxes',
   'letters.sticker.name.ladybirds': 'Xalxalok li ser kulîlkê',
   'letters.sticker.name.goose': 'Qaz',
-  'letters.sticker.name.friends': 'Hirç û kîvroşk',
+  'letters.sticker.name.friends': 'Hirç û berx',
   'letters.sticker.name.penguins': 'Penguîn',
   'letters.sticker.name.fawns': 'Du karxezalên razayî',
   'letters.sticker.name.sleepingFawn': 'Karxezaleke razayî û çivîkek',
@@ -5997,4 +5997,5 @@ export const ku: Catalog = {
   'chat.sticker': 'Zeliqok: {name}',
   'letters.sticker.kept': 'Li yên bijare hat zêdekirin',
   'letters.sticker.letGo': 'Ji yên bijare hat rakirin',
+  'page.community': 'Civak',
 };

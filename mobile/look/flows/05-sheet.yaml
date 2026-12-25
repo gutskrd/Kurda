@@ -17,7 +17,7 @@ appId: app.hevalo.mobile
 - openLink: hevalo://home
 - tapOn: Home
 - waitForAnimationToEnd: { timeout: 6000 }
-- tapOn: { id: home-filter }
+- tapOn: { id: home-scope-all }
 - extendedWaitUntil: { visible: { id: feed-filter-sheet }, timeout: 15000 }
 - waitForAnimationToEnd: { timeout: 6000 }
 - takeScreenshot: 05-list

@@ -1,0 +1,30 @@
+# Community
+
+The second of Home's three tabs: what everybody shares, two cards side by side, in an order that gives new people a turn.
+The rules live in `api/src/feed/communityOrder.ts` and `communityPlan.ts`, the phone's part in
+`mobile/src/feed/community`.
+
+## The grid
+
+`GET /home?scope=community` answers posts only, eighteen at a time, and after the last of them one page that says the
+reader has seen what there is. The first answer also names the kinds there are enough of; the row over the grid offers
+those, everything, and the newest first.
+
+A card is a post's first picture or its words on their paper. A mark in its corner says there are several pictures, the
+other of two sides stands small in the same place, and a poll shows its answers. How many people reacted is shown from
+three up; whose faces they are is not.
+
+A known grown-up's grid is ordered: how well a post was met lately by grown-ups, drawn anew at each opening so a new one
+finds its place, with friends standing back, new members standing forward and nobody shown twice in twelve cards. It
+never goes by how long anybody looked, and a paid gift lifts nothing. Everybody else has the newest first.
+
+## Holding a card
+
+A finger held on a card lifts it out, everything else goes dark, and three things can be done about it: not interested,
+less from this person, and report. The first two leave their place in the grid with a sentence and Undo, so nothing
+moves. The people one sees less of are listed under Settings, where that can be taken back.
+
+## Opening one
+
+A tap opens the post on a page of its own that goes on through the grid in its order. Going back finds the post last
+looked at.

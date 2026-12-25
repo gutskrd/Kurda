@@ -5960,7 +5960,7 @@ export const fr: Catalog = {
   'letters.sticker.name.fernPage': 'Fougère',
   'letters.sticker.name.ladybirds': 'Coccinelles sur une fleur',
   'letters.sticker.name.goose': 'Oie',
-  'letters.sticker.name.friends': 'Ours et lapin',
+  'letters.sticker.name.friends': 'Ours et agneau',
   'letters.sticker.name.penguins': 'Manchots',
   'letters.sticker.name.fawns': 'Deux faons endormis',
   'letters.sticker.name.sleepingFawn': 'Faon endormi et un oiseau',
@@ -5998,4 +5998,5 @@ export const fr: Catalog = {
   'chat.sticker': 'Autocollant : {name}',
   'letters.sticker.kept': 'Ajouté aux favoris',
   'letters.sticker.letGo': 'Retiré des favoris',
+  'page.community': 'Communauté',
 };

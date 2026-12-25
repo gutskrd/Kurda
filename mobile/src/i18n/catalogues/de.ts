@@ -5967,7 +5967,7 @@ export const de: Catalog = {
   'letters.sticker.name.fernPage': 'Farn',
   'letters.sticker.name.ladybirds': 'Marienkäfer auf einer Blume',
   'letters.sticker.name.goose': 'Gans',
-  'letters.sticker.name.friends': 'Bär und Hase',
+  'letters.sticker.name.friends': 'Bär und Lamm',
   'letters.sticker.name.penguins': 'Pinguine',
   'letters.sticker.name.fawns': 'Zwei schlafende Rehkitze',
   'letters.sticker.name.sleepingFawn': 'Schlafendes Rehkitz mit Vogel',
@@ -6005,4 +6005,5 @@ export const de: Catalog = {
   'chat.sticker': 'Sticker: {name}',
   'letters.sticker.kept': 'Zu den Favoriten hinzugefügt',
   'letters.sticker.letGo': 'Aus den Favoriten entfernt',
+  'page.community': 'Community',
 };

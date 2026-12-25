@@ -1,0 +1,188 @@
+// @vitest-environment jsdom
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+vi.mock('react-native', () => import('../../play/testing/native'));
+vi.mock('react-native-svg', () => import('../../reports/testing/svg'));
+vi.mock('expo-secure-store', () => import('../../reports/testing/stubs'));
+vi.mock('expo-linear-gradient', () => import('../../reports/testing/stubs'));
+vi.mock('expo-status-bar', () => ({ StatusBar: () => null }));
+vi.mock('expo-audio', () => import('../../recording/testing/fakeMic'));
+vi.mock('expo-file-system/legacy', () => import('../../recording/testing/fakeMic'));
+vi.mock('react-native-safe-area-context', () => import('../../reports/testing/stubs'));
+vi.mock('@react-native-community/netinfo', () => import('../../reports/testing/netinfo'));
+vi.mock('../../auth/AuthContext', () => import('../../reports/testing/auth'));
+vi.mock('@react-navigation/native', () => import('../../play/testing/navigation'));
+vi.mock('../../theme/Pressable', () => import('../../testing/reach'));
+import { act, cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react';
+import { DEFAULT_PAPER } from '@kurda/shared';
+import { accountChanged } from '../../auth/accountReset';
+import { en } from '../../i18n/catalogues/en';
+import { navigation } from '../../play/testing/navigation';
+import { patchReactNativeWeb } from '../../reports/testing/rnWebPatches';
+import { fail, ok, testAuth } from '../../reports/testing/auth';
+import { renderWithProviders } from '../../reports/testing/harness';
+import { forgetReach, pressablePropsOf } from '../../testing/reach';
+import { watchNotices } from '../../testing/notices';
+import { onSnack } from '../../theme/snack';
+import { COMMUNITY, layOut, openHome, post, rest } from '../testing/home';
+import { CommunityPostScreen } from './CommunityPostScreen';
+
+patchReactNativeWeb({ reduceMotion: true });
+const signedIn = testAuth.user;
+beforeEach(() => {
+  navigation.navigate.mockReset();
+  testAuth.user = { ...signedIn, id: 'me', knownAdult: true };
+});
+afterEach(() => {
+  cleanup();
+  forgetReach();
+  // What one test turned down is not turned down in the next.
+  act(() => accountChanged());
+  testAuth.user = signedIn;
+  localStorage.clear();
+  vi.restoreAllMocks();
+});
+
+const by = (id: string, name: string, words = `Words ${id}`) => post(id, { excerpt: words, author: { id: `u-${name}`, username: name, displayName: name, avatarUrl: null } });
+const POSTS = [by('c1', 'Berfin'), by('c2', 'Serhat'), by('c3', 'Berfin'), by('c4', 'Zelal')];
+const card = (id: string) => screen.findByTestId(`community-card-${id}`);
+const shown = () => screen.queryAllByTestId(/^community-card-/).map((el) => el.getAttribute('data-testid')!.slice('community-card-'.length));
+
+/** Home with Community chosen in its header. */
+async function openCommunity(routes: Parameters<typeof openHome>[1] = {}, pages = [...POSTS, rest('seen')]) {
+  const client = openHome([post('a')], { [`GET ${COMMUNITY}`]: ok({ pages, next: null, kinds: ['cirok', 'wene'] }), ...routes });
+  await screen.findByText('Words a');
+  expect(client.calls.some((c) => c.path.includes('community'))).toBe(false);
+  fireEvent.click(screen.getByRole('tab', { name: 'Community' }));
+  await card(pages[0]!.type === 'post' ? pages[0]!.post.id : '');
+  return client;
+}
+/** A finger held on a card; the test page has no layout, so the card stands at the top left. */
+const hold = (id: string) => act(() => pressablePropsOf(`community-card-${id}`).onLongPress?.({} as never));
+
+describe('Community', () => {
+  it('is read when it is first chosen, and leaves the pages under it where they were', async () => {
+    await openCommunity();
+    expect(shown()).toEqual(['c1', 'c2', 'c3', 'c4']);
+    expect(screen.getByRole('tab', { name: 'Community' }).getAttribute('aria-selected')).toBe('true');
+    // The end is said, honestly.
+    expect(screen.getByTestId('page-end')).toBeTruthy();
+    fireEvent.click(screen.getByRole('tab', { name: 'For you' }));
+    expect(screen.getByRole('tab', { name: 'For you' }).getAttribute('aria-selected')).toBe('true');
+    expect(screen.getByText('Words a')).toBeTruthy();
+    // Coming back asks for nothing again.
+    fireEvent.click(screen.getByRole('tab', { name: 'Community' }));
+    expect(shown()).toHaveLength(4);
+  });
+
+  it('shows on a card what there is behind it: more pictures, another side, a poll’s answers', async () => {
+    const picture = (id: string) => ({ url: `https://cdn.test/${id}.webp`, alt: null, width: 3, height: 4 });
+    const answers = ['Yek', 'Du', 'Sê', 'Çar'].map((text) => ({ text, votes: null }));
+    const pages = [
+      post('c1', { imageUrl: picture('1').url, images: [picture('1'), picture('2')] }),
+      post('c2', { imageUrl: picture('1').url, images: [picture('1')], decor: { paper: DEFAULT_PAPER, strokes: [], notes: [], sides: { front: 'words' } } }),
+      post('c3', { poll: { choices: answers, voters: 0, endsAt: '2099-01-01T00:00:00.000Z', ended: false, mine: null, canVote: true } }),
+      post('c4'),
+    ];
+    await openCommunity({}, pages);
+    const several = within(await card('c1'));
+    expect(several.getByTestId('small-several')).toBeTruthy();
+    const sides = within(await card('c2'));
+    expect(sides.getByTestId('small-other').querySelector('img')?.getAttribute('src')).toBe(picture('1').url);
+    expect(sides.queryByTestId('small-several')).toBeNull();
+    const poll = within(await card('c3'));
+    expect(poll.getByText('Yek')).toBeTruthy();
+    expect(poll.getByText('Du')).toBeTruthy();
+    // Three rows at most: the last says how many more there are.
+    expect(poll.getByText('+2')).toBeTruthy();
+    expect(poll.queryByText('Sê')).toBeNull();
+    expect(within(await card('c4')).queryByTestId(/^small-/)).toBeNull();
+  });
+
+  it('narrows to a kind there is, or to the newest first', async () => {
+    const client = await openCommunity({
+      'GET /home?scope=community&section=gotin&kind=cirok': ok({ pages: [by('s1', 'Berfin')], next: null }),
+      'GET /home?scope=community&section=all&sort=newest': ok({ pages: [by('n1', 'Zelal')], next: null }),
+    });
+    const list = within(screen.getByTestId('community-list'));
+    expect(list.queryByRole('radio', { name: 'Poem' })).toBeNull();
+    fireEvent.click(list.getByText('Story'));
+    expect(await card('s1')).toBeTruthy();
+    expect(shown()).toEqual(['s1']);
+    fireEvent.click(list.getByText('Newest'));
+    expect(await card('n1')).toBeTruthy();
+    expect(client.calls.filter((c) => c.path.startsWith('/home?scope=community'))).toHaveLength(3);
+  });
+
+  it('opens a post on a page that goes on through the grid, and leaves again with the last of them gone', async () => {
+    await openCommunity();
+    fireEvent.click(await card('c2'));
+    expect(navigation.navigate).toHaveBeenCalledWith('CommunityPost', { postKey: 'library:c2' });
+    const onExit = vi.fn();
+    renderWithProviders(<CommunityPostScreen postKey="library:c2" onExit={onExit} />);
+    await screen.findByTestId('community-post');
+    layOut('community-post');
+    const pages = screen.getByTestId('community-pages');
+    await waitFor(() => expect(within(pages).getAllByTestId('post-page').length).toBeGreaterThan(0));
+    fireEvent.click(screen.getByTestId('community-back'));
+    expect(onExit).toHaveBeenCalledTimes(1);
+  });
+
+  it('says where a post stood that the reader will see fewer like it, with the way back', async () => {
+    const snack = vi.fn();
+    const stop = onSnack(snack);
+    const client = await openCommunity({ 'POST /posts/library/c2/not-interested': ok({}) });
+    hold('c2');
+    fireEvent.click(await screen.findByRole('button', { name: 'Not interested' }));
+    const quiet = await screen.findByTestId('community-quiet');
+    expect(within(quiet).getByText(en['feed.notInterestedDone'])).toBeTruthy();
+    expect(shown()).toEqual(['c1', 'c3', 'c4']);
+    fireEvent.click(screen.getByTestId('community-undo'));
+    expect(await card('c2')).toBeTruthy();
+    expect(client.calls.filter((c) => c.path.endsWith('/not-interested')).map((c) => c.body)).toEqual([{ on: true }, { on: false }]);
+    // The place says it, so nothing else does.
+    expect(snack).not.toHaveBeenCalled();
+    stop();
+  });
+
+  it('takes every card of somebody the reader wants less from, and puts them back on Undo', async () => {
+    await openCommunity({ 'PUT /me/less-from/u-Berfin': ok({}), 'DELETE /me/less-from/u-Berfin': ok({}) });
+    hold('c1');
+    fireEvent.click(await screen.findByRole('button', { name: 'Less from Berfin' }));
+    await waitFor(() => expect(shown()).toEqual(['c2', 'c4']));
+    expect(screen.getAllByText(en['feed.lessFromDone'].replace('{name}', 'Berfin'))).toHaveLength(2);
+    fireEvent.click(screen.getAllByTestId('community-undo')[0]!);
+    await waitFor(() => expect(shown()).toHaveLength(4));
+  });
+
+  it('brings a card back when it could not be kept', async () => {
+    const said = watchNotices();
+    await openCommunity({ 'POST /posts/library/c3/not-interested': fail({ kind: 'server', message: 'down' }) });
+    hold('c3');
+    fireEvent.click(await screen.findByRole('button', { name: 'Not interested' }));
+    await waitFor(() => expect(said).toHaveBeenCalled());
+    expect(shown()).toHaveLength(4);
+  });
+
+  it('opens the report form from a held card', async () => {
+    await openCommunity();
+    hold('c4');
+    fireEvent.click(await screen.findByRole('button', { name: 'Report' }));
+    expect(await screen.findByText(en['report.title.post'])).toBeTruthy();
+  });
+
+  it('has nothing to hold on one’s own post, and offers no order to somebody whose posts come newest first', async () => {
+    testAuth.user = { ...signedIn, id: 'me', knownAdult: false };
+    await openCommunity({}, [post('mine', { author: { id: 'me', username: 'me', displayName: null, avatarUrl: null } }), ...POSTS]);
+    expect(pressablePropsOf('community-card-mine').onLongPress).toBeUndefined();
+    expect(within(screen.getByTestId('community-list')).queryByText('Newest')).toBeNull();
+  });
+
+  it('says calmly when it cannot be read, and reads on Try again', async () => {
+    let tries = 0;
+    openHome([post('a')], { [`GET ${COMMUNITY}`]: () => (tries++ === 0 ? fail({ kind: 'network', message: 'offline' }) : ok({ pages: POSTS, next: null, kinds: [] })) });
+    await screen.findByText('Words a');
+    fireEvent.click(screen.getByRole('tab', { name: 'Community' }));
+    fireEvent.click(await within(await screen.findByTestId('community')).findByRole('button', { name: 'Try again' }));
+    expect(await card('c1')).toBeTruthy();
+  });
+});

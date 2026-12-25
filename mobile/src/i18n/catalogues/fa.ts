@@ -5948,7 +5948,7 @@ export const fa: Catalog = {
   'letters.sticker.name.fernPage': 'سرخس',
   'letters.sticker.name.ladybirds': 'کفشدوزک روی گل',
   'letters.sticker.name.goose': 'غاز',
-  'letters.sticker.name.friends': 'خرس و خرگوش',
+  'letters.sticker.name.friends': 'خرس و بره',
   'letters.sticker.name.penguins': 'پنگوئن‌ها',
   'letters.sticker.name.fawns': 'دو بچه‌آهوی خوابیده',
   'letters.sticker.name.sleepingFawn': 'بچه‌آهوی خوابیده و یک پرنده',
@@ -5986,4 +5986,5 @@ export const fa: Catalog = {
   'chat.sticker': 'استیکر: {name}',
   'letters.sticker.kept': 'به موردعلاقه‌ها اضافه شد',
   'letters.sticker.letGo': 'از موردعلاقه‌ها حذف شد',
+  'page.community': 'انجمن',
 };

@@ -5952,7 +5952,7 @@ export const en: Catalog = {
   'letters.sticker.name.fernPage': 'Fern',
   'letters.sticker.name.ladybirds': 'Ladybirds on a flower',
   'letters.sticker.name.goose': 'Goose',
-  'letters.sticker.name.friends': 'Bear and rabbit',
+  'letters.sticker.name.friends': 'Bear and lamb',
   'letters.sticker.name.penguins': 'Penguins',
   'letters.sticker.name.fawns': 'Two sleeping fawns',
   'letters.sticker.name.sleepingFawn': 'Sleeping fawn and a bird',
@@ -5990,4 +5990,5 @@ export const en: Catalog = {
   'chat.sticker': 'Sticker: {name}',
   'letters.sticker.kept': 'Added to favourites',
   'letters.sticker.letGo': 'Removed from favourites',
+  'page.community': 'Community',
 };

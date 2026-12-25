@@ -5948,7 +5948,7 @@ export const ar: Catalog = {
   'letters.sticker.name.fernPage': 'سرخس',
   'letters.sticker.name.ladybirds': 'دعسوقات على زهرة',
   'letters.sticker.name.goose': 'إوزّة',
-  'letters.sticker.name.friends': 'دبّ وأرنب',
+  'letters.sticker.name.friends': 'دب وحمل',
   'letters.sticker.name.penguins': 'بطاريق',
   'letters.sticker.name.fawns': 'ظبيان صغيران نائمان',
   'letters.sticker.name.sleepingFawn': 'ظبي صغير نائم وعصفور',
@@ -5986,4 +5986,5 @@ export const ar: Catalog = {
   'chat.sticker': 'ملصق: {name}',
   'letters.sticker.kept': 'أُضيف إلى المفضّلة',
   'letters.sticker.letGo': 'أُزيل من المفضّلة',
+  'page.community': 'المجتمع',
 };

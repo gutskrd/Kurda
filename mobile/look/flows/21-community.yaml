@@ -1,0 +1,42 @@
+# Community, the second of Home's three: the grid, a card held down with what can be done about it, one turned down and brought back, the newest first, a post opened on a page that goes on through the grid, and the way back.
+appId: app.hevalo.mobile
+---
+- openLink: hevalo://home
+- tapOn: { text: Open, optional: true }
+- extendedWaitUntil: { visible: Home, timeout: 60000 }
+- tapOn: Home
+- extendedWaitUntil: { visible: { id: home-scope-community }, timeout: 30000 }
+- waitForAnimationToEnd: { timeout: 6000 }
+- tapOn: { id: home-scope-community }
+- extendedWaitUntil: { visible: { id: community-card-.* }, timeout: 20000 }
+- waitForAnimationToEnd: { timeout: 6000 }
+- takeScreenshot: 21-grid
+- longPressOn: { id: community-card-.*, index: 0 }
+- extendedWaitUntil: { visible: { id: community-not }, timeout: 8000 }
+- waitForAnimationToEnd: { timeout: 6000 }
+- takeScreenshot: 21-held
+- tapOn: { id: community-not }
+- extendedWaitUntil: { visible: { id: community-undo }, timeout: 8000 }
+- waitForAnimationToEnd: { timeout: 4000 }
+- takeScreenshot: 21-turned-down
+- tapOn: { id: community-undo }
+- extendedWaitUntil: { notVisible: { id: community-undo }, timeout: 8000 }
+- swipe: { start: "50%,75%", end: "50%,35%", duration: 400 }
+- waitForAnimationToEnd: { timeout: 6000 }
+- takeScreenshot: 21-down
+- swipe: { start: "50%,45%", end: "50%,85%", duration: 400 }
+- waitForAnimationToEnd: { timeout: 6000 }
+- tapOn: { id: community-card-.*, index: 1 }
+- extendedWaitUntil: { visible: { id: community-back }, timeout: 15000 }
+- waitForAnimationToEnd: { timeout: 6000 }
+- takeScreenshot: 21-post
+- swipe: { start: "50%,75%", end: "50%,25%", duration: 300 }
+- waitForAnimationToEnd: { timeout: 6000 }
+- takeScreenshot: 21-next
+- swipe: { start: "0%,50%", end: "90%,50%", duration: 2500 }
+- extendedWaitUntil: { visible: { id: home-scope-community }, timeout: 10000 }
+- waitForAnimationToEnd: { timeout: 6000 }
+- takeScreenshot: 21-back
+- tapOn: { id: home-scope-all }
+- waitForAnimationToEnd: { timeout: 6000 }
+- takeScreenshot: 21-for-you

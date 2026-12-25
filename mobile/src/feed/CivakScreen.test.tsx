@@ -40,9 +40,14 @@ afterEach(() => {
 });
 
 const gets = (client: ReturnType<typeof openHome>, path: string) => client.calls.filter((c) => c.method === 'GET' && c.path === path).length;
+/** Opens the sort and filter sheet, as a tap on the chosen side's name does. */
+async function openFilter(): Promise<void> {
+  await screen.findByRole('tab', { selected: true });
+  fireEvent.click(screen.getByRole('tab', { selected: true }));
+}
 /** Chooses `radio` in the sort and filter sheet and shows the posts. */
 async function narrowTo(radio: string | RegExp): Promise<void> {
-  fireEvent.click(await screen.findByRole('button', { name: 'Sort and filter' }));
+  await openFilter();
   fireEvent.click(screen.getByRole('radio', { name: radio }));
   showPosts();
 }
@@ -172,20 +177,24 @@ describe('Home', () => {
   it('narrows to one kind only on Show posts, names it in the header, and goes back to everything from there', async () => {
     const path = '/home?scope=all&section=dimen&kind=mim';
     const client = openHome([post('a')], { [`GET ${path}`]: ok({ pages: [post('m1')], next: null }) });
-    fireEvent.click(await screen.findByRole('button', { name: 'Sort and filter' }));
+    await openFilter();
     fireEvent.click(screen.getByRole('radio', { name: 'Meme' }));
     // A choice is a draft until it is shown: nothing is asked for yet.
     expect(gets(client, path)).toBe(0);
     showPosts();
     expect(await screen.findByText('Words m1')).toBeTruthy();
-    fireEvent.click(screen.getByRole('button', { name: 'Pictures · Meme. Show everything' }));
+    // Its name opens the choices again, and the cross goes back to everything.
+    fireEvent.click(screen.getByRole('button', { name: 'Sort and filter: Pictures · Meme' }));
+    expect(screen.getByRole('radio', { name: 'Meme' }).getAttribute('aria-checked')).toBe('true');
+    fireEvent.click(within(screen.getByTestId('feed-filter-sheet')).getByRole('button', { name: 'Close' }));
+    fireEvent.click(within(screen.getByTestId('home-header')).getByRole('button', { name: 'Show everything' }));
     expect(await screen.findByText('Words a')).toBeTruthy();
     expect(screen.getByRole('tab', { name: 'For you' })).toBeTruthy();
   });
 
   it('sorts by the most popular this week, and names the order in the header', async () => {
     openHome([post('a')], { 'GET /home?scope=all&section=all&sort=popular&period=week': ok({ pages: [post('b')], next: null }) });
-    fireEvent.click(await screen.findByRole('button', { name: 'Sort and filter' }));
+    await openFilter();
     // A range is only offered for an order that ranks.
     expect(screen.queryByRole('radiogroup', { name: 'From' })).toBeNull();
     fireEvent.click(screen.getByRole('radio', { name: 'Most popular, Reactions and comments' }));
@@ -197,7 +206,7 @@ describe('Home', () => {
 
   it('leaves Home as it was when the sheet is closed another way, and Reset puts the choices back', async () => {
     const client = openHome([post('a')]);
-    fireEvent.click(await screen.findByRole('button', { name: 'Sort and filter' }));
+    await openFilter();
     const disabled = () => screen.getByRole('button', { name: 'Reset' }).getAttribute('aria-disabled') === 'true';
     expect(disabled()).toBe(true);
     fireEvent.click(screen.getByRole('radio', { name: 'Oldest' }));
@@ -208,7 +217,7 @@ describe('Home', () => {
     fireEvent.click(screen.getByRole('radio', { name: 'Oldest' }));
     fireEvent.click(within(screen.getByTestId('feed-filter-sheet')).getByRole('button', { name: 'Close' }));
     expect(client.calls.some((c) => c.path.includes('sort=oldest'))).toBe(false);
-    fireEvent.click(screen.getByRole('button', { name: 'Sort and filter' }));
+    await openFilter();
     await waitFor(() => expect(order()).toContain('For you'));
   });
 
@@ -223,7 +232,7 @@ describe('Home', () => {
     openHome([post('a')], { 'GET /home?scope=all&section=dimen&kind=mim': ok({ pages: [], next: null }) });
     await narrowTo('Meme');
     expect(await screen.findByText('Nothing here yet.')).toBeTruthy();
-    fireEvent.click(screen.getByRole('button', { name: 'Show everything' }));
+    fireEvent.click(within(screen.getByTestId('civak-list')).getByRole('button', { name: 'Show everything' }));
     expect(await screen.findByText('Words a')).toBeTruthy();
   });
 });
@@ -417,7 +426,7 @@ describe('a younger reader, and a country’s rule', () => {
     expect(await screen.findByText('Words a')).toBeTruthy();
     expect(gets(client, FIRST)).toBe(1);
     expect(screen.getByRole('tab', { name: 'Newest' })).toBeTruthy();
-    fireEvent.click(screen.getByRole('button', { name: 'Sort and filter' }));
+    await openFilter();
     const sortBy = screen.getByRole('radiogroup', { name: 'Sort by' });
     expect(sortBy.querySelector('[aria-checked="true"]')?.textContent).toContain('Newest');
     expect(within(sortBy).queryByRole('radio', { name: /^For you/ })).toBeNull();
@@ -439,7 +448,7 @@ describe('a younger reader, and a country’s rule', () => {
     testAuth.user = { ...signedIn, knownAdult: false, here: { country: 'AU', subdivision: null, signupAge: 13, childProfileUntil: 13, social } };
     openHome([post('a'), rest('seen')]);
     await screen.findByText('Words a');
-    fireEvent.click(screen.getByRole('button', { name: 'Sort and filter' }));
+    await openFilter();
     expect(screen.queryByRole('radiogroup', { name: 'Sort by' })).toBeNull();
     expect(screen.getByRole('radiogroup', { name: 'Show' })).toBeTruthy();
   });

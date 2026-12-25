@@ -10,7 +10,7 @@ vi.mock('../auth/AuthContext', () => import('../reports/testing/auth'));
 vi.mock('@react-navigation/native', () => import('../play/testing/navigation'));
 const felt = vi.hoisted(() => [] as string[]);
 vi.mock('../feedback/haptics', async (actual) => ({ ...(await actual<object>()), haptic: (event: string) => felt.push(event) }));
-import { act, cleanup, fireEvent, screen } from '@testing-library/react';
+import { act, cleanup, fireEvent, screen, within } from '@testing-library/react';
 import { renderWithProviders } from '../reports/testing/harness';
 import { patchReactNativeWeb } from '../reports/testing/rnWebPatches';
 import { DEFAULT_PAPER } from '@kurda/shared';
@@ -139,21 +139,22 @@ describe('the grid', () => {
     open({ own: true }, { 'GET /users/u1/activity?kind=posts&limit=12': ok({ items: [post('m1', { imageUrl: images[0]!.url, images })] }) });
     const tile = await screen.findByRole('button', { name: 'Story: Çîroka min, 12 pictures' });
     expect(tile.querySelector('img')?.getAttribute('src')).toBe('https://cdn.test/0.webp');
-    expect(tile.querySelector('svg')).not.toBeNull();
+    expect(within(tile).getByTestId('small-several')).toBeTruthy();
     expect(tile.querySelector('svg[data-xml="drawn"]')).toBeNull();
   });
 
-  it('draws a post with two sides as the one its writer made large, with a small mark', async () => {
+  it('draws a post with two sides as the one its writer made large, with the other small in its corner', async () => {
     const images = [{ url: 'https://cdn.test/0.webp', alt: null, width: 1, height: 1 }];
     const decor = (front: 'picture' | 'words') => ({ paper: DEFAULT_PAPER, strokes: [], notes: [], sides: { front } });
     const two = (id: string, front: 'picture' | 'words') => post(id, { title: front, imageUrl: images[0]!.url, images, decor: decor(front) });
     open({ own: true }, { 'GET /users/u1/activity?kind=posts&limit=12': ok({ items: [two('a', 'words'), two('b', 'picture')] }) });
     const words = await screen.findByRole('button', { name: 'Story: words' });
-    expect(words.querySelector('img')).toBeNull();
+    expect(within(words).getByTestId('small-other').querySelector('img')?.getAttribute('src')).toBe('https://cdn.test/0.webp');
+    expect(words.querySelectorAll('img')).toHaveLength(1);
     expect(words.textContent).toContain('words');
     const picture = screen.getByRole('button', { name: 'Story: picture' });
     expect(picture.querySelector('img')?.getAttribute('src')).toBe('https://cdn.test/0.webp');
-    expect(picture.querySelector('svg')).not.toBeNull();
+    expect(within(picture).getByTestId('small-other').querySelector('img')).toBeNull();
   });
 
   it('draws the stickers stuck on a post’s first picture on its tile', async () => {
