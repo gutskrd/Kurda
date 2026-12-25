@@ -48,7 +48,7 @@ const SEEN = `seen AS MATERIALIZED (
     ${seenIdsSql('$5::uuid', '$4::timestamptz')} UNION ALL SELECT unnest($3::uuid[]))`;
 
 /** Marking a stranger's post keeps the rest of theirs away for a day too, for whoever's Home goes by such marks. */
-const rested = (author: string): string => `
+export const rested = (author: string): string => `
        AND NOT EXISTS (SELECT 1 FROM posts_not_interested today WHERE today.user_id = $5::uuid AND today.author_id = ${author}
                           AND today.created_at > $4::timestamptz - interval '1 day' AND ${author} NOT IN (${friendIdsSql('$5::uuid')}))`;
 
@@ -72,13 +72,13 @@ const NEWEST_SQL = (friends: boolean): string => `
   SELECT id FROM candidates ORDER BY at DESC, id DESC`;
 
 /** The post `c` (its source and id) has pictures. */
-const PICTURED = (c: string): string => `(${c}.source = 'image' OR EXISTS (SELECT 1 FROM library_post_media pm WHERE pm.post_id = ${c}.id))`;
+export const PICTURED = (c: string): string => `(${c}.source = 'image' OR EXISTS (SELECT 1 FROM library_post_media pm WHERE pm.post_id = ${c}.id))`;
 
 /**
  * What known grown-ups did with the post `c` (its source, id and author), one count per act (homeOrder.ts `Acts`), its
  * author's own acts left out but for the answers they gave. A report a moderator found nothing in does not count.
  */
-const acts = (c: string): string => {
+export const acts = (c: string): string => {
   const adult = (who: string): string => `JOIN users u ON u.id = ${who} AND NOT ${notKnownAdultSql('u')}`;
   const thread = (table: string, source: string): string => `
            SELECT m.author_id, q.author_id AS answering FROM ${table} m LEFT JOIN ${table} q ON q.id = m.parent_comment_id
@@ -107,7 +107,7 @@ const acts = (c: string): string => {
       ) reported ON true`;
 };
 
-const ACT_COLUMNS = 'likes, saves, reposts, commenters, answered, votes, refused, reports';
+export const ACT_COLUMNS = 'likes, saves, reposts, commenters, answered, votes, refused, reports';
 
 /** The reader and the author are in a learning circle together, both joined. */
 const SAME_CIRCLE = `EXISTS (SELECT 1 FROM together_members mine JOIN together_members theirs ON theirs.circle_id = mine.circle_id
@@ -123,11 +123,11 @@ const BEFORE = `CASE WHEN c.at > $4::timestamptz - interval '${GUARANTEE_ENDS_HO
                 UNION ALL SELECT 1 FROM image_posts e WHERE e.author_id = c.author_id AND e.created_at < c.at LIMIT 3) earlier) END`;
 
 /** The kind a post is met as, from its row `c` and whether it has pictures. */
-const KIND = (meme: string, pictures: string, subtype: string): string => `CASE WHEN ${meme} THEN 'mim' WHEN ${pictures} THEN 'wene' ELSE ${subtype} END`;
+export const KIND = (meme: string, pictures: string, subtype: string): string => `CASE WHEN ${meme} THEN 'mim' WHEN ${pictures} THEN 'wene' ELSE ${subtype} END`;
 
 /** What the reader marked "not interested" lately, per author and per kind, each mark worth half as much a month later. */
 const TURNED_DAYS = 150;
-const TURNED = `turned AS MATERIALIZED (
+export const TURNED = `turned AS MATERIALIZED (
     SELECT ni.author_id, ${KIND("COALESCE(l.is_meme, i.category = 'meme')", "(ni.target_type = 'image' OR EXISTS (SELECT 1 FROM library_post_media pm WHERE pm.post_id = l.id))", 'l.type')} AS kind,
            0.5 ^ (EXTRACT(EPOCH FROM ($4::timestamptz - ni.created_at)) / 86400 / 30)::float8 AS weight
       FROM posts_not_interested ni

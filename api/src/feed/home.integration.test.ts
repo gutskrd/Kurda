@@ -5,7 +5,7 @@
  */
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import pg from 'pg';
-import { HOME_FIRST_PAGES, HOME_PAGES, PAGE_TEXT_CHARS, PAUSE_AFTER, PAUSE_AFTER_YOUNG, type HomePages } from '@kurda/shared';
+import { COMMUNITY_POSTS, HOME_FIRST_PAGES, HOME_PAGES, PAGE_TEXT_CHARS, PAUSE_AFTER, PAUSE_AFTER_YOUNG, type HomePages } from '@kurda/shared';
 import { Cache } from '../cache/cache.js';
 import { canonicalPair } from '../friends/pair.js';
 import { seedLore } from '../test/lore.js';
@@ -597,6 +597,119 @@ describe.skipIf(!DATABASE_URL)('Home (integration)', () => {
       const pages = await readOn(reads(reader));
       expect(pages).toHaveLength(21);
       expect(pages.at(-1)).toBe('END');
+    });
+  });
+
+  describe('the Community grid', () => {
+    const GRID: Partial<HomeAsk> = { scope: 'community' };
+    /** Every post of the grid, answer by answer, and how it ends. */
+    async function grid(reader: HomeReader | null, ask: Partial<HomeAsk> = {}): Promise<{ names: string[]; answers: number[]; kinds?: string[] }> {
+      const names: string[] = [];
+      const answers: number[] = [];
+      let kinds: string[] | undefined;
+      let cursor: string | undefined;
+      do {
+        const answer = await open(reader, { ...GRID, ...ask, cursor });
+        if (!cursor) kinds = answer.kinds;
+        else expect(answer.kinds).toBeUndefined();
+        answers.push(posts(shown(answer)).length);
+        names.push(...shown(answer));
+        cursor = answer.next ?? undefined;
+      } while (cursor);
+      return { names, answers, kinds };
+    }
+
+    it('shows a grown-up what was met well over the last weeks, seen or not, and ends', async () => {
+      const [reader, ...fans] = await people(13);
+      for (let i = 0; i < 22; i++) await post(`p${i}`, { age: 24 + i, views: 60 });
+      await post('loved', { age: 24 * 12, views: 60 });
+      for (const fan of fans) await act('like', fan, 'loved');
+      await mark(reader!, 'p0');
+      const got = await grid(reads(reader!));
+      expect(got.answers).toEqual([COMMUNITY_POSTS, 23 - COMMUNITY_POSTS]);
+      expect(got.names.at(-1)).toBe('END');
+      expect(new Set(got.names).size).toBe(24);
+      expect(got.names.indexOf('loved')).toBeLessThan(4);
+      // Home has shown it, so it stands far back, but it is there to be found.
+      expect(got.names.indexOf('p0')).toBeGreaterThan(18);
+    });
+
+    it('leaves out whom and what the reader turned down, at once and on every answer', async () => {
+      const [reader, muted, less, stranger, blocked] = await people(5);
+      await post('muted', { by: muted });
+      await post('less', { by: less });
+      await post('turned', { by: stranger, type: 'story' });
+      await post('same', { by: stranger });
+      await post('blocked', { by: blocked });
+      for (let i = 0; i < 20; i++) await post(`p${i}`);
+      await client.query(`INSERT INTO muted_users (user_id, muted_id) VALUES ($1, $2)`, [reader, muted]);
+      await client.query(`INSERT INTO less_from (user_id, author_id) VALUES ($1, $2)`, [reader, less]);
+      await client.query(`INSERT INTO blocks (blocker_id, blocked_id) VALUES ($1, $2)`, [blocked, reader]);
+      await client.query(
+        `INSERT INTO posts_not_interested (user_id, target_type, target_id, author_id, created_at) VALUES ($1, 'library', $2, $3, $4)`,
+        [reader, ids.get('turned'), stranger, hoursAgo(1)],
+      );
+      const got = await grid(reads(reader!));
+      expect(posts(got.names).sort()).toEqual(Array.from({ length: 20 }, (_, i) => `p${i}`).sort());
+
+      // Somebody muted between two answers is gone from the second.
+      const first = await open(reads(reader!), GRID);
+      const later = posts(await grid(reads(reader!)).then((g) => g.names));
+      const next = later.find((name) => !shown(first).includes(name))!;
+      await client.query(`INSERT INTO muted_users (user_id, muted_id) SELECT $1, author_id FROM library_posts WHERE id = $2`, [reader, ids.get(next)]);
+      const second = await open(reads(reader!), { ...GRID, cursor: first.next! });
+      expect(shown(second)).not.toContain(next);
+    });
+
+    it('never shows a grown-up what a minor wrote, unless they are friends', async () => {
+      const [reader] = await people(1);
+      const [teen, friend] = await people(2, { years: 15 });
+      await befriend(reader!, friend!);
+      await post('teen', { by: teen });
+      await post('friend', { by: friend });
+      await post('open');
+      expect(posts((await grid(reads(reader!))).names).sort()).toEqual(['friend', 'open']);
+      expect(posts((await grid(null)).names)).toEqual(['open']);
+    });
+
+    it('is newest first for anyone not known to be a grown-up, whatever others did with it', async () => {
+      const fans = await people(8);
+      for (let i = 0; i < 6; i++) await post(`p${i}`, { age: 10 + i, views: 60 });
+      for (const fan of fans) await act('like', fan, 'p5');
+      const newest = ['p0', 'p1', 'p2', 'p3', 'p4', 'p5', 'END'];
+      const teen = await person({ years: 15 });
+      expect((await grid(reads(teen))).names).toEqual(newest);
+      expect((await grid(reads(await person({ years: null })))).names).toEqual(newest);
+      expect((await grid(null)).names).toEqual(newest);
+      // A grown-up who asks for the newest gets the same.
+      expect((await grid(reads(fans[0]!), { sort: 'newest' })).names).toEqual(newest);
+      // Where the law wants a wall with an end, it ends with the last days.
+      await post('old', { age: 24 * 40 });
+      expect((await grid(reads(teen, { feedEnds: true }))).names).toEqual(newest);
+      expect((await grid(reads(teen))).names).toContain('old');
+    });
+
+    it('is narrowed to one kind, and says which kinds there is enough of', async () => {
+      const reader = await person();
+      for (let i = 0; i < 6; i++) await post(`poem${i}`, { type: 'poem' });
+      for (let i = 0; i < 7; i++) await post(`pic${i}`, { pictured: true });
+      for (let i = 0; i < 5; i++) await post(`story${i}`, { type: 'story' });
+      const all = await grid(reads(reader));
+      expect(all.kinds).toEqual(['wene', 'helbest']);
+      const poems = await grid(reads(reader), { section: 'gotin', kind: 'helbest' });
+      expect(posts(poems.names).sort()).toEqual(['poem0', 'poem1', 'poem2', 'poem3', 'poem4', 'poem5']);
+      expect(posts((await grid(reads(reader), { section: 'dimen', kind: 'all' })).names)).toHaveLength(7);
+    });
+
+    it('goes on only from a cursor of its own kind', async () => {
+      const reader = await person();
+      for (let i = 0; i < 20; i++) await post(`p${i}`);
+      const { next } = await open(reads(reader), GRID);
+      await expect(open(reads(reader), { ...GRID, sort: 'newest', cursor: next! })).rejects.toMatchObject({ code: 'BAD_CURSOR' });
+    });
+
+    it('is empty and at its end where nobody has written', async () => {
+      expect(await grid(reads(await person()))).toMatchObject({ names: ['END'], kinds: [] });
     });
   });
 

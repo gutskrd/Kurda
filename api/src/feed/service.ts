@@ -94,6 +94,11 @@ export function resolveKind(
   return { ok: false };
 }
 
+/** The filter's name for a kind as homePlan.ts `KIND` gives it: a pictured one already, or a written post's type. */
+export function kindOfPost(kind: string): string {
+  return Object.entries(GOTIN_KINDS).find(([, type]) => type === kind)?.[0] ?? kind;
+}
+
 /** A wall card, with its poll, reply rule and quoted post as this reader may see them. */
 export interface FeedItem extends PostAnswers {
   /** unique across both tables, since two ids could collide in principle */

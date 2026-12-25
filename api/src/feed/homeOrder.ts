@@ -104,7 +104,7 @@ const TURNED_AUTHOR = 0.75;
 const TURNED_KIND = 0.15;
 
 /** The share of posts like this one that the reader's own marks leave them. */
-export function keptShare(c: HomeCandidate): number {
+export function keptShare(c: Pick<HomeCandidate, 'own' | 'friend' | 'turnedAuthor' | 'turnedKind'>): number {
   if (c.own) return 1;
   return Math.max(LEAST_KEPT, 0.5 ** (c.turnedAuthor * TURNED_AUTHOR * (c.friend ? 0.5 : 1) + c.turnedKind * TURNED_KIND));
 }
@@ -113,10 +113,10 @@ export function keptShare(c: HomeCandidate): number {
 const cool = (c: HomeCandidate): boolean => !c.own && (c.less || 0.5 ** (c.turnedAuthor * TURNED_AUTHOR) < 0.9 || keptShare(c) < 0.5);
 
 /** So few views say little: a post's points and views are weighed with this many ordinary views. */
-const PRIOR_VIEWS = 12;
+export const PRIOR_VIEWS = 12;
 
 /** How well a post was met for how many saw it, 1 being normal, and what a post nobody has seen yet starts at. */
-export function quality(c: HomeCandidate, normal: number): number {
+export function quality(c: Acts & { seen: number }, normal: number): number {
   // Whoever acted on it has seen it, though perhaps not on Home.
   const seen = Math.max(c.seen, c.likes, c.saves, c.reposts, c.commenters, c.votes);
   const widely = c.refused >= WIDELY_REFUSED && c.refused > WIDELY_SHARE * seen ? 3 * c.refused : 0;
