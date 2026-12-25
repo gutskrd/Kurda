@@ -3,7 +3,8 @@
  * evening and blue at night, so it darkens and tints while keeping its depth, and the lamps and the village fire that
  * glow as it darkens. Looks that bring their own night keep it.
  */
-import { GARDEN_PLACES_LAID, gardenPlacesLaid } from './garden-scene.js';
+import { BUILD_STONES } from './garden-asks.js';
+import { GARDEN_PLACES_LAID, gardenBuildsLaid, gardenPlacesLaid } from './garden-scene.js';
 import type { NewrozStage } from './garden-festival.js';
 import type { GardenThemeKey } from './garden-themes.js';
 
@@ -79,14 +80,22 @@ const HUT_LAMPS: ReadonlyArray<readonly [number, number, number, number]> = [
   [0.335, 0.7, 18, 0.7],
 ];
 
-/** The lamps on the meadow: the hut's window and lantern, and the village fire while it burns, a glowing fire less. */
-export function gardenLamps(fire: NewrozStage | null = null): readonly GardenLamp[] {
+/** Where the fire shows in the oven's mouth, as shares of the oven's picture. */
+const OVEN_LAMP: readonly [number, number, number, number] = [0.5, 0.5, 30, 0.8];
+
+/** The lamps on the meadow: the hut's window and lantern, the village fire while it burns, a glowing fire less, and the oven while it bakes. */
+export function gardenLamps(fire: NewrozStage | null = null, baking = false): readonly GardenLamp[] {
   const laid = fire === null ? GARDEN_PLACES_LAID : gardenPlacesLaid(fire);
   const lamps: GardenLamp[] = [];
   for (const spot of laid) {
     const { left, top, width, height } = spot.box;
     if (spot.place === 'hut') for (const [fx, fy, r, strength] of HUT_LAMPS) lamps.push({ x: left + width * fx, y: top + height * fy, r, strength });
     if (spot.place === 'fire' && fire !== 0) lamps.push({ x: left + width * 0.5, y: top + height * 0.78, r: fire === 1 ? 92 : 58, strength: fire === 1 ? 1 : 0.75 });
+  }
+  const oven = baking ? gardenBuildsLaid(BUILD_STONES.oven).find((p) => p.place === 'oven') : undefined;
+  if (oven) {
+    const [fx, fy, r, strength] = OVEN_LAMP;
+    lamps.push({ x: oven.box.left + oven.box.width * fx, y: oven.box.top + oven.box.height * fy, r, strength });
   }
   return lamps;
 }

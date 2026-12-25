@@ -38,6 +38,17 @@ describe('a garden newer than the app', () => {
     expect(knownGarden({ level: 1, things: [] })).toEqual({ level: 1, things: [] });
   });
 
+  it('leaves out an ask for something it cannot draw, and what a place it does not know makes', () => {
+    const waiting = [
+      { n: 3, wants: ['daisies'], given: [] },
+      { n: 4, wants: ['daisies', 'butter'], given: [] },
+    ];
+    const mine = { ...newer, asking: { waiting, stones: 9, making: { oven: 'bread', churn: 'butter' }, goods: { flour: 1, butter: 2 } } } as unknown as MyGarden;
+    expect(knownGarden(mine).asking).toEqual({ waiting: [waiting[0]], stones: 9, making: { oven: 'bread' }, goods: { flour: 1 } });
+    const whole = { waiting: [waiting[0]!], stones: 9, making: {}, goods: { flour: 1 } } as MyGarden['asking'];
+    expect(knownGarden({ ...mine, asking: whole }).asking).toBe(whole);
+  });
+
   it('shows a visit without a greeting the app does not know, and only the looks it can wear', () => {
     const mine = {
       ...newer,

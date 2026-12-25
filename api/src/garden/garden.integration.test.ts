@@ -9,6 +9,8 @@ import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import type { FastifyInstance } from 'fastify';
 import pg from 'pg';
 import {
+  ASK_GEWHER,
+  BUILD_STONES,
   FIRST_CHEST_GEWHER,
   GARDEN_FIRST_PATCH,
   GARDEN_FIRST_WELL,
@@ -24,6 +26,7 @@ import {
   GARDEN_TILE_KEYS,
   GARDEN_TILE_PRICES,
   GARDEN_WATER_MOST,
+  GOODS_MOST,
   NEWROZ_PIECES,
   newrozOn,
   TREE_GROWN_DROPS,
@@ -216,6 +219,87 @@ describe.skipIf(!DATABASE_URL)('the learner’s garden (integration)', () => {
     expect(await garden(ben)).toMatchObject({ water: 0, woke: true, rain: 0 });
     // the day's second lesson has nothing new to say about the garden
     expect((await playLesson(ben, lessons[1]!)).garden).toBeUndefined();
+  });
+
+  /** What Hevalo asks for in a garden, as the app is told. */
+  const asking = async (who: Learner) => ((await garden(who)) as unknown as { asking: { waiting: Array<{ n: number; wants: string[]; given: string[] }>; stones: number; making: object; goods: object } }).asking;
+  const setAsking = (who: Learner, kept: object) => pool.query(`UPDATE gardens SET asking = $2::jsonb WHERE user_id = $1`, [who.id, JSON.stringify(kept)]);
+  const hand = (who: Learner, ask: number, want: string) => call(who, 'POST', '/me/garden/give', { ask, want });
+
+  it('has Hevalo ask with the day’s first lesson, and pays once for what he is handed, which stays in the garden', async () => {
+    const ado = await learner('asks');
+    expect((await asking(ado)).waiting).toEqual([]);
+    await playLesson(ado, lessons[0]!);
+    // the tomatoes stand nearest to ripe, so they are what a new garden can answer with
+    const ask = { n: 1, wants: ['tomatoes'], given: [] };
+    expect(await asking(ado)).toEqual({ waiting: [ask], stones: 0, making: {}, goods: {} });
+    await playLesson(ado, lessons[1]!);
+    expect((await asking(ado)).waiting).toEqual([ask]);
+    const early = await hand(ado, 1, 'tomatoes');
+    expect([early.statusCode, early.json().code]).toEqual([409, 'GARDEN_NOT_READY']);
+    await setGarden(ado, { water: 5 });
+    await call(ado, 'POST', '/me/garden/water', {});
+    const had = await gems(ado);
+    const got = await hand(ado, 1, 'tomatoes');
+    expect(got.statusCode, got.body).toBe(200);
+    expect(got.json()).toMatchObject({ gewher: ASK_GEWHER, gave: { ask: 1, want: 'tomatoes', done: true, build: 'oven', stands: false }, garden: { gewher: had + ASK_GEWHER, asking: { waiting: [], stones: 1 } } });
+    expect(got.json().garden.things.some((t: Thing) => t.kind === 'tomatoes' && t.u !== null)).toBe(true);
+    // the same request tried again, and one for another ask
+    const again = await hand(ado, 1, 'tomatoes');
+    expect(again.statusCode, again.body).toBe(200);
+    expect(again.json().gave).toBeUndefined();
+    expect(await gems(ado)).toBe(had + ASK_GEWHER);
+    for (const [n, want] of [[2, 'tomatoes'], [2, 'nothing']] as const) {
+      const wrong = await hand(ado, n, want);
+      expect([wrong.statusCode, wrong.json().code]).toEqual([404, 'GARDEN_ASK_NOT_FOUND']);
+    }
+    expect((await learnOn(ado, 1)).woke).toBe(true);
+    expect((await asking(ado)).waiting.map((a) => a.n)).toEqual([2]);
+  });
+
+  it('hands a two-part ask over one by one, and swaps what it still wants', async () => {
+    const bero = await learner('swap');
+    await garden(bero);
+    await pool.query(`INSERT INTO garden_things (user_id, kind, u, v, growth, source) VALUES ($1, 'tulips', 2, 2, 1000, 'bought'), ($1, 'roses', 2, 3, 1000, 'bought'), ($1, 'poppies', 2, 4, 1000, 'bought')`, [bero.id]);
+    await setAsking(bero, { asked: 11, waiting: [{ n: 11, wants: ['tulips', 'roses'], given: [] }], lately: ['tulips', 'roses'], stones: 3, making: {}, goods: {} });
+    const half = await hand(bero, 11, 'tulips');
+    expect(half.json()).toMatchObject({ gewher: 0, gave: { done: false, build: null }, garden: { asking: { stones: 3, waiting: [{ given: ['tulips'] }] } } });
+    const other = await call(bero, 'POST', '/me/garden/ask/swap', { ask: 11 });
+    expect(other.statusCode, other.body).toBe(200);
+    expect(other.json().garden.asking.waiting).toEqual([{ n: 11, wants: ['tulips', 'poppies'], given: ['tulips'] }]);
+    expect((await hand(bero, 11, 'poppies')).json()).toMatchObject({ gewher: ASK_GEWHER, gave: { done: true }, garden: { asking: { stones: 4, waiting: [] } } });
+    expect((await call(bero, 'POST', '/me/garden/ask/swap', { ask: 11 })).json().code).toBe('GARDEN_ASK_NOT_FOUND');
+    // a garden with one thing to ask for has nothing else
+    const cano = await learner('only');
+    await playLesson(cano, lessons[0]!);
+    const only = await call(cano, 'POST', '/me/garden/ask/swap', { ask: 1 });
+    expect([only.statusCode, only.json().code]).toEqual([409, 'GARDEN_NOTHING_ELSE']);
+  });
+
+  it('bakes with the next finished lesson, the day’s second one too, and shows friends what stands', async () => {
+    const dara = await learner('oven');
+    await playLesson(dara, lessons[0]!);
+    const unbuilt = await call(dara, 'POST', '/me/garden/make', { place: 'oven' });
+    expect([unbuilt.statusCode, unbuilt.json().code]).toEqual([409, 'GARDEN_NOT_BUILT']);
+    await setAsking(dara, { asked: 9, waiting: [{ n: 9, wants: ['bread'], given: [] }], lately: ['bread'], stones: BUILD_STONES.oven, making: {}, goods: {} });
+    expect((await hand(dara, 9, 'bread')).json().code).toBe('GARDEN_NOT_READY');
+    const lit = await call(dara, 'POST', '/me/garden/make', { place: 'oven' });
+    expect(lit.statusCode, lit.body).toBe(200);
+    expect(lit.json().garden.asking).toMatchObject({ making: { oven: 'bread' }, goods: {} });
+    // lit already: the answer of a request tried again
+    expect((await call(dara, 'POST', '/me/garden/make', { place: 'oven' })).json().garden.asking).toEqual(lit.json().garden.asking);
+    // opening the garden bakes nothing
+    expect(await asking(dara)).toMatchObject({ making: { oven: 'bread' } });
+    expect((await playLesson(dara, lessons[1]!)).garden).toEqual({ woke: false, keepsakes: [], made: ['bread'] });
+    expect(await asking(dara)).toMatchObject({ making: {}, goods: { bread: 1 } });
+    expect((await hand(dara, 9, 'bread')).json()).toMatchObject({ gave: { done: true, build: 'mill' }, garden: { asking: { stones: BUILD_STONES.oven + 1, goods: {} } } });
+    const service = new GardenService(pool, wallet);
+    expect(await service.glimpse(dara.id)).toMatchObject({ stones: BUILD_STONES.oven + 1 });
+    await setAsking(dara, { asked: 9, stones: BUILD_STONES.oven, goods: { bread: GOODS_MOST } });
+    const full = await call(dara, 'POST', '/me/garden/make', { place: 'oven' });
+    expect([full.statusCode, full.json().code]).toEqual([409, 'GARDEN_SHELF_FULL']);
+    expect((await call(dara, 'POST', '/me/garden/make', { place: 'tower' })).statusCode).toBe(400);
+    expect(await new GdprService(pool).buildExport(dara.id)).toMatchObject({ garden: { asking: { stones: BUILD_STONES.oven } } });
   });
 
   it('fetches the well’s water, then lets it rest, and fetches it once for one request', async () => {

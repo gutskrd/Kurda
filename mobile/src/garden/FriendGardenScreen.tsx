@@ -216,6 +216,7 @@ export function FriendGardenScreen({ userId, onExit }: { userId: string; onExit:
                       light={light}
                       things={things}
                       tiles={seen.garden.tiles}
+                      stones={seen.garden.stones}
                       width={room.side}
                       beyond={room.beyond}
                       label={title.meaning ?? title.name}

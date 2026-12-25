@@ -11,6 +11,7 @@ import type { GardenTile, GardenTileKey } from './garden-tiles.js';
 import type { GardenThemeKey } from './garden-themes.js';
 import type { GardenVisitNote } from './garden-visits.js';
 import type { GardenFestival } from './garden-festival.js';
+import type { GardenAsking, GardenBuild, GardenGood, GardenWant } from './garden-asks.js';
 import { GEWHER_PER_ZER } from './shop-prices.js';
 import { TREE_POUR_MOST, isTreeSpecies, type TreeSpecies } from './tree.js';
 
@@ -499,6 +500,9 @@ const grownAt = TREE_GROWN_DROPS * UNIT;
 const cropEvery = TREE_CROP_DROPS * UNIT;
 const cropsIn = (growth: number): number => (growth < grownAt + cropEvery ? 0 : Math.floor((growth - grownAt) / cropEvery));
 
+/** Half drops until a thing has bloomed, ripened or grown up; 0 for what does not drink. */
+export const growthLeft = (t: Pick<GardenThing, 'kind' | 'growth'>): number => Math.max(0, GARDEN_KINDS[t.kind].drops * UNIT - t.growth);
+
 /** The stage a thing has reached. */
 export function stageOf(t: Pick<GardenThing, 'kind' | 'growth'>): GardenStage {
   const k = GARDEN_KINDS[t.kind];
@@ -903,6 +907,8 @@ export interface MyGarden {
   festival?: GardenFestival | null;
   /** with whom each thing a circle built was built, by name; missing from an older server */
   builtWith?: Partial<Record<CircleWorkKey, string[]>>;
+  /** what Hevalo asks for and what his stones have built (garden-asks.ts); missing from an older server */
+  asking?: GardenAsking;
 }
 
 /** A garden as anyone sees it on its owner's profile: what stands where and how it has grown, nothing held. */
@@ -914,13 +920,16 @@ export interface GardenGlimpse {
   tiles?: GardenTile[];
   /** the look its owner chose; missing from a glimpse an older server sent, which shows the default */
   theme?: GardenThemeKey;
+  /** the stones laid on the oven and the mill (garden-asks.ts); missing from a glimpse an older server sent, which shows neither */
+  stones?: number;
 }
 
-export function gardenGlimpse(s: GardenState, tiles: GardenTile[] = [], theme: GardenThemeKey = 'default'): GardenGlimpse {
+export function gardenGlimpse(s: GardenState, tiles: GardenTile[] = [], theme: GardenThemeKey = 'default', stones = 0): GardenGlimpse {
   return {
     level: s.level,
     tiles,
     theme,
+    stones,
     things: s.things.filter(placed).map((t) => ({ kind: t.kind, u: t.u, v: t.v, stage: stageOf(t), ready: isReady(t), level: shownLevel(t) })),
   };
 }
@@ -931,16 +940,13 @@ export function gardenAsSeen({
   things,
   tiles,
   theme = 'default',
-}: {
-  level: GardenLevel;
-  things: readonly GardenThingView[];
-  tiles: GardenTile[];
-  theme?: GardenThemeKey;
-}): GardenGlimpse {
+  asking,
+}: Pick<MyGarden, 'level' | 'tiles' | 'theme' | 'asking'> & { things: readonly GardenThingView[] }): GardenGlimpse {
   return {
     level,
     tiles,
     theme,
+    stones: asking?.stones ?? 0,
     things: things.flatMap(({ kind, u, v, stage, ready, level, fetch }) => (u === null || v === null ? [] : [{ kind, u, v, stage, ready: ready && !fetch, level }])),
   };
 }
@@ -1006,11 +1012,14 @@ export interface GardenAnswer {
   cropLater?: boolean;
   /** the drops a fetch brought into the garden's water; 0 unless the well was fetched */
   water: number;
+  /** what Hevalo was handed: the ask it was for and whether that answers it, with the place its stone was laid on and whether the place stands now */
+  gave?: { ask: number; want: GardenWant; done: boolean; build: GardenBuild | null; stands: boolean };
 }
 
 /**
  * What a finished lesson or practice says about the garden: whether it woke the garden for the day, so what grows
- * gathered, and the keepsakes it set down. A lesson brings no water; the well does.
+ * gathered, the keepsakes it set down, and what the oven and the mill finished with it. A lesson brings no water; the
+ * well does.
  */
 export interface GardenLesson {
   woke: boolean;
@@ -1019,4 +1028,9 @@ export interface GardenLesson {
   days?: number;
   /** the gems it paid a child's profile, whose lessons are its way to them; missing for everyone else */
   gewher?: number;
+  /** what the oven and the mill have ready with it (garden-asks.ts); missing when neither was at work */
+  made?: GardenGood[];
 }
+
+/** Whether a finished lesson has anything to say about the garden, so an answer that would say nothing leaves it out. */
+export const saysOfGarden = (g: GardenLesson): boolean => g.woke || g.keepsakes.length > 0 || (g.gewher ?? 0) > 0 || (g.made?.length ?? 0) > 0;

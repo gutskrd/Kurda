@@ -46,7 +46,7 @@ describe('the garden’s light through the day', () => {
     expect(litColor('#000000', at(23))).toBe('#000000');
   });
 
-  it('lights the hut’s window and lantern always, and the village fire only while it burns', () => {
+  it('lights the hut’s window and lantern always, and the village fire and the oven only while they burn', () => {
     expect(gardenLamps()).toHaveLength(2);
     expect(gardenLamps(0)).toHaveLength(2);
     const [burning, glowing] = [gardenLamps(1), gardenLamps(2)];
@@ -57,5 +57,6 @@ describe('the garden’s light through the day', () => {
       expect(l.x).toBeLessThan(360);
       expect(l.y).toBeLessThan(460);
     }
+    expect(gardenLamps(1, true)).toHaveLength(4);
   });
 });

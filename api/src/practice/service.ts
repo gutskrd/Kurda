@@ -4,6 +4,7 @@ import {
   jumpMistakesAllowed,
   jumpPassed,
   unitTone,
+  saysOfGarden,
   type GardenLesson,
   type LessonLang,
   type PracticeHub,
@@ -791,7 +792,7 @@ export class PracticeService {
     const shown = {
       streak: { ...streak, ...(await this.streaks.recent(userId, timeZone)) },
       ...(quests.length > 0 ? { quests } : {}),
-      ...(garden && (garden.woke || garden.keepsakes.length > 0) ? { garden } : {}),
+      ...(garden && saysOfGarden(garden) ? { garden } : {}),
     };
 
     if (!jumpTo) return { correct, total, accuracy, mistakes, xpAwarded, ...shown };

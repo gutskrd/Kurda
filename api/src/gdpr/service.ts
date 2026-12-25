@@ -524,9 +524,9 @@ export class GdprService {
       [userId],
     );
     const treeKinds = await this.pool.query(`SELECT species, bought_at FROM user_tree_kinds WHERE user_id = $1 ORDER BY bought_at`, [userId]);
-    // their garden, everything that grows or stands in it, the tiles laid and kept, its looks, and friends' visits both ways
+    // their garden with what Hevalo asks for in it, everything that grows or stands there, the tiles laid and kept, its looks, and friends' visits both ways
     const garden = await this.pool.query(
-      `SELECT level, water, poured, fetched_at, tended_on, rain_on, theme, learned_days, gift_at, seen_visits_at, created_at FROM gardens WHERE user_id = $1`,
+      `SELECT level, water, poured, fetched_at, tended_on, rain_on, theme, learned_days, gift_at, seen_visits_at, asking, created_at FROM gardens WHERE user_id = $1`,
       [userId],
     );
     const gardenThings = await this.pool.query(

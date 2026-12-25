@@ -108,6 +108,10 @@ export function tomatoes(ctx) {
 
 export function pumpkin(ctx) {
   shadow(ctx, 15, 4);
+  pumpkinBody(ctx);
+}
+
+export function pumpkinBody(ctx) {
   leaf(ctx, -6, -2, 10, Math.PI + 0.35, '#3f8a34', '#9ccd58');
   leaf(ctx, 6, -2, 9, -0.25, '#4a9638', '#a8d65c');
   const lobes = [[-8, -8, 6.5, 7.5], [8, -8, 6.5, 7.5], [-4, -8.6, 6.5, 8.2], [4, -8.6, 6.5, 8.2], [0, -9, 6.5, 8.6]];

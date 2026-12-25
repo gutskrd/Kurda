@@ -6,14 +6,14 @@ Berîvan in Kurdish). Learning earns gems and wakes the garden each day; water c
 what is planted. Once grown, harvest kinds gather a few Gewher (gems) on each day the learner learns, and gems buy more
 to grow. The learner's tree is the garden's first tree, in the middle.
 The rules live in `shared/src/garden.ts`, `garden-tiles.ts`, `garden-beauty.ts`, `garden-goals.ts`, `garden-themes.ts`,
-`garden-week.ts`, `garden-visits.ts`, `garden-festival.ts` and `garden-light.ts`, the same on the server and in both apps.
+`garden-week.ts`, `garden-asks.ts`, `garden-visits.ts`, `garden-festival.ts` and `garden-light.ts`, the same on the server and in both apps.
 
 ## Three things to hold
 
 | | Earned by | Spent on | Sold? |
 |---|---|---|---|
 | **Water** (buckets, counted as `drops` in the code) | fetched from the well, which then rests; rain after time away | growing plants, and trees bearing again | never |
-| **Gewher** (gems) | quest chests, the daily claim, league promotion, harvest kinds, watering a friend's plant, a child's lessons | seeds, saplings, garden things, finer looks, more land, potions, the garden's looks | never |
+| **Gewher** (gems) | quest chests, the daily claim, league promotion, harvest kinds, what Hevalo asks for, watering a friend's plant, a child's lessons | seeds, saplings, garden things, finer looks, more land, potions, the garden's looks | never |
 | **Zêr** | Hevalo+ members by learning; bought by adults | looks, gifts, the three rare trees; decorations, tiles and the garden's looks instead of gems | yes, see `docs/money/hevalo-plus.md` |
 
 Gewher is never bought, sold, given, traded or turned into Zêr or money, so everyone earns it alike, members and
@@ -27,8 +27,8 @@ of ripe, and a full well beside the patch. The first visit fetches the well, wat
 first day's gem.
 
 One line on the garden's page names the one thing most worth doing now (`gardenNextStep`), and in the phone app one green
-button beside it does it: pick everything that is ready, pour the water held, fetch the well when it is full and something drinks,
-open land once it can be, plant while gems buy something and a square is free, or give something a finer look. Once nothing
+button beside it does it: pick everything that is ready, hand Hevalo what he asks for, pour the water held, fetch the well
+when it is full and something drinks, light the oven or start the mill for what he asks for, open land once it can be, plant while gems buy something and a square is free, or give something a finer look. Once nothing
 is left to do the button goes, Hevalo rests and one line says that all is done for now. The next lesson stays one quiet tap away.
 
 ## The first week
@@ -52,6 +52,29 @@ A garden past its first week, or one an older server describes without a count, 
 **The gift flower.** The first lesson brings a gift: the learner chooses one of three flowers of the Kurdish spring, the
 narcissus of Newroz, the mountains' crown imperial or wild poppies, and it is planted free (`POST /me/garden/gift`). It
 comes once; the card asking for the choice waits until it is made.
+
+## What Hevalo asks for
+
+Under his apple tree Hevalo asks for something, shown as a picture in a bubble over his head (phone app; the website's
+garden leaves it out). The rules live in `shared/src/garden-asks.ts` and are kept in `gardens.asking`.
+
+- **When.** The first lesson of each learning day brings an ask. At most three wait; they wait for ever, and "Something
+  else?" swaps one for free (`POST /me/garden/ask/swap`).
+- **What.** Something the learner has: a flower that blooms, a vegetable, a fruit tree, honey, or something the oven or
+  the mill made. The newest plant is asked for first, then whatever he has not had for longest. Where nothing has grown
+  yet he asks for what is nearest to it, so an ask can always be met.
+- **How much.** One thing for the first ten asks, then two, and from the twenty-eighth on every seventh is a feast of
+  three.
+- **Handing it over** (`POST /me/garden/give`). A tap on the plant, on the oven or mill, or on the green button. The plant
+  stays in the garden; bread, flour and biscuits are used up. An ask answered pays 10 gems, a feast 25, once each.
+- **Stones.** Each ask answered lays a stone: the first eight build the clay oven, the next sixteen the water mill. Each
+  is painted at every stone, so the work is seen growing, and stands on the hill for visitors, on the profile and on a
+  shared garden too.
+- **The oven and the mill** (`POST /me/garden/make`). Lit or started with a tap, they have bread or flour ready with the
+  next finished lesson, which the results say; biscuits are baked from flour. Wheat grows at the mill and is always
+  there. Up to nine of each are kept, and nothing spoils.
+
+Nothing here has a clock, is lost or is sold. An app that does not know a thing he asks for is not shown that ask.
 
 ## The land
 
@@ -179,7 +202,7 @@ Three places stand on the grass below the hill, painted like the well (`GARDEN_P
 - **Xezo's hut** opens the shed: everything owned but not standing in the garden, waiting to be set down. When it is
   empty, it says what will wait there.
 - **Hamo's stall** opens the seed shop.
-- **The old apple tree**, with Hevalo beneath it, says the one next step and opens the goals.
+- **The old apple tree**, with Hevalo beneath it, opens what he asks for, the place being built, and the goals.
 
 A tap answers the painted shape of each place, not its box, and screen readers get a button for each. While paths are
 being laid, the places only stand there.
@@ -205,7 +228,7 @@ and beauty is the same. Nothing drifts for a learner who asks for less motion.
 The garden is lit by the hour on the device it is seen on (`gardenLight` in `shared/src/garden-light.ts`): clear by
 day, rose at dawn, golden in the evening, blue-grey at dusk and deep blue at night, easing from one to the next. As it
 darkens, the hut's windows and the Newroz fire glow. The light is laid over the ground, the things and the clouds;
-signs and the thing being moved stay as they are, so they always read. The night and volcano looks bring their own
+signs, Hevalo's bubble and the thing being moved stay as they are, so they always read. The night and volcano looks bring their own
 light and are left as painted. A friend's garden is lit by the visitor's hour, not the owner's.
 
 ## Small lives
@@ -239,9 +262,10 @@ them all, showing those still to come as silhouettes.
 
 ## Goals
 
-A card on the garden page points the way, and pays nothing for it: today's three steps (a lesson to wake the garden,
-pick what is ready, pour the water), the next animal to come with the beauty it waits for, and the season's goal, the
-next ring of land, with the buckets poured and the gems it waits for, while there is one, and then the nearest finer look.
+A card points the way, and pays nothing for it: the next animal to come with the beauty it waits for, and the season's
+goal, the next ring of land, with the buckets poured and the gems it waits for, while there is one, and then the nearest
+finer look. The website adds today's three steps (a lesson to wake the garden, pick what is ready, pour the water); in
+the phone app the one line on the page says them.
 
 ## Friends visiting
 
@@ -303,6 +327,7 @@ Some things are never sold, only earned, and stay in the garden as its history:
 | The daily claim (a lesson that day) | 10, 10, 15, 15, 20, 20, 50 |
 | League promotion | 75 |
 | Harvest kinds | what they gathered, as above |
+| What Hevalo asks for | 10, a feast 25; one ask on each learning day |
 | Watering a friend's plant | 2, at most 5 times a day |
 | A child's first two lessons of the day | 10 each |
 
@@ -337,7 +362,7 @@ Some things are never sold, only earned, and stay in the garden as its history:
   camera starts close on a small garden and pulls back as rings open, so the hill always fills the frame.
 - In the phone app the garden fills the page, from the sky behind the header to the clouds behind the tab bar, and nothing
   on it scrolls. The garden's name stands at the top with what is held under it: water, gems and, for an adult, Zêr. Over
-  the clouds is one plate: Hevalo's head, which opens the goals, one line, and the green button. Beside the name a spade
+  the clouds is one plate: Hevalo's head, which opens what he asks for and the goals, one line, and the green button. Beside the name a spade
   opens what is wanted now and then, each a painted picture with a word: seeds, paths, looks, the animals met and
   sharing. Friends who came by (the newest one's face, with how many came) and taking a move back are round buttons
   under the header's own, there only while there is something behind them.

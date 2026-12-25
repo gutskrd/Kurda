@@ -157,11 +157,14 @@ function useLanded(n: number | undefined, held: number | null): number | undefin
   return held ?? count ?? n;
 }
 
+/** The steps this page can offer: what Hevalo asks for is answered in the app, and is left out of the garden shown here. */
+type PageStep = Exclude<GardenStep, 'give' | 'make'>;
+
 /**
  * Words for the one thing most worth doing next, said under the garden and by Hevalo under the apple tree; but fetching,
  * which the full well's own card says, right under the line, with its button.
  */
-const STEP_WORDS: Record<Exclude<GardenStep, 'fetch'>, MessageKey> = {
+const STEP_WORDS: Record<Exclude<PageStep, 'fetch'>, MessageKey> = {
   gift: 'garden.step.gift',
   pick: 'garden.step.pick',
   pour: 'garden.step.pour',
@@ -286,7 +289,7 @@ export function GardenPage(): React.JSX.Element {
   const sent = answer?.garden ?? null;
   const garden = useMemo(
     (): MyGarden | null =>
-      sent ? { ...sent, zerBuys: sent.zerBuys && hasUnlocked(sent.days, 'week'), tiles: sent.tiles ?? [], tileStock: sent.tileStock ?? noTileStock() } : null,
+      sent ? { ...sent, asking: undefined, zerBuys: sent.zerBuys && hasUnlocked(sent.days, 'week'), tiles: sent.tiles ?? [], tileStock: sent.tileStock ?? noTileStock() } : null,
     [sent],
   );
   const opened = (what: GardenUnlock): boolean => hasUnlocked(garden?.days, what);
@@ -754,11 +757,11 @@ export function GardenPage(): React.JSX.Element {
     return [kindLabel(t, x.kind), state].filter(Boolean).join(', ');
   };
   const movingThing = moving ? things.find((x) => x.id === moving) : null;
-  const step = gardenNextStep(garden);
+  const step = gardenNextStep(garden) as PageStep;
   // A garden not yet woken today says so, and the step line then leaves "finish a lesson" to it rather than saying it twice.
   const asleep = garden.woke === false;
   // Before everything can be watered at once, watering is a tap on each plant.
-  const stepKey = (s: Exclude<GardenStep, 'fetch'>): MessageKey => (s === 'pour' && !opened('pourAll') ? 'garden.pour.tap' : STEP_WORDS[s]);
+  const stepKey = (s: Exclude<PageStep, 'fetch'>): MessageKey => (s === 'pour' && !opened('pourAll') ? 'garden.pour.tap' : STEP_WORDS[s]);
   // While the well fills or gems are saved, as when nothing else waits, a lesson is the way on.
   const leads = step === 'learn' || step === 'wait' || step === 'save';
   /** The gems held and the gems the next land asks, for the line that says to save them. */

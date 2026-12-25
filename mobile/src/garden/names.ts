@@ -1,5 +1,5 @@
-import type { GardenFamily, GardenKey, GardenReactionKey, GardenThingView, GardenTileKey, GardenUnlock, GardenVisitorKey } from '@kurda/shared';
-import { FIRST_PATHS, GARDEN_KINDS, inBed, isTree, unlocksOn } from '@kurda/shared';
+import type { GardenBuild, GardenFamily, GardenGood, GardenKey, GardenReactionKey, GardenThingView, GardenTileKey, GardenUnlock, GardenVisitorKey, GardenWant } from '@kurda/shared';
+import { FIRST_PATHS, GARDEN_KINDS, inBed, isGardenGood, isTree, unlocksOn } from '@kurda/shared';
 import type { TranslationKey } from '../i18n/translations';
 
 type Translate = (key: TranslationKey, vars?: Record<string, string | number>) => string;
@@ -96,18 +96,55 @@ export const REACTION_WORDS: Record<GardenReactionKey, TranslationKey> = {
   grow: 'garden.reaction.grow',
 };
 
-/** A kind's Kurdish name and its meaning; the meaning is left out where it is the name. */
-export function kindNamed(t: Translate, kind: GardenKey): Named {
-  const name = t(KIND[kind].name);
-  const meaning = t(KIND[kind].meaning);
+interface Words {
+  name: TranslationKey;
+  meaning: TranslationKey;
+}
+
+/** A Kurdish name and its meaning; the meaning is left out where it is the name. */
+function named(t: Translate, words: Words): Named {
+  const name = t(words.name);
+  const meaning = t(words.meaning);
   return { name, meaning: meaning && meaning !== name ? meaning : null };
 }
 
 /** The one-line form, "Lale (Tulips)", for labels and screen readers. */
-export function kindLabel(t: Translate, kind: GardenKey): string {
-  const n = kindNamed(t, kind);
-  return n.meaning ? t('garden.nameMeaning', { name: n.name, meaning: n.meaning }) : n.name;
-}
+const inOne = (t: Translate, n: Named): string => (n.meaning ? t('garden.nameMeaning', { name: n.name, meaning: n.meaning }) : n.name);
+
+export const kindNamed = (t: Translate, kind: GardenKey): Named => named(t, KIND[kind]);
+export const kindLabel = (t: Translate, kind: GardenKey): string => inOne(t, kindNamed(t, kind));
+
+/** What the oven and the mill make, and the two places themselves. */
+const GOOD: Record<GardenGood, Words> = {
+  bread: { name: 'garden.good.bread.name', meaning: 'garden.good.bread.meaning' },
+  flour: { name: 'garden.good.flour.name', meaning: 'garden.good.flour.meaning' },
+  wheat: { name: 'garden.good.wheat.name', meaning: 'garden.good.wheat.meaning' },
+  kulice: { name: 'garden.good.kulice.name', meaning: 'garden.good.kulice.meaning' },
+};
+const BUILD: Record<GardenBuild, Words> = {
+  oven: { name: 'garden.build.oven.name', meaning: 'garden.build.oven.meaning' },
+  mill: { name: 'garden.build.mill.name', meaning: 'garden.build.mill.meaning' },
+};
+
+/** Where Hevalo asks for what a kind gives rather than for the kind itself: the apples of the apple tree, the honey of the hive. */
+const FRUIT: Partial<Record<GardenWant, Words>> = {
+  apple: { name: 'garden.want.apple.name', meaning: 'garden.want.apple.meaning' },
+  beehive: { name: 'garden.want.honey.name', meaning: 'garden.want.honey.meaning' },
+  tu: { name: 'garden.kind.tu.name', meaning: 'garden.want.tu.meaning' },
+  hinar: { name: 'garden.kind.hinar.name', meaning: 'garden.want.hinar.meaning' },
+};
+
+export const wantNamed = (t: Translate, want: GardenWant): Named => named(t, isGardenGood(want) ? GOOD[want] : (FRUIT[want] ?? KIND[want]));
+export const wantLabel = (t: Translate, want: GardenWant): string => inOne(t, wantNamed(t, want));
+export const buildNamed = (t: Translate, build: GardenBuild): Named => named(t, BUILD[build]);
+export const buildLabel = (t: Translate, build: GardenBuild): string => inOne(t, buildNamed(t, build));
+
+/** Several things Hevalo would like, said in the reader's language: "Hevalo would like: Tulips, Bread". */
+export const wantsLine = (t: Translate, wants: readonly GardenWant[]): string =>
+  t('garden.ask.wants', { what: wants.map((want) => wantNamed(t, want)).map((n) => n.meaning ?? n.name).join(', ') });
+
+/** A Kurdish line, with what it means under it where the reader's language is another one. */
+export const withMeaning = (line: string, meaning: string | null): string => (meaning && meaning !== line ? `${line}\n${meaning}` : line);
 
 export const kindAbout = (t: Translate, kind: GardenKey): string => t(KIND[kind].about);
 

@@ -1,7 +1,8 @@
 /**
  * The one line under a garden and the one green button beside it. The line says what just happened or what is worth
  * doing next; the button does that next thing, whatever it is, so somebody who does not read a word can tend a garden
- * by pressing it. A quieter button may stand before the green one. In the learner's own garden Hevalo's head stands before the line, and a tap on it opens his goals.
+ * by pressing it. A quieter button may stand before the green one. In the learner's own garden Hevalo's head stands before
+ * the line, and a tap on it opens what he asks for. After a line break comes what a Kurdish line means, set quieter.
  */
 import { useEffect, useRef } from 'react';
 import { ActivityIndicator, Animated, Easing, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
@@ -50,14 +51,15 @@ export function GardenSays({
   go?: GoButton | null;
   /** a quieter button before it, for what may be done besides */
   aside?: GoButton | null;
-  /** Hevalo's head before the line: what a tap on it opens, its name, and whether he rests, since nothing is left to do */
-  hevalo?: { label: string; onPress: () => void; rests?: boolean };
+  /** Hevalo's head before the line: what a tap on it opens, its name, whether he rests, since nothing is left to do, and whether he has just been made glad */
+  hevalo?: { label: string; onPress: () => void; rests?: boolean; glad?: boolean };
 }): React.JSX.Element {
   const { colors } = useTheme();
   const dir = useDirection();
   // Either button may open a menu, which grows out of it.
   const asideAt = usePressOrigin();
   const goAt = usePressOrigin();
+  const [line, meaning] = words.split('\n');
   return (
     <View style={[styles.plate, FLOATS, { flexDirection: dir.row, backgroundColor: colors.panel, shadowColor: colors.softShadow }]} testID="garden-says">
       {hevalo ? (
@@ -68,7 +70,7 @@ export function GardenSays({
           style={({ pressed }) => ({ opacity: pressed ? pressedDim : 1 })}
           testID="garden-hevalo"
         >
-          <KeeperFace who="hevalo" rests={hevalo.rests} />
+          <KeeperFace who="hevalo" rests={hevalo.rests} glad={hevalo.glad} />
         </Pressable>
       ) : null}
       <Text
@@ -78,7 +80,8 @@ export function GardenSays({
         accessibilityRole={wrong ? 'alert' : undefined}
         testID={testID}
       >
-        {words}
+        {line}
+        {meaning ? <Text style={{ color: colors.textSecondary }}>{`\n${meaning}`}</Text> : null}
       </Text>
       {aside ? (
         <Pressable

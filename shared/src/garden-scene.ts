@@ -7,6 +7,7 @@
  * means nothing.
  */
 import { GARDEN_SIDE, inBed, isGardenKey, isOpen, isTree, lookOf, onBoard, type GardenGlimpse, type GardenKey, type GardenLevel, type GardenStage } from './garden.js';
+import { buildAt, type GardenAsking, type GardenBuild, type GardenGood, type GardenWant } from './garden-asks.js';
 import { GARDEN_ART_SCALE, GARDEN_PICTURES, type GardenPictureName } from './garden-pictures.js';
 import { GARDEN_MASK_CELL, GARDEN_MASKS } from './garden-masks.js';
 import type { GardenVisitorKey } from './garden-beauty.js';
@@ -289,21 +290,21 @@ const PLACE_AT: Readonly<Record<GardenPlace, readonly [number, number]>> = { hut
 export type GardenMeadowSpot = GardenPlace | 'fire';
 
 /**
- * Where the Newroz fire burns: on the open meadow right of the stepping stones, before the apple tree. It is painted
- * large for its glow and stands at this share of that, about a square across.
+ * Where the Newroz fire burns: on the open meadow right of the stepping stones, before the oven and clear of its mouth. It
+ * is painted large for its glow and stands at this share of that, about a square across.
  */
-const FIRE_AT: readonly [number, number] = [228, 388];
+const FIRE_AT: readonly [number, number] = [210, 388];
 const FIRE_SCALE = 0.72;
 
 /** A spot laid out: its picture and its shadow standing on it, a little larger nearer the viewer, as things are. A burning fire casts no shadow. */
-export interface GardenPlaceLaid {
-  place: GardenMeadowSpot;
+export interface GardenPlaceLaid<P = GardenMeadowSpot> {
+  place: P;
   picture: GardenPictureName;
   box: GardenBox;
   shadow: { picture: GardenPictureName; box: GardenBox } | null;
 }
 
-const laidAt = (place: GardenMeadowSpot, picture: GardenPictureName, [x, y]: readonly [number, number], scale = 1): GardenPlaceLaid => {
+const laidAt = <P>(place: P, picture: GardenPictureName, [x, y]: readonly [number, number], scale = 1): GardenPlaceLaid<P> => {
   const shadow = `${picture}.shadow` as GardenPictureName;
   const k = depthScale(y) * scale;
   return { place, picture, box: pictureBox(picture, x, y, k), shadow: shadow in GARDEN_PICTURES ? { picture: shadow, box: pictureBox(shadow, x, y, k) } : null };
@@ -319,8 +320,41 @@ export function gardenPlacesLaid(fire: NewrozStage | null = null): readonly Gard
 /** The three places, with no fire. */
 export const GARDEN_PLACES_LAID: readonly GardenPlaceLaid[] = gardenPlacesLaid();
 
+/**
+ * Where the stones laid for Hevalo build, both inside a young garden's closest view: the clay oven on the meadow between the
+ * stepping stones and his tree, and the water mill behind the garden's far edge, smaller for standing further away.
+ */
+const BUILD_AT: Readonly<Record<GardenBuild, { at: readonly [number, number]; scale: number }>> = {
+  oven: { at: [228, 344], scale: 1 },
+  mill: { at: [266, 186], scale: 0.82 },
+};
+
+const laidThere = (build: GardenBuild, picture: GardenPictureName): GardenPlaceLaid<GardenBuild> => laidAt(build, picture, BUILD_AT[build].at, BUILD_AT[build].scale);
+
+/** The places being built and built, back to front: the first with its outline chalked from the start, the next once the one before it stands. */
+export function gardenBuildsLaid(stones: number): ReadonlyArray<GardenPlaceLaid<GardenBuild>> {
+  const [oven, mill] = [buildAt('oven', stones), buildAt('mill', stones)];
+  return [...(oven.stands ? [laidThere('mill', `mill-${mill.laid}` as GardenPictureName)] : []), laidThere('oven', `oven-${oven.laid}` as GardenPictureName)];
+}
+
+/** What shows on a place at work or with something ready, painted over it: its fire, the bread on its cloth, the flour at its door. */
+export function gardenBuildOver(build: GardenBuild, a: GardenAsking): ReadonlyArray<{ picture: GardenPictureName; box: GardenBox }> {
+  const over = (picture: GardenPictureName): { picture: GardenPictureName; box: GardenBox } => ({ picture, box: laidThere(build, picture).box });
+  if (build === 'mill') return [...(a.making.mill ? [over('build-dust')] : []), ...(a.goods.flour ? [over('build-flour')] : [])];
+  const asked = (good: GardenGood): boolean => a.waiting.some((ask) => ask.wants.includes(good) && !ask.given.includes(good));
+  // One thing lies on the cloth: what he asks for before what he does not.
+  const [ready] = (['kulice', 'bread'] as const).filter((good) => a.goods[good]).sort((x, y) => Number(asked(y)) - Number(asked(x)));
+  return [...(a.making.oven ? [over('build-fire')] : []), ...(ready ? [over(`build-${ready}`)] : [])];
+}
+
+/** What he asks for, painted large by itself: for his bubble, his card, and the moment it is handed to him. */
+export const wantPictureOf = (want: GardenWant): GardenPictureName => `good-${want}` as GardenPictureName;
+
+/** The top of Hevalo's head where he stands under his tree, in the scene: what his bubble points at. */
+export const HEVALO_HEAD: readonly [number, number] = [PLACE_AT.orchard[0] - 9 * depthScale(PLACE_AT.orchard[1]), PLACE_AT.orchard[1] - 11 * depthScale(PLACE_AT.orchard[1])];
+
 /** The spot painted under a point of the scene, the front-most of those laid out there, or null. */
-export function placeUnder(spots: readonly GardenPlaceLaid[], x: number, y: number): GardenMeadowSpot | null {
+export function placeUnder<P>(spots: ReadonlyArray<GardenPlaceLaid<P>>, x: number, y: number): P | null {
   'worklet';
   for (let i = spots.length - 1; i >= 0; i--) if (paintedUnder(spots[i]!, x, y)) return spots[i]!.place;
   return null;

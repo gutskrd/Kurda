@@ -55,6 +55,8 @@ describe('which chime a moment plays', () => {
       'garden-lift',
       'garden-rain',
       'garden-visitor',
+      'garden-oven',
+      'garden-mill',
       'message-sent',
       'message-received',
     ];

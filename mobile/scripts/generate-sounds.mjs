@@ -448,6 +448,24 @@ const MOMENTS = {
     drop(buf, 0.16, 1980, { gain: 0.55, rise: 1.3, glide: 0.06, decay: 0.07, length: 0.22 });
     drop(buf, 0.16, 3960, { gain: 0.06, rise: 1.3, glide: 0.06, decay: 0.04, length: 0.18 });
   }, 0.22),
+  // The clay oven lit: a soft breath as the fire catches, then a few twigs crackling in it.
+  'garden-oven': make(1.1, (buf) => {
+    const random = seeded(1511);
+    add(buf, peaked(filter(hush(random, 0.95, 0.12, 0.7), 'low', 520)), 0, 0.5);
+    add(buf, peaked(filter(filter(hush(random, 0.7, 0.08, 0.55), 'band', 1500, 0.6), 'high', 500)), 0.02, 0.14);
+    for (let at = 0.24; at < 0.95; at += 0.06 + 0.12 * Math.abs(random())) {
+      add(buf, knock(random, 0.05, [[1500 + 900 * Math.abs(random()), 0.004, 1]], { decay: 0.0008, tone: 4200 }), at, 0.16 + 0.18 * Math.abs(random()));
+    }
+  }, 0.26),
+  // The mill set to work: water falling onto the wheel, and the wood of it knocking softly as it begins to turn.
+  'garden-mill': make(1.3, (buf) => {
+    const random = seeded(1607);
+    add(buf, peaked(filter(filter(hush(random, 1.2, 0.2, 0.6), 'band', 1300, 0.6), 'high', 350)), 0, 0.3);
+    for (const [at, gain] of [[0.16, 0.5], [0.5, 0.6], [0.8, 0.5]]) {
+      add(buf, knock(random, 0.16, [[210, 0.03, 1], [390, 0.018, 0.5], [640, 0.01, 0.25]], { decay: 0.003, tone: 900 }), at, gain);
+    }
+    for (let at = 0.1; at < 1.05; at += 0.13 + 0.1 * Math.abs(random())) drop(buf, at, 620 + 300 * Math.abs(random()), { gain: 0.1, decay: 0.04, rise: 1.6 });
+  }, 0.26),
   // Five, ten, fifteen in a row: three bright notes rising on D, the last ringing with its octave.
   run: make(1.1, (buf) => {
     [NOTE.D6, NOTE.Fs6].forEach((n, i) => bell(buf, i * 0.07, hz(n), { gain: 0.42, decay: 0.16 }));

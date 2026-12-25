@@ -1,6 +1,14 @@
 import { randomUUID } from 'node:crypto';
 import type pg from 'pg';
 import {
+  askMore,
+  askingOf,
+  askingShown,
+  finishMaking,
+  giveWant,
+  isGardenWant,
+  startMaking,
+  swapAsk,
   CHILD_LESSONS_A_DAY,
   CHILD_LESSON_GEWHER,
   FIRST_CHEST_GEWHER,
@@ -55,7 +63,10 @@ import {
   zerPriceOf,
   type GardenFloor,
   type GardenPay,
+  type GardenAskingKept,
+  type GardenBuild,
   type GardenGlimpse,
+  type GardenGood,
   type GardenKey,
   type GardenLevel,
   type GardenState,
@@ -118,6 +129,8 @@ export interface GardenRow {
   fetch_id: string | null;
   tended_on: string | null;
   rain_on: string | null;
+  /** what Hevalo asks for and what the oven and the mill make, as stored */
+  asking: unknown;
 }
 
 export interface ThingRow {
@@ -178,7 +191,7 @@ async function ensureGarden(db: Executor, userId: string): Promise<boolean> {
   return true;
 }
 
-export const GARDEN_COLUMNS = `level, water, poured, fetched_at, fetch_id, tended_on::text AS tended_on, rain_on::text AS rain_on`;
+export const GARDEN_COLUMNS = `level, water, poured, fetched_at, fetch_id, tended_on::text AS tended_on, rain_on::text AS rain_on, asking`;
 export const THING_COLUMNS = `id, kind, u, v, growth, harvests, held, level, worn`;
 export const TILES_SQL = `SELECT u, v, kind FROM garden_tiles WHERE user_id = $1 ORDER BY v, u`;
 
@@ -258,14 +271,20 @@ interface Loaded {
   counted: boolean;
   /** the learning day it counted, while the first week still has days to count */
   days: number | null;
+  /** what Hevalo asks for, the stones laid for him, and what the oven and the mill make and have ready */
+  asking: GardenAskingKept;
+  /** what the oven and the mill finished with the lesson that loaded it */
+  made: GardenGood[];
 }
 
 /**
  * Loads the garden under its row lock, inside the caller's transaction, after the purse's locks. A finished lesson or
  * practice (`learned`) counts the learner's day once: the first of each of their own days gathers for every grown harvest
- * kind and counts a learning day of the first week, whose fifth brings stones to lay the first paths with. A visit counts no day, so the garden's gems come from learning and never from coming by; the first visit after a
- * week or more without fetching water brings a shower of rain instead, once for each time away. A garden somehow without
- * its well is given one, so water can always be had.
+ * kind, has Hevalo ask for something more, and counts a learning day of the first week, whose fifth brings stones to lay
+ * the first paths with. Every one of them finishes what the oven and the mill were making. A visit counts no day, so the
+ * garden's gems come from learning and never from coming by; the first visit after a week or more without fetching water
+ * brings a shower of rain instead, once for each time away. A garden somehow without its well is given one, so water can
+ * always be had.
  */
 async function load(db: Executor, userId: string, now: Date, learned = false): Promise<Loaded> {
   const g = await db.query<GardenRow & { timezone: string | null; child: boolean }>(
@@ -280,7 +299,7 @@ async function load(db: Executor, userId: string, now: Date, learned = false): P
   const zone = row.timezone ?? 'UTC';
   const day = localDate(now, zone);
   const woke = row.tended_on !== null && day <= row.tended_on;
-  const base = { now: now.getTime(), day, zone, child: row.child, fetchId: row.fetch_id, gathered: [], woke, counted: false, days: null };
+  const base = { now: now.getTime(), day, zone, child: row.child, fetchId: row.fetch_id, gathered: [], woke, counted: false, days: null, asking: askingOf(row.asking), made: [] };
   if (!learned) {
     const fetchedOn = row.fetched_at ? localDate(row.fetched_at, zone) : null;
     const away = fetchedOn !== null && dayDiff(fetchedOn, day) >= GARDEN_RAIN_AFTER_DAYS && (row.rain_on === null || row.rain_on < fetchedOn);
@@ -292,15 +311,20 @@ async function load(db: Executor, userId: string, now: Date, learned = false): P
     return { ...base, state: wet, rain };
   }
   const rain = row.rain_on === day ? GARDEN_RAIN : 0;
-  if (woke) return { ...base, state, rain };
+  const { asking: finished, made } = finishMaking(base.asking);
+  if (woke) {
+    if (made.length > 0) await keepAsking(db, userId, finished);
+    return { ...base, state, rain, asking: finished, made };
+  }
   const fresh = gardenNewDay(state);
   await save(db, userId, state, fresh.state);
+  const asking = askMore(finished, fresh.state.things);
   // A day past the first week counts no further, and tells of nothing new.
   const counted = await db.query<{ days: number; rose: boolean }>(
     `WITH was AS (SELECT learned_days FROM gardens WHERE user_id = $1)
-     UPDATE gardens SET tended_on = $2::date, learned_days = LEAST(gardens.learned_days + 1, $3) FROM was
+     UPDATE gardens SET tended_on = $2::date, learned_days = LEAST(gardens.learned_days + 1, $3), asking = $4::jsonb FROM was
      WHERE user_id = $1 RETURNING gardens.learned_days AS days, gardens.learned_days > was.learned_days AS rose`,
-    [userId, day, GARDEN_WEEK_DAYS],
+    [userId, day, GARDEN_WEEK_DAYS, JSON.stringify(asking)],
   );
   const { days, rose } = counted.rows[0]!;
   if (rose && days === GARDEN_WEEK.paths) {
@@ -310,7 +334,12 @@ async function load(db: Executor, userId: string, now: Date, learned = false): P
       [userId, FIRST_PATHS.kind, FIRST_PATHS.count],
     );
   }
-  return { ...base, state: fresh.state, gathered: fresh.ready, woke: true, rain, counted: true, days: rose ? days : null };
+  return { ...base, state: fresh.state, gathered: fresh.ready, woke: true, rain, counted: true, days: rose ? days : null, asking, made };
+}
+
+/** Keeps what Hevalo asks for and what the places make; the caller holds the garden's row. */
+async function keepAsking(db: Executor, userId: string, asking: GardenAskingKept): Promise<void> {
+  await db.query(`UPDATE gardens SET asking = $2::jsonb, updated_at = now() WHERE user_id = $1`, [userId, JSON.stringify(asking)]);
 }
 
 /**
@@ -414,7 +443,7 @@ async function bringKeepsakes(
 
 /**
  * A completed lesson or practice session, inside the completion's transaction: the day's first counts the learner's
- * day, which gathers for the garden, and keepsakes earned come. It brings no water; the well does. A learner's first
+ * day, which gathers for the garden, what the oven and the mill were making is ready, and keepsakes earned come. It brings no water; the well does. A learner's first
  * lesson makes their garden. A child's profile has no chests, no daily claim and no league, so its lessons pay gems
  * themselves: the first chest's with the garden, under the same key, so nobody is given them twice, and a few for each of
  * the day's first `CHILD_LESSONS_A_DAY`. `refId` is the finished session, which pays once.
@@ -425,7 +454,13 @@ export async function gardenLearned(db: pg.PoolClient, wallet: WalletService, us
   const day = await load(db, userId, now, true);
   const gewher = day.child ? (made ? await welcomeChild(db, wallet, userId) : 0) + (await payChildLesson(db, wallet, userId, refId, day.zone)) : 0;
   const kept = await bringKeepsakes(db, userId, day.state, newrozOn(day.day) !== null);
-  return { woke: day.counted, keepsakes: kept.kinds, ...(day.days !== null ? { days: day.days } : {}), ...(gewher > 0 ? { gewher } : {}) };
+  return {
+    woke: day.counted,
+    keepsakes: kept.kinds,
+    ...(day.days !== null ? { days: day.days } : {}),
+    ...(gewher > 0 ? { gewher } : {}),
+    ...(day.made.length > 0 ? { made: day.made } : {}),
+  };
 }
 
 /** The first chest's gems for a child's profile, with its garden. */
@@ -587,6 +622,7 @@ export class GardenService {
       today: at.day,
       festival: await this.festival(db, at.day),
       builtWith: s.things.some((t) => isCircleWork(t.kind)) ? await builtWith(db, userId) : {},
+      asking: askingShown(at.asking),
     };
   }
 
@@ -895,6 +931,54 @@ export class GardenService {
   }
 
   /**
+   * Hands Hevalo one of the things ask `n` wants: a plant that is grown, which stays in the garden, or something the oven
+   * or the mill made, which is used up. The last of them answers the ask, pays its gems and lays a stone. An ask already
+   * given this, or answered altogether, is a request tried again and answers the garden as it is.
+   * 404 GARDEN_ASK_NOT_FOUND, 409 GARDEN_NOT_READY.
+   */
+  async give(userId: string, n: number, want: string, now: Date = new Date()): Promise<GardenChange> {
+    return this.change(userId, false, now, async (db, s, at) => {
+      const ask = at.asking.waiting.find((a) => a.n === n);
+      if (isGardenWant(want) && (ask ? ask.given.includes(want) : n <= at.asking.asked)) return { ...NOTHING, garden: await this.view(db, userId, s, at) };
+      const got = isGardenWant(want) ? giveWant(at.asking, s.things, n, want) : 'missing';
+      if (got === 'missing' || !isGardenWant(want)) throw new AppError('GARDEN_ASK_NOT_FOUND', 404, 'he does not ask for this');
+      if (got === 'unready') throw new AppError('GARDEN_NOT_READY', 409, 'this is not ready to hand over yet');
+      await keepAsking(db, userId, got.asking);
+      const paid = got.done
+        ? await earnGewherWithin(db, this.wallet, { userId, amount: got.gewher, source: 'ask', refId: String(n), idempotencyKey: `garden-ask:${userId}:${n}` })
+        : { granted: 0 };
+      const { done, build, stands } = got;
+      return { ...NOTHING, gewher: paid.granted, gave: { ask: n, want, done, build, stands }, garden: await this.view(db, userId, s, { ...at, asking: got.asking }) };
+    });
+  }
+
+  /** Has Hevalo ask for something else in place of what ask `n` still wants, free and as often as liked. 404 GARDEN_ASK_NOT_FOUND, 409 GARDEN_NOTHING_ELSE. */
+  async swap(userId: string, n: number, now: Date = new Date()): Promise<GardenChange> {
+    return this.change(userId, false, now, async (db, s, at) => {
+      const asking = swapAsk(at.asking, s.things, n);
+      if (asking === 'missing') throw new AppError('GARDEN_ASK_NOT_FOUND', 404, 'he does not ask for this');
+      if (asking === 'only') throw new AppError('GARDEN_NOTHING_ELSE', 409, 'the garden has nothing else he could ask for');
+      await keepAsking(db, userId, asking);
+      return { ...NOTHING, garden: await this.view(db, userId, s, { ...at, asking }) };
+    });
+  }
+
+  /**
+   * Lights the oven or lets the water onto the mill; what it makes is ready with the next finished lesson. One already at
+   * work is a request tried again and answers the garden as it is. 409 GARDEN_NOT_BUILT or GARDEN_SHELF_FULL.
+   */
+  async make(userId: string, build: GardenBuild, now: Date = new Date()): Promise<GardenChange> {
+    return this.change(userId, false, now, async (db, s, at) => {
+      const started = startMaking(at.asking, build);
+      if (started === 'busy') return { ...NOTHING, garden: await this.view(db, userId, s, at) };
+      if (started === 'unbuilt') throw new AppError('GARDEN_NOT_BUILT', 409, 'this is not built yet');
+      if (started === 'full') throw new AppError('GARDEN_SHELF_FULL', 409, 'there is as much of this as can be kept');
+      await keepAsking(db, userId, started.asking);
+      return { ...NOTHING, garden: await this.view(db, userId, s, { ...at, asking: started.asking }) };
+    });
+  }
+
+  /**
    * Plants the gift flower the first lesson brings, the one of three the learner chose, on `want` when that square is
    * open and free; it comes once. 400 GARDEN_GIFT_UNKNOWN, 409 GARDEN_NO_GIFT.
    */
@@ -922,6 +1006,6 @@ export class GardenService {
     const things = await this.pool.query<ThingRow>(`SELECT ${THING_COLUMNS} FROM garden_things WHERE user_id = $1 ORDER BY seq`, [userId]);
     const tiles = await this.pool.query<TileRow>(TILES_SQL, [userId]);
     const looks = await looksOf(this.pool, userId, g.rows[0].theme);
-    return gardenGlimpse(stateOf(g.rows[0], things.rows), floorOf(tiles.rows).tiles, looks.theme);
+    return gardenGlimpse(stateOf(g.rows[0], things.rows), floorOf(tiles.rows).tiles, looks.theme, askingOf(g.rows[0].asking).stones);
   }
 }

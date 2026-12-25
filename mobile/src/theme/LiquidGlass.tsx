@@ -5,6 +5,7 @@ import { GLASS } from '@kurda/shared';
 import { ANDROID_LENS, AndroidGlass } from '../../modules/hevalo-glass';
 import { blend } from './tileTones';
 import { floating } from './floating';
+import { SolidEdge, useSolidCard } from './SolidCard';
 import { useTheme } from './ThemeProvider';
 import { radii } from './tokens';
 
@@ -19,7 +20,8 @@ export const BENDING_GLASS = SYSTEM_GLASS || (ANDROID_LENS && AndroidGlass !== n
  * a neutral grey that the page passes under blurred. On iOS 26 it is the system's regular glass, which also lights its
  * edge and answers a touch. On Android 13 and later it is Hevalo's own (modules/hevalo-glass), which blurs, tints and
  * lights the page as the website does. Elsewhere the shape keeps the bar's solid neutral fill and its lift, with a line
- * of light round its edge.
+ * of light round its edge. A card that carries words is solid instead (theme/SolidCard.tsx): the system's glass takes
+ * its light or dark from the page beneath it.
  *
  * `GlassFill` goes first inside the shape and fills it; `useGlassShape` is the shape's own style to go with it.
  */
@@ -33,7 +35,7 @@ export function GlassFill({
   /** How far it floats: a top control rests on the page, the tab bar rides higher (floating.ts). */
   lift?: 'control' | 'raised';
 }): React.JSX.Element {
-  const { colors, scheme } = useTheme();
+  const { scheme } = useTheme();
   if (SYSTEM_GLASS) {
     return (
       <GlassView
@@ -57,27 +59,16 @@ export function GlassFill({
       />
     );
   }
-  return (
-    <View
-      pointerEvents="none"
-      style={[
-        StyleSheet.absoluteFill,
-        styles.rim,
-        { borderRadius: radius, borderTopColor: colors.glassRim, borderStartColor: colors.glassRimFar, borderEndColor: colors.glassRimFar, borderBottomColor: colors.glassRimFar },
-      ]}
-    />
-  );
+  return <SolidEdge radius={radius} />;
 }
 
 /** The floating shape's own style: clear over glass that draws its own depth, or the bar's fill and lift. */
 export function useGlassShape(lift: 'control' | 'raised'): ViewStyle[] {
-  const { colors } = useTheme();
-  if (BENDING_GLASS) return [styles.clear];
-  return [floating[lift], { backgroundColor: colors.barFill, shadowColor: colors.softShadow }];
+  const solid = useSolidCard(lift);
+  return BENDING_GLASS ? [styles.clear] : solid;
 }
 
 const styles = StyleSheet.create({
-  rim: { borderWidth: 1 },
   lens: { borderWidth: 1.5 },
   clear: { backgroundColor: 'transparent' },
 });

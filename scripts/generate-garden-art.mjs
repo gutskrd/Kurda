@@ -56,9 +56,9 @@ for (const kind of CIRCLE_WORKS) SVGS[`/work-${kind}.svg`] = circleWorkSvg({ kin
 /** WebP settings: the hill is opaque and large, a look's hill a little lighter still, shadows are one soft colour, everything else keeps crisp edges. */
 const webp = (name) => (/^hill-[a-z]+-\d$/.test(name) ? { quality: 74, effort: 6 } : name.startsWith('hill-') ? { quality: 80, effort: 6 } : name.endsWith('.shadow') ? { quality: 50, alphaQuality: 60, effort: 6 } : { quality: 84, alphaQuality: 90, effort: 6 });
 
-/** The pictures that stand on a square and can be tapped: not the hill, the clouds, a ground, a shadow, an album portrait, a passing critter or a card's own picture. */
+/** The pictures that stand on a square and can be tapped: not the hill, the clouds, a ground, a shadow, an album portrait, a passing critter, a card's own picture, or what a building bakes and grinds. */
 const GROUNDS = ['bed', 'paving', 'plinth', 'rug', 'meadow'];
-const standing = (name) => !name.endsWith('.shadow') && !name.startsWith('hill-') && !name.startsWith('album-') && !name.startsWith('critter-') && !name.endsWith('-card') && !name.startsWith('way-') && !/^clouds(-|$)/.test(name) && !GROUNDS.includes(name) && !/^((bed|ring|meadow|paving)-look\d|tile-\w+)$/.test(name);
+const standing = (name) => !name.endsWith('.shadow') && !name.startsWith('hill-') && !name.startsWith('album-') && !name.startsWith('critter-') && !name.endsWith('-card') && !/^(way|build|good)-/.test(name) && !/^clouds(-|$)/.test(name) && !GROUNDS.includes(name) && !/^((bed|ring|meadow|paving)-look\d|tile-\w+)$/.test(name);
 
 /** Pixels to a side of a cell of a tap mask: two units of the scene. */
 const MASK_CELL = 6;

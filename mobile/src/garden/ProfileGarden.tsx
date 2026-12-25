@@ -45,7 +45,7 @@ export function ProfileGarden({ garden: sent, own = false, name }: { garden: Gar
       <Text style={[sectionLabel, dir.text, { color: colors.textSecondary }]} accessibilityRole="header">
         {own ? gardenLabel(t) : name ? gardenLabel(t, name) : t('garden.profile.title')}
       </Text>
-      <GardenScene level={garden.level} theme={garden.theme} things={garden.things} tiles={garden.tiles} width={Math.min(width - spacing.xl, 420)} label={gardenLine(t, locale, garden)} />
+      <GardenScene level={garden.level} theme={garden.theme} things={garden.things} tiles={garden.tiles} stones={garden.stones} width={Math.min(width - spacing.xl, 420)} label={gardenLine(t, locale, garden)} />
     </View>
   );
 }

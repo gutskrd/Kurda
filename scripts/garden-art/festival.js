@@ -50,7 +50,7 @@ function tongueShape(x, y, w, h, lean, seed, ripple, rippleSeed) {
  * A fire's flames as one body: each colour is laid over every tongue before the next colour goes on, so the tongues
  * merge into one flame with its colours nested inside it, from the red rim to the pale heart low in its middle.
  */
-function flames(ctx, tongues) {
+export function flames(ctx, tongues) {
   LAYERS.forEach(([kw, kh], layer) => {
     for (const t of tongues) {
       const w = t.w * kw;

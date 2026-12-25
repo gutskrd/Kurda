@@ -434,3 +434,5 @@ export function blooming(kind) {
     contour(ctx, c, line, 0.3, 0.6);
   };
 }
+
+export { stem, blade, petal, poppy, narcissusFlower, irisFlower, daisy, bell, rose, tulip, sunflower, spike, RED, PINK, LINE, FOLIAGE, ROSE_LEAF, GREY_LEAF, BLADE_LEAF, LAVENDER_LEAF };

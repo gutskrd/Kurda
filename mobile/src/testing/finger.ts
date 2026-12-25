@@ -63,8 +63,10 @@ export async function pinch(target: Element, start: number, end: number, at: At 
   touch(target, 'touchend', [], pair(end));
 }
 
-export async function doubleTap(target: Element, at: At = [195, 400]): Promise<void> {
+/** Two taps, `apart` ms from the end of one to the start of the other. */
+export async function doubleTap(target: Element, at: At = [195, 400], apart = 0): Promise<void> {
   for (let i = 0; i < 2; i += 1) {
+    if (i > 0 && apart > 0) await wait(apart);
     fireEvent.mouseDown(target, { clientX: at[0], clientY: at[1] });
     await wait(4);
     fireEvent.mouseUp(target, { clientX: at[0], clientY: at[1] });

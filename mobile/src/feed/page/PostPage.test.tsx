@@ -76,6 +76,12 @@ describe('a post as a page', () => {
     await waitFor(() => expect(client.calls.filter((c) => c.path === '/posts/library/p1/reaction').map((c) => c.body)).toEqual([{ emoji: '😍' }]));
   });
 
+  it('gives slow fingers time for the second tap', async () => {
+    const { client } = open(page(), { 'PUT /posts/library/p1/reaction': ok({ reaction: '😍', reactionFace: null, checking: false, kept: null, engagement: { ...NO_ENGAGEMENT, reaction: '😍' } }) });
+    await doubleTap(screen.getByTestId('page-body'), undefined, 330);
+    await waitFor(() => expect(client.calls.filter((c) => c.path === '/posts/library/p1/reaction')).toHaveLength(1));
+  });
+
   it('offers the rest when the server sent only the opening, and when the words do not all fit', () => {
     open(page({ words: { text: 'Carekê hebû', goesOn: true } }));
     fireEvent.click(screen.getByTestId('page-more'));

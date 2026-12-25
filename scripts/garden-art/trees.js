@@ -845,4 +845,4 @@ export function paintTree(ctx, kind, stage) {
 }
 
 // The leaf, the crown and the colour ramps, shared with the flower beds and the well's ivy.
-export { leaf, crown, ramp };
+export { leaf, crown, ramp, cabbageHead };

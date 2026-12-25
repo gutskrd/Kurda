@@ -52,6 +52,12 @@ import bi2 from '../../assets/garden/bi-2.webp';
 import bi2Shadow from '../../assets/garden/bi-2.shadow.webp';
 import birdhouse from '../../assets/garden/birdhouse.webp';
 import birdhouseShadow from '../../assets/garden/birdhouse.shadow.webp';
+import buildBread from '../../assets/garden/build-bread.webp';
+import buildDust from '../../assets/garden/build-dust.webp';
+import buildFire from '../../assets/garden/build-fire.webp';
+import buildFlour from '../../assets/garden/build-flour.webp';
+import buildKulice from '../../assets/garden/build-kulice.webp';
+import buildStone from '../../assets/garden/build-stone.webp';
 import cabbage from '../../assets/garden/cabbage.webp';
 import cabbageShadow from '../../assets/garden/cabbage.shadow.webp';
 import clouds from '../../assets/garden/clouds.webp';
@@ -96,6 +102,26 @@ import flag from '../../assets/garden/flag.webp';
 import flagShadow from '../../assets/garden/flag.shadow.webp';
 import flowerBush from '../../assets/garden/flowerBush.webp';
 import flowerBushShadow from '../../assets/garden/flowerBush.shadow.webp';
+import goodApple from '../../assets/garden/good-apple.webp';
+import goodBeehive from '../../assets/garden/good-beehive.webp';
+import goodBread from '../../assets/garden/good-bread.webp';
+import goodCabbage from '../../assets/garden/good-cabbage.webp';
+import goodCrownImperials from '../../assets/garden/good-crownImperials.webp';
+import goodDaisies from '../../assets/garden/good-daisies.webp';
+import goodFlour from '../../assets/garden/good-flour.webp';
+import goodHinar from '../../assets/garden/good-hinar.webp';
+import goodIrises from '../../assets/garden/good-irises.webp';
+import goodKulice from '../../assets/garden/good-kulice.webp';
+import goodLavender from '../../assets/garden/good-lavender.webp';
+import goodNarcissus from '../../assets/garden/good-narcissus.webp';
+import goodPoppies from '../../assets/garden/good-poppies.webp';
+import goodPumpkin from '../../assets/garden/good-pumpkin.webp';
+import goodRoses from '../../assets/garden/good-roses.webp';
+import goodSunflowers from '../../assets/garden/good-sunflowers.webp';
+import goodTomatoes from '../../assets/garden/good-tomatoes.webp';
+import goodTu from '../../assets/garden/good-tu.webp';
+import goodTulips from '../../assets/garden/good-tulips.webp';
+import goodWheat from '../../assets/garden/good-wheat.webp';
 import hill1 from '../../assets/garden/hill-1.webp';
 import hill2 from '../../assets/garden/hill-2.webp';
 import hill3 from '../../assets/garden/hill-3.webp';
@@ -175,6 +201,39 @@ import meadowLook2 from '../../assets/garden/meadow-look2.webp';
 import meadowLook3 from '../../assets/garden/meadow-look3.webp';
 import meadowLook4 from '../../assets/garden/meadow-look4.webp';
 import meadowLook5 from '../../assets/garden/meadow-look5.webp';
+import mill0 from '../../assets/garden/mill-0.webp';
+import mill1 from '../../assets/garden/mill-1.webp';
+import mill1Shadow from '../../assets/garden/mill-1.shadow.webp';
+import mill10 from '../../assets/garden/mill-10.webp';
+import mill10Shadow from '../../assets/garden/mill-10.shadow.webp';
+import mill11 from '../../assets/garden/mill-11.webp';
+import mill11Shadow from '../../assets/garden/mill-11.shadow.webp';
+import mill12 from '../../assets/garden/mill-12.webp';
+import mill12Shadow from '../../assets/garden/mill-12.shadow.webp';
+import mill13 from '../../assets/garden/mill-13.webp';
+import mill13Shadow from '../../assets/garden/mill-13.shadow.webp';
+import mill14 from '../../assets/garden/mill-14.webp';
+import mill14Shadow from '../../assets/garden/mill-14.shadow.webp';
+import mill15 from '../../assets/garden/mill-15.webp';
+import mill15Shadow from '../../assets/garden/mill-15.shadow.webp';
+import mill16 from '../../assets/garden/mill-16.webp';
+import mill16Shadow from '../../assets/garden/mill-16.shadow.webp';
+import mill2 from '../../assets/garden/mill-2.webp';
+import mill2Shadow from '../../assets/garden/mill-2.shadow.webp';
+import mill3 from '../../assets/garden/mill-3.webp';
+import mill3Shadow from '../../assets/garden/mill-3.shadow.webp';
+import mill4 from '../../assets/garden/mill-4.webp';
+import mill4Shadow from '../../assets/garden/mill-4.shadow.webp';
+import mill5 from '../../assets/garden/mill-5.webp';
+import mill5Shadow from '../../assets/garden/mill-5.shadow.webp';
+import mill6 from '../../assets/garden/mill-6.webp';
+import mill6Shadow from '../../assets/garden/mill-6.shadow.webp';
+import mill7 from '../../assets/garden/mill-7.webp';
+import mill7Shadow from '../../assets/garden/mill-7.shadow.webp';
+import mill8 from '../../assets/garden/mill-8.webp';
+import mill8Shadow from '../../assets/garden/mill-8.shadow.webp';
+import mill9 from '../../assets/garden/mill-9.webp';
+import mill9Shadow from '../../assets/garden/mill-9.shadow.webp';
 import miraz0 from '../../assets/garden/miraz-0.webp';
 import miraz0Shadow from '../../assets/garden/miraz-0.shadow.webp';
 import miraz1 from '../../assets/garden/miraz-1.webp';
@@ -197,6 +256,23 @@ import newroz1 from '../../assets/garden/newroz-1.webp';
 import newroz2 from '../../assets/garden/newroz-2.webp';
 import orchard from '../../assets/garden/orchard.webp';
 import orchardShadow from '../../assets/garden/orchard.shadow.webp';
+import oven0 from '../../assets/garden/oven-0.webp';
+import oven1 from '../../assets/garden/oven-1.webp';
+import oven1Shadow from '../../assets/garden/oven-1.shadow.webp';
+import oven2 from '../../assets/garden/oven-2.webp';
+import oven2Shadow from '../../assets/garden/oven-2.shadow.webp';
+import oven3 from '../../assets/garden/oven-3.webp';
+import oven3Shadow from '../../assets/garden/oven-3.shadow.webp';
+import oven4 from '../../assets/garden/oven-4.webp';
+import oven4Shadow from '../../assets/garden/oven-4.shadow.webp';
+import oven5 from '../../assets/garden/oven-5.webp';
+import oven5Shadow from '../../assets/garden/oven-5.shadow.webp';
+import oven6 from '../../assets/garden/oven-6.webp';
+import oven6Shadow from '../../assets/garden/oven-6.shadow.webp';
+import oven7 from '../../assets/garden/oven-7.webp';
+import oven7Shadow from '../../assets/garden/oven-7.shadow.webp';
+import oven8 from '../../assets/garden/oven-8.webp';
+import oven8Shadow from '../../assets/garden/oven-8.shadow.webp';
 import paving from '../../assets/garden/paving.webp';
 import pavingLook2 from '../../assets/garden/paving-look2.webp';
 import pavingLook3 from '../../assets/garden/paving-look3.webp';
@@ -394,6 +470,12 @@ export const GARDEN_PICTURE_FILES: Record<GardenPictureName, ImageSourcePropType
   'bi-2.shadow': bi2Shadow,
   'birdhouse': birdhouse,
   'birdhouse.shadow': birdhouseShadow,
+  'build-bread': buildBread,
+  'build-dust': buildDust,
+  'build-fire': buildFire,
+  'build-flour': buildFlour,
+  'build-kulice': buildKulice,
+  'build-stone': buildStone,
   'cabbage': cabbage,
   'cabbage.shadow': cabbageShadow,
   'clouds': clouds,
@@ -438,6 +520,26 @@ export const GARDEN_PICTURE_FILES: Record<GardenPictureName, ImageSourcePropType
   'flag.shadow': flagShadow,
   'flowerBush': flowerBush,
   'flowerBush.shadow': flowerBushShadow,
+  'good-apple': goodApple,
+  'good-beehive': goodBeehive,
+  'good-bread': goodBread,
+  'good-cabbage': goodCabbage,
+  'good-crownImperials': goodCrownImperials,
+  'good-daisies': goodDaisies,
+  'good-flour': goodFlour,
+  'good-hinar': goodHinar,
+  'good-irises': goodIrises,
+  'good-kulice': goodKulice,
+  'good-lavender': goodLavender,
+  'good-narcissus': goodNarcissus,
+  'good-poppies': goodPoppies,
+  'good-pumpkin': goodPumpkin,
+  'good-roses': goodRoses,
+  'good-sunflowers': goodSunflowers,
+  'good-tomatoes': goodTomatoes,
+  'good-tu': goodTu,
+  'good-tulips': goodTulips,
+  'good-wheat': goodWheat,
   'hill-1': hill1,
   'hill-2': hill2,
   'hill-3': hill3,
@@ -517,6 +619,39 @@ export const GARDEN_PICTURE_FILES: Record<GardenPictureName, ImageSourcePropType
   'meadow-look3': meadowLook3,
   'meadow-look4': meadowLook4,
   'meadow-look5': meadowLook5,
+  'mill-0': mill0,
+  'mill-1': mill1,
+  'mill-1.shadow': mill1Shadow,
+  'mill-10': mill10,
+  'mill-10.shadow': mill10Shadow,
+  'mill-11': mill11,
+  'mill-11.shadow': mill11Shadow,
+  'mill-12': mill12,
+  'mill-12.shadow': mill12Shadow,
+  'mill-13': mill13,
+  'mill-13.shadow': mill13Shadow,
+  'mill-14': mill14,
+  'mill-14.shadow': mill14Shadow,
+  'mill-15': mill15,
+  'mill-15.shadow': mill15Shadow,
+  'mill-16': mill16,
+  'mill-16.shadow': mill16Shadow,
+  'mill-2': mill2,
+  'mill-2.shadow': mill2Shadow,
+  'mill-3': mill3,
+  'mill-3.shadow': mill3Shadow,
+  'mill-4': mill4,
+  'mill-4.shadow': mill4Shadow,
+  'mill-5': mill5,
+  'mill-5.shadow': mill5Shadow,
+  'mill-6': mill6,
+  'mill-6.shadow': mill6Shadow,
+  'mill-7': mill7,
+  'mill-7.shadow': mill7Shadow,
+  'mill-8': mill8,
+  'mill-8.shadow': mill8Shadow,
+  'mill-9': mill9,
+  'mill-9.shadow': mill9Shadow,
   'miraz-0': miraz0,
   'miraz-0.shadow': miraz0Shadow,
   'miraz-1': miraz1,
@@ -539,6 +674,23 @@ export const GARDEN_PICTURE_FILES: Record<GardenPictureName, ImageSourcePropType
   'newroz-2': newroz2,
   'orchard': orchard,
   'orchard.shadow': orchardShadow,
+  'oven-0': oven0,
+  'oven-1': oven1,
+  'oven-1.shadow': oven1Shadow,
+  'oven-2': oven2,
+  'oven-2.shadow': oven2Shadow,
+  'oven-3': oven3,
+  'oven-3.shadow': oven3Shadow,
+  'oven-4': oven4,
+  'oven-4.shadow': oven4Shadow,
+  'oven-5': oven5,
+  'oven-5.shadow': oven5Shadow,
+  'oven-6': oven6,
+  'oven-6.shadow': oven6Shadow,
+  'oven-7': oven7,
+  'oven-7.shadow': oven7Shadow,
+  'oven-8': oven8,
+  'oven-8.shadow': oven8Shadow,
   'paving': paving,
   'paving-look2': pavingLook2,
   'paving-look3': pavingLook3,

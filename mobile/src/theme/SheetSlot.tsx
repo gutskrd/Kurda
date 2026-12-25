@@ -1,4 +1,4 @@
-import { createContext, useCallback, useContext, useMemo, useRef, useState, type ReactNode } from 'react';
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 
 /** What a sheet hears from the slot it stands in: whether its page still wants it, and whom to tell once it has gone. */
 interface Slot {
@@ -26,17 +26,23 @@ export function InSheet({ children }: { children: ReactNode }): React.JSX.Elemen
 
 /**
  * Round a sheet that its page mounts only while it wants one (`{open ? <GiftSheet … /> : null}`): taken away by the
- * page, the sheet stays as it was until it has slid off, so it never blinks out from under the finger.
+ * page, the sheet stays as it was until it has slid off, so it never blinks out from under the finger. `onGone` is told
+ * then, for what is to be seen on the page the sheet covered.
  */
-export function SheetSlot({ children }: { children: ReactNode }): React.JSX.Element {
+export function SheetSlot({ children, onGone }: { children: ReactNode; onGone?: () => void }): React.JSX.Element {
   const wanted = Boolean(children);
   const kept = useRef<ReactNode>(null);
   if (wanted) kept.current = children;
   const [, redraw] = useState(0);
+  const tell = useRef(onGone);
+  useEffect(() => {
+    tell.current = onGone;
+  });
   const gone = useCallback(() => {
     if (kept.current === null) return;
     kept.current = null;
     redraw((n) => n + 1);
+    tell.current?.();
   }, []);
   const slot = useMemo(() => ({ wanted, gone }), [wanted, gone]);
   return <SlotContext value={slot}>{kept.current}</SlotContext>;

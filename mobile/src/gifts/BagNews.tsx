@@ -19,7 +19,7 @@ import { ItemArt } from '../shop/ItemFilters';
 import { timing } from '../theme/animate';
 import { ClayButton } from '../theme/glass';
 import { Icon } from '../theme/Icon';
-import { GlassFill, useGlassShape } from '../theme/LiquidGlass';
+import { SolidEdge, useSolidCard } from '../theme/SolidCard';
 import { heldDim } from '../theme/MotionParts';
 import { duration } from '../theme/motion';
 import { Pressable } from '../theme/Pressable';
@@ -128,7 +128,7 @@ function BagStrip({ arrivals, onTold, onGive }: { arrivals: readonly Landed[]; o
   const reader = useScreenReaderAnswer();
   const [height, setHeight] = useState(0);
   const place = useFootStyle('bag', height);
-  const glass = useGlassShape('raised');
+  const card = useSolidCard();
   const [touching, setTouching] = useState(false);
   const shown = useRef(new Animated.Value(0)).current;
   const leaving = useRef(false);
@@ -175,13 +175,13 @@ function BagStrip({ arrivals, onTold, onGive }: { arrivals: readonly Landed[]; o
     <Animated.View style={{ opacity: shown, transform: [{ translateY: rise }] }} pointerEvents="box-none" testID="bag-news">
       <View style={styles.column} pointerEvents="box-none">
         <View
-          style={[styles.strip, ...glass, mirrored ? styles.stripMirrored : styles.stripEnd, { flexDirection: dir.row }]}
+          style={[styles.strip, ...card, mirrored ? styles.stripMirrored : styles.stripEnd, { flexDirection: dir.row }]}
           accessibilityLiveRegion="polite"
           onTouchStart={() => setTouching(true)}
           onTouchEnd={() => setTouching(false)}
           onTouchCancel={() => setTouching(false)}
         >
-          <GlassFill radius={radii.xl} lift="raised" />
+          <SolidEdge radius={radii.xl} />
           {term ? <PlusGiftArt term={term} path={first.assetUrl} size={36} play={false} testID="bag-news-plus" /> : <ItemArt category="gift" path={first.assetUrl} width={36} />}
           <View style={styles.words}>
             <Text style={[styles.text, dir.text, { color: colors.textPrimary }]}>
