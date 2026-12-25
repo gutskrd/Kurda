@@ -12,7 +12,7 @@ import type { PostQuoteView } from '@kurda/shared';
 import { renderWithProviders } from '../reports/testing/harness';
 import { patchReactNativeWeb } from '../reports/testing/rnWebPatches';
 import { navigation } from '../play/testing/navigation';
-import { QuoteCard } from './QuoteCard';
+import { QuoteCard, quoteTall } from './QuoteCard';
 
 patchReactNativeWeb({ reduceMotion: true });
 
@@ -54,6 +54,15 @@ describe('a quoted post', () => {
     expect(screen.queryByText(/^\+/)).toBeNull();
     expect(screen.queryByText('Poll')).toBeNull();
     expect(screen.getByRole('link', { name: 'Quoted post by Azad: Carekê hebû, carekê tune bû…' })).toBeTruthy();
+  });
+
+  it('is written in the ink of the paper it stands on, and knows how tall it stands there', () => {
+    renderWithProviders(<QuoteCard quoted={QUOTED} ink="#fbf3e4" />);
+    for (const words of ['Azad', 'Rovî û Gur', 'Carekê hebû, carekê tune bû…']) expect(getComputedStyle(screen.getByText(words)).color).toBe('rgb(251, 243, 228)');
+    const short = { ...QUOTED, title: null, image: null, pictures: 0, poll: false };
+    expect(quoteTall(QUOTED, 300, 1)).toBeGreaterThan(quoteTall(short, 300, 1));
+    expect(quoteTall(QUOTED, 300, 1.35)).toBeGreaterThan(quoteTall(QUOTED, 300, 1));
+    expect(quoteTall({ gone: true, id: 'q1' }, 300, 1)).toBe(48);
   });
 
   it('keeps its frame and says so when the quoted post is gone', () => {

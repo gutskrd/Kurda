@@ -51,6 +51,7 @@ import {
   hasMoved,
   moveNote,
   pagesFor,
+  sheetLength,
   pointsLeft,
   redo,
   startLine,
@@ -186,6 +187,15 @@ describe('the paper’s arithmetic', () => {
     expect(pagesFor(200, [line([10, PAPER_H + 40, 20, PAPER_H + 60])], [])).toBe(2);
     expect(pagesFor(200, [], [note({ y: PAPER_H + 100 })])).toBe(2);
     expect(pagesFor(PAPER_H * 2.5, [], [])).toBe(3);
+  });
+
+  it('is half a page for a question while all that is on it fits, and whole pages after that', () => {
+    const length = (writing: number, notes: PaperNote[] = [], short = true) => sheetLength(writing, { strokes: [], notes, short });
+    expect(length(300)).toBe(PAPER_H / 2);
+    expect(length(300, [], false)).toBe(PAPER_H);
+    expect(length(PAPER_H / 2 + 1)).toBe(PAPER_H);
+    expect(length(300, [note({ y: PAPER_H * 0.7 })])).toBe(PAPER_H);
+    expect(length(PAPER_H + 1)).toBe(PAPER_H * 2);
   });
 
   it('turns a note a step at a time no further than it may go, and keeps it on the sheet', () => {

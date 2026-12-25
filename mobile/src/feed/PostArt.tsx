@@ -1,27 +1,38 @@
 import { StyleSheet, View } from 'react-native';
-import { drawnOn, paperColors, paperOfPost, type LetterDecor, type LetterPaper } from '@kurda/shared';
+import { drawnOn, paperColors, paperOfPost, paperPrintRoom, type LetterDecor, type LetterPaper } from '@kurda/shared';
 import { PictureStickerLayer, aspectOf } from '../letters/StickerArt';
 import { stickersOn } from '../letters/stickerKit';
+import { useI18n } from '../i18n/I18nContext';
 import { useDirection } from '../reports/direction';
 import { Icon } from '../theme/Icon';
 import { Picture } from '../theme/Picture';
+import { Text } from '../theme/Text';
 import { useTheme } from '../theme/ThemeProvider';
-import { fitted, radii, spacing, typography } from '../theme/tokens';
+import { inked } from '../theme/inked';
+import { fitted, fontScaleCap, radii, spacing, typography } from '../theme/tokens';
 import { PAGE_INK, WordsOnPaper, inkOver } from './PaperPage';
 import { PostOnPaper } from './PostPaper';
+import { usePageLetters } from './page/letters';
 import { sidesOf } from './postSides';
 import { feedImages, type FeedItem } from './types';
 
 /**
  * What a post is of, small: on a tile of the profile and a card of Community. Its first picture with its stickers, or its
  * words on their paper; of two sides, the one its writer made large with the other small in a corner, as on its page. A
- * sheet with something drawn on it is shown small.
+ * sheet with something drawn on it is shown small, and a question has its poll's answers under it.
  */
 
 const ROOM = { top: spacing.sm, bottom: spacing.sm, left: spacing.sm, right: spacing.sm };
 const LEAST = fitted(typography.sizes.text, 0.88);
+/** A poll's answers under its question, where the picture is this tall and where it is not: the most of them, one's height and the space between. */
+const TALL = 170;
+const ANSWERS = { tall: { most: 3, height: 30, between: 6 }, short: { most: 2, height: 24, between: 4 } };
+/** What one line of the question needs. */
+const QUESTION = 19;
 /** The mark for several pictures. */
 const SEVERAL = 20;
+/** How strongly the ink draws an answer's edge. */
+const EDGE = 0.45;
 /** The other side's width as a share of the whole's, and the least and most of it. */
 const OTHER = { share: 0.27, least: 34, most: 60, tall: 4 / 3 };
 const otherWide = (width: number): number => Math.round(Math.min(OTHER.most, Math.max(OTHER.least, width * OTHER.share)));
@@ -77,6 +88,8 @@ export function PostArt({
   whole?: boolean;
 }): React.JSX.Element {
   const dir = useDirection();
+  const { digits } = useI18n();
+  const letters = usePageLetters();
   if (small.picture) {
     const { url, aspect } = small.picture;
     return (
@@ -86,20 +99,46 @@ export function PostArt({
       </>
     );
   }
-  if (small.drawn) return <PostOnPaper body={item.excerpt ?? ''} decor={small.drawn} fill={size.height} />;
+  const answers = item.poll?.choices.map((choice) => choice.text) ?? [];
+  const { most, height, between } = size.height >= TALL ? ANSWERS.tall : ANSWERS.short;
+  const answer = Math.round(height * letters);
+  const foot = Math.max(spacing.sm, bed);
+  // The question comes first: fewer answers are shown where the paper's print leaves little room for it.
+  const free = size.height - Math.max(spacing.sm, paperPrintRoom(small.paper, size.width).head) - foot - Math.round(QUESTION * letters);
+  const listed = Math.min(most, answers.length, Math.max(1, Math.floor(free / (answer + between))));
+  const more = answers.length - listed + 1;
   return (
-    <WordsOnPaper
-      paper={small.paper}
-      title={item.title}
-      text={item.title && !whole ? null : item.excerpt}
-      {...size}
-      bed={bed}
-      fold={fold}
-      mirrored={dir.rtl}
-      room={small.other ? { ...ROOM, top: spacing.sm * 2 + Math.round(otherWide(size.width) * OTHER.tall) } : ROOM}
-      most={typography.sizes.title}
-      least={LEAST}
-    />
+    <>
+      {small.drawn ? (
+        <PostOnPaper body={item.excerpt ?? ''} decor={small.drawn} fill={size.height} />
+      ) : (
+        <WordsOnPaper
+          paper={small.paper}
+          title={item.title}
+          text={item.title && !whole ? null : item.excerpt}
+          {...size}
+          bed={bed}
+          fold={fold}
+          mirrored={dir.rtl}
+          room={{ ...ROOM, ...(small.other ? { top: spacing.sm * 2 + Math.round(otherWide(size.width) * OTHER.tall) } : null), bottom: foot + listed * (answer + between) }}
+          most={typography.sizes.title}
+          least={LEAST}
+        />
+      )}
+      {listed > 0 ? (
+        <View style={[styles.answers, { bottom: foot, gap: between }]} pointerEvents="none" testID="small-answers">
+          {answers.slice(0, listed).map((text, i) => (
+            // Over a drawing each has the paper's colour under it, so its words are never read through one.
+            <View key={i} style={[styles.answer, { flexDirection: dir.row, height: answer, borderColor: inked(small.ink, EDGE) }, small.drawn && { backgroundColor: paperColors(small.paper).sheet }]}>
+              {i === 0 && listed === 1 && more > 1 ? <Icon name="poll" size={16} color={small.ink} /> : null}
+              <Text maxFontSizeMultiplier={fontScaleCap.page} numberOfLines={1} style={[styles.answerText, dir.free, { color: small.ink }]}>
+                {i === listed - 1 && answers.length > listed ? digits(i === 0 ? String(more) : `+${more}`) : text}
+              </Text>
+            </View>
+          ))}
+        </View>
+      ) : null}
+    </>
   );
 }
 
@@ -148,6 +187,9 @@ const styles = StyleSheet.create({
   // A thin rim, so the white mark is seen on snow and sky too.
   rim: { position: 'absolute', left: -1, top: -0.5, opacity: 0.3 },
   other: { borderWidth: 2, borderColor: PAGE_INK.light, borderRadius: radii.xs, overflow: 'hidden' },
+  answers: { position: 'absolute', left: spacing.sm, right: spacing.sm },
+  answer: { alignItems: 'center', gap: spacing.xs, paddingHorizontal: spacing.sm, borderWidth: 1.5, borderRadius: radii.sm },
+  answerText: { flexShrink: 1, flexGrow: 1, fontSize: LEAST, fontWeight: typography.weights.medium },
   sheet: { justifyContent: 'center' },
   line: { width: '100%', borderRadius: radii.pill, opacity: 0.75 },
   long: { width: '86%' },

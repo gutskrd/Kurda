@@ -102,7 +102,7 @@ export interface PostPollView {
   ended: boolean;
   /** the choice this reader voted for, by index; null when they have not */
   mine: number | null;
-  /** this reader may vote now: signed in, not its author, not yet voted, and still open */
+  /** this reader may vote now: signed in, not yet voted, and still open; the author may too */
   canVote: boolean;
 }
 

@@ -1,6 +1,5 @@
 import { memo, useMemo, useRef } from 'react';
 import { StyleSheet, View, type AccessibilityActionEvent } from 'react-native';
-import { paperColors } from '@kurda/shared';
 import { useI18n } from '../../i18n/I18nContext';
 import { formatCompact } from '../../i18n/format';
 import { Avatar } from '../../profile/Avatar';
@@ -12,17 +11,12 @@ import { Text } from '../../theme/Text';
 import { useTheme } from '../../theme/ThemeProvider';
 import { fontScaleCap, radii, spacing, typography } from '../../theme/tokens';
 import { PostArt, SmallMark, smallPost, useSmallGround } from '../PostArt';
-import { usePageLetters } from '../page/letters';
 import { CARD_LABEL_KEY, feedImages, type FeedItem } from '../types';
 import { BYLINE, BYLINE_ABOVE, TITLE, TITLE_ABOVE, TITLE_LINE, wordsUnder } from './layout';
 
 /** From this many on, how many people reacted is worth showing; one or two would say that nobody did. */
 const REACTED_FROM = 3;
 const FACE = 20;
-/** A poll's answers as they stand under its question: so many, and how tall each is with the room over it. */
-const ANSWERS = 3;
-const ANSWER = 30;
-const ANSWER_ABOVE = 6;
 /** A finger held this long lifts the card out. */
 const HOLD_MS = 450;
 
@@ -36,7 +30,7 @@ export interface CardBox {
 /** A card as it is drawn, in its place in the grid, and `lit` where it is lifted out over a screen gone dark. */
 export function CardFace({ item, width, picture, lines, lit = false }: { item: FeedItem; lit?: boolean } & CardBox): React.JSX.Element {
   const { colors } = useTheme();
-  const { t, locale, digits } = useI18n();
+  const { t, locale } = useI18n();
   const dir = useDirection();
   const small = useMemo(() => smallPost(item), [item]);
   const ground = useSmallGround(small);
@@ -44,29 +38,13 @@ export function CardFace({ item, width, picture, lines, lit = false }: { item: F
   const who = author.unavailable ? t('account.unavailableByline') : author.displayName || author.username;
   const reacted = engagement.reacted.count + (engagement.reaction ? 1 : 0);
   const counted = reacted >= REACTED_FROM;
-  const letters = usePageLetters();
-  const answers = small.picture || small.drawn ? [] : (item.poll?.choices.map((c) => c.text) ?? []);
-  const answerInk = paperColors(small.paper).ink;
-  const listed = Math.min(ANSWERS, answers.length);
-  const answer = Math.round(ANSWER * letters);
   const strong = lit ? colors.textOnScrim : colors.textPrimary;
   const soft = lit ? colors.textOnScrim : colors.textSecondary;
   return (
     <>
       <View style={[styles.picture, { height: picture, backgroundColor: ground }]}>
-        <PostArt item={item} small={small} size={{ width, height: picture }} bed={listed > 0 ? listed * (answer + ANSWER_ABOVE) + spacing.sm : 0} whole />
+        <PostArt item={item} small={small} size={{ width, height: picture }} whole />
         <SmallMark small={small} width={width} />
-        {listed > 0 ? (
-          <View style={styles.answers} pointerEvents="none">
-            {answers.slice(0, listed).map((text, i) => (
-              <View key={i} style={[styles.answer, { height: answer, borderColor: answerInk }]}>
-                <Text maxFontSizeMultiplier={fontScaleCap.page} numberOfLines={1} style={[styles.answerText, { color: answerInk }]}>
-                  {i === ANSWERS - 1 && answers.length > ANSWERS ? `+${digits(answers.length - i)}` : text}
-                </Text>
-              </View>
-            ))}
-          </View>
-        ) : null}
       </View>
       {lines > 0 ? (
         <Text maxFontSizeMultiplier={fontScaleCap.page} numberOfLines={lines} style={[styles.title, dir.free, { color: strong }]}>
@@ -169,9 +147,6 @@ const styles = StyleSheet.create({
   card: { position: 'absolute' },
   lifted: { opacity: 0 },
   picture: { borderRadius: radii.md, overflow: 'hidden' },
-  answers: { position: 'absolute', left: spacing.sm, right: spacing.sm, bottom: spacing.sm, gap: ANSWER_ABOVE },
-  answer: { justifyContent: 'center', paddingHorizontal: spacing.sm, borderWidth: 1.5, borderRadius: radii.sm },
-  answerText: { fontSize: TITLE, textAlign: 'center' },
   title: { marginTop: TITLE_ABOVE, fontSize: TITLE, lineHeight: TITLE_LINE, fontWeight: typography.weights.semibold },
   byline: { marginTop: BYLINE_ABOVE, minHeight: BYLINE, alignItems: 'center', gap: 6 },
   name: { flex: 1, fontSize: TITLE, lineHeight: TITLE_LINE },
