@@ -101,7 +101,7 @@ describe('a notification that arrives while the app is open', () => {
     renderWithProviders(<NoticeToasts />);
     act(() => announceArrival({ id: 'p2', title: 'You moved up', body: '', data: PROMOTED }));
     fireEvent.click(screen.getByTestId('arrival-open'));
-    expect(navigation.navigate).toHaveBeenCalledWith('Rankings', { board: 'xp', span: 'week' });
+    expect(navigation.navigate).toHaveBeenCalledWith('Rankings', { span: 'week' });
     act(() => vi.advanceTimersByTime(duration.base));
     expect(arrived()).toHaveLength(0);
   });

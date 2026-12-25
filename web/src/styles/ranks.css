@@ -887,15 +887,15 @@
 }
 
 /*
- * Rankings: what it ranks by, then for XP this week or all time, your league as one card, and the board. The two
- * switches are real radios stretched over their segments (ui/BoardSwitch), so the arrow keys work and the whole
- * segment is the target. Each draws its chosen ground as an element of its own, which slides to the option chosen, as
- * the phone's capsule does (lib/motion.ts useSlidingCapsule).
+ * Rankings: the time XP is counted over, this week's league as one card, and the board. The switch is real radios
+ * stretched over their segments (ui/SpanSwitch), so the arrow keys work and the whole segment is the target. It draws
+ * its chosen ground as an element of its own, which slides to the option chosen, as the phone's capsule does
+ * (lib/motion.ts useSlidingCapsule).
  */
 .rankings-page {
   padding-top: 4px;
 }
-.rank-by {
+.rank-span {
   display: grid;
   /* one equal column per option, however many the switch offers */
   grid-auto-flow: column;
@@ -908,12 +908,11 @@
   border-radius: var(--r-pill);
   background: var(--surface-2);
 }
-.rank-by-btn {
+.rank-span-btn {
   position: relative;
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 6px;
   min-width: 0;
   min-height: 40px;
   padding: 0 12px;
@@ -923,7 +922,7 @@
   cursor: pointer;
   user-select: none;
 }
-.rank-by-btn > span:last-child {
+.rank-span-btn > span:last-child {
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -934,26 +933,26 @@
  * wraps rather than being cut, so every label fits at 360px in every language.
  */
 @media (max-width: 560px) {
-  .rank-by {
+  .rank-span {
     grid-auto-columns: minmax(min-content, 1fr);
   }
-  .rank-by-btn {
+  .rank-span-btn {
     gap: 4px;
     padding: 4px 8px;
   }
-  .rank-by-btn > span:last-child {
+  .rank-span-btn > span:last-child {
     white-space: normal;
     text-align: center;
     line-height: 1.15;
   }
 }
-/* the chosen kind, as every chosen one is: the shared rule in shell.css */
+/* the chosen time, as every chosen one is: the shared rule in shell.css */
 @media (hover: hover) {
-  .rank-by-btn:not(.is-active):hover {
+  .rank-span-btn:not(.is-active):hover {
     color: var(--ink);
   }
 }
-.rank-by-btn input {
+.rank-span-btn input {
   position: absolute;
   inset: 0;
   width: 100%;
@@ -962,16 +961,12 @@
   opacity: 0;
   cursor: pointer;
 }
-.rank-by-btn:has(input:focus-visible) {
+.rank-span-btn:has(input:focus-visible) {
   outline: 2px solid var(--focus);
   outline-offset: 2px;
 }
-.rank-by-xp {
-  flex: none;
-  color: var(--gold-ink);
-}
 @media (pointer: coarse) {
-  .rank-by-btn {
+  .rank-span-btn {
     min-height: 44px;
   }
 }
@@ -979,13 +974,11 @@
  * The chosen ground: one per switch, placed under the chosen option and slid to the next (lib/motion.ts
  * useSlidingCapsule). It sits under the words, so the option itself is clear while it is chosen.
  */
-.rank-by,
 .rank-span {
   position: relative;
   isolation: isolate;
 }
-.rank-by .rank-by-btn.is-active,
-.rank-span .rank-span-btn.is-on {
+.rank-span .rank-span-btn.is-active {
   background: transparent;
   box-shadow: none;
 }
@@ -996,12 +989,8 @@
   transform-origin: 0 50%;
   pointer-events: none;
 }
-.rank-by .seg-capsule {
-  background: var(--chosen-fill);
-}
 .rank-span .seg-capsule {
-  background: var(--surface-solid);
-  box-shadow: var(--shadow-control);
+  background: var(--chosen-fill);
 }
 /* while it moves, the ground is a lens: clear, its rim lit and its edge split, as the bar of places' (shell.css) */
 .seg-capsule.is-lens {
@@ -1067,60 +1056,6 @@
 @media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
   .seg-lens {
     display: none;
-  }
-}
-/* This week or all time: the same radios a size down, the chosen one raised on the track rather than filled. */
-.rank-span {
-  display: inline-grid;
-  grid-auto-flow: column;
-  grid-auto-columns: minmax(0, auto);
-  gap: 2px;
-  margin: 0 0 16px;
-  padding: 3px;
-  border: 0;
-  border-radius: var(--r-pill);
-  background: var(--surface-2);
-}
-.rank-span-btn {
-  position: relative;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  min-height: 32px;
-  padding: 0 14px;
-  border-radius: var(--r-pill);
-  color: var(--ink-3);
-  font-size: var(--text);
-  font-weight: 600;
-  cursor: pointer;
-  user-select: none;
-}
-.rank-span-btn.is-on {
-  background: var(--surface-solid);
-  box-shadow: var(--shadow-control);
-  color: var(--ink);
-}
-@media (hover: hover) {
-  .rank-span-btn:not(.is-on):hover {
-    color: var(--ink);
-  }
-}
-.rank-span-btn input {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  margin: 0;
-  opacity: 0;
-  cursor: pointer;
-}
-.rank-span-btn:has(input:focus-visible) {
-  outline: 2px solid var(--focus);
-  outline-offset: 2px;
-}
-@media (pointer: coarse) {
-  .rank-span-btn {
-    min-height: 40px;
   }
 }
 /* Your league this week, one card above the board (leagues/LeagueCard): the emblem, the tier and where you stand. */
@@ -1192,13 +1127,6 @@ a.league-card-mini:focus-visible {
 }
 .league-card-mini-go {
   color: var(--ink-3);
-}
-/* a Zêr amount on a board: the coin, then the number */
-.rank-amount {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  font-weight: 600;
 }
 /* your place on a board that stops before it reaches you, said under your row */
 .rank-standing-note {

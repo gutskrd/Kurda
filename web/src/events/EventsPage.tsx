@@ -15,7 +15,8 @@ import {
 } from '@kurda/shared';
 import { useAuth } from '../auth/AuthProvider';
 import { Button } from '../components/Button';
-import { ArrowIcon, CheckIcon } from '../components/icons';
+import { CountWords, useCountForms } from '../components/Count';
+import { ArrowIcon, CheckIcon, CoinIcon } from '../components/icons';
 import { Skeleton } from '../components/Skeleton';
 import { EmptyState, ErrorState } from '../components/states';
 import { useLocale, useT, type Translate } from '../i18n/I18nProvider';
@@ -24,7 +25,6 @@ import { describeError } from '../lib/api';
 import { haptic } from '../lib/haptics';
 import { playLessonSound } from '../lib/sounds';
 import type { ApiError } from '../lib/types';
-import { BoardAmount } from '../ui/BoardSwitch';
 import './events.css';
 
 /** The app's words for a kind of quest, where its author gave it no title in the reader's language. */
@@ -188,6 +188,7 @@ function QuestRow({
   const t = useT();
   const locale = useLocale();
   const number = (n: number): string => numberText(n, locale);
+  const count = useCountForms();
   const state = eventQuestState(quest);
   const title = eventQuestTitle(quest, locale) ?? t(KIND_TITLE[quest.type]);
   const parts = eventRewardParts(quest.reward);
@@ -200,7 +201,10 @@ function QuestRow({
           <p className="event-quest-reward">
             <span className="sr-only">{t('events.reward')}</span>
             {parts.map((p) => (
-              <BoardAmount key={p.currency} type="zer" amount={p.amount} />
+              <span key={p.currency} className="event-reward">
+                <CoinIcon size={16} />
+                <CountWords shown={count.short(p.amount)} said={t('edit.zerAmount', { amount: count.whole(p.amount) })} />
+              </span>
             ))}
           </p>
         )}

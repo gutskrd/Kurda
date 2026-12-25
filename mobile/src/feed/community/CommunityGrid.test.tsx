@@ -13,7 +13,7 @@ vi.mock('../../auth/AuthContext', () => import('../../reports/testing/auth'));
 vi.mock('@react-navigation/native', () => import('../../play/testing/navigation'));
 vi.mock('../../theme/Pressable', () => import('../../testing/reach'));
 import { act, cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react';
-import { DEFAULT_PAPER } from '@kurda/shared';
+import { DEFAULT_PAPER, type LetterPaper } from '@kurda/shared';
 import { accountChanged } from '../../auth/accountReset';
 import { en } from '../../i18n/catalogues/en';
 import { navigation } from '../../play/testing/navigation';
@@ -23,6 +23,8 @@ import { renderWithProviders } from '../../reports/testing/harness';
 import { forgetReach, pressablePropsOf } from '../../testing/reach';
 import { watchNotices } from '../../testing/notices';
 import { onSnack } from '../../theme/snack';
+import { PostArt, smallPost } from '../PostArt';
+import type { FeedItem } from '../types';
 import { COMMUNITY, layOut, openHome, post, rest } from '../testing/home';
 import { CommunityPostScreen } from './CommunityPostScreen';
 
@@ -82,6 +84,7 @@ describe('Community', () => {
       post('c2', { imageUrl: picture('1').url, images: [picture('1')], decor: { paper: DEFAULT_PAPER, strokes: [], notes: [], sides: { front: 'words' } } }),
       post('c3', { poll: { choices: answers, voters: 0, endsAt: '2099-01-01T00:00:00.000Z', ended: false, mine: null, canVote: true } }),
       post('c4'),
+      post('c5', { poll: { choices: answers, voters: 0, endsAt: '2099-01-01T00:00:00.000Z', ended: false, mine: null, canVote: true }, decor: { paper: DEFAULT_PAPER, strokes: [], notes: [{ text: 'Ha!', x: 400, y: 200, size: 'm', color: 'sea', turn: 3 }] } }),
     ];
     await openCommunity({}, pages);
     const several = within(await card('c1'));
@@ -96,6 +99,28 @@ describe('Community', () => {
     expect(poll.getByText('+2')).toBeTruthy();
     expect(poll.queryByText('Sê')).toBeNull();
     expect(within(await card('c4')).queryByTestId(/^small-/)).toBeNull();
+    // A sheet that was drawn on has them too.
+    expect(within(await card('c5')).getByTestId('small-answers').textContent).toBe('YekDu+2');
+  });
+
+  it('leaves a question its line on the smallest tile, whatever is printed on the paper', async () => {
+    const choices = ['Yek', 'Du', 'Sê', 'Çar'].map((text) => ({ text, votes: null }));
+    const poll = { choices, voters: 0, endsAt: '2099-01-01T00:00:00.000Z', ended: false, mine: null, canVote: true };
+    const asked = (id: string, style: LetterPaper['style']): FeedItem => {
+      const page = post(id, { excerpt: 'Li ku?', poll, decor: { paper: { ...DEFAULT_PAPER, style }, strokes: [], notes: [] } });
+      if (page.type !== 'post') throw new Error('a post was asked for');
+      return page.post;
+    };
+    const item = { plain: asked('p1', 'plain'), kilim: asked('p2', 'kilim'), hinar: asked('p3', 'pomegranate') };
+    const tile = (one: FeedItem) => <PostArt item={one} small={smallPost(one)} size={{ width: 106, height: 132 }} bed={32} />;
+    const { rerender } = renderWithProviders(tile(item.plain));
+    const answers = async () => (await screen.findByTestId('small-answers')).textContent;
+    expect(await answers()).toBe('Yek+3');
+    rerender(tile(item.kilim));
+    expect(await answers()).toBe('4');
+    rerender(tile(item.hinar));
+    expect(await answers()).toBe('4');
+    expect(screen.getByText('Li ku?')).toBeTruthy();
   });
 
   it('narrows to a kind there is, or to the newest first', async () => {

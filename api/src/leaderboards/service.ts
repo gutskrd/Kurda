@@ -1,12 +1,11 @@
 import type pg from 'pg';
 import type { Redis } from 'ioredis';
+import { leagueSeasonOf } from '@kurda/shared';
 import { resolveAvatarUrl, type PublicUrl } from '../cosmetics/access.js';
 import { weekStart } from '../leagues/league-logic.js';
 import { closedHereSql, notKnownAdultSql } from '../users/age.js';
 import { countedXpSql } from '../xp/rules.js';
 import {
-  BALANCE_BOARDS,
-  isBalanceBoard,
   isWeeklyBoard,
   rankForScore,
   withRanks,
@@ -16,7 +15,6 @@ import {
   type RankedEntry,
   type ScoreRow,
 } from './rank.js';
-import { economyBlockedSql } from '../economy/standing.js';
 import { availableSql } from '../moderation/availability.js';
 
 export interface BoardEntry extends RankedEntry {
@@ -31,8 +29,8 @@ export interface Board {
   /** how many people are on this board altogether, so a client knows when to stop paging */
   total: number;
   /**
-   * The caller's own score and place, always live. The place is null only on a balance board cut at `depth` above
-   * them: they still see their balance, without an invented place.
+   * The caller's own score and place, always live. The place is null only on a board cut at `depth` above them: they
+   * still see their score, without an invented place.
    */
   me: { rank: number | null; score: number } | null;
   /** Every board but the weekly one: it lists the top this many, highest first, and no further. */
@@ -51,7 +49,7 @@ export interface BoardOptions {
 export interface LeaderboardOptions {
   /** Where uploaded profile photos are served from; without storage there are only stock avatars. */
   publicUrl?: PublicUrl;
-  /** how deep a board with no week goes (BOARD_DEPTH); smaller only in tests */
+  /** how deep a board of kept totals goes (BOARD_DEPTH); smaller only in tests */
   depth?: number;
 }
 
@@ -61,22 +59,24 @@ export const PAGE_SIZE = 25;
 const MAX_PAGE = 100;
 
 /**
- * How many people a board with no week lists: forty pages. Nearly everyone has some XP and holds some Zêr, so a full
- * board would list every account; the top thousand is read in order off an index (migrations 1751000213000 and
- * 1751000742000) and the sorted set stays small. Anyone below the cut still sees their own score, without a place.
+ * How many people a board of kept totals lists: forty pages. Nearly everyone has some XP, so a full board would list
+ * every account; the top thousand is read in order off an index (migrations 1751000742000 and 1751001430000) and the
+ * sorted set stays small. Anyone below the cut still sees their own score, without a place.
  */
 export const BOARD_DEPTH = 1000;
 
-/** How long an unread sorted set of a board with no week is kept; rebuilding it is one indexed read. */
+/** How long an unread sorted set of a board of kept totals is kept; rebuilding it is one indexed read. */
 const STANDING_BOARD_TTL_SECONDS = 24 * 60 * 60;
 
-/**
- * Weekly board keys carry the week, so a new week starts fresh. The other boards have one key each, with a prefix
- * distinct from the friends and country caches.
- */
+/** The time a board counts, which its keys carry so a new week or season starts fresh; nothing for all time. */
+function spanOf(type: BoardType, now: Date): string {
+  if (type === 'all_time_xp') return '';
+  return type === 'weekly_xp' ? `:${weekStart(now)}` : `:${leagueSeasonOf(now)}`;
+}
+
+/** A global board's sorted set, with a prefix distinct from the friends and country caches. */
 function keyFor(type: BoardType, now: Date): string {
-  if (isWeeklyBoard(type)) return `lb:weekly:${weekStart(now)}`;
-  return isBalanceBoard(type) ? `lb:balance:${type}` : `lb:total:${type}`;
+  return `${isWeeklyBoard(type) ? 'lb:weekly' : `lb:total:${type}`}${spanOf(type, now)}`;
 }
 
 /**
@@ -130,11 +130,11 @@ interface FaceRow {
 }
 
 /**
- * Leaderboards: this week's XP, all the XP ever earned, and the Zêr each person holds now. Redis sorted
- * sets give fast rank lookups for the global boards; Postgres is the source of truth, with a rebuild path and a pure
- * fallback without Redis. Shadow-flagged cheaters are excluded silently: like anyone a board leaves out, they see
- * themselves in their own place on their own view of it (withSelf), and nobody else does. The boards
- * with no week take the same paths, scored from `users.xp` or `wallet_balances`, and are cut at BOARD_DEPTH.
+ * Leaderboards: this week's XP, this season's, and all the XP ever earned. Redis sorted sets give fast rank lookups for
+ * the global boards; Postgres is the source of truth, with a rebuild path and a pure fallback without Redis.
+ * Shadow-flagged cheaters are excluded silently: like anyone a board leaves out, they see themselves in their own place
+ * on their own view of it (withSelf), and nobody else does. The season's and all time's boards take the same paths,
+ * scored from the totals kept on `users` (xp/service.ts), and are cut at BOARD_DEPTH.
  *
  * Friends and country boards come from Postgres, since a sorted set cannot be filtered by friendship or country
  * cheaply, and are cached briefly (`cachedScores`). Who is listed follows `listedSql`. Global and country boards are
@@ -163,20 +163,16 @@ export class LeaderboardService {
     now: Date,
     filter?: { ids?: string[]; self?: string; country?: string },
   ): Promise<ScoreRow[]> {
-    const balance = isBalanceBoard(type);
-    // Public boards name adults only. In every scope a balance board leaves out anyone the economy does not pay
-    // (economy/standing.ts), whose holdings are under review; the team is ranked like everyone else.
+    // Public boards name adults only; the team is ranked like everyone else.
     // a suspended or banned account is off every board while it lasts (moderation/availability.ts)
-    const notFlagged = `${availableSql('u')} AND NOT EXISTS (SELECT 1 FROM cheat_reviews cr WHERE cr.user_id = u.id AND cr.shadow_flagged = true)${
-      balance ? ` AND NOT ${economyBlockedSql('u')}` : ''
-    }${filter?.ids ? '' : ` AND NOT ${notKnownAdultSql('u')}`}`;
+    const notFlagged = `${availableSql('u')} AND NOT EXISTS (SELECT 1 FROM cheat_reviews cr WHERE cr.user_id = u.id AND cr.shadow_flagged = true)${filter?.ids ? '' : ` AND NOT ${notKnownAdultSql('u')}`}`;
     // an empty allow-list means "no such people", not "everyone"
     if (filter?.ids && filter.ids.length === 0) return [];
 
-    // The currency or the week's start comes first where the board has one, so the scope parameters are numbered after it.
+    // The week's start or the season comes first where the board has one, so the scope parameters are numbered after it.
     const params: unknown[] = [];
-    if (balance) params.push(BALANCE_BOARDS[type]);
-    else if (isWeeklyBoard(type)) params.push(weekStart(now));
+    if (type === 'weekly_xp') params.push(weekStart(now));
+    if (type === 'season_xp') params.push(leagueSeasonOf(now));
     let scoped = '';
     if (filter?.ids) {
       params.push(filter.ids);
@@ -190,27 +186,14 @@ export class LeaderboardService {
       scoped = `AND ${listedSql('u', 'public')}`;
     }
 
-    if (balance) {
-      // Only the top of the board, read in order off the index of positive balances, with ties broken by id as the
-      // sorted set breaks them, so cuts and pages agree whichever is read.
-      const rows = await this.pool.query<{ user_id: string; username: string; score: number }>(
-        `SELECT b.user_id, u.username, b.balance AS score
-           FROM wallet_balances b JOIN users u ON u.id = b.user_id
-          WHERE b.currency = $1 AND b.balance > 0
-            AND ${notFlagged} AND u.deleted_at IS NULL ${scoped}
-          ORDER BY b.balance DESC, b.user_id DESC
-          LIMIT ${this.depth}`,
-        params,
-      );
-      return rows.rows.map((r) => ({ userId: r.user_id, username: r.username, score: Number(r.score) }));
-    }
-
     if (!isWeeklyBoard(type)) {
-      // All the XP ever earned, the total the profile shows, read in order off the index of positive totals.
+      // The season's total, or the one the profile shows: only the top, read in order off its index of positive totals,
+      // with ties broken by id as the sorted set breaks them, so cuts and pages agree whichever is read.
+      const total = type === 'season_xp' ? 'u.season_xp' : 'u.xp';
       const rows = await this.pool.query<{ user_id: string; username: string; score: number }>(
-        `SELECT u.id AS user_id, u.username, u.xp AS score FROM users u
-          WHERE u.xp > 0 AND ${notFlagged} AND u.deleted_at IS NULL ${scoped}
-          ORDER BY u.xp DESC, u.id DESC
+        `SELECT u.id AS user_id, u.username, ${total} AS score FROM users u
+          WHERE ${type === 'season_xp' ? 'u.xp_season = $1 AND ' : ''}${total} > 0 AND ${notFlagged} AND u.deleted_at IS NULL ${scoped}
+          ORDER BY ${total} DESC, u.id DESC
           LIMIT ${this.depth}`,
         params,
       );
@@ -231,10 +214,7 @@ export class LeaderboardService {
     return rows.rows.map((r) => ({ userId: r.user_id, username: r.username, score: Number(r.score) }));
   }
 
-  /**
-   * A friends or country board from Redis when built in the last minute or two, else from Postgres and cached. Weekly
-   * keys carry the week; the other boards have none.
-   */
+  /** A friends or country board from Redis when built in the last minute or two, else from Postgres and cached. */
   private async cachedScores(
     type: BoardType,
     now: Date,
@@ -243,7 +223,7 @@ export class LeaderboardService {
     load: () => Promise<ScoreRow[]>,
   ): Promise<ScoreRow[]> {
     if (!this.redis) return load();
-    const full = isWeeklyBoard(type) ? `lb:${type}:${weekStart(now)}:${key}` : `lb:${type}:${key}`;
+    const full = `lb:${type}${spanOf(type, now)}:${key}`;
     const hit = await this.redis.get(full).catch(() => null);
     if (hit) {
       try {
@@ -422,7 +402,7 @@ export class LeaderboardService {
         ids.push(flat[i]!);
         scores.push(Number(flat[i + 1]));
       }
-      names = await this.listable(type, ids, userId !== null);
+      names = await this.listable(ids, userId !== null);
       const gone = ids.filter((id) => !names.has(id));
       if (gone.length === 0) break;
       await this.redis!.zrem(key, ...gone);
@@ -473,19 +453,12 @@ export class LeaderboardService {
     return rows.rows[0]?.country ?? null;
   }
 
-  /** The caller's raw score, read regardless of flags so they are not tipped off: current holdings, all XP or the week's. */
+  /** The caller's raw score, read regardless of flags so they are not tipped off: all their XP, the season's or the week's. */
   private async myScore(type: BoardType, userId: string, now: Date): Promise<number | null> {
-    if (isBalanceBoard(type)) {
-      const held = await this.pool.query<{ balance: number }>(
-        `SELECT balance FROM wallet_balances WHERE user_id = $1 AND currency = $2`,
-        [userId, BALANCE_BOARDS[type]],
-      );
-      const balance = held.rows[0]?.balance ?? 0;
-      return balance > 0 ? balance : null;
-    }
     if (!isWeeklyBoard(type)) {
-      const total = await this.pool.query<{ xp: number }>(`SELECT xp FROM users WHERE id = $1`, [userId]);
-      const xp = total.rows[0]?.xp ?? 0;
+      const total = await this.pool.query<{ xp: number; season_xp: number; xp_season: string | null }>(`SELECT xp, season_xp, xp_season FROM users WHERE id = $1`, [userId]);
+      const row = total.rows[0];
+      const xp = !row ? 0 : type === 'all_time_xp' ? row.xp : row.xp_season === leagueSeasonOf(now) ? row.season_xp : 0;
       return xp > 0 ? xp : null;
     }
     const row = await this.pool.query<{ sum: string | null }>(
@@ -528,15 +501,14 @@ export class LeaderboardService {
 
   /**
    * Usernames and faces of those among `ids` who may be on a public board now: live, known adults, in the leagues,
-   * with a public or members profile (`listedSql`), and on a balance board nobody the economy does not pay. Anyone
-   * missing from the map may not be listed.
+   * with a public or members profile (`listedSql`). Anyone missing from the map may not be listed.
    */
-  private async listable(type: BoardType, ids: string[], signedIn: boolean): Promise<Map<string, { username: string; avatarUrl: string }>> {
+  private async listable(ids: string[], signedIn: boolean): Promise<Map<string, { username: string; avatarUrl: string }>> {
     if (ids.length === 0) return new Map();
     const rows = await this.pool.query<FaceRow & { username: string }>(
       `SELECT u.id, u.username, u.profile_photo_key, u.selected_avatar_key, u.profile_visibility FROM users u
         WHERE u.id = ANY($1) AND u.deleted_at IS NULL AND NOT ${notKnownAdultSql('u')}
-          AND ${listedSql('u', 'public')}${isBalanceBoard(type) ? ` AND NOT ${economyBlockedSql('u')}` : ''}`,
+          AND ${listedSql('u', 'public')}`,
       [ids],
     );
     return new Map(rows.rows.map((r) => [r.id, { username: r.username, avatarUrl: this.avatarOf(r, signedIn) }]));

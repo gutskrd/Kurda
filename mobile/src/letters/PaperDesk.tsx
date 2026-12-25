@@ -52,7 +52,7 @@ import {
   clearDrawing,
   eraseStrokes,
   moveNote,
-  pagesFor,
+  sheetLength,
   placeForNote,
   pointsLeft,
   redo,
@@ -212,6 +212,8 @@ export interface PaperDeskProps {
   sheetRef?: React.RefObject<View | null>;
   /** A tool the host asks to be picked, from a button of its own; `n` goes up with each ask, so the same tool can be asked again. */
   asked?: { tool: PaperTool; n: number } | null;
+  /** Half a sheet while everything fits on it, for a question with its answers under it. */
+  short?: boolean;
   testID?: string;
 }
 
@@ -239,6 +241,7 @@ export function PaperDesk({
   inputRef,
   sheetRef,
   asked,
+  short = false,
   testID,
 }: PaperDeskProps): React.JSX.Element {
   const { t, rtl } = useI18n();
@@ -290,7 +293,7 @@ export function PaperDesk({
   // How far down the sheet the writing reaches, in page units, and in points with the room under it.
   const writing = scale > 0 && wordsTall > 0 ? wordsTall / scale + lay.top : 0;
   const written = (writing + lay.foot) * scale;
-  const length = pagesFor(writing + lay.foot, drawing.strokes, notes, decor.stickers) * PAPER_H;
+  const length = sheetLength(writing + lay.foot, { strokes: drawing.strokes, notes, stickers: decor.stickers, short });
   const room = useMemo(() => canDrawMore(decor), [decor]);
   const drawingOn = tool === 'draw' && canDraw;
 
@@ -787,7 +790,7 @@ export function PaperDesk({
                 }}
                 onContentSizeChange={keepCaretInSight}
                 testID={id('input')}
-                style={[styles.writing, type, writingFrame(paper, scale), direction, { paddingBottom: lay.foot * scale, minHeight: PAPER_H * scale, color: sheet.ink }]}
+                style={[styles.writing, type, writingFrame(paper, scale), direction, { paddingBottom: lay.foot * scale, minHeight: Math.min(length, PAPER_H) * scale, color: sheet.ink }]}
               />
               <View ref={caret} collapsable={false} pointerEvents="none" onLayout={keepCaretInSight} style={[styles.caret, { top: caretTop, height: caretHeight }]} />
             </View>

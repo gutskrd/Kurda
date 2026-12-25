@@ -152,6 +152,24 @@ export function weekSeason(weekKey: string): string {
   return seasonKeyFor(new Date(`${weekKey}T00:00:00Z`));
 }
 
+/** The season under way at a moment: its league week's, so a season opens and closes with a week. */
+export function leagueSeasonOf(at: Date): string {
+  return weekSeason(weekStart(at));
+}
+
+/** When a season opens: the first Monday of its quarter, 00:00 UTC. */
+export function seasonStartsAt(season: string): Date {
+  const [year, quarter] = season.split('-Q').map(Number) as [number, number];
+  const first = new Date(Date.UTC(year, (quarter - 1) * 3, 1));
+  return new Date(first.getTime() + ((8 - first.getUTCDay()) % 7) * DAY_MS);
+}
+
+/** When a season closes: as the next one opens. */
+export function seasonEndsAt(season: string): Date {
+  const [year, quarter] = season.split('-Q').map(Number) as [number, number];
+  return seasonStartsAt(quarter === 4 ? `${year + 1}-Q1` : `${year}-Q${quarter + 1}`);
+}
+
 /** How many seasons lie between two season keys; 0 when `to` is not later. */
 export function seasonsBetween(from: string, to: string): number {
   const parse = (k: string): number | null => {
@@ -275,6 +293,8 @@ export interface LeagueStandingRow {
    */
   userId: string | null;
   username: string | null;
+  /** Their picture as resolved for display, null with the name; an older server sends none. */
+  avatarUrl?: string | null;
   weeklyXp: number;
   rank: number;
   isSelf: boolean;

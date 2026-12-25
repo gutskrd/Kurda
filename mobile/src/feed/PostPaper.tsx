@@ -62,6 +62,7 @@ export const PostOnPaper = memo(function PostOnPaper({
   body,
   decor,
   card = false,
+  snug = false,
   fill,
   onCut,
   testID,
@@ -71,6 +72,8 @@ export const PostOnPaper = memo(function PostOnPaper({
   body: string;
   decor: LetterDecor;
   card?: boolean;
+  /** Whole, but ending under its words: what they ask stands right beneath. */
+  snug?: boolean;
   /** The height, in points, of a small picture of the sheet that it fills from the top. */
   fill?: number;
   /** Told whether the post goes on past its card, for a page that offers the rest itself. */
@@ -87,14 +90,12 @@ export const PostOnPaper = memo(function PostOnPaper({
   const deepest = useMemo(() => deepestOf(decor), [decor]);
   const stickers = useMemo(() => paperStickers(decor.stickers), [decor.stickers]);
   const lay = useMemo(() => paperLay(paper), [paper]);
-  const words = scale > 0 && written > 0 ? lay.top + written / scale + lay.foot * (card ? CARD_FOOT : 1) : 0;
+  const words = scale > 0 && written > 0 ? lay.top + written / scale + lay.foot * (card || snug ? CARD_FOOT : 1) : 0;
   const reach = Math.max(words, deepest);
   // It grows by whole lines on a card, never past a square, and by half pages on the post's own page.
-  const length = fill !== undefined && scale > 0
-    ? fill / scale
-    : card
-    ? Math.min(CARD_MOST, Math.max(lay.top + CARD_LINES * lay.rule + lay.foot * CARD_FOOT, Math.ceil(reach)))
-    : Math.max(HALF_PAGE, Math.ceil(reach / HALF_PAGE) * HALF_PAGE);
+  const lines = Math.max(lay.top + CARD_LINES * lay.rule + lay.foot * CARD_FOOT, Math.ceil(reach));
+  const length =
+    fill !== undefined && scale > 0 ? fill / scale : card ? Math.min(CARD_MOST, lines) : snug ? lines : Math.max(HALF_PAGE, Math.ceil(reach / HALF_PAGE) * HALF_PAGE);
   const cut = card && reach > CARD_MOST;
   useEffect(() => onCut?.(cut), [cut, onCut]);
   const described = describePaper(t, decor);

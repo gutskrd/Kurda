@@ -86,6 +86,7 @@ const MAP = {
   check: { glyph: 'Check', note: 'done, chosen, claimed' },
   star: { glyph: 'Star', note: 'tags and badges, the daily puzzle, handing a club over' },
   bolt: { glyph: 'Lightning', note: 'speed — the race, and a quick game' },
+  'bolt-fill': { glyph: 'Lightning', weight: 'fill', note: 'XP, beside its number' },
   flame: { glyph: 'Flame', note: 'a streak' },
   'flame-fill': { glyph: 'Flame', weight: 'fill', note: 'lighting the garden’s oven' },
   'grains-fill': { glyph: 'Grains', weight: 'fill', note: 'setting the garden’s mill to work' },

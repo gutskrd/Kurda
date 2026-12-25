@@ -319,11 +319,26 @@ export function writingInsets(style: PaperStyle): { left: number; right: number 
  */
 export function pagesFor(writing: number, strokes: readonly PaperStroke[], notes: readonly PaperNote[], stickers: readonly PaperSticker[] = []): number {
   const byWriting = Math.ceil(writing / PAPER_H);
+  return Math.max(1, byWriting, Math.min(PAPER_PAGES, Math.ceil(deepestOf(strokes, notes, stickers) / PAPER_H)));
+}
+
+/** How far down the sheet anything drawn, noted or stuck reaches. */
+function deepestOf(strokes: readonly PaperStroke[], notes: readonly PaperNote[], stickers: readonly PaperSticker[]): number {
   let deepest = 0;
   for (const s of strokes) for (let i = 1; i < s.points.length; i += 2) deepest = Math.max(deepest, s.points[i]!);
   for (const n of notes) deepest = Math.max(deepest, n.y);
   for (const k of stickers) if (k.on === undefined) deepest = Math.max(deepest, k.y);
-  return Math.max(1, byWriting, Math.min(PAPER_PAGES, Math.ceil(deepest / PAPER_H)));
+  return deepest;
+}
+
+/** The sheet's length in page units: whole pages, or half of one where a `short` sheet is wanted and all that is on it fits. */
+export function sheetLength(
+  writing: number,
+  { strokes, notes, stickers = [], short }: { strokes: readonly PaperStroke[]; notes: readonly PaperNote[]; stickers?: readonly PaperSticker[]; short: boolean },
+): number {
+  const half = PAPER_H / 2;
+  if (short && writing <= half && deepestOf(strokes, notes, stickers) <= half) return half;
+  return pagesFor(writing, strokes, notes, stickers) * PAPER_H;
 }
 
 /** A note's maximum width before it wraps, in page units. */

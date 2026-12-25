@@ -4,7 +4,7 @@ import { useNavigation } from '@react-navigation/native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import { scheduleOnRN } from 'react-native-worklets';
-import { albumPaper, drawnOn, linesOf, paperOfPost, type PageWords } from '@kurda/shared';
+import { albumPaper, drawnOn, paperOfPost, type PageWords } from '@kurda/shared';
 import { decorative } from '../../a11y/a11y';
 import { useAccountGate } from '../../auth/AccountGate';
 import { menuPostOf, usePostMenu } from '../../composer/PostExtras';
@@ -12,6 +12,7 @@ import { haptic } from '../../feedback/haptics';
 import { useI18n } from '../../i18n/I18nContext';
 import { withStickers } from '../../letters/stickerKit';
 import type { RootNavigation } from '../../navigation/rootStack';
+import { formatCompact } from '../../i18n/format';
 import { noticeTime } from '../../notifications/inbox';
 import { Avatar } from '../../profile/Avatar';
 import { HeldNote } from '../../pictures/PictureReview';
@@ -26,17 +27,18 @@ import { Text } from '../../theme/Text';
 import { fitted, fontScaleCap, radii, spacing, typography } from '../../theme/tokens';
 import { LAND_AFTER_MS } from '../../sides/TwoSides';
 import { useSteady } from '../../theme/useSteady';
-import { PollBlock } from '../PollBlock';
+import { PollBlock, pollFoot, pollTall, type PollSize } from '../PollBlock';
 import { OthersReacted } from '../PostFaces';
 import { PostOnPaper } from '../PostPaper';
 import { PostSides } from '../PostSides';
-import { QuoteCard } from '../QuoteCard';
+import { QuoteCard, quoteTall } from '../QuoteCard';
 import { layOutSides, setBeside, sidesOf, wordsLarge, type PostSidesLayout, type WordsBeside } from '../postSides';
 import { CARD_LABEL_KEY, feedImages, type FeedItem } from '../types';
-import { PAGE_INK, PaperArt, PictureBed, UnderSheet, WordsOnPaper, inkOver, settleWords } from '../PaperPage';
+import { PAGE_INK, PictureBed, UnderSheet, WordsOnPaper, inkOver, settleWords } from '../PaperPage';
 import { usePostDeeds } from '../usePostDeeds';
 import { usePostEngagement } from '../usePostEngagement';
 import { PagePictures } from './PagePictures';
+import { AskedOnPaper, settleAsk, useAsked, type AskedPage, type SettledAsk } from './asked';
 import { usePageLetters } from './letters';
 import { PageRail, RAIL, mineSize, railHeight } from './PageRail';
 import { REPOSTED, RepostedBy } from './RepostedBy';
@@ -180,7 +182,6 @@ export const PostPage = memo(function PostPage({
   const who = gone ? t('account.unavailableByline') : item.author.displayName || item.author.username;
   const openAuthor = (): void => navigation.navigate('UserProfile', { userId: item.author.id });
   const side = dir.rtl ? { left: RAIL + EDGE + spacing.sm, right: spacing.lg } : { left: spacing.lg, right: RAIL + EDGE + spacing.sm };
-  const under = item.poll || item.quoted;
   const said = [item.title, text].filter(Boolean).join('. ');
   const most = Math.min(WORDS_CAP, Math.round(width * WORDS_MOST));
   // There is more to read than the page shows: the server sent only the opening, or it is too long for the page.
@@ -189,6 +190,27 @@ export const PostPage = memo(function PostPage({
   // Where pictures and what is printed on the paper begin, and the dots of several pictures.
   const head = room.open ? 0 : room.top;
   const dots = room.open ? room.top : undefined;
+  // The page its words have to themselves, before a button to read on takes some of it.
+  const wide = width - side.left - side.right;
+  const free = useMemo(() => {
+    const bed = room.bottom + foot;
+    return { paper, title: item.title, text, width, height, head, bed, room: { top: room.top + spacing.md, bottom: bed + spacing.md, left: 0, right: width - wide }, most, least };
+  }, [paper, item.title, text, width, height, head, room, foot, wide, most, least]);
+  // What the words ask is answered under them: by a poll, or with the post they speak of. A poll stands closer where that
+  // lets the question be read whole, and shows a line of each choice where even that is too tall for the phone.
+  const { poll, quoted } = item;
+  const { under, pollSize, shortened } = useMemo((): { under: number; pollSize: PollSize; shortened: boolean } => {
+    const card = quoted ? quoteTall(quoted, wide, letters) : 0;
+    const whole = (tall: number, more = 0): SettledAsk => settleAsk({ ...free, bed: free.bed + more, room: { ...free.room, bottom: free.room.bottom + more }, under: tall });
+    if (pictured || !(poll || quoted)) return { under: 0, pollSize: 'roomy', shortened: false };
+    if (!poll) return { under: card, pollSize: 'roomy', shortened: whole(card).fit.cut };
+    const count = pollFoot(poll, t, (n) => formatCompact(n, locale));
+    const tall = (size: PollSize): number => pollTall(poll.choices.map((c) => c.text), count, { width: wide, letters, size }) + (card ? card + spacing.md : 0);
+    const size = (['roomy', 'tight'] as const).find((s) => !whole(tall(s)).fit.cut);
+    if (size) return { under: tall(size), pollSize: size, shortened: false };
+    const last = whole(tall('tight'), MORE).room >= least * 1.5 ? 'tight' : 'short';
+    return { under: tall(last), pollSize: last, shortened: true };
+  }, [pictured, poll, quoted, wide, letters, t, locale, free, least]);
   const pair = useMemo(() => {
     if (!sides) return null;
     const words = { title: item.title, text, paper };
@@ -207,15 +229,19 @@ export const PostPage = memo(function PostPage({
     if (pictured) return pair?.cut ?? false;
     if (item.words?.goesOn) return true;
     if (drawn) return paperCut;
-    const wide = width - RAIL - EDGE - spacing.sm - spacing.lg;
-    if (under) return linesOf(text ?? '', typography.sizes.title, wide) + linesOf(item.title ?? '', typography.sizes.title, wide) > ASKED_LINES;
-    const from = room.bottom + foot;
-    return settleWords({ paper, title: item.title, text, width, height, head, bed: from, room: { top: room.top + spacing.md, bottom: from + spacing.md, left: 0, right: width - wide }, most, least }).fit.cut;
-  }, [pictured, pair, item.words?.goesOn, drawn, paper, paperCut, under, width, height, text, item.title, room, head, most, foot, least]);
+    return under ? shortened : settleWords(free).fit.cut;
+  }, [pictured, pair, item.words?.goesOn, drawn, paperCut, under, shortened, free]);
   // What the name and the bar stand on, clear of what is printed on the paper.
   const bed = room.bottom + foot + (goesOn ? MORE : 0);
   const words = { top: room.top + spacing.md, bottom: bed + spacing.md, ...side };
   const page = { paper, width, height, head, bed, rail: RAIL + EDGE, mirrored: dir.rtl };
+  const { top: from, bottom: to, left, right } = words;
+  const asking = useMemo<AskedPage | null>(
+    () => (under && !drawn ? { paper, title: item.title, text, width, height, head, bed, room: { top: from, bottom: to, left, right }, under, most, least } : null),
+    [under, drawn, paper, item.title, text, width, height, head, bed, from, to, left, right, most, least],
+  );
+  const settled = useMemo(() => settleAsk(asking), [asking]);
+  const { answers, ...asked } = useAsked(settled, under, Boolean(item.title));
 
   const shade = (
     <>
@@ -233,15 +259,10 @@ export const PostPage = memo(function PostPage({
   );
   const over = (
     <>
-      {under && !pictured ? (
-        <View style={[styles.under, words]} pointerEvents="box-none">
-          {said ? (
-            <Text allowFontScaling={false} numberOfLines={ASKED_LINES} style={[styles.asked, dir.free, { color: ink }]}>
-              {item.title ? `${item.title}\n${text ?? ''}`.trim() : text}
-            </Text>
-          ) : null}
-          {item.poll ? <PollBlock postId={item.id} poll={item.poll} /> : null}
-          {item.quoted ? <QuoteCard quoted={item.quoted} /> : null}
+      {under ? (
+        <View style={[styles.under, { left, right }, asking ? { top: answers } : { bottom: to }]} pointerEvents="box-none">
+          {poll ? <PollBlock postId={item.id} poll={poll} ink={ink} size={pollSize} /> : null}
+          {quoted ? <QuoteCard quoted={quoted} ink={ink} /> : null}
         </View>
       ) : null}
 
@@ -342,7 +363,7 @@ export const PostPage = memo(function PostPage({
             ) : drawn ? (
               <>
                 <UnderSheet paper={paper} />
-                <View style={[styles.paper, words]}>
+                <View style={[styles.paper, words, under ? { bottom: to + under + spacing.md } : null]}>
                   {item.title ? (
                     <Text maxFontSizeMultiplier={fontScaleCap.page} numberOfLines={2} style={[styles.paperTitle, dir.free, { color: ink }]}>
                       {item.title}
@@ -351,8 +372,8 @@ export const PostPage = memo(function PostPage({
                   <PostOnPaper body={text ?? ''} decor={drawn} card onCut={setPaperCut} testID="page-paper" />
                 </View>
               </>
-            ) : under ? (
-              <PaperArt paper={paper} width={width} height={height} top={head} bed={bed} rail={RAIL + EDGE} mirrored={dir.rtl} />
+            ) : asking ? (
+              <AskedOnPaper page={asking} settled={settled} {...asked} rail={RAIL + EDGE} mirrored={dir.rtl} />
             ) : (
               <WordsOnPaper {...page} title={item.title} text={text} room={words} most={most} least={least} />
             ),
@@ -395,8 +416,6 @@ export const PostPage = memo(function PostPage({
 const EDGE = spacing.xs;
 /** The kind and the time beside the name's size: the byline is one block with the face, and cannot grow. */
 const WHEN = 0.8;
-/** How many lines a question or an answer to a quoted post takes over what stands under it. */
-const ASKED_LINES = 7;
 /** The smallest a page's words are set: easy to read at arm's length. */
 const WORDS_LEAST = 20;
 
@@ -404,8 +423,7 @@ const styles = StyleSheet.create({
   shade: { position: 'absolute', left: 0, right: 0 },
   paper: { position: 'absolute', justifyContent: 'center', gap: spacing.ms },
   paperTitle: { fontSize: typography.sizes.title, fontWeight: typography.weights.bold },
-  under: { position: 'absolute', justifyContent: 'center', gap: spacing.md },
-  asked: { fontSize: typography.sizes.title, lineHeight: 36, fontWeight: typography.weights.bold },
+  under: { position: 'absolute', gap: spacing.md },
   foot: { position: 'absolute', gap: spacing.sm },
   byline: { alignItems: 'center', gap: spacing.sm + 2 },
   names: { flexShrink: 1 },

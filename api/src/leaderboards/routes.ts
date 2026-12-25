@@ -7,8 +7,8 @@ import { isBoardScope, isBoardType } from './rank.js';
 import { requirePermission } from '../admin/permissions.js';
 
 /**
- * Leaderboards: one page of a board plus the caller's own rank. `:type` is `weekly_xp`, `all_time_xp` or `zer`
- * (rank.ts); `scope` is everyone, friends or country, and the caller's rank is computed within that same board.
+ * Leaderboards: one page of a board plus the caller's own rank. `:type` is `weekly_xp`, `season_xp` or
+ * `all_time_xp` (rank.ts); `scope` is everyone, friends or country, and the caller's rank is computed within that same board.
  */
 export function registerLeaderboardRoutes(server: FastifyInstance, boards: LeaderboardService): void {
   const app = zodRoutes(server);
@@ -42,8 +42,8 @@ export function registerLeaderboardRoutes(server: FastifyInstance, boards: Leade
     { config: { skipValidation: true }, preHandler: requirePermission('system.view') },
     async () => ({
       weekly_xp: await boards.rebuild('weekly_xp'),
+      season_xp: await boards.rebuild('season_xp'),
       all_time_xp: await boards.rebuild('all_time_xp'),
-      zer: await boards.rebuild('zer'),
     }),
   );
 }

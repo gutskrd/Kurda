@@ -3,7 +3,7 @@
  * language's catalogue. The week's end is a calm local time ("Mon 01:00"), never a countdown. An unknown tier is
  * shown as no tier at all.
  */
-import { dateText, isLeagueTier, weekDaysLeft, type LeagueStandingRow, type LeagueTier, type LeagueWeekResult, type LeagueZone } from '@kurda/shared';
+import { dateText, isLeagueTier, weekDaysLeft, type LeagueTier, type LeagueWeekResult } from '@kurda/shared';
 import type { TranslationKey } from '../i18n/translations';
 
 type Translate = (key: TranslationKey, vars?: Record<string, string | number>) => string;
@@ -78,23 +78,6 @@ export function weekLeftText(t: Translate, endsAt: string, locale: string, now: 
 export function goalFraction(xp: number, goal: number): number {
   if (goal <= 0) return 1;
   return Math.max(0, Math.min(1, xp / goal));
-}
-
-/** The table with a heading where each zone begins, so zones are read in words and not only seen. */
-export type TableItem = { kind: 'zone'; zone: Exclude<LeagueZone, 'stay'> } | { kind: 'row'; row: LeagueStandingRow } | { kind: 'gap' };
-
-export function tableItems(rows: readonly LeagueStandingRow[]): TableItem[] {
-  const items: TableItem[] = [];
-  let last: LeagueZone | null = null;
-  for (const row of rows) {
-    if (row.zone !== last) {
-      if (row.zone === 'promotion' || row.zone === 'demotion') items.push({ kind: 'zone', zone: row.zone });
-      else if (last !== null) items.push({ kind: 'gap' });
-      last = row.zone;
-    }
-    items.push({ kind: 'row', row });
-  }
-  return items;
 }
 
 /** What the zones mean in this group, for the line under the table's title. */

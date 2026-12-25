@@ -258,7 +258,7 @@ describe('the day’s sheet', () => {
     expect(within(sheet).getByTestId('today-sheet-quests')).toBeTruthy();
     const kani = await within(sheet).findByTestId('today-sheet-league');
     fireEvent.click(kani);
-    expect(navigation.navigate).toHaveBeenCalledWith('Rankings', { board: 'xp', span: 'week' });
+    expect(navigation.navigate).toHaveBeenCalledWith('Rankings', { span: 'week' });
     fireEvent.click(within(within(sheet).getByTestId('today-sheet-quests')).getByRole('button', { name: 'Open chest' }));
     expect(navigation.navigate).toHaveBeenCalledWith('Quests', { chest: true });
   });

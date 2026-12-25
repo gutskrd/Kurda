@@ -1,27 +1,20 @@
 import { describe, expect, it } from 'vitest';
-import { BALANCE_BOARDS, isBalanceBoard, isBoardType, isWeeklyBoard, rankForScore, withRanks, withSelf } from './rank.js';
+import { isBoardType, isWeeklyBoard, rankForScore, withRanks, withSelf } from './rank.js';
 
 describe('isBoardType', () => {
   it('accepts the known board types, and the frozen rating board is gone', () => {
     expect(isBoardType('rating')).toBe(false);
     expect(isBoardType('weekly_xp')).toBe(true);
     expect(isBoardType('all_time_xp')).toBe(true);
-    expect(isBoardType('zer')).toBe(true);
-    // the wallet’s word for the currency is not a board of its own
-    expect(isBoardType('gewher')).toBe(false);
+    expect(isBoardType('season_xp')).toBe(true);
+    // what someone holds is not ranked
+    expect(isBoardType('zer')).toBe(false);
     expect(isBoardType('nope')).toBe(false);
   });
 
-  it('knows which boards rank a balance, and the wallet currency behind each', () => {
-    expect(isBalanceBoard('weekly_xp')).toBe(false);
-    expect(isBalanceBoard('all_time_xp')).toBe(false);
-    expect(isBalanceBoard('zer')).toBe(true);
-    expect(BALANCE_BOARDS).toEqual({ zer: 'zer' });
-  });
-
-  it('knows the one board that starts afresh each week', () => {
+  it('knows the one board that is summed afresh each week', () => {
     expect(isWeeklyBoard('weekly_xp')).toBe(true);
-    for (const type of ['all_time_xp', 'zer'] as const) expect(isWeeklyBoard(type)).toBe(false);
+    for (const type of ['season_xp', 'all_time_xp'] as const) expect(isWeeklyBoard(type)).toBe(false);
   });
 });
 

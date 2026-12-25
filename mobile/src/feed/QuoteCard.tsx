@@ -1,6 +1,6 @@
 import { StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
-import type { PostQuoteView } from '@kurda/shared';
+import { linesOf, type PostQuoteView } from '@kurda/shared';
 import { Picture } from '../theme/Picture';
 import { Text } from '../theme/Text';
 import { decorative } from '../a11y/a11y';
@@ -11,9 +11,10 @@ import { Avatar } from '../profile/Avatar';
 import { useDirection } from '../reports/direction';
 import { shownName } from '../social/format';
 import { Icon } from '../theme/Icon';
+import { inked } from '../theme/inked';
 import { Pressable } from '../theme/Pressable';
 import { useTheme } from '../theme/ThemeProvider';
-import { radii, spacing, typography } from '../theme/tokens';
+import { fontScaleCap, radii, spacing, typography } from '../theme/tokens';
 
 /** The post a post quotes, as a small card under it: who wrote it and when, its start, a thumbnail, and whether it asks a poll. */
 
@@ -21,6 +22,23 @@ import { radii, spacing, typography } from '../theme/tokens';
 const FACE = 20;
 /** The quoted post's first picture, square at the card's end. */
 const THUMB = 64;
+/** On a page's paper, how strongly its ink writes the small words, draws the frame and fills behind the poll's mark. */
+const SOFT = 0.82;
+const EDGE = 0.35;
+const GROUND = 0.1;
+const LINE = 22;
+/** The card's height once the post is gone. */
+const GONE = 48;
+
+/** How tall the card stands on a page of Home `width` wide, whose letters are `letters` times as large as drawn. */
+export function quoteTall(quoted: PostQuoteView, width: number, letters: number): number {
+  const line = LINE * letters;
+  if (quoted.gone) return Math.max(GONE, line + 2 * spacing.ms);
+  const wide = width - 2 * spacing.ms - (quoted.image ? THUMB + spacing.sm : 0);
+  const lines = (text: string | null, most: number): number => (text ? Math.min(most, linesOf(text, typography.sizes.text * letters, wide)) : 0);
+  const words = (lines(quoted.title, 2) + lines(quoted.excerpt, 3)) * line + (quoted.poll ? line + spacing.sm : 0);
+  return Math.ceil(2 * spacing.ms + line + spacing.xs + Math.max(words, quoted.image ? THUMB : 0) + 2);
+}
 
 /**
  * A rounded frame with a hairline edge and nothing under it, opening the quoted post when tapped (`openable`). Gone, it
@@ -29,20 +47,28 @@ const THUMB = 64;
 export function QuoteCard({
   quoted,
   openable = true,
+  ink,
   style,
 }: {
   quoted: PostQuoteView;
   openable?: boolean;
+  /** The ink of the page it stands on, where that is not the app's own. */
+  ink?: string;
   style?: StyleProp<ViewStyle>;
 }): React.JSX.Element {
   const { colors } = useTheme();
   const { t, locale, digits } = useI18n();
   const dir = useDirection();
   const navigation = useNavigation<RootNavigation>();
+  const most = ink ? fontScaleCap.page : undefined;
+  const strong = ink ?? colors.textPrimary;
+  const soft = ink ? inked(ink, SOFT) : colors.textSecondary;
+  const edge = { borderColor: ink ? inked(ink, EDGE) : colors.separator };
+  const ground = ink ? inked(ink, GROUND) : colors.controlTrack;
   if (quoted.gone) {
     return (
-      <View style={[styles.card, styles.goneCard, { flexDirection: dir.row, borderColor: colors.separator }, style]} testID="quote-card">
-        <Text style={[styles.gone, dir.text, { color: colors.textSecondary }]}>{t('quote.gone')}</Text>
+      <View style={[styles.card, styles.goneCard, { flexDirection: dir.row }, edge, style]} testID="quote-card">
+        <Text maxFontSizeMultiplier={most} style={[styles.gone, dir.text, { color: soft }]}>{t('quote.gone')}</Text>
       </View>
     );
   }
@@ -54,10 +80,10 @@ export function QuoteCard({
       <View style={[styles.head, { flexDirection: dir.row }]}>
         <Avatar name={name} size={FACE} photoUrl={quoted.author.unavailable ? null : quoted.author.avatarUrl} />
         <View style={[styles.byline, { flexDirection: dir.row }]}>
-          <Text style={[styles.name, dir.free, { color: quoted.author.unavailable ? colors.textSecondary : colors.textPrimary }]} numberOfLines={1}>
+          <Text maxFontSizeMultiplier={most} style={[styles.name, dir.free, { color: quoted.author.unavailable ? soft : strong }]} numberOfLines={1}>
             {name}
           </Text>
-          <Text style={[styles.meta, { color: colors.textSecondary }]} numberOfLines={1}>
+          <Text maxFontSizeMultiplier={most} style={[styles.meta, { color: soft }]} numberOfLines={1}>
             {quoted.author.unavailable ? noticeTime(quoted.at, t, locale) : `@${quoted.author.username} · ${noticeTime(quoted.at, t, locale)}`}
           </Text>
         </View>
@@ -65,19 +91,19 @@ export function QuoteCard({
       <View style={[styles.main, { flexDirection: dir.row }]}>
         <View style={styles.words}>
           {quoted.title ? (
-            <Text style={[styles.title, dir.free, { color: colors.textPrimary }]} numberOfLines={2}>
+            <Text maxFontSizeMultiplier={most} style={[styles.title, dir.free, { color: strong }]} numberOfLines={2}>
               {quoted.title}
             </Text>
           ) : null}
           {quoted.excerpt ? (
-            <Text style={[styles.excerpt, dir.free, { color: colors.textPrimary }]} numberOfLines={3}>
+            <Text maxFontSizeMultiplier={most} style={[styles.excerpt, dir.free, { color: strong }]} numberOfLines={3}>
               {quoted.excerpt}
             </Text>
           ) : null}
           {quoted.poll ? (
-            <View style={[styles.pollChip, { flexDirection: dir.row, alignSelf: dir.row === 'row-reverse' ? 'flex-end' : 'flex-start', backgroundColor: colors.controlTrack }]}>
-              <Icon name="poll" size={14} color={colors.textSecondary} />
-              <Text style={[styles.pollText, { color: colors.textSecondary }]}>{t('poll.name')}</Text>
+            <View style={[styles.pollChip, { flexDirection: dir.row, alignSelf: dir.row === 'row-reverse' ? 'flex-end' : 'flex-start', backgroundColor: ground }]}>
+              <Icon name="poll" size={14} color={soft} />
+              <Text maxFontSizeMultiplier={most} style={[styles.pollText, { color: soft }]}>{t('poll.name')}</Text>
             </View>
           ) : null}
         </View>
@@ -86,7 +112,7 @@ export function QuoteCard({
             <Picture uri={quoted.image.url} fade style={styles.thumbImage} />
             {extra > 0 ? (
               <View style={[styles.more, { backgroundColor: colors.scrim }]}>
-                <Text style={[styles.moreText, { color: colors.textOnScrim }]}>{digits(`+${extra}`)}</Text>
+                <Text maxFontSizeMultiplier={most} style={[styles.moreText, { color: colors.textOnScrim }]}>{digits(`+${extra}`)}</Text>
               </View>
             ) : null}
           </View>
@@ -98,7 +124,7 @@ export function QuoteCard({
   const label = words ? `${t('quote.label', { name })}: ${words}` : t('quote.label', { name });
   if (!openable) {
     return (
-      <View style={[styles.card, { borderColor: colors.separator }, style]} accessibilityLabel={label} testID="quote-card">
+      <View style={[styles.card, edge, style]} accessibilityLabel={label} testID="quote-card">
         {body}
       </View>
     );
@@ -109,7 +135,7 @@ export function QuoteCard({
       accessibilityRole="link"
       accessibilityLabel={label}
       testID="quote-card"
-      style={({ pressed }) => [styles.card, { borderColor: colors.separator }, pressed && { backgroundColor: colors.controlTrack }, style]}
+      style={({ pressed }) => [styles.card, edge, pressed && { backgroundColor: ground }, style]}
     >
       {body}
     </Pressable>
@@ -118,18 +144,18 @@ export function QuoteCard({
 
 const styles = StyleSheet.create({
   card: { gap: spacing.xs, padding: spacing.ms, borderRadius: radii.md, borderWidth: 1 },
-  goneCard: { alignItems: 'center', minHeight: 48 },
-  gone: { flex: 1, fontSize: typography.sizes.text },
+  goneCard: { alignItems: 'center', minHeight: GONE },
+  gone: { lineHeight: LINE, flex: 1, fontSize: typography.sizes.text },
   head: { alignItems: 'center', gap: spacing.xs },
   byline: { flex: 1, minWidth: 0, alignItems: 'baseline', columnGap: spacing.xs },
-  name: { flexShrink: 1, fontSize: typography.sizes.text, fontWeight: typography.weights.semibold },
-  meta: { flexShrink: 1, fontSize: typography.sizes.text },
+  name: { lineHeight: LINE, flexShrink: 1, fontSize: typography.sizes.text, fontWeight: typography.weights.semibold },
+  meta: { lineHeight: LINE, flexShrink: 1, fontSize: typography.sizes.text },
   main: { gap: spacing.sm },
   words: { flex: 1, minWidth: 0, gap: 2 },
-  title: { fontSize: typography.sizes.text, fontWeight: typography.weights.semibold },
-  excerpt: { fontSize: typography.sizes.text, lineHeight: 22 },
+  title: { lineHeight: LINE, fontSize: typography.sizes.text, fontWeight: typography.weights.semibold },
+  excerpt: { fontSize: typography.sizes.text, lineHeight: LINE },
   pollChip: { alignItems: 'center', gap: 4, marginTop: spacing.xs, paddingHorizontal: spacing.sm, paddingVertical: 2, borderRadius: radii.pill },
-  pollText: { fontSize: typography.sizes.text },
+  pollText: { lineHeight: LINE, fontSize: typography.sizes.text },
   thumb: { width: THUMB, height: THUMB, borderRadius: radii.sm, overflow: 'hidden' },
   thumbImage: { width: THUMB, height: THUMB },
   more: { ...StyleSheet.absoluteFill, alignItems: 'center', justifyContent: 'center' },

@@ -4,7 +4,7 @@ import { I18nProvider } from '../i18n/I18nProvider';
 import { en } from '../i18n/en';
 import { VarietySwitch } from '../lore/LoreParts';
 import { SegmentedChoice } from '../shop/ItemBrowser';
-import { BoardSwitch } from './BoardSwitch';
+import { SpanSwitch } from './SpanSwitch';
 
 /*
  * Segmented controls over real radios. A segment cannot clip itself, since its touch area reaches past its edges
@@ -20,13 +20,13 @@ function labels(container: HTMLElement): Array<string | null> {
 }
 
 describe('a segmented control', () => {
-  it('puts the words of each board in a label of their own', () => {
+  it('puts the words of each time in a label of their own', () => {
     const { container } = render(
       <I18nProvider>
-        <BoardSwitch value="zer" onChange={() => {}} />
+        <SpanSwitch value="week" onChange={() => {}} />
       </I18nProvider>,
     );
-    expect(labels(container)).toEqual([en['rankings.board.xp'], 'Zêr']);
+    expect(labels(container)).toEqual([en['rankings.span.week'], en['rankings.span.season'], en['rankings.span.all']]);
   });
 
   it('puts the name of each variety in a label of its own', () => {

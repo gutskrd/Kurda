@@ -115,7 +115,7 @@ describe('progress notifications', () => {
     await followDeepLink({ screen: 'Rankings' }, f.navigation, f.client);
     expect(f.went).toEqual([
       ['Badges', undefined],
-      ['Rankings', { board: 'xp', span: 'week' }],
+      ['Rankings', { span: 'week' }],
     ]);
   });
 

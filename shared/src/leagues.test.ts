@@ -12,6 +12,9 @@ import {
   resolveGroup,
   seasonDrop,
   seasonKeyFor,
+  seasonEndsAt,
+  leagueSeasonOf,
+  seasonStartsAt,
   seasonsBetween,
   tierAbove,
   tierBelow,
@@ -107,6 +110,16 @@ describe('the league week', () => {
     expect(seasonsBetween('2026-Q2', '2027-Q1')).toBe(3);
     expect(seasonsBetween('2027-Q1', '2026-Q4')).toBe(0);
     expect(seasonsBetween('junk', '2026-Q4')).toBe(0);
+  });
+
+  it('opens on the first Monday of its quarter and closes as the next one opens', () => {
+    expect(seasonStartsAt('2026-Q4').toISOString()).toBe('2026-10-05T00:00:00.000Z');
+    expect(seasonEndsAt('2026-Q4').toISOString()).toBe('2027-01-04T00:00:00.000Z');
+    // a quarter that starts on a Monday opens that day, and one on a Sunday the day after
+    expect(seasonStartsAt('2029-Q1').toISOString()).toBe('2029-01-01T00:00:00.000Z');
+    expect(seasonStartsAt('2028-Q4').toISOString()).toBe('2028-10-02T00:00:00.000Z');
+    expect(leagueSeasonOf(new Date('2027-01-03T23:59:59Z'))).toBe('2026-Q4');
+    expect(leagueSeasonOf(new Date('2027-01-04T00:00:00Z'))).toBe('2027-Q1');
   });
 });
 

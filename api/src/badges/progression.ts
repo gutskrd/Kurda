@@ -2,6 +2,7 @@ import type pg from 'pg';
 import { LeagueService, type ActivityPublisher, type EarnGranter } from '../leagues/service.js';
 import { XpService } from '../xp/service.js';
 import { BadgeService, type BadgeNotices } from './service.js';
+import type { PublicUrl } from '../cosmetics/access.js';
 import type { ProgressNotices } from '../notifications/progress-notices.js';
 
 interface Log {
@@ -27,6 +28,7 @@ export function createProgression(
     /** given the badge service to come (the day's bundled push reads it) */
     badgeNotices?: (badges: () => BadgeService) => BadgeNotices;
     weeklyGoalXp?: number;
+    publicUrl?: PublicUrl;
     log?: Log;
   } = {},
 ): Progression {
@@ -39,6 +41,7 @@ export function createProgression(
     notices: deps.notices,
     badges,
     weeklyGoalXp: deps.weeklyGoalXp,
+    publicUrl: deps.publicUrl,
     log: deps.log,
   });
   const xp = new XpService(pool, (award) => void leagues.onXp(award).catch((err) => deps.log?.warn({ err }, 'league join failed')));

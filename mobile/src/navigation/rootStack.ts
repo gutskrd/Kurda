@@ -63,11 +63,11 @@ export type RootStackParamList = {
   Shop: { getZer?: boolean } | undefined;
   /** Xezîne, the gift vault, from your own gifts or the shop: a member sells gifts back to Hevalo (vault/VaultScreen). */
   Vault: undefined;
-  /** By XP (this week or all time) or Zêr; XP this week opens with your league (leagues/RankingsScreen). */
-  Rankings: { board?: 'xp' | 'zer'; span?: 'week' | 'all' } | undefined;
+  /** The most XP this week, this season or of all time; this week opens with your league (leagues/RankingsScreen). */
+  Rankings: { span?: 'week' | 'season' | 'all' } | undefined;
   /** The whole league this week: the ladder, the goal ring and the group's table (leagues/LeagueScreen). */
   LeagueTable: undefined;
-  /** Older names, opened as Rankings (navigation/returnTo.ts `RENAMED`): the league on XP this week, ranks and season as is. */
+  /** Older names, opened as Rankings (navigation/returnTo.ts `RENAMED`): the league on this week, the season on its own. */
   League: undefined;
   Ranks: { game?: string } | undefined;
   Season: undefined;

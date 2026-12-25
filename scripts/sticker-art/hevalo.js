@@ -85,6 +85,42 @@ const three = () => onCard(WIDE, 161, '#7cc46b', (g) => {
   putting(g, 'xezo', 48.5, 70, 0.325, 4);
 });
 
+/** The picture over the first lesson on Home, nine wide and five high: the three before the shop's red kilim. */
+export async function greeting() {
+  const [w, h] = [1080, 600];
+  const sheet = (draw) => {
+    const canvas = document.createElement('canvas');
+    [canvas.width, canvas.height] = [w, h];
+    const g = canvas.getContext('2d');
+    g.imageSmoothingQuality = 'high';
+    draw(g);
+    return canvas;
+  };
+  const rug = new Image();
+  rug.src = '/shop/made-21-kilima-sor.webp';
+  await rug.decode();
+  const people = sheet((g) => {
+    g.scale(w / 100, w / 100);
+    putting(g, 'hamo', 18.5, 28, 0.262, 32);
+    leaning(g, 79.5, 28.5, 18.6);
+    putting(g, 'xezo', 49, 39.5, 0.262, 4);
+  });
+  return sheet((g) => {
+    // The floor round the rug stays outside, and the window's light falls behind his dark antlers.
+    const s = (w / rug.naturalWidth) * 1.09;
+    g.save();
+    g.translate(w / 2, h / 2);
+    g.scale(-s, s);
+    g.filter = 'brightness(1.22)';
+    g.drawImage(rug, -rug.naturalWidth / 2, -rug.naturalHeight / 2);
+    g.restore();
+    g.shadowColor = 'rgba(30, 12, 8, 0.55)';
+    g.shadowBlur = 22;
+    g.shadowOffsetY = 6;
+    g.drawImage(people, 0, 0);
+  });
+}
+
 /** Each cut straight on the side they come from, to look over the edge of a page or a picture. */
 const peek = () => cutAt((g) => leaning(g, 46.5, 50, 44), (x, y) => x >= 97 || y >= 97);
 const peekHamo = () => cutAt((g) => putting(g, 'hamo', 49, 46, 0.5, 36), (x, y) => x < 3 || y >= 97);

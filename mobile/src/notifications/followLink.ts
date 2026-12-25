@@ -40,7 +40,7 @@ export async function followDeepLink(link: DeepLink, navigation: RootNavigation,
       navigation.navigate('Badges');
       return;
     case 'Rankings':
-      navigation.navigate('Rankings', { board: 'xp', span: 'week' });
+      navigation.navigate('Rankings', { span: 'week' });
       return;
     case 'PlayInvite': {
       const res = await acceptInvite(client, link.params.inviteId);

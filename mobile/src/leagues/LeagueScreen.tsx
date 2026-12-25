@@ -1,6 +1,6 @@
-import { memo, useCallback, useEffect, useEffectEvent, useRef, useState, type ReactNode } from 'react';
+import { useCallback, useRef, useState } from 'react';
 import { useFocusEffect, useNavigation } from '@react-navigation/native';
-import { Alert, Animated, Easing, FlatList, ScrollView, StyleSheet, View, useWindowDimensions } from 'react-native';
+import { Alert, ScrollView, StyleSheet, View } from 'react-native';
 import { Text } from '../theme/Text';
 import { Pressable } from '../theme/Pressable';
 import { dateText, FIRST_LEAGUE_TIER, LEAGUE_TIERS, leagueTierIndex, type LeagueTier, type LeagueView, type LeagueWeekXp } from '@kurda/shared';
@@ -11,8 +11,6 @@ import { usePullRefresh } from '../net/usePullRefresh';
 import { useAuth } from '../auth/AuthContext';
 import { describeError, isMaintenance } from '../api/errors';
 import { MIN_TOUCH_TARGET } from '../a11y/a11y';
-import { useMotionAlive } from '../a11y/useMotionAlive';
-import { useReducedMotion } from '../a11y/useReducedMotion';
 import type { RootNavigation } from '../navigation/rootStack';
 import { layout, radii, spacing, typography } from '../theme/tokens';
 import { display, sectionLabel } from '../theme/fonts';
@@ -21,35 +19,32 @@ import { Icon } from '../theme/Icon';
 import { Skeleton, SkeletonText } from '../theme/Skeleton';
 import { useTheme } from '../theme/ThemeProvider';
 import { ScreenHeader } from '../navigation/ScreenHeader';
-import { Avatar } from '../profile/Avatar';
 import { useI18n } from '../i18n/I18nContext';
-import { formatCompact, formatNumber } from '../i18n/format';
+import { formatNumber } from '../i18n/format';
 import { LeagueEmblem } from '../ranks/art';
 import { getLeague } from '../ranks/api';
 import { leagueTint } from '../ranks/tint';
 import { GoalRing } from './GoalRing';
 import { LeagueMoment } from './LeagueMoment';
-import { springTo, timing, useListEntrance } from '../theme/animate';
-import { duration } from '../theme/motion';
-import { Rise, heldDim } from '../theme/MotionParts';
+import { heldDim } from '../theme/MotionParts';
 import { HevaloPeek } from '../characters/HevaloPeek';
 import { useDirection } from '../reports/direction';
-import { knownTier, lastWeekLine, leagueLabel, leagueMeaning, leagueName, tableItems, weekEndText, weekLeftText, zoneRules, type TableItem } from './format';
+import { knownTier, lastWeekLine, leagueLabel, leagueMeaning, leagueName, weekEndText, weekLeftText, zoneRules } from './format';
+import { Bobbing } from './MedalArc';
 import { usePageWidth } from '../theme/pageWidth';
 import { FadeEdges } from '../theme/FadeEdges';
 
 /**
- * The whole league this week, opened from the card at the top of Rankings.
+ * The reader's league, opened from its emblem at the top of Rankings, where the group's table is.
  *
- * The league's name and the days left, then the whole ladder from a drop to the ocean (past leagues in colour,
- * yours large, those ahead as outlines with a keyhole), so your place reads as a journey, not only a rank. Below,
- * the week's group of about twenty with the zones as headings in the table ("Moving up", "Moving down", with
- * icons, not colour alone), the weekly goal ring, and "Safe this week" once met. Before the week's first lesson
- * Hevalo dozes through the page, and that lesson starts the week. Last week's result is one kind sentence.
+ * The league's name and the days left, then the whole ladder from a drop to the ocean (past leagues in colour, yours
+ * large, those ahead as outlines with a keyhole), so your place reads as a journey, not only a rank. Below, the weekly
+ * goal ring with "Safe this week" once met, last week's result in one kind sentence, and what moves someone up or down.
+ * Before the week's first lesson Hevalo dozes through the page, and that lesson starts the week.
  *
- * Leaving is a quiet control at the end of the page, confirmed once in plain words with no pressure to stay.
- * Someone out of the leagues (by choice, or a teen by default) gets a personal week: the same ring compared with
- * their past weeks, with nobody else in it.
+ * Leaving is a quiet control at the end of the page, confirmed once in plain words with no pressure to stay. Someone out
+ * of the leagues (by choice, or a teen by default) gets a personal week: the same ring compared with their past weeks,
+ * with nobody else in it.
  */
 export function LeagueScreen({ onExit }: { onExit: () => void }) {
   const { client } = useAuth();
@@ -120,25 +115,12 @@ function LeagueTab({
   /** Pull down to read the week again. */
   refreshControl: React.JSX.Element;
 }): React.JSX.Element {
-  const items = league.mode !== 'personal' && league.joined ? tableItems(league.standings) : [];
-  // The first screenful of the table rises in once, as it arrives. Called before the personal week returns, so a league
-  // that changes mode while open keeps the same hooks.
-  const entering = useListEntrance(items.length > 0);
   if (league.mode === 'personal') return <PersonalWeek league={league} joining={joining} onJoin={onJoin} refreshControl={refreshControl} />;
   return (
-    <FlatList
-      data={items}
-      keyExtractor={(item, i) => (item.kind === 'row' ? `r-${item.row.rank}` : `${item.kind}-${i}`)}
-      contentContainerStyle={styles.list}
-      refreshControl={refreshControl}
-      ListHeaderComponent={<LeagueHead league={league} />}
-      ListFooterComponent={<LeaveLeagues busy={joining} onLeave={onLeave} />}
-      renderItem={({ item, index }) => (
-        <Rise delay={entering(index)}>
-          <TableRow item={item} delay={entering(index)} />
-        </Rise>
-      )}
-    />
+    <ScrollView contentContainerStyle={styles.list} refreshControl={refreshControl}>
+      <LeagueHead league={league} />
+      <LeaveLeagues busy={joining} onLeave={onLeave} />
+    </ScrollView>
   );
 }
 
@@ -289,34 +271,6 @@ function Ladder({ tier }: { tier: LeagueTier }): React.JSX.Element {
   );
 }
 
-/** How far, and how slowly, the learner's own emblem rides on its water. */
-const BOB = { distance: 3, ms: 2600 } as const;
-
-/**
- * The learner's own emblem on the ladder, floating: it rises and settles a few points every couple of seconds on
- * the native driver, the one live thing in the row. Still while the page is unfocused, backgrounded or under
- * Reduce Motion (`useMotionAlive`).
- */
-function Bobbing({ children }: { children: ReactNode }): React.JSX.Element {
-  const alive = useMotionAlive();
-  const ride = useRef(new Animated.Value(0)).current;
-  useEffect(() => {
-    if (!alive) {
-      ride.setValue(0);
-      return;
-    }
-    const ease = Easing.inOut(Easing.sin);
-    const loop = Animated.loop(Animated.sequence([timing(ride, 1, BOB.ms / 2, { easing: ease }), timing(ride, 0, BOB.ms / 2, { easing: ease })]));
-    loop.start();
-    return () => {
-      loop.stop();
-      ride.setValue(0);
-    };
-  }, [alive, ride]);
-  const translateY = ride.interpolate({ inputRange: [0, 1], outputRange: [0, -BOB.distance] });
-  return <Animated.View style={{ transform: [{ translateY }] }}>{children}</Animated.View>;
-}
-
 /** Before the week's first lesson: Hevalo dozing through the page, one line, and the lesson. Nothing about falling behind. */
 function Resting(): React.JSX.Element {
   const { colors } = useTheme();
@@ -369,13 +323,9 @@ function LeaveLeagues({ busy, onLeave }: { busy: boolean; onLeave: () => void })
   );
 }
 
-/**
- * The loading placeholder in the page's own layout: name and days left, the ladder's six, the goal ring and its
- * lines, the rules and the table's first rows.
- */
+/** The loading placeholder in the page's own layout: name and days left, the ladder's six, the goal ring and its lines, and the rules. */
 function LeagueSkeleton(): React.JSX.Element {
   const { t } = useI18n();
-  const { height } = useWindowDimensions();
   const width = usePageWidth();
   const { colors } = useTheme();
   const others = LEAGUE_TIERS.length - 1;
@@ -407,132 +357,12 @@ function LeagueSkeleton(): React.JSX.Element {
           <SkeletonText size={typography.sizes.text} lineHeight={19} width="76%" />
         </View>
       </View>
-      <TableSkeleton rows={Math.max(6, Math.ceil((height - 560) / ROW))} zone />
     </View>
   );
 }
 
-/** Rows of a table in grey: the place, the face, the name, the XP. */
-function TableSkeleton({ rows, zone = false }: { rows: number; zone?: boolean }): React.JSX.Element {
-  return (
-    <>
-      {/* The "Moving up" heading the group's table opens with. */}
-      {zone ? <SkeletonText size={typography.sizes.text} width={96} style={styles.zoneSkeleton} /> : null}
-      {Array.from({ length: rows }, (_, i) => (
-        <View key={i} style={styles.row}>
-          <SkeletonText size={typography.sizes.text} width={14} align="center" style={styles.rankSkeleton} />
-          <Skeleton width={32} height={32} radius={radii.pill} />
-          <SkeletonText size={typography.sizes.text} width={i % 2 ? '40%' : '56%'} style={styles.nameSkeleton} />
-          <SkeletonText size={typography.sizes.text} width={52} />
-        </View>
-      ))}
-    </>
-  );
-}
-
-/** A table row: a fingertip and 4, with the 4 between rows. */
-const ROW = MIN_TOUCH_TARGET + 4 + spacing.xs;
 /** display(34) sets 1.12. */
 const LEAGUE_TITLE_LINE = Math.round(typography.sizes.title * typography.displayLineHeight);
-
-/**
- * One group table row, memoised against list re-renders. `delay` is the row's place in the entrance, for the
- * learner's row, which swells once on arrival.
- */
-const TableRow = memo(function TableRow({ item, delay }: { item: TableItem; delay: number | null }): React.JSX.Element {
-  const { colors } = useTheme();
-  const navigation = useNavigation<RootNavigation>();
-  const { t, locale } = useI18n();
-  // A row starts from the reading side: in Soranî and Arabic the place is on the right and the XP on the left.
-  const dir = useDirection();
-  if (item.kind === 'gap') return <View style={styles.gap} />;
-  if (item.kind === 'zone') {
-    const up = item.zone === 'promotion';
-    return (
-      <View style={[styles.zone, { flexDirection: dir.row }]} accessibilityRole="header">
-        <Icon name={up ? 'move-up' : 'move-down'} size={14} color={up ? colors.success : colors.textSecondary} />
-        <Text style={[styles.zoneText, { color: up ? colors.success : colors.textSecondary }]}>
-          {up ? t('leagues.zone.promotion') : t('leagues.zone.demotion')}
-        </Text>
-      </View>
-    );
-  }
-  const row = item.row;
-  const name = row.isSelf ? t('games.you') : (row.username ?? t('leagues.unnamed'));
-  const zoneWord = row.zone === 'promotion' ? t('leagues.zone.promotion') : row.zone === 'demotion' ? t('leagues.zone.demotion') : null;
-  const label = [`#${row.rank}`, name, t('leagues.xpCount', { xp: row.weeklyXp }), zoneWord].filter(Boolean).join(', ');
-  const body = (
-    <>
-      <Text style={[styles.rank, { color: colors.textSecondary }]}>{row.rank}</Text>
-      {row.username ? (
-        <Avatar name={row.username} size={32} />
-      ) : (
-        // Somebody the viewer may not be shown by name: a quiet face rather than anyone's picture.
-        <View style={[styles.anon, { backgroundColor: colors.controlTrack }]}>
-          <Icon name="person" size={16} color={colors.textSecondary} />
-        </View>
-      )}
-      <Text style={[styles.name, dir.free, { color: colors.textPrimary }, row.isSelf && styles.nameSelf]} numberOfLines={1}>
-        {name}
-      </Text>
-      {row.zone !== 'stay' ? (
-        <Icon name={row.zone === 'promotion' ? 'move-up' : 'move-down'} size={12} color={row.zone === 'promotion' ? colors.success : colors.textSecondary} />
-      ) : null}
-      <Text style={[styles.score, { color: colors.textPrimary }]}>{t('leagues.xpCount', { xp: formatCompact(row.weeklyXp, locale) })}</Text>
-    </>
-  );
-  if (row.isSelf) {
-    return (
-      <OwnRow accessible accessibilityLabel={label} delay={delay} style={[styles.row, { flexDirection: dir.row, backgroundColor: colors.glassFill, borderColor: colors.primary, borderWidth: 1 }]}>
-        {body}
-      </OwnRow>
-    );
-  }
-  // Someone shown by name opens their profile, as the website's table does; a nameless row has nowhere to go.
-  const userId = row.userId;
-  if (!userId) {
-    return (
-      <View accessible accessibilityLabel={label} style={[styles.row, { flexDirection: dir.row }]}>
-        {body}
-      </View>
-    );
-  }
-  return (
-    <Pressable
-      onPress={() => navigation.navigate('UserProfile', { userId })}
-      accessibilityRole="button"
-      accessibilityLabel={label}
-      style={({ pressed }) => [styles.row, { flexDirection: dir.row }, pressed && heldDim]}
-    >
-      {body}
-    </Pressable>
-  );
-});
-
-/** How much the learner's own row swells as it arrives. */
-const OWN_ROW_SWELL = 1.03;
-
-/**
- * The learner's own row swells slightly and settles on the bouncy spring once it has risen into place, so it is
- * found at a glance. Once, on arrival, and not under Reduce Motion, where its colour and edge mark it.
- */
-function OwnRow({ delay, style, children, ...rest }: React.ComponentProps<typeof View> & { delay: number | null }): React.JSX.Element {
-  const reduce = useReducedMotion();
-  const scale = useRef(new Animated.Value(1)).current;
-  // Once, as the row arrives.
-  const arrive = useEffectEvent(() => {
-    if (reduce || delay === null) return;
-    const run = Animated.sequence([timing(scale, OWN_ROW_SWELL, duration.quick + 40, { delay: delay + duration.slow }), springTo(scale, 1, 'bouncy')]);
-    run.start();
-    return () => run.stop();
-  });
-  useEffect(() => arrive(), []);
-  return (
-    <Animated.View {...rest} style={[style, { transform: [{ scale }] }]}>
-      {children}
-    </Animated.View>
-  );
-}
 
 /**
  * Out of the leagues: no group or table, and nothing that reads as missing out; just the week's goal ring and
@@ -555,12 +385,7 @@ function PersonalWeek({
   const weeks = league.recentWeeks.slice(-6);
   const previous = weeks.length >= 2 ? weeks[weeks.length - 2] : null;
   return (
-    <FlatList
-      data={[]}
-      renderItem={null}
-      contentContainerStyle={styles.list}
-      refreshControl={refreshControl}
-      ListHeaderComponent={
+    <ScrollView contentContainerStyle={styles.list} refreshControl={refreshControl}>
         <View style={styles.head}>
           <GlassCard>
             <View style={styles.personal}>
@@ -588,8 +413,7 @@ function PersonalWeek({
             </View>
           </GlassCard>
         </View>
-      }
-    />
+    </ScrollView>
   );
 }
 
@@ -647,7 +471,7 @@ const styles = StyleSheet.create({
   head: { gap: spacing.md, marginBottom: spacing.sm },
   titleBlock: { gap: 2, paddingTop: spacing.xs },
   leagueTitle: { ...display(typography.sizes.title) },
-  left: { fontSize: typography.sizes.text, fontWeight: typography.weights.bold, letterSpacing: 0.6, textTransform: 'uppercase' },
+  left: { fontSize: typography.sizes.text, fontWeight: typography.weights.bold },
   // The ladder runs from one edge of the phone to the other, past the list's gutter.
   ladderScroll: { marginHorizontal: -layout.gutter },
   ladder: { flexGrow: 1, justifyContent: 'center', alignItems: 'center', gap: LADDER_GAP, paddingHorizontal: layout.gutter, paddingVertical: spacing.sm },
@@ -658,7 +482,6 @@ const styles = StyleSheet.create({
   // A fingertip tall, however few its words.
   leaveLink: { minHeight: MIN_TOUCH_TARGET, justifyContent: 'center', paddingHorizontal: spacing.md },
   leaveText: { fontSize: typography.sizes.text, fontWeight: typography.weights.medium },
-  hero: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
   heroTitle: { ...display(typography.sizes.title) },
   heroMeaning: { fontSize: typography.sizes.text },
   ends: { flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: spacing.xs },
@@ -666,9 +489,6 @@ const styles = StyleSheet.create({
   goalRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
   goalText: { flex: 1, gap: spacing.xs },
   endsSkeleton: { marginTop: spacing.xs },
-  rankSkeleton: { width: 26 },
-  zoneSkeleton: { paddingTop: spacing.sm, paddingBottom: 2, paddingHorizontal: spacing.xs },
-  nameSkeleton: { flex: 1 },
   goalTitle: { fontSize: typography.sizes.text, fontWeight: typography.weights.bold },
   goalHint: { fontSize: typography.sizes.text, lineHeight: 23 },
   safe: { flexDirection: 'row', alignItems: 'center', alignSelf: 'flex-start', gap: 6, borderRadius: radii.pill, paddingHorizontal: spacing.sm + 2, paddingVertical: 4 },
@@ -682,15 +502,6 @@ const styles = StyleSheet.create({
   waitTitle: { fontSize: typography.sizes.text, fontWeight: typography.weights.bold, textAlign: 'center' },
   center: { textAlign: 'center' },
   stretch: { alignSelf: 'stretch', marginTop: spacing.xs },
-  zone: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingTop: spacing.sm, paddingBottom: 2, paddingHorizontal: spacing.xs },
-  zoneText: { fontSize: typography.sizes.text, fontWeight: typography.weights.bold, letterSpacing: 0.6, textTransform: 'uppercase' },
-  gap: { height: spacing.sm },
-  row: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, borderRadius: radii.md, paddingHorizontal: spacing.sm, minHeight: MIN_TOUCH_TARGET + 4 },
-  rank: { width: 26, textAlign: 'center', fontWeight: typography.weights.bold, fontVariant: ['tabular-nums'] },
-  name: { flex: 1, fontSize: typography.sizes.text },
-  nameSelf: { fontWeight: typography.weights.bold },
-  anon: { width: 32, height: 32, borderRadius: radii.pill, alignItems: 'center', justifyContent: 'center' },
-  score: { fontSize: typography.sizes.text, fontWeight: typography.weights.bold, fontVariant: ['tabular-nums'] },
   personal: { alignItems: 'center', gap: spacing.sm },
   bars: { flexDirection: 'row', alignItems: 'flex-end', gap: spacing.sm, marginTop: spacing.md },
   goalLine: { position: 'absolute', left: 0, right: 0, height: 1, opacity: 0.45 },

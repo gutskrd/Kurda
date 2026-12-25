@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { LeagueStandingRow, LeagueWeekResult } from '@kurda/shared';
+import type { LeagueWeekResult } from '@kurda/shared';
 import { TRANSLATIONS, type TranslationKey } from '../i18n/translations';
 import { interpolate } from '../i18n/format';
 import {
@@ -12,7 +12,6 @@ import {
   leagueMeaning,
   leagueName,
   moveUpRule,
-  tableItems,
   weekEndText,
   weekLeftText,
   zoneRules,
@@ -21,16 +20,6 @@ import {
 const t = (key: TranslationKey, vars?: Record<string, string | number>) => interpolate(TRANSLATIONS.en[key], vars);
 const tKu = (key: TranslationKey, vars?: Record<string, string | number>) => interpolate(TRANSLATIONS.ku[key], vars);
 const tCkb = (key: TranslationKey, vars?: Record<string, string | number>) => interpolate(TRANSLATIONS.ckb[key], vars);
-
-const row = (rank: number, zone: LeagueStandingRow['zone'], isSelf = false): LeagueStandingRow => ({
-  userId: `u${rank}`,
-  username: `p${rank}`,
-  weeklyXp: 500 - rank * 10,
-  rank,
-  isSelf,
-  tier: 'cem',
-  zone,
-});
 
 describe('league names', () => {
   it('names the six water tiers in Kurdish, with their meaning in the reader’s language', () => {
@@ -81,27 +70,6 @@ describe('goalFraction', () => {
     expect(goalFraction(75, 150)).toBe(0.5);
     expect(goalFraction(400, 150)).toBe(1);
     expect(goalFraction(0, 0)).toBe(1);
-  });
-});
-
-describe('tableItems', () => {
-  it('heads the promotion and demotion zones in words, with a gap where staying begins', () => {
-    const items = tableItems([row(1, 'promotion'), row(2, 'promotion'), row(3, 'stay', true), row(4, 'stay'), row(5, 'demotion')]);
-    expect(items.map((i) => (i.kind === 'row' ? i.row.rank : i.kind === 'zone' ? i.zone : 'gap'))).toEqual([
-      'promotion',
-      1,
-      2,
-      'gap',
-      3,
-      4,
-      'demotion',
-      5,
-    ]);
-  });
-
-  it('starts without a heading when nobody is moving up', () => {
-    const items = tableItems([row(1, 'stay'), row(2, 'stay')]);
-    expect(items.every((i) => i.kind === 'row')).toBe(true);
   });
 });
 

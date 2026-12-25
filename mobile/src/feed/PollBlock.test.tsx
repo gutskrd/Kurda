@@ -18,13 +18,16 @@ import type { HapticEvent } from '../feedback/hapticPacing';
 import { TRANSLATIONS, type TranslationKey } from '../i18n/translations';
 import { interpolate } from '../i18n/format';
 import { watchNotices } from '../testing/notices';
-import { PollBlock, pollFoot } from './PollBlock';
+import { inked } from '../theme/inked';
+import { PollBlock, pollFoot, pollTall } from './PollBlock';
 import { forgetPostAnswers } from './postAnswers';
 
 patchReactNativeWeb({ reduceMotion: true });
 
 const FULL = { ...testAuth.user };
 const DAY = 24 * 60 * 60_000;
+/** The edge drawn round a choice. */
+const EDGE = 1.5;
 const VOTE = 'POST /library/posts/p1/poll/vote';
 const READ = 'GET /library/posts/p1';
 
@@ -78,8 +81,10 @@ describe('a poll before voting', () => {
     renderWithProviders(<PollBlock postId="p1" poll={open()} />);
     const tea = screen.getByRole('button', { name: 'Vote for Çay' });
     expect(screen.getByRole('button', { name: 'Vote for Qehwe' })).toBeTruthy();
-    // A fingertip’s height at least.
-    expect(getComputedStyle(tea).minHeight).toBe('44px');
+    // A fingertip’s height at least: its line, the room over and under it, and its edge.
+    const words = tea.firstElementChild as HTMLElement;
+    const room = getComputedStyle(words);
+    expect([words.style.lineHeight, room.marginTop, room.marginBottom].reduce((sum, v) => sum + parseFloat(v), 2 * EDGE)).toBeGreaterThanOrEqual(44);
     expect(screen.queryByTestId('post-poll-result')).toBeNull();
     expect(screen.queryByText(/%/)).toBeNull();
     expect(foot().textContent).toBe('4 votes · 3 days left');
@@ -101,7 +106,7 @@ describe('a poll before voting', () => {
 });
 
 describe('voting', () => {
-  it('shows the vote at once with its row ticked, then the shares as the server counts them, felt as a success', async () => {
+  it('shows the vote at once with its row ticked, then the shares as the server counts them, felt as a choice made', async () => {
     const vote = held();
     const client = fakeClient({ [VOTE]: vote.route } as never);
     testAuth.client = client;
@@ -120,7 +125,24 @@ describe('voting', () => {
     expect(screen.getByText('20%')).toBeTruthy();
     // The bars stand at their shares (at once, with Reduce Motion on), from the reading side’s start.
     expect(screen.getAllByTestId('post-poll-bar').map((b) => b.style.width)).toEqual(['80%', '20%']);
-    expect(felt).toContain('correct');
+    // Nobody answers a poll right or wrong.
+    expect(felt).toContain('select');
+    expect(felt).not.toContain('correct');
+  });
+
+  it('keeps every choice’s words where they were, as large as they were', async () => {
+    testAuth.client = fakeClient({ [VOTE]: ok({ poll: counted() }) });
+    renderWithProviders(<PollBlock postId="p1" poll={open()} />);
+    const set = (el: HTMLElement) => {
+      const { marginTop, marginBottom } = getComputedStyle(el);
+      return [el.style.fontSize, el.style.lineHeight, marginTop, marginBottom];
+    };
+    const before = set(screen.getByText('Çay'));
+    const share = getComputedStyle(screen.getByRole('button', { name: 'Vote for Çay' }).lastElementChild!).width;
+    fireEvent.click(screen.getByRole('button', { name: 'Vote for Çay' }));
+    await screen.findByText('80%');
+    expect(set(screen.getByText('Çay'))).toEqual(before);
+    expect(getComputedStyle(screen.getByText('80%').parentElement!).width).toBe(share);
   });
 
   it('keeps the vote by post, so another card of the same post shows it too', async () => {
@@ -213,5 +235,38 @@ describe('the time a poll has left', () => {
     expect(said(30 * 1000)).toBe('2 votes · 1 minute left');
     expect(said(5 * 60_000)).toBe('2 votes · 5 minutes left');
     expect(said(-1)).toBe('2 votes · Final results');
+  });
+});
+
+describe('a poll on a page’s paper', () => {
+  it('is written and drawn in the ink of that paper', () => {
+    const ink = '#fbf3e4';
+    testAuth.client = fakeClient({});
+    renderWithProviders(<PollBlock postId="p1" poll={counted()} ink={ink} />);
+    const [mine, other] = screen.getAllByTestId('post-poll-result');
+    expect(getComputedStyle(screen.getByText('Çay')).color).toBe('rgb(251, 243, 228)');
+    expect(getComputedStyle(screen.getByText('80%')).color).toBe('rgb(251, 243, 228)');
+    expect(getComputedStyle(mine!).borderTopColor).toBe('rgb(251, 243, 228)');
+    expect(getComputedStyle(other!).borderTopColor.replace(/ /g, '')).toBe(inked(ink, 0.22).replace(/ /g, ''));
+  });
+
+  it('knows how tall it stands before it is drawn, less where the phone is small', () => {
+    const tall = (size: 'roomy' | 'tight' | 'short', choices = ['Çay', 'Qehwe']): number => pollTall(choices, '4 votes · 3 days left', { width: 300, letters: 1, size });
+    expect(tall('tight')).toBeLessThan(tall('roomy'));
+    const long = ['Bi dayik û bavê xwe re li gund, li ber êgir', 'Qehwe'];
+    expect(tall('roomy', long)).toBeGreaterThan(tall('roomy'));
+    expect(tall('short', long)).toBe(tall('short'));
+    expect(tall('roomy', ['Çay', 'Qehwe', 'Dew'])).toBeGreaterThan(tall('roomy'));
+  });
+});
+
+describe('a poll whose time ran out after it was read', () => {
+  it('is read once more, and shows how it ended', async () => {
+    const past = new Date(Date.now() - 1000).toISOString();
+    const client = fakeClient({ [READ]: ok({ id: 'p1', poll: counted({ mine: null, ended: true, endsAt: past }) }) });
+    testAuth.client = client;
+    renderWithProviders(<PollBlock postId="p1" poll={open({ endsAt: past })} />);
+    await waitFor(() => expect(results()).toEqual(['Çay, 80 percent', 'Qehwe, 20 percent']));
+    expect(client.calls.filter((c) => c.path === '/library/posts/p1')).toHaveLength(1);
   });
 });

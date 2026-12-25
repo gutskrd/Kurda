@@ -20,6 +20,7 @@ import { patchReactNativeWeb } from '../../reports/testing/rnWebPatches';
 import { doubleTap } from '../../testing/finger';
 import { fadeOut } from '../../testing/sheets';
 import { written } from '../testing/home';
+import { inkOver } from '../PaperPage';
 import { PageComments } from './PageComments';
 import { PostPage, type PagePost } from './PostPage';
 
@@ -50,6 +51,9 @@ function open(item: PagePost, routes: Parameters<typeof fakeClient>[0] = {}) {
   return { client, talk };
 }
 const keys = () => within(screen.getByTestId('page-rail')).getAllByRole('button').map((b) => b.getAttribute('data-testid'));
+
+/** A colour as the browser reports it back. */
+const rgb = (hex: string): string => `rgb(${[1, 3, 5].map((at) => parseInt(hex.slice(at, at + 2), 16)).join(', ')})`;
 
 describe('a post as a page', () => {
   it('says its words and who wrote them, with everything to do with it at the side', async () => {
@@ -127,9 +131,24 @@ describe('a post as a page', () => {
 
   it('lets a poll be answered on its page', () => {
     const poll = { choices: [{ text: 'Çay', votes: null }, { text: 'Qehwe', votes: null }], voters: 2, endsAt: new Date(Date.now() + 3_600_000).toISOString(), ended: false, mine: null, canVote: true };
-    open(page({ poll }));
-    expect(screen.getByText('Çay')).toBeTruthy();
+    const paper = { ...DEFAULT_PAPER, tone: 'forest' as const };
+    open(page({ poll, decor: { paper, strokes: [], notes: [] } }));
     expect(screen.getByText('Words p1')).toBeTruthy();
+    const tea = screen.getByRole('button', { name: 'Vote for Çay' });
+    // Outside the page’s body, which a screen reader hears as one thing, and in the ink of the page.
+    expect(screen.getByTestId('page-body').contains(tea)).toBe(false);
+    expect(getComputedStyle(screen.getByText('Çay')).color).toBe(rgb(inkOver(paper)));
+    expect(screen.queryByTestId('page-more')).toBeNull();
+  });
+
+  it('leads on to a poll that is too tall for the phone, with a line of every choice', () => {
+    const choices = Array.from({ length: 4 }, (_, i) => ({ text: `${i + 1} Bi dayik û bavê re li gund, li ber êgir`.slice(0, 40), votes: null }));
+    const poll = { choices, voters: 2, endsAt: new Date(Date.now() + 3_600_000).toISOString(), ended: false, mine: null, canVote: true };
+    const item = page({ poll, title: 'Pirsek dirêj ji bo hemû hevalan', excerpt: 'Peyv '.repeat(40).trim() });
+    testAuth.client = fakeClient({});
+    renderWithProviders(<PostPage item={item} width={320} height={520} room={{ top: 100, bottom: 90 }} onComments={vi.fn()} />);
+    expect(screen.getByTestId('page-more')).toBeTruthy();
+    expect(screen.getAllByRole('button', { name: /^Vote for / })).toHaveLength(4);
   });
 
   it('says that a post waits for its check, and leads nowhere for an author who is gone', () => {

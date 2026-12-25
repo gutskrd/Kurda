@@ -2632,7 +2632,6 @@ export const en = {
 
   // ---- the leaderboards ----------------------------------------------
   'rankings.board.weeklyXp': 'Weekly XP',
-  'rankings.board.xp': 'XP',
   'rankings.board.allTimeXp': 'All-time XP',
   'rankings.span': 'Period',
   'rankings.span.week': 'This week',
@@ -2653,12 +2652,8 @@ export const en = {
   'rankings.empty.globalBody': 'Once learners start earning XP, the rankings will fill up here.',
   'rankings.unit.xp': 'XP',
   'rankings.youMarker': 'you',
-  'rankings.rankBy': 'Rank by',
-  'rankings.board.zer': 'Zêr',
   'rankings.topOnly': 'The top {count}, from most to least.',
   'rankings.notInTop': 'Not in the top {count} yet.',
-  'rankings.empty.balanceGlobalBody': 'Once learners start collecting Zêr, the rankings will fill up here.',
-  'rankings.empty.balanceCountryBody': 'Nobody from your country is on this board yet.',
 
   // ---- comments, the daily reward, the library and the blocklist -----
   'comments.title': 'Comments',
@@ -4289,7 +4284,7 @@ export const en = {
     'Community posts by learners of 18 or over can be read by anyone, also without an account, and can appear in search engines. What learners under 18 write is shown only to them and their friends. Messages and letters go only to the people you send them to. When you repost a post, your friends see your name with it, and it is on your profile until you take it back.',
   'privacy.visibility.day': 'My day in the phone app is for your friends. They see it for 24 hours, and longer only if you keep it on your profile as a memory. From 18, you can choose to show it to everyone with an account for those 24 hours. You choose who may react to it. When you react to someone’s day with your face, only that person sees it. On a post, only its writer and your friends see your face; everyone else sees just the emoji and how many there are. We never use face recognition.',
   'privacy.visibility.rankings':
-    'The rankings show a username, a picture and a score: XP this week, all the XP ever earned, or the Zêr someone holds now. The rankings of everyone and of a country can be seen also without an account, and list only adults whose profile is visible to anyone or to Hevalo learners; friends see each other on their friends’ rankings, and the others in your weekly league see your username and XP. Learners under 18 are in a weekly league only if they turn it on, and there anyone who is not their friend sees them without their username. Everyone, the Hevalo team included, is ranked by the same rules. Turning off Weekly leagues in Settings takes you off every ranking; with your profile visible only to friends you are on your friends’ rankings alone, and with it visible to nobody, on none.',
+    'The rankings show a username, a picture and a score: XP this week, this season or of all time. The rankings of everyone and of a country can be seen also without an account, and list only adults whose profile is visible to anyone or to Hevalo learners; friends see each other on their friends’ rankings, and the others in your weekly league see your username and XP. Learners under 18 are in a weekly league only if they turn it on, and there anyone who is not their friend sees them without their username. Everyone, the Hevalo team included, is ranked by the same rules. Turning off Weekly leagues in Settings takes you off every ranking; with your profile visible only to friends you are on your friends’ rankings alone, and with it visible to nobody, on none.',
   'privacy.visibility.games':
     'In a game opened to anyone with its code, other players see your name and picture only if they are your friends or everyone playing is an adult; otherwise you show as “Player” and a number. Open games where players write to each other are kept to one age group: 13 to 15, 16 to 17, or adults; the others have no chat and are open to every age. Phone numbers, email addresses, links and social media names can’t be written in any game.',
   'privacy.visibility.block': 'You can block anyone. Somebody you block can no longer find or contact you.',
@@ -5305,7 +5300,7 @@ export const en = {
   'learn.tools.sentence': 'Put a sentence’s words in order',
   'learn.tools.hear': 'Listen and find what was said',
   'learn.exercise.again': 'Another round',
-  'learn.rankingsSub': 'Your league, and who leads in XP and Zêr',
+  'learn.rankingsSub': 'Your league, and who has the most XP',
   'chat.filter.all': 'All',
   'chat.filter.unread': 'Unread',
   'chat.filter.search': 'Search conversations',
@@ -6403,6 +6398,9 @@ export const en = {
   'letters.paper.tone.azure': 'Pale blue',
   'chat.preview.sticker': 'Sticker',
   'chat.sticker': 'Sticker: {name}',
+  'rankings.span.season': 'This season',
+  'rankings.board.seasonXp': 'Season XP',
+  'rankings.empty.countryEver': 'Nobody from your country is on this board yet.',
 } as const;
 
 export type MessageKey = keyof typeof en;

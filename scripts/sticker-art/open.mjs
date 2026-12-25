@@ -11,7 +11,7 @@ import { dirname, extname, join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const ART = dirname(fileURLToPath(import.meta.url));
-const ROOTS = { fonts: join(ART, '..', '..', 'mobile', 'assets', 'fonts'), brand: join(ART, '..', 'brand'), faces: join(ART, 'fonts') };
+const ROOTS = { fonts: join(ART, '..', '..', 'mobile', 'assets', 'fonts'), brand: join(ART, '..', 'brand'), faces: join(ART, 'fonts'), shop: join(ART, '..', '..', 'web', 'public', 'cosmetics', 'backgrounds') };
 register();
 const { characterSvg } = await import(pathToFileURL(join(ART, '..', '..', 'shared', 'src', 'characters', 'index.ts')).href);
 /** Hamo and Xezo, from their own drawings. */
@@ -33,7 +33,7 @@ export async function openPainter() {
       res.setHeader('content-type', 'image/svg+xml');
       return res.end(CAST[asked]);
     }
-    const named = /^\/(fonts|brand|faces)(\/.*)$/.exec(asked);
+    const named = /^\/(fonts|brand|faces|shop)(\/.*)$/.exec(asked);
     const root = named ? ROOTS[named[1]] : ART;
     const path = join(root, named ? named[2] : asked);
     if (!path.startsWith(root) || !existsSync(path)) {

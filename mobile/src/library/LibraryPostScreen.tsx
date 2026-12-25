@@ -324,7 +324,7 @@ export function LibraryPostScreen({ postId, openGift, onExit }: { postId: string
               {post.audioUrl ? <AudioPlayer url={post.audioUrl} /> : null}
               {/* Whole on its sheet, or over pictures on a strip of its paper's colour (feed/PostPaper.tsx). */}
               {sheet ? (
-                <PostOnPaper title={titled ? null : post.title} body={post.body} decor={sheet} testID="post-paper" />
+                <PostOnPaper title={titled ? null : post.title} body={post.body} decor={sheet} snug={Boolean(post.poll || post.quoted)} testID="post-paper" />
               ) : sided ? null : decor && post.body ? (
                 <PostStrip decor={decor} testID="post-strip">
                   <StripWords decor={decor} text={post.body} />

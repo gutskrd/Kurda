@@ -66,19 +66,9 @@ describe('the league page', () => {
     expect(screen.getByRole('img', { name: /^Kanî League.*, reached$/ })).toBeTruthy();
     expect(screen.getByRole('img', { name: /^Çem League.*, your league$/ })).toBeTruthy();
     expect(screen.getAllByRole('img', { name: /, still ahead$/ })).toHaveLength(3);
-    // The group, with you in it.
-    expect(screen.getByText('azad')).toBeTruthy();
+    // The group's table is the rankings' own.
+    expect(screen.queryByText('azad')).toBeNull();
     expect(screen.queryByText('Your week starts with a lesson')).toBeNull();
-  });
-
-  it('opens someone’s profile from their row, and not from your own or a nameless one', async () => {
-    const nameless = { userId: null, username: null, weeklyXp: 90, rank: 3, isSelf: false, tier: 'cem' as const, zone: 'stay' as const };
-    testAuth.client = fakeClient({ 'GET /me/league': ok(week({ groupSize: 3, standings: [...week().standings, nameless] })) });
-    renderWithProviders(<LeagueScreen onExit={() => undefined} />);
-    fireEvent.click(await screen.findByRole('button', { name: /^#1, azad/ }));
-    expect(navigation.navigate).toHaveBeenCalledWith('UserProfile', { userId: 'u1' });
-    expect(screen.queryByRole('button', { name: /^#2, / })).toBeNull();
-    expect(screen.queryByRole('button', { name: /^#3, / })).toBeNull();
   });
 
   it('before the week’s first lesson, Hevalo rests and the lesson starts the week', async () => {

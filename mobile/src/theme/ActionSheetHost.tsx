@@ -84,16 +84,19 @@ const PICTURE: Partial<Record<string, IconName>> = {
   'bubble.left.and.bubble.right': 'chat',
   'eye.slash': 'eye-off',
   flag: 'flag',
+  globe: 'globe',
   'hand.wave': 'wave',
   link: 'link',
   nosign: 'block',
   pencil: 'pencil',
+  'person.2': 'people',
   'person.badge.minus': 'user-minus',
   'person.crop.circle': 'person',
   'speaker.slash': 'mute',
   'square.and.arrow.up': 'share',
   textformat: 'text',
   trash: 'trash',
+  trophy: 'trophy',
 };
 
 /** The delay before a chosen action runs: the sheet's slide out, so a sheet the action opens is not laid over it. */

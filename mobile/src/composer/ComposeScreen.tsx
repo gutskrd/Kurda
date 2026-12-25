@@ -695,6 +695,7 @@ export function ComposeScreen({
                     inputRef={bodyRef}
                     sheetRef={flight.sheetRef}
                     asked={asked}
+                    short={!!poll}
                     testID="composer-paper"
                   />
                 </Animated.View>

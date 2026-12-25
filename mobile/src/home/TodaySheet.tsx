@@ -219,7 +219,7 @@ function LeagueLine(): React.JSX.Element | null {
   }
   return (
     <Pressable
-      onPress={() => navigation.navigate('Rankings', { board: 'xp', span: 'week' })}
+      onPress={() => navigation.navigate('Rankings', { span: 'week' })}
       accessibilityRole="button"
       accessibilityLabel={`${title}. ${detail}`}
       testID="today-sheet-league"

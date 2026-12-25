@@ -8,7 +8,7 @@ import { useTheme } from '../theme/ThemeProvider';
  * `refreshControl`. The spinner turns until `reload` settles, whether or not it succeeds; failures are the
  * screen's to show. Nothing is updated after the screen unmounts.
  */
-export function usePullRefresh(reload: () => unknown): React.JSX.Element {
+export function usePullRefresh(reload: () => unknown, tint?: string): React.JSX.Element {
   const { colors } = useTheme();
   const [refreshing, setRefreshing] = useState(false);
   const latest = useRef(reload);
@@ -33,5 +33,5 @@ export function usePullRefresh(reload: () => unknown): React.JSX.Element {
       }),
     [],
   );
-  return <RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={colors.textSecondary} />;
+  return <RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={tint ?? colors.textSecondary} />;
 }

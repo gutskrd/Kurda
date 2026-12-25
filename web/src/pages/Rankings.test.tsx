@@ -61,9 +61,8 @@ describe('Rankings', () => {
   it('opens on XP this week, with your league first as a card that opens the whole league, then the board', async () => {
     const fetch = signedIn({ '/me/league': IN_GROUP, '/leaderboards/': BOARD });
     renderApp(<Rankings />, ['/app/rankings']);
-    const rankBy = screen.getByRole('group', { name: en['rankings.rankBy'] });
-    expect(within(rankBy).getByRole('radio', { name: en['rankings.board.xp'] })).toBeChecked();
-    expect(screen.getByRole('radio', { name: en['rankings.span.week'] })).toBeChecked();
+    const time = screen.getByRole('group', { name: en['rankings.span'] });
+    expect(within(time).getByRole('radio', { name: en['rankings.span.week'] })).toBeChecked();
     const card = await screen.findByRole('link', { name: /Çem League/ });
     expect(card).toHaveAttribute('href', '/app/rankings/league');
     expect(card.textContent).toContain('Place 4 of 20 · 180 XP');
@@ -99,13 +98,21 @@ describe('Rankings', () => {
     expect(await screen.findByRole('list', { name: en['rankings.board.allTimeXp'] })).toBeInTheDocument();
   });
 
-  it('opens on all time from a link to it, and an old link to the leaderboard tab lands on XP this week', async () => {
+  it('turns to this season, a board of its own', async () => {
+    const fetch = signedIn({ '/me/league': IN_GROUP, '/leaderboards/season_xp': { ...BOARD, type: 'season_xp', depth: 1000 }, '/leaderboards/': BOARD });
+    renderApp(<Rankings />, ['/app/rankings']);
+    await userEvent.click(screen.getByRole('radio', { name: en['rankings.span.season'] }));
+    expect(asked(fetch, '/leaderboards/season_xp?scope=global&limit=25&offset=0')).toBe(true);
+    expect(await screen.findByRole('list', { name: en['rankings.board.seasonXp'] })).toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: /Çem League/ })).toBeNull();
+  });
+
+  it('opens on all time from a link to it, and an old link to a board that is gone lands on this week', async () => {
     signedIn({ '/me/league': IN_GROUP, '/leaderboards/': BOARD });
     const { unmount } = renderApp(<Rankings />, ['/app/rankings?span=all']);
     expect(screen.getByRole('radio', { name: en['rankings.span.all'] })).toBeChecked();
     unmount();
-    renderApp(<Rankings />, ['/app/rankings?tab=board']);
-    expect(screen.getByRole('radio', { name: en['rankings.board.xp'] })).toBeChecked();
+    renderApp(<Rankings />, ['/app/rankings?board=zer']);
     expect(screen.getByRole('radio', { name: en['rankings.span.week'] })).toBeChecked();
   });
 
@@ -132,9 +139,9 @@ describe('Rankings', () => {
 
 const row = (i: number, username: string, score: number, rank = i) => ({ userId: `p${i}`, rank, username, score, avatarUrl: null });
 
-/** A Zêr board that stops at four, and reached it: two of the four tied for second. */
-const ZER = {
-  type: 'zer',
+/** An all-time board that stops at four, and reached it: two of the four tied for second. */
+const ALL = {
+  type: 'all_time_xp',
   scope: 'global',
   top: [row(1, 'dilan', 900), row(2, 'azad', 500), row(3, 'rojin', 500, 2), row(4, 'baran', 100)],
   total: 4,
@@ -142,77 +149,44 @@ const ZER = {
   depth: 4,
 };
 
-/** A whole page of Zêr and one more after it. */
-const ZER_FIRST = {
-  type: 'zer',
-  scope: 'global',
-  top: Array.from({ length: 25 }, (_, i) => row(i + 1, `zer${i + 1}`, 1000 - i)),
-  total: 26,
-  me: null,
-  depth: 1000,
-};
-const ZER_REST = { ...ZER_FIRST, top: [row(26, 'zer26', 10)] };
+/** A whole page and one more after it. */
+const FIRST = { ...ALL, top: Array.from({ length: 25 }, (_, i) => row(i + 1, `xp${i + 1}`, 1000 - i)), total: 26, depth: 1000 };
+const REST = { ...FIRST, top: [row(26, 'xp26', 10)] };
 
-describe('Rankings, by Zêr', () => {
-  /** Each row as it reads, without the words drawn inside the coin's own picture, which is hidden from a screen reader. */
-  const rows = (name: string): string[] =>
-    within(screen.getByRole('list', { name }))
+describe('a board that stops at a depth', () => {
+  const list = (): HTMLElement => screen.getByRole('list', { name: en['rankings.board.allTimeXp'] });
+  const rows = (): string[] =>
+    within(list())
       .getAllByRole('listitem')
-      .map((li) => {
-        const copy = li.cloneNode(true) as HTMLElement;
-        copy.querySelectorAll('[aria-hidden="true"]').forEach((el) => el.remove());
-        return copy.textContent ?? '';
-      });
+      .map((li) => li.textContent ?? '');
 
-  it('switches what the board ranks, asks for that board, and ranks a tie as one place', async () => {
-    const fetch = vi.fn(routedFetch({ '/me/league': RESTING, '/leaderboards/zer': ZER, '/leaderboards/weekly_xp': BOARD }));
-    vi.stubGlobal('fetch', fetch);
-    renderApp(<Rankings />, ['/app/rankings']);
-    const rankBy = screen.getByRole('group', { name: en['rankings.rankBy'] });
-    expect(within(rankBy).getByRole('radio', { name: en['rankings.board.xp'] })).toBeChecked();
-    expect(await screen.findByText('rojda')).toBeInTheDocument();
-
-    await userEvent.click(within(rankBy).getByRole('radio', { name: en['rankings.board.zer'] }));
-    expect(within(rankBy).getByRole('radio', { name: en['rankings.board.zer'] })).toBeChecked();
+  it('ranks a tie as one place, and says at its foot that it is the top', async () => {
+    vi.stubGlobal('fetch', vi.fn(routedFetch({ '/me/league': RESTING, '/leaderboards/all_time_xp': ALL })));
+    renderApp(<Rankings />, ['/app/rankings?span=all']);
     expect(await screen.findByText('dilan')).toBeInTheDocument();
-    expect(fetch.mock.calls.some(([url]) => String(url).includes('/leaderboards/zer?scope=global&limit=25&offset=0'))).toBe(true);
-    // this week or all time is for XP alone
-    expect(screen.queryByRole('group', { name: en['rankings.span'] })).toBeNull();
-    // Most to least, the tie sharing second, each amount with the coin beside it and its name for a screen reader.
-    expect(rows(en['rankings.board.zer'])).toEqual(['1dilan900 Zêr', '2azad500 Zêr', '2rojin500 Zêr', '4baran100 Zêr']);
-    const first = within(screen.getByRole('list', { name: en['rankings.board.zer'] })).getAllByRole('listitem')[0]!;
-    expect(first.querySelector('.rank-amount svg')).not.toBeNull();
-    // The board stopped at its depth and reached it: this is the top of it, not everyone.
+    expect(rows()).toEqual(['1dilan900 XP', '2azad500 XP', '2rojin500 XP', '4baran100 XP']);
     expect(screen.getByText(en['rankings.topOnly'].replace('{count}', '4'))).toBeInTheDocument();
-    expect(screen.queryByText('rojda')).toBeNull();
   });
 
-  it('opens on the board the address names, and shows it a page at a time', async () => {
-    const fetch = vi.fn(
-      routedFetch({
-        '/leaderboards/zer?scope=global&limit=25&offset=25': ZER_REST,
-        '/leaderboards/zer': ZER_FIRST,
-        '/me/league': RESTING,
-      }),
-    );
+  it('opens on the time the address names, and shows the board a page at a time', async () => {
+    const fetch = vi.fn(routedFetch({ '/leaderboards/all_time_xp?scope=global&limit=25&offset=25': REST, '/leaderboards/all_time_xp': FIRST, '/me/league': RESTING }));
     vi.stubGlobal('fetch', fetch);
-    renderApp(<Rankings />, ['/app/rankings?board=zer']);
-    expect(screen.getByRole('radio', { name: en['rankings.board.zer'] })).toBeChecked();
-    expect(await screen.findByText('zer1')).toBeInTheDocument();
-    expect(rows(en['rankings.board.zer'])).toHaveLength(25);
-    expect(screen.queryByText('zer26')).toBeNull();
+    renderApp(<Rankings />, ['/app/rankings?span=all']);
+    expect(await screen.findByText('xp1')).toBeInTheDocument();
+    expect(rows()).toHaveLength(25);
+    expect(screen.queryByText('xp26')).toBeNull();
 
     await userEvent.click(screen.getByRole('button', { name: en['rankings.showMore'].replace('{count}', '1') }));
-    expect(await screen.findByText('zer26')).toBeInTheDocument();
-    expect(rows(en['rankings.board.zer'])).toHaveLength(26);
+    expect(await screen.findByText('xp26')).toBeInTheDocument();
+    expect(rows()).toHaveLength(26);
     expect(screen.getByText(en['rankings.thatsEveryone'].replace('{total}', '26'))).toBeInTheDocument();
     expect(fetch.mock.calls.some(([url]) => String(url).includes('/leaderboards/weekly_xp'))).toBe(false);
   });
 
-  it('keeps your own balance in view below a page that does not reach you, with no place when the board stops before you', async () => {
-    const below = { ...ZER, total: 4, depth: 1000, me: { rank: null, score: 35 } };
-    vi.stubGlobal('fetch', vi.fn(routedFetch({ '/leaderboards/zer': below, '/me/league': RESTING })));
-    renderApp(<Rankings />, ['/app/rankings?board=zer']);
+  it('keeps your own XP in view below a page that does not reach you, with no place when the board stops before you', async () => {
+    const below = { ...ALL, total: 4, depth: 1000, me: { rank: null, score: 35 } };
+    vi.stubGlobal('fetch', vi.fn(routedFetch({ '/leaderboards/all_time_xp': below, '/me/league': RESTING })));
+    renderApp(<Rankings />, ['/app/rankings?span=all']);
     expect(await screen.findByText(en['rankings.notInTop'].replace('{count}', '1,000'))).toBeInTheDocument();
     const standing = document.querySelector('.rank-standing')!;
     expect(standing.textContent).toContain(en['games.you']);
@@ -220,22 +194,20 @@ describe('Rankings, by Zêr', () => {
     expect(standing.textContent).toContain('35');
   });
 
-  it('says a balance board is empty in its own words, and offers to try again when it cannot be read', async () => {
+  it('says when nobody is on it, and offers to try again when it cannot be read', async () => {
     let up = false;
     vi.stubGlobal(
       'fetch',
       vi.fn(async (url: string) => {
         if (!String(url).includes('/leaderboards/')) return jsonResponse(200, RESTING);
         if (!up) return jsonResponse(500, { code: 'OOPS', message: 'no' });
-        return jsonResponse(200, { ...ZER, top: [], total: 0 });
+        return jsonResponse(200, { ...ALL, top: [], total: 0 });
       }),
     );
-    renderApp(<Rankings />, ['/app/rankings?board=zer']);
+    renderApp(<Rankings />, ['/app/rankings?span=all']);
     const retry = await screen.findByRole('button', { name: en['common.retry'] });
     up = true;
     await userEvent.click(retry);
-    expect(await screen.findByText(en['rankings.empty.balanceGlobalBody'])).toBeInTheDocument();
-    expect(screen.getByText(en['rankings.empty.global'])).toBeInTheDocument();
-    expect(screen.queryByText(en['rankings.empty.globalBody'])).toBeNull();
+    expect(await screen.findByText(en['rankings.empty.globalBody'])).toBeInTheDocument();
   });
 });
