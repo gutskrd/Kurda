@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { Image, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 import {
   GARDEN_THEMES,
@@ -78,6 +78,8 @@ export function GardenLooks({
   const { colors } = useTheme();
   const dir = useDirection();
   const { height: screen } = useWindowDimensions();
+  const mirrored = dir.row === 'row-reverse';
+  const scroller = useRef<ScrollView>(null);
   const wearing = garden.theme ?? 'default';
   const owned = new Set<GardenThemeKey>(garden.themes ?? ['default']);
   const [chosen, setChosen] = useState<GardenThemeKey>(wearing);
@@ -142,6 +144,11 @@ export function GardenLooks({
         )}
       </View>
       <ScrollView
+        ref={scroller}
+        // Right to left, the first look is on the right, so the row starts there, as the row of tiles does.
+        onContentSizeChange={() => {
+          if (mirrored) scroller.current?.scrollToEnd({ animated: false });
+        }}
         horizontal
         showsHorizontalScrollIndicator={false}
         style={ROOM.scroller}
@@ -193,8 +200,8 @@ export function GardenLooks({
 const styles = StyleSheet.create({
   looks: { gap: spacing.md },
   preview: { alignItems: 'center', overflow: 'hidden' },
-  chosen: { alignItems: 'center', gap: spacing.ms },
-  grow: { flex: 1, gap: 2 },
+  chosen: { flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', columnGap: spacing.ms, rowGap: spacing.xs },
+  grow: { flexShrink: 1, gap: 2 },
   name: { fontSize: typography.sizes.text, fontWeight: typography.weights.semibold },
   line: { fontSize: typography.sizes.text },
   on: { alignItems: 'center', gap: spacing.xs },

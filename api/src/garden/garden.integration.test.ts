@@ -464,6 +464,31 @@ describe.skipIf(!DATABASE_URL)('the learner’s garden (integration)', () => {
     expect(await wallet.verifyConsistency(ned.id, 'gewher')).toBe(true);
   });
 
+  it('picks everything ready with one request, pays it as one by one would, and has nothing left for a second', async () => {
+    const oya = await learner('pickall');
+    await pool.query(`UPDATE users SET premium_until = '2030-01-01T00:00:00Z' WHERE id = $1`, [oya.id]);
+    await garden(oya);
+    await give(oya, GARDEN_KINDS.tu.price + GARDEN_KINDS.beehive.price);
+    const tu = (await call(oya, 'POST', '/me/garden/buy', { kind: 'tu' })).json().placed as string;
+    const hive = (await call(oya, 'POST', '/me/garden/buy', { kind: 'beehive' })).json().placed as string;
+    expect((await call(oya, 'POST', '/me/garden/harvest')).json().code).toBe('GARDEN_NOT_READY');
+    await pool.query(`UPDATE garden_things SET growth = $2, held = $3 WHERE id = $1`, [tu, (TREE_GROWN_DROPS + 20) * 2, GARDEN_KINDS.tu.yields]);
+    await pool.query(`UPDATE garden_things SET held = $2 WHERE id = $1`, [hive, GARDEN_KINDS.beehive.yields]);
+    const all = await call(oya, 'POST', '/me/garden/harvest', {});
+    expect(all.statusCode, all.body).toBe(200);
+    const fruit = GARDEN_KINDS.tu.yields + cropGewherOf('tu');
+    expect(all.json()).toMatchObject({ gewher: fruit + GARDEN_KINDS.beehive.yields, zer: TREE_HARVEST_ZER, cropLater: false });
+    expect(all.json().picked).toEqual([
+      expect.objectContaining({ id: tu, gewher: fruit, zer: TREE_HARVEST_ZER }),
+      { id: hive, gewher: GARDEN_KINDS.beehive.yields, zer: 0, gift: null },
+    ]);
+    expect(all.json().garden.things.some((t: Thing) => t.ready && t.kind !== 'well')).toBe(false);
+    expect(await gems(oya)).toBe(fruit + GARDEN_KINDS.beehive.yields);
+    expect((await call(oya, 'POST', '/me/garden/harvest', {})).json().code).toBe('GARDEN_NOT_READY');
+    expect(await wallet.verifyConsistency(oya.id, 'gewher')).toBe(true);
+    expect(await wallet.verifyConsistency(oya.id, 'zer')).toBe(true);
+  });
+
   it('pays a fruit tree’s gems on every day they are picked, though its crop count stays the same', async () => {
     const fay = await learner('fruit');
     await garden(fay);
@@ -534,6 +559,17 @@ describe.skipIf(!DATABASE_URL)('the learner’s garden (integration)', () => {
     const kinds = (res.json().garden.things as Thing[]).map((t) => t.kind).sort();
     expect(kinds).toEqual(['beru', 'flag', 'sunStone', GARDEN_FIRST_PATCH.kind, 'well']);
     expect((await call(jo, 'GET', '/me/garden')).json().arrived).toEqual([]);
+  });
+
+  it('brings the keepsake for water with the very pour that reaches it', async () => {
+    const kaz = await learner('stone');
+    await garden(kaz);
+    await setGarden(kaz, { water: 4, poured: 98 });
+    const poured = await call(kaz, 'POST', '/me/garden/water', {});
+    expect(poured.statusCode, poured.body).toBe(200);
+    const stone = poured.json().garden.things.find((t: Thing) => t.kind === 'sunStone');
+    expect(poured.json().arrived).toEqual([stone.id]);
+    expect((await garden(kaz)).things.filter((t) => t.kind === 'sunStone')).toHaveLength(1);
   });
 
   it('lights the Newroz fire in March and brings its fire bowl with a lesson then, never with a visit or on another day', async () => {

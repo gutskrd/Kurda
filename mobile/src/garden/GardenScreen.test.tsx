@@ -29,6 +29,7 @@ import {
   hurryPrice,
   isOpen,
   landingSquare,
+  squareNextTo,
   moveThing,
   newGarden,
   nextLevel,
@@ -753,10 +754,10 @@ describe('the green button', () => {
     renderWithProviders(<GardenScreen onExit={() => undefined} />);
     expect(await screen.findByTestId('garden-step-pick')).toBeTruthy();
     const pick = screen.getByTestId('garden-go');
-    expect(pick.getAttribute('aria-label')).toMatch(/: Bacansor$/);
+    expect(pick.getAttribute('aria-label')).toBe('Pick everything');
     expect(within(pick).getByTestId('garden-next-glow')).toBeTruthy();
     fireEvent.click(pick);
-    await waitFor(() => expect(client.calls.find((c) => c.path === '/me/garden/harvest')?.body).toEqual({ id: 'tom' }));
+    await waitFor(() => expect(client.calls.find((c) => c.path === '/me/garden/harvest')?.body).toEqual({}));
     cleanup();
 
     // Nothing drinks, and gems are held: the seeds.
@@ -766,6 +767,70 @@ describe('the green button', () => {
     expect(await screen.findByTestId('garden-step-plant')).toBeTruthy();
     fireEvent.click(screen.getByTestId('garden-go'));
     expect(await screen.findByTestId('garden-seed-shop')).toBeTruthy();
+  });
+
+  /** Three things ready to pick, and the garden with all of them picked. */
+  const threeRipe = (): { ripe: GardenState; picked: GardenState } => {
+    const ripe: GardenState = {
+      ...first(),
+      water: 0,
+      things: [
+        { id: 'tom', kind: 'tomatoes', u: 3, v: 3, growth: GARDEN_KINDS.tomatoes.drops * 2, harvests: 0, held: 3, level: 1 },
+        { id: 'pum', kind: 'pumpkin', u: 2, v: 2, growth: GARDEN_KINDS.pumpkin.drops * 2, harvests: 0, held: 5, level: 1 },
+        { id: 'oak', kind: 'beru', u: 4, v: 4, growth: 999, harvests: 0, held: 0, level: 1 },
+      ],
+    };
+    return { ripe, picked: { ...ripe, things: ripe.things.map((x) => ({ ...x, held: 0, harvests: 999 })) } };
+  };
+
+  it('picks everything with one press: the signs go at once, and the gems and gifts are said together', async () => {
+    const { ripe, picked } = threeRipe();
+    let answerIt = (): void => undefined;
+    const paid = {
+      gewher: 11,
+      picked: [
+        { id: 'tom', gewher: 3, zer: 0, gift: null },
+        { id: 'pum', gewher: 5, zer: 0, gift: null },
+        { id: 'oak', gewher: 3, zer: 0, gift: { sku: 'gift_tea', name: 'Tea' } },
+      ],
+    };
+    const client = fakeClient({ 'GET /me/garden': ok(answer(ripe)) });
+    const post = vi.fn(() => new Promise((done) => (answerIt = () => done(ok(answer(picked, { gewher: 131 }, paid))))));
+    testAuth.client = Object.assign(client, { post });
+    renderWithProviders(<GardenScreen onExit={() => undefined} />);
+    expect(await screen.findAllByTestId('garden-ready-sign')).toHaveLength(3);
+    await sensed(async (heard, felt) => {
+      fireEvent.click(screen.getByTestId('garden-go'));
+      // Nothing has been answered yet, and the signs are gone already, heard and felt once.
+      await waitFor(() => expect(screen.queryAllByTestId('garden-ready-sign')).toHaveLength(0));
+      expect(heard.filter((x) => x === 'reward')).toHaveLength(1);
+      expect(felt.filter((x) => x === 'correct')).toHaveLength(1);
+    });
+    // How many gems it paid is only said once the server has.
+    expect(screen.queryByText(/gems\./)).toBeNull();
+    await act(async () => answerIt());
+    await waitFor(() => expect(screen.getByTestId('garden-note').textContent).toMatch(/^\+11 gems\. And a gift in your bag: Tea\./));
+    expect(post).toHaveBeenCalledTimes(1);
+  });
+
+  it('puts the signs back when picking did not reach the server', async () => {
+    const { ripe } = threeRipe();
+    testAuth.client = fakeClient({ 'GET /me/garden': ok(answer(ripe)), 'POST /me/garden/harvest': fail({ kind: 'network', message: 'offline' }) });
+    renderWithProviders(<GardenScreen onExit={() => undefined} />);
+    await screen.findAllByTestId('garden-ready-sign');
+    fireEvent.click(screen.getByTestId('garden-go'));
+    expect(await screen.findByTestId('garden-failed')).toBeTruthy();
+    expect(screen.getAllByTestId('garden-ready-sign')).toHaveLength(3);
+  });
+
+  it('says how many grew and are ready, not a sentence for each', async () => {
+    const { ripe } = threeRipe();
+    const start = first();
+    const grew = ripe.things.map((x) => ({ id: x.id, stage: 1 as const }));
+    testAuth.client = fakeClient({ 'GET /me/garden': ok(answer(start)), 'POST /me/garden/water': ok(answer(ripe, {}, { poured: 4, grew, ready: ['tom', 'pum'] })) });
+    renderWithProviders(<GardenScreen onExit={() => undefined} />);
+    fireEvent.click(await screen.findByTestId('garden-go'));
+    expect((await screen.findByTestId('garden-note')).textContent).toMatch(/^Poured: 4\. 3 plants grew! 2 are ready to pick\./);
   });
 
   it('waters the one plant pointed at while a garden is too new to be watered all at once', async () => {
@@ -1095,7 +1160,7 @@ describe('choosing a square', () => {
   it('shows what was chosen on a good square, pointed at, and sets it down on another with one tap', async () => {
     const start = first();
     const [u, v] = freeSquare(start);
-    const client = fakeClient({ 'GET /me/garden': ok(answer(start)), 'POST /me/garden/buy': ok(answer(withTulips(start, u, v), { gewher: 90 }, { placed: 'tul' })) });
+    const client = fakeClient({ 'GET /me/garden': ok(answer(start)), 'POST /me/garden/buy': ok(answer(withTulips(start, u, v), { gewher: 0 }, { placed: 'tul' })) });
     testAuth.client = client;
     renderWithProviders(<GardenScreen seeds onExit={() => undefined} />);
     await chooseTulips();
@@ -1107,6 +1172,48 @@ describe('choosing a square', () => {
     expect(await screen.findByTestId('garden-thing-tul')).toBeTruthy();
     expect(screen.queryByTestId('garden-pointer-coming')).toBeNull();
     expect(bodies(client, '/me/garden/buy')).toEqual([{ kind: 'tulips', requestId: expect.any(String), u, v }]);
+  });
+
+  it('offers another beside one just set down, paid only if it is, until the learner is done', async () => {
+    const start = first();
+    const [u, v] = landingSquare(start, 'tulips')!;
+    const bed = withTulips(start, u, v);
+    const client = fakeClient({ 'GET /me/garden': ok(answer(start)), 'POST /me/garden/buy': ok(answer(bed, { gewher: 90 }, { placed: 'tul' })) });
+    testAuth.client = client;
+    renderWithProviders(<GardenScreen seeds onExit={() => undefined} />);
+    await chooseTulips();
+    fireEvent.click(await screen.findByTestId('garden-set-down'));
+    expect((await screen.findByText('Another one?')).getAttribute('data-testid')).toBe('garden-placing-says');
+    expect(screen.getByTestId('garden-placing-price').textContent).toBe(String(GARDEN_KINDS.tulips.price));
+    fireEvent.click(screen.getByTestId('garden-set-down'));
+    await waitFor(() => expect(bodies(client, '/me/garden/buy')).toHaveLength(2));
+    const [a, b] = squareNextTo(bed, u, v)!;
+    expect(bodies(client, '/me/garden/buy')[1]).toMatchObject({ kind: 'tulips', u: a, v: b });
+    fireEvent.click(await screen.findByRole('button', { name: 'Done' }));
+    expect(screen.queryByTestId('garden-placing')).toBeNull();
+    expect(bodies(client, '/me/garden/buy')).toHaveLength(2);
+  });
+
+  it('shows what is alike in the shed once with its count, and brings the next of them after the first', async () => {
+    const start = withTulips(first(), null, null);
+    const two: GardenState = { ...start, things: [...start.things, { ...start.things.at(-1)!, id: 'tul2' }] };
+    const [u, v] = landingSquare(two, 'tulips')!;
+    const client = fakeClient({
+      'GET /me/garden': ok(answer(two)),
+      'POST /me/garden/move': ok(answer({ ...two, things: two.things.map((x) => (x.id === 'tul' ? { ...x, u, v } : x)) })),
+    });
+    testAuth.client = client;
+    renderWithProviders(<GardenScreen onExit={() => undefined} />);
+    fireEvent.click(await screen.findByTestId('garden-open-hut'));
+    const row = await screen.findByTestId('garden-shed-tul');
+    expect(within(row).getByText('Lale (Tulips) × 2')).toBeTruthy();
+    expect(screen.queryByTestId('garden-shed-tul2')).toBeNull();
+    fireEvent.click(within(row).getByRole('button', { name: 'Set it down' }));
+    fireEvent.click(await screen.findByTestId('garden-set-down'));
+    expect(await screen.findByText('Another one?')).toBeTruthy();
+    expect(screen.queryByTestId('garden-placing-price')).toBeNull();
+    fireEvent.click(screen.getByTestId('garden-set-down'));
+    await waitFor(() => expect(bodies(client, '/me/garden/move').map((b) => (b as { id: string }).id)).toEqual(['tul', 'tul2']));
   });
 
   it('costs nothing when let go of', async () => {
@@ -1129,7 +1236,7 @@ describe('choosing a square', () => {
       'GET /me/garden': ok(answer(start)),
       'POST /me/garden/buy': () => {
         tries += 1;
-        return tries === 1 ? fail({ kind: 'network', message: 'offline' }) : ok(answer(withTulips(start, u, v), {}, { placed: 'tul' }));
+        return tries === 1 ? fail({ kind: 'network', message: 'offline' }) : ok(answer(withTulips(start, u, v), { gewher: 0 }, { placed: 'tul' }));
       },
     });
     testAuth.client = client;
@@ -1837,7 +1944,7 @@ describe('the first week', () => {
 });
 
 describe('friends who came by', () => {
-  const visits = [{ id: 'f1', username: 'berivan', name: 'Berîvan', reaction: 'lovely' as const, watered: true, at: '2026-12-10T09:00:00.000Z' }];
+  const visits = [{ id: 'f1', username: 'berivan', name: 'Berîvan', avatarUrl: null, reaction: 'lovely' as const, watered: true, at: '2026-12-10T09:00:00.000Z' }];
 
   it('tells how many came on a button in the sky, opens a garden to visit back, and has read the others once closed', async () => {
     const also = { ...visits[0]!, id: 'f2', username: 'azad', name: 'Azad', watered: false, at: '2026-12-10T08:00:00.000Z' };

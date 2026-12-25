@@ -27,7 +27,7 @@ of ripe, and a full well beside the patch. The first visit fetches the well, wat
 first day's gem.
 
 One line on the garden's page names the one thing most worth doing now (`gardenNextStep`), and in the phone app one green
-button beside it does it: pick what is ready, pour the water held, fetch the well when it is full and something drinks,
+button beside it does it: pick everything that is ready, pour the water held, fetch the well when it is full and something drinks,
 open land once it can be, plant while gems buy something and a square is free, raise something, and otherwise say the
 well is filling or point to the next lesson.
 
@@ -286,7 +286,7 @@ Some things are never sold, only earned, and stay in the garden as its history:
 | Keepsake | Earned |
 |---|---|
 | Flag of Kurdistan | seven days learned, one after another or not |
-| Sun stone | 100 buckets poured |
+| Sun stone | 100 buckets poured, there with the pour that reaches it |
 | League cup (bearing the Kanî crest) | the first league promotion |
 | Kilim with tea | thirty days learned, one after another or not |
 | Cup of apples (the road certificate’s trophy) | every lesson on the lesson road finished, as earns its first certificate |
@@ -337,12 +337,13 @@ Some things are never sold, only earned, and stay in the garden as its history:
   on it scrolls. The garden's name stands at the top with what is held under it: water, gems and, for an adult, Zêr. Over
   the clouds is one plate: Hevalo's head, which opens the goals, one line, and the green button. Beside the name a spade
   opens what is wanted now and then, each a painted picture with a word: seeds, paths, looks, the animals met and
-  sharing. Friends who came by, and taking a move back, are round buttons under the purse, there only while there is
-  something behind them.
+  sharing. Friends who came by (the newest one's face, with how many came) and taking a move back are round buttons
+  under the purse, there only while there is something behind them.
 - A friend's garden has the same plate: the green button waters the first plant that is thirsty, and a smile holds the
   four warm words.
 - In the phone app a new thing, bought or out of the shed, first waits on the free square with most room for it. A tap on
-  another square takes it there, "Set it down" plants it, and only then is it paid for; ✕ puts it back at no cost. After
+  another square takes it there, "Set it down" plants it, and only then is it paid for; ✕ puts it back at no cost. While
+  the gems or the shed hold another of the same kind and the hill has room, one more is offered beside it. After
   a move a round button in the picture's corner takes it back, one move at a time, until the learner leaves the garden.
 - A tap picks the thing whose painted shape is under the finger, not its box, and otherwise the square; while moving
   a thing, the open squares are outlined. Screen readers get a button for each thing and each open square instead.

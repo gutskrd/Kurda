@@ -1446,8 +1446,8 @@ describe('the first week', () => {
 
 describe('friends who came by', () => {
   const visits = [
-    { id: 'f1', username: 'berivan', name: 'Berîvan', reaction: 'lovely' as const, watered: true, at: new Date(NOW).toISOString() },
-    { id: 'f2', username: 'zana', name: 'Zana', reaction: null, watered: true, at: new Date(NOW - MIN).toISOString() },
+    { id: 'f1', username: 'berivan', name: 'Berîvan', avatarUrl: null, reaction: 'lovely' as const, watered: true, at: new Date(NOW).toISOString() },
+    { id: 'f2', username: 'zana', name: 'Zana', avatarUrl: null, reaction: null, watered: true, at: new Date(NOW - MIN).toISOString() },
   ];
 
   it('lists who came and what they left, each with a way to visit back', async () => {

@@ -24,6 +24,7 @@ export function PlaceTray({
   busy = false,
   onPlace,
   onCancel,
+  leave = 'common.cancel',
   foot,
 }: {
   picture: GardenPictureName;
@@ -36,6 +37,8 @@ export function PlaceTray({
   /** sets it down on the square it is shown on; left out while it still stands where it was */
   onPlace?: () => void;
   onCancel: () => void;
+  /** what the way out is called: taking it back, or being done once something was set down */
+  leave?: 'common.cancel' | 'common.done';
   /** how much room to leave under it, where it stands over the tab bar */
   foot?: number;
 }): React.JSX.Element {
@@ -68,7 +71,7 @@ export function PlaceTray({
           onPress={onCancel}
           disabled={busy}
           accessibilityRole="button"
-          accessibilityLabel={t('common.cancel')}
+          accessibilityLabel={t(leave)}
           style={({ pressed }) => [styles.close, { backgroundColor: colors.controlTrack, opacity: pressed ? pressedDim : 1 }]}
           testID="garden-move-cancel"
         >

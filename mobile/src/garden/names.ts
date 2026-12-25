@@ -201,3 +201,10 @@ const NEW_IN: Record<GardenUnlock, TranslationKey> = {
 /** The lines for what learning day `days` brings to the garden; none for a day that brings nothing. */
 export const newOnDay = (t: Translate, days: number, number: (n: number) => string): string[] =>
   unlocksOn(days).map((what) => t(NEW_IN[what], { count: number(FIRST_PATHS.count) }));
+
+/** Names in a row, one that comes several times said once with how many: "Sêv × 2, Tû". */
+export function counted(names: readonly string[], number: (n: number) => string): string {
+  const many = new Map<string, number>();
+  for (const name of names) many.set(name, (many.get(name) ?? 0) + 1);
+  return [...many].map(([name, n]) => (n > 1 ? `${name} × ${number(n)}` : name)).join(', ');
+}

@@ -5814,7 +5814,12 @@ export type TranslationKey =
   | 'letters.paper.tone.pomegranate'
   | 'letters.paper.tone.forest'
   | 'letters.paper.tone.sea'
-  | 'garden.more';
+  | 'garden.more'
+  | 'garden.pickAll'
+  | 'garden.grew.many'
+  | 'garden.readyNow.many'
+  | 'garden.place.another'
+  | 'comments.title';
 
 /** One language's strings, every key required, so a missing one is a type error in that language's file. */
 export type Catalog = Record<TranslationKey, string>;

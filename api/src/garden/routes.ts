@@ -19,7 +19,8 @@ const pay = z.enum(['gewher', 'zer']).optional();
 const buyBody = z.object({ kind: z.string().min(1).max(24), u: square.optional(), v: square.optional(), requestId: z.string().uuid().optional(), pay });
 /** A thing and its new square; no square sends it to the shed. */
 const moveBody = z.object({ id: thingId, u: square.nullable(), v: square.nullable() });
-const pickBody = z.object({ id: thingId });
+/** The one thing to pick; everything that stands ready when left out. */
+const pickBody = z.object({ id: thingId.optional() }).nullish();
 /** A key that makes a fetch tried again fetch once, and the most gems the learner agreed to pay to fetch a resting well now. */
 const fetchBody = z.object({ requestId: z.string().uuid(), pay: z.number().int().min(0).max(WELL_HURRY[WELL_HURRY.length - 1]!.gewher).optional() });
 /** A grown harvest thing to raise a level, and a key that makes a retried raise pay once. */
@@ -69,9 +70,9 @@ export function registerGardenRoutes(server: FastifyInstance, gardens: GardenSer
     gardens.water(req.user!.id, req.body.count ?? GARDEN_POUR_MOST, req.body.id),
   );
 
-  /** Picks a ripe crop, fruit or honey. 404 GARDEN_NOT_FOUND, 409 GARDEN_NOT_READY. */
+  /** Picks a ripe crop, fruit or honey, or everything ready at once. 404 GARDEN_NOT_FOUND, 409 GARDEN_NOT_READY. */
   app.post('/me/garden/harvest', { schema: { body: pickBody }, config: QUICK, preHandler: requireAuth }, async (req) =>
-    gardens.harvest(req.user!.id, req.body.id),
+    gardens.harvest(req.user!.id, req.body?.id),
   );
 
   /** Buys a kind and sets it down. 404 GARDEN_KIND_NOT_FOUND, 409 GARDEN_NOT_SOLD or GARDEN_GEMS_ONLY, 403 CHILD_PROFILE, 402 INSUFFICIENT_FUNDS. */

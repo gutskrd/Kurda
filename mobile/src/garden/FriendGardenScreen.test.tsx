@@ -129,8 +129,8 @@ describe('a friend’s garden on the phone', () => {
 
 describe('friends who came by', () => {
   const visits: GardenVisitNote[] = [
-    { id: 'f1', username: 'berivan', name: 'Berîvan', reaction: 'lovely', watered: true, at: '2026-12-10T09:00:00.000Z' },
-    { id: 'f2', username: 'dilan', name: 'Dîlan', reaction: 'grow', watered: false, at: '2026-12-09T09:00:00.000Z' },
+    { id: 'f1', username: 'berivan', name: 'Berîvan', avatarUrl: null, reaction: 'lovely', watered: true, at: '2026-12-10T09:00:00.000Z' },
+    { id: 'f2', username: 'dilan', name: 'Dîlan', avatarUrl: null, reaction: 'grow', watered: false, at: '2026-12-09T09:00:00.000Z' },
   ];
 
   it('lists who came and what they did, with a visit back to each', () => {

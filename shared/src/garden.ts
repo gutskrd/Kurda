@@ -494,6 +494,20 @@ export function landingSquare(s: OpenLand, kind?: GardenKey): [number, number] |
   return best?.square ?? null;
 }
 
+/** The free open square closest to one just filled, first along its row, so that several of a kind go down one after another. */
+export function squareNextTo(s: OpenLand, u: number, v: number): [number, number] | null {
+  let best: { square: [number, number]; far: number } | null = null;
+  for (let b = 0; b < GARDEN_SIDE; b++) {
+    for (let a = 0; a < GARDEN_SIDE; a++) {
+      if (!isOpen(a, b, s.level) || at(s, a, b)) continue;
+      // Steps away, a step along the row counting a little less than one across, and one forward less than one back.
+      const far = Math.abs(a - u) + 1.2 * Math.abs(b - v) + (a < u ? 0.1 : 0) + (b < v ? 0.05 : 0);
+      if (!best || far < best.far) best = { square: [a, b], far };
+    }
+  }
+  return best?.square ?? null;
+}
+
 /** The squares beside one, along the four sides. */
 export const besideOf = (u: number, v: number): Array<[number, number]> =>
   ([[u - 1, v], [u + 1, v], [u, v - 1], [u, v + 1]] as Array<[number, number]>).filter(([a, b]) => onBoard(a, b));
@@ -752,6 +766,19 @@ export function harvestThing(s: GardenState, id: string): GardenHarvest | null {
   return { state: { ...s, things: s.things.map((x) => (x.id === id ? after : x)) }, gewher: t.held, tree, crop: tree ? cropGewherOf(t.kind) : 0 };
 }
 
+/** Picks everything that stands ready, in the order it was planted, each as `harvestThing` picks it. */
+export function harvestEvery(s: GardenState): { state: GardenState; picks: Array<Omit<GardenHarvest, 'state'> & { id: string }> } {
+  let state = s;
+  const picks: Array<Omit<GardenHarvest, 'state'> & { id: string }> = [];
+  for (const { id } of s.things) {
+    const picked = harvestThing(state, id);
+    if (!picked) continue;
+    state = picked.state;
+    picks.push({ id, gewher: picked.gewher, tree: picked.tree, crop: picked.crop });
+  }
+  return { state, picks };
+}
+
 /** Why a move cannot be made; the well is the garden's spring and never goes to the shed. */
 export type GardenMoveRefusal = 'missing' | 'closed' | 'taken' | 'stays';
 
@@ -806,6 +833,9 @@ export function keepsakesDue(
     return rule.promotion === true && facts.promoted === true;
   });
 }
+
+/** Whether `poured` drops have reached the keepsake that water brings. */
+export const pouredKeepsake = (poured: number): boolean => Object.values(KEEPSAKES).some((rule) => rule.poured !== undefined && poured >= rule.poured);
 
 /** One thing as the apps show it. */
 export interface GardenThingView {
@@ -972,6 +1002,14 @@ export const gardenKeyOfTree = (species: TreeSpecies): GardenKey => species;
 /** Whether a garden key names one of the tree's own kinds, so older apps can be answered about it as a tree. */
 export const isTreeKey = (key: GardenKey): key is GardenKey & TreeSpecies => isTreeSpecies(key);
 
+/** What picking one thing paid: its gems, a member's Zêr, and a gift for the bag. */
+export interface GardenPicked {
+  id: string;
+  gewher: number;
+  zer: number;
+  gift: { sku: string; name: string } | null;
+}
+
 /** What every garden request answers (`/me/garden` and its actions): the garden after it, and what the request did. */
 export interface GardenAnswer {
   garden: MyGarden;
@@ -980,9 +1018,11 @@ export interface GardenAnswer {
   /** things that came ready to pick, by id */
   ready: string[];
   poured: number;
-  /** gems and Zêr a harvest paid */
+  /** gems and Zêr a harvest paid, over everything it picked */
   gewher: number;
   zer: number;
+  /** each thing a harvest picked and what it paid, in the order they were picked; missing from an older server */
+  picked?: GardenPicked[];
   /** the new thing a purchase set down */
   placed: string | null;
   /** the ids of keepsakes that arrived with this request */
