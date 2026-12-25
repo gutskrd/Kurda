@@ -5874,7 +5874,7 @@ export const ckb: Catalog = {
   'garden.card.melons.text': 'شووتیی ئامەد، لە کەناری دیجلە، لە هەموو شوێنێک بەناوبانگە.',
   'garden.card.beeEater.name': 'کەندەسمە',
   'garden.card.beeEater.meaning': 'کەندەسمە',
-  'garden.card.beeEater.text': 'بەڕاستی هەنگ دەخوات و هێلانەکەی لە لمدا هەڵدەکۆڵێت.',
+  'garden.card.beeEater.text': 'لە فڕیندا مێروو دەگرێت و هێلانەکەی لە لمدا هەڵدەکۆڵێت.',
   'garden.card.grapes.name': 'ترێ',
   'garden.card.grapes.meaning': 'ترێ',
   'garden.card.grapes.text': 'مێوەکە بەسەر کەپرەکەدا هەڵدەگەڕێت و سێبەری فێنکیش دەدات.',

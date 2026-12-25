@@ -5856,7 +5856,7 @@ export const fa: Catalog = {
   'garden.card.melons.text': 'هندوانه‌های آمد در کنار دجله تا دوردست‌ها معروف‌اند.',
   'garden.card.beeEater.name': 'Şalûl',
   'garden.card.beeEater.meaning': 'زنبورخوار',
-  'garden.card.beeEater.text': 'واقعاً زنبور می‌خورد و لانه‌اش را در شن می‌کند.',
+  'garden.card.beeEater.text': 'حشره‌ها را در هوا می‌گیرد و لانه‌اش را در شن می‌کند.',
   'garden.card.grapes.name': 'Tirî',
   'garden.card.grapes.meaning': 'انگور',
   'garden.card.grapes.text': 'تاک از سایبان بالا می‌رود و سایهٔ خنک هم می‌دهد.',

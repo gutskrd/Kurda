@@ -29,13 +29,15 @@ export function form(g, path, box, o) {
   g.fillStyle = o.base;
   g.fill(path);
   g.clip(path);
+  // Past the box too: a curve that swings out of it would show the box's edge as a straight line.
+  const flood = () => g.fillRect(x0 - w - 1, y0 - h - 1, w * 3 + 2, h * 3 + 2);
   if (o.shade) {
     const [s0, s1] = [o.shadeFrom ?? [0.35, 0.3], o.shadeTo ?? [0.85, 1]];
     const grad = g.createLinearGradient(x0 + w * s0[0], y0 + h * s0[1], x0 + w * s1[0], y0 + h * s1[1]);
     grad.addColorStop(0, rgba(o.shade, 0));
     grad.addColorStop(1, rgba(o.shade, o.shadeAlpha ?? 1));
     g.fillStyle = grad;
-    g.fillRect(x0 - 1, y0 - 1, w + 2, h + 2);
+    flood();
   }
   if (o.light) {
     const [lx, ly] = o.lightAt ?? [0.3, 0.25];
@@ -45,7 +47,7 @@ export function form(g, path, box, o) {
     grad.addColorStop(0, rgba(o.light, o.lightAlpha ?? 1));
     grad.addColorStop(1, rgba(o.light, 0));
     g.fillStyle = grad;
-    g.fillRect(x0 - 1, y0 - 1, w + 2, h + 2);
+    flood();
   }
   if (o.edge) {
     g.filter = `blur(${(o.edgeSoft ?? 0.18) * px(g)}px)`;

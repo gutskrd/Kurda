@@ -5875,7 +5875,7 @@ export const de: Catalog = {
   'garden.card.melons.text': 'Die Wassermelonen von Amed am Tigris sind weithin bekannt.',
   'garden.card.beeEater.name': 'Şalûl',
   'garden.card.beeEater.meaning': 'Bienenfresser',
-  'garden.card.beeEater.text': 'Er frisst wirklich Bienen und gräbt sein Nest in den Sand.',
+  'garden.card.beeEater.text': 'Er fängt Insekten im Flug und gräbt sein Nest in den Sand.',
   'garden.card.grapes.name': 'Tirî',
   'garden.card.grapes.meaning': 'Trauben',
   'garden.card.grapes.text': 'Die Rebe klettert über die Laube und spendet auch kühlen Schatten.',

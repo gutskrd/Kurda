@@ -5868,7 +5868,7 @@ export const nl: Catalog = {
   'garden.card.melons.text': 'De watermeloenen van Amed, aan de Tigris, zijn tot ver bekend.',
   'garden.card.beeEater.name': 'Şalûl',
   'garden.card.beeEater.meaning': 'Bijeneter',
-  'garden.card.beeEater.text': 'Hij eet echt bijen en graaft zijn nest in het zand.',
+  'garden.card.beeEater.text': 'Hij vangt insecten in de vlucht en graaft zijn nest in het zand.',
   'garden.card.grapes.name': 'Tirî',
   'garden.card.grapes.meaning': 'Druiven',
   'garden.card.grapes.text': 'De wijnrank klimt over het afdak en geeft ook koele schaduw.',

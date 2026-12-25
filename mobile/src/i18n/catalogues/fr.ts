@@ -5868,7 +5868,7 @@ export const fr: Catalog = {
   'garden.card.melons.text': 'Les pastèques d’Amed, au bord du Tigre, sont connues au loin.',
   'garden.card.beeEater.name': 'Şalûl',
   'garden.card.beeEater.meaning': 'Guêpier',
-  'garden.card.beeEater.text': 'Il mange vraiment des abeilles et creuse son nid dans le sable.',
+  'garden.card.beeEater.text': 'Il attrape des insectes en plein vol et creuse son nid dans le sable.',
   'garden.card.grapes.name': 'Tirî',
   'garden.card.grapes.meaning': 'Raisin',
   'garden.card.grapes.text': 'La vigne grimpe sur la tonnelle et donne aussi de l’ombre fraîche.',
