@@ -9,16 +9,14 @@
  * It writes WebP files to mobile/assets/garden-cards/ and the phone's bundled files to mobile/src/garden/cardFiles.ts.
  * Only the phone shows them, so the website carries none.
  */
-import http from 'node:http';
-import { createRequire } from 'node:module';
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
-import { dirname, extname, join } from 'node:path';
+import { mkdirSync, writeFileSync } from 'node:fs';
+import { dirname, join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import sharp from 'sharp';
 import { register } from 'tsx/esm/api';
+import { openPainter } from './garden-art/open-painter.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
-const ART = join(ROOT, 'scripts', 'garden-art');
 const OUT = join(ROOT, 'mobile', 'assets', 'garden-cards');
 const onlyFlag = process.argv.indexOf('--only');
 const only = onlyFlag >= 0 ? new RegExp(process.argv[onlyFlag + 1]) : null;
@@ -26,23 +24,7 @@ register();
 const { GARDEN_POSTCARDS } = await import(pathToFileURL(join(ROOT, 'shared', 'src', 'garden-postcards.ts')).href);
 const names = Object.keys(GARDEN_POSTCARDS);
 
-const server = http.createServer((req, res) => {
-  if (req.url === '/') {
-    res.setHeader('content-type', 'text/html');
-    return res.end('<!doctype html><body></body>');
-  }
-  const path = join(ART, decodeURIComponent(req.url.split('?')[0]));
-  if (!path.startsWith(ART) || !existsSync(path)) {
-    res.statusCode = 404;
-    return res.end();
-  }
-  res.setHeader('content-type', extname(path) === '.js' ? 'text/javascript' : 'application/octet-stream');
-  res.end(readFileSync(path));
-});
-await new Promise((done) => server.listen(0, '127.0.0.1', done));
-const browser = await createRequire(import.meta.url)('playwright').chromium.launch();
-const page = await browser.newPage();
-await page.goto(`http://127.0.0.1:${server.address().port}/`);
+const { page, close } = await openPainter();
 mkdirSync(OUT, { recursive: true });
 let bytes = 0;
 for (const [turn, name] of names.entries()) {
@@ -68,8 +50,7 @@ for (const [turn, name] of names.entries()) {
   bytes += file.length;
   writeFileSync(join(OUT, `${name}.webp`), file);
 }
-await browser.close();
-server.close();
+await close();
 
 writeFileSync(
   join(ROOT, 'mobile', 'src', 'garden', 'cardFiles.ts'),

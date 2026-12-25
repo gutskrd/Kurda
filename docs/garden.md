@@ -295,7 +295,8 @@ longest night in December. Each has its Kurdish name, what that means and one sh
   meets most of them in their own season. Only one waits at a time, for as long as it takes.
 - **Opening it** (`POST /me/garden/card`). The pigeon stands before the garden with the card in its bill, and opening it
   is the next step. Put away, the card is in the album and the pigeon flies off into the clouds.
-- **They pay nothing**, are never sold and cannot be missed: what did not come this year comes later.
+- **They pay nothing**, are never sold and cannot be missed: what did not come this year comes later. The paintings of
+  twelve are sold in the Shop as wide profile backgrounds (`docs/money/hevalo-plus.md`); the cards stay a gift of learning.
 
 What was brought, what waits and what is kept, with the day it was opened, is in `gardens.cards`. A friend's garden and the
 website show no pigeon; the website's lesson results leave the card out and it waits for the phone.
@@ -425,7 +426,8 @@ Some things are never sold, only earned, and stay in the garden as its history:
 - The looks open from the garden in a sheet of their own, each shown on the hill before it is bought.
 - The garden's art is painted on canvas by `scripts/generate-garden-art.mjs` into pictures for the web and the phone,
   the one place the app's art is not drawn as SVG; `shared/src/garden-pictures.ts` says where each one stands. The
-  postcards come from the same brushes (`scripts/generate-garden-cards.mjs`) and are in the phone app alone.
+  postcards come from the same brushes (`scripts/generate-garden-cards.mjs`) and are in the phone app alone; their wide
+  backgrounds are painted by `scripts/cosmetic-art/postcard-backgrounds.mjs` and served from the website.
 
 ## Old trees
 

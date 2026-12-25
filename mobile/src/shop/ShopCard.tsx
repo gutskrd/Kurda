@@ -40,6 +40,16 @@ export const gemPriceOf = (item: ShopItem): number | null => (typeof item.gewher
 
 /** How far a one-word name may shrink to fit the card's width. */
 const NAME_SHRINK = 0.75;
+/** A name of several words is set a little smaller when one of them would break on a narrow card. */
+const LONG_WORD_FIT = 0.86;
+/** How wide a bold letter runs for its size, which decides whether a word fits. */
+const LETTER_WIDTH = 0.6;
+
+/** Whether the longest word of a name runs past the card's inner width. */
+export function breaksAWord(name: string, room: number | null): boolean {
+  if (room === null) return false;
+  return Math.max(...name.trim().split(/\s+/).map((word) => word.length)) * typography.sizes.text * LETTER_WIDTH > room;
+}
 
 /** Whether an item sits on a dear step of the price ladder, the only ones a card marks. */
 function notable(item: ShopItem): boolean {
@@ -132,7 +142,7 @@ export function ShopCard({
         <View style={styles.said} pointerEvents="none" accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
           {/* A one-word name may shrink a little to stay whole: broken mid-word, it no longer reads as the word. */}
           <Text
-            style={[styles.name, dir.free, { color: colors.textPrimary }]}
+            style={[styles.name, !oneWord && breaksAWord(item.name, well) ? styles.nameLong : null, dir.free, { color: colors.textPrimary }]}
             numberOfLines={oneWord ? 1 : 2}
             adjustsFontSizeToFit={oneWord}
             minimumFontScale={NAME_SHRINK}
@@ -228,6 +238,7 @@ const styles = StyleSheet.create({
   scene: { borderRadius: radii.xs, aspectRatio: undefined },
   said: { gap: 2 },
   name: { fontSize: typography.sizes.text, fontWeight: typography.weights.semibold },
+  nameLong: { fontSize: fitted(typography.sizes.text, LONG_WORD_FIT) },
   line: { fontSize: typography.sizes.text },
   // Half over the card's top edge, as a sticker on a tile; at most the card's width less its corners.
   mark: {

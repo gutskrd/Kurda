@@ -109,6 +109,8 @@ lessons without them.
   every members' icon and background besides, so owning one look outright never undercuts the plan. Prices moved down
   only where they were still as shipped (migration 1751000890000); a purchase stays final and what was paid stays in
   the ledger.
+- **Postcard backgrounds.** Twelve of the garden's postcard paintings, places and seasons of Kurdistan, lead the
+  backgrounds at the ladder's ordinary prices, in Zêr or gems. Owning one gives no postcard: those come only by learning.
 - **Word tags.** A Kurmancî word or phrase worn as a pill by the name (Heval, Dilovan, Mêvanperwer, Dengbêj…), one at
   a time, shown only while owned.
 - **Bundles.** A background, a frame, an icon and a word tag that belong together, with a few small gifts for the gift

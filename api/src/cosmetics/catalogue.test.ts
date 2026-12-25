@@ -10,7 +10,7 @@ import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { beforeAll, describe, expect, it } from 'vitest';
-import { GIFTS, PLUS_ONLY_SKUS, PRICE_LADDER, WORDED_BUNDLES, bundleQuote, giftSku, hasShopDescription, itemRarity } from '@kurda/shared';
+import { GEWHER_PER_ZER, GIFTS, PLUS_ONLY_SKUS, PRICE_LADDER, WORDED_BUNDLES, bundleQuote, gewherPriceOf, giftSku, hasShopDescription, itemRarity } from '@kurda/shared';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..', '..');
 const COSMETICS = join(ROOT, 'web', 'public', 'cosmetics');
@@ -40,6 +40,11 @@ interface Piece {
   file?: string;
   ku: string;
   en: string;
+}
+/** The postcards' paintings sold as backgrounds, and where each is written. */
+interface PostcardArt {
+  POSTCARD_BACKGROUNDS: Piece[];
+  postcardBackgroundFile(piece: Piece): string;
 }
 interface Generator {
   BACKGROUNDS: Piece[];
@@ -75,6 +80,10 @@ interface FramesMigration {
 interface IconsMigration {
   ICONS: [string, string, string, string, number, number][];
 }
+/** The migration that put the postcards' paintings first among the backgrounds: [sku, name, description, assetKey, price, displayOrder]. */
+interface PostcardsMigration {
+  BACKGROUNDS: [string, string, string, string, number, number][];
+}
 /** The migration that moved prices down the ladder and put word tags and bundles on sale. */
 interface OffersMigration {
   REPRICE: [string, number, number][];
@@ -105,6 +114,8 @@ describe('the cosmetic catalogue', () => {
   let offers: OffersMigration;
   let animals: IconsMigration;
   let onceFree: OnceFreeMigration;
+  let postcardArt: PostcardArt;
+  let postcards: PostcardsMigration;
   /** A price as the ladder migration left it: moved when it was still at the price it shipped at. */
   const laddered = (sku: string, price: number): number => offers.REPRICE.find(([s, from]) => s === sku && from === price)?.[2] ?? price;
 
@@ -121,6 +132,8 @@ describe('the cosmetic catalogue', () => {
     framesOnSale = (await import(pathToFileURL(join(ROOT, 'api', 'migrations', '1751000431000_frames-to-buy.js')).href)) as FramesMigration;
     offers = (await import(pathToFileURL(join(ROOT, 'api', 'migrations', '1751000890000_fairer-prices-and-bundles.js')).href)) as OffersMigration;
     animals = (await import(pathToFileURL(join(ROOT, 'api', 'migrations', '1751000893000_animal-icons.js')).href)) as IconsMigration;
+    postcardArt = (await import(pathToFileURL(join(ROOT, 'scripts', 'cosmetic-art', 'postcard-backgrounds.mjs')).href)) as PostcardArt;
+    postcards = (await import(pathToFileURL(join(ROOT, 'api', 'migrations', '1751001385000_postcard-backgrounds.js')).href)) as PostcardsMigration;
     onceFree = (await import(pathToFileURL(join(ROOT, 'api', 'migrations', '1751000955000_no-free-backgrounds.js')).href)) as OnceFreeMigration;
   });
 
@@ -164,6 +177,7 @@ describe('the cosmetic catalogue', () => {
   it('sells exactly what the generator draws, under its names', () => {
     const drawn = [
       ...gen.BACKGROUNDS.map((p, i) => ({ sku: `bg-made-${p.key}`, file: gen.backgroundFile(p, i), ku: p.ku, en: p.en })),
+      ...postcardArt.POSTCARD_BACKGROUNDS.map((p) => ({ sku: `bg-card-${p.key}`, file: postcardArt.postcardBackgroundFile(p), ku: p.ku, en: p.en })),
       ...gen.ICONS.map((p, i) => ({ sku: `icon-made-${p.key}`, file: gen.iconFile(p, i), ku: p.ku, en: p.en })),
     ];
     const selling = made().map((r) => ({ sku: r.sku, file: `web/public/cosmetics/${r.assetKey}`, ku: r.name, en: r.description }));
@@ -173,7 +187,7 @@ describe('the cosmetic catalogue', () => {
   it('prices every made piece on its kind’s ladder, with no background free', () => {
     for (const r of made()) {
       if (r.category === 'background') {
-        expect(r.sku.startsWith('bg-made-')).toBe(true);
+        expect(r.sku).toMatch(/^bg-(made|card)-/);
         expect(r.type).toBe('image');
         expect(Object.values(PRICE_LADDER.background), r.sku).toContain(r.price);
       } else {
@@ -206,8 +220,8 @@ describe('the cosmetic catalogue', () => {
   });
 
   it('is the catalogue migration 1751000161000 applies, under the names later migrations gave its pieces, at half its prices, laddered, none free', () => {
-    // the animal icons came later, with their own migration (checked below)
-    const later = new Set(animals.ICONS.map(([sku]) => sku));
+    // the animal icons and the postcards' paintings came later, with their own migrations (checked below)
+    const later = new Set([...animals.ICONS, ...postcards.BACKGROUNDS].map(([sku]) => sku));
     const fromManifest = made()
       .filter((r) => !later.has(r.sku))
       .map((r): MadeRow => [r.sku, r.category, r.name, r.description ?? '', r.assetKey, r.price, r.premiumOnly, r.displayOrder]);
@@ -219,7 +233,9 @@ describe('the cosmetic catalogue', () => {
       const price = row[5] === 0 ? onceFree.ONCE_FREE.find(([sku]) => sku === row[0])?.[1] : undefined;
       return price === undefined ? row : [row[0], row[1], row[2], row[3], row[4], price, true, row[7]];
     };
-    expect(migration.MADE.map(renamed).map(halved).map(sold).sort()).toEqual(fromManifest.sort());
+    // the postcards' paintings went in before every other background
+    const moved = (row: MadeRow): MadeRow => (row[1] === 'background' ? [row[0], row[1], row[2], row[3], row[4], row[5], row[6], row[7] + postcards.BACKGROUNDS.length] : row);
+    expect(migration.MADE.map(renamed).map(halved).map(sold).map(moved).sort()).toEqual(fromManifest.sort());
     const madeByAsset = new Map(made().map((r) => [r.assetKey, r.sku]));
     const fromRetired = Object.fromEntries(retired().map((r) => [r.sku, madeByAsset.get(r.assetKey)]));
     expect(migration.REPLACED_BY).toEqual(fromRetired);
@@ -229,6 +245,15 @@ describe('the cosmetic catalogue', () => {
     const later = new Set(animals.ICONS.map(([sku]) => sku));
     const fromManifest = manifest.icons.filter((r) => later.has(r.sku)).map((r) => [r.sku, r.name, r.description ?? '', r.assetKey, r.price, r.displayOrder]);
     expect(animals.ICONS).toEqual(fromManifest);
+  });
+
+  it('puts the postcards’ paintings first among the backgrounds, as migration 1751001385000 does, and sells no postcard itself', () => {
+    const first = manifest.backgrounds.slice(0, postcards.BACKGROUNDS.length);
+    expect(postcards.BACKGROUNDS).toEqual(first.map((r) => [r.sku, r.name, r.description ?? '', r.assetKey, r.price, r.displayOrder]));
+    expect(postcards.BACKGROUNDS.map((r) => r[5])).toEqual(postcards.BACKGROUNDS.map((_, i) => i));
+    expect(Math.min(...manifest.backgrounds.slice(postcards.BACKGROUNDS.length).map((r) => r.displayOrder))).toBe(postcards.BACKGROUNDS.length);
+    // everyday steps of the ladder, so each can also be had for the gems that learning earns
+    for (const [sku, , , , price] of postcards.BACKGROUNDS) expect(gewherPriceOf({ sku, category: 'background', price }), sku).toBe(price * GEWHER_PER_ZER);
   });
 
   it('matches an item made by hand to the art of the file it pointed at', () => {
@@ -257,8 +282,8 @@ describe('the cosmetic catalogue', () => {
       expect(Object.values(PRICE_LADDER[kinds.get(sku)!]), sku).toContain(to);
       expect(to, sku).toBeLessThan(from);
     }
-    // the animal icons, and the backgrounds that shipped free, went on sale after it, already on the ladder
-    const later = new Set([...animals.ICONS.map(([sku]) => sku), ...onceFree.ONCE_FREE.map(([sku]) => sku)]);
+    // the animal icons, the postcards' paintings and the backgrounds that shipped free went on sale after it, already on the ladder
+    const later = new Set([...animals.ICONS.map(([sku]) => sku), ...postcards.BACKGROUNDS.map(([sku]) => sku), ...onceFree.ONCE_FREE.map(([sku]) => sku)]);
     const shipped = [...manifest.backgrounds, ...manifest.icons, ...manifest.frames].filter((r) => r.price > 0 && !later.has(r.sku));
     expect(offers.REPRICE.map(([sku]) => sku).sort()).toEqual(shipped.map((r) => r.sku).sort());
   });

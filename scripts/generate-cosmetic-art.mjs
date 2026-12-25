@@ -770,14 +770,15 @@ export async function renderAll(outRoot, { only = null, log = () => {} } = {}) {
     written.push(job.file);
     log(`  ${job.file.padEnd(64)} ${(files[k].length / 1024).toFixed(0).padStart(4)}KB`);
   });
-  // the folders are this script's: whatever it did not just write goes, except the legends' own covers
-  // (backgrounds/story-<key>.webp), which scripts/cosmetic-art/story-covers.mjs paints into the same folder
+  // the folders are this script's: whatever it did not just write goes, except the legends' own covers and the postcards'
+  // backgrounds (backgrounds/story-<key>.webp, backgrounds/card-<key>.webp), which story-covers.mjs and
+  // postcard-backgrounds.mjs in scripts/cosmetic-art paint into the same folder
   if (!only) {
     for (const dir of OWNED_DIRS) {
       const abs = path.join(outRoot, ...dir.split('/'));
       for (const f of fs.readdirSync(abs)) {
         const rel = `${dir}/${f}`;
-        if (written.includes(rel) || rel.startsWith('web/public/cosmetics/backgrounds/story-')) continue;
+        if (written.includes(rel) || /^web\/public\/cosmetics\/backgrounds\/(story|card)-/.test(rel)) continue;
         fs.rmSync(path.join(abs, f), { recursive: true });
         log(`  ${rel.padEnd(64)} removed`);
       }

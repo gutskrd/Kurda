@@ -275,13 +275,26 @@ function spindle(g, x, y) {
 
 /* ------------------------------------------------------------------------------------------------ March */
 
-/** A small fire seen from afar: its glow on the ground and a few flames. */
-function farFire(g, x, y, s) {
-  soft(g, x, y, 5.5 * s, 3.6 * s, '#ff9a3c', 0.5, 1.6 * s);
-  soft(g, x, y - 0.4 * s, 2.2 * s, 1.9 * s, '#ffc35a', 0.75, 0.6 * s);
-  taper(g, [[x - 0.4 * s, y + 0.5 * s], [x - 1.0 * s, y - 0.8 * s], [x + 0.2 * s, y - 1.6 * s], [x - 0.1 * s, y - 2.9 * s]], [1.5 * s, 1.35 * s, 0.05], '#f4782a');
-  taper(g, [[x + 0.5 * s, y + 0.5 * s], [x + 1.0 * s, y - 0.4 * s], [x + 0.2 * s, y - 1.0 * s], [x + 0.6 * s, y - 2.0 * s]], [1.2 * s, 1.0 * s, 0.05], '#f89a34');
-  taper(g, [[x, y + 0.5 * s], [x - 0.3 * s, y - 0.4 * s], [x + 0.2 * s, y - 0.8 * s], [x, y - 1.6 * s]], [1.0 * s, 0.8 * s, 0.05], '#ffe9a0');
+/**
+ * A fire in strokes of the brush, its foot at (x, y) and `high` tall: dark red tongues first, the orange ones over them,
+ * and its pale heart last, all leaning the way the wind goes.
+ */
+function flames(g, r, x, y, high, wide, count) {
+  const tones = [
+    { colours: count > 6 ? ['#c4481f', '#d9581f', '#e2661f'] : ['#e5671f', '#ee7426'], up: 1, out: 1 },
+    { colours: ['#ee7f2c', '#f59338', '#f8a545'], up: 0.78, out: 0.76 },
+    { colours: ['#ffc366', '#ffdc97', '#fff0c8'], up: 0.5, out: 0.46 },
+  ];
+  for (const { colours, up, out } of tones) {
+    for (let i = 0; i < count; i++) {
+      const t = (i + r()) / count;
+      const side = (r() - 0.5) * 2;
+      const at = t * up;
+      const half = wide * out * Math.sqrt(1 - t) * (0.62 + 0.38 * Math.sin(Math.min(1, t * 2.4 + 0.15) * Math.PI * 0.5));
+      const len = high * up * (0.46 - 0.2 * t) * (0.8 + r() * 0.4);
+      dab(g, x + side * half * 0.8 + high * 0.07 * at * at, y - high * at * 0.86 - len * 0.36, len, wide * out * (0.62 - 0.36 * t), -Math.PI / 2 + 0.1 * at - side * 0.34 * (1 - t), colours[Math.floor(r() * colours.length)], 0.92);
+    }
+  }
 }
 
 /** The evening before Newroz: fires climbing the mountain above Akrê, the town's lamps at its foot. */
@@ -290,20 +303,10 @@ function newroz(g) {
   stars(g, 14, 110, 52);
   mountains(g, 41, { y: 66, high: 34, wide: 52, base: '#46658a', shade: '#3b587d', light: '#6f8fae', snow: 14, snowShade: '#6585ae', snowLight: '#d5e3f2', haze: '#a08f8d', hazeAlpha: 0.5, to: 92 });
   // the mountain the fires climb
-  mountains(g, 57, { y: 92, high: 20, wide: 70, peak: [104, 96, 50, 1.15], base: '#2c4a4a', shade: '#1f393f', light: '#4d7264', haze: '#223c3f', hazeAlpha: 0.4 });
-  const way = [[60, 96], [88, 93], [116, 90], [135, 84.5], [122, 78], [104, 73.5], [90, 69], [100, 62.5], [113, 57], [108, 51], [104, 45]];
-  g.save();
-  g.filter = `blur(${0.5 * px(g)}px)`;
-  way.slice(1).forEach((p, i) => line(g, [way[i], p], 1.7 - i * 0.1, '#c98a52', 0.35));
-  g.restore();
-  way.forEach(([x, y], i) => {
-    const k = 1.5 - (i / way.length) * 0.95;
-    farFire(g, x, y, k);
-    const next = way[i + 1];
-    if (next) for (const t of [0.34, 0.67]) farFire(g, x + (next[0] - x) * t, y + (next[1] - y) * t + Math.sin(t * 9 + i) * 0.5, k * 0.72);
-  });
-  farFire(g, 104, 38.5, 1.9);
-  soft(g, 104, 37, 17, 11, '#ffb35c', 0.24, 5);
+  const edge = mountains(g, 57, { y: 92, high: 20, wide: 70, peak: [104, 96, 46, 1.15], base: '#2c4a4a', shade: '#1f393f', light: '#4d7264', haze: '#223c3f', hazeAlpha: 0.4 });
+  let peak = 90;
+  for (let x = 90; x < 120; x += 0.25) if (edge(x) < edge(peak)) peak = x;
+  torches(g, edge, [[54, 98], [80, 95.4], [108, 93], [133, 87.6], [124, 81.4], [104, 77], [86.5, 71.6], [94, 65.4], [109, 60.4], [115.5, 55.6], [109, 51], [100, 47], [101, 42.4], [peak, edge(peak)]]);
   // the town, dark against the slope but for its windows
   land(g, 71, [104, 102, 100, 100, 101, 102, 101, 99], { base: '#1f3a35', light: '#355a47', shade: '#142a2b', strokes: 300 });
   const r = rng(77);
@@ -332,6 +335,74 @@ function newroz(g) {
   twig([[12, 64], [16, 52], [24, 46], [27, 36]], 1.1);
   twig([[23, 63.5], [34, 70], [42, 68], [50, 72]], 0.9);
   for (const [x, y] of [[6, 67], [15, 58], [18, 50], [24, 44.5], [27, 36], [22, 62], [31, 60], [37, 55], [43, 50], [34, 68.5], [42, 69], [50, 72], [28.5, 65.5], [12.5, 62.5], [20, 47]]) blossom(g, x + (r() - 0.5) * 1.4, y + (r() - 0.5) * 1.4, 1.5 + r() * 0.7, r() * 6);
+}
+
+/** People with torches all the way up a mountain by the given turns, their light on the grass beside them, and the great fire on its top. */
+function torches(g, edge, way) {
+  const r = rng(63);
+  const [px1, py1] = way[way.length - 1];
+  const legs = way.slice(1).map((b, i) => ({ a: way[i], b, long: Math.hypot(b[0] - way[i][0], b[1] - way[i][1]) }));
+  /** How far a place is from the nearest torch, and how near to us that torch is: 1 at the foot, 0 on the top. */
+  const reach = (x, y) => legs.reduce((best, { a, b, long }) => {
+    const t = Math.max(0, Math.min(1, ((x - a[0]) * (b[0] - a[0]) + (y - a[1]) * (b[1] - a[1])) / (long * long)));
+    const cy = a[1] + (b[1] - a[1]) * t;
+    const far = Math.hypot(x - a[0] - (b[0] - a[0]) * t, (y - cy) * 1.25);
+    return far < best[0] ? [far, (cy - py1) / (way[0][1] - py1)] : best;
+  }, [99, 0]);
+  const night = g.createRadialGradient(px1, py1 - 4, 0, px1, py1 - 4, 34);
+  night.addColorStop(0, 'rgba(240, 150, 84, 0.5)');
+  night.addColorStop(0.4, 'rgba(206, 122, 88, 0.2)');
+  night.addColorStop(1, 'rgba(160, 100, 90, 0)');
+  g.fillStyle = night;
+  g.fillRect(0, 0, W, H);
+  // the sky takes the great fire's light in soft strokes, as it takes its cloud
+  g.save();
+  g.filter = `blur(${1.4 * px(g)}px)`;
+  for (let i = 0; i < 90; i++) {
+    const [a, d] = [r() * 6.283, 4 + r() * 20];
+    dab(g, px1 + Math.cos(a) * d * 1.3, py1 - 4 + Math.sin(a) * d * 0.8, 5 + r() * 7, 1 + r() * 1.4, (r() - 0.5) * 0.3, r() < 0.5 ? '#f0a068' : '#c97a5c', 0.2 * (1 - d / 26));
+  }
+  g.restore();
+  g.save();
+  g.beginPath();
+  g.moveTo(-2, H);
+  for (let x = -2; x <= W + 2; x += 0.6) g.lineTo(x, edge(x));
+  g.lineTo(W + 2, H);
+  g.closePath();
+  g.clip();
+  // the slope's own strokes, lit: warm at the torches' feet and green again a few steps off
+  for (let i = 0; i < 9000; i++) {
+    const [x, y] = [30 + r() * 125, py1 + r() * (106 - py1)];
+    const [far, near] = reach(x, y);
+    const lit = Math.max(Math.exp(-far / (1.7 + near * 2.4)), 0.95 * Math.exp(-Math.hypot(x - px1, (y - py1) * 0.9) / 8));
+    if (lit < 0.05 || r() > 0.25 + lit) continue;
+    g.globalCompositeOperation = r() < 0.72 ? 'overlay' : 'source-over';
+    const deep = g.globalCompositeOperation === 'overlay';
+    dab(g, x, y, 2.4 + near * 1.8, 0.95 + near * 0.7, 1.05 + (r() - 0.5) * 1.1, deep ? mix('#ff7a34', '#ffab66', r()) : mix('#8a5a34', '#c98247', lit), deep ? 0.1 + lit * 0.2 : lit * 0.26);
+  }
+  g.restore();
+  // from the top down, so that the nearer torches stand before those behind them
+  for (const { a, b, long } of legs.reverse()) {
+    for (let d = long; d > 0; ) {
+      const t = d / long;
+      const [x, y] = [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];
+      const near = (y - py1) / (way[0][1] - py1);
+      const k = 0.62 + near * 1.05;
+      const [tx, ty] = [x + (r() - 0.5) * k, y + (r() - 0.5) * k * 1.1];
+      if (Math.hypot(x - px1, y - py1) > 3) {
+        soft(g, tx, ty - k * 0.8, k * 1.4, k * 1.3, '#ff9440', 0.45, k * 0.6);
+        flames(g, r, tx, ty, k * (1.9 + r() * 1.1), k * (0.72 + r() * 0.2), 4);
+      }
+      d -= k * (1.7 + r() * 1.3);
+    }
+  }
+  // the great fire, on logs laid across the very top
+  const log = (x, y, a, long, w, colour) => dab(g, px1 + x, py1 + y, long, w, a, colour);
+  for (const [x, a] of [[-1.7, -0.5], [1.7, 0.5], [0, 0.04]]) log(x, 0.5, a, 4.4, 1, '#2a1a16');
+  flames(g, r, px1 - 1.9, py1 + 0.7, 6.4, 1.5, 9);
+  flames(g, r, px1 + 2, py1 + 0.7, 5.6, 1.4, 9);
+  flames(g, r, px1, py1 + 0.7, 10.6, 2.5, 26);
+  for (const [x, a] of [[-1.9, -0.42], [2, 0.44], [0.2, -0.06]]) log(x, 1, a, 3.8, 0.75, '#5a3322');
 }
 
 /** An almond flower: five pale petals round a rosy heart. */
@@ -717,7 +788,7 @@ function tent(g) {
   mountains(g, 283, { y: 66, high: 40, wide: 58, base: '#7f9fae', shade: '#698fa3', light: '#b2cbc4', snow: 11, snowShade: '#98b5cf', snowLight: '#ffffff', haze: '#dbe7cb', hazeAlpha: 0.6, to: 88 });
   land(g, 287, [80, 76, 73, 74, 78, 80, 77, 73], { base: '#8bb458', light: '#c4dc88', shade: '#568545', strokes: 1000 });
   const r = rng(91);
-  for (const [x, y, k, flip, seed] of [[164.5, 80, 0.4, false, 61], [174.5, 82, 0.42, true, 60], [171.6, 89.6, 0.48, false, 62]]) sheep(g, x, y, k, flip, seed, true);
+  for (const [x, y, k, flip, seed] of [[166.2, 79.6, 0.4, true, 61], [171.6, 89.6, 0.48, false, 62]]) sheep(g, x, y, k, flip, seed, true);
   land(g, 289, [96, 94, 93, 94, 96, 95, 93, 92], { base: '#7eab4e', light: '#bdd87f', shade: '#487a3b', strokes: 1500 });
   soft(g, 90, 110, 82, 6, '#2c4a28', 0.5, 2.6);
   // inside: the dark back cloth, a woven screen and bedding piled along it
@@ -789,42 +860,75 @@ function tent(g) {
   }
 }
 
+/**
+ * The fleece of a sheep, body and neck in one shape so the wool runs on up to the head without a seam: the neck rises
+ * from the chest when it looks up, and reaches down to the grass when it grazes.
+ */
+const FLEECE = {
+  up: outline([[-7.7, -14.1], [-5.6, -12.7], [-2, -12.1], [2.4, -12.2], [6, -11.1], [8.2, -8.6], [7.9, -5.4], [4.8, -3.3], [-0.6, -2.9], [-4.9, -3.6], [-7.4, -5.9], [-8.7, -9], [-10, -12]]),
+  down: outline([[-6.6, -9.6], [-3.8, -11.7], [0, -12.2], [4.6, -11.7], [7.8, -9.2], [7.9, -5.6], [4.8, -3.3], [-0.6, -2.9], [-3.9, -3.6], [-6, -3.5], [-8.2, -2.3], [-10.3, -4.1], [-8.9, -6.9]]),
+};
+
 /** A sheep grazing or looking up, seen from the side. `far` leaves out what cannot be seen from there. */
 function sheep(g, x, y, k, flip, seed, far = false) {
   const r = rng(seed);
+  const down = seed % 2 === 0;
+  const fleece = down ? FLEECE.down : FLEECE.up;
   g.save();
   g.translate(x, y);
   g.scale(flip ? -k : k, k);
-  soft(g, 1, 0.3, 9, 1.3, '#2c4a28', 0.45, 0.8);
-  for (const [lx, dark] of [[-4.2, true], [4, true], [-3, false], [5, false]]) taper(g, [[lx, -4], [lx, -2.4], [lx + 0.1, -1], [lx, 0.2]], [1.3, 0.95, 1], dark ? '#4b3a31' : '#6b5448');
-  const fleece = outline([[-6.8, -8.6], [-4.6, -11.4], [0, -12.2], [5, -11.4], [8, -8.8], [7.8, -5.4], [4.6, -3.2], [-1, -2.9], [-5.6, -3.8], [-7.2, -6]]);
-  form(g, fleece.path, [-7.2, -12.2, 8, -2.9], { base: '#efe5d1', light: '#ffffff', lightAt: [0.3, 0.15], shade: '#a8977c', shadeFrom: [0.4, 0.3], shadeTo: [0.65, 1.05] });
+  soft(g, 0.5, 0.3, 9, 1.3, '#2c4a28', 0.45, 0.8);
+  for (const [lx, dark] of [[-4.2, true], [4, true], [-3, false], [5, false]]) taper(g, [[lx, -4], [lx, -2.4], [lx + 0.1, -1], [lx, 0]], [1.3, 0.9, 0.95], dark ? '#4b3a31' : '#6b5448');
+  if (!far) for (const lx of [-4.2, 4, -3, 5]) dab(g, lx - 0.05, 0, 1.12, 0.7, 0, '#2b1f19');
+  // the locks along its edge belong to the same shape, so light and shade run over them without a rim
+  const wool = new Path2D(fleece.path);
+  if (!far) for (let i = 0; i < fleece.run.length; i += 3) {
+    const [cx, cy] = fleece.run[i];
+    const size = 0.62 + r() * 0.26;
+    wool.moveTo(cx + size, cy);
+    wool.arc(cx, cy, size, 0, Math.PI * 2);
+  }
+  form(g, wool, [-9, -13, 8, -2.9], { base: '#efe5d1', light: '#ffffff', lightAt: [0.36, 0.2], shade: '#a8977c', shadeFrom: [0.42, 0.3], shadeTo: [0.68, 1.05] });
+  const [hx, hy, turn] = down ? [-9.9, -3.2, -0.8] : [-10.1, -13.5, -0.16];
   if (!far) {
     g.save();
-    g.clip(fleece.path);
-    for (let i = 0; i < 90; i++) {
-      const [cx, cy] = [-7 + r() * 15, -12 + r() * 9];
-      line(g, [[cx - 0.7, cy + 0.2], [cx, cy - 0.7], [cx + 0.7, cy + 0.2]], 0.3, r() < 0.55 ? '#ffffff' : '#b9a88c', 0.65);
+    g.clip(wool);
+    // the head's shade on the wool under it
+    soft(g, hx + (down ? 1.6 : 1.5), hy + (down ? -0.6 : 2.4), 1.9, 1.5, '#97866c', 0.6, 0.7);
+    for (let i = 0; i < 150; i++) {
+      const [cx, cy, w] = [-10.5 + r() * 19, -14 + r() * 12, 0.5 + r() * 0.3];
+      line(g, [[cx - w, cy + 0.2], [cx, cy - w], [cx + w, cy + 0.2]], 0.28, r() < 0.55 ? '#ffffff' : '#b9a88c', 0.6);
     }
     g.restore();
-    fringeOf(g, fleece.run, r);
   }
-  const down = seed % 2 === 0;
-  const [hx, hy, turn] = down ? [-8.6, -3.8, -0.75] : [-8.6, -11.4, -0.1];
-  taper(g, [[-5.4, -8.6], [-6.8, -8.2], [-7.6, down ? -6.4 : -9.8], [hx + 0.4, hy]], [4.4, 3.8, 2.8], '#e4d8c0');
-  g.save();
-  g.translate(hx, hy);
-  g.rotate(turn);
-  dab(g, 1.7, -1.1, 2.8, 1.2, 0.5, '#4b3a31');
-  form(g, outline([[1.8, -1.5], [0.4, -2.1], [-1.4, -1.3], [-3.1, 0.4], [-2.8, 1.5], [-1, 1.6], [1.2, 1.2]]).path, [-3.1, -2.1, 1.8, 1.6], { base: '#5f4a3e', light: '#93796a', lightAt: [0.4, 0.15], shade: '#33261f' });
-  if (!far) eye(g, -0.6, -0.5, 0.28);
-  g.restore();
+  sheepHead(g, hx, hy, turn, down, far, r);
   g.restore();
 }
 
-/** Curls along the edge of a fleece. */
-function fringeOf(g, run, r) {
-  for (let i = 0; i < run.length; i += 4) dab(g, run[i][0], run[i][1], 1.5 + r() * 0.5, 1.2, r() * 3, r() < 0.6 ? '#f6eedd' : '#d9ccb2', 0.95);
+/** The dark head: a long face with an arched nose, an ear hanging behind the cheek, and wool down over the brow. */
+function sheepHead(g, x, y, turn, down, far, r) {
+  g.save();
+  g.translate(x, y);
+  g.rotate(turn);
+  const face = outline([[1.9, -1.3], [0.7, -2], [-0.9, -1.7], [-2.6, -0.5], [-3.7, 0.8], [-3.6, 1.7], [-2.7, 2.1], [-1.2, 1.8], [0.6, 1.7], [1.9, 0.6]]);
+  form(g, face.path, [-3.7, -2, 1.9, 2.1], { base: '#5a463b', light: '#8d7465', lightAt: [0.42, 0.12], lightSize: 0.5, shade: '#30231d', shadeFrom: [0.45, 0.35], shadeTo: [0.7, 1.1] });
+  if (!far) {
+    // the soft muzzle, its nostril and mouth
+    g.save();
+    g.clip(face.path);
+    soft(g, -3.3, 1.2, 0.9, 0.8, '#a08878', 0.55, 0.35);
+    g.restore();
+    dab(g, -3.25, 0.85, 0.42, 0.22, 0.8, '#1f1511');
+    line(g, [[-3.5, 1.42], [-3, 1.5], [-2.5, 1.45]], 0.12, '#1f1511', 0.7);
+    eye(g, -0.7, -0.45, 0.32);
+  }
+  g.save();
+  g.translate(1.1, -0.9);
+  g.rotate(down ? 1 : 0.25);
+  form(g, outline([[-0.2, -0.5], [1.1, -0.8], [2.5, -0.35], [3.3, 0.5], [2.4, 0.75], [0.9, 0.5], [-0.1, 0.35]]).path, [-0.2, -0.8, 3.3, 0.75], { base: '#4d3b32', light: '#846c5e', lightAt: [0.35, 0.2], shade: '#2b1f19' });
+  g.restore();
+  for (const [wx, wy] of [[2, -1.5], [1.5, -2], [0.8, -2.1], [0.2, -1.9], [1.2, -1.5]]) dab(g, wx, wy, 1.1 + r() * 0.3, 0.9, r() * 3, r() < 0.7 ? '#f8f1e2' : '#ddd1ba');
+  g.restore();
 }
 
 /** Fireflies over a meadow by a stream on a warm night. */
@@ -933,7 +1037,7 @@ function pastures(g) {
   land(g, 307, [82, 74, 68, 67, 70, 72, 68, 60], { base: '#86b254', light: '#c0da84', shade: '#4f8042', strokes: 1100 });
   const r = rng(111);
   // the flock, each with grass of its own round it
-  const flock = [[77, 77.5], [91, 76], [105.5, 77.8], [119, 76.6], [132, 78.6], [84, 82], [98, 83.2], [112, 82.4], [125.5, 84], [142, 85.6], [106, 88.6], [119.4, 90], [133, 90.6]];
+  const flock = [[114.5, 77.4], [100, 75.8], [129, 76], [145, 77], [119.5, 83.8], [136.5, 83.4], [154, 82.8], [128, 90.6], [146, 90]];
   flock.forEach(([x, y], i) => sheep(g, x + (r() - 0.5) * 2, y + (r() - 0.5), 0.4 + (y - 76) * 0.012, i % 3 !== 0, 70 + i, true));
   land(g, 311, [92, 91, 92, 95, 97, 95, 90, 86], { base: '#7aa94c', light: '#b9d67c', shade: '#447839', strokes: 1500 });
   // the spring the flock drinks from
@@ -943,16 +1047,17 @@ function pastures(g) {
     const [x, y] = spring.run[Math.floor(r() * 68)];
     form(g, outline(Array.from({ length: 7 }, (_, k) => [x + Math.cos(k * 0.898) * (1.6 + r() * 1.3), y + Math.sin(k * 0.898) * (0.9 + r() * 0.7)])).path, [x - 2.6, y - 1.5, x + 2.6, y + 1.5], { base: '#a5a698', light: '#ecebdc', lightAt: [0.3, 0.15], shade: '#5c6159' });
   }
-  sheep(g, 40, 106, 1.75, false, 83);
-  sheep(g, 88, 104, 1.45, true, 88);
-  sheep(g, 66, 119, 2.05, true, 85);
-  sheep(g, 20, 113, 0.98, true, 91);
-  for (let i = 0; i < 170; i++) {
-    const [x, h] = [r() * 100, 3 + r() * 6];
+  // high enough that a wide cut of the picture keeps them whole
+  sheep(g, 36, 89.5, 1.3, false, 83);
+  sheep(g, 103, 97, 1.05, true, 88);
+  sheep(g, 71, 96.5, 1.5, true, 85);
+  sheep(g, 12.5, 96.5, 0.8, true, 91);
+  for (let i = 0; i < 230; i++) {
+    const [x, h] = [r() * 100, 3 + r() * 9];
     taper(g, [[x, 123], [x, 123 - h * 0.5], [x + 0.6, 123 - h * 0.8], [x + (r() - 0.5) * 4, 123 - h]], [0.7, 0.6, 0.08], ['#5f9444', '#93bc5c', '#467a38'][i % 3], 0.9);
   }
-  for (let i = 0; i < 26; i++) {
-    const [x, y] = [r() * 96, 112 + r() * 9];
+  for (let i = 0; i < 58; i++) {
+    const [x, y] = [r() * 92, 105 + r() * 15];
     for (let p = 0; p < 5; p++) dab(g, x + Math.cos(p * 1.257) * 0.85, y + Math.sin(p * 1.257) * 0.7, 1.1, 0.85, p * 1.257, '#fffdf2');
     dab(g, x, y, 0.8, 0.7, 0, '#f0b63a');
   }
@@ -1659,7 +1764,7 @@ function cranes(g) {
   land(g, 91, [92, 88, 87, 90, 93, 91, 87, 84], { base: '#c9a55c', light: '#eed08a', shade: '#8f7440', strokes: 800 });
   for (const [x, y, h, s] of [[16, 101, 40, 1], [25, 103, 33, 2], [8, 104, 30, 3], [160, 97, 30, 4], [168, 99, 37, 5], [152, 98, 22, 6]]) poplar(g, x, y, h, s);
   land(g, 95, [104, 103, 101, 102, 105, 106, 103, 100], { base: '#b48f4a', light: '#e2bf74', shade: '#6f5a34', strokes: 1300 });
-  const stream = outline([[70, 122], [78, 112], [95, 106], [92, 102.5], [100, 101], [103, 103.5], [98, 108], [92, 114], [98, 122]]);
+  const stream = outline([[70, 122], [78, 112], [95, 106.6], [92, 104], [100, 102.6], [103, 105], [98, 109], [92, 114], [98, 122]]);
   form(g, stream.path, [70, 101, 103, 122], { base: '#a9c6cf', light: '#f3efdc', lightAt: [0.5, 0.2], shade: '#6b95a8', shadeFrom: [0.3, 0.3], shadeTo: [0.6, 1.1] });
   for (const [x, y, w] of [[88, 113, 9], [92, 108.5, 7], [84, 118, 10]]) dab(g, x, y, w, 0.5, -0.25, '#ffffff', 0.55);
   for (const [x, y, s, up] of [[38, 38, 1.55, 6.4], [60, 25.5, 1.42, 3.2], [82, 17.5, 1.28, 5.8], [103, 15, 1.12, 2.4], [122, 18.5, 0.98, 5.4], [138, 25, 0.86, 3.4], [151, 33, 0.74, 5], [58, 53, 1.3, 3], [80, 62, 1.08, 5.6]]) crane(g, x, y, s, up);

@@ -459,6 +459,126 @@
   ],
   "backgrounds": [
     {
+      "sku": "bg-card-keleha-hewlere",
+      "name": "Keleha Hewlêrê",
+      "description": "The citadel of Hewlêr",
+      "assetKey": "backgrounds/card-keleha-hewlere.webp",
+      "type": "image",
+      "price": 200,
+      "premiumOnly": true,
+      "displayOrder": 0
+    },
+    {
+      "sku": "bg-card-pira-delal",
+      "name": "Pira Delal",
+      "description": "The Delal bridge",
+      "assetKey": "backgrounds/card-pira-delal.webp",
+      "type": "image",
+      "price": 200,
+      "premiumOnly": true,
+      "displayOrder": 1
+    },
+    {
+      "sku": "bg-card-hewraman",
+      "name": "Hewraman",
+      "description": "Winter evening in Hewraman",
+      "assetKey": "backgrounds/card-hewraman.webp",
+      "type": "image",
+      "price": 200,
+      "premiumOnly": true,
+      "displayOrder": 2
+    },
+    {
+      "sku": "bg-card-newroza-akre",
+      "name": "Newroza Akrê",
+      "description": "Newroz torches in Akrê",
+      "assetKey": "backgrounds/card-newroza-akre.webp",
+      "type": "image",
+      "price": 200,
+      "premiumOnly": true,
+      "displayOrder": 3
+    },
+    {
+      "sku": "bg-card-kone-res",
+      "name": "Konê Reş",
+      "description": "The black tent",
+      "assetKey": "backgrounds/card-kone-res.webp",
+      "type": "image",
+      "price": 200,
+      "premiumOnly": true,
+      "displayOrder": 4
+    },
+    {
+      "sku": "bg-card-merga-nergizan",
+      "name": "Mêrga Nêrgizan",
+      "description": "Narcissus meadow",
+      "assetKey": "backgrounds/card-merga-nergizan.webp",
+      "type": "image",
+      "price": 150,
+      "premiumOnly": true,
+      "displayOrder": 5
+    },
+    {
+      "sku": "bg-card-zebesen-amede",
+      "name": "Zebeşên Amedê",
+      "description": "Watermelons of Amed",
+      "assetKey": "backgrounds/card-zebesen-amede.webp",
+      "type": "image",
+      "price": 150,
+      "premiumOnly": true,
+      "displayOrder": 6
+    },
+    {
+      "sku": "bg-card-peze-zozanan",
+      "name": "Pezê Zozanan",
+      "description": "Sheep on the high pastures",
+      "assetKey": "backgrounds/card-peze-zozanan.webp",
+      "type": "image",
+      "price": 150,
+      "premiumOnly": true,
+      "displayOrder": 7
+    },
+    {
+      "sku": "bg-card-zeytunen-efrine",
+      "name": "Zeytûnên Efrînê",
+      "description": "Olive groves of Efrîn",
+      "assetKey": "backgrounds/card-zeytunen-efrine.webp",
+      "type": "image",
+      "price": 150,
+      "premiumOnly": true,
+      "displayOrder": 8
+    },
+    {
+      "sku": "bg-card-baxe-hinaran",
+      "name": "Baxê Hinaran",
+      "description": "Pomegranate orchard",
+      "assetKey": "backgrounds/card-baxe-hinaran.webp",
+      "type": "image",
+      "price": 150,
+      "premiumOnly": true,
+      "displayOrder": 9
+    },
+    {
+      "sku": "bg-card-seva-gusterkan",
+      "name": "Şeva Gûstêrkan",
+      "description": "Night of the fireflies",
+      "assetKey": "backgrounds/card-seva-gusterkan.webp",
+      "type": "image",
+      "price": 120,
+      "premiumOnly": true,
+      "displayOrder": 10
+    },
+    {
+      "sku": "bg-card-quling",
+      "name": "Quling",
+      "description": "Cranes over the mountains",
+      "assetKey": "backgrounds/card-quling.webp",
+      "type": "image",
+      "price": 120,
+      "premiumOnly": true,
+      "displayOrder": 11
+    },
+    {
       "sku": "bg-made-hevalo",
       "name": "Hevalo",
       "description": "Hevalo violet",
@@ -466,7 +586,7 @@
       "type": "image",
       "price": 120,
       "premiumOnly": true,
-      "displayOrder": 0
+      "displayOrder": 12
     },
     {
       "sku": "bg-made-seva-zozanan",
@@ -476,7 +596,7 @@
       "type": "image",
       "price": 150,
       "premiumOnly": true,
-      "displayOrder": 1
+      "displayOrder": 13
     },
     {
       "sku": "bg-made-ezmane-sterkan",
@@ -486,7 +606,7 @@
       "type": "image",
       "price": 150,
       "premiumOnly": true,
-      "displayOrder": 2
+      "displayOrder": 14
     },
     {
       "sku": "bg-made-heyva-zivin",
@@ -496,7 +616,7 @@
       "type": "image",
       "price": 150,
       "premiumOnly": true,
-      "displayOrder": 3
+      "displayOrder": 15
     },
     {
       "sku": "bg-made-berfa-ciyayan",
@@ -506,7 +626,7 @@
       "type": "image",
       "price": 150,
       "premiumOnly": true,
-      "displayOrder": 4
+      "displayOrder": 16
     },
     {
       "sku": "bg-made-gola-sin",
@@ -516,7 +636,7 @@
       "type": "image",
       "price": 120,
       "premiumOnly": true,
-      "displayOrder": 5
+      "displayOrder": 17
     },
     {
       "sku": "bg-made-ronahiya-bakur",
@@ -526,7 +646,7 @@
       "type": "image",
       "price": 200,
       "premiumOnly": true,
-      "displayOrder": 6
+      "displayOrder": 18
     },
     {
       "sku": "bg-made-bin-erxewanan",
@@ -536,7 +656,7 @@
       "type": "image",
       "price": 150,
       "premiumOnly": true,
-      "displayOrder": 7
+      "displayOrder": 19
     },
     {
       "sku": "bg-made-berbang",
@@ -546,7 +666,7 @@
       "type": "image",
       "price": 120,
       "premiumOnly": true,
-      "displayOrder": 8
+      "displayOrder": 20
     },
     {
       "sku": "bg-made-mija-gulan",
@@ -556,7 +676,7 @@
       "type": "image",
       "price": 120,
       "premiumOnly": true,
-      "displayOrder": 9
+      "displayOrder": 21
     },
     {
       "sku": "bg-made-evara-zerin",
@@ -566,7 +686,7 @@
       "type": "image",
       "price": 150,
       "premiumOnly": true,
-      "displayOrder": 10
+      "displayOrder": 22
     },
     {
       "sku": "bg-made-agire-newroze",
@@ -576,7 +696,7 @@
       "type": "image",
       "price": 150,
       "premiumOnly": true,
-      "displayOrder": 11
+      "displayOrder": 23
     },
     {
       "sku": "bg-made-evara-sor",
@@ -586,7 +706,7 @@
       "type": "image",
       "price": 120,
       "premiumOnly": true,
-      "displayOrder": 12
+      "displayOrder": 24
     },
     {
       "sku": "bg-made-seva-sor",
@@ -596,7 +716,7 @@
       "type": "image",
       "price": 150,
       "premiumOnly": true,
-      "displayOrder": 13
+      "displayOrder": 25
     },
     {
       "sku": "bg-made-lalezar",
@@ -606,7 +726,7 @@
       "type": "image",
       "price": 150,
       "premiumOnly": true,
-      "displayOrder": 14
+      "displayOrder": 26
     },
     {
       "sku": "bg-made-zozan",
@@ -616,7 +736,7 @@
       "type": "image",
       "price": 120,
       "premiumOnly": true,
-      "displayOrder": 15
+      "displayOrder": 27
     },
     {
       "sku": "bg-made-bihar",
@@ -626,7 +746,7 @@
       "type": "image",
       "price": 150,
       "premiumOnly": true,
-      "displayOrder": 16
+      "displayOrder": 28
     },
     {
       "sku": "bg-made-daristana-seve",
@@ -636,7 +756,7 @@
       "type": "image",
       "price": 150,
       "premiumOnly": true,
-      "displayOrder": 17
+      "displayOrder": 29
     },
     {
       "sku": "bg-made-mij",
@@ -646,7 +766,7 @@
       "type": "image",
       "price": 120,
       "premiumOnly": true,
-      "displayOrder": 18
+      "displayOrder": 30
     },
     {
       "sku": "bg-made-newroz",
@@ -656,7 +776,7 @@
       "type": "image",
       "price": 150,
       "premiumOnly": true,
-      "displayOrder": 19
+      "displayOrder": 31
     },
     {
       "sku": "bg-made-kilima-sor",
@@ -666,7 +786,7 @@
       "type": "image",
       "price": 200,
       "premiumOnly": true,
-      "displayOrder": 20
+      "displayOrder": 32
     },
     {
       "sku": "bg-made-kilima-mor",
@@ -676,7 +796,7 @@
       "type": "image",
       "price": 200,
       "premiumOnly": true,
-      "displayOrder": 21
+      "displayOrder": 33
     },
     {
       "sku": "bg-made-kilima-zer",
@@ -686,7 +806,7 @@
       "type": "image",
       "price": 200,
       "premiumOnly": true,
-      "displayOrder": 22
+      "displayOrder": 34
     },
     {
       "sku": "bg-made-kilima-kesk",
@@ -696,7 +816,7 @@
       "type": "image",
       "price": 200,
       "premiumOnly": true,
-      "displayOrder": 23
+      "displayOrder": 35
     },
     {
       "sku": "bg-made-kilima-sin",
@@ -706,7 +826,7 @@
       "type": "image",
       "price": 200,
       "premiumOnly": true,
-      "displayOrder": 24
+      "displayOrder": 36
     },
     {
       "sku": "bg-made-kilima-gulan",
@@ -716,7 +836,7 @@
       "type": "image",
       "price": 200,
       "premiumOnly": true,
-      "displayOrder": 25
+      "displayOrder": 37
     },
     {
       "sku": "bg-made-kilima-seve",
@@ -726,7 +846,7 @@
       "type": "image",
       "price": 200,
       "premiumOnly": true,
-      "displayOrder": 26
+      "displayOrder": 38
     },
     {
       "sku": "bg-background-01",
@@ -736,7 +856,7 @@
       "type": "image",
       "price": 150,
       "premiumOnly": true,
-      "displayOrder": 0,
+      "displayOrder": 12,
       "active": false
     },
     {
@@ -747,7 +867,7 @@
       "type": "image",
       "price": 150,
       "premiumOnly": true,
-      "displayOrder": 1,
+      "displayOrder": 13,
       "active": false
     },
     {
@@ -758,7 +878,7 @@
       "type": "image",
       "price": 150,
       "premiumOnly": true,
-      "displayOrder": 2,
+      "displayOrder": 14,
       "active": false
     },
     {
@@ -769,7 +889,7 @@
       "type": "image",
       "price": 150,
       "premiumOnly": true,
-      "displayOrder": 3,
+      "displayOrder": 15,
       "active": false
     },
     {
@@ -780,7 +900,7 @@
       "type": "image",
       "price": 150,
       "premiumOnly": true,
-      "displayOrder": 4,
+      "displayOrder": 16,
       "active": false
     },
     {
@@ -791,7 +911,7 @@
       "type": "image",
       "price": 150,
       "premiumOnly": true,
-      "displayOrder": 5,
+      "displayOrder": 17,
       "active": false
     },
     {
@@ -802,7 +922,7 @@
       "type": "image",
       "price": 150,
       "premiumOnly": true,
-      "displayOrder": 6,
+      "displayOrder": 18,
       "active": false
     },
     {
@@ -813,7 +933,7 @@
       "type": "image",
       "price": 150,
       "premiumOnly": true,
-      "displayOrder": 7,
+      "displayOrder": 19,
       "active": false
     },
     {
@@ -824,7 +944,7 @@
       "type": "image",
       "price": 150,
       "premiumOnly": true,
-      "displayOrder": 8,
+      "displayOrder": 20,
       "active": false
     },
     {
@@ -835,7 +955,7 @@
       "type": "image",
       "price": 150,
       "premiumOnly": true,
-      "displayOrder": 9,
+      "displayOrder": 21,
       "active": false
     },
     {
@@ -846,7 +966,7 @@
       "type": "image",
       "price": 150,
       "premiumOnly": true,
-      "displayOrder": 10,
+      "displayOrder": 22,
       "active": false
     },
     {
@@ -857,7 +977,7 @@
       "type": "image",
       "price": 150,
       "premiumOnly": true,
-      "displayOrder": 11,
+      "displayOrder": 23,
       "active": false
     },
     {
@@ -868,7 +988,7 @@
       "type": "image",
       "price": 150,
       "premiumOnly": true,
-      "displayOrder": 12,
+      "displayOrder": 24,
       "active": false
     },
     {
@@ -879,7 +999,7 @@
       "type": "image",
       "price": 150,
       "premiumOnly": true,
-      "displayOrder": 13,
+      "displayOrder": 25,
       "active": false
     },
     {
@@ -890,7 +1010,7 @@
       "type": "image",
       "price": 150,
       "premiumOnly": true,
-      "displayOrder": 14,
+      "displayOrder": 26,
       "active": false
     },
     {
@@ -901,7 +1021,7 @@
       "type": "image",
       "price": 150,
       "premiumOnly": true,
-      "displayOrder": 15,
+      "displayOrder": 27,
       "active": false
     },
     {
@@ -912,7 +1032,7 @@
       "type": "image",
       "price": 150,
       "premiumOnly": true,
-      "displayOrder": 16,
+      "displayOrder": 28,
       "active": false
     },
     {
@@ -923,7 +1043,7 @@
       "type": "image",
       "price": 150,
       "premiumOnly": true,
-      "displayOrder": 17,
+      "displayOrder": 29,
       "active": false
     },
     {
@@ -934,7 +1054,7 @@
       "type": "image",
       "price": 150,
       "premiumOnly": true,
-      "displayOrder": 18,
+      "displayOrder": 30,
       "active": false
     },
     {
@@ -945,7 +1065,7 @@
       "type": "image",
       "price": 150,
       "premiumOnly": true,
-      "displayOrder": 19,
+      "displayOrder": 31,
       "active": false
     },
     {
@@ -956,7 +1076,7 @@
       "type": "image",
       "price": 150,
       "premiumOnly": true,
-      "displayOrder": 20,
+      "displayOrder": 32,
       "active": false
     },
     {
@@ -967,7 +1087,7 @@
       "type": "image",
       "price": 150,
       "premiumOnly": true,
-      "displayOrder": 21,
+      "displayOrder": 33,
       "active": false
     },
     {
@@ -978,7 +1098,7 @@
       "type": "image",
       "price": 150,
       "premiumOnly": true,
-      "displayOrder": 22,
+      "displayOrder": 34,
       "active": false
     },
     {
@@ -989,7 +1109,7 @@
       "type": "image",
       "price": 150,
       "premiumOnly": true,
-      "displayOrder": 23,
+      "displayOrder": 35,
       "active": false
     },
     {
@@ -1000,7 +1120,7 @@
       "type": "image",
       "price": 150,
       "premiumOnly": true,
-      "displayOrder": 24,
+      "displayOrder": 36,
       "active": false
     },
     {
@@ -1011,7 +1131,7 @@
       "type": "image",
       "price": 150,
       "premiumOnly": true,
-      "displayOrder": 25,
+      "displayOrder": 37,
       "active": false
     },
     {
@@ -1022,7 +1142,7 @@
       "type": "image",
       "price": 150,
       "premiumOnly": true,
-      "displayOrder": 26,
+      "displayOrder": 38,
       "active": false
     },
     {
@@ -1033,7 +1153,7 @@
       "type": "image",
       "price": 150,
       "premiumOnly": true,
-      "displayOrder": 27,
+      "displayOrder": 39,
       "active": false
     },
     {
@@ -1044,7 +1164,7 @@
       "type": "image",
       "price": 150,
       "premiumOnly": true,
-      "displayOrder": 28,
+      "displayOrder": 40,
       "active": false
     },
     {
@@ -1055,7 +1175,7 @@
       "type": "image",
       "price": 150,
       "premiumOnly": true,
-      "displayOrder": 29,
+      "displayOrder": 41,
       "active": false
     },
     {
@@ -1066,7 +1186,7 @@
       "type": "image",
       "price": 150,
       "premiumOnly": true,
-      "displayOrder": 30,
+      "displayOrder": 42,
       "active": false
     },
     {
@@ -1077,7 +1197,7 @@
       "type": "image",
       "price": 150,
       "premiumOnly": true,
-      "displayOrder": 31,
+      "displayOrder": 43,
       "active": false
     },
     {
@@ -1088,7 +1208,7 @@
       "type": "image",
       "price": 150,
       "premiumOnly": true,
-      "displayOrder": 32,
+      "displayOrder": 44,
       "active": false
     },
     {
@@ -1099,7 +1219,7 @@
       "type": "image",
       "price": 150,
       "premiumOnly": true,
-      "displayOrder": 33,
+      "displayOrder": 45,
       "active": false
     },
     {
@@ -1110,7 +1230,7 @@
       "type": "image",
       "price": 150,
       "premiumOnly": true,
-      "displayOrder": 34,
+      "displayOrder": 46,
       "active": false
     },
     {
@@ -1121,7 +1241,7 @@
       "type": "image",
       "price": 150,
       "premiumOnly": true,
-      "displayOrder": 35,
+      "displayOrder": 47,
       "active": false
     },
     {
@@ -1132,7 +1252,7 @@
       "type": "image",
       "price": 150,
       "premiumOnly": true,
-      "displayOrder": 36,
+      "displayOrder": 48,
       "active": false
     },
     {
@@ -1143,7 +1263,7 @@
       "type": "image",
       "price": 150,
       "premiumOnly": true,
-      "displayOrder": 37,
+      "displayOrder": 49,
       "active": false
     },
     {
@@ -1154,7 +1274,7 @@
       "type": "image",
       "price": 150,
       "premiumOnly": true,
-      "displayOrder": 38,
+      "displayOrder": 50,
       "active": false
     },
     {
@@ -1165,7 +1285,7 @@
       "type": "image",
       "price": 150,
       "premiumOnly": true,
-      "displayOrder": 39,
+      "displayOrder": 51,
       "active": false
     },
     {
@@ -1176,7 +1296,7 @@
       "type": "image",
       "price": 150,
       "premiumOnly": true,
-      "displayOrder": 40,
+      "displayOrder": 52,
       "active": false
     },
     {
@@ -1187,7 +1307,7 @@
       "type": "image",
       "price": 150,
       "premiumOnly": true,
-      "displayOrder": 41,
+      "displayOrder": 53,
       "active": false
     },
     {
@@ -1198,7 +1318,7 @@
       "type": "image",
       "price": 150,
       "premiumOnly": true,
-      "displayOrder": 42,
+      "displayOrder": 54,
       "active": false
     },
     {
@@ -1209,7 +1329,7 @@
       "type": "image",
       "price": 150,
       "premiumOnly": true,
-      "displayOrder": 43,
+      "displayOrder": 55,
       "active": false
     },
     {
@@ -1220,7 +1340,7 @@
       "type": "image",
       "price": 150,
       "premiumOnly": true,
-      "displayOrder": 45,
+      "displayOrder": 57,
       "active": false
     },
     {
@@ -1231,7 +1351,7 @@
       "type": "image",
       "price": 150,
       "premiumOnly": true,
-      "displayOrder": 46,
+      "displayOrder": 58,
       "active": false
     },
     {
@@ -1242,7 +1362,7 @@
       "type": "image",
       "price": 150,
       "premiumOnly": true,
-      "displayOrder": 47,
+      "displayOrder": 59,
       "active": false
     },
     {
@@ -1253,7 +1373,7 @@
       "type": "image",
       "price": 150,
       "premiumOnly": true,
-      "displayOrder": 48,
+      "displayOrder": 60,
       "active": false
     },
     {
@@ -1264,7 +1384,7 @@
       "type": "image",
       "price": 150,
       "premiumOnly": true,
-      "displayOrder": 49,
+      "displayOrder": 61,
       "active": false
     },
     {
@@ -1275,7 +1395,7 @@
       "type": "image",
       "price": 150,
       "premiumOnly": true,
-      "displayOrder": 50,
+      "displayOrder": 62,
       "active": false
     },
     {
@@ -1286,7 +1406,7 @@
       "type": "image",
       "price": 150,
       "premiumOnly": true,
-      "displayOrder": 51,
+      "displayOrder": 63,
       "active": false
     },
     {
@@ -1297,7 +1417,7 @@
       "type": "image",
       "price": 150,
       "premiumOnly": true,
-      "displayOrder": 52,
+      "displayOrder": 64,
       "active": false
     }
   ],
