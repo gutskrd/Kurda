@@ -56,7 +56,8 @@ export function TabHeader({
   const dir = useDirection();
   return (
     <PressAtOnce>
-      <View style={[styles.head, { paddingTop: insets.top + spacing.xs, flexDirection: dir.row }, under > 0 && styles.tall]}>
+      {/* Only its words and buttons take a touch: the page lays its own things into the room kept `under` the name. */}
+      <View pointerEvents="box-none" style={[styles.head, { paddingTop: insets.top + spacing.xs, flexDirection: dir.row }, under > 0 && styles.tall]}>
         {lead ? (
           <View style={[styles.lead, { flexDirection: dir.row }]}>{lead}</View>
         ) : (

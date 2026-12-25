@@ -58,6 +58,7 @@ export function GardenPurse({
   number,
   flights,
   onLanded,
+  onWide,
   top = TOP,
 }: {
   water: number;
@@ -68,6 +69,8 @@ export function GardenPurse({
   number: (n: number) => string;
   flights: readonly Flight[];
   onLanded: (flight: Flight) => void;
+  /** hears how wide the purse is drawn, for what stands beside it */
+  onWide?: (width: number) => void;
   /** how far down its page it stands, in points */
   top?: number;
 }): React.JSX.Element {
@@ -88,7 +91,10 @@ export function GardenPurse({
       <View pointerEvents="box-none" style={[styles.strip, { top, alignItems: dir.rtl ? 'flex-end' : 'flex-start' }]}>
         <View
           style={[styles.plate, { flexDirection: dir.row, backgroundColor: PLATE[colors.scheme] }]}
-          onLayout={(e) => setPlate(e.nativeEvent.layout)}
+          onLayout={(e) => {
+            setPlate(e.nativeEvent.layout);
+            onWide?.(e.nativeEvent.layout.width);
+          }}
           accessibilityRole="summary"
           accessibilityLabel={t('garden.purse')}
           testID="garden-purse"

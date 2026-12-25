@@ -1,4 +1,4 @@
-import { type ReactNode, useCallback, useEffect, useEffectEvent, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useEffectEvent, useMemo, useRef, useState } from 'react';
 import { useFocusEffect, useIsFocused, useNavigation } from '@react-navigation/native';
 import { StatusBar } from 'expo-status-bar';
 import { AccessibilityInfo, Image, Platform, StyleSheet, View } from 'react-native';
@@ -57,15 +57,16 @@ import { TabHeader } from '../navigation/TopBar';
 import { deriveAsyncState } from '../net/asyncState';
 import { AsyncBoundary } from '../net/AsyncBoundary';
 import { useIsOnline } from '../net/useNetworkStatus';
+import { MIN_TOUCH_TARGET } from '../a11y/a11y';
+import { HeaderButton } from '../navigation/HeaderButton';
 import { Avatar } from '../profile/Avatar';
 import { useDirection } from '../reports/direction';
 import type { MadeCard } from '../roj/sending';
 import { ShareCardSheet, useCardsOpen } from '../share/ShareCard';
 import { Sheet } from '../stories/ui';
 import { ClayButton, GradientBackground } from '../theme/glass';
-import { Icon, type IconName } from '../theme/Icon';
-import { pressedDim } from '../theme/motion';
-import { Pressable } from '../theme/Pressable';
+import type { IconName } from '../theme/Icon';
+import { PressableScale } from '../theme/MotionParts';
 import { Text } from '../theme/Text';
 import { useTheme } from '../theme/ThemeProvider';
 import { fitted, fontScaleCap, layout, radii, spacing, typography } from '../theme/tokens';
@@ -288,6 +289,7 @@ export function GardenScreen({ onExit, seeds = false, onSeedsShown }: { onExit?:
   // What stands over the sky and over the clouds, and the tray that takes the place of the latter: the hill lies between.
   const [header, setHeader] = useState(insets.top + HEADER_TALL);
   const [tray, setTray] = useState(TRAY_GUESS);
+  const [purseWide, setPurseWide] = useState(0);
   /** How far down the page the name and the purse reach, and where the purse begins. */
   const head = inTab ? header : spacing.sm + PURSE_TALL;
   const purseTop = head - PURSE_TALL - (inTab ? spacing.sm : 0);
@@ -994,7 +996,9 @@ export function GardenScreen({ onExit, seeds = false, onSeedsShown }: { onExit?:
   const world = !missing && (state === 'ready' || state === 'loading');
   const ink = world ? skyInk(sky) : undefined;
   const title = [meaning, t('garden.scene')].filter(Boolean).join('. ');
-  const corner = head + spacing.sm;
+  // The round buttons go on under the header's, as far apart; where the purse reaches that far they wait below it.
+  const beside = purseWide + 2 * layout.gutter + MIN_TOUCH_TARGET + spacing.sm <= full;
+  const corner = beside ? (inTab ? insets.top + spacing.xs + MIN_TOUCH_TARGET : 0) + spacing.sm : head + spacing.sm;
   // Plain sky behind the name; the purse has a plate of its own.
   const shade = inTab ? purseTop : 0;
 
@@ -1004,7 +1008,7 @@ export function GardenScreen({ onExit, seeds = false, onSeedsShown }: { onExit?:
       {inTab && focused && ink ? <StatusBar style={isLightInk(ink) ? 'light' : 'dark'} animated /> : null}
       <View style={styles.fill}>
         {onExit ? null : (
-          <View style={styles.header} onLayout={(e) => setHeader(e.nativeEvent.layout.height)}>
+          <View pointerEvents="box-none" style={styles.header} onLayout={(e) => setHeader(e.nativeEvent.layout.height)}>
             <TabHeader title={name} action={more} ink={ink} under={PURSE_TALL} />
           </View>
         )}
@@ -1104,25 +1108,15 @@ export function GardenScreen({ onExit, seeds = false, onSeedsShown }: { onExit?:
                   number={number}
                   flights={flights}
                   onLanded={landed}
+                  onWide={setPurseWide}
                   top={purseTop}
                 />
-                {came.length > 0 && !placing && !paths && !carrying ? (
-                  <CornerButton
-                    label={t('garden.came.title')}
-                    badge={number(came.length)}
-                    top={corner}
-                    side={dir.rtl ? 'right' : 'left'}
-                    onPress={() => setCallers(true)}
-                    testID="garden-callers"
-                  >
-                    <Avatar name="" size={CORNER - 6} photoUrl={came[0]!.avatarUrl} />
-                  </CornerButton>
-                ) : null}
-                {undo.length > 0 && !placing && !paths && !carrying ? (
-                  <CornerButton label={t('common.undo')} top={corner} side={dir.rtl ? 'left' : 'right'} onPress={takeBack} testID="garden-undo">
-                    <Icon name="undo" size={24} color={colors.textPrimary} />
-                  </CornerButton>
-                ) : null}
+                {placing || paths || carrying ? null : (
+                  <View pointerEvents="box-none" style={[styles.corner, { top: corner }, dir.rtl ? styles.atLeft : styles.atRight]}>
+                    {came.length > 0 ? <CallersButton face={came[0]!.avatarUrl} count={number(came.length)} onPress={() => setCallers(true)} /> : null}
+                    {undo.length > 0 ? <HeaderButton icon="undo" label={t('common.undo')} onPress={takeBack} testID="garden-undo" /> : null}
+                  </View>
+                )}
 
                 {paths || placed ? (
                   <View style={[styles.tray, { backgroundColor: colors.surface }]} onLayout={(e) => setTray(e.nativeEvent.layout.height)}>
@@ -1380,45 +1374,27 @@ const stepKey = (step: SaidStep, tapToPour: boolean): TranslationKey => (step ==
 
 const leadsToLesson = (step: GardenStep): boolean => step === 'learn' || step === 'wait' || step === 'save';
 
-/** How wide a corner button is. */
-const CORNER = 48;
-
-/** A round button in one of the sky's corners, under the purse. */
-function CornerButton({
-  children,
-  label,
-  badge,
-  top,
-  side,
-  onPress,
-  testID,
-}: {
-  children: ReactNode;
-  label: string;
-  badge?: string;
-  top: number;
-  side: 'left' | 'right';
-  onPress: () => void;
-  testID: string;
-}): React.JSX.Element {
+/** Friends came by: the newest one's face as a round button, with how many came. */
+function CallersButton({ face, count, onPress }: { face: string | null; count: string; onPress: () => void }): React.JSX.Element {
+  const { t } = useI18n();
   const { colors } = useTheme();
+  const dir = useDirection();
   return (
-    <Pressable
+    <PressableScale
       onPress={onPress}
       accessibilityRole="button"
-      accessibilityLabel={badge ? `${label}: ${badge}` : label}
-      style={({ pressed }) => [styles.corner, FLOATS, { top, [side]: spacing.ms, backgroundColor: colors.panel, shadowColor: colors.softShadow, opacity: pressed ? pressedDim : 1 }]}
-      testID={testID}
+      accessibilityLabel={`${t('garden.came.title')}: ${count}`}
+      reach="open"
+      style={[styles.caller, FLOATS, { backgroundColor: colors.panel, shadowColor: colors.softShadow }]}
+      testID="garden-callers"
     >
-      {children}
-      {badge ? (
-        <View style={[styles.badge, side === 'left' ? styles.badgeRight : styles.badgeLeft, { backgroundColor: colors.gold }]}>
-          <Text style={[styles.badgeText, { color: colors.textOnGold }]} maxFontSizeMultiplier={fontScaleCap.fixedBox}>
-            {badge}
-          </Text>
-        </View>
-      ) : null}
-    </Pressable>
+      <Avatar name="" size={MIN_TOUCH_TARGET - 4} photoUrl={face} />
+      <View style={[styles.badge, dir.rtl ? styles.badgeLeft : styles.badgeRight, { backgroundColor: colors.gold }]}>
+        <Text style={[styles.badgeText, { color: colors.textOnGold }]} maxFontSizeMultiplier={fontScaleCap.fixedBox}>
+          {count}
+        </Text>
+      </View>
+    </PressableScale>
   );
 }
 
@@ -1430,7 +1406,10 @@ const styles = StyleSheet.create({
   line: { fontSize: typography.sizes.text },
   center: { textAlign: 'center' },
   grow: { flex: 1 },
-  corner: { position: 'absolute', width: CORNER, height: CORNER, borderRadius: radii.pill, alignItems: 'center', justifyContent: 'center' },
+  corner: { position: 'absolute', gap: spacing.sm },
+  atRight: { right: layout.gutter },
+  atLeft: { left: layout.gutter },
+  caller: { width: MIN_TOUCH_TARGET, height: MIN_TOUCH_TARGET, borderRadius: radii.pill, alignItems: 'center', justifyContent: 'center' },
   badge: { position: 'absolute', top: -spacing.xs, minWidth: 20, height: 20, paddingHorizontal: 5, borderRadius: radii.pill, alignItems: 'center', justifyContent: 'center' },
   badgeRight: { right: -spacing.xs },
   badgeLeft: { left: -spacing.xs },

@@ -338,7 +338,7 @@ Some things are never sold, only earned, and stay in the garden as its history:
   the clouds is one plate: Hevalo's head, which opens the goals, one line, and the green button. Beside the name a spade
   opens what is wanted now and then, each a painted picture with a word: seeds, paths, looks, the animals met and
   sharing. Friends who came by (the newest one's face, with how many came) and taking a move back are round buttons
-  under the purse, there only while there is something behind them.
+  under the header's own, there only while there is something behind them.
 - A friend's garden has the same plate: the green button waters the first plant that is thirsty, and a smile holds the
   four warm words.
 - In the phone app a new thing, bought or out of the shed, first waits on the free square with most room for it. A tap on
