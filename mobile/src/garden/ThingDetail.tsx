@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Animated, Easing, Image, StyleSheet, View } from 'react-native';
 import {
-  GARDEN_KINDS,
+  GARDEN_WATER_MOST,
   HONEY_PER_FLOWER,
   TREE_CROP_DROPS,
   cropGewherOf,
@@ -9,27 +9,39 @@ import {
   gardenUse,
   groundOf,
   isTree,
+  lookLevelsOf,
+  lookNumber,
   pictureBox,
   type GardenBox,
   type GardenKey,
+  type GardenRaise,
   type GardenStage,
+  type GardenThingLevel,
   type GardenThingView,
 } from '@kurda/shared';
+import { MIN_TOUCH_TARGET, decorative } from '../a11y/a11y';
 import { useReducedMotion } from '../a11y/useReducedMotion';
 import { useI18n } from '../i18n/I18nContext';
 import { useDirection } from '../reports/direction';
 import { ClayButton } from '../theme/glass';
 import { Icon } from '../theme/Icon';
+import { PressableScale } from '../theme/MotionParts';
+import { ReachGroup } from '../theme/Pressable';
 import { Text } from '../theme/Text';
 import { useTheme } from '../theme/ThemeProvider';
-import { radii, spacing, typography } from '../theme/tokens';
+import { fontScaleCap, radii, spacing, typography } from '../theme/tokens';
 import { PickBurst, pictureOf } from './GardenScene';
 import { dailyWords, kindAbout, kindNamed, stageWords, towardWords } from './names';
-import { HurryLadder, WellFetch, WellStatus } from './WellParts';
+import { WellStatus } from './WellParts';
 import { minutesWords } from './well';
 
 /** How wide a thing's picture is drawn in its sheet, in points. */
 const DETAIL_SIDE = 150;
+/** The pictures of the finer look on offer, and of the looks it has reached. */
+const FINER_SIDE = 64;
+const LOOK_SIDE = 40;
+/** Up to this many buckets are drawn a drop each, which reads without a number. */
+const DROPS_DRAWN = 8;
 /** How long a button that has done its work takes to fold away. */
 const FOLD_MS = 240;
 /** A new look rises a little and settles, all within this, or fades in under Reduce Motion. */
@@ -37,11 +49,8 @@ const REVEAL_UP_MS = 110;
 const REVEAL_DOWN_MS = 170;
 const REVEAL_FADE_MS = 220;
 
-/**
- * A thing as it stands in its square, its ground under it, fitted into a square `side` points wide and standing on its
- * foot: a new look often shows in the ground as much as in the thing, a finer bed or a ring round a tree's foot.
- */
-export function ThingPicture({ kind, stage, ready, level, side }: { kind: GardenKey; stage: GardenStage; ready: boolean; level: number; side: number }): React.JSX.Element {
+/** A thing and the ground under it, and the box that holds them both. */
+function standing(kind: GardenKey, stage: GardenStage, ready: boolean, level: number) {
   const picture = gardenPictureOf(kind, stage, ready, level);
   const ground = groundOf(kind, stage === 2 ? level : 1);
   const body = pictureBox(picture, 0, ground ? -0.5 : 1.5);
@@ -50,17 +59,52 @@ export function ThingPicture({ kind, stage, ready, level, side }: { kind: Garden
   const top = Math.min(body.top, floor?.top ?? Infinity);
   const wide = Math.max(body.left + body.width, floor ? floor.left + floor.width : -Infinity) - left;
   const tall = Math.max(body.top + body.height, floor ? floor.top + floor.height : -Infinity) - top;
+  return { picture, ground, body, floor, left, top, wide, tall };
+}
+
+/** How tall a kind ever stands when fitted to `side`, so a card has no empty room over a low bed and keeps its height as the thing grows. */
+const tallest = (kind: GardenKey, side: number): number =>
+  Math.max(
+    ...([0, 1, 2] as const).flatMap((stage) =>
+      (stage === 2 ? lookLevelsOf(kind) : [1]).map((level) => {
+        const { wide, tall } = standing(kind, stage, false, level);
+        return (tall * side) / Math.max(wide, tall);
+      }),
+    ),
+  );
+
+/**
+ * A thing as it stands in its square, its ground under it, fitted into a square `side` points wide and standing on its
+ * foot: a new look often shows in the ground as much as in the thing, a finer bed or a ring round a tree's foot.
+ * `height` is the room it takes, when less than the square.
+ */
+export function ThingPicture({
+  kind,
+  stage,
+  ready,
+  level,
+  side,
+  height = side,
+}: {
+  kind: GardenKey;
+  stage: GardenStage;
+  ready: boolean;
+  level: number;
+  side: number;
+  height?: number;
+}): React.JSX.Element {
+  const { picture, ground, body, floor, left, top, wide, tall } = standing(kind, stage, ready, level);
   const k = side / Math.max(wide, tall);
   // Centred across, and standing on the bottom edge.
   const place = (b: GardenBox) => ({
     position: 'absolute' as const,
     left: (b.left - left) * k + (side - wide * k) / 2,
-    top: (b.top - top) * k + (side - tall * k),
+    top: (b.top - top) * k + (height - tall * k),
     width: b.width * k,
     height: b.height * k,
   });
   return (
-    <View style={{ width: side, height: side }} testID={`garden-picture-${picture}`}>
+    <View style={{ width: side, height }} testID={`garden-picture-${picture}`}>
       {ground && floor ? <Image source={pictureOf(ground)} style={place(floor)} accessibilityIgnoresInvertColors /> : null}
       <Image source={pictureOf(picture)} style={place(body)} accessibilityIgnoresInvertColors />
     </View>
@@ -107,12 +151,135 @@ function Folding({ open, gap, children }: { open: boolean; gap: number; children
   );
 }
 
+/** How far a thing has come, to see rather than read: a drop for each bucket, or a bar with the count where there are many. */
+function Growing({ done, of, label, number }: { done: number; of: number; label: string; number: (n: number) => string }): React.JSX.Element {
+  const { colors } = useTheme();
+  const dir = useDirection();
+  return (
+    <View
+      style={[styles.growing, { flexDirection: dir.row }]}
+      accessible
+      accessibilityRole="progressbar"
+      accessibilityLabel={label}
+      accessibilityValue={{ min: 0, max: of, now: done }}
+      testID="garden-growing"
+    >
+      {of <= DROPS_DRAWN ? (
+        Array.from({ length: of }, (_, i) => (i < done ? <Icon key={i} name="water" size={22} /> : <Icon key={i} name="drop-fill" size={22} color={colors.controlTrack} />))
+      ) : (
+        <>
+          <Icon name="water" size={22} />
+          <View style={[styles.bar, { backgroundColor: colors.controlTrack, flexDirection: dir.row }]}>
+            <View style={[styles.barFill, { width: `${of > 0 ? Math.min(1, done / of) * 100 : 0}%`, backgroundColor: colors.success }]} />
+          </View>
+          <Text style={[styles.line, styles.figures, { color: colors.textSecondary }]}>{`${number(done)}/${number(of)}`}</Text>
+        </>
+      )}
+    </View>
+  );
+}
+
+/** The looks a thing has reached, small under its picture: a tap puts one on, the one it wears is ringed. */
+function LooksReached({ thing, reached, number, onWear }: { thing: GardenThingView; reached: GardenThingLevel; number: (n: number) => string; onWear: (level: GardenThingLevel) => void }): React.JSX.Element | null {
+  const { t } = useI18n();
+  const { colors } = useTheme();
+  const dir = useDirection();
+  const levels = lookLevelsOf(thing.kind).filter((l) => l <= reached);
+  if (levels.length < 2) return null;
+  const now = lookNumber(thing.kind, thing.level).look;
+  return (
+    <ReachGroup gap={spacing.sm}>
+      <View style={[styles.looks, { flexDirection: dir.row }]} accessibilityRole="radiogroup" testID="garden-looks-reached">
+        {levels.map((level) => {
+          const { look, of } = lookNumber(thing.kind, level);
+          return (
+            <PressableScale
+              key={level}
+              onPress={() => {
+                if (look !== now) onWear(level);
+              }}
+              accessibilityRole="radio"
+              accessibilityState={{ checked: look === now }}
+              aria-checked={look === now}
+              accessibilityLabel={t('garden.level', { level: number(look), top: number(of) })}
+              style={[styles.look, { backgroundColor: colors.surface, borderColor: look === now ? colors.accent : 'transparent' }]}
+              testID={`garden-look-${look}`}
+            >
+              <ThingPicture kind={thing.kind} stage={thing.stage} ready={false} level={level} side={LOOK_SIDE} />
+            </PressableScale>
+          );
+        })}
+      </View>
+    </ReachGroup>
+  );
+}
+
+/** The next finer look: how it looks now, how it would look with what that adds, and the one price. */
+function FinerLook({
+  thing,
+  reached,
+  raise,
+  gems,
+  busy,
+  leads,
+  number,
+  onRaise,
+}: {
+  thing: GardenThingView;
+  reached: GardenThingLevel;
+  raise: GardenRaise;
+  gems: number;
+  busy: boolean;
+  /** Nothing else waits to be done with it, so this is the green button. */
+  leads: boolean;
+  number: (n: number) => string;
+  onRaise: () => void;
+}): React.JSX.Element {
+  const { t, digits } = useI18n();
+  const { colors } = useTheme();
+  const dir = useDirection();
+  const short = Math.max(0, raise.gewher - gems);
+  const adds =
+    raise.of === 'gewher' ? t('garden.raise.gewher', { count: number(raise.more) }) : raise.of === 'water' ? t('garden.raise.water', { count: number(raise.more) }) : t('garden.raise.look');
+  return (
+    <View style={[styles.finer, { flexDirection: dir.row, backgroundColor: colors.surface }]} testID="garden-raise-box">
+      <View style={[styles.grow, styles.change, { flexDirection: dir.row }]} accessible accessibilityLabel={adds} testID="garden-raise-adds">
+        <ThingPicture kind={thing.kind} stage={thing.stage} ready={false} level={reached} side={FINER_SIDE} />
+        <Icon name="chevron-right" size={18} color={colors.textSecondary} style={dir.flip} />
+        <View>
+          <ThingPicture kind={thing.kind} stage={thing.stage} ready={false} level={raise.to} side={FINER_SIDE} />
+          {raise.of === 'look' ? null : (
+            <View style={[styles.adds, { flexDirection: dir.row, backgroundColor: colors.panel }]}>
+              <Text style={[styles.line, styles.figures, { color: colors.textPrimary }]} maxFontSizeMultiplier={fontScaleCap.fixedBox}>
+                {digits(`+${number(raise.more)}`)}
+              </Text>
+              <Icon name={raise.of === 'gewher' ? 'gem' : 'water'} size={14} />
+            </View>
+          )}
+        </View>
+      </View>
+      <ClayButton
+        label={number(raise.gewher)}
+        accessibilityLabel={t('garden.raise.named', { name: kindNamed(t, thing.kind).name, count: number(raise.gewher) })}
+        icon="gem"
+        tone={leads && short === 0 ? 'primary' : 'neutral'}
+        variant={leads && short === 0 ? 'solid' : 'outline'}
+        busy={busy}
+        disabled={short > 0}
+        // Gems are never bought: the way to more is learning.
+        whyDisabled={t('gems.short', { count: number(short) })}
+        onPress={onRaise}
+        testID="garden-raise"
+      />
+    </View>
+  );
+}
+
 /**
- * What a thing is, how far it has come, and what can be done with it now: picking, watering, moving, the shed, and
- * raising it a level for gems once it has grown, with what the next level adds. The well says what a fetch brings and
- * how long it then rests, is fetched here too, and shows what fetching early costs; it never goes to the shed. Raised
- * to a new look, the new picture rises a little and settles. What was just done to it, or why it could not be, is said
- * at the foot, where the eye is.
+ * One thing of the garden: its picture, the one fact that matters now, and one green button for what can be done now,
+ * picking, fetching or watering. Under it the next finer look, shown as it is and as it would be with one price, and
+ * the looks already reached, any of which it can wear again. Everything else there is to know waits behind the
+ * question mark. What was just done to it, or why it could not be, is said at the foot, where the eye is.
  */
 export function ThingDetail({
   thing,
@@ -132,6 +299,7 @@ export function ThingDetail({
   onMove,
   onShed,
   onRaise,
+  onWear,
 }: {
   thing: GardenThingView;
   water: number;
@@ -140,7 +308,7 @@ export function ThingDetail({
   number: (n: number) => string;
   /** the sign a pick has just burst out of it, if any */
   bursts: 'gem' | 'gift' | null;
-  /** counts up each time it is raised to a new look, which it then shows off */
+  /** counts up each time it is given a finer look, which it then shows off */
   revealed: number;
   /** who raised it with the learner, for a thing a circle built */
   builtWith?: readonly string[];
@@ -148,32 +316,27 @@ export function ThingDetail({
   failed: string | null;
   /** milliseconds until the well is full again, 0 when it is; read only for the well */
   left: number;
-  onFetch: (pay?: number) => void;
+  onFetch: () => void;
   onWater: () => void;
   onPick: () => void;
   /** missing until moving arrives in the first week, as is `onShed` until the shed does */
   onMove?: () => void;
   onShed?: () => void;
   onRaise: () => void;
+  onWear: (level: GardenThingLevel) => void;
 }): React.JSX.Element {
   const { t } = useI18n();
   const { colors } = useTheme();
   const dir = useDirection();
+  const [more, setMore] = useState(false);
   const named = kindNamed(t, thing.kind);
   const toward = towardWords(t, thing, number);
-  const share = thing.toward && thing.toward.of > 0 ? Math.min(1, thing.toward.done / thing.toward.of) : 0;
   const state = stageWords(t, thing);
   const placed = thing.u !== null;
-  // A grown tree with gems to pick still drinks toward its next crop; one whose crop waits does not.
-  const canWater = placed && thing.toward !== null;
   const harvest = gardenUse(thing.kind) === 'harvest';
   const well = thing.fetch;
-  const keepsake = GARDEN_KINDS[thing.kind].family === 'keepsake';
-  const hint = (text: string, testID?: string): React.JSX.Element => (
-    <Text style={[styles.line, dir.text, { color: colors.textSecondary }]} testID={testID}>
-      {text}
-    </Text>
-  );
+  const reached = thing.reached ?? thing.level;
+  const minutes = (n: number): string => minutesWords(t, n, number);
   const reduce = useReducedMotion();
   const wide = useRef(new Animated.Value(1)).current;
   const tall = useRef(new Animated.Value(1)).current;
@@ -208,142 +371,137 @@ export function ThingDetail({
     ]).start();
   }, [revealed, reduce, rise, seen]);
 
-  const raise = thing.raise;
-  const raising = !keepsake && thing.top > 1;
-  const short = raise ? Math.max(0, raise.gewher - gems) : 0;
-  const per = (key: 'garden.raise.gems' | 'garden.raise.drops', more: number): string => (more === 1 ? t(`${key}.one`) : t(key, { count: number(more) }));
-  const adds = raise ? (raise.of === 'gewher' ? per('garden.raise.gems', raise.more) : raise.of === 'water' ? per('garden.raise.drops', raise.more) : t('garden.raise.finer')) : null;
-  const minutes = (n: number): string => minutesWords(t, n, number);
+  const about = kindAbout(t, thing.kind);
+  const built = builtWith && builtWith.length > 0 ? t('garden.builtWith', { names: builtWith.join(', ') }) : null;
+  const daily = harvest ? dailyWords(t, thing, number) : null;
+  const grows = toward && thing.toward && !thing.ready ? { ...thing.toward, label: toward } : null;
+  // What waits to be picked says so on its button, and what grows shows how far it has come, so neither needs a sentence.
+  const fact = well || thing.ready || grows ? null : (daily ?? built ?? about);
+  const raise = thing.stage === 2 ? thing.raise : null;
+  const facts = [
+    about,
+    built,
+    well ? t('garden.well.each', { count: number(well.drops), time: minutes(well.rest) }) : null,
+    raise?.rest ? t('garden.raise.rest', { time: minutes(raise.rest) }) : null,
+    raise?.reach === 'corners' ? t('garden.raise.corners') : raise?.reach === 'twice' ? t('garden.raise.twice') : null,
+    thing.watered ? t('garden.byWell') : null,
+    daily,
+    thing.kind === 'beehive' ? t('garden.hive.flowers', { count: number(HONEY_PER_FLOWER) }) : null,
+    isTree(thing.kind) && !thing.ready ? t('garden.tree.bears', { count: number(TREE_CROP_DROPS) }) : null,
+    isTree(thing.kind) && cropGewherOf(thing.kind) > 0 ? t('garden.tree.cropGems', { count: number(cropGewherOf(thing.kind)) }) : null,
+  ].filter((x): x is string => x !== null && x !== fact);
+  // A grown tree with gems to pick still drinks toward its next crop, once they are picked.
+  const does = well ? (left <= 0 ? 'fetch' : null) : thing.ready ? 'pick' : placed && thing.toward !== null ? 'water' : null;
+  const button =
+    does === 'fetch' ? (
+      <ClayButton
+        label={t('garden.well.fetch')}
+        icon="water"
+        tone="primary"
+        size="large"
+        busy={busy === 'fetch'}
+        // A store with no room left takes nothing in, so the well waits until some is poured.
+        disabled={water >= GARDEN_WATER_MOST}
+        whyDisabled={t('garden.well.store')}
+        onPress={onFetch}
+        testID="garden-fetch"
+      />
+    ) : does === 'pick' ? (
+      <ClayButton
+        label={thing.pays > 0 ? t(thing.pays === 1 ? 'garden.harvest.one' : 'garden.harvest', { count: number(thing.pays) }) : t('garden.pickCrop')}
+        icon={thing.pays > 0 ? 'gem' : 'gift'}
+        tone="primary"
+        size="large"
+        busy={busy === `harvest:${thing.id}`}
+        onPress={onPick}
+        testID="garden-pick"
+      />
+    ) : does === 'water' ? (
+      <ClayButton
+        label={t('garden.waterThis')}
+        icon="water"
+        tone="primary"
+        size="large"
+        // What was just picked is still on its way, so a second tap on the same spot does not pour.
+        busy={busy === `water:${thing.id}` || busy === `harvest:${thing.id}`}
+        disabled={water === 0}
+        whyDisabled={t('garden.pour.none')}
+        onPress={onWater}
+        testID="garden-water-this"
+      />
+    ) : null;
   return (
     <View style={styles.detail} testID="garden-detail">
-      {/* The burst plays here, where the eye is, rather than on the garden behind the sheet. */}
-      <View style={styles.figure}>
-        <Animated.View
-          style={[
-            styles.lifted,
-            {
-              opacity: seen,
-              transform: [
-                { translateY: rise.interpolate({ inputRange: [0, 1], outputRange: [0, -10] }) },
-                { scale: rise.interpolate({ inputRange: [0, 1], outputRange: [1, 1.06] }) },
-                { scaleX: wide },
-                { scaleY: tall },
-              ],
-            },
-          ]}
-        >
-          <ThingPicture kind={thing.kind} stage={thing.stage} ready={thing.ready} level={thing.level} side={DETAIL_SIDE} />
-        </Animated.View>
-        {bursts && !reduce ? (
-          <View style={styles.burst} accessibilityElementsHidden importantForAccessibility="no-hide-descendants" testID="garden-detail-burst">
-            <PickBurst kind={bursts} width={DETAIL_SIDE} />
-          </View>
-        ) : null}
-      </View>
-      {named.meaning || state ? <Text style={[styles.line, styles.center, { color: colors.textSecondary }]}>{[named.meaning, state].filter(Boolean).join(' · ')}</Text> : null}
-      {/* The well is neither: it is the garden's water, which its own lines below say. */}
-      {thing.kind !== 'well' ? (
-        <View style={[styles.use, { flexDirection: dir.row, backgroundColor: harvest ? colors.accentSoft : colors.controlTrack }]} testID="garden-use">
-          {harvest ? <Icon name="gem" size={14} /> : null}
-          <Text style={[styles.useText, { color: harvest ? colors.textPrimary : colors.textSecondary }]}>{harvest ? t('garden.use.harvest') : t('garden.use.decoration')}</Text>
-        </View>
-      ) : null}
-      <Text style={[styles.line, dir.text, { color: colors.textPrimary }]}>{kindAbout(t, thing.kind)}</Text>
-      {builtWith && builtWith.length > 0 ? hint(t('garden.builtWith', { names: builtWith.join(', ') }), 'garden-built-with') : null}
-      {toward && thing.toward ? (
-        <View style={styles.progress}>
-          <View
-            style={[styles.bar, { backgroundColor: colors.controlTrack }]}
-            accessible
-            accessibilityRole="progressbar"
-            accessibilityLabel={toward}
-            accessibilityValue={{ min: 0, max: thing.toward.of, now: thing.toward.done }}
+      <View>
+        {/* The burst plays here, where the eye is, rather than on the garden behind the sheet. */}
+        <View style={styles.figure}>
+          <Animated.View
+            style={[
+              styles.lifted,
+              {
+                opacity: seen,
+                transform: [
+                  { translateY: rise.interpolate({ inputRange: [0, 1], outputRange: [0, -10] }) },
+                  { scale: rise.interpolate({ inputRange: [0, 1], outputRange: [1, 1.06] }) },
+                  { scaleX: wide },
+                  { scaleY: tall },
+                ],
+              },
+            ]}
           >
-            <View style={[styles.barFill, { width: `${share * 100}%`, backgroundColor: colors.success }]} />
-          </View>
-          <Text style={[styles.line, dir.text, { color: colors.textSecondary }]}>{toward}</Text>
+            <ThingPicture kind={thing.kind} stage={thing.stage} ready={thing.ready} level={thing.level} side={DETAIL_SIDE} height={tallest(thing.kind, DETAIL_SIDE)} />
+          </Animated.View>
+          {bursts && !reduce ? (
+            <View style={styles.burst} {...decorative()} testID="garden-detail-burst">
+              <PickBurst kind={bursts} width={DETAIL_SIDE} />
+            </View>
+          ) : null}
         </View>
-      ) : null}
-      {well ? hint(t('garden.well.each', { count: number(well.drops), time: minutes(well.rest) }), 'garden-well-each') : null}
-      {thing.watered ? hint(t('garden.byWell')) : null}
-      {harvest ? hint(dailyWords(t, thing, number)) : null}
-      {thing.kind === 'beehive' ? hint(t('garden.hive.flowers', { count: number(HONEY_PER_FLOWER) })) : null}
-      {isTree(thing.kind) && !thing.ready ? hint(t('garden.tree.bears', { count: number(TREE_CROP_DROPS) })) : null}
-      {isTree(thing.kind) && cropGewherOf(thing.kind) > 0 ? hint(t('garden.tree.cropGems', { count: number(cropGewherOf(thing.kind)) })) : null}
-
-      {raising ? (
-        <View style={[styles.raise, { backgroundColor: colors.surface }]} testID="garden-raise-box">
-          <Text style={[styles.level, dir.text, { color: colors.textPrimary }]} testID="garden-level">
-            {t('garden.level', { level: number(thing.level), top: number(thing.top) })}
-          </Text>
-          {!raise ? (
-            hint(t('garden.raise.top'), 'garden-raise-top')
-          ) : thing.stage < 2 ? (
-            hint(t('garden.raise.growing'), 'garden-raise-growing')
-          ) : (
-            <>
-              {adds ? hint(adds, 'garden-raise-adds') : null}
-              {raise.rest ? hint(t('garden.raise.rest', { time: minutes(raise.rest) }), 'garden-raise-rest') : null}
-              {raise.looks ? hint(t('garden.raise.newLook'), 'garden-raise-looks') : null}
-              {raise.reach === 'corners' ? hint(t('garden.raise.corners')) : raise.reach === 'twice' ? hint(t('garden.raise.twice')) : null}
-              <ClayButton
-                label={t('garden.raise', { count: number(raise.gewher) })}
-                icon="gem"
-                variant="outline"
-                busy={busy === `raise:${thing.id}`}
-                disabled={short > 0}
-                // Gems are never bought: the way to more is learning.
-                whyDisabled={t('gems.short', { count: number(short) })}
-                onPress={onRaise}
-                testID="garden-raise"
-              />
-            </>
-          )}
-        </View>
-      ) : keepsake ? (
-        hint(t('garden.raise.keepsake'))
-      ) : null}
-
-      <View style={styles.actions}>
-        {well ? (
-          <>
-            <WellStatus left={left} drops={well.drops} number={number} />
-            <WellFetch left={left} water={water} gems={gems} busy={busy === 'fetch'} number={number} onFetch={onFetch} />
-          </>
-        ) : null}
-        <Folding open={thing.ready && !well} gap={spacing.sm}>
-          <ClayButton
-            label={thing.pays > 0 ? t(thing.pays === 1 ? 'garden.harvest.one' : 'garden.harvest', { count: number(thing.pays) }) : t('garden.pickCrop')}
-            icon={thing.pays > 0 ? 'gem' : 'gift'}
-            tone="primary"
-            size="large"
-            busy={busy === `harvest:${thing.id}`}
-            onPress={onPick}
-            testID="garden-pick"
-          />
-        </Folding>
-        {canWater ? (
-          <ClayButton
-            label={t('garden.waterThis')}
-            tone={thing.ready ? 'neutral' : 'primary'}
-            busy={busy === `water:${thing.id}`}
-            disabled={water === 0}
-            whyDisabled={t('garden.pour.none')}
-            onPress={onWater}
-            testID="garden-water-this"
-          />
-        ) : null}
-        {onMove || (onShed && placed && !well) ? (
-          <View style={[styles.row, { flexDirection: dir.row }]}>
-            {onMove ? <ClayButton label={placed ? t('garden.move') : t('garden.place')} variant="outline" style={styles.grow} onPress={onMove} testID="garden-move" /> : null}
-            {/* The well every garden is given stays in it. */}
-            {onShed && placed && !well ? (
-              <ClayButton label={t('garden.toShed')} variant="outline" style={styles.grow} busy={busy === `move:${thing.id}`} onPress={onShed} testID="garden-to-shed" />
-            ) : null}
-          </View>
+        {facts.length > 0 ? (
+          <PressableScale
+            onPress={() => setMore((m) => !m)}
+            accessibilityRole="button"
+            accessibilityLabel={t('garden.facts')}
+            accessibilityState={{ expanded: more }}
+            style={[styles.ask, dir.rtl ? styles.askLeft : styles.askRight, { backgroundColor: more ? colors.controlTrack : colors.surface }]}
+            testID="garden-ask"
+          >
+            <Icon name="question" size={22} color={colors.textSecondary} />
+          </PressableScale>
         ) : null}
       </View>
-      {well ? <HurryLadder rest={well.rest} left={left} number={number} /> : null}
+      <LooksReached thing={thing} reached={reached} number={number} onWear={onWear} />
+      {named.meaning || state ? <Text style={[styles.line, styles.center, { color: colors.textSecondary }]}>{[named.meaning, state].filter(Boolean).join(' · ')}</Text> : null}
+      {well ? <WellStatus left={left} drops={well.drops} number={number} /> : null}
+      {grows ? <Growing done={grows.done} of={grows.of} label={grows.label} number={number} /> : null}
+      {fact ? (
+        <Text style={[styles.line, styles.center, { color: colors.textPrimary }]} testID="garden-fact">
+          {fact}
+        </Text>
+      ) : null}
+      {more ? (
+        <View style={[styles.facts, { backgroundColor: colors.surface }]} testID="garden-facts">
+          {facts.map((words) => (
+            <Text key={words} style={[styles.line, dir.text, { color: colors.textSecondary }]}>
+              {words}
+            </Text>
+          ))}
+        </View>
+      ) : null}
+
+      <Folding open={button !== null} gap={spacing.ms}>
+        {button}
+      </Folding>
+      {raise ? <FinerLook thing={thing} reached={reached} raise={raise} gems={gems} busy={busy === `raise:${thing.id}`} leads={does === null} number={number} onRaise={onRaise} /> : null}
+      {onMove || (onShed && placed && !well) ? (
+        <View style={[styles.row, { flexDirection: dir.row }]}>
+          {onMove ? <ClayButton label={placed ? t('garden.move') : t('garden.place')} variant="outline" style={styles.grow} onPress={onMove} testID="garden-move" /> : null}
+          {/* The well every garden is given stays in it. */}
+          {onShed && placed && !well ? (
+            <ClayButton label={t('garden.toShed')} variant="outline" style={styles.grow} busy={busy === `move:${thing.id}`} onPress={onShed} testID="garden-to-shed" />
+          ) : null}
+        </View>
+      ) : null}
       {said ? (
         <Text style={[styles.line, styles.center, { color: colors.textPrimary }]} accessibilityLiveRegion="polite" testID="garden-detail-said">
           {said}
@@ -361,19 +519,25 @@ export function ThingDetail({
 const styles = StyleSheet.create({
   detail: { gap: spacing.ms },
   line: { fontSize: typography.sizes.text },
+  figures: { fontVariant: ['tabular-nums'], fontWeight: typography.weights.semibold },
   center: { textAlign: 'center' },
   grow: { flex: 1 },
-  actions: { gap: spacing.sm },
   row: { gap: spacing.sm },
-  use: { alignSelf: 'center', alignItems: 'center', gap: spacing.xs, paddingVertical: 2, paddingHorizontal: spacing.sm, borderRadius: radii.pill },
-  useText: { fontSize: typography.sizes.text, fontWeight: typography.weights.semibold },
-  figure: { width: DETAIL_SIDE, height: DETAIL_SIDE, alignSelf: 'center' },
-  lifted: { width: DETAIL_SIDE, height: DETAIL_SIDE, transformOrigin: '50% 90%' },
+  figure: { width: DETAIL_SIDE, alignSelf: 'center' },
+  lifted: { width: DETAIL_SIDE, transformOrigin: '50% 90%' },
   // A line across the picture's middle that the burst rises from, drawn half again as large as on the garden.
-  burst: { position: 'absolute', left: 0, top: DETAIL_SIDE * 0.42, width: DETAIL_SIDE, height: 0, pointerEvents: 'none', transform: [{ scale: 1.5 }] },
-  progress: { gap: spacing.xs },
-  bar: { height: 10, borderRadius: radii.pill, overflow: 'hidden' },
+  burst: { position: 'absolute', left: 0, bottom: DETAIL_SIDE * 0.58, width: DETAIL_SIDE, height: 0, pointerEvents: 'none', transform: [{ scale: 1.5 }] },
+  ask: { position: 'absolute', top: 0, width: MIN_TOUCH_TARGET, height: MIN_TOUCH_TARGET, borderRadius: radii.pill, alignItems: 'center', justifyContent: 'center' },
+  askRight: { right: 0 },
+  askLeft: { left: 0 },
+  looks: { justifyContent: 'center', gap: spacing.sm },
+  look: { width: LOOK_SIDE + spacing.sm, height: LOOK_SIDE + spacing.sm, borderRadius: radii.md, borderWidth: 2, alignItems: 'center', justifyContent: 'center' },
+  growing: { minHeight: 24, alignItems: 'center', justifyContent: 'center', gap: spacing.xs },
+  bar: { flex: 1, height: 10, borderRadius: radii.pill, overflow: 'hidden' },
   barFill: { height: '100%', borderRadius: radii.pill },
-  raise: { gap: spacing.sm, padding: spacing.ms, borderRadius: radii.lg },
-  level: { fontSize: typography.sizes.text, fontWeight: typography.weights.semibold },
+  facts: { gap: spacing.sm, padding: spacing.ms, borderRadius: radii.lg },
+  finer: { alignItems: 'center', gap: spacing.sm, padding: spacing.ms, borderRadius: radii.lg },
+  change: { alignItems: 'center', justifyContent: 'center', gap: spacing.xs },
+  // What the finer look adds sits on its picture's foot.
+  adds: { position: 'absolute', bottom: -spacing.xs, alignSelf: 'center', alignItems: 'center', gap: 2, paddingHorizontal: spacing.sm, borderRadius: radii.pill },
 });

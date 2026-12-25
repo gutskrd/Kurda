@@ -170,6 +170,13 @@ const ARRIVE_MS = 520;
 /** How a planted thing rises out of the ground: from this share of its size, over this long. */
 const SPROUT_FROM = 0.15;
 const SPROUT_MS = 640;
+/** Poured over the whole garden, the water reaches each row this long after the one before. */
+const WAVE_ROW_MS = 55;
+/** How long after its drops set off a plant drinks. */
+const DRINK_MS = 460;
+/** How far a plant bends from a finger, in degrees, and how soon. */
+const BEND = 5;
+const BEND_MS = 90;
 /** A refused square's red: in quickly, held a moment, then gone (as garden.css `garden-refused`). */
 const REFUSE_IN_MS = 90;
 const REFUSE_HOLD_MS = 120;
@@ -654,6 +661,9 @@ export function GardenScene({
   const ghost = carry ?? pressed;
   // While a square is chosen, the thing it is for is pointed at; else the one the next step is done on.
   const aim = onSquare ? mover : onPaint ? null : pointAt;
+  /** Watered together, the water runs over the garden from the well, a row after a row. */
+  const source = rain && rain.size > 1 ? laid.find((p) => p.thing.kind === 'well') : undefined;
+  const drinkWait = (u: number, v: number): number => (source ? Math.max(Math.abs(u - source.thing.u), Math.abs(v - source.thing.v)) * WAVE_ROW_MS : 0);
   /** While squares are chosen the signs are put away: nothing is picked then, and they would cover the grass. */
   const choosing = onSquare !== undefined || onPaint !== undefined;
   const pointed = aim && !away ? (laid.find((p) => p.thing.id === aim) ?? null) : null;
@@ -749,11 +759,12 @@ export function GardenScene({
             origin={footOf(p, box, view, k)}
             chosen={id !== undefined && selected === id}
             springs={id !== undefined && grew?.has(id) === true}
-            drinks={id !== undefined && rain?.has(id) === true}
-            pressed={id !== undefined && pressed?.id === id}
+            drinks={id !== undefined && rain?.has(id) === true ? drinkWait(p.thing.u, p.thing.v) : null}
+            pressed={id !== undefined && pressed?.id === id ? pressed.hold[0] : null}
             nudge={refused !== null && refused.u === p.thing.u && refused.v === p.thing.v ? refused.n : 0}
             hidden={id !== undefined && away === id}
-            sway={alive && !still && id !== undefined && away !== id ? gardenSway({ id, kind: p.thing.kind, stage: p.thing.stage }, p.picture) : null}
+            sway={id !== undefined ? gardenSway({ id, kind: p.thing.kind, stage: p.thing.stage }, p.picture) : null}
+            windy={alive && !still && away !== id}
             light={tint}
           />
         );
@@ -1755,6 +1766,7 @@ function Thing({
   nudge,
   hidden,
   sway,
+  windy,
   light,
 }: {
   register: (m: Mover | null) => void;
@@ -1763,13 +1775,17 @@ function Thing({
   origin: Origin;
   chosen: boolean;
   springs: boolean;
-  drinks: boolean;
-  pressed: boolean;
+  /** how long after the others its water reaches it, in milliseconds, or null while it is not watered */
+  drinks: number | null;
+  /** where across it a finger holds it, 0 at its left edge and 1 at its right, or null while none does */
+  pressed: number | null;
   /** counts up each time something is refused its square, when it gives a small hop */
   nudge: number;
   hidden: boolean;
-  /** how it leans in the wind, or none where it stands firm or nothing moves */
+  /** how it leans, or none where it stands firm */
   sway: GardenSway | null;
+  /** the wind moves it now */
+  windy: boolean;
   /** the hour's light, laid over the picture */
   light: GardenLight | null;
 }): React.JSX.Element {
@@ -1780,7 +1796,9 @@ function Thing({
   const tall = useRef(new Animated.Value(1)).current;
   const hop = useRef(new Animated.Value(0)).current;
   const wind = useRef(new Animated.Value(0)).current;
-  const lean = sway?.lean ?? 0;
+  const bend = useRef(new Animated.Value(0)).current;
+  const plant = sway !== null;
+  const lean = windy ? (sway?.lean ?? 0) : 0;
   const period = sway?.period ?? 0;
   const phase = sway?.phase ?? 0;
 
@@ -1801,9 +1819,12 @@ function Thing({
     swing.start();
     return () => swing.stop();
   }, [lean, period, phase, wind]);
-  const skew = lean === 0 ? null : { skewX: wind.interpolate({ inputRange: [-1, 1], outputRange: [`${-lean}deg`, `${lean}deg`] }) };
+  const leans = [
+    ...(lean === 0 ? [] : [{ skewX: wind.interpolate({ inputRange: [-1, 1], outputRange: [`${-lean}deg`, `${lean}deg`] }) }]),
+    ...(plant && !reduce ? [{ skewX: bend.interpolate({ inputRange: [-1, 1], outputRange: [`${-BEND}deg`, `${BEND}deg`] }) }] : []),
+  ];
   const foot = sway ? { transformOrigin: shareOrigin(sway.origin[0], sway.origin[1]) } : null;
-  const shape = { transform: [{ translateY: hop }, { scaleX: wide }, { scaleY: tall }, { scale: grow }, ...(skew ? [skew] : [])] };
+  const shape = { transform: [{ translateY: hop }, { scaleX: wide }, { scaleY: tall }, { scale: grow }, ...leans] };
 
   /** Pressed flat and springing back: a landing, or a drink. */
   const squash = useCallback(
@@ -1855,9 +1876,10 @@ function Thing({
   }, [springs, reduce, grow]);
 
   // Held down, it presses into the ground the longer the finger stays, and springs back when let go.
+  const held = pressed !== null;
   useEffect(() => {
     if (reduce) return;
-    if (pressed) {
+    if (held) {
       Animated.parallel([
         Animated.timing(wide, { toValue: 1.04, duration: HOLD_MS, easing: Easing.out(Easing.quad), useNativeDriver: true }),
         Animated.timing(tall, { toValue: 0.94, duration: HOLD_MS, easing: Easing.out(Easing.quad), useNativeDriver: true }),
@@ -1868,10 +1890,18 @@ function Thing({
       Animated.spring(wide, { toValue: 1, speed: 20, bounciness: 8, useNativeDriver: true }),
       Animated.spring(tall, { toValue: 1, speed: 20, bounciness: 8, useNativeDriver: true }),
     ]).start();
-  }, [pressed, reduce, wide, tall]);
+  }, [held, reduce, wide, tall]);
+
+  // A plant bends away from the finger as it lands, and swings back past upright when it is let go.
+  const away = pressed === null ? 0 : pressed < 0.5 ? -1 : 1;
+  useEffect(() => {
+    if (!plant || reduce) return;
+    if (away !== 0) Animated.timing(bend, { toValue: away, duration: BEND_MS, easing: Easing.out(Easing.quad), useNativeDriver: true }).start();
+    else Animated.spring(bend, { toValue: 0, speed: 9, bounciness: 16, useNativeDriver: true }).start();
+  }, [away, plant, reduce, bend]);
 
   useEffect(() => {
-    if (drinks && !reduce && !springs) squash(0.97, 1.05, 460);
+    if (drinks !== null && !reduce && !springs) squash(0.97, 1.05, drinks + DRINK_MS);
   }, [drinks, reduce, springs, squash]);
 
   // Something refused its square: a small hop and a settle, as if to say the square is its own.
@@ -1899,7 +1929,7 @@ function Thing({
       {chosen ? (
         <Animated.Image
           source={pictureOf(picture)}
-          style={[StyleSheet.absoluteFill, styles.rim, foot, skew ? { transform: [{ scale: 1.05 }, skew] } : null]}
+          style={[StyleSheet.absoluteFill, styles.rim, foot, { transform: [{ scale: 1.05 }, ...leans] }]}
           tintColor="#fffbe8"
         />
       ) : null}
@@ -1907,20 +1937,17 @@ function Thing({
       {light ? (
         <Animated.Image source={pictureOf(picture)} style={[StyleSheet.absoluteFill, styles.picture, foot, shape, lightOn('multiply', light.alpha)]} tintColor={light.color} />
       ) : null}
-      {drinks && !reduce ? <Rain width={box.width} height={box.height} /> : null}
+      {drinks !== null && !reduce ? <Rain width={box.width} height={box.height} wait={drinks} /> : null}
     </Animated.View>
   );
 }
 
-/** Three drops falling one after another onto a thing just watered. */
-function Rain({ width, height }: { width: number; height: number }): React.JSX.Element {
+/** Three drops falling one after another onto a thing just watered, `wait` milliseconds from now. */
+function Rain({ width, height, wait }: { width: number; height: number; wait: number }): React.JSX.Element {
   const drops = useRef([0, 1, 2].map(() => new Animated.Value(0))).current;
   useEffect(() => {
-    Animated.stagger(
-      110,
-      drops.map((d) => Animated.timing(d, { toValue: 1, duration: 520, easing: Easing.in(Easing.quad), useNativeDriver: true })),
-    ).start();
-  }, [drops]);
+    Animated.parallel(drops.map((d, i) => Animated.timing(d, { toValue: 1, duration: 520, delay: wait + i * 110, easing: Easing.in(Easing.quad), useNativeDriver: true }))).start();
+  }, [drops, wait]);
   const fall = height * 0.5;
   return (
     <>

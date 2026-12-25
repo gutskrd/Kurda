@@ -20,7 +20,7 @@ const TOP_GAP = 12;
 const GRABBER_ROOM = spacing.lg;
 
 /** The system drops a sheet asked for while the screen under it is still on its way out. After this long without one, ask again. */
-const RISE_LIMIT_MS = 700;
+const RISE_LIMIT_MS = 1000;
 const ATTEMPTS = 5;
 
 /** A sheet that never says it is up is taken off after this long, and one that never says it has gone counts as gone. */
@@ -152,7 +152,18 @@ export function BottomSheet(props: BottomSheetProps): React.JSX.Element | null {
       : // It fits its content, and the system adds the home indicator's room below.
         { maxHeight: tallest - Math.max(insets.bottom, keyboard), paddingBottom: insets.bottom > 0 ? spacing.sm : spacing.md };
 
-  return (
+  const page = <ScreenStackItem screenId="page" activityState={2} headerConfig={HIDDEN} style={styles.stack} />;
+  const stacks = [];
+  // A stack whose sheet was dropped shows no other, and one taken off is handed to the next that asks. So each stays,
+  // emptied, until the sheet has gone.
+  for (let dropped = 1; dropped < attempt; dropped += 1) {
+    stacks.push(
+      <ScreenStack key={dropped} style={styles.stack}>
+        {page}
+      </ScreenStack>,
+    );
+  }
+  stacks.push(
     <ScreenStack
       key={attempt}
       style={styles.stack}
@@ -162,7 +173,7 @@ export function BottomSheet(props: BottomSheetProps): React.JSX.Element | null {
         else setRise((r) => (r === 'shown' ? 'up' : r));
       }}
     >
-      <ScreenStackItem screenId="page" activityState={2} headerConfig={HIDDEN} style={styles.stack} />
+      {page}
       {off ? null : (
         <ScreenStackItem
           screenId="sheet"
@@ -193,8 +204,9 @@ export function BottomSheet(props: BottomSheetProps): React.JSX.Element | null {
           </ReachReset>
         </ScreenStackItem>
       )}
-    </ScreenStack>
+    </ScreenStack>,
   );
+  return <>{stacks}</>;
 }
 
 const HIDDEN = { hidden: true } as const;

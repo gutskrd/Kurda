@@ -6,7 +6,7 @@ import { radii, spacing } from '../theme/tokens';
 import { PILL_HEIGHT } from './PricePill';
 
 /**
- * The frame the shops' cards share (the Shop, its Yours side, Hamo's stall): a tile with a hairline edge and room
+ * The frame the Shop's cards share, on both of its sides: a tile with a hairline edge and room
  * inside, led by its picture on a square well one step off the page. Where a price pill sits half over the well's
  * bottom edge, the well keeps its foot clear so the pill never covers the art.
  */

@@ -1,9 +1,6 @@
-/**
- * The well's clock as the phone shows it, as on the website: its countdown until it is full again, the rest and the
- * waits in words, and the gems that fetch it early by the time still to go (shared WELL_HURRY).
- */
+/** The well's clock as the phone shows it, as on the website: its countdown until it is full again, and its rest and waits in words. */
 import { useEffect, useState } from 'react';
-import { WELL_HURRY, clockOf } from '@kurda/shared';
+import { clockOf } from '@kurda/shared';
 import { formatNumber } from '../i18n/format';
 import type { Locale, TranslationKey } from '../i18n/translations';
 
@@ -18,7 +15,7 @@ export function wellClock(ms: number, locale: Locale): string {
   return hours > 0 ? `${formatNumber(hours, locale)}:${two(minutes)}:${two(seconds)}` : `${formatNumber(minutes, locale)}:${two(seconds)}`;
 }
 
-/** Minutes in words, "4 h", "3 h 30 min" or "45 min", for the well's rest and the rows of its price. */
+/** Minutes in words, "4 h", "3 h 30 min" or "45 min", for the well's rest. */
 export function minutesWords(t: Translate, minutes: number, number: (n: number) => string): string {
   const hours = Math.floor(minutes / 60);
   const rest = minutes % 60;
@@ -28,18 +25,6 @@ export function minutesWords(t: Translate, minutes: number, number: (n: number) 
 
 /** A wait in words, rounded up to the minute, which is what a screen reader is told instead of a clock ticking each second. */
 export const waitWords = (t: Translate, ms: number, number: (n: number) => string): string => minutesWords(t, Math.max(1, Math.ceil(ms / MINUTE)), number);
-
-/** The price rows that apply to a well resting `rest` minutes: each up to its own time, the last up to the rest itself. */
-export function hurryRows(rest: number): { upTo: number; gewher: number }[] {
-  return WELL_HURRY.filter((h, i) => i === 0 || WELL_HURRY[i - 1]!.within < rest).map((h) => ({ upTo: Math.min(h.within, rest), gewher: h.gewher }));
-}
-
-/** Which of `hurryRows` the time still to go falls in, or -1 once the well is full. */
-export function hurryRowOf(rows: readonly { upTo: number }[], left: number): number {
-  if (!(left > 0)) return -1;
-  const i = rows.findIndex((r) => left <= r.upTo * MINUTE);
-  return i === -1 ? rows.length - 1 : i;
-}
 
 /**
  * Milliseconds until the well is full again, counted from `readyIn` as it stood when the answer arrived (`at`), and

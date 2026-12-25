@@ -7,7 +7,7 @@ import { useAuth } from '../auth/AuthContext';
 import { useI18n } from '../i18n/I18nContext';
 
 /** The garden's actions, each a POST under /me/garden that answers with the garden after it. */
-export type GardenAction = 'water' | 'fetch' | 'harvest' | 'buy' | 'move' | 'open' | 'raise' | 'tiles' | 'theme' | 'theme/buy' | 'gift';
+export type GardenAction = 'water' | 'fetch' | 'harvest' | 'buy' | 'move' | 'open' | 'raise' | 'wear' | 'tiles' | 'theme' | 'theme/buy' | 'gift';
 
 /** An action's answer, or why it was refused: the words to show and the server's code, for refusals said more calmly. */
 export type GardenResult = { ok: true; answer: GardenAnswer } | { ok: false; error: string; code: string | null; offline: boolean };
@@ -22,8 +22,6 @@ export interface GardenHook {
   load: () => Promise<void>;
   /** Runs an action; on success the garden shown becomes the one it answers with. */
   act: (action: GardenAction, body?: Record<string, unknown>) => Promise<GardenResult>;
-  /** Shows a gem balance spent outside the garden, as a potion bought from its shop. */
-  setGems: (gewher: number) => void;
   /** Shows things where they are going before the server has answered, or back where they were when it refuses. */
   arrange: (things: GardenThingView[]) => void;
 }
@@ -85,7 +83,6 @@ export function useGarden(): GardenHook {
     [client, t],
   );
 
-  const setGems = useCallback((gewher: number) => setAnswer((a) => (a ? { ...a, garden: { ...a.garden, gewher } } : a)), []);
   const arrange = useCallback((things: GardenThingView[]) => setAnswer((a) => (a ? { ...a, garden: { ...a.garden, things } } : a)), []);
-  return { answer, at, error, missing, load, act, setGems, arrange };
+  return { answer, at, error, missing, load, act, arrange };
 }

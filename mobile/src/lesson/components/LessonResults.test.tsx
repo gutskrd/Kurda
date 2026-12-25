@@ -122,6 +122,15 @@ describe('the garden', () => {
     expect(screen.getByTestId('lesson-garden-new-1').textContent).toBe('You can now put things away in the shed.');
   });
 
+  it('shows a child the gems the lesson paid, and nobody else a row of none', async () => {
+    show({ results: { ...results, garden: { woke: false, keepsakes: [], gewher: 10 } } });
+    expect((await screen.findByTestId('lesson-gems')).textContent).toBe('+10 gems');
+    cleanup();
+    show({ results: { ...results, garden: { woke: true, keepsakes: [] } } });
+    expect(await screen.findByLabelText('XP earned: +33')).toBeTruthy();
+    expect(screen.queryByTestId('lesson-gems')).toBeNull();
+  });
+
   it('says any keepsake the lesson set down in the learner’s garden, and never water, which the well brings', async () => {
     show({ results: { ...results, garden: { woke: true, keepsakes: ['sunStone'] } } });
     expect((await screen.findByTestId('lesson-keepsake-sunStone')).textContent).toBe('A keepsake came to your garden: Kevirê Rojê.');

@@ -50,8 +50,8 @@ export function GardenSays({
   go?: GoButton | null;
   /** a quieter button before it, for what may be done besides */
   aside?: GoButton | null;
-  /** Hevalo's head before the line: what a tap on it opens, and its name */
-  hevalo?: { label: string; onPress: () => void };
+  /** Hevalo's head before the line: what a tap on it opens, its name, and whether he rests, since nothing is left to do */
+  hevalo?: { label: string; onPress: () => void; rests?: boolean };
 }): React.JSX.Element {
   const { colors } = useTheme();
   const dir = useDirection();
@@ -68,7 +68,7 @@ export function GardenSays({
           style={({ pressed }) => ({ opacity: pressed ? pressedDim : 1 })}
           testID="garden-hevalo"
         >
-          <KeeperFace who="hevalo" />
+          <KeeperFace who="hevalo" rests={hevalo.rests} />
         </Pressable>
       ) : null}
       <Text

@@ -16,7 +16,7 @@ import { renderWithProviders } from '../reports/testing/harness';
 import { navigation } from '../play/testing/navigation';
 import { patchReactNativeWeb } from '../reports/testing/rnWebPatches';
 import { fakeClient, fail, ok, testAuth } from '../reports/testing/auth';
-import { DEFAULT_PAPER, ZER_PACKS, newGarden, noTileStock, thingView, type GardenAnswer, type LettersHome } from '@kurda/shared';
+import { DEFAULT_PAPER, POTION_CAP, POTION_GEWHER, ZER_PACKS, newGarden, noTileStock, thingView, type GardenAnswer, type LettersHome } from '@kurda/shared';
 import { TRANSLATIONS } from '../i18n/translations';
 import { KIND_LABEL, type ShopItem } from './format';
 import { ShopScreen } from './ShopScreen';
@@ -644,7 +644,7 @@ describe('your bird and your garden, in the Shop', () => {
         water: state.water,
         poured: 0,
         things: state.things.map((x) => thingView(state, x, now)),
-        well: { id: 't3', drops: 4, rest: 240, readyIn: 0, hurry: 0 },
+        well: { id: 't3', drops: 4, rest: 240, readyIn: 0 },
         next: null,
         gewher,
         zer: 0,
@@ -842,10 +842,27 @@ describe('your bird and your garden, in the Shop', () => {
     });
   });
 
+  it('sells a potion for gems beside them, and shows the gems left', async () => {
+    const client = openOwn({
+      'GET /me/wallet': ok({ balances: { zer: 550, gewher: 100 } }),
+      'GET /me/potions': ok({ potions: 1 }),
+      'POST /me/potions/buy': ok({ potions: 2, gewher: 100 - POTION_GEWHER }),
+    });
+    await birdGarden();
+    const row = await screen.findByTestId('shop-potion');
+    expect(within(row).getByText('Fills your hearts again')).toBeTruthy();
+    expect((await within(row).findByTestId('shop-potion-held')).getAttribute('aria-label')).toBe(`You have 1 of ${POTION_CAP}`);
+    fireEvent.click(within(row).getByRole('button', { name: `Buy a potion for ${POTION_GEWHER} gems` }));
+    expect(await within(row).findByText('Bought.')).toBeTruthy();
+    expect(within(row).getByTestId('shop-potion-held').textContent).toBe(`2/${POTION_CAP}`);
+    expect(screen.getByTestId('shop-gems').getAttribute('aria-label')).toContain(String(100 - POTION_GEWHER));
+    expect(client.calls.find((c) => c.path === '/me/potions/buy')?.body).toEqual({ requestId: expect.any(String) });
+  });
+
   it('shows neither row on a server that has no letters or gardens', async () => {
     const client = openOwn({});
     await birdGarden();
-    expect(screen.getByText('Choose the bird that carries your letters, or get seeds and more for your garden.')).toBeTruthy();
+    expect(screen.getByText('The bird that carries your letters, seeds for your garden and potions for your hearts.')).toBeTruthy();
     await waitFor(() => expect(client.calls.map((c) => c.path)).toEqual(expect.arrayContaining(['/letters?landings=1', '/me/garden'])));
     expect(screen.queryByRole('button', { name: /^Your pen pal bird/ })).toBeNull();
     expect(screen.queryByRole('button', { name: /^Your garden/ })).toBeNull();

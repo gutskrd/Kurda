@@ -2,8 +2,8 @@ import { useCallback, useEffect, useState } from 'react';
 import { deviceStore, type DeviceStore } from '../keyboard/deviceStore';
 
 /**
- * The seed shop's section chosen last on this phone, to open on the next time. Best effort: a store that fails reads
- * as nothing chosen, and the stall opens on its first section.
+ * The seed shop's stall chosen last on this phone, to open on the next time. Best effort: a store that fails reads
+ * as nothing chosen, and the shop opens on its first stall.
  */
 
 export const SEED_SECTION_KEY = 'hevalo_seed_section_v1';

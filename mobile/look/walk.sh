@@ -58,7 +58,7 @@ for number in "$@"; do
       # Why the app closed, when it did: the machine writes one report for each time, a little after.
       sleep 5
       find ~/Library/Logs/DiagnosticReports -name 'Hevalo*.ips' -exec mv {} . \; 2>/dev/null
-      limit 60 xcrun simctl spawn "$phone" log show --last 3m --style compact --predicate 'process == "Hevalo" AND (messageType == error OR messageType == fault)' 2>/dev/null | tail -200 >"$name-phone.log"
+      limit 60 xcrun simctl spawn "$phone" log show --last 3m --style compact --predicate 'process == "Hevalo" AND (messageType == error OR messageType == fault OR eventMessage CONTAINS "Attempt to present")' 2>/dev/null | tail -200 >"$name-phone.log"
     }
     find "$kept" -name '[0-9][0-9]-*.png' -exec cp {} . \;
     [ -n "$strip" ] && kill -KILL -- "-$strip" 2>/dev/null

@@ -399,15 +399,19 @@ const MOMENTS = {
     add(buf, knock(random, 0.2, [[220, 0.03, 1], [370, 0.018, 0.4]], { decay: 0.003, tone: 900 }), 0, 1);
     add(buf, knock(random, 0.26, [[165, 0.04, 1], [277, 0.024, 0.35]], { decay: 0.003, tone: 800 }), 0.09, 0.95);
   }, 0.3),
-  // Raised a level: two warm notes stepping up a fourth, soft at the start, over the small knock of something set firm.
-  'garden-raise': make(0.8, (buf) => {
-    const random = seeded(1009);
-    const warm = [[1, 1], [2, 0.16], [3, 0.04]];
-    bell(buf, 0, hz(NOTE.G4), { gain: 0.42, decay: 0.16, attack: 0.012, partials: warm });
-    bell(buf, 0.09, hz(NOTE.C5), { gain: 0.5, decay: 0.32, length: 0.7, attack: 0.012, partials: warm });
-    add(buf, knock(random, 0.2, [[180, 0.03, 1], [300, 0.02, 0.5]], { decay: 0.003, tone: 900 }), 0.09, 0.22);
-  }, 0.4),
-  // A new look: three warm notes climbing to the octave, the last left to bloom, over a breath of leaves; gentler and
+  // Something picked: a soft pluck, the stalk's small snap under it. One picked soon after another plucks a note higher.
+  ...Object.fromEntries(
+    [NOTE.G5, NOTE.A5, NOTE.C6, NOTE.D6, NOTE.E6].map((n, i) => [
+      `garden-pick-${i + 1}`,
+      make(0.5, (buf) => {
+        const random = seeded(1009 + i);
+        bell(buf, 0.012, hz(n), { gain: 0.5, decay: 0.13, length: 0.42, attack: 0.003, partials: [[1, 1], [2, 0.2], [3, 0.05]] });
+        bell(buf, 0.012, hz(n - 12), { gain: 0.16, decay: 0.09, length: 0.3, attack: 0.004, partials: [[1, 1]] });
+        add(buf, knock(random, 0.08, [[1500, 0.006, 1], [2300, 0.004, 0.4]], { decay: 0.001, tone: 3000 }), 0, 0.14);
+      }, 0.4),
+    ]),
+  ),
+  // A finer look: three warm notes climbing to the octave, the last left to bloom, over a breath of leaves; gentler and
   // shorter than the tree growing, since it follows a raise the learner chose.
   'garden-look': make(1.4, (buf) => {
     const random = seeded(1103);

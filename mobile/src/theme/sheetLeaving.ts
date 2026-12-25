@@ -1,9 +1,9 @@
 /**
- * The system shows one such change at a time: a sheet or a full page asked for while a sheet is still sliding away is
- * dropped. Here a sheet says when it is on the screen and when it starts to leave, and what wants to open waits.
+ * The system shows one such change at a time: a sheet or a full page asked for while another is still on its way out is
+ * dropped. Here a sheet says when it is on the screen, both say when they start to leave, and what wants to open waits.
  */
 
-/** How long the system needs to take away a sheet that left without its slide's end being told. */
+/** How long the system needs to take away a sheet or a full page that left without its end being told. */
 const SETTLE_MS = 600;
 
 let leaving = 0;
@@ -44,7 +44,10 @@ export function closeSheets(): void {
 /** Whether a sheet is on the screen. */
 export const sheetIsUp = (): boolean => up > 0;
 
-/** A sheet starts to leave; the returned call says it has gone, and counts once. */
+/** Whether a sheet or a full page is on its way out. */
+export const isLeaving = (): boolean => leaving > 0;
+
+/** A sheet or a full page starts to leave; the returned call says it has gone, and counts once. */
 export function startLeaving(): () => void {
   leaving += 1;
   let gone = false;
@@ -56,9 +59,11 @@ export function startLeaving(): () => void {
   };
 }
 
-/** A sheet was taken away at once, with nobody left to say when the system is done with it. */
-export function leftAtOnce(): void {
-  setTimeout(startLeaving(), SETTLE_MS);
+/** One starts to leave that may never be told it has gone, such as one taken away at once. The returned call says it has. */
+export function leftAtOnce(): () => void {
+  const gone = startLeaving();
+  setTimeout(gone, SETTLE_MS);
+  return gone;
 }
 
 /**

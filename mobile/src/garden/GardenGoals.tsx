@@ -1,6 +1,20 @@
 import { Image, StyleSheet, View } from 'react-native';
-import { GARDEN_VISITORS, VISITOR_BEAUTY, visitorAlbumPictureOf, visitorsMet, type GardenGoals, type GardenVisitorKey } from '@kurda/shared';
+import {
+  GARDEN_KEYS,
+  GARDEN_KINDS,
+  GARDEN_VISITORS,
+  VISITOR_BEAUTY,
+  grownPictureOf,
+  visitorAlbumPictureOf,
+  visitorsMet,
+  type GardenGoals,
+  type GardenPictureName,
+  type GardenThingView,
+  type GardenVisitorKey,
+  type KeepsakeKey,
+} from '@kurda/shared';
 import { useI18n } from '../i18n/I18nContext';
+import type { TranslationKey } from '../i18n/translations';
 import { useDirection } from '../reports/direction';
 import { ClayButton } from '../theme/glass';
 import { Icon } from '../theme/Icon';
@@ -10,49 +24,41 @@ import { Text } from '../theme/Text';
 import { useTheme } from '../theme/ThemeProvider';
 import { radii, spacing, typography } from '../theme/tokens';
 import { hasPicture, pictureOf } from './GardenScene';
-import { kindNamed, visitorLabel, visitorNamed } from './names';
-
-/** The centred bar's width, short enough to read as a measure rather than a divider. */
-const SHORT_BAR = 200;
+import { kindLabel, kindNamed, visitorLabel, visitorNamed } from './names';
 
 /** A tick's round, a fingertip's worth smaller than the row it marks. */
 const TICK = 24;
 
 /**
- * A slim bar of progress with its words, read to a screen reader once, as the bar. `centred` puts the words above a
- * short bar in the middle, as the seed shop's first week sits under its own header.
+ * A slim bar of progress with its words under it, read to a screen reader once, as the bar.
  */
 export function ProgressBar({
   done,
   of,
   label,
-  centred = false,
   testID,
 }: {
   done: number;
   of: number;
   label: string;
-  centred?: boolean;
   testID?: string;
 }): React.JSX.Element {
   const { colors } = useTheme();
   const dir = useDirection();
   const share = of > 0 ? Math.min(1, done / of) : 0;
-  const words = <Text style={[styles.line, centred ? styles.centred : dir.text, { color: colors.textSecondary }]}>{label}</Text>;
   return (
     <View
-      style={[styles.measure, centred && styles.middle]}
+      style={styles.measure}
       accessible
       accessibilityRole="progressbar"
       accessibilityLabel={label}
       accessibilityValue={{ min: 0, max: of, now: Math.min(done, of) }}
       testID={testID}
     >
-      {centred ? words : null}
-      <View style={[styles.bar, centred && styles.short, { backgroundColor: colors.controlTrack }]}>
+      <View style={[styles.bar, { backgroundColor: colors.controlTrack }]}>
         <View style={[styles.barFill, { width: `${share * 100}%`, backgroundColor: colors.success }]} />
       </View>
-      {centred ? null : words}
+      <Text style={[styles.line, dir.text, { color: colors.textSecondary }]}>{label}</Text>
     </View>
   );
 }
@@ -154,7 +160,7 @@ export function GoalsCard({
               />
             </>
           ) : (
-            <Text style={[styles.line, dir.text, { color: colors.textPrimary }]}>{t('garden.goals.look', { name: kindNamed(t, season.kind).name, level: number(season.at) })}</Text>
+            <Text style={[styles.line, dir.text, { color: colors.textPrimary }]}>{t('garden.goals.look', { name: kindNamed(t, season.kind).name })}</Text>
           )}
           <ProgressBar
             done={season.gewher.done}
@@ -168,11 +174,31 @@ export function GoalsCard({
   );
 }
 
+/** What brings each keepsake, said plainly. */
+const BROUGHT_BY: Record<KeepsakeKey, TranslationKey> = {
+  flag: 'garden.keepsake.flag',
+  kilim: 'garden.keepsake.kilim',
+  sunStone: 'garden.keepsake.sunStone',
+  awardCup: 'garden.keepsake.awardCup',
+  appleCup: 'garden.keepsake.appleCup',
+  fireBowl: 'garden.keepsake.fireBowl',
+  kani: 'garden.keepsake.circle',
+  pir: 'garden.keepsake.circle',
+  colan: 'garden.keepsake.circle',
+  kepir: 'garden.keepsake.circle',
+  tevn: 'garden.keepsake.circle',
+  kevokxane: 'garden.keepsake.circle',
+  koz: 'garden.keepsake.circle',
+  kela: 'garden.keepsake.circle',
+};
+
+const KEEPSAKES = GARDEN_KEYS.filter((k): k is KeepsakeKey => GARDEN_KINDS[k].family === 'keepsake');
+
 /**
- * The visitors' album: the garden's beauty, then all eight animals in the order they come. One that has come shows its
- * picture and name; one still to come shows as a dark shape with the beauty it waits for.
+ * The garden's album: the beauty it has reached and the eight animals in the order they come, then the keepsakes, which
+ * are earned and never sold. What has come shows its picture; what has not is its own shape in shadow, with what brings it.
  */
-export function VisitorAlbum({ beauty, number }: { beauty: number; number: (n: number) => string }): React.JSX.Element {
+export function GardenAlbum({ beauty, things, number }: { beauty: number; things: readonly Pick<GardenThingView, 'kind'>[]; number: (n: number) => string }): React.JSX.Element {
   const { t } = useI18n();
   const { colors } = useTheme();
   const dir = useDirection();
@@ -185,48 +211,83 @@ export function VisitorAlbum({ beauty, number }: { beauty: number; number: (n: n
           {t('garden.album.beauty', { count: number(beauty) })}
         </Text>
       </View>
-      <Text style={[styles.line, dir.text, { color: colors.textSecondary }]}>{t('garden.album.sub')}</Text>
+      <Text style={[styles.title, dir.text, { color: colors.textPrimary }]} accessibilityRole="header">
+        {t('garden.album.visitors')}
+      </Text>
       <View style={[styles.grid, { flexDirection: dir.row }]}>
         {GARDEN_VISITORS.map((kind) => {
           const came = met.has(kind);
           const picture = visitorAlbumPictureOf(kind);
-          const named = visitorNamed(t, kind);
           const waits = t('garden.album.waits', { count: number(VISITOR_BEAUTY[kind]) });
           return (
-            <View
+            <AlbumCell
               key={kind}
-              style={[styles.cell, { backgroundColor: colors.controlTrack }]}
-              accessible
-              accessibilityLabel={came ? visitorLabel(t, kind) : `${t('garden.album.unmet')}. ${waits}`}
+              picture={hasPicture(picture) ? picture : null}
+              came={came}
+              name={came ? visitorNamed(t, kind).name : t('garden.album.unmet')}
+              line={came ? visitorNamed(t, kind).meaning : waits}
+              label={came ? visitorLabel(t, kind) : `${t('garden.album.unmet')}. ${waits}`}
               testID={`garden-album-${kind}`}
-            >
-              <View style={styles.portrait}>
-                {hasPicture(picture) ? (
-                  <Image
-                    source={pictureOf(picture)}
-                    style={[styles.portraitPicture, came ? null : styles.unmet]}
-                    // Still to come, it is its own shape in shadow, so what it is stays a surprise.
-                    tintColor={came ? undefined : colors.textSecondary}
-                    resizeMode="contain"
-                    accessibilityIgnoresInvertColors
-                  />
-                ) : null}
-              </View>
-              {came ? (
-                <>
-                  <Text style={[styles.name, { color: colors.textPrimary }]}>{named.name}</Text>
-                  {named.meaning ? <Text style={[styles.small, { color: colors.textSecondary }]}>{named.meaning}</Text> : null}
-                </>
-              ) : (
-                <>
-                  <Text style={[styles.name, { color: colors.textSecondary }]}>{t('garden.album.unmet')}</Text>
-                  <Text style={[styles.small, { color: colors.textSecondary }]}>{waits}</Text>
-                </>
-              )}
-            </View>
+            />
           );
         })}
       </View>
+      <Text style={[styles.title, dir.text, { color: colors.textPrimary }]} accessibilityRole="header">
+        {t('garden.family.keepsake')}
+      </Text>
+      <View style={[styles.grid, { flexDirection: dir.row }]}>
+        {KEEPSAKES.map((kind) => {
+          const came = things.some((x) => x.kind === kind);
+          const line = came ? kindNamed(t, kind).meaning : t(BROUGHT_BY[kind]);
+          return (
+            <AlbumCell
+              key={kind}
+              picture={grownPictureOf(kind)}
+              came={came}
+              name={kindNamed(t, kind).name}
+              line={line}
+              label={came ? `${kindLabel(t, kind)}. ${t('garden.keepsake.held')}` : `${kindLabel(t, kind)}. ${t(BROUGHT_BY[kind])}`}
+              testID={`garden-keepsake-${kind}`}
+            />
+          );
+        })}
+      </View>
+    </View>
+  );
+}
+
+/** One place in the album: the picture, or its shape while it is still to come, over its name and one line. */
+function AlbumCell({
+  picture,
+  came,
+  name,
+  line,
+  label,
+  testID,
+}: {
+  picture: GardenPictureName | null;
+  came: boolean;
+  name: string;
+  line?: string | null;
+  label: string;
+  testID: string;
+}): React.JSX.Element {
+  const { colors } = useTheme();
+  return (
+    <View style={[styles.cell, { backgroundColor: colors.controlTrack }]} accessible accessibilityLabel={label} testID={testID}>
+      <View style={styles.portrait}>
+        {picture ? (
+          <Image
+            source={pictureOf(picture)}
+            style={[styles.portraitPicture, came ? null : styles.unmet]}
+            tintColor={came ? undefined : colors.textSecondary}
+            resizeMode="contain"
+            accessibilityIgnoresInvertColors
+          />
+        ) : null}
+      </View>
+      <Text style={[styles.name, { color: came ? colors.textPrimary : colors.textSecondary }]}>{name}</Text>
+      {line ? <Text style={[styles.small, { color: colors.textSecondary }]}>{line}</Text> : null}
     </View>
   );
 }
@@ -242,9 +303,6 @@ const styles = StyleSheet.create({
   tick: { width: TICK, height: TICK, borderRadius: TICK / 2, alignItems: 'center', justifyContent: 'center' },
   measure: { gap: spacing.xs },
   bar: { height: 8, borderRadius: radii.pill, overflow: 'hidden' },
-  middle: { alignItems: 'center' },
-  centred: { textAlign: 'center' },
-  short: { width: SHORT_BAR, maxWidth: '100%' },
   barFill: { height: '100%', borderRadius: radii.pill },
   album: { gap: spacing.md },
   beauty: { alignItems: 'center', justifyContent: 'center', gap: spacing.xs },

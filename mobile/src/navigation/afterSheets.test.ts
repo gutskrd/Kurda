@@ -50,6 +50,16 @@ describe('a full page and a sheet on its way out', () => {
     expect(names()).toEqual(['Tabs', 'Lesson']);
   });
 
+  it('waits for a page of its own window that is still leaving', () => {
+    const { go, names } = stack();
+    const gone = startLeaving();
+    go(CommonActions.navigate('Compose'));
+    vi.advanceTimersByTime(300);
+    expect(names()).toEqual(['Tabs']);
+    gone();
+    expect(names()).toEqual(['Tabs', 'Compose']);
+  });
+
   it('opens over a sheet that stays, a frame later', () => {
     const { go, names } = stack();
     const off = sheetOnScreen();
