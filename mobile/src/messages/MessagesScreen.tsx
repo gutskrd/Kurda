@@ -17,6 +17,8 @@ import { display } from '../theme/fonts';
 import { ClayButton, ErrorRetry, GradientBackground, Segmented } from '../theme/glass';
 import { Icon } from '../theme/Icon';
 import { Chips } from '../theme/Chips';
+import { RojRow } from '../roj/RojRow';
+import { useRojOpen } from '../roj/store';
 import { SearchField } from '../theme/SearchField';
 import { Skeleton, SkeletonText } from '../theme/Skeleton';
 import { EmptyState } from '../theme/EmptyState';
@@ -80,7 +82,8 @@ interface RequestRow {
  * corner where the conversations keep their "+".
  *
  * Requests are one row at the top ("Friend requests (2)") rather than rows among chats, since they are the one
- * thing waiting on the reader and would sink in a time-sorted list. Chats follow, newest first, unread in bold
+ * thing waiting on the reader and would sink in a time-sorted list. The row of days from Home stands over them all.
+ * While somebody is being looked for, only who was found is shown. Chats follow, newest first, unread in bold
  * with a count. The field filters what is loaded, and chips narrow to unread or groups. A moderator wellbeing
  * check is pinned above everything until read.
  *
@@ -127,6 +130,8 @@ export function MessagesScreen({ view, onViewShown }: { view?: string; onViewSho
   const [letters, setLetters] = useState<LettersHome | null>(null);
   const [caring, setCaring] = useState<CaringMessage | null>(null);
   const [refreshing, setRefreshing] = useState(false);
+  const [pulls, setPulls] = useState(0);
+  const daysOpen = useRojOpen();
   // The conversations could not be loaded at all: say so and offer a retry, rather than "No messages yet".
   const [failed, setFailed] = useState(false);
   // Starting a group: the sheet, and the limit that could refuse it, counted from the reader's own groups as the server does.
@@ -216,6 +221,7 @@ export function MessagesScreen({ view, onViewShown }: { view?: string; onViewSho
 
   const refresh = useCallback(async () => {
     setRefreshing(true);
+    setPulls((n) => n + 1);
     await load();
     setRefreshing(false);
   }, [load]);
@@ -281,6 +287,8 @@ export function MessagesScreen({ view, onViewShown }: { view?: string; onViewSho
   const newGroup = () => setComposing(true);
   const nothingAtAll = shownChats !== null && shownChats.length === 0 && shownGroups.length === 0;
   const typed = query.trim().length > 0;
+  // Nothing to look through yet.
+  const quiet = nothingAtAll && requests.length === 0;
 
   const header = (
     <View style={styles.listHead}>
@@ -304,7 +312,7 @@ export function MessagesScreen({ view, onViewShown }: { view?: string; onViewSho
         </PressableScale>
       ))}
 
-      {requests.length > 0 && filter !== 'groups' ? (
+      {requests.length > 0 && filter !== 'groups' && !typed ? (
         <PressableScale
           onPress={() => navigation.navigate('FriendRequests')}
           accessibilityRole="button"
@@ -335,7 +343,7 @@ export function MessagesScreen({ view, onViewShown }: { view?: string; onViewSho
         </PressableScale>
       ) : null}
 
-      {letters && filter !== 'groups' ? <LettersRow home={letters} onPress={() => navigation.navigate('Letters')} /> : null}
+      {letters && filter !== 'groups' && !typed ? <LettersRow home={letters} onPress={() => navigation.navigate('Letters')} /> : null}
     </View>
   );
 
@@ -456,20 +464,30 @@ export function MessagesScreen({ view, onViewShown }: { view?: string; onViewSho
           )}
           ListHeaderComponent={
             <>
-              <View style={styles.head}>
-                {nothingAtAll && requests.length === 0 ? null : (
-                  <>
-                    <SearchField value={query} onChangeText={setQuery} label={t('messages.search')} returnKeyType="done" />
-                    <Chips
-                      options={MESSAGE_FILTERS}
-                      value={filter}
-                      onChange={setFilter}
-                      labelOf={(f) => t(FILTER_LABEL[f])}
-                      countOf={(f) => (f === 'unread' && unreadCount > 0 ? unreadCount : null)}
-                    />
-                  </>
-                )}
-              </View>
+              {quiet ? null : (
+                <View style={styles.head}>
+                  <SearchField value={query} onChangeText={setQuery} label={t('messages.search')} returnKeyType="done" />
+                </View>
+              )}
+              {daysOpen && !typed ? (
+                <View style={styles.days}>
+                  <RojRow
+                    refreshKey={pulls}
+                    onPerson={(f) => navigation.navigate('Chat', { userId: f.userId, username: f.username, displayName: f.displayName ?? null })}
+                  />
+                </View>
+              ) : null}
+              {quiet ? null : (
+                <View style={styles.head}>
+                  <Chips
+                    options={MESSAGE_FILTERS}
+                    value={filter}
+                    onChange={setFilter}
+                    labelOf={(f) => t(FILTER_LABEL[f])}
+                    countOf={(f) => (f === 'unread' && unreadCount > 0 ? unreadCount : null)}
+                  />
+                </View>
+              )}
               {header}
             </>
           }
@@ -661,7 +679,9 @@ const styles = StyleSheet.create({
   // The switch between the conversations and Activity, inside the page's gutter under its name.
   views: { paddingHorizontal: layout.gutter, paddingBottom: spacing.sm },
   // The page's gutter, inside the list's own narrower one.
-  head: { paddingHorizontal: layout.gutter - spacing.sm, gap: spacing.ms, paddingBottom: spacing.sm },
+  head: { paddingHorizontal: layout.gutter - spacing.sm, paddingBottom: spacing.sm },
+  // Out through the list's own gutter, so the cards run to the screen's edge.
+  days: { marginHorizontal: -spacing.sm, paddingBottom: spacing.sm },
   list: { paddingHorizontal: spacing.sm, paddingTop: spacing.xs },
   listHead: { gap: spacing.sm, paddingHorizontal: spacing.sm, marginBottom: spacing.xs },
   error: { paddingTop: spacing.xxl },

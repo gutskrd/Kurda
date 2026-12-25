@@ -3,8 +3,6 @@ import { useNavigation } from '@react-navigation/native';
 import { Animated, ScrollView, StyleSheet, View } from 'react-native';
 import type { RojItem } from '@kurda/shared';
 import { reachRoom } from '../a11y/a11y';
-import { useFocusRead } from '../api/focusRead';
-import { useAccountGate } from '../auth/AccountGate';
 import { useAuth } from '../auth/AuthContext';
 import { useI18n } from '../i18n/I18nContext';
 import type { RootNavigation } from '../navigation/rootStack';
@@ -13,7 +11,7 @@ import { useRealtimeListener } from '../realtime/RealtimeProvider';
 import { useDirection } from '../reports/direction';
 import { useAccountHeld } from '../reports/HeldNotice';
 import { useHiddenByBlock } from '../social/blocks';
-import { bucket, type RailFriend, type SocialRailData } from '../social/rail';
+import { bucket, type RailFriend } from '../social/rail';
 import { springTo, useListEntrance } from '../theme/animate';
 import { FadeEdges } from '../theme/FadeEdges';
 import { Icon } from '../theme/Icon';
@@ -25,22 +23,22 @@ import { fontScaleCap, layout, radii, spacing, typography } from '../theme/token
 import { DayTile, TILE_W } from './DayTile';
 import { RojActions } from './RojSheets';
 import { sendAgain, takeBack, useKeepSending, useSender, useSending, type Made, type Sending } from './sending';
-import { ROW_KEPT_MS, useRoj, useRojOpen, useRojReads } from './store';
+import { useRoj, useRojOpen, useRojReads, useRowFriends } from './store';
 
 /**
- * The row of cards at the top of Home: your own day first, then the friends who shared theirs, framed while there is
- * something new and before the seen ones, then your other friends with a dot on whoever is here now. A card with a day
- * opens it, one with a face alone opens the person. Yours opens the camera until there is a day to look at; one on its
- * way up shows how far it is, and one that could not go up waits here. A guest, and anyone whose posts are off, has no
- * day of their own here; with no friends either there is no row.
+ * The row of cards at the top of Home, and above the chats: your own day first, then the friends who shared theirs,
+ * framed while there is something new and before the seen ones, then your other friends with a dot on whoever is here
+ * now. A card with a day opens it; one with a face alone opens the person, or above the chats the chat with them
+ * (`onPerson`). Yours opens the camera until there is a day to look at; one on its way up shows how far it is, and one
+ * that could not go up waits here. A guest, and anyone whose posts are off, has no day of their own here; with no friends
+ * either there is no row.
  */
 
 /** How many friends without a day the row holds: the people most worth a tap, not everybody. */
 const MOST = 20;
 
-export function RojRow({ refreshKey = 0 }: { refreshKey?: number }): React.JSX.Element | null {
-  const { client, user } = useAuth();
-  const { isGuest } = useAccountGate();
+export function RojRow({ refreshKey = 0, onPerson }: { refreshKey?: number; onPerson?: (person: RailFriend) => void }): React.JSX.Element | null {
+  const { user } = useAuth();
   const navigation = useNavigation<RootNavigation>();
   const { t } = useI18n();
   const dir = useDirection();
@@ -50,26 +48,11 @@ export function RojRow({ refreshKey = 0 }: { refreshKey?: number }): React.JSX.E
   const readDays = useRojReads();
   const sending = useSending();
   useKeepSending(open);
-  const [friends, setFriends] = useState<RailFriend[] | null>(null);
+  const [friends, readFriends] = useRowFriends();
   const mirrored = dir.row === 'row-reverse';
   const scroller = useRef<ScrollView>(null);
   const dragged = useRef(false);
 
-  const readFriends = useFocusRead(
-    useCallback(
-      async (live: () => boolean) => {
-        if (isGuest) {
-          setFriends([]);
-          return true;
-        }
-        const res = await client.get<SocialRailData>('/me/social');
-        if (live() && res.ok) setFriends(res.data.friends ?? []);
-        return res.ok;
-      },
-      [client, isGuest],
-    ),
-    { keepFor: ROW_KEPT_MS },
-  );
   const readAgain = useCallback(() => {
     readFriends();
     readDays();
@@ -111,6 +94,7 @@ export function RojRow({ refreshKey = 0 }: { refreshKey?: number }): React.JSX.E
         }}
         horizontal
         showsHorizontalScrollIndicator={false}
+        keyboardShouldPersistTaps="handled"
         style={ROOM.scroller}
         contentContainerStyle={[styles.row, ROOM.content, { flexDirection: dir.row }]}
         accessibilityLabel={t('roj.row')}
@@ -145,7 +129,7 @@ export function RojRow({ refreshKey = 0 }: { refreshKey?: number }): React.JSX.E
           const name = f.displayName || f.username;
           const spoken = f.activity ? t('feed.friends.playing', { name }) : f.online ? t('feed.friends.online', { name }) : name;
           return (
-            <Face key={f.userId} label={calledShort(name)} spoken={spoken} delay={entering(i)} onPress={() => navigation.navigate('UserProfile', { userId: f.userId })}>
+            <Face key={f.userId} label={calledShort(name)} spoken={spoken} delay={entering(i)} onPress={() => (onPerson ? onPerson(f) : navigation.navigate('UserProfile', { userId: f.userId }))}>
               <DayTile photoUrl={f.avatarUrl} here={f.online} />
             </Face>
           );

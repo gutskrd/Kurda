@@ -1,15 +1,16 @@
 import { useCallback, useEffect, useMemo, useSyncExternalStore } from 'react';
 import { orderDays, type RojDay, type RojDayAnswer, type RojItem, type RojMark, type RojTray, type RojWho } from '@kurda/shared';
 import type { ApiClient } from '../api/client';
-import { useFocusRead } from '../api/focusRead';
+import { useFocusRead, type SharedRead } from '../api/focusRead';
 import { useAccountGate } from '../auth/AccountGate';
 import { useAuth } from '../auth/AuthContext';
 import { useParentalOff } from '../parental/supervision';
 import { useHiddenByBlock } from '../social/blocks';
+import type { RailFriend, SocialRailData } from '../social/rail';
 
 /**
- * The days shared with the reader, held once for the app: the row on Home, the viewer over it and the profile all show
- * the same ones, so a Roj seen in the viewer has already set its ring when the row comes back. What the reader does
+ * The days shared with the reader, held once for the app: the rows on Home and above the chats, the viewer and the profile
+ * all show the same ones, so a Roj seen in the viewer has already set its ring when the row comes back. What the reader does
  * shows at once and the server is told after; the next read is the truth either way.
  */
 
@@ -23,9 +24,11 @@ interface Held {
   visited: readonly RojDay[];
   /** the server has answered at least once */
   read: boolean;
+  /** the reader's friends, for the ones without a day; null until they are read */
+  friends: readonly RailFriend[] | null;
 }
 
-const NOTHING: Held = { userId: null, tray: EMPTY, visited: [], read: false };
+const NOTHING: Held = { userId: null, tray: EMPTY, visited: [], read: false, friends: null };
 let held: Held = NOTHING;
 const listeners = new Set<() => void>();
 const set = (next: Held): void => {
@@ -42,8 +45,14 @@ const subscribe = (listener: () => void): (() => void) => {
 /** Seen here but not yet read back from the server, so a read that left before cannot light them again. */
 const opened = new Set<string>();
 
+/** The rows on Home and above the chats read for each other. */
+const daysRead: SharedRead = { at: 0 };
+const friendsRead: SharedRead = { at: 0 };
+
 export function resetRoj(): void {
   opened.clear();
+  daysRead.at = 0;
+  friendsRead.at = 0;
   set(NOTHING);
 }
 
@@ -53,17 +62,21 @@ export async function readRoj(client: ApiClient, userId: string): Promise<boolea
   const res = await client.get<RojTray>('/roj');
   if (!res.ok) return false;
   const friends = (res.data.friends ?? []).map((d) => ({ ...d, items: d.items.map(withSeen) }));
-  set({ userId, read: true, tray: { own: res.data.own ?? [], friends }, visited: held.userId === userId ? held.visited.filter((d) => d.items.length > 0) : [] });
+  const mine = heldFor(userId);
+  set({ ...mine, read: true, tray: { own: res.data.own ?? [], friends }, visited: mine.visited.filter((d) => d.items.length > 0) });
   return true;
 }
 
+/** What is held for `userId`; nothing yet, where it was somebody else's. */
+const heldFor = (userId: string): Held => (held.userId === userId ? held : { ...NOTHING, userId });
+
 /** One person's day by itself, for a face that is not in the row: somebody the reader muted, or who shared with everyone. */
-async function readDay(client: ApiClient, userId: string, of: string): Promise<boolean> {
-  const res = await client.get<RojDayAnswer>(`/roj/of/${of}`);
+async function readDay(client: ApiClient, userId: string, whose: string): Promise<boolean> {
+  const res = await client.get<RojDayAnswer>(`/roj/of/${whose}`);
   if (!res.ok) return false;
-  const day = res.data.day ?? { user: { id: of, username: '', displayName: null, avatarUrl: null }, items: [] };
-  const mine = held.userId === userId ? held : { ...NOTHING, userId };
-  set({ ...mine, visited: [...mine.visited.filter((d) => d.user.id !== of), { ...day, items: day.items.map(withSeen) }] });
+  const day = res.data.day ?? { user: { id: whose, username: '', displayName: null, avatarUrl: null }, items: [] };
+  const mine = heldFor(userId);
+  set({ ...mine, visited: [...mine.visited.filter((d) => d.user.id !== whose), { ...day, items: day.items.map(withSeen) }] });
   return true;
 }
 
@@ -92,7 +105,7 @@ export function noteWho(id: string, who: RojWho): void {
 }
 
 export function noteShared(userId: string, item: RojItem): void {
-  const mine = held.userId === userId ? held : { ...NOTHING, userId };
+  const mine = heldFor(userId);
   set({ ...mine, tray: { ...mine.tray, own: [...mine.tray.own.filter((i) => i.id !== item.id), item] } });
 }
 
@@ -165,10 +178,28 @@ export function useRojReads(): () => void {
   const userId = user && !user.guest ? user.id : null;
   const again = useFocusRead(
     useCallback(async () => (open && userId ? readRoj(client, userId) : true), [client, open, userId]),
-    { keepFor: ROW_KEPT_MS },
+    { keepFor: ROW_KEPT_MS, shared: daysRead },
   );
   useEffect(() => {
     if (!open || !userId) resetRoj();
   }, [open, userId]);
   return again;
 }
+
+/** The reader's friends as the row shows them, null until they are read, and what reads them again. */
+export function useRowFriends(): [readonly RailFriend[] | null, () => void] {
+  const { client, user } = useAuth();
+  const userId = user && !user.guest ? user.id : null;
+  const state = useSyncExternalStore(subscribe, () => held);
+  const again = useFocusRead(
+    useCallback(async () => {
+      if (!userId) return true;
+      const res = await client.get<SocialRailData>('/me/social');
+      if (res.ok) set({ ...heldFor(userId), friends: res.data.friends ?? [] });
+      return res.ok;
+    }, [client, userId]),
+    { keepFor: ROW_KEPT_MS, shared: friendsRead },
+  );
+  return [userId ? (state.userId === userId ? state.friends : null) : NO_FRIENDS, again];
+}
+const NO_FRIENDS: readonly RailFriend[] = [];

@@ -15,13 +15,21 @@ vi.mock('../parental/supervision', async (importOriginal) => ({
   useParentalOff: (part: string) => parent.off.has(part),
 }));
 // The connection's live events, handed to the test to send.
-const live = vi.hoisted(() => ({ send: (() => undefined) as (event: { type: string }, room: string) => void }));
+type Hears = (event: { type: string }, room: string) => void;
+const live = vi.hoisted(() => {
+  const listeners = new Set<Hears>();
+  return { listeners, send: ((event, room) => [...listeners].forEach((hears) => hears(event, room))) as Hears };
+});
 vi.mock('../realtime/RealtimeProvider', async (importOriginal) => ({
   ...(await importOriginal<typeof import('../realtime/RealtimeProvider')>()),
-  useRealtimeListener: (onEvent: (event: { type: string }, room: string) => void) => {
-    live.send = onEvent;
+  useRealtimeListener: (onEvent: Hears) => {
+    useEffect(() => {
+      live.listeners.add(onEvent);
+      return () => void live.listeners.delete(onEvent);
+    });
   },
 }));
+import { useEffect } from 'react';
 import { act, cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { DEFAULT_PAPER, type LettersHome } from '@kurda/shared';
 import { renderWithProviders } from '../reports/testing/harness';
@@ -31,6 +39,7 @@ import { navigation } from '../play/testing/navigation';
 import { MessagesScreen } from './MessagesScreen';
 import { listTime, type DirectConversation } from './list';
 import { FriendRequestsScreen } from './FriendRequestsScreen';
+import { resetRoj } from '../roj/store';
 import { hideBlocked, unhideBlocked } from '../social/blocks';
 import { UnreadProvider } from './unread';
 
@@ -41,6 +50,7 @@ beforeEach(() => {
 });
 afterEach(() => {
   cleanup();
+  resetRoj();
   vi.restoreAllMocks();
 });
 
@@ -294,6 +304,42 @@ describe('Messages', () => {
     fireEvent.click(screen.getByTestId('messages-plus'));
     fireEvent.click(within(await screen.findByTestId('messages-ways')).getByTestId('messages-way-group'));
     expect(await screen.findByLabelText('Name')).toBeTruthy();
+  });
+});
+
+describe('The row of days above the chats', () => {
+  const HOUR = 3_600_000;
+  const day = {
+    user: { id: 'u-rojhat', username: 'rojhat', displayName: 'Rojhat', avatarUrl: null },
+    items: [{ id: 'd1', kind: 'words', picture: null, face: null, ground: 'meadow', card: null, layers: { texts: [], stickers: [], strokes: [] }, createdAt: new Date(Date.now() - HOUR).toISOString(), expiresAt: new Date(Date.now() + HOUR).toISOString(), seen: false, reaction: null }],
+  };
+  const friends = [
+    { userId: 'u-rojhat', username: 'rojhat', displayName: 'Rojhat', online: false },
+    { userId: 'u-azad', username: 'azad', displayName: 'Azad', online: true },
+  ];
+  const withDays = () => open({}, { 'GET /me/social': ok({ friends, unread: {} }), 'GET /roj': ok({ own: [], friends: [day] }) });
+
+  it('stands under the search and over everything else, a day opening the day and a face alone the chat', async () => {
+    withDays();
+    const row = within(await screen.findByTestId('roj-row'));
+    fireEvent.click(await row.findByRole('button', { name: 'Rojhat, new' }));
+    expect(navigation.navigate).toHaveBeenLastCalledWith('Roj', { userId: 'u-rojhat' });
+    fireEvent.click(row.getByRole('button', { name: 'Azad, online' }));
+    expect(navigation.navigate).toHaveBeenLastCalledWith('Chat', { userId: 'u-azad', username: 'azad', displayName: 'Azad' });
+    const follows = (a: HTMLElement, b: HTMLElement): boolean => Boolean(a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING);
+    expect(follows(screen.getByLabelText('Search conversations'), screen.getByTestId('roj-row'))).toBe(true);
+    expect(follows(screen.getByTestId('roj-row'), await screen.findByRole('button', { name: 'Friend requests (2)' }))).toBe(true);
+  });
+
+  it('steps aside, with the requests, while somebody is looked for', async () => {
+    withDays();
+    await screen.findByRole('button', { name: 'Friend requests (2)' });
+    fireEvent.change(screen.getByLabelText('Search conversations'), { target: { value: 'azad' } });
+    expect(screen.queryByTestId('roj-row')).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Friend requests (2)' })).toBeNull();
+    expect(rowNames()).toEqual(['dm:u-azad']);
+    fireEvent.change(screen.getByLabelText('Search conversations'), { target: { value: '' } });
+    expect(screen.getByTestId('roj-row')).toBeTruthy();
   });
 });
 

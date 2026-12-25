@@ -94,6 +94,7 @@ describe('the row of days on Home', () => {
     expect(navigation.navigate).toHaveBeenLastCalledWith('RojMake');
     expect(screen.getByTestId('roj-plus')).toBeTruthy();
     cleanup();
+    resetRoj();
 
     open([], { own: [item('1')], friends: [] });
     // Your own is never news to you.
