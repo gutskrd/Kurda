@@ -25,14 +25,18 @@ import {
   layOutGarden,
   paintedUnder,
   pictureBox,
+  gardenBuildOver,
+  gardenBuildsLaid,
   gardenPlacesLaid,
-  placeUnder,
   squareAt,
   squareCorners,
   squareMiddle,
   thingAt,
   visitorPictureOf,
+  type GardenAsk,
+  type GardenAsking,
   type GardenBox,
+  type GardenBuild,
   type GardenPlaced,
   type GardenPlaceLaid,
   type GardenLevel,
@@ -57,9 +61,12 @@ import { Text } from '../theme/Text';
 import { fitted, fontScaleCap, radii, typography } from '../theme/tokens';
 import { useSteady } from '../theme/useSteady';
 import { useGardenStill } from './calm';
+import { AskBubble } from './AskBubble';
+import { GardenBuilding } from './GardenBuilding';
 import { GardenCritters } from './GardenCritters';
 import { GardenDrift } from './GardenDrift';
 import { lightOn, seenIn } from './light';
+import { Lit, UNSEEN } from './Lit';
 import { GARDEN_PICTURE_FILES } from './pictureFiles';
 import { shareOrigin, type Origin } from '../theme/turnPoint';
 
@@ -82,6 +89,25 @@ export function thingPoint(level: GardenLevel, width: number, things: readonly S
   const view = gardenCamera(level);
   const k = width / view.width;
   return { x: (p.box.left + p.box.width / 2 - view.left) * k, y: (p.box.top + p.box.height * 0.3 - view.top) * k };
+}
+
+/** A place on the meadow a tap opens: the hut, the stall, the apple tree and the fire, and what the stones build. */
+export type MeadowPlace = GardenMeadowSpot | GardenBuild;
+
+/** Nothing being made and nothing ready, for a garden seen by somebody else. */
+const IDLE = { waiting: [], making: {}, goods: {} };
+
+/** What of the oven and the mill is drawn, back to front: from his first ask on in one's own garden, from the first stone in somebody else's. */
+const buildsOf = (asking: GardenAsking | null, stones: number): ReadonlyArray<GardenPlaceLaid<GardenBuild>> =>
+  (asking ? asking.stones > 0 || asking.waiting.length > 0 : stones > 0) ? gardenBuildsLaid(asking?.stones ?? stones) : [];
+
+/** Where a building of the meadow stands in a scene `width` points wide: its middle, for what flies to it. */
+export function buildPoint(level: GardenLevel, width: number, stones: number, build: GardenBuild): { x: number; y: number } | null {
+  const box = gardenBuildsLaid(stones).find((p) => p.place === build)?.box;
+  if (!box) return null;
+  const view = gardenCamera(level);
+  const k = width / view.width;
+  return { x: (box.left + box.width / 2 - view.left) * k, y: (box.top + box.height / 2 - view.top) * k };
 }
 
 /** An animal visiting the garden, on the free square it stands on; `arriving` fades it in, the first time it comes. */
@@ -210,9 +236,6 @@ interface Placed {
 /** A screen reader's double tap, answered by the button itself. */
 const ACTIVATE = [{ name: 'activate' as const }];
 
-/** Laid down and painted over, never touched or read on its own. */
-const UNSEEN = { pointerEvents: 'none' as const, accessibilityElementsHidden: true, importantForAccessibility: 'no-hide-descendants' as const };
-
 /** How one drawn piece of a thing (the thing, its shadow, its ground) gets to where it now stands. */
 interface Mover {
   /** from `dx`, `dy` points away, `r` times its size */
@@ -276,7 +299,11 @@ interface Ground {
   /** the ids that carry a sign, and the one under the pin */
   signed: readonly string[];
   pinned: string | null;
-  places: readonly GardenPlaceLaid[];
+  places: ReadonlyArray<GardenPlaceLaid<MeadowPlace>>;
+  /** the mill, which stands behind the garden */
+  behind: ReadonlyArray<GardenPlaceLaid<MeadowPlace>>;
+  /** the place under the pin */
+  pinnedPlace: MeadowPlace | null;
   /** the visitor, when it answers a touch */
   guest: PlacedGuest | null;
   /** whether the things answer, and the places */
@@ -300,7 +327,8 @@ interface Ground {
  * Given `onPaint`, the squares are drawn out for laying paths: a tap or a finger drawn across them changes each in turn,
  * and one begun on land not yet open says so (`onPaintClosed`). The places beside the garden stand on the grass below
  * it, in front of everything in it; given `onPlace`, a tap where one is painted is for it, and each is a button for a
- * screen reader; `inHut` hangs the number of things put away over the hut. Given `beyond`, the scene is a page's whole
+ * screen reader; `inHut` hangs the number of things put away over the hut. The stones Hevalo's asks lay stand there as an
+ * oven and a mill (`asking`, or `stones` in somebody else's garden), and what he asks for now shows in a bubble over him (`ask`). Given `beyond`, the scene is a page's whole
  * background: its hill and clouds are not cut at the view's edges, and the sea of clouds runs on to the page's bottom.
  */
 export function GardenScene({
@@ -339,6 +367,12 @@ export function GardenScene({
   fire = null,
   light = null,
   pointAt,
+  pointAtPlace = null,
+  asking = null,
+  stones = 0,
+  ask = null,
+  onAsk,
+  askLabel = '',
   critters = false,
   quiet = false,
   sprout,
@@ -390,15 +424,25 @@ export function GardenScene({
   /** a tap or stroke begun on a square of the hill not yet open, where no tile can go */
   onPaintClosed?: () => void;
   paintLabel?: (u: number, v: number) => string;
-  /** one of the places beside the garden tapped: the hut, the stall or the apple tree */
-  onPlace?: (place: GardenMeadowSpot) => void;
-  placeLabel?: (place: GardenMeadowSpot) => string;
+  /** one of the places beside the garden tapped: the hut, the stall, the apple tree, the oven or the mill */
+  onPlace?: (place: MeadowPlace) => void;
+  placeLabel?: (place: MeadowPlace) => string;
   /** the Newroz fire on the meadow while the festival lasts, at its stage */
   fire?: NewrozStage | null;
   /** the light of the learner's hour over the painting, or none for the plain light of day */
   light?: GardenLight | null;
   /** the thing the next step is done on, pointed at while nothing is moved, carried or laid */
   pointAt?: string | null;
+  /** the place the next step is done at, where it is one of these rather than a thing */
+  pointAtPlace?: MeadowPlace | null;
+  /** what Hevalo's asks have built so far, what is being made there and what is ready, in one's own garden */
+  asking?: GardenAsking | null;
+  /** the stones laid in somebody else's garden, which stand there as built */
+  stones?: number;
+  /** what he asks for now, shown in a bubble over him; a tap on it is `onAsk` */
+  ask?: GardenAsk | null;
+  onAsk?: () => void;
+  askLabel?: string;
   /** a bee or a sparrow now and then, over what calls it */
   critters?: boolean;
   /** the learner is busy elsewhere on the screen, so no critter comes and one here leaves */
@@ -443,8 +487,15 @@ export function GardenScene({
       ),
     [laid, thirsty, pointAt],
   );
-  const places = useMemo(() => gardenPlacesLaid(fire), [fire]);
-  const lamps = useMemo(() => gardenLamps(fire), [fire]);
+  const builds = useMemo(() => buildsOf(asking, stones), [asking, stones]);
+  // The oven stands on the meadow just behind the apple tree; the mill at the back, behind all that grows.
+  const places = useMemo(
+    () => gardenPlacesLaid(fire).flatMap<GardenPlaceLaid<MeadowPlace>>((p) => (p.place === 'orchard' ? [...builds.filter((b) => b.place === 'oven'), p] : [p])),
+    [fire, builds],
+  );
+  const behind = useMemo(() => builds.filter((b) => b.place === 'mill'), [builds]);
+  const baking = asking?.making.oven !== undefined;
+  const lamps = useMemo(() => gardenLamps(fire, baking), [fire, baking]);
   // The light tints each picture on its own, so the signs over things keep their colours.
   const tint = light && light.alpha > 0 ? light : null;
   // Every sign bobs to one slow beat, while there is one and the screen is in front.
@@ -485,11 +536,13 @@ export function GardenScene({
       signed: laid.flatMap(({ thing }) => (thing.id && signOf(thing, thirsty) ? [thing.id] : [])),
       pinned: pointAt ?? null,
       places,
+      behind,
+      pinnedPlace: pointAtPlace,
       guest: greets ? guest : null,
       picking,
       placing,
     }),
-    [view, k, level, reduce, laid, thirsty, pointAt, places, guest, greets, picking, placing],
+    [view, k, level, reduce, laid, thirsty, pointAt, places, behind, pointAtPlace, guest, greets, picking, placing],
   );
   const mover = coming?.id ?? moving;
   const taken = (u: number, v: number, id: string | null | undefined): boolean => standsThere(ground.stood, u, v, id ?? undefined);
@@ -667,6 +720,18 @@ export function GardenScene({
   /** While squares are chosen the signs are put away: nothing is picked then, and they would cover the grass. */
   const choosing = onSquare !== undefined || onPaint !== undefined;
   const pointed = aim && !away ? (laid.find((p) => p.thing.id === aim) ?? null) : null;
+  const pointedPlace = pointAtPlace && placing && !away ? (builds.find((b) => b.place === pointAtPlace) ?? null) : null;
+  /** The oven or the mill, with what is made there over it. */
+  const building = (p: GardenPlaceLaid<GardenBuild>): React.JSX.Element => (
+    <GardenBuilding
+      key={`place-${p.place}`}
+      picture={p.picture}
+      box={placed(p.box)}
+      over={gardenBuildOver(p.place, asking ?? { ...IDLE, stones }).map((o) => ({ picture: o.picture, box: placed(o.box) }))}
+      light={tint}
+      testID={`garden-place-${p.place}`}
+    />
+  );
   return (
     <View
       style={[styles.scene, { width, height }, beyond ? null : [styles.cut, { backgroundColor: GARDEN_THEME_KINDS[theme].sky }]]}
@@ -727,7 +792,7 @@ export function GardenScene({
       ) : null}
       {refused ? <RedFlash key={refused.n} u={refused.u} v={refused.v} view={view} k={k} /> : null}
       <View {...UNSEEN} style={[StyleSheet.absoluteFill, { opacity: GARDEN_SHADOW_ALPHA }]} needsOffscreenAlphaCompositing>
-        {places.map((p) => (p.shadow && hasPicture(p.shadow.picture) ? <Image key={`place-shadow-${p.place}`} source={pictureOf(p.shadow.picture)} style={placed(p.shadow.box)} /> : null))}
+        {[...behind, ...places].map((p) => (p.shadow && hasPicture(p.shadow.picture) ? <Image key={`place-shadow-${p.place}`} source={pictureOf(p.shadow.picture)} style={placed(p.shadow.box)} /> : null))}
         {laid.map((p, i) => {
           if (!p.shadow) return null;
           const box = placed(p.shadow.box);
@@ -747,6 +812,7 @@ export function GardenScene({
         />
       ) : null}
       {beyond ? <SkyEdge sky={seenIn(GARDEN_THEME_KINDS[theme].sky, light)} box={placed(hillBox(level, theme))} tall={SKY_EDGE * k} /> : null}
+      {builds.filter((b) => b.place === 'mill').map(building)}
       {laid.map((p, i) => {
         const id = p.thing.id;
         const box = placed(p.box);
@@ -774,7 +840,9 @@ export function GardenScene({
       })}
       {guest && guestAt === -1 ? <Guest key={`guest-${guest.kind}`} source={pictureOf(guest.picture)} box={placed(guest.box)} arriving={guest.arriving} light={tint} /> : null}
       {places.map((p) =>
-        !hasPicture(p.picture) ? null : p.place === 'fire' && (fire === 1 || fire === 2) ? (
+        p.place === 'oven' ? (
+          builds.filter((b) => b.place === 'oven').map(building)
+        ) : !hasPicture(p.picture) ? null : p.place === 'fire' && (fire === 1 || fire === 2) ? (
           <VillageFire key="place-fire" source={pictureOf(p.picture)} box={placed(p.box)} stage={fire} />
         ) : (
           <Lit key={`place-${p.place}`} source={pictureOf(p.picture)} style={placed(p.box)} light={tint} testID={`garden-place-${p.place}`} />
@@ -891,7 +959,7 @@ export function GardenScene({
         />
       ) : null}
       {placing && !away
-        ? places.map((p) => (
+        ? [...behind, ...places].map((p) => (
             <Pressable
               key={`a11y-place-${p.place}`}
               reach="none"
@@ -951,6 +1019,16 @@ export function GardenScene({
       {onThing || onSquare || onPaint || onPlace ? (
         <GardenTouch ground={ground} flight={flight} lifts={picking && onDrop !== undefined} draws={onPaint !== undefined} onDid={heard} />
       ) : null}
+      {/* Over the layer a finger meets, so the bubble answers it itself; put away while a square is chosen or something is carried. */}
+      {onAsk ? <AskBubble ask={placing && !away ? ask : null} level={level} width={width} label={askLabel} onPress={onAsk} /> : null}
+      {pointedPlace ? (
+        <PointerMarker
+          key={`marker-${pointedPlace.place}`}
+          id={pointedPlace.place}
+          x={(pointedPlace.box.left + pointedPlace.box.width / 2 - view.left) * k}
+          tip={(pointedPlace.box.top - view.top) * k - MARKER_GAP}
+        />
+      ) : null}
     </View>
   );
 }
@@ -992,23 +1070,46 @@ function onPin({ stood, signed, pinned, k }: Ground, x: number, y: number): bool
   return Math.hypot(x - (box.left + box.width / 2), y - middle) <= SIGN_REACH / 2 / k;
 }
 
+/** Whether a point of the scene is on the pin over the place the next step is done at. */
+function onPlacePin({ places, behind, pinnedPlace, k }: Ground, x: number, y: number): boolean {
+  'worklet';
+  if (pinnedPlace === null) return false;
+  const box = (places.find((p) => p.place === pinnedPlace) ?? behind.find((p) => p.place === pinnedPlace))?.box;
+  if (!box) return false;
+  return Math.hypot(x - (box.left + box.width / 2), y - box.top + (MARKER_GAP + MARKER / Math.SQRT2) / k) <= SIGN_REACH / 2 / k;
+}
+
+/** The place under a point, the front-most first: where it is painted, and for one still being built anywhere it will stand. */
+function meadowUnder(spots: Ground['places'], x: number, y: number): MeadowPlace | null {
+  'worklet';
+  for (let i = spots.length - 1; i >= 0; i--) {
+    const { place, box, picture } = spots[i]!;
+    const built = place === 'oven' || place === 'mill';
+    if (built ? x >= box.left && x < box.left + box.width && y >= box.top && y < box.top + box.height : paintedUnder({ box, picture }, x, y)) return place;
+  }
+  return null;
+}
+
 /**
  * What a finger at a point of the scene picks: a thing's sign or the pin over the next step, which are drawn over
  * everything; else a place below the garden where it is painted, in front of the garden; else the visitor where it is
- * painted in front, else the thing there.
+ * painted in front, else the thing there, else the mill behind them.
  */
-function pickAt(g: Ground, x: number, y: number): { id: string } | { place: GardenMeadowSpot } | 'visitor' | null {
+function pickAt(g: Ground, x: number, y: number): { id: string } | { place: MeadowPlace } | 'visitor' | null {
   'worklet';
   if (g.picking) {
     const sign = signAt(g, x, y);
     if (sign) return { id: sign };
     if (g.pinned !== null && onPin(g, x, y)) return { id: g.pinned };
   }
-  const place = placeUnder(g.places, x, y);
+  if (g.placing && g.pinnedPlace !== null && onPlacePin(g, x, y)) return { place: g.pinnedPlace };
+  const place = meadowUnder(g.places, x, y);
   if (place) return g.placing ? { place } : null;
   const hit = thingAt(g.stood, x, y);
   if (g.guest && paintedUnder(g.guest, x, y) && (!hit || hit.u + hit.v <= g.guest.u + g.guest.v)) return 'visitor';
-  return hit?.id ? { id: hit.id } : null;
+  if (hit?.id) return { id: hit.id };
+  const far = g.placing ? meadowUnder(g.behind, x, y) : null;
+  return far ? { place: far } : null;
 }
 
 /** Whether something other than `id` stands on a square. */
@@ -1609,16 +1710,6 @@ function VillageFire({ source, box, stage }: { source: ImageSourcePropType; box:
   const shape = [box, { transform: [{ translateY: foot }, { scaleY }, { translateY: -foot }] }];
   // A burning fire gives its own light, so the hour's light is never laid over it.
   return <Animated.Image {...UNSEEN} source={source} style={shape} testID={`garden-place-fire-${stage}`} />;
-}
-
-/** A still picture with the hour's light laid over exactly what is painted, and nothing round it. */
-function Lit({ source, style, light, testID }: { source: ImageSourcePropType; style: object; light: GardenLight | null; testID?: string }): React.JSX.Element {
-  return (
-    <>
-      <Image {...UNSEEN} source={source} style={style} testID={testID} />
-      {light ? <Image {...UNSEEN} source={source} style={[style, lightOn('multiply', light.alpha)]} tintColor={light.color} /> : null}
-    </>
-  );
 }
 
 /** The page's plain sky running out softly over the top of the painted one, whose brush strokes would else begin in a line. */

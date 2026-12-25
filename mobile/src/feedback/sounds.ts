@@ -23,6 +23,8 @@ import GARDEN_LAY from '../../assets/sounds/garden-lay.m4a';
 import GARDEN_LIFT from '../../assets/sounds/garden-lift.m4a';
 import GARDEN_RAIN from '../../assets/sounds/garden-rain.m4a';
 import GARDEN_VISITOR from '../../assets/sounds/garden-visitor.m4a';
+import GARDEN_OVEN from '../../assets/sounds/garden-oven.m4a';
+import GARDEN_MILL from '../../assets/sounds/garden-mill.m4a';
 import MESSAGE_SENT from '../../assets/sounds/message-sent.m4a';
 import MESSAGE_RECEIVED from '../../assets/sounds/message-received.m4a';
 import { loadMessageSoundPref, loadSoundPref, messageSoundsOn, soundsOn } from './soundPref';
@@ -47,6 +49,8 @@ import { loadMessageSoundPref, loadSoundPref, messageSoundsOn, soundsOn } from '
  *   garden-lift       a tile taken up: the stone lifted, a little grit falling
  *   garden-rain       the rain that greets a learner back after a week away: a soft shower
  *   garden-visitor    an animal come to visit the garden: two soft calls
+ *   garden-oven       the clay oven lit: the fire catches, and a few twigs crackle
+ *   garden-mill       the mill set to work: water over the wheel, and the wood turning
  *   message-sent      a message the server took: one soft pop
  *   message-received  someone else's message arriving in the open conversation: two soft notes
  *
@@ -75,6 +79,8 @@ export type SoundEvent =
   | 'garden-lift'
   | 'garden-rain'
   | 'garden-visitor'
+  | 'garden-oven'
+  | 'garden-mill'
   | 'message-sent'
   | 'message-received';
 
@@ -103,6 +109,8 @@ const FILES = {
   'garden-lift': GARDEN_LIFT,
   'garden-rain': GARDEN_RAIN,
   'garden-visitor': GARDEN_VISITOR,
+  'garden-oven': GARDEN_OVEN,
+  'garden-mill': GARDEN_MILL,
   'message-sent': MESSAGE_SENT,
   'message-received': MESSAGE_RECEIVED,
 };

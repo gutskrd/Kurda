@@ -94,7 +94,7 @@ export function GardenLooks({
     <View style={styles.looks} testID="garden-looks">
       <Text style={[styles.line, dir.text, { color: colors.textSecondary }]}>{t('garden.looks.sub')}</Text>
       <View style={[styles.preview, { borderRadius: radii.lg }]}>
-        <GardenScene level={garden.level} theme={chosen} things={things} tiles={tiles} width={side} label={t('garden.looks.preview', { name })} />
+        <GardenScene level={garden.level} theme={chosen} things={things} tiles={tiles} stones={garden.asking?.stones} width={side} label={t('garden.looks.preview', { name })} />
       </View>
       <View style={[styles.chosen, { flexDirection: dir.row }]}>
         <View style={styles.grow}>

@@ -91,7 +91,7 @@ export const RojCardArt = memo(function RojCardArt({
       <SvgXml xml={paintingOf(card)} width={width} height={height} />
       {card.garden ? (
         <View style={[styles.garden, { top: ROJ_CARD_GARDEN.y * scale }]}>
-          <GardenScene level={card.garden.level} theme={card.garden.theme} things={card.garden.things} tiles={card.garden.tiles} width={width} label="" />
+          <GardenScene level={card.garden.level} theme={card.garden.theme} things={card.garden.things} tiles={card.garden.tiles} stones={card.garden.stones} width={width} label="" />
           <LinearGradient colors={[sky, `${sky}00`]} style={[styles.fade, { height: ROJ_CARD_GARDEN.fade * scale }]} />
         </View>
       ) : null}

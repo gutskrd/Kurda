@@ -9,10 +9,11 @@ import { spacing } from '../theme/tokens';
 /** How wide a keeper's face is beside their words. */
 const FACE = 48;
 
-/** A keeper's face in its round, seen and never read; `rests` shuts its eyes. */
-export function KeeperFace({ who, rests = false }: { who: CharacterId; rests?: boolean }): React.JSX.Element {
+/** A keeper's face in its round, seen and never read; `rests` shuts its eyes and `glad` laughs them. */
+export function KeeperFace({ who, rests = false, glad = false }: { who: CharacterId; rests?: boolean; glad?: boolean }): React.JSX.Element {
   const { colors } = useTheme();
-  const xml = useMemo(() => characterSvg(who, { crop: 'head', width: FACE, idPrefix: `garden-keeper-${who}`, title: '', eyes: rests ? 'closed' : 'open' }), [who, rests]);
+  const eyes = glad ? 'happy' : rests ? 'closed' : 'open';
+  const xml = useMemo(() => characterSvg(who, { crop: 'head', width: FACE, idPrefix: `garden-keeper-${who}`, title: '', eyes }), [who, eyes]);
   return (
     <View style={[styles.face, { backgroundColor: colors.surfaceRaised }]} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
       <SvgXml xml={xml} width={FACE} height={FACE} />

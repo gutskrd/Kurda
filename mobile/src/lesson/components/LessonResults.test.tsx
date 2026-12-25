@@ -131,6 +131,12 @@ describe('the garden', () => {
     expect(screen.queryByTestId('lesson-gems')).toBeNull();
   });
 
+  it('says what the oven and the mill have ready with the lesson', async () => {
+    show({ results: { ...results, garden: { woke: true, keepsakes: [], made: ['bread', 'flour'] } } });
+    expect((await screen.findByTestId('lesson-made-bread')).textContent).toBe('Nan is ready in your garden.');
+    expect(screen.getByTestId('lesson-made-flour').textContent).toBe('Ard is ready in your garden.');
+  });
+
   it('says any keepsake the lesson set down in the learner’s garden, and never water, which the well brings', async () => {
     show({ results: { ...results, garden: { woke: true, keepsakes: ['sunStone'] } } });
     expect((await screen.findByTestId('lesson-keepsake-sunStone')).textContent).toBe('A keepsake came to your garden: Kevirê Rojê.');

@@ -39,6 +39,13 @@ describe('translation catalogs', () => {
     }
   });
 
+  it('isolates a Kurdish line in Arabic and Persian, so its closing mark stays at its end', () => {
+    for (const locale of ['ar', 'fa'] as const) {
+      const loose = Object.entries(TRANSLATIONS[locale]).filter(([, value]) => /^[^\u0600-\u06ff\u2068]*[a-zêîûçş}][?!.]$/i.test(value));
+      expect(loose.map(([key]) => key), locale).toEqual([]);
+    }
+  });
+
   /** The numbers put into a line are in the language's own digits, so one written into it must be too; a name keeps its own. */
   it('writes figures in the digits their language uses', () => {
     for (const locale of ['ckb', 'fa'] as const) {
@@ -125,7 +132,7 @@ describe('the games’ names', () => {
     for (const locale of LOCALES) {
       for (const [game, key] of Object.entries(NAME_KEY) as Array<[keyof typeof NAME_KEY, (typeof NAME_KEY)[keyof typeof NAME_KEY]]>) {
         if (locale === 'ckb') expect(TRANSLATIONS[locale][key], `${locale} ${key}`).not.toBe(GAME_NAMES[game]);
-        else expect(TRANSLATIONS[locale][key], `${locale} ${key}`).toBe(GAME_NAMES[game]);
+        else expect(TRANSLATIONS[locale][key].replace(/[\u2068\u2069]/g, ''), `${locale} ${key}`).toBe(GAME_NAMES[game]);
       }
     }
   });

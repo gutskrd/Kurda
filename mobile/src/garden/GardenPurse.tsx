@@ -13,6 +13,8 @@ import { Icon } from '../theme/Icon';
 import { Text } from '../theme/Text';
 import { useTheme } from '../theme/ThemeProvider';
 import { layout, radii, spacing, typography } from '../theme/tokens';
+import { ARC_STEPS, arcOf } from './arc';
+import { UNSEEN } from './Lit';
 
 /** What flies into the purse. */
 export type Reward = 'gem' | 'water';
@@ -33,17 +35,12 @@ const COUNT_MS = 500;
 const ARC = 48;
 const SPREAD = 10;
 const FLIER = 16;
-/** Where along a flight its arc is drawn through, from leaving to landing. */
-const STEPS = [0, 0.125, 0.25, 0.375, 0.5, 0.625, 0.75, 0.875, 1];
 /** How far below the top of the picture the purse sits. */
 const TOP = spacing.sm;
 /** How tall the purse is, which a page that fills itself with its garden keeps free for it. */
 export const PURSE_TALL = 36;
 /** The plate is the page's own colour, a little see-through over the sky: light by day, dark by night. */
 const PLATE = { light: 'rgba(247, 249, 250, 0.82)', dark: 'rgba(19, 28, 32, 0.74)' } as const;
-
-/** Laid down and flown over, never touched or read. */
-const UNSEEN = { pointerEvents: 'none' as const, accessibilityElementsHidden: true, importantForAccessibility: 'no-hide-descendants' as const };
 
 /**
  * The purse at the top of the picture and the layer the rewards fly over. `held` keeps a chip at the number it showed
@@ -213,11 +210,7 @@ function Fly({ flight, to, onDone }: { flight: Flight; to: { x: number; y: numbe
     <>
       {fliers.map((f, i) => {
         // Each leaves a little to the side of the last, and all arc over the straight way to the chip.
-        const sx = flight.from.x + (i - (fliers.length - 1) / 2) * SPREAD;
-        const sy = flight.from.y;
-        const cx = (sx + aim.x) / 2;
-        const cy = Math.min(sy, aim.y) - ARC;
-        const along = (a: number, c: number, b: number) => STEPS.map((s) => (1 - s) * (1 - s) * a + 2 * (1 - s) * s * c + s * s * b);
+        const arc = arcOf({ x: flight.from.x + (i - (fliers.length - 1) / 2) * SPREAD, y: flight.from.y }, aim, ARC);
         return (
           <Animated.View
             key={i}
@@ -226,8 +219,8 @@ function Fly({ flight, to, onDone }: { flight: Flight; to: { x: number; y: numbe
               {
                 opacity: f.interpolate({ inputRange: [0, 0.12, 0.85, 1], outputRange: [0, 1, 1, 0.4] }),
                 transform: [
-                  { translateX: f.interpolate({ inputRange: STEPS, outputRange: along(sx, cx, aim.x) }) },
-                  { translateY: f.interpolate({ inputRange: STEPS, outputRange: along(sy, cy, aim.y) }) },
+                  { translateX: f.interpolate({ inputRange: ARC_STEPS, outputRange: arc.x }) },
+                  { translateY: f.interpolate({ inputRange: ARC_STEPS, outputRange: arc.y }) },
                   { scale: f.interpolate({ inputRange: [0, 0.2, 1], outputRange: [0.6, 1.15, 0.75] }) },
                 ],
               },

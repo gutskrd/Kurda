@@ -41,8 +41,11 @@ import {
   zerForGems,
   zerPriceOf,
   type GardenAnswer,
+  type GardenAsk,
+  type GardenAsking,
   type GardenState,
   type GardenThingLevel,
+  type GardenWant,
   type MyGarden,
 } from '@kurda/shared';
 import { navigation, refocus } from '../play/testing/navigation';
@@ -73,7 +76,7 @@ beforeEach(() => {
 afterEach(cleanup);
 
 /** What the purse holds, and the floor, the day, the looks, the gift and the friends who came by, besides its things. */
-type Money = { gewher?: number; zer?: number; zerBuys?: boolean } & Partial<Pick<MyGarden, 'tiles' | 'tileStock' | 'woke' | 'rain' | 'theme' | 'themes' | 'gift' | 'days' | 'visits' | 'today' | 'festival'>>;
+type Money = { gewher?: number; zer?: number; zerBuys?: boolean } & Partial<Pick<MyGarden, 'tiles' | 'tileStock' | 'woke' | 'rain' | 'theme' | 'themes' | 'gift' | 'days' | 'visits' | 'today' | 'festival' | 'asking'>>;
 
 const MINUTE = 60_000;
 
@@ -102,6 +105,7 @@ function answer(state: GardenState, money: Money = {}, over: Partial<GardenAnswe
       ...(money.visits === undefined ? {} : { visits: money.visits }),
       ...(money.today === undefined ? {} : { today: money.today }),
       ...(money.festival === undefined ? {} : { festival: money.festival }),
+      ...(money.asking === undefined ? {} : { asking: money.asking }),
     },
     grew: [],
     ready: [],
@@ -1441,7 +1445,7 @@ describe('the seed shop’s stalls', () => {
 });
 
 describe('the garden’s day', () => {
-  it('says until a lesson wakes it that one will, and leads to a lesson from there and from the goals', async () => {
+  it('says until a lesson wakes it that one will, and leads to a lesson from there and from Hevalo', async () => {
     // The well rests, so a lesson is the way on meanwhile.
     const resting = fetched({ ...first(), water: 0 }, 60);
     testAuth.client = fakeClient({ 'GET /me/garden': ok(answer(resting, { gewher: 0, woke: false })) });
@@ -1451,8 +1455,8 @@ describe('the garden’s day', () => {
     expect(navigation.navigate).toHaveBeenCalledWith('NextLesson');
     navigation.navigate.mockReset();
     fireEvent.click(screen.getByTestId('garden-hevalo'));
-    const goals = await screen.findByTestId('garden-goals');
-    fireEvent.click(within(goals).getByTestId('garden-goal-learned'));
+    fireEvent.click(await screen.findByTestId('garden-ask-go'));
+    expect(screen.queryByTestId('garden-orchard')).toBeNull();
     expect(navigation.navigate).toHaveBeenCalledWith('NextLesson');
     cleanup();
 
@@ -1461,8 +1465,6 @@ describe('the garden’s day', () => {
     expect(await screen.findByTestId('garden-step-wait')).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Start a lesson' })).toBeTruthy();
     expect(screen.queryByTestId('garden-woke')).toBeNull();
-    fireEvent.click(screen.getByTestId('garden-hevalo'));
-    expect((await screen.findByTestId('garden-goals')) && screen.getByTestId('garden-goal-learned').getAttribute('role')).not.toBe('button');
   });
 
   it('greets a learner back with rain once on their day, heard, and not again', async () => {
@@ -1479,15 +1481,14 @@ describe('the garden’s day', () => {
     expect(screen.queryByTestId('garden-note')).toBeNull();
   });
 
-  it('shows what the goals point to, and never asks for more than learning', async () => {
+  it('shows the next animal to come, and leaves the next land to its own card', async () => {
     testAuth.client = fakeClient({ 'GET /me/garden': ok(answer(first(), { gewher: 100, woke: true })) });
     renderWithProviders(<GardenScreen onExit={() => undefined} />);
     fireEvent.click(await screen.findByTestId('garden-hevalo'));
     const goals = await screen.findByTestId('garden-goals');
     expect(within(goals).getByTestId('garden-goal-visitor').textContent).toBe('Next visitor: Perperok (Butterflies)');
     expect(within(goals).getByRole('progressbar', { name: `Beauty: 17 of ${VISITOR_BEAUTY.butterflies}` })).toBeTruthy();
-    expect(within(goals).getByTestId('garden-goal-season-land')).toBeTruthy();
-    expect(within(goals).getByText('Goals only show the way. Nothing is lost if one waits.')).toBeTruthy();
+    expect(screen.queryAllByRole('progressbar', { name: /buckets/i }).length).toBeLessThan(2);
   });
 });
 
@@ -1596,7 +1597,7 @@ describe('the places below the garden', () => {
     fireEvent.click(await screen.findByTestId('garden-open-orchard'));
     const asleep = await screen.findByTestId('garden-orchard');
     expect(within(asleep).getByTestId('garden-hevalo-says').textContent).toBe('A lesson wakes your garden.');
-    fireEvent.click(within(asleep).getByTestId('garden-goal-learned'));
+    fireEvent.click(within(asleep).getByTestId('garden-ask-go'));
     expect(navigation.navigate).toHaveBeenCalledWith('NextLesson');
     expect(screen.queryByTestId('garden-orchard')).toBeNull();
   });
@@ -2003,5 +2004,169 @@ describe('the hour’s light', () => {
   it('leaves a look with its own night as it is', async () => {
     await showAt(22, { theme: 'night', themes: ['default', 'night'] });
     expect(screen.queryByTestId(/^garden-light-/)).toBeNull();
+  });
+});
+
+describe('what Hevalo asks for', () => {
+  const asks = (over: Partial<GardenAsking> = {}): GardenAsking => ({ waiting: [], stones: 0, making: {}, goods: {}, ...over });
+  const one = (want: GardenWant, n = 1): GardenAsk => ({ n, wants: [want], given: [] });
+  /** A garden with nothing left to do but what he asks for, and tulips standing open in it; too plain yet for an animal to come and be greeted. */
+  const open = (): GardenState => ({
+    ...fetched({ ...first(), water: 0 }, 60),
+    things: [...first().things.filter((x) => x.kind === 'well'), { id: 'lale', kind: 'tulips', u: 2, v: 2, growth: GARDEN_KINDS.tulips.drops * 2, harvests: 0, held: 0, level: 1, worn: null }],
+  });
+  const calm = { gewher: 0 } as const;
+
+  it('shows what he would like over his head and says it, and hands it over with the one green button', async () => {
+    const client = fakeClient({
+      'GET /me/garden': ok(answer(open(), { ...calm, asking: asks({ waiting: [one('tulips', 4)], stones: 3 }) })),
+      'POST /me/garden/give': ok(
+        answer(open(), { ...calm, gewher: 10, asking: asks({ stones: 4 }) }, { gewher: 10, gave: { ask: 4, want: 'tulips', done: true, build: 'oven', stands: false } }),
+      ),
+    });
+    testAuth.client = client;
+    await sensed(async (heard, felt) => {
+      renderWithProviders(<GardenScreen onExit={() => undefined} />);
+      expect((await screen.findByTestId('garden-step-give')).textContent).toBe('Lale heye?\nHevalo would like: Tulips');
+      expect(screen.getByTestId('garden-bubble').getAttribute('aria-label')).toBe('Hevalo would like: Tulips');
+      expect(screen.getByTestId('garden-bubble-tulips')).toBeTruthy();
+      const go = screen.getByTestId('garden-go');
+      expect(go.getAttribute('aria-label')).toBe('Here you are!');
+      fireEvent.click(go);
+      expect((await screen.findByTestId('garden-note')).textContent).toBe('Mala te ava!\nThank you so much!');
+      expect(client.calls.find((c) => c.method === 'POST')).toMatchObject({ path: '/me/garden/give', body: { ask: 4, want: 'tulips' } });
+      await waitFor(() => expect(screen.queryByTestId('garden-bubble')).toBeNull());
+      expect(within(screen.getByTestId('garden-purse')).getByLabelText('Gems: 10')).toBeTruthy();
+      expect(heard).toEqual(['garden-lift', 'reward', 'garden-lay']);
+      // Felt once as he takes it and once as the stone is set down.
+      expect(felt.filter((f) => f === 'correct')).toHaveLength(1);
+    });
+  });
+
+  it('takes a tap on the plant he asks for as handing it over, and says when what is built stands', async () => {
+    const client = fakeClient({
+      'GET /me/garden': ok(answer(open(), { ...calm, asking: asks({ waiting: [one('tulips', 8)], stones: 7 }) })),
+      'POST /me/garden/give': ok(answer(open(), { ...calm, asking: asks({ stones: 8 }) }, { gewher: 10, gave: { ask: 8, want: 'tulips', done: true, build: 'oven', stands: true } })),
+    });
+    testAuth.client = client;
+    renderWithProviders(<GardenScreen onExit={() => undefined} />);
+    fireEvent.click(await screen.findByTestId('garden-thing-lale'));
+    await waitFor(() => expect(screen.getByTestId('garden-note').textContent).toBe('Tenûr (Clay oven) is finished!'));
+    expect(client.calls.filter((c) => c.path === '/me/garden/give')).toHaveLength(1);
+  });
+
+  it('ticks one thing of a feast and asks for the next', async () => {
+    const feast: GardenAsk = { n: 28, wants: ['tulips', 'bread', 'kulice'], given: [] };
+    testAuth.client = fakeClient({
+      'GET /me/garden': ok(answer(open(), { ...calm, asking: asks({ waiting: [feast], stones: 24, goods: { bread: 1 } }) })),
+      'POST /me/garden/give': ok(
+        answer(open(), { ...calm, asking: asks({ waiting: [{ ...feast, given: ['tulips'] }], stones: 24, goods: { bread: 1 } }) }, { gave: { ask: 28, want: 'tulips', done: false, build: null, stands: false } }),
+      ),
+    });
+    renderWithProviders(<GardenScreen onExit={() => undefined} />);
+    fireEvent.click(await screen.findByTestId('garden-go'));
+    expect((await screen.findByTestId('garden-note')).textContent).toBe('Spas! Nan jî heye?\nHevalo would like: Bread');
+    expect(screen.getByTestId('garden-bubble-given-tulips')).toBeTruthy();
+    expect(screen.queryByTestId('garden-bubble-given-bread')).toBeNull();
+    expect(screen.getByTestId('garden-over-build-bread')).toBeTruthy();
+  });
+
+  it('lights the oven for bread he asks for, seen at once, and hands the bread over with a tap on it', async () => {
+    const waiting = [one('bread', 9)];
+    const client = fakeClient({
+      'GET /me/garden': ok(answer(open(), { ...calm, asking: asks({ waiting, stones: 8 }) })),
+      'POST /me/garden/make': ok(answer(open(), { ...calm, asking: asks({ waiting, stones: 8, making: { oven: 'bread' } }) })),
+    });
+    testAuth.client = client;
+    await sensed(async (heard) => {
+      renderWithProviders(<GardenScreen onExit={() => undefined} />);
+      const go = await screen.findByTestId('garden-go');
+      expect(go.getAttribute('aria-label')).toBe('Light the oven');
+      fireEvent.click(go);
+      expect(screen.getByTestId('garden-over-build-fire')).toBeTruthy();
+      expect((await screen.findByTestId('garden-note')).textContent).toBe('Nan (Bread)\nReady after your next lesson.');
+      expect(client.calls.find((c) => c.method === 'POST')).toMatchObject({ path: '/me/garden/make', body: { place: 'oven' } });
+      expect(heard).toEqual(['garden-oven']);
+    });
+    cleanup();
+
+    const baked = fakeClient({
+      'GET /me/garden': ok(answer(open(), { ...calm, asking: asks({ waiting, stones: 8, goods: { bread: 1 } }) })),
+      'POST /me/garden/give': ok(answer(open(), { ...calm, asking: asks({ stones: 9 }) }, { gewher: 10, gave: { ask: 9, want: 'bread', done: true, build: 'mill', stands: false } })),
+    });
+    testAuth.client = baked;
+    renderWithProviders(<GardenScreen onExit={() => undefined} />);
+    fireEvent.click(await screen.findByTestId('garden-open-oven'));
+    await waitFor(() => expect(screen.queryByTestId('garden-over-build-bread')).toBeNull());
+    expect(baked.calls.find((c) => c.method === 'POST')).toMatchObject({ path: '/me/garden/give', body: { ask: 9, want: 'bread' } });
+    expect(await screen.findByTestId('garden-place-mill')).toBeTruthy();
+  });
+
+  it('opens what the oven is while its stones are still being laid', async () => {
+    testAuth.client = fakeClient({ 'GET /me/garden': ok(answer(open(), { ...calm, asking: asks({ stones: 3 }) })) });
+    renderWithProviders(<GardenScreen onExit={() => undefined} />);
+    fireEvent.click(await screen.findByTestId('garden-open-oven'));
+    const card = await screen.findByTestId('garden-build-oven');
+    expect(within(card).getByRole('progressbar', { name: '3 of 8 stones' })).toBeTruthy();
+    expect(within(card).getByText('Help Hevalo and a stone is laid.')).toBeTruthy();
+  });
+
+  it('shows the ask on his card with what it brings, and asks for something else in its place', async () => {
+    const waiting = [one('bread', 9)];
+    const client = fakeClient({
+      'GET /me/garden': ok(answer(open(), { ...calm, asking: asks({ waiting, stones: 8, making: { oven: 'bread' } }) })),
+      'POST /me/garden/ask/swap': ok(answer(open(), { ...calm, asking: asks({ waiting: [one('tulips', 9)], stones: 8, making: { oven: 'bread' } }) })),
+    });
+    testAuth.client = client;
+    renderWithProviders(<GardenScreen onExit={() => undefined} />);
+    // The bread is in the oven, so the garden has nothing to do and he waits.
+    expect(await screen.findByTestId('garden-step-learn')).toBeTruthy();
+    fireEvent.click(screen.getByTestId('garden-bubble'));
+    const card = await screen.findByTestId('garden-ask-card');
+    expect(within(card).getByTestId('garden-hevalo-says').textContent).toBe('Roj baş! Nan heye?');
+    expect(within(card).getByTestId('garden-want-bread').getAttribute('aria-label')).toBe('Nan. Bread. Ready after your next lesson.');
+    expect(within(card).getByTestId('garden-ask-pays').getAttribute('aria-label')).toBe('10 gems and a stone');
+    expect(within(card).getByTestId('garden-ask-go').textContent).toBe('Start a lesson');
+    fireEvent.click(within(card).getByTestId('garden-ask-swap'));
+    expect(await within(card).findByTestId('garden-want-tulips')).toBeTruthy();
+    expect(client.calls.find((c) => c.method === 'POST')).toMatchObject({ path: '/me/garden/ask/swap', body: { ask: 9 } });
+    expect(within(card).getByTestId('garden-ask-go').textContent).toBe('Here you are!');
+  });
+
+  it('hands it over from his card once the card has gone', async () => {
+    const client = fakeClient({
+      'GET /me/garden': ok(answer(open(), { ...calm, asking: asks({ waiting: [one('tulips', 4)], stones: 3 }) })),
+      'POST /me/garden/give': ok(answer(open(), { ...calm, asking: asks({ stones: 4 }) }, { gewher: 10, gave: { ask: 4, want: 'tulips', done: true, build: 'oven', stands: false } })),
+    });
+    testAuth.client = client;
+    renderWithProviders(<GardenScreen onExit={() => undefined} />);
+    fireEvent.click(await screen.findByTestId('garden-hevalo'));
+    fireEvent.click(await screen.findByTestId('garden-ask-go'));
+    expect((await screen.findByTestId('garden-note')).textContent).toBe('Mala te ava!\nThank you so much!');
+    expect(screen.queryByTestId('garden-ask-card')).toBeNull();
+    expect(client.calls.filter((c) => c.path === '/me/garden/give')).toHaveLength(1);
+  });
+
+  it('puts everything back when handing over fails, and says so', async () => {
+    testAuth.client = fakeClient({
+      'GET /me/garden': ok(answer(open(), { ...calm, asking: asks({ waiting: [one('bread', 9)], stones: 8, goods: { bread: 1 } }) })),
+      'POST /me/garden/give': fail({ kind: 'server', status: 500 }),
+    });
+    renderWithProviders(<GardenScreen onExit={() => undefined} />);
+    fireEvent.click(await screen.findByTestId('garden-go'));
+    expect(await screen.findByTestId('garden-failed')).toBeTruthy();
+    expect(screen.getByTestId('garden-over-build-bread')).toBeTruthy();
+    expect(screen.getByTestId('garden-bubble-bread')).toBeTruthy();
+    expect(screen.queryByTestId('garden-bubble-given-bread')).toBeNull();
+  });
+
+  it('shows somebody else’s oven and mill as far as their stones reach, with nothing asked and nothing to tap', () => {
+    const { rerender } = renderWithProviders(<ProfileGarden garden={{ ...gardenGlimpse(open()), stones: 12 }} own={false} name="Zelal" />);
+    expect(screen.getByTestId('garden-place-oven')).toBeTruthy();
+    expect(screen.getByTestId('garden-place-mill')).toBeTruthy();
+    expect(screen.queryByTestId('garden-bubble')).toBeNull();
+    expect(screen.queryByTestId('garden-open-oven')).toBeNull();
+    rerender(<ProfileGarden garden={gardenGlimpse(open())} own={false} name="Zelal" />);
+    expect(screen.queryByTestId('garden-place-oven')).toBeNull();
   });
 });
