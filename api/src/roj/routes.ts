@@ -18,7 +18,7 @@ import { zodRoutes } from '../plugins/zod-provider.js';
 import type { TrustService } from '../trust/service.js';
 import { requireBirthMonth } from '../users/age.js';
 import type { GardenLook } from './cards.js';
-import { RojFaces } from './faces.js';
+import { RojFaces, rojSpot } from './faces.js';
 import { RojGate } from './gate.js';
 import { RojMemories } from './memories.js';
 import { RojService } from './service.js';
@@ -36,7 +36,7 @@ const newRoj = z.object({
   layers: z.unknown().optional(),
   who: rojWho.optional(),
 });
-const newReaction = z.object({ emoji: z.enum(ROJ_MARKS).nullable(), pictureKey: mediaKeyBody.optional(), plain: z.boolean().optional() });
+export const newReaction = z.object({ emoji: z.enum(ROJ_MARKS).nullable(), pictureKey: mediaKeyBody.optional(), plain: z.boolean().optional() });
 const memoryTitleBody = z.string().max(200);
 const memoryDays = z.array(lowerUuid()).max(ROJ_MEMORY_ITEMS_MAX);
 
@@ -97,12 +97,13 @@ export function registerRojRoutes(
       preHandler: [requireAccount, requireBirthMonth, requireParental('posts')],
     },
     async (req) => {
-      await faces.check(req.user!.id, req.params.id, req.body);
+      const spot = rojSpot(req.params.id);
+      await faces.check(req.user!.id, spot, req.body);
       if (req.body.emoji) {
         const redis = app.hasDecorator('redis') ? app.redis : undefined;
         await takeDailyOrRefuse(redis, 'likes_per_day', req.user!.id, 'too many reactions today; try again tomorrow', { prefix: 'roj-reactions', log: app.log });
       }
-      return faces.react(req.user!.id, req.params.id, req.body, publicUrl);
+      return faces.react(req.user!.id, spot, req.body, publicUrl);
     },
   );
 
@@ -118,7 +119,7 @@ export function registerRojRoutes(
     '/roj/:id/reactions/:userId',
     { schema: { params: z.object({ id: lowerUuid(), userId: lowerUuid() }) }, config: perMinute(60), preHandler: requireAccount },
     async (req, reply) => {
-      await faces.takeOff(req.user!.id, req.params.id, req.params.userId);
+      await faces.takeOffRoj(req.user!.id, req.params.id, req.params.userId);
       return reply.code(204).send();
     },
   );

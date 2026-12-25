@@ -2,6 +2,7 @@
  * Answering a friend's day with your own face. There are six reactions, and each can be a picture of you making it: taken
  * once, kept, and used again with one tap. A face can also be taken on the spot, for one day alone. Whoever does not want
  * to show a face sends the emoji as it is. Only the friend whose day it is sees them, so nobody is compared with anyone.
+ * Posts take the same reactions, and show the faces to a few (post-reactions.ts).
  */
 
 /** The six, in the order they stand. */

@@ -31,6 +31,7 @@ const NEEDS_NO_GUARD: Record<string, string> = {
   'DELETE /roj/memories/:id': 'forgetting one’s own memory',
   'DELETE /roj/faces/:id': 'deleting one’s own face',
   'DELETE /roj/:id/reactions/:userId': 'taking a friend’s reaction off one’s own Roj',
+  'DELETE /posts/:type/:id/reactions/:userId': 'taking somebody’s reaction off one’s own post',
   'POST /library/posts/:id/unpublish': 'taking one’s own post down',
   'DELETE /me/profile-picture': 'taking one’s own photo down',
   'POST /groups/:id/leave': 'leaving',
@@ -52,6 +53,7 @@ const NEEDS_NO_GUARD: Record<string, string> = {
   // marks that post nothing others read
   'PUT /images/:id/reaction': 'a reaction carries no words or media',
   'PUT /roj/:id/reaction': 'an emoji carries no words or media, and a new face with it is asked about in the service (roj/faces.ts `check`)',
+  'PUT /posts/:type/:id/reaction': 'as on a Roj, asked about in the same service when a face comes with it',
   'PATCH /roj/:id': 'closing one’s own day to others is never refused; opening it up is asked about in roj/service.ts `setWho`',
   'POST /roj/seen': 'a mark that a friend’s Roj was opened',
   'POST /library/posts/:id/poll/vote': 'a vote carries no words or media',

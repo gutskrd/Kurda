@@ -222,7 +222,7 @@ export function registerSocialRoutes(
       if (reacting && wanted === true) await reacting();
       const { on } =
         wanted === undefined ? await engagement.toggle(req.user!.id, type, id, kind, reacting) : await engagement.set(req.user!.id, type, id, kind, wanted);
-      const counts = await engagement.forPosts(req.user!.id, type, [id]);
+      const counts = await engagement.forPosts(req.user!.id, type, [id], publicUrl);
       return { on, engagement: counts.get(id) };
     },
   );
@@ -250,7 +250,7 @@ export function registerSocialRoutes(
 
   /**
    * How one post has been received (likes, reposts, saves) and whether you are among them, as its page and the wall
-   * show. Readable signed out; only counts and your own part, never who else.
+   * show. Readable signed out; faces come only of those the reader is told about (post-reactions.ts), never names.
    */
   app.get(
     '/posts/:type/:id/engagement',
@@ -261,7 +261,7 @@ export function registerSocialRoutes(
     async (req) => {
       const { type, id } = req.params;
       if (!isTargetType(type)) throw new AppError('BAD_TARGET', 400, 'unknown post type');
-      const counts = await engagement.forPosts(req.user?.id ?? null, type, [id]);
+      const counts = await engagement.forPosts(req.user?.id ?? null, type, [id], publicUrl);
       return { engagement: counts.get(id) };
     },
   );
