@@ -114,6 +114,7 @@ export const CHILD_ROUTES: ReadonlySet<string> = new Set([
   'POST /me/garden/give',
   'POST /me/garden/ask/swap',
   'POST /me/garden/make',
+  'POST /me/garden/card',
   // learning together, inside the child's own family alone (together/service.ts asks family for anyone with a child)
   'GET /me/together',
   'GET /me/together/people',

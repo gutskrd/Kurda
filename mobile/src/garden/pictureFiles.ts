@@ -77,6 +77,8 @@ import cloudsWinter from '../../assets/garden/clouds-winter.webp';
 import colan from '../../assets/garden/colan.webp';
 import colanShadow from '../../assets/garden/colan.shadow.webp';
 import critterBee from '../../assets/garden/critter-bee.webp';
+import critterPigeonDown from '../../assets/garden/critter-pigeon-down.webp';
+import critterPigeonUp from '../../assets/garden/critter-pigeon-up.webp';
 import critterSparrow from '../../assets/garden/critter-sparrow.webp';
 import critterSparrowDown from '../../assets/garden/critter-sparrow-down.webp';
 import critterSparrowUp from '../../assets/garden/critter-sparrow-up.webp';
@@ -200,6 +202,8 @@ import lavenderLook4Shadow from '../../assets/garden/lavender-look4.shadow.webp'
 import lavenderLook5 from '../../assets/garden/lavender-look5.webp';
 import lavenderLook5Shadow from '../../assets/garden/lavender-look5.shadow.webp';
 import lavenderShadow from '../../assets/garden/lavender.shadow.webp';
+import mailPigeon from '../../assets/garden/mail-pigeon.webp';
+import mailPigeonShadow from '../../assets/garden/mail-pigeon.shadow.webp';
 import market from '../../assets/garden/market.webp';
 import marketShadow from '../../assets/garden/market.shadow.webp';
 import meadow from '../../assets/garden/meadow.webp';
@@ -513,6 +517,8 @@ export const GARDEN_PICTURE_FILES: Record<GardenPictureName, ImageSourcePropType
   'colan': colan,
   'colan.shadow': colanShadow,
   'critter-bee': critterBee,
+  'critter-pigeon-down': critterPigeonDown,
+  'critter-pigeon-up': critterPigeonUp,
   'critter-sparrow': critterSparrow,
   'critter-sparrow-down': critterSparrowDown,
   'critter-sparrow-up': critterSparrowUp,
@@ -636,6 +642,8 @@ export const GARDEN_PICTURE_FILES: Record<GardenPictureName, ImageSourcePropType
   'lavender-look5': lavenderLook5,
   'lavender-look5.shadow': lavenderLook5Shadow,
   'lavender.shadow': lavenderShadow,
+  'mail-pigeon': mailPigeon,
+  'mail-pigeon.shadow': mailPigeonShadow,
   'market': market,
   'market.shadow': marketShadow,
   'meadow': meadow,

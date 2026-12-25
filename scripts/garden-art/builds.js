@@ -190,8 +190,8 @@ function tufts(ctx, spots, seed) {
   for (const [x, y] of spots) for (let k = 0; k < 5; k++) stroke(ctx, curve(x + (k - 2) * 0.5, y, x + (k - 2) * 0.62, y - 1.2, x + (k - 2) * 0.95 + (r() - 0.5) * 0.6, y - 2.3 - r() * 1.1, 5), k % 2 ? '#4f8f33' : '#8cc653', 0.5);
 }
 
-/** The oven with this many of its stones laid. */
-const oven = (stones) => (ctx) => {
+/** The oven with this many of its stones laid, grass round the foot of a finished one unless it stands in snow. */
+export const oven = (stones, grass = true) => (ctx) => {
   const done = stones >= OVEN_STONES;
   soft(ctx, 1.5, 1, 20, 8.4, '#1d4a1d', 0.3, 1.2);
   // the trodden earth it stands on
@@ -213,7 +213,7 @@ const oven = (stones) => (ctx) => {
   for (const [, i] of front) ringStone(ctx, i);
   if (done) {
     brushwood(ctx, -24.5, 6.6);
-    tufts(ctx, [[-10.5, 9.4], [15.8, 7.6], [21, 1.8]], 91);
+    if (grass) tufts(ctx, [[-10.5, 9.4], [15.8, 7.6], [21, 1.8]], 91);
   }
 };
 

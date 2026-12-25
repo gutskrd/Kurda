@@ -67,6 +67,7 @@ export const GARDEN_MASKS: Readonly<Partial<Record<GardenPictureName, string>>> 
   'lavender-look3': 'YBcA+wH+H/D/wP8H/j/4/+P/f///+//f///+/8P/D/gfgD8AYAA=',
   'lavender-look4': 'YBcA+wH+H/D/wP8H/j/4/+P/P///+//f///+/8P/B/gPAB8AAAA=',
   'lavender-look5': 'YBcA+wH+H/D/wP8H/j/4/+P/P///+//f///+/8P/B/gPAB8AAAA=',
+  'mail-pigeon': '4AHwAf8B/wf/D/8f/3/g/8DnwAOAAA==',
   'market': 'ADgAAAB+AADA/wAA8P8BAPz/A4D//wfg//8P+P//H/z//w/+//8B/P//AP7/f2D7/z/w//8f/P//D/7//wf//98D//+Pgf//w+D//2Pg//8z+P7/GXz8/wwA+H8AAPA/AADgDwAA+AcAAPwDAAAeAAA=',
   'mill-0': 'AADgAQAAAADAOwAAAAAABwcAAAAADvAAAAAAHAAeAAAAOADAAwAAwAEAOAAAABwAAAYAAOADADgAgAFzAHAAAD4YDuACAPjDwMMRAMB/hv+DAAD+N/8PBJD4v///IYDk////PwE+/////w/w+e3///+ADwD+//8ffADg/////AMA/P//+z8AgP//5/8DAPD///8fAAD+////AADAf/7/AwAA+ADwBw==',
   'mill-1': 'AADgAQAAAADAOwAAAAAABwcAAAAADvAAAAAAHAAeAAAAOADAAwAAwAEAOAAAABwAAAYAAOADADgAgAFzAHAAAD4YDuACAPjDwMMRAMB/hv+DAAD+N/8PBJD4v///IYDk////PwE+/////w/w+e3///+ADwD+//8ffADg/////AMA/P//+z8AgP//5/8DAPD///8fAAD+////AADAf/7/AwAA+ADwBw==',

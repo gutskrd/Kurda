@@ -320,6 +320,12 @@ export function gardenPlacesLaid(fire: NewrozStage | null = null): readonly Gard
 /** The three places, with no fire. */
 export const GARDEN_PLACES_LAID: readonly GardenPlaceLaid[] = gardenPlacesLaid();
 
+/** Where the pigeon waits with a postcard: at the head of the stepping stones, clear of the stall and the oven and seen in a young garden's closest view. */
+const MAIL_AT: readonly [number, number] = [176, 346];
+export const GARDEN_MAIL_LAID: GardenPlaceLaid<'mail'> = laidAt('mail', 'mail-pigeon', MAIL_AT);
+/** The same pigeon in the air over that spot, its wings up and its wings down. */
+export const GARDEN_MAIL_FLYING = [laidAt('mail', 'critter-pigeon-up', MAIL_AT), laidAt('mail', 'critter-pigeon-down', MAIL_AT)] as const;
+
 /**
  * Where the stones laid for Hevalo build, both inside a young garden's closest view: the clay oven on the meadow between the
  * stepping stones and his tree, and the water mill behind the garden's far edge, smaller for standing further away.

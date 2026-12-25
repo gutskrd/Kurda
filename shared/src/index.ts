@@ -171,6 +171,7 @@ export * from './garden-beauty.js';
 export * from './garden-goals.js';
 export * from './garden-asks.js';
 export * from './garden-visitors.js';
+export * from './garden-postcards.js';
 export * from './garden-themes.js';
 export * from './garden-week.js';
 export * from './garden-visits.js';
