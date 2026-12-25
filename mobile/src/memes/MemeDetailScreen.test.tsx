@@ -16,6 +16,7 @@ import { patchReactNativeWeb } from '../reports/testing/rnWebPatches';
 import { fail, fakeClient, ok, testAuth } from '../reports/testing/auth';
 import { NO_ENGAGEMENT } from '../feed/types';
 import { navigation } from '../play/testing/navigation';
+import { chooseWay, waysOpen } from '../testing/postSheet';
 import type { Comment, ImagePost } from './types';
 import { MemeDetailScreen } from './MemeDetailScreen';
 
@@ -163,13 +164,11 @@ describe('your own picture', () => {
   it('is deleted from its menu with the website’s call — no Edit, since a caption is not edited here — and the page closes', async () => {
     const { client, onExit } = open({ 'DELETE /images/i1': ok({ ok: true }) });
     fireEvent.click(await screen.findByRole('button', { name: 'Post options' }));
-    // The system's menu, then its dialog asking.
-    const buttons = (call: number) => (alert.mock.calls[call] as [string, string, Button[]])[2];
-    expect(buttons(0).map((b) => b.text)).toEqual(['Save', 'Copy link', 'Delete post', 'Cancel']);
-    act(() => buttons(0).find((b) => b.text === 'Delete post')!.onPress!());
-    expect(alert.mock.calls[1]?.slice(0, 2)).toEqual(['Delete this post?', 'This can’t be undone.']);
+    expect(waysOpen()).toEqual(['Delete post']);
+    chooseWay('Delete post');
+    expect(alert.mock.calls[0]?.slice(0, 2)).toEqual(['Delete this post?', 'This can’t be undone.']);
     expect(client.calls.some((c) => c.method === 'DELETE')).toBe(false);
-    act(() => buttons(1).find((b) => b.text === 'Delete')!.onPress!());
+    act(() => (alert.mock.calls[0] as [string, string, Button[]])[2].find((b) => b.text === 'Delete')!.onPress!());
     await waitFor(() => expect(onExit).toHaveBeenCalled());
     expect(client.calls.find((c) => c.method === 'DELETE')?.path).toBe('/images/i1');
   });

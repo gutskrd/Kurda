@@ -50,7 +50,7 @@ features that let them interact were taken away. These are the points weighed:
 | How it is used | The numbers in section 5. |
 
 The For you order is the one place where Hevalo has the kind of feature the 2026 amendment names. It ranks posts only
-by freshness, hearts, comments and friends, and on the phone's Home by how many adults a post was shown to; never by how
+by freshness, hearts, comments and friends, and on the phone's Home by how many adults a post was shown to and by what an adult turned down; never by how
 long someone looked (`api/src/feed/forYou.ts`, `api/src/feed/homeOrder.ts`). Minors start on Newest, and Australians under 16 never get it (section 4).
 
 ## 4. What Hevalo does for Australians under 16

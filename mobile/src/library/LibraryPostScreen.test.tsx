@@ -38,6 +38,7 @@ import { DEFAULT_PAPER, paperColors, paperOfPost, writingFace } from '@kurda/sha
 import { LibraryPostScreen } from './LibraryPostScreen';
 import { watchNotices } from '../testing/notices';
 import { watchDialogs } from '../testing/dialogs';
+import { chooseWay, waysOpen } from '../testing/postSheet';
 import { unhideBlocked } from '../social/blocks';
 
 /** Hold something down for longer than a tap, as a finger would. */
@@ -219,7 +220,7 @@ describe('the post’s own row', () => {
       'POST /chat/u-azad/messages': ok({ id: 'm1' }),
     });
     fireEvent.click(await screen.findByRole('button', { name: 'Share this post' }));
-    expect(screen.getByRole('button', { name: 'Share…' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Other apps' })).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Copy link' })).toBeTruthy();
     fireEvent.click(await screen.findByRole('button', { name: 'Message azad' }));
     // Marked Sent where it was sent from, and not sent twice.
@@ -230,13 +231,14 @@ describe('the post’s own row', () => {
     expect(client.calls.find((c) => c.path === '/chat/u-azad/messages')?.body).toEqual({ body: 'Rovî û Gur\nhttps://hevalo.app/app/library/p1' });
   });
 
-  it('sends to several friends one after another, each by the name their friends know them by', async () => {
+  it('sends to several friends one after another, and tells two of one name apart by their handles', async () => {
     const { client } = open({
       [ENGAGEMENT]: ok({ engagement: reacted(4) }),
       'GET /friends?limit=500': ok({
-        total: 2,
+        total: 3,
         friends: [
           { userId: 'u-azad', username: 'azad', displayName: 'Azad Şêx', avatarUrl: null, online: false, lastSeenAt: null },
+          { userId: 'u-azad2', username: 'azad2', displayName: 'Azad Şêx', avatarUrl: null, online: false, lastSeenAt: null },
           { userId: 'u-roj', username: 'roj', displayName: null, avatarUrl: null, online: false, lastSeenAt: null },
         ],
       }),
@@ -244,8 +246,9 @@ describe('the post’s own row', () => {
       'POST /chat/u-roj/messages': ok({ id: 'm2' }),
     });
     fireEvent.click(await screen.findByRole('button', { name: 'Share this post' }));
-    const azad = await screen.findByRole('button', { name: 'Message Azad Şêx' });
+    const azad = await screen.findByTestId('post-send-u-azad');
     expect(azad.textContent).toContain('@azad');
+    expect(screen.getByTestId('post-send-u-roj').textContent).not.toContain('@');
     fireEvent.click(azad);
     expect(await screen.findByRole('button', { name: 'Sent to Azad Şêx.' })).toBeTruthy();
     // The sheet stays for the next one.
@@ -517,13 +520,13 @@ describe('deleting your own post', () => {
     const dialogs = watchDialogs();
     const { client, onExit } = open({ 'DELETE /library/posts/p1': ok({ ...POST, status: 'removed' }) });
     fireEvent.click(await screen.findByRole('button', { name: 'Post options' }));
-    expect(dialogs.choices(0)).toEqual(['Save', 'Copy link', 'Edit post', 'Who can reply', 'Delete post', 'Cancel']);
-    dialogs.press(0, 'Delete post');
-    expect(dialogs.title(1)).toBe('Delete this post?');
-    expect(dialogs.message(1)).toBe('This can’t be undone.');
+    expect(waysOpen()).toEqual(['Edit post', 'Who can reply', 'Delete post']);
+    chooseWay('Delete post');
+    expect(dialogs.title(0)).toBe('Delete this post?');
+    expect(dialogs.message(0)).toBe('This can’t be undone.');
     expect(client.calls.some((c) => c.method === 'DELETE')).toBe(false);
 
-    dialogs.press(1, 'Delete');
+    dialogs.press(0, 'Delete');
     await waitFor(() => expect(onExit).toHaveBeenCalled());
     expect(client.calls.find((c) => c.method === 'DELETE')?.path).toBe('/library/posts/p1');
     expect(heard).toEqual([{ targetType: 'library', id: 'p1' }]);
@@ -538,8 +541,8 @@ describe('deleting your own post', () => {
     const dialogs = watchDialogs();
     const { onExit } = open({ 'DELETE /library/posts/p1': () => new Promise((resolve) => (answer = resolve)) } as never);
     fireEvent.click(await screen.findByRole('button', { name: 'Post options' }));
-    dialogs.press(0, 'Delete post');
-    dialogs.press(1, 'Delete');
+    chooseWay('Delete post');
+    dialogs.press(0, 'Delete');
     // Gone before the server has answered.
     expect(onExit).toHaveBeenCalledTimes(1);
     await act(async () => answer(fail({ status: 500, kind: 'server', message: 'boom' })));
@@ -549,27 +552,26 @@ describe('deleting your own post', () => {
     stop();
   });
 
-  it('offers the link, the author, Report and Block on somebody else’s post, and closes once they are blocked', async () => {
+  it('offers Report and Block on somebody else’s post, and closes once they are blocked', async () => {
     const dialogs = watchDialogs();
     const { client, onExit } = open({ 'GET /library/posts/p1': ok({ ...POST, authorId: 'u-azad', author: azad }), 'POST /friends/u-azad/block': ok({ ok: true }) });
     fireEvent.click(await screen.findByRole('button', { name: 'Post options' }));
-    expect(dialogs.choices(0)).toEqual(['Save', 'Copy link', 'Share…', 'View profile', 'Report', 'Block azad', 'Cancel']);
-    dialogs.press(0, 'Report');
+    expect(waysOpen()).toEqual(['Report', 'Block azad']);
+    chooseWay('Report');
     expect(screen.getByText('What’s wrong?')).toBeTruthy();
 
     fireEvent.click(screen.getByRole('button', { name: 'Post options' }));
-    dialogs.press(1, 'Block azad');
-    dialogs.press(2, 'Block');
+    chooseWay('Block azad');
+    dialogs.press(0, 'Block');
     expect(onExit).toHaveBeenCalled();
     await waitFor(() => expect(client.calls.some((c) => c.method === 'POST' && c.path === '/friends/u-azad/block')).toBe(true));
     unhideBlocked('u-azad');
   });
 
-  it('offers no profile or Block on the Hevalo team’s own post', async () => {
-    const dialogs = watchDialogs();
+  it('offers no Block on the Hevalo team’s own post', async () => {
     open({ 'GET /library/posts/p1': ok({ ...POST, authorId: 'u-team', authorRole: 'admin' }) });
     fireEvent.click(await screen.findByRole('button', { name: 'Post options' }));
-    expect(dialogs.choices(0)).toEqual(['Save', 'Copy link', 'Share…', 'Report', 'Cancel']);
+    expect(waysOpen()).toEqual(['Report']);
   });
 });
 
@@ -703,10 +705,9 @@ describe('who may reply', () => {
   });
 
   it('lets the author change it from the post’s menu, saved at once', async () => {
-    const dialogs = watchDialogs();
     const { client } = open({ 'GET /library/posts/p1': ok({ ...POST, replyRule: 'anyone', canReply: true }), 'PATCH /library/posts/p1': ok({ ...POST, replyRule: 'author' }) });
     fireEvent.click(await screen.findByRole('button', { name: 'Post options' }));
-    dialogs.press(0, 'Who can reply');
+    chooseWay('Who can reply');
     const sheet = within(await screen.findByTestId('reply-rule-sheet'));
     expect(sheet.getByText('You can always reply to your own post.')).toBeTruthy();
     fireEvent.click(sheet.getByRole('radio', { name: 'Only you' }));

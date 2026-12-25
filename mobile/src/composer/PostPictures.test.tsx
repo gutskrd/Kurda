@@ -21,7 +21,7 @@ import { PostPictures, singleRatio } from './PostPictures';
 import { PostHeader, SourceCredit, postImages } from './PostExtras';
 import { onHaptic, resetHaptics } from '../feedback/haptics';
 import type { HapticEvent } from '../feedback/hapticPacing';
-import { watchDialogs } from '../testing/dialogs';
+import { chooseWay } from '../testing/postSheet';
 
 patchReactNativeWeb({ reduceMotion: true });
 afterEach(cleanup);
@@ -232,14 +232,12 @@ describe('pictures on the wall and on a post', () => {
 
   it('lets only the author edit, from the post’s menu', () => {
     testAuth.user = { ...testAuth.user, id: 'me' };
-    const dialogs = watchDialogs();
     const { unmount } = renderWithProviders(<PostHeader title="Story" onExit={() => undefined} post={{ targetType: 'library', id: 'p1', authorId: 'someone' }} />);
-    fireEvent.click(screen.getByRole('button', { name: 'Post options' }));
-    expect(dialogs.choices(0)).toEqual(['Save', 'Cancel']);
+    expect(screen.queryByRole('button', { name: 'Post options' })).toBeNull();
     unmount();
     renderWithProviders(<PostHeader title="Story" onExit={() => undefined} post={{ targetType: 'library', id: 'p1', authorId: 'me' }} />);
     fireEvent.click(screen.getByRole('button', { name: 'Post options' }));
-    dialogs.press(1, 'Edit post');
+    chooseWay('Edit post');
     expect(navigation.navigate).toHaveBeenCalledWith('Compose', { postId: 'p1' });
   });
 });

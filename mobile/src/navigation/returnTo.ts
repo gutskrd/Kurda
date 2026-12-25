@@ -25,6 +25,7 @@ export const ROOT_PLACES: ReadonlySet<keyof RootStackParamList> = new Set<keyof 
   'Notifications',
   'Settings',
   'BlockedUsers',
+  'QuietedUsers',
   'MyReports',
   'AccountStanding',
   'Stories',

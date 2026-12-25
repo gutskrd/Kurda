@@ -217,11 +217,12 @@ export function LibraryPostScreen({ postId, openGift, onExit }: { postId: string
         id: post.id,
         authorId: post.authorId,
         // The Hevalo team's own posts, and kept posts of an account that is gone, offer no profile and no block.
-        authorName: post.authorRole === 'user' && post.author && !post.author.unavailable ? post.author.username : undefined,
+        authorName: post.authorRole === 'user' && post.author && !post.author.unavailable ? shownName(post.author) : undefined,
+        title: post.title,
+        excerpt: post.body,
         // Only a published post that nobody is still checking can be opened from its link.
         href: post.status === 'published' && post.review !== 'held' ? `/app/library/${post.id}` : undefined,
         replyRule: post.replyRule,
-        saved: engagement?.bookmarked,
       }}
       onReport={() => setReporting({ target: { type: 'library_post', postId: post.id }, authorId: post.authorRole === 'user' ? post.authorId : null })}
     />

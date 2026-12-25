@@ -23,7 +23,7 @@ import { SHEET_MAX_WIDTH } from '../reports/sheet';
 import { DRAG_SLOP, duration } from './motion';
 import { glide, land, letGo, settle } from './settle';
 import { SheetHeader, type BottomSheetProps } from './SheetHeader';
-import { InSheet, useSlot } from './SheetSlot';
+import { InSheet, useSheetFoot, useSlot } from './SheetSlot';
 import { SHEET_MAX, detentHeights, dragOffset, leaveMs, restingOffsets, settleSheet, type SheetLimits } from './sheetMotion';
 import { useTheme } from './ThemeProvider';
 import { layout, radii, spacing } from './tokens';
@@ -73,8 +73,9 @@ const RISE_MS = 300;
  * content at its top moves the sheet, any other drag scrolls the content, as in a system sheet. It does not bounce
  * at the top, since the sheet gives there. Outside a sheet it is a plain ScrollView.
  */
-export function SheetScrollView({ onScroll, scrollEnabled = true, ref, ...props }: ScrollViewProps & { ref?: Ref<ScrollView> }): React.JSX.Element {
+export function SheetScrollView({ onScroll, scrollEnabled = true, contentContainerStyle, ref, ...props }: ScrollViewProps & { ref?: Ref<ScrollView> }): React.JSX.Element {
   const sheet = useContext(SheetScrollContext);
+  const foot = useSheetFoot();
   const attach = sheet?.attach;
   useEffect(() => attach?.(), [attach]);
   const [atTop, setAtTop] = useState(true);
@@ -85,6 +86,7 @@ export function SheetScrollView({ onScroll, scrollEnabled = true, ref, ...props 
       ref={ref}
       scrollEventThrottle={16}
       {...props}
+      contentContainerStyle={[contentContainerStyle, foot > 0 && { paddingBottom: foot }]}
       bounces={sheet ? props.bounces !== false && !atTop : props.bounces}
       scrollEnabled={scrollEnabled && (sheet?.scrollEnabled ?? true)}
       onScroll={(e) => {
@@ -126,6 +128,7 @@ export function BottomSheet({
   onBack,
   dismissible = true,
   detents,
+  toEdge = false,
   children,
   contentStyle,
   testID,
@@ -138,6 +141,7 @@ export function BottomSheet({
   const reduce = useReducedMotion();
   const { height: screen } = useWindowDimensions();
   const cap = Math.round(screen * SHEET_MAX);
+  const foot = insets.bottom + spacing.md;
   // Cheap to work out each render, and no hook below depends on the arrays themselves.
   const heights = detentHeights(detents, screen);
   const stops = restingOffsets(heights);
@@ -350,7 +354,7 @@ export function BottomSheet({
                     backgroundColor: colors.panel,
                     borderTopColor: colors.glassRim,
                     ...(tallest !== undefined ? { height: tallest } : { maxHeight: cap }),
-                    paddingBottom: insets.bottom + spacing.md + hidden,
+                    paddingBottom: hidden + (toEdge ? 0 : foot),
                   },
                   stands,
                 ]}
@@ -386,7 +390,7 @@ export function BottomSheet({
                 </View>
                 <SheetScrollContext.Provider value={bridge}>
                   <View style={[styles.content, contentStyle]}>
-                    <InSheet>{children}</InSheet>
+                    <InSheet foot={toEdge ? foot : 0}>{children}</InSheet>
                   </View>
                 </SheetScrollContext.Provider>
               </Animated.View>

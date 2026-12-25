@@ -1659,9 +1659,7 @@ export type TranslationKey =
   | 'games.wordle.wrongLength'
   | 'games.wordle.notAWord'
   | 'share.copy'
-  | 'share.shareOut'
   | 'share.copied'
-  | 'share.orSendHere'
   | 'share.sentTo'
   | 'share.noFriendsYet'
   | 'share.searchFriends'
@@ -3195,7 +3193,6 @@ export type TranslationKey =
   | 'post.menu'
   | 'post.delete'
   | 'post.deleteTitle'
-  | 'post.linkCopied'
   | 'post.blockAuthor'
   | 'shop.refreshed.title'
   | 'shop.refreshed.bodyKeep'
@@ -5911,7 +5908,17 @@ export type TranslationKey =
   | 'garden.card.longestNight.text'
   | 'garden.card.partridge.name'
   | 'garden.card.partridge.meaning'
-  | 'garden.card.partridge.text';
+  | 'garden.card.partridge.text'
+  | 'feed.lessFrom'
+  | 'feed.lessFromDone'
+  | 'feed.postHidden'
+  | 'share.withFriends'
+  | 'settings.quieted.title'
+  | 'settings.quieted.help'
+  | 'settings.quieted.none'
+  | 'settings.quieted.noneBody'
+  | 'settings.quieted.mute'
+  | 'settings.quieted.less';
 
 /** One language's strings, every key required, so a missing one is a type error in that language's file. */
 export type Catalog = Record<TranslationKey, string>;

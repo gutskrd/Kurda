@@ -4242,7 +4242,7 @@ export const en = {
     'What you choose to add: a bio, a country, a profile picture and tags, and how you live with Kurdish, such as speaking it or just starting, which only your friends see. Some tags, such as ethnicity, gender or age group, say something sensitive about you: you can add them only if you are 16 or over and agree when you add them, and you can remove them at any time.',
   'privacy.collect.content': 'What you post and send: posts, comments, messages, letters, pictures and voice recordings, and the reactions, likes and gifts you give. Pictures are stored without their hidden details, such as where they were taken.',
   'privacy.collect.home':
-    'Which posts Home has shown you: kept for 30 days so you do not see them twice and, if you are 18 or over, counted to decide the order of Home; never how long you looked at them.',
+    'Which posts Home has shown you: kept for 30 days so you do not see them twice and, if you are 18 or over, counted to decide the order of Home; never how long you looked at them. Also the posts you mark as not interesting, and the people you mute or want to see less of: kept until you undo it or delete your account, so that you see fewer of them. Those people are never told.',
   'privacy.collect.learning':
     'Your learning: lessons, answers, XP, streaks, badges, game results and your garden, and when you were last active, which your friends see as “online”.',
   'privacy.collect.security':

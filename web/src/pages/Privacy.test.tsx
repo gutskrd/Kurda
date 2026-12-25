@@ -131,6 +131,8 @@ describe('the privacy policy on what Home has shown', () => {
     expect(text).toMatch(/kept for 30 days so you do not see them twice/);
     expect(text).toMatch(/if you are 18 or over, counted to decide the order of Home/);
     expect(text).toMatch(/never how long you looked/);
+    // what a reader turned down (api feed/quiet.ts) shapes only their own pages, and its author never hears of it
+    expect(text).toMatch(/mute or want to see less of: kept until you undo it or delete your account.*Those people are never told/);
   });
 
   it('is written for every language the app speaks, naming Home as its tab does, in its own digits', () => {

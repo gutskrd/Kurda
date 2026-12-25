@@ -55,7 +55,7 @@ describe('a post as a page', () => {
   it('says its words and who wrote them, with everything to do with it at the side', async () => {
     const { talk } = open(page({ commentCount: 1240, engagement: { ...NO_ENGAGEMENT, reacted: { count: 3, latest: [{ reaction: '👍', face: null, faceId: null }] } } }));
     expect(screen.getByTestId('page-body').getAttribute('aria-label')).toBe('Poem — rojda. Words p1');
-    expect(keys()).toEqual(['page-react', 'page-comment', 'page-share', 'page-gift', 'page-menu']);
+    expect(keys()).toEqual(['page-react', 'page-comment', 'page-save', 'page-share', 'page-gift', 'page-menu']);
     expect(screen.getByTestId('page-react').getAttribute('aria-label')).toBe('React');
     expect(screen.getByTestId('page-comment').getAttribute('aria-label')).toBe('1,240 comments');
     expect(screen.getByTestId('page-comment').textContent).toBe('1.2K');

@@ -4132,7 +4132,7 @@ export const tr: Catalogue = {
     'Eklemeyi seçtiklerin: bir tanıtım yazısı, bir ülke, bir profil resmi, etiketler ve Kürtçeyle ilişkin, örneğin konuşup konuşmadığın ya da yeni başladığın; bunu yalnızca arkadaşların görür. Etnik köken, cinsiyet ya da yaş grubu gibi bazı etiketler senin hakkında hassas bir şey söyler: bunları yalnızca 16 yaşında ya da daha büyüksen ve eklerken buna onay verirsen ekleyebilirsin; istediğin zaman da kaldırabilirsin.',
   'privacy.collect.content': 'Paylaştıkların ve gönderdiklerin: gönderiler, yorumlar, mesajlar, mektuplar, resimler ve ses kayıtları, ayrıca verdiğin tepkiler, beğeniler ve hediyeler. Resimler, nerede çekildikleri gibi gizli bilgileri olmadan saklanır.',
   'privacy.collect.home':
-    'Ana sayfada sana hangi gönderilerin gösterildiği: aynı gönderiyi iki kez görmemen için 30 gün saklanır ve 18 yaşında ya da daha büyüksen Ana sayfanın sırasını belirlemek için sayılır; onlara ne kadar baktığın asla kaydedilmez.',
+    'Ana sayfada sana hangi gönderilerin gösterildiği: aynı gönderiyi iki kez görmemen için 30 gün saklanır ve 18 yaşında ya da daha büyüksen Ana sayfanın sırasını belirlemek için sayılır; onlara ne kadar baktığın asla kaydedilmez. Ayrıca ilgilenmediğini söylediğin gönderiler ve sessize aldığın ya da daha az görmek istediğin kişiler: sen geri alana ya da hesabını silene kadar saklanır, böylece onları daha az görürsün. Bu kişilere asla haber verilmez.',
   'privacy.collect.learning':
     'Öğrenmen: dersler, cevaplar, XP, seriler, rozetler, oyun sonuçları ve bahçen, bir de en son ne zaman etkin olduğun; arkadaşların bunu “çevrimiçi” olarak görür.',
   'privacy.collect.security':

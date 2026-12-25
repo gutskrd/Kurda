@@ -17,6 +17,7 @@ import {
   type Pulse,
 } from './homeOrder.js';
 import { seenIdsSql } from './homeSeen.js';
+import { rollSql } from './quiet.js';
 import { COLUMNS, IMAGE_AT, LIBRARY_AT, byFriendsSql, friendIdsSql, imageHalf, libraryHalf, type FeedRow } from './wallSql.js';
 
 /**
@@ -32,6 +33,8 @@ export interface HomeAsked {
   section: string;
   dbType: string | null;
   friends: boolean;
+  /** in the order of homeOrder.ts, or the newest first */
+  ranked: boolean;
   readerId: string;
   /** how far back it reaches */
   days: number;
@@ -44,23 +47,28 @@ const DAY_MS = 86_400_000;
 const SEEN = `seen AS MATERIALIZED (
     ${seenIdsSql('$5::uuid', '$4::timestamptz')} UNION ALL SELECT unnest($3::uuid[]))`;
 
+/** Marking a stranger's post keeps the rest of theirs away for a day too, for whoever's Home goes by such marks. */
+const rested = (author: string): string => `
+       AND NOT EXISTS (SELECT 1 FROM posts_not_interested today WHERE today.user_id = $5::uuid AND today.author_id = ${author}
+                          AND today.created_at > $4::timestamptz - interval '1 day' AND ${author} NOT IN (${friendIdsSql('$5::uuid')}))`;
+
 /** For a half's `extra`: from the days Home reaches back (`$6`), not seen, and of the reader's own only what they just posted. */
-const unseen = (post: 'l' | 'i', at: string, friends: boolean): string => `
+const unseen = (post: 'l' | 'i', at: string, friends: boolean, ranked: boolean): string => `
        AND ${at} <= $4::timestamptz AND ${at} > $6::timestamptz
        AND ${post}.id NOT IN (SELECT id FROM seen)
-       AND (${post}.author_id <> $5::uuid OR ${at} > $4::timestamptz - interval '${OWN_POST_HOURS} hours')${friends ? byFriendsSql(`${post}.author_id`) : ''}`;
+       AND (${post}.author_id <> $5::uuid OR ${at} > $4::timestamptz - interval '${OWN_POST_HOURS} hours')${friends ? byFriendsSql(`${post}.author_id`) : ''}${ranked ? rested(`${post}.author_id`) : ''}`;
 
 /** The newest posts the reader has not seen, `max` at most. Each half is cut first, so neither table is read further back. */
-const candidates = (friends: boolean, max: number): string => `candidates AS (
+const candidates = (friends: boolean, max: number, ranked: boolean): string => `candidates AS (
     SELECT * FROM (
-      (SELECT source, id, author_id, subtype, meme, at FROM (${libraryHalf(unseen('l', LIBRARY_AT, friends))}) written ORDER BY at DESC, id DESC LIMIT ${max})
+      (SELECT source, id, author_id, subtype, meme, at FROM (${libraryHalf(unseen('l', LIBRARY_AT, friends, ranked))}) written ORDER BY at DESC, id DESC LIMIT ${max})
       UNION ALL
-      (SELECT source, id, author_id, subtype, meme, at FROM (${imageHalf(unseen('i', IMAGE_AT, friends))}) pictures ORDER BY at DESC, id DESC LIMIT ${max})
+      (SELECT source, id, author_id, subtype, meme, at FROM (${imageHalf(unseen('i', IMAGE_AT, friends, ranked))}) pictures ORDER BY at DESC, id DESC LIMIT ${max})
     ) wall ORDER BY at DESC, id DESC LIMIT ${max}
   )`;
 
 const NEWEST_SQL = (friends: boolean): string => `
-  WITH ${SEEN}, ${candidates(friends, HOME_PLAN)}
+  WITH ${SEEN}, ${candidates(friends, HOME_PLAN, false)}
   SELECT id FROM candidates ORDER BY at DESC, id DESC`;
 
 /** The post `c` (its source and id) has pictures. */
@@ -114,24 +122,45 @@ const BEFORE = `CASE WHEN c.at > $4::timestamptz - interval '${GUARANTEE_ENDS_HO
                 SELECT 1 FROM library_posts e WHERE e.author_id = c.author_id AND e.status <> 'draft' AND COALESCE(e.published_at, e.created_at) < c.at
                 UNION ALL SELECT 1 FROM image_posts e WHERE e.author_id = c.author_id AND e.created_at < c.at LIMIT 3) earlier) END`;
 
+/** The kind a post is met as, from its row `c` and whether it has pictures. */
+const KIND = (meme: string, pictures: string, subtype: string): string => `CASE WHEN ${meme} THEN 'mim' WHEN ${pictures} THEN 'wene' ELSE ${subtype} END`;
+
+/** What the reader marked "not interested" lately, per author and per kind, each mark worth half as much a month later. */
+const TURNED_DAYS = 150;
+const TURNED = `turned AS MATERIALIZED (
+    SELECT ni.author_id, ${KIND("COALESCE(l.is_meme, i.category = 'meme')", "(ni.target_type = 'image' OR EXISTS (SELECT 1 FROM library_post_media pm WHERE pm.post_id = l.id))", 'l.type')} AS kind,
+           0.5 ^ (EXTRACT(EPOCH FROM ($4::timestamptz - ni.created_at)) / 86400 / 30)::float8 AS weight
+      FROM posts_not_interested ni
+      LEFT JOIN library_posts l ON ni.target_type = 'library' AND l.id = ni.target_id
+      LEFT JOIN image_posts i ON ni.target_type = 'image' AND i.id = ni.target_id
+     WHERE ni.user_id = $5::uuid AND ni.created_at <= $4::timestamptz AND ni.created_at > $4::timestamptz - interval '${TURNED_DAYS} days'
+  ),
+  turned_authors AS (SELECT author_id, sum(weight) AS n FROM turned GROUP BY author_id),
+  turned_kinds AS (SELECT kind, sum(weight) AS n FROM turned GROUP BY kind)`;
+
 const CANDIDATES_SQL = (friends: boolean): string => `
-  WITH ${SEEN}, ${candidates(friends, HOME_CANDIDATES)}
-  SELECT c.id, c.author_id AS author, CASE WHEN c.meme THEN 'mim' WHEN has.pictures THEN 'wene' ELSE c.subtype END AS kind,
+  WITH ${SEEN}, ${candidates(friends, HOME_CANDIDATES, true)}, ${TURNED}
+  SELECT c.id, c.author_id AS author, met.kind,
          CASE WHEN has.pictures THEN 'pictured' ELSE 'written' END AS "group",
          (EXTRACT(EPOCH FROM ($4::timestamptz - c.at)) / 3600)::float8 AS hours,
          COALESCE(lp.seen_by_adults, ip.seen_by_adults, 0) AS seen, c.author_id = $5::uuid AS own,
          c.author_id IN (${friendIdsSql('$5::uuid')}) AS friend, ${SAME_CIRCLE} AS circle,
+         COALESCE(ta.n, 0) AS "turnedAuthor", COALESCE(tk.n, 0) AS "turnedKind", ${rollSql('$5::uuid', 'c.id')}::float8 AS roll,
+         EXISTS (SELECT 1 FROM less_from lf WHERE lf.user_id = $5::uuid AND lf.author_id = c.author_id) AS less,
          au.created_at > $4::timestamptz - interval '${NEWCOMER_DAYS} days' AS newcomer, ${BEFORE} AS before,
          ${ACT_COLUMNS}
     FROM candidates c JOIN users au ON au.id = c.author_id
     CROSS JOIN LATERAL (SELECT ${PICTURED('c')} AS pictures) has
+    CROSS JOIN LATERAL (SELECT ${KIND('c.meme', 'has.pictures', 'c.subtype')} AS kind) met
+    LEFT JOIN turned_authors ta ON ta.author_id = c.author_id
+    LEFT JOIN turned_kinds tk ON tk.kind = met.kind
     LEFT JOIN library_posts lp ON c.source = 'library' AND lp.id = c.id
     LEFT JOIN image_posts ip ON c.source = 'image' AND ip.id = c.id${acts('c')}`;
 
 /** The posts of a list, in its order, that this reader may still see and Home has not shown them meanwhile; `$7` the list, `$8` how many. */
-const LISTED_SQL = (friends: boolean, read: number): string => {
+const LISTED_SQL = (friends: boolean, ranked: boolean, read: number): string => {
   const inList = (post: 'l' | 'i', at: string): string => `
-       AND ${post}.id = ANY($7::uuid[]) AND ${at} > $6::timestamptz AND ${post}.id NOT IN (SELECT id FROM seen)${friends ? byFriendsSql(`${post}.author_id`) : ''}`;
+       AND ${post}.id = ANY($7::uuid[]) AND ${at} > $6::timestamptz AND ${post}.id NOT IN (SELECT id FROM seen)${friends ? byFriendsSql(`${post}.author_id`) : ''}${ranked ? rested(`${post}.author_id`) : ''}`;
   return `
   WITH ${SEEN}
   SELECT ${COLUMNS} FROM (
@@ -203,7 +232,7 @@ export class HomePlanner {
   /** The next `count` posts of a list, read for their pages with `bodyChars` of each body. */
   async listed(asked: HomeAsked, ids: readonly string[], count: number, bodyChars: number): Promise<FeedRow[]> {
     if (ids.length === 0 || count === 0) return [];
-    return (await this.pool.query<FeedRow>(LISTED_SQL(asked.friends, bodyChars), [...this.params(asked, []), ids, count])).rows;
+    return (await this.pool.query<FeedRow>(LISTED_SQL(asked.friends, asked.ranked, bodyChars), [...this.params(asked, []), ids, count])).rows;
   }
 
   private params(a: HomeAsked, sent: readonly string[]): unknown[] {

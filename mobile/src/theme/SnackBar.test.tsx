@@ -17,7 +17,6 @@ import { fakeClient, ok, testAuth } from '../reports/testing/auth';
 import { navigation } from '../play/testing/navigation';
 import { FeedCard } from '../feed/FeedCard';
 import { NO_ENGAGEMENT, type FeedItem } from '../feed/types';
-import { watchDialogs } from '../testing/dialogs';
 import { showSnack } from './snack';
 import { SNACK_ACTION_MS, SNACK_MS, SnackBar } from './SnackBar';
 
@@ -47,13 +46,7 @@ const post: FeedItem = {
   engagement: NO_ENGAGEMENT,
 };
 const engagement = (bookmarked: boolean) => ({ ...NO_ENGAGEMENT, bookmarked });
-/** Saving and letting go are the first line of the post’s own menu. */
-async function menu(choice: 'Save' | 'Remove from saved'): Promise<void> {
-  const dialogs = watchDialogs();
-  fireEvent.click(screen.getByRole('button', { name: 'Post options' }));
-  expect(dialogs.choices(0)[0]).toBe(choice);
-  await act(async () => dialogs.press(0, choice));
-}
+const press = (name: 'Save' | 'Remove from saved') => act(async () => fireEvent.click(screen.getByRole('button', { name })));
 
 describe('the snack at the foot of the screen', () => {
   it('says a save once the server kept it, and See all opens Saved', async () => {
@@ -64,7 +57,7 @@ describe('the snack at the foot of the screen', () => {
         <SnackBar />
       </>,
     );
-    await menu('Save');
+    await press('Save');
     expect(snacks()).toEqual(['SavedSee all']);
     fireEvent.click(screen.getByRole('button', { name: 'See all' }));
     expect(navigation.navigate).toHaveBeenCalledWith('Saved');
@@ -84,7 +77,7 @@ describe('the snack at the foot of the screen', () => {
         <SnackBar />
       </>,
     );
-    await menu('Remove from saved');
+    await press('Remove from saved');
     expect(snacks()).toEqual(['Removed from saved']);
     expect(screen.queryByTestId('snack-action')).toBeNull();
   });
@@ -97,7 +90,7 @@ describe('the snack at the foot of the screen', () => {
         <SnackBar />
       </>,
     );
-    await menu('Save');
+    await press('Save');
     expect(snacks()).toEqual([]);
   });
 

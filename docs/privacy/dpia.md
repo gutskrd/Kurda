@@ -96,6 +96,7 @@ for a child of 6 to 12 the parent gives it.
 | Applying the age rules (who sees and reaches a minor) | 6(1)(b) contract and 6(1)(f) legitimate interests in protecting minors | art. 25 design duty |
 | Reminders and notifications | 6(1)(b) contract | each kind has its own switch; minors’ quiet hours are fixed |
 | The For you order of the Home wall | 6(1)(b) contract | uses only what people did openly, on the phone’s Home also how many adults a post was shown to (`api/src/feed/forYou.ts`, `api/src/feed/homeOrder.ts`); minors start on Newest |
+| What a member turned down: posts “not interested”, people muted or wanted less of | 6(1)(b) contract | shapes only their own pages, for “not interested” marks an adult’s alone; the author is never told; undone in Settings or with the account (`api/src/feed/quiet.ts`) |
 | Which posts Home has shown a member | 6(1)(b) contract | so that nothing comes twice; kept 30 days, never how long someone looked (`api/src/feed/homeSeen.ts`); a minor’s list does only that and is in no order or count |
 | Child profiles | 6(1)(a) the parent’s consent (art. 8) and 6(1)(b) the agreement with the parent | `children.md` |
 | A teen’s linked parent (learning time, limits, switches) | 6(1)(b) contract with the teen, who links and can leave | the parent never sees messages, letters, posts or friends |

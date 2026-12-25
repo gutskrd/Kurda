@@ -2,8 +2,6 @@ import { StyleSheet, View } from 'react-native';
 import { MIN_TOUCH_TARGET } from '../../a11y/a11y';
 import { useI18n } from '../../i18n/I18nContext';
 import { formatCompact } from '../../i18n/format';
-import { ActionMenu } from '../../theme/ActionMenu';
-import type { SheetAction } from '../../theme/actionSheet';
 import { Icon, type IconName } from '../../theme/Icon';
 import { Pressable, ReachGroup } from '../../theme/Pressable';
 import { Text } from '../../theme/Text';
@@ -40,7 +38,8 @@ export function PageRail({
   onReact,
 }: {
   deeds: readonly PostDeed[];
-  menu: readonly SheetAction[] | null;
+  /** Opens the post's sheet; absent when there is nothing in it. */
+  menu?: () => void;
   ink: string;
   /** The page is too low for full-size buttons. */
   short: boolean;
@@ -59,9 +58,7 @@ export function PageRail({
           </View>
         ))}
         {menu ? (
-          <ActionMenu actions={menu} cancel={t('common.cancel')}>
-            {(open) => <RailButton icon="more" label={t('post.menu')} onPress={open} height={height} size={glyph} ink={ink} testID="page-menu" />}
-          </ActionMenu>
+          <RailButton icon="more" label={t('post.menu')} onPress={menu} height={height} size={glyph} ink={ink} testID="page-menu" />
         ) : null}
       </ReachGroup>
     </View>

@@ -7,7 +7,7 @@ import { scheduleOnRN } from 'react-native-worklets';
 import { albumPaper, drawnOn, linesOf, paperOfPost, type PageWords } from '@kurda/shared';
 import { decorative } from '../../a11y/a11y';
 import { useAccountGate } from '../../auth/AccountGate';
-import { usePostMenu } from '../../composer/PostExtras';
+import { menuPostOf, usePostMenu } from '../../composer/PostExtras';
 import { haptic } from '../../feedback/haptics';
 import { useI18n } from '../../i18n/I18nContext';
 import { withStickers } from '../../letters/stickerKit';
@@ -72,7 +72,7 @@ const SHORT = 560;
 /** The largest words are set, as a share of the page's width, and the most on a wide screen. */
 const WORDS_MOST = 0.15;
 const WORDS_CAP = 72;
-/** How long a finger rests before the menu opens, as a held row's does. */
+/** How long a finger rests before the post's sheet opens, as a held row's does. */
 const HOLD_MS = 380;
 /** The longest pause between the two taps of a reaction. One tap does nothing here, so nothing waits for it, and slow fingers are given time. */
 const TWICE_MS = 450;
@@ -121,10 +121,7 @@ export const PostPage = memo(function PostPage({
     else navigation.navigate('MemeDetail', { postId: item.id });
   }, [navigation, item.targetType, item.id]);
   const gone = item.author.unavailable === true;
-  const menu = usePostMenu(
-    { targetType: item.targetType, id: item.id, authorId: item.author.id, authorName: gone ? undefined : item.author.username, href: item.review === 'held' ? undefined : item.href, replyRule: item.replyRule, saved: shown.bookmarked },
-    { onActivate: open, onReport: () => setReporting(true), onWall: true },
-  );
+  const menu = usePostMenu(menuPostOf(item), { onActivate: open, onReport: () => setReporting(true), onWall: true });
   const { deeds, sheets, showReacted } = usePostDeeds(item, engage, () => onComments(item));
 
   const pictures = useMemo(() => withStickers(feedImages(item), item.decor), [item]);
@@ -160,7 +157,7 @@ export const PostPage = memo(function PostPage({
     haptic('tap');
     flight.current?.fly({ x, y }, { x: dir.rtl ? RAIL / 2 + EDGE : width - RAIL / 2 - EDGE, y: railTop.current + button.current });
   });
-  const held = useSteady(() => menu.open?.());
+  const held = useSteady(() => menu.hold?.());
   const gesture = useMemo(
     () =>
       Gesture.Race(
@@ -299,7 +296,7 @@ export const PostPage = memo(function PostPage({
         pointerEvents={shut ? 'box-none' : 'none'}
         {...(shut ? {} : decorative())}
       >
-        <PageRail deeds={deeds} menu={menu.actions ?? null} ink={ink} short={short} onReact={(y) => (button.current = y)} />
+        <PageRail deeds={deeds} menu={menu.open} ink={ink} short={short} onReact={(y) => (button.current = y)} />
       </Animated.View>
     </>
   );

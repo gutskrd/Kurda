@@ -23,7 +23,6 @@ import { fakeClient, ok, testAuth } from '../reports/testing/auth';
 import { renderWithProviders } from '../reports/testing/harness';
 import { patchReactNativeWeb } from '../reports/testing/rnWebPatches';
 import { resetFaces } from '../roj/faces';
-import { watchDialogs } from '../testing/dialogs';
 import { watchNotices } from '../testing/notices';
 import { DOUBLE_TAP_MS, FeedCard } from './FeedCard';
 import { onEngaged } from './engaged';
@@ -249,15 +248,12 @@ describe('who reacted', () => {
 });
 
 describe('saving a post', () => {
-  it('is the first line of its menu, and says the other thing once it is saved', async () => {
+  it('is a button beside the others, filled once it is saved, and lets it go again', async () => {
     const c = client({ 'POST /posts/library/p1/bookmark': (body: { on: boolean }) => ok({ on: body.on, engagement: now(null, { bookmarked: body.on }) }) });
-    const dialogs = watchDialogs();
     renderWithProviders(<FeedCard item={item()} />);
-    fireEvent.click(screen.getByRole('button', { name: 'Post options' }));
-    expect(dialogs.choices(0)[0]).toBe('Save');
-    await act(async () => dialogs.press(0, 'Save'));
-    fireEvent.click(screen.getByRole('button', { name: 'Post options' }));
-    expect(dialogs.choices(1)[0]).toBe('Remove from saved');
-    expect(c.calls.filter((call) => call.method === 'POST').map((call) => call.body)).toEqual([{ on: true }]);
+    await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Save' })));
+    await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Remove from saved' })));
+    expect(screen.getByRole('button', { name: 'Save' })).toBeTruthy();
+    expect(c.calls.filter((call) => call.method === 'POST').map((call) => call.body)).toEqual([{ on: true }, { on: false }]);
   });
 });

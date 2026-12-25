@@ -29,6 +29,8 @@ export interface BottomSheetProps {
   dismissible?: boolean;
   /** The heights it rests at, `['medium', 'large']` or screen fractions; without, it fits its content. */
   detents?: readonly SheetDetent[];
+  /** What scrolls in it runs on to the screen's edge, under the home indicator, instead of ending above it; only for a sheet that is one `SheetScrollView`. */
+  toEdge?: boolean;
   children: ReactNode;
   /** Padding and gaps inside the sheet, under the header. */
   contentStyle?: StyleProp<ViewStyle>;

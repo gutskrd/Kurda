@@ -127,6 +127,7 @@ export type RootStackParamList = {
   /** A child's own page in child mode (family/ChildProfile): who made the profile and who sees it, and their settings. */
   ChildProfile: undefined;
   BlockedUsers: undefined;
+  QuietedUsers: undefined;
   /** Your reports and what became of them (reports/MyReportsScreen). */
   MyReports: undefined;
   /** What is limited on your account and why, with "Ask for a review" (reports/AccountStandingScreen). */

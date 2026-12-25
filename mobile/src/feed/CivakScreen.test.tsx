@@ -19,7 +19,7 @@ import { TODAY_PATH, todayView } from '../daily/testing/today';
 import { navigation, refocus } from '../play/testing/navigation';
 import { patchReactNativeWeb } from '../reports/testing/rnWebPatches';
 import { fail, ok, testAuth } from '../reports/testing/auth';
-import { watchDialogs } from '../testing/dialogs';
+import { chooseWay, waysOpen } from '../testing/postSheet';
 import { watchNotices } from '../testing/notices';
 import { onSnack, type Snack } from '../theme/snack';
 import { FIRST, FRIENDS, learn, openHome, post, rest, todayIs, turnTo } from './testing/home';
@@ -361,33 +361,35 @@ describe('a post that leaves Home', () => {
     expect(screen.getByText('Words b')).toBeTruthy();
   });
 
-  it('goes on Not interested, and with its author on Mute, each with Undo', async () => {
+  it('goes on Not interested, and with its author on Less from and on Mute, each with Undo', async () => {
     const client = openHome([post('a', { author: azad })], {
       'POST /posts/library/a/not-interested': ok({ ok: true }),
+      'PUT /me/less-from/u-azad': ok({ ok: true }),
+      'DELETE /me/less-from/u-azad': ok({ ok: true }),
       'PUT /me/mutes/u-azad': ok({ ok: true }),
       'DELETE /me/mutes/u-azad': ok({ ok: true }),
     });
     const snacks: Snack[] = [];
     const stop = onSnack((snack) => snacks.push(snack));
-    const dialogs = watchDialogs();
     await screen.findByText('Words a');
-    fireEvent.click(screen.getByTestId('page-menu'));
-    expect(dialogs.choices(0)).toEqual(['Save', 'Copy link', 'Share…', 'Not interested', 'View profile', 'Mute azad', 'Report', 'Block azad', 'Cancel']);
-    dialogs.press(0, 'Not interested');
-    expect(screen.queryByText('Words a')).toBeNull();
-    await waitFor(() => expect(snacks.at(-1)?.text).toBe('Post hidden. You’ll see fewer like it.'));
-    act(() => snacks.at(-1)!.action!.onPress());
-    expect(await screen.findByText('Words a')).toBeTruthy();
-    fireEvent.click(screen.getByTestId('page-menu'));
-    dialogs.press(1, 'Mute azad');
-    expect(screen.queryByText('Words a')).toBeNull();
-    await waitFor(() => expect(snacks.at(-1)?.text).toBe('Muted azad. Their posts won’t show on your wall.'));
-    act(() => snacks.at(-1)!.action!.onPress());
-    expect(await screen.findByText('Words a')).toBeTruthy();
+    const goesAndComesBack = async (way: string, says: string) => {
+      fireEvent.click(screen.getByTestId('page-menu'));
+      expect(waysOpen()).toEqual(['Not interested', 'Less from azad', 'Report', 'Mute azad', 'Block azad']);
+      chooseWay(way);
+      expect(screen.queryByText('Words a')).toBeNull();
+      await waitFor(() => expect(snacks.at(-1)?.text).toBe(says));
+      act(() => snacks.at(-1)!.action!.onPress());
+      expect(await screen.findByText('Words a')).toBeTruthy();
+    };
+    await goesAndComesBack('Not interested', 'You’ll see fewer like this.');
+    await goesAndComesBack('Less from azad', 'You’ll see less from azad.');
+    await goesAndComesBack('Mute azad', 'Muted azad. Their posts won’t show on your wall.');
     await waitFor(() =>
       expect(client.calls.filter((c) => c.method !== 'GET').map((c) => [`${c.method} ${c.path}`, c.body])).toEqual([
         ['POST /posts/library/a/not-interested', { on: true }],
         ['POST /posts/library/a/not-interested', { on: false }],
+        ['PUT /me/less-from/u-azad', {}],
+        ['DELETE /me/less-from/u-azad', undefined],
         ['PUT /me/mutes/u-azad', {}],
         ['DELETE /me/mutes/u-azad', undefined],
       ]),
@@ -398,10 +400,9 @@ describe('a post that leaves Home', () => {
   it('comes back with the reason when the server refuses the mute', async () => {
     openHome([post('a', { author: azad })], { 'PUT /me/mutes/u-azad': fail({ status: 409, code: 'LIMIT_REACHED', details: { limit: 'mutes', max: 5000 } }) });
     const said = watchNotices();
-    const dialogs = watchDialogs();
     await screen.findByText('Words a');
     fireEvent.click(screen.getByTestId('page-menu'));
-    dialogs.press(0, 'Mute azad');
+    chooseWay('Mute azad');
     expect(await screen.findByText('Words a')).toBeTruthy();
     await waitFor(() => expect(said).toHaveBeenCalledWith(expect.stringMatching(/^You’ve muted 5000 accounts, the most you can\./)));
   });

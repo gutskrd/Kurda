@@ -4148,7 +4148,7 @@ export const de: Catalogue = {
     'Was du selbst hinzufügst: einen Text über dich, ein Land, ein Profilbild und Tags sowie dein Verhältnis zum Kurdischen, etwa ob du es sprichst oder gerade erst anfängst; das sehen nur deine Freunde. Manche Tags, etwa zu ethnischer Herkunft, Geschlecht oder Altersgruppe, verraten etwas Sensibles über dich: Du kannst sie nur hinzufügen, wenn du mindestens 16 bist und beim Hinzufügen einwilligst, und du kannst sie jederzeit wieder entfernen.',
   'privacy.collect.content': 'Was du postest und schickst: Beiträge, Kommentare, Nachrichten, Briefe, Bilder und Sprachaufnahmen, dazu die Reaktionen, Likes und Geschenke, die du gibst. Bilder werden ohne ihre versteckten Angaben gespeichert, etwa wo sie aufgenommen wurden.',
   'privacy.collect.home':
-    'Welche Beiträge dir unter „Start“ gezeigt wurden: 30 Tage lang gespeichert, damit du sie nicht zweimal siehst, und, wenn du 18 oder älter bist, gezählt, um die Reihenfolge unter „Start“ zu bestimmen; nie, wie lange du sie angesehen hast.',
+    'Welche Beiträge dir unter „Start“ gezeigt wurden: 30 Tage lang gespeichert, damit du sie nicht zweimal siehst, und, wenn du 18 oder älter bist, gezählt, um die Reihenfolge unter „Start“ zu bestimmen; nie, wie lange du sie angesehen hast. Auch die Beiträge, an denen du kein Interesse hast, und die Personen, die du stummschaltest oder von denen du weniger sehen willst: gespeichert, bis du es rückgängig machst oder dein Konto löschst, damit du weniger davon siehst. Diese Personen erfahren nie davon.',
   'privacy.collect.learning':
     'Dein Lernen: Lektionen, Antworten, XP, Serien, Abzeichen, Spielergebnisse und dein Garten, und wann du zuletzt aktiv warst – das sehen deine Freunde als „online“.',
   'privacy.collect.security':

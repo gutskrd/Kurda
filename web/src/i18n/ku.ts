@@ -4154,7 +4154,7 @@ export const ku: Catalogue = {
     'Tiştên ku tu bixwazî lê zêde bikî: çend gotin derbarê xwe de, welat, wêneyê profîlê, etîket, û têkiliya te bi kurdî re, wek ku tu diaxivî an nû dest pê dikî, ku tenê hevalên te dibînin. Hin etîket, wek koka etnîkî, zayend an koma temenê, tiştekî hestyar derbarê te de dibêjin: tu dikarî wan tenê lê zêde bikî heke tu 16 salî an mezintir bî û dema lê zêde dikî razîbûna xwe bidî, û tu dikarî wan her dem rakî.',
   'privacy.collect.content': 'Tiştên ku tu diweşînî û dişînî: şandî, şîrove, peyam, name, wêne û tomarkirinên dengî, û bertek, ecibandin û diyariyên ku tu didî. Wêne bêyî agahiyên xwe yên veşartî, wek cihê ku lê hatine kişandin, tên parastin.',
   'privacy.collect.home':
-    'Li rûpela “Mal” kîjan şandî ji te re hatine nîşandan: ev 30 rojan tê parastin, da ku tu wan du caran nebînî, û heke tu 18 salî an mezintir bî, ji bo rêza rûpela “Mal” tê hejmartin; em qet nanivîsin ku te çiqas li wan nihêrî.',
+    'Li rûpela “Mal” kîjan şandî ji te re hatine nîşandan: ev 30 rojan tê parastin, da ku tu wan du caran nebînî, û heke tu 18 salî an mezintir bî, ji bo rêza rûpela “Mal” tê hejmartin; em qet nanivîsin ku te çiqas li wan nihêrî. Herwiha şandiyên ku te gotiye ne balkêş in, û kesên ku te bêdeng kirine an tu dixwazî kêmtir bibînî: ev tên parastin heta ku tu wê vegerînî an tomara xwe jê bibî, da ku tu wan kêmtir bibînî. Ji wan kesan re qet nayê gotin.',
   'privacy.collect.learning':
     'Fêrbûna te: wane, bersiv, XP, rêze, nîşan, encamên lîstikan û baxçeyê te, û cara dawî tu kengê çalak bûyî, ya ku hevalên te wek “serhêl” dibînin.',
   'privacy.collect.security':
