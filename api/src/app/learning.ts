@@ -108,6 +108,7 @@ export function registerProgression(
         jobs: app.jobs,
       }),
     weeklyGoalXp: config.LEAGUE_WEEKLY_GOAL_XP,
+    publicUrl: (key) => (app.storage ? app.storage.publicUrl(key) : null),
     log: app.log,
   });
   registerLeagueRoutes(app, progression.leagues);

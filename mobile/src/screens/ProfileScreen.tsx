@@ -343,7 +343,7 @@ function AccountProfile() {
       spoken: t(streakDays === 1 ? 'profile.stat.streakDay' : 'profile.stat.streakDays', { count: formatNumber(streakDays, locale) }),
       onPress: streak ? () => setStreakOpen(true) : undefined,
     },
-    { key: 'xp', label: t('profile.stat.xp'), value: settled ? short(xp) : null, whole: whole(xp), onPress: () => navigation.navigate('Rankings', { board: 'xp', span: 'all' }) },
+    { key: 'xp', label: t('profile.stat.xp'), value: settled ? short(xp) : null, whole: whole(xp), onPress: () => navigation.navigate('Rankings', { span: 'all' }) },
     { key: 'friends', label: t('nav.friends'), value: settled ? (short(friends) ?? '—') : null, whole: whole(friends), onPress: () => navigation.navigate('Friends') },
   ];
   const stats = streak ? learningStats(streak) : null;

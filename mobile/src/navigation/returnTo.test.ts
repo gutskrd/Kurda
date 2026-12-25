@@ -136,20 +136,21 @@ describe('opening a screen that is not open yet', () => {
 describe('a screen under its older name', () => {
   const RANKED = [...ROOT, 'Rankings', 'LeagueTable'];
 
-  it('opens Rankings for the league, on XP this week, where the league is', () => {
+  it('opens Rankings for the league, on this week, where the league is', () => {
     const { go, names, top } = stack(RANKED);
     go(CommonActions.navigate('League'));
     expect(names()).toEqual(['Tabs', 'Rankings']);
-    expect(top()?.params).toEqual({ board: 'xp', span: 'week' });
+    expect(top()?.params).toEqual({ span: 'week' });
   });
 
-  it('opens Rankings as it is for the game ranks and the season, whatever game was named', () => {
+  it('opens Rankings as it is for the game ranks, whatever game was named, and on the season for the season', () => {
     const { go, names, top } = stack(RANKED);
     go(CommonActions.navigate('Ranks', { game: 'wordle-battle' }));
     expect(names()).toEqual(['Tabs', 'Rankings']);
     expect(top()?.params).toBeUndefined();
     go(CommonActions.navigate('Season'));
     expect(names()).toEqual(['Tabs', 'Rankings']);
+    expect(top()?.params).toEqual({ span: 'season' });
   });
 
   it('goes back to Rankings already open rather than stacking it again', () => {

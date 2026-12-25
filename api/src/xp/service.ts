@@ -1,5 +1,6 @@
 import type pg from 'pg';
-import { countedXp, GAME_XP_SOURCES } from './rules.js';
+import { leagueSeasonOf, seasonStartsAt } from '@kurda/shared';
+import { countedXp, countedXpSql, GAME_XP_SOURCES } from './rules.js';
 
 // the rules live in rules.ts; re-exported for the callers that always read them here
 export {
@@ -37,8 +38,8 @@ export class XpService {
   ) {}
 
   /**
-   * Appends an XP ledger row and bumps users.xp in one step, idempotent per (source, ref_id) when refId is given (a
-   * duplicate awards 0). Pass `executor` to run in an existing transaction. The row also records the league-counted XP
+   * Appends an XP ledger row and brings the totals on `users` up to date in one step (all their XP, and the season's
+   * league-counted XP), idempotent per (source, ref_id) when refId is given (a duplicate awards 0). Pass `executor` to run in an existing transaction. The row also records the league-counted XP
    * (rules.ts) from the learner's earlier XP that day; their user row is locked first, so concurrent awards are counted
    * in turn and cannot both find the cap untouched. The lock is FOR NO KEY UPDATE, the strength every award already took,
    * since a stronger one would wait on every transaction inserting a row that references the user.
@@ -70,19 +71,21 @@ export class XpService {
 
   private async insert(input: XpAward, db: Executor): Promise<AwardedXp | null> {
     await db.query(`SELECT 1 FROM users WHERE id = $1 FOR NO KEY UPDATE`, [input.userId]);
-    const day = await db.query<{ game: number; other: number }>(
-      `SELECT COALESCE(SUM(amount) FILTER (WHERE source = ANY($2::text[])), 0)::int AS game,
-              COALESCE(SUM(amount) FILTER (WHERE NOT (source = ANY($2::text[]))), 0)::int AS other
-         FROM xp_ledger
-        WHERE user_id = $1 AND amount > 0
-          AND created_at >= date_trunc('day', now() AT TIME ZONE 'UTC') AT TIME ZONE 'UTC'`,
-      [input.userId, GAME_XP_SOURCES],
+    // The season's total is read from the ledger rather than added to, so it starts itself afresh with a season.
+    const season = leagueSeasonOf(new Date());
+    const before = await db.query<{ game: number; other: number; season: number }>(
+      `SELECT COALESCE(SUM(l.amount) FILTER (WHERE l.source = ANY($2::text[]) AND l.created_at >= today.start), 0)::int AS game,
+              COALESCE(SUM(l.amount) FILTER (WHERE NOT (l.source = ANY($2::text[])) AND l.created_at >= today.start), 0)::int AS other,
+              COALESCE(SUM(${countedXpSql('l')}), 0)::int AS season
+         FROM xp_ledger l, (SELECT date_trunc('day', now() AT TIME ZONE 'UTC') AT TIME ZONE 'UTC' AS start) today
+        WHERE l.user_id = $1 AND l.amount > 0 AND l.created_at >= $3`,
+      [input.userId, GAME_XP_SOURCES, seasonStartsAt(season)],
     );
     const counted = countedXp(input.source, input.amount, {
-      gameToday: day.rows[0]?.game ?? 0,
-      otherToday: day.rows[0]?.other ?? 0,
+      gameToday: before.rows[0]?.game ?? 0,
+      otherToday: before.rows[0]?.other ?? 0,
     });
-    // the ledger row and the total in one statement: the total moves only when the row went in
+    // the ledger row and the totals in one statement: the totals move only when the row went in
     const inserted = await db.query<{ amount: number }>(
       `WITH ins AS (
          INSERT INTO xp_ledger (user_id, source, amount, ref_id, counted)
@@ -90,9 +93,9 @@ export class XpService {
          ON CONFLICT (source, ref_id) DO NOTHING
          RETURNING user_id, amount
        )
-       UPDATE users u SET xp = u.xp + ins.amount FROM ins WHERE u.id = ins.user_id
+       UPDATE users u SET xp = u.xp + ins.amount, season_xp = $6, xp_season = $7 FROM ins WHERE u.id = ins.user_id
        RETURNING ins.amount`,
-      [input.userId, input.source, input.amount, input.refId ?? null, counted],
+      [input.userId, input.source, input.amount, input.refId ?? null, counted, (before.rows[0]?.season ?? 0) + counted, season],
     );
     if ((inserted.rowCount ?? 0) === 0) return null;
     return { userId: input.userId, source: input.source, amount: input.amount, counted, refId: input.refId };

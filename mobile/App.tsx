@@ -528,7 +528,7 @@ function SignedInRoot() {
       <RootStack.Screen name="Rankings" options={card}>
         {({ route, navigation }) => (
           <GuestWall reason="league" onBack={backFrom(navigation)}>
-            <RankingsScreen board={route.params?.board} span={route.params?.span} onExit={backFrom(navigation)} />
+            <RankingsScreen span={route.params?.span} onExit={backFrom(navigation)} />
           </GuestWall>
         )}
       </RootStack.Screen>

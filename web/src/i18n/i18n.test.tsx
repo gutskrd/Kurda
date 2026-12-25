@@ -165,10 +165,9 @@ describe('the catalogues', () => {
       }
     });
   });
-  /** Zêr keeps one name on the boards, the purse and the gift picker; gems belong to the garden and never stand in for it. */
-  it('name Zêr alike on the leaderboards, the purse and the gift picker', () => {
+  /** Zêr keeps one name in the purse, the gift picker and the league; gems belong to the garden and never stand in for it. */
+  it('name Zêr alike in the purse, the gift picker and the league', () => {
     for (const [code, catalogue] of Object.entries({ en, ...CATALOGUES })) {
-      expect(catalogue['rankings.board.zer'], code).toBe('Zêr');
       for (const key of ['nav.yourPurse', 'gift.picker.balance', 'leagues.result.zer'] as const) {
         expect(catalogue[key], `${code} ${key}`).toContain('Zêr');
       }

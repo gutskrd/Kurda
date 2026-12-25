@@ -808,8 +808,6 @@ export type TranslationKey =
   | 'leagues.goalHintSafe'
   | 'leagues.goalHintUp'
   | 'leagues.place'
-  | 'leagues.card.up'
-  | 'leagues.card.down'
   | 'leagues.card.open'
   | 'leagues.xpCount'
   | 'leagues.zer'
@@ -1586,27 +1584,20 @@ export type TranslationKey =
 
   | 'tags.sensitiveConsent'
   | 'rankings.title'
-  | 'rankings.board.xp'
   | 'rankings.span.week'
   | 'rankings.span.all'
   | 'rankings.scope.global'
   | 'rankings.scope.country'
-  | 'rankings.compareWith'
   | 'rankings.noCountry'
   | 'rankings.noCountryBody'
-  | 'rankings.showMore'
   | 'rankings.empty.friends'
   | 'rankings.empty.friendsBody'
   | 'rankings.empty.country'
   | 'rankings.empty.countryBody'
   | 'rankings.empty.global'
   | 'rankings.empty.globalBody'
-  | 'rankings.rankBy'
-  | 'rankings.board.zer'
   | 'rankings.topOnly'
   | 'rankings.notInTop'
-  | 'rankings.empty.balanceGlobalBody'
-  | 'rankings.empty.balanceCountryBody'
   | 'games.you'
 
   | 'profile.edit'
@@ -6014,7 +6005,13 @@ export type TranslationKey =
   | 'chat.sticker'
   | 'letters.sticker.kept'
   | 'letters.sticker.letGo'
-  | 'page.community';
+  | 'page.community'
+  | 'rankings.span'
+  | 'rankings.span.season'
+  | 'rankings.season.lastDay'
+  | 'rankings.empty.countryEver'
+  | 'rankings.scope.league'
+  | 'rankings.compareWith';
 
 /** One language's strings, every key required, so a missing one is a type error in that language's file. */
 export type Catalog = Record<TranslationKey, string>;

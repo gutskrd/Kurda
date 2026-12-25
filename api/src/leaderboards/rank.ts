@@ -4,27 +4,19 @@
  */
 
 /**
- * What a board ranks: this week's XP, starting afresh every Monday; all the XP ever earned; or the Zêr each person holds
- * now, which says something different and so has a board of its own.
+ * What a board ranks: this week's XP, starting afresh every Monday; the XP of the season under way, a quarter of the
+ * year (shared leagues.ts `leagueSeasonOf`); or all the XP ever earned.
  */
-export const BOARD_TYPES = ['weekly_xp', 'all_time_xp', 'zer'] as const;
+export const BOARD_TYPES = ['weekly_xp', 'season_xp', 'all_time_xp'] as const;
 export type BoardType = (typeof BOARD_TYPES)[number];
 
 export function isBoardType(value: string): value is BoardType {
   return (BOARD_TYPES as readonly string[]).includes(value);
 }
 
-/** The board that starts afresh every week; every other board has one key for all time and stops at a depth. */
+/** The board summed from the ledger each time; the others read a total kept beside it and stop at a depth. */
 export function isWeeklyBoard(type: BoardType): type is 'weekly_xp' {
   return type === 'weekly_xp';
-}
-
-/** The balance boards and the wallet currency behind each. */
-export const BALANCE_BOARDS = { zer: 'zer' } as const;
-export type BalanceBoardType = keyof typeof BALANCE_BOARDS;
-
-export function isBalanceBoard(type: BoardType): type is BalanceBoardType {
-  return type === 'zer';
 }
 
 /** Who a board covers: everyone, your friends, or people in your country. */
@@ -71,7 +63,7 @@ export function withSelf(rows: ScoreRow[], self: ScoreRow): ScoreRow[] {
 
 /**
  * Attaches ranks to a descending score list, ties sharing the higher place (1, 2, 2, 4) as in `rankForScore`, so a
- * row's number matches the board's `me`. Balances tie often. `startAt` is the first row's 0-based position on the
+ * row's number matches the board's `me`. `startAt` is the first row's 0-based position on the
  * whole board, so page two continues from 26; `firstRank` is that row's own place when it ties with the previous
  * page, defaulting to startAt + 1.
  */

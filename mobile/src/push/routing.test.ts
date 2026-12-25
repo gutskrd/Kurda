@@ -60,9 +60,9 @@ describe('pushTarget: each push the API sends opens somewhere sensible', () => {
   });
 
   it('moving up a league, and a Pêla week, open the league on Rankings', async () => {
-    expect(await landing({ kind: 'league_promotion', weekKey: '2026-10-19', tier: 'cem', category: 'progress' })).toEqual([['Rankings', { board: 'xp', span: 'week' }]]);
-    expect(await landing({ kind: 'league_trophy', weekKey: '2026-10-19', tier: 'okyanus', category: 'progress' })).toEqual([['Rankings', { board: 'xp', span: 'week' }]]);
-    expect(await landing({ kind: 'league_safe', weekKey: '2026-10-19', tier: 'cem', category: 'progress' })).toEqual([['Rankings', { board: 'xp', span: 'week' }]]);
+    expect(await landing({ kind: 'league_promotion', weekKey: '2026-10-19', tier: 'cem', category: 'progress' })).toEqual([['Rankings', { span: 'week' }]]);
+    expect(await landing({ kind: 'league_trophy', weekKey: '2026-10-19', tier: 'okyanus', category: 'progress' })).toEqual([['Rankings', { span: 'week' }]]);
+    expect(await landing({ kind: 'league_safe', weekKey: '2026-10-19', tier: 'cem', category: 'progress' })).toEqual([['Rankings', { span: 'week' }]]);
   });
 
   it('an invite to play is accepted on the way into its lobby', async () => {

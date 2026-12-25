@@ -30,6 +30,7 @@ import {
   type LeagueWeekResult,
   type LeagueWeekXp,
 } from '@kurda/shared';
+import { resolveAvatarUrl, type PublicUrl } from '../cosmetics/access.js';
 import type { GewherInput } from '../earn/gewher.js';
 import { utcOffsetMinutes } from './league-logic.js';
 import { notKnownAdultSql, shownToSql } from '../users/age.js';
@@ -146,6 +147,8 @@ export interface LeagueDeps {
   badges?: LeagueWeekListener;
   /** XP a week for promotion to count and for nobody to be demoted (`DEFAULT_WEEKLY_GOAL_XP`) */
   weeklyGoalXp?: number;
+  /** Where a stored photo is served from, for the faces in a group's table; without it everyone wears their avatar. */
+  publicUrl?: PublicUrl;
   log?: Log;
 }
 
@@ -165,6 +168,8 @@ interface MemberRow {
   tier: string;
   username: string;
   shown: boolean;
+  profile_photo_key: string | null;
+  selected_avatar_key: string | null;
   xp: number;
 }
 
@@ -199,12 +204,14 @@ interface MembershipRow {
  */
 export class LeagueService {
   private readonly goalXp: number;
+  private readonly publicUrl: PublicUrl;
 
   constructor(
     private readonly pool: pg.Pool,
     private readonly deps: LeagueDeps = {},
   ) {
     this.goalXp = deps.weeklyGoalXp ?? DEFAULT_WEEKLY_GOAL_XP;
+    this.publicUrl = deps.publicUrl ?? (() => null);
   }
 
   get weeklyGoalXp(): number {
@@ -422,7 +429,7 @@ export class LeagueService {
     // Anyone who left mid-week, whose default changed (an adult account found to be a minor's) or whose account is gone
     // is not shown.
     const rows = await executor.query<MemberRow>(
-      `SELECT m.user_id, m.tier, u.username, ${shownToSql('u', '$3::uuid')} AS shown,
+      `SELECT m.user_id, m.tier, u.username, u.profile_photo_key, u.selected_avatar_key, ${shownToSql('u', '$3::uuid')} AS shown,
               COALESCE((SELECT SUM(${countedXpSql('l')}) FROM xp_ledger l
                          WHERE l.user_id = m.user_id AND ${inWeekSql('l', '$2')}), 0)::int AS xp
          FROM league_members m JOIN users u ON u.id = m.user_id
@@ -533,6 +540,7 @@ export class LeagueService {
       return {
         userId: row.shown ? s.userId : null,
         username: row.shown ? row.username : null,
+        avatarUrl: row.shown ? resolveAvatarUrl(row.profile_photo_key, row.selected_avatar_key, this.publicUrl) : null,
         weeklyXp: s.weeklyXp,
         rank: s.rank,
         isSelf: s.userId === userId,

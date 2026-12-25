@@ -183,7 +183,7 @@ export async function confirmBot(db: Executor, userId: string, adminId: string |
       -xp,
       `bot:${userId}:${Date.now()}`,
     ]);
-    await db.query(`UPDATE users SET xp = xp + $2 WHERE id = $1`, [userId, -xp]);
+    await db.query(`UPDATE users SET xp = xp + $2, season_xp = 0 WHERE id = $1`, [userId, -xp]);
   }
   await db.query(`UPDATE bot_scores SET status = 'confirmed', resolved_at = now(), resolved_by = $2 WHERE user_id = $1`, [
     userId,

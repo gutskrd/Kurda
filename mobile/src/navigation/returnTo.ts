@@ -64,13 +64,13 @@ export function returningTo<Action extends NavigationAction>(action: Action, pla
 }
 
 /**
- * Screens that became Rankings, and what each opens on: the league's name opens XP this week, where the league is. Older
+ * Screens that became Rankings, and what each opens on: the league's name opens this week, where the league is. Older
  * notifications and links still name them.
  */
 export const RENAMED: Readonly<Record<string, { name: keyof RootStackParamList; params?: object }>> = {
-  League: { name: 'Rankings', params: { board: 'xp', span: 'week' } },
+  League: { name: 'Rankings', params: { span: 'week' } },
   Ranks: { name: 'Rankings' },
-  Season: { name: 'Rankings' },
+  Season: { name: 'Rankings', params: { span: 'season' } },
 };
 
 /** Places that are tabs, so a way to one by its own name from a page above the tabs goes down to that tab. */

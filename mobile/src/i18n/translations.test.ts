@@ -65,11 +65,10 @@ describe('translation catalogs', () => {
     for (const { code, nativeName } of APP_LOCALES) expect(LOCALE_LABEL[code]).toBe(nativeName);
   });
 
-  it('names the one currency the same on the leaderboards, the shop and the gift sheet, and keeps the garden’s gems out of them', () => {
+  it('names the one currency the same in the league, the shop and the gift sheet, and keeps the garden’s gems out of them', () => {
     for (const locale of LOCALES) {
       const c = TRANSLATIONS[locale];
-      expect(c['rankings.board.zer'], locale).toBe('Zêr');
-      for (const key of ['shop.earnMoreZer', 'gift.picker.balance', 'leagues.zer', 'learn.rankingsSub'] as const) {
+      for (const key of ['shop.earnMoreZer', 'gift.picker.balance', 'leagues.zer'] as const) {
         expect(c[key], `${locale} ${key}`).toContain('Zêr');
       }
       // The garden's gems are earned by learning and never bought, sold or given, so where money and gifts are they are never named.

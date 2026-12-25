@@ -11,7 +11,7 @@ import { Button } from '../components/Button';
 import { useLocale, useT, type Translate } from '../i18n/I18nProvider';
 import { LeagueCard } from '../leagues/LeagueCard';
 import { RankList, RankRow } from '../ui/RankRow';
-import { BOARD_NAME, BoardAmount, BoardSwitch, SpanSwitch, boardFor, isRankKind, type BoardType, type RankKind, type XpSpan } from '../ui/BoardSwitch';
+import { SpanSwitch, XpAmount, spanMeta, type BoardType } from '../ui/SpanSwitch';
 import type { MessageKey } from '../i18n/en';
 import { useArrival } from '../lib/motion';
 
@@ -32,7 +32,7 @@ interface Board {
   total: number;
   /** Your own place; its rank is null only below the cut of a board that stops at `depth`. */
   me: { rank: number | null; score: number } | null;
-  /** Every board but this week's lists only this many. */
+  /** The season's and all time's boards list only this many. */
   depth?: number;
   /** Country scope only; null when the profile has no country. */
   country?: string | null;
@@ -49,40 +49,24 @@ const SCOPES: { key: Scope; labelKey: MessageKey }[] = [
 ];
 
 /**
- * Where you stand: by XP or Zêr. XP is this week's by default, with your league first as a card that opens the
- * whole league, or all time's. What is ranked (`?board=zer`) and the span (`?span=all`) are in the address, so either
- * can be linked to; who you are compared with is a choice of the moment, starting at everyone.
+ * Where you stand: the most XP this week, this season or of all time. This week puts your league first, as a card that
+ * opens the whole league. The time is in the address (`?span=season`), so it can be linked to; who you are compared
+ * with is a choice of the moment, starting at everyone.
  */
 export function Rankings(): React.JSX.Element {
   const t = useT();
   const { status } = useAuth();
   const [params, setParams] = useSearchParams();
-  const asked = params.get('board');
-  // `weekly_xp` was this week's board in older links.
-  const kind: RankKind = isRankKind(asked) ? asked : 'xp';
-  const span: XpSpan = params.get('span') === 'all' ? 'all' : 'week';
+  const span = spanMeta(params.get('span'));
   const [scope, setScope] = useState<Scope>('global');
-  const set = (key: string, value: string | null): void => {
-    setParams(
-      (prev) => {
-        const out = new URLSearchParams(prev);
-        out.delete('tab');
-        if (value === null) out.delete(key);
-        else out.set(key, value);
-        return out;
-      },
-      { replace: true },
-    );
-  };
-  const type = boardFor(kind, span);
+  const turn = (next: string): void => setParams(next === 'week' ? {} : { span: next }, { replace: true });
 
   return (
     <div className="container container-narrow rankings-page">
       <h1 className="sr-only">{t('rankings.title')}</h1>
-      <BoardSwitch value={kind} onChange={(next) => set('board', next === 'xp' ? null : next)} />
-      {kind === 'xp' && <SpanSwitch value={span} onChange={(next) => set('span', next === 'all' ? 'all' : null)} />}
+      <SpanSwitch value={span.key} onChange={turn} />
       {/* This week's XP is the league's: the reader's own group comes first. */}
-      {type === 'weekly_xp' && status === 'signedIn' && <LeagueCard />}
+      {span.key === 'week' && status === 'signedIn' && <LeagueCard />}
       <div className="toolbar" role="tablist" aria-label={t('rankings.compareWith')}>
         {SCOPES.map((s) => (
           <button
@@ -96,7 +80,7 @@ export function Rankings(): React.JSX.Element {
           </button>
         ))}
       </div>
-      <Leaderboard type={type} scope={scope} />
+      <Leaderboard type={span.board} name={span.boardName} scope={scope} />
     </div>
   );
 }
@@ -108,7 +92,7 @@ type MeAt = 'shown' | 'above' | 'below' | 'absent';
  * One board a page at a time. Your own row is picked out in place, and kept in view at the foot of the window while the
  * page has not reached it or it is still further down.
  */
-function Leaderboard({ type, scope }: { type: BoardType; scope: Scope }): React.JSX.Element {
+function Leaderboard({ type, name, scope }: { type: BoardType; name: MessageKey; scope: Scope }): React.JSX.Element {
   const { client, user } = useAuth();
   const t = useT();
   const locale = useLocale();
@@ -203,7 +187,7 @@ function Leaderboard({ type, scope }: { type: BoardType; scope: Scope }): React.
             </p>
           )}
 
-          <RankList label={t(BOARD_NAME[type])} arriving={arriving}>
+          <RankList label={t(name)} arriving={arriving}>
             {entries.map((e) => (
               <RankRow
                 key={e.userId}
@@ -211,7 +195,7 @@ function Leaderboard({ type, scope }: { type: BoardType; scope: Scope }): React.
                 name={e.username}
                 href={`/app/users/${e.userId}`}
                 avatarUrl={e.avatarUrl ?? null}
-                score={<BoardAmount type={board!.type} amount={e.score} />}
+                score={<XpAmount amount={e.score} />}
                 me={e.userId === user?.id}
                 lazy
                 marker={e.userId === user?.id ? <span className="rank-you">{t('rankings.youMarker')}</span> : undefined}
@@ -242,7 +226,7 @@ function Leaderboard({ type, scope }: { type: BoardType; scope: Scope }): React.
               rank={board.me.rank}
               name={t('games.you')}
               avatarUrl={user?.avatarUrl ?? null}
-              score={<BoardAmount type={board.type} amount={board.me.score} />}
+              score={<XpAmount amount={board.me.score} />}
               me
             />
           </RankList>
@@ -268,9 +252,9 @@ function emptyTitleKey(scope: Scope): MessageKey {
   return 'rankings.empty.global';
 }
 
-/** This week's empty states talk about this week, the balances' about holding some; all time has neither. */
+/** Your country's empty board asks for XP this week only where it counts this week. */
 function emptyMessageKey(scope: Scope, type: BoardType): MessageKey {
   if (scope === 'friends') return 'rankings.empty.friendsBody';
-  if (scope === 'country') return type === 'weekly_xp' ? 'rankings.empty.countryBody' : 'rankings.empty.balanceCountryBody';
-  return type === 'zer' ? 'rankings.empty.balanceGlobalBody' : 'rankings.empty.globalBody';
+  if (scope === 'country') return type === 'weekly_xp' ? 'rankings.empty.countryBody' : 'rankings.empty.countryEver';
+  return 'rankings.empty.globalBody';
 }

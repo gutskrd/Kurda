@@ -457,8 +457,8 @@ describe.skipIf(!DATABASE_URL)('learning leagues (integration)', () => {
       const view = await leagues.standings(me.id);
       expect(view).toMatchObject({ mode: 'league', joined: true, tier: 'gol', weeklyXp: 200, goalXp: 150, goalMet: true, safe: true });
       expect(view.standings).toHaveLength(2);
-      expect(view.standings[0]).toMatchObject({ isSelf: true, userId: me.id, weeklyXp: 200, rank: 1, tier: 'gol' });
-      expect(view.standings[1]).toMatchObject({ isSelf: false, userId: null, username: null, weeklyXp: 100 });
+      expect(view.standings[0]).toMatchObject({ isSelf: true, userId: me.id, avatarUrl: expect.stringMatching(/\.png$/), weeklyXp: 200, rank: 1, tier: 'gol' });
+      expect(view.standings[1]).toMatchObject({ isSelf: false, userId: null, username: null, avatarUrl: null, weeklyXp: 100 });
       expect(new Date(view.endsAt).getUTCDay()).toBe(1);
       expect(view.recentWeeks).toHaveLength(5);
       expect(view.recentWeeks.at(-1)).toMatchObject({ weekKey: week, xp: 200, goalMet: true });

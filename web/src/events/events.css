@@ -146,6 +146,11 @@
   font-weight: 650;
   font-variant-numeric: tabular-nums;
 }
+.event-reward {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
 .event-quest-foot {
   display: flex;
   align-items: center;

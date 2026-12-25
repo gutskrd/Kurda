@@ -4,10 +4,10 @@ import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
 import { I18nProvider } from '../i18n/I18nProvider';
 import { en } from '../i18n/en';
-import { BoardAmount, BoardSwitch, SpanSwitch, boardFor, isRankKind } from './BoardSwitch';
+import { SpanSwitch, XpAmount, spanMeta, type XpSpan } from './SpanSwitch';
 import { RankList, RankRow } from './RankRow';
 
-/* The rankings' switches, usable by keyboard and screen reader, and the amounts the rows show. */
+/* The rankings' switch, usable by keyboard and screen reader, and the amounts the rows show. */
 
 /** What a row reads as, leaving out the words inside a picture that is hidden from a screen reader. */
 function readable(el: Element): string {
@@ -52,31 +52,31 @@ afterEach(() => {
   delete (HTMLElement.prototype as Partial<HTMLElement>).animate;
 });
 
-describe('the rankings switches’ lens', () => {
-  const show = (value: 'xp' | 'zer') => (
+describe('the rankings switch’s lens', () => {
+  const show = (value: XpSpan) => (
     <I18nProvider>
-      <BoardSwitch value={value} onChange={() => undefined} />
+      <SpanSwitch value={value} onChange={() => undefined} />
     </I18nProvider>
   );
 
   it('lifts into a lens holding copies of the options to magnify, hidden from screen readers and out of reach', () => {
     const played = moving();
-    const { rerender } = render(show('xp'));
-    const group = screen.getByRole('group', { name: en['rankings.rankBy'] });
+    const { rerender } = render(show('week'));
+    const group = screen.getByRole('group', { name: en['rankings.span'] });
     const lens = group.querySelector('.seg-lens')!;
     expect(lens).toHaveAttribute('aria-hidden', 'true');
     expect(lens).toHaveAttribute('inert');
-    rerender(show('zer'));
+    rerender(show('all'));
     expect(played).toContain(lens);
     // A copy of the switch's options without their radios or names.
     const copy = lens.querySelector('[data-lens-copy]')!;
-    expect(copy.querySelectorAll('.seg-btn')).toHaveLength(2);
-    expect(copy.textContent).toContain('Zêr');
+    expect(copy.querySelectorAll('.seg-btn')).toHaveLength(3);
+    expect(copy.textContent).toContain(en['rankings.span.all']);
     expect(copy.querySelector('input, [id], [name]')).toBeNull();
     // It moves with the lens, on a ground of its own so the options beneath never show through.
     for (const el of lens.querySelectorAll('[data-lens-glass], [data-lens-copy], [data-lens-tint], [data-lens-rim]')) expect(played).toContain(el);
     expect(lens.querySelector<HTMLElement>('[data-lens-glass]')!.style.background).toMatch(/^rgb\(/);
-    expect(within(group).getAllByRole('radio')).toHaveLength(2);
+    expect(within(group).getAllByRole('radio')).toHaveLength(3);
   });
 
   it('draws no lens for a reader who asked for less transparency or more contrast', () => {
@@ -86,108 +86,79 @@ describe('the rankings switches’ lens', () => {
 
   it('stays empty and still under Reduce Motion, where the chosen ground is simply placed', () => {
     const played = moving(true);
-    const { rerender } = render(show('xp'));
-    rerender(show('zer'));
-    const lens = screen.getByRole('group', { name: en['rankings.rankBy'] }).querySelector('.seg-lens')!;
+    const { rerender } = render(show('week'));
+    rerender(show('all'));
+    const lens = screen.getByRole('group', { name: en['rankings.span'] }).querySelector('.seg-lens')!;
     expect(played).toEqual([]);
     for (const copy of lens.querySelectorAll('[data-lens-copy]')) expect(copy.childElementCount).toBe(0);
   });
 });
 
-describe('BoardSwitch', () => {
-  it('offers XP and Zêr as one choice of two, with the chosen one checked', async () => {
+describe('SpanSwitch', () => {
+  it('offers this week, this season or all time as one choice of three, with the chosen one checked', async () => {
     const onChange = vi.fn();
     render(
       <I18nProvider>
-        <BoardSwitch value="zer" onChange={onChange} />
+        <SpanSwitch value="season" onChange={onChange} />
       </I18nProvider>,
     );
-    const group = screen.getByRole('group', { name: en['rankings.rankBy'] });
+    const group = screen.getByRole('group', { name: en['rankings.span'] });
     const radios = within(group).getAllByRole('radio');
-    expect(radios.map((r) => readable(r.closest('label')!))).toEqual([en['rankings.board.xp'], 'Zêr']);
-    expect(within(group).getByRole('radio', { name: 'Zêr' })).toBeChecked();
-    // The bolt and the coin are drawn beside their names.
-    expect(group.querySelectorAll('svg').length).toBeGreaterThanOrEqual(2);
+    expect(radios.map((r) => readable(r.closest('label')!))).toEqual([en['rankings.span.week'], en['rankings.span.season'], en['rankings.span.all']]);
+    expect(within(group).getByRole('radio', { name: en['rankings.span.season'] })).toBeChecked();
 
-    await userEvent.click(within(group).getByRole('radio', { name: en['rankings.board.xp'] }));
-    expect(onChange).toHaveBeenCalledWith('xp');
-    // Choosing the current board changes nothing.
+    await userEvent.click(within(group).getByRole('radio', { name: en['rankings.span.all'] }));
+    expect(onChange).toHaveBeenCalledWith('all');
+    // Choosing the current one changes nothing.
     onChange.mockClear();
-    await userEvent.click(within(group).getByRole('radio', { name: 'Zêr' }));
+    await userEvent.click(within(group).getByRole('radio', { name: en['rankings.span.season'] }));
     expect(onChange).not.toHaveBeenCalled();
   });
 
   it('draws one chosen ground for the switch, kept from screen readers, which follows the choice', () => {
-    const { rerender } = render(
+    const show = (value: XpSpan) => (
       <I18nProvider>
-        <BoardSwitch value="xp" onChange={() => undefined} />
-      </I18nProvider>,
+        <SpanSwitch value={value} onChange={() => undefined} />
+      </I18nProvider>
     );
-    const group = screen.getByRole('group', { name: en['rankings.rankBy'] });
+    const { rerender } = render(show('week'));
+    const group = screen.getByRole('group', { name: en['rankings.span'] });
     const capsules = group.querySelectorAll('.seg-capsule');
     expect(capsules).toHaveLength(1);
     expect(capsules[0]).toHaveAttribute('aria-hidden', 'true');
-    rerender(
-      <I18nProvider>
-        <BoardSwitch value="zer" onChange={() => undefined} />
-      </I18nProvider>,
-    );
+    rerender(show('season'));
     // The same element, moved rather than drawn again, so it can slide.
     expect(group.querySelector('.seg-capsule')).toBe(capsules[0]);
-    expect(within(group).getByRole('radio', { name: 'Zêr' })).toBeChecked();
+    expect(within(group).getByRole('radio', { name: en['rankings.span.season'] })).toBeChecked();
   });
 
-  it('knows what can be ranked by, and the board behind each choice', () => {
-    expect(isRankKind('xp')).toBe(true);
-    expect(isRankKind('zer')).toBe(true);
-    expect(isRankKind('gewher')).toBe(false);
-    expect(isRankKind('weekly_xp')).toBe(false);
-    expect(isRankKind(null)).toBe(false);
-    expect(boardFor('xp', 'week')).toBe('weekly_xp');
-    expect(boardFor('xp', 'all')).toBe('all_time_xp');
-    expect(boardFor('zer', 'all')).toBe('zer');
-  });
-
-  it('offers this week or all time, the chosen one marked', async () => {
-    const onChange = vi.fn();
-    render(
-      <I18nProvider>
-        <SpanSwitch value="week" onChange={onChange} />
-      </I18nProvider>,
-    );
-    const group = screen.getByRole('group', { name: en['rankings.span'] });
-    expect(within(group).getByRole('radio', { name: en['rankings.span.week'] })).toBeChecked();
-    await userEvent.click(within(group).getByRole('radio', { name: en['rankings.span.all'] }));
-    expect(onChange).toHaveBeenCalledWith('all');
+  it('knows the board behind each time an address names, this week for any other', () => {
+    expect(spanMeta('week').board).toBe('weekly_xp');
+    expect(spanMeta('season').board).toBe('season_xp');
+    expect(spanMeta('all').board).toBe('all_time_xp');
+    for (const other of [null, 'zer', 'weekly_xp']) expect(spanMeta(other).key).toBe('week');
   });
 });
 
 describe('a leaderboard row', () => {
-  it('shows the place, the face, the name and the amount with its currency', () => {
+  it('shows the place, the face, the name and the XP', () => {
     const { container } = render(
       <I18nProvider>
         <MemoryRouter>
           <RankList label="board">
-            <RankRow rank={1} name="dilan" href="/app/users/p1" avatarUrl={null} score={<BoardAmount type="zer" amount={12400} />} />
-            <RankRow rank={2} name="azad" avatarUrl={null} score={<BoardAmount type="zer" amount={75} />} />
-            <RankRow rank={3} name="rojin" avatarUrl={null} score={<BoardAmount type="weekly_xp" amount={420} />} />
-            <RankRow rank={4} name="baran" avatarUrl={null} score={<BoardAmount type="all_time_xp" amount={12000} />} />
+            <RankRow rank={1} name="dilan" href="/app/users/p1" avatarUrl={null} score={<XpAmount amount={12400} />} />
+            <RankRow rank={2} name="azad" avatarUrl={null} score={<XpAmount amount={75} />} />
           </RankList>
         </MemoryRouter>
       </I18nProvider>,
     );
     const rows = screen.getAllByRole('listitem');
-    expect(rows.map(readable)).toEqual(['1dilan12,400 Zêr', '2azad75 Zêr', '3rojin420 XP', '4baran12,000 XP']);
+    expect(rows.map(readable)).toEqual(['1dilan12,400 XP', '2azad75 XP']);
     // A large amount is short to the eye, so a row never wraps.
-    expect(rows[0]).toHaveTextContent('12.4K');
-    expect(rows[3]).toHaveTextContent('12K XP');
+    expect(rows[0]).toHaveTextContent('12.4K XP');
     expect(screen.getByRole('link', { name: 'dilan' })).toHaveAttribute('href', '/app/users/p1');
     // A face for every row, the silhouette where there is no picture.
-    expect(container.querySelectorAll('.rank-face')).toHaveLength(4);
-    // The currencies carry their pictures, XP only its unit.
-    expect(rows[0]!.querySelector('.rank-amount svg')).not.toBeNull();
-    expect(rows[1]!.querySelector('.rank-amount svg')).not.toBeNull();
-    expect(rows[2]!.querySelector('.rank-amount')).toBeNull();
+    expect(container.querySelectorAll('.rank-face')).toHaveLength(2);
   });
 
   it('draws a dash, and no podium, for your own row below the cut of a board', () => {
@@ -195,7 +166,7 @@ describe('a leaderboard row', () => {
       <I18nProvider>
         <MemoryRouter>
           <RankList>
-            <RankRow rank={null} name="You" score={<BoardAmount type="zer" amount={35} />} me />
+            <RankRow rank={null} name="You" score={<XpAmount amount={35} />} me />
           </RankList>
         </MemoryRouter>
       </I18nProvider>,
