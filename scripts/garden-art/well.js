@@ -1065,4 +1065,4 @@ function paintWell(ctx, level) {
 export const wellAt = (level) => (ctx) => paintWell(ctx, level);
 
 // The well's oak, shingles and lantern, which the hut beside the garden is built of too.
-export { INK, STAVES, SHINGLES, FIELD, mix, lantern };
+export { INK, STAVES, SHINGLES, FIELD, mix, lantern, shape, inked, stoneBlob };
