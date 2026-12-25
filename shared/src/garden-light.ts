@@ -20,15 +20,15 @@ export interface GardenLight {
 
 /** The light at each turn of the day, by minutes after the learner's midnight; between two, it passes from one to the next. */
 const TURNS: ReadonlyArray<readonly [number, GardenLight]> = [
-  [0, { part: 'night', color: '#1e2c74', alpha: 0.66, glow: 1 }],
-  [5 * 60, { part: 'night', color: '#1e2c74', alpha: 0.66, glow: 1 }],
+  [0, { part: 'night', color: '#17386f', alpha: 0.66, glow: 1 }],
+  [5 * 60, { part: 'night', color: '#17386f', alpha: 0.66, glow: 1 }],
   [6 * 60 + 15, { part: 'dawn', color: '#ff8f7a', alpha: 0.26, glow: 0.3 }],
   [7 * 60 + 45, { part: 'day', color: '#ffffff', alpha: 0, glow: 0 }],
   [17 * 60, { part: 'day', color: '#ffffff', alpha: 0, glow: 0 }],
   [18 * 60 + 30, { part: 'evening', color: '#ff9a3a', alpha: 0.32, glow: 0.35 }],
-  [19 * 60 + 45, { part: 'dusk', color: '#6b55b5', alpha: 0.44, glow: 0.75 }],
-  [21 * 60, { part: 'night', color: '#1e2c74', alpha: 0.66, glow: 1 }],
-  [24 * 60, { part: 'night', color: '#1e2c74', alpha: 0.66, glow: 1 }],
+  [19 * 60 + 45, { part: 'dusk', color: '#4f6d96', alpha: 0.44, glow: 0.75 }],
+  [21 * 60, { part: 'night', color: '#17386f', alpha: 0.66, glow: 1 }],
+  [24 * 60, { part: 'night', color: '#17386f', alpha: 0.66, glow: 1 }],
 ];
 
 /** Looks painted with a light of their own, which the day leaves as they are. */

@@ -21,11 +21,10 @@ import {
   hasUnlocked,
   isOpen,
   isTree,
-  lookOf,
+  lookNumber,
   noTileStock,
   themeZerPrice,
   tileAt,
-  topLevelOf,
   visitorOn,
   visitorPictureOf,
   visitorsMet,
@@ -206,7 +205,7 @@ function visitorSquare(garden: MyGarden): [number, number] | null {
  * fetched at once for gems that fall as the wait runs down; "Water everything" pours it over all that still grows, and
  * each thing can be watered on its own. A lesson wakes the garden each day, so harvest kinds, once grown, gather a few
  * gems to be picked; decorations make the hill beautiful, and trees bear a crop now and then. A tap picks what is ready
- * and fetches a full well; on anything else it opens what the thing is and how far it has come, with raising it a level
+ * and fetches a full well; on anything else it opens what the thing is and how far it has come, with making it finer
  * for gems, moving and putting it in the shed, and the scene points at the thing the next step is done on. The purse
  * sits on the sky, and the garden's tools wait in a dock right under it, where rewards fly up to the purse. Paths
  * lays tiles on the open land, the seed shop sells kinds and potions for gems and the rare trees for Zêr to adults, and
@@ -450,18 +449,13 @@ export function GardenPage(): React.JSX.Element {
     if (res?.ok) tell(res.answer, res.answer.poured > 0 ? [t('garden.poured', { count: number(res.answer.poured) })] : []);
   };
 
-  /**
-   * Fetches the well's water, or fetches it at once for `pay`, the gems shown while it rests: the server takes no more
-   * than that, and a fetch tried again after its answer was lost keeps its key, so it is paid once.
-   */
-  const fetchWell = async (well: GardenWell, pay?: number) => {
+  /** Fetches the well's water; a fetch tried again after its answer was lost keeps its key, so it brings its water once. */
+  const fetchWell = async (well: GardenWell) => {
     const key = fetchTry.current ?? requestId();
     fetchTry.current = key;
-    const res = await run('fetch', 'fetch', pay === undefined ? { requestId: key } : { requestId: key, pay }, (code, fresh) => {
-      if (code === 'GARDEN_HURRY_PRICE') return t('garden.well.priceChanged');
+    const res = await run('fetch', 'fetch', { requestId: key }, (code) => {
       if (code === 'GARDEN_WELL_RESTING') return t('garden.well.resting');
       if (code === 'GARDEN_WATER_FULL') return t('garden.well.storeFull');
-      if (code === 'INSUFFICIENT_FUNDS') return t('garden.shop.short', { count: number(Math.max(1, (fresh?.well?.hurry ?? pay ?? 0) - (fresh?.gewher ?? 0))) });
       return null;
     });
     if (!res) return;
@@ -575,11 +569,11 @@ export function GardenPage(): React.JSX.Element {
     void client.post('/me/garden/visits/seen');
   };
 
-  /** Raises a thing a level; a step that brings a new look shows it lifting into place in the thing's sheet. */
+  /** Makes a thing finer: the new look lifts into place in its sheet. */
   const raise = async (x: GardenThingView) => {
     const step = x.raise;
     if (!step) return;
-    const tap = `${x.id}:${x.level}`;
+    const tap = `${x.id}:${step.to}`;
     const key = raiseTry.current?.key === tap ? raiseTry.current.requestId : requestId();
     raiseTry.current = { key: tap, requestId: key };
     const res = await run(`raise:${x.id}`, 'raise', { id: x.id, requestId: key }, (code, fresh) => {
@@ -597,16 +591,10 @@ export function GardenPage(): React.JSX.Element {
     raiseTry.current = null;
     const after = res.answer.garden.things.find((y) => y.id === x.id);
     if (!after) return;
-    const look = lookOf(x.kind, after.level);
-    const name = kindNamed(t, x.kind).name;
-    if (look > lookOf(x.kind, x.level)) {
-      playLessonSound('garden-look');
-      setRevealed((r) => ({ id: x.id, look, n: (r?.n ?? 0) + 1 }));
-      setNote(t('garden.raise.reveal', { name, look: number(look), looks: number(lookOf(x.kind, topLevelOf(x.kind))) }));
-    } else {
-      playLessonSound('garden-raise');
-      setNote(t('garden.raise.done', { name, level: number(after.level) }));
-    }
+    const { look, of } = lookNumber(x.kind, after.level);
+    playLessonSound('garden-look');
+    setRevealed((r) => ({ id: x.id, look, n: (r?.n ?? 0) + 1 }));
+    setNote(t('garden.raise.reveal', { name: kindNamed(t, x.kind).name, look: number(look), looks: number(of) }));
   };
 
   const moveTo = async (u: number | null, v: number | null) => {
@@ -992,10 +980,9 @@ export function GardenPage(): React.JSX.Element {
           well={well}
           level={wellThing.level}
           at={at}
-          gewher={garden.gewher}
           busy={busy === 'fetch'}
           number={number}
-          onFetch={(pay) => void fetchWell(well, pay)}
+          onFetch={() => void fetchWell(well)}
           onFull={wellFull}
           onOpen={() => {
             playLessonSound('tree-touch');
@@ -1051,7 +1038,7 @@ export function GardenPage(): React.JSX.Element {
             reveal={revealed?.id === thing.id ? revealed : null}
             well={well && well.id === thing.id ? well : null}
             at={at}
-            onFetch={(pay) => well && void fetchWell(well, pay)}
+            onFetch={() => well && void fetchWell(well)}
             onWater={() => void pour(thing.id)}
             bursts={picked.get(thing.id) ?? null}
             onPick={() => void pick(thing.id)}
@@ -1227,26 +1214,16 @@ function Folding({ open, children }: { open: boolean; children: React.ReactNode 
   );
 }
 
-/** What raising a thing a level adds, in a line: gems a day or a well's drops a fetch, or a finer look, and what else it brings. */
+/** What a thing's next look brings, in a line: gems a day or a well's water a fetch, or its beauty alone, and what else it changes. */
 function raiseWords(t: ReturnType<typeof useT>, thing: GardenThingView, number: (n: number) => string): string {
   const step = thing.raise!;
-  const one = step.more === 1;
-  const adds =
-    step.of === 'gewher'
-      ? one
-        ? t('garden.raise.gewher.one')
-        : t('garden.raise.gewher', { count: number(step.more) })
-      : step.of === 'water'
-        ? one
-          ? t('garden.raise.water.one')
-          : t('garden.raise.water', { count: number(step.more) })
-        : t('garden.raise.look');
-  const more = [
-    step.looks ? t('garden.raise.newLook') : null,
+  return [
+    step.of === 'gewher' ? t('garden.raise.gewher', { count: number(step.more) }) : step.of === 'water' ? t('garden.raise.water', { count: number(step.more) }) : t('garden.raise.look'),
     step.rest ? t('garden.raise.rest', { time: restWords(t, step.rest, number) }) : null,
     step.reach === 'corners' ? t('garden.raise.corners') : step.reach === 'twice' ? t('garden.raise.twice') : null,
-  ];
-  return [adds, ...more].filter(Boolean).join(' ');
+  ]
+    .filter(Boolean)
+    .join(' ');
 }
 
 /** What a thing is, how far it has come, and what can be done with it now. */
@@ -1281,10 +1258,10 @@ function ThingDetail({
   reveal: { look: number; n: number } | null;
   /** the sign a pick has just burst out of it, if any */
   bursts: 'gem' | 'gift' | null;
-  /** the well, when this is it: its fetch, its countdown and the price of not waiting */
+  /** the well, when this is it: its fetch and its countdown */
   well: GardenWell | null;
   at: number;
-  onFetch: (pay?: number) => void;
+  onFetch: () => void;
   onWater: () => void;
   onPick: () => void;
   onRaise: () => void;
@@ -1302,6 +1279,7 @@ function ThingDetail({
   const canWater = placed && thing.toward !== null;
   const harvest = gardenUse(thing.kind) === 'harvest';
   const raised = thing.top > 1;
+  const look = lookNumber(thing.kind, thing.level);
   const growing = thing.stage < 2;
   const short = thing.raise ? Math.max(0, thing.raise.gewher - gewher) : 0;
   return (
@@ -1331,9 +1309,9 @@ function ThingDetail({
           {harvest ? t('garden.use.harvest') : t('garden.use.decoration')}
         </p>
       )}
-      {raised && <p className="garden-level">{t('garden.level', { level: number(thing.level), top: number(thing.top) })}</p>}
+      {raised && <p className="garden-level">{t('garden.level', { level: number(look.look), top: number(look.of) })}</p>}
       <p className="garden-sheet-sub">{kindAbout(t, thing.kind)}</p>
-      {well && <WellDetail well={well} at={at} gewher={gewher} busy={busy === 'fetch'} number={number} onFetch={onFetch} />}
+      {well && <WellDetail well={well} at={at} busy={busy === 'fetch'} number={number} onFetch={onFetch} />}
       {toward && thing.toward && (
         <div className="garden-progress">
           <div className="garden-bar" role="progressbar" aria-valuemin={0} aria-valuemax={thing.toward.of} aria-valuenow={thing.toward.done} aria-label={toward}>

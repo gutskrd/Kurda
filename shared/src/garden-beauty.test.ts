@@ -28,16 +28,16 @@ describe('a garden’s beauty', () => {
     expect(gardenBeauty(hill([...grown, one('daisies', 1, 0)]))).toBeGreaterThanOrEqual(VISITOR_BEAUTY.butterflies);
   });
 
-  it('adds a point a level and more for each new look, and a seedling a point until it has grown', () => {
-    expect(thingBeauty(one('pumpkin', 2)) - thingBeauty(one('pumpkin', 1))).toBe(1);
-    expect(thingBeauty(one('pumpkin', 5)) - thingBeauty(one('pumpkin', 4))).toBe(1 + BEAUTY_PER_LOOK);
+  it('adds for each finer look a thing has reached, whichever it wears, and a point for a seedling until it has grown', () => {
+    expect(thingBeauty(one('pumpkin', 5)) - thingBeauty(one('pumpkin', 1))).toBe(BEAUTY_PER_LOOK);
+    expect(thingBeauty({ ...one('pumpkin', 1), reached: 9 })).toBe(thingBeauty(one('pumpkin', 9)));
     expect(thingBeauty(one('roses', 1, 0))).toBe(1);
     expect(thingBeauty(one('roses', 1, 2))).toBeGreaterThan(1);
     expect(thingBeauty(one('flag'))).toBeGreaterThan(thingBeauty(one('bench')));
   });
 
   it('never falls: a thing in the shed and a tile taken up still count', () => {
-    const things = [one('apple', 6), one('bench', 3)];
+    const things = [one('apple', 9), one('bench', 5)];
     const laid = hill(things, { tiles: row('cobbles', 5) });
     const stock = { ...noTileStock(), cobbles: 5 };
     expect(gardenBeauty(hill(things, { tiles: [], tileStock: stock }))).toBe(gardenBeauty(laid));

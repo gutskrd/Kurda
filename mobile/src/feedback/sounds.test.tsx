@@ -50,7 +50,6 @@ describe('which chime a moment plays', () => {
       'tree-plant',
       'tree-touch',
       'tree-refuse',
-      'garden-raise',
       'garden-look',
       'garden-lay',
       'garden-lift',

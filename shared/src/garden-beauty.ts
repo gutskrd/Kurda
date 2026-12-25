@@ -1,16 +1,16 @@
 /**
- * A garden's beauty and the animals it brings. Beauty grows with what is planted and grown, raised, laid and opened,
+ * A garden's beauty and the animals it brings. Beauty grows with what is planted and grown, made finer, laid and opened,
  * and never falls: nothing in a garden is sold, a thing in the shed still counts, and tiles taken up are kept. It buys
  * nothing and pays nothing; it only brings visitors, so it rewards care without becoming another purse.
  */
-import { GARDEN_KINDS, GARDEN_SIDE, lookOf, type GardenFamily, type GardenKey, type GardenLevel, type GardenStage } from './garden.js';
+import { GARDEN_KINDS, GARDEN_SIDE, looksReached, type GardenFamily, type GardenKey, type GardenLevel, type GardenStage } from './garden.js';
 import { GARDEN_TILE_KEYS, type GardenTile, type GardenTileKey } from './garden-tiles.js';
 
 /** What one thing of a family adds once grown; a seedling or sapling adds a point until then. */
 const FAMILY_BEAUTY: Readonly<Record<GardenFamily, number>> = { flower: 4, vegetable: 3, tree: 6, fruit: 6, rare: 6, thing: 5, keepsake: 10 };
 
-/** What each new look adds on top of the level that brings it. */
-export const BEAUTY_PER_LOOK = 3;
+/** What each finer look adds. */
+export const BEAUTY_PER_LOOK = 8;
 /** How many of one kind count, the finest first: a garden is made more beautiful by more kinds, not by eight of one. */
 export const BEAUTY_OF_A_KIND = 2;
 /** What each ring of open land adds. */
@@ -23,6 +23,8 @@ export interface BeautyThing {
   kind: GardenKey;
   stage: GardenStage;
   level: number;
+  /** the finest look it has reached, when it wears another */
+  reached?: number;
 }
 
 /** What beauty reads of a garden. */
@@ -33,11 +35,10 @@ export interface BeautyGarden {
   tileStock: Readonly<Record<GardenTileKey, number>>;
 }
 
-/** What one thing adds: its family's worth once grown, a point a level above the first and more for each new look. */
+/** What one thing adds: its family's worth once grown, and more for each finer look it has reached, whichever it wears. */
 export function thingBeauty(t: BeautyThing): number {
   const grown = t.stage === 2 ? FAMILY_BEAUTY[GARDEN_KINDS[t.kind].family] : 1;
-  const level = Math.max(1, Math.trunc(t.level));
-  return grown + (level - 1) + BEAUTY_PER_LOOK * (lookOf(t.kind, level) - 1);
+  return grown + BEAUTY_PER_LOOK * looksReached(t.kind, t.reached ?? t.level);
 }
 
 /** What the things of a garden add together: the finest few of each kind. */

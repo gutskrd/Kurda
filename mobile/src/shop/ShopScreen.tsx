@@ -56,6 +56,7 @@ import { GiftSentNote } from '../gifts/GiftSentNote';
 import { FrameArt } from './FrameArt';
 import { ItemArt } from './ItemFilters';
 import { YourBird, useLettersHome } from './YourBird';
+import { PotionRow } from './PotionRow';
 import { YourGarden } from './YourGarden';
 import { MembersBox } from './MembersBox';
 import { useZerValue } from './value';
@@ -107,7 +108,7 @@ function withGifts(sections: ShopSection[]): ShopSection[] {
 /**
  * The shop in sections, as folder tabs under the purse (SectionBar): the offers (the bundles with Hevalo+'s royal set
  * first, the members' box, Hevalo+ and the Zêr packs), one tab per kind of item (KindSection, its own search and
- * cards), then your pen pal bird and your garden. Under the tabs the section's name and what it holds, then, on a
+ * cards), then your pen pal bird, your garden and potions for lessons. Under the tabs the section's name and what it holds, then, on a
  * kind's tab, a switch between the Shop and what is yours of that kind (YoursSection); the Gifts tab's Yours side also
  * holds the gifts sent to you and the vault. The section last chosen on this phone opens first, and a tab holding items
  * new since this phone last looked wears a dot (shopMemory.ts), as the Gifts tab does while gifts wait to be opened.
@@ -223,7 +224,7 @@ export function ShopScreen({ onExit, onEarnMore, getZer = false }: { onExit: () 
   }, [client, locale, reloadLetters, setBundles, setItems, setMembers]);
   /** The Zêr a new bird left, which the purse at the top and every price then go by. */
   const learnZer = useCallback((zer: number) => setBalances((b) => ({ ...b, zer })), []);
-  /** The gems a new bird bought with them left. */
+  /** The gems a new bird or a potion bought with them left. */
   const learnGems = useCallback((gewher: number) => setBalances((b) => ({ ...b, gewher })), []);
   const purse = purseRead ? balances.zer : null;
 
@@ -454,6 +455,7 @@ export function ShopScreen({ onExit, onEarnMore, getZer = false }: { onExit: () 
           <View style={styles.ownRows}>
             <YourBird home={letters} zer={purse} onZer={learnZer} onGems={learnGems} onSeePlus={offerPlus ? () => navigation.navigate('Plus', { from: 'shop' }) : undefined} />
             <YourGarden />
+            {typeof balances.gewher === 'number' ? <PotionRow gewher={balances.gewher} onGems={learnGems} /> : null}
           </View>
           {items.length === 0 ? <EmptyState title={t('shop.empty')} /> : null}
         </View>

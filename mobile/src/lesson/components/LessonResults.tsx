@@ -619,7 +619,7 @@ function StatCard({
 
 /**
  * What else the lesson moved: the hearts it kept (and, with any lost, that each miss taught something), today's goal from its old to its new place (at `goalAtMs`), then the
- * league place, a new level, any keepsake it set down in the garden and what its learning day brought there fading in. A row whose
+ * league place, a new level, a child's gems, any keepsake it set down in the garden and what its learning day brought there fading in. A row whose
  * numbers could not be read is left out, never guessed.
  */
 function Rows({
@@ -646,6 +646,8 @@ function Rows({
   const dir = useDirection();
   const goal = moments.goal ?? null;
   const keepsakes = garden?.keepsakes ?? [];
+  // The gems it paid a child's profile.
+  const gems = garden?.gewher ?? 0;
   // What the learning day this lesson counted brought to the garden in its first week.
   const news = garden?.days ? newOnDay(t, garden.days, (n) => formatNumber(n, locale)) : [];
   const tier = moments.league ? knownTier(moments.league.tier) : null;
@@ -669,7 +671,7 @@ function Rows({
   }, [from, to, travel]);
 
   // The league, the level and the garden fade in after the goal, whenever their numbers arrive.
-  const later = league !== null || moments.level !== null || keepsakes.length > 0 || news.length > 0;
+  const later = league !== null || moments.level !== null || gems > 0 || keepsakes.length > 0 || news.length > 0;
   useEffect(() => {
     if (!later) return;
     if (!travel) {
@@ -681,7 +683,7 @@ function Rows({
     return () => run.stop();
   }, [later, travel, rows]);
 
-  if (!hearts && !goal && !moments.goalMet && !league && moments.level === null && keepsakes.length === 0 && news.length === 0) return null;
+  if (!hearts && !goal && !moments.goalMet && !league && moments.level === null && gems === 0 && keepsakes.length === 0 && news.length === 0) return null;
   const met = goal ? goal.to >= goal.target : moments.goalMet;
   const goalWords = met
     ? t('learn.today.goalMet')
@@ -748,6 +750,12 @@ function Rows({
         <Animated.View style={[styles.row, { flexDirection: dir.row, backgroundColor: colors.controlTrack, opacity: rows }]}>
           <Icon name="star-fill" size={18} color={colors.gold} />
           <Text style={[styles.rowText, dir.text, { color: colors.textPrimary }]}>{t('lesson.levelUp', { level: formatNumber(moments.level, locale) })}</Text>
+        </Animated.View>
+      ) : null}
+      {gems > 0 ? (
+        <Animated.View style={[styles.row, { flexDirection: dir.row, backgroundColor: colors.controlTrack, opacity: rows }]} testID="lesson-gems">
+          <Icon name="gem" size={22} />
+          <Text style={[styles.rowText, dir.text, { color: colors.textPrimary }]}>{t('garden.harvested', { count: formatNumber(gems, locale) })}</Text>
         </Animated.View>
       ) : null}
       {keepsakes.map((key) => (

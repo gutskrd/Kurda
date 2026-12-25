@@ -210,11 +210,15 @@ describe('the sheet on an iPhone', () => {
     await screen.findByTestId('item-sheet');
     expect(system.stacks).toBe(1);
     await waitFor(() => expect(system.stacks).toBe(2), { timeout: 2000 });
+    // The stack that dropped it stays, emptied, or the phone would hand it to the next that asks.
+    expect(screen.getAllByTestId('stack')).toHaveLength(2);
+    expect(screen.getAllByTestId('item-sheet')).toHaveLength(1);
     tell('onWillAppear');
     tell('onAppear');
     finish();
     fireEvent.click(screen.getByRole('button', { name: 'Close' }));
     await waitFor(() => expect(onClose).toHaveBeenCalledTimes(1), { timeout: 2500 });
+    expect(screen.queryByTestId('stack')).toBeNull();
   });
 
   it('hears that it is up when the system says it is shown and finished in one breath, and then slides away as ever', async () => {

@@ -1048,57 +1048,6 @@
   font-weight: 600;
 }
 
-/* The price of fetching early, one row a stretch of time; the stretch the wait is in now stands out. */
-.garden-ladder {
-  width: 100%;
-  display: grid;
-  gap: 4px;
-  text-align: start;
-}
-
-.garden-ladder-title {
-  margin: 0;
-  font-size: var(--text);
-}
-
-.garden-ladder-sub {
-  margin: 0;
-  color: var(--ink-3);
-}
-
-.garden-ladder ul {
-  margin: 4px 0 0;
-  padding: 0;
-  list-style: none;
-  border: 1px solid var(--border);
-  border-radius: var(--r-md);
-  overflow: hidden;
-}
-
-.garden-ladder li {
-  display: flex;
-  justify-content: space-between;
-  gap: 12px;
-  padding: 8px 12px;
-  font-variant-numeric: tabular-nums;
-}
-
-.garden-ladder li + li {
-  border-top: 1px solid var(--border);
-}
-
-.garden-ladder li.is-now {
-  background: var(--accent-soft);
-  color: var(--accent-text);
-  font-weight: 600;
-}
-
-.garden-ladder-price {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-}
-
 .garden-sheet {
   display: grid;
   gap: 8px;

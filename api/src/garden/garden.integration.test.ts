@@ -19,8 +19,8 @@ import {
   GARDEN_MIDDLE,
   GARDEN_RAIN,
   GARDEN_RAIN_AFTER_DAYS,
-  GARDEN_RAISE,
-  GARDEN_TOP_LEVEL,
+  GARDEN_LOOK_PRICES,
+  topLevelOf,
   GARDEN_TILE_KEYS,
   GARDEN_TILE_PRICES,
   GARDEN_WATER_MOST,
@@ -31,8 +31,9 @@ import {
   TREE_ZER_CROPS_A_DAY,
   TREE_GEM_CROPS_A_DAY,
   cropGewherOf,
-  WELL_HURRY,
-  WELL_LEVELS,
+  WELL_LOOKS,
+  CHILD_LESSONS_A_DAY,
+  CHILD_LESSON_GEWHER,
 } from '@kurda/shared';
 import { buildApp } from '../app.js';
 import { loadConfig } from '../config/env.js';
@@ -41,7 +42,7 @@ import { activate } from '../test/activate.js';
 import { bornYearsAgo } from '../test/age.js';
 import { removeLearners } from '../test/progress.js';
 import { WalletService } from '../wallet/service.js';
-import { GARDEN_BUY_REASON, GARDEN_HURRY_REASON, GARDEN_RAISE_REASON, GARDEN_TILES_REASON } from '../earn/gewher.js';
+import { GARDEN_BUY_REASON, GARDEN_RAISE_REASON, GARDEN_TILES_REASON } from '../earn/gewher.js';
 import { GdprService } from '../gdpr/service.js';
 import { GardenService, gardenLearned } from './service.js';
 
@@ -63,7 +64,8 @@ interface Thing {
   perDay: number;
   full: boolean;
   level: number;
-  raise: { gewher: number; more: number; of: 'gewher' | 'water' | 'look'; rest?: number } | null;
+  reached: number;
+  raise: { gewher: number; to: number; more: number; of: 'gewher' | 'water' | 'look'; rest?: number } | null;
   fetch: { drops: number; rest: number } | null;
 }
 
@@ -123,7 +125,7 @@ describe.skipIf(!DATABASE_URL)('the learner’s garden (integration)', () => {
       water: number;
       poured: number;
       things: Thing[];
-      well: { id: string; drops: number; rest: number; readyIn: number; hurry: number } | null;
+      well: { id: string; drops: number; rest: number; readyIn: number } | null;
       gewher: number;
       zer: number;
       zerBuys: boolean;
@@ -139,8 +141,8 @@ describe.skipIf(!DATABASE_URL)('the learner’s garden (integration)', () => {
     wallet.credit({ userId: who.id, currency, amount, reason: 'admin_adjustment', idempotencyKey: `gd-give:${who.id}:${currency}:${amount}:${Math.random()}` });
   const setGarden = (who: Learner, over: { water?: number; poured?: number }) =>
     pool.query(`UPDATE gardens SET water = COALESCE($2, water), poured = COALESCE($3, poured) WHERE user_id = $1`, [who.id, over.water ?? null, over.poured ?? null]);
-  /** Fetches the well, offering `pay` gems for a resting one, under a key of its own unless one is given. */
-  const fetchWell = (who: Learner, pay?: number, requestId: string = randomUUID()) => call(who, 'POST', '/me/garden/fetch', { requestId, ...(pay === undefined ? {} : { pay }) });
+  /** Fetches the well, under a key of its own unless one is given. */
+  const fetchWell = (who: Learner, requestId: string = randomUUID()) => call(who, 'POST', '/me/garden/fetch', { requestId });
   /** Sets the well's last fetch `minutes` ago, so it has that much less of its rest to go. */
   const fetchedAgo = (who: Learner, minutes: number) => pool.query(`UPDATE gardens SET fetched_at = now() - make_interval(mins => $2) WHERE user_id = $1`, [who.id, minutes]);
   /** A moment `days` from now, for coming back on a later day of the learner's own. */
@@ -150,7 +152,7 @@ describe.skipIf(!DATABASE_URL)('the learner’s garden (integration)', () => {
     const client = await pool.connect();
     try {
       await client.query('BEGIN');
-      const learned = await gardenLearned(client, wallet, who.id, at);
+      const learned = await gardenLearned(client, wallet, who.id, randomUUID(), at);
       await client.query('COMMIT');
       return learned;
     } finally {
@@ -195,9 +197,9 @@ describe.skipIf(!DATABASE_URL)('the learner’s garden (integration)', () => {
     expect(g.things).toEqual([
       expect.objectContaining({ kind: 'beru', u: GARDEN_MIDDLE, v: GARDEN_MIDDLE, stage: 0 }),
       expect.objectContaining({ kind: GARDEN_FIRST_PATCH.kind, u: GARDEN_FIRST_PATCH.u, v: GARDEN_FIRST_PATCH.v, ready: false }),
-      expect.objectContaining({ kind: 'well', u: GARDEN_FIRST_WELL.u, v: GARDEN_FIRST_WELL.v, ready: true, fetch: { drops: WELL_LEVELS[0]!.drops, rest: WELL_LEVELS[0]!.rest } }),
+      expect.objectContaining({ kind: 'well', u: GARDEN_FIRST_WELL.u, v: GARDEN_FIRST_WELL.v, ready: true, fetch: { drops: WELL_LOOKS[0]!.drops, rest: WELL_LOOKS[0]!.rest } }),
     ]);
-    expect(g.well).toEqual({ id: g.things[2]!.id, drops: WELL_LEVELS[0]!.drops, rest: WELL_LEVELS[0]!.rest, readyIn: 0, hurry: 0 });
+    expect(g.well).toEqual({ id: g.things[2]!.id, drops: WELL_LOOKS[0]!.drops, rest: WELL_LOOKS[0]!.rest, readyIn: 0 });
     expect(g.next).toMatchObject({ to: 2, price: GARDEN_LEVELS[0]!.price, dropsLeft: GARDEN_LEVELS[0]!.poured });
     expect(g.things.map((t) => t.level)).toEqual([1, 1, 1]);
     expect(g.tiles).toEqual([]);
@@ -219,17 +221,17 @@ describe.skipIf(!DATABASE_URL)('the learner’s garden (integration)', () => {
   it('fetches the well’s water, then lets it rest, and fetches it once for one request', async () => {
     const ola = await learner('fetch');
     await garden(ola);
-    const one = WELL_LEVELS[0]!;
+    const one = WELL_LOOKS[0]!;
     const requestId = randomUUID();
-    const got = await fetchWell(ola, undefined, requestId);
+    const got = await fetchWell(ola, requestId);
     expect(got.statusCode, got.body).toBe(200);
     expect(got.json()).toMatchObject({ water: one.drops, garden: { water: one.drops } });
     const after = got.json().garden;
-    expect(after.well).toMatchObject({ readyIn: expect.any(Number), hurry: WELL_HURRY.at(-1)!.gewher });
+    expect(after.well).toMatchObject({ readyIn: expect.any(Number) });
     expect(after.well.readyIn).toBeGreaterThan((one.rest - 1) * 60_000);
     expect(after.things.find((t: Thing) => t.kind === 'well')).toMatchObject({ ready: false });
     // the same request tried again answers the garden as it is and fetches nothing more
-    const again = await fetchWell(ola, undefined, requestId);
+    const again = await fetchWell(ola, requestId);
     expect(again.statusCode, again.body).toBe(200);
     expect(again.json()).toMatchObject({ water: 0, garden: { water: one.drops } });
     // a new fetch while it rests is refused, and nothing is taken
@@ -238,7 +240,7 @@ describe.skipIf(!DATABASE_URL)('the learner’s garden (integration)', () => {
     expect(resting.json().code).toBe('GARDEN_WELL_RESTING');
     // once its rest is over it is full again
     await fetchedAgo(ola, one.rest);
-    expect((await garden(ola)).well).toMatchObject({ readyIn: 0, hurry: 0 });
+    expect((await garden(ola)).well).toMatchObject({ readyIn: 0 });
     expect((await fetchWell(ola)).json()).toMatchObject({ water: one.drops, garden: { water: 2 * one.drops } });
     // a store that holds all it can takes nothing more
     await setGarden(ola, { water: GARDEN_WATER_MOST });
@@ -248,44 +250,13 @@ describe.skipIf(!DATABASE_URL)('the learner’s garden (integration)', () => {
     expect(full.json().code).toBe('GARDEN_WATER_FULL');
   });
 
-  it('fetches a resting well at once for the gems its time left asks, never more than was offered, and once for one request', async () => {
-    const pia = await learner('hurry');
-    await garden(pia);
-    expect((await fetchWell(pia)).statusCode).toBe(200);
-    // about an hour and a half left: the two-hour step
-    await fetchedAgo(pia, WELL_LEVELS[0]!.rest - 90);
-    const price = WELL_HURRY.find((h) => h.within >= 90)!.gewher;
-    expect((await garden(pia)).well).toMatchObject({ hurry: price });
-    const poor = await fetchWell(pia, price);
-    expect(poor.statusCode).toBe(402);
-    expect(poor.json().code).toBe('INSUFFICIENT_FUNDS');
-    await give(pia, 50);
-    const low = await fetchWell(pia, price - 1);
-    expect(low.statusCode).toBe(409);
-    expect(low.json().code).toBe('GARDEN_HURRY_PRICE');
-    const requestId = randomUUID();
-    const paid = await fetchWell(pia, 10, requestId);
-    expect(paid.statusCode, paid.body).toBe(200);
-    expect(paid.json().water).toBe(WELL_LEVELS[0]!.drops);
-    expect(await gems(pia)).toBe(50 - price);
-    expect((await fetchWell(pia, 10, requestId)).json().water).toBe(0);
-    expect(await gems(pia)).toBe(50 - price);
-    const ledger = await pool.query(`SELECT amount, reason FROM wallet_ledger WHERE user_id = $1 AND currency = 'gewher' AND amount < 0`, [pia.id]);
-    expect(ledger.rows).toEqual([{ amount: -price, reason: GARDEN_HURRY_REASON }]);
-    // with a minute left it costs a gem
-    await fetchedAgo(pia, WELL_LEVELS[0]!.rest - 1);
-    expect((await fetchWell(pia, 1)).json().water).toBe(WELL_LEVELS[0]!.drops);
-    expect(await gems(pia)).toBe(50 - price - 1);
-    expect(await wallet.verifyConsistency(pia.id, 'gewher')).toBe(true);
-  });
-
   it('pours its water over what grows, and says so when there is none', async () => {
     const cai = await learner('water');
     await garden(cai);
     await fetchWell(cai);
     const poured = await call(cai, 'POST', '/me/garden/water', {});
     expect(poured.statusCode, poured.body).toBe(200);
-    expect(poured.json()).toMatchObject({ poured: WELL_LEVELS[0]!.drops });
+    expect(poured.json()).toMatchObject({ poured: WELL_LOOKS[0]!.drops });
     expect(poured.json().garden.water).toBe(0);
     // the first water ripens the tomato patch, and picking it pays its first day's gems
     const patch = poured.json().garden.things.find((t: Thing) => t.kind === GARDEN_FIRST_PATCH.kind);
@@ -412,7 +383,7 @@ describe.skipIf(!DATABASE_URL)('the learner’s garden (integration)', () => {
     const ivo = await learner('rain');
     await garden(ivo);
     await fetchWell(ivo);
-    const drops = WELL_LEVELS[0]!.drops;
+    const drops = WELL_LOOKS[0]!.drops;
     const gardens = new GardenService(pool, wallet);
     const short = GARDEN_RAIN_AFTER_DAYS - 1;
     expect((await gardens.mine(ivo.id, later(short))).garden).toMatchObject({ rain: 0, water: drops });
@@ -635,13 +606,13 @@ describe.skipIf(!DATABASE_URL)('the learner’s garden (integration)', () => {
     expect((await garden(kai)).tiles).toEqual([{ u: 3, v: 2, kind: 'cobbles' }]);
   });
 
-  it('raises a grown harvest thing a level for its gems, once for one request, and gathers more each day', async () => {
+  it('makes a grown harvest thing finer for its gems, once for one request, and gathers more each day', async () => {
     const lia = await learner('raise');
     const patch = (await garden(lia)).things.find((t) => t.kind === GARDEN_FIRST_PATCH.kind)!;
     const raise = (id: string, requestId: string = randomUUID()) => call(lia, 'POST', '/me/garden/raise', { id, requestId });
     const day = GARDEN_KINDS.tomatoes.yields;
-    const { costs, more, until } = GARDEN_RAISE.crop;
-    expect(patch).toMatchObject({ level: 1, perDay: day, raise: { gewher: costs[0], more } });
+    const [first, second] = GARDEN_LOOK_PRICES;
+    expect(patch).toMatchObject({ level: 1, reached: 1, perDay: day, raise: { gewher: first, to: 5, more: 4 } });
     // not before it has grown
     const growing = await raise(patch.id);
     expect(growing.statusCode).toBe(409);
@@ -651,73 +622,91 @@ describe.skipIf(!DATABASE_URL)('the learner’s garden (integration)', () => {
     const short = await raise(patch.id);
     expect(short.statusCode).toBe(402);
     expect(short.json().code).toBe('INSUFFICIENT_FUNDS');
-    await give(lia, costs[0]!);
+    await give(lia, first);
     const requestId = randomUUID();
     const raised = await raise(patch.id, requestId);
     expect(raised.statusCode, raised.body).toBe(200);
-    expect((raised.json().garden.things as Thing[]).find((t) => t.id === patch.id)).toMatchObject({ level: 2, perDay: day + more, raise: { gewher: costs[1], more } });
+    expect((raised.json().garden.things as Thing[]).find((t) => t.id === patch.id)).toMatchObject({ level: 5, perDay: day + 4, raise: { gewher: second, to: 9 } });
     expect(await gems(lia)).toBe(0);
     // a retry answers the garden as it is and pays nothing more
-    await give(lia, costs[1]!);
+    await give(lia, second);
     const again = await raise(patch.id, requestId);
     expect(again.statusCode, again.body).toBe(200);
-    expect((again.json().garden.things as Thing[]).find((t) => t.id === patch.id)).toMatchObject({ level: 2 });
-    expect(await gems(lia)).toBe(costs[1]);
+    expect((again.json().garden.things as Thing[]).find((t) => t.id === patch.id)).toMatchObject({ level: 5 });
+    expect(await gems(lia)).toBe(second);
     const ledger = await pool.query(`SELECT amount, reason FROM wallet_ledger WHERE user_id = $1 AND currency = 'gewher' AND amount < 0`, [lia.id]);
-    expect(ledger.rows).toEqual([{ amount: -costs[0]!, reason: GARDEN_RAISE_REASON }]);
-    // the next day of learning it gathers what its level gathers
+    expect(ledger.rows).toEqual([{ amount: -first, reason: GARDEN_RAISE_REASON }]);
+    // the next day of learning it gathers what its look gathers
     await learnOn(lia, 1);
     const next = await new GardenService(pool, wallet).mine(lia.id, later(1));
-    expect(next.garden.things.find((t) => t.id === patch.id)).toMatchObject({ level: 2, pays: day + day + more });
-    // a bench is raised for its looks alone; a keepsake is not raised, nor a thing at the top, nor a thing that is not there
-    await give(lia, GARDEN_KINDS.bench.price + GARDEN_RAISE.fine.costs[0]!);
+    expect(next.garden.things.find((t) => t.id === patch.id)).toMatchObject({ level: 5, pays: day + day + 4 });
+    // a bench is made finer for its looks alone; a keepsake never, nor a thing at its finest, nor a thing that is not there
+    await give(lia, GARDEN_KINDS.bench.price + first);
     const bench = (await call(lia, 'POST', '/me/garden/buy', { kind: 'bench' })).json().placed as string;
     const finer = await raise(bench);
     expect(finer.statusCode, finer.body).toBe(200);
-    expect((finer.json().garden.things as Thing[]).find((t) => t.id === bench)).toMatchObject({ level: 2, perDay: 0, raise: { of: 'look', more: 0 } });
+    expect((finer.json().garden.things as Thing[]).find((t) => t.id === bench)).toMatchObject({ level: 5, perDay: 0, raise: { of: 'look', more: 0 } });
     const { rows: [flag] } = await pool.query(`INSERT INTO garden_things (user_id, kind, u, v, source) VALUES ($1, 'flag', 0, 6, 'keepsake') RETURNING id`, [lia.id]);
     const keepsake = await raise(flag.id);
     expect(keepsake.statusCode).toBe(409);
     expect(keepsake.json().code).toBe('GARDEN_KEEPSAKE');
-    await pool.query(`UPDATE garden_things SET level = $2 WHERE id = $1`, [patch.id, GARDEN_TOP_LEVEL]);
-    const top = await raise(patch.id);
-    expect(top.statusCode).toBe(409);
-    expect(top.json().code).toBe('GARDEN_AT_TOP');
-    expect((await garden(lia)).things.find((t) => t.id === patch.id)).toMatchObject({ level: GARDEN_TOP_LEVEL, perDay: day + (until - 1) * more, raise: null });
+    const top = topLevelOf('tomatoes');
+    await pool.query(`UPDATE garden_things SET level = $2 WHERE id = $1`, [patch.id, top]);
+    const finest = await raise(patch.id);
+    expect(finest.statusCode).toBe(409);
+    expect(finest.json().code).toBe('GARDEN_AT_TOP');
+    expect((await garden(lia)).things.find((t) => t.id === patch.id)).toMatchObject({ level: top, perDay: day + 8, raise: null });
     expect((await raise(randomUUID())).json().code).toBe('GARDEN_NOT_FOUND');
-    expect(await gems(lia)).toBe(costs[1]);
+    expect(await gems(lia)).toBe(second);
     expect(await wallet.verifyConsistency(lia.id, 'gewher')).toBe(true);
   });
 
-  it('raises the well for gems: more drops a fetch each level, and a shorter rest with a new look', async () => {
+  it('shows a thing in any look it has reached, keeps the choice, and shows a new look when one is bought', async () => {
+    const lev = await learner('wear');
+    const patch = (await garden(lev)).things.find((t) => t.kind === GARDEN_FIRST_PATCH.kind)!;
+    const wear = (id: string, level: number) => call(lev, 'POST', '/me/garden/wear', { id, level });
+    const seen = async () => (await garden(lev)).things.find((t) => t.id === patch.id)!;
+    await pool.query(`UPDATE garden_things SET level = 9, growth = 999 WHERE id = $1`, [patch.id]);
+    const worn = await wear(patch.id, 1);
+    expect(worn.statusCode, worn.body).toBe(200);
+    expect(await seen()).toMatchObject({ level: 1, reached: 9, perDay: GARDEN_KINDS.tomatoes.yields + 8 });
+    const early = await wear(patch.id, 13);
+    expect([early.statusCode, early.json().code]).toEqual([409, 'GARDEN_LOOK_NOT_REACHED']);
+    expect((await wear(randomUUID(), 1)).json().code).toBe('GARDEN_NOT_FOUND');
+    // moving it keeps the look it wears, and its finest is worn by asking for it
+    await call(lev, 'POST', '/me/garden/move', { id: patch.id, u: null, v: null });
+    expect(await seen()).toMatchObject({ level: 1, reached: 9 });
+    await wear(patch.id, 9);
+    expect(await seen()).toMatchObject({ level: 9, reached: 9 });
+    await wear(patch.id, 5);
+    await give(lev, GARDEN_LOOK_PRICES[2]);
+    await call(lev, 'POST', '/me/garden/raise', { id: patch.id, requestId: randomUUID() });
+    expect(await seen()).toMatchObject({ level: 13, reached: 13 });
+  });
+
+  it('makes the well finer for gems: more water a fetch and a shorter rest with each look', async () => {
     const wes = await learner('well');
     const well = (await garden(wes)).well!;
-    const [one, two, three, four] = WELL_LEVELS;
-    const costs = GARDEN_RAISE.well.costs;
+    const [one, two, three] = WELL_LOOKS;
     expect((await garden(wes)).things.find((t) => t.id === well.id)).toMatchObject({
       level: 1,
       stage: 2,
       pays: 0,
       fetch: { drops: one!.drops, rest: one!.rest },
-      raise: { gewher: costs[0], more: 1, of: 'water' },
+      raise: { gewher: GARDEN_LOOK_PRICES[0], more: two!.drops - one!.drops, of: 'water', rest: two!.rest },
     });
     // the garden has its well and buys no other
-    await give(wes, GARDEN_KINDS.well.price);
+    await give(wes, GARDEN_LOOK_PRICES[0] + GARDEN_LOOK_PRICES[1]);
     expect((await call(wes, 'POST', '/me/garden/buy', { kind: 'well' })).json().code).toBe('GARDEN_ENOUGH');
-    await give(wes, costs[0]! + costs[1]! + costs[2]! - GARDEN_KINDS.well.price);
-    for (const level of [2, 3, 4]) {
+    for (const look of [two!, three!]) {
       const raised = await call(wes, 'POST', '/me/garden/raise', { id: well.id, requestId: randomUUID() });
       expect(raised.statusCode, raised.body).toBe(200);
-      expect(raised.json().garden.well).toMatchObject({ drops: WELL_LEVELS[level - 1]!.drops });
+      expect(raised.json().garden.well).toMatchObject({ drops: look.drops, rest: look.rest });
     }
-    const g = await garden(wes);
-    expect([two!.drops, three!.drops, four!.drops]).toEqual([one!.drops + 1, one!.drops + 2, one!.drops + 3]);
-    expect(g.well).toMatchObject({ drops: four!.drops, rest: four!.rest });
-    expect(four!.rest).toBeLessThan(one!.rest);
     expect(await gems(wes)).toBe(0);
     const spent = await pool.query(`SELECT count(*)::int AS n FROM wallet_ledger WHERE user_id = $1 AND reason = $2`, [wes.id, GARDEN_RAISE_REASON]);
-    expect(spent.rows[0].n).toBe(3);
-    expect((await fetchWell(wes)).json().water).toBe(four!.drops);
+    expect(spent.rows[0].n).toBe(2);
+    expect((await fetchWell(wes)).json().water).toBe(three!.drops);
     expect(await wallet.verifyConsistency(wes.id, 'gewher')).toBe(true);
   });
 
@@ -830,6 +819,17 @@ describe.skipIf(!DATABASE_URL)('the learner’s garden (integration)', () => {
       [ned.id],
     );
     expect(left.rows[0]).toEqual({ tiles: 0, stock: 0 });
+  });
+
+  it('pays a child’s profile for the day’s first lessons, which are its way to gems, and nobody else', async () => {
+    const [kid, grown] = [await learner('kidlessons'), await learner('grownlessons')];
+    await pool.query(`UPDATE users SET kind = 'child' WHERE id = $1`, [kid.id]);
+    expect(await learnOn(kid, 0)).toMatchObject({ gewher: FIRST_CHEST_GEWHER + CHILD_LESSON_GEWHER });
+    for (let n = 2; n <= CHILD_LESSONS_A_DAY; n++) expect(await learnOn(kid, 0)).toMatchObject({ gewher: CHILD_LESSON_GEWHER });
+    expect(await learnOn(kid, 0)).not.toHaveProperty('gewher');
+    expect(await gems(kid)).toBe(FIRST_CHEST_GEWHER + CHILD_LESSONS_A_DAY * CHILD_LESSON_GEWHER);
+    expect(await learnOn(grown, 0)).not.toHaveProperty('gewher');
+    expect(await gems(grown)).toBe(0);
   });
 
   it('gives a child’s profile the first chest’s gems with its garden, and no rare tree for Zêr', async () => {

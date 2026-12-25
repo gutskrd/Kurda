@@ -8,11 +8,11 @@ describe('the garden’s light through the day', () => {
     for (const h of [8, 12, 16]) expect(at(h)).toEqual({ part: 'day', color: '#ffffff', alpha: 0, glow: 0 });
   });
 
-  it('turns rosy at dawn, warm in the evening, violet at dusk and blue at night, the lamps brightening as it darkens', () => {
+  it('turns rosy at dawn, warm in the evening, blue-grey at dusk and blue at night, the lamps brightening as it darkens', () => {
     expect(at(6, 15)).toMatchObject({ part: 'dawn', color: '#ff8f7a' });
     expect(at(18, 30)).toMatchObject({ part: 'evening', color: '#ff9a3a' });
-    expect(at(19, 45)).toMatchObject({ part: 'dusk', color: '#6b55b5' });
-    expect(at(23)).toMatchObject({ part: 'night', color: '#1e2c74', glow: 1 });
+    expect(at(19, 45)).toMatchObject({ part: 'dusk', color: '#4f6d96' });
+    expect(at(23)).toMatchObject({ part: 'night', color: '#17386f', glow: 1 });
     expect(at(2)).toEqual(at(23));
     const glows = [at(12), at(18, 30), at(19, 45), at(22)].map((l) => l.glow);
     expect(glows).toEqual([...glows].sort((a, b) => a - b));
@@ -42,7 +42,7 @@ describe('the garden’s light through the day', () => {
     expect(litColor('#1592c3', at(12))).toBe('#1592c3');
     expect(litColor('#1592c3', null)).toBe('#1592c3');
     expect(litColor('#ffffff', { part: 'night', color: '#000000', alpha: 0.5, glow: 1 })).toBe('#808080');
-    expect(litColor('#ffffff', { part: 'night', color: '#1e2c74', alpha: 1, glow: 1 })).toBe('#1e2c74');
+    expect(litColor('#ffffff', { part: 'night', color: '#17386f', alpha: 1, glow: 1 })).toBe('#17386f');
     expect(litColor('#000000', at(23))).toBe('#000000');
   });
 

@@ -13,12 +13,12 @@ The rules live in `shared/src/garden.ts`, `garden-tiles.ts`, `garden-beauty.ts`,
 | | Earned by | Spent on | Sold? |
 |---|---|---|---|
 | **Water** (buckets, counted as `drops` in the code) | fetched from the well, which then rests; rain after time away | growing plants, and trees bearing again | never |
-| **Gewher** (gems) | quest chests, the daily claim, league promotion, harvest kinds, watering a friend's plant | seeds, saplings, garden things, more land, potions, fetching the well early, the garden's looks | never |
+| **Gewher** (gems) | quest chests, the daily claim, league promotion, harvest kinds, watering a friend's plant, a child's lessons | seeds, saplings, garden things, finer looks, more land, potions, the garden's looks | never |
 | **Zêr** | Hevalo+ members by learning; bought by adults | looks, gifts, the three rare trees; decorations, tiles and the garden's looks instead of gems | yes, see `docs/money/hevalo-plus.md` |
 
 Gewher is never bought, sold, given, traded or turned into Zêr or money, so everyone earns it alike, members and
-children too. What gathers gems, and every level, ring of land and early fetch, is paid in gems alone, so what a
-garden grows and gathers only ever shows learning.
+children too. What gathers gems, and every finer look and ring of land, is paid in gems alone, so what a garden grows and
+gathers only ever shows learning.
 
 ## A new garden
 
@@ -28,8 +28,8 @@ first day's gem.
 
 One line on the garden's page names the one thing most worth doing now (`gardenNextStep`), and in the phone app one green
 button beside it does it: pick everything that is ready, pour the water held, fetch the well when it is full and something drinks,
-open land once it can be, plant while gems buy something and a square is free, raise something, and otherwise say the
-well is filling or point to the next lesson.
+open land once it can be, plant while gems buy something and a square is free, or give something a finer look. Once nothing
+is left to do the button goes, Hevalo rests and one line says that all is done for now. The next lesson stays one quiet tap away.
 
 ## The first week
 
@@ -45,7 +45,7 @@ learning and the apps show what each day brought once, in a line under the garde
 | 5 | paths, with six stepping stones given to lay |
 | 6 | moving things and the shed |
 | 7 | the garden's looks, and paying in Zêr for an adult |
-| 8 | the whole seed shop; until then Hamo's stall holds daisies, tulips, tomatoes and cabbage |
+| 8 | the whole seed shop; until then Hamo's stall sells daisies, tulips, tomatoes and cabbage, and in the phone app shows the next two kinds as shapes |
 
 A garden past its first week, or one an older server describes without a count, has everything.
 
@@ -92,7 +92,7 @@ to the garden as they left it. Every kind is one of two: a **harvest** kind, whi
   crop in gems, a fortieth of its price (3 for the oak, 10 for the pomegranate), shown on the tree's card, on at most
   three crops a day; past them a crop still comes and says its gems pay again tomorrow. A rare tree's crop pays no gems,
   since Zêr never turns into gems. A crop can also add a gift to the gift bag, and a Hevalo+ member's crop pays 15 Zêr
-  on at most two crops a day. Both limits keep gems spent hurrying the well from turning into more gems or into Zêr.
+  on at most two crops a day.
 - **Watering.** "Water everything" pours the buckets held over everything that drinks, a bucket at a time in turn, the
   plants still growing first. A plant can also be watered alone. Ripe vegetables and bloomed flowers drink nothing
   more, and a tree with a crop waiting drinks nothing until it is picked.
@@ -101,55 +101,57 @@ to the garden as they left it. Every kind is one of two: a **harvest** kind, whi
 - **The beehive** (300 gems, a harvest kind): gathers 2 gems a day, and 1 more for each bloomed flower bed beside it.
 - **Things to sit in the garden:** a flowering bush (60), a bench (120), a birdhouse (150), and from the first Newroz
   Kawa's anvil (150) and the dahol (120).
-- **Potions** for lessons are sold in the seed shop and on the out-of-hearts sheet for 60 gems each, up to the three a
-  learner can hold.
+- **Potions** for lessons cost 60 gems each, up to the three a learner can hold. They are sold on the out-of-hearts sheet,
+  in the phone app's Shop and in the website's seed shop.
 
 ## The well
 
 Every garden has one well, given with the garden beside the tomato patch; it can be moved but never put in the shed,
-and no other can be bought. Fetching it pours its buckets into the garden's water, 4 as given and a bucket more each
-level up to 27, and then it rests before it is full again: 4 hours as given, shorter with each new look, an hour at
-its finest.
+and no other can be bought. Fetching it pours its buckets into the garden's water, and then it rests before it is full
+again. A finer look brings more buckets and a shorter rest.
 
-| Look (levels) | 1 (1–3) | 2 (4–6) | 3 (7–9) | 4 (10–12) | 5 (13–15) | 6 (16–18) | 7 (19–21) | 8 (22–24) |
-|---|---|---|---|---|---|---|---|---|
-| Rest after a fetch | 4 h | 3 h 30 | 3 h | 2 h 30 | 2 h | 1 h 30 | 1 h 15 | 1 h |
+| Look | 1 | 2 | 3 | 4 | 5 |
+|---|---|---|---|---|---|
+| Buckets a fetch | 4 | 10 | 16 | 22 | 27 |
+| Rest after a fetch | 4 h | 3 h | 2 h | 1 h 15 | 1 h |
 
-A resting well can be fetched at once for gems, by the time it still has to rest:
-
-| Time left, up to | 5 min | 15 min | 30 min | 1 h | 2 h | 3 h | 4 h |
-|---|---|---|---|---|---|---|---|
-| Gems | 1 | 2 | 3 | 4 | 6 | 8 | 10 |
-
-- The price only falls while the learner waits, and a short wait costs little, so waiting is always the easy way and
-  hurrying a choice. Gems are never sold, so no money can hurry the well.
-- The app sends the price it showed. The server charges what the well asks at that moment, never more: a price that
-  has risen since is refused and shown again. A fetch tried again after its answer was lost is paid once.
+- From its second look the well's reach takes in the four squares at its corners, and from its third the four beside it
+  grow twice as fast.
+- Nothing hurries a resting well, neither gems nor Zêr: the server answers `GARDEN_WELL_RESTING` with the time left.
 - A fetch fills the garden's store only as far as it has room (9,999 buckets); a store with no room is told to pour first.
-- The well's sheet (on the website a card under the garden) says whether it is full or how long it still rests, counting down by the second,
-  and its sheet lists the price of fetching early for each stretch of its rest.
+- The well's sheet (on the website a card under the garden) says whether it is full or how long it still rests, counting
+  down by the second.
 
-## Levels and looks
+## Finer looks
 
-Every kind but a keepsake can be raised with gems, standing or in the shed, once it has bloomed or grown up. A harvest
-kind rises to level 20 and the well to 24; each level is a little dearer than the last, from a first step a light
-learner reaches in a few days to the dearest step anywhere, 1,400 gems.
+Every kind but a keepsake has five looks, the first it grows into and four finer ones: a finer bed, planter, paving or
+ring round a tree's foot, and a well rebuilt in stone, brick and marble. A look is bought with gems, for a thing standing or
+in the shed, once it has bloomed or grown up. They come in order and cost the same for every kind.
 
-| Ladder | Kinds | Steps cost | What a level adds |
-|---|---|---|---|
-| Crop | vegetables | 60 → 1,200 | a gem a day, up to level 9 |
-| Big | fruit trees, the beehive | 120 → 1,400 | a gem a day, up to level 12 |
-| Well | the well | 150 → 1,400 (23 steps) | a bucket more a fetch, 27 at the top; each new look a shorter rest; its reach grows to the corners and then twice as far |
-| Flower | flowers | 40 → 900 | its looks only |
-| Fine | plain and rare trees, bush, bench, birdhouse | 80 → 1,100 | its looks only |
+| Look | 2 | 3 | 4 | 5 |
+|---|---|---|---|---|
+| Gems | 80 | 200 | 450 | 900 |
 
-- **Looks.** A thing changes its look every four levels (five looks) and the well every three (eight looks): a finer
-  bed, planter, paving or ring round a tree's foot, and a well rebuilt in stone, brick and marble.
-- **Steady gems.** Above level 9 or 12 a level adds only its look, so a whole garden at its top gathers about 116 gems
-  a day, less than learning brings a keen learner, and gems spent on beauty never come back as more gems.
+- **What a look brings.** A vegetable gathers 4 and then 8 gems a day more with its second and third look, a fruit tree
+  and the beehive 4, 8 and 11 with their second, third and fourth. The well brings more water. Everything else, and every
+  look after those, is for its beauty alone, so a whole garden at its finest gathers about 116 gems a day, less than learning
+  brings a keen learner, and gems spent on beauty never come back as more gems.
+- **Wearing a look.** Any look a thing has reached can be worn again for nothing (`POST /me/garden/wear`). What it gathers
+  or brings stays that of its finest look.
+- **In the code** a look is still stored as the `level` it begins at (1, 5, 9, 13 and 17; the well's 1, 7, 13, 19 and 24),
+  so apps that know levels keep working.
 - **The most of each kind.** What gathers gems stays few: one well, one hive, one of each tree and two of each crop, with
   one birdhouse. Flowers, bushes and benches gather nothing and are there to draw with, a row of tulips or a hedge, so a
-  garden may have eight of each. The seed shop shows how many a garden has of each.
+  garden may have eight of each.
+
+## The seed shop
+
+In the phone app Hamo's stall has three picture tabs, flowers, food and trees, and things. Each kind is one large picture
+with its name and one number, its price in gems. What the gems held cover stands first, a ring fills round the price of the
+next one, a tick marks a kind the garden already has, and a kind at its most stands last without a price. Tapping a kind
+opens the garden to choose its square, and it is paid for only when it is set down there. An adult may choose Zêr at that
+moment. Gems are always chosen first. While no open square is free nothing is sold, and the shop says how to make room.
+The website keeps its six sections. The well is not on the stall, since every garden has its one. Earned keepsakes stand in the album beside the animals met.
 
 ## Tiles
 
@@ -161,7 +163,7 @@ through, so the Lay button is always in reach while the hill stays in view.
 
 ## Gems or Zêr
 
-- **Gems only:** harvest kinds, the well, potions, raising a level, more land and fetching the well early.
+- **Gems only:** harvest kinds, potions, finer looks and more land.
 - **Gems or Zêr:** decorations (flowers, plain trees, benches and the like, but not the well) and tiles. The Zêr price
   is the gem price divided by ten, rounded up to the next 5 (`zerForGems`, `zerPriceOf`); for tiles it is worked out
   on the whole change, which is always one request.
@@ -201,7 +203,7 @@ and beauty is the same. Nothing drifts for a learner who asks for less motion.
 ## Light through the day
 
 The garden is lit by the hour on the device it is seen on (`gardenLight` in `shared/src/garden-light.ts`): clear by
-day, rose at dawn, golden in the evening, violet at dusk and deep blue at night, easing from one to the next. As it
+day, rose at dawn, golden in the evening, blue-grey at dusk and deep blue at night, easing from one to the next. As it
 darkens, the hut's windows and the Newroz fire glow. The light is laid over the ground, the things and the clouds;
 signs and the thing being moved stay as they are, so they always read. The night and volcano looks bring their own
 light and are left as painted. A friend's garden is lit by the visitor's hour, not the owner's.
@@ -224,11 +226,11 @@ they sit instead of flying.
 
 ## Beauty and visitors
 
-A garden's beauty grows with what is planted and grown, raised, laid and opened, and never falls: nothing is sold, a
+A garden's beauty grows with what is planted and grown, given finer looks, laid and opened, and never falls: nothing is sold, a
 thing in the shed still counts and tiles taken up are kept. A grown thing adds its family's worth (a keepsake most),
-each level a point and each new look three more, and of one kind the finest two count, so more kinds make a garden more
+each finer look eight more, and of one kind the finest two count, so more kinds make a garden more
 beautiful than eight of one; tiles count up to the hill's 49 squares, the finer ones twice, and
-each ring of land ten. A new garden has 17; one with everything at its top about 1,700.
+each ring of land ten. A new garden has 17; one with everything at its top about 1,900.
 
 Beauty buys nothing and pays nothing. It brings animals to visit, each the first time the garden reaches its beauty:
 butterflies (20), a hedgehog (50), a hoopoe (100), a tortoise (170), a cat (260), a partridge (380), a stork (550)
@@ -239,8 +241,7 @@ them all, showing those still to come as silhouettes.
 
 A card on the garden page points the way, and pays nothing for it: today's three steps (a lesson to wake the garden,
 pick what is ready, pour the water), the next animal to come with the beauty it waits for, and the season's goal, the
-next ring of land, with the buckets poured and the gems it waits for, while there is one, and then the nearest new look
-a thing can be raised to.
+next ring of land, with the buckets poured and the gems it waits for, while there is one, and then the nearest finer look.
 
 ## Friends visiting
 
@@ -303,14 +304,15 @@ Some things are never sold, only earned, and stay in the garden as its history:
 | League promotion | 75 |
 | Harvest kinds | what they gathered, as above |
 | Watering a friend's plant | 2, at most 5 times a day |
+| A child's first two lessons of the day | 10 each |
 
 - A chest says what it holds before it opens, on every quest row: each amount's range, or for a teen, a guest or an
   account of unknown age the one amount they will get, so nothing in a chest is a draw for them.
 - Streak milestones and tournament wins pay no gems; they keep their own rewards.
 - Everything earned counts toward a cap of 3,000 gems a day, above an honest learner's best day.
 - A child's profile has no chests, so it is given the first chest's 150 gems the day its garden is made, under the
-  same key, so nobody gets them twice. It earns gems from its harvest kinds; the daily claim and leagues stay closed
-  to it, as before.
+  same key, so nobody gets them twice. Its lessons pay instead: 10 gems for each of the first two finished in a day,
+  shown on the lesson's results. It also earns from its harvest kinds; the daily claim and leagues stay closed to it.
 
 ## Why it stays fun
 
@@ -321,9 +323,9 @@ Some things are never sold, only earned, and stay in the garden as its history:
 - **The first months.** A bed earns its seed back in two or three weeks of days. Two rings of land to open, a beehive
   and a well that reward where things stand, fruit trees that gather more each day, potions for hard lessons,
   keepsakes for the first days learned and the first promotion, and every kind's Kurdish name to learn.
-- **The long run.** Filling the hill costs a few months of steady gems, and raising everything to its top is a goal
+- **The long run.** Filling the hill costs a few months of steady gems, and giving everything its finest look is a goal
   of a year or more, the visitors and the goals card marking the way. A full garden of harvest kinds pays for potions,
-  new land and levels, while the rare trees, the keepsakes, the looks and the garden's own arrangement are what a
+  new land and finer looks, while the rare trees, the keepsakes, the garden's looks and the garden's own arrangement are what a
   long-time learner shows on their profile.
 - Nothing presses: the well's rest is the garden's only clock and waiting it out costs nothing; nothing is lost for
   missing a day (a full thing, and a full well, simply wait); nothing only money opens.

@@ -1,210 +1,182 @@
-import { Image, StyleSheet, View, type DimensionValue } from 'react-native';
-import { GARDEN_KINDS, GARDEN_MOST, grownPictureOf, zerPriceOf, type GardenKey, type GardenPay, type KeepsakeKey, type MyGarden } from '@kurda/shared';
+import { useState } from 'react';
+import { Image, StyleSheet, View } from 'react-native';
+import Svg, { Circle } from 'react-native-svg';
+import { GARDEN_KINDS, grownPictureOf, pictureBox, zerPriceOf, type GardenKey, type GardenPay, type MyGarden } from '@kurda/shared';
+import { haptic } from '../feedback/haptics';
 import { useI18n } from '../i18n/I18nContext';
-import type { TranslationKey } from '../i18n/translations';
 import { useDirection } from '../reports/direction';
-import { CardWell, artBox, frame, useCardFrame, wellOf } from '../shop/CardFrame';
-import { PricePill } from '../shop/PricePill';
-import { RisesForBubble } from '../theme/WhyBubble';
-import { Icon, type IconName } from '../theme/Icon';
+import { Icon } from '../theme/Icon';
+import { PressableScale } from '../theme/MotionParts';
 import { Text } from '../theme/Text';
 import { useTheme } from '../theme/ThemeProvider';
-import { fitted, spacing, typography } from '../theme/tokens';
+import { fontScaleCap, radii, spacing, typography } from '../theme/tokens';
+import { RisesForBubble, WhyBubble } from '../theme/WhyBubble';
 import { pictureOf } from './GardenScene';
-import { kindAbout, kindLabel, kindNamed } from './names';
+import { kindLabel, kindNamed } from './names';
+import { isEnough, shortOf } from './stalls';
 
 /**
- * One kind on Hamo's stall as a card, drawn as the Shop's are (shop/CardFrame.tsx): its picture with one price on its
- * bottom edge, which buys it, then its name and meaning, and one short line of what matters, each with its glyph: the
- * gems a crop brings, or the water a flower or tree needs, and how many the garden has of the most it holds. Where an
- * adult may pay in Zêr, the pill is the Zêr and the gems are a line at the foot. A keepsake shows a medal that says
- * what earns it; a kind still closed in the first week shows a lock, and reads as one thing to a screen reader.
+ * One kind on Hamo's stall: its picture, its name, and one number, its price. The whole card is the
+ * button, and takes the thing to the hill to choose its square. What the gems do not cover yet keeps its full colours
+ * and says when pressed how many more it takes; the one they reach next shows how far they are in a ring. A tick on the
+ * picture marks what the garden already has. A kind that opens after the first week is its own shape in shadow.
  */
-
-/** What earns each keepsake, said plainly. */
-const EARNED_BY: Record<KeepsakeKey, TranslationKey> = {
-  flag: 'garden.keepsake.flag',
-  kilim: 'garden.keepsake.kilim',
-  sunStone: 'garden.keepsake.sunStone',
-  awardCup: 'garden.keepsake.awardCup',
-  appleCup: 'garden.keepsake.appleCup',
-  fireBowl: 'garden.keepsake.fireBowl',
-  kani: 'garden.keepsake.circle',
-  pir: 'garden.keepsake.circle',
-  colan: 'garden.keepsake.circle',
-  kepir: 'garden.keepsake.circle',
-  tevn: 'garden.keepsake.circle',
-  kevokxane: 'garden.keepsake.circle',
-  koz: 'garden.keepsake.circle',
-  kela: 'garden.keepsake.circle',
-};
-
 export function SeedCard({
   kind: key,
   garden,
-  busy,
   number,
   width,
-  locked = false,
-  onBuy,
+  next = false,
+  soon = false,
+  noRoom,
+  onChoose,
 }: {
   kind: GardenKey;
   garden: MyGarden;
-  busy: string | null;
   number: (n: number) => string;
-  width: DimensionValue;
+  width: number;
+  /** The kind the gems reach next. */
+  next?: boolean;
   /** Shown but not sold until the first week of learning is done. */
-  locked?: boolean;
-  onBuy: (kind: GardenKey, pay: GardenPay) => void;
+  soon?: boolean;
+  /** Why nothing can be set down, while no open square is free. */
+  noRoom: string | null;
+  onChoose: (kind: GardenKey, pay: GardenPay) => void;
 }): React.JSX.Element {
-  const { t, digits } = useI18n();
+  const { t } = useI18n();
   const { colors } = useTheme();
   const dir = useDirection();
-  const card = useCardFrame(width);
-  const well = wellOf(width);
-  const room = artBox(well);
+  const [asked, setAsked] = useState(0);
   const kind = GARDEN_KINDS[key];
   const named = kindNamed(t, key);
-  const keepsake = kind.family === 'keepsake';
-  // Standing or in the shed, as the server counts them.
-  const owned = garden.things.filter((x) => x.kind === key).length;
-  const most = GARDEN_MOST[key];
-  const enough = owned >= most;
   const inGems = kind.currency === 'gewher';
-  const short = Math.max(0, kind.price - (inGems ? garden.gewher : garden.zer));
+  const has = !soon && garden.things.some((x) => x.kind === key);
+  const enough = isEnough(key, garden);
+  const short = shortOf(key, garden);
+  // An adult whose Zêr covers it may go on: the hill offers both ways to pay, and nothing is paid before a square is chosen.
   const inZer = garden.zerBuys ? zerPriceOf(key) : null;
-  const zerShort = inZer === null ? 0 : Math.max(0, inZer - garden.zer);
-
-  const gemPrice = (look: 'pill' | 'line'): React.JSX.Element => (
-    <PricePill
-      look={look}
-      icon="gem"
-      amount={number(kind.price)}
-      ready={short === 0 && !enough}
-      busy={busy === `buy:${key}`}
-      // Gems are never bought: when they are short, the way to more is learning.
-      whyNot={enough ? t('garden.shop.enough') : t('gems.short', { count: number(short) })}
-      accessibilityLabel={t('garden.shop.buyNamedGems', { name: named.name, price: number(kind.price) })}
-      onPress={() => onBuy(key, 'gewher')}
-      testID={`garden-buy-${key}`}
-    />
-  );
-  // One pill fits a narrow card: the Zêr where an adult may pay so (a rare tree costs Zêr alone), else the gems.
-  const pill = locked ? (
-    <PricePill icon="lock" ready={false} accessibilityLabel={t('garden.shop.locked')} />
-  ) : keepsake ? (
-    // Never sold: pressed, it says what earns it.
-    <PricePill
-      icon={owned > 0 ? 'check' : 'medal'}
-      ready={false}
-      whyNot={t(EARNED_BY[key as KeepsakeKey])}
-      accessibilityLabel={owned > 0 ? t('garden.keepsake.held') : t('garden.keepsake.earn')}
-      testID={`garden-keepsake-${key}`}
-    />
-  ) : !inGems ? (
-    <PricePill
-      icon="coin"
-      amount={number(kind.price)}
-      ready={short === 0 && !enough}
-      busy={busy === `buy:${key}`}
-      whyNot={enough ? t('garden.shop.enough') : t('garden.shop.shortZer', { count: number(short) })}
-      accessibilityLabel={t('garden.shop.buyNamedZer', { name: named.name, price: number(kind.price) })}
-      onPress={() => onBuy(key, 'zer')}
-      testID={`garden-buy-${key}`}
-    />
-  ) : inZer !== null ? (
-    <PricePill
-      icon="coin"
-      amount={number(inZer)}
-      ready={zerShort === 0 && !enough}
-      busy={busy === `buy:${key}:zer`}
-      whyNot={enough ? t('garden.shop.enough') : t('garden.shop.shortZer', { count: number(zerShort) })}
-      accessibilityLabel={t('garden.shop.buyNamedZer', { name: named.name, price: number(inZer) })}
-      onPress={() => onBuy(key, 'zer')}
-      testID={`garden-buy-${key}-zer`}
-    />
-  ) : (
-    gemPrice('pill')
-  );
-
-  // The short line's parts, each a glyph and a number, with the whole sentences for a screen reader.
-  const brings = kind.yields > 0 && !keepsake;
-  const needs = !brings && kind.drops > 0 && !keepsake;
-  const said = [
-    brings ? t('garden.daily.chip', { count: number(kind.yields) }) : needs ? t('garden.shop.drops', { count: number(kind.drops) }) : null,
-    // A thing for the garden is told by its description here, which the card has no room to show.
-    !keepsake && !brings && !needs ? kindAbout(t, key) : null,
-    keepsake ? null : t('garden.shop.owned', { count: number(owned), most: number(most) }),
-  ]
-    .filter(Boolean)
-    .join(', ');
-
+  const otherWay = inZer !== null && garden.zer >= inZer;
+  const whyNot = soon
+    ? t('garden.shop.locked')
+    : enough
+      ? t('garden.shop.enough')
+      : short > 0 && !otherWay
+        ? inGems
+          ? t('gems.short', { count: number(short) })
+          : t('garden.shop.shortZer', { count: number(short) })
+        : noRoom;
+  const ready = short === 0 && !enough && !soon;
+  const side = Math.round(width * PICTURE);
+  const picture = grownPictureOf(key);
+  const box = pictureBox(picture, 0, 0);
+  const fit = side / Math.max(box.width, box.height);
+  const price = number(kind.price);
   return (
-    <RisesForBubble
-      style={card}
-      testID={locked ? `garden-locked-${key}` : `garden-shop-${key}`}
-      // A closed card is one thing to a screen reader: what it is and when it opens.
-      accessible={locked}
-      accessibilityLabel={locked ? `${kindLabel(t, key)}, ${t('garden.shop.locked')}` : undefined}
-    >
-      <CardWell well={well}>
-        <Image
-          source={pictureOf(grownPictureOf(key))}
-          style={[{ width: Math.min(room.width, room.height), height: Math.min(room.width, room.height) }, locked && styles.closed]}
-          resizeMode="contain"
-          accessibilityIgnoresInvertColors
-        />
-      </CardWell>
-      <View style={frame.pills} pointerEvents="box-none">
-        {pill}
-      </View>
-      <View style={frame.words} pointerEvents="box-none">
-        <Text style={[styles.name, dir.text, { color: colors.textPrimary }]} numberOfLines={2}>
-          {named.name}
-        </Text>
+    <RisesForBubble style={{ width }} testID={soon ? `garden-soon-${key}` : `garden-shop-${key}`}>
+      <PressableScale
+        onPress={() => {
+          if (whyNot) {
+            setAsked((n) => n + 1);
+            return;
+          }
+          haptic('select');
+          onChoose(key, inGems ? 'gewher' : 'zer');
+        }}
+        accessibilityRole="button"
+        accessibilityLabel={
+          soon
+            ? `${kindLabel(t, key)}, ${t('garden.shop.locked')}`
+            : enough
+              ? kindLabel(t, key)
+              : t(inGems ? 'garden.shop.buyNamedGems' : 'garden.shop.buyNamedZer', { name: named.name, price })
+        }
+        accessibilityHint={whyNot && !soon ? whyNot : undefined}
+        accessibilityState={{ disabled: whyNot !== null }}
+        style={styles.card}
+        testID={`garden-buy-${key}`}
+      >
+        <View style={[styles.stand, { width: side, height: side }]}>
+          <Image
+            source={pictureOf(picture)}
+            // Standing on the same line as its neighbour, whatever its height.
+            style={[styles.picture, { width: box.width * fit, height: box.height * fit }, soon ? styles.shape : null]}
+            tintColor={soon ? colors.textSecondary : undefined}
+            accessibilityIgnoresInvertColors
+          />
+          {has ? (
+            <View style={[styles.tick, dir.rtl ? styles.tickLeft : styles.tickRight, { backgroundColor: colors.accent, borderColor: colors.panel }]} testID={`garden-owned-${key}`}>
+              <Icon name="check" size={14} weight="bold" color={colors.textOnAccent} />
+            </View>
+          ) : null}
+        </View>
+        {/* Why it cannot be had yet is said over the picture, by the finger that asked. */}
+        <View style={styles.naming}>
+          <Text style={[styles.name, { color: soon ? colors.textSecondary : colors.textPrimary }]} numberOfLines={2} maxFontSizeMultiplier={fontScaleCap.page}>
+            {named.name}
+          </Text>
+          {whyNot ? <WhyBubble text={whyNot} shown={asked} /> : null}
+        </View>
         {named.meaning ? (
-          <Text style={[styles.line, dir.text, { color: colors.textSecondary }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75}>
+          <Text style={[styles.meaning, { color: colors.textSecondary }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} maxFontSizeMultiplier={fontScaleCap.page}>
             {named.meaning}
           </Text>
         ) : null}
-        <View style={frame.foot} pointerEvents="box-none">
-          {keepsake ? null : (
-            <View style={[styles.meta, { flexDirection: dir.row }]} accessible accessibilityLabel={said} testID={`garden-meta-${key}`}>
-              {brings ? <Fact icon="gem" words={digits(`+${number(kind.yields)}`)} /> : needs ? <Fact icon="water" words={number(kind.drops)} /> : null}
-              <Fact icon="plant" words={`${number(owned)}/${number(most)}`} strong={enough} testID={`garden-owned-${key}`} />
-            </View>
-          )}
-          {!locked && !keepsake && inGems && inZer !== null ? gemPrice('line') : null}
-        </View>
-      </View>
+        {enough || soon ? null : (
+          <View style={[styles.price, { flexDirection: dir.row, backgroundColor: ready ? colors.accentSoft : 'transparent' }]} testID={`garden-price-${key}`}>
+            {next ? <NearRing share={1 - short / kind.price} testID={`garden-near-${key}`} /> : <Icon name={inGems ? 'gem' : 'coin'} size={GEM} />}
+            <Text style={[styles.amount, { color: ready ? colors.accentText : colors.textSecondary }]} numberOfLines={1} maxFontSizeMultiplier={fontScaleCap.fixedBox}>
+              {price}
+            </Text>
+          </View>
+        )}
+      </PressableScale>
     </RisesForBubble>
   );
 }
 
-/** One part of a card's short line: a small glyph and a number, on one line. */
-function Fact({ icon, words, strong = false, testID }: { icon: IconName; words: string; strong?: boolean; testID?: string }): React.JSX.Element {
+/** The gem inside a ring that fills as the gems come near its price. */
+function NearRing({ share, testID }: { share: number; testID: string }): React.JSX.Element {
   const { colors } = useTheme();
-  const dir = useDirection();
+  const r = (RING - RING_LINE) / 2;
+  const round = 2 * Math.PI * r;
   return (
-    <View style={[styles.fact, { flexDirection: dir.row }]}>
-      <Icon name={icon} size={GLYPH} color={colors.textSecondary} />
-      <Text style={[styles.factText, { color: strong ? colors.textPrimary : colors.textSecondary }]} numberOfLines={1} testID={testID}>
-        {words}
-      </Text>
+    <View style={styles.ring} testID={testID}>
+      <Svg width={RING} height={RING} style={StyleSheet.absoluteFill}>
+        <Circle cx={RING / 2} cy={RING / 2} r={r} stroke={colors.controlTrack} strokeWidth={RING_LINE} fill="none" />
+        <Circle
+          cx={RING / 2}
+          cy={RING / 2}
+          r={r}
+          stroke={colors.accent}
+          strokeWidth={RING_LINE}
+          fill="none"
+          strokeDasharray={`${share * round} ${round}`}
+          transform={`rotate(-90 ${RING / 2} ${RING / 2})`}
+        />
+      </Svg>
+      <Icon name="gem" size={GEM} />
     </View>
   );
 }
 
-const GLYPH = 12;
-/** The short line, one of the two sizes shrunk so two parts fit a third of a phone (tokens.ts `fitted`). */
-const META_FIT = 0.82;
+/** The picture's share of its card's width. */
+const PICTURE = 0.84;
+const GEM = 18;
+const RING = 32;
+const RING_LINE = 3;
 
 const styles = StyleSheet.create({
-  closed: { opacity: 0.45 },
-  name: { fontSize: typography.sizes.text, fontWeight: typography.weights.semibold },
-  line: { fontSize: typography.sizes.text },
-  // A number cut short says nothing, so on a narrow card the second part moves under the first instead of shrinking.
-  meta: { alignItems: 'center', flexWrap: 'wrap', columnGap: spacing.sm, rowGap: 2 },
-  fact: { alignItems: 'center', gap: 2 },
-  factText: { fontSize: fitted(typography.sizes.text, META_FIT), fontWeight: typography.weights.semibold, fontVariant: ['tabular-nums'] },
+  card: { alignItems: 'center', gap: 2 },
+  stand: { alignItems: 'center', justifyContent: 'flex-end' },
+  picture: { flexShrink: 0 },
+  shape: { opacity: 0.45 },
+  tick: { position: 'absolute', top: 4, width: 26, height: 26, borderRadius: radii.pill, borderWidth: 2, alignItems: 'center', justifyContent: 'center' },
+  tickLeft: { left: 0 },
+  tickRight: { right: 0 },
+  naming: { marginTop: spacing.xs },
+  name: { fontSize: typography.sizes.text, fontWeight: typography.weights.semibold, textAlign: 'center' },
+  meaning: { fontSize: typography.sizes.text, textAlign: 'center' },
+  price: { marginTop: spacing.xs, minHeight: 32, paddingHorizontal: spacing.ms, borderRadius: radii.pill, alignItems: 'center', gap: spacing.xs },
+  ring: { width: RING, height: RING, alignItems: 'center', justifyContent: 'center' },
+  amount: { fontSize: typography.sizes.text, fontWeight: typography.weights.bold, fontVariant: ['tabular-nums'] },
 });

@@ -85,7 +85,7 @@ export function GardenGoals({ garden, number }: { garden: MyGarden; number: (n: 
             </>
           ) : (
             <>
-              <p className="garden-goals-line">{t('garden.goals.look', { name: kindNamed(t, season.kind).name, level: number(season.at) })}</p>
+              <p className="garden-goals-line">{t('garden.goals.look', { name: kindNamed(t, season.kind).name })}</p>
               <Toward progress={season.gewher} words={t('garden.goals.gems', { done: number(season.gewher.done), of: number(season.gewher.of) })} />
             </>
           )}

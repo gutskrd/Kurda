@@ -845,7 +845,7 @@ export class LessonSessionService {
             const listeningRight = answers.rows.filter((a) => a.type === 'listening' && a.accepted).length;
             quests = await moveQuests(client, userId, tz, { lesson: true, accuracy, perfect, listeningRight, xpToday: goal.earnedXp });
             // and the learner's day in their garden, which the first lesson makes
-            garden = await gardenLearned(client, new WalletService(this.pool), userId);
+            garden = await gardenLearned(client, new WalletService(this.pool), userId, session.id);
             // and the week their circles count, and the milestones friends and family may cheer
             circles = await countLearningWeek(client, userId, tz);
             await noteLearningDays(client, userId, streak!.daysLearned);

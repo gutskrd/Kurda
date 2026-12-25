@@ -10,7 +10,7 @@ Zêr is the only currency that is sold: earned by Hevalo+ members through learni
 only (never by anyone under 18, of unknown age, a guest or a child's profile), spent on looks, gifts and the garden's
 three rare trees. Gewher (gems) is the garden's own and is never sold: everyone, members and children alike, earns it
 from quest chests, the daily claim, league promotion, the garden's harvest kinds and its trees' crops, and spends it on
-seeds, saplings, garden things, levels, tiles, land and potions, and on the everyday looks below; it is never bought,
+seeds, saplings, garden things, finer looks, tiles, land and potions, and on the everyday looks below; it is never bought,
 given, traded or turned into Zêr or money (`docs/garden.md`).
 
 - **What a Zêr is worth.** 100 Zêr is one unit of the store's currency: €1, or $1 in the US store, as the big games
@@ -101,7 +101,7 @@ lessons without them.
   bundles, gifts and anything dearer stay Zêr only, so gems never send a gift.
 - **Zêr for the garden** (shared `zerPriceOf`, `zerForGems`). Anyone but a child's profile, and a teen only while
   their parent's purchases switch is on, may pay for a garden decoration or a change of tiles in Zêr instead of gems,
-  at one Zêr for each ten gems, rounded up to 5. Harvest kinds, the well, levels, land, potions and fetching early stay
+  at one Zêr for each ten gems, rounded up to 5. Harvest kinds, finer looks, land and potions stay
   gems only, so Zêr never buys gems or what gathers them, and a child's profile never spends Zêr (`docs/garden.md`).
 - **A ladder by craft** (shared `PRICE_LADDER`). Each step is a rarity the shop names beside the price: Classic,
   Fine, Rare and, for the five showpiece frames, Masterwork. A background costs about what a flower gift or a kitten

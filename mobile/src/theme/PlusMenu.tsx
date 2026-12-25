@@ -9,6 +9,7 @@ import { springTo, timing } from './animate';
 import { Icon, type IconName } from './Icon';
 import { duration } from './motion';
 import { lastPress } from './origin';
+import { whenClear } from './sheetLeaving';
 import { Pressable, ReachReset } from './Pressable';
 import { Text } from './Text';
 import { useTheme } from './ThemeProvider';
@@ -107,7 +108,7 @@ export function PlusMenu({
       setUp(false);
       const action = chosen.current;
       chosen.current = null;
-      if (action) setTimeout(action.onPress, AFTER_CLOSE_MS);
+      if (action) setTimeout(() => whenClear(action.onPress), AFTER_CLOSE_MS);
     };
     if (reduce) {
       open.setValue(0);
@@ -117,7 +118,7 @@ export function PlusMenu({
   });
   useEffect(() => move(visible), [visible]);
 
-  if (!up || !anchor) return null;
+  if (!anchor) return null;
   // Below a button in the top half of the screen, above one in the bottom half.
   const downward = anchor.y + anchor.height / 2 < window.height / 2;
   const centre = anchor.x + anchor.width / 2;
@@ -129,7 +130,7 @@ export function PlusMenu({
   const turn = open.interpolate({ inputRange: [0, 1], outputRange: ['0deg', '135deg'] });
 
   return (
-    <Modal visible transparent animationType="none" onRequestClose={onClose} statusBarTranslucent>
+    <Modal visible={up} transparent animationType="none" onRequestClose={onClose} statusBarTranslucent>
       {/* The page under it no longer caps what reaches: the ways start afresh. */}
       <ReachReset>
         <View style={styles.fill} accessibilityViewIsModal onAccessibilityEscape={onClose} testID={testID} accessibilityLabel={title}>

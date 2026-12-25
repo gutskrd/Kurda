@@ -53,7 +53,7 @@ describe('the garden scene', () => {
     // by itself the tea set comes on its kilim, which the garden lays as the ground
     expect(cardPictureOf('kilim', 2)).toBe('kilim-card');
     expect(grownPictureOf('kilim')).toBe('kilim-card');
-    expect(cardPictureOf('well', 2, false, 22)).toBe('well-look8');
+    expect(cardPictureOf('well', 2, false, 24)).toBe('well-look8');
     for (const kind of GARDEN_KEYS.filter(isTree)) expect(GARDEN_PICTURES, kind).toHaveProperty([`${kind}-0.shadow`]);
   });
 
@@ -95,11 +95,11 @@ describe('the garden scene', () => {
     expect(groundOf('beehive', 17)).toBe('ring-look5');
     expect(groundOf('well', 13)).toBeNull();
     expect(gardenPictureOf('well', 2, false, 1)).toBe('well');
-    expect(gardenPictureOf('well', 2, false, 22)).toBe('well-look8');
+    expect(gardenPictureOf('well', 2, false, 24)).toBe('well-look8');
     expect(groundOf('tulips', 3)).toBe('meadow');
     expect(groundOf('tulips', 9)).toBe('meadow-look3');
     expect(gardenPictureOf('tulips', 2, false, 9)).toBe('tulips-look3');
-    expect(groundOf('bench', 20)).toBe('paving-look5');
+    expect(groundOf('bench', 17)).toBe('paving-look5');
     expect(groundOf('kaj', 5)).toBe('ring-look2');
     expect(groundOf('flowerBush', 13)).toBe('ring-look4');
     expect(groundOf('flag', 20)).toBe('plinth');

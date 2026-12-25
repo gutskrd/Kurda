@@ -2,7 +2,7 @@
  * The garden's goals card: what today asks, the next animal to come, and the season's long goal. Goals only point the
  * way: nothing is paid for meeting one and nothing is lost for missing one, so they never press a learner.
  */
-import { lookOf, raiseOf, type GardenKey, type GardenLevel, type MyGarden } from './garden.js';
+import { type GardenKey, type GardenLevel, type MyGarden } from './garden.js';
 import { gardenBeauty, nextVisitor, type GardenVisitorKey } from './garden-beauty.js';
 
 /** Progress toward a goal: how far along, of how much. */
@@ -21,10 +21,10 @@ export interface GardenToday {
   poured: boolean;
 }
 
-/** The season's goal: the next ring of land, with the drops it waits for, while there is one; then the nearest new look a thing can be raised to. */
+/** The season's goal: the next ring of land, with the drops it waits for, while there is one; then the cheapest finer look something standing can have. */
 export type GardenSeasonGoal =
   | { goal: 'land'; to: GardenLevel; drops: GoalProgress; gewher: GoalProgress }
-  | { goal: 'look'; id: string; kind: GardenKey; level: number; at: number; gewher: GoalProgress };
+  | { goal: 'look'; id: string; kind: GardenKey; to: number; gewher: GoalProgress };
 
 export interface GardenGoals {
   today: GardenToday;
@@ -35,17 +35,6 @@ export interface GardenGoals {
 }
 
 const toward = (done: number, of: number): GoalProgress => ({ done: Math.max(0, Math.min(done, of)), of });
-
-/** The gems from a thing's level up to its next new look, and the level that brings it; null at the top. */
-function nextLook(kind: GardenKey, level: number): { at: number; gewher: number } | null {
-  let [at, gewher] = [level, 0];
-  for (let step = raiseOf(kind, at); step; step = raiseOf(kind, at)) {
-    gewher += step.gewher;
-    at += 1;
-    if (lookOf(kind, at) > lookOf(kind, level)) return { at, gewher };
-  }
-  return null;
-}
 
 export function gardenGoals(g: MyGarden): GardenGoals {
   const standing = g.things.filter((t) => t.u !== null && t.v !== null);
@@ -64,9 +53,8 @@ export function gardenGoals(g: MyGarden): GardenGoals {
   } else {
     for (const t of standing) {
       if (t.stage !== 2 || t.raise === null) continue;
-      const look = nextLook(t.kind, t.level);
-      if (!look || (season?.goal === 'look' && season.gewher.of <= look.gewher)) continue;
-      season = { goal: 'look', id: t.id, kind: t.kind, level: t.level, at: look.at, gewher: toward(g.gewher, look.gewher) };
+      if (season?.goal === 'look' && season.gewher.of <= t.raise.gewher) continue;
+      season = { goal: 'look', id: t.id, kind: t.kind, to: t.raise.to, gewher: toward(g.gewher, t.raise.gewher) };
     }
   }
   return { today, beauty, visitor, season };

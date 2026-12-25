@@ -164,8 +164,8 @@ export function zerPriceOf(key: GardenKey): number | null {
  */
 export const TREE_CROP_DROPS = 20;
 /**
- * The most tree crops a day that pay gems. Gems can hurry the well, so the day's count keeps crops from turning gems
- * into more gems; past it a crop still brings a member's Zêr and its gift.
+ * The most tree crops a day that pay gems. A finer well brings many crops a day, so the day's count keeps gems spent on it
+ * from turning into more gems; past it a crop still brings a member's Zêr and its gift.
  */
 export const TREE_GEM_CROPS_A_DAY = 3;
 
@@ -178,8 +178,8 @@ export function cropGewherOf(key: GardenKey): number {
   return isTree(key) && k.currency === 'gewher' ? Math.max(1, Math.round(k.price / 40)) : 0;
 }
 /**
- * The most tree crops a day that pay a member Zêr. Water comes from the well, which gems can hurry, so however fast it is
- * fetched the Zêr trees pay stays near what a keen day of lessons brought before; past it a crop still brings its gift.
+ * The most tree crops a day that pay a member Zêr, so however much water the well gives, the Zêr trees pay stays near what
+ * a keen day of lessons brings; past it a crop still brings its gift.
  */
 export const TREE_ZER_CROPS_A_DAY = 2;
 /** What each planter of bloomed flowers beside a beehive adds to its honey each day; four sides, so four at most. */
@@ -195,64 +195,50 @@ const UNIT = 2;
 const WELL_UNIT = 3;
 const WELL_TOP_UNIT = 4;
 
-/** The highest level a harvest thing rises to, and the well's, which has further to go. */
-export const GARDEN_TOP_LEVEL = 20;
-export const WELL_TOP_LEVEL = 24;
-/** A thing's level: 1 as bought, up to its kind's top. */
+/** A thing's level: 1 as it comes, and the level that begins its look once it has been made finer. */
 export type GardenThingLevel = number;
 
 /**
- * How many levels a look lasts: a bed, a flower's planter, a bench's paving or the ring round a tree's foot changes every
- * four levels and the well is rebuilt every three, so every few steps shows and the levels between keep the next in sight.
+ * The level each look begins at: the one a thing comes with and four finer ones, bought one after another. They stand
+ * four levels apart, and the well's six, because every build of the apps draws a thing's look from its level (`lookOf`).
  */
-export const GARDEN_LOOK_EVERY = 4;
-export const WELL_LOOK_EVERY = 3;
+const LOOK_LEVELS: readonly GardenThingLevel[] = [1, 5, 9, 13, 17];
+const WELL_LOOK_LEVELS: readonly GardenThingLevel[] = [1, 7, 13, 19, 24];
 
-/** The look a kind has at a level, 1 as bought: five for a bed or a ring, eight for the well. */
-export const lookOf = (kind: GardenKey, level: number): number => Math.ceil(level / (kind === 'well' ? WELL_LOOK_EVERY : GARDEN_LOOK_EVERY));
+/** What each finer look costs in gems, for everything alike, so a price is learned once. */
+export const GARDEN_LOOK_PRICES = [80, 200, 450, 900] as const;
 
-/**
- * How long the well rests after a fetch, in minutes, by its look: four hours as bought, an hour at its finest, so a
- * learner who comes by morning and evening finds it full each time and one who comes often waits less as it is raised.
- */
-export const WELL_RESTS: readonly number[] = [240, 210, 180, 150, 120, 90, 75, 60];
+/** The looks a kind has, by the level that begins each: five, or the one it was earned with for a keepsake. */
+export const lookLevelsOf = (kind: GardenKey): readonly GardenThingLevel[] =>
+  kind === 'well' ? WELL_LOOK_LEVELS : GARDEN_KINDS[kind].family === 'keepsake' ? [1] : LOOK_LEVELS;
 
-/**
- * The well at each level, which every garden has and gems raise: the drops a fetch brings, a drop more each level from
- * four to twenty-seven; the minutes it then rests, shorter with each new look; and how far its water reaches. Its four
- * sides drink half again from the start, the four corners too from its third look, and from its fifth a drop on its
- * sides goes twice as far.
- */
-export const WELL_LEVELS: readonly { drops: number; rest: number; corners: boolean; sides: number }[] = Array.from({ length: WELL_TOP_LEVEL }, (_, i) => ({
-  drops: i + 4,
-  rest: WELL_RESTS[lookOf('well', i + 1) - 1]!,
-  corners: lookOf('well', i + 1) >= 3,
-  sides: lookOf('well', i + 1) >= 5 ? WELL_TOP_UNIT : WELL_UNIT,
-}));
+/** How many finer looks a thing has reached: 0 as it comes, 4 at its finest. */
+export const looksReached = (kind: GardenKey, level: GardenThingLevel): number => Math.max(0, lookLevelsOf(kind).filter((l) => l <= level).length - 1);
+
+/** Which look a level shows, counted from 1, among how many its kind has. */
+export const lookNumber = (kind: GardenKey, level: GardenThingLevel): { look: number; of: number } => ({ look: looksReached(kind, level) + 1, of: lookLevelsOf(kind).length });
+
+/** The painted look a kind has at a level, 1 as bought: five for a bed or a ring; the well's five are painted 1, 3, 5, 7 and 8. */
+export const lookOf = (kind: GardenKey, level: GardenThingLevel): number => Math.ceil(level / (kind === 'well' ? 3 : 4));
 
 /**
- * What fetching a resting well at once costs in gems, by the time it has still to rest: up to five minutes a gem, up to
- * four hours ten. The price only falls while the learner waits, and a short wait costs little, so hurrying is a choice
- * and never the way the garden is meant to be kept.
+ * The well at each of its looks, which every garden has and gems make finer: the buckets a fetch brings; the minutes it
+ * then rests, four hours as it comes and an hour at its finest, so a learner who comes by morning and evening finds it
+ * full each time; and how far its water reaches. Its four sides drink half again from the start, the four corners too
+ * from its first finer look, and from the second a bucket on its sides goes twice as far.
  */
-export const WELL_HURRY: readonly { within: number; gewher: number }[] = [
-  { within: 5, gewher: 1 },
-  { within: 15, gewher: 2 },
-  { within: 30, gewher: 3 },
-  { within: 60, gewher: 4 },
-  { within: 120, gewher: 6 },
-  { within: 180, gewher: 8 },
-  { within: 240, gewher: 10 },
+export const WELL_LOOKS: readonly { drops: number; rest: number; corners: boolean; sides: number }[] = [
+  { drops: 4, rest: 240, corners: false, sides: WELL_UNIT },
+  { drops: 10, rest: 180, corners: true, sides: WELL_UNIT },
+  { drops: 16, rest: 120, corners: true, sides: WELL_TOP_UNIT },
+  { drops: 22, rest: 75, corners: true, sides: WELL_TOP_UNIT },
+  { drops: 27, rest: 60, corners: true, sides: WELL_TOP_UNIT },
 ];
 
-const MINUTE = 60_000;
+/** What a well does at the look it has reached. */
+export const wellAt = (level: GardenThingLevel): (typeof WELL_LOOKS)[number] => WELL_LOOKS[looksReached('well', level)]!;
 
-/** The gems that fetch a well now with `left` milliseconds of its rest to go: 0 once it is full again. */
-export function hurryPrice(left: number): number {
-  if (!(left > 0)) return 0;
-  const step = WELL_HURRY.find((h) => left <= h.within * MINUTE) ?? WELL_HURRY[WELL_HURRY.length - 1]!;
-  return step.gewher;
-}
+const MINUTE = 60_000;
 
 /** A wait in milliseconds as whole hours, minutes and seconds, rounded up to the second, for a countdown to show. */
 export function clockOf(ms: number): { hours: number; minutes: number; seconds: number } {
@@ -267,26 +253,20 @@ export const wellOf = (s: Pick<GardenState, 'things'>): GardenThing | undefined 
 export function wellReadyIn(s: Pick<GardenState, 'things' | 'fetchedAt'>, now: number): number {
   const well = wellOf(s);
   if (!well || s.fetchedAt === null) return 0;
-  return Math.max(0, s.fetchedAt + WELL_LEVELS[well.level - 1]!.rest * MINUTE - now);
+  return Math.max(0, s.fetchedAt + wellAt(well.level).rest * MINUTE - now);
 }
 
-/** Why a fetch cannot be made: no well, a store with no room, a well still resting, or a price that has gone up. */
-export type GardenFetchRefusal = 'nowell' | 'full' | 'resting' | 'price';
+/** Why a fetch cannot be made: no well, a store with no room, or a well still filling. */
+export type GardenFetchRefusal = 'nowell' | 'full' | 'resting';
 
-/**
- * Fetches the well's water into the garden's store, as much as the store has room for, and sets the well resting. A
- * resting well is fetched only when `pay`, the most the learner agreed to pay, covers its price now; the caller takes
- * the gems. A price that has fallen since it was shown is the lower one, and one that has risen is refused.
- */
-export function fetchWater(s: GardenState, now: number, pay?: number): { state: GardenState; drops: number; gewher: number } | GardenFetchRefusal {
+/** Fetches a full well's water into the garden's store, as much as the store has room for, and sets the well filling again. */
+export function fetchWater(s: GardenState, now: number): { state: GardenState; drops: number } | GardenFetchRefusal {
   const well = wellOf(s);
   if (!well) return 'nowell';
-  const drops = Math.min(WELL_LEVELS[well.level - 1]!.drops, GARDEN_WATER_MOST - s.water);
+  const drops = Math.min(wellAt(well.level).drops, GARDEN_WATER_MOST - s.water);
   if (drops <= 0) return 'full';
-  const gewher = hurryPrice(wellReadyIn(s, now));
-  if (gewher > 0 && pay === undefined) return 'resting';
-  if (gewher > (pay ?? 0)) return 'price';
-  return { state: { ...s, water: s.water + drops, fetchedAt: now }, drops, gewher };
+  if (wellReadyIn(s, now) > 0) return 'resting';
+  return { state: { ...s, water: s.water + drops, fetchedAt: now }, drops };
 }
 
 export const GARDEN_POUR_MOST = TREE_POUR_MOST;
@@ -311,35 +291,16 @@ export const GARDEN_LEVELS: readonly GardenGrowth[] = [
   { to: 3, price: 1000, poured: 200 },
 ];
 
-/** A price rounded to read well: to 5 under 100, to 10 under 1,000 and to 50 above. */
-const roundPrice = (n: number): number => (n < 100 ? Math.round(n / 5) * 5 : n < 1000 ? Math.round(n / 10) * 10 : Math.round(n / 50) * 50);
-
 /**
- * Steps from a first price up to a last, each dearer than the one before by the same share. No step costs more than
- * about three weeks of a light learner's gems, so even the top of a ladder stays in sight; a long garden comes from its
- * many ladders and their looks, not from steps that take months.
+ * The gems a day each look has added since a thing came: a crop's first two finer looks bring four each, a fruit tree's
+ * and the hive's first three four, four and three, and everything after is for its looks alone. Flowers, plain and rare
+ * trees, bushes, benches and the birdhouse gain only their looks. So a garden at its finest gathers about 120 gems a day,
+ * less than learning brings a keen learner, and gems spent on beauty never come back as more gems.
  */
-const climb = (first: number, last: number, steps: number): readonly number[] =>
-  Array.from({ length: steps }, (_, i) => roundPrice(first * (last / first) ** (i / (steps - 1))));
-
-/** The dearest step of any ladder. */
-export const GARDEN_STEP_MOST = 1400;
-
-/**
- * Raising a thing: the gems each step up from level 1 costs, what each level adds a day, and the level after which it
- * adds only finer looks. A crop gains a gem a level up to 9, a fruit tree or the hive a gem up to 12, and the well's
- * fetches follow WELL_LEVELS; a flower, a plain or rare tree, a bush, a bench or the birdhouse gains only its looks. So a
- * garden raised to the top gathers about 120 gems a day, less than learning brings a keen learner, and gems spent on
- * beauty never come back as more gems. Each step costs a little more than the last: the first levels come within days,
- * the middle ones take a week or two, and a whole ladder is a goal for a garden kept a year or more.
- */
-export const GARDEN_RAISE = {
-  crop: { costs: climb(60, 1200, GARDEN_TOP_LEVEL - 1), more: 1, until: 9 },
-  big: { costs: climb(120, GARDEN_STEP_MOST, GARDEN_TOP_LEVEL - 1), more: 1, until: 12 },
-  well: { costs: climb(150, GARDEN_STEP_MOST, WELL_TOP_LEVEL - 1), more: 1, until: WELL_TOP_LEVEL },
-  flower: { costs: climb(40, 900, GARDEN_TOP_LEVEL - 1), more: 0, until: 1 },
-  fine: { costs: climb(80, 1100, GARDEN_TOP_LEVEL - 1), more: 0, until: 1 },
-} as const;
+const CROP_GAINS: readonly number[] = [0, 4, 8, 8, 8];
+const BIG_GAINS: readonly number[] = [0, 4, 8, 11, 11];
+const NO_GAINS: readonly number[] = [0, 0, 0, 0, 0];
+const gainsOf = (kind: GardenKey): readonly number[] => (gardenUse(kind) !== 'harvest' ? NO_GAINS : inBed(kind) ? CROP_GAINS : BIG_GAINS);
 
 /** The most of a flower, a bush or a bench: a row across the whole hill and one to spare. */
 const A_ROW = 8;
@@ -403,8 +364,10 @@ export interface GardenThing {
   harvests: number;
   /** gems a harvest thing has gathered and waits to be picked for */
   held: number;
-  /** 1 as bought; a harvest thing raised with gems is higher, and gathers more */
+  /** the finest look it has reached, by its level; a harvest thing's first finer looks gather more */
   level: GardenThingLevel;
+  /** a look it reached before that its owner chose to show instead; null for its finest */
+  worn: GardenThingLevel | null;
 }
 
 /** A garden as stored, its things in planting order. */
@@ -521,7 +484,7 @@ function unitOf(s: GardenState, t: GardenThing): number {
   for (const w of s.things) {
     if (w.kind !== 'well' || !placed(w)) continue;
     const [du, dv] = [Math.abs(w.u - t.u), Math.abs(w.v - t.v)];
-    const well = WELL_LEVELS[w.level - 1]!;
+    const well = wellAt(w.level);
     if (du + dv === 1) unit = Math.max(unit, well.sides);
     else if (du === 1 && dv === 1 && well.corners) unit = Math.max(unit, WELL_UNIT);
   }
@@ -650,72 +613,78 @@ export function flowersBeside(s: GardenState, u: number, v: number): number {
   }).length;
 }
 
-/** How a kind is raised: a crop, a big harvest thing, the well, a flower or another fine thing; null for a keepsake, kept as earned. */
-const raisingOf = (kind: GardenKey): (typeof GARDEN_RAISE)[keyof typeof GARDEN_RAISE] | null => {
-  if (kind === 'well') return GARDEN_RAISE.well;
-  const family = GARDEN_KINDS[kind].family;
-  if (family === 'keepsake') return null;
-  if (gardenUse(kind) === 'harvest') return inBed(kind) ? GARDEN_RAISE.crop : GARDEN_RAISE.big;
-  return family === 'flower' ? GARDEN_RAISE.flower : GARDEN_RAISE.fine;
-};
-
-/** The highest level a kind rises to: its top when it is raised, and 1 for a keepsake. */
-export const topLevelOf = (kind: GardenKey): number => (kind === 'well' ? WELL_TOP_LEVEL : raisingOf(kind) ? GARDEN_TOP_LEVEL : 1);
+/** The highest level a kind rises to; 1 for a keepsake, kept as earned. */
+export const topLevelOf = (kind: GardenKey): GardenThingLevel => lookLevelsOf(kind).at(-1)!;
 
 /**
- * What raising a kind from a level to the next costs in gems and adds: gems a day, drops to each of the well's fetches,
- * or only a finer look for what is there to be looked at; whether the step brings a new look; and for the well, the
- * shorter rest a new look brings in minutes and the reach it opens, its corners or twice as far on its sides. Null for a
- * keepsake or at the top.
+ * What the next finer look costs in gems, the level it begins at, and what it adds: gems a day, buckets to each of the
+ * well's fetches, or only its looks; and for the well, the shorter rest in minutes and the reach it opens, its corners or
+ * twice as far on its sides. `looks` is what builds from before the four looks ask to know that a step shows.
  */
 export interface GardenRaise {
   gewher: number;
+  to: GardenThingLevel;
   more: number;
   of: 'gewher' | 'water' | 'look';
-  looks?: true;
+  looks: true;
   rest?: number;
   reach?: 'corners' | 'twice';
 }
 
-export function raiseOf(kind: GardenKey, level: number): GardenRaise | null {
-  const r = raisingOf(kind);
-  if (!r || level >= topLevelOf(kind)) return null;
-  const well = kind === 'well' ? ([WELL_LEVELS[level - 1]!, WELL_LEVELS[level]!] as const) : null;
-  const more = well ? well[1].drops - well[0].drops : level < r.until ? r.more : 0;
-  const step: GardenRaise = { gewher: r.costs[level - 1]!, more, of: !more ? 'look' : well ? 'water' : 'gewher' };
-  if (lookOf(kind, level + 1) > lookOf(kind, level)) step.looks = true;
-  if (!well) return step;
-  const [now, next] = well;
-  if (next.rest < now.rest) step.rest = next.rest;
-  if (next.corners && !now.corners) step.reach = 'corners';
-  else if (next.sides > now.sides) step.reach = 'twice';
+/** The next finer look of a kind that has reached `level`, or null for a keepsake and at the finest. */
+export function raiseOf(kind: GardenKey, level: GardenThingLevel): GardenRaise | null {
+  const now = looksReached(kind, level);
+  const to = lookLevelsOf(kind)[now + 1];
+  if (to === undefined) return null;
+  const gewher = GARDEN_LOOK_PRICES[now]!;
+  if (kind !== 'well') {
+    const more = gainsOf(kind)[now + 1]! - gainsOf(kind)[now]!;
+    return { gewher, to, more, of: more > 0 ? 'gewher' : 'look', looks: true };
+  }
+  const [was, next] = [WELL_LOOKS[now]!, WELL_LOOKS[now + 1]!];
+  const step: GardenRaise = { gewher, to, more: next.drops - was.drops, of: 'water', looks: true, rest: next.rest };
+  if (next.corners && !was.corners) step.reach = 'corners';
+  else if (next.sides > was.sides) step.reach = 'twice';
   return step;
 }
 
 /**
- * Why a thing cannot be raised: it is not there, it is a keepsake, it has not bloomed or grown up yet, or it is at the
- * top. The well and the other things that do not grow rise from the start.
+ * Why a thing cannot be made finer: it is not there, it is a keepsake, it has not bloomed or grown up yet, or it is at
+ * its finest. The well and the other things that do not grow can be from the start.
  */
 export type GardenRaiseRefusal = 'missing' | 'keepsake' | 'growing' | 'top';
 
-/** Raises a grown thing a level, standing or in the shed; the caller takes `gewher` from the purse. */
+/** Gives a grown thing its next look and shows it, standing or in the shed; the caller takes `gewher` from the purse. */
 export function raiseThing(s: GardenState, id: string): { state: GardenState; gewher: number; level: GardenThingLevel } | GardenRaiseRefusal {
   const t = s.things.find((x) => x.id === id);
   if (!t) return 'missing';
-  if (!raisingOf(t.kind)) return 'keepsake';
+  if (GARDEN_KINDS[t.kind].family === 'keepsake') return 'keepsake';
   if (stageOf(t) < 2) return 'growing';
   const step = raiseOf(t.kind, t.level);
   if (!step) return 'top';
-  const level = t.level + 1;
-  return { state: { ...s, things: s.things.map((x) => (x.id === id ? { ...x, level } : x)) }, gewher: step.gewher, level };
+  return { state: { ...s, things: s.things.map((x) => (x.id === id ? { ...x, level: step.to, worn: null } : x)) }, gewher: step.gewher, level: step.to };
 }
 
-/** What a thing gathers in gems a day where it stands once grown: its kind's and its levels', and a hive's flowers besides. */
+/** The level a thing is drawn at: the look its owner chose, or its finest. */
+export const shownLevel = (t: Pick<GardenThing, 'level' | 'worn'>): GardenThingLevel => t.worn ?? t.level;
+
+/** Why a look cannot be shown: the thing is not there, or it has not reached a look that begins at that level. */
+export type GardenWearRefusal = 'missing' | 'unreached';
+
+/** Shows a look a thing has reached. What it gathers, brings or adds to the garden's beauty stays with its finest. */
+export function wearLook(s: GardenState, id: string, level: GardenThingLevel): GardenState | GardenWearRefusal {
+  const t = s.things.find((x) => x.id === id);
+  if (!t) return 'missing';
+  if (level > t.level || !lookLevelsOf(t.kind).includes(level)) return 'unreached';
+  const worn = level === t.level ? null : level;
+  return { ...s, things: s.things.map((x) => (x.id === id ? { ...x, worn } : x)) };
+}
+
+/** What a thing gathers in gems a day where it stands once grown: its kind's and its looks', and a hive's flowers besides. */
 export function perDay(s: GardenState, t: GardenThing): number {
   const k = GARDEN_KINDS[t.kind];
   if (k.yields === 0) return 0;
-  const r = raisingOf(t.kind);
-  const own = k.yields + (Math.min(t.level, r?.until ?? 1) - 1) * (r?.more ?? 0);
+  const own = k.yields + gainsOf(t.kind)[looksReached(t.kind, t.level)]!;
   if (!placed(t)) return own;
   return own + (t.kind === 'beehive' ? flowersBeside(s, t.u, t.v) * HONEY_PER_FLOWER : 0);
 }
@@ -848,7 +817,7 @@ export interface GardenThingView {
   ready: boolean;
   /** gems picking it would pay now: what it has gathered, and its tree's crop while the day's crops still pay */
   pays: number;
-  /** a well's fetch at its level: the drops it brings and the minutes it then rests; null for anything else */
+  /** a well's fetch at its look: the drops it brings and the minutes it then rests; null for anything else */
   fetch: { drops: number; rest: number } | null;
   /** gems it gathers each day the learner learns once grown, where it stands now; 0 for a decoration */
   perDay: number;
@@ -858,10 +827,13 @@ export interface GardenThingView {
   harvests: number;
   /** where a well's water reaches, so a drop goes further */
   watered: boolean;
+  /** the look it is drawn in, by its level */
   level: GardenThingLevel;
-  /** the highest level it rises to; 1 for a decoration */
+  /** the finest look it has reached, when it wears another; missing from an older server */
+  reached?: GardenThingLevel;
+  /** the highest level it rises to; 1 for a keepsake */
   top: number;
-  /** what raising it a level costs and adds a day once grown; null for a decoration or at the top */
+  /** its next finer look, or null for a keepsake or at its finest */
   raise: GardenRaise | null;
 }
 
@@ -870,7 +842,7 @@ export interface GardenThingView {
  * whether a crop picked now would still pay its gems today.
  */
 export function thingView(s: GardenState, t: GardenThing, now: number, cropsPay = true): GardenThingView {
-  const well = t.kind === 'well' ? WELL_LEVELS[t.level - 1]! : null;
+  const well = t.kind === 'well' ? wellAt(t.level) : null;
   return {
     id: t.id,
     kind: t.kind,
@@ -885,7 +857,8 @@ export function thingView(s: GardenState, t: GardenThing, now: number, cropsPay 
     toward: towardOf(t),
     harvests: t.harvests,
     watered: t.kind !== 'well' && unitOf(s, t) > UNIT,
-    level: t.level,
+    level: shownLevel(t),
+    reached: t.level,
     top: topLevelOf(t.kind),
     raise: raiseOf(t.kind, t.level),
   };
@@ -898,10 +871,10 @@ export interface MyGarden {
   poured: number;
   things: GardenThingView[];
   /**
-   * The well: its id, the drops a fetch brings and the minutes it then rests, the milliseconds until it is full again (0
-   * when it is) and the gems that fetch it now; null only from a garden without one. Counted from when the answer left.
+   * The well: its id, the drops a fetch brings and the minutes it then rests, and the milliseconds until it is full again (0
+   * when it is); null only from a garden without one. Counted from when the answer left.
    */
-  well: { id: string; drops: number; rest: number; readyIn: number; hurry: number } | null;
+  well: { id: string; drops: number; rest: number; readyIn: number } | null;
   /** what opening the next ring asks, or null */
   next: (GardenGrowth & { dropsLeft: number }) | null;
   gewher: number;
@@ -948,7 +921,7 @@ export function gardenGlimpse(s: GardenState, tiles: GardenTile[] = [], theme: G
     level: s.level,
     tiles,
     theme,
-    things: s.things.filter(placed).map((t) => ({ kind: t.kind, u: t.u, v: t.v, stage: stageOf(t), ready: isReady(t), level: t.level })),
+    things: s.things.filter(placed).map((t) => ({ kind: t.kind, u: t.u, v: t.v, stage: stageOf(t), ready: isReady(t), level: shownLevel(t) })),
   };
 }
 
@@ -989,9 +962,9 @@ export function newGarden(oak: string, patch: string, well: string): GardenState
     poured: 0,
     fetchedAt: null,
     things: [
-      { id: oak, kind: 'beru', u: GARDEN_MIDDLE, v: GARDEN_MIDDLE, growth: 0, harvests: 0, held: 0, level: 1 },
-      { id: patch, ...GARDEN_FIRST_PATCH, harvests: 0, held: 0, level: 1 },
-      { id: well, kind: 'well', ...GARDEN_FIRST_WELL, growth: 0, harvests: 0, held: 0, level: 1 },
+      { id: oak, kind: 'beru', u: GARDEN_MIDDLE, v: GARDEN_MIDDLE, growth: 0, harvests: 0, held: 0, level: 1, worn: null },
+      { id: patch, ...GARDEN_FIRST_PATCH, harvests: 0, held: 0, level: 1, worn: null },
+      { id: well, kind: 'well', ...GARDEN_FIRST_WELL, growth: 0, harvests: 0, held: 0, level: 1, worn: null },
     ],
   };
 }
@@ -1044,4 +1017,6 @@ export interface GardenLesson {
   keepsakes: KeepsakeKey[];
   /** the learning day this lesson counted, which may bring a new thing to do (garden-week.ts); missing when it counted none */
   days?: number;
+  /** the gems it paid a child's profile, whose lessons are its way to them; missing for everyone else */
+  gewher?: number;
 }

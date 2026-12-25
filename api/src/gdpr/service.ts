@@ -530,7 +530,7 @@ export class GdprService {
       [userId],
     );
     const gardenThings = await this.pool.query(
-      `SELECT kind, u, v, growth, harvests, held, level, source, created_at FROM garden_things WHERE user_id = $1 ORDER BY seq`,
+      `SELECT kind, u, v, growth, harvests, held, level, worn, source, created_at FROM garden_things WHERE user_id = $1 ORDER BY seq`,
       [userId],
     );
     const gardenTiles = await this.pool.query(`SELECT u, v, kind, created_at FROM garden_tiles WHERE user_id = $1 ORDER BY v, u`, [userId]);

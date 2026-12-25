@@ -1,19 +1,24 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { act, cleanup, render, screen } from '@testing-library/react';
+import { act, cleanup, render, screen, waitFor } from '@testing-library/react';
 import { NavigationContext } from '@react-navigation/core';
-const shown = vi.hoisted(() => ({ visible: undefined as boolean | undefined }));
+const shown = vi.hoisted(() => ({ visible: undefined as boolean | undefined, dismissed: (): void => undefined }));
 vi.mock('react-native', () => ({
-  Modal: ({ visible, children }: { visible: boolean; children: React.ReactNode }) => {
+  Modal: ({ visible, onDismiss, children }: { visible: boolean; onDismiss: () => void; children: React.ReactNode }) => {
     shown.visible = visible;
+    shown.dismissed = onDismiss;
     return visible ? <div data-testid="page">{children}</div> : null;
   },
 }));
 import { Modal } from './Modal.ios';
 import { InSheet } from './SheetSlot';
-import { sheetOnScreen, startLeaving } from './sheetLeaving';
+import { isLeaving, sheetOnScreen, startLeaving, whenClear } from './sheetLeaving';
 
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  // The system says the last page has gone, so the next test starts with none on its way out.
+  shown.dismissed();
+});
 const frame = (): Promise<void> => act(async () => void (await new Promise((r) => requestAnimationFrame(r))));
 
 describe('a page over the whole screen on an iPhone', () => {
@@ -34,6 +39,30 @@ describe('a page over the whole screen on an iPhone', () => {
     expect(shown.visible).toBe(false);
     act(off);
     expect(shown.visible).toBe(true);
+  });
+
+  it('holds back what opens after it until the system says it has gone', async () => {
+    const [next, told] = [vi.fn(), vi.fn()];
+    const { rerender } = render(<Modal visible onDismiss={told}>Silav</Modal>);
+    await frame();
+    rerender(<Modal visible={false} onDismiss={told}>Silav</Modal>);
+    whenClear(next);
+    await frame();
+    await frame();
+    expect(next).not.toHaveBeenCalled();
+    act(() => shown.dismissed());
+    expect(next).toHaveBeenCalledTimes(1);
+    expect(told).toHaveBeenCalledTimes(1);
+  });
+
+  it('holds it back for a while when it was taken away whole, and not at all when it was never shown', async () => {
+    render(<Modal visible={false}>Silav</Modal>).unmount();
+    expect(isLeaving()).toBe(false);
+    const { unmount } = render(<Modal>Silav</Modal>);
+    await frame();
+    unmount();
+    expect(isLeaving()).toBe(true);
+    await waitFor(() => expect(isLeaving()).toBe(false), { timeout: 2000 });
   });
 
   it('closes when another page comes in front of its own', async () => {

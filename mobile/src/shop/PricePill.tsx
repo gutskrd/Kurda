@@ -12,8 +12,7 @@ import { useDirection } from '../reports/direction';
 /**
  * A price on a shop card, sitting on its picture's bottom edge, which is the way to buy it: the coin or gem and the
  * amount, in the accent while the purse covers it. While it does not, the pill is quieter and a press says how many
- * more are needed, as a disabled button's reason does. Another glyph in its place marks something not sold (a lock,
- * a keepsake's medal), whose press says why. The `line` look is the same button drawn as a plain line, for the second
+ * more are needed, as a disabled button's reason does. The `line` look is the same button drawn as a plain line, for the second
  * price a narrow card has no room to show as a pill.
  */
 export function PricePill({

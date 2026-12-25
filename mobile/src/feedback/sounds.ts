@@ -13,7 +13,11 @@ import TREE_GROW from '../../assets/sounds/tree-grow.m4a';
 import TREE_PLANT from '../../assets/sounds/tree-plant.m4a';
 import TREE_TOUCH from '../../assets/sounds/tree-touch.m4a';
 import TREE_REFUSE from '../../assets/sounds/tree-refuse.m4a';
-import GARDEN_RAISE from '../../assets/sounds/garden-raise.m4a';
+import GARDEN_PICK_1 from '../../assets/sounds/garden-pick-1.m4a';
+import GARDEN_PICK_2 from '../../assets/sounds/garden-pick-2.m4a';
+import GARDEN_PICK_3 from '../../assets/sounds/garden-pick-3.m4a';
+import GARDEN_PICK_4 from '../../assets/sounds/garden-pick-4.m4a';
+import GARDEN_PICK_5 from '../../assets/sounds/garden-pick-5.m4a';
 import GARDEN_LOOK from '../../assets/sounds/garden-look.m4a';
 import GARDEN_LAY from '../../assets/sounds/garden-lay.m4a';
 import GARDEN_LIFT from '../../assets/sounds/garden-lift.m4a';
@@ -37,8 +41,8 @@ import { loadMessageSoundPref, loadSoundPref, messageSoundsOn, soundsOn } from '
  *   tree-plant        a tree planted or a kind bought: a seed settling into soil
  *   tree-touch        the tree touched: leaves brushing, the quietest sound of all
  *   tree-refuse       a garden thing refused a square something else stands on: two soft wooden knocks, falling
- *   garden-raise      a garden thing raised a level: two warm notes stepping up
- *   garden-look       a raise that brings a new look: three warm notes climbing to the octave
+ *   garden-pick       one garden thing picked: a soft pluck, a note higher with each picked soon after (`step` 0–4)
+ *   garden-look       a garden thing given a finer look: three warm notes climbing to the octave
  *   garden-lay        a tile laid on a path: a small flat stone set down
  *   garden-lift       a tile taken up: the stone lifted, a little grit falling
  *   garden-rain       the rain that greets a learner back after a week away: a soft shower
@@ -65,7 +69,7 @@ export type SoundEvent =
   | 'tree-plant'
   | 'tree-touch'
   | 'tree-refuse'
-  | 'garden-raise'
+  | 'garden-pick'
   | 'garden-look'
   | 'garden-lay'
   | 'garden-lift'
@@ -89,7 +93,11 @@ const FILES = {
   'tree-plant': TREE_PLANT,
   'tree-touch': TREE_TOUCH,
   'tree-refuse': TREE_REFUSE,
-  'garden-raise': GARDEN_RAISE,
+  'garden-pick-1': GARDEN_PICK_1,
+  'garden-pick-2': GARDEN_PICK_2,
+  'garden-pick-3': GARDEN_PICK_3,
+  'garden-pick-4': GARDEN_PICK_4,
+  'garden-pick-5': GARDEN_PICK_5,
   'garden-look': GARDEN_LOOK,
   'garden-lay': GARDEN_LAY,
   'garden-lift': GARDEN_LIFT,
@@ -100,9 +108,10 @@ const FILES = {
 };
 type SoundFile = keyof typeof FILES;
 
-/** Which file an event plays: a right answer by how far into a run it is. */
+/** Which file an event plays: a right answer, or a pick, by how far into a run it is. */
 export function soundFile(event: SoundEvent, step = 0): SoundFile {
   if (event === 'correct') return `correct-${Math.min(4, Math.max(1, step + 1))}` as SoundFile;
+  if (event === 'garden-pick') return `garden-pick-${Math.min(5, Math.max(1, step + 1))}` as SoundFile;
   return event;
 }
 
@@ -113,6 +122,7 @@ export function soundFile(event: SoundEvent, step = 0): SoundFile {
  */
 const OWN_PACE: Partial<Record<SoundEvent, number>> = {
   'tree-touch': 700,
+  'garden-pick': 60,
   'garden-lay': 110,
   'garden-lift': 110,
   'message-sent': 90,

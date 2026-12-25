@@ -3,7 +3,7 @@ import {
   GARDEN_KEYS,
   GARDEN_KINDS,
   GARDEN_LEVELS,
-  GARDEN_RAISE,
+  GARDEN_LOOK_PRICES,
   newGarden,
   nextLevel,
   thingView,
@@ -25,6 +25,7 @@ const thing = (id: string, kind: GardenThing['kind'], u: number | null, v: numbe
   harvests: 0,
   held: 0,
   level: 1,
+  worn: null,
   ...extra,
 });
 const mine = (s: GardenState, extra: Partial<MyGarden> = {}): MyGarden => ({
@@ -70,7 +71,7 @@ describe('the garden’s goals', () => {
     expect(season).toMatchObject({ goal: 'land', drops: { done: ring.poured, of: ring.poured }, gewher: { done: ring.price, of: ring.price } });
   });
 
-  it('turns to the nearest new look once all the land is open, and passes over a seedling and what stands at its top', () => {
+  it('turns to the cheapest finer look once all the land is open, and passes over a seedling, the shed and what stands at its finest', () => {
     const grown = GARDEN_KINDS.pumpkin.drops * 2;
     const s: GardenState = {
       level: 3,
@@ -78,16 +79,16 @@ describe('the garden’s goals', () => {
       poured: 999,
       fetchedAt: null,
       things: [
-        thing('b', 'bench', 1, 1),
-        thing('p', 'pumpkin', 2, 2, grown, { level: 4 }),
-        thing('r', 'roses', 3, 3, 0, { level: 4 }),
-        thing('t', 'tomatoes', 4, 4, grown, { level: 20 }),
-        thing('shed', 'cabbage', null, null, grown, { level: 4 }),
+        thing('t', 'tomatoes', 4, 4, grown, { level: topLevelOf('tomatoes') }),
+        thing('b', 'bench', 1, 1, 0, { level: 9 }),
+        thing('p', 'pumpkin', 2, 2, grown, { level: 5 }),
+        thing('r', 'roses', 3, 3, 0),
+        thing('shed', 'cabbage', null, null, grown),
       ],
     };
     const season = gardenGoals(mine(s, { gewher: 30 })).season;
-    expect(season).toEqual({ goal: 'look', id: 'p', kind: 'pumpkin', level: 4, at: 5, gewher: { done: 30, of: GARDEN_RAISE.crop.costs[3] } });
-    expect(gardenGoals(mine({ ...s, things: [s.things[3]!] })).season).toBeNull();
+    expect(season).toEqual({ goal: 'look', id: 'p', kind: 'pumpkin', to: 9, gewher: { done: 30, of: GARDEN_LOOK_PRICES[1] } });
+    expect(gardenGoals(mine({ ...s, things: [s.things[0]!] })).season).toBeNull();
   });
 
   it('has no next visitor once every animal has come', () => {
