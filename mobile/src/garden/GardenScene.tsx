@@ -4,6 +4,7 @@ import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import Moving, { cancelAnimation, Easing as Ease, useAnimatedStyle, useSharedValue, withSequence, withSpring, withTiming, type SharedValue } from 'react-native-reanimated';
 import { scheduleOnRN } from 'react-native-worklets';
 import Svg, { Circle, Defs, Ellipse, Polygon, RadialGradient, Stop } from 'react-native-svg';
+import { LinearGradient } from 'expo-linear-gradient';
 import {
   GARDEN_PICTURES,
   GARDEN_SHADOW_ALPHA,
@@ -52,12 +53,13 @@ import { Icon } from '../theme/Icon';
 import { spring } from '../theme/motion';
 import { Pressable } from '../theme/Pressable';
 import { glide, letGo, settle } from '../theme/settle';
-import { radii } from '../theme/tokens';
+import { Text } from '../theme/Text';
+import { fitted, fontScaleCap, radii, typography } from '../theme/tokens';
 import { useSteady } from '../theme/useSteady';
 import { useGardenStill } from './calm';
 import { GardenCritters } from './GardenCritters';
 import { GardenDrift } from './GardenDrift';
-import { lightOn } from './light';
+import { lightOn, seenIn } from './light';
 import { GARDEN_PICTURE_FILES } from './pictureFiles';
 import { shareOrigin, type Origin } from '../theme/turnPoint';
 
@@ -98,6 +100,15 @@ const SIGN = 30;
 const SIGN_ICON = 18;
 /** How far above its thing's picture a sign stands, in its own sizes. */
 const SIGN_UP = 0.7;
+/** The hut's sign: as tall as the others, as wide as a parcel and two figures, and how far over the roof it hangs. */
+const HUT_SIGN = 52;
+const HUT_SIGN_UP = 0.6;
+const HUT_COUNT_FIT = 0.88;
+/** How much lower each further row of clouds lies than the one before it, in the scene's units, and the most rows a page needs. */
+const CLOUD_ROW = 34;
+const CLOUD_ROWS_MOST = 12;
+/** How far down the painted sky the page's own runs out over it, in the scene's units: above the highest cloud. */
+const SKY_EDGE = 44;
 /** How wide round a sign's middle a finger still finds it, wider than it is drawn, as a fingertip is. */
 const SIGN_REACH = 44;
 /** How far a sign bobs, and how long it takes to rise or settle. */
@@ -273,14 +284,17 @@ interface Ground {
  * garden is young (shared `gardenCamera`). A thing that can be picked carries a sign that bobs gently and is part of
  * its button; `pointAt` marks the thing the next step is done on with a ring on the ground and a marker over it. Given
  * `onThing`, a tap picks the thing painted under the finger, so a tree behind another can still be tapped where it
- * shows, and a screen reader finds each thing as a button; given `onSquare`, the open squares are drawn out and a tap chooses one, for moving a
- * thing. Given `onDrop`, a finger held still on a thing lifts it, to be carried to another free square; `onCarry` says
- * when one is lifted and set down, so the page can stop scrolling meanwhile. A square something else stands on shows
- * red and refuses it: the square flashes and the thing goes straight home (`onRefuse`). Whatever moves glides to its
- * new place and lands softly; something new drops in. Given `onPaint`, the squares are drawn out for laying paths: a
- * tap or a finger drawn across them changes each in turn, and one begun on land not yet open says so (`onPaintClosed`). The places beside the garden stand on the grass below it, in
- * front of everything in it; given `onPlace`, a tap where one is painted is for it, and each is a button for a screen
- * reader.
+ * shows, and a screen reader finds each thing as a button; given `onSquare`, the open squares are drawn out and a tap
+ * chooses one, for moving a thing. `waiting` is something still on its way in, bought or out of the shed: it stands on
+ * the square suggested for it, pointed at, and glides to the one chosen. Given `onDrop`, a finger held still on a thing
+ * lifts it, to be carried to another free square; `onCarry` says when one is lifted and set down, so the page can stop
+ * scrolling meanwhile. A square something else stands on shows red and refuses it: the square flashes and the thing
+ * goes straight home (`onRefuse`). Whatever moves glides to its new place and lands softly; something new drops in.
+ * Given `onPaint`, the squares are drawn out for laying paths: a tap or a finger drawn across them changes each in turn,
+ * and one begun on land not yet open says so (`onPaintClosed`). The places beside the garden stand on the grass below
+ * it, in front of everything in it; given `onPlace`, a tap where one is painted is for it, and each is a button for a
+ * screen reader; `inHut` hangs the number of things put away over the hut. Given `beyond`, the scene is a page's whole
+ * background: its hill and clouds are not cut at the view's edges, and the sea of clouds runs on to the page's bottom.
  */
 export function GardenScene({
   level,
@@ -299,6 +313,7 @@ export function GardenScene({
   onRefuse,
   onDropClosed,
   moving,
+  waiting = null,
   onMove,
   moveLabel,
   thingLabel,
@@ -320,6 +335,8 @@ export function GardenScene({
   critters = false,
   quiet = false,
   sprout,
+  inHut = null,
+  beyond = null,
 }: {
   level: GardenLevel;
   /** the look the hill, its sky and its clouds are painted in, with whatever drifts over it */
@@ -345,6 +362,8 @@ export function GardenScene({
   onDropClosed?: (id: string) => void;
   /** the thing being moved by choosing a square, whose own square is free to it */
   moving?: string | null;
+  /** something on its way in, by its id, standing where it is suggested until a square is chosen for it */
+  waiting?: (SceneThing & { id: string }) | null;
   /** a screen reader's own action on a thing, `moveLabel` by name, to move it by choosing a square */
   onMove?: (id: string) => void;
   moveLabel?: string;
@@ -379,6 +398,10 @@ export function GardenScene({
   quiet?: boolean;
   /** ids that rise out of the ground when they first appear, as something planted does, rather than drop in */
   sprout?: ReadonlySet<string>;
+  /** how many things wait in the hut, over its roof as a sign, or none */
+  inHut?: string | null;
+  /** how far the page runs on above and below the view, in points, for the scene to fill */
+  beyond?: { above: number; below: number } | null;
 }): React.JSX.Element {
   const reduce = useReducedMotion();
   const still = useGardenStill();
@@ -402,7 +425,9 @@ export function GardenScene({
   const placing = onPlace !== undefined && onSquare === undefined && onPaint === undefined;
   const greets = onVisitor !== undefined;
 
-  const laid = useMemo(() => layOutGarden(things), [things]);
+  // What was on its way in is gone from here the moment the garden has it standing there.
+  const coming = waiting && !things.some((x) => x.u === waiting.u && x.v === waiting.v) ? waiting : null;
+  const laid = useMemo(() => layOutGarden(coming ? [...things, coming] : things), [things, coming]);
   // A critter keeps off what carries a sign or the marker for the next step, which would hide it once it settled.
   const perches = useMemo(
     () =>
@@ -440,6 +465,9 @@ export function GardenScene({
   const view = useMemo(() => gardenCamera(level), [level]);
   const k = width / view.width;
   const height = view.height * k;
+  // The air the weather falls through: the view, and the page's sky over it and clouds under it where it runs on.
+  const above = beyond?.above ?? 0;
+  const air = height + above + (beyond?.below ?? 0);
   const ground = useMemo<Ground>(
     () => ({
       view,
@@ -456,6 +484,7 @@ export function GardenScene({
     }),
     [view, k, level, reduce, laid, thirsty, pointAt, places, guest, greets, picking, placing],
   );
+  const mover = coming?.id ?? moving;
   const taken = (u: number, v: number, id: string | null | undefined): boolean => standsThere(ground.stood, u, v, id ?? undefined);
   /** A box in scene units as a place in the view, in points. */
   const placed = (box: GardenBox): Placed => ({
@@ -474,6 +503,8 @@ export function GardenScene({
   const movers = useRef(new Map<string, Mover>()).current;
   /** The middle of the square each thing stood on when last drawn. */
   const spots = useRef<Map<string, { x: number; y: number }> | null>(null);
+  /** The id something on its way in was last drawn by, until the garden's own id takes its square. */
+  const cameAs = useRef<string | null>(null);
   /** Keeps how each piece moves, by what it is and whose. */
   const keep = (part: string, id: string | undefined) => (m: Mover | null) => {
     if (!id) return;
@@ -492,12 +523,20 @@ export function GardenScene({
       if (p.thing.id) now.set(p.thing.id, { x, y });
     }
     spots.current = now;
+    const was = cameAs.current;
+    cameAs.current = coming?.id ?? null;
     if (!known || reduce) return;
+    const left = was !== null && !now.has(was) ? known.get(was) : undefined;
     for (const p of laid) {
       const id = p.thing.id;
       if (!id || id === away) continue;
       const to = now.get(id)!;
       const from = known.get(id);
+      // Set down where it already stood waiting, it only settles into the ground.
+      if (!from && left && left.x === to.x && left.y === to.y) {
+        movers.get(`thing:${id}`)?.land?.();
+        continue;
+      }
       if (!from) {
         for (const part of ['thing', 'shadow', 'ground']) movers.get(`${part}:${id}`)?.arrive(sprout?.has(id));
         continue;
@@ -509,7 +548,7 @@ export function GardenScene({
       // The ground keeps its size, filling its square.
       movers.get(`ground:${id}`)?.glide({ ...move, r: 1 });
     }
-  }, [laid, held, away, k, reduce, movers, sprout]);
+  }, [laid, held, away, k, reduce, movers, sprout, coming]);
 
   /** Shows a square red for a moment, where something else stands, and says no. */
   const refuse = (id: string | null | undefined, u: number, v: number): void => {
@@ -533,9 +572,12 @@ export function GardenScene({
       return;
     }
     if (onSquare) {
+      // A tap on what is waiting sets it down where it stands, however far over the square behind it is painted.
+      const own = coming ? laid.find((p) => p.thing.id === coming.id) : undefined;
+      if (own && paintedUnder(own, x, y)) return onSquare(own.thing.u, own.thing.v);
       const square = dropSquare(x, y, level);
       if (!square) return;
-      if (taken(square[0], square[1], moving)) refuse(moving, square[0], square[1]);
+      if (taken(square[0], square[1], mover)) refuse(mover, square[0], square[1]);
       else onSquare(square[0], square[1]);
       return;
     }
@@ -610,11 +652,14 @@ export function GardenScene({
 
   /** Ready, unseen, from the moment a finger is on something it can lift, so it is there to follow even while the app is busy. */
   const ghost = carry ?? pressed;
-  // The next step's thing is pointed at only while the garden is simply looked at.
-  const pointed = pointAt && !away && !onSquare && !onPaint ? (laid.find((p) => p.thing.id === pointAt) ?? null) : null;
+  // While a square is chosen, the thing it is for is pointed at; else the one the next step is done on.
+  const aim = onSquare ? mover : onPaint ? null : pointAt;
+  /** While squares are chosen the signs are put away: nothing is picked then, and they would cover the grass. */
+  const choosing = onSquare !== undefined || onPaint !== undefined;
+  const pointed = aim && !away ? (laid.find((p) => p.thing.id === aim) ?? null) : null;
   return (
     <View
-      style={[styles.scene, { width, height, backgroundColor: GARDEN_THEME_KINDS[theme].sky }]}
+      style={[styles.scene, { width, height }, beyond ? null : [styles.cut, { backgroundColor: GARDEN_THEME_KINDS[theme].sky }]]}
       // Drawn only to be seen, it is one picture with its words; to be used, its buttons are found one by one.
       accessible={!onThing && !onSquare && !onPaint}
       accessibilityRole={!onThing && !onSquare && !onPaint ? 'image' : undefined}
@@ -642,23 +687,26 @@ export function GardenScene({
           />
         );
       })}
-      {pointed ? <PointerRing key={`ring-${pointAt}`} id={pointAt!} u={pointed.thing.u} v={pointed.thing.v} view={view} k={k} /> : null}
+      {/* The squares on offer lie on the grass, under all that stands: the free ones for a thing, every one for paths. */}
+      {held || onSquare || onPaint ? (
+        <Svg {...UNSEEN} style={StyleSheet.absoluteFill} viewBox={`${view.left} ${view.top} ${view.width} ${view.height}`} testID="garden-squares">
+          {squares.map(([u, v]) =>
+            !onPaint && taken(u, v, held ? held.id : mover) ? null : (
+              <Polygon
+                key={`${u},${v}`}
+                points={cornersOf(u, v)}
+                fill={onSquare ? 'rgba(255, 253, 240, 0.3)' : onPaint ? 'none' : 'rgba(255, 253, 240, 0.08)'}
+                stroke={onSquare ? 'rgba(255, 253, 240, 0.9)' : 'rgba(255, 253, 240, 0.6)'}
+                strokeWidth={(onSquare ? 1.4 : 1) / k}
+                strokeDasharray={onSquare ? undefined : `${4 / k} ${3 / k}`}
+              />
+            ),
+          )}
+        </Svg>
+      ) : null}
+      {pointed ? <PointerRing key={`ring-${aim}`} id={aim!} u={pointed.thing.u} v={pointed.thing.v} view={view} k={k} /> : null}
       {held ? (
         <>
-          <Svg {...UNSEEN} style={StyleSheet.absoluteFill} viewBox={`${view.left} ${view.top} ${view.width} ${view.height}`}>
-            {squares.map(([u, v]) =>
-              taken(u, v, held.id) ? null : (
-                <Polygon
-                  key={`${u},${v}`}
-                  points={cornersOf(u, v)}
-                  fill="rgba(255, 253, 240, 0.08)"
-                  stroke="rgba(255, 253, 240, 0.55)"
-                  strokeWidth={1 / k}
-                  strokeDasharray={`${4 / k} ${3 / k}`}
-                />
-              ),
-            )}
-          </Svg>
           <SquareUnder flight={flight} view={view} k={k} when={false}>
             <Polygon points={cornersOf(0, 0)} fill="rgba(255, 250, 215, 0.42)" stroke="#fffbe8" strokeWidth={1.6 / k} />
           </SquareUnder>
@@ -681,7 +729,14 @@ export function GardenScene({
         ) : null}
         {guest?.shadow ? <Guest key={`shadow-${guest.kind}`} source={pictureOf(guest.shadow.picture)} box={placed(guest.shadow.box)} arriving={guest.arriving} /> : null}
       </View>
-      {tint ? <View {...UNSEEN} style={[StyleSheet.absoluteFill, { backgroundColor: tint.color }, lightOn('multiply', tint.alpha)]} testID={`garden-light-${tint.part}`} /> : null}
+      {tint ? (
+        <View
+          {...UNSEEN}
+          style={[beyond ? placed(hillBox(level, theme)) : StyleSheet.absoluteFill, { backgroundColor: tint.color }, lightOn('multiply', tint.alpha)]}
+          testID={`garden-light-${tint.part}`}
+        />
+      ) : null}
+      {beyond ? <SkyEdge sky={seenIn(GARDEN_THEME_KINDS[theme].sky, light)} box={placed(hillBox(level, theme))} tall={SKY_EDGE * k} /> : null}
       {laid.map((p, i) => {
         const id = p.thing.id;
         const box = placed(p.box);
@@ -725,6 +780,9 @@ export function GardenScene({
         />
       ) : null}
       <Lit source={pictureOf(cloudsPicture(theme))} style={placed(cloudsBox(theme))} light={tint} />
+      {Array.from({ length: beyond ? cloudRows(k, beyond.below) : 0 }, (_, i) => (
+        <Lit key={`clouds-${i}`} source={pictureOf(cloudsPicture(theme))} style={[placed(lower(cloudsBox(theme), CLOUD_ROW * (i + 1))), i % 2 === 0 ? styles.mirrored : null]} light={tint} />
+      ))}
       {light && light.glow > 0 ? (
         <Svg {...UNSEEN} style={[StyleSheet.absoluteFill, lightOn('screen', light.glow)]} viewBox={`${view.left} ${view.top} ${view.width} ${view.height}`} testID="garden-lamps">
           <Defs>
@@ -740,22 +798,33 @@ export function GardenScene({
           ))}
         </Svg>
       ) : null}
-      {GARDEN_THEME_KINDS[theme].drift && !still ? <GardenDrift kind={GARDEN_THEME_KINDS[theme].drift!} width={width} height={height} /> : null}
-      {shower && !still ? <Shower width={width} height={height} /> : null}
+      {(GARDEN_THEME_KINDS[theme].drift || shower) && !still ? (
+        <View {...UNSEEN} style={{ position: 'absolute', left: 0, top: -above, width, height: air }}>
+          {GARDEN_THEME_KINDS[theme].drift ? <GardenDrift kind={GARDEN_THEME_KINDS[theme].drift!} width={width} height={air} /> : null}
+          {shower ? <Shower width={width} height={air} /> : null}
+        </View>
+      ) : null}
       {/* Every sign over everything painted, so a crop behind a tree still shows it can be picked; keyed by its square, it pops up afresh where its thing is set down. */}
       {laid.map((p) => {
         const id = p.thing.id;
-        const sign = id && away !== id ? signOf(p.thing, thirsty) : null;
+        const sign = id && away !== id && !choosing ? signOf(p.thing, thirsty) : null;
         if (!sign) return null;
         const at = placed(p.box);
         return <ThingSign key={`sign-${id}-${p.thing.u},${p.thing.v}`} sign={sign} x={at.left + at.width / 2} top={at.top - SIGN * SIGN_UP} bob={alive ? bob : null} />;
       })}
+      {placing && inHut !== null
+        ? places.map((p) => {
+            if (p.place !== 'hut') return null;
+            const at = placed(p.box);
+            return <HutSign key="hut-sign" count={inHut} x={at.left + at.width / 2} top={at.top - SIGN * HUT_SIGN_UP} />;
+          })
+        : null}
       {pointed ? (
         <PointerMarker
-          key={`marker-${pointAt}`}
-          id={pointAt!}
+          key={`marker-${aim}`}
+          id={aim!}
           x={(pointed.box.left + pointed.box.width / 2 - view.left) * k}
-          tip={(pointed.box.top - view.top) * k - (signOf(pointed.thing, thirsty) ? SIGN * SIGN_UP : 0) - MARKER_GAP}
+          tip={(pointed.box.top - view.top) * k - (!choosing && signOf(pointed.thing, thirsty) ? SIGN * SIGN_UP : 0) - MARKER_GAP}
         />
       ) : null}
       {ghost ? (
@@ -772,39 +841,6 @@ export function GardenScene({
           testID={held ? 'garden-carried' : undefined}
         />
       ) : null}
-      {onSquare ? (
-        <Svg {...UNSEEN} style={StyleSheet.absoluteFill} viewBox={`${view.left} ${view.top} ${view.width} ${view.height}`}>
-          {squares.map(([u, v]) => {
-            // A square something else stands on is drawn faintly, as not on offer.
-            const full = taken(u, v, moving);
-            return (
-              <Polygon
-                key={`${u},${v}`}
-                points={cornersOf(u, v)}
-                fill={full ? 'none' : 'rgba(255, 253, 240, 0.22)'}
-                stroke={full ? 'rgba(255, 253, 240, 0.35)' : 'rgba(255, 253, 240, 0.85)'}
-                strokeWidth={1.5 / k}
-              />
-            );
-          })}
-        </Svg>
-      ) : null}
-
-      {onPaint ? (
-        <Svg {...UNSEEN} style={StyleSheet.absoluteFill} viewBox={`${view.left} ${view.top} ${view.width} ${view.height}`}>
-          {squares.map(([u, v]) => (
-            <Polygon
-              key={`${u},${v}`}
-              points={cornersOf(u, v)}
-              fill="none"
-              stroke="rgba(255, 253, 240, 0.6)"
-              strokeWidth={1 / k}
-              strokeDasharray={`${4 / k} ${3 / k}`}
-            />
-          ))}
-        </Svg>
-      ) : null}
-
       {/*
         For screen readers: each thing, or each open square, as a button where it stands, answering its own activation
         rather than a tap at its middle, where another thing may be painted in front. A finger meets the layer above.
@@ -883,8 +919,8 @@ export function GardenScene({
             const [x, y] = squareMiddle(u, v);
             const side = 24 * k;
             // A square something else stands on stays in reach, to be heard, and answers with red.
-            const full = taken(u, v, moving);
-            const choose = (): void => (full ? refuse(moving, u, v) : onSquare(u, v));
+            const full = taken(u, v, mover);
+            const choose = (): void => (full ? refuse(mover, u, v) : onSquare(u, v));
             return (
               <Pressable
                 key={`a11y-${u},${v}`}
@@ -1341,6 +1377,18 @@ function ThingSign({ sign, x, top, bob }: { sign: Sign; x: number; top: number; 
   );
 }
 
+/** What waits in the hut, over its roof: a parcel and how many, on the same white as the signs over the garden. */
+function HutSign({ count, x, top }: { count: string; x: number; top: number }): React.JSX.Element {
+  return (
+    <View {...UNSEEN} style={[styles.hutSign, { left: x - HUT_SIGN / 2, top }]} testID="garden-hut-sign">
+      <Icon name="package" size={SIGN_ICON} color={SIGN_INK} />
+      <Text style={[styles.hutCount, { color: SIGN_INK }]} maxFontSizeMultiplier={fontScaleCap.fixedBox}>
+        {count}
+      </Text>
+    </View>
+  );
+}
+
 /**
  * The ring on the ground under the thing the next step is done on: a cream rim with a green line outside it, so it shows
  * on the light grass and the dark alike, breathing softly; still under Reduce Motion and in a calm garden.
@@ -1561,6 +1609,15 @@ function Lit({ source, style, light, testID }: { source: ImageSourcePropType; st
     </>
   );
 }
+
+/** The page's plain sky running out softly over the top of the painted one, whose brush strokes would else begin in a line. */
+function SkyEdge({ sky, box, tall }: { sky: string; box: Placed; tall: number }): React.JSX.Element {
+  return <LinearGradient {...UNSEEN} colors={[sky, `${sky}00`]} style={{ position: 'absolute', left: box.left, top: box.top - 1, width: box.width, height: tall }} />;
+}
+
+/** The rows of clouds that carry the sea on for `below` points under the view, and a box moved down by `by`. */
+const cloudRows = (k: number, below: number): number => Math.min(CLOUD_ROWS_MOST, Math.max(0, Math.ceil(below / (CLOUD_ROW * k))));
+const lower = (box: GardenBox, by: number): GardenBox => ({ ...box, top: box.top + by });
 
 /** A tile on the ground, fading in when laid or tried out. */
 function Tile({ source, box }: { source: ImageSourcePropType; box: Placed }): React.JSX.Element {
@@ -1934,7 +1991,9 @@ export function PickBurst({ kind, width }: { kind: 'gem' | 'gift'; width: number
 }
 
 const styles = StyleSheet.create({
-  scene: { overflow: 'hidden', alignSelf: 'center' },
+  scene: { alignSelf: 'center' },
+  cut: { overflow: 'hidden' },
+  mirrored: { transform: [{ scaleX: -1 }] },
   // Sized to the box outright: a picture's own size would otherwise win over filling it, on phones and on the web alike.
   picture: { width: '100%', height: '100%', transformOrigin: '50% 92%' },
   rim: { width: '100%', height: '100%', opacity: 0.9, transform: [{ scale: 1.05 }], transformOrigin: '50% 92%' },
@@ -1978,6 +2037,18 @@ const styles = StyleSheet.create({
     elevation: 3,
   },
   markerDot: { width: MARKER_HOLE, height: MARKER_HOLE, borderRadius: radii.pill, backgroundColor: POINT_CREAM },
+  hutSign: {
+    position: 'absolute',
+    width: HUT_SIGN,
+    height: SIGN,
+    borderRadius: SIGN / 2,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 2,
+    backgroundColor: '#fffdf5',
+  },
+  hutCount: { fontSize: fitted(typography.sizes.text, HUT_COUNT_FIT), fontWeight: typography.weights.bold, fontVariant: ['tabular-nums'] },
   sign: {
     position: 'absolute',
     width: SIGN,

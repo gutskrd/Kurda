@@ -68,9 +68,11 @@ for (const friend of friends) {
   await call('POST', '/friends/requests', { token: friend.token, body: { userId: me.id } });
   await call('POST', `/friends/requests/${friend.id}/accept`, { token: me.token, body: {} });
 }
+const posts = [];
 for (let i = 0; i < 12; i += 1) {
   const [title, body] = POSTS[i % POSTS.length];
-  await call('POST', '/library/posts', { token: friends[i % friends.length].token, body: { type: 'story', title: `${title} ${i + 1}`, body, publish: true } });
+  const { id } = await call('POST', '/library/posts', { token: friends[i % friends.length].token, body: { type: 'story', title: `${title} ${i + 1}`, body, publish: true } });
+  posts.push(id);
 }
 for (let i = 0; i < 14; i += 1) {
   const [from, to] = i % 2 ? [me, friends[0]] : [friends[0], me];
@@ -120,5 +122,9 @@ await call('PUT', `/roj/${theirs}/reaction`, { token: me.token, body: { emoji: n
 for (const [i, friend] of friends.entries()) {
   await call('POST', '/roj/seen', { token: friend.token, body: { ids: [mine] } });
   await call('PUT', `/roj/${mine}/reaction`, { token: friend.token, body: { emoji: ['😍', '😂'][i], pictureKey: await picture(friend.token, 'face', i + 7) } });
+}
+// Both friends' faces on every post, so a page has a pile to open.
+for (const id of posts) {
+  for (const [i, friend] of friends.entries()) await call('PUT', `/posts/library/${id}/reaction`, { token: friend.token, body: { emoji: ['😍', '😂'][i] } });
 }
 console.log(`Filled the practice server: ${people.length} people, 13 posts, 14 messages, 8 days.`);

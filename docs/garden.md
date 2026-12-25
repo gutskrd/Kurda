@@ -26,9 +26,10 @@ A learner's first lesson makes their garden: an oak sapling in the middle square
 of ripe, and a full well beside the patch. The first visit fetches the well, waters the tomatoes ripe and picks their
 first day's gem.
 
-A line under the garden names the one thing most worth doing now (`gardenNextStep`): pick what is ready, pour the
-water held, fetch the well when it is full and something drinks, open land once it can be, plant while gems buy
-something and a square is free, raise something, and otherwise say the well is filling or point to the next lesson.
+One line on the garden's page names the one thing most worth doing now (`gardenNextStep`), and in the phone app one green
+button beside it does it: pick everything that is ready, pour the water held, fetch the well when it is full and something drinks,
+open land once it can be, plant while gems buy something and a square is free, raise something, and otherwise say the
+well is filling or point to the next lesson.
 
 ## The first week
 
@@ -92,7 +93,7 @@ to the garden as they left it. Every kind is one of two: a **harvest** kind, whi
   three crops a day; past them a crop still comes and says its gems pay again tomorrow. A rare tree's crop pays no gems,
   since Zêr never turns into gems. A crop can also add a gift to the gift bag, and a Hevalo+ member's crop pays 15 Zêr
   on at most two crops a day. Both limits keep gems spent hurrying the well from turning into more gems or into Zêr.
-- **Watering.** "Water the garden" pours the buckets held over everything that drinks, a bucket at a time in turn, the
+- **Watering.** "Water everything" pours the buckets held over everything that drinks, a bucket at a time in turn, the
   plants still growing first. A plant can also be watered alone. Ripe vegetables and bloomed flowers drink nothing
   more, and a tree with a crop waiting drinks nothing until it is picked.
 - **The well**: every garden has one from the start (see below). Plants on the four squares beside it grow half as
@@ -125,7 +126,7 @@ A resting well can be fetched at once for gems, by the time it still has to rest
 - The app sends the price it showed. The server charges what the well asks at that moment, never more: a price that
   has risen since is refused and shown again. A fetch tried again after its answer was lost is paid once.
 - A fetch fills the garden's store only as far as it has room (9,999 buckets); a store with no room is told to pour first.
-- The well's card under the garden says whether it is full or how long it still rests, counting down by the second,
+- The well's sheet (on the website a card under the garden) says whether it is full or how long it still rests, counting down by the second,
   and its sheet lists the price of fetching early for each stretch of its rest.
 
 ## Levels and looks
@@ -146,8 +147,9 @@ learner reaches in a few days to the dearest step anywhere, 1,400 gems.
   bed, planter, paving or ring round a tree's foot, and a well rebuilt in stone, brick and marble.
 - **Steady gems.** Above level 9 or 12 a level adds only its look, so a whole garden at its top gathers about 116 gems
   a day, less than learning brings a keen learner, and gems spent on beauty never come back as more gems.
-- **The most of each kind.** One well, one hive, one birdhouse and one of each tree; two of each flower, crop, bench
-  and bush. The seed shop shows how many a garden has of each.
+- **The most of each kind.** What gathers gems stays few: one well, one hive, one of each tree and two of each crop, with
+  one birdhouse. Flowers, bushes and benches gather nothing and are there to draw with, a row of tulips or a hedge, so a
+  garden may have eight of each. The seed shop shows how many a garden has of each.
 
 ## Tiles
 
@@ -224,7 +226,8 @@ they sit instead of flying.
 
 A garden's beauty grows with what is planted and grown, raised, laid and opened, and never falls: nothing is sold, a
 thing in the shed still counts and tiles taken up are kept. A grown thing adds its family's worth (a keepsake most),
-each level a point and each new look three more; tiles count up to the hill's 49 squares, the finer ones twice, and
+each level a point and each new look three more, and of one kind the finest two count, so more kinds make a garden more
+beautiful than eight of one; tiles count up to the hill's 49 squares, the finer ones twice, and
 each ring of land ten. A new garden has 17; one with everything at its top about 1,700.
 
 Beauty buys nothing and pays nothing. It brings animals to visit, each the first time the garden reaches its beauty:
@@ -283,7 +286,7 @@ Some things are never sold, only earned, and stay in the garden as its history:
 | Keepsake | Earned |
 |---|---|
 | Flag of Kurdistan | seven days learned, one after another or not |
-| Sun stone | 100 buckets poured |
+| Sun stone | 100 buckets poured, there with the pour that reaches it |
 | League cup (bearing the Kanî crest) | the first league promotion |
 | Kilim with tea | thirty days learned, one after another or not |
 | Cup of apples (the road certificate’s trophy) | every lesson on the lesson road finished, as earns its first certificate |
@@ -330,6 +333,18 @@ Some things are never sold, only earned, and stay in the garden as its history:
 - The web garden page and the phone's Garden screen draw the same painted scene (`shared/src/garden-scene.ts`): the
   hill for the land open now, the beds, each thing's picture for its stage, its shadow and the clouds in front. The
   camera starts close on a small garden and pulls back as rings open, so the hill always fills the frame.
+- In the phone app the garden fills the page, from the sky behind the header to the clouds behind the tab bar, and nothing
+  on it scrolls. The garden's name stands at the top with what is held under it: water, gems and, for an adult, Zêr. Over
+  the clouds is one plate: Hevalo's head, which opens the goals, one line, and the green button. Beside the name a spade
+  opens what is wanted now and then, each a painted picture with a word: seeds, paths, looks, the animals met and
+  sharing. Friends who came by (the newest one's face, with how many came) and taking a move back are round buttons
+  under the header's own, there only while there is something behind them.
+- A friend's garden has the same plate: the green button waters the first plant that is thirsty, and a smile holds the
+  four warm words.
+- In the phone app a new thing, bought or out of the shed, first waits on the free square with most room for it. A tap on
+  another square takes it there, "Set it down" plants it, and only then is it paid for; ✕ puts it back at no cost. While
+  the gems or the shed hold another of the same kind and the hill has room, one more is offered beside it. After
+  a move a round button in the picture's corner takes it back, one move at a time, until the learner leaves the garden.
 - A tap picks the thing whose painted shape is under the finger, not its box, and otherwise the square; while moving
   a thing, the open squares are outlined. Screen readers get a button for each thing and each open square instead.
 - The seed shop, the shed, the goals under the apple tree and a thing's details open in sheets; the shop's row

@@ -79,6 +79,7 @@ import { MemoryKV, RedisKV } from '../realtime/kv.js';
 import { endedSessions } from '../realtime/sessions.js';
 import { registerRojRoutes } from '../roj/routes.js';
 import { registerCollectionRoutes } from '../social/collection-routes.js';
+import { registerPostReactionRoutes } from '../social/post-reaction-routes.js';
 import { registerSocialRoutes } from '../social/routes.js';
 import { SocialService } from '../social/service.js';
 import { registerStoryGameRoutes } from '../story-games/routes.js';
@@ -315,6 +316,8 @@ export function registerLiveSocial(
 
   // Roj: what someone shares of their day with their friends for twenty-four hours, and the memories they keep of it.
   registerRojRoutes(app, { moderation, pictures: moderationKit.pictures, trust, aiMod, garden: (id) => deps.gardens.glimpse(id) });
+  // The same faces as reactions on posts.
+  registerPostReactionRoutes(app, { pictures: moderationKit.pictures });
 
   // Letters by bird: pen pals in Kurdish, met by sending a bird out, within an age band (letters/service.ts).
   const letterService = new LetterService(app.db, {

@@ -10,12 +10,10 @@ import { loadReplyRule } from './ReplyRule';
 /**
  * What the composer opens on and how it is kept: your own post to edit (`postId`), or for a new post this phone's draft
  * (drafts.ts) and any drafts an older app left on the server, one of which can be opened to finish. A new post's draft is
- * saved a moment after each change. A new post starts with whoever the writer last let reply, and quoting a post
- * (`quoteOf`) puts it under the draft's words.
+ * saved a moment after each change. A new post starts with whoever the writer last let reply.
  */
 export function useComposerLoad({
   postId,
-  quoteOf,
   store,
   full,
   setState,
@@ -24,8 +22,6 @@ export function useComposerLoad({
   onOpen,
 }: {
   postId?: string;
-  /** The post being quoted, from its Quote button. */
-  quoteOf?: string;
   store?: DeviceStore;
   /** The composer as it would be saved, paper and all. */
   full: ComposerState;
@@ -72,7 +68,7 @@ export function useComposerLoad({
     if (!active()) return;
     if (drafts.ok) setServerDrafts(drafts.data.posts);
     // Left unset for anyone, so a draft that changes nothing about replies is kept as one from before the rule was.
-    const opening = { ...(rule !== DEFAULT_REPLY_RULE ? { replyRule: rule } : {}), ...(quoteOf ? { quoteOf } : {}) };
+    const opening = rule !== DEFAULT_REPLY_RULE ? { replyRule: rule } : {};
     if (draft) {
       const restored = fromStoredDraft(draft);
       const pictures: ComposerPicture[] = [];
@@ -82,7 +78,7 @@ export function useComposerLoad({
       }
       if (!active()) return;
       // A photo the camera took while the draft was loading joins the draft's pictures.
-      setState((s) => ({ draft: { ...opening, ...restored.draft, ...(quoteOf ? { quoteOf } : {}) }, pictures: [...pictures, ...s.pictures] }));
+      setState((s) => ({ draft: { ...opening, ...restored.draft }, pictures: [...pictures, ...s.pictures] }));
       onOpen(
         restored.draft.decor,
         !!restored.draft.title.trim() || (restored.draft.type !== null && restored.draft.type !== 'gotin'),

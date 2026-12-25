@@ -29,6 +29,7 @@ import { Alert } from 'react-native';
 import { renderWithProviders } from '../reports/testing/harness';
 import { patchReactNativeWeb } from '../reports/testing/rnWebPatches';
 import { fail, fakeClient, ok, testAuth } from '../reports/testing/auth';
+import { NO_ENGAGEMENT, type PostEngagement } from '../feed/types';
 import { navigation } from '../play/testing/navigation';
 import type { ApiResult } from '../api/types';
 import { onPostDeleted, type DeletedPost } from '../composer/postDeleted';
@@ -147,64 +148,73 @@ describe('the post’s author', () => {
 /* The website's page has the wall's row under the post and says how often it was read; so does the phone's. */
 describe('the post’s own row', () => {
   const ENGAGEMENT = 'GET /posts/library/p1/engagement';
-  const counts = { likes: 4, bookmarks: 1, reposts: 2, liked: false, bookmarked: false, reposted: false };
+  const reacted = (count: number): PostEngagement => ({ ...NO_ENGAGEMENT, reacted: { count, latest: [{ reaction: '👍', face: null, faceId: null }] } });
 
-  it('says how often it was read, and shows its likes, reposts and comments as the wall does', async () => {
-    open({ [ENGAGEMENT]: ok({ engagement: counts }) });
+  it('says how often it was read, and shows its reactions and comments as the wall does', async () => {
+    open({ [ENGAGEMENT]: ok({ engagement: reacted(4) }) });
     expect(await screen.findByText('3 reads')).toBeTruthy();
-    expect(await screen.findByRole('button', { name: 'Like (4)' })).toBeTruthy();
-    expect(screen.getByRole('button', { name: 'Repost (2)' })).toBeTruthy();
+    expect(await screen.findByRole('button', { name: 'Reactions (4)' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'React' })).toBeTruthy();
     expect(screen.getByRole('button', { name: '3 comments' })).toBeTruthy();
-    expect(screen.getByRole('button', { name: 'Save' })).toBeTruthy();
   });
 
   it.each([
     [300, '300', '300'],
     [3400, '3.4K', '3,400'],
     [5_600_000, '5.6M', '5,600,000'],
-  ])('writes %i reads, comments, likes and reposts as %s, and says them whole', async (n, shown, whole) => {
-    open({ 'GET /library/posts/p1': ok({ ...POST, viewCount: n, commentCount: n }), [ENGAGEMENT]: ok({ engagement: { ...counts, likes: n, reposts: n } }) });
+  ])('writes %i reads and comments as %s, and says them whole', async (n, shown, whole) => {
+    open({ 'GET /library/posts/p1': ok({ ...POST, viewCount: n, commentCount: n }), [ENGAGEMENT]: ok({ engagement: reacted(n) }) });
     const reads = await screen.findByText(`${shown} reads`);
     expect(reads.getAttribute('aria-label')).toBe(`${whole} reads`);
     expect(getComputedStyle(reads).whiteSpace).toBe('nowrap');
     expect(screen.getByText(`${shown} comments`).getAttribute('aria-label')).toBe(`${whole} comments`);
-    expect(await screen.findByRole('button', { name: `Like (${whole})` })).toBeTruthy();
-    expect(screen.getByRole('button', { name: `Repost (${whole})` })).toBeTruthy();
+    expect(await screen.findByRole('button', { name: `Reactions (${whole})` })).toBeTruthy();
     expect(screen.getByRole('button', { name: `${whole} comments` })).toBeTruthy();
-    expect(screen.getAllByText(shown)).toHaveLength(3);
+    expect(screen.getByText(shown)).toBeTruthy();
   });
 
-  it('likes at once, before the server answers, and keeps the server’s totals after', async () => {
+  it('shows a reaction at once, before the server answers, and everybody else’s after', async () => {
     const reply = deferred<ApiResult<unknown>>();
-    const { client } = open({ [ENGAGEMENT]: ok({ engagement: counts }), 'POST /posts/library/p1/like': () => reply.promise });
-    fireEvent.click(await screen.findByRole('button', { name: 'Like (4)' }));
-    expect(screen.getByRole('button', { name: 'Unlike (5)' })).toBeTruthy();
-    expect(client.calls.find((c) => c.path === '/posts/library/p1/like')?.body).toEqual({ on: true });
-    await act(async () => reply.resolve(ok({ on: true, engagement: { ...counts, likes: 6, liked: true } })));
-    expect(await screen.findByRole('button', { name: 'Unlike (6)' })).toBeTruthy();
+    const { client } = open({ [ENGAGEMENT]: ok({ engagement: reacted(4) }), 'PUT /posts/library/p1/reaction': () => reply.promise });
+    fireEvent.click(await screen.findByRole('button', { name: 'React' }));
+    fireEvent.click(await screen.findByRole('radio', { name: 'React with 👍' }));
+    expect(await screen.findByRole('button', { name: 'Your reaction 👍' })).toBeTruthy();
+    await waitFor(() => expect(client.calls.find((c) => c.path === '/posts/library/p1/reaction')?.body).toEqual({ emoji: '👍' }));
+    await act(async () => reply.resolve(ok({ reaction: '👍', reactionFace: null, checking: false, kept: null, engagement: { ...reacted(5), reaction: '👍' } })));
+    expect(await screen.findByRole('button', { name: 'Reactions (5)' })).toBeTruthy();
+  });
+
+  it('puts the faces away with a tap anywhere else on the page', async () => {
+    open({ [ENGAGEMENT]: ok({ engagement: reacted(4) }) });
+    expect(screen.queryByTestId('faces-shut')).toBeNull();
+    fireEvent.click(await screen.findByRole('button', { name: 'React' }));
+    expect(screen.getByTestId('roj-react-row')).toBeTruthy();
+    fireEvent.click(screen.getByTestId('faces-shut'));
+    await waitFor(() => expect(screen.queryByTestId('roj-react-row')).toBeNull());
+    expect(screen.queryByTestId('faces-shut')).toBeNull();
   });
 
   it('tells its author that it is being checked, and offers no way to pass it on yet', async () => {
     open({
       'GET /library/posts/p1': ok({ ...POST, media: [{ mediaKey: 'images/p.webp', url: 'https://media.test/private/p.webp', altText: null, width: 800, height: 600 }], review: 'held' }),
-      [ENGAGEMENT]: ok({ engagement: counts }),
+      [ENGAGEMENT]: ok({ engagement: reacted(4) }),
     });
     expect(await screen.findByText('Being checked')).toBeTruthy();
     expect(screen.getByText('Only you can see this until it’s checked. It usually takes a few hours.')).toBeTruthy();
-    expect(await screen.findByRole('button', { name: 'Like (4)' })).toBeTruthy();
+    expect(await screen.findByRole('button', { name: 'React' })).toBeTruthy();
     expect(screen.queryByRole('button', { name: 'Share this post' })).toBeNull();
-    expect(screen.queryByRole('button', { name: 'Repost (2)' })).toBeNull();
   });
 
   it('still shows the post, with no counts, when its numbers could not be read', async () => {
     open();
     expect(await screen.findByText('Rovî û Gur')).toBeTruthy();
-    expect(await screen.findByRole('button', { name: 'Like' })).toBeTruthy();
+    expect(await screen.findByRole('button', { name: 'React' })).toBeTruthy();
+    expect(screen.queryByTestId('post-reacted')).toBeNull();
   });
 
   it('sends the post to a friend in chat from Share, saying who it went to', async () => {
     const { client } = open({
-      [ENGAGEMENT]: ok({ engagement: counts }),
+      [ENGAGEMENT]: ok({ engagement: reacted(4) }),
       'GET /friends?limit=500': ok({ total: 1, friends: [{ userId: 'u-azad', username: 'azad', displayName: null, avatarUrl: null, online: false, lastSeenAt: null }] }),
       'POST /chat/u-azad/messages': ok({ id: 'm1' }),
     });
@@ -222,7 +232,7 @@ describe('the post’s own row', () => {
 
   it('sends to several friends one after another, each by the name their friends know them by', async () => {
     const { client } = open({
-      [ENGAGEMENT]: ok({ engagement: counts }),
+      [ENGAGEMENT]: ok({ engagement: reacted(4) }),
       'GET /friends?limit=500': ok({
         total: 2,
         friends: [
@@ -246,7 +256,7 @@ describe('the post’s own row', () => {
 
   it('brings the friends back with why, when the message did not go', async () => {
     open({
-      [ENGAGEMENT]: ok({ engagement: counts }),
+      [ENGAGEMENT]: ok({ engagement: reacted(4) }),
       'GET /friends?limit=500': ok({ total: 1, friends: [{ userId: 'u-azad', username: 'azad', displayName: null, avatarUrl: null, online: false, lastSeenAt: null }] }),
       'POST /chat/u-azad/messages': fail({ status: 403, code: 'NOT_FRIENDS', message: 'Not friends' }),
     });
@@ -507,7 +517,7 @@ describe('deleting your own post', () => {
     const dialogs = watchDialogs();
     const { client, onExit } = open({ 'DELETE /library/posts/p1': ok({ ...POST, status: 'removed' }) });
     fireEvent.click(await screen.findByRole('button', { name: 'Post options' }));
-    expect(dialogs.choices(0)).toEqual(['Copy link', 'Edit post', 'Who can reply and quote', 'Delete post', 'Cancel']);
+    expect(dialogs.choices(0)).toEqual(['Save', 'Copy link', 'Edit post', 'Who can reply', 'Delete post', 'Cancel']);
     dialogs.press(0, 'Delete post');
     expect(dialogs.title(1)).toBe('Delete this post?');
     expect(dialogs.message(1)).toBe('This can’t be undone.');
@@ -543,7 +553,7 @@ describe('deleting your own post', () => {
     const dialogs = watchDialogs();
     const { client, onExit } = open({ 'GET /library/posts/p1': ok({ ...POST, authorId: 'u-azad', author: azad }), 'POST /friends/u-azad/block': ok({ ok: true }) });
     fireEvent.click(await screen.findByRole('button', { name: 'Post options' }));
-    expect(dialogs.choices(0)).toEqual(['Copy link', 'Share…', 'View profile', 'Report', 'Block azad', 'Cancel']);
+    expect(dialogs.choices(0)).toEqual(['Save', 'Copy link', 'Share…', 'View profile', 'Report', 'Block azad', 'Cancel']);
     dialogs.press(0, 'Report');
     expect(screen.getByText('What’s wrong?')).toBeTruthy();
 
@@ -559,7 +569,7 @@ describe('deleting your own post', () => {
     const dialogs = watchDialogs();
     open({ 'GET /library/posts/p1': ok({ ...POST, authorId: 'u-team', authorRole: 'admin' }) });
     fireEvent.click(await screen.findByRole('button', { name: 'Post options' }));
-    expect(dialogs.choices(0)).toEqual(['Copy link', 'Share…', 'Report', 'Cancel']);
+    expect(dialogs.choices(0)).toEqual(['Save', 'Copy link', 'Share…', 'Report', 'Cancel']);
   });
 });
 
@@ -696,7 +706,7 @@ describe('who may reply', () => {
     const dialogs = watchDialogs();
     const { client } = open({ 'GET /library/posts/p1': ok({ ...POST, replyRule: 'anyone', canReply: true }), 'PATCH /library/posts/p1': ok({ ...POST, replyRule: 'author' }) });
     fireEvent.click(await screen.findByRole('button', { name: 'Post options' }));
-    dialogs.press(0, 'Who can reply and quote');
+    dialogs.press(0, 'Who can reply');
     const sheet = within(await screen.findByTestId('reply-rule-sheet'));
     expect(sheet.getByText('You can always reply to your own post.')).toBeTruthy();
     fireEvent.click(sheet.getByRole('radio', { name: 'Only you' }));

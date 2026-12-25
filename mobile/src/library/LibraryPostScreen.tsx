@@ -1,9 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import {
-  ScrollView,
-  StyleSheet,
-  View,
-} from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import { Text } from '../theme/Text';
 import { Pressable, ReachGroup } from '../theme/Pressable';
 import { useAuth } from '../auth/AuthContext';
@@ -24,7 +20,7 @@ import { ReportSheet, type ReportTarget } from '../reports/ReportSheet';
 import { PostGiftOpen } from '../gifts/GiftUnwrap';
 import { uploadVoiceNote } from './voiceUpload';
 import { useVoiceNote } from './VoiceRecorder';
-import { NO_ENGAGEMENT, asFeedItem } from './asFeedItem';
+import { asFeedItem } from './asFeedItem';
 import { FirstPostWelcome } from './FirstPostWelcome';
 import type { LibraryPost } from './types';
 import { useI18n } from '../i18n/I18nContext';
@@ -48,8 +44,11 @@ import { useAccountGate } from '../auth/AccountGate';
 import { useParentalOff } from '../parental/supervision';
 import { useAccountHeld } from '../reports/HeldNotice';
 import { getEngagement } from '../feed/api';
-import { PostActions, usePostEngagement } from '../feed/FeedCard';
-import type { FeedItem, PostEngagement } from '../feed/types';
+import { engaged, onEngaged } from '../feed/engaged';
+import { PostActions } from '../feed/FeedCard';
+import { NO_ENGAGEMENT, type FeedItem, type PostEngagement } from '../feed/types';
+import { PostScroll, overTheRest } from '../feed/PostScroll';
+import { usePostEngagement } from '../feed/usePostEngagement';
 import { SidesCard } from '../feed/SidesCard';
 import { formatCompact, formatNumber } from '../i18n/format';
 import { HeldNote } from '../pictures/PictureReview';
@@ -59,6 +58,7 @@ import { QuoteCard } from '../feed/QuoteCard';
 import { repliesClosedKey } from '../composer/ReplyRule';
 import { useFootBar } from '../navigation/footRoom';
 import { useBarRoom } from '../navigation/tabBarLayout';
+import { howManyComments } from '../comments/howMany';
 import { KeyboardFollow } from '../theme/KeyboardFollow';
 import { showNotice } from '../theme/notice';
 import { SheetSlot } from '../theme/SheetSlot';
@@ -66,8 +66,8 @@ import { FIRST_POST_ANSWERS, drawnOn, paperOfPost, postSides, type LetterDecor, 
 
 /**
  * Read a written post: how often it was read, its title and body, an inline audio player when it has a narration, the
- * wall's row of like, comments, repost, share and save (counts from GET /posts/library/:id/engagement, as the website's
- * page reads them), and a comment thread with a composer. Its poll and the post it quotes sit under its words. Where its
+ * wall's row of react, comments, share and gift (from GET /posts/library/:id/engagement, as the website's page reads
+ * them), and a comment thread with a composer. Its poll and the post it quotes sit under its words. Where its
  * author has closed replies to this reader, a quiet line with a lock takes the composer's place. Arriving from a gift's
  * notice (`openGift`), its author sees that gift open over the post.
  */
@@ -116,7 +116,8 @@ export function LibraryPostScreen({ postId, openGift, onExit }: { postId: string
     }
     setPost(p.data);
     // Numbers that did not come are shown as none rather than holding the post back.
-    setEngagement(e.ok && e.data.engagement ? e.data.engagement : NO_ENGAGEMENT);
+    if (e.ok) engaged(`library:${postId}`, e.data.engagement);
+    else setEngagement(NO_ENGAGEMENT);
   }, [client, postId, loadComments, setPost, setEngagement]);
 
   // The post in the wall's shape, so its row of actions is the wall's own.
@@ -138,6 +139,7 @@ export function LibraryPostScreen({ postId, openGift, onExit }: { postId: string
   useEffect(() => {
     void loadAll();
   }, [loadAll]);
+  useEffect(() => onEngaged((key, now) => key === `library:${postId}` && setEngagement(now)), [postId, setEngagement]);
 
   // An edit in the composer shows once saved, and only then, since each read of the post counts a view.
   useEffect(
@@ -219,6 +221,7 @@ export function LibraryPostScreen({ postId, openGift, onExit }: { postId: string
         // Only a published post that nobody is still checking can be opened from its link.
         href: post.status === 'published' && post.review !== 'held' ? `/app/library/${post.id}` : undefined,
         replyRule: post.replyRule,
+        saved: engagement?.bookmarked,
       }}
       onReport={() => setReporting({ target: { type: 'library_post', postId: post.id }, authorId: post.authorRole === 'user' ? post.authorId : null })}
     />
@@ -252,7 +255,7 @@ export function LibraryPostScreen({ postId, openGift, onExit }: { postId: string
           {post === null ? (
             <PostSkeleton />
           ) : (
-            <ScrollView style={styles.page} contentContainerStyle={[styles.body, styles.gutter]} keyboardShouldPersistTaps="handled" keyboardDismissMode="interactive" scrollEnabled={!holding}>
+            <PostScroll style={styles.page} contentContainerStyle={[styles.body, styles.gutter]} scrollEnabled={!holding}>
               {/* Nobody is told that nobody has read them yet. */}
               {post.viewCount > 0 ? (
                 <View style={[styles.reads, { flexDirection: dir.row, alignSelf: edge }]}>
@@ -328,8 +331,8 @@ export function LibraryPostScreen({ postId, openGift, onExit }: { postId: string
               {post.quoted ? <QuoteCard quoted={post.quoted} /> : null}
               {post.sourceCredit ? <SourceCredit text={post.sourceCredit} /> : null}
               {item ? (
-                <View style={styles.actions}>
-                  <PostRow item={item} onChanged={(next) => setEngagement(next.engagement)} onComment={() => require('comment') && thread.inputRef.current?.focus()} />
+                <View style={[styles.actions, overTheRest]}>
+                  <PostRow item={item} onComment={() => require('comment') && thread.inputRef.current?.focus()} />
                 </View>
               ) : null}
 
@@ -339,9 +342,9 @@ export function LibraryPostScreen({ postId, openGift, onExit }: { postId: string
                 <>
                   <Text
                     style={[styles.commentsTitle, { color: colors.textSecondary }]}
-                    accessibilityLabel={post.commentCount === 1 ? undefined : t('feed.comments', { count: formatNumber(post.commentCount, locale) })}
+                    accessibilityLabel={post.commentCount === 1 ? undefined : howManyComments(post.commentCount, formatNumber(post.commentCount, locale), t)}
                   >
-                    {post.commentCount === 1 ? t('composer.commentOne') : t('feed.comments', { count: formatCompact(post.commentCount, locale) })}
+                    {howManyComments(post.commentCount, formatCompact(post.commentCount, locale), t)}
                   </Text>
                   <CommentList
                     thread={thread}
@@ -357,7 +360,7 @@ export function LibraryPostScreen({ postId, openGift, onExit }: { postId: string
                   />
                 </>
               )}
-            </ScrollView>
+            </PostScroll>
           )}
 
           {post?.canReply === false ? (
@@ -407,9 +410,9 @@ export function RepliesClosed({ rule }: { rule: ReplyRule | undefined }): React.
   );
 }
 
-/** The wall's row under the post, its taps shown at once (feed/FeedCard `usePostEngagement`). */
-function PostRow({ item, onChanged, onComment }: { item: FeedItem; onChanged: (next: FeedItem) => void; onComment: () => void }): React.JSX.Element {
-  const engage = usePostEngagement(item, onChanged);
+/** The wall's row under the post, its taps shown at once (feed/usePostEngagement.ts). */
+function PostRow({ item, onComment }: { item: FeedItem; onComment: () => void }): React.JSX.Element {
+  const engage = usePostEngagement(item);
   return <PostActions item={item} engage={engage} onComment={onComment} />;
 }
 

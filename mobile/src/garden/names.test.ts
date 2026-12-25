@@ -3,7 +3,7 @@ import { en } from '../i18n/catalogues/en';
 import { ku } from '../i18n/catalogues/ku';
 import { interpolate } from '../i18n/format';
 import type { TranslationKey } from '../i18n/translations';
-import { gardenLabel, gardenName } from './names';
+import { counted, gardenLabel, gardenName } from './names';
 
 /* The garden is named on the phone as on the website: one’s own is “your garden”, somebody else’s carries their name. */
 
@@ -26,5 +26,13 @@ describe('the garden’s name', () => {
   it('leaves the meaning out in Kurdish, where it is the name itself', () => {
     expect(gardenName(kurmanci)).toEqual({ name: 'Baxçeyê te', meaning: null });
     expect(gardenLabel(kurmanci, 'Berîvan')).toBe('Baxçeyê Berîvan');
+  });
+});
+
+describe('names in a row', () => {
+  it('says one that comes several times once, with how many', () => {
+    expect(counted(['Sêv', 'Tû', 'Sêv', 'Sêv'], String)).toBe('Sêv × 3, Tû');
+    expect(counted(['Hinar'], String)).toBe('Hinar');
+    expect(counted([], String)).toBe('');
   });
 });

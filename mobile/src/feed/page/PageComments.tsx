@@ -3,6 +3,7 @@ import { StyleSheet, View } from 'react-native';
 import { useAuth } from '../../auth/AuthContext';
 import { askFirst } from '../../comments/askFirst';
 import { CommentComposer, CommentList } from '../../comments/CommentList';
+import { howManyComments } from '../../comments/howMany';
 import { useCommentThread, type CommentDraft } from '../../comments/useCommentThread';
 import { repliesClosedKey } from '../../composer/ReplyRule';
 import { useI18n } from '../../i18n/I18nContext';
@@ -89,7 +90,7 @@ export function PageComments({ item, onChanged, onClose }: { item: FeedItem; onC
     <BottomSheet
       visible
       onClose={leave}
-      title={count === 1 ? t('composer.commentOne') : t('feed.comments', { count: formatNumber(count, locale) })}
+      title={howManyComments(count, formatNumber(count, locale), t)}
       detents={HEIGHTS}
       contentStyle={styles.sheet}
       testID="page-comments"

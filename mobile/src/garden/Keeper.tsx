@@ -9,19 +9,26 @@ import { spacing } from '../theme/tokens';
 /** How wide a keeper's face is beside their words. */
 const FACE = 48;
 
+/** A keeper's face in its round, seen and never read. */
+export function KeeperFace({ who }: { who: CharacterId }): React.JSX.Element {
+  const { colors } = useTheme();
+  const xml = useMemo(() => characterSvg(who, { crop: 'head', width: FACE, idPrefix: `garden-keeper-${who}`, title: '' }), [who]);
+  return (
+    <View style={[styles.face, { backgroundColor: colors.surfaceRaised }]} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+      <SvgXml xml={xml} width={FACE} height={FACE} />
+    </View>
+  );
+}
+
 /**
  * Whoever keeps a place below the garden, their face beside what they say, as on the website (web/src/garden/Keeper.tsx):
  * Xezo the shed, Hamo the shop, Hevalo the goals.
  */
 export function Keeper({ who, children }: { who: CharacterId; children: React.ReactNode }): React.JSX.Element {
-  const { colors } = useTheme();
   const dir = useDirection();
-  const xml = useMemo(() => characterSvg(who, { crop: 'head', width: FACE, idPrefix: `garden-keeper-${who}`, title: '' }), [who]);
   return (
     <View style={[styles.keeper, { flexDirection: dir.row }]} testID={`garden-keeper-${who}`}>
-      <View style={[styles.face, { backgroundColor: colors.surfaceRaised }]} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
-        <SvgXml xml={xml} width={FACE} height={FACE} />
-      </View>
+      <KeeperFace who={who} />
       <View style={styles.says}>{children}</View>
     </View>
   );

@@ -4178,7 +4178,7 @@ export const tr: Catalogue = {
     'Profilini kimin göreceğini sen seçersin: internetteki herkes, Hevalo öğrencileri, yalnızca arkadaşlar ya da hiç kimse. Yetişkinlerde, sen değiştirmedikçe profilini Hevalo öğrencileri görür. 18 yaşından küçük bir öğrencinin profili “Yalnızca arkadaşlar” ile başlar ve asla internetteki herkese açılamaz: 16 yaşından küçükken yalnızca arkadaşlar ya da hiç kimse seçilebilir; 16 yaşından itibaren ise bir genç, bunun ne anlama geldiğini biz açıkladıktan sonra “Hevalo öğrencileri”ni seçebilir. Arkadaşların, çevrimiçi olduğunda bunu görür. Arkadaş kodun, profiline giden bir bağlantı içerir: onu tarayan kişi profilini ayarının izin verdiği kadar görür ve sana arkadaşlık isteği gönderebilir.',
   'privacy.visibility.posts':
     '18 yaşında ya da daha büyük öğrencilerin topluluk gönderilerini, hesabı olmayanlar da dâhil herkes okuyabilir ve bu gönderiler arama motorlarında görünebilir. 18 yaşından küçük öğrencilerin yazdıkları yalnızca kendilerine ve arkadaşlarına gösterilir. Mesajlar ve mektuplar yalnızca onları gönderdiğin kişilere gider.',
-  'privacy.visibility.day': 'Telefon uygulamasındaki Günüm arkadaşların içindir. Onu 24 saat boyunca, profilinde anı olarak saklarsan daha uzun süre görürler. 18 yaşından itibaren, bu 24 saat boyunca hesabı olan herkese göstermeyi seçebilirsin. Kimin tepki verebileceğini sen seçersin. Birinin gününe yüzünle tepki verdiğinde bunu yalnızca o kişi görür. Yüz tanımayı asla kullanmayız.',
+  'privacy.visibility.day': 'Telefon uygulamasındaki Günüm arkadaşların içindir. Onu 24 saat boyunca, profilinde anı olarak saklarsan daha uzun süre görürler. 18 yaşından itibaren, bu 24 saat boyunca hesabı olan herkese göstermeyi seçebilirsin. Kimin tepki verebileceğini sen seçersin. Birinin gününe yüzünle tepki verdiğinde bunu yalnızca o kişi görür. Bir gönderide yüzünü yalnızca onu yazan kişi ve arkadaşların görür; diğer herkes sadece emojiyi ve sayısını görür. Yüz tanımayı asla kullanmayız.',
   'privacy.visibility.rankings':
     'Sıralamalar bir kullanıcı adı, bir resim ve bir puan gösterir: bu haftanın XP’si, şimdiye kadar kazanılan tüm XP ya da birinin şu anda sahip olduğu Zêr. Herkesin ve bir ülkenin sıralamaları hesap olmadan da görülebilir ve yalnızca profili herkese ya da Hevalo öğrencilerine açık olan yetişkinleri gösterir; arkadaşlar birbirlerini arkadaş sıralamalarında görür, haftalık ligindeki diğer kişiler de kullanıcı adını ve XP’ni görür. 18 yaşından küçük öğrenciler bir haftalık lige yalnızca kendileri açarlarsa katılır ve orada arkadaşları olmayan kişiler onların kullanıcı adını görmez. Hevalo ekibi de dâhil herkes aynı kurallarla sıralanır. Ayarlar’da Haftalık ligler’i kapatırsan hiçbir sıralamada yer almazsın; profilin yalnızca arkadaşlarına açıksa yalnızca arkadaşlarının sıralamalarında, hiç kimseye açık değilse hiçbirinde yer alırsın.',
   'privacy.visibility.games':
@@ -5856,8 +5856,8 @@ export const tr: Catalogue = {
   'garden.shop.potionFull': 'Taşıyabileceğin kadar var',
   'garden.shop.buyPotion': '{price} mücevhere bir iksir al',
   'garden.shop.potionBought': 'Alındı. Bir sonraki dersini bekliyor.',
-  'garden.keepsake.flag': 'Yedi günlük bir seriyle kazanılır.',
-  'garden.keepsake.kilim': 'Otuz günlük bir seriyle kazanılır.',
+  'garden.keepsake.flag': 'Yedi öğrenme gününden sonra gelir.',
+  'garden.keepsake.kilim': 'Otuz öğrenme gününden sonra gelir.',
   'garden.keepsake.sunStone': '100 kova su dökerek kazanılır.',
   'garden.keepsake.awardCup': 'Bir üst lige çıkarak kazanılır.',
   'garden.keepsake.appleCup': 'Yoldaki her dersi bitirerek kazanılır.',

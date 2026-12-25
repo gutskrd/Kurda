@@ -113,7 +113,7 @@ jobs:
           retention-days: 7
       - name: 'Walk 3: a day, its faces, all that is dragged and a card'
         if: always() && steps.person.outcome == 'success'
-        run: LOOK_OUT="$LOOK_OUT/3" mobile/look/walk.sh 13 14 15 16
+        run: LOOK_OUT="$LOOK_OUT/3" mobile/look/walk.sh 13 14 16
         timeout-minutes: 45
       - if: always() && steps.person.outcome == 'success'
         uses: actions/upload-artifact@v7

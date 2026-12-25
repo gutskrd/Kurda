@@ -188,7 +188,7 @@ describe('Home', () => {
     fireEvent.click(await screen.findByRole('button', { name: 'Sort and filter' }));
     // A range is only offered for an order that ranks.
     expect(screen.queryByRole('radiogroup', { name: 'From' })).toBeNull();
-    fireEvent.click(screen.getByRole('radio', { name: 'Most popular, Hearts, reposts and comments' }));
+    fireEvent.click(screen.getByRole('radio', { name: 'Most popular, Reactions and comments' }));
     fireEvent.click(screen.getByRole('radio', { name: 'This week' }));
     showPosts();
     expect(await screen.findByText('Words b')).toBeTruthy();
@@ -372,7 +372,7 @@ describe('a post that leaves Home', () => {
     const dialogs = watchDialogs();
     await screen.findByText('Words a');
     fireEvent.click(screen.getByTestId('page-menu'));
-    expect(dialogs.choices(0)).toEqual(['Copy link', 'Share…', 'Not interested', 'View profile', 'Mute azad', 'Report', 'Block azad', 'Cancel']);
+    expect(dialogs.choices(0)).toEqual(['Save', 'Copy link', 'Share…', 'Not interested', 'View profile', 'Mute azad', 'Report', 'Block azad', 'Cancel']);
     dialogs.press(0, 'Not interested');
     expect(screen.queryByText('Words a')).toBeNull();
     await waitFor(() => expect(snacks.at(-1)?.text).toBe('Post hidden. You’ll see fewer like it.'));

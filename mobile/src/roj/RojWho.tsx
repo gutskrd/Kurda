@@ -82,7 +82,7 @@ export function WhoButton({ who, onPress }: { who: RojWho; onPress: () => void }
         {t(WORD[who.audience])}
       </Text>
       <View style={styles.rule} />
-      <Icon name="smiley" size={20} color={ON_MEDIA.ink} />
+      <Icon name="smiley-fill" size={20} color={ON_MEDIA.ink} />
       <Icon name={GLYPH[who.answers]} size={18} color={ON_MEDIA.ink} />
       <Icon name="chevron-down" size={14} color={ON_MEDIA.ink} />
     </Pressable>

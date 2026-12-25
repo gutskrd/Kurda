@@ -6,17 +6,20 @@ appId: app.hevalo.mobile
 - extendedWaitUntil: { visible: Home, timeout: 60000 }
 - tapOn: Home
 - waitForAnimationToEnd: { timeout: 6000 }
-# The first post is a page below today's.
-- scrollUntilVisible: { element: { text: Repost, index: 0 }, direction: DOWN, centerElement: true, timeout: 20000 }
+# The first post is a page below today's; friends have reacted to every one.
+- scrollUntilVisible: { element: { id: page-react }, direction: DOWN, timeout: 30000, speed: 60 }
 - waitForAnimationToEnd: { timeout: 4000 }
-- tapOn: { text: Repost, index: 0 }
-- extendedWaitUntil: { visible: { id: repost-sheet }, timeout: 10000 }
+- takeScreenshot: 09-post
+- tapOn: { id: post-reacted }
+- extendedWaitUntil: { visible: { id: roj-seen-person }, timeout: 10000 }
+- waitForAnimationToEnd: { timeout: 4000 }
 - takeScreenshot: 09-sheet
-- tapOn: Quote
-- extendedWaitUntil: { notVisible: { id: repost-sheet }, timeout: 10000 }
+- tapOn: { id: roj-seen-person, index: 0 }
+- extendedWaitUntil: { notVisible: { id: post-reactors }, timeout: 10000 }
 - waitForAnimationToEnd: { timeout: 6000 }
-- takeScreenshot: 09-quote
-- tapOn: Cancel
+- takeScreenshot: 09-person
+- swipe: { start: "0%,50%", end: "90%,50%", duration: 2500 }
+- extendedWaitUntil: { visible: { id: page-react }, timeout: 10000 }
 - waitForAnimationToEnd: { timeout: 6000 }
 - takeScreenshot: 09-closed
 - openLink: hevalo://app/plus
@@ -24,8 +27,6 @@ appId: app.hevalo.mobile
 - takeScreenshot: 09-next-page
 - tapOn: Close
 - waitForAnimationToEnd: { timeout: 6000 }
-- tapOn: { text: Repost, index: 0 }
-- extendedWaitUntil: { visible: { id: repost-sheet }, timeout: 10000 }
-- tapOn: { text: Repost, index: 0 }
-- extendedWaitUntil: { notVisible: { id: repost-sheet }, timeout: 10000 }
-- takeScreenshot: 09-reposted
+- tapOn: { id: post-reacted }
+- extendedWaitUntil: { visible: { id: roj-seen-person }, timeout: 10000 }
+- takeScreenshot: 09-again

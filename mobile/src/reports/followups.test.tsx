@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 vi.mock('react-native', () => import('../play/testing/native'));
 vi.mock('react-native-svg', () => import('./testing/svg'));
 vi.mock('expo-secure-store', () => import('./testing/stubs'));
+vi.mock('expo-file-system/legacy', () => ({ documentDirectory: null }));
 vi.mock('expo-linear-gradient', () => import('./testing/stubs'));
 vi.mock('expo-notifications', () => import('./testing/stubs'));
 vi.mock('react-native-safe-area-context', () => import('./testing/stubs'));
@@ -31,7 +32,7 @@ import { CommentList } from '../comments/CommentList';
 import type { CommentThread } from '../comments/useCommentThread';
 import type { ThreadComment } from '../comments/thread';
 import { FeedCard } from '../feed/FeedCard';
-import type { FeedItem } from '../feed/types';
+import { NO_ENGAGEMENT, type FeedItem } from '../feed/types';
 import { PublicProfileScreen } from '../social/PublicProfileScreen';
 import { AccountStandingScreen } from './AccountStandingScreen';
 import { AccountWatch } from './AccountWatch';
@@ -200,7 +201,7 @@ describe('an account that isn’t available', () => {
       at: '2026-10-19T10:00:00Z',
       author: { id: 'u2', username: 'rojda', displayName: 'Rojda', avatarUrl: null, unavailable: true },
       commentCount: 0,
-      engagement: { liked: false, likes: 0, reposted: false, reposts: 0, bookmarked: false, bookmarks: 0 },
+      engagement: NO_ENGAGEMENT,
     };
     renderWithProviders(<FeedCard item={item} />);
     expect(screen.getByTestId('post-author').textContent).toBe('Account unavailable');

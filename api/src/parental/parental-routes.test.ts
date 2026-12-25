@@ -43,6 +43,7 @@ const NEEDS_NO_GUARD: Record<string, string> = {
   'POST /groups/:id/invite': 'the person added is checked in groups/service.ts `invite`, and the inviter is running a group',
   // asked in the handler, for part of what the route does
   'POST /posts/:type/:id/:kind': 'asked for a like or a repost, not for a bookmark or for taking one back',
+  'PUT /posts/:type/:id/reaction': 'asked for a reaction, not for taking one back',
   'POST /story-games': 'asked for a game with other people, not for a story read alone',
   // the reader's own wall, which nobody else sees
   'POST /posts/:type/:id/not-interested': 'taking a post off one’s own wall',
@@ -58,6 +59,7 @@ const NEEDS_NO_GUARD: Record<string, string> = {
   'PATCH /roj/:id': 'closing one’s own day to others is never refused; opening it up is asked about in roj/service.ts `setWho`',
   'DELETE /roj/memories/:id': 'forgetting one’s own memory',
   'DELETE /roj/faces/:id': 'deleting one’s own face',
+  'DELETE /posts/:type/:id/reactions/:userId': 'taking somebody’s reaction off one’s own post',
   'DELETE /roj/:id/reactions/:userId': 'taking a friend’s reaction off one’s own Roj',
   'DELETE /images/comments/:id': 'deleting one’s own comment',
   'POST /images/:id/report': 'a report',

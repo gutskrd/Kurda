@@ -14,6 +14,7 @@ import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/re
 import { DEFAULT_PAPER, type LetterDecor } from '@kurda/shared';
 import { navigation } from '../../play/testing/navigation';
 import { fail, fakeClient, ok, testAuth } from '../../reports/testing/auth';
+import { NO_ENGAGEMENT } from '../types';
 import { renderWithProviders } from '../../reports/testing/harness';
 import { patchReactNativeWeb } from '../../reports/testing/rnWebPatches';
 import { doubleTap } from '../../testing/finger';
@@ -44,20 +45,22 @@ const picture = { url: 'https://cdn.test/1.webp', alt: null, width: 1080, height
 function open(item: PagePost, routes: Parameters<typeof fakeClient>[0] = {}) {
   const client = fakeClient(routes);
   testAuth.client = client;
-  const changed = vi.fn();
   const talk = vi.fn();
-  renderWithProviders(<PostPage item={item} width={390} height={800} room={{ top: 100, bottom: 90 }} onChanged={changed} onComments={talk} />);
-  return { client, changed, talk };
+  renderWithProviders(<PostPage item={item} width={390} height={800} room={{ top: 100, bottom: 90 }} onComments={talk} />);
+  return { client, talk };
 }
 const keys = () => within(screen.getByTestId('page-rail')).getAllByRole('button').map((b) => b.getAttribute('data-testid'));
 
 describe('a post as a page', () => {
   it('says its words and who wrote them, with everything to do with it at the side', async () => {
-    const { talk } = open(page({ commentCount: 3, engagement: { liked: false, likes: 1240, reposted: false, reposts: 0, bookmarked: false, bookmarks: 0 } }));
+    const { talk } = open(page({ commentCount: 1240, engagement: { ...NO_ENGAGEMENT, reacted: { count: 3, latest: [{ reaction: '👍', face: null, faceId: null }] } } }));
     expect(screen.getByTestId('page-body').getAttribute('aria-label')).toBe('Poem — rojda. Words p1');
-    expect(keys()).toEqual(['page-like', 'page-comment', 'page-repost', 'page-share', 'page-gift', 'page-save', 'page-menu']);
-    expect(screen.getByTestId('page-like').getAttribute('aria-label')).toBe('Like (1,240)');
-    expect(screen.getByTestId('page-like').textContent).toBe('1.2K');
+    expect(keys()).toEqual(['page-react', 'page-comment', 'page-share', 'page-gift', 'page-menu']);
+    expect(screen.getByTestId('page-react').getAttribute('aria-label')).toBe('React');
+    expect(screen.getByTestId('page-comment').getAttribute('aria-label')).toBe('1,240 comments');
+    expect(screen.getByTestId('page-comment').textContent).toBe('1.2K');
+    // Everybody else's reactions stand by the author, who and how many.
+    expect(screen.getByTestId('post-reacted').getAttribute('aria-label')).toBe('Reactions (3)');
     expect(screen.queryByTestId('page-more')).toBeNull();
     fireEvent.click(screen.getByTestId('page-comment'));
     expect(talk).toHaveBeenCalledWith(expect.objectContaining({ id: 'p1' }));
@@ -65,12 +68,12 @@ describe('a post as a page', () => {
     expect(navigation.navigate).toHaveBeenCalledWith('UserProfile', { userId: 'u1' });
   });
 
-  it('is liked by two taps, once, and a second pair takes nothing back', async () => {
-    const { client } = open(page(), { 'POST /posts/library/p1/like': ok({ on: true, engagement: { ...page().engagement, liked: true, likes: 1 } }) });
+  it('is reacted to by two taps, once, and a second pair takes nothing back', async () => {
+    const { client } = open(page(), { 'PUT /posts/library/p1/reaction': ok({ reaction: '😍', reactionFace: null, checking: false, kept: null, engagement: { ...NO_ENGAGEMENT, reaction: '😍' } }) });
     await doubleTap(screen.getByTestId('page-body'));
-    await waitFor(() => expect(screen.getByTestId('page-like').getAttribute('aria-selected')).toBe('true'));
+    await waitFor(() => expect(screen.getByTestId('page-react').getAttribute('aria-label')).toBe('Your reaction 😍'));
     await doubleTap(screen.getByTestId('page-body'));
-    await waitFor(() => expect(client.calls.filter((c) => c.path === '/posts/library/p1/like').map((c) => c.body)).toEqual([{ on: true }]));
+    await waitFor(() => expect(client.calls.filter((c) => c.path === '/posts/library/p1/reaction').map((c) => c.body)).toEqual([{ emoji: '😍' }]));
   });
 
   it('offers the rest when the server sent only the opening, and when the words do not all fit', () => {
@@ -123,7 +126,7 @@ describe('a post with two sides', () => {
   const opened = (item: PagePost, turned = false) => {
     const onTurned = vi.fn();
     testAuth.client = fakeClient({});
-    renderWithProviders(<PostPage item={item} width={390} height={800} room={{ top: 100, bottom: 90 }} turned={turned} onTurned={onTurned} onChanged={vi.fn()} onComments={vi.fn()} />);
+    renderWithProviders(<PostPage item={item} width={390} height={800} room={{ top: 100, bottom: 90 }} turned={turned} onTurned={onTurned} onComments={vi.fn()} />);
     return onTurned;
   };
 
@@ -140,7 +143,7 @@ describe('a post with two sides', () => {
     await waitFor(() => expect(back).toHaveBeenLastCalledWith('library:p1', false));
   });
 
-  it('still likes with two taps, and offers the rest of words too long for their side', async () => {
+  it('still answers two taps, and offers the rest of words too long for their side', async () => {
     opened(sided('words', { words: { text: 'Li gundekî biçûk zarokek hebû û wî ji çîrokan hez dikir. '.repeat(14), goesOn: false } }));
     expect(screen.getByTestId('page-more')).toBeTruthy();
     expect(screen.getByTestId('page-body')).toBeTruthy();

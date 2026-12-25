@@ -14,7 +14,7 @@ import type { MultiplayerService } from '../mp/service.js';
 import { standaloneMultiplayer } from '../mp/standalone.js';
 import { eraseRanks, exportRanks } from '../ranks/gdpr.js';
 import { eraseRoj, exportRoj } from '../roj/gdpr.js';
-import { exportPosts } from './posts-export.js';
+import { exportMarks, exportPosts } from './posts-export.js';
 import { exportProgress } from './progress-export.js';
 import { exportMessages } from './messages-export.js';
 import { exportSocial } from './social-export.js';
@@ -659,6 +659,8 @@ export class GdprService {
       gardenVisitsMade: gardenVisitsMade.rows,
       learningTogether: await exportTogether(this.pool, userId),
       posts,
+      // the posts of others they reacted to, saved or reposted
+      postsMarked: await exportMarks(this.pool, userId),
       // what they shared of their days with who opened it, their memories, the faces they react with, and whose they opened (roj/gdpr.ts)
       roj: await exportRoj(this.pool, userId, publicUrl),
       sessions: sessions.rows,

@@ -1,7 +1,7 @@
-import { DEFAULT_FEED_PERIOD, sortRanks, type FeedPeriod, type FeedSort, type HomePages, type HomeScope } from '@kurda/shared';
+import { DEFAULT_FEED_PERIOD, sortRanks, type FeedPeriod, type FeedSort, type HomePages, type HomeScope, type PostReactors } from '@kurda/shared';
 import type { ApiClient } from '../api/client';
 import type { ApiResult } from '../api/types';
-import type { EngagementKind, FeedItem, FeedSection, PostEngagement } from './types';
+import type { FeedItem, FeedSection, PostEngagement } from './types';
 
 export interface FeedQuery {
   section?: FeedSection;
@@ -62,23 +62,25 @@ export const SITE_ORIGIN = 'https://hevalo.app';
 /** The absolute URL of a post — a share target is somewhere else, so it needs the origin. */
 export const postUrl = (item: Pick<FeedItem, 'href'>): string => `${SITE_ORIGIN}${item.href}`;
 
-/** One post's likes, reposts and saves, and your part in them: what its own page shows under it. */
+/** One post's reactions, and your part in them: what its own page shows under it. */
 export const getEngagement = (
   client: ApiClient,
   item: Pick<FeedItem, 'targetType' | 'id'>,
 ): Promise<ApiResult<{ engagement: PostEngagement }>> => client.get(`/posts/${item.targetType}/${item.id}/engagement`);
 
 /**
- * Like, save or repost, or take it back. The state is sent rather than a toggle, so a repeated or late request
- * changes nothing; the server answers with fresh totals, which keeps counts right when others act meanwhile.
+ * Saves a post or lets it go. The state is sent rather than a toggle, so a repeated or late request changes nothing.
  */
-export const setEngagement = (
-  client: ApiClient,
-  item: Pick<FeedItem, 'targetType' | 'id'>,
-  kind: EngagementKind,
-  on: boolean,
-): Promise<ApiResult<{ on: boolean; engagement: PostEngagement }>> =>
-  client.post(`/posts/${item.targetType}/${item.id}/${kind}`, { on });
+export const savePost = (client: ApiClient, item: Pick<FeedItem, 'targetType' | 'id'>, on: boolean): Promise<ApiResult<{ on: boolean; engagement: PostEngagement }>> =>
+  client.post(`/posts/${item.targetType}/${item.id}/bookmark`, { on });
+
+/** Who reacted, as far as this reader is told, and how often each reaction was given. */
+export const getReactors = (client: ApiClient, item: Pick<FeedItem, 'targetType' | 'id'>): Promise<ApiResult<PostReactors>> =>
+  client.get(`/posts/${item.targetType}/${item.id}/reactions`);
+
+/** Takes somebody's reaction off a post of one's own. */
+export const takeOffReaction = (client: ApiClient, item: Pick<FeedItem, 'targetType' | 'id'>, userId: string): Promise<ApiResult<unknown>> =>
+  client.delete(`/posts/${item.targetType}/${item.id}/reactions/${userId}`);
 
 /**
  * Delete your own post, written or a picture, as the web card does. The server checks ownership; the app only

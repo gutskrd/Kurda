@@ -14,18 +14,13 @@ import { Pressable } from '../theme/Pressable';
 import { useTheme } from '../theme/ThemeProvider';
 import { radii, spacing, typography } from '../theme/tokens';
 
-/** Who may reply to and quote a post: its chip in the composer's foot, the sheet that chooses, and the writer's last choice. */
+/** Who may reply to a post: its chip in the composer's foot, the sheet that chooses, and the writer's last choice. */
 
 const GLYPH: Record<ReplyRule, IconName> = { anyone: 'globe', friends: 'people', author: 'person' };
 /** The rule in full, as a screen reader says the chip. */
 const CHIP: Record<ReplyRule, TranslationKey> = { anyone: 'replyRule.chip.anyone', friends: 'replyRule.chip.friends', author: 'replyRule.chip.author' };
 /** Each row of the sheet, and the chip's own words: the full sentence would not fit beside the count and Post on a phone. */
 const ROW: Record<ReplyRule, TranslationKey> = { anyone: 'replyRule.anyone', friends: 'replyRule.friends', author: 'replyRule.author' };
-
-/** What a reader who may not quote a post is told under Quote, by the post's rule. */
-export function quoteClosedKey(rule: ReplyRule | undefined): TranslationKey {
-  return rule === 'friends' ? 'quote.friendsOnly' : 'quote.authorOnly';
-}
 
 /** What a reader who may not reply is told in place of the reply bar, by the post's rule. */
 export function repliesClosedKey(rule: ReplyRule | undefined): TranslationKey {
@@ -56,7 +51,7 @@ export function ReplyRuleChip({ rule, onPress }: { rule: ReplyRule; onPress: () 
 }
 
 /**
- * Choosing who may reply and quote: anyone, the writer's friends, or the writer alone, each picked with a tick and a
+ * Choosing who may reply: anyone, the writer's friends, or the writer alone, each picked with a tick and a
  * selection tick felt; the writer may always answer their own post. `onChange` hears each pick, Done closes.
  */
 export function ReplyRuleSheet({

@@ -1,5 +1,5 @@
 /**
- * Migrations 1751001250000, 1751001260000, 1751001280000 and 1751001310000 against real Postgres: down takes away every Roj, and the faces friends react
+ * Migrations 1751001250000, 1751001260000, 1751001280000, 1751001310000 and 1751001340000 against real Postgres: down takes away every Roj, and the faces friends react
  * with, with what pointed at one, and leaves other reports and messages alone; up brings the same tables and checks back.
  * Run through node-pg-migrate.
  */
@@ -19,6 +19,7 @@ const ROJ = '1751001250000_roj';
 const FACES = '1751001260000_roj-faces';
 const CARDS = '1751001280000_roj-cards';
 const WHO = '1751001310000_roj-who';
+const ON_POSTS = '1751001340000_post-reactions';
 
 async function migrate(direction: 'up' | 'down', file: string): Promise<void> {
   await runner({
@@ -39,8 +40,8 @@ describe.skipIf(!DATABASE_URL)('the Roj migration (integration)', () => {
   const tables = async () => (await pool.query<{ t: string }>(`SELECT t FROM unnest($1::text[]) t WHERE to_regclass(t) IS NOT NULL`, [TABLES])).rows.map((r) => r.t);
 
   const hasFaces = async () => (await pool.query<{ t: string | null }>(`SELECT to_regclass('roj_faces')::text AS t`)).rows[0]!.t !== null;
-  const hasColumn = async (name: string) =>
-    ((await pool.query(`SELECT 1 FROM information_schema.columns WHERE table_name = 'roj_items' AND column_name = $1`, [name])).rowCount ?? 0) > 0;
+  const hasColumn = async (name: string, table = 'roj_items') =>
+    ((await pool.query(`SELECT 1 FROM information_schema.columns WHERE table_name = $2 AND column_name = $1`, [name, table])).rowCount ?? 0) > 0;
   const report = (type: string, id: string) =>
     pool.query(
       `INSERT INTO reports (reporter_id, reporter_hash, target_type, target_id, category, priority) VALUES ($1, 'rjm', $2, $3, 'spam', 3)`,
@@ -70,6 +71,7 @@ describe.skipIf(!DATABASE_URL)('the Roj migration (integration)', () => {
     if (!(await hasFaces())) await migrate('up', FACES);
     if (!(await hasColumn('card'))) await migrate('up', CARDS);
     if (!(await hasColumn('audience'))) await migrate('up', WHO);
+    if (!(await hasColumn('face_id', 'post_engagements'))) await migrate('up', ON_POSTS);
     await pool.query(`DELETE FROM reports WHERE reporter_id = ANY($1::uuid[])`, [people]);
     await pool.query(`DELETE FROM users WHERE id = ANY($1::uuid[])`, [people]);
     await pool.end();
@@ -85,6 +87,7 @@ describe.skipIf(!DATABASE_URL)('the Roj migration (integration)', () => {
     await report('user', author);
 
     // the newer ones build on this one, so they go down first and come back last
+    await migrate('down', ON_POSTS);
     await migrate('down', WHO);
     await migrate('down', CARDS);
     await migrate('down', FACES);
@@ -98,6 +101,7 @@ describe.skipIf(!DATABASE_URL)('the Roj migration (integration)', () => {
     await migrate('up', FACES);
     await migrate('up', CARDS);
     await migrate('up', WHO);
+    await migrate('up', ON_POSTS);
     expect(await tables()).toEqual(TABLES);
     expect((await share()).rows).toHaveLength(1);
     await report('roj', randomUUID());
@@ -121,6 +125,7 @@ describe.skipIf(!DATABASE_URL)('the Roj migration (integration)', () => {
       return r.rows.map((x) => x.reaction);
     };
 
+    await migrate('down', ON_POSTS);
     await migrate('down', FACES);
     expect(await hasFaces()).toBe(false);
     expect(await reactions()).toEqual(['😍', null]);
@@ -130,6 +135,7 @@ describe.skipIf(!DATABASE_URL)('the Roj migration (integration)', () => {
     await pool.query(`UPDATE roj_seen SET reaction = '🙏' WHERE roj_id = $1`, [now]);
 
     await migrate('up', FACES);
+    await migrate('up', ON_POSTS);
     expect(await reactions()).toEqual(['😍', null]);
     const at = await pool.query<{ same: boolean | null }>(`SELECT reacted_at = seen_at AS same FROM roj_seen WHERE roj_id = $1`, [kept]);
     expect(at.rows).toEqual([{ same: true }]);
@@ -144,6 +150,23 @@ describe.skipIf(!DATABASE_URL)('the Roj migration (integration)', () => {
     await migrate('up', CARDS);
     expect(await hasColumn('card')).toBe(true);
     await pool.query(`DELETE FROM roj_items WHERE author_id = $1`, [people[0]]);
+  });
+
+  it('leaves a post its likes when the reactions on posts go down, and takes no reaction but on a like', async () => {
+    const [, friend] = people as [string, string];
+    const post = randomUUID();
+    const face = (await pool.query<{ id: string }>(`INSERT INTO roj_faces (user_id, reaction, picture_key) VALUES ($1, '👍', $2) RETURNING id`, [friend, randomUUID()])).rows[0]!.id;
+    const mark = (kind: string, reaction: string | null, faceId: string | null) =>
+      pool.query(`INSERT INTO post_engagements (user_id, target_type, target_id, kind, reaction, face_id) VALUES ($1, 'library', $2, $3, $4, $5)`, [friend, post, kind, reaction, faceId]);
+    await mark('like', '👍', face);
+    for (const [kind, reaction, faceId] of [['bookmark', '👍', null], ['repost', '🙏', null], ['bookmark', null, face]] as const) {
+      await expect(mark(kind, reaction, faceId), `${kind} ${reaction}`).rejects.toMatchObject({ code: '23514' });
+    }
+    await migrate('down', ON_POSTS);
+    await migrate('up', ON_POSTS);
+    expect((await pool.query(`SELECT kind, reaction, face_id FROM post_engagements WHERE target_id = $1`, [post])).rows).toEqual([{ kind: 'like', reaction: null, face_id: null }]);
+    await pool.query(`DELETE FROM post_engagements WHERE target_id = $1`, [post]);
+    await pool.query(`DELETE FROM roj_faces WHERE id = $1`, [face]);
   });
 
   it('makes every day shared before one for friends, and refuses who it cannot be for', async () => {

@@ -1,10 +1,8 @@
 import { decorWithStickers, renumberStickers } from '../letters/stickerKit';
-import type { FeedItem, PostEngagement } from '../feed/types';
+import { NO_ENGAGEMENT, type FeedItem, type PostEngagement } from '../feed/types';
 import type { LibraryPost } from './types';
 
 /** A written post put into the shape every list and page of posts draws, for its own page and for one just shared. */
-
-export const NO_ENGAGEMENT: PostEngagement = { likes: 0, bookmarks: 0, reposts: 0, liked: false, bookmarked: false, reposted: false };
 
 /** A written post as its page reads it, or as the composer is answered, which leaves out what a new post has none of. */
 type Known = Pick<LibraryPost, 'id' | 'authorId' | 'type' | 'title' | 'body'> & Partial<Omit<LibraryPost, 'status'>>;
@@ -26,7 +24,7 @@ export function asFeedItem(post: Known, engagement: PostEngagement = NO_ENGAGEME
     author: {
       id: post.author?.id ?? post.authorId,
       username: post.author?.username ?? '',
-      displayName: null,
+      displayName: post.author?.displayName ?? null,
       avatarUrl: post.author?.avatarUrl ?? null,
       ...(post.author?.unavailable ? { unavailable: true as const } : {}),
     },

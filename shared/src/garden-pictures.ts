@@ -336,6 +336,8 @@ export const GARDEN_PICTURES = {
   'visitor-stork.shadow': { w: 58, h: 27, x: 7, y: 24 },
   'visitor-tortoise': { w: 94, h: 45, x: 50, y: 44 },
   'visitor-tortoise.shadow': { w: 89, h: 18, x: 39, y: 15 },
+  'way-looks': { w: 233, h: 243, x: 117, y: 201 },
+  'way-share': { w: 231, h: 191, x: 115, y: 182 },
   'well': { w: 124, h: 114, x: 60, y: 88 },
   'well-look2': { w: 124, h: 129, x: 60, y: 103 },
   'well-look2.shadow': { w: 166, h: 39, x: 66, y: 31 },

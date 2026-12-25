@@ -40,6 +40,8 @@ for number in "$@"; do
     name=$(basename "$flow" .yaml)
     case "$name" in *dark*) limit 60 xcrun simctl ui "$phone" appearance dark ;; esac
     case "$name" in *large*) limit 60 xcrun simctl ui "$phone" content_size accessibility-large && reduce_motion true ;; esac
+    # Home shows a post once, so before a walk that reads it, all of them are new again and Hevalo starts afresh.
+    case "$name" in 09-* | 17-* | 18-*) limit 30 node "$look/unseen.mjs" && limit 60 xcrun simctl terminate "$phone" app.hevalo.mobile >/dev/null 2>&1 ;; esac
     # The welcome page never stops moving, which a small Mac cannot draw and tap at once, so it stands still while signing in.
     case "$name" in 01-*) reduce_motion true ;; esac
     echo "$(date +%T) $name"

@@ -1,16 +1,14 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ComponentProps } from 'react';
-import { Alert, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import { useIsFocused, useNavigation } from '@react-navigation/native';
 import { StatusBar } from 'expo-status-bar';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { firstUnseen, ROJ_MEMORY_ITEMS_MAX, type RojDay, type RojItem, type RojMark, type RojMemoryOpen, type RojPerson, type RojReacted, type RojSeenBy, type RojWho } from '@kurda/shared';
+import { firstUnseen, ROJ_MEMORY_ITEMS_MAX, type RojDay, type RojItem, type RojMemoryOpen, type RojPerson, type RojSeenBy, type RojWho } from '@kurda/shared';
 import { MIN_TOUCH_TARGET } from '../a11y/a11y';
 import { describeError } from '../api/errors';
 import { useFocusRead } from '../api/focusRead';
 import { useAuth } from '../auth/AuthContext';
-import type { PickedPicture } from '../composer/picked';
 import { haptic } from '../feedback/haptics';
-import { formatNumber } from '../i18n/format';
 import { useI18n } from '../i18n/I18nContext';
 import type { RootNavigation } from '../navigation/rootStack';
 import { Avatar, ownAvatarUrl } from '../profile/Avatar';
@@ -25,15 +23,15 @@ import { Pressable } from '../theme/Pressable';
 import { showSnack } from '../theme/snack';
 import { Text } from '../theme/Text';
 import { radii, spacing, typography } from '../theme/tokens';
-import { FaceRound } from './FaceRound';
-import { answerRoj, deleteFace, forgetPlain, useFaces } from './faces';
+import { answer, answerableRoj } from './faces';
 import { changeMemory, removeMemory } from './memories';
-import { RojAnswer, RojSaid, type FaceRow } from './RojAnswer';
+import { RojAnswer, RojSaid } from './RojAnswer';
 import { RojFaceCamera } from './RojFaceCamera';
 import { RojFacesSheet, type FacesOpen } from './RojFaces';
 import { RojPlayer, type Shown } from './RojPlayer';
+import { Reacted } from './Reacted';
 import { MemoryNameSheet, RojActions, RojKeepSheet, RojSeenSheet, type RojAction } from './RojSheets';
-import { useSender } from './sending';
+import { useAnswering } from './useAnswering';
 import { useRojWho, whoGlyph, whoSaid, WhoSheet } from './RojWho';
 import { findDay, noteGone, noteSeen, noteWho, readRoj, useDayOf, useRoj } from './store';
 
@@ -86,13 +84,11 @@ function Days({ userId, itemId, only = false, onExit }: { userId: string | null;
   return mine ? <OwnDay days={own} itemId={itemId} onExit={onExit} /> : <FriendsDays days={days} start={opened!.start} itemId={itemId} onExit={onExit} />;
 }
 
+/** The faces on one's own day. */
+const SMALL_FACE = 40;
+
 /** How long the time waits on an answer that has just come to its place. */
 const LANDING_MS = 900;
-
-interface Answering {
-  item: RojItem;
-  mark: RojMark;
-}
 
 /** Whose day a Roj is part of. */
 const nameIn = (days: readonly RojDay[], itemId: string): string => {
@@ -113,11 +109,6 @@ function FriendsDays({ days, start, itemId, onExit }: { days: RojDay[]; start: n
   const [reporting, setReporting] = useState<Shown | null>(null);
   const [reportUp, setReportUp] = useState(false);
   const [said, setSaid] = useState<string | null>(null);
-  const sender = useSender();
-  const faces = useFaces(sender);
-  /** A reaction whose face is being taken, and the Roj it is for. */
-  const [taking, setTaking] = useState<Answering | null>(null);
-  const [row, setRow] = useState<FaceRow>('shut');
   /** The answer given to a Roj, looked at large. */
   const [mine, setMine] = useState<FacesOpen | null>(null);
   /** Answered a moment ago: the time waits until the face has been seen in its place. */
@@ -136,47 +127,16 @@ function FriendsDays({ days, start, itemId, onExit }: { days: RojDay[]; start: n
   }, []);
   const say = (text: string): void => (here.current ? setSaid(text) : showSnack({ text }));
 
-  const answer = async ({ item, mark }: Answering, how: { shot?: PickedPicture; plain?: boolean } = {}): Promise<void> => {
-    if (!sender) return;
-    setTaking(null);
-    setRow('shut');
-    setLanding(true);
-    const { error, checking } = await answerRoj(sender, item, mark, how);
-    if (error !== undefined) say(error);
-    else if (checking) say(t('roj.checking'));
-  };
-  const takeOff = (item: RojItem): void => {
-    setRow('shut');
-    setMine(null);
-    if (sender) void answerRoj(sender, item, null).then(({ error }) => error !== undefined && say(error));
-  };
-  const pick = (item: RojItem, mark: RojMark): void => {
-    if (item.reaction === mark) takeOff(item);
-    else if (faces.way(mark) === 'take') setTaking({ item, mark });
-    else void answer({ item, mark });
-  };
-  const deleteOwn = (mark: RojMark): void => {
-    if (!sender) return;
-    // Only an emoji, so there is nothing to lose: the next tap takes a picture for it.
-    if (!faces.face(mark)) {
-      forgetPlain(sender, mark);
-      return setRow('open');
-    }
-    Alert.alert(t('roj.face.delete', { emoji: mark }), t('common.cantUndo'), [
-      { text: t('common.cancel'), style: 'cancel' },
-      {
-        text: t('common.delete'),
-        style: 'destructive',
-        onPress: () => {
-          setRow('open');
-          void deleteFace(sender, mark).then((error) => {
-            if (error !== null) say(error);
-            else void readRoj(sender.client, sender.userId);
-          });
-        },
-      },
-    ]);
-  };
+  const answering = useAnswering<RojItem>({
+    chosen: (item) => item.reaction,
+    send: (by, item, mark, how) => {
+      if (mark) setLanding(true);
+      return answer(by, answerableRoj(item), mark, how);
+    },
+    say,
+    onDeleted: (by) => void readRoj(by.client, by.userId),
+  });
+  const { row, setRow, taking } = answering;
   const lookAtMine = (item: RojItem): void => {
     if (!user || !item.reaction) return;
     const me = { id: user.id, username: user.username, displayName: user.displayName, avatarUrl: null };
@@ -184,7 +144,8 @@ function FriendsDays({ days, start, itemId, onExit }: { days: RojDay[]; start: n
   };
   const takeOffMine = (itemId: string): void => {
     const item = days.flatMap((d) => d.items).find((i) => i.id === itemId);
-    if (item) takeOff(item);
+    setMine(null);
+    if (item) answering.takeOff(item);
   };
   const [from] = useState(() => {
     const items = days[start]?.items ?? [];
@@ -247,14 +208,14 @@ function FriendsDays({ days, start, itemId, onExit }: { days: RojDay[]; start: n
             item={shown.item}
             to={shown.day.user.id}
             name={nameOf(shown.day.user)}
-            faces={faces}
+            faces={answering.faces}
             stage={stage}
             offer={offerOf(shown)}
             row={row}
             onRow={setRow}
-            onPick={(mark) => pick(shown.item, mark)}
+            onPick={(mark) => answering.pick(shown.item, mark)}
             onMine={() => lookAtMine(shown.item)}
-            onDelete={deleteOwn}
+            onDelete={answering.forget}
             onWriting={setWriting}
             onSaid={setSaid}
           />
@@ -269,10 +230,10 @@ function FriendsDays({ days, start, itemId, onExit }: { days: RojDay[]; start: n
       {taking ? (
         <RojFaceCamera
           mark={taking.mark}
-          name={nameIn(days, taking.item.id)}
-          onSend={(shot) => void answer(taking, { shot })}
-          onWithout={() => void answer(taking, { plain: true })}
-          onClose={() => setTaking(null)}
+          who={t('roj.face.who', { name: nameIn(days, taking.to.id) })}
+          onSend={(shot) => answering.give(taking.to, taking.mark, { shot })}
+          onWithout={() => answering.give(taking.to, taking.mark, { plain: true })}
+          onClose={answering.leave}
         />
       ) : null}
       <RojSaid text={said} onGone={() => setSaid(null)} />
@@ -387,7 +348,7 @@ function OwnDay({ days, itemId, onExit }: { days: RojDay[]; itemId?: string; onE
                 testID="roj-seen-by"
                 style={({ pressed }) => [styles.seen, { flexDirection: dir.row }, pressed && styles.held]}
               >
-                {shown.item.reacted?.count ? <Reacted {...shown.item.reacted} /> : null}
+                {shown.item.reacted?.count ? <Reacted {...shown.item.reacted} size={SMALL_FACE} /> : null}
                 {shown.item.seenBy === undefined ? null : (
                   <>
                     <Icon name="eye" size={24} color={ON_MEDIA.ink} />
@@ -449,25 +410,6 @@ function OwnDay({ days, itemId, onExit }: { days: RojDay[]; itemId?: string; onE
         onClose={() => setDeleting(null)}
       />
     </>
-  );
-}
-
-const SMALL_FACE = 40;
-
-/** The newest few who reacted, each lying a little over the one before; the last carries how many more there are. */
-function Reacted({ count, latest }: { count: number; latest: readonly RojReacted[] }): React.JSX.Element {
-  const dir = useDirection();
-  const { locale } = useI18n();
-  const more = count - latest.length;
-  const over = { [dir.row === 'row-reverse' ? 'marginRight' : 'marginLeft']: -SMALL_FACE * 0.34 };
-  return (
-    <View style={{ flexDirection: dir.row }} testID="roj-reacted">
-      {latest.map((r, i) => (
-        <View key={i} style={[latest.length > 1 && styles.apart, i > 0 && over]}>
-          <FaceRound mark={r.reaction} face={r.face} size={SMALL_FACE} piled={latest.length > 1} more={more > 0 && i === latest.length - 1 ? `+${formatNumber(more, locale)}` : null} />
-        </View>
-      ))}
-    </View>
   );
 }
 
@@ -711,8 +653,6 @@ const styles = StyleSheet.create({
   // On a narrow phone the buttons go beneath whoever answered.
   foot: { position: 'absolute', flexWrap: 'wrap', rowGap: spacing.sm, alignItems: 'center', justifyContent: 'space-between' },
   seen: { minHeight: 48, minWidth: 72, alignItems: 'center', gap: spacing.sm, paddingHorizontal: spacing.ms, borderRadius: radii.pill, backgroundColor: ON_MEDIA.veil },
-  /** A line of the veil between two pictures that lie over each other. */
-  apart: { borderRadius: radii.pill, borderWidth: 2, borderColor: 'rgba(12,16,20,0.9)' },
   held: { opacity: pressedDim },
   count: { color: ON_MEDIA.ink, fontSize: typography.sizes.text, fontWeight: typography.weights.semibold },
   tools: { gap: spacing.sm },

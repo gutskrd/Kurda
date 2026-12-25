@@ -1,10 +1,11 @@
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { Animated, StyleSheet, View } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import { scheduleOnRN } from 'react-native-worklets';
 import { albumPaper, drawnOn, linesOf, paperOfPost, type PageWords } from '@kurda/shared';
+import { decorative } from '../../a11y/a11y';
 import { useAccountGate } from '../../auth/AccountGate';
 import { usePostMenu } from '../../composer/PostExtras';
 import { haptic } from '../../feedback/haptics';
@@ -17,6 +18,7 @@ import { HeldNote } from '../../pictures/PictureReview';
 import { useDirection } from '../../reports/direction';
 import { ReportSheet } from '../../reports/ReportSheet';
 import { DayFace } from '../../roj/DayFace';
+import { FaceRow, useComing } from '../../roj/FaceRow';
 import { heldDim } from '../../theme/MotionParts';
 import { Pressable, ReachGroup } from '../../theme/Pressable';
 import { SheetSlot } from '../../theme/SheetSlot';
@@ -24,23 +26,26 @@ import { Text } from '../../theme/Text';
 import { fitted, fontScaleCap, radii, spacing, typography } from '../../theme/tokens';
 import { LAND_AFTER_MS } from '../../sides/TwoSides';
 import { useSteady } from '../../theme/useSteady';
-import { usePostDeeds, usePostEngagement } from '../FeedCard';
 import { PollBlock } from '../PollBlock';
+import { OthersReacted } from '../PostFaces';
 import { PostOnPaper } from '../PostPaper';
 import { PostSides } from '../PostSides';
 import { QuoteCard } from '../QuoteCard';
 import { layOutSides, setBeside, sidesOf, wordsLarge, type PostSidesLayout, type WordsBeside } from '../postSides';
 import { CARD_LABEL_KEY, feedImages, type FeedItem } from '../types';
 import { PAGE_INK, PaperArt, PictureBed, UnderSheet, WordsOnPaper, inkOver, settleWords } from '../PaperPage';
-import { LikeFlight, type LikeFlightRef } from './LikeFlight';
+import { usePostDeeds } from '../usePostDeeds';
+import { usePostEngagement } from '../usePostEngagement';
 import { PagePictures } from './PagePictures';
 import { usePageLetters } from './letters';
-import { PageRail, RAIL, railHeight } from './PageRail';
+import { PageRail, RAIL, mineSize, railHeight } from './PageRail';
+import { ReactionFlight, type ReactionFlightRef } from './ReactionFlight';
 
 /**
  * One post as a page of Home, filling the screen: its pictures, or its words set large on their paper, with who
- * wrote it at the foot and what can be done with it at the side. Two taps like it, and the heart flies to its button;
- * a finger held down opens the post's menu. A post with two sides shows both, one small in a corner.
+ * wrote it at the foot, a few of those who reacted over that, and what can be done with it at the side. Two taps react,
+ * and the reaction flies to its button; the button itself brings in the row of faces over the foot. A finger held down
+ * opens the post's menu. A post with two sides shows both, one small in a corner.
  */
 
 export type PagePost = FeedItem & { words?: PageWords };
@@ -57,6 +62,9 @@ const FACE = 40;
 /** The author's line with the room round it, and the button to the whole text under it. */
 const FOOT = FACE + spacing.ms * 2 + spacing.xs;
 const MORE = 36 + spacing.sm;
+/** The faces of others over the author's line, and the room they take. */
+const OTHERS = 32;
+const PILE = OTHERS + 4 + spacing.sm;
 /** The writer's name with the kind and time under it, which outgrow the face where letters are set large. */
 const NAMES = 39;
 /** Under this much free room the side buttons move closer together. */
@@ -77,7 +85,6 @@ export const PostPage = memo(function PostPage({
   turned = false,
   onTurned,
   onHold,
-  onChanged,
   onComments,
 }: {
   item: PagePost;
@@ -91,8 +98,6 @@ export const PostPage = memo(function PostPage({
   onTurned?: (key: string, turned: boolean) => void;
   /** A finger is on the small side, or has left it. */
   onHold?: (held: boolean) => void;
-  /** Told the fresh totals, so a like does not ask for the pages again. */
-  onChanged?: (next: FeedItem) => void;
   /** Opens the post's comments over the page. */
   onComments: (item: FeedItem) => void;
 }): React.JSX.Element {
@@ -100,21 +105,26 @@ export const PostPage = memo(function PostPage({
   const dir = useDirection();
   const navigation = useNavigation<RootNavigation>();
   const letters = usePageLetters();
-  const foot = FOOT + Math.max(0, Math.round(NAMES * letters) - FACE);
+  // Kept as the page first stood, so nothing on it moves when somebody reacts.
+  const [piled] = useState(item.engagement.reacted.count > 0);
+  const foot = FOOT + Math.max(0, Math.round(NAMES * letters) - FACE) + (piled ? PILE : 0);
   const least = Math.round(WORDS_LEAST * letters);
   const { require: mayDo } = useAccountGate();
   const [reporting, setReporting] = useState(false);
-  const engage = usePostEngagement(item, onChanged);
+  const engage = usePostEngagement(item);
+  const { answering, mine, shown } = engage;
+  const shut = answering.row === 'shut';
+  const coming = useComing(!shut);
   const open = useCallback(() => {
     if (item.targetType === 'library') navigation.navigate('LibraryPost', { postId: item.id });
     else navigation.navigate('MemeDetail', { postId: item.id });
   }, [navigation, item.targetType, item.id]);
   const gone = item.author.unavailable === true;
   const menu = usePostMenu(
-    { targetType: item.targetType, id: item.id, authorId: item.author.id, authorName: gone ? undefined : item.author.username, href: item.review === 'held' ? undefined : item.href, replyRule: item.replyRule },
+    { targetType: item.targetType, id: item.id, authorId: item.author.id, authorName: gone ? undefined : item.author.username, href: item.review === 'held' ? undefined : item.href, replyRule: item.replyRule, saved: shown.bookmarked },
     { onActivate: open, onReport: () => setReporting(true), onWall: true },
   );
-  const { deeds, sheets } = usePostDeeds(item, engage, () => onComments(item));
+  const { deeds, sheets, showReacted } = usePostDeeds(item, engage, () => onComments(item));
 
   const pictures = useMemo(() => withStickers(feedImages(item), item.decor), [item]);
   const pictured = pictures.length > 0;
@@ -136,22 +146,18 @@ export const PostPage = memo(function PostPage({
     const timer = setTimeout(() => tell(flipped), LAND_AFTER_MS);
     return () => clearTimeout(timer);
   }, [flipped, turned, tell]);
-  const ink = sides && wordsLarge(sides, turned) ? inkOver(paper) : pictured ? PAGE_INK.light : inkOver(paper);
+  const onPicture = pictured && !(sides && wordsLarge(sides, turned));
+  const ink = onPicture ? PAGE_INK.light : inkOver(paper);
   const short = height - room.top - room.bottom < SHORT;
 
-  // Where the heart stands, for the one that flies to it.
-  const flight = useRef<LikeFlightRef>(null);
+  // Where the reaction's button stands, for the one that flies to it.
+  const flight = useRef<ReactionFlightRef>(null);
   const railTop = useRef(0);
-  const heart = useRef(0);
-  const liked = engage.shown.liked;
+  const button = useRef(0);
   const twice = useSteady((x: number, y: number) => {
     if (!mayDo('react')) return;
     haptic('tap');
-    flight.current?.fly({ x, y }, { x: dir.rtl ? RAIL / 2 + EDGE : width - RAIL / 2 - EDGE, y: railTop.current + heart.current });
-  });
-  // The like is given as the heart lands, so the button fills when it arrives; one already given stays.
-  const landed = useSteady(() => {
-    if (!liked) engage.like();
+    flight.current?.fly({ x, y }, { x: dir.rtl ? RAIL / 2 + EDGE : width - RAIL / 2 - EDGE, y: railTop.current + button.current });
   });
   const held = useSteady(() => menu.open?.());
   const gesture = useMemo(
@@ -240,8 +246,17 @@ export const PostPage = memo(function PostPage({
         </View>
       ) : null}
 
-      <View style={[styles.foot, { bottom: room.bottom + spacing.ms }, dir.rtl ? { left: side.left, right: spacing.md } : { left: spacing.md, right: side.right }]} pointerEvents="box-none">
+      <Animated.View
+        style={[styles.foot, { bottom: room.bottom + spacing.ms, opacity: coming.away }, dir.rtl ? { left: side.left, right: spacing.md } : { left: spacing.md, right: side.right }]}
+        pointerEvents={shut ? 'box-none' : 'none'}
+        {...(shut ? {} : decorative())}
+      >
         {item.review === 'held' ? <HeldNote testID="post-held" /> : null}
+        {piled ? (
+          <View style={{ flexDirection: dir.row }} pointerEvents="box-none">
+            <OthersReacted reacted={shown.reacted} size={OTHERS} ink={onPicture ? undefined : ink} line={onPicture ? undefined : 'transparent'} onPress={showReacted} />
+          </View>
+        ) : null}
         <View style={[styles.byline, { flexDirection: dir.row }]} pointerEvents="box-none">
           <ReachGroup gap={spacing.sm}>
             {gone ? (
@@ -275,11 +290,16 @@ export const PostPage = memo(function PostPage({
             </Text>
           </Pressable>
         ) : null}
-      </View>
+      </Animated.View>
 
-      <View style={[styles.rail, { bottom: room.bottom + spacing.xs }, dir.rtl ? { left: EDGE } : { right: EDGE }]} onLayout={(e) => (railTop.current = e.nativeEvent.layout.y)} pointerEvents="box-none">
-        <PageRail deeds={deeds} menu={menu.actions ?? null} ink={ink} short={short} onHeart={(y) => (heart.current = y)} />
-      </View>
+      <Animated.View
+        style={[styles.rail, { bottom: room.bottom + spacing.xs, opacity: coming.away }, dir.rtl ? { left: EDGE } : { right: EDGE }]}
+        onLayout={(e) => (railTop.current = e.nativeEvent.layout.y)}
+        pointerEvents={shut ? 'box-none' : 'none'}
+        {...(shut ? {} : decorative())}
+      >
+        <PageRail deeds={deeds} menu={menu.actions ?? null} ink={ink} short={short} onReact={(y) => (button.current = y)} />
+      </Animated.View>
     </>
   );
 
@@ -340,7 +360,21 @@ export const PostPage = memo(function PostPage({
           {over}
         </>
       )}
-      <LikeFlight ref={flight} onLanded={landed} />
+      <FaceRow
+        mine={mine?.mark ?? null}
+        mineFace={mine?.face ?? null}
+        faces={answering.faces}
+        row={answering.row}
+        coming={coming}
+        width={width}
+        bottom={room.bottom + spacing.sm}
+        ink={onPicture ? undefined : ink}
+        onPick={(mark) => answering.pick(null, mark)}
+        onRow={answering.setRow}
+        onDelete={answering.forget}
+      />
+      {/* Given as it lands, so the button takes it when it arrives; one already given stays. */}
+      <ReactionFlight ref={flight} mine={engage.twice} lands={mineSize(short)} onLanded={engage.love} />
       {sheets}
       {menu.sheet}
       <SheetSlot>

@@ -91,7 +91,6 @@ export function RojSeenSheet({
   const { client, user } = useAuth();
   const { t } = useI18n();
   const { colors } = useTheme();
-  const dir = useDirection();
   const [state, setState] = useState<{ id: string; people: RojSeenBy[] } | null>(null);
   const [failed, setFailed] = useState<string | null>(null);
 
@@ -107,7 +106,7 @@ export function RojSeenSheet({
   const answered = people?.filter((p) => p.reacted !== null) ?? [];
 
   return (
-    <BottomSheet visible={id !== null} onClose={onClose} title={t(user?.minor ? 'chat.reactions.label' : 'roj.seenBy')} icon={user?.minor ? 'heart' : 'eye'} contentStyle={styles.flush} testID="roj-seen">
+    <BottomSheet visible={id !== null} onClose={onClose} title={t(user?.minor ? 'chat.reactions.label' : 'roj.seenBy')} icon={user?.minor ? 'smiley' : 'eye'} contentStyle={styles.flush} testID="roj-seen">
       <SheetScrollView contentContainerStyle={styles.list}>
         {people === null ? (
           failed ? (
@@ -124,44 +123,51 @@ export function RojSeenSheet({
             <Text style={[styles.soft, { color: colors.textSecondary }]}>{t('roj.seenByNone')}</Text>
           </View>
         ) : (
-          people.map((p) => {
-            const name = p.user.displayName || p.user.username;
-            const { reacted } = p;
-            return (
-              <View key={p.user.id} style={[styles.line, { flexDirection: dir.row }]}>
-                <Pressable
-                  onPress={() => onOpenUser(p.user.id)}
-                  accessibilityRole="button"
-                  accessibilityLabel={`${name}, ${lastSeen(p.seenAt, t)}`}
-                  style={({ pressed }) => [styles.person, { flexDirection: dir.row }, pressed && heldRow(colors.controlTrack)]}
-                >
-                  <Avatar name="" size={44} photoUrl={p.user.avatarUrl} />
-                  <View style={styles.who}>
-                    <Text style={[styles.name, dir.text, { color: colors.textPrimary }]} numberOfLines={1}>
-                      {name}
-                    </Text>
-                    <Text style={[styles.when, dir.text, { color: colors.textSecondary }]} numberOfLines={1}>
-                      {lastSeen(p.seenAt, t)}
-                    </Text>
-                  </View>
-                </Pressable>
-                {reacted ? (
-                  <Pressable
-                    onPress={() => onOpenFace(answered, answered.indexOf(p))}
-                    accessibilityRole="button"
-                    accessibilityLabel={reactionLabel(p, t)}
-                    testID={`roj-reacted-${p.user.id}`}
-                    style={({ pressed }) => [styles.reacted, pressed && { opacity: pressedDim }]}
-                  >
-                    <FaceRound mark={reacted.reaction} face={reacted.face} size={FACE} ground="none" />
-                  </Pressable>
-                ) : null}
-              </View>
-            );
-          })
+          people.map((p) => <SeenLine key={p.user.id} person={p} onPerson={() => onOpenUser(p.user.id)} onFace={() => onOpenFace(answered, answered.indexOf(p))} />)
         )}
       </SheetScrollView>
     </BottomSheet>
+  );
+}
+
+/** One person in such a list: who, when, and the face or emoji they answered with, which opens large. */
+export function SeenLine({ person, onPerson, onFace }: { person: RojSeenBy; onPerson: () => void; onFace: () => void }): React.JSX.Element {
+  const { t } = useI18n();
+  const { colors } = useTheme();
+  const dir = useDirection();
+  const name = person.user.displayName || person.user.username;
+  const { reacted } = person;
+  return (
+    <View style={[styles.line, { flexDirection: dir.row }]}>
+      <Pressable
+        onPress={onPerson}
+        accessibilityRole="button"
+        accessibilityLabel={`${name}, ${lastSeen(person.seenAt, t)}`}
+        testID="roj-seen-person"
+        style={({ pressed }) => [styles.person, { flexDirection: dir.row }, pressed && heldRow(colors.controlTrack)]}
+      >
+        <Avatar name="" size={44} photoUrl={person.user.avatarUrl} />
+        <View style={styles.who}>
+          <Text style={[styles.name, dir.text, { color: colors.textPrimary }]} numberOfLines={1}>
+            {name}
+          </Text>
+          <Text style={[styles.when, dir.text, { color: colors.textSecondary }]} numberOfLines={1}>
+            {lastSeen(person.seenAt, t)}
+          </Text>
+        </View>
+      </Pressable>
+      {reacted ? (
+        <Pressable
+          onPress={onFace}
+          accessibilityRole="button"
+          accessibilityLabel={reactionLabel(person, t)}
+          testID={`roj-reacted-${person.user.id}`}
+          style={({ pressed }) => [styles.reacted, pressed && { opacity: pressedDim }]}
+        >
+          <FaceRound mark={reacted.reaction} face={reacted.face} size={FACE} ground="none" />
+        </Pressable>
+      ) : null}
+    </View>
   );
 }
 

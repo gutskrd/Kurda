@@ -1,7 +1,11 @@
 import { useCallback, useEffect, useEffectEvent, useMemo, useRef, useState } from 'react';
-import { useNavigation, useScrollToTop } from '@react-navigation/native';
-import { AccessibilityInfo, Image, Platform, ScrollView, StyleSheet, View } from 'react-native';
+import { useFocusEffect, useIsFocused, useNavigation } from '@react-navigation/native';
+import { StatusBar } from 'expo-status-bar';
+import { AccessibilityInfo, Image, Platform, StyleSheet, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import {
+  GARDEN_KINDS,
+  GARDEN_MOST,
   GARDEN_THEME_KINDS,
   GARDEN_WEEK_DAYS,
   LANDING_ORDER,
@@ -11,11 +15,16 @@ import {
   gardenNextStep,
   gardenStepThing,
   gardenTap,
+  grownPictureOf,
   hasUnlocked,
   hurryPrice,
   isCircleWork,
   isOpen,
+  landingSquare,
+  ownedOf,
+  squareNextTo,
   lookOf,
+  stageOf,
   themeZerPrice,
   tileAt,
   topLevelOf,
@@ -42,44 +51,50 @@ import { formatNumber } from '../i18n/format';
 import { useI18n } from '../i18n/I18nContext';
 import type { TranslationKey } from '../i18n/translations';
 import type { RootNavigation } from '../navigation/rootStack';
-import { HeaderButton } from '../navigation/HeaderButton';
 import { ScreenHeader } from '../navigation/ScreenHeader';
-import { useTabBarInset } from '../navigation/tabBarLayout';
-import { useTabBarScroll } from '../navigation/tabBarScroll';
+import { useScreenBottomInset, useTabBarInset, useTabBarRoom } from '../navigation/tabBarLayout';
 import { TabHeader } from '../navigation/TopBar';
+import { deriveAsyncState } from '../net/asyncState';
 import { AsyncBoundary } from '../net/AsyncBoundary';
+import { useIsOnline } from '../net/useNetworkStatus';
+import { MIN_TOUCH_TARGET } from '../a11y/a11y';
+import { HeaderButton } from '../navigation/HeaderButton';
+import { Avatar } from '../profile/Avatar';
 import { useDirection } from '../reports/direction';
 import type { MadeCard } from '../roj/sending';
 import { ShareCardSheet, useCardsOpen } from '../share/ShareCard';
 import { Sheet } from '../stories/ui';
 import { ClayButton, GradientBackground } from '../theme/glass';
-import { Icon } from '../theme/Icon';
-import { Skeleton } from '../theme/Skeleton';
+import type { IconName } from '../theme/Icon';
+import { PressableScale } from '../theme/MotionParts';
 import { Text } from '../theme/Text';
 import { useTheme } from '../theme/ThemeProvider';
-import { layout, radii, spacing, typography } from '../theme/tokens';
+import { fitted, fontScaleCap, layout, radii, spacing, typography } from '../theme/tokens';
 import { usePageWidth } from '../theme/pageWidth';
 import { SheetSlot } from '../theme/SheetSlot';
 import { useGarden, type GardenAction, type GardenResult } from './api';
 import { NOTHING_STAGED, batchesOf, changeOf, costOf, squareKey, stageSquare, stagedFloor, type FloorTool, type Staged } from './floor';
 import { GardenCameBy } from './GardenCameBy';
-import { GardenDock, NextGlow, type DockButton } from './GardenDock';
 import { GardenGift } from './GardenGift';
 import { GoalsCard, VisitorAlbum } from './GardenGoals';
 import { GardenNewroz } from './GardenNewroz';
-import { useGardenLight } from './light';
+import { isLightInk, seenIn, skyInk, useGardenLight } from './light';
 import { GardenLooks, lookName } from './GardenLooks';
-import { GardenPurse, type Flight, type Reward } from './GardenPurse';
+import { GardenPurse, PURSE_TALL, type Flight, type Reward } from './GardenPurse';
+import { GardenSays, SAYS_TALL, type GoButton } from './GardenSays';
 import { GardenScene, SHOWER_MS, pictureOf, thingPoint, type SceneThing, type SceneVisitor } from './GardenScene';
 import { Keeper } from './Keeper';
+import { LandCard } from './LandCard';
 import { useMoment } from './moment';
-import { gardenName, kindLabel, kindNamed, newOnDay, stageWords, tileName, visitorCame, visitorLabel } from './names';
+import { counted, gardenName, kindLabel, kindNamed, newOnDay, stageWords, tileName, visitorCame, visitorLabel } from './names';
 import { PathsTray } from './PathsTray';
+import { PlaceTray } from './PlaceTray';
 import { SeedShopSheet } from './SeedShop';
 import { ThingDetail } from './ThingDetail';
 import { arrivingVisitor, localDay, useGardenSeen, visitorSquare } from './visits';
-import { WellCard } from './WellCard';
 import { useWellLeft } from './well';
+import { GardenWays, WayArt, type GardenWay } from './GardenWays';
+import { FLOATS, World, WorldFoot, useWorldRoom } from './World';
 
 /** How long things that have just grown are marked to spring up, and how long drops fall and a sign bursts. */
 const SPRING_MS = 900;
@@ -87,15 +102,47 @@ const RAIN_MS = 1000;
 const BURST_MS = 700;
 /** How long a thing let go over a free square takes to touch down there. */
 const LAND_MS = 200;
-/** The painting's shape: the view it is seen through is this much taller than wide. */
-const SCENE_TALL = 460 / 360;
 /** How many gems fly to the purse from a pick, fewest and most, and how many drops from a fetch. */
 const GEMS_FLYING = { least: 3, most: 5 } as const;
 const DROPS_FLYING = 3;
 /** Nothing held back in the purse: every chip shows what is held. */
 const NOTHING_HELD: Record<Reward, number | null> = { gem: null, water: null };
 
+/** How long a line about what happened stays before the next step takes its place: a while, and longer the more there is to read. */
+const NOTE_MS = 4000;
+const NOTE_MS_A_LETTER = 70;
+/** The count on a corner button, small enough for its badge. */
+const BADGE_FIT = 0.7;
+/** How tall a tab's header is under the status bar with the purse in it, until it is measured. */
+const HEADER_TALL = 56 + PURSE_TALL;
+/** How tall a tray is before it is measured, so the hill sets off the right way. */
+const TRAY_GUESS = 200;
+
 const NONE: ReadonlySet<string> = new Set();
+
+/**
+ * Something on its way onto the hill, at the square it is shown on: chosen in the seed shop and paid for only as it is
+ * set down, or one of the learner's own out of the shed.
+ */
+interface Coming {
+  /** the learner's own thing, or null for one still to be paid */
+  id: string | null;
+  kind: GardenKey;
+  pay: GardenPay;
+  u: number;
+  v: number;
+  /** offered beside one just set down, for a row of them */
+  again?: boolean;
+}
+/** What a thing still to be paid is called in the picture until the garden gives it an id. */
+const UNPAID = 'coming';
+
+/** Where a thing was before it changed places: a square, or the shed. */
+interface Was {
+  id: string;
+  u: number | null;
+  v: number | null;
+}
 
 /** Says a line to a screen reader as it appears: Android reads a live region by itself, iOS is told. */
 function announce(line: string): void {
@@ -103,7 +150,7 @@ function announce(line: string): void {
 }
 const NO_SIGNS: ReadonlyMap<string, 'gem' | 'gift'> = new Map();
 
-/** The line under the garden saying the one thing worth doing next, but fetching, which the full well's own card says. */
+/** The line under the garden saying the one thing worth doing next, but fetching, whose line counts the well's drops. */
 type SaidStep = Exclude<GardenStep, 'fetch'>;
 const STEP_WORDS: Record<SaidStep, TranslationKey> = {
   gift: 'garden.step.gift',
@@ -145,21 +192,26 @@ interface Attempt {
 }
 
 /**
- * The learner's garden on its hill above the clouds, as on the website (web/src/garden/GardenPage.tsx). Water is
- * fetched from the well, which then rests a while, or is fetched at once for the gems its wait costs; "Water
- * everything" pours it over all that still grows, and each thing can be watered on its own. Lessons wake the garden for
- * the day and earn the gems. Harvest kinds, once grown, gather a few gems on each day the learner learns, to be picked;
- * decorations make the hill beautiful, and trees bear a crop now and then. A tap picks what is ready and fetches a full
- * well, its gems or drops flying to the purse on the sky; anything else opens what it is and how far it has come, with
- * moving, the shed and raising it a level. The thing the next step is done on is pointed at, and the dock under the
- * picture holds the rest. Paths are laid tile by tile and tried out on the hill before they are paid for. A goals card
- * shows the way without pressing, a beautiful garden brings visiting animals (once each, then one a day), and rain
- * greets a learner back after a week without fetching. The seed shop sells kinds and potions for gems, the rare trees
- * for Zêr to adults, and the next ring of land opens for gems once enough drops are poured; adults may pay for
- * decorations and paths in Zêr instead. Below the garden stand Xezo's hut, which keeps the shed, Hamo's stall, which is
- * the seed shop, and the old apple tree where Hevalo says what to do next and shows the goals. `seeds` opens the seed
- * shop at once (the Shop's garden row, the first chest), then `onSeedsShown` is called so it opens once. The garden is a
- * tab; `onExit` makes it a page with a way back, as on a child's profile.
+ * The learner's garden on its hill above the clouds, filling the page from the sky to the tab bar; nothing on it
+ * scrolls. The name and the purse stand on the sky, and over the clouds one line (`GardenSays`) with one green button
+ * that always does the next right thing: fetches the well, pours the water, picks what is ready, opens the shop or
+ * starts a lesson. What is wanted now and then (seeds, paths, looks, the animals met, showing it to friends) is folded
+ * into the spade beside the name (`GardenWays`). Everything else is a tap away in the picture: a tap picks what is
+ * ready and fetches a full well, its gems or drops flying to the purse; anything else opens what it is and how far it
+ * has come, with moving, the shed and raising it a level. Xezo's hut keeps the shed and shows how much is in it,
+ * Hamo's stall is the seed shop, and the old apple tree, like Hevalo's head beside the line, opens his goals and the
+ * next ring of land, which opens for gems once enough drops are poured.
+ *
+ * Water is fetched from the well, which then rests a while, or is fetched at once for the gems its wait costs. Lessons
+ * wake the garden for the day and earn the gems. Harvest kinds, once grown, gather a few gems on each day the learner
+ * learns; decorations make the hill beautiful, and trees bear a crop now and then. Something bought or taken out of the
+ * shed is shown on a good square first, and a tap on any other sets it down there; every change of place can be taken
+ * back. Paths are laid tile by tile and tried out on the hill before they are paid for. A beautiful garden brings
+ * visiting animals (once each, then one a day), friends who came by wait under the purse, and rain greets a learner
+ * back after a week without fetching. The seed shop sells kinds and potions for gems, and to adults the rare trees,
+ * decorations and paths for Zêr. `seeds` opens the seed shop at once (the Shop's garden row, the first chest), then
+ * `onSeedsShown` is called so it opens once. The garden is a tab; `onExit` makes it a page with a way back, as on a
+ * child's profile.
  */
 export function GardenScreen({ onExit, seeds = false, onSeedsShown }: { onExit?: () => void; seeds?: boolean; onSeedsShown?: () => void }): React.JSX.Element {
   const navigation = useNavigation<RootNavigation>();
@@ -169,14 +221,14 @@ export function GardenScreen({ onExit, seeds = false, onSeedsShown }: { onExit?:
   const dir = useDirection();
   const reduce = useReducedMotion();
   const width = usePageWidth();
-  // How tall the page above the paths tray is, which the painting fits itself into while paths are laid.
-  const [room, setRoom] = useState(0);
   const number = useCallback((n: number) => formatNumber(n, locale), [locale]);
   const { answer, at, error, missing, load, act, setGems, arrange } = useGarden();
   const light = useGardenLight(answer?.garden.theme ?? 'default');
   const seen = useGardenSeen(user?.id ?? null);
   const [selected, setSelected] = useState<string | null>(null);
   const [moving, setMoving] = useState<string | null>(null);
+  const [coming, setComing] = useState<Coming | null>(null);
+  const [undo, setUndo] = useState<readonly Was[]>([]);
   const [shop, setShop] = useState(seeds);
   /** The garden as it stands, being shown to friends. */
   const [showing, setShowing] = useState<MadeCard | null>(null);
@@ -189,13 +241,19 @@ export function GardenScreen({ onExit, seeds = false, onSeedsShown }: { onExit?:
     seedsShown();
   }, [seeds]);
   const inTab = onExit === undefined;
+  const insets = useSafeAreaInsets();
   const tabInset = useTabBarInset();
-  const tabScroll = useTabBarScroll();
+  const tabRoom = useTabBarRoom();
+  const pageInset = useScreenBottomInset(spacing.sm);
+  const focused = useIsFocused();
+  const online = useIsOnline();
   const [shed, setShed] = useState(false);
   const [album, setAlbum] = useState(false);
   const [looks, setLooks] = useState(false);
   const [orchard, setOrchard] = useState(false);
   const [newroz, setNewroz] = useState(false);
+  const [gift, setGift] = useState(false);
+  const [callers, setCallers] = useState(false);
   const [tilesPay, setTilesPay] = useState<GardenPay>('gewher');
   const [busy, setBusy] = useState<string | null>(null);
   // The newest visit read, so the card stays away until a friend comes by again, even as the garden is read anew.
@@ -206,12 +264,11 @@ export function GardenScreen({ onExit, seeds = false, onSeedsShown }: { onExit?:
   // A word about the thing whose sheet is open, said in the sheet, where the eye is.
   const [said, setSaid] = useState<{ id: string; text: string } | null>(null);
   const [revealed, setRevealed] = useState<{ id: string; n: number }>({ id: '', n: 0 });
-  const [welcome, setWelcome] = useState<string | null>(null);
   const [grew, springUp] = useMoment(SPRING_MS, NONE, reduce);
   const [rain, rainOn] = useMoment(RAIN_MS, NONE, reduce);
   const [shower, showerOn] = useMoment(SHOWER_MS, false, reduce);
   const [picked, burst] = useMoment(BURST_MS, NO_SIGNS, reduce);
-  // While a thing is carried the page holds still under the finger.
+  // While a thing is carried nothing else over the hill is in the finger's way.
   const [carrying, setCarrying] = useState(false);
   // Laying paths: the tool in hand, and the squares changed but not yet laid.
   const [paths, setPaths] = useState(false);
@@ -227,12 +284,22 @@ export function GardenScreen({ onExit, seeds = false, onSeedsShown }: { onExit?:
   const welcomed = useRef(new Set<string>());
   const flying = useRef(new Set<string>());
   const attempts = useRef(new Map<string, Attempt>());
-  const scroller = useRef<ScrollView>(null);
-  useScrollToTop(scroller);
-  // The painting is as wide as the page allows, edge to edge on a phone; while paths are laid it shrinks to fit above
-  // the tray, so the whole hill can be drawn on without the page scrolling.
+  const placing = moving !== null || coming !== null;
   const full = Math.min(width, layout.page);
-  const side = paths && room > 0 ? Math.max(200, Math.min(full, (room - spacing.sm) / SCENE_TALL)) : full;
+  // What stands over the sky and over the clouds, and the tray that takes the place of the latter: the hill lies between.
+  const [header, setHeader] = useState(insets.top + HEADER_TALL);
+  const [tray, setTray] = useState(TRAY_GUESS);
+  const [purseWide, setPurseWide] = useState(0);
+  /** How far down the page the name and the purse reach, and where the purse begins. */
+  const head = inTab ? header : spacing.sm + PURSE_TALL;
+  const purseTop = head - PURSE_TALL - (inTab ? spacing.sm : 0);
+  const foot = inTab ? tabRoom + spacing.sm : pageInset;
+  const room = useWorldRoom({
+    level: answer?.garden.level ?? 1,
+    head,
+    foot: foot + SAYS_TALL + spacing.sm,
+    tray: paths || placing ? tray : null,
+  });
 
   // Keepsakes that arrived when the garden was opened, or read again after a lesson, are each said once.
   useEffect(() => {
@@ -261,8 +328,18 @@ export function GardenScreen({ onExit, seeds = false, onSeedsShown }: { onExit?:
     [garden, standing],
   );
   const noRoom = garden?.next ? t('garden.move.full') : t('garden.move.fullAll');
+  // Something may have taken the square suggested meanwhile, as a keepsake does; another is suggested then.
+  const waiting = useMemo(() => {
+    if (!coming || !garden) return null;
+    const own = coming.id === null ? null : things.find((x) => x.id === coming.id);
+    if (own === undefined) return null;
+    const taken = busy === null && standing.some((x) => x.u === coming.u && x.v === coming.v);
+    const spot = taken ? landingSquare({ level: garden.level, things: garden.things }, coming.kind) : ([coming.u, coming.v] as const);
+    if (!spot) return null;
+    const [u, v] = spot;
+    return own ? { ...own, u, v } : { id: UNPAID, kind: coming.kind, u, v, stage: stageOf({ kind: coming.kind, growth: 0 }), ready: false, level: 1 };
+  }, [coming, garden, things, standing, busy]);
   const thing = selected ? (things.find((x) => x.id === selected) ?? null) : null;
-  const drinks = standing.some((x) => x.toward !== null);
   const goals = useMemo(() => (garden ? gardenGoals(garden) : null), [garden]);
   const beauty = goals?.beauty ?? 0;
 
@@ -278,7 +355,7 @@ export function GardenScreen({ onExit, seeds = false, onSeedsShown }: { onExit?:
     showerOn(true);
     playSound('garden-rain');
     const line = t('garden.rain', { count: number(drops) });
-    setWelcome(line);
+    setNote((was) => (was ? `${line} ${was}` : line));
     announce(line);
   }, [seenLoaded, seenNow.rain, drops, markRain, showerOn, t, number]);
 
@@ -289,6 +366,8 @@ export function GardenScreen({ onExit, seeds = false, onSeedsShown }: { onExit?:
     if (!seenLoaded || days < 2 || days >= GARDEN_WEEK_DAYS || days <= (seenNow.told ?? 0)) return;
     markTold(days);
     const line = newOnDay(t, days, number).join(' ');
+    // Not every day brings something.
+    if (!line) return;
     setNote((was) => (was ? `${was} ${line}` : line));
     announce(line);
   }, [seenLoaded, seenNow.told, days, markTold, t, number]);
@@ -316,14 +395,14 @@ export function GardenScreen({ onExit, seeds = false, onSeedsShown }: { onExit?:
     (res: GardenAnswer, extra: string[] = []) => {
       const byId = new Map(res.garden.things.map((x) => [x.id, x]));
       const lines = [...extra];
-      for (const g of res.grew) {
-        const x = byId.get(g.id);
-        if (x) lines.push(t('garden.grew', { name: kindNamed(t, x.kind).name }));
-      }
-      for (const id of res.ready) {
-        const x = byId.get(id);
-        if (x) lines.push(t('garden.readyNow', { name: kindNamed(t, x.kind).name }));
-      }
+      /** One thing by its name; several by how many they are, so the line stays short however much was watered. */
+      const say = (ids: string[], one: TranslationKey, many: TranslationKey): void => {
+        const its = ids.flatMap((id) => byId.get(id) ?? []);
+        if (its.length === 1) lines.push(t(one, { name: kindNamed(t, its[0]!.kind).name }));
+        else if (its.length > 1) lines.push(t(many, { count: number(its.length) }));
+      };
+      say(res.grew.map((g) => g.id), 'garden.grew', 'garden.grew.many');
+      say(res.ready, 'garden.readyNow', 'garden.readyNow.many');
       setNote(lines.length > 0 ? lines.join(' ') : null);
       const sprang = [...res.grew.map((g) => g.id), ...res.ready];
       if (sprang.length > 0) springUp(new Set(sprang));
@@ -333,7 +412,7 @@ export function GardenScreen({ onExit, seeds = false, onSeedsShown }: { onExit?:
       }
       return lines;
     },
-    [springUp, t],
+    [springUp, t, number],
   );
 
   /**
@@ -387,8 +466,9 @@ export function GardenScreen({ onExit, seeds = false, onSeedsShown }: { onExit?:
   const release = (kind: Reward): void => setHeld((h) => (h[kind] === null ? h : { ...h, [kind]: null }));
   /** Sends a few rewards flying from a thing on the hill to their chip, which counts them once they land. */
   const fly = (kind: Reward, id: string, count: number): void => {
-    const from = garden && !reduce ? thingPoint(garden.level, side, standing, id) : null;
-    if (!from) return release(kind);
+    const spot = garden && !reduce ? thingPoint(garden.level, room.side, standing, id) : null;
+    if (!spot) return release(kind);
+    const from = { x: spot.x + room.left, y: spot.y + room.top };
     flightKey.current += 1;
     const key = flightKey.current;
     setFlights((f) => [...f, { key, kind, count, from }]);
@@ -445,36 +525,66 @@ export function GardenScreen({ onExit, seeds = false, onSeedsShown }: { onExit?:
     announce(line);
   };
 
-  const pick = async (id: string): Promise<void> => {
+  /**
+   * Picks the one thing `id` names, or everything that stands ready. The signs go as the finger presses, and come back if
+   * the server says no; the gems fly once it has said how many they are.
+   */
+  const pick = async (id?: string): Promise<void> => {
+    if (!garden) return;
+    const its = standing.filter((x) => x.ready && x.kind !== 'well' && (id === undefined || x.id === id));
+    if (its.length === 0) return;
+    const taken = new Set(its.map((x) => x.id));
+    const before = garden.things;
     // What pays gems keeps the gems shown until those picked have flown to the purse.
-    const pays = (things.find((x) => x.id === id)?.pays ?? 0) > 0;
-    if (pays && garden) hold('gem', garden.gewher);
-    const res = await run(`harvest:${id}`, 'harvest', { id });
-    if (!res) return;
-    if (!res.ok) {
+    if (its.some((x) => x.pays > 0)) hold('gem', garden.gewher);
+    haptic('correct');
+    playSound('reward');
+    burst(new Map(its.map((x) => [x.id, x.pays > 0 ? 'gem' : 'gift'])));
+    arrange(before.map((x) => (taken.has(x.id) ? { ...x, ready: false, pays: 0, full: false } : x)));
+    const res = await run(id ? `harvest:${id}` : 'harvest', 'harvest', id ? { id } : {});
+    if (!res?.ok) {
       release('gem');
+      arrange(before);
       return;
     }
     const got = res.answer;
-    haptic('correct');
-    playSound('reward');
-    burst(new Map([[id, got.gewher > 0 ? 'gem' : 'gift']]));
-    if (got.gewher > 0) fly('gem', id, Math.min(GEMS_FLYING.most, Math.max(GEMS_FLYING.least, got.gewher)));
-    else release('gem');
+    const paying = got.picked ? got.picked.filter((x) => x.gewher > 0) : got.gewher > 0 ? [{ id: its[0]!.id, gewher: got.gewher }] : [];
+    if (paying.length === 0) release('gem');
+    // A few gems in all, however much was picked: several from one thing, or one from each of the first.
+    const each = Math.max(1, Math.floor(GEMS_FLYING.most / Math.max(1, paying.length)));
+    for (const x of paying.slice(0, GEMS_FLYING.most)) fly('gem', x.id, paying.length === 1 ? Math.min(each, Math.max(GEMS_FLYING.least, x.gewher)) : each);
     // What was paid reads as one short sentence, so a gift or a word about tomorrow follows it cleanly.
     const amounts: string[] = [];
     if (got.gewher > 0) amounts.push(t(got.gewher === 1 ? 'garden.harvested.one' : 'garden.harvested', { count: number(got.gewher) }));
     if (got.zer > 0) amounts.push(t('garden.harvested.zer', { count: number(got.zer) }));
     const paid = amounts.length > 0 ? [`${amounts.join(' · ')}.`] : [];
-    if (got.bagGift) paid.push(t('garden.harvested.gift', { name: got.bagGift.name }));
-    if (got.cropLater) paid.push(t('garden.cropLater'));
+    const gifts = got.picked ? got.picked.flatMap((x) => x.gift ?? []) : got.bagGift ? [got.bagGift] : [];
+    if (gifts.length > 0) paid.push(t('garden.harvested.gift', { name: counted(gifts.map((x) => x.name), number) }));
+    if (got.cropLater && amounts.length === 0) paid.push(t('garden.cropLater'));
     const lines = tell(got, paid.length > 0 ? paid : [t('garden.picked')]);
+    if (id === undefined) return;
     setSaid({ id, text: lines.join(' ') });
     if (!got.garden.things.some((x) => x.id === id)) setSelected(null);
   };
 
-  /** Buys a kind with gems, or with Zêr where `pay` asks it and the kind may be paid that way. */
-  const buy = async (kind: GardenKey, pay: GardenPay = 'gewher'): Promise<void> => {
+  /** Shows something on the square it would stand well on, with the whole hill to choose another from. */
+  const bring = (id: string | null, kind: GardenKey, pay: GardenPay): boolean => {
+    const spot = garden && landingSquare({ level: garden.level, things: garden.things }, kind);
+    if (!spot) return false;
+    setNote(null);
+    setFailed(null);
+    setComing({ id, kind, pay, u: spot[0], v: spot[1] });
+    return true;
+  };
+
+  /** A kind chosen in the shop looks for its square before it is paid for; with none free it is bought into the shed. */
+  const choose = (kind: GardenKey, pay: GardenPay): void => {
+    if (bring(null, kind, pay)) setShop(false);
+    else void buy(kind, pay);
+  };
+
+  /** Buys a kind with gems, or with Zêr where `pay` asks it and the kind may be paid that way, and sets it down `at` a square. */
+  const buy = async (kind: GardenKey, pay: GardenPay = 'gewher', spot?: { u: number; v: number }): Promise<void> => {
     const inZer = pay === 'zer' ? zerPriceOf(kind) : null;
     const slot = inZer !== null ? `buy:${kind}:zer` : `buy:${kind}`;
     const requestId = attemptFor(slot, kind);
@@ -482,14 +592,25 @@ export function GardenScreen({ onExit, seeds = false, onSeedsShown }: { onExit?:
       if (code !== 'INSUFFICIENT_FUNDS' || inZer === null || !garden) return null;
       return t('garden.shop.shortZer', { count: number(Math.max(1, inZer - garden.zer)) });
     };
-    const res = await run(slot, 'buy', inZer !== null ? { kind, requestId, pay } : { kind, requestId }, short);
+    const res = await run(slot, 'buy', { kind, requestId, ...(inZer !== null ? { pay } : {}), ...spot }, short);
     settle(slot, res);
+    // An answer lost on the way leaves it waiting on its square, where the next tap asks again and is paid once.
+    if (res && (res.ok || !res.offline)) setComing(null);
     if (!res?.ok) return;
     haptic('correct');
     playSound('tree-plant');
     setShop(false);
     const name = kindNamed(t, kind).name;
     const got = res.answer;
+    // What comes in rows is offered once more on the square beside it, while there is room and the gems for it. Zêr can
+    // be bought with money, so nothing paid in it is ever offered again by itself.
+    const more = spot && inZer === null && GARDEN_MOST[kind] > 1 && ownedOf(got.garden, kind) < GARDEN_MOST[kind] && got.garden.gewher >= GARDEN_KINDS[kind].price;
+    const beside = more ? squareNextTo(got.garden, spot.u, spot.v) : null;
+    if (beside) {
+      setNote(null);
+      setComing({ id: null, kind, pay, u: beside[0], v: beside[1], again: true });
+      return;
+    }
     setNote(got.placed && got.garden.things.find((x) => x.id === got.placed)?.u === null ? t('garden.shop.toShed', { name }) : t('garden.shop.bought', { name }));
   };
 
@@ -534,6 +655,7 @@ export function GardenScreen({ onExit, seeds = false, onSeedsShown }: { onExit?:
     const name = kindNamed(t, kind).name;
     const got = res.answer;
     const landed = got.placed ? got.garden.things.find((x) => x.id === got.placed) : undefined;
+    setGift(false);
     if (landed && landed.u !== null) springUp(new Set([landed.id]));
     const line = landed && landed.u === null ? t('garden.shop.toShed', { name }) : t('garden.gift.planted', { name });
     setNote(line);
@@ -568,21 +690,44 @@ export function GardenScreen({ onExit, seeds = false, onSeedsShown }: { onExit?:
     announce(line);
   };
 
-  const moveTo = async (u: number | null, v: number | null): Promise<void> => {
-    if (!moving) return;
-    const id = moving;
-    const res = await run(`move:${id}`, 'move', { id, u, v });
-    setMoving(null);
-    if (res?.ok) {
-      haptic('tap');
-      setNote(null);
+  /** A square chosen for what is being moved, or for what is on its way in, which is paid for only now. */
+  const placeAt = (u: number, v: number): void => {
+    if (moving) {
+      const was = things.find((x) => x.id === moving);
+      setMoving(null);
+      if (was && (was.u !== u || was.v !== v)) void dropTo(moving, u, v);
+      return;
     }
+    if (!coming || busy !== null) return;
+    if (coming.id !== null) {
+      // Another of the same from the shed comes to the square beside it, so a row is set down without going back there.
+      const next = things.find((x) => x.u === null && x.kind === coming.kind && x.id !== coming.id);
+      const beside = next && garden ? squareNextTo({ level: garden.level, things: things.map((x) => (x.id === coming.id ? { ...x, u, v } : x)) }, u, v) : null;
+      setComing(next && beside ? { ...coming, id: next.id, u: beside[0], v: beside[1], again: true } : null);
+      void dropTo(coming.id, u, v);
+      return;
+    }
+    setComing({ ...coming, u, v });
+    void buy(coming.kind, coming.pay, { u, v });
+  };
+  const startMoving = (id: string): void => {
+    setSelected(null);
+    setNote(null);
+    setFailed(null);
+    setMoving(id);
+  };
+  const leavePlacing = (): void => {
+    setMoving(null);
+    setComing(null);
+    setFailed(null);
   };
 
-  /** A thing carried to a free square: shown there at once, and put back if the server says no. */
-  const dropTo = async (id: string, u: number, v: number): Promise<void> => {
+  /** A thing carried to a free square, or back to the shed: shown there at once, and put back if the server says no. */
+  const dropTo = async (id: string, u: number | null, v: number | null, back = false): Promise<void> => {
     if (!garden) return;
     const before = garden.things;
+    const was = before.find((x) => x.id === id);
+    if (!was) return;
     arrange(before.map((x) => (x.id === id ? { ...x, u, v } : x)));
     // Heard and felt as it touches down, a moment after it is let go, or at once where nothing glides.
     setTimeout(
@@ -595,11 +740,23 @@ export function GardenScreen({ onExit, seeds = false, onSeedsShown }: { onExit?:
     setNote(null);
     const res = await run(`move:${id}`, 'move', { id, u, v });
     if (!res?.ok) arrange(before);
+    else if (!back) remember(was);
   };
+
+  /** Keeps where a thing was, so that its change of place can be taken back while the page is open. */
+  const remember = (was: Was): void => setUndo((all) => [...all, { id: was.id, u: was.u, v: was.v }]);
+  const takeBack = (): void => {
+    const last = undo.at(-1);
+    if (!last) return;
+    setUndo((all) => all.slice(0, -1));
+    if (last.u !== null && last.v !== null && standing.some((x) => x.u === last.u && x.v === last.v)) refuse(last.id, last.u, last.v);
+    else void dropTo(last.id, last.u, last.v, true);
+  };
+  useFocusEffect(useCallback(() => () => setUndo([]), []));
 
   /** A thing carried or chosen for a square something else stands on: it stays, and says why, softly. */
   const refuse = (id: string, u: number, v: number): void => {
-    const mover = things.find((x) => x.id === id);
+    const mover = id === UNPAID ? coming : things.find((x) => x.id === id);
     const other = things.find((x) => x.u === u && x.v === v && x.id !== id);
     playSound('tree-refuse');
     if (!mover || !other) return;
@@ -611,6 +768,7 @@ export function GardenScreen({ onExit, seeds = false, onSeedsShown }: { onExit?:
   const toShed = async (x: GardenThingView): Promise<void> => {
     const res = await run(`move:${x.id}`, 'move', { id: x.id, u: null, v: null });
     if (!res?.ok) return;
+    remember(x);
     setSelected(null);
     setNote(t('garden.shed.put', { name: kindNamed(t, x.kind).name }));
   };
@@ -620,6 +778,8 @@ export function GardenScreen({ onExit, seeds = false, onSeedsShown }: { onExit?:
     if (!res?.ok) return;
     haptic('celebrate');
     playSound('tree-plant');
+    // The hill itself shows what opened.
+    setOrchard(false);
     setNote(t('garden.land.opened'));
   };
 
@@ -645,7 +805,6 @@ export function GardenScreen({ onExit, seeds = false, onSeedsShown }: { onExit?:
     setFailed(null);
     setNote(null);
     setPaths(true);
-    scroller.current?.scrollTo({ y: 0, animated: !reduce });
   };
   const endPaths = (): void => {
     putBack();
@@ -735,7 +894,9 @@ export function GardenScreen({ onExit, seeds = false, onSeedsShown }: { onExit?:
     const state = view ? stageWords(t, view) : null;
     return [x.id ? kindLabel(t, x.kind) : '', state].filter(Boolean).join(', ');
   };
-  const movingThing = moving ? things.find((x) => x.id === moving) : null;
+  /** What the tray under the hill speaks of: the thing on its way in, or the one being moved. */
+  const mover = moving ? things.find((x) => x.id === moving) : null;
+  const placed = waiting ? { ...waiting, unpaid: coming?.id === null } : mover ? { ...mover, unpaid: false } : null;
   const floor = useMemo(() => (garden ? stagedFloor(garden.tiles, staged) : []), [garden, staged]);
   const cost = garden ? costOf(garden.tiles, garden.tileStock, garden.level, staged) : 0;
   const woke = garden?.woke !== false;
@@ -744,96 +905,139 @@ export function GardenScreen({ onExit, seeds = false, onSeedsShown }: { onExit?:
   const step = live ? gardenNextStep(live) : 'learn';
   // The thing the next step is done on is pointed at in the picture, while no sheet covers it.
   const target = live ? gardenStepThing(live, step, !opened('pourAll')) : null;
-  const sheetOpen = (thing !== null && !moving && !paths) || shop || shed || album || orchard || looks || newroz || showUp;
+  const sheetOpen = (thing !== null && !placing && !paths) || shop || shed || album || orchard || looks || newroz || gift || callers || showUp;
+
+  // What happened, or went wrong, is said for a while; then the line is the next step's again. What went wrong stays
+  // as long as a sheet or a tray shows it, which is where it is put right.
+  useEffect(() => {
+    if (note === null) return;
+    const timer = setTimeout(() => setNote(null), NOTE_MS + note.length * NOTE_MS_A_LETTER);
+    return () => clearTimeout(timer);
+  }, [note]);
+  const lingers = failed !== null && !sheetOpen && !placing && !paths;
+  useEffect(() => {
+    if (!lingers) return;
+    const timer = setTimeout(() => setFailed(null), 2 * NOTE_MS);
+    return () => clearTimeout(timer);
+  }, [lingers, failed]);
   // While the well fills or gems are saved, as when nothing else waits, a lesson is the way on.
   const leads = leadsToLesson(step);
   /** The gems held and the gems the next land asks, for the line that says to save them. */
   const saved = { have: number(garden?.gewher ?? 0), need: number(garden?.next?.price ?? 0) };
   const learn = (): void => navigation.navigate('NextLesson');
 
-  // The garden is called by its owner's name, in Kurdish in every language, with what it means beneath it where that is another.
+  // The garden is called by its owner's name, in Kurdish in every language; what that means is read out with the picture.
   const { name, meaning } = gardenName(t);
 
-  // The dock's buttons, each as the first week opens it; the one the next step is done with glows.
-  const dock: DockButton[] = [];
-  if (garden && opened('pourAll')) {
-    dock.push({
-      key: 'water',
-      icon: 'water',
-      label: t('garden.dock.water'),
-      name: t('garden.pour'),
-      badge: number(garden.water),
-      busy: busy === 'water',
-      disabled: garden.water === 0 || !drinks,
-      whyDisabled: garden.water === 0 ? t('garden.pour.none') : t('garden.pour.nothing'),
-      next: step === 'pour',
-      onPress: () => void pour(),
-      testID: 'garden-pour',
+  // The line under the hill: what went wrong, what just happened, or what is worth doing next. Until a lesson has woken
+  // it today, a garden with nothing else to do says that one will.
+  const stepLine = step === 'fetch' ? t('garden.step.fetch', { count: number(well?.drops ?? 0) }) : t(stepKey(step, !opened('pourAll')), saved);
+  const says =
+    failed !== null
+      ? { words: failed, testID: 'garden-failed', wrong: true }
+      : note !== null
+        ? { words: note, testID: 'garden-note' }
+        : !woke && leads
+          ? { words: t('garden.woke'), testID: 'garden-woke' }
+          : { words: stepLine, testID: `garden-step-${step}` };
+
+  /** The green button beside it: the next step itself, done with one press. */
+  const goes = (icon: IconName, label: string, onPress: () => void, slot?: string): GoButton => ({ icon, label, onPress, busy: slot !== undefined && busy === slot, testID: 'garden-go' });
+  const goButton = (): GoButton => {
+    if (step === 'gift') return goes('gift-fill', t('garden.gift.title'), () => setGift(true));
+    if (step === 'fetch') return goes('drop-fill', t('garden.well.fetch'), () => void fetchWell(), 'fetch');
+    if (step === 'plant') return goes('cart', t('garden.shop'), () => setShop(true));
+    if (step === 'land') return goes('mountains', t('garden.land.title'), () => setOrchard(true));
+    if (step === 'pick') return goes('basket-fill', t('garden.pickAll'), () => void pick(), 'harvest');
+    if (step === 'pour' && !target) return goes('drop-fill', t('garden.pour'), () => void pour(), 'water');
+    if (target) {
+      const its = kindNamed(t, things.find((x) => x.id === target)?.kind ?? 'well').name;
+      if (step === 'pour') return goes('drop-fill', `${t('garden.waterThis')}: ${its}`, () => void pour(target), `water:${target}`);
+      if (step === 'raise') return goes('move-up', its, () => open(target));
+    }
+    return { icon: 'book-fill', label: t('garden.step.learnGo'), onPress: learn, testID: 'garden-learn' };
+  };
+
+  /** Opens what a thing is and how far it has come. */
+  const open = (id: string): void => {
+    haptic('select');
+    playSound('tree-touch');
+    setFailed(null);
+    setSelected(id);
+  };
+
+  // What the spade holds, each as the first week opens it.
+  const ways: GardenWay[] = [{ key: 'shop', label: t('garden.shop'), art: <WayArt picture="tulips" />, onPress: () => setShop(true), testID: 'garden-open-shop' }];
+  if (opened('paths')) ways.push({ key: 'paths', label: t('garden.paths'), art: <WayArt picture="tile-steppingStones" />, onPress: startPaths, testID: 'garden-open-paths' });
+  if (opened('week')) ways.push({ key: 'looks', label: t('garden.looks'), art: <WayArt picture="way-looks" />, onPress: () => setLooks(true), testID: 'garden-open-looks' });
+  if (visiting) ways.push({ key: 'album', label: t('garden.album'), art: <WayArt picture="album-hoopoe" />, onPress: () => setAlbum(true), testID: 'garden-open-album' });
+  if (garden && cardsOpen) {
+    ways.push({
+      key: 'share',
+      label: t('share.title'),
+      art: <WayArt picture="way-share" />,
+      onPress: () => {
+        setShowing({ card: { of: 'garden', unit: 0, title: null, garden: gardenAsSeen(garden) } });
+        setShowUp(true);
+      },
+      testID: 'garden-share',
     });
   }
-  dock.push({ key: 'shop', icon: 'cart', label: t('garden.shop'), next: step === 'plant', onPress: () => setShop(true), testID: 'garden-open-shop' });
-  if (opened('paths')) dock.push({ key: 'paths', icon: 'tiles', label: t('garden.paths'), onPress: startPaths, testID: 'garden-open-paths' });
-  if (visiting) dock.push({ key: 'album', icon: 'star', label: t('garden.album'), onPress: () => setAlbum(true), testID: 'garden-open-album' });
-  if (opened('week')) dock.push({ key: 'looks', icon: 'palette', label: t('garden.looks'), onPress: () => setLooks(true), testID: 'garden-open-looks' });
-  if (stored.length > 0) {
-    const count = number(stored.length);
-    dock.push({ key: 'shed', icon: 'home', label: t('garden.shed.title'), name: t('garden.shed', { count }), badge: count, onPress: () => setShed(true), testID: 'garden-open-shed' });
-  }
+  const more = garden && !placing && !paths ? <GardenWays ways={ways} /> : undefined;
 
-  const share =
-    garden && cardsOpen ? (
-      <HeaderButton
-        icon="share"
-        label={t('share.title')}
-        onPress={() => {
-          setShowing({ card: { of: 'garden', unit: 0, title: null, garden: gardenAsSeen(garden) } });
-          setShowUp(true);
-        }}
-        testID="garden-share"
-      />
-    ) : undefined;
+  const land = garden ? (
+    <LandCard next={garden.next} gems={garden.gewher} glows={step === 'land'} busy={busy === 'open'} number={number} onOpen={() => void openLand()} />
+  ) : null;
+
+  const theme = garden?.theme ?? 'default';
+  const sky = seenIn(GARDEN_THEME_KINDS[theme].sky, light);
+  // While the garden is read its sky and hill stand there bare; a garden that cannot be read has a plain page.
+  const state = answer || missing ? 'ready' : deriveAsyncState({ loading: !error, online, error, t }).kind;
+  const world = !missing && (state === 'ready' || state === 'loading');
+  const ink = world ? skyInk(sky) : undefined;
+  const title = [meaning, t('garden.scene')].filter(Boolean).join('. ');
+  // The round buttons go on under the header's, as far apart; where the purse reaches that far they wait below it.
+  const beside = purseWide + 2 * layout.gutter + MIN_TOUCH_TARGET + spacing.sm <= full;
+  const corner = beside ? (inTab ? insets.top + spacing.xs + MIN_TOUCH_TARGET : 0) + spacing.sm : head + spacing.sm;
+  // Plain sky behind the name; the purse has a plate of its own.
+  const shade = inTab ? purseTop : 0;
 
   return (
     <GradientBackground>
-      {onExit ? <ScreenHeader title={name} onBack={onExit} browse right={share} /> : <TabHeader title={name} action={share} />}
-      <AsyncBoundary loading={!answer && !error && !missing} error={!answer ? error : null} onRetry={load} skeleton={<Skeleton width="100%" height={full * SCENE_TALL} radius={radii.none} />}>
-        {() =>
-          missing ? (
-            <Text style={[styles.line, styles.padded, { color: colors.textSecondary }]}>{t('garden.soon')}</Text>
-          ) : !garden || !goals ? null : (
-            <View style={styles.fill}>
-              <ScrollView
-                ref={scroller}
-                style={styles.fill}
-                onLayout={(e) => setRoom(e.nativeEvent.layout.height)}
-                contentContainerStyle={paths ? styles.drawing : [styles.content, inTab ? { paddingBottom: tabInset } : null]}
-                onScroll={inTab ? tabScroll : undefined}
-                scrollEventThrottle={64}
-                showsVerticalScrollIndicator={false}
-                // The page holds still while a thing is carried, and while paths are drawn, where a finger draws.
-                scrollEnabled={!carrying && !paths}
-                // While moving, the scrub gesture leaves moving, as Cancel does, rather than the page.
-                onAccessibilityEscape={moving ? () => setMoving(null) : paths ? endPaths : undefined}
-              >
-                {meaning && !paths ? <Text style={[styles.line, styles.center, styles.meaning, { color: colors.textSecondary }]}>{meaning}</Text> : null}
-                {/* The purse sits on the picture's sky, where what is picked and fetched flies into it. */}
-                <View style={[styles.stage, { width: side }]}>
-                  <GardenPurse
-                    water={garden.water}
-                    gems={garden.gewher}
-                    zer={garden.zerBuys ? garden.zer : null}
-                    held={held}
-                    number={number}
-                    flights={flights}
-                    onLanded={landed}
-                  />
+      {onExit ? <ScreenHeader title={name} onBack={onExit} browse right={more} /> : null}
+      {inTab && focused && ink ? <StatusBar style={isLightInk(ink) ? 'light' : 'dark'} animated /> : null}
+      <View style={styles.fill}>
+        {onExit ? null : (
+          <View pointerEvents="box-none" style={styles.header} onLayout={(e) => setHeader(e.nativeEvent.layout.height)}>
+            <TabHeader title={name} action={more} ink={ink} under={PURSE_TALL} />
+          </View>
+        )}
+        <AsyncBoundary
+          loading={!answer && !error && !missing}
+          error={!answer ? error : null}
+          onRetry={load}
+          skeleton={<World room={room} theme={theme} light={light} shade={shade} scene={<GardenScene level={1} things={[]} width={room.side} label={title} light={light} beyond={room.beyond} />} />}
+        >
+          {() =>
+            missing ? (
+              <Text style={[styles.line, styles.padded, { color: colors.textSecondary }]}>{t('garden.soon')}</Text>
+            ) : !garden || !goals ? null : (
+              <World
+                room={room}
+                theme={theme}
+                light={light}
+                shade={shade}
+                // While a square is chosen, the scrub gesture leaves that, as Cancel does, rather than the page.
+                onEscape={placing ? leavePlacing : paths ? endPaths : undefined}
+                scene={
                   <GardenScene
                     level={garden.level}
-                    theme={garden.theme ?? 'default'}
+                    theme={theme}
                     things={standing}
                     tiles={floor}
-                    width={side}
-                    label={t('garden.scene')}
+                    width={room.side}
+                    beyond={room.beyond}
+                    label={title}
                     selected={selected}
                     grew={grew}
                     rain={rain}
@@ -842,7 +1046,7 @@ export function GardenScreen({ onExit, seeds = false, onSeedsShown }: { onExit?:
                     onVisitor={visitorTap}
                     visitorLabel={visitorKind ? visitorLabel(t, visitorKind) : undefined}
                     onThing={
-                      paths
+                      paths || placing
                         ? undefined
                         : (id) => {
                             // One tap does the obvious thing: what is ready is picked and a full well fetched, at once.
@@ -850,19 +1054,14 @@ export function GardenScreen({ onExit, seeds = false, onSeedsShown }: { onExit?:
                             const does = live && view ? gardenTap(live, view) : 'open';
                             if (does === 'pick') void pick(id);
                             else if (does === 'fetch') void fetchWell();
-                            else {
-                              haptic('select');
-                              playSound('tree-touch');
-                              setFailed(null);
-                              setSelected(id);
-                            }
+                            else open(id);
                           }
                     }
                     onCarry={(id) => {
                       setCarrying(id !== null);
                       if (id) playSound('tree-touch');
                     }}
-                    onDrop={paths || !opened('move') ? undefined : (id, u, v) => void dropTo(id, u, v)}
+                    onDrop={paths || placing || !opened('move') ? undefined : (id, u, v) => void dropTo(id, u, v)}
                     onRefuse={refuse}
                     onDropClosed={() => {
                       playSound('tree-refuse');
@@ -870,16 +1069,10 @@ export function GardenScreen({ onExit, seeds = false, onSeedsShown }: { onExit?:
                       setNote(why);
                       announce(why);
                     }}
-                    onSquare={moving && !paths ? (u, v) => void moveTo(u, v) : undefined}
+                    onSquare={placing && !paths ? placeAt : undefined}
                     moving={moving}
-                    onMove={
-                      opened('move')
-                        ? (id) => {
-                            setMoving(id);
-                            setSelected(null);
-                          }
-                        : undefined
-                    }
+                    waiting={waiting}
+                    onMove={opened('move') && !placing ? startMoving : undefined}
                     moveLabel={t('garden.move')}
                     thingLabel={label}
                     squareLabel={(u, v) => {
@@ -895,150 +1088,89 @@ export function GardenScreen({ onExit, seeds = false, onSeedsShown }: { onExit?:
                       const kind = tileAt(floor, u, v)?.kind;
                       return t('garden.paths.square', { row: number(v + 1), column: number(u + 1), tile: kind ? tileName(t, kind) : t('garden.paths.grass') });
                     }}
-                    onPlace={paths ? undefined : visit}
-                    placeLabel={(place) => t(PLACE_WORDS[place])}
+                    onPlace={paths || placing ? undefined : visit}
+                    placeLabel={(place) => (place === 'hut' && stored.length > 0 ? `${t(PLACE_WORDS.hut)}. ${t('garden.shed', { count: number(stored.length) })}` : t(PLACE_WORDS[place]))}
+                    inHut={stored.length > 0 ? number(stored.length) : null}
                     fire={garden.festival?.stage ?? null}
                     light={light}
-                    pointAt={moving || paths || sheetOpen ? null : target}
+                    pointAt={placing || paths || sheetOpen ? null : target}
                     critters
-                    quiet={sheetOpen || moving !== null || paths || busy !== null}
+                    quiet={sheetOpen || placing || paths || busy !== null}
                   />
-                </View>
+                }
+              >
+                {/* On the sky, where what is picked and fetched flies into it. */}
+                <GardenPurse
+                  water={garden.water}
+                  gems={garden.gewher}
+                  zer={garden.zerBuys ? garden.zer : null}
+                  held={held}
+                  number={number}
+                  flights={flights}
+                  onLanded={landed}
+                  onWide={setPurseWide}
+                  top={purseTop}
+                />
+                {placing || paths || carrying ? null : (
+                  <View pointerEvents="box-none" style={[styles.corner, { top: corner }, dir.rtl ? styles.atLeft : styles.atRight]}>
+                    {came.length > 0 ? <CallersButton face={came[0]!.avatarUrl} count={number(came.length)} onPress={() => setCallers(true)} /> : null}
+                    {undo.length > 0 ? <HeaderButton icon="undo" label={t('common.undo')} onPress={takeBack} testID="garden-undo" /> : null}
+                  </View>
+                )}
 
-                {paths ? null : (
-                  <View style={styles.below}>
-                    {moving && movingThing ? (
-                      <View style={[styles.moving, { flexDirection: dir.row, backgroundColor: colors.controlTrack }]} accessibilityLiveRegion="polite">
-                        <Text style={[styles.line, styles.grow, dir.text, { color: colors.textPrimary }]}>{roomless ? noRoom : t('garden.move.hint', { name: kindNamed(t, movingThing.kind).name })}</Text>
-                        <ClayButton label={t('common.cancel')} size="compact" variant="outline" onPress={() => setMoving(null)} testID="garden-move-cancel" />
-                      </View>
-                    ) : null}
-
-                    {/* Right under the picture, with what the garden says just below it. */}
-                    {!moving ? <GardenDock buttons={dock} /> : null}
-
-                    {welcome ? (
-                      <View style={[styles.welcome, { flexDirection: dir.row, backgroundColor: colors.surface }]} accessibilityLiveRegion="polite" testID="garden-rain-line">
-                        <Icon name="water" size={18} />
-                        <Text style={[styles.line, styles.grow, dir.text, { color: colors.textPrimary }]}>{welcome}</Text>
-                      </View>
-                    ) : null}
-                    {note ? (
-                      <Text style={[styles.line, styles.center, { color: colors.textPrimary }]} accessibilityLiveRegion="polite" testID="garden-note">
-                        {note}
-                      </Text>
-                    ) : null}
-                    {failed ? (
-                      <Text style={[styles.line, styles.center, { color: colors.danger }]} accessibilityRole="alert" testID="garden-failed">
+                {paths || placed ? (
+                  <View style={[styles.tray, { backgroundColor: colors.surface }]} onLayout={(e) => setTray(e.nativeEvent.layout.height)}>
+                    {paths && failed ? (
+                      <Text style={[styles.line, styles.center, styles.refused, { color: colors.danger }]} accessibilityRole="alert" testID="garden-failed">
                         {failed}
                       </Text>
                     ) : null}
-                    {/* Until a lesson has woken it today, the garden says how its day works; the way to a lesson stays one tap away. */}
-                    {!moving && !woke ? (
-                      <View style={styles.step} testID="garden-woke">
-                        <Text style={[styles.line, styles.center, { color: colors.textSecondary }]}>{t('garden.woke')}</Text>
-                        {leads ? <ClayButton label={t('garden.step.learnGo')} size="compact" variant="outline" onPress={learn} testID="garden-learn" /> : null}
-                      </View>
-                    ) : null}
-                    {/* A full well says so on its own card, right under this line, with the button to fetch it. */}
-                    {/* The gift's own card, right under this line, says the gift step itself. */}
-                    {!moving && !note && !failed && step !== 'fetch' && step !== 'gift' && (woke || step !== 'learn') ? (
-                      <Step step={step} saved={saved} tapToPour={!opened('pourAll')} onLearn={woke ? learn : undefined} />
-                    ) : null}
-
-                    {!moving && garden.gift ? <GardenGift busy={busy?.startsWith('gift:') ? (busy.slice(5) as GiftFlower) : null} onChoose={(kind) => void plantGift(kind)} /> : null}
-
-                    {!moving && came.length > 0 ? (
-                      <GardenCameBy
-                        visits={came}
-                        onRead={() => readVisits()}
-                        onVisit={(id) => {
-                          readVisits(id);
-                          navigation.navigate('FriendGarden', { userId: id });
-                        }}
-                      />
-                    ) : null}
-
-                    {!moving && well ? (
-                      <WellCard
-                        level={things.find((x) => x.id === well.id)?.level ?? 1}
-                        drops={well.drops}
-                        left={left}
-                        water={garden.water}
+                    {paths ? (
+                      <PathsTray
+                        tool={tool}
+                        onTool={setTool}
+                        stock={garden.tileStock}
                         gems={garden.gewher}
-                        busy={busy === 'fetch'}
+                        zer={garden.zerBuys ? garden.zer : null}
+                        changed={staged.size}
+                        cost={cost}
+                        lays={[...staged.values()].some((k) => k !== null)}
+                        busy={busy === 'tiles'}
+                        paying={tilesPay}
                         number={number}
-                        onFetch={(pay) => void fetchWell(pay)}
+                        onLay={(pay) => void layPaths(pay)}
+                        onCancel={putBack}
+                        onDone={endPaths}
+                        foot={inTab ? tabInset : pageInset}
                       />
                     ) : null}
-
-                    <GoalsCard goals={goals} number={number} onLearn={learn} onAlbum={visiting ? () => setAlbum(true) : undefined} />
-
-                    {garden.next ? (
-                      <View style={[styles.land, { backgroundColor: colors.surface }]} testID="garden-land">
-                        <Text style={[styles.landTitle, dir.text, { color: colors.textPrimary }]} accessibilityRole="header">
-                          {t('garden.land.title')}
-                        </Text>
-                        <Text style={[styles.line, dir.text, { color: colors.textSecondary }]}>
-                          {garden.next.dropsLeft > 0 ? t('garden.land.drops', { count: number(garden.next.dropsLeft) }) : t('garden.land.sub')}
-                        </Text>
-                        <View>
-                          {step === 'land' ? <NextGlow style={styles.landGlow} /> : null}
-                          <ClayButton
-                            label={t('garden.land.price', { count: number(garden.next.price) })}
-                            icon="gem"
-                            variant="outline"
-                            busy={busy === 'open'}
-                            disabled={garden.next.dropsLeft > 0 || garden.gewher < garden.next.price}
-                            whyDisabled={
-                              garden.next.dropsLeft > 0
-                                ? t('garden.land.drops', { count: number(garden.next.dropsLeft) })
-                                : t('gems.short', { count: number(garden.next.price - garden.gewher) })
-                            }
-                            onPress={() => void openLand()}
-                            testID="garden-open-land"
-                          />
-                        </View>
-                      </View>
-                    ) : (
-                      <Text style={[styles.line, styles.center, { color: colors.textSecondary }]}>{t('garden.land.all')}</Text>
-                    )}
+                    {placed ? (
+                      <PlaceTray
+                        picture={placed.unpaid ? grownPictureOf(placed.kind) : cardPictureOf(placed.kind, placed.stage, placed.ready, placed.level ?? 1)}
+                        words={failed ?? note ?? (roomless ? noRoom : coming?.again ? t('garden.place.another') : t('garden.move.hint', { name: kindNamed(t, placed.kind).name }))}
+                        wrong={failed !== null}
+                        price={placed.unpaid && coming ? { in: coming.pay === 'zer' ? 'coin' : 'gem', amount: number(priceIn(coming.kind, coming.pay)) } : null}
+                        busy={placed.unpaid && busy !== null}
+                        onPlace={waiting ? () => placeAt(waiting.u, waiting.v) : undefined}
+                        onCancel={leavePlacing}
+                        leave={coming?.again ? 'common.done' : 'common.cancel'}
+                        foot={inTab ? tabInset : pageInset}
+                      />
+                    ) : null}
                   </View>
+                ) : (
+                  <WorldFoot bottom={foot}>
+                    <GardenSays {...says} go={goButton()} hevalo={{ label: t('garden.place.orchard'), onPress: () => visit('orchard') }} />
+                  </WorldFoot>
                 )}
-              </ScrollView>
-              {paths ? (
-                <>
-                  {failed ? (
-                    <Text style={[styles.line, styles.center, styles.padded, { color: colors.danger }]} accessibilityRole="alert" testID="garden-failed">
-                      {failed}
-                    </Text>
-                  ) : null}
-                  <PathsTray
-                    tool={tool}
-                    onTool={setTool}
-                    stock={garden.tileStock}
-                    gems={garden.gewher}
-                    zer={garden.zerBuys ? garden.zer : null}
-                    changed={staged.size}
-                    cost={cost}
-                    lays={[...staged.values()].some((k) => k !== null)}
-                    busy={busy === 'tiles'}
-                    paying={tilesPay}
-                    number={number}
-                    onLay={(pay) => void layPaths(pay)}
-                    onCancel={putBack}
-                    onDone={endPaths}
-                    foot={inTab ? tabInset : undefined}
-                  />
-                </>
-              ) : null}
-            </View>
-          )
-        }
-      </AsyncBoundary>
+              </World>
+            )
+          }
+        </AsyncBoundary>
+      </View>
 
       <SheetSlot>
-        {thing && !moving && !paths && garden ? (
+        {thing && !placing && !paths && garden ? (
           <Sheet
             title={kindNamed(t, thing.kind).name}
             onClose={() => {
@@ -1062,14 +1194,7 @@ export function GardenScreen({ onExit, seeds = false, onSeedsShown }: { onExit?:
               onFetch={(pay) => void fetchWell(pay)}
               onWater={() => void pour(thing.id)}
               onPick={() => void pick(thing.id)}
-              onMove={
-                opened('move')
-                  ? () => {
-                      setMoving(thing.id);
-                      setSelected(null);
-                    }
-                  : undefined
-              }
+              onMove={opened('move') ? () => startMoving(thing.id) : undefined}
               onShed={opened('shed') ? () => void toShed(thing) : undefined}
               onRaise={() => void raise(thing)}
             />
@@ -1085,10 +1210,10 @@ export function GardenScreen({ onExit, seeds = false, onSeedsShown }: { onExit?:
                 {stored.length === 0 ? t('garden.shed.empty') : roomless ? noRoom : t('garden.shed.sub')}
               </Text>
             </Keeper>
-            {stored.map((x) => (
+            {alike(stored).map(({ thing: x, count }) => (
               <View key={x.id} style={[styles.shedRow, { flexDirection: dir.row, backgroundColor: colors.surface }]} testID={`garden-shed-${x.id}`}>
                 <Image source={pictureOf(cardPictureOf(x.kind, x.stage, x.ready, x.level))} style={styles.shedPicture} resizeMode="contain" accessibilityIgnoresInvertColors />
-                <Text style={[styles.line, styles.grow, dir.text, { color: colors.textPrimary }]}>{kindLabel(t, x.kind)}</Text>
+                <Text style={[styles.line, styles.grow, dir.text, { color: colors.textPrimary }]}>{count > 1 ? `${kindLabel(t, x.kind)} × ${number(count)}` : kindLabel(t, x.kind)}</Text>
                 <ClayButton
                   label={t('garden.place')}
                   size="compact"
@@ -1097,7 +1222,7 @@ export function GardenScreen({ onExit, seeds = false, onSeedsShown }: { onExit?:
                   whyDisabled={roomless ? noRoom : null}
                   onPress={() => {
                     setShed(false);
-                    setMoving(x.id);
+                    bring(x.id, x.kind, 'gewher');
                   }}
                 />
               </View>
@@ -1113,7 +1238,7 @@ export function GardenScreen({ onExit, seeds = false, onSeedsShown }: { onExit?:
             busy={busy}
             number={number}
             failed={failed}
-            onBuy={(kind, pay) => void buy(kind, pay)}
+            onBuy={choose}
             onGems={setGems}
             onClose={() => setShop(false)}
           />
@@ -1138,17 +1263,45 @@ export function GardenScreen({ onExit, seeds = false, onSeedsShown }: { onExit?:
       </SheetSlot>
 
       <SheetSlot>
+        {gift && garden?.gift ? (
+          <Sheet title={t('garden.gift.title')} onClose={() => setGift(false)}>
+            <GardenGift busy={busy?.startsWith('gift:') ? (busy.slice(5) as GiftFlower) : null} onChoose={(kind) => void plantGift(kind)} />
+          </Sheet>
+        ) : null}
+      </SheetSlot>
+
+      <SheetSlot>
+        {callers && came.length > 0 ? (
+          // Closing it reads them all; going to one friend's garden reads that friend's visit alone.
+          <Sheet
+            title={t('garden.came.title')}
+            onClose={() => {
+              setCallers(false);
+              readVisits();
+            }}
+          >
+            <GardenCameBy
+              visits={came}
+              onVisit={(id) => {
+                setCallers(false);
+                readVisits(id);
+                navigation.navigate('FriendGarden', { userId: id });
+              }}
+            />
+          </Sheet>
+        ) : null}
+      </SheetSlot>
+
+      <SheetSlot>
         {orchard && garden && goals ? (
           <Sheet title={t('garden.orchard.title')} onClose={() => setOrchard(false)}>
             <View style={styles.orchard} testID="garden-orchard">
               <Keeper who="hevalo">
-                {!woke ? <Text style={[styles.line, dir.text, { color: colors.textSecondary }]}>{t('garden.woke')}</Text> : null}
-                {woke || !leads ? (
-                  <Text style={[styles.line, dir.text, { color: colors.textSecondary }]} testID="garden-hevalo-says">
-                    {step === 'fetch' ? t('garden.step.fetch', { count: number(well?.drops ?? 0) }) : t(stepKey(step, !opened('pourAll')), saved)}
-                  </Text>
-                ) : null}
+                <Text style={[styles.line, dir.text, { color: colors.textSecondary }]} testID="garden-hevalo-says">
+                  {!woke && leads ? t('garden.woke') : stepLine}
+                </Text>
               </Keeper>
+              {step === 'land' ? land : null}
               <GoalsCard
                 goals={goals}
                 number={number}
@@ -1165,6 +1318,7 @@ export function GardenScreen({ onExit, seeds = false, onSeedsShown }: { onExit?:
                     : undefined
                 }
               />
+              {step === 'land' ? null : land}
             </View>
           </Sheet>
         ) : null}
@@ -1200,41 +1354,69 @@ export function GardenScreen({ onExit, seeds = false, onSeedsShown }: { onExit?:
   );
 }
 
+/** What waits in the shed, things that look the same together, each group shown by its first. */
+function alike(stored: readonly GardenThingView[]): Array<{ thing: GardenThingView; count: number }> {
+  const groups = new Map<string, { thing: GardenThingView; count: number }>();
+  for (const thing of stored) {
+    const looks = `${thing.kind}:${cardPictureOf(thing.kind, thing.stage, thing.ready, thing.level)}`;
+    const group = groups.get(looks);
+    if (group) group.count += 1;
+    else groups.set(looks, { thing, count: 1 });
+  }
+  return [...groups.values()];
+}
+
+/** What a kind costs, paid as asked: the rare trees cost Zêr alone. */
+const priceIn = (kind: GardenKey, pay: GardenPay): number => (pay === 'zer' ? (zerPriceOf(kind) ?? GARDEN_KINDS[kind].price) : GARDEN_KINDS[kind].price);
+
 /** The words for the next step; before everything can be watered at once, watering is a tap on each plant. */
 const stepKey = (step: SaidStep, tapToPour: boolean): TranslationKey => (step === 'pour' && tapToPour ? 'garden.pour.tap' : STEP_WORDS[step]);
 
 const leadsToLesson = (step: GardenStep): boolean => step === 'learn' || step === 'wait' || step === 'save';
 
-/** The one thing worth doing next, and while a lesson is the way on, the way to one. */
-function Step({ step, saved, tapToPour, onLearn }: { step: SaidStep; saved: { have: string; need: string }; tapToPour: boolean; onLearn?: () => void }): React.JSX.Element {
+/** Friends came by: the newest one's face as a round button, with how many came. */
+function CallersButton({ face, count, onPress }: { face: string | null; count: string; onPress: () => void }): React.JSX.Element {
   const { t } = useI18n();
   const { colors } = useTheme();
+  const dir = useDirection();
   return (
-    <View style={styles.step} testID={`garden-step-${step}`}>
-      <Text style={[styles.line, styles.center, { color: colors.textSecondary }]}>{t(stepKey(step, tapToPour), saved)}</Text>
-      {onLearn && leadsToLesson(step) ? <ClayButton label={t('garden.step.learnGo')} size="compact" variant="outline" onPress={onLearn} testID="garden-learn" /> : null}
-    </View>
+    <PressableScale
+      onPress={onPress}
+      accessibilityRole="button"
+      accessibilityLabel={`${t('garden.came.title')}: ${count}`}
+      reach="open"
+      style={[styles.caller, FLOATS, { backgroundColor: colors.panel, shadowColor: colors.softShadow }]}
+      testID="garden-callers"
+    >
+      <Avatar name="" size={MIN_TOUCH_TARGET - 4} photoUrl={face} />
+      <View style={[styles.badge, dir.rtl ? styles.badgeLeft : styles.badgeRight, { backgroundColor: colors.gold }]}>
+        <Text style={[styles.badgeText, { color: colors.textOnGold }]} maxFontSizeMultiplier={fontScaleCap.fixedBox}>
+          {count}
+        </Text>
+      </View>
+    </PressableScale>
   );
 }
 
 const styles = StyleSheet.create({
   fill: { flex: 1 },
-  content: { paddingBottom: spacing.xxl, gap: spacing.md },
-  drawing: { paddingBottom: spacing.sm, gap: spacing.md },
+  // Over the world, which begins at the page's top edge.
+  header: { zIndex: 3 },
   padded: { padding: layout.gutter },
-  meaning: { paddingHorizontal: layout.gutter },
-  stage: { alignSelf: 'center' },
-  below: { gap: spacing.md, paddingHorizontal: layout.gutter, width: '100%', maxWidth: layout.page, alignSelf: 'center' },
   line: { fontSize: typography.sizes.text },
   center: { textAlign: 'center' },
   grow: { flex: 1 },
-  moving: { alignItems: 'center', gap: spacing.sm, padding: spacing.ms, borderRadius: radii.lg },
-  welcome: { alignItems: 'center', gap: spacing.sm, padding: spacing.ms, borderRadius: radii.lg },
-  step: { alignItems: 'center', gap: spacing.sm },
+  corner: { position: 'absolute', gap: spacing.sm },
+  atRight: { right: layout.gutter },
+  atLeft: { left: layout.gutter },
+  caller: { width: MIN_TOUCH_TARGET, height: MIN_TOUCH_TARGET, borderRadius: radii.pill, alignItems: 'center', justifyContent: 'center' },
+  badge: { position: 'absolute', top: -spacing.xs, minWidth: 20, height: 20, paddingHorizontal: 5, borderRadius: radii.pill, alignItems: 'center', justifyContent: 'center' },
+  badgeRight: { right: -spacing.xs },
+  badgeLeft: { left: -spacing.xs },
+  badgeText: { fontSize: fitted(typography.sizes.text, BADGE_FIT), fontWeight: typography.weights.bold, fontVariant: ['tabular-nums'] },
+  tray: { position: 'absolute', left: 0, right: 0, bottom: 0, borderTopLeftRadius: radii.xl, borderTopRightRadius: radii.xl },
+  refused: { paddingTop: spacing.ms, paddingHorizontal: layout.gutter },
   orchard: { gap: spacing.md },
-  land: { gap: spacing.sm, padding: spacing.md, borderRadius: radii.lg },
-  landGlow: { position: 'absolute', top: -spacing.xs, bottom: -spacing.xs, left: -spacing.xs, right: -spacing.xs, borderRadius: radii.lg },
-  landTitle: { fontSize: typography.sizes.text, fontWeight: typography.weights.semibold },
   shedRow: { alignItems: 'center', gap: spacing.ms, padding: spacing.ms, borderRadius: radii.lg, marginTop: spacing.sm },
   shedPicture: { width: 48, height: 48 },
 });

@@ -23,7 +23,7 @@ export interface ComposerPost {
   sourceCredit: string | null;
   /** The paper, face and drawing it is written on; null when plain, and absent from an older API. */
   decor?: LetterDecor | null;
-  /** Who may reply to and quote it; absent from an older API, which means anyone. */
+  /** Who may reply to it; absent from an older API, which means anyone. */
   replyRule?: ReplyRule;
   /** Its poll, kept as posted: an edit shows it and cannot change it. */
   poll?: PostPollView | null;

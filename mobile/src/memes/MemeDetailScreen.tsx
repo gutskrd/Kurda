@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useI18n } from '../i18n/I18nContext';
 import { formatCompact, formatNumber } from '../i18n/format';
-import { ScrollView, StyleSheet, View } from 'react-native';
+import { StyleSheet, View, type ScrollView } from 'react-native';
 import { Text } from '../theme/Text';
 import { useAuth } from '../auth/AuthContext';
 import { useAccountGate } from '../auth/AccountGate';
@@ -15,6 +15,7 @@ import type { ApiError } from '../api/types';
 import { useTheme } from '../theme/ThemeProvider';
 import { Skeleton, SkeletonText } from '../theme/Skeleton';
 import { KeyboardFollow } from '../theme/KeyboardFollow';
+import { howManyComments } from '../comments/howMany';
 import { SheetSlot } from '../theme/SheetSlot';
 import { useBarRoom } from '../navigation/tabBarLayout';
 import { ScreenHeader } from '../navigation/ScreenHeader';
@@ -22,17 +23,17 @@ import { ReportSheet, type ReportTarget } from '../reports/ReportSheet';
 import { CommentComposer, CommentList, CommentsSkeleton } from '../comments/CommentList';
 import { useCommentThread } from '../comments/useCommentThread';
 import { askFirst } from '../comments/askFirst';
+import { engaged, onEngaged } from '../feed/engaged';
 import { FeedCard } from '../feed/FeedCard';
 import { getEngagement } from '../feed/api';
-import type { FeedItem, PostEngagement } from '../feed/types';
+import { NO_ENGAGEMENT, type FeedItem, type PostEngagement } from '../feed/types';
+import { PostScroll, overTheRest } from '../feed/PostScroll';
 import { addComment, getPost } from './api';
 import type { ImagePost } from './types';
 
-const NO_ENGAGEMENT: PostEngagement = { likes: 0, bookmarks: 0, reposts: 0, liked: false, bookmarked: false, reposted: false };
-
 /**
- * A picture post on its own page, drawn as on the wall (author and "⋯", the picture edge to edge, the heart row
- * with counts, caption and time), with its comments and a composer below. Counts come from GET
+ * A picture post on its own page, drawn as on the wall (author and "⋯", the picture edge to edge, the row of
+ * pills, caption and time), with its comments and a composer below. Counts come from GET
  * /posts/image/:id/engagement, so a post opened from a link counts the same as one opened from the wall.
  */
 export function MemeDetailScreen({ postId, onExit }: { postId: string; onExit: () => void }): React.JSX.Element {
@@ -74,12 +75,14 @@ export function MemeDetailScreen({ postId, onExit }: { postId: string; onExit: (
     }
     setPost(p.data);
     // Numbers that did not come are shown as none rather than holding the picture back.
-    setEngagement(e.ok && e.data.engagement ? e.data.engagement : NO_ENGAGEMENT);
+    if (e.ok) engaged(`image:${postId}`, e.data.engagement);
+    else setEngagement(NO_ENGAGEMENT);
   }, [client, postId, loadComments, setPost, setEngagement]);
 
   useEffect(() => {
     void loadAll();
   }, [loadAll]);
+  useEffect(() => onEngaged((key, now) => key === `image:${postId}` && setEngagement(now)), [postId, setEngagement]);
 
   const submit = useCallback(async () => {
     const body = draft.trim();
@@ -122,15 +125,17 @@ export function MemeDetailScreen({ postId, onExit }: { postId: string; onExit: (
           {post === null || item === null ? (
             <MemeSkeleton />
           ) : (
-            <ScrollView ref={scroll} contentContainerStyle={styles.body} keyboardShouldPersistTaps="handled" keyboardDismissMode="interactive">
-              <FeedCard item={item} standalone onDeleted={onExit} onChanged={(next) => setEngagement(next.engagement)} onComment={toComments} />
+            <PostScroll scroll={scroll} contentContainerStyle={styles.body}>
+              <View style={overTheRest}>
+                <FeedCard item={item} standalone onDeleted={onExit} onComment={toComments} />
+              </View>
               <View style={styles.comments} onLayout={(e) => (commentsAt.current = e.nativeEvent.layout.y)}>
                 {/* Short ("3.4K comments"), and whole for a screen reader. */}
                 <Text
                   style={[styles.commentsTitle, { color: colors.textSecondary }]}
-                  accessibilityLabel={post.commentCount === 1 ? undefined : t('feed.comments', { count: formatNumber(post.commentCount, locale) })}
+                  accessibilityLabel={post.commentCount === 1 ? undefined : howManyComments(post.commentCount, formatNumber(post.commentCount, locale), t)}
                 >
-                  {post.commentCount === 1 ? t('composer.commentOne') : t('feed.comments', { count: formatCompact(post.commentCount, locale) })}
+                  {howManyComments(post.commentCount, formatCompact(post.commentCount, locale), t)}
                 </Text>
                 <CommentList
                   thread={thread}
@@ -143,7 +148,7 @@ export function MemeDetailScreen({ postId, onExit }: { postId: string; onExit: (
                   }
                 />
               </View>
-            </ScrollView>
+            </PostScroll>
           )}
 
           <CommentComposer
