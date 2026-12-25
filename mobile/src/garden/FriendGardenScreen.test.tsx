@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-vi.mock('react-native', () => import('react-native-web'));
+vi.mock('react-native', () => import('../play/testing/native'));
 vi.mock('expo-linear-gradient', () => import('../reports/testing/stubs'));
 vi.mock('@react-native-community/netinfo', () => import('../reports/testing/netinfo'));
 vi.mock('react-native-svg', () => import('../reports/testing/svg'));
@@ -63,12 +63,15 @@ describe('a friend’s garden on the phone', () => {
     expect(screen.getAllByTestId('garden-ready-sign')).toHaveLength(1);
     expect(screen.queryByRole('button', { name: /Seeds|Water everything/ })).toBeNull();
 
-    fireEvent.click(screen.getByRole('button', { name: 'Water Bacansor (Tomatoes)' }));
+    // A tap on the plant waters it, and so does the green button, for whoever does not find the drop.
+    expect(screen.getByTestId('friend-garden-water').getAttribute('aria-label')).toBe('Water Bacansor (Tomatoes)');
+    fireEvent.click(screen.getByTestId('friend-garden-water'));
     expect(await screen.findByText(`Thank you for helping! Gems: +${VISIT_WATER_GEWHER}.`)).toBeTruthy();
     expect(client.calls.find((c) => c.method === 'POST')).toEqual({ method: 'POST', path: '/gardens/f1/water', body: patch });
     // Watered today: the drop is gone and the plants are no longer buttons.
     expect(screen.queryAllByTestId('garden-ready-sign')).toHaveLength(0);
     expect(screen.queryByRole('button', { name: /Berû \(Oak\)/ })).toBeNull();
+    expect(screen.queryByTestId('friend-garden-water')).toBeNull();
   });
 
   it('shows a garden newer than the app without what the app cannot draw', async () => {
@@ -97,17 +100,20 @@ describe('a friend’s garden on the phone', () => {
     const client = fakeClient({ 'GET /gardens/f1': ok(visit()), 'POST /gardens/f1/react': ok(visit({ reaction: 'cozy' })) });
     testAuth.client = client;
     open();
-    fireEvent.click(await screen.findByRole('radio', { name: 'So cozy here!' }));
+    fireEvent.click(await screen.findByTestId('friend-garden-say'));
+    fireEvent.click(await screen.findByRole('button', { name: 'So cozy here!' }));
     expect(await screen.findByText('Berîvan will see your kind word.')).toBeTruthy();
     expect(client.calls.find((c) => c.method === 'POST')?.body).toEqual({ reaction: 'cozy' });
-    expect(screen.getByRole('radio', { name: 'So cozy here!' }).getAttribute('aria-checked')).toBe('true');
+    // Opened again, the word left stands ringed.
+    fireEvent.click(await screen.findByTestId('friend-garden-say'));
+    expect((await screen.findByTestId('friend-garden-word-cozy')).getAttribute('aria-selected')).toBe('true');
   });
 
   it('says a refused watering in the garden’s own words and reads the garden again', async () => {
     const client = fakeClient({ 'GET /gardens/f1': ok(visit()), 'POST /gardens/f1/water': fail({ status: 409, code: 'GARDEN_HELPS_USED' }) });
     testAuth.client = client;
     open();
-    fireEvent.click(await screen.findByRole('button', { name: 'Water Bacansor (Tomatoes)' }));
+    fireEvent.click((await screen.findAllByRole('button', { name: 'Water Bacansor (Tomatoes)' }))[0]!);
     expect((await screen.findByRole('alert')).textContent).toBe('You’ve helped all you can for today. Come back tomorrow.');
     await waitFor(() => expect(client.calls.filter((c) => c.path === '/gardens/f1' && c.method === 'GET')).toHaveLength(2));
   });
@@ -123,21 +129,17 @@ describe('a friend’s garden on the phone', () => {
 
 describe('friends who came by', () => {
   const visits: GardenVisitNote[] = [
-    { id: 'f1', username: 'berivan', name: 'Berîvan', reaction: 'lovely', watered: true, at: '2026-12-10T09:00:00.000Z' },
-    { id: 'f2', username: 'dilan', name: 'Dîlan', reaction: 'grow', watered: false, at: '2026-12-09T09:00:00.000Z' },
+    { id: 'f1', username: 'berivan', name: 'Berîvan', avatarUrl: null, reaction: 'lovely', watered: true, at: '2026-12-10T09:00:00.000Z' },
+    { id: 'f2', username: 'dilan', name: 'Dîlan', avatarUrl: null, reaction: 'grow', watered: false, at: '2026-12-09T09:00:00.000Z' },
   ];
 
-  it('lists who came and what they did, with a visit back that leaves the others unread', () => {
-    const onRead = vi.fn();
+  it('lists who came and what they did, with a visit back to each', () => {
     const onVisit = vi.fn();
-    renderWithProviders(<GardenCameBy visits={visits} onRead={onRead} onVisit={onVisit} />);
+    renderWithProviders(<GardenCameBy visits={visits} onVisit={onVisit} />);
     expect(screen.getByText('Watered one of your plants and said: “What a lovely garden!”')).toBeTruthy();
     expect(screen.getByText('Said: “Keep growing!”')).toBeTruthy();
     fireEvent.click(screen.getByTestId('garden-came-back-f2'));
-    expect(onRead).not.toHaveBeenCalled();
     expect(onVisit).toHaveBeenCalledWith('f2');
-    fireEvent.click(screen.getByRole('button', { name: 'Mark as read' }));
-    expect(onRead).toHaveBeenCalledTimes(1);
   });
 
   it('opens a friend’s garden from their profile', () => {

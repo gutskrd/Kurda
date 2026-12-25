@@ -42,12 +42,19 @@ export function useGarden(): GardenHook {
   const [at, setAt] = useState(0);
   const [error, setError] = useState<ApiError | null>(null);
   const [missing, setMissing] = useState(false);
+  // Every read and action takes a turn: a read is shown only while no action began after it, and an action's answer only
+  // while no newer one is on screen, so an answer that was slow to arrive never puts the garden back.
+  const turn = useRef(0);
+  const newest = useRef(0);
   // Only a garden never shown can be missing: a 404 on a later read, as from a server mid-deploy, keeps the one on screen.
   const shown = useRef(false);
 
   const load = useCallback(async () => {
+    const mine = ++turn.current;
     const res = await client.get<GardenAnswer>('/me/garden');
+    if (mine !== turn.current) return;
     if (res.ok) {
+      newest.current = mine;
       shown.current = true;
       setAnswer(known(res.data));
       setAt(Date.now());
@@ -64,11 +71,15 @@ export function useGarden(): GardenHook {
 
   const act = useCallback(
     async (action: GardenAction, body: Record<string, unknown> = {}): Promise<GardenResult> => {
+      const mine = ++turn.current;
       const res = await client.post<GardenAnswer>(`/me/garden/${action}`, action === 'open' ? undefined : body);
       if (!res.ok) return { ok: false, error: describeError(res.error, t), code: res.error.code ?? null, offline: res.error.kind === 'network' };
       const next = known(res.data);
-      setAnswer(next);
-      setAt(Date.now());
+      if (mine > newest.current) {
+        newest.current = mine;
+        setAnswer(next);
+        setAt(Date.now());
+      }
       return { ok: true, answer: next };
     },
     [client, t],

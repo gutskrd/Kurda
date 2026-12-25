@@ -205,10 +205,11 @@ describe.skipIf(!DATABASE_URL)('the garden’s looks, gift, first week and visit
     expect((await call(friend, 'POST', `/gardens/${owner.id}/water`, { u: GARDEN_FIRST_PATCH.u, v: GARDEN_FIRST_PATCH.v })).json().code).toBe('GARDEN_HELPED');
 
     // the patch grew, while the owner's own water and drops poured stay as their learning made them
-    const after = await garden(owner);
+    await pool.query(`UPDATE users SET profile_photo_key = 'faces/friend.webp' WHERE id = $1`, [friend.id]);
+    const after = (await new GardenService(pool, wallet, (key) => `https://pictures.test/${key}`).mine(owner.id)).garden;
     expect(await growth()).toBeGreaterThan(grownBefore);
     expect(after).toMatchObject({ water: before.water, poured: before.poured });
-    expect(after.visits).toEqual([expect.objectContaining({ id: friend.id, reaction: 'lovely', watered: true })]);
+    expect(after.visits).toEqual([expect.objectContaining({ id: friend.id, reaction: 'lovely', watered: true, avatarUrl: 'https://pictures.test/faces/friend.webp' })]);
     // the word and the watering are news once on the owner's day, in the garden's own category
     const news = await pool.query(`SELECT category, data FROM notifications WHERE user_id = $1 AND data->>'kind' = 'garden_visit'`, [owner.id]);
     expect(news.rows).toEqual([{ category: 'garden', data: expect.objectContaining({ what: 'word', fromId: friend.id }) }]);

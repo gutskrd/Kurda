@@ -62,15 +62,8 @@ describe('a quoted post', () => {
     expect(screen.queryByRole('link')).toBeNull();
   });
 
-  it('can be taken off a post being written, present or gone, and is not opened from there', () => {
-    const onRemove = vi.fn();
-    renderWithProviders(<QuoteCard quoted={QUOTED} openable={false} onRemove={onRemove} />);
+  it('is not opened from a post being written', () => {
+    renderWithProviders(<QuoteCard quoted={QUOTED} openable={false} />);
     expect(screen.queryByRole('link')).toBeNull();
-    fireEvent.click(screen.getByRole('button', { name: 'Remove quote' }));
-    expect(onRemove).toHaveBeenCalledTimes(1);
-    cleanup();
-    renderWithProviders(<QuoteCard quoted={{ gone: true, id: 'q1' }} openable={false} onRemove={onRemove} />);
-    fireEvent.click(screen.getByRole('button', { name: 'Remove quote' }));
-    expect(onRemove).toHaveBeenCalledTimes(2);
   });
 });

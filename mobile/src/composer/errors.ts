@@ -43,8 +43,6 @@ const POST_COPY: Record<string, TranslationKey> = {
   SUSPENDED: 'composer.error.paused',
   POLL_NEEDS_QUESTION: 'composer.error.pollQuestion',
   POLL_WITH_PICTURES: 'composer.error.pollWithPictures',
-  QUOTE_NOT_FOUND: 'composer.error.quoteNotFound',
-  QUOTE_NOT_ALLOWED: 'composer.error.quoteNotAllowed',
 };
 
 /** Why a poll cannot go up, by the reason the server and the composer share (`pollDraftProblem`). */

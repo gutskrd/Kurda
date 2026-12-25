@@ -117,7 +117,7 @@ export function PathsTray({
   };
 
   return (
-    <View style={[styles.tray, { backgroundColor: colors.surface, borderTopColor: colors.separator }, foot === undefined ? null : { paddingBottom: foot }]} testID="garden-paths">
+    <View style={[styles.tray, { backgroundColor: colors.surface }, foot === undefined ? null : { paddingBottom: foot }]} testID="garden-paths">
       <Text style={[styles.line, dir.text, { color: colors.textSecondary }]} accessibilityLiveRegion="polite">
         {tool === null ? t('garden.paths.takeUpAbout') : t('garden.paths.hint')}
       </Text>
@@ -204,7 +204,7 @@ export function PathsTray({
 }
 
 const styles = StyleSheet.create({
-  tray: { gap: spacing.sm, paddingTop: spacing.ms, paddingBottom: spacing.md, paddingHorizontal: layout.gutter, borderTopWidth: StyleSheet.hairlineWidth },
+  tray: { gap: spacing.sm, paddingTop: spacing.ms, paddingBottom: spacing.md, paddingHorizontal: layout.gutter, borderTopLeftRadius: radii.xl, borderTopRightRadius: radii.xl },
   line: { fontSize: typography.sizes.text },
   grow: { flex: 1 },
   scroller: { flexGrow: 0, marginHorizontal: -layout.gutter },

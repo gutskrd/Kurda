@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useEffectEvent, useMemo, useRef, useState } from 'react';
-import { Alert, Animated, Keyboard, KeyboardAvoidingView, Platform, ScrollView, StyleSheet, View } from 'react-native';
+import { Alert, Animated, Keyboard, Platform, ScrollView, StyleSheet, View } from 'react-native';
 import { Text, TextInput } from '../theme/Text';
 import { useNavigation, usePreventRemove, type NavigationAction } from '@react-navigation/native';
 import {
@@ -14,7 +14,6 @@ import {
   postTextLength,
   slideshowMaxPictures,
   type PictureRejection,
-  type PostQuoteView,
   type ReplyRule,
   type WrittenPostType,
 } from '@kurda/shared';
@@ -81,10 +80,10 @@ import { useComposerLoad } from './useComposerLoad';
 import { usePaperFlight } from './usePaperFlight';
 import { usePostPaper } from './usePostPaper';
 import { Avatar, ownAvatarUrl } from '../profile/Avatar';
-import { useScreenBottomInset } from '../navigation/tabBarLayout';
-import { getPost } from '../library/api';
-import { QuoteCard, quoteOfPost } from '../feed/QuoteCard';
+import { useBarRoom } from '../navigation/tabBarLayout';
+import { QuoteCard } from '../feed/QuoteCard';
 import type { SheetAction } from '../theme/actionSheet';
+import { KeyboardFollow } from '../theme/KeyboardFollow';
 import { SheetSlot } from '../theme/SheetSlot';
 import { PollEditor, PollLocked } from './PollEditor';
 import { ReplyRuleChip, ReplyRuleSheet, saveReplyRule } from './ReplyRule';
@@ -118,8 +117,8 @@ export function composePresentation(start: ComposeStart | undefined): 'modal' | 
  * `@kurda/shared` post-composer, which the API runs too, decides what may be posted, so Post is enabled exactly when the
  * server would accept it.
  *
- * A new post may carry a poll instead of pictures, its question the post's words, and may quote another post
- * (`quoteOf`, from a post's Quote). The chip at the foot says who may reply to and quote it.
+ * A new post may carry a poll instead of pictures, its question the post's words. The chip at the foot says who may
+ * reply to it.
  *
  * Pictures chosen together set aside the day's checks they need first, all or none, so the daily limit never leaves a
  * slideshow half uploaded; they then upload a few at a time. A picture is moved by holding its small print and dragging,
@@ -128,7 +127,6 @@ export function composePresentation(start: ComposeStart | undefined): 'modal' | 
  */
 export function ComposeScreen({
   postId,
-  quoteOf,
   pictures: brought,
   onExit,
   pick = pickFromLibrary,
@@ -139,8 +137,6 @@ export function ComposeScreen({
   asMeme = false,
 }: {
   postId?: string;
-  /** The post to quote under the words, from its Quote. */
-  quoteOf?: string;
   /** Pictures the app made for the post (a painted card), in it as it opens. */
   pictures?: PickedPicture[];
   /** Open the photo library as it opens: the way in from "Choose a picture". */
@@ -166,11 +162,9 @@ export function ComposeScreen({
   const { t, locale } = useI18n();
   // In right-to-left languages the rows start on the right and typing runs right to left, as on every other screen.
   const dir = useDirection();
-  // On iPhone a page sheet starts below the status bar, and the keyboard's room is counted from the sheet's own top.
+  // On iPhone the page is a sheet, which starts below the status bar.
   const sheet = Platform.OS === 'ios' && composePresentation(start) === 'modal';
-  const rootRef = useRef<View>(null);
-  const [sheetTop, setSheetTop] = useState(0);
-  const footRoom = useScreenBottomInset(spacing.sm);
+  const foot = useBarRoom(spacing.sm);
 
   const [state, setState] = useState<ComposerState>(() => emptyComposer());
   // The post being edited or finished, as it was.
@@ -240,7 +234,6 @@ export function ComposeScreen({
   // Loading: what the composer opens on, and the new post's draft kept on this phone.
   const { mode, ready, loadFailed, serverDrafts, open, forgetDraft } = useComposerLoad({
     postId,
-    quoteOf,
     store,
     full,
     setState,
@@ -291,21 +284,6 @@ export function ComposeScreen({
     }, 350);
     return () => clearTimeout(timer);
   }, [ready, shooting, startWithPictures, held, postsOff]);
-
-  // The post being quoted, read to show as its card; one no longer there is shown gone, and can be taken off.
-  const quoting = mode === 'new' ? (state.draft.quoteOf ?? null) : null;
-  const [quoted, setQuoted] = useState<PostQuoteView | null>(null);
-  useEffect(() => {
-    setQuoted(null);
-    if (!quoting) return;
-    let live = true;
-    void getPost(client, quoting).then((res) => {
-      if (live) setQuoted(res.ok ? quoteOfPost(res.data) : { gone: true, id: quoting });
-    });
-    return () => {
-      live = false;
-    };
-  }, [client, quoting]);
 
   // What can be posted.
 
@@ -395,7 +373,7 @@ export function ComposeScreen({
     }
   };
 
-  // Everything written goes, after asking: the words, the pictures, the paper, the poll and the quote.
+  // Everything written goes, after asking: the words, the pictures, the paper and the poll.
   const startOver = () =>
     Alert.alert(t('composer.startOverTitle'), t('composer.startOverBody'), [
       { text: t('common.cancel'), style: 'cancel' },
@@ -483,8 +461,6 @@ export function ComposeScreen({
       // A refused drawing is said under the sheet as a refused picture is, with the way to ask a person.
       else if (res.error.code === 'IMAGE_REJECTED' && res.error.rejection && drawn) setDrawingRefused(res.error.rejection);
       else setError(describePostError(res.error, t, maxPictures, drawn));
-      // A quoted post gone since the composer opened shows as gone, to be taken off.
-      if (res.error.code === 'QUOTE_NOT_FOUND' && quoting) setQuoted({ gone: true, id: quoting });
       return;
     }
     // Posted or saved: a light knock as the composer closes, as a comment or a message gets; a plane is felt as it
@@ -568,7 +544,6 @@ export function ComposeScreen({
     if (blocked || !pictureWait) bodyRef.current?.focus();
     else if (failedAt >= 0) setShown(failedAt);
   };
-  const shownQuote = mode === 'new' ? quoted : (original?.quoted ?? null);
 
   // The "⋯": who may reply, the title and source fields on or off, and starting a new post over.
   const menu: SheetAction[] | null =
@@ -588,18 +563,12 @@ export function ComposeScreen({
   return (
     <GradientBackground>
       <View
-        ref={rootRef}
         style={styles.flex}
-        onLayout={() => rootRef.current?.measureInWindow?.((_x, y) => setSheetTop(Math.max(0, Math.round(y))))}
+        accessibilityElementsHidden={cameraUp}
+        importantForAccessibility={cameraUp ? 'no-hide-descendants' : 'auto'}
+        aria-hidden={cameraUp}
       >
-        <KeyboardAvoidingView
-          style={styles.flex}
-          behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
-          keyboardVerticalOffset={sheet ? sheetTop : 0}
-          accessibilityElementsHidden={cameraUp}
-          importantForAccessibility={cameraUp ? 'no-hide-descendants' : 'auto'}
-          aria-hidden={cameraUp}
-        >
+        <KeyboardFollow behind={foot.behind}>
           <ComposerTopBar
             heading={mode === 'edit' ? t('composer.editTitle') : mode === 'finish' ? t('composer.finishTitle') : t('composer.newTitle')}
             sheet={sheet}
@@ -733,13 +702,7 @@ export function ComposeScreen({
 
               {poll && pollOffered ? <PollEditor poll={poll} onChange={(next) => setState((s) => ({ ...s, draft: { ...s.draft, poll: next } }))} onRemove={removePoll} /> : null}
               {mode !== 'new' && original?.poll ? <PollLocked choices={original.poll.choices.map((c) => c.text)} /> : null}
-              {shownQuote ? (
-                <QuoteCard
-                  quoted={shownQuote}
-                  openable={false}
-                  onRemove={mode === 'new' ? () => setState((s) => ({ ...s, draft: { ...s.draft, quoteOf: null } })) : undefined}
-                />
-              ) : null}
+              {original?.quoted ? <QuoteCard quoted={original.quoted} openable={false} /> : null}
 
               <ComposerToolbar
                 noRoom={roomForPictures(state, maxPictures) === 0}
@@ -806,12 +769,12 @@ export function ComposeScreen({
               posting={posting}
               postable={postable}
               whyDisabled={whyDisabled}
-              bottom={footRoom}
+              bottom={foot.bottom}
               onPost={() => void submit()}
               onWhy={showWhy}
             />
           ) : null}
-        </KeyboardAvoidingView>
+        </KeyboardFollow>
       </View>
       {plane ? <PaperPlane from={plane.from} colors={sheetColors} stage={plane.stage} onDone={flight.planeDone} /> : null}
 

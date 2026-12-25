@@ -43,6 +43,7 @@ export interface GardenVisitNote {
   id: string;
   username: string;
   name: string;
+  avatarUrl: string | null;
   reaction: GardenReactionKey | null;
   watered: boolean;
   at: string;

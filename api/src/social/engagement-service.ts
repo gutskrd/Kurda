@@ -1,15 +1,19 @@
 import type pg from 'pg';
-import { KEPT_LIKES, KEPT_REPOSTS, MAX_SAVED_POSTS } from '@kurda/shared';
+import { KEPT_LIKES, KEPT_REPOSTS, MAX_SAVED_POSTS, type PostReactionsView, type RojMark, type RojReacted } from '@kurda/shared';
+import type { PublicUrl } from '../cosmetics/access.js';
 import { notBlockedSql } from '../friends/blocked.js';
 import type { CounterRedis } from '../limits/counters.js';
 import { limitReached, lockPersonFor, takeDailyOrRefuse } from '../limits/limits.js';
+import { inTransaction, type Executor } from '../moderation/tx.js';
 import { AppError } from '../plugins/errors.js';
 import { writtenForSql } from '../users/age.js';
+import { fewReacted, markSql, shownFacesSql } from './post-reactions.js';
 
 /**
  * Liking, saving and reposting any kind of post. Stories, poems and pictures share one feed, so they share one heart,
  * bookmark and repost, keyed by (type, id) without knowing which table a post came from. A repost is a third kind
- * rather than its own table: one per person per post, counted on the post and listed newest first for its maker.
+ * rather than its own table: one per person per post, counted on the post and listed newest first for its maker. A like
+ * can say which reaction it is, with a face (post-reactions.ts); it is one like either way.
  *
  * Each person's rows stay bounded without refusing what people do every day: past KEPT_LIKES or KEPT_REPOSTS their
  * oldest goes, saves (kept on purpose) stop at MAX_SAVED_POSTS with a refusal, and new likes and reposts have a daily
@@ -29,8 +33,8 @@ export function isEngagementKind(v: string): v is EngagementKind {
   return (ENGAGEMENT_KINDS as readonly string[]).includes(v);
 }
 
-/** What one post's buttons need to render: the totals, and your own state. */
-export interface Engagement {
+/** What one post's buttons need to render: the totals, your own state, and a few of the reactions behind the likes. */
+export interface Engagement extends PostReactionsView {
   likes: number;
   bookmarks: number;
   reposts: number;
@@ -46,6 +50,9 @@ export const NO_ENGAGEMENT: Engagement = {
   liked: false,
   bookmarked: false,
   reposted: false,
+  reaction: null,
+  reactionFace: null,
+  reacted: { count: 0, latest: [] },
 };
 
 /** A post someone liked or saved, as a pointer for the feed to hydrate. */
@@ -119,45 +126,40 @@ export class EngagementService {
    * new row counts toward the day or the list, so a repeated request costs nothing.
    */
   private async add(userId: string, type: TargetType, id: string, kind: EngagementKind): Promise<void> {
-    const client = await this.pool.connect();
-    try {
-      await client.query('BEGIN');
-      await lockPersonFor(client, `engagement:${kind}`, userId);
-      const had = await client.query(
-        `SELECT 1 FROM post_engagements WHERE user_id = $1 AND target_type = $2 AND target_id = $3 AND kind = $4`,
-        [userId, type, id, kind],
-      );
-      if (!had.rowCount) {
-        if (kind === 'bookmark') {
-          const saved = await client.query<{ n: number }>(`SELECT count(*)::int AS n FROM post_engagements WHERE user_id = $1 AND kind = 'bookmark'`, [
-            userId,
-          ]);
-          if (saved.rows[0]!.n >= MAX_SAVED_POSTS) throw limitReached('saved_posts', 'your saved posts are full; remove one to save another');
-        } else {
-          const daily = kind === 'like' ? 'likes_per_day' : 'reposts_per_day';
-          await takeDailyOrRefuse(this.deps.redis, daily, userId, `too many ${kind}s today; try again tomorrow`, { log: this.deps.log });
-        }
-        await client.query(`INSERT INTO post_engagements (user_id, target_type, target_id, kind) VALUES ($1, $2, $3, $4) ON CONFLICT DO NOTHING`, [
+    await inTransaction(this.pool, (client) => this.addWithin(client, userId, type, id, kind));
+  }
+
+  /** `add` inside a transaction of the caller's. */
+  async addWithin(client: pg.PoolClient, userId: string, type: TargetType, id: string, kind: EngagementKind): Promise<void> {
+    await lockPersonFor(client, `engagement:${kind}`, userId);
+    const had = await client.query(
+      `SELECT 1 FROM post_engagements WHERE user_id = $1 AND target_type = $2 AND target_id = $3 AND kind = $4`,
+      [userId, type, id, kind],
+    );
+    if (!had.rowCount) {
+      if (kind === 'bookmark') {
+        const saved = await client.query<{ n: number }>(`SELECT count(*)::int AS n FROM post_engagements WHERE user_id = $1 AND kind = 'bookmark'`, [
           userId,
-          type,
-          id,
-          kind,
         ]);
-        if (kind !== 'bookmark') {
-          // Past what is kept, the person's oldest goes: a like from long ago, never anything they would miss today.
-          await client.query(
-            `DELETE FROM post_engagements WHERE ctid IN (
-               SELECT ctid FROM post_engagements WHERE user_id = $1 AND kind = $2 ORDER BY created_at DESC, target_id DESC OFFSET $3)`,
-            [userId, kind, KEPT[kind]],
-          );
-        }
+        if (saved.rows[0]!.n >= MAX_SAVED_POSTS) throw limitReached('saved_posts', 'your saved posts are full; remove one to save another');
+      } else {
+        const daily = kind === 'like' ? 'likes_per_day' : 'reposts_per_day';
+        await takeDailyOrRefuse(this.deps.redis, daily, userId, `too many ${kind}s today; try again tomorrow`, { log: this.deps.log });
       }
-      await client.query('COMMIT');
-    } catch (err) {
-      await client.query('ROLLBACK').catch(() => undefined);
-      throw err;
-    } finally {
-      client.release();
+      await client.query(`INSERT INTO post_engagements (user_id, target_type, target_id, kind) VALUES ($1, $2, $3, $4) ON CONFLICT DO NOTHING`, [
+        userId,
+        type,
+        id,
+        kind,
+      ]);
+      if (kind !== 'bookmark') {
+        // Past what is kept, the person's oldest goes: a like from long ago, never anything they would miss today.
+        await client.query(
+          `DELETE FROM post_engagements WHERE ctid IN (
+             SELECT ctid FROM post_engagements WHERE user_id = $1 AND kind = $2 ORDER BY created_at DESC, target_id DESC OFFSET $3)`,
+          [userId, kind, KEPT[kind]],
+        );
+      }
     }
   }
 
@@ -166,10 +168,10 @@ export class EngagementService {
    * block either way, as the wall and post page decide (feed/service.ts). Otherwise drafts, removed posts, a child's
    * poem or a blocker's post could be liked by id and counted.
    */
-  async readable(userId: string, type: TargetType, id: string): Promise<boolean> {
+  async readable(userId: string, type: TargetType, id: string, db: Executor = this.pool): Promise<boolean> {
     // the table is one of two literals, chosen by the type checked above it
     const table = type === 'library' ? 'library_posts' : 'image_posts';
-    const res = await this.pool.query(
+    const res = await db.query(
       `SELECT 1 FROM ${table} p
         WHERE p.id = $1 AND p.status = 'published'
           AND ${writtenForSql('p.author_id', '$2::uuid')} AND ${notBlockedSql('p.author_id', '$2::uuid')}`,
@@ -178,44 +180,51 @@ export class EngagementService {
     return (res.rowCount ?? 0) > 0;
   }
 
-  /** Totals and the viewer's own state for a page of posts, in one query rather than one per card. */
-  async forPosts(
-    viewerId: string | null,
-    type: TargetType,
-    ids: readonly string[],
-  ): Promise<Map<string, Engagement>> {
+  /**
+   * Totals, the viewer's own state and the few reactions shown, for a page of posts in one query rather than one per card.
+   * Faces come as public addresses, so only to those told whose they are (post-reactions.ts).
+   */
+  async forPosts(viewerId: string | null, type: TargetType, ids: readonly string[], publicUrl: PublicUrl = () => null): Promise<Map<string, Engagement>> {
     const unique = [...new Set(ids)];
     const out = new Map<string, Engagement>(unique.map((id) => [id, { ...NO_ENGAGEMENT }]));
     if (unique.length === 0) return out;
-
-    const rows = await this.pool.query<{
-      target_id: string;
-      kind: EngagementKind;
-      n: number;
-      mine: boolean;
-    }>(
+    const rows = await this.pool.query<{ target_id: string; kind: EngagementKind | 'face'; mark: RojMark; n: number; mine: boolean; face_id: string | null; face_key: string | null }>(
       // COALESCE because a signed-out viewer makes every `user_id = $3` NULL, and bool_or over only NULLs is NULL.
-      `SELECT target_id, kind, count(*)::int AS n,
-              COALESCE(bool_or(user_id = $3), false) AS mine
-         FROM post_engagements
-        WHERE target_type = $1 AND target_id = ANY($2)
-        GROUP BY target_id, kind`,
+      `SELECT e.target_id, e.kind, ${markSql('e')} AS mark, count(*)::int AS n, COALESCE(bool_or(e.user_id = $3::uuid), false) AS mine, NULL::uuid AS face_id, NULL AS face_key
+         FROM post_engagements e
+        WHERE e.target_type = $1 AND e.target_id = ANY($2)
+        GROUP BY 1, 2, 3
+       UNION ALL
+       SELECT s.target_id, 'face', s.mark, 0, s.mine, s.face_id, s.face_key FROM (${shownFacesSql('$1', '$2', '$3::uuid')}) s`,
       [type, unique, viewerId],
     );
-
+    const others = new Map<string, Map<RojMark, number>>();
+    const faces = new Map<string, RojReacted[]>();
     for (const r of rows.rows) {
       const e = out.get(r.target_id)!;
       // Each kind is named explicitly; an else branch would count any new kind as a bookmark.
       if (r.kind === 'like') {
-        e.likes = r.n;
-        e.liked = r.mine;
+        e.likes += r.n;
+        if (r.mine) {
+          e.liked = true;
+          e.reaction = r.mark;
+        }
+        others.set(r.target_id, (others.get(r.target_id) ?? new Map<RojMark, number>()).set(r.mark, r.n - (r.mine ? 1 : 0)));
       } else if (r.kind === 'bookmark') {
         e.bookmarks = r.n;
         e.bookmarked = r.mine;
       } else if (r.kind === 'repost') {
         e.reposts = r.n;
         e.reposted = r.mine;
+      } else if (r.kind === 'face') {
+        const face = r.face_key === null ? null : publicUrl(r.face_key);
+        if (r.mine) e.reactionFace = face;
+        else faces.set(r.target_id, [...(faces.get(r.target_id) ?? []), { reaction: r.mark, face, faceId: r.face_id }]);
       }
+    }
+    for (const [id, marks] of others) {
+      const e = out.get(id)!;
+      e.reacted = { count: e.likes - (e.liked ? 1 : 0), latest: fewReacted(faces.get(id) ?? [], marks) };
     }
     return out;
   }

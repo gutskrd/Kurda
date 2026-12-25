@@ -155,6 +155,27 @@ day's two pictures; the website and older apps show the picture with the words u
 An invalid edit answers 422 with its reason (it used to answer 403 "not your
 post"). Nothing of a refused post is kept, and none of its pictures are claimed.
 
+## Reactions
+
+A reader answers a post with one of the six reactions of a friend's day (`ROJ_REACTIONS`), made with their own face or
+sent as the emoji alone, or with a face taken on the spot (`shared/src/post-reactions.ts`). It lives on the row a like
+always was (`post_engagements`, kind `like`, with `reaction` and `face_id`), one per reader and post: a like from before,
+or from the website, reads as 😍, and everything that counted likes counts reactions.
+
+| Method | Path | Notes |
+| --- | --- | --- |
+| PUT | `/posts/:type/:id/reaction` | `{ emoji, pictureKey?, plain? }`; `emoji: null` takes it off, which is always allowed |
+| GET | `/posts/:type/:id/reactions` | how often each was given, and the people the reader is told about, newest first |
+| DELETE | `/posts/:type/:id/reactions/:userId` | the writer takes somebody's reaction off their post |
+
+**Who sees a face.** Anybody may read a post, so a face on one is shown only to its owner's friends, and to the post's
+writer when both are known to be adults. Everybody else gets the emoji and the number, on the post and in the list
+behind it (`namedReactorSql`, `api/src/social/post-reactions.ts`). The camera says so before the picture is taken.
+
+The phone app keeps four buttons beside a post, reaction, comment, share and gift, with everything else in its "⋯"
+menu: saving, reporting, and for the writer editing and deleting. It does not repost or quote; the website and older
+apps still do, and those posts are shown as they were.
+
 ## Screening
 
 Every way words or pictures reach readers goes through one gate
@@ -221,7 +242,7 @@ visitor), `newest` (their default for everyone else), `oldest`, `popular` or
 For you (`api/src/feed/forYou.ts`) ranks the posts of the last 7 days, at most
 400, and then carries on with everything older, newest first. A post's score is
 
-    (1 + hearts and reposts + 2 × comments) ^ 0.75
+    (1 + reactions and reposts + 2 × comments) ^ 0.75
       × 2 for the reader's own posts and their friends'
       × 1.25 for an author who joined in the last 14 days
       ÷ (hours since posting + 2) ^ 1.2
@@ -229,10 +250,10 @@ For you (`api/src/feed/forYou.ts`) ranks the posts of the last 7 days, at most
 The same author never appears twice in a row. The page where the 7 days end
 carries `olderFrom`, the index of its first older post, and the apps draw a
 "You're all caught up" line above it. A For you walk is scored as of the time
-it started, so hearts given while someone scrolls do not reshuffle the pages
+it started, so reactions given while someone scrolls do not reshuffle the pages
 still to come; the apps also skip a post they already show.
 
-Only open signals count: hearts, reposts, comments, friendships and time.
+Only open signals count: reactions, reposts, comments, friendships and time.
 Nothing about what someone looked at or for how long, and gifts bought with
 money never lift a post. It runs in Postgres on the wall's existing indexes,
 with no outside service. Newest first is one tap away in the sort menu.
@@ -266,7 +287,7 @@ newest 400 unseen posts of the last 14 days. A post's score is
 
 - How well it was met: points per adult who saw it, against what is normal for
   a post with or without pictures, held between 0.4 and 2.5. Each person counts
-  once per act: heart 1, save 2, repost 2, commenting 2, a person the author
+  once per act: reaction 1, save 2, repost 2, commenting 2, a person the author
   answered 1, a poll vote ½, "not interested" −4, a report −8 (none if a
   moderator found nothing wrong). Only adults' acts and views count.
 - The half-life is 48 hours below 50 posts a day, 24 up to 1,000, then 12.
@@ -291,7 +312,7 @@ shown on Home counts as one view, and opening it afterwards as the same one.
 `library_posts.seen_by_adults` and `image_posts.seen_by_adults` hold the count
 of adults, without who they were.
 
-The cursor carries the rest of the reader's order, so hearts and new posts do
+The cursor carries the rest of the reader's order, so reactions and new posts do
 not move the pages still to come, and no session is kept on the server. Every
 post is checked against the wall's rules again when its page is read. The
 request log leaves cursors out (`observability/redact.ts`).

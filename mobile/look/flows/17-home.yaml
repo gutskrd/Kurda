@@ -1,4 +1,4 @@
-# Home, one page to a screen: today's page, the first post under it once the first lesson's card is put away, posts swiped through, a heart by two taps, the comments over the post, a post's two sides turned round, and the way back up.
+# Home, one page to a screen: today's page, the first post under it once the first lesson's card is put away, posts swiped through, a reaction by two taps, the row of faces, the comments over the post, a post's two sides turned round, and the way back up.
 appId: app.hevalo.mobile
 ---
 - openLink: hevalo://home
@@ -9,11 +9,11 @@ appId: app.hevalo.mobile
 - waitForAnimationToEnd: { timeout: 6000 }
 - takeScreenshot: 17-today
 - tapOn: { id: first-lesson-hide }
-- extendedWaitUntil: { visible: { id: page-like }, timeout: 15000 }
+- extendedWaitUntil: { visible: { id: page-react }, timeout: 15000 }
 - waitForAnimationToEnd: { timeout: 6000 }
 - takeScreenshot: 17-under-today
 - swipe: { start: "50%,75%", end: "50%,25%", duration: 300 }
-- extendedWaitUntil: { visible: { id: page-like }, timeout: 15000 }
+- extendedWaitUntil: { visible: { id: page-react }, timeout: 15000 }
 - waitForAnimationToEnd: { timeout: 6000 }
 - takeScreenshot: 17-post
 # Pulled part of the way and let go, a page goes back to where it was.
@@ -21,7 +21,15 @@ appId: app.hevalo.mobile
 - waitForAnimationToEnd: { timeout: 6000 }
 - takeScreenshot: 17-let-go
 - doubleTapOn: { point: "45%,40%" }
-- takeScreenshot: 17-heart
+- takeScreenshot: 17-given
+- waitForAnimationToEnd: { timeout: 4000 }
+- tapOn: { id: page-react }
+- extendedWaitUntil: { visible: { id: roj-react-2 }, timeout: 5000 }
+- waitForAnimationToEnd: { timeout: 4000 }
+- takeScreenshot: 17-faces
+- tapOn: { id: roj-react-2, waitToSettleTimeoutMs: 300 }
+- waitForAnimationToEnd: { timeout: 4000 }
+- takeScreenshot: 17-swapped
 - tapOn: { id: page-comment }
 - extendedWaitUntil: { visible: { id: page-comments }, timeout: 15000 }
 - waitForAnimationToEnd: { timeout: 6000 }

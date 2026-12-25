@@ -57,9 +57,4 @@ describe('a poll or a quote refused, or held back', () => {
     // What is not about a poll is left to the button’s own word.
     expect(blockerText({ code: 'EMPTY_POST' }, en)).toBeNull();
   });
-
-  it('says a quoted post is gone, or that its author keeps it from being quoted', () => {
-    expect(describePostError(refused({ code: 'QUOTE_NOT_FOUND', status: 404 }), en)).toBe('That post is no longer there to quote.');
-    expect(describePostError(refused({ code: 'QUOTE_NOT_ALLOWED', status: 403 }), en)).toBe('Its author has limited who can quote it.');
-  });
 });

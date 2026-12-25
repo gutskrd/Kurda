@@ -4,35 +4,44 @@ import Moving, { Easing, Extrapolation, interpolate, useAnimatedStyle, useShared
 import { scheduleOnRN } from 'react-native-worklets';
 import { decorative } from '../../a11y/a11y';
 import { useReducedMotion } from '../../a11y/useReducedMotion';
-import { Icon } from '../../theme/Icon';
-import { useTheme } from '../../theme/ThemeProvider';
+import { FaceRound } from '../../roj/FaceRound';
 import { useSteady } from '../../theme/useSteady';
+import type { Mine } from '../usePostEngagement';
 
 /**
- * The heart of a double tap: it swells where the finger was, rests for a moment, then flies to the heart at the side
+ * The reaction of a double tap: it swells where the finger was, rests for a moment, then flies to its button at the side
  * of the page and becomes it. Under Reduce Motion it stands where the finger was and is gone.
  */
 
-const HEART = 104;
-/** The whole flight, and the shares of it in which the heart has grown, has rested and has landed. */
+const SIZE = 96;
+/** The whole flight, and the shares of it in which the round has grown, has rested and has landed. */
 const FLIGHT_MS = 620;
 const GROWN = 0.24;
 const SETTLED = 0.34;
 const LEAVES = 0.5;
-/** How large it lands: as the glyph it becomes. */
-const LANDS = 30 / HEART;
 
-export interface LikeFlightRef {
+export interface ReactionFlightRef {
   fly: (from: { x: number; y: number }, to: { x: number; y: number }) => void;
 }
 
-export function LikeFlight({ ref, onLanded }: { ref: Ref<LikeFlightRef>; onLanded: () => void }): React.JSX.Element {
-  const { colors } = useTheme();
+export function ReactionFlight({
+  ref,
+  mine,
+  lands,
+  onLanded,
+}: {
+  ref: Ref<ReactionFlightRef>;
+  /** What flies. */
+  mine: Mine;
+  /** How large it is in its button. */
+  lands: number;
+  onLanded: () => void;
+}): React.JSX.Element {
   const reduce = useReducedMotion();
   const at = useSharedValue(1);
   const from = useSharedValue({ x: 0, y: 0 });
   const to = useSharedValue({ x: 0, y: 0 });
-  /** Leans to one side and then the other, so two hearts in a row are not the same. */
+  /** Leans to one side and then the other, so two in a row are not the same. */
   const lean = useSharedValue(1);
   const [flying, setFlying] = useState(false);
   const flights = useRef(0);
@@ -64,12 +73,12 @@ export function LikeFlight({ ref, onLanded }: { ref: Ref<LikeFlightRef>; onLande
     const go = interpolate(p, [LEAVES, 1], [0, 1], Extrapolation.CLAMP);
     const across = 1 - (1 - go) * (1 - go);
     const down = go * go;
-    const size = interpolate(p, [0, GROWN, SETTLED, LEAVES, 1], [0.3, 1.12, 1, 1, LANDS], Extrapolation.CLAMP);
+    const size = interpolate(p, [0, GROWN, SETTLED, LEAVES, 1], [0.3, 1.12, 1, 1, lands / SIZE], Extrapolation.CLAMP);
     return {
       opacity: interpolate(p, [0, 0.08, 0.96, 1], [0.35, 1, 1, 0], Extrapolation.CLAMP),
       transform: [
-        { translateX: from.get().x + (to.get().x - from.get().x) * across - HEART / 2 },
-        { translateY: from.get().y + (to.get().y - from.get().y) * down - HEART / 2 },
+        { translateX: from.get().x + (to.get().x - from.get().x) * across - SIZE / 2 },
+        { translateY: from.get().y + (to.get().y - from.get().y) * down - SIZE / 2 },
         { rotate: `${interpolate(p, [0, GROWN, LEAVES], [16, 10, 0], Extrapolation.CLAMP) * lean.get()}deg` },
         { scale: size },
       ],
@@ -78,12 +87,12 @@ export function LikeFlight({ ref, onLanded }: { ref: Ref<LikeFlightRef>; onLande
   return (
     <View style={StyleSheet.absoluteFill} pointerEvents="none" {...decorative()}>
       {flying ? (
-        <Moving.View style={[styles.heart, moves]} testID="like-flight">
-          <Icon name="heart-fill" size={HEART} color={colors.like} />
+        <Moving.View style={[styles.round, moves]} testID="reaction-flight">
+          <FaceRound mark={mine.mark} face={mine.face} size={SIZE} ground="none" />
         </Moving.View>
       ) : null}
     </View>
   );
 }
 
-const styles = StyleSheet.create({ heart: { position: 'absolute', left: 0, top: 0, width: HEART, height: HEART } });
+const styles = StyleSheet.create({ round: { position: 'absolute', left: 0, top: 0, width: SIZE, height: SIZE } });

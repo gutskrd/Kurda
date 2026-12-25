@@ -12,6 +12,7 @@ import { LANDMARKS, loadCast } from './landmarks.js';
 import { FESTIVAL_PICTURES, FESTIVAL_FIRES } from './festival.js';
 import { CRITTER_PICTURES } from './critters.js';
 import { WORK_PICTURES, loadWorks } from './works.js';
+import { WAY_PICTURES } from './ways.js';
 
 function canvas(w, h) {
   const c = document.createElement('canvas');
@@ -56,7 +57,9 @@ function shadowOf(body) {
   return cropped(c, -box.x * S, -box.y * S);
 }
 
-export default async function run() {
+/** Paints every picture, or only those whose name matches `only`. Each keeps its own grain either way: a picture left out still takes its turn. */
+export default async function run(only) {
+  const wanted = (name) => !only || new RegExp(only).test(name);
   env.scale = S;
   await loadArt('.');
   const images = {};
@@ -70,6 +73,7 @@ export default async function run() {
     useTheme(theme);
     const named = (base) => (theme === 'default' ? base : `${base}-${theme}`);
     for (const level of [1, 2, 3]) {
+      if (!wanted(theme === 'default' ? `hill-${level}` : `hill-${theme}-${level}`)) continue;
       const [c, g] = canvas(W * S, H * S);
       g.scale(S, S);
       paintGround(g, level);
@@ -77,6 +81,7 @@ export default async function run() {
       grain(g, W * S, H * S, 3, 12, 6);
       keep(theme === 'default' ? `hill-${level}` : `hill-${theme}-${level}`, { url: c.toDataURL('image/png'), w: c.width, h: c.height, x: 0, y: 0 });
     }
+    if (!wanted(named('clouds'))) continue;
     const [c, g] = canvas(W * S, H * S);
     g.scale(S, S);
     paintClouds(g);
@@ -95,6 +100,7 @@ export default async function run() {
   }
   for (const [kind, paint] of Object.entries(TILE_PAINTERS)) GROUNDS[`tile-${kind}`] = paint;
   Object.entries(GROUNDS).forEach(([name, paint], i) => {
+    if (!wanted(name)) return;
     const [cx, cy] = grid(3.5, 3.5);
     const box = { x: cx - HW - 6, y: cy - HH - 6, w: HW * 2 + 12, h: HH * 2 + 14 };
     const [c, g] = canvas(box.w * S, box.h * S);
@@ -110,30 +116,47 @@ export default async function run() {
   await loadCast('.');
   let seed = 10;
   for (const [name, draw] of [...Object.entries(PICTURES), ...Object.entries(LANDMARKS), ...Object.entries(FESTIVAL_PICTURES), ...Object.entries(FESTIVAL_FIRES)]) {
+    const turn = seed++;
+    if (!wanted(name)) continue;
     const body = sprite(draw, S);
     if (!draw.flat) keep(`${name}.shadow`, shadowOf(body));
-    grain(body.getContext('2d'), body.width, body.height, seed++, 12, 6);
+    grain(body.getContext('2d'), body.width, body.height, turn, 12, 6);
     keep(name, cropped(body, -BOX.x * S, -BOX.y * S));
   }
   // The bee and the sparrow come after the rest, so every picture before them keeps its grain.
   for (const [name, draw] of Object.entries(CRITTER_PICTURES)) {
+    const turn = seed++;
+    if (!wanted(name)) continue;
     const body = sprite(draw, S);
-    grain(body.getContext('2d'), body.width, body.height, seed++, 12, 6);
+    grain(body.getContext('2d'), body.width, body.height, turn, 12, 6);
     keep(name, cropped(body, -BOX.x * S, -BOX.y * S));
   }
   // The kilim whole, for its card alone, so it is painted larger than the garden's own scale and stands on no square.
   const CARD = S * 2.5;
-  env.scale = CARD;
-  const whole = sprite(kilimWhole, CARD);
-  grain(whole.getContext('2d'), whole.width, whole.height, seed++, 12, 6);
-  keep('kilim-card', cropped(whole, -BOX.x * CARD, -BOX.y * CARD));
-  env.scale = S;
-  // What circles build comes last of all, for the same reason.
+  const cardTurn = seed++;
+  if (wanted('kilim-card')) {
+    env.scale = CARD;
+    const whole = sprite(kilimWhole, CARD);
+    grain(whole.getContext('2d'), whole.width, whole.height, cardTurn, 12, 6);
+    keep('kilim-card', cropped(whole, -BOX.x * CARD, -BOX.y * CARD));
+    env.scale = S;
+  }
+  // What circles build comes after them, for the same reason.
   await loadWorks('.');
   for (const [name, draw] of Object.entries(WORK_PICTURES)) {
+    const turn = seed++;
+    if (!wanted(name)) continue;
     const body = sprite(draw, S);
     keep(`${name}.shadow`, shadowOf(body));
-    grain(body.getContext('2d'), body.width, body.height, seed++, 12, 6);
+    grain(body.getContext('2d'), body.width, body.height, turn, 12, 6);
+    keep(name, cropped(body, -BOX.x * S, -BOX.y * S));
+  }
+  // The fold-out's own pictures stand on no square, so they cast no shadow. A new kind of picture goes in a list after this one.
+  for (const [name, draw] of Object.entries(WAY_PICTURES)) {
+    const turn = seed++;
+    if (!wanted(name)) continue;
+    const body = sprite(draw, S);
+    grain(body.getContext('2d'), body.width, body.height, turn, 12, 6);
     keep(name, cropped(body, -BOX.x * S, -BOX.y * S));
   }
   return { images, meta };

@@ -241,9 +241,9 @@ export function buildApp(config: AppConfig, options: BuildAppOptions = {}): Fast
     // One wallet, shop and garden service for every area: each holds only the pool (and the shop the cache), no state.
     const wallet = new WalletService(app.db);
     const shop = new ShopService(app.db, wallet, app.cache);
-    const gardens = new GardenService(app.db, wallet);
     // Stored pictures' public addresses, read when asked, since a test may set the storage after the app is built.
     const publicUrl = (key: string) => (app.storage ? app.storage.publicUrl(key) : null);
+    const gardens = new GardenService(app.db, wallet, publicUrl);
     // Earned Zêr under the daily cap, and the staff-tunable rules shared by leagues, achievements, lessons and tournaments.
     const earn = new EarnService(app.db, wallet);
 

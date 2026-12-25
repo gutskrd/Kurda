@@ -1,0 +1,78 @@
+import { Suspense, lazy, useState } from 'react';
+import { useAuth } from '../auth/AuthContext';
+import { howManyComments } from '../comments/howMany';
+import { canGiveGifts } from '../gifts/access';
+import { formatNumber } from '../i18n/format';
+import { useI18n } from '../i18n/I18nContext';
+import { shownName } from '../social/format';
+import type { IconName } from '../theme/Icon';
+import { SheetSlot } from '../theme/SheetSlot';
+import { usePostGifts } from './PostGifts';
+import { ReactedPeople } from './ReactedPeople';
+import { SharePostSheet } from './SharePostSheet';
+import type { FeedItem } from './types';
+import type { Mine, PostEngagementState } from './usePostEngagement';
+
+/** One thing that can be done with a post: a pill under it on a card, a button beside it on its page. */
+export interface PostDeed {
+  key: 'react' | 'comment' | 'share' | 'gift';
+  icon: IconName;
+  label: string;
+  /** The reaction already given, drawn in the glyph's place. */
+  mine?: Mine | null;
+  count?: number;
+  onPress: () => void;
+}
+
+/** Read when the first face is taken, so a page of posts opens without the camera. */
+const PostCamera = lazy(() => import('./PostCamera').then((m) => ({ default: m.PostCamera })));
+
+/**
+ * What can be done with a post, in one order everywhere: react, comment, share and gift, with what they open. Reacting
+ * brings in the row of faces, which its host draws (roj/FaceRow.tsx); share opens a sheet that passes the post on, out of
+ * the app or to a friend in chat (SharePostSheet); gift opens the gift sheet for this post, which says in one line when the
+ * rules do not let a gift go yet. A post still being checked cannot be passed on or given to yet; nor is there a gift for
+ * one's own post, or for a child's profile. Saving is in the post's menu (composer/PostExtras.tsx).
+ */
+export function usePostDeeds(
+  item: FeedItem,
+  engage: PostEngagementState,
+  onComment: () => void,
+): { deeds: PostDeed[]; sheets: React.JSX.Element; gifts: ReturnType<typeof usePostGifts>; showReacted: () => void } {
+  const { t, locale } = useI18n();
+  const { user } = useAuth();
+  const [sharing, setSharing] = useState(false);
+  /** Everybody else's reactions: up, or null while nobody has asked to see them. */
+  const [reacted, setReacted] = useState<boolean | null>(null);
+  const gifts = usePostGifts(item);
+  const { mine, answering, open } = engage;
+  const held = item.review === 'held';
+  const own = user?.id === item.author.id;
+  const giftable = !held && canGiveGifts(user) && !own && !item.author.unavailable;
+  const deeds: PostDeed[] = [
+    { key: 'react', icon: 'smiley', mine, label: mine ? `${t('roj.face.yours')} ${mine.mark}` : t('chat.reactions.pick'), onPress: open },
+    {
+      key: 'comment',
+      icon: 'chat',
+      label: howManyComments(item.commentCount, formatNumber(item.commentCount, locale), t),
+      count: item.commentCount > 0 ? item.commentCount : undefined,
+      onPress: onComment,
+    },
+  ];
+  // The paper plane, as on Messages: one picture for passing something on.
+  if (!held) deeds.push({ key: 'share', icon: 'share', label: t('share.post'), onPress: () => setSharing(true) });
+  if (giftable) deeds.push({ key: 'gift', icon: 'gift', label: t('post.gift'), onPress: gifts.give });
+  const sheets = (
+    <>
+      <SheetSlot>{sharing && !held ? <SharePostSheet item={item} onClose={() => setSharing(false)} /> : null}</SheetSlot>
+      {reacted === null ? null : <ReactedPeople item={item} open={reacted} onClose={() => setReacted(false)} />}
+      {giftable ? gifts.sheet : null}
+      {answering.taking ? (
+        <Suspense fallback={null}>
+          <PostCamera answering={answering} mark={answering.taking.mark} writer={own || item.author.unavailable ? null : shownName(item.author)} />
+        </Suspense>
+      ) : null}
+    </>
+  );
+  return { deeds, sheets, gifts, showReacted: () => setReacted(true) };
+}

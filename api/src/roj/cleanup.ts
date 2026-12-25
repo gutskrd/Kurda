@@ -25,6 +25,7 @@ const overSql = (r: string): string => `(${r}.created_at < now() - make_interval
  */
 const looseSql = (f: string): string => `(${f}.reaction = '${ROJ_NOW}' AND ${f}.status = 'published' AND ${f}.updated_at < now() - interval '1 hour'
        AND NOT EXISTS (SELECT 1 FROM roj_seen s WHERE s.face_id = ${f}.id)
+       AND NOT EXISTS (SELECT 1 FROM post_engagements e WHERE e.face_id = ${f}.id)
        AND NOT EXISTS (SELECT 1 FROM moderation_cases c
                         WHERE c.source = 'report' AND c.source_ref = 'roj_face:' || ${f}.id::text AND c.${OPEN_CASE_PREDICATE}))`;
 

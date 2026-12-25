@@ -823,7 +823,6 @@ function SignedInRoot() {
               startWithPictures={route.params?.pickPictures}
               start={route.params?.start}
               asMeme={route.params?.meme}
-              quoteOf={route.params?.quoteOf}
               pictures={route.params?.pictures}
               onExit={backFrom(navigation)}
             />

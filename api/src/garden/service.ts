@@ -25,6 +25,7 @@ import {
   gardenGlimpse,
   hurryPrice,
   gardenNewDay,
+  harvestEvery,
   harvestThing,
   isCircleWork,
   isGardenKey,
@@ -42,6 +43,7 @@ import {
   nextLevel,
   noTileStock,
   pourGarden,
+  pouredKeepsake,
   raiseThing,
   themeZerPrice,
   thingView,
@@ -61,6 +63,7 @@ import {
   type GardenTileChange,
   type KeepsakeKey,
   type GardenAnswer,
+  type GardenPicked,
   type GardenFestival,
   type GardenLesson,
   type GardenVisitNote,
@@ -81,6 +84,7 @@ import {
   gewherPaidToday,
   lockPurse,
 } from '../earn/gewher.js';
+import { type PublicUrl, resolveAvatarUrl } from '../cosmetics/access.js';
 import { grantBagGiftWithin } from '../gifts/bag.js';
 import { availableSql } from '../moderation/availability.js';
 import { areFriendsSql } from '../users/age.js';
@@ -433,9 +437,19 @@ export async function looksOf(db: Executor, userId: string, shown: string): Prom
 const VISIT_NOTES_MOST = 20;
 
 /** Friends' words and waterings the owner has not read yet, newest first, from friends they still have. */
-async function visitNotes(db: Executor, userId: string, seen: Date | null): Promise<GardenVisitNote[]> {
-  const rows = await db.query<{ id: string; username: string; name: string; reaction: string | null; watered: boolean; at: Date }>(
-    `SELECT u.id, u.username::text AS username, COALESCE(u.display_name, u.username::text) AS name, gv.reaction, gv.watered, gv.at
+async function visitNotes(db: Executor, userId: string, seen: Date | null, publicUrl: PublicUrl): Promise<GardenVisitNote[]> {
+  const rows = await db.query<{
+    id: string;
+    username: string;
+    name: string;
+    photo: string | null;
+    avatar: string | null;
+    reaction: string | null;
+    watered: boolean;
+    at: Date;
+  }>(
+    `SELECT u.id, u.username::text AS username, COALESCE(u.display_name, u.username::text) AS name,
+            u.profile_photo_key AS photo, u.selected_avatar_key AS avatar, gv.reaction, gv.watered, gv.at
        FROM garden_visits gv JOIN users u ON u.id = gv.visitor_id
       WHERE gv.owner_id = $1 AND gv.at > $2 AND (gv.seen_at IS NULL OR gv.at > gv.seen_at)
         AND u.deleted_at IS NULL AND ${availableSql('u')} AND ${areFriendsSql('gv.visitor_id', '$1')}
@@ -446,6 +460,7 @@ async function visitNotes(db: Executor, userId: string, seen: Date | null): Prom
     id: r.id,
     username: r.username,
     name: r.name,
+    avatarUrl: resolveAvatarUrl(r.photo, r.avatar, publicUrl),
     reaction: isGardenReaction(r.reaction) ? r.reaction : null,
     watered: r.watered,
     at: r.at.toISOString(),
@@ -472,6 +487,7 @@ export class GardenService {
   constructor(
     private readonly pool: pg.Pool,
     private readonly wallet: WalletService,
+    private readonly publicUrl: PublicUrl = () => null,
   ) {}
 
   /**
@@ -544,7 +560,7 @@ export class GardenService {
       themes: looks.themes,
       days: row.learned_days,
       gift: row.gift,
-      visits: await visitNotes(db, userId, row.seen),
+      visits: await visitNotes(db, userId, row.seen, this.publicUrl),
       today: at.day,
       festival: await this.festival(db, at.day),
       builtWith: s.things.some((t) => isCircleWork(t.kind)) ? await builtWith(db, userId) : {},
@@ -570,7 +586,10 @@ export class GardenService {
       const pour = pourGarden(s, count, id);
       if (pour.poured === 0) throw new AppError('GARDEN_NO_WATER', 409, 'nothing here is thirsty now');
       await save(db, userId, s, pour.state);
-      return { ...NOTHING, grew: pour.grew, ready: pour.ready, poured: pour.poured, garden: await this.view(db, userId, pour.state, at) };
+      // The keepsake for water poured comes with the drops that reach it, and is asked about on no other pour.
+      const reached = pouredKeepsake(s.poured) !== pouredKeepsake(pour.state.poured);
+      const kept = reached ? await bringKeepsakes(db, userId, pour.state) : { state: pour.state, arrived: [] };
+      return { ...NOTHING, grew: pour.grew, ready: pour.ready, poured: pour.poured, arrived: kept.arrived, garden: await this.view(db, userId, kept.state, at) };
     });
   }
 
@@ -607,61 +626,72 @@ export class GardenService {
   }
 
   /**
-   * Picks what stands ready: the gems a harvest kind has gathered, paid to everyone, and a tree's crop, which pays
-   * everyone its gems on `TREE_GEM_CROPS_A_DAY` crops a day, a member Zêr on `TREE_ZER_CROPS_A_DAY`, and may put a gift
-   * in the bag. Picking empties the thing in the same transaction as the payment, so a retried request finds nothing to
-   * pick; the gathered gems' key is new for every pick, since a fruit tree counts only its crops, and the crop's keys
-   * are by thing and crop. 404 GARDEN_NOT_FOUND, 409 GARDEN_NOT_READY.
+   * Picks what stands ready, the one thing `id` names or everything when it is left out: the gems a harvest kind has
+   * gathered, paid to everyone, and a tree's crop, which pays everyone its gems on `TREE_GEM_CROPS_A_DAY` crops a day, a
+   * member Zêr on `TREE_ZER_CROPS_A_DAY`, and may put a gift in the bag. Picking empties the things in the same
+   * transaction as the payment, so a retried request finds nothing to pick. Gathered gems are paid once a source, under a
+   * new key for every pick, since a fruit tree counts only its crops; a crop's keys are by thing and crop.
+   * 404 GARDEN_NOT_FOUND, 409 GARDEN_NOT_READY.
    */
-  async harvest(userId: string, id: string, now: Date = new Date()): Promise<GardenChange> {
+  async harvest(userId: string, id?: string, now: Date = new Date()): Promise<GardenChange> {
     return this.change(userId, true, now, async (db, s, at) => {
-      const thing = s.things.find((t) => t.id === id);
-      if (!thing) throw new AppError('GARDEN_NOT_FOUND', 404, 'nothing like that grows in this garden');
-      const picked = harvestThing(s, id);
-      if (!picked) throw new AppError('GARDEN_NOT_READY', 409, 'there is nothing to pick here yet');
-      await save(db, userId, s, picked.state);
-      const round = String(picked.state.things.find((t) => t.id === id)?.harvests ?? 1);
-      let zer = 0;
-      let bagGift: GardenChange['bagGift'] = null;
-      if (picked.tree) {
+      if (id !== undefined && !s.things.some((t) => t.id === id)) throw new AppError('GARDEN_NOT_FOUND', 404, 'nothing like that grows in this garden');
+      const one = id === undefined ? null : harvestThing(s, id);
+      const every = id === undefined ? harvestEvery(s) : { state: one?.state ?? s, picks: one ? [{ id, gewher: one.gewher, tree: one.tree, crop: one.crop }] : [] };
+      if (every.picks.length === 0) throw new AppError('GARDEN_NOT_READY', 409, 'there is nothing to pick here yet');
+      await save(db, userId, s, every.state);
+      const after = new Map(every.state.things.map((t) => [t.id, t]));
+      const picked: GardenPicked[] = every.picks.map((p) => ({ id: p.id, gewher: 0, zer: 0, gift: null }));
+      // Gathered gems, one payment for the beds and one for the hives; what the day's cap leaves goes to the first picked.
+      for (const source of ['harvest', 'honey'] as const) {
+        const its = every.picks.filter((p) => p.gewher > 0 && (after.get(p.id)!.kind === 'beehive') === (source === 'honey'));
+        if (its.length === 0) continue;
+        const gems = await earnGewherWithin(db, this.wallet, {
+          userId,
+          amount: its.reduce((sum, p) => sum + p.gewher, 0),
+          source,
+          refId: its[0]!.id,
+          idempotencyKey: `garden-pick:${its[0]!.id}:${randomUUID()}`,
+        });
+        let left = gems.granted;
+        for (const p of its) {
+          const paid = Math.min(p.gewher, left);
+          picked.find((x) => x.id === p.id)!.gewher += paid;
+          left -= paid;
+        }
+      }
+      let cropLater = false;
+      for (const p of every.picks) {
+        if (!p.tree) continue;
+        const its = picked.find((x) => x.id === p.id)!;
+        const round = String(after.get(p.id)!.harvests);
         const paid = await earnWithin(db, this.wallet, {
           userId,
           amount: TREE_HARVEST_ZER,
           reason: TREE_HARVEST_REASON,
-          refId: id,
-          idempotencyKey: `garden-tree:${id}:${round}`,
+          refId: p.id,
+          idempotencyKey: `garden-tree:${p.id}:${round}`,
           perDay: TREE_ZER_CROPS_A_DAY,
           now,
         });
-        zer = paid.granted;
-        const bag = await grantBagGiftWithin(db, { userId, source: 'harvest', ref: `${id}:${round}` });
-        bagGift = bag ? { sku: bag.sku, name: bag.name } : null;
-      }
-      let gewher = 0;
-      if (picked.gewher > 0) {
-        const gems = await earnGewherWithin(db, this.wallet, {
-          userId,
-          amount: picked.gewher,
-          source: thing.kind === 'beehive' ? 'honey' : 'harvest',
-          refId: id,
-          idempotencyKey: `garden-pick:${id}:${randomUUID()}`,
-        });
-        gewher = gems.granted;
-      }
-      let cropLater = false;
-      if (picked.crop > 0) {
+        its.zer = paid.granted;
+        const bag = await grantBagGiftWithin(db, { userId, source: 'harvest', ref: `${p.id}:${round}` });
+        its.gift = bag ? { sku: bag.sku, name: bag.name } : null;
+        if (p.crop <= 0) continue;
         const crop = await earnGewherWithin(db, this.wallet, {
           userId,
-          amount: picked.crop,
+          amount: p.crop,
           source: 'crop',
-          refId: id,
-          idempotencyKey: `garden-crop:${id}:${round}`,
+          refId: p.id,
+          idempotencyKey: `garden-crop:${p.id}:${round}`,
           perDay: { most: TREE_GEM_CROPS_A_DAY, zone: at.zone },
         });
-        gewher += crop.granted;
-        cropLater = crop.cappedBy === 'daily_count';
+        its.gewher += crop.granted;
+        cropLater ||= crop.cappedBy === 'daily_count';
       }
-      return { ...NOTHING, gewher, zer, bagGift, cropLater, garden: await this.view(db, userId, picked.state, at) };
+      const total = (key: 'gewher' | 'zer'): number => picked.reduce((sum, p) => sum + p[key], 0);
+      const bagGift = picked.find((p) => p.gift)?.gift ?? null;
+      return { ...NOTHING, gewher: total('gewher'), zer: total('zer'), picked, bagGift, cropLater, garden: await this.view(db, userId, every.state, at) };
     });
   }
 

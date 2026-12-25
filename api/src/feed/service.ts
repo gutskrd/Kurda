@@ -453,8 +453,8 @@ export class FeedService {
       readableCommentCounts(this.pool, type, rows.filter((r) => r.source === type).map((r) => ({ id: r.id, stored: r.comment_count })), viewerId);
     const [authors, libraryEngagement, imageEngagement, pictures, { decors, answers, first }, gifts, libraryComments, imageComments] = await Promise.all([
       loadAuthors(this.pool, rows.map((r) => r.author_id), publicUrl, viewerId),
-      this.engagement.forPosts(viewerId, 'library', libraryIds),
-      this.engagement.forPosts(viewerId, 'image', rows.filter((r) => r.source === 'image').map((r) => r.id)),
+      this.engagement.forPosts(viewerId, 'library', libraryIds, publicUrl),
+      this.engagement.forPosts(viewerId, 'image', rows.filter((r) => r.source === 'image').map((r) => r.id), publicUrl),
       this.pictures(libraryIds, publicUrl),
       this.written(libraryIds, viewerId, publicUrl),
       postGiftsFor(this.pool, rows.map((r) => ({ type: r.source, id: r.id })), viewerId, publicUrl),

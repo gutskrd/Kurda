@@ -9,6 +9,7 @@ import {
   GARDEN_LEVELS,
   GARDEN_MOST,
   GARDEN_RAISE,
+  GARDEN_SIDE,
   GARDEN_TOP_LEVEL,
   GARDEN_WATER_MOST,
   GARDEN_FIRST_WELL,
@@ -26,7 +27,9 @@ import {
   gardenNewDay,
   hurryPrice,
   gardenUse,
+  harvestEvery,
   harvestThing,
+  squareNextTo,
   isOpen,
   isReady,
   keepsakesDue,
@@ -273,6 +276,31 @@ describe('harvests', () => {
     expect(picked.state.things[0]).toMatchObject({ held: 0, harvests: 1 });
   });
 
+  it('finds the next square of a row: beside the last, on along it, then the row after, and none on a full hill', () => {
+    const s = garden([]);
+    expect(squareNextTo({ ...s, things: [thing('a', 'tulips', 2, 2, 0)] }, 2, 2)).toEqual([3, 2]);
+    const row = [2, 3, 4].map((u) => thing(`r${u}`, 'tulips', u, 2, 0));
+    expect(squareNextTo({ ...s, things: row }, 4, 2)).toEqual([4, 3]);
+    const all = LANDING_ORDER.filter(([u, v]) => isOpen(u, v, s.level)).map(([u, v]) => thing(`f${u}${v}`, 'flag', u, v, 0));
+    expect(squareNextTo({ ...s, things: all }, 3, 3)).toBeNull();
+  });
+
+  it('picks everything that stands ready at once, and leaves what does not and what is in the shed', () => {
+    const ripe = thing('v', 'tomatoes', 2, 3, GARDEN_KINDS.tomatoes.drops * 2, { held: 2 });
+    const bed = thing('p', 'pumpkin', 4, 3, GARDEN_KINDS.pumpkin.drops * 2);
+    const tree = thing('a', 'hinar', 3, 3, (TREE_GROWN_DROPS + TREE_CROP_DROPS) * 2, { held: 8 });
+    const away = thing('s', 'tomatoes', null, null, GARDEN_KINDS.tomatoes.drops * 2, { held: 2 });
+    const s = garden([ripe, bed, tree, away]);
+    const all = harvestEvery(s);
+    expect(all.picks).toEqual([
+      { id: 'v', gewher: 2, tree: false, crop: 0 },
+      { id: 'a', gewher: 8, tree: true, crop: 10 },
+    ]);
+    // the garden after it is the one picking them one by one leaves
+    expect(all.state).toEqual(harvestThing(harvestThing(s, 'v')!.state, 'a')!.state);
+    expect(harvestEvery(all.state)).toEqual({ state: all.state, picks: [] });
+  });
+
   it('pays every gem-bought tree’s crop in gems by its price, and a rare tree’s in none', () => {
     expect(['beru', 'spindar', 'kaj', 'behiv', 'apple', 'hinar'].map((k) => cropGewherOf(k as GardenKey))).toEqual([3, 5, 6, 8, 9, 10]);
     expect(['payiz', 'miraz', 'sev', 'tomatoes', 'bench'].map((k) => cropGewherOf(k as GardenKey))).toEqual([0, 0, 0, 0, 0]);
@@ -459,12 +487,14 @@ describe('raising things', () => {
 });
 
 describe('how many of a kind', () => {
-  it('lets a garden have one well, one hive and one of each tree, and two of each flower and crop', () => {
-    expect([GARDEN_MOST.well, GARDEN_MOST.beehive, GARDEN_MOST.apple, GARDEN_MOST.kaj, GARDEN_MOST.roses, GARDEN_MOST.pumpkin]).toEqual([1, 1, 1, 1, 2, 2]);
-    // with the most of everything but what circles build, the open hill is about full, and the shed keeps the odd one over
-    const all = GARDEN_KEYS.filter((k) => !isCircleWork(k)).reduce((n, k) => n + GARDEN_MOST[k], 0);
-    expect(all).toBeLessThanOrEqual(52);
-    expect(all).toBeGreaterThan(40);
+  it('keeps what gathers gems few, and lets flowers, bushes and benches fill a row across the hill', () => {
+    expect([GARDEN_MOST.well, GARDEN_MOST.beehive, GARDEN_MOST.apple, GARDEN_MOST.kaj, GARDEN_MOST.pumpkin]).toEqual([1, 1, 1, 1, 2]);
+    for (const k of GARDEN_KEYS) {
+      if (GARDEN_KINDS[k].yields > 0) expect(GARDEN_MOST[k], k).toBeLessThanOrEqual(2);
+      if (GARDEN_KINDS[k].family === 'flower' || k === 'flowerBush' || k === 'bench') expect(GARDEN_MOST[k], k).toBeGreaterThan(GARDEN_SIDE);
+    }
+    // One of everything leaves room on the open hill for a learner's own choice of more.
+    expect(GARDEN_KEYS.filter((k) => !isCircleWork(k)).length).toBeLessThan(GARDEN_SIDE * GARDEN_SIDE - 10);
   });
 
   it('lets a whole garden at its top gather a steady day’s gems, not a runaway one', () => {

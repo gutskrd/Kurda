@@ -11,6 +11,7 @@ import { asFeedItem } from '../../library/asFeedItem';
 import { ownAvatarUrl } from '../../profile/Avatar';
 import { quietKey, useMutedAuthors, useNotInterested } from '../quiet';
 import { getHomePages, tellSeen, type FeedQuery } from '../api';
+import { onEngaged } from '../engaged';
 import { sidesOf, wordsLarge } from '../postSides';
 import { feedImages, type FeedItem } from '../types';
 
@@ -44,7 +45,7 @@ export interface HomePagesState {
   showWaiting: () => void;
   refresh: () => Promise<void>;
   loadMore: (again?: boolean) => void;
-  /** Replaces one post in place, so a like does not ask for the pages again. */
+  /** Replaces one post in place, so a comment does not ask for the pages again. */
   replace: (next: FeedItem) => void;
   /** The page of this post, or null for another page, is the one standing still. */
   standing: (index: number) => void;
@@ -181,6 +182,17 @@ export function useHomePages(query: HomeQuery, closed: boolean, onShared?: () =>
     setPages((was) => was && was.map(changed));
     setMine((was) => was.map(changed));
   }, []);
+
+  // Reacted to or saved, here or on the post's own page.
+  useEffect(
+    () =>
+      onEngaged((key, engagement) => {
+        const changed = <P extends HomePageItem>(p: P): P => (isPost(p) && p.post.key === key ? { ...p, post: { ...p.post, engagement } } : p);
+        setPages((was) => was && was.map(changed));
+        setMine((was) => was.map(changed));
+      }),
+    [],
+  );
 
   useEffect(
     () =>

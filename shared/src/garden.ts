@@ -341,14 +341,20 @@ export const GARDEN_RAISE = {
   fine: { costs: climb(80, 1100, GARDEN_TOP_LEVEL - 1), more: 0, until: 1 },
 } as const;
 
+/** The most of a flower, a bush or a bench: a row across the whole hill and one to spare. */
+const A_ROW = 8;
+
 /**
- * The most of each kind one garden may have, standing or in the shed: one well, one hive, one birdhouse and one of each
- * tree, and two of each flower, crop, bench and bush. Few of each makes every one count and spreads the squares over
- * many kinds; with the most of everything the open hill is just about full, and what its learner built with circles comes
- * on top, the shed keeping whatever has no square.
+ * The most of each kind one garden may have, standing or in the shed. What gathers gems stays few, two of each crop and
+ * one of each tree, the hive and the well, so the gems a day end somewhere. Flowers, bushes and benches gather nothing
+ * and are there to draw with: a row of tulips, a hedge, a rose garden. The hill has fewer squares than all of them
+ * together, so every garden is a choice, and the shed keeps whatever has no square.
  */
 export const GARDEN_MOST: Readonly<Record<GardenKey, number>> = Object.fromEntries(
-  GARDEN_KEYS.map((k) => [k, inBed(k) || k === 'bench' || k === 'flowerBush' ? 2 : 1]),
+  GARDEN_KEYS.map((k) => {
+    const { family } = GARDEN_KINDS[k];
+    return [k, family === 'flower' || k === 'bench' || k === 'flowerBush' ? A_ROW : family === 'vegetable' ? 2 : 1];
+  }),
 ) as Record<GardenKey, number>;
 
 /** How many of a kind a garden has, standing or in the shed. */
@@ -444,7 +450,10 @@ export const LANDING_ORDER: ReadonlyArray<readonly [number, number]> = (() => {
   return out.sort((a, b) => ringOf(a[0], a[1]) - ringOf(b[0], b[1]) || turn(a) - turn(b));
 })();
 
-const at = (s: GardenState, u: number, v: number): GardenThing | undefined => s.things.find((t) => t.u === u && t.v === v);
+/** What says which squares are free: how much land is open, and what stands on it. */
+type OpenLand = { level: GardenLevel; things: ReadonlyArray<Pick<GardenThing, 'kind' | 'u' | 'v'>> };
+
+const at = <T extends { u: number | null; v: number | null }>(s: { things: readonly T[] }, u: number, v: number): T | undefined => s.things.find((t) => t.u === u && t.v === v);
 
 /** What stands tall or wide on its square: set close to another such thing, or in front of something low, it hides it. */
 const STANDS_TALL: ReadonlySet<GardenKey> = new Set<GardenKey>(['well', 'beehive', 'flag', 'awardCup', 'appleCup', 'sunStone', 'fireBowl', 'birdhouse', 'sunflowers', 'kani', 'colan', 'kepir', 'tevn', 'kevokxane', 'kela']);
@@ -454,7 +463,7 @@ const standsTall = (key: GardenKey): boolean => isTree(key) || STANDS_TALL.has(k
  * How crowded a free square would leave a new thing of a kind, from what stands on the eight squares round it: two tall
  * things crowd each other unless they stand side by side across the view, and a tall thing hides a low one just behind it.
  */
-function crowding(things: readonly GardenThing[], kind: GardenKey, u: number, v: number): number {
+function crowding(things: OpenLand['things'], kind: GardenKey, u: number, v: number): number {
   let score = 0;
   for (const t of things) {
     if (t.u === null || t.v === null) continue;
@@ -474,13 +483,27 @@ function crowding(things: readonly GardenThing[], kind: GardenKey, u: number, v:
  * landing order; with one it is the least crowded, tall things leaning to the back of the land and low ones to the front,
  * as in a garden border, so nothing new is set down on top of what is already there.
  */
-export function landingSquare(s: GardenState, kind?: GardenKey): [number, number] | null {
+export function landingSquare(s: OpenLand, kind?: GardenKey): [number, number] | null {
   let best: { square: [number, number]; score: number } | null = null;
   for (const [u, v] of LANDING_ORDER) {
     if (!isOpen(u, v, s.level) || at(s, u, v)) continue;
     if (!kind) return [u, v];
     const score = crowding(s.things, kind, u, v) + (standsTall(kind) ? 0.1 : -0.1) * (u + v);
     if (!best || score < best.score) best = { square: [u, v], score };
+  }
+  return best?.square ?? null;
+}
+
+/** The free open square closest to one just filled, first along its row, so that several of a kind go down one after another. */
+export function squareNextTo(s: OpenLand, u: number, v: number): [number, number] | null {
+  let best: { square: [number, number]; far: number } | null = null;
+  for (let b = 0; b < GARDEN_SIDE; b++) {
+    for (let a = 0; a < GARDEN_SIDE; a++) {
+      if (!isOpen(a, b, s.level) || at(s, a, b)) continue;
+      // Steps away, a step along the row counting a little less than one across, and one forward less than one back.
+      const far = Math.abs(a - u) + 1.2 * Math.abs(b - v) + (a < u ? 0.1 : 0) + (b < v ? 0.05 : 0);
+      if (!best || far < best.far) best = { square: [a, b], far };
+    }
   }
   return best?.square ?? null;
 }
@@ -743,6 +766,19 @@ export function harvestThing(s: GardenState, id: string): GardenHarvest | null {
   return { state: { ...s, things: s.things.map((x) => (x.id === id ? after : x)) }, gewher: t.held, tree, crop: tree ? cropGewherOf(t.kind) : 0 };
 }
 
+/** Picks everything that stands ready, in the order it was planted, each as `harvestThing` picks it. */
+export function harvestEvery(s: GardenState): { state: GardenState; picks: Array<Omit<GardenHarvest, 'state'> & { id: string }> } {
+  let state = s;
+  const picks: Array<Omit<GardenHarvest, 'state'> & { id: string }> = [];
+  for (const { id } of s.things) {
+    const picked = harvestThing(state, id);
+    if (!picked) continue;
+    state = picked.state;
+    picks.push({ id, gewher: picked.gewher, tree: picked.tree, crop: picked.crop });
+  }
+  return { state, picks };
+}
+
 /** Why a move cannot be made; the well is the garden's spring and never goes to the shed. */
 export type GardenMoveRefusal = 'missing' | 'closed' | 'taken' | 'stays';
 
@@ -777,9 +813,10 @@ export function nextLevel(s: Pick<GardenState, 'level' | 'poured'>): (GardenGrow
 }
 
 /**
- * The keepsakes a learner has come to and does not hold, for the days they have learned, one after another or not, the drops poured into the garden, whether they
- * have moved up a league, whether they have finished the whole lesson road, by the rule that earns its first certificate,
- * whether they have just finished a lesson during Newroz, and what they have built with a circle.
+ * The keepsakes a learner has come to and does not hold, for the days they have learned, one after another or not, the
+ * drops poured into the garden, whether they have moved up a league, whether they have finished the whole lesson road,
+ * by the rule that earns its first certificate, whether they have just finished a lesson during Newroz, and what they
+ * have built with a circle.
  */
 export function keepsakesDue(
   held: ReadonlySet<GardenKey>,
@@ -796,6 +833,9 @@ export function keepsakesDue(
     return rule.promotion === true && facts.promoted === true;
   });
 }
+
+/** Whether `poured` drops have reached the keepsake that water brings. */
+export const pouredKeepsake = (poured: number): boolean => Object.values(KEEPSAKES).some((rule) => rule.poured !== undefined && poured >= rule.poured);
 
 /** One thing as the apps show it. */
 export interface GardenThingView {
@@ -962,6 +1002,14 @@ export const gardenKeyOfTree = (species: TreeSpecies): GardenKey => species;
 /** Whether a garden key names one of the tree's own kinds, so older apps can be answered about it as a tree. */
 export const isTreeKey = (key: GardenKey): key is GardenKey & TreeSpecies => isTreeSpecies(key);
 
+/** What picking one thing paid: its gems, a member's Zêr, and a gift for the bag. */
+export interface GardenPicked {
+  id: string;
+  gewher: number;
+  zer: number;
+  gift: { sku: string; name: string } | null;
+}
+
 /** What every garden request answers (`/me/garden` and its actions): the garden after it, and what the request did. */
 export interface GardenAnswer {
   garden: MyGarden;
@@ -970,9 +1018,11 @@ export interface GardenAnswer {
   /** things that came ready to pick, by id */
   ready: string[];
   poured: number;
-  /** gems and Zêr a harvest paid */
+  /** gems and Zêr a harvest paid, over everything it picked */
   gewher: number;
   zer: number;
+  /** each thing a harvest picked and what it paid, in the order they were picked; missing from an older server */
+  picked?: GardenPicked[];
   /** the new thing a purchase set down */
   placed: string | null;
   /** the ids of keepsakes that arrived with this request */

@@ -1,5 +1,6 @@
 import type pg from 'pg';
-import type { LetterDecor } from '@kurda/shared';
+import type { LetterDecor, RojMark } from '@kurda/shared';
+import { markSql } from '../social/post-reactions.js';
 
 /** A written post in someone's data export. */
 export interface ExportedPost {
@@ -85,4 +86,24 @@ export async function exportPosts(
       createdAt: r.created_at, updatedAt: r.updated_at,
     })),
   };
+}
+
+/** A post someone reacted to, saved or reposted. */
+export interface ExportedMark {
+  post: string;
+  kind: 'reaction' | 'saved' | 'repost';
+  /** which reaction; the face behind it is among their faces */
+  reaction: RojMark | null;
+  at: Date;
+}
+
+/** Every post someone reacted to, saved or reposted, for their data export: the posts by id, since they are other people's. */
+export async function exportMarks(executor: Pick<pg.Pool, 'query'>, userId: string): Promise<ExportedMark[]> {
+  const res = await executor.query<ExportedMark>(
+    `SELECT e.target_id AS post, CASE e.kind WHEN 'like' THEN 'reaction' WHEN 'bookmark' THEN 'saved' ELSE e.kind END AS kind,
+            CASE WHEN e.kind = 'like' THEN ${markSql('e')} END AS reaction, e.created_at AS at
+       FROM post_engagements e WHERE e.user_id = $1 ORDER BY e.created_at, e.target_id`,
+    [userId],
+  );
+  return res.rows;
 }

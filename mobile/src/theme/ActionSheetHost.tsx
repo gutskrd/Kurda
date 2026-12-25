@@ -79,6 +79,8 @@ const PICTURE: Partial<Record<string, IconName>> = {
   'arrow.counterclockwise': 'undo',
   bell: 'bell',
   'bell.slash': 'bell-slash',
+  bookmark: 'bookmark',
+  'bookmark.fill': 'bookmark-fill',
   'bubble.left.and.bubble.right': 'chat',
   'eye.slash': 'eye-off',
   flag: 'flag',

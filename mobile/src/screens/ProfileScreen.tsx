@@ -359,7 +359,7 @@ function AccountProfile() {
     { key: 'zer', label: 'Zêr', value: settled ? (short(zer) ?? '—') : null, whole: whole(zer), onPress: () => navigation.navigate('Shop') },
   ];
 
-  // What you posted, played, liked, reposted and saved; a pull asks for it again.
+  // What you posted, played, reacted to and saved; a pull asks for it again.
   const activity = useProfileActivity({ userId: me?.id ?? user?.id, sections: progress?.sections, own: true, reload: reloadKey });
 
   const face = (

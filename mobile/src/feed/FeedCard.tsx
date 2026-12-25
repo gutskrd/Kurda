@@ -3,30 +3,31 @@ import { useNavigation } from '@react-navigation/native';
 import { Animated, StyleSheet, View, useWindowDimensions, type StyleProp, type ViewStyle } from 'react-native';
 import { Text, AnimatedText } from '../theme/Text';
 import { Pressable, ReachGroup } from '../theme/Pressable';
-import { useAuth } from '../auth/AuthContext';
-import { useIntents } from '../api/optimistic';
 import { useAccountGate } from '../auth/AccountGate';
 import { haptic } from '../feedback/haptics';
-import { HeartBurst, heldDim } from '../theme/MotionParts';
+import { heldDim } from '../theme/MotionParts';
 import { useReducedMotion } from '../a11y/useReducedMotion';
-import { MIN_TOUCH_TARGET, REACH_OPEN, reachSlop } from '../a11y/a11y';
+import { MIN_TOUCH_TARGET, REACH_OPEN, decorative, reachSlop } from '../a11y/a11y';
 import { ActionMenu } from '../theme/ActionMenu';
 import type { RootNavigation } from '../navigation/rootStack';
 import { Avatar } from '../profile/Avatar';
 import { DayFace } from '../roj/DayFace';
+import { FACE_ROW, FaceRow, useComing } from '../roj/FaceRow';
+import { FaceRound } from '../roj/FaceRound';
 import { fontScaleCap, layout, radii, spacing, typography } from '../theme/tokens';
-import { Icon, type IconName } from '../theme/Icon';
+import { Icon } from '../theme/Icon';
 import { useTheme } from '../theme/ThemeProvider';
 import { useI18n } from '../i18n/I18nContext';
 import { noticeTime } from '../notifications/inbox';
-import { formatCompact, formatNumber } from '../i18n/format';
+import { formatCompact } from '../i18n/format';
 import { springTo, timing } from '../theme/animate';
 import { useDirection } from '../reports/direction';
-import { setEngagement } from './api';
-import { SharePostSheet } from './SharePostSheet';
-import { PostGiftsRow, usePostGifts } from './PostGifts';
-import { canGiveGifts } from '../gifts/access';
-import { CARD_LABEL_KEY, feedImages, type EngagementKind, type FeedItem, type PostEngagement } from './types';
+import { PostGiftsRow } from './PostGifts';
+import { MineMark, OthersReacted } from './PostFaces';
+import { usePostDeeds, type PostDeed } from './usePostDeeds';
+import { useBroughtInSight } from './PostScroll';
+import { facesOut, shutFaces, usePostEngagement, type Mine, type PostEngagementState } from './usePostEngagement';
+import { CARD_LABEL_KEY, feedImages, type FeedItem } from './types';
 import { PostPictures } from '../composer/PostPictures';
 import { usePostMenu } from '../composer/PostExtras';
 import { useHiddenByBlock } from '../social/blocks';
@@ -39,13 +40,11 @@ import { DEFAULT_WRITING_FONT, drawnOn, paperOfPost, type LetterDecor } from '@k
 import { PostOnPaper, PostStrip, decorated, sheetFor, useStripType } from './PostPaper';
 import { fontOf } from '../writing/faces';
 import { withStickers } from '../letters/stickerKit';
-import { showSnack } from '../theme/snack';
 import { SheetSlot } from '../theme/SheetSlot';
 import { PollBlock } from './PollBlock';
 import { QuoteCard } from './QuoteCard';
 import { SidesCard } from './SidesCard';
 import { sidesOf } from './postSides';
-import { RepostSheet } from './RepostSheet';
 
 /** The author's avatar: big enough to recognise, small enough for one line. */
 const AUTHOR = 32;
@@ -55,191 +54,10 @@ const AUTHOR = 32;
  */
 export const DOUBLE_TAP_MS = 220;
 
-const FLAG = { like: 'liked', repost: 'reposted', bookmark: 'bookmarked' } as const;
-const COUNT = { like: 'likes', repost: 'reposts', bookmark: 'bookmarks' } as const;
-
-/** The server's engagement with each wanted flag laid over it, its count moved by one where the two differ. */
-function withWishes(told: PostEngagement, wanted: (kind: EngagementKind) => boolean): PostEngagement {
-  const shown = { ...told };
-  for (const kind of ['like', 'repost', 'bookmark'] as const) {
-    const on = wanted(kind);
-    if (on === told[FLAG[kind]]) continue;
-    shown[FLAG[kind]] = on;
-    shown[COUNT[kind]] = Math.max(0, told[COUNT[kind]] + (on ? 1 : -1));
-  }
-  return shown;
-}
-
-/** A post's like, repost and save as drawn, and the taps that change them; shared by its card and its own page. */
-export interface PostEngagementState {
-  shown: PostEngagement;
-  /** Goes up with each like made here, for the heart's burst. */
-  likes: number;
-  like: () => void;
-  act: (kind: EngagementKind) => void;
-  /** Whether a tap on one of the three may go ahead: a guest is offered an account instead. */
-  may: (kind: EngagementKind) => boolean;
-}
-
 /**
- * Like, repost and save, each shown at once and sent on its own (api/optimistic.ts); the server's answer brings the
- * true totals, and a refusal goes back with a short message. Guests are offered an account first (auth/AccountGate).
- * `onChanged` is told the fresh totals.
+ * The row of pills under a post, a few of everybody's reactions at the far end, with the post's gifts in a small row above
+ * them (PostGifts). Reacting brings the faces in where the pills stand.
  */
-export function usePostEngagement(item: FeedItem, onChanged?: (next: FeedItem) => void): PostEngagementState {
-  const { client } = useAuth();
-  const { require } = useAccountGate();
-  const { t } = useI18n();
-  const navigation = useNavigation<RootNavigation>();
-  const [likes, setLikes] = useState(0);
-  // The engagement as the server last told it: the item's, or a fresher answer to a tap here.
-  const [told, setTold] = useState(item.engagement);
-  useEffect(() => setTold(item.engagement), [item.engagement]);
-
-  const wishes = useIntents<EngagementKind, boolean, { on: boolean; engagement: PostEngagement }>(
-    async (kind, on) => {
-      const res = await setEngagement(client, item, kind, on);
-      if (res.ok) {
-        setTold(res.data.engagement);
-        onChanged?.({ ...item, engagement: res.data.engagement });
-        // A save is said once it is kept, with the way to the list it joined; letting one go is said quietly.
-        if (kind === 'bookmark') {
-          showSnack(
-            on
-              ? { icon: 'bookmark-fill', text: t('feed.savedSnack'), action: { label: t('feed.seeAllSaved'), onPress: () => navigation.navigate('Saved') } }
-              : { icon: 'bookmark', text: t('feed.unsavedSnack') },
-          );
-        }
-      }
-      return res;
-    },
-    { answered: (data) => data.on },
-  );
-  const shown = withWishes(told, (kind) => wishes.shown(kind, told[FLAG[kind]]));
-  const now = useRef(shown);
-  now.current = shown;
-
-  /** Whether a tap on one of the three may go ahead: a guest is offered an account first, before any feedback. */
-  const may = useCallback((kind: EngagementKind): boolean => require(kind === 'bookmark' ? 'save' : 'react'), [require]);
-
-  const act = useCallback(
-    (kind: EngagementKind) => {
-      if (!may(kind)) return;
-      const on = !now.current[FLAG[kind]];
-      // Felt as a like is when it goes on; taking it back is quiet.
-      if (on) haptic('tap');
-      wishes.want(kind, on, told[FLAG[kind]]);
-    },
-    [may, wishes, told],
-  );
-
-  const like = useCallback(() => {
-    if (!may('like')) return;
-    // A like is felt and pops; taking one back is quiet.
-    if (!now.current.liked) {
-      haptic('tap');
-      setLikes((n) => n + 1);
-    }
-    wishes.want('like', !now.current.liked, told.liked);
-  }, [may, wishes, told]);
-
-  return { shown, likes, like, act, may };
-}
-
-/** One thing that can be done with a post: a pill under it on a card, a button beside it on its page. */
-export interface PostDeed {
-  key: 'like' | 'comment' | 'repost' | 'share' | 'gift' | 'save';
-  icon: IconName;
-  label: string;
-  /** The colour it wears once done; none while it is not. */
-  tint?: string;
-  /** The line round a filled glyph too light for the page on its own. */
-  edge?: string;
-  on?: boolean;
-  count?: number;
-  /** Goes up with each like made here, for the heart's burst. */
-  burst?: number;
-  onPress: () => void;
-}
-
-/**
- * What can be done with a post, in one order everywhere: like, comments, repost, share, gift and save, with the sheets
- * they open. Repost on a written post opens a small sheet of Repost and Quote (RepostSheet); an older picture post cannot
- * be quoted, so there it reposts at once. Share opens a sheet that passes the post on, out of the app or to a friend in
- * chat (SharePostSheet); gift opens the gift sheet for this post, which says in one line when the rules do not let a gift
- * go yet. A post still being checked cannot be passed on or given to yet, so it has neither repost, gift nor share; nor
- * is there a gift for one's own post, or for a child's profile.
- */
-export function usePostDeeds(item: FeedItem, engage: PostEngagementState, onComment: () => void): { deeds: PostDeed[]; sheets: React.JSX.Element; gifts: ReturnType<typeof usePostGifts> } {
-  const { colors } = useTheme();
-  const { t, locale } = useI18n();
-  const { user } = useAuth();
-  const navigation = useNavigation<RootNavigation>();
-  const [sharing, setSharing] = useState(false);
-  const [reposting, setReposting] = useState(false);
-  const gifts = usePostGifts(item);
-  const e = engage.shown;
-  const count = (n: number): number | undefined => (n > 0 ? n : undefined);
-  const held = item.review === 'held';
-  const giftable = !held && canGiveGifts(user) && user?.id !== item.author.id && !item.author.unavailable;
-  const repost = (): void => {
-    if (item.targetType !== 'library') engage.act('repost');
-    else if (engage.may('repost')) setReposting(true);
-  };
-  const deeds: PostDeed[] = [
-    { key: 'like', icon: e.liked ? 'heart-fill' : 'heart', tint: e.liked ? colors.like : undefined, on: e.liked, label: e.liked ? t('feed.unlike') : t('feed.like'), count: count(e.likes), burst: engage.likes, onPress: engage.like },
-    {
-      key: 'comment',
-      icon: 'chat',
-      label: item.commentCount === 1 ? t('composer.commentOne') : t('feed.comments', { count: formatNumber(item.commentCount, locale) }),
-      count: count(item.commentCount),
-      onPress: onComment,
-    },
-  ];
-  if (!held) {
-    deeds.push(
-      { key: 'repost', icon: e.reposted ? 'repost-done' : 'repost', on: e.reposted, tint: e.reposted ? colors.success : undefined, label: e.reposted ? t('repost.undo') : t('repost.do'), count: count(e.reposts), onPress: repost },
-      // The paper plane, as on Messages: one picture for passing something on.
-      { key: 'share', icon: 'share', label: t('share.post'), onPress: () => setSharing(true) },
-    );
-  }
-  if (giftable) deeds.push({ key: 'gift', icon: 'gift', label: t('post.gift'), onPress: gifts.give });
-  deeds.push({
-    key: 'save',
-    icon: e.bookmarked ? 'bookmark-fill' : 'bookmark',
-    tint: e.bookmarked ? colors.saved : undefined,
-    edge: e.bookmarked ? colors.savedEdge : undefined,
-    on: e.bookmarked,
-    label: e.bookmarked ? t('feed.removeFromSaved') : t('feed.save'),
-    onPress: () => engage.act('bookmark'),
-  });
-  const sheets = (
-    <>
-      <SheetSlot>{sharing && !held ? <SharePostSheet item={item} onClose={() => setSharing(false)} /> : null}</SheetSlot>
-      <SheetSlot>
-        {reposting && !held ? (
-          <RepostSheet
-            item={item}
-            reposted={e.reposted}
-            onRepost={() => {
-              setReposting(false);
-              engage.act('repost');
-            }}
-            onQuote={() => {
-              setReposting(false);
-              navigation.navigate('Compose', { quoteOf: item.id });
-            }}
-            onClose={() => setReposting(false)}
-          />
-        ) : null}
-      </SheetSlot>
-      {giftable ? gifts.sheet : null}
-    </>
-  );
-  return { deeds, sheets, gifts };
-}
-
-/** The row of pills under a post, save alone at the far end, with the post's gifts in a small row above them (PostGifts). */
 export function PostActions({
   item,
   engage,
@@ -250,41 +68,63 @@ export function PostActions({
   onComment: () => void;
 }): React.JSX.Element {
   const dir = useDirection();
-  const { deeds, sheets, gifts } = usePostDeeds(item, engage, onComment);
-  const pill = ({ key, ...deed }: PostDeed): React.JSX.Element => <Action key={key} {...deed} inkCount={key === 'like'} counted={key === 'comment'} />;
+  const { colors } = useTheme();
+  const width = usePageWidth();
+  const { deeds, sheets, gifts, showReacted } = usePostDeeds(item, engage, onComment);
+  const { answering, mine, shown } = engage;
+  const shut = answering.row === 'shut';
+  const coming = useComing(!shut);
+  const place = useRef<View>(null);
+  const bring = useBroughtInSight();
+  useEffect(() => {
+    if (!shut && place.current) bring?.(place.current);
+  }, [shut, bring]);
   return (
     <>
-    <PostGiftsRow item={item} gifts={gifts.gifts} />
-    <View style={[styles.actions, { flexDirection: dir.row }]}>
-      {/* The pills share the row's gap between them, and the 12 above them with what they are under. */}
-      <ReachGroup gap={spacing.sm} rowGap={ACTIONS_ABOVE}>
-        {deeds.slice(0, -1).map(pill)}
-        {/* Save stands alone at the far end: it keeps the post for the reader, where the rest act on it for others. */}
-        <View style={styles.spacer} />
-        {deeds.slice(-1).map(pill)}
-      </ReachGroup>
+      <PostGiftsRow item={item} gifts={gifts.gifts} />
+      <View ref={place} collapsable={false}>
+        <Animated.View style={[styles.actions, { flexDirection: dir.row, opacity: coming.away }]} pointerEvents={shut ? 'auto' : 'none'} {...(shut ? {} : decorative())}>
+          {/* The pills share the row's gap between them, and the 12 above them with what they are under. */}
+          <ReachGroup gap={spacing.sm} rowGap={ACTIONS_ABOVE}>
+            {deeds.map(({ key, ...deed }) => (
+              <Action key={key} {...deed} testID={`post-${key}`} />
+            ))}
+            <View style={styles.spacer} />
+            <OthersReacted reacted={shown.reacted} size={OTHERS} ink={colors.textPrimary} line={colors.background} onPress={showReacted} />
+          </ReachGroup>
+        </Animated.View>
+        <FaceRow
+          mine={mine?.mark ?? null}
+          mineFace={mine?.face ?? null}
+          faces={answering.faces}
+          row={answering.row}
+          coming={coming}
+          width={width}
+          bottom={(PILL - FACE_ROW) / 2}
+          ink={colors.textPrimary}
+          onPick={(mark) => answering.pick(null, mark)}
+          onRow={answering.setRow}
+          onDelete={answering.forget}
+        />
+      </View>
       {sheets}
-    </View>
     </>
   );
 }
 
 /**
  * One post on the wall, written or a picture, in one shape: a header line (author, kind, age, "⋯"), the text, the
- * pictures, and a row of pills (`PostActions`). A double tap likes with a blooming heart; a single tap opens the post.
- * `standalone` is the post on its own page. Memoised, since liking one post re-renders the wall.
+ * pictures, and a row of pills (`PostActions`). A double tap reacts, and the reaction blooms; a single tap opens the post.
+ * `standalone` is the post on its own page. Memoised, since reacting to one post re-renders the wall.
  */
 export const FeedCard = memo(function FeedCard({
   item,
-  onChanged,
   standalone = false,
   onDeleted,
   onComment,
   onWall = false,
 }: {
   item: FeedItem;
-  /** Told the fresh totals, so a like does not reload the wall. */
-  onChanged?: (next: FeedItem) => void;
   /** The post on its own page. */
   standalone?: boolean;
   /** Told when its author deletes it from its menu, so a page showing it can close. */
@@ -295,17 +135,16 @@ export const FeedCard = memo(function FeedCard({
   onWall?: boolean;
 }): React.JSX.Element | null {
   const navigation = useNavigation<RootNavigation>();
-  // A guest reads the wall; liking, reposting and saving are the account's (auth/AccountGate).
+  // A guest reads the wall; reacting is the account's (auth/AccountGate).
   const { require } = useAccountGate();
   const { colors } = useTheme();
   const { t, locale } = useI18n();
   const dir = useDirection();
-  // Each like made by a double tap, for the heart in the middle of the post.
+  // Each reaction given by a double tap, for the one that blooms in the middle of the post.
   const [blooms, setBlooms] = useState(0);
   const [reporting, setReporting] = useState(false);
-  const engage = usePostEngagement(item, onChanged);
-  const { like } = engage;
-  const liked = engage.shown.liked;
+  const engage = usePostEngagement(item);
+  const { love } = engage;
 
   const open = useCallback(() => {
     if (standalone) return;
@@ -324,6 +163,7 @@ export const FeedCard = memo(function FeedCard({
       // Nobody else can open a post whose picture is still being checked, so it has no link to give yet.
       href: item.review === 'held' ? undefined : item.href,
       replyRule: item.replyRule,
+      saved: engage.shown.bookmarked,
     },
     { onDeleted, onActivate: open, onReport: () => setReporting(true), onBlocked: standalone ? onDeleted : undefined, onWall },
   );
@@ -331,22 +171,24 @@ export const FeedCard = memo(function FeedCard({
   const openAuthor = useCallback(() => navigation.navigate('UserProfile', { userId: item.author.id }), [navigation, item.author.id]);
 
   /*
-   * One tap opens the post; two quick taps like it, so the first tap waits briefly for a second. A double tap on
-   * a liked post keeps it liked: the gesture only adds a heart.
+   * One tap opens the post; two quick taps react to it, so the first tap waits briefly for a second. A double tap on
+   * a post reacted to already changes nothing. With faces out, on this post or another, a tap puts them away.
    */
   const lastTap = useRef(0);
   const single = useRef<ReturnType<typeof setTimeout> | null>(null);
   useEffect(() => () => (single.current ? clearTimeout(single.current) : undefined), []);
   const tap = useCallback(() => {
+    if (facesOut()) return shutFaces();
     const now = Date.now();
     if (now - lastTap.current < DOUBLE_TAP_MS) {
       lastTap.current = 0;
       if (single.current) clearTimeout(single.current);
       single.current = null;
-      // A guest's double tap asks for the account before any heart blooms.
+      // A guest's double tap asks for the account before anything blooms.
       if (!require('react')) return;
+      haptic('tap');
       setBlooms((n) => n + 1);
-      if (!liked) like();
+      love();
       return;
     }
     lastTap.current = now;
@@ -354,7 +196,7 @@ export const FeedCard = memo(function FeedCard({
       single.current = null;
       open();
     }, DOUBLE_TAP_MS);
-  }, [like, open, liked, require]);
+  }, [love, open, require]);
 
   // An unfamiliar kind prints itself rather than an empty word.
   const badgeKey = CARD_LABEL_KEY[item.kind];
@@ -426,7 +268,7 @@ export const FeedCard = memo(function FeedCard({
       {/* Your own post while its pictures wait for a person: only you see it meanwhile. */}
       {item.review === 'held' ? <HeldNote style={styles.held} testID="post-held" /> : null}
 
-      <Bloom fired={blooms}>
+      <Bloom fired={blooms} mine={engage.twice}>
         {words ? (
           <Pressable
             onPress={tap}
@@ -566,11 +408,10 @@ function WrittenWords({
 }
 
 /**
- * The heart that blooms on a double-tap like: it grows past its size, settles and fades in about two thirds of a
+ * The reaction that blooms on a double tap: it grows past its size, settles and fades in about two thirds of a
  * second. Under Reduce Motion it only fades.
  */
-function Bloom({ fired, children }: { fired: number; children: React.ReactNode }): React.JSX.Element {
-  const { colors } = useTheme();
+function Bloom({ fired, mine, children }: { fired: number; mine: Mine; children: React.ReactNode }): React.JSX.Element {
   const reduce = useReducedMotion();
   const scale = useRef(new Animated.Value(0)).current;
   const opacity = useRef(new Animated.Value(0)).current;
@@ -588,7 +429,7 @@ function Bloom({ fired, children }: { fired: number; children: React.ReactNode }
       {children}
       <View pointerEvents="none" style={styles.bloomLayer} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
         <Animated.View style={{ opacity, transform: [{ scale }] }}>
-          <Icon name="heart-fill" size={92} color={colors.like} />
+          {fired > 0 ? <FaceRound mark={mine.mark} face={mine.face} size={92} ground="none" /> : null}
         </Animated.View>
       </View>
     </View>
@@ -619,11 +460,9 @@ export function FeedCardSkeleton({ titled = true, lines = 2 }: { titled?: boolea
         </View>
       </View>
       <View style={styles.actions}>
-        <Skeleton width={64} height={PILL} radius={radii.pill} />
-        <Skeleton width={56} height={PILL} radius={radii.pill} />
-        <View style={styles.spacer} />
-        <Skeleton width={PILL} height={PILL} radius={radii.pill} />
-        <Skeleton width={PILL} height={PILL} radius={radii.pill} />
+        {['react', 'comment', 'share', 'gift'].map((deed) => (
+          <Skeleton key={deed} width={PILL} height={PILL} radius={radii.pill} />
+        ))}
       </View>
     </View>
   );
@@ -656,6 +495,8 @@ const TITLE_LINE = 25;
  * 8 gap is shared between neighbours, so 44.
  */
 const PILL = 36;
+/** The faces in the row: the reader's own, and everybody else's at the far end. */
+const OTHERS = 30;
 /**
  * The gap between the text or pictures and the pills: 6 under the text, inside what opens the post, and the pill
  * row's own 6, which their reach takes. Inside the text's box, the later-drawn pills would steal the bottom of
@@ -666,60 +507,24 @@ const ACTIONS_ABOVE = spacing.ms;
 const NAME_LINE = 18;
 
 /**
- * One control under a post: a 20 pt glyph with its count, or the glyph alone in a box as wide as it is tall. Unfilled,
- * so all six and three counts of "5.6M" fit across a 360 pt phone; on is shown by the glyph (a red heart, a green
- * repost, a yellow bookmark). A count too long for the room left shrinks rather than wrapping or pushing the row off
- * the screen. The label says what pressing does, with the whole count after it ("Like (3,400)"), never the short one.
+ * One control under a post: a 20 pt glyph with its count, the glyph alone in a box as wide as it is tall, or the reader's
+ * own reaction in the glyph's place. A count too long for the room left shrinks rather than wrapping or pushing the row off
+ * the screen; the label says it whole.
  */
-function Action({
-  icon,
-  label,
-  count,
-  counted = false,
-  on = false,
-  tint,
-  edge,
-  inkCount = false,
-  burst,
-  onPress,
-}: {
-  icon: IconName;
-  label: string;
-  count?: number;
-  /** The label already says how many ("3,400 comments"), so the count is not said again after it. */
-  counted?: boolean;
-  on?: boolean;
-  /** The colour while on, when it is not the ink (a red heart, a green repost, a yellow bookmark). */
-  tint?: string;
-  /** The on glyph's hairline, where its colour alone is faint on the page. */
-  edge?: string;
-  /** The count stays in the ink while the glyph is tinted: the heart says it, the number counts it. */
-  inkCount?: boolean;
-  /** Goes up each time the icon should pop with a burst (a like). */
-  burst?: number;
-  onPress: () => void;
-}): React.JSX.Element {
+function Action({ icon, label, count, mine, onPress, testID }: Omit<PostDeed, 'key'> & { testID: string }): React.JSX.Element {
   const { colors } = useTheme();
-  const { locale } = useI18n();
   const dir = useDirection();
-  const colour = tint ?? colors.textPrimary;
-  const glyph = <Icon name={icon} size={20} color={colour} edge={edge} />;
   return (
     <Pressable
       onPress={onPress}
       accessibilityRole="button"
-      accessibilityState={{ selected: on }}
-      accessibilityLabel={count && !counted ? `${label} (${formatNumber(count, locale)})` : label}
+      accessibilityState={{ selected: !!mine }}
+      accessibilityLabel={label}
+      testID={testID}
       style={({ pressed }) => [styles.pill, count ? styles.pillCounted : null, { flexDirection: dir.row }, pressed && styles.pressed]}
     >
-      {burst !== undefined ? (
-        <HeartBurst fired={burst} color={colors.like} size={20}>
-          {glyph}
-        </HeartBurst>
-      ) : (
-        glyph
-      )}
-      {count ? <TickCount value={count} color={inkCount ? colors.textPrimary : (tint ?? colors.textPrimary)} /> : null}
+      {mine ? <MineMark mine={mine} size={OTHERS} ink={colors.textPrimary} /> : <Icon name={icon} size={20} color={colors.textPrimary} />}
+      {count ? <TickCount value={count} color={colors.textPrimary} /> : null}
     </Pressable>
   );
 }
@@ -783,10 +588,7 @@ function TickCount({ value, color }: { value: number; color: string }): React.JS
   );
 }
 
-/**
- * How far a pill's count may shrink: only three of the longest short forms ("12,3 Tsd.") beside a gift, share and
- * save on a 360 pt phone need it.
- */
+/** How far a pill's count may shrink: only the longest short forms ("12,3 Tsd.") on a narrow phone need it. */
 const COUNT_FIT = 0.5;
 
 const styles = StyleSheet.create({

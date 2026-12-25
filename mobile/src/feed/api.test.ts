@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import type { ApiClient } from '../api/client';
-import { FIRST_HOME, SITE_ORIGIN, getFeed, getSaved, homePath, postUrl, setEngagement } from './api';
+import { FIRST_HOME, SITE_ORIGIN, getFeed, getSaved, homePath, postUrl, savePost } from './api';
 
 /** Enough of the client to record what a call asked for. */
 function spyClient(): { client: ApiClient; get: ReturnType<typeof vi.fn>; post: ReturnType<typeof vi.fn> } {
@@ -31,16 +31,12 @@ describe('the wall’s calls', () => {
     expect(homePath({ scope: 'all', section: 'all', kind: null, sort: 'oldest', period: 'week' })).toBe('/home?scope=all&section=all&sort=oldest');
   });
 
-  it('sets the wanted state on the post it was given, on either half of the wall', async () => {
+  it('saves the post it was given or lets it go, on either half of the wall', async () => {
     const { client, post } = spyClient();
-    await setEngagement(client, { targetType: 'library', id: 'abc' }, 'like', true);
-    expect(post).toHaveBeenCalledWith('/posts/library/abc/like', { on: true });
-
-    await setEngagement(client, { targetType: 'image', id: 'xyz' }, 'bookmark', false);
+    await savePost(client, { targetType: 'library', id: 'abc' }, true);
+    expect(post).toHaveBeenCalledWith('/posts/library/abc/bookmark', { on: true });
+    await savePost(client, { targetType: 'image', id: 'xyz' }, false);
     expect(post).toHaveBeenLastCalledWith('/posts/image/xyz/bookmark', { on: false });
-
-    await setEngagement(client, { targetType: 'library', id: 'abc' }, 'repost', true);
-    expect(post).toHaveBeenLastCalledWith('/posts/library/abc/repost', { on: true });
   });
 
   it('pages the saved list', async () => {

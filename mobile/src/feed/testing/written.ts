@@ -1,4 +1,4 @@
-import type { FeedItem } from '../types';
+import { NO_ENGAGEMENT, type FeedItem } from '../types';
 
 /** A written post by somebody else, named by its id. */
 export const written = (id: string, over: Partial<FeedItem> = {}): FeedItem => ({
@@ -15,6 +15,6 @@ export const written = (id: string, over: Partial<FeedItem> = {}): FeedItem => (
   at: '2026-10-19T10:00:00Z',
   author: { id: 'u1', username: 'rojda', displayName: null, avatarUrl: null },
   commentCount: 0,
-  engagement: { liked: false, likes: 0, reposted: false, reposts: 0, bookmarked: false, bookmarks: 0 },
+  engagement: NO_ENGAGEMENT,
   ...over,
 });

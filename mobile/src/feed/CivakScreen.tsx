@@ -34,6 +34,7 @@ import { leadOf, leads } from './page/lead';
 import { LearnPageView } from './page/LearnPageView';
 import { PageComments } from './page/PageComments';
 import { PostPage, type PageRoom } from './page/PostPage';
+import { shutFaces } from './usePostEngagement';
 import { RestPage } from './page/RestPage';
 import { TodayPage } from './page/TodayPage';
 import { groundOf, useHomePages, type HomePageItem, type HomeQuery } from './page/useHomePages';
@@ -217,11 +218,17 @@ export function CivakScreen({
       if (page !== now.index) {
         now.index = page;
         setIndex(page);
+        shutFaces();
       }
     },
     [height],
   );
   const tabScroll = useTabBarScroll(onScroll);
+
+  // Faces left out on a post are away on coming back.
+  useEffect(() => {
+    if (!focused) shutFaces();
+  }, [focused]);
 
   // What the page shown means for the rest: its post is noted as seen, and the next pictures are on their way.
   useEffect(() => {
@@ -263,7 +270,7 @@ export function CivakScreen({
   const draw = (page: Below, box: { width: number; height: number; room: PageRoom }, near: boolean): React.JSX.Element => {
     switch (page.type) {
       case 'post':
-        return <PostPage item={page.post} {...box} near={near} turned={turned.has(page.key)} onTurned={onTurned} onHold={setHolding} onChanged={replace} onComments={setTalk} />;
+        return <PostPage item={page.post} {...box} near={near} turned={turned.has(page.key)} onTurned={onTurned} onHold={setHolding} onComments={setTalk} />;
       case 'learn':
         return <LearnPageView learn={page.learn} {...box} />;
       case 'rest':

@@ -54,9 +54,10 @@ const MAP = {
   close: { glyph: 'X', note: 'web CloseIcon' },
   plus: { glyph: 'Plus', weight: 'bold', note: 'web PlusIcon, which it renders bold — add something, saying nothing about what' },
   heart: { glyph: 'Heart', note: 'web HeartIcon' },
-  smiley: { glyph: 'Smiley', weight: 'fill', note: 'the faces to answer a day with, behind one smile' },
+  smiley: { glyph: 'Smiley', note: 'reacting to a post, beside other outlined glyphs' },
+  'smiley-fill': { glyph: 'Smiley', weight: 'fill', note: 'the faces to answer a day with, behind one smile' },
   'heart-fill': { glyph: 'Heart', weight: 'fill', note: 'web HeartIcon at fill — already liked' },
-  repost: { glyph: 'Repeat', note: 'web RepostIcon — putting it on your own wall' },
+  repost: { glyph: 'Repeat', note: 'once more: a rematch, a story played again' },
   share: { glyph: 'ShareNetwork', note: 'web ShareIcon — not the iOS box-and-arrow, which means nothing off iOS' },
   link: { glyph: 'LinkSimple', note: 'web LinkIcon — the address of a thing, for copying' },
   send: { glyph: 'PaperPlaneTilt', note: 'web SendIcon — sending, to a person' },
@@ -179,6 +180,7 @@ const MAP = {
   vibrate: { glyph: 'Vibrate', note: 'Settings → Vibration: whether this phone buzzes' },
 
   // --- The garden ---
+  shovel: { glyph: 'Shovel', note: 'what the garden is worked with: seeds, paths and looks, folded into one button' },
   plant: { glyph: 'Plant', note: 'web PlantIcon — Settings → Calm garden' },
 
   // --- The shops' section tabs: one glyph per section, the same as the website's, filled on the chosen tab ---
@@ -193,6 +195,7 @@ const MAP = {
   'tiles-fill': { glyph: 'SquaresFour', weight: 'fill', note: 'the Shop’s other items, chosen' },
   basket: { glyph: 'Basket', note: 'web BasketIcon — the seed shop’s harvest' },
   'basket-fill': { glyph: 'Basket', weight: 'fill', note: 'the seed shop’s harvest, chosen' },
+  'drop-fill': { glyph: 'Drop', weight: 'fill', note: 'water, on the garden’s next-step button, where the coloured drop would not show on green' },
   flower: { glyph: 'Flower', note: 'web FlowerIcon — the seed shop’s flowers' },
   'flower-fill': { glyph: 'Flower', weight: 'fill', note: 'the seed shop’s flowers, chosen' },
   tree: { glyph: 'Tree', note: 'web TreeIcon — the seed shop’s trees' },

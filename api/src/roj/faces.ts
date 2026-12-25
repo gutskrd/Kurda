@@ -1,8 +1,8 @@
 /**
- * Reactions to somebody else's Roj, by whoever its owner lets answer it (access.ts `mayReactSql`), and the faces behind them (shared/src/roj-faces.ts): the ones a person keeps and uses again,
- * and the ones taken on the spot, each for one reaction and gone with it. A face is looked at by nobody but its person and
- * the owner of the day it stands on (access.ts `reactedJoinSql`), and nothing is ever read out of it but whether it may be
- * shown.
+ * The faces people react with (shared/src/roj-faces.ts): the ones a person keeps and uses again, and the ones taken on the
+ * spot, each for one reaction and gone with it. A reaction is put on a `FaceSpot`: somebody else's Roj, by whoever its owner
+ * lets answer it (access.ts `mayReactSql`), or a post (social/post-reactions.ts). Who a face is shown to is the spot's to
+ * say, and nothing is ever read out of it but whether it may be shown.
  */
 import type pg from 'pg';
 import { ROJ_NOW, ROJ_REACTIONS, type NewRojReaction, type RojFace, type RojMark, type RojReaction, type RojReactionPut } from '@kurda/shared';
@@ -28,14 +28,46 @@ export interface FaceDeps {
   log?: { warn(obj: unknown, msg: string): void };
 }
 
-interface FaceRow {
+export interface FaceRow {
   id: string;
   reaction: RojMark;
   picture_key: string;
   state: PictureState;
 }
 
-const FACE_SQL = `SELECT f.id, f.reaction, f.picture_key, ${faceStateSql('f', 'm')} AS state FROM roj_faces f LEFT JOIN media_uploads m ON m.key = f.picture_key`;
+export const FACE_SQL = `SELECT f.id, f.reaction, f.picture_key, ${faceStateSql('f', 'm')} AS state FROM roj_faces f LEFT JOIN media_uploads m ON m.key = f.picture_key`;
+
+/** What a reaction can be put on. */
+export interface FaceSpot {
+  /** the faces taken on the spot that `userId` has standing here: one at most, but for two requests at once */
+  nowFaces(db: Executor, userId: string): Promise<FaceRow[]>;
+  /** refuses by throwing what `userId` may not do here now, and keeps the place there until the transaction ends */
+  open(db: Executor, userId: string, emoji: RojMark | null): Promise<void>;
+  /** writes down the reaction, or with null takes it off */
+  put(db: pg.PoolClient, userId: string, emoji: RojMark | null, faceId: string | null): Promise<void>;
+}
+
+/** Somebody else's Roj. Reacting to it is opening it too, and what is taken off leaves them among those who opened it. */
+export const rojSpot = (rojId: string): FaceSpot => ({
+  nowFaces: (db, userId) => nowFacesOn(db, rojId, userId),
+  open: async (db, userId, emoji) => {
+    // held to the end, so its owner deleting it waits for the reaction, or this finds it gone
+    const open = await db.query<{ may_react: boolean }>(
+      `SELECT ${mayReactSql('r', '$1::uuid')} AS may_react FROM roj_items r WHERE r.id = $2::uuid AND r.author_id <> $1::uuid AND ${openToSql('r', '$1::uuid')} FOR KEY SHARE OF r`,
+      [userId, rojId],
+    );
+    if (!open.rows[0]) throw rojGone();
+    if (emoji !== null && !open.rows[0].may_react) throw answersClosed();
+  },
+  put: async (db, userId, emoji, faceId) => {
+    await db.query(
+      `INSERT INTO roj_seen (roj_id, viewer_id, reaction, face_id, reacted_at)
+       VALUES ($1, $2, $3, $4, CASE WHEN $3::text IS NOT NULL THEN now() END)
+       ON CONFLICT (roj_id, viewer_id) DO UPDATE SET reaction = EXCLUDED.reaction, face_id = EXCLUDED.face_id, reacted_at = EXCLUDED.reacted_at`,
+      [rojId, userId, emoji, faceId],
+    );
+  },
+});
 
 /** The faces taken on the spot that stand on a Roj, or only `viewerId`'s. */
 export async function nowFacesOn(db: Executor, rojId: string, viewerId: string | null = null): Promise<FaceRow[]> {
@@ -81,7 +113,7 @@ export class RojFaces {
   }
 
   /** Everything that can refuse a reaction before it counts toward the day's ceiling. */
-  async check(userId: string, rojId: string, input: NewRojReaction): Promise<void> {
+  async check(userId: string, spot: FaceSpot, input: NewRojReaction): Promise<void> {
     const { emoji, pictureKey, plain } = input;
     if (pictureKey === undefined ? emoji === ROJ_NOW : emoji === null || plain) throw invalidRoj('pictures');
     if (emoji === null || pictureKey === undefined) return;
@@ -90,40 +122,29 @@ export class RojFaces {
     await assertUnrestricted(this.pool, userId, 'media');
     const usable = await checkPostPictures(this.pool, userId, [pictureKey]);
     if (usable.ok) return;
-    const standing = usable.code === 'MEDIA_IN_USE' ? await this.standing(this.pool, userId, rojId, emoji) : undefined;
+    const standing = usable.code === 'MEDIA_IN_USE' ? await this.standing(this.pool, userId, spot, emoji) : undefined;
     if (standing?.picture_key !== pictureKey) throw pictureRefused(usable.code);
   }
 
   /**
-   * Puts the reader's reaction on a Roj, swaps it, or takes it off, which is always theirs to do; reacting is opening it too. A picture becomes
-   * the face kept for that emoji, on every day the last one stands on, or with `now` this day's alone. Without one the kept
-   * face is used, unless the emoji is asked for `plain`. The same request sent twice is one reaction.
+   * Puts a person's reaction on a spot, swaps it, or takes it off, which is always theirs to do. A picture becomes the face
+   * kept for that emoji, everywhere the last one stands, or with `now` this spot's alone. Without one the kept face is
+   * used, unless the emoji is asked for `plain`. The same request sent twice is one reaction.
    */
-  async react(userId: string, rojId: string, input: NewRojReaction, publicUrl: PublicUrl): Promise<RojReactionPut> {
+  async react(userId: string, spot: FaceSpot, input: NewRojReaction, publicUrl: PublicUrl): Promise<RojReactionPut> {
     const { emoji, pictureKey, plain } = input;
     const { face, letGo } = await inTransaction(this.pool, async (client) => {
       await lockPersonFor(client, FACES_LOCK, userId);
-      const standing = emoji === null ? undefined : await this.standing(client, userId, rojId, emoji);
+      const standing = emoji === null ? undefined : await this.standing(client, userId, spot, emoji);
       const isNew = pictureKey !== undefined && standing?.picture_key !== pictureKey;
       const replaced = isNew && standing && emoji !== ROJ_NOW ? [standing.picture_key] : [];
-      const over = (await nowFacesOn(client, rojId, userId)).filter((f) => isNew || f.id !== standing?.id);
+      const over = (await spot.nowFaces(client, userId)).filter((f) => isNew || f.id !== standing?.id);
       await lockPictures(client, [...(isNew ? [pictureKey] : []), ...replaced, ...over.map((f) => f.picture_key)]);
-      // held to the end, so its owner deleting it waits for the reaction, or this finds it gone
-      const open = await client.query<{ may_react: boolean }>(
-        `SELECT ${mayReactSql('r', '$1::uuid')} AS may_react FROM roj_items r WHERE r.id = $2::uuid AND r.author_id <> $1::uuid AND ${openToSql('r', '$1::uuid')} FOR KEY SHARE OF r`,
-        [userId, rojId],
-      );
-      if (!open.rows[0]) throw rojGone();
-      if (emoji !== null && !open.rows[0].may_react) throw answersClosed();
+      await spot.open(client, userId, emoji);
 
       const usable = standing && standing.state !== 'removed' && !plain ? standing.id : null;
       const faceId = isNew && emoji !== null ? await this.take(client, userId, emoji, pictureKey) : usable;
-      await client.query(
-        `INSERT INTO roj_seen (roj_id, viewer_id, reaction, face_id, reacted_at)
-         VALUES ($1, $2, $3, $4, CASE WHEN $3::text IS NOT NULL THEN now() END)
-         ON CONFLICT (roj_id, viewer_id) DO UPDATE SET reaction = EXCLUDED.reaction, face_id = EXCLUDED.face_id, reacted_at = EXCLUDED.reacted_at`,
-        [rojId, userId, emoji, faceId],
-      );
+      await spot.put(client, userId, emoji, faceId);
       const letGo = await dropFaces(client, over, replaced);
       const face = faceId === null ? undefined : (await client.query<FaceRow>(`${FACE_SQL} WHERE f.id = $1`, [faceId])).rows[0];
       return { face, letGo };
@@ -138,23 +159,32 @@ export class RojFaces {
     };
   }
 
-  /** The owner of a Roj takes a reaction off it; whoever left it stays among those who opened it. */
-  async takeOff(ownerId: string, rojId: string, viewerId: string): Promise<void> {
+  /** The owner of a Roj takes somebody's reaction off it. */
+  async takeOffRoj(ownerId: string, rojId: string, viewerId: string): Promise<void> {
+    const own = await this.pool.query<{ reacted: boolean }>(
+      `SELECT EXISTS (SELECT 1 FROM roj_seen s WHERE s.roj_id = r.id AND s.viewer_id = $3 AND s.reaction IS NOT NULL) AS reacted
+         FROM roj_items r WHERE r.id = $1 AND r.author_id = $2 AND NOT ${takenDownSql('r')}`,
+      [rojId, ownerId, viewerId],
+    );
+    if (!own.rows[0]) throw rojGone();
+    if (own.rows[0].reacted) await this.takeOff(rojSpot(rojId), viewerId);
+  }
+
+  /** Takes a person's reaction off a spot whose owner, asked by the caller, wants it gone. */
+  async takeOff(spot: FaceSpot, userId: string): Promise<void> {
     const letGo = await inTransaction(this.pool, async (client) => {
-      const own = await client.query(`SELECT 1 FROM roj_items r WHERE r.id = $1 AND r.author_id = $2 AND NOT ${takenDownSql('r')}`, [rojId, ownerId]);
-      if (!own.rowCount) throw rojGone();
-      await lockPersonFor(client, FACES_LOCK, viewerId);
-      const over = await nowFacesOn(client, rojId, viewerId);
+      await lockPersonFor(client, FACES_LOCK, userId);
+      const over = await spot.nowFaces(client, userId);
       await lockPictures(client, over.map((f) => f.picture_key));
-      await client.query(`UPDATE roj_seen SET reaction = NULL, face_id = NULL, reacted_at = NULL WHERE roj_id = $1 AND viewer_id = $2`, [rojId, viewerId]);
+      await spot.put(client, userId, null, null);
       return dropFaces(client, over);
     });
     await this.finish(letGo);
   }
 
-  /** The person's face for a reaction as it is now: the one kept for that emoji, or for `now` the one on this very Roj. */
-  private async standing(db: Executor, userId: string, rojId: string, emoji: RojMark): Promise<FaceRow | undefined> {
-    if (emoji === ROJ_NOW) return (await nowFacesOn(db, rojId, userId))[0];
+  /** The person's face for a reaction as it is now: the one kept for that emoji, or for `now` the one on this very spot. */
+  private async standing(db: Executor, userId: string, spot: FaceSpot, emoji: RojMark): Promise<FaceRow | undefined> {
+    if (emoji === ROJ_NOW) return (await spot.nowFaces(db, userId))[0];
     return (await db.query<FaceRow>(`${FACE_SQL} WHERE f.user_id = $1 AND f.reaction = $2`, [userId, emoji])).rows[0];
   }
 
