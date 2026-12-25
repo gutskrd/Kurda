@@ -8,35 +8,50 @@ import { writtenForSql } from '../users/age.js';
 import type { TargetType } from '../social/engagement-service.js';
 
 /**
- * Quieting the wall without a block: a muted person's posts stay off your wall while you stay friends and they are
- * never told, and a post marked "not interested" leaves your wall and tells For you you want fewer like it. Both stay
- * the reader's own; their profiles and the posts' own pages still open, since this is about the wall only.
+ * Quieting the wall without a block. A muted person's posts stay off your wall while you stay friends; somebody you want
+ * less from stays off it for two weeks, and after that you are shown about one post in seven of theirs. A post marked
+ * "not interested" leaves your wall, and a grown-up's Home then shows fewer like it (homeOrder.ts). All of it stays the
+ * reader's own and nobody is told; the profiles and the posts' own pages still open, since this is about the wall only.
+ *
+ * Fewer means that some are left out rather than moved down: where little is posted a reader comes to the end anyway.
  */
 
 /** How many "not interested" marks one reader keeps: the newest, since old ones say little about today's taste. */
 export const NOT_INTERESTED_KEPT = 2000;
 
-/** How many muted people one page of the list in settings shows. */
-export const MUTES_PAGE_MAX = 100;
+/** How many people one page of the list in settings shows. */
+export const QUIETED_PAGE_MAX = 100;
+
+/** How long somebody the reader wants less from stays away, and how many of them one reader keeps, the newest. */
+export const LESS_REST_DAYS = 14;
+export const LESS_FROM_KEPT = 1000;
+/** The smallest share of somebody's posts, or of a kind's, that is still shown: only a mute takes all of them away. */
+export const LEAST_KEPT = 0.15;
+
+/** SQL for a number from 0 to 1 that stays the same for one reader and one post: the post is shown while it is under the share. */
+export const rollSql = (reader: string, post: string): string => `(('x' || left(md5(${reader}::text || ${post}::text), 8))::bit(32)::bigint / 4294967296.0)`;
 
 /**
- * SQL for a wall half: the post is not by someone the reader muted and not one they marked. `post` is the half's alias,
- * `type` its target type and `reader` the reader's uuid expression, all literals from this codebase; a signed-out
- * reader has neither.
+ * SQL for a wall half: the post is not by someone the reader muted, not one they marked, and not one left out because
+ * they want less from its author. `post` is the half's alias, `type` its target type and `reader` the reader's uuid
+ * expression, all literals from this codebase; a signed-out reader has none of these.
  */
 export function notQuietedSql(post: string, type: TargetType, reader: string): string {
   return `(${reader} IS NULL OR (
          NOT EXISTS (SELECT 1 FROM muted_users mu WHERE mu.user_id = ${reader} AND mu.muted_id = ${post}.author_id)
      AND NOT EXISTS (SELECT 1 FROM posts_not_interested ni
-                      WHERE ni.user_id = ${reader} AND ni.target_type = '${type}' AND ni.target_id = ${post}.id)))`;
+                      WHERE ni.user_id = ${reader} AND ni.target_type = '${type}' AND ni.target_id = ${post}.id)
+     AND NOT EXISTS (SELECT 1 FROM less_from lf WHERE lf.user_id = ${reader} AND lf.author_id = ${post}.author_id
+                        AND (lf.created_at > now() - interval '${LESS_REST_DAYS} days' OR ${rollSql(reader, `${post}.id`)} >= ${LEAST_KEPT}))))`;
 }
 
-export interface MutedUser {
+/** Somebody the reader keeps off their wall, and how: muted, or shown less. */
+export interface QuietedUser {
   userId: string;
   username: string;
   displayName: string | null;
   avatarUrl: string | null;
-  mutedAt: string;
+  how: 'mute' | 'less';
 }
 
 export class QuietService {
@@ -73,33 +88,54 @@ export class QuietService {
     return { muted: true };
   }
 
-  /** Who this reader has muted, newest first, so settings can unmute them; deleted accounts drop out. */
-  async muted(user: string, publicUrl: PublicUrl, limit = 50, offset = 0): Promise<{ muted: MutedUser[]; total: number }> {
+  /** Asks for less from a person, or takes that back; a set, so a repeated or late request changes nothing. Never told to them. */
+  async setLess(user: string, other: string, on: boolean): Promise<{ less: boolean }> {
+    if (!on) {
+      await this.pool.query(`DELETE FROM less_from WHERE user_id = $1 AND author_id = $2`, [user, other]);
+      return { less: false };
+    }
+    if (user === other) throw new AppError('SELF_LESS', 400, 'your own posts are always on your wall');
+    const found = await this.pool.query(
+      `WITH who AS (SELECT id FROM users WHERE id = $2 AND deleted_at IS NULL),
+       added AS (INSERT INTO less_from (user_id, author_id) SELECT $1, id FROM who ON CONFLICT DO NOTHING RETURNING 1),
+       old AS (DELETE FROM less_from WHERE user_id = $1 AND EXISTS (SELECT 1 FROM added)
+                  AND author_id IN (SELECT author_id FROM less_from WHERE user_id = $1 ORDER BY created_at DESC, author_id OFFSET $3))
+       SELECT 1 FROM who`,
+      [user, other, LESS_FROM_KEPT - 1],
+    );
+    if (found.rowCount === 0) throw new AppError('USER_NOT_FOUND', 404, 'no such user');
+    return { less: true };
+  }
+
+  /** Everybody the reader keeps off their wall, newest first, so settings can undo it. */
+  async quieted(user: string, publicUrl: PublicUrl, limit = 50, offset = 0): Promise<{ people: QuietedUser[]; total: number }> {
     const rows = await this.pool.query<{
       id: string;
       username: string;
       display_name: string | null;
       profile_photo_key: string | null;
       selected_avatar_key: string | null;
-      muted_at: Date;
+      how: QuietedUser['how'];
       total: number;
     }>(
-      `SELECT u.id, u.username, u.display_name, u.profile_photo_key, u.selected_avatar_key,
-              m.created_at AS muted_at, count(*) OVER ()::int AS total
-         FROM muted_users m JOIN users u ON u.id = m.muted_id
-        WHERE m.user_id = $1 AND u.deleted_at IS NULL
-        ORDER BY m.created_at DESC, u.username
+      `SELECT u.id, u.username, u.display_name, u.profile_photo_key, u.selected_avatar_key, m.how, count(*) OVER ()::int AS total
+         FROM (SELECT muted_id AS who, 'mute' AS how, created_at FROM muted_users WHERE user_id = $1
+               UNION ALL
+               SELECT author_id, 'less', created_at FROM less_from WHERE user_id = $1) m
+         JOIN users u ON u.id = m.who
+        WHERE u.deleted_at IS NULL
+        ORDER BY m.created_at DESC, u.username, m.how
         LIMIT $2 OFFSET $3`,
-      [user, Math.min(Math.max(limit, 1), MUTES_PAGE_MAX), Math.max(offset, 0)],
+      [user, Math.min(Math.max(limit, 1), QUIETED_PAGE_MAX), Math.max(offset, 0)],
     );
     return {
       total: rows.rows[0]?.total ?? 0,
-      muted: rows.rows.map((r) => ({
+      people: rows.rows.map((r) => ({
         userId: r.id,
         username: r.username,
         displayName: r.display_name,
         avatarUrl: resolveAvatarUrl(r.profile_photo_key, r.selected_avatar_key, publicUrl),
-        mutedAt: r.muted_at.toISOString(),
+        how: r.how,
       })),
     };
   }

@@ -7,8 +7,7 @@ import { useAccountGate } from '../auth/AccountGate';
 import { haptic } from '../feedback/haptics';
 import { heldDim } from '../theme/MotionParts';
 import { useReducedMotion } from '../a11y/useReducedMotion';
-import { MIN_TOUCH_TARGET, REACH_OPEN, decorative, reachSlop } from '../a11y/a11y';
-import { ActionMenu } from '../theme/ActionMenu';
+import { MIN_TOUCH_TARGET, decorative } from '../a11y/a11y';
 import type { RootNavigation } from '../navigation/rootStack';
 import { Avatar } from '../profile/Avatar';
 import { DayFace } from '../roj/DayFace';
@@ -29,7 +28,7 @@ import { useBroughtInSight } from './PostScroll';
 import { facesOut, shutFaces, usePostEngagement, type Mine, type PostEngagementState } from './usePostEngagement';
 import { CARD_LABEL_KEY, feedImages, type FeedItem } from './types';
 import { PostPictures } from '../composer/PostPictures';
-import { usePostMenu } from '../composer/PostExtras';
+import { menuPostOf, usePostMenu } from '../composer/PostExtras';
 import { useHiddenByBlock } from '../social/blocks';
 import { Skeleton, SkeletonText } from '../theme/Skeleton';
 import { ReportSheet } from '../reports/ReportSheet';
@@ -131,7 +130,7 @@ export const FeedCard = memo(function FeedCard({
   onDeleted?: () => void;
   /** On the post's own page, where its comments already are: the comments pill goes to them. */
   onComment?: () => void;
-  /** On the home wall, whose menu offers Not interested and Mute (feed/quiet.ts); the wall leaves those posts out. */
+  /** On the home wall, whose posts can be turned down or their author quieted (feed/quiet.ts); the wall leaves those out. */
   onWall?: boolean;
 }): React.JSX.Element | null {
   const navigation = useNavigation<RootNavigation>();
@@ -151,22 +150,10 @@ export const FeedCard = memo(function FeedCard({
     if (item.targetType === 'library') navigation.navigate('LibraryPost', { postId: item.id });
     else navigation.navigate('MemeDetail', { postId: item.id });
   }, [navigation, item.targetType, item.id, standalone]);
-  // The post's menu, on a long press, the "⋯" (and as an action for a screen reader). Blocking the author on its own
+  // The post's sheet, on a long press, the "⋯" (and as an action for a screen reader). Blocking the author on its own
   // page closes the page, as deleting does; on a wall the card simply leaves.
   const gone = item.author.unavailable === true;
-  const menu = usePostMenu(
-    {
-      targetType: item.targetType,
-      id: item.id,
-      authorId: item.author.id,
-      authorName: gone ? undefined : item.author.username,
-      // Nobody else can open a post whose picture is still being checked, so it has no link to give yet.
-      href: item.review === 'held' ? undefined : item.href,
-      replyRule: item.replyRule,
-      saved: engage.shown.bookmarked,
-    },
-    { onDeleted, onActivate: open, onReport: () => setReporting(true), onBlocked: standalone ? onDeleted : undefined, onWall },
-  );
+  const menu = usePostMenu(menuPostOf(item), { onDeleted, onActivate: open, onReport: () => setReporting(true), onBlocked: standalone ? onDeleted : undefined, onWall });
   const blocked = useHiddenByBlock();
   const openAuthor = useCallback(() => navigation.navigate('UserProfile', { userId: item.author.id }), [navigation, item.author.id]);
 
@@ -256,12 +243,7 @@ export const FeedCard = memo(function FeedCard({
               {`${item.firstPost ? t('firstPost.mark') : badge} · ${when}`}
             </Text>
           </View>
-          {/* The menu hangs from the "⋯": the link, sharing, the author, Report and Block, or your own Edit and Delete. */}
-          {menu.actions ? (
-            <ActionMenu actions={menu.actions} cancel={t('common.cancel')} hitSlop={MORE_REACH}>
-              {(openMenu) => <MoreButton label={t('post.menu')} onPress={openMenu} />}
-            </ActionMenu>
-          ) : null}
+          {menu.open ? <MoreButton label={t('post.menu')} onPress={menu.open} /> : null}
         </ReachGroup>
       </View>
 
@@ -272,7 +254,7 @@ export const FeedCard = memo(function FeedCard({
         {words ? (
           <Pressable
             onPress={tap}
-            onLongPress={menu.open}
+            onLongPress={menu.hold}
             {...menu.a11y}
             accessibilityRole={standalone ? undefined : 'button'}
             accessibilityLabel={item.title ? `${badge}: ${item.title}` : `${badge} — ${who}`}
@@ -303,12 +285,12 @@ export const FeedCard = memo(function FeedCard({
 
         {sided ? (
           <View style={styles.pictures}>
-            <SidesCard {...sided} onPress={tap} onLongPress={menu.open} />
+            <SidesCard {...sided} onPress={tap} onLongPress={menu.hold} />
           </View>
         ) : pictures.length > 0 ? (
           // Under the text, within the margins, each labelled by what it shows; the double tap reaches them too.
           <View style={styles.pictures}>
-            <PostPictures images={pictures} onPress={tap} onLongPress={menu.open} wall />
+            <PostPictures images={pictures} onPress={tap} onLongPress={menu.hold} wall />
           </View>
         ) : null}
       </Bloom>
@@ -341,9 +323,6 @@ export const FeedCard = memo(function FeedCard({
     </View>
   );
 });
-
-/** On iOS the system menu's own button lies over the ⋯ and takes its taps, so it answers as far as the ⋯ would: up and down, not into the byline. */
-const MORE_REACH = reachSlop(MIN_TOUCH_TARGET, MIN_TOUCH_TARGET, { edge: REACH_OPEN, axis: 'y' });
 
 /** The "⋯" at a post's top corner. */
 function MoreButton({ label, onPress }: { label: string; onPress: () => void }): React.JSX.Element {

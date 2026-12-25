@@ -9,17 +9,23 @@ interface Slot {
 const FREE: Slot = { wanted: true, gone: () => undefined };
 const SlotContext = createContext<Slot>(FREE);
 const InSheetContext = createContext(false);
+const FootContext = createContext(0);
 
 export const useSlot = (): Slot => useContext(SlotContext);
 
 /** Whether this stands inside a sheet, so over it is the right place to open. */
 export const useInSheet = (): boolean => useContext(InSheetContext);
 
+/** The room a sheet that goes to the screen's edge (`toEdge`) leaves to its scroll view to keep clear at the end. */
+export const useSheetFoot = (): number => useContext(FootContext);
+
 /** A sheet's own content: a sheet inside it stands in no slot of the outer one's. */
-export function InSheet({ children }: { children: ReactNode }): React.JSX.Element {
+export function InSheet({ children, foot = 0 }: { children: ReactNode; foot?: number }): React.JSX.Element {
   return (
     <InSheetContext value={true}>
-      <SlotContext value={FREE}>{children}</SlotContext>
+      <FootContext value={foot}>
+        <SlotContext value={FREE}>{children}</SlotContext>
+      </FootContext>
     </InSheetContext>
   );
 }

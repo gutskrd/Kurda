@@ -6,7 +6,7 @@ import { requireAccount } from '../plugins/auth.js';
 import { AppError } from '../plugins/errors.js';
 import { decodeCursor } from './cursor.js';
 import { FeedService, isFeedKind, isFeedSection } from './service.js';
-import { MUTES_PAGE_MAX, QuietService } from './quiet.js';
+import { QUIETED_PAGE_MAX, QuietService } from './quiet.js';
 import { lowerUuid } from '../http/ids.js';
 import { isTargetType } from '../social/engagement-service.js';
 
@@ -108,19 +108,19 @@ export function registerFeedRoutes(server: FastifyInstance): void {
     },
   );
 
-  /** Who you have muted, newest first, so they can be unmuted from settings. */
+  /** Who you muted or want less from, newest first, so either can be undone from settings. */
   app.get(
-    '/me/mutes',
+    '/me/quieted',
     {
       schema: {
         querystring: z.object({
-          limit: z.coerce.number().int().min(1).max(MUTES_PAGE_MAX).optional(),
+          limit: z.coerce.number().int().min(1).max(QUIETED_PAGE_MAX).optional(),
           offset: z.coerce.number().int().min(0).max(10_000).optional(),
         }),
       },
       preHandler: requireAccount,
     },
-    async (req) => quiet.muted(req.user!.id, publicUrl, req.query.limit, req.query.offset),
+    async (req) => quiet.quieted(req.user!.id, publicUrl, req.query.limit, req.query.offset),
   );
 
   /** Mutes a person: their posts leave your wall, you stay friends, and they are never told. */
@@ -137,5 +137,21 @@ export function registerFeedRoutes(server: FastifyInstance): void {
     '/me/mutes/:userId',
     { schema: { params: z.object({ userId: lowerUuid() }) }, preHandler: requireAccount },
     async (req) => quiet.setMuted(req.user!.id, req.params.userId, false),
+  );
+
+  /** Shows you less from a person: nothing for two weeks, then about one post in seven. They are never told. */
+  app.put(
+    '/me/less-from/:userId',
+    {
+      schema: { params: z.object({ userId: lowerUuid() }), body: z.object({}) },
+      config: { rateLimit: { max: 30, windowMs: 60_000, per: 'user-or-ip' as const } },
+      preHandler: requireAccount,
+    },
+    async (req) => quiet.setLess(req.user!.id, req.params.userId, true),
+  );
+  app.delete(
+    '/me/less-from/:userId',
+    { schema: { params: z.object({ userId: lowerUuid() }) }, preHandler: requireAccount },
+    async (req) => quiet.setLess(req.user!.id, req.params.userId, false),
   );
 }

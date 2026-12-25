@@ -7,7 +7,7 @@ import { ReachReset } from './Pressable';
 import { SheetHeader, type BottomSheetProps } from './SheetHeader';
 import type { SheetDetent } from './sheetMotion';
 import { leftAtOnce, sheetOnScreen, startLeaving, whenClear } from './sheetLeaving';
-import { InSheet, useSlot } from './SheetSlot';
+import { InSheet, useSheetFoot, useSlot } from './SheetSlot';
 import { useTheme } from './ThemeProvider';
 import { layout, spacing } from './tokens';
 
@@ -45,8 +45,9 @@ function onceDrawn(ms: number, frames: number, then: () => void): () => void {
 const LEAVE_LIMIT_MS = 1200;
 
 /** Content that may outgrow its sheet. The system's sheet reads its scroll view by itself, so this is a plain one. */
-export function SheetScrollView(props: ScrollViewProps & { ref?: Ref<ScrollView> }): React.JSX.Element {
-  return <ScrollView {...props} />;
+export function SheetScrollView({ contentContainerStyle, ...props }: ScrollViewProps & { ref?: Ref<ScrollView> }): React.JSX.Element {
+  const foot = useSheetFoot();
+  return <ScrollView {...props} contentContainerStyle={[contentContainerStyle, foot > 0 && { paddingBottom: foot }]} />;
 }
 
 const FRACTION = { medium: 0.5, large: 1 } as const;
@@ -90,7 +91,7 @@ export function BottomSheet(props: BottomSheetProps): React.JSX.Element | null {
   // What it held while it was wanted, so a caller clearing its choice does not empty the sheet as it slides away.
   const kept = useRef(props);
   if (visible) kept.current = props;
-  const { detents, children, contentStyle, testID, ...header } = kept.current;
+  const { detents, toEdge = false, children, contentStyle, testID, ...header } = kept.current;
 
   const gone = (): void => {
     setStage('away');
@@ -176,9 +177,12 @@ export function BottomSheet(props: BottomSheetProps): React.JSX.Element | null {
   const heights = fractions?.map((f) => Math.round((tallest - insets.bottom) * f + insets.bottom));
   const height = heights?.[heights.length - 1];
   const below = height === undefined ? 0 : height - (heights?.[detent] ?? height);
+  // The room to keep clear is the sheet's own, or at the end of what scrolls to the edge.
+  const covered = Math.max(below + bottom, keyboard + spacing.sm);
+  const foot = toEdge && height !== undefined ? covered - Math.max(below, keyboard) : 0;
   const size =
     height !== undefined
-      ? { height, paddingBottom: Math.max(below + bottom, keyboard + spacing.sm) }
+      ? { height, paddingBottom: covered - foot }
       : // It fits its content, and the system adds the home indicator's room below.
         { maxHeight: tallest - Math.max(insets.bottom, keyboard), paddingBottom: insets.bottom > 0 ? spacing.sm : spacing.md };
 
@@ -231,7 +235,7 @@ export function BottomSheet(props: BottomSheetProps): React.JSX.Element | null {
               <View collapsable={false} style={styles.grabber} />
               <SheetHeader {...header} dismissible={dismissible} onDismiss={() => dismissible && leave()} />
               <View style={[styles.content, height !== undefined && styles.fill, contentStyle]}>
-                <InSheet>{children}</InSheet>
+                <InSheet foot={foot}>{children}</InSheet>
               </View>
             </View>
           </ReachReset>

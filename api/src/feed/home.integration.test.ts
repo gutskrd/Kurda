@@ -448,6 +448,41 @@ describe.skipIf(!DATABASE_URL)('Home (integration)', () => {
       expect(posts(shown(second))).toEqual(plan.slice(HOME_FIRST_PAGES + 3, HOME_FIRST_PAGES + 3 + 10));
     });
 
+    it('keeps a stranger away for a day after a post of theirs was turned down, on the very next pages', async () => {
+      const [reader, friend, teen] = [await person(), await person(), await person({ years: 15 })];
+      await befriend(reader, friend);
+      await lots(24);
+      const [author, other] = [await person(), await person()];
+      await post('theirs', { by: author, age: 61 });
+      await post('theirs too', { by: author, age: 95 });
+      await post('the friend’s', { by: friend, age: 62 });
+      await post('the friend’s too', { by: friend, age: 96 });
+      await post('somebody’s', { by: other, age: 97 });
+      const first = await open(reads(reader));
+      const refuse = (who: string, name: string) =>
+        client.query(
+          `INSERT INTO posts_not_interested (user_id, target_type, target_id, author_id, created_at) SELECT $1, 'library', id, author_id, $3 FROM library_posts WHERE id = $2`,
+          [who, ids.get(name), NOW],
+        );
+      for (const name of ['theirs', 'the friend’s']) await refuse(reader, name);
+      await refuse(teen, 'theirs');
+      const rest: string[] = [];
+      for (let cursor = first.next; cursor; ) {
+        const answer = await open(reads(reader), { cursor });
+        rest.push(...posts(shown(answer)));
+        cursor = answer.next;
+      }
+      expect(rest).toEqual(expect.arrayContaining(['the friend’s too', 'somebody’s']));
+      expect(rest).not.toContain('theirs too');
+      // A day later they may come again, as often as the marks leave them.
+      const candidate = (await planner.candidates({ section: 'all', dbType: null, friends: false, ranked: true, readerId: reader, days: 14, now: new Date(NOW.getTime() + 25 * 3_600_000) }, [])).find(
+        (c) => c.id === ids.get('theirs too'),
+      );
+      expect(candidate).toMatchObject({ less: false, turnedAuthor: expect.closeTo(0.976, 2), turnedKind: expect.any(Number) });
+      // Whoever’s Home is in order of time has that one post taken off and nothing more.
+      expect(posts(await readOn(reads(teen)))).toContain('theirs too');
+    });
+
     it('ends with two pages from Hevalo for who has seen everything', async () => {
       const reader = await person();
       await lots(3);
@@ -566,5 +601,5 @@ describe.skipIf(!DATABASE_URL)('Home (integration)', () => {
   });
 
   /** What the order is worked out from, as read for this reader. */
-  const candidatesOf = (reader: string) => planner.candidates({ section: 'all', dbType: null, friends: false, readerId: reader, days: 14, now: NOW }, []);
+  const candidatesOf = (reader: string) => planner.candidates({ section: 'all', dbType: null, friends: false, ranked: true, readerId: reader, days: 14, now: NOW }, []);
 });

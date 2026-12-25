@@ -88,8 +88,8 @@ describe.skipIf(!DATABASE_URL)('quieting the wall (integration)', () => {
     const theirs = await call('GET', '/feed?sort=newest&limit=50', 'azad');
     expect((theirs.json().items as Array<{ id: string }>).map((i) => i.id)).toEqual(expect.arrayContaining([posts.a1, posts.a2]));
 
-    const list = await call('GET', '/me/mutes', 'me');
-    expect(list.json()).toMatchObject({ total: 1, muted: [{ userId: ids.azad, username: `qt_azad_${suffix}`.slice(0, 30) }] });
+    const list = await call('GET', '/me/quieted', 'me');
+    expect(list.json()).toMatchObject({ total: 1, people: [{ userId: ids.azad, how: 'mute', username: `qt_azad_${suffix}`.slice(0, 30) }] });
 
     expect((await call('DELETE', `/me/mutes/${ids.azad}`, 'me')).json()).toEqual({ muted: false });
     expect(await wall('newest')).toEqual(['a1', 'a2', 'b1', 'mine']);
@@ -136,16 +136,56 @@ describe.skipIf(!DATABASE_URL)('quieting the wall (integration)', () => {
     expect(kept.rows[0]).toEqual({ n: NOT_INTERESTED_KEPT, newest: true, oldest: false });
   });
 
-  it('gives both in the reader’s export, and forgets them when the account is closed', async () => {
+  it('shows less from somebody: nothing for two weeks, then about one post in seven, until it is undone', async () => {
+    const more = await pool.query<{ id: string }>(
+      `INSERT INTO library_posts (author_id, author_role, type, title, body, language, status, published_at)
+       SELECT $1, 'user', 'story', 'Less ' || n, 'Some words.', 'kmr', 'published', now() FROM generate_series(1, 200) n RETURNING id`,
+      [ids.azad],
+    );
+    const theirs = new Set(more.rows.map((r) => r.id));
+    const seen = async (): Promise<number> => {
+      let [n, cursor] = [0, ''];
+      for (let page = 0; page < 8; page++) {
+        const res = (await call('GET', `/feed?sort=newest&limit=50${cursor && `&cursor=${cursor}`}`, 'me')).json() as { items: { id: string }[]; next: string | null };
+        n += res.items.filter((i) => theirs.has(i.id)).length;
+        if (!res.next) break;
+        cursor = encodeURIComponent(res.next);
+      }
+      return n;
+    };
+    expect(await seen()).toBe(200);
+    expect((await call('PUT', `/me/less-from/${ids.azad}`, 'me', {})).json()).toEqual({ less: true });
+    expect((await call('PUT', `/me/less-from/${ids.azad}`, 'me', {})).statusCode).toBe(200);
+    expect(await seen()).toBe(0);
+    const list = (await call('GET', '/me/quieted', 'me')).json();
+    expect(list).toEqual({ total: 1, people: [expect.objectContaining({ userId: ids.azad, how: 'less' })] });
+
+    await pool.query(`UPDATE less_from SET created_at = now() - interval '15 days' WHERE user_id = $1`, [ids.me]);
+    const some = await seen();
+    expect(some).toBeGreaterThan(10);
+    expect(some).toBeLessThan(52);
+    // The same ones each time.
+    expect(await seen()).toBe(some);
+
+    expect((await call('DELETE', `/me/less-from/${ids.azad}`, 'me')).json()).toEqual({ less: false });
+    expect(await seen()).toBe(200);
+    expect((await call('PUT', `/me/less-from/${ids.me}`, 'me', {})).json().code).toBe('SELF_LESS');
+    expect((await call('PUT', '/me/less-from/00000000-0000-4000-8000-000000000000', 'me', {})).statusCode).toBe(404);
+    await pool.query(`DELETE FROM library_posts WHERE id = ANY($1::uuid[])`, [[...theirs]]);
+  });
+
+  it('gives each in the reader’s export, and forgets them when the account is closed', async () => {
+    await call('PUT', `/me/less-from/${ids.azad}`, 'me', {});
     await call('PUT', `/me/mutes/${ids.baran}`, 'me', {});
     await call('POST', `/posts/library/${posts.b1}/not-interested`, 'me', { on: true });
     const gdpr = new GdprService(pool);
-    const out = (await gdpr.buildExport(ids.me!)) as { muted: unknown[]; notInterested: unknown[] };
+    const out = (await gdpr.buildExport(ids.me!)) as { muted: unknown[]; lessFrom: unknown[]; notInterested: unknown[] };
     expect(out.muted).toEqual([expect.objectContaining({ handle: `qt_baran_${suffix}`.slice(0, 30) })]);
+    expect(out.lessFrom).toEqual([expect.objectContaining({ handle: `qt_azad_${suffix}`.slice(0, 30) })]);
     expect(out.notInterested).toEqual([expect.objectContaining({ target_type: 'library', target_id: posts.b1 })]);
     await gdpr.closeNow(ids.me!, 'guest_left');
     const left = await pool.query<{ n: number }>(
-      `SELECT (SELECT count(*) FROM muted_users WHERE user_id = $1)::int + (SELECT count(*) FROM posts_not_interested WHERE user_id = $1)::int AS n`,
+      `SELECT (SELECT count(*) FROM muted_users WHERE user_id = $1)::int + (SELECT count(*) FROM less_from WHERE user_id = $1)::int + (SELECT count(*) FROM posts_not_interested WHERE user_id = $1)::int AS n`,
       [ids.me],
     );
     expect(left.rows[0]!.n).toBe(0);

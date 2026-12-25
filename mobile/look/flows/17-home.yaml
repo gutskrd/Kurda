@@ -1,4 +1,4 @@
-# Home, one page to a screen: today's page, the first post under it once the first lesson's card is put away, posts swiped through, a reaction by two taps, the row of faces, the comments over the post, a post's two sides turned round, and the way back up.
+# Home, one page to a screen: today's page, the first post under it once the first lesson's card is put away, posts swiped through, a reaction by two taps, the row of faces, the comments over the post, the sheet a held post opens, saving and sharing, a post's two sides turned round, and the way back up.
 appId: app.hevalo.mobile
 ---
 - openLink: hevalo://home
@@ -36,6 +36,26 @@ appId: app.hevalo.mobile
 - takeScreenshot: 17-comments
 - tapOn: Close
 - extendedWaitUntil: { notVisible: { id: page-comments }, timeout: 10000 }
+# Held down, a post opens its sheet; one of its buttons opens the next sheet once this one has gone.
+- waitForAnimationToEnd: { timeout: 4000 }
+- longPressOn: { point: "45%,40%" }
+- extendedWaitUntil: { visible: { id: post-ways }, timeout: 8000 }
+- waitForAnimationToEnd: { timeout: 6000 }
+- takeScreenshot: 17-held
+- tapOn: { id: post-way-report, optional: true }
+- waitForAnimationToEnd: { timeout: 6000 }
+- takeScreenshot: 17-report
+- tapOn: Close
+- extendedWaitUntil: { notVisible: Close, timeout: 10000 }
+- tapOn: { id: page-save }
+- waitForAnimationToEnd: { timeout: 2000 }
+- takeScreenshot: 17-saved
+- tapOn: { id: page-share }
+- extendedWaitUntil: { visible: { id: post-sheet }, timeout: 8000 }
+- waitForAnimationToEnd: { timeout: 6000 }
+- takeScreenshot: 17-share
+- tapOn: Close
+- extendedWaitUntil: { notVisible: Close, timeout: 10000 }
 - scrollUntilVisible: { element: { id: post-swap }, direction: DOWN, timeout: 120000, speed: 60 }
 - waitForAnimationToEnd: { timeout: 6000 }
 - takeScreenshot: 17-sides

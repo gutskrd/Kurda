@@ -288,8 +288,10 @@ newest 400 unseen posts of the last 14 days. A post's score is
 - How well it was met: points per adult who saw it, against what is normal for
   a post with or without pictures, held between 0.4 and 2.5. Each person counts
   once per act: reaction 1, save 2, repost 2, commenting 2, a person the author
-  answered 1, a poll vote ½, "not interested" −4, a report −8 (none if a
-  moderator found nothing wrong). Only adults' acts and views count.
+  answered 1, a poll vote ½, "not interested" −1, a report −8 (none if a
+  moderator found nothing wrong). Once at least four people, and a tenth of
+  those who saw it, turned a post down, each "not interested" counts four times.
+  Only adults' acts and views count.
 - The half-life is 48 hours below 50 posts a day, 24 up to 1,000, then 12.
 - Closeness: 2 for friends, 1.3 for someone in the same learning circle.
 
@@ -299,8 +301,27 @@ three to six friends' posts in ten. The fifth place of every ten goes to the
 new post furthest from the first views every post is owed: a tenth of a day's
 adult readers, 25 at most, twice that for a member's first three posts.
 
+**What a reader turned down** (`api/src/feed/quiet.ts`) shapes their own pages
+alone, and its author is never told:
+
+- "Not interested" takes that post away. For a known adult it also leaves out a
+  share of what is like it: one mark lets through about six in ten of that
+  person's posts and nine in ten of that kind of post, more marks fewer, but
+  never under 15 in a hundred. A friend's posts are touched half as much, and a
+  mark fades by half every 30 days. Somebody who is no friend also rests for a
+  day after a mark.
+- "Less from" (`PUT` and `DELETE /me/less-from/:userId`) lets none of a person's
+  posts through for 14 days and about one in seven after that, on every wall.
+- A mute (`/me/mutes/:userId`) lets none through.
+
+Posts are left out by a share, not by a lower score: where little is posted, a
+low score still reaches the page. Which ones is fixed by the reader and the post
+together, so a page read again shows the same. `GET /me/quieted` lists everybody
+muted or wanted less of, for the settings page where either is undone.
+
 **Anyone not known to be an adult** reads the newest unseen posts first. Nothing
-is scored for them, and their acts and views count in nobody's order.
+is scored for them, their acts and views count in nobody's order, and "Not
+interested" takes away only the post it is said of.
 
 Only what people did openly, how many adults a post was shown to and which
 posts a reader was already shown are used. How long anyone looked, or what they

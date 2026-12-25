@@ -20,8 +20,8 @@ import { onPostDeleted, type DeletedPost } from '../composer/postDeleted';
 import { paperColors, paperOfPost, writingFace } from '@kurda/shared';
 import { DOUBLE_TAP_MS, FeedCard } from './FeedCard';
 import { NO_ENGAGEMENT, type FeedItem } from './types';
-import { watchNotices } from '../testing/notices';
 import { watchDialogs } from '../testing/dialogs';
+import { chooseWay, waysOpen } from '../testing/postSheet';
 import { clipboardStub } from '../reports/testing/stubs';
 import { unhideBlocked } from '../social/blocks';
 
@@ -66,11 +66,10 @@ async function longPress(card: HTMLElement) {
 }
 
 describe('your own post on the wall', () => {
-  it('opens the link, Edit, who may reply and Delete on a long press, without opening the post', async () => {
-    const dialogs = watchDialogs();
+  it('opens Edit, who may reply and Delete on a long press, without opening the post', async () => {
     renderWithProviders(<FeedCard item={item()} />);
     await longPress(screen.getByRole('button', { name: 'Poem: Şev' }));
-    expect(dialogs.choices(0)).toEqual(['Save', 'Copy link', 'Edit post', 'Who can reply', 'Delete post', 'Cancel']);
+    expect(waysOpen()).toEqual(['Edit post', 'Who can reply', 'Delete post']);
     expect(navigation.navigate).not.toHaveBeenCalledWith('LibraryPost', { postId: 'p1' });
   });
 
@@ -83,11 +82,11 @@ describe('your own post on the wall', () => {
     renderWithProviders(<FeedCard item={item({ key: 'image:i1', id: 'i1', targetType: 'image', kind: 'meme', title: null })} />);
     await longPress(screen.getByRole('button', { name: /^Meme/ }));
     // A picture's caption is not edited on the phone.
-    expect(dialogs.choices(0)).toEqual(['Save', 'Copy link', 'Delete post', 'Cancel']);
-    dialogs.press(0, 'Delete post');
-    expect(dialogs.message(1)).toBe('This can’t be undone.');
+    expect(waysOpen()).toEqual(['Delete post']);
+    chooseWay('Delete post');
+    expect(dialogs.message(0)).toBe('This can’t be undone.');
     expect(changes(client)).toEqual([]);
-    dialogs.press(1, 'Delete');
+    dialogs.press(0, 'Delete');
     await waitFor(() => expect(heard).toEqual([{ targetType: 'image', id: 'i1' }]));
     expect(changes(client)).toEqual(['DELETE /images/i1']);
     stop();
@@ -227,7 +226,7 @@ describe('a post in the chain', () => {
     expect(reachOf('rojda')).toEqual({ top: 8, bottom: 8, left: 4, right: 4 });
     expect(reachOf('post-author')).toEqual({ top: 15, bottom: 15, left: 0, right: 0 });
     expect(reachOf('Post options')).toEqual({ top: 8, bottom: 8, left: 4, right: 4 });
-    for (const pill of ['post-react', 'post-comment', 'post-share']) {
+    for (const pill of ['post-react', 'post-comment', 'post-save', 'post-share']) {
       expect(reachOf(pill)).toEqual({ top: 6, bottom: 6, left: 4, right: 4 });
     }
   });
@@ -238,30 +237,24 @@ describe('a post in the chain', () => {
     expect(navigation.navigate).toHaveBeenCalledWith('UserProfile', { userId: 'u-azad' });
   });
 
-  it('opens the menu from the ⋯ on your own, and on somebody else’s with the link, the author, Report and Block', () => {
-    const dialogs = watchDialogs();
+  it('opens the same sheet from the ⋯, with Report and Block on somebody else’s', () => {
     renderWithProviders(<FeedCard item={item()} />);
     fireEvent.click(screen.getByRole('button', { name: 'Post options' }));
-    expect(dialogs.choices(0)).toEqual(['Save', 'Copy link', 'Edit post', 'Who can reply', 'Delete post', 'Cancel']);
+    expect(waysOpen()).toEqual(['Edit post', 'Who can reply', 'Delete post']);
     cleanup();
     renderWithProviders(<FeedCard item={item({ author: { id: 'u-azad', username: 'azad', displayName: null, avatarUrl: null } })} />);
     fireEvent.click(screen.getByRole('button', { name: 'Post options' }));
-    expect(dialogs.choices(1)).toEqual(['Save', 'Copy link', 'Share…', 'View profile', 'Report', 'Block azad', 'Cancel']);
-    dialogs.press(1, 'View profile');
-    expect(navigation.navigate).toHaveBeenCalledWith('UserProfile', { userId: 'u-azad' });
-    fireEvent.click(screen.getByRole('button', { name: 'Post options' }));
-    dialogs.press(2, 'Report');
+    expect(waysOpen()).toEqual(['Report', 'Block azad']);
+    chooseWay('Report');
     expect(screen.getByText('What’s wrong?')).toBeTruthy();
   });
 
-  it('copies the post’s website link and says so', () => {
-    const said = watchNotices();
-    const dialogs = watchDialogs();
+  it('copies the post’s website link, and says so on the button', async () => {
     renderWithProviders(<FeedCard item={item({ author: { id: 'u-azad', username: 'azad', displayName: null, avatarUrl: null } })} />);
     fireEvent.click(screen.getByRole('button', { name: 'Post options' }));
-    dialogs.press(0, 'Copy link');
+    fireEvent.click(screen.getByRole('button', { name: 'Copy link' }));
+    expect(await screen.findByRole('button', { name: 'Copied' })).toBeTruthy();
     expect(clipboardStub.text).toBe('https://hevalo.app/library/p1');
-    expect(said).toHaveBeenCalledWith('Link copied');
   });
 
   it('blocks the author once asked, and the post leaves the wall at once', async () => {
@@ -270,23 +263,23 @@ describe('a post in the chain', () => {
     const dialogs = watchDialogs();
     renderWithProviders(<FeedCard item={item({ author: { id: 'u-baran', username: 'baran', displayName: null, avatarUrl: null } })} />);
     fireEvent.click(screen.getByRole('button', { name: 'Post options' }));
-    dialogs.press(0, 'Block baran');
-    expect(dialogs.title(1)).toBe('Block baran?');
-    expect(dialogs.choices(1)).toEqual(['Cancel', 'Block']);
+    chooseWay('Block baran');
+    expect(dialogs.title(0)).toBe('Block baran?');
+    expect(dialogs.choices(0)).toEqual(['Cancel', 'Block']);
     expect(changes(client)).toEqual([]);
-    dialogs.press(1, 'Block');
+    dialogs.press(0, 'Block');
     expect(screen.queryByText('Şev')).toBeNull();
     await waitFor(() => expect(changes(client)).toEqual(['POST /friends/u-baran/block']));
     unhideBlocked('u-baran');
   });
 
-  it('gives no link to a post still being checked, and no profile or Block for a gone account', () => {
-    const dialogs = watchDialogs();
+  it('gives no link to a post still being checked, and no Block for a gone account', () => {
     renderWithProviders(
       <FeedCard item={item({ review: 'held', author: { id: 'u-gone', username: 'gone', displayName: null, avatarUrl: null, unavailable: true } })} />,
     );
     fireEvent.click(screen.getByRole('button', { name: 'Post options' }));
-    expect(dialogs.choices(0)).toEqual(['Save', 'Report', 'Cancel']);
+    expect(waysOpen()).toEqual(['Report']);
+    expect(screen.queryByRole('button', { name: 'Copy link' })).toBeNull();
   });
 });
 

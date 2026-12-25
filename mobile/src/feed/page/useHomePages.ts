@@ -9,7 +9,7 @@ import { onPostDeleted, samePost, useDeleting } from '../../composer/postDeleted
 import { onPostShared } from '../../composer/postSaved';
 import { asFeedItem } from '../../library/asFeedItem';
 import { ownAvatarUrl } from '../../profile/Avatar';
-import { quietKey, useMutedAuthors, useNotInterested } from '../quiet';
+import { quietKey, useNotInterested, useQuieted } from '../quiet';
 import { getHomePages, tellSeen, type FeedQuery } from '../api';
 import { onEngaged } from '../engaged';
 import { sidesOf, wordsLarge } from '../postSides';
@@ -218,10 +218,10 @@ export function useHomePages(query: HomeQuery, closed: boolean, onShared?: () =>
   useEffect(() => onPostShared((post) => share(post)), []);
 
   const deleting = useDeleting();
-  const muted = useMutedAuthors();
+  const quieted = useQuieted();
   const notInterested = useNotInterested();
   const own = new Set(mine.map((p) => p.key));
-  const shown = pages && [...mine, ...pages.filter((p) => !own.has(p.key))].filter((p) => !isPost(p) || (!deleting(p.post) && !muted.has(p.post.author.id) && !notInterested.has(quietKey(p.post))));
+  const shown = pages && [...mine, ...pages.filter((p) => !own.has(p.key))].filter((p) => !isPost(p) || (!deleting(p.post) && !quieted(p.post.author.id) && !notInterested.has(quietKey(p.post))));
 
   // What was looked at, told a few at a time, and whatever is left when Home is.
   const told = useRef(new Set<string>());

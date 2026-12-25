@@ -141,6 +141,7 @@ import { noteScreen } from './src/errors/crashReporting';
 import { SettingsScreen } from './src/screens/SettingsScreen';
 import { SettingsPageScreen } from './src/settings/SettingsPageScreen';
 import { BlockedUsersScreen } from './src/social/BlockedUsersScreen';
+import { QuietedScreen } from './src/feed/QuietedScreen';
 import { MyReportsScreen } from './src/reports/MyReportsScreen';
 import { AccountStandingScreen } from './src/reports/AccountStandingScreen';
 import { VaultScreen } from './src/vault/VaultScreen';
@@ -582,6 +583,13 @@ function SignedInRoot() {
         {({ navigation }) => (
           <GuestWall onBack={backFrom(navigation)}>
             <BlockedUsersScreen onExit={backFrom(navigation)} />
+          </GuestWall>
+        )}
+      </RootStack.Screen>
+      <RootStack.Screen name="QuietedUsers" options={card}>
+        {({ navigation }) => (
+          <GuestWall onBack={backFrom(navigation)}>
+            <QuietedScreen onExit={backFrom(navigation)} />
           </GuestWall>
         )}
       </RootStack.Screen>

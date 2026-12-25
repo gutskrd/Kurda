@@ -1062,6 +1062,7 @@ export async function eraseAccountData(executor: Pick<pg.Pool, 'query'>, userId:
   await eraseParental(executor, userId);
   await q(`DELETE FROM blocks WHERE blocker_id = $1 OR blocked_id = $1`);
   await q(`DELETE FROM muted_users WHERE user_id = $1 OR muted_id = $1`);
+  await q(`DELETE FROM less_from WHERE user_id = $1 OR author_id = $1`);
   await q(`DELETE FROM posts_not_interested WHERE user_id = $1 OR author_id = $1`);
   await q(`DELETE FROM home_seen WHERE user_id = $1`);
   await q(`DELETE FROM device_tokens WHERE user_id = $1`);

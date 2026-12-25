@@ -98,9 +98,9 @@ export class HomeService {
     let taken: Taken;
     if (listed) {
       const asked: HomeAsked = {
-        section: half.section, dbType: half.dbType, friends: ask.scope === 'friends', readerId: reader.id, days: reader.feedEnds ? WINDOW_DAYS : HOME_DAYS, now,
+        section: half.section, dbType: half.dbType, friends: ask.scope === 'friends', ranked, readerId: reader.id, days: reader.feedEnds ? WINDOW_DAYS : HOME_DAYS, now,
       };
-      taken = await this.fromList(asked, ranked, cursor?.kind === 'list' ? cursor : null, (left) => slots(from, size, left, pauseAfter).slots);
+      taken = await this.fromList(asked, cursor?.kind === 'list' ? cursor : null, (left) => slots(from, size, left, pauseAfter).slots);
     } else {
       const count = slots(from, size, Infinity, pauseAfter).slots.filter((s) => s === 'post').length;
       const read = await this.wall.read(reader?.id ?? null, {
@@ -158,8 +158,8 @@ export class HomeService {
    * The next posts of a reader's list. When it runs out, what has been posted since is set in order anew, without what
    * they were just sent; when that too is nothing, they have seen it all.
    */
-  private async fromList(asked: HomeAsked, ranked: boolean, cursor: Extract<HomeCursor, { kind: 'list' }> | null, lay: (left: number) => string[]): Promise<Taken> {
-    const plan = (sent: string[]): Promise<string[]> => (ranked ? this.planner.ranked(asked, sent) : this.planner.newest(asked, sent));
+  private async fromList(asked: HomeAsked, cursor: Extract<HomeCursor, { kind: 'list' }> | null, lay: (left: number) => string[]): Promise<Taken> {
+    const plan = (sent: string[]): Promise<string[]> => (asked.ranked ? this.planner.ranked(asked, sent) : this.planner.newest(asked, sent));
     const rows: FeedRow[] = [];
     let ids = cursor?.ids ?? (await plan([]));
     const take = async (): Promise<void> => {

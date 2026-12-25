@@ -5,6 +5,7 @@ import {
   actPoints,
   halfLife,
   homeScore,
+  keptShare,
   layOut,
   missingViews,
   normalOf,
@@ -31,6 +32,10 @@ const post = (over: Partial<HomeCandidate> = {}): HomeCandidate => {
     circle: false,
     newcomer: false,
     before: null,
+    turnedAuthor: 0,
+    turnedKind: 0,
+    less: false,
+    roll: 0,
     ...NOTHING,
     ...over,
   };
@@ -40,7 +45,7 @@ const many = (n: number, over: (i: number) => Partial<HomeCandidate> = () => ({}
 describe('a post’s score', () => {
   it('counts each act by what it says', () => {
     expect(actPoints({ likes: 1, saves: 1, reposts: 1, commenters: 1, answered: 1, votes: 1, refused: 0, reports: 0 })).toBe(8.5);
-    expect(actPoints({ ...NOTHING, refused: 1, reports: 1 })).toBe(-12);
+    expect(actPoints({ ...NOTHING, refused: 1, reports: 1 })).toBe(-9);
   });
 
   it('starts an unseen post at normal, and moves it by how well it was met for how many saw it', () => {
@@ -51,6 +56,14 @@ describe('a post’s score', () => {
     expect(quality(post({ seen: 20, likes: 10 }), 0.25)).toBeGreaterThan(quality(post({ seen: 100, likes: 10 }), 0.25));
     expect(quality(post({ seen: 1000 }), 0.25)).toBe(0.4);
     expect(quality(post({ seen: 100, likes: 100, saves: 100 }), 0.25)).toBe(2.5);
+  });
+
+  it('takes one person’s no as their taste, and many as a bad post', () => {
+    const liked = { likes: 6, seen: 25 };
+    expect(quality(post({ ...liked, refused: 1 }), 0.25)).toBeGreaterThan(0.85 * quality(post(liked), 0.25));
+    // Four of a hundred is still taste; four of twenty-five is not.
+    expect(quality(post({ seen: 100, likes: 25, refused: 4 }), 0.25)).toBeGreaterThan(0.8);
+    expect(quality(post({ ...liked, refused: 4 }), 0.25)).toBe(0.4);
   });
 
   it('takes whoever acted on a post to have seen it, for posts older than the counting', () => {
@@ -171,5 +184,42 @@ describe('Home laid out', () => {
   it('is the same however the posts are handed to it', () => {
     const posts = many(80, (i) => ({ author: `a${i % 9}`, hours: i % 7, friend: i % 4 === 0, before: i % 5 === 0 ? 1 : null }));
     expect(layOut([...posts].reverse(), PULSE)).toEqual(layOut(posts, PULSE));
+  });
+});
+
+describe('what the reader turned down', () => {
+  const share = (over: Partial<HomeCandidate>): number => Math.round(100 * keptShare(post(over)));
+
+  it('leaves out a share of that author’s posts, and a little of the kind’s, and fades', () => {
+    expect(share({})).toBe(100);
+    expect(share({ turnedAuthor: 1, turnedKind: 1 })).toBe(54);
+    expect(share({ turnedAuthor: 0.5, turnedKind: 0.5 })).toBe(73);
+    expect(share({ turnedKind: 1 })).toBe(90);
+    // A friend keeps more, and nobody but a muted person goes altogether.
+    expect(share({ turnedAuthor: 1, friend: true })).toBe(77);
+    expect(share({ turnedAuthor: 40, turnedKind: 40 })).toBe(15);
+    expect(share({ turnedAuthor: 40, own: true })).toBe(100);
+  });
+
+  it('is decided once for each post, so one that was shown never goes again as the marks fade', () => {
+    const rolls = many(200, (i) => ({ roll: i / 200 }));
+    const at = (n: number): Set<string> => new Set(layOut(rolls.map((c) => ({ ...c, turnedAuthor: n })), PULSE, 200).map((c) => c.id));
+    const [fresh, month, later] = [at(1), at(0.5), at(0.1)];
+    expect([fresh.size, month.size]).toEqual([119, 155]);
+    for (const id of fresh) expect(month.has(id)).toBe(true);
+    for (const id of month) expect(later.has(id)).toBe(true);
+  });
+
+  it('never opens Home with it, nor gives it the place for first views or a friend’s', () => {
+    const wall = many(30, (i) => ({ hours: 10 + i }));
+    const unwanted = [
+      post({ author: 'x', hours: 0, less: true, friend: true, before: 0 }),
+      post({ author: 'y', hours: 0, turnedAuthor: 1, friend: true, before: 0 }),
+      post({ author: 'z', hours: 0, turnedAuthor: 1, before: 0, likes: 50 }),
+    ];
+    const [first, , , , fifth] = layOut([...unwanted, ...wall], PULSE);
+    for (const c of [first!, fifth!]) expect(unwanted).not.toContain(c);
+    // Asked for less from a friend: no nearer than anybody else.
+    expect(homeScore(post({ hours: 0, friend: true, less: true }), PULSE)).toBe(1);
   });
 });

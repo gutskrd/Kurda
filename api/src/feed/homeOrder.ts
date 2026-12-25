@@ -9,7 +9,11 @@
  * A post's score is Q × F × A × N: how well it was met for how many saw it, how fresh it is, how close its author is, and
  * a lift for a new member. `layOut` then sets the pages one after another, so that a friend opens Home, nobody fills it,
  * the kinds change, and one place in ten goes to a new post too few have seen.
+ *
+ * What the reader turned down is left out rather than moved down (`keptShare`): their marks take a share of that
+ * author's posts away, and a little of that kind's, and fade by half in a month.
  */
+import { LEAST_KEPT } from './quiet.js';
 
 /** How far back Home reaches, and the most posts it chooses among. */
 export const HOME_DAYS = 14;
@@ -38,8 +42,15 @@ export interface Acts {
 }
 
 export function actPoints(a: Acts): number {
-  return a.likes + 2 * (a.saves + a.reposts + a.commenters) + a.answered + 0.5 * a.votes - 4 * a.refused - 8 * a.reports;
+  return a.likes + 2 * (a.saves + a.reposts + a.commenters) + a.answered + 0.5 * a.votes - a.refused - 8 * a.reports;
 }
+
+/**
+ * One reader's "not interested" is their own taste and costs a post little. Turned down by this many, and by more than
+ * this share of those who saw it, it is no longer a matter of taste, and each counts four times.
+ */
+const WIDELY_REFUSED = 4;
+const WIDELY_SHARE = 0.1;
 
 /** Written posts and pictured ones are met differently, so each is held to its own normal. */
 export type HomeGroup = 'written' | 'pictured';
@@ -79,7 +90,27 @@ export interface HomeCandidate extends Acts {
   newcomer: boolean;
   /** how many posts its author shared before it, counted to three; null for a post with no guarantee */
   before: number | null;
+  /** the reader's marks on this author's posts and on this kind, each worth half as much a month later */
+  turnedAuthor: number;
+  turnedKind: number;
+  /** the reader asked for less from its author */
+  less: boolean;
+  /** which posts a cut leaves in, always the same for this reader and this post (quiet.ts `rollSql`) */
+  roll: number;
 }
+
+/** How often one mark halves what is still shown of the author, and of the kind; for a friend it halves half as often. */
+const TURNED_AUTHOR = 0.75;
+const TURNED_KIND = 0.15;
+
+/** The share of posts like this one that the reader's own marks leave them. */
+export function keptShare(c: HomeCandidate): number {
+  if (c.own) return 1;
+  return Math.max(LEAST_KEPT, 0.5 ** (c.turnedAuthor * TURNED_AUTHOR * (c.friend ? 0.5 : 1) + c.turnedKind * TURNED_KIND));
+}
+
+/** The reader is cooler on it: it may come by, but never first, never in a place kept for somebody, and not as a friend's. */
+const cool = (c: HomeCandidate): boolean => !c.own && (c.less || 0.5 ** (c.turnedAuthor * TURNED_AUTHOR) < 0.9 || keptShare(c) < 0.5);
 
 /** So few views say little: a post's points and views are weighed with this many ordinary views. */
 const PRIOR_VIEWS = 12;
@@ -88,7 +119,8 @@ const PRIOR_VIEWS = 12;
 export function quality(c: HomeCandidate, normal: number): number {
   // Whoever acted on it has seen it, though perhaps not on Home.
   const seen = Math.max(c.seen, c.likes, c.saves, c.reposts, c.commenters, c.votes);
-  const met = (actPoints(c) + PRIOR_VIEWS * normal) / (seen + PRIOR_VIEWS) / normal;
+  const widely = c.refused >= WIDELY_REFUSED && c.refused > WIDELY_SHARE * seen ? 3 * c.refused : 0;
+  const met = (actPoints(c) - widely + PRIOR_VIEWS * normal) / (seen + PRIOR_VIEWS) / normal;
   return Math.min(2.5, Math.max(0.4, met));
 }
 
@@ -100,7 +132,7 @@ export function halfLife(postsPerDay: number): number {
 
 export function homeScore(c: HomeCandidate, pulse: Pulse): number {
   const fresh = 0.5 ** (Math.max(0, c.hours) / halfLife(pulse.postsPerDay));
-  const close = c.own || c.friend ? 2 : c.circle ? 1.3 : 1;
+  const close = c.own || (c.friend && !c.less) ? 2 : c.circle && !c.less ? 1.3 : 1;
   return quality(c, pulse.normal[c.group]) * fresh * close * (c.newcomer ? 1.25 : 1);
 }
 
@@ -115,7 +147,7 @@ export const GUARANTEE_ENDS_HOURS = 48;
 
 /** How many grown-ups a post is still to be shown to; 0 when it has had its share, or has no guarantee. */
 export function missingViews(c: HomeCandidate, pulse: Pulse): number {
-  if (c.before === null || c.own || c.hours > GUARANTEE_ENDS_HOURS) return 0;
+  if (c.before === null || c.own || cool(c) || c.hours > GUARANTEE_ENDS_HOURS) return 0;
   const share = Math.min(GUARANTEE_MAX, Math.max(1, Math.round(pulse.dailyReaders * GUARANTEE_SHARE)));
   return Math.max(0, (c.before < 3 ? 2 * share : share) - c.seen);
 }
@@ -129,12 +161,14 @@ const FRIENDS_MIN = 3;
 const FRIENDS_MAX = 6;
 
 /**
- * The candidates in the order they are shown, `max` at most. Each place takes the best post left that keeps the rules;
- * where none does, the balance of friends gives way first, then the kinds, and a person comes back early last of all.
+ * The candidates in the order they are shown, `max` at most, without those the reader's marks leave out. Each place takes
+ * the best post left that keeps the rules; where none does, the balance of friends gives way first, then the kinds, and a
+ * person comes back early last of all.
  */
 export function layOut(candidates: readonly HomeCandidate[], pulse: Pulse, max: number = HOME_PLAN): HomeCandidate[] {
   const left = candidates
-    .map((c) => ({ c, score: homeScore(c, pulse), missing: missingViews(c, pulse) }))
+    .filter((c) => c.roll < keptShare(c))
+    .map((c) => ({ c, score: homeScore(c, pulse), missing: missingViews(c, pulse), friend: c.friend && !cool(c) }))
     .sort((a, b) => b.score - a.score || a.c.hours - b.c.hours || (a.c.id < b.c.id ? -1 : 1));
   type Left = (typeof left)[number];
   const out: HomeCandidate[] = [];
@@ -150,10 +184,10 @@ export function layOut(candidates: readonly HomeCandidate[], pulse: Pulse, max: 
     const varied = (p: Left): boolean => p.c.kind !== worn;
     // Friends are spread through the ten: one of its first four places at the least, two of seven, three of ten.
     const wanted = friendsInTen < Math.floor(((place + 1) * FRIENDS_MIN) / TEN) ? true : friendsInTen >= FRIENDS_MAX ? false : null;
-    const balanced = (p: Left): boolean => wanted === null || p.c.friend === wanted;
+    const balanced = (p: Left): boolean => wanted === null || p.friend === wanted;
 
     const next =
-      (out.length === 0 ? left.find((p) => p.c.friend) : undefined) ??
+      (out.length === 0 ? left.find((p) => p.friend) ?? left.find((p) => !cool(p.c)) : undefined) ??
       (place === FIRST_VIEWS_PLACE - 1 ? neediest(left.filter((p) => p.missing > 0 && apart(p) && varied(p))) : undefined) ??
       left.find((p) => apart(p) && varied(p) && balanced(p)) ??
       left.find((p) => apart(p) && varied(p)) ??
@@ -161,7 +195,7 @@ export function layOut(candidates: readonly HomeCandidate[], pulse: Pulse, max: 
       longestAway(left, out);
     left.splice(left.indexOf(next), 1);
     out.push(next.c);
-    if (next.c.friend) friendsInTen += 1;
+    if (next.friend) friendsInTen += 1;
   }
   return out;
 }

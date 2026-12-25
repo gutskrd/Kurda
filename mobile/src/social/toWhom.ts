@@ -29,12 +29,15 @@ export function thoseFirst<T extends Named>(people: readonly T[], first: readonl
   return [...people].sort((a, b) => at(a) - at(b));
 }
 
-/** Who the reader has a chat with, newest first: as last listed, or asked for. None when it cannot be read. */
-export async function recentChats(client: Pick<ApiClient, 'get'>): Promise<string[]> {
+/** The reader's chats, newest first: as last listed, or asked for. None when they cannot be read. */
+export async function listedChats(client: Pick<ApiClient, 'get'>): Promise<DirectConversation[]> {
   const held = kept<DirectConversation[]>(KEPT_CHATS);
-  if (held) return held.map((c) => c.userId);
+  if (held) return held;
   const res = await client.get<{ conversations: DirectConversation[] }>('/chat/conversations');
   if (!res.ok) return [];
   keep(KEPT_CHATS, res.data.conversations);
-  return res.data.conversations.map((c) => c.userId);
+  return res.data.conversations;
 }
+
+/** Who they are with. */
+export const recentChats = async (client: Pick<ApiClient, 'get'>): Promise<string[]> => (await listedChats(client)).map((c) => c.userId);
