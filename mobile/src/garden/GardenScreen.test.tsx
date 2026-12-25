@@ -261,13 +261,20 @@ describe('the garden’s screen', () => {
     testAuth.client = fakeClient({ 'GET /me/garden': ok(answer(beds(3, 3))), 'POST /me/garden/harvest': () => answers[n++]! });
     renderWithProviders(<GardenScreen onExit={() => undefined} />);
     const ripe = await screen.findAllByRole('button', { name: /^Bacansor \(Tomatoes\)/ });
-    await sensed(async (heard) => {
-      fireEvent.click(ripe[0]!);
-      await waitFor(() => expect(heard).toContain('garden-pick-1'));
-      await waitFor(() => expect(n).toBe(1));
-      fireEvent.click(screen.getAllByRole('button', { name: /^Bacansor \(Tomatoes\)/ })[1]!);
-      await waitFor(() => expect(heard).toContain('garden-pick-2'));
-    });
+    vi.useFakeTimers({ toFake: ['Date'] });
+    try {
+      await sensed(async (heard) => {
+        fireEvent.click(ripe[0]!);
+        await waitFor(() => expect(heard).toContain('garden-pick-1'));
+        await waitFor(() => expect(n).toBe(1));
+        // As far apart as a finger's taps: two at one instant would be heard as one.
+        vi.setSystemTime(Date.now() + 400);
+        fireEvent.click(screen.getAllByRole('button', { name: /^Bacansor \(Tomatoes\)/ })[1]!);
+        await waitFor(() => expect(heard).toContain('garden-pick-2'));
+      });
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it('picks a decoration tree’s crop with one tap, for its gems and a member’s Zêr, said on the garden', async () => {
