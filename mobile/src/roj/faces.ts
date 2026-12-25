@@ -8,10 +8,36 @@ import type { Sender } from './sending';
 import { noteReaction } from './store';
 
 /**
- * The reader's own faces, one for each reaction, and answering a day with them. An answer shows at once and goes up
- * behind whatever comes next, one after the other, so the server hears them in the order they were given. A face that
- * found no connection stays in its place and goes along with the next tap on it.
+ * The reader's own faces, one for each reaction, and answering a day or a post with them. An answer shows at once and
+ * goes up behind whatever comes next, one after the other, so the server hears them in the order they were given. A face
+ * that found no connection stays in its place and goes along with the next tap on it.
  */
+
+/** What is answered: a day or a post. */
+export interface Answerable {
+  id: string;
+  /** Where its reaction is put. */
+  path: string;
+  reaction: RojMark | null;
+  reactionFace?: string | null;
+  /** Shows the answer where it belongs, and what stood there before when it is refused. */
+  note: (reaction: RojMark | null, face: string | null) => void;
+}
+
+/** How a reaction goes: with a new picture, or as the emoji alone, which is remembered for the next one. */
+export interface AnswerHow {
+  shot?: PickedPicture;
+  plain?: boolean;
+}
+
+/** A day, to be answered. */
+export const answerableRoj = ({ id, reaction, reactionFace }: RojItem): Answerable => ({
+  id,
+  path: `/roj/${id}/reaction`,
+  reaction,
+  reactionFace,
+  note: (mark, face) => noteReaction(id, mark, face),
+});
 
 interface Held {
   /** whose faces these are; another account's are never shown */
@@ -22,9 +48,11 @@ interface Held {
   taken: Readonly<Partial<Record<RojReaction, PickedPicture>>>;
   /** Sent as the emoji alone, because its owner chose to show no face for it. */
   plain: readonly RojReaction[];
+  /** The pictures of faces deleted here, which what was read earlier may still name. */
+  gone: readonly string[];
 }
 
-const NOBODY: Held = { userId: null, read: false, kept: [], taken: {}, plain: [] };
+const NOBODY: Held = { userId: null, read: false, kept: [], taken: {}, plain: [], gone: [] };
 const PLAIN_MARKS = 'hevalo_roj_plain_v1';
 
 let held: Held = NOBODY;
@@ -53,6 +81,8 @@ export interface FacesNow {
   way: (mark: RojMark) => FaceWay;
   /** Its owner chose to send this one as the emoji alone. */
   plain: (mark: RojMark) => boolean;
+  /** The picture, or null for one deleted since. */
+  still: (picture: string | null) => string | null;
 }
 
 function facesOf(state: Held): FacesNow {
@@ -70,11 +100,18 @@ function facesOf(state: Held): FacesNow {
       return !state.read || state.plain.includes(mark) ? 'plain' : 'take';
     },
     plain: (mark) => isRojReaction(mark) && state.plain.includes(mark) && !face(mark),
+    still: (picture) => (picture !== null && state.gone.includes(picture) ? null : picture),
   };
 }
 
+/** Whose faces are being read now, so a page of posts asks once. */
+let reading: string | null = null;
+
 async function readFaces({ client, userId }: Pick<Sender, 'client' | 'userId'>): Promise<void> {
+  if (reading === userId) return;
+  reading = userId;
   const [res, raw] = await Promise.all([client.get<{ faces: RojFace[] }>('/roj/faces'), deviceStore.get(PLAIN_MARKS)]);
+  reading = null;
   if (!res.ok) return;
   set({ ...mineOf(userId), read: true, kept: res.data.faces ?? [], plain: plainIn(raw, userId) });
 }
@@ -104,20 +141,23 @@ const latest = new Map<string, number>();
 let turns = 0;
 let queue: Promise<unknown> = Promise.resolve();
 
-export interface Answered {
+export interface Answered<Put extends RojReactionPut = RojReactionPut> {
   /** Why it did not go through, in words for the reader. */
   error?: string;
-  /** A person looks at the picture before the friend sees it. */
+  /** A person looks at the picture before anyone else sees it. */
   checking?: boolean;
+  /** No later answer to the same thing is on its way, so what the server says about it stands. */
+  stands?: true;
+  put?: Put;
 }
 
-/** Answers a day: with the face there is or a new `shot`, with the emoji alone (`plain`), or, with null, takes the answer off. */
-export function answerRoj(sender: Sender, item: RojItem, mark: RojMark | null, { shot, plain = false }: { shot?: PickedPicture; plain?: boolean } = {}): Promise<Answered> {
-  const { id } = item;
+/** Answers with the face there is or a new `shot`, with the emoji alone (`plain`), or, with null, takes the answer off. */
+export function answer<Put extends RojReactionPut = RojReactionPut>(sender: Sender, to: Answerable, mark: RojMark | null, { shot, plain = false }: AnswerHow = {}): Promise<Answered<Put>> {
+  const { id } = to;
   turns += 1;
   const turn = turns;
   latest.set(id, turn);
-  if (!known.has(id)) known.set(id, { reaction: item.reaction, face: item.reactionFace ?? null });
+  if (!known.has(id)) known.set(id, { reaction: to.reaction, face: to.reactionFace ?? null });
   if (isRojReaction(mark)) {
     if (shot) {
       set({ ...mineOf(sender.userId), taken: { ...mineOf(sender.userId).taken, [mark]: shot } });
@@ -125,25 +165,24 @@ export function answerRoj(sender: Sender, item: RojItem, mark: RojMark | null, {
     } else if (plain && !facesOf(mineOf(sender.userId)).face(mark)) setPlain(sender.userId, mark, true);
   }
   const picture = shot ?? (isRojReaction(mark) && !plain ? mineOf(sender.userId).taken[mark] : undefined);
-  noteReaction(id, mark, picture?.uri ?? (mark && !plain ? facesOf(mineOf(sender.userId)).face(mark) : null));
+  to.note(mark, picture?.uri ?? (mark && !plain ? facesOf(mineOf(sender.userId)).face(mark) : null));
 
-  const run = queue.then(async (): Promise<Answered> => {
+  const run = queue.then(async (): Promise<Answered<Put>> => {
     // Changed again since: only a face to be kept still has to go up.
     if (latest.get(id) !== turn && !(picture && isRojReaction(mark))) return {};
-    const said = await tell(sender, id, mark, picture, plain);
-    if (latest.get(id) === turn) {
-      const now = known.get(id);
-      if (said.error !== undefined && now) noteReaction(id, now.reaction, now.face);
-      known.delete(id);
-      latest.delete(id);
-    }
-    return said;
+    const said = await tell<Put>(sender, to, mark, picture, plain);
+    if (latest.get(id) !== turn) return said;
+    const now = known.get(id);
+    if (said.error !== undefined && now) to.note(now.reaction, now.face);
+    known.delete(id);
+    latest.delete(id);
+    return { ...said, stands: true };
   });
   queue = run.catch(() => undefined);
   return run;
 }
 
-async function tell({ client, userId, t, locale }: Sender, id: string, mark: RojMark | null, picture: PickedPicture | undefined, plain: boolean): Promise<Answered> {
+async function tell<Put extends RojReactionPut>({ client, userId, t, locale }: Sender, { id, path }: Answerable, mark: RojMark | null, picture: PickedPicture | undefined, plain: boolean): Promise<Answered<Put>> {
   const body: NewRojReaction = { emoji: mark, ...(plain ? { plain } : {}) };
   /** The face is of no use any more: refused, or with the server now. */
   const letGo = (): void => {
@@ -157,19 +196,20 @@ async function tell({ client, userId, t, locale }: Sender, id: string, mark: Roj
     }
     body.pictureKey = up.mediaKey;
   }
-  const res = await client.put<RojReactionPut>(`/roj/${id}/reaction`, body);
+  const res = await client.put<Put>(path, body);
   if (!res.ok) {
     if (picture && !notReached(res.error)) letGo();
     return { error: describeError(res.error, t) };
   }
-  known.set(id, { reaction: res.data.reaction, face: picture?.uri ?? res.data.reactionFace });
+  const reactionFace = picture?.uri ?? res.data.reactionFace;
+  known.set(id, { reaction: res.data.reaction, face: reactionFace });
   const { kept } = res.data;
   if (kept && held.userId === userId) {
     // The picture on the phone is there already, so the round does not go empty while the same one loads.
     set({ ...held, kept: [...held.kept.filter((f) => f.reaction !== kept.reaction), { ...kept, picture: picture?.uri ?? kept.picture }] });
   }
   if (picture) letGo();
-  return { checking: res.data.checking };
+  return { checking: res.data.checking, put: { ...res.data, reactionFace } };
 }
 
 /** The emoji alone is no longer what its owner wants for a mark: the next tap on it takes a picture. */
@@ -177,26 +217,28 @@ export function forgetPlain({ userId }: Pick<Sender, 'userId'>, mark: RojMark): 
   if (isRojReaction(mark)) setPlain(userId, mark, false);
 }
 
-/** Deletes a kept face: every day it stands on goes back to the emoji. */
+/** Deletes a kept face: every day and post it stands on goes back to the emoji. */
 export async function deleteFace({ client, userId, t }: Sender, mark: RojMark): Promise<string | null> {
   if (!isRojReaction(mark)) return null;
-  const id = facesOf(mineOf(userId)).id(mark);
+  const faces = facesOf(mineOf(userId));
+  const id = faces.id(mark);
+  const picture = faces.face(mark);
   if (id) {
     const res = await client.delete(`/roj/faces/${id}`);
     if (!res.ok && res.error.status !== 404) return describeError(res.error, t);
   }
-  if (held.userId === userId) set({ ...held, kept: held.kept.filter((f) => f.reaction !== mark), taken: without(mark) });
+  if (held.userId === userId) set({ ...held, kept: held.kept.filter((f) => f.reaction !== mark), taken: without(mark), gone: picture ? [...held.gone, picture] : held.gone });
   return null;
 }
 
-/** The reader's faces, read when a friend's day opens. */
-export function useFaces(sender: Sender | null): FacesNow {
+/** The reader's faces, read when a friend's day opens; among posts, where every page asks, `once` for them all. */
+export function useFaces(sender: Sender | null, once = false): FacesNow {
   const state = useSyncExternalStore(subscribe, () => held);
   const userId = sender?.userId ?? null;
   const client = sender?.client;
   useEffect(() => {
-    if (client && userId) void readFaces({ client, userId });
-  }, [client, userId]);
+    if (client && userId && !(once && mineOf(userId).read)) void readFaces({ client, userId });
+  }, [client, userId, once]);
   return useMemo(() => facesOf(userId && state.userId === userId ? state : NOBODY), [state, userId]);
 }
 
@@ -205,5 +247,6 @@ export function resetFaces(): void {
   known.clear();
   latest.clear();
   queue = Promise.resolve();
+  reading = null;
   set(NOBODY);
 }

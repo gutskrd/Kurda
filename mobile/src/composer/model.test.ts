@@ -340,7 +340,7 @@ describe('stickers on a post', () => {
   });
 });
 
-describe('a poll, who may reply, and a quote', () => {
+describe('a poll, and who may reply', () => {
   const written = (over: Partial<PostDraft> = {}): PostDraft => ({ ...emptyPostDraft(0), body: 'Kîjan çêtir e?', ...over });
 
   it('sends the poll with its length, letting an unused third choice go', () => {
@@ -356,18 +356,17 @@ describe('a poll, who may reply, and a quote', () => {
     expect(canPost(postContent(written({ poll: { choices: ['Çay', 'çay'], days: 1 } })))).toMatchObject({ ok: false, problem: { code: 'POLL_INVALID' } });
   });
 
-  it('sends who may reply only when it is not everyone, and the post it quotes', () => {
+  it('sends who may reply only when it is not everyone', () => {
     expect(toPostRequest(written({ replyRule: 'anyone' }))).toEqual({ type: 'gotin', body: 'Kîjan çêtir e?', decor: null });
-    expect(toPostRequest(written({ replyRule: 'friends', quoteOf: 'q1' }))).toEqual({ type: 'gotin', body: 'Kîjan çêtir e?', replyRule: 'friends', quoteOf: 'q1', decor: null });
+    expect(toPostRequest(written({ replyRule: 'friends' }))).toEqual({ type: 'gotin', body: 'Kîjan çêtir e?', replyRule: 'friends', decor: null });
   });
 
-  it('keeps the poll, the rule and the quote in the draft on the phone', () => {
-    const state: ComposerState = { draft: written({ poll: { choices: ['Çay', ''], days: 7 }, replyRule: 'author', quoteOf: 'q1' }), pictures: [] };
+  it('keeps the poll and the rule in the draft on the phone', () => {
+    const state: ComposerState = { draft: written({ poll: { choices: ['Çay', ''], days: 7 }, replyRule: 'author' }), pictures: [] };
     const back = fromStoredDraft(toStoredDraft(state, 5), 5);
-    expect(back.draft).toMatchObject({ poll: { choices: ['Çay', ''], days: 7 }, replyRule: 'author', quoteOf: 'q1' });
+    expect(back.draft).toMatchObject({ poll: { choices: ['Çay', ''], days: 7 }, replyRule: 'author' });
     // A poll alone, without a word written in it, is nothing to keep.
     expect(isEmptyComposerDraft({ ...emptyPostDraft(0), poll: { choices: ['', ''], days: 1 } })).toBe(true);
-    expect(isEmptyComposerDraft({ ...emptyPostDraft(0), quoteOf: 'q1' })).toBe(true);
   });
 
   it('changes who may reply on an edit, and only when it changed', () => {

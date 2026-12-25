@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 vi.mock('react-native', () => import('react-native-web'));
 vi.mock('react-native-svg', () => import('../reports/testing/svg'));
 vi.mock('expo-secure-store', () => import('../reports/testing/stubs'));
+vi.mock('expo-file-system/legacy', () => ({ documentDirectory: null }));
 vi.mock('expo-linear-gradient', () => import('../reports/testing/stubs'));
 // The lesson's end may offer reminders (push/ReminderOffer.tsx).
 vi.mock('expo-notifications', () => import('../reports/testing/stubs'));
@@ -39,7 +40,7 @@ import { ChatScreen } from '../chat/ChatScreen';
 import { openMessageOptions } from '../chat/messageOptions';
 import { ChoiceChips } from '../stories/ui';
 import type { SessionResults, SessionView } from '../lesson/types';
-import type { FeedItem } from '../feed/types';
+import { NO_ENGAGEMENT, type FeedItem } from '../feed/types';
 import { resetChatDrafts } from '../chat/drafts';
 
 patchReactNativeWeb();
@@ -280,20 +281,31 @@ describe('something given', () => {
     at: '2026-10-19T10:00:00Z',
     author: { id: 'u2', username: 'azad', displayName: null, avatarUrl: null },
     commentCount: 0,
-    engagement: { liked: false, likes: 0, reposted: false, reposts: 0, bookmarked: false },
+    engagement: NO_ENGAGEMENT,
   } as unknown as FeedItem;
 
-  it('a like is a light tap; taking it back is only the soft press every button gives', async () => {
-    testAuth.client = fakeClient({ 'POST /posts/library/p1/like': ok({ on: true, engagement: { ...item.engagement, liked: true, likes: 1 } }) });
-    const { rerender } = renderWithProviders(<FeedCard item={item} />);
-    fireEvent.click(screen.getByRole('button', { name: 'Like' }));
-    expect(felt).toEqual(['tap']);
-    // The heart fills at once, before the server has answered.
-    await waitFor(() => expect(screen.getByRole('button', { name: /Unlike/ })).toBeTruthy());
+  it('a reaction is a light tap; taking it back is only the soft press every button gives', async () => {
+    let given: string | null = null;
+    testAuth.client = fakeClient({
+      'PUT /posts/library/p1/reaction': (body: unknown) => {
+        given = (body as { emoji: string | null }).emoji;
+        return ok({ reaction: given, reactionFace: null, checking: false, kept: null, engagement: { ...NO_ENGAGEMENT, reaction: given } });
+      },
+    } as never);
+    renderWithProviders(<FeedCard item={item} />);
+    fireEvent.click(screen.getByRole('button', { name: 'React' }));
     resetHaptics();
-    rerender(<FeedCard item={{ ...item, engagement: { ...item.engagement, liked: true, likes: 1 } }} />);
-    fireEvent.click(screen.getByRole('button', { name: /Unlike/ }));
-    expect(felt).toEqual(['tap', 'press']);
+    felt = [];
+    fireEvent.click(screen.getByRole('radio', { name: 'React with 👍' }));
+    expect(felt).toEqual(['tap']);
+    // It stands in the button at once, before the server has answered.
+    fireEvent.click(await screen.findByRole('button', { name: 'Your reaction 👍' }));
+    await waitFor(() => expect(given).toBe('👍'));
+    resetHaptics();
+    felt = [];
+    fireEvent.click(screen.getByRole('radio', { name: 'React with 👍' }));
+    expect(felt).toEqual(['press']);
+    await waitFor(() => expect(given).toBeNull());
   });
 
   it('a message sent is a tap; one the server refuses is felt as an error too', async () => {

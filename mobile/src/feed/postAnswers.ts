@@ -25,7 +25,7 @@ export function keepPoll(owner: string, postId: string, poll: PostPollView): voi
   changed();
 }
 
-/** Remembers a post's new rule for who may reply and quote. */
+/** Remembers a post's new rule for who may reply. */
 export function keepReplyRule(postId: string, rule: ReplyRule): void {
   rules.set(postId, rule);
   changed();

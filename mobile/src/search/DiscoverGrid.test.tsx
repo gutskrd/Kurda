@@ -12,6 +12,7 @@ import { cleanup, fireEvent, screen, waitFor } from '@testing-library/react';
 import { renderWithProviders } from '../reports/testing/harness';
 import { patchReactNativeWeb } from '../reports/testing/rnWebPatches';
 import { fakeClient, ok, testAuth } from '../reports/testing/auth';
+import { NO_ENGAGEMENT } from '../feed/types';
 import { navigation } from '../play/testing/navigation';
 import { DiscoverGrid } from './DiscoverGrid';
 
@@ -33,7 +34,7 @@ const picture = (n: number, extra: Record<string, unknown> = {}) => ({
   at: '2026-10-21T10:00:00Z',
   author,
   commentCount: 0,
-  engagement: { liked: false, likes: 0, reposted: false, reposts: 0, bookmarked: false },
+  engagement: NO_ENGAGEMENT,
   images: [{ url: `https://cdn.test/${n}.webp`, alt: `Picture ${n}`, width: 1, height: 1 }],
   ...extra,
 });

@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 vi.mock('react-native', () => import('../play/testing/native'));
 vi.mock('react-native-svg', () => import('../reports/testing/svg'));
 vi.mock('expo-secure-store', () => import('../reports/testing/stubs'));
+vi.mock('expo-file-system/legacy', () => ({ documentDirectory: null }));
 vi.mock('expo-linear-gradient', () => import('../reports/testing/stubs'));
 vi.mock('react-native-safe-area-context', () => import('../reports/testing/stubs'));
 vi.mock('@react-native-community/netinfo', () => import('../reports/testing/netinfo'));
@@ -15,7 +16,8 @@ import { patchReactNativeWeb } from '../reports/testing/rnWebPatches';
 import { fakeClient, ok, testAuth } from '../reports/testing/auth';
 import { navigation } from '../play/testing/navigation';
 import { FeedCard } from '../feed/FeedCard';
-import type { FeedItem } from '../feed/types';
+import { NO_ENGAGEMENT, type FeedItem } from '../feed/types';
+import { watchDialogs } from '../testing/dialogs';
 import { showSnack } from './snack';
 import { SNACK_ACTION_MS, SNACK_MS, SnackBar } from './SnackBar';
 
@@ -42,9 +44,16 @@ const post: FeedItem = {
   at: '2026-10-19T10:00:00Z',
   author: { id: 'u2', username: 'baran', displayName: null, avatarUrl: null },
   commentCount: 0,
-  engagement: { liked: false, likes: 0, reposted: false, reposts: 0, bookmarked: false, bookmarks: 0 },
+  engagement: NO_ENGAGEMENT,
 };
-const engagement = (bookmarked: boolean) => ({ liked: false, likes: 0, reposted: false, reposts: 0, bookmarked, bookmarks: bookmarked ? 1 : 0 });
+const engagement = (bookmarked: boolean) => ({ ...NO_ENGAGEMENT, bookmarked });
+/** Saving and letting go are the first line of the post’s own menu. */
+async function menu(choice: 'Save' | 'Remove from saved'): Promise<void> {
+  const dialogs = watchDialogs();
+  fireEvent.click(screen.getByRole('button', { name: 'Post options' }));
+  expect(dialogs.choices(0)[0]).toBe(choice);
+  await act(async () => dialogs.press(0, choice));
+}
 
 describe('the snack at the foot of the screen', () => {
   it('says a save once the server kept it, and See all opens Saved', async () => {
@@ -55,9 +64,7 @@ describe('the snack at the foot of the screen', () => {
         <SnackBar />
       </>,
     );
-    await act(async () => {
-      fireEvent.click(screen.getByRole('button', { name: 'Save' }));
-    });
+    await menu('Save');
     expect(snacks()).toEqual(['SavedSee all']);
     fireEvent.click(screen.getByRole('button', { name: 'See all' }));
     expect(navigation.navigate).toHaveBeenCalledWith('Saved');
@@ -71,9 +78,7 @@ describe('the snack at the foot of the screen', () => {
         <SnackBar />
       </>,
     );
-    await act(async () => {
-      fireEvent.click(screen.getByRole('button', { name: 'Remove from saved' }));
-    });
+    await menu('Remove from saved');
     expect(snacks()).toEqual(['Removed from saved']);
     expect(screen.queryByTestId('snack-action')).toBeNull();
   });
@@ -86,9 +91,7 @@ describe('the snack at the foot of the screen', () => {
         <SnackBar />
       </>,
     );
-    await act(async () => {
-      fireEvent.click(screen.getByRole('button', { name: 'Save' }));
-    });
+    await menu('Save');
     expect(snacks()).toEqual([]);
   });
 

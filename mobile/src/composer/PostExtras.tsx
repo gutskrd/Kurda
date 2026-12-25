@@ -8,8 +8,9 @@ import type { SlideImage } from './PostPictures';
 import { withStickers } from '../letters/stickerKit';
 import { useAuth } from '../auth/AuthContext';
 import { useIntents, useSayNotSaved } from '../api/optimistic';
-import { deletePost, postUrl } from '../feed/api';
-import type { FeedItem } from '../feed/types';
+import { deletePost, postUrl, savePost } from '../feed/api';
+import { engaged } from '../feed/engaged';
+import type { FeedItem, PostEngagement } from '../feed/types';
 import { haptic } from '../feedback/haptics';
 import type { RootNavigation } from '../navigation/rootStack';
 import { HeaderMenu } from '../navigation/HeaderButton';
@@ -26,6 +27,7 @@ import { useAccountGate } from '../auth/AccountGate';
 import { useBlock } from '../social/blocks';
 import { useQuiet } from '../feed/quiet';
 import { showNotice } from '../theme/notice';
+import { showSnack } from '../theme/snack';
 import { keepReplyRule, useReplyRule } from '../feed/postAnswers';
 import { updateWrittenPost } from './api';
 import { ReplyRuleSheet } from './ReplyRule';
@@ -70,9 +72,9 @@ export function SourceCredit({ text }: { text: string }): React.JSX.Element {
 /**
  * A post as its menu needs it: which of the two tables it is in, whose it is, the author's handle for Block's question
  * (absent where their account cannot be shown), its path on the website for its link (absent while nobody else may
- * open it), and who may reply to and quote it (absent from an older API).
+ * open it), who may reply to it (absent from an older API), and whether the reader has saved it.
  */
-export type MenuPost = Pick<FeedItem, 'targetType' | 'id'> & { authorId: string; authorName?: string; href?: string; replyRule?: ReplyRule };
+export type MenuPost = Pick<FeedItem, 'targetType' | 'id'> & { authorId: string; authorName?: string; href?: string; replyRule?: ReplyRule; saved?: boolean };
 
 export interface PostMenu {
   /** Undefined when there is nothing to offer. */
@@ -81,15 +83,16 @@ export interface PostMenu {
   open: (() => void) | undefined;
   /** The same menu for a screen reader, as an action on whatever opens it. */
   a11y: Pick<PressableProps, 'accessibilityActions' | 'onAccessibilityAction'>;
-  /** The sheet an action opens over the screen (who may reply and quote), for the host to draw. */
+  /** The sheet an action opens over the screen (who may reply), for the host to draw. */
   sheet: ReactNode;
 }
 
 /**
- * A post's menu. On your own: Copy link, Edit and who may reply and quote for a written post (captions are not edited on
- * the phone; the rule is saved as the sheet closes, and every card showing the post follows it) and Delete, which the
- * system asks about first; a deleted post leaves every list showing it (postDeleted.ts) and `onDeleted` runs, so its
- * page can close. On anybody else's, in groups: Copy link and Share; on a wall (`onWall`), Not interested; the author's
+ * A post's menu, which begins with saving it or letting it go: the one place for that. On your own then: Copy link, Edit
+ * and who may reply for a written post (captions are not edited on the phone; the rule is saved as the sheet closes, and
+ * every card showing the post follows it) and Delete, which the system asks about first; a deleted post leaves every list
+ * showing it (postDeleted.ts) and `onDeleted` runs, so its page can close. On anybody else's, in groups: Copy link and
+ * Share; on a wall (`onWall`), Not interested; the author's
  * profile; then Mute on a wall, Report (where the screen has a sheet for it, `onReport`) and Block, asked about first.
  * The blocked author's posts leave every wall at once and `onBlocked` runs. A guest gets the link alone.
  *
@@ -151,6 +154,24 @@ export function usePostMenu(
     },
   );
 
+  const saving = useIntents<string, boolean, { on: boolean; engagement: PostEngagement }>(
+    async (key, on) => {
+      const res = await savePost(client, post, on);
+      if (!res.ok) return res;
+      engaged(key, res.data.engagement);
+      // Said once it is kept, with the way to the list it joined; letting one go is said quietly.
+      showSnack(
+        on
+          ? { icon: 'bookmark-fill', text: t('feed.savedSnack'), action: { label: t('feed.seeAllSaved'), onPress: () => navigation.navigate('Saved') } }
+          : { icon: 'bookmark', text: t('feed.unsavedSnack') },
+      );
+      return res;
+    },
+    { answered: (data) => data.on },
+  );
+  const key = `${post.targetType}:${post.id}`;
+  const saved = saving.shown(key, post.saved ?? false);
+
   const actions = useMemo<SheetAction[] | undefined>(() => {
     const { href } = post;
     const link: SheetAction[] = href
@@ -167,6 +188,14 @@ export function usePostMenu(
         ]
       : [];
     if (!user) return link.length > 0 ? link : undefined;
+    const save: SheetAction = {
+      label: t(saved ? 'feed.removeFromSaved' : 'feed.save'),
+      symbol: saved ? 'bookmark.fill' : 'bookmark',
+      onPress: () => {
+        if (!saved) haptic('tap');
+        saving.want(key, !saved, post.saved ?? false);
+      },
+    };
     if (!mine) {
       const shareOut: SheetAction[] = href
         ? [{ label: t('share.shareOut'), symbol: 'square.and.arrow.up', onPress: () => void Share.share(linkShare(postUrl({ href }))).catch(() => undefined) }]
@@ -186,6 +215,7 @@ export function usePostMenu(
           },
         ]);
       const offered: SheetAction[] = [
+        save,
         ...link,
         ...shareOut,
         ...(onWall ? [{ label: t('feed.notInterested'), symbol: 'eye.slash', group: 1, onPress: () => quiet.notInterested(post) }] : []),
@@ -204,6 +234,7 @@ export function usePostMenu(
       onDeleted?.();
     };
     return [
+      save,
       ...link,
       ...(post.targetType === 'library'
         ? [{ label: t('composer.edit'), symbol: 'pencil', onPress: () => navigation.navigate('Compose', { postId: post.id }) }]
@@ -223,7 +254,7 @@ export function usePostMenu(
           ]),
       },
     ];
-  }, [user, mine, isGuest, post, rule, deleting, onDeleted, onReport, onBlocked, onWall, blockNow, quiet, navigation, t]);
+  }, [user, mine, isGuest, post, key, saved, saving, rule, deleting, onDeleted, onReport, onBlocked, onWall, blockNow, quiet, navigation, t]);
 
   const open = useCallback(() => {
     if (actions) showActions({ actions, cancel: t('common.cancel') });

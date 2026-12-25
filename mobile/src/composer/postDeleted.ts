@@ -18,10 +18,7 @@ export function postDeleted(post: DeletedPost): void {
   for (const l of listeners) l(post);
 }
 
-/**
- * Whether a card shows the deleted post. By table and id, not the card's key: a repost is a card with its own key and
- * the same post.
- */
+/** Whether a card shows the deleted post: the same table and the same id. */
 export function samePost(item: DeletedPost, gone: DeletedPost): boolean {
   return item.targetType === gone.targetType && item.id === gone.id;
 }

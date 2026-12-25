@@ -77,32 +77,32 @@ describe('the activity tabs', () => {
     await act(async () => undefined);
     expect(screen.getByRole('tab', { name: 'Posts' }).getAttribute('aria-selected')).toBe('true');
     felt.length = 0;
-    fireEvent.click(screen.getByRole('tab', { name: 'Likes' }));
+    fireEvent.click(screen.getByRole('tab', { name: 'Reactions' }));
     await act(async () => undefined);
-    expect(screen.getByRole('tab', { name: 'Likes' }).getAttribute('aria-selected')).toBe('true');
+    expect(screen.getByRole('tab', { name: 'Reactions' }).getAttribute('aria-selected')).toBe('true');
     expect(testAuth.client.get).toHaveBeenCalledWith('/users/u1/activity?kind=likes&limit=12');
     // Felt as the choice changes, as chips and segments are; the tab already open is not felt again.
     expect(felt).toEqual(['select']);
-    fireEvent.click(screen.getByRole('tab', { name: 'Likes' }));
+    fireEvent.click(screen.getByRole('tab', { name: 'Reactions' }));
     expect(felt).toEqual(['select']);
   });
 
-  it('shows five icons, each named for a screen reader, with no words on screen', async () => {
+  it('shows four icons, each named for a screen reader, with no words on screen', async () => {
     open({ own: true });
     await act(async () => undefined);
     const tabs = screen.getAllByRole('tab');
-    expect(tabs.map((tab) => tab.getAttribute('aria-label'))).toEqual(['Posts', 'Games', 'Likes', 'Reposts', 'Saved']);
+    expect(tabs.map((tab) => tab.getAttribute('aria-label'))).toEqual(['Posts', 'Games', 'Reactions', 'Saved']);
     expect(tabs.every((tab) => tab.textContent === '')).toBe(true);
   });
 
   it('keeps a section you hid from others on your own profile, and says it is hidden', async () => {
-    open({ own: true, sections: { posts: true, games: true, likes: true, reposts: true, saved: false } });
+    open({ own: true, sections: { posts: true, games: true, likes: true, saved: false } });
     await act(async () => undefined);
     expect(screen.getByRole('tab', { name: 'Saved, Hidden' })).toBeTruthy();
   });
 
   it('does not offer a hidden section to anybody else', async () => {
-    open({ sections: { posts: true, games: true, likes: true, reposts: true, saved: false } });
+    open({ sections: { posts: true, games: true, likes: true, saved: false } });
     await act(async () => undefined);
     expect(screen.queryByRole('tab', { name: /Saved/ })).toBeNull();
   });

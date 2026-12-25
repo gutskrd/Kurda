@@ -3,6 +3,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 vi.mock('react-native', () => import('../play/testing/native'));
 vi.mock('react-native-svg', () => import('../reports/testing/svg'));
 vi.mock('expo-secure-store', () => import('../reports/testing/stubs'));
+vi.mock('expo-file-system/legacy', () => ({ documentDirectory: null }));
 vi.mock('expo-linear-gradient', () => import('../reports/testing/stubs'));
 vi.mock('react-native-safe-area-context', () => import('../reports/testing/stubs'));
 vi.mock('@react-native-community/netinfo', () => import('../reports/testing/netinfo'));
@@ -12,6 +13,7 @@ import { act, cleanup, fireEvent, screen, waitFor } from '@testing-library/react
 import { renderWithProviders } from '../reports/testing/harness';
 import { patchReactNativeWeb } from '../reports/testing/rnWebPatches';
 import { fakeClient, ok, testAuth } from '../reports/testing/auth';
+import { NO_ENGAGEMENT } from './types';
 import { navigation, refocus } from '../play/testing/navigation';
 import { SavedScreen } from './SavedScreen';
 
@@ -32,7 +34,7 @@ const saved = (id: string) => ({
   at: '2026-10-19T10:00:00Z',
   author: { id: 'u1', username: 'rojda', displayName: null, avatarUrl: null },
   commentCount: 0,
-  engagement: { liked: false, likes: 0, reposted: false, reposts: 0, bookmarked: true, bookmarks: 1 },
+  engagement: { ...NO_ENGAGEMENT, bookmarked: true },
 });
 
 describe('the saved posts, come back to from one of them', () => {

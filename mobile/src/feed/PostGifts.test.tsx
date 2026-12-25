@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 vi.mock('react-native', () => import('../play/testing/native'));
 vi.mock('react-native-svg', () => import('../reports/testing/svg'));
 vi.mock('expo-secure-store', () => import('../reports/testing/stubs'));
+vi.mock('expo-file-system/legacy', () => ({ documentDirectory: null }));
 vi.mock('expo-linear-gradient', () => import('../reports/testing/stubs'));
 vi.mock('react-native-safe-area-context', () => import('../reports/testing/stubs'));
 vi.mock('@react-native-community/netinfo', () => import('../reports/testing/netinfo'));
@@ -15,7 +16,7 @@ import { patchReactNativeWeb } from '../reports/testing/rnWebPatches';
 import { fakeClient, ok, testAuth } from '../reports/testing/auth';
 import { FeedCard } from './FeedCard';
 import { PostGiftsRow } from './PostGifts';
-import type { FeedItem } from './types';
+import { NO_ENGAGEMENT, type FeedItem } from './types';
 
 /* A post's gifts: the small row with who gave them, the list behind it, and the gift button beside like and share. */
 
@@ -44,7 +45,7 @@ const item = (over: Partial<FeedItem> = {}): FeedItem => ({
   at: '2026-10-19T10:00:00Z',
   author: { id: 'u-rojda', username: 'rojda', displayName: 'Rojda', avatarUrl: null },
   commentCount: 0,
-  engagement: { liked: false, likes: 0, reposted: false, reposts: 0, bookmarked: false, bookmarks: 0 },
+  engagement: NO_ENGAGEMENT,
   ...over,
 });
 

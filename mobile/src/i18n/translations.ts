@@ -1232,8 +1232,6 @@ export type TranslationKey =
   | 'feed.mutedWho'
   | 'feed.comments'
   | 'feed.doubleTapHint'
-  | 'repost.do'
-  | 'repost.undo'
   | 'share.post'
   | 'post.gift'
   | 'post.gifts.from'
@@ -2883,7 +2881,6 @@ export type TranslationKey =
   | 'profile.stat.streak'
   | 'profile.tab.posts'
   | 'profile.tab.likes'
-  | 'repost.tab'
   | 'nav.games'
   | 'profile.nothingHere'
   | 'shop.sendGift'
@@ -2929,7 +2926,6 @@ export type TranslationKey =
   | 'edit.sections.posts'
   | 'edit.sections.games'
   | 'edit.sections.likes'
-  | 'repost.sectionHint'
   | 'lesson.speak.saved'
   | 'lesson.syncing'
   | 'recorder.startNote'
@@ -5535,8 +5531,6 @@ export type TranslationKey =
   | 'composer.error.pollTooLong'
   | 'composer.error.pollRepeated'
   | 'composer.error.pollDays'
-  | 'composer.error.quoteNotFound'
-  | 'composer.error.quoteNotAllowed'
   | 'composer.menu'
   | 'composer.removeTitle'
   | 'composer.removeSource'
@@ -5552,11 +5546,7 @@ export type TranslationKey =
   | 'replyRule.friends'
   | 'replyRule.author'
   | 'replyRule.note'
-  | 'quote.do'
-  | 'quote.remove'
   | 'quote.gone'
-  | 'quote.friendsOnly'
-  | 'quote.authorOnly'
   | 'quote.label'
   | 'poll.name'
   | 'poll.voteFor'
@@ -5819,7 +5809,9 @@ export type TranslationKey =
   | 'garden.grew.many'
   | 'garden.readyNow.many'
   | 'garden.place.another'
-  | 'comments.title';
+  | 'comments.title'
+  | 'post.face.who'
+  | 'post.face.friends';
 
 /** One language's strings, every key required, so a missing one is a type error in that language's file. */
 export type Catalog = Record<TranslationKey, string>;

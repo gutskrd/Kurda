@@ -95,7 +95,7 @@ describe('a poll before voting', () => {
       </AccountGateProvider>,
     );
     fireEvent.click(screen.getByRole('button', { name: 'Vote for Çay' }));
-    expect(screen.getByRole('heading', { name: 'Create an account to like posts' })).toBeTruthy();
+    expect(screen.getByRole('heading', { name: 'Create an account to react to posts' })).toBeTruthy();
     expect(client.calls.some((c) => c.method === 'POST')).toBe(false);
   });
 });

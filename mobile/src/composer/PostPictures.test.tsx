@@ -5,6 +5,8 @@ vi.mock('react-native-svg', () => import('../reports/testing/svg'));
 vi.mock('expo-secure-store', () => import('../reports/testing/stubs'));
 vi.mock('expo-linear-gradient', () => import('../reports/testing/stubs'));
 vi.mock('react-native-safe-area-context', () => import('../reports/testing/stubs'));
+vi.mock('expo-file-system/legacy', () => ({ documentDirectory: null }));
+vi.mock('@react-native-community/netinfo', () => import('../reports/testing/netinfo'));
 vi.mock('../auth/AuthContext', () => import('../reports/testing/auth'));
 vi.mock('@react-navigation/native', () => import('../play/testing/navigation'));
 import { cleanup, fireEvent, screen, waitFor } from '@testing-library/react';
@@ -13,7 +15,7 @@ import { renderWithProviders } from '../reports/testing/harness';
 import { patchReactNativeWeb } from '../reports/testing/rnWebPatches';
 import { testAuth } from '../reports/testing/auth';
 import { navigation } from '../play/testing/navigation';
-import { feedImages, type FeedItem } from '../feed/types';
+import { NO_ENGAGEMENT, feedImages, type FeedItem } from '../feed/types';
 import { FeedCard } from '../feed/FeedCard';
 import { PostPictures, singleRatio } from './PostPictures';
 import { PostHeader, SourceCredit, postImages } from './PostExtras';
@@ -162,7 +164,7 @@ describe('pictures on the wall and on a post', () => {
     href: '/app/library/1',
     viewCount: 0,
     commentCount: 0,
-    engagement: { likes: 0, bookmarks: 0, reposts: 0, liked: false, bookmarked: false, reposted: false },
+    engagement: NO_ENGAGEMENT,
     at: '2026-10-14T10:00:00.000Z',
     ...over,
   });
@@ -230,13 +232,14 @@ describe('pictures on the wall and on a post', () => {
 
   it('lets only the author edit, from the post’s menu', () => {
     testAuth.user = { ...testAuth.user, id: 'me' };
-    const { unmount } = renderWithProviders(<PostHeader title="Story" onExit={() => undefined} post={{ targetType: 'library', id: 'p1', authorId: 'someone' }} />);
-    expect(screen.queryByRole('button', { name: 'Post options' })).toBeNull();
-    unmount();
     const dialogs = watchDialogs();
+    const { unmount } = renderWithProviders(<PostHeader title="Story" onExit={() => undefined} post={{ targetType: 'library', id: 'p1', authorId: 'someone' }} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Post options' }));
+    expect(dialogs.choices(0)).toEqual(['Save', 'Cancel']);
+    unmount();
     renderWithProviders(<PostHeader title="Story" onExit={() => undefined} post={{ targetType: 'library', id: 'p1', authorId: 'me' }} />);
     fireEvent.click(screen.getByRole('button', { name: 'Post options' }));
-    dialogs.press(0, 'Edit post');
+    dialogs.press(1, 'Edit post');
     expect(navigation.navigate).toHaveBeenCalledWith('Compose', { postId: 'p1' });
   });
 });

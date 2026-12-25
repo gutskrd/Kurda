@@ -1,6 +1,6 @@
 import { StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
-import { quoteExcerpt, type PostQuoteView } from '@kurda/shared';
+import type { PostQuoteView } from '@kurda/shared';
 import { Picture } from '../theme/Picture';
 import { Text } from '../theme/Text';
 import { decorative } from '../a11y/a11y';
@@ -11,12 +11,9 @@ import { Avatar } from '../profile/Avatar';
 import { useDirection } from '../reports/direction';
 import { shownName } from '../social/format';
 import { Icon } from '../theme/Icon';
-import { heldDim } from '../theme/MotionParts';
 import { Pressable } from '../theme/Pressable';
 import { useTheme } from '../theme/ThemeProvider';
 import { radii, spacing, typography } from '../theme/tokens';
-import type { ComposerPost } from '../composer/api';
-import type { LibraryPost } from '../library/types';
 
 /** The post a post quotes, as a small card under it: who wrote it and when, its start, a thumbnail, and whether it asks a poll. */
 
@@ -27,35 +24,25 @@ const THUMB = 64;
 
 /**
  * A rounded frame with a hairline edge and nothing under it, opening the quoted post when tapped (`openable`). Gone, it
- * keeps the frame and says the post is unavailable. A quote's own quote is never carried, so one level shows. With
- * `onRemove`, a ✕ at its end takes it off a post being written.
+ * keeps the frame and says the post is unavailable. A quote's own quote is never carried, so one level shows.
  */
 export function QuoteCard({
   quoted,
   openable = true,
-  onRemove,
   style,
 }: {
   quoted: PostQuoteView;
   openable?: boolean;
-  onRemove?: () => void;
   style?: StyleProp<ViewStyle>;
 }): React.JSX.Element {
   const { colors } = useTheme();
   const { t, locale, digits } = useI18n();
   const dir = useDirection();
   const navigation = useNavigation<RootNavigation>();
-  const remove = onRemove ? (
-    <Pressable onPress={onRemove} accessibilityRole="button" accessibilityLabel={t('quote.remove')} reach="open" style={({ pressed }) => [styles.remove, pressed && heldDim]}>
-      <Icon name="close" size={16} color={colors.textSecondary} />
-    </Pressable>
-  ) : null;
-
   if (quoted.gone) {
     return (
       <View style={[styles.card, styles.goneCard, { flexDirection: dir.row, borderColor: colors.separator }, style]} testID="quote-card">
         <Text style={[styles.gone, dir.text, { color: colors.textSecondary }]}>{t('quote.gone')}</Text>
-        {remove}
       </View>
     );
   }
@@ -74,7 +61,6 @@ export function QuoteCard({
             {quoted.author.unavailable ? noticeTime(quoted.at, t, locale) : `@${quoted.author.username} · ${noticeTime(quoted.at, t, locale)}`}
           </Text>
         </View>
-        {remove}
       </View>
       <View style={[styles.main, { flexDirection: dir.row }]}>
         <View style={styles.words}>
@@ -128,31 +114,6 @@ export function QuoteCard({
       {body}
     </Pressable>
   );
-}
-
-/** A post read whole, as the small card that quotes it shows it. */
-export function quoteOfPost(post: LibraryPost | ComposerPost): PostQuoteView {
-  const seen = (post.media ?? []).filter((m) => m.url && m.state !== 'removed');
-  const first = seen[0];
-  const author = 'author' in post && post.author ? post.author : null;
-  return {
-    gone: false,
-    id: post.id,
-    author: {
-      id: author?.id ?? post.authorId,
-      username: author?.username ?? '',
-      displayName: author?.displayName ?? null,
-      avatarUrl: author?.avatarUrl ?? null,
-      ...(author?.unavailable ? { unavailable: true as const } : {}),
-    },
-    kind: post.type,
-    title: post.title,
-    excerpt: quoteExcerpt(post.body),
-    image: first ? { url: first.url!, alt: first.altText, width: first.width, height: first.height } : null,
-    pictures: seen.length,
-    poll: !!post.poll,
-    at: ('publishedAt' in post && post.publishedAt) || ('createdAt' in post ? post.createdAt : post.updatedAt),
-  };
 }
 
 const styles = StyleSheet.create({

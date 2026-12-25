@@ -1,7 +1,7 @@
 # The picture check
 
 Every picture someone shares is checked before anyone else can see it: a post's pictures, a Roj's, a face to react to a
-friend's Roj with, a profile or group picture, and a drawing on a letter (`PICTURE_SURFACES`,
+friend's Roj or a post with, a profile or group picture, and a drawing on a letter (`PICTURE_SURFACES`,
 `shared/src/picture-review.ts`; a Roj's pictures and faces are held to the rules of a post's). Children's profiles cannot
 upload pictures at all. This page says what the check does and, as plainly, what it does not.
 
@@ -28,8 +28,9 @@ upload pictures at all. This page says what the check does and, as plainly, what
   a clear one says nothing of the rest: the same file shared as anything else is checked whole.
 - **People.** Held pictures, refusals their owners ask about and reported pictures wait on the admin console's
   Picture checks page for a moderator. A picture reported by three learners within a day is hidden until one decides.
-- **Faces.** While a face is held, refused or taken down, the friend whose Roj it answers gets the emoji alone, and
-  nothing but that it was opened for a face taken on the spot (`api/src/roj/access.ts` `reactedJoinSql`).
+- **Faces.** While a face is held, refused or taken down, whoever would see it on a Roj or a post gets the emoji alone, and
+  of a face taken on the spot nothing: only that the Roj was opened, or one more in the post's number
+  (`api/src/roj/access.ts` `reactedJoinSql`).
 
 ## When the check cannot answer
 

@@ -14,6 +14,7 @@ import { Alert } from 'react-native';
 import { renderWithProviders } from '../reports/testing/harness';
 import { patchReactNativeWeb } from '../reports/testing/rnWebPatches';
 import { fail, fakeClient, ok, testAuth } from '../reports/testing/auth';
+import { NO_ENGAGEMENT } from '../feed/types';
 import { navigation } from '../play/testing/navigation';
 import type { Comment, ImagePost } from './types';
 import { MemeDetailScreen } from './MemeDetailScreen';
@@ -67,7 +68,7 @@ const comment = (id: string, over: Partial<Comment> = {}): Comment => ({
 function open(routes: Parameters<typeof fakeClient>[0] = {}) {
   const client = fakeClient({
     'GET /images/i1': ok(PICTURE),
-    'GET /posts/image/i1/engagement': ok({ engagement: { likes: 3, bookmarks: 0, reposts: 1, liked: false, bookmarked: false, reposted: false } }),
+    'GET /posts/image/i1/engagement': ok({ engagement: { ...NO_ENGAGEMENT, reacted: { count: 3, latest: [{ reaction: '👍', face: null, faceId: null }] } } }),
     'GET /images/i1/comments?sort=newest': ok({ comments: [comment('c1', { replyCount: 1 })] }),
     ...routes,
   });
@@ -164,7 +165,7 @@ describe('your own picture', () => {
     fireEvent.click(await screen.findByRole('button', { name: 'Post options' }));
     // The system's menu, then its dialog asking.
     const buttons = (call: number) => (alert.mock.calls[call] as [string, string, Button[]])[2];
-    expect(buttons(0).map((b) => b.text)).toEqual(['Copy link', 'Delete post', 'Cancel']);
+    expect(buttons(0).map((b) => b.text)).toEqual(['Save', 'Copy link', 'Delete post', 'Cancel']);
     act(() => buttons(0).find((b) => b.text === 'Delete post')!.onPress!());
     expect(alert.mock.calls[1]?.slice(0, 2)).toEqual(['Delete this post?', 'This can’t be undone.']);
     expect(client.calls.some((c) => c.method === 'DELETE')).toBe(false);

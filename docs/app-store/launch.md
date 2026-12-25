@@ -125,7 +125,7 @@ by the account holder.
   | Age assurance | No | the birth month is declared, not checked |
   | Unrestricted web access | No | links open the browser, nothing browses inside the app |
   | User-generated content | Yes | posts, comments, pictures, voice notes |
-  | Social media | Yes | a feed with likes, comments and reposts |
+  | Social media | Yes | a feed with reactions and comments |
   | Social media disabled for users under 13 | No | child profiles have no social features, but the store means the age-range check, which 1.1.0 does not make |
   | Messaging and chat | Yes | direct messages and groups, never for child profiles |
   | Advertising | No | |

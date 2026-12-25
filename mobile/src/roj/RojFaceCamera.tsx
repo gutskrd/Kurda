@@ -25,7 +25,7 @@ import { radii, spacing, typography } from '../theme/tokens';
 import { FaceBadge, FaceRound } from './FaceRound';
 
 /**
- * Taking the face for a reaction, over the day it answers: one large round that shows you as your friend will see you,
+ * Taking the face for a reaction, over what it answers: one large round that shows you as your friends will see you,
  * with the emoji to copy at its foot. The shutter, the round itself and the volume buttons all take it, and nothing
  * leaves the phone before it is sent. Whoever would rather not be seen sends the emoji without a picture.
  */
@@ -34,14 +34,17 @@ const FLASH_MS = 200;
 
 export function RojFaceCamera({
   mark,
-  name,
+  who,
+  solid = false,
   onSend,
   onWithout,
   onClose,
 }: {
   mark: RojMark;
-  /** whose day it answers */
-  name: string;
+  /** who will see the face, in words */
+  who: string;
+  /** Nothing shows through: a day's picture is fine behind the round, a page of words and buttons is not. */
+  solid?: boolean;
   onSend: (face: PickedPicture) => void;
   /** The emoji alone. */
   onWithout: () => void;
@@ -110,7 +113,7 @@ export function RojFaceCamera({
 
   return (
     <ReachReset>
-      <View style={[StyleSheet.absoluteFill, styles.veil]} accessibilityViewIsModal onAccessibilityEscape={onClose} testID="roj-face-camera">
+      <View style={[StyleSheet.absoluteFill, solid ? styles.solid : styles.veil]} accessibilityViewIsModal onAccessibilityEscape={onClose} testID="roj-face-camera">
         <View style={[styles.close, { top: insets.top + CLOSE_TOP }, dir.row === 'row-reverse' ? { left: spacing.ms } : { right: spacing.ms }]}>
           <MediaGlassButton icon="close" label={t('common.close')} onPress={onClose} testID="roj-face-close" />
         </View>
@@ -148,7 +151,7 @@ export function RojFaceCamera({
 
           {live ? (
             <>
-              <Text style={styles.who}>{t('roj.face.who', { name })}</Text>
+              <Text style={styles.who}>{who}</Text>
               <View style={[styles.controls, { flexDirection: dir.row }]}>
                 <View style={styles.beside}>
                   {face ? (
@@ -224,6 +227,7 @@ const CLOSE_TOP = spacing.sm + 3 + spacing.sm;
 
 const styles = StyleSheet.create({
   veil: { backgroundColor: 'rgba(11,16,19,0.88)' },
+  solid: { backgroundColor: '#0B1013' },
   close: { position: 'absolute', zIndex: 1 },
   column: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: spacing.lg, paddingHorizontal: spacing.lg },
   line: { color: ON_MEDIA.ink, fontSize: typography.sizes.title, fontWeight: typography.weights.bold, textAlign: 'center' },

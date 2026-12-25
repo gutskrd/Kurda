@@ -19,8 +19,10 @@ import { useScreenBottomInset } from '../navigation/tabBarLayout';
 import { EmptyState } from '../theme/EmptyState';
 import { useDirection } from '../reports/direction';
 import { getSaved } from './api';
+import { onEngaged } from './engaged';
 import { useQuietRefocus } from './keep';
 import { FeedCard, FeedSkeleton } from './FeedCard';
+import { shutFaces } from './usePostEngagement';
 import type { FeedItem } from './types';
 import { onPostDeleted, samePost, useDeleting } from '../composer/postDeleted';
 import { PageFoot } from '../theme/PageFoot';
@@ -28,7 +30,7 @@ import { PageFoot } from '../theme/PageFoot';
 const PAGE = 20;
 
 /**
- * The posts you saved, the same list the web app shows, scoped to you by the server. Unsaving here removes the
+ * The posts you saved, the same list the web app shows, scoped to you by the server. Unsaving one removes the
  * card, so the list never shows an unsaved post until the next reload. Posts run full width with hairlines
  * between, as on Home.
  */
@@ -118,12 +120,11 @@ export function SavedScreen({ onExit }: { onExit: () => void }): React.JSX.Eleme
     setLoadingMore(false);
   }, [loadingMore, end, items, moreFailed, fetchPage, setItems]);
 
-  /** Keep the totals, but drop anything that has just been unsaved. */
-  const changed = useCallback((next: FeedItem) => {
-    setItems((prev) =>
-      (prev ?? []).flatMap((i) => (i.key !== next.key ? [i] : next.engagement.bookmarked ? [next] : [])),
-    );
-  }, [setItems]);
+  // Keep the reactions, but drop anything that has just been unsaved.
+  useEffect(
+    () => onEngaged((key, engagement) => setItems((prev) => prev && prev.flatMap((i) => (i.key !== key ? [i] : engagement.bookmarked ? [{ ...i, engagement }] : [])))),
+    [setItems],
+  );
 
   // A post you deleted is not kept here either.
   useEffect(() => onPostDeleted((gone) => setItems((prev) => prev && prev.filter((i) => !samePost(i, gone)))), [setItems]);
@@ -133,10 +134,10 @@ export function SavedScreen({ onExit }: { onExit: () => void }): React.JSX.Eleme
   const renderItem = useCallback(
     ({ item, index }: { item: FeedItem; index: number }) => (
       <Rise delay={entering(index)}>
-        <FeedCard item={item} onChanged={changed} />
+        <FeedCard item={item} />
       </Rise>
     ),
-    [changed, entering],
+    [entering],
   );
 
   return (
@@ -157,6 +158,7 @@ export function SavedScreen({ onExit }: { onExit: () => void }): React.JSX.Eleme
             renderItem={renderItem}
             contentContainerStyle={{ paddingBottom: bottom }}
             onScroll={onScroll}
+            onScrollBeginDrag={shutFaces}
             scrollEventThrottle={64}
             refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refreshFelt(refresh)} tintColor={colors.textSecondary} />}
             onEndReached={() => void loadMore()}
@@ -177,7 +179,6 @@ export function SavedScreen({ onExit }: { onExit: () => void }): React.JSX.Eleme
   );
 }
 
-/** A post's own name in the list: a repost and the post it repeats are two. */
 const feedKey = (item: FeedItem): string => item.key;
 
 const styles = StyleSheet.create({

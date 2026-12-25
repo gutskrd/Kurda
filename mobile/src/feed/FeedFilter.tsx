@@ -161,7 +161,7 @@ export function FeedFilterSheet({
 }
 
 /** A glyph for each order, so the five read apart at a glance. */
-const SORT_ICON: Record<FeedSort, IconName> = { foryou: 'person', newest: 'clock', oldest: 'history', popular: 'heart', discussed: 'chat' };
+const SORT_ICON: Record<FeedSort, IconName> = { foryou: 'person', newest: 'clock', oldest: 'history', popular: 'smiley', discussed: 'chat' };
 
 const styles = StyleSheet.create({
   group: { marginTop: spacing.xs },

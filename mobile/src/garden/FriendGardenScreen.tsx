@@ -167,7 +167,7 @@ export function FriendGardenScreen({ userId, onExit }: { userId: string; onExit:
   // The green button waters the first plant that is thirsty, for whoever does not find the drops on the hill; with
   // nothing to water it opens the warm words, which otherwise wait beside it.
   const first = canWater ? things.find((x) => x.id !== undefined && thirsty.has(x.id)) : undefined;
-  const speak: GoButton = { icon: 'smiley', label: t('garden.friend.words'), busy: busy?.startsWith('word:') ?? false, onPress: () => setSaying(true), testID: 'friend-garden-say' };
+  const speak: GoButton = { icon: 'smiley-fill', label: t('garden.friend.words'), busy: busy?.startsWith('word:') ?? false, onPress: () => setSaying(true), testID: 'friend-garden-say' };
   const watering: GoButton | null = first?.id
     ? { icon: 'drop-fill', label: label(first), busy: busy?.startsWith('water:') ?? false, onPress: () => void water(first.id!), testID: 'friend-garden-water' }
     : null;
@@ -238,7 +238,7 @@ export function FriendGardenScreen({ userId, onExit }: { userId: string; onExit:
       </View>
       <PlusMenu
         visible={saying}
-        icon="smiley"
+        icon="smiley-fill"
         title={t('garden.friend.words')}
         onClose={() => setSaying(false)}
         testID="friend-garden-words"

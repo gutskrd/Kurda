@@ -39,7 +39,7 @@ export interface LibraryPost {
   review?: 'held';
   /** The paper, face and drawing it is written on; null when plain, and absent from an older API. */
   decor?: LetterDecor | null;
-  /** Who may reply to and quote it, and whether this reader may; an older API leaves these out, as open to anyone. */
+  /** Who may reply to it, and whether this reader may; an older API leaves these out, as open to anyone. */
   replyRule?: ReplyRule;
   canReply?: boolean;
   poll?: PostPollView | null;

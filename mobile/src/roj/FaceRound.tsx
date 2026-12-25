@@ -21,6 +21,7 @@ export function FaceRound({
   ring = false,
   cross = false,
   ground = 'veil',
+  ink,
   piled = false,
   more = null,
 }: {
@@ -36,6 +37,8 @@ export function FaceRound({
   cross?: boolean;
   /** What the emoji alone stands on: dark glass over a picture, or nothing on a page. */
   ground?: 'veil' | 'none';
+  /** The ink of the page it stands on, where that is not a picture: its disc, ring and dashes are drawn in it. */
+  ink?: string;
   /** One of a pile, where the next round would lie over its emoji: the face goes without. */
   piled?: boolean;
   /** The last of a pile: how many more there are, written over it. */
@@ -50,8 +53,10 @@ export function FaceRound({
       {face ? (
         <Picture uri={face} style={[round, styles.face, size >= LARGE && styles.framed]} />
       ) : (
-        <View style={[round, styles.alone, ground === 'veil' && styles.veil, empty && !ring && styles.empty]}>
-          {more === null ? <Mark mark={mark} size={ground === 'none' ? size * 0.74 : size * 0.56} color={ON_MEDIA.ink} /> : null}
+        <View style={[round, styles.alone]}>
+          {ground === 'veil' ? <View style={[StyleSheet.absoluteFill, { borderRadius: size / 2 }, ink ? { backgroundColor: ink, opacity: DISC } : styles.veil]} /> : null}
+          {empty && !ring ? <View style={[StyleSheet.absoluteFill, styles.empty, { borderRadius: size / 2, borderColor: ink ?? ON_MEDIA.ink }]} /> : null}
+          {more === null ? <Mark mark={mark} size={ground === 'none' ? size * 0.74 : size * 0.56} color={ink ?? ON_MEDIA.ink} /> : null}
         </View>
       )}
       {more === null ? null : (
@@ -61,7 +66,7 @@ export function FaceRound({
           </Text>
         </View>
       )}
-      {ring && size < LARGE ? <View style={[styles.ring, { borderRadius: size / 2 + RING }]} /> : null}
+      {ring && size < LARGE ? <View style={[styles.ring, { borderRadius: size / 2 + RING }, ink ? { borderColor: ink } : null]} /> : null}
       {face && !piled ? <FaceBadge mark={mark} size={size} /> : null}
       {cross ? (
         <View style={[styles.cross, crossPlace(size, rtl)]} testID="roj-face-cross">
@@ -96,6 +101,8 @@ function Mark({ mark, size, color }: { mark: RojMark; size: number; color: strin
 }
 
 const INK = '#17242B';
+/** How much of a page's ink the disc on it takes. */
+const DISC = 0.09;
 const RED = '#FF3B3F';
 /** The chosen one's ring, round the picture and not over it. */
 const RING = 2;
@@ -121,7 +128,7 @@ const styles = StyleSheet.create({
   alone: { alignItems: 'center', justifyContent: 'center' },
   veil: { backgroundColor: ON_MEDIA.veil },
   badge: { position: 'absolute', bottom: 0, alignItems: 'center', justifyContent: 'center' },
-  empty: { borderWidth: 2, borderStyle: 'dashed', borderColor: 'rgba(255,255,255,0.72)' },
+  empty: { borderWidth: 2, borderStyle: 'dashed', opacity: 0.72 },
   cross: { position: 'absolute', alignItems: 'center', justifyContent: 'center', backgroundColor: RED },
   camera: { backgroundColor: ON_MEDIA.ink },
   mark: { textAlign: 'center' },

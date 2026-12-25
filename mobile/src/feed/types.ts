@@ -1,4 +1,4 @@
-import type { FeedImage, LetterDecor, PostGifts, PostPollView, PostQuoteView, ReplyRule, RojSign } from '@kurda/shared';
+import type { FeedImage, LetterDecor, PostGifts, PostPollView, PostQuoteView, PostReactionsView, ReplyRule, RojSign } from '@kurda/shared';
 import type { TranslationKey } from '../i18n/translations';
 
 /**
@@ -88,17 +88,12 @@ export interface FeedAuthor {
 }
 
 /** What the wall has done with a post, and whether you are one of them. */
-export interface PostEngagement {
-  likes: number;
-  bookmarks: number;
-  reposts: number;
-  liked: boolean;
+export interface PostEngagement extends PostReactionsView {
+  /** kept in the reader's Saved */
   bookmarked: boolean;
-  reposted: boolean;
 }
 
-/** The three things a post can be done to. */
-export type EngagementKind = 'like' | 'bookmark' | 'repost';
+export const NO_ENGAGEMENT: PostEngagement = { reaction: null, reactionFace: null, reacted: { count: 0, latest: [] }, bookmarked: false };
 
 /** One card on the wall (GET /feed). */
 export interface FeedItem {
@@ -131,9 +126,9 @@ export interface FeedItem {
   review?: 'held';
   /** The paper, face and drawing a written post is on; null when plain, and absent from an older API. */
   decor?: LetterDecor | null;
-  /** Who may reply to and quote it; an older API leaves these four out, which reads as open to anyone with nothing more. */
+  /** Who may reply to it; an older API leaves these four out, which reads as open to anyone with nothing more. */
   replyRule?: ReplyRule;
-  /** Whether this reader may reply to and quote it. */
+  /** Whether this reader may reply to it. */
   canReply?: boolean;
   poll?: PostPollView | null;
   /** The post it quotes, as a small card under it. */

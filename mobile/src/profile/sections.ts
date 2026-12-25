@@ -1,9 +1,9 @@
 /**
- * The activity sections a profile can show: the same five as `api/src/social/profile-activity.ts`, in the order both
- * apps show them. This list must stay in step with the server's, which would accept an unknown key and drop it
- * silently.
+ * The activity sections a profile can show, in the order the tabs stand. The names are the server's
+ * (`api/src/social/profile-activity.ts`), which would accept an unknown one and drop it silently; `likes` is the posts
+ * somebody reacted to.
  */
-export const PROFILE_SECTIONS = ['posts', 'games', 'likes', 'reposts', 'saved'] as const;
+export const PROFILE_SECTIONS = ['posts', 'games', 'likes', 'saved'] as const;
 
 export type ProfileSection = (typeof PROFILE_SECTIONS)[number];
 

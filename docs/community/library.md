@@ -155,6 +155,27 @@ day's two pictures; the website and older apps show the picture with the words u
 An invalid edit answers 422 with its reason (it used to answer 403 "not your
 post"). Nothing of a refused post is kept, and none of its pictures are claimed.
 
+## Reactions
+
+A reader answers a post with one of the six reactions of a friend's day (`ROJ_REACTIONS`), made with their own face or
+sent as the emoji alone, or with a face taken on the spot (`shared/src/post-reactions.ts`). It lives on the row a like
+always was (`post_engagements`, kind `like`, with `reaction` and `face_id`), one per reader and post: a like from before,
+or from the website, reads as 😍, and everything that counted likes counts reactions.
+
+| Method | Path | Notes |
+| --- | --- | --- |
+| PUT | `/posts/:type/:id/reaction` | `{ emoji, pictureKey?, plain? }`; `emoji: null` takes it off, which is always allowed |
+| GET | `/posts/:type/:id/reactions` | how often each was given, and the people the reader is told about, newest first |
+| DELETE | `/posts/:type/:id/reactions/:userId` | the writer takes somebody's reaction off their post |
+
+**Who sees a face.** Anybody may read a post, so a face on one is shown only to its owner's friends, and to the post's
+writer when both are known to be adults. Everybody else gets the emoji and the number, on the post and in the list
+behind it (`namedReactorSql`, `api/src/social/post-reactions.ts`). The camera says so before the picture is taken.
+
+The phone app keeps four buttons beside a post, reaction, comment, share and gift, with everything else in its "⋯"
+menu: saving, reporting, and for the writer editing and deleting. It does not repost or quote; the website and older
+apps still do, and those posts are shown as they were.
+
 ## Screening
 
 Every way words or pictures reach readers goes through one gate

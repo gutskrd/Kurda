@@ -219,10 +219,10 @@ export type RootStackParamList = {
   LibraryPost: { postId: string; openGift?: string };
   /**
    * The post composer: a new post, or `postId` to edit one of yours. `pickPictures` opens the photo library at once,
-   * `start` opens it on the camera or with the words ready to type (the ways in from the "+"), `meme` makes the
-   * pictures a meme, and `quoteOf` is a written post to quote.
+   * and `start` opens it on the camera or with the words ready to type (the ways in from the "+"), `meme` makes the
+   * pictures a meme.
    */
-  Compose: { postId?: string; pickPictures?: boolean; start?: ComposeStart; meme?: boolean; quoteOf?: string; pictures?: PickedPicture[] } | undefined;
+  Compose: { postId?: string; pickPictures?: boolean; start?: ComposeStart; meme?: boolean; pictures?: PickedPicture[] } | undefined;
   /** A guest making the account their own (screens/auth/ClaimAccountScreen): the sign-up form over the app. */
   ClaimAccount: undefined;
   /**
