@@ -28,6 +28,7 @@ import { useMoment } from './moment';
 import { REACTION_WORDS, gardenName, kindLabel } from './names';
 import { WayArt } from './GardenWays';
 import { World, WorldFoot, useWorldRoom } from './World';
+import { animalsOn, localDay } from './visits';
 
 const known = (seen: FriendGarden): FriendGarden => ({ ...seen, garden: knownGarden(seen.garden) });
 
@@ -148,6 +149,7 @@ export function FriendGardenScreen({ userId, onExit }: { userId: string; onExit:
   const theme = seen?.garden.theme ?? 'default';
   const room = useWorldRoom({ level: seen?.garden.level ?? 1, head: spacing.sm, foot: pageInset + SAYS_TALL + spacing.sm });
 
+  const animals = useMemo(() => (seen ? animalsOn(seen.garden, localDay()) : []), [seen]);
   const things = useMemo<SceneThing[]>(() => (seen?.garden.things ?? []).map((x) => ({ ...x, id: spot(x.u, x.v) })), [seen]);
   const label = (x: SceneThing): string => {
     const named = kindLabel(t, x.kind);
@@ -217,6 +219,7 @@ export function FriendGardenScreen({ userId, onExit }: { userId: string; onExit:
                       things={things}
                       tiles={seen.garden.tiles}
                       stones={seen.garden.stones}
+                      visitors={animals}
                       width={room.side}
                       beyond={room.beyond}
                       label={title.meaning ?? title.name}

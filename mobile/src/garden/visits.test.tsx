@@ -2,11 +2,10 @@
 import { describe, expect, it, vi } from 'vitest';
 vi.mock('react-native', () => import('react-native-web'));
 import { act, renderHook, waitFor } from '@testing-library/react';
-import { VISITOR_BEAUTY, isOpen } from '@kurda/shared';
 import { memoryStore } from '../keyboard/deviceStore';
-import { arrivingVisitor, gardenSeenKey, localDay, parseGardenSeen, useGardenSeen, visitorSquare } from './visits';
+import { animalsOn, arrivingVisitor, gardenSeenKey, localDay, parseGardenSeen, useGardenSeen } from './visits';
 
-/* What the phone remembers of a garden’s moments, the animal that arrives, and the square it stands on. */
+/* What the phone remembers of a garden’s moments, the animal that arrives, and those that stand on a hill. */
 
 describe('what the phone remembers', () => {
   it('reads what was stored field by field, and anything else as nothing seen', () => {
@@ -46,35 +45,30 @@ describe('what the phone remembers', () => {
 
 describe('the animal that arrives', () => {
   it('is none before the first has come', () => {
-    expect(arrivingVisitor(VISITOR_BEAUTY.butterflies - 1, null)).toBeNull();
+    expect(arrivingVisitor([], null)).toBeNull();
   });
 
-  it('is only the newest met on a phone that has greeted none, and none once all met are greeted', () => {
-    expect(arrivingVisitor(VISITOR_BEAUTY.hoopoe, null)).toEqual({ kind: 'hoopoe', greeted: 3 });
-    expect(arrivingVisitor(VISITOR_BEAUTY.hoopoe, 2)).toEqual({ kind: 'hoopoe', greeted: 3 });
-    expect(arrivingVisitor(VISITOR_BEAUTY.hoopoe, 3)).toBeNull();
+  it('is only the newest on a phone that has greeted none, and none once all are greeted', () => {
+    expect(arrivingVisitor(['butterflies', 'hedgehog', 'hoopoe'], null)).toEqual({ kind: 'hoopoe', greeted: 3 });
+    expect(arrivingVisitor(['butterflies', 'hedgehog', 'hoopoe'], 2)).toEqual({ kind: 'hoopoe', greeted: 3 });
+    expect(arrivingVisitor(['butterflies', 'hedgehog', 'hoopoe'], 3)).toBeNull();
   });
 
-  it('is each in turn when two were met at once', () => {
-    expect(arrivingVisitor(VISITOR_BEAUTY.hoopoe, 1)).toEqual({ kind: 'hedgehog', greeted: 2 });
-    expect(arrivingVisitor(VISITOR_BEAUTY.hoopoe, 2)).toEqual({ kind: 'hoopoe', greeted: 3 });
+  it('is each in turn when two came at once', () => {
+    expect(arrivingVisitor(['butterflies', 'tortoise', 'cat'], 1)).toEqual({ kind: 'tortoise', greeted: 2 });
+    expect(arrivingVisitor(['butterflies', 'tortoise', 'cat'], 2)).toEqual({ kind: 'cat', greeted: 3 });
   });
 });
 
-describe('where a visiting animal stands', () => {
-  it('stands on the free open square nearest the front, nearest the middle of that row', () => {
-    const at = visitorSquare(1, []);
-    expect(isOpen(at[0], at[1], 1)).toBe(true);
-    expect(at).toEqual([4, 4]);
+describe('the animals on somebody’s hill', () => {
+  it('are none in a garden from a server that does not know them', () => {
+    expect(animalsOn({ level: 1, things: [] }, '2026-12-25')).toEqual([]);
   });
 
-  it('never stands where something stands, and stands beside the land when the hill is full', () => {
-    const at = visitorSquare(1, [{ u: 4, v: 4 }]);
-    expect(at).not.toEqual([4, 4]);
-    expect(at[0] + at[1]).toBe(7);
-    const all = Array.from({ length: 9 }, (_, i) => ({ u: 2 + Math.floor(i / 3), v: 2 + (i % 3) }));
-    expect(visitorSquare(1, all)).toEqual([5, 4]);
-    const hill = Array.from({ length: 49 }, (_, i) => ({ u: Math.floor(i / 7), v: i % 7 }));
-    expect(visitorSquare(3, hill)).toEqual([7, 6]);
+  it('are those with something to do there first, each on a free square', () => {
+    const animals = animalsOn({ level: 1, things: [{ kind: 'bench', u: 3, v: 3, stage: 2 }], visitors: ['butterflies', 'hedgehog', 'hoopoe', 'tortoise', 'cat'] }, '2026-12-25', ['cat']);
+    expect(animals).toHaveLength(3);
+    expect(animals[0]).toEqual({ kind: 'cat', u: 3, v: 4 });
+    expect(new Set(animals.map((a) => `${a.u},${a.v}`)).size).toBe(3);
   });
 });

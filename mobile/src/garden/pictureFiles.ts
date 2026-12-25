@@ -3,12 +3,18 @@ import type { ImageSourcePropType } from 'react-native';
 import type { GardenPictureName } from '@kurda/shared';
 import albumButterflies from '../../assets/garden/album-butterflies.webp';
 import albumCat from '../../assets/garden/album-cat.webp';
+import albumDuck from '../../assets/garden/album-duck.webp';
+import albumFrog from '../../assets/garden/album-frog.webp';
+import albumHare from '../../assets/garden/album-hare.webp';
 import albumHedgehog from '../../assets/garden/album-hedgehog.webp';
+import albumHen from '../../assets/garden/album-hen.webp';
 import albumHoopoe from '../../assets/garden/album-hoopoe.webp';
+import albumLadybird from '../../assets/garden/album-ladybird.webp';
 import albumNightingale from '../../assets/garden/album-nightingale.webp';
 import albumPartridge from '../../assets/garden/album-partridge.webp';
 import albumStork from '../../assets/garden/album-stork.webp';
 import albumTortoise from '../../assets/garden/album-tortoise.webp';
+import albumWoodpecker from '../../assets/garden/album-woodpecker.webp';
 import anvil from '../../assets/garden/anvil.webp';
 import anvilShadow from '../../assets/garden/anvil.shadow.webp';
 import apple0 from '../../assets/garden/apple-0.webp';
@@ -387,10 +393,20 @@ import visitorButterflies from '../../assets/garden/visitor-butterflies.webp';
 import visitorButterfliesShadow from '../../assets/garden/visitor-butterflies.shadow.webp';
 import visitorCat from '../../assets/garden/visitor-cat.webp';
 import visitorCatShadow from '../../assets/garden/visitor-cat.shadow.webp';
+import visitorDuck from '../../assets/garden/visitor-duck.webp';
+import visitorDuckShadow from '../../assets/garden/visitor-duck.shadow.webp';
+import visitorFrog from '../../assets/garden/visitor-frog.webp';
+import visitorFrogShadow from '../../assets/garden/visitor-frog.shadow.webp';
+import visitorHare from '../../assets/garden/visitor-hare.webp';
+import visitorHareShadow from '../../assets/garden/visitor-hare.shadow.webp';
 import visitorHedgehog from '../../assets/garden/visitor-hedgehog.webp';
 import visitorHedgehogShadow from '../../assets/garden/visitor-hedgehog.shadow.webp';
+import visitorHen from '../../assets/garden/visitor-hen.webp';
+import visitorHenShadow from '../../assets/garden/visitor-hen.shadow.webp';
 import visitorHoopoe from '../../assets/garden/visitor-hoopoe.webp';
 import visitorHoopoeShadow from '../../assets/garden/visitor-hoopoe.shadow.webp';
+import visitorLadybird from '../../assets/garden/visitor-ladybird.webp';
+import visitorLadybirdShadow from '../../assets/garden/visitor-ladybird.shadow.webp';
 import visitorNightingale from '../../assets/garden/visitor-nightingale.webp';
 import visitorNightingaleShadow from '../../assets/garden/visitor-nightingale.shadow.webp';
 import visitorPartridge from '../../assets/garden/visitor-partridge.webp';
@@ -399,6 +415,8 @@ import visitorStork from '../../assets/garden/visitor-stork.webp';
 import visitorStorkShadow from '../../assets/garden/visitor-stork.shadow.webp';
 import visitorTortoise from '../../assets/garden/visitor-tortoise.webp';
 import visitorTortoiseShadow from '../../assets/garden/visitor-tortoise.shadow.webp';
+import visitorWoodpecker from '../../assets/garden/visitor-woodpecker.webp';
+import visitorWoodpeckerShadow from '../../assets/garden/visitor-woodpecker.shadow.webp';
 import wayLooks from '../../assets/garden/way-looks.webp';
 import wayShare from '../../assets/garden/way-share.webp';
 import well from '../../assets/garden/well.webp';
@@ -421,12 +439,18 @@ import wellShadow from '../../assets/garden/well.shadow.webp';
 export const GARDEN_PICTURE_FILES: Record<GardenPictureName, ImageSourcePropType> = {
   'album-butterflies': albumButterflies,
   'album-cat': albumCat,
+  'album-duck': albumDuck,
+  'album-frog': albumFrog,
+  'album-hare': albumHare,
   'album-hedgehog': albumHedgehog,
+  'album-hen': albumHen,
   'album-hoopoe': albumHoopoe,
+  'album-ladybird': albumLadybird,
   'album-nightingale': albumNightingale,
   'album-partridge': albumPartridge,
   'album-stork': albumStork,
   'album-tortoise': albumTortoise,
+  'album-woodpecker': albumWoodpecker,
   'anvil': anvil,
   'anvil.shadow': anvilShadow,
   'apple-0': apple0,
@@ -805,10 +829,20 @@ export const GARDEN_PICTURE_FILES: Record<GardenPictureName, ImageSourcePropType
   'visitor-butterflies.shadow': visitorButterfliesShadow,
   'visitor-cat': visitorCat,
   'visitor-cat.shadow': visitorCatShadow,
+  'visitor-duck': visitorDuck,
+  'visitor-duck.shadow': visitorDuckShadow,
+  'visitor-frog': visitorFrog,
+  'visitor-frog.shadow': visitorFrogShadow,
+  'visitor-hare': visitorHare,
+  'visitor-hare.shadow': visitorHareShadow,
   'visitor-hedgehog': visitorHedgehog,
   'visitor-hedgehog.shadow': visitorHedgehogShadow,
+  'visitor-hen': visitorHen,
+  'visitor-hen.shadow': visitorHenShadow,
   'visitor-hoopoe': visitorHoopoe,
   'visitor-hoopoe.shadow': visitorHoopoeShadow,
+  'visitor-ladybird': visitorLadybird,
+  'visitor-ladybird.shadow': visitorLadybirdShadow,
   'visitor-nightingale': visitorNightingale,
   'visitor-nightingale.shadow': visitorNightingaleShadow,
   'visitor-partridge': visitorPartridge,
@@ -817,6 +851,8 @@ export const GARDEN_PICTURE_FILES: Record<GardenPictureName, ImageSourcePropType
   'visitor-stork.shadow': visitorStorkShadow,
   'visitor-tortoise': visitorTortoise,
   'visitor-tortoise.shadow': visitorTortoiseShadow,
+  'visitor-woodpecker': visitorWoodpecker,
+  'visitor-woodpecker.shadow': visitorWoodpeckerShadow,
   'way-looks': wayLooks,
   'way-share': wayShare,
   'well': well,

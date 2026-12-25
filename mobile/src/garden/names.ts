@@ -1,4 +1,4 @@
-import type { GardenBuild, GardenFamily, GardenGood, GardenKey, GardenReactionKey, GardenThingView, GardenTileKey, GardenUnlock, GardenVisitorKey, GardenWant } from '@kurda/shared';
+import type { GardenBuild, GardenFamily, GardenGood, GardenKey, GardenReactionKey, GardenThingView, GardenTileKey, GardenUnlock, GardenVisitorKey, GardenWant, VisitorLike } from '@kurda/shared';
 import { FIRST_PATHS, GARDEN_KINDS, inBed, isGardenGood, isTree, unlocksOn } from '@kurda/shared';
 import type { TranslationKey } from '../i18n/translations';
 
@@ -139,9 +139,13 @@ export const wantLabel = (t: Translate, want: GardenWant): string => inOne(t, wa
 export const buildNamed = (t: Translate, build: GardenBuild): Named => named(t, BUILD[build]);
 export const buildLabel = (t: Translate, build: GardenBuild): string => inOne(t, buildNamed(t, build));
 
-/** Several things Hevalo would like, said in the reader's language: "Hevalo would like: Tulips, Bread". */
-export const wantsLine = (t: Translate, wants: readonly GardenWant[]): string =>
-  t('garden.ask.wants', { what: wants.map((want) => wantNamed(t, want)).map((n) => n.meaning ?? n.name).join(', ') });
+/** What Hevalo would like, or the animal that asks, said in the reader's language: "Hevalo would like: Tulips, Bread". */
+export function wantsLine(t: Translate, wants: readonly GardenWant[], who?: GardenVisitorKey): string {
+  const what = wants.map((want) => wantNamed(t, want)).map((n) => n.meaning ?? n.name).join(', ');
+  if (!who) return t('garden.ask.wants', { what });
+  const animal = visitorNamed(t, who);
+  return t('garden.ask.whoWants', { who: animal.meaning ?? animal.name, what });
+}
 
 /** A Kurdish line, with what it means under it where the reader's language is another one. */
 export const withMeaning = (line: string, meaning: string | null): string => (meaning && meaning !== line ? `${line}\n${meaning}` : line);
@@ -205,6 +209,12 @@ const VISITOR: Record<GardenVisitorKey, { name: TranslationKey; meaning: Transla
   partridge: { name: 'garden.visitor.partridge.name', meaning: 'garden.visitor.partridge.meaning', came: 'garden.visitor.partridge.came' },
   stork: { name: 'garden.visitor.stork.name', meaning: 'garden.visitor.stork.meaning', came: 'garden.visitor.stork.came' },
   nightingale: { name: 'garden.visitor.nightingale.name', meaning: 'garden.visitor.nightingale.meaning', came: 'garden.visitor.nightingale.came' },
+  hen: { name: 'garden.visitor.hen.name', meaning: 'garden.visitor.hen.meaning', came: 'garden.visitor.hen.came' },
+  frog: { name: 'garden.visitor.frog.name', meaning: 'garden.visitor.frog.meaning', came: 'garden.visitor.frog.came' },
+  duck: { name: 'garden.visitor.duck.name', meaning: 'garden.visitor.duck.meaning', came: 'garden.visitor.duck.came' },
+  ladybird: { name: 'garden.visitor.ladybird.name', meaning: 'garden.visitor.ladybird.meaning', came: 'garden.visitor.ladybird.came' },
+  woodpecker: { name: 'garden.visitor.woodpecker.name', meaning: 'garden.visitor.woodpecker.meaning', came: 'garden.visitor.woodpecker.came' },
+  hare: { name: 'garden.visitor.hare.name', meaning: 'garden.visitor.hare.meaning', came: 'garden.visitor.hare.came' },
 };
 
 /** A visiting animal's Kurdish name, and its meaning where that differs, as the kinds are named. */
@@ -219,6 +229,10 @@ export function visitorLabel(t: Translate, kind: GardenVisitorKey): string {
   const n = visitorNamed(t, kind);
   return n.meaning ? t('garden.nameMeaning', { name: n.name, meaning: n.meaning }) : n.name;
 }
+
+/** What an animal likes, named as the shop, the stones or the mill name it. */
+export const likeNamed = (t: Translate, like: VisitorLike): Named =>
+  like === 'flower' ? named(t, { name: 'garden.like.flower.name', meaning: 'garden.like.flower.meaning' }) : like === 'mill' ? buildNamed(t, like) : like === 'wheat' ? wantNamed(t, like) : kindNamed(t, like);
 
 /** The line that greets an animal the first time it comes. */
 export const visitorCame = (t: Translate, kind: GardenVisitorKey): string => t(VISITOR[kind].came);

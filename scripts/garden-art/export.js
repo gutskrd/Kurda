@@ -15,6 +15,7 @@ import { WORK_PICTURES, loadWorks } from './works.js';
 import { WAY_PICTURES } from './ways.js';
 import { BUILD_PICTURES } from './builds.js';
 import { GIVE_PICTURES } from './gives.js';
+import { ANIMAL_PICTURES } from './animals.js';
 
 function canvas(w, h) {
   const c = document.createElement('canvas');
@@ -170,11 +171,20 @@ export default async function run(only) {
     grain(body.getContext('2d'), body.width, body.height, turn, 12, 6);
     keep(name, cropped(body, -BOX.x * S, -BOX.y * S));
   }
-  // What Hevalo asks for out of a garden. A new kind of picture goes in a list after this one.
+  // What Hevalo asks for out of a garden.
   for (const [name, draw] of Object.entries(GIVE_PICTURES)) {
     const turn = seed++;
     if (!wanted(name)) continue;
     const body = sprite(draw, S);
+    grain(body.getContext('2d'), body.width, body.height, turn, 12, 6);
+    keep(name, cropped(body, -BOX.x * S, -BOX.y * S));
+  }
+  // The animals that joined the first eight. A new kind of picture goes in a list after this one.
+  for (const [name, draw] of Object.entries(ANIMAL_PICTURES)) {
+    const turn = seed++;
+    if (!wanted(name)) continue;
+    const body = sprite(draw, S);
+    if (!draw.flat) keep(`${name}.shadow`, shadowOf(body));
     grain(body.getContext('2d'), body.width, body.height, turn, 12, 6);
     keep(name, cropped(body, -BOX.x * S, -BOX.y * S));
   }

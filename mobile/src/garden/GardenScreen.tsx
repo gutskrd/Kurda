@@ -29,13 +29,16 @@ import {
   isGardenGood,
   isOpen,
   landingSquare,
+  likeHow,
+  onShelf,
   ownedOf,
   squareNextTo,
   lookNumber,
   stageOf,
   themeZerPrice,
   tileAt,
-  visitorOn,
+  visitorSpots,
+  visitorsOn,
   wantHow,
   wantPictureOf,
   zerForGems,
@@ -58,6 +61,7 @@ import {
   type GardenVisitorKey,
   type GardenWant,
   type GiftFlower,
+  type WaitingVisitor,
 } from '@kurda/shared';
 import { useReducedMotion } from '../a11y/useReducedMotion';
 import { generateRequestId } from '../api/client';
@@ -90,8 +94,9 @@ import { fitted, fontScaleCap, layout, radii, spacing, typography } from '../the
 import { usePageWidth } from '../theme/pageWidth';
 import { SheetSlot } from '../theme/SheetSlot';
 import type { Point } from './arc';
+import { AnimalCard } from './AnimalCard';
 import { AskCard, AsButton, BuildCard } from './AskCard';
-import { wantPoint } from './AskBubble';
+import { askerHead, wantPoint } from './AskBubble';
 import { useGarden, type GardenAction, type GardenResult } from './api';
 import { NOTHING_STAGED, batchesOf, changeOf, costOf, squareKey, stageSquare, stagedFloor, type FloorTool, type Staged } from './floor';
 import { GardenCameBy } from './GardenCameBy';
@@ -103,17 +108,17 @@ import { GardenLooks, lookName } from './GardenLooks';
 import { GardenPassing, type Passing } from './GardenPassing';
 import { GardenPurse, PURSE_TALL, type Flight, type Reward } from './GardenPurse';
 import { GardenSays, SAYS_TALL, type GoButton } from './GardenSays';
-import { GardenScene, SHOWER_MS, buildPoint, pictureOf, thingPoint, type MeadowPlace, type SceneThing, type SceneVisitor } from './GardenScene';
+import { GardenScene, SHOWER_MS, buildPoint, pictureOf, thingPoint, type MeadowPlace, type SceneThing } from './GardenScene';
 import { Keeper } from './Keeper';
 import { LandCard } from './LandCard';
 import { useMoment } from './moment';
-import { buildLabel, buildNamed, counted, gardenName, kindLabel, kindNamed, newOnDay, stageWords, tileName, visitorCame, visitorLabel, wantLabel, wantNamed, wantsLine, withMeaning } from './names';
+import { buildLabel, buildNamed, counted, gardenName, kindLabel, kindNamed, newOnDay, stageWords, tileName, visitorCame, visitorLabel, visitorNamed, wantLabel, wantNamed, wantsLine, withMeaning } from './names';
 import { PathsTray } from './PathsTray';
 import { PlaceTray } from './PlaceTray';
 import { SeedShopSheet } from './SeedShop';
-import type { SeedStall } from './stalls';
+import { shortOf, stallOf, type SeedStall } from './stalls';
 import { ThingDetail } from './ThingDetail';
-import { arrivingVisitor, localDay, useGardenSeen, visitorSquare } from './visits';
+import { arrivingVisitor, localDay, useGardenSeen } from './visits';
 import { useWellLeft } from './well';
 import { GardenWays, WayArt, type GardenWay } from './GardenWays';
 import { FLOATS, World, WorldFoot, useWorldRoom } from './World';
@@ -137,6 +142,7 @@ const STONE_MS = 520;
 const GLAD_MS = 2400;
 const PASS_SIZE = 44;
 const STONE_SIZE = 26;
+const NOBODY_CAME: readonly GardenVisitorKey[] = [];
 /** Nothing held back in the purse: every chip shows what is held. */
 const NOTHING_HELD: Record<Reward, number | null> = { gem: null, water: null };
 
@@ -297,6 +303,8 @@ export function GardenScreen({ onExit, seeds = false, onSeedsShown }: { onExit?:
   const [album, setAlbum] = useState(false);
   const [looks, setLooks] = useState(false);
   const [orchard, setOrchard] = useState(false);
+  /** the sheet of the animal still to come */
+  const [awaiting, setAwaiting] = useState(false);
   const [newroz, setNewroz] = useState(false);
   const [gift, setGift] = useState(false);
   const [callers, setCallers] = useState(false);
@@ -321,8 +329,10 @@ export function GardenScreen({ onExit, seeds = false, onSeedsShown }: { onExit?:
   const [tool, setTool] = useState<FloorTool>('gravel');
   const [staged, setStaged] = useState<Staged>(NOTHING_STAGED);
   const stagedNow = useRef<Staged>(NOTHING_STAGED);
-  // The animal greeted on this visit stays the one shown until the screen is left.
+  // The animal greeted on this visit, until the screen is left; who stands on the hill today; and how often each was touched.
   const [guest, setGuest] = useState<GardenVisitorKey | null>(null);
+  const [stay, setStay] = useState<{ day: string; kinds: readonly GardenVisitorKey[] }>({ day: '', kinds: [] });
+  const [touches, setTouches] = useState<Partial<Record<GardenVisitorKey, number>>>({});
   // Rewards flying to the purse, and the numbers their chips keep showing until they land.
   const [flights, setFlights] = useState<Flight[]>([]);
   const [held, setHeld] = useState(NOTHING_HELD);
@@ -333,9 +343,9 @@ export function GardenScreen({ onExit, seeds = false, onSeedsShown }: { onExit?:
   const [handing, setHanding] = useState<Handing | null>(null);
   const hands = useRef(false);
   const [glad, gladden] = useMoment(GLAD_MS, false, false);
-  /** The oven or the mill whose sheet is open, and what is done once Hevalo's own has gone. */
+  /** The oven or the mill whose sheet is open, and what is done once the sheet that asks for it has gone. */
   const [building, setBuilding] = useState<GardenBuild | null>(null);
-  const afterOrchard = useRef<(() => void) | null>(null);
+  const afterSheet = useRef<(() => void) | null>(null);
   const welcomed = useRef(new Set<string>());
   const flying = useRef(new Set<string>());
   const attempts = useRef(new Map<string, Attempt>());
@@ -409,7 +419,6 @@ export function GardenScreen({ onExit, seeds = false, onSeedsShown }: { onExit?:
   const owes = lacks > 0 && unpaid ? t(unpaid.pay === 'zer' ? 'garden.shop.shortZer' : 'gems.short', { count: number(lacks) }) : null;
   const thing = selected ? (things.find((x) => x.id === selected) ?? null) : null;
   const goals = useMemo(() => (garden ? gardenGoals(garden) : null), [garden]);
-  const beauty = goals?.beauty ?? 0;
 
   // Rain that greeted the learner back after a week away is shown once on their day: a shower over the hill, a soft
   // sound and a line; under Reduce Motion the line and the sound alone.
@@ -440,11 +449,12 @@ export function GardenScreen({ onExit, seeds = false, onSeedsShown }: { onExit?:
     announce(line);
   }, [seenLoaded, seenNow.told, days, markTold, t, number]);
 
-  // The animal visiting today: one newly met that this phone has not greeted, else each met one in turn, a day each;
+  // An animal that came with a lesson is greeted once on this phone, the first time the garden is opened after it;
   // animals come from the visitors' day of the first week.
-  const arriving = seenLoaded && garden && visiting ? arrivingVisitor(beauty, seenNow.met) : null;
+  const animalsCame = garden && seenLoaded && visiting ? (garden.visitors ?? NOBODY_CAME) : NOBODY_CAME;
+  const arriving = animalsCame.length > 0 ? arrivingVisitor(animalsCame, seenNow.met) : null;
   useEffect(() => {
-    if (!arriving || guest) return;
+    if (!arriving || guest || !focused) return;
     setGuest(arriving.kind);
     markMet(arriving.greeted);
     // An arrival is heard, never felt: buzzes answer only what the learner did (feedback/haptics.ts).
@@ -453,10 +463,8 @@ export function GardenScreen({ onExit, seeds = false, onSeedsShown }: { onExit?:
     // A keepsake said on opening keeps its line; the visitor is said after it.
     setNote((was) => (was ? `${was} ${line}` : line));
     announce(line);
-  }, [arriving, guest, markMet, t]);
-  const visitorKind = garden && seenLoaded && visiting ? (guest ?? visitorOn(beauty, localDay(), null)) : null;
-  const [visitorU, visitorV] = garden ? visitorSquare(garden.level, standing) : [0, 0];
-  const visitor: SceneVisitor | null = visitorKind ? { kind: visitorKind, u: visitorU, v: visitorV, arriving: guest === visitorKind } : null;
+  }, [arriving, guest, focused, markMet, t]);
+  useFocusEffect(useCallback(() => () => setGuest(null), []));
 
   /** Says what an answer did: what grew, what came ready, what was picked. */
   const tell = useCallback(
@@ -667,7 +675,7 @@ export function GardenScreen({ onExit, seeds = false, onSeedsShown }: { onExit?:
     const { asking: was, level } = garden;
     const place = isGardenGood(want) ? GOOD_FROM[want] : null;
     const from = place ? buildPoint(level, room.side, was.stones, place) : thingPoint(level, room.side, standing, standing.find((x) => x.kind === want && x.stage === 2)?.id ?? '');
-    const bubble = onPage(wantPoint(level, room.side, ask.wants.length, ask.wants.indexOf(want)));
+    const bubble = onPage(wantPoint(level, room.side, ask.wants.length, ask.wants.indexOf(want), askerHead(ask, animals)));
     // Something made leaves its cloth as it is handed over; the plant it comes from stays.
     const less = isGardenGood(want) && was.goods[want] ? { ...was, goods: { ...was.goods, [want]: was.goods[want] - 1 } } : was;
     const does: GardenAskDeed = { do: 'give', ask, want };
@@ -689,13 +697,14 @@ export function GardenScreen({ onExit, seeds = false, onSeedsShown }: { onExit?:
     }
     const given = [...ask.given, want];
     haptic('correct');
-    gladden(true);
+    if (ask.who) stir(ask.who);
+    else gladden(true);
     if (!gave.done) {
       playSound('garden-pick', given.length - 1);
       setHanding(null);
       hands.current = false;
       const left = ask.wants.filter((w) => !given.includes(w));
-      const line = asks('garden.ask.also', left);
+      const line = asks('garden.ask.also', left, ask.who);
       setNote(line);
       announce(line);
       return;
@@ -748,11 +757,11 @@ export function GardenScreen({ onExit, seeds = false, onSeedsShown }: { onExit?:
     playSound('tree-touch');
   };
 
-  /** Hevalo's question as the line and his card say it, with what it means under it for a reader of another language. */
-  const asks = (key: 'garden.ask.have' | 'garden.ask.also', wants: readonly GardenWant[]): string => {
+  /** The question as the line and the card say it, Hevalo's or an animal's, with what it means under it for a reader of another language. */
+  const asks = (key: 'garden.ask.have' | 'garden.ask.also', wants: readonly GardenWant[], who?: GardenVisitorKey): string => {
     const { name: called, meaning: means } = wantNamed(t, wants[0]!);
     const line = t(key, { name: called });
-    return means ? `${line}\n${wantsLine(t, wants.slice(0, 1))}` : line;
+    return means ? `${line}\n${wantsLine(t, wants.slice(0, 1), who)}` : line;
   };
 
   /** Shows something on the square it would stand well on, with the whole hill to choose another from. */
@@ -1076,11 +1085,21 @@ export function GardenScreen({ onExit, seeds = false, onSeedsShown }: { onExit?:
     void client.post('/me/garden/visits/seen', from ? { from } : undefined);
   };
 
-  const visitorTap = (): void => {
-    if (!visitorKind) return;
+  const stir = (kind: GardenVisitorKey): void => setTouches((was) => ({ ...was, [kind]: (was[kind] ?? 0) + 1 }));
+  /** An animal touched: the one still to come shows what it likes, the one that asks its card, and any other moves and says its name. */
+  const meet = (kind: GardenVisitorKey): void => {
+    if (asked?.who === kind) return visit('orchard');
     haptic('select');
     playSound('tree-touch');
-    const line = t('garden.visitor.here', { name: visitorLabel(t, visitorKind) });
+    if (!animalsCame.includes(kind)) {
+      setFailed(null);
+      setSelected(null);
+      setAwaiting(true);
+      return;
+    }
+    stir(kind);
+    const { name: called, meaning: means } = visitorNamed(t, kind);
+    const line = withMeaning(called, means);
     setNote(line);
     announce(line);
   };
@@ -1104,9 +1123,26 @@ export function GardenScreen({ onExit, seeds = false, onSeedsShown }: { onExit?:
   const deed = doing ?? (live ? askDeed(live) : null);
   /** What he stands with: the ask something is on its way for, else the one something can be done for, else the oldest. */
   const asked = (doing ? asking?.waiting.find((a) => a.n === doing.ask.n) : null) ?? (live ? askShown(live) : null);
+  // Who stands on the hill keeps standing there for the day: the newly come and the one that asks join them, in the place of the last.
+  const today = localDay();
+  const standsBy = visitorsOn(animalsCame, today, stay.day === today ? stay.kinds : []);
+  const joining = [guest, asked?.who].filter((k): k is GardenVisitorKey => !!k && animalsCame.includes(k) && !standsBy.includes(k));
+  const onHill = joining.length > 0 ? visitorsOn(animalsCame, today, [...joining, ...standsBy]) : standsBy;
+  if (stay.day !== today || onHill.join() !== stay.kinds.join()) setStay({ day: today, kinds: onHill });
+  const animals = useMemo(
+    () => (garden ? visitorSpots(stay.kinds, garden).map((a) => ({ ...a, arriving: a.kind === guest, touched: touches[a.kind] })) : []),
+    [garden, stay, guest, touches],
+  );
+  /** The one still to come, once animals come at all. */
+  const toCome = visiting ? (goals?.visitor ?? null) : null;
+  const thenDo = (): void => {
+    const then = afterSheet.current;
+    afterSheet.current = null;
+    then?.();
+  };
   // The thing the next step is done on is pointed at in the picture, while no sheet covers it.
   const target = live ? gardenStepThing(live, step, !opened('pourAll')) : null;
-  const sheetOpen = (thing !== null && !placing && !paths) || shop !== null || shed || album || orchard || looks || newroz || gift || callers || showUp || building !== null;
+  const sheetOpen = (thing !== null && !placing && !paths) || shop !== null || shed || album || orchard || looks || newroz || gift || callers || showUp || building !== null || awaiting;
 
   // What happened, or went wrong, is said for a while; then the line is the next step's again. What went wrong stays
   // as long as a sheet or a tray shows it, which is where it is put right.
@@ -1134,7 +1170,7 @@ export function GardenScreen({ onExit, seeds = false, onSeedsShown }: { onExit?:
 
   // The line under the hill: what went wrong, what just happened, or what is worth doing next. Until a lesson has woken
   // it today, a garden with nothing else to do says that one will.
-  const stepLine = step === 'give' || step === 'make' ? asks('garden.ask.have', deed?.do === 'give' ? [deed.want] : wantsOpen(deed?.ask ?? null)) : t(stepKey(step, !opened('pourAll')), saved);
+  const stepLine = step === 'give' || step === 'make' ? asks('garden.ask.have', deed?.do === 'give' ? [deed.want] : wantsOpen(deed?.ask ?? null), deed?.ask.who) : t(stepKey(step, !opened('pourAll')), saved);
   const says =
     failed !== null
       ? { words: failed, testID: 'garden-failed', wrong: true }
@@ -1172,14 +1208,35 @@ export function GardenScreen({ onExit, seeds = false, onSeedsShown }: { onExit?:
     const thirsty = live && asked && wantsOpen(asked).some((want) => wantHow(live, asked, want) === 'grow');
     const waters = step === 'pour' || step === 'fetch';
     const does = deed && deed.ask.n === asked?.n ? forHim(deed) : !asked || (waters && thirsty) ? goButton() : toLesson();
-    return {
-      ...does,
-      onPress: () => {
-        afterOrchard.current = does.onPress;
-        setOrchard(false);
-      },
-    };
+    return afterwards(does, () => setOrchard(false));
   };
+
+  /** The way to what the animal still to come likes, one missing thing at a time; a lesson once it has it all, for that is what brings it. */
+  const forAnimal = ({ likes }: WaitingVisitor): GoButton => {
+    const like = likes.find((l) => !l.there)?.like;
+    if (!like || !garden || !live) return toLesson();
+    const how = likeHow(live, like);
+    if (how.how === 'grow') {
+      const its = things.find((x) => x.id === how.id);
+      if (garden.water > 0 && its) return goes('drop-fill', `${t('garden.waterThis')}: ${kindNamed(t, its.kind).name}`, () => void pour(its.id));
+      return filled ? goes('drop-fill', t('garden.well.fetch'), () => void fetchWell()) : toLesson();
+    }
+    if (how.how === 'shed') return goes('package', t('garden.shed.title'), () => setShed(true));
+    if (how.how === 'build') return deed ? forHim(deed) : toLesson();
+    if (like === 'flower') return goes('cart', t('garden.shop'), () => setShop('flowers'));
+    if (like === 'mill' || like === 'wheat' || !onShelf(like, garden.days)) return toLesson();
+    const price = GARDEN_KINDS[like].price;
+    if (shortOf(like, garden) > 0 || roomless) return goes('cart', t('garden.shop'), () => setShop(stallOf(like)));
+    return goes('cart', t('garden.shop.buyNamedGems', { name: kindNamed(t, like).name, price: number(price) }), () => choose(like, 'gewher'));
+  };
+  /** A sheet's button: the sheet goes first, and then what it leads to is done. */
+  const afterwards = (does: GoButton, close: () => void): GoButton => ({
+    ...does,
+    onPress: () => {
+      afterSheet.current = does.onPress;
+      close();
+    },
+  });
 
   /** Opens what a thing is and how far it has come. */
   const open = (id: string): void => {
@@ -1267,9 +1324,10 @@ export function GardenScreen({ onExit, seeds = false, onSeedsShown }: { onExit?:
                     grew={grew}
                     rain={rain}
                     shower={shower}
-                    visitor={visitor}
-                    onVisitor={visitorTap}
-                    visitorLabel={visitorKind ? visitorLabel(t, visitorKind) : undefined}
+                    visitors={animals}
+                    awaited={toCome?.kind ?? null}
+                    onVisitor={paths || placing ? undefined : meet}
+                    visitorLabel={(kind) => (kind === toCome?.kind ? t('garden.goals.visitor', { name: visitorLabel(t, kind) }) : visitorLabel(t, kind))}
                     onThing={
                       paths || placing
                         ? undefined
@@ -1325,7 +1383,7 @@ export function GardenScreen({ onExit, seeds = false, onSeedsShown }: { onExit?:
                     asking={asking}
                     ask={asked}
                     onAsk={paths || placing ? undefined : () => visit('orchard')}
-                    askLabel={asked ? wantsLine(t, wantsOpen(asked)) : ''}
+                    askLabel={asked ? wantsLine(t, wantsOpen(asked), asked.who) : ''}
                     light={light}
                     pointAt={placing || paths || sheetOpen || handing ? null : target}
                     pointAtPlace={placing || paths || sheetOpen || handing || !live ? null : gardenStepPlace(live, step)}
@@ -1403,7 +1461,7 @@ export function GardenScreen({ onExit, seeds = false, onSeedsShown }: { onExit?:
                       {...says}
                       go={rests ? null : goButton()}
                       aside={rests ? goButton() : null}
-                      hevalo={{ label: t('garden.place.orchard'), onPress: () => visit('orchard'), rests: rests && step !== 'save', glad }}
+                      hevalo={{ label: t('garden.place.orchard'), onPress: () => visit('orchard'), rests: rests && step !== 'save', glad, animal: step === 'give' || step === 'make' ? deed?.ask.who : undefined }}
                     />
                   </WorldFoot>
                 )}
@@ -1529,14 +1587,17 @@ export function GardenScreen({ onExit, seeds = false, onSeedsShown }: { onExit?:
         ) : null}
       </SheetSlot>
 
-      <SheetSlot
-        onGone={() => {
-          afterOrchard.current?.();
-          afterOrchard.current = null;
-        }}
-      >
+      <SheetSlot onGone={thenDo}>
+        {awaiting && toCome ? (
+          <Sheet title={visitorNamed(t, toCome.kind).name} onClose={() => setAwaiting(false)}>
+            <AnimalCard waiting={toCome} things={things} asking={asking} number={number} go={afterwards(forAnimal(toCome), () => setAwaiting(false))} />
+          </Sheet>
+        ) : null}
+      </SheetSlot>
+
+      <SheetSlot onGone={thenDo}>
         {orchard && garden && goals ? (
-          <Sheet title={t('garden.orchard.title')} onClose={() => setOrchard(false)}>
+          <Sheet title={asked?.who ? visitorNamed(t, asked.who).name : t('garden.orchard.title')} onClose={() => setOrchard(false)}>
             <View style={styles.orchard} testID="garden-orchard">
               {asked && asking ? (
                 <AskCard ask={asked} asking={asking} things={things} go={fromSheet()} swapping={busy === 'swap'} number={number} onSwap={() => void swap(asked)} />
@@ -1561,6 +1622,10 @@ export function GardenScreen({ onExit, seeds = false, onSeedsShown }: { onExit?:
                 <GoalsCard
                   goals={goals}
                   number={number}
+                  onAnimal={() => {
+                    setOrchard(false);
+                    setAwaiting(true);
+                  }}
                   onAlbum={() => {
                     setOrchard(false);
                     setAlbum(true);
@@ -1602,7 +1667,7 @@ export function GardenScreen({ onExit, seeds = false, onSeedsShown }: { onExit?:
       <SheetSlot>
         {album && garden ? (
           <Sheet title={t('garden.album')} onClose={() => setAlbum(false)}>
-            <GardenAlbum beauty={beauty} things={garden.things} number={number} />
+            <GardenAlbum came={animalsCame} things={garden.things} />
           </Sheet>
         ) : null}
       </SheetSlot>

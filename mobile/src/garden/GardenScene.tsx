@@ -32,6 +32,8 @@ import {
   squareCorners,
   squareMiddle,
   thingAt,
+  WAITING_PLACE,
+  visitorBox,
   visitorPictureOf,
   type GardenAsk,
   type GardenAsking,
@@ -61,6 +63,7 @@ import { Text } from '../theme/Text';
 import { fitted, fontScaleCap, radii, typography } from '../theme/tokens';
 import { useSteady } from '../theme/useSteady';
 import { useGardenStill } from './calm';
+import { ALONE_MS, ANIMAL_MOVES, moveOf, type AnimalMove } from './animalMoves';
 import { AskBubble } from './AskBubble';
 import { GardenBuilding } from './GardenBuilding';
 import { GardenCritters } from './GardenCritters';
@@ -110,12 +113,13 @@ export function buildPoint(level: GardenLevel, width: number, stones: number, bu
   return { x: (box.left + box.width / 2 - view.left) * k, y: (box.top + box.height / 2 - view.top) * k };
 }
 
-/** An animal visiting the garden, on the free square it stands on; `arriving` fades it in, the first time it comes. */
+/** An animal of the garden, on the square it stands on; `arriving` fades it in, the first time it comes, and it moves a little each time `touched` counts up. */
 export interface SceneVisitor {
   kind: GardenVisitorKey;
   u: number;
   v: number;
-  arriving: boolean;
+  arriving?: boolean;
+  touched?: number;
 }
 
 /** How a thing that has just grown springs up, as on the website (garden.css `garden-grow`). */
@@ -304,8 +308,8 @@ interface Ground {
   behind: ReadonlyArray<GardenPlaceLaid<MeadowPlace>>;
   /** the place under the pin */
   pinnedPlace: MeadowPlace | null;
-  /** the visitor, when it answers a touch */
-  guest: PlacedGuest | null;
+  /** the animals, back to front, when they answer a touch */
+  guests: ReadonlyArray<Pick<PlacedGuest, 'kind' | 'u' | 'v' | 'picture' | 'box'>>;
   /** whether the things answer, and the places */
   picking: boolean;
   placing: boolean;
@@ -354,7 +358,8 @@ export function GardenScene({
   thingLabel,
   squareLabel,
   tiles,
-  visitor,
+  visitors = NOBODY,
+  awaited = null,
   onVisitor,
   visitorLabel,
   shower = false,
@@ -412,10 +417,11 @@ export function GardenScene({
   squareLabel?: (u: number, v: number) => string;
   /** the floor laid, drawn under everything that stands */
   tiles?: readonly GardenTile[];
-  /** an animal visiting, on a free square; a tap on it is `onVisitor` */
-  visitor?: SceneVisitor | null;
-  onVisitor?: () => void;
-  visitorLabel?: string;
+  /** the garden's animals there today, and the one still to come, seen as its pale shape at the edge of the hill; a tap on either is `onVisitor` */
+  visitors?: readonly SceneVisitor[];
+  awaited?: GardenVisitorKey | null;
+  onVisitor?: (kind: GardenVisitorKey) => void;
+  visitorLabel?: (kind: GardenVisitorKey) => string;
   /** a shower of rain falls over the whole garden while this is true */
   shower?: boolean;
   /** laying paths: a square tapped (`tap`) or a finger drawn over it; `onPainting` says when a drawn stroke starts and ends */
@@ -439,7 +445,7 @@ export function GardenScene({
   asking?: GardenAsking | null;
   /** the stones laid in somebody else's garden, which stand there as built */
   stones?: number;
-  /** what he asks for now, shown in a bubble over him; a tap on it is `onAsk` */
+  /** what he or one of the animals asks for now, shown in a bubble over whoever asks; a tap on it is `onAsk` */
   ask?: GardenAsk | null;
   onAsk?: () => void;
   askLabel?: string;
@@ -517,9 +523,16 @@ export function GardenScene({
   }, [alive, signed, still, bob]);
   // Laid back to front, so a tile in front overlaps the one behind it as the painting does.
   const floor = useMemo(() => [...(tiles ?? [])].sort((a, b) => a.u + a.v - (b.u + b.v) || a.u - b.u), [tiles]);
-  const guest = useMemo(() => guestOf(visitor ?? null), [visitor]);
-  /** Where the visitor comes in the drawing order: before the first thing in front of it. */
-  const guestAt = guest ? laid.findIndex((p) => p.thing.u + p.thing.v > guest.u + guest.v || (p.thing.u + p.thing.v === guest.u + guest.v && p.thing.u > guest.u)) : -1;
+  const guests = useMemo(() => [...visitors, ...(awaited ? [{ kind: awaited, u: WAITING_PLACE[0], v: WAITING_PLACE[1], waits: true }] : [])].map(guestOf).sort((a, b) => a.u + a.v - (b.u + b.v)), [visitors, awaited]);
+  /** Each animal among the things, before the first one in front of it. */
+  const guestsAt = useMemo(() => {
+    const rows = new Map<number, PlacedGuest[]>();
+    for (const g of guests) {
+      const at = laid.findIndex((p) => p.thing.u + p.thing.v > g.u + g.v || (p.thing.u + p.thing.v === g.u + g.v && p.thing.u > g.u));
+      rows.set(at, [...(rows.get(at) ?? []), g]);
+    }
+    return rows;
+  }, [guests, laid]);
   const view = useMemo(() => gardenCamera(level), [level]);
   const k = width / view.width;
   const height = view.height * k;
@@ -538,11 +551,14 @@ export function GardenScene({
       places,
       behind,
       pinnedPlace: pointAtPlace,
-      guest: greets ? guest : null,
+      guests: greets ? guests.map(({ kind, u, v, picture, box }) => ({ kind, u, v, picture, box })) : [],
       picking,
       placing,
     }),
-    [view, k, level, reduce, laid, thirsty, pointAt, places, behind, pointAtPlace, guest, greets, picking, placing],
+    [view, k, level, reduce, laid, thirsty, pointAt, places, behind, pointAtPlace, guests, greets, picking, placing],
+  );
+  const animal = (g: PlacedGuest): React.JSX.Element => (
+    <Guest key={`guest-${g.kind}`} source={pictureOf(g.picture)} box={placed(g.box)} at={`${g.u},${g.v}`} arriving={g.arriving} waits={g.waits} move={g.waits || reduce ? null : ANIMAL_MOVES[g.kind]} touched={g.touched} lively={alive && !still} light={tint} testID={g.waits ? 'garden-shape' : 'garden-guest'} />
   );
   const mover = coming?.id ?? moving;
   const taken = (u: number, v: number, id: string | null | undefined): boolean => standsThere(ground.stood, u, v, id ?? undefined);
@@ -642,7 +658,7 @@ export function GardenScene({
       return;
     }
     const picked = pickAt(ground, x, y);
-    if (picked === 'visitor') onVisitor?.();
+    if (picked && 'guest' in picked) onVisitor?.(picked.guest);
     else if (picked && 'place' in picked) onPlace?.(picked.place);
     else if (picked) onThing?.(picked.id);
   };
@@ -802,7 +818,7 @@ export function GardenScene({
         {ghost?.p.shadow ? (
           <CarriedShadow key={`shadow-${ghost.id}`} grip={ghost} lifted={carry !== null} flight={flight} source={pictureOf(ghost.p.shadow.picture)} box={placed(ghost.p.shadow.box)} view={view} k={k} />
         ) : null}
-        {guest?.shadow ? <Guest key={`shadow-${guest.kind}`} source={pictureOf(guest.shadow.picture)} box={placed(guest.shadow.box)} arriving={guest.arriving} /> : null}
+        {guests.map((g) => (g.shadow && !g.waits ? <Guest key={`shadow-${g.kind}`} source={pictureOf(g.shadow.picture)} box={placed(g.shadow.box)} at={`${g.u},${g.v}`} arriving={g.arriving} /> : null))}
       </View>
       {tint ? (
         <View
@@ -834,11 +850,11 @@ export function GardenScene({
             light={tint}
           />
         );
-        // The visitor is drawn among the things, in front of those behind it and behind those in front.
-        if (guest && i === guestAt) return [<Guest key={`guest-${guest.kind}`} source={pictureOf(guest.picture)} box={placed(guest.box)} arriving={guest.arriving} light={tint} />, thing];
-        return thing;
+        // The animals are drawn among the things, in front of those behind them and behind those in front.
+        const before = guestsAt.get(i);
+        return before ? [...before.map(animal), thing] : thing;
       })}
-      {guest && guestAt === -1 ? <Guest key={`guest-${guest.kind}`} source={pictureOf(guest.picture)} box={placed(guest.box)} arriving={guest.arriving} light={tint} /> : null}
+      {guestsAt.get(-1)?.map(animal)}
       {places.map((p) =>
         p.place === 'oven' ? (
           builds.filter((b) => b.place === 'oven').map(building)
@@ -946,18 +962,21 @@ export function GardenScene({
             ) : null;
           })
         : null}
-      {picking && guest && onVisitor ? (
-        <Pressable
-          reach="none"
-          accessibilityRole="button"
-          accessibilityLabel={visitorLabel}
-          accessibilityActions={ACTIVATE}
-          onAccessibilityAction={onVisitor}
-          onPress={onVisitor}
-          style={placed(guest.box)}
-          testID="garden-visitor"
-        />
-      ) : null}
+      {picking && onVisitor
+        ? guests.map((g) => (
+            <Pressable
+              key={`a11y-${g.kind}`}
+              reach="none"
+              accessibilityRole="button"
+              accessibilityLabel={visitorLabel?.(g.kind)}
+              accessibilityActions={ACTIVATE}
+              onAccessibilityAction={() => onVisitor(g.kind)}
+              onPress={() => onVisitor(g.kind)}
+              style={placed(g.box)}
+              testID={g.waits ? 'garden-awaited' : `garden-visitor-${g.kind}`}
+            />
+          ))
+        : null}
       {placing && !away
         ? [...behind, ...places].map((p) => (
             <Pressable
@@ -1020,7 +1039,7 @@ export function GardenScene({
         <GardenTouch ground={ground} flight={flight} lifts={picking && onDrop !== undefined} draws={onPaint !== undefined} onDid={heard} />
       ) : null}
       {/* Over the layer a finger meets, so the bubble answers it itself; put away while a square is chosen or something is carried. */}
-      {onAsk ? <AskBubble ask={placing && !away ? ask : null} level={level} width={width} label={askLabel} onPress={onAsk} /> : null}
+      {onAsk ? <AskBubble ask={placing && !away ? ask : null} animals={visitors} level={level} width={width} label={askLabel} onPress={onAsk} /> : null}
       {pointedPlace ? (
         <PointerMarker
           key={`marker-${pointedPlace.place}`}
@@ -1092,10 +1111,10 @@ function meadowUnder(spots: Ground['places'], x: number, y: number): MeadowPlace
 
 /**
  * What a finger at a point of the scene picks: a thing's sign or the pin over the next step, which are drawn over
- * everything; else a place below the garden where it is painted, in front of the garden; else the visitor where it is
+ * everything; else a place below the garden where it is painted, in front of the garden; else an animal where one is
  * painted in front, else the thing there, else the mill behind them.
  */
-function pickAt(g: Ground, x: number, y: number): { id: string } | { place: MeadowPlace } | 'visitor' | null {
+function pickAt(g: Ground, x: number, y: number): { id: string } | { place: MeadowPlace } | { guest: GardenVisitorKey } | null {
   'worklet';
   if (g.picking) {
     const sign = signAt(g, x, y);
@@ -1106,7 +1125,10 @@ function pickAt(g: Ground, x: number, y: number): { id: string } | { place: Mead
   const place = meadowUnder(g.places, x, y);
   if (place) return g.placing ? { place } : null;
   const hit = thingAt(g.stood, x, y);
-  if (g.guest && paintedUnder(g.guest, x, y) && (!hit || hit.u + hit.v <= g.guest.u + g.guest.v)) return 'visitor';
+  for (let i = g.guests.length - 1; i >= 0; i--) {
+    const guest = g.guests[i]!;
+    if (paintedUnder(guest, x, y) && (!hit || hit.u + hit.v <= guest.u + guest.v)) return { guest: guest.kind };
+  }
   if (hit?.id) return { id: hit.id };
   const far = g.placing ? meadowUnder(g.behind, x, y) : null;
   return far ? { place: far } : null;
@@ -1191,7 +1213,7 @@ function GardenTouch({ ground, flight, lifts, draws, onDid }: { ground: Ground; 
           const g = live.get();
           const at = sceneAt(finger.x, finger.y);
           const picked = pickAt(g, at.x, at.y);
-          const thing = picked !== null && picked !== 'visitor' && 'id' in picked ? g.stood.find((p) => p.thing.id === picked.id)?.thing : undefined;
+          const thing = picked !== null && 'id' in picked ? g.stood.find((p) => p.thing.id === picked.id)?.thing : undefined;
           if (thing?.id) {
             grip.set({ id: thing.id, u: thing.u, v: thing.v, ...at });
             scheduleOnRN(tell, { did: 'press', id: thing.id, ...at });
@@ -1643,38 +1665,101 @@ function RedFlash({ u, v, view, k }: { u: number; v: number; view: GardenBox; k:
   );
 }
 
-/** A visiting animal laid out like a thing on the grass: its picture and shadow over the middle of its square. */
+/** An animal laid out like a thing on the grass: its picture and shadow over the middle of its square. `waits` is the one still to come. */
 interface PlacedGuest extends SceneVisitor {
+  waits?: boolean;
   picture: GardenPictureName;
   box: GardenBox;
   shadow: { picture: GardenPictureName; box: GardenBox } | null;
 }
+const NOBODY: readonly SceneVisitor[] = [];
 
-/** Lays out a visitor, or nothing while its picture is still to come to this app. */
-function guestOf(visitor: SceneVisitor | null): PlacedGuest | null {
-  if (!visitor) return null;
+function guestOf(visitor: SceneVisitor & { waits?: boolean }): PlacedGuest {
   const picture = visitorPictureOf(visitor.kind);
-  if (!hasPicture(picture)) return null;
   const [x, y] = squareMiddle(visitor.u, visitor.v);
-  const foot = y + 1.5;
-  const scale = depthScale(y);
   const shade = `${picture}.shadow`;
-  return { ...visitor, picture, box: pictureBox(picture, x, foot, scale), shadow: hasPicture(shade) ? { picture: shade, box: pictureBox(shade, x, foot, scale) } : null };
+  return { ...visitor, picture, box: visitorBox(visitor), shadow: hasPicture(shade) ? { picture: shade, box: pictureBox(shade, x, y + 1.5, depthScale(y)) } : null };
 }
 
-/** A visitor, or its shadow: still, and faded in the first time it comes. */
-function Guest({ source, box, arriving, light = null }: { source: ImageSourcePropType; box: Placed; arriving: boolean; light?: GardenLight | null }): React.JSX.Element {
+/** The shape of one still to come: how pale it is, and the three breaths that show it can be touched, after which it rests. */
+const AWAITED = { ink: '#fffdf5', seen: 0.62, lit: 0.95, breaths: 3, breathMs: 2200 } as const;
+const BREATHING = Array.from({ length: AWAITED.breaths * 2 + 1 }, (_, i) => i);
+
+/**
+ * An animal, or its shadow: faded in the first time it comes and wherever it is found again on another square. It makes
+ * its own small move when it is touched, and now and then by itself while `lively`.
+ */
+function Guest({
+  source,
+  box,
+  at,
+  arriving = false,
+  waits = false,
+  move = null,
+  touched = 0,
+  lively = false,
+  light = null,
+  testID,
+}: {
+  source: ImageSourcePropType;
+  box: Placed;
+  /** the square it stands on */
+  at: string;
+  arriving?: boolean;
+  waits?: boolean;
+  move?: AnimalMove | null;
+  touched?: number;
+  lively?: boolean;
+  light?: GardenLight | null;
+  testID?: string;
+}): React.JSX.Element {
   const seen = useRef(new Animated.Value(arriving ? 0 : 1)).current;
+  const go = useRef(new Animated.Value(0)).current;
+  const stood = useRef(arriving ? '' : at);
+  useLayoutEffect(() => {
+    if (stood.current === at) return;
+    stood.current = at;
+    seen.setValue(0);
+    Animated.timing(seen, { toValue: 1, duration: VISIT_MS, easing: Easing.out(Easing.quad), useNativeDriver: true }).start();
+  }, [at, seen]);
+  const ms = move?.ms ?? 0;
   useEffect(() => {
-    if (arriving) Animated.timing(seen, { toValue: 1, duration: VISIT_MS, easing: Easing.out(Easing.quad), useNativeDriver: true }).start();
-  }, [arriving, seen]);
-  const guest = <Animated.Image {...UNSEEN} source={source} style={[box, { opacity: seen }]} testID="garden-guest" />;
-  if (!light) return guest;
+    if (touched === 0 || ms === 0) return;
+    go.setValue(0);
+    Animated.timing(go, { toValue: 1, duration: ms, easing: Easing.linear, useNativeDriver: true }).start();
+  }, [touched, ms, go]);
+  useEffect(() => {
+    if (!lively || ms === 0) return;
+    let turn = 0;
+    let timer: ReturnType<typeof setTimeout>;
+    // Each waits its own while, so that no two move together.
+    const next = (): void => {
+      timer = setTimeout(() => {
+        turn += 1;
+        go.setValue(0);
+        Animated.timing(go, { toValue: 1, duration: ms, easing: Easing.linear, useNativeDriver: true }).start();
+        next();
+      }, ALONE_MS.least + ((ms * 13 + turn * 3700) % ALONE_MS.over));
+    };
+    next();
+    return () => clearTimeout(timer);
+  }, [lively, ms, go]);
+  const breath = useRef(new Animated.Value(0)).current;
+  useEffect(() => {
+    if (!waits || !lively) return;
+    breath.setValue(0);
+    Animated.timing(breath, { toValue: AWAITED.breaths * 2, duration: AWAITED.breaths * AWAITED.breathMs, easing: Easing.linear, useNativeDriver: true }).start();
+    return () => breath.setValue(0);
+  }, [waits, lively, breath]);
+  const pale = breath.interpolate({ inputRange: BREATHING, outputRange: BREATHING.map((i) => (i % 2 ? AWAITED.lit : AWAITED.seen)) });
+  const shape = [box, move ? { transformOrigin: [box.width / 2, box.height, 0], transform: moveOf(move, go, box.height) } : null];
+  const guest = <Animated.Image {...UNSEEN} source={source} tintColor={waits ? AWAITED.ink : undefined} style={[...shape, { opacity: waits ? pale : seen }]} testID={testID} />;
+  if (!light || waits) return guest;
   const laid = lightOn('multiply', light.alpha);
   return (
     <>
       {guest}
-      <Animated.Image {...UNSEEN} source={source} style={[box, laid, { opacity: seen.interpolate({ inputRange: [0, 1], outputRange: [0, laid.opacity] }) }]} tintColor={light.color} />
+      <Animated.Image {...UNSEEN} source={source} style={[...shape, laid, { opacity: seen.interpolate({ inputRange: [0, 1], outputRange: [0, laid.opacity] }) }]} tintColor={light.color} />
     </>
   );
 }

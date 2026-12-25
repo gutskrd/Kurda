@@ -2,11 +2,12 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { memo, useMemo } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { SvgXml } from 'react-native-svg';
-import { GARDEN_THEME_KINDS, ROJ_CARD_GARDEN, ROJ_CARD_SKY, ROJ_CARD_WORDS, ROJ_H, ROJ_W, knownGarden, rojCardInk, rojCardSvg, type RojCard, type RojItem } from '@kurda/shared';
+import { GARDEN_THEME_KINDS, ROJ_CARD_GARDEN, ROJ_CARD_SKY, ROJ_CARD_WORDS, ROJ_H, ROJ_W, VISITORS_SHOWN, knownGarden, rojCardInk, rojCardSvg, type RojCard, type RojItem } from '@kurda/shared';
 import type { Translate } from '../api/errors';
 import { decorative } from '../a11y/a11y';
 import { GardenScene } from '../garden/GardenScene';
 import { gardenName } from '../garden/names';
+import { animalsOn } from '../garden/visits';
 import { useI18n } from '../i18n/I18nContext';
 import type { TranslationKey } from '../i18n/translations';
 import { Text } from '../theme/Text';
@@ -80,6 +81,8 @@ export const RojCardArt = memo(function RojCardArt({
 }): React.JSX.Element {
   const { t } = useI18n();
   const card = useMemo(() => (sent.garden ? { ...sent, garden: knownGarden(sent.garden) } : sent), [sent]);
+  // A card keeps one moment, so it always shows the same animals: the newest.
+  const animals = useMemo(() => (card.garden ? animalsOn(card.garden, '', card.garden.visitors?.slice(-VISITORS_SHOWN)) : []), [card]);
   const scale = width / ROJ_W;
   const height = ROJ_H * scale;
   const { title, line } = cardWords(t, card, owner);
@@ -91,7 +94,7 @@ export const RojCardArt = memo(function RojCardArt({
       <SvgXml xml={paintingOf(card)} width={width} height={height} />
       {card.garden ? (
         <View style={[styles.garden, { top: ROJ_CARD_GARDEN.y * scale }]}>
-          <GardenScene level={card.garden.level} theme={card.garden.theme} things={card.garden.things} tiles={card.garden.tiles} stones={card.garden.stones} width={width} label="" />
+          <GardenScene level={card.garden.level} theme={card.garden.theme} things={card.garden.things} tiles={card.garden.tiles} stones={card.garden.stones} visitors={animals} width={width} label="" />
           <LinearGradient colors={[sky, `${sky}00`]} style={[styles.fade, { height: ROJ_CARD_GARDEN.fade * scale }]} />
         </View>
       ) : null}

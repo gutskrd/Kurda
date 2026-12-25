@@ -2,7 +2,6 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } fr
 import { Link, useSearchParams } from 'react-router-dom';
 import {
   GARDEN_KINDS,
-  GARDEN_SIDE,
   GARDEN_THEME_KINDS,
   GARDEN_TILE_KEYS,
   GARDEN_WEEK_DAYS,
@@ -13,7 +12,6 @@ import {
   cardPictureOf,
   cropGewherOf,
   changeFloor,
-  gardenBeauty,
   gardenNextStep,
   gardenStepThing,
   gardenTap,
@@ -25,9 +23,9 @@ import {
   noTileStock,
   themeZerPrice,
   tileAt,
-  visitorOn,
+  visitorSpots,
   visitorPictureOf,
-  visitorsMet,
+  visitorsOn,
   zerForGems,
   zerPriceOf,
   type GardenAnswer,
@@ -188,22 +186,6 @@ const PLACE_WORDS: Record<GardenMeadowSpot, MessageKey> = {
 const SPENDS = /^(buy|raise|tiles|open|fetch)/;
 
 /**
- * Where today's visitor stands: the free open square nearest the front, then nearest the middle, so it is in sight
- * and never on a thing; the same square for the same garden.
- */
-function visitorSquare(garden: MyGarden): [number, number] | null {
-  let best: [number, number] | null = null;
-  let score = -Infinity;
-  for (let u = 0; u < GARDEN_SIDE; u++)
-    for (let v = 0; v < GARDEN_SIDE; v++) {
-      if (!isOpen(u, v, garden.level) || garden.things.some((x) => x.u === u && x.v === v)) continue;
-      const here = (u + v) * GARDEN_SIDE - Math.abs(u - v);
-      if (here > score) [best, score] = [[u, v], here];
-    }
-  return best;
-}
-
-/**
  * The learner's garden on its hill above the clouds. Water comes from the well, which then rests a while, or can be
  * fetched at once for gems that fall as the wait runs down; "Water everything" pours it over all that still grows, and
  * each thing can be watered on its own. A lesson wakes the garden each day, so harvest kinds, once grown, gather a few
@@ -213,7 +195,7 @@ function visitorSquare(garden: MyGarden): [number, number] | null {
  * sits on the sky, and the garden's tools wait in a dock right under it, where rewards fly up to the purse. Paths
  * lays tiles on the open land, the seed shop sells kinds and potions for gems and the rare trees for Zêr to adults, and
  * the next ring of land opens for gems once enough water has been poured. Adults may pay for decorations and tiles in
- * Zêr instead. Beauty brings animals to visit, one a day, kept in an album; rain welcomes a learner back after a week
+ * Zêr instead. Animals come for what they like, one shown a day, all kept in an album; rain welcomes a learner back after a week
  * away. Through the first week of learning these arrive one learning day at a time (garden-week.ts), each said once. Below the garden stand Xezo's hut, which keeps the shed, Hamo's stall, which is the seed shop, and the old apple
  * tree where Hevalo says what to do next and shows the goals, which are also under it all and only say where things stand.
  */
@@ -314,7 +296,6 @@ export function GardenPage(): React.JSX.Element {
   const drinks = standing.some((x) => x.toward !== null);
   const floor = useMemo(() => garden?.tiles ?? [], [garden]);
   const stock = useMemo(() => garden?.tileStock ?? noTileStock(), [garden]);
-  const beauty = useMemo(() => (garden ? gardenBeauty(garden) : 0), [garden]);
 
   // Rain that welcomed the learner back falls once in this browser on its day, and is said in a line.
   const drops = garden?.rain ?? 0;
@@ -337,10 +318,10 @@ export function GardenPage(): React.JSX.Element {
     setNote((n) => [n, ...newOnDay(t, days, number)].filter(Boolean).join(' '));
   }, [days, who, t, number]);
 
-  // An animal newly met since this browser last greeted one comes today, fading in, and is greeted once; animals come
-  // from the visitors' day of the first week.
+  // An animal that came since this browser last greeted one is the one shown today, fading in, and is greeted once;
+  // animals come from the visitors' day of the first week.
   const visiting = opened('visitors');
-  const met = visiting ? visitorsMet(beauty) : [];
+  const met = useMemo(() => (visiting ? (garden?.visitors ?? []) : []), [visiting, garden]);
   const newest = met[met.length - 1] ?? null;
   const shown = garden !== null;
   // Greeting waits until the animal's picture is painted, so the first one seen is the one greeted.
@@ -355,11 +336,10 @@ export function GardenPage(): React.JSX.Element {
   }, [shown, newest, painted, met.length, who, t]);
 
   const visitor = useMemo((): SceneVisitor | null => {
-    if (!garden || !visiting) return null;
-    const kind = visitorOn(beauty, localDay(), arriving);
-    const square = kind && visitorSquare(garden);
-    return kind && square ? { kind, u: square[0], v: square[1], label: t('garden.visitor.here', { name: visitorLabel(t, kind) }), arriving: kind === arriving } : null;
-  }, [garden, visiting, beauty, arriving, t]);
+    if (!garden) return null;
+    const [at] = visitorSpots(visitorsOn(met, localDay(), arriving ? [arriving] : []).slice(0, 1), garden);
+    return at ? { ...at, label: t('garden.visitor.here', { name: visitorLabel(t, at.kind) }), arriving: at.kind === arriving } : null;
+  }, [garden, met, arriving, t]);
 
   // A note on the picture says what was just done, then makes way for the garden and its next step.
   useEffect(() => {
@@ -1140,7 +1120,7 @@ export function GardenPage(): React.JSX.Element {
       </Sheet>
 
       <Sheet open={album} onClose={() => setAlbum(false)} label={t('garden.album.title')}>
-        <GardenAlbum beauty={beauty} number={number} />
+        <GardenAlbum came={met} />
       </Sheet>
     </div>
   );

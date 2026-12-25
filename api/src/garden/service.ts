@@ -289,21 +289,21 @@ interface Loaded {
   made: GardenGood[];
 }
 
-/**
- * Loads the garden under its row lock, inside the caller's transaction, after the purse's locks. A finished lesson or
- * practice (`learned`) counts the learner's day once: the first of each of their own days gathers for every grown harvest
- * kind, has Hevalo ask for something more, and counts a learning day of the first week, whose fifth brings stones to lay
- * the first paths with. Every one of them finishes what the oven and the mill were making. A visit counts no day, so the
- * garden's gems come from learning and never from coming by; the first visit after a week or more without fetching water
- * brings a shower of rain instead, once for each time away. A garden somehow without its well is given one, so water can
- * always be had.
- */
 /** The animals that came: those written down, else those its beauty had brought before they came for a reason. */
 export const cameTo = (raw: unknown, s: GardenState, floor: GardenFloor): GardenVisitorKey[] =>
   raw === null
     ? visitorsByBeauty(gardenBeauty({ level: s.level, things: s.things.map((t) => ({ ...t, stage: stageOf(t) })), tiles: floor.tiles, tileStock: floor.stock }))
     : cameOf(raw);
 
+/**
+ * Loads the garden under its row lock, inside the caller's transaction, after the purse's locks. A finished lesson or
+ * practice (`learned`) counts the learner's day once: the first of each of their own days gathers for every grown harvest
+ * kind, has Hevalo ask for something more, and counts a learning day of the first week, whose fifth brings stones to lay
+ * the first paths with. Every one of them finishes what the oven and the mill were making and brings the animal that
+ * found what it likes. A visit counts no day, so the garden's gems come from learning and never from coming by; the
+ * first visit after a week or more without fetching water brings a shower of rain instead, once for each time away. A
+ * garden somehow without its well is given one, so water can always be had.
+ */
 async function load(db: Executor, userId: string, now: Date, learned = false): Promise<Loaded> {
   const g = await db.query<GardenRow & { timezone: string | null; child: boolean }>(
     `SELECT ${GARDEN_COLUMNS}, (SELECT timezone FROM users WHERE id = $1) AS timezone, EXISTS (SELECT 1 FROM users WHERE id = $1 AND kind = 'child') AS child

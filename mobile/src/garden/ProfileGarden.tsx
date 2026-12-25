@@ -14,6 +14,7 @@ import { radii, spacing, typography } from '../theme/tokens';
 import { usePageWidth } from '../theme/pageWidth';
 import { GardenScene, pictureOf } from './GardenScene';
 import { gardenLabel } from './names';
+import { animalsOn, localDay } from './visits';
 
 /** The picture a garden is known by, its most grown tree, small enough for a badge row or a card. */
 export function GardenEmblem({ garden, size }: { garden: GardenGlimpse | null; size: number }): React.JSX.Element {
@@ -39,13 +40,14 @@ export function ProfileGarden({ garden: sent, own = false, name }: { garden: Gar
   const dir = useDirection();
   const width = usePageWidth();
   const garden = useMemo(() => (sent ? knownGarden(sent) : null), [sent]);
+  const animals = useMemo(() => (garden ? animalsOn(garden, localDay()) : []), [garden]);
   if (!garden || (garden.things.length === 0 && !own)) return null;
   return (
     <View style={styles.block} testID="profile-garden">
       <Text style={[sectionLabel, dir.text, { color: colors.textSecondary }]} accessibilityRole="header">
         {own ? gardenLabel(t) : name ? gardenLabel(t, name) : t('garden.profile.title')}
       </Text>
-      <GardenScene level={garden.level} theme={garden.theme} things={garden.things} tiles={garden.tiles} stones={garden.stones} width={Math.min(width - spacing.xl, 420)} label={gardenLine(t, locale, garden)} />
+      <GardenScene level={garden.level} theme={garden.theme} things={garden.things} tiles={garden.tiles} stones={garden.stones} visitors={animals} width={Math.min(width - spacing.xl, 420)} label={gardenLine(t, locale, garden)} />
     </View>
   );
 }

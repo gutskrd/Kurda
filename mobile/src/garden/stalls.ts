@@ -3,7 +3,7 @@
  * shop's sections (shared garden-shop.ts). Keepsakes are earned, so they are in the album (GardenGoals.tsx), and potions
  * are for lessons, so the app's Shop sells them (shop/PotionRow.tsx).
  */
-import { GARDEN_KINDS, GARDEN_MOST, seedShelf, type GardenKey, type MyGarden, type SeedShopSection } from '@kurda/shared';
+import { GARDEN_KINDS, GARDEN_MOST, seedSectionOf, seedShelf, type GardenKey, type MyGarden, type SeedShopSection } from '@kurda/shared';
 
 export const SEED_STALLS = ['flowers', 'food', 'things'] as const;
 export type SeedStall = (typeof SEED_STALLS)[number];
@@ -15,6 +15,9 @@ const SOON = 2;
 
 /** The stall to open: the one asked for, else the first. */
 export const pickStall = (wanted: string | null | undefined): SeedStall => SEED_STALLS.find((s) => s === wanted) ?? SEED_STALLS[0];
+
+/** The stall that sells a kind. */
+export const stallOf = (kind: GardenKey): SeedStall => SEED_STALLS.find((s) => HOLDS[s].includes(seedSectionOf(kind))) ?? 'things';
 
 /** How many more gems a kind needs than the garden holds, or Zêr for a kind sold for Zêr alone. */
 export const shortOf = (kind: GardenKey, garden: Pick<MyGarden, 'gewher' | 'zer'>): number =>

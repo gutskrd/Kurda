@@ -1716,12 +1716,7 @@
   font-weight: 600;
 }
 
-/* The visitors' album: met animals in their colours, the rest as dark outlines with the beauty they wait for. */
-.garden-album-beauty {
-  margin: 0;
-  font-weight: 600;
-}
-
+/* The visitors' album: met animals in their colours, the rest as dark outlines. */
 .garden-album-list {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));

@@ -6,7 +6,7 @@ vi.mock('expo-linear-gradient', () => import('../reports/testing/stubs'));
 vi.mock('expo-secure-store', () => import('../reports/testing/stubs'));
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { useState } from 'react';
-import { GARDEN_FIRST_WELL, GARDEN_MIDDLE, gardenCamera, squareMiddle, type GardenLevel } from '@kurda/shared';
+import { GARDEN_FIRST_WELL, GARDEN_MIDDLE, WAITING_PLACE, gardenCamera, squareMiddle, visitorBox, type GardenLevel, type GardenVisitorKey } from '@kurda/shared';
 import { Animated } from 'react-native';
 import { onHaptic, resetHaptics, type HapticEvent } from '../feedback/haptics';
 import { patchReactNativeWeb } from '../reports/testing/rnWebPatches';
@@ -274,6 +274,31 @@ describe('a finger on the garden', () => {
     const out = at(M - 3, M);
     await act(async () => void (await drag(layer, [12, 6], { from: out })));
     expect(onPaintClosed).toHaveBeenCalledTimes(1);
+  });
+
+  it('tells which animal a finger touched, and the one still to come by its shape, over what stands behind them', () => {
+    const onVisitor = vi.fn();
+    const onThing = vi.fn();
+    const cat = { kind: 'cat' as const, u: M, v: M + 1 };
+    render(<GardenScene level={LEVEL} things={[OAK]} width={360} label="garden" onThing={onThing} visitors={[cat]} awaited="frog" onVisitor={onVisitor} visitorLabel={(kind) => kind} />);
+    const layer = screen.getByTestId('garden-touch');
+    const middle = (v: { kind: GardenVisitorKey; u: number; v: number }): At => {
+      const camera = gardenCamera(LEVEL);
+      const box = visitorBox(v);
+      return [((box.left + box.width / 2 - camera.left) * 360) / camera.width, ((box.top + box.height / 2 - camera.top) * 360) / camera.width];
+    };
+    const tap = (at: At): void => {
+      touch(layer, 'touchstart', [at]);
+      touch(layer, 'touchend', [], [at]);
+    };
+    tap(middle(cat));
+    expect(onVisitor.mock.calls).toEqual([['cat']]);
+    tap(middle({ kind: 'frog', u: WAITING_PLACE[0], v: WAITING_PLACE[1] }));
+    expect(onVisitor.mock.calls.at(-1)).toEqual(['frog']);
+    expect(onThing).not.toHaveBeenCalled();
+    // A screen reader finds both by name.
+    expect(screen.getByRole('button', { name: 'cat' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'frog' })).toBeTruthy();
   });
 
   it('has nothing to touch where a garden is only shown', () => {

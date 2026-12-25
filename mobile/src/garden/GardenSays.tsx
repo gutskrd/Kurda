@@ -6,6 +6,7 @@
  */
 import { useEffect, useRef } from 'react';
 import { ActivityIndicator, Animated, Easing, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
+import type { GardenVisitorKey } from '@kurda/shared';
 import { useMotionAlive } from '../a11y/useMotionAlive';
 import { useDirection } from '../reports/direction';
 import { Icon, type IconName } from '../theme/Icon';
@@ -15,7 +16,7 @@ import { Pressable } from '../theme/Pressable';
 import { Text } from '../theme/Text';
 import { useTheme } from '../theme/ThemeProvider';
 import { fontScaleCap, radii, spacing, typography } from '../theme/tokens';
-import { KeeperFace } from './Keeper';
+import { AnimalFace, KeeperFace } from './Keeper';
 import { FLOATS } from './World';
 
 /** The green button: the largest thing to press on the page after the hill itself. */
@@ -51,8 +52,8 @@ export function GardenSays({
   go?: GoButton | null;
   /** a quieter button before it, for what may be done besides */
   aside?: GoButton | null;
-  /** Hevalo's head before the line: what a tap on it opens, its name, whether he rests, since nothing is left to do, and whether he has just been made glad */
-  hevalo?: { label: string; onPress: () => void; rests?: boolean; glad?: boolean };
+  /** Hevalo's head before the line: what a tap on it opens, its name, whether he rests, since nothing is left to do, and whether he has just been made glad; or the `animal` that asks in his place */
+  hevalo?: { label: string; onPress: () => void; rests?: boolean; glad?: boolean; animal?: GardenVisitorKey };
 }): React.JSX.Element {
   const { colors } = useTheme();
   const dir = useDirection();
@@ -70,7 +71,7 @@ export function GardenSays({
           style={({ pressed }) => ({ opacity: pressed ? pressedDim : 1 })}
           testID="garden-hevalo"
         >
-          <KeeperFace who="hevalo" rests={hevalo.rests} glad={hevalo.glad} />
+          {hevalo.animal ? <AnimalFace who={hevalo.animal} /> : <KeeperFace who="hevalo" rests={hevalo.rests} glad={hevalo.glad} />}
         </Pressable>
       ) : null}
       <Text

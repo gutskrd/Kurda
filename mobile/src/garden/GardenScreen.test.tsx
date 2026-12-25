@@ -33,7 +33,6 @@ import {
   pourGarden,
   squareMiddle,
   thingView,
-  VISITOR_BEAUTY,
   wearLook,
   wellAt,
   wellOf,
@@ -43,6 +42,7 @@ import {
   type GardenAnswer,
   type GardenAsk,
   type GardenAsking,
+  type GardenKey,
   type GardenState,
   type GardenThingLevel,
   type GardenWant,
@@ -76,9 +76,12 @@ beforeEach(() => {
 afterEach(cleanup);
 
 /** What the purse holds, and the floor, the day, the looks, the gift and the friends who came by, besides its things. */
-type Money = { gewher?: number; zer?: number; zerBuys?: boolean } & Partial<Pick<MyGarden, 'tiles' | 'tileStock' | 'woke' | 'rain' | 'theme' | 'themes' | 'gift' | 'days' | 'visits' | 'today' | 'festival' | 'asking'>>;
+type Money = { gewher?: number; zer?: number; zerBuys?: boolean } & Partial<Pick<MyGarden, 'tiles' | 'tileStock' | 'woke' | 'rain' | 'theme' | 'themes' | 'gift' | 'days' | 'visits' | 'today' | 'festival' | 'asking' | 'visitors'>>;
 
 const MINUTE = 60_000;
+
+/** What is asked for in a garden: nothing, but for what a test puts there. */
+const asks = (over: Partial<GardenAsking> = {}): GardenAsking => ({ waiting: [], stones: 0, making: {}, goods: {}, ...over });
 
 /** A garden as GET /me/garden and every action answer it at `now`, with what the action did on top. */
 function answer(state: GardenState, money: Money = {}, over: Partial<GardenAnswer> = {}, now = Date.now()): GardenAnswer {
@@ -106,6 +109,7 @@ function answer(state: GardenState, money: Money = {}, over: Partial<GardenAnswe
       ...(money.today === undefined ? {} : { today: money.today }),
       ...(money.festival === undefined ? {} : { festival: money.festival }),
       ...(money.asking === undefined ? {} : { asking: money.asking }),
+      ...(money.visitors === undefined ? {} : { visitors: money.visitors }),
     },
     grew: [],
     ready: [],
@@ -1486,41 +1490,128 @@ describe('the garden’s day', () => {
     renderWithProviders(<GardenScreen onExit={() => undefined} />);
     fireEvent.click(await screen.findByTestId('garden-hevalo'));
     const goals = await screen.findByTestId('garden-goals');
-    expect(within(goals).getByTestId('garden-goal-visitor').textContent).toBe('Next visitor: Perperok (Butterflies)');
-    expect(within(goals).getByRole('progressbar', { name: `Beauty: 17 of ${VISITOR_BEAUTY.butterflies}` })).toBeTruthy();
+    const next = within(goals).getByTestId('garden-goal-visitor');
+    expect(next.textContent).toBe('Next visitor: Perperok');
+    expect(next.getAttribute('aria-label')).toBe('Next visitor: Perperok (Butterflies). Likes: Any flower');
     expect(screen.queryAllByRole('progressbar', { name: /buckets/i }).length).toBeLessThan(2);
   });
 });
 
-describe('visitors', () => {
-  /** A first garden with a bench beside it: beautiful enough for the butterflies, the first to come. */
-  const withBench = (): GardenState => ({ ...first(), things: [...first().things, { id: 'b', kind: 'bench', u: 2, v: 2, growth: 0, harvests: 0, held: 0, level: 1, worn: null }] });
+describe('the animals', () => {
+  /** A first garden with these beside its oak, grown unless told otherwise. */
+  const withThese = (...its: Array<[GardenKey, number, number, number?]>): GardenState => ({
+    ...first(),
+    things: [...first().things, ...its.map(([kind, u, v, growth = GARDEN_KINDS[kind].drops * 2], i) => ({ id: `x${i}`, kind, u, v, growth, harvests: 0, held: 0, level: 1, worn: null }))],
+  });
+  /** Opens the sheet of the one still to come, from its shape on the hill. */
+  const openAwaited = async (): Promise<HTMLElement> => {
+    fireEvent.click(await screen.findByTestId('garden-awaited'));
+    return screen.findByTestId('garden-animal');
+  };
 
-  it('greets the animal that has just come once, heard but never felt, and names it when tapped', async () => {
-    testAuth.client = fakeClient({ 'GET /me/garden': ok(answer(withBench(), { woke: true })) });
+  it('greets the animal that has just come once, heard but never felt, and has it say its name when touched', async () => {
+    testAuth.client = fakeClient({ 'GET /me/garden': ok(answer(first(), { woke: true, visitors: ['butterflies'] })) });
     await sensed(async (heard, felt) => {
       renderWithProviders(<GardenScreen onExit={() => undefined} />);
       expect(await screen.findByText('Butterflies came to visit!')).toBeTruthy();
       expect(heard).toContain('garden-visitor');
       expect(felt).toEqual([]);
     });
-    fireEvent.click(screen.getByTestId('garden-visitor'));
-    expect(screen.getByTestId('garden-note').textContent).toBe('Perperok (Butterflies) is visiting your garden.');
+    await sensed(async (heard, felt) => {
+      fireEvent.click(screen.getByTestId('garden-visitor-butterflies'));
+      expect(screen.getByTestId('garden-note').textContent).toBe('Perperok\nButterflies');
+      expect(heard).toContain('tree-touch');
+      expect(felt).toContain('select');
+    });
     cleanup();
-    // Met once, it comes again without the greeting.
+    // Greeted once, it is simply there from then on.
     renderWithProviders(<GardenScreen onExit={() => undefined} />);
-    expect(await screen.findByTestId('garden-visitor')).toBeTruthy();
+    expect(await screen.findByTestId('garden-visitor-butterflies')).toBeTruthy();
     expect(screen.queryByText('Butterflies came to visit!')).toBeNull();
   });
 
-  it('keeps an album of the animals met and the beauty the others wait for', async () => {
-    testAuth.client = fakeClient({ 'GET /me/garden': ok(answer(withBench(), { woke: true })) });
+  it('greets a second one that came since the next time the garden is looked at, without closing the app', async () => {
+    let visitors: MyGarden['visitors'] = ['butterflies'];
+    testAuth.client = fakeClient({ 'GET /me/garden': () => ok(answer(first(), { woke: true, visitors })) });
+    renderWithProviders(<GardenScreen onExit={() => undefined} />);
+    expect(await screen.findByText('Butterflies came to visit!')).toBeTruthy();
+    visitors = ['butterflies', 'tortoise'];
+    act(() => refocus());
+    expect(await screen.findByText(/A tortoise came to visit!$/)).toBeTruthy();
+  });
+
+  it('shows no more than three at once', async () => {
+    testAuth.client = fakeClient({ 'GET /me/garden': ok(answer(first(), { woke: true, visitors: ['butterflies', 'hedgehog', 'hoopoe', 'tortoise', 'cat'] })) });
+    renderWithProviders(<GardenScreen onExit={() => undefined} />);
+    await screen.findByTestId('garden-visitor-cat');
+    expect(screen.getAllByTestId(/^garden-visitor-/)).toHaveLength(3);
+  });
+
+  it('shows the shape of the one still to come, and what it likes when that is touched', async () => {
+    testAuth.client = fakeClient({ 'GET /me/garden': ok(answer(withThese(['tulips', 2, 2]), { woke: true, visitors: ['butterflies'] })) });
+    renderWithProviders(<GardenScreen onExit={() => undefined} />);
+    expect((await screen.findByTestId('garden-awaited')).getAttribute('aria-label')).toBe('Next visitor: Kûsî (Tortoise)');
+    const card = await openAwaited();
+    expect(within(card).getByTestId('garden-like-cabbage').getAttribute('aria-checked')).toBe('false');
+    // The way to it: the cabbage looks for its square at once, and is paid for only as it is set down.
+    fireEvent.click(within(card).getByRole('button', { name: `Buy Kelem for ${GARDEN_KINDS.cabbage.price} gems` }));
+    expect(await screen.findByTestId('garden-placing')).toBeTruthy();
+  });
+
+  it('leads to the shop when the gems are short, to the shed when it waits there, and to its water when it grows', async () => {
+    testAuth.client = fakeClient({ 'GET /me/garden': ok(answer(first(), { woke: true, gewher: 0, visitors: ['butterflies'] })) });
+    renderWithProviders(<GardenScreen onExit={() => undefined} />);
+    fireEvent.click(within(await openAwaited()).getByTestId('garden-ask-go'));
+    expect(await screen.findByTestId('garden-seed-food')).toBeTruthy();
+    cleanup();
+    const stored = withThese(['cabbage', 2, 2]);
+    testAuth.client = fakeClient({ 'GET /me/garden': ok(answer({ ...stored, things: stored.things.map((x) => (x.kind === 'cabbage' ? { ...x, u: null, v: null } : x)) }, { woke: true, visitors: ['butterflies'] })) });
+    renderWithProviders(<GardenScreen onExit={() => undefined} />);
+    expect(within(await openAwaited()).getByTestId('garden-ask-go').textContent).toBe('The shed');
+    cleanup();
+    testAuth.client = fakeClient({ 'GET /me/garden': ok(answer(withThese(['cabbage', 2, 2, 0]), { woke: true, visitors: ['butterflies'] })) });
+    renderWithProviders(<GardenScreen onExit={() => undefined} />);
+    const card = await openAwaited();
+    expect(within(card).getByTestId('garden-like-cabbage').textContent).toContain('It grows with water.');
+    expect(within(card).getByTestId('garden-ask-go').textContent).toBe('Water this: Kelem');
+  });
+
+  it('says a lesson brings it once all it likes is there', async () => {
+    testAuth.client = fakeClient({ 'GET /me/garden': ok(answer(withThese(['cabbage', 2, 2]), { woke: true, visitors: ['butterflies'] })) });
+    renderWithProviders(<GardenScreen onExit={() => undefined} />);
+    const card = await openAwaited();
+    expect(within(card).getByTestId('garden-like-cabbage').getAttribute('aria-checked')).toBe('true');
+    expect(within(card).getByTestId('garden-animal-next').textContent).toBe('Comes with your next lesson.');
+    fireEvent.click(within(card).getByRole('button', { name: 'Start a lesson' }));
+    expect(navigation.navigate).toHaveBeenCalledWith('NextLesson');
+  });
+
+  it('has an animal ask for itself: its bubble, its card, and it moves when it is handed something', async () => {
+    const waiting = [{ n: 6, wants: ['poppies' as const], given: [], who: 'hare' as const }];
+    const came: MyGarden['visitors'] = ['butterflies', 'hedgehog', 'hoopoe', 'tortoise', 'hare'];
+    const garden = withThese(['poppies', 2, 2]);
+    testAuth.client = fakeClient({
+      'GET /me/garden': ok(answer(garden, { woke: true, visitors: came, asking: asks({ waiting, stones: 5 }) })),
+      'POST /me/garden/give': ok(answer(garden, { woke: true, visitors: came, asking: asks({ stones: 6 }) }, { gewher: 10, gave: { ask: 6, want: 'poppies', done: true, build: 'oven', stands: false } })),
+    });
+    renderWithProviders(<GardenScreen onExit={() => undefined} />);
+    expect((await screen.findByTestId('garden-bubble')).getAttribute('aria-label')).toBe('Hare would like: Poppies');
+    fireEvent.click(screen.getByTestId('garden-visitor-hare'));
+    const card = await screen.findByTestId('garden-ask-card');
+    expect(within(card).getByTestId('garden-keeper-hare')).toBeTruthy();
+    fireEvent.click(within(card).getByTestId('garden-ask-go'));
+    expect(await screen.findByText(/Mala te ava!/)).toBeTruthy();
+    // It stays on the hill once it has been answered.
+    expect(screen.getByTestId('garden-visitor-hare')).toBeTruthy();
+  });
+
+  it('keeps an album of the animals, those still to come as shapes with what they like', async () => {
+    testAuth.client = fakeClient({ 'GET /me/garden': ok(answer(first(), { woke: true, visitors: ['butterflies'] })) });
     renderWithProviders(<GardenScreen onExit={() => undefined} />);
     await takeWay('garden-open-album');
     const album = await screen.findByTestId('garden-album');
-    expect(within(album).getByTestId('garden-album-beauty').textContent).toBe('Beauty: 22');
     expect(within(album).getByTestId('garden-album-butterflies').getAttribute('aria-label')).toBe('Perperok (Butterflies)');
-    expect(within(album).getByTestId('garden-album-hedgehog').getAttribute('aria-label')).toBe(`Not met yet. Comes at ${VISITOR_BEAUTY.hedgehog} beauty`);
+    expect(within(album).getByTestId('garden-album-hedgehog').getAttribute('aria-label')).toMatch(/^Not met yet\. Likes: /);
     // Keepsakes are earned, never bought: each says what brings it until it stands in the garden.
     expect(within(album).getByRole('heading', { name: 'Keepsakes' })).toBeTruthy();
     const keepsakes = within(album).getAllByTestId(/^garden-keepsake-/);
@@ -2008,7 +2099,6 @@ describe('the hour’s light', () => {
 });
 
 describe('what Hevalo asks for', () => {
-  const asks = (over: Partial<GardenAsking> = {}): GardenAsking => ({ waiting: [], stones: 0, making: {}, goods: {}, ...over });
   const one = (want: GardenWant, n = 1): GardenAsk => ({ n, wants: [want], given: [] });
   /** A garden with nothing left to do but what he asks for, and tulips standing open in it; too plain yet for an animal to come and be greeted. */
   const open = (): GardenState => ({

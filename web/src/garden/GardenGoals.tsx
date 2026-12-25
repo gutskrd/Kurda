@@ -64,14 +64,7 @@ export function GardenGoals({ garden, number }: { garden: MyGarden; number: (n: 
       {hasUnlocked(garden.days, 'visitors') && (
         <div className="garden-goals-part">
           <h3 className="garden-goals-head">{t('garden.goals.visitor')}</h3>
-          {goals.visitor ? (
-            <>
-              <p className="garden-goals-line">{t('garden.goals.visitorNext', { name: visitorLabel(t, goals.visitor.kind) })}</p>
-              <Toward progress={goals.visitor.beauty} words={t('garden.goals.beauty', { done: number(goals.visitor.beauty.done), of: number(goals.visitor.beauty.of) })} />
-            </>
-          ) : (
-            <p className="garden-goals-line">{t('garden.goals.allMet')}</p>
-          )}
+          <p className="garden-goals-line">{goals.visitor ? t('garden.goals.visitorNext', { name: visitorLabel(t, goals.visitor.kind) }) : t('garden.goals.allMet')}</p>
         </div>
       )}
       {season && (

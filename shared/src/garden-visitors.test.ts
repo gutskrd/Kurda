@@ -6,8 +6,11 @@ import {
   GARDEN_VISITORS,
   VISITORS_SHOWN,
   VISITOR_LIKES,
+  VISITOR_TURN,
+  WAITING_PLACE,
   cameOf,
   hasLiked,
+  likeHow,
   visitorSpots,
   visitorsOn,
   waitingVisitor,
@@ -89,6 +92,28 @@ describe('the animals of a garden', () => {
   });
 });
 
+describe('how what they like is to be had', () => {
+  const garden = (things: Array<VisitedGarden['things'][number] & { id: string }>, stones = 0) => ({ things, asking: { stones } });
+  const its = (id: string, ...rest: Parameters<typeof at>) => ({ ...at(...rest), id });
+
+  it('is there, or grows here with water, or waits in the shed, or is for sale', () => {
+    expect(likeHow(garden([its('a', 'cabbage')]), 'cabbage')).toEqual({ how: 'there' });
+    expect(likeHow(garden([its('a', 'cabbage', 1, 1, 0), its('b', 'cabbage', 2, 2, 1), its('c', 'cabbage', null, null)]), 'cabbage')).toEqual({ how: 'grow', id: 'b' });
+    expect(likeHow(garden([its('a', 'cabbage', null, null)]), 'cabbage')).toEqual({ how: 'shed' });
+    expect(likeHow(garden([its('a', 'tomatoes')]), 'cabbage')).toEqual({ how: 'buy' });
+    expect(likeHow(garden([its('a', 'irises', 1, 1, 1)]), 'flower')).toEqual({ how: 'grow', id: 'a' });
+  });
+
+  it('is built with Hevalo’s stones for what the mill has', () => {
+    expect(likeHow(garden([], 3), 'mill')).toEqual({ how: 'build' });
+    expect(likeHow(garden([], GARDEN_STONES_MOST), 'wheat')).toEqual({ how: 'there' });
+  });
+
+  it('is asked of every animal once, whichever turn it has', () => {
+    expect([...VISITOR_TURN].sort()).toEqual([...GARDEN_VISITORS].sort());
+  });
+});
+
 describe('where they stand', () => {
   const full = (level: GardenLevel): VisitedGarden['things'] => {
     const things = [];
@@ -101,13 +126,29 @@ describe('where they stand', () => {
     expect(visitorSpots(['tortoise'], hill([at('cabbage', 3, 3), at('tulips', 3, 4)]))).toEqual([{ kind: 'tortoise', u: 4, v: 3 }]);
   });
 
+  it('is where no tree hides it, beside what it likes when it can be seen there', () => {
+    // A grown tree straight before the free square by the bench: the cat sits at its other side.
+    expect(visitorSpots(['cat'], hill([at('bench', 2, 2), at('beru', 3, 4)]))).toEqual([{ kind: 'cat', u: 3, v: 2 }]);
+    // Every square by the bench is behind a tree but one that is only half hidden.
+    const [cat] = visitorSpots(['cat'], hill([at('bench', 3, 3), at('beru', 4, 5), at('kaj', 5, 4), at('bi', 5, 5)]));
+    expect(Math.max(Math.abs(cat!.u - 3), Math.abs(cat!.v - 3))).toBe(1);
+    // A sapling hides nothing.
+    expect(visitorSpots(['cat'], hill([at('bench', 2, 2), at('beru', 3, 4, 0)]))).toEqual([{ kind: 'cat', u: 2, v: 3 }]);
+    // With no bench it is the front-most square in full sight.
+    expect(visitorSpots(['cat'], hill([at('beru', 6, 6)]))).toEqual([{ kind: 'cat', u: 4, v: 6 }]);
+  });
+
+  it('stays beside a crop that was just picked and grows again', () => {
+    expect(visitorSpots(['tortoise'], hill([at('cabbage', 3, 3, 0)]))).toEqual([{ kind: 'tortoise', u: 3, v: 4 }]);
+  });
+
   it('is never on something, nor two on one square, whatever stands there', () => {
     const things = [at('cabbage', 3, 3), at('roses', 3, 2), at('hinar', 6, 6), at('bench', null, null)];
     const spots = visitorSpots(['tortoise', 'nightingale', 'cat', 'ladybird'], hill(things));
     const used = [...things, ...spots].filter((s) => s.u !== null).map((s) => `${s.u},${s.v}`);
     expect(new Set(used).size).toBe(used.length);
-    // With no bench on the hill the cat takes the free square nearest its front.
-    expect(spots[2]).toEqual({ kind: 'cat', u: 5, v: 6 });
+    // With no bench on the hill the cat takes the square nearest its front that the tree there leaves in sight.
+    expect(spots[2]).toEqual({ kind: 'cat', u: 4, v: 6 });
   });
 
   it('is on open land only, and before the front corner of a hill with no square left', () => {
@@ -124,5 +165,15 @@ describe('where they stand', () => {
     const spots = visitorSpots(['frog', 'hen', 'duck'], hill([at('irises', 3, 3)], GARDEN_STONES_MOST));
     expect(new Set(spots.map((s) => `${s.u},${s.v}`)).size).toBe(3);
     for (const s of spots) expect(s.v, s.kind).toBeLessThan(0);
+    // A tree on the land before the pool would hide the frog there, so it comes onto the land; the hen still pecks by the wheat.
+    const [frog, hen] = visitorSpots(['frog', 'hen'], hill([at('beru', 5, 0)], GARDEN_STONES_MOST));
+    expect(isOpen(frog!.u, frog!.v, 3)).toBe(true);
+    expect(hen!.v).toBeLessThan(0);
+  });
+
+  it('is off the land for the one still to come, at every size of the hill', () => {
+    const [u, v] = WAITING_PLACE;
+    expect(isOpen(Math.round(u), Math.round(v), 3)).toBe(false);
+    expect(u).toBeLessThan(-0.5);
   });
 });

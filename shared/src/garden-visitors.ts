@@ -4,7 +4,7 @@
  * finished lesson, never by luck, and from then on it is one of the garden's own. Nothing brings one sooner, nothing
  * sends one away, and they pay nothing.
  */
-import { GARDEN_KINDS, GARDEN_SIDE, isOpen, type GardenKey, type GardenLevel, type GardenStage } from './garden.js';
+import { GARDEN_KINDS, GARDEN_SIDE, isOpen, isTree, type GardenKey, type GardenLevel, type GardenStage } from './garden.js';
 import { buildAt, type GardenAsking } from './garden-asks.js';
 
 /** Every animal. A new one goes last, so that an app that greeted the first few keeps its count. */
@@ -37,7 +37,7 @@ export const VISITOR_LIKES: Readonly<Record<GardenVisitorKey, readonly VisitorLi
 };
 
 /** The turn they wait in: first what a new garden has or can buy in its first week, last what takes a season. */
-const TURN: readonly GardenVisitorKey[] = [
+export const VISITOR_TURN: readonly GardenVisitorKey[] = [
   'butterflies', 'tortoise', 'hedgehog', 'hare', 'ladybird', 'cat', 'partridge', 'hoopoe',
   'woodpecker', 'frog', 'hen', 'duck', 'stork', 'nightingale',
 ];
@@ -66,13 +66,24 @@ export interface WaitingVisitor {
 
 /** Who waits: the first in turn that finds what it likes, else the first in turn; null once all have come. */
 export function waitingVisitor(g: VisitedGarden, came: readonly GardenVisitorKey[]): WaitingVisitor | null {
-  const left = TURN.filter((k) => !came.includes(k));
+  const left = VISITOR_TURN.filter((k) => !came.includes(k));
   const wishes = (kind: GardenVisitorKey): WaitingVisitor => {
     const likes = VISITOR_LIKES[kind].map((like) => ({ like, there: hasLiked(g, like) }));
     return { kind, likes, ready: likes.every((l) => l.there) };
   };
   const all = left.map(wishes);
   return all.find((w) => w.ready) ?? all[0] ?? null;
+}
+
+/** How what an animal likes is to be had: it is there, it grows here with water, it waits in the shed, Hevalo's stones build it, or the stall sells it. */
+export type LikeHow = { how: 'there' | 'shed' | 'build' | 'buy' } | { how: 'grow'; id: string };
+export function likeHow(g: { things: ReadonlyArray<VisitedGarden['things'][number] & { id: string }>; asking?: VisitedGarden['asking'] }, like: VisitorLike): LikeHow {
+  if (hasLiked(g, like)) return { how: 'there' };
+  if (like === 'mill' || like === 'wheat') return { how: 'build' };
+  const its = g.things.filter((t) => isLiked(t.kind, like));
+  const growing = its.filter((t) => t.u !== null).sort((a, b) => b.stage - a.stage)[0];
+  if (growing) return { how: 'grow', id: growing.id };
+  return { how: its.length > 0 ? 'shed' : 'buy' };
 }
 
 /** What was kept of who came, read back in the order they came; anything this version does not know is left out. */
@@ -95,18 +106,35 @@ export function visitorsOn(came: readonly GardenVisitorKey[], day: string, first
   return [...here, ...[...others.slice(from), ...others.slice(0, from)].slice(0, VISITORS_SHOWN - here.length)];
 }
 
-/** Where the mill's animals stand, by its pool and its wheat, in squares counted on past the land. */
-const BY_THE_MILL: ReadonlyArray<readonly [number, number]> = [[4.6, -1.6], [3.4, -2.2], [2.6, -2.8]];
+/** Where the mill's animals stand, before its wheat and its pool, in squares counted on past the land. */
+const BY_THE_MILL: Partial<Record<GardenVisitorKey, readonly [number, number]>> = { hen: [2.7, -0.7], frog: [3.55, -0.9], duck: [4, -1.35] };
+
+/** Where the one still to come waits: on the grass at the far side of the hill from the mill, in squares counted on past the land. */
+export const WAITING_PLACE: readonly [number, number] = [-1.15, 3.42];
 
 /** The squares round a thing, those before it first, where an animal beside it is not hidden. */
 const BESIDE: ReadonlyArray<readonly [number, number]> = [[0, 1], [1, 0], [1, 1], [1, -1], [-1, 1], [-1, 0], [0, -1], [-1, -1]];
 
 /**
- * Where each of today's animals stands: beside what it likes, which shows why it came, where a square is free there;
- * else on the free square nearest the front of the hill; and on a full hill on the grass before its front corner.
+ * How much of an animal a tree hides that stands `du`, `dv` squares from it: nearly all of it from straight in front, an
+ * edge from a little aside, nothing from behind or from further off than its crown reaches up.
+ */
+function hides(du: number, dv: number): number {
+  const down = du + dv;
+  const aside = Math.abs(du - dv);
+  if (down < 0.5 || down > 4.5) return 0;
+  return aside < 0.7 ? 3 : aside < 1.5 ? 1 : 0;
+}
+
+/**
+ * Where each of today's animals stands: beside what it likes, grown again or not, where a square is free there and no
+ * tree hides it; else on the free square nearest the front of the hill that shows it; and on a full hill on the grass
+ * before its front corner.
  */
 export function visitorSpots(kinds: readonly GardenVisitorKey[], g: VisitedGarden & { level: GardenLevel }): Array<{ kind: GardenVisitorKey; u: number; v: number }> {
   const taken = new Set(g.things.map((t) => `${t.u},${t.v}`));
+  const trees = g.things.filter((t) => t.u !== null && t.stage > 0 && isTree(t.kind));
+  const hidden = ([u, v]: readonly [number, number]): number => trees.reduce((sum, t) => sum + hides(t.u! - u, t.v! - v), 0);
   const free = ([u, v]: readonly [number, number]): boolean => !taken.has(`${u},${v}`);
   const open = (at: readonly [number, number]): boolean => at.every((n) => n >= 0 && n < GARDEN_SIDE) && isOpen(at[0], at[1], g.level) && free(at);
   const squares: Array<[number, number]> = [];
@@ -117,10 +145,13 @@ export function visitorSpots(kinds: readonly GardenVisitorKey[], g: VisitedGarde
   const before: Array<[number, number]> = [[front + 1, front], [front, front + 1], [front + 1, front - 1]];
   return kinds.map((kind) => {
     const likes = VISITOR_LIKES[kind];
-    const beside = likes.includes('mill') || likes.includes('wheat')
-      ? BY_THE_MILL.filter(free)
-      : g.things.flatMap((t) => (grown(t) && likes.some((l) => isLiked(t.kind, l)) ? BESIDE.map(([du, dv]) => [t.u! + du, t.v! + dv] as const).filter(open) : []));
-    const at = beside[0] ?? squares.find(open) ?? before.find(free) ?? before[0]!;
+    const mill = BY_THE_MILL[kind];
+    const beside = mill
+      ? [mill]
+      : g.things.flatMap((t) => (t.u !== null && likes.some((l) => isLiked(t.kind, l)) ? BESIDE.map(([du, dv]) => [t.u! + du, t.v! + dv] as const).filter(open) : []));
+    // Away from what it likes counts as much as two edges hidden, so it leaves its side only to be seen at all.
+    const best = [...beside.map((at) => ({ at, cost: hidden(at) })), ...squares.filter(open).map((at) => ({ at, cost: hidden(at) + 2 }))].sort((a, b) => a.cost - b.cost)[0];
+    const at = best?.at ?? before.find(free) ?? before[0]!;
     taken.add(`${at[0]},${at[1]}`);
     return { kind, u: at[0], v: at[1] };
   });

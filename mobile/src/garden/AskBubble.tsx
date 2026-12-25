@@ -1,10 +1,10 @@
 /**
- * The bubble over Hevalo at his apple tree with a picture of what he would like: nothing in it needs reading. What he has
- * been handed is ticked. It grows out of him when he starts asking and goes back into him once he has it all.
+ * The bubble over Hevalo at his apple tree, or over an animal that asks for itself, with a picture of what would be liked:
+ * nothing in it needs reading. What was handed over is ticked. It grows out of whoever asks and goes back once it has it all.
  */
 import { useEffect, useRef, useState } from 'react';
 import { Animated, Easing, Image, StyleSheet, View } from 'react-native';
-import { HEVALO_HEAD, gardenCamera, wantPictureOf, type GardenAsk, type GardenLevel } from '@kurda/shared';
+import { HEVALO_HEAD, gardenCamera, visitorHead, wantPictureOf, type GardenAsk, type GardenLevel, type GardenVisitorKey } from '@kurda/shared';
 import { useReducedMotion } from '../a11y/useReducedMotion';
 import { Icon } from '../theme/Icon';
 import { PressableScale } from '../theme/MotionParts';
@@ -34,31 +34,42 @@ const OUT_MS = 160;
 /** How far its tip stands in from its left end: under the middle of a round one, and where a long one's straight edge begins, so it spreads over the tree and leaves the oven beside him to be seen. */
 const tipIn = (wide: number, tall: number): number => Math.min(wide / 2, tall / 2 + TAIL_HALF);
 
-/** Where the bubble stands in a scene `width` points wide: its body, and where its tip meets him. */
-export function askBox(level: GardenLevel, width: number, wants: number): { left: number; top: number; width: number; height: number; tip: Point } {
+/** What an animal standing on the hill is known by here. */
+type Standing = { kind: GardenVisitorKey; u: number; v: number };
+/** The head the bubble of an ask stands over, in scene units: the animal's that asks, else Hevalo's. */
+export function askerHead(ask: Pick<GardenAsk, 'who'>, animals: readonly Standing[]): readonly [number, number] {
+  const animal = ask.who && animals.find((a) => a.kind === ask.who);
+  return animal ? visitorHead(animal) : HEVALO_HEAD;
+}
+
+/** Where the bubble stands in a scene `width` points wide: its body, and where its tip meets the head it is `over`. */
+export function askBox(level: GardenLevel, width: number, wants: number, over = HEVALO_HEAD): { left: number; top: number; width: number; height: number; tip: Point } {
   const view = gardenCamera(level);
   const k = width / view.width;
-  const tip = { x: (HEVALO_HEAD[0] - view.left) * k, y: (HEVALO_HEAD[1] - view.top) * k - OFF };
+  const tip = { x: (over[0] - view.left) * k, y: (over[1] - view.top) * k - OFF };
   const wide = wants * sizeOf(wants) + 2 * PAD;
   const tall = sizeOf(wants) + 2 * PAD;
   return { left: Math.max(EDGE, Math.min(width - EDGE - wide, tip.x - tipIn(wide, tall))), top: tip.y - TAIL_OUT - tall, width: wide, height: tall, tip };
 }
 
 /** The middle of the `at`th thing in the bubble, which is where it is handed to. */
-export function wantPoint(level: GardenLevel, width: number, wants: number, at: number): Point {
-  const box = askBox(level, width, wants);
+export function wantPoint(level: GardenLevel, width: number, wants: number, at: number, over = HEVALO_HEAD): Point {
+  const box = askBox(level, width, wants, over);
   return { x: box.left + PAD + sizeOf(wants) * (at + 0.5), y: box.top + box.height / 2 };
 }
 
 export function AskBubble({
   ask,
+  animals = [],
   level,
   width,
   label,
   onPress,
 }: {
-  /** what he asks for now, or null for nothing, when the bubble goes */
+  /** what is asked for now, or null for nothing, when the bubble goes */
   ask: GardenAsk | null;
+  /** the animals on the hill, one of which may be asking */
+  animals?: readonly Standing[];
   level: GardenLevel;
   /** the scene's width in points */
   width: number;
@@ -92,7 +103,7 @@ export function AskBubble({
     return () => go.stop();
   }, [n, showing, reduce, pop]);
   if (!shown) return null;
-  const box = askBox(level, width, shown.wants.length);
+  const box = askBox(level, width, shown.wants.length, askerHead(shown, animals));
   const size = sizeOf(shown.wants.length);
   const least = tipIn(box.width, box.height);
   const tip = Math.max(least, Math.min(box.width - least, box.tip.x - box.left));

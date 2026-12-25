@@ -137,6 +137,11 @@ describe('the garden', () => {
     expect(screen.getByTestId('lesson-made-flour').textContent).toBe('Ard is ready in your garden.');
   });
 
+  it('greets the animal the lesson brought', async () => {
+    show({ results: { ...results, garden: { woke: false, keepsakes: [], came: 'hare' } } });
+    expect((await screen.findByTestId('lesson-came-hare')).textContent).toBe('A hare came to visit!');
+  });
+
   it('says any keepsake the lesson set down in the learner’s garden, and never water, which the well brings', async () => {
     show({ results: { ...results, garden: { woke: true, keepsakes: ['sunStone'] } } });
     expect((await screen.findByTestId('lesson-keepsake-sunStone')).textContent).toBe('A keepsake came to your garden: Kevirê Rojê.');
