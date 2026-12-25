@@ -133,10 +133,13 @@ function friends() {
       g.fill();
     }
   };
-  // Lamb, sitting on the left.
+  // The bear's arm goes behind the lamb, who sits on the left; its paw comes round the far side.
+  piece(pic, filled('M66 53 C58 53.4 50 56 42 60 L42 71 C50 70 58 70 64 71 Z'), honey, { seed: 45, shade: 0 });
   piece(pic, filled('M22 84 C22 79 32 78 34.4 83 C36 88.6 33.4 93 28 93 C23 93 21.6 88.6 22 84 Z'), face, { seed: 21, shade: 0 });
   piece(pic, filled('M37 85 C38 80 47.6 80.6 48.4 86 C48.8 91 46 94 42 94 C37.6 94 36.2 89.6 37 85 Z'), face, { seed: 22, shade: 0 });
   piece(pic, cloud(34.6, 71, 14.6, 14.4, 13, 4.3), wool, { seed: 23, shade: 0.2 });
+  piece(pic, filled('M17.6 63 C20.4 61.8 24 62.6 26.8 64.4 C30 66.6 30 70.8 26.8 72.4 C23.6 73.8 19.4 73.8 16.6 72.6 C15.9 69.4 16.2 66 17.6 63 Z'), honey, { seed: 46, shade: 0.28 });
+  strokes(pic, ['M28.2 67 L25.4 66.8', 'M28.2 69.8 L25.6 69.8'], dark, 0.7, { seed: 47 });
   // Bear, on the right.
   piece(pic, filled('M52 71 C52 58 60 51 69 51 C80 51 87 60 87 72 C87 84 80 91 69.4 91 C58 91 52 83 52 71 Z'), honey, { seed: 24, shade: 0.22 });
   const belly = piece(pic, filled('M60 74 C60 66 64.6 62.4 70.4 62.4 C76.6 62.4 80.6 67 80.6 74 C80.6 82 76 86.6 70.2 86.6 C64 86.6 60 82 60 74 Z'), pale, { seed: 25, shade: 0 });
@@ -149,6 +152,7 @@ function friends() {
   piece(pic, filled('M83 58 C88 61 91.6 69 91 76 C90.6 80.4 85 80.6 83.6 76.6 C82.4 71.6 81 67 78.6 63.4 Z'), honey, { seed: 32, shade: 0.24 });
   // The lamb's head leans on the bear's cheek.
   piece(pic, filled('M17.6 39.6 C11 38.6 6.6 41 5 45.6 C9.4 48.8 15.6 48.4 19.6 45.4 Z'), face, { seed: 33, shade: 0 });
+  piece(pic, filled('M44 45 C48.6 45.6 52.6 49 53.4 53.6 C48.8 54.6 43.6 52.4 41.4 48.4 Z'), face, { seed: 48, shade: 0.14 });
   piece(pic, cloud(32, 40, 13, 11.6, 12, 4, 0.1), wool, { seed: 34, shade: 0.24 });
   const cheeks = piece(pic, filled('M22.4 42 C22.4 35.4 27 32.6 33 33 C39.6 33.4 43.4 37.2 42.8 43.6 C42.2 51 38 55.6 32.4 55.2 C26.4 54.8 22.6 49 22.4 42 Z'), face, { seed: 35, shade: 0.12 });
   piece(pic, cloud(32.6, 32.4, 6.6, 2.6, 7, 3.2, 0.06), wool, { seed: 36, shade: 0.16 });
@@ -165,10 +169,10 @@ function friends() {
   dots(pic, [[57.8, 38.4, 1.45, 1.65], [74.6, 39.4, 1.45, 1.65]], '#2b1d14');
   piece(pic, filled('M62.6 43.2 C63.8 42 67.4 42.1 68.6 43.4 C68.4 45.4 66.8 46.6 65.6 46.6 C64.2 46.5 62.8 45.2 62.6 43.2 Z'), '#3a251a', { seed: 42, shade: 0 });
   strokes(pic, ['M65.6 46.4 L65.4 48.4 C64.4 49.8 62.8 49.8 61.8 48.8', 'M65.4 48.4 C66.4 50 68.2 50 69.2 49'], '#3a251a', 0.8, { seed: 43 });
-  // Arms last: the lamb's across the bear, the bear's round the lamb.
-  piece(pic, filled('M40 70.6 C47 67.6 55.6 67 61.6 69 C66 70.6 65.6 76.4 61 77 C54 77.6 47 78.6 41.6 80.4 C36 81 34.6 73 40 70.6 Z'), wool, { seed: 44, shade: 0.28 });
-  piece(pic, filled('M59.4 58 C50 55.6 38 56.4 28.4 60.4 C23.6 62.6 25 69.4 30.4 69 C40 67.6 50 67.6 58.4 69 C64.6 69.4 65.4 60 59.4 58 Z'), honey, { seed: 45, shade: 0.3 });
-  strokes(pic, ['M29.4 62.8 L31.4 64', 'M28.8 65.4 L31 65.8'], dark, 0.7, { seed: 46 });
+  // The lamb's near leg lies across the bear, its hoof on the belly.
+  piece(pic, filled('M55 69.4 C61 67.8 67.6 69 68 72.8 C68.2 76.8 61.4 78 55.4 76.8 Z'), '#c9ad8b', { seed: 49, shade: 0.28 });
+  const leg = [[41.4, 74.4, 5.4], [45.6, 71.6, 4], [46.4, 76.6, 3.9], [50.4, 70.6, 3.7], [51.4, 76.2, 3.7], [55.4, 70.6, 3.3], [56, 75.6, 3.3], [58.2, 73, 2.9], [49, 73.6, 5]];
+  piece(pic, (g) => leg.forEach(([x, y, puff]) => { g.beginPath(); g.arc(x, y, puff, 0, Math.PI * 2); g.fill(); }), wool, { seed: 44, shade: 0.28 });
   return cutOut(pic, 1.7);
 }
 
