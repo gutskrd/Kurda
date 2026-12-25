@@ -5826,9 +5826,6 @@ export const ku: Catalog = {
   'garden.card.oven.name': 'Tenûr',
   'garden.card.oven.meaning': 'Tenûr',
   'garden.card.oven.text': 'Nanê tenik li dîwarê germ ê tenûrê dipije.',
-  'garden.card.owl.name': 'Kund',
-  'garden.card.owl.meaning': 'Kund',
-  'garden.card.owl.text': 'Kundên biçûk li ser dîwarên kevn rûdinin, bi roj jî.',
   'garden.card.narcissus.name': 'Nêrgiz',
   'garden.card.narcissus.meaning': 'Nêrgiz',
   'garden.card.narcissus.text': 'Ew vedibe dema ku berf hîn li ser çiyayan e.',
@@ -5895,4 +5892,7 @@ export const ku: Catalog = {
   'garden.card.longestNight.name': 'Şevçile',
   'garden.card.longestNight.meaning': 'Şevçile',
   'garden.card.longestNight.text': 'Malbat hinar û zebeşan dixwin û çîrokan dibêjin.',
+  'garden.card.partridge.name': 'Kew',
+  'garden.card.partridge.meaning': 'Kew',
+  'garden.card.partridge.text': 'Gava berf zêde dibare, kew ji çiyayan dadikevin.',
 };

@@ -5815,9 +5815,6 @@ export const ar: Catalog = {
   'garden.card.oven.name': 'Tenûr',
   'garden.card.oven.meaning': 'تنّور',
   'garden.card.oven.text': 'ينضج الخبز الرقيق على جدار التنّور الطيني الساخن.',
-  'garden.card.owl.name': 'Kund',
-  'garden.card.owl.meaning': 'بومة',
-  'garden.card.owl.text': 'تقف البومة الصغيرة على الجدران القديمة، حتى في النهار.',
   'garden.card.narcissus.name': 'Nêrgiz',
   'garden.card.narcissus.meaning': 'نرجس',
   'garden.card.narcissus.text': 'يزهر والثلج ما زال على الجبال.',
@@ -5884,4 +5881,7 @@ export const ar: Catalog = {
   'garden.card.longestNight.name': 'Şevçile',
   'garden.card.longestNight.meaning': 'أطول ليلة',
   'garden.card.longestNight.text': 'تأكل العائلات الرمان والبطيخ وتحكي القصص.',
+  'garden.card.partridge.name': 'Kew',
+  'garden.card.partridge.meaning': 'طيور الحجل',
+  'garden.card.partridge.text': 'عندما يكثر الثلج، ينزل الحجل من الجبال.',
 };

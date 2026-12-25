@@ -287,7 +287,7 @@ empty they are read from its beauty, and the next finished lesson writes them do
 ## The postcards
 
 A grey pigeon brings a painted postcard, twenty-four in all, two for each month of the year
-(`shared/src/garden-postcards.ts`): the clay oven and the little owl in January, up to the terraced villages and the
+(`shared/src/garden-postcards.ts`): the clay oven and the partridges in January, up to the terraced villages and the
 longest night in December. Each has its Kurdish name, what that means and one short true sentence.
 
 - **When one comes.** With the first finished lesson on the ninth learning day, and after that with a lesson every eighth

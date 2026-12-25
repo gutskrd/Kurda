@@ -5827,9 +5827,6 @@ export const nl: Catalog = {
   'garden.card.oven.name': 'Tenûr',
   'garden.card.oven.meaning': 'Kleioven',
   'garden.card.oven.text': 'Plat brood bakt tegen de hete kleiwand van de oven.',
-  'garden.card.owl.name': 'Kund',
-  'garden.card.owl.meaning': 'Uil',
-  'garden.card.owl.text': 'Steenuiltjes zitten op oude muren, zelfs overdag.',
   'garden.card.narcissus.name': 'Nêrgiz',
   'garden.card.narcissus.meaning': 'Narcis',
   'garden.card.narcissus.text': 'Hij bloeit terwijl er nog sneeuw op de bergen ligt.',
@@ -5896,4 +5893,7 @@ export const nl: Catalog = {
   'garden.card.longestNight.name': 'Şevçile',
   'garden.card.longestNight.meaning': 'De langste nacht',
   'garden.card.longestNight.text': 'Families eten granaatappel en watermeloen en vertellen verhalen.',
+  'garden.card.partridge.name': 'Kew',
+  'garden.card.partridge.meaning': 'Patrijzen',
+  'garden.card.partridge.text': 'Bij veel sneeuw komen patrijzen van de bergen naar beneden.',
 };

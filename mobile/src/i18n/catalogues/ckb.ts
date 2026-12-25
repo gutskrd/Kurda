@@ -5833,9 +5833,6 @@ export const ckb: Catalog = {
   'garden.card.oven.name': 'تەنوور',
   'garden.card.oven.meaning': 'تەنوور',
   'garden.card.oven.text': 'نانی تەنک بە دیواری گەرمی تەنوورەکەوە دەبرژێت.',
-  'garden.card.owl.name': 'کوند',
-  'garden.card.owl.meaning': 'کوند',
-  'garden.card.owl.text': 'کوندە بچووکەکان لەسەر دیواری کۆن دادەنیشن، تەنانەت بە ڕۆژیش.',
   'garden.card.narcissus.name': 'نێرگز',
   'garden.card.narcissus.meaning': 'نێرگز',
   'garden.card.narcissus.text': 'کاتێک دەپشکوێت کە هێشتا بەفر لەسەر چیاکانە.',
@@ -5902,4 +5899,7 @@ export const ckb: Catalog = {
   'garden.card.longestNight.name': 'شەوی یەڵدا',
   'garden.card.longestNight.meaning': 'شەوی یەڵدا',
   'garden.card.longestNight.text': 'خێزانەکان هەنار و شووتی دەخۆن و چیرۆک دەگێڕنەوە.',
+  'garden.card.partridge.name': 'کەو',
+  'garden.card.partridge.meaning': 'کەو',
+  'garden.card.partridge.text': 'کاتێک بەفر زۆر دەبارێت، کەوەکان لە چیاکانەوە دێنە خوارەوە.',
 };

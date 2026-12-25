@@ -5843,9 +5843,6 @@ export type TranslationKey =
   | 'garden.card.oven.name'
   | 'garden.card.oven.meaning'
   | 'garden.card.oven.text'
-  | 'garden.card.owl.name'
-  | 'garden.card.owl.meaning'
-  | 'garden.card.owl.text'
   | 'garden.card.narcissus.name'
   | 'garden.card.narcissus.meaning'
   | 'garden.card.narcissus.text'
@@ -5911,7 +5908,10 @@ export type TranslationKey =
   | 'garden.card.village.text'
   | 'garden.card.longestNight.name'
   | 'garden.card.longestNight.meaning'
-  | 'garden.card.longestNight.text';
+  | 'garden.card.longestNight.text'
+  | 'garden.card.partridge.name'
+  | 'garden.card.partridge.meaning'
+  | 'garden.card.partridge.text';
 
 /** One language's strings, every key required, so a missing one is a type error in that language's file. */
 export type Catalog = Record<TranslationKey, string>;

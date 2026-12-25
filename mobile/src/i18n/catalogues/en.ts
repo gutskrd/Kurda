@@ -5819,9 +5819,6 @@ export const en: Catalog = {
   'garden.card.oven.name': 'Tenûr',
   'garden.card.oven.meaning': 'Clay oven',
   'garden.card.oven.text': 'Flat bread bakes on the hot clay wall of the oven.',
-  'garden.card.owl.name': 'Kund',
-  'garden.card.owl.meaning': 'Owl',
-  'garden.card.owl.text': 'Little owls sit on old walls, even in daylight.',
   'garden.card.narcissus.name': 'Nêrgiz',
   'garden.card.narcissus.meaning': 'Narcissus',
   'garden.card.narcissus.text': 'It blooms while snow still lies on the mountains.',
@@ -5888,4 +5885,7 @@ export const en: Catalog = {
   'garden.card.longestNight.name': 'Şevçile',
   'garden.card.longestNight.meaning': 'The longest night',
   'garden.card.longestNight.text': 'Families eat pomegranate and watermelon and tell stories.',
+  'garden.card.partridge.name': 'Kew',
+  'garden.card.partridge.meaning': 'Partridges',
+  'garden.card.partridge.text': 'In deep snow, partridges come down from the mountains.',
 };

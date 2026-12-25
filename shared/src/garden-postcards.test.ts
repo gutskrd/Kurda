@@ -30,7 +30,7 @@ describe('the postcards', () => {
     const opened = openPostcard(first, 'oven', '2027-01-12')!;
     expect(opened).toEqual({ kept: [{ card: 'oven', on: '2027-01-12' }], waiting: null, brought: 9 });
     expect(bringPostcard(opened, 8 + POSTCARD_EVERY, '2027-01-20')).toBeNull();
-    expect(bringPostcard(opened, 9 + POSTCARD_EVERY, '2027-01-21')?.waiting).toBe('owl');
+    expect(bringPostcard(opened, 9 + POSTCARD_EVERY, '2027-01-21')?.waiting).toBe('partridge');
   });
 
   it('brings no second one while the first waits, however long that is', () => {
@@ -40,15 +40,15 @@ describe('the postcards', () => {
   });
 
   it('opens only the one that waits', () => {
-    expect(openPostcard({ ...NONE, waiting: 'oven' }, 'owl', '2027-01-12')).toBeNull();
-    expect(openPostcard(NONE, 'owl', '2027-01-12')).toBeNull();
+    expect(openPostcard({ ...NONE, waiting: 'oven' }, 'partridge', '2027-01-12')).toBeNull();
+    expect(openPostcard(NONE, 'partridge', '2027-01-12')).toBeNull();
   });
 
   it('brings this month’s first, then goes back through the year', () => {
     expect(nextPostcard(NONE, '2027-03-05')).toBe('newroz');
     expect(nextPostcard(having('newroz'), '2027-03-05')).toBe('storks');
     expect(nextPostcard(having('newroz', 'storks'), '2027-03-05')).toBe('narcissus');
-    expect(nextPostcard(having('oven', 'owl'), '2027-01-30')).toBe('village');
+    expect(nextPostcard(having('oven', 'partridge'), '2027-01-30')).toBe('village');
   });
 
   it('brings every one within a year of learning four days a week, and then stops', () => {

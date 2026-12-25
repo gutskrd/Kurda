@@ -376,7 +376,7 @@ describe.skipIf(!DATABASE_URL)('the learner’s garden (integration)', () => {
     expect(await learnAt(berf, new Date('2027-02-20T12:00:00Z'))).not.toHaveProperty('card');
     expect(await cards()).toEqual({ kept: [], waiting: 'oven' });
 
-    expect((await call(berf, 'POST', '/me/garden/card', { card: 'owl' })).statusCode).toBe(409);
+    expect((await call(berf, 'POST', '/me/garden/card', { card: 'partridge' })).statusCode).toBe(409);
     expect((await call(berf, 'POST', '/me/garden/card', { card: 'comet' })).statusCode).toBe(400);
     const gardens = new GardenService(pool, wallet);
     const kept = { kept: [{ card: 'oven', on: '2027-02-21' }], waiting: null };

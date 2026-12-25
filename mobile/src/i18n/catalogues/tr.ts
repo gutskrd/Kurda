@@ -5820,9 +5820,6 @@ export const tr: Catalog = {
   'garden.card.oven.name': 'Tenûr',
   'garden.card.oven.meaning': 'Tandır',
   'garden.card.oven.text': 'Yufka ekmek tandırın sıcak duvarında pişer.',
-  'garden.card.owl.name': 'Kund',
-  'garden.card.owl.meaning': 'Baykuş',
-  'garden.card.owl.text': 'Küçük baykuşlar gündüz bile eski duvarlarda oturur.',
   'garden.card.narcissus.name': 'Nêrgiz',
   'garden.card.narcissus.meaning': 'Nergis',
   'garden.card.narcissus.text': 'Dağlarda hâlâ kar varken açar.',
@@ -5889,4 +5886,7 @@ export const tr: Catalog = {
   'garden.card.longestNight.name': 'Şevçile',
   'garden.card.longestNight.meaning': 'En uzun gece',
   'garden.card.longestNight.text': 'Aileler nar ve karpuz yer, masallar anlatır.',
+  'garden.card.partridge.name': 'Kew',
+  'garden.card.partridge.meaning': 'Keklikler',
+  'garden.card.partridge.text': 'Çok kar yağınca keklikler dağlardan aşağı iner.',
 };

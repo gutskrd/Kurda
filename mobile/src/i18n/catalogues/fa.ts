@@ -5815,9 +5815,6 @@ export const fa: Catalog = {
   'garden.card.oven.name': 'Tenûr',
   'garden.card.oven.meaning': 'تنور',
   'garden.card.oven.text': 'نان نازک روی دیوارهٔ داغ تنور می‌پزد.',
-  'garden.card.owl.name': 'Kund',
-  'garden.card.owl.meaning': 'جغد',
-  'garden.card.owl.text': 'جغدهای کوچک حتی در روز روی دیوارهای کهنه می‌نشینند.',
   'garden.card.narcissus.name': 'Nêrgiz',
   'garden.card.narcissus.meaning': 'نرگس',
   'garden.card.narcissus.text': 'وقتی هنوز برف روی کوه‌هاست، گل می‌دهد.',
@@ -5884,4 +5881,7 @@ export const fa: Catalog = {
   'garden.card.longestNight.name': 'Şevçile',
   'garden.card.longestNight.meaning': 'شب یلدا',
   'garden.card.longestNight.text': 'خانواده‌ها انار و هندوانه می‌خورند و قصه می‌گویند.',
+  'garden.card.partridge.name': 'Kew',
+  'garden.card.partridge.meaning': 'کبک‌ها',
+  'garden.card.partridge.text': 'وقتی برف زیاد می‌بارد، کبک‌ها از کوه‌ها پایین می‌آیند.',
 };

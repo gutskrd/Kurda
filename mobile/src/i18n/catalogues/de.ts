@@ -5834,9 +5834,6 @@ export const de: Catalog = {
   'garden.card.oven.name': 'Tenûr',
   'garden.card.oven.meaning': 'Lehmofen',
   'garden.card.oven.text': 'Fladenbrot backt an der heißen Lehmwand des Ofens.',
-  'garden.card.owl.name': 'Kund',
-  'garden.card.owl.meaning': 'Eule',
-  'garden.card.owl.text': 'Kleine Käuze sitzen auf alten Mauern, sogar am Tag.',
   'garden.card.narcissus.name': 'Nêrgiz',
   'garden.card.narcissus.meaning': 'Narzisse',
   'garden.card.narcissus.text': 'Sie blüht, während auf den Bergen noch Schnee liegt.',
@@ -5903,4 +5900,7 @@ export const de: Catalog = {
   'garden.card.longestNight.name': 'Şevçile',
   'garden.card.longestNight.meaning': 'Die längste Nacht',
   'garden.card.longestNight.text': 'Familien essen Granatapfel und Wassermelone und erzählen Geschichten.',
+  'garden.card.partridge.name': 'Kew',
+  'garden.card.partridge.meaning': 'Rebhühner',
+  'garden.card.partridge.text': 'Bei viel Schnee kommen Rebhühner von den Bergen herunter.',
 };

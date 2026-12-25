@@ -2,7 +2,7 @@
 import type { ImageSourcePropType } from 'react-native';
 import type { GardenPostcard } from '@kurda/shared';
 import oven from '../../assets/garden-cards/oven.webp';
-import owl from '../../assets/garden-cards/owl.webp';
+import partridge from '../../assets/garden-cards/partridge.webp';
 import narcissus from '../../assets/garden-cards/narcissus.webp';
 import wool from '../../assets/garden-cards/wool.webp';
 import newroz from '../../assets/garden-cards/newroz.webp';
@@ -28,7 +28,7 @@ import longestNight from '../../assets/garden-cards/longestNight.webp';
 
 export const GARDEN_CARD_FILES: Record<GardenPostcard, ImageSourcePropType> = {
   oven,
-  owl,
+  partridge,
   narcissus,
   wool,
   newroz,

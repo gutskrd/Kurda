@@ -5827,9 +5827,6 @@ export const fr: Catalog = {
   'garden.card.oven.name': 'Tenûr',
   'garden.card.oven.meaning': 'Four en terre',
   'garden.card.oven.text': 'Le pain plat cuit contre la paroi chaude du four.',
-  'garden.card.owl.name': 'Kund',
-  'garden.card.owl.meaning': 'Chouette',
-  'garden.card.owl.text': 'Les petites chouettes se posent sur les vieux murs, même le jour.',
   'garden.card.narcissus.name': 'Nêrgiz',
   'garden.card.narcissus.meaning': 'Narcisse',
   'garden.card.narcissus.text': 'Il fleurit quand la neige couvre encore les montagnes.',
@@ -5896,4 +5893,7 @@ export const fr: Catalog = {
   'garden.card.longestNight.name': 'Şevçile',
   'garden.card.longestNight.meaning': 'La plus longue nuit',
   'garden.card.longestNight.text': 'Les familles mangent grenade et pastèque et se racontent des histoires.',
+  'garden.card.partridge.name': 'Kew',
+  'garden.card.partridge.meaning': 'Perdrix',
+  'garden.card.partridge.text': 'Quand il neige beaucoup, les perdrix descendent des montagnes.',
 };

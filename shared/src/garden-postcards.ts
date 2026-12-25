@@ -9,7 +9,7 @@
 /** Every card and the month it belongs to, in the year's order. */
 export const GARDEN_POSTCARDS = {
   oven: 1,
-  owl: 1,
+  partridge: 1,
   narcissus: 2,
   wool: 2,
   newroz: 3,

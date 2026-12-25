@@ -5826,9 +5826,6 @@ export const es: Catalog = {
   'garden.card.oven.name': 'Tenûr',
   'garden.card.oven.meaning': 'Horno de barro',
   'garden.card.oven.text': 'El pan plano se cuece en la pared caliente del horno.',
-  'garden.card.owl.name': 'Kund',
-  'garden.card.owl.meaning': 'Búho',
-  'garden.card.owl.text': 'Los mochuelos se posan en muros viejos, incluso de día.',
   'garden.card.narcissus.name': 'Nêrgiz',
   'garden.card.narcissus.meaning': 'Narciso',
   'garden.card.narcissus.text': 'Florece cuando aún hay nieve en las montañas.',
@@ -5895,4 +5892,7 @@ export const es: Catalog = {
   'garden.card.longestNight.name': 'Şevçile',
   'garden.card.longestNight.meaning': 'La noche más larga',
   'garden.card.longestNight.text': 'Las familias comen granada y sandía y cuentan historias.',
+  'garden.card.partridge.name': 'Kew',
+  'garden.card.partridge.meaning': 'Perdices',
+  'garden.card.partridge.text': 'Cuando nieva mucho, las perdices bajan de las montañas.',
 };

@@ -5,7 +5,7 @@ import { BUILD_PICTURES, oven as clayOven } from './builds.js';
 import { rng, soft } from './painter.js';
 import { boughs, cumulus, dab, land, mountains, px, sky, snowCap, snowfall, stand, stars, stones, water, H, W } from './postcard-kit.js';
 import { narcissus } from './scenery.js';
-import { blush, eye, form, hair, line, mix, outline, stork as storkBird, taper } from './visitors.js';
+import { blush, eye, form, hair, line, mix, outline, partridge, stork as storkBird, taper } from './visitors.js';
 
 export { CARD } from './postcard-kit.js';
 
@@ -51,73 +51,21 @@ function oven(g) {
   snowfall(g, 19, 60);
 }
 
-/** A little owl on an old wall in the daylight. */
-function owl(g) {
+/** Partridges come down from the snowed-in mountains to an old wall near the village. */
+function partridges(g) {
   sky(g, [[0, '#9fc0d6'], [0.6, '#dbe6ea'], [1, '#f6eee0']], 61);
   mountains(g, 151, { y: 70, high: 26, wide: 60, base: '#9db4ca', shade: '#8fa8c2', light: '#cbd9e4', snow: 30, snowShade: '#a9bed8', snowLight: '#ffffff', haze: '#eee9df', hazeAlpha: 0.65, to: 96 });
   land(g, 157, [84, 82, 80, 81, 83, 82, 80, 79], { base: '#e3ebf4', light: '#ffffff', shade: '#aabfda', flat: true, strokes: 300 });
-  boughs(g, 154, 92, 58, 12, '#83736a', (x, y) => soft(g, x, y - 0.3, 1.2, 0.6, '#ffffff', 0.85, 0.25));
-  boughs(g, 172, 96, 44, 21, '#93847b', (x, y) => soft(g, x, y - 0.3, 1, 0.5, '#ffffff', 0.85, 0.25));
+  boughs(g, 160, 92, 52, 12, '#83736a', (x, y) => soft(g, x, y - 0.3, 1.2, 0.6, '#ffffff', 0.85, 0.25));
   const wall = P('M -4 124 L -4 91 L 60 89 L 112 90 L 126 97 L 140 98 L 146 106 L 186 108 L 186 124 Z');
   stones(g, wall, [-4, 88, 186, 124], 13, { row: 8.6, colours: ['#b0a48f', '#877b69', '#4b443b'], shade: '#38455e', shadeAlpha: 0.4 });
   snowCap(g, -6, 91, 114, 90, 4.6, 14);
   snowCap(g, 124, 98, 142, 98, 3.4, 15);
   snowCap(g, 145, 107, 188, 108, 3.6, 16);
-  littleOwl(g, 66, 89.5, 5.1);
-}
-
-function littleOwl(g, x, y, k) {
-  g.save();
-  g.translate(x, y);
-  g.scale(k, k);
-  const r = rng(44);
-  const BROWN = { base: '#8a6c4c', light: '#b99a72', lightAt: [0.28, 0.2], shade: '#4d3926', shadeFrom: [0.35, 0.3], shadeTo: [0.9, 1] };
-  soft(g, 1.2, 0.1, 3.4, 0.55, '#7f95b8', 0.55, 0.4);
-  // tail behind, feet, body, wing folded on the far side
-  form(g, P('M 1.2 -1.4 C 2.6 -1.2 3.3 -0.2 3.5 0.9 C 2.6 1.1 1.6 0.6 0.9 -0.2 Z'), [0.9, -1.4, 3.5, 1.1], { ...BROWN, base: '#745a3e' });
-  const body = outline([[-2.4, -5.4], [-3.0, -3.6], [-2.6, -1.6], [-1.3, -0.2], [0.5, 0.0], [2.0, -0.9], [2.9, -2.8], [2.7, -4.8], [1.6, -6.4], [-0.6, -6.9]]);
-  form(g, body.path, [-3, -6.9, 2.9, 0], { base: '#efe5d3', light: '#fffaf0', lightAt: [0.25, 0.25], shade: '#b19a7c', shadeFrom: [0.4, 0.3], shadeTo: [1, 0.9] });
-  g.save();
-  g.clip(body.path);
-  // brown streaks down the breast, denser below the bib
-  for (let i = 0; i < 58; i++) {
-    const [sx, sy] = [-2.6 + r() * 4.0, -4.9 + r() * 4.4];
-    const len = 0.55 + r() * 0.5;
-    taper(g, [[sx, sy], [sx - 0.06, sy + len * 0.35], [sx + 0.05, sy + len * 0.7], [sx, sy + len]], [0.1, 0.36, 0.06], r() < 0.5 ? '#7f6244' : '#96775a', 0.8);
+  for (const [x, y, k] of [[100, 88.6, 4.5], [43, 90, 6.4]]) {
+    soft(g, x, y + 0.2, k * 2.6, k * 0.32, '#7f95b8', 0.55, k * 0.3);
+    stand(g, partridge, x, y, k);
   }
-  g.restore();
-  for (const fx of [-1.1, 0.35]) for (const k2 of [-0.34, 0, 0.34]) taper(g, [[fx, -0.35], [fx + k2 * 0.6, -0.1], [fx + k2, 0.1], [fx + k2 * 1.1, 0.34]], [0.34, 0.3, 0.1], '#d9c8a6');
-  const wing = outline([[1.0, -6.0], [2.7, -5.4], [3.5, -3.6], [3.4, -1.5], [2.7, 0.2], [2.0, -0.6], [1.3, -2.4], [0.8, -4.4]]);
-  form(g, wing.path, [0.8, -6, 3.5, 0.2], BROWN);
-  g.save();
-  g.clip(wing.path);
-  for (let row = 0; row < 7; row++) for (let i = 0; i < 4; i++) dab(g, 1.25 + i * 0.62 + (row % 2) * 0.28, -5.3 + row * 0.72 + i * 0.1, 0.42, 0.28, 0.5, '#f2e6cf', 0.85);
-  for (let i = 0; i < 4; i++) taper(g, [[1.4 + i * 0.45, -2.6], [1.8 + i * 0.42, -1.8], [2.2 + i * 0.32, -0.9], [2.5 + i * 0.16, -0.1]], [0.1, 0.12, 0.04], '#4a3624', 0.6);
-  g.restore();
-  // the flat round head, its face turned to us
-  const head = outline([[-2.9, -8.3], [-2.2, -9.7], [-0.4, -10.3], [1.5, -9.9], [2.5, -8.5], [2.2, -6.8], [0.8, -5.9], [-1.0, -5.8], [-2.4, -6.6]]);
-  form(g, head.path, [-2.9, -10.3, 2.5, -5.8], BROWN);
-  g.save();
-  g.clip(head.path);
-  for (let i = 0; i < 70; i++) dab(g, -2.6 + r() * 5, -10.2 + r() * 1.7, 0.2, 0.15, 0.3, '#f4ead6', 0.85);
-  for (const [cx, w] of [[-1.35, 1.28], [0.95, 1.24]]) {
-    blush(g, cx, -7.55, w, 1.12, '#e9dcc5', 0.95, 0.16);
-    for (let i = 0; i < 26; i++) hair(g, cx, -7.5, (i / 26) * Math.PI * 2, 1.05 + r() * 0.2, 0.07, i % 2 ? '#b39b7a' : '#fbf3e4', 0.05);
-  }
-  blush(g, -0.2, -6.0, 1.5, 0.35, '#fbf5e9', 0.95, 0.14);
-  g.restore();
-  // stern white brows
-  taper(g, [[-0.45, -7.9], [-1.0, -8.75], [-1.9, -8.95], [-2.5, -8.45]], [0.3, 0.5, 0.08], '#fdf8ee');
-  taper(g, [[0.05, -7.9], [0.6, -8.75], [1.5, -8.95], [2.1, -8.4]], [0.3, 0.5, 0.08], '#fdf8ee');
-  for (const cx of [-1.32, 0.92]) {
-    dab(g, cx, -7.6, 1.42, 1.42, 0, '#3a2a1c', 0.9);
-    dab(g, cx, -7.6, 1.2, 1.2, 0, '#f0b93a');
-    dab(g, cx - 0.1, -7.75, 0.8, 0.6, 0, '#ffd970', 0.8);
-    dab(g, cx, -7.58, 0.66, 0.68, 0, '#14100c');
-    dab(g, cx - 0.16, -7.78, 0.22, 0.22, 0, '#ffffff', 0.95);
-  }
-  form(g, P('M -0.5 -7.35 C -0.35 -7.7 0.05 -7.7 0.18 -7.35 C 0.2 -6.9 0.0 -6.5 -0.18 -6.3 C -0.38 -6.55 -0.55 -6.95 -0.5 -7.35 Z'), [-0.5, -7.7, 0.2, -6.3], { base: '#c9bd86', light: '#f3ecc4', lightAt: [0.3, 0.2], shade: '#7c7044' });
-  g.restore();
 }
 
 /* ------------------------------------------------------------------------------------------------ February */
@@ -1843,7 +1791,7 @@ function melonSlice(g, x, y, k) {
 /** Every card, by the name it goes by in shared/src/garden-postcards.ts. */
 export const POSTCARDS = {
   oven,
-  owl,
+  partridge: partridges,
   narcissus: narcissusField,
   wool,
   newroz,
