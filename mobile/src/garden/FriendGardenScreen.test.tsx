@@ -74,6 +74,15 @@ describe('a friend’s garden on the phone', () => {
     expect(screen.queryByTestId('friend-garden-water')).toBeNull();
   });
 
+  it('shows the friend’s animals, and only shows them', async () => {
+    const seen = visit();
+    testAuth.client = fakeClient({ 'GET /gardens/f1': ok({ ...seen, garden: { ...seen.garden, visitors: ['butterflies', 'tortoise'] } }) });
+    open();
+    expect(await screen.findAllByTestId('garden-guest')).toHaveLength(2);
+    expect(screen.queryByTestId('garden-awaited')).toBeNull();
+    expect(screen.queryAllByTestId(/^garden-visitor-/)).toHaveLength(0);
+  });
+
   it('shows a garden newer than the app without what the app cannot draw', async () => {
     const plain = visit().garden;
     const garden = { ...plain, theme: 'moonlight', things: [...plain.things, { kind: 'watermill', u: 1, v: 1, stage: 1, ready: false, level: 1 }], tiles: [{ u: 1, v: 2, kind: 'glassTiles' }] };

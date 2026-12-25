@@ -19,9 +19,27 @@ const TOP_GAP = 12;
 /** Room over the header for the system's grabber, which floats over the content. */
 const GRABBER_ROOM = spacing.lg;
 
-/** The system drops a sheet asked for while the screen under it is still on its way out. After this long without one, ask again. */
+/**
+ * The system drops a sheet asked for while the screen under it is still on its way out, so it is asked for again: after
+ * this long, and once the phone has drawn this many frames. While it is too busy to draw, the first is still on its way,
+ * and a second one would take it down.
+ */
 const RISE_LIMIT_MS = 1000;
-const ATTEMPTS = 5;
+const RISE_FRAMES = 60;
+const ATTEMPTS = 3;
+
+/** Runs `then` once `ms` have passed and `frames` have been drawn, however long the phone takes over them. Returns its cancel. */
+function onceDrawn(ms: number, frames: number, then: () => void): () => void {
+  const since = Date.now();
+  let left = frames;
+  const draw = (): void => {
+    left -= 1;
+    if (left > 0 || Date.now() - since < ms) frame = requestAnimationFrame(draw);
+    else then();
+  };
+  let frame = requestAnimationFrame(draw);
+  return () => cancelAnimationFrame(frame);
+}
 
 /** A sheet that never says it is up is taken off after this long, and one that never says it has gone counts as gone. */
 const LEAVE_LIMIT_MS = 1200;
@@ -66,6 +84,8 @@ export function BottomSheet(props: BottomSheetProps): React.JSX.Element | null {
   const [detent, setDetent] = useState(0);
   const leftTurn = useRef<(() => void) | null>(null);
   const standing = useRef(false);
+  // Kept beside `rise`, since a busy phone can tell of its coming and its going in one breath, before a redraw.
+  const seen = useRef(false);
 
   // What it held while it was wanted, so a caller clearing its choice does not empty the sheet as it slides away.
   const kept = useRef(props);
@@ -86,8 +106,16 @@ export function BottomSheet(props: BottomSheetProps): React.JSX.Element | null {
     gone();
   };
 
+  /** Taken down before it was up, as one is that rose over another on its way out. Nobody closed it, so it is asked for again. */
+  const takenDown = (): void => {
+    if (stage !== 'here' || seen.current || attempt >= ATTEMPTS) return gone();
+    setRise('none');
+    setAttempt(attempt + 1);
+  };
+
   const leave = (): void => {
-    if (stage !== 'here') return;
+    // Two taps on the ✕ can come before a redraw, and a second leaving would never be told it has gone.
+    if (stage !== 'here' || leftTurn.current) return;
     if (rise === 'none') return goneUnheard();
     leftTurn.current = startLeaving();
     setStage('leaving');
@@ -97,6 +125,7 @@ export function BottomSheet(props: BottomSheetProps): React.JSX.Element | null {
   useEffect(() => {
     if (!visible) return closedByCaller();
     return whenClear(() => {
+      seen.current = false;
       setStage('here');
       setRise('none');
       setDetent(0);
@@ -104,10 +133,11 @@ export function BottomSheet(props: BottomSheetProps): React.JSX.Element | null {
     });
   }, [visible]);
 
+  // One that never comes counts as closed in the end, so the button that asked for it works again.
+  const askAgain = useEffectEvent(() => (attempt < ATTEMPTS ? setAttempt(attempt + 1) : goneUnheard()));
   useEffect(() => {
-    if (stage !== 'here' || rise !== 'none' || attempt >= ATTEMPTS) return;
-    const timer = setTimeout(() => setAttempt((n) => n + 1), RISE_LIMIT_MS);
-    return () => clearTimeout(timer);
+    if (stage !== 'here' || rise !== 'none') return;
+    return onceDrawn(RISE_LIMIT_MS, RISE_FRAMES, () => askAgain());
   }, [stage, rise, attempt]);
 
   const off = stage === 'leaving' && rise === 'up';
@@ -185,8 +215,11 @@ export function BottomSheet(props: BottomSheetProps): React.JSX.Element | null {
           gestureEnabled={dismissible}
           onSheetDetentChanged={(e) => setDetent(e.nativeEvent.index)}
           onWillAppear={() => setRise((r) => (r === 'none' ? 'rising' : r))}
-          onAppear={() => setRise((r) => (r === 'up' ? r : 'shown'))}
-          onDismissed={gone}
+          onAppear={() => {
+            seen.current = true;
+            setRise((r) => (r === 'up' ? r : 'shown'));
+          }}
+          onDismissed={takenDown}
           style={[styles.sheet, { width: window.width, height: window.height }]}
           contentStyle={{ backgroundColor: colors.panel }}
         >

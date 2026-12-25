@@ -5,7 +5,7 @@ language with its meaning beside it; on somebody else's profile it carries their
 Berîvan in Kurdish). Learning earns gems and wakes the garden each day; water comes from the garden's well and grows
 what is planted. Once grown, harvest kinds gather a few Gewher (gems) on each day the learner learns, and gems buy more
 to grow. The learner's tree is the garden's first tree, in the middle.
-The rules live in `shared/src/garden.ts`, `garden-tiles.ts`, `garden-beauty.ts`, `garden-goals.ts`, `garden-themes.ts`,
+The rules live in `shared/src/garden.ts`, `garden-tiles.ts`, `garden-visitors.ts`, `garden-goals.ts`, `garden-themes.ts`,
 `garden-week.ts`, `garden-asks.ts`, `garden-visits.ts`, `garden-festival.ts` and `garden-light.ts`, the same on the server and in both apps.
 
 ## Three things to hold
@@ -247,22 +247,44 @@ Settings › Display has a Calm garden switch, kept per device. With it, or on a
 sways, drifts or falls over the garden, the fire and the signs keep still, and the bee and the sparrow fade in and out where
 they sit instead of flying.
 
-## Beauty and visitors
+## The animals
 
-A garden's beauty grows with what is planted and grown, given finer looks, laid and opened, and never falls: nothing is sold, a
-thing in the shed still counts and tiles taken up are kept. A grown thing adds its family's worth (a keepsake most),
-each finer look eight more, and of one kind the finest two count, so more kinds make a garden more
-beautiful than eight of one; tiles count up to the hill's 49 squares, the finer ones twice, and
-each ring of land ten. A new garden has 17; one with everything at its top about 1,900.
+Animals come to a garden, each for a reason that can be seen (`shared/src/garden-visitors.ts`):
 
-Beauty buys nothing and pays nothing. It brings animals to visit, each the first time the garden reaches its beauty:
-butterflies (20), a hedgehog (50), a hoopoe (100), a tortoise (170), a cat (260), a partridge (380), a stork (550)
-and a nightingale (800). One met animal visits each day in turn, a newly met one first, and the garden's album keeps
-them all, showing those still to come as silhouettes.
+| Animal | Comes for |
+|---|---|
+| butterflies | any flower |
+| tortoise | cabbage |
+| hedgehog | the flower bush |
+| hare | poppies |
+| ladybird | roses |
+| cat | the bench |
+| partridge | sunflowers |
+| hoopoe | the birdhouse |
+| woodpecker | the almond tree |
+| frog | the water mill |
+| hen | the mill's wheat |
+| duck | the mill and irises |
+| stork | the poplar |
+| nightingale | roses and the pomegranate tree |
+
+- **One waits at a time.** In the phone app its pale shape stands at the edge of the hill. A tap shows what it likes in
+  pictures, with a tick on what is there, and one button that does the next thing for it: water, the shed, the shop, or a lesson.
+- **When it comes.** Once all it likes stands grown on the hill, with the next finished lesson, one animal a lesson at
+  most, and never by luck. Whichever of those left finds everything comes first; else they wait in the order above.
+  Animals come from the fourth learning day.
+- **It stays.** What came is kept in `gardens.visitors`, in the order it came. Nothing sends an animal away, and moving
+  what it likes to the shed does not either. Up to three stand on the hill a day, beside what they like, the others in turn.
+- **They ask too.** From the sixth ask on every third may be an animal's own, for the one thing it likes to have, and pays
+  what Hevalo's does.
+- **They pay nothing** and nothing brings one sooner.
+
+A garden from before this kept every animal its beauty had brought (`garden-beauty.ts`): while `gardens.visitors` is
+empty they are read from its beauty, and the next finished lesson writes them down.
 
 ## Goals
 
-A card points the way, and pays nothing for it: the next animal to come with the beauty it waits for, and the season's
+A card points the way, and pays nothing for it: the next animal to come with what it likes, and the season's
 goal, the next ring of land, with the buckets poured and the gems it waits for, while there is one, and then the nearest
 finer look. The website adds today's three steps (a lesson to wake the garden, pick what is ready, pour the water); in
 the phone app the one line on the page says them.
@@ -349,7 +371,7 @@ Some things are never sold, only earned, and stay in the garden as its history:
   and a well that reward where things stand, fruit trees that gather more each day, potions for hard lessons,
   keepsakes for the first days learned and the first promotion, and every kind's Kurdish name to learn.
 - **The long run.** Filling the hill costs a few months of steady gems, and giving everything its finest look is a goal
-  of a year or more, the visitors and the goals card marking the way. A full garden of harvest kinds pays for potions,
+  of a year or more, the animals and the goals card marking the way. A full garden of harvest kinds pays for potions,
   new land and finer looks, while the rare trees, the keepsakes, the garden's looks and the garden's own arrangement are what a
   long-time learner shows on their profile.
 - Nothing presses: the well's rest is the garden's only clock and waiting it out costs nothing; nothing is lost for

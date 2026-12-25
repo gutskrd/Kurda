@@ -3,7 +3,7 @@
  * way: nothing is paid for meeting one and nothing is lost for missing one, so they never press a learner.
  */
 import { type GardenKey, type GardenLevel, type MyGarden } from './garden.js';
-import { gardenBeauty, nextVisitor, type GardenVisitorKey } from './garden-beauty.js';
+import { waitingVisitor, type WaitingVisitor } from './garden-visitors.js';
 
 /** Progress toward a goal: how far along, of how much. */
 export interface GoalProgress {
@@ -28,9 +28,8 @@ export type GardenSeasonGoal =
 
 export interface GardenGoals {
   today: GardenToday;
-  beauty: number;
-  /** the next animal to come and the beauty it waits for; null once all have come */
-  visitor: { kind: GardenVisitorKey; beauty: GoalProgress } | null;
+  /** the animal that waits to come and what it likes; null once all have come */
+  visitor: WaitingVisitor | null;
   season: GardenSeasonGoal | null;
 }
 
@@ -44,9 +43,6 @@ export function gardenGoals(g: MyGarden): GardenGoals {
     picked: !standing.some((t) => t.ready && t.kind !== 'well'),
     poured: g.water === 0 || !standing.some((t) => t.toward !== null && !t.ready),
   };
-  const beauty = gardenBeauty(g);
-  const next = nextVisitor(beauty);
-  const visitor = next ? { kind: next.kind, beauty: toward(beauty, next.beauty) } : null;
   let season: GardenSeasonGoal | null = null;
   if (g.next) {
     season = { goal: 'land', to: g.next.to, drops: toward(g.next.poured - g.next.dropsLeft, g.next.poured), gewher: toward(g.gewher, g.next.price) };
@@ -57,5 +53,5 @@ export function gardenGoals(g: MyGarden): GardenGoals {
       season = { goal: 'look', id: t.id, kind: t.kind, to: t.raise.to, gewher: toward(g.gewher, t.raise.gewher) };
     }
   }
-  return { today, beauty, visitor, season };
+  return { today, visitor: waitingVisitor(g, g.visitors ?? []), season };
 }

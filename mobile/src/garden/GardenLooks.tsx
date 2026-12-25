@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import { Image, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 import {
   GARDEN_THEMES,
@@ -22,6 +22,7 @@ import { Text } from '../theme/Text';
 import { useTheme } from '../theme/ThemeProvider';
 import { radii, spacing, typography } from '../theme/tokens';
 import { GardenScene, pictureOf, type SceneThing } from './GardenScene';
+import { animalsOn, localDay } from './visits';
 
 const LOOK_NAME: Record<GardenThemeKey, TranslationKey> = {
   default: 'garden.look.default',
@@ -78,6 +79,7 @@ export function GardenLooks({
   const { colors } = useTheme();
   const dir = useDirection();
   const { height: screen } = useWindowDimensions();
+  const animals = useMemo(() => animalsOn(garden, localDay()), [garden]);
   const mirrored = dir.row === 'row-reverse';
   const scroller = useRef<ScrollView>(null);
   const wearing = garden.theme ?? 'default';
@@ -94,7 +96,7 @@ export function GardenLooks({
     <View style={styles.looks} testID="garden-looks">
       <Text style={[styles.line, dir.text, { color: colors.textSecondary }]}>{t('garden.looks.sub')}</Text>
       <View style={[styles.preview, { borderRadius: radii.lg }]}>
-        <GardenScene level={garden.level} theme={chosen} things={things} tiles={tiles} stones={garden.asking?.stones} width={side} label={t('garden.looks.preview', { name })} />
+        <GardenScene level={garden.level} theme={chosen} things={things} tiles={tiles} stones={garden.asking?.stones} visitors={animals} width={side} label={t('garden.looks.preview', { name })} />
       </View>
       <View style={[styles.chosen, { flexDirection: dir.row }]}>
         <View style={styles.grow}>

@@ -24,6 +24,7 @@ import {
   groundOf,
   hillBox,
   layOutGarden,
+  likePictureOf,
   paintedAt,
   pictureBox,
   placeAt,
@@ -33,8 +34,11 @@ import {
   squareMiddle,
   standingAt,
   thingAt,
+  visitorBox,
+  visitorHead,
   wantPictureOf,
 } from './garden-scene.js';
+import { GARDEN_VISITORS, VISITOR_LIKES, WAITING_PLACE } from './garden-visitors.js';
 
 describe('the garden scene', () => {
   it('has a painted picture for every kind at every stage, ready or not', () => {
@@ -297,6 +301,29 @@ describe('what Hevalo’s stones build, beside the garden', () => {
     expect(placeAt(HEVALO_HEAD[0], HEVALO_HEAD[1] + 4)).toBe('orchard');
     const head = GARDEN_PLACES_LAID.find((p) => p.place === 'orchard')!.box;
     expect(HEVALO_HEAD[0]).toBeLessThan(head.left + head.width / 2);
+  });
+
+  it('has a picture of everything an animal likes, and stands every animal with its feet on its square', () => {
+    for (const like of Object.values(VISITOR_LIKES).flat()) expect(GARDEN_PICTURES[likePictureOf(like)], like).toBeDefined();
+    for (const kind of GARDEN_VISITORS) {
+      const [x, y] = squareMiddle(3, 3);
+      const box = visitorBox({ kind, u: 3, v: 3 });
+      const [top, under] = [visitorHead({ kind, u: 3, v: 3 }), box.top + box.height];
+      expect(Math.abs(under - y), kind).toBeLessThan(8);
+      expect(Math.abs(top[0] - x), kind).toBeLessThan(10);
+      expect(top[1], kind).toBeLessThan(y);
+      expect(box.width, kind).toBeLessThan(42);
+    }
+  });
+
+  it('keeps the shape of the one still to come clear of the places below the garden, in the view of the smallest hill', () => {
+    const waits = squareMiddle(...WAITING_PLACE);
+    expect(placeAt(waits[0], waits[1])).toBeNull();
+    const view = gardenCamera(1);
+    for (const kind of GARDEN_VISITORS) {
+      const box = visitorBox({ kind, u: WAITING_PLACE[0], v: WAITING_PLACE[1] });
+      expect(box.left, kind).toBeGreaterThan(view.left);
+    }
   });
 });
 

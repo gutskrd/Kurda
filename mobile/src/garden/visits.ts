@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { GARDEN_SIDE, isOpen, type GardenLevel, type GardenVisitorKey, visitorsMet } from '@kurda/shared';
+import { visitorSpots, visitorsOn, type GardenGlimpse, type GardenVisitorKey, type VisitedGarden } from '@kurda/shared';
 import { deviceStore, type DeviceStore } from '../keyboard/deviceStore';
+import type { SceneVisitor } from './GardenScene';
 
 /**
  * What this phone remembers of a learner's garden, so a moment is shown once rather than on every visit: the day it
@@ -11,7 +12,7 @@ import { deviceStore, type DeviceStore } from '../keyboard/deviceStore';
 export interface GardenSeen {
   /** the learner's own day (YYYY-MM-DD) the rain was last shown */
   rain: string | null;
-  /** how many of the visiting animals have been greeted, in the order they come */
+  /** how many of the garden's animals have been greeted, in the order they came */
   met: number | null;
   /** the last learning day whose news was told */
   told: number | null;
@@ -45,40 +46,18 @@ export function localDay(at: Date = new Date()): string {
 
 /**
  * The next animal this phone has not greeted yet, with how many are greeted once it is; null when there is none. Of two
- * met at once the second is greeted the next time the garden opens, so each has its own welcome. A phone that has never
- * greeted any greets only the newest of those already met, once, rather than a parade of them.
+ * that came at once the second is greeted the next time the garden opens, so each has its own welcome. A phone that has
+ * never greeted any greets only the newest of those that came, once, rather than a parade of them.
  */
-export function arrivingVisitor(beauty: number, greeted: number | null): { kind: GardenVisitorKey; greeted: number } | null {
-  const met = visitorsMet(beauty);
-  const at = greeted ?? met.length - 1;
-  const kind = met[at];
+export function arrivingVisitor(came: readonly GardenVisitorKey[], greeted: number | null): { kind: GardenVisitorKey; greeted: number } | null {
+  const at = greeted ?? came.length - 1;
+  const kind = came[at];
   return kind ? { kind, greeted: at + 1 } : null;
 }
 
-/**
- * The square a visiting animal stands on: the free open square nearest the front of the hill, where it is in sight,
- * the one nearest the middle of that row first. Never one something stands on: on a full hill it stands on the grass
- * just outside the land's front corner, which is clear of the hut, the stall and the apple tree.
- */
-export function visitorSquare(level: GardenLevel, taken: ReadonlyArray<{ u: number | null; v: number | null }>): [number, number] {
-  let best: [number, number] | null = null;
-  const rank = (u: number, v: number): [number, number, number] => [-(u + v), Math.abs(u - v), u];
-  for (let u = 0; u < GARDEN_SIDE; u++) {
-    for (let v = 0; v < GARDEN_SIDE; v++) {
-      if (!isOpen(u, v, level) || taken.some((t) => t.u === u && t.v === v)) continue;
-      if (!best) {
-        best = [u, v];
-        continue;
-      }
-      const [a, b] = [rank(u, v), rank(best[0], best[1])];
-      if (a[0] < b[0] || (a[0] === b[0] && (a[1] < b[1] || (a[1] === b[1] && a[2] < b[2])))) best = [u, v];
-    }
-  }
-  if (best) return best;
-  let front = GARDEN_SIDE - 1;
-  while (!isOpen(front, front, level)) front--;
-  return [front + 1, front];
-}
+/** The animals on a garden's hill on a day, each on its square, those with something to do there `first`. */
+export const animalsOn = (garden: Pick<GardenGlimpse, 'level' | 'stones' | 'visitors'> & { things: VisitedGarden['things'] }, day: string, first: readonly GardenVisitorKey[] = []): SceneVisitor[] =>
+  visitorSpots(visitorsOn(garden.visitors ?? [], day, first), garden);
 
 /**
  * The garden's remembered moments for one account, and the ways to mark them seen. `loaded` is false until the store has

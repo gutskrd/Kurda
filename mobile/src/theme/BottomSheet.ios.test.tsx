@@ -33,7 +33,7 @@ import { renderWithProviders } from '../reports/testing/harness';
 import { patchReactNativeWeb } from '../reports/testing/rnWebPatches';
 import { BottomSheet, SheetScrollView } from './BottomSheet.ios';
 import { SheetSlot } from './SheetSlot';
-import { closeSheets, sheetIsUp, whenClear } from './sheetLeaving';
+import { closeSheets, isLeaving, sheetIsUp, whenClear } from './sheetLeaving';
 
 patchReactNativeWeb({ reduceMotion: true });
 afterEach(() => {
@@ -219,6 +219,92 @@ describe('the sheet on an iPhone', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Close' }));
     await waitFor(() => expect(onClose).toHaveBeenCalledTimes(1), { timeout: 2500 });
     expect(screen.queryByTestId('stack')).toBeNull();
+  });
+
+  it('does not ask again while the phone is too busy to draw, which would take down the one on its way', async () => {
+    renderWithProviders(
+      <BottomSheet visible onClose={vi.fn()}>
+        <Text>Silav</Text>
+      </BottomSheet>,
+    );
+    await screen.findByTestId('item-sheet');
+    // Five frames a second.
+    const draws = vi.spyOn(globalThis, 'requestAnimationFrame').mockImplementation((draw) => Number(setTimeout(() => draw(0), 200)));
+    await act(() => new Promise((r) => setTimeout(r, 1300)));
+    draws.mockRestore();
+    expect(system.stacks).toBe(1);
+  });
+
+  it('counts as closed when the system never shows it, so the button that asked for it works again', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    const onClose = vi.fn();
+    renderWithProviders(
+      <BottomSheet visible onClose={onClose}>
+        <Text>Silav</Text>
+      </BottomSheet>,
+    );
+    await screen.findByTestId('item-sheet');
+    act(() => void vi.advanceTimersByTime(1100));
+    act(() => void vi.advanceTimersByTime(1100));
+    expect(screen.getAllByTestId('stack')).toHaveLength(3);
+    expect(onClose).not.toHaveBeenCalled();
+    act(() => void vi.advanceTimersByTime(1100));
+    expect(onClose).toHaveBeenCalledTimes(1);
+    expect(screen.queryByTestId('stack')).toBeNull();
+    act(() => void vi.advanceTimersByTime(700));
+    expect(isLeaving()).toBe(false);
+  });
+
+  it('stays away when it was swiped off before a busy phone could redraw', async () => {
+    const onClose = vi.fn();
+    renderWithProviders(
+      <BottomSheet visible onClose={onClose}>
+        <Text>Silav</Text>
+      </BottomSheet>,
+    );
+    await screen.findByTestId('item-sheet');
+    act(() => {
+      (system.sheet.onWillAppear as () => void)();
+      (system.sheet.onAppear as () => void)();
+      (system.sheet.onDismissed as () => void)();
+    });
+    expect(onClose).toHaveBeenCalledTimes(1);
+    expect(screen.queryByTestId('stack')).toBeNull();
+  });
+
+  it('comes back when it is taken down before it was up, and only then may be swiped away', async () => {
+    const onClose = vi.fn();
+    renderWithProviders(
+      <BottomSheet visible onClose={onClose}>
+        <Text>Silav</Text>
+      </BottomSheet>,
+    );
+    await screen.findByTestId('item-sheet');
+    tell('onWillAppear');
+    tell('onDismissed');
+    expect(onClose).not.toHaveBeenCalled();
+    expect(system.stacks).toBe(2);
+    await rises();
+    tell('onDismissed');
+    expect(onClose).toHaveBeenCalledTimes(1);
+  });
+
+  it('holds nothing up when its ✕ is tapped twice before a redraw', async () => {
+    const open = vi.fn();
+    renderWithProviders(
+      <BottomSheet visible onClose={vi.fn()}>
+        <Text>Silav</Text>
+      </BottomSheet>,
+    );
+    await rises();
+    const close = screen.getByRole('button', { name: 'Close' });
+    act(() => {
+      close.click();
+      close.click();
+    });
+    finish();
+    whenClear(open);
+    await waitFor(() => expect(open).toHaveBeenCalledTimes(1));
   });
 
   it('hears that it is up when the system says it is shown and finished in one breath, and then slides away as ever', async () => {

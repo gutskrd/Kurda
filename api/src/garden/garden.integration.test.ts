@@ -302,6 +302,62 @@ describe.skipIf(!DATABASE_URL)('the learner’s garden (integration)', () => {
     expect(await new GdprService(pool).buildExport(dara.id)).toMatchObject({ garden: { asking: { stones: BUILD_STONES.oven } } });
   });
 
+  const visitors = async (who: Learner) => ((await garden(who)) as unknown as { visitors: string[] }).visitors;
+  const plant = (who: Learner, kind: string, u: number, v: number, growth: number) =>
+    pool.query(`INSERT INTO garden_things (user_id, kind, u, v, growth, source) VALUES ($1, $2, $3, $4, $5, 'bought')`, [who.id, kind, u, v, growth]);
+
+  it('brings the animal that finds what it likes with a finished lesson, one with each, from the fourth learning day', async () => {
+    const lale = await learner('animals');
+    await learnOn(lale, 0);
+    await plant(lale, 'poppies', 2, 2, 60);
+    // Two more days of learning: in bloom, and still too early in the first week.
+    expect(await learnOn(lale, 1)).not.toHaveProperty('came');
+    expect(await learnOn(lale, 2)).not.toHaveProperty('came');
+    expect(await learnOn(lale, 3)).toMatchObject({ woke: true, days: 4 });
+    expect(await visitors(lale)).toEqual([]);
+    // The day’s second lesson brings one too; the butterflies come for any flower, the hare for these.
+    expect(await learnOn(lale, 3)).toEqual({ woke: false, keepsakes: festive(later(3)), came: 'butterflies' });
+    expect(await learnOn(lale, 4)).toMatchObject({ woke: true, came: 'hare' });
+    expect(await learnOn(lale, 5)).not.toHaveProperty('came');
+    expect(await visitors(lale)).toEqual(['butterflies', 'hare']);
+    // What stands in the shed or has not grown brings nobody, and nobody leaves with what they came for.
+    await pool.query(`UPDATE garden_things SET u = NULL, v = NULL WHERE user_id = $1 AND kind = 'poppies'`, [lale.id]);
+    await plant(lale, 'cabbage', 4, 4, 0);
+    expect(await learnOn(lale, 6)).not.toHaveProperty('came');
+    await pool.query(`UPDATE garden_things SET growth = 60 WHERE user_id = $1 AND kind = 'cabbage'`, [lale.id]);
+    expect(await learnOn(lale, 7)).toMatchObject({ came: 'tortoise' });
+    expect(await visitors(lale)).toEqual(['butterflies', 'hare', 'tortoise']);
+    expect(await new GardenService(pool, wallet).glimpse(lale.id)).toMatchObject({ visitors: ['butterflies', 'hare', 'tortoise'] });
+    expect(await new GdprService(pool).buildExport(lale.id)).toMatchObject({ garden: { animals: ['butterflies', 'hare', 'tortoise'], visitors: [] } });
+  });
+
+  it('lets an animal that came ask for what it likes itself', async () => {
+    const miro = await learner('asker');
+    await learnOn(miro, 0);
+    await plant(miro, 'cabbage', 2, 2, 60);
+    await setAsking(miro, { asked: 5 });
+    await pool.query(`UPDATE gardens SET visitors = '["tortoise"]' WHERE user_id = $1`, [miro.id]);
+    await learnOn(miro, 1);
+    const ask = { n: 6, wants: ['cabbage'], given: [], who: 'tortoise' };
+    expect((await asking(miro)).waiting).toEqual([ask]);
+    const gave = await hand(miro, 6, 'cabbage');
+    expect(gave.json()).toMatchObject({ gewher: ASK_GEWHER, gave: { ask: 6, done: true, build: 'oven' } });
+  });
+
+  it('keeps the animals a garden had from before they came for a reason, and writes them down with its next lesson', async () => {
+    const zozan = await learner('from_before');
+    await learnOn(zozan, 0);
+    await plant(zozan, 'kaj', 2, 2, 200);
+    await plant(zozan, 'roses', 2, 3, 60);
+    await pool.query(`UPDATE garden_things SET growth = 200 WHERE user_id = $1`, [zozan.id]);
+    await pool.query(`UPDATE gardens SET visitors = NULL WHERE user_id = $1`, [zozan.id]);
+    expect(await visitors(zozan)).toEqual(['butterflies']);
+    expect(await new GardenService(pool, wallet).glimpse(zozan.id)).toMatchObject({ visitors: ['butterflies'] });
+    await learnOn(zozan, 1);
+    const kept = await pool.query<{ visitors: string[] }>(`SELECT visitors FROM gardens WHERE user_id = $1`, [zozan.id]);
+    expect(kept.rows[0]!.visitors).toEqual(['butterflies']);
+  });
+
   it('fetches the well’s water, then lets it rest, and fetches it once for one request', async () => {
     const ola = await learner('fetch');
     await garden(ola);

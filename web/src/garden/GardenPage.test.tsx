@@ -12,7 +12,6 @@ import {
   LANDING_ORDER,
   POTION_GEWHER,
   TREE_CROP_DROPS,
-  VISITOR_BEAUTY,
   GARDEN_LOOK_PRICES,
   WELL_LOOKS,
   fetchWater,
@@ -72,7 +71,7 @@ beforeAll(() => {
 
 type Money = { gewher?: number; zer?: number; zerBuys?: boolean };
 /** What a garden says beside its things: its floor, whether today’s lesson woke it, any rain, its looks and its gift. */
-type Beside = Partial<Pick<MyGarden, 'tiles' | 'tileStock' | 'woke' | 'rain' | 'theme' | 'themes' | 'gift' | 'days' | 'visits' | 'today' | 'festival'>>;
+type Beside = Partial<Pick<MyGarden, 'tiles' | 'tileStock' | 'woke' | 'rain' | 'theme' | 'themes' | 'gift' | 'days' | 'visits' | 'today' | 'festival' | 'visitors'>>;
 
 /** A garden as GET /me/garden and every action answer it, with what the action did on top. */
 function answer(state: GardenState, money: Money = {}, over: Partial<GardenAnswer> = {}, beside: Beside = {}): GardenAnswer {
@@ -212,8 +211,7 @@ describe('the garden page', () => {
     const kept: GardenState = { ...start, things: [...start.things, { id: 'k1', kind: 'flag', u: 3, v: 2, growth: 0, harvests: 0, held: 0, level: 1, worn: null }] };
     serve({ 'GET /me/garden': answer(kept, {}, { arrived: ['k1'] }) });
     renderApp(<GardenPage />, ['/app/garden']);
-    // A keepsake makes the garden beautiful enough for its first visitor, greeted in the same line.
-    expect(await screen.findByText('A keepsake came to your garden: Al. Butterflies came to visit!')).toBeInTheDocument();
+    expect(await screen.findByText('A keepsake came to your garden: Al.')).toBeInTheDocument();
   });
 
   it('picks what is ready with one tap, without opening its card, and opens it on the next to say what it gathers a day', async () => {
@@ -497,7 +495,6 @@ describe('the garden page', () => {
     renderApp(<GardenPage />, ['/app/garden']);
     const open = await screen.findByRole('region', { name: 'More land' });
     await userEvent.click(within(open).getByRole('button', { name: `Open: ${next.price}` }));
-    // The wider garden may bring its first visitor, greeted in the same line, so the note is read where it stands now.
     await waitFor(() => expect(screen.getByText(/^New land is open\./)).toBeInTheDocument());
     expect(sent.some((s) => s.key === 'POST /me/garden/open')).toBe(true);
   });
@@ -692,7 +689,6 @@ describe('making a thing finer', () => {
     const sheet = await screen.findByRole('dialog');
     expect(sheet.querySelector('.garden-detail-picture.is-revealed')).toBeNull();
     await userEvent.click(within(sheet).getByRole('button', { name: /^A finer look for Bacansor/ }));
-    // The finer bed may bring the garden’s first visitor, said in the same line.
     expect(await within(sheet).findByText(new RegExp(`^Bacansor has a new look: look 2 of 5\\.`))).toBeInTheDocument();
     expect(sheet.querySelector('.garden-detail-picture.is-revealed')).not.toBeNull();
   });
@@ -991,7 +987,7 @@ describe('goals, waking and rain', () => {
     expect(within(goals).getByText('Pick what is ready')).toBeInTheDocument();
     expect(within(goals).getByText(/Open the next ring of land/)).toBeInTheDocument();
     expect(within(goals).getByText(`Buckets poured: 0 of ${nextLevel(dry)!.poured}`)).toBeInTheDocument();
-    expect(within(goals).getByText(new RegExp(`^Beauty: \\d+ of ${VISITOR_BEAUTY.butterflies}$`))).toBeInTheDocument();
+    expect(within(goals).getByText('Perperok (Butterflies) comes once it finds what it likes in your garden.')).toBeInTheDocument();
   });
 
   it('ticks today’s lesson once the garden is awake', async () => {
@@ -1016,15 +1012,9 @@ describe('goals, waking and rain', () => {
 });
 
 describe('visitors', () => {
-  /** A garden with a keepsake beside the oak: beautiful enough for the first visitor and no more. */
-  const visited = (): GardenState => {
-    const start = first();
-    return { ...start, things: [...start.things, { id: 'k1', kind: 'flag', u: 3, v: 2, growth: 0, harvests: 0, held: 0, level: 1, worn: null }] };
-  };
-
   it('greets a newly met visitor once, stands it in the garden, and names it when tapped', async () => {
     expect('visitor-butterflies' in GARDEN_PICTURES).toBe(true);
-    serve({ 'GET /me/garden': answer(visited()) });
+    serve({ 'GET /me/garden': answer(first(), {}, {}, { visitors: ['butterflies'] }) });
     const { unmount } = renderApp(<GardenPage />, ['/app/garden']);
     expect(await screen.findByText('Butterflies came to visit!')).toBeInTheDocument();
     const guest = screen.getByRole('button', { name: 'Perperok (Butterflies) is visiting your garden today.' });
@@ -1038,15 +1028,13 @@ describe('visitors', () => {
     expect(screen.queryByText('Butterflies came to visit!')).toBeNull();
   });
 
-  it('keeps every visitor in an album, the ones still to come as outlines with the beauty they wait for', async () => {
-    serve({ 'GET /me/garden': answer(visited()) });
+  it('keeps every visitor in an album, the ones still to come as outlines', async () => {
+    serve({ 'GET /me/garden': answer(first(), {}, {}, { visitors: ['butterflies'] }) });
     renderApp(<GardenPage />, ['/app/garden']);
     await userEvent.click(await screen.findByRole('button', { name: 'Visitors' }));
     const album = await screen.findByRole('dialog', { name: 'Your visitors' });
-    expect(within(album).getByText(/^Your garden’s beauty: \d+$/)).toBeInTheDocument();
     expect(within(album).getByText('Perperok')).toBeInTheDocument();
     expect(within(album).getAllByText('Not met yet')).toHaveLength(GARDEN_VISITORS.length - 1);
-    expect(within(album).getByText(`Comes at beauty ${VISITOR_BEAUTY.hedgehog}`)).toBeInTheDocument();
     expect(album.querySelectorAll('.garden-album-item.is-unmet')).toHaveLength(GARDEN_VISITORS.length - 1);
   });
 });

@@ -7,10 +7,10 @@
  * means nothing.
  */
 import { GARDEN_SIDE, inBed, isGardenKey, isOpen, isTree, lookOf, onBoard, type GardenGlimpse, type GardenKey, type GardenLevel, type GardenStage } from './garden.js';
-import { buildAt, type GardenAsking, type GardenBuild, type GardenGood, type GardenWant } from './garden-asks.js';
+import { BUILD_STONES, buildAt, type GardenAsking, type GardenBuild, type GardenGood, type GardenWant } from './garden-asks.js';
 import { GARDEN_ART_SCALE, GARDEN_PICTURES, type GardenPictureName } from './garden-pictures.js';
 import { GARDEN_MASK_CELL, GARDEN_MASKS } from './garden-masks.js';
-import type { GardenVisitorKey } from './garden-beauty.js';
+import type { GardenVisitorKey, VisitorLike } from './garden-visitors.js';
 import type { GardenThemeKey } from './garden-themes.js';
 import { newrozFirePicture, type NewrozStage } from './garden-festival.js';
 
@@ -350,8 +350,25 @@ export function gardenBuildOver(build: GardenBuild, a: GardenAsking): ReadonlyAr
 /** What he asks for, painted large by itself: for his bubble, his card, and the moment it is handed to him. */
 export const wantPictureOf = (want: GardenWant): GardenPictureName => `good-${want}` as GardenPictureName;
 
+/** What an animal likes, as its own picture: any flower as a tulip, the mill as it stands, and all else grown. */
+export function likePictureOf(like: VisitorLike): GardenPictureName {
+  if (like === 'mill') return `mill-${BUILD_STONES.mill}` as GardenPictureName;
+  if (like === 'wheat') return wantPictureOf(like);
+  return grownPictureOf(like === 'flower' ? 'tulips' : like);
+}
+
 /** The top of Hevalo's head where he stands under his tree, in the scene: what his bubble points at. */
 export const HEVALO_HEAD: readonly [number, number] = [PLACE_AT.orchard[0] - 9 * depthScale(PLACE_AT.orchard[1]), PLACE_AT.orchard[1] - 11 * depthScale(PLACE_AT.orchard[1])];
+
+/** Where an animal is painted, its feet on the grass of its square, and the top of it, which its bubble points at. */
+export function visitorBox({ kind, u, v }: { kind: GardenVisitorKey; u: number; v: number }): GardenBox {
+  const [x, y] = squareMiddle(u, v);
+  return pictureBox(visitorPictureOf(kind), x, y + 1.5, depthScale(y));
+}
+export function visitorHead(visitor: { kind: GardenVisitorKey; u: number; v: number }): readonly [number, number] {
+  const box = visitorBox(visitor);
+  return [box.left + box.width / 2, box.top];
+}
 
 /** The spot painted under a point of the scene, the front-most of those laid out there, or null. */
 export function placeUnder<P>(spots: ReadonlyArray<GardenPlaceLaid<P>>, x: number, y: number): P | null {

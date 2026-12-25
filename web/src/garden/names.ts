@@ -86,6 +86,12 @@ const VISITOR: Record<GardenVisitorKey, { name: MessageKey; meaning: MessageKey;
   partridge: { name: 'garden.visitor.partridge.name', meaning: 'garden.visitor.partridge.meaning', came: 'garden.visitor.partridge.came' },
   stork: { name: 'garden.visitor.stork.name', meaning: 'garden.visitor.stork.meaning', came: 'garden.visitor.stork.came' },
   nightingale: { name: 'garden.visitor.nightingale.name', meaning: 'garden.visitor.nightingale.meaning', came: 'garden.visitor.nightingale.came' },
+  hen: { name: 'garden.visitor.hen.name', meaning: 'garden.visitor.hen.meaning', came: 'garden.visitor.hen.came' },
+  frog: { name: 'garden.visitor.frog.name', meaning: 'garden.visitor.frog.meaning', came: 'garden.visitor.frog.came' },
+  duck: { name: 'garden.visitor.duck.name', meaning: 'garden.visitor.duck.meaning', came: 'garden.visitor.duck.came' },
+  ladybird: { name: 'garden.visitor.ladybird.name', meaning: 'garden.visitor.ladybird.meaning', came: 'garden.visitor.ladybird.came' },
+  woodpecker: { name: 'garden.visitor.woodpecker.name', meaning: 'garden.visitor.woodpecker.meaning', came: 'garden.visitor.woodpecker.came' },
+  hare: { name: 'garden.visitor.hare.name', meaning: 'garden.visitor.hare.meaning', came: 'garden.visitor.hare.came' },
 };
 
 /** The warm words a friend may leave in a garden, in the reader's language. */

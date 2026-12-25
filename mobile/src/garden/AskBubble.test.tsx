@@ -4,10 +4,10 @@ vi.mock('react-native', () => import('react-native-web'));
 vi.mock('react-native-svg', () => import('../reports/testing/svg'));
 vi.mock('expo-secure-store', () => import('../reports/testing/stubs'));
 import { cleanup, fireEvent, screen, waitFor } from '@testing-library/react';
-import type { GardenAsk, GardenLevel } from '@kurda/shared';
+import { HEVALO_HEAD, visitorHead, type GardenAsk, type GardenLevel } from '@kurda/shared';
 import { renderWithProviders } from '../reports/testing/harness';
 import { patchReactNativeWeb } from '../reports/testing/rnWebPatches';
-import { AskBubble, askBox, wantPoint } from './AskBubble';
+import { AskBubble, askBox, askerHead, wantPoint } from './AskBubble';
 
 /* The bubble over Hevalo: where it stands on every hill and phone, and how it comes, ticks and goes, with motion on. */
 
@@ -36,6 +36,23 @@ describe('the bubble over Hevalo', () => {
           }
           expect(new Set(at.map((p) => p.x)).size).toBe(wants);
         }
+  });
+
+  it('stands over the animal that asks, wherever on the hill it is', () => {
+    const asks = ask({ who: 'hare', wants: ['poppies'] });
+    for (const level of LEVELS)
+      for (const width of [320, 393]) {
+        for (const at of [{ u: 3, v: 4 }, { u: 2, v: 2 }, { u: 4, v: 4 }]) {
+          const over = askerHead(asks, [{ kind: 'hare', ...at }]);
+          expect(over).toEqual(visitorHead({ kind: 'hare', ...at }));
+          const box = askBox(level, width, 1, over);
+          expect(box.left).toBeGreaterThanOrEqual(0);
+          expect(box.left + box.width).toBeLessThanOrEqual(width);
+        }
+      }
+    // Hevalo speaks for one that is not on the hill, and for himself.
+    expect(askerHead(asks, [])).toEqual(HEVALO_HEAD);
+    expect(askerHead(ask(), [{ kind: 'hare', u: 3, v: 4 }])).toEqual(HEVALO_HEAD);
   });
 
   it('is one button that says what he would like, ticks what he has been given, and goes when he asks for nothing', async () => {

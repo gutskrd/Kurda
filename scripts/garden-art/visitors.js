@@ -1,4 +1,4 @@
-// The animals that visit a garden as it grows more beautiful, painted the way a storybook paints them: true to the
+// The animals of a garden, the first eight that came to it, painted the way a storybook paints them: true to the
 // animal, soft gouache forms lit from the upper left, fur and feathers suggested by brushed strokes, no ink outline.
 // Each stands on its square facing left, about the size it is beside a bench or a bed.
 import { rng } from './painter.js';
@@ -12,7 +12,7 @@ const px = (g) => {
 };
 
 /** A colour of the form #rrggbb at an opacity. */
-function rgba(hex, a) {
+export function rgba(hex, a) {
   const n = parseInt(hex.slice(1), 16);
   return `rgba(${(n >> 16) & 255}, ${(n >> 8) & 255}, ${n & 255}, ${a})`;
 }
@@ -135,14 +135,14 @@ function inside(g, path, x, y) {
 
 
 /** Two #rrggbb colours mixed, t of the way from a to b. */
-function mix(a, b, t) {
+export function mix(a, b, t) {
   const p = (hex) => [0, 8, 16].map((s) => (parseInt(hex.slice(1), 16) >> (16 - s)) & 255);
   const [x, y] = [p(a), p(b)];
   return `rgb(${x.map((v, i) => Math.round(v + (y[i] - v) * t)).join(', ')})`;
 }
 
 /** A smooth closed outline through the given points: the path to paint, and points close along it to hang fur on. */
-function outline(pts) {
+export function outline(pts) {
   const n = pts.length;
   const path = new Path2D();
   const run = [];
@@ -177,7 +177,7 @@ function under(g, x, y) {
   return sum[3] ? `rgb(${Math.round(sum[0] / sum[3])}, ${Math.round(sum[1] / sum[3])}, ${Math.round(sum[2] / sum[3])})` : null;
 }
 
-function fringe(g, shape, from, to, o, r) {
+export function fringe(g, shape, from, to, o, r) {
   const { run, path } = shape;
   const n = run.length;
   g.save();
@@ -199,7 +199,7 @@ function fringe(g, shape, from, to, o, r) {
 }
 
 /** A brushed stroke along a cubic curve, its width swelling from w0 through wm to w1, like a loaded brush lifted at both ends. */
-function taper(g, c, [w0, wm, w1], colour, alpha = 1) {
+export function taper(g, c, [w0, wm, w1], colour, alpha = 1) {
   const left = [];
   const right = [];
   for (let i = 0; i <= 40; i++) {

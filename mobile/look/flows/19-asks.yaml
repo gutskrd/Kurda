@@ -1,5 +1,5 @@
 # Hevalo asks for a flower under his apple tree: his bubble, giving it with the one green button, the last stone laid on
-# the clay oven, and the oven lit and opened.
+# the clay oven, the oven lit and opened, and the animal at the edge of the hill with what it would come for.
 appId: app.hevalo.mobile
 ---
 - openLink: hevalo://home
@@ -27,3 +27,14 @@ appId: app.hevalo.mobile
 - extendedWaitUntil: { visible: { id: garden-build-oven }, timeout: 10000 }
 - waitForAnimationToEnd: { timeout: 6000 }
 - takeScreenshot: 19-oven
+- tapOn: Close
+- extendedWaitUntil: { notVisible: { id: garden-build-oven }, timeout: 10000 }
+- tapOn: { id: garden-awaited }
+- extendedWaitUntil: { visible: { id: garden-animal }, timeout: 10000 }
+- waitForAnimationToEnd: { timeout: 6000 }
+- takeScreenshot: 19-animal
+# Its button closes the sheet and opens the shop, one after the other.
+- tapOn: { id: garden-ask-go }
+- extendedWaitUntil: { visible: { id: garden-seed-shop }, timeout: 15000 }
+- waitForAnimationToEnd: { timeout: 6000 }
+- takeScreenshot: 19-shop

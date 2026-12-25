@@ -1,11 +1,12 @@
 /**
  * What Hevalo asks for in the garden, and what grows out of answering him. Each learning day he asks for something the
  * learner has: one thing at first, later two or something made, and now and then a feast of three. Asks wait for ever
- * and can be swapped for another. Every one answered pays a few gems and lays a stone, first of a clay oven and then of
+ * and can be swapped for another. Now and then it is one of the garden's animals that asks. Every one answered pays a few gems and lays a stone, first of a clay oven and then of
  * a water mill, and those make what he asks for next: lit today, their bread or flour is ready with the next lesson.
  * Nothing here runs by a clock, spoils, or is sold.
  */
 import { growthLeft, stageOf, type GardenKey, type GardenThing, type GardenThingView } from './garden.js';
+import type { GardenVisitorKey } from './garden-visitors.js';
 
 /** What the two places make, beside the wheat that grows at the mill. */
 export const GARDEN_GOODS = ['bread', 'flour', 'wheat', 'kulice'] as const;
@@ -37,7 +38,26 @@ export interface GardenAsk {
   n: number;
   wants: GardenWant[];
   given: GardenWant[];
+  /** the animal that asks; missing when it is Hevalo */
+  who?: GardenVisitorKey;
 }
+
+/** What the animals ask for themselves once they have come. The others only like to be there. */
+const ANIMAL_WANTS: Readonly<Partial<Record<GardenVisitorKey, GardenWant>>> = {
+  butterflies: 'lavender',
+  tortoise: 'cabbage',
+  hedgehog: 'apple',
+  hare: 'poppies',
+  ladybird: 'roses',
+  partridge: 'sunflowers',
+  hen: 'wheat',
+  duck: 'wheat',
+  nightingale: 'roses',
+};
+/** Every third ask from this one on is an animal's, when one of them would like something the garden has. */
+const ANIMALS_ASK_FROM = 6;
+const ANIMALS_ASK_EVERY = 3;
+const asksItself = (who: unknown): who is GardenVisitorKey => typeof who === 'string' && Object.hasOwn(ANIMAL_WANTS, who);
 
 /** What an app shows of the asks: those that wait, oldest first, the stones laid, what is being made and what is ready. */
 export interface GardenAsking {
@@ -100,7 +120,7 @@ export function askingOf(raw: unknown): GardenAskingKept {
   for (const one of Array.isArray(r.waiting) ? (r.waiting as Array<Partial<GardenAsk>>) : []) {
     const wants = wantsOf(one?.wants);
     if (typeof one?.n !== 'number' || wants.length === 0 || wants.length !== one.wants!.length) continue;
-    waiting.push({ n: one.n, wants, given: wantsOf(one.given).filter((w) => wants.includes(w)) });
+    waiting.push({ n: one.n, wants, given: wantsOf(one.given).filter((w) => wants.includes(w)), ...(asksItself(one.who) ? { who: one.who } : {}) });
   }
   const making: GardenAsking['making'] = {};
   for (const b of GARDEN_BUILDS) {
@@ -118,7 +138,7 @@ export function askingOf(raw: unknown): GardenAskingKept {
 
 /** What an app shows of it without what that app does not know, itself when it knows everything. */
 export function knownAsking(a: GardenAsking): GardenAsking {
-  const known = a.waiting.every((ask) => ask.wants.every(isGardenWant)) && [...Object.keys(a.goods), ...Object.values(a.making)].every(isGardenGood);
+  const known = a.waiting.every((ask) => ask.wants.every(isGardenWant) && (ask.who === undefined || asksItself(ask.who))) && [...Object.keys(a.goods), ...Object.values(a.making)].every(isGardenGood);
   return known ? a : askingShown(askingOf(a));
 }
 
@@ -163,13 +183,24 @@ function wantsFor(n: number, s: GardenAskingKept, things: readonly Planted[]): G
 
 const remember = (lately: readonly GardenWant[], wants: readonly GardenWant[]): GardenWant[] => [...lately, ...wants].slice(-LATELY);
 
-/** A new learning day: he asks for something more, unless enough waits already or the garden has nothing to ask for. */
-export function askMore(s: GardenAskingKept, things: readonly Planted[]): GardenAskingKept {
+/** The animal whose turn it is to ask, of those that came and whose wish the garden has and nobody waits for; null when it is Hevalo's. */
+function animalAsks(n: number, s: GardenAskingKept, things: readonly Planted[], came: readonly GardenVisitorKey[]): GardenVisitorKey | null {
+  if (n < ANIMALS_ASK_FROM || n % ANIMALS_ASK_EVERY !== 0 || wantsIn(n) === FEAST_WANTS) return null;
+  const can = came.filter((who) => {
+    const want = ANIMAL_WANTS[who];
+    return want !== undefined && canGive(s, grownIn(things), want) && !s.waiting.some((a) => a.wants.includes(want));
+  });
+  return can[(n / ANIMALS_ASK_EVERY) % can.length] ?? null;
+}
+
+/** A new learning day: he asks for something more, or one of the animals that `came` does, unless enough waits already or the garden has nothing to ask for. */
+export function askMore(s: GardenAskingKept, things: readonly Planted[], came: readonly GardenVisitorKey[] = []): GardenAskingKept {
   if (s.waiting.length >= ASKS_WAITING_MOST) return s;
   const n = s.asked + 1;
-  const wants = wantsFor(n, s, things);
+  const who = animalAsks(n, s, things, came);
+  const wants = who ? [ANIMAL_WANTS[who]!] : wantsFor(n, s, things);
   if (wants.length === 0) return s;
-  return { ...s, asked: n, waiting: [...s.waiting, { n, wants, given: [] }], lately: remember(s.lately, wants) };
+  return { ...s, asked: n, waiting: [...s.waiting, { n, wants, given: [], ...(who ? { who } : {}) }], lately: remember(s.lately, wants) };
 }
 
 /** A lesson finished: what the oven and the mill were making is ready, and they stand free. */
@@ -226,7 +257,7 @@ export function giveWant(s: GardenAskingKept, things: readonly Planted[], n: num
 
 export type GardenSwapRefusal = 'missing' | 'only';
 
-/** Something else in place of what an ask still wants, longest since asked for; 'only' where the garden has nothing else. */
+/** Something else in place of what an ask still wants, longest since asked for, and then it is Hevalo who asks; 'only' where the garden has nothing else. */
 export function swapAsk(s: GardenAskingKept, things: readonly Planted[], n: number): GardenAskingKept | GardenSwapRefusal {
   const ask = s.waiting.find((a) => a.n === n);
   if (!ask) return 'missing';
@@ -235,7 +266,7 @@ export function swapAsk(s: GardenAskingKept, things: readonly Planted[], n: numb
   const fresh = others.slice(0, openWants(ask).length);
   let at = 0;
   const wants = ask.wants.map((w) => (ask.given.includes(w) ? w : (fresh[at++] ?? w)));
-  return { ...s, waiting: s.waiting.map((a) => (a === ask ? { ...a, wants } : a)), lately: remember(s.lately, fresh) };
+  return { ...s, waiting: s.waiting.map((a) => (a === ask ? { n: a.n, wants, given: a.given } : a)), lately: remember(s.lately, fresh) };
 }
 
 export type GardenMakeRefusal = 'unbuilt' | 'busy' | 'full';

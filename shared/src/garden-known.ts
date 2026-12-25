@@ -8,13 +8,14 @@ import { isGardenKey, type GardenGlimpse, type MyGarden } from './garden.js';
 import { isGardenTheme } from './garden-themes.js';
 import { isGardenTileKey } from './garden-tiles.js';
 import { isGardenReaction } from './garden-visits.js';
+import { isVisitor } from './garden-visitors.js';
 
 /** `list` itself when everything in it is known, so what is drawn from it is not drawn again. */
 function only<T>(list: T[], known: (one: T) => boolean): T[] {
   return list.every(known) ? list : list.filter(known);
 }
 
-type Drawn = Pick<MyGarden, 'theme' | 'themes' | 'visits' | 'asking'> & { things: Array<{ kind: string }>; tiles?: Array<{ kind: string }> };
+type Drawn = Pick<MyGarden, 'theme' | 'themes' | 'visits' | 'asking' | 'visitors'> & { things: Array<{ kind: string }>; tiles?: Array<{ kind: string }> };
 
 /** The garden without what this app cannot draw; a look it does not know is shown as the default one. */
 export function knownGarden<G extends GardenGlimpse | MyGarden>(garden: G): G {
@@ -25,6 +26,7 @@ export function knownGarden<G extends GardenGlimpse | MyGarden>(garden: G): G {
     ...(g.tiles ? { tiles: only(g.tiles, (x) => isGardenTileKey(x.kind)) } : {}),
     ...(g.theme === undefined || isGardenTheme(g.theme) ? {} : { theme: 'default' }),
     ...(g.asking ? { asking: knownAsking(g.asking) } : {}),
+    ...(g.visitors ? { visitors: only(g.visitors, isVisitor) } : {}),
     ...(g.themes ? { themes: only(g.themes, isGardenTheme) } : {}),
     ...(g.visits ? { visits: g.visits.map((v) => (v.reaction === null || isGardenReaction(v.reaction) ? v : { ...v, reaction: null })) } : {}),
   };

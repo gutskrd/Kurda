@@ -2,27 +2,30 @@ import { Image, StyleSheet, View } from 'react-native';
 import {
   GARDEN_KEYS,
   GARDEN_KINDS,
-  GARDEN_VISITORS,
-  VISITOR_BEAUTY,
+  VISITOR_LIKES,
+  VISITOR_TURN,
   grownPictureOf,
+  likePictureOf,
   visitorAlbumPictureOf,
-  visitorsMet,
   type GardenGoals,
   type GardenPictureName,
   type GardenThingView,
   type GardenVisitorKey,
   type KeepsakeKey,
 } from '@kurda/shared';
+import { decorative } from '../a11y/a11y';
 import { useI18n } from '../i18n/I18nContext';
 import type { TranslationKey } from '../i18n/translations';
 import { useDirection } from '../reports/direction';
 import { ClayButton } from '../theme/glass';
 import { Icon } from '../theme/Icon';
+import { pressedDim } from '../theme/motion';
+import { Pressable } from '../theme/Pressable';
 import { Text } from '../theme/Text';
 import { useTheme } from '../theme/ThemeProvider';
 import { radii, spacing, typography } from '../theme/tokens';
-import { hasPicture, pictureOf } from './GardenScene';
-import { kindLabel, kindNamed, visitorLabel, visitorNamed } from './names';
+import { pictureOf } from './GardenScene';
+import { kindLabel, kindNamed, likeNamed, visitorLabel, visitorNamed } from './names';
 
 /**
  * A slim bar of progress with its words under it, read to a screen reader once, as the bar.
@@ -59,11 +62,11 @@ export function ProgressBar({
 }
 
 /**
- * What the garden is on its way to (shared `gardenGoals`): the next animal to come with the beauty it waits for, and the
- * finer look the season's gems go to. It only shows the way: nothing is paid for a goal met and nothing is lost for one
- * that waits. The next land has a card of its own.
+ * What the garden is on its way to (shared `gardenGoals`): the next animal to come, by its shape and what it likes, and
+ * the finer look the season's gems go to. It only shows the way: nothing is paid for a goal met and nothing is lost for
+ * one that waits. The next land has a card of its own.
  */
-export function GoalsCard({ goals, number, onAlbum }: { goals: GardenGoals; number: (n: number) => string; onAlbum: () => void }): React.JSX.Element {
+export function GoalsCard({ goals, number, onAnimal, onAlbum }: { goals: GardenGoals; number: (n: number) => string; onAnimal: () => void; onAlbum: () => void }): React.JSX.Element {
   const { t } = useI18n();
   const { colors } = useTheme();
   const dir = useDirection();
@@ -71,17 +74,20 @@ export function GoalsCard({ goals, number, onAlbum }: { goals: GardenGoals; numb
   return (
     <View style={[styles.card, { backgroundColor: colors.surface }]} testID="garden-goals">
       {goals.visitor ? (
-        <>
-          <Text style={[styles.title, dir.text, { color: colors.textPrimary }]} testID="garden-goal-visitor">
-            {t('garden.goals.visitor', { name: visitorLabel(t, goals.visitor.kind) })}
-          </Text>
-          <ProgressBar
-            done={goals.visitor.beauty.done}
-            of={goals.visitor.beauty.of}
-            label={t('garden.goals.beauty', { done: number(goals.visitor.beauty.done), of: number(goals.visitor.beauty.of) })}
-            testID="garden-goal-beauty"
-          />
-        </>
+        <Pressable
+          onPress={onAnimal}
+          accessibilityRole="button"
+          accessibilityLabel={`${t('garden.goals.visitor', { name: visitorLabel(t, goals.visitor.kind) })}. ${likesLine(t, goals.visitor.kind)}`}
+          style={({ pressed }) => [styles.next, { flexDirection: dir.row, opacity: pressed ? pressedDim : 1 }]}
+          testID="garden-goal-visitor"
+        >
+          <Image source={pictureOf(visitorAlbumPictureOf(goals.visitor.kind))} style={[styles.nextShape, styles.unmet]} tintColor={colors.textSecondary} resizeMode="contain" accessibilityIgnoresInvertColors />
+          <View style={styles.grow}>
+            <Text style={[styles.title, dir.text, { color: colors.textPrimary }]}>{t('garden.goals.visitor', { name: visitorNamed(t, goals.visitor.kind).name })}</Text>
+            <Likes kind={goals.visitor.kind} />
+          </View>
+          <Icon name="chevron-right" size={20} color={colors.textSecondary} style={dir.flip} />
+        </Pressable>
       ) : (
         <Text style={[styles.title, dir.text, { color: colors.textPrimary }]}>{t('garden.goals.allCame')}</Text>
       )}
@@ -96,6 +102,22 @@ export function GoalsCard({ goals, number, onAlbum }: { goals: GardenGoals; numb
           />
         </View>
       ) : null}
+    </View>
+  );
+}
+
+/** What an animal likes, said for a screen reader; the pictures say it to the eye. */
+const likesLine = (t: ReturnType<typeof useI18n>['t'], kind: GardenVisitorKey): string =>
+  `${t('garden.animal.likes')}: ${VISITOR_LIKES[kind].map((like) => likeNamed(t, like)).map((n) => n.meaning ?? n.name).join(', ')}`;
+
+/** What an animal likes, as small pictures in a row. */
+function Likes({ kind }: { kind: GardenVisitorKey }): React.JSX.Element {
+  const dir = useDirection();
+  return (
+    <View style={[styles.likes, { flexDirection: dir.row }]} {...decorative()}>
+      {VISITOR_LIKES[kind].map((like) => (
+        <Image key={like} source={pictureOf(likePictureOf(like))} style={styles.like} resizeMode="contain" accessibilityIgnoresInvertColors />
+      ))}
     </View>
   );
 }
@@ -121,40 +143,33 @@ const BROUGHT_BY: Record<KeepsakeKey, TranslationKey> = {
 const KEEPSAKES = GARDEN_KEYS.filter((k): k is KeepsakeKey => GARDEN_KINDS[k].family === 'keepsake');
 
 /**
- * The garden's album: the beauty it has reached and the eight animals in the order they come, then the keepsakes, which
- * are earned and never sold. What has come shows its picture; what has not is its own shape in shadow, with what brings it.
+ * The garden's album: the animals in the turn they come, then the keepsakes, which are earned and never sold. What has
+ * come shows its picture; what has not is its own shape in shadow, with what brings it.
  */
-export function GardenAlbum({ beauty, things, number }: { beauty: number; things: readonly Pick<GardenThingView, 'kind'>[]; number: (n: number) => string }): React.JSX.Element {
+export function GardenAlbum({ came, things }: { came: readonly GardenVisitorKey[]; things: readonly Pick<GardenThingView, 'kind'>[] }): React.JSX.Element {
   const { t } = useI18n();
   const { colors } = useTheme();
   const dir = useDirection();
-  const met = new Set<GardenVisitorKey>(visitorsMet(beauty));
   return (
     <View style={styles.album} testID="garden-album">
-      <View style={[styles.beauty, { flexDirection: dir.row }]}>
-        <Icon name="flower" size={18} color={colors.gold} />
-        <Text style={[styles.title, { color: colors.textPrimary }]} testID="garden-album-beauty">
-          {t('garden.album.beauty', { count: number(beauty) })}
-        </Text>
-      </View>
       <Text style={[styles.title, dir.text, { color: colors.textPrimary }]} accessibilityRole="header">
         {t('garden.album.visitors')}
       </Text>
       <View style={[styles.grid, { flexDirection: dir.row }]}>
-        {GARDEN_VISITORS.map((kind) => {
-          const came = met.has(kind);
-          const picture = visitorAlbumPictureOf(kind);
-          const waits = t('garden.album.waits', { count: number(VISITOR_BEAUTY[kind]) });
+        {VISITOR_TURN.map((kind) => {
+          const met = came.includes(kind);
           return (
             <AlbumCell
               key={kind}
-              picture={hasPicture(picture) ? picture : null}
-              came={came}
-              name={came ? visitorNamed(t, kind).name : t('garden.album.unmet')}
-              line={came ? visitorNamed(t, kind).meaning : waits}
-              label={came ? visitorLabel(t, kind) : `${t('garden.album.unmet')}. ${waits}`}
+              picture={visitorAlbumPictureOf(kind)}
+              came={met}
+              name={met ? visitorNamed(t, kind).name : t('garden.album.unmet')}
+              line={met ? visitorNamed(t, kind).meaning : null}
+              label={met ? visitorLabel(t, kind) : `${t('garden.album.unmet')}. ${likesLine(t, kind)}`}
               testID={`garden-album-${kind}`}
-            />
+            >
+              {met ? null : <Likes kind={kind} />}
+            </AlbumCell>
           );
         })}
       </View>
@@ -190,6 +205,7 @@ function AlbumCell({
   line,
   label,
   testID,
+  children,
 }: {
   picture: GardenPictureName | null;
   came: boolean;
@@ -197,6 +213,7 @@ function AlbumCell({
   line?: string | null;
   label: string;
   testID: string;
+  children?: React.ReactNode;
 }): React.JSX.Element {
   const { colors } = useTheme();
   return (
@@ -214,6 +231,7 @@ function AlbumCell({
       </View>
       <Text style={[styles.name, { color: came ? colors.textPrimary : colors.textSecondary }]}>{name}</Text>
       {line ? <Text style={[styles.small, { color: colors.textSecondary }]}>{line}</Text> : null}
+      {children}
     </View>
   );
 }
@@ -227,9 +245,13 @@ const styles = StyleSheet.create({
   bar: { height: 8, borderRadius: radii.pill, overflow: 'hidden' },
   barFill: { height: '100%', borderRadius: radii.pill },
   album: { gap: spacing.md },
-  beauty: { alignItems: 'center', justifyContent: 'center', gap: spacing.xs },
   grid: { flexWrap: 'wrap', justifyContent: 'space-between', rowGap: spacing.sm },
   cell: { width: '48.5%', alignItems: 'center', gap: 2, padding: spacing.sm, borderRadius: radii.md },
+  next: { alignItems: 'center', gap: spacing.ms },
+  nextShape: { width: 56, height: 56 },
+  grow: { flex: 1, gap: spacing.xs },
+  likes: { gap: spacing.xs },
+  like: { width: 32, height: 32 },
   portrait: { width: 88, height: 88, alignItems: 'center', justifyContent: 'center' },
   portraitPicture: { width: 88, height: 88 },
   unmet: { opacity: 0.7 },
