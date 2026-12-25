@@ -717,22 +717,34 @@ function tent(g) {
   mountains(g, 283, { y: 66, high: 40, wide: 58, base: '#7f9fae', shade: '#698fa3', light: '#b2cbc4', snow: 11, snowShade: '#98b5cf', snowLight: '#ffffff', haze: '#dbe7cb', hazeAlpha: 0.6, to: 88 });
   land(g, 287, [80, 76, 73, 74, 78, 80, 77, 73], { base: '#8bb458', light: '#c4dc88', shade: '#568545', strokes: 1000 });
   const r = rng(91);
-  for (let i = 0; i < 9; i++) sheep(g, 163 + r() * 13, 78 + r() * 9, 0.42 + r() * 0.1, r() < 0.5, 60 + i, true);
+  for (const [x, y, k, flip, seed] of [[164.5, 80, 0.4, false, 61], [174.5, 82, 0.42, true, 60], [171.6, 89.6, 0.48, false, 62]]) sheep(g, x, y, k, flip, seed, true);
   land(g, 289, [96, 94, 93, 94, 96, 95, 93, 92], { base: '#7eab4e', light: '#bdd87f', shade: '#487a3b', strokes: 1500 });
   soft(g, 90, 110, 82, 6, '#2c4a28', 0.5, 2.6);
   // inside: the dark back cloth, a woven screen and bedding piled along it
-  const inside = P('M 34 60 L 146 58 L 156 108 L 24 109 Z');
-  form(g, inside, [24, 58, 156, 109], { base: '#2f2620', light: '#5a4838', lightAt: [0.3, 0.9], shade: '#15100d' });
+  const inside = P('M 34 60 L 146 58 L 155 103 L 25 104 Z');
+  form(g, inside, [25, 58, 155, 104], { base: '#2f2620', light: '#5a4838', lightAt: [0.3, 0.9], shade: '#15100d' });
   g.save();
   g.clip(inside);
   for (let i = 0; i < 62; i++) line(g, [[26 + i * 2.1, 78], [25 + i * 2.13, 104]], 0.7, ['#a37a45', '#c09a5e', '#7e5a33'][i % 3], 0.75);
   for (const y of [83, 91, 99]) for (let x = 24, i = 0; x < 156; x += 5, i++) form(g, P(`M ${x} ${y - 2.2} L ${x + 2.5} ${y} L ${x} ${y + 2.2} L ${x - 2.5} ${y} Z`), [x - 2.5, y - 2.2, x + 2.5, y + 2.2], { base: i % 2 ? '#a33a2c' : '#2c4a62' });
-  [['#a33a2c', '#d9705a'], ['#e0c791', '#fff2cf'], ['#2f6b62', '#6fa79a'], ['#c98a35', '#f0c070']].forEach(([a, b], i) => form(g, outline([[50 + i, 84 + i * 4.4], [56, 82.4 + i * 4.4], [78, 82.2 + i * 4.4], [84 - i, 84 + i * 4.4], [84 - i, 87 + i * 4.4], [68, 88 + i * 4.4], [50 + i, 87 + i * 4.4]]).path, [48, 82 + i * 4.4, 86, 88 + i * 4.4], { base: a, light: b, lightAt: [0.3, 0.2], shade: '#2a1712', shadeAlpha: 0.5 }));
   g.restore();
+  // the grass under the cloth lies in its shade
+  soft(g, 90, 104.6, 68, 3.4, '#1d2719', 0.8, 2.4);
   // the floor's rug, out into the sun
   form(g, P('M 44 103 L 134 102 L 142 113 L 38 114.5 Z'), [38, 102, 142, 114], { base: '#9c382b', light: '#d1664e', lightAt: [0.35, 0.7], shade: '#5a1d1b' });
-  for (const [t, c] of [[0.16, '#ead7b0'], [0.84, '#ead7b0'], [0.26, '#23405a'], [0.74, '#23405a']]) line(g, [[44 - 6 * t, 103 + 11.5 * t], [134 + 8 * t, 102 + 11 * t]], 0.9, c);
+  g.save();
+  g.clip(P('M 44 103 L 134 102 L 142 113 L 38 114.5 Z'));
+  for (const [t, c] of [[0.16, '#ead7b0'], [0.84, '#ead7b0'], [0.26, '#23405a'], [0.74, '#23405a']]) line(g, [[40 - 6 * t, 103 + 11.5 * t], [138 + 8 * t, 102 + 11 * t]], 0.9, c);
   for (let i = 0; i < 11; i++) form(g, P(`M ${45.5 + i * 8.2} 108.4 l 3.6 -2.8 l 3.6 2.8 l -3.6 2.8 Z`), [45.5 + i * 8.2, 105.6, 52.7 + i * 8.2, 111.2], { base: i % 2 ? '#e0a84a' : '#ead7b0' });
+  soft(g, 68, 106.4, 23, 1.7, '#2a0f0d', 0.6, 1);
+  for (const x of [44.4, 90, 133.6]) soft(g, x + 1, 107.2, 2.6, 0.7, '#2a0f0d', 0.55, 0.5);
+  g.restore();
+  // the bedding, folded and piled on the rug: the widest at the bottom, each lying on the one below
+  [['#c98a35', '#f0c070'], ['#2f6b62', '#6fa79a'], ['#e0c791', '#fff2cf'], ['#a33a2c', '#d9705a']].forEach(([base, light], i) => {
+    const [x0, x1, y] = [49 + i * 0.9, 87 - i * 0.7, 106.2 - i * 4.9];
+    form(g, P(`M ${x0 + 2} ${y} C ${x0 - 1} ${y} ${x0 - 1} ${y - 5.3} ${x0 + 2} ${y - 5.3} L ${x1 - 2} ${y - 5.3} C ${x1 + 1} ${y - 5.3} ${x1 + 1} ${y} ${x1 - 2} ${y} Z`), [x0 - 1, y - 5.3, x1 + 1, y], { base, light, lightAt: [0.3, 0.1], shade: '#2a1712', shadeAlpha: 0.5 });
+    line(g, [[x0 + 1.2, y - 2.6], [(x0 + x1) / 2, y - 2.4], [x1 - 1.2, y - 2.6]], 0.35, '#2a1712', 0.35);
+  });
   // three poles, and over them one great cloth of black hair: a roof sagging between them, its two sides down to the ground
   for (const [x, y] of [[44, 46], [90, 41], [134, 45]]) taper(g, [[x + 0.4, y - 6], [x, y + 12], [x, y + 30], [x, 107]], [1.5, 1.7, 1.7], '#8b6840');
   const HAIR = { base: '#372f2c', light: '#7d6f66', shade: '#171210' };
