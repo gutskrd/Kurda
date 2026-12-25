@@ -78,9 +78,13 @@ export function PostActions({
   useEffect(() => {
     if (!shut && place.current) bring?.(place.current);
   }, [shut, bring]);
+  const others = <OthersReacted reacted={shown.reacted} size={OTHERS} ink={colors.textPrimary} line={colors.background} onPress={showReacted} />;
+  // On a narrow page the pills leave no room for them, and they stand over the row.
+  const beside = width - 2 * layout.gutter >= deeds.length * (PILL + spacing.sm) + OTHERS_ROOM;
   return (
     <>
       <PostGiftsRow item={item} gifts={gifts.gifts} />
+      {beside || shown.reacted.count === 0 ? null : <View style={[styles.others, { flexDirection: dir.row }]}>{others}</View>}
       <View ref={place} collapsable={false}>
         <Animated.View style={[styles.actions, { flexDirection: dir.row, opacity: coming.away }]} pointerEvents={shut ? 'auto' : 'none'} {...(shut ? {} : decorative())}>
           {/* The pills share the row's gap between them, and the 12 above them with what they are under. */}
@@ -88,8 +92,8 @@ export function PostActions({
             {deeds.map(({ key, ...deed }) => (
               <Action key={key} {...deed} testID={`post-${key}`} />
             ))}
-            <View style={styles.spacer} />
-            <OthersReacted reacted={shown.reacted} size={OTHERS} ink={colors.textPrimary} line={colors.background} onPress={showReacted} />
+            {beside ? <View style={styles.spacer} /> : null}
+            {beside ? others : null}
           </ReachGroup>
         </Animated.View>
         <FaceRow
@@ -439,7 +443,7 @@ export function FeedCardSkeleton({ titled = true, lines = 2 }: { titled?: boolea
         </View>
       </View>
       <View style={styles.actions}>
-        {['react', 'comment', 'share', 'gift'].map((deed) => (
+        {['react', 'comment', 'repost', 'save', 'share', 'gift'].map((deed) => (
           <Skeleton key={deed} width={PILL} height={PILL} radius={radii.pill} />
         ))}
       </View>
@@ -476,6 +480,8 @@ const TITLE_LINE = 25;
 const PILL = 36;
 /** The faces in the row: the reader's own, and everybody else's at the far end. */
 const OTHERS = 30;
+/** The room three of them take. */
+const OTHERS_ROOM = 82;
 /**
  * The gap between the text or pictures and the pills: 6 under the text, inside what opens the post, and the pill
  * row's own 6, which their reach takes. Inside the text's box, the later-drawn pills would steal the bottom of
@@ -590,6 +596,7 @@ const styles = StyleSheet.create({
   answer: { paddingHorizontal: layout.gutter, paddingBottom: spacing.xs + 2 },
   bloomLayer: { ...StyleSheet.absoluteFill, alignItems: 'center', justifyContent: 'center' },
   actions: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, paddingHorizontal: layout.gutter, paddingTop: spacing.xs + 2 },
+  others: { paddingHorizontal: layout.gutter, paddingTop: spacing.xs + 2 },
   // The row's gap either side of it counts once, which leaves room for one more digit when the counts are long.
   spacer: { flex: 1, marginHorizontal: -spacing.sm / 2 },
   pill: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: spacing.xs, minWidth: PILL, height: PILL },

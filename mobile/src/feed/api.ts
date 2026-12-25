@@ -74,6 +74,10 @@ export const getEngagement = (
 export const savePost = (client: ApiClient, item: Pick<FeedItem, 'targetType' | 'id'>, on: boolean): Promise<ApiResult<{ on: boolean; engagement: PostEngagement }>> =>
   client.post(`/posts/${item.targetType}/${item.id}/bookmark`, { on });
 
+/** Passes a post on to one's friends or takes that back, as a state too. */
+export const repostPost = (client: ApiClient, item: Pick<FeedItem, 'targetType' | 'id'>, on: boolean): Promise<ApiResult<{ on: boolean; engagement: PostEngagement }>> =>
+  client.post(`/posts/${item.targetType}/${item.id}/repost`, { on });
+
 /** Who reacted, as far as this reader is told, and how often each reaction was given. */
 export const getReactors = (client: ApiClient, item: Pick<FeedItem, 'targetType' | 'id'>): Promise<ApiResult<PostReactors>> =>
   client.get(`/posts/${item.targetType}/${item.id}/reactions`);

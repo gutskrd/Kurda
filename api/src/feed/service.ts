@@ -94,6 +94,11 @@ export function resolveKind(
   return { ok: false };
 }
 
+/** The filter's name for a kind as homePlan.ts `KIND` gives it: a pictured one already, or a written post's type. */
+export function kindOfPost(kind: string): string {
+  return Object.entries(GOTIN_KINDS).find(([, type]) => type === kind)?.[0] ?? kind;
+}
+
 /** A wall card, with its poll, reply rule and quoted post as this reader may see them. */
 export interface FeedItem extends PostAnswers {
   /** unique across both tables, since two ids could collide in principle */
@@ -127,7 +132,13 @@ export interface FeedItem extends PostAnswers {
   at: Date;
   /** somebody else's first post, not long ago: the apps ask readers to answer it */
   firstPost?: true;
+  /** on Home: the reader's friends who reposted it, the latest first, REPOSTERS_SHOWN at most, and how many there are */
+  repostedBy?: { people: Author[]; count: number };
 }
+
+/** How many friends' faces stand over a post they reposted. */
+const REPOSTERS_SHOWN = 3;
+const repostersOf = (r: FeedRow): string[] => r.reposted_by?.slice(0, REPOSTERS_SHOWN) ?? [];
 
 
 /** Each plain order's sort. All end on the post's time and id, so ties keep the same order on every page. */
@@ -452,7 +463,7 @@ export class FeedService {
     const counted = (type: 'library' | 'image') =>
       readableCommentCounts(this.pool, type, rows.filter((r) => r.source === type).map((r) => ({ id: r.id, stored: r.comment_count })), viewerId);
     const [authors, libraryEngagement, imageEngagement, pictures, { decors, answers, first }, gifts, libraryComments, imageComments] = await Promise.all([
-      loadAuthors(this.pool, rows.map((r) => r.author_id), publicUrl, viewerId),
+      loadAuthors(this.pool, rows.flatMap((r) => [r.author_id, ...repostersOf(r)]), publicUrl, viewerId),
       this.engagement.forPosts(viewerId, 'library', libraryIds, publicUrl),
       this.engagement.forPosts(viewerId, 'image', rows.filter((r) => r.source === 'image').map((r) => r.id), publicUrl),
       this.pictures(libraryIds, publicUrl),
@@ -490,6 +501,7 @@ export class FeedService {
         gifts: gifts.get(`${r.source}:${r.id}`) ?? { count: 0, items: [], senders: 0, from: null },
         at: r.at,
         ...(first.has(r.id) ? { firstPost: true as const } : {}),
+        ...(r.reposted_by?.length ? { repostedBy: { people: repostersOf(r).map((id) => authors.get(id) ?? unknownAuthor(id)), count: r.reposted_by.length } } : {}),
         ...((isImage ? null : answers.get(r.id)) ?? OPEN_ANSWERS),
       };
     });

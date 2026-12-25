@@ -1,5 +1,7 @@
 import type pg from 'pg';
 import type { Cache } from '../cache/cache.js';
+import { notBlockedSql } from '../friends/blocked.js';
+import { availableSql } from '../moderation/availability.js';
 import { notKnownAdultSql } from '../users/age.js';
 import {
   GUARANTEE_ENDS_HOURS,
@@ -25,6 +27,9 @@ import { COLUMNS, IMAGE_AT, LIBRARY_AT, byFriendsSql, friendIdsSql, imageHalf, l
  * shown them, and for a grown-up set in order by homeOrder.ts. `HomePlanner` gives ids alone, which the cursor carries
  * (homeCursor.ts); the posts themselves are read a page at a time, by the same rules again, so one taken down, blocked or
  * marked in the meantime is not shown.
+ *
+ * A friend's repost brings a post in as if it were posted then, on both of Home's sides and however old it is, for whoever
+ * may see it anyway: a repost opens nothing its author keeps to their friends. Only the reposter's friends are told.
  */
 
 /** The wall one reader's Home is made from. */
@@ -48,7 +53,7 @@ const SEEN = `seen AS MATERIALIZED (
     ${seenIdsSql('$5::uuid', '$4::timestamptz')} UNION ALL SELECT unnest($3::uuid[]))`;
 
 /** Marking a stranger's post keeps the rest of theirs away for a day too, for whoever's Home goes by such marks. */
-const rested = (author: string): string => `
+export const rested = (author: string): string => `
        AND NOT EXISTS (SELECT 1 FROM posts_not_interested today WHERE today.user_id = $5::uuid AND today.author_id = ${author}
                           AND today.created_at > $4::timestamptz - interval '1 day' AND ${author} NOT IN (${friendIdsSql('$5::uuid')}))`;
 
@@ -58,27 +63,69 @@ const unseen = (post: 'l' | 'i', at: string, friends: boolean, ranked: boolean):
        AND ${post}.id NOT IN (SELECT id FROM seen)
        AND (${post}.author_id <> $5::uuid OR ${at} > $4::timestamptz - interval '${OWN_POST_HOURS} hours')${friends ? byFriendsSql(`${post}.author_id`) : ''}${ranked ? rested(`${post}.author_id`) : ''}`;
 
-/** The newest posts the reader has not seen, `max` at most. Each half is cut first, so neither table is read further back. */
-const candidates = (friends: boolean, max: number, ranked: boolean): string => `candidates AS (
-    SELECT * FROM (
-      (SELECT source, id, author_id, subtype, meme, at FROM (${libraryHalf(unseen('l', LIBRARY_AT, friends, ranked))}) written ORDER BY at DESC, id DESC LIMIT ${max})
-      UNION ALL
-      (SELECT source, id, author_id, subtype, meme, at FROM (${imageHalf(unseen('i', IMAGE_AT, friends, ranked))}) pictures ORDER BY at DESC, id DESC LIMIT ${max})
-    ) wall ORDER BY at DESC, id DESC LIMIT ${max}
+/** How many of one friend's reposts Home takes up, so that nobody fills it by passing on, and how many of all of them. */
+const REPOSTS_EACH = 20;
+const REPOSTS_MAX = 400;
+
+/**
+ * What the reader's friends reposted in the days Home reaches back, by whom and when, the newest first. Not by a friend
+ * the reader muted or wants less from, nor by the post's own author, or somebody they have a block with.
+ */
+const REPOSTED = `reposted AS MATERIALIZED (
+    SELECT newest.* FROM (
+      SELECT e.target_type AS source, e.target_id AS id, who.id AS by, e.created_at AS at
+        FROM users who CROSS JOIN LATERAL (
+          SELECT target_type, target_id, created_at FROM post_engagements
+           WHERE user_id = who.id AND kind = 'repost' AND created_at <= $4::timestamptz AND created_at > $6::timestamptz
+           ORDER BY created_at DESC LIMIT ${REPOSTS_EACH}) e
+       WHERE who.id IN (${friendIdsSql('$5::uuid')}) AND ${availableSql('who')}
+         AND NOT EXISTS (SELECT 1 FROM muted_users mu WHERE mu.user_id = $5::uuid AND mu.muted_id = who.id)
+         AND NOT EXISTS (SELECT 1 FROM less_from lf WHERE lf.user_id = $5::uuid AND lf.author_id = who.id)
+       ORDER BY e.created_at DESC LIMIT ${REPOSTS_MAX}
+    ) newest
+    CROSS JOIN LATERAL (
+      SELECT author_id FROM library_posts WHERE newest.source = 'library' AND id = newest.id
+      UNION ALL SELECT author_id FROM image_posts WHERE newest.source = 'image' AND id = newest.id
+    ) post
+     WHERE post.author_id <> newest.by AND ${notBlockedSql('post.author_id', 'newest.by')}
   )`;
 
+/** For a half's `extra`: reposted by a friend, whenever it was posted; never the reader's own. */
+const passedOn = (post: 'l' | 'i', at: string, ranked: boolean): string => `
+       AND ${at} <= $4::timestamptz AND ${post}.id IN (SELECT id FROM reposted) AND ${post}.id NOT IN (SELECT id FROM seen)
+       AND ${post}.author_id <> $5::uuid${ranked ? rested(`${post}.author_id`) : ''}`;
+
+/**
+ * The newest posts the reader has not seen, `max` at most, each `at` the time it was `posted` or last reposted by a friend
+ * (`by`). Each half is cut first, so neither table is read further back.
+ */
+const candidates = (friends: boolean, max: number, ranked: boolean): string => {
+  const from = (half: string): string => `SELECT source, id, author_id, subtype, meme, at FROM (${half}) half`;
+  return `candidates AS (
+    SELECT wall.source, wall.id, wall.author_id, wall.subtype, wall.meme, wall.at AS posted, GREATEST(wall.at, r.at) AS at, r.by FROM (
+      (${from(libraryHalf(unseen('l', LIBRARY_AT, friends, ranked)))} ORDER BY at DESC, id DESC LIMIT ${max})
+      UNION
+      (${from(imageHalf(unseen('i', IMAGE_AT, friends, ranked)))} ORDER BY at DESC, id DESC LIMIT ${max})
+      UNION ${from(libraryHalf(passedOn('l', LIBRARY_AT, ranked)))}
+      UNION ${from(imageHalf(passedOn('i', IMAGE_AT, ranked)))}
+    ) wall
+    LEFT JOIN (SELECT DISTINCT ON (id) id, by, at FROM reposted ORDER BY id, at DESC) r ON r.id = wall.id
+    ORDER BY 7 DESC, wall.id DESC LIMIT ${max}
+  )`;
+};
+
 const NEWEST_SQL = (friends: boolean): string => `
-  WITH ${SEEN}, ${candidates(friends, HOME_PLAN, false)}
+  WITH ${SEEN}, ${REPOSTED}, ${candidates(friends, HOME_PLAN, false)}
   SELECT id FROM candidates ORDER BY at DESC, id DESC`;
 
 /** The post `c` (its source and id) has pictures. */
-const PICTURED = (c: string): string => `(${c}.source = 'image' OR EXISTS (SELECT 1 FROM library_post_media pm WHERE pm.post_id = ${c}.id))`;
+export const PICTURED = (c: string): string => `(${c}.source = 'image' OR EXISTS (SELECT 1 FROM library_post_media pm WHERE pm.post_id = ${c}.id))`;
 
 /**
  * What known grown-ups did with the post `c` (its source, id and author), one count per act (homeOrder.ts `Acts`), its
  * author's own acts left out but for the answers they gave. A report a moderator found nothing in does not count.
  */
-const acts = (c: string): string => {
+export const acts = (c: string): string => {
   const adult = (who: string): string => `JOIN users u ON u.id = ${who} AND NOT ${notKnownAdultSql('u')}`;
   const thread = (table: string, source: string): string => `
            SELECT m.author_id, q.author_id AS answering FROM ${table} m LEFT JOIN ${table} q ON q.id = m.parent_comment_id
@@ -107,7 +154,7 @@ const acts = (c: string): string => {
       ) reported ON true`;
 };
 
-const ACT_COLUMNS = 'likes, saves, reposts, commenters, answered, votes, refused, reports';
+export const ACT_COLUMNS = 'likes, saves, reposts, commenters, answered, votes, refused, reports';
 
 /** The reader and the author are in a learning circle together, both joined. */
 const SAME_CIRCLE = `EXISTS (SELECT 1 FROM together_members mine JOIN together_members theirs ON theirs.circle_id = mine.circle_id
@@ -117,17 +164,17 @@ const SAME_CIRCLE = `EXISTS (SELECT 1 FROM together_members mine JOIN together_m
  * How many posts the author of `c` shared before it, counted to three; null for a post with no guarantee of first views:
  * an older one, and one by an author not known to be a grown-up, whom only friends may see.
  */
-const BEFORE = `CASE WHEN c.at > $4::timestamptz - interval '${GUARANTEE_ENDS_HOURS} hours' AND NOT ${notKnownAdultSql('au')} THEN
+const BEFORE = `CASE WHEN c.posted > $4::timestamptz - interval '${GUARANTEE_ENDS_HOURS} hours' AND NOT ${notKnownAdultSql('au')} THEN
              (SELECT count(*)::int FROM (
-                SELECT 1 FROM library_posts e WHERE e.author_id = c.author_id AND e.status <> 'draft' AND COALESCE(e.published_at, e.created_at) < c.at
-                UNION ALL SELECT 1 FROM image_posts e WHERE e.author_id = c.author_id AND e.created_at < c.at LIMIT 3) earlier) END`;
+                SELECT 1 FROM library_posts e WHERE e.author_id = c.author_id AND e.status <> 'draft' AND COALESCE(e.published_at, e.created_at) < c.posted
+                UNION ALL SELECT 1 FROM image_posts e WHERE e.author_id = c.author_id AND e.created_at < c.posted LIMIT 3) earlier) END`;
 
 /** The kind a post is met as, from its row `c` and whether it has pictures. */
-const KIND = (meme: string, pictures: string, subtype: string): string => `CASE WHEN ${meme} THEN 'mim' WHEN ${pictures} THEN 'wene' ELSE ${subtype} END`;
+export const KIND = (meme: string, pictures: string, subtype: string): string => `CASE WHEN ${meme} THEN 'mim' WHEN ${pictures} THEN 'wene' ELSE ${subtype} END`;
 
 /** What the reader marked "not interested" lately, per author and per kind, each mark worth half as much a month later. */
 const TURNED_DAYS = 150;
-const TURNED = `turned AS MATERIALIZED (
+export const TURNED = `turned AS MATERIALIZED (
     SELECT ni.author_id, ${KIND("COALESCE(l.is_meme, i.category = 'meme')", "(ni.target_type = 'image' OR EXISTS (SELECT 1 FROM library_post_media pm WHERE pm.post_id = l.id))", 'l.type')} AS kind,
            0.5 ^ (EXTRACT(EPOCH FROM ($4::timestamptz - ni.created_at)) / 86400 / 30)::float8 AS weight
       FROM posts_not_interested ni
@@ -139,12 +186,12 @@ const TURNED = `turned AS MATERIALIZED (
   turned_kinds AS (SELECT kind, sum(weight) AS n FROM turned GROUP BY kind)`;
 
 const CANDIDATES_SQL = (friends: boolean): string => `
-  WITH ${SEEN}, ${candidates(friends, HOME_CANDIDATES, true)}, ${TURNED}
+  WITH ${SEEN}, ${REPOSTED}, ${candidates(friends, HOME_CANDIDATES, true)}, ${TURNED}
   SELECT c.id, c.author_id AS author, met.kind,
          CASE WHEN has.pictures THEN 'pictured' ELSE 'written' END AS "group",
          (EXTRACT(EPOCH FROM ($4::timestamptz - c.at)) / 3600)::float8 AS hours,
          COALESCE(lp.seen_by_adults, ip.seen_by_adults, 0) AS seen, c.author_id = $5::uuid AS own,
-         c.author_id IN (${friendIdsSql('$5::uuid')}) AS friend, ${SAME_CIRCLE} AS circle,
+         c.author_id IN (${friendIdsSql('$5::uuid')}) AS friend, c.by AS "repostedBy", ${SAME_CIRCLE} AS circle,
          COALESCE(ta.n, 0) AS "turnedAuthor", COALESCE(tk.n, 0) AS "turnedKind", ${rollSql('$5::uuid', 'c.id')}::float8 AS roll,
          EXISTS (SELECT 1 FROM less_from lf WHERE lf.user_id = $5::uuid AND lf.author_id = c.author_id) AS less,
          au.created_at > $4::timestamptz - interval '${NEWCOMER_DAYS} days' AS newcomer, ${BEFORE} AS before,
@@ -157,13 +204,17 @@ const CANDIDATES_SQL = (friends: boolean): string => `
     LEFT JOIN library_posts lp ON c.source = 'library' AND lp.id = c.id
     LEFT JOIN image_posts ip ON c.source = 'image' AND ip.id = c.id${acts('c')}`;
 
-/** The posts of a list, in its order, that this reader may still see and Home has not shown them meanwhile; `$7` the list, `$8` how many. */
+/**
+ * The posts of a list, in its order, that this reader may still see and Home has not shown them meanwhile, with the
+ * friends who reposted each, the latest first; `$7` the list, `$8` how many.
+ */
 const LISTED_SQL = (friends: boolean, ranked: boolean, read: number): string => {
   const inList = (post: 'l' | 'i', at: string): string => `
-       AND ${post}.id = ANY($7::uuid[]) AND ${at} > $6::timestamptz AND ${post}.id NOT IN (SELECT id FROM seen)${friends ? byFriendsSql(`${post}.author_id`) : ''}${ranked ? rested(`${post}.author_id`) : ''}`;
+       AND ${post}.id = ANY($7::uuid[]) AND ${post}.id NOT IN (SELECT id FROM seen)
+       AND (${post}.id IN (SELECT id FROM reposted) OR (${at} > $6::timestamptz${friends ? byFriendsSql(`${post}.author_id`) : ''}))${ranked ? rested(`${post}.author_id`) : ''}`;
   return `
-  WITH ${SEEN}
-  SELECT ${COLUMNS} FROM (
+  WITH ${SEEN}, ${REPOSTED}
+  SELECT ${COLUMNS}, ARRAY(SELECT r.by FROM reposted r WHERE r.id = listed.id ORDER BY r.at DESC) AS reposted_by FROM (
     ${libraryHalf(inList('l', LIBRARY_AT), read)}
     UNION ALL
     ${imageHalf(inList('i', IMAGE_AT), read)}

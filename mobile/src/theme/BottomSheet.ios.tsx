@@ -91,7 +91,7 @@ export function BottomSheet(props: BottomSheetProps): React.JSX.Element | null {
   // What it held while it was wanted, so a caller clearing its choice does not empty the sheet as it slides away.
   const kept = useRef(props);
   if (visible) kept.current = props;
-  const { detents, toEdge = false, children, contentStyle, testID, ...header } = kept.current;
+  const { detents, toEdge = false, plain = false, children, contentStyle, testID, ...header } = kept.current;
 
   const gone = (): void => {
     setStage('away');
@@ -231,9 +231,9 @@ export function BottomSheet(props: BottomSheetProps): React.JSX.Element | null {
           <ReachReset>
             {/* The system's sheet stretches a scroll view it finds straight under it, or down its first children, over the
                 whole sheet, title and all. A body that stays a view of its own, with the grabber's room first, keeps it here. */}
-            <View testID={testID} collapsable={false} style={size}>
+            <View testID={testID} collapsable={false} onAccessibilityEscape={() => dismissible && leave()} style={size}>
               <View collapsable={false} style={styles.grabber} />
-              <SheetHeader {...header} dismissible={dismissible} onDismiss={() => dismissible && leave()} />
+              {plain ? null : <SheetHeader {...header} dismissible={dismissible} onDismiss={() => dismissible && leave()} />}
               <View style={[styles.content, height !== undefined && styles.fill, contentStyle]}>
                 <InSheet foot={foot}>{children}</InSheet>
               </View>

@@ -29,6 +29,7 @@ const post = (over: Partial<HomeCandidate> = {}): HomeCandidate => {
     seen: 0,
     own: false,
     friend: false,
+    repostedBy: null,
     circle: false,
     newcomer: false,
     before: null,
@@ -82,6 +83,9 @@ describe('a post’s score', () => {
     expect(at({ friend: true, circle: true })).toBe(2);
     expect(at({ circle: true })).toBe(1.3);
     expect(at({ newcomer: true })).toBe(1.25);
+    // What a friend passed on comes after what one wrote.
+    expect(at({ repostedBy: 'friend' })).toBe(1.6);
+    expect(at({ repostedBy: 'friend', friend: true })).toBe(2);
   });
 
   it('takes a sane normal until there is something to go by', () => {

@@ -5,13 +5,18 @@
 import type { AppLocale } from './locales.js';
 import type { GameDialect } from './games/dialect.js';
 
-/** Whose posts Home shows: everybody's, or only friends'. */
-export const HOME_SCOPES = ['all', 'friends'] as const;
+/**
+ * What Home shows: `all` is what is new for the reader, `community` a grid of what was met well lately and of who else is
+ * here, to choose from, and `friends` only what friends wrote.
+ */
+export const HOME_SCOPES = ['all', 'community', 'friends'] as const;
 export type HomeScope = (typeof HOME_SCOPES)[number];
 
 /** How many pages one answer holds: the first is small, so Home opens at once. */
 export const HOME_FIRST_PAGES = 6;
 export const HOME_PAGES = 12;
+/** How many posts one answer of the Community grid holds: about four screens. */
+export const COMMUNITY_POSTS = 18;
 
 /** How much of a post's words its page is sent, with its line breaks; the rest is on the post's own page. */
 export const PAGE_TEXT_CHARS = 700;
@@ -82,6 +87,8 @@ export interface HomePages<Post> {
   pages: HomePage<Post>[];
   /** Where the next answer goes on; null when the last page is the end. */
   next: string | null;
+  /** With the grid's first answer: the kinds of the wall's filter there are enough posts of to narrow it to. */
+  kinds?: string[];
 }
 
 /** A rest page comes after this many posts for a grown-up, and after this many for anyone not known to be one. */

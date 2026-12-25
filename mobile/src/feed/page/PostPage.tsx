@@ -39,11 +39,12 @@ import { usePostEngagement } from '../usePostEngagement';
 import { PagePictures } from './PagePictures';
 import { usePageLetters } from './letters';
 import { PageRail, RAIL, mineSize, railHeight } from './PageRail';
+import { REPOSTED, RepostedBy } from './RepostedBy';
 import { ReactionFlight, type ReactionFlightRef } from './ReactionFlight';
 
 /**
  * One post as a page of Home, filling the screen: its pictures, or its words set large on their paper, with who
- * wrote it at the foot, a few of those who reacted over that, and what can be done with it at the side. Two taps react,
+ * wrote it at the foot, over that the friends who passed it on and a few of those who reacted, and what can be done with it at the side. Two taps react,
  * and the reaction flies to its button; the button itself brings in the row of faces over the foot. A finger held down
  * opens the post's menu. A post with two sides shows both, one small in a corner.
  */
@@ -108,7 +109,7 @@ export const PostPage = memo(function PostPage({
   const letters = usePageLetters();
   // Kept as the page first stood, so nothing on it moves when somebody reacts.
   const [piled] = useState(item.engagement.reacted.count > 0);
-  const foot = FOOT + Math.max(0, Math.round(NAMES * letters) - FACE) + (piled ? PILE : 0);
+  const foot = FOOT + Math.max(0, Math.round(NAMES * letters) - FACE) + (piled ? PILE : 0) + (item.repostedBy ? REPOSTED + spacing.sm : 0);
   const least = Math.round(WORDS_LEAST * letters);
   const { require: mayDo } = useAccountGate();
   const [reporting, setReporting] = useState(false);
@@ -250,6 +251,7 @@ export const PostPage = memo(function PostPage({
         {...(shut ? {} : decorative())}
       >
         {item.review === 'held' ? <HeldNote testID="post-held" /> : null}
+        {item.repostedBy ? <RepostedBy by={item.repostedBy} ink={ink} /> : null}
         {piled ? (
           <View style={{ flexDirection: dir.row }} pointerEvents="box-none">
             <OthersReacted reacted={shown.reacted} size={OTHERS} ink={onPicture ? undefined : ink} line={onPicture ? undefined : 'transparent'} onPress={showReacted} />

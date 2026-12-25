@@ -29,13 +29,14 @@ import { pressedDim } from '../theme/motion';
  * `AccountGateProvider` is mounted once, under the signed-in screens; outside it (a test) the hook still answers and
  * the sheet does nothing.
  */
-export type GateReason = 'post' | 'react' | 'comment' | 'message' | 'friends' | 'groups' | 'shop' | 'league' | 'profile' | 'play' | 'save' | 'generic';
+export type GateReason = 'post' | 'react' | 'comment' | 'repost' | 'message' | 'friends' | 'groups' | 'shop' | 'league' | 'profile' | 'play' | 'save' | 'generic';
 
 /** What this needs, said for the thing that was tapped. */
 const TITLE: Record<GateReason, TranslationKey> = {
   post: 'guest.gate.title.post',
   react: 'guest.gate.title.react',
   comment: 'guest.gate.title.comment',
+  repost: 'guest.gate.title.repost',
   message: 'guest.gate.title.message',
   friends: 'guest.gate.title.friends',
   groups: 'guest.gate.title.groups',

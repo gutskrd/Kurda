@@ -24,6 +24,7 @@ import { renderWithProviders } from '../reports/testing/harness';
 import { patchReactNativeWeb } from '../reports/testing/rnWebPatches';
 import { resetFaces } from '../roj/faces';
 import { watchNotices } from '../testing/notices';
+import { onSnack, type Snack } from '../theme/snack';
 import { DOUBLE_TAP_MS, FeedCard } from './FeedCard';
 import { onEngaged } from './engaged';
 import { NO_ENGAGEMENT, type FeedItem, type PostEngagement } from './types';
@@ -255,5 +256,53 @@ describe('saving a post', () => {
     await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Remove from saved' })));
     expect(screen.getByRole('button', { name: 'Save' })).toBeTruthy();
     expect(c.calls.filter((call) => call.method === 'POST').map((call) => call.body)).toEqual([{ on: true }, { on: false }]);
+  });
+});
+
+describe('passing a post on to friends', () => {
+  const said: Snack[] = [];
+  let quiet: (() => void) | undefined;
+  beforeEach(() => {
+    said.length = 0;
+    quiet = onSnack((snack) => void said.push(snack));
+  });
+  afterEach(() => quiet?.());
+  const reposting = { 'POST /posts/library/p1/repost': (body: { on: boolean }) => ok({ on: body.on, engagement: now(null, { reposts: body.on ? 3 : 2, reposted: body.on }) }) };
+  const sent = (c: ReturnType<typeof client>) => c.calls.filter((call) => call.method === 'POST').map((call) => call.body);
+
+  it('is done by one tap, counted at once, and said with the way back', async () => {
+    const c = client(reposting);
+    renderWithProviders(<FeedCard item={item('p1', { engagement: now(null, { reposts: 2 }) })} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Repost (2)' }));
+    expect(screen.getByRole('button', { name: 'Undo repost (3)' })).toBeTruthy();
+    await waitFor(() => expect(said.map((s) => s.text)).toEqual(['Your friends will see this too.']));
+    expect(said[0]!.action?.label).toBe('Undo');
+    await act(async () => said[0]!.action!.onPress());
+    expect(screen.getByRole('button', { name: 'Repost (2)' })).toBeTruthy();
+    expect(sent(c)).toEqual([{ on: true }, { on: false }]);
+    expect(said.at(-1)!.text).toBe('Repost undone');
+  });
+
+  it('is not for one’s own post, one still being checked, or one whose writer is gone', () => {
+    client();
+    for (const over of [{ author: { ...AZAD, id: 'me' } }, { review: 'held' as const }, { author: { ...AZAD, unavailable: true as const } }]) {
+      renderWithProviders(<FeedCard item={item('p1', over)} />);
+      expect(screen.getByRole('button', { name: 'Save' })).toBeTruthy();
+      expect(screen.queryByTestId('post-repost')).toBeNull();
+      cleanup();
+    }
+  });
+
+  it('asks a guest for an account and sends nothing', () => {
+    testAuth.user = { ...FULL, guest: true };
+    const c = client();
+    renderWithProviders(
+      <AccountGateProvider>
+        <FeedCard item={item()} />
+      </AccountGateProvider>,
+    );
+    fireEvent.click(screen.getByTestId('post-repost'));
+    expect(screen.getByText('Create an account to repost')).toBeTruthy();
+    expect(sent(c)).toEqual([]);
   });
 });

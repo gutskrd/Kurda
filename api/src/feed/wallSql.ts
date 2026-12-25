@@ -22,6 +22,8 @@ export interface FeedRow {
   at: Date;
   view_count: number;
   comment_count: number;
+  /** the reader's friends who reposted it, the latest first; read for Home alone (homePlan.ts) */
+  reposted_by?: string[];
 }
 
 /** A row of a page of the wall, with its time to the microsecond as text, which a cursor carries back exactly. */

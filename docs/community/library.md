@@ -172,9 +172,14 @@ or from the website, reads as 😍, and everything that counted likes counts rea
 writer when both are known to be adults. Everybody else gets the emoji and the number, on the post and in the list
 behind it (`namedReactorSql`, `api/src/social/post-reactions.ts`). The camera says so before the picture is taken.
 
-The phone app keeps four buttons beside a post, reaction, comment, share and gift, with everything else in its "⋯"
-menu: saving, reporting, and for the writer editing and deleting. It does not repost or quote; the website and older
-apps still do, and those posts are shown as they were.
+Beside a post the phone app keeps reaction, comment, repost, save, share and gift. Everything else is in the sheet
+behind "⋯" or a held finger: turning down, reporting, muting and blocking, and for the writer editing and deleting. It
+does not quote; the website and older apps still do, and those posts are shown as they were.
+
+**Reposts** (`POST /posts/:type/:id/repost`, `{ on }`). One tap passes a post on to one's friends, on whose Home it then
+stands with the reposter's face and name over it, and lists it on one's own profile under Reposts, a section its owner
+can hide. Nobody but the reposter's friends is told on Home who it was, and a repost opens nothing: a post only its
+writer's friends may read stays theirs. In the phone app one's own posts cannot be reposted.
 
 ## Screening
 
@@ -293,13 +298,20 @@ newest 400 unseen posts of the last 14 days. A post's score is
   those who saw it, turned a post down, each "not interested" counts four times.
   Only adults' acts and views count.
 - The half-life is 48 hours below 50 posts a day, 24 up to 1,000, then 12.
-- Closeness: 2 for friends, 1.3 for someone in the same learning circle.
+- Closeness: 2 for friends, 1.6 for a post a friend reposted, 1.3 for someone in the same learning circle.
 
 The pages are then set one after another: a friend's post first, nobody twice
 in 8 pages while there is anyone else, never three of a kind in a row, and
-three to six friends' posts in ten. The fifth place of every ten goes to the
+three to six friends' posts in ten, reposted ones among them. Whoever reposted
+a post counts as standing on its page too. The fifth place of every ten goes to the
 new post furthest from the first views every post is owed: a tenth of a day's
 adult readers, 25 at most, twice that for a member's first three posts.
+
+**What friends reposted** in the last 14 days comes to Home for every reader, on both of its sides and however old the
+post is, as if it were posted when it was last reposted. A post the reader has seen does not come back, and none is
+shown twice. Each friend brings their latest 20 at most; none come from somebody the reader muted or wants less from, or
+who has a block with the post's writer. The card carries `repostedBy`: up to three of those friends, the latest first,
+and how many there are.
 
 **What a reader turned down** (`api/src/feed/quiet.ts`) shapes their own pages
 alone, and its author is never told:

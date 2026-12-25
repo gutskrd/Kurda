@@ -70,7 +70,7 @@ describe('the sections your profile shows', () => {
     open();
     await screen.findByRole('switch', { name: 'Posts' });
     // Saved is never shown to others, so it has no switch.
-    expect(screen.getAllByRole('switch').map((s) => s.getAttribute('aria-label'))).toEqual(['Posts', 'Games', 'Reactions']);
+    expect(screen.getAllByRole('switch').map((s) => s.getAttribute('aria-label'))).toEqual(['Posts', 'Games', 'Reactions', 'Reposts']);
     expect(screen.getByRole('switch', { name: 'Reactions' }).getAttribute('aria-checked')).toBe('false');
   });
 });

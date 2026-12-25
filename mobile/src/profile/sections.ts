@@ -3,7 +3,7 @@
  * (`api/src/social/profile-activity.ts`), which would accept an unknown one and drop it silently; `likes` is the posts
  * somebody reacted to.
  */
-export const PROFILE_SECTIONS = ['posts', 'games', 'likes', 'saved'] as const;
+export const PROFILE_SECTIONS = ['posts', 'games', 'likes', 'reposts', 'saved'] as const;
 
 export type ProfileSection = (typeof PROFILE_SECTIONS)[number];
 

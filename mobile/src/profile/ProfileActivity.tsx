@@ -47,6 +47,7 @@ const LABEL = {
   posts: 'profile.tab.posts',
   games: 'nav.games',
   likes: 'profile.tab.likes',
+  reposts: 'repost.tab',
   saved: 'saved.title',
 } as const;
 
@@ -54,6 +55,7 @@ const GLYPH: Record<ProfileSection, IconName> = {
   posts: 'wall',
   games: 'game',
   likes: 'smiley',
+  reposts: 'repost',
   saved: 'bookmark',
 };
 
@@ -95,7 +97,7 @@ export function nearEnd(e: NativeSyntheticEvent<NativeScrollEvent>): boolean {
 }
 
 /**
- * What somebody posted, played, reacted to and saved, a tab at a time and a page at a time. A section the owner
+ * What somebody posted, played, reacted to, reposted and saved, a tab at a time and a page at a time. A section the owner
  * turned off is not offered to anybody else; on your own profile it stays, marked, so turning it off does not hide it
  * from you.
  */

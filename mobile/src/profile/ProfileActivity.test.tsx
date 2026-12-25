@@ -87,11 +87,11 @@ describe('the activity tabs', () => {
     expect(felt).toEqual(['select']);
   });
 
-  it('shows four icons, each named for a screen reader, with no words on screen', async () => {
+  it('shows five icons, each named for a screen reader, with no words on screen', async () => {
     open({ own: true });
     await act(async () => undefined);
     const tabs = screen.getAllByRole('tab');
-    expect(tabs.map((tab) => tab.getAttribute('aria-label'))).toEqual(['Posts', 'Games', 'Reactions', 'Saved']);
+    expect(tabs.map((tab) => tab.getAttribute('aria-label'))).toEqual(['Posts', 'Games', 'Reactions', 'Reposts', 'Saved']);
     expect(tabs.every((tab) => tab.textContent === '')).toBe(true);
   });
 

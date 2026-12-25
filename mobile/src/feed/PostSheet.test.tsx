@@ -8,11 +8,11 @@ vi.mock('react-native-safe-area-context', () => import('../reports/testing/stubs
 vi.mock('@react-native-community/netinfo', () => import('../reports/testing/netinfo'));
 vi.mock('../auth/AuthContext', () => import('../reports/testing/auth'));
 vi.mock('@react-navigation/native', () => import('../play/testing/navigation'));
-import { act, cleanup, fireEvent, screen } from '@testing-library/react';
+import { act, cleanup, fireEvent, screen, within } from '@testing-library/react';
 import { renderWithProviders } from '../reports/testing/harness';
 import { patchReactNativeWeb } from '../reports/testing/rnWebPatches';
 import { fail, fakeClient, ok, testAuth } from '../reports/testing/auth';
-import { waysOpen } from '../testing/postSheet';
+import { rowOpen } from '../testing/postSheet';
 import { PostSheet, type PostWay } from './PostSheet';
 
 patchReactNativeWeb({ reduceMotion: true });
@@ -30,7 +30,7 @@ const friends = (count: number) => ({ 'GET /friends?limit=500': ok({ total: coun
 const group = (over: object) => ({ id: 'g1', name: 'Malbat', photoUrl: null, archivedAt: null, lastAt: '2026-12-20T10:00:00Z', ...over });
 const report: PostWay = { key: 'report', icon: 'flag', label: 'Report', onPress: () => undefined };
 const post = { href: '/library/p1', title: null, excerpt: 'Silav ji Kolnê!' };
-const open = (props: Partial<Parameters<typeof PostSheet>[0]> = {}) => renderWithProviders(<PostSheet title="Post options" post={post} ways={[report]} onClose={() => undefined} {...props} />);
+const open = (props: Partial<Parameters<typeof PostSheet>[0]> = {}) => renderWithProviders(<PostSheet post={post} ways={[report]} onClose={() => undefined} {...props} />);
 
 describe('a post’s sheet', () => {
   it('sends to a group as to a friend, the one written with last leading, and none that is put away', async () => {
@@ -69,12 +69,25 @@ describe('a post’s sheet', () => {
     expect(await screen.findByTestId('post-send-u1')).toBeTruthy();
   });
 
+  it('is only what can be done and whom to send to: no name over it, and nothing to close it with but the finger', async () => {
+    testAuth.client = fakeClient(friends(1));
+    open();
+    await screen.findByTestId('post-send-u1');
+    expect(rowOpen()).toEqual(['Report', 'Copy link', 'Other apps']);
+    expect(screen.getAllByRole('heading').map((h) => h.textContent)).toEqual(['Share with friends']);
+    expect(within(screen.getByTestId('post-sheet')).queryByRole('button', { name: 'Close' })).toBeNull();
+    cleanup();
+    open({ ways: undefined });
+    await screen.findByTestId('post-send-u1');
+    expect(rowOpen()).toEqual(['Copy link', 'Other apps']);
+  });
+
   it('gives a guest the link in the row of buttons, and reads nobody', () => {
     const client = fakeClient({});
     testAuth.client = client;
     testAuth.user = { ...signedIn, guest: true };
     open();
-    expect(waysOpen()).toEqual(['Report', 'Copy link', 'Other apps']);
+    expect(rowOpen()).toEqual(['Report', 'Copy link', 'Other apps']);
     expect(screen.queryByText('Share with friends')).toBeNull();
     expect(client.calls).toEqual([]);
   });
@@ -83,7 +96,7 @@ describe('a post’s sheet', () => {
     const client = fakeClient({});
     testAuth.client = client;
     open({ post: { excerpt: 'Silav' } });
-    expect(waysOpen()).toEqual(['Report']);
+    expect(rowOpen()).toEqual(['Report']);
     expect(screen.queryByText('Share with friends')).toBeNull();
     expect(client.calls).toEqual([]);
   });

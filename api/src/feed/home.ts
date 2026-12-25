@@ -1,5 +1,6 @@
 import type pg from 'pg';
 import {
+  COMMUNITY_POSTS,
   HOME_FIRST_PAGES,
   HOME_PAGES,
   PAUSE_AFTER,
@@ -18,6 +19,8 @@ import type { PublicUrl } from '../cosmetics/access.js';
 import { AppError } from '../plugins/errors.js';
 import { notKnownAdultSql } from '../users/age.js';
 import type { FeedCursor } from './cursor.js';
+import { COMMUNITY_CARDS } from './communityOrder.js';
+import { CommunityPlanner } from './communityPlan.js';
 import { WINDOW_DAYS } from './forYou.js';
 import { HOME_DAYS } from './homeOrder.js';
 import { decodeHomeCursor, encodeHomeCursor, type HomeCursor, type Run } from './homeCursor.js';
@@ -25,7 +28,7 @@ import { learnPage, learnShelf } from './homeLearn.js';
 import { LEARN_EVERY, LEARN_WHEN_EMPTY, START, slots } from './homePages.js';
 import { HomePlanner, type HomeAsked } from './homePlan.js';
 import { seenTodaySql } from './homeSeen.js';
-import { FeedService, resolveKind, type FeedItem, type FeedKind, type FeedSection } from './service.js';
+import { FeedService, kindOfPost, resolveKind, type FeedItem, type FeedKind, type FeedSection } from './service.js';
 import type { FeedRow } from './wallSql.js';
 
 /**
@@ -34,6 +37,9 @@ import type { FeedRow } from './wallSql.js';
  * there is nothing new Home says so and ends. A visitor, who has no record of what they saw, and a grown-up who chose
  * another order get the wall's own pages (service.ts), seen posts and all. Pages from Hevalo and places to rest come
  * between them either way (homePages.ts), and what a card holds is the wall's.
+ *
+ * The Community grid is posts alone, in the order of communityOrder.ts for a known grown-up and newest first for anyone
+ * else, seen or not, and ends after COMMUNITY_CARDS.
  */
 export interface HomeReader {
   id: string;
@@ -68,13 +74,17 @@ interface Taken {
 export class HomeService {
   private readonly wall: FeedService;
   private readonly planner: HomePlanner;
+  private readonly community: CommunityPlanner;
 
   constructor(
     private readonly pool: pg.Pool,
     private readonly cache: Cache,
+    /** for tests: what the Community grid's draw is made with */
+    random: () => number = Math.random,
   ) {
     this.wall = new FeedService(pool);
     this.planner = new HomePlanner(pool, cache);
+    this.community = new CommunityPlanner(pool, cache, this.planner, random);
   }
 
   /** The next pages; null for a kind that cannot be in its half, as the wall answers it. */
@@ -84,6 +94,7 @@ export class HomeService {
     const now = ask.now ?? new Date();
     const known = await this.reader(reader?.id ?? null, now);
     const ranked = known.adult && !reader?.feedEnds && (ask.sort ?? 'foryou') === 'foryou';
+    if (ask.scope === 'community') return this.grid(reader, { ...ask, section: half.section }, half.dbType, ranked, now);
     const listed = reader !== null && !reader.guest && (ranked || reader.feedEnds || (!known.adult && ['foryou', 'newest'].includes(ask.sort ?? 'foryou')));
     // The wall has no order of its own for a visitor but the newest first.
     const sort = reader?.feedEnds || (ask.sort ?? 'foryou') === 'foryou' ? 'newest' : ask.sort!;
@@ -140,6 +151,38 @@ export class HomeService {
     }
     if (!taken.next) pages.push({ type: 'rest', key: 'rest:seen', why: 'seen' });
     return { pages, next: taken.next && encodeHomeCursor(taken.next(used, laid.run)) };
+  }
+
+  /** The next posts of the Community grid. */
+  private async grid(reader: HomeReader | null, ask: HomeAsk, dbType: string | null, ranked: boolean, now: Date): Promise<HomePages<FeedItem>> {
+    const sort = reader?.feedEnds || (ask.sort ?? 'foryou') === 'foryou' ? 'newest' : ask.sort!;
+    const cursor = ask.cursor === undefined ? null : decodeHomeCursor(ask.cursor, ranked ? null : sort);
+    if (ask.cursor !== undefined && !cursor) throw new AppError('BAD_CURSOR', 400, 'unknown home cursor');
+    const from = cursor?.run ?? START;
+    const run: Run = { ...from, posts: from.posts + COMMUNITY_POSTS };
+
+    let rows: FeedRow[];
+    let next: HomeCursor | null;
+    if (ranked) {
+      const asked = { section: ask.section, dbType, readerId: reader!.id, now };
+      const ids = cursor?.kind === 'list' ? cursor.ids : await this.community.plan(asked);
+      rows = await this.community.listed(asked, ids, COMMUNITY_POSTS, WORDS_READ_CHARS);
+      // Fewer than asked for means the grid has no more this reader may see.
+      const left = rows.length < COMMUNITY_POSTS ? [] : ids.slice(ids.indexOf(rows.at(-1)!.id) + 1);
+      next = left.length > 0 ? { kind: 'list', run, shown: [], ids: left } : null;
+    } else {
+      const read = await this.wall.read(reader?.id ?? null, {
+        section: ask.section, kind: ask.kind, sort, period: ask.period, cursor: cursor?.kind === 'wall' ? cursor.after : null, limit: COMMUNITY_POSTS, now,
+        endsRecent: reader?.feedEnds, bodyChars: WORDS_READ_CHARS,
+      });
+      rows = read?.rows ?? [];
+      next = read?.next && run.posts < COMMUNITY_CARDS ? { kind: 'wall', run, after: read.next } : null;
+    }
+
+    const [cards, kinds] = await Promise.all([this.wall.cards(rows, reader?.id ?? null, ask.publicUrl), cursor ? undefined : this.community.kinds(now)]);
+    const pages: HomePage<FeedItem>[] = cards.map((card, i) => ({ type: 'post', key: card.key, post: { ...card, words: pageWords(rows[i]!.body) } }));
+    if (!next) pages.push({ type: 'rest', key: 'rest:seen', why: 'seen' });
+    return { pages, next: next && encodeHomeCursor(next), ...(kinds ? { kinds: kinds.map(kindOfPost) } : {}) };
   }
 
   /** What Home needs to know of its reader, in one read. A visitor is not a known grown-up, and has seen nothing. */

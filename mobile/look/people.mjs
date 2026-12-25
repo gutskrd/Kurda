@@ -127,4 +127,6 @@ for (const [i, friend] of friends.entries()) {
 for (const id of posts) {
   for (const [i, friend] of friends.entries()) await call('PUT', `/posts/library/${id}/reaction`, { token: friend.token, body: { emoji: ['😍', '😂'][i] } });
 }
+// Each friend passed a post of the other's on, so a page says who did.
+for (const [i, friend] of friends.entries()) await call('POST', `/posts/library/${posts[(i + 1) % friends.length]}/repost`, { token: friend.token, body: { on: true } });
 console.log(`Filled the practice server: ${people.length} people, 13 posts, 14 messages, 8 days.`);
