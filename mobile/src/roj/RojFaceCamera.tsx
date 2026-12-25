@@ -232,7 +232,8 @@ const styles = StyleSheet.create({
   column: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: spacing.lg, paddingHorizontal: spacing.lg },
   line: { color: ON_MEDIA.ink, fontSize: typography.sizes.title, fontWeight: typography.weights.bold, textAlign: 'center' },
   round: { overflow: 'hidden', borderWidth: 4, borderColor: ON_MEDIA.ink, backgroundColor: '#17242B' },
-  who: { color: ON_MEDIA.ink, fontSize: typography.sizes.text, textAlign: 'center' },
+  // Narrower than the page, so the sentence breaks in its middle and leaves no word alone.
+  who: { color: ON_MEDIA.ink, fontSize: typography.sizes.text, textAlign: 'center', maxWidth: 280 },
   controls: { alignSelf: 'stretch', alignItems: 'center', justifyContent: 'space-evenly' },
   beside: { width: ROUND, alignItems: 'center' },
   send: { width: SEND, height: SEND, borderRadius: radii.pill, borderWidth: 4, borderColor: ON_MEDIA.ink, alignItems: 'center', justifyContent: 'center' },
