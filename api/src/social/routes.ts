@@ -19,7 +19,7 @@ import { EngagementService, isEngagementKind, isTargetType } from './engagement-
 import { CommentLikeService, isCommentKind } from './comment-likes.js';
 import { followPage, isFollowCursor, FOLLOW_PAGE_SIZE } from '../friends/follow-lists.js';
 import { FriendService, FRIENDS_PAGE_MAX } from '../friends/service.js';
-import { FeedService, type FeedItem } from '../feed/service.js';
+import { FeedService, POST_HALVES, type FeedItem } from '../feed/service.js';
 import {
   MAX_REASON_LEN,
   MIN_REASON_LEN,
@@ -130,6 +130,8 @@ export function registerSocialRoutes(
         params: z.object({ id: lowerUuid() }),
         querystring: z.object({
           kind: z.string().max(20),
+          // Posts only: one half of them, or `first` for the photos, and the notes of somebody without any.
+          half: z.enum([...POST_HALVES, 'first']).optional(),
           limit: z.coerce.number().int().min(1).max(50).optional(),
           offset: z.coerce.number().int().min(0).max(10_000).optional(),
         }),
@@ -137,7 +139,7 @@ export function registerSocialRoutes(
     },
     async (req) => {
       const { id } = req.params;
-      const { kind, limit = 12, offset = 0 } = req.query;
+      const { kind, half, limit = 12, offset = 0 } = req.query;
       if (!isProfileSection(kind)) throw new AppError('BAD_SECTION', 400, 'unknown profile section');
 
       /*
@@ -166,7 +168,11 @@ export function registerSocialRoutes(
       if (engagementKind) {
         return { ...nothing, items: await feed.engagedBy(id, engagementKind, shared) };
       }
-      return { ...nothing, items: await feed.byAuthor(id, shared) };
+      if (half !== 'first') return { ...nothing, items: await feed.byAuthor(id, { ...shared, half }) };
+      // Answered in one call, so a profile without photos opens on its notes instead of on an empty tab.
+      const photos = await feed.byAuthor(id, { ...shared, half: 'photos' });
+      const notes = photos.length === 0 ? await feed.byAuthor(id, { ...shared, half: 'notes' }) : [];
+      return { ...nothing, ...(notes.length > 0 ? { half: 'notes' as const, items: notes } : { half: 'photos' as const, items: photos }) };
     },
   );
 

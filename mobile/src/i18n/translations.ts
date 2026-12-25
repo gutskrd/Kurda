@@ -6011,7 +6011,31 @@ export type TranslationKey =
   | 'rankings.season.lastDay'
   | 'rankings.empty.countryEver'
   | 'rankings.scope.league'
-  | 'rankings.compareWith';
+  | 'rankings.compareWith'
+  | 'follow.do'
+  | 'follow.back'
+  | 'follow.on'
+  | 'follow.friends'
+  | 'follow.you'
+  | 'follow.stop'
+  | 'follow.stopAsk'
+  | 'follow.endsFriends'
+  | 'follow.remove'
+  | 'follow.removeAsk'
+  | 'follow.notTold'
+  | 'follow.youngAsk'
+  | 'follow.youngNote'
+  | 'follow.followers'
+  | 'follow.following'
+  | 'follow.new'
+  | 'follow.none.followers'
+  | 'follow.none.following'
+  | 'follow.none.friends'
+  | 'follow.howFriends'
+  | 'limits.following'
+  | 'limits.followsToday'
+  | 'profile.tab.photos'
+  | 'profile.tab.notes';
 
 /** One language's strings, every key required, so a missing one is a type error in that language's file. */
 export type Catalog = Record<TranslationKey, string>;

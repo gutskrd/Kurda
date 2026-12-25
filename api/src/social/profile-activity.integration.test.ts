@@ -119,6 +119,34 @@ describe.skipIf(!DATABASE_URL)('profile activity (integration)', () => {
     expect(res.json().items.every((i: { kind: string }) => ['story', 'poem', 'image', 'meme'].includes(i.kind))).toBe(true);
   });
 
+  it('parts the posts into photos and notes, by the side each one opens on', async () => {
+    const written = async (title: string, front: 'picture' | 'words' | null, photo: boolean) => {
+      const decor = front && { paper: { style: 'plain', tone: 'cream', ink: 'navy' }, strokes: [], notes: [], sides: { front } };
+      const post = await pool.query<{ id: string }>(
+        `INSERT INTO library_posts (author_id, author_role, type, title, body, language, status, published_at, decor)
+         VALUES ($1, 'user', 'story', $2, 'Some words to read.', 'kmr', 'published', now(), $3) RETURNING id`,
+        [ids.viewer!, `${title} ${suffix}`, decor ? JSON.stringify(decor) : null],
+      );
+      if (photo) await pool.query(`INSERT INTO library_post_media (post_id, position, media_key) VALUES ($1, 0, $2)`, [post.rows[0]!.id, `post/${title}-${suffix}.jpg`]);
+    };
+    const tab = async (half: string) => {
+      const body = (await call('GET', `/users/${ids.viewer}/activity?kind=posts&half=${half}`, tokens.owner!)).json() as { half?: string; items: { title: string }[] };
+      return { half: body.half, titles: body.items.map((i) => i.title.replace(` ${suffix}`, '')).sort() };
+    };
+
+    expect(await tab('first')).toEqual({ half: 'photos', titles: [] });
+    await written('words', null, false);
+    expect(await tab('first')).toEqual({ half: 'notes', titles: ['words'] });
+
+    await written('photo', null, true);
+    await written('photo-first', 'picture', true);
+    await written('words-first', 'words', true);
+    expect(await tab('photos')).toEqual({ half: undefined, titles: ['photo', 'photo-first'] });
+    expect(await tab('notes')).toEqual({ half: undefined, titles: ['words', 'words-first'] });
+    expect(await tab('first')).toEqual({ half: 'photos', titles: ['photo', 'photo-first'] });
+    expect((await call('GET', `/users/${ids.viewer}/activity?kind=posts&half=quarter`, tokens.owner!)).statusCode).toBe(400);
+  });
+
   it('interleaves finished games from every mode, newest first', async () => {
     const res = await call('GET', `/users/${ids.owner}/activity?kind=games`, tokens.viewer!);
     const titles = res.json().entries.map((e: { title: string }) => e.title);

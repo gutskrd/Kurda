@@ -35,7 +35,7 @@ afterEach(() => {
 function visit(streak: number): void {
   testAuth.client = fakeClient({
     'GET /users/u2': ok({ userId: 'u2', username: 'baran', displayName: 'Baran', friendStatus: 'friends', private: false, xp: 9000, streak, achievements: 4 }),
-    'GET /users/u2/activity?kind=posts&limit=12': ok({ items: [] }),
+    'GET /users/u2/activity?kind=posts&half=first&limit=12': ok({ items: [] }),
   });
   renderWithProviders(<PublicProfileScreen userId="u2" onExit={() => undefined} />);
 }
@@ -66,7 +66,7 @@ describe('who somebody is', () => {
   const show = (extra: Record<string, unknown>): void => {
     testAuth.client = fakeClient({
       'GET /users/u2': ok({ userId: 'u2', username: 'baran', displayName: 'Baran Şêx', friendStatus: 'friends', private: false, xp: 410, streak: 3, achievements: 5, ...extra }),
-      'GET /users/u2/activity?kind=posts&limit=12': ok({ items: [] }),
+      'GET /users/u2/activity?kind=posts&half=first&limit=12': ok({ items: [] }),
     });
     renderWithProviders(<PublicProfileScreen userId="u2" onExit={() => undefined} />);
   };
@@ -89,7 +89,7 @@ describe('who somebody is', () => {
     testAuth.client = fakeClient({
       'GET /users/u2': ok({ userId: 'u2', username: 'baran', displayName: 'Baran Şêx', friendStatus: 'friends', private: false, xp: 410, streak: 3 }),
       'GET /users/u2/friends?limit=12': ok({ friends: [{ userId: 'u3', username: 'lorin' }], total: 7 }),
-      'GET /users/u2/activity?kind=posts&limit=12': ok({ items: [] }),
+      'GET /users/u2/activity?kind=posts&half=first&limit=12': ok({ items: [] }),
     });
     renderWithProviders(<PublicProfileScreen userId="u2" onExit={() => undefined} />);
     expect(await screen.findByText('7')).toBeTruthy();
@@ -125,7 +125,7 @@ describe('who somebody is', () => {
   it('reads their XP from their level, where the server sends it', async () => {
     testAuth.client = fakeClient({
       'GET /users/u2': ok({ userId: 'u2', username: 'baran', displayName: 'Baran', friendStatus: 'friends', private: false, streak: 2, achievements: 1, level: { xp: 1385, level: 4 } }),
-      'GET /users/u2/activity?kind=posts&limit=12': ok({ items: [] }),
+      'GET /users/u2/activity?kind=posts&half=first&limit=12': ok({ items: [] }),
     });
     renderWithProviders(<PublicProfileScreen userId="u2" onExit={() => undefined} />);
     // shortened beside their face, and said whole to a screen reader
@@ -149,7 +149,7 @@ describe('the menu about somebody', () => {
   const visitBaran = (friendStatus: string, routes: Record<string, unknown> = {}): ReturnType<typeof fakeClient> => {
     const client = fakeClient({
       'GET /users/u2': ok({ userId: 'u2', username: 'baran', displayName: 'Baran Şêx', friendStatus, private: false, xp: 410, streak: 3, achievements: 5 }),
-      'GET /users/u2/activity?kind=posts&limit=12': ok({ items: [] }),
+      'GET /users/u2/activity?kind=posts&half=first&limit=12': ok({ items: [] }),
       ...routes,
     });
     testAuth.client = client;
@@ -228,7 +228,7 @@ describe('asking to be friends', () => {
     let status = 'none';
     const client = fakeClient({
       'GET /users/u2': () => ok({ ...BARAN, friendStatus: status }),
-      'GET /users/u2/activity?kind=posts&limit=12': ok({ items: [] }),
+      'GET /users/u2/activity?kind=posts&half=first&limit=12': ok({ items: [] }),
       'POST /friends/requests': () => {
         status = 'pending_out';
         return ok({ ok: true });
@@ -259,7 +259,7 @@ describe('asking to be friends', () => {
     let status = 'none';
     const client = fakeClient({
       'GET /users/u2': () => ok({ ...BARAN, friendStatus: status }),
-      'GET /users/u2/activity?kind=posts&limit=12': ok({ items: [] }),
+      'GET /users/u2/activity?kind=posts&half=first&limit=12': ok({ items: [] }),
       'POST /friends/requests': () =>
         new Promise((resolve) =>
           answers.push((r) => {
@@ -292,7 +292,7 @@ describe('a friend’s garden', () => {
   const show = (friendStatus: string): void => {
     testAuth.client = fakeClient({
       'GET /users/u2': ok({ userId: 'u2', username: 'baran', displayName: 'Baran', friendStatus, private: false, xp: 410, streak: 3, garden }),
-      'GET /users/u2/activity?kind=posts&limit=12': ok({ items: [] }),
+      'GET /users/u2/activity?kind=posts&half=first&limit=12': ok({ items: [] }),
     });
     renderWithProviders(<PublicProfileScreen userId="u2" onExit={() => undefined} />);
   };
@@ -317,7 +317,7 @@ describe('blocking somebody', () => {
     let answer: (r: unknown) => void = () => undefined;
     testAuth.client = fakeClient({
       'GET /users/u2': ok({ ...BARAN, friendStatus: 'friends' }),
-      'GET /users/u2/activity?kind=posts&limit=12': ok({ items: [] }),
+      'GET /users/u2/activity?kind=posts&half=first&limit=12': ok({ items: [] }),
       'POST /friends/u2/block': () => new Promise((resolve) => (answer = resolve)),
     } as never);
     const onExit = vi.fn();

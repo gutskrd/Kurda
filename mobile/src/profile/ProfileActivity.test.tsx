@@ -61,9 +61,12 @@ function Activity({ sections, own }: { sections?: ProfileSections | null; own?: 
   );
 }
 
+/** What a profile asks for as it opens: its photos, or the notes of somebody without any. */
+const OPENS = 'GET /users/u1/activity?kind=posts&half=first&limit=12';
+
 function open(props: { sections?: ProfileSections | null; own?: boolean } = {}, routes: Record<string, unknown> = {}) {
   testAuth.client = fakeClient({
-    'GET /users/u1/activity?kind=posts&limit=12': empty,
+    [OPENS]: empty,
     'GET /users/u1/activity?kind=likes&limit=12': empty,
     'GET /users/u1/activity?kind=saved&limit=12': empty,
     ...routes,
@@ -75,7 +78,7 @@ describe('the activity tabs', () => {
   it('marks the chosen section as the one you are in, and loads another when it is tapped', async () => {
     open({ own: true });
     await act(async () => undefined);
-    expect(screen.getByRole('tab', { name: 'Posts' }).getAttribute('aria-selected')).toBe('true');
+    expect(screen.getByRole('tab', { name: 'Photos' }).getAttribute('aria-selected')).toBe('true');
     felt.length = 0;
     fireEvent.click(screen.getByRole('tab', { name: 'Reactions' }));
     await act(async () => undefined);
@@ -87,12 +90,36 @@ describe('the activity tabs', () => {
     expect(felt).toEqual(['select']);
   });
 
-  it('shows five icons, each named for a screen reader, with no words on screen', async () => {
+  it('shows six icons, each named for a screen reader, with no words on screen', async () => {
     open({ own: true });
     await act(async () => undefined);
     const tabs = screen.getAllByRole('tab');
-    expect(tabs.map((tab) => tab.getAttribute('aria-label'))).toEqual(['Posts', 'Games', 'Reactions', 'Reposts', 'Saved']);
+    expect(tabs.map((tab) => tab.getAttribute('aria-label'))).toEqual(['Photos', 'Notes', 'Games', 'Reactions', 'Reposts', 'Saved']);
     expect(tabs.every((tab) => tab.textContent === '')).toBe(true);
+  });
+
+  it('opens on the notes of somebody without photos, in one answer, and asks for the photos only when they are tapped', async () => {
+    open({ own: true }, { [OPENS]: ok({ items: [post('s1')], half: 'notes' }), 'GET /users/u1/activity?kind=posts&half=photos&limit=12': empty });
+    expect(await screen.findByRole('button', { name: /^Story: Çîroka min/ })).toBeTruthy();
+    expect(screen.getByRole('tab', { name: 'Notes' }).getAttribute('aria-selected')).toBe('true');
+    fireEvent.click(screen.getByRole('tab', { name: 'Notes' }));
+    await act(async () => undefined);
+    expect(testAuth.client.get).toHaveBeenCalledTimes(1);
+    fireEvent.click(screen.getByRole('tab', { name: 'Photos' }));
+    expect(await screen.findByText('Nothing here yet.')).toBeTruthy();
+    expect(screen.getByRole('tab', { name: 'Photos' }).getAttribute('aria-selected')).toBe('true');
+  });
+
+  it('marks both halves of your posts when you hid Posts, and offers neither to anybody else', async () => {
+    const sections = { posts: false, games: true, likes: true, reposts: true };
+    open({ own: true, sections });
+    await act(async () => undefined);
+    expect(screen.getByRole('tab', { name: 'Photos, Hidden' })).toBeTruthy();
+    expect(screen.getByRole('tab', { name: 'Notes, Hidden' })).toBeTruthy();
+    cleanup();
+    open({ sections }, { 'GET /users/u1/activity?kind=games&limit=12': ok({ entries: [], items: [] }) });
+    await act(async () => undefined);
+    expect(screen.getAllByRole('tab').map((tab) => tab.getAttribute('aria-label'))).toEqual(['Games', 'Reactions', 'Reposts']);
   });
 
   it('keeps a section you hid from others on your own profile, and says it is hidden', async () => {
@@ -125,7 +152,7 @@ describe('the activity tabs', () => {
 
 describe('the grid', () => {
   it('paints a post of words with its title, or its opening words when it has none, and opens the post', async () => {
-    open({ own: true }, { 'GET /users/u1/activity?kind=posts&limit=12': ok({ items: [post('s1', { viewCount: 1240 }), post('s2', { title: null })] }) });
+    open({ own: true }, { [OPENS]: ok({ items: [post('s1', { viewCount: 1240 }), post('s2', { title: null })] }) });
     const tile = await screen.findByRole('button', { name: 'Story: Çîroka min' });
     expect(tile.querySelector('svg')).not.toBeNull();
     expect(tile.textContent).toBe('Çîroka min1.2K');
@@ -136,7 +163,7 @@ describe('the grid', () => {
 
   it('draws a slideshow as its first picture with a small mark, and says how many pictures it has', async () => {
     const images = Array.from({ length: 12 }, (_, i) => ({ url: `https://cdn.test/${i}.webp`, alt: null, width: 1, height: 1 }));
-    open({ own: true }, { 'GET /users/u1/activity?kind=posts&limit=12': ok({ items: [post('m1', { imageUrl: images[0]!.url, images })] }) });
+    open({ own: true }, { [OPENS]: ok({ items: [post('m1', { imageUrl: images[0]!.url, images })] }) });
     const tile = await screen.findByRole('button', { name: 'Story: Çîroka min, 12 pictures' });
     expect(tile.querySelector('img')?.getAttribute('src')).toBe('https://cdn.test/0.webp');
     expect(within(tile).getByTestId('small-several')).toBeTruthy();
@@ -147,7 +174,7 @@ describe('the grid', () => {
     const images = [{ url: 'https://cdn.test/0.webp', alt: null, width: 1, height: 1 }];
     const decor = (front: 'picture' | 'words') => ({ paper: DEFAULT_PAPER, strokes: [], notes: [], sides: { front } });
     const two = (id: string, front: 'picture' | 'words') => post(id, { title: front, imageUrl: images[0]!.url, images, decor: decor(front) });
-    open({ own: true }, { 'GET /users/u1/activity?kind=posts&limit=12': ok({ items: [two('a', 'words'), two('b', 'picture')] }) });
+    open({ own: true }, { [OPENS]: ok({ items: [two('a', 'words'), two('b', 'picture')] }) });
     const words = await screen.findByRole('button', { name: 'Story: words' });
     expect(within(words).getByTestId('small-other').querySelector('img')?.getAttribute('src')).toBe('https://cdn.test/0.webp');
     expect(words.querySelectorAll('img')).toHaveLength(1);
@@ -161,7 +188,7 @@ describe('the grid', () => {
     const images = [1, 2].map((i) => ({ url: `https://cdn.test/${i}.webp`, alt: null, width: 1, height: 1 }));
     const star = { kind: 'star', x: 500, y: 500, size: 200, turn: 0 };
     const decor = { paper: { style: 'lined', tone: 'cream', ink: 'navy' }, strokes: [], notes: [], stickers: [{ ...star, on: 0 }, { ...star, on: 0 }, { ...star, on: 1 }] };
-    open({ own: true }, { 'GET /users/u1/activity?kind=posts&limit=12': ok({ items: [post('m1', { imageUrl: images[0]!.url, images, decor })] }) });
+    open({ own: true }, { [OPENS]: ok({ items: [post('m1', { imageUrl: images[0]!.url, images, decor })] }) });
     const tile = await screen.findByRole('button', { name: 'Story: Çîroka min, 2 pictures' });
     expect(tile.querySelectorAll('svg[data-xml="drawn"]')).toHaveLength(2);
   });
@@ -187,7 +214,7 @@ describe('the grid', () => {
     let calls = 0;
     open(
       { own: true },
-      { 'GET /users/u1/activity?kind=posts&limit=12': () => (++calls === 1 ? { ok: false, error: { kind: 'network', message: 'offline' } } : ok({ items: [post('p1')] })) },
+      { [OPENS]: () => (++calls === 1 ? { ok: false, error: { kind: 'network', message: 'offline' } } : ok({ items: [post('p1')] })) },
     );
     expect(await screen.findByText('Couldn’t load this')).toBeTruthy();
     expect(screen.queryByText('Nothing here yet.')).toBeNull();
