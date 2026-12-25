@@ -932,9 +932,9 @@ function pastures(g) {
   mountains(g, 303, { y: 62, high: 38, wide: 42, base: '#7898ab', shade: '#6087a0', light: '#adc7c3', snow: 13, snowShade: '#94b1cd', snowLight: '#ffffff', haze: '#d3e4c6', hazeAlpha: 0.55, to: 82 });
   land(g, 307, [82, 74, 68, 67, 70, 72, 68, 60], { base: '#86b254', light: '#c0da84', shade: '#4f8042', strokes: 1100 });
   const r = rng(111);
-  const flock = [];
-  for (let i = 0; i < 26; i++) flock.push([104 + (r() - 0.5) * 70, 74 + r() * 12]);
-  flock.sort((a, b) => a[1] - b[1]).forEach(([x, y], i) => sheep(g, x, y + 2, 0.4 + (y - 74) * 0.014, i % 3 !== 0, 70 + i, true));
+  // the flock, each with grass of its own round it
+  const flock = [[77, 77.5], [91, 76], [105.5, 77.8], [119, 76.6], [132, 78.6], [84, 82], [98, 83.2], [112, 82.4], [125.5, 84], [142, 85.6], [106, 88.6], [119.4, 90], [133, 90.6]];
+  flock.forEach(([x, y], i) => sheep(g, x + (r() - 0.5) * 2, y + (r() - 0.5), 0.4 + (y - 76) * 0.012, i % 3 !== 0, 70 + i, true));
   land(g, 311, [92, 91, 92, 95, 97, 95, 90, 86], { base: '#7aa94c', light: '#b9d67c', shade: '#447839', strokes: 1500 });
   // the spring the flock drinks from
   const spring = outline([[184, 101], [170, 100], [152, 103.5], [138, 107], [120, 109], [104, 113], [92, 119], [88, 126], [150, 126], [160, 117], [172, 110], [186, 108]]);
