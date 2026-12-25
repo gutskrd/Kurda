@@ -172,7 +172,7 @@ describe('the privacy policy on what the law asks to be stated', () => {
   });
 
   it('says what the rankings show, who is on them, and how to leave them', () => {
-    expect(en['privacy.visibility.rankings']).toMatch(/the Zêr someone holds now/);
+    expect(en['privacy.visibility.rankings']).toMatch(/a score: XP this week, this season or of all time/);
     expect(en['privacy.visibility.rankings']).toMatch(/only adults whose profile is visible to anyone or to Hevalo learners/);
     expect(en['privacy.visibility.rankings']).toMatch(/Turning off Weekly leagues in Settings takes you off every ranking/);
   });
