@@ -7,6 +7,54 @@ import { foldForSearch } from './shop-items.js';
  * adds or rewords has no entry and is shown as written.
  */
 const DESCRIPTIONS: Record<string, Record<Exclude<AppLocale, 'en'>, string>> = {
+  'The citadel of Hewlêr': {
+    ku: 'Keleha Hewlêrê', ckb: 'قەڵای هەولێر', de: 'Die Zitadelle von Hewlêr', es: 'La ciudadela de Hewlêr',
+    fr: 'La citadelle de Hewlêr', nl: 'De citadel van Hewlêr', tr: 'Hewlêr Kalesi', ar: 'قلعة هولير', fa: 'ارگ هولیر',
+  },
+  'The Delal bridge': {
+    ku: 'Pira Delal', ckb: 'پردی دەلال', de: 'Die Delal-Brücke', es: 'El puente Delal',
+    fr: 'Le pont Delal', nl: 'De Delalbrug', tr: 'Delal Köprüsü', ar: 'جسر دلال', fa: 'پل دلال',
+  },
+  'Winter evening in Hewraman': {
+    ku: 'Êvareke zivistanê li Hewramanê', ckb: 'ئێوارەیەکی زستان لە هەورامان', de: 'Winterabend in Hewraman', es: 'Noche de invierno en Hewraman',
+    fr: 'Soir d’hiver à Hewraman', nl: 'Winteravond in Hewraman', tr: 'Hewraman’da kış akşamı', ar: 'مساء شتوي في هورامان', fa: 'شب زمستانی در هورامان',
+  },
+  'Newroz torches in Akrê': {
+    ku: 'Meşaleyên Newrozê li Akrê', ckb: 'مەشخەڵی نەورۆز لە ئاکرێ', de: 'Newroz-Fackeln in Akrê', es: 'Antorchas de Newroz en Akrê',
+    fr: 'Torches de Newroz à Akrê', nl: 'Newroz-fakkels in Akrê', tr: 'Akrê’de Newroz meşaleleri', ar: 'مشاعل نوروز في آكري', fa: 'مشعل‌های نوروز در آکری',
+  },
+  'The black tent': {
+    ku: 'Konê reş', ckb: 'ڕەشماڵ', de: 'Das schwarze Zelt', es: 'La tienda negra',
+    fr: 'La tente noire', nl: 'De zwarte tent', tr: 'Kara çadır', ar: 'الخيمة السوداء', fa: 'سیاه‌چادر',
+  },
+  'Narcissus meadow': {
+    ku: 'Mêrga nêrgizan', ckb: 'مێرگی نێرگز', de: 'Narzissenwiese', es: 'Pradera de narcisos',
+    fr: 'Pré de narcisses', nl: 'Narcissenweide', tr: 'Nergis çayırı', ar: 'مرج النرجس', fa: 'نرگس‌زار',
+  },
+  'Watermelons of Amed': {
+    ku: 'Zebeşên Amedê', ckb: 'شووتیی ئامەد', de: 'Wassermelonen aus Amed', es: 'Sandías de Amed',
+    fr: 'Pastèques d’Amed', nl: 'Watermeloenen uit Amed', tr: 'Amed karpuzları', ar: 'بطيخ آمد', fa: 'هندوانه‌های آمد',
+  },
+  'Sheep on the high pastures': {
+    ku: 'Pez li zozanan', ckb: 'مەڕ لە کوێستان', de: 'Schafe auf den Hochweiden', es: 'Ovejas en los pastos de montaña',
+    fr: 'Moutons sur les alpages', nl: 'Schapen op de bergweiden', tr: 'Yaylada koyunlar', ar: 'أغنام في المراعي العالية', fa: 'گوسفندان در ییلاق',
+  },
+  'Olive groves of Efrîn': {
+    ku: 'Zeytûnên Efrînê', ckb: 'باخەکانی زەیتوونی عەفرین', de: 'Olivenhaine von Efrîn', es: 'Olivares de Efrîn',
+    fr: 'Oliveraies d’Efrîn', nl: 'Olijfgaarden van Efrîn', tr: 'Efrîn zeytinlikleri', ar: 'بساتين زيتون عفرين', fa: 'باغ‌های زیتون عفرین',
+  },
+  'Pomegranate orchard': {
+    ku: 'Baxê hinaran', ckb: 'باخی هەنار', de: 'Granatapfelgarten', es: 'Huerto de granados',
+    fr: 'Verger de grenadiers', nl: 'Granaatappelboomgaard', tr: 'Nar bahçesi', ar: 'بستان الرمان', fa: 'باغ انار',
+  },
+  'Night of the fireflies': {
+    ku: 'Şeva gûstêrkan', ckb: 'شەوی گوڵەستێرەکان', de: 'Nacht der Glühwürmchen', es: 'Noche de luciérnagas',
+    fr: 'Nuit des lucioles', nl: 'Nacht van de vuurvliegjes', tr: 'Ateş böceklerinin gecesi', ar: 'ليلة اليراعات', fa: 'شب کرم‌های شب‌تاب',
+  },
+  'Cranes over the mountains': {
+    ku: 'Quling li ser çiyayan', ckb: 'قوڵنگ بەسەر چیاکانەوە', de: 'Kraniche über den Bergen', es: 'Grullas sobre las montañas',
+    fr: 'Grues au-dessus des montagnes', nl: 'Kraanvogels boven de bergen', tr: 'Dağların üstünde turnalar', ar: 'كراكي فوق الجبال', fa: 'درناها بر فراز کوه‌ها',
+  },
   'Hevalo violet': {
     ku: 'Mora Hevalo', ckb: 'مۆری Hevalo', de: 'Hevalo-Violett', es: 'Violeta Hevalo',
     fr: 'Violet Hevalo', nl: 'Hevalo-violet', tr: 'Hevalo moru', ar: 'بنفسجي Hevalo', fa: 'بنفش Hevalo',

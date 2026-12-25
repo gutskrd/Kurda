@@ -19,6 +19,7 @@ import { fakeClient, fail, ok, testAuth } from '../reports/testing/auth';
 import { DEFAULT_PAPER, POTION_CAP, POTION_GEWHER, ZER_PACKS, newGarden, noTileStock, thingView, type GardenAnswer, type LettersHome } from '@kurda/shared';
 import { TRANSLATIONS } from '../i18n/translations';
 import { KIND_LABEL, type ShopItem } from './format';
+import { breaksAWord } from './ShopCard';
 import { ShopScreen } from './ShopScreen';
 import { CheckoutContextProvider, type CheckoutApi } from '../checkout/CheckoutProvider';
 import { CLOSED, type CheckoutState } from '../checkout/checkout';
@@ -209,6 +210,14 @@ describe('the Shop, in sections', () => {
     expect(getComputedStyle(within(word).getByText('Berbang')).whiteSpace).toBe('nowrap');
     const words = cardOf(screen.getByRole('button', { name: /^Gola Şîn,/ }));
     expect(getComputedStyle(within(words).getByText('Gola Şîn')).whiteSpace).not.toBe('nowrap');
+  });
+
+  it('sets a longer name smaller only where one of its words would break on a narrow card', () => {
+    expect(breaksAWord('Zeytûnên Efrînê', 75)).toBe(true);
+    expect(breaksAWord('Zeytûnên Efrînê', 86)).toBe(false);
+    expect(breaksAWord('Gola Şîn', 75)).toBe(false);
+    // before the grid is measured nothing is known, so nothing shrinks
+    expect(breaksAWord('Zeytûnên Efrînê', null)).toBe(false);
   });
 
   it('buys from the price on a card’s picture through the item’s sheet, and says what is missing when the purse is short', async () => {
