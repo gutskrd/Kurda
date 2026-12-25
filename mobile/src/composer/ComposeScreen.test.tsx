@@ -46,6 +46,7 @@ import { CheckoutContextProvider, type CheckoutApi } from '../checkout/CheckoutP
 import { CLOSED } from '../checkout/checkout';
 import { backOut, navigation, swipeBack } from '../play/testing/navigation';
 import { watchDialogs } from '../testing/dialogs';
+import { moveKeyboard } from '../testing/keyboard';
 
 patchReactNativeWeb({ reduceMotion: true });
 
@@ -121,6 +122,22 @@ describe('writing a post', () => {
     expect(within(foot).getByTestId('composer-count').textContent).toBe('0 / 3,000');
     // The keyboard is up as it opens.
     await waitFor(() => expect(document.activeElement).toBe(box));
+  });
+
+  it('keeps Post above the keyboard, with only the room for the home indicator behind it', async () => {
+    testAuth.client = fakeClient({ [DRAFTS]: ok({ posts: [] }) });
+    renderWithProviders(<ComposeScreen onExit={() => undefined} store={memoryStore()} />);
+    await screen.findByLabelText('Your post');
+    const raised = (): string[] => {
+      const paddings: string[] = [];
+      for (let el: HTMLElement | null = postButton(); el; el = el.parentElement) if (el.style.paddingBottom) paddings.push(el.style.paddingBottom);
+      return paddings;
+    };
+    expect(raised()).not.toContain('300px');
+    act(() => moveKeyboard(300));
+    expect(raised()).toContain('300px');
+    act(() => moveKeyboard(0));
+    expect(raised()).not.toContain('300px');
   });
 
   it('posts words as a saying, and forgets the draft once it is up', async () => {

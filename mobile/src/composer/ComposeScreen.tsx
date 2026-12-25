@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useEffectEvent, useMemo, useRef, useState } from 'react';
-import { Alert, Animated, Keyboard, KeyboardAvoidingView, Platform, ScrollView, StyleSheet, View } from 'react-native';
+import { Alert, Animated, Keyboard, Platform, ScrollView, StyleSheet, View } from 'react-native';
 import { Text, TextInput } from '../theme/Text';
 import { useNavigation, usePreventRemove, type NavigationAction } from '@react-navigation/native';
 import {
@@ -81,10 +81,11 @@ import { useComposerLoad } from './useComposerLoad';
 import { usePaperFlight } from './usePaperFlight';
 import { usePostPaper } from './usePostPaper';
 import { Avatar, ownAvatarUrl } from '../profile/Avatar';
-import { useScreenBottomInset } from '../navigation/tabBarLayout';
+import { useBarRoom } from '../navigation/tabBarLayout';
 import { getPost } from '../library/api';
 import { QuoteCard, quoteOfPost } from '../feed/QuoteCard';
 import type { SheetAction } from '../theme/actionSheet';
+import { KeyboardFollow } from '../theme/KeyboardFollow';
 import { SheetSlot } from '../theme/SheetSlot';
 import { PollEditor, PollLocked } from './PollEditor';
 import { ReplyRuleChip, ReplyRuleSheet, saveReplyRule } from './ReplyRule';
@@ -166,11 +167,9 @@ export function ComposeScreen({
   const { t, locale } = useI18n();
   // In right-to-left languages the rows start on the right and typing runs right to left, as on every other screen.
   const dir = useDirection();
-  // On iPhone a page sheet starts below the status bar, and the keyboard's room is counted from the sheet's own top.
+  // On iPhone the page is a sheet, which starts below the status bar.
   const sheet = Platform.OS === 'ios' && composePresentation(start) === 'modal';
-  const rootRef = useRef<View>(null);
-  const [sheetTop, setSheetTop] = useState(0);
-  const footRoom = useScreenBottomInset(spacing.sm);
+  const foot = useBarRoom(spacing.sm);
 
   const [state, setState] = useState<ComposerState>(() => emptyComposer());
   // The post being edited or finished, as it was.
@@ -588,18 +587,12 @@ export function ComposeScreen({
   return (
     <GradientBackground>
       <View
-        ref={rootRef}
         style={styles.flex}
-        onLayout={() => rootRef.current?.measureInWindow?.((_x, y) => setSheetTop(Math.max(0, Math.round(y))))}
+        accessibilityElementsHidden={cameraUp}
+        importantForAccessibility={cameraUp ? 'no-hide-descendants' : 'auto'}
+        aria-hidden={cameraUp}
       >
-        <KeyboardAvoidingView
-          style={styles.flex}
-          behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
-          keyboardVerticalOffset={sheet ? sheetTop : 0}
-          accessibilityElementsHidden={cameraUp}
-          importantForAccessibility={cameraUp ? 'no-hide-descendants' : 'auto'}
-          aria-hidden={cameraUp}
-        >
+        <KeyboardFollow behind={foot.behind}>
           <ComposerTopBar
             heading={mode === 'edit' ? t('composer.editTitle') : mode === 'finish' ? t('composer.finishTitle') : t('composer.newTitle')}
             sheet={sheet}
@@ -806,12 +799,12 @@ export function ComposeScreen({
               posting={posting}
               postable={postable}
               whyDisabled={whyDisabled}
-              bottom={footRoom}
+              bottom={foot.bottom}
               onPost={() => void submit()}
               onWhy={showWhy}
             />
           ) : null}
-        </KeyboardAvoidingView>
+        </KeyboardFollow>
       </View>
       {plane ? <PaperPlane from={plane.from} colors={sheetColors} stage={plane.stage} onDone={flight.planeDone} /> : null}
 

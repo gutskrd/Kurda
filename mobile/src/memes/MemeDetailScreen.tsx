@@ -15,6 +15,7 @@ import type { ApiError } from '../api/types';
 import { useTheme } from '../theme/ThemeProvider';
 import { Skeleton, SkeletonText } from '../theme/Skeleton';
 import { KeyboardFollow } from '../theme/KeyboardFollow';
+import { howManyComments } from '../comments/howMany';
 import { SheetSlot } from '../theme/SheetSlot';
 import { useBarRoom } from '../navigation/tabBarLayout';
 import { ScreenHeader } from '../navigation/ScreenHeader';
@@ -128,9 +129,9 @@ export function MemeDetailScreen({ postId, onExit }: { postId: string; onExit: (
                 {/* Short ("3.4K comments"), and whole for a screen reader. */}
                 <Text
                   style={[styles.commentsTitle, { color: colors.textSecondary }]}
-                  accessibilityLabel={post.commentCount === 1 ? undefined : t('feed.comments', { count: formatNumber(post.commentCount, locale) })}
+                  accessibilityLabel={post.commentCount === 1 ? undefined : howManyComments(post.commentCount, formatNumber(post.commentCount, locale), t)}
                 >
-                  {post.commentCount === 1 ? t('composer.commentOne') : t('feed.comments', { count: formatCompact(post.commentCount, locale) })}
+                  {howManyComments(post.commentCount, formatCompact(post.commentCount, locale), t)}
                 </Text>
                 <CommentList
                   thread={thread}

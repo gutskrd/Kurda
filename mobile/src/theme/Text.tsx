@@ -9,6 +9,7 @@ import {
   type TextProps,
   type TextStyle,
 } from 'react-native';
+import { lineRoom } from './lineRoom';
 
 /**
  * The app's text and text field. Arabic-script languages (Soranî, Arabic) are set larger and with taller lines, since
@@ -71,8 +72,9 @@ export function Text(props: TextProps & { ref?: Ref<NativeText> }): React.JSX.El
   if (digits !== String && Array.isArray(children) && children.some(isNumber)) {
     return createElement(Text, props, ...children.map((child: ReactNode) => (isNumber(child) ? digits(child) : child)));
   }
-  if (!rtl || noArabic(children)) return <NativeText {...props} />;
-  return <NativeText {...props} style={arabic(props.style, boxed(props.maxFontSizeMultiplier))} maxFontSizeMultiplier={capped(props.maxFontSizeMultiplier)} />;
+  if (!rtl || noArabic(children)) return <NativeText {...props} style={lineRoom(props.style)} />;
+  const style = arabic(props.style, boxed(props.maxFontSizeMultiplier));
+  return <NativeText {...props} style={lineRoom(style)} maxFontSizeMultiplier={capped(props.maxFontSizeMultiplier)} />;
 }
 
 export type TextInput = NativeTextInput;

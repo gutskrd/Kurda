@@ -744,10 +744,10 @@ export function PaperDesk({
   // The carriage rides the page while it is written on, waits at the start of an empty one, and stays with its lamp
   // while the lights are out, so the room does not light up whenever the keyboard goes.
   const showCarriage = tool === 'write' && (focused || empty || typeOut.typing || lightsOut) && !offering;
-  // The caret's line, the one above it and the carriage under it are kept above the keyboard; until the caret is
-  // measured, the last written line and the two under it.
+  // The caret's line, the one above it if there is one, and the carriage under it are kept above the keyboard; until
+  // the caret is measured, the last written line and the two under it.
   const caretTop = caretLine !== null ? lineFrame.top + Math.max(0, caretLine - 1) * step : Math.max(0, written - (lay.foot + lay.rule * 2) * scale);
-  const caretHeight = caretLine !== null ? step * 3.4 : lay.rule * 3 * scale;
+  const caretHeight = caretLine !== null ? step * (Math.min(caretLine, 1) + 2.4) : lay.rule * 3 * scale;
 
   return (
     <View ref={canvas} collapsable={false} style={styles.block}>

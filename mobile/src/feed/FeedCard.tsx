@@ -6,6 +6,7 @@ import { Pressable, ReachGroup } from '../theme/Pressable';
 import { useAuth } from '../auth/AuthContext';
 import { useIntents } from '../api/optimistic';
 import { useAccountGate } from '../auth/AccountGate';
+import { howManyComments } from '../comments/howMany';
 import { haptic } from '../feedback/haptics';
 import { HeartBurst, heldDim } from '../theme/MotionParts';
 import { useReducedMotion } from '../a11y/useReducedMotion';
@@ -191,7 +192,7 @@ export function usePostDeeds(item: FeedItem, engage: PostEngagementState, onComm
     {
       key: 'comment',
       icon: 'chat',
-      label: item.commentCount === 1 ? t('composer.commentOne') : t('feed.comments', { count: formatNumber(item.commentCount, locale) }),
+      label: howManyComments(item.commentCount, formatNumber(item.commentCount, locale), t),
       count: count(item.commentCount),
       onPress: onComment,
     },

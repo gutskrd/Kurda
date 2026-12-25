@@ -59,6 +59,7 @@ import { QuoteCard } from '../feed/QuoteCard';
 import { repliesClosedKey } from '../composer/ReplyRule';
 import { useFootBar } from '../navigation/footRoom';
 import { useBarRoom } from '../navigation/tabBarLayout';
+import { howManyComments } from '../comments/howMany';
 import { KeyboardFollow } from '../theme/KeyboardFollow';
 import { showNotice } from '../theme/notice';
 import { SheetSlot } from '../theme/SheetSlot';
@@ -339,9 +340,9 @@ export function LibraryPostScreen({ postId, openGift, onExit }: { postId: string
                 <>
                   <Text
                     style={[styles.commentsTitle, { color: colors.textSecondary }]}
-                    accessibilityLabel={post.commentCount === 1 ? undefined : t('feed.comments', { count: formatNumber(post.commentCount, locale) })}
+                    accessibilityLabel={post.commentCount === 1 ? undefined : howManyComments(post.commentCount, formatNumber(post.commentCount, locale), t)}
                   >
-                    {post.commentCount === 1 ? t('composer.commentOne') : t('feed.comments', { count: formatCompact(post.commentCount, locale) })}
+                    {howManyComments(post.commentCount, formatCompact(post.commentCount, locale), t)}
                   </Text>
                   <CommentList
                     thread={thread}

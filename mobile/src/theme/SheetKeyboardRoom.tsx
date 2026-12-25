@@ -1,19 +1,15 @@
-import { useRef, useState } from 'react';
-import { KeyboardAvoidingView, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
-import { KEYBOARD_ROOM } from './keyboard';
+import type { ReactNode } from 'react';
+import { StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
+import { KeyboardFollow } from './KeyboardFollow';
 
 /**
- * Keyboard room inside a page sheet. iOS sets the sheet below the top of the screen while the keyboard's edge is counted
- * from the window's top, so the view measures where the sheet starts and offsets by it, or the last field stays hidden.
+ * Keyboard room inside a page sheet. A sheet starts below the top of the screen but reaches down to its bottom edge, so
+ * the keyboard's own height is the room it needs, wherever the sheet stands.
  */
-export function SheetKeyboardRoom({ style, children }: { style?: StyleProp<ViewStyle>; children: React.ReactNode }): React.JSX.Element {
-  const holder = useRef<View>(null);
-  const [top, setTop] = useState(0);
+export function SheetKeyboardRoom({ style, children }: { style?: StyleProp<ViewStyle>; children: ReactNode }): React.JSX.Element {
   return (
-    <View ref={holder} style={styles.flex} onLayout={() => holder.current?.measureInWindow?.((_x, y) => setTop(Math.max(0, Math.round(y))))}>
-      <KeyboardAvoidingView style={[styles.flex, style]} behavior={KEYBOARD_ROOM} keyboardVerticalOffset={top}>
-        {children}
-      </KeyboardAvoidingView>
+    <View style={[styles.flex, style]}>
+      <KeyboardFollow>{children}</KeyboardFollow>
     </View>
   );
 }
