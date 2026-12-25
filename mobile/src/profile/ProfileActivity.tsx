@@ -1,19 +1,14 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Animated, StyleSheet, View, type NativeScrollEvent, type NativeSyntheticEvent } from 'react-native';
-import { Picture } from '../theme/Picture';
 import { Text } from '../theme/Text';
 import { useNavigation } from '@react-navigation/native';
 import { LinearGradient } from 'expo-linear-gradient';
-import { dateText, drawnOn, gameEmblemNamed, paperColors, paperOfPost } from '@kurda/shared';
+import { dateText, gameEmblemNamed } from '@kurda/shared';
 import { useAuth } from '../auth/AuthContext';
 import { useReducedMotion } from '../a11y/useReducedMotion';
 import { onPostDeleted, samePost, useDeleting } from '../composer/postDeleted';
+import { PostArt, SmallMark, smallPost, useSmallGround } from '../feed/PostArt';
 import { CARD_LABEL_KEY, feedImages, type FeedItem } from '../feed/types';
-import { PostOnPaper } from '../feed/PostPaper';
-import { sidesOf } from '../feed/postSides';
-import { WordsOnPaper, inkOver } from '../feed/PaperPage';
-import { PictureStickerLayer, aspectOf } from '../letters/StickerArt';
-import { stickersOn } from '../letters/stickerKit';
 import { GameArt } from '../games/GameArt';
 import { useI18n } from '../i18n/I18nContext';
 import { formatCompact } from '../i18n/format';
@@ -27,7 +22,7 @@ import { haptic } from '../feedback/haptics';
 import { Pressable } from '../theme/Pressable';
 import { Skeleton, SkeletonText } from '../theme/Skeleton';
 import { useTheme } from '../theme/ThemeProvider';
-import { fitted, radii, spacing, typography } from '../theme/tokens';
+import { radii, spacing, typography } from '../theme/tokens';
 import { PROFILE_SECTIONS, isShareable, type ProfileSection, type ProfileSections } from './sections';
 
 /** How many tiles a page brings. */
@@ -35,10 +30,8 @@ const PAGE = 12;
 /** The hairline between tiles. */
 const GAP = 2;
 const TAB_HEIGHT = 48;
-/** A tile of words: what they leave free round them, the strip its count stands on, their smallest size, and its turned up corner. */
-const TILE_ROOM = { top: spacing.sm, bottom: spacing.sm, left: spacing.sm, right: spacing.sm };
+/** Of a tile of words, the strip its count stands on and its turned up corner. */
 const TILE_FOOT = 32;
-const TILE_LEAST = fitted(typography.sizes.text, 0.88);
 const TILE_FOLD = 22;
 /** How near the end of the page, in points, the next page is asked for. */
 const NEAR_END = 600;
@@ -338,25 +331,19 @@ function TileSkeletons({ size, width, games = false }: { size: { width: number; 
 }
 
 /**
- * A post as a tile, with how often it was seen: its first picture, marked when there are several or words on its other
- * side, or its words on their paper, a corner of the sheet turned up. A sheet with something drawn on it is shown small.
+ * A post as a tile, with how often it was seen: its first picture, marked when there are several, or its words on their
+ * paper, a corner of the sheet turned up. Of two sides the other one stands small in a corner. A sheet with something
+ * drawn on it is shown small.
  */
 function PostTile({ item, size }: { item: FeedItem; size: { width: number; height: number } }): React.JSX.Element {
   const navigation = useNavigation<RootNavigation>();
-  const { colors } = useTheme();
   const { t, locale } = useI18n();
-  const dir = useDirection();
   const pictures = feedImages(item);
-  // Of two sides, the tile shows the one its writer made large.
-  const sides = sidesOf(item);
-  const picture = sides?.front === 'words' ? null : (pictures[0]?.url ?? null);
-  const paper = paperOfPost(item);
-  const drawn = !picture && !sides && drawnOn(item.decor) ? item.decor : null;
-  const under = picture ? colors.textOnScrim : inkOver(paper);
+  const small = useMemo(() => smallPost(item), [item]);
+  const ground = useSmallGround(small);
   const labelKey = CARD_LABEL_KEY[item.kind];
   const label = labelKey ? t(labelKey) : item.kind;
   const name = item.title || item.excerpt || label;
-  const mark = pictures.length > 1 ? 'tiles' : sides ? 'photo-page' : null;
   // a slideshow shows its first picture with a small mark, and says how many it has
   const count = pictures.length > 1 ? `, ${t('pictures.count', { count: pictures.length })}` : '';
   return (
@@ -364,38 +351,14 @@ function PostTile({ item, size }: { item: FeedItem; size: { width: number; heigh
       onPress={() => (item.targetType === 'library' ? navigation.navigate('LibraryPost', { postId: item.id }) : navigation.navigate('MemeDetail', { postId: item.id }))}
       accessibilityRole="button"
       accessibilityLabel={`${label}: ${name}${count}`}
-      style={[styles.tile, size, { backgroundColor: picture ? colors.controlTrack : paperColors(paper).sheet }]}
+      style={[styles.tile, size, { backgroundColor: ground }]}
     >
-      {picture ? (
-        <>
-          <Picture uri={picture} fade style={[styles.fill, item.review === 'held' ? styles.held : null]} />
-          <PictureStickerLayer stickers={stickersOn(item.decor?.stickers, 0)} uri={picture} aspect={aspectOf(pictures[0]!)} fit="cover" box={size} />
-        </>
-      ) : drawn ? (
-        <PostOnPaper body={item.excerpt ?? ''} decor={drawn} fill={size.height} />
-      ) : (
-        <WordsOnPaper
-          paper={paper}
-          title={item.title}
-          text={item.title ? null : item.excerpt}
-          {...size}
-          bed={TILE_FOOT}
-          fold={mark ? 0 : TILE_FOLD}
-          mirrored={dir.rtl}
-          room={TILE_ROOM}
-          most={typography.sizes.title}
-          least={TILE_LEAST}
-        />
-      )}
-      {mark ? (
-        <View style={[styles.mark, dir.rtl ? styles.markLeft : styles.markRight, picture ? styles.markOnArt : styles.markUnder]} pointerEvents="none">
-          <Icon name={mark} size={16} color={under} />
-        </View>
-      ) : null}
+      <PostArt item={item} small={small} size={size} bed={TILE_FOOT} fold={small.other ? 0 : TILE_FOLD} />
+      <SmallMark small={small} width={size.width} />
       {item.viewCount > 0 ? (
-        <Foot onArt={!!picture}>
-          <Icon name="eye" size={14} color={under} />
-          <Text style={[styles.footText, { color: under }]} numberOfLines={1}>
+        <Foot onArt={small.picture !== null}>
+          <Icon name="eye" size={14} color={small.ink} />
+          <Text style={[styles.footText, { color: small.ink }]} numberOfLines={1}>
             {formatCompact(item.viewCount, locale)}
           </Text>
         </Foot>
@@ -462,13 +425,6 @@ const styles = StyleSheet.create({
   tile: { overflow: 'hidden' },
   gameCover: { alignItems: 'center', justifyContent: 'center' },
   gameCaption: { paddingHorizontal: spacing.sm, paddingTop: 6, paddingBottom: spacing.sm },
-  fill: { width: '100%', height: '100%' },
-  held: { opacity: 0.55 },
-  mark: { position: 'absolute' },
-  markLeft: { left: spacing.sm },
-  markRight: { right: spacing.sm },
-  markUnder: { bottom: spacing.sm },
-  markOnArt: { top: spacing.sm, shadowColor: '#000000', shadowOpacity: 0.45, shadowRadius: 3, shadowOffset: { width: 0, height: 0 } },
   foot: { position: 'absolute', left: 0, right: 0, bottom: 0, alignItems: 'center', gap: 4, paddingTop: 28, paddingBottom: 6, paddingHorizontal: spacing.sm },
   footText: { fontSize: typography.sizes.text, fontWeight: typography.weights.semibold, fontVariant: ['tabular-nums'] },
   footDate: { fontSize: typography.sizes.text, opacity: 0.85 },

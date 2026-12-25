@@ -21,6 +21,7 @@ import dictFriend from '../../assets/stickers/dictFriend.webp';
 import dictLove from '../../assets/stickers/dictLove.webp';
 import wordWorld from '../../assets/stickers/wordWorld.webp';
 import wordStars from '../../assets/stickers/wordStars.webp';
+import wordHands from '../../assets/stickers/wordHands.webp';
 import wordBloom from '../../assets/stickers/wordBloom.webp';
 import wordMe from '../../assets/stickers/wordMe.webp';
 import wordHuman from '../../assets/stickers/wordHuman.webp';
@@ -107,6 +108,7 @@ export const STICKER_FILES = {
   dictLove,
   wordWorld,
   wordStars,
+  wordHands,
   wordBloom,
   wordMe,
   wordHuman,

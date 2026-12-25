@@ -123,7 +123,7 @@ jobs:
           retention-days: 7
       - name: 'Walk 4: Home, new post, stickers, menus, chat, large letters, dark and right to left'
         if: always() && steps.person.outcome == 'success'
-        run: LOOK_OUT="$LOOK_OUT/4" mobile/look/walk.sh 17 10 20 09 06 08 18 12 11
+        run: LOOK_OUT="$LOOK_OUT/4" mobile/look/walk.sh 17 10 20 21 09 06 08 18 12 11
         timeout-minutes: 45
       - if: always() && steps.person.outcome == 'success'
         uses: actions/upload-artifact@v7

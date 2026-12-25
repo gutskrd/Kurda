@@ -33,6 +33,15 @@ export function useQuieted(): (authorId: string) => boolean {
 /** Posts marked "Not interested" from this phone so far. */
 export const useNotInterested = notInterestedPosts.useHidden;
 
+/** How a post was turned down here: itself, or its writer. */
+export type TurnedDown = 'not' | Quieting;
+export function useTurnedDown(): (post: Pick<FeedItem, 'targetType' | 'id' | 'author'>) => TurnedDown | null {
+  const muted = quieted.mute.useHidden();
+  const less = quieted.less.useHidden();
+  const not = useNotInterested();
+  return (post) => (muted.has(post.author.id) ? 'mute' : less.has(post.author.id) ? 'less' : not.has(quietKey(post)) ? 'not' : null);
+}
+
 /** Keeps a person's posts away, or lets them back; a refusal leaves it as it was. */
 export async function quietPerson(client: ApiClient, how: Quieting, userId: string, on: boolean): Promise<ApiResult<unknown>> {
   const { hide, unhide } = quieted[how];
@@ -45,47 +54,52 @@ export async function quietPerson(client: ApiClient, how: Quieting, userId: stri
 
 type QuietPost = Pick<FeedItem, 'targetType' | 'id'> & { authorId: string; authorName?: string };
 
-export function useQuiet(): { notInterested: (post: QuietPost) => void; less: (post: QuietPost) => void; mute: (post: QuietPost) => void } {
+async function quietPost(client: ApiClient, post: QuietPost, on: boolean): Promise<ApiResult<unknown>> {
+  const { hide, unhide } = notInterestedPosts;
+  const key = quietKey(post);
+  (on ? hide : unhide)(key);
+  const res = await client.post(`/posts/${post.targetType}/${post.id}/not-interested`, { on });
+  if (!res.ok) (on ? unhide : hide)(key);
+  return res;
+}
+
+export interface Quiet {
+  notInterested: (post: QuietPost) => void;
+  less: (post: QuietPost) => void;
+  mute: (post: QuietPost) => void;
+  undo: (post: QuietPost, how: TurnedDown) => void;
+  /** What was done, in a few words. */
+  said: (how: TurnedDown, name: string) => string;
+}
+
+/** With `inPlace`, the screen says what was done and offers Undo where the post stood, so no snack does. */
+export function useQuiet({ inPlace = false }: { inPlace?: boolean } = {}): Quiet {
   const { client, user } = useAuth();
   const { t } = useI18n();
   const say = useSayNotSaved();
   // Only a grown-up's Home is ordered by what they turned down, so only they are told of fewer.
   const adult = user?.knownAdult === true;
 
-  const ask = useCallback(
-    (put: (on: boolean) => Promise<ApiResult<unknown>>, done: string) => {
-      const set = async (on: boolean): Promise<boolean> => {
-        const res = await put(on);
-        if (!res.ok) {
-          haptic('error');
-          say(res.error);
-        }
-        return res.ok;
-      };
-      void set(true).then((ok) => {
-        if (ok) showSnack({ text: done, action: { label: t('common.undo'), onPress: () => void set(false) } });
-      });
+  const set = useCallback(
+    async (post: QuietPost, how: TurnedDown, on: boolean): Promise<boolean> => {
+      const res = await (how === 'not' ? quietPost(client, post, on) : quietPerson(client, how, post.authorId, on));
+      if (!res.ok) {
+        haptic('error');
+        say(res.error);
+      }
+      return res.ok;
     },
-    [t, say],
+    [client, say],
   );
 
-  return useMemo(
-    () => ({
-      notInterested: (post) =>
-        ask(
-          async (on) => {
-            const key = quietKey(post);
-            const { hide, unhide } = notInterestedPosts;
-            (on ? hide : unhide)(key);
-            const res = await client.post(`/posts/${post.targetType}/${post.id}/not-interested`, { on });
-            if (!res.ok) (on ? unhide : hide)(key);
-            return res;
-          },
-          t(adult ? 'feed.notInterestedDone' : 'feed.postHidden'),
-        ),
-      less: (post) => ask((on) => quietPerson(client, 'less', post.authorId, on), t('feed.lessFromDone', { name: post.authorName ?? '' })),
-      mute: (post) => ask((on) => quietPerson(client, 'mute', post.authorId, on), t('feed.mutedWho', { name: post.authorName ?? '' })),
-    }),
-    [ask, client, t, adult],
-  );
+  return useMemo(() => {
+    const said = (how: TurnedDown, name: string): string =>
+      how === 'not' ? t(adult ? 'feed.notInterestedDone' : 'feed.postHidden') : t(how === 'less' ? 'feed.lessFromDone' : 'feed.mutedWho', { name });
+    const ask = (how: TurnedDown) => (post: QuietPost) => {
+      void set(post, how, true).then((ok) => {
+        if (ok && !inPlace) showSnack({ text: said(how, post.authorName ?? ''), action: { label: t('common.undo'), onPress: () => void set(post, how, false) } });
+      });
+    };
+    return { notInterested: ask('not'), less: ask('less'), mute: ask('mute'), undo: (post, how) => void set(post, how, false), said };
+  }, [set, t, adult, inPlace]);
 }

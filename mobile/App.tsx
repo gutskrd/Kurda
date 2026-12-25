@@ -141,6 +141,7 @@ import { noteScreen } from './src/errors/crashReporting';
 import { SettingsScreen } from './src/screens/SettingsScreen';
 import { SettingsPageScreen } from './src/settings/SettingsPageScreen';
 import { BlockedUsersScreen } from './src/social/BlockedUsersScreen';
+import { CommunityPostScreen } from './src/feed/community/CommunityPostScreen';
 import { QuietedScreen } from './src/feed/QuietedScreen';
 import { MyReportsScreen } from './src/reports/MyReportsScreen';
 import { AccountStandingScreen } from './src/reports/AccountStandingScreen';
@@ -958,6 +959,9 @@ function SignedInRoot() {
       </RootStack.Screen>
       <RootStack.Screen name="ForgotPassword" options={card}>
         {({ route, navigation }) => <ForgotPasswordForm email={route.params?.email} onBack={backFrom(navigation)} />}
+      </RootStack.Screen>
+      <RootStack.Screen name="CommunityPost" options={card}>
+        {({ route, navigation }) => <CommunityPostScreen postKey={route.params.postKey} onExit={backFrom(navigation)} />}
       </RootStack.Screen>
       <RootStack.Screen name="LibraryPost" options={card} getId={libraryPostRouteId}>
         {({ route, navigation }) => <LibraryPostScreen postId={route.params.postId} openGift={route.params.openGift} onExit={backFrom(navigation)} />}

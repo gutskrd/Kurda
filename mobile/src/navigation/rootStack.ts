@@ -128,6 +128,8 @@ export type RootStackParamList = {
   ChildProfile: undefined;
   BlockedUsers: undefined;
   QuietedUsers: undefined;
+  /** A post opened from Home's Community grid, with the grid's next ones a swipe further (feed/community). */
+  CommunityPost: { postKey: string };
   /** Your reports and what became of them (reports/MyReportsScreen). */
   MyReports: undefined;
   /** What is limited on your account and why, with "Ask for a review" (reports/AccountStandingScreen). */

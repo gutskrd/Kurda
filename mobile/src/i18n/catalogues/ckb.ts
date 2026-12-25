@@ -5966,7 +5966,7 @@ export const ckb: Catalog = {
   'letters.sticker.name.fernPage': 'سەرخەس',
   'letters.sticker.name.ladybirds': 'خاڵخاڵۆکە لەسەر گوڵ',
   'letters.sticker.name.goose': 'قاز',
-  'letters.sticker.name.friends': 'ورچ و کەروێشک',
+  'letters.sticker.name.friends': 'ورچ و بەرخ',
   'letters.sticker.name.penguins': 'پەنگوینەکان',
   'letters.sticker.name.fawns': 'دوو کارمامزی خەوتوو',
   'letters.sticker.name.sleepingFawn': 'کارمامزێکی خەوتوو و باڵندەیەک',
@@ -6004,4 +6004,5 @@ export const ckb: Catalog = {
   'chat.sticker': 'ستیکەر: {name}',
   'letters.sticker.kept': 'خرایە ناو دڵخوازەکان',
   'letters.sticker.letGo': 'لە دڵخوازەکان لابرا',
+  'page.community': 'کۆمەڵگا',
 };

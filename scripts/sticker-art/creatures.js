@@ -372,5 +372,5 @@ function paws() {
   return cutOut(pic, 1.9);
 }
 
-export { dots, piece, placed, strokes };
+export { dots, filled, piece, placed, strokes };
 export const CREATURES = { goose, friends, penguins, fawns, bee, birds, paws };

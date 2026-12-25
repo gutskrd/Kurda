@@ -5959,7 +5959,7 @@ export const es: Catalog = {
   'letters.sticker.name.fernPage': 'Helecho',
   'letters.sticker.name.ladybirds': 'Mariquitas en una flor',
   'letters.sticker.name.goose': 'Ganso',
-  'letters.sticker.name.friends': 'Oso y conejo',
+  'letters.sticker.name.friends': 'Oso y cordero',
   'letters.sticker.name.penguins': 'Pingüinos',
   'letters.sticker.name.fawns': 'Dos cervatillos dormidos',
   'letters.sticker.name.sleepingFawn': 'Cervatillo dormido con un pájaro',
@@ -5997,4 +5997,5 @@ export const es: Catalog = {
   'chat.sticker': 'Pegatina: {name}',
   'letters.sticker.kept': 'Añadida a favoritas',
   'letters.sticker.letGo': 'Quitada de favoritas',
+  'page.community': 'Comunidad',
 };

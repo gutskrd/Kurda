@@ -1,7 +1,7 @@
-import { useCallback, useEffect, useEffectEvent, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useEffectEvent, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useFocusEffect, useIsFocused, useNavigation, useScrollToTop } from '@react-navigation/native';
 import { StatusBar } from 'expo-status-bar';
-import { FlatList, RefreshControl, StyleSheet, View, type LayoutChangeEvent, type NativeScrollEvent, type NativeSyntheticEvent } from 'react-native';
+import { Animated, FlatList, RefreshControl, StyleSheet, View, type LayoutChangeEvent, type NativeScrollEvent, type NativeSyntheticEvent } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { DEFAULT_FEED_PERIOD, plainFeedSort, type FeedSort, type HomeScope } from '@kurda/shared';
 import { useReducedMotion } from '../a11y/useReducedMotion';
@@ -15,17 +15,20 @@ import { useI18n } from '../i18n/I18nContext';
 import { useUnread } from '../messages/unread';
 import type { TabNavigation } from '../navigation/rootStack';
 import { useTabBarRoom } from '../navigation/tabBarLayout';
-import { useTabBarScroll } from '../navigation/tabBarScroll';
+import { resetTabBar, useTabBarScroll } from '../navigation/tabBarScroll';
 import { AsyncBoundary } from '../net/AsyncBoundary';
 import { ParentalWallBody } from '../parental/ParentalNote';
 import { useClosedHere } from '../parental/supervision';
+import { timing } from '../theme/animate';
 import { EmptyState } from '../theme/EmptyState';
+import { duration } from '../theme/motion';
 import { PageFoot } from '../theme/PageFoot';
 import { fetchAhead } from '../theme/Picture';
 import { SheetSlot } from '../theme/SheetSlot';
 import { Skeleton } from '../theme/Skeleton';
 import { useTheme } from '../theme/ThemeProvider';
 import { layout, spacing } from '../theme/tokens';
+import { CommunityGrid, type CommunityGridRef } from './community/CommunityGrid';
 import { FeedFilterSheet, filterLabel, isDefaultFilter, normalise, plainFilter, sortLabel, type FeedFilterValue } from './FeedFilter';
 import { NewPostsPill } from './NewPostsPill';
 import { PAGE_INK, inkOver } from './PaperPage';
@@ -38,12 +41,15 @@ import { shutFaces } from './usePostEngagement';
 import { RestPage } from './page/RestPage';
 import { TodayPage } from './page/TodayPage';
 import { groundOf, useHomePages, type HomePageItem, type HomeQuery } from './page/useHomePages';
+import { useTurned } from './page/useTurned';
+import { follow, type Way } from './page/way';
 import { asSection, feedImages, type FeedItem } from './types';
 
 /**
  * Home, one page to a screen: today first (friends' days, the one thing to do next, and the first post under them where
  * there is room), then what people shared, swiped through one at a time with a page from Hevalo now and then, to an
- * honest end. The header over the pages starts a post, chooses whose posts and which, and opens search.
+ * honest end. The header over the pages starts a post, chooses whose posts and which, and opens search. Community, the
+ * second of its sides, is a grid laid over the pages, which stay where they were left.
  *
  * `section` and `kind` open Home on one half or kind (a link, or the menu's Writing and Pictures); the screen applies
  * them once and calls `onFilterShown`.
@@ -51,15 +57,12 @@ import { asSection, feedImages, type FeedItem } from './types';
 
 /** How many pages below the one shown have their pictures fetched ahead. */
 const PICTURES_AHEAD = 3;
-/** Scrolled this far the header goes, or comes back. */
-const TURN = 24;
 
 type Below = { type: 'state'; key: 'state'; loading: boolean } | HomePageItem;
 type Page = { type: 'today'; key: 'today' } | Below;
 const TODAY: Page = { type: 'today', key: 'today' };
 /** Room over the words of what stands under today, whose header is above it. */
 const UNDER_TOP = spacing.ml;
-const NONE: ReadonlySet<string> = new Set();
 
 export function CivakScreen({
   section,
@@ -94,7 +97,12 @@ export function CivakScreen({
     return wallEnds ? { ...value, sort: 'newest', period: DEFAULT_FEED_PERIOD } : value;
   }, [chosen, plainSort, wallEnds]);
   const plain = isDefaultFilter(filter, plainSort);
-  const [scope, setScope] = useState<HomeScope>('all');
+  // Whose posts the pages are, and whether Community stands over them; it is read when it is first chosen.
+  const [scope, setScope] = useState<Exclude<HomeScope, 'community'>>('all');
+  const [community, setCommunity] = useState(false);
+  const inGrid = community && !wallClosed;
+  const [met, setMet] = useState(false);
+  const grid = useRef<CommunityGridRef>(null);
   // Unless the reader chose an order, none is asked for: the server's own is the plain one.
   const query = useMemo<HomeQuery>(
     () => ({ scope, section: filter.section, kind: filter.kind, ...(filter.sort === plainSort ? {} : { sort: filter.sort, period: filter.period }) }),
@@ -103,7 +111,8 @@ export function CivakScreen({
   const listRef = useRef<FlatList<Page>>(null);
   const tall = useRef(0);
   const [index, setIndex] = useState(0);
-  const at = useRef({ index: 0, from: 0, back: false });
+  const at = useRef({ index: 0 });
+  const way = useRef<Way>({ from: 0, back: false });
   // The page Home opens on, when one is asked for before the screen has been measured.
   const [start, setStart] = useState(0);
   const toPage = useCallback((to: number, animated: boolean) => {
@@ -143,9 +152,12 @@ export function CivakScreen({
   const bar = useTabBarRoom();
   const room = useMemo<PageRoom>(() => ({ top: insets.top + HOME_HEADER, bottom: bar + spacing.sm }), [insets.top, bar]);
 
-  // Tapping Home while on Home goes back to today's page.
-  useScrollToTop(listRef);
+  // Tapping Home while on Home goes back to today's page, or to the top of the grid.
+  const gridUp = useRef(inGrid);
+  gridUp.current = inGrid;
+  useScrollToTop(useRef({ scrollToTop: () => (gridUp.current ? grid.current?.toTop(true) : listRef.current?.scrollToOffset({ offset: 0, animated: true })) }));
   const [headed, setHeaded] = useState(true);
+  const [gridHeaded, setGridHeaded] = useState(true);
 
   // The room under today's own part, for the first post. Settled only while today is on screen, so the pages never move
   // under somebody further on, and only once the day is read, since a first lesson takes that room.
@@ -177,6 +189,7 @@ export function CivakScreen({
   );
   const choose = useCallback(
     (next: FeedFilterValue) => {
+      setCommunity(false);
       setChosen(normalise(next));
       toFirst(false);
     },
@@ -199,24 +212,16 @@ export function CivakScreen({
     }, [refreshBadges]),
   );
 
-  // The header goes on the way on and comes back on the way back.
   const height = size?.height ?? 0;
   const onScroll = useCallback(
     (e: NativeSyntheticEvent<NativeScrollEvent>) => {
       if (height <= 0) return;
       const y = e.nativeEvent.contentOffset.y;
-      const now = at.current;
-      // The farthest point of the way being gone, which a turn is measured from.
-      if (now.back ? y < now.from : y > now.from) now.from = y;
-      const turned = now.back ? y - now.from > TURN : now.from - y > TURN;
-      if (turned) {
-        now.from = y;
-        now.back = !now.back;
-      }
-      setHeaded(now.back || y < height / 2);
+      follow(way.current, y);
+      setHeaded(way.current.back || y < height / 2);
       const page = Math.max(0, Math.round(y / height));
-      if (page !== now.index) {
-        now.index = page;
+      if (page !== at.current.index) {
+        at.current.index = page;
         setIndex(page);
         shutFaces();
       }
@@ -233,13 +238,13 @@ export function CivakScreen({
   // What the page shown means for the rest: its post is noted as seen, and the next pictures are on their way.
   useEffect(() => {
     const shown = index === 0 ? first : pages[index];
-    if (focused) standing(shown && shown.type !== 'state' && shown.type !== 'today' ? (read?.indexOf(shown) ?? -1) : -1);
+    if (focused) standing(!inGrid && shown && shown.type !== 'state' && shown.type !== 'today' ? (read?.indexOf(shown) ?? -1) : -1);
     fetchAhead(
       pages
         .slice(index + 1, index + 1 + PICTURES_AHEAD)
         .flatMap((page) => (page.type === 'post' ? feedImages(page.post).slice(0, 1).map((picture) => picture.url) : [])),
     );
-  }, [index, pages, first, read, standing, focused]);
+  }, [index, pages, first, read, standing, focused, inGrid]);
 
   // A pull asks the friends row again too: who is online moves faster than the posts.
   const [pulls, setPulls] = useState(0);
@@ -249,16 +254,8 @@ export function CivakScreen({
     await refresh();
   }, [refresh]);
 
-  // Posts of which somebody looked at the other side, by key, and whether a finger is moving a small side now.
-  const [turned, setTurned] = useState<ReadonlySet<string>>(NONE);
-  const onTurned = useCallback((key: string, now: boolean) => {
-    setTurned((was) => {
-      const next = new Set(was);
-      if (now) next.add(key);
-      else next.delete(key);
-      return next;
-    });
-  }, []);
+  // The posts turned to their other side, and whether a finger is moving a small side now.
+  const { turned, onTurned } = useTurned();
   const [holding, setHolding] = useState(false);
 
   const [talk, setTalk] = useState<FeedItem | null>(null);
@@ -316,9 +313,26 @@ export function CivakScreen({
   };
 
   const front = pages[Math.min(index, pages.length - 1)]!;
-  const ground = groundOf(front, turned.has(front.key));
+  const ground = inGrid ? null : groundOf(front, turned.has(front.key));
   const ink = ground === null ? colors.textPrimary : ground === 'pictures' ? PAGE_INK.light : inkOver(ground);
   const light = ground === null ? scheme === 'dark' : ink === PAGE_INK.light;
+
+  const toSide = (next: HomeScope): void => {
+    if (next === (inGrid ? 'community' : scope)) {
+      if (inGrid) grid.current?.toTop(!reduce);
+      else setFiltering(true);
+      return;
+    }
+    if (next === 'friends' && !mayDo('friends')) return;
+    resetTabBar();
+    setCommunity(next === 'community');
+    if (next === 'community') {
+      setMet(true);
+    } else if (next !== scope) {
+      setScope(next);
+      toFirst(false);
+    }
+  };
 
   return (
     <View style={[styles.screen, { backgroundColor: colors.background }]} onLayout={measure} testID="home">
@@ -342,42 +356,47 @@ export function CivakScreen({
           onScroll={tabScroll}
           scrollEventThrottle={16}
           showsVerticalScrollIndicator={false}
-          scrollsToTop
+          scrollsToTop={!inGrid}
+          accessibilityElementsHidden={inGrid}
+          importantForAccessibility={inGrid ? 'no-hide-descendants' : 'auto'}
           ListFooterComponent={home.more === 'loading' || home.more === 'failed' ? <PageFoot state={home.more} onRetry={() => loadMore(true)} endLabel={t('list.end')} /> : null}
         />
       ) : null}
+      {size && met && !wallClosed ? (
+        <Over shown={inGrid}>
+          <CommunityGrid ref={grid} size={size} room={room} shown={inGrid} ranked={plainSort !== 'newest'} onHeaded={setGridHeaded} onCompose={compose} />
+        </Over>
+      ) : null}
       <HomeHeader
-        shown={headed}
+        shown={inGrid ? gridHeaded : headed}
         ink={ink}
+        ground={inGrid ? colors.background : undefined}
         scopes={
           wallClosed
             ? null
             : {
-                value: scope,
+                value: inGrid ? 'community' : scope,
                 first: t(plainSort === 'newest' ? 'feed.sort.newest' : 'feed.sort.foryou'),
-                onChange: (next) => {
-                  if (next === 'friends' && !mayDo('friends')) return;
-                  if (next !== scope) setScope(next);
-                  toFirst(next === scope && !reduce);
-                },
+                opens: !inGrid,
+                onChange: toSide,
               }
         }
         narrowed={
-          plain || wallClosed
+          plain || wallClosed || inGrid
             ? null
             : {
                 label: [scope === 'friends' ? t('page.friends') : null, filterLabel(t, filter), sortLabel(t, filter, plainSort)].filter(Boolean).join(' · '),
                 clearLabel: t('civak.filter.clear'),
+                onOpen: () => setFiltering(true),
                 onClear: () => choose(plainFilter(plainSort)),
               }
         }
         onNew={compose}
-        onFilter={wallClosed ? null : () => setFiltering(true)}
         onSearch={isChild ? null : () => navigation.navigate('Search')}
       />
       <View style={[styles.pill, { top: room.top }]} pointerEvents="box-none">
         <NewPostsPill
-          count={home.waiting ? 1 : 0}
+          count={home.waiting && !inGrid ? 1 : 0}
           onPress={() => {
             home.showWaiting();
             toFirst(!reduce);
@@ -389,6 +408,32 @@ export function CivakScreen({
       {day ? <TodayDaySheet day={day} /> : null}
       {chooser}
     </View>
+  );
+}
+
+/** Lays one of Home's sides over the pages, which stay as they are under it; out of sight it takes no touch and says nothing. */
+function Over({ shown, children }: { shown: boolean; children: ReactNode }): React.JSX.Element {
+  const reduce = useReducedMotion();
+  const at = useRef(new Animated.Value(0)).current;
+  useEffect(() => {
+    if (reduce) {
+      at.setValue(shown ? 1 : 0);
+      return undefined;
+    }
+    const run = timing(at, shown ? 1 : 0, duration.quick);
+    run.start();
+    return () => run.stop();
+  }, [shown, reduce, at]);
+  return (
+    <Animated.View
+      style={[styles.over, { opacity: at }]}
+      pointerEvents={shown ? 'auto' : 'none'}
+      accessibilityElementsHidden={!shown}
+      importantForAccessibility={shown ? 'auto' : 'no-hide-descendants'}
+      collapsable={false}
+    >
+      {children}
+    </Animated.View>
   );
 }
 
@@ -405,6 +450,7 @@ function PageSkeleton(): React.JSX.Element {
 
 const styles = StyleSheet.create({
   screen: { flex: 1 },
+  over: { ...StyleSheet.absoluteFill },
   state: { justifyContent: 'center', paddingHorizontal: layout.gutter },
   skeleton: { gap: spacing.md },
   pill: { position: 'absolute', left: 0, right: 0, height: 0 },

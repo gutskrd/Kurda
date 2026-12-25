@@ -6013,7 +6013,8 @@ export type TranslationKey =
   | 'chat.preview.sticker'
   | 'chat.sticker'
   | 'letters.sticker.kept'
-  | 'letters.sticker.letGo';
+  | 'letters.sticker.letGo'
+  | 'page.community';
 
 /** One language's strings, every key required, so a missing one is a type error in that language's file. */
 export type Catalog = Record<TranslationKey, string>;

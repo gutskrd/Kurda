@@ -5960,7 +5960,7 @@ export const nl: Catalog = {
   'letters.sticker.name.fernPage': 'Varen',
   'letters.sticker.name.ladybirds': 'Lieveheersbeestjes op een bloem',
   'letters.sticker.name.goose': 'Gans',
-  'letters.sticker.name.friends': 'Beer en konijn',
+  'letters.sticker.name.friends': 'Beer en lam',
   'letters.sticker.name.penguins': 'Pinguïns',
   'letters.sticker.name.fawns': 'Twee slapende hertjes',
   'letters.sticker.name.sleepingFawn': 'Slapend hertje met een vogel',
@@ -5998,4 +5998,5 @@ export const nl: Catalog = {
   'chat.sticker': 'Sticker: {name}',
   'letters.sticker.kept': 'Toegevoegd aan favorieten',
   'letters.sticker.letGo': 'Verwijderd uit favorieten',
+  'page.community': 'Community',
 };

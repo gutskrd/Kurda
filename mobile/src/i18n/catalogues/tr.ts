@@ -5953,7 +5953,7 @@ export const tr: Catalog = {
   'letters.sticker.name.fernPage': 'Eğrelti otu',
   'letters.sticker.name.ladybirds': 'Çiçekte uğur böcekleri',
   'letters.sticker.name.goose': 'Kaz',
-  'letters.sticker.name.friends': 'Ayı ve tavşan',
+  'letters.sticker.name.friends': 'Ayı ile kuzu',
   'letters.sticker.name.penguins': 'Penguenler',
   'letters.sticker.name.fawns': 'Uyuyan iki yavru ceylan',
   'letters.sticker.name.sleepingFawn': 'Uyuyan yavru ceylan ve kuş',
@@ -5991,4 +5991,5 @@ export const tr: Catalog = {
   'chat.sticker': 'Çıkartma: {name}',
   'letters.sticker.kept': 'Favorilere eklendi',
   'letters.sticker.letGo': 'Favorilerden çıkarıldı',
+  'page.community': 'Topluluk',
 };
