@@ -1,11 +1,10 @@
 /**
- * The garden's well as the page shows it: how long it still rests, counted down from when the garden was read, the gems
- * that fetch it now, the card under the garden with its one button, and the price ladder in its own sheet.
+ * The garden's well as the page shows it: how long it still rests, counted down from when the garden was read, the card
+ * under the garden with its one button, and what each fetch brings in its own sheet.
  */
 import { useEffect, useState } from 'react';
-import { numberFormat, WELL_HURRY, clockOf, gardenPictureOf, hurryPrice, type MyGarden } from '@kurda/shared';
+import { numberFormat, clockOf, gardenPictureOf, type MyGarden } from '@kurda/shared';
 import { Button } from '../components/Button';
-import { GemIcon } from '../components/icons';
 import { useLocale, useT } from '../i18n/I18nProvider';
 import { kindLabel, kindNamed } from './names';
 import { pictureUrl } from './GardenScene';
@@ -67,36 +66,16 @@ export function clockWords(left: number, locale: string): string {
 
 interface FetchProps {
   left: number;
-  gewher: number;
   busy: boolean;
-  number: (n: number) => string;
-  /** fetches the well; `pay` is the price shown while it rests, the most the learner agreed to */
-  onFetch: (pay?: number) => void;
+  onFetch: () => void;
 }
 
-/** The well's one button: fetch its water while it is full, or fetch it now for the gems its rest still asks. */
-function FetchButton({ left, gewher, busy, number, onFetch, block }: FetchProps & { block?: boolean }): React.JSX.Element {
+/** The well's one button, which fetches its water once it is full. */
+function FetchButton({ left, busy, onFetch, block }: FetchProps & { block?: boolean }): React.JSX.Element {
   const t = useT();
-  if (left <= 0)
-    return (
-      <Button block={block} busy={busy} onClick={() => onFetch()}>
-        {t('garden.well.fetch')}
-      </Button>
-    );
-  const price = hurryPrice(left);
-  const short = Math.max(0, price - gewher);
   return (
-    <Button
-      block={block}
-      variant="secondary"
-      busy={busy}
-      disabled={short > 0}
-      whyDisabled={t('garden.shop.short', { count: number(short) })}
-      aria-label={price === 1 ? t('garden.well.nowNamed.one') : t('garden.well.nowNamed', { count: number(price) })}
-      onClick={() => onFetch(price)}
-    >
-      <GemIcon size={18} />
-      {t('garden.well.now', { count: number(price) })}
+    <Button block={block} busy={busy} disabled={left > 0} whyDisabled={t('garden.well.resting')} onClick={onFetch}>
+      {t('garden.well.fetch')}
     </Button>
   );
 }
@@ -114,13 +93,12 @@ export function WellCard({
   well,
   level,
   at,
-  gewher,
   busy,
   number,
   onFetch,
   onFull,
   onOpen,
-}: Omit<FetchProps, 'left'> & { well: GardenWell; level: number; at: number; onFull: () => void; onOpen: () => void }): React.JSX.Element {
+}: Omit<FetchProps, 'left'> & { well: GardenWell; level: number; at: number; number: (n: number) => string; onFull: () => void; onOpen: () => void }): React.JSX.Element {
   const t = useT();
   const locale = useLocale();
   const left = useWellLeft(well.readyIn, at);
@@ -142,21 +120,16 @@ export function WellCard({
           {wellStatus(t, well, left, locale, number)}
         </p>
       </div>
-      <FetchButton left={left} gewher={gewher} busy={busy} number={number} onFetch={onFetch} />
+      <FetchButton left={left} busy={busy} onFetch={onFetch} />
     </section>
   );
 }
 
-/**
- * The well's part of its sheet: what each fetch brings and how long it rests, the button, and what fetching early costs
- * for each stretch of time still to wait, the stretch it is in now marked.
- */
-export function WellDetail({ well, at, gewher, busy, number, onFetch }: Omit<FetchProps, 'left'> & { well: GardenWell; at: number }): React.JSX.Element {
+/** The well's part of its sheet: what each fetch brings and how long it rests, and the button. */
+export function WellDetail({ well, at, busy, number, onFetch }: Omit<FetchProps, 'left'> & { well: GardenWell; at: number; number: (n: number) => string }): React.JSX.Element {
   const t = useT();
   const locale = useLocale();
   const left = useWellLeft(well.readyIn, at);
-  const rungs = WELL_HURRY.filter((h, i) => i === 0 || WELL_HURRY[i - 1]!.within < well.rest);
-  const now = left > 0 ? rungs.find((h) => left <= h.within * 60_000) ?? rungs[rungs.length - 1]! : null;
   return (
     <>
       <p className="garden-hint">{t('garden.well.each', { count: number(well.drops), time: restWords(t, well.rest, number) })}</p>
@@ -164,25 +137,8 @@ export function WellDetail({ well, at, gewher, busy, number, onFetch }: Omit<Fet
         {wellStatus(t, well, left, locale, number)}
       </p>
       <div className="garden-detail-actions">
-        <FetchButton left={left} gewher={gewher} busy={busy} number={number} onFetch={onFetch} block />
+        <FetchButton left={left} busy={busy} onFetch={onFetch} block />
       </div>
-      <section className="garden-ladder" aria-labelledby="garden-ladder-title">
-        <h3 id="garden-ladder-title" className="garden-ladder-title">
-          {t('garden.well.ladder')}
-        </h3>
-        <p className="garden-ladder-sub">{t('garden.well.ladderSub')}</p>
-        <ul>
-          {rungs.map((h) => (
-            <li key={h.within} className={h === now ? 'is-now' : undefined} aria-current={h === now ? 'true' : undefined}>
-              <span>{t('garden.well.upTo', { time: restWords(t, Math.min(h.within, well.rest), number) })}</span>
-              <span className="garden-ladder-price">
-                <GemIcon size={14} />
-                {number(h.gewher)}
-              </span>
-            </li>
-          ))}
-        </ul>
-      </section>
     </>
   );
 }

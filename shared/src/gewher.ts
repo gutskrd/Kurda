@@ -1,6 +1,6 @@
 /**
  * Gewher (gems): earned by learning and spent in the garden and on potions. It comes from quest chests, the daily
- * reward, moving up a league, and what the garden's harvest kinds gather each day (garden.ts). Everyone earns it alike,
+ * reward, moving up a league, a child's own lessons, and what the garden's harvest kinds gather each day (garden.ts). Everyone earns it alike,
  * members and children too, because it is never bought, sold, given or turned into Zêr or money. These are the numbers
  * the server pays by and the apps can say (docs/garden.md).
  */
@@ -24,6 +24,10 @@ export const CHEST_GEWHER_FIXED: Readonly<Record<ChestTier, number>> = { common:
 
 /** What the first chest a learner opens after gardens began holds on top: enough for three beds on the first day. */
 export const FIRST_CHEST_GEWHER = 150;
+
+/** What a finished lesson pays a child's profile, which has no chests, daily claim or league, and how many a day pay. */
+export const CHILD_LESSON_GEWHER = 10;
+export const CHILD_LESSONS_A_DAY = 2;
 
 /** The gems in a chest whose roll is `roll` (0 up to 1), within its tier's range. */
 export function chestGewher(tier: ChestTier, roll: number): number {

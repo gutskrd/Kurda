@@ -8,16 +8,12 @@ import {
   GARDEN_HOLD_DAYS,
   GARDEN_LEVELS,
   GARDEN_MOST,
-  GARDEN_RAISE,
+  GARDEN_LOOK_PRICES,
   GARDEN_SIDE,
-  GARDEN_TOP_LEVEL,
   GARDEN_WATER_MOST,
   GARDEN_FIRST_WELL,
   LANDING_ORDER,
-  WELL_HURRY,
-  WELL_LEVELS,
-  WELL_RESTS,
-  WELL_TOP_LEVEL,
+  WELL_LOOKS,
   TREE_CROP_DROPS,
   cropGewherOf,
   TREE_GROWN_DROPS,
@@ -25,7 +21,6 @@ import {
   fetchWater,
   gardenGlimpse,
   gardenNewDay,
-  hurryPrice,
   gardenUse,
   harvestEvery,
   harvestThing,
@@ -34,6 +29,7 @@ import {
   isReady,
   keepsakesDue,
   landingFor,
+  lookLevelsOf,
   lookOf,
   moveThing,
   standsOn,
@@ -52,7 +48,7 @@ import {
   type GardenState,
   type MyGarden,
   type GardenThing,
-  GARDEN_STEP_MOST,
+  wearLook,
   wellReadyIn,
 } from './garden.js';
 import { gardenBuys, gardenNextStep, gardenStepThing, gardenTap } from './garden-step.js';
@@ -68,6 +64,7 @@ const thing = (id: string, kind: GardenKey, u: number | null, v: number | null, 
   harvests: 0,
   held: 0,
   level: 1,
+  worn: null,
   ...extra,
 });
 
@@ -335,41 +332,18 @@ describe('harvests', () => {
 });
 
 describe('the well', () => {
-  it('brings its level’s drops when fetched, then rests until its time is up, when it is full again', () => {
-    const s = garden([thing('w', 'well', 3, 3, 0, { level: 2 })], { water: 5 });
+  it('brings its look’s drops when fetched, then rests until its time is up, when it is full again', () => {
+    const s = garden([thing('w', 'well', 3, 3, 0, { level: 7 })], { water: 5 });
     expect(wellReadyIn(s, NOW)).toBe(0);
-    expect(thingView(s, s.things[0]!, NOW)).toMatchObject({ ready: true, pays: 0, perDay: 0, fetch: { drops: 5, rest: 240 } });
+    expect(thingView(s, s.things[0]!, NOW)).toMatchObject({ ready: true, pays: 0, perDay: 0, fetch: { drops: 10, rest: 180 } });
     const got = fetchWater(s, NOW);
     if (typeof got === 'string') throw new Error(got);
-    expect([got.drops, got.gewher, got.state.water, got.state.fetchedAt]).toEqual([5, 0, 10, NOW]);
-    expect(wellReadyIn(got.state, NOW + 60 * MIN)).toBe(180 * MIN);
+    expect([got.drops, got.state.water, got.state.fetchedAt]).toEqual([10, 15, NOW]);
+    expect(wellReadyIn(got.state, NOW + 60 * MIN)).toBe(120 * MIN);
     expect(thingView(got.state, got.state.things[0]!, NOW + 60 * MIN).ready).toBe(false);
     expect(fetchWater(got.state, NOW + 60 * MIN)).toBe('resting');
-    expect(wellReadyIn(got.state, NOW + 240 * MIN)).toBe(0);
-    expect(fetchWater(got.state, NOW + 240 * MIN)).toMatchObject({ drops: 5, gewher: 0 });
-  });
-
-  it('fetches a resting well at once for the gems its time left asks, the lower price when it has fallen, and refuses one that rose', () => {
-    const s = garden([thing('w', 'well', 3, 3)], { fetchedAt: NOW });
-    const left = (m: number) => NOW + 240 * MIN - m * MIN;
-    expect(fetchWater(s, left(100), 6)).toMatchObject({ drops: 4, gewher: 6 });
-    expect(fetchWater(s, left(100), 99)).toMatchObject({ gewher: 6 });
-    expect(fetchWater(s, left(100), 5)).toBe('price');
-    expect(fetchWater(s, left(3), 2)).toMatchObject({ gewher: 1 });
-    expect(fetchWater(s, left(0), 0)).toMatchObject({ gewher: 0 });
-  });
-
-  it('asks fewer gems the less time is left, a gem in the last five minutes and ten with four hours to go', () => {
-    expect(hurryPrice(0)).toBe(0);
-    expect(hurryPrice(-5)).toBe(0);
-    expect(hurryPrice(1)).toBe(1);
-    expect(hurryPrice(5 * MIN)).toBe(1);
-    expect(hurryPrice(5 * MIN + 1)).toBe(2);
-    expect(hurryPrice(59 * MIN)).toBe(4);
-    expect(hurryPrice(240 * MIN)).toBe(10);
-    WELL_HURRY.forEach((h, i) => i > 0 && expect([h.within, h.gewher]).toEqual([expect.any(Number), expect.any(Number)]));
-    WELL_HURRY.forEach((h, i) => i > 0 && expect(h.gewher).toBeGreaterThan(WELL_HURRY[i - 1]!.gewher));
-    expect(WELL_HURRY.at(-1)!.within).toBe(Math.max(...WELL_RESTS));
+    expect(wellReadyIn(got.state, NOW + 180 * MIN)).toBe(0);
+    expect(fetchWater(got.state, NOW + 180 * MIN)).toMatchObject({ drops: 10 });
   });
 
   it('counts a wait down in whole hours, minutes and seconds, rounding a part second up', () => {
@@ -392,7 +366,7 @@ describe('the well', () => {
     expect(moveThing(s, 'w', [2, 2])).toMatchObject({ things: [{ u: 2, v: 2 }] });
   });
 
-  it('reaches the four corners from its third look, and gives its sides twice the water from its fifth', () => {
+  it('reaches the four corners from its first finer look, and gives its sides twice the water from its second', () => {
     const at = (level: number) => {
       const s = garden([thing('w', 'well', 3, 3, 0, { level }), thing('side', 'pumpkin', 2, 3), thing('corner', 'pumpkin', 2, 2), thing('far', 'pumpkin', 1, 3)], { water: 3 });
       return pourGarden(s, 3).state.things.slice(1).map((t) => t.growth);
@@ -401,14 +375,13 @@ describe('the well', () => {
     expect(at(6)).toEqual([3, 2, 2]);
     expect(at(7)).toEqual([3, 3, 2]);
     expect(at(13)).toEqual([4, 3, 2]);
-    expect(at(WELL_TOP_LEVEL)).toEqual([4, 3, 2]);
+    expect(at(topLevelOf('well'))).toEqual([4, 3, 2]);
   });
 
-  it('brings a drop more with each level, from four to twenty-seven, and rests less with each new look, four hours down to one', () => {
-    expect(WELL_LEVELS).toHaveLength(WELL_TOP_LEVEL);
-    expect(WELL_LEVELS.map((w) => w.drops)).toEqual(Array.from({ length: WELL_TOP_LEVEL }, (_, i) => i + 4));
-    expect([WELL_LEVELS[0]!.rest, WELL_LEVELS[3]!.rest, WELL_LEVELS.at(-1)!.rest]).toEqual([240, 210, 60]);
-    WELL_LEVELS.forEach((w, i) => i > 0 && expect(w.rest).toBeLessThanOrEqual(WELL_LEVELS[i - 1]!.rest));
+  it('brings more water with each finer look and is full again sooner, four hours down to one', () => {
+    expect(WELL_LOOKS).toHaveLength(lookLevelsOf('well').length);
+    expect([WELL_LOOKS[0], WELL_LOOKS.at(-1)]).toEqual([expect.objectContaining({ drops: 4, rest: 240 }), expect.objectContaining({ drops: 27, rest: 60 })]);
+    WELL_LOOKS.forEach((w, i) => i > 0 && expect([w.drops > WELL_LOOKS[i - 1]!.drops, w.rest < WELL_LOOKS[i - 1]!.rest]).toEqual([true, true]));
   });
 
   it('keeps no gathering of its own: a lesson’s day gathers gems in harvest things alone', () => {
@@ -417,56 +390,46 @@ describe('the well', () => {
   });
 });
 
-describe('raising things', () => {
-  it('prices each step higher than the last, and adds gems a day to harvest things and drops to each of the well’s fetches', () => {
-    for (const r of Object.values(GARDEN_RAISE)) r.costs.forEach((c, i) => i > 0 && expect(c).toBeGreaterThan(r.costs[i - 1]!));
-    expect(GARDEN_RAISE.crop.costs).toHaveLength(GARDEN_TOP_LEVEL - 1);
-    expect(GARDEN_RAISE.well.costs).toHaveLength(WELL_TOP_LEVEL - 1);
-    expect(raiseOf('tomatoes', 1)).toEqual({ gewher: 60, more: 1, of: 'gewher' });
-    expect(raiseOf('apple', 4)).toEqual({ gewher: GARDEN_RAISE.big.costs[3], more: 1, of: 'gewher', looks: true });
-    expect(raiseOf('tomatoes', GARDEN_RAISE.crop.until)).toMatchObject({ more: 0, of: 'look' });
-    expect(raiseOf('apple', GARDEN_RAISE.big.until)).toMatchObject({ more: 0, of: 'look' });
-    expect(raiseOf('well', 1)).toEqual({ gewher: 150, more: 1, of: 'water' });
-    expect(raiseOf('well', 3)).toMatchObject({ more: 1, of: 'water', looks: true, rest: 210 });
-    expect(raiseOf('well', 6)).toMatchObject({ reach: 'corners', looks: true, rest: 180 });
-    expect(raiseOf('well', 12)).toMatchObject({ reach: 'twice', looks: true, rest: 120 });
-    expect(raiseOf('well', WELL_TOP_LEVEL - 1)).not.toBeNull();
-    expect([raiseOf('flag', 1), raiseOf('tomatoes', GARDEN_TOP_LEVEL), raiseOf('well', WELL_TOP_LEVEL), raiseOf('roses', GARDEN_TOP_LEVEL)]).toEqual([null, null, null, null]);
-  });
-
-  it('raises what is there to be looked at for its looks alone, never for more gems', () => {
-    expect(raiseOf('roses', 1)).toEqual({ gewher: GARDEN_RAISE.flower.costs[0], more: 0, of: 'look' });
-    expect(raiseOf('bench', 4)).toEqual({ gewher: GARDEN_RAISE.fine.costs[3], more: 0, of: 'look', looks: true });
-    expect(raiseOf('kaj', 1)).toMatchObject({ of: 'look' });
-    expect(raiseOf('sev', 1)).toMatchObject({ of: 'look' });
-    expect(GARDEN_RAISE.flower.costs[0]).toBeLessThan(GARDEN_RAISE.fine.costs[0]!);
+describe('finer looks', () => {
+  it('asks the same four prices of everything, each dearer than the last', () => {
     for (const key of GARDEN_KEYS) {
-      const family = GARDEN_KINDS[key].family;
-      expect(topLevelOf(key)).toBe(family === 'keepsake' ? 1 : key === 'well' ? WELL_TOP_LEVEL : GARDEN_TOP_LEVEL);
+      const levels = lookLevelsOf(key);
+      expect(levels).toHaveLength(GARDEN_KINDS[key].family === 'keepsake' ? 1 : GARDEN_LOOK_PRICES.length + 1);
+      expect(levels.slice(0, -1).map((l) => raiseOf(key, l)), key).toEqual(
+        levels.slice(1).map((to, i) => expect.objectContaining({ gewher: GARDEN_LOOK_PRICES[i], to, looks: true })),
+      );
+      expect([raiseOf(key, topLevelOf(key)), topLevelOf(key)], key).toEqual([null, levels.at(-1)]);
+    }
+    GARDEN_LOOK_PRICES.forEach((p, i) => i > 0 && expect(p).toBeGreaterThan(GARDEN_LOOK_PRICES[i - 1]!));
+  });
+
+  it('adds gems a day with a harvest thing’s first finer looks, and water, a shorter rest and a longer reach with the well’s', () => {
+    const more = (key: GardenKey) => lookLevelsOf(key).slice(0, -1).map((l) => raiseOf(key, l)!.more);
+    expect([more('tomatoes'), more('apple'), more('beehive')]).toEqual([[4, 4, 0, 0], [4, 4, 3, 0], [4, 4, 3, 0]]);
+    expect([raiseOf('tomatoes', 5)!.of, raiseOf('tomatoes', 9)!.of]).toEqual(['gewher', 'look']);
+    expect(raiseOf('well', 1)).toEqual({ gewher: 80, to: 7, more: 6, of: 'water', looks: true, rest: 180, reach: 'corners' });
+    expect(raiseOf('well', 7)).toMatchObject({ more: 6, rest: 120, reach: 'twice' });
+    expect(raiseOf('well', 13)).toEqual({ gewher: 450, to: 19, more: 6, of: 'water', looks: true, rest: 75 });
+  });
+
+  it('makes what is there to be looked at finer for its looks alone, never for more gems', () => {
+    for (const key of ['roses', 'bench', 'kaj', 'sev', 'flowerBush'] as const) {
+      expect(lookLevelsOf(key).slice(0, -1).map((l) => raiseOf(key, l)!.of), key).toEqual(['look', 'look', 'look', 'look']);
     }
   });
 
-  it('changes a thing’s look every few levels: five looks for a bed or a ring, eight for the well', () => {
-    expect([1, 4, 5, 8, 9, 17, 20].map((l) => lookOf('pumpkin', l))).toEqual([1, 1, 2, 2, 3, 5, 5]);
-    expect([1, 3, 4, 7, 22, 24].map((l) => lookOf('well', l))).toEqual([1, 1, 2, 3, 8, 8]);
-    expect([topLevelOf('pumpkin'), topLevelOf('beehive'), topLevelOf('well'), topLevelOf('flag')]).toEqual([GARDEN_TOP_LEVEL, GARDEN_TOP_LEVEL, WELL_TOP_LEVEL, 1]);
+  it('paints each look apart, the well’s five among the eight it was painted in', () => {
+    expect(lookLevelsOf('pumpkin').map((l) => lookOf('pumpkin', l))).toEqual([1, 2, 3, 4, 5]);
+    expect(lookLevelsOf('well').map((l) => lookOf('well', l))).toEqual([1, 3, 5, 7, 8]);
   });
 
-  it('keeps the first steps within days of a light learner’s gems, no step past a keen week, and each top weeks away', () => {
+  it('keeps the first finer look within days of a light learner’s gems, and the finest within weeks', () => {
     const light = 65;
-    const keen = 250;
-    const sum = (costs: readonly number[]) => costs.reduce((a, b) => a + b, 0);
-    for (const r of Object.values(GARDEN_RAISE)) {
-      expect(r.costs[0]! / light).toBeLessThanOrEqual(3);
-      expect(Math.max(...r.costs)).toBeLessThanOrEqual(GARDEN_STEP_MOST);
-      expect([...r.costs].sort((a, b) => a - b)).toEqual(r.costs);
-    }
-    expect(GARDEN_STEP_MOST / keen).toBeLessThan(7);
-    expect(sum(GARDEN_RAISE.crop.costs) / keen).toBeGreaterThan(25);
-    expect(sum(GARDEN_RAISE.well.costs) / keen).toBeGreaterThan(45);
+    expect(GARDEN_LOOK_PRICES[0] / light).toBeLessThanOrEqual(2);
+    expect(GARDEN_LOOK_PRICES.at(-1)! / light).toBeLessThanOrEqual(15);
   });
 
-  it('raises a grown thing, a well or a bench a level, standing or in the shed, and refuses a keepsake, a bud and the top', () => {
+  it('makes a grown thing, a well or a bench finer, standing or in the shed, and refuses a keepsake, a bud and the finest', () => {
     const s = garden([
       thing('v', 'tomatoes', 2, 3, GARDEN_KINDS.tomatoes.drops * 2),
       thing('y', 'cabbage', 3, 2),
@@ -474,15 +437,27 @@ describe('raising things', () => {
       thing('k', 'flag', 5, 3),
       thing('d', 'daisies', 1, 3),
       thing('w', 'well', null, null),
-      thing('top', 'pumpkin', 3, 4, GARDEN_KINDS.pumpkin.drops * 2, { level: GARDEN_TOP_LEVEL }),
+      thing('top', 'pumpkin', 3, 4, GARDEN_KINDS.pumpkin.drops * 2, { level: topLevelOf('pumpkin') }),
     ]);
     const up = raiseThing(s, 'v');
-    expect(up).toMatchObject({ gewher: 60, level: 2 });
+    expect(up).toMatchObject({ gewher: 80, level: 5 });
     if (typeof up === 'string') throw new Error(up);
-    expect(thingView(up.state, up.state.things[0]!, NOW).perDay).toBe(GARDEN_KINDS.tomatoes.yields + 1);
-    expect(raiseThing(s, 'w')).toMatchObject({ gewher: 150, level: 2 });
-    expect(raiseThing(s, 'b')).toMatchObject({ gewher: GARDEN_RAISE.fine.costs[0], level: 2 });
+    expect(thingView(up.state, up.state.things[0]!, NOW).perDay).toBe(GARDEN_KINDS.tomatoes.yields + 4);
+    expect(raiseThing(s, 'w')).toMatchObject({ gewher: 80, level: 7 });
+    expect(raiseThing(s, 'b')).toMatchObject({ gewher: 80, level: 5 });
     expect([raiseThing(s, 'y'), raiseThing(s, 'd'), raiseThing(s, 'k'), raiseThing(s, 'top'), raiseThing(s, 'nope')]).toEqual(['growing', 'growing', 'keepsake', 'top', 'missing']);
+  });
+
+  it('shows any look a thing has reached, while what it gathers stays with its finest, and shows a new look when one is bought', () => {
+    const s = garden([thing('v', 'tomatoes', 2, 3, GARDEN_KINDS.tomatoes.drops * 2, { level: 9 })]);
+    const worn = wearLook(s, 'v', 5);
+    if (typeof worn === 'string') throw new Error(worn);
+    const view = thingView(worn, worn.things[0]!, NOW);
+    expect(view).toMatchObject({ level: 5, reached: 9, perDay: GARDEN_KINDS.tomatoes.yields + 8, raise: { to: 13 } });
+    expect(gardenGlimpse(worn).things[0]!.level).toBe(5);
+    expect(wearLook(worn, 'v', 9)).toMatchObject({ things: [{ level: 9, worn: null }] });
+    expect(raiseThing(worn, 'v')).toMatchObject({ state: { things: [{ level: 13, worn: null }] } });
+    expect([wearLook(s, 'v', 13), wearLook(s, 'v', 6), wearLook(s, 'nope', 1)]).toEqual(['unreached', 'unreached', 'missing']);
   });
 });
 
@@ -497,11 +472,10 @@ describe('how many of a kind', () => {
     expect(GARDEN_KEYS.filter((k) => !isCircleWork(k)).length).toBeLessThan(GARDEN_SIDE * GARDEN_SIDE - 10);
   });
 
-  it('lets a whole garden at its top gather a steady day’s gems, not a runaway one', () => {
+  it('lets a whole garden at its finest gather a steady day’s gems, not a runaway one', () => {
     const topDay = (k: GardenKey) => {
-      let day = GARDEN_KINDS[k].yields;
-      for (let l = 1; l < topLevelOf(k); l++) day += raiseOf(k, l)?.of === 'gewher' ? raiseOf(k, l)!.more : 0;
-      return day;
+      const s = garden([thing('t', k, 3, 3, 9999, { level: topLevelOf(k) })]);
+      return thingView(s, s.things[0]!, NOW).perDay;
     };
     const most = GARDEN_KEYS.filter((k) => GARDEN_KINDS[k].yields > 0).reduce((n, k) => n + topDay(k) * GARDEN_MOST[k], 0);
     expect(most).toBeGreaterThan(90);
@@ -575,7 +549,7 @@ describe('keepsakes and the glimpse', () => {
       water: s.water,
       poured: s.poured,
       things: s.things.map((t) => thingView(s, t, now)),
-      well: s.things.some((t) => t.kind === 'well') ? { id: 'well', drops: 4, rest: 240, readyIn: wellReadyIn(s, now), hurry: 0 } : null,
+      well: s.things.some((t) => t.kind === 'well') ? { id: 'well', drops: 4, rest: 240, readyIn: wellReadyIn(s, now) } : null,
       next: nextLevel(s),
       gewher,
       zer: 0,
@@ -619,7 +593,7 @@ describe('keepsakes and the glimpse', () => {
       water: 0,
       poured: 0,
       things: s.things.map((t) => thingView(s, t, now)),
-      well: { id: 'well', drops: 4, rest: 240, readyIn: 60_000, hurry: 0 },
+      well: { id: 'well', drops: 4, rest: 240, readyIn: 60_000 },
       next: nextLevel(s),
       gewher,
       zer: 0,
@@ -641,7 +615,7 @@ describe('keepsakes and the glimpse', () => {
       water: s.water,
       poured: s.poured,
       things: s.things.map((t) => thingView(s, t, now)),
-      well: s.things.some((t) => t.kind === 'well') ? { id: 'well', drops: 4, rest: 240, readyIn: wellReadyIn(s, now), hurry: 0 } : null,
+      well: s.things.some((t) => t.kind === 'well') ? { id: 'well', drops: 4, rest: 240, readyIn: wellReadyIn(s, now) } : null,
       next: nextLevel(s),
       gewher,
       zer: 0,

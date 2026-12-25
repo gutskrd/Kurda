@@ -24,8 +24,8 @@ const mayRaise = (g: MyGarden, t: GardenThingView): boolean =>
  * What to do next: choose the gift flower while it waits, pick what waits, pour the water held, fetch from a full well while
  * something drinks, open land once it can be, plant while the stall has something the gems buy and a square is free, raise a
  * grown harvest thing or the well with what the next land does not need, and otherwise save for that land. Then wait for the
- * well while something still drinks, or learn, which brings the gems. Hurrying the well and raising a thing for its looks are
- * the learner's own choices and are never pressed on them.
+ * well while something still drinks, or learn, which brings the gems. A finer look for its beauty alone is the learner's own
+ * choice and is never pressed on them.
  */
 export function gardenNextStep(g: MyGarden): GardenStep {
   const standing = g.things.filter((t) => t.u !== null && t.v !== null);

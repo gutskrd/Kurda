@@ -1,6 +1,6 @@
 import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
-import { GARDEN_POUR_MOST, GARDEN_SIDE, GARDEN_TILE_CHANGE_MOST, WELL_HURRY } from '@kurda/shared';
+import { GARDEN_POUR_MOST, GARDEN_SIDE, GARDEN_TILE_CHANGE_MOST } from '@kurda/shared';
 import { lowerUuid } from '../http/ids.js';
 import { zodRoutes } from '../plugins/zod-provider.js';
 import { requireAuth } from '../plugins/auth.js';
@@ -21,10 +21,12 @@ const buyBody = z.object({ kind: z.string().min(1).max(24), u: square.optional()
 const moveBody = z.object({ id: thingId, u: square.nullable(), v: square.nullable() });
 /** The one thing to pick; everything that stands ready when left out. */
 const pickBody = z.object({ id: thingId.optional() }).nullish();
-/** A key that makes a fetch tried again fetch once, and the most gems the learner agreed to pay to fetch a resting well now. */
-const fetchBody = z.object({ requestId: z.string().uuid(), pay: z.number().int().min(0).max(WELL_HURRY[WELL_HURRY.length - 1]!.gewher).optional() });
-/** A grown harvest thing to raise a level, and a key that makes a retried raise pay once. */
+/** A key that makes a fetch tried again fetch once. */
+const fetchBody = z.object({ requestId: z.string().uuid() });
+/** A thing to make finer, and a key that makes a retried purchase pay once. */
 const raiseBody = z.object({ id: thingId, requestId: z.string().uuid() });
+/** A thing and the look to show it in, by the level that brings the look. */
+const wearBody = z.object({ id: thingId, level: z.number().int().min(1).max(24) });
 /** Tiles to take up and to lay, a whole hill's worth of each at most, and a key that makes a retried change pay once. */
 const tileSquare = z.object({ u: square, v: square });
 const tilesBody = z.object({
@@ -51,7 +53,7 @@ const HAND = { rateLimit: { max: 30, windowMs: 60_000, per: 'user-or-ip' as cons
 const QUICK = { rateLimit: { max: 120, windowMs: 60_000, per: 'user-or-ip' as const } };
 
 /**
- * The learner's garden: reading it, fetching water, watering, picking, buying, raising, moving, laying tiles, opening
+ * The learner's garden: reading it, fetching water, watering, picking, buying, making finer, moving, laying tiles, opening
  * more land, its looks and its gift flower (garden/service.ts); and friends' gardens to visit (garden/visits.ts).
  */
 export function registerGardenRoutes(server: FastifyInstance, gardens: GardenService, visits: GardenVisits): void {
@@ -60,9 +62,9 @@ export function registerGardenRoutes(server: FastifyInstance, gardens: GardenSer
   /** The garden, made on first sight, with the learner's gems and Zêr (GardenChange). */
   app.get('/me/garden', { preHandler: requireAuth }, async (req) => gardens.mine(req.user!.id));
 
-  /** Fetches the well's water, at once for gems while it rests. 409 GARDEN_NO_WELL, GARDEN_WATER_FULL, GARDEN_WELL_RESTING or GARDEN_HURRY_PRICE, 402 INSUFFICIENT_FUNDS. */
+  /** Fetches the well's water. 409 GARDEN_NO_WELL, GARDEN_WATER_FULL or GARDEN_WELL_RESTING. */
   app.post('/me/garden/fetch', { schema: { body: fetchBody }, config: HAND, preHandler: requireAuth }, async (req) =>
-    gardens.fetch(req.user!.id, req.body.requestId, req.body.pay),
+    gardens.fetch(req.user!.id, req.body.requestId),
   );
 
   /** Pours held water. 404 GARDEN_NOT_FOUND, 409 GARDEN_NO_WATER. */
@@ -81,10 +83,13 @@ export function registerGardenRoutes(server: FastifyInstance, gardens: GardenSer
     return gardens.buy(req.user!.id, kind, u !== undefined && v !== undefined ? [u, v] : null, requestId, pay);
   });
 
-  /** Raises a grown thing, a well or a bench a level. 404 GARDEN_NOT_FOUND, 409 GARDEN_KEEPSAKE, GARDEN_GROWING or GARDEN_AT_TOP, 402 INSUFFICIENT_FUNDS. */
+  /** Makes a grown thing, a well or a bench finer by one look. 404 GARDEN_NOT_FOUND, 409 GARDEN_KEEPSAKE, GARDEN_GROWING or GARDEN_AT_TOP, 402 INSUFFICIENT_FUNDS. */
   app.post('/me/garden/raise', { schema: { body: raiseBody }, config: HAND, preHandler: requireAuth }, async (req) =>
     gardens.raise(req.user!.id, req.body.id, req.body.requestId),
   );
+
+  /** Shows a thing in a look it has reached. 404 GARDEN_NOT_FOUND, 409 GARDEN_LOOK_NOT_REACHED. */
+  app.post('/me/garden/wear', { schema: { body: wearBody }, config: QUICK, preHandler: requireAuth }, async (req) => gardens.wear(req.user!.id, req.body.id, req.body.level));
 
   /** Takes up and lays tiles. 400 GARDEN_TILE_UNKNOWN, 409 GARDEN_CLOSED, GARDEN_TILE_TWICE or GARDEN_TILE_MANY, 403 CHILD_PROFILE, 402 INSUFFICIENT_FUNDS. */
   app.post('/me/garden/tiles', { schema: { body: tilesBody }, config: HAND, preHandler: requireAuth }, async (req) => {

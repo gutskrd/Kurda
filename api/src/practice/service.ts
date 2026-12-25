@@ -767,7 +767,7 @@ export class PracticeService {
             const listeningRight = counts.rows[0]!.listening_right;
             quests = await moveQuests(client, userId, tz, { lesson: false, accuracy, perfect: false, listeningRight, xpToday: goal.earnedXp });
             // practice is learning too: it counts the garden's day as a lesson does, and the week of the learner's circles
-            garden = await gardenLearned(client, new WalletService(this.pool), userId);
+            garden = await gardenLearned(client, new WalletService(this.pool), userId, session.id);
             circles = await countLearningWeek(client, userId, tz);
             await noteLearningDays(client, userId, streak!.daysLearned);
             learnedNow = true;

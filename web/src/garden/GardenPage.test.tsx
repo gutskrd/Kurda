@@ -13,12 +13,10 @@ import {
   POTION_GEWHER,
   TREE_CROP_DROPS,
   VISITOR_BEAUTY,
-  WELL_HURRY,
-  WELL_LEVELS,
+  GARDEN_LOOK_PRICES,
+  WELL_LOOKS,
   fetchWater,
-  hurryPrice,
   isOpen,
-  lookOf,
   moveThing,
   newGarden,
   nextLevel,
@@ -28,8 +26,8 @@ import {
   squareMiddle,
   thingView,
   cropGewherOf,
-  topLevelOf,
   wellOf,
+  wellAt,
   wellReadyIn,
   zerForGems,
   zerPriceOf,
@@ -86,7 +84,7 @@ function answer(state: GardenState, money: Money = {}, over: Partial<GardenAnswe
       water: state.water,
       poured: state.poured,
       things: state.things.map((x) => thingView(state, x, NOW)),
-      well: well ? { id: well.id, ...WELL_LEVELS[well.level - 1]!, readyIn, hurry: hurryPrice(readyIn) } : null,
+      well: well ? { id: well.id, ...wellAt(well.level), readyIn } : null,
       next: nextLevel(state),
       gewher: money.gewher ?? 120,
       zer: money.zer ?? 0,
@@ -211,7 +209,7 @@ describe('the garden page', () => {
 
   it('says once which keepsake came while the garden was away', async () => {
     const start = first();
-    const kept: GardenState = { ...start, things: [...start.things, { id: 'k1', kind: 'flag', u: 3, v: 2, growth: 0, harvests: 0, held: 0, level: 1 }] };
+    const kept: GardenState = { ...start, things: [...start.things, { id: 'k1', kind: 'flag', u: 3, v: 2, growth: 0, harvests: 0, held: 0, level: 1, worn: null }] };
     serve({ 'GET /me/garden': answer(kept, {}, { arrived: ['k1'] }) });
     renderApp(<GardenPage />, ['/app/garden']);
     // A keepsake makes the garden beautiful enough for its first visitor, greeted in the same line.
@@ -220,7 +218,7 @@ describe('the garden page', () => {
 
   it('picks what is ready with one tap, without opening its card, and opens it on the next to say what it gathers a day', async () => {
     const ripe = GARDEN_KINDS.tomatoes.drops * 2;
-    const ready: GardenState = { ...first(), water: 0, things: [{ id: 'tom', kind: 'tomatoes', u: 3, v: 3, growth: ripe, harvests: 0, held: 3, level: 1 }] };
+    const ready: GardenState = { ...first(), water: 0, things: [{ id: 'tom', kind: 'tomatoes', u: 3, v: 3, growth: ripe, harvests: 0, held: 3, level: 1, worn: null }] };
     const picked: GardenState = { ...ready, things: [{ ...ready.things[0]!, harvests: 1, held: 0 }] };
     const view = thingView(ready, ready.things[0]!, NOW);
     expect(view.ready).toBe(true);
@@ -270,7 +268,7 @@ describe('the garden page', () => {
   });
 
   it('picks a decoration tree’s crop with one tap, for its gems and a member’s Zêr, said on the garden', async () => {
-    const ready: GardenState = { ...first(), water: 0, things: [{ id: 'oak', kind: 'beru', u: 3, v: 3, growth: 999, harvests: 0, held: 0, level: 1 }] };
+    const ready: GardenState = { ...first(), water: 0, things: [{ id: 'oak', kind: 'beru', u: 3, v: 3, growth: 999, harvests: 0, held: 0, level: 1, worn: null }] };
     const view = thingView(ready, ready.things[0]!, NOW);
     expect(view.ready).toBe(true);
     expect(view.pays).toBe(cropGewherOf('beru'));
@@ -283,7 +281,7 @@ describe('the garden page', () => {
   });
 
   it('says a crop picked past the day’s few pays its gems again tomorrow', async () => {
-    const ready: GardenState = { ...first(), water: 0, things: [{ id: 'oak', kind: 'beru', u: 3, v: 3, growth: 999, harvests: 0, held: 0, level: 1 }] };
+    const ready: GardenState = { ...first(), water: 0, things: [{ id: 'oak', kind: 'beru', u: 3, v: 3, growth: 999, harvests: 0, held: 0, level: 1, worn: null }] };
     serve({ 'GET /me/garden': answer(ready), 'POST /me/garden/harvest': answer(ready, {}, { cropLater: true }) });
     renderApp(<GardenPage />, ['/app/garden']);
     await userEvent.click(await screen.findByRole('button', { name: /Berû \(Oak\)/ }));
@@ -291,7 +289,7 @@ describe('the garden page', () => {
   });
 
   it('opens the card of a tree still growing on a tap, sends nothing, and says how often it bears', async () => {
-    const young: GardenState = { ...first(), water: 0, things: [{ id: 'oak', kind: 'beru', u: 3, v: 3, growth: 0, harvests: 0, held: 0, level: 1 }] };
+    const young: GardenState = { ...first(), water: 0, things: [{ id: 'oak', kind: 'beru', u: 3, v: 3, growth: 0, harvests: 0, held: 0, level: 1, worn: null }] };
     const sent = serve({ 'GET /me/garden': answer(young) });
     renderApp(<GardenPage />, ['/app/garden']);
     await userEvent.click(await screen.findByRole('button', { name: /Berû \(Oak\)/ }));
@@ -304,7 +302,7 @@ describe('the garden page', () => {
 
   it('buys seeds with gems, says where they went, and says how many more gems a dearer kind needs', async () => {
     const start = first();
-    const bought: GardenState = { ...start, things: [...start.things, { id: 'tul', kind: 'tulips', u: 3, v: 2, growth: 0, harvests: 0, held: 0, level: 1 }] };
+    const bought: GardenState = { ...start, things: [...start.things, { id: 'tul', kind: 'tulips', u: 3, v: 2, growth: 0, harvests: 0, held: 0, level: 1, worn: null }] };
     const sent = serve({
       'GET /me/garden': answer(start, { gewher: 40 }),
       'POST /me/garden/buy': answer(bought, { gewher: 10 }, { placed: 'tul' }),
@@ -509,7 +507,7 @@ describe('pointing the way', () => {
   it('points at the thing the next step is done on, and at no other, and steps aside while its card is open', async () => {
     const start = first();
     const oak = start.things.find((x) => x.id === 'oak')!;
-    const ready: GardenState = { ...start, water: 0, things: [oak, { id: 'tom', kind: 'tomatoes', u: 4, v: 3, growth: GARDEN_KINDS.tomatoes.drops * 2, harvests: 0, held: 3, level: 1 }] };
+    const ready: GardenState = { ...start, water: 0, things: [oak, { id: 'tom', kind: 'tomatoes', u: 4, v: 3, growth: GARDEN_KINDS.tomatoes.drops * 2, harvests: 0, held: 3, level: 1, worn: null }] };
     serve({ 'GET /me/garden': answer(ready) });
     const { container } = renderApp(<GardenPage />, ['/app/garden']);
     expect(await screen.findByText('Something is ready. Tap its sign to pick it.')).toBeInTheDocument();
@@ -532,7 +530,7 @@ describe('pointing the way', () => {
 
   it('keeps the dock’s Water button named for watering everything, with the water held on it, glowing when pouring is next', async () => {
     const start = fetched();
-    const kept: GardenState = { ...start, things: [...start.things, { id: 'k1', kind: 'flag', u: null, v: null, growth: 0, harvests: 0, held: 0, level: 1 }] };
+    const kept: GardenState = { ...start, things: [...start.things, { id: 'k1', kind: 'flag', u: null, v: null, growth: 0, harvests: 0, held: 0, level: 1, worn: null }] };
     serve({ 'GET /me/garden': answer(kept) });
     renderApp(<GardenPage />, ['/app/garden']);
     const water = await screen.findByRole('button', { name: 'Water everything' });
@@ -566,87 +564,58 @@ describe('pointing the way', () => {
 });
 
 describe('the well', () => {
-  const rest = WELL_LEVELS[0]!.rest;
+  const rest = WELL_LOOKS[0]!.rest;
 
-  it('fetches the full well’s water, then counts down to full again with the gems that would fetch it now', async () => {
+  it('fetches the full well’s water, then counts down to full again', async () => {
     const start = first();
     const after = fetched(start);
-    const sent = serve({ 'GET /me/garden': answer(start), 'POST /me/garden/fetch': answer(after, {}, { water: WELL_LEVELS[0]!.drops }) });
+    const sent = serve({ 'GET /me/garden': answer(start), 'POST /me/garden/fetch': answer(after, {}, { water: WELL_LOOKS[0]!.drops }) });
     renderApp(<GardenPage />, ['/app/garden']);
     const card = await screen.findByRole('region', { name: 'Bîr' });
-    expect(within(card).getByText(`Full: ${WELL_LEVELS[0]!.drops} buckets to fetch.`)).toBeInTheDocument();
+    expect(within(card).getByText(`Full: ${WELL_LOOKS[0]!.drops} buckets to fetch.`)).toBeInTheDocument();
     // The full well carries a sign in the scene, and its words say so.
     expect(screen.getByRole('button', { name: 'Bîr (Well), Full' })).toBeInTheDocument();
     await userEvent.click(within(card).getByRole('button', { name: 'Fetch water' }));
-    expect(await screen.findByText(`+${WELL_LEVELS[0]!.drops} buckets from the well.`)).toBeInTheDocument();
+    expect(await screen.findByText(`+${WELL_LOOKS[0]!.drops} buckets from the well.`)).toBeInTheDocument();
     expect(sent.find((s) => s.key === 'POST /me/garden/fetch')?.body).toEqual({ requestId: expect.any(String) });
-    expect(within(screen.getByRole('group', { name: 'What you hold' })).getByText(`Water: ${WELL_LEVELS[0]!.drops}`)).toBeInTheDocument();
+    expect(within(screen.getByRole('group', { name: 'What you hold' })).getByText(`Water: ${WELL_LOOKS[0]!.drops}`)).toBeInTheDocument();
     expect(within(card).getByRole('timer')).toHaveTextContent(/^Fills again in \u2066\d:\d\d:\d\d\u2069$/);
-    const price = WELL_HURRY.find((h) => h.within >= rest)!.gewher;
-    expect(within(card).getByRole('button', { name: `Fetch now for ${price} gems` })).toBeInTheDocument();
+    const button = within(card).getByRole('button', { name: 'Fetch water' });
+    expect(button).toHaveAttribute('aria-disabled', 'true');
+    expect(button).toHaveAccessibleDescription('The well is still filling.');
   });
 
-  it('lowers the price as the wait runs down, and reads the garden again once the well is full', async () => {
+  it('counts the wait down, and reads the garden again once the well is full', async () => {
     vi.useFakeTimers({ shouldAdvanceTime: true });
-    // Five minutes and two seconds still to rest: two gems now, one a few seconds on.
     const resting: GardenState = { ...fetched(), fetchedAt: NOW - rest * MIN + 5 * MIN + 2000 };
     const sent = serve({ 'GET /me/garden': answer(resting) });
     renderApp(<GardenPage />, ['/app/garden']);
     const card = await screen.findByRole('region', { name: 'Bîr' });
-    expect(within(card).getByRole('button', { name: 'Fetch now for 2 gems' })).toBeInTheDocument();
     expect(within(card).getByRole('timer')).toHaveTextContent(/5:0[12]/);
     await act(() => vi.advanceTimersByTimeAsync(3500));
-    expect(within(card).getByRole('button', { name: 'Fetch now for 1 gem' })).toBeInTheDocument();
     expect(within(card).getByRole('timer')).toHaveTextContent(/4:5\d/);
     expect(sent.filter((s) => s.key === 'GET /me/garden')).toHaveLength(1);
     await act(() => vi.advanceTimersByTimeAsync(5 * MIN));
     await waitFor(() => expect(sent.filter((s) => s.key === 'GET /me/garden')).toHaveLength(2));
   });
 
-  it('fetches at once for the gems shown, and says calmly when the price has changed', async () => {
-    const resting = fetched(first(), 30);
-    const price = hurryPrice(wellReadyIn(resting, NOW));
-    const sent = serve({
-      'GET /me/garden': answer(resting, { gewher: 50 }),
-      'POST /me/garden/fetch': () => jsonResponse(409, { code: 'GARDEN_HURRY_PRICE', message: 'price' }),
-    });
-    renderApp(<GardenPage />, ['/app/garden']);
-    const card = await screen.findByRole('region', { name: 'Bîr' });
-    await userEvent.click(within(card).getByRole('button', { name: `Fetch now for ${price} gems` }));
-    expect(await screen.findByRole('alert')).toHaveTextContent('The price has changed. Look again before you pay.');
-    expect(sent.find((s) => s.key === 'POST /me/garden/fetch')?.body).toEqual({ requestId: expect.any(String), pay: price });
-    expect(sent.filter((s) => s.key === 'GET /me/garden')).toHaveLength(2);
-  });
-
-  it('keeps fetching now in reach but says how many more gems are needed', async () => {
-    const resting = fetched(first(), 0);
-    const price = hurryPrice(wellReadyIn(resting, NOW));
-    serve({ 'GET /me/garden': answer(resting, { gewher: price - 2 }) });
-    renderApp(<GardenPage />, ['/app/garden']);
-    const card = await screen.findByRole('region', { name: 'Bîr' });
-    const now = within(card).getByRole('button', { name: `Fetch now for ${price} gems` });
-    expect(now).toHaveAttribute('aria-disabled', 'true');
-    expect(now).toHaveAccessibleDescription('2 more gems needed. Lessons earn them.');
-  });
-
-  it('tries a fetch that never arrived again with the same request key, so it is paid once', async () => {
-    const resting = fetched(first(), 60);
-    const price = hurryPrice(wellReadyIn(resting, NOW));
+  it('tries a fetch that never arrived again with the same request key, so it brings its water once', async () => {
+    const start = first();
     let tries = 0;
     const sent = serve({
-      'GET /me/garden': answer(resting, { gewher: 50 }),
+      'GET /me/garden': answer(start),
       'POST /me/garden/fetch': () => {
         tries += 1;
         if (tries === 1) throw new TypeError('offline');
-        return answer({ ...resting, water: resting.water + WELL_LEVELS[0]!.drops, fetchedAt: NOW }, { gewher: 50 - price }, { water: WELL_LEVELS[0]!.drops });
+        return answer(fetched(start), {}, { water: WELL_LOOKS[0]!.drops });
       },
     });
     renderApp(<GardenPage />, ['/app/garden']);
     const card = await screen.findByRole('region', { name: 'Bîr' });
-    await userEvent.click(within(card).getByRole('button', { name: `Fetch now for ${price} gems` }));
+    await userEvent.click(within(card).getByRole('button', { name: 'Fetch water' }));
     expect(await screen.findByRole('alert')).toBeInTheDocument();
-    await userEvent.click(within(card).getByRole('button', { name: /^Fetch now for/ }));
-    expect(await screen.findByText(`+${WELL_LEVELS[0]!.drops} buckets from the well.`)).toBeInTheDocument();
+    await userEvent.click(within(card).getByRole('button', { name: 'Fetch water' }));
+    expect(await screen.findByText(`+${WELL_LOOKS[0]!.drops} buckets from the well.`)).toBeInTheDocument();
     const keys = sent.filter((s) => s.key === 'POST /me/garden/fetch').map((s) => (s.body as { requestId: string }).requestId);
     expect(keys).toHaveLength(2);
     expect(keys[0]).toBe(keys[1]);
@@ -654,51 +623,44 @@ describe('the well', () => {
 
   it('fetches the full well’s water with one tap on it, without opening its card', async () => {
     const start = first();
-    const sent = serve({ 'GET /me/garden': answer(start), 'POST /me/garden/fetch': answer(fetched(start), {}, { water: WELL_LEVELS[0]!.drops }) });
+    const sent = serve({ 'GET /me/garden': answer(start), 'POST /me/garden/fetch': answer(fetched(start), {}, { water: WELL_LOOKS[0]!.drops }) });
     renderApp(<GardenPage />, ['/app/garden']);
     await userEvent.click(await screen.findByRole('button', { name: 'Bîr (Well), Full' }));
-    expect(await screen.findByText(`+${WELL_LEVELS[0]!.drops} buckets from the well.`)).toBeInTheDocument();
+    expect(await screen.findByText(`+${WELL_LOOKS[0]!.drops} buckets from the well.`)).toBeInTheDocument();
     expect(sent.find((s) => s.key === 'POST /me/garden/fetch')?.body).toEqual({ requestId: expect.any(String) });
     expect(screen.queryByRole('dialog')).toBeNull();
-    expect(within(screen.getByRole('group', { name: 'What you hold' })).getByText(`Water: ${WELL_LEVELS[0]!.drops}`)).toBeInTheDocument();
+    expect(within(screen.getByRole('group', { name: 'What you hold' })).getByText(`Water: ${WELL_LOOKS[0]!.drops}`)).toBeInTheDocument();
   });
 
-  it('opens to say what a fetch brings and how long it rests, with the price of fetching early, and never goes to the shed', async () => {
+  it('opens to say what a fetch brings and how long it rests, and never goes to the shed', async () => {
     const resting = fetched(first(), 30);
     serve({ 'GET /me/garden': answer(resting, { gewher: 50 }) });
     renderApp(<GardenPage />, ['/app/garden']);
     await userEvent.click(await screen.findByRole('button', { name: 'Bîr (Well), Filling' }));
     const sheet = await screen.findByRole('dialog');
-    expect(within(sheet).getByText(`Each fetch brings ${WELL_LEVELS[0]!.drops} buckets, then the well rests for 4 h.`)).toBeInTheDocument();
-    const ladder = within(sheet).getByRole('region', { name: 'Fetching early' });
-    const rows = within(ladder).getAllByRole('listitem');
-    expect(rows).toHaveLength(WELL_HURRY.filter((h) => h.within <= rest).length);
-    expect(rows[0]).toHaveTextContent('Up to 5 min left');
-    expect(rows[rows.length - 1]).toHaveTextContent('Up to 4 h left');
-    // Three and a half hours still to rest sits in the last stretch.
-    expect(rows[rows.length - 1]).toHaveAttribute('aria-current', 'true');
+    expect(within(sheet).getByText(`Each fetch brings ${WELL_LOOKS[0]!.drops} buckets, then the well rests for 4 h.`)).toBeInTheDocument();
     expect(within(sheet).queryByRole('button', { name: 'Put in the shed' })).toBeNull();
     expect(within(sheet).queryByRole('button', { name: /^Pick/ })).toBeNull();
     expect(within(sheet).getByRole('button', { name: 'Move' })).toBeInTheDocument();
   });
 
-  it('says what raising the well adds to each fetch, and the shorter rest a new look brings', async () => {
+  it('says what the well’s next look adds to each fetch, and the shorter rest it brings', async () => {
     const start = first();
     const well = start.things.find((x) => x.kind === 'well')!;
-    const at3: GardenState = { ...start, things: start.things.map((x) => (x.id === well.id ? { ...x, level: 3 } : x)) };
+    const at7: GardenState = { ...start, things: start.things.map((x) => (x.id === well.id ? { ...x, level: 7 } : x)) };
     // A full well is fetched by a tap, so its card is opened while it rests.
-    serve({ 'GET /me/garden': answer(fetched(at3, 30), { gewher: 5000 }) });
+    serve({ 'GET /me/garden': answer(fetched(at7, 30), { gewher: 5000 }) });
     renderApp(<GardenPage />, ['/app/garden']);
     await userEvent.click(await screen.findByRole('button', { name: 'Bîr (Well), Filling' }));
     const sheet = await screen.findByRole('dialog');
-    expect(within(sheet).getByText(/^Next level: \+1 bucket a fetch\. It brings a new look\. It rests only 3 h 30 min after each fetch\./)).toBeInTheDocument();
+    expect(within(sheet).getByText(/^The next look brings \+6 buckets a fetch\. It rests only 2 h after each fetch\./)).toBeInTheDocument();
   });
 });
 
 /** A grown tomato bed in the middle at a level, with nothing waiting to be picked. */
 function grownBed(level: number): GardenState {
   const ripe = GARDEN_KINDS.tomatoes.drops * 2;
-  return { ...first(), water: 0, things: [{ id: 'tom', kind: 'tomatoes', u: 3, v: 3, growth: ripe, harvests: 0, held: 0, level }] };
+  return { ...first(), water: 0, things: [{ id: 'tom', kind: 'tomatoes', u: 3, v: 3, growth: ripe, harvests: 0, held: 0, level, worn: null }] };
 }
 
 /** The garden after a raise, by the shared rules. */
@@ -708,37 +670,30 @@ function raised(state: GardenState, id: string): GardenState {
   return done.state;
 }
 
-describe('raising a thing a level', () => {
-  it('says the level and what the next step adds, and raises it for gems with a request key', async () => {
+describe('making a thing finer', () => {
+  it('says the look and what the next one adds, and makes it finer for gems with a request key', async () => {
     const bed = grownBed(1);
-    const step = thingView(bed, bed.things[0]!, NOW).raise!;
-    expect(step.of).toBe('gewher');
-    const sent = serve({ 'GET /me/garden': answer(bed, { gewher: step.gewher + 5 }), 'POST /me/garden/raise': answer(raised(bed, 'tom'), { gewher: 5 }) });
+    const sent = serve({ 'GET /me/garden': answer(bed, { gewher: GARDEN_LOOK_PRICES[0] + 5 }), 'POST /me/garden/raise': answer(raised(bed, 'tom'), { gewher: 5 }) });
     renderApp(<GardenPage />, ['/app/garden']);
     await userEvent.click(await screen.findByRole('button', { name: /Bacansor \(Tomatoes\)/ }));
     const sheet = await screen.findByRole('dialog');
-    expect(within(sheet).getByText(`Level 1 of ${topLevelOf('tomatoes')}`)).toBeInTheDocument();
-    expect(within(sheet).getByText(step.more === 1 ? 'Next level: +1 gem a day.' : `Next level: +${step.more} gems a day.`)).toBeInTheDocument();
-    await userEvent.click(within(sheet).getByRole('button', { name: `Raise Bacansor a level for ${step.gewher.toLocaleString('en')} gems` }));
-    expect(await within(sheet).findByText('Bacansor rose to level 2.')).toBeInTheDocument();
-    expect(within(sheet).getByText(`Level 2 of ${topLevelOf('tomatoes')}`)).toBeInTheDocument();
+    expect(within(sheet).getByText('Look 1 of 5')).toBeInTheDocument();
+    expect(within(sheet).getByText('The next look brings +4 gems a day.')).toBeInTheDocument();
+    await userEvent.click(within(sheet).getByRole('button', { name: `A finer look for Bacansor, ${GARDEN_LOOK_PRICES[0]} gems` }));
+    expect(await within(sheet).findByText('Look 2 of 5')).toBeInTheDocument();
     expect(sent.find((s) => s.key === 'POST /me/garden/raise')?.body).toEqual({ id: 'tom', requestId: expect.any(String) });
   });
 
-  it('lifts a new look into place when a raise brings one, and names it', async () => {
-    const bed = grownBed(4);
-    const step = thingView(bed, bed.things[0]!, NOW).raise!;
-    expect(step.looks).toBe(true);
-    serve({ 'GET /me/garden': answer(bed, { gewher: step.gewher }), 'POST /me/garden/raise': answer(raised(bed, 'tom'), { gewher: 0 }) });
+  it('lifts the new look into place, and names it', async () => {
+    const bed = grownBed(1);
+    serve({ 'GET /me/garden': answer(bed, { gewher: GARDEN_LOOK_PRICES[0] }), 'POST /me/garden/raise': answer(raised(bed, 'tom'), { gewher: 0 }) });
     renderApp(<GardenPage />, ['/app/garden']);
     await userEvent.click(await screen.findByRole('button', { name: /Bacansor \(Tomatoes\)/ }));
     const sheet = await screen.findByRole('dialog');
-    expect(within(sheet).getByText(/It brings a new look\./)).toBeInTheDocument();
     expect(sheet.querySelector('.garden-detail-picture.is-revealed')).toBeNull();
-    await userEvent.click(within(sheet).getByRole('button', { name: /^Raise Bacansor a level/ }));
-    const looks = lookOf('tomatoes', topLevelOf('tomatoes'));
+    await userEvent.click(within(sheet).getByRole('button', { name: /^A finer look for Bacansor/ }));
     // The finer bed may bring the garden’s first visitor, said in the same line.
-    expect(await within(sheet).findByText(new RegExp(`^Bacansor has a new look: look 2 of ${looks}\\.`))).toBeInTheDocument();
+    expect(await within(sheet).findByText(new RegExp(`^Bacansor has a new look: look 2 of 5\\.`))).toBeInTheDocument();
     expect(sheet.querySelector('.garden-detail-picture.is-revealed')).not.toBeNull();
   });
 
@@ -751,8 +706,8 @@ describe('raising a thing a level', () => {
     renderApp(<GardenPage />, ['/app/garden']);
     await userEvent.click(await screen.findByRole('button', { name: /Bacansor \(Tomatoes\)/ }));
     const sheet = await screen.findByRole('dialog');
-    await userEvent.click(within(sheet).getByRole('button', { name: /^Raise Bacansor a level/ }));
-    expect(await within(sheet).findByRole('alert')).toHaveTextContent('Once it has grown, it can rise a level.');
+    await userEvent.click(within(sheet).getByRole('button', { name: /^A finer look for Bacansor/ }));
+    expect(await within(sheet).findByRole('alert')).toHaveTextContent('Once it has grown, it can take a finer look.');
     expect(sent.filter((s) => s.key === 'GET /me/garden')).toHaveLength(2);
   });
 
@@ -770,11 +725,11 @@ describe('raising a thing a level', () => {
     renderApp(<GardenPage />, ['/app/garden']);
     await userEvent.click(await screen.findByRole('button', { name: /Bacansor \(Tomatoes\)/ }));
     const sheet = await screen.findByRole('dialog');
-    const raise = within(sheet).getByRole('button', { name: /^Raise Bacansor a level/ });
+    const raise = within(sheet).getByRole('button', { name: /^A finer look for Bacansor/ });
     await userEvent.click(raise);
     expect(await within(sheet).findByRole('alert')).toBeInTheDocument();
-    await userEvent.click(within(sheet).getByRole('button', { name: /^Raise Bacansor a level/ }));
-    expect(await within(sheet).findByText('Bacansor rose to level 2.')).toBeInTheDocument();
+    await userEvent.click(within(sheet).getByRole('button', { name: /^A finer look for Bacansor/ }));
+    expect(await within(sheet).findByText('Look 2 of 5')).toBeInTheDocument();
     const keys = sent.filter((s) => s.key === 'POST /me/garden/raise').map((s) => (s.body as { requestId: string }).requestId);
     expect(keys).toHaveLength(2);
     expect(keys[0]).toBe(keys[1]);
@@ -782,12 +737,11 @@ describe('raising a thing a level', () => {
 
   it('keeps the raise in reach but says how many more gems lessons will bring when they fall short', async () => {
     const bed = grownBed(1);
-    const step = thingView(bed, bed.things[0]!, NOW).raise!;
-    serve({ 'GET /me/garden': answer(bed, { gewher: step.gewher - 3 }) });
+    serve({ 'GET /me/garden': answer(bed, { gewher: GARDEN_LOOK_PRICES[0] - 3 }) });
     renderApp(<GardenPage />, ['/app/garden']);
     await userEvent.click(await screen.findByRole('button', { name: /Bacansor \(Tomatoes\)/ }));
     const sheet = await screen.findByRole('dialog');
-    const raise = within(sheet).getByRole('button', { name: /^Raise Bacansor a level/ });
+    const raise = within(sheet).getByRole('button', { name: /^A finer look for Bacansor/ });
     expect(raise).toHaveAttribute('aria-disabled', 'true');
     expect(raise).toHaveAccessibleDescription('3 more gems needed. Lessons earn them.');
   });
@@ -844,7 +798,7 @@ describe('laying paths', () => {
 describe('the seed shop’s limits', () => {
   it('says how many of each kind the garden has of the most, and refuses one more calmly', async () => {
     const start = first();
-    const tulips = Array.from({ length: GARDEN_MOST.tulips }, (_, i) => ({ id: `tul${i}`, kind: 'tulips' as const, u: null, v: null, growth: 0, harvests: 0, held: 0, level: 1 }));
+    const tulips = Array.from({ length: GARDEN_MOST.tulips }, (_, i) => ({ id: `tul${i}`, kind: 'tulips' as const, u: null, v: null, growth: 0, harvests: 0, held: 0, level: 1, worn: null }));
     const full: GardenState = { ...start, things: [...start.things, ...tulips] };
     serve({
       'GET /me/garden': answer(full, { gewher: 500 }),
@@ -1065,7 +1019,7 @@ describe('visitors', () => {
   /** A garden with a keepsake beside the oak: beautiful enough for the first visitor and no more. */
   const visited = (): GardenState => {
     const start = first();
-    return { ...start, things: [...start.things, { id: 'k1', kind: 'flag', u: 3, v: 2, growth: 0, harvests: 0, held: 0, level: 1 }] };
+    return { ...start, things: [...start.things, { id: 'k1', kind: 'flag', u: 3, v: 2, growth: 0, harvests: 0, held: 0, level: 1, worn: null }] };
   };
 
   it('greets a newly met visitor once, stands it in the garden, and names it when tapped', async () => {
@@ -1117,8 +1071,8 @@ describe('the places below the garden', () => {
       ...start,
       things: [
         ...start.things,
-        ...filler.map(([u, v]) => ({ id: `f${u}${v}`, kind: 'flag' as const, u, v, growth: 0, harvests: 0, held: 0, level: 1 })),
-        { id: 'k1', kind: 'flag', u: null, v: null, growth: 0, harvests: 0, held: 0, level: 1 },
+        ...filler.map(([u, v]) => ({ id: `f${u}${v}`, kind: 'flag' as const, u, v, growth: 0, harvests: 0, held: 0, level: 1, worn: null })),
+        { id: 'k1', kind: 'flag', u: null, v: null, growth: 0, harvests: 0, held: 0, level: 1, worn: null },
       ],
     };
     serve({ 'GET /me/garden': answer(full) });
@@ -1224,7 +1178,7 @@ describe('Newroz', () => {
 
   it('stands the gathered wood still, and says the bowl is kept once it is', async () => {
     const state = first();
-    const withBowl = { ...state, things: [...state.things, { id: 'bowl', kind: 'fireBowl' as const, u: 4, v: 4, growth: 0, harvests: 0, held: 0, level: 1 }] };
+    const withBowl = { ...state, things: [...state.things, { id: 'bowl', kind: 'fireBowl' as const, u: 4, v: 4, growth: 0, harvests: 0, held: 0, level: 1, worn: null }] };
     serve({ 'GET /me/garden': answer(withBowl, {}, {}, festival(0)) });
     const { container } = renderApp(<GardenPage />, ['/app/garden']);
     await userEvent.click(await screen.findByRole('button', { name: 'The Newroz fire: the spring festival' }));
@@ -1254,7 +1208,7 @@ describe('Newroz', () => {
 describe('paying in Zêr', () => {
   it('sells an adult a decoration for gems or a tenth as many Zêr, and a harvest kind for gems only', async () => {
     const start = first();
-    const bought: GardenState = { ...start, things: [...start.things, { id: 'tul', kind: 'tulips', u: 3, v: 2, growth: 0, harvests: 0, held: 0, level: 1 }] };
+    const bought: GardenState = { ...start, things: [...start.things, { id: 'tul', kind: 'tulips', u: 3, v: 2, growth: 0, harvests: 0, held: 0, level: 1, worn: null }] };
     const zer = zerPriceOf('tulips')!;
     const sent = serve({
       'GET /me/garden': answer(start, { gewher: 0, zer: 50, zerBuys: true }),
@@ -1364,7 +1318,7 @@ describe('looks', () => {
 describe('the gift flower', () => {
   it('offers three flowers after the first lesson, without saying it twice, and plants the one chosen', async () => {
     const planted = first();
-    planted.things.push({ id: 'g1', kind: 'poppies', u: 1, v: 1, growth: 0, harvests: 0, held: 0, level: 1 });
+    planted.things.push({ id: 'g1', kind: 'poppies', u: 1, v: 1, growth: 0, harvests: 0, held: 0, level: 1, worn: null });
     const sent = serve({
       'GET /me/garden': answer(first(), {}, {}, { gift: true }),
       'POST /me/garden/gift': answer(planted, {}, { placed: 'g1' }, { gift: false }),

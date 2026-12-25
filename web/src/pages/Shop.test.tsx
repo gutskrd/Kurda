@@ -723,7 +723,7 @@ describe('Shop: your bird and your garden', () => {
         water: state.water,
         poured: 0,
         things: state.things.map((x) => thingView(state, x, 0)),
-        well: { id: 't3', drops: 4, rest: 240, readyIn: 0, hurry: 0 },
+        well: { id: 't3', drops: 4, rest: 240, readyIn: 0 },
         next: null,
         gewher,
         zer: 0,

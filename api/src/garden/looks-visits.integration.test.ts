@@ -76,7 +76,7 @@ describe.skipIf(!DATABASE_URL)('the garden’s looks, gift, first week and visit
     const client = await pool.connect();
     try {
       await client.query('BEGIN');
-      const learned = await gardenLearned(client, wallet, who.id, new Date(Date.now() + days * 86_400_000));
+      const learned = await gardenLearned(client, wallet, who.id, randomUUID(), new Date(Date.now() + days * 86_400_000));
       await client.query('COMMIT');
       return learned;
     } finally {

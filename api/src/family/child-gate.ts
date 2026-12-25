@@ -104,6 +104,7 @@ export const CHILD_ROUTES: ReadonlySet<string> = new Set([
   'POST /me/garden/harvest',
   'POST /me/garden/buy',
   'POST /me/garden/raise',
+  'POST /me/garden/wear',
   'POST /me/garden/tiles',
   'POST /me/garden/move',
   'POST /me/garden/open',
