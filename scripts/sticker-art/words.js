@@ -1,6 +1,7 @@
 // Kurdish words to stick on a page: written, printed, typed and cut out, each on a paper of its own.
 import { Picture, blend, clamp, crayon, drawn, fbm, hex, mask, noise, paperLight, rng, scrap, shape, soft, step, torn } from './kit.js';
 import { bloom, leaf, stem } from './flora.js';
+import { wordHands } from './hands.js';
 import { HEART, INK, cutRound, cutWords, filled, fit, ink, put, stack, weave, write } from './letters.js';
 
 const [CREAM, KRAFT, WHITE] = ['#f3e8d2', '#c9a57a', '#fbf8f1'].map(hex);
@@ -529,7 +530,7 @@ function cardboard() {
 }
 
 export const WORDS = {
-  board, wordPast, wordSmile, wordJin, wordJinSorani, wordSun, wordDear, ticketMemories, ticketRemember, dictFriend, dictLove, wordWorld, wordStars, wordBloom,
+  board, wordPast, wordSmile, wordJin, wordJinSorani, wordSun, wordDear, ticketMemories, ticketRemember, dictFriend, dictLove, wordWorld, wordStars, wordHands, wordBloom,
   wordMe, wordHuman, wordDream, wordMiss, wordFriends, labelLove, postcard, wordFine, wordCheers, wordThanksSorani, wordLoveSorani, wordLove, cardboard,
   labelMorning: pressed('ROJ BAŞ', '#b3332e', 621, -3, 88),
   labelThanks: pressed('SPAS!', '#2c4f73', 624, 4, 66),
