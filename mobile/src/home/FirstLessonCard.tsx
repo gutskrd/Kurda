@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
-import { StyleSheet, View } from 'react-native';
-import { MIN_TOUCH_TARGET } from '../a11y/a11y';
+import { Image, StyleSheet, View } from 'react-native';
+import greeting from '../../assets/greeting.webp';
+import { MIN_TOUCH_TARGET, decorative } from '../a11y/a11y';
 import { useAuth } from '../auth/AuthContext';
 import { HevaloWindow } from '../characters/HevaloWindow';
 import { haptic } from '../feedback/haptics';
@@ -16,16 +17,16 @@ import { showSnack } from '../theme/snack';
 import { Text } from '../theme/Text';
 import { useTheme } from '../theme/ThemeProvider';
 import { fontScaleCap, radii, spacing, typography } from '../theme/tokens';
-import { TodayScene } from './TodayScene';
 
 const HIDDEN_KEY = 'hevalo.firstLesson.hidden';
 /** How tall Hevalo's window is drawn beside the words, as on the website. */
 const WINDOW_H = 96;
 
 /**
- * Home's one invitation for someone who has not learned yet: what lesson 1 is and one button into it, `tall` under the
- * village at the reader's hour, and otherwise with Hevalo leaning in at his window beside the words. A ✕ hides it for this account on this phone, with Undo, since the lesson always
- * waits in Learn; it goes by itself once a lesson is done (shared `homeRow`).
+ * Home's one invitation for someone who has not learned yet: what lesson 1 is and one button into it, `tall` under Hamo,
+ * Xezo and Hevalo before a red kilim, and otherwise with Hevalo leaning in at his window beside the words. A ✕ hides it for
+ * this account on this phone, with Undo, since the lesson always waits in Learn; it goes by itself once a lesson is done
+ * (shared `homeRow`).
  */
 export function FirstLessonCard({ onStart, tall = false, store = deviceStore }: { onStart: () => void; tall?: boolean; store?: DeviceStore }): React.JSX.Element | null {
   const { user } = useAuth();
@@ -65,7 +66,11 @@ export function FirstLessonCard({ onStart, tall = false, store = deviceStore }: 
   return (
     // It keeps its place until the phone has said whether it was hidden, so nothing under it jumps.
     <View style={[styles.card, { backgroundColor: colors.surface }, state === 'deciding' && styles.waits]} testID="first-lesson">
-      {tall ? <TodayScene hour={new Date().getHours()} /> : null}
+      {tall ? (
+        <View style={styles.picture} testID="first-lesson-picture" {...decorative()}>
+          <Image source={greeting} style={styles.fill} resizeMode="cover" />
+        </View>
+      ) : null}
       <View style={[styles.top, { flexDirection: dir.row }]}>
         {tall ? null : <HevaloWindow size={WINDOW_H} flip={dir.rtl} style={styles.art} />}
         <View style={[styles.words, { alignItems: dir.rtl ? 'flex-end' : 'flex-start' }]}>
@@ -93,6 +98,8 @@ export function FirstLessonCard({ onStart, tall = false, store = deviceStore }: 
 const styles = StyleSheet.create({
   card: { gap: spacing.md, padding: spacing.md, borderRadius: radii.lg, marginBottom: spacing.md },
   waits: { opacity: 0 },
+  fill: { width: '100%', height: '100%' },
+  picture: { aspectRatio: 9 / 5, borderRadius: radii.lg, overflow: 'hidden' },
   top: { alignItems: 'flex-start', gap: spacing.ms },
   art: { alignSelf: 'center' },
   words: { flex: 1, minWidth: 0, gap: 2, alignSelf: 'center' },

@@ -1,6 +1,7 @@
 /**
  * The painted stickers and the paper textures: torn notes, tape, flowers, animals and Hevalo from the logo, and what a
- * sheet of paper feels like. All of it is painted by code in scripts/sticker-art, with nothing from outside.
+ * sheet of paper feels like; and the three before a red kilim, over the first lesson on Home. All of it is painted by code
+ * in scripts/sticker-art, with nothing from outside.
  *
  *   node scripts/generate-stickers.mjs                    write everything
  *   node scripts/generate-stickers.mjs --only '<regex>'   only the pictures whose names match
@@ -56,6 +57,7 @@ try {
       return { url: pic.canvas().toDataURL(), cut };
     };
     window.papers = papers;
+    window.greeting = hevalo.greeting;
     return { stickers: Object.keys(window.stickers), shades: Object.keys(papers.SHADES), colours: Object.keys(papers.COLOURS), page: papers.PAGE };
   });
   const bytes = (url) => Buffer.from(url.slice(url.indexOf(',') + 1), 'base64');
@@ -73,6 +75,13 @@ try {
     write(`web/public/paper-stickers/${name}.webp`, picture);
     write(`api/content/stickers/${name}.png`, await sharp(fitted).resize(SMALL, SMALL).png({ palette: true, quality: 80, effort: 10 }).toBuffer());
     console.log(`  ${name.padEnd(16)} ${(picture.length / 1024).toFixed(0).padStart(4)} KB`);
+  }
+
+  if (only.test('greeting')) {
+    const art = bytes(await page.evaluate(async () => (await window.greeting()).toDataURL()));
+    const picture = await sharp(art).webp({ quality: 80, effort: 6, smartSubsample: true }).toBuffer();
+    write('mobile/assets/greeting.webp', picture);
+    console.log(`  greeting         ${(picture.length / 1024).toFixed(0).padStart(4)} KB`);
   }
 
   const { w, h } = names.page;
