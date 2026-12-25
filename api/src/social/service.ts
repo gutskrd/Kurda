@@ -6,6 +6,7 @@ import {
   handleName,
   normalizeKurdish,
   toLeagueTier,
+  type FriendStatus,
   type KurdishSign,
   type LeagueTier,
   type ProfileBadge,
@@ -67,8 +68,6 @@ export function visibilityNow(row: BirthColumns & { profile_visibility: Visibili
   if (v === 'everyone' && !isKnownAdultRow(row, now)) return 'members';
   return v;
 }
-
-export type FriendStatus = 'none' | 'pending_out' | 'pending_in' | 'friends' | 'blocked' | 'self';
 
 export interface SearchHit {
   userId: string;

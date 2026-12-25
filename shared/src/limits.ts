@@ -12,12 +12,8 @@ import { ROJ_MEMORIES_MAX, ROJ_PER_DAY_MAX } from './roj.js';
 export const MAX_GROUPS_OWNED = 10;
 /** Groups one person is in at once, owned ones included: more rooms than anyone can follow. */
 export const MAX_GROUP_MEMBERSHIPS = 50;
-/** Accepted friends. */
-export const MAX_FRIENDS = 500;
-/** Unanswered friend requests one person has sent. They expire after thirty days; a hundred stops a script asking every account. */
-export const MAX_FRIEND_REQUESTS_SENT = 100;
-/** Friend requests waiting for one person at once, so nobody's list can be flooded. */
-export const MAX_FRIEND_REQUESTS_RECEIVED = 500;
+/** People one person follows, their friends included, since friends follow each other. How many follow one person has no limit. */
+export const MAX_FOLLOWING = 1000;
 /**
  * Accounts one person has blocked. Blocking keeps a person safe, so this is far above what human harassment produces; it
  * only bounds a script, and reporting is always there too.
@@ -55,6 +51,8 @@ export const KEPT_REPOSTS = 1000;
 export const LIKES_PER_DAY = 1000;
 /** New reposts a day: a repost puts a post on the reposter's profile, so fewer than likes. */
 export const REPOSTS_PER_DAY = 100;
+/** People newly followed a day: a script that follows everybody, or follows and unfollows to be noticed, runs out here. */
+export const FOLLOWS_PER_DAY = 200;
 /** Comments a day, on written and picture posts together. */
 export const COMMENTS_PER_DAY = 300;
 /** Messages a day in direct chats, and as many again in group chats: a very talkative day, never a flood. */
@@ -67,9 +65,7 @@ export const LIMITS = {
   groups_owned: MAX_GROUPS_OWNED,
   group_memberships: MAX_GROUP_MEMBERSHIPS,
   group_members: MAX_GROUP_MEMBERS,
-  friends: MAX_FRIENDS,
-  friend_requests_sent: MAX_FRIEND_REQUESTS_SENT,
-  friend_requests_received: MAX_FRIEND_REQUESTS_RECEIVED,
+  following: MAX_FOLLOWING,
   blocks: MAX_BLOCKS,
   mutes: MAX_MUTES,
   saved_words: MAX_SAVED_WORDS,
@@ -80,6 +76,7 @@ export const LIMITS = {
   saved_posts: MAX_SAVED_POSTS,
   likes_per_day: LIKES_PER_DAY,
   reposts_per_day: REPOSTS_PER_DAY,
+  follows_per_day: FOLLOWS_PER_DAY,
   comments_per_day: COMMENTS_PER_DAY,
   messages_per_day: MESSAGES_PER_DAY,
   posts_per_day: POSTS_PER_DAY,
@@ -94,7 +91,7 @@ export const LIMIT_KINDS = Object.keys(LIMITS) as LimitKind[];
 /** The code for limits that had no code of their own: 409, with `LimitDetails`. */
 export const LIMIT_REACHED = 'LIMIT_REACHED';
 
-/** A limit refusal's `details`: which limit, its number, and `theirs` when it is the other person's (the friend whose list is full). */
+/** A limit refusal's `details`: which limit, its number, and `theirs` when it is the other person's (somebody a group is handed to). */
 export interface LimitDetails {
   limit: LimitKind;
   max: number;
@@ -107,7 +104,6 @@ export interface LimitDetails {
  */
 const CODE_KIND: Readonly<Record<string, LimitKind>> = {
   GROUP_FULL: 'group_members',
-  FRIENDS_FULL: 'friends',
   DRAFT_LIMIT: 'library_drafts',
   REPORT_LIMIT: 'reports_per_day',
   TOO_MANY_GAMES: 'hosted_games',

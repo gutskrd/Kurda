@@ -1,11 +1,13 @@
 import type { FastifyInstance } from 'fastify';
 import { zodRoutes } from '../plugins/zod-provider.js';
 import { z } from 'zod';
+import { FOLLOW_LISTS } from '@kurda/shared';
 import { lowerUuid } from '../http/ids.js';
 import { requireAccount } from '../plugins/auth.js';
 import { assertParentalAllowed, requireOpenHere } from '../parental/supervision.js';
 import { VISIBILITIES, type SocialService } from './service.js';
 import { toPublicProfileDto } from './profile-dto.js';
+import { profileCounts } from './profile-counts.js';
 import { AppError } from '../plugins/errors.js';
 import {
   SHAREABLE_SECTIONS,
@@ -15,6 +17,7 @@ import {
 } from './profile-activity.js';
 import { EngagementService, isEngagementKind, isTargetType } from './engagement-service.js';
 import { CommentLikeService, isCommentKind } from './comment-likes.js';
+import { followPage, isFollowCursor, FOLLOW_PAGE_SIZE } from '../friends/follow-lists.js';
 import { FriendService, FRIENDS_PAGE_MAX } from '../friends/service.js';
 import { FeedService, type FeedItem } from '../feed/service.js';
 import {
@@ -91,6 +94,34 @@ export function registerSocialRoutes(
       return friends.list(id, publicUrl, limit, offset, req.user?.id ?? null);
     },
   );
+
+  /**
+   * Who follows this person, whom they follow, and the friends among both, a page at a time and the latest first, with
+   * where the reader stands with each. As private as the profile itself.
+   */
+  for (const list of FOLLOW_LISTS) {
+    app.get(
+      `/users/:id/people/${list}`,
+      {
+        schema: {
+          params: z.object({ id: lowerUuid() }),
+          querystring: z.object({
+            cursor: z.string().max(80).refine(isFollowCursor).optional(),
+            q: z.string().max(60).optional(),
+            limit: z.coerce.number().int().min(1).max(FOLLOW_PAGE_SIZE).optional(),
+          }),
+        },
+        config: { rateLimit: { max: 120, windowMs: 60_000, per: 'user-or-ip' as const } },
+      },
+      async (req) => {
+        const { id: owner } = req.params;
+        const viewer = req.user?.id ?? null;
+        if ((await social.access(viewer, owner)).private) return { people: [], total: 0, next: null };
+        const { cursor, q, limit } = req.query;
+        return followPage(app.db, { list, owner, viewer, cursor, query: q, limit, publicUrl });
+      },
+    );
+  }
 
   app.get(
     '/users/:id/activity',
@@ -279,15 +310,18 @@ export function registerSocialRoutes(
       // Resolve cosmetics to URLs, derive the level, expose only safe favourites and strip every raw key and entitlement
       // field. Clients load media directly; the API never proxies images.
       const dto = toPublicProfileDto(profile, app.storage);
-      // The sections this profile shows, so the client renders the right tabs, and the garden, which a private profile
-      // keeps to itself.
-      const [sections, garden] = profile.private ? [null, null] : await Promise.all([activity.sections(id), deps.gardens?.glimpse(id) ?? null]);
+      // The sections this profile shows, so the client renders the right tabs, and the garden and the numbers, which a
+      // private profile keeps to itself.
+      const [sections, garden, found] = profile.private
+        ? [null, null, null]
+        : await Promise.all([activity.sections(id), deps.gardens?.glimpse(id) ?? null, profileCounts(app.db, id, req.user?.id ?? null)]);
+      const counts = found && !sections.posts && req.user?.id !== id ? { ...found, posts: 0 } : found;
       // your own profile shows you the new photo a person is still checking, through a link only you get
       if (req.user?.id === id && app.hasDecorator('pictures')) {
         const pending = await app.db.query<{ k: string | null }>(`SELECT pending_profile_photo_key AS k FROM users WHERE id = $1`, [id]);
-        return { ...dto, sections, garden, profilePhotoPending: await app.pictures.ownerLink(pending.rows[0]?.k) };
+        return { ...dto, sections, garden, counts, profilePhotoPending: await app.pictures.ownerLink(pending.rows[0]?.k) };
       }
-      return { ...dto, sections, garden };
+      return { ...dto, sections, garden, counts };
     },
   );
 }

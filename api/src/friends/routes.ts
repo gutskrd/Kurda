@@ -5,30 +5,32 @@ import { closedHere } from '@kurda/shared';
 import { lowerUuid } from '../http/ids.js';
 import { requireAccount } from '../plugins/auth.js';
 import { requireBirthMonth } from '../users/age.js';
+import { takeDailyOrRefuse } from '../limits/limits.js';
 import { requireParental } from '../parental/supervision.js';
+import { followersSeen, newFollowers } from './follow-lists.js';
 import { BLOCKS_PAGE_MAX, FRIENDS_PAGE_MAX, type FriendService } from './service.js';
 
 const targetParam = z.object({ userId: lowerUuid() });
 
-// Tighter than the global default: friend requests are a spam and harassment vector, and suggestions are expensive.
-const REQUEST_LIMIT = { max: 20, windowMs: 60_000, per: 'user-or-ip' as const };
+// Tighter than the global default: following somebody reaches them, and suggestions are expensive.
+const FOLLOW_LIMIT = { max: 30, windowMs: 60_000, per: 'user-or-ip' as const };
 const SUGGESTIONS_LIMIT = { max: 30, windowMs: 60_000, per: 'user-or-ip' as const };
 const BLOCKS_LIMIT = { max: 40, windowMs: 60_000, per: 'user-or-ip' as const };
 
-/** Tells someone's apps their friends or requests changed. It carries nothing, so the apps read their lists again. */
+/** Tells someone's apps that who follows them, or their friends, changed. It carries nothing, so the apps read their lists again. */
 const FRIENDS_CHANGED = 'friends_changed';
 
-/** Friend routes: request, accept, decline, block, unblock, and the lists of each. */
+/** Following, unfollowing, removing a follower and blocking, with the lists of friends, new followers and blocked people. */
 export function registerFriendRoutes(server: FastifyInstance, friends: FriendService): void {
   const app = zodRoutes(server);
   const publicUrl = (k: string): string | null => (app.storage ? app.storage.publicUrl(k) : null);
-  // Pings the other person when a request reaches them, is accepted or is withdrawn, so their apps need not poll for it;
-  // never for a block, which is silent. The gateway is looked up when used, since it is set up after these routes.
+  // Pings somebody who is followed, so their apps need not poll for it; never for an unfollow, a removal or a block, which
+  // are silent. The gateway is looked up when used, since it is set up after these routes.
   const tell = (userId: string): void => {
     void app.realtime.notifyUser(userId, { type: FRIENDS_CHANGED }).catch((err: unknown) => app.log.warn({ err }, 'friends ping not sent'));
   };
 
-  /** Accepted friends — all of them, unless asked for fewer. */
+  /** Friends: all of them, unless asked for fewer. */
   app.get(
     '/friends',
     {
@@ -46,16 +48,6 @@ export function registerFriendRoutes(server: FastifyInstance, friends: FriendSer
     },
   );
 
-  /** Incoming pending requests. */
-  app.get('/friends/requests', { preHandler: requireAccount }, async (req) => ({
-    requests: await friends.incomingRequests(req.user!.id, publicUrl),
-  }));
-
-  /** Requests you have sent that are still unanswered. */
-  app.get('/friends/requests/outgoing', { preHandler: requireAccount }, async (req) => ({
-    requests: await friends.outgoingRequests(req.user!.id, publicUrl),
-  }));
-
   /** People-you-may-know (friends-of-friends, ranked by mutual count). */
   app.get(
     '/friends/suggestions',
@@ -64,55 +56,42 @@ export function registerFriendRoutes(server: FastifyInstance, friends: FriendSer
     async (req) => ({ suggestions: closedHere(req.user!.here, 'friends') ? [] : await friends.suggestions(req.user!.id, publicUrl) }),
   );
 
-  /** Send a friend request (auto-accepts a mutual pending request). */
+  /** Follow somebody, which makes friends of two who follow each other. */
   app.post(
-    '/friends/requests',
-    { schema: { body: z.object({ userId: lowerUuid() }) }, config: { rateLimit: REQUEST_LIMIT }, preHandler: [requireAccount, requireBirthMonth, requireParental('friends')] },
-    async (req) => {
-      const to = req.body.userId;
-      const outcome = await friends.request(req.user!.id, to);
-      if (outcome === 'requested' || outcome === 'accepted') tell(to);
-      return { outcome };
+    '/users/:userId/follow',
+    {
+      schema: { params: targetParam },
+      config: { skipValidation: true, rateLimit: FOLLOW_LIMIT },
+      preHandler: [requireAccount, requireBirthMonth, requireParental('friends')],
     },
-  );
-
-  /** Accept / decline a request from :userId. */
-  app.post(
-    '/friends/requests/:userId/accept',
-    { schema: { params: targetParam }, config: { skipValidation: true }, preHandler: [requireAccount, requireBirthMonth, requireParental('friends')] },
-    async (req) => {
-      const from = req.params.userId;
-      const result = await friends.respond(req.user!.id, from, true);
-      tell(from);
-      return { result };
-    },
-  );
-  app.post(
-    '/friends/requests/:userId/decline',
-    { schema: { params: targetParam }, config: { skipValidation: true }, preHandler: requireAccount },
-    async (req) => ({ result: await friends.respond(req.user!.id, req.params.userId, false) }),
-  );
-
-  /** Withdraw a request you sent. */
-  app.delete(
-    '/friends/requests/:userId',
-    { schema: { params: targetParam }, preHandler: requireAccount },
     async (req) => {
       const to = req.params.userId;
-      if (await friends.cancelRequest(req.user!.id, to)) tell(to);
-      return { ok: true };
+      await takeDailyOrRefuse(app.hasDecorator('redis') ? app.redis : null, 'follows_per_day', req.user!.id, 'you followed as many people as anyone can in a day', { log: app.log });
+      const { status, told } = await friends.follow(req.user!.id, to);
+      if (told) tell(to);
+      return { status };
     },
   );
 
-  /** Remove a friend. */
-  app.delete(
-    '/friends/:userId',
-    { schema: { params: targetParam }, preHandler: requireAccount },
-    async (req) => {
-      await friends.unfriend(req.user!.id, req.params.userId);
-      return { ok: true };
-    },
-  );
+  /** Stop following somebody, who may go on following. */
+  app.delete('/users/:userId/follow', { schema: { params: targetParam }, preHandler: requireAccount }, async (req) => {
+    await friends.unfollow(req.user!.id, req.params.userId);
+    return { status: await friends.statusBetween(req.user!.id, req.params.userId) };
+  });
+
+  /** Take somebody off the reader's followers; they are not told. */
+  app.delete('/me/followers/:userId', { schema: { params: targetParam }, preHandler: requireAccount }, async (req) => {
+    await friends.removeFollower(req.user!.id, req.params.userId);
+    return { status: await friends.statusBetween(req.user!.id, req.params.userId) };
+  });
+
+  /** Who began to follow the reader since they last looked at their followers. */
+  app.get('/me/followers/new', { preHandler: requireAccount }, async (req) => newFollowers(app.db, req.user!.id, publicUrl));
+
+  app.post('/me/followers/seen', { config: { skipValidation: true }, preHandler: requireAccount }, async (req) => {
+    await followersSeen(app.db, req.user!.id);
+    return { ok: true };
+  });
 
   /**
    * Who you have blocked. Scoped to `blocker_id`, so it can never answer who blocked you; limited a little tighter

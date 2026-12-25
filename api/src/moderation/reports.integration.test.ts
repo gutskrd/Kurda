@@ -240,8 +240,8 @@ describe.skipIf(!DATABASE_URL)('reports (integration)', () => {
 
   it('reports a direct message only from inside the conversation, with the messages around it', async () => {
     const friends = new FriendService(pool);
-    await friends.request(author.id, reporter.id);
-    await friends.respond(reporter.id, author.id, true);
+    await friends.follow(author.id, reporter.id);
+    await friends.follow(reporter.id, author.id);
     const sendDm = async (from: Person, to: Person, body: string) =>
       (await call('POST', `/chat/${to.id}/messages`, from.token, { body })).json() as { id: string };
     await sendDm(author, reporter, 'hello');

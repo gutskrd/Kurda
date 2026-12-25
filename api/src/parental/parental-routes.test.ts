@@ -29,6 +29,8 @@ const SURFACES: Array<[RegExp, GuardedSwitch]> = [
   [/^\/rhyme\/matches/, 'games'],
   [/^\/tournaments/, 'games'],
   [/^\/friends/, 'friends'],
+  [/^\/users\/:userId\/follow/, 'friends'],
+  [/^\/me\/followers/, 'friends'],
 ];
 
 /** Writes under those surfaces that ask the guard elsewhere, or need not, each with why. */
@@ -75,9 +77,9 @@ const NEEDS_NO_GUARD: Record<string, string> = {
   'DELETE /letters/out': 'calling one’s own bird home',
   'DELETE /letters/visitor': 'sending a visiting bird away',
   'POST /letters/threads/:threadId/end': 'ending a correspondence',
-  'POST /friends/requests/:userId/decline': 'saying no',
-  'DELETE /friends/requests/:userId': 'withdrawing one’s own request',
-  'DELETE /friends/:userId': 'ending a friendship',
+  'DELETE /users/:userId/follow': 'no longer following somebody',
+  'DELETE /me/followers/:userId': 'taking somebody off one’s own followers',
+  'POST /me/followers/seen': 'a mark that one’s own followers were looked at',
   'POST /friends/:userId/block': 'blocking',
   'DELETE /friends/:userId/block': 'unblocking',
   'POST /play/invites/:id/decline': 'saying no',

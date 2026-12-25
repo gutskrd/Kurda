@@ -139,21 +139,25 @@ describe.skipIf(!DATABASE_URL)('social rail (integration)', () => {
     expect(shown.friends.find((f: { userId: string }) => f.userId === ids.mate).activity.game).toBe('Peyvok');
   });
 
-  // Challenges are gone, but the fields stay on the wire, always empty, for installed phone builds.
-  it('keeps the challenge fields for installed apps, always empty', async () => {
+  // Challenges and friend requests are gone, but the fields stay on the wire, always empty, for builds already out there.
+  it('keeps the old fields for installed apps, always empty', async () => {
     const body = await rail('me');
     expect(body.challenges).toEqual([]);
-    expect(body.unread.challenges).toBe(0);
+    expect(body.requests).toEqual([]);
+    expect(body.unread).toMatchObject({ challenges: 0, requests: 0 });
     // and there is nothing left to send one with
     expect((await call('POST', '/challenges', tokens.mate!, { userId: ids.me })).statusCode).toBe(404);
   });
 
-  it('counts friend requests waiting on you', async () => {
-    expect((await call('POST', '/friends/requests', tokens.stranger!, { userId: ids.me })).statusCode).toBe(200);
+  it('counts who began to follow you, until you look at them', async () => {
+    await call('POST', '/me/followers/seen', tokens.me!);
+    expect((await call('POST', `/users/${ids.me!}/follow`, tokens.stranger!)).statusCode).toBe(200);
 
     const body = await rail('me');
-    expect(body.requests.map((r: { userId: string }) => r.userId)).toContain(ids.stranger);
-    expect(body.unread.requests).toBe(body.requests.length);
+    expect(body.newFollowers.map((r: { userId: string }) => r.userId)).toEqual([ids.stranger]);
+    expect(body.unread.followers).toBe(1);
+    expect((await call('POST', '/me/followers/seen', tokens.me!)).statusCode).toBe(200);
+    expect((await rail('me')).unread.followers).toBe(0);
   });
 
   it('carries the notification badge and the recent few', async () => {

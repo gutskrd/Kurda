@@ -44,8 +44,8 @@ describe.skipIf(!DATABASE_URL)('moderation enforcement (integration)', () => {
     friend = await kit.person('friend');
     ids.push(modA.id, modB.id, banned.id, muted.id, friend.id);
     const friends = new FriendService(pool);
-    await friends.request(muted.id, friend.id);
-    await friends.respond(friend.id, muted.id, true);
+    await friends.follow(muted.id, friend.id);
+    await friends.follow(friend.id, muted.id);
     const groups = new GroupService(pool);
     groupId = (await groups.create(friend.id, { name: `Kom ${kit.suffix}` })).id;
     await addFriendsToGroup(pool, groupId, friend.id, muted.id);

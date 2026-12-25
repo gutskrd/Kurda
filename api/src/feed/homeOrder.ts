@@ -85,6 +85,8 @@ export interface HomeCandidate extends Acts {
   seen: number;
   own: boolean;
   friend: boolean;
+  /** the reader follows its author, as friends do each other */
+  followed: boolean;
   /** the friend who reposted it last, whom it is then shown as coming from; null when none did */
   repostedBy: string | null;
   /** in a learning circle with the reader */
@@ -135,7 +137,7 @@ export function halfLife(postsPerDay: number): number {
 
 export function homeScore(c: HomeCandidate, pulse: Pulse): number {
   const fresh = 0.5 ** (Math.max(0, c.hours) / halfLife(pulse.postsPerDay));
-  const close = c.own || (c.friend && !c.less) ? 2 : c.repostedBy ? 1.6 : c.circle && !c.less ? 1.3 : 1;
+  const close = c.own || (c.friend && !c.less) ? 2 : c.repostedBy || (c.followed && !c.less) ? 1.6 : c.circle && !c.less ? 1.3 : 1;
   return quality(c, pulse.normal[c.group]) * fresh * close * (c.newcomer ? 1.25 : 1);
 }
 

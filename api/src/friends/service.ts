@@ -1,20 +1,24 @@
 import type pg from 'pg';
-import { limitDetails, MAX_BLOCKS, MAX_FRIEND_REQUESTS_RECEIVED, MAX_FRIEND_REQUESTS_SENT } from '@kurda/shared';
+import { MAX_BLOCKS, MAX_FOLLOWING, type FriendStatus } from '@kurda/shared';
 import { AppError } from '../plugins/errors.js';
 import { limitReached, lockPeopleFor, lockPersonFor } from '../limits/limits.js';
 import { resolveAvatarUrl } from '../cosmetics/access.js';
 import type { PublicUrl } from '../cosmetics/access.js';
 import { isOnline } from '../social/presence.js';
-import { canonicalPair, FRIEND_CAP, REQUEST_TTL_DAYS } from './pair.js';
-import { isNotKnownAdultUser, notKnownAdultSql, shownToSql } from '../users/age.js';
+import { canonicalPair } from './pair.js';
+import { notKnownAdultSql, shownToSql } from '../users/age.js';
 import { notBlockedSql } from './blocked.js';
 import { availableSql } from '../moderation/availability.js';
 import { parentalAllows } from '../parental/supervision.js';
 
-export type RequestOutcome = 'requested' | 'accepted' | 'already_friends' | 'silent';
-
 /** Where two people stand, as one of them sees it (`statusBetween`). */
-export type FriendEdgeStatus = 'none' | 'pending_out' | 'pending_in' | 'friends' | 'blocked';
+export type FriendEdgeStatus = Exclude<FriendStatus, 'self'>;
+
+/** What following somebody came to: where the two stand now, and whether the other person learns of it. */
+export interface Followed {
+  status: 'following' | 'friends';
+  told: boolean;
+}
 
 export interface FriendSummary {
   userId: string;
@@ -26,7 +30,7 @@ export interface FriendSummary {
   lastSeenAt: string | null;
 }
 
-/** Raw user columns joined for a friend/request row. */
+/** Raw user columns joined for a friend's row. */
 interface FriendRow {
   id: string;
   username: string;
@@ -70,10 +74,10 @@ export const BLOCKS_PAGE_SIZE = 25;
 export const BLOCKS_PAGE_MAX = 100;
 
 /**
- * The most friends one request returns. Equal to the cap on friends, so asking for that many returns all of them
- * and no caller, older phone apps included, is silently cut short.
+ * The most friends one request returns: as many as anybody can have, since a friend is somebody they follow, so a caller
+ * that asks for all of them is never silently cut short.
  */
-export const FRIENDS_PAGE_MAX = FRIEND_CAP;
+export const FRIENDS_PAGE_MAX = MAX_FOLLOWING;
 
 interface EdgeRow {
   status: string;
@@ -81,17 +85,15 @@ interface EdgeRow {
 }
 
 /**
- * Friend system: request and accept or decline over one canonical friendship row, with an absolute, silent block
- * that cancels pending requests both ways and hides the two from each other everywhere. Friends are capped at 500,
- * pending requests expire after 30 days, and requests out, requests waiting and blocks are capped by the shared
- * limits.
+ * Following and friendship over one canonical row per pair (pair.ts): anyone follows anyone, and two people who follow each
+ * other are friends. Stopping, or removing a follower, takes one half away and leaves the other standing. An absolute,
+ * silent block takes both and hides the two from each other everywhere. A person follows at most MAX_FOLLOWING others.
  *
- * A minor, or an account whose age is not on record yet (users/age.ts `notKnownAdultSql`), can send requests but
- * never receives one and is never suggested, so every friendship a minor has is one they started. The sender is
- * never told: a request to a minor is stored and answered like one to an adult who has not responded, but never
- * reaches the minor, since a refusal only minors gave would reveal which accounts are children's. Only the minor's
- * own request back makes the friendship (the mutual auto-accept). When an account turns out to be a minor's, its
- * waiting requests are removed.
+ * A minor, or an account whose age is not on record yet (users/age.ts `notKnownAdultSql`), follows whom they like but
+ * never learns that somebody follows them, and is never suggested, so every friendship a minor has is one they began. The
+ * follower is never told: following a minor is stored and answered like following an adult who has not followed back,
+ * since a refusal only minors gave would reveal which accounts are children's. Only the minor's own following back makes
+ * the friendship.
  */
 export class FriendService {
   private readonly blockListeners: Array<(blocker: string, blocked: string) => Promise<void> | void> = [];
@@ -107,7 +109,7 @@ export class FriendService {
     this.blockListeners.push(listener);
   }
 
-  /** Runs `listener` after a friendship is removed, for what stood on it elsewhere; a failing listener keeps it removed. */
+  /** Runs `listener` after a friendship ends, for what stood on it elsewhere; a failing listener does not bring it back. */
   onUnfriended(listener: (user: string, other: string) => Promise<void> | void): void {
     this.unfriendListeners.push(listener);
   }
@@ -132,181 +134,65 @@ export class FriendService {
     return (r.rowCount ?? 0) > 0;
   }
 
-  private async friendCount(executor: Pick<pg.Pool, 'query'>, userId: string): Promise<number> {
-    const r = await executor.query<{ n: number }>(
-      `SELECT count(*)::int n FROM friendships
-        WHERE status = 'accepted' AND (user_lo = $1 OR user_hi = $1)`,
-      [userId],
-    );
-    return r.rows[0]!.n;
-  }
-
   /**
-   * Sends a friend request, or accepts if they already asked you. Both people's locks are taken first in one order
-   * (`lockPeopleFor`), so concurrent requests cannot both slip under a limit. The sender's friends and sent requests
-   * and the recipient's waiting ones are all checked before anything about a block, so a sender at a limit is refused
-   * by everyone alike.
+   * `from` follows `to`, which makes them friends where `to` follows already. Both people's locks are taken first in one
+   * order (`lockPeopleFor`), so neither a limit nor the pair's row is decided twice at once. The follower's own limit is
+   * checked before anything about a block, so somebody at it is refused by everyone alike.
    */
-  async request(from: string, to: string): Promise<RequestOutcome> {
-    if (from === to) throw new AppError('SELF_FRIEND', 400, 'you cannot friend yourself');
-    const client = await this.pool.connect();
-    try {
-      await client.query('BEGIN');
+  async follow(from: string, to: string): Promise<Followed> {
+    if (from === to) throw new AppError('SELF_FRIEND', 400, 'you cannot follow yourself');
+    return this.inTransaction(async (client) => {
       await lockPeopleFor(client, 'friends', from, to);
-      // I blocked them → they must be unblocked first (my own state, safe to reveal)
-      const iBlocked = await client.query(
-        `SELECT 1 FROM blocks WHERE blocker_id = $1 AND blocked_id = $2`,
+      // Your own block is yours to undo, so it is said; theirs is answered like any other follow and nothing is stored.
+      const blocks = await client.query<{ blocker_id: string }>(
+        `SELECT blocker_id FROM blocks WHERE (blocker_id = $1 AND blocked_id = $2) OR (blocker_id = $2 AND blocked_id = $1)`,
         [from, to],
       );
-      if ((iBlocked.rowCount ?? 0) > 0) {
-        throw new AppError('YOU_BLOCKED', 409, 'unblock this user before adding them');
+      if (blocks.rows.some((b) => b.blocker_id === from)) {
+        throw new AppError('YOU_BLOCKED', 409, 'unblock this user before following them');
       }
-      // they blocked me → act as if sent, but create nothing (never reveal a block)
-      const theyBlocked = await client.query(
-        `SELECT 1 FROM blocks WHERE blocker_id = $2 AND blocked_id = $1`,
-        [from, to],
-      );
-      const blocked = (theyBlocked.rowCount ?? 0) > 0;
-
       const { lo, hi } = canonicalPair(from, to);
-      const existing = await client.query<EdgeRow>(
-        `SELECT status, requested_by FROM friendships WHERE user_lo = $1 AND user_hi = $2 FOR UPDATE`,
-        [lo, hi],
-      );
-      const edge = blocked ? undefined : existing.rows[0];
+      const edge =
+        blocks.rows.length > 0
+          ? undefined
+          : (await client.query<EdgeRow>(`SELECT status, requested_by FROM friendships WHERE user_lo = $1 AND user_hi = $2 FOR UPDATE`, [lo, hi])).rows[0];
+      if (edge?.status === 'accepted') return { status: 'friends', told: false };
+      if (edge && edge.requested_by === from) return { status: 'following', told: false };
 
-      if (edge?.status === 'accepted') {
-        await client.query('COMMIT');
-        return 'already_friends';
+      await this.assertRoom(client, from);
+      if (blocks.rows.length > 0) return { status: 'following', told: false };
+      if (!edge) {
+        await client.query(`INSERT INTO friendships (user_lo, user_hi, status, requested_by) VALUES ($1, $2, 'pending', $3)`, [lo, hi, from]);
+        return { status: 'following', told: true };
       }
-      // No age check on the recipient here: a request to a minor is answered like any other and simply never reaches
-      // them, so the reply reveals nothing.
-      if (edge?.status === 'pending') {
-        if (edge.requested_by === from) {
-          await client.query('COMMIT');
-          return 'requested'; // idempotent re-send
-        }
-        // A request sent before a parent switched adding friends off is not accepted on their behalf: it stays as it
-        // was, and the sender is answered as for any request.
-        if (!(await parentalAllows(client, to, 'friends'))) {
-          await client.query('COMMIT');
-          return 'requested';
-        }
-        // they already requested me → mutual → accept (respect both caps)
-        await this.assertUnderCap(client, from);
-        await this.assertUnderCap(client, to, true);
-        await client.query(
-          `UPDATE friendships SET status = 'accepted', responded_at = now() WHERE user_lo = $1 AND user_hi = $2`,
-          [lo, hi],
-        );
-        await client.query('COMMIT');
-        return 'accepted';
+      // They followed before a parent switched making friends off for them: it is not made on their behalf, so their half
+      // gives way to this one.
+      if (!(await parentalAllows(client, to, 'friends'))) {
+        await client.query(`UPDATE friendships SET requested_by = $3, created_at = now() WHERE user_lo = $1 AND user_hi = $2`, [lo, hi, from]);
+        return { status: 'following', told: false };
       }
-
-      // a new request, as far as the sender can tell — blocked or not
-      await this.assertUnderCap(client, from);
-      await this.assertRequestRoom(client, from, to);
-      if (blocked) {
-        await client.query('COMMIT');
-        return 'silent';
-      }
-      await client.query(
-        `INSERT INTO friendships (user_lo, user_hi, status, requested_by) VALUES ($1, $2, 'pending', $3)`,
-        [lo, hi, from],
-      );
-      await client.query('COMMIT');
-      return 'requested';
-    } catch (err) {
-      await client.query('ROLLBACK').catch(() => undefined);
-      throw err;
-    } finally {
-      client.release();
-    }
+      await client.query(`UPDATE friendships SET status = 'accepted', responded_at = now() WHERE user_lo = $1 AND user_hi = $2`, [lo, hi]);
+      return { status: 'friends', told: true };
+    });
   }
 
-  /** `theirs` when the full list is the other person's: the requester being accepted, or accepted by a request back. */
-  private async assertUnderCap(executor: Pick<pg.Pool, 'query'>, userId: string, theirs = false): Promise<void> {
-    if ((await this.friendCount(executor, userId)) >= FRIEND_CAP) {
-      const message = theirs ? `their friend list is full (max ${FRIEND_CAP})` : `friend list is full (max ${FRIEND_CAP})`;
-      throw new AppError('FRIENDS_FULL', 409, message, limitDetails('friends', { theirs }));
-    }
-  }
-
-  /**
-   * Room for one more unanswered request under the sender's and recipient's limits. Expired requests not yet swept
-   * count for neither; a request to a minor counts like any other, as it is listed like any other.
-   */
-  private async assertRequestRoom(executor: Pick<pg.Pool, 'query'>, from: string, to: string): Promise<void> {
-    const r = await executor.query<{ sent: number; waiting: number }>(
-      `SELECT count(*) FILTER (WHERE requested_by = $1 AND (user_lo = $1 OR user_hi = $1))::int AS sent,
-              count(*) FILTER (WHERE requested_by <> $2 AND (user_lo = $2 OR user_hi = $2))::int AS waiting
-         FROM friendships
-        WHERE status = 'pending' AND (user_lo IN ($1, $2) OR user_hi IN ($1, $2))
-          AND created_at > now() - ($3 || ' days')::interval`,
-      [from, to, String(REQUEST_TTL_DAYS)],
-    );
-    const { sent, waiting } = r.rows[0]!;
-    if (sent >= MAX_FRIEND_REQUESTS_SENT) {
-      throw limitReached('friend_requests_sent', `you have ${MAX_FRIEND_REQUESTS_SENT} friend requests waiting for an answer`);
-    }
-    if (waiting >= MAX_FRIEND_REQUESTS_RECEIVED) {
-      throw limitReached('friend_requests_received', 'they have too many friend requests waiting', { theirs: true });
-    }
-  }
-
-  /** Accept or decline a request that was sent to `user` by `other`. */
-  async respond(user: string, other: string, accept: boolean): Promise<'accepted' | 'declined'> {
+  /** `user` stops following `other`, who keeps following them if they did; quiet when there was nothing to stop. */
+  async unfollow(user: string, other: string): Promise<void> {
     const { lo, hi } = canonicalPair(user, other);
-    const client = await this.pool.connect();
-    try {
-      await client.query('BEGIN');
-      // both lists change: both locks, before the row (see `request`)
-      if (accept) await lockPeopleFor(client, 'friends', user, other);
-      const row = await client.query<EdgeRow>(
-        `SELECT status, requested_by FROM friendships WHERE user_lo = $1 AND user_hi = $2 FOR UPDATE`,
-        [lo, hi],
+    const ended = await this.inTransaction(async (client) => {
+      await lockPeopleFor(client, 'friends', user, other);
+      await client.query(`DELETE FROM friendships WHERE user_lo = $1 AND user_hi = $2 AND status = 'pending' AND requested_by = $3`, [lo, hi, user]);
+      // What is left of a friendship is the other's half, from when they began.
+      const halved = await client.query(
+        `UPDATE friendships
+            SET status = 'pending', requested_by = $3, responded_at = NULL,
+                created_at = CASE WHEN requested_by = $3 THEN created_at ELSE COALESCE(responded_at, created_at) END
+          WHERE user_lo = $1 AND user_hi = $2 AND status = 'accepted'`,
+        [lo, hi, other],
       );
-      const edge = row.rows[0];
-      if (!edge || edge.status !== 'pending' || edge.requested_by !== other) {
-        throw new AppError('NO_REQUEST', 404, 'no pending request from that user');
-      }
-      if (accept) {
-        // A request to someone not known to be an adult never reached them, so accepting it answers as absent.
-        if (await isNotKnownAdultUser(client, user)) {
-          throw new AppError('NO_REQUEST', 404, 'no pending request from that user');
-        }
-        // Nor one a teen sent before their parent switched adding friends off: it answers as absent, saying nothing of why.
-        if (!(await parentalAllows(client, other, 'friends'))) {
-          throw new AppError('NO_REQUEST', 404, 'no pending request from that user');
-        }
-        // theirs too: a request sent while they had room is no way past their limit
-        await this.assertUnderCap(client, user);
-        await this.assertUnderCap(client, other, true);
-        await client.query(
-          `UPDATE friendships SET status = 'accepted', responded_at = now() WHERE user_lo = $1 AND user_hi = $2`,
-          [lo, hi],
-        );
-      } else {
-        await client.query(`DELETE FROM friendships WHERE user_lo = $1 AND user_hi = $2`, [lo, hi]);
-      }
-      await client.query('COMMIT');
-      return accept ? 'accepted' : 'declined';
-    } catch (err) {
-      await client.query('ROLLBACK').catch(() => undefined);
-      throw err;
-    } finally {
-      client.release();
-    }
-  }
-
-  /** Remove an accepted friendship. */
-  async unfriend(user: string, other: string): Promise<void> {
-    const { lo, hi } = canonicalPair(user, other);
-    const gone = await this.pool.query(
-      `DELETE FROM friendships WHERE user_lo = $1 AND user_hi = $2 AND status = 'accepted'`,
-      [lo, hi],
-    );
-    if ((gone.rowCount ?? 0) === 0) return;
+      return (halved.rowCount ?? 0) > 0;
+    });
+    if (!ended) return;
     for (const listener of this.unfriendListeners) {
       await Promise.resolve()
         .then(() => listener(user, other))
@@ -314,17 +200,44 @@ export class FriendService {
     }
   }
 
+  /** `follower` no longer follows `user`, who removed them; nobody is told. */
+  async removeFollower(user: string, follower: string): Promise<void> {
+    await this.unfollow(follower, user);
+  }
+
+  /** Room for one more under `userId`'s limit, their friends counted, since friends follow each other. */
+  private async assertRoom(executor: Pick<pg.Pool, 'query'>, userId: string): Promise<void> {
+    const r = await executor.query<{ n: number }>(
+      `SELECT count(*)::int AS n FROM friendships
+        WHERE (user_lo = $1 OR user_hi = $1) AND (status = 'accepted' OR requested_by = $1)`,
+      [userId],
+    );
+    if (r.rows[0]!.n >= MAX_FOLLOWING) throw limitReached('following', `you follow ${MAX_FOLLOWING} people, the most anyone can`);
+  }
+
+  private async inTransaction<T>(run: (client: pg.PoolClient) => Promise<T>): Promise<T> {
+    const client = await this.pool.connect();
+    try {
+      await client.query('BEGIN');
+      const result = await run(client);
+      await client.query('COMMIT');
+      return result;
+    } catch (err) {
+      await client.query('ROLLBACK').catch(() => undefined);
+      throw err;
+    } finally {
+      client.release();
+    }
+  }
+
   /**
-   * Blocks a user, silently and absolutely: cancels any friendship or pending request both ways, and the blocked user
-   * is never told. At most MAX_BLOCKS live accounts, counted as the blocklist counts them, under the blocker's lock;
+   * Blocks a user, silently and absolutely: neither follows the other any more, and the blocked user is never told. At most MAX_BLOCKS live accounts, counted as the blocklist counts them, under the blocker's lock;
    * blocking someone already blocked is never refused.
    */
   async block(blocker: string, blocked: string): Promise<void> {
     if (blocker === blocked) throw new AppError('SELF_BLOCK', 400, 'you cannot block yourself');
     const { lo, hi } = canonicalPair(blocker, blocked);
-    const client = await this.pool.connect();
-    try {
-      await client.query('BEGIN');
+    await this.inTransaction(async (client) => {
       await lockPersonFor(client, 'blocks', blocker);
       const r = await client.query<{ already: boolean; n: number }>(
         `SELECT EXISTS (SELECT 1 FROM blocks WHERE blocker_id = $1 AND blocked_id = $2) AS already,
@@ -335,18 +248,9 @@ export class FriendService {
       if (!r.rows[0]!.already && r.rows[0]!.n >= MAX_BLOCKS) {
         throw limitReached('blocks', `you can block at most ${MAX_BLOCKS} accounts`);
       }
-      await client.query(
-        `INSERT INTO blocks (blocker_id, blocked_id) VALUES ($1, $2) ON CONFLICT DO NOTHING`,
-        [blocker, blocked],
-      );
+      await client.query(`INSERT INTO blocks (blocker_id, blocked_id) VALUES ($1, $2) ON CONFLICT DO NOTHING`, [blocker, blocked]);
       await client.query(`DELETE FROM friendships WHERE user_lo = $1 AND user_hi = $2`, [lo, hi]);
-      await client.query('COMMIT');
-    } catch (err) {
-      await client.query('ROLLBACK').catch(() => undefined);
-      throw err;
-    } finally {
-      client.release();
-    }
+    });
     for (const listener of this.blockListeners) {
       await Promise.resolve()
         .then(() => listener(blocker, blocked))
@@ -447,8 +351,7 @@ export class FriendService {
   }
 
   /**
-   * Friends who still have an account, exactly the set `list` pages over, so the heading agrees with the list. Not
-   * `friendCount`, which guards the 500 cap and rightly counts deleted accounts' rows too.
+   * Friends who still have an account, exactly the set `list` pages over, so the heading agrees with the list.
    */
   private async activeFriendCount(user: string, viewer: string | null): Promise<number> {
     const r = await this.pool.query<{ n: number }>(
@@ -464,65 +367,7 @@ export class FriendService {
   }
 
   /**
-   * Incoming pending requests, not expired and not from someone since blocked. None for a minor or an account with no
-   * age on record, since requests to them are held where they never see them.
-   */
-  async incomingRequests(user: string, publicUrl: PublicUrl = () => null): Promise<FriendSummary[]> {
-    const rows = await this.pool.query<FriendRow>(
-      `SELECT u.id, u.username, u.display_name, u.profile_photo_key, u.selected_avatar_key, u.last_seen_at FROM friendships f
-         JOIN users u ON u.id = f.requested_by
-         JOIN users me ON me.id = $1
-        WHERE f.status = 'pending' AND f.requested_by <> $1
-          AND (f.user_lo = $1 OR f.user_hi = $1)
-          AND NOT ${notKnownAdultSql('me')}
-          AND ${availableSql('u')}
-          AND f.created_at > now() - ($2 || ' days')::interval
-          AND NOT EXISTS (
-            SELECT 1 FROM blocks b
-             WHERE (b.blocker_id = $1 AND b.blocked_id = u.id) OR (b.blocker_id = u.id AND b.blocked_id = $1)
-          )
-        ORDER BY f.created_at DESC`,
-      [user, String(REQUEST_TTL_DAYS)],
-    );
-    const now = new Date();
-    return rows.rows.map((r) => toFriendSummary(r, publicUrl, now));
-  }
-
-  /** Requests this user sent that nobody has answered, so a misfired one can be seen and withdrawn. */
-  async outgoingRequests(user: string, publicUrl: PublicUrl = () => null): Promise<FriendSummary[]> {
-    const rows = await this.pool.query<FriendRow>(
-      `SELECT u.id, u.username, u.display_name, u.profile_photo_key, u.selected_avatar_key, u.last_seen_at FROM friendships f
-         JOIN users u ON u.id = CASE WHEN f.user_lo = $1 THEN f.user_hi ELSE f.user_lo END
-        WHERE f.status = 'pending' AND f.requested_by = $1
-          AND (f.user_lo = $1 OR f.user_hi = $1)
-          AND f.created_at > now() - ($2 || ' days')::interval
-          AND NOT EXISTS (
-            SELECT 1 FROM blocks b
-             WHERE (b.blocker_id = $1 AND b.blocked_id = u.id) OR (b.blocker_id = u.id AND b.blocked_id = $1)
-          )
-        ORDER BY f.created_at DESC`,
-      [user, String(REQUEST_TTL_DAYS)],
-    );
-    const now = new Date();
-    return rows.rows.map((r) => toFriendSummary(r, publicUrl, now));
-  }
-
-  /**
-   * Withdraws a request you sent; scoped to `requested_by = user`, so it can never delete one sent to you. False when
-   * there was none.
-   */
-  async cancelRequest(user: string, other: string): Promise<boolean> {
-    const { lo, hi } = canonicalPair(user, other);
-    const r = await this.pool.query(
-      `DELETE FROM friendships WHERE user_lo = $1 AND user_hi = $2 AND status = 'pending' AND requested_by = $3`,
-      [lo, hi, user],
-    );
-    return (r.rowCount ?? 0) > 0;
-  }
-
-  /**
-   * Friends of friends the user is not connected to, ranked by mutual friends. Excludes self, friends, pending
-   * requests either way, blocks, profiles hidden from discovery, and anyone not known to be an adult. Empty for a user
+   * Friends of friends, ranked by mutual friends. Excludes self, whoever the user follows or is followed by, blocks, profiles hidden from discovery, and anyone not known to be an adult. Empty for a user
    * with no friends.
    */
   async suggestions(user: string, publicUrl: PublicUrl = () => null, limit = 10): Promise<SuggestedFriend[]> {
@@ -566,16 +411,16 @@ export class FriendService {
   }
 
   /**
-   * The relationship of `viewer` to `target`, for friend buttons. A request held for a viewer not known to be an adult
-   * reads as 'none', so their button offers a request of their own, which then makes the friendship.
+   * Where `viewer` stands with `target`, for the follow button. A viewer not known to be an adult is not told that
+   * somebody follows them: it reads as 'none', and following them back makes the friendship.
    */
   async statusBetween(viewer: string, target: string): Promise<FriendEdgeStatus> {
     return (await this.statusesBetween(viewer, [target])).get(target)!;
   }
 
   /**
-   * `statusBetween` for each of `targets` in one query: blocks either way, the pair's row, and, for a request the
-   * viewer received, whether they may be offered it (never a minor or an account with no age on record).
+   * `statusBetween` for each of `targets` in one query: blocks either way, the pair's row, and whether the viewer may be
+   * told who follows them (never a minor or an account with no age on record).
    */
   async statusesBetween(viewer: string, targets: readonly string[]): Promise<Map<string, FriendEdgeStatus>> {
     const out = new Map<string, FriendEdgeStatus>();
@@ -597,8 +442,8 @@ export class FriendService {
       if (r.blocked) status = 'blocked';
       else if (r.status === null) status = 'none';
       else if (r.status === 'accepted') status = 'friends';
-      else if (r.requested_by === viewer) status = 'pending_out';
-      else status = r.shielded ? 'none' : 'pending_in';
+      else if (r.requested_by === viewer) status = 'following';
+      else status = r.shielded ? 'none' : 'follower';
       out.set(target, status);
     }
     return out;
@@ -612,14 +457,5 @@ export class FriendService {
       [user],
     );
     return rows.rows.map((r) => r.id);
-  }
-
-  /** Sweep expired pending requests (called on a schedule). */
-  async expireOldRequests(): Promise<number> {
-    const r = await this.pool.query(
-      `DELETE FROM friendships WHERE status = 'pending' AND created_at < now() - ($1 || ' days')::interval`,
-      [String(REQUEST_TTL_DAYS)],
-    );
-    return r.rowCount ?? 0;
   }
 }

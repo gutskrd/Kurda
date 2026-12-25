@@ -20,7 +20,7 @@ import {
 } from './homeOrder.js';
 import { seenIdsSql } from './homeSeen.js';
 import { rollSql } from './quiet.js';
-import { COLUMNS, IMAGE_AT, LIBRARY_AT, byFriendsSql, friendIdsSql, imageHalf, libraryHalf, type FeedRow } from './wallSql.js';
+import { COLUMNS, IMAGE_AT, LIBRARY_AT, byFriendsSql, followedIdsSql, friendIdsSql, imageHalf, libraryHalf, type FeedRow } from './wallSql.js';
 
 /**
  * Which posts a reader's Home shows, in order: read from Postgres on the wall's own rules (wallSql.ts), less what Home has
@@ -191,7 +191,7 @@ const CANDIDATES_SQL = (friends: boolean): string => `
          CASE WHEN has.pictures THEN 'pictured' ELSE 'written' END AS "group",
          (EXTRACT(EPOCH FROM ($4::timestamptz - c.at)) / 3600)::float8 AS hours,
          COALESCE(lp.seen_by_adults, ip.seen_by_adults, 0) AS seen, c.author_id = $5::uuid AS own,
-         c.author_id IN (${friendIdsSql('$5::uuid')}) AS friend, c.by AS "repostedBy", ${SAME_CIRCLE} AS circle,
+         c.author_id IN (${friendIdsSql('$5::uuid')}) AS friend, c.author_id IN (${followedIdsSql('$5::uuid')}) AS followed, c.by AS "repostedBy", ${SAME_CIRCLE} AS circle,
          COALESCE(ta.n, 0) AS "turnedAuthor", COALESCE(tk.n, 0) AS "turnedKind", ${rollSql('$5::uuid', 'c.id')}::float8 AS roll,
          EXISTS (SELECT 1 FROM less_from lf WHERE lf.user_id = $5::uuid AND lf.author_id = c.author_id) AS less,
          au.created_at > $4::timestamptz - interval '${NEWCOMER_DAYS} days' AS newcomer, ${BEFORE} AS before,

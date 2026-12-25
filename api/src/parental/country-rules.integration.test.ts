@@ -103,7 +103,7 @@ describe.skipIf(!DATABASE_URL)('country rules for younger teens (integration)', 
     expect(here.social.closes).toEqual(expect.arrayContaining(['chat', 'letters', 'posts', 'games', 'friends']));
     expect((await hereOf(older, 'TR')).social).toBeNull();
 
-    const ask = await call(young, 'POST', '/friends/requests', 'TR', { userId: adult.id });
+    const ask = await call(young, 'POST', `/users/${adult.id}/follow`, 'TR');
     expect(ask.statusCode).toBe(403);
     expect(ask.json()).toMatchObject({ code: 'CLOSED_HERE', details: { control: 'friends', country: 'TR', opensAt: 15, parentOpens: false } });
     expect((await call(young, 'GET', '/users/search?q=crtr', 'TR')).json().code).toBe('CLOSED_HERE');
@@ -188,7 +188,7 @@ describe.skipIf(!DATABASE_URL)('country rules for younger teens (integration)', 
     expect(here.social).toMatchObject({ country: 'US', subdivision: 'US-TN', opensAt: null, parentOpens: false });
     expect(here.social.closes).toEqual(expect.arrayContaining(['chat', 'letters', 'posts', 'games', 'friends']));
 
-    const ask = await callFrom(adult, 'POST', '/friends/requests', tn, { userId: friend.id });
+    const ask = await callFrom(adult, 'POST', `/users/${friend.id}/follow`, tn);
     expect(ask.statusCode).toBe(403);
     expect(ask.json()).toMatchObject({ code: 'CLOSED_HERE', details: { control: 'friends', country: 'US', subdivision: 'US-TN', opensAt: null } });
 

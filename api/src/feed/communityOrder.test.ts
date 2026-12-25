@@ -17,7 +17,7 @@ const post = (over: Partial<PoolPost> = {}): PoolPost => {
 const many = (n: number, over: (i: number) => Partial<PoolPost> = () => ({})): PoolPost[] => Array.from({ length: n }, (_, i) => post(over(i)));
 /** The reader sees every post, but for what `over` says of one. */
 const reads = (posts: PoolPost[], over: Record<string, Partial<ReaderPost>> = {}): Map<string, ReaderPost> =>
-  new Map(posts.map((p) => [p.id, { id: p.id, friend: false, met: false, kept: 1, roll: 0, ...over[p.id] }]));
+  new Map(posts.map((p) => [p.id, { id: p.id, near: false, met: false, kept: 1, roll: 0, ...over[p.id] }]));
 /** Even numbers that are the same on every run. */
 const seeded = (seed: number) => (): number => {
   seed = (seed * 1_664_525 + 1_013_904_223) % 4_294_967_296;
@@ -39,11 +39,11 @@ describe('the Community order', () => {
     expect(lately(old, PULSE, NOW)).toBeGreaterThan(lately(plain, PULSE, NOW));
   });
 
-  it('sets friends and what the reader has met back, and new members forward', () => {
+  it('sets back whom the reader follows and what they have met, and new members forward', () => {
     const posts = many(30);
     const id = posts[7]!.id;
     const plain = place(posts, reads(posts), id);
-    expect(place(posts, reads(posts, { [id]: { friend: true } }), id)).toBeGreaterThan(plain + 5);
+    expect(place(posts, reads(posts, { [id]: { near: true } }), id)).toBeGreaterThan(plain + 5);
     expect(place(posts, reads(posts, { [id]: { met: true } }), id)).toBeGreaterThan(plain + 10);
     const welcomed = posts.map((p) => (p.id === id ? { ...p, newcomer: true } : p));
     expect(place(welcomed, reads(welcomed), id)).toBeLessThan(plain - 1);

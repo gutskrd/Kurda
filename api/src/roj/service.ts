@@ -1,7 +1,8 @@
 /**
  * Roj on the server: sharing one, the tray of a person's own day and their friends', who opened it and how they
  * reacted (faces.ts), and the days they can still keep. A Roj is for friends unless its owner shared it with everyone, and who
- * sees which is decided by access.ts alone. The tray holds friends' days only; anyone else's is opened from their face.
+ * sees which is decided by access.ts alone. The tray holds the days of friends and, of others the
+ * reader follows, what they shared with everyone; anyone else's is opened from their face.
  * Nobody is told of a new one, a look or a reaction; their owner finds them on the Roj itself.
  */
 import { randomUUID } from 'node:crypto';
@@ -103,24 +104,27 @@ export class RojService {
   }
 
   /**
-   * The reader's own day and their friends', whoever has something new first. One statement however many friends they
-   * have, and a second only while a person is checking a picture of the reader's own. A friend the reader muted stays
-   * out of it, as they do on the wall.
+   * The reader's own day, their friends', and what others they follow shared with everyone, whoever has something new first.
+   * One statement however many they follow, and a second only while a person is checking a picture of the reader's own.
+   * Somebody the reader muted stays out of it, as they do on the wall.
    */
   async tray(userId: string, publicUrl: PublicUrl): Promise<RojTray> {
     const res = await this.pool.query<ItemRow & PersonRow>(
-      `WITH friends AS MATERIALIZED (
-         SELECT f.id FROM (
-           SELECT CASE WHEN fr.user_lo = $1::uuid THEN fr.user_hi ELSE fr.user_lo END AS id
-             FROM friendships fr WHERE fr.status = 'accepted' AND (fr.user_lo = $1::uuid OR fr.user_hi = $1::uuid)
+      `WITH followed AS MATERIALIZED (
+         SELECT f.* FROM (
+           SELECT CASE WHEN fr.user_lo = $1::uuid THEN fr.user_hi ELSE fr.user_lo END AS id, fr.status = 'accepted' AS friend
+             FROM friendships fr WHERE (fr.user_lo = $1::uuid OR fr.user_hi = $1::uuid) AND (fr.status = 'accepted' OR fr.requested_by = $1::uuid)
          ) f
           WHERE EXISTS (SELECT 1 FROM roj_items r WHERE r.author_id = f.id AND ${liveSql('r')})
             AND NOT EXISTS (SELECT 1 FROM muted_users mu WHERE mu.user_id = $1::uuid AND mu.muted_id = f.id)
-            AND ${sharesWithSql('f.id', '$1::uuid')}
+       ), friends AS MATERIALIZED (
+         SELECT f.id FROM followed f WHERE f.friend AND ${sharesWithSql('f.id', '$1::uuid')}
        ), day AS (
          SELECT r.* FROM roj_items r WHERE r.author_id = $1::uuid AND ${liveSql('r')} AND NOT ${takenDownSql('r')}
          UNION ALL
          SELECT r.* FROM friends f JOIN roj_items r ON r.author_id = f.id WHERE ${liveSql('r')} AND ${shownSql('r')}
+         UNION ALL
+         SELECT r.* FROM followed f JOIN roj_items r ON r.author_id = f.id WHERE NOT f.friend AND ${liveSql('r')} AND ${openToSql('r', '$1::uuid')}
        )
        SELECT ${itemColumnsSql('$1::uuid')}, u.username, u.display_name, u.profile_photo_key, u.selected_avatar_key
          FROM day r JOIN users u ON u.id = r.author_id

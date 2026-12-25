@@ -2,7 +2,7 @@ import type pg from 'pg';
 
 /**
  * Someone's place among others, for their data export: the comments they wrote (voice notes as links), the tags on
- * their profile with the sensitive ones, their friends and friend requests, whom they blocked, the posts Home has shown them, and
+ * their profile with the sensitive ones, whom they follow and who follows them, whom they blocked, the posts Home has shown them, and
  * their poll votes. Others appear by handle and display name only. Who blocked them is left out, since a block is there to keep that person away.
  */
 
@@ -40,8 +40,11 @@ export async function exportSocial(
       `SELECT t.key, t.label, t.category, t.sensitive, ut.value, ut.displayed, ut.source, ut.granted_at
          FROM user_tags ut JOIN tags t ON t.id = ut.tag_id WHERE ut.user_id = $1 ORDER BY ut.granted_at`,
     ),
-    friends: await q(
-      `SELECT o.username AS handle, o.display_name, f.status, f.requested_by = $1 AS requested_by_me, f.created_at, f.responded_at
+    // Two who follow each other are friends. Since when is told for each way, and one the app keeps from a minor is told here.
+    following: await q(
+      `SELECT o.username AS handle, o.display_name, f.status = 'accepted' AS friends,
+              f.status = 'accepted' OR f.requested_by = $1 AS i_follow, f.status = 'accepted' OR f.requested_by <> $1 AS follows_me,
+              f.created_at AS since, f.responded_at AS friends_since
          FROM friendships f JOIN users o ON o.id = CASE WHEN f.user_lo = $1 THEN f.user_hi ELSE f.user_lo END
         WHERE f.user_lo = $1 OR f.user_hi = $1 ORDER BY f.created_at`,
     ),

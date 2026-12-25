@@ -200,9 +200,10 @@ export interface RojSign {
   fresh: boolean;
 }
 
-/** `GET /roj`: the reader's own day and their friends', in the order the row shows them. */
+/** `GET /roj`: the reader's own day and those of whoever they follow, in the order the row shows them. */
 export interface RojTray {
   own: RojItem[];
+  /** friends' days, and what others the reader follows shared with everyone */
   friends: RojDay[];
 }
 

@@ -87,9 +87,8 @@ export function startSweeps(app: FastifyInstance, config: AppConfig, s: SweepSer
   void upkeep();
   every(DAY_MS, () => void upkeep());
 
-  // Groups left without an owner by account deletions are healed, and friend requests nobody answered expire.
+  // Groups left without an owner by account deletions are healed.
   every(6 * HOUR_MS, () => void s.groups.reconcileOwnerless().catch(warn('group reconcile failed')));
-  every(6 * HOUR_MS, () => void s.friends.expireOldRequests().catch(warn('friend request expiry failed')));
 
   // Subscriptions at their end are asked about again, so a renewal or lapse whose store notice was lost still counts.
   const subscriptions = s.subscriptions;

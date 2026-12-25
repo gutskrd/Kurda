@@ -355,7 +355,7 @@ describe.skipIf(!DATABASE_URL)('learning together (integration)', () => {
     expect((await pool.query(`SELECT 1 FROM together_circles WHERE id = $1`, [circle.id])).rows).toEqual([]);
   });
 
-  it('takes back what a removed friendship stood on, and keeps family and two adults together', async () => {
+  it('takes back what an ended friendship stood on, and keeps family and two adults together', async () => {
     type Person = { id: string; joined: boolean };
     const people = (circle: { people: Person[] }) => circle.people.map((p) => [p.id, p.joined]);
     // Jo, a teen, shares a circle with Ka, an adult friend, who asked Lu, an adult friend of both, into it
@@ -370,15 +370,15 @@ describe.skipIf(!DATABASE_URL)('learning together (integration)', () => {
     expect((await call(ka, 'POST', `/me/together/circles/${circle.id}/join`)).statusCode).toBe(200);
     expect((await call(ka, 'POST', `/me/together/circles/${circle.id}/ask`, { friend: lu.id })).statusCode).toBe(200);
 
-    // Jo removes Ka: a teen and an adult no longer friends may not share, so Ka is taken out and Jo keeps the circle
-    expect((await call(jo, 'DELETE', `/friends/${ka.id}`)).statusCode).toBe(200);
+    // Jo stops following Ka: a teen and an adult no longer friends may not share, so Ka is taken out and Jo keeps the circle
+    expect((await call(jo, 'DELETE', `/users/${ka.id}/follow`)).statusCode).toBe(200);
     expect((await view(ka)).circles).toEqual([]);
     expect(people((await view(jo)).circles[0])).toEqual([
       [jo.id, true],
       [lu.id, false],
     ]);
-    // Lu, only asked, removes Jo: Lu’s ask goes and the circle stays Jo’s
-    expect((await call(lu, 'DELETE', `/friends/${jo.id}`)).statusCode).toBe(200);
+    // Lu, only asked, stops following Jo: Lu’s ask goes and the circle stays Jo’s
+    expect((await call(lu, 'DELETE', `/users/${jo.id}/follow`)).statusCode).toBe(200);
     expect((await view(lu)).circles).toEqual([]);
     expect(people((await view(jo)).circles[0])).toEqual([[jo.id, true]]);
 
@@ -389,7 +389,7 @@ describe.skipIf(!DATABASE_URL)('learning together (integration)', () => {
     const shared = (await start(ma, [ne])).json().circles[0];
     expect((await call(ne, 'POST', `/me/together/circles/${shared.id}/join`)).statusCode).toBe(200);
     const second = (await start(ma, [ne])).json().circles.find((c: { id: string }) => c.id !== shared.id);
-    expect((await call(ma, 'DELETE', `/friends/${ne.id}`)).statusCode).toBe(200);
+    expect((await call(ma, 'DELETE', `/users/${ne.id}/follow`)).statusCode).toBe(200);
     expect((await view(ne)).circles.map((c: { id: string }) => c.id)).toEqual([shared.id]);
     const left = (await view(ma)).circles;
     expect(people(left.find((c: { id: string }) => c.id === shared.id))).toEqual([
@@ -398,7 +398,7 @@ describe.skipIf(!DATABASE_URL)('learning together (integration)', () => {
     ]);
     expect(people(left.find((c: { id: string }) => c.id === second.id))).toEqual([[ma.id, true]]);
 
-    // family is untouched: a parent who also removes their teen as a friend keeps the circle and the ask
+    // family is untouched: a parent who stops following their teen keeps the circle and the ask
     const pa = await learner('upa');
     const so = await learner('uso');
     await teen(so);
@@ -407,7 +407,7 @@ describe.skipIf(!DATABASE_URL)('learning together (integration)', () => {
     const home = (await start(pa, [so])).json().circles[0];
     expect((await call(so, 'POST', `/me/together/circles/${home.id}/join`)).statusCode).toBe(200);
     expect((await start(pa, [so])).statusCode).toBe(200);
-    expect((await call(pa, 'DELETE', `/friends/${so.id}`)).statusCode).toBe(200);
+    expect((await call(pa, 'DELETE', `/users/${so.id}/follow`)).statusCode).toBe(200);
     expect((await view(so)).circles.map((c: { asked: boolean }) => c.asked)).toEqual([false, true]);
   });
 

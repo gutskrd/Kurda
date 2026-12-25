@@ -66,8 +66,8 @@ describe.skipIf(!DATABASE_URL)('message reactions and unsending (integration)', 
     return { id: res.json().user.id as string, token: res.json().tokens.accessToken as string };
   };
   const makeFriends = async (a: string, b: string): Promise<void> => {
-    await friends.request(a, b);
-    await friends.respond(b, a, true);
+    await friends.follow(a, b);
+    await friends.follow(b, a);
   };
   const as = (tag: Tag) => ({ authorization: `Bearer ${who[tag].token}` });
 

@@ -468,7 +468,7 @@ describe.skipIf(!DATABASE_URL || !REDIS_URL)('families and child profiles (integ
         ['GET', '/groups'],
         ['POST', '/groups', { name: 'Kids' }],
         ['GET', '/friends'],
-        ['POST', '/friends/requests', { userId: friend.id }],
+        ['POST', `/users/${friend.id}/follow`],
         ['GET', '/friends/suggestions'],
         ['GET', '/users/search?q=rojda'],
         ['GET', `/users/${friend.id}`],

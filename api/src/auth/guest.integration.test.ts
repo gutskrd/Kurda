@@ -245,7 +245,7 @@ describe.skipIf(!DATABASE_URL)('guest accounts (integration)', () => {
     it('is refused on social, public and purchasable routes with GUEST_ACCOUNT', async () => {
       const other = await signUp('target');
       const refusals = [
-        call(learner, 'POST', '/friends/requests', { userId: other.id }),
+        call(learner, 'POST', `/users/${other.id}/follow`),
         call(learner, 'GET', `/users/search?q=${other.username.slice(0, 6)}`),
         call(learner, 'GET', '/chat/conversations'),
         call(learner, 'POST', '/shop/gift', { sku: 'anything', toUserId: other.id, idempotencyKey: `k-${suffix}` }),

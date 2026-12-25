@@ -1,6 +1,7 @@
 import type { FastifyInstance } from 'fastify';
 import { requireAccount } from '../plugins/auth.js';
 import { parentalAllows } from '../parental/supervision.js';
+import { newFollowers } from '../friends/follow-lists.js';
 import type { FriendService } from '../friends/service.js';
 import type { InboxService } from '../notifications/inbox-service.js';
 import type { GroupChatService } from '../groups/chat-service.js';
@@ -18,7 +19,7 @@ interface RailDeps {
 }
 
 /**
- * The social rail's one read: friends, requests, groups and unread counts in one coherent answer, since the rail
+ * The social rail's one read: friends, new followers, groups and unread counts in one coherent answer, since the rail
  * polls and separate requests could leave its badge and list disagreeing.
  */
 export function registerSocialRailRoutes(app: FastifyInstance, deps: RailDeps): void {
@@ -30,10 +31,10 @@ export function registerSocialRailRoutes(app: FastifyInstance, deps: RailDeps): 
 
     // group chats are not listed while a parent has them switched off
     const chatOn = await parentalAllows(app.db, me, 'chat');
-    const [friends, requests, groups, unreadGroups, inbox] = await Promise.all([
+    const [friends, followers, groups, unreadGroups, inbox] = await Promise.all([
       // the rail needs every friend: it asks who is live, over the whole list
       deps.friends.list(me, publicUrl).then((page) => page.friends),
-      deps.friends.incomingRequests(me, publicUrl),
+      newFollowers(app.db, me, publicUrl),
       chatOn ? deps.groups.myGroups(me, publicUrl) : [],
       chatOn ? deps.groupChat.unread(me) : [],
       // the recent tail and the unread count, in one read
@@ -57,9 +58,10 @@ export function registerSocialRailRoutes(app: FastifyInstance, deps: RailDeps): 
     return {
       you,
       friends: withActivity,
-      requests,
-      // Friend challenges are gone, but installed phone builds read `challenges.length` and `unread.challenges` without a
-      // default, so the fields stay, always empty.
+      newFollowers: followers.people,
+      // Friend challenges and requests are gone, but builds already on phones and in open tabs read both lists and their
+      // counts without a default, so the fields stay, always empty.
+      requests: [] as never[],
       challenges: [] as never[],
       groups: groups
         .filter((g) => g.archivedAt === null)
@@ -69,7 +71,8 @@ export function registerSocialRailRoutes(app: FastifyInstance, deps: RailDeps): 
         notifications: inbox.unread,
         gifts: unseenGifts,
         groups: unreadGroups.reduce((n, g) => n + g.unread, 0),
-        requests: requests.length,
+        followers: followers.total,
+        requests: 0,
         challenges: 0,
       },
     };
