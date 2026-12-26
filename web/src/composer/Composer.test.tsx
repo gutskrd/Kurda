@@ -1124,6 +1124,39 @@ describe('editing a post', () => {
       expect(screen.queryByText('The drawing and notes on its paper stay as they are.')).toBeNull();
     });
 
+    it('turns between the pages the phone app wrote, and saves the others as they are', async () => {
+      const pages = [{ strokes: [], notes: [{ text: 'Wer!', x: 500, y: 300, size: 'm' as const, color: 'crimson' as const, turn: 0 }] }];
+      const post = posted({ id: 'p-14', body: 'First\fSecond', decor: { ...decor, strokes: [], notes: [], pages } });
+      answers['PATCH /library/posts/p-14'] = () => jsonResponse(200, post);
+      const onPosted = vi.fn();
+      renderApp(<Composer editing={post} onClose={() => undefined} onPosted={onPosted} />);
+      const second = within(await screen.findByRole('group', { name: 'Pages' })).getByRole('button', { name: 'Page 2 of 2' });
+      expect(box()).toHaveValue('First');
+      await userEvent.click(second);
+      expect(second).toHaveAttribute('aria-current', 'page');
+      expect(box()).toHaveValue('Second');
+      await userEvent.type(box(), ' one');
+      await userEvent.click(screen.getByRole('button', { name: 'Save' }));
+      await waitFor(() => expect(onPosted).toHaveBeenCalled());
+      const patch = sent('PATCH', '/library/posts/p-14')[0]!.body;
+      expect(patch).toMatchObject({ body: 'First\fSecond one' });
+      expect(patch).not.toHaveProperty('decor');
+    });
+
+    it('lets a page go that was emptied, and its paper with it', async () => {
+      const paper = { ...decor, strokes: [], notes: [] };
+      const drawnPage = { strokes: decor.strokes, notes: [] };
+      const post = posted({ id: 'p-15', body: 'First\fSecond\fThird', decor: { ...paper, pages: [{ strokes: [], notes: [] }, drawnPage] } });
+      answers['PATCH /library/posts/p-15'] = () => jsonResponse(200, post);
+      const onPosted = vi.fn();
+      renderApp(<Composer editing={post} onClose={() => undefined} onPosted={onPosted} />);
+      await userEvent.click(await screen.findByRole('button', { name: 'Page 2 of 3' }));
+      await userEvent.clear(box());
+      await userEvent.click(screen.getByRole('button', { name: 'Save' }));
+      await waitFor(() => expect(onPosted).toHaveBeenCalled());
+      expect(sent('PATCH', '/library/posts/p-15')[0]!.body).toMatchObject({ body: 'First\fThird', decor: { ...paper, pages: [drawnPage] } });
+    });
+
     it('lets a post whose paper is only a face take pictures', async () => {
       const post = posted({ id: 'p-13', body: 'Words', decor: { paper: { style: 'lined', tone: 'cream', ink: 'navy', font: 'book' }, strokes: [], notes: [] } });
       renderApp(<Composer editing={post} onClose={() => undefined} onPosted={() => undefined} />);

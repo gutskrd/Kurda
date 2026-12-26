@@ -246,6 +246,30 @@
 .cmp-write {
   display: flex;
 }
+.cmp-pages {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 2px 0 6px;
+}
+.cmp-pages button {
+  min-width: 34px;
+  height: 34px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--r-xs);
+  background: transparent;
+  color: var(--ink-3);
+  font: inherit;
+  cursor: pointer;
+}
+.cmp-pages button[aria-current] {
+  border-color: var(--primary);
+  color: var(--ink);
+}
+.cmp-pages button:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 3px var(--focus);
+}
 .cmp-body {
   flex: 1;
   min-width: 0;

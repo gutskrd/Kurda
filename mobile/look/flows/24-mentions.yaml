@@ -6,10 +6,10 @@ appId: app.hevalo.mobile
 - extendedWaitUntil: { visible: { id: "conversation-.*" }, timeout: 60000 }
 - waitForAnimationToEnd: { timeout: 6000 }
 - tapOn: "Activity.*"
-- extendedWaitUntil: { visible: "You were mentioned.*", timeout: 20000 }
+- extendedWaitUntil: { visible: ".*You were mentioned.*", timeout: 20000 }
 - waitForAnimationToEnd: { timeout: 6000 }
 - takeScreenshot: 24-activity
-- tapOn: "You were mentioned.*"
+- tapOn: ".*You were mentioned.*"
 - extendedWaitUntil: { visible: Post options, timeout: 20000 }
 - waitForAnimationToEnd: { timeout: 6000 }
 - takeScreenshot: 24-named

@@ -10,6 +10,8 @@ export interface WordsBox {
   /** The largest and smallest size words may be set in. */
   most: number;
   least: number;
+  /** The largest the text itself may be, where it goes on from another page (`evenText`). */
+  textMost?: number;
 }
 
 export interface WordsFit {
@@ -75,11 +77,11 @@ const loudness = (letters: number): number => (letters <= 16 ? 1 : letters <= 40
 const VERSE = 3;
 
 /** The largest setting in which a post's words fit their box; at the smallest, how much of the text still shows. */
-export function fitWords({ title, text, width, height, most, least }: WordsBox): WordsFit {
+export function fitWords({ title, text, width, height, most, least, textMost = Infinity }: WordsBox): WordsFit {
   const head = title?.trim() ?? '';
   const body = text?.trim() ?? '';
   const at = (size: number): { textSize: number; titleLines: number; textLines: number; room: number } => {
-    const textSize = head ? Math.max(least, Math.round(size * UNDER_TITLE)) : size;
+    const textSize = Math.min(textMost, head ? Math.max(least, Math.round(size * UNDER_TITLE)) : size);
     const titleLines = head ? linesOf(head, size, width) : 0;
     const taken = head ? titleLines * size * TITLE_LEADING + (body ? size * TITLE_GAP : 0) : 0;
     return { textSize, titleLines, textLines: body ? linesOf(body, textSize, width) : 0, room: Math.floor((height - taken) / (textSize * TEXT_LEADING)) };
@@ -87,7 +89,7 @@ export function fitWords({ title, text, width, height, most, least }: WordsBox):
   const verses = body.split('\n');
   const longest = verses.length > VERSE ? Math.max(...verses.map((v) => [...v.trim()].length)) : 0;
   const whole = longest > 0 ? width / (longest * (ARABIC_LETTER.test(body) ? ARABIC : LATIN)) / (head ? UNDER_TITLE : 1) : Infinity;
-  const start = Math.floor(Math.min(most * loudness([...(head || body)].length), whole > least ? whole : Infinity));
+  const start = Math.floor(Math.min(most * loudness([...(head || body)].length), whole > least ? whole : Infinity, head ? Infinity : textMost));
   for (let size = start; size > least; size -= 1) {
     const { textSize, titleLines, textLines, room } = at(size);
     if (Number.isFinite(titleLines) && textLines <= room && (body !== '' || room >= 0)) return { size, textSize, titleLines, textLines, cut: false };
@@ -95,4 +97,14 @@ export function fitWords({ title, text, width, height, most, least }: WordsBox):
   const { textSize, titleLines, textLines, room } = at(least);
   const lines = Math.max(1, room);
   return { size: least, textSize, titleLines: Math.min(titleLines, 3), textLines: body ? Math.min(textLines, lines) : 0, cut: body !== '' && textLines > lines };
+}
+
+/** A page of so few letters stands large by itself, as a title page does. */
+const FEW = 40;
+
+/** The largest the text of each page may be, so that a text over several pages is read in one size: the one its fullest page needs. */
+export function evenText(pages: readonly { text: string | null; fit: Pick<WordsFit, 'textSize'> }[]): number[] {
+  const few = (text: string | null): boolean => [...(text ?? '').trim()].length <= FEW;
+  const even = Math.min(...pages.filter((page) => !few(page.text)).map((page) => page.fit.textSize));
+  return pages.map((page) => (few(page.text) ? Infinity : even));
 }

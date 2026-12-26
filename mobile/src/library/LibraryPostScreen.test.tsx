@@ -34,7 +34,7 @@ import { navigation } from '../play/testing/navigation';
 import type { ApiResult } from '../api/types';
 import { onPostDeleted, type DeletedPost } from '../composer/postDeleted';
 import type { LibraryComment, LibraryPost } from './types';
-import { DEFAULT_PAPER, paperColors, paperOfPost, writingFace } from '@kurda/shared';
+import { DEFAULT_PAPER, PAGE_BREAK, paperColors, paperOfPost, writingFace } from '@kurda/shared';
 import { LibraryPostScreen } from './LibraryPostScreen';
 import { watchNotices } from '../testing/notices';
 import { watchDialogs } from '../testing/dialogs';
@@ -652,6 +652,18 @@ describe('a post written on paper', () => {
     open({ 'GET /library/posts/p1': ok({ ...POST, decor: { paper, strokes: [], notes: [], stickers: [tea] } }) });
     const layer = await screen.findByTestId('post-paper-stickers');
     expect(layer.querySelectorAll('svg[data-xml="drawn"]')).toHaveLength(1);
+  });
+
+  it('lays a text of several pages side by side, each on its own sheet', async () => {
+    const tea = { kind: 'tea' as const, x: 300, y: 400, size: 170, turn: -6 };
+    open({ 'GET /library/posts/p1': ok({ ...POST, title: 'Çîrok', body: `Yek${PAGE_BREAK}Du`, decor: { paper, strokes: [], notes: [], pages: [{ strokes: [], notes: [], stickers: [tea] }] } }) });
+    const dots = await screen.findByTestId('post-paper-dots');
+    expect(dots.getAttribute('aria-label')).toBe('Page 1 of 2');
+    expect(dots.children).toHaveLength(2);
+    expect(['post-paper-0-words', 'post-paper-1-words'].map((id) => screen.getByTestId(id).textContent)).toEqual(['Yek', 'Du']);
+    expect(screen.getByTestId('post-paper-1-stickers')).toBeTruthy();
+    expect(screen.queryByTestId('post-paper-0-stickers')).toBeNull();
+    expect(screen.getAllByText('Çîrok')).toHaveLength(1);
   });
 
   it('puts the words of a post with pictures on a strip of its paper colour, in its face', async () => {

@@ -1,12 +1,12 @@
 import { useState } from 'react';
-import { letterPaperSvg, paintColor, type LetterDecor } from '@kurda/shared';
+import { letterPaperSvg, pageDecor, paintColor, paperPages, type LetterDecor } from '@kurda/shared';
 import { decorLength, letterDecorOf, notePlacement, paperName } from '../moderation';
 import { Badge, Icon, useDialogs } from '../ui';
 
 /**
  * A reported letter as its reader saw it: the paper and drawing from the shared art (`letterPaperSvg`) with the notes
  * placed over it, and the notes again as plain text. The drawing is hidden until the moderator chooses to look, as
- * photos are; the paper and the notes' words show at once.
+ * photos are; the paper and the notes' words show at once. A post written over several pages has a sheet for each.
  */
 export function LetterPaperEvidence({ raw, sensitive }: { raw: unknown; sensitive: boolean }): React.JSX.Element {
   const { decor, unreadable } = letterDecorOf(raw);
@@ -14,12 +14,23 @@ export function LetterPaperEvidence({ raw, sensitive }: { raw: unknown; sensitiv
     return (
       <div className="media-item is-missing">
         <Icon name="alert" />
-        <span>The letter’s paper was kept, but cannot be drawn: it no longer reads as a letter’s paper.</span>
+        <span>Its paper was kept, but cannot be drawn: it no longer reads as a paper.</span>
       </div>
     );
   }
   if (!decor) return <p className="section-text">Written on the plain default paper, with nothing drawn and no notes.</p>;
-  return <LetterSheet decor={decor} sensitive={sensitive} />;
+  const pages = paperPages(decor);
+  if (pages.length === 1) return <LetterSheet decor={decor} sensitive={sensitive} />;
+  return (
+    <>
+      {pages.map((_, i) => (
+        <section key={i} aria-label={`Page ${i + 1} of ${pages.length}`}>
+          <h3 className="drawer-sub">{`Page ${i + 1} of ${pages.length}`}</h3>
+          <LetterSheet decor={pageDecor(decor, i)} sensitive={sensitive} />
+        </section>
+      ))}
+    </>
+  );
 }
 
 function LetterSheet({ decor, sensitive }: { decor: LetterDecor; sensitive: boolean }): React.JSX.Element {

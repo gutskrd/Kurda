@@ -2,6 +2,7 @@ import {
   DECOR_BYTES_MAX,
   DECOR_POINTS_MAX,
   DECOR_STROKES_MAX,
+  DRAWN_PAGES_MAX,
   NOTE_TURN_MAX,
   PAPER_H,
   PAPER_MARGIN_X,
@@ -12,6 +13,7 @@ import {
   PAPER_W,
   STROKE_WIDTHS,
   decorBytes,
+  paperPages,
   simplifyStroke,
   strokeCurve,
   strokePasses,
@@ -84,20 +86,27 @@ function pointsIn(strokes: readonly PaperStroke[]): number {
   return strokes.reduce((n, s) => n + s.points.length / 2, 0);
 }
 
+/** How many more strokes a letter, or a post over all its pages, can take. */
+export const strokesLeft = (decor: LetterDecor): number =>
+  Math.max(0, DECOR_STROKES_MAX - paperPages(decor).reduce((n, page) => n + page.strokes.length, 0));
+
 /**
- * How many more points this letter can take: the lower of the point limit (DECOR_POINTS_MAX) and the size limit
- * (DECOR_BYTES_MAX), and none once the stroke limit is reached.
+ * How many more points can go on one page of this letter or post: the lower of the point limit (DECOR_POINTS_MAX) and the
+ * size limit (DECOR_BYTES_MAX), both over every page, and none once the stroke limit is reached or as many other pages
+ * are drawn on as may be.
  */
-export function pointsLeft(decor: LetterDecor): number {
-  if (decor.strokes.length >= DECOR_STROKES_MAX) return 0;
-  const byCount = DECOR_POINTS_MAX - pointsIn(decor.strokes);
+export function pointsLeft(decor: LetterDecor, page = 0): number {
+  const pages = paperPages(decor);
+  const drawn = pages.filter((other, i) => i !== page && other.strokes.length > 0).length;
+  if (strokesLeft(decor) === 0 || drawn >= DRAWN_PAGES_MAX) return 0;
+  const byCount = DECOR_POINTS_MAX - pages.reduce((n, each) => n + pointsIn(each.strokes), 0);
   const bySize = Math.floor((DECOR_BYTES_MAX - BYTES_KEPT - decorBytes(decor)) / BYTES_A_POINT);
   return Math.max(0, Math.min(byCount, bySize));
 }
 
 /** Whether there is room for another stroke of at least a dot. */
-export function canDrawMore(decor: LetterDecor): boolean {
-  return pointsLeft(decor) >= 2;
+export function canDrawMore(decor: LetterDecor, page = 0): boolean {
+  return pointsLeft(decor, page) >= 2;
 }
 
 export function addStroke(drawing: Drawing, stroke: PaperStroke): Drawing {

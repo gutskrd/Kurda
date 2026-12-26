@@ -6303,4 +6303,7 @@ export const es: Catalogue = {
   'notify.mention.post': '{name} te ha mencionado en una publicación.',
   'notify.mention.comment': '{name} te ha mencionado en un comentario.',
   'notify.mention.bio': '{name} te ha mencionado en su perfil.',
+  'post.pageOf': 'Página {n} de {total}',
+  'composer.pages': 'Páginas',
+  'composer.error.tooManyPages': 'Una publicación puede tener hasta {max} páginas.',
 };

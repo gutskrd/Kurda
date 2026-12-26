@@ -12,25 +12,35 @@ import {
   PAPER_TONES,
   POST_ALT_MAX,
   POST_BODY_MAX,
+  POST_PAGES_MAX_PLUS,
   POST_SOURCE_MAX,
   POST_TITLE_MAX,
   DEFAULT_REPLY_RULE,
   STICKERS,
+  PAGE_BREAK,
+  bindPages,
+  cleanPostBody,
   cleanPostText,
   emptyPostDraft,
+  filledPages,
+  inOneRun,
+  isBarePage,
   isEmptyDraft,
   isPlainDecor,
+  paperPages,
   paperOfPost,
   postSides,
   readPostSides,
   isWritingFont,
   pollRequest,
-  postTextLength,
+  postBodyLength,
   toCreatePostRequest,
+  writtenPages,
   type CreatePostRequest,
   type LetterDecor,
   type LetterPaper,
   type PaperNote,
+  type PaperPage,
   type PaperSticker,
   type PaperStroke,
   type PostContent,
@@ -50,7 +60,8 @@ import { decorWithStickers, numberedStickers, paperStickers, stickersOn } from '
  * (`@kurda/shared` post-composer), so the limits, counting and request are the API's own. Each picture also carries its
  * live upload state (uploading, progress, failure), which is never saved. The paper, face, drawing, notes and stickers
  * are the draft's `decor`; a post with pictures keeps only their paper and face, and the stickers on the pictures
- * themselves (shared `checkPostDecor`). While writing, each picture holds its own stickers, so they go wherever it goes.
+ * themselves (shared `checkPostDecor`). A text of several pages has its words in one body with a break between two
+ * (shared post-pages.ts), and as many breaks while writing as there are pages, written on or not. While writing, each picture holds its own stickers, so they go wherever it goes.
  */
 
 export type PictureStatus = 'uploading' | 'done' | 'failed';
@@ -100,7 +111,7 @@ export const FIELD_MAX: Readonly<Record<PostTextField, number>> = {
  * limit or less remains, and how far over (negative) past it. Counted as the server counts.
  */
 export function counterFor(text: string, max: number): { show: boolean; left: number; over: boolean } {
-  const left = max - postTextLength(text);
+  const left = max - postBodyLength(text);
   return { show: left <= Math.ceil(max / 10), left, over: left < 0 };
 }
 
@@ -151,7 +162,16 @@ export function fromStoredDraft(draft: PostDraft, now: number = Date.now()): Com
     .filter((p): p is ComposerPicture => p !== null);
   // Each picture took its own stickers; the paper keeps those on the paper.
   const decor = draft.decor ? decorWithStickers(draft.decor, paperStickers(draft.decor.stickers)) : draft.decor;
-  return { draft: { ...draft, decor, pictures: [], meme: draft.meme && pictures.length > 0 }, pictures };
+  return { draft: { ...draft, body: pagedBody(draft.body, decor), decor, pictures: [], meme: draft.meme && pictures.length > 0 }, pictures };
+}
+
+/** A body with a place for the words of every page, also of those that hold only a drawing. */
+const pagedBody = (body: string, decor: LetterDecor | null | undefined): string => writtenPages(body, decor).map((page) => page.words).join(PAGE_BREAK);
+
+/** The state as it is with pictures: their caption is one text, whatever pages it was written over. */
+export function captioned(state: ComposerState): ComposerState {
+  if (state.pictures.length === 0 || !state.draft.body.includes(PAGE_BREAK)) return state;
+  return { ...state, draft: { ...state.draft, body: inOneRun(cleanPostBody(state.draft.body)) } };
 }
 
 export function emptyComposer(now: number = Date.now()): ComposerState {
@@ -161,6 +181,14 @@ export function emptyComposer(now: number = Date.now()): ComposerState {
 /** The draft with its pictures, for the shared checks and the request. */
 export function withPictures(state: ComposerState): PostDraft {
   return { ...state.draft, pictures: state.pictures.map(({ mediaKey, localUri, altText }) => ({ mediaKey, localUri, altText })) };
+}
+
+/** The draft without its empty pages, as it is checked and posted. */
+export function withoutEmptyPages(draft: PostDraft): PostDraft {
+  const pages = writtenPages(draft.body, draft.decor);
+  if (pages.length < 2) return draft;
+  const { body, decor } = bindPages(filledPages(pages), draft.decor?.paper ?? DEFAULT_PAPER);
+  return { ...draft, body, ...(draft.decor ? { decor } : {}) };
 }
 
 /** Pictures still to be added before `max`, this person's own limit (`slideshowMaxPictures`). */
@@ -200,16 +228,17 @@ export function fromPost(post: ComposerPost): ComposerState {
     ...(m.state === 'held' ? { review: 'held' as const } : {}),
   }));
   const on = paperBefore(post);
+  const decor = on ? decorWithStickers(on, paperStickers(on.stickers)) : null;
   return {
     draft: {
       ...emptyPostDraft(0),
       // A gotin was never "chosen"; leaving it null lets a title turn it into a çîrok, as in a new post.
       type: post.type === 'gotin' ? null : post.type,
       title: post.title ?? '',
-      body: post.body,
+      body: pagedBody(post.body, decor),
       meme: post.meme,
       sourceCredit: post.sourceCredit ?? '',
-      decor: on ? decorWithStickers(on, paperStickers(on.stickers)) : null,
+      decor,
       // Its poll and its quote stay as posted; who may reply can change.
       replyRule: post.replyRule ?? DEFAULT_REPLY_RULE,
     },
@@ -250,7 +279,7 @@ export function toUpdateRequest(before: ComposerPost, state: ComposerState): Upd
   if (type !== before.type) patch.type = type;
   const title = cleanPostText(state.draft.title);
   if (title !== (before.title ?? '')) patch.title = title || null;
-  const body = cleanPostText(state.draft.body);
+  const body = cleanPostBody(state.draft.body);
   if (body !== before.body) patch.body = body;
   const media = state.pictures.map((p) => {
     const alt = cleanPostText(p.altText);
@@ -286,9 +315,12 @@ export function hasChanges(patch: UpdatePostRequest | null): boolean {
 
 // ---- the paper
 
-/** Something drawn or stuck on the paper, which a post with pictures cannot carry. */
+/**
+ * Something drawn or noted on the paper, or stuck on a page after the first, which a post with pictures cannot carry.
+ * Stickers on the first page wait there, unsent (`decorToSend`).
+ */
 export function drawnOrNoted(decor: LetterDecor | null | undefined): boolean {
-  return (decor?.strokes.length ?? 0) > 0 || (decor?.notes.length ?? 0) > 0;
+  return paperPages(decor).some((page, i) => !isBarePage(i === 0 ? { ...page, stickers: [] } : page));
 }
 
 /**
@@ -303,11 +335,11 @@ export function decorToSend(draft: { decor?: LetterDecor | null; pictures: reado
   const count = draft.pictures.length;
   const stickers = (decor.stickers ?? []).filter((s) => (count > 0 ? s.on !== undefined && s.on < count : s.on === undefined));
   const sides = postSides({ decor, pictures: count, words: draft.title.trim() || draft.body }) ?? undefined;
-  const { strokes, notes } = decor;
+  const { strokes, notes, pages } = decor;
   const paper = count > 0 ? { ...decor.paper } : decor.paper;
   // A caption has a size of its own, whatever its paper.
   if (count > 0) delete paper.text;
-  const kept = decorWithStickers(count > 0 ? { paper, strokes: [], notes: [], sides } : { paper, strokes, notes }, stickers);
+  const kept = decorWithStickers(count > 0 ? { paper, strokes: [], notes: [], sides } : { paper, strokes, notes, ...(pages ? { pages } : {}) }, stickers);
   return isPlainDecor(kept) ? null : kept;
 }
 
@@ -320,24 +352,27 @@ function decorKey(decor: LetterDecor | null): string {
     tone,
     ink,
     font ?? DEFAULT_WRITING_FONT,
-    decor.strokes.map((s) => [s.tool, s.color, s.width, s.points]),
-    decor.notes.map((n) => [n.text, n.x, n.y, n.size, n.color, n.turn]),
-    (decor.stickers ?? []).map((k) => [k.kind, k.x, k.y, k.size, k.turn, k.on ?? null]),
+    paperPages(decor).map((page) => [
+      page.strokes.map((s) => [s.tool, s.color, s.width, s.points]),
+      page.notes.map((n) => [n.text, n.x, n.y, n.size, n.color, n.turn]),
+      (page.stickers ?? []).map((k) => [k.kind, k.x, k.y, k.size, k.turn, k.on ?? null]),
+    ]),
     decor.sides?.front ?? null,
   ]);
 }
 
 /**
- * What the shared checks read: the draft, whether a line is drawn or a sticker stuck on its sheet (either a post even
- * without words), and its poll as it would be sent, an unused third or fourth choice let go.
+ * What the shared checks read: the draft, whether a line is drawn or a sticker stuck on one of its pages (either a post
+ * even without words), whether it stands under a quoted post, and its poll as it would be sent, an unused third or fourth choice let go.
  */
 export function postContent(draft: PostDraft): PostContent {
-  const sheet = draft.pictures.length === 0;
+  const pages = draft.pictures.length === 0 ? paperPages(draft.decor) : [];
   return {
     ...draft,
     poll: pollRequest(draft.poll),
-    drawn: sheet && (draft.decor?.strokes.length ?? 0) > 0,
-    stuck: sheet && paperStickers(draft.decor?.stickers).length > 0,
+    drawn: pages.some((page) => page.strokes.length > 0),
+    stuck: pages.some((page) => paperStickers(page.stickers).length > 0),
+    quoting: !!draft.quoteOf,
   };
 }
 
@@ -375,6 +410,14 @@ export function readStoredPaper(raw: unknown): LetterPaper | null {
 export function readStoredDecor(raw: unknown): LetterDecor | null {
   const paper = isRecord(raw) ? readStoredPaper(raw.paper) : null;
   if (!isRecord(raw) || !paper) return null;
+  const { strokes, notes, stickers } = readStoredPage(raw);
+  const sides = readPostSides(raw.sides) ?? undefined;
+  const pages = (Array.isArray(raw.pages) ? raw.pages : []).slice(0, POST_PAGES_MAX_PLUS - 1).map((page: unknown) => readStoredPage(isRecord(page) ? page : {}));
+  return decorWithStickers({ paper, strokes, notes, sides, ...(pages.length > 0 ? { pages } : {}) }, stickers ?? []);
+}
+
+/** What is on one page, as this phone kept it. */
+function readStoredPage(raw: Record<string, unknown>): PaperPage {
   const strokes = (Array.isArray(raw.strokes) ? raw.strokes : []).flatMap((s: unknown): PaperStroke[] => {
     if (!isRecord(s) || !oneOf(DRAW_TOOLS, s.tool) || !oneOf(PAINTS, s.color) || !isNum(s.width) || !Array.isArray(s.points)) return [];
     const points: unknown[] = s.points;
@@ -391,6 +434,6 @@ export function readStoredDecor(raw: unknown): LetterDecor | null {
     const sticker: PaperSticker = { kind: k.kind, x: k.x, y: k.y, size: k.size, turn: k.turn };
     return [k.on === undefined ? sticker : { ...sticker, on: k.on as number }];
   });
-  const sides = readPostSides(raw.sides) ?? undefined;
-  return decorWithStickers({ paper, strokes, notes, sides }, stickers);
+  const sized = isNum(raw.text) && (PAPER_TEXTS as readonly number[]).includes(raw.text) ? { text: raw.text } : {};
+  return { ...sized, strokes, notes, ...(stickers.length > 0 ? { stickers } : {}) };
 }

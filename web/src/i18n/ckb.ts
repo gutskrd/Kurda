@@ -6309,4 +6309,7 @@ export const ckb: Catalogue = {
   'notify.mention.post': '{name} لە پۆستێکدا ناوی هێنایت.',
   'notify.mention.comment': '{name} لە لێدوانێکدا ناوی هێنایت.',
   'notify.mention.bio': '{name} لە پرۆفایلەکەیدا ناوی هێنایت.',
+  'post.pageOf': 'لاپەڕەی {n} لە {total}',
+  'composer.pages': 'لاپەڕەکان',
+  'composer.error.tooManyPages': 'پۆستێک دەتوانێت تا {max} لاپەڕەی هەبێت.',
 };

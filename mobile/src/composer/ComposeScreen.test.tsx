@@ -101,7 +101,7 @@ afterEach(() => {
 });
 
 describe('writing a post', () => {
-  it('is laid out as a page: Cancel over your face and name, the words with their tools under them, and Post at the foot', async () => {
+  it('is laid out as a page: Cancel over your face and name, the words, and the tools and Post at the foot', async () => {
     testAuth.client = fakeClient({ [DRAFTS]: ok({ posts: [] }) });
     renderWithProviders(<ComposeScreen onExit={() => undefined} store={memoryStore()} />);
     const box = await screen.findByLabelText('Your post');
@@ -111,9 +111,9 @@ describe('writing a post', () => {
     expect(screen.queryByTestId('composer-drafts')).toBeNull();
     // Named as the post will name you: here by username, with no display name set.
     expect(screen.getByText('rojda')).toBeTruthy();
-    // The tools under the words are the media: pictures, a photo, stickers and a poll, glyphs alone and named.
+    // The tools over Post: pictures, a photo, stickers, a poll and another page, glyphs alone and named.
     const tools = within(screen.getByTestId('composer-tools'));
-    expect(tools.getAllByRole('button').map((b) => b.getAttribute('aria-label'))).toEqual(['Add pictures', 'Take a photo', 'Add stickers', 'Add a poll']);
+    expect(tools.getAllByRole('button').map((b) => b.getAttribute('aria-label'))).toEqual(['Add pictures', 'Take a photo', 'Add stickers', 'Add a poll', 'New page']);
     // The title and the source are in the "⋯" instead.
     expect(screen.queryByRole('button', { name: 'Add a source' })).toBeNull();
     expect(screen.getByRole('button', { name: 'More options' })).toBeTruthy();

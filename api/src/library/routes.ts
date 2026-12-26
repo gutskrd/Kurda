@@ -413,6 +413,8 @@ function refusalMessage(problem: Exclude<PostRejection, DecorRejection>): string
       return `${problem.field} is longer than ${problem.max} characters`;
     case 'TOO_MANY_PICTURES':
       return `a post can have at most ${problem.max} pictures`;
+    case 'TOO_MANY_PAGES':
+      return problem.max === 1 ? 'a post with pictures, a poll or a quote has one page' : `a text can have at most ${problem.max} pages`;
     case 'MEME_NEEDS_PICTURE':
       return 'only a post with pictures can be a meme';
     case 'INVALID_MEDIA':

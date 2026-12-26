@@ -30,10 +30,12 @@ export function joinStickers(stuck: PostStickers, ids: readonly string[]): Paper
   return [...stuck.paper, ...ids.flatMap((id, i) => (stuck.on[id] ?? []).map((s) => ({ ...s, on: i })))];
 }
 
-/** A decor of `base`'s paper, drawing and notes carrying `stickers`, or none where that adds nothing to a plain post. */
+/** A decor of `base`'s paper, drawing, notes and later pages carrying `stickers`, or none where that adds nothing to a plain post. */
 export function decorWith(base: LetterDecor | null | undefined, stickers: PaperSticker[]): LetterDecor | null {
   const decor: LetterDecor = { paper: base?.paper ?? DEFAULT_PAPER, strokes: base?.strokes ?? [], notes: base?.notes ?? [] };
   if (stickers.length > 0) decor.stickers = stickers;
+  if (base?.sides) decor.sides = base.sides;
+  if (base?.pages?.length) decor.pages = base.pages;
   return isPlainDecor(decor) ? null : decor;
 }
 

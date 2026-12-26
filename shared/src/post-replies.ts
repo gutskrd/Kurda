@@ -4,6 +4,8 @@
  * quote, and sends each reader whether they may (`canReply`), so the apps never offer what the server would refuse.
  */
 
+import { inOneRun } from './post-pages.js';
+
 export const REPLY_RULES = ['anyone', 'friends', 'author'] as const;
 export type ReplyRule = (typeof REPLY_RULES)[number];
 export const DEFAULT_REPLY_RULE: ReplyRule = 'anyone';
@@ -59,7 +61,7 @@ export const QUOTE_EXCERPT_MAX = 280;
 
 /** A post's words cut for a quoted card: whole when short, otherwise to the last space before the limit, with an ellipsis. */
 export function quoteExcerpt(body: string): string {
-  const text = body.trim();
+  const text = inOneRun(body).trim();
   if (text.length <= QUOTE_EXCERPT_MAX) return text;
   const cut = text.slice(0, QUOTE_EXCERPT_MAX);
   const space = cut.lastIndexOf(' ');

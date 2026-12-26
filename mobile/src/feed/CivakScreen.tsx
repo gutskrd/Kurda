@@ -1,7 +1,7 @@
-import { useCallback, useEffect, useEffectEvent, useMemo, useRef, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useEffectEvent, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useFocusEffect, useIsFocused, useNavigation, useScrollToTop } from '@react-navigation/native';
 import { StatusBar } from 'expo-status-bar';
-import { Animated, RefreshControl, StyleSheet, View, type LayoutChangeEvent, type NativeScrollEvent, type NativeSyntheticEvent } from 'react-native';
+import { Animated, RefreshControl, StyleSheet, View, type NativeScrollEvent, type NativeSyntheticEvent } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { DEFAULT_FEED_PERIOD, plainFeedSort, type FeedSort, type HomeScope } from '@kurda/shared';
 import { useReducedMotion } from '../a11y/useReducedMotion';
@@ -40,6 +40,7 @@ import { PageComments } from './page/PageComments';
 import { PostPage, type PageRoom } from './page/PostPage';
 import { shutFaces } from './usePostEngagement';
 import { RestPage } from './page/RestPage';
+import { useScreenSize } from './page/screenSize';
 import { TodayPage } from './page/TodayPage';
 import { groundOf, useHomePages, type HomePageItem, type HomeQuery } from './page/useHomePages';
 import { useTurned } from './page/useTurned';
@@ -148,12 +149,10 @@ export function CivakScreen({
   );
 
   // The room a page has, exactly as the phone measured it, so every page is one swipe and none drifts.
-  const [size, setSize] = useState<{ width: number; height: number } | null>(null);
-  const measure = useCallback((e: LayoutChangeEvent) => {
-    const { width, height } = e.nativeEvent.layout;
-    tall.current = height;
-    setSize((was) => (was && was.width === width && was.height === height ? was : { width, height }));
-  }, []);
+  const [size, measure] = useScreenSize();
+  useLayoutEffect(() => {
+    tall.current = size?.height ?? 0;
+  }, [size]);
   const insets = useSafeAreaInsets();
   const bar = useTabBarRoom();
   const room = useMemo<PageRoom>(() => ({ top: insets.top + HOME_HEADER, bottom: bar + spacing.sm }), [insets.top, bar]);

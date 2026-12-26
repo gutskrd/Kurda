@@ -38,6 +38,7 @@ import { pressedDim } from '../theme/motion';
 import { HeldNote } from '../pictures/PictureReview';
 import { usePageWidth } from '../theme/pageWidth';
 import { DEFAULT_WRITING_FONT, drawnOn, mentionInk, paperOfPost, type LetterDecor } from '@kurda/shared';
+import { SeveralMark } from './PostArt';
 import { PostOnPaper, PostStrip, decorated, sheetFor, useStripType } from './PostPaper';
 import { fontOf } from '../writing/faces';
 import { withStickers } from '../letters/stickerKit';
@@ -361,7 +362,10 @@ function WordsSheet({ item }: { item: FeedItem }): React.JSX.Element {
           numberOfLines={3}
         />
       ) : null}
-      <PostOnPaper title={over ? null : item.title} body={item.excerpt ?? ''} decor={sheet} card testID="post-paper" />
+      <View>
+        <PostOnPaper title={over ? null : item.title} body={item.excerpt ?? ''} decor={sheet} card testID="post-paper" />
+        <SeveralMark item={item} />
+      </View>
     </>
   );
 }

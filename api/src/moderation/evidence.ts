@@ -4,6 +4,8 @@ import {
   rojWords,
   type EvidenceMessage,
   type EvidenceSnapshot,
+  inOneRun,
+  paperPages,
   type LetterDecor,
   type ReportTargetType,
   type ReportableGame,
@@ -181,6 +183,7 @@ const resolveLibraryPost: Resolver = async (db, targetId, ctx) => {
     `SELECT media_key, alt_text FROM library_post_media WHERE post_id = $1 ORDER BY position`,
     [p.id],
   );
+  const pages = paperPages(p.decor);
   return {
     targetId: p.id,
     subjectUserId: p.author_id,
@@ -189,7 +192,7 @@ const resolveLibraryPost: Resolver = async (db, targetId, ctx) => {
       author: p.username ? { id: p.author_id, username: p.username } : null,
       // a gotin has no title; null here, never the string "null"
       title: p.title,
-      text: p.body,
+      text: inOneRun(p.body),
       createdAt: iso(p.created_at),
       editedAt: editedAt(p.created_at, p.updated_at),
       status: p.status,
@@ -199,7 +202,7 @@ const resolveLibraryPost: Resolver = async (db, targetId, ctx) => {
       decor: p.decor ?? null,
       extra: {
         postType: p.type, language: p.language, meme: p.is_meme, sourceCredit: p.source_credit,
-        ...(p.decor ? { notes: p.decor.notes.map((n) => n.text), drawn: p.decor.strokes.length > 0 } : {}),
+        ...(p.decor ? { notes: pages.flatMap((page) => page.notes.map((n) => n.text)), drawn: pages.some((page) => page.strokes.length > 0) } : {}),
         // A poll's choices are words its author wrote, so they are part of what was reported.
         ...(p.poll_choices ? { pollChoices: p.poll_choices } : {}),
         ...(p.quote_of ? { quoteOf: p.quote_of } : {}),

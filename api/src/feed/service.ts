@@ -7,6 +7,7 @@ import {
   type FeedImage,
   type FeedPeriod,
   type FeedSort,
+  splitPages,
   type LetterDecor,
   type Mention,
   type PostGifts,
@@ -113,8 +114,10 @@ export interface FeedItem extends PostAnswers {
   author: Author;
   /** stories and poems have one; a picture's caption is its body */
   title: string | null;
-  /** the text, trimmed for a card — the full thing lives on the post's page */
+  /** the text, trimmed for a card, its first page's when it has several — the full thing lives on the post's page */
   excerpt: string | null;
+  /** how many pages it is written over, when more than one */
+  pages?: number;
   /** whom the title and the excerpt may mention, as this reader may see them; absent when nobody */
   mentions?: Mention[];
   /** The first picture, for apps installed before posts could have several. */
@@ -508,7 +511,8 @@ export class FeedService {
         kind: r.subtype as FeedItem['kind'],
         author: authors.get(r.author_id) ?? unknownAuthor(r.author_id),
         title: r.title,
-        excerpt: excerpt(r.body),
+        excerpt: excerpt(splitPages(r.body)[0]!),
+        ...(r.pages > 1 ? { pages: r.pages } : {}),
         ...(mentions ? { mentions } : {}),
         imageUrl: images[0]?.url ?? null,
         imageAlt: images[0]?.alt ?? null,

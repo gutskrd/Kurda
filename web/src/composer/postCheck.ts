@@ -3,14 +3,19 @@
  * Post can go and what it waits for, and for an edit what changed and the PATCH that says so.
  */
 import {
+  DEFAULT_PAPER,
   DEFAULT_REPLY_RULE,
   POST_DRAFT_VERSION,
+  bindPages,
   canPost,
+  cleanPostBody,
   cleanPostText,
   derivePostType,
+  filledPages,
   pollRequest,
   postTextLength,
   quoteExcerpt,
+  writtenPages,
   type AppLocale,
   type PaperSticker,
   type PollDraft,
@@ -126,7 +131,7 @@ export function editChanged(target: ComposedPost, w: Written, stickersTouched: b
   const before = target.media.filter((m) => m.state !== 'removed');
   return (
     cleanPostText(w.title) !== cleanPostText(target.title) ||
-    cleanPostText(w.body) !== cleanPostText(target.body) ||
+    cleanPostBody(w.body) !== cleanPostBody(target.body) ||
     cleanPostText(w.source) !== cleanPostText(target.sourceCredit) ||
     w.meme !== target.meme ||
     (w.replyRule ?? DEFAULT_REPLY_RULE) !== (target.replyRule ?? DEFAULT_REPLY_RULE) ||
@@ -138,13 +143,14 @@ export function editChanged(target: ComposedPost, w: Written, stickersTouched: b
 
 /**
  * The PATCH saving an edit. It carries no decor unless the stickers changed, so the server keeps the post's paper, face
- * and drawing as they are, and moves its stickers with its pictures; who may reply goes only once it has changed.
+ * and drawing as they are, and moves its stickers with its pictures; who may reply goes only once it has changed. A page
+ * left with nothing on it goes, and the paper is sent without it.
  */
 export function editRequest(target: ComposedPost, w: Written, changedStickers: PaperSticker[] | null): UpdatePostRequest {
   const patch: UpdatePostRequest = {
     type: derivePostType({ title: w.title, type: w.type }),
     title: w.showTitle && cleanPostText(w.title) ? cleanPostText(w.title) : null,
-    body: cleanPostText(w.body),
+    body: cleanPostBody(w.body),
     media: w.pictures.map((p) => {
       const alt = cleanPostText(p.altText);
       return alt ? { mediaKey: p.mediaKey!, altText: alt } : { mediaKey: p.mediaKey! };
@@ -152,7 +158,15 @@ export function editRequest(target: ComposedPost, w: Written, changedStickers: P
     meme: w.meme && w.pictures.length > 0,
     sourceCredit: w.showSource && cleanPostText(w.source) ? cleanPostText(w.source) : null,
   };
-  if (changedStickers) patch.decor = decorWith(target.decor, changedStickers);
+  const decor = changedStickers ? decorWith(target.decor, changedStickers) : target.decor;
+  if (changedStickers) patch.decor = decor;
+  const pages = writtenPages(w.body, decor);
+  const filled = filledPages(pages);
+  if (w.pictures.length === 0 && filled.length < pages.length) {
+    const kept = bindPages(filled, decor?.paper ?? DEFAULT_PAPER);
+    patch.body = cleanPostBody(kept.body);
+    if (decor) patch.decor = kept.decor;
+  }
   if (w.replyRule && w.replyRule !== (target.replyRule ?? DEFAULT_REPLY_RULE)) patch.replyRule = w.replyRule;
   return patch;
 }

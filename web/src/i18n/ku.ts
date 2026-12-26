@@ -6318,4 +6318,7 @@ export const ku: Catalogue = {
   'notify.mention.post': '{name} di şandiyekê de behsa te kir.',
   'notify.mention.comment': '{name} di şîroveyekê de behsa te kir.',
   'notify.mention.bio': '{name} li ser profîla xwe behsa te kir.',
+  'post.pageOf': 'Rûpel {n} ji {total}',
+  'composer.pages': 'Rûpel',
+  'composer.error.tooManyPages': 'Di şandiyekê de heta {max} rûpel dikarin hebin.',
 };

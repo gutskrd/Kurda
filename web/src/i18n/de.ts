@@ -6313,4 +6313,7 @@ export const de: Catalogue = {
   'notify.mention.post': '{name} hat dich in einem Beitrag erwähnt.',
   'notify.mention.comment': '{name} hat dich in einem Kommentar erwähnt.',
   'notify.mention.bio': '{name} hat dich im eigenen Profil erwähnt.',
+  'post.pageOf': 'Seite {n} von {total}',
+  'composer.pages': 'Seiten',
+  'composer.error.tooManyPages': 'Ein Beitrag kann bis zu {max} Seiten haben.',
 };

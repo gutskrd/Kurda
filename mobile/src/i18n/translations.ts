@@ -6024,7 +6024,21 @@ export type TranslationKey =
   | 'notifications.mention.title'
   | 'notifications.mention.post'
   | 'notifications.mention.comment'
-  | 'notifications.mention.bio';
+  | 'notifications.mention.bio'
+  | 'post.pageOf'
+  | 'composer.pages.label'
+  | 'composer.pages.add'
+  | 'composer.pages.options'
+  | 'composer.pages.earlier'
+  | 'composer.pages.later'
+  | 'composer.pages.delete'
+  | 'composer.pages.deleteTitle'
+  | 'composer.pages.deleteBody'
+  | 'composer.pages.full'
+  | 'composer.pages.offPoll'
+  | 'composer.pages.offPictures'
+  | 'composer.plusPages'
+  | 'post.pageCount';
 
 /** One language's strings, every key required, so a missing one is a type error in that language's file. */
 export type Catalog = Record<TranslationKey, string>;

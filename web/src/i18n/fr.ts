@@ -6296,4 +6296,7 @@ export const fr: Catalogue = {
   'notify.mention.post': '{name} parle de toi dans une publication.',
   'notify.mention.comment': '{name} parle de toi dans un commentaire.',
   'notify.mention.bio': '{name} parle de toi sur son profil.',
+  'post.pageOf': 'Page {n} sur {total}',
+  'composer.pages': 'Pages',
+  'composer.error.tooManyPages': 'Une publication peut avoir jusqu’à {max} pages.',
 };

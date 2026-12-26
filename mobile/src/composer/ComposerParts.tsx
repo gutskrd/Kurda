@@ -76,6 +76,7 @@ export function Tool({
   off = false,
   hint,
   onPress,
+  testID,
 }: {
   icon: IconName;
   label: string;
@@ -86,6 +87,7 @@ export function Tool({
   /** Why the tool is off, for a screen reader. */
   hint?: string | null;
   onPress: () => void;
+  testID?: string;
 }): React.JSX.Element {
   const { colors } = useTheme();
   return (
@@ -96,6 +98,7 @@ export function Tool({
       accessibilityLabel={label}
       accessibilityHint={hint ?? undefined}
       accessibilityState={{ disabled, selected: on }}
+      testID={testID}
       style={({ pressed }) => [styles.tool, on && { backgroundColor: colors.controlTrack }, (disabled || off) && styles.disabled, pressed && heldDim]}
     >
       {/* The post row's size, so the tools and the buttons under a post read as one set. */}

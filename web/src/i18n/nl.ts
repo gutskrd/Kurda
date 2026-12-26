@@ -6301,4 +6301,7 @@ export const nl: Catalogue = {
   'notify.mention.post': '{name} noemde je in een bericht.',
   'notify.mention.comment': '{name} noemde je in een reactie.',
   'notify.mention.bio': '{name} noemde je op het eigen profiel.',
+  'post.pageOf': 'Pagina {n} van {total}',
+  'composer.pages': 'Pagina’s',
+  'composer.error.tooManyPages': 'Een bericht kan maximaal {max} pagina’s hebben.',
 };

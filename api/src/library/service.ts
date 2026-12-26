@@ -2,14 +2,16 @@ import type pg from 'pg';
 import {
   MAX_OPEN_DRAFTS,
   checkPostDecor,
+  cleanPostBody,
   cleanPostText,
   derivePostType,
+  inOneRun,
   isPlainDecor,
   limitDetails,
   moveStickers,
-  paperStickers,
+  pageCount,
+  postBodyLength,
   postProblems,
-  postTextLength,
   checkPoll,
   type DecorProblem,
   type PollInput,
@@ -26,7 +28,7 @@ import type { PublicUrl } from '../cosmetics/access.js';
 import { AppError, ShapedError } from '../plugins/errors.js';
 import { lockPersonFor } from '../limits/limits.js';
 import { assertPostsToday } from '../limits/posts.js';
-import { letterDrawingPng } from '../letters/widget-image.js';
+import { postDrawingPng } from '../letters/widget-image.js';
 import {
   claimPostPictures,
   drawingWaitsSql,
@@ -133,7 +135,7 @@ export interface LibraryPost {
   type: PostType;
   /** null on a gotin, which has no name */
   title: string | null;
-  /** '' on a post that is only its pictures */
+  /** '' on a post that is only its pictures; with a break between two pages (shared post-pages.ts) */
   body: string;
   audioMediaId: string | null;
   language: string;
@@ -216,13 +218,17 @@ export function postDecor(raw: unknown, pictures: number): { ok: true; decor: Le
   return { ok: true, decor: isPlainDecor(checked.value) ? null : checked.value };
 }
 
-/** Something is drawn on this decor, which makes a post of it even without words. */
-function drawnOn<T extends Pick<LetterDecor, 'strokes'>>(decor: T | null | undefined): decor is T {
-  return (decor?.strokes.length ?? 0) > 0;
+/** A decor's pages, for what is read of each: the first as it stands, then the others. */
+const sheetsOf = <K extends 'strokes' | 'notes' | 'stickers'>(decor: Pick<LetterDecor, K | 'pages'> | null | undefined): Array<Pick<LetterDecor, K>> =>
+  decor ? [decor, ...(decor.pages ?? [])] : [];
+
+/** Something is drawn on a page of this decor, which makes a post of it even without words. */
+function drawnOn(decor: LetterDecor | null | undefined): decor is LetterDecor {
+  return sheetsOf(decor).some((page) => page.strokes.length > 0);
 }
 
 /** A sticker is on this decor's paper, which makes a post of it even without words, as a drawing does. */
-const stuckOn = (decor: LetterDecor | null | undefined): boolean => paperStickers(decor).length > 0;
+const stuckOn = (decor: LetterDecor | null | undefined): boolean => sheetsOf(decor).some((page) => page.stickers?.some((s) => s.on === undefined));
 
 /**
  * A post's decor as one reader is shown it. Stickers on pictures are stored counted along all the post's pictures, so
@@ -238,8 +244,9 @@ export function decorFor(decor: LetterDecor | null, all: readonly string[], show
 }
 
 /** A drawing's lines in one canonical form, so an edit that sends the same lines back is known not to change it. */
-export function strokesKey(decor: Pick<LetterDecor, 'strokes'> | null | undefined): string {
-  return JSON.stringify((decor?.strokes ?? []).map((s) => [s.tool, s.color, s.width, s.points]));
+export function strokesKey(decor: Pick<LetterDecor, 'strokes' | 'pages'> | null | undefined): string {
+  const drawn = sheetsOf(decor).filter((page) => page.strokes.length > 0);
+  return JSON.stringify(drawn.map((page) => page.strokes.map((s) => [s.tool, s.color, s.width, s.points])));
 }
 
 /** The shape check for a new post, before anything else is looked at, with the author's own picture limit. */
@@ -267,8 +274,14 @@ function livePictures(media: readonly PostMedia[]): PostMedia[] {
 }
 
 /** What a new post asks of its author's limits. */
-export function createAsks(input: Pick<CreateInput, 'body' | 'media'>): PostAsks {
-  return { pictures: input.media?.length ?? 0, body: postTextLength(input.body) };
+export function createAsks(input: Pick<CreateInput, 'body' | 'media' | 'decor'>): PostAsks {
+  return { pictures: input.media?.length ?? 0, body: postBodyLength(input.body), pages: pagesSent(input.body, input.decor) };
+}
+
+/** How many pages a request's words and its paper, not checked yet, ask for. */
+function pagesSent(body: string | null | undefined, decor: unknown): number {
+  const pages = (decor as { pages?: unknown } | null | undefined)?.pages;
+  return pageCount(body, { pages: Array.isArray(pages) ? pages : [] });
 }
 
 /**
@@ -276,11 +289,14 @@ export function createAsks(input: Pick<CreateInput, 'body' | 'media'>): PostAsks
  * keeps its slideshow and its length when membership ends. Only asking for more than it has needs the author's plan.
  */
 export async function editLimits(executor: Pick<pg.Pool, 'query'>, current: LibraryPost, patch: UpdateInput): Promise<Required<PostLimits>> {
-  const kept = { pictures: livePictures(current.media).length, body: postTextLength(current.body) };
+  const kept = { pictures: livePictures(current.media).length, body: postBodyLength(current.body), pages: pageCount(current.body, current.decor) };
   const pictures = patch.media?.length ?? kept.pictures;
-  const body = patch.body === undefined ? kept.body : postTextLength(patch.body);
-  const plan = await postLimits(executor, current.authorId, { pictures: pictures > kept.pictures ? pictures : 0, body: body > kept.body ? body : 0 });
-  return { maxPictures: Math.max(kept.pictures, plan.maxPictures), maxBody: Math.max(kept.body, plan.maxBody) };
+  const body = patch.body === undefined ? kept.body : postBodyLength(patch.body);
+  const pages = pagesSent(patch.body ?? current.body, patch.decor === undefined ? current.decor : patch.decor);
+  const plan = await postLimits(executor, current.authorId, {
+    pictures: pictures > kept.pictures ? pictures : 0, body: body > kept.body ? body : 0, pages: pages > kept.pages ? pages : 1,
+  });
+  return { maxPictures: Math.max(kept.pictures, plan.maxPictures), maxBody: Math.max(kept.body, plan.maxBody), maxPages: Math.max(kept.pages, plan.maxPages) };
 }
 
 /**
@@ -292,12 +308,12 @@ export function postWords(post: {
   body?: string | null;
   media?: ReadonlyArray<{ altText?: string | null }>;
   sourceCredit?: string | null;
-  decor?: Pick<LetterDecor, 'notes'> | null;
+  decor?: Pick<LetterDecor, 'notes' | 'pages'> | null;
   poll?: unknown;
 }): string {
   const choices = checkPoll(post.poll);
   return [
-    post.title, post.body, ...(post.media ?? []).map((m) => m.altText), post.sourceCredit, ...(post.decor?.notes ?? []).map((n) => n.text),
+    post.title, inOneRun(post.body ?? ''), ...(post.media ?? []).map((m) => m.altText), post.sourceCredit, ...notesOn(post.decor),
     ...(choices.ok ? choices.value.choices : []),
   ]
     .map(cleanPostText)
@@ -305,24 +321,34 @@ export function postWords(post: {
     .join('\n');
 }
 
+/** A decor without its later pages, which a post with pictures has none of. */
+function onOnePage(decor: LetterDecor): LetterDecor {
+  const first = { ...decor };
+  delete first.pages;
+  return first;
+}
+
+/** The words of every note on a decor's pages. */
+const notesOn = (decor: Pick<LetterDecor, 'notes' | 'pages'> | null | undefined): string[] => sheetsOf(decor).flatMap((page) => page.notes.map((n) => n.text));
+
 /**
  * Only the words an edit adds or changes: a different title, text or credit, a new alt text, or a note not on the paper
  * before. Empty for reorders, removals and resends, since re-screening unchanged words would count them as spam repeats.
  */
 export function changedWords(current: LibraryPost, patch: UpdateInput): string {
   const changed = (next: string | null | undefined, now: string | null): string | null =>
-    next !== undefined && cleanPostText(next) !== cleanPostText(now) ? next : null;
+    next !== undefined && cleanPostBody(next) !== cleanPostBody(now) ? next : null;
   const altNow = new Map(current.media.map((m) => [m.mediaKey, m.altText]));
-  const notesNow = new Set((current.decor?.notes ?? []).map((n) => n.text));
+  const notesNow = new Set(notesOn(current.decor));
   const edit = mergeEdit(current, patch);
-  const notes = patch.decor !== undefined && edit.decor.ok ? (edit.decor.decor?.notes ?? []).filter((n) => !notesNow.has(n.text)) : [];
-  return postWords({
+  const notes = patch.decor !== undefined && edit.decor.ok ? notesOn(edit.decor.decor).filter((text) => !notesNow.has(text)) : [];
+  const words = postWords({
     title: changed(patch.title, current.title),
     body: changed(patch.body, current.body),
     media: (patch.media ?? []).map((m) => ({ altText: changed(m.altText ?? null, altNow.get(m.mediaKey) ?? null) })),
     sourceCredit: changed(patch.sourceCredit, current.sourceCredit),
-    decor: { notes },
   });
+  return [words, ...notes].filter(Boolean).join('\n');
 }
 
 /**
@@ -352,7 +378,7 @@ export class LibraryService {
     // Without the check nothing drawn may go up unseen, so the post waits for the writer to try again.
     const pictures = this.deps.pictures;
     if (!pictures) throw new AppError('MEDIA_UPLOAD_FAILED', 502, 'could not send the drawing; please try again');
-    const checked = await pictures.checkDrawing(authorId, await letterDrawingPng(decor), words || null, 'post');
+    const checked = await pictures.checkDrawing(authorId, await postDrawingPng(decor), words || null, 'post');
     if (checked.state === 'refused') {
       throw new ShapedError('IMAGE_REJECTED', 422, REFUSAL_MESSAGES[checked.reason], { ...uploadRefusal(checked.reason, checked.reviewId) });
     }
@@ -407,14 +433,14 @@ export class LibraryService {
       const res = await client.query<Row>(
         `INSERT INTO library_posts
            (author_id, author_role, type, title, body, audio_media_id, language, status, published_at, is_meme, source_credit,
-            decor, drawing_key, reply_rule, quote_of)
-         VALUES ($1,$2,$3,$4,$5,$6,$7,$8, CASE WHEN $8 = 'published' THEN now() ELSE NULL END, $9, $10, $11::jsonb, $12, $13, $14)
+            decor, drawing_key, reply_rule, quote_of, pages)
+         VALUES ($1,$2,$3,$4,$5,$6,$7,$8, CASE WHEN $8 = 'published' THEN now() ELSE NULL END, $9, $10, $11::jsonb, $12, $13, $14, $15)
          RETURNING *`,
         [
-          authorId, authorRole, type, cleanPostText(input.title) || null, cleanPostText(input.body),
+          authorId, authorRole, type, cleanPostText(input.title) || null, cleanPostBody(input.body),
           input.audioMediaId ?? null, input.language ?? 'kmr', publish ? (held.length > 0 ? 'held' : 'published') : 'draft',
           input.meme === true, cleanPostText(input.sourceCredit) || null, decor ? JSON.stringify(decor) : null, drawing,
-          input.replyRule ?? 'anyone', input.quoteOf ?? null,
+          input.replyRule ?? 'anyone', input.quoteOf ?? null, pageCount(input.body, decor),
         ],
       );
       const row = res.rows[0]!;
@@ -596,13 +622,14 @@ export class LibraryService {
       const res = await client.query<Row>(
         `UPDATE library_posts
             SET type = $2, title = $3, body = $4, is_meme = $5, source_credit = $6,
-                audio_media_id = $7, language = $8, decor = $9::jsonb, reply_rule = $10, updated_at = now()
+                audio_media_id = $7, language = $8, decor = $9::jsonb, reply_rule = $10, pages = $11, updated_at = now()
           WHERE id = $1 RETURNING *`,
         [
-          id, derivePostType(next), cleanPostText(next.title) || null, cleanPostText(next.body), next.meme === true,
+          id, derivePostType(next), cleanPostText(next.title) || null, cleanPostBody(next.body), next.meme === true,
           cleanPostText(next.sourceCredit) || null,
           patch.audioMediaId !== undefined ? patch.audioMediaId : current.audioMediaId,
           patch.language ?? current.language, decor ? JSON.stringify(decor) : null, patch.replyRule ?? current.replyRule,
+          pageCount(next.body, decor),
         ],
       );
       await saveMentions(client, 'post', id, row.author_id, res.rows[0]!.title, res.rows[0]!.body);
@@ -725,7 +752,7 @@ interface MergedEdit {
 
 /**
  * The post an edit would make, the patch over the current post. A decor left out is kept, except that a post gaining
- * pictures cannot keep a drawing, notes or stickers on its paper, which is refused as a post sent so would be.
+ * pictures cannot keep a drawing, notes or stickers on its pages, which is refused as a post sent so would be.
  *
  * Stickers on pictures are kept counted along all the post's pictures as stored, a picture moderation took down among
  * them, so taking one down moves none. An edit's pictures go first in that order, so a decor sent with them counts
@@ -741,10 +768,11 @@ function mergeEdit(current: LibraryPost, patch: UpdateInput): MergedEdit {
   if (patch.decor !== undefined) {
     decor = postDecor(patch.decor, media.length);
     if (decor.ok && decor.decor && !patch.media) decor = { ok: true, decor: decorFor(decor.decor, keys(live), keys(current.media)) };
-  } else if (media.length > 0 && kept && (kept.strokes.length > 0 || kept.notes.length > 0 || stuckOn(kept))) {
+  } else if (media.length > 0 && kept && (drawnOn(kept) || notesOn(kept).length > 0 || stuckOn(kept))) {
     decor = { ok: false, problem: 'drawing-not-here' };
   } else {
-    decor = { ok: true, decor: kept && patch.media ? decorFor(kept, keys(current.media), keys(media)) : kept };
+    const sheet = kept && media.length > 0 ? onOnePage(kept) : kept;
+    decor = { ok: true, decor: sheet && patch.media ? decorFor(sheet, keys(current.media), keys(media)) : sheet };
   }
   return {
     media,
@@ -761,6 +789,8 @@ function mergeEdit(current: LibraryPost, patch: UpdateInput): MergedEdit {
       stuck: decor.ok && stuckOn(decor.decor),
       // The poll stays as it was posted, so an edit is held to it: words to ask, and no pictures.
       poll: current.pollChoices ? { choices: current.pollChoices } : undefined,
+      decor: decor.ok ? decor.decor : null,
+      quoting: current.quoteOf !== null,
     },
   };
 }
@@ -824,6 +854,8 @@ function contentOf(input: CreateInput, decor: LetterDecor | null): PostContent {
     drawn: drawnOn(decor),
     stuck: stuckOn(decor),
     poll: input.poll === undefined ? undefined : (input.poll as PollInput),
+    decor,
+    quoting: input.quoteOf !== undefined,
   };
 }
 

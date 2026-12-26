@@ -6,6 +6,7 @@ import { Banner } from './Banner';
 import { Icon } from './Icon';
 import { heldDim } from './MotionParts';
 import { Pressable } from './Pressable';
+import { OverSheets } from './OverSheets';
 import { onSnack, type Snack } from './snack';
 import { Text } from './Text';
 import { useTheme } from './ThemeProvider';
@@ -41,11 +42,13 @@ export function SnackBar(): React.JSX.Element | null {
   const gone = useCallback((id: number) => setSnack((now) => (now?.id === id ? null : now)), []);
   if (!snack) return null;
   return (
-    <Animated.View pointerEvents="box-none" onLayout={(e) => setHeight(Math.round(e.nativeEvent.layout.height))} style={[styles.wrap, place]}>
-      <Banner key={snack.id} stayMs={snack.snack.action ? SNACK_ACTION_MS : SNACK_MS} onGone={() => gone(snack.id)} testID="snack">
-        {(leave) => <SnackRow snack={snack.snack} leave={leave} />}
-      </Banner>
-    </Animated.View>
+    <OverSheets>
+      <Animated.View pointerEvents="box-none" onLayout={(e) => setHeight(Math.round(e.nativeEvent.layout.height))} style={[styles.wrap, place]}>
+        <Banner key={snack.id} stayMs={snack.snack.action ? SNACK_ACTION_MS : SNACK_MS} onGone={() => gone(snack.id)} testID="snack">
+          {(leave) => <SnackRow snack={snack.snack} leave={leave} />}
+        </Banner>
+      </Animated.View>
+    </OverSheets>
   );
 }
 

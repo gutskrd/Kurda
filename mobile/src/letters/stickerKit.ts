@@ -205,10 +205,10 @@ export function renumberStickers(stickers: readonly PaperSticker[] | undefined, 
   });
 }
 
-/** A decor carrying `stickers`, which are left out altogether when there are none. */
+/** A decor carrying `stickers` on its first page, which are left out altogether when there are none. */
 export function decorWithStickers(decor: LetterDecor, stickers: readonly PaperSticker[]): LetterDecor {
-  const { paper, strokes, notes, sides } = decor;
-  return { paper, strokes, notes, ...(stickers.length > 0 ? { stickers: [...stickers] } : {}), ...(sides ? { sides } : {}) };
+  const { paper, strokes, notes, sides, pages } = decor;
+  return { paper, strokes, notes, ...(stickers.length > 0 ? { stickers: [...stickers] } : {}), ...(sides ? { sides } : {}), ...(pages?.length ? { pages } : {}) };
 }
 
 /** Each picture with the stickers on it, by its place in the post. */

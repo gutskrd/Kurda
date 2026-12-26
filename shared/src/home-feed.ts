@@ -4,6 +4,7 @@
  */
 import type { AppLocale } from './locales.js';
 import type { GameDialect } from './games/dialect.js';
+import { splitPages } from './post-pages.js';
 
 /**
  * What Home shows: `all` is what is new for the reader, `community` a grid of what was met well lately and of who else is
@@ -26,6 +27,8 @@ export interface PageWords {
   text: string | null;
   /** The words go on past PAGE_TEXT_CHARS. */
   goesOn: boolean;
+  /** The pages after the first, of a text written over several. */
+  more?: PageWords[];
 }
 
 /** How much of a body a page's words are cut from: room for what collapses out of it. */
@@ -34,13 +37,19 @@ export const WORDS_READ_CHARS = PAGE_TEXT_CHARS * 2;
 const WORD_CUT = /\s\S{1,40}$/u;
 
 /**
- * A post's words for its page, from its body as read (WORDS_READ_CHARS and one more): its lines kept, without the spare
- * room around them. The phone cuts a post its reader just wrote the same way.
+ * A post's words for its page, from its body as read (WORDS_READ_CHARS and one more of each of its `pages`): its lines
+ * kept, without the spare room around them. The phone cuts a post its reader just wrote the same way.
  */
-export function pageWords(body: string | null): PageWords {
+export function pageWords(body: string | null, pages = 1): PageWords {
+  const [first = '', ...rest] = splitPages(body);
+  if (pages < 2) return wordsOfPage(first);
+  return { ...wordsOfPage(first), more: Array.from({ length: pages - 1 }, (_, i) => wordsOfPage(rest[i] ?? '')) };
+}
+
+function wordsOfPage(body: string): PageWords {
   // Counted as Postgres counts characters, so an emoji is one.
-  const readOn = body !== null && [...body].length > WORDS_READ_CHARS;
-  const clean = (body ?? '')
+  const readOn = [...body].length > WORDS_READ_CHARS;
+  const clean = body
     .replace(/\r\n?/g, '\n')
     .replace(/[^\S\n]+/g, ' ')
     .replace(/ ?\n ?/g, '\n')

@@ -108,6 +108,8 @@ export interface FeedItem {
   author: FeedAuthor;
   title: string | null;
   excerpt: string | null;
+  /** How many pages its text is written over, where there is more than one; `excerpt` is of the first. */
+  pages?: number;
   /** The people its words call; absent where they call nobody. */
   mentions?: Mention[];
   /** The first picture, for apps from before posts had several. */

@@ -15,7 +15,10 @@ export interface FeedRow {
   author_id: string;
   subtype: string;
   title: string | null;
+  /** the opening of its words; for Home, that of each of its pages, with their breaks */
   body: string | null;
+  /** how many pages its text is written over */
+  pages: number;
   /** an old picture post's picture; a written post's are looked up per page */
   media: string | null;
   meme: boolean;
@@ -40,11 +43,17 @@ export const EXCERPT_CHARS = 240;
 export const BODY_READ_CHARS = EXCERPT_CHARS * 4;
 
 /** The columns every wall query selects, in its UNION's order. */
-export const COLUMNS = 'source, id, author_id, subtype, title, body, media, meme, at, view_count, comment_count';
-const libraryColumns = (read: number): string => `'library' AS source, l.id, l.author_id, l.type AS subtype, l.title, left(l.body, ${read + 1}) AS body,
+export const COLUMNS = 'source, id, author_id, subtype, title, body, pages, media, meme, at, view_count, comment_count';
+/** As much of a written post's words as its card shows: the first page's. Home turns the pages, so it reads the opening of each. */
+const openingSql = (read: number): string =>
+  read === BODY_READ_CHARS
+    ? `left(l.body, ${read + 1})`
+    : `CASE WHEN l.pages = 1 THEN left(l.body, ${read + 1}) ELSE (
+             SELECT string_agg(left(p.words, ${read + 1}), E'\\f' ORDER BY p.nth) FROM unnest(string_to_array(l.body, E'\\f')) WITH ORDINALITY AS p(words, nth)) END`;
+const libraryColumns = (read: number): string => `'library' AS source, l.id, l.author_id, l.type AS subtype, l.title, ${openingSql(read)} AS body, l.pages,
            NULL::text AS media, l.is_meme AS meme, COALESCE(l.published_at, l.created_at) AS at,
            l.view_count, l.comment_count`;
-const imageColumns = (read: number): string => `'image' AS source, i.id, i.author_id, i.category AS subtype, NULL::text AS title, left(i.caption, ${read + 1}) AS body,
+const imageColumns = (read: number): string => `'image' AS source, i.id, i.author_id, i.category AS subtype, NULL::text AS title, left(i.caption, ${read + 1}) AS body, 1::smallint AS pages,
            i.image_media_id AS media, i.category = 'meme' AS meme, i.created_at AS at, i.view_count, i.comment_count`;
 export const LIBRARY_COLUMNS = libraryColumns(BODY_READ_CHARS);
 export const IMAGE_COLUMNS = imageColumns(BODY_READ_CHARS);

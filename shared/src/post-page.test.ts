@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { TEXT_LEADING, TITLE_LEADING, fitWords, linesOf } from './post-page.js';
+import { TEXT_LEADING, TITLE_LEADING, evenText, fitWords, linesOf } from './post-page.js';
 
 describe('how large words are set', () => {
   const page = { width: 300, height: 420, most: 58, least: 20 };
@@ -40,5 +40,28 @@ describe('how large words are set', () => {
     // Seven wide letters take more room than seven average ones.
     expect(linesOf('Baxçeyê', 28, 113)).toBe(Infinity);
     expect(linesOf('Baxçeyê', 24, 113)).toBe(1);
+  });
+
+  it('keeps a text to the size it has on another page, and its title as large as before', () => {
+    const text = 'Gul vebûn û av diherike.';
+    expect(fitWords({ ...page, text, textMost: 24 })).toMatchObject({ textSize: 24, cut: false });
+    const free = fitWords({ ...page, title: 'Bihar', text });
+    const held = fitWords({ ...page, title: 'Bihar', text, textMost: 24 });
+    expect(held.textSize).toBe(24);
+    expect(held.size).toBeGreaterThanOrEqual(free.size);
+  });
+});
+
+describe('one size of writing over several pages', () => {
+  const set = (text: string | null, textSize: number) => ({ text, fit: { textSize } });
+  const long = 'Îro ez bi dayika xwe re çûm bazarê û me hinarên sor kirîn.';
+
+  it('is the one its fullest page needs', () => {
+    expect(evenText([set(long, 40), set(long, 26), set(long, 31)])).toEqual([26, 26, 26]);
+  });
+
+  it('leaves a page of a few words, or none, to stand as large as it may', () => {
+    expect(evenText([set('Bihar hat!', 58), set(long, 30), set(null, 58)])).toEqual([Infinity, 30, Infinity]);
+    expect(evenText([set('Yek', 58), set('Du', 58)])).toEqual([Infinity, Infinity]);
   });
 });
