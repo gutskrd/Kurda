@@ -10,6 +10,7 @@ export {
 } from './kurdish-text.js';
 /** Usernames: the one rule the server, the browser and the phone check, and how a name is read out of text. */
 export * from './username.js';
+export * from './mentions.js';
 export { matchedParts, type TextPart } from './search-highlight.js';
 export { plan, toLexicon, type Chunk, type ConvertedEntry, type SourceEntry } from './ferheng.js';
 export { FERHENG_LANGS, publishedFerheng, type FerhengSource, type Manifest } from './ferheng-source.js';

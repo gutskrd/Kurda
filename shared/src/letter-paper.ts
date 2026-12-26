@@ -458,6 +458,16 @@ export function paperColors(paper: LetterPaper, scheme: 'light' | 'dark' = 'ligh
   };
 }
 
+/**
+ * How a mentioned name is written on a paper: the app's green, as deep or as light as it takes to be read there, and
+ * underlined among words that are green themselves.
+ */
+export function mentionInk(paper: LetterPaper): { color: string; underlined: boolean } {
+  const night = isDarkTone(PAPER_TONES.includes(paper.tone) ? paper.tone : DEFAULT_PAPER.tone);
+  const color = readableOn(night ? '#5fe08a' : '#00753a', paperColors(paper).sheet, 4.5, night ? '#ffffff' : '#000000');
+  return { color, underlined: paper.ink === 'forest' || paper.ink === 'teal' };
+}
+
 // ───────────────────────────────────────────────────────────── checking a decor
 
 /** Why a letter's paper, drawing or notes cannot be sent as they are. */

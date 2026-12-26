@@ -1,12 +1,7 @@
 import { useMemo, useRef, useState, type ReactNode } from 'react';
-import {
-  ScrollView,
-  StyleSheet,
-  View,
-  type StyleProp,
-  type ViewStyle,
-} from 'react-native';
+import { StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 import { Picture } from '../theme/Picture';
+import { ScrollView } from '../theme/Scroll';
 import { Text } from '../theme/Text';
 import { Pressable } from '../theme/Pressable';
 import { ActionMenu } from '../theme/ActionMenu';

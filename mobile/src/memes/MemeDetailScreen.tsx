@@ -2,7 +2,8 @@ import type { StickerKind } from '@kurda/shared';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useI18n } from '../i18n/I18nContext';
 import { formatCompact, formatNumber } from '../i18n/format';
-import { StyleSheet, View, type ScrollView } from 'react-native';
+import { StyleSheet, View } from 'react-native';
+import { type ScrollView } from '../theme/Scroll';
 import { Text } from '../theme/Text';
 import { useAuth } from '../auth/AuthContext';
 import { useAccountGate } from '../auth/AccountGate';
@@ -159,16 +160,18 @@ export function MemeDetailScreen({ postId, onExit }: { postId: string; onExit: (
             </PostScroll>
           )}
 
-          <CommentComposer
-            thread={thread}
-            value={draft}
-            onChangeText={setDraft}
-            onSubmit={() => void submit()}
-            onSticker={(sticker) => void say({ sticker })}
-            ready={!!draft.trim()}
-            placeholder={t('comments.add')}
-            maxLength={2000}
-          />
+          <View style={styles.composer}>
+            <CommentComposer
+              thread={thread}
+              value={draft}
+              onChangeText={setDraft}
+              onSubmit={() => void submit()}
+              onSticker={(sticker) => void say({ sticker })}
+              ready={!!draft.trim()}
+              placeholder={t('comments.add')}
+              maxLength={2000}
+            />
+          </View>
         </View>
       </KeyboardFollow>
       <SheetSlot>
@@ -229,6 +232,7 @@ function asFeedItem(post: ImagePost, engagement: PostEngagement): FeedItem {
     commentCount: post.commentCount,
     engagement,
     at: post.createdAt,
+    ...(post.mentions ? { mentions: post.mentions } : {}),
     ...(post.review === 'held' ? { review: 'held' as const } : {}),
   };
 }
@@ -247,6 +251,7 @@ const styles = StyleSheet.create({
   image: { width: '100%', aspectRatio: 1 },
   skeletonHead: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, paddingHorizontal: layout.gutter, paddingVertical: spacing.sm },
   comments: { paddingHorizontal: layout.gutter, gap: spacing.md },
+  composer: { paddingHorizontal: layout.gutter },
   commentsTitle: { fontSize: typography.sizes.text, fontWeight: typography.weights.bold },
   commentsTitleSkeleton: { marginTop: spacing.sm },
 });

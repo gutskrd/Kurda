@@ -67,3 +67,6 @@ appId: app.hevalo.mobile
 - extendedWaitUntil: { visible: { id: sticker-goose }, timeout: 15000 }
 - waitForAnimationToEnd: { timeout: 6000 }
 - takeScreenshot: 20-comment-sent
+# A sheet left open would stand over the walk after this one.
+- swipe: { start: '50%,44%', end: '50%,95%', duration: 400 }
+- extendedWaitUntil: { notVisible: { id: comment-sticker }, timeout: 10000 }

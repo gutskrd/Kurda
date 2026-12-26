@@ -516,6 +516,8 @@ for (const file of sources(SRC)) {
     // screen titled Settings, the button that says Send, the chip that
     // says Locked. Thirty-six of them were sitting in English behind this.
     if (!isCopy(value, 1)) continue;
+    // `type List<Item> = NativeList<Item>` names a type between its brackets.
+    if (/^\s*=\s*\w+$/.test(value)) continue;
     const line = src.slice(0, m.index).split(/\r?\n/).length;
     // trimmed *after* the cut, not before: slicing a trimmed string can end on
     // a space, and a reported line that ends in whitespace is one nobody can

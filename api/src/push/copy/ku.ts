@@ -102,6 +102,9 @@ export const ku: PushLanguage = {
     togetherAsked: { title: 'Bi hev re hîn bibin', body: '{name} ji te xwest ku hûn vê hefteyê bi hev re hîn bibin.' },
     togetherBuilt: { title: 'We bi hev re ava kir', body: 'Tiştê ku xeleka we ava dikir qediya. Ew li benda baxçeyê te ye.' },
     togetherCheered: { title: 'Pîrozbahiyek ji bo te', body: '{name} pêşketina te pîroz kir.' },
+    mentionedPost: { title: 'Behsa te hat kirin', body: '{name} di şandiyekê de behsa te kir.' },
+    mentionedComment: { title: 'Behsa te hat kirin', body: '{name} di şîroveyekê de behsa te kir.' },
+    mentionedBio: { title: 'Behsa te hat kirin', body: '{name} li ser profîla xwe behsa te kir.' },
     plusTrialEnds: {
       title: 'Hefteya te ya bêpere di {date} de diqede',
       body: 'Tu bi Hevalo+ re dimînî? Ne hewce ye tu tiştekî bikî. Heke namînî, berî wê di firoşgeha sepanan a telefona xwe de betal bike û tu tiştekî nadî.',

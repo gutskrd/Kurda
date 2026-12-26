@@ -92,6 +92,9 @@ export const es: PushLanguage = {
     togetherAsked: { title: 'Aprender juntos', body: '{name} te invita a aprender juntos esta semana.' },
     togetherBuilt: { title: 'Construido entre todos', body: 'Lo que estaba construyendo vuestro círculo está terminado. Espera en tu jardín.' },
     togetherCheered: { title: 'Te han felicitado', body: '{name} ha celebrado tu progreso.' },
+    mentionedPost: { title: 'Te han mencionado', body: '{name} te ha mencionado en una publicación.' },
+    mentionedComment: { title: 'Te han mencionado', body: '{name} te ha mencionado en un comentario.' },
+    mentionedBio: { title: 'Te han mencionado', body: '{name} te ha mencionado en su perfil.' },
     plusTrialEnds: {
       title: 'Tu semana gratis termina el {date}',
       body: '¿Te quedas con Hevalo+? No tienes que hacer nada. Si no, cancela antes en la tienda de aplicaciones de tu móvil y no pagarás.',

@@ -1,11 +1,12 @@
 import { useRef } from 'react';
-import { Image, ScrollView, StyleSheet, View } from 'react-native';
+import { Image, StyleSheet, View } from 'react-native';
 import { GARDEN_TILE_KEYS, GARDEN_TILE_PRICES, zerForGems, type GardenPay, type GardenTileKey } from '@kurda/shared';
 import { reachRoom } from '../a11y/a11y';
 import { haptic } from '../feedback/haptics';
 import { useI18n } from '../i18n/I18nContext';
 import { useDirection } from '../reports/direction';
 import { FadeEdges } from '../theme/FadeEdges';
+import { ScrollView } from '../theme/Scroll';
 import { ClayButton } from '../theme/glass';
 import { Icon } from '../theme/Icon';
 import { pressedDim } from '../theme/motion';

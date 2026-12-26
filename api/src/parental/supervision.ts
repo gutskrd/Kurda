@@ -372,6 +372,7 @@ export function noticeSwitch(notification: Pick<Notification, 'category' | 'data
   if (kind === 'gift' || kind === 'dm' || kind.startsWith('group_')) return 'chat';
   if (kind === 'play_invite' || notification.category === 'games') return 'games';
   if (kind === 'friend_request') return 'friends';
+  if (kind === 'mention') return 'posts';
   return null;
 }
 

@@ -2,7 +2,6 @@ import { createContext, useContext, useEffect, useMemo, useRef, useState, type C
 import {
   Platform,
   Pressable as NativePressable,
-  ScrollView,
   StyleSheet,
   View,
   type GestureResponderEvent,
@@ -13,6 +12,7 @@ import {
 } from 'react-native';
 import { REACH_OPEN, reachSlop, type HitSlop } from '../a11y/a11y';
 import { pressFelt } from '../feedback/haptics';
+import { ScrollView } from './Scroll';
 
 /**
  * The app's Pressable: React Native's own, with a short press delay, a reach that forgives a slightly missed tap,

@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useEffectEvent, useMemo, useRef, useState } from 'react';
 import { KeyboardController } from 'react-native-keyboard-controller';
 import { useFocusEffect, useNavigation, useScrollToTop } from '@react-navigation/native';
-import { FlatList, RefreshControl, ScrollView, StyleSheet, View, useWindowDimensions } from 'react-native';
+import { RefreshControl, StyleSheet, View, useWindowDimensions } from 'react-native';
+import { FlatList, ScrollView } from '../theme/Scroll';
 import { Text } from '../theme/Text';
 import { Pressable } from '../theme/Pressable';
 import { groupLimits, unreadLabel, type LettersHome, type LimitDetails } from '@kurda/shared';

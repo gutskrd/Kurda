@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useEffectEvent, useRef, useState, type ReactNode } from 'react';
 import { useNavigation } from '@react-navigation/native';
-import { Animated, ScrollView, StyleSheet, View } from 'react-native';
+import { Animated, StyleSheet, View } from 'react-native';
 import type { RojItem } from '@kurda/shared';
 import { reachRoom } from '../a11y/a11y';
 import { useAuth } from '../auth/AuthContext';
@@ -12,6 +12,7 @@ import { useDirection } from '../reports/direction';
 import { useAccountHeld } from '../reports/HeldNotice';
 import { useHiddenByBlock } from '../social/blocks';
 import { bucket, type RailFriend } from '../social/rail';
+import { ScrollView } from '../theme/Scroll';
 import { springTo, useListEntrance } from '../theme/animate';
 import { FadeEdges } from '../theme/FadeEdges';
 import { Icon } from '../theme/Icon';

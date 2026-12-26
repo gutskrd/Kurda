@@ -314,6 +314,7 @@ function PlusPage({
   return (
     <View style={[styles.screen, { backgroundColor: colors.background }]}>
       <Animated.ScrollView
+        keyboardShouldPersistTaps="handled"
         contentContainerStyle={{ paddingBottom: (pinned ? footer : insets.bottom) + spacing.xl }}
         scrollEventThrottle={16}
         onScroll={Animated.event([{ nativeEvent: { contentOffset: { y: scrolled } } }], { useNativeDriver: true })}

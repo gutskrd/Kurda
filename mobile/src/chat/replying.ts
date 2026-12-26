@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type RefObject } from 'react';
-import type { FlatList } from 'react-native';
 import { QUOTE_MAX, type ChatQuote } from '@kurda/shared';
 import { useReducedMotion } from '../a11y/useReducedMotion';
+import type { FlatList } from '../theme/Scroll';
 import type { RowMessage } from './MessageRow';
 
 /** How many older pages are read, at most, on the way to a quoted message. */

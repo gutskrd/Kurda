@@ -5,7 +5,7 @@
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigation } from '@react-navigation/native';
-import { ScrollView, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import {
   CIRCLE_MAX,
   type Cheer,
@@ -30,6 +30,7 @@ import { AsyncBoundary } from '../net/AsyncBoundary';
 import { usePullRefresh } from '../net/usePullRefresh';
 import { useDirection } from '../reports/direction';
 import { BottomSheet } from '../theme/BottomSheet';
+import { ScrollView } from '../theme/Scroll';
 import { display } from '../theme/fonts';
 import { ClayButton, GradientBackground } from '../theme/glass';
 import { Skeleton } from '../theme/Skeleton';

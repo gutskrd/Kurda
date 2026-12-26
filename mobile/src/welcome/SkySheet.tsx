@@ -1,5 +1,5 @@
 import { useEffect, useId, useRef, useState, type ComponentProps } from 'react';
-import { Animated, Easing, KeyboardAvoidingView, ScrollView, StyleSheet, View, useWindowDimensions } from 'react-native';
+import { Animated, Easing, KeyboardAvoidingView, StyleSheet, View, useWindowDimensions } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { SvgXml } from 'react-native-svg';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -9,6 +9,7 @@ import { StepFlow, type FlowFrame } from '../auth/guide/StepFlow';
 import { useI18n } from '../i18n/I18nContext';
 import { useDirection } from '../reports/direction';
 import { Icon, type IconName } from '../theme/Icon';
+import { ScrollView } from '../theme/Scroll';
 import { KEYBOARD_ROOM } from '../theme/keyboard';
 import { Pressable } from '../theme/Pressable';
 import { Text } from '../theme/Text';

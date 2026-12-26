@@ -93,6 +93,11 @@ describe('what a letter may hold', () => {
     expect(contactDetails('binêre example.com')).toEqual(['link']);
     expect(contactDetails('rojda@example.org û www.example.net')).toEqual(['email', 'link']);
   });
+
+  it('takes the @name of somebody in the chat for a mention, and any other for a handle elsewhere', () => {
+    expect(contactDetails('Silav @Rojda_99!', ['rojda_99'])).toEqual([]);
+    expect(contactDetails('Silav @rojda_99, @kes.din', ['rojda_99'])).toEqual(['handle']);
+  });
 });
 
 describe('the birds', () => {

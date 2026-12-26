@@ -1,5 +1,6 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { StyleSheet, View, type ScrollView } from 'react-native';
+import { useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
+import { StyleSheet, View } from 'react-native';
+import { type ScrollView } from '../theme/Scroll';
 import { Text } from '../theme/Text';
 import { Pressable, ReachGroup } from '../theme/Pressable';
 import { useAuth } from '../auth/AuthContext';
@@ -54,6 +55,8 @@ import { SidesCard } from '../feed/SidesCard';
 import { formatCompact, formatNumber } from '../i18n/format';
 import { HeldNote } from '../pictures/PictureReview';
 import { shownName } from '../social/format';
+import { MentionText, PaperMentions } from '../social/MentionText';
+import { useMentionsOf } from '../social/mentions';
 import { PollBlock } from '../feed/PollBlock';
 import { QuoteCard } from '../feed/QuoteCard';
 import { repliesClosedKey } from '../composer/ReplyRule';
@@ -63,7 +66,7 @@ import { howManyComments } from '../comments/howMany';
 import { KeyboardFollow } from '../theme/KeyboardFollow';
 import { showNotice } from '../theme/notice';
 import { SheetSlot } from '../theme/SheetSlot';
-import { FIRST_POST_ANSWERS, drawnOn, paperOfPost, postSides, type LetterDecor, type ReplyRule, type StickerKind } from '@kurda/shared';
+import { FIRST_POST_ANSWERS, drawnOn, mentionInk, paperOfPost, postSides, type LetterDecor, type ReplyRule, type StickerKind } from '@kurda/shared';
 
 /**
  * Read a written post: how often it was read, its title and body, an inline audio player when it has a narration, the
@@ -138,6 +141,8 @@ export function LibraryPostScreen({ postId, openGift, onExit }: { postId: string
     const sides = postSides({ decor: post.decor, pictures: images.length, words: post.title || post.body });
     return sides ? { sides, post: { id: post.id, title: post.title, text: post.body, paper: paperOfPost(post), images } } : null;
   }, [post]);
+  const mentions = useMentionsOf('post', postId, post?.mentions);
+  const called = useMemo(() => (mentions?.length ? { mentions } : null), [mentions]);
   const [holding, setHolding] = useState(false);
 
   useEffect(() => {
@@ -211,6 +216,8 @@ export function LibraryPostScreen({ postId, openGift, onExit }: { postId: string
     !held &&
     !postsOff;
 
+  const look = { color: colors.accentText };
+  const plainWords = post?.body ? <MentionText text={post.body} {...called} look={look} style={[styles.postBody, dir.free, { color: colors.textPrimary }]} /> : null;
   const title = t(post?.type === 'poem' ? 'library.kind.poem' : post?.type === 'gotin' ? 'civak.kind.saying' : 'library.kind.story');
   const header = post ? (
     <PostHeader
@@ -227,6 +234,7 @@ export function LibraryPostScreen({ postId, openGift, onExit }: { postId: string
         // Only a published post that nobody is still checking can be opened from its link.
         href: post.status === 'published' && post.review !== 'held' ? `/app/library/${post.id}` : undefined,
         replyRule: post.replyRule,
+        mentions: post.mentions,
       }}
       onReport={() => setReporting({ target: { type: 'library_post', postId: post.id }, authorId: post.authorRole === 'user' ? post.authorId : null })}
     />
@@ -254,137 +262,144 @@ export function LibraryPostScreen({ postId, openGift, onExit }: { postId: string
 
   return (
     <GradientBackground>
-      <KeyboardFollow behind={behind}>
-        {header}
-        <View style={styles.screen}>
-          {post === null ? (
-            <PostSkeleton />
-          ) : (
-            <PostScroll scroll={scroll} style={styles.page} contentContainerStyle={[styles.body, styles.gutter]} scrollEnabled={!holding}>
-              {/* Nobody is told that nobody has read them yet. */}
-              {post.viewCount > 0 ? (
-                <View style={[styles.reads, { flexDirection: dir.row, alignSelf: edge }]}>
-                  <Icon name="eye" size={14} color={colors.textSecondary} />
-                  {/* Short ("3.4K reads"), and whole for a screen reader. */}
-                  <Text
-                    style={[styles.readsText, { color: colors.textSecondary }]}
-                    numberOfLines={1}
-                    accessibilityLabel={t(post.viewCount === 1 ? 'library.readOne' : 'library.reads', { count: formatNumber(post.viewCount, locale) })}
-                  >
-                    {t(post.viewCount === 1 ? 'library.readOne' : 'library.reads', { count: formatCompact(post.viewCount, locale) })}
-                  </Text>
-                </View>
-              ) : null}
-              {/* A gotin has no title; its pictures come first on its own page, words under them. */}
-              {post.title && !sided && titled ? (
-                <Text style={[styles.title, dir.free, decor || sheet ? faceFamily(fontOf((decor ?? sheet)!.paper), post.title) : null, { color: colors.textPrimary }]}>{post.title}</Text>
-              ) : null}
-              {/* Who wrote it and when, as the wall says it: a tap opens their profile. */}
-              {post.author?.unavailable ? (
-                // Kept words of a suspended or banned account: no face, no name, nothing to open.
-                <View style={[styles.byline, { flexDirection: dir.row, alignSelf: edge }]} testID="library-post-author">
-                  <Avatar name="" size={BYLINE_FACE} photoUrl={null} />
-                  <Text style={[styles.author, dir.text, { color: colors.textSecondary }]} numberOfLines={1}>
-                    {t('account.unavailableByline')}
-                  </Text>
-                  <Text style={[styles.when, { color: colors.textSecondary }]} numberOfLines={1}>
-                    {noticeTime(post.publishedAt ?? post.createdAt, t, locale)}
-                  </Text>
-                </View>
-              ) : post.author ? (
-                <View style={[styles.byline, styles.bylineFace, { flexDirection: dir.row, alignSelf: edge }]}>
-                  <ReachGroup gap={BYLINE_GAP}>
-                    <DayFace userId={post.author.id} name={shownName(post.author)} sign={post.author.day} size={BYLINE_FACE} onPress={openAuthor}>
-                      <Avatar name={shownName(post.author)} size={BYLINE_FACE} photoUrl={post.author.avatarUrl} />
-                    </DayFace>
-                    <Pressable
-                      onPress={openAuthor}
-                      accessibilityRole="button"
-                      accessibilityLabel={t('friends.openProfile', { username: shownName(post.author) })}
-                      testID="library-post-author"
-                      style={({ pressed }) => [styles.byline, styles.bylineWords, { flexDirection: dir.row }, pressed && heldDim]}
+      <PaperMentions.Provider value={called}>
+        <KeyboardFollow behind={behind}>
+          {header}
+          <View style={styles.screen}>
+            {post === null ? (
+              <PostSkeleton />
+            ) : (
+              <PostScroll scroll={scroll} style={styles.page} contentContainerStyle={[styles.body, styles.gutter]} scrollEnabled={!holding}>
+                {/* Nobody is told that nobody has read them yet. */}
+                {post.viewCount > 0 ? (
+                  <View style={[styles.reads, { flexDirection: dir.row, alignSelf: edge }]}>
+                    <Icon name="eye" size={14} color={colors.textSecondary} />
+                    {/* Short ("3.4K reads"), and whole for a screen reader. */}
+                    <Text
+                      style={[styles.readsText, { color: colors.textSecondary }]}
+                      numberOfLines={1}
+                      accessibilityLabel={t(post.viewCount === 1 ? 'library.readOne' : 'library.reads', { count: formatNumber(post.viewCount, locale) })}
                     >
-                      <Text style={[styles.author, dir.free, { color: colors.textPrimary }]} numberOfLines={1}>
-                        {shownName(post.author)}
-                      </Text>
-                      <Text style={[styles.when, { color: colors.textSecondary }]} numberOfLines={1}>
-                        {noticeTime(post.publishedAt ?? post.createdAt, t, locale)}
-                      </Text>
-                    </Pressable>
-                  </ReachGroup>
-                </View>
-              ) : null}
-              {/* Your own post while its pictures wait for a person: only you see it meanwhile. */}
-              {post.review === 'held' ? <HeldNote testID="post-held" /> : null}
-              {sided ? (
-                <SidesCard {...sided} by={owner} onHold={setHolding} after={(cut) => (cut ? <Text style={[styles.postBody, dir.free, { color: colors.textPrimary }]}>{post.body}</Text> : null)} />
-              ) : (
-                <PostPictures images={postImages(post)} by={owner} />
-              )}
-              {post.audioUrl ? <AudioPlayer url={post.audioUrl} /> : null}
-              {/* Whole on its sheet, or over pictures on a strip of its paper's colour (feed/PostPaper.tsx). */}
-              {sheet ? (
-                <PostOnPaper title={titled ? null : post.title} body={post.body} decor={sheet} snug={Boolean(post.poll || post.quoted)} testID="post-paper" />
-              ) : sided ? null : decor && post.body ? (
-                <PostStrip decor={decor} testID="post-strip">
-                  <StripWords decor={decor} text={post.body} />
-                </PostStrip>
-              ) : post.body ? (
-                <Text style={[styles.postBody, dir.free, { color: colors.textPrimary }]}>{post.body}</Text>
-              ) : null}
-              {post.poll ? <PollBlock postId={post.id} poll={post.poll} /> : null}
-              {post.quoted ? <QuoteCard quoted={post.quoted} /> : null}
-              {post.sourceCredit ? <SourceCredit text={post.sourceCredit} /> : null}
-              {item ? (
-                <View style={[styles.actions, overTheRest]}>
-                  <PostRow item={item} onComment={() => require('comment') && thread.inputRef.current?.focus()} />
-                </View>
-              ) : null}
-
-              {greet && post.author ? <FirstPostWelcome name={shownName(post.author)} onSay={(word) => require('comment') && void say(word, null)} /> : null}
-              {/* With nobody's answer yet, the greeting stands where the empty thread would say so. */}
-              {greet && post.commentCount === 0 ? null : (
-                <View style={styles.comments} onLayout={(e) => (commentsAt.current = e.nativeEvent.layout.y)}>
-                  <Text
-                    style={[styles.commentsTitle, { color: colors.textSecondary }]}
-                    accessibilityLabel={post.commentCount === 1 ? undefined : howManyComments(post.commentCount, formatNumber(post.commentCount, locale), t)}
-                  >
-                    {howManyComments(post.commentCount, formatCompact(post.commentCount, locale), t)}
-                  </Text>
-                  <CommentList
-                    thread={thread}
-                    closed={post.canReply === false}
-                    renderAudio={(url) => <AudioPlayer url={url} />}
-                    onReport={(c) =>
-                      setReporting({
-                        target: { type: 'library_comment', commentId: c.id },
-                        authorId: c.authorRole === 'user' ? c.authorId : null,
-                        name: c.author?.username,
-                      })
-                    }
+                      {t(post.viewCount === 1 ? 'library.readOne' : 'library.reads', { count: formatCompact(post.viewCount, locale) })}
+                    </Text>
+                  </View>
+                ) : null}
+                {/* A gotin has no title; its pictures come first on its own page, words under them. */}
+                {post.title && !sided && titled ? (
+                  <MentionText
+                    text={post.title}
+                    {...called}
+                    look={look}
+                    style={[styles.title, dir.free, decor || sheet ? faceFamily(fontOf((decor ?? sheet)!.paper), post.title) : null, { color: colors.textPrimary }]}
                   />
-                </View>
-              )}
-            </PostScroll>
-          )}
+                ) : null}
+                {/* Who wrote it and when, as the wall says it: a tap opens their profile. */}
+                {post.author?.unavailable ? (
+                  // Kept words of a suspended or banned account: no face, no name, nothing to open.
+                  <View style={[styles.byline, { flexDirection: dir.row, alignSelf: edge }]} testID="library-post-author">
+                    <Avatar name="" size={BYLINE_FACE} photoUrl={null} />
+                    <Text style={[styles.author, dir.text, { color: colors.textSecondary }]} numberOfLines={1}>
+                      {t('account.unavailableByline')}
+                    </Text>
+                    <Text style={[styles.when, { color: colors.textSecondary }]} numberOfLines={1}>
+                      {noticeTime(post.publishedAt ?? post.createdAt, t, locale)}
+                    </Text>
+                  </View>
+                ) : post.author ? (
+                  <View style={[styles.byline, styles.bylineFace, { flexDirection: dir.row, alignSelf: edge }]}>
+                    <ReachGroup gap={BYLINE_GAP}>
+                      <DayFace userId={post.author.id} name={shownName(post.author)} sign={post.author.day} size={BYLINE_FACE} onPress={openAuthor}>
+                        <Avatar name={shownName(post.author)} size={BYLINE_FACE} photoUrl={post.author.avatarUrl} />
+                      </DayFace>
+                      <Pressable
+                        onPress={openAuthor}
+                        accessibilityRole="button"
+                        accessibilityLabel={t('friends.openProfile', { username: shownName(post.author) })}
+                        testID="library-post-author"
+                        style={({ pressed }) => [styles.byline, styles.bylineWords, { flexDirection: dir.row }, pressed && heldDim]}
+                      >
+                        <Text style={[styles.author, dir.free, { color: colors.textPrimary }]} numberOfLines={1}>
+                          {shownName(post.author)}
+                        </Text>
+                        <Text style={[styles.when, { color: colors.textSecondary }]} numberOfLines={1}>
+                          {noticeTime(post.publishedAt ?? post.createdAt, t, locale)}
+                        </Text>
+                      </Pressable>
+                    </ReachGroup>
+                  </View>
+                ) : null}
+                {/* Your own post while its pictures wait for a person: only you see it meanwhile. */}
+                {post.review === 'held' ? <HeldNote testID="post-held" /> : null}
+                {sided ? (
+                  <SidesCard {...sided} by={owner} onHold={setHolding} after={(cut) => (cut ? plainWords : null)} />
+                ) : (
+                  <PostPictures images={postImages(post)} by={owner} />
+                )}
+                {post.audioUrl ? <AudioPlayer url={post.audioUrl} /> : null}
+                {/* Whole on its sheet, or over pictures on a strip of its paper's colour (feed/PostPaper.tsx). */}
+                {sheet ? (
+                  <PostOnPaper title={titled ? null : post.title} body={post.body} decor={sheet} snug={Boolean(post.poll || post.quoted)} testID="post-paper" />
+                ) : sided ? null : decor && post.body ? (
+                  <PostStrip decor={decor} testID="post-strip">
+                    <StripWords decor={decor} text={post.body} />
+                  </PostStrip>
+                ) : post.body ? (
+                  plainWords
+                ) : null}
+                {post.poll ? <PollBlock postId={post.id} poll={post.poll} /> : null}
+                {post.quoted ? <QuoteCard quoted={post.quoted} /> : null}
+                {post.sourceCredit ? <SourceCredit text={post.sourceCredit} /> : null}
+                {item ? (
+                  <View style={[styles.actions, overTheRest]}>
+                    <PostRow item={item} onComment={() => require('comment') && thread.inputRef.current?.focus()} />
+                  </View>
+                ) : null}
 
-          {post?.canReply === false ? (
-            <RepliesClosed rule={post.replyRule} />
-          ) : (
-            <CommentComposer
-              thread={thread}
-              value={draft}
-              onChangeText={setDraft}
-              onSubmit={() => void submit()}
-              onSticker={(sticker) => void say('', null, sticker)}
-              ready={!!draft.trim() || !!voiceUri}
-              placeholder={t(voiceUri ? 'library.notePlaceholder' : 'comments.add')}
-              maxLength={10000}
-              voice={voiceNote}
-            />
-          )}
-        </View>
-      </KeyboardFollow>
+                {greet && post.author ? <FirstPostWelcome name={shownName(post.author)} onSay={(word) => require('comment') && void say(word, null)} /> : null}
+                {/* With nobody's answer yet, the greeting stands where the empty thread would say so. */}
+                {greet && post.commentCount === 0 ? null : (
+                  <View style={styles.comments} onLayout={(e) => (commentsAt.current = e.nativeEvent.layout.y)}>
+                    <Text
+                      style={[styles.commentsTitle, { color: colors.textSecondary }]}
+                      accessibilityLabel={post.commentCount === 1 ? undefined : howManyComments(post.commentCount, formatNumber(post.commentCount, locale), t)}
+                    >
+                      {howManyComments(post.commentCount, formatCompact(post.commentCount, locale), t)}
+                    </Text>
+                    <CommentList
+                      thread={thread}
+                      closed={post.canReply === false}
+                      renderAudio={(url) => <AudioPlayer url={url} />}
+                      onReport={(c) =>
+                        setReporting({
+                          target: { type: 'library_comment', commentId: c.id },
+                          authorId: c.authorRole === 'user' ? c.authorId : null,
+                          name: c.author?.username,
+                        })
+                      }
+                    />
+                  </View>
+                )}
+              </PostScroll>
+            )}
+
+            {post?.canReply === false ? (
+              <RepliesClosed rule={post.replyRule} />
+            ) : (
+              <CommentComposer
+                thread={thread}
+                value={draft}
+                onChangeText={setDraft}
+                onSubmit={() => void submit()}
+                onSticker={(sticker) => void say('', null, sticker)}
+                ready={!!draft.trim() || !!voiceUri}
+                placeholder={t(voiceUri ? 'library.notePlaceholder' : 'comments.add')}
+                maxLength={10000}
+                voice={voiceNote}
+              />
+            )}
+          </View>
+        </KeyboardFollow>
+      </PaperMentions.Provider>
       {/* the author's own gift on this post, from its notice: it opens in its light over the post */}
       {openGift && giftOpen ? <PostGiftOpen giftId={openGift} onDone={() => setGiftOpen(false)} /> : null}
       <SheetSlot>
@@ -426,11 +441,8 @@ function PostRow({ item, onComment }: { item: FeedItem; onComment: () => void })
 function StripWords({ decor, text }: { decor: LetterDecor; text: string }): React.JSX.Element {
   const dir = useDirection();
   const type = useStripType(decor, text, typography.sizes.text, BODY_LINE);
-  return (
-    <Text selectable style={[styles.postBody, dir.free, type]} testID="post-strip-words">
-      {text}
-    </Text>
-  );
+  const called = useContext(PaperMentions);
+  return <MentionText text={text} {...called} look={mentionInk(decor.paper)} selectable style={[styles.postBody, dir.free, type]} testID="post-strip-words" />;
 }
 
 /**

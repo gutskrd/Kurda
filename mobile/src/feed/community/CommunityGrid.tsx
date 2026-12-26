@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useImperativeHandle, useMemo, useRef, useState, type Ref } from 'react';
-import { FlatList, RefreshControl, StyleSheet, View, useWindowDimensions, type NativeScrollEvent, type NativeSyntheticEvent } from 'react-native';
+import { RefreshControl, StyleSheet, View, useWindowDimensions, type NativeScrollEvent, type NativeSyntheticEvent } from 'react-native';
 import { useFocusEffect, useNavigation } from '@react-navigation/native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useAuth } from '../../auth/AuthContext';
@@ -14,6 +14,7 @@ import { Chips } from '../../theme/Chips';
 import { EmptyState } from '../../theme/EmptyState';
 import { HeldMenu, type HeldRect } from '../../theme/HeldMenu';
 import { PageFoot } from '../../theme/PageFoot';
+import { FlatList } from '../../theme/Scroll';
 import { SheetSlot } from '../../theme/SheetSlot';
 import { Skeleton } from '../../theme/Skeleton';
 import { useTheme } from '../../theme/ThemeProvider';

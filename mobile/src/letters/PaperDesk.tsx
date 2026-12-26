@@ -30,6 +30,7 @@ import { useI18n } from '../i18n/I18nContext';
 import type { TranslationKey } from '../i18n/translations';
 import { useTheme } from '../theme/ThemeProvider';
 import { useDirection } from '../reports/direction';
+import type { Mentioning } from '../social/MentionPeople';
 import { ClayButton } from '../theme/glass';
 import { Icon } from '../theme/Icon';
 import { radii, spacing, typography } from '../theme/tokens';
@@ -188,6 +189,8 @@ export interface PaperDeskProps {
   placeholder: string;
   body: string;
   onBody: (text: string) => void;
+  /** Somebody being mentioned in the writing, whose row the screen stands over its foot; not in a letter. */
+  naming?: Mentioning['field'];
   paper: LetterPaper;
   onPaper: (paper: LetterPaper) => void;
   drawing: Drawing;
@@ -224,6 +227,7 @@ export function PaperDesk({
   placeholder,
   body,
   onBody,
+  naming,
   paper,
   onPaper,
   drawing,
@@ -765,7 +769,9 @@ export function PaperDesk({
                 }}
                 value={body}
                 onChangeText={write}
+                selection={naming?.selection}
                 onSelectionChange={(e) => {
+                  naming?.onSelectionChange?.(e);
                   const end = e.nativeEvent.selection.end;
                   setCaretAt(end < bodyNow.current.length ? end : null);
                 }}

@@ -1,5 +1,5 @@
 import { useDeferredValue, useMemo, useRef, useState } from 'react';
-import { ScrollView, Share, StyleSheet, View } from 'react-native';
+import { Share, StyleSheet, View } from 'react-native';
 import { reachRoom } from '../a11y/a11y';
 import { describeError } from '../api/errors';
 import { useAuth } from '../auth/AuthContext';
@@ -14,6 +14,7 @@ import { shownName } from '../social/format';
 import { findsPerson } from '../social/toWhom';
 import { BottomSheet, SheetScrollView } from '../theme/BottomSheet';
 import { useCopy } from '../theme/CopyButton';
+import { ScrollView } from '../theme/Scroll';
 import { ErrorRetry } from '../theme/glass';
 import { Icon, type IconName } from '../theme/Icon';
 import { Loading } from '../theme/Loading';

@@ -74,6 +74,9 @@ export const fa: PushLanguage = {
     togetherAsked: { title: 'یادگیری با هم', body: 'از طرف {name} دعوت شده‌اید که این هفته با هم یاد بگیرید.' },
     togetherBuilt: { title: 'با هم ساختید', body: 'چیزی که حلقهٔ شما می‌ساخت کامل شد و منتظر باغچهٔ شماست.' },
     togetherCheered: { title: 'یک تشویق برای شما', body: 'برای پیشرفتتان از طرف {name} تشویق شدید.' },
+    mentionedPost: { title: 'از شما نام برده شد', body: '{name} در یک پست از شما نام برد.' },
+    mentionedComment: { title: 'از شما نام برده شد', body: '{name} در یک نظر از شما نام برد.' },
+    mentionedBio: { title: 'از شما نام برده شد', body: '{name} در پروفایل خود از شما نام برد.' },
     plusTrialEnds: {
       title: 'هفتهٔ رایگانتان {date} تمام می‌شود',
       body: 'با Hevalo+ می‌مانید؟ لازم نیست کاری بکنید. نمی‌مانید؟ پیش از آن تاریخ در فروشگاه اپلیکیشن گوشی‌تان لغوش کنید تا پولی از شما کم نشود.',

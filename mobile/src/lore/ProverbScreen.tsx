@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
-import { ScrollView, Share, StyleSheet, View } from 'react-native';
+import { Share, StyleSheet, View } from 'react-native';
+import { ScrollView } from '../theme/Scroll';
 import { Text } from '../theme/Text';
 import type { ProverbView } from '@kurda/shared';
 import { describeError } from '../api/errors';

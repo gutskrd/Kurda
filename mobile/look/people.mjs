@@ -101,6 +101,11 @@ await call('POST', '/library/posts', {
     publish: true,
   },
 });
+// One that names both of the others, so a name on paper can be opened and taken out.
+await call('POST', '/library/posts', {
+  token: friends[0].token,
+  body: { type: 'gotin', body: 'Spas ji bo çayê @rojda.look! @zelal.look jî tê.', decor: { paper: { style: 'plain', tone: 'forest', ink: 'navy' }, strokes: [], notes: [] }, publish: true },
+});
 const words = (text) => ({ texts: [{ text, x: 500, y: 800, size: text.length > 60 ? 62 : 96, turn: 0, ink: 'white', font: 'clean', plate: false }], stickers: [], word: null });
 const share = async (person, ground, text) => (await call('POST', '/roj', { token: person.token, body: { kind: 'words', ground, layers: words(text) } })).id;
 
@@ -131,4 +136,4 @@ for (const id of posts) {
 }
 // Each friend passed a post of the other's on, so a page says who did.
 for (const [i, friend] of friends.entries()) await call('POST', `/posts/library/${posts[(i + 1) % friends.length]}/repost`, { token: friend.token, body: { on: true } });
-console.log(`Filled the practice server: ${people.length} people, 13 posts, 14 messages, 8 days.`);
+console.log(`Filled the practice server: ${people.length} people, 14 posts, 14 messages, 8 days.`);

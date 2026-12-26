@@ -6014,7 +6014,17 @@ export type TranslationKey =
   | 'chat.quote.far'
   | 'chat.face.who'
   | 'chat.face.group'
-  | 'chat.face.groupFriends';
+  | 'chat.face.groupFriends'
+  | 'mention.pick'
+  | 'mention.takeOut'
+  | 'mention.takenOut'
+  | 'settings.mentions.title'
+  | 'settings.mentions.help'
+  | 'settings.mentions.minorHint'
+  | 'notifications.mention.title'
+  | 'notifications.mention.post'
+  | 'notifications.mention.comment'
+  | 'notifications.mention.bio';
 
 /** One language's strings, every key required, so a missing one is a type error in that language's file. */
 export type Catalog = Record<TranslationKey, string>;

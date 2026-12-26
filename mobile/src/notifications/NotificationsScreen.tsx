@@ -1,7 +1,8 @@
 import { useCallback, useState } from 'react';
 import { useI18n } from '../i18n/I18nContext';
 import { useFocusEffect } from '@react-navigation/native';
-import { ScrollView, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
+import { ScrollView } from '../theme/Scroll';
 import { Text } from '../theme/Text';
 import { PressableScale } from '../theme/MotionParts';
 import { Toggle } from '../theme/Toggle';

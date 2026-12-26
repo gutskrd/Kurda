@@ -5,6 +5,7 @@ import { pictureStateSql } from '../media/postMedia.js';
 import { releasePicture } from './picture-release.js';
 import { claimFromTakedown } from './takedown.js';
 import type { Executor } from './tx.js';
+import { tellMentionedAfter } from '../social/mentions.js';
 
 /**
  * Removing reported content, and putting it back. A removal hides content everywhere the way an author's delete does (a
@@ -354,6 +355,7 @@ export async function removeMedia(db: Executor, key: string): Promise<MediaRemov
       `UPDATE library_posts SET status = 'published', published_at = COALESCE(published_at, now()), updated_at = now() WHERE id = ANY($1::uuid[])`,
       [ready],
     );
+    tellMentionedAfter(db, 'post', ready);
   }
   const rojs = await db.query<{ id: string; previous: string; picture_key: string | null; face_key: string | null }>(
     `UPDATE roj_items r SET status = 'removed', updated_at = now()

@@ -64,6 +64,7 @@ import { registerMultiplayerRoutes } from '../mp/routes.js';
 import type { InboxService } from '../notifications/inbox-service.js';
 import { registerInboxRoutes } from '../notifications/inbox-routes.js';
 import type { NotificationPrefsService } from '../notifications/prefs-service.js';
+import { progressNotices } from '../notifications/progress-notices.js';
 import { registerNotificationRoutes } from '../notifications/routes.js';
 import { StreakReminderService } from '../notifications/streak-reminder-service.js';
 import { setParentalMail, setParentalPush } from '../parental/notices.js';
@@ -82,6 +83,7 @@ import { RojFaces } from '../roj/faces.js';
 import { registerRojRoutes } from '../roj/routes.js';
 import { registerCollectionRoutes } from '../social/collection-routes.js';
 import { registerPostReactionRoutes } from '../social/post-reaction-routes.js';
+import { setMentionNews } from '../social/mentions.js';
 import { registerSocialRoutes } from '../social/routes.js';
 import { SocialService } from '../social/service.js';
 import { registerStoryGameRoutes } from '../story-games/routes.js';
@@ -204,6 +206,8 @@ export function registerNotificationsAndFamilies(
   // when the link ends.
   setParentalPush(pushRecorded(push, app.jobs));
   setParentalMail(app.jobs ?? null);
+  // so do the notices of who was mentioned where
+  setMentionNews({ pool: app.db, push: progressNotices({ inbox, push, jobs: app.jobs }).push, log: app.log });
   registerParentalRoutes(
     app,
     new ParentalService(app.db, {

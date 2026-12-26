@@ -5,7 +5,7 @@
  * same sheet, and Back returns to where the album was.
  */
 import { useRef, useState } from 'react';
-import { Image, StyleSheet, View, type ScrollView } from 'react-native';
+import { Image, StyleSheet, View } from 'react-native';
 import {
   GARDEN_KEYS,
   GARDEN_KINDS,
@@ -27,6 +27,7 @@ import type { TranslationKey } from '../i18n/translations';
 import { useDirection } from '../reports/direction';
 import { BottomSheet, SheetScrollView } from '../theme/BottomSheet';
 import { Pressable } from '../theme/Pressable';
+import { type ScrollView } from '../theme/Scroll';
 import { Text } from '../theme/Text';
 import { useTheme } from '../theme/ThemeProvider';
 import { pressedDim } from '../theme/motion';

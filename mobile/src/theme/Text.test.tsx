@@ -46,7 +46,7 @@ describe('the app’s text', () => {
   it('draws no line of a browser’s round the field being written in', () => {
     render(<TextInput style={{ fontSize: 17 }} />);
     arabic(<TextInput style={{ fontSize: 17 }} />);
-    for (const field of drawn) expect(field.style).toMatchObject({ outlineWidth: 0 });
+    for (const field of drawn) expect(field.style).toMatchObject({ outlineWidth: 0, outlineStyle: 'solid' });
   });
 
   it('writes a number in the reader’s digits, and leaves what a person wrote alone', () => {

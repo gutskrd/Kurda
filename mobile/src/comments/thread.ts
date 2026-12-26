@@ -1,4 +1,4 @@
-import type { StickerKind } from '@kurda/shared';
+import type { Mention, StickerKind } from '@kurda/shared';
 
 /**
  * The comment thread under a post and the optimistic changes made to it before the server answers. Native-free,
@@ -22,6 +22,8 @@ export interface CommentAuthor {
 
 /** A comment as the thread draws it; a library comment and a picture's comment both fit. */
 export interface ThreadComment {
+  /** The people its words call; absent where they call nobody. */
+  mentions?: Mention[];
   id: string;
   postId: string;
   authorId: string;

@@ -5,8 +5,9 @@
  * place of the engine (setup.ts).
  */
 import { createElement, forwardRef, useEffect, useReducer, useRef, useState, type ComponentType } from 'react';
-import { Image, ScrollView, View } from 'react-native';
+import { Image, View } from 'react-native';
 import { project } from '@kurda/shared';
+import { ScrollView } from '../theme/Scroll';
 
 type Done = (finished?: boolean, current?: unknown) => void;
 /** Where an animation ends, and what is told then. */

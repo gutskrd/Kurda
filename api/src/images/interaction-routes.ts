@@ -15,6 +15,7 @@ import { pageQuery, queryWord } from '../http/query.js';
 import { staffActsOn } from '../admin/admin-gate.js';
 import { takeDailyOrRefuse } from '../limits/limits.js';
 import { CommentLikeService } from '../social/comment-likes.js';
+import { tellMentioned } from '../social/mentions.js';
 
 const ADMIN_ROLES = ['admin', 'superadmin', 'content_editor'];
 function authorRole(req: FastifyRequest): AuthorRole {
@@ -109,7 +110,8 @@ export function registerImageInteractionRoutes(
             .moderate({ surface: 'caption', text: res.comment.body, authorId: req.user!.id, contentType: 'comment', contentRef: res.comment.id })
             .catch((err) => app.log.warn({ err }, 'image comment auto-moderation failed'));
         }
-        return reply.code(201).send((await comments.withAuthors([res.comment], publicUrl))[0]!);
+        await tellMentioned('image_comment', res.comment.id, res.comment.body);
+        return reply.code(201).send((await comments.withAuthors([res.comment], publicUrl, req.user!.id))[0]!);
       }
       switch (res.reason) {
         case 'empty':
@@ -136,7 +138,7 @@ export function registerImageInteractionRoutes(
       },
       req.user?.id ?? null,
     );
-    return { comments: await likes.attach(req.user?.id ?? null, 'image', await comments.withAuthors(rows, publicUrl)) };
+    return { comments: await likes.attach(req.user?.id ?? null, 'image', await comments.withAuthors(rows, publicUrl, req.user?.id ?? null)) };
   });
 
   /** Direct replies to a comment (public, load-more per branch). */
@@ -147,7 +149,7 @@ export function registerImageInteractionRoutes(
       { limit: q.limit, offset: q.offset },
       req.user?.id ?? null,
     );
-    return { comments: await likes.attach(req.user?.id ?? null, 'image', await comments.withAuthors(rows, publicUrl)) };
+    return { comments: await likes.attach(req.user?.id ?? null, 'image', await comments.withAuthors(rows, publicUrl, req.user?.id ?? null)) };
   });
 
   /** Edit own comment (admins any). */
@@ -156,7 +158,10 @@ export function registerImageInteractionRoutes(
     { schema: { params: idParam, body: editBody }, preHandler: [requireAccount, requireUnrestricted('post'), requireParental('posts')] },
     async (req, reply) => {
       const { id } = req.params;
-      return respond(reply, await comments.edit(id, req.user!.id, await actsAsStaff(req, id), req.body));
+      const res = await comments.edit(id, req.user!.id, await actsAsStaff(req, id), req.body);
+      if (!res.ok) return respond(reply, res);
+      await tellMentioned('image_comment', id, res.comment.body);
+      return (await comments.withMentions([res.comment], req.user!.id))[0];
     },
   );
 

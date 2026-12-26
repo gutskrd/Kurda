@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useNavigation } from '@react-navigation/native';
-import { FlatList, RefreshControl, StyleSheet, View } from 'react-native';
+import { RefreshControl, StyleSheet, View } from 'react-native';
+import { FlatList } from '../theme/Scroll';
 import { Text } from '../theme/Text';
 import { Rise } from '../theme/MotionParts';
 import { useListEntrance } from '../theme/animate';

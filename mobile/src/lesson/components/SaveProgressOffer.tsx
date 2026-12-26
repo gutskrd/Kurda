@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useEffectEvent, useRef, useState } from 'react';
-import { AccessibilityInfo, ScrollView, StyleSheet, View } from 'react-native';
+import { AccessibilityInfo, StyleSheet, View } from 'react-native';
 import { MIN_TOUCH_TARGET } from '../../a11y/a11y';
 import { useAuth } from '../../auth/AuthContext';
 import { GuestBenefits } from '../../auth/AccountGate';
@@ -13,6 +13,7 @@ import { deviceStore, type DeviceStore } from '../../keyboard/deviceStore';
 import { useHardwareBack } from '../../navigation/hardwareBack';
 import { useScreenBottomInset, useScreenTopInset } from '../../navigation/tabBarLayout';
 import { useDirection } from '../../reports/direction';
+import { ScrollView } from '../../theme/Scroll';
 import { display } from '../../theme/fonts';
 import { ClayButton, GlassCard } from '../../theme/glass';
 import { heldDim } from '../../theme/MotionParts';

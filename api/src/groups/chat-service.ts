@@ -28,6 +28,7 @@ import type { MessagePushes } from '../chat/message-push.js';
 import { QUOTE_COLUMNS, quoteJoinSql, toQuote, type QuoteColumns } from '../chat/quotes.js';
 import { faceToSql, messageGone, messageSpot, noReactions, reactableSql, reactionsFor, reactorsOf, type MessageSpot } from '../chat/reactions.js';
 import { refuseContactDetails, type ContactFlags } from '../chat/contact.js';
+import { mentionsIn, saveMentions, withMentions } from '../social/mentions.js';
 
 export const MAX_GROUP_MESSAGE_LEN = 2000;
 
@@ -296,15 +297,20 @@ export class GroupChatService {
       sticker,
       replyTo: toQuote(row.rows[0]!),
     };
+    if (kind === 'text') await saveMentions(this.pool, 'group_message', message.id, userId, body);
+    const readBy = async (reader: string | null): Promise<GroupMessage> =>
+      (await withMentions(this.pool, 'group_message', [message], (m) => (kind === 'text' ? m.body : null), reader))[0]!;
     const quoted = message.replyTo;
     const tell = async (): Promise<void> => {
       const members = quoted?.open ? await this.blindTo(quoted.id) : [];
-      const changed = { message: { ...message, replyTo: quoted && closedQuote(quoted.id) } };
-      await this.publishFrom(groupId, userId, { type: 'group_msg', groupId, message }, members.length > 0 ? [{ members, changed }] : []);
+      // one event for the whole room names only whom every member may see
+      const said = await readBy(null);
+      const changed = { message: { ...said, replyTo: quoted && closedQuote(quoted.id) } };
+      await this.publishFrom(groupId, userId, { type: 'group_msg', groupId, message: said }, members.length > 0 ? [{ members, changed }] : []);
     };
     await tell().catch(() => undefined);
     void this.pushes?.group(groupId, userId, message);
-    return message;
+    return readBy(userId);
   }
 
   /**
@@ -384,7 +390,7 @@ export class GroupChatService {
     );
     // The gifts on this page as this member sees them, the reader being a member, so the roster rule names everyone;
     // the gifts its thanks answer; and what people reacted with.
-    const [cards, thanked, reactions] = await Promise.all([
+    const [cards, thanked, reactions, named] = await Promise.all([
       giftCards(
         this.pool,
         rows.rows.flatMap((r) => (r.kind === 'gift' && r.gift_batch_id && !r.deleted_at ? [r.gift_batch_id] : [])),
@@ -393,6 +399,7 @@ export class GroupChatService {
       ),
       thanksRefs(this.pool, rows.rows.flatMap((r) => (r.kind === 'thanks' && r.gift_batch_id && !r.deleted_at ? [r.gift_batch_id] : []))),
       reactionsFor(this.pool, 'group_message_reactions', rows.rows.flatMap((r) => (r.deleted_at ? [] : [r.id])), userId, publicUrl),
+      mentionsIn(this.pool, 'group_message', rows.rows.flatMap((r) => (r.deleted_at ? [] : [{ id: r.id, text: r.body }])), userId),
     ]);
     const messages = rows.rows
       .map((r) => {
@@ -413,6 +420,7 @@ export class GroupChatService {
           thanks: live && r.kind === 'thanks' && r.gift_batch_id ? thanked.get(r.gift_batch_id) ?? null : null,
           replyTo: live ? toQuote(r) : null,
           ...((live && reactions.get(r.id)) || noReactions()),
+          ...(named.has(r.id) ? { mentions: named.get(r.id) } : {}),
           // its writer took it back, rather than a moderator removing it
           ...(live ? {} : { unsent: r.deleted_by === r.sender_id }),
         };

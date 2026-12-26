@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useFocusEffect, useIsFocused } from '@react-navigation/native';
-import { Alert, AppState, KeyboardAvoidingView, ScrollView, StyleSheet, View } from 'react-native';
+import { Alert, AppState, KeyboardAvoidingView, StyleSheet, View } from 'react-native';
+import { ScrollView } from '../theme/Scroll';
 import { Text } from '../theme/Text';
 import {
   LETTERS_CHANGED,

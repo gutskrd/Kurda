@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Animated, AppState, BackHandler, Image, Platform, ScrollView, StyleSheet, View } from 'react-native';
+import { Animated, AppState, BackHandler, Image, Platform, StyleSheet, View } from 'react-native';
 import { Picture } from '../theme/Picture';
+import { ScrollView } from '../theme/Scroll';
 import { Text } from '../theme/Text';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { MAINTENANCE_POLL_SECONDS, type MaintenanceNotice } from '@kurda/shared';

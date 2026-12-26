@@ -1,12 +1,13 @@
 import { memo, useEffect, useMemo, useRef, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import Moving, { useAnimatedStyle, useSharedValue } from 'react-native-reanimated';
-import { isRtlText, paperColors, type LetterPaper, type RojCorner } from '@kurda/shared';
+import { isRtlText, mentionInk, paperColors, type LetterPaper, type RojCorner } from '@kurda/shared';
 import type { SlideImage } from '../composer/PostPictures';
 import { useI18n } from '../i18n/I18nContext';
 import { PictureStickerLayer, aspectOf } from '../letters/StickerArt';
 import { TwoSides, type SideView } from '../sides/TwoSides';
 import { insideCover, isUnder, type SidesFrame } from '../sides/frame';
+import { NamesShown } from '../social/MentionText';
 import { Picture } from '../theme/Picture';
 import { settle } from '../theme/settle';
 import { fitted, spacing, typography } from '../theme/tokens';
@@ -112,7 +113,11 @@ export function PostSides({
   const written: SideView = {
     live: true,
     colour: paperColors(words.paper).sheet,
-    small: <WordsOnPaper {...words} width={inner.width} height={inner.height} mirrored={isRtlText(words.title || words.text || '')} room={CARD_ROOM} most={CARD_MOST} least={CARD_LEAST} />,
+    small: (
+      <NamesShown>
+        <WordsOnPaper {...words} width={inner.width} height={inner.height} mirrored={isRtlText(words.title || words.text || '')} room={CARD_ROOM} most={CARD_MOST} least={CARD_LEAST} />
+      </NamesShown>
+    ),
     large: <WordsLarge words={words} set={set} frame={frame} side={side} head={head} bed={bed} rail={rail} mirrored={mirrored} under={isUnder(corner)} />,
   };
   return (
@@ -176,7 +181,7 @@ const WordsLarge = memo(function WordsLarge({
     <View style={inside}>
       <PaperArt paper={words.paper} width={frame.width} height={frame.height} lines={lines} top={head} bed={bed} rail={rail} beside={beside} mirrored={mirrored} />
       <Moving.View style={[styles.words, side, { height: set.height }, stands]}>
-        <SetWords title={words.title} text={words.text} fit={set.fit} ink={paperColors(words.paper).ink} font={fontOf(words.paper)} room={set.height} onLaid={onLaid} />
+        <SetWords title={words.title} text={words.text} fit={set.fit} ink={paperColors(words.paper).ink} names={mentionInk(words.paper)} font={fontOf(words.paper)} room={set.height} onLaid={onLaid} />
       </Moving.View>
     </View>
   );

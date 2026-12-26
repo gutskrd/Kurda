@@ -2,7 +2,6 @@ import { createContext, useCallback, useContext, useEffect, useEffectEvent, useL
 import {
   KeyboardAvoidingView,
   Modal,
-  ScrollView,
   StyleSheet,
   View,
   useWindowDimensions,
@@ -20,6 +19,7 @@ import { useReducedMotion } from '../a11y/useReducedMotion';
 import { haptic } from '../feedback/haptics';
 import { useI18n } from '../i18n/I18nContext';
 import { SHEET_MAX_WIDTH } from '../reports/sheet';
+import { ScrollView } from './Scroll';
 import { DRAG_SLOP, duration } from './motion';
 import { glide, land, letGo, settle } from './settle';
 import { SheetHeader, type BottomSheetProps } from './SheetHeader';

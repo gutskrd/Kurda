@@ -1,11 +1,12 @@
 import { ROJ_NOW, type MessageReacted, type RojPerson } from '@kurda/shared';
 import { useEffect, useRef, useState } from 'react';
-import { ScrollView, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import { reachRoom } from '../a11y/a11y';
 import { useReducedMotion } from '../a11y/useReducedMotion';
 import { useI18n } from '../i18n/I18nContext';
 import { useDirection } from '../reports/direction';
 import { BottomSheet } from '../theme/BottomSheet';
+import { ScrollView } from '../theme/Scroll';
 import { pressedDim } from '../theme/motion';
 import { Pressable } from '../theme/Pressable';
 import { useTheme } from '../theme/ThemeProvider';

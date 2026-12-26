@@ -23,6 +23,7 @@ import { hideDeleting, postDeleted, unhideDeleting } from './postDeleted';
 import { useDirection } from '../reports/direction';
 import { useAccountGate } from '../auth/AccountGate';
 import { useBlock } from '../social/blocks';
+import { postPlace, useTakeOut } from '../social/mentions';
 import { shownName } from '../social/format';
 import { useQuiet } from '../feed/quiet';
 import { keepReplyRule, useReplyRule } from '../feed/postAnswers';
@@ -70,7 +71,7 @@ export function SourceCredit({ text }: { text: string }): React.JSX.Element {
  * where their account cannot be shown), what is passed on with its link, and who may reply to it (absent from an older
  * API). Its `href` is absent while nobody else may open it.
  */
-export type MenuPost = Pick<FeedItem, 'targetType' | 'id'> & PassedOn & { authorId: string; authorName?: string; replyRule?: ReplyRule };
+export type MenuPost = Pick<FeedItem, 'targetType' | 'id' | 'mentions'> & PassedOn & { authorId: string; authorName?: string; replyRule?: ReplyRule };
 
 /** One from a list. Nobody else can open a post whose picture is still being checked, so it has no link to give yet. */
 export const menuPostOf = (item: FeedItem): MenuPost => ({
@@ -82,6 +83,7 @@ export const menuPostOf = (item: FeedItem): MenuPost => ({
   title: item.title,
   excerpt: item.excerpt,
   replyRule: item.replyRule,
+  mentions: item.mentions,
 });
 
 export interface PostMenu {
@@ -100,7 +102,7 @@ export interface PostMenu {
  * on to. On your own: Edit and who may reply for a written post (captions are not edited on the phone; the rule is saved
  * as its sheet closes, and every card showing the post follows it) and Delete, which the system asks about first; a
  * deleted post leaves every list showing it (postDeleted.ts) and `onDeleted` runs, so its page can close. On anybody
- * else's: Not interested and Less from its author on a wall (`onWall`), Report (where the screen has a sheet for it,
+ * else's: taking one's name out where it mentions the reader, Not interested and Less from its author on a wall (`onWall`), Report (where the screen has a sheet for it,
  * `onReport`), then Mute on a wall and Block, asked about first. The blocked author's posts leave every wall at once and
  * `onBlocked` runs. A guest gets the link alone.
  *
@@ -125,6 +127,7 @@ export function usePostMenu(
   const { t } = useI18n();
   const say = useSayNotSaved();
   const mine = !!user && user.id === post.authorId;
+  const takeOut = useTakeOut(postPlace(post), post.id, post.mentions);
   const rule = useReplyRule(post.id, post.replyRule);
   const [up, setUp] = useState(false);
   // What was chosen in the sheet, done once it has slid off, on the page it covered.
@@ -194,6 +197,7 @@ export function usePostMenu(
   const somebodys = (): PostWay[] => {
     const name = post.authorName;
     const ways: (PostWay | false | undefined | '')[] = [
+      takeOut && { key: 'mention', icon: 'at', label: t('mention.takeOut'), onPress: takeOut },
       onWall && { key: 'not', icon: 'eye-off', label: t('feed.notInterested'), onPress: () => quiet.notInterested(post) },
       onWall && name && { key: 'less', icon: 'user-minus', label: t('feed.lessFrom', { name }), onPress: () => quiet.less(post) },
       onReport && { key: 'report', icon: 'flag', label: t('moderation.report'), onPress: onReport },

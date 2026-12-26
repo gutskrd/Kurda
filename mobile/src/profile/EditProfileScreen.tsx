@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { AccessibilityInfo, KeyboardAvoidingView, Platform, ScrollView, StyleSheet, View } from 'react-native';
+import { AccessibilityInfo, KeyboardAvoidingView, Platform, StyleSheet, View } from 'react-native';
+import { ScrollView } from '../theme/Scroll';
 import { Text, TextInput } from '../theme/Text';
 import { Pressable, ReachGroup } from '../theme/Pressable';
 import { useNavigation, usePreventRemove, type NavigationAction } from '@react-navigation/native';
@@ -30,6 +31,7 @@ import { SearchField } from '../theme/SearchField';
 import { useMyAccount } from '../settings/account';
 import { SettingsRow, SettingsSection } from '../settings/list';
 import { VISIBILITY_LABEL } from '../social/format';
+import { MentionPeople, useMentioning } from '../social/MentionPeople';
 import { Avatar } from './Avatar';
 import { CosmeticPicker } from './CosmeticPicker';
 import { SectionToggles } from './SectionToggles';
@@ -232,6 +234,7 @@ export function EditProfileScreen({ onExit }: { onExit: () => void }): React.JSX
     set(next);
     if (notice?.at === 'details') setNotice(null);
   };
+  const naming = useMentioning(bio, typed(setBio));
   const input = [styles.input, mirrored && styles.inputMirrored, { backgroundColor: colors.controlTrack, color: colors.textPrimary }];
   // Under each field: whether it is optional and who sees it.
   const hint = [styles.hint, dir.text, { color: colors.textSecondary }];
@@ -277,6 +280,7 @@ export function EditProfileScreen({ onExit }: { onExit: () => void }): React.JSX
             <TextInput
               value={bio}
               onChangeText={typed(setBio)}
+              {...naming.field}
               maxLength={MAX_BIO}
               multiline
               placeholder={t('edit.bioPlaceholder')}
@@ -284,6 +288,7 @@ export function EditProfileScreen({ onExit }: { onExit: () => void }): React.JSX
               accessibilityLabel={t('edit.bio')}
               style={[input, styles.bio]}
             />
+            <MentionPeople of={naming} style={styles.naming} />
             <Text style={hint}>{t('edit.bioHint')}</Text>
 
             <Text style={[styles.label, dir.text, { color: colors.textSecondary }]}>{t('edit.country')}</Text>
@@ -465,6 +470,7 @@ const styles = StyleSheet.create({
   notice: { fontSize: typography.sizes.text, marginTop: spacing.xs },
   // Settings' card brings its own gutter, so the page's is taken back here and the card lines up with the fields.
   rows: { marginTop: spacing.sm, marginHorizontal: -layout.gutter },
+  naming: { marginHorizontal: -layout.gutter },
   section: { marginTop: spacing.lg },
   label: { fontSize: typography.sizes.text, marginTop: spacing.sm },
   hint: { fontSize: typography.sizes.text, lineHeight: 23 },

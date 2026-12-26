@@ -1,6 +1,7 @@
 import { memo, useMemo } from 'react';
 import { StyleSheet, View } from 'react-native';
-import { fitWords, paperColors, paperPrintRoom, type LetterPaper, type WordsFit } from '@kurda/shared';
+import { fitWords, mentionInk, paperColors, paperPrintRoom, type LetterPaper, type WordsFit } from '@kurda/shared';
+import { useNamesTouch } from '../../social/MentionText';
 import { spacing } from '../../theme/tokens';
 import { fontOf } from '../../writing/faces';
 import { PaperArt, SetWords, linesUnder, settleWords, useLaid, type WordsLaid, type WordsRoom } from '../PaperPage';
@@ -82,12 +83,13 @@ export const AskedOnPaper = memo(function AskedOnPaper({
   mirrored: boolean;
 } & Pick<AskPlace, 'words' | 'lines' | 'onLaid'>): React.JSX.Element {
   const { paper, title, text, width, height, head, bed, room } = page;
+  const touch = useNamesTouch();
   return (
     <View style={{ width, height }}>
       <PaperArt paper={paper} width={width} height={height} lines={lines} top={head} bed={bed} rail={rail} mirrored={mirrored} />
       {title || text ? (
-        <View style={[styles.words, { left: room.left, right: room.right, top: words, height: settled.room }]} pointerEvents="none">
-          <SetWords title={title} text={text} fit={settled.fit} ink={paperColors(paper).ink} font={fontOf(paper)} room={settled.room} onLaid={onLaid} />
+        <View style={[styles.words, { left: room.left, right: room.right, top: words, height: settled.room }]} pointerEvents={touch}>
+          <SetWords title={title} text={text} fit={settled.fit} ink={paperColors(paper).ink} names={mentionInk(paper)} font={fontOf(paper)} room={settled.room} onLaid={onLaid} />
         </View>
       ) : null}
     </View>

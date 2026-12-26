@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { FlatList, StyleSheet, View, useWindowDimensions, type ViewToken } from 'react-native';
+import { StyleSheet, View, useWindowDimensions, type ViewToken } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 import type { LeagueView } from '@kurda/shared';
 import { useAuth } from '../auth/AuthContext';
@@ -12,6 +12,7 @@ import { useScreenBottomInset } from '../navigation/tabBarLayout';
 import { AsyncBoundary } from '../net/AsyncBoundary';
 import { usePullRefresh } from '../net/usePullRefresh';
 import { ownAvatarUrl } from '../profile/Avatar';
+import { FlatList } from '../theme/Scroll';
 import { useListEntrance } from '../theme/animate';
 import { ClayButton } from '../theme/glass';
 import { Rise } from '../theme/MotionParts';

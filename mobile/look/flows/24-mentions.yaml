@@ -1,0 +1,63 @@
+# Somebody named in a chat and in a new post: the faces over the keyboard, the name a tap writes, and the words that go on behind it; then the post one was named in, opened from Activity, and one's name taken out of it.
+appId: app.hevalo.mobile
+---
+- openLink: hevalo://app/messages
+- tapOn: { text: Open, optional: true }
+- extendedWaitUntil: { visible: { id: "conversation-.*" }, timeout: 60000 }
+- waitForAnimationToEnd: { timeout: 6000 }
+- tapOn: "Activity.*"
+- extendedWaitUntil: { visible: "You were mentioned.*", timeout: 20000 }
+- waitForAnimationToEnd: { timeout: 6000 }
+- takeScreenshot: 24-activity
+- tapOn: "You were mentioned.*"
+- extendedWaitUntil: { visible: Post options, timeout: 20000 }
+- waitForAnimationToEnd: { timeout: 6000 }
+- takeScreenshot: 24-named
+- tapOn: Post options
+- extendedWaitUntil: { visible: Remove my mention, timeout: 10000 }
+- waitForAnimationToEnd: { timeout: 6000 }
+- takeScreenshot: 24-options
+- tapOn: Remove my mention
+- extendedWaitUntil: { visible: Undo, timeout: 10000 }
+- takeScreenshot: 24-taken-out
+- openLink: hevalo://app/messages
+- tapOn: { text: Open, optional: true }
+- tapOn: Messages
+- extendedWaitUntil: { visible: { id: "conversation-.*" }, timeout: 30000 }
+- waitForAnimationToEnd: { timeout: 6000 }
+- tapOn: { id: "conversation-.*", index: 0 }
+- extendedWaitUntil: { visible: { id: chat-thread }, timeout: 30000 }
+- waitForAnimationToEnd: { timeout: 6000 }
+- tapOn: Message
+- inputText: "Silav @bar"
+- extendedWaitUntil: { visible: { id: "mention-pick-.*" }, timeout: 15000 }
+- waitForAnimationToEnd: { timeout: 6000 }
+- takeScreenshot: 24-chat-row
+- tapOn: { id: "mention-pick-.*", index: 0 }
+- extendedWaitUntil: { notVisible: { id: "mention-pick-.*" }, timeout: 10000 }
+- inputText: "kerem bike"
+- waitForAnimationToEnd: { timeout: 4000 }
+- takeScreenshot: 24-chat-typed
+- tapOn: Send
+- waitForAnimationToEnd: { timeout: 6000 }
+- takeScreenshot: 24-chat-sent
+- openLink: hevalo://home
+- tapOn: { text: Open, optional: true }
+- extendedWaitUntil: { visible: Home, timeout: 30000 }
+- tapOn: Home
+- waitForAnimationToEnd: { timeout: 6000 }
+- tapOn: { id: home-plus }
+- extendedWaitUntil: { visible: { id: post-way-write }, timeout: 10000 }
+- waitForAnimationToEnd: { timeout: 6000 }
+- tapOn: { id: post-way-write }
+- extendedWaitUntil: { visible: New post, timeout: 10000 }
+- waitForAnimationToEnd: { timeout: 6000 }
+- inputText: "Sibe bi @zel"
+- extendedWaitUntil: { visible: { id: "mention-pick-.*" }, timeout: 15000 }
+- waitForAnimationToEnd: { timeout: 6000 }
+- takeScreenshot: 24-paper-row
+- tapOn: { id: "mention-pick-.*", index: 0 }
+- extendedWaitUntil: { notVisible: { id: "mention-pick-.*" }, timeout: 10000 }
+- inputText: "re"
+- waitForAnimationToEnd: { timeout: 4000 }
+- takeScreenshot: 24-paper-typed

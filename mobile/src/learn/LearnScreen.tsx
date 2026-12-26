@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useScrollToTop } from '@react-navigation/native';
-import { StyleSheet, View, type ScrollView } from 'react-native';
+import { StyleSheet, View } from 'react-native';
+import { type ScrollView } from '../theme/Scroll';
 import { GradientBackground, Segmented } from '../theme/glass';
 import { SwipePager } from '../theme/SwipePager';
 import { layout, spacing } from '../theme/tokens';

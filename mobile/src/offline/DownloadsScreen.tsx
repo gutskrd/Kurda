@@ -5,7 +5,7 @@
  * lessons wait until it has been online.
  */
 import { useState } from 'react';
-import { ScrollView, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import { OFFLINE_MAX_UNITS } from '@kurda/shared';
 import { formatNumber, formatSize } from '../i18n/format';
 import { useI18n } from '../i18n/I18nContext';
@@ -13,6 +13,7 @@ import { ScreenHeader } from '../navigation/ScreenHeader';
 import { useDirection } from '../reports/direction';
 import { BottomSheet } from '../theme/BottomSheet';
 import { EmptyState } from '../theme/EmptyState';
+import { ScrollView } from '../theme/Scroll';
 import { ClayButton, GradientBackground } from '../theme/glass';
 import { Icon } from '../theme/Icon';
 import { heldDim } from '../theme/MotionParts';

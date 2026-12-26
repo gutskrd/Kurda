@@ -3,7 +3,8 @@ import { useNavigation } from '@react-navigation/native';
 import { useCanBuy } from '../checkout/CheckoutProvider';
 import { plusOfferAllowed } from '../gifts/nudges';
 import { PLUS_PAGE_OPEN } from '../plus/open';
-import { KeyboardAvoidingView, ScrollView, StyleSheet, View } from 'react-native';
+import { KeyboardAvoidingView, StyleSheet, View } from 'react-native';
+import { ScrollView } from '../theme/Scroll';
 import { Text } from '../theme/Text';
 import {
   BIRD_OUT_DAYS,

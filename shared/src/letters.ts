@@ -12,6 +12,7 @@
  */
 import { ageInYears, type BirthMonth } from './age.js';
 import type { LetterDecor, LetterPaper } from './letter-paper.js';
+import { withoutMentions } from './mentions.js';
 import { fnv1a } from './stable-hash.js';
 
 /** A single word is a letter too, for somebody only starting to write Kurdish. */
@@ -91,10 +92,11 @@ export type ContactDetail = 'email' | 'handle' | 'phone' | 'link';
 
 /**
  * The kinds of contact detail in `text`: an email address, a handle elsewhere, a phone number, a link. Letters refuse
- * every one (`letterProblem`), and so do private chats where someone under 18 takes part.
+ * every one (`letterProblem`), and so do private chats where someone under 18 takes part. An "@name" of somebody in `here`,
+ * the people of that chat, leads nowhere else.
  */
-export function contactDetails(text: string): ContactDetail[] {
-  const body = text.trim();
+export function contactDetails(text: string, here: readonly string[] = []): ContactDetail[] {
+  const body = withoutMentions(text, here).trim();
   const found: ContactDetail[] = [];
   if (EMAIL.test(body)) found.push('email');
   if (HANDLE.test(body)) found.push('handle');

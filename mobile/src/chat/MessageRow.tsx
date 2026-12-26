@@ -31,6 +31,7 @@ import { DayPill } from './ThreadParts';
 import { UnsentNote } from './UnsentNote';
 import { ThanksLine } from '../gifts/ThanksLine';
 import { stickerName } from '../letters/StickerArt';
+import { usePeopleActions } from '../social/mentions';
 import { useKeepSticker } from '../letters/favouriteStickers';
 
 /** A message as a thread shows it: the server's, or one sent from here that is on its way or was not sent. */
@@ -140,8 +141,10 @@ function MessageRowView<M extends RowMessage>({
         if (!swipe.pulled()) onQuote(quote.id);
       }
     : undefined;
+  const people = usePeopleActions();
   const options: MessageOptions = {
     onReply: reply,
+    people: deleted ? undefined : people(message.body, message.mentions),
     onQuote: quote?.open ? () => onQuote(quote.id) : undefined,
     words: card || deleted ? null : message.body,
     keep: sticker ? keepSticker(sticker) : undefined,

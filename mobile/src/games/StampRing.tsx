@@ -1,5 +1,5 @@
 import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { ScrollView, StyleSheet, View, type AccessibilityActionEvent } from 'react-native';
+import { StyleSheet, View, type AccessibilityActionEvent } from 'react-native';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import Animated, { cancelAnimation, useAnimatedReaction, useAnimatedStyle, useDerivedValue, useSharedValue, withSpring, type SharedValue } from 'react-native-reanimated';
 import { SvgXml } from 'react-native-svg';
@@ -21,6 +21,7 @@ import {
 import { haptic } from '../feedback/haptics';
 import { MIN_TOUCH_TARGET, reachRoom } from '../a11y/a11y';
 import { useI18n } from '../i18n/I18nContext';
+import { ScrollView } from '../theme/Scroll';
 import { useTheme } from '../theme/ThemeProvider';
 import { DRAG_SLOP } from '../theme/motion';
 import { Pressable, ReachGroup } from '../theme/Pressable';

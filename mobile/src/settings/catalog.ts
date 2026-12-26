@@ -199,6 +199,7 @@ export function useSettingsCatalog(): { categories: Category[]; leaves: Leaf[] }
     ]),
     ...on('privacy', [
       { key: 'visibility', icon: 'eye', title: t('settings.privacy.title'), terms: [], open: page('visibility') },
+      { key: 'mentions', icon: 'at', title: t('settings.mentions.title'), terms: [t('settings.mentions.help')], open: page('mentions') },
       // The only way to undo a block: a blocked person is a 404 to you, so no other screen can offer it.
       { key: 'blocked', icon: 'block', title: t('settings.blocked.title'), terms: [], open: () => navigation.navigate('BlockedUsers') },
       { key: 'quieted', icon: 'user-minus', title: t('settings.quieted.title'), terms: [], open: () => navigation.navigate('QuietedUsers') },

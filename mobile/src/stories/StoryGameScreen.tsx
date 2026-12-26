@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { useNavigation } from '@react-navigation/native';
-import { ScrollView, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
+import { ScrollView } from '../theme/Scroll';
 import { Text } from '../theme/Text';
 import { glossFor, type StoryGameView, type StoryGlossEntry } from '@kurda/shared';
 import { leftResults, reportGameFinished } from '../feedback/gameFinished';

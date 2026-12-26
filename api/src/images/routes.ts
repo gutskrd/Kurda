@@ -21,6 +21,7 @@ import { pageQuery, queryUuid, queryWord } from '../http/query.js';
 import { uncheckedString } from '../plugins/unchecked.js';
 import type { RateLimitOptions } from '../ratelimit/plugin.js';
 import { staffActsOn } from '../admin/admin-gate.js';
+import { tellMentioned } from '../social/mentions.js';
 
 const IMAGE_POST_KIND = POST_PICTURE_KIND;
 
@@ -171,8 +172,9 @@ export function registerImagePostRoutes(
       const res = await images.create(req.user!.id, authorRole(req), body);
       if (!res.ok) return refusePicture(reply, res.reason);
       await gate.passed(req.user!.id, captionScreened(res.post));
+      await tellMentioned('image', res.post.id, res.post.caption);
       // with its byline, so the wall can show the new picture without refetching
-      return reply.code(201).send(await withUrl((await images.withAuthors([res.post], publicUrl))[0]!));
+      return reply.code(201).send(await withUrl((await images.withAuthors([res.post], publicUrl, req.user!.id))[0]!));
     },
   );
 
@@ -195,13 +197,13 @@ export function registerImagePostRoutes(
       viewerId: req.user?.id ?? null,
     });
     // Bylines come from the library's loader, so one person has one face everywhere.
-    return { posts: await Promise.all((await images.withAuthors(posts, publicUrl)).map(withUrl)) };
+    return { posts: await Promise.all((await images.withAuthors(posts, publicUrl, req.user?.id ?? null)).map(withUrl)) };
   });
 
   app.get('/images/:id', { schema: { params: idParam } }, async (req, reply) => {
     const post = await images.get(req.params.id, req.user?.id ?? null);
     if (!post) return reply.code(404).send({ code: 'NOT_FOUND', message: 'no such image' });
-    return await withUrl((await images.withAuthors([post], publicUrl))[0]!);
+    return await withUrl((await images.withAuthors([post], publicUrl, req.user?.id ?? null))[0]!);
   });
 
   /**
@@ -226,8 +228,10 @@ export function registerImagePostRoutes(
         if (refused) return sendRefusal(reply, refused);
       }
       const res = await images.editCaption(id, req.user!.id, !own, caption);
-      if (res.ok && gated) await gate.passed(req.user!.id, captionScreened(res.post));
-      return respond(reply, res);
+      if (!res.ok) return respond(reply, res);
+      if (gated) await gate.passed(req.user!.id, captionScreened(res.post));
+      await tellMentioned('image', id, res.post.caption);
+      return (await images.withMentions([res.post], req.user!.id))[0];
     },
   );
 

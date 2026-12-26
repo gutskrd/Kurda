@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Animated, Image, ScrollView, StyleSheet, View } from 'react-native';
+import { Animated, Image, StyleSheet, View } from 'react-native';
+import { ScrollView } from '../../theme/Scroll';
 import { Text } from '../../theme/Text';
 import { Pressable } from '../../theme/Pressable';
 import {

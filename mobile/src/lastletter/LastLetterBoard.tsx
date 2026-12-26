@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
-import { Animated, ScrollView, StyleSheet, View } from 'react-native';
+import { Animated, StyleSheet, View } from 'react-native';
+import { ScrollView } from '../theme/Scroll';
 import { Text, TextInput } from '../theme/Text';
 import Svg, { Circle } from 'react-native-svg';
 import {

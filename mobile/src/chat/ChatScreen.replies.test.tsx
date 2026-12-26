@@ -14,6 +14,7 @@ vi.mock('./useChatSocket', () => ({
   },
 }));
 import { act, cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react';
+import { navigation } from '../play/testing/navigation';
 import { drag } from '../testing/finger';
 import { watchNotices } from '../testing/notices';
 import { tapSticker } from '../testing/stickers';
@@ -73,6 +74,32 @@ async function replyTo(words: string): Promise<HTMLElement> {
 const field = () => screen.getByLabelText('Message') as HTMLTextAreaElement;
 const type = (words: string) => fireEvent.change(field(), { target: { value: words } });
 const send = () => fireEvent.click(screen.getByRole('button', { name: 'Send' }));
+
+describe('a mention in a chat', () => {
+  it('opens the person from their name: green in what is said to you, underlined in your own green bubble', async () => {
+    const both = [
+      { name: 'rojda', userId: 'u2' },
+      { name: 'azad', userId: 'me' },
+    ];
+    open([from('m1', 'u2', 'Were @azad', 3, { mentions: both }), from('m2', 'me', 'Baş e @rojda', 2, { mentions: both })]);
+    const mine = await screen.findByRole('link', { name: '@rojda' });
+    const theirs = screen.getByRole('link', { name: '@azad' });
+    expect(getComputedStyle(mine).textDecoration).toBe('underline');
+    expect(getComputedStyle(theirs).textDecoration).not.toBe('underline');
+    fireEvent.click(mine);
+    expect(navigation.navigate).toHaveBeenCalledWith('UserProfile', { userId: 'u2' });
+  });
+
+  it('is offered while an "@" is typed, from the two people here', async () => {
+    const client = open([], { 'GET /mentions/people?q=&with=u2': ok({ people: [{ userId: 'u2', username: 'rojda', displayName: null, avatarUrl: null }] }) });
+    await waitFor(() => expect(field()).toBeTruthy());
+    type('Silav @');
+    fireEvent.click(await screen.findByTestId('mention-pick-u2'));
+    await settle();
+    expect(field().value).toBe('Silav @rojda ');
+    expect(client.calls.some((c) => c.path.startsWith('/mentions/people'))).toBe(true);
+  });
+});
 
 describe('answering a message', () => {
   it('is the first thing a held message offers, and puts it over the field, ready to write', async () => {

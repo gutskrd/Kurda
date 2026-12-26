@@ -1,5 +1,6 @@
 import { useMemo, useRef, useState } from 'react';
-import type { LayoutChangeEvent, NativeScrollEvent, NativeSyntheticEvent, ScrollView, View } from 'react-native';
+import type { LayoutChangeEvent, NativeScrollEvent, NativeSyntheticEvent, View } from 'react-native';
+import type { ScrollView } from '../theme/Scroll';
 
 /**
  * What a sheet of letter paper needs from the scrolling page it lies on (LettersScreen, LetterThreadScreen). While

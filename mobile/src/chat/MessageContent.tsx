@@ -12,6 +12,7 @@ import { useReportAction } from '../reports/reportAction';
 import { useDirection } from '../reports/direction';
 import { PressableScale } from '../theme/MotionParts';
 import type { RootNavigation } from '../navigation/rootStack';
+import { MentionText } from '../social/MentionText';
 import type { ChatMessage } from '../gifts/api';
 
 /**
@@ -36,7 +37,7 @@ export function MessageContent({
   onOpenGift: (giftId: string) => void;
   /** Report this message; undefined for your own. */
   onReport?: () => void;
-  /** Opens the message's menu, for a card that takes the row's long press. */
+  /** Opens the message's menu, for a card or a name in the words that takes the row's long press. */
   onHold?: () => void;
   /** The row's screen-reader actions (react, unsend, report), for a card read as its own element. */
   a11y?: Pick<PressableProps, 'accessibilityActions' | 'onAccessibilityAction'>;
@@ -59,7 +60,7 @@ export function MessageContent({
   const post = sharedPostOf(message);
   if (post) return <PostCard link={post.link} rest={post.rest} mine={mine} onHold={onHold} a11y={a11y} />;
   // Its words, or the word for a sticker this app does not have yet.
-  return <TextBody body={message.body ?? (message.kind === 'sticker' ? t('chat.preview.sticker') : '')} mine={mine} />;
+  return <TextBody body={message.body ?? (message.kind === 'sticker' ? t('chat.preview.sticker') : '')} mentions={message.mentions} mine={mine} onHold={onHold} />;
 }
 
 /** A post sent from the wall's share sheet, with the words sent beside its link; only a text carries one. */
@@ -67,10 +68,11 @@ function sharedPostOf(message: ChatMessage): ReturnType<typeof postLinkOf> {
   return !message.kind || message.kind === 'text' ? postLinkOf(message.body) : null;
 }
 
-/** The words of a message, in the bubble's own colour. */
-function TextBody({ body, mine }: { body: string; mine: boolean }): React.JSX.Element {
+/** The words of a message, in the bubble's own colour. Your own bubble is green itself, so a name in it is underlined instead. */
+function TextBody({ body, mentions, mine, onHold }: { body: string; mentions?: ChatMessage['mentions']; mine: boolean; onHold?: () => void }): React.JSX.Element {
   const { colors } = useTheme();
-  return <Text style={[styles.body, { color: mine ? colors.bubbleMineInk : colors.bubbleTheirsInk }]}>{body}</Text>;
+  const ink = mine ? colors.bubbleMineInk : colors.bubbleTheirsInk;
+  return <MentionText text={body} mentions={mentions} look={mine ? { color: ink, underlined: true } : { color: colors.accentText }} onHold={onHold} style={[styles.body, { color: ink }]} />;
 }
 
 /** Is this message drawn as its own card (no bubble)? A gift, a game card, or an old invite link. */

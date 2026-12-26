@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react';
 import { useNavigation } from '@react-navigation/native';
-import { ScrollView, StyleSheet, useWindowDimensions } from 'react-native';
+import { StyleSheet, useWindowDimensions } from 'react-native';
 import { ROJ_MEMORIES_MAX, type RojMemory } from '@kurda/shared';
 import { reachRoom } from '../a11y/a11y';
 import { describeError } from '../api/errors';
@@ -11,6 +11,7 @@ import { useDirection } from '../reports/direction';
 import { useAccountHeld } from '../reports/HeldNotice';
 import { FadeEdges } from '../theme/FadeEdges';
 import { HeldMenu, type HeldRect } from '../theme/HeldMenu';
+import { ScrollView } from '../theme/Scroll';
 import { showNotice } from '../theme/notice';
 import { layout, spacing } from '../theme/tokens';
 import { MemoryDelete, MemoryRename } from './MemoryChanges';

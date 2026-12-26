@@ -15,6 +15,7 @@ import {
   type PollInput,
   type ReplyRule,
   type LetterDecor,
+  type Mention,
   type PostContent,
   type PostLimits,
   type PostPictureState,
@@ -42,6 +43,7 @@ import { notBlockedSql } from '../friends/blocked.js';
 import { countedOnHomeSql } from '../feed/homeSeen.js';
 import { quoteProblem, writePoll, type QuoteProblem } from './answers.js';
 import { readableCommentCounts } from '../social/comment-counts.js';
+import { saveMentions, tellMentioned, withMentions } from '../social/mentions.js';
 
 // Re-exported so callers importing from here get the one shared loader.
 export { loadAuthors, unknownAuthor, type Author };
@@ -155,6 +157,8 @@ export interface LibraryPost {
   quoteOf: string | null;
   /** its poll's choices, for checking an edit against; readers are sent the poll as `answersFor` shapes it */
   pollChoices: string[] | null;
+  /** whom its words mention, as its reader may see them; absent when nobody (social/mentions.ts) */
+  mentions?: Mention[];
   /** the author's own copy of a post whose pictures or drawing a person is checking; nobody else is shown it */
   review?: 'held';
 }
@@ -375,7 +379,7 @@ export class LibraryService {
       drawing = await this.checkDrawing(authorId, decor, words);
     }
 
-    return this.inTransaction(async (client) => {
+    const made = await this.inTransaction<CreateResult>(async (client) => {
       // A member's new posts and drafts are counted with their picture posts; staff writing for the library are not.
       if (authorRole !== 'admin') await assertPostsToday(client, authorId);
       // New drafts are counted under the author's lock, so a burst of saves cannot pass MAX_OPEN_DRAFTS together.
@@ -418,8 +422,18 @@ export class LibraryService {
       const poll = checkPoll(input.poll);
       if (input.poll !== undefined && poll.ok) await writePoll(client, row.id, poll.value);
       if (held.length > 0) await attachPostContext(client, held, words || null, row.id);
+      await saveMentions(client, 'post', row.id, authorId, row.title, row.body);
       return { ok: true, post: toPost(row, await this.mediaFor(client, [row.id]), await pollChoicesFor(client, [row.id])) };
     });
+    return this.told(made, authorId);
+  }
+
+  /** A post just written or changed as its writer reads it, once the people it mentions have been told. */
+  private async told<R extends CreateResult | MutateResult>(res: R, writer: string): Promise<R> {
+    if (!res.ok) return res;
+    const { post } = res;
+    if (post.status === 'published') await tellMentioned('post', post.id, postText(post));
+    return { ...res, post: (await withMentions(this.pool, 'post', [post], postText, writer))[0]! };
   }
 
   /** Attaches authors in one extra query keyed by the ids in hand, rather than joining users into every post statement. */
@@ -519,7 +533,7 @@ export class LibraryService {
       }
     }
 
-    return this.owned(id, actorId, actorIsAdmin, async (client, row) => {
+    const edited = await this.owned(id, actorId, actorIsAdmin, async (client, row) => {
       const current = toPost(row, await this.mediaFor(client, [id]), await pollChoicesFor(client, [id]));
       // Nothing asked for, so nothing changes, not even the edit time.
       if (Object.values(patch).every((v) => v === undefined)) return { ok: true as const, post: current };
@@ -591,12 +605,14 @@ export class LibraryService {
           patch.language ?? current.language, decor ? JSON.stringify(decor) : null, patch.replyRule ?? current.replyRule,
         ],
       );
+      await saveMentions(client, 'post', id, row.author_id, res.rows[0]!.title, res.rows[0]!.body);
       return { ok: true as const, post: toPost(res.rows[0]!, await this.mediaFor(client, [id]), await pollChoicesFor(client, [id])) };
     });
+    return this.told(edited, actorId);
   }
 
   async setStatus(id: string, actorId: string, actorIsAdmin: boolean, status: 'published' | 'draft' | 'removed'): Promise<MutateResult> {
-    return this.owned(id, actorId, actorIsAdmin, async (client, before) => {
+    const set = await this.owned(id, actorId, actorIsAdmin, async (client, before) => {
       // publishing waits for a person while any of its pictures, or its drawing, does
       const res = await client.query<Row>(
         `WITH waiting AS (
@@ -617,9 +633,10 @@ export class LibraryService {
       }
       return { ok: true as const, post: toPost(res.rows[0]!, await this.mediaFor(client, [id]), await pollChoicesFor(client, [id])) };
     });
+    return this.told(set, actorId);
   }
 
-  /** Rows to posts, with their pictures in one extra query; for a `reader`, the comments counted are those they can open. */
+  /** Rows to posts, with their pictures in one extra query; for a `reader`, whom they mention, and only the comments they can open counted. */
   private async hydrate(rows: Row[], reader?: { viewerId: string | null }): Promise<LibraryPost[]> {
     if (rows.length === 0) return [];
     const ids = rows.map((r) => r.id);
@@ -628,7 +645,8 @@ export class LibraryService {
       pollChoicesFor(this.pool, ids),
       reader ? readableCommentCounts(this.pool, 'library', rows.map((r) => ({ id: r.id, stored: r.comment_count })), reader.viewerId) : null,
     ]);
-    return rows.map((r) => toPost({ ...r, comment_count: comments?.get(r.id) ?? r.comment_count }, media, polls));
+    const posts = rows.map((r) => toPost({ ...r, comment_count: comments?.get(r.id) ?? r.comment_count }, media, polls));
+    return reader ? withMentions(this.pool, 'post', posts, postText, reader.viewerId) : posts;
   }
 
   /** The pictures of these posts, by post, in order, each with where it stands. */
@@ -694,6 +712,9 @@ export class LibraryService {
     }
   }
 }
+
+/** The words of a post that can call a name. */
+const postText = (post: Pick<LibraryPost, 'title' | 'body'>): string => `${post.title ?? ''}\n${post.body}`;
 
 /** An edit worked out: the post it would make as the shared check reads it, its pictures, and the decor it would keep. */
 interface MergedEdit {

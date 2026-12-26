@@ -1,6 +1,7 @@
 import { memo, useCallback, useEffect, useMemo, useState } from 'react';
 import { useFocusEffect, useNavigation } from '@react-navigation/native';
-import { Animated, AppState, Linking, RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
+import { Animated, AppState, Linking, RefreshControl, StyleSheet, View } from 'react-native';
+import { ScrollView } from '../theme/Scroll';
 import { Text } from '../theme/Text';
 import { hueSteps, type GamesAvailability, type PracticeHub, type PracticeHubUnit, type PracticeMode } from '@kurda/shared';
 import { useAuth } from '../auth/AuthContext';

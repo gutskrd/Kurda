@@ -1,5 +1,6 @@
 import type { ReactNode, Ref } from 'react';
-import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, type ScrollViewProps } from 'react-native';
+import { KeyboardAvoidingView, Platform, StyleSheet, type ScrollViewProps } from 'react-native';
+import { ScrollView } from './Scroll';
 import { KEYBOARD_ROOM } from './keyboard';
 
 /** For a scroller with text fields: iOS insets the scroller itself while the keyboard is up. */

@@ -1,9 +1,10 @@
 import { useEffect, useEffectEvent, useRef, useState, type Ref } from 'react';
-import { ScrollView, StyleSheet, View, useWindowDimensions, type ScrollViewProps } from 'react-native';
+import { StyleSheet, View, useWindowDimensions, type ScrollViewProps } from 'react-native';
 import { initialWindowMetrics, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ScreenStack, ScreenStackItem } from 'react-native-screens';
 import { useKeyboardHeight } from '../navigation/tabBarLayout';
 import { ReachReset } from './Pressable';
+import { ScrollView } from './Scroll';
 import { SheetHeader, type BottomSheetProps } from './SheetHeader';
 import type { SheetDetent } from './sheetMotion';
 import { leftAtOnce, sheetOnScreen, startLeaving, whenClear } from './sheetLeaving';

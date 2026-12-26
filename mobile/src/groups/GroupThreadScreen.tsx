@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useFocusEffect } from '@react-navigation/native';
-import { Alert, FlatList, ScrollView, StyleSheet, View } from 'react-native';
+import { Alert, StyleSheet, View } from 'react-native';
+import { FlatList, ScrollView } from '../theme/Scroll';
 import { showNotice } from '../theme/notice';
 import { Text, type TextInput } from '../theme/Text';
 import { Pressable } from '../theme/Pressable';
@@ -60,6 +61,7 @@ import { GiftSendAnimation, sendCaption } from '../gifts/GiftSendAnimation';
 import { GiftUnwrap, type UnwrapTarget } from '../gifts/GiftUnwrap';
 import { ReportSheet, type ReportTarget } from '../reports/ReportSheet';
 import { SendErrorNotice } from '../reports/SendError';
+import { MentionPeople, useMentioning } from '../social/MentionPeople';
 import { SafetyNote } from '../chat/SafetyNote';
 import { HeldNotice, useAccountHeld } from '../reports/HeldNotice';
 import { restrictionOf } from '../reports/sendErrors';
@@ -489,6 +491,13 @@ export function GroupThreadScreen({
   const signalTyping = useTypingSignal(
     useCallback(() => void sendGroupTyping(client, groupId, realtime), [client, groupId, realtime]),
   );
+  const onType = (text: string): void => {
+    setDraft(text);
+    setSendError(null);
+    setGiftNote(null);
+    signalTyping();
+  };
+  const naming = useMentioning(draft, onType, { group: groupId });
 
   /**
    * Send words into the room: null when they went, or when the server was not reached and they wait in the thread as
@@ -808,6 +817,7 @@ export function GroupThreadScreen({
           ) : (
             <View onLayout={footBar} style={[styles.foot, { paddingBottom: bottom, borderTopColor: colors.separator }]}>
               {answering ? <ReplyStrip key={answering.id} quote={answering} onClose={() => setReplyTo(null)} /> : null}
+              <MentionPeople of={naming} />
               <View style={[styles.inputRow, { flexDirection: dir.row }]}>
                 {canGiveGifts(user) ? (
                   <Pressable
@@ -823,12 +833,8 @@ export function GroupThreadScreen({
                 <MessageField
                   ref={field}
                   value={draft}
-                  onChangeText={(next) => {
-                    setDraft(next);
-                    setSendError(null);
-                    setGiftNote(null);
-                    signalTyping();
-                  }}
+                  onChangeText={onType}
+                  naming={naming.field}
                   onSend={() => void send()}
                   onSticker={sendSticker}
                   maxLength={MAX_LEN}

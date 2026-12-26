@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useEffectEvent, useMemo, useRef, useState } from 'react';
-import { Alert, Animated, Keyboard, Platform, ScrollView, StyleSheet, View } from 'react-native';
+import { Alert, Animated, Keyboard, Platform, StyleSheet, View } from 'react-native';
+import { ScrollView } from '../theme/Scroll';
 import { Text, TextInput } from '../theme/Text';
 import { useNavigation, usePreventRemove, type NavigationAction } from '@react-navigation/native';
 import {
@@ -85,6 +86,7 @@ import { QuoteCard } from '../feed/QuoteCard';
 import type { SheetAction } from '../theme/actionSheet';
 import { KeyboardFollow } from '../theme/KeyboardFollow';
 import { SheetSlot } from '../theme/SheetSlot';
+import { MentionPeople, useMentioning } from '../social/MentionPeople';
 import { PollEditor, PollLocked } from './PollEditor';
 import { ReplyRuleChip, ReplyRuleSheet, saveReplyRule } from './ReplyRule';
 
@@ -310,6 +312,7 @@ export function ComposeScreen({
 
   const setDraftField = (field: 'title' | 'body' | 'sourceCredit', value: string) =>
     setState((s) => ({ ...s, draft: { ...s.draft, [field]: value } }));
+  const naming = useMentioning(state.draft.body, (body) => setDraftField('body', body));
 
   const chooseKind = (type: WrittenPostType) => {
     setState((s) => ({ ...s, draft: { ...s.draft, type } }));
@@ -638,6 +641,7 @@ export function ComposeScreen({
                   <CaptionStrip
                     body={state.draft.body}
                     onBody={(v) => setDraftField('body', v)}
+                    naming={naming.field}
                     paper={paper}
                     onPaper={setPaper}
                     label={t('composer.bodyLabel')}
@@ -679,6 +683,7 @@ export function ComposeScreen({
                     placeholder={poll ? t('composer.poll.ask') : t('whatsNew.p1')}
                     body={state.draft.body}
                     onBody={(v) => setDraftField('body', v)}
+                    naming={naming.field}
                     paper={paper}
                     onPaper={setPaper}
                     drawing={drawing}
@@ -762,6 +767,7 @@ export function ComposeScreen({
             </View>
           ) : null}
 
+          <MentionPeople of={naming} />
           {ready && !held && !postsOff ? (
             <ComposerFoot
               rule={<ReplyRuleChip rule={rule} onPress={() => setRuleOpen(true)} />}

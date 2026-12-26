@@ -2,7 +2,7 @@ import type { FastifyInstance } from 'fastify';
 import { zodRoutes } from '../plugins/zod-provider.js';
 import { z } from 'zod';
 import { lowerUuid } from '../http/ids.js';
-import { APP_LOCALE_CODES, KURDISH_SIGNS, LESSON_LANGS, type KurdishSign, childProfileUntil, isPlusOnly, normalizeKurdish, resolveLessonLang, ruleSubdivision, signupAgeIn } from '@kurda/shared';
+import { APP_LOCALE_CODES, KURDISH_SIGNS, LESSON_LANGS, type KurdishSign, type MentionRule, childProfileUntil, isPlusOnly, normalizeKurdish, resolveLessonLang, ruleSubdivision, signupAgeIn } from '@kurda/shared';
 import { CURRENT_POLICY_VERSION } from '../gdpr/consent.js';
 import { DELETION_GRACE_DAYS, GdprService, exportJobId } from '../gdpr/service.js';
 import { appleTokens } from '../auth/apple-tokens.js';
@@ -17,6 +17,7 @@ import { StreakService } from '../streaks/service.js';
 import { SocialService, visibilityNow, type Visibility } from '../social/service.js';
 import { FriendService } from '../friends/service.js';
 import { toPublicProfileDto } from '../social/profile-dto.js';
+import { mentionRuleNow, saveMentions, tellMentioned } from '../social/mentions.js';
 import type { AppConfig } from '../config/env.js';
 import { mediaLimits } from '../media/mediaLimits.js';
 import { MediaUsageService } from '../media/mediaUsage.js';
@@ -135,6 +136,7 @@ interface MeRow {
   xp: number;
   skip_speaking: boolean;
   profile_visibility: Visibility;
+  mention_rule: MentionRule;
   profile_photo_key: string | null;
   pending_profile_photo_key: string | null;
   selected_avatar_key: string | null;
@@ -213,6 +215,8 @@ function toMe(row: MeRow) {
     skipSpeaking: row.skip_speaking,
     /** as others see it now: below 16 or with no age on record, friends only, whatever was stored (social/service.ts) */
     profileVisibility: visibilityNow(row),
+    /** Who may mention them, as it holds now: for somebody under 18, or of unknown age, friends at most (social/mentions.ts). */
+    mentionRule: mentionRuleNow(row),
     createdAt: new Date(row.created_at).toISOString(),
     /** null for nearly everyone; set while the account may not post, message, upload, write letters or join groups */
     accountHold: accountHoldOf(row),
@@ -270,6 +274,7 @@ export function createMeReader(app: FastifyInstance): (userId: string) => Promis
       premium: publicDto.premium,
       favoritePoem: publicDto.favoritePoem,
       favoriteStory: publicDto.favoriteStory,
+      ...(publicDto.bioMentions ? { bioMentions: publicDto.bioMentions } : {}),
       // self-only equip state, for the cosmetic pickers (not exposed publicly)
       premiumIconEnabled: row.premium_icon_enabled,
       country: row.country,
@@ -684,7 +689,8 @@ export function registerUserRoutes(server: FastifyInstance, config: AppConfig): 
       };
 
       if (body.displayName !== undefined) add('display_name', cleanDisplayName(body.displayName));
-      if (body.bio !== undefined) add('bio', sanitizeBio(body.bio));
+      const bio = body.bio === undefined ? undefined : sanitizeBio(body.bio);
+      if (bio !== undefined) add('bio', bio);
       if (body.locale !== undefined) add('locale', body.locale);
       if (body.lessonLocale !== undefined) add('lesson_locale', body.lessonLocale);
       if (body.skipSpeaking !== undefined) add('skip_speaking', body.skipSpeaking);
@@ -727,6 +733,10 @@ export function registerUserRoutes(server: FastifyInstance, config: AppConfig): 
 
       if (sets.length > 0) {
         await app.db.query(`UPDATE users SET ${sets.join(', ')} WHERE id = $1`, values);
+        if (bio) {
+          await saveMentions(app.db, 'bio', userId, userId, bio);
+          await tellMentioned('bio', userId, bio);
+        }
         // Leaving applies now, not at the week's end, since the point is to leave this week's table.
         if (body.leaguesEnabled === false) await leaveThisWeek(app.db, userId);
         // Coming back returns them to this week's group if they had one; otherwise they join with their next learning XP.

@@ -1,11 +1,12 @@
 /**
  * Contact details in private chats. Where someone not known to be an adult takes part, as writer or reader, a message
  * may carry no phone number, email address, link or handle elsewhere (shared `contactDetails`, what every letter is held
- * to), so nobody is drawn off to a place nobody looks after. Such a message is not sent: its writer is told why, and a
- * moderator is shown that it was tried (moderation/service.ts `flagContactDetails`).
+ * to), so nobody is drawn off to a place nobody looks after. The "@name" of somebody in the chat is a mention, not a handle.
+ * Such a message is not sent: its writer is told why, and a moderator is shown that it was tried (moderation/service.ts
+ * `flagContactDetails`).
  */
 import type pg from 'pg';
-import { contactDetails } from '@kurda/shared';
+import { contactDetails, mentionNames } from '@kurda/shared';
 import type { HeldContact } from '../moderation/service.js';
 import { AppError } from '../plugins/errors.js';
 import { notKnownAdultSql } from '../users/age.js';
@@ -37,6 +38,18 @@ export async function contactAges(
   return { writer: row?.writer === true, reader: row?.reader === true };
 }
 
+/** Which of the names a text calls are of the chat itself: its writer, or one of its readers (as `contactAges` takes them). */
+async function namesHere(db: Pick<pg.Pool, 'query'>, input: { writerId: string; text: string; readersSql: string; params: readonly unknown[] }): Promise<string[]> {
+  const names = mentionNames(input.text);
+  if (names.length === 0) return [];
+  const found = await db.query<{ name: string }>(
+    `SELECT lower(u.username::text) AS name FROM users u
+      WHERE u.username = ANY($${input.params.length + 2}::citext[]) AND u.deleted_at IS NULL AND (u.id = $1 OR u.id IN (${input.readersSql}))`,
+    [input.writerId, ...input.params, names],
+  );
+  return found.rows.map((r) => r.name);
+}
+
 /** Shows a moderator that contact details were tried; a failed flag is logged and never lets the text through. */
 export async function flagHeldContact(
   flags: ContactFlags | undefined,
@@ -57,10 +70,11 @@ export async function refuseContactDetails(
   input: { writerId: string; text: string; targetType: 'dm_message' | 'group_message'; readersSql: string; params: readonly unknown[] },
   log?: { warn(obj: unknown, msg: string): void },
 ): Promise<void> {
-  const kinds = contactDetails(input.text);
-  if (kinds.length === 0) return;
+  if (contactDetails(input.text).length === 0) return;
   const { writer, reader } = await contactAges(db, input);
   if (!writer && !reader) return;
+  const kinds = contactDetails(input.text, await namesHere(db, input));
+  if (kinds.length === 0) return;
   await flagHeldContact(flags, input.writerId, { targetType: input.targetType, kinds, minorTarget: reader }, log);
   throw chatContactRefused();
 }

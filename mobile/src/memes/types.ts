@@ -1,6 +1,6 @@
 /** Types and pure helpers for the meme and image feed. */
 
-import type { StickerKind } from '@kurda/shared';
+import type { Mention, StickerKind } from '@kurda/shared';
 import type { Translate } from '../api/errors';
 import type { CommentAuthor } from '../comments/thread';
 
@@ -18,6 +18,8 @@ export interface ImagePost {
   /** Your own post while its picture waits for a person: nobody else sees it until then. */
   review?: 'held';
   caption: string | null;
+  /** Who the caption mentions, as the reader may open them. */
+  mentions?: Mention[];
   category: Category;
   language: string | null;
   viewCount: number;

@@ -1,5 +1,6 @@
 import { useCallback, useRef, type RefObject } from 'react';
-import type { LayoutChangeEvent, NativeScrollEvent, NativeSyntheticEvent, ScrollView } from 'react-native';
+import type { LayoutChangeEvent, NativeScrollEvent, NativeSyntheticEvent } from 'react-native';
+import type { ScrollView } from './Scroll';
 import { spacing } from './tokens';
 
 /**

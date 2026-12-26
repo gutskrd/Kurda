@@ -354,6 +354,27 @@ describe('Settings pages', () => {
     expect(client.calls.find((c) => c.method === 'PUT')).toEqual({ method: 'PUT', path: '/me/privacy', body: { visibility: 'members' } });
   });
 
+  it('lets you say who can mention you, and for someone under 18 friends at most', async () => {
+    const client = fakeClient({ 'GET /me': ME({ mentionRule: 'everyone' }), 'PUT /me/privacy': ok({}) });
+    testAuth.client = client;
+    renderWithProviders(<SettingsPageScreen page="mentions" onExit={() => undefined} />);
+    const group = await screen.findByRole('radiogroup', { name: en['settings.mentions.title'] });
+    const chosen = (name: string) => within(group).getByRole('radio', { name }).getAttribute('aria-checked');
+    await waitFor(() => expect(chosen('Everyone')).toBe('true'));
+    await act(async () => {
+      fireEvent.click(within(group).getByRole('radio', { name: 'Nobody' }));
+    });
+    expect(chosen('Nobody')).toBe('true');
+    expect(client.calls.find((c) => c.method === 'PUT')).toEqual({ method: 'PUT', path: '/me/privacy', body: { mentions: 'nobody' } });
+    cleanup();
+
+    testAuth.client = fakeClient({ 'GET /me': ME({ minor: true, mentionRule: 'friends' }) });
+    renderWithProviders(<SettingsPageScreen page="mentions" onExit={() => undefined} />);
+    expect(await screen.findByText(en['settings.mentions.minorHint'])).toBeTruthy();
+    expect(screen.getByRole('radio', { name: 'Everyone' }).getAttribute('aria-disabled')).toBe('true');
+    expect(screen.getByRole('radio', { name: 'Nobody' }).getAttribute('aria-disabled')).not.toBe('true');
+  });
+
   it('takes you out of the weekly leagues in one tap, and says what a league is', async () => {
     const client = fakeClient({ 'GET /me': ME(), 'PATCH /me': ok({}) });
     testAuth.client = client;

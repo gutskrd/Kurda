@@ -1,13 +1,14 @@
 import type { FastifyInstance } from 'fastify';
 import { zodRoutes } from '../plugins/zod-provider.js';
 import { z } from 'zod';
-import { FOLLOW_LISTS } from '@kurda/shared';
+import { FOLLOW_LISTS, MENTION_RULES, USERNAME_MAX } from '@kurda/shared';
 import { lowerUuid } from '../http/ids.js';
 import { requireAccount } from '../plugins/auth.js';
 import { assertParentalAllowed, requireOpenHere } from '../parental/supervision.js';
 import { VISIBILITIES, type SocialService } from './service.js';
 import { toPublicProfileDto } from './profile-dto.js';
 import { profileCounts } from './profile-counts.js';
+import { mentionPeople, showMention } from './mentions.js';
 import { AppError } from '../plugins/errors.js';
 import {
   SHAREABLE_SECTIONS,
@@ -57,17 +58,52 @@ export function registerSocialRoutes(
     }),
   );
 
-  /** Set who can see your profile ('everyone' is refused under 18). */
+  /** Set who can see your profile ('everyone' is refused under 18), and who may mention you. */
   app.put(
     '/me/privacy',
     {
-      schema: { body: z.object({ visibility: z.enum(VISIBILITIES) }) },
+      schema: {
+        body: z
+          .object({ visibility: z.enum(VISIBILITIES).optional(), mentions: z.enum(MENTION_RULES).optional() })
+          .refine((b) => b.visibility !== undefined || b.mentions !== undefined, 'say what to set'),
+      },
       preHandler: requireAccount,
     },
     async (req) => {
-      const { visibility } = req.body;
-      await social.setVisibility(req.user!.id, visibility);
-      return { visibility };
+      const { visibility, mentions } = req.body;
+      if (visibility !== undefined) await social.setVisibility(req.user!.id, visibility);
+      if (mentions !== undefined) await social.setMentionRule(req.user!.id, mentions);
+      return { visibility, mentions };
+    },
+  );
+
+  /** Whom the "@…" being typed could mean: friends first. In a chat (`group`, or `with` the other person), who can be mentioned there. */
+  app.get(
+    '/mentions/people',
+    {
+      schema: { querystring: z.object({ q: z.string().max(USERNAME_MAX).optional(), group: lowerUuid().optional(), with: lowerUuid().optional() }) },
+      config: { rateLimit: { max: 120, windowMs: 60_000, per: 'user-or-ip' as const } },
+      preHandler: [requireAccount, requireOpenHere('friends')],
+    },
+    async (req) => {
+      const { q = '', group, with: other } = req.query;
+      return { people: await mentionPeople(app.db, req.user!.id, { query: q, group, other }, publicUrl) };
+    },
+  );
+
+  /** Takes your own name out of a post, a comment or a bio, whoever wrote it, or puts it back: from then on it is plain text there. */
+  app.put(
+    '/mentions/:place/:id',
+    {
+      schema: { params: z.object({ place: z.enum(['bio', 'post', 'image', 'comment', 'image_comment']), id: lowerUuid() }), body: z.object({ shown: z.boolean() }) },
+      config: { rateLimit: { max: 60, windowMs: 60_000, per: 'user-or-ip' as const } },
+      preHandler: requireAccount,
+    },
+    async (req) => {
+      const { place, id } = req.params;
+      const { shown } = req.body;
+      if (!(await showMention(app.db, req.user!.id, place, id, shown))) throw new AppError('NOT_MENTIONED', 404, 'you are not mentioned there');
+      return { shown };
     },
   );
 

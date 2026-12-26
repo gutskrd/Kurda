@@ -1,15 +1,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type Ref } from 'react';
 import { useNavigation } from '@react-navigation/native';
 import type { DailyGoalStatus } from '@kurda/shared';
-import {
-  RefreshControl,
-  ScrollView,
-  StyleSheet,
-  View,
-  type LayoutChangeEvent,
-  type NativeScrollEvent,
-  type NativeSyntheticEvent,
-} from 'react-native';
+import { RefreshControl, StyleSheet, View, type LayoutChangeEvent, type NativeScrollEvent, type NativeSyntheticEvent } from 'react-native';
+import { ScrollView } from '../theme/Scroll';
 import { Text } from '../theme/Text';
 import { Pressable } from '../theme/Pressable';
 import { useAuth } from '../auth/AuthContext';

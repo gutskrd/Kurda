@@ -14,7 +14,7 @@ import { ACCENT_LABEL } from '../keyboard/KeyboardSettings';
 import { useKeyboardPrefs } from '../keyboard/prefs';
 import { SUPPORT_EMAIL, contactSupport, useOpenLegal } from '../legal/links';
 import type { RootNavigation } from '../navigation/rootStack';
-import { VISIBILITY_LABEL } from '../social/format';
+import { MENTION_LABEL, VISIBILITY_LABEL } from '../social/format';
 import { PREFERENCE_LABEL } from '../theme/appearance';
 import { useTheme } from '../theme/ThemeProvider';
 import { useMyAccount } from './account';
@@ -162,6 +162,7 @@ export function PrivacyPage(): React.JSX.Element {
         value={account.visibility ? t(VISIBILITY_LABEL[account.visibility]) : undefined}
         onPress={page('visibility')}
       />
+      <SettingsRow icon="at" title={t('settings.mentions.title')} value={account.mentions ? t(MENTION_LABEL[account.mentions]) : undefined} onPress={page('mentions')} />
       {/* The only way to undo a block: a blocked person is a 404 to you, so no other screen can offer it. */}
       <SettingsRow icon="block" title={t('settings.blocked.title')} onPress={() => navigation.navigate('BlockedUsers')} />
       <SettingsRow icon="user-minus" title={t('settings.quieted.title')} onPress={() => navigation.navigate('QuietedUsers')} />

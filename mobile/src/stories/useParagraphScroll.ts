@@ -3,7 +3,8 @@
  * paragraph (at once, or once it has been laid out), and the sentence being read kept in view.
  */
 import { useCallback, useEffect, useRef, type RefObject } from 'react';
-import type { NativeScrollEvent, NativeSyntheticEvent, ScrollView } from 'react-native';
+import type { NativeScrollEvent, NativeSyntheticEvent } from 'react-native';
+import type { ScrollView } from '../theme/Scroll';
 import type { ProgressInput } from './api';
 import { readingPosition } from './reading';
 

@@ -1,5 +1,5 @@
 import { useMemo, useRef, useState } from 'react';
-import { Image, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { Image, StyleSheet, useWindowDimensions, View } from 'react-native';
 import {
   GARDEN_THEMES,
   GARDEN_THEME_KINDS,
@@ -15,6 +15,7 @@ import { haptic } from '../feedback/haptics';
 import { useI18n } from '../i18n/I18nContext';
 import type { TranslationKey } from '../i18n/translations';
 import { useDirection } from '../reports/direction';
+import { ScrollView } from '../theme/Scroll';
 import { ClayButton } from '../theme/glass';
 import { Icon } from '../theme/Icon';
 import { Pressable } from '../theme/Pressable';

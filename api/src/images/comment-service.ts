@@ -4,6 +4,7 @@ import type { PublicUrl } from '../cosmetics/access.js';
 import { loadAuthors, unknownAuthor, type Author } from '../social/authors.js';
 import { writtenForSql } from '../users/age.js';
 import { notBlockedSql } from '../friends/blocked.js';
+import { saveMentions, withMentions, type WithMentions } from '../social/mentions.js';
 
 export type AuthorRole = 'user' | 'admin' | 'founder';
 export const MAX_COMMENT_LEN = 2_000;
@@ -30,7 +31,7 @@ export interface Comment {
   updatedAt: Date;
 }
 
-export interface CommentWithAuthor extends Comment {
+export interface CommentWithAuthor extends WithMentions<Comment> {
   author: Author;
 }
 
@@ -98,6 +99,7 @@ export class ImageCommentService {
         [postId, authorId, authorRole, input.parentId ?? null, depth, body, sticker],
       );
       await client.query(`UPDATE image_posts SET comment_count = comment_count + 1 WHERE id = $1`, [postId]);
+      await saveMentions(client, 'image_comment', res.rows[0]!.id, authorId, body);
       await client.query('COMMIT');
       return { ok: true, comment: toComment(res.rows[0]!) };
     } catch (err) {
@@ -126,9 +128,14 @@ export class ImageCommentService {
   }
 
   /** Attach authors, using the loader posts use so the same face appears twice. */
-  async withAuthors(comments: Comment[], publicUrl: PublicUrl = () => null): Promise<CommentWithAuthor[]> {
-    const authors = await loadAuthors(this.pool, comments.map((c) => c.authorId), publicUrl);
-    return comments.map((c) => ({ ...c, author: authors.get(c.authorId) ?? unknownAuthor(c.authorId) }));
+  async withAuthors(comments: Comment[], publicUrl: PublicUrl = () => null, viewerId: string | null = null): Promise<CommentWithAuthor[]> {
+    const [authors, named] = await Promise.all([loadAuthors(this.pool, comments.map((c) => c.authorId), publicUrl), this.withMentions(comments, viewerId)]);
+    return named.map((c) => ({ ...c, author: authors.get(c.authorId) ?? unknownAuthor(c.authorId) }));
+  }
+
+  /** Comments with whom they mention, as `viewerId` may see them. */
+  withMentions(comments: Comment[], viewerId: string | null): Promise<Array<WithMentions<Comment>>> {
+    return withMentions(this.pool, 'image_comment', comments, (c) => c.body, viewerId);
   }
 
   private async fetchChildren(
@@ -164,6 +171,7 @@ export class ImageCommentService {
         `UPDATE image_comments SET body = $2, sticker = NULL, updated_at = now() WHERE id = $1 RETURNING *`,
         [commentId, nextBody],
       );
+      await saveMentions(client, 'image_comment', commentId, row.author_id, nextBody);
       return { ok: true as const, comment: toComment(res.rows[0]!) };
     });
   }

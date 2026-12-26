@@ -1,5 +1,6 @@
 import { useRef, useState } from 'react';
-import { Animated, KeyboardAvoidingView, Platform, ScrollView, StyleSheet, View } from 'react-native';
+import { Animated, KeyboardAvoidingView, Platform, StyleSheet, View } from 'react-native';
+import { ScrollView } from '../theme/Scroll';
 import { Text, type TextInput } from '../theme/Text';
 import { useAuth } from '../auth/AuthContext';
 import { describeError } from '../api/errors';

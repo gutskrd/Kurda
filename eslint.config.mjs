@@ -35,7 +35,7 @@ export default tseslint.config(
     // The phone's words come from theme/Text, which sets Arabic-script languages larger; react-native's own would not. A
     // finger is followed on the phone's thread, so what it drags keeps up while the app is busy.
     files: ['mobile/App.tsx', 'mobile/src/**/*.{ts,tsx}', 'mobile/modules/**/*.{ts,tsx}'],
-    ignores: ['**/*.test.ts', '**/*.test.tsx', 'mobile/src/theme/Text.tsx'],
+    ignores: ['**/*.test.ts', '**/*.test.tsx', 'mobile/src/theme/Text.tsx', 'mobile/src/theme/Scroll.tsx'],
     rules: {
       'no-restricted-imports': [
         'error',
@@ -45,6 +45,11 @@ export default tseslint.config(
               name: 'react-native',
               importNames: ['Text', 'TextInput'],
               message: 'Import Text and TextInput from theme/Text, which sizes every script.',
+            },
+            {
+              name: 'react-native',
+              importNames: ['ScrollView', 'FlatList', 'SectionList'],
+              message: 'Import what scrolls from theme/Scroll, whose buttons answer while the keyboard is up.',
             },
             {
               name: 'react-native',

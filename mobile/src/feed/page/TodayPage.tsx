@@ -1,10 +1,11 @@
 import { useState, type ReactNode } from 'react';
-import { ScrollView, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import { EventBanner } from '../../events/EventBanner';
 import { TodayRow, type HomeDay } from '../../home/TodayRow';
 import { useI18n } from '../../i18n/I18nContext';
 import { HeldBanner } from '../../reports/HeldNotice';
 import { RojRow } from '../../roj/RojRow';
+import { ScrollView } from '../../theme/Scroll';
 import { GradientBackground } from '../../theme/glass';
 import { Icon } from '../../theme/Icon';
 import { heldDim } from '../../theme/MotionParts';

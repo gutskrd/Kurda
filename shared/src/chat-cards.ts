@@ -4,6 +4,7 @@
  * invite link still render as cards through `parseInvite`.
  */
 import type { GiftCard } from './gifts.js';
+import type { Mention } from './mentions.js';
 import { isMissingRoute, type LobbyCard, type PlayGame } from './play.js';
 import type { ChatRoj } from './roj.js';
 import type { StickerKind } from './letter-paper.js';
@@ -63,6 +64,8 @@ export interface ChatMessageExtras {
   roj?: ChatRoj | null;
   /** the message this one answers; absent from an API older than answers */
   replyTo?: ChatQuote | null;
+  /** whom its words mention, as its reader may see them; absent when nobody */
+  mentions?: Mention[];
 }
 
 /** The most cards one read asks for (GET /play/cards); more are split into further reads. */

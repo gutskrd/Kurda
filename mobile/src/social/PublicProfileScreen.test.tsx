@@ -123,6 +123,19 @@ describe('who somebody is', () => {
     expect(screen.getByText('Ez ji çîrokan hez dikim.')).toBeTruthy();
   });
 
+  it('opens the people their words call, and lets you take your own name out of them', async () => {
+    testAuth.user = { ...testAuth.user, id: 'me' };
+    const alert = vi.spyOn(Alert, 'alert').mockImplementation(() => undefined);
+    show({ bio: 'Mamosteya @rojda. Birayê @azad.', bioMentions: [{ name: 'rojda', userId: 'me' }, { name: 'azad', userId: 'u7' }] });
+    fireEvent.click(await screen.findByRole('link', { name: '@azad' }));
+    expect(navigation.navigate).toHaveBeenLastCalledWith('UserProfile', { userId: 'u7' });
+    fireEvent.click(screen.getByRole('button', { name: 'More about Baran Şêx' }));
+    const ways = alert.mock.calls[0]?.[2] as { text?: string; onPress?: () => void }[];
+    act(() => ways.find((way) => way.text === 'Remove my mention')?.onPress?.());
+    expect(screen.getAllByRole('link').map((name) => name.textContent)).toEqual(['@azad']);
+    expect(screen.getByText(/Mamosteya @rojda/)).toBeTruthy();
+  });
+
   it('puts the numbers beside their face and what you can do under their name, falling back to the handle where no name was chosen', async () => {
     show({ displayName: null });
     const name = await screen.findByRole('heading', { name: 'baran' });

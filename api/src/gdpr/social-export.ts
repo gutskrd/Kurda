@@ -2,8 +2,8 @@ import type pg from 'pg';
 
 /**
  * Someone's place among others, for their data export: the comments they wrote (voice notes as links), the tags on
- * their profile with the sensitive ones, whom they follow and who follows them, whom they blocked, the posts Home has shown them, and
- * their poll votes. Others appear by handle and display name only. Who blocked them is left out, since a block is there to keep that person away.
+ * their profile with the sensitive ones, whom they follow and who follows them, who mentioned them and whom they did, whom they
+ * blocked, the posts Home has shown them, and their poll votes. Others appear by handle and display name only. Who blocked them is left out, since a block is there to keep that person away.
  */
 
 /** Comments an export holds of each kind, newest first; `complete` says whether that was all of them. */
@@ -51,6 +51,16 @@ export async function exportSocial(
     blocked: await q(
       `SELECT o.username AS handle, o.display_name, b.created_at
          FROM blocks b JOIN users o ON o.id = b.blocked_id WHERE b.blocker_id = $1 ORDER BY b.created_at`,
+    ),
+    // Where somebody called them by name, and whom they called; one they took their name out of says since when.
+    mentions: await q(
+      `SELECT m.by_id = $1 AS by_me, o.username AS handle, o.display_name, m.name AS written_as,
+              CASE WHEN m.bio_of IS NOT NULL THEN 'bio' WHEN COALESCE(m.post_id, m.image_id) IS NOT NULL THEN 'post'
+                   WHEN COALESCE(m.comment_id, m.image_comment_id) IS NOT NULL THEN 'comment' ELSE 'message' END AS place,
+              m.created_at, m.gone_at AS taken_out_at
+         FROM mentions m JOIN users o ON o.id = CASE WHEN m.by_id = $1 THEN m.user_id ELSE m.by_id END
+        WHERE m.by_id = $1 OR m.user_id = $1 ORDER BY m.created_at DESC LIMIT $2`,
+      [userId, max],
     ),
     muted: await q(
       `SELECT o.username AS handle, o.display_name, m.created_at

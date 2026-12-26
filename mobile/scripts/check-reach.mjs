@@ -15,11 +15,7 @@
  *
  * Each is counted per file against reach-baseline.json. A count may fall but not rise; `--update` lowers the
  * baseline to the current counts and never raises it. A habit gone from every file becomes a rule with no
- * baseline (`HARD`): a bare switch, a sheet without ReachReset, or a list that drops taps under the keyboard now
- * fails anywhere.
- *
- * The last: a list in a file with a text field must keep taps while the keyboard is up
- * (`keyboardShouldPersistTaps`), or the first tap on a button under a search field only closes the keyboard.
+ * baseline (`HARD`): a bare switch or a sheet without ReachReset now fails anywhere.
  *
  * `--report` prints every pressable with its location, declared size, reach source (auto, open, explicit, group,
  * none) and resulting reach. Runs inside `npm run lint --workspace @kurda/mobile`.
@@ -45,14 +41,15 @@ const RATCHETS = {
   modal: '<Modal> without ReachReset inside — the screen underneath caps its controls',
   scroller: 'a horizontal scroller without reachRoom — it cuts off the reach of what it holds',
   pressDelayZero: 'pressDelay={0} — a press with no wait and no reach',
-  persistTaps: 'a list in a file with a text field without keyboardShouldPersistTaps — its first tap only closes the keyboard',
 };
 
 /** Habits no file has any more: allowed nowhere, whatever the baseline says, and never written by `--update`. */
-const HARD = new Set(['bareToggle', 'modal', 'persistTaps']);
+const HARD = new Set(['bareToggle', 'modal']);
 
 /** Where a habit is the point rather than a slip, and why. */
 const EXEMPT = {
+  // A name inside a running sentence has no box of its own to grow; a screen reader offers it as an action.
+  textOnPress: new Set(['social/MentionText.tsx']),
   // The switch itself, and the settings row that turns it from its words.
   bareToggle: new Set(['theme/Toggle.tsx', 'settings/list.tsx']),
   // The tab bar responds on touch and sets its own reach; the couch card is held to be read; a photo is of the moment
@@ -63,7 +60,6 @@ const EXEMPT = {
 };
 
 const PRESSABLE_TAGS = new Set(['Pressable', 'PressableScale', 'AnimatedPressable']);
-const LIST_TAGS = new Set(['ScrollView', 'FlatList', 'SectionList']);
 const SCROLLER_TAGS = new Set(['ScrollView', 'FlatList']);
 
 function sources(dir, out = []) {
@@ -444,7 +440,6 @@ function scan(file) {
       st.importClause.namedBindings.elements.some((el) => el.name.text === 'Pressable'),
   );
   const rendersPressables = elements.some(({ open }) => attr(open, 'onPress'));
-  const hasField = elements.some(({ open }) => ['TextInput', 'SearchField'].includes(tagName(open)));
   const ctx = { sf, where, scope, sheets: styleSheets(sf), rawPressable };
   const pressables = [];
 
@@ -452,7 +447,7 @@ function scan(file) {
     const tag = tagName(open);
     const slop = attr(open, 'hitSlop');
     if (slop && handWritten(attrValue(slop), scope)) count('hitSlop', open);
-    if (tag === 'Text' && attr(open, 'onPress')) count('textOnPress', open);
+    if (tag === 'Text' && attr(open, 'onPress') && !EXEMPT.textOnPress.has(where)) count('textOnPress', open);
     // A switch nothing turns (a loading row's invisible stand-in, drawn for its size) is not a control and has no words to be turned by.
     const turnable = attr(open, 'onValueChange') || attributes(open).some((a) => ts.isJsxSpreadAttribute(a));
     if (tag === 'Toggle' && turnable && !EXEMPT.bareToggle.has(where)) count('bareToggle', open);
@@ -477,7 +472,6 @@ function scan(file) {
     }
     const delay = attr(open, 'pressDelay');
     if (delay && evaluate(attrValue(delay), scope) === 0 && !EXEMPT.pressDelayZero.has(where)) count('pressDelayZero', open);
-    if (LIST_TAGS.has(tag) && hasField && !attr(open, 'keyboardShouldPersistTaps')) count('persistTaps', open);
     if (PRESSABLE_TAGS.has(tag)) pressables.push(describePressable(open, element, ctx));
   }
   return { where, counts, lines, pressables };

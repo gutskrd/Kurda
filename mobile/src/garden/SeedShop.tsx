@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react';
-import { StyleSheet, View, type ScrollView } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import type { GardenKey, GardenPay, GardenPictureName, MyGarden } from '@kurda/shared';
 import { formatCompact } from '../i18n/format';
 import { useI18n } from '../i18n/I18nContext';
@@ -7,6 +7,7 @@ import type { TranslationKey } from '../i18n/translations';
 import { useDirection } from '../reports/direction';
 import { BottomSheet, SheetScrollView } from '../theme/BottomSheet';
 import { Icon } from '../theme/Icon';
+import { type ScrollView } from '../theme/Scroll';
 import { Text } from '../theme/Text';
 import { useTheme } from '../theme/ThemeProvider';
 import { layout, radii, spacing, typography } from '../theme/tokens';

@@ -14,6 +14,7 @@ import { pageQuery, queryWord } from '../http/query.js';
 import { staffActsOn } from '../admin/admin-gate.js';
 import { takeDailyOrRefuse } from '../limits/limits.js';
 import { CommentLikeService } from '../social/comment-likes.js';
+import { tellMentioned } from '../social/mentions.js';
 
 const ADMIN_ROLES = ['admin', 'superadmin', 'content_editor'];
 /** A staff role: what a new comment records as its author's role. */
@@ -97,7 +98,8 @@ export function registerLibraryCommentRoutes(
             .moderate({ surface: 'library', text: res.comment.body, authorId: req.user!.id, contentType: 'comment', contentRef: res.comment.id })
             .catch((err) => app.log.warn({ err }, 'library comment auto-moderation failed'));
         }
-        return reply.code(201).send(withAudioUrl(res.comment));
+        await tellMentioned('comment', res.comment.id, res.comment.body);
+        return reply.code(201).send(withAudioUrl((await comments.withMentions([res.comment], req.user!.id))[0]!));
       }
       switch (res.reason) {
         case 'empty':
@@ -127,7 +129,7 @@ export function registerLibraryCommentRoutes(
       },
       req.user?.id ?? null,
     );
-    const authored = await comments.withAuthors(rows, (k) => (app.storage ? app.storage.publicUrl(k) : null));
+    const authored = await comments.withAuthors(rows, (k) => (app.storage ? app.storage.publicUrl(k) : null), req.user?.id ?? null);
     return { comments: (await likes.attach(req.user?.id ?? null, 'library', authored)).map(withAudioUrl) };
   });
 
@@ -140,7 +142,7 @@ export function registerLibraryCommentRoutes(
       { limit: q.limit, offset: q.offset },
       req.user?.id ?? null,
     );
-    const authored = await comments.withAuthors(rows, (k) => (app.storage ? app.storage.publicUrl(k) : null));
+    const authored = await comments.withAuthors(rows, (k) => (app.storage ? app.storage.publicUrl(k) : null), req.user?.id ?? null);
     return { comments: (await likes.attach(req.user?.id ?? null, 'library', authored)).map(withAudioUrl) };
   });
 
@@ -158,7 +160,10 @@ export function registerLibraryCommentRoutes(
       if (input.audioMediaId && input.audioMediaId !== current && !(await voiceAttachable(app.db, req.user!.id, input.audioMediaId))) {
         return reply.code(422).send({ code: 'INVALID_AUDIO', message: 'attach audio uploaded via /media/voice first' });
       }
-      return respond(reply, await comments.edit(id, req.user!.id, await actsAsStaff(req, id), input));
+      const res = await comments.edit(id, req.user!.id, await actsAsStaff(req, id), input);
+      if (!res.ok) return respond(reply, res);
+      await tellMentioned('comment', id, res.comment.body);
+      return (await comments.withMentions([res.comment], req.user!.id))[0];
     },
   );
 

@@ -163,6 +163,24 @@ describe('a friend’s visit to your garden', () => {
   });
 });
 
+describe('a mention, in the reader’s language', () => {
+  const say = (key: TranslationKey, vars?: Record<string, string | number>) => interpolate(TRANSLATIONS.de[key], vars);
+  const mentioned = (data: Record<string, unknown>) => ({ title: 'You were mentioned', body: 'Berîvan mentioned you.', data: { kind: 'mention', ...data } });
+
+  it('names who it was and says where', () => {
+    for (const where of ['post', 'comment', 'bio'] as const) {
+      expect(notificationText(mentioned({ where, fromName: 'Berîvan' }), say, 'de')).toEqual({
+        title: say('notifications.mention.title'),
+        body: say(`notifications.mention.${where}`, { name: 'Berîvan' }),
+      });
+    }
+  });
+
+  it('keeps the server’s line without a name', () => {
+    expect(notificationText(mentioned({ where: 'post' }), say, 'de')).toEqual({ title: 'You were mentioned', body: 'Berîvan mentioned you.' });
+  });
+});
+
 describe('learning together, in the reader’s language', () => {
   const say = (key: TranslationKey, vars?: Record<string, string | number>) => interpolate(TRANSLATIONS.de[key], vars);
   const from = { fromName: 'Berîvan', fromUserId: 'u2' };

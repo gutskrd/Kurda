@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useEffectEvent, useMemo, useRef, useState } from 'react';
-import { AccessibilityInfo, Animated, Easing, ScrollView, StyleSheet, View, useWindowDimensions } from 'react-native';
+import { AccessibilityInfo, Animated, Easing, StyleSheet, View, useWindowDimensions } from 'react-native';
+import { ScrollView } from '../../theme/Scroll';
 import { Text, AnimatedText } from '../../theme/Text';
 import { Pressable } from '../../theme/Pressable';
 import Svg, { Defs, RadialGradient, Rect, Stop } from 'react-native-svg';
