@@ -84,7 +84,7 @@ export function KindSection({
         <ResultsLine count={shown.length} onClear={filtered && shown.length > 0 ? onClear : undefined} />
       </View>
       {shown.length === 0 ? (
-        <EmptyState title={t('shop.noMatches.title')} body={t('shop.noMatches.body')} action={{ label: t('shop.filter.clear'), onPress: onClear }} />
+        <EmptyState scene="duck" title={t('empty.noMatch')} action={{ label: t('shop.filter.clear'), onPress: onClear }} />
       ) : (
         <View style={[cardGrid, styles.gutter, { flexDirection: dir.row }]} onLayout={grid.onLayout}>
           {shown.map((item) => (

@@ -118,7 +118,7 @@ describe('MyReportsScreen', () => {
   it('says so when there is nothing yet', async () => {
     testAuth.client = fakeClient({ 'GET /me/reports': ok({ reports: [] }) });
     renderWithProviders(<MyReportsScreen onExit={() => undefined} />);
-    expect(await screen.findByText('Nothing reported yet.')).toBeTruthy();
+    expect(await screen.findByText('Nothing reported yet')).toBeTruthy();
   });
 });
 
@@ -200,7 +200,7 @@ describe('AccountStandingScreen', () => {
     testAuth.client = fakeClient({ 'GET /me/standing': ok(standing({})) });
     renderWithProviders(<AccountStandingScreen onExit={() => undefined} />);
     expect(await screen.findByText('Your account is in good standing. Nothing is limited.')).toBeTruthy();
-    expect(screen.getByText('There are no decisions on your account.')).toBeTruthy();
+    expect(screen.getByText('There are no decisions on your account')).toBeTruthy();
     expect(screen.queryByText('Besides asking us for a review, you can take any decision to court, or to a certified out-of-court dispute settlement body.')).toBeNull();
   });
 

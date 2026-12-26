@@ -48,6 +48,7 @@ import { RoundNote, RoundPlayed, useDailyRound } from './dailyRound';
 import { DIFFICULTY_KEY } from './partyChoices';
 import { dialectNameKey } from '../i18n/dialectName';
 import { useQuietInvites } from '../play/quietInvites';
+import { EmptyNote } from '../theme/EmptyState';
 
 /**
  * What every learning game played alone has around its own board (`renderRound`): the intro, the round's progress with
@@ -505,7 +506,7 @@ export function SoloGameShell<Item, H, C, B = unknown>({
           </>
         )}
         {/* None of the three can be chosen: "try another one" would point to a choice that is not there. */}
-        {difficulties !== null && offered.length === 0 && !daily.spent ? <Text style={muted}>{t('games.solo.noneYet')}</Text> : null}
+        {difficulties !== null && offered.length === 0 && !daily.spent ? <EmptyNote scene="hen">{t('games.solo.noneYet')}</EmptyNote> : null}
         {error ? <Text style={[dir.text, { color: colors.danger }]}>{error}</Text> : null}
       </ScrollView>
     );

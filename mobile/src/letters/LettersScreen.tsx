@@ -68,6 +68,7 @@ import { HeldNotice, useAccountHeld } from '../reports/HeldNotice';
 import { isHeld, rejectionOf } from '../pictures/review';
 import { usePageWidth } from '../theme/pageWidth';
 import { KEYBOARD_ROOM } from '../theme/keyboard';
+import { EmptyState } from '../theme/EmptyState';
 
 /** The window's maximum width; below it, the screen's width decides. */
 const WINDOW_MAX = 300;
@@ -890,7 +891,7 @@ export function LettersScreen({ onExit, bird, onBirdUsed }: { onExit: () => void
                   {t('letters.penPals')}
                 </Text>
                 {data.penPals.length === 0 ? (
-                  <Text style={[styles.empty, dir.text, { color: colors.textSecondary }]}>{t('letters.empty')}</Text>
+                  <EmptyState scene="woodpecker" title={t('letters.empty')} body={t('letters.empty.body')} both part />
                 ) : (
                   data.penPals.map((p) => (
                     <PressableScale
@@ -1011,7 +1012,6 @@ const styles = StyleSheet.create({
   askAction: { flexGrow: 1 },
   section: { gap: spacing.sm },
   heading: { ...sectionLabel },
-  empty: { fontSize: typography.sizes.text, lineHeight: 21 },
   pal: { alignItems: 'center', gap: spacing.ms, minHeight: MIN_TOUCH_TARGET + 20, paddingVertical: spacing.sm, paddingHorizontal: spacing.sm + 2, borderRadius: radii.lg },
   palText: { flex: 1, gap: 2 },
   palName: { fontSize: typography.sizes.text, fontWeight: typography.weights.bold },

@@ -72,7 +72,7 @@ export function NextLessonScreen({
     return (
       <GradientBackground>
         <View style={styles.centre}>
-          <EmptyState art="offline" title={t('lesson.next.notFound')} body={describeError(failed, t)} action={retry ?? back} secondary={retry ? back : undefined} />
+          <EmptyState scene="stork" title={t('lesson.next.notFound')} body={describeError(failed, t)} action={retry ?? back} secondary={retry ? back : undefined} />
         </View>
       </GradientBackground>
     );

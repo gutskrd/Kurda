@@ -3,6 +3,7 @@ import { StyleSheet, View } from 'react-native';
 import { SvgXml } from 'react-native-svg';
 import {
   DEFAULT_WRITING_FONT,
+  PAPER_W,
   TEXT_LEADING,
   TITLE_LEADING,
   fitWords,
@@ -26,7 +27,8 @@ import { MentionText, PaperMentions, useNamesTouch, type NameLook } from '../soc
 import { typography } from '../theme/tokens';
 import { PaperLayers } from '../letters/PaperLayers';
 import { faceStyle, fontOf, useWritingFaces } from '../writing/faces';
-import { wideOnPage } from '../writing/setting';
+import { mostOnPage, wideOnPage } from '../writing/setting';
+import { SheetShade } from '../writing/SheetShade';
 
 /**
  * A post's words on a page of the paper its writer chose (shared post-paper.ts), at any size: the whole screen on Home,
@@ -37,6 +39,9 @@ import { wideOnPage } from '../writing/setting';
 export const PAGE_INK = { light: '#FFFFFF', dark: '#17242B' } as const;
 
 export const inkOver = (paper: Pick<LetterPaper, 'tone'>): string => (isDarkTone(paper.tone) ? PAGE_INK.light : PAGE_INK.dark);
+
+/** How far in from its sides a page is free of words, in page units. */
+const PAGE_MARGIN = 50;
 
 /** The paper alone, filling its box, or reaching `beside` past each side of it. */
 export const PaperArt = memo(function PaperArt({ paper, width, height, lines, top = 0, bed = 0, rail = 0, beside = 0, fold = 0, mirrored = false }: PaperPageOptions): React.JSX.Element {
@@ -54,6 +59,7 @@ export const PaperArt = memo(function PaperArt({ paper, width, height, lines, to
     <View style={{ width: whole, height, marginHorizontal: -beside, backgroundColor: paperColors(paper).sheet }} pointerEvents="none" {...decorative()}>
       {xml ? <SvgXml xml={xml} width={whole} height={height} /> : null}
       <PaperLayers paper={paper} width={whole} top={head} height={height - head - (paper.edge ? bed + cut.foot : 0)} />
+      {fontOf(paper) === 'typewriter' && !paper.feel && width > 0 ? <SheetShade colors={paperColors(paper)} length={(height * PAPER_W) / whole} width={whole} flecked={PAGE_MARGIN} /> : null}
       {edge ? <SvgXml xml={edge} width={whole} height={height} style={StyleSheet.absoluteFill} /> : null}
     </View>
   );
@@ -107,8 +113,9 @@ export function settleWords({
   const print = paperPrintRoom(paper, width);
   const top = Math.max(room.top, head + print.head);
   const bottom = Math.max(room.bottom, bed + print.foot);
-  const wide = wideOnPage(fontOf(paper), title || text || '');
-  return { top, bottom, fit: fitWords({ title, text, width: (width - room.left - room.right) / wide, height: height - top - bottom, most, least, textMost }) };
+  const font = fontOf(paper);
+  const wide = wideOnPage(font, title || text || '');
+  return { top, bottom, fit: fitWords({ title, text, width: (width - room.left - room.right) / wide, height: height - top - bottom, most: mostOnPage(font, most, width), least, textMost }) };
 }
 
 /** A laid out part's height, known before it is painted; nothing is laid out in a test. */
@@ -200,6 +207,7 @@ export function SetWords({
   // The writing faces load once on the web preview; on a phone they are always there.
   useWritingFaces();
   const called = useContext(PaperMentions);
+  const typewriter = font === 'typewriter';
   const words = (words: string, size: number, leading: number, lines: number, heading: boolean): React.JSX.Element => {
     const rtl = isRtlText(words);
     const line = Math.round(size * leading);
@@ -209,10 +217,11 @@ export function SetWords({
         text={words}
         {...called}
         look={names ?? { color: ink }}
+        typed={typewriter ? ink : undefined}
         allowFontScaling={false}
         numberOfLines={lines}
         style={[
-          heading ? styles.title : styles.text,
+          heading && !typewriter ? styles.title : styles.text,
           { color: ink, textAlign: rtl ? 'right' : 'left', writingDirection: rtl ? 'rtl' : 'ltr' },
           font === DEFAULT_WRITING_FONT ? { fontSize: size, lineHeight: line } : faceStyle(font, words, size, line),
           { paddingBottom: tailOf(size), marginBottom: -tailOf(size) },

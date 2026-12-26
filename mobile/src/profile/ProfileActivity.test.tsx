@@ -10,7 +10,7 @@ vi.mock('../auth/AuthContext', () => import('../reports/testing/auth'));
 vi.mock('@react-navigation/native', () => import('../play/testing/navigation'));
 const felt = vi.hoisted(() => [] as string[]);
 vi.mock('../feedback/haptics', async (actual) => ({ ...(await actual<object>()), haptic: (event: string) => felt.push(event) }));
-import { act, cleanup, fireEvent, screen, within } from '@testing-library/react';
+import { act, cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { renderWithProviders } from '../reports/testing/harness';
 import { patchReactNativeWeb } from '../reports/testing/rnWebPatches';
 import { DEFAULT_PAPER } from '@kurda/shared';
@@ -51,12 +51,12 @@ const post = (id: string, extra: Record<string, unknown> = {}) => ({
   ...extra,
 });
 
-function Activity({ sections, own }: { sections?: ProfileSections | null; own?: boolean }): React.JSX.Element {
+function Activity({ sections, own, onPost }: { sections?: ProfileSections | null; own?: boolean; onPost?: () => void }): React.JSX.Element {
   const activity = useProfileActivity({ userId: 'u1', sections, own });
   return (
     <>
       <ActivityTabs activity={activity} width={390} />
-      <ActivityGrid activity={activity} width={390} />
+      <ActivityGrid activity={activity} width={390} onPost={onPost} />
     </>
   );
 }
@@ -64,7 +64,7 @@ function Activity({ sections, own }: { sections?: ProfileSections | null; own?: 
 /** What a profile asks for as it opens: its photos, or the notes of somebody without any. */
 const OPENS = 'GET /users/u1/activity?kind=posts&half=first&limit=12';
 
-function open(props: { sections?: ProfileSections | null; own?: boolean } = {}, routes: Record<string, unknown> = {}) {
+function open(props: { sections?: ProfileSections | null; own?: boolean; onPost?: () => void } = {}, routes: Record<string, unknown> = {}) {
   testAuth.client = fakeClient({
     [OPENS]: empty,
     'GET /users/u1/activity?kind=likes&limit=12': empty,
@@ -106,7 +106,7 @@ describe('the activity tabs', () => {
     await act(async () => undefined);
     expect(testAuth.client.get).toHaveBeenCalledTimes(1);
     fireEvent.click(screen.getByRole('tab', { name: 'Photos' }));
-    expect(await screen.findByText('Nothing here yet.')).toBeTruthy();
+    expect(await screen.findByText('Nothing here yet')).toBeTruthy();
     expect(screen.getByRole('tab', { name: 'Photos' }).getAttribute('aria-selected')).toBe('true');
   });
 
@@ -155,8 +155,10 @@ describe('the grid', () => {
     open({ own: true }, { [OPENS]: ok({ items: [post('s1', { viewCount: 1240 }), post('s2', { title: null })] }) });
     const tile = await screen.findByRole('button', { name: 'Story: Çîroka min' });
     expect(tile.querySelector('svg')).not.toBeNull();
-    expect(tile.textContent).toBe('Çîroka min1.2K');
-    expect(screen.getByRole('button', { name: /^Story: Rojekê Hevalo/ }).textContent).toContain('Rojekê Hevalo');
+    // The title is typed on its paper, in letters of its own, and read as it was written.
+    expect(within(tile).getByLabelText('Çîroka min')).toBeTruthy();
+    expect(tile.textContent).toContain('1.2K');
+    expect(within(screen.getByRole('button', { name: /^Story: Rojekê Hevalo/ })).getByLabelText(/^Rojekê Hevalo/)).toBeTruthy();
     fireEvent.click(tile);
     expect(navigation.navigate).toHaveBeenCalledWith('LibraryPost', { postId: 's1' });
   });
@@ -206,7 +208,17 @@ describe('the grid', () => {
 
   it('says so plainly when a section is empty', async () => {
     open({ own: true });
-    expect(await screen.findByText('Nothing here yet.')).toBeTruthy();
+    expect(await screen.findByText('Nothing here yet')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Post something' })).toBeNull();
+  });
+
+  it('offers a first post where your own posts are none, and nowhere else', async () => {
+    const onPost = vi.fn();
+    open({ own: true, onPost });
+    fireEvent.click(await screen.findByRole('button', { name: 'Post something' }));
+    expect(onPost).toHaveBeenCalled();
+    fireEvent.click(screen.getByRole('tab', { name: 'Reactions' }));
+    await waitFor(() => expect(screen.queryByRole('button', { name: 'Post something' })).toBeNull());
   });
 
   /* Offline, somebody would otherwise look as though they had never posted. */
@@ -217,7 +229,7 @@ describe('the grid', () => {
       { [OPENS]: () => (++calls === 1 ? { ok: false, error: { kind: 'network', message: 'offline' } } : ok({ items: [post('p1')] })) },
     );
     expect(await screen.findByText('Couldn’t load this')).toBeTruthy();
-    expect(screen.queryByText('Nothing here yet.')).toBeNull();
+    expect(screen.queryByText('Nothing here yet')).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
     expect(await screen.findByRole('button', { name: /^Story: Çîroka min/ })).toBeTruthy();
     expect(screen.queryByTestId('profile-section-failed')).toBeNull();

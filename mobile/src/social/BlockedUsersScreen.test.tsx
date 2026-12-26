@@ -47,7 +47,7 @@ describe('the people you have blocked', () => {
     renderWithProviders(<BlockedUsersScreen onExit={() => undefined} />);
     fireEvent.click(await screen.findByRole('button', { name: 'Unblock' }));
     expect(screen.queryByText('rojda')).toBeNull();
-    expect(screen.getByText('You haven’t blocked anyone.')).toBeTruthy();
+    expect(screen.getByText('You haven’t blocked anyone')).toBeTruthy();
     await act(async () => answer(ok({ ok: true })));
     expect(screen.queryByText('rojda')).toBeNull();
     confirm.mockRestore();
@@ -62,7 +62,7 @@ describe('the people you have blocked', () => {
     renderWithProviders(<BlockedUsersScreen onExit={() => undefined} />);
     fireEvent.click(await screen.findByRole('button', { name: 'Unblock' }));
     expect(await screen.findByText('rojda')).toBeTruthy();
-    expect(screen.queryByText('You haven’t blocked anyone.')).toBeNull();
+    expect(screen.queryByText('You haven’t blocked anyone')).toBeNull();
     confirm.mockRestore();
   });
 

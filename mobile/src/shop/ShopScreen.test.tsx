@@ -463,7 +463,7 @@ describe('the Shop, in sections', () => {
     expect(chosen('Icons')).toBe(true);
 
     search('Search icons', 'xyzzy');
-    expect(screen.getByText('Nothing matches that')).toBeTruthy();
+    expect(screen.getByText('Nothing found')).toBeTruthy();
     expect(rowNames()).toEqual([]);
     // One way back, in the empty state.
     const clears = screen.getAllByRole('button', { name: 'Clear filters' });
@@ -474,7 +474,7 @@ describe('the Shop, in sections', () => {
 
   it('says the shop is empty when there is nothing on sale, with no filters for nothing', async () => {
     open([]);
-    expect(await screen.findByText('The shop is empty right now. Check back soon.')).toBeTruthy();
+    expect(await screen.findByText('The shop is empty right now')).toBeTruthy();
     expect(screen.getAllByRole('tab').map((t) => t.getAttribute('aria-label'))).toEqual(['Bird & garden']);
     expect(screen.queryByLabelText(/^Search/)).toBeNull();
   });
@@ -613,7 +613,7 @@ describe('what is yours, beside the Shop', () => {
     open();
     await settled();
     fireEvent.click(screen.getByRole('button', { name: 'Yours' }));
-    expect(await screen.findByText('Nothing here yet.')).toBeTruthy();
+    expect(await screen.findByText('Nothing here yet')).toBeTruthy();
     expect(screen.queryByRole('button', { name: 'Wear on your profile' })).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: 'Browse the shop' }));
     expect(await settled()).toBeTruthy();

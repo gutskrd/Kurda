@@ -37,6 +37,14 @@ export const PAPER_MARGIN_X = 140;
 export const PAPER_TEXT = 34;
 /** The sizes a post's words are written in: a few words fill the sheet, a long text is set as small as is easily read. */
 export const PAPER_TEXTS = [104, 86, 72, 60, 50, 44] as const;
+/** A typewriter writes in one size, a little smaller for Arabic script, whose letters stand taller in their line. */
+export const TYPED_TEXT = { latin: 56, arabic: 54 } as const;
+const TYPED_LEADING: Readonly<Record<number, number>> = { [TYPED_TEXT.latin]: 1, [TYPED_TEXT.arabic]: 1.6 };
+/** The wide margins it leaves, in page units. */
+const TYPED_SIDE = 185;
+/** Whether words of this size were typed, with a typewriter's margins and close lines. */
+export const isTypedText = (text: number | undefined): boolean => text !== undefined && text in TYPED_LEADING;
+
 
 /** The first five are ruled, or not; the rest carry a print at the head or the foot (art/paper-page.ts). */
 export const PAPER_STYLES = ['plain', 'lined', 'margin', 'grid', 'dotted', 'kilim', 'mountains', 'pomegranate', 'tulips'] as const;
@@ -77,7 +85,7 @@ export interface LetterPaper {
   ink: Ink;
   /** The face the words are set in (writing-fonts.ts); left out for the app's own face, so older apps read it unchanged. */
   font?: WritingFont;
-  /** The size the words are written in, one of `PAPER_TEXTS`; left out for a letter's (`PAPER_TEXT`). */
+  /** The size the words are written in, one of `PAPER_TEXTS` or `TYPED_TEXT`; left out for a letter's (`PAPER_TEXT`). */
   text?: number;
   /** Left out for smooth paper with straight edges. */
   feel?: PaperFeel;
@@ -134,6 +142,9 @@ export const feelLaid = (feel: PaperFeel, tone: PaperTone): number => (isDarkTon
 /** The shade in a sheet's paper: brown on a pale one; light on a deep one, and fainter, under light ink. */
 export const feelShade = (tone: PaperTone): { colour: string; opacity: number } => (isDarkTone(tone) ? { colour: '#ebf0ff', opacity: 0.55 } : { colour: '#3c2816', opacity: 1 });
 
+/** Whether words may be written in this size. */
+export const isPaperText = (size: unknown): size is number => typeof size === 'number' && ((PAPER_TEXTS as readonly number[]).includes(size) || isTypedText(size));
+
 /** Where the writing goes on a sheet, in page units. */
 export interface PaperLay {
   /** The type size and the distance between lines. */
@@ -158,10 +169,16 @@ const LARGE_LEADING = 1.4;
 export function paperLay({ style, text = PAPER_TEXT, edge }: Pick<LetterPaper, 'style' | 'text' | 'edge'>): PaperLay {
   const print = PAPER_PRINT[style] ?? { head: 0, foot: 0 };
   const cut = edge ? PAPER_EDGE[edge] : { head: 0, foot: 0 };
-  const rule = text === PAPER_TEXT ? PAPER_RULE : Math.round(text * LARGE_LEADING);
+  const rule = text === PAPER_TEXT ? PAPER_RULE : Math.round(text * (TYPED_LEADING[text] ?? LARGE_LEADING));
   const top = print.head > 0 ? Math.max(FIRST_TOP, print.head + printBelow({ style, edge }) + HEAD_LINE) : FIRST_TOP;
   const first = top === FIRST_TOP && text === PAPER_TEXT ? PAPER_TOP : Math.round(top + rule / 2 + text * BASELINE);
   return { text, rule, top: top + cut.head, first: first + cut.head, foot: rule * 2 + print.foot + cut.foot };
+}
+
+/** The writing's margins on a sheet; on 'margin' paper it starts a little after the red line. */
+export function paperInsets({ style, text }: Pick<LetterPaper, 'style' | 'text'>): { left: number; right: number } {
+  const side = isTypedText(text) ? TYPED_SIDE : PAPER_SIDE;
+  return { left: style === 'margin' ? Math.max(side, PAPER_MARGIN_X + 30) : side, right: side };
 }
 
 /** One line drawn on the page; `points` is x,y,x,y… in whole page units. */
@@ -311,6 +328,10 @@ const SHEETS: Readonly<Record<PaperTone, string>> = {
   azure: '#a4c6dd',
 };
 
+/** The typewriter's own cream sheet, a little greyer, and what its black ribbon leaves on pale paper. */
+export const TYPED_SHEET = '#f4efe5';
+export const TYPED_INK = '#241f1c';
+
 /** The colour of each sheet's faint lines before it is mixed into the sheet. */
 const RULE_TINT: Readonly<Record<PaperTone, string>> = {
   cream: '#6f86ad',
@@ -426,10 +447,12 @@ export interface PaperColors {
 export function paperColors(paper: LetterPaper, scheme: 'light' | 'dark' = 'light'): PaperColors {
   const tone = PAPER_TONES.includes(paper.tone) ? paper.tone : DEFAULT_PAPER.tone;
   const ink = INKS.includes(paper.ink) ? paper.ink : DEFAULT_PAPER.ink;
-  const sheet = SHEETS[tone];
+  const typed = paper.font === 'typewriter';
+  // A painted or torn sheet is painted in its tone's own colour.
+  const sheet = typed && tone === 'cream' && !paper.feel && !paper.edge ? TYPED_SHEET : SHEETS[tone];
   const tint = RULE_TINT[tone];
   const night = isDarkTone(tone);
-  const written = inkOn(ink, tone);
+  const written = typed && ink === 'charcoal' && !night ? TYPED_INK : inkOn(ink, tone);
   return {
     sheet,
     rule: mix(sheet, tint, night ? 0.2 : tone === 'kraft' ? 0.3 : 0.27),
@@ -516,7 +539,7 @@ export function checkLetterDecor(raw: unknown, opts: { strokes: boolean; picture
   const { style, tone, ink, font, text: size, feel, edge } = raw.paper;
   if (!oneOf(PAPER_STYLES, style) || !oneOf(PAPER_TONES, tone) || !oneOf(INKS, ink)) return fail('shape');
   if (font !== undefined && font !== null && !isWritingFont(font)) return fail('shape');
-  if (size !== undefined && size !== null && !(PAPER_TEXTS as readonly unknown[]).includes(size)) return fail('shape');
+  if (size !== undefined && size !== null && !isPaperText(size)) return fail('shape');
   if (feel !== undefined && feel !== null && !oneOf(PAPER_FEELS, feel)) return fail('shape');
   if (edge !== undefined && edge !== null && !oneOf(PAPER_EDGES, edge)) return fail('shape');
   const rawStrokes = raw.strokes ?? [];

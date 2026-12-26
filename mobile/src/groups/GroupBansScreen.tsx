@@ -95,7 +95,7 @@ export function GroupBansScreen({ groupId, onExit }: { groupId: string; onExit: 
               <SkeletonList count={3} />
             )
           ) : (
-            <EmptyState title={t('groups.bans.empty')} body={t('groups.bans.emptyBody')} />
+            <EmptyState scene="cat" title={t('groups.bans.empty')} body={t('groups.bans.emptyBody')} />
           )
         }
         renderItem={({ item: b }) => {

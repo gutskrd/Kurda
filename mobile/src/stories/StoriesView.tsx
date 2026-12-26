@@ -69,6 +69,7 @@ import { metaFor } from './legend';
 import { dialectNameKey } from '../i18n/dialectName';
 import { usePageWidth } from '../theme/pageWidth';
 import { SheetSlot } from '../theme/SheetSlot';
+import { EmptyNote, EmptyState } from '../theme/EmptyState';
 
 /** Applies a `me` change to a story in a list, so a bookmark flips everywhere at once. */
 function withMe(list: StoryListItem[], id: string, patch: (me: StoryListItem['me']) => StoryListItem['me']): StoryListItem[] {
@@ -387,7 +388,7 @@ export function StoriesView({ scrollRef, inTab = false }: { scrollRef?: Ref<Scro
         ) : resultsError ? (
           <ErrorRetry message={describeError(resultsError, t)} onRetry={() => setFilter({ ...filter })} />
         ) : results && results.stories.length === 0 ? (
-          <Note icon="story">{t('stories.library.noMatch')}</Note>
+          <EmptyState scene="duck" title={t('stories.library.noMatch')} part />
         ) : results ? (
           <>
             {grid(results.stories)}
@@ -435,7 +436,7 @@ export function StoriesView({ scrollRef, inTab = false }: { scrollRef?: Ref<Scro
             ))}
           </View>
         ) : null}
-        {library.total === 0 ? <Note icon="story">{t('stories.library.empty')}</Note> : null}
+        {library.total === 0 ? <EmptyNote scene="hen">{t('stories.library.empty')}</EmptyNote> : null}
         {displays.map((d) => (
           <DisplayShelf key={`${d.shelf}:${d.stories.map((s) => s.id).join()}`} {...d} onOpen={open} />
         ))}
@@ -639,7 +640,7 @@ function CategoryShelves({
       ) : error ? (
         <ErrorRetry message={describeError(error, t)} onRetry={onRetry} />
       ) : results && results.stories.length === 0 ? (
-        <Note icon="story">{t('stories.library.noMatch')}</Note>
+        <EmptyState scene="duck" title={t('stories.library.noMatch')} part />
       ) : results ? (
         <>
           {levelShelves(results.stories).map(({ level, stories }) => (

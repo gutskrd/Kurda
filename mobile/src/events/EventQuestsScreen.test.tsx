@@ -51,7 +51,7 @@ describe('event quests', () => {
     });
     renderWithProviders(<EventQuestsScreen onExit={() => undefined} />);
     expect(await screen.findByText('Newroz')).toBeTruthy();
-    expect(screen.queryByText('No events are running right now.')).toBeNull();
+    expect(screen.queryByText('No events are running right now')).toBeNull();
     expect(screen.getByText('Some events didn’t load.')).toBeTruthy();
     autumn = ok(view('autumn', 'Autumn'));
     await act(async () => {
@@ -65,7 +65,7 @@ describe('event quests', () => {
     testAuth.client = fakeClient({ 'GET /events/active': active, 'GET /events/newroz/quests': serverDown, 'GET /events/autumn/quests': serverDown });
     renderWithProviders(<EventQuestsScreen onExit={() => undefined} />);
     expect(await screen.findByText('Couldn’t load this')).toBeTruthy();
-    expect(screen.queryByText('No events are running right now.')).toBeNull();
+    expect(screen.queryByText('No events are running right now')).toBeNull();
   });
 
   it('says why a claim did not go through, in the reader’s words', async () => {
@@ -181,8 +181,8 @@ describe('between events', () => {
   it('says what an event is and where it will show, and offers today’s quests meanwhile', async () => {
     testAuth.client = fakeClient({ 'GET /events/active': ok({ events: [] }) });
     renderWithProviders(<EventQuestsScreen onExit={() => undefined} />);
-    expect(await screen.findByText('No events are running right now.')).toBeTruthy();
-    expect(screen.getByText(/Events run for a few days at a time/)).toBeTruthy();
+    expect(await screen.findByText('No events are running right now')).toBeTruthy();
+    expect(screen.getByText('When one starts, you’ll find it on Learn.')).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'Daily quests' }));
     expect(navigation.navigate).toHaveBeenCalledWith('Quests');
   });

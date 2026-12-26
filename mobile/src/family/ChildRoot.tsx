@@ -85,7 +85,13 @@ export function ChildRoot(): React.JSX.Element {
           )}
         </ChildStack.Screen>
         <ChildStack.Screen name="Downloads" options={card}>
-          {({ navigation }) => <DownloadsScreen onExit={backFrom(navigation)} onLesson={(lessonId, courseId) => navigation.navigate('Lesson', { lessonId, courseId })} />}
+          {({ navigation }) => (
+            <DownloadsScreen
+              onExit={backFrom(navigation)}
+              onLesson={(lessonId, courseId) => navigation.navigate('Lesson', { lessonId, courseId })}
+              onLessons={home(navigation)}
+            />
+          )}
         </ChildStack.Screen>
         <ChildStack.Screen name="NextLesson" options={{ presentation: 'fullScreenModal' }}>
           {({ navigation }) => <NextLessonScreen onLesson={(lessonId, courseId) => navigation.replace('Lesson', { lessonId, courseId })} onLearn={home(navigation)} />}

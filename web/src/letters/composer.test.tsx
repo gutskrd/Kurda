@@ -292,7 +292,7 @@ describe('the paper a letter is written on', () => {
     // each choice is a sample of itself; the app's own face needs nothing more
     const sample = (name: string): string | undefined => within(faces).getByRole('radio', { name }).closest('label')?.style.getPropertyValue('--writing-face');
     expect(sample('Clean')).toBe('');
-    expect(sample('Typewriter')).toContain('SpecialElite-Regular');
+    expect(sample('Typewriter')).toContain('HevaloType-Regular');
     await userEvent.click(within(faces).getByRole('radio', { name: 'Handwriting' }));
     const sheet = screen.getByLabelText('Write back to Baran').closest<HTMLElement>('.paper-sheet');
     expect(sheet?.style.getPropertyValue('--writing-face')).toBe("'Caveat-Regular', var(--font-sans)");

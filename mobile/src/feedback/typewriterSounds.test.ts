@@ -57,19 +57,24 @@ afterEach(() => {
 });
 
 describe('which key sounds', () => {
-  it('plays a letter on any strike but the one just heard, so no two in a row are alike', () => {
-    expect(keyFile('strike', null, () => 0)).toBe('key-1');
-    expect(keyFile('strike', 'key-1', () => 0)).toBe('key-2');
-    expect(keyFile('strike', 'key-4', () => 0.999)).toBe('key-3');
-    for (const previous of ['key-1', 'key-2', 'key-3', 'key-4'] as const) {
-      for (const r of [0, 0.3, 0.6, 0.999]) expect(keyFile('strike', previous, () => r)).not.toBe(previous);
-    }
+  it('plays a letter on any strike but the last four heard, so a run never repeats itself', () => {
+    expect(keyFile('strike', [], () => 0)).toBe('key-1');
+    expect(keyFile('strike', ['key-1'], () => 0)).toBe('key-2');
+    expect(keyFile('strike', ['key-10', 'space-1', 'key-9', 'key-8'], () => 0.999)).toBe('key-7');
+    // The one heard longest ago may come again.
+    expect(keyFile('strike', ['key-1', 'key-2', 'key-3', 'key-4', 'key-5'], () => 0)).toBe('key-1');
+    for (const r of [0, 0.3, 0.6, 0.999]) expect(['key-3', 'key-6', 'key-7', 'key-9']).not.toContain(keyFile('strike', ['key-3', 'key-6', 'key-7', 'key-9'], () => r));
   });
 
-  it('has one sound each for the space bar, a deletion and the carriage return', () => {
-    expect(keyFile('space', 'key-2')).toBe('space');
-    expect(keyFile('back', null)).toBe('back');
-    expect(keyFile('return', null)).toBe('return');
+  it('plays the space bar on another of its three sounds each time', () => {
+    expect(keyFile('space', ['key-2'], () => 0)).toBe('space-1');
+    expect(keyFile('space', ['space-1', 'key-4', 'key-2'], () => 0)).toBe('space-2');
+    expect(keyFile('space', ['space-3', 'key-4', 'space-1', 'key-5', 'space-2'], () => 0)).toBe('space-3');
+  });
+
+  it('has one sound each for a deletion and the carriage return', () => {
+    expect(keyFile('back', [])).toBe('back');
+    expect(keyFile('return', ['return'])).toBe('return');
   });
 
   it('plays each a little louder or softer, within a fifth of the loudness asked', () => {
@@ -81,15 +86,15 @@ describe('which key sounds', () => {
 });
 
 describe('the keys’ players', () => {
-  it('makes two for each strike, the space bar and a deletion, and one for the return, taken in turn', () => {
+  it('makes one for each sound, and two for a deletion, taken in turn', () => {
     const { made, make } = fakeMaker();
     const next = keyPlayers(make);
-    expect(made).toHaveLength(13);
-    const first = next('key-1');
-    const second = next('key-1');
+    expect(made).toHaveLength(16);
+    const first = next('back');
+    const second = next('back');
     expect(second).not.toBe(first);
-    expect(next('key-1')).toBe(first);
-    expect(next('return')).toBe(next('return'));
+    expect(next('back')).toBe(first);
+    expect(next('key-1')).toBe(next('key-1'));
   });
 
   it('are made once, when first asked for, and a key then plays at its volume from the start', () => {
@@ -98,7 +103,7 @@ describe('the keys’ players', () => {
     expect(made).toHaveLength(0);
     warmTypewriter();
     warmTypewriter();
-    expect(made).toHaveLength(13);
+    expect(made).toHaveLength(16);
     vi.spyOn(Math, 'random').mockReturnValue(0.5);
     playKey('return');
     const played = made.filter((p) => p.plays > 0);
@@ -110,7 +115,7 @@ describe('the keys’ players', () => {
     const { made, make } = fakeMaker();
     resetKeySounds(make);
     playKey('strike');
-    expect(made).toHaveLength(13);
+    expect(made).toHaveLength(16);
     expect(made.filter((p) => p.plays > 0)).toHaveLength(1);
   });
 });

@@ -60,7 +60,7 @@ export function MyReportsScreen({ onExit }: { onExit: () => void }): React.JSX.E
         loading={loading && reports.length === 0}
         error={reports.length === 0 ? error : null}
         isEmpty={reports.length === 0}
-        empty={<EmptyState title={t('reports.empty')} body={t('reports.emptyBody')} />}
+        empty={<EmptyState scene="cat" title={t('reports.empty')} body={t('reports.emptyBody')} />}
         onRetry={load}
       >
         <KeyboardRoom>

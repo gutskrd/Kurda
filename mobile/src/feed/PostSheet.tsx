@@ -27,6 +27,7 @@ import { fitted, fontScaleCap, layout, radii, spacing, typography } from '../the
 import { postUrl } from './api';
 import { GLYPH } from './page/PageRail';
 import { useSendPost, type SendTo } from './useSendPost';
+import { EmptyState } from '../theme/EmptyState';
 
 /** One thing to do with a post, as a round button with its words under it. */
 export interface PostWay {
@@ -147,7 +148,6 @@ function Ways({ ways, onWay }: { ways: readonly PostWay[]; onWay: (way: PostWay)
 
 /** Whom to send it to: friends and groups together, each with its own Send. */
 function People({ text, onClose }: { text: string; onClose: () => void }): React.JSX.Element {
-  const { colors } = useTheme();
   const { t } = useI18n();
   const dir = useDirection();
   const { people, unread, readAgain, sent, send, failed, dismiss } = useSendPost(text, true);
@@ -175,7 +175,7 @@ function People({ text, onClose }: { text: string; onClose: () => void }): React
       </View>
     );
   }
-  if (people.length === 0) return <Text style={[styles.note, { color: colors.textSecondary }]}>{t('share.noFriendsYet')}</Text>;
+  if (people.length === 0) return <EmptyState scene="hare" title={t('follow.none.friends')} body={t('share.noFriendsYet')} part />;
   return (
     <>
       {many ? (
@@ -263,5 +263,4 @@ const styles = StyleSheet.create({
   handle: { fontSize: typography.sizes.text },
   send: { minWidth: 76, height: 36, paddingHorizontal: spacing.md, borderRadius: radii.pill, alignItems: 'center', justifyContent: 'center', gap: spacing.xs },
   sendText: { fontSize: typography.sizes.text, fontWeight: typography.weights.semibold },
-  note: { fontSize: typography.sizes.text, lineHeight: 22, textAlign: 'center', paddingHorizontal: layout.gutter, paddingVertical: spacing.md },
 });

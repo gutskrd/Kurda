@@ -86,6 +86,12 @@ export function useAnimatedReaction<T>(prepare: () => T, react: (now: T, before:
   }, []);
 }
 
+/** A page scrolls where it is told to; how far a finger has it is not followed. */
+export const useAnimatedRef = <T,>(): { current: T | null } => useRef<T | null>(null);
+export const useScrollOffset = (): Shared<number> => useSharedValue(0);
+export const scrollTo = (ref: { current: { scrollTo?: (to: { x: number; y: number; animated: boolean }) => void } | null }, x: number, y: number, animated: boolean): void =>
+  ref.current?.scrollTo?.({ x, y, animated });
+
 class Live {
   constructor(readonly work: () => Record<string, unknown>) {}
 }

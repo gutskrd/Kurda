@@ -69,7 +69,7 @@ export function RankingsScreen({ span, onExit }: { span?: XpSpan; onExit: () => 
   const shown: Table = wanted === 'league' && !inLeague ? 'global' : wanted;
   const scope = shown === 'league' ? null : shown;
   const read = useBoard(time, scope);
-  const boardTable = useBoardTable(`${time}:${shown}`, read, scope ?? 'global', time === 'week');
+  const boardTable = useBoardTable(`${time}:${shown}`, read, scope ?? 'global');
   const table = shown === 'league' ? leagueTable(league, leagueError) : boardTable;
 
   const openLeague = () => navigation.navigate('LeagueTable');

@@ -35,6 +35,7 @@ import { heldDim } from '../theme/MotionParts';
 import { pendingOf } from '../pictures/review';
 import { useUserEvents } from '../realtime/useUserEvents';
 import { isHoldSanction } from './hold';
+import { EmptyState } from '../theme/EmptyState';
 
 const SCOPES: readonly RestrictionScope[] = ['account', 'chat', 'post', 'media'];
 
@@ -157,7 +158,7 @@ function StandingDecisions({
         </>
       ) : null}
       {/* With decisions on record, the redress the law gives besides our own review. */}
-      <Text style={[styles.empty, dir.text, { color: colors.textSecondary }]}>{t(nothing ? 'standing.none' : 'standing.redress')}</Text>
+      {nothing ? <EmptyState scene="cat" title={t('standing.none')} /> : <Text style={[styles.empty, dir.text, { color: colors.textSecondary }]}>{t('standing.redress')}</Text>}
       {standing.reportAppeals.length > 0 ? (
         <>
           <Text style={[styles.section, dir.text, { color: colors.textSecondary }]}>{t('standing.reportAppeals')}</Text>

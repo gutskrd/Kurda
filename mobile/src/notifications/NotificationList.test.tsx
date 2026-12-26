@@ -30,6 +30,7 @@ import { renderWithProviders } from '../reports/testing/harness';
 import { patchReactNativeWeb } from '../reports/testing/rnWebPatches';
 import { fakeClient, ok, testAuth } from '../reports/testing/auth';
 import { NotificationList } from './NotificationList';
+import { en } from '../i18n/catalogues/en';
 import { onHaptic, resetHaptics } from '../feedback/haptics';
 import { watchNotices } from '../testing/notices';
 
@@ -166,8 +167,8 @@ describe('the notification list', () => {
   it('says it is all caught up with nothing in it, with one way on', async () => {
     serve([]);
     renderWithProviders(<NotificationList />);
-    expect(await screen.findByText('You’re all caught up.')).toBeTruthy();
-    expect(screen.getByText('Game invites, gifts, badges and news from Hevalo will show up here.')).toBeTruthy();
+    expect(await screen.findByText('You’re all caught up')).toBeTruthy();
+    expect(screen.getByText(en['empty.cat'])).toBeTruthy();
     // The one way on: finding the friends most of this list comes from.
     await settle();
     fireEvent.click(screen.getByRole('button', { name: 'Find friends' }));

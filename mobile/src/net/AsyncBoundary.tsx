@@ -1,11 +1,9 @@
-import { StyleSheet, View } from 'react-native';
-import { Text } from '../theme/Text';
+import { StyleSheet } from 'react-native';
 import type { ReactNode } from 'react';
 import type { ApiError } from '../api/types';
-import { spacing, typography } from '../theme/tokens';
+import { spacing } from '../theme/tokens';
 import { ErrorRetry } from '../theme/glass';
 import { SkeletonList } from '../theme/Skeleton';
-import { useTheme } from '../theme/ThemeProvider';
 import { useIsOnline } from './useNetworkStatus';
 import { deriveAsyncState } from './asyncState';
 import { useI18n } from '../i18n/I18nContext';
@@ -21,7 +19,6 @@ export function AsyncBoundary({
   error,
   isEmpty,
   onRetry,
-  emptyText,
   empty,
   skeleton,
   children,
@@ -30,9 +27,7 @@ export function AsyncBoundary({
   error?: ApiError | null;
   isEmpty?: boolean;
   onRetry?: () => void;
-  /** Defaults to "nothing here yet" in the reader's language. */
-  emptyText?: string;
-  /** A whole empty state, for a screen that has a glyph and an action in mind. */
+  /** The screen's own empty state; without one it says only that nothing is here yet. */
   empty?: ReactNode;
   /** Loading placeholder; defaults to a list skeleton. */
   skeleton?: ReactNode;
@@ -40,7 +35,6 @@ export function AsyncBoundary({
   children: React.ReactNode | (() => React.ReactNode);
 }): React.JSX.Element {
   const online = useIsOnline();
-  const { colors } = useTheme();
   const { t } = useI18n();
   const state = deriveAsyncState({ loading, online, error: error ?? null, isEmpty, t });
 
@@ -49,12 +43,12 @@ export function AsyncBoundary({
       return <>{skeleton ?? <SkeletonList style={styles.skeleton} />}</>;
 
     case 'offline':
-      /* Hevalo looks puzzled rather than glad: a failed load looks different from an empty screen. */
       return (
         <EmptyState
-          art="offline"
+          scene="stork"
           title={t('net.offline.title')}
           body={t('net.offline.body')}
+          both
           {...(onRetry ? { action: { label: t('common.retry'), onPress: onRetry } } : {})}
         />
       );
@@ -63,14 +57,11 @@ export function AsyncBoundary({
       return state.retryable && onRetry ? (
         <ErrorRetry message={state.message} onRetry={onRetry} />
       ) : (
-        <View style={styles.center}>
-          <Text style={[styles.body, { color: colors.textSecondary }]}>{state.message}</Text>
-        </View>
+        <EmptyState scene="stork" title={t('net.loadFailed')} body={state.message} />
       );
 
     case 'empty':
-      /* The shared empty state, unless the screen passes its own `empty`. */
-      return <>{empty ?? <EmptyState title={emptyText ?? t('civak.empty')} />}</>;
+      return <>{empty ?? <EmptyState scene="ladybird" title={t('civak.empty')} />}</>;
 
     case 'ready':
       return <>{typeof children === 'function' ? children() : children}</>;
@@ -79,6 +70,4 @@ export function AsyncBoundary({
 
 const styles = StyleSheet.create({
   skeleton: { padding: spacing.lg },
-  center: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: spacing.xl, gap: spacing.sm },
-  body: { fontSize: typography.sizes.text, textAlign: 'center' },
 });

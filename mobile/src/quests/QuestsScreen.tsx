@@ -144,7 +144,7 @@ export function QuestsScreen({
     ) : shown === null ? (
       <RowsSkeleton />
     ) : shown.length === 0 && earlier.length === 0 ? (
-      <EmptyState title={t('quests.empty')} />
+      <EmptyState scene="hen" title={t('quests.empty')} />
     ) : (
       <>
         {place === 'learn' ? month : null}

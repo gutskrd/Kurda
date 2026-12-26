@@ -128,7 +128,7 @@ export function PeopleToUndo<P extends ListedPerson>({
             {error ? <Text style={[styles.error, dir.text, { color: colors.danger }]}>{error}</Text> : null}
 
             {list.length === 0 ? (
-              <EmptyState title={none} body={noneBody} />
+              <EmptyState scene="cat" title={none} body={noneBody} />
             ) : (
               <>
                 {list.map((person) => (

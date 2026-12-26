@@ -1,7 +1,7 @@
 // The animals that joined the garden's first eight, painted by the same hand (visitors.js) and facing left like them: each
 // true to the animal a Kurdish village knows, on the thing it is found on where its feet need one.
 import { rng } from './painter.js';
-import { blush, eye, form, fringe, hair, line, outline, rgba, taper } from './visitors.js';
+import { blush, cut, eye, form, fringe, hair, line, outline, taper } from './visitors.js';
 
 const P = (d) => new Path2D(d);
 
@@ -31,7 +31,7 @@ function tuft(g, x, y, n, r, spread = 1) {
 }
 
 /** A chick: a ball of yellow down with a short bill, looking at its mother. */
-function chick(g, x, y, k, flip, r) {
+export function chick(g, x, y, k, flip, r) {
   g.save();
   g.translate(x, y);
   g.scale(flip ? -k : k, k);
@@ -49,10 +49,13 @@ function chick(g, x, y, k, flip, r) {
 }
 
 /** A village hen with two chicks: russet and speckled, her red comb up, yellow feet. */
-function hen(g) {
+export function hen(whole, part) {
   const r = rng(121);
+  const to = cut(whole, part);
   const YELLOW = '#dfa23e';
+  let g = to('legs');
   leg(g, 1.25, -2.4, '#b87f2c', 0.26, 1.15);
+  g = to('body');
   // the tail, a fan of dark feathers behind her
   for (const [a, len, c] of [[-1.42, 3.0, '#3f2c26'], [-1.14, 3.35, '#4a3229'], [-0.86, 3.3, '#54382b'], [-0.58, 2.9, '#5f3f2e'], [-0.3, 2.4, '#6b4630']]) {
     feather(g, 2.3, -5.0, a, len, 1.15, { base: c, light: '#9a6a48', lightAt: [0.5, 0.2], lightAlpha: 0.7, shade: '#241713', shadeFrom: [0.4, 0.3], shadeTo: [0.9, 1.1], vein: '#c49a72' });
@@ -81,7 +84,9 @@ function hen(g) {
   }
   blush(g, 0.4, -1.6, 2.4, 0.5, '#e8c49a', 0.55, 0.35);
   g.restore();
+  g = to('legs');
   leg(g, -0.35, -2.1, YELLOW, 0.28, 1.2);
+  g = to('body');
   // the folded wing with two rows of pale tips
   const wing = P('M -1.35 -5.15 C 0.1 -5.7 2.2 -5.45 3.35 -4.6 C 3.75 -4.25 3.55 -3.6 3.0 -3.4 C 1.8 -2.85 0.2 -2.95 -0.75 -3.5 C -1.5 -3.95 -1.8 -4.8 -1.35 -5.15 Z');
   form(g, wing, [-1.7, -5.7, 3.75, -2.9], { base: '#9a5630', light: '#cf8a54', lightAt: [0.25, 0.2], shade: '#58301e', shadeFrom: [0.4, 0.3], shadeTo: [0.8, 1.1], edge: '#5a3220', edgeWidth: 0.22 });
@@ -98,57 +103,79 @@ function hen(g) {
   form(g, P('M -3.2 -8.0 C -3.65 -8.0 -4.0 -7.75 -4.2 -7.35 C -3.85 -7.4 -3.5 -7.35 -3.2 -7.3 Z'), [-4.2, -8.0, -3.2, -7.3], { base: '#e0a146', light: '#ffd48a', lightAt: [0.4, 0.2], shade: '#a86c24' });
   blush(g, -2.55, -7.75, 0.5, 0.42, '#cf4a3a', 0.75, 0.1);
   eye(g, -2.6, -7.82, 0.21, { iris: '#7a4a1e' });
+  g = to('chicks');
   chick(g, -5.2, 0.05, 0.92, true, r);
   chick(g, 4.6, 0.1, 0.84, false, r);
 }
 
-/** A marsh frog sitting on a flat stone: fresh green with darker spots, a pale stripe down its back, gold eyes. */
-function frog(g) {
+/** A marsh frog sitting on a flat stone: half turned to us: a wide flat head with a large dark eye at each side of it, fresh green with darker spots, cream from its mouth to its belly. */
+export function frog(whole, part) {
   const r = rng(132);
-  const stone = outline([[-4.7, -0.75], [-3.6, -1.35], [-1.2, -1.55], [1.8, -1.5], [4.2, -1.2], [4.9, -0.55], [4.1, 0.05], [1.4, 0.3], [-1.8, 0.3], [-4.2, 0.0]]);
-  form(g, stone.path, [-4.7, -1.55, 4.9, 0.3], { base: '#a9aca4', light: '#dcded4', lightAt: [0.3, 0.1], shade: '#6b716c', shadeFrom: [0.45, 0.3], shadeTo: [0.55, 1.1], edge: '#5f6660', edgeWidth: 0.2 });
+  const to = cut(whole, part);
+  let g = to('stone');
+  const stone = outline([[-5.6, -0.75], [-4.5, -1.35], [-1.8, -1.55], [1.6, -1.5], [4.2, -1.2], [4.9, -0.55], [4.1, 0.05], [1.2, 0.3], [-2.4, 0.3], [-5.0, 0.0]]);
+  form(g, stone.path, [-5.6, -1.55, 4.9, 0.3], { base: '#a9aca4', light: '#dcded4', lightAt: [0.3, 0.1], shade: '#6b716c', shadeFrom: [0.45, 0.3], shadeTo: [0.55, 1.1], edge: '#5f6660', edgeWidth: 0.2 });
   g.save();
   g.clip(stone.path);
-  for (let i = 0; i < 26; i++) blush(g, -4.4 + r() * 9, -1.4 + r() * 1.6, 0.14 + r() * 0.2, 0.07 + r() * 0.08, r() < 0.5 ? '#7c827a' : '#e6e8dc', 0.4, 0.05);
+  for (let i = 0; i < 26; i++) blush(g, -5.2 + r() * 9.8, -1.4 + r() * 1.6, 0.14 + r() * 0.2, 0.07 + r() * 0.08, r() < 0.5 ? '#7c827a' : '#e6e8dc', 0.4, 0.05);
   blush(g, 0.4, -1.2, 3.0, 0.3, '#5c655c', 0.5, 0.2);
   g.restore();
-  tuft(g, -4.3, 0.2, 5, r, 0.9);
+  tuft(g, -5.1, 0.2, 5, r, 0.9);
   tuft(g, 4.4, 0.15, 6, r, 1.0);
   const skin = (path, box, dark) =>
     form(g, path, box, { base: dark ? '#5a8a3a' : '#76ab45', light: '#c0de7c', lightAt: [0.3, 0.2], lightAlpha: dark ? 0.3 : 0.9, shade: '#3c6530', shadeFrom: [0.35, 0.3], shadeTo: [0.8, 1.1], edge: '#3f6a30', edgeWidth: 0.2 });
-  const toes = (x, y, n, len, dark) => {
-    for (let k = 0; k < n; k++) {
-      const a = Math.PI - 0.35 + k * 0.32;
-      line(g, [[x, y], [x + Math.cos(a) * len, y + Math.sin(a) * -len * 0.28 + 0.04]], 0.16, dark ? '#5a8a3a' : '#7bb049');
-      blush(g, x + Math.cos(a) * len, y + Math.sin(a) * -len * 0.28 + 0.04, 0.11, 0.09, dark ? '#5a8a3a' : '#8abb57', 1, 0.01);
+  // four long toes spread flat on the stone, round at their tips
+  const toes = (x, y, k, dark) => {
+    for (const [dx, dy] of [[-0.92, -0.02], [-0.72, 0.27], [-0.2, 0.42], [0.3, 0.26]]) {
+      const tip = [x + dx * k, y + dy * k];
+      line(g, [[x, y - 0.06], [x + dx * k * 0.5, y + dy * k * 0.3], tip], 0.2 * k, dark ? '#4c7a34' : '#69a03f');
+      blush(g, tip[0], tip[1], 0.15 * k, 0.12 * k, dark ? '#5a8a3a' : '#86b954', 1, 0.01);
     }
   };
-  // the far front leg, then the body rising from the haunch to the broad head
-  skin(P('M -1.3 -3.1 C -1.15 -2.3 -1.2 -1.7 -1.45 -1.25 L -0.85 -1.2 C -0.55 -1.8 -0.4 -2.5 -0.4 -3.1 Z'), [-1.5, -3.1, -0.4, -1.2], true);
-  toes(-1.25, -1.22, 3, 0.62, true);
-  // the eyes stand up from the head, which covers their feet
-  const bulge = (x, y, k, dark) =>
-    form(g, P(`M ${x - 0.9 * k} ${y} C ${x - 0.9 * k} ${y - 1.1 * k} ${x + 0.9 * k} ${y - 1.1 * k} ${x + 0.9 * k} ${y} C ${x + 0.9 * k} ${y + 1.1 * k} ${x - 0.9 * k} ${y + 1.1 * k} ${x - 0.9 * k} ${y} Z`), [x - 0.9 * k, y - 0.85 * k, x + 0.9 * k, y + 0.85 * k], {
-      base: dark ? '#5f913c' : '#82b64e', light: '#c8e486', lightAt: [0.35, 0.15], shade: '#4d7d36', shadeAlpha: 0.5,
-    });
-  bulge(-3.3, -5.62, 0.74, true);
-  bulge(-2.05, -5.68, 0.94);
-  const body = outline([[-4.05, -4.55], [-3.75, -5.3], [-3.0, -5.75], [-1.9, -5.85], [-0.6, -5.5], [0.9, -4.85], [2.4, -3.9], [3.45, -2.6], [3.6, -1.6], [2.0, -1.2], [-0.2, -1.3], [-1.7, -1.75], [-2.7, -2.7], [-3.5, -3.6]]);
-  skin(body.path, [-4.1, -5.9, 3.5, -1.2]);
+  // an eye stands up from the side of the head on a round lid, which melts into the head at its foot
+  const lid = (x, y, rx, ry, dark) => {
+    const spare = document.createElement('canvas');
+    spare.width = g.canvas.width;
+    spare.height = g.canvas.height;
+    const s = spare.getContext('2d');
+    s.setTransform(g.getTransform());
+    const path = new Path2D();
+    path.ellipse(x, y, rx, ry, 0, 0, Math.PI * 2);
+    form(s, path, [x - rx, y - ry, x + rx, y + ry], { base: dark ? '#6a9d40' : '#86b951', light: '#c8e486', lightAt: [0.4, 0.12], lightAlpha: dark ? 0.5 : 0.9 });
+    const foot = s.createLinearGradient(0, y - ry * 0.1, 0, y + ry * 0.75);
+    foot.addColorStop(0, 'rgba(0, 0, 0, 0)');
+    foot.addColorStop(1, 'rgba(0, 0, 0, 1)');
+    s.globalCompositeOperation = 'destination-out';
+    s.fillStyle = foot;
+    s.fillRect(x - rx - 1, y - ry * 0.1, rx * 2 + 2, ry * 1.4);
+    g.save();
+    g.resetTransform();
+    g.drawImage(spare, 0, 0);
+    g.restore();
+  };
+  g = to('body');
+  lid(-4.12, -5.6, 0.66, 0.84, true);
+  // the far front leg, set outside the chest
+  skin(outline([[-3.55, -3.6], [-3.0, -3.1], [-3.35, -2.3], [-3.6, -1.6], [-3.65, -1.15], [-4.3, -1.15], [-4.3, -1.75], [-4.2, -2.5], [-4.05, -3.2]]).path, [-4.35, -3.7, -2.9, -1.1], true);
+  toes(-4.0, -1.14, 0.82, true);
+  // the wide head, the back falling away behind it to the haunch, and the round belly between the front legs
+  const body = outline([[-4.62, -4.7], [-4.3, -5.35], [-3.4, -5.72], [-2.2, -5.78], [-0.9, -5.5], [0.5, -4.85], [2.0, -3.9], [3.2, -2.75], [3.6, -1.7], [2.2, -1.2], [0.0, -1.15], [-2.0, -1.12], [-3.3, -1.3], [-3.8, -2.2], [-3.75, -3.2], [-4.35, -4.0]]);
+  skin(body.path, [-4.7, -5.8, 3.6, -1.1]);
   g.save();
   g.clip(body.path);
-  // the cream belly and throat, the pale line down the back, and the spots beside it
-  blush(g, -2.3, -2.6, 1.7, 1.15, '#eef0c8', 0.95, 0.35);
-  blush(g, -0.6, -1.5, 1.8, 0.5, '#eef0c8', 0.85, 0.3);
-  taper(g, [[-2.2, -5.75], [-0.4, -5.3], [1.4, -4.1], [3.1, -2.2]], [0.08, 0.26, 0.06], '#d9ec9c', 0.8);
-  for (const [x, y, rx, ry, a] of [[-1.35, -4.9, 0.42, 0.24, 0.4], [-0.3, -4.35, 0.36, 0.26, 0.5], [0.7, -3.75, 0.42, 0.28, 0.6], [-0.75, -3.6, 0.28, 0.2, 0.4], [1.55, -3.95, 0.24, 0.16, 0.7], [2.2, -3.1, 0.26, 0.18, 0.8]]) {
+  // cream from under the mouth down the belly, flat as a cut piece
+  const cream = P('M -4.6 -4.36 C -3.9 -4.62 -2.4 -4.66 -1.15 -4.12 C -0.75 -3.9 -0.62 -3.4 -0.72 -2.8 C -0.8 -2.1 -0.85 -1.5 -0.6 -1.0 L -4.2 -1.0 L -4.9 -3.6 Z');
+  form(g, cream, [-4.6, -4.6, -0.6, -1.0], { base: '#eceec8', light: '#fbfbe6', lightAt: [0.45, 0.35], shade: '#a9bf78', shadeFrom: [0.5, 0.55], shadeTo: [0.75, 1.15] });
+  taper(g, [[-0.2, -5.12], [0.9, -4.55], [2.0, -3.65], [2.85, -2.75]], [0.04, 0.2, 0.04], '#d9ec9c', 0.6);
+  for (const [x, y, rx, ry, a] of [[-2.75, -5.35, 0.62, 0.2, 0.02], [0.0, -4.3, 0.4, 0.27, 0.5], [0.85, -3.72, 0.4, 0.26, 0.6], [-0.1, -3.45, 0.26, 0.2, 0.4], [2.35, -3.15, 0.26, 0.18, 0.8]]) {
     g.save();
     g.translate(x, y);
     g.rotate(a);
-    blush(g, 0, 0, rx, ry, '#3f6b2c', 0.85, 0.06);
+    blush(g, 0, 0, rx, ry, '#3f6b2c', 0.7, 0.06);
     g.restore();
   }
   g.restore();
+  lid(-1.32, -5.52, 0.98, 0.94);
   // the folded hind leg over the flank and its long foot on the stone
   const thigh = outline([[0.2, -1.6], [0.15, -2.6], [0.9, -3.35], [2.0, -3.3], [3.1, -2.6], [3.75, -1.7], [3.6, -1.15], [2.4, -1.0], [1.0, -1.05]]);
   skin(thigh.path, [0.1, -3.4, 3.8, -1.0]);
@@ -157,47 +184,49 @@ function frog(g) {
   for (const [x, y] of [[1.1, -2.55], [2.0, -2.35], [2.75, -1.95]]) blush(g, x, y, 0.42, 0.18, '#3f6b2c', 0.75, 0.07);
   g.restore();
   skin(P('M 3.3 -1.35 C 2.4 -1.45 1.2 -1.4 0.3 -1.25 C -0.05 -1.15 -0.05 -0.95 0.3 -0.92 L 2.9 -0.88 C 3.5 -0.9 3.8 -1.25 3.3 -1.35 Z'), [-0.1, -1.45, 3.7, -0.88]);
-  toes(0.35, -1.05, 4, 0.78);
+  toes(0.4, -1.06, 1);
   // the near front leg, from its round shoulder down to the stone
-  const arm = outline([[-2.0, -3.75], [-1.3, -3.6], [-1.15, -2.9], [-1.65, -2.2], [-2.05, -1.55], [-2.2, -1.05], [-2.95, -1.05], [-2.85, -1.7], [-2.65, -2.5], [-2.55, -3.25]]);
-  skin(arm.path, [-3.0, -3.8, -1.1, -1.0]);
+  const arm = outline([[-0.95, -3.7], [-0.3, -3.45], [-0.1, -2.75], [-0.6, -2.05], [-0.95, -1.5], [-1.1, -1.0], [-1.85, -1.0], [-1.75, -1.65], [-1.5, -2.4], [-1.4, -3.15]]);
+  skin(arm.path, [-1.9, -3.75, 0, -0.95]);
   g.save();
   g.clip(arm.path);
-  blush(g, -1.85, -3.05, 0.26, 0.16, '#3f6b2c', 0.7, 0.06);
+  for (const [x, y, k] of [[-0.75, -3.0, 1], [-1.05, -2.25, 0.7]]) blush(g, x, y, 0.24 * k, 0.17 * k, '#3f6b2c', 0.65, 0.06);
   g.restore();
-  toes(-2.65, -1.06, 4, 0.66);
-  // the wide mouth, a nostril, the ear drum, and the gold eyes
-  line(g, [[-4.02, -4.4], [-3.1, -3.95], [-1.85, -4.15]], 0.07, '#33562a', 0.85);
-  blush(g, -3.72, -4.95, 0.07, 0.05, '#2c4a22', 0.9, 0.01);
-  blush(g, -1.2, -4.3, 0.25, 0.25, '#4f7a34', 0.6, 0.03);
-  const gold = (x, y, k) => {
-    g.beginPath();
-    g.arc(x, y, 0.52 * k, 0, Math.PI * 2);
-    const grad = g.createRadialGradient(x - 0.12 * k, y - 0.14 * k, 0.05, x, y, 0.52 * k);
-    grad.addColorStop(0, '#fbe08a');
-    grad.addColorStop(0.65, '#dfa838');
-    grad.addColorStop(1, '#8a5c1a');
-    g.fillStyle = grad;
-    g.fill();
-    g.beginPath();
-    g.ellipse(x, y, 0.32 * k, 0.2 * k, 0, 0, Math.PI * 2);
-    g.fillStyle = '#17120c';
-    g.fill();
-    blush(g, x - 0.17 * k, y - 0.19 * k, 0.11 * k, 0.1 * k, '#ffffff', 0.95, 0.01);
+  toes(-1.5, -1.04, 0.95);
+  // the long calm mouth to under the near eye, and two nostrils
+  line(g, [[-4.58, -4.42], [-4.1, -4.6], [-3.3, -4.68], [-2.4, -4.6], [-1.6, -4.34], [-1.1, -4.1]], 0.09, '#2f5224', 0.9);
+  blush(g, -1.06, -4.08, 0.1, 0.08, '#2f5224', 0.9, 0.01);
+  for (const x of [-3.72, -3.2]) blush(g, x, -5.0, 0.075, 0.06, '#2c4a22', 0.9, 0.01);
+  // each eye one dark bead, brown at its foot, with the sky in it
+  const bead = (x, y, rx, ry) => {
+    const path = new Path2D();
+    path.ellipse(x, y, rx, ry, 0, 0, Math.PI * 2);
+    g.fillStyle = '#17120f';
+    g.fill(path);
+    g.save();
+    g.clip(path);
+    blush(g, x, y + ry * 0.72, rx * 0.72, ry * 0.42, '#6d5440', 0.75, 0.05);
+    g.restore();
+    blush(g, x - rx * 0.22, y - ry * 0.4, rx * 0.42, ry * 0.3, '#ffffff', 0.97, 0.01);
   };
-  gold(-3.32, -5.68, 0.72);
-  gold(-2.08, -5.72, 1);
+  g = to('farEye');
+  bead(-4.36, -5.55, 0.34, 0.54);
+  g = to('eye');
+  bead(-1.42, -5.5, 0.64, 0.68);
 }
 
 /** A drake standing: green head over a white ring, chestnut breast, grey flanks, the blue mark in his wing, orange feet. */
-function duck(g) {
+export function duck(whole, part) {
   const r = rng(143);
+  const to = cut(whole, part);
+  let g = to('farFoot');
   const ORANGE = '#e08434';
   const foot = (x, c) => {
     line(g, [[x + 0.2, -1.9], [x, 0]], 0.26, c);
     form(g, P(`M ${x + 0.12} -0.22 C ${x - 0.3} -0.25 ${x - 0.85} -0.1 ${x - 1.05} 0.1 L ${x - 0.55} 0.14 L ${x - 0.35} 0.24 L ${x - 0.05} 0.14 L ${x + 0.25} 0.16 Z`), [x - 1.05, -0.25, x + 0.25, 0.24], { base: c, light: '#ffbf78', lightAt: [0.3, 0.2], lightAlpha: 0.7, shade: '#a85818' });
   };
   foot(1.55, '#c06a26');
+  g = to('body');
   // the tail: white feathers, and the black curl over them
   form(g, P('M 3.7 -4.2 C 4.7 -4.55 5.6 -4.75 6.3 -4.7 C 6.1 -4.1 5.2 -3.3 3.9 -2.8 Z'), [3.7, -4.75, 6.3, -2.8], { base: '#ece8df', light: '#ffffff', shade: '#a7a69f', shadeFrom: [0.4, 0.2], shadeTo: [0.7, 1.1] });
   for (const y of [-4.25, -3.8]) line(g, [[4.2, y + 0.15], [5.0, y], [5.7, y - 0.28]], 0.05, '#a7a69f', 0.7);
@@ -215,7 +244,9 @@ function duck(g) {
   blush(g, 4.0, -3.4, 0.8, 1.0, '#26231f', 0.95, 0.12);
   g.restore();
   taper(g, [[3.9, -4.5], [4.6, -5.2], [5.35, -5.6], [5.0, -4.85]], [0.42, 0.3, 0.1], '#26231f');
+  g = to('foot');
   foot(0.0, ORANGE);
+  g = to('body');
   // the wing, brown-grey over the back, with its blue mark between two white lines
   const wing = P('M -1.3 -4.95 C 0.4 -5.6 2.9 -5.3 4.5 -4.35 C 4.85 -4.05 4.7 -3.75 4.2 -3.65 C 2.7 -3.1 0.5 -2.95 -0.6 -3.4 C -1.5 -3.8 -1.8 -4.6 -1.3 -4.95 Z');
   form(g, wing, [-1.7, -5.6, 4.8, -3.0], { base: '#9d9184', light: '#d2c8b8', lightAt: [0.25, 0.15], shade: '#5e564c', shadeFrom: [0.4, 0.3], shadeTo: [0.8, 1.1], edge: '#5c554c', edgeWidth: 0.2 });
@@ -227,6 +258,7 @@ function duck(g) {
   form(g, mark, [1.1, -4.0, 3.5, -3.2], { base: '#2f6ab0', light: '#7fb6ea', lightAt: [0.4, 0.2], shade: '#1c4478' });
   line(g, [[1.42, -4.03], [2.4, -4.08], [3.42, -4.05]], 0.12, '#f7f4ec');
   line(g, [[1.12, -3.16], [2.1, -3.17], [2.98, -3.3]], 0.12, '#f7f4ec');
+  g = to('head');
   // the neck and the green head as one, the white ring under them, and the broad flat bill
   const head = outline([[-3.95, -7.85], [-3.4, -8.55], [-2.55, -8.7], [-1.8, -8.25], [-1.55, -7.4], [-1.6, -6.4], [-1.4, -5.55], [-2.2, -5.1], [-3.2, -5.15], [-3.3, -6.0], [-3.35, -6.75], [-3.85, -7.2]]);
   form(g, head.path, [-3.95, -8.7, -1.4, -5.1], { base: '#1f6d48', light: '#5fbb82', lightAt: [0.35, 0.22], lightSize: 0.5, shade: '#103a2a', shadeFrom: [0.35, 0.3], shadeTo: [0.95, 1.05] });
@@ -241,8 +273,10 @@ function duck(g) {
 }
 
 /** A ladybird on a broad leaf: a round red back with seven black spots, white cheeks on a black head. */
-function ladybird(g) {
+export function ladybird(whole, part) {
   const r = rng(154);
+  const to = cut(whole, part);
+  let g = to('leaf');
   // the leaf arching from its stalk, its veins paler than itself
   line(g, [[4.9, 0.05], [5.1, -1.6], [4.0, -2.5]], 0.24, '#5d8a3c');
   tuft(g, 4.9, 0.1, 7, r, 1.2);
@@ -255,7 +289,9 @@ function ladybird(g) {
   blush(g, -0.4, -2.35, 3.0, 0.5, '#2f5627', 0.5, 0.25);
   g.restore();
   // six short legs on the leaf
+  g = to('legs');
   for (const [x, dx] of [[-2.15, -0.75], [-0.5, -0.45], [1.3, 0.6]]) line(g, [[x, -3.1], [x + dx * 0.7, -2.85], [x + dx, -2.35]], 0.2, '#1d1714');
+  g = to('body');
   const head = outline([[-2.2, -5.1], [-3.0, -5.0], [-3.7, -4.4], [-3.85, -3.6], [-3.4, -2.95], [-2.4, -2.75], [-1.7, -3.4], [-1.7, -4.5]]);
   form(g, head.path, [-3.85, -5.1, -1.7, -2.75], { base: '#241d1a', light: '#6a5d56', lightAt: [0.35, 0.2], lightSize: 0.45, shade: '#0e0b0a' });
   for (const [a, b] of [[[-3.05, -4.95], [-3.55, -6.0]], [[-2.55, -5.05], [-2.7, -6.2]]]) {
@@ -283,10 +319,12 @@ function ladybird(g) {
 }
 
 /** A woodpecker standing on a young almond's branch: black and white, a red nape, red under the tail. */
-function woodpecker(g) {
+export function woodpecker(whole, part) {
   const r = rng(165);
-  g.save();
-  g.translate(-1.1, 0);
+  whole.save();
+  whole.translate(-1.1, 0);
+  const to = cut(whole, part);
+  let g = to('branch');
   const BARK = '#7d6350';
   const leaf = (x, y, a, s) => {
     g.save();
@@ -313,8 +351,10 @@ function woodpecker(g) {
   leaf(3.3, -2.1, 0.2, 0.95);
   tuft(g, 3.45, 0.3, 8, r, 1.1);
   // the tail hangs down behind the branch
+  g = to('tail');
   form(g, P('M 0.35 -4.9 C 1.0 -3.9 1.55 -2.7 1.95 -1.55 C 1.85 -1.3 1.55 -1.25 1.3 -1.4 C 0.7 -2.4 0.1 -3.4 -0.35 -4.3 Z'), [-0.35, -4.9, 1.95, -1.25], { base: '#24201e', light: '#5e5852', lightAt: [0.4, 0.3], shade: '#0f0d0c' });
   line(g, [[1.55, -1.75], [1.15, -2.65], [0.7, -3.5]], 0.1, '#efe9de', 0.8);
+  g = to('branch');
   leaf(-1.55, -3.62, 2.2, 0.8);
   twig([[3.3, -2.25], [1.4, -3.5], [-1.2, -3.2], [-4.0, -4.4]], [0.54, 0.44, 0.2]);
   leaf(-3.95, -4.38, -2.75, 1.05);
@@ -330,6 +370,7 @@ function woodpecker(g) {
     g.restore();
   }
   // the body, upright
+  g = to('body');
   const body = outline([[-0.75, -9.4], [0.1, -9.6], [0.95, -9.0], [1.6, -7.7], [1.85, -6.1], [1.6, -4.7], [0.8, -3.8], [-0.1, -3.9], [-0.95, -4.9], [-1.35, -6.4], [-1.3, -7.9]]);
   form(g, body.path, [-1.35, -9.6, 1.85, -3.8], { base: '#efe6d6', light: '#fffaf0', lightAt: [0.2, 0.3], shade: '#b3a48e', shadeFrom: [0.3, 0.3], shadeTo: [0.9, 1.1] });
   g.save();
@@ -349,6 +390,7 @@ function woodpecker(g) {
   form(g, P('M 0.3 -8.3 C 0.75 -8.35 1.05 -7.7 1.1 -6.9 C 1.1 -6.35 0.8 -6.1 0.5 -6.35 C 0.3 -7.0 0.2 -7.7 0.3 -8.3 Z'), [0.2, -8.35, 1.1, -6.1], { base: '#f4eee2', light: '#ffffff', shade: '#c0b6a4' });
   for (let k = 0; k < 4; k++) line(g, [[0.8, -5.55 + k * 0.62], [1.5, -5.7 + k * 0.62], [2.4, -5.5 + k * 0.58]], 0.14, '#f2ecdf', 0.92);
   g.restore();
+  g = to('head');
   // the head: a black cap, a white cheek, the black line from the bill, the red nape
   const head = outline([[-1.55, -10.3], [-1.35, -11.0], [-0.6, -11.4], [0.2, -11.2], [0.7, -10.5], [0.7, -9.6], [0.2, -9.0], [-0.6, -8.95], [-1.2, -9.4]]);
   form(g, head.path, [-1.55, -11.4, 0.7, -8.95], { base: '#f3ece0', light: '#ffffff', lightAt: [0.3, 0.4], shade: '#bdb19e', shadeFrom: [0.4, 0.4], shadeTo: [0.9, 1.1] });
@@ -360,12 +402,14 @@ function woodpecker(g) {
   g.restore();
   form(g, P('M -1.42 -10.6 C -2.0 -10.45 -2.55 -10.28 -3.1 -10.05 C -2.5 -10.0 -1.9 -9.98 -1.38 -10.0 Z'), [-3.1, -10.6, -1.38, -9.98], { base: '#4a4744', light: '#8f8a84', lightAt: [0.6, 0.15], shade: '#1f1d1b' });
   eye(g, -0.72, -10.45, 0.2, { iris: '#5a2a1a' });
-  g.restore();
+  whole.restore();
 }
 
 /** A brown hare sitting up: long black-tipped ears, a deep haunch, a pale chest, speckled fur. */
-function hare(g) {
+export function hare(whole, part) {
   const r = rng(176);
+  const to = cut(whole, part);
+  let g = to('body');
   const FUR = { base: '#b08d63', light: '#e4caa0', lightAt: [0.28, 0.2], shade: '#6f5236', shadeFrom: [0.35, 0.3], shadeTo: [0.85, 1.1] };
   const tufts = { len: 0.32, width: 0.22, colour: 'under', fallback: FUR.base, soft: 0.02, fall: 0.8, jitter: 0.45 };
   // the short tail, black over white, then the far foreleg
@@ -431,8 +475,11 @@ function hare(g) {
     g.restore();
     g.restore();
   };
+  g = to('farEar');
   ear(-1.55, -8.4, 0.62, 0.95, true);
+  g = to('ear');
   ear(-2.2, -8.55, 0.26, 1.02);
+  g = to('head');
   // the head: long in the muzzle, a pale cheek and chin, a large amber eye
   const head = outline([[-4.75, -6.7], [-4.35, -7.6], [-3.5, -8.5], [-2.4, -8.95], [-1.35, -8.5], [-0.95, -7.5], [-1.2, -6.4], [-2.1, -5.7], [-3.3, -5.6], [-4.4, -5.9]]);
   form(g, head.path, [-4.75, -8.95, -0.95, -5.6], { ...FUR, lightAt: [0.4, 0.2] });
@@ -444,7 +491,9 @@ function hare(g) {
   speckle(90, -3.8, -8.7, 2.8, 1.9, 0.55);
   g.restore();
   fringe(g, head, 60, 92, { ...tufts, len: 0.28, fall: 1.0 }, r);
+  g = to('eyes');
   eye(g, -2.95, -7.45, 0.36, { iris: '#8a5a24' });
+  g = to('head');
   form(g, P('M -4.85 -6.95 C -4.7 -7.12 -4.4 -7.08 -4.28 -6.9 C -4.38 -6.65 -4.6 -6.55 -4.72 -6.6 C -4.85 -6.7 -4.9 -6.85 -4.85 -6.95 Z'), [-4.9, -7.1, -4.28, -6.55], { base: '#6b4438', light: '#a57a68', lightAt: [0.35, 0.2], shade: '#3c241d' });
   line(g, [[-4.65, -6.58], [-4.45, -6.25], [-4.0, -6.2]], 0.06, '#5c4030', 0.85);
   for (const k of [0, 1, 2]) line(g, [[-4.1, -6.5 + k * 0.12], [-4.9, -6.35 + k * 0.28], [-5.7, -6.3 + k * 0.42]], 0.03, '#fbf3e4', 0.8);

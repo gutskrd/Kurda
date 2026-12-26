@@ -3,7 +3,7 @@ import { Animated, StyleSheet, View, type NativeScrollEvent, type NativeSyntheti
 import { Text } from '../theme/Text';
 import { useNavigation } from '@react-navigation/native';
 import { LinearGradient } from 'expo-linear-gradient';
-import { dateText, gameEmblemNamed } from '@kurda/shared';
+import { dateText, gameEmblemNamed, type EmptySceneName } from '@kurda/shared';
 import { useAuth } from '../auth/AuthContext';
 import { useReducedMotion } from '../a11y/useReducedMotion';
 import { onPostDeleted, samePost, useDeleting } from '../composer/postDeleted';
@@ -24,6 +24,7 @@ import { Skeleton, SkeletonText } from '../theme/Skeleton';
 import { useTheme } from '../theme/ThemeProvider';
 import { radii, spacing, typography } from '../theme/tokens';
 import { PROFILE_TABS, isShareable, sectionOf, type ProfileSections, type ProfileTab } from './sections';
+import { EmptyState } from '../theme/EmptyState';
 
 /** How many tiles a page brings. */
 const PAGE = 12;
@@ -45,6 +46,8 @@ const LABEL = {
   saved: 'saved.title',
 } as const;
 
+/** Who has moved into a tab with nothing in it. */
+const EMPTY: Record<ProfileTab, EmptySceneName> = { photos: 'ladybird', notes: 'ladybird', games: 'tortoise', likes: 'hedgehog', reposts: 'hedgehog', saved: 'hedgehog' };
 const GLYPH: Record<ProfileTab, IconName> = {
   photos: 'photos',
   notes: 'notes',
@@ -251,11 +254,10 @@ export function ActivityTabs({ activity, width }: { activity: ProfileActivitySta
   );
 }
 
-/** The open tab's tiles, three to a row: posts as their picture or their words, games as their cover. */
-export function ActivityGrid({ activity, width }: { activity: ProfileActivityState; width: number }): React.JSX.Element | null {
+/** The open tab's tiles, three to a row: posts as their picture or their words, games as their cover. `onPost` is offered to somebody whose own posts are none. */
+export function ActivityGrid({ activity, width, onPost }: { activity: ProfileActivityState; width: number; onPost?: () => void }): React.JSX.Element | null {
   const { t } = useI18n();
   const dir = useDirection();
-  const { colors } = useTheme();
   const tile = Math.floor((width - 2 * GAP) / 3);
   const size = { width: tile, height: Math.round(tile * 1.25) };
   if (!activity.active) return null;
@@ -266,12 +268,13 @@ export function ActivityGrid({ activity, width }: { activity: ProfileActivitySta
   if (count === 0 && activity.failed) return <SectionFailed onRetry={activity.retry} />;
   if (count === 0) {
     return (
-      <View style={styles.empty}>
-        <View style={[styles.emptyMark, { borderColor: colors.textPrimary }]}>
-          <Icon name={GLYPH[activity.active]} size={34} color={colors.textPrimary} />
-        </View>
-        <Text style={[styles.emptyTitle, { color: colors.textPrimary }]}>{t('profile.nothingHere')}</Text>
-      </View>
+      <EmptyState
+        scene={EMPTY[activity.active]}
+        title={t('profile.nothingHere')}
+        line={games ? t('rankings.empty.line') : undefined}
+        action={onPost && sectionOf(activity.active) === 'posts' ? { label: t('post.open'), onPress: onPost } : undefined}
+        part
+      />
     );
   }
   return (
@@ -447,9 +450,6 @@ const styles = StyleSheet.create({
   foot: { position: 'absolute', left: 0, right: 0, bottom: 0, alignItems: 'center', gap: 4, paddingTop: 28, paddingBottom: 6, paddingHorizontal: spacing.sm },
   footText: { fontSize: typography.sizes.text, fontWeight: typography.weights.semibold, fontVariant: ['tabular-nums'] },
   footDate: { fontSize: typography.sizes.text, opacity: 0.85 },
-  empty: { alignItems: 'center', gap: spacing.ms, paddingTop: spacing.xl + 8, paddingBottom: spacing.lg, paddingHorizontal: spacing.md },
-  emptyMark: { width: 72, height: 72, borderWidth: 2, borderRadius: radii.pill, alignItems: 'center', justifyContent: 'center' },
-  emptyTitle: { fontSize: typography.sizes.title, fontWeight: typography.weights.bold, textAlign: 'center' },
   failed: { alignItems: 'center', justifyContent: 'center', gap: spacing.md, paddingVertical: spacing.lg, paddingHorizontal: spacing.md },
   failedText: { fontSize: typography.sizes.text, lineHeight: FAILED_LINE },
   failedRetry: { fontSize: typography.sizes.text, lineHeight: FAILED_LINE, fontWeight: typography.weights.semibold },

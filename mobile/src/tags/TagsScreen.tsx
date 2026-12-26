@@ -156,7 +156,7 @@ export function TagsScreen({ onExit }: { onExit: () => void }): React.JSX.Elemen
             {/* My claimed tags. */}
             <Text style={[styles.section, { color: colors.textSecondary }]}>{t('tags.yours')}</Text>
             {claimed.length === 0 ? (
-              <EmptyState title={t('tags.none')} />
+              <EmptyState scene="hedgehog" title={t('tags.none')} part />
             ) : (
               claimed.map((stored) => ({ ...stored, displayed: showing.shown(stored.key, stored.displayed) })).map((tag) => (
                 <View key={tag.key} style={[styles.row, { flexDirection: dir.row, backgroundColor: colors.controlTrack }]}>

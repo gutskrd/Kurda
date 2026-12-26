@@ -3,13 +3,13 @@ import {
   DEFAULT_PAPER,
   NOTE_TEXT,
   PAPER_H,
-  PAPER_MARGIN_X,
   PAPER_PRINT,
   PAPER_SIDE,
   PAPER_W,
   letterPaperSvg,
   paintColor,
   paperColors,
+  paperInsets,
   paperLay,
   strokeLayers,
   type LetterDecor,
@@ -37,9 +37,6 @@ const HALF_PAGE = PAPER_H / 2;
 /** How far above its rule a line of writing sits, in page units: a hair, so the letters stand on the line and their tails cross it. */
 const LIFT = 5;
 
-/** Where the writing begins on 'margin' paper: a little after its red line. */
-const MARGIN_WRITING = PAPER_MARGIN_X + 30;
-
 /** Whether the page is drawn dark (theme/theme.ts puts the scheme on the root element), followed as it changes. */
 export function useScheme(): 'light' | 'dark' {
   const read = (): 'light' | 'dark' => (typeof document !== 'undefined' && document.documentElement.dataset.theme === 'light' ? 'light' : 'dark');
@@ -57,6 +54,7 @@ export function useScheme(): 'light' | 'dark' {
 export function sheetStyle(paper: LetterPaper, scheme: 'light' | 'dark'): React.CSSProperties {
   const c = paperColors(paper, scheme);
   const { text, rule, first } = paperLay(paper);
+  const { left, right } = paperInsets(paper);
   return {
     '--sheet': c.sheet,
     '--sheet-ink': c.ink,
@@ -66,8 +64,8 @@ export function sheetStyle(paper: LetterPaper, scheme: 'light' | 'dark'): React.
     '--rule-u': rule,
     '--top-u': first - LIFT,
     '--foot-u': PAPER_SIDE + (PAPER_PRINT[paper.style]?.foot ?? 0),
-    '--side-u': PAPER_SIDE,
-    '--start-u': paper.style === 'margin' ? MARGIN_WRITING : PAPER_SIDE,
+    '--side-u': right,
+    '--start-u': left,
     '--type-u': text,
   } as React.CSSProperties;
 }

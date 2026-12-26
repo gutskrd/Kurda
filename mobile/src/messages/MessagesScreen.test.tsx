@@ -263,7 +263,6 @@ describe('Messages', () => {
     await screen.findByTestId('conversation-dm:u-azad');
     fireEvent.click(screen.getByRole('button', { name: 'Groups' }));
     expect(screen.getByText('No groups yet')).toBeTruthy();
-    expect(screen.getByText('Start a group and add your friends to chat together.')).toBeTruthy();
     fireEvent.click(emptyNewGroup());
     expect(screen.getByLabelText('Name')).toBeTruthy();
   });
@@ -275,7 +274,7 @@ describe('Messages', () => {
     fireEvent.change(screen.getByLabelText('Search conversations'), { target: { value: 'roj' } });
     expect(rowNames()).toEqual(['dm:u-rojhat']);
     fireEvent.change(screen.getByLabelText('Search conversations'), { target: { value: 'nobody' } });
-    expect(screen.getByText('No conversations match “nobody”.')).toBeTruthy();
+    expect(screen.getByText('No conversations match “nobody”')).toBeTruthy();
     // No request per letter: the list is filtered where it is.
     expect(client.calls.length).toBe(asked);
     fireEvent.click(screen.getByRole('button', { name: 'Clear search' }));

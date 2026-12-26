@@ -55,6 +55,7 @@ import { Avatar } from './Avatar';
 import { equip } from './cosmetics';
 import { GiftWall } from './GiftWall';
 import { VaultEntry } from '../vault/VaultEntry';
+import { EmptyNote } from '../theme/EmptyState';
 
 export type CollectionTab = 'badges' | 'icons' | 'gifts';
 const TABS: readonly CollectionTab[] = ['badges', 'icons', 'gifts'];
@@ -416,7 +417,7 @@ function BadgesTab({
             })}
           </Grid>
         ) : (
-          <Text style={[styles.quiet, { color: colors.textSecondary }]}>{t('collection.noBadges')}</Text>
+          <EmptyNote scene="hedgehog">{t('collection.noBadges')}</EmptyNote>
         )}
       </Section>
       {whose.own ? (
@@ -613,7 +614,7 @@ function IconsTab({
   if (icons.length === 0) {
     return (
       <View style={styles.none}>
-        <Text style={[styles.quiet, dir.text, { color: colors.textSecondary }]}>{t('collection.noIcons')}</Text>
+        <EmptyNote scene="hedgehog">{t('collection.noIcons')}</EmptyNote>
         {own ? (
           <ClayButton
             label={t('collection.toShop')}

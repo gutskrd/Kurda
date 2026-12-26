@@ -144,7 +144,7 @@ export function MemoryMakeScreen({ memoryId, onExit }: { memoryId?: string; onEx
           onEndReached={() => void loadMore()}
           onEndReachedThreshold={0.5}
           ListHeaderComponent={shown.length > 0 ? <Text style={[styles.line, dir.text, { color: colors.textSecondary }]}>{t('memories.choose')}</Text> : null}
-          ListEmptyComponent={<EmptyState title={t('memories.noDays')} action={{ label: t('roj.share'), onPress: () => navigation.navigate('RojMake') }} />}
+          ListEmptyComponent={<EmptyState scene="ladybird" title={t('memories.none')} body={t('memories.noDays')} action={{ label: t('roj.share'), onPress: () => navigation.navigate('RojMake') }} />}
           ListFooterComponent={<PageFoot state={foot} onRetry={() => void loadMore(true)} />}
           renderItem={({ item, index }) => {
             const place = chosen.findIndex((c) => c.id === item.id);

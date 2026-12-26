@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type Dispatch, type SetStateAction } from 'react';
-import { Animated, Dimensions, Keyboard, Pressable, StyleSheet, View } from 'react-native';
+import { Animated, Dimensions, Keyboard, Platform, Pressable, StyleSheet, View, type TextStyle } from 'react-native';
 import { GestureDetector } from 'react-native-gesture-handler';
 import Moving from 'react-native-reanimated';
 import { ArabicScript, Text, TextInput } from '../theme/Text';
@@ -15,7 +15,9 @@ import {
   PAPER_W,
   STICKERS_MAX,
   letterProblem,
+  paperInsets,
   paperLay,
+  isDarkTone,
   type DrawTool,
   type LetterDecor,
   type LetterPaper,
@@ -60,7 +62,6 @@ import {
   turnNote,
   undo,
   widthFor,
-  writingInsets,
   type Drawing,
   type PenSize,
 } from './paperKit';
@@ -79,14 +80,17 @@ import {
   writingFrame,
   writingType,
 } from './PaperSheet';
+import { LeavesWhole } from './LeavesWhole';
 import { PaperChoices } from './PaperChoices';
 import { Choice, EraserSample, Glyph, PaintDot, ReadyPapers, SizeDot, SwatchRow, ToolAction, ToolBar, ToolSample, type PaperTool } from './PaperTools';
 import { CaretMirror } from '../writing/CaretMirror';
-import { Carriage, useCarriage } from '../writing/Carriage';
+import { Carriage, lampOf, machineReach, useCarriage } from '../writing/Carriage';
 import { FirstLine, useTypeOut } from '../writing/FirstLine';
 import { LampSwitch } from '../writing/LampSwitch';
 import { useLightsOut } from '../writing/lightsOut';
-import { SheetTop } from '../writing/SheetTop';
+import { ROOM_DARK, RoomGlow, warmed } from '../writing/RoomLight';
+import { SheetBend, SheetTop } from '../writing/SheetTop';
+import { TypedInk } from '../writing/TypedInk';
 import { fontOf, hasArabic, useWritingFaces } from '../writing/faces';
 import { useTypewriterFeel } from '../writing/typewriterFeel';
 import type { PaperHost } from './usePaperScroll';
@@ -224,6 +228,8 @@ export interface PaperDeskProps {
   short?: boolean;
   /** How much of what stands under the sheet is to show while the sheet is written on. */
   below?: number;
+  /** How far the typewriter's sheet may reach past the desk's sides, in points, so its paper runs the width of the screen. */
+  bleed?: number;
   /** Handed the bar of tools, for a host that keeps it in sight as the page scrolls. The desk draws it itself otherwise. */
   onTools?: (tools: React.ReactNode) => void;
   /** Which page of the text is on the desk, and the paper of them all, whose drawings share one post's room. */
@@ -259,6 +265,7 @@ export function PaperDesk({
   asked,
   short = false,
   below = 0,
+  bleed = 0,
   onTools,
   page = 0,
   whole,
@@ -280,11 +287,13 @@ export function PaperDesk({
   const [notesFull, setNotesFull] = useState(false);
   // The height of the writing alone, in points (measured by its twin).
   const [wordsTall, setWordsTall] = useState(0);
-  const [width, setWidth] = useSheetWidth();
   const sheet = useSheetColors(paper);
   const font = fontOf(paper);
-  // Where the caret is in the words, null at their end, where it almost always is.
+  const typewriter = font === 'typewriter';
+  const [width, setWidth] = useSheetWidth(typewriter ? bleed : 0);
+  // Where the caret is in the words, null at their end, where it almost always is, and whether some of them are picked out.
   const [caretAt, setCaretAt] = useState<number | null>(null);
+  const [picked, setPicked] = useState(false);
   const [focused, setFocused] = useState(false);
   // The first lines on offer for an empty page are showing.
   const [asksFirst, setOffering] = useState(false);
@@ -596,7 +605,8 @@ export function PaperDesk({
   const lineBefore = below > 0 ? 0 : 1;
   const caretTop =
     caretLine === null ? Math.max(0, written - (lay.foot + lay.rule * 2) * scale) : caretLine < lineBefore ? 0 : lay.top * scale + (caretLine - lineBefore) * step;
-  const caretFoot = caretLine === null ? caretTop + lay.rule * 3 * scale : lay.top * scale + (caretLine + CARRIAGE_FOOT) * step;
+  const machine = typewriter ? machineReach({ step, size: lay.text * scale }, width) : CARRIAGE_FOOT * step;
+  const caretFoot = caretLine === null ? caretTop + lay.rule * 3 * scale : lay.top * scale + caretLine * step + machine;
   const underCaret = below > 0 ? length * scale - caretFoot + below : UNDER_CARRIAGE;
   const keepCaretInSight = (): void => {
     if (typing.current) host?.reveal(caret.current, { room: underCaret });
@@ -795,17 +805,22 @@ export function PaperDesk({
   // The face's half for the script of what the field holds, or of its placeholder while it is empty.
   const type = writingType(scale, paper, body || placeholder);
   const direction = writingDirection(body, rtl);
-  const inset = writingInsets(paper.style);
-  const lineFrame = { top: lay.top * scale, step, start: direction.writingDirection === 'rtl' ? width - inset.right * scale : inset.left * scale };
+  const inset = paperInsets(paper);
+  const lineFrame = { top: lay.top * scale, step, size: lay.text * scale, rtl: direction.writingDirection === 'rtl', start: direction.writingDirection === 'rtl' ? width - inset.right * scale : inset.left * scale };
   // What is printed at the head, or cut into its edge, reaches the sheet's corners, which then stay square.
   const printed = Boolean(PAPER_PRINT[paper.style]?.head);
   const curved = !printed && !paper.edge;
   const firstLineTop = printed ? lineFrame.top + step + spacing.sm : Math.max(2, lineFrame.top - FIRST_LINE_ABOVE);
   const empty = body.length === 0;
+  const twin = body.endsWith('\n') || empty ? `${body} ` : body;
   const offerFirst = tool === 'write' && page === 0 && !short && empty && !typeOut.typing;
   // The carriage rides the page while it is written on, waits at the start of an empty one, and stays with its lamp
-  // while the lights are out, so the room does not light up whenever the keyboard goes.
-  const showCarriage = tool === 'write' && (focused || empty || typeOut.typing || lightsOut) && !offering;
+  // while the lights are out, so the room does not light up whenever the keyboard goes. The typewriter stands under what
+  // it wrote, but for a caret further up, where it would hide the lines under it.
+  const showCarriage = tool === 'write' && (focused || empty || typeOut.typing || lightsOut || (typewriter && caretAt === null)) && !offering;
+  const lamp = showCarriage && lightsOut;
+  const night = isDarkTone(paper.tone);
+  const edge = lamp ? ROOM_DARK : sheet.edge;
 
   return (
     <View ref={canvas} collapsable={false} style={styles.block}>
@@ -815,19 +830,20 @@ export function PaperDesk({
         </View>
       )}
       <View ref={host?.row?.('choices')} collapsable={false}>
-        {panel}
+        <LeavesWhole past={host?.past}>{panel}</LeavesWhole>
       </View>
 
       {/* The sheet and its curved top together, the curve beside the sheet rather than in it so it can cover the sheet's own edge at the corners. */}
-      <Animated.View style={[styles.sheetHolder, sliding]}>
+      <Animated.View ref={host?.sheet} style={[styles.sheetHolder, typewriter && { marginHorizontal: -bleed, marginTop: host?.roll && !short ? RISE : 0 }, sliding]}>
         <View
           ref={sheetView}
           collapsable={false}
           onLayout={(e) => setWidth(e.nativeEvent.layout.width)}
-          style={[styles.sheet, { height: length * scale, backgroundColor: sheet.sheet, borderColor: sheet.edge }]}
+          style={[styles.sheet, { height: length * scale, backgroundColor: sheet.sheet, borderColor: edge }]}
           testID={id('sheet')}
         >
-          <PaperPicture paper={paper} length={length} width={width} bent={curved && !paper.feel} />
+          <PaperPicture paper={paper} length={length} width={width} bent={curved && !paper.feel && !typewriter} />
+          {lamp ? <RoomGlow at={carriage.at} lamp={lampOf(font, lineFrame, width)} width={width} night={night} /> : null}
           <StrokeLines strokes={drawing.strokes} tone={paper.tone} length={length} width={width} rubbed={rubbed} fade={fade} />
           {drawingOn && pen.tool !== 'eraser' ? <LiveLines lines={hand.lines} first={hand.first} pen={line} tone={paper.tone} length={length} width={width} /> : null}
 
@@ -844,9 +860,12 @@ export function PaperDesk({
                 selection={naming?.selection}
                 onSelectionChange={(e) => {
                   naming?.onSelectionChange?.(e);
-                  const end = e.nativeEvent.selection.end;
+                  const { start, end } = e.nativeEvent.selection;
                   setCaretAt(end < bodyNow.current.length ? end : null);
+                  setPicked(start !== end);
                 }}
+                // The typewriter's hammer stands where the next letter lands, in place of a caret.
+                selectionColor={typewriter && caretAt === null && !picked ? 'transparent' : undefined}
                 multiline
                 scrollEnabled={false}
                 allowFontScaling={false}
@@ -868,7 +887,7 @@ export function PaperDesk({
                 }}
                 onContentSizeChange={keepCaretInSight}
                 testID={id('input')}
-                style={[styles.writing, type, writingFrame(paper, scale), direction, { paddingBottom: lay.foot * scale, minHeight: Math.min(length, PAPER_H) * scale, color: sheet.ink }]}
+                style={[styles.writing, type, writingFrame(paper, scale), direction, { paddingBottom: lay.foot * scale, minHeight: Math.min(length, PAPER_H) * scale, color: typewriter ? 'transparent' : sheet.ink }, typewriter && caretAt === null && NO_CARET]}
               />
               <View ref={caret} collapsable={false} pointerEvents="none" onLayout={keepCaretInSight} style={[styles.caret, { top: caretTop, height: caretFoot - caretTop }]} />
             </View>
@@ -884,8 +903,9 @@ export function PaperDesk({
               />
             ) : null}
             {/*
-              The writing's hidden twin in the same type and width, measured to know how far down the writing reaches. A
-              field's content size is not reliable across platforms, and the sheet length and new-note placement use this.
+              The writing's twin in the same type and width, measured to know how far down the writing reaches. A field's
+              content size is not reliable across platforms, and the sheet length and new-note placement use this. It is
+              hidden, but for a typewriter's, which shows its uneven ink over the field's own words, left clear.
             */}
             <Text
               accessibilityElementsHidden
@@ -896,9 +916,11 @@ export function PaperDesk({
                 setWordsTall(Math.max(0, e.nativeEvent.layout.height - lay.top * scale));
                 keepCaretInSight();
               }}
-              style={[styles.twin, type, writingFrame(paper, scale), direction]}
+              textBreakStrategy="simple"
+              style={[styles.twin, !typewriter && styles.hidden, type, writingFrame(paper, scale), direction]}
+              testID={id('twin')}
             >
-              {body.endsWith('\n') || body.length === 0 ? `${body} ` : body}
+              {typewriter ? <TypedInk text={twin} ink={sheet.ink} /> : twin}
             </Text>
           </ArabicScript.Provider>
           {offerFirst ? (
@@ -962,9 +984,23 @@ export function PaperDesk({
             testID={id('sticker')}
           />
 
+          {curved && typewriter && host?.gone ? <SheetBend width={width} sheet={lamp ? warmed(sheet.sheet, night) : sheet.sheet} gone={host.gone} /> : null}
           {/* Over everything on the sheet, so with the lights out the room's dark falls on the notes and stickers too. */}
           {showCarriage ? (
-            <Carriage caret={carriage.caret} move={carriage.move} font={font} frame={lineFrame} width={width} colors={sheet} lamp={lightsOut} />
+            <Carriage
+              caret={carriage.caret}
+              move={carriage.move}
+              text={body}
+              page={page}
+              font={font}
+              frame={lineFrame}
+              width={width}
+              colors={sheet}
+              lamp={lightsOut}
+              onLamp={setLightsOut}
+              roll={host?.roll}
+              at={carriage.at}
+            />
           ) : null}
 
           {drawingOn ? (
@@ -973,7 +1009,7 @@ export function PaperDesk({
             </GestureDetector>
           ) : null}
         </View>
-        {curved ? <SheetTop width={width} edge={sheet.edge} /> : null}
+        {curved ? <SheetTop width={width} edge={edge} deep={typewriter} gone={typewriter ? host?.gone : undefined} /> : null}
       </Animated.View>
       <StickerSheet
         visible={picking}
@@ -987,14 +1023,18 @@ export function PaperDesk({
   );
 }
 
-/** How far the carriage hangs under the top of the line being typed, in lines. */
+/** How far a pen's carriage hangs under the top of the line being written, in lines. */
 const CARRIAGE_FOOT = 1.6;
 /** Air between it and the keyboard, in points. */
 const UNDER_CARRIAGE = 8;
+/** A field without its caret; the phones take the colour from `selectionColor`. */
+const NO_CARET = Platform.OS === 'web' ? ({ caretColor: 'transparent' } as TextStyle) : null;
 /** How far above the first line "Need a first line?" sits, in points: its own height and a little air. */
 const FIRST_LINE_ABOVE = 34;
 /** How far the sheet of a page turned to slides in from, in points. */
 const SLIDE = 56;
+/** How far under the tools a typewriter's sheet starts, in points: the room its paper rises into as it is fed. */
+const RISE = 24;
 /** The size its lines are offered at, in page units. */
 const FIRST_LINE_SIZE = 44;
 
@@ -1084,6 +1124,7 @@ const styles = StyleSheet.create({
   sheet: { alignSelf: 'stretch', overflow: 'hidden', borderRadius: radii.xs, borderWidth: StyleSheet.hairlineWidth },
   writing: { minHeight: MIN_TOUCH_TARGET, textAlignVertical: 'top', includeFontPadding: false },
   caret: { position: 'absolute', left: 0, right: 0 },
-  twin: { position: 'absolute', left: 0, right: 0, top: 0, opacity: 0 },
+  twin: { position: 'absolute', left: 0, right: 0, top: 0 },
+  hidden: { opacity: 0 },
   firstLine: { position: 'absolute' },
 });

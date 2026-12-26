@@ -87,7 +87,7 @@ export function PracticeScreen({
     const retry = isRetryable(error) ? { label: t('common.retry'), onPress: () => setReloadKey((k) => k + 1) } : null;
     return (
       <Centered>
-        <EmptyState art="offline" title={t('practice.startFailed')} body={describeError(error, t)} action={retry ?? back} secondary={retry ? back : undefined} />
+        <EmptyState scene="stork" title={t('practice.startFailed')} body={describeError(error, t)} action={retry ?? back} secondary={retry ? back : undefined} />
       </Centered>
     );
   }
@@ -106,6 +106,7 @@ export function PracticeScreen({
     return (
       <Centered>
         <EmptyState
+          scene="hoopoe"
           title={t(kind ? 'practice.emptyKind.title' : 'practice.empty.title')}
           body={t(kind ? 'practice.emptyKind.body' : 'practice.empty.body')}
           action={next ?? back}

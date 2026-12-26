@@ -166,7 +166,7 @@ describe('Settings', () => {
     expect(screen.getByTestId('found-cache').textContent).toContain('Storage and data');
 
     fireEvent.change(search, { target: { value: 'zzzz' } });
-    expect(screen.getByText('No settings match “zzzz”.')).toBeTruthy();
+    expect(screen.getByText('No settings match “zzzz”')).toBeTruthy();
 
     // The ✕ closes it, and the list is back.
     fireEvent.click(screen.getByRole('button', { name: 'Close' }));

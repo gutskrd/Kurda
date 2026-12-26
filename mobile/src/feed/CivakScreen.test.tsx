@@ -65,11 +65,12 @@ describe('Home', () => {
     act(() => postShared(mine));
     expect(scroll).toHaveBeenLastCalledWith(expect.objectContaining({ y: 800 }));
     turnTo(1);
-    const pages = screen.getAllByTestId('post-page').map((page) => page.textContent);
-    expect(pages[0]).toContain('Silav ji min');
-    expect(pages[1]).toContain('Words a');
+    const pages = screen.getAllByTestId('post-page');
+    // Laid on a typewriter's paper, whose words are drawn in ink and said by their label.
+    expect(within(pages[0]!).getByLabelText('Silav ji min')).toBeTruthy();
+    expect(pages[1]!.textContent).toContain('Words a');
     act(() => postDeleted({ targetType: 'library', id: 'mine' }));
-    expect(screen.queryByText('Silav ji min')).toBeNull();
+    expect(screen.queryByLabelText('Silav ji min')).toBeNull();
   });
 
   it('opens on today, with the posts one tap or one swipe further', async () => {
@@ -120,7 +121,7 @@ describe('Home', () => {
     const list = screen.getByTestId('civak-list') as HTMLElement & { scrollTo: (to: { y: number }) => void };
     const scroll = vi.spyOn(list, 'scrollTo').mockImplementation(() => undefined);
     act(() => postShared({ id: 'mine', authorId: 'me', type: 'gotin', title: null, body: 'Silav ji min', status: 'published', media: [], meme: false, sourceCredit: null, updatedAt: '2026-12-24T10:00:00Z' }));
-    expect(within(today).getByText('Silav ji min')).toBeTruthy();
+    expect(within(today).getByLabelText('Silav ji min')).toBeTruthy();
     expect(scroll).toHaveBeenLastCalledWith(expect.objectContaining({ y: 0 }));
   });
 
@@ -187,7 +188,7 @@ describe('Home', () => {
     const shown = vi.fn();
     const path = '/home?scope=all&section=gotin&kind=cirok';
     const client = openHome([], { [`GET ${path}`]: ok({ pages: [post('s1')], next: null }) }, { props: { section: 'gotin', kind: 'cirok', onFilterShown: shown } });
-    expect(await screen.findByText('Words s1')).toBeTruthy();
+    expect(await screen.findByLabelText('Words s1')).toBeTruthy();
     expect(shown).toHaveBeenCalledTimes(1);
     expect(screen.getByTestId('home-narrowed').textContent).toContain('Writing · Story');
     expect(gets(client, path)).toBe(1);
@@ -250,7 +251,7 @@ describe('Home', () => {
   it('offers a way back to everything when nothing of a kind is there', async () => {
     openHome([post('a')], { 'GET /home?scope=all&section=dimen&kind=mim': ok({ pages: [], next: null }) });
     await narrowTo('Meme');
-    expect(await screen.findByText('Nothing here yet.')).toBeTruthy();
+    expect(await screen.findByText('Nothing found')).toBeTruthy();
     fireEvent.click(within(screen.getByTestId('civak-list')).getByRole('button', { name: 'Show everything' }));
     expect(await screen.findByText('Words a')).toBeTruthy();
   });
@@ -290,7 +291,7 @@ describe('Home’s pages', () => {
     await screen.findByText('Words a');
     act(() => turnTo(1));
     const end = await screen.findByTestId('rest-page-seen');
-    expect(within(end).getByText('That’s everything new. Time for a break.')).toBeTruthy();
+    expect(within(end).getByText('You’re all caught up')).toBeTruthy();
     expect(within(end).queryByRole('button')).toBeNull();
   });
 
@@ -432,6 +433,28 @@ describe('a post that leaves Home', () => {
       ]),
     );
     stop();
+  });
+
+  it('reads on when every post was put away, and says all is read at the end rather than welcoming a newcomer', async () => {
+    openHome(
+      [post('away1')],
+      {
+        'POST /posts/library/away1/not-interested': ok({ ok: true }),
+        'POST /posts/library/away2/not-interested': ok({ ok: true }),
+        [`GET ${FIRST}&cursor=c1`]: ok({ pages: [post('away2')], next: null }),
+      },
+      { next: 'c1' },
+    );
+    const putAway = async (words: string): Promise<void> => {
+      await screen.findByText(words);
+      fireEvent.click(screen.getByTestId('page-menu'));
+      chooseWay('Not interested');
+      await waitFor(() => expect(screen.queryByText(words)).toBeNull());
+    };
+    await putAway('Words away1');
+    await putAway('Words away2');
+    expect(await screen.findByText('You’re all caught up')).toBeTruthy();
+    expect(screen.queryByText(en['civak.empty.welcome'])).toBeNull();
   });
 
   it('comes back with the reason when the server refuses the mute', async () => {

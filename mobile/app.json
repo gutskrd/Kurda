@@ -241,7 +241,7 @@
         "expo-font",
         {
           "fonts": [
-            "./assets/fonts/SpecialElite-Regular.ttf",
+            "./assets/fonts/HevaloType-Regular.ttf",
             "./assets/fonts/Vazirmatn-Regular.ttf",
             "./assets/fonts/Caveat-Regular.ttf",
             "./assets/fonts/ArefRuqaa-Regular.ttf",

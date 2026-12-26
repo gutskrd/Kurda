@@ -249,7 +249,7 @@ export function SocialScreen({ onExit }: { onExit: () => void }) {
               ) : searchError ? (
                 <ErrorRetry message={describeError(searchError, t)} onRetry={() => void runSearch(query.trim())} />
               ) : (
-                <EmptyState title={t('friends.noResults')} />
+                <EmptyState scene="duck" title={t('friends.noResults')} />
               )
             }
           />
@@ -273,7 +273,7 @@ export function SocialScreen({ onExit }: { onExit: () => void }) {
             }
             renderItem={({ item, index }) => <Rise delay={enter(index)}>{row(item, friendButtons(item))}</Rise>}
             ListEmptyComponent={
-              settled ? <EmptyState title={t('play.sheet.noFriends')} /> : <PeopleSkeleton buttons={[PICTURE_BUTTON, PICTURE_BUTTON]} />
+              settled ? <EmptyState scene="hare" title={t('follow.none.friends')} /> : <PeopleSkeleton buttons={[PICTURE_BUTTON, PICTURE_BUTTON]} />
             }
             ListFooterComponent={
               <View style={styles.group}>

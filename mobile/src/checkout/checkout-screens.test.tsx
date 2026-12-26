@@ -439,6 +439,6 @@ describe('the purchase history', () => {
   it('says so plainly when nothing was bought', async () => {
     testAuth.client = fakeClient({ 'GET /me/iap/receipts': ok({ receipts: [], subscriptions: [] }) });
     show(<PurchaseHistory />, checkoutOf());
-    expect(await screen.findByText('Nothing has been bought on this account.')).toBeTruthy();
+    expect(await screen.findByText('Nothing has been bought on this account')).toBeTruthy();
   });
 });

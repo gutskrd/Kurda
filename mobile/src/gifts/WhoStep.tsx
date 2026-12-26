@@ -14,6 +14,7 @@ import { useTheme } from '../theme/ThemeProvider';
 import { radii, spacing, typography } from '../theme/tokens';
 import type { GiftFriend } from './pickerRules';
 import { pickerStyles } from './pickerStyles';
+import { EmptyState } from '../theme/EmptyState';
 
 /** The gift picker's first step in a group: which of your friends among the members the gift goes to. */
 export function WhoStep({
@@ -46,8 +47,7 @@ export function WhoStep({
   if (friends.length === 0) {
     return (
       <View style={pickerStyles.body}>
-        <Text style={[pickerStyles.note, dir.text, { color: colors.textSecondary }]}>{t('gift.picker.noFriendsHere')}</Text>
-        <Text style={[pickerStyles.note, dir.text, { color: colors.textSecondary }]}>{t('gift.picker.onlyFriends')}</Text>
+        <EmptyState scene="hare" title={t('gift.picker.noFriendsHere')} body={t('gift.picker.onlyFriends')} part />
       </View>
     );
   }

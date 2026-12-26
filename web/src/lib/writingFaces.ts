@@ -19,7 +19,7 @@ export function registerWritingFace(face: WritingFace): void {
   registered.add(face.file);
   if (typeof FontFace === 'undefined' || typeof document === 'undefined' || !document.fonts) return;
   try {
-    const descriptors = { display: 'swap', sizeAdjust: `${Math.round(face.scale * 100)}%` } as FontFaceDescriptors;
+    const descriptors = { display: 'swap', sizeAdjust: `${Math.round(face.scale * 1000) / 10}%` } as FontFaceDescriptors;
     document.fonts.add(new FontFace(face.family, `url(${faceUrl(face)}) format('woff2')`, descriptors));
   } catch {
     // A face the browser refuses leaves the words in the app's face.

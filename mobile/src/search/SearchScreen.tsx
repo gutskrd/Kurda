@@ -431,7 +431,7 @@ export function SearchScreen({ onExit }: { onExit: () => void }): React.JSX.Elem
         </View>
 
         {!typed && suggestionsSettled && recents.length === 0 && suggestions.length === 0 && discovered === 0 ? (
-          <EmptyState title={t('search.start')} body={t('search.start.body')} />
+          <EmptyState scene="hoopoe" title={t('search.start')} />
         ) : null}
 
         {section(
@@ -487,7 +487,7 @@ export function SearchScreen({ onExit }: { onExit: () => void }): React.JSX.Elem
         {/* Still waiting on the server: its rows in grey, where they will be. */}
         {looking && peopleShown.length === 0 && wordsShown.length === 0 ? <ResultsSkeleton /> : null}
 
-        {nothing ? <EmptyState title={tooShort ? t('search.keepTyping') : t('search.empty', { query: term })} /> : null}
+        {nothing ? <EmptyState scene={tooShort ? 'hoopoe' : 'duck'} title={tooShort ? t('search.keepTyping') : t('search.empty', { query: term })} /> : null}
 
         {typed && !looking && failure ? <ErrorRetry message={describeError(failure, t)} onRetry={() => setAttempt((n) => n + 1)} /> : null}
       </ScrollView>

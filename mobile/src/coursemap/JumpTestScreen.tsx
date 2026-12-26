@@ -1,6 +1,5 @@
 import { useEffect, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
-import { Text } from '../theme/Text';
 import { PATH_JUMP, type RecordedAnswer } from '@kurda/shared';
 import { useAuth } from '../auth/AuthContext';
 import { describeError, isRetryable } from '../api/errors';
@@ -10,11 +9,9 @@ import { useI18n } from '../i18n/I18nContext';
 import { SessionLoading, SessionPlayer } from '../lesson/LessonPlayerScreen';
 import type { Exercise, SessionView } from '../lesson/types';
 import { PRACTICE_PATHS } from '../practice/PracticeScreen';
-import { display } from '../theme/fonts';
-import { ClayButton, GradientBackground } from '../theme/glass';
-import { useTheme } from '../theme/ThemeProvider';
-import { spacing, typography } from '../theme/tokens';
+import { GradientBackground } from '../theme/glass';
 import { JumpResults } from './JumpResults';
+import { EmptyState } from '../theme/EmptyState';
 
 /** The start-test response (api/src/jump/service.ts `JumpTest`). */
 export interface JumpTestStart {
@@ -44,7 +41,6 @@ export function JumpTestScreen({
   onAgain: () => void;
 }): React.JSX.Element {
   const { client } = useAuth();
-  const { colors } = useTheme();
   const { t, locale } = useI18n();
   const [start, setStart] = useState<JumpTestStart | null>(null);
   const [error, setError] = useState<ApiError | null>(null);
@@ -73,18 +69,18 @@ export function JumpTestScreen({
         : code === 'JUMP_EMPTY'
           ? t('coursemap.jump.empty')
           : describeError(error, t);
+    const onward = { label: t('coursemap.jump.keepLearning'), onPress: onPath };
     const again = code !== 'JUMP_LIMIT' && code !== 'JUMP_EMPTY' && isRetryable(error);
     return (
       <GradientBackground>
         <View style={styles.centered}>
-          <Text style={[styles.title, { color: colors.textPrimary }]} accessibilityRole="header">
-            {title}
-          </Text>
-          <Text style={[styles.detail, { color: colors.textSecondary }]}>{detail}</Text>
-          <View style={styles.actions}>
-            {again ? <ClayButton label={t('common.retry')} tone="primary" size="large" onPress={() => setAttempt((n) => n + 1)} /> : null}
-            <ClayButton label={t('coursemap.jump.keepLearning')} tone={again ? 'neutral' : 'primary'} size="large" onPress={onPath} />
-          </View>
+          <EmptyState
+            scene={code === 'JUMP_LIMIT' ? 'tortoise' : code === 'JUMP_EMPTY' ? 'hen' : 'stork'}
+            title={title}
+            body={detail}
+            action={again ? { label: t('common.retry'), onPress: () => setAttempt((n) => n + 1) } : onward}
+            secondary={again ? onward : undefined}
+          />
         </View>
       </GradientBackground>
     );
@@ -114,8 +110,5 @@ export function JumpTestScreen({
 }
 
 const styles = StyleSheet.create({
-  centered: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: spacing.md, padding: spacing.xl },
-  title: { ...display(typography.sizes.title), textAlign: 'center' },
-  detail: { fontSize: typography.sizes.text, lineHeight: 23, textAlign: 'center' },
-  actions: { alignSelf: 'stretch', gap: spacing.sm, marginTop: spacing.sm },
+  centered: { flex: 1, justifyContent: 'center' },
 });

@@ -162,7 +162,7 @@ describe('adding friends to a group', () => {
   it('says so when every friend is in the group already', async () => {
     testAuth.client = fakeClient({ 'GET /friends?limit=500': ok({ friends: [friends[1]] }) });
     sheet();
-    expect(await screen.findByText('No friends to add right now.')).toBeTruthy();
+    expect(await screen.findByText('No friends to add right now')).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Done' })).toBeTruthy();
   });
 });

@@ -22,6 +22,7 @@ import { changeMemory, newMemory, readMemories } from './memories';
 import { FaceRound } from './FaceRound';
 import { reactionLabel, type Reactor } from './RojFaces';
 import { MemoryRound, RoundButton } from './MemoryRound';
+import { EmptyState } from '../theme/EmptyState';
 
 /** The sheets over a day: what can be done with it, who saw it, and keeping it as a memory. */
 
@@ -124,10 +125,7 @@ export function RojSeenSheet({
             <Loading style={styles.middle} />
           )
         ) : people.length === 0 ? (
-          <View style={styles.middle}>
-            <Icon name="eye" size={40} color={colors.textSecondary} />
-            <Text style={[styles.soft, { color: colors.textSecondary }]}>{t('roj.seenByNone')}</Text>
-          </View>
+          <EmptyState scene="hare" title={t('roj.seenByNone')} part />
         ) : (
           people.map((p) => <SeenLine key={p.user.id} person={p} onPerson={() => onOpenUser(p.user.id)} onFace={() => onOpenFace(answered, answered.indexOf(p))} />)
         )}

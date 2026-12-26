@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { Text } from '../theme/Text';
 import {
@@ -9,6 +9,7 @@ import {
   STICKERS_MAX,
   checkLetterDecor,
   letterProblem,
+  typedText,
   type DecorProblem,
   type LetterDecor,
   type LetterPaper,
@@ -21,7 +22,7 @@ import { useDirection } from '../reports/direction';
 import { ClayButton } from '../theme/glass';
 import { fontScaleCap, spacing, typography } from '../theme/tokens';
 import { haptic } from '../feedback/haptics';
-import { EMPTY_DRAWING, type Drawing } from './paperKit';
+import { EMPTY_DRAWING, unsized, type Drawing } from './paperKit';
 import { PaperDesk, decorOf, drawingFrom, placedFrom, type Placed } from './PaperDesk';
 import { stuckFrom, type Stuck } from './stickerKit';
 import { countLabel } from '../writing/caret';
@@ -121,7 +122,11 @@ function LetterPaperComposer({
   const [left] = useState(() => (place ? draftOf(who, place) : null));
   const [body, setBody] = useState(left?.body ?? '');
   const [tried, setTried] = useState(false);
-  const [paper, setPaper] = useState<LetterPaper>(left?.paper ?? firstPaper ?? DEFAULT_PAPER);
+  const [look, setLook] = useState<LetterPaper>(() => unsized(left?.paper ?? firstPaper ?? DEFAULT_PAPER));
+  const setPaper = useCallback((next: LetterPaper): void => setLook(unsized(next)), []);
+  // A typewriter writes in its own size, in a letter as in a post; every other face in a letter's.
+  const text = look.font === 'typewriter' ? typedText(body) : undefined;
+  const paper = useMemo<LetterPaper>(() => (text === undefined ? look : { ...look, text }), [look, text]);
   const [drawing, setDrawing] = useState<Drawing>(() => (left && canDraw ? drawingFrom(left.strokes) : EMPTY_DRAWING));
   const [placed, setPlaced] = useState<Placed[]>(() => (left ? placedFrom(left.notes) : []));
   const [stuck, setStuck] = useState<Stuck[]>(() => stuckFrom(left?.stickers));
@@ -151,7 +156,7 @@ function LetterPaperComposer({
       setDecorProblem(check.problem);
       return;
     }
-    rememberPaper(paper);
+    rememberPaper(look);
     onSend({ body, decor: check.value });
   };
   const bodySaid = problem && (problem !== 'short' || tried) ? t(PROBLEM[problem]) : null;

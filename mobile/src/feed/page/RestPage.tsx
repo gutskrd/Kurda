@@ -1,6 +1,7 @@
 import { StyleSheet, View } from 'react-native';
 import { useI18n } from '../../i18n/I18nContext';
-import { EmptyPicture } from '../../theme/EmptyState';
+import { EmptyScene } from '../../theme/EmptyScene';
+import { useSceneWidth } from '../../theme/EmptyState';
 import { ClayButton } from '../../theme/glass';
 import { Text } from '../../theme/Text';
 import { useTheme } from '../../theme/ThemeProvider';
@@ -16,11 +17,11 @@ export function RestPage({ why, width, height, room, onLesson }: { why: 'seen' |
   const { colors } = useTheme();
   return (
     <View style={[styles.page, { width, height, paddingTop: room.top, paddingBottom: room.bottom, backgroundColor: colors.background }]} testID={`rest-page-${why}`}>
-      <EmptyPicture />
+      <EmptyScene name="tortoise" width={useSceneWidth()} />
       <Text accessibilityRole="header" style={[styles.title, { color: colors.textPrimary }]}>
         {t(why === 'seen' ? 'feed.caughtUp.title' : 'page.pause.title')}
       </Text>
-      {why === 'seen' && onLesson ? null : <Text style={[styles.body, { color: colors.textSecondary }]}>{t(why === 'seen' ? 'feed.caughtUp.rest' : 'page.pause.body')}</Text>}
+      <Text style={[styles.body, { color: colors.textSecondary }]}>{t('empty.tortoise')}</Text>
       {onLesson ? <ClayButton label={t('home.first.go')} tone="primary" onPress={onLesson} style={styles.go} testID="rest-page-lesson" /> : null}
     </View>
   );

@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import type { LetterPaper } from '@kurda/shared';
 import { deviceStore } from '../keyboard/deviceStore';
+import { unsized } from '../letters/paperKit';
 import { readStoredPaper } from './model';
 
 /** The paper last chosen for a post, kept on this phone, so the next one begins on it. */
@@ -9,22 +10,17 @@ const KEY = 'hevalo_post_paper_v1';
 let last: LetterPaper | null = null;
 let loading: Promise<void> | null = null;
 
-/** The paper's looks, without the size the last words were set in. */
-function look({ text: _text, ...paper }: LetterPaper): LetterPaper {
-  return paper;
-}
-
 function read(raw: string | null): LetterPaper | null {
   try {
     const paper = readStoredPaper(JSON.parse(raw ?? 'null'));
-    return paper && look(paper);
+    return paper && unsized(paper);
   } catch {
     return null;
   }
 }
 
 export function keepLastPaper(paper: LetterPaper): void {
-  last = look(paper);
+  last = unsized(paper);
   void deviceStore.set(KEY, JSON.stringify(last));
 }
 

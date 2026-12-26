@@ -8,7 +8,6 @@ import {
   PAPER_EDGES,
   PAPER_FEELS,
   PAPER_STYLES,
-  PAPER_TEXTS,
   PAPER_TONES,
   POST_ALT_MAX,
   POST_BODY_MAX,
@@ -31,6 +30,7 @@ import {
   paperOfPost,
   postSides,
   readPostSides,
+  isPaperText,
   isWritingFont,
   pollRequest,
   postBodyLength,
@@ -396,7 +396,7 @@ export function readStoredPaper(raw: unknown): LetterPaper | null {
     tone,
     ink,
     ...(isWritingFont(font) && font !== DEFAULT_WRITING_FONT ? { font } : {}),
-    ...(isNum(text) && (PAPER_TEXTS as readonly number[]).includes(text) ? { text } : {}),
+    ...(isPaperText(text) ? { text } : {}),
     ...(oneOf(PAPER_FEELS, feel) ? { feel } : {}),
     ...(oneOf(PAPER_EDGES, edge) ? { edge } : {}),
   };
@@ -434,6 +434,6 @@ function readStoredPage(raw: Record<string, unknown>): PaperPage {
     const sticker: PaperSticker = { kind: k.kind, x: k.x, y: k.y, size: k.size, turn: k.turn };
     return [k.on === undefined ? sticker : { ...sticker, on: k.on as number }];
   });
-  const sized = isNum(raw.text) && (PAPER_TEXTS as readonly number[]).includes(raw.text) ? { text: raw.text } : {};
+  const sized = isPaperText(raw.text) ? { text: raw.text } : {};
   return { ...sized, strokes, notes, ...(stickers.length > 0 ? { stickers } : {}) };
 }

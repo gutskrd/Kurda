@@ -327,7 +327,7 @@ describe('a board read a page at a time', () => {
     up = true;
     fireEvent.click(retry);
     expect(await screen.findByText('No rankings yet')).toBeTruthy();
-    expect(screen.getByText('Once learners start earning XP, the rankings will fill up here.')).toBeTruthy();
+    expect(screen.getByText('For now, the snail is winning.')).toBeTruthy();
   });
 });
 

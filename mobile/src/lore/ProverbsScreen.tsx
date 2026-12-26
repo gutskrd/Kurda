@@ -17,7 +17,7 @@ import { ScreenHeader } from '../navigation/ScreenHeader';
 import { useScreenBottomInset } from '../navigation/tabBarLayout';
 import { usePullRefresh } from '../net/usePullRefresh';
 import { useDirection } from '../reports/direction';
-import { COLUMN, Note } from '../stories/ui';
+import { COLUMN } from '../stories/ui';
 import { useListEntrance } from '../theme/animate';
 import { Chips, ChipsSkeleton } from '../theme/Chips';
 import { display, sectionLabel } from '../theme/fonts';
@@ -32,6 +32,7 @@ import { getProverbs } from './api';
 import { PROVERBS_NAME, THEME_KEY, defaultLoreDialect, kurdishIn, proverbTranslation, textIn, traditionMark } from './labels';
 import { CollectionTitle, VarietySwitch } from './parts';
 import { dialectNameKey } from '../i18n/dialectName';
+import { EmptyNote } from '../theme/EmptyState';
 
 type Filter = 'all' | ProverbTheme;
 
@@ -91,7 +92,7 @@ export function ProverbsScreen({ dialect: asked, theme, onExit }: { dialect?: Ga
   } else if (!list) {
     body = <ListSkeleton />;
   } else if (list.proverbs.length === 0) {
-    body = <Note icon="quotes">{t('lore.proverbs.empty', { variety: t(dialectNameKey(dialect)) })}</Note>;
+    body = <EmptyNote scene="hen">{t('lore.proverbs.empty', { variety: t(dialectNameKey(dialect)) })}</EmptyNote>;
   } else {
     // A round is offered only when the server can build one: five proverbs, as the website asks.
     const roundable = list.proverbs.length >= PROVERB_ROUND_ITEMS;
@@ -128,7 +129,7 @@ export function ProverbsScreen({ dialect: asked, theme, onExit }: { dialect?: Ga
         </View>
 
         {shown.length === 0 ? (
-          <Note icon="quotes">{t('lore.proverbs.emptyTheme')}</Note>
+          <EmptyNote scene="duck">{t('lore.proverbs.emptyTheme')}</EmptyNote>
         ) : (
           <View style={[styles.rows, { backgroundColor: colors.surface }]}>
             {shown.map((p, i) => (

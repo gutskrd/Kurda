@@ -24,6 +24,7 @@ import { ErrorRetry } from '../theme/glass';
 import { describeError } from '../api/errors';
 import { heldDim, heldRow } from '../theme/MotionParts';
 import { useDirection } from '../reports/direction';
+import { EmptyState } from '../theme/EmptyState';
 
 interface Friend {
   userId: string;
@@ -131,7 +132,7 @@ export function GiftSheet({
       ) : friends === null ? (
         <Loading style={{ marginVertical: spacing.lg }} />
       ) : friends.length === 0 ? (
-        <Text style={[styles.note, dir.text, { color: colors.textSecondary }]}>{t('shop.noFriendsToGift')}</Text>
+        <EmptyState scene="hare" title={t('follow.none.friends')} body={t('shop.noFriendsToGift')} part />
       ) : (
         <>
           <SearchField

@@ -24,11 +24,12 @@ export interface WritingFace {
 
 /**
  * The faces behind each choice: a typewriter's inked type, a quick hand and a book's serif, each with an Arabic-script
- * face of the same spirit. All are under the SIL Open Font Licence, except Special Elite (Apache 2.0).
+ * face of the same spirit. All are under the SIL Open Font Licence; the
+ * typewriter's is made by scripts/writing-face/make.py.
  */
 export const WRITING_FACES: Readonly<Record<Exclude<WritingFont, 'clean'>, { latin: WritingFace; arabic: WritingFace }>> = {
   typewriter: {
-    latin: { family: 'SpecialElite-Regular', file: 'SpecialElite-Regular', scale: 1 },
+    latin: { family: 'HevaloType-Regular', file: 'HevaloType-Regular', scale: 0.936 },
     arabic: { family: 'Vazirmatn-Regular', file: 'Vazirmatn-Regular', scale: 1 },
   },
   hand: {
@@ -43,6 +44,9 @@ export const WRITING_FACES: Readonly<Record<Exclude<WritingFont, 'clean'>, { lat
 
 const ARABIC_LETTER = /[؀-ۿݐ-ݿﭐ-﷿ﹰ-﻿]/u;
 
+/** Whether a text is set in a face's Arabic-script half: as soon as it holds one Arabic letter. */
+export const writtenInArabic = (text: string): boolean => ARABIC_LETTER.test(text);
+
 export function isWritingFont(value: unknown): value is WritingFont {
   return typeof value === 'string' && (WRITING_FONTS as readonly string[]).includes(value);
 }
@@ -55,7 +59,7 @@ export function isWritingFont(value: unknown): value is WritingFont {
 export function writingFace(font: WritingFont | null | undefined, text: string): WritingFace | null {
   if (!font || font === 'clean') return null;
   const pair = WRITING_FACES[font];
-  return ARABIC_LETTER.test(text) ? pair.arabic : pair.latin;
+  return writtenInArabic(text) ? pair.arabic : pair.latin;
 }
 
 /** Every face file the apps ship, once each. */

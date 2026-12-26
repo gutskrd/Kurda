@@ -11,7 +11,7 @@ import { FIRST_LINES, typingPace } from './firstLines';
 
 describe('the faces writing is set in', () => {
   it('sets each face at its own measure on the same line height, in the half for the words’ script', () => {
-    expect(faceStyle('typewriter', 'Silav', 20, 26)).toEqual({ fontFamily: 'SpecialElite-Regular', fontSize: 20, lineHeight: 26, includeFontPadding: false });
+    expect(faceStyle('typewriter', 'Silav', 20, 26)).toEqual({ fontFamily: 'HevaloType-Regular', fontSize: 20 * 0.936, lineHeight: 26, includeFontPadding: false });
     // A hand is drawn small, so it is set larger, and the lines stay on the rules.
     expect(faceStyle('hand', 'Silav', 20, 26)).toMatchObject({ fontFamily: 'Caveat-Regular', fontSize: 26, lineHeight: 26 });
     expect(faceStyle('hand', 'سڵاو', 20, 26)).toMatchObject({ fontFamily: 'ArefRuqaa-Regular', fontSize: 22, lineHeight: 26 });
@@ -90,6 +90,8 @@ describe('where the caret stands', () => {
     expect(carriageMove(on(0), on(0, 30), true)).toBe('type');
     expect(carriageMove(on(0), on(0, 30), false)).toBe('type');
     expect(carriageMove(on(0, 200), on(1), true)).toBe('return');
+    // Two new lines typed in one moment are one long return.
+    expect(carriageMove(on(0, 200), on(2), true)).toBe('return');
     // A tap on the next line is not a carriage return.
     expect(carriageMove(on(0), on(1), false)).toBe('jump');
     // Deleting back over a line break glides back up.

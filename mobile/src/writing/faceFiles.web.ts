@@ -1,5 +1,5 @@
 import { loadAsync } from 'expo-font';
-import SpecialElite from '../../assets/fonts/SpecialElite-Regular.ttf';
+import HevaloType from '../../assets/fonts/HevaloType-Regular.ttf';
 import Vazirmatn from '../../assets/fonts/Vazirmatn-Regular.ttf';
 import Caveat from '../../assets/fonts/Caveat-Regular.ttf';
 import ArefRuqaa from '../../assets/fonts/ArefRuqaa-Regular.ttf';
@@ -13,7 +13,7 @@ import NotoNaskhArabic from '../../assets/fonts/NotoNaskhArabic-Regular.ttf';
 
 /** Each family by the file it is in; the names are the phone's, so one style serves both. */
 export const FACE_FILES: Readonly<Record<string, number>> = {
-  'SpecialElite-Regular': SpecialElite,
+  'HevaloType-Regular': HevaloType,
   'Vazirmatn-Regular': Vazirmatn,
   'Caveat-Regular': Caveat,
   'ArefRuqaa-Regular': ArefRuqaa,

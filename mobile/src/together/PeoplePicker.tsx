@@ -21,6 +21,7 @@ import { Skeleton } from '../theme/Skeleton';
 import { Text } from '../theme/Text';
 import { useTheme } from '../theme/ThemeProvider';
 import { layout, radii, spacing, typography } from '../theme/tokens';
+import { EmptyState } from '../theme/EmptyState';
 
 /** A face in a row of the list. */
 const FACE = 36;
@@ -111,10 +112,14 @@ export function PeoplePicker({
           </View>
         ) : null}
         {people !== null && list.length === 0 ? (
-          <View style={styles.rows}>
-            <Text style={[styles.note, dir.text, { color: colors.textSecondary }]}>{t('together.pick.none')}</Text>
-            <ClayButton label={t('together.empty.findFriends')} variant="outline" onPress={onFindFriends} testID="together-picker-find" />
-          </View>
+          <EmptyState
+            scene="hare"
+            title={t('follow.none.friends')}
+            body={t('together.pick.none')}
+            action={{ label: t('together.empty.findFriends'), onPress: onFindFriends }}
+            part
+            testID="together-picker-none"
+          />
         ) : null}
         {groups.map((g) => (
           <View key={g.key} style={styles.rows} testID={`together-pick-${g.key}`}>

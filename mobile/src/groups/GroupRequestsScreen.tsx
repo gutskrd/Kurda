@@ -99,7 +99,7 @@ export function GroupRequestsScreen({ groupId, onExit }: { groupId: string; onEx
               <SkeletonList count={3} />
             )
           ) : (
-            <EmptyState title={t('groups.requests.empty')} body={t('groups.requests.emptyBody')} />
+            <EmptyState scene="cat" title={t('groups.requests.empty')} body={t('groups.requests.emptyBody')} />
           )
         }
         renderItem={({ item: r }) => (

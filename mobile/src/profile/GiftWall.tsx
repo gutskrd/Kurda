@@ -31,6 +31,7 @@ import { Pressable } from '../theme/Pressable';
 import { useTheme } from '../theme/ThemeProvider';
 import { fontScaleCap, radii, spacing, typography } from '../theme/tokens';
 import { Avatar } from './Avatar';
+import { EmptyNote } from '../theme/EmptyState';
 
 export interface GiftWallProps {
   /** the gifts received, in any order; the wall puts the most precious first */
@@ -96,7 +97,7 @@ export function GiftWall({ items, receivedFrom, topGivers, giving, plus, onPerso
       {plus ? <PlusRibbon plus={plus} onPerson={onPerson} /> : null}
 
       {shelf.length === 0 ? (
-        <Text style={[styles.text, dir.text, { color: colors.textSecondary }]}>{t('collection.noReceived')}</Text>
+        <EmptyNote scene="hedgehog">{t('collection.noReceived')}</EmptyNote>
       ) : (
         <>
           <View style={[styles.tally, { flexDirection: dir.row }]}>

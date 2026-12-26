@@ -3,6 +3,7 @@ import { StyleSheet, type TextProps } from 'react-native';
 import { ACCENT, mentionParts, type Mention } from '@kurda/shared';
 import { pressFelt } from '../feedback/haptics';
 import { Text, type Text as TextNode } from '../theme/Text';
+import { TypedInk } from '../writing/TypedInk';
 import { useOpenPerson } from './mentions';
 
 /** How a mentioned name stands apart from the words round it: the app's green as it reads on that ground, or a line under it. */
@@ -44,16 +45,19 @@ export function NamesShown({ children }: { children: ReactNode }): React.JSX.Ele
 interface MentionTextProps extends Omit<TextProps, 'children'>, Called {
   text: string;
   look: NameLook;
+  /** The ink of a typewriter, whose letters take it unevenly; the words are set in its face. */
+  typed?: string;
   ref?: Ref<TextNode>;
 }
 
 /** A text with the people it mentions set apart, each opening their profile. */
-export function MentionText({ text, mentions, look, live = true, onHold, ...props }: MentionTextProps): React.JSX.Element {
+export function MentionText({ text, mentions, look, typed, live = true, onHold, ...props }: MentionTextProps): React.JSX.Element {
   const parts = mentions?.length ? mentionParts(text, mentions) : null;
+  const plain = (words: string, key?: number): ReactNode => (typed ? <TypedInk key={key} text={words} ink={typed} /> : words);
   const words: ReactNode = parts
     ? parts.map((part, i) =>
         part.userId === undefined ? (
-          part.text
+          plain(part.text, i)
         ) : live ? (
           <LiveName key={i} userId={part.userId} name={part.text} look={look} onHold={onHold} />
         ) : (
@@ -62,9 +66,9 @@ export function MentionText({ text, mentions, look, live = true, onHold, ...prop
           </Text>
         ),
       )
-    : text;
+    : plain(text);
   return (
-    <Text {...props} said={text}>
+    <Text accessibilityLabel={typed ? text : undefined} {...props} said={text}>
       {words}
     </Text>
   );

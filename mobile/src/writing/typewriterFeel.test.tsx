@@ -83,7 +83,7 @@ describe('writing in the typewriter’s face', () => {
       view.rerender(props);
     };
   }
-  const kinds = (): string[] => heard.map((h) => (h.file.startsWith('key-') ? 'strike' : h.file));
+  const kinds = (): string[] => heard.map((h) => h.file.replace(/^key-\d+$/, 'strike').replace(/^space-\d+$/, 'space'));
 
   it('strikes each letter, thunks a space, ticks a deletion, rings a new line and strikes a paste once', () => {
     const type = desk('');

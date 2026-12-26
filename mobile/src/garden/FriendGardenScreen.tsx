@@ -190,7 +190,7 @@ export function FriendGardenScreen({ userId, onExit }: { userId: string; onExit:
       />
       <View style={styles.fill}>
         {gone ? (
-          <EmptyState title={t('garden.friend.gone.title')} body={t('garden.friend.gone.sub')} action={{ label: t('garden.friend.friends'), onPress: () => navigation.navigate('Friends') }} />
+          <EmptyState scene="gone" title={t('garden.friend.gone.title')} body={t('garden.friend.gone.sub')} action={{ label: t('garden.friend.friends'), onPress: () => navigation.navigate('Friends') }} />
         ) : (
           <AsyncBoundary
             loading={!seen && !error}

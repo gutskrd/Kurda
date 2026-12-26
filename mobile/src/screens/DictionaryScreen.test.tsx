@@ -96,11 +96,11 @@ describe('a search', () => {
     renderWithProviders(<DictionaryScreen onBack={() => undefined} />);
     fireEvent.change(screen.getByLabelText('Dictionary search'), { target: { value: 'zzz' } });
     // Typed, then asked: neither is an answer yet.
-    expect(screen.queryByText('No results for “zzz”.')).toBeNull();
+    expect(screen.queryByText('No results for “zzz”')).toBeNull();
     await waitFor(() => expect(client.calls.some((c) => c.path === '/dictionary/search?q=zzz')).toBe(true));
-    expect(screen.queryByText('No results for “zzz”.')).toBeNull();
+    expect(screen.queryByText('No results for “zzz”')).toBeNull();
     await act(async () => answer(ok({ query: 'zzz', fuzzy: false, results: [] })));
-    expect(await screen.findByText('No results for “zzz”.')).toBeTruthy();
+    expect(await screen.findByText('No results for “zzz”')).toBeTruthy();
   });
 });
 
