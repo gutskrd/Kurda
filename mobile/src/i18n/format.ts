@@ -51,6 +51,14 @@ export function plainDigits(locale: Locale): (n: number) => string {
   return (n) => numberText(n, locale, { useGrouping: false, maximumFractionDigits: 20 });
 }
 
+/**
+ * How much of how much ("20 / 3,000"), in that order in a line written from the right too, as numbers are read. Soranî's
+ * and Persian's own digits keep to it only with a mark on either side of the stroke.
+ */
+export function outOf(count: string, most: string): string {
+  return `\u2066${count} \u200E/\u200E ${most}\u2069`;
+}
+
 export function formatNumber(value: number, locale: Locale, options?: Intl.NumberFormatOptions): string {
   return numberText(value, locale, options);
 }

@@ -390,6 +390,7 @@ export function MessagesScreen({ view, onViewShown }: { view?: string; onViewSho
           labelOf={(v) => t(v === 'activity' ? 'messages.activity' : 'nav.messages')}
           countOf={(v) => (v === 'activity' && counts.notifications > 0 ? counts.notifications : null)}
           size="large"
+          testID="messages-view"
         />
       </View>
       <PlusMenu

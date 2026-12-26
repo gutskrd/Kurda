@@ -98,9 +98,9 @@ describe('where the caret stands', () => {
   });
 
   it('shows the count as a typewriter does, thousands set apart', () => {
-    expect(countLabel(0, 1500)).toBe('0 / 1\u202f500');
-    expect(countLabel(12345, 3000)).toBe('12\u202f345 / 3\u202f000');
-    expect(countLabel(-3, 999)).toBe('0 / 999');
+    expect(countLabel(0, 1500)).toBe('\u20660 \u200E/\u200E 1\u202f500\u2069');
+    expect(countLabel(12345, 3000)).toBe('\u206612\u202f345 \u200E/\u200E 3\u202f000\u2069');
+    expect(countLabel(-3, 999)).toBe('\u20660 \u200E/\u200E 999\u2069');
   });
 });
 

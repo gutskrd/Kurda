@@ -39,6 +39,13 @@ describe('translation catalogs', () => {
     }
   });
 
+  it('keeps how much of how much in the order numbers are read in the right-to-left languages', () => {
+    for (const locale of ['ar', 'ckb', 'fa'] as const) {
+      const loose = Object.entries(TRANSLATIONS[locale]).filter(([, value]) => /\{\w+\} \/ \{/.test(value));
+      expect(loose.map(([key]) => key), locale).toEqual([]);
+    }
+  });
+
   it('isolates a Kurdish line in Arabic and Persian, so its closing mark stays at its end', () => {
     for (const locale of ['ar', 'fa'] as const) {
       const loose = Object.entries(TRANSLATIONS[locale]).filter(([, value]) => /^[^\u0600-\u06ff\u2068]*[a-zêîûçş}][?!.]$/i.test(value));

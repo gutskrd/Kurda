@@ -5,7 +5,7 @@ appId: app.hevalo.mobile
 - tapOn: { text: Open, optional: true }
 - extendedWaitUntil: { visible: { id: "conversation-.*" }, timeout: 60000 }
 - waitForAnimationToEnd: { timeout: 6000 }
-- tapOn: "Activity.*"
+- tapOn: { id: messages-view-activity }
 - extendedWaitUntil: { visible: ".*You were mentioned.*", timeout: 20000 }
 - waitForAnimationToEnd: { timeout: 6000 }
 - takeScreenshot: 24-activity
@@ -22,7 +22,7 @@ appId: app.hevalo.mobile
 - takeScreenshot: 24-taken-out
 - openLink: hevalo://app/messages
 - tapOn: { text: Open, optional: true }
-- tapOn: Messages
+- tapOn: { id: messages-view-messages }
 - extendedWaitUntil: { visible: { id: "conversation-.*" }, timeout: 30000 }
 - waitForAnimationToEnd: { timeout: 6000 }
 - tapOn: { id: "conversation-.*", index: 0 }
