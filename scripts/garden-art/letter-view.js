@@ -141,10 +141,18 @@ function valley(g) {
   for (const [x, y, h, s] of [[112, 103, 25, 1], [106.5, 104.5, 19, 2]]) poplar(g, x, y, h, s);
   // round trees below the houses and along the foot of the far slope
   [[141, 106, 1.15, 7], [167, 107, 1.2, 8], [15, 98, 0.85, 10], [23, 98.6, 0.65, 11], [33, 97, 0.7, 12]].forEach((t) => tree(...t));
-  // the near side; the river comes in from the left, along the foot of the far slope, and turns toward the window
+  // the near side; the river comes in from the left, bends before the meadow under the window and leaves on the right, below the village
   down(30, () => land(g, 311, [77, 75.6, 74, 75, 78, 80, 80, 79], { base: '#84b152', light: '#c2dc82', shade: '#4c803f', strokes: 1500 }));
-  const river = outline([[-4, 105.4], [10, 105.8], [24, 104.7], [38, 104], [52, 105], [66, 107], [79, 108.6], [90, 112], [98, 117.4], [101, 124], [102, 131], [107, 139], [106, 150], [58, 150], [66, 140], [71, 132.6], [71.6, 125.4], [65, 119.4], [54, 115.6], [40, 111.8], [26, 109.6], [10, 110.4], [-4, 109.8]]);
-  water(g, river.path, [0, 103, 106, 150], 77, { base: '#5cabbb', light: '#d3eeeb', lightAt: [0.3, 0.04], shade: '#2b7a94', ripples: 260 });
+  const river = outline([
+    [-6, 105.4], [10, 105.8], [24, 104.7], [38, 104], [52, 105], [66, 107], [79, 109], [89, 112.6], [94.6, 117.4], [96.6, 122.4], [99.6, 126.8], [105.6, 128.6], [111.6, 126.6],
+    [116.6, 121.8], [123, 116.6], [133, 113], [147, 111.6], [164, 111.2], [186, 110.8], [186, 117.4], [164, 118.2], [149, 119.6], [139, 122.6], [132, 127.6], [124.6, 133.4], [113, 137],
+    [99, 137.6], [86, 135.6], [76.6, 131.4], [71.6, 125.6], [65, 119.6], [54, 115.6], [40, 111.8], [26, 109.6], [10, 110.4], [-6, 109.8],
+  ]);
+  water(g, river.path, [0, 103, 180, 139], 77, { base: '#5cabbb', light: '#d3eeeb', lightAt: [0.16, 0.04], shade: '#2b7a94', shadeFrom: [0.5, 0.1], shadeTo: [0.5, 1], ripples: 460 });
+  g.save();
+  g.clip(river.path);
+  soft(g, 182, 113, 46, 5, '#d3eeeb', 0.62, 3);
+  g.restore();
   for (const [x, y, h, s] of [[27, 118, 34, 21], [18, 121, 40, 22], [35, 119, 27, 23]]) poplar(g, x, y, h, s);
   down(34, () => land(g, 95, [101, 104, 108, 110, 108, 104, 100, 97], { base: '#6fa146', light: '#b2d274', shade: '#3f7436', strokes: 1300 }));
   const n = rng(111);
@@ -269,18 +277,13 @@ function washed(g, veil, paint) {
   o.setTransform(g.getTransform());
   const told = paint(o);
   if (veil) {
-    const sheet = document.createElement('canvas');
-    sheet.width = own.width;
-    sheet.height = own.height;
-    const v = sheet.getContext('2d');
-    v.drawImage(own, 0, 0);
-    v.globalCompositeOperation = 'source-in';
-    v.fillStyle = veil[0];
-    v.fillRect(0, 0, sheet.width, sheet.height);
-    o.setTransform(1, 0, 0, 1, 0, 0);
-    o.globalCompositeOperation = 'multiply';
-    o.globalAlpha = veil[1];
-    o.drawImage(sheet, 0, 0);
+    // pixel by pixel: laid on as a second sheet, the veil would leave a pale line along every soft edge
+    const [hue, strength] = veil;
+    const n = parseInt(hue.slice(1), 16);
+    const kept = [n >> 16, (n >> 8) & 255, n & 255].map((c) => 1 - strength + (strength * c) / 255);
+    const all = o.getImageData(0, 0, own.width, own.height);
+    for (let i = 0; i < all.data.length; i++) if (i % 4 < 3) all.data[i] *= kept[i % 4];
+    o.putImageData(all, 0, 0);
   }
   g.save();
   g.setTransform(1, 0, 0, 1, 0, 0);
