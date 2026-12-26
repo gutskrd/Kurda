@@ -147,6 +147,8 @@ const DIM = 0.64;
 const ARM = 12;
 const REST_MS = 300;
 const REST_SLOP = 9;
+/** A finger's tap is told to the wheel and, within this long, to the petal's own button too. */
+const SAME_TAP_MS = 400;
 
 /** Kept free at the screen's edges, so that petals springing past their size stay whole, and under the wheel for the name of what the finger is on. */
 const EDGE = spacing.lg;
@@ -280,6 +282,11 @@ function Round({ at, items, label, onClose, leaving }: WheelProps & { leaving: b
     item.onPress?.({ x: middle.x + origin.x + out * Math.sin(angle), y: middle.y + origin.y - out * Math.cos(angle) });
     onClose();
   });
+  const fingered = useRef(0);
+  const lift = useSteady((on: number, i: number) => {
+    fingered.current = Date.now();
+    choose(on, i);
+  });
 
   useAnimatedReaction(
     () => ({ x: finger.x.get(), y: finger.y.get(), down: finger.down.get() }),
@@ -289,7 +296,7 @@ function Round({ at, items, label, onClose, leaving }: WheelProps & { leaving: b
       if (!now.down) {
         const was = lit.get();
         // What is chosen stays lit while it is done.
-        if (before?.down && finger.armed.get() && was !== NOWHERE) scheduleOnRN(choose, on, was);
+        if (before?.down && finger.armed.get() && was !== NOWHERE) scheduleOnRN(lift, on, was);
         else if (before?.down) lit.set(NOWHERE);
         return;
       }
@@ -377,7 +384,10 @@ function Round({ at, items, label, onClose, leaving }: WheelProps & { leaving: b
   }, [leaving, up]);
   const dim = useAnimatedStyle(() => ({ opacity: up.get() * DIM }));
   const comes = useAnimatedStyle(() => ({ opacity: up.get() }));
-  const press = useSteady((i: number) => choose(seq, i));
+  // The buttons are pressed by a screen reader or a keyboard; a finger has already chosen, perhaps in the ring before this one.
+  const press = useSteady((i: number) => {
+    if (Date.now() - fingered.current > SAME_TAP_MS) choose(seq, i);
+  });
   const name = named >= 0 ? ring[named]?.says : named === MIDDLE ? t(inside === null ? 'common.close' : 'common.back') : (opened?.says);
   // The name stands in the middle under the wheel, as wide as the nearer edge lets it.
   const nameRoom = 2 * Math.min(middle.x, width - middle.x) - 2 * spacing.md;
