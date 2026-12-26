@@ -28,10 +28,10 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-function open({ index = 0, chats = [] as number[], groups = [] as number[], requests = 0, gifts = 0 } = {}) {
+function open({ index = 0, chats = [] as number[], groups = [] as number[], followers = 0, gifts = 0 } = {}) {
   testAuth.client = fakeClient({
     'GET /chat/unread': ok({ direct: chats.map((unread, i) => ({ userId: `u${i}`, unread })), groups: groups.map((unread, i) => ({ groupId: `g${i}`, unread })) }),
-    'GET /friends/requests': ok({ requests: Array.from({ length: requests }, (_, i) => ({ userId: `r${i}`, username: `r${i}` })) }),
+    'GET /me/followers/new': ok({ people: [], total: followers }),
     'GET /me/notifications/unread-count': ok({ count: 0 }),
     'GET /me/gifts/unseen': ok({ unseen: gifts }),
   });
@@ -93,9 +93,9 @@ describe('the tab bar', () => {
     expect(screen.getByRole('tab', { name: 'Home' }).getAttribute('aria-selected')).toBe('false');
   });
 
-  /* Unread direct and group messages and waiting friend requests all count on Messages, and are said in words. */
+  /* Unread direct and group messages and new followers all count on Messages, and are said in words. */
   it('puts a dot on Messages while something is unread, and says how much', async () => {
-    open({ chats: [2], groups: [0], requests: 1 });
+    open({ chats: [2], groups: [0], followers: 1 });
     const tab = await screen.findByRole('tab', { name: 'Messages, 3 unread' });
     expect(within(tab).getByTestId('tab-Messages-dot')).toBeTruthy();
     expect(within(tab).queryByText('3')).toBeNull();

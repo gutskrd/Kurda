@@ -1,8 +1,10 @@
 /**
  * The social slide's data and the one judgement in it. `GET /me/social` answers six questions in one request (friends
- * and what they are doing, who is waiting on you, groups with unread messages), since the panel asks them all at once.
+ * and what they are doing, who has just followed you, groups with unread messages), since the panel asks them all at once.
  * Pure, so the ordering is testable without a screen.
  */
+
+import type { FollowPerson } from '@kurda/shared';
 
 /** What a friend is doing right now, when they are doing anything. */
 export interface RailActivity {
@@ -30,19 +32,12 @@ export interface RailGroup {
   unread: number;
 }
 
-export interface RailPerson {
-  userId: string;
-  username: string;
-  displayName?: string | null;
-  avatarUrl?: string | null;
-}
-
 export interface SocialRailData {
   friends: RailFriend[];
-  requests: RailPerson[];
-  challenges: RailPerson[];
+  /** The latest few of those who followed since the reader last looked, and in `unread` how many there are. */
+  newFollowers: FollowPerson[];
   groups: RailGroup[];
-  unread: { notifications: number; groups: number; requests: number; challenges: number };
+  unread: { notifications: number; groups: number; followers: number };
 }
 
 /** Friends split the way you look for them. */

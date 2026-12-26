@@ -32,7 +32,7 @@ afterEach(() => {
 function show(ui: React.JSX.Element, { unread = 0 } = {}) {
   testAuth.client = fakeClient({
     'GET /chat/unread': ok({ direct: [], groups: [] }),
-    'GET /friends/requests': ok({ requests: [] }),
+    'GET /me/followers/new': ok({ people: [], total: 0 }),
     'GET /me/notifications/unread-count': ok({ count: unread }),
     'GET /me/gifts/unseen': ok({ unseen: 0 }),
   });

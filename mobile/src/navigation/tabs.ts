@@ -20,7 +20,7 @@ export type TabName = 'Home' | 'Learn' | 'Garden' | 'Messages' | 'Profile';
 /**
  * The five tabs: Home (friends' days and the community wall, where you land), Learn (lessons, stories and games behind
  * one switch), Garden in the middle, where a thumb falls and learning can be seen growing, Messages (conversations and
- * friend requests) and Profile (you, with settings and the shop behind its menu). Search is not a tab but the magnifier
+ * new followers) and Profile (you, with settings and the shop behind its menu). Search is not a tab but the magnifier
  * at the top of every tab, beside Home's "+"; `legacyTabPath` keeps old links working.
  */
 export const TABS: readonly TabDef[] = [

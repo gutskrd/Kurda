@@ -30,12 +30,12 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-function open({ league = null as { tier: string } | null, bio = 'Fêrî Kurmancî dibim.' as string | null, me = {} as Record<string, unknown>, requests = 0 } = {}) {
+function open({ league = null as { tier: string } | null, bio = 'Fêrî Kurmancî dibim.' as string | null, me = {} as Record<string, unknown>, followers = 0 } = {}) {
   testAuth.client = fakeClient({
-    'GET /friends/requests': ok({ requests: Array.from({ length: requests }, (_, i) => ({ userId: `r${i}`, username: `r${i}` })) }),
+    'GET /me/followers/new': ok({ people: [], total: followers }),
     'GET /me': ok({
       user: {
-        id: 'u1',
+        id: 'me',
         username: 'rojda',
         displayName: 'Rojda',
         bio,
@@ -50,10 +50,10 @@ function open({ league = null as { tier: string } | null, bio = 'Fêrî Kurmanc�
     }),
     'PATCH /me': ok({ user: {} }),
     'GET /me/wallet': ok({ balances: { zer: 1240 } }),
-    'GET /friends?limit=1': ok({ friends: [], total: 23 }),
     'GET /me/inventory': ok({ items: [] }),
     // The badges come from the public profile; `/me` does not send them.
-    'GET /users/u1': ok({
+    'GET /users/me': ok({
+      counts: { posts: 23, followers: 1340, following: 58 },
       ranks: [],
       league,
       badges: [{ key: 'agir', family: 'habit', tier: 1, tierKey: 'sifir' }],
@@ -61,7 +61,7 @@ function open({ league = null as { tier: string } | null, bio = 'Fêrî Kurmanc�
       frameSku: null,
       achievements: 4,
     }),
-    'GET /users/u1/activity': ok({ items: [] }),
+    'GET /users/me/activity': ok({ items: [] }),
     [TODAY_PATH]: ok(todayView({ streak: { current: 6, longest: 14, freezes: 1, daysLearned: 31 } })),
   });
   renderWithProviders(
@@ -88,13 +88,13 @@ describe('your profile', () => {
     expect(screen.getByText('Joined 2026')).toBeTruthy();
     expect(screen.getByText('Fêrî Kurmancî dibim.')).toBeTruthy();
     expect(screen.getByRole('progressbar', { name: 'Level 5, 160 XP to level 6' })).toBeTruthy();
-    // Streak, XP and friends, in one row; badges are in the row beside the handle.
+    // Posts, followers and following, in one row; badges are in the row beside the handle.
     const row = screen.getByTestId('profile-facts');
-    // XP shortened beside the face, and said whole to a screen reader
-    expect(row.textContent).toMatch(/6.*Streak.*1\.3K.*XP.*23.*Friends/);
+    expect(row.textContent).toBe('23Posts1.3KFollowers58Following');
+    // shortened beside the face, and said whole to a screen reader
+    expect(screen.getByRole('button', { name: '1,340 Followers' })).toBeTruthy();
+    // The streak is with where they are from, a tap from the daily view.
     expect(screen.getByRole('button', { name: 'Streak, 6 days' })).toBeTruthy();
-    expect(screen.getByLabelText('1,340 XP')).toBeTruthy();
-    expect(screen.getByRole('button', { name: '23 Friends' })).toBeTruthy();
     expect(row.textContent).not.toMatch(/Badges/);
     expect(await screen.findByRole('button', { name: 'Your collection, Badges: 4' })).toBeTruthy();
     // No Zêr line left on its own under the figures: it is in the card only you see.
@@ -130,15 +130,17 @@ describe('your profile', () => {
     expect(screen.getByText(/Every 5 lessons or practice sessions you finish earn a streak freeze/)).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: '1,240 Zêr' }));
     expect(navigation.navigate).toHaveBeenCalledWith('Shop');
+    // Your XP opens where it stands among everyone's, all time.
+    fireEvent.click(screen.getByRole('button', { name: '1,340 XP' }));
+    expect(navigation.navigate).toHaveBeenCalledWith('Rankings', { span: 'all' });
   });
 
-  it('opens the friends from their count, your collection from the badge row, and the daily view from the streak', async () => {
+  it('opens your people from their numbers, your collection from the badge row, and the daily view from the streak', async () => {
     open();
-    fireEvent.click(await screen.findByRole('button', { name: '23 Friends' }));
-    expect(navigation.navigate).toHaveBeenCalledWith('Friends');
-    // Your XP opens where it stands among everyone's, all time.
-    fireEvent.click(screen.getByRole('button', { name: /XP$/ }));
-    expect(navigation.navigate).toHaveBeenCalledWith('Rankings', { span: 'all' });
+    fireEvent.click(await screen.findByRole('button', { name: '1,340 Followers' }));
+    expect(navigation.navigate).toHaveBeenLastCalledWith('People', { userId: 'me', name: expect.any(String), list: 'followers' });
+    fireEvent.click(screen.getByRole('button', { name: '58 Following' }));
+    expect(navigation.navigate).toHaveBeenLastCalledWith('People', { userId: 'me', name: expect.any(String), list: 'following' });
     fireEvent.click(await screen.findByRole('button', { name: 'Your collection, Badges: 4' }));
     expect(await screen.findByRole('button', { name: 'Customise your badges' })).toBeTruthy();
     fireEvent.click(screen.getAllByRole('button', { name: 'Close' })[0]!);
@@ -159,8 +161,8 @@ describe('your profile', () => {
     expect(edit.compareDocumentPosition(share) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(share.compareDocumentPosition(add) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     // The figures stand beside the face, above the name and the actions.
-    const friends = await screen.findByRole('button', { name: /Friends$/ });
-    expect(friends.compareDocumentPosition(edit) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    const followers = await screen.findByRole('button', { name: /Followers$/ });
+    expect(followers.compareDocumentPosition(edit) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
 
     fireEvent.click(add);
     expect(navigation.navigate).toHaveBeenCalledWith('Friends');
@@ -184,7 +186,7 @@ describe('your profile', () => {
     }
   });
 
-  it('offers no friend code to a minor or an account of unknown age, who is never sent a request', async () => {
+  it('offers no friend code to a minor or an account of unknown age, whom nobody adds by one', async () => {
     const signedIn = testAuth.user;
     for (const knownAdult of [false, undefined]) {
       testAuth.user = { ...signedIn, knownAdult };
@@ -213,11 +215,10 @@ describe('your profile', () => {
   });
 
   it('shows no made-up badge count when the public profile does not answer', async () => {
-    // No route for `/users/u1`, so it fails like a server error.
+    // No route for `/users/me`, so it fails like a server error.
     testAuth.client = fakeClient({
-      'GET /me': ok({ user: { id: 'u1', username: 'rojda', displayName: null, bio: null, xp: 0, streak: null, profilePhotoUrl: null } }),
+      'GET /me': ok({ user: { id: 'me', username: 'rojda', displayName: null, bio: null, xp: 0, streak: { current: 0, longest: 0, freezes: 0, lastActiveOn: null, daysLearned: 0 }, profilePhotoUrl: null } }),
       'GET /me/wallet': ok({ balances: { zer: 0 } }),
-      'GET /friends?limit=1': ok({ friends: [], total: 0 }),
       'GET /me/inventory': ok({ items: [] }),
     });
     renderWithProviders(
@@ -225,14 +226,14 @@ describe('your profile', () => {
         <ProfileScreen />
       </UnreadProvider>,
     );
-    expect(await screen.findByRole('button', { name: '0 Friends' })).toBeTruthy();
+    expect(await screen.findByRole('button', { name: 'Streak, 0 days' })).toBeTruthy();
     await waitFor(() => expect(screen.queryByTestId('profile-badge-row')).toBeNull());
     expect(screen.queryByText(/Badges/)).toBeNull();
   });
 
-  // The menu holds Friends, so a waiting request marks it as the website's menu does.
-  it('puts a dot on the menu while a friend request waits', async () => {
-    open({ requests: 2 });
+  // The menu holds Friends, where new followers stand first.
+  it('puts a dot on the menu while somebody new follows you', async () => {
+    open({ followers: 2 });
     const menu = await screen.findByRole('button', { name: 'Menu, something new' });
     expect(menu).toBeTruthy();
   });

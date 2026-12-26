@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { matchedParts } from '@kurda/shared';
+import { matchedParts, type FriendStatus } from '@kurda/shared';
 import { useNavigation } from '@react-navigation/native';
 import { ScrollView, StyleSheet, View } from 'react-native';
 import { Text } from '../theme/Text';
@@ -25,7 +25,9 @@ import { useDirection } from '../reports/direction';
 import { Avatar } from '../profile/Avatar';
 import { deviceStore } from '../keyboard/deviceStore';
 import { SEARCH_RECENTS_KEY, pushRecent, recentsFor, storedRecents } from '../dictionary/recents';
-import { mutualText } from '../social/format';
+import { FollowButton } from '../social/FollowButton';
+import { mutualText, shownName } from '../social/format';
+import { useFollow } from '../social/useFollow';
 import type { SearchHit, SearchResult } from '../dictionary/types';
 import type { CourseMap, CourseSummary } from '../coursemap/types';
 import { flattenMap } from '../coursemap/node';
@@ -46,8 +48,8 @@ interface UserRow {
   displayName?: string | null;
   /** Their picture as the server resolves it: an uploaded photo, else their chosen avatar. */
   avatarUrl?: string | null;
-  /** On search results: already friends with whoever searched. */
-  friend?: boolean;
+  /** On search results: where whoever searched stands with them. The server suggests only strangers. */
+  status?: FriendStatus;
 }
 
 /** Someone you may know (`/friends/suggestions`), and how. */
@@ -256,6 +258,14 @@ export function SearchScreen({ onExit }: { onExit: () => void }): React.JSX.Elem
   // People or words were wanted but not yet asked for, so nothing found means nothing searched yet.
   const tooShort = (wanted.includes('people') && !asksPeople) || (wanted.includes('words') && !asksWords);
 
+  const following = useFollow(
+    useCallback((userId, status) => {
+      const stands = <T extends UserRow>(list: T[]): T[] => list.map((u) => (u.userId === userId ? { ...u, status } : u));
+      setPeople(stands);
+      setSuggestions(stands);
+    }, []),
+  );
+
   const section = (labelKey: TranslationKey, rows: React.ReactNode[]) =>
     rows.length === 0 ? null : (
       <View style={styles.section} key={labelKey}>
@@ -283,7 +293,7 @@ export function SearchScreen({ onExit }: { onExit: () => void }): React.JSX.Elem
         )
       : text;
 
-  const row = (key: string, left: React.ReactNode, title: string, sub: string | null, onPress: () => void, label: string, found: string = term) => (
+  const row = (key: string, left: React.ReactNode, title: string, sub: string | null, onPress: () => void, label: string, found: string = term, onward = true) => (
     <Pressable
       key={key}
       onPress={() => {
@@ -292,7 +302,7 @@ export function SearchScreen({ onExit }: { onExit: () => void }): React.JSX.Elem
       }}
       accessibilityRole="button"
       accessibilityLabel={label}
-      style={({ pressed }) => [styles.row, { flexDirection: dir.row }, pressed && { backgroundColor: colors.controlTrack }]}
+      style={({ pressed }) => [styles.row, !onward && styles.beside, { flexDirection: dir.row }, pressed && { backgroundColor: colors.controlTrack }]}
     >
       {left}
       <View style={styles.rowMain}>
@@ -305,8 +315,25 @@ export function SearchScreen({ onExit }: { onExit: () => void }): React.JSX.Elem
           </Text>
         ) : null}
       </View>
-      <Icon name="chevron-right" size={16} color={colors.textSecondary} style={dir.flip ?? undefined} />
+      {onward ? <Icon name="chevron-right" size={16} color={colors.textSecondary} style={dir.flip ?? undefined} /> : null}
     </Pressable>
+  );
+
+  /** Somebody, with the button that follows them beside the row: a screen reader reaches only the outer of two nested buttons. */
+  const personRow = (key: string, u: UserRow, sub: string | null, found?: string) => (
+    <View key={key} style={[styles.person, { flexDirection: dir.row }]}>
+      {row(
+        key,
+        <Avatar name={u.username} size={40} photoUrl={u.avatarUrl ?? undefined} />,
+        u.username,
+        sub,
+        () => navigation.navigate('UserProfile', { userId: u.userId }),
+        u.username,
+        found,
+        false,
+      )}
+      <FollowButton person={{ userId: u.userId, name: shownName(u), status: u.status ?? 'none' }} following={following} />
+    </View>
   );
 
   /** A glyph in a soft circle the size of an avatar, so every row's text starts at the same place. */
@@ -390,14 +417,7 @@ export function SearchScreen({ onExit }: { onExit: () => void }): React.JSX.Elem
           ? section(
               'friends.suggestions',
               suggestions.slice(0, 5).map((u) =>
-                row(
-                  's-' + u.userId,
-                  <Avatar name={u.username} size={40} photoUrl={u.avatarUrl ?? undefined} />,
-                  u.username,
-                  u.mutualCount > 0 ? mutualText(t, u.mutualCount, locale) : (u.displayName ?? null),
-                  () => navigation.navigate('UserProfile', { userId: u.userId }),
-                  u.username,
-                ),
+                personRow('s-' + u.userId, u, u.mutualCount > 0 ? mutualText(t, u.mutualCount, locale) : (u.displayName ?? null)),
               ),
             )
           : null}
@@ -415,18 +435,7 @@ export function SearchScreen({ onExit }: { onExit: () => void }): React.JSX.Elem
 
         {section(
           'search.scope.people',
-          peopleShown.map((u) =>
-            row(
-              'p-' + u.userId,
-              <Avatar name={u.username} size={40} photoUrl={u.avatarUrl ?? undefined} />,
-              u.username,
-              // A friend says so, the way a list of people you follow does.
-              u.friend ? [u.displayName, t('search.friend')].filter(Boolean).join(' · ') : (u.displayName ?? null),
-              () => navigation.navigate('UserProfile', { userId: u.userId }),
-              u.username,
-              person,
-            ),
-          ),
+          peopleShown.map((u) => personRow('p-' + u.userId, u, u.displayName ?? null, person)),
         )}
 
         {section(
@@ -536,6 +545,8 @@ const styles = StyleSheet.create({
   // Edge to edge, out past the list's own inset.
   discover: { marginHorizontal: -spacing.sm },
   hidden: { display: 'none' },
+  person: { alignItems: 'center', gap: spacing.sm },
+  beside: { flex: 1, minWidth: 0 },
   row: {
     alignItems: 'center',
     gap: spacing.ms,

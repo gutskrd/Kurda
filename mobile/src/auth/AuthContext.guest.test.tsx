@@ -214,14 +214,14 @@ describe('trying Hevalo as a guest', () => {
   it('tells the account gate when the server refuses the guest something only an account may do', async () => {
     const calls = stubFetch((url) => {
       if (url.endsWith('/auth/guest')) return json(201, GUEST);
-      if (url.endsWith('/friends/requests')) return json(403, { code: 'GUEST_ACCOUNT', message: 'guest accounts cannot do this' });
+      if (url.endsWith('/users/u2/follow')) return json(403, { code: 'GUEST_ACCOUNT', message: 'guest accounts cannot do this' });
       return json(200, { user: GUEST.user });
     });
     const { result } = await startAsGuest(calls);
     const refusals: number[] = [];
     const stop = onGuestRefused(() => refusals.push(1));
     await act(async () => {
-      const res = await result.current.client.post('/friends/requests', { userId: 'u2' });
+      const res = await result.current.client.post('/users/u2/follow');
       expect(res.ok).toBe(false);
     });
     stop();

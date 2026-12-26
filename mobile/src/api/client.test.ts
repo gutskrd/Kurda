@@ -339,7 +339,7 @@ describe('ApiClient', () => {
     await storage.set({ accessToken: 'acc-1', refreshToken: 'ref-1' });
     const onGuestRefused = vi.fn();
     const client = new ApiClient({ baseUrl: 'https://api.test', storage, onLogout: () => undefined, onGuestRefused, fetchFn: fetchFn as never });
-    const first = await client.post('/friends/requests', { userId: 'u2' });
+    const first = await client.post('/users/u2/follow');
     expect(first).toMatchObject({ ok: false, error: { kind: 'client', code: 'GUEST_ACCOUNT', status: 403 } });
     expect(onGuestRefused).toHaveBeenCalledTimes(1);
     await client.delete('/library/posts/p1');

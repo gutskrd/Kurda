@@ -57,7 +57,7 @@ export function RojRow({ refreshKey = 0, onPerson }: { refreshKey?: number; onPe
     readFriends();
     readDays();
   }, [readFriends, readDays]);
-  // A friend request accepted elsewhere adds them here without waiting for the next visit.
+  // Somebody following back elsewhere adds them here without waiting for the next visit.
   useRealtimeListener((event) => {
     if (event.type === 'friends_changed') readAgain();
   });

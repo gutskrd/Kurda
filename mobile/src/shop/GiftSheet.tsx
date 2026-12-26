@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { MAX_FRIENDS } from '@kurda/shared';
+import { MAX_FOLLOWING } from '@kurda/shared';
 import { Alert, StyleSheet } from 'react-native';
 import { Text } from '../theme/Text';
 import { Pressable } from '../theme/Pressable';
@@ -67,8 +67,8 @@ export function GiftSheet({
 
   useEffect(() => {
     let alive = true;
-    // Every friend, so the search below can find anyone; the server keeps at most MAX_FRIENDS.
-    void Promise.all([client.get<{ friends: Friend[] }>(`/friends?limit=${MAX_FRIENDS}`), recentChats(client)]).then(([res, recent]) => {
+    // Every friend, so the search below can find anyone; nobody can have more than they may follow.
+    void Promise.all([client.get<{ friends: Friend[] }>(`/friends?limit=${MAX_FOLLOWING}`), recentChats(client)]).then(([res, recent]) => {
       if (!alive) return;
       if (res.ok) setFriends(thoseFirst(res.data.friends ?? [], recent));
       else setLoadError(res.error);

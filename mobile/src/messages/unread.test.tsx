@@ -32,7 +32,7 @@ function Messages(): React.JSX.Element {
 function countsClient() {
   const client = fakeClient({
     'GET /chat/unread': ok({ direct: [{ userId: 'u1', unread: 2 }], groups: [] }),
-    'GET /friends/requests': ok({ requests: [] }),
+    'GET /me/followers/new': ok({ people: [], total: 0 }),
     'GET /me/notifications/unread-count': ok({ count: 0 }),
     'GET /me/gifts/unseen': ok({ unseen: 0 }),
     'POST /realtime/ticket': ok({ ticket: 'tk' }),
@@ -139,7 +139,7 @@ describe('the badges’ counts', () => {
     appState();
     const client = fakeClient({
       'GET /chat/unread': ok({ direct: [{ userId: 'u1', unread: 2 }, { userId: 'u2', unread: 1 }], groups: [{ groupId: 'g1', unread: 100 }] }),
-      'GET /friends/requests': ok({ requests: [{}] }),
+      'GET /me/followers/new': ok({ people: [], total: 1 }),
       'GET /me/notifications/unread-count': ok({ count: 0 }),
       'GET /me/gifts/unseen': ok({ unseen: 0 }),
     });

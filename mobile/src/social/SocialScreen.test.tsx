@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 vi.mock('react-native', () => import('../play/testing/native'));
 vi.mock('react-native-svg', () => import('../reports/testing/svg'));
 vi.mock('expo-secure-store', () => import('../reports/testing/stubs'));
@@ -23,9 +23,12 @@ import { hideBlocked, unhideBlocked } from './blocks';
 import { watchNotices } from '../testing/notices';
 import { hostActions, type SheetAction } from '../theme/actionSheet';
 
-/* Friends: incoming requests are friendship tickets, and asking somebody you may know hands them one. */
+/* Friends: who follows you and you them, who is new among your followers, and people to follow. */
 
 patchReactNativeWeb({ reduceMotion: true });
+beforeEach(() => {
+  testAuth.user = { ...testAuth.user, knownAdult: true };
+});
 afterEach(() => {
   cleanup();
   forgetReach();
@@ -34,12 +37,9 @@ afterEach(() => {
 function open(extra: Record<string, unknown> = {}) {
   const client = fakeClient({
     'GET /friends': ok({ friends: [] }),
-    'GET /friends/requests': ok({ requests: [{ userId: 'u3', username: 'rojin', displayName: 'Rojîn' }] }),
-    'GET /friends/requests/outgoing': ok({ requests: [] }),
+    'GET /me/followers/new': ok({ people: [{ userId: 'u3', username: 'rojin', displayName: 'Rojîn', avatarUrl: null, status: 'follower' }], total: 1 }),
     'GET /friends/suggestions': ok({ suggestions: [{ userId: 'u7', username: 'zana', displayName: 'Zana', mutualCount: 3 }] }),
-    'POST /friends/requests': ok({ ok: true }),
-    'POST /friends/requests/u3/accept': ok({ ok: true }),
-    'POST /friends/requests/u3/decline': ok({ ok: true }),
+    'POST /users/u7/follow': ok({ status: 'following' }),
     ...extra,
   } as never);
   testAuth.client = client;
@@ -48,21 +48,13 @@ function open(extra: Record<string, unknown> = {}) {
 }
 
 describe('Friends', () => {
-  it('shows a request coming in as who wants to be friends, and accepts it through the same route', async () => {
-    const client = open();
-    expect(await screen.findByText('Wants to be friends')).toBeTruthy();
-    // The screen's title and the list's heading say "Friends" already.
-    const before = screen.getAllByText('Friends').length;
-    fireEvent.click(screen.getByRole('button', { name: 'Accept friend request from rojin' }));
-    // Stamped, and said.
-    expect(screen.getAllByText('Friends')).toHaveLength(before + 1);
-    expect(screen.queryByRole('button', { name: 'Accept friend request from rojin' })).toBeNull();
-    expect(screen.getByText('You and Rojîn are friends now')).toBeTruthy();
-    await waitFor(() => expect(client.calls.some((c) => c.method === 'POST' && c.path === '/friends/requests/u3/accept')).toBe(true));
+  it('puts who has just followed you first, on the way to all your followers', async () => {
+    open();
+    fireEvent.click(await screen.findByRole('button', { name: 'New followers · 1, Rojîn' }));
+    expect(navigation.navigate).toHaveBeenCalledWith('People', { userId: 'me', name: expect.any(String), list: 'followers' });
   });
 
   it('adds a friend without typing: your own code to show, or theirs to scan', async () => {
-    testAuth.user = { ...testAuth.user, knownAdult: true };
     open();
     fireEvent.click(await screen.findByTestId('friends-code'));
     expect(navigation.navigate).toHaveBeenCalledWith('FriendCode');
@@ -70,7 +62,7 @@ describe('Friends', () => {
     expect(navigation.navigate).toHaveBeenCalledWith('ScanCode');
   });
 
-  it('shows no code of your own to an account that cannot be sent a request', async () => {
+  it('shows no code of your own to an account others cannot add by one', async () => {
     testAuth.user = { ...testAuth.user, knownAdult: false };
     open();
     expect(await screen.findByTestId('friends-scan')).toBeTruthy();
@@ -99,68 +91,65 @@ describe('Friends', () => {
     const ask = vi.spyOn(Alert, 'alert').mockImplementation(() => undefined);
     const client = open({
       'GET /friends': ok({ friends: [{ userId: 'u5', username: 'dilan', displayName: 'Dîlan' }] }),
-      'DELETE /friends/u5': ok(null),
+      'DELETE /users/u5/follow': ok({ status: 'follower' }),
     });
     await screen.findByText('Dîlan');
     const actions: SheetAction[] = [];
     const stop = hostActions((request) => actions.push(...request.actions));
     fireEvent.click(screen.getByRole('button', { name: 'More about Dîlan' }));
     stop();
-    expect(actions.map((a) => a.label)).toEqual(['Remove friend', 'Report', 'Block']);
+    expect(actions.map((a) => a.label)).toEqual(['Unfollow', 'Remove follower', 'Report', 'Block']);
     actions[0]!.onPress();
+    expect(ask.mock.calls[0]?.slice(0, 2)).toEqual(['Unfollow Dîlan?', 'You will no longer be friends.']);
     expect(screen.getByText('Dîlan')).toBeTruthy();
     act(() => ask.mock.calls[0]![2]![1]!.onPress!());
-    await waitFor(() => expect(screen.queryByText('Dîlan')).toBeNull());
-    expect(client.calls).toContainEqual({ method: 'DELETE', path: '/friends/u5', body: undefined });
+    expect(screen.queryByText('Dîlan')).toBeNull();
+    await waitFor(() => expect(client.calls).toContainEqual({ method: 'DELETE', path: '/users/u5/follow', body: undefined }));
     ask.mockRestore();
   });
 
-  it('declines through the same route', async () => {
-    const client = open();
-    fireEvent.click(await screen.findByRole('button', { name: 'Decline friend request from rojin' }));
-    await waitFor(() => expect(client.calls.some((c) => c.method === 'POST' && c.path === '/friends/requests/u3/decline')).toBe(true));
-  });
-
-  it('turns Add into Requested as it asks, and the person then leaves the suggestions', async () => {
-    const client = open();
-    fireEvent.click(await screen.findByRole('button', { name: 'Add' }));
-    expect(screen.getByRole('button', { name: 'Requested' })).toBeTruthy();
-    expect(screen.getByText('Request sent')).toBeTruthy();
-    await waitFor(() => expect(client.calls.find((c) => c.method === 'POST' && c.path === '/friends/requests')?.body).toEqual({ userId: 'u7' }));
-    await waitFor(() => expect(screen.queryByText('3 mutual friends')).toBeNull());
-  });
-
-  it('takes a withdrawn request away at once, once confirmed, and brings it back with the reason when refused', async () => {
+  it('brings a friend back with the reason when stopping did not get through', async () => {
     const said = watchNotices();
-    const confirm = vi.spyOn(Alert, 'alert').mockImplementation((_title, _message, buttons) => buttons?.at(-1)?.onPress?.());
+    const ask = vi.spyOn(Alert, 'alert').mockImplementation((_title, _message, buttons) => buttons?.at(-1)?.onPress?.());
     let answer: (r: unknown) => void = () => undefined;
-    let outgoing = [{ userId: 'u9', username: 'baran', displayName: null }];
     open({
-      'GET /friends/requests/outgoing': () => ok({ requests: outgoing }),
-      'DELETE /friends/requests/u9': () => new Promise((resolve) => (answer = resolve)),
+      'GET /friends': ok({ friends: [{ userId: 'u5', username: 'dilan', displayName: 'Dîlan' }] }),
+      'DELETE /me/followers/u5': () => new Promise((resolve) => (answer = resolve)),
     });
-    fireEvent.click(await screen.findByRole('button', { name: 'Cancel your request to baran' }));
-    // A question with a yes that is not a second Cancel.
-    expect(confirm.mock.calls[0]?.[0]).toBe('Withdraw your request to baran?');
-    expect((confirm.mock.calls[0]?.[2] ?? []).map((b) => b.text)).toEqual(['Cancel', 'Withdraw request']);
-    expect(screen.queryByRole('button', { name: 'Cancel your request to baran' })).toBeNull();
-    // Still there on the server, and read again after the refusal.
-    outgoing = [{ userId: 'u9', username: 'baran', displayName: null }];
+    await screen.findByText('Dîlan');
+    const actions: SheetAction[] = [];
+    const stop = hostActions((request) => actions.push(...request.actions));
+    fireEvent.click(screen.getByRole('button', { name: 'More about Dîlan' }));
+    stop();
+    act(() => actions[1]!.onPress());
+    expect(ask.mock.calls[0]?.slice(0, 2)).toEqual(['Remove Dîlan from your followers?', 'You will no longer be friends. They are not told.']);
+    expect(screen.queryByText('Dîlan')).toBeNull();
     await act(async () => answer({ ok: false, error: { kind: 'network', message: 'network request failed' } }));
-    expect(await screen.findByRole('button', { name: 'Cancel your request to baran' })).toBeTruthy();
+    expect(screen.getByText('Dîlan')).toBeTruthy();
     expect(said).toHaveBeenCalledWith('Can’t reach Hevalo right now. Check your connection and try again.');
-    confirm.mockRestore();
+    ask.mockRestore();
   });
 
-  it('brings a declined request back with the reason when the answer did not get through', async () => {
-    const said = watchNotices();
-    let answer: (r: unknown) => void = () => undefined;
-    open({ 'POST /friends/requests/u3/decline': () => new Promise((resolve) => (answer = resolve)) });
-    fireEvent.click(await screen.findByRole('button', { name: 'Decline friend request from rojin' }));
-    await waitFor(() => expect(screen.queryByRole('button', { name: 'Decline friend request from rojin' })).toBeNull());
-    await act(async () => answer({ ok: false, error: { kind: 'network', message: 'network request failed' } }));
-    expect(await screen.findByRole('button', { name: 'Decline friend request from rojin' })).toBeTruthy();
-    expect(said).toHaveBeenCalledWith('Can’t reach Hevalo right now. Check your connection and try again.');
+  it('follows somebody you may know at once, and stops again with the same button', async () => {
+    const client = open({ 'DELETE /users/u7/follow': ok({ status: 'none' }) });
+    fireEvent.click(await screen.findByRole('button', { name: 'Follow, Zana' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Following, Zana' }));
+    expect(screen.getByRole('button', { name: 'Follow, Zana' })).toBeTruthy();
+    // They stay where they were, with why they were suggested.
+    expect(screen.getByText('3 mutual friends')).toBeTruthy();
+    await waitFor(() => expect(client.calls.filter((c) => c.path === '/users/u7/follow').map((c) => c.method)).toEqual(['POST', 'DELETE']));
+  });
+
+  it('asks a young reader before each follow, and follows only after a yes', async () => {
+    testAuth.user = { ...testAuth.user, knownAdult: false };
+    const ask = vi.spyOn(Alert, 'alert').mockImplementation(() => undefined);
+    open();
+    fireEvent.click(await screen.findByRole('button', { name: 'Follow, Zana' }));
+    expect(ask.mock.calls[0]?.slice(0, 2)).toEqual(['Follow Zana?', 'If they follow you back, you are friends and can write to each other.']);
+    expect(screen.getByRole('button', { name: 'Follow, Zana' })).toBeTruthy();
+    act(() => ask.mock.calls[0]![2]![1]!.onPress!());
+    expect(screen.getByRole('button', { name: 'Following, Zana' })).toBeTruthy();
+    ask.mockRestore();
   });
 
   it('leaves somebody just blocked out of every list at once, and brings them back if the block was refused', async () => {
@@ -172,20 +161,20 @@ describe('Friends', () => {
     expect(screen.getByText('dilan')).toBeTruthy();
   });
 
-  it('reads the three lists again when pulled down', async () => {
+  it('reads both lists again when pulled down', async () => {
     const client = open();
-    await screen.findByText('Wants to be friends');
+    await screen.findByTestId('new-followers');
     const count = (path: string) => client.calls.filter((c) => c.method === 'GET' && c.path === path).length;
-    const before = ['/friends', '/friends/requests', '/friends/requests/outgoing'].map(count);
+    const before = ['/friends', '/me/followers/new'].map(count);
     fireEvent.click(screen.getByTestId('pull-to-refresh'));
-    await waitFor(() => expect(['/friends', '/friends/requests', '/friends/requests/outgoing'].map(count)).toEqual(before.map((n) => n + 1)));
+    await waitFor(() => expect(['/friends', '/me/followers/new'].map(count)).toEqual(before.map((n) => n + 1)));
   });
 });
 
 describe('Finding people', () => {
   const field = () => screen.getByLabelText('Search by name or username…');
   const searches = (client: ReturnType<typeof open>) => client.calls.filter((c) => c.path.startsWith('/users/search')).map((c) => c.path);
-  const azad = { userId: 'u2', username: 'azad', displayName: null };
+  const azad = { userId: 'u2', username: 'azad', displayName: null, status: 'none' };
 
   it('waits for a pause in typing, and asks once for what was typed by then', async () => {
     const client = open({ 'GET /users/search?q=azad': ok({ results: [azad] }) });

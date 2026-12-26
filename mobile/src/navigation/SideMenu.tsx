@@ -33,7 +33,7 @@ export interface MenuLink {
   labelKey: TranslationKey;
   icon: IconName;
   onPress: () => void;
-  /** How many wait behind it (unopened gifts, friend requests), counted at the end of the row. */
+  /** How many wait behind it (unopened gifts, new followers), counted at the end of the row. */
   badge?: number;
 }
 

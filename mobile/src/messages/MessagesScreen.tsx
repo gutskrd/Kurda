@@ -29,9 +29,9 @@ import { useTabBarInset } from '../navigation/tabBarLayout';
 import { useTabBarScroll } from '../navigation/tabBarScroll';
 import { TabHeader } from '../navigation/TopBar';
 import { ActionPill, HeaderButton } from '../navigation/HeaderButton';
+import { NO_FOLLOWERS, NewFollowersRow, type FreshFollowers } from '../social/NewFollowers';
 import { useOpenSlide } from '../social/SocialSlide';
 import { Avatar } from '../profile/Avatar';
-import { TicketBadge } from '../play/Ticket';
 import { GroupAvatar } from '../groups/GroupAvatar';
 import { NewGroupSheet } from '../groups/NewGroupSheet';
 import { PlusMenu } from '../theme/PlusMenu';
@@ -63,26 +63,18 @@ import { MESSAGES_VIEWS, isMessagesView, type MessagesView } from '../navigation
 import { useParentalOff } from '../parental/supervision';
 import { ParentalWallBody } from '../parental/ParentalNote';
 
-/** The live events that change a row: a new message, a read receipt, a group's new message, and one unsent or removed. */
-const LIST_EVENTS = new Set(['dm', 'dm_read', 'dm_unsent', 'group_msg', 'group_msg_deleted']);
+/** The live events that change a row: a new message, a read receipt, a group's new message, one unsent or removed, and somebody who followed. */
+const LIST_EVENTS = new Set(['dm', 'dm_read', 'dm_unsent', 'group_msg', 'group_msg_deleted', 'friends_changed']);
 /** How long the list waits after such an event, so a burst of them reads it once. */
 const LIVE_RELOAD_MS = 400;
 
-interface RequestRow {
-  userId: string;
-  username: string;
-  displayName?: string | null;
-  /** Their picture, as the server resolves it (an uploaded photo, else the avatar they chose). */
-  avatarUrl?: string | null;
-}
-
 /**
- * Messages: every conversation, with one person or a group, and friend requests; and, in the switch at the top,
+ * Messages: every conversation, with one person or a group, and new followers; and, in the switch at the top,
  * Activity, the notifications (notifications/NotificationList.tsx), with its unread count and its settings in the
  * corner where the conversations keep their "+".
  *
- * Requests are one row at the top ("Friend requests (2)") rather than rows among chats, since they are the one
- * thing waiting on the reader and would sink in a time-sorted list. The row of days from Home stands over them all.
+ * New followers are one row at the top rather than rows among chats, where they would sink in a time-sorted list. The row
+ * of days from Home stands over them all.
  * While somebody is being looked for, only who was found is shown. Chats follow, newest first, unread in bold
  * with a count. The field filters what is loaded, and chips narrow to unread or groups. A moderator wellbeing
  * check is pinned above everything until read.
@@ -124,7 +116,7 @@ export function MessagesScreen({ view, onViewShown }: { view?: string; onViewSho
   const [query, setQuery] = useState('');
   const [chats, setChats] = useKept<DirectConversation[] | null>(KEPT_CHATS, null);
   const [groups, setGroups] = useState<GroupConversation[]>([]);
-  const [requests, setRequests] = useState<RequestRow[]>([]);
+  const [fresh, setFresh] = useState<FreshFollowers>(NO_FOLLOWERS);
   const [caringItems, setCaringItems] = useState<InboxItem[]>([]);
   // Letters by bird: your bird and your pen pals, for the row at the head of the list.
   const [letters, setLetters] = useState<LettersHome | null>(null);
@@ -147,10 +139,10 @@ export function MessagesScreen({ view, onViewShown }: { view?: string; onViewSho
     // Every one of these refuses guests, and chat a parent switched off, so the tab asks for none of it then.
     if (isGuest || chatOff) return;
     // Each shows as it arrives, so the conversations never wait for what stands around them.
-    const requested = client.get<{ requests: RequestRow[] }>('/friends/requests').then((r) => {
+    const followed = client.get<FreshFollowers>('/me/followers/new').then((r) => {
       if (!r.ok) return;
-      setRequests(r.data.requests);
-      report({ requests: r.data.requests.length });
+      setFresh(r.data);
+      report({ followers: r.data.total });
     });
     const cared = client.get<{ notifications: InboxItem[] }>('/me/notifications').then((n) => {
       if (n.ok) setCaringItems(n.data.notifications.filter((i) => !i.readAt && resolveDeepLink(i.data)?.screen === 'CaringMessage'));
@@ -191,7 +183,7 @@ export function MessagesScreen({ view, onViewShown }: { view?: string; onViewSho
       ...(c.ok ? { chats: c.data.conversations.reduce((sum, x) => sum + Math.max(0, x.unread), 0) } : {}),
       ...(gu.ok ? { groups: gu.data.unread.reduce((sum, x) => sum + Math.max(0, x.unread), 0) } : {}),
     });
-    await Promise.all([requested, cared]);
+    await Promise.all([followed, cared]);
   }, [client, report, isGuest, chatOff, setChats]);
 
   useFocusEffect(
@@ -288,7 +280,7 @@ export function MessagesScreen({ view, onViewShown }: { view?: string; onViewSho
   const nothingAtAll = shownChats !== null && shownChats.length === 0 && shownGroups.length === 0;
   const typed = query.trim().length > 0;
   // Nothing to look through yet.
-  const quiet = nothingAtAll && requests.length === 0;
+  const quiet = nothingAtAll && fresh.total === 0;
 
   const header = (
     <View style={styles.listHead}>
@@ -312,36 +304,7 @@ export function MessagesScreen({ view, onViewShown }: { view?: string; onViewSho
         </PressableScale>
       ))}
 
-      {requests.length > 0 && filter !== 'groups' && !typed ? (
-        <PressableScale
-          onPress={() => navigation.navigate('FriendRequests')}
-          accessibilityRole="button"
-          accessibilityLabel={t('messages.requests', { count: requests.length })}
-          testID="messages-requests"
-          style={[styles.requests, { backgroundColor: colors.surface, flexDirection: dir.row }]}
-        >
-          <View style={styles.faces}>
-            {requests.slice(0, 2).map((r, i) => (
-              <View key={r.userId} style={[styles.face, i > 0 && styles.faceBehind, { borderColor: colors.surface }]}>
-                <Avatar name={r.username} size={32} photoUrl={r.avatarUrl ?? undefined} />
-              </View>
-            ))}
-            {/* Friend requests are tickets, as invites to play are: the glyph on the faces' corner. */}
-            <View style={[styles.ticketBadge, dir.row === 'row-reverse' ? styles.ticketBadgeLeft : styles.ticketBadgeRight]}>
-              <TicketBadge size={18} ring={colors.surface} />
-            </View>
-          </View>
-          <View style={styles.rowMain}>
-            <Text style={[styles.rowName, styles.unreadName, dir.text, { color: colors.textPrimary }]} numberOfLines={1}>
-              {t('messages.requests', { count: requests.length })}
-            </Text>
-            <Text style={[styles.rowPreview, dir.text, { color: colors.textSecondary }]} numberOfLines={1}>
-              {requests.map((r) => r.displayName ?? r.username).join(', ')}
-            </Text>
-          </View>
-          <Icon name="chevron-right" size={16} color={colors.textSecondary} style={dir.flip ?? undefined} />
-        </PressableScale>
-      ) : null}
+      {filter !== 'groups' && !typed ? <NewFollowersRow fresh={fresh} /> : null}
 
       {letters && filter !== 'groups' && !typed ? <LettersRow home={letters} onPress={() => navigation.navigate('Letters')} /> : null}
     </View>
@@ -649,7 +612,7 @@ function LettersRow({ home, onPress }: { home: LettersHome; onPress: () => void 
       accessibilityRole="button"
       accessibilityLabel={`${t('letters.title')}, ${line}`}
       testID="messages-letters"
-      style={[styles.requests, { backgroundColor: colors.surface, flexDirection: dir.row }]}
+      style={[styles.letters, { backgroundColor: colors.surface, flexDirection: dir.row }]}
     >
       <View style={styles.faces}>
         <BirdBadge bird={home.bird} size={40} />
@@ -675,6 +638,8 @@ function LettersRow({ home, onPress }: { home: LettersHome; onPress: () => void 
 }
 
 const styles = StyleSheet.create({
+  letters: { alignItems: 'center', gap: spacing.ms, borderRadius: radii.md, paddingVertical: spacing.sm + 2, paddingHorizontal: spacing.ms, minHeight: MIN_TOUCH_TARGET + 12 },
+  faces: { flexDirection: 'row', width: 52, justifyContent: 'center' },
   flex: { flex: 1 },
   // The switch between the conversations and Activity, inside the page's gutter under its name.
   views: { paddingHorizontal: layout.gutter, paddingBottom: spacing.sm },
@@ -688,13 +653,6 @@ const styles = StyleSheet.create({
   note: { textAlign: 'center', fontSize: typography.sizes.text, marginTop: spacing.xl, paddingHorizontal: layout.gutter },
 
   pinned: { alignItems: 'center', gap: spacing.ms, borderRadius: radii.md, padding: spacing.ms },
-  requests: { alignItems: 'center', gap: spacing.ms, borderRadius: radii.md, paddingVertical: spacing.sm + 2, paddingHorizontal: spacing.ms, minHeight: MIN_TOUCH_TARGET + 12 },
-  faces: { flexDirection: 'row', width: 52, justifyContent: 'center' },
-  face: { borderRadius: radii.pill, borderWidth: 2 },
-  faceBehind: { marginLeft: -14 },
-  ticketBadge: { position: 'absolute', bottom: -4 },
-  ticketBadgeRight: { right: 0 },
-  ticketBadgeLeft: { left: 0 },
 
   row: {
     alignItems: 'center',

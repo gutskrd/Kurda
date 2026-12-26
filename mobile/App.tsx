@@ -100,10 +100,10 @@ import { FriendGardenScreen } from './src/garden/FriendGardenScreen';
 import { TogetherScreen } from './src/together/TogetherScreen';
 import { GardenScreen } from './src/garden/GardenScreen';
 import { BadgeCelebrationHost } from './src/badges/BadgeCelebrationHost';
+import { PeopleScreen } from './src/social/PeopleScreen';
 import { SocialScreen } from './src/social/SocialScreen';
 import { SearchScreen } from './src/search/SearchScreen';
 import { MessagesScreen } from './src/messages/MessagesScreen';
-import { FriendRequestsScreen } from './src/messages/FriendRequestsScreen';
 import { LettersScreen } from './src/letters/LettersScreen';
 import { LetterThreadScreen } from './src/letters/LetterThreadScreen';
 import { LETTER_LINKS } from './src/letters/links';
@@ -306,11 +306,11 @@ function OpenHeldLink(): null {
  * The profile menu: everywhere the five tabs have no room for, such as the shop, settings, saved items and the league,
  * one tap from the profile where people look for their own things. Writing and Pictures open Home on that half of the
  * wall. The Shop row counts unopened gifts, as the dot on the Profile tab and the menu button marks them, and Friends the
- * requests waiting, as the website's menu does. Rows needing an account go through the gate (auth/AccountGate), so a
- * guest gets the offer to make one rather than a screen that cannot load.
+ * new followers. Rows needing an account go through the gate (auth/AccountGate), so a guest gets the offer to make one
+ * rather than a screen that cannot load.
  */
 function useMenuGroups(navigation: RootNavigation, require: ReturnType<typeof useAccountGate>['require']): MenuGroup[] {
-  const { gifts, requests } = useUnread().counts;
+  const { gifts, followers } = useUnread().counts;
   // The events page only while one runs; between events it could only say "check back soon".
   const { live: eventLive } = useEventTheme();
   return [
@@ -321,7 +321,7 @@ function useMenuGroups(navigation: RootNavigation, require: ReturnType<typeof us
           key: 'friends',
           labelKey: 'nav.friends',
           icon: 'people',
-          badge: requests || undefined,
+          badge: followers || undefined,
           onPress: () => require('friends') && navigation.navigate('Friends'),
         },
       ],
@@ -559,6 +559,9 @@ function SignedInRoot() {
         )}
       </RootStack.Screen>
       {/* One page per person, as per conversation (rootStack.userProfileRouteId). */}
+      <RootStack.Screen name="People" options={card} getId={userProfileRouteId}>
+        {({ route, navigation }) => <PeopleScreen userId={route.params.userId} name={route.params.name} list={route.params.list} onExit={backFrom(navigation)} />}
+      </RootStack.Screen>
       <RootStack.Screen name="UserProfile" options={card} getId={userProfileRouteId}>
         {({ route, navigation }) => (
           <PublicProfileScreen userId={route.params.userId} onExit={backFrom(navigation)} />
@@ -661,13 +664,6 @@ function SignedInRoot() {
                 onOpenMembers={() => navigation.navigate('GroupMembers', { groupId: route.params.groupId })}
               />
             </ParentalWall>
-          </GuestWall>
-        )}
-      </RootStack.Screen>
-      <RootStack.Screen name="FriendRequests" options={card}>
-        {({ navigation }) => (
-          <GuestWall reason="friends" onBack={backFrom(navigation)}>
-            <FriendRequestsScreen onExit={backFrom(navigation)} />
           </GuestWall>
         )}
       </RootStack.Screen>

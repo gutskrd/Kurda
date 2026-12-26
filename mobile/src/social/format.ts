@@ -1,6 +1,6 @@
 /** Pure social view helpers, with no React Native. */
 
-import { compactCount } from '@kurda/shared';
+import { compactCount, type FriendStatus } from '@kurda/shared';
 import type { TranslationKey } from '../i18n/translations';
 import type { Translate } from '../api/errors';
 
@@ -9,7 +9,6 @@ export function shownName(person: { username: string; displayName?: string | nul
   return person.displayName?.trim() || person.username;
 }
 
-export type FriendStatus = 'none' | 'pending_out' | 'pending_in' | 'friends' | 'blocked' | 'self';
 /** Who can see your profile. Four rungs, since the column's default is 'members' and every account starts there. */
 export type Visibility = 'everyone' | 'members' | 'friends' | 'nobody';
 
@@ -17,64 +16,22 @@ export type Visibility = 'everyone' | 'members' | 'friends' | 'nobody';
 export const VISIBILITIES: readonly Visibility[] = ['everyone', 'members', 'friends', 'nobody'];
 
 /**
- * The primary friend-action label for a relationship, or null when there is none. A key rather than a word, since this
- * module cannot read a language.
+ * The word on the button that follows somebody and says that you do. A profile offers to follow a follower back; a row in
+ * a list says it in one word. Null where there is nothing to do: yourself, and somebody blocked, which the block list undoes.
  */
-export function friendActionLabel(status: FriendStatus): TranslationKey | null {
+export function followLabel(status: FriendStatus, inRow = false): TranslationKey | null {
   switch (status) {
     case 'none':
-      return 'profile.addFriend';
-    case 'pending_out':
-      return 'friends.requested';
-    case 'pending_in':
-      return 'profile.acceptRequest';
+      return 'follow.do';
+    case 'follower':
+      return inRow ? 'follow.do' : 'follow.back';
+    case 'following':
+      return 'follow.on';
     case 'friends':
-      return 'profile.friends';
-    case 'blocked':
-      return 'profile.blocked';
-    case 'self':
-      return null;
-  }
-}
-
-/**
- * Whether the friend action button acts (rather than only informing): "Requested" and "Friends" are buttons that take a
- * request or a friendship back.
- */
-export function isActionable(status: FriendStatus): boolean {
-  return status === 'none' || status === 'pending_in' || isUndo(status);
-}
-
-/** What confirming an undo says: the word to confirm with, and the question. */
-export interface UndoAction {
-  /** The button on the screen ("Cancel", "Remove"). */
-  readonly label: TranslationKey;
-  /** The question the confirmation asks, which names the person ("Remove {name} as a friend?"). */
-  readonly ask: TranslationKey;
-  /** Its yes: never the same word as the way out, so the two buttons cannot both read "Cancel". */
-  readonly confirm: TranslationKey;
-}
-
-/**
- * Taking a friendship back, when the status allows it. The profile's button is the same ("Requested" stops requesting,
- * "Friends" unfriends); the undo adds a question first, with its own wording. One table rather than a predicate and two
- * lookups, so a state cannot be confirmable without a question or asked about without a way to say yes; `isUndo` is
- * derived from it.
- */
-export function undoAction(status: FriendStatus): UndoAction | null {
-  switch (status) {
-    case 'pending_out':
-      return { label: 'friends.cancel', ask: 'friends.cancelAsk', confirm: 'groups.standing.withdraw' };
-    case 'friends':
-      return { label: 'friends.remove', ask: 'friends.removeAsk', confirm: 'friends.remove' };
+      return 'follow.friends';
     default:
       return null;
   }
-}
-
-/** Whether acting on this status takes something back, rather than offering something. */
-export function isUndo(status: FriendStatus): boolean {
-  return undoAction(status) !== null;
 }
 
 /** What each one actually means, in a sentence. */
