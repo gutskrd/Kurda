@@ -29,6 +29,8 @@ export interface PaperHost {
   /** Handed the sheet, and how much of its head has gone by above what shows of the page, in points. */
   sheet?: (view: View | null) => void;
   gone?: SharedValue<number>;
+  /** How far the choices have gone by under tools kept at the top, in points. */
+  past?: SharedValue<number>;
   /** The ref of a row over the sheet. */
   row?: (place: PaperRow) => (view: View | null) => void;
 }
@@ -41,6 +43,8 @@ const ROWS: readonly PaperRow[] = ['who', 'tools', 'choices'];
 const ROOM = 24;
 /** Room between a row that has gone by and what comes after it. */
 const PAST = 4;
+/** The room at the top of the choices, which goes under the tools before any of them does. */
+const AIR = 10;
 /** The height a page needs to keep its tools at the top, with a few lines of the writing under them. */
 const PINS_FROM = 220;
 /** How much of the room shows over a sheet's head kept in sight, in points. */
@@ -90,6 +94,8 @@ export function usePaperScroll({ pinsTools = false }: { pinsTools?: boolean } = 
     onContentSizeChange: (w: number, h: number) => void;
   };
   host: PaperHost;
+  /** How far the page is scrolled, in points. */
+  scrolled: SharedValue<number>;
   /** Whether the tools stay at the top as the page scrolls, and whether the page goes by under them now. */
   pinned: boolean;
   stuck: boolean;
@@ -114,6 +120,9 @@ export function usePaperScroll({ pinsTools = false }: { pinsTools?: boolean } = 
   const head = useSharedValue(Number.MAX_SAFE_INTEGER);
   const offset = useScrollOffset(ref);
   const gone = useDerivedValue(() => Math.max(0, offset.get() - head.get()));
+  /** How far it scrolls before the choices would start to go under the tools kept there. */
+  const under = useSharedValue(Number.MAX_SAFE_INTEGER);
+  const past = useDerivedValue(() => Math.max(0, offset.get() - under.get()));
 
   const { host, look, moved, place } = useMemo(() => {
     const content = (): View | null => (ref.current as Scroller | null)?.getInnerViewRef?.() ?? null;
@@ -183,6 +192,7 @@ export function usePaperScroll({ pinsTools = false }: { pinsTools?: boolean } = 
     let paper: View | null = null;
     const paperHost: PaperHost = {
       gone,
+      past,
       sheet: (view) => {
         paper = view;
       },
@@ -217,10 +227,11 @@ export function usePaperScroll({ pinsTools = false }: { pinsTools?: boolean } = 
       place: () => {
         const page = content();
         if (!page) return;
-        measured(page, rows, ({ tools }) => {
+        measured(page, rows, ({ tools, choices }) => {
           toolsTop.current = tools?.top ?? null;
           moved();
           const kept = pins.current && tools ? tools.foot - tools.top : 0;
+          under.set(kept > 0 && choices ? choices.top - kept + AIR : Number.MAX_SAFE_INTEGER);
           if (paper && typeof paper.measureLayout === 'function') paper.measureLayout(page, (_x, top) => head.set(top - kept - ABOVE));
         });
       },
@@ -228,7 +239,7 @@ export function usePaperScroll({ pinsTools = false }: { pinsTools?: boolean } = 
         if (wanted.current) show(wanted.current);
       },
     };
-  }, [ref, gone, head]);
+  }, [ref, gone, head, past, under]);
   // The sheet's head goes by under the tools while they are kept, and off the top of the page once they are not.
   useEffect(() => place(), [place, pinned]);
 
@@ -255,6 +266,7 @@ export function usePaperScroll({ pinsTools = false }: { pinsTools?: boolean } = 
       },
     },
     host,
+    scrolled: offset,
     pinned,
     stuck: pinned && stuck,
   };

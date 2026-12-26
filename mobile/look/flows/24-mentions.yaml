@@ -28,7 +28,7 @@ appId: app.hevalo.mobile
 - tapOn: { id: "conversation-.*", index: 0 }
 - extendedWaitUntil: { visible: { id: chat-thread }, timeout: 30000 }
 - waitForAnimationToEnd: { timeout: 6000 }
-- tapOn: Message
+- tapOn: "Message Message"
 - inputText: "Silav @bar"
 - extendedWaitUntil: { visible: { id: "mention-pick-.*" }, timeout: 15000 }
 - waitForAnimationToEnd: { timeout: 6000 }

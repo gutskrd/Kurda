@@ -72,6 +72,7 @@ import { PostCamera } from './PostCamera';
 import { CaptionStrip, PrintPager, PrintRow } from './PostPrints';
 import { PictureStickers } from './PictureStickers';
 import { PostLook } from './PostLook';
+import { LeavesWhole } from '../letters/LeavesWhole';
 import { PaperDesk, type DeskWords, type PaperDeskProps } from '../letters/PaperDesk';
 import { usePaperScroll } from '../letters/usePaperScroll';
 import { usePageWidth } from '../theme/pageWidth';
@@ -646,13 +647,15 @@ function Composer({
             >
               {/* One child of the scroller, whether or not there is a title, so the tools are always its second. */}
               <>
-                <View ref={page.host.row?.('who')} collapsable={false} style={[styles.who, { flexDirection: dir.row }]}>
-                  <View {...decorative()} aria-hidden>
-                    <Avatar name={name} size={FACE} photoUrl={ownAvatarUrl(user)} />
-                  </View>
-                  <View style={styles.name}>
-                    <AuthorLine name={name} chip={chip} chipOn={titled} onChip={toggleTitle} />
-                  </View>
+                <View ref={page.host.row?.('who')} collapsable={false}>
+                  <LeavesWhole past={page.scrolled} style={[styles.who, { flexDirection: dir.row }]}>
+                    <View {...decorative()} aria-hidden>
+                      <Avatar name={name} size={FACE} photoUrl={ownAvatarUrl(user)} />
+                    </View>
+                    <View style={styles.name}>
+                      <AuthorLine name={name} chip={chip} chipOn={titled} onChip={toggleTitle} />
+                    </View>
+                  </LeavesWhole>
                 </View>
 
                 {titled ? (

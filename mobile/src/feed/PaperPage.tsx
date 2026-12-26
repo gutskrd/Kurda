@@ -40,6 +40,9 @@ export const PAGE_INK = { light: '#FFFFFF', dark: '#17242B' } as const;
 
 export const inkOver = (paper: Pick<LetterPaper, 'tone'>): string => (isDarkTone(paper.tone) ? PAGE_INK.light : PAGE_INK.dark);
 
+/** How far in from its sides a page is free of words, in page units. */
+const PAGE_MARGIN = 50;
+
 /** The paper alone, filling its box, or reaching `beside` past each side of it. */
 export const PaperArt = memo(function PaperArt({ paper, width, height, lines, top = 0, bed = 0, rail = 0, beside = 0, fold = 0, mirrored = false }: PaperPageOptions): React.JSX.Element {
   const { step, from, above } = lines ?? {};
@@ -56,7 +59,7 @@ export const PaperArt = memo(function PaperArt({ paper, width, height, lines, to
     <View style={{ width: whole, height, marginHorizontal: -beside, backgroundColor: paperColors(paper).sheet }} pointerEvents="none" {...decorative()}>
       {xml ? <SvgXml xml={xml} width={whole} height={height} /> : null}
       <PaperLayers paper={paper} width={whole} top={head} height={height - head - (paper.edge ? bed + cut.foot : 0)} />
-      {fontOf(paper) === 'typewriter' && !paper.feel && width > 0 ? <SheetShade colors={paperColors(paper)} length={(height * PAPER_W) / whole} width={whole} flecked /> : null}
+      {fontOf(paper) === 'typewriter' && !paper.feel && width > 0 ? <SheetShade colors={paperColors(paper)} length={(height * PAPER_W) / whole} width={whole} flecked={PAGE_MARGIN} /> : null}
       {edge ? <SvgXml xml={edge} width={whole} height={height} style={StyleSheet.absoluteFill} /> : null}
     </View>
   );

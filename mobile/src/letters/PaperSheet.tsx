@@ -226,7 +226,7 @@ export const PaperPicture = memo(function PaperPicture({
         <PaperLayers paper={paper} width={width} top={head} height={tall - head - foot} />
         {ends ? <SvgXml xml={ends} width={width} height={tall} style={StyleSheet.absoluteFill} /> : null}
       </View>
-      <SheetShade colors={colors} length={length} width={width} bent={bent} flecked={fontOf(paper) === 'typewriter' && !paper.feel} />
+      <SheetShade colors={colors} length={length} width={width} bent={bent} flecked={fontOf(paper) === 'typewriter' && !paper.feel && paperInsets(paper).right - FLECK_ROOM} />
       {strokes && strokes.length > 0 ? <StrokeLines strokes={strokes} tone={paper.tone} length={length} width={width} /> : null}
     </>
   );
@@ -529,6 +529,8 @@ export function LetterOnPaper({
 
 /** How far past its sheet a painting goes, in page units, so a torn end never wanders off it. */
 const PAST = 14;
+/** How far a typewriter's larger flecks keep from its letters, in page units. */
+const FLECK_ROOM = 20;
 
 const NONE: readonly PaperStroke[] = [];
 const NONE_NOTES: readonly PaperNote[] = [];

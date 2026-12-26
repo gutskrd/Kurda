@@ -10,9 +10,10 @@ import { useTheme } from '../theme/ThemeProvider';
  * and the lines go out of sight round the bend.
  * A view cannot be cut to a curve, so the screen's colour is laid over the sheet outside the curve and the sheet's edge
  * drawn along it; the screen's gradient spans only a few shades, so its middle one matches. It sits at the top of
- * what holds the sheet, beside the sheet itself. Decoration only.
+ * what holds the sheet, beside the sheet itself. `SheetBend` is the paper going pale over the lines there, on the sheet
+ * under the room's dark. Decoration only.
  */
-export const SheetTop = memo(function SheetTop({ width, edge, sheet, deep = false, gone }: SheetTopProps): React.JSX.Element | null {
+export const SheetTop = memo(function SheetTop({ width, edge, deep = false, gone }: SheetTopProps): React.JSX.Element | null {
   const { colors } = useTheme();
   const stay = useAnimatedStyle(() => ({ transform: [{ translateY: gone ? gone.get() : 0 }] }));
   const hide = useAnimatedStyle(() => ({ opacity: gone && gone.get() > 0 ? 1 : 0 }));
@@ -27,18 +28,6 @@ export const SheetTop = memo(function SheetTop({ width, edge, sheet, deep = fals
   return (
     <Moving.View pointerEvents="none" aria-hidden style={[styles.top, { width, height: ry + 1 }, stay]} testID="writing-sheet-top">
       <Svg width={width} height={ry + 1}>
-        {gone ? (
-          <>
-            <Defs>
-              <LinearGradient id="hv-sheet-bend" x1="0" y1="0" x2="0" y2="1">
-                <Stop offset="0" stopColor={sheet} stopOpacity={1} />
-                <Stop offset="0.3" stopColor={sheet} stopOpacity={0.85} />
-                <Stop offset="1" stopColor={sheet} stopOpacity={0} />
-              </LinearGradient>
-            </Defs>
-            <Rect x={0} y={0} width={width} height={BEND} fill="url(#hv-sheet-bend)" />
-          </>
-        ) : null}
         <Path d={outside} fill={colors.gradient[1]} />
         <Path d={rim} stroke={edge} strokeWidth={StyleSheet.hairlineWidth} fill="none" />
       </Svg>
@@ -53,13 +42,31 @@ export const SheetTop = memo(function SheetTop({ width, edge, sheet, deep = fals
 
 interface SheetTopProps {
   width: number;
-  /** The colour of the sheet's edge, and of the sheet. */
+  /** The colour of the sheet's edge. */
   edge: string;
-  sheet: string;
   deep?: boolean;
   /** How far the sheet's head has gone out of sight above the page, in points. */
   gone?: SharedValue<number>;
 }
+
+export const SheetBend = memo(function SheetBend({ width, sheet, gone }: { width: number; sheet: string; gone: SharedValue<number> }): React.JSX.Element | null {
+  const stay = useAnimatedStyle(() => ({ transform: [{ translateY: gone.get() }] }));
+  if (width <= 0) return null;
+  return (
+    <Moving.View pointerEvents="none" aria-hidden style={[styles.top, { width, height: BEND }, stay]}>
+      <Svg width={width} height={BEND}>
+        <Defs>
+          <LinearGradient id="hv-sheet-bend" x1="0" y1="0" x2="0" y2="1">
+            <Stop offset="0" stopColor={sheet} stopOpacity={1} />
+            <Stop offset="0.3" stopColor={sheet} stopOpacity={0.85} />
+            <Stop offset="1" stopColor={sheet} stopOpacity={0} />
+          </LinearGradient>
+        </Defs>
+        <Rect x={0} y={0} width={width} height={BEND} fill="url(#hv-sheet-bend)" />
+      </Svg>
+    </Moving.View>
+  );
+});
 
 /** How far over the curve the room is painted once the head has gone, to hide what went round the bend, in points. */
 const OVER = 14;

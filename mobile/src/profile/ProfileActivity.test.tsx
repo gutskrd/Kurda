@@ -155,8 +155,10 @@ describe('the grid', () => {
     open({ own: true }, { [OPENS]: ok({ items: [post('s1', { viewCount: 1240 }), post('s2', { title: null })] }) });
     const tile = await screen.findByRole('button', { name: 'Story: Çîroka min' });
     expect(tile.querySelector('svg')).not.toBeNull();
-    expect(tile.textContent).toBe('Çîroka min1.2K');
-    expect(screen.getByRole('button', { name: /^Story: Rojekê Hevalo/ }).textContent).toContain('Rojekê Hevalo');
+    // The title is typed on its paper, in letters of its own, and read as it was written.
+    expect(within(tile).getByLabelText('Çîroka min')).toBeTruthy();
+    expect(tile.textContent).toContain('1.2K');
+    expect(within(screen.getByRole('button', { name: /^Story: Rojekê Hevalo/ })).getByLabelText(/^Rojekê Hevalo/)).toBeTruthy();
     fireEvent.click(tile);
     expect(navigation.navigate).toHaveBeenCalledWith('LibraryPost', { postId: 's1' });
   });

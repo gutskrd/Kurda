@@ -651,10 +651,19 @@ describe('the composer', () => {
       fireEvent.mouseUp(screen.getByTestId('writing-capsule'), { button: 0 });
     };
     expect(screen.queryByTestId('writing-lamp')).toBeNull();
+    const carriage = screen.getByTestId('writing-carriage') as unknown as { __reactLayoutHandler?: (e: unknown) => void };
+    act(() => carriage.__reactLayoutHandler?.({ nativeEvent: { layout: { x: 0, y: 0, width: 340, height: 480 } } }));
+    expect(getComputedStyle(screen.getByTestId('writing-room')).opacity).toBe('0');
     await hold();
     expect(screen.getByTestId('writing-lamp')).toBeTruthy();
     expect(screen.getByRole('switch', { name: 'Lights out' }).getAttribute('aria-checked')).toBe('true');
+    // The room's dark falls on the words too; the lamp's warmth lies on the paper under them, or the ink would go pale.
+    const [glow, words, room] = ['writing-glow', 'c-twin', 'writing-room'].map((id) => screen.getByTestId(id));
+    expect(getComputedStyle(room!).opacity).toBe('1');
+    expect(glow!.compareDocumentPosition(words!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(words!.compareDocumentPosition(room!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     await hold();
+    expect(screen.queryByTestId('writing-glow')).toBeNull();
     expect(screen.queryByTestId('writing-lamp')).toBeNull();
   });
 

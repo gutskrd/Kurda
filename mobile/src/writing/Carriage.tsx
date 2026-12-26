@@ -1,6 +1,6 @@
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { StyleSheet, View, type LayoutChangeEvent } from 'react-native';
-import Moving, { Easing, useAnimatedStyle, useSharedValue, withSequence, withTiming, type SharedValue } from 'react-native-reanimated';
+import Moving, { Easing, useAnimatedReaction, useAnimatedStyle, useSharedValue, withSequence, withTiming, type SharedValue } from 'react-native-reanimated';
 import Svg, { Circle, Defs, LinearGradient, Path, RadialGradient, Rect, Stop } from 'react-native-svg';
 import { luminance, type PaperColors, type WritingFont } from '@kurda/shared';
 import { useReducedMotion } from '../a11y/useReducedMotion';
@@ -9,7 +9,7 @@ import { Pressable } from '../theme/Pressable';
 import { glide } from '../theme/settle';
 import { carriageMove, type CaretPlace, type CarriageMove } from './caret';
 import { useRide, type PageRoll } from './ride';
-import { LAMP_WARM, RoomLight } from './RoomLight';
+import { LAMP_WARM, RoomDark, type HeadPlace, type Lamp } from './RoomLight';
 import { CAPSULE, HAMMER, LIGHT_PLACE, MACHINE_WIDE, MachineCapsule, MachineHammer, MachineLight, MachineRod, ROD } from './TypeMachine';
 import { keystroke } from './typewriterFeel';
 
@@ -52,15 +52,19 @@ export interface CarriageProps {
   onLamp?: (on: boolean) => void;
   /** The page the sheet lies on, which the typewriter rolls up as a line is done. */
   roll?: PageRoll;
+  /** Told where the head is, for the light it throws on the paper under the writing (RoomLight.tsx). */
+  at: HeadPlace;
 }
 
 /**
- * The carriage's state for a piece of writing: where the caret is and how the head should get there. Hand
- * `onCaret` to a CaretMirror over the same `text`; a caret that moved because the text changed counts as typed, and one
+ * The carriage's state for a piece of writing: where the caret is, how the head should get there and where it is on its
+ * way. Hand `onCaret` to a CaretMirror over the same `text`; a caret that moved because the text changed counts as typed, and one
  * on another `page` is simply there.
  */
-export function useCarriage(text: string, page = 0): { caret: CaretPlace | null; move: CarriageMove; onCaret: (place: CaretPlace) => void } {
+export function useCarriage(text: string, page = 0): { caret: CaretPlace | null; move: CarriageMove; at: HeadPlace; onCaret: (place: CaretPlace) => void } {
   const [state, setState] = useState<{ caret: CaretPlace | null; move: CarriageMove }>({ caret: null, move: 'jump' });
+  const [x, y] = [useSharedValue(0), useSharedValue(0)];
+  const at = useMemo(() => ({ x, y }), [x, y]);
   const now = useRef(text);
   now.current = text;
   const seen = useRef(text);
@@ -74,7 +78,26 @@ export function useCarriage(text: string, page = 0): { caret: CaretPlace | null;
     seenPage.current = pageNow.current;
     setState((s) => ({ caret: next, move: turned ? 'jump' : carriageMove(s.caret, next, typed) }));
   }, []);
-  return { ...state, onCaret };
+  return { ...state, at, onCaret };
+}
+
+/** Keeps `at` where the head is. */
+function useTold(at: HeadPlace, { x, y }: HeadPlace): void {
+  useAnimatedReaction(
+    () => ({ x: x.get(), y: y.get() }),
+    (now) => {
+      at.x.set(now.x);
+      at.y.set(now.y);
+    },
+  );
+}
+
+/** Where the lamp of a face's head is: in the slot on top of the typewriter's capsule, or beside a pen's tip. */
+export function lampOf(font: WritingFont, frame: Pick<CarriageFrame, 'step'>, width: number): Lamp {
+  const reach = Math.min(width, WIDEST);
+  if (font === 'typewriter') return { x: 0, y: (-(CAPSULE.h / 2) * reach) / MACHINE_WIDE, reach };
+  const unit = Math.min(frame.step, LARGEST) * PEN.unit;
+  return { x: (PEN.lamp.x - PEN.anchor) * unit, y: (PEN.lamp.y - PEN.rod) * unit, reach };
 }
 
 export function Carriage(props: CarriageProps): React.JSX.Element {
@@ -108,7 +131,7 @@ const hammerUnder = ({ step, size }: Pick<CarriageFrame, 'step' | 'size'>): numb
 export const machineReach = (frame: Pick<CarriageFrame, 'step' | 'size'>, width: number): number =>
   hammerUnder(frame) + (HAMMER.up + CAPSULE.h / 2 + 12) * (Math.min(width, WIDEST) / MACHINE_WIDE);
 
-function Typewriter({ caret, move, text, page = 0, frame, width, lamp, onLamp, roll, tall }: CarriageProps & { tall: number }): React.JSX.Element {
+function Typewriter({ caret, move, text, page = 0, font, frame, width, lamp, onLamp, roll, at, tall }: CarriageProps & { tall: number }): React.JSX.Element {
   const reduce = useReducedMotion();
   const unit = Math.min(width, WIDEST) / MACHINE_WIDE;
   const line = caret?.line ?? 0;
@@ -121,6 +144,7 @@ function Typewriter({ caret, move, text, page = 0, frame, width, lamp, onLamp, r
     roll,
     strikes: true,
   });
+  useTold(at, { x, y });
 
   // Every letter is struck, before the head steps on; a space and a deletion only move it.
   const strike = useSharedValue(0);
@@ -144,8 +168,7 @@ function Typewriter({ caret, move, text, page = 0, frame, width, lamp, onLamp, r
   const [wide, high] = [CAPSULE.w + CAPSULE.shade * 2, CAPSULE.h + CAPSULE.shade * 2];
   return (
     <>
-      {/* The lamp shines from the capsule's slot. */}
-      {lamp ? <RoomLight x={x} y={y} lampY={-(CAPSULE.h / 2) * unit} width={width} height={tall} reach={Math.max(width * 0.9, frame.step * 8)} /> : null}
+      <RoomDark at={at} lamp={lampOf(font, frame, width)} height={tall} lit={lamp} />
       <Moving.View pointerEvents="none" style={[styles.rod, { top: -(ROD.collar.h / 2) * unit }, down]}>
         <MachineRod width={width} unit={unit} lit={lamp} />
       </Moving.View>
@@ -191,7 +214,7 @@ const LARGEST = 27;
 /** How long a key's spark lasts, in milliseconds. */
 const SPARK_MS = 170;
 
-function PenCarriage({ caret, move, font, frame, width, colors, lamp, tall }: CarriageProps & { tall: number }): React.JSX.Element {
+function PenCarriage({ caret, move, font, frame, width, colors, lamp, at, tall }: CarriageProps & { tall: number }): React.JSX.Element {
   const reduce = useReducedMotion();
   const spark = useSharedValue(0);
   const line = caret?.line ?? 0;
@@ -199,6 +222,7 @@ function PenCarriage({ caret, move, font, frame, width, colors, lamp, tall }: Ca
   const unit = size * PEN.unit;
   // The head's tip sits just under the line being typed, so the letters stay clear above it.
   const { x, y } = useRide({ x: caret?.x ?? frame.start, y: frame.top + (line + 1) * frame.step - frame.step * 0.08 + (PEN.rod - PEN.tip) * unit, line, move, strikes: false });
+  useTold(at, { x, y });
   useEffect(() => {
     if (lamp && move === 'type' && !reduce) spark.set(withSequence(withTiming(1, { duration: 0 }), glide(0, SPARK_MS)));
   }, [spark, lamp, move, reduce, caret?.x]);
@@ -212,10 +236,7 @@ function PenCarriage({ caret, move, font, frame, width, colors, lamp, tall }: Ca
   const glow = headW * 1.6;
   return (
     <>
-      {/* The lamp shines from the head's top; its light carries up over the lines above and fades as it goes. */}
-      {lamp ? (
-        <RoomLight x={x} y={y} lampX={(PEN.lamp.x - PEN.anchor) * unit} lampY={(PEN.lamp.y - PEN.rod) * unit} width={width} height={tall} reach={Math.max(width * 0.72, size * 8)} />
-      ) : null}
+      <RoomDark at={at} lamp={lampOf(font, frame, width)} height={tall} lit={lamp} />
       <Moving.View pointerEvents="none" style={[styles.rod, { top: -rodH / 2, height: rodH }, down]}>
         <Svg width={width} height={rodH} viewBox={`0 0 ${width} ${rodH}`}>
           <Rect x={2} y={rodH / 2 - rodH * 0.22} width={Math.max(0, width - 4)} height={rodH * 0.44} rx={rodH * 0.22} fill={metal.rod} />

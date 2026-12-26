@@ -20,7 +20,7 @@ appId: app.hevalo.mobile
 - tapOn: Remove poll
 - waitForAnimationToEnd: { timeout: 4000 }
 - takeScreenshot: 25-poll-off
-- tapOn: Your post
+- tapOn: { id: composer-paper-input }
 - inputText: "Em derketin."
 - tapOn: { id: composer-page-add }
 - extendedWaitUntil: { visible: { id: composer-page-1 }, timeout: 6000 }

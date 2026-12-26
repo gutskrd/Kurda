@@ -88,7 +88,9 @@ as they fit; a sheet with a drawing, a note or a sticker on it is shown as it wa
 `mobile/src/writing/typed.ts` picks the cast and the ink of every letter from the words themselves, so a text looks the same each
 time it is read. Only what is drawn uses those codes: the post keeps its plain words, and screen readers and copying get them. In the
 composer the paper rolls up behind the machine, which stays where it is, the room round it is dark (`TypeRoom`), and its lamp is turned
-on and off with a hold on the machine or with the switch. Somebody who has not chosen a paper yet starts on this one.
+on and off with a hold on the machine or with the switch (`RoomLight.tsx`: the light lies on the paper under the ink, the dark over
+everything). Its keys, space bar and carriage return are heard as recordings of real machines (`mobile/scripts/typewriter`). Somebody
+who has not chosen a paper yet starts on this one.
 
 ### Pages
 

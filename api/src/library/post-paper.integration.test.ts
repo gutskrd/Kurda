@@ -7,7 +7,7 @@
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import type { FastifyInstance } from 'fastify';
 import pg from 'pg';
-import { DEFAULT_PAPER, isPictureRejection, type LetterDecor, type PaperNote, type ReportReceipt } from '@kurda/shared';
+import { DEFAULT_PAPER, TYPED_TEXT, isPictureRejection, type LetterDecor, type PaperNote, type ReportReceipt } from '@kurda/shared';
 import { buildApp } from '../app.js';
 import { loadConfig } from '../config/env.js';
 import { GdprService } from '../gdpr/service.js';
@@ -130,6 +130,17 @@ describe.skipIf(!DATABASE_URL || !REDIS_URL)('posts on paper (integration)', () 
     expect((await row(plain.json().id)).decor).toBeNull();
     const again = (await call('GET', '/feed?limit=50', reader.token)).json().items as Item[];
     expect(again.find((i) => i.id === plain.json().id)!.decor).toBeNull();
+  });
+
+  it('keeps the size a typewriter types in, and refuses one that no paper has', async () => {
+    const me = await person('typed');
+    for (const text of [TYPED_TEXT.latin, TYPED_TEXT.arabic]) {
+      const made = await write(me, { body: `Silav ${text}`, decor: { paper: { ...paper, text }, strokes: [], notes: [] } });
+      expect(made.statusCode, made.body).toBe(201);
+      expect((await read(made.json().id as string, me)).json().decor.paper.text).toBe(text);
+    }
+    const odd = await write(me, { body: 'Silav', decor: { paper: { ...paper, text: 55 }, strokes: [], notes: [] } });
+    expect(odd.statusCode).toBe(422);
   });
 
   it('posts a drawing with no words once it is checked clear, as a written post', async () => {

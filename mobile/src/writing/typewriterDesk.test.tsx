@@ -30,7 +30,7 @@ beforeEach(async () => {
   resetHaptics();
   heard = [];
   felt = [];
-  stops = [onKeySound((h) => heard.push(h.file.startsWith('key-') ? 'strike' : h.file)), onHaptic((e) => felt.push(e))];
+  stops = [onKeySound((h) => heard.push(h.file.replace(/^key-\d+$/, 'strike').replace(/^space-\d+$/, 'space'))), onHaptic((e) => felt.push(e))];
 });
 afterEach(() => {
   for (const stop of stops) stop();

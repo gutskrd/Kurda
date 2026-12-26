@@ -25,11 +25,11 @@ appId: app.hevalo.mobile
 - waitForAnimationToEnd: { timeout: 4000 }
 - takeScreenshot: 22-memory-name
 - tapOn: { id: memory-save }
-- extendedWaitUntil: { visible: "Li gund", timeout: 10000 }
+- extendedWaitUntil: { visible: ".*i gund", timeout: 10000 }
 - extendedWaitUntil: { notVisible: { id: memory-title }, timeout: 10000 }
 - waitForAnimationToEnd: { timeout: 4000 }
 - takeScreenshot: 22-memory-renamed
-- longPressOn: "Li gund"
+- longPressOn: ".*i gund"
 - extendedWaitUntil: { visible: { id: memory-days }, timeout: 8000 }
 - tapOn: { id: memory-days }
 - extendedWaitUntil: { visible: { id: day-.* }, timeout: 15000 }

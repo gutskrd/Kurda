@@ -17,6 +17,7 @@ import {
   letterProblem,
   paperInsets,
   paperLay,
+  isDarkTone,
   type DrawTool,
   type LetterDecor,
   type LetterPaper,
@@ -79,14 +80,16 @@ import {
   writingFrame,
   writingType,
 } from './PaperSheet';
+import { LeavesWhole } from './LeavesWhole';
 import { PaperChoices } from './PaperChoices';
 import { Choice, EraserSample, Glyph, PaintDot, ReadyPapers, SizeDot, SwatchRow, ToolAction, ToolBar, ToolSample, type PaperTool } from './PaperTools';
 import { CaretMirror } from '../writing/CaretMirror';
-import { Carriage, machineReach, useCarriage } from '../writing/Carriage';
+import { Carriage, lampOf, machineReach, useCarriage } from '../writing/Carriage';
 import { FirstLine, useTypeOut } from '../writing/FirstLine';
 import { LampSwitch } from '../writing/LampSwitch';
 import { useLightsOut } from '../writing/lightsOut';
-import { SheetTop } from '../writing/SheetTop';
+import { ROOM_DARK, RoomGlow, warmed } from '../writing/RoomLight';
+import { SheetBend, SheetTop } from '../writing/SheetTop';
 import { TypedInk } from '../writing/TypedInk';
 import { fontOf, hasArabic, useWritingFaces } from '../writing/faces';
 import { useTypewriterFeel } from '../writing/typewriterFeel';
@@ -815,6 +818,9 @@ export function PaperDesk({
   // while the lights are out, so the room does not light up whenever the keyboard goes. The typewriter stands under what
   // it wrote, but for a caret further up, where it would hide the lines under it.
   const showCarriage = tool === 'write' && (focused || empty || typeOut.typing || lightsOut || (typewriter && caretAt === null)) && !offering;
+  const lamp = showCarriage && lightsOut;
+  const night = isDarkTone(paper.tone);
+  const edge = lamp ? ROOM_DARK : sheet.edge;
 
   return (
     <View ref={canvas} collapsable={false} style={styles.block}>
@@ -824,7 +830,7 @@ export function PaperDesk({
         </View>
       )}
       <View ref={host?.row?.('choices')} collapsable={false}>
-        {panel}
+        <LeavesWhole past={host?.past}>{panel}</LeavesWhole>
       </View>
 
       {/* The sheet and its curved top together, the curve beside the sheet rather than in it so it can cover the sheet's own edge at the corners. */}
@@ -833,10 +839,11 @@ export function PaperDesk({
           ref={sheetView}
           collapsable={false}
           onLayout={(e) => setWidth(e.nativeEvent.layout.width)}
-          style={[styles.sheet, { height: length * scale, backgroundColor: sheet.sheet, borderColor: sheet.edge }]}
+          style={[styles.sheet, { height: length * scale, backgroundColor: sheet.sheet, borderColor: edge }]}
           testID={id('sheet')}
         >
           <PaperPicture paper={paper} length={length} width={width} bent={curved && !paper.feel && !typewriter} />
+          {lamp ? <RoomGlow at={carriage.at} lamp={lampOf(font, lineFrame, width)} width={width} night={night} /> : null}
           <StrokeLines strokes={drawing.strokes} tone={paper.tone} length={length} width={width} rubbed={rubbed} fade={fade} />
           {drawingOn && pen.tool !== 'eraser' ? <LiveLines lines={hand.lines} first={hand.first} pen={line} tone={paper.tone} length={length} width={width} /> : null}
 
@@ -977,6 +984,7 @@ export function PaperDesk({
             testID={id('sticker')}
           />
 
+          {curved && typewriter && host?.gone ? <SheetBend width={width} sheet={lamp ? warmed(sheet.sheet, night) : sheet.sheet} gone={host.gone} /> : null}
           {/* Over everything on the sheet, so with the lights out the room's dark falls on the notes and stickers too. */}
           {showCarriage ? (
             <Carriage
@@ -991,6 +999,7 @@ export function PaperDesk({
               lamp={lightsOut}
               onLamp={setLightsOut}
               roll={host?.roll}
+              at={carriage.at}
             />
           ) : null}
 
@@ -1000,7 +1009,7 @@ export function PaperDesk({
             </GestureDetector>
           ) : null}
         </View>
-        {curved ? <SheetTop width={width} edge={sheet.edge} sheet={sheet.sheet} deep={typewriter} gone={typewriter ? host?.gone : undefined} /> : null}
+        {curved ? <SheetTop width={width} edge={edge} deep={typewriter} gone={typewriter ? host?.gone : undefined} /> : null}
       </Animated.View>
       <StickerSheet
         visible={picking}
