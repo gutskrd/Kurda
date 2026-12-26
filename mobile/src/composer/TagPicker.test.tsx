@@ -99,3 +99,29 @@ describe('the tags of a new post', () => {
     expect(screen.queryByTestId('tag-meetup')).toBeNull();
   });
 });
+
+describe('the tags of a post being edited', () => {
+  const before = { ...POST, tags: ['food', 'music'] };
+  const edit = () => openComposer({ postId: 'post-1' }, { 'GET /library/posts/post-1': ok(before), 'PATCH /library/posts/post-1': ok(before) });
+  const saved = async (client: ReturnType<typeof fakeClient>) => {
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+    await waitFor(() => expect(client.calls.some((c) => c.method === 'PATCH')).toBe(true));
+    return client.calls.find((c) => c.method === 'PATCH')!.body;
+  };
+
+  it('stand as they were, and an edit of the words leaves them alone', async () => {
+    const client = await edit();
+    expect(screen.getByTestId('composer-tags').getAttribute('aria-label')).toBe('Tags: Food, Music');
+    fireEvent.change(screen.getByLabelText('Your post'), { target: { value: 'Niha' } });
+    expect(await saved(client)).toEqual({ body: 'Niha' });
+  });
+
+  it('can be changed alone', async () => {
+    const client = await edit();
+    await openTags();
+    fireEvent.click(tag('music'));
+    fireEvent.click(tag('village'));
+    done();
+    expect(await saved(client)).toEqual({ tags: ['food', 'village'] });
+  });
+});
