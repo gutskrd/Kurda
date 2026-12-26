@@ -266,7 +266,7 @@ export interface ChatRoj {
 
 /** The most memories on a profile, the most days in one, and how long a name may be. */
 export const ROJ_MEMORIES_MAX = 30;
-export const ROJ_MEMORY_ITEMS_MAX = 50;
+export const ROJ_MEMORY_ITEMS_MAX = 100;
 export const ROJ_MEMORY_TITLE_MAX = 24;
 
 /** Where a day opens: at the first one not yet seen, or from the start when all are. */

@@ -5987,4 +5987,9 @@ export const nl: Catalog = {
   'limits.followsToday': 'Je bent vandaag {max} mensen gaan volgen, het maximum voor één dag. Morgen kan het weer.',
   'profile.tab.photos': 'Foto’s',
   'profile.tab.notes': 'Notities',
+  'memories.days': 'Dagen toevoegen of eruit halen',
+  'memories.change': 'Deze herinnering wijzigen',
+  'memories.deleteAsk': '‘{name}’ verwijderen?',
+  'memories.deleteNote': 'Dagen ouder dan 30 dagen zijn dan voorgoed weg.',
+  'follow.mine': 'Volgend',
 };

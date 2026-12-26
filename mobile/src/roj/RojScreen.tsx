@@ -3,7 +3,7 @@ import { StyleSheet, View } from 'react-native';
 import { useIsFocused, useNavigation } from '@react-navigation/native';
 import { StatusBar } from 'expo-status-bar';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { firstUnseen, ROJ_MEMORY_ITEMS_MAX, type RojDay, type RojItem, type RojMemoryOpen, type RojPerson, type RojSeenBy, type RojWho } from '@kurda/shared';
+import { firstUnseen, type RojDay, type RojItem, type RojMemoryOpen, type RojPerson, type RojSeenBy, type RojWho } from '@kurda/shared';
 import { MIN_TOUCH_TARGET } from '../a11y/a11y';
 import { describeError } from '../api/errors';
 import { useFocusRead } from '../api/focusRead';
@@ -30,7 +30,8 @@ import { RojFaceCamera } from './RojFaceCamera';
 import { RojFacesSheet, type FacesOpen } from './RojFaces';
 import { RojPlayer, type Shown } from './RojPlayer';
 import { Reacted } from './Reacted';
-import { MemoryNameSheet, RojActions, RojKeepSheet, RojSeenSheet, type RojAction } from './RojSheets';
+import { MemoryDelete, MemoryRename } from './MemoryChanges';
+import { RojActions, RojKeepSheet, RojSeenSheet, type RojAction } from './RojSheets';
 import { useAnswering } from './useAnswering';
 import { useRojWho, whoGlyph, whoSaid, WhoSheet } from './RojWho';
 import { findDay, noteGone, noteSeen, noteWho, readRoj, useDayOf, useRoj } from './store';
@@ -413,7 +414,7 @@ function OwnDay({ days, itemId, onExit }: { days: RojDay[]; itemId?: string; onE
   );
 }
 
-/** One memory, played like a day; its owner can rename it, take a day out or delete it. */
+/** One memory, played like a day; its owner can rename it, choose its days again or delete it. */
 function Memory({ id, itemId, onExit }: { id: string; itemId?: string; onExit: () => void }): React.JSX.Element {
   const { client, user } = useAuth();
   const { t } = useI18n();
@@ -423,11 +424,12 @@ function Memory({ id, itemId, onExit }: { id: string; itemId?: string; onExit: (
   const [failed, setFailed] = useState(false);
   const [more, setMore] = useState<Shown | null>(null);
   const [naming, setNaming] = useState(false);
+  const [deleting, setDeleting] = useState(false);
   const [reporting, setReporting] = useState<Shown | null>(null);
   const [reportUp, setReportUp] = useState(false);
   const [said, setSaid] = useState<string | null>(null);
 
-  // Read again on the way back from adding days to it.
+  // Read again on the way back from choosing its days.
   useFocusRead(
     useCallback(
       (live: () => boolean) => {
@@ -465,19 +467,15 @@ function Memory({ id, itemId, onExit }: { id: string; itemId?: string; onExit: (
     ? []
     : mine
       ? [
-          ...(open.items.length < ROJ_MEMORY_ITEMS_MAX
-            ? [
-                {
-                  key: 'add',
-                  icon: 'plus',
-                  label: t('roj.add'),
-                  onPress: () => {
-                    setMore(null);
-                    navigation.navigate('MemoryMake', { memoryId: id });
-                  },
-                } as const,
-              ]
-            : []),
+          {
+            key: 'days',
+            icon: 'plus',
+            label: t('memories.days'),
+            onPress: () => {
+              setMore(null);
+              navigation.navigate('MemoryMake', { memoryId: id });
+            },
+          },
           {
             key: 'name',
             icon: 'pencil',
@@ -491,7 +489,16 @@ function Memory({ id, itemId, onExit }: { id: string; itemId?: string; onExit: (
             ? [{ key: 'cover', icon: 'image', label: t('memories.cover'), onPress: () => void put([more.item, ...open.items.filter((i) => i.id !== more.item.id)]) } as const]
             : []),
           { key: 'out', icon: 'close', label: t('memories.takeOut'), onPress: () => void put(open.items.filter((i) => i.id !== more.item.id)) },
-          { key: 'delete', icon: 'trash', label: t('memories.delete'), destructive: true, onPress: () => void put([]) },
+          {
+            key: 'delete',
+            icon: 'trash',
+            label: t('memories.delete'),
+            destructive: true,
+            onPress: () => {
+              setMore(null);
+              setDeleting(true);
+            },
+          },
         ]
       : [
           {
@@ -512,7 +519,7 @@ function Memory({ id, itemId, onExit }: { id: string; itemId?: string; onExit: (
       <RojPlayer
         days={days}
         start={{ day: 0, item: Math.max(0, placeOf(open.items, itemId)) }}
-        waiting={!inFront || more !== null || naming || reportUp || said !== null}
+        waiting={!inFront || more !== null || naming || deleting || reportUp || said !== null}
         onClose={onExit}
         head={(shown) => (
           <Head
@@ -528,22 +535,8 @@ function Memory({ id, itemId, onExit }: { id: string; itemId?: string; onExit: (
       />
       <RojSaid text={said} onGone={() => setSaid(null)} />
       <RojActions visible={more !== null} title={open.memory.title} actions={actions} onClose={() => setMore(null)} />
-      <MemoryNameSheet
-        visible={naming}
-        heading={t('memories.rename')}
-        start={open.memory.title}
-        action={t('composer.save')}
-        onClose={() => setNaming(false)}
-        save={async (title) => {
-          if (title !== open.memory.title) {
-            const res = await changeMemory(client, id, { title });
-            if (!res.ok) return describeError(res.error, t);
-            setOpen({ ...open, memory: { ...open.memory, title: res.data.title } });
-          }
-          setNaming(false);
-          return null;
-        }}
-      />
+      <MemoryRename memory={open.memory} up={naming} onClose={() => setNaming(false)} onRenamed={(title) => setOpen({ ...open, memory: { ...open.memory, title } })} />
+      <MemoryDelete memory={open.memory} up={deleting} onClose={() => setDeleting(false)} onDelete={() => void put([])} />
       {reporting ? (
         <ReportSheet
           visible={reportUp}

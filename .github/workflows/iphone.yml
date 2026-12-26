@@ -121,9 +121,9 @@ jobs:
           name: iphone-${{ matrix.mac }}-3
           path: .look/out/3
           retention-days: 7
-      - name: 'Walk 4: Home, new post, stickers, menus, chat, large letters, dark and right to left'
+      - name: 'Walk 4: Home, new post, stickers, menus, chat, a profile, large letters, dark and right to left'
         if: always() && steps.person.outcome == 'success'
-        run: LOOK_OUT="$LOOK_OUT/4" mobile/look/walk.sh 17 10 20 21 09 06 08 18 12 11
+        run: LOOK_OUT="$LOOK_OUT/4" mobile/look/walk.sh 17 10 20 21 22 09 06 08 18 12 11
         timeout-minutes: 45
       - if: always() && steps.person.outcome == 'success'
         uses: actions/upload-artifact@v7

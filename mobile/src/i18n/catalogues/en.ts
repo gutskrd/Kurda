@@ -5979,4 +5979,9 @@ export const en: Catalog = {
   'limits.followsToday': 'You followed {max} people today, the most for one day. You can follow more tomorrow.',
   'profile.tab.photos': 'Photos',
   'profile.tab.notes': 'Notes',
+  'memories.days': 'Add or take out days',
+  'memories.change': 'Change this memory',
+  'memories.deleteAsk': 'Delete “{name}”?',
+  'memories.deleteNote': 'Days older than 30 days are then gone for good.',
+  'follow.mine': 'Following',
 };

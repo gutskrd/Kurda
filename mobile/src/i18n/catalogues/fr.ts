@@ -5987,4 +5987,9 @@ export const fr: Catalog = {
   'limits.followsToday': 'Tu as commencé à suivre {max} personnes aujourd’hui, le maximum pour une journée. Tu pourras en suivre d’autres demain.',
   'profile.tab.photos': 'Photos',
   'profile.tab.notes': 'Notes',
+  'memories.days': 'Ajouter ou retirer des jours',
+  'memories.change': 'Modifier ce souvenir',
+  'memories.deleteAsk': 'Supprimer « {name} » ?',
+  'memories.deleteNote': 'Les jours de plus de 30 jours seront perdus pour de bon.',
+  'follow.mine': 'Suivis',
 };

@@ -5975,4 +5975,9 @@ export const ar: Catalog = {
   'limits.followsToday': 'لقد تابعت {max} شخص اليوم، وهو الحد الأقصى ليوم واحد. يمكنك متابعة المزيد غدًا.',
   'profile.tab.photos': 'الصور',
   'profile.tab.notes': 'الملاحظات',
+  'memories.days': 'أضف أيامًا أو أزِلها',
+  'memories.change': 'تغيير هذه الذكرى',
+  'memories.deleteAsk': 'هل تريد حذف «{name}»؟',
+  'memories.deleteNote': 'الأيام الأقدم من 30 يومًا ستُحذف نهائيًا.',
+  'follow.mine': 'تتابع',
 };

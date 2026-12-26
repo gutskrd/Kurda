@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { dateText, ROJ_MEMORIES_MAX, ROJ_MEMORY_ITEMS_MAX, ROJ_MEMORY_TITLE_MAX, type RojMemory, type RojMemoryOpen, type RojSeenBy } from '@kurda/shared';
-import { MIN_TOUCH_TARGET } from '../a11y/a11y';
+import { decorative, MIN_TOUCH_TARGET } from '../a11y/a11y';
 import { describeError } from '../api/errors';
 import { useAuth } from '../auth/AuthContext';
 import { useI18n } from '../i18n/I18nContext';
@@ -21,7 +21,7 @@ import { layout, radii, spacing, typography } from '../theme/tokens';
 import { changeMemory, newMemory, readMemories } from './memories';
 import { FaceRound } from './FaceRound';
 import { reactionLabel } from './RojFaces';
-import { ArchButton, MemoryArch } from './MemoryArch';
+import { MemoryRound, RoundButton } from './MemoryRound';
 
 /** The sheets over a day: what can be done with it, who saw it, and keeping it as a memory. */
 
@@ -55,16 +55,22 @@ export function RojActionRow({ action }: { action: RojAction }): React.JSX.Eleme
 export function RojActions({
   visible,
   title,
+  note,
   actions,
   onClose,
 }: {
   visible: boolean;
   title: string;
+  /** A line under the title, for what one of them means. */
+  note?: string;
   actions: readonly RojAction[];
   onClose: () => void;
 }): React.JSX.Element {
+  const { colors } = useTheme();
+  const dir = useDirection();
   return (
     <BottomSheet visible={visible} onClose={onClose} title={title} testID="roj-actions">
+      {note ? <Text style={[styles.note, dir.text, { color: colors.textSecondary }]}>{note}</Text> : null}
       {actions.map((a) => (
         <RojActionRow key={a.key} action={a} />
       ))}
@@ -172,7 +178,7 @@ export function SeenLine({ person, onPerson, onFace }: { person: RojSeenBy; onPe
 }
 
 /**
- * Keeping a day as a memory: a tap on one of your windows puts it there; the first window makes a new one, already
+ * Keeping a day as a memory: a tap on one of your circles puts it there; the first circle makes a new one, already
  * named with the day's date, so nothing has to be written.
  */
 export function RojKeepSheet({ item, day, onClose, onKept }: { item: string | null; day: string | null; onClose: () => void; onKept: (title: string) => void }): React.JSX.Element {
@@ -206,7 +212,13 @@ export function RojKeepSheet({ item, day, onClose, onKept }: { item: string | nu
     if (!item || busy) return;
     setBusy(true);
     const open = await client.get<RojMemoryOpen>(`/roj/memories/${memory.id}`);
-    const res = open.ok ? await changeMemory(client, memory.id, { items: [...open.data.items.map((i) => i.id).filter((i) => i !== item), item].slice(-ROJ_MEMORY_ITEMS_MAX) }) : open;
+    const others = open.ok ? open.data.items.map((i) => i.id).filter((i) => i !== item) : [];
+    if (others.length >= ROJ_MEMORY_ITEMS_MAX) {
+      setBusy(false);
+      setFailed(t('roj.make.full'));
+      return;
+    }
+    const res = open.ok ? await changeMemory(client, memory.id, { items: [...others, item] }) : open;
     setBusy(false);
     if (res.ok) onKept(memory.title);
     else setFailed(describeError(res.error, t));
@@ -243,30 +255,47 @@ export function RojKeepSheet({ item, day, onClose, onKept }: { item: string | nu
           )
         ) : naming ? (
           <>
-            <TextInput
-              value={title}
-              onChangeText={setTitle}
-              maxLength={ROJ_MEMORY_TITLE_MAX}
-              accessibilityLabel={t('memories.name')}
-              placeholder={t('memories.name')}
-              placeholderTextColor={colors.textSecondary}
-              returnKeyType="done"
-              onSubmitEditing={() => void make()}
-              testID="memory-name"
-              style={[styles.title, dir.free, { color: colors.textPrimary, backgroundColor: colors.controlTrack }]}
-            />
+            <NameField value={title} onChange={setTitle} onDone={() => void make()} testID="memory-name" />
             <ClayButton label={t('memories.keep')} icon="check" tone="primary" busy={busy} disabled={title.trim() === ''} onPress={() => void make()} testID="memory-make" />
           </>
         ) : (
-          <View style={[styles.arches, { flexDirection: dir.row }]}>
-            {memories.length < ROJ_MEMORIES_MAX ? <ArchButton label={t('memories.new')} name={t('memories.newShort')} cover="new" width={ARCH} onPress={() => setNaming(true)} testID="memory-new" /> : null}
+          <View style={[styles.rounds, { flexDirection: dir.row }]}>
+            {memories.length < ROJ_MEMORIES_MAX ? <RoundButton label={t('memories.new')} name={t('memories.newShort')} cover="new" size={ROUND} onPress={() => setNaming(true)} testID="memory-new" /> : null}
             {memories.map((m) => (
-              <ArchButton key={m.id} label={m.title} cover={m.cover} width={ARCH} onPress={() => void keepIn(m)} testID={`memory-${m.id}`} />
+              <RoundButton key={m.id} label={m.title} cover={m.cover} size={ROUND} onPress={() => void keepIn(m)} testID={`memory-${m.id}`} />
             ))}
           </View>
         )}
       </SheetScrollView>
     </BottomSheet>
+  );
+}
+
+/** Where a memory's name is written. Tapped, the name in it is chosen whole, so typing puts another in its place. */
+function NameField({ value, onChange, onDone, testID }: { value: string; onChange: (name: string) => void; onDone: () => void; testID: string }): React.JSX.Element {
+  const { t } = useI18n();
+  const { colors } = useTheme();
+  const dir = useDirection();
+  return (
+    <View>
+      <TextInput
+        value={value}
+        onChangeText={onChange}
+        maxLength={ROJ_MEMORY_TITLE_MAX}
+        accessibilityLabel={t('memories.name')}
+        placeholder={t('memories.name')}
+        placeholderTextColor={colors.textSecondary}
+        selectTextOnFocus
+        returnKeyType="done"
+        onSubmitEditing={onDone}
+        testID={testID}
+        style={[styles.title, dir.rtl ? { paddingLeft: spacing.xxl } : { paddingRight: spacing.xxl }, dir.free, { color: colors.textPrimary, backgroundColor: colors.controlTrack }]}
+      />
+      {/* Says the name can be changed, and lets a tap on it through to the field. */}
+      <View style={[styles.pencil, dir.rtl ? styles.left : styles.right]} pointerEvents="none" {...decorative()}>
+        <Icon name="pencil" size={20} color={colors.textSecondary} />
+      </View>
+    </View>
   );
 }
 
@@ -283,15 +312,13 @@ export function MemoryNameSheet({
   visible: boolean;
   heading: string;
   start: string;
-  /** The picture its window will show, for a memory being made. */
+  /** The picture its circle will show, for a memory being made. */
   cover?: RojMemory['cover'];
   action: string;
   onClose: () => void;
   save: (title: string) => Promise<string | null>;
 }): React.JSX.Element {
-  const { t } = useI18n();
   const { colors } = useTheme();
-  const dir = useDirection();
   const [title, setTitle] = useState(start);
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState<string | null>(null);
@@ -315,21 +342,10 @@ export function MemoryNameSheet({
     <BottomSheet visible={visible} onClose={onClose} title={heading} dismissible={!busy} testID="memory-naming">
       {cover ? (
         <View style={styles.cover}>
-          <MemoryArch cover={cover} width={COVER} />
+          <MemoryRound cover={cover} size={COVER} />
         </View>
       ) : null}
-      <TextInput
-        value={title}
-        onChangeText={setTitle}
-        maxLength={ROJ_MEMORY_TITLE_MAX}
-        accessibilityLabel={t('memories.name')}
-        placeholder={t('memories.name')}
-        placeholderTextColor={colors.textSecondary}
-        returnKeyType="done"
-        onSubmitEditing={() => void keep()}
-        testID="memory-title"
-        style={[styles.title, dir.free, { color: colors.textPrimary, backgroundColor: colors.controlTrack }]}
-      />
+      <NameField value={title} onChange={setTitle} onDone={() => void keep()} testID="memory-title" />
       {failed ? (
         <Text style={[styles.soft, { color: colors.danger }]} accessibilityLiveRegion="polite">
           {failed}
@@ -340,10 +356,10 @@ export function MemoryNameSheet({
   );
 }
 
-const ARCH = 88;
+const ROUND = 80;
 /** A friend's face, large enough to see who and what. */
 const FACE = 60;
-const COVER = 104;
+const COVER = 112;
 
 const styles = StyleSheet.create({
   flush: { paddingHorizontal: 0 },
@@ -352,6 +368,7 @@ const styles = StyleSheet.create({
   list: { paddingHorizontal: layout.gutter, paddingBottom: spacing.md },
   middle: { alignItems: 'center', gap: spacing.ms, paddingVertical: spacing.xl },
   soft: { fontSize: typography.sizes.text, textAlign: 'center' },
+  note: { fontSize: typography.sizes.text, paddingHorizontal: spacing.sm, paddingBottom: spacing.xs },
   person: { flex: 1, minHeight: 60, alignItems: 'center', gap: spacing.ms, borderRadius: radii.md, paddingVertical: spacing.xs },
   who: { flex: 1 },
   name: { fontSize: typography.sizes.text, fontWeight: typography.weights.medium },
@@ -360,6 +377,9 @@ const styles = StyleSheet.create({
   reacted: { width: FACE, height: 68, alignItems: 'center', justifyContent: 'center' },
   keep: { paddingHorizontal: layout.gutter, paddingBottom: spacing.md, gap: spacing.md },
   title: { minHeight: Math.max(MIN_TOUCH_TARGET, 52), borderRadius: radii.lg, paddingHorizontal: spacing.md, fontSize: typography.sizes.text },
-  arches: { flexWrap: 'wrap', gap: spacing.md },
+  pencil: { position: 'absolute', top: 0, bottom: 0, justifyContent: 'center' },
+  left: { left: spacing.md },
+  right: { right: spacing.md },
+  rounds: { flexWrap: 'wrap', gap: spacing.md },
   cover: { alignItems: 'center', paddingBottom: spacing.sm },
 });

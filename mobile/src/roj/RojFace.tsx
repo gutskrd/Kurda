@@ -74,7 +74,7 @@ export const RojFace = memo(function RojFace({
   return (
     <View style={[styles.box, { width: side, height: side }]}>
       {ring ? (
-        <View style={StyleSheet.absoluteFill} pointerEvents="none">
+        <View style={StyleSheet.absoluteFill} pointerEvents="none" testID={ring.fresh ? 'day-new' : 'day-seen'}>
           <DayRing face={size} ring={ring} />
         </View>
       ) : null}

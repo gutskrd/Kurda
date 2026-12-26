@@ -65,8 +65,8 @@ await database.query("UPDATE users SET email_verified_at = now(), created_at = n
 await database.end();
 
 for (const friend of friends) {
-  await call('POST', '/friends/requests', { token: friend.token, body: { userId: me.id } });
-  await call('POST', `/friends/requests/${friend.id}/accept`, { token: me.token, body: {} });
+  await call('POST', `/users/${me.id}/follow`, { token: friend.token, body: {} });
+  await call('POST', `/users/${friend.id}/follow`, { token: me.token, body: {} });
 }
 const posts = [];
 for (let i = 0; i < 12; i += 1) {
@@ -113,6 +113,8 @@ await share(friends[0], 'meadow', 'Îro li ber çem');
 await share(friends[1], 'clay', 'Nanê germ');
 for (const [i, ground] of ['meadow', 'tea', 'dawn', 'night'].entries()) await share(friends[1], ground, told[i]);
 const mine = await share(me, 'dawn', told[0]);
+// Kept on one's own profile, to be held down and changed.
+await call('POST', '/roj/memories', { token: me.token, body: { title: 'Newroz', items: [mine] } });
 // Every reaction's face is made already, so holding one shows all of them.
 await call('POST', '/roj/seen', { token: me.token, body: { ids: [theirs] } });
 for (const [i, emoji] of ['😍', '✌️', '👍', '😃', '😲', '😂'].entries()) {

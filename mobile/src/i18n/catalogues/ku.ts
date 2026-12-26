@@ -5964,7 +5964,7 @@ export const ku: Catalog = {
   'rankings.compareWith': 'Bi kê re bidî ber hev',
   'follow.do': 'Bişopîne',
   'follow.back': 'Tu jî bişopîne',
-  'follow.on': 'Dişopînî',
+  'follow.on': 'Tu dişopînî',
   'follow.friends': 'Heval',
   'follow.you': 'Te dişopîne',
   'follow.stop': 'Êdî neşopîne',
@@ -5986,4 +5986,9 @@ export const ku: Catalog = {
   'limits.followsToday': 'Te îro dest bi şopandina {max} kesan kir, ya herî zêde ji bo rojekê. Sibê tu dikarî hinekên din jî bişopînî.',
   'profile.tab.photos': 'Wêne',
   'profile.tab.notes': 'Nivîs',
+  'memories.days': 'Rojan lê zêde bike an jê derxe',
+  'memories.change': 'Vê bîranînê biguherîne',
+  'memories.deleteAsk': '“{name}” jê bibî?',
+  'memories.deleteNote': 'Rojên ji 30 rojan kevintir wê demê ji bo her tim winda dibin.',
+  'follow.mine': 'Tu dişopînî',
 };

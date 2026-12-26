@@ -5975,4 +5975,9 @@ export const fa: Catalog = {
   'limits.followsToday': 'امروز {max} نفر را دنبال کرده‌اید و سقف روزانه همین است. فردا می‌توانید افراد بیشتری را دنبال کنید.',
   'profile.tab.photos': 'عکس‌ها',
   'profile.tab.notes': 'یادداشت‌ها',
+  'memories.days': 'افزودن یا برداشتن روزها',
+  'memories.change': 'تغییر این خاطره',
+  'memories.deleteAsk': '«{name}» حذف شود؟',
+  'memories.deleteNote': 'روزهای قدیمی‌تر از ۳۰ روز برای همیشه پاک می‌شوند.',
+  'follow.mine': 'دنبال‌شونده',
 };

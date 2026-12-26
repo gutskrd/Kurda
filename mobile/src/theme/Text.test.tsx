@@ -43,6 +43,12 @@ describe('the app’s text', () => {
     expect(drawn[0]!.style).toEqual({ fontSize: 17, lineHeight: 22 });
   });
 
+  it('draws no line of a browser’s round the field being written in', () => {
+    render(<TextInput style={{ fontSize: 17 }} />);
+    arabic(<TextInput style={{ fontSize: 17 }} />);
+    for (const field of drawn) expect(field.style).toMatchObject({ outlineWidth: 0 });
+  });
+
   it('writes a number in the reader’s digits, and leaves what a person wrote alone', () => {
     const persian = (node: React.ReactNode) =>
       render(

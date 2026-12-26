@@ -75,6 +75,8 @@ describe('the row of days on Home', () => {
     const names = screen.getAllByRole('button').map((b) => b.getAttribute('aria-label'));
     expect(names).toEqual(['Share your day', 'nur, new', 'sara, seen', 'azad, playing now', 'rojin, online', 'away']);
     expect(shows('roj-day-n')).toBe('day-new');
+    // Nothing of a day is seen before it is opened.
+    expect(screen.getByTestId('roj-day-n').textContent).toBe('nur');
     expect(shows('roj-day-s')).toBe('day-seen');
     fireEvent.click(screen.getByRole('button', { name: 'nur, new' }));
     expect(navigation.navigate).toHaveBeenLastCalledWith('Roj', { userId: 'n' });
@@ -82,7 +84,7 @@ describe('the row of days on Home', () => {
     expect(navigation.navigate).toHaveBeenLastCalledWith('UserProfile', { userId: 'o' });
   });
 
-  it('writes a first name under a card and says the whole one', async () => {
+  it('writes a first name under a face and says the whole one', async () => {
     open([{ userId: 'o', username: 'rojin', displayName: 'Rojîn Ehmed', online: false }], { own: [], friends: [{ user: { ...friend('n', 'nur'), displayName: 'Nûr Dilovan' }, items: [item('2')] }] });
     expect(within(await screen.findByRole('button', { name: 'Nûr Dilovan, new' })).getByText('Nûr')).toBeTruthy();
     expect(within(await screen.findByRole('button', { name: 'Rojîn Ehmed' })).getByText('Rojîn')).toBeTruthy();

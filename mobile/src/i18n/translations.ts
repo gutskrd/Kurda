@@ -6002,7 +6002,12 @@ export type TranslationKey =
   | 'limits.following'
   | 'limits.followsToday'
   | 'profile.tab.photos'
-  | 'profile.tab.notes';
+  | 'profile.tab.notes'
+  | 'memories.days'
+  | 'memories.change'
+  | 'memories.deleteAsk'
+  | 'memories.deleteNote'
+  | 'follow.mine';
 
 /** One language's strings, every key required, so a missing one is a type error in that language's file. */
 export type Catalog = Record<TranslationKey, string>;

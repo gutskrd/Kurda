@@ -5980,4 +5980,9 @@ export const tr: Catalog = {
   'limits.followsToday': 'Bugün {max} kişiyi takip etmeye başladın; bir gün için en fazlası bu. Yarın yeniden takip edebilirsin.',
   'profile.tab.photos': 'Fotoğraflar',
   'profile.tab.notes': 'Notlar',
+  'memories.days': 'Gün ekle veya çıkar',
+  'memories.change': 'Bu anıyı değiştir',
+  'memories.deleteAsk': '“{name}” silinsin mi?',
+  'memories.deleteNote': '30 günden eski günler o zaman kalıcı olarak silinir.',
+  'follow.mine': 'Takip',
 };

@@ -5994,4 +5994,9 @@ export const de: Catalog = {
   'limits.followsToday': 'Du bist heute {max} Leuten neu gefolgt, mehr geht an einem Tag nicht. Morgen kannst du weitermachen.',
   'profile.tab.photos': 'Fotos',
   'profile.tab.notes': 'Notizen',
+  'memories.days': 'Tage hinzufügen oder herausnehmen',
+  'memories.change': 'Diese Erinnerung ändern',
+  'memories.deleteAsk': '„{name}“ löschen?',
+  'memories.deleteNote': 'Tage, die älter als 30 Tage sind, sind dann endgültig weg.',
+  'follow.mine': 'Gefolgt',
 };

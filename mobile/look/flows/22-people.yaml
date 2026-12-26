@@ -1,0 +1,37 @@
+# One's own profile: whom they follow in a list, and a memory held down, given another name with the keyboard up, and its days chosen again.
+appId: app.hevalo.mobile
+---
+- openLink: hevalo://home
+- tapOn: { text: Open, optional: true }
+- extendedWaitUntil: { visible: Home, timeout: 60000 }
+- tapOn: Profile
+- extendedWaitUntil: { visible: { id: memories-row }, timeout: 30000 }
+- waitForAnimationToEnd: { timeout: 6000 }
+- takeScreenshot: 22-profile
+- tapOn: ".*Following"
+- extendedWaitUntil: { visible: { id: people-list }, timeout: 15000 }
+- waitForAnimationToEnd: { timeout: 6000 }
+- takeScreenshot: 22-following
+- swipe: { start: "0%,50%", end: "90%,50%", duration: 2500 }
+- extendedWaitUntil: { visible: { id: memories-row }, timeout: 15000 }
+- longPressOn: Newroz
+- extendedWaitUntil: { visible: { id: memory-name }, timeout: 8000 }
+- waitForAnimationToEnd: { timeout: 4000 }
+- takeScreenshot: 22-memory-held
+- tapOn: { id: memory-name }
+- extendedWaitUntil: { visible: { id: memory-title }, timeout: 10000 }
+- tapOn: { id: memory-title }
+- inputText: "Li gund"
+- waitForAnimationToEnd: { timeout: 4000 }
+- takeScreenshot: 22-memory-name
+- tapOn: { id: memory-save }
+- extendedWaitUntil: { visible: "Li gund", timeout: 10000 }
+- extendedWaitUntil: { notVisible: { id: memory-title }, timeout: 10000 }
+- waitForAnimationToEnd: { timeout: 4000 }
+- takeScreenshot: 22-memory-renamed
+- longPressOn: "Li gund"
+- extendedWaitUntil: { visible: { id: memory-days }, timeout: 8000 }
+- tapOn: { id: memory-days }
+- extendedWaitUntil: { visible: { id: day-.* }, timeout: 15000 }
+- waitForAnimationToEnd: { timeout: 6000 }
+- takeScreenshot: 22-memory-days

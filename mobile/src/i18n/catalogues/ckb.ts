@@ -5991,4 +5991,9 @@ export const ckb: Catalog = {
   'limits.followsToday': 'ئەمڕۆ شوێنی {max} کەس کەوتیت، کە زۆرترینە بۆ یەک ڕۆژ. سبەینێ دەتوانیت شوێنی کەسانی تر بکەویت.',
   'profile.tab.photos': 'وێنەکان',
   'profile.tab.notes': 'نووسینەکان',
+  'memories.days': 'ڕۆژ زیاد بکە یان دەربهێنە',
+  'memories.change': 'ئەم بیرەوەرییە بگۆڕە',
+  'memories.deleteAsk': '«{name}» دەسڕیتەوە؟',
+  'memories.deleteNote': 'ئەو ڕۆژانەی لە ٣٠ ڕۆژ کۆنترن، بۆ هەمیشە دەڕۆن.',
+  'follow.mine': 'شوێنکەوتن',
 };
