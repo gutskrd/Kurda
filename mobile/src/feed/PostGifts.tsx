@@ -14,6 +14,7 @@ import { pressedDim } from '../theme/motion';
 import { useTheme } from '../theme/ThemeProvider';
 import { layout, spacing, typography } from '../theme/tokens';
 import { SheetSlot } from '../theme/SheetSlot';
+import { canGiveGifts } from '../gifts/access';
 import { postGifts, type PostTarget } from '../gifts/api';
 import { GiftPickerSheet } from '../gifts/GiftPickerSheet';
 import { GiftSendAnimation, sendCaption } from '../gifts/GiftSendAnimation';
@@ -22,6 +23,11 @@ import type { FeedItem } from './types';
 
 /** No gifts yet: what a post from an older server, or a new one, holds. */
 const NONE: PostGifts = { count: 0, items: [], senders: 0, from: null };
+
+/** Whether somebody signed in as `user` is offered to give this post a gift: somebody else's, out for all to see. */
+export function takesGifts(item: FeedItem, user: Parameters<typeof canGiveGifts>[0]): boolean {
+  return item.review !== 'held' && canGiveGifts(user) && user?.id !== item.author.id && !item.author.unavailable;
+}
 
 /** A post as the gift routes name it. */
 export function postTarget(item: Pick<FeedItem, 'targetType' | 'id'>): PostTarget {

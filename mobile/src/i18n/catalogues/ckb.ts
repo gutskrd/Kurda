@@ -6054,4 +6054,10 @@ export const ckb: Catalog = {
   'postTag.poem': 'هۆنراوە',
   'postTag.meetup': 'یەکتربینین',
   'postTags.meet': 'لە شوێنێکی گشتی یەکتر ببینن و کەسێک ئاگادار بکەنەوە.',
+  'gift.hello.title': 'بە دیارییەک سوپاس بکە',
+  'gift.hello.love': 'بۆ پۆستێک کە خۆشت دەوێت',
+  'gift.hello.shown': 'هەمووان لەسەر پۆستەکە بە ناوی تۆوە دەیبینن',
+  'gift.hello.pay': 'بە Zêr، یان بەخۆڕایی لە کیسەکەتەوە',
+  'gift.hello.note': '{name} دیارییەکە وەردەگرێت، نەک پارە.',
+  'gift.hello.shownFriends': 'هەمووان دیارییەکە دەبینن. تەنها هاوڕێیان ناوت دەبینن',
 };

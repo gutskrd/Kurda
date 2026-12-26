@@ -58,6 +58,7 @@ import type { StoreProduct } from '../checkout/store';
 patchReactNativeWeb();
 
 beforeEach(() => {
+  localStorage.clear();
   navigate.mockReset();
   popTo.mockReset();
   focus.listeners.clear();
@@ -659,10 +660,36 @@ describe('GiftPickerSheet', () => {
     expect(client.calls.find((c) => c.path === '/gifts')?.body).toMatchObject({ sku: DESTE.sku, useFreeGift: true });
   });
 
+  it('says to somebody not known to be an adult that only friends see their name', async () => {
+    testAuth.user = { ...testAuth.user, knownAdult: false };
+    testAuth.client = fakeClient({ 'GET /gifts/catalog?post=library%3Ap1': shelfOf() });
+    renderWithProviders(<GiftPickerSheet visible post={POST} friends={[{ userId: 'u2', name: 'Rojda' }]} onClose={() => undefined} onSent={() => undefined} />);
+    expect(await screen.findByText('Everyone sees the gift. Only friends see your name')).toBeTruthy();
+    expect(screen.queryByText('Everyone sees it on the post, with your name')).toBeNull();
+  });
+
+  it('says once what a gift on a post is, before the first one', async () => {
+    testAuth.user = { ...testAuth.user, knownAdult: true };
+    testAuth.client = fakeClient({ 'GET /gifts/catalog?post=library%3Ap1': shelfOf() });
+    const sheet = () => <GiftPickerSheet visible post={POST} friends={[{ userId: 'u2', name: 'Rojda' }]} onClose={() => undefined} onSent={() => undefined} />;
+    renderWithProviders(sheet());
+    const hello = within(await screen.findByTestId('gift-hello'));
+    for (const said of ['For a post you love', 'Everyone sees it on the post, with your name', 'Paid with Zêr, or free from your bag']) expect(hello.getByText(said)).toBeTruthy();
+    expect(screen.getByText('Rojda gets the gift, not money.')).toBeTruthy();
+    expect(screen.queryByRole('radio')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Pick a gift' }));
+    expect(await screen.findByRole('radio', { name: /^Gul/ })).toBeTruthy();
+    cleanup();
+    renderWithProviders(sheet());
+    expect(await screen.findByRole('radio', { name: /^Gul/ })).toBeTruthy();
+    expect(screen.queryByTestId('gift-hello')).toBeNull();
+  });
+
   it('gives onto a post, asking for its catalogue by the post and sending to it', async () => {
     const client = fakeClient({ 'GET /gifts/catalog?post=library%3Ap1': shelfOf(), 'POST /gifts': SENT });
     testAuth.client = client;
     const onSent = vi.fn();
+    localStorage.setItem('hevalo_gift_hello_v1', '1');
     renderWithProviders(<GiftPickerSheet visible post={POST} friends={[{ userId: 'u2', name: 'Rojda' }]} onClose={() => undefined} onSent={onSent} />);
     expect(screen.getByText('A gift on Rojda’s post')).toBeTruthy();
     fireEvent.click(await screen.findByRole('radio', { name: /^Gul/ }));

@@ -317,6 +317,7 @@ export function CommentComposer({
   maxLength,
   voice,
   onSticker,
+  onGift,
 }: {
   thread: CommentThread;
   value: string;
@@ -330,6 +331,8 @@ export function CommentComposer({
   voice?: VoiceNote;
   /** Sends a sticker as the comment: its button stands there until there is something to send. */
   onSticker: (kind: StickerKind) => void;
+  /** Opens a gift for the post's writer, where there may be one: its button stands beside the box. */
+  onGift?: () => void;
 }): React.JSX.Element {
   const { colors } = useTheme();
   const { t } = useI18n();
@@ -402,23 +405,30 @@ export function CommentComposer({
       ) : null}
       <MentionPeople of={naming} style={styles.naming} />
       {/* Out of the way while a recording runs, but there, so its words and the keyboard are kept. */}
-      <View style={[styles.composer, dir.row === 'row-reverse' ? styles.composerRtl : null, { flexDirection: dir.row, backgroundColor: field }, voice?.recording && styles.away]}>
-        <TextInput
-          ref={thread.inputRef}
-          style={[styles.input, dir.free, { color: colors.textPrimary }]}
-          placeholder={placeholder}
-          placeholderTextColor={colors.textSecondary}
-          accessibilityLabel={target ? t('comments.replyingTo', { name: target.name }) : placeholder}
-          value={value}
-          onChangeText={onChangeText}
-          {...naming.field}
-          multiline
-          maxLength={maxLength}
-          nativeID={BAR_FIELD}
-        />
-        {ready ? null : <StickerButton onPick={onSticker} testID="comment-sticker" />}
-        {/* The one send control every field in the app has. */}
-        {ready ? <SendButton ready onPress={onSubmit} label={t('comments.post')} /> : voice?.button}
+      <View style={[styles.beside, { flexDirection: dir.row }, voice?.recording && styles.away]}>
+        <View style={[styles.composer, styles.box, dir.row === 'row-reverse' ? styles.composerRtl : null, { flexDirection: dir.row, backgroundColor: field }]}>
+          <TextInput
+            ref={thread.inputRef}
+            style={[styles.input, dir.free, { color: colors.textPrimary }]}
+            placeholder={placeholder}
+            placeholderTextColor={colors.textSecondary}
+            accessibilityLabel={target ? t('comments.replyingTo', { name: target.name }) : placeholder}
+            value={value}
+            onChangeText={onChangeText}
+            {...naming.field}
+            multiline
+            maxLength={maxLength}
+            nativeID={BAR_FIELD}
+          />
+          {ready ? null : <StickerButton onPick={onSticker} testID="comment-sticker" />}
+          {/* The one send control every field in the app has. */}
+          {ready ? <SendButton ready onPress={onSubmit} label={t('comments.post')} /> : voice?.button}
+        </View>
+        {onGift ? (
+          <Pressable onPress={onGift} accessibilityRole="button" accessibilityLabel={t('post.gift')} testID="comment-gift" style={({ pressed }) => [styles.send, pressed && heldDim]}>
+            <Icon name="gift" size={26} color={colors.textPrimary} />
+          </Pressable>
+        ) : null}
       </View>
     </View>
   );
@@ -495,6 +505,8 @@ const styles = StyleSheet.create({
   cancel: { width: 24, height: 24, alignItems: 'center', justifyContent: 'center' },
   composer: { flexDirection: 'row', alignItems: 'flex-end', gap: spacing.sm, borderRadius: radii.lg, paddingLeft: spacing.md, paddingRight: spacing.xs, paddingVertical: 2 },
   away: { display: 'none' },
+  beside: { alignItems: 'flex-end', gap: spacing.xs },
+  box: { flex: 1 },
   // The words' room on the right, Send's on the left.
   composerRtl: { paddingLeft: spacing.xs, paddingRight: spacing.md },
   input: { minHeight: MIN_TOUCH_TARGET, flex: 1, fontSize: typography.sizes.text, maxHeight: 120, paddingVertical: spacing.sm },

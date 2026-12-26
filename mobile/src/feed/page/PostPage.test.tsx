@@ -330,6 +330,17 @@ describe('a post’s comments over its page', () => {
     expect(changed).toHaveBeenCalledWith(expect.objectContaining({ id: 'p1', commentCount: 2 }));
   });
 
+  it('has a gift for the writer beside the box, and none on a post of one’s own', async () => {
+    const { client } = talk(page(), { [THREAD]: ok({ comments: [] }), 'GET /gifts/catalog?post=library%3Ap1': ok({ items: [], balance: { zer: 0 }, freeGifts: 0, hold: null }) });
+    fireEvent.click(await screen.findByTestId('comment-gift'));
+    await waitFor(() => expect(client.calls.some((c) => c.path === '/gifts/catalog?post=library%3Ap1')).toBe(true));
+    expect(await screen.findByTestId('gift-hello')).toBeTruthy();
+    cleanup();
+    talk(page({ author: { id: 'me', username: 'rojda', displayName: null, avatarUrl: null } }), { [THREAD]: ok({ comments: [] }) });
+    await screen.findByPlaceholderText('Add a comment…');
+    expect(screen.queryByTestId('comment-gift')).toBeNull();
+  });
+
   it('gives a refused comment back to the box', async () => {
     talk(page(), { [THREAD]: ok({ comments: [] }), 'POST /library/posts/p1/comments': fail({ status: 422, message: 'refused' }) });
     const box = (await screen.findByPlaceholderText('Add a comment…')) as HTMLTextAreaElement;

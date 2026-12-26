@@ -6038,4 +6038,10 @@ export const ar: Catalog = {
   'postTag.poem': 'قصائد',
   'postTag.meetup': 'لقاء',
   'postTags.meet': 'التقِ في مكان عام وأخبر شخصًا تثق به.',
+  'gift.hello.title': 'قل شكرًا بهدية',
+  'gift.hello.love': 'لمنشور أحببته',
+  'gift.hello.shown': 'يراها الجميع على المنشور مع اسمك',
+  'gift.hello.pay': 'بعملة Zêr، أو مجانًا من حقيبتك',
+  'gift.hello.note': 'تصل الهدية إلى {name}، لا المال.',
+  'gift.hello.shownFriends': 'يرى الجميع الهدية. ولا يرى اسمك إلا أصدقاؤك',
 };

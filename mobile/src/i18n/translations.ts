@@ -6065,7 +6065,13 @@ export type TranslationKey =
   | 'postTag.newroz'
   | 'postTag.poem'
   | 'postTag.meetup'
-  | 'postTags.meet';
+  | 'postTags.meet'
+  | 'gift.hello.title'
+  | 'gift.hello.love'
+  | 'gift.hello.shown'
+  | 'gift.hello.pay'
+  | 'gift.hello.note'
+  | 'gift.hello.shownFriends';
 
 /** One language's strings, every key required, so a missing one is a type error in that language's file. */
 export type Catalog = Record<TranslationKey, string>;

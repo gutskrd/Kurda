@@ -6043,4 +6043,10 @@ export const tr: Catalog = {
   'postTag.poem': 'Şiirler',
   'postTag.meetup': 'Buluşma',
   'postTags.meet': 'Herkese açık bir yerde buluş ve birine haber ver.',
+  'gift.hello.title': 'Bir hediyeyle teşekkür et',
+  'gift.hello.love': 'Sevdiğin bir gönderi için',
+  'gift.hello.shown': 'Herkes onu gönderide, adınla görür',
+  'gift.hello.pay': 'Zêr ile ya da çantandan ücretsiz',
+  'gift.hello.note': '{name} para değil, hediyeyi alır.',
+  'gift.hello.shownFriends': 'Hediyeyi herkes görür. Adını yalnızca arkadaşların görür',
 };

@@ -1,13 +1,12 @@
 import { Suspense, lazy, useState } from 'react';
 import { useAuth } from '../auth/AuthContext';
 import { howManyComments } from '../comments/howMany';
-import { canGiveGifts } from '../gifts/access';
 import { formatNumber } from '../i18n/format';
 import { useI18n } from '../i18n/I18nContext';
 import { shownName } from '../social/format';
 import type { IconName } from '../theme/Icon';
 import { SheetSlot } from '../theme/SheetSlot';
-import { usePostGifts } from './PostGifts';
+import { takesGifts, usePostGifts } from './PostGifts';
 import { ReactedPeople } from './ReactedPeople';
 import { PostSheet } from './PostSheet';
 import type { FeedItem } from './types';
@@ -57,7 +56,7 @@ export function usePostDeeds(item: FeedItem, engage: PostEngagementState, onComm
   const { reposted, count: reposts, toggle: repost } = useRepost(item, shown);
   const held = item.review === 'held';
   const own = user?.id === item.author.id;
-  const giftable = !held && canGiveGifts(user) && !own && !item.author.unavailable;
+  const giftable = takesGifts(item, user);
   const deeds: PostDeed[] = [
     { key: 'react', icon: 'smiley', mine, label: mine ? `${t('roj.face.yours')} ${mine.mark}` : t('chat.reactions.pick'), onPress: open },
     {

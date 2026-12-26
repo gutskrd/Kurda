@@ -224,6 +224,10 @@ or from the website, reads as 😍, and everything that counted likes counts rea
 writer when both are known to be adults. Everybody else gets the emoji and the number, on the post and in the list
 behind it (`namedReactorSql`, `api/src/social/post-reactions.ts`). The camera says so before the picture is taken.
 
+In a post's comments a gift for its writer stands beside the box to answer in. Before somebody's first gift on a post one
+page says, in pictures and a few words, what it is for, who sees it, how it is paid, and that the writer gets the gift
+and no money. Somebody not known to be an adult reads that only friends see their name, as `giftSenderShownSql` has it.
+
 Beside a post the phone app keeps reaction, comment, repost, save, share and gift. Everything else is in the sheet
 behind "⋯": turning down, reporting, muting and blocking, and for the writer editing and deleting. It
 does not quote; the website and older apps still do, and those posts are shown as they were.

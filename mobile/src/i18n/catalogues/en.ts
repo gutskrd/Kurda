@@ -6042,4 +6042,10 @@ export const en: Catalog = {
   'postTag.poem': 'Poems',
   'postTag.meetup': 'Meet-up',
   'postTags.meet': 'Meet in public and tell someone.',
+  'gift.hello.title': 'Say thanks with a gift',
+  'gift.hello.love': 'For a post you love',
+  'gift.hello.shown': 'Everyone sees it on the post, with your name',
+  'gift.hello.pay': 'Paid with Zêr, or free from your bag',
+  'gift.hello.note': '{name} gets the gift, not money.',
+  'gift.hello.shownFriends': 'Everyone sees the gift. Only friends see your name',
 };

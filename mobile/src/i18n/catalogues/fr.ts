@@ -6050,4 +6050,10 @@ export const fr: Catalog = {
   'postTag.poem': 'Poèmes',
   'postTag.meetup': 'Rencontre',
   'postTags.meet': 'Donne rendez-vous dans un lieu public et préviens quelqu’un.',
+  'gift.hello.title': 'Dis merci avec un cadeau',
+  'gift.hello.love': 'Pour une publication que tu adores',
+  'gift.hello.shown': 'Tout le monde le voit sur la publication, avec ton nom',
+  'gift.hello.pay': 'Avec des Zêr, ou gratuit depuis ton sac',
+  'gift.hello.note': '{name} reçoit le cadeau, pas d’argent.',
+  'gift.hello.shownFriends': 'Tout le monde voit le cadeau. Seuls tes amis voient ton nom',
 };

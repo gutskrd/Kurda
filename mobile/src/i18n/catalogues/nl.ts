@@ -6050,4 +6050,10 @@ export const nl: Catalog = {
   'postTag.poem': 'Gedichten',
   'postTag.meetup': 'Meet-up',
   'postTags.meet': 'Spreek af op een openbare plek en laat het iemand weten.',
+  'gift.hello.title': 'Zeg dankjewel met een cadeau',
+  'gift.hello.love': 'Voor een bericht waar je van houdt',
+  'gift.hello.shown': 'Iedereen ziet het bij het bericht, met je naam',
+  'gift.hello.pay': 'Met Zêr, of gratis uit je tas',
+  'gift.hello.note': '{name} krijgt het cadeau, geen geld.',
+  'gift.hello.shownFriends': 'Iedereen ziet het cadeau. Alleen vrienden zien je naam',
 };

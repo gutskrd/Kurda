@@ -6048,4 +6048,10 @@ export const ku: Catalog = {
   'postTag.poem': 'Helbest',
   'postTag.meetup': 'Hevdîtin',
   'postTags.meet': 'Li cihekî giştî hev bibînin û kesekî agahdar bikin.',
+  'gift.hello.title': 'Bi diyariyekê spas bike',
+  'gift.hello.love': 'Ji bo şandiyeke ku tu jê hez dikî',
+  'gift.hello.shown': 'Her kes wê li ser şandiyê bi navê te dibîne',
+  'gift.hello.pay': 'Bi Zêr, an bêpere ji tûrê te',
+  'gift.hello.note': '{name} diyariyê distîne, ne pere.',
+  'gift.hello.shownFriends': 'Her kes diyariyê dibîne. Tenê heval navê te dibînin',
 };

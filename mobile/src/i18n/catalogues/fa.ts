@@ -6038,4 +6038,10 @@ export const fa: Catalog = {
   'postTag.poem': 'شعر',
   'postTag.meetup': 'دورهمی',
   'postTags.meet': 'در مکانی عمومی قرار بگذارید و به کسی خبر بدهید.',
+  'gift.hello.title': 'با یک هدیه تشکر کنید',
+  'gift.hello.love': 'برای پستی که دوستش دارید',
+  'gift.hello.shown': 'همه آن را روی پست، با نام شما می‌بینند',
+  'gift.hello.pay': 'با Zêr، یا رایگان از کیسهٔ شما',
+  'gift.hello.note': '{name} هدیه را می‌گیرد، نه پول.',
+  'gift.hello.shownFriends': 'همه هدیه را می‌بینند. نام شما را فقط دوستانتان می‌بینند',
 };
