@@ -731,7 +731,7 @@ export const en: Catalog = {
   'saved.title': 'Saved',
   'saved.subtitle': 'Posts you kept to come back to. Only you can see this.',
   'saved.empty': 'Nothing saved yet',
-  'saved.empty.body': 'Tap the bookmark on any post to keep it here.',
+  'saved.empty.body': 'Hold a post and choose Save to keep it here.',
   'saved.empty.browse': 'Browse posts',
   'auth.email': 'Email',
   'auth.password': 'Password',

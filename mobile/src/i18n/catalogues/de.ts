@@ -730,7 +730,7 @@ export const de: Catalog = {
   'saved.title': 'Gespeichert',
   'saved.subtitle': 'Beiträge, die du dir aufgehoben hast. Nur du siehst das.',
   'saved.empty': 'Noch nichts gespeichert',
-  'saved.empty.body': 'Tippe bei einem Beitrag auf das Lesezeichen, damit er hier landet.',
+  'saved.empty.body': 'Halte einen Beitrag gedrückt und wähle „Speichern“, damit er hier landet.',
   'saved.empty.browse': 'Beiträge ansehen',
   'auth.email': 'E-Mail',
   'auth.password': 'Passwort',

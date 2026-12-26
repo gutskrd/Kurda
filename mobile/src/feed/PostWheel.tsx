@@ -42,16 +42,19 @@ export interface HeldPost {
   onReact: (given: Mine, from: Spot) => void;
 }
 
-/** A finger held down for `ms`, and the menu it opens, for the host to draw. */
-export function usePostWheel(post: HeldPost, ms: number): { hold: PanGesture; wheel: ReactNode } {
+/** A finger held down for `ms`, and the menu it opens, for the host to draw. A button opens the same one with `openAt`. */
+export function usePostWheel(post: HeldPost, ms: number): { hold: PanGesture; wheel: ReactNode; openAt: (at: Spot) => void } {
   const [at, setAt] = useState<Spot | null>(null);
-  const open = useSteady((spot: Spot) => {
-    haptic('tap');
+  const openAt = useSteady((spot: Spot) => {
     shutFaces();
     setAt(spot);
   });
-  const hold = useWheelHold(ms, open);
-  return { hold, wheel: at ? <PostWheel {...post} at={at} onClose={() => setAt(null)} /> : null };
+  const held = useSteady((spot: Spot) => {
+    haptic('tap');
+    openAt(spot);
+  });
+  const hold = useWheelHold(ms, held);
+  return { hold, openAt, wheel: at ? <PostWheel {...post} at={at} onClose={() => setAt(null)} /> : null };
 }
 
 /** A chosen face is seen to give under the finger before it sets off for the post. */

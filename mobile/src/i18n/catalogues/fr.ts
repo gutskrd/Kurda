@@ -731,7 +731,7 @@ export const fr: Catalog = {
   'saved.title': 'Enregistrés',
   'saved.subtitle': 'Les publications que tu as gardées pour y revenir. Toi seul les vois.',
   'saved.empty': 'Rien d’enregistré pour l’instant',
-  'saved.empty.body': 'Touche le marque-page d’une publication pour la garder ici.',
+  'saved.empty.body': 'Appuie longuement sur une publication et choisis Enregistrer pour la garder ici.',
   'saved.empty.browse': 'Voir les publications',
   'auth.email': 'E-mail',
   'auth.password': 'Mot de passe',

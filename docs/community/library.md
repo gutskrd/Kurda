@@ -228,9 +228,11 @@ In a post's comments a gift for its writer stands beside the box to answer in. B
 page says, in pictures and a few words, what it is for, who sees it, how it is paid, and that the writer gets the gift
 and no money. Somebody not known to be an adult reads that only friends see their name, as `giftSenderShownSql` has it.
 
-Beside a post the phone app keeps reaction, comment, repost, save, share and gift. Everything else is in the sheet
-behind "⋯": turning down, reporting, muting and blocking, and for the writer editing and deleting. It
-does not quote; the website and older apps still do, and those posts are shown as they were.
+Beside a post on Home and in Community the phone app keeps what is done most: reaction, comment and share. The "⋯" under
+them opens the round menu (below), which holds those three with save, gift, repost and the rest. In a list, where there is
+a row's width for them, all six stand under the post and "⋯" opens the sheet at once: turning down, reporting, muting and
+blocking, and for the writer editing and deleting. The app does not quote; the website and older apps still do, and those
+posts are shown as they were.
 
 **Reposts** (`POST /posts/:type/:id/repost`, `{ on }`). One tap passes a post on to one's friends, on whose Home it then
 stands with the reposter's face and name over it, and lists it on one's own profile under Reposts, a section its owner
@@ -242,7 +244,7 @@ writer's friends may read stays theirs. In the phone app one's own posts cannot 
 In the phone app a finger held on a post, on Home, on its page, in a list or in Community, opens a wheel of petals
 under it (`mobile/src/feed/PostWheel.tsx`; the wheel itself is `mobile/src/theme/Wheel.tsx` and knows nothing of posts).
 Without lifting, the finger slides onto a petal and lets go to choose it; lifted before it has moved, it leaves the wheel
-open to be tapped. The round middle, Android's Back and a tap beside the wheel lead out.
+open to be tapped, as the "⋯" beside a post does. The round middle, Android's Back and a tap beside the wheel lead out.
 
 | Ring | Clockwise from the top (the other way round in a right-to-left language) |
 | --- | --- |

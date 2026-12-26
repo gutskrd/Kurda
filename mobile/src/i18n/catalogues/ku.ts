@@ -732,7 +732,7 @@ export const ku: Catalog = {
   'saved.title': 'Tomarkirî',
   'saved.subtitle': 'Şandiyên ku te ji bo paşê hilanîn. Tenê tu dikarî vê bibînî.',
   'saved.empty': 'Hîn tiştek nehatiye tomarkirin',
-  'saved.empty.body': 'Li ser her şandiyekê bişkoka tomarkirinê bitikîne da ku li vir bimîne.',
+  'saved.empty.body': 'Tiliya xwe li ser şandiyekê bigire û “Tomar bike” hilbijêre, da ku li vir bimîne.',
   'saved.empty.browse': 'Li şandiyan binêre',
   'auth.email': 'E-name',
   'auth.password': 'Şîfre',

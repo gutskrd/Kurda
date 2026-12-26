@@ -19,6 +19,8 @@ import { renderWithProviders } from '../../reports/testing/harness';
 import { patchReactNativeWeb } from '../../reports/testing/rnWebPatches';
 import { doubleTap } from '../../testing/finger';
 import { fadeOut } from '../../testing/sheets';
+import { choosePetal, openMore, petals, withWheel } from '../../testing/wheel';
+import { resetWheel } from '../../theme/Wheel';
 import { written } from '../testing/home';
 import { inkOver } from '../PaperPage';
 import { PageComments } from './PageComments';
@@ -34,6 +36,7 @@ afterEach(() => {
   cleanup();
   testAuth.user = signedIn;
   localStorage.clear();
+  resetWheel();
   vi.restoreAllMocks();
 });
 
@@ -47,7 +50,7 @@ function open(item: PagePost, routes: Parameters<typeof fakeClient>[0] = {}) {
   const client = fakeClient(routes);
   testAuth.client = client;
   const talk = vi.fn();
-  renderWithProviders(<PostPage item={item} width={390} height={800} room={{ top: 100, bottom: 90 }} onComments={talk} />);
+  renderWithProviders(withWheel(<PostPage item={item} width={390} height={800} room={{ top: 100, bottom: 90 }} onComments={talk} />));
   return { client, talk };
 }
 const keys = () => within(screen.getByTestId('page-rail')).getAllByRole('button').map((b) => b.getAttribute('data-testid'));
@@ -94,10 +97,10 @@ describe('a post as a page', () => {
     expect(screen.queryByTestId('page-tags')).toBeNull();
   });
 
-  it('says its words and who wrote them, with everything to do with it at the side', async () => {
+  it('says its words and who wrote them, with what is done most at the side', async () => {
     const { talk } = open(page({ commentCount: 1240, engagement: { ...NO_ENGAGEMENT, reacted: { count: 3, latest: [{ reaction: '👍', face: null, faceId: null }] } } }));
     expect(screen.getByTestId('page-body').getAttribute('aria-label')).toBe('Poem — rojda. Words p1');
-    expect(keys()).toEqual(['page-react', 'page-comment', 'page-repost', 'page-save', 'page-share', 'page-gift', 'page-menu']);
+    expect(keys()).toEqual(['page-react', 'page-comment', 'page-share', 'page-menu']);
     expect(screen.getByTestId('page-react').getAttribute('aria-label')).toBe('React');
     expect(screen.getByTestId('page-comment').getAttribute('aria-label')).toBe('1,240 comments');
     expect(screen.getByTestId('page-comment').textContent).toBe('1.2K');
@@ -108,6 +111,15 @@ describe('a post as a page', () => {
     expect(talk).toHaveBeenCalledWith(expect.objectContaining({ id: 'p1' }));
     fireEvent.click(screen.getByTestId('post-author'));
     expect(navigation.navigate).toHaveBeenCalledWith('UserProfile', { userId: 'u1' });
+  });
+
+  it('has the rest in the round menu its ⋯ opens, for whoever does not hold a finger down', async () => {
+    const { client } = open(page(), { 'POST /posts/library/p1/bookmark': ok({ on: true, engagement: { ...NO_ENGAGEMENT, bookmarked: true } }) });
+    await openMore();
+    expect(petals()).toEqual(['react', 'comment', 'share', 'save', 'gift', 'repost', 'turned-down', 'more']);
+    choosePetal('save');
+    await waitFor(() => expect(client.calls.map((call) => call.path)).toContain('/posts/library/p1/bookmark'));
+    expect(keys()).toEqual(['page-react', 'page-comment', 'page-share', 'page-menu']);
   });
 
   it('says over it which friends passed it on, the latest first, whose profile that opens', () => {

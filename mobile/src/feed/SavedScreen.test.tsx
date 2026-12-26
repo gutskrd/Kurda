@@ -15,6 +15,7 @@ import { patchReactNativeWeb } from '../reports/testing/rnWebPatches';
 import { fakeClient, ok, testAuth } from '../reports/testing/auth';
 import { NO_ENGAGEMENT } from './types';
 import { navigation, refocus } from '../play/testing/navigation';
+import { en } from '../i18n/catalogues/en';
 import { SavedScreen } from './SavedScreen';
 
 patchReactNativeWeb({ reduceMotion: true });
@@ -64,7 +65,7 @@ describe('the saved posts, before anything is saved', () => {
     navigation.navigate.mockReset();
     renderWithProviders(<SavedScreen onExit={() => undefined} />);
     expect(await screen.findByText('Nothing saved yet')).toBeTruthy();
-    expect(screen.getByText('Tap the bookmark on any post to keep it here.')).toBeTruthy();
+    expect(screen.getByText(en['saved.empty.body'])).toBeTruthy();
     // The old wording named a place the app no longer has.
     expect(screen.queryByText(/Community/)).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: 'Browse posts' }));

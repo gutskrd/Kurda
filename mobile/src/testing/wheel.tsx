@@ -29,6 +29,12 @@ const keyOf = (petal: HTMLElement): string => petal.getAttribute('data-testid')!
 /** The petals of the ring now open, by what they are for and in order; its middle is not one. */
 export const petals = (): string[] => open().map(keyOf).filter((key) => key !== 'middle' && key !== 'name');
 
+/** Opens the round menu from the "⋯" beside a post on its page, which first asks where it stands. */
+export async function openMore(): Promise<void> {
+  fireEvent.click(screen.getByTestId('page-menu'));
+  await screen.findByTestId('wheel');
+}
+
 /** Taps a petal of the ring now open, or its `middle`, the way back and out. */
 export function choosePetal(key: string): void {
   const petal = open().find((one) => keyOf(one) === key);

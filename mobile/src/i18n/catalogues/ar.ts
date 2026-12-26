@@ -730,7 +730,7 @@ export const ar: Catalog = {
   'saved.title': 'المحفوظات',
   'saved.subtitle': 'منشورات احتفظت بها للعودة إليها. أنت وحدك من يراها.',
   'saved.empty': 'لم تحفظ شيئًا بعد',
-  'saved.empty.body': 'اضغط على علامة الحفظ في أي منشور للاحتفاظ به هنا.',
+  'saved.empty.body': 'اضغط مطولًا على منشور واختر «حفظ» للاحتفاظ به هنا.',
   'saved.empty.browse': 'تصفّح المنشورات',
   'auth.email': 'البريد الإلكتروني',
   'auth.password': 'كلمة المرور',

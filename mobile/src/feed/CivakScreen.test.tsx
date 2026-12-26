@@ -20,6 +20,7 @@ import { navigation, refocus } from '../play/testing/navigation';
 import { patchReactNativeWeb } from '../reports/testing/rnWebPatches';
 import { fail, ok, testAuth } from '../reports/testing/auth';
 import { chooseWay, waysOpen } from '../testing/postSheet';
+import { choosePetal, openMore } from '../testing/wheel';
 import { watchNotices } from '../testing/notices';
 import { onSnack, type Snack } from '../theme/snack';
 import { en } from '../i18n/catalogues/en';
@@ -392,7 +393,9 @@ describe('a post that leaves Home', () => {
 
   it('that mentions you lets you take your name out of it, first of all it offers', async () => {
     const client = openHome([post('a', { author: azad, excerpt: 'Bi @me re', mentions: [{ name: 'me', userId: testAuth.user.id }] })], { [`PUT /mentions/post/a`]: ok({ ok: true }) });
-    fireEvent.click(await screen.findByTestId('page-menu'));
+    await screen.findByTestId('page-menu');
+    await openMore();
+    choosePetal('more');
     expect(waysOpen()).toEqual(['Remove my mention', 'Not interested', 'Less from azad', 'Report', 'Mute azad', 'Block azad']);
     chooseWay('Remove my mention');
     await waitFor(() => expect(client.calls.some((c) => c.path === '/mentions/post/a')).toBe(true));
@@ -411,7 +414,8 @@ describe('a post that leaves Home', () => {
     const stop = onSnack((snack) => snacks.push(snack));
     await screen.findByText('Words a');
     const goesAndComesBack = async (way: string, says: string) => {
-      fireEvent.click(screen.getByTestId('page-menu'));
+      await openMore();
+      choosePetal('more');
       expect(waysOpen()).toEqual(['Not interested', 'Less from azad', 'Report', 'Mute azad', 'Block azad']);
       chooseWay(way);
       expect(screen.queryByText('Words a')).toBeNull();
@@ -447,7 +451,8 @@ describe('a post that leaves Home', () => {
     );
     const putAway = async (words: string): Promise<void> => {
       await screen.findByText(words);
-      fireEvent.click(screen.getByTestId('page-menu'));
+      await openMore();
+      choosePetal('more');
       chooseWay('Not interested');
       await waitFor(() => expect(screen.queryByText(words)).toBeNull());
     };
@@ -461,7 +466,8 @@ describe('a post that leaves Home', () => {
     openHome([post('a', { author: azad })], { 'PUT /me/mutes/u-azad': fail({ status: 409, code: 'LIMIT_REACHED', details: { limit: 'mutes', max: 5000 } }) });
     const said = watchNotices();
     await screen.findByText('Words a');
-    fireEvent.click(screen.getByTestId('page-menu'));
+    await openMore();
+    choosePetal('more');
     chooseWay('Mute azad');
     expect(await screen.findByText('Words a')).toBeTruthy();
     await waitFor(() => expect(said).toHaveBeenCalledWith(expect.stringMatching(/^You’ve muted 5000 accounts, the most you can\./)));

@@ -731,7 +731,7 @@ export const tr: Catalog = {
   'saved.title': 'Kaydedilenler',
   'saved.subtitle': 'Sonra dönmek için sakladığın gönderiler. Bunu yalnızca sen görürsün.',
   'saved.empty': 'Henüz bir şey kaydedilmedi',
-  'saved.empty.body': 'Herhangi bir gönderideki yer imine dokunarak onu buraya kaydet.',
+  'saved.empty.body': 'Bir gönderiye basılı tut ve Kaydet’i seç; gönderi burada kalır.',
   'saved.empty.browse': 'Gönderilere göz at',
   'auth.email': 'E-posta',
   'auth.password': 'Parola',

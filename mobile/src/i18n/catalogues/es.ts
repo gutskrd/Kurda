@@ -732,7 +732,7 @@ export const es: Catalog = {
   'saved.title': 'Guardados',
   'saved.subtitle': 'Publicaciones que guardaste para verlas más tarde. Solo tú puedes verlas.',
   'saved.empty': 'Aún no has guardado nada',
-  'saved.empty.body': 'Toca el marcador de cualquier publicación para guardarla aquí.',
+  'saved.empty.body': 'Mantén pulsada una publicación y elige Guardar para tenerla aquí.',
   'saved.empty.browse': 'Ver publicaciones',
   'auth.email': 'Correo electrónico',
   'auth.password': 'Contraseña',

@@ -730,7 +730,7 @@ export const nl: Catalog = {
   'saved.title': 'Bewaard',
   'saved.subtitle': 'Berichten die je hebt bewaard. Alleen jij ziet dit.',
   'saved.empty': 'Nog niets bewaard',
-  'saved.empty.body': 'Tik op de bladwijzer bij een bericht om het hier te bewaren.',
+  'saved.empty.body': 'Houd een bericht ingedrukt en kies Bewaren om het hier te houden.',
   'saved.empty.browse': 'Berichten bekijken',
   'auth.email': 'E-mailadres',
   'auth.password': 'Wachtwoord',
