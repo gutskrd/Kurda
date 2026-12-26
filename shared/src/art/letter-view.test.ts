@@ -82,4 +82,12 @@ describe('what the air carries past', () => {
   it('is never snow, over a valley that is always green', () => {
     for (const season of SEASONS) for (const sky of SKIES) expect(letterViewDrifts(season, sky).map((d) => d.sprite)).not.toContain('snow');
   });
+
+  it('has stars at night, none of them on the moon', () => {
+    for (const season of SEASONS) {
+      const stars = letterViewDrifts(season, 'night').filter((d) => d.sprite === 'star');
+      expect(stars.length).toBeGreaterThan(1);
+      for (const { keys } of stars) expect(Math.hypot(keys[0]!.x - 0.23, keys[0]!.y - 0.153)).toBeGreaterThan(0.08);
+    }
+  });
 });

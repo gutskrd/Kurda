@@ -155,10 +155,14 @@ export const LETTER_VIEW_SKY: readonly LetterSkyBird[] = [
   circling(0.2, 0.09, 0.05, 0.016, 0.032, 11000, 5, -1),
 ];
 
+/** The middle of the painted moon, and how far off its glow the twinkling stars keep. */
+const MOON = { x: 41.5 / LETTER_VIEW.width, y: 27.5 / LETTER_VIEW.width, clear: 0.09 };
+
 /** What the air carries past (letterDrifts), spread from the small window's opening over the wide one's. No snow: the valley is always green. */
 export function letterViewDrifts(season: TreeSeason, sky: TreeSky): LetterDrift[] {
   const drifts = letterDrifts(season, sky).filter((d) => d.sprite !== 'snow');
-  return drifts.map((d) => ({ ...d, keys: d.keys.map((k) => ({ ...k, x: 0.06 + (k.x - 0.2) * 1.47, y: (k.y - 0.17) * 1.45 })) }));
+  const spread = drifts.map((d) => ({ ...d, keys: d.keys.map((k) => ({ ...k, x: 0.06 + (k.x - 0.2) * 1.47, y: (k.y - 0.17) * 1.45 })) }));
+  return spread.filter((d) => d.sprite !== 'star' || Math.hypot(d.keys[0]!.x - MOON.x, d.keys[0]!.y - MOON.y) > MOON.clear);
 }
 
 /** The song when two people become pen pals, rising between their two birds. */

@@ -433,10 +433,11 @@ function useFlight(life: Life, onGone: () => void): Flight {
       finish();
       return;
     }
-    clock.setValue(back ? 1 : 0);
+    // It has crouched already when it leaves, so it goes at once, wings raised first.
+    clock.setValue(back ? 1 : LIFT);
     beat.setValue(0);
     const flap = Animated.loop(Animated.timing(beat, { toValue: 1, duration: LETTER_VIEW_FLIGHT.beatMs, easing: Easing.linear, ...native }));
-    const run = Animated.timing(clock, { toValue: back ? 0 : 1, duration: LETTER_VIEW_FLIGHT.ms, easing: back ? FLIGHT_EASING.in : FLIGHT_EASING.out, ...native });
+    const run = Animated.timing(clock, { toValue: back ? 0 : 1, duration: LETTER_VIEW_FLIGHT.ms * (back ? 1 : 1 - LIFT), easing: back ? FLIGHT_EASING.in : FLIGHT_EASING.out, ...native });
     flap.start();
     run.start(({ finished }) => {
       flap.stop();
@@ -818,7 +819,11 @@ export function LetterWindow({
   useEffect(() => {
     if (visitor.kind === 'arriving' && visitorFlight.phase === 'after') touchdown.current?.('sill');
   }, [visitor.kind, visitorFlight.phase]);
-  const drifts = useMemo(() => letterViewDrifts(treeSeasonAt(new Date()), sky), [sky]);
+  // The stars twinkle behind the clouds; everything else passes before them.
+  const [stars, drifts] = useMemo(() => {
+    const all = letterViewDrifts(treeSeasonAt(new Date()), sky);
+    return [all.filter((d) => d.sprite === 'star'), all.filter((d) => d.sprite !== 'star')];
+  }, [sky]);
   // The notes rise once each time two people become pen pals, then fade.
   const [song, setSong] = useState<number | null>(null);
   const seenSong = useRef(scene.song);
@@ -849,6 +854,7 @@ export function LetterWindow({
         <Image source={VIEW_FILES[sky].scene} style={{ width: size, height: whole }} fadeDuration={0} />
         <View style={[styles.outside, outside]} pointerEvents="none">
           <View style={[styles.view, { left: -outside.left, width: size, height: size }]}>
+            <Drifts drifts={stars} size={size} />
             <Animated.Image source={VIEW_FILES[sky].clouds} style={[{ width: size, height: unit * LETTER_VIEW.clouds }, drifting]} fadeDuration={0} />
             <SkyBirds birds={scene.sky} size={size} />
             <Drifts drifts={drifts} size={size} />

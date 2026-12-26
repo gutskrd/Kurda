@@ -547,7 +547,7 @@ interface Spread {
 const SPREADS: Readonly<Record<PigeonFlight, Spread>> = {
   'fly-up': { shoulder: [2.5, -22], wrist: [2.5, -42], tip: [-11, -63], hand: [-23, -46], arm: [-22, -28], root: [-11, -19] },
   'fly-out': { shoulder: [2.5, -22], wrist: [3.6, -36.5], tip: [-18, -49.5], hand: [-28, -37], arm: [-23, -24], root: [-11, -18.5] },
-  'fly-down': { shoulder: [4.5, -21.5], wrist: [11, -8.5], tip: [1.5, 11.5], hand: [-10.5, 3.4], arm: [-15.6, -8.6], root: [-10, -17.6] },
+  'fly-down': { shoulder: [4.5, -21.5], wrist: [11, -8.5], tip: [1.5, 8.6], hand: [-10.5, 1.6], arm: [-15.6, -9], root: [-10, -17.6] },
   'fly-in': { shoulder: [2.5, -22], wrist: [1.4, -32], tip: [-29, -34.5], hand: [-28.5, -27], arm: [-20.6, -19], root: [-10, -17] },
 };
 /** How far ahead of the near wing the far one shows. */
