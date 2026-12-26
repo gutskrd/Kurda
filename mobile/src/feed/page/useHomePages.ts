@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useEffectEvent, useRef, useState } from 'react';
 import { AppState } from 'react-native';
 import { useFocusEffect } from '@react-navigation/native';
-import { SEEN_AFTER_MS, SEEN_AT_ONCE, pageWords, paperOfPost, type HomePage, type HomeScope, type LetterPaper } from '@kurda/shared';
+import { SEEN_AFTER_MS, SEEN_AT_ONCE, pageWords, paperOfPost, type HomePage, type HomeScope, type LetterPaper, type PostTag } from '@kurda/shared';
 import { useAuth } from '../../auth/AuthContext';
 import type { ApiError } from '../../api/types';
 import type { ComposerPost } from '../../composer/api';
@@ -24,7 +24,7 @@ import { feedImages, type FeedItem } from '../types';
 export type HomePageItem = HomePage<FeedItem>;
 
 /** What Home is asked for: whose posts, and what the reader narrowed them to. */
-export type HomeQuery = { scope: HomeScope } & Pick<FeedQuery, 'section' | 'kind' | 'sort' | 'period'>;
+export type HomeQuery = { scope: HomeScope } & Pick<FeedQuery, 'section' | 'kind' | 'tag' | 'sort' | 'period'>;
 
 /** Home is read again on coming back to it after this long. */
 const STALE_MS = 10 * 60_000;
@@ -40,6 +40,8 @@ export interface HomePagesState {
   cleared: boolean;
   /** For the Community grid: the kinds there are enough posts of to narrow it to. */
   kinds: readonly string[];
+  /** And the tags, the commonest first. */
+  tags: readonly PostTag[];
   error: ApiError | null;
   /** The first read of these pages is on its way, asked for by a pull. */
   refreshing: boolean;
@@ -71,6 +73,7 @@ export function groundOf(page: { type: string } | HomePageItem, turned = false):
 const seenKey = (post: FeedItem): string => `${post.targetType}:${post.id}`;
 
 const NO_KINDS: readonly string[] = [];
+const NO_TAGS: readonly PostTag[] = [];
 
 /**
  * `onShared` is called when a post of the reader's own has just come to stand in front. With `quietStays`, what the reader
@@ -78,10 +81,11 @@ const NO_KINDS: readonly string[] = [];
  */
 export function useHomePages(query: HomeQuery, closed: boolean, onShared?: () => void, quietStays = false): HomePagesState {
   const { client, isGuest, user } = useAuth();
-  const { scope, section, kind, sort, period } = query;
+  const { scope, section, kind, tag, sort, period } = query;
   const [pages, setPages] = useState<HomePageItem[] | null>(null);
   const [next, setNext] = useState<string | null>(null);
   const [kinds, setKinds] = useState(NO_KINDS);
+  const [tags, setTags] = useState(NO_TAGS);
   const [error, setError] = useState<ApiError | null>(null);
   const [refreshing, setRefreshing] = useState(false);
   const [more, setMore] = useState<'loading' | 'failed' | null>(null);
@@ -92,7 +96,7 @@ export function useHomePages(query: HomeQuery, closed: boolean, onShared?: () =>
   // Which pages an answer belongs to: one for pages the reader has left is let go.
   const turn = useRef(0);
 
-  const read = useCallback((cursor: string | null) => getHomePages(client, { scope, section, kind, sort, period, cursor }), [client, scope, section, kind, sort, period]);
+  const read = useCallback((cursor: string | null) => getHomePages(client, { scope, section, kind, tag, sort, period, cursor }), [client, scope, section, kind, tag, sort, period]);
 
   const first = useCallback(async () => {
     const mine = ++turn.current;
@@ -111,6 +115,7 @@ export function useHomePages(query: HomeQuery, closed: boolean, onShared?: () =>
     setPages(res.data.pages);
     setNext(res.data.next);
     if (res.data.kinds) setKinds(res.data.kinds);
+    if (res.data.tags) setTags(res.data.tags);
     setMine([]);
     setFresh(null);
     setMore(null);
@@ -281,5 +286,5 @@ export function useHomePages(query: HomeQuery, closed: boolean, onShared?: () =>
     [isGuest, loadMore, tell],
   );
 
-  return { pages: shown, cleared, kinds, error, refreshing, more: more ?? (next ? 'more' : 'end'), waiting: fresh !== null, showWaiting, refresh, loadMore, replace, standing };
+  return { pages: shown, cleared, kinds, tags, error, refreshing, more: more ?? (next ? 'more' : 'end'), waiting: fresh !== null, showWaiting, refresh, loadMore, replace, standing };
 }

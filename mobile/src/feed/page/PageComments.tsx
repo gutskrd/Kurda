@@ -22,17 +22,18 @@ import { showNotice } from '../../theme/notice';
 import { Text } from '../../theme/Text';
 import { useTheme } from '../../theme/ThemeProvider';
 import { spacing, typography } from '../../theme/tokens';
+import { takesGifts, usePostGifts } from '../PostGifts';
 import type { FeedItem } from '../types';
 
 /**
  * A post's comments, rising over its page so the post stays in sight: the thread and the box to answer in, the same as
- * on the post's own page. A pull up gives them the whole screen.
+ * on the post's own page, with a gift for its writer beside it. A pull up gives them the whole screen.
  */
 
 const HEIGHTS = [0.62, 1] as const;
 
 export function PageComments({ item, onChanged, onClose }: { item: FeedItem; onChanged: (next: FeedItem) => void; onClose: () => void }): React.JSX.Element {
-  const { client } = useAuth();
+  const { client, user } = useAuth();
   const { t, locale } = useI18n();
   const { colors } = useTheme();
   const written = item.targetType === 'library';
@@ -50,11 +51,14 @@ export function PageComments({ item, onChanged, onClose }: { item: FeedItem; onC
   const list = useRef<ScrollView>(null);
   useSeenWhenSent(thread, list);
   const voiceNote = useVoiceNote({ value: voice, onChange: setVoice });
+  const { gifts, give, sheet: giftSheet } = usePostGifts(item);
+  const giftable = takesGifts(item, user);
   const load = thread.load;
   useEffect(() => void load(), [load]);
 
   const leave = (): void => {
-    if (count !== item.commentCount) onChanged({ ...item, commentCount: count });
+    const given = gifts.count !== (item.gifts?.count ?? 0);
+    if (count !== item.commentCount || given) onChanged({ ...item, commentCount: count, ...(given ? { gifts } : {}) });
     onClose();
   };
 
@@ -129,9 +133,11 @@ export function PageComments({ item, onChanged, onClose }: { item: FeedItem; onC
             placeholder={t(voice ? 'library.notePlaceholder' : 'comments.add')}
             maxLength={written ? 10000 : 2000}
             voice={written ? voiceNote : undefined}
+            onGift={giftable ? give : undefined}
           />
         </View>
       )}
+      {giftable ? giftSheet : null}
     </BottomSheet>
   );
 }

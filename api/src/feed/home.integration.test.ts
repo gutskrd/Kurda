@@ -75,14 +75,15 @@ describe.skipIf(!DATABASE_URL)('Home (integration)', () => {
     /** grown-ups Home has shown it to */
     views?: number;
     pictured?: boolean;
+    tags?: string[];
   }
   /** A post by someone new unless `by` says who, old enough to have had its first views. */
   async function post(name: string, over: Post = {}): Promise<string> {
     const at = hoursAgo(over.age ?? 72);
     const res = await client.query<{ id: string }>(
-      `INSERT INTO library_posts (author_id, author_role, type, title, body, status, published_at, created_at, seen_by_adults)
-       VALUES ($1, 'user', $2, 'Nav', $3, $4, $5, $5, $6) RETURNING id`,
-      [over.by ?? (await person()), over.type ?? 'gotin', over.body ?? 'Peyvên xweş.', over.status ?? 'published', at, over.views ?? 0],
+      `INSERT INTO library_posts (author_id, author_role, type, title, body, status, published_at, created_at, seen_by_adults, tags)
+       VALUES ($1, 'user', $2, 'Nav', $3, $4, $5, $5, $6, $7) RETURNING id`,
+      [over.by ?? (await person()), over.type ?? 'gotin', over.body ?? 'Peyvên xweş.', over.status ?? 'published', at, over.views ?? 0, over.tags ?? []],
     );
     const id = res.rows[0]!.id;
     names.set(id, name);
@@ -285,6 +286,36 @@ describe.skipIf(!DATABASE_URL)('Home (integration)', () => {
       expect(pulse.normal.pictured).toBeCloseTo((150 + 50) / 600);
       expect(pulse.dailyReaders).toBe(30);
       expect(pulse.postsPerDay).toBeCloseTo(3 / 7);
+    });
+  });
+
+  describe('the tags a grown-up likes and turns down', () => {
+    it('are read from what they did with others’ posts, each worth half as much a month later', async () => {
+      const [reader, other] = await people(2);
+      for (const name of ['liked', 'saved', 'answered']) await post(name, { tags: ['music'] });
+      await post('mine', { by: reader, tags: ['food'] });
+      await post('theirs', { tags: ['food'] });
+      await post('off', { tags: ['sport', 'travel'] });
+      for (const [name, tags] of [['song', ['music', 'art']], ['bread', ['food']], ['run', ['sport']], ['plain', []]] as const) await post(name, { tags: [...tags] });
+      await act('like', reader!, 'liked');
+      await act('bookmark', reader!, 'saved');
+      await comment(reader!, 'answered');
+      await comment(reader!, 'answered');
+      await act('like', reader!, 'mine');
+      await act('like', other!, 'theirs');
+      await client.query(`UPDATE post_engagements SET created_at = $1`, [hoursAgo(1)]);
+      await client.query(`UPDATE post_engagements SET created_at = $1 WHERE kind = 'bookmark'`, [hoursAgo(30 * 24)]);
+      await client.query(`UPDATE library_comments SET created_at = $1`, [hoursAgo(1)]);
+      await client.query(
+        `INSERT INTO posts_not_interested (user_id, target_type, target_id, author_id, created_at) SELECT $1, 'library', id, author_id, $3 FROM library_posts WHERE id = $2`,
+        [reader, ids.get('off'), hoursAgo(1)],
+      );
+      const found = new Map((await candidatesOf(reader!)).map((c) => [names.get(c.id), c]));
+      // One heart, one save a month ago and one conversation, however long.
+      expect(found.get('song')).toMatchObject({ likedTag: expect.closeTo(1 + 1 + 2, 1), turnedTag: 0 });
+      expect(found.get('run')).toMatchObject({ likedTag: 0, turnedTag: expect.closeTo(1, 1) });
+      expect(found.get('bread')).toMatchObject({ likedTag: 0, turnedTag: 0 });
+      expect(found.get('plain')).toMatchObject({ likedTag: 0, turnedTag: 0 });
     });
   });
 
@@ -806,6 +837,36 @@ describe.skipIf(!DATABASE_URL)('Home (integration)', () => {
       const poems = await grid(reads(reader), { section: 'gotin', kind: 'helbest' });
       expect(posts(poems.names).sort()).toEqual(['poem0', 'poem1', 'poem2', 'poem3', 'poem4', 'poem5']);
       expect(posts((await grid(reads(reader), { section: 'dimen', kind: 'all' })).names)).toHaveLength(7);
+    });
+
+    it('is narrowed to one tag for everybody, and says which tags there is enough of', async () => {
+      const reader = await person();
+      const songs = Array.from({ length: 20 }, (_, i) => `song${i}`);
+      for (const [i, name] of songs.entries()) await post(name, { tags: i % 2 ? ['music'] : ['celebration', 'music'], age: 20 + i });
+      for (let i = 0; i < 5; i++) await post(`bread${i}`, { tags: ['food'] });
+      await post('plain');
+      const first = await open(reads(reader), GRID);
+      expect(first.tags).toEqual(['music', 'celebration']);
+      const music = await grid(reads(reader), { tag: 'music' });
+      expect(posts(music.names).sort()).toEqual([...songs].sort());
+      expect(music.answers).toEqual([COMMUNITY_POSTS, 20 - COMMUNITY_POSTS]);
+      // Newest first for who is not known to be a grown-up, and for who asks for it, page after page.
+      expect((await grid(reads(await person({ years: 15 })), { tag: 'music' })).names).toEqual([...songs, 'END']);
+      expect((await grid(reads(reader), { tag: 'music', sort: 'newest' })).names).toEqual([...songs, 'END']);
+      expect((await grid(null, { tag: 'food' })).names).toHaveLength(6);
+      expect((await open(null, { ...GRID, tag: 'music' })).pages[0]).toMatchObject({ post: { tags: ['celebration', 'music'] } });
+      expect((await grid(reads(reader), { tag: 'sport' })).names).toEqual(['END']);
+    });
+
+    it('finds a post written as a poem under Poems, beside those that carry the tag', async () => {
+      const reader = await person();
+      for (let i = 0; i < 5; i++) await post(`verse${i}`, { type: 'poem', age: 10 + i });
+      await post('tagged', { tags: ['poem'], age: 20 });
+      await post('plain');
+      expect((await open(reads(reader), GRID)).tags).toEqual(['poem']);
+      const poems = ['verse0', 'verse1', 'verse2', 'verse3', 'verse4', 'tagged'];
+      expect(posts((await grid(reads(reader), { tag: 'poem' })).names).sort()).toEqual([...poems].sort());
+      expect((await grid(reads(await person({ years: 15 })), { tag: 'poem' })).names).toEqual([...poems, 'END']);
     });
 
     it('goes on only from a cursor of its own kind', async () => {

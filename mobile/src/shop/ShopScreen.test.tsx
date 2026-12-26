@@ -745,7 +745,7 @@ describe('your bird and your garden, in the Shop', () => {
       const client = openOwn({ 'GET /letters?landings=1': ok(letters({ birdChosen: false, bird: 1 })), 'POST /letters/bird': ok(letters({ bird: 4 })) });
       await birdGarden();
       fireEvent.click(await screen.findByRole('button', { name: 'Your pen pal bird, Choose your bird' }));
-      expect(screen.getByText('Your bird carries your letters. Your first one is free; a new one later costs 250 Zêr.')).toBeTruthy();
+      expect(screen.getByText('It carries your letters. The first one is free.')).toBeTruthy();
       fireEvent.click(screen.getByRole('radio', { name: 'Brown bird' }));
       fireEvent.click(screen.getByRole('button', { name: 'This is my bird' }));
       await waitFor(() => expect(client.calls.find((c) => c.method === 'POST' && c.path === '/letters/bird')?.body).toEqual({ bird: 4 }));

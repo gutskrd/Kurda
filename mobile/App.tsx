@@ -362,7 +362,8 @@ const tabScreens: TabScreens = {
     <CivakScreen
       section={route.params?.section}
       kind={route.params?.kind}
-      onFilterShown={() => setParams({ section: undefined, kind: undefined })}
+      tag={route.params?.tag}
+      onFilterShown={() => setParams({ section: undefined, kind: undefined, tag: undefined })}
     />
   ),
   Learn: ({ route, setParams }) => (

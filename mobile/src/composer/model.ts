@@ -241,6 +241,7 @@ export function fromPost(post: ComposerPost): ComposerState {
       decor,
       // Its poll and its quote stay as posted; who may reply can change.
       replyRule: post.replyRule ?? DEFAULT_REPLY_RULE,
+      tags: post.tags ?? [],
     },
     pictures,
   };
@@ -299,6 +300,8 @@ export function toUpdateRequest(before: ComposerPost, state: ComposerState): Upd
   if (decorKey(decor) !== decorKey(paperBefore(before))) patch.decor = decor;
   const rule = state.draft.replyRule ?? DEFAULT_REPLY_RULE;
   if (rule !== (before.replyRule ?? DEFAULT_REPLY_RULE)) patch.replyRule = rule;
+  const tags = state.draft.tags ?? [];
+  if (tags.join() !== (before.tags ?? []).join()) patch.tags = tags;
   return patch;
 }
 

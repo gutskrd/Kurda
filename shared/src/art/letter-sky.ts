@@ -89,7 +89,7 @@ export interface LetterSkyBird {
 }
 
 /** A bird circling a point on an ellipse in direction `dir`, bobbing a little. */
-function circling(cx: number, cy: number, rx: number, ry: number, size: number, ms: number, start: number, dir: 1 | -1): LetterSkyBird {
+export function circling(cx: number, cy: number, rx: number, ry: number, size: number, ms: number, start: number, dir: 1 | -1): LetterSkyBird {
   const steps = 16;
   const keys: LetterSkyBird['keys'] = [];
   for (let i = 0; i <= steps; i++) {
@@ -297,8 +297,8 @@ export function letterSpriteSvg(opts: LetterSpriteOptions): string {
     }
     case 'note':
       // A note of birdsong, as the pigeon's chirp draws it: a round head, its stem and a flag.
-      dr.add(`<ellipse cx="44" cy="88" rx="22" ry="16" fill="#8f8ac6" transform="rotate(-20 44 88)"/>`);
-      dr.add(`<path d="M63 84V18Q84 26 92 44Q96 54 90 64" fill="none" stroke="#8f8ac6" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/>`);
+      dr.add(`<ellipse cx="44" cy="88" rx="22" ry="16" fill="#fbf3e4" transform="rotate(-20 44 88)"/>`);
+      dr.add(`<path d="M63 84V18Q84 26 92 44Q96 54 90 64" fill="none" stroke="#fbf3e4" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/>`);
       break;
   }
   return dr.svg(size, opts.title ?? 'A small thing');

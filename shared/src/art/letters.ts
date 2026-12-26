@@ -158,7 +158,7 @@ export const LETTER_SILL = { x: 50, y: 93.4, birdShare: 0.46 } as const;
 export const LETTER_BIRD_FEET = { x: 60, y: 100, scale: 1.5 } as const;
 
 /** How far ahead of its feet a letter lies for pecking it up or laying it down: under the pecking beak, as shares of its square. */
-const PECK_LETTER = Math.round(((PIGEON_PECK.letter * LETTER_BIRD_FEET.scale) / 120) * 1000) / 1000;
+export const PECK_LETTER = Math.round(((PIGEON_PECK.letter * LETTER_BIRD_FEET.scale) / 120) * 1000) / 1000;
 
 /**
  * How a pigeon flies off with a letter, out through the window and away: per moment (`at`, 0 to 1) its square's offset
@@ -209,7 +209,7 @@ export interface LetterPlay {
  * A play timed in milliseconds from its start: `moves` (each key keeps what it omits from the previous one), `poses` and
  * the sill `letter`. It is converted to shares of its length, the clock an app runs it on.
  */
-function timed(play: {
+export function timed(play: {
   ms: number;
   loop?: boolean;
   moves: ReadonlyArray<Partial<LetterPlayMove> & { at: number }>;

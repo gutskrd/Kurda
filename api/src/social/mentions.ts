@@ -13,6 +13,7 @@ import { availableSql } from '../moderation/availability.js';
 import { afterCommit, type Executor } from '../moderation/tx.js';
 import { switchedOffSql } from '../parental/supervision.js';
 import type { Notification } from '../push/service.js';
+import { grownUpsSql } from '../library/meetups.js';
 import { areFriendsSql, closedHereSql, isKnownAdultRow, notKnownAdultSql, shownToSql, writtenForSql, type BirthColumns } from '../users/age.js';
 import { unseenByOthersSql } from '../users/kind.js';
 import { FOLDED_NAME, FOLDED_USERNAME, foldForm } from './folded.js';
@@ -253,7 +254,9 @@ export async function tellMentioned(place: ToldPlace, id: string, text?: string 
       place === 'bio'
         ? `EXISTS (SELECT 1 FROM users b WHERE b.id = m.by_id AND b.id = $3::uuid
                     AND (b.profile_visibility IN ('everyone', 'members') OR (b.profile_visibility = 'friends' AND ${areFriendsSql('b.id', 'u.id')})))`
-        : `${writtenForSql('$3::uuid', 'u.id')} AND ${notBlockedSql('$3::uuid', 'u.id')} AND ${writtenForSql('m.by_id', 'u.id')}`;
+        : `${writtenForSql('$3::uuid', 'u.id')} AND ${notBlockedSql('$3::uuid', 'u.id')} AND ${writtenForSql('m.by_id', 'u.id')}${
+            place === 'post' || place === 'comment' ? ` AND EXISTS (SELECT 1 FROM library_posts lp WHERE lp.id = $4::uuid AND ${grownUpsSql('lp', 'u.id')})` : ''
+          }`;
     const today = `SELECT count(*) FROM mentions d WHERE d.by_id = m.by_id AND d.told_at > now() - interval '1 day'`;
     const told = await pool.query<{ user_id: string; id: string; username: string; display_name: string | null }>(
       `WITH told AS (
@@ -266,7 +269,7 @@ export async function tellMentioned(place: ToldPlace, id: string, text?: string 
          RETURNING m.user_id, m.by_id
        )
        SELECT told.user_id, w.id, w.username, w.display_name FROM told JOIN users w ON w.id = told.by_id`,
-      [id, names, spot.owner],
+      [id, names, spot.owner, ...(place === 'post' || place === 'comment' ? [spot.post] : [])],
     );
     for (const { user_id: to, ...by } of told.rows) await push(to, mentionNotice(place, spot, by));
   } catch (err) {

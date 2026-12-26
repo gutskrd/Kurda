@@ -30,6 +30,7 @@ import { useSteady } from '../../theme/useSteady';
 import type { Spot } from '../../theme/wheelShape';
 import { PollBlock, pollFoot, pollTall, type PollSize } from '../PollBlock';
 import { OthersReacted } from '../PostFaces';
+import { PageTags, tagsRoom } from '../postTags';
 import { PostSides } from '../PostSides';
 import { QuoteCard, quoteTall } from '../QuoteCard';
 import { layOutSides, setBeside, sidesOf, wordsLarge, type PostSidesLayout, type WordsBeside } from '../postSides';
@@ -43,7 +44,7 @@ import { AskedOnPaper, settleAsk, useAsked, type AskedPage, type SettledAsk } fr
 import { DrawnLeaf, PageLeaves, leavesOf, settleLeaves } from './leaves';
 import { usePageLetters } from './letters';
 import { DOTS_ROOM, DOTS_UNDER } from './PageSlides';
-import { PageRail, RAIL, mineSize, railHeight } from './PageRail';
+import { MINE_SIZE, PageRail, RAIL, besidePost, railHeight } from './PageRail';
 import { REPOSTED, RepostedBy } from './RepostedBy';
 import { ReactionFlight, type ReactionFlightRef } from './ReactionFlight';
 
@@ -73,8 +74,6 @@ const OTHERS = 32;
 const PILE = OTHERS + 4 + spacing.sm;
 /** The writer's name with the kind and time under it, which outgrow the face where letters are set large. */
 const NAMES = 39;
-/** Under this much free room the side buttons move closer together. */
-const SHORT = 560;
 /** The largest words are set, as a share of the page's width, and the most on a wide screen. */
 const WORDS_MOST = 0.15;
 const WORDS_CAP = 72;
@@ -117,7 +116,7 @@ export const PostPage = memo(function PostPage({
   const letters = usePageLetters();
   // Kept as the page first stood, so nothing on it moves when somebody reacts.
   const [piled] = useState(item.engagement.reacted.count > 0);
-  const foot = FOOT + Math.max(0, Math.round(NAMES * letters) - FACE) + (piled ? PILE : 0) + (item.repostedBy ? REPOSTED + spacing.sm : 0);
+  const foot = FOOT + Math.max(0, Math.round(NAMES * letters) - FACE) + (piled ? PILE : 0) + (item.repostedBy ? REPOSTED + spacing.sm : 0) + (item.tags?.length ? tagsRoom(letters) + spacing.sm : 0);
   const least = Math.round(WORDS_LEAST * letters);
   const { require: mayDo } = useAccountGate();
   const engage = usePostEngagement(item);
@@ -159,7 +158,6 @@ export const PostPage = memo(function PostPage({
   }, [flipped, turned, tell]);
   const onPicture = pictured && !(sides && wordsLarge(sides, turned));
   const ink = onPicture ? PAGE_INK.light : inkOver(paper);
-  const short = height - room.top - room.bottom < SHORT;
 
   // Where the reaction's button stands, for the one that flies to it.
   const flight = useRef<ReactionFlightRef>(null);
@@ -174,7 +172,7 @@ export const PostPage = memo(function PostPage({
     flight.current?.fly(engage.twice, { x, y }, toButton(), engage.love);
   });
   const give = useSteady((mark: Mine['mark']) => answering.give(null, mark));
-  const { hold, wheel } = usePostWheel(
+  const { hold, wheel, openAt } = usePostWheel(
     {
       item,
       menu,
@@ -207,7 +205,8 @@ export const PostPage = memo(function PostPage({
   const most = Math.min(WORDS_CAP, Math.round(width * WORDS_MOST));
   // There is more to read than the page shows: the server sent only the opening, or it is too long for the page.
   const [paperCut, setPaperCut] = useState(false);
-  const buttons = deeds.length + 1;
+  const beside = besidePost(deeds);
+  const railTall = railHeight(beside);
   const cutLeaf = useCallback((cut: boolean): void => {
     if (cut) setPaperCut(true);
   }, []);
@@ -239,7 +238,7 @@ export const PostPage = memo(function PostPage({
   const pair = useMemo(() => {
     if (!sides) return null;
     const words = { title: item.title, text, paper };
-    const railTop = height - room.bottom - spacing.xs - railHeight(buttons, short);
+    const railTop = height - room.bottom - spacing.xs - railTall;
     const lay = (more: number): { layout: PostSidesLayout; set: WordsBeside; bed: number } => {
       const bed = room.bottom + foot + more;
       const free = { top: top + spacing.sm, bottom: bed };
@@ -249,7 +248,7 @@ export const PostPage = memo(function PostPage({
     const whole = lay(0);
     // What does not fit is read on the post's own page, by a button that needs room of its own.
     return item.words?.goesOn || whole.set.fit.cut ? { ...lay(MORE), words, cut: true } : { ...whole, words, cut: false };
-  }, [sides, paper, item.title, item.words?.goesOn, text, width, height, top, room, buttons, short, dir.rtl, most, foot, least]);
+  }, [sides, paper, item.title, item.words?.goesOn, text, width, height, top, room, railTall, dir.rtl, most, foot, least]);
   const goesOn = useMemo(() => {
     if (pictured) return pair?.cut ?? false;
     if (paged) return paperCut || settleLeaves(leaves, free).cut;
@@ -339,6 +338,7 @@ export const PostPage = memo(function PostPage({
             </Text>
           </Pressable>
         ) : null}
+        {item.tags?.length ? <PageTags tags={item.tags} ink={ink} letters={letters} /> : null}
       </Animated.View>
 
       <Animated.View
@@ -347,7 +347,7 @@ export const PostPage = memo(function PostPage({
         pointerEvents={shut ? 'box-none' : 'none'}
         {...(shut ? {} : decorative())}
       >
-        <PageRail deeds={deeds} menu={menu.open} ink={ink} short={short} onReact={(y) => (button.current = y)} />
+        <PageRail deeds={beside} menu={openAt} ink={ink} onReact={(y) => (button.current = y)} />
       </Animated.View>
     </>
   );
@@ -424,7 +424,7 @@ export const PostPage = memo(function PostPage({
           onRow={answering.setRow}
           onDelete={answering.forget}
         />
-        <ReactionFlight ref={flight} lands={mineSize(short)} />
+        <ReactionFlight ref={flight} lands={MINE_SIZE} />
         {sheets}
         {menu.sheet}
         {wheel}

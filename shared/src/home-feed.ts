@@ -5,6 +5,7 @@
 import type { AppLocale } from './locales.js';
 import type { GameDialect } from './games/dialect.js';
 import { splitPages } from './post-pages.js';
+import type { PostTag } from './post-tags.js';
 
 /**
  * What Home shows, as its names stand side by side: `community` is a grid of what was met well lately and of who else is
@@ -99,6 +100,8 @@ export interface HomePages<Post> {
   next: string | null;
   /** With the grid's first answer: the kinds of the wall's filter there are enough posts of to narrow it to. */
   kinds?: string[];
+  /** And the tags there are enough posts with, the commonest first. */
+  tags?: PostTag[];
 }
 
 /** A rest page comes after this many posts for a grown-up, and after this many for anyone not known to be one. */

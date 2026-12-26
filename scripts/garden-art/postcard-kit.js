@@ -144,7 +144,7 @@ export function stand(g, draw, x, y, k, flip = false) {
 
 /** Water from the far bank to the near one, inside a path: the sky lying in it, darker toward the front, with light on its ripples. */
 export function water(g, path, [x0, y0, x1, y1], seed, o = {}) {
-  form(g, path, [x0, y0, x1, y1], { base: o.base ?? '#5fa3b8', light: o.light ?? '#cfe6e6', lightAt: o.lightAt ?? [0.4, 0.05], lightSize: 0.6, shade: o.shade ?? '#2f6a86', shadeFrom: [0.4, 0.2], shadeTo: [0.6, 1], shadeAlpha: 0.9 });
+  form(g, path, [x0, y0, x1, y1], { base: o.base ?? '#5fa3b8', light: o.light ?? '#cfe6e6', lightAt: o.lightAt ?? [0.4, 0.05], lightSize: 0.6, shade: o.shade ?? '#2f6a86', shadeFrom: o.shadeFrom ?? [0.4, 0.2], shadeTo: o.shadeTo ?? [0.6, 1], shadeAlpha: 0.9 });
   const r = rng(seed);
   g.save();
   g.clip(path);

@@ -99,6 +99,7 @@ import { SheetSlot } from '../theme/SheetSlot';
 import { MentionPeople, useMentioning } from '../social/MentionPeople';
 import { PollEditor, PollLocked } from './PollEditor';
 import { ReplyRuleChip, ReplyRuleSheet, saveReplyRule } from './ReplyRule';
+import { TagsChip, TagsSheet } from './TagPicker';
 
 export type { PickedPicture } from './picked';
 
@@ -204,6 +205,7 @@ function Composer({
   const [stickersFor, setStickersFor] = useState<string | null>(null);
   const [draftsOpen, setDraftsOpen] = useState(false);
   const [ruleOpen, setRuleOpen] = useState(false);
+  const [tagsOpen, setTagsOpen] = useState(false);
   // Another page was turned to, and is not on the desk yet.
   const [waiting, setWaiting] = useState(false);
   // The paper's own tool the Stickers button last asked for.
@@ -844,6 +846,15 @@ function Composer({
                     onStickers={openStickers}
                     onPoll={openPoll}
                     onTurned={turned}
+                    tags={
+                      <TagsChip
+                        tags={state.draft.tags ?? []}
+                        onPress={() => {
+                          Keyboard.dismiss();
+                          setTagsOpen(true);
+                        }}
+                      />
+                    }
                   />
                 )
               }
@@ -896,6 +907,12 @@ function Composer({
       </SheetSlot>
 
       <ReplyRuleSheet visible={ruleOpen} value={rule} onChange={chooseRule} onClose={() => setRuleOpen(false)} />
+      <TagsSheet
+        visible={tagsOpen}
+        value={state.draft.tags ?? []}
+        onChange={(tags) => setState((s) => ({ ...s, draft: { ...s.draft, tags } }))}
+        onClose={() => setTagsOpen(false)}
+      />
 
       <OldDraftsSheet
         visible={draftsOpen}

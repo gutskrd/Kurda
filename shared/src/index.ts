@@ -567,6 +567,7 @@ export * from './post-composer.js';
 export * from './post-pages.js';
 export * from './post-poll.js';
 export * from './post-replies.js';
+export * from './post-tags.js';
 /** Where a reader is in a post's slideshow, as both apps draw its dots. */
 export * from './slideshow.js';
 /** A few uploads at a time, the rest in turn. */
@@ -1244,6 +1245,19 @@ export {
   LETTER_PLAY_BESIDE,
   LETTER_SILL,
   LETTER_SILL_SPOTS,
+  LETTER_VIEW,
+  LETTER_VIEW_FAR,
+  LETTER_VIEW_FLIGHT,
+  LETTER_VIEW_LEAVE,
+  LETTER_VIEW_NOTES,
+  LETTER_VIEW_SEND,
+  LETTER_VIEW_SKY,
+  LETTER_VIEW_SPOTS,
+  letterViewBox,
+  letterViewDrifts,
+  letterViewFlight,
+  letterViewShift,
+  type LetterViewKey,
   LETTER_SKY,
   LETTER_SPRITES,
   LETTER_WINDOW_DEPTH,
@@ -1275,6 +1289,7 @@ export {
   type LetterWindowPart,
   letterEdgeSvg, letterPaperSvg,
   type LetterPaperOptions,
+  PIGEON_FLIGHT,
   PIGEON_POSES,
   type PigeonPose,
   type SongbirdPose,

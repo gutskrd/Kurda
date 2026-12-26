@@ -146,6 +146,19 @@ describe('the post’s author', () => {
   });
 });
 
+describe('the post’s tags', () => {
+  it('stand under it, and a post that asks people to meet says how to do so safely', async () => {
+    open({ 'GET /library/posts/p1': ok({ ...POST, tags: ['meetup', 'music'] }) }, []);
+    const tags = await screen.findByTestId('post-tags');
+    expect(tags.textContent).toBe('Meet-upMusic');
+    expect(screen.getByTestId('meet-note').textContent).toBe('Meet in public and tell someone.');
+    cleanup();
+    open({ 'GET /library/posts/p1': ok({ ...POST, tags: ['music'] }) }, []);
+    expect((await screen.findByTestId('post-tags')).textContent).toBe('Music');
+    expect(screen.queryByTestId('meet-note')).toBeNull();
+  });
+});
+
 /* The website's page has the wall's row under the post and says how often it was read; so does the phone's. */
 describe('the post’s own row', () => {
   const ENGAGEMENT = 'GET /posts/library/p1/engagement';

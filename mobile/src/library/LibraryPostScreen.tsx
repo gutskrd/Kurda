@@ -29,6 +29,7 @@ import { PostHeader, SourceCredit, postImages } from '../composer/PostExtras';
 import { PostPictures } from '../composer/PostPictures';
 import { PostStrip, decorated, useStripType } from '../feed/PostPaper';
 import { PostSheets, sheetsFor } from '../feed/PostSheets';
+import { PostTags } from '../feed/postTags';
 import { faceFamily, fontOf } from '../writing/faces';
 import { onPostSaved } from '../composer/postSaved';
 import { CommentComposer, CommentList, CommentsSkeleton } from '../comments/CommentList';
@@ -350,6 +351,7 @@ export function LibraryPostScreen({ postId, openGift, onExit }: { postId: string
                 {post.poll ? <PollBlock postId={post.id} poll={post.poll} /> : null}
                 {post.quoted ? <QuoteCard quoted={post.quoted} /> : null}
                 {post.sourceCredit ? <SourceCredit text={post.sourceCredit} /> : null}
+                {post.tags?.length ? <PostTags tags={post.tags} /> : null}
                 {item ? (
                   <View style={[styles.actions, overTheRest]}>
                     <PostRow item={item} onComment={() => require('comment') && thread.inputRef.current?.focus()} />

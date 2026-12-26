@@ -165,6 +165,17 @@ describe('the round menu', () => {
     expect(did).not.toHaveBeenCalled();
   });
 
+  it('takes a tap that both the wheel and its button hear as one', async () => {
+    await hold([0, 0]);
+    press('react');
+    expect(await screen.findByTestId('wheel-joy')).toBeTruthy();
+    await tapAt(HERE[0], HERE[1]);
+    expect(await screen.findByTestId('wheel-comment')).toBeTruthy();
+    press('middle');
+    expect(closed).not.toHaveBeenCalled();
+    expect(screen.getByTestId('wheel-comment')).toBeTruthy();
+  });
+
   it('is put away by a tap beside it', async () => {
     await hold([0, 0]);
     await tapAt(HERE[0], HERE[1] + 1.6 * RADIUS);

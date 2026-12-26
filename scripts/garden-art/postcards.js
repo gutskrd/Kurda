@@ -1853,7 +1853,7 @@ function olives(g) {
 /* ------------------------------------------------------------------------------------------------ December */
 
 /** One flat-roofed stone house of a stepped village: its front, its shaded side, snow on the roof and lamps within. */
-function house(g, x, y, w, h, seed, o = {}) {
+export function house(g, x, y, w, h, seed, o = {}) {
   const r = rng(seed);
   const side = 2.6;
   const front = P(`M ${x} ${y} L ${x} ${y - h} L ${x + w} ${y - h} L ${x + w} ${y} Z`);
@@ -1882,6 +1882,14 @@ function house(g, x, y, w, h, seed, o = {}) {
       g.fillRect(wx - 1.2, wy - 1.5, 2.4, 3);
       continue;
     }
+    if (o.dark) {
+      o.dark(wx, wy);
+      g.fillStyle = '#4a3628';
+      g.fillRect(wx - 1.5, wy - 1.85, 3, 3.7);
+      g.fillStyle = '#2c3a42';
+      g.fillRect(wx - 1.1, wy - 1.45, 2.2, 2.9);
+      continue;
+    }
     soft(g, wx, wy, 4.4, 4, '#ffb84d', 0.36, 1.5);
     g.fillStyle = '#4a3628';
     g.fillRect(wx - 1.6, wy - 1.95, 3.2, 3.9);
@@ -1897,7 +1905,7 @@ function house(g, x, y, w, h, seed, o = {}) {
   for (let bx = x + 1; bx < x + w; bx += 2.1) dab(g, bx, y - h + 0.35, 0.8, 0.8, 0, '#4a382a', 0.95);
   const top = y - h;
   const roof = outline([[x - 0.8, top + 0.3], [x - 0.7, top - 1.0], [x + 1.4, top - 2.6], [x + w * 0.5, top - 3.0], [x + w + 1.2, top - 3.0], [x + w + side + 0.5, top - 2.2], [x + w + side + 0.5, top - 1.0], [x + w + 0.8, top + 0.2], [x + w * 0.5, top + 0.5]]);
-  form(g, roof.path, [x - 1, top - 3, x + w + side, top + 0.5], { base: '#dbe6f4', light: '#ffffff', lightAt: [0.25, 0.3], shade: '#8ba3c6', shadeFrom: [0.35, 0], shadeTo: [1, 1], shadeAlpha: 0.9 });
+  form(g, roof.path, [x - 1, top - 3, x + w + side, top + 0.5], { base: '#dbe6f4', light: '#ffffff', lightAt: [0.25, 0.3], shade: '#8ba3c6', shadeFrom: [0.35, 0], shadeTo: [1, 1], shadeAlpha: 0.9, ...o.roof });
 }
 
 /** A stepped village of Hewraman in the snow, each roof the yard of the house above it. */

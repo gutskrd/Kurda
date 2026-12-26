@@ -1,7 +1,7 @@
 import type { CompositeNavigationProp, NavigatorScreenParams } from '@react-navigation/native';
 import type { BottomTabNavigationProp } from '@react-navigation/bottom-tabs';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
-import type { AlphabetScript, FollowList, GameDialect, PlusFrom, PlusPlanId, PracticeMode, ProverbRoundMode, ReportCategory } from '@kurda/shared';
+import type { AlphabetScript, FollowList, GameDialect, PlusFrom, PlusPlanId, PostTag, PracticeMode, ProverbRoundMode, ReportCategory } from '@kurda/shared';
 import type { LearnView, MessagesView } from './tabs';
 import type { SettingsPageKey } from '../settings/SettingsPageScreen';
 import type { PickedPicture } from '../composer/picked';
@@ -9,14 +9,15 @@ import type { Made, MadeCard } from '../roj/sending';
 import type { ReportAsk } from '../reports/ask';
 
 /**
- * The tabs and their params. Home takes the half and kind of the wall to open on (a link, or the menu); Learn
+ * The tabs and their params. Home takes the half and kind of the wall to open on (a link, or the menu), or the tag to open
+ * Community on; Learn
  * takes the view to open on, so `hevalo://play` lands on Games, an invite link's `code` for Join with a code, and
  * `editRoad` to open the road's sheet, as Home's welcome back asks;
  * Garden takes `seeds` to open its seed shop at once (the Shop's garden row, the first chest); Messages takes its view
  * too, so a notification's banner or push opens Activity.
  */
 export type TabParamList = {
-  Home: { section?: string; kind?: string } | undefined;
+  Home: { section?: string; kind?: string; tag?: PostTag } | undefined;
   Learn: { view?: LearnView; code?: string; editRoad?: boolean } | undefined;
   Messages: { view?: MessagesView } | undefined;
   Garden: { seeds?: boolean } | undefined;

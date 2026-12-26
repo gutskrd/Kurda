@@ -64,7 +64,7 @@ describe('the sheet on an iPhone', () => {
     );
     expect(await screen.findByRole('heading', { name: 'Rojda' })).toBeTruthy();
     expect(screen.getByText('Silav')).toBeTruthy();
-    expect(system.sheet).toMatchObject({ stackPresentation: 'formSheet', sheetAllowedDetents: 'fitToContents', sheetGrabberVisible: true, gestureEnabled: true });
+    expect(system.sheet).toMatchObject({ stackPresentation: 'formSheet', sheetAllowedDetents: 'fitToContents', sheetGrabberVisible: true });
   });
 
   it('keeps a list under its title: the body’s first child is bare room, where the system finds no scroll view to stretch', async () => {
@@ -296,6 +296,19 @@ describe('the sheet on an iPhone', () => {
     });
     expect(onClose).toHaveBeenCalledTimes(1);
     expect(screen.queryByTestId('stack')).toBeNull();
+  });
+
+  it('is not taken along by a finger still moving down as it rises', async () => {
+    renderWithProviders(
+      <BottomSheet visible onClose={vi.fn()}>
+        <Text>Silav</Text>
+      </BottomSheet>,
+    );
+    await screen.findByTestId('item-sheet');
+    tell('onWillAppear');
+    expect(system.sheet.gestureEnabled).toBe(false);
+    tell('onAppear');
+    expect(system.sheet.gestureEnabled).toBe(true);
   });
 
   it('comes back when it is taken down before it was up, and only then may be swiped away', async () => {

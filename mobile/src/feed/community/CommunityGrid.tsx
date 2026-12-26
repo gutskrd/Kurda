@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useImperativeHandle, useMemo, useRef, useState, type Ref } from 'react';
+import { useCallback, useEffect, useEffectEvent, useImperativeHandle, useMemo, useRef, useState, type Ref } from 'react';
 import {
   LayoutAnimation,
   RefreshControl,
@@ -16,6 +16,7 @@ import { haptic, refreshFelt } from '../../feedback/haptics';
 import { useI18n } from '../../i18n/I18nContext';
 import type { RootNavigation } from '../../navigation/rootStack';
 import { useTabBarScroll } from '../../navigation/tabBarScroll';
+import { isPostTag, type PostTag } from '@kurda/shared';
 import { AsyncBoundary } from '../../net/AsyncBoundary';
 import { useDirection } from '../../reports/direction';
 import { Chips } from '../../theme/Chips';
@@ -37,6 +38,7 @@ import type { Bloomed } from '../Bloom';
 import { beforeQuieting, useTurnedDown } from '../quiet';
 import { DIMEN_KINDS, GOTIN_KINDS, type FeedItem } from '../types';
 import { CommunityCard } from './CommunityCard';
+import { tagIcon, tagLabel } from '../postTags';
 import { HeldCard } from './HeldCard';
 import { BETWEEN, EDGE, UNDER, layOut, type Block } from './layout';
 import { keepGrid, takeLookedAt } from './open';
@@ -49,8 +51,8 @@ import { keepGrid, takeLookedAt } from './open';
  */
 
 type Post = Extract<HomePageItem, { type: 'post' }>;
-/** What the chips narrow the grid to: everything, everything with the newest first, or one kind. */
-type Narrow = 'all' | 'newest' | (string & {});
+/** What the chips narrow the grid to: everything, everything with the newest first, one kind, or one tag. */
+type Narrow = 'all' | 'newest' | PostTag | (string & {});
 
 /** Letters set this large need a card the width of the page. */
 const ONE_COLUMN_FROM = 1.5;
@@ -62,7 +64,8 @@ const CLOSING_UP: LayoutAnimationConfig = {
 };
 /** The chips' row with the room round it, until it has been measured. */
 const CHIPS = 52;
-const KINDS = [...GOTIN_KINDS.map((k) => ({ ...k, section: 'gotin' as const })), ...DIMEN_KINDS.map((k) => ({ ...k, section: 'dimen' as const }))];
+/** Poems are one of the tags, which finds the posts written as one too. */
+const KINDS = [...GOTIN_KINDS.filter((k) => k.key !== 'helbest').map((k) => ({ ...k, section: 'gotin' as const })), ...DIMEN_KINDS.map((k) => ({ ...k, section: 'dimen' as const }))];
 
 export interface CommunityGridRef {
   toTop: (animated: boolean) => void;
@@ -80,6 +83,8 @@ export function CommunityGrid({
   room,
   shown: up,
   ranked,
+  asked,
+  onAsked,
   onHeaded,
   onCompose,
 }: {
@@ -91,6 +96,9 @@ export function CommunityGrid({
   shown: boolean;
   /** The reader's grid has an order of its own, so the newest first is a choice. */
   ranked: boolean;
+  /** A tag to be narrowed to, tapped on a post; `onAsked` tells it has been taken. */
+  asked?: PostTag | null;
+  onAsked?: () => void;
   /** The header stands, or goes on the way down. */
   onHeaded: (headed: boolean) => void;
   onCompose: () => void;
@@ -109,12 +117,20 @@ export function CommunityGrid({
   const [chosen, setChosen] = useState<Narrow>('all');
   const query = useMemo<HomeQuery>(() => {
     const kind = KINDS.find((k) => k.key === chosen);
-    return { scope: 'community', section: kind?.section ?? 'all', kind: kind?.key ?? null, ...(chosen === 'newest' ? { sort: 'newest' } : {}) };
+    return { scope: 'community', section: kind?.section ?? 'all', kind: kind?.key ?? null, tag: isPostTag(chosen) ? chosen : null, ...(chosen === 'newest' ? { sort: 'newest' } : {}) };
   }, [chosen]);
   const toTop = useCallback((animated: boolean) => list.current?.scrollToOffset({ offset: 0, animated }), []);
   useImperativeHandle(ref, () => ({ toTop }), [toTop]);
   const read = useHomePages(query, false, useCallback(() => toTop(false), [toTop]), true);
   const { pages, more, loadMore, replace, standing, refresh } = read;
+  const taken = useEffectEvent((tag: PostTag) => {
+    setChosen(tag);
+    toTop(false);
+    onAsked?.();
+  });
+  useEffect(() => {
+    if (asked) taken(asked);
+  }, [asked]);
 
   // What is turned down while the grid stands leaves its six to the cards beside it, so nothing further down moves
   // across; what was turned down before it was shown never counts.
@@ -179,8 +195,10 @@ export function CommunityGrid({
   // The held post as the grid has it now: it may have changed since, or have been turned down from its menu.
   const holding = held && (pages?.find((page): page is Post => page.type === 'post' && page.post.key === held.item.key)?.post ?? held.item);
 
-  const narrows: Narrow[] = ['all', ...(ranked ? (['newest'] as const) : []), ...KINDS.filter((k) => read.kinds.includes(k.key)).map((k) => k.key)];
-  const nameOf = (one: Narrow): string => t(one === 'newest' ? 'feed.sort.newest' : (KINDS.find((k) => k.key === one)?.labelKey ?? 'civak.filter.everything'));
+  const narrows: Narrow[] = ['all', ...(ranked ? (['newest'] as const) : []), ...KINDS.filter((k) => read.kinds.includes(k.key)).map((k) => k.key), ...read.tags];
+  // One tapped on a post may be too rare to be offered: it stands first among the tags while it is chosen.
+  if (isPostTag(chosen) && !narrows.includes(chosen)) narrows.splice(narrows.length - read.tags.length, 0, chosen);
+  const nameOf = (one: Narrow): string => t(isPostTag(one) ? tagLabel(one) : one === 'newest' ? 'feed.sort.newest' : (KINDS.find((k) => k.key === one)?.labelKey ?? 'civak.filter.everything'));
 
   return (
     <View style={[styles.screen, { backgroundColor: colors.background }]} testID="community">
@@ -210,7 +228,7 @@ export function CommunityGrid({
         ListHeaderComponent={
           <View style={{ paddingTop: room.top }}>
             <View style={styles.chips} onLayout={(e) => setChips(e.nativeEvent.layout.height)}>
-              <Chips options={narrows} value={chosen} onChange={setChosen} labelOf={nameOf} />
+              <Chips options={narrows} value={chosen} onChange={setChosen} labelOf={nameOf} iconOf={(one) => (isPostTag(one) ? tagIcon(one) : null)} />
             </View>
           </View>
         }

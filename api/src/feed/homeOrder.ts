@@ -95,9 +95,12 @@ export interface HomeCandidate extends Acts {
   newcomer: boolean;
   /** how many posts its author shared before it, counted to three; null for a post with no guarantee */
   before: number | null;
-  /** the reader's marks on this author's posts and on this kind, each worth half as much a month later */
+  /** the reader's marks on this author's posts, on this kind and on one of its tags, each worth half as much a month later */
   turnedAuthor: number;
   turnedKind: number;
+  turnedTag: number;
+  /** what the reader openly did with others' posts that share a tag with it, in points (`actPoints`) that fade as marks do */
+  likedTag: number;
   /** the reader asked for less from its author */
   less: boolean;
   /** which posts a cut leaves in, always the same for this reader and this post (quiet.ts `rollSql`) */
@@ -107,11 +110,25 @@ export interface HomeCandidate extends Acts {
 /** How often one mark halves what is still shown of the author, and of the kind; for a friend it halves half as often. */
 const TURNED_AUTHOR = 0.75;
 const TURNED_KIND = 0.15;
+const TURNED_TAG = 0.3;
+/** What they did with posts of a tag takes marks on it back, one for this many points. */
+const LIKED_PER_MARK = 4;
 
 /** The share of posts like this one that the reader's own marks leave them. */
-export function keptShare(c: Pick<HomeCandidate, 'own' | 'friend' | 'turnedAuthor' | 'turnedKind'>): number {
+export function keptShare(c: Pick<HomeCandidate, 'own' | 'friend' | 'turnedAuthor' | 'turnedKind' | 'turnedTag' | 'likedTag'>): number {
   if (c.own) return 1;
-  return Math.max(LEAST_KEPT, 0.5 ** (c.turnedAuthor * TURNED_AUTHOR * (c.friend ? 0.5 : 1) + c.turnedKind * TURNED_KIND));
+  const tag = Math.max(0, c.turnedTag - c.likedTag / LIKED_PER_MARK);
+  return Math.max(LEAST_KEPT, 0.5 ** (c.turnedAuthor * TURNED_AUTHOR * (c.friend ? 0.5 : 1) + c.turnedKind * TURNED_KIND + tag * TURNED_TAG));
+}
+
+/** The most a tag the reader likes lifts a post, so theirs come up a little sooner and nothing else goes away. */
+const TASTE_MAX = 0.3;
+/** The points at which half of that lift is reached. */
+const TASTE_HALF = 6;
+
+/** How much sooner a post comes for what the reader did with others that share a tag with it; 1 for one without. */
+export function taste(c: Pick<HomeCandidate, 'own' | 'likedTag'>): number {
+  return c.own ? 1 : 1 + TASTE_MAX * (1 - 0.5 ** (c.likedTag / TASTE_HALF));
 }
 
 /** The reader is cooler on it: it may come by, but never first, never in a place kept for somebody, and not as a friend's. */
@@ -138,7 +155,7 @@ export function halfLife(postsPerDay: number): number {
 export function homeScore(c: HomeCandidate, pulse: Pulse): number {
   const fresh = 0.5 ** (Math.max(0, c.hours) / halfLife(pulse.postsPerDay));
   const close = c.own || (c.friend && !c.less) ? 2 : c.repostedBy || (c.followed && !c.less) ? 1.6 : c.circle && !c.less ? 1.3 : 1;
-  return quality(c, pulse.normal[c.group]) * fresh * close * (c.newcomer ? 1.25 : 1);
+  return quality(c, pulse.normal[c.group]) * fresh * close * taste(c) * (c.newcomer ? 1.25 : 1);
 }
 
 /** Every new post is shown to this many grown-ups: a tenth of a day's readers, 25 at most, and twice that for a member's first three. */

@@ -51,6 +51,9 @@ const mediaList = z
   .array(z.object({ mediaKey: z.string().min(1).max(512), altText: z.string().max(10_000).nullable().optional() }))
   .max(64);
 
+/** Bounded here; one the list does not know, as from another version of the app, is left out rather than refused. */
+const tags = z.array(z.string().max(24)).max(12).optional();
+
 const createBody = z.object({
   type: z.enum(['gotin', 'story', 'poem']).optional(),
   title: z.string().max(2_000).nullable().optional(),
@@ -65,6 +68,7 @@ const createBody = z.object({
   poll: z.object({ choices: z.array(z.string().max(1_000)).max(10), days: z.number().int().optional() }).optional(),
   replyRule: z.enum(REPLY_RULES).optional(),
   quoteOf: lowerUuid().optional(),
+  tags,
   publish: z.boolean().optional(),
 });
 
@@ -79,6 +83,7 @@ const updateBody = z.object({
   language: z.string().max(16).optional(),
   decor: z.unknown().optional(),
   replyRule: z.enum(REPLY_RULES).optional(),
+  tags,
 });
 
 const page = z.object({

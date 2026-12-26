@@ -14,7 +14,12 @@ import { mix, n, radialBox } from './svg.js';
  * (three-quarters toward you, facing right, mirrored for the other way) and `front`; facing you it can wave (`hello`),
  * alternated with `front`. Pecking passes through `peck-1` and `peck-2` to its beak at the sill (`peck`, `PIGEON_PECK`)
  * so the head moves smoothly down and up; `bob` thrusts the head forward a moment, as pigeons do while standing about.
+ * `wings-up` and `wings-down` flutter on the spot, for small pictures; across a wide view it flies stretched out on
+ * spread wings, `PIGEON_FLIGHT`.
  */
+export type PigeonFlight = 'fly-up' | 'fly-out' | 'fly-down' | 'fly-in';
+/** One wingbeat, in order, each for as long as the others. */
+export const PIGEON_FLIGHT: readonly PigeonFlight[] = ['fly-up', 'fly-out', 'fly-down', 'fly-in'];
 export type PigeonPose =
   | 'perched'
   | 'blink'
@@ -29,8 +34,9 @@ export type PigeonPose =
   | 'wings-down'
   | 'turn'
   | 'front'
-  | 'hello';
-export const PIGEON_POSES: readonly PigeonPose[] = ['perched', 'blink', 'happy', 'wave', 'sleep', 'bob', 'peck-1', 'peck-2', 'peck', 'wings-up', 'wings-down', 'turn', 'front', 'hello'];
+  | 'hello'
+  | PigeonFlight;
+export const PIGEON_POSES: readonly PigeonPose[] = ['perched', 'blink', 'happy', 'wave', 'sleep', 'bob', 'peck-1', 'peck-2', 'peck', 'wings-up', 'wings-down', 'turn', 'front', 'hello', ...PIGEON_FLIGHT];
 
 /** What the dark parts are taken toward: a night violet, never black; wing tips and tail use a quieter near-charcoal. */
 const DUSK = '#1d1838';
@@ -333,6 +339,7 @@ const CARRIAGE: Partial<Record<PigeonPose, Carriage>> = {
     Object.entries(PECK_DEPTH).map(([pose, f]) => [pose, { lean: PECKED.lean * f, bow: PECKED.bow * f, reach: [PECKED.reach[0] * f, PECKED.reach[1] * f] }]),
   ),
   bob: { lean: 0, bow: 4, reach: [2.2, 0.6] },
+  ...Object.fromEntries(PIGEON_FLIGHT.map((pose) => [pose, { lean: 0, bow: 0, reach: [6.4, 3] }])),
   sleep: { lean: 0, bow: 12, reach: [0, 0] },
 };
 
@@ -500,15 +507,135 @@ function heldLetter(dr: Drawing, x: number, y: number, squeeze: number): void {
 /** Two little notes off a chirping pigeon's beak. */
 function chirp(dr: Drawing): void {
   const note = (x: number, y: number, s: number): string =>
-    `<ellipse cx="${n(x)}" cy="${n(y)}" rx="${n(1.1 * s)}" ry="${n(0.8 * s)}" fill="#9b97c9" transform="rotate(-20 ${n(x)} ${n(y)})"/>` +
-    `<path d="M${n(x + 0.95 * s)} ${n(y - 0.2 * s)}V${n(y - 4 * s)}Q${n(x + 2.2 * s)} ${n(y - 3.4 * s)} ${n(x + 2.6 * s)} ${n(y - 2.2 * s)}" fill="none" stroke="#9b97c9" stroke-width="${n(0.55 * s)}" stroke-linecap="round"/>`;
+    `<ellipse cx="${n(x)}" cy="${n(y)}" rx="${n(1.1 * s)}" ry="${n(0.8 * s)}" fill="${PAPER}" transform="rotate(-20 ${n(x)} ${n(y)})"/>` +
+    `<path d="M${n(x + 0.95 * s)} ${n(y - 0.2 * s)}V${n(y - 4 * s)}Q${n(x + 2.2 * s)} ${n(y - 3.4 * s)} ${n(x + 2.6 * s)} ${n(y - 2.2 * s)}" fill="none" stroke="${PAPER}" stroke-width="${n(0.55 * s)}" stroke-linecap="round"/>`;
   dr.add(note(19.4, -30.4, 1) + note(23.6, -36.2, 0.8));
 }
 
 /** Three Zs rising off a sleeping pigeon. */
 function sleeping(dr: Drawing): void {
   const z = (x: number, y: number, s: number): string => `M${n(x)} ${n(y)}h${n(s)}l${n(-s)} ${n(s)}h${n(s)}`;
-  stroke(dr, z(12.4, -36, 2.4) + z(16.4, -42, 3) + z(21, -49, 3.6), '#9b97c9', 1.2);
+  stroke(dr, z(12.4, -36, 2.4) + z(16.4, -42, 3) + z(21, -49, 3.6), PAPER, 1.2);
+}
+
+// ───────────────────────────────────────────── in the air
+
+type Point = readonly [number, number];
+
+/** The body stretched out in flight, tapering from the breast to the root of the tail. */
+const FLYING_TRUNK = 'M14.6 -26.4C17 -23.4 17 -18.8 14 -14.8C10 -9.6 3.4 -7.2 -3 -8.4C-9 -9.6 -14.4 -12.8 -18.6 -15.8C-15 -20.2 -9.6 -24.2 -3.6 -26.4C2.4 -28.6 10 -29.6 14.6 -26.4Z';
+/** The neck's deep colour, carried back over the shoulders to a soft end. */
+const FLYING_COLLAR = `M22 -46V-13.2${scallops([22, -13.2], [3, -14.4], 6, 0.8)}Q-2.6 -17.4 -4.2 -25Q-4.4 -30 -2 -46Z`;
+/** The tail spread behind it: a feather each, from the top down, by its tip. */
+const TAIL_ROOT: Point = [-11.5, -16.4];
+const TAIL_TIPS: readonly Point[] = [[-31, -23.4], [-32.6, -20.2], [-33, -16.8], [-32, -13.4], [-29.6, -10.6]];
+
+/**
+ * A spread wing: from the shoulder along the arm to the wrist, on along the longest feather to the tip, and back along the
+ * wing's hind edge past the last long feather of the hand to where the arm's feathers meet the body.
+ */
+interface Spread {
+  shoulder: Point;
+  wrist: Point;
+  tip: Point;
+  hand: Point;
+  arm: Point;
+  root: Point;
+}
+
+/** One beat: raised, coming down half open, pressed down under the breast, and drawn up again half folded. */
+const SPREADS: Readonly<Record<PigeonFlight, Spread>> = {
+  'fly-up': { shoulder: [2.5, -22], wrist: [2.5, -42], tip: [-11, -63], hand: [-23, -46], arm: [-22, -28], root: [-11, -19] },
+  'fly-out': { shoulder: [2.5, -22], wrist: [3.6, -36.5], tip: [-18, -49.5], hand: [-28, -37], arm: [-23, -24], root: [-11, -18.5] },
+  'fly-down': { shoulder: [4.5, -21.5], wrist: [11, -8.5], tip: [1.5, 8.6], hand: [-10.5, 1.6], arm: [-15.6, -9], root: [-10, -17.6] },
+  'fly-in': { shoulder: [2.5, -22], wrist: [1.4, -32], tip: [-29, -34.5], hand: [-28.5, -27], arm: [-20.6, -19], root: [-10, -17] },
+};
+/** How far ahead of the near wing the far one shows. */
+const FAR_WING: Point = [5.6, -1.2];
+
+const between = (a: Point, b: Point, f: number): Point => [a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f];
+
+/** One long feather from its root to its rounded tip, `width` to either side. */
+function feather(root: Point, tip: Point, width: number): string {
+  const [dx, dy] = [tip[0] - root[0], tip[1] - root[1]];
+  const len = Math.hypot(dx, dy) || 1;
+  const [nx, ny] = [(-dy / len) * width, (dx / len) * width];
+  const at = (f: number, side: number): string => `${n(root[0] + dx * f + nx * side)} ${n(root[1] + dy * f + ny * side)}`;
+  return `M${n(root[0])} ${n(root[1])}C${at(0.3, 1)} ${at(0.98, 1.25)} ${n(tip[0])} ${n(tip[1])}C${at(0.98, -1.25)} ${at(0.3, -1)} ${n(root[0])} ${n(root[1])}Z`;
+}
+
+/** A spread wing with every feather its own; `far` is the one beyond the body, in shade. */
+function spreadWing(dr: Drawing, p: Plumage, w: Spread, far: boolean): void {
+  const tone = (hex: string): string => (far ? mix(mix(hex, p.body, 0.3), DUSK, 0.13) : hex);
+  const seam = tone(p.outline ?? mix(p.wing, p.tips === p.wing ? p.head : p.tips, p.tips === p.wing ? 0.55 : 0.3));
+  const plume = (root: Point, tip: Point, width: number): void => dr.add(`<path d="${feather(root, tip, width)}" fill="${tone(p.wing)}" stroke="${seam}" stroke-width="0.36"/>`);
+  const [hand, arm] = [7, 6];
+  const palm = between(w.wrist, w.root, 0.22);
+  // The hand's long feathers, fanned from the wrist, the leading one last so it lies over the rest.
+  for (let i = hand - 1; i >= 0; i--) {
+    const f = i / (hand - 1);
+    const bulge = Math.sin(f * Math.PI) * 0.1;
+    const straight = between(w.tip, w.hand, f);
+    const tip = between(palm, straight, 1 + bulge);
+    const root = between(w.wrist, palm, f);
+    plume(root, tip, 1.9 + f * 0.6);
+    if (p.tips !== p.wing) fill(dr, feather(between(root, tip, 0.46), tip, 1.5 + f * 0.5), tone(p.tips));
+  }
+  // The arm's shorter ones, back to the body.
+  for (let i = 0; i < arm; i++) {
+    const f = (i + 0.4) / arm;
+    plume(between(palm, w.root, f), between(w.hand, w.arm, f), 2.5);
+  }
+  // The two bars run along them, side by side with the wing's hind edge.
+  if (p.stripes) {
+    for (const f of [0.58, 0.8]) {
+      const [a, b] = [between(palm, w.hand, f), between(w.root, w.arm, f)];
+      const [from, to] = [between(a, b, 0.12), between(a, b, 0.94)];
+      fill(dr, taper(from, between(between(from, to, 0.5), between(w.hand, w.arm, 0.5), 0.22), to, p.stripes[1] * 1.7), tone(p.stripes[0]));
+    }
+  }
+  // Small feathers over the roots of the long ones, smooth along the wing's front edge.
+  const [out, back] = [between(w.wrist, between(w.tip, w.hand, 0.25), 0.3), between(w.root, w.arm, 0.34)];
+  const front = between(w.shoulder, w.wrist, 0.55);
+  const ahead: Point = [front[0] + (w.wrist[1] < w.shoulder[1] ? 2.2 : 2.6), front[1]];
+  fill(
+    dr,
+    `M${n(w.shoulder[0])} ${n(w.shoulder[1])}Q${n(ahead[0])} ${n(ahead[1])} ${n(w.wrist[0])} ${n(w.wrist[1])}L${n(out[0])} ${n(out[1])}` +
+      `${scallops(out, back, 5, w.tip[0] > 0 ? 0.9 : -0.9)}L${n(w.root[0])} ${n(w.root[1])}Q${n(-2)} ${n(w.tip[1] > 0 ? -21.6 : -17)} ${n(w.shoulder[0])} ${n(w.shoulder[1])}Z`,
+    tone(p.wing),
+  );
+}
+
+/** The pigeon flying, side on, facing right: neck and tail stretched out, feet drawn up, on spread wings. */
+function inFlight(dr: Drawing, p: Plumage, pose: PigeonFlight, letter: boolean): void {
+  const near = SPREADS[pose];
+  const [rx, ry] = CARRIAGE[pose]!.reach;
+  const ahead = (q: Point): Point => [q[0] + FAR_WING[0], q[1] + FAR_WING[1]];
+  spreadWing(dr, p, { shoulder: ahead(near.shoulder), wrist: ahead(near.wrist), tip: ahead(near.tip), hand: ahead(near.hand), arm: ahead(near.arm), root: ahead(near.root) }, true);
+  for (const tip of TAIL_TIPS) dr.add(`<path d="${feather(TAIL_ROOT, tip, 2.3)}" fill="${p.tail}" stroke="${mix(p.tail, p.body, 0.45)}" stroke-width="0.36"/>`);
+  stroke(dr, 'M-6 -9.4L-11.4 -9.8M-3.6 -8.4L-9 -8', FEET, 0.7);
+  fill(dr, FLYING_TRUNK, p.body);
+  dr.add(`<g clip-path="url(#${dr.clip(FLYING_TRUNK)})">`);
+  bellyShade(dr, p, { x: 1, y: -18, rx: 16, ry: 11 });
+  dr.add('</g>');
+  spreadWing(dr, p, near, false);
+  dr.add(`<g clip-path="url(#${dr.clip(FLYING_TRUNK)})">`);
+  fill(dr, FLYING_COLLAR, p.head);
+  dr.add('</g>');
+  const head = `<g transform="translate(${n(rx)} ${n(ry)})">`;
+  dr.add(head);
+  dr.add(`<circle cx="${n(HEAD.x)}" cy="${n(HEAD.y)}" r="${n(HEAD.r)}" fill="${p.head}"/>`);
+  flecks(dr, p, SIDE_FLECKS.filter(([, y]) => y <= -18));
+  headShine(dr, p, HEAD);
+  eye(dr, p, EYE_RING, EYE_PUPIL, 'open');
+  beak(dr, p);
+  dr.add('</g>');
+  if (!letter) return;
+  heldLetter(dr, BEAK_TIP[0] + rx, BEAK_TIP[1] + ry, 1);
+  dr.add(head);
+  fill(dr, BEAK_UPPER, p.beak);
+  dr.add(`<circle cx="${n(CERE_AT[0])}" cy="${n(CERE_AT[1])}" r="${n(CERE_AT[2])}" fill="${p.cere}"/>`);
+  dr.add('</g>');
 }
 
 // ───────────────────────────────────────────── turned toward you
@@ -699,9 +826,11 @@ export function pigeonShadow(dr: Drawing, pose: PigeonPose = 'perched', letter =
  */
 export function pigeon(dr: Drawing, kind: string | Plumage, pose: PigeonPose = 'perched', letter = false, shadow = true): void {
   const p = typeof kind === 'string' ? plumage(kind) : kind;
+  const aloft = PIGEON_FLIGHT.find((one) => one === pose);
   const flying = pose === 'wings-up' || pose === 'wings-down';
-  if (!flying && shadow) pigeonShadow(dr, pose, letter);
+  if (!flying && !aloft && shadow) pigeonShadow(dr, pose, letter);
   const holding = pigeonHolds(pose, letter);
+  if (aloft) return inFlight(dr, p, aloft, holding);
   if (pose === 'turn') return turnedToYou(dr, p, holding);
   if (pose === 'front' || pose === 'hello') return facingYou(dr, p, holding, pose === 'hello');
   sideOn(dr, p, {

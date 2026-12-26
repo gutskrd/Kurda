@@ -1,4 +1,4 @@
-import type { CreatePostRequest, LetterDecor, PostMediaView, PostPollView, PostQuoteView, ReplyRule, UpdatePostRequest, WrittenPostType } from '@kurda/shared';
+import type { CreatePostRequest, LetterDecor, PostMediaView, PostPollView, PostQuoteView, PostTag, ReplyRule, UpdatePostRequest, WrittenPostType } from '@kurda/shared';
 import type { ApiClient } from '../api/client';
 import type { ApiResult } from '../api/types';
 
@@ -25,6 +25,7 @@ export interface ComposerPost {
   decor?: LetterDecor | null;
   /** Who may reply to it; absent from an older API, which means anyone. */
   replyRule?: ReplyRule;
+  tags?: PostTag[];
   /** Its poll, kept as posted: an edit shows it and cannot change it. */
   poll?: PostPollView | null;
   /** The post it quotes, which an edit cannot change either. */

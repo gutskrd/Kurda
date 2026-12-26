@@ -172,27 +172,53 @@ const BEFORE = `CASE WHEN c.posted > $4::timestamptz - interval '${GUARANTEE_END
 /** The kind a post is met as, from its row `c` and whether it has pictures. */
 export const KIND = (meme: string, pictures: string, subtype: string): string => `CASE WHEN ${meme} THEN 'mim' WHEN ${pictures} THEN 'wene' ELSE ${subtype} END`;
 
-/** What the reader marked "not interested" lately, per author and per kind, each mark worth half as much a month later. */
+/** What the reader marked "not interested" lately, per author, per kind and per tag, each mark worth half as much a month later. */
 const TURNED_DAYS = 150;
 export const TURNED = `turned AS MATERIALIZED (
     SELECT ni.author_id, ${KIND("COALESCE(l.is_meme, i.category = 'meme')", "(ni.target_type = 'image' OR EXISTS (SELECT 1 FROM library_post_media pm WHERE pm.post_id = l.id))", 'l.type')} AS kind,
-           0.5 ^ (EXTRACT(EPOCH FROM ($4::timestamptz - ni.created_at)) / 86400 / 30)::float8 AS weight
+           0.5 ^ (EXTRACT(EPOCH FROM ($4::timestamptz - ni.created_at)) / 86400 / 30)::float8 AS weight, COALESCE(l.tags, '{}') AS tags
       FROM posts_not_interested ni
       LEFT JOIN library_posts l ON ni.target_type = 'library' AND l.id = ni.target_id
       LEFT JOIN image_posts i ON ni.target_type = 'image' AND i.id = ni.target_id
      WHERE ni.user_id = $5::uuid AND ni.created_at <= $4::timestamptz AND ni.created_at > $4::timestamptz - interval '${TURNED_DAYS} days'
   ),
   turned_authors AS (SELECT author_id, sum(weight) AS n FROM turned GROUP BY author_id),
-  turned_kinds AS (SELECT kind, sum(weight) AS n FROM turned GROUP BY kind)`;
+  turned_kinds AS (SELECT kind, sum(weight) AS n FROM turned GROUP BY kind),
+  turned_tags AS (SELECT tag, sum(weight) AS n FROM turned, unnest(tags) AS tag GROUP BY tag)`;
+
+/**
+ * How much the reader took to each tag lately: what they openly did with others' posts that have it, each act worth what
+ * it is on any post (homeOrder.ts `actPoints`) and half as much a month later. Never what they looked at.
+ */
+const LIKED_DAYS = 90;
+const LIKED_ACTS = 300;
+export const LIKED = `liked_tags AS MATERIALIZED (
+    SELECT tag, sum(act.points * 0.5 ^ (EXTRACT(EPOCH FROM ($4::timestamptz - act.at)) / 86400 / 30))::float8 AS n FROM (
+      (SELECT e.target_id AS id, e.created_at AS at, CASE WHEN e.kind = 'like' THEN 1 ELSE 2 END AS points FROM post_engagements e
+        WHERE e.user_id = $5::uuid AND e.target_type = 'library' AND e.created_at <= $4::timestamptz AND e.created_at > $4::timestamptz - interval '${LIKED_DAYS} days'
+        ORDER BY e.created_at DESC LIMIT ${LIKED_ACTS})
+      UNION ALL
+      (SELECT m.post_id, max(m.created_at), 2 FROM library_comments m
+        WHERE m.author_id = $5::uuid AND m.status = 'visible' AND m.created_at <= $4::timestamptz AND m.created_at > $4::timestamptz - interval '${LIKED_DAYS} days'
+        GROUP BY m.post_id ORDER BY 2 DESC LIMIT ${LIKED_ACTS})
+    ) act JOIN library_posts l ON l.id = act.id AND l.author_id <> $5::uuid, unnest(l.tags) AS tag GROUP BY tag
+  )`;
+
+/** What the reader's own acts say of a post with these `tags`: of the one they turned down most, and of the one they like most. */
+export const ABOUT = (tags: string): string => `
+    CROSS JOIN LATERAL (
+      SELECT COALESCE(max(tt.n), 0) AS turned, COALESCE(max(lt.n), 0) AS liked
+        FROM unnest(${tags}) AS mine(tag) LEFT JOIN turned_tags tt ON tt.tag = mine.tag LEFT JOIN liked_tags lt ON lt.tag = mine.tag
+    ) about`;
 
 const CANDIDATES_SQL = (followed: boolean): string => `
-  WITH ${SEEN}, ${REPOSTED}, ${candidates(followed, HOME_CANDIDATES, true)}, ${TURNED}
+  WITH ${SEEN}, ${REPOSTED}, ${candidates(followed, HOME_CANDIDATES, true)}, ${TURNED}, ${LIKED}
   SELECT c.id, c.author_id AS author, met.kind,
          CASE WHEN has.pictures THEN 'pictured' ELSE 'written' END AS "group",
          (EXTRACT(EPOCH FROM ($4::timestamptz - c.at)) / 3600)::float8 AS hours,
          COALESCE(lp.seen_by_adults, ip.seen_by_adults, 0) AS seen, c.author_id = $5::uuid AS own,
          c.author_id IN (${friendIdsSql('$5::uuid')}) AS friend, c.author_id IN (${followedIdsSql('$5::uuid')}) AS followed, c.by AS "repostedBy", ${SAME_CIRCLE} AS circle,
-         COALESCE(ta.n, 0) AS "turnedAuthor", COALESCE(tk.n, 0) AS "turnedKind", ${rollSql('$5::uuid', 'c.id')}::float8 AS roll,
+         COALESCE(ta.n, 0) AS "turnedAuthor", COALESCE(tk.n, 0) AS "turnedKind", about.turned AS "turnedTag", about.liked AS "likedTag", ${rollSql('$5::uuid', 'c.id')}::float8 AS roll,
          EXISTS (SELECT 1 FROM less_from lf WHERE lf.user_id = $5::uuid AND lf.author_id = c.author_id) AS less,
          au.created_at > $4::timestamptz - interval '${NEWCOMER_DAYS} days' AS newcomer, ${BEFORE} AS before,
          ${ACT_COLUMNS}
@@ -202,7 +228,7 @@ const CANDIDATES_SQL = (followed: boolean): string => `
     LEFT JOIN turned_authors ta ON ta.author_id = c.author_id
     LEFT JOIN turned_kinds tk ON tk.kind = met.kind
     LEFT JOIN library_posts lp ON c.source = 'library' AND lp.id = c.id
-    LEFT JOIN image_posts ip ON c.source = 'image' AND ip.id = c.id${acts('c')}`;
+    LEFT JOIN image_posts ip ON c.source = 'image' AND ip.id = c.id${ABOUT('lp.tags')}${acts('c')}`;
 
 /**
  * The posts of a list, in its order, that this reader may still see and Home has not shown them meanwhile, with the

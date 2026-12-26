@@ -3,7 +3,7 @@ import { useFocusEffect, useIsFocused, useNavigation, useScrollToTop } from '@re
 import { StatusBar } from 'expo-status-bar';
 import { Animated, RefreshControl, StyleSheet, View, type NativeScrollEvent, type NativeSyntheticEvent } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { DEFAULT_FEED_PERIOD, plainFeedSort, type FeedSort, type HomeScope } from '@kurda/shared';
+import { DEFAULT_FEED_PERIOD, plainFeedSort, type FeedSort, type HomeScope, type PostTag } from '@kurda/shared';
 import { useReducedMotion } from '../a11y/useReducedMotion';
 import { useAccountGate } from '../auth/AccountGate';
 import { useAuth } from '../auth/AuthContext';
@@ -69,10 +69,13 @@ const UNDER_TOP = spacing.ml;
 export function CivakScreen({
   section,
   kind,
+  tag,
   onFilterShown,
 }: {
   section?: string;
   kind?: string;
+  /** Opens Community on the posts that carry it. */
+  tag?: PostTag;
   onFilterShown?: () => void;
 } = {}): React.JSX.Element {
   const { user, isGuest, isChild } = useAuth();
@@ -208,6 +211,18 @@ export function CivakScreen({
   useEffect(() => {
     if (section) openOn(section);
   }, [section, kind]);
+  // A tag tapped on a post: Community, narrowed to it.
+  const [asked, setAsked] = useState<PostTag | null>(null);
+  const openOnTag = useEffectEvent((next: PostTag) => {
+    setAsked(next);
+    setCommunity(true);
+    setMet(true);
+    onFilterShown?.();
+  });
+  useEffect(() => {
+    if (tag) openOnTag(tag);
+  }, [tag]);
+  const tagShown = useCallback(() => setAsked(null), []);
   const [filtering, setFiltering] = useState(false);
 
   // Home is where the app opens, so the Messages tab's count is worth getting right here.
@@ -371,7 +386,7 @@ export function CivakScreen({
       ) : null}
       {size && met && !wallClosed ? (
         <Over shown={inGrid}>
-          <CommunityGrid ref={grid} size={size} room={room} shown={inGrid} ranked={plainSort !== 'newest'} onHeaded={setGridHeaded} onCompose={compose} />
+          <CommunityGrid ref={grid} size={size} room={room} shown={inGrid} ranked={plainSort !== 'newest'} asked={asked} onAsked={tagShown} onHeaded={setGridHeaded} onCompose={compose} />
         </Over>
       ) : null}
       <HomeHeader

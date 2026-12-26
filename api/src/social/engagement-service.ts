@@ -6,6 +6,7 @@ import type { CounterRedis } from '../limits/counters.js';
 import { limitReached, lockPersonFor, takeDailyOrRefuse } from '../limits/limits.js';
 import { inTransaction, type Executor } from '../moderation/tx.js';
 import { AppError } from '../plugins/errors.js';
+import { linkedGrownUpsSql } from '../library/meetups.js';
 import { writtenForSql } from '../users/age.js';
 import { fewReacted, markSql, shownFacesSql } from './post-reactions.js';
 
@@ -174,7 +175,7 @@ export class EngagementService {
     const res = await db.query(
       `SELECT 1 FROM ${table} p
         WHERE p.id = $1 AND p.status = 'published'
-          AND ${writtenForSql('p.author_id', '$2::uuid')} AND ${notBlockedSql('p.author_id', '$2::uuid')}`,
+          AND ${writtenForSql('p.author_id', '$2::uuid')} AND ${notBlockedSql('p.author_id', '$2::uuid')}${type === 'library' ? ` AND ${linkedGrownUpsSql('p', '$2::uuid')}` : ''}`,
       [id, userId],
     );
     return (res.rowCount ?? 0) > 0;

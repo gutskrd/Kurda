@@ -1,6 +1,7 @@
 import type pg from 'pg';
 import {
   FEED_PERIOD_DAYS,
+  cleanPostTags,
   isPlainDecor,
   moveStickers,
   sortRanks,
@@ -11,9 +12,11 @@ import {
   type LetterDecor,
   type Mention,
   type PostGifts,
+  type PostTag,
 } from '@kurda/shared';
 import type { PublicUrl } from '../cosmetics/access.js';
 import { loadAuthors, unknownAuthor, type Author } from '../social/authors.js';
+import { grownUpsSql } from '../library/meetups.js';
 import { isNotKnownAdultUser, writtenForSql } from '../users/age.js';
 import { notBlockedSql } from '../friends/blocked.js';
 import { postGiftsFor } from '../gifts/posts.js';
@@ -37,6 +40,7 @@ import {
   byFollowedSql,
   imageHalf,
   libraryHalf,
+  taggedSql,
   type FeedRow,
   type PagedRow,
 } from './wallSql.js';
@@ -129,6 +133,8 @@ export interface FeedItem extends PostAnswers {
   images: FeedImage[];
   /** marked as a meme: an old meme, or a written post with pictures marked so */
   meme: boolean;
+  /** what it is about, when its writer said */
+  tags?: PostTag[];
   /** the paper, face, drawing and notes a written post is on; null on plain paper and for old picture posts */
   decor: LetterDecor | null;
   href: string;
@@ -187,14 +193,14 @@ const half = (select: string, order: string | undefined): string =>
  * sides to find the boundary. The order is one of four fixed strings, `$6` is how far back a ranked wall looks (null for
  * all time, and always for the time orders, whose halves are cut at the page's end), and a time order goes on past a
  * cursor's post (`$7`, `$8`) or an offset (`$4`), which builds from before cursors send. `followed` leaves only what the
- * reader and the people they follow wrote, and `read` is how much of each body to read.
+ * reader and the people they follow wrote, `tag` only what has it, and `read` is how much of each body to read.
  */
-const feedSql = (sort: Exclude<FeedSort, 'foryou'>, followed = false, read = BODY_READ_CHARS): string => `
+const feedSql = (sort: Exclude<FeedSort, 'foryou'>, { followed = false, bodyChars: read = BODY_READ_CHARS, tag }: Pick<WallAsked, 'followed' | 'bodyChars' | 'tag'>): string => `
   SELECT ${COLUMNS}, ${atKey('at')} AS at_key FROM (
     SELECT wall.*, ${sort === 'popular' ? POPULARITY : '0'} AS score FROM (
-    ${half(libraryHalf(past(PAST[sort]?.library) + (followed ? byFollowedSql('l.author_id') : ''), read), HALF_ORDER[sort]?.library)}
+    ${half(libraryHalf(past(PAST[sort]?.library) + (followed ? byFollowedSql('l.author_id') : '') + taggedSql(tag).library, read), HALF_ORDER[sort]?.library)}
     UNION ALL
-    ${half(imageHalf(past(PAST[sort]?.image) + (followed ? byFollowedSql('i.author_id') : ''), read), HALF_ORDER[sort]?.image)}
+    ${half(imageHalf(past(PAST[sort]?.image) + (followed ? byFollowedSql('i.author_id') : '') + taggedSql(tag).image, read), HALF_ORDER[sort]?.image)}
     ) AS wall
      WHERE ($6::timestamptz IS NULL OR wall.at >= $6::timestamptz)
   ) AS ranked
@@ -207,7 +213,7 @@ const BY_IDS_SQL = `
     SELECT ${LIBRARY_COLUMNS}
       FROM library_posts l
      WHERE l.status = 'published' AND l.id = ANY($1) AND ${writtenForSql('l.author_id', '$3::uuid')}
-       AND ${notBlockedSql('l.author_id', '$3::uuid')}
+       AND ${notBlockedSql('l.author_id', '$3::uuid')} AND ${grownUpsSql('l', '$3::uuid')}
     UNION ALL
     SELECT ${IMAGE_COLUMNS}
       FROM image_posts i
@@ -229,7 +235,7 @@ const BY_AUTHOR_SQL = `
     SELECT ${LIBRARY_COLUMNS}
       FROM library_posts l
      WHERE l.status = 'published' AND l.author_id = $1 AND ${writtenForSql('l.author_id', '$4::uuid')}
-       AND ${notBlockedSql('l.author_id', '$4::uuid')}
+       AND ${notBlockedSql('l.author_id', '$4::uuid')} AND ${grownUpsSql('l', '$4::uuid')}
        AND ($5::text IS NULL OR ${OPENS_ON_PHOTO_SQL} = ($5 = 'photos'))
     UNION ALL
     SELECT ${IMAGE_COLUMNS}
@@ -261,6 +267,8 @@ export interface FeedPageOptions {
   endsRecent?: boolean;
   /** only what the reader and the people they follow wrote, in every order but For you: Home's Following side (home.ts) */
   followed?: boolean;
+  /** only posts with this tag, in every order but For you: the Community grid narrowed to one (home.ts) */
+  tag?: PostTag | null;
   /** how much of each body to read, when a card's excerpt is not enough */
   bodyChars?: number;
 }
@@ -284,6 +292,7 @@ interface WallAsked {
   dbType: string | null;
   viewerId: string | null;
   followed?: boolean;
+  tag?: PostTag | null;
   bodyChars?: number;
 }
 
@@ -325,7 +334,7 @@ export class FeedService {
     const offset = Math.max(0, opts.offset ?? 0);
     const sort = opts.sort ?? 'newest';
     const cursor = opts.cursor ?? null;
-    const wall: WallAsked = { section: resolved.section, dbType: resolved.dbType, viewerId, followed: opts.followed, bodyChars: opts.bodyChars };
+    const wall: WallAsked = { section: resolved.section, dbType: resolved.dbType, viewerId, followed: opts.followed, tag: opts.tag, bodyChars: opts.bodyChars };
 
     let rows: PagedRow[];
     let next: FeedCursor | null;
@@ -336,7 +345,7 @@ export class FeedService {
       const from = cursor?.k === 'n' ? cursor.n : offset;
       const period = opts.period ?? 'all';
       const since = period === 'all' ? null : new Date((opts.now ?? new Date()).getTime() - FEED_PERIOD_DAYS[period] * 86_400_000);
-      rows = (await this.pool.query<PagedRow>(feedSql(sort, wall.followed, wall.bodyChars), [wall.section, wall.dbType, limit, from, viewerId, since])).rows;
+      rows = (await this.pool.query<PagedRow>(feedSql(sort, wall), [wall.section, wall.dbType, limit, from, viewerId, since])).rows;
       next = rows.length === limit ? { k: 'n', n: from + rows.length } : null;
     } else {
       const after = cursor?.k === 't' ? cursor : null;
@@ -417,7 +426,7 @@ export class FeedService {
     offset: number,
   ): Promise<PagedRow[]> {
     const params = [wall.section, wall.dbType, limit, offset, wall.viewerId, null, after?.at ?? null, after?.id ?? null];
-    return (await this.pool.query<PagedRow>(feedSql(sort, wall.followed, wall.bodyChars), params)).rows;
+    return (await this.pool.query<PagedRow>(feedSql(sort, wall), params)).rows;
   }
 
   /** What you have saved, most recently saved first; posts since removed drop out. */
@@ -519,6 +528,7 @@ export class FeedService {
         imageAlt: images[0]?.alt ?? null,
         images,
         meme: r.meme,
+        ...(r.tags.length > 0 ? { tags: cleanPostTags(r.tags) } : {}),
         decor: isImage ? null : shownDecor(decors.get(r.id) ?? null, shown),
         href: isImage ? `/app/dimen/${r.id}` : `/app/library/${r.id}`,
         viewCount: r.view_count,

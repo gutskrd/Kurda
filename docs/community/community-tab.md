@@ -8,7 +8,8 @@ The rules live in `api/src/feed/communityOrder.ts` and `communityPlan.ts`, the p
 
 `GET /home?scope=community` answers posts only, eighteen at a time, and after the last of them one page that says the
 reader has seen what there is. The first answer also names the kinds there are enough of; the row over the grid offers
-those, everything, and the newest first.
+those, everything, and the newest first. After the kinds come the tags at least six posts carry, each with its picture.
+A reader who came from a tag finds it chosen and in sight.
 
 A card is a post's first picture or its words on their paper. A mark in its corner says there are several pictures, the
 other of two sides stands small in the same place, and a poll shows its answers. How many people reacted is shown from

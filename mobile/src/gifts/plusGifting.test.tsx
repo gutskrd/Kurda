@@ -271,6 +271,7 @@ describe('Hevalo+ in the gift sheet', () => {
     first.unmount();
 
     testAuth.client = fakeClient({ 'GET /gifts/catalog?post=library%3Ap1': catalogOf({ plus: offer({ hold: 'one_person', fits: [] }) }) });
+    localStorage.setItem('hevalo_gift_hello_v1', '1');
     renderWithProviders(<GiftPickerSheet visible post={{ type: 'library', id: 'p1' }} friends={[{ userId: 'u2', name: 'Rojda' }]} onClose={() => undefined} onSent={() => undefined} />);
     expect(await screen.findByRole('radio', { name: /^Gul/ })).toBeTruthy();
     expect(screen.queryByTestId('gift-plus')).toBeNull();

@@ -57,12 +57,21 @@ appId: app.hevalo.mobile
 - tapOn: { id: post-way-report, optional: true }
 - waitForAnimationToEnd: { timeout: 6000 }
 - takeScreenshot: 17-report
-- tapOn: Close
-- extendedWaitUntil: { notVisible: Close, timeout: 10000 }
-- tapOn: { id: page-save }
+# Its first page is left as every pushed page is, from the edge.
+- swipe: { start: "0%,50%", end: "90%,50%", duration: 2500 }
+- extendedWaitUntil: { visible: { id: page-menu }, timeout: 10000 }
+# Beside the post stand three things and the "⋯", which opens the round menu without a finger held down.
+- tapOn: { id: page-menu }
+- extendedWaitUntil: { visible: { id: wheel-save }, timeout: 8000 }
+- waitForAnimationToEnd: { timeout: 4000 }
+- takeScreenshot: 17-dots
+- tapOn: { id: wheel-save }
 - waitForAnimationToEnd: { timeout: 2000 }
 - takeScreenshot: 17-saved
-- tapOn: { id: page-repost }
+- tapOn: { id: page-menu }
+- extendedWaitUntil: { visible: { id: wheel-repost }, timeout: 8000 }
+- waitForAnimationToEnd: { timeout: 4000 }
+- tapOn: { id: wheel-repost }
 - waitForAnimationToEnd: { timeout: 2000 }
 - takeScreenshot: 17-reposted
 - tapOn: { id: page-share }

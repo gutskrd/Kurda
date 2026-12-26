@@ -1,50 +1,50 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { Animated, Easing, StyleSheet, View, type ViewStyle } from 'react-native';
+import { Animated, Easing, Image, StyleSheet, View, type ViewStyle } from 'react-native';
 import { SvgXml } from 'react-native-svg';
 import {
   LETTER_BIRD_FEET,
-  LETTER_FLIGHT,
-  LETTER_NOTES,
-  LETTER_PLANT_SWAY,
   LETTER_PLAY,
   LETTER_PLAY_BESIDE,
-  LETTER_SILL,
-  LETTER_SILL_SPOTS,
-  LETTER_SKY,
-  LETTER_WINDOW_DEPTH,
+  LETTER_VIEW,
+  LETTER_VIEW_FLIGHT,
+  LETTER_VIEW_LEAVE,
+  LETTER_VIEW_NOTES,
+  LETTER_VIEW_SEND,
+  LETTER_VIEW_SKY,
+  LETTER_VIEW_SPOTS,
+  PIGEON_FLIGHT,
   letterBirdSvg,
-  letterDrifts,
   letterEnvelopeSvg,
-  letterFlightFrom,
   letterPlayShadow,
   letterPlayShows,
   letterShadowSvg,
-  letterSillBox,
-  letterSillShift,
   letterSpriteSvg,
-  letterWindowSvg,
+  letterViewBox,
+  letterViewDrifts,
+  letterViewFlight,
+  letterViewShift,
   treeSeasonAt,
   treeSkyAt,
   type LetterDrift,
   type LetterPlay,
   type LetterSkyBird,
   type LetterSpot,
-  type LetterWindowPart,
+  type LetterViewKey,
   type LetterWindowScene,
   type PigeonPose,
 } from '@kurda/shared';
 import { useMotionAlive } from '../a11y/useMotionAlive';
 import { useReducedMotion } from '../a11y/useReducedMotion';
-import { radii } from '../theme/tokens';
 import { HIDDEN } from './PaperSheet';
 import { shareOrigin, type Origin } from '../theme/turnPoint';
+import { BRUSH_FILES, VIEW_FILES } from './viewFiles';
 
 /**
- * Your window on the letters screen (shared art/letters.ts and letter-sky.ts), matching
- * web/src/letters/LetterWindow.tsx: the room's window with the hour's landscape behind it, birds circling outside
- * (`sky`), your own bird on the sill, and a visitor when one is called. Layers drift at different depths, and the
- * birds act out the screen's news in the shared LETTER_PLAY plays; what to act (`scene`) comes from
- * shared/src/letter-window.ts. Your bird can also be `here`: back on the sill with its letter, without a flight.
+ * Your window on the letters screen: the valley at this hour, painted, filling the width of the page down to a deep
+ * sill, with your own bird on it, birds circling over the mountains (`sky`), and a visitor when one is called. The
+ * birds act out the screen's news in the shared plays; what to act (`scene`) comes from shared/src/letter-window.ts,
+ * and the measures from shared art/letter-view.ts. Your bird can also be `here`: back on the sill with its letter,
+ * without a flight.
  *
  * Only transform and opacity animate, on the native driver, and loops stop while the screen is not in front. Under
  * Reduce Motion the window is still and each play shows its end at once. The picture is decorative; the screen says
@@ -60,38 +60,45 @@ function nextId(): string {
   return `hvw${drawings.toString(36)}`;
 }
 
-/** A spot's square on the sill of a window `size` points wide: left, top and side. */
+/** A spot's square on the sill of a view `size` points wide: left, top and side. */
 function boxOn(spot: LetterSpot, size: number): { left: number; top: number; side: number } {
-  const box = letterSillBox(spot);
+  const box = letterViewBox(spot);
   return { left: box.left * size, top: box.top * size, side: box.size * size };
 }
 
 /** A pigeon's feet on its own square, as fractions of it; it leans and turns about them. */
 const FEET = { x: LETTER_BIRD_FEET.x / 120, y: LETTER_BIRD_FEET.y / 120 } as const;
 
-/** The feet of a pigeon at a spot, on the window's square; the pigeon and its shadow transform about them. */
+/** The feet of a pigeon at a spot, on the view's square; the pigeon and its shadow transform about them. */
 function feetOf(spot: LetterSpot): Origin {
-  const box = letterSillBox(spot);
+  const box = letterViewBox(spot);
   return shareOrigin(box.left + box.size * FEET.x, box.top + box.size * FEET.y);
 }
 
-/** The centre of a spot's square, on the window's square; a flight from it turns about this. */
+/** The centre of a spot's square, on the view's square; a flight from it turns about this. */
 function middleOf(spot: LetterSpot): Origin {
-  const box = letterSillBox(spot);
+  const box = letterViewBox(spot);
   return shareOrigin(box.left + box.size / 2, box.top + box.size / 2);
 }
 
 /** When a departing pigeon leaves the sill (and a landing one touches it, run backwards); it stands until then. */
-const LIFT = LETTER_FLIGHT.keys[1]!.at;
+const LIFT = LETTER_VIEW_FLIGHT.lift * 0.7;
 /**
- * Flight easing, as on the website: a departure accelerates, a landing decelerates. The flight clock itself is
+ * Flight easing: a departure accelerates, a landing decelerates. The flight clock itself is
  * eased, so everything keyed to it happens at the same point in either direction.
  */
-const FLIGHT_EASING = { out: Easing.bezier(0.5, 0, 0.75, 0.6), in: Easing.bezier(0.2, 0.6, 0.35, 1) } as const;
+const FLIGHT_EASING = { out: Easing.bezier(0.3, 0.12, 0.7, 0.8), in: Easing.bezier(0.2, 0.6, 0.35, 1) } as const;
 
 /** Visible up to `at` on a clock, and hidden after. */
 const until = (clock: Animated.Value, at: number): Animated.AnimatedInterpolation<number> =>
-  clock.interpolate({ inputRange: [0, at, Math.min(1, at + 0.001), 1], outputRange: [1, 1, 0, 0] });
+  clock.interpolate({ inputRange: [0, at, Math.min(1, at + 0.00001), 1], outputRange: [1, 1, 0, 0] });
+
+/** Visible between two moments of a clock. */
+const during = (clock: Animated.Value, from: number, to: number): Animated.WithAnimatedValue<number> => {
+  if (from <= 0) return until(clock, to);
+  const since = Animated.subtract(1, until(clock, from));
+  return to >= 1 ? since : Animated.multiply(since, until(clock, to));
+};
 
 /** A clock swinging 0 to 1 and back, `ms` each way and starting `from` along, while the screen is in front. */
 function useSwing(alive: boolean, ms: number, from = 0): Animated.Value {
@@ -143,7 +150,7 @@ function Art({
   );
 }
 
-/** One picture of a pigeon on its square at a sill spot; its shadow is drawn separately (`Shade`). */
+/** One picture of a pigeon on its square at a sill spot, with the brushwork that sets it in the painting; its shadow is drawn separately (`Shade`). */
 function Pose({
   bird,
   pose,
@@ -163,8 +170,14 @@ function Pose({
 }): React.JSX.Element {
   const id = useRef(nextId()).current;
   const xml = useMemo(() => letterBirdSvg({ bird, pose, letter, facingLeft, shadow: false, size: 120, idPrefix: id }), [bird, pose, letter, facingLeft, id]);
-  const box = boxOn(spot, size);
-  return <Art xml={xml} left={box.left} top={box.top} side={box.side} style={style} />;
+  const { left, top, side } = boxOn(spot, size);
+  const brush = BRUSH_FILES[`${pose}${letter ? '-letter' : ''}`] ?? BRUSH_FILES[pose];
+  return (
+    <Animated.View style={[{ position: 'absolute', left, top, width: side, height: side }, style]} pointerEvents="none">
+      <SvgXml xml={xml} width={side} height={side} />
+      {brush ? <Image source={brush} style={[StyleSheet.absoluteFill, { width: side, height: side }, facingLeft && styles.mirrored]} fadeDuration={0} /> : null}
+    </Animated.View>
+  );
 }
 
 /** A pigeon's shadow on the sill, with its letter's shadow when it holds one (`letter`). */
@@ -193,7 +206,7 @@ function Shade({
 function Asleep({ bird, spot, size }: { bird: number; spot: LetterSpot; size: number }): React.JSX.Element {
   const alive = useMotionAlive();
   const clock = useRound(alive, 3400);
-  const box = letterSillBox(spot);
+  const box = letterViewBox(spot);
   const breathe = {
     transformOrigin: shareOrigin(box.left + box.size / 2, box.top + box.size * FEET.y),
     transform: [
@@ -299,7 +312,7 @@ function Playing({
     return () => run.stop();
   }, [play, reduce, alive, clock]);
 
-  const box = size * LETTER_SILL_SPOTS[spot].share;
+  const box = size * LETTER_VIEW_SPOTS[spot].share;
   const feet = feetOf(spot);
   const at = play.moves.map((m) => m.at);
   const ease = { easing: Easing.inOut(Easing.quad) };
@@ -393,7 +406,7 @@ interface Flight {
 
 /**
  * A bird's sequence and flight: a departing bird plays then flies, an arriving one flies then plays. One eased clock
- * drives both copies of the flying bird (`FlightCopy`) and its shadow (`FlightShade`).
+ * drives the flying bird (`Flying`) and its shadow (`FlightShade`).
  */
 function useFlight(life: Life, onGone: () => void): Flight {
   const reduce = useReducedMotion();
@@ -420,10 +433,11 @@ function useFlight(life: Life, onGone: () => void): Flight {
       finish();
       return;
     }
-    clock.setValue(back ? 1 : 0);
+    // It has crouched already when it leaves, so it goes at once, wings raised first.
+    clock.setValue(back ? 1 : LIFT);
     beat.setValue(0);
-    const flap = Animated.loop(Animated.timing(beat, { toValue: 1, duration: LETTER_FLIGHT.beatMs, easing: Easing.linear, ...native }));
-    const run = Animated.timing(clock, { toValue: back ? 0 : 1, duration: LETTER_FLIGHT.ms, easing: back ? FLIGHT_EASING.in : FLIGHT_EASING.out, ...native });
+    const flap = Animated.loop(Animated.timing(beat, { toValue: 1, duration: LETTER_VIEW_FLIGHT.beatMs, easing: Easing.linear, ...native }));
+    const run = Animated.timing(clock, { toValue: back ? 0 : 1, duration: LETTER_VIEW_FLIGHT.ms * (back ? 1 : 1 - LIFT), easing: back ? FLIGHT_EASING.in : FLIGHT_EASING.out, ...native });
     flap.start();
     run.start(({ finished }) => {
       flap.stop();
@@ -441,76 +455,45 @@ function useFlight(life: Life, onGone: () => void): Flight {
 const birdOf = (life: Life): number | null => (life.kind === 'none' ? null : life.bird);
 
 /**
- * One copy of a pigeon in flight from its spot, moved on the flight's clock (letterFlightFrom) while `seen`, standing
- * at take-off and landing and beating its wings between.
+ * A pigeon in flight from its spot, moved on the flight's clock (letterViewFlight), standing at take-off and landing and
+ * beating its wings between. It turns with its bow out over the valley.
  */
-function Flying({
-  bird,
-  spot,
-  facingLeft,
-  size,
-  flight,
-  seen,
-}: {
-  bird: number;
-  spot: LetterSpot;
-  facingLeft: boolean;
-  size: number;
-  flight: Flight;
-  seen: Animated.AnimatedInterpolation<number>;
-}): React.JSX.Element {
-  const keys = useMemo(() => letterFlightFrom(spot), [spot]);
-  const { clock, beat } = flight;
-  const at = keys.map((k) => k.at);
+function Flying({ life, spot, facingLeft, size, flight }: { life: Life; spot: LetterSpot; facingLeft: boolean; size: number; flight: Flight }): React.JSX.Element | null {
+  const keys = useMemo(() => letterViewFlight(spot), [spot]);
+  const { clock, beat, phase } = flight;
+  const bird = birdOf(life);
+  if (bird === null || phase !== 'flight') return null;
+  const dir = facingLeft ? -1 : 1;
+  const along = (value: (k: LetterViewKey) => number) => clock.interpolate({ inputRange: keys.map((k) => k.at), outputRange: keys.map(value) });
   const moved = {
     transformOrigin: middleOf(spot),
-    opacity: Animated.multiply(seen, clock.interpolate({ inputRange: at, outputRange: keys.map((k) => k.seen) })),
+    opacity: along((k) => k.seen),
     transform: [
-      { translateX: clock.interpolate({ inputRange: at, outputRange: keys.map((k) => k.x * size) }) },
-      { translateY: clock.interpolate({ inputRange: at, outputRange: keys.map((k) => k.y * size) }) },
-      { scale: clock.interpolate({ inputRange: at, outputRange: keys.map((k) => k.scale) }) },
+      { translateX: along((k) => k.x * size) },
+      { translateY: along((k) => k.y * size) },
+      { scale: along((k) => k.scale) },
+      { scaleX: along((k) => k.turn) },
+      { rotate: clock.interpolate({ inputRange: keys.map((k) => k.at), outputRange: keys.map((k) => `${k.lean * dir}deg`) }) },
     ],
   };
   // It stands for the first moment of a take-off and the last of a landing (the clock runs backwards for arrivals).
   const standing = until(clock, LIFT);
   const winging = Animated.subtract(1, standing);
-  const up = until(beat, 0.5);
-  const down = Animated.subtract(1, up);
+  const share = 1 / PIGEON_FLIGHT.length;
   return (
-    <Animated.View style={[StyleSheet.absoluteFill, moved]} pointerEvents="none">
+    <Animated.View style={[StyleSheet.absoluteFill, moved]} pointerEvents="none" testID="letter-pigeon-flying">
       <Pose bird={bird} pose="perched" letter facingLeft={facingLeft} spot={spot} size={size} style={{ opacity: standing }} />
-      <Pose bird={bird} pose="wings-up" letter facingLeft={facingLeft} spot={spot} size={size} style={{ opacity: Animated.multiply(winging, up) }} />
-      <Pose bird={bird} pose="wings-down" letter facingLeft={facingLeft} spot={spot} size={size} style={{ opacity: Animated.multiply(winging, down) }} />
+      {PIGEON_FLIGHT.map((pose, i) => (
+        <Pose key={pose} bird={bird} pose={pose} letter facingLeft={facingLeft} spot={spot} size={size} style={{ opacity: Animated.multiply(winging, during(beat, i * share, (i + 1) * share)) }} />
+      ))}
     </Animated.View>
   );
 }
 
-/** One copy of a flying bird: the one in the room (`inside`) until it passes the window, then the one outside behind the room. */
-function FlightCopy({
-  life,
-  flight,
-  spot,
-  facingLeft,
-  size,
-  inside,
-}: {
-  life: Life;
-  flight: Flight;
-  spot: LetterSpot;
-  facingLeft: boolean;
-  size: number;
-  inside: boolean;
-}): React.JSX.Element | null {
-  const bird = birdOf(life);
-  if (bird === null) return null;
-  const inRoom = until(flight.clock, LETTER_FLIGHT.behindAt);
-  return <Flying bird={bird} spot={spot} facingLeft={facingLeft} size={size} flight={flight} seen={inside ? inRoom : Animated.subtract(1, inRoom)} />;
-}
-
 /** Keyframes for a flight's shadow on the sill, from the flight's own path: under the bird, smaller and fainter as it rises. */
 function flightShadowKeys(spot: LetterSpot): Array<{ at: number; x: number; size: number; seen: number }> {
-  const share = LETTER_SILL_SPOTS[spot].share;
-  return letterFlightFrom(spot).map((k) => {
+  const share = LETTER_VIEW_SPOTS[spot].share;
+  return letterViewFlight(spot).map((k) => {
     const lift = Math.max(0, (-k.y / share) * 0.7);
     return { at: k.at, x: k.x, size: Math.max(0.3, 1 - lift * 3), seen: Math.max(0, 1 - lift * 6) };
   });
@@ -615,13 +598,13 @@ function useHop(spot: LetterSpot, size: number): { spot: LetterSpot; style: Anim
   }, [spot, place.spot, reduce, hop]);
   useEffect(() => () => running.current?.stop(), []);
   if (place.spot === place.from) return { spot: place.spot, style: undefined };
-  const back = letterSillShift(place.spot, place.from);
-  const along = back.x * LETTER_SILL_SPOTS[place.spot].share * size;
+  const back = letterViewShift(place.spot, place.from);
+  const along = back.x * LETTER_VIEW_SPOTS[place.spot].share * size;
   const steps = [0, 0.5, 1];
   return {
     spot: place.spot,
     style: {
-      transformOrigin: shareOrigin(LETTER_SILL_SPOTS[place.spot].x / 120, LETTER_SILL.y / 120),
+      transformOrigin: shareOrigin(LETTER_VIEW_SPOTS[place.spot].x, LETTER_VIEW.sill / LETTER_VIEW.width),
       transform: [
         { translateX: hop.interpolate({ inputRange: steps, outputRange: [along, along / 2, 0] }) },
         { translateY: hop.interpolate({ inputRange: steps, outputRange: [0, -HOP.rise * size, 0] }) },
@@ -629,28 +612,6 @@ function useHop(spot: LetterSpot, size: number): { spot: LetterSpot; style: Anim
       ],
     },
   };
-}
-
-/** One layer of the window, drifting as far as its depth says. */
-function Layer({
-  part,
-  sky,
-  size,
-  id,
-  style,
-}: {
-  part: LetterWindowPart;
-  sky: ReturnType<typeof treeSkyAt>;
-  size: number;
-  id: string;
-  style?: Animated.WithAnimatedValue<ViewStyle>;
-}): React.JSX.Element {
-  const xml = useMemo(() => letterWindowSvg({ sky, part, size, idPrefix: `${id}${part}` }), [sky, part, size, id]);
-  return (
-    <Animated.View style={[StyleSheet.absoluteFill, style]} pointerEvents="none">
-      <SvgXml xml={xml} width={size} height={size} />
-    </Animated.View>
-  );
 }
 
 /**
@@ -707,28 +668,18 @@ function Drift({
 }
 
 /** Small drifting things on their paths (LetterDrift); not drawn at all under Reduce Motion. */
-function Drifts({
-  drifts,
-  size,
-  once = false,
-  style,
-}: {
-  drifts: readonly LetterDrift[];
-  size: number;
-  once?: boolean;
-  style?: Animated.WithAnimatedValue<ViewStyle>;
-}): React.JSX.Element | null {
+function Drifts({ drifts, size, once = false }: { drifts: readonly LetterDrift[]; size: number; once?: boolean }): React.JSX.Element | null {
   const reduce = useReducedMotion();
   const alive = useMotionAlive();
   const id = useRef(nextId()).current;
   const flap = useSwing(alive && drifts.some((d) => d.flap), 260);
   if (reduce) return null;
   return (
-    <Animated.View style={[StyleSheet.absoluteFill, style]} pointerEvents="none">
+    <View style={StyleSheet.absoluteFill} pointerEvents="none">
       {drifts.map((d, i) => (
         <Drift key={i} drift={d} size={size} once={once} alive={alive} flap={flap} id={`${id}d${i}`} />
       ))}
-    </Animated.View>
+    </View>
   );
 }
 
@@ -739,8 +690,8 @@ function Drifts({
 function SkyBird({ bird, route, size, alive, beat }: { bird: number; route: LetterSkyBird; size: number; alive: boolean; beat: Animated.Value }): React.JSX.Element {
   const clock = useRound(alive, route.ms);
   const id = useRef(nextId()).current;
-  const wingsUp = useMemo(() => letterBirdSvg({ bird, pose: 'wings-up', letter: true, shadow: false, size: 120, idPrefix: `${id}u` }), [bird, id]);
-  const wingsDown = useMemo(() => letterBirdSvg({ bird, pose: 'wings-down', letter: true, shadow: false, size: 120, idPrefix: `${id}d` }), [bird, id]);
+  const wingsUp = useMemo(() => letterBirdSvg({ bird, pose: 'fly-up', letter: true, shadow: false, size: 120, idPrefix: `${id}u` }), [bird, id]);
+  const wingsDown = useMemo(() => letterBirdSvg({ bird, pose: 'fly-down', letter: true, shadow: false, size: 120, idPrefix: `${id}d` }), [bird, id]);
   const moved = useMemo(() => {
     const at = route.keys.map((k) => k.at);
     // A turn is abrupt: the facing changes between two nearly equal moments.
@@ -777,42 +728,45 @@ function SkyBird({ bird, route, size, alive, beat }: { bird: number; route: Lett
   );
 }
 
-/** How far the sky birds move with the landscape's drift: between the clouds and the far mountains. */
-const SKY_DEPTH = 0.016;
-
-/** The birds outside (LETTER_SKY), one per route, the next to come first; their wings share one clock. */
-function SkyBirds({ birds, size, style }: { birds: readonly number[]; size: number; style?: Animated.WithAnimatedValue<ViewStyle> }): React.JSX.Element {
+/** The birds outside (LETTER_VIEW_SKY), one per route, the next to come first; their wings share one clock. */
+function SkyBirds({ birds, size }: { birds: readonly number[]; size: number }): React.JSX.Element {
   const alive = useMotionAlive();
-  const beat = useRound(alive, LETTER_FLIGHT.beatMs);
-  const shown = birds.slice(0, LETTER_SKY.length);
+  const beat = useRound(alive, LETTER_VIEW_FLIGHT.beatMs);
+  const shown = birds.slice(0, LETTER_VIEW_SKY.length);
   return (
-    <Animated.View style={[StyleSheet.absoluteFill, style]} pointerEvents="none">
+    <View style={StyleSheet.absoluteFill} pointerEvents="none">
       {shown.map((bird, i) => (
-        <SkyBird key={`${i}-${bird}`} bird={bird} route={LETTER_SKY[i]!} size={size} alive={alive} beat={beat} />
+        <SkyBird key={`${i}-${bird}`} bird={bird} route={LETTER_VIEW_SKY[i]!} size={size} alive={alive} beat={beat} />
       ))}
-    </Animated.View>
+    </View>
   );
 }
 
 /** Your bird's part in the scene, as a life on the sill. */
 function ownLife(own: WindowScene['own']): Life {
   if (own.kind === 'away') return { kind: 'none' };
-  if (own.kind === 'leaving') return { kind: 'leaving', bird: own.bird, play: LETTER_PLAY.before };
+  if (own.kind === 'leaving') return { kind: 'leaving', bird: own.bird, play: LETTER_VIEW_SEND };
   return own;
 }
 /** A visitor's part in the scene: answered, your letter drops before it and it takes it; sent on, it takes its own back. */
 function visitorLife(visitor: WindowScene['visitor']): Life {
   if (visitor.kind === 'none') return visitor;
-  if (visitor.kind === 'leaving') return { kind: 'leaving', bird: visitor.bird, play: visitor.how === 'answered' ? LETTER_PLAY.take : LETTER_PLAY.fetch };
+  if (visitor.kind === 'leaving') return { kind: 'leaving', bird: visitor.bird, play: LETTER_VIEW_LEAVE[visitor.how] };
   return visitor;
 }
 
 /** How long the birdsong notes stay once risen. */
 const SONG_MS = 2800;
 
+/** The view's height for a page `width` points wide, on a screen `screen` points high: whole where there is room, else its top is cut. */
+export function letterViewHeight(width: number, screen: number): number {
+  return Math.round(Math.min((width * LETTER_VIEW.height) / LETTER_VIEW.width, screen * 0.48));
+}
+
 export function LetterWindow({
   scene,
   size,
+  height,
   onOwnGone,
   onVisitorGone,
   onVisitorLanded,
@@ -820,7 +774,9 @@ export function LetterWindow({
   onTouchdown,
 }: {
   scene: WindowScene;
+  /** The view's width, and the height it is given (letterViewHeight). */
   size: number;
+  height: number;
   /** Your bird has flown off through the window. */
   onOwnGone?: () => void;
   /** The visiting bird has flown off through the window. */
@@ -834,7 +790,6 @@ export function LetterWindow({
 }): React.JSX.Element {
   const reduce = useReducedMotion();
   const alive = useMotionAlive();
-  const id = useRef(nextId()).current;
   const sky = treeSkyAt(new Date().getHours());
   const own = useMemo(() => ownLife(scene.own), [scene.own]);
   const visitor = useMemo(() => visitorLife(scene.visitor), [scene.visitor]);
@@ -864,7 +819,11 @@ export function LetterWindow({
   useEffect(() => {
     if (visitor.kind === 'arriving' && visitorFlight.phase === 'after') touchdown.current?.('sill');
   }, [visitor.kind, visitorFlight.phase]);
-  const drifts = useMemo(() => letterDrifts(treeSeasonAt(new Date()), sky), [sky]);
+  // The stars twinkle behind the clouds; everything else passes before them.
+  const [stars, drifts] = useMemo(() => {
+    const all = letterViewDrifts(treeSeasonAt(new Date()), sky);
+    return [all.filter((d) => d.sprite === 'star'), all.filter((d) => d.sprite !== 'star')];
+  }, [sky]);
   // The notes rise once each time two people become pen pals, then fade.
   const [song, setSong] = useState<number | null>(null);
   const seenSong = useRef(scene.song);
@@ -876,62 +835,49 @@ export function LetterWindow({
     return () => clearTimeout(done);
   }, [scene.song]);
 
-  // The landscape's drift, the clouds, the shutters, the plant and the light.
-  const drift = useSwing(alive, 16000, 0.5);
   const clouds = useSwing(alive, 46000, 0.5);
-  const stir = useSwing(alive, 7000);
-  const sway = useSwing(alive, LETTER_PLANT_SWAY.ms, 0.5);
-  const glow = useSwing(alive, 9000, 0.4);
-
-  const deep = (depth: number) => ({ transform: [{ translateX: drift.interpolate({ inputRange: [0, 1], outputRange: [-0.5 * depth * size, 0.5 * depth * size] }) }] });
-  const drifting = {
-    transform: [...deep(LETTER_WINDOW_DEPTH.clouds).transform, { translateX: clouds.interpolate({ inputRange: [0, 1], outputRange: [-0.07 * size, 0.07 * size] }) }],
-  };
-  const shutter = (left: boolean) => ({
-    transformOrigin: left ? '20% 50%' : '80% 50%',
-    transform: [{ scaleX: stir.interpolate({ inputRange: [0, 1], outputRange: left ? [1, 0.92] : [0.92, 1] }) }],
-  });
-  // The plant sways about the pot's rim, by the shared sway.
-  const plant = {
-    transformOrigin: shareOrigin(LETTER_PLANT_SWAY.x / 120, LETTER_PLANT_SWAY.y / 120),
-    transform: [{ rotate: sway.interpolate({ inputRange: [0, 1], outputRange: [`${-LETTER_PLANT_SWAY.turn}deg`, `${LETTER_PLANT_SWAY.turn}deg`] }) }],
-  };
-  const light = { opacity: glow.interpolate({ inputRange: [0, 1], outputRange: [0.7, 1] }) };
+  const drifting = { transform: [{ translateX: clouds.interpolate({ inputRange: [0, 1], outputRange: [-0.05 * size, 0.05 * size] }) }] };
+  const unit = size / LETTER_VIEW.width;
+  const whole = unit * LETTER_VIEW.height;
+  const { opening } = LETTER_VIEW;
+  // What is outside keeps to the opening, and is placed on the view's own square like everything else.
+  const outside = { left: opening.left * unit, width: (opening.right - opening.left) * unit, height: opening.bottom * unit };
 
   // Birds leave to the right and arrive facing their way in; yours keeps facing its letter until it is read (`here`),
   // then turns round.
   const ownBack = own.kind === 'arriving' || own.kind === 'here';
   const visitorBack = visitor.kind === 'arriving';
   return (
-    <View {...HIDDEN} style={[styles.window, { width: size, height: size }]} testID="letter-window">
-      <Layer part="sky" sky={sky} size={size} id={id} style={deep(LETTER_WINDOW_DEPTH.sky)} />
-      <Layer part="clouds" sky={sky} size={size} id={id} style={drifting} />
-      <SkyBirds birds={scene.sky} size={size} style={deep(SKY_DEPTH)} />
-      <Layer part="far" sky={sky} size={size} id={id} style={deep(LETTER_WINDOW_DEPTH.far)} />
-      <Layer part="near" sky={sky} size={size} id={id} style={deep(LETTER_WINDOW_DEPTH.near)} />
-      <Drifts drifts={drifts} size={size} style={deep(LETTER_WINDOW_DEPTH.near * 0.7)} />
-      {ownFlight.phase === 'flight' ? <FlightCopy life={own} flight={ownFlight} spot={ownSpot} facingLeft={ownBack} size={size} inside={false} /> : null}
-      {visitorFlight.phase === 'flight' ? <FlightCopy life={visitor} flight={visitorFlight} spot="visitor" facingLeft={visitorBack} size={size} inside={false} /> : null}
-      <Layer part="room" sky={sky} size={size} id={id} />
-      <Layer part="left" sky={sky} size={size} id={id} style={shutter(true)} />
-      <Layer part="right" sky={sky} size={size} id={id} style={shutter(false)} />
-      <Layer part="plant" sky={sky} size={size} id={id} style={plant} />
-      {/* The light lies on the sill, so a pigeon standing there is always over it. */}
-      <Layer part="light" sky={sky} size={size} id={id} style={light} />
-      <Animated.View style={[StyleSheet.absoluteFill, hop.style]} pointerEvents="none">
-        <FlightShade flight={ownFlight} spot={ownSpot} facingLeft={ownBack} size={size} />
-        <OnSill life={own} flight={ownFlight} spot={ownSpot} facingLeft={ownBack} asleep={sky === 'night'} beside={visitor.kind !== 'none'} size={size} />
-      </Animated.View>
-      <FlightShade flight={visitorFlight} spot="visitor" facingLeft={visitorBack} size={size} />
-      <OnSill life={visitor} flight={visitorFlight} spot="visitor" facingLeft asleep={false} beside size={size} />
-      {ownFlight.phase === 'flight' ? <FlightCopy life={own} flight={ownFlight} spot={ownSpot} facingLeft={ownBack} size={size} inside /> : null}
-      {visitorFlight.phase === 'flight' ? <FlightCopy life={visitor} flight={visitorFlight} spot="visitor" facingLeft={visitorBack} size={size} inside /> : null}
-      {song !== null && !reduce ? <Drifts key={song} drifts={LETTER_NOTES} size={size} once /> : null}
+    <View {...HIDDEN} style={[styles.window, { width: size, height }]} testID="letter-window">
+      {/* The sill is always in sight; a low screen loses sky. */}
+      <View style={[styles.view, { top: height - whole, width: size, height: size }]}>
+        <Image source={VIEW_FILES[sky].scene} style={{ width: size, height: whole }} fadeDuration={0} />
+        <View style={[styles.outside, outside]} pointerEvents="none">
+          <View style={[styles.view, { left: -outside.left, width: size, height: size }]}>
+            <Drifts drifts={stars} size={size} />
+            <Animated.Image source={VIEW_FILES[sky].clouds} style={[{ width: size, height: unit * LETTER_VIEW.clouds }, drifting]} fadeDuration={0} />
+            <SkyBirds birds={scene.sky} size={size} />
+            <Drifts drifts={drifts} size={size} />
+          </View>
+        </View>
+        <Animated.View style={[StyleSheet.absoluteFill, hop.style]} pointerEvents="none">
+          <FlightShade flight={ownFlight} spot={ownSpot} facingLeft={ownBack} size={size} />
+          <OnSill life={own} flight={ownFlight} spot={ownSpot} facingLeft={ownBack} asleep={sky === 'night'} beside={visitor.kind !== 'none'} size={size} />
+        </Animated.View>
+        <FlightShade flight={visitorFlight} spot="visitor" facingLeft={visitorBack} size={size} />
+        <OnSill life={visitor} flight={visitorFlight} spot="visitor" facingLeft asleep={false} beside size={size} />
+        <Flying life={own} flight={ownFlight} spot={ownSpot} facingLeft={ownBack} size={size} />
+        <Flying life={visitor} flight={visitorFlight} spot="visitor" facingLeft={visitorBack} size={size} />
+        {song !== null && !reduce ? <Drifts key={song} drifts={LETTER_VIEW_NOTES} size={size} once /> : null}
+      </View>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  window: { alignSelf: 'center', overflow: 'hidden', borderRadius: radii.xl },
+  window: { alignSelf: 'center', overflow: 'hidden' },
+  view: { position: 'absolute', left: 0, top: 0 },
+  outside: { position: 'absolute', top: 0, overflow: 'hidden' },
+  mirrored: { transform: [{ scaleX: -1 }] },
   drift: { position: 'absolute', left: 0, top: 0 },
 });

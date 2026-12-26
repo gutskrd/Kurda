@@ -63,6 +63,20 @@ describe.skipIf(!DATABASE_URL || !REDIS_URL)('polls, reply rules and quotes (int
     await app.close();
   });
 
+  it('keeps a post’s tags, on its page, the wall and an export, until its writer changes them', async () => {
+    const me = await person('tagger');
+    const id = await posted(me, { body: 'Dengê tembûrê', tags: ['music', 'village', 'music', 'nothing-we-know', 'art', 'sport'] });
+    expect((await read(id, null)).json().tags).toEqual(['music', 'village', 'art']);
+    expect((await onWall(me, id))?.tags).toEqual(['music', 'village', 'art']);
+    const edit = async (body: Record<string, unknown>): Promise<unknown> => (await call('PATCH', `/library/posts/${id}`, me.token, body)).json().tags;
+    expect(await edit({ body: 'Dengê tembûrê li gund' })).toEqual(['music', 'village', 'art']);
+    expect(await edit({ tags: ['food'] })).toEqual(['food']);
+    expect((await exportPosts(pool, me.id, () => null)).written.find((p) => p.id === id)).toMatchObject({ tags: ['food'] });
+    expect(await edit({ tags: [] })).toEqual([]);
+    expect((await onWall(me, id))?.tags).toBeUndefined();
+    expect((await write(me, { body: 'Pir', tags: Array(13).fill('music') })).statusCode).toBe(400);
+  });
+
   it('posts a poll whose question is the post’s words, and refuses one without words, beside pictures, or out of shape', async () => {
     const me = await person('asker');
     const res = await write(me, { body: 'Kîjan demsal?', poll: { choices: ['Bihar', 'Havîn', 'Payîz'], days: 3 } });

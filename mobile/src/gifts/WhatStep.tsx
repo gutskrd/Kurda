@@ -41,6 +41,7 @@ import { useTheme } from '../theme/ThemeProvider';
 import { layout, radii, spacing, typography, wash } from '../theme/tokens';
 import { newGiftKey, sendGift, type PostTarget, type SentGift } from './api';
 import { BigGiftConfirm } from './BigGiftConfirm';
+import { GiftHello, useGiftHello } from './GiftHello';
 import { GiftShelves } from './GiftShelves';
 import { PlusGiftArt, plusLockText, plusRefusalText, type PlusLock } from './plusGift';
 import { confirmDetails, giftErrorText, GONE, plusHeld, skippedText, type Choice, type GiftFriend } from './pickerRules';
@@ -98,6 +99,8 @@ export function WhatStep({
   // A number typed over the most this send allows became the most, and the sheet says so.
   const [capped, setCapped] = useState(false);
   const [busy, setBusy] = useState(false);
+  // What a gift on a post is, once.
+  const hello = useGiftHello(post !== undefined);
   const [sendError, setSendError] = useState<ApiError | null>(null);
   const [useFree, setUseFree] = useState(false);
   /** The server asked for the second look at a big gift: what to show, and its token. */
@@ -274,7 +277,7 @@ export function WhatStep({
       </View>
     );
   }
-  if (!catalog) return <Loading style={styles.spinner} />;
+  if (!catalog || hello.met === null) return <Loading style={styles.spinner} />;
   // The rules do not let a gift go to this one person yet: one calm line, rather than a catalogue that would fail.
   if (catalog.hold) {
     return (
@@ -285,6 +288,8 @@ export function WhatStep({
       </View>
     );
   }
+
+  if (!hello.met) return <GiftHello name={recipientName} onGo={hello.meet} />;
 
   if (confirming && picked) {
     return (

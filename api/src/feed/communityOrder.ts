@@ -22,6 +22,7 @@ export interface PoolPost extends Acts {
   seen: number;
   /** by a member of less than NEWCOMER_DAYS */
   newcomer: boolean;
+  tags: string[];
 }
 
 /** What the grid needs to know of its reader and a post. */
@@ -34,6 +35,8 @@ export interface ReaderPost {
   /** the share of posts like this their own marks leave them, and which ones (homeOrder.ts `keptShare`) */
   kept: number;
   roll: number;
+  /** how much sooner it comes for the tags they like (homeOrder.ts `taste`) */
+  taste: number;
 }
 
 /** The most cards one opening of the grid holds; then it ends, and a pull makes a new one. */
@@ -79,7 +82,7 @@ export function layOutCommunity(pool: readonly PoolPost[], reader: ReadonlyMap<s
     .flatMap((p) => {
       const mine = reader.get(p.id);
       if (!mine || mine.roll >= mine.kept) return [];
-      const score = drawn(p, pulse, now, random) * (mine.near ? NEAR : 1) * (mine.met ? MET : 1) * (p.newcomer ? NEWCOMER : 1);
+      const score = drawn(p, pulse, now, random) * (mine.near ? NEAR : 1) * (mine.met ? MET : 1) * (p.newcomer ? NEWCOMER : 1) * mine.taste;
       const few = !mine.met && mine.kept > 0.5 && p.seen < FEW_SEEN && now - p.at < FEW_SEEN_DAYS * 24 * HOUR_MS;
       return [{ p, score, few }];
     })
@@ -109,7 +112,7 @@ function longestAway<T extends { p: PoolPost }>(left: readonly T[], out: readonl
   return left.reduce((best, l) => (at(l) < at(best) ? l : best));
 }
 
-/** The most posts of the pool: the best of all, and enough of each kind for its own grid. */
+/** The most posts of the pool: the best of all, and enough of each kind and each tag for its own grid. */
 const POOL_BEST = 500;
 const POOL_OF_A_KIND = 100;
 const POOL_FEW_SEEN = 100;
@@ -117,15 +120,19 @@ const POOL_FEW_SEEN = 100;
 /** What is kept of everything posted lately for readers to be dealt from, in no order. */
 export function cutPool(all: readonly PoolPost[], pulse: Pulse, now: number): PoolPost[] {
   const best = all.map((p) => ({ p, score: lately(p, pulse, now) })).sort((a, b) => b.score - a.score);
-  const kinds = new Map<string, number>();
+  const counts = new Map<string, number>();
+  const nth = (of: string): number => {
+    const n = (counts.get(of) ?? 0) + 1;
+    counts.set(of, n);
+    return n;
+  };
   let few = 0;
   return best
     .filter(({ p }, i) => {
-      const nth = (kinds.get(p.kind) ?? 0) + 1;
-      kinds.set(p.kind, nth);
+      const own = [`kind:${p.kind}`, ...p.tags.map((t) => `tag:${t}`)].map(nth);
       const isFew = p.seen < FEW_SEEN && now - p.at < FEW_SEEN_DAYS * 24 * HOUR_MS && few < POOL_FEW_SEEN;
       if (isFew) few += 1;
-      return i < POOL_BEST || nth <= POOL_OF_A_KIND || isFew;
+      return i < POOL_BEST || own.some((n) => n <= POOL_OF_A_KIND) || isFew;
     })
     .map(({ p }) => p);
 }

@@ -84,8 +84,23 @@ export {
   type LetterSprite,
   type LetterSpriteOptions,
 } from './letter-sky.js';
+export {
+  LETTER_VIEW,
+  LETTER_VIEW_FAR,
+  LETTER_VIEW_FLIGHT,
+  LETTER_VIEW_LEAVE,
+  LETTER_VIEW_NOTES,
+  LETTER_VIEW_SEND,
+  LETTER_VIEW_SKY,
+  LETTER_VIEW_SPOTS,
+  letterViewBox,
+  letterViewDrifts,
+  letterViewFlight,
+  letterViewShift,
+  type LetterViewKey,
+} from './letter-view.js';
 export { letterEdgeSvg, letterPaperSvg, type LetterPaperOptions } from './letter-paper.js';
-export { PIGEON_POSES, type PigeonPose } from './pigeon.js';
+export { PIGEON_FLIGHT, PIGEON_POSES, type PigeonPose } from './pigeon.js';
 export type { SongbirdPose } from './songbird.js';
 export { rankEmblemSvg, placementEmblemSvg, SMALL_EMBLEM, type PlacementEmblemOptions, type RankEmblemOptions } from './ranks.js';
 export { leagueEmblemSvg, SMALL_LEAGUE, type LeagueEmblemOptions } from './leagues.js';
