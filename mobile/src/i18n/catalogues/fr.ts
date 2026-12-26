@@ -1512,7 +1512,7 @@ export const fr: Catalog = {
   'settings.credits.icons': 'Phosphor Icons (MIT License)',
   'settings.credits.emoji': 'Les images Noto Emoji de Google, dans l’éditeur photo de hevalo.app, redimensionnées et réencodées (Apache License 2.0)',
   'settings.credits.fonts': 'Polices d’écriture : Vazirmatn, Caveat, Aref Ruqaa, Lora et Noto Naskh Arabic (SIL Open Font License 1.1)',
-  'settings.credits.fontTypewriter': 'La police machine à écrire, Special Elite (Apache License 2.0)',
+  'settings.credits.fontTypewriter': 'La police machine à écrire, faite à partir de TT2020 (SIL Open Font License 1.1)',
   'settings.credits.art': 'Les arrière-plans et icônes de la boutique, ainsi que les autocollants pour photos, sont créés par Hevalo.',
   'tags.automatic': 'Automatique',
   'username.current': 'Actuel',

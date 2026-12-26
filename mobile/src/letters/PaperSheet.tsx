@@ -17,6 +17,7 @@ import {
   letterPaperSvg,
   paintColor,
   paperColors,
+  paperInsets,
   paperLay,
   strokeEnd,
   strokeLayers,
@@ -43,11 +44,12 @@ import { useTheme } from '../theme/ThemeProvider';
 import type { Held } from '../theme/useHolding';
 import { fontScaleCap, layout, radii, typography } from '../theme/tokens';
 import { Icon } from '../theme/Icon';
-import { DRAWING_DEEPEST, NOTE_WIDTH, pagesFor, writingInsets, type Pen } from './paperKit';
+import { DRAWING_DEEPEST, NOTE_WIDTH, pagesFor, type Pen } from './paperKit';
 import type { LiveLine } from './usePen';
 import { usePageWidth } from '../theme/pageWidth';
 import { FONT_NAME, faceStyle, fontOf, useWritingFaces } from '../writing/faces';
 import { SheetShade } from '../writing/SheetShade';
+import { TypedInk } from '../writing/TypedInk';
 import { PaperLayers } from './PaperLayers';
 import { StickerLayer } from './StickerArt';
 import { paperStickers } from './stickerKit';
@@ -150,10 +152,10 @@ export function describePaper(t: Translate, decor: { paper: LetterPaper; strokes
 }
 
 /** A sheet's width before layout reports it: the screen width inside its gutters, or a phone's where there is no screen (tests). */
-export function useSheetWidth(): [number, (w: number) => void] {
+export function useSheetWidth(bleed = 0): [number, (w: number) => void] {
   const screen = usePageWidth();
   const [measured, setMeasured] = useState(0);
-  const guess = screen > 0 ? screen - layout.gutter * 2 : 340;
+  const guess = (screen > 0 ? screen - layout.gutter * 2 : 340) + bleed * 2;
   return [measured > 0 ? measured : guess, setMeasured];
 }
 
@@ -175,7 +177,7 @@ export function writingType(scale: number, paper: LetterPaper, text = ''): TextS
 
 /** The writing's frame: from its first line down, inset as the paper's style asks. */
 export function writingFrame(paper: LetterPaper, scale: number): ViewStyle {
-  const inset = writingInsets(paper.style);
+  const inset = paperInsets(paper);
   return { paddingTop: paperLay(paper).top * scale, paddingLeft: inset.left * scale, paddingRight: inset.right * scale };
 }
 
@@ -224,7 +226,7 @@ export const PaperPicture = memo(function PaperPicture({
         <PaperLayers paper={paper} width={width} top={head} height={tall - head - foot} />
         {ends ? <SvgXml xml={ends} width={width} height={tall} style={StyleSheet.absoluteFill} /> : null}
       </View>
-      <SheetShade colors={colors} length={length} width={width} bent={bent} />
+      <SheetShade colors={colors} length={length} width={width} bent={bent} flecked={fontOf(paper) === 'typewriter' && !paper.feel} />
       {strokes && strokes.length > 0 ? <StrokeLines strokes={strokes} tone={paper.tone} length={length} width={width} /> : null}
     </>
   );
@@ -476,7 +478,9 @@ export function LetterOnPaper({
   const length = pagesFor(scale > 0 ? lay.top + written / scale + lay.foot : 0, strokes, notes, stickers) * PAPER_H;
   // Who it is from stands at the head, or under what is printed there.
   const headTop = 34 + (PAPER_PRINT[paper.style]?.head ?? 0) * 0.86 + (paper.edge ? PAPER_EDGE[paper.edge].head : 0);
-  const inset = writingInsets(paper.style);
+  const inset = paperInsets(paper);
+  const typed = fontOf(paper) === 'typewriter';
+  const type = [writingType(scale, paper, body), writingDirection(body, rtl)];
   const head = `${t('letters.fromWhom', { name: from })}, ${when}. ${describePaper(t, { paper, strokes, notes })}${pinned ? ` ${t('letters.pin.mark')}.` : ''}`;
   return (
     <View
@@ -502,14 +506,17 @@ export function LetterOnPaper({
       </View>
       <View pointerEvents="box-none" style={writingFrame(paper, scale)}>
         <ArabicScript.Provider value={false}>
-          <Text
-            allowFontScaling={false}
-            selectable
-            onLayout={(e) => setWritten(e.nativeEvent.layout.height)}
-            style={[writingType(scale, paper, body), writingDirection(body, rtl), { color: colors.ink }]}
-          >
-            {body}
-          </Text>
+          <View>
+            {/* A typewriter's ink is drawn in codes of its own, so the words to pick out and copy lie clear over it. */}
+            {typed ? (
+              <Text {...HIDDEN} allowFontScaling={false} style={[styles.under, type]}>
+                <TypedInk text={body} ink={colors.ink} />
+              </Text>
+            ) : null}
+            <Text allowFontScaling={false} selectable onLayout={(e) => setWritten(e.nativeEvent.layout.height)} style={[type, { color: typed ? 'transparent' : colors.ink }]}>
+              {body}
+            </Text>
+          </View>
         </ArabicScript.Provider>
       </View>
       {notes.map((note, i) => (
@@ -530,6 +537,7 @@ const styles = StyleSheet.create({
   // Barely rounded corners, and a hairline where the paper meets the screen.
   sheet: { alignSelf: 'stretch', overflow: 'hidden', borderRadius: radii.xs, borderWidth: StyleSheet.hairlineWidth },
   picture: { position: 'absolute', left: 0, right: 0, top: 0 },
+  under: { position: 'absolute', left: 0, right: 0, top: 0 },
   head: { position: 'absolute', alignItems: 'baseline', justifyContent: 'space-between', gap: 8 },
   headEnd: { alignItems: 'center', gap: 4, flexShrink: 0 },
   from: { flexShrink: 1, fontSize: typography.sizes.text, fontWeight: typography.weights.bold },

@@ -12,7 +12,7 @@ vi.mock('expo-image-picker', () => ({}));
 vi.mock('expo-camera', () => ({ CameraView: () => null, useCameraPermissions: () => [{ granted: true, status: 'granted', canAskAgain: true }, async () => undefined] }));
 vi.mock('expo-file-system/legacy', () => ({ documentDirectory: null }));
 import { act, cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react';
-import { DEFAULT_PAPER, postDraftStorageKey } from '@kurda/shared';
+import { READY_PAPERS, TYPED_TEXT, postDraftStorageKey } from '@kurda/shared';
 import { renderWithProviders } from '../reports/testing/harness';
 import { patchReactNativeWeb } from '../reports/testing/rnWebPatches';
 import { fakeClient, ok, testAuth } from '../reports/testing/auth';
@@ -107,7 +107,7 @@ describe('who may reply to a new post', () => {
       type: 'gotin',
       body: 'Tenê ji bo hevalan',
       replyRule: 'friends',
-      decor: { paper: { ...DEFAULT_PAPER, text: 104 }, strokes: [], notes: [] },
+      decor: { paper: { ...READY_PAPERS[0], text: TYPED_TEXT.latin }, strokes: [], notes: [] },
     });
   });
 

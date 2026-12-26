@@ -1,38 +1,76 @@
 import { memo } from 'react';
 import { StyleSheet, View } from 'react-native';
-import Svg, { Path } from 'react-native-svg';
+import Moving, { useAnimatedStyle, type SharedValue } from 'react-native-reanimated';
+import Svg, { Defs, LinearGradient, Path, Rect, Stop } from 'react-native-svg';
 import { useTheme } from '../theme/ThemeProvider';
 
 /**
- * The sheet's top as the reference draws it: its corners rounded long and deep, as a sheet curls away over the platen.
+ * The sheet's top as the reference draws it: its corners rounded long and deep, as a sheet curls away over the platen,
+ * and deeper still in the typewriter (`deep`), where the curve stays in sight as the paper is fed up under it (`gone`)
+ * and the lines go out of sight round the bend.
  * A view cannot be cut to a curve, so the screen's colour is laid over the sheet outside the curve and the sheet's edge
  * drawn along it; the screen's gradient spans only a few shades, so its middle one matches. It sits at the top of
  * what holds the sheet, beside the sheet itself. Decoration only.
  */
-export const SheetTop = memo(function SheetTop({ width, edge }: { width: number; edge: string }): React.JSX.Element | null {
+export const SheetTop = memo(function SheetTop({ width, edge, sheet, deep = false, gone }: SheetTopProps): React.JSX.Element | null {
   const { colors } = useTheme();
+  const stay = useAnimatedStyle(() => ({ transform: [{ translateY: gone ? gone.get() : 0 }] }));
+  const hide = useAnimatedStyle(() => ({ opacity: gone && gone.get() > 0 ? 1 : 0 }));
   if (width <= 0) return null;
-  const rx = Math.min(width * CURVE_ACROSS, 44);
-  const ry = Math.min(width * CURVE_DOWN, 88);
+  const { across, down, widest } = deep ? DEEP : CURVE;
+  const [rx, ry] = [across, down].map((share) => Math.min(width, widest) * share) as [number, number];
   const outside = `M0 0H${width}V${ry}A${rx} ${ry} 0 0 0 ${width - rx} 0H${rx}A${rx} ${ry} 0 0 0 0 ${ry}Z`;
   // The edge along the curve, set in by half its width so it meets the sheet's own hairline at the sides.
   const e = StyleSheet.hairlineWidth / 2;
   const rim = `M${e} ${ry}A${rx - e} ${ry - e} 0 0 1 ${rx} ${e}H${width - rx}A${rx - e} ${ry - e} 0 0 1 ${width - e} ${ry}`;
   // Touches go through to the sheet's corners and whatever is laid over them, on every platform.
   return (
-    <View pointerEvents="none" aria-hidden style={[styles.top, { width, height: ry + 1 }]} testID="writing-sheet-top">
+    <Moving.View pointerEvents="none" aria-hidden style={[styles.top, { width, height: ry + 1 }, stay]} testID="writing-sheet-top">
       <Svg width={width} height={ry + 1}>
+        {gone ? (
+          <>
+            <Defs>
+              <LinearGradient id="hv-sheet-bend" x1="0" y1="0" x2="0" y2="1">
+                <Stop offset="0" stopColor={sheet} stopOpacity={1} />
+                <Stop offset="0.3" stopColor={sheet} stopOpacity={0.85} />
+                <Stop offset="1" stopColor={sheet} stopOpacity={0} />
+              </LinearGradient>
+            </Defs>
+            <Rect x={0} y={0} width={width} height={BEND} fill="url(#hv-sheet-bend)" />
+          </>
+        ) : null}
         <Path d={outside} fill={colors.gradient[1]} />
         <Path d={rim} stroke={edge} strokeWidth={StyleSheet.hairlineWidth} fill="none" />
       </Svg>
-    </View>
+      {gone ? (
+        <Moving.View style={[styles.over, hide]}>
+          <View style={[styles.wall, { backgroundColor: colors.gradient[1] }]} />
+        </Moving.View>
+      ) : null}
+    </Moving.View>
   );
 });
 
-/** How far across and down the curve of each top corner runs, as parts of the sheet's width (the reference's). */
-const CURVE_ACROSS = 0.1;
-const CURVE_DOWN = 0.2;
+interface SheetTopProps {
+  width: number;
+  /** The colour of the sheet's edge, and of the sheet. */
+  edge: string;
+  sheet: string;
+  deep?: boolean;
+  /** How far the sheet's head has gone out of sight above the page, in points. */
+  gone?: SharedValue<number>;
+}
+
+/** How far over the curve the room is painted once the head has gone, to hide what went round the bend, in points. */
+const OVER = 14;
+/** How far down the bend a line fades, in points. */
+const BEND = 26;
+/** How far across and down the curve of each top corner runs, as parts of the sheet's width up to its `widest`, in points. */
+const CURVE = { across: 0.1, down: 0.2, widest: 440 } as const;
+const DEEP = { across: 0.11, down: 0.33, widest: 460 } as const;
 
 const styles = StyleSheet.create({
   top: { position: 'absolute', left: 0, top: 0 },
+  over: { position: 'absolute', left: 0, right: 0, top: -OVER, height: OVER + 0.5 },
+  wall: { flex: 1 },
 });

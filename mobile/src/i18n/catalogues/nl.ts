@@ -1510,7 +1510,7 @@ export const nl: Catalog = {
   'settings.credits.icons': 'Phosphor Icons (MIT License)',
   'settings.credits.emoji': 'Noto Emoji-afbeeldingen van Google, in de foto-editor op hevalo.app, verkleind en opnieuw gecodeerd (Apache License 2.0)',
   'settings.credits.fonts': 'Lettertypen om in te schrijven: Vazirmatn, Caveat, Aref Ruqaa, Lora en Noto Naskh Arabic (SIL Open Font License 1.1)',
-  'settings.credits.fontTypewriter': 'Het typemachinelettertype Special Elite (Apache License 2.0)',
+  'settings.credits.fontTypewriter': 'Het typemachinelettertype, gemaakt van TT2020 (SIL Open Font License 1.1)',
   'settings.credits.art': 'De achtergronden en iconen in de winkel en de fotostickers maakt Hevalo zelf.',
   'tags.automatic': 'Automatisch',
   'username.current': 'Huidig',

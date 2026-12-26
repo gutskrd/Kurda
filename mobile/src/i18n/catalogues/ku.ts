@@ -1512,7 +1512,7 @@ export const ku: Catalog = {
   'settings.credits.icons': 'Phosphor Icons (MIT License)',
   'settings.credits.emoji': 'Wêneyên Noto Emoji yên Google, di edîtora wêneyan a hevalo.app de, mezinahî û format guhertî (Apache License 2.0)',
   'settings.credits.fonts': 'Fontên nivîsê: Vazirmatn, Caveat, Aref Ruqaa, Lora û Noto Naskh Arabic (SIL Open Font License 1.1)',
-  'settings.credits.fontTypewriter': 'Fonta daktîloyê, Special Elite (Apache License 2.0)',
+  'settings.credits.fontTypewriter': 'Fonta daktîloyê, ji TT2020 hatiye çêkirin (SIL Open Font License 1.1)',
   'settings.credits.art': 'Paşxane û îkonên Firoşgehê û zeliqokên wêneyan ji aliyê Hevalo ve hatine çêkirin.',
   'tags.automatic': 'Xweber',
   'username.current': 'Niha',

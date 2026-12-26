@@ -1,7 +1,7 @@
 import { useCallback, useMemo, useRef, useState, type SetStateAction } from 'react';
 import { Keyboard } from 'react-native';
 import {
-  DEFAULT_PAPER, PAGE_BREAK, bindPages, heldText, paperPages, paperText, readPostSides, splitPages, withPageWords, writtenPages,
+  DEFAULT_PAPER, PAGE_BREAK, READY_PAPERS, bindPages, heldText, paperPages, paperText, readPostSides, splitPages, withPageWords, writtenPages,
   type LetterDecor, type LetterPaper, type PostSides,
 } from '@kurda/shared';
 import { EMPTY_DRAWING, type Drawing } from '../letters/paperKit';
@@ -38,7 +38,7 @@ interface Size {
  * The words stay in the draft's body, one page after another (shared post-pages.ts); the rest is kept apart from the
  * draft while writing and joined to it (`decor`) to save and send. The desk shows one page at a time, `page`.
  *
- * A post begins on the paper last chosen, and a page's words are as large as suits them, growing smaller as they are
+ * A post begins on the paper last chosen, the first time on the typewriter's, and a page's words are as large as suits them, growing smaller as they are
  * written; once something is drawn beside them they keep their size. A caption begins on plain paper.
  *
  * Pictures and a drawing cannot share a post, so adding pictures to pages with something drawn or stuck on them asks
@@ -55,7 +55,7 @@ export function usePostPaper({ body, onBody, pictured }: { body: string; onBody:
   const page = Math.min(at, pages.length - 1);
   const words = pages[page]!;
   const sheet = sheets[page] ?? sheets[0]!;
-  const look = chosen ?? (pictured && !sides ? DEFAULT_PAPER : (last ?? DEFAULT_PAPER));
+  const look = chosen ?? (pictured && !sides ? DEFAULT_PAPER : (last ?? READY_PAPERS[0]!));
 
   const sizes = useRef(new Map<number, Size>());
   const texts = pages.map((written, i) => {

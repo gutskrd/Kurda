@@ -53,17 +53,17 @@ describe('the writing faces', () => {
     writingFaceStyle('hand', 'Silav');
     writingFaceStyle('hand', 'Rojbaş');
     writingFaceStyle('typewriter', 'Silav');
-    expect(added.map((f) => f.family)).toEqual(['Caveat-Regular', 'SpecialElite-Regular']);
+    expect(added.map((f) => f.family)).toEqual(['Caveat-Regular', 'HevaloType-Regular']);
     expect(added[0]!.source).toBe("url(/fonts/Caveat-Regular.woff2) format('woff2')");
     expect(added[0]!.descriptors).toEqual({ display: 'swap', sizeAdjust: '130%' });
-    expect(added[1]!.descriptors.sizeAdjust).toBe('100%');
+    expect(added[1]!.descriptors.sizeAdjust).toBe('93.6%');
     expect(document.fonts.add).toHaveBeenCalledTimes(2);
   });
 
   it('still names the face where the browser cannot load one', async () => {
     vi.stubGlobal('FontFace', undefined);
     const { writingFaceStyle } = await fresh();
-    expect(writingFaceStyle('typewriter', 'Silav')).toEqual({ '--writing-face': "'SpecialElite-Regular', var(--font-sans)" });
+    expect(writingFaceStyle('typewriter', 'Silav')).toEqual({ '--writing-face': "'HevaloType-Regular', var(--font-sans)" });
     expect(added).toEqual([]);
   });
 

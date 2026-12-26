@@ -74,6 +74,9 @@ import { PictureStickers } from './PictureStickers';
 import { PostLook } from './PostLook';
 import { PaperDesk, type DeskWords, type PaperDeskProps } from '../letters/PaperDesk';
 import { usePaperScroll } from '../letters/usePaperScroll';
+import { usePageWidth } from '../theme/pageWidth';
+import { TypeRoom, useTypeRoom } from '../writing/TypeRoom';
+import { fontOf } from '../writing/faces';
 import { useSheetColors } from '../letters/PaperSheet';
 import { useReducedMotion } from '../a11y/useReducedMotion';
 import { decorative } from '../a11y/a11y';
@@ -134,17 +137,15 @@ export function composePresentation(start: ComposeStart | undefined): 'modal' | 
  * by a screen reader's actions, or from its details. At everyone's limit, a known adult the checkout lets buy is told Hevalo+
  * members can add more.
  */
-export function ComposeScreen({
-  postId,
-  pictures: brought,
-  onExit,
-  pick = pickFromLibrary,
-  upload = uploadPicture,
-  store,
-  startWithPictures = false,
-  start,
-  asMeme = false,
-}: {
+export function ComposeScreen(props: ComposeScreenProps): React.JSX.Element {
+  return (
+    <TypeRoom>
+      <Composer {...props} />
+    </TypeRoom>
+  );
+}
+
+interface ComposeScreenProps {
   postId?: string;
   /** Pictures the app made for the post (a painted card), in it as it opens. */
   pictures?: PickedPicture[];
@@ -159,7 +160,19 @@ export function ComposeScreen({
   upload?: typeof uploadPicture;
   /** Where the draft is kept; this phone's storage when left out. */
   store?: DeviceStore;
-}): React.JSX.Element {
+}
+
+function Composer({
+  postId,
+  pictures: brought,
+  onExit,
+  pick = pickFromLibrary,
+  upload = uploadPicture,
+  store,
+  startWithPictures = false,
+  start,
+  asMeme = false,
+}: ComposeScreenProps): React.JSX.Element {
   const { client, user } = useAuth();
   const navigation = useNavigation<RootNavigation>();
   const canBuyPlus = useCanBuy('plus');
@@ -589,6 +602,10 @@ export function ComposeScreen({
         ]
       : null;
 
+  // The typewriter's paper lies in a dark room of its own, as wide as a phone's screen.
+  useTypeRoom(ready && !prints && !held && !postsOff && fontOf(paper) === 'typewriter');
+  const bleed = usePageWidth() <= COLUMN ? spacing.md : 0;
+
   return (
     <GradientBackground>
       <View
@@ -744,6 +761,7 @@ export function ComposeScreen({
                     asked={asked}
                     short={!!poll}
                     below={poll ? POLL_SHOWS : 0}
+                    bleed={bleed}
                     onTools={setDeskTools}
                     testID="composer-paper"
                   />
@@ -894,10 +912,13 @@ const FACE = 36;
 /** How much of a poll shows under its question as that is typed: its name and the first choice, in points. */
 const POLL_SHOWS = 116;
 
+/** How wide the page is written on a screen wider than a phone's, in points. */
+const COLUMN = 640;
+
 const styles = StyleSheet.create({
   flex: { flex: 1 },
   // On a tablet or a wide window the composer keeps a reading width.
-  column: { width: '100%', maxWidth: 640, alignSelf: 'center' },
+  column: { width: '100%', maxWidth: COLUMN, alignSelf: 'center' },
   who: { alignItems: 'center', gap: spacing.ms },
   // Edge to edge, so what goes by under them is hidden across the whole page.
   tools: {

@@ -1511,7 +1511,7 @@ export const tr: Catalog = {
   'settings.credits.icons': 'Phosphor Icons (MIT License)',
   'settings.credits.emoji': 'Google’ın Noto Emoji görselleri, hevalo.app’in fotoğraf düzenleyicisinde, yeniden boyutlandırılıp yeniden kodlandı (Apache License 2.0)',
   'settings.credits.fonts': 'Yazı tipleri: Vazirmatn, Caveat, Aref Ruqaa, Lora ve Noto Naskh Arabic (SIL Open Font License 1.1)',
-  'settings.credits.fontTypewriter': 'Daktilo yazı tipi Special Elite (Apache License 2.0)',
+  'settings.credits.fontTypewriter': 'TT2020’den yapılan daktilo yazı tipi (SIL Open Font License 1.1)',
   'settings.credits.art': 'Mağazadaki arka planları ve simgeleri, fotoğraf çıkartmalarını Hevalo kendisi yapıyor.',
   'tags.automatic': 'Otomatik',
   'username.current': 'Mevcut',

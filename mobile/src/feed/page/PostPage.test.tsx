@@ -66,6 +66,15 @@ describe('a post that mentions people', () => {
     expect(navigation.navigate).toHaveBeenCalledWith('UserProfile', { userId: 'u5' });
   });
 
+  it('says the words of a typewriter’s paper as they were written, however they are inked, with the names still in their green', () => {
+    const typed = { ...DEFAULT_PAPER, font: 'typewriter' as const };
+    open(page({ ...called, excerpt: 'Spas ji bo her tiştî, @berfin!', decor: { paper: typed, strokes: [], notes: [] } }));
+    const words = screen.getByLabelText(/^Spas ji bo her tiştî, .*@berfin.*!$/);
+    // Drawn from the letters' other casts, so only the label can be read.
+    expect(words.textContent).not.toContain('Spas ji bo her tiştî');
+    expect(getComputedStyle(screen.getByRole('link', { name: '@berfin' })).color).toBe(rgb(mentionInk(typed).color));
+  });
+
   it('opens them from the words over a picture', () => {
     open(page({ ...called, images: [picture], imageUrl: picture.url }));
     fireEvent.click(within(screen.getByTestId('page-caption')).getByRole('link', { name: '@berfin' }));

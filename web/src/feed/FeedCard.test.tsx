@@ -478,14 +478,14 @@ describe('a post written on paper', () => {
     expect(link).toHaveAttribute('href', '/app/library/s1');
     const sheet = link.querySelector<HTMLElement>('.post-sheet.is-card .paper-sheet')!;
     expect(sheet.style.getPropertyValue('--sheet')).toBe('#fbeae6');
-    expect(sheet.style.getPropertyValue('--writing-face')).toBe("'SpecialElite-Regular', var(--font-sans)");
+    expect(sheet.style.getPropertyValue('--writing-face')).toBe("'HevaloType-Regular', var(--font-sans)");
     expect(within(sheet).getByText('Rojeke em derketin rê.')).toHaveClass('paper-body');
     expect(within(link).getByRole('img', { name: 'There’s a drawing on this post.' })).toBeInTheDocument();
     expect(within(within(link).getByRole('list', { name: 'Notes on the post' })).getByText('Bijî!')).toBeInTheDocument();
     // the title is above the paper, in the same face
     const title = within(link).getByRole('heading', { name: 'Çîroka min' });
     expect(title).toHaveClass('is-written');
-    expect(title.style.getPropertyValue('--writing-face')).toBe("'SpecialElite-Regular', var(--font-sans)");
+    expect(title.style.getPropertyValue('--writing-face')).toBe("'HevaloType-Regular', var(--font-sans)");
     expect(title.compareDocumentPosition(sheet) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 

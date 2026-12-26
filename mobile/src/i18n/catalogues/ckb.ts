@@ -1511,7 +1511,7 @@ export const ckb: Catalog = {
   'settings.credits.icons': 'Phosphor Icons (MIT License)',
   'settings.credits.emoji': 'وێنەکانی Noto Emoji لە Google، لە دەستکاریکەری وێنەی hevalo.app، قەبارە و فۆرماتیان گۆڕدراوە (Apache License 2.0)',
   'settings.credits.fonts': 'فۆنتەکانی نووسین: Vazirmatn، Caveat، Aref Ruqaa، Lora و Noto Naskh Arabic (SIL Open Font License 1.1)',
-  'settings.credits.fontTypewriter': 'فۆنتی ئامێری تایپ، Special Elite (Apache License 2.0)',
+  'settings.credits.fontTypewriter': 'فۆنتی ئامێری تایپ، لە TT2020 دروست کراوە (SIL Open Font License 1.1)',
   'settings.credits.art': 'پاشبنەما و ئایکۆنەکانی فرۆشگا و ستیکەرەکانی وێنە، Hevalo خۆی دروستیان دەکات.',
   'tags.automatic': 'خۆکار',
   'username.current': 'ناوی ئێستا',

@@ -56,14 +56,14 @@ export function caretPlace(linesBefore: number, prefixLines: number, x: number):
 }
 
 /**
- * How the carriage goes to the caret: a key typed moves it along the line, a new line typed sends it back with a
- * carriage return, and anything else (a tap elsewhere, the first place) puts it there at once.
+ * How the carriage goes to the caret: a key typed moves it along the line, a new line typed, or several at once, sends
+ * it back with a carriage return, and anything else (a tap elsewhere, the first place) puts it there at once.
  */
 export type CarriageMove = 'type' | 'return' | 'jump';
 
 export function carriageMove(from: CaretPlace | null, to: CaretPlace, typed: boolean): CarriageMove {
   if (!from) return 'jump';
-  if (typed && to.line === from.line + 1) return 'return';
+  if (typed && to.line > from.line) return 'return';
   if (to.line === from.line) return 'type';
   // A line taken back by deleting is still the hand on the keys, so it glides there too.
   return typed && to.line === from.line - 1 ? 'type' : 'jump';

@@ -19,6 +19,7 @@ import {
   NOTE_TURN_MAX,
   PAPER_H,
   PAPER_W,
+  TYPED_TEXT,
   letterThreadPath,
   paperColors,
   strokeEnd,
@@ -639,7 +640,22 @@ describe('the composer', () => {
     expect(screen.getByTestId('writing-head-typewriter')).toBeTruthy();
     expect(screen.getByTestId('c-input').getAttribute('aria-label')).toBe('Your letter. Paper: Cream, Lined. Font: Typewriter.');
     await writeAndSend();
-    expect(sent[0]!.decor.paper).toEqual({ ...DEFAULT_PAPER, font: 'typewriter' });
+    expect(sent[0]!.decor.paper).toEqual({ ...DEFAULT_PAPER, font: 'typewriter', text: TYPED_TEXT.latin });
+  });
+
+  it('turns the typewriter’s lamp on and off with a hold on its capsule', async () => {
+    compose({ paper: { ...DEFAULT_PAPER, font: 'typewriter' } });
+    const hold = async () => {
+      fireEvent.mouseDown(screen.getByTestId('writing-capsule'), { button: 0, buttons: 1 });
+      await act(async () => new Promise((done) => setTimeout(done, 700)));
+      fireEvent.mouseUp(screen.getByTestId('writing-capsule'), { button: 0 });
+    };
+    expect(screen.queryByTestId('writing-lamp')).toBeNull();
+    await hold();
+    expect(screen.getByTestId('writing-lamp')).toBeTruthy();
+    expect(screen.getByRole('switch', { name: 'Lights out' }).getAttribute('aria-checked')).toBe('true');
+    await hold();
+    expect(screen.queryByTestId('writing-lamp')).toBeNull();
   });
 
   it('keeps no face on a letter written in the app’s own', async () => {
@@ -826,6 +842,11 @@ describe('a letter as it is read', () => {
     renderWithProviders(<LetterSheet letter={letter()} from="Baran" />);
     expect(screen.getByTestId('letter-l2').querySelector('[data-markup]')?.getAttribute('data-markup')).toContain(paperColors(DEFAULT_PAPER).sheet);
     expect(screen.getByLabelText(/Paper: Cream, Lined\.$/)).toBeTruthy();
+  });
+
+  it('keeps the words of a typed letter as they were written, over their ink, to be read aloud and copied', () => {
+    renderWithProviders(<LetterSheet letter={letter({ decor: { paper: { ...DEFAULT_PAPER, font: 'typewriter', text: TYPED_TEXT.latin }, strokes: [], notes: [] } })} from="Baran" />);
+    expect(getComputedStyle(screen.getByText('Silav Rojda! Ez Baran im, ji Hewlêrê.')).color).toBe('rgba(0, 0, 0, 0)');
   });
 
   it('is a plain card once it has been taken down, with nothing of its paper, drawing or notes', () => {

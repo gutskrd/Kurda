@@ -28,7 +28,7 @@ vi.mock('expo-camera', async () => {
 vi.mock('expo-file-system/legacy', () => ({ documentDirectory: null }));
 import { Platform } from 'react-native';
 import { act, cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react';
-import { DEFAULT_PAPER, PICTURE_CHECKS_PATH, STICKERS_MAX, STICKER_SIZE, paperColors, postDraftStorageKey, writingFace, type LetterDecor, type PaperSticker } from '@kurda/shared';
+import { DEFAULT_PAPER, PICTURE_CHECKS_PATH, READY_PAPERS, STICKERS_MAX, STICKER_SIZE, TYPED_TEXT, paperColors, postDraftStorageKey, writingFace, type LetterDecor, type PaperSticker } from '@kurda/shared';
 import { renderWithProviders } from '../reports/testing/harness';
 import { patchReactNativeWeb } from '../reports/testing/rnWebPatches';
 import { fail, fakeClient, ok, testAuth } from '../reports/testing/auth';
@@ -89,6 +89,9 @@ const postButton = () => screen.getByRole('button', { name: 'Post' });
 // An empty Post stays pressable to say why it is gray, so it is known by its fade as well as by being switched off.
 // An off button fades its face, the button's first child.
 const disabled = (el: HTMLElement) => el.getAttribute('aria-disabled') === 'true' || getComputedStyle(el.firstElementChild ?? el).opacity === '0.5';
+
+/** What somebody who has not chosen a paper yet writes on: the typewriter's, in the size it types in. */
+const TYPED = { ...READY_PAPERS[0], text: TYPED_TEXT.latin };
 
 beforeEach(async () => {
   await resetLastPaper();
@@ -202,7 +205,7 @@ describe('writing a post', () => {
     expect(disabled(postButton())).toBe(false);
     fireEvent.click(postButton());
     await waitFor(() =>
-      expect(client.calls.find((c) => c.method === 'POST' && c.path === '/library/posts')?.body).toEqual({ type: 'story', title: 'Rovî û Gur', body: 'Carekê hebû…', decor: { paper: { ...DEFAULT_PAPER, text: 104 }, strokes: [], notes: [] } }),
+      expect(client.calls.find((c) => c.method === 'POST' && c.path === '/library/posts')?.body).toEqual({ type: 'story', title: 'Rovî û Gur', body: 'Carekê hebû…', decor: { paper: TYPED, strokes: [], notes: [] } }),
     );
   });
 
@@ -728,7 +731,7 @@ describe('source and credit', () => {
     fireEvent.change(screen.getByLabelText('Source or credit'), { target: { value: 'Gotina pêşiyan' } });
     fireEvent.click(postButton());
     await waitFor(() =>
-      expect(client.calls.find((c) => c.method === 'POST' && c.path === '/library/posts')?.body).toEqual({ type: 'gotin', body: 'Dar bi rehan e.', sourceCredit: 'Gotina pêşiyan', decor: { paper: { ...DEFAULT_PAPER, text: 104 }, strokes: [], notes: [] } }),
+      expect(client.calls.find((c) => c.method === 'POST' && c.path === '/library/posts')?.body).toEqual({ type: 'gotin', body: 'Dar bi rehan e.', sourceCredit: 'Gotina pêşiyan', decor: { paper: TYPED, strokes: [], notes: [] } }),
     );
   });
 });
@@ -981,14 +984,14 @@ describe('writing on paper', () => {
     expect(screen.getByTestId('composer-paper-sheet')).toBeTruthy();
     fireEvent.click(screen.getByRole('tab', { name: 'Paper' }));
     fireEvent.click(screen.getByRole('tab', { name: 'Font' }));
-    fireEvent.click(screen.getByRole('radio', { name: 'Typewriter' }));
+    fireEvent.click(screen.getByRole('radio', { name: 'Handwriting' }));
     fireEvent.click(screen.getByRole('tab', { name: 'Write' }));
-    expect(screen.getByLabelText('Your post').style.fontFamily).toContain(writingFace('typewriter', 'Silav')!.family);
-    await waitFor(() => expect(JSON.parse(store.data.get(KEY)!).decor.paper.font).toBe('typewriter'));
+    expect(screen.getByLabelText('Your post').style.fontFamily).toContain(writingFace('hand', 'Silav')!.family);
+    await waitFor(() => expect(JSON.parse(store.data.get(KEY)!).decor.paper.font).toBe('hand'));
 
     fireEvent.click(postButton());
     await waitFor(() =>
-      expect(posted(client)).toEqual({ type: 'gotin', body: 'Silav', decor: { paper: { ...DEFAULT_PAPER, font: 'typewriter', text: 104 }, strokes: [], notes: [] } }),
+      expect(posted(client)).toEqual({ type: 'gotin', body: 'Silav', decor: { paper: { ...READY_PAPERS[0], font: 'hand', text: 104 }, strokes: [], notes: [] } }),
     );
   });
 
@@ -1003,7 +1006,7 @@ describe('writing on paper', () => {
     await waitFor(() => expect(disabled(postButton())).toBe(false));
 
     fireEvent.click(postButton());
-    await waitFor(() => expect(posted(client)).toMatchObject({ body: '', decor: { paper: DEFAULT_PAPER, notes: [] } }));
+    await waitFor(() => expect(posted(client)).toMatchObject({ body: '', decor: { paper: READY_PAPERS[0], notes: [] } }));
     expect((posted(client) as { decor: LetterDecor }).decor.strokes).toHaveLength(1);
   });
 
@@ -1240,7 +1243,7 @@ describe('stickers on a post', () => {
     await screen.findByLabelText('Your post');
     await waitFor(() => expect(screen.getByTestId('composer-paper-sticker-0')).toBeTruthy());
     fireEvent.click(postButton());
-    await waitFor(() => expect(posted(client)).toEqual({ type: 'gotin', body: 'Silav', decor: { paper: { ...DEFAULT_PAPER, text: 104 }, strokes: [], notes: [], stickers: [stuck] } }));
+    await waitFor(() => expect(posted(client)).toEqual({ type: 'gotin', body: 'Silav', decor: { paper: TYPED, strokes: [], notes: [], stickers: [stuck] } }));
   });
 
   it('says a post refused for too many stickers in the stickers’ own number', async () => {

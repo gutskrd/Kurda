@@ -4,11 +4,15 @@
  */
 import { edgeGround } from './art/paper-edge.js';
 import { mix } from './art/svg.js';
-import { PAPER_H, PAPER_SIDE, PAPER_TEXTS, PAPER_W, isDarkTone, paperColors, paperLay, type LetterDecor, type LetterPaper } from './letter-paper.js';
+import {
+  PAPER_H, PAPER_SIDE, PAPER_TEXTS, PAPER_W, TYPED_TEXT, isDarkTone, isTypedText, paperColors, paperLay, type LetterDecor, type LetterPaper,
+} from './letter-paper.js';
 import { linesOf } from './post-page.js';
+import { writtenInArabic } from './writing-fonts.js';
 
 /** Sheets whose colour, lines, ink and face go together, the first one what a new writer begins on. */
 export const READY_PAPERS: readonly LetterPaper[] = [
+  { style: 'plain', tone: 'cream', ink: 'charcoal', font: 'typewriter' },
   { style: 'lined', tone: 'cream', ink: 'navy' },
   { style: 'kilim', tone: 'pomegranate', ink: 'charcoal' },
   { style: 'pomegranate', tone: 'white', ink: 'forest', font: 'book' },
@@ -36,7 +40,7 @@ export const READY_PAPERS: readonly LetterPaper[] = [
 ];
 
 /** The sheets a post is laid on whose writer chose none. A post keeps its sheet, so this list never changes. */
-const LAID_PAPERS = READY_PAPERS.slice(0, 12);
+const LAID_PAPERS = READY_PAPERS.slice(1, 13);
 
 /** The deep sheets a picture is laid on, so what is read over it is white as over any photo. */
 const ALBUM: readonly LetterPaper[] = (['night', 'forest', 'pomegranate', 'sea'] as const).map((tone) => ({ style: 'plain', tone, ink: 'charcoal' }));
@@ -76,7 +80,10 @@ export const samePaper = (a: LetterPaper, b: LetterPaper): boolean => a.style ==
 const EASY_DEEP = 620;
 
 /** What of a paper decides where its words go. */
-type Sheet = Pick<LetterPaper, 'style' | 'edge'>;
+type Sheet = Pick<LetterPaper, 'style' | 'edge' | 'font'>;
+
+/** The one size a typewriter writes these words in. */
+export const typedText = (words: string): number => (writtenInArabic(words) ? TYPED_TEXT.arabic : TYPED_TEXT.latin);
 
 /** The largest size at which these words stay within `deep`. `wide` is how wide their face runs beside the app's own. */
 function largest(sizes: readonly number[], words: string, sheet: Sheet, wide: number, deep: number): number {
@@ -85,7 +92,8 @@ function largest(sizes: readonly number[], words: string, sheet: Sheet, wide: nu
 }
 
 /** The size words are written in: the largest at which they stay on the upper half of the sheet. */
-export const paperText = (words: string, sheet: Sheet, wide = 1): number => largest(PAPER_TEXTS, words, sheet, wide, EASY_DEEP);
+export const paperText = (words: string, sheet: Sheet, wide = 1): number =>
+  sheet.font === 'typewriter' ? typedText(words) : largest(PAPER_TEXTS, words, sheet, wide, EASY_DEEP);
 
 /**
  * The size words keep while something is drawn beside them, so the two stay together: the one they had, smaller only
@@ -93,6 +101,7 @@ export const paperText = (words: string, sheet: Sheet, wide = 1): number => larg
  */
 export function heldText(had: number | undefined, words: string, sheet: Sheet, wide = 1): number | undefined {
   if (had === undefined) return undefined;
+  if (isTypedText(had) && sheet.font === 'typewriter') return typedText(words);
   const { top, foot } = paperLay({ style: sheet.style, edge: sheet.edge });
   return largest(PAPER_TEXTS.filter((text) => text <= had), words, sheet, wide, PAPER_H - top - foot);
 }

@@ -1,7 +1,8 @@
 // @vitest-environment jsdom
+import { describe, expect, it, vi } from 'vitest';
+vi.mock('react-native', () => import('react-native-web'));
 import { act, renderHook } from '@testing-library/react';
 import type { LayoutChangeEvent, NativeScrollEvent, NativeSyntheticEvent, ScrollView, View } from 'react-native';
-import { describe, expect, it, vi } from 'vitest';
 import { usePaperScroll } from './usePaperScroll';
 
 /** A page `seen` points high over `long` points of content. */
@@ -49,6 +50,18 @@ describe('usePaperScroll', () => {
     expect(scrollTo).not.toHaveBeenCalled();
   });
 
+  it('brings something taller than the page back to its head, which its foot had scrolled away', () => {
+    const { host, scrollTo } = pageOf(300, 900, true);
+    host.row?.('who')(at(0, 40));
+    host.by(250);
+    // Kept at the top of the page, and measured there.
+    host.row?.('tools')(at(250, 50));
+    host.row?.('choices')(at(106, 72));
+    // The choices of a tool taken in hand, with the sheet after them.
+    host.reveal(at(106, 700), { once: true });
+    expect(scrollTo).toHaveBeenLastCalledWith({ y: 56, animated: false });
+  });
+
   it('leaves no row over the sheet cut by the top edge', () => {
     const { host, scrollTo } = pageOf(300, 900);
     host.row?.('who')(at(0, 40));
@@ -89,5 +102,41 @@ describe('usePaperScroll', () => {
     expect(result.current.stuck).toBe(false);
     tall(150);
     expect(result.current.pinned).toBe(false);
+  });
+
+  it('tells how much of the sheet has gone by from under the tools, and from the top once the keyboard leaves no room to keep them', () => {
+    const { host, tall, long } = pageOf(300, 900, true);
+    host.row?.('tools')(at(0, 50));
+    host.sheet?.(at(50, 400));
+    long();
+    expect(host.gone?.get()).toBe(8);
+    tall(150);
+    expect(host.gone?.get()).toBe(0);
+  });
+
+  it('lets a typewriter roll the page, no further than its end, and moves it for nothing else meanwhile', () => {
+    const { host, scrollTo, scrolled } = pageOf(300, 900);
+    scrolled(100);
+    const roll = host.roll!;
+    expect(roll.begin(28)).toEqual({ by: 28, end: 128 });
+    // Asked for the caret while the paper is on its way, the page waits.
+    host.reveal(at(700, 20));
+    expect(scrollTo).not.toHaveBeenCalled();
+    // The next line begins before this one has gone up.
+    expect(roll.begin(28)).toEqual({ by: 28, end: 156 });
+    roll.done();
+    expect(scrollTo).toHaveBeenLastCalledWith({ y: 444, animated: false });
+    scrolled(590);
+    expect(roll.begin(28)).toEqual({ by: 10, end: 600 });
+  });
+
+  it('leaves a row over the sheet as the typewriter fed it by, while the caret is in sight', () => {
+    const { host, scrollTo, scrolled } = pageOf(300, 900);
+    host.row?.('choices')(at(100, 72));
+    scrolled(92);
+    host.roll!.begin(28);
+    host.roll!.done();
+    host.reveal(at(300, 20));
+    expect(scrollTo).not.toHaveBeenCalled();
   });
 });

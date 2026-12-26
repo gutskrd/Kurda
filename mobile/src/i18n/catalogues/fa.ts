@@ -1510,7 +1510,7 @@ export const fa: Catalog = {
   'settings.credits.icons': 'Phosphor Icons (MIT License)',
   'settings.credits.emoji': 'تصویرهای Noto Emoji از Google، در ویرایشگر عکس hevalo.app، با تغییر اندازه و قالب فایل (Apache License 2.0)',
   'settings.credits.fonts': 'فونت‌های نوشتن: Vazirmatn، Caveat، Aref Ruqaa، Lora و Noto Naskh Arabic (SIL Open Font License 1.1)',
-  'settings.credits.fontTypewriter': 'فونت ماشین‌تحریر، Special Elite (Apache License 2.0)',
+  'settings.credits.fontTypewriter': 'فونت ماشین‌تحریر، ساخته‌شده از TT2020 (SIL Open Font License 1.1)',
   'settings.credits.art': 'پس‌زمینه‌ها و نمادهای فروشگاه و استیکرهای عکس، کار خود Hevalo است.',
   'tags.automatic': 'خودکار',
   'username.current': 'فعلی',

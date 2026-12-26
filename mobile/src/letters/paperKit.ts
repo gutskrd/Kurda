@@ -5,10 +5,8 @@ import {
   DRAWN_PAGES_MAX,
   NOTE_TURN_MAX,
   PAPER_H,
-  PAPER_MARGIN_X,
   PAPER_PAGES,
   PAPER_RULE,
-  PAPER_SIDE,
   PAPER_TOP,
   PAPER_W,
   STROKE_WIDTHS,
@@ -19,10 +17,10 @@ import {
   strokePasses,
   type DrawTool,
   type LetterDecor,
+  type LetterPaper,
   type PaperNote,
   type PaperSticker,
   type PaperStroke,
-  type PaperStyle,
 } from '@kurda/shared';
 
 /**
@@ -317,11 +315,6 @@ export function finishedStroke({ tool, color, width, points: drawn }: Pen & { po
   return { tool, color, width, points: [...points] };
 }
 
-/** The writing's horizontal insets; on 'margin' paper it starts a little after the red line. */
-export function writingInsets(style: PaperStyle): { left: number; right: number } {
-  return { left: style === 'margin' ? PAPER_MARGIN_X + 30 : PAPER_SIDE, right: PAPER_SIDE };
-}
-
 /**
  * The sheet's page count: two once the writing (`writing`, its depth in page units with the room under it), a drawing, a
  * note or a sticker reaches past the first. Longer writing adds pages one at a time, though only the first two may be drawn on.
@@ -339,6 +332,9 @@ function deepestOf(strokes: readonly PaperStroke[], notes: readonly PaperNote[],
   for (const k of stickers) if (k.on === undefined) deepest = Math.max(deepest, k.y);
   return deepest;
 }
+
+/** A paper without the size its last words were set in: what is kept of it for the next. */
+export const unsized = ({ text: _text, ...paper }: LetterPaper): LetterPaper => paper;
 
 /** The least a short sheet is, a third of a page. */
 export const SHORTEST_SHEET = Math.round(PAPER_H / 3);

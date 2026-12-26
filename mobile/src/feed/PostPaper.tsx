@@ -1,7 +1,7 @@
 import { memo, useContext, useEffect, useMemo, useState } from 'react';
 import { StyleSheet, View, type StyleProp, type TextStyle, type ViewStyle } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
-import { DEFAULT_WRITING_FONT, PAPER_H, PAPER_RULE, PAPER_W, isPlainDecor, mentionInk, paperLay, paperOfPost, sheetOfPost, type LetterDecor } from '@kurda/shared';
+import { DEFAULT_WRITING_FONT, PAPER_H, PAPER_RULE, PAPER_W, drawnOn, isPlainDecor, mentionInk, paperLay, paperOfPost, sheetOfPost, type LetterDecor } from '@kurda/shared';
 import { ArabicScript } from '../theme/Text';
 import { MentionText, PaperMentions, useNamesTouch } from '../social/MentionText';
 import { useI18n } from '../i18n/I18nContext';
@@ -49,6 +49,8 @@ const UNDER_DRAWING = PAPER_RULE / 2;
 const CARD_FOOT = 0.6;
 /** A title's size beside its words', which its line still holds. */
 const TITLE_SHARE = 1.16;
+/** The room under a typed title, in lines. */
+const TITLE_ROOM = 0.6;
 
 /** How far down the drawing, notes and stickers reach, in page units. */
 function deepestOf(decor: LetterDecor): number {
@@ -114,6 +116,7 @@ export const PostOnPaper = memo(function PostOnPaper({
   const called = useContext(PaperMentions);
   const touch = useNamesTouch();
   const names = mentionInk(paper);
+  const typed = fontOf(paper) === 'typewriter' ? colors.ink : undefined;
   return (
     <View
       onLayout={(e) => setWidth(e.nativeEvent.layout.width)}
@@ -130,12 +133,15 @@ export const PostOnPaper = memo(function PostOnPaper({
                 text={title}
                 {...called}
                 look={names}
+                typed={typed}
                 allowFontScaling={false}
                 style={[
                   faceStyle(fontOf(paper), title, lay.text * TITLE_SHARE * scale, lay.rule * scale),
                   fontOf(paper) === DEFAULT_WRITING_FONT && styles.title,
                   writingDirection(title, rtl),
                   { color: colors.ink },
+                  // Typed in one size and weight, a title is told by the room under it; where something is drawn, the words keep their lines.
+                  typed && body && !drawnOn(decor) ? { marginBottom: lay.rule * TITLE_ROOM * scale } : null,
                 ]}
               />
             ) : null}
@@ -144,6 +150,7 @@ export const PostOnPaper = memo(function PostOnPaper({
                 text={body}
                 {...called}
                 look={names}
+                typed={typed}
                 allowFontScaling={false}
                 style={[writingType(scale, paper, body), writingDirection(body, rtl), { color: colors.ink }]}
                 testID={testID ? `${testID}-words` : undefined}

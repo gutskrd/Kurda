@@ -65,11 +65,12 @@ describe('Home', () => {
     act(() => postShared(mine));
     expect(scroll).toHaveBeenLastCalledWith(expect.objectContaining({ y: 800 }));
     turnTo(1);
-    const pages = screen.getAllByTestId('post-page').map((page) => page.textContent);
-    expect(pages[0]).toContain('Silav ji min');
-    expect(pages[1]).toContain('Words a');
+    const pages = screen.getAllByTestId('post-page');
+    // Laid on a typewriter's paper, whose words are drawn in ink and said by their label.
+    expect(within(pages[0]!).getByLabelText('Silav ji min')).toBeTruthy();
+    expect(pages[1]!.textContent).toContain('Words a');
     act(() => postDeleted({ targetType: 'library', id: 'mine' }));
-    expect(screen.queryByText('Silav ji min')).toBeNull();
+    expect(screen.queryByLabelText('Silav ji min')).toBeNull();
   });
 
   it('opens on today, with the posts one tap or one swipe further', async () => {
@@ -120,7 +121,7 @@ describe('Home', () => {
     const list = screen.getByTestId('civak-list') as HTMLElement & { scrollTo: (to: { y: number }) => void };
     const scroll = vi.spyOn(list, 'scrollTo').mockImplementation(() => undefined);
     act(() => postShared({ id: 'mine', authorId: 'me', type: 'gotin', title: null, body: 'Silav ji min', status: 'published', media: [], meme: false, sourceCredit: null, updatedAt: '2026-12-24T10:00:00Z' }));
-    expect(within(today).getByText('Silav ji min')).toBeTruthy();
+    expect(within(today).getByLabelText('Silav ji min')).toBeTruthy();
     expect(scroll).toHaveBeenLastCalledWith(expect.objectContaining({ y: 0 }));
   });
 
@@ -187,7 +188,7 @@ describe('Home', () => {
     const shown = vi.fn();
     const path = '/home?scope=all&section=gotin&kind=cirok';
     const client = openHome([], { [`GET ${path}`]: ok({ pages: [post('s1')], next: null }) }, { props: { section: 'gotin', kind: 'cirok', onFilterShown: shown } });
-    expect(await screen.findByText('Words s1')).toBeTruthy();
+    expect(await screen.findByLabelText('Words s1')).toBeTruthy();
     expect(shown).toHaveBeenCalledTimes(1);
     expect(screen.getByTestId('home-narrowed').textContent).toContain('Writing · Story');
     expect(gets(client, path)).toBe(1);

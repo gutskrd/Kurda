@@ -1510,7 +1510,7 @@ export const ar: Catalog = {
   'settings.credits.icons': 'Phosphor Icons (MIT License)',
   'settings.credits.emoji': 'صور Noto Emoji من Google، في محرر الصور على hevalo.app، بعد تغيير حجمها وترميزها (Apache License 2.0)',
   'settings.credits.fonts': 'خطوط الكتابة: Vazirmatn وCaveat وAref Ruqaa وLora وNoto Naskh Arabic (SIL Open Font License 1.1)',
-  'settings.credits.fontTypewriter': 'خط الآلة الكاتبة Special Elite (Apache License 2.0)',
+  'settings.credits.fontTypewriter': 'خط الآلة الكاتبة، مصنوع من TT2020 (SIL Open Font License 1.1)',
   'settings.credits.art': 'خلفيات المتجر وأيقوناته وملصقات الصور يصنعها Hevalo بنفسه.',
   'tags.automatic': 'تلقائي',
   'username.current': 'الحالي',

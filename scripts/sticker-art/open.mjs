@@ -60,8 +60,8 @@ export async function openPainter() {
       add('Lora', '/faces/Lora-Variable.ttf', { weight: '400 700' }),
       add('Amiri', '/faces/Amiri-Bold.ttf'),
       add('InstrumentSerif', '/fonts/InstrumentSerif-Italic.ttf'),
-      ...['SpecialElite', 'Vazirmatn', 'ArefRuqaa'].map((name) => add(name, `/fonts/${name}-Regular.ttf`)),
-      ...['PinyonScript', 'Anton', 'ArchivoBlack', 'Caprasimo', 'CaveatBrush', 'PatrickHand'].map((name) => add(name, `/faces/${name}-Regular.ttf`)),
+      ...['Vazirmatn', 'ArefRuqaa'].map((name) => add(name, `/fonts/${name}-Regular.ttf`)),
+      ...['SpecialElite', 'PinyonScript', 'Anton', 'ArchivoBlack', 'Caprasimo', 'CaveatBrush', 'PatrickHand'].map((name) => add(name, `/faces/${name}-Regular.ttf`)),
     ]);
     await (await import('/hevalo.js')).loadCast();
   });

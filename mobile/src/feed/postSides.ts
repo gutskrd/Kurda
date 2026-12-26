@@ -1,7 +1,7 @@
 import { DEFAULT_WRITING_FONT, TEXT_LEADING, fitWords, paperPrintRoom, postSides, type LetterPaper, type PostSides, type RojCorner, type WordsFit } from '@kurda/shared';
 import { sidesFrame, type SidesFrame } from '../sides/frame';
 import { spacing } from '../theme/tokens';
-import { wideOnPage } from '../writing/setting';
+import { mostOnPage, wideOnPage } from '../writing/setting';
 import { feedImages, type FeedItem } from './types';
 
 /**
@@ -120,7 +120,7 @@ export function setBeside({
   const over = { from: room.top + print.head, to: spots['bottom-left'].y - apart };
   const height = Math.max(least * TEXT_LEADING, Math.min(under.to - under.from, over.to - over.from));
   return {
-    fit: fitWords({ title, text, width: width / wideOnPage(paper.font ?? DEFAULT_WRITING_FONT, title || text || ''), height, most, least }),
+    fit: fitWords({ title, text, width: width / wideOnPage(paper.font ?? DEFAULT_WRITING_FONT, title || text || ''), height, most: mostOnPage(paper.font ?? DEFAULT_WRITING_FONT, most, width), least }),
     height,
     under: (under.from + under.to) / 2,
     over: (over.from + over.to) / 2,

@@ -86,6 +86,7 @@ export function CaretMirror({ text, caret, style, step, inset, rtl, onCaret }: C
             before.current = { of: now.current.span.before ?? '', lines: Math.max(1, e.nativeEvent.lines.length) };
             report();
           }}
+          textBreakStrategy="simple"
           style={[style, box]}
         >
           {mirrorText(span.before)}
@@ -98,6 +99,7 @@ export function CaretMirror({ text, caret, style, step, inset, rtl, onCaret }: C
           own.current = { of: now.current.span.prefix, lines: Math.max(1, lines.length), x: caretX(lines, now.current.rtl) };
           report();
         }}
+        textBreakStrategy="simple"
         style={[style, box]}
       >
         {mirrorText(span.prefix)}

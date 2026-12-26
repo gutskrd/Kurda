@@ -1514,7 +1514,7 @@ export const es: Catalog = {
   'settings.credits.icons': 'Phosphor Icons (MIT License)',
   'settings.credits.emoji': 'Imágenes de Noto Emoji de Google, en el editor de fotos de hevalo.app, redimensionadas y recodificadas (Apache License 2.0)',
   'settings.credits.fonts': 'Letras para escribir: Vazirmatn, Caveat, Aref Ruqaa, Lora y Noto Naskh Arabic (SIL Open Font License 1.1)',
-  'settings.credits.fontTypewriter': 'La letra de máquina de escribir, Special Elite (Apache License 2.0)',
+  'settings.credits.fontTypewriter': 'La letra de máquina de escribir, hecha a partir de TT2020 (SIL Open Font License 1.1)',
   'settings.credits.art': 'Los fondos e iconos de la tienda y las pegatinas de fotos los hace Hevalo.',
   'tags.automatic': 'Automáticas',
   'username.current': 'Actual',

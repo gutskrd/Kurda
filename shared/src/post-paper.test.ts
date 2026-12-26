@@ -10,25 +10,30 @@ import {
   PAPER_STYLES,
   PAPER_TEXTS,
   PAPER_W,
+  TYPED_INK,
+  TYPED_SHEET,
+  TYPED_TEXT,
   contrastRatio,
   feelShade,
   isDarkTone,
+  isPaperText,
   paperColors,
   paperLay,
   printBelow,
   type LetterDecor,
+  type LetterPaper,
 } from './letter-paper.js';
 import { linesOf } from './post-page.js';
 import { READY_PAPERS, albumPaper, drawnOn, heldText, paperOfPost, paperText, samePaper, sheetOfPost, underSheet } from './post-paper.js';
 
 const ids = Array.from({ length: 1200 }, (_, i) => `post-${i}-${(i * 7919) % 997}`);
-const kilim = READY_PAPERS[1]!;
+const [typed, , kilim] = READY_PAPERS as [LetterPaper, LetterPaper, LetterPaper];
 const stroke = { tool: 'pen', color: 'navy', width: 6, points: [10, 10, 40, 40] } as const;
 
 describe('the paper of a post', () => {
   it('is its writer’s, or always the same ready-made one, each about as often', () => {
     expect(paperOfPost({ id: 'a', decor: { paper: kilim } })).toBe(kilim);
-    for (const paper of READY_PAPERS.slice(0, 12)) {
+    for (const paper of READY_PAPERS.slice(1, 13)) {
       const used = ids.filter((id) => paperOfPost({ id }) === paper).length;
       expect(used).toBeGreaterThan(60);
       expect(used).toBeLessThan(140);
@@ -81,10 +86,10 @@ describe('what a paper is made of', () => {
   });
 });
 
-describe('how large words are written on a sheet', () => {
-  const short = 'Roj baş!';
-  const long = 'Îro ez bi dayika xwe re çûm bazarê û me hinarên sor kirîn. '.repeat(6);
+const short = 'Roj baş!';
+const long = 'Îro ez bi dayika xwe re çûm bazarê û me hinarên sor kirîn. '.repeat(6);
 
+describe('how large words are written on a sheet', () => {
   it('is large for a few words, smaller for many, and always one of the sizes', () => {
     for (const style of PAPER_STYLES) {
       expect(paperText(short, { style })).toBe(PAPER_TEXTS[0]);
@@ -105,6 +110,16 @@ describe('how large words are written on a sheet', () => {
   });
 });
 
+describe('a typewriter’s own sheet', () => {
+  it('is a greyer cream with blacker ink, and any other colour or paper as it is', () => {
+    expect(paperColors(typed)).toMatchObject({ sheet: TYPED_SHEET, ink: TYPED_INK });
+    expect(paperColors({ ...typed, font: 'book' })).toEqual(paperColors({ style: 'plain', tone: 'cream', ink: 'charcoal' }));
+    expect(paperColors({ ...typed, ink: 'crimson' }).ink).toBe(paperColors({ style: 'plain', tone: 'cream', ink: 'crimson' }).ink);
+    expect(paperColors({ ...typed, feel: 'fibre' }).sheet).toBe(paperColors({ style: 'plain', tone: 'cream', ink: 'charcoal', feel: 'fibre' }).sheet);
+    expect(contrastRatio(TYPED_INK, TYPED_SHEET)).toBeGreaterThan(12);
+  });
+});
+
 describe('the sheet a post is read on', () => {
   const plain: LetterDecor = { paper: { style: 'lined', tone: 'cream', ink: 'navy' }, strokes: [], notes: [] };
 
@@ -121,5 +136,15 @@ describe('the sheet a post is read on', () => {
     const sheet = sheetOfPost({ id: 'a', decor: { ...plain, paper: { ...plain.paper, text: 44 } } }, 'Roj baş!');
     expect(sheet).toEqual({ paper: { ...plain.paper, text: PAPER_TEXTS[0] }, strokes: [], notes: [] });
     expect(sheetOfPost({ id: 'a' }, 'Roj baş!').paper).toMatchObject(paperOfPost({ id: 'a' }));
+  });
+
+  it('is typed in one size on a typewriter’s paper, however few or many the words', () => {
+    const paper = { ...typed, text: 104 } as const;
+    for (const words of [short, long]) expect(sheetOfPost({ id: 'a', decor: { ...plain, paper } }, words).paper.text).toBe(TYPED_TEXT.latin);
+    expect(sheetOfPost({ id: 'a', decor: { ...plain, paper } }, 'ڕۆژ باش!').paper.text).toBe(TYPED_TEXT.arabic);
+    expect(isPaperText(TYPED_TEXT.latin) && isPaperText(TYPED_TEXT.arabic)).toBe(true);
+    // What was typed before beside a drawing stays where the drawing was made for it.
+    const drawn: LetterDecor = { ...plain, paper, strokes: [{ ...stroke, points: [...stroke.points] }] };
+    expect(sheetOfPost({ id: 'a', decor: drawn }, short)).toBe(drawn);
   });
 });

@@ -1,11 +1,15 @@
-import { useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import type { LayoutChangeEvent, NativeScrollEvent, NativeSyntheticEvent, View } from 'react-native';
+import { useAnimatedRef, useDerivedValue, useScrollOffset, useSharedValue, type SharedValue } from 'react-native-reanimated';
 import type { ScrollView } from '../theme/Scroll';
+import type { PageRoll } from '../writing/ride';
 
 /**
  * What a sheet of letter paper needs from the scrolling page it lies on (LettersScreen, LetterThreadScreen). While
  * drawing, the page is held still (`lock`) and two fingers move it instead (`by`). Whatever is being typed stays
  * above the keyboard (`reveal`); since the keyboard shrinks the page, the target is re-checked each time it does.
+ *
+ * A typewriter rolls the page itself, a line at a time (`roll`), and nothing else moves it meanwhile.
  *
  * The rows over the sheet (`row`) are kept whole: a scroll that would leave one half past the top goes on until it is
  * gone. A page may keep its tools at the top as the rest goes by under them (`pinsTools`), while there is height for it.
@@ -20,6 +24,11 @@ export interface PaperHost {
    * cleared with null; with `once`, scrolls it into sight now only.
    */
   reveal: (view: View | null, options?: { tail?: number; room?: number; once?: boolean }) => void;
+  /** For the carriage that feeds the page. */
+  roll?: PageRoll;
+  /** Handed the sheet, and how much of its head has gone by above what shows of the page, in points. */
+  sheet?: (view: View | null) => void;
+  gone?: SharedValue<number>;
   /** The ref of a row over the sheet. */
   row?: (place: PaperRow) => (view: View | null) => void;
 }
@@ -34,6 +43,8 @@ const ROOM = 24;
 const PAST = 4;
 /** The height a page needs to keep its tools at the top, with a few lines of the writing under them. */
 const PINS_FROM = 220;
+/** How much of the room shows over a sheet's head kept in sight, in points. */
+const ABOVE = 8;
 
 /** What the scroller also answers to, which its types leave out: the view that holds the page's content. */
 type Scroller = ScrollView & { getInnerViewRef?: () => View | null };
@@ -45,8 +56,13 @@ interface Span {
 type Spans = Partial<Record<PaperRow, Span>>;
 
 /** Where each of `views` lies on `content`, told once all are measured. */
-function measured(content: View, views: ReadonlyMap<PaperRow, View>, then: (spans: Spans) => void): void {
+function measured(content: View, views: ReadonlyMap<PaperRow, View>, tell: (spans: Spans) => void): void {
   const spans: Spans = {};
+  const then = ({ tools, ...rest }: Spans): void => {
+    // Tools kept at the top can be measured where they are kept. They lie over the choices.
+    const down = tools && rest.choices ? Math.max(0, tools.foot - rest.choices.top) : 0;
+    tell(tools ? { ...rest, tools: { top: tools.top - down, foot: tools.foot - down } } : rest);
+  };
   let left = views.size;
   if (left === 0) return then(spans);
   for (const [place, view] of views) {
@@ -78,11 +94,15 @@ export function usePaperScroll({ pinsTools = false }: { pinsTools?: boolean } = 
   pinned: boolean;
   stuck: boolean;
 } {
-  const ref = useRef<ScrollView | null>(null);
+  const ref = useAnimatedRef<ScrollView>();
   const [locked, setLocked] = useState(false);
   // Scroll offset, visible height and content height, tracked as they change.
   const at = useRef({ y: 0, seen: 0, content: 0 });
   const wanted = useRef<Ask | null>(null);
+  /** Where the page is being rolled to. */
+  const rolling = useRef<number | null>(null);
+  /** The page stands where it was rolled to. */
+  const fed = useRef(false);
   const [tall, setTall] = useState(true);
   const pinned = pinsTools && tall;
   const pins = useRef(pinned);
@@ -90,6 +110,10 @@ export function usePaperScroll({ pinsTools = false }: { pinsTools?: boolean } = 
   const [stuck, setStuck] = useState(false);
   /** Where the tools lie on the page while nothing is scrolled over them. */
   const toolsTop = useRef<number | null>(null);
+  /** How far the page scrolls before the sheet's head would go under the tools, or off the top. */
+  const head = useSharedValue(Number.MAX_SAFE_INTEGER);
+  const offset = useScrollOffset(ref);
+  const gone = useDerivedValue(() => Math.max(0, offset.get() - head.get()));
 
   const { host, look, moved, place } = useMemo(() => {
     const content = (): View | null => (ref.current as Scroller | null)?.getInnerViewRef?.() ?? null;
@@ -108,6 +132,7 @@ export function usePaperScroll({ pinsTools = false }: { pinsTools?: boolean } = 
       const most = Math.max(0, at.current.content - at.current.seen);
       const to = Math.max(0, most > 0 ? Math.min(most, y) : y);
       at.current.y = to;
+      fed.current = false;
       ref.current?.scrollTo({ y: to, animated: false });
       moved();
     };
@@ -132,7 +157,7 @@ export function usePaperScroll({ pinsTools = false }: { pinsTools?: boolean } = 
      */
     const show = (ask: Ask): void => {
       const page = content();
-      if (!page || typeof ask.view.measureLayout !== 'function') return;
+      if (rolling.current !== null || !page || typeof ask.view.measureLayout !== 'function') return;
       ask.view.measureLayout(page, (_x, top, _w, height) => {
         if (!at.current.seen || !height) return;
         const room = ask.room ?? ROOM;
@@ -141,11 +166,12 @@ export function usePaperScroll({ pinsTools = false }: { pinsTools?: boolean } = 
         measured(page, rows, (spans) => {
           const { y, seen } = at.current;
           // Far enough down for its foot to show, never so far its head goes above the top or under the tools.
-          const most = Math.max(y, from - covered(from, spans));
-          if (to > y + seen) scrollTo(Math.min(whole(Math.min(to - seen, most), spans), most));
-          else if (from < y + covered(y, spans)) scrollTo(from - room - covered(from, spans));
-          else {
-            // In sight already: a row half gone comes back where there is room for it, or goes.
+          const most = from - covered(from, spans);
+          const tall = to - most > seen;
+          if (from < y + covered(y, spans)) scrollTo(tall ? most : most - room);
+          else if (to > y + seen) scrollTo(Math.min(whole(Math.min(to - seen, most), spans), most));
+          else if (!fed.current) {
+            // In sight already, and not where a typewriter fed the page to: a row half gone comes back where there is room for it, or goes.
             const row = cut(y, spans);
             if (!row) return;
             const back = row.top - covered(row.top, spans);
@@ -154,7 +180,12 @@ export function usePaperScroll({ pinsTools = false }: { pinsTools?: boolean } = 
         });
       });
     };
+    let paper: View | null = null;
     const paperHost: PaperHost = {
+      gone,
+      sheet: (view) => {
+        paper = view;
+      },
       lock: (still) => setLocked(still),
       by: (dy) => scrollTo(at.current.y + dy),
       row: (place) => refs[place],
@@ -162,6 +193,22 @@ export function usePaperScroll({ pinsTools = false }: { pinsTools?: boolean } = 
         const ask = view ? { view, tail: options?.tail, room: options?.room } : null;
         wanted.current = options?.once ? null : ask;
         if (ask) show(ask);
+      },
+      roll: {
+        ref,
+        begin: (by) => {
+          const from = rolling.current ?? at.current.y;
+          const end = Math.max(0, Math.min(Math.max(from, at.current.content - at.current.seen), from + by));
+          rolling.current = end;
+          fed.current = true;
+          return { by: end - from, end };
+        },
+        done: () => {
+          at.current.y = rolling.current ?? at.current.y;
+          rolling.current = null;
+          moved();
+          if (wanted.current) show(wanted.current);
+        },
       },
     };
     return {
@@ -173,19 +220,23 @@ export function usePaperScroll({ pinsTools = false }: { pinsTools?: boolean } = 
         measured(page, rows, ({ tools }) => {
           toolsTop.current = tools?.top ?? null;
           moved();
+          const kept = pins.current && tools ? tools.foot - tools.top : 0;
+          if (paper && typeof paper.measureLayout === 'function') paper.measureLayout(page, (_x, top) => head.set(top - kept - ABOVE));
         });
       },
       look: () => {
         if (wanted.current) show(wanted.current);
       },
     };
-  }, []);
+  }, [ref, gone, head]);
+  // The sheet's head goes by under the tools while they are kept, and off the top of the page once they are not.
+  useEffect(() => place(), [place, pinned]);
 
   return {
     scroll: {
       ref,
       scrollEnabled: !locked,
-      scrollEventThrottle: 32,
+      scrollEventThrottle: 16,
       onScroll: (e) => {
         at.current.y = e.nativeEvent.contentOffset.y;
         moved();
