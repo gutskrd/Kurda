@@ -691,7 +691,7 @@ export class GdprService {
       parentalControls: await exportParental(this.pool, userId),
       // their family, the child profiles they made with each consent, and a child's own consent record (family/gdpr.ts)
       family: await exportFamily(this.pool, userId),
-      // direct and group messages both ways, with who sent each (gdpr/messages-export.ts)
+      // direct and group messages both ways, with who sent each, and their reactions to any (gdpr/messages-export.ts)
       messages: await exportMessages(this.pool, userId),
       // comments, tags, friends, blocks, mutes, posts marked not interested and posts Home has shown (gdpr/social-export.ts)
       ...(await exportSocial(this.pool, userId, publicUrl)),

@@ -78,6 +78,7 @@ import { LocalRoomBus, RedisRoomBus } from '../realtime/bus.js';
 import { MAX_CLIENT_MESSAGE_BYTES, RealtimeGateway } from '../realtime/gateway.js';
 import { MemoryKV, RedisKV } from '../realtime/kv.js';
 import { endedSessions } from '../realtime/sessions.js';
+import { RojFaces } from '../roj/faces.js';
 import { registerRojRoutes } from '../roj/routes.js';
 import { registerCollectionRoutes } from '../social/collection-routes.js';
 import { registerPostReactionRoutes } from '../social/post-reaction-routes.js';
@@ -313,7 +314,9 @@ export function registerLiveSocial(
     messagePushes,
     app.log,
   );
-  registerChatRoutes(app, chat, trust, aiMod);
+  // The faces people react with, here on messages; days and posts make their own from the same table.
+  const faces = new RojFaces(app.db, { pictures: moderationKit.pictures, storage: () => (app.hasDecorator('storage') ? (app.storage ?? null) : null), log: app.log });
+  registerChatRoutes(app, chat, { faces, trust, aiMod });
 
   // Roj: what someone shares of their day with their friends for twenty-four hours, and the memories they keep of it.
   registerRojRoutes(app, { moderation, pictures: moderationKit.pictures, trust, aiMod, garden: (id) => deps.gardens.glimpse(id) });
@@ -345,7 +348,7 @@ export function registerLiveSocial(
     moderation,
     messagePushes,
   );
-  registerGroupChatRoutes(app, groupChat, trust);
+  registerGroupChatRoutes(app, groupChat, { faces, trust });
   // Typing pings over the live connection, under the routes' checks; the routes stay for when it is down.
   const { sessions, maintenance } = deps;
   registerTypingSocket(realtime, {

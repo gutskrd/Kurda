@@ -145,8 +145,8 @@ export class RealtimeGateway {
 
   /**
    * Fans an event out to everyone in the room on all nodes. `hiddenFrom` names users it is not for (members with a
-   * block against a group message's author); their connections stay in the room and skip this one event. The list is
-   * server-only.
+   * block against a group message's author); their connections stay in the room and skip this one event; `onlyFor` names
+   * the only ones it is for. Both lists are server-only.
    */
   async publish(roomId: string, event: RoomEvent): Promise<void> {
     await this.bus.publish(roomId, event);
@@ -398,10 +398,11 @@ export class RealtimeGateway {
       return;
     }
     if (!members) return;
-    const { hiddenFrom, ...shown } = event;
+    const { hiddenFrom, onlyFor, ...shown } = event;
     const hidden = new Set(Array.isArray(hiddenFrom) ? hiddenFrom : []);
+    const only = Array.isArray(onlyFor) ? new Set(onlyFor) : null;
     for (const conn of members) {
-      if (hidden.has(conn.userId)) continue;
+      if (hidden.has(conn.userId) || (only && !only.has(conn.userId))) continue;
       this.send(conn, { type: 'event', room: roomId, event: shown });
     }
   }

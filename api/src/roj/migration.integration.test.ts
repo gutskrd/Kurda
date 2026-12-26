@@ -1,5 +1,5 @@
 /**
- * Migrations 1751001250000, 1751001260000, 1751001280000, 1751001310000 and 1751001340000 against real Postgres: down takes away every Roj, and the faces friends react
+ * Migrations 1751001250000, 1751001260000, 1751001280000, 1751001310000, 1751001340000 and 1751001450000 against real Postgres: down takes away every Roj, and the faces friends react
  * with, with what pointed at one, and leaves other reports and messages alone; up brings the same tables and checks back.
  * Run through node-pg-migrate.
  */
@@ -20,6 +20,7 @@ const FACES = '1751001260000_roj-faces';
 const CARDS = '1751001280000_roj-cards';
 const WHO = '1751001310000_roj-who';
 const ON_POSTS = '1751001340000_post-reactions';
+const ON_MESSAGES = '1751001450000_message-answers';
 
 async function migrate(direction: 'up' | 'down', file: string): Promise<void> {
   await runner({
@@ -72,6 +73,7 @@ describe.skipIf(!DATABASE_URL)('the Roj migration (integration)', () => {
     if (!(await hasColumn('card'))) await migrate('up', CARDS);
     if (!(await hasColumn('audience'))) await migrate('up', WHO);
     if (!(await hasColumn('face_id', 'post_engagements'))) await migrate('up', ON_POSTS);
+    if (!(await hasColumn('face_id', 'dm_message_reactions'))) await migrate('up', ON_MESSAGES);
     await pool.query(`DELETE FROM reports WHERE reporter_id = ANY($1::uuid[])`, [people]);
     await pool.query(`DELETE FROM users WHERE id = ANY($1::uuid[])`, [people]);
     await pool.end();
@@ -87,6 +89,7 @@ describe.skipIf(!DATABASE_URL)('the Roj migration (integration)', () => {
     await report('user', author);
 
     // the newer ones build on this one, so they go down first and come back last
+    await migrate('down', ON_MESSAGES);
     await migrate('down', ON_POSTS);
     await migrate('down', WHO);
     await migrate('down', CARDS);
@@ -102,6 +105,7 @@ describe.skipIf(!DATABASE_URL)('the Roj migration (integration)', () => {
     await migrate('up', CARDS);
     await migrate('up', WHO);
     await migrate('up', ON_POSTS);
+    await migrate('up', ON_MESSAGES);
     expect(await tables()).toEqual(TABLES);
     expect((await share()).rows).toHaveLength(1);
     await report('roj', randomUUID());
@@ -125,6 +129,7 @@ describe.skipIf(!DATABASE_URL)('the Roj migration (integration)', () => {
       return r.rows.map((x) => x.reaction);
     };
 
+    await migrate('down', ON_MESSAGES);
     await migrate('down', ON_POSTS);
     await migrate('down', FACES);
     expect(await hasFaces()).toBe(false);
@@ -136,6 +141,7 @@ describe.skipIf(!DATABASE_URL)('the Roj migration (integration)', () => {
 
     await migrate('up', FACES);
     await migrate('up', ON_POSTS);
+    await migrate('up', ON_MESSAGES);
     expect(await reactions()).toEqual(['😍', null]);
     const at = await pool.query<{ same: boolean | null }>(`SELECT reacted_at = seen_at AS same FROM roj_seen WHERE roj_id = $1`, [kept]);
     expect(at.rows).toEqual([{ same: true }]);
@@ -167,6 +173,24 @@ describe.skipIf(!DATABASE_URL)('the Roj migration (integration)', () => {
     expect((await pool.query(`SELECT kind, reaction, face_id FROM post_engagements WHERE target_id = $1`, [post])).rows).toEqual([{ kind: 'like', reaction: null, face_id: null }]);
     await pool.query(`DELETE FROM post_engagements WHERE target_id = $1`, [post]);
     await pool.query(`DELETE FROM roj_faces WHERE id = $1`, [face]);
+  });
+
+  it('leaves messages and the reactions of one emoji when answers and faces in chats go down', async () => {
+    const [author, friend] = people as [string, string];
+    const { lo, hi } = canonicalPair(author, friend);
+    const say = async (replyTo: string | null) =>
+      (await pool.query<{ id: string }>(`INSERT INTO dm_messages (user_lo, user_hi, sender_id, body, reply_to_id) VALUES ($1, $2, $3, 'Silav', $4) RETURNING id`, [lo, hi, author, replyTo])).rows[0]!.id;
+    const first = await say(null);
+    const answer = await say(first);
+    const react = (message: string, who: string, emoji: string) => pool.query(`INSERT INTO dm_message_reactions (message_id, user_id, emoji) VALUES ($1, $2, $3)`, [message, who, emoji]);
+    await react(first, friend, '😲');
+    await react(answer, friend, 'now');
+    await migrate('down', ON_MESSAGES);
+    const left = async () => (await pool.query(`SELECT message_id, emoji FROM dm_message_reactions WHERE message_id = ANY($1::uuid[])`, [[first, answer]])).rows;
+    expect(await left()).toEqual([{ message_id: first, emoji: '😮' }]);
+    await migrate('up', ON_MESSAGES);
+    expect(await left()).toEqual([{ message_id: first, emoji: '😲' }]);
+    expect((await pool.query(`DELETE FROM dm_messages WHERE id = ANY($1::uuid[])`, [[first, answer]])).rowCount).toBe(2);
   });
 
   it('makes every day shared before one for friends, and refuses who it cannot be for', async () => {

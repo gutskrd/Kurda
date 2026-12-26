@@ -1,38 +1,76 @@
 /**
- * Reactions on chat messages, in direct chats and groups: the six emoji anyone can put on a message, one each, and how a
- * message's chips are counted and kept current as reactions come and go. Kept here so the API and both apps agree on
- * the set and its order.
+ * Reactions on chat messages, in direct chats and groups, one a person: the same six as on a day, with the same kept faces
+ * (roj-faces.ts), a face taken on the spot, and three emoji without a face, for sad news and for thanks. How a message's
+ * reactions are counted and kept current is here too, so the API and both apps agree.
  */
+import { ROJ_MARKS, ROJ_REACTIONS, ROJ_NOW, type NewRojReaction, type RojReacted, type RojReactionPut } from './roj-faces.js';
+import type { RojPerson } from './roj.js';
 
-/** The reactions on offer, in the order the picker and the chips show them. */
-export const MESSAGE_REACTIONS = ['❤️', '😂', '😮', '😢', '👍', '🙏'] as const;
+/** The three that nobody makes a face for. */
+export const PLAIN_REACTIONS = ['❤️', '😢', '🙏'] as const;
+
+/** Every emoji on offer, in the order they stand. */
+export const MESSAGE_REACTIONS = [...ROJ_REACTIONS, ...PLAIN_REACTIONS] as const;
 export type MessageReaction = (typeof MESSAGE_REACTIONS)[number];
 
-export function isMessageReaction(value: unknown): value is MessageReaction {
-  return typeof value === 'string' && (MESSAGE_REACTIONS as readonly string[]).includes(value);
+/** Those, and a face taken on the spot. */
+export const MESSAGE_MARKS = [...ROJ_MARKS, ...PLAIN_REACTIONS] as const;
+export type MessageMark = (typeof MESSAGE_MARKS)[number];
+
+export function isMessageMark(value: unknown): value is MessageMark {
+  return typeof value === 'string' && (MESSAGE_MARKS as readonly string[]).includes(value);
 }
 
-/** One chip under a message: an emoji, how many people put it there, and whether the reader is one of them. */
+/** One reaction under a message: how many people gave it, and whether the reader is one of them. */
 export interface MessageReactionCount {
-  emoji: MessageReaction;
+  emoji: MessageMark;
   count: number;
   mine: boolean;
 }
 
+/** A reaction with the face behind it, null for the emoji alone. */
+export type MessageReacted = RojReacted<MessageMark>;
+
+/** A face standing under a message, and whose it is. */
+export interface MessageFace extends MessageReacted {
+  userId: string;
+}
+
+/** Somebody who reacted to a message, as `GET …/reactions` names them. */
+export interface MessageReactor {
+  user: RojPerson;
+  reacted: MessageReacted;
+}
+
+/** What `PUT …/reaction` on a message takes, and what it answers. */
+export type NewMessageReaction = NewRojReaction<MessageMark>;
+export interface MessageReactionPut extends RojReactionPut<MessageMark> {
+  reactions: MessageReactionCount[];
+  faces: MessageFace[];
+}
+
 /** What a message carries besides its words once it can be reacted to and unsent; absent from an API older than both. */
 export interface MessageReactionExtras {
-  /** the chips, in the set's order; empty when nobody reacted */
+  /** how often each was given, in the set's order; empty when nobody reacted */
   reactions?: MessageReactionCount[];
+  /** the reader's own face and the newest few others they may see, the newest first */
+  faces?: MessageFace[];
   /** its writer took it back: the words are gone, and the apps show a quiet line in its place */
   unsent?: boolean;
 }
 
+/** How many rounds stand under a message, and so how many faces of others come with it. */
+export const MESSAGE_FACES_SHOWN = 3;
+
+/** How many people the list behind them names. */
+export const MESSAGE_REACTORS_SHOWN = 100;
+
 /**
- * Chips from counted rows, in the set's order, so they never jump about as counts change. Rows for an emoji outside the
+ * Counts from counted rows, in the set's order, so they never jump about as they change. Rows for an emoji outside the
  * set, which an older row could hold, are left out.
  */
 export function orderReactions(rows: readonly { emoji: string; count: number; mine: boolean }[]): MessageReactionCount[] {
-  return MESSAGE_REACTIONS.flatMap((emoji) => {
+  return MESSAGE_MARKS.flatMap((emoji) => {
     const found = rows.filter((r) => r.emoji === emoji && r.count > 0);
     if (found.length === 0) return [];
     return [{ emoji, count: found.reduce((n, r) => n + r.count, 0), mine: found.some((r) => r.mine) }];
@@ -41,14 +79,14 @@ export function orderReactions(rows: readonly { emoji: string; count: number; mi
 
 /** One person's reaction on a message changing: what they had (`was`) and what they have now, null for none. */
 export interface ReactionChange {
-  was: MessageReaction | null;
-  now: MessageReaction | null;
+  was: MessageMark | null;
+  now: MessageMark | null;
   /** the change is the reader's own, from this device or another of theirs */
   mine: boolean;
 }
 
 /**
- * A message's chips after one change. The reader's own change is placed from the chips themselves rather than `was`, so
+ * A message's counts after one change. The reader's own change is placed from the counts themselves rather than `was`, so
  * the same change arriving twice (shown at the tap, then echoed live from the server) counts once.
  */
 export function applyReaction(list: readonly MessageReactionCount[] | undefined, change: ReactionChange): MessageReactionCount[] {
@@ -74,12 +112,49 @@ export function applyReaction(list: readonly MessageReactionCount[] | undefined,
   return orderReactions(rows);
 }
 
+/** The faces under a message after `userId` reacted with `now`, or took it off; without a face there is none of theirs. */
+export function applyFace(list: readonly MessageFace[] | undefined, userId: string, now: MessageReacted | null): MessageFace[] {
+  const others = (list ?? []).filter((f) => f.userId !== userId);
+  return now?.face ? [{ ...now, userId }, ...others] : others;
+}
+
 /** The reader's own reaction on a message, or null. */
-export function myReaction(list: readonly MessageReactionCount[] | undefined): MessageReaction | null {
+export function myReaction(list: readonly MessageReactionCount[] | undefined): MessageMark | null {
   return list?.find((r) => r.mine)?.emoji ?? null;
 }
 
 /** What a tap on `emoji` asks for: the same one again takes it off, another replaces it. */
-export function toggledReaction(list: readonly MessageReactionCount[] | undefined, emoji: MessageReaction): MessageReaction | null {
+export function toggledReaction(list: readonly MessageReactionCount[] | undefined, emoji: MessageMark): MessageMark | null {
   return myReaction(list) === emoji ? null : emoji;
+}
+
+/** The rounds under a message, and how many people reacted in all. */
+export interface MessagePile {
+  count: number;
+  rounds: MessageReacted[];
+}
+
+/**
+ * The few rounds that stand for everybody's reactions: the faces first, then the emoji given most among the rest, each
+ * once. A face taken on the spot that is not here to be shown is the reader's own, still being checked, and stands as itself.
+ */
+export function messagePile(reactions: readonly MessageReactionCount[] | undefined, faces: readonly MessageFace[] | undefined): MessagePile {
+  const rows = reactions ?? [];
+  const given = new Map(rows.map((r) => [r.emoji, r.count]));
+  const rounds: MessageReacted[] = [];
+  for (const { reaction, face, faceId } of (faces ?? []).slice(0, MESSAGE_FACES_SHOWN)) {
+    const left = given.get(reaction) ?? 0;
+    if (left <= 0) continue;
+    given.set(reaction, left - 1);
+    rounds.push({ reaction, face, faceId });
+  }
+  const rest = rows.map((r) => ({ reaction: r.emoji, left: given.get(r.emoji) ?? 0 })).filter((r) => r.left > 0);
+  rest.sort((a, b) => b.left - a.left);
+  for (const { reaction } of rest.slice(0, MESSAGE_FACES_SHOWN - rounds.length)) rounds.push({ reaction, face: null, faceId: null });
+  return { count: rows.reduce((n, r) => n + r.count, 0), rounds };
+}
+
+/** Whether `mark` can have a face behind it. */
+export function hasFace(mark: MessageMark): mark is (typeof ROJ_MARKS)[number] {
+  return mark === ROJ_NOW || (ROJ_REACTIONS as readonly string[]).includes(mark);
 }

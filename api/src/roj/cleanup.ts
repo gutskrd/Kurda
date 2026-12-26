@@ -20,12 +20,14 @@ const overSql = (r: string): string => `(${r}.created_at < now() - make_interval
        AND NOT EXISTS (SELECT 1 FROM moderation_cases c WHERE c.source = 'report' AND c.source_ref = 'roj:' || ${r}.id::text AND c.${OPEN_CASE_PREDICATE}))`;
 
 /**
- * SQL: face `f` was taken on the spot and its reaction is gone, with an hour for one being put on. One taken down by a ban
+ * SQL: face `f` was taken on the spot and its reaction is gone, or the chat message under it, with an hour for one being put on. One taken down by a ban
  * waits for that to be settled.
  */
 const looseSql = (f: string): string => `(${f}.reaction = '${ROJ_NOW}' AND ${f}.status = 'published' AND ${f}.updated_at < now() - interval '1 hour'
        AND NOT EXISTS (SELECT 1 FROM roj_seen s WHERE s.face_id = ${f}.id)
        AND NOT EXISTS (SELECT 1 FROM post_engagements e WHERE e.face_id = ${f}.id)
+       AND NOT EXISTS (SELECT 1 FROM dm_message_reactions d JOIN dm_messages dm ON dm.id = d.message_id WHERE d.face_id = ${f}.id AND dm.deleted_at IS NULL)
+       AND NOT EXISTS (SELECT 1 FROM group_message_reactions g JOIN group_messages gm ON gm.id = g.message_id WHERE g.face_id = ${f}.id AND gm.deleted_at IS NULL)
        AND NOT EXISTS (SELECT 1 FROM moderation_cases c
                         WHERE c.source = 'report' AND c.source_ref = 'roj_face:' || ${f}.id::text AND c.${OPEN_CASE_PREDICATE}))`;
 

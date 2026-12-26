@@ -1,11 +1,21 @@
 /**
  * The faces people react with (shared/src/roj-faces.ts): the ones a person keeps and uses again, and the ones taken on the
  * spot, each for one reaction and gone with it. A reaction is put on a `FaceSpot`: somebody else's Roj, by whoever its owner
- * lets answer it (access.ts `mayReactSql`), or a post (social/post-reactions.ts). Who a face is shown to is the spot's to
+ * lets answer it (access.ts `mayReactSql`), a post (social/post-reactions.ts), or a chat message (chat/reactions.ts). Who a face is shown to is the spot's to
  * say, and nothing is ever read out of it but whether it may be shown.
  */
 import type pg from 'pg';
-import { ROJ_NOW, ROJ_REACTIONS, type NewRojReaction, type RojFace, type RojMark, type RojReaction, type RojReactionPut } from '@kurda/shared';
+import {
+  hasFace,
+  ROJ_NOW,
+  ROJ_REACTIONS,
+  type MessageMark,
+  type NewRojReaction,
+  type RojFace,
+  type RojMark,
+  type RojReaction,
+  type RojReactionPut,
+} from '@kurda/shared';
 import type { PublicUrl } from '../cosmetics/access.js';
 import { lockPersonFor } from '../limits/limits.js';
 import { checkPostPictures, claimPostPictures } from '../media/postMedia.js';
@@ -37,14 +47,14 @@ export interface FaceRow {
 
 export const FACE_SQL = `SELECT f.id, f.reaction, f.picture_key, ${faceStateSql('f', 'm')} AS state FROM roj_faces f LEFT JOIN media_uploads m ON m.key = f.picture_key`;
 
-/** What a reaction can be put on. */
-export interface FaceSpot {
+/** What a reaction can be put on; a chat message also takes a few emoji that have no face. */
+export interface FaceSpot<Mark extends MessageMark = RojMark> {
   /** the faces taken on the spot that `userId` has standing here: one at most, but for two requests at once */
   nowFaces(db: Executor, userId: string): Promise<FaceRow[]>;
   /** refuses by throwing what `userId` may not do here now, and keeps the place there until the transaction ends */
-  open(db: Executor, userId: string, emoji: RojMark | null): Promise<void>;
+  open(db: Executor, userId: string, emoji: Mark | null): Promise<void>;
   /** writes down the reaction, or with null takes it off */
-  put(db: pg.PoolClient, userId: string, emoji: RojMark | null, faceId: string | null): Promise<void>;
+  put(db: pg.PoolClient, userId: string, emoji: Mark | null, faceId: string | null): Promise<void>;
 }
 
 /** Somebody else's Roj. Reacting to it is opening it too, and what is taken off leaves them among those who opened it. */
@@ -113,9 +123,9 @@ export class RojFaces {
   }
 
   /** Everything that can refuse a reaction before it counts toward the day's ceiling. */
-  async check(userId: string, spot: FaceSpot, input: NewRojReaction): Promise<void> {
+  async check<Mark extends MessageMark>(userId: string, spot: FaceSpot<Mark>, input: NewRojReaction<Mark>): Promise<void> {
     const { emoji, pictureKey, plain } = input;
-    if (pictureKey === undefined ? emoji === ROJ_NOW : emoji === null || plain) throw invalidRoj('pictures');
+    if (pictureKey === undefined ? emoji === ROJ_NOW : emoji === null || plain || !hasFace(emoji)) throw invalidRoj('pictures');
     if (emoji === null || pictureKey === undefined) return;
     // a new face is a picture shared, so the limits on sharing one hold
     await assertUnrestricted(this.pool, userId, 'post');
@@ -131,7 +141,7 @@ export class RojFaces {
    * kept for that emoji, everywhere the last one stands, or with `now` this spot's alone. Without one the kept face is
    * used, unless the emoji is asked for `plain`. The same request sent twice is one reaction.
    */
-  async react(userId: string, spot: FaceSpot, input: NewRojReaction, publicUrl: PublicUrl): Promise<RojReactionPut> {
+  async react<Mark extends MessageMark>(userId: string, spot: FaceSpot<Mark>, input: NewRojReaction<Mark>, publicUrl: PublicUrl): Promise<RojReactionPut<Mark>> {
     const { emoji, pictureKey, plain } = input;
     const { face, letGo } = await inTransaction(this.pool, async (client) => {
       await lockPersonFor(client, FACES_LOCK, userId);
@@ -183,13 +193,13 @@ export class RojFaces {
   }
 
   /** The person's face for a reaction as it is now: the one kept for that emoji, or for `now` the one on this very spot. */
-  private async standing(db: Executor, userId: string, spot: FaceSpot, emoji: RojMark): Promise<FaceRow | undefined> {
+  private async standing<Mark extends MessageMark>(db: Executor, userId: string, spot: FaceSpot<Mark>, emoji: Mark): Promise<FaceRow | undefined> {
     if (emoji === ROJ_NOW) return (await spot.nowFaces(db, userId))[0];
     return (await db.query<FaceRow>(`${FACE_SQL} WHERE f.user_id = $1 AND f.reaction = $2`, [userId, emoji])).rows[0];
   }
 
   /** Claims an upload as the face for a reaction; the one kept before it stays the same face with a new picture. */
-  private async take(client: pg.PoolClient, userId: string, emoji: RojMark, pictureKey: string): Promise<string> {
+  private async take(client: pg.PoolClient, userId: string, emoji: MessageMark, pictureKey: string): Promise<string> {
     const claim = await claimPostPictures(client, userId, [pictureKey]);
     if (!claim.ok) throw pictureRefused(claim.code);
     const put = await client.query<{ id: string }>(

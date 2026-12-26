@@ -8,9 +8,8 @@ import {
   type ChatMessageKind,
   type ChatThanksRef,
   type KurdishSign,
-  type MessageReaction,
-  type MessageReactionCount,
   type MessageReactionExtras,
+  type MessageReactor,
   type StickerKind,
 } from '@kurda/shared';
 import { AppError } from '../plugins/errors.js';
@@ -20,8 +19,9 @@ import { giftCards } from '../gifts/cards.js';
 import { claimThanks, thanksRefs } from '../gifts/thanks.js';
 import { canAnswerRoj, closedRoj, rojRefs } from '../roj/replies.js';
 import { rojGone } from '../roj/access.js';
-import { inTransaction } from '../moderation/tx.js';
+import { inTransaction, type Executor } from '../moderation/tx.js';
 import { gameRef, previewText, stickerRef, type KindColumns } from './kinds.js';
+import { QUOTE_COLUMNS, quoteJoinSql, toQuote, type QuoteColumns } from './quotes.js';
 import { canonicalPair } from '../friends/pair.js';
 import type { FriendService } from '../friends/service.js';
 import { resolveAvatarUrl } from '../cosmetics/access.js';
@@ -33,7 +33,7 @@ import { accountUnavailable, availableSql } from '../moderation/availability.js'
 import type { FlaggedMessage } from '../moderation/service.js';
 import type { MessagePushes } from './message-push.js';
 import { bestEffort, type WarnLog } from '../observability/best-effort.js';
-import { reactableSql, reactionsFor, reactionsOf, setReaction } from './reactions.js';
+import { messageGone, messageSpot, noReactions, reactableSql, reactionsFor, reactorsOf, type MessageSpot } from './reactions.js';
 import { refuseContactDetails, type ContactFlags } from './contact.js';
 
 export const MAX_MESSAGE_LEN = 2000;
@@ -70,11 +70,6 @@ export interface DmMessage extends ChatMessageExtras, MessageReactionExtras {
   readAt: string | null;
   /** set with `unsent`, so a phone build from before unsending shows its "message deleted" line rather than an empty bubble */
   deleted?: boolean;
-}
-
-/** A message that is not in this chat, is unsent, or cannot be reached across a block: all read the same. */
-function messageGone(): AppError {
-  return new AppError('MESSAGE_NOT_FOUND', 404, 'message not found');
 }
 
 export interface Conversation {
@@ -117,14 +112,14 @@ export class ChatService {
    * A text message, or with `thanksFor` (a gift batch the sender was given in this chat) a one-tap thanks for it, which
    * is stored with a fixed text rather than the client's and marks the gift thanked (gifts/thanks.ts), or with `sticker` a
    * sticker, which has no words and so nothing to check them for. With `rojId` it answers a Roj of `to`'s that the sender
-   * may open (roj/replies.ts).
+   * may open (roj/replies.ts), and with `replyTo` a message of this chat; an id from anywhere else is left out.
    */
   async send(
     from: string,
     to: string,
     rawBody: string,
     publicUrl: PublicUrl = () => null,
-    { thanksFor, rojId, sticker = null }: { thanksFor?: string; rojId?: string; sticker?: StickerKind | null } = {},
+    { thanksFor, rojId, replyTo, sticker = null }: { thanksFor?: string; rojId?: string; replyTo?: string; sticker?: StickerKind | null } = {},
   ): Promise<DmMessage> {
     if (from === to) throw new AppError('SELF_DM', 400, 'you cannot message yourself');
     const kind = sticker ? 'sticker' : thanksFor ? 'thanks' : 'text';
@@ -138,6 +133,7 @@ export class ChatService {
     if (this.moderation && (await this.moderation.isChatMuted(from))) {
       throw new AppError('CHAT_MUTED', 403, 'you are muted from chat');
     }
+    const { lo, hi } = canonicalPair(from, to);
     // one read for both rules: a block either way, then friendship
     const status = await this.friends.statusBetween(from, to);
     // silent block: pretend it sent, but drop it (never reveal the block)
@@ -158,6 +154,7 @@ export class ChatService {
         thanks: null,
         sticker,
         roj: rojId ? closedRoj(rojId) : null,
+        replyTo: replyTo ? await this.quote(lo, hi, replyTo) : null,
         reactions: [],
       };
     }
@@ -173,27 +170,31 @@ export class ChatService {
     const filtered = this.moderation && kind === 'text' ? this.moderation.filter(trimmed) : { masked: trimmed, flagged: false };
     const body = sticker ? null : filtered.masked;
 
-    const { lo, hi } = canonicalPair(from, to);
     // The sender's name comes back with the insert so the notification can say who wrote, even for a first message
     // from someone not yet in the recipient's conversation list.
     const insert = (executor: Pick<pg.Pool, 'query'>) =>
-      executor.query<{
-        id: string;
-        created_at: Date;
-        username: string;
-        profile_photo_key: string | null;
-        selected_avatar_key: string | null;
-        to_muted: boolean;
-      }>(
+      executor.query<
+        QuoteColumns & {
+          id: string;
+          created_at: Date;
+          username: string;
+          profile_photo_key: string | null;
+          selected_avatar_key: string | null;
+          to_muted: boolean;
+        }
+      >(
         // a suspended or banned person cannot be written to: nothing is stored, and the sender is told it isn't available
         `WITH ins AS (
-           INSERT INTO dm_messages (user_lo, user_hi, sender_id, body, kind, gift_batch_id, roj_id, sticker)
-           SELECT $1, $2, $3, $4, $6::text, $7::uuid, $8::uuid, $9::text WHERE EXISTS (SELECT 1 FROM users t WHERE t.id = $5 AND ${availableSql('t')})
-           RETURNING id, created_at, sender_id
+           INSERT INTO dm_messages (user_lo, user_hi, sender_id, body, kind, gift_batch_id, roj_id, sticker, reply_to_id)
+           SELECT $1::uuid, $2::uuid, $3::uuid, $4, $6::text, $7::uuid, $8::uuid, $9::text,
+                  (SELECT a.id FROM dm_messages a WHERE a.id = $10::uuid AND a.user_lo = $1::uuid AND a.user_hi = $2::uuid AND ${reactableSql('a')})
+            WHERE EXISTS (SELECT 1 FROM users t WHERE t.id = $5 AND ${availableSql('t')})
+           RETURNING id, created_at, sender_id, reply_to_id
          )
-         SELECT ins.id, ins.created_at, u.username, u.profile_photo_key, u.selected_avatar_key, ${switchedOffSql('$5::uuid', 'chat')} AS to_muted
-           FROM ins JOIN users u ON u.id = ins.sender_id`,
-        [lo, hi, from, body, to, kind, thanksFor ?? null, rojId ?? null, sticker],
+         SELECT ins.id, ins.created_at, u.username, u.profile_photo_key, u.selected_avatar_key, ${switchedOffSql('$5::uuid', 'chat')} AS to_muted,
+                ins.reply_to_id, ${QUOTE_COLUMNS}
+           FROM ins JOIN users u ON u.id = ins.sender_id ${quoteJoinSql('dm_messages', 'ins')}`,
+        [lo, hi, from, body, to, kind, thanksFor ?? null, rojId ?? null, sticker, replyTo ?? null],
       );
     let thanks: ChatThanksRef | null = null;
     const row = thanksFor
@@ -226,6 +227,7 @@ export class ChatService {
       thanks,
       sticker,
       roj: null,
+      replyTo: toQuote(row.rows[0]!),
       reactions: [],
     };
     // each side's card is what they may open themselves
@@ -237,6 +239,17 @@ export class ChatService {
       message: { ...message, roj: await cardFor(to) },
     });
     return { ...message, roj: await cardFor(from) };
+  }
+
+  /** A message of a chat as the quote of an answer to it. */
+  private async quote(lo: string, hi: string, messageId: string): Promise<ReturnType<typeof toQuote>> {
+    const found = await this.pool.query<QuoteColumns>(
+      `SELECT a.reply_to_id, ${QUOTE_COLUMNS}
+         FROM (SELECT id AS reply_to_id FROM dm_messages WHERE id = $1 AND user_lo = $2 AND user_hi = $3 AND ${reactableSql('dm_messages')}) a
+         ${quoteJoinSql('dm_messages', 'a')}`,
+      [messageId, lo, hi],
+    );
+    return found.rows[0] ? toQuote(found.rows[0]) : null;
   }
 
   /**
@@ -334,7 +347,7 @@ export class ChatService {
     // returned or marked), the page, and their messages marked delivered. The page comes from the statement's
     // snapshot, before the marking; there is always one row carrying the flags.
     const result = await this.pool.query<
-      Partial<KindColumns> & {
+      Partial<KindColumns> & QuoteColumns & {
         blocked: boolean;
         delivered: number;
         id: string | null;
@@ -364,8 +377,9 @@ export class ChatService {
          LEFT JOIN LATERAL (
            SELECT m.id, m.sender_id, u.username, u.profile_photo_key, u.selected_avatar_key,
                   m.body, m.created_at, m.delivered_at, m.read_at, m.deleted_at,
-                  m.kind, m.gift_batch_id, m.game, m.game_lobby_id, m.sticker, m.roj_id
-             FROM dm_messages m JOIN users u ON u.id = m.sender_id
+                  m.kind, m.gift_batch_id, m.game, m.game_lobby_id, m.sticker, m.roj_id, m.reply_to_id,
+                  ${QUOTE_COLUMNS}
+             FROM dm_messages m JOIN users u ON u.id = m.sender_id ${quoteJoinSql('dm_messages', 'm')}
             WHERE m.user_lo = $1 AND m.user_hi = $2 ${before ? 'AND m.created_at < $6::timestamptz' : ''}
             ORDER BY m.created_at DESC LIMIT $3
          ) page ON NOT f.blocked
@@ -380,7 +394,7 @@ export class ChatService {
     const page = result.rows.filter((r): r is typeof r & KindColumns & { id: string } => r.id !== null);
     const live = page.filter((r) => !r.deleted_at);
     // the gifts on this page, as this reader sees them (theirs to open, or not), the gifts its thanks answer, the Roj its
-    // messages do, and its chips
+    // messages do, and what people reacted with
     const [cards, thanked, rojs, reactions] = await Promise.all([
       giftCards(
         this.pool,
@@ -390,7 +404,7 @@ export class ChatService {
       ),
       thanksRefs(this.pool, live.flatMap((r) => (r.kind === 'thanks' && r.gift_batch_id ? [r.gift_batch_id] : []))),
       rojRefs(this.pool, user, live.flatMap((r) => (r.roj_id ? [r.roj_id] : [])), publicUrl),
-      reactionsFor(this.pool, 'dm_message_reactions', live.map((r) => r.id), user),
+      reactionsFor(this.pool, 'dm_message_reactions', live.map((r) => r.id), user, publicUrl),
     ]);
     return page
       .map((r): DmMessage => {
@@ -405,7 +419,7 @@ export class ChatService {
           kind: r.kind,
         };
         // an unsent message keeps its place in the thread, and nothing of what it said
-        if (r.deleted_at) return { ...base, body: '', gift: null, game: null, thanks: null, sticker: null, roj: null, reactions: [], unsent: true, deleted: true };
+        if (r.deleted_at) return { ...base, body: '', gift: null, game: null, thanks: null, sticker: null, roj: null, replyTo: null, ...noReactions(), unsent: true, deleted: true };
         return {
           ...base,
           body: r.body,
@@ -414,7 +428,8 @@ export class ChatService {
           thanks: r.kind === 'thanks' && r.gift_batch_id ? thanked.get(r.gift_batch_id) ?? null : null,
           sticker: stickerRef(r),
           roj: r.roj_id ? rojs.get(r.roj_id) ?? null : null,
-          reactions: reactions.get(r.id) ?? [],
+          replyTo: toQuote(r),
+          ...(reactions.get(r.id) ?? noReactions()),
         };
       })
       .reverse(); // ascending for display
@@ -444,11 +459,11 @@ export class ChatService {
   }
 
   /**
-   * Puts the reader's reaction on a message in their chat with `other`, swaps it, or takes it off (`emoji` null), under
-   * sending's rules: a parent's switch, the escalation mute and friendship. A block reads as the message being gone.
-   * Both sides' open apps hear of a change, the reader's other devices included; nothing is pushed to phones.
+   * A message in the reader's chat with `other` as a place to react (chat/reactions.ts), under sending's rules: a parent's
+   * switch, the escalation mute and friendship. A block reads as the message being gone. Both sides' open apps hear of a
+   * change, the reader's other devices included.
    */
-  async react(user: string, other: string, messageId: string, emoji: MessageReaction | null): Promise<{ reactions: MessageReactionCount[] }> {
+  async reactionSpot(user: string, other: string, messageId: string): Promise<MessageSpot> {
     if (user === other) throw new AppError('SELF_DM', 400, 'you cannot message yourself');
     await assertParentalAllowed(this.pool, user, 'chat');
     if (this.moderation && (await this.moderation.isChatMuted(user))) {
@@ -457,22 +472,34 @@ export class ChatService {
     const status = await this.friends.statusBetween(user, other);
     if (status === 'blocked') throw messageGone();
     if (status !== 'friends') throw new AppError('NOT_FRIENDS', 403, 'you can only message friends');
+    await this.assertReactable(this.pool, user, other, messageId);
+    return messageSpot('dm_message_reactions', messageId, {
+      open: (db) => this.assertReactable(db, user, other, messageId),
+      tell: async (told, own) => {
+        const event = { type: 'dm_reaction', from: user, to: other, messageId };
+        const switched = await this.pool.query<{ off: boolean }>(`SELECT ${switchedOffSql('$1::uuid', 'chat')} AS off`, [other]);
+        await Promise.all([
+          this.notifier.notifyUser(user, { ...event, ...own }).catch(() => undefined),
+          switched.rows[0]!.off ? undefined : this.notifier.notifyUser(other, { ...event, ...told }).catch(() => undefined),
+        ]);
+      },
+    });
+  }
+
+  /** Who reacted to a message in the reader's chat with `other`. */
+  async reactors(user: string, other: string, messageId: string, publicUrl: PublicUrl = () => null): Promise<MessageReactor[]> {
+    if ((await this.friends.statusBetween(user, other)) === 'blocked') throw messageGone();
+    await this.assertReactable(this.pool, user, other, messageId);
+    return reactorsOf(this.pool, 'dm_message_reactions', messageId, user, publicUrl);
+  }
+
+  private async assertReactable(db: Executor, user: string, other: string, messageId: string): Promise<void> {
     const { lo, hi } = canonicalPair(user, other);
-    const found = await this.pool.query<{ to_muted: boolean }>(
-      `SELECT ${switchedOffSql('$4::uuid', 'chat')} AS to_muted FROM dm_messages
-        WHERE id = $1 AND user_lo = $2 AND user_hi = $3 AND deleted_at IS NULL AND ${reactableSql('dm_messages')}`,
-      [messageId, lo, hi, other],
+    const found = await db.query(
+      `SELECT 1 FROM dm_messages WHERE id = $1 AND user_lo = $2 AND user_hi = $3 AND deleted_at IS NULL AND ${reactableSql('dm_messages')}`,
+      [messageId, lo, hi],
     );
     if (!found.rows[0]) throw messageGone();
-    const { was } = await setReaction(this.pool, 'dm_message_reactions', messageId, user, emoji);
-    if (was !== emoji) {
-      const event = { type: 'dm_reaction', from: user, to: other, messageId, emoji, was };
-      await Promise.all([
-        this.notifier.notifyUser(user, event).catch(() => undefined),
-        found.rows[0].to_muted ? undefined : this.notifier.notifyUser(other, event).catch(() => undefined),
-      ]);
-    }
-    return { reactions: await reactionsOf(this.pool, 'dm_message_reactions', messageId, user) };
   }
 
   /**
