@@ -94,6 +94,7 @@ lessons without them.
 | The garden's rare trees (autumn tree, wish tree, night tree) | 250 / 350 / 450 |
 | Garden decorations and tiles, instead of gems | a twentieth of the gem price, rounded up to 5 |
 | Changing the letter bird | 125 |
+| Changing one's username again (known adults; the first change is free) | 100 |
 | The Kurdish tag | 125 |
 | Gifts | 1–500 |
 

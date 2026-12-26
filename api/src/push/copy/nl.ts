@@ -98,6 +98,7 @@ export const nl: PushLanguage = {
     mentionedPost: { title: 'Je bent genoemd', body: '{name} noemde je in een bericht.' },
     mentionedComment: { title: 'Je bent genoemd', body: '{name} noemde je in een reactie.' },
     mentionedBio: { title: 'Je bent genoemd', body: '{name} noemde je op het eigen profiel.' },
+    usernameTicket: { title: 'Eén keer gratis je gebruikersnaam wijzigen', body: 'Een cadeautje van het Hevalo-team. Gebruik het wanneer je wilt.' },
     plusTrialEnds: {
       title: 'Je gratis week eindigt op {date}',
       body: 'Blijf je bij Hevalo+? Dan hoef je niets te doen. Zo niet, zeg dan vóór die tijd op in de appwinkel van je telefoon en je betaalt niets.',

@@ -77,6 +77,7 @@ export const fa: PushLanguage = {
     mentionedPost: { title: 'از شما نام برده شد', body: '{name} در یک پست از شما نام برد.' },
     mentionedComment: { title: 'از شما نام برده شد', body: '{name} در یک نظر از شما نام برد.' },
     mentionedBio: { title: 'از شما نام برده شد', body: '{name} در پروفایل خود از شما نام برد.' },
+    usernameTicket: { title: 'یک تغییر رایگان نام کاربری', body: 'هدیه‌ای از تیم Hevalo. هر وقت خواستید از آن استفاده کنید.' },
     plusTrialEnds: {
       title: 'هفتهٔ رایگانتان {date} تمام می‌شود',
       body: 'با Hevalo+ می‌مانید؟ لازم نیست کاری بکنید. نمی‌مانید؟ پیش از آن تاریخ در فروشگاه اپلیکیشن گوشی‌تان لغوش کنید تا پولی از شما کم نشود.',

@@ -85,8 +85,7 @@ export const ku: Catalogue = {
   'settings.password.change': 'Şîfreyê biguherîne',
   'settings.password.changing': 'Tê guherandin…',
   'settings.username.title': 'Navê bikarhêner',
-  'settings.username.help':
-    'Mirov bi navê te yê bikarhêner te dibînin. Tu dikarî her {cooldown} rojan carekê wî biguherînî, û navê te yê berê {hold} rojan ji bo te tê parastin, da ku kesekî din nikaribe wî bigire.',
+  'settings.username.help': 'Mirov bi navê te yê bikarhêner te dibînin. Navê te yê berê {hold} rojan ji bo te tê parastin, da ku kesekî din nikaribe wî bigire.',
   'settings.username.current': 'Navê bikarhêner ê niha',
   'settings.username.new': 'Navê bikarhêner ê nû',
   'settings.username.change': 'Navê bikarhêner biguherîne',
@@ -4283,7 +4282,7 @@ export const ku: Catalogue = {
   'terms.reasons.title': 'Heke em li ser şandî an tomara te biryarekê bidin',
   'terms.currency.title': 'Zêr',
   'terms.currency.body':
-    'Zêr diravê Hevalo yê taybet e. Endamên Hevalo+ dema ku fêr dibin wê qezenc dikin, û endamên Hevalo+ yên mezin dikarin diyariyên ku ji wan re hatine dayîn bi Zêr ji Hevalo re bifiroşin. Kesên 18 salî û mezintir dikarin wê di sepana Hevalo de bikirin jî; bi kirînên mezintir re Zêrên zêde jî tên. Zêr tenê di nav Hevalo de tê bikaranîn: nabe pere, bi pere nayê guhertin û nayê veguhastin derveyî Hevalo. Dêûbavekî ku bi tomara ciwanekî ve girêdayî ye dikare kirînan bigire; wê demê ciwan nikare Zêr jî xerc bike.',
+    'Zêr diravê Hevalo yê taybet e. Endamên Hevalo+ dema ku fêr dibin wê qezenc dikin, û endamên Hevalo+ yên mezin dikarin diyariyên ku ji wan re hatine dayîn bi Zêr ji Hevalo re bifiroşin. Kesên 18 salî û mezintir dikarin wê di sepana Hevalo de bikirin jî. Zêr tenê di nav Hevalo de tê bikaranîn: nabe pere, bi pere nayê guhertin û nayê veguhastin derveyî Hevalo. Dêûbavekî ku bi tomara ciwanekî ve girêdayî ye dikare kirînan bigire; wê demê ciwan nikare Zêr jî xerc bike.',
   'terms.plus.title': 'Hevalo+',
   'terms.plus.body':
     'Hevalo+ endametiyek e ku ji bo mehekê, şeş mehan an salekê tê firotin. Plana yekem dikare bi hefteyeke belaş dest pê bike, heke firoşgeha sepanan wê pêşkêşî te bike: heke tu berî dawiya hefteyê wê betal nekî, plan piştre dest pê dike û tu pereyê wê didî. Plana malbatê kesê ku wê dikire û heta pênc kesên din ên malbata wî dike endam, profîlên zarokan jî tê de, û tenê kesê ku ew kiriye dikare wê biguherîne an betal bike. Tu dikarî mehek an salek Hevalo+ wek diyarî jî bikirî. Ew di tûrê te yê diyariyan de li bendê dimîne heta ku tu wê bidî hevalekî, û ji bo wî yekser an jî gava plana wî ya heyî bi dawî bibe dest pê dike. Ew nayê dayîn profîleke zarokan, ji kesekî di bin 18 saliyê de re tenê ji aliyê dêûbavê wî ve tê dayîn, û bi Zêr ji Hevalo re nayê firotin. Heke pereyê diyariyeke Hevalo+ were vegerandin, ew ji tûrê te yê diyariyan derdikeve, an jî tiştê ku hevalê te hîn bi kar neaniye tê paşve standin.',
@@ -6321,4 +6320,11 @@ export const ku: Catalogue = {
   'post.pageOf': 'Rûpel {n} ji {total}',
   'composer.pages': 'Rûpel',
   'composer.error.tooManyPages': 'Di şandiyekê de heta {max} rûpel dikarin hebin.',
+  'settings.username.cost.first': 'Guhertina te ya yekem bêpere ye. Piştî wê her guhertin bi {zer} Zêr e.',
+  'settings.username.cost.free': 'Ev guhertin bêpere ye. Piştî {days} rojan tu dikarî dîsa biguherînî.',
+  'settings.username.cost.ticket': 'Tîma Hevalo guhertineke bêpere diyarî te kir.',
+  'settings.username.cost.zer': 'Guhertin bi {zer} Zêr e.',
+  'settings.username.changeFor': 'Bi {zer} Zêr biguherîne',
+  'notify.usernameTicket.title': 'Guhertineke bêpere ya navê bikarhêner',
+  'notify.usernameTicket.body': 'Tîma Hevalo ew diyarî te kir. Kengî bixwazî, bi kar bîne.',
 };

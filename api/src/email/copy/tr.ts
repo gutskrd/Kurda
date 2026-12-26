@@ -23,7 +23,7 @@ export const tr: EmailLanguage = {
     },
     'username-changed': {
       subject: 'Kullanıcı adın değiştirildi',
-      text: 'Merhaba {username},\n\nHevalo hesabının kullanıcı adı az önce {previous} yerine {username} olarak değiştirildi ({time}).\n\nBu sendiysen başka bir şey yapmana gerek yok. Eski kullanıcı adın {holdDays} gün boyunca senin için ayrılır, böylece başka kimse onu alamaz. Kullanıcı adını {cooldownDays} gün sonra yeniden değiştirebilirsin.\n\nSen değilsen parolanı hemen değiştir (Ayarlar › Parola) ve destek ekibiyle iletişime geç.\n\nHevalo Ekibi',
+      text: 'Merhaba {username},\n\nHevalo hesabının kullanıcı adı az önce {previous} yerine {username} olarak değiştirildi ({time}).\n\nBu sendiysen başka bir şey yapmana gerek yok. Eski kullanıcı adın {holdDays} gün boyunca senin için ayrılır, böylece başka kimse onu alamaz.\n\nSen değilsen parolanı hemen değiştir (Ayarlar › Parola) ve destek ekibiyle iletişime geç.\n\nHevalo Ekibi',
     },
     'oauth-no-password': {
       subject: 'Hesabın için bir parola belirle',

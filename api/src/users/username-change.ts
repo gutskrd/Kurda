@@ -1,10 +1,14 @@
+import { randomUUID } from 'node:crypto';
 import type pg from 'pg';
+import { USERNAME_CHANGE_WAIT_DAYS, USERNAME_CHANGE_ZER, USERNAME_HOLD_DAYS, usernameChangeWay, type UsernameStatus } from '@kurda/shared';
 import { AppError } from '../plugins/errors.js';
 import { verifyPassword } from '../auth/service.js';
 import { emailLocaleFor } from '../email/templates.js';
 import { sendEmailJob } from '../jobs/email.js';
 import type { JobQueue } from '../jobs/queue.js';
 import type { SecurityRecorder } from '../security/log.js';
+import type { WalletService } from '../wallet/service.js';
+import { isKnownAdultRow, type BirthColumns } from './age.js';
 import { invalidUsername, validateUsername, type UsernameError } from './username.js';
 
 /**
@@ -14,32 +18,18 @@ import { invalidUsername, validateUsername, type UsernameError } from './usernam
  *
  * - the current password is asked again, so an unlocked phone is not enough to become someone else to their friends;
  *   an account that signs in only through another service has no password, and the other limits stand in;
- * - one change every USERNAME_CHANGE_COOLDOWN_DAYS; usernames are lowercase (shared/src/username.ts), so one's own name
- *   in capitals is no change and spends nothing;
- * - the name given up is held for its last owner for USERNAME_HOLD_DAYS, twice the wait, enforced by the database for
- *   every way a username is set (migration username-history);
+ * - the first change is free, and later ones cost a known adult Zêr and anyone else a wait, unless the team gave a ticket
+ *   (shared `usernameChangeWay`); usernames are lowercase (shared/src/username.ts), so one's own name in capitals is no
+ *   change and spends nothing;
+ * - the name given up is held for its last owner for USERNAME_HOLD_DAYS, enforced by the database for every way a
+ *   username is set (migration username-history);
  * - every change and every wrong password on the way is in the security log, and the owner is emailed at their
  *   confirmed address with the old name and what to do if it was not them.
  *
  * A taken name and a held name are not told apart: both answer TAKEN.
  */
-export const USERNAME_CHANGE_COOLDOWN_DAYS = 30;
-export const USERNAME_HOLD_DAYS = 60;
-const DAY_MS = 24 * 3_600_000;
-
-/** What the settings show before a change is tried. */
-export interface UsernameStatus {
-  username: string;
-  /** Whether the current password must be given; false for an account that signs in only through another service. */
-  needsPassword: boolean;
-  canChange: boolean;
-  /** When the next change may be made; null when one may be made now. */
-  availableAt: string | null;
-  cooldownDays: number;
-  holdDays: number;
-  /** the names this account gave up that are still kept for it, the latest first */
-  held: Array<{ username: string; heldUntil: string }>;
-}
+/** The ledger's reason for a paid change. */
+export const USERNAME_CHANGE_REASON = 'username_change';
 
 /** Whether a name could be taken now, and if not why, in terms a form can show (for disallowed characters, which ones). */
 export type UsernameAvailability =
@@ -47,19 +37,35 @@ export type UsernameAvailability =
   | { available: false; reason: UsernameError | 'taken' | 'same'; chars?: string[] };
 
 interface Deps {
+  /** takes the Zêr a change costs; without one no paid change is made */
+  wallet?: WalletService | null;
   jobs?: JobQueue | null;
   security?: SecurityRecorder | null;
   log?: { warn: (obj: unknown, msg: string) => void };
 }
 
-interface AccountRow {
+interface NameRow extends BirthColumns {
   username: string;
   username_changed_at: Date | null;
+  /** an unused ticket is there */
+  ticket: boolean;
+}
+
+interface AccountRow extends NameRow {
   password_hash: string | null;
   email: string | null;
   email_verified_at: Date | null;
   locale: string;
+  zer: number;
 }
+
+const NAME_COLUMNS = `username, username_changed_at, birth_year, birth_month,
+  EXISTS (SELECT 1 FROM username_tickets t WHERE t.user_id = users.id AND t.used_at IS NULL) AS ticket`;
+const ACCOUNT_SQL = `SELECT ${NAME_COLUMNS}, password_hash, email, email_verified_at, locale,
+  COALESCE((SELECT balance FROM wallet_balances w WHERE w.user_id = users.id AND w.currency = 'zer'), 0)::int AS zer
+  FROM users WHERE id = $1 AND deleted_at IS NULL`;
+
+const wayOf = (row: NameRow) => usernameChangeWay({ changedAt: row.username_changed_at, knownAdult: isKnownAdultRow(row), ticket: row.ticket });
 
 const isHeldOrTaken = (err: unknown): boolean => {
   const constraint = (err as { constraint?: string }).constraint;
@@ -72,30 +78,24 @@ export class UsernameChangeService {
     private readonly deps: Deps = {},
   ) {}
 
-  private availableAt(changedAt: Date | null): Date | null {
-    if (!changedAt) return null;
-    const at = new Date(new Date(changedAt).getTime() + USERNAME_CHANGE_COOLDOWN_DAYS * DAY_MS);
-    return at.getTime() > Date.now() ? at : null;
-  }
-
   async status(userId: string): Promise<UsernameStatus> {
-    const found = await this.pool.query<AccountRow>(
-      `SELECT username, username_changed_at, password_hash, email, email_verified_at, locale FROM users WHERE id = $1 AND deleted_at IS NULL`,
-      [userId],
-    );
+    const found = await this.pool.query<AccountRow>(ACCOUNT_SQL, [userId]);
     const row = found.rows[0];
     if (!row) throw new AppError('UNAUTHORIZED', 401, 'authentication required');
     const held = await this.pool.query<{ username: string; held_until: Date }>(
       `SELECT username, held_until FROM username_history WHERE user_id = $1 AND held_until > now() ORDER BY changed_at DESC LIMIT 10`,
       [userId],
     );
-    const availableAt = this.availableAt(row.username_changed_at);
+    const { way, availableAt } = wayOf(row);
     return {
       username: row.username,
       needsPassword: row.password_hash !== null,
-      canChange: availableAt === null,
+      way,
+      price: way === 'zer' ? USERNAME_CHANGE_ZER : 0,
+      zer: row.zer,
+      nextPrice: isKnownAdultRow(row) ? USERNAME_CHANGE_ZER : null,
       availableAt: availableAt?.toISOString() ?? null,
-      cooldownDays: USERNAME_CHANGE_COOLDOWN_DAYS,
+      waitDays: USERNAME_CHANGE_WAIT_DAYS,
       holdDays: USERNAME_HOLD_DAYS,
       held: held.rows.map((h) => ({ username: h.username, heldUntil: new Date(h.held_until).toISOString() })),
     };
@@ -122,17 +122,22 @@ export class UsernameChangeService {
 
   /**
    * The change: returns the username afterwards and whether it changed. The password is checked before anything is
-   * locked, and the wait is read again on the locked row, so two concurrent requests make one change and one refusal.
+   * locked. What the change takes is read on the locked row, and the ticket or the Zêr go in the same transaction as the
+   * name: of two concurrent requests for one name the second finds it already changed and pays nothing.
+   *
+   * `pay` is the price the person agreed to. A change that costs anything else is refused (409 USERNAME_COSTS, with the
+   * price), so nobody pays a price they were not shown.
    */
-  async change(userId: string, raw: string, currentPassword: string | undefined): Promise<{ username: string; changed: boolean }> {
+  async change(
+    userId: string,
+    raw: string,
+    { currentPassword, pay = 0 }: { currentPassword?: string | undefined; pay?: number | undefined } = {},
+  ): Promise<{ username: string; changed: boolean }> {
     const checked = validateUsername(raw);
     if (!checked.ok) throw invalidUsername(checked);
     const next = checked.value;
 
-    const found = await this.pool.query<AccountRow>(
-      `SELECT username, username_changed_at, password_hash, email, email_verified_at, locale FROM users WHERE id = $1 AND deleted_at IS NULL`,
-      [userId],
-    );
+    const found = await this.pool.query<AccountRow>(ACCOUNT_SQL, [userId]);
     const account = found.rows[0];
     if (!account) throw new AppError('UNAUTHORIZED', 401, 'authentication required');
     if (account.password_hash !== null) {
@@ -147,23 +152,33 @@ export class UsernameChangeService {
     let previous: string;
     try {
       await client.query('BEGIN');
-      const locked = await client.query<{ username: string; username_changed_at: Date | null }>(
-        `SELECT username, username_changed_at FROM users WHERE id = $1 AND deleted_at IS NULL FOR UPDATE`,
-        [userId],
-      );
-      const row = locked.rows[0];
+      await client.query(`SELECT 1 FROM users WHERE id = $1 FOR UPDATE`, [userId]);
+      const row = (await client.query<NameRow>(`SELECT ${NAME_COLUMNS} FROM users WHERE id = $1 AND deleted_at IS NULL`, [userId])).rows[0];
       if (!row) throw new AppError('UNAUTHORIZED', 401, 'authentication required');
       previous = row.username;
       if (previous === next) {
         await client.query('ROLLBACK');
         return { username: previous, changed: false };
       }
-      const availableAt = this.availableAt(row.username_changed_at);
+      const { way, availableAt } = wayOf(row);
       if (availableAt) {
         throw new AppError('USERNAME_CHANGE_COOLDOWN', 429, `You can change your username again on ${availableAt.toISOString().slice(0, 10)}.`, {
           availableAt: availableAt.toISOString(),
-          cooldownDays: USERNAME_CHANGE_COOLDOWN_DAYS,
+          waitDays: USERNAME_CHANGE_WAIT_DAYS,
           retryAfterSec: Math.ceil((availableAt.getTime() - Date.now()) / 1_000),
+        });
+      }
+      if (way === 'ticket') await client.query(`UPDATE username_tickets SET used_at = now() WHERE user_id = $1 AND used_at IS NULL`, [userId]);
+      if (way === 'zer') {
+        if (pay !== USERNAME_CHANGE_ZER || !this.deps.wallet) {
+          throw new AppError('USERNAME_COSTS', 409, `changing your username costs ${USERNAME_CHANGE_ZER} Zêr`, { price: USERNAME_CHANGE_ZER });
+        }
+        await this.deps.wallet.debitWithin(client, {
+          userId,
+          currency: 'zer',
+          amount: USERNAME_CHANGE_ZER,
+          reason: USERNAME_CHANGE_REASON,
+          idempotencyKey: `username:${userId}:${randomUUID()}`,
         });
       }
       await client.query(`UPDATE users SET username = $2, username_changed_at = now() WHERE id = $1`, [userId, next]);
@@ -199,7 +214,6 @@ export class UsernameChangeService {
           username: next,
           previous,
           holdDays: String(USERNAME_HOLD_DAYS),
-          cooldownDays: String(USERNAME_CHANGE_COOLDOWN_DAYS),
           time: `${new Date().toISOString().slice(0, 16).replace('T', ' ')} UTC`,
         },
         locale: emailLocaleFor(account.locale),

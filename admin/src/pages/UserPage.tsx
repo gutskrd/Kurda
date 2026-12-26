@@ -51,6 +51,7 @@ import { NoteBoard } from './Notes';
 import { SamePersonPanel } from './SamePersonPanel';
 import { banSummary, takesContent } from '../bans';
 import { ItemsPanel, WalletPanel } from './UserEconomy';
+import { UsernameTicketPanel } from './UsernameTicketPanel';
 import { BadgesTab } from './UserProgress';
 import { usersListHref, type AccountKind, type BanState } from './Users';
 
@@ -167,6 +168,7 @@ export function UserPage({ id, tab }: { id: string; tab?: string }): React.JSX.E
         {current === 'profile' && moderation && canModerate && <SamePersonPanel user={u} />}
         {current === 'profile' && manageTeam && <TeamRole user={u} onChanged={reload} />}
         {current === 'profile' && holds(session, 'messages.grant') && (u.kind ?? 'person') === 'person' && <SafetyReviewPanel user={u} />}
+        {current === 'profile' && holds(session, 'users.rename') && (u.kind ?? 'person') === 'person' && <UsernameTicketPanel user={u} />}
         {current === 'profile' && holds(session, 'users.age') && u.kind !== 'child' && <BirthMonthPanel user={u} onChanged={reload} />}
         {current === 'profile' && manageTeam && <VoiceRole user={u} onChanged={reload} />}
         {current === 'notes' && <NoteBoard personId={u.id} />}

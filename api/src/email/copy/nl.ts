@@ -23,7 +23,7 @@ export const nl: EmailLanguage = {
     },
     'username-changed': {
       subject: 'Je gebruikersnaam is gewijzigd',
-      text: 'Hallo {username},\n\nDe gebruikersnaam van je Hevalo-account is zojuist gewijzigd van {previous} in {username} ({time}).\n\nWas jij dat? Dan hoef je verder niets te doen. Je oude gebruikersnaam blijft {holdDays} dagen voor je gereserveerd, zodat niemand anders hem kan nemen. Na {cooldownDays} dagen kun je je gebruikersnaam opnieuw wijzigen.\n\nWas jij het niet? Wijzig dan meteen je wachtwoord (Instellingen › Wachtwoord) en neem contact met ons op.\n\nHet Hevalo-team',
+      text: 'Hallo {username},\n\nDe gebruikersnaam van je Hevalo-account is zojuist gewijzigd van {previous} in {username} ({time}).\n\nWas jij dat? Dan hoef je verder niets te doen. Je oude gebruikersnaam blijft {holdDays} dagen voor je gereserveerd, zodat niemand anders hem kan nemen.\n\nWas jij het niet? Wijzig dan meteen je wachtwoord (Instellingen › Wachtwoord) en neem contact met ons op.\n\nHet Hevalo-team',
     },
     'oauth-no-password': {
       subject: 'Stel een wachtwoord in voor je account',

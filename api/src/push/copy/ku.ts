@@ -105,6 +105,7 @@ export const ku: PushLanguage = {
     mentionedPost: { title: 'Behsa te hat kirin', body: '{name} di şandiyekê de behsa te kir.' },
     mentionedComment: { title: 'Behsa te hat kirin', body: '{name} di şîroveyekê de behsa te kir.' },
     mentionedBio: { title: 'Behsa te hat kirin', body: '{name} li ser profîla xwe behsa te kir.' },
+    usernameTicket: { title: 'Guhertineke bêpere ya navê bikarhêner', body: 'Tîma Hevalo ew diyarî te kir. Kengî bixwazî, bi kar bîne.' },
     plusTrialEnds: {
       title: 'Hefteya te ya bêpere di {date} de diqede',
       body: 'Tu bi Hevalo+ re dimînî? Ne hewce ye tu tiştekî bikî. Heke namînî, berî wê di firoşgeha sepanan a telefona xwe de betal bike û tu tiştekî nadî.',

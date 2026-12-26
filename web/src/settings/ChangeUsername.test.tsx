@@ -1,6 +1,7 @@
 import { describe, it, expect, vi, afterEach } from 'vitest';
 import { screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import type { UsernameStatus } from '@kurda/shared';
 import { ChangeUsername } from './ChangeUsername';
 import { renderApp, jsonResponse } from '../test/utils';
 import { en } from '../i18n/en';
@@ -11,7 +12,7 @@ afterEach(() => {
   sessionStorage.clear();
 });
 
-const STATUS = { username: 'ada', needsPassword: true, canChange: true, availableAt: null, cooldownDays: 30, holdDays: 60, held: [] };
+const STATUS: UsernameStatus = { username: 'ada', needsPassword: true, way: 'free', price: 0, zer: 0, nextPrice: 100, availableAt: null, waitDays: 30, holdDays: 60, held: [] };
 
 /** The three username routes, and /me so the session restores. `change` answers the POST. */
 function stubApi(options: { status?: Record<string, unknown>; available?: (name: string) => Response; change?: () => Response } = {}): ReturnType<typeof vi.fn> {
@@ -48,7 +49,7 @@ describe('changing the username in Settings', () => {
     stubApi();
     renderApp(<ChangeUsername />);
     expect(await screen.findByText('@ada')).toBeInTheDocument();
-    expect(screen.getByText(en['settings.username.help'].replace('{cooldown}', '30').replace('{hold}', '60'))).toBeInTheDocument();
+    expect(screen.getByText(en['settings.username.help'].replace('{hold}', '60'))).toBeInTheDocument();
     expect(screen.queryByLabelText(en['settings.username.new'])).not.toBeInTheDocument();
   });
 
@@ -112,7 +113,7 @@ describe('changing the username in Settings', () => {
   });
 
   it('sends the new name with the password, then shows the new name and the name kept for its owner', async () => {
-    const after = { ...STATUS, username: 'lovelace', canChange: false, availableAt: '2027-01-10T12:00:00.000Z', held: [{ username: 'ada', heldUntil: '2027-02-09T12:00:00.000Z' }] };
+    const after: UsernameStatus = { ...STATUS, username: 'lovelace', way: 'wait', nextPrice: null, availableAt: '2027-01-10T12:00:00.000Z', held: [{ username: 'ada', heldUntil: '2027-02-09T12:00:00.000Z' }] };
     const fetchMock = stubApi({ change: () => jsonResponse(200, { user: { username: 'lovelace' }, changed: true, status: after }) });
     const onChanged = vi.fn();
     renderApp(<ChangeUsername onChanged={onChanged} />);
@@ -167,8 +168,32 @@ describe('changing the username in Settings', () => {
     expect(JSON.parse(String(init!.body))).toEqual({ username: 'lovelace' });
   });
 
+  it('says what a change costs, names it on the button and sends it along', async () => {
+    const paid = { ...STATUS, way: 'zer', price: 100, zer: 140 };
+    const fetchMock = stubApi({ status: paid, change: () => jsonResponse(200, { user: { username: 'lovelace' }, changed: true, status: paid }) });
+    renderApp(<ChangeUsername />);
+    const user = await openForm();
+    expect(screen.getByText('A change costs 100 Zêr. You have 140 Zêr.')).toBeInTheDocument();
+    await user.type(screen.getByLabelText(en['settings.username.new']), 'lovelace');
+    await user.type(screen.getByLabelText(en['settings.username.password']), 'a-strong-password1');
+    await user.click(screen.getByRole('button', { name: 'Change for 100 Zêr' }));
+    await screen.findByText(en['settings.username.changed'].replace('{name}', 'lovelace'));
+    const [, init] = calls(fetchMock, '/me/username', 'POST')[0]!;
+    expect(JSON.parse(String(init!.body))).toEqual({ username: 'lovelace', currentPassword: 'a-strong-password1', pay: 100 });
+  });
+
+  it('says how many Zêr are missing, and sends nothing', async () => {
+    stubApi({ status: { way: 'zer', price: 100, zer: 60 } });
+    renderApp(<ChangeUsername />);
+    const user = await openForm();
+    expect(screen.getByText(/You need 40 more Zêr\./)).toBeInTheDocument();
+    await user.type(screen.getByLabelText(en['settings.username.new']), 'lovelace');
+    await user.type(screen.getByLabelText(en['settings.username.password']), 'a-strong-password1');
+    expect(screen.getByRole('button', { name: 'Change for 100 Zêr' })).toBeDisabled();
+  });
+
   it('shows only the day the wait ends while a change is not yet allowed', async () => {
-    stubApi({ status: { canChange: false, availableAt: '2027-01-10T12:00:00.000Z' } });
+    stubApi({ status: { way: 'wait', availableAt: '2027-01-10T12:00:00.000Z' } });
     renderApp(<ChangeUsername />);
     expect(await screen.findByText(/You can change your username again on .*2027/)).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: en['settings.username.change'] })).not.toBeInTheDocument();
@@ -183,7 +208,7 @@ describe('changing the username in Settings', () => {
         waiting = true;
         return jsonResponse(429, { code: 'USERNAME_CHANGE_COOLDOWN', message: 'wait', details: { availableAt: '2027-01-10T12:00:00.000Z' } });
       }
-      if (path.endsWith('/me/username')) return jsonResponse(200, waiting ? { ...STATUS, canChange: false, availableAt: '2027-01-10T12:00:00.000Z' } : STATUS);
+      if (path.endsWith('/me/username')) return jsonResponse(200, waiting ? { ...STATUS, way: 'wait', availableAt: '2027-01-10T12:00:00.000Z' } : STATUS);
       return jsonResponse(200, { user: { id: 'u1', email: 'a@b.com', username: 'ada', displayName: null, emailVerified: true } });
     });
     vi.stubGlobal('fetch', fetchMock);

@@ -654,6 +654,41 @@ describe('the team that writes and records lessons', () => {
   });
 });
 
+describe('sending a free username change', () => {
+  const at = `#/users/${SUBJECT_ID}`;
+  const path = `/admin/users/${SUBJECT_ID}/username-ticket`;
+
+  it('asks why, says what they get, and then shows the change that waits for them', async () => {
+    const user = userEvent.setup();
+    let held: unknown = null;
+    const { calls } = show(
+      at,
+      SUPPORT,
+      detailRoute(person()),
+      on('GET', path, () => json({ nextFree: false, ticket: held })),
+      on('POST', path, () => {
+        held = { at: '2026-12-20T10:00:00.000Z', by: 'dilan', reason: 'Harassed' };
+        return json({ nextFree: false, ticket: held }, 201);
+      }),
+    );
+    const section = await screen.findByRole('region', { name: 'Username' });
+    await user.click(await within(section).findByRole('button', { name: 'Send a free change' }));
+    expect(within(section).getByText('Say why, for their history.')).toBeInTheDocument();
+    await user.type(within(section).getByLabelText(/^Reason/), 'Harassed');
+    await user.click(within(section).getByRole('button', { name: 'Send a free change' }));
+    const ask = await screen.findByRole('alertdialog', { name: 'Send @baran a free username change?' });
+    await user.click(within(ask).getByRole('button', { name: 'Send it' }));
+    expect(await within(section).findByText(/A free change is waiting for them/)).toHaveTextContent('by @dilan. Reason: Harassed');
+    expect(calls.filter((c) => c.method === 'POST' && c.path === path).map((c) => c.body)).toEqual([{ reason: 'Harassed' }]);
+    expect(within(section).queryByRole('button', { name: 'Send a free change' })).not.toBeInTheDocument();
+  });
+
+  it('says when their next change is free anyway', async () => {
+    show(at, SUPPORT, detailRoute(person()), on('GET', path, json({ nextFree: true, ticket: null })));
+    expect(await screen.findByText(/Their next change is free anyway/)).toBeInTheDocument();
+  });
+});
+
 describe('correcting a birth month', () => {
   const at = `#/users/${SUBJECT_ID}`;
   const puts = (calls: Call[]): Call[] => calls.filter((c) => c.method === 'PUT' && c.path === `/admin/users/${SUBJECT_ID}/birth-month`);

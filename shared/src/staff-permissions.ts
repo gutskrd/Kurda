@@ -42,6 +42,7 @@ export const PERMISSIONS = [
   { key: 'audio.characters', group: 'record', label: 'Speakers and mouth timing', hint: 'Choose which character says a recording and set its lip-sync.' },
 
   { key: 'users.view', group: 'people', label: 'Look people up', hint: 'Search accounts and open a person’s page.' },
+  { key: 'users.rename', group: 'people', label: 'Free username changes', hint: 'Send someone a free change of their username.' },
   { key: 'users.age', group: 'people', label: 'Correct a birth month', hint: 'Fix someone’s age; under 13 closes the account at once.', sensitive: true },
   { key: 'email.read', group: 'people', label: 'Support inbox', hint: 'Read and answer email sent to support.' },
   { key: 'email.settings', group: 'people', label: 'Email sending', hint: 'See and change how Hevalo sends email.' },
@@ -145,8 +146,8 @@ const ROLE_PRESETS: Readonly<Record<string, readonly Permission[]>> = {
     'system.view',
   ],
   content_editor: ['notes.use', 'audio.listen', 'audio.record', 'audio.remove', 'audio.characters', 'content.edit', 'content.publish', 'stories.edit', 'words.edit'],
-  moderator: ['notes.use', 'users.view', 'people.welcome', 'moderation.act', 'feedback.read'],
-  support: ['notes.use', 'users.view', 'email.read', 'people.welcome', 'feedback.read'],
+  moderator: ['notes.use', 'users.view', 'users.rename', 'people.welcome', 'moderation.act', 'feedback.read'],
+  support: ['notes.use', 'users.view', 'users.rename', 'email.read', 'people.welcome', 'feedback.read'],
   [VOICE_ACTOR_ROLE]: ['audio.record'],
   founder: ['tags.manage'],
 };

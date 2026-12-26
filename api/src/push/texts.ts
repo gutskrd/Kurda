@@ -76,6 +76,7 @@ export const PUSH_LINES = [
   'mentionedComment',
   'mentionedBio',
   'plusTrialEnds',
+  'usernameTicket',
 ] as const;
 
 export type PushLineKey = (typeof PUSH_LINES)[number];
@@ -314,6 +315,8 @@ function sayWhat(data: Readonly<Record<string, string>>, reader: PushReader, dat
       const line = data.where === 'comment' ? 'mentionedComment' : data.where === 'bio' ? 'mentionedBio' : 'mentionedPost';
       return say(line, { name: named(data.fromName) });
     }
+    case 'username_ticket':
+      return say('usernameTicket');
     case 'plus_trial_ends':
       return say('plusTrialEnds', { date: dayOf(data.at, dating) });
     default:

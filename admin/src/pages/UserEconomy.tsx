@@ -44,6 +44,7 @@ const LEDGER_REASON: Readonly<Record<string, string>> = {
   tournament_reward: 'Tournament prize',
   season_reward: 'Season reward',
   streak_repair: 'Streak restored',
+  username_change: 'Username changed',
   members_box: 'Hevalo+ members’ box',
   'earn:streak_milestone': 'Streak milestone',
   'earn:online_win': 'Win against another person',

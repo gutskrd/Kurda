@@ -79,7 +79,7 @@ export const nl: Catalogue = {
   'settings.password.change': 'Wachtwoord wijzigen',
   'settings.password.changing': 'Wijzigen…',
   'settings.username.title': 'Gebruikersnaam',
-  'settings.username.help': 'Met je gebruikersnaam vinden mensen je. Je kunt hem eens per {cooldown} dagen wijzigen, en je oude naam blijft {hold} dagen voor jou bewaard, zodat niemand anders hem kan nemen.',
+  'settings.username.help': 'Met je gebruikersnaam vinden mensen je. Je oude naam blijft {hold} dagen voor jou bewaard, zodat niemand anders hem kan nemen.',
   'settings.username.current': 'Huidige gebruikersnaam',
   'settings.username.new': 'Nieuwe gebruikersnaam',
   'settings.username.change': 'Gebruikersnaam wijzigen',
@@ -4259,7 +4259,7 @@ export const nl: Catalogue = {
   'terms.reasons.title': 'Als we ingrijpen bij je bericht of account',
   'terms.currency.title': 'Zêr',
   'terms.currency.body':
-    'Zêr is de eigen munt van Hevalo. Leden van Hevalo+ verdienen het terwijl ze leren, en volwassen leden van Hevalo+ kunnen cadeaus die ze hebben gekregen voor Zêr terugverkopen aan Hevalo. Mensen van 18 jaar of ouder kunnen het ook in pakketten kopen in de Hevalo-app; bij de grotere pakketten krijg je bonus-Zêr. Zêr is alleen binnen Hevalo te gebruiken: het kan niet worden uitbetaald, omgezet in geld of buiten Hevalo gebracht. Een ouder die aan het account van een tiener is gekoppeld, kan aankopen uitzetten; dan kan de tiener ook geen Zêr uitgeven.',
+    'Zêr is de eigen munt van Hevalo. Leden van Hevalo+ verdienen het terwijl ze leren, en volwassen leden van Hevalo+ kunnen cadeaus die ze hebben gekregen voor Zêr terugverkopen aan Hevalo. Mensen van 18 jaar of ouder kunnen het ook in pakketten kopen in de Hevalo-app. Zêr is alleen binnen Hevalo te gebruiken: het kan niet worden uitbetaald, omgezet in geld of buiten Hevalo gebracht. Een ouder die aan het account van een tiener is gekoppeld, kan aankopen uitzetten; dan kan de tiener ook geen Zêr uitgeven.',
   'terms.plus.title': 'Hevalo+',
   'terms.plus.body':
     'Hevalo+ is een lidmaatschap dat je koopt voor een maand, zes maanden of een jaar tegelijk. Een eerste abonnement kan beginnen met een gratis week, als je appwinkel je die aanbiedt: zeg je niet op voordat de week voorbij is, dan gaat het abonnement in en betaal je ervoor. Met het gezinsabonnement worden de koper en tot vijf anderen in het gezin lid, kinderprofielen inbegrepen, en alleen de koper kan het wijzigen of opzeggen. Je kunt ook een maand of een jaar Hevalo+ als cadeau kopen. Dat wacht in je cadeautas tot je het aan een vriend geeft, en begint voor die vriend meteen, of zodra diens huidige abonnement afloopt. Het kan niet aan een kinderprofiel worden gegeven, aan iemand onder de 18 alleen door diens ouder, en het kan niet voor Zêr worden terugverkocht. Wordt een cadeau van Hevalo+ terugbetaald, dan verdwijnt het uit je cadeautas, of wordt teruggenomen wat je vriend er nog niet van heeft gebruikt.',
@@ -6304,4 +6304,11 @@ export const nl: Catalogue = {
   'post.pageOf': 'Pagina {n} van {total}',
   'composer.pages': 'Pagina’s',
   'composer.error.tooManyPages': 'Een bericht kan maximaal {max} pagina’s hebben.',
+  'settings.username.cost.first': 'Je eerste wijziging is gratis. Daarna kost een wijziging {zer} Zêr.',
+  'settings.username.cost.free': 'Deze wijziging is gratis. De volgende kan na {days} dagen.',
+  'settings.username.cost.ticket': 'Het Hevalo-team heeft je een gratis wijziging gegeven.',
+  'settings.username.cost.zer': 'Een wijziging kost {zer} Zêr.',
+  'settings.username.changeFor': 'Wijzigen voor {zer} Zêr',
+  'notify.usernameTicket.title': 'Eén keer gratis je gebruikersnaam wijzigen',
+  'notify.usernameTicket.body': 'Een cadeautje van het Hevalo-team. Gebruik het wanneer je wilt.',
 };

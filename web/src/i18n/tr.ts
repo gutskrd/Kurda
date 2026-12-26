@@ -79,7 +79,7 @@ export const tr: Catalogue = {
   'settings.password.change': 'Parolayı değiştir',
   'settings.password.changing': 'Değiştiriliyor…',
   'settings.username.title': 'Kullanıcı adı',
-  'settings.username.help': 'İnsanlar seni kullanıcı adınla bulur. Onu {cooldown} günde bir değiştirebilirsin; eski adın da başkası alamasın diye {hold} gün boyunca senin için saklanır.',
+  'settings.username.help': 'İnsanlar seni kullanıcı adınla bulur. Eski adın, başkası alamasın diye {hold} gün boyunca senin için saklanır.',
   'settings.username.current': 'Mevcut kullanıcı adı',
   'settings.username.new': 'Yeni kullanıcı adı',
   'settings.username.change': 'Kullanıcı adını değiştir',
@@ -4260,7 +4260,7 @@ export const tr: Catalogue = {
   'terms.reasons.title': 'Gönderin ya da hesabın hakkında işlem yaparsak',
   'terms.currency.title': 'Zêr',
   'terms.currency.body':
-    'Zêr, Hevalo’nun kendi para birimidir. Hevalo+ üyeleri onu öğrenirken kazanır; yetişkin Hevalo+ üyeleri de kendilerine verilen hediyeleri Zêr karşılığında Hevalo’ya geri satabilir. 18 yaşında ya da daha büyük kişiler onu Hevalo uygulamasından paketler hâlinde satın da alabilir; büyük paketlerde bonus Zêr de vardır. Zêr yalnızca Hevalo içinde kullanılabilir: nakde çevrilemez, parayla değiştirilemez ve Hevalo dışına aktarılamaz. Bir gencin hesabına bağlı bir ebeveyn satın almaları kapatabilir; o zaman genç Zêr de harcayamaz.',
+    'Zêr, Hevalo’nun kendi para birimidir. Hevalo+ üyeleri onu öğrenirken kazanır; yetişkin Hevalo+ üyeleri de kendilerine verilen hediyeleri Zêr karşılığında Hevalo’ya geri satabilir. 18 yaşında ya da daha büyük kişiler onu Hevalo uygulamasından paketler hâlinde satın da alabilir. Zêr yalnızca Hevalo içinde kullanılabilir: nakde çevrilemez, parayla değiştirilemez ve Hevalo dışına aktarılamaz. Bir gencin hesabına bağlı bir ebeveyn satın almaları kapatabilir; o zaman genç Zêr de harcayamaz.',
   'terms.plus.title': 'Hevalo+',
   'terms.plus.body':
     'Hevalo+, bir aylığına, altı aylığına ya da bir yıllığına satılan bir üyeliktir. İlk plan, uygulama mağazan sunuyorsa ücretsiz bir haftayla başlayabilir: hafta bitmeden iptal etmezsen plan ardından başlar ve ücretini ödersin. Aile planı, onu satın alan kişiyi ve ailesinden en fazla beş kişiyi, çocuk profilleri de dâhil, üye yapar; planı yalnızca satın alan kişi değiştirebilir ya da iptal edebilir. Bir aylık ya da bir yıllık Hevalo+’ı hediye olarak da satın alabilirsin. Hediye, bir arkadaşına verene kadar hediye çantanda bekler ve onun için hemen ya da mevcut planı bitince başlar. Bir çocuk profiline verilemez, 18 yaşından küçük birine yalnızca ebeveyni tarafından verilebilir ve Zêr karşılığında geri satılamaz. Bir Hevalo+ hediyesi iade edilirse hediye çantandan çıkar ya da arkadaşının henüz kullanmadığı kısım geri alınır.',
@@ -6296,4 +6296,11 @@ export const tr: Catalogue = {
   'post.pageOf': 'Sayfa {n}/{total}',
   'composer.pages': 'Sayfalar',
   'composer.error.tooManyPages': 'Bir gönderide en fazla {max} sayfa olabilir.',
+  'settings.username.cost.first': 'İlk değişikliğin ücretsiz. Sonraki her değişiklik {zer} Zêr.',
+  'settings.username.cost.free': 'Bu değişiklik ücretsiz. Bir sonrakini {days} gün sonra yapabilirsin.',
+  'settings.username.cost.ticket': 'Hevalo ekibi sana ücretsiz bir değişiklik hakkı verdi.',
+  'settings.username.cost.zer': 'Bir değişiklik {zer} Zêr.',
+  'settings.username.changeFor': '{zer} Zêr ile değiştir',
+  'notify.usernameTicket.title': 'Ücretsiz bir kullanıcı adı değişikliği',
+  'notify.usernameTicket.body': 'Hevalo ekibinden sana bir hediye. İstediğin zaman kullan.',
 };

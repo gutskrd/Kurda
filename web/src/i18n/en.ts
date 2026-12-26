@@ -95,8 +95,7 @@ export const en = {
   'settings.password.change': 'Change password',
   'settings.password.changing': 'Changing…',
   'settings.username.title': 'Username',
-  'settings.username.help':
-    'Your username is how people find you. You can change it once every {cooldown} days. We keep your old one for you for {hold} days, so nobody else can take it.',
+  'settings.username.help': 'Your username is how people find you. We keep your old one for you for {hold} days, so nobody else can take it.',
   'settings.username.current': 'Current username',
   'settings.username.new': 'New username',
   'settings.username.change': 'Change username',
@@ -4365,7 +4364,7 @@ export const en = {
   'terms.reasons.title': 'If we act on your post or account',
   'terms.currency.title': 'Zêr',
   'terms.currency.body':
-    'Zêr is Hevalo’s own currency. Hevalo+ members earn it as they learn, and adult Hevalo+ members can sell gifts they were given back to Hevalo for Zêr. People of 18 or over can also buy it in packs in the Hevalo app; the bigger packs come with bonus Zêr. Zêr can only be used inside Hevalo: it can’t be cashed out, exchanged for money or moved outside Hevalo. A parent linked to a teen’s account can switch off purchases, which also stops the teen spending Zêr.',
+    'Zêr is Hevalo’s own currency. Hevalo+ members earn it as they learn, and adult Hevalo+ members can sell gifts they were given back to Hevalo for Zêr. People of 18 or over can also buy it in packs in the Hevalo app. Zêr can only be used inside Hevalo: it can’t be cashed out, exchanged for money or moved outside Hevalo. A parent linked to a teen’s account can switch off purchases, which also stops the teen spending Zêr.',
   'terms.plus.title': 'Hevalo+',
   'terms.plus.body':
     'Hevalo+ is a membership sold for a month, six months or a year at a time. A first plan can start with a free week where your app store offers one: unless you cancel before the week ends, the plan then begins and you pay for it. The family plan makes its buyer and up to five others in their family members, child profiles included, and only the buyer can change or cancel it. You can also buy a month or a year of Hevalo+ as a gift. It waits in your gift bag until you give it to a friend, and starts for them at once or when their current plan ends. It can’t be given to a child profile, can be given to someone under 18 only by their parent, and can’t be sold back for Zêr. If a gift of Hevalo+ is refunded, it leaves your gift bag, or what your friend hasn’t used yet is taken back.',
@@ -6394,6 +6393,13 @@ export const en = {
   'post.pageOf': 'Page {n} of {total}',
   'composer.pages': 'Pages',
   'composer.error.tooManyPages': 'A post can have up to {max} pages.',
+  'settings.username.cost.first': 'Your first change is free. After that, a change costs {zer} Zêr.',
+  'settings.username.cost.free': 'This change is free. You can make the next one after {days} days.',
+  'settings.username.cost.ticket': 'The Hevalo team has given you a free change.',
+  'settings.username.cost.zer': 'A change costs {zer} Zêr.',
+  'settings.username.changeFor': 'Change for {zer} Zêr',
+  'notify.usernameTicket.title': 'A free username change',
+  'notify.usernameTicket.body': 'The Hevalo team has given you one. Use it whenever you like.',
 } as const;
 
 export type MessageKey = keyof typeof en;

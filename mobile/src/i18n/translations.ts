@@ -6071,7 +6071,14 @@ export type TranslationKey =
   | 'gift.hello.pay'
   | 'gift.hello.note'
   | 'gift.hello.shownFriends'
-  | 'plus.firstWeekFree';
+  | 'plus.firstWeekFree'
+  | 'username.cost.first'
+  | 'username.cost.free'
+  | 'username.cost.ticket'
+  | 'username.cost.zer'
+  | 'username.saveFor'
+  | 'notifications.usernameTicket.title'
+  | 'notifications.usernameTicket.body';
 
 /** One language's strings, every key required, so a missing one is a type error in that language's file. */
 export type Catalog = Record<TranslationKey, string>;

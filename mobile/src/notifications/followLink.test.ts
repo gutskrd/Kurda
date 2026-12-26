@@ -260,6 +260,12 @@ describe('a group’s news, in the reader’s language', () => {
   });
 });
 
+it('says the team’s free username change in the reader’s language', () => {
+  const say = (key: TranslationKey, vars?: Record<string, string | number>) => interpolate(TRANSLATIONS.de[key], vars);
+  const told = notificationText({ title: 'A free username change', body: 'x', data: { kind: 'username_ticket' } }, say, 'de');
+  expect(told).toEqual({ title: say('notifications.usernameTicket.title'), body: say('notifications.usernameTicket.body') });
+});
+
 describe('Hevalo+ reminders, in the reader’s language', () => {
   const say = (key: TranslationKey, vars?: Record<string, string | number>) => interpolate(TRANSLATIONS.de[key], vars);
   const at = '2026-12-20T10:00:00.000Z';

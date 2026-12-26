@@ -13,19 +13,22 @@ import { renderWithProviders } from '../reports/testing/harness';
 import { patchReactNativeWeb } from '../reports/testing/rnWebPatches';
 import { fakeClient, ok, testAuth } from '../reports/testing/auth';
 import type { ApiResult } from '../api/types';
+import type { UsernameStatus } from '@kurda/shared';
+import { navigation } from '../play/testing/navigation';
 import { ChangeUsernameScreen } from './ChangeUsernameScreen';
 
 patchReactNativeWeb({ reduceMotion: true });
 afterEach(cleanup);
 
-const STATUS = { username: 'rojda', needsPassword: true, canChange: true, availableAt: null, cooldownDays: 30, holdDays: 60, held: [] };
+const STATUS: UsernameStatus = { username: 'rojda', needsPassword: true, way: 'free', price: 0, zer: 0, nextPrice: 100, availableAt: null, waitDays: 30, holdDays: 60, held: [] };
+const PAID: UsernameStatus = { ...STATUS, way: 'zer', price: 100, zer: 140 };
 const NAME = 'rojda_amed';
 const FREE = `GET /me/username/available?username=${NAME}`;
 
 type Routes = Parameters<typeof fakeClient>[0];
 
 /** Opens the screen, types a new name and the password, and presses Save. */
-async function tryName(routes: Routes, options: { password?: string | null } = {}): Promise<ReturnType<typeof fakeClient>> {
+async function tryName(routes: Routes, options: { password?: string | null; save?: string } = {}): Promise<ReturnType<typeof fakeClient>> {
   const client = fakeClient({ 'GET /me/username': ok(STATUS), [FREE]: ok({ available: true, username: NAME }), ...routes });
   testAuth.client = client;
   renderWithProviders(<ChangeUsernameScreen onExit={() => undefined} />);
@@ -34,7 +37,7 @@ async function tryName(routes: Routes, options: { password?: string | null } = {
   const password = options.password === undefined ? 'a-strong-password1' : options.password;
   if (password !== null) fireEvent.change(screen.getByTestId('username-password'), { target: { value: password } });
   await act(async () => {
-    fireEvent.click(screen.getByRole('button', { name: 'Save username' }));
+    fireEvent.click(screen.getByRole('button', { name: options.save ?? 'Save username' }));
   });
   return client;
 }
@@ -130,7 +133,7 @@ describe('changing the username', () => {
           code: 'USERNAME_CHANGE_COOLDOWN',
           message: 'You can change your username again on 2026-11-20.',
           retryAfterSec: 1_296_000,
-          details: { availableAt: '2026-11-20T09:00:00.000Z', cooldownDays: 30 },
+          details: { availableAt: '2026-11-20T09:00:00.000Z', waitDays: 30 },
         },
       },
     });
@@ -139,11 +142,54 @@ describe('changing the username', () => {
   });
 
   it('shows the day the wait ends and nothing to type while a change is not yet allowed', async () => {
-    testAuth.client = fakeClient({ 'GET /me/username': ok({ ...STATUS, canChange: false, availableAt: '2027-01-10T12:00:00.000Z' }) });
+    testAuth.client = fakeClient({ 'GET /me/username': ok({ ...STATUS, way: 'wait', nextPrice: null, availableAt: '2027-01-10T12:00:00.000Z' }) });
     renderWithProviders(<ChangeUsernameScreen onExit={() => undefined} />);
     expect(await screen.findByText(/^You can change your username again on .*2027\.$/)).toBeTruthy();
     expect(screen.queryByLabelText('New username')).toBeNull();
     expect(screen.queryByRole('button', { name: 'Save username' })).toBeNull();
+  });
+
+  it('says what the change takes: free now and its price later, no price to anyone younger, and the team’s ticket', async () => {
+    for (const [status, line] of [
+      [STATUS, 'Your first change is free. After that, a change costs 100 Zêr.'],
+      [{ ...STATUS, nextPrice: null }, 'This change is free. You can make the next one after 30 days.'],
+      [{ ...STATUS, way: 'ticket' }, 'The Hevalo team has given you a free change.'],
+      [PAID, 'A change costs 100 Zêr. You have 140 Zêr.'],
+    ] as const) {
+      testAuth.client = fakeClient({ 'GET /me/username': ok(status) });
+      renderWithProviders(<ChangeUsernameScreen onExit={() => undefined} />);
+      expect(await screen.findByText(line)).toBeTruthy();
+      cleanup();
+    }
+  });
+
+  it('names the price on the button and sends it along', async () => {
+    const client = await tryName({ 'GET /me/username': ok(PAID), 'POST /me/username': ok({ user: { username: NAME }, changed: true, status: PAID }) }, { save: 'Change for 100 Zêr' });
+    expect(client.calls.filter((c) => c.method === 'POST')[0]?.body).toEqual({ username: NAME, currentPassword: 'a-strong-password1', pay: 100 });
+  });
+
+  it('says what the change costs now when that changed since the page opened, and charges nothing', async () => {
+    let status = STATUS;
+    await tryName({
+      'GET /me/username': () => ok(status),
+      'POST /me/username': () => {
+        status = PAID;
+        return refusal({ status: 409, code: 'USERNAME_COSTS', details: { price: 100 } });
+      },
+    });
+    expect(await screen.findByRole('button', { name: 'Change for 100 Zêr' })).toBeTruthy();
+    expect(screen.queryByText('Couldn’t update your username. Please try again.')).toBeNull();
+  });
+
+  it('says how many Zêr are missing and leads to where they come from', async () => {
+    testAuth.client = fakeClient({ 'GET /me/username': ok({ ...PAID, zer: 60 }) });
+    renderWithProviders(<ChangeUsernameScreen onExit={() => undefined} />);
+    expect(await screen.findByText('You need 40 more Zêr.')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Change for 100 Zêr' })).toBeNull();
+    fireEvent.click(screen.getByTestId('username-get-zer'));
+    // Buying is shut here, so the way to earn them.
+    fireEvent.click(await screen.findByRole('button', { name: 'Earn Zêr' }));
+    expect(navigation.popTo).toHaveBeenCalledWith('Tabs', { screen: 'Learn', params: { view: 'lessons' } });
   });
 
   it('says it could not update the name when the server’s answer is nothing a reader should see', async () => {

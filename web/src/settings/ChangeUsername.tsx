@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { checkUsername, dateText, usernameProblemWhileTyping } from '@kurda/shared';
+import { checkUsername, dateText, numberText, usernameProblemWhileTyping, type UsernameStatus } from '@kurda/shared';
 import { useAuth } from '../auth/AuthProvider';
 import { UsernameField } from '../auth/UsernameField';
 import { describeError } from '../lib/api';
@@ -8,20 +8,6 @@ import { Button } from '../components/Button';
 import { PasswordInput } from '../components/PasswordInput';
 import { ErrorState, Loading } from '../components/states';
 import { useLocale, useT, type Translate } from '../i18n/I18nProvider';
-
-/** GET /me/username's answer (api/src/users/username-change.ts `UsernameStatus`). */
-interface UsernameStatus {
-  username: string;
-  /** False for an account that signs in through another service and has no password. */
-  needsPassword: boolean;
-  canChange: boolean;
-  /** When the wait since the last change ends, or null. */
-  availableAt: string | null;
-  cooldownDays: number;
-  holdDays: number;
-  /** Earlier names nobody else can take yet. */
-  held: Array<{ username: string; heldUntil: string }>;
-}
 
 type Availability = { available: true; username: string } | { available: false; reason: string; chars?: string[] };
 
@@ -41,10 +27,21 @@ const PASSWORD_ID = 'username-password';
 /** The pause in typing before a name is checked. */
 const CHECK_AFTER_MS = 450;
 
+/** What this change takes, in one or two short sentences. */
+function costLine(status: UsernameStatus, t: Translate, locale: string): string {
+  if (status.way === 'ticket') return t('settings.username.cost.ticket');
+  if (status.way === 'zer') {
+    return `${t('settings.username.cost.zer', { zer: numberText(status.price, locale) })} ${t('shop.balance', { zer: numberText(status.zer, locale) })}`;
+  }
+  return status.nextPrice === null
+    ? t('settings.username.cost.free', { days: numberText(status.waitDays, locale) })
+    : t('settings.username.cost.first', { zer: numberText(status.nextPrice, locale) });
+}
 
 /**
- * Changes the username, confirmed with the password. The card states the limits first: how often a name may change,
- * and that the old one stays reserved for a while. During the wait there is only the date it ends. Names are checked
+ * Changes the username, confirmed with the password. The card says that the old name stays reserved for a while, and the
+ * form what this change takes: nothing, a ticket from the team, or Zêr, which the button names and sends so nobody pays a
+ * price they did not see. During a wait there is only the date it ends. Names are checked
  * as typed, against the shared rules first (shared/src/username.ts) so a doomed name does not spend the server's rate
  * limit; the server still decides and knows which names are taken.
  */
@@ -83,6 +80,8 @@ export function ChangeUsername({ onChanged }: { onChanged?: (username: string) =
   const checked = checkUsername(name);
   const typed = checked.ok ? checked.value : name.trim();
   const current = status?.username ?? '';
+  const price = status?.price ?? 0;
+  const short = status ? Math.max(0, price - status.zer) : 0;
 
   // Check the name once typing stops, and only one the rules accept.
   useEffect(() => {
@@ -138,6 +137,7 @@ export function ChangeUsername({ onChanged }: { onChanged?: (username: string) =
     const res = await client.post<{ user: { username: string }; changed: boolean; status: UsernameStatus }>('/me/username', {
       username: typed,
       ...(status.needsPassword ? { currentPassword: password } : {}),
+      ...(price ? { pay: price } : {}),
     });
     setBusy(false);
     if (res.ok) {
@@ -166,6 +166,11 @@ export function ChangeUsername({ onChanged }: { onChanged?: (username: string) =
         close();
         void load();
         break;
+      case 'USERNAME_COSTS':
+      case 'INSUFFICIENT_FUNDS':
+        // The price or the purse changed since this page opened, so the form says anew what the change takes.
+        void load();
+        break;
       default:
         setError(describeError(res.error, t));
     }
@@ -183,7 +188,7 @@ export function ChangeUsername({ onChanged }: { onChanged?: (username: string) =
     <section className="card" style={{ marginTop: 20 }}>
       <h2 className="friend-heading" style={{ marginTop: 0 }}>{t('settings.username.title')}</h2>
       <p className="muted" style={{ fontSize: 'var(--text)', marginBottom: 14 }}>
-        {t('settings.username.help', { cooldown: status.cooldownDays, hold: status.holdDays })}
+        {t('settings.username.help', { hold: status.holdDays })}
       </p>
 
       <dl className="username-now">
@@ -206,7 +211,7 @@ export function ChangeUsername({ onChanged }: { onChanged?: (username: string) =
         </ul>
       )}
 
-      {!status.canChange && status.availableAt ? (
+      {status.way === 'wait' && status.availableAt ? (
         <p className="username-wait" role="note">
           {t('settings.username.wait', { date: day(status.availableAt) })}
         </p>
@@ -264,9 +269,13 @@ export function ChangeUsername({ onChanged }: { onChanged?: (username: string) =
               )}
             </div>
           )}
+          <p className="username-wait">
+            {costLine(status, t, locale)}
+            {short > 0 ? ` ${t('letters.bird.short', { count: numberText(short, locale) })}` : ''}
+          </p>
           <div className="settings-actions">
-            <Button type="submit" disabled={busy || typed === '' || typed === current || (status.needsPassword && password === '')}>
-              {t('settings.username.change')}
+            <Button type="submit" disabled={busy || short > 0 || typed === '' || typed === current || (status.needsPassword && password === '')}>
+              {price > 0 ? t('settings.username.changeFor', { zer: numberText(price, locale) }) : t('settings.username.change')}
             </Button>
             <Button type="button" variant="secondary" onClick={close} disabled={busy}>
               {t('common.cancel')}
