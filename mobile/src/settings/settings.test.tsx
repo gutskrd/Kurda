@@ -12,6 +12,7 @@ import { DARK, LIGHT } from '../theme/palette';
 import { autoplayOn, loadAutoplayPref, resetAutoplayPref } from '../feedback/autoplayPref';
 import { CheckoutContextProvider, type CheckoutApi } from '../checkout/CheckoutProvider';
 import { CLOSED, type CheckoutState } from '../checkout/checkout';
+import { en } from '../i18n/catalogues/en';
 import { atHandle } from '../profile/handle';
 
 vi.mock('react-native', () => import('../play/testing/native'));
@@ -288,7 +289,7 @@ describe('Settings pages', () => {
     const group = await screen.findByRole('radiogroup', { name: 'Profile visibility' });
     await waitFor(() => expect(within(group).getByRole('radio', { name: 'Hevalo learners' }).getAttribute('aria-checked')).toBe('true'));
     expect(screen.getByText('Anyone at all, signed in or not, including search engines.')).toBeTruthy();
-    expect(screen.getByText('Only people you have added as friends.')).toBeTruthy();
+    expect(screen.getByText(en['settings.visibility.friendsHint'])).toBeTruthy();
 
     await act(async () => {
       fireEvent.click(within(group).getByRole('radio', { name: 'Friends only' }));

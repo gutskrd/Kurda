@@ -117,6 +117,11 @@ export function CivakScreen({
   const [start, setStart] = useState(0);
   const toPage = useCallback((to: number, animated: boolean) => {
     if (tall.current > 0) {
+      // Being put on a page is no way on: the header whose side was just chosen stays.
+      if (!animated) {
+        way.current = { from: to * tall.current, back: true };
+        setHeaded(true);
+      }
       listRef.current?.scrollToOffset({ offset: to * tall.current, animated });
       return;
     }
@@ -377,7 +382,6 @@ export function CivakScreen({
             : {
                 value: inGrid ? 'community' : scope,
                 first: t(plainSort === 'newest' ? 'feed.sort.newest' : 'feed.sort.foryou'),
-                opens: !inGrid,
                 onChange: toSide,
               }
         }

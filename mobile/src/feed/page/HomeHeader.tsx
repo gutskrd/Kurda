@@ -2,7 +2,7 @@ import { Fragment, useEffect, useRef } from 'react';
 import { Animated, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { HOME_SCOPES, type HomeScope } from '@kurda/shared';
-import { MIN_TOUCH_TARGET } from '../../a11y/a11y';
+import { MIN_TOUCH_TARGET, reachSlop } from '../../a11y/a11y';
 import { useReducedMotion } from '../../a11y/useReducedMotion';
 import { useI18n } from '../../i18n/I18nContext';
 import { useDirection } from '../../reports/direction';
@@ -28,8 +28,15 @@ const CLOSE_UNDER = 379;
 const TIGHT_UNDER = 340;
 const WORD = fitted(typography.sizes.text, 0.94);
 const SMALL_WORD = fitted(typography.sizes.text, 0.88);
-/** The mark after the chosen side's name that it opens. */
+/** The sides a second tap on opens what to see of; Community goes back to its top. */
+const OPENING: readonly HomeScope[] = ['all', 'friends'];
+/** The mark after the chosen side's name that it opens, and how far after it stands. */
 const OPENS = 14;
+const OPENS_AFTER = 3;
+/** What the names after the chosen one give way, so the mark is as far from the next name as the names are from each other. */
+const OPENS_ROOM = 15;
+/** The mark is drawn past the control's own edge: a finger on it counts too. */
+const OPENS_REACH = reachSlop(null, null, { edge: spacing.sm, axis: 'x' });
 
 export function HomeHeader({
   shown,
@@ -44,8 +51,8 @@ export function HomeHeader({
   ink: string;
   /** Behind the header, where what it stands over scrolls by under it. */
   ground?: string;
-  /** Whose posts: left out where the wall is closed. `opens` is whether a tap on the chosen one opens what to see of it. */
-  scopes: { value: HomeScope; first: string; opens: boolean; onChange: (next: HomeScope) => void } | null;
+  /** Whose posts: left out where the wall is closed. */
+  scopes: { value: HomeScope; first: string; onChange: (next: HomeScope) => void } | null;
   /** What else than everything is chosen, said in place of whose posts: a tap changes it, the cross goes back to everything. */
   narrowed: { label: string; clearLabel: string; onOpen: () => void; onClear: () => void } | null;
   onNew: () => void;
@@ -70,6 +77,23 @@ export function HomeHeader({
     run.start();
     return () => run.stop();
   }, [shown, reduce, at]);
+  const chosen = scopes ? HOME_SCOPES.indexOf(scopes.value) : 0;
+  const side = useRef(new Animated.Value(chosen)).current;
+  useEffect(() => {
+    if (reduce) {
+      side.setValue(chosen);
+      return undefined;
+    }
+    const run = timing(side, chosen, duration.base);
+    run.start();
+    return () => run.stop();
+  }, [chosen, reduce, side]);
+  /** How far a name stands from its place when each side is chosen: the names and the mark stay centred together. */
+  const moved = (index: number): Animated.AnimatedInterpolation<number> =>
+    side.interpolate({
+      inputRange: HOME_SCOPES.map((_, i) => i),
+      outputRange: HOME_SCOPES.map((scope, i) => (tight || !OPENING.includes(scope) ? 0 : ((i < index ? OPENS_ROOM : -OPENS_ROOM) / 2) * (dir.rtl ? -1 : 1))),
+    });
   const button = (icon: IconName, label: string, onPress: () => void, testID: string, size = 26): React.JSX.Element => (
     <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={label} testID={testID} style={({ pressed }) => [styles.button, pressed && styles.pressed]}>
       <Icon name={icon} size={size} color={ink} />
@@ -104,30 +128,40 @@ export function HomeHeader({
           ) : (
             <View style={[styles.middle, room, { flexDirection: dir.row }]} accessibilityRole="tablist" accessibilityLabel={t('page.whose')}>
               {scopes
-                ? HOME_SCOPES.map((scope) => {
+                ? HOME_SCOPES.map((scope, index) => {
                     const on = scopes.value === scope;
-                    const opens = on && scopes.opens;
+                    const opens = on && OPENING.includes(scope);
                     return (
                       <Fragment key={scope}>
                         {scope === 'all' ? null : <View style={styles.apart} />}
-                        <Pressable
-                          onPress={() => scopes.onChange(scope)}
-                          accessibilityRole="tab"
-                          accessibilityState={{ selected: on }}
-                          accessibilityHint={opens ? t('feed.sortFilter.button') : undefined}
-                          testID={`home-scope-${scope}`}
-                          style={({ pressed }) => [styles.scope, close && styles.close, tight && styles.tight, pressed && styles.pressed]}
-                        >
-                          <Text maxFontSizeMultiplier={1.2} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8} style={[styles.scopeText, close && styles.small, { color: ink }, !on && styles.quiet]}>
-                            {scope === 'all' ? scopes.first : t(scope === 'community' ? 'page.community' : 'page.friends')}
-                          </Text>
-                          {opens ? (
-                            <View style={tight ? styles.opensUnder : [styles.opens, dir.rtl ? styles.opensLeft : styles.opensRight]}>
-                              <Icon name="chevron-down" size={OPENS} weight="bold" color={ink} />
+                        <Animated.View style={[styles.place, { transform: [{ translateX: moved(index) }] }]}>
+                          <Pressable
+                            onPress={() => scopes.onChange(scope)}
+                            accessibilityRole="tab"
+                            accessibilityState={{ selected: on }}
+                            accessibilityHint={opens ? t('feed.sortFilter.button') : undefined}
+                            testID={`home-scope-${scope}`}
+                            hitSlop={opens && !tight ? OPENS_REACH : undefined}
+                            style={({ pressed }) => [styles.scope, close && styles.close, tight && styles.tight, pressed && styles.pressed]}
+                          >
+                            <View style={styles.word}>
+                              <Text maxFontSizeMultiplier={1.2} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8} style={[styles.scopeText, close && styles.small, { color: ink }, !on && styles.quiet]}>
+                                {scope === 'all' ? scopes.first : t(scope === 'community' ? 'page.community' : 'page.friends')}
+                              </Text>
+                              {opens && !tight ? (
+                                <View style={[styles.opens, dir.rtl ? styles.opensLeft : styles.opensRight]}>
+                                  <Icon name="chevron-down" size={OPENS} weight="bold" color={ink} />
+                                </View>
+                              ) : null}
                             </View>
-                          ) : null}
-                          <View style={[styles.mark, { backgroundColor: ink, opacity: on && !(opens && tight) ? 1 : 0 }]} />
-                        </Pressable>
+                            {opens && tight ? (
+                              <View style={styles.opensUnder}>
+                                <Icon name="chevron-down" size={OPENS} weight="bold" color={ink} />
+                              </View>
+                            ) : null}
+                            <View style={[styles.mark, { backgroundColor: ink, opacity: on && !(opens && tight) ? 1 : 0 }]} />
+                          </Pressable>
+                        </Animated.View>
                       </Fragment>
                     );
                   })
@@ -151,16 +185,17 @@ const styles = StyleSheet.create({
   middle: { flexShrink: 1, height: HOME_HEADER, alignItems: 'center', justifyContent: 'center' },
   button: { width: MIN_TOUCH_TARGET, height: MIN_TOUCH_TARGET, alignItems: 'center', justifyContent: 'center' },
   pressed: { opacity: pressedDim },
-  scope: { flexShrink: 1, height: HOME_HEADER, justifyContent: 'center', alignItems: 'center', paddingHorizontal: spacing.sm + 2 },
+  place: { flexShrink: 1 },
+  scope: { height: HOME_HEADER, justifyContent: 'center', alignItems: 'center', paddingHorizontal: spacing.sm + 2 },
   close: { paddingHorizontal: spacing.sm },
   tight: { paddingHorizontal: spacing.xs },
   // Gives way wholly before a word does: a word that gives up a hair of its room is cut with an ellipsis.
   apart: { width: spacing.md, flexShrink: 1_000_000 },
   narrowed: { flexShrink: 1, minHeight: MIN_TOUCH_TARGET, justifyContent: 'center', paddingHorizontal: spacing.xs },
-  // In the room between two names, so choosing a side moves none of them.
+  word: { maxWidth: '100%' },
   opens: { position: 'absolute', top: 0, bottom: 0, justifyContent: 'center' },
-  opensLeft: { left: spacing.xs - OPENS / 2 },
-  opensRight: { right: spacing.xs - OPENS / 2 },
+  opensLeft: { right: '100%', marginRight: OPENS_AFTER },
+  opensRight: { left: '100%', marginLeft: OPENS_AFTER },
   opensUnder: { position: 'absolute', bottom: 2 },
   small: { fontSize: SMALL_WORD },
   scopeText: { fontSize: WORD, fontWeight: typography.weights.bold },

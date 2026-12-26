@@ -22,7 +22,7 @@ import { fail, ok, testAuth } from '../reports/testing/auth';
 import { chooseWay, waysOpen } from '../testing/postSheet';
 import { watchNotices } from '../testing/notices';
 import { onSnack, type Snack } from '../theme/snack';
-import { FIRST, FRIENDS, learn, openHome, post, rest, todayIs, turnTo } from './testing/home';
+import { FIRST, FRIENDS, learn, openHome, post, rest, SIZE, todayIs, turnTo } from './testing/home';
 
 patchReactNativeWeb({ reduceMotion: true });
 const signedIn = testAuth.user;
@@ -162,6 +162,23 @@ describe('Home', () => {
     expect(hidden()).toBe(true);
     act(() => turnTo(1));
     expect(hidden()).toBe(false);
+  });
+
+  it('keeps the header over the first post of the side just chosen in it, until the way on', async () => {
+    openHome([post('a')], { [`GET ${FRIENDS}`]: ok({ pages: ['f', 'g', 'h'].map((id) => post(id)), next: null }) });
+    await screen.findByText('Words a');
+    const list = screen.getByTestId('civak-list') as HTMLElement & { scrollTo: (to: { y: number }) => void };
+    vi.spyOn(list, 'scrollTo').mockImplementation(({ y }) => {
+      list.scrollTop = y;
+      fireEvent.scroll(list);
+    });
+    const hidden = () => screen.getByTestId('home-header').style.opacity === '0';
+    fireEvent.click(screen.getByRole('tab', { name: 'Friends' }));
+    expect(await screen.findByText('Words f')).toBeTruthy();
+    expect(list.scrollTop).toBe(SIZE.height);
+    expect(hidden()).toBe(false);
+    act(() => turnTo(2));
+    expect(hidden()).toBe(true);
   });
 
   it('opens on the half of the wall a link or the menu asks for, once', async () => {
