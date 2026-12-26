@@ -6,6 +6,7 @@ import { PressableScale } from '../theme/MotionParts';
 import { radii, spacing, typography } from '../theme/tokens';
 import { useTheme } from '../theme/ThemeProvider';
 import { useI18n } from '../i18n/I18nContext';
+import { outOf } from '../i18n/format';
 import { clock } from './types';
 import { IconSwap } from '../theme/IconSwap';
 
@@ -49,7 +50,7 @@ export function AudioPlayer({ url }: { url: string }): React.JSX.Element {
           <View style={[styles.trackFill, { backgroundColor: colors.primary, width: `${progress * 100}%` }]} />
         </View>
         <Text style={[styles.time, { color: colors.textSecondary }]}>
-          {status.isLoaded ? digits(`${clock(status.currentTime)} / ${clock(status.duration)}`) : t('common.loading')}
+          {status.isLoaded ? digits(outOf(clock(status.currentTime), clock(status.duration))) : t('common.loading')}
         </Text>
       </View>
     </View>

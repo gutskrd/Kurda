@@ -1169,7 +1169,7 @@ export const ar: Catalogue = {
   'letters.sticker.pomegranate': 'رمّان',
   'letters.sticker.mountains': 'جبال',
   'letters.sticker.newroz': 'نار نوروز',
-  'letters.sticker.kilim': 'زخرفة كليم',
+  'letters.sticker.kilim': 'كليم',
   'letters.sticker.rose': 'وردة',
   'letters.sticker.heart': 'قلب',
   'letters.sticker.star': 'نجمة',

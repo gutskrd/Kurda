@@ -13,12 +13,15 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 const ART = dirname(fileURLToPath(import.meta.url));
 const ROOTS = { fonts: join(ART, '..', '..', 'mobile', 'assets', 'fonts'), brand: join(ART, '..', 'brand'), faces: join(ART, 'fonts'), shop: join(ART, '..', '..', 'web', 'public', 'cosmetics', 'backgrounds') };
 register();
-const { characterSvg } = await import(pathToFileURL(join(ART, '..', '..', 'shared', 'src', 'characters', 'index.ts')).href);
+const drawings = (file) => import(pathToFileURL(join(ART, '..', '..', 'shared', 'src', file)).href);
+const [{ characterSvg }, { deerMarkPath }, { ZER_DEER }] = await Promise.all(['characters/index.ts', 'art/deer-mark.ts', 'art/currency.ts'].map(drawings));
 /** Hamo and Xezo, from their own drawings. */
 const CAST = {
   '/cast/hamo.svg': characterSvg('hamo', { mouth: 'grin', crop: 'half', width: 1400, idPrefix: 'hamo' }),
   '/cast/xezo.svg': characterSvg('xezo', { mouth: 'grin', crop: 'half', width: 1400, idPrefix: 'xezo' }),
 };
+/** Hevalo's mark and the coin's deer, as paths a painter can import. */
+const MARKS = `export const MARK = ${JSON.stringify(deerMarkPath())};\nexport const COIN = ${JSON.stringify(ZER_DEER)};\n`;
 const TYPES = { '.js': 'text/javascript', '.ttf': 'font/ttf', '.webp': 'image/webp', '.png': 'image/png' };
 
 /** The page, and `close` for when the work is done. */
@@ -32,6 +35,10 @@ export async function openPainter() {
     if (CAST[asked]) {
       res.setHeader('content-type', 'image/svg+xml');
       return res.end(CAST[asked]);
+    }
+    if (asked === '/marks.js') {
+      res.setHeader('content-type', 'text/javascript');
+      return res.end(MARKS);
     }
     const named = /^\/(fonts|brand|faces|shop)(\/.*)$/.exec(asked);
     const root = named ? ROOTS[named[1]] : ART;

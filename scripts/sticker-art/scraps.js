@@ -1,5 +1,5 @@
 // Torn, cut and taped scraps of paper, and what is scribbled or stuck on them.
-import { N, Picture, blend, clamp, crayon, css, depth, drawn, fbm, field, hex, lerp, lit, mask, noise, paperLight, printed, rng, scrap, shape, soft, step, tape, torn } from './kit.js';
+import { N, Picture, blend, clamp, crayon, css, drawn, fbm, field, hex, lerp, lit, mask, noise, paperLight, printed, rng, scrap, shape, soft, step, tape, torn } from './kit.js';
 import { columns } from './print.js';
 
 const INK = hex('#22262b');

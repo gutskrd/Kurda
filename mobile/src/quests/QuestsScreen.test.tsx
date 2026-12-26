@@ -53,8 +53,8 @@ describe('the quests after a lesson', () => {
     renderWithProviders(<QuestsScreen place="lesson" steps={steps} onDone={() => undefined} />);
     expect(await screen.findByRole('heading', { name: 'Daily quests' })).toBeTruthy();
     // The count on the bar starts where the lesson found it, and climbs with the fill.
-    expect((await screen.findAllByText('10 / 40')).length).toBeGreaterThan(0);
-    await waitFor(() => expect(screen.getAllByText('25 / 40').length).toBeGreaterThan(0));
+    expect((await screen.findAllByText('\u206610 \u200E/\u200E 40\u2069')).length).toBeGreaterThan(0);
+    await waitFor(() => expect(screen.getAllByText('\u206625 \u200E/\u200E 40\u2069').length).toBeGreaterThan(0));
     expect(screen.getByLabelText('Earn 40 XP: 25 of 40')).toBeTruthy();
     // The month's tally closes the list, its count climbing to where it stands.
     expect(await screen.findByText(/^7 of \d+ quests done$/)).toBeTruthy();
@@ -183,10 +183,10 @@ describe('the quests from Learn', () => {
       'POST /me/quests/q%3Aperfect/claim': offline,
     });
     renderWithProviders(<QuestsScreen place="learn" onDone={() => undefined} />);
-    expect((await screen.findAllByText('0 / 40')).length).toBeGreaterThan(0);
+    expect((await screen.findAllByText('\u20660 \u200E/\u200E 40\u2069')).length).toBeGreaterThan(0);
     expect(await screen.findByText(/^7 of \d+ quests done$/)).toBeTruthy();
     expect(screen.getByLabelText('7 of 87 so far this month')).toBeTruthy();
-    await waitFor(() => expect(screen.getAllByText('25 / 40').length).toBeGreaterThan(0));
+    await waitFor(() => expect(screen.getAllByText('\u206625 \u200E/\u200E 40\u2069').length).toBeGreaterThan(0));
     expect(screen.getAllByTestId('quest-chest-knocking')).toHaveLength(2);
 
     // The first chest opens and the next is offered; that one stays shut (offline), which ends the run and returns to the list.
@@ -198,7 +198,7 @@ describe('the quests from Learn', () => {
     fireEvent.click(await screen.findByRole('button', { name: 'Continue' }));
     expect(await screen.findByLabelText('Keep your streak going: 1 of 1, Chest opened')).toBeTruthy();
     // Back from the chests the bars are static, and only the chest still waiting knocks.
-    expect(screen.getAllByText('25 / 40').length).toBeGreaterThan(0);
+    expect(screen.getAllByText('\u206625 \u200E/\u200E 40\u2069').length).toBeGreaterThan(0);
     expect(screen.getAllByTestId('quest-chest-knocking')).toHaveLength(1);
   });
 

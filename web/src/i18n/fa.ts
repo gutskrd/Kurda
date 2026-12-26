@@ -1164,7 +1164,7 @@ export const fa: Catalogue = {
   'letters.sticker.pomegranate': 'انار',
   'letters.sticker.mountains': 'کوه‌ها',
   'letters.sticker.newroz': 'آتش نوروز',
-  'letters.sticker.kilim': 'نقش گلیم',
+  'letters.sticker.kilim': 'گلیم',
   'letters.sticker.rose': 'گل سرخ',
   'letters.sticker.heart': 'قلب',
   'letters.sticker.star': 'ستاره',

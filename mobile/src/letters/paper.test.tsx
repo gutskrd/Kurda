@@ -50,6 +50,7 @@ import {
   finishedStroke,
   hasMoved,
   moveNote,
+  SHORTEST_SHEET,
   pagesFor,
   sheetLength,
   pointsLeft,
@@ -189,9 +190,12 @@ describe('the paper’s arithmetic', () => {
     expect(pagesFor(PAPER_H * 2.5, [], [])).toBe(3);
   });
 
-  it('is half a page for a question while all that is on it fits, and whole pages after that', () => {
+  it('is no longer than its writing needs for a question while half a page holds it, and whole pages after that', () => {
     const length = (writing: number, notes: PaperNote[] = [], short = true) => sheetLength(writing, { strokes: [], notes, short });
-    expect(length(300)).toBe(PAPER_H / 2);
+    expect(length(300)).toBe(SHORTEST_SHEET);
+    expect(length(SHORTEST_SHEET + 40)).toBe(SHORTEST_SHEET + 40);
+    expect(length(300, [note({ y: SHORTEST_SHEET + 60 })])).toBe(SHORTEST_SHEET + 60);
+    expect(length(PAPER_H / 2)).toBe(PAPER_H / 2);
     expect(length(300, [], false)).toBe(PAPER_H);
     expect(length(PAPER_H / 2 + 1)).toBe(PAPER_H);
     expect(length(300, [note({ y: PAPER_H * 0.7 })])).toBe(PAPER_H);
@@ -657,12 +661,12 @@ describe('the composer', () => {
         <LetterComposer label="Your letter" busy={false} onSend={() => undefined} canDraw testID="c" />
       </DarkScheme>,
     );
-    expect(screen.getByTestId('c-count').textContent).toBe('0 / 1\u202f500');
+    expect(screen.getByTestId('c-count').textContent).toBe('\u20660 \u200E/\u200E 1\u202f500\u2069');
     expect(screen.getByTestId('writing-carriage')).toBeTruthy();
     // The lights stay on until they are put out, on a dark screen too.
     expect(screen.queryByTestId('writing-lamp')).toBeNull();
     fireEvent.change(screen.getByTestId('c-input'), { target: { value: ' Silav! ' } });
-    expect(screen.getByTestId('c-count').textContent).toBe('6 / 1\u202f500');
+    expect(screen.getByTestId('c-count').textContent).toBe('\u20666 \u200E/\u200E 1\u202f500\u2069');
     // The carriage stays with the writing tool.
     fireEvent.click(screen.getByRole('tab', { name: 'Draw' }));
     expect(screen.queryByTestId('writing-carriage')).toBeNull();

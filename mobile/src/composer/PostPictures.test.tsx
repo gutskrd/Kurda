@@ -121,13 +121,14 @@ describe('PostPictures', () => {
     Object.defineProperty(document.documentElement, 'clientHeight', { configurable: true, value: 800 });
     window.dispatchEvent(new Event('resize'));
     try {
-      const drawnIn = (el: Element | Document) => el.querySelectorAll('svg[data-xml="drawn"]');
+      const drawnIn = (el: Element | Document) => el.querySelectorAll('img[src*="/stickers/"]');
       // One picture fills its frame, 358 points across its 1000 units: a sticker 200 units wide is 71.6 points.
       renderWithProviders(<PostPictures images={[{ ...img(1), stickers: [heart] }]} />);
       const alone = drawnIn(screen.getByTestId('post-picture-0-stickers'));
       expect(alone).toHaveLength(1);
-      expect(parseFloat((alone[0]!.parentElement as HTMLElement).style.width)).toBeCloseTo(71.6);
-      expect((alone[0]!.parentElement as HTMLElement).style.transform).toContain('rotate(8deg)');
+      const box = alone[0]!.parentElement!.parentElement as HTMLElement;
+      expect(parseFloat(box.style.width)).toBeCloseTo(71.6);
+      expect(box.style.transform).toContain('rotate(8deg)');
       cleanup();
 
       renderWithProviders(<PostPictures images={[img(1), { ...img(2), stickers: [heart, { ...heart, kind: 'star' }] }, img(3)]} />);
@@ -220,7 +221,7 @@ describe('pictures on the wall and on a post', () => {
     renderWithProviders(
       <FeedCard item={item({ images: [img(1), img(2)], decor: { paper: DEFAULT_PAPER, strokes: [], notes: [], stickers: [{ ...heart, on: 1 }] } })} />,
     );
-    expect(screen.getByTestId('post-picture-1-stickers').querySelectorAll('svg[data-xml="drawn"]')).toHaveLength(1);
+    expect(screen.getByTestId('post-picture-1-stickers').querySelectorAll('img[src*="/stickers/"]')).toHaveLength(1);
     expect(screen.queryByTestId('post-picture-0-stickers')).toBeNull();
     expect(screen.queryByTestId('post-paper')).toBeNull();
   });

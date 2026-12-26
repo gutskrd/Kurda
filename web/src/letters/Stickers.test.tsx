@@ -172,7 +172,7 @@ describe('stickers, read', () => {
     const shown = layer.querySelectorAll('img');
     expect(shown).toHaveLength(1);
     expect(shown[0]).toHaveAttribute('alt', '');
-    expect(shown[0]!.getAttribute('src')).toMatch(/^data:image\/svg\+xml/);
+    expect(shown[0]!.getAttribute('src')).toBe('/paper-stickers/tea.webp');
     expect((shown[0] as HTMLElement).style.getPropertyValue('--turn')).toBe('0deg');
   });
 

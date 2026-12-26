@@ -8,10 +8,9 @@
  */
 import { DEFAULT_PAPER, PAPER_EDGE, PAPER_H, PAPER_MARGIN_X, PAPER_PAGES, PAPER_PRINT, PAPER_SIDE, PAPER_W, paintColor, paperColors, paperLay, printBelow, strokeLayers } from '../letter-paper.js';
 import type { LetterPaper, PaperSticker, PaperStroke } from '../letter-paper.js';
-import { isPaintedSticker, type PaintedSticker } from '../stickers.js';
+import type { StickerKind } from '../stickers.js';
 import { paperEdge } from './paper-edge.js';
 import { paperPrint } from './paper-page.js';
-import { stickerInner } from './stickers.js';
 import { escapeXml, hashOf, n, n2, prefixFor } from './svg.js';
 
 export interface LetterPaperOptions {
@@ -20,8 +19,8 @@ export interface LetterPaperOptions {
   strokes?: readonly PaperStroke[];
   /** The stickers stuck on it, in page units; one stuck on a post's picture (`on`) is not on the paper and is left out. */
   stickers?: readonly PaperSticker[];
-  /** A painted sticker's picture as an address the drawing can hold; without one, painted stickers are left out. */
-  picture?: (kind: PaintedSticker) => string | null;
+  /** A sticker's picture as an address the drawing can hold; without one, stickers are left out. */
+  picture?: (kind: StickerKind) => string | null;
   /** The sheet's length in page units: one page by default, up to `PAPER_H * PAPER_PAGES` for a long letter. */
   length?: number;
   /** The sheet goes on past this drawing, so what is printed at a sheet's foot is left out. */
@@ -134,23 +133,10 @@ export function letterPaperSvg(opts: LetterPaperOptions): string {
     parts.push(`<g fill="none" stroke-linecap="round" stroke-linejoin="round">${lines.join('')}</g>`);
   }
 
-  const stuck = (opts.stickers ?? []).filter((k) => k.on === undefined);
-  if (stuck.length > 0) {
-    // Copies of one sticker share its gradients, so each kind's are written once, with the first copy.
-    const defined = new Set<string>();
-    const placed = stuck.map((k) => {
-      const place = `translate(${n(k.x)} ${n(k.y)}) rotate(${n(k.turn)}) scale(${n2(k.size / 100)}) translate(-50 -50)`;
-      if (isPaintedSticker(k.kind)) {
-        const href = opts.picture?.(k.kind);
-        return href ? `<g transform="${place}"><image href="${escapeXml(href)}" width="100" height="100"/></g>` : '';
-      }
-      const inner = stickerInner(k.kind);
-      const end = inner.indexOf('</defs>') + '</defs>'.length;
-      const defs = defined.has(k.kind) ? '' : inner.slice(0, end);
-      defined.add(k.kind);
-      return `${defs}<g transform="${place}">${inner.slice(end)}</g>`;
-    });
-    parts.push(placed.join(''));
+  for (const k of opts.stickers ?? []) {
+    const href = k.on === undefined && opts.picture?.(k.kind);
+    if (!href) continue;
+    parts.push(`<g transform="translate(${n(k.x)} ${n(k.y)}) rotate(${n(k.turn)}) scale(${n2(k.size / 100)}) translate(-50 -50)"><image href="${escapeXml(href)}" width="100" height="100"/></g>`);
   }
 
   const t = `${prefix}t`;

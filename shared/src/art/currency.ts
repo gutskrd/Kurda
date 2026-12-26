@@ -48,8 +48,6 @@ const GOLD = {
 
 /** The coin's face: centre, radius, how far below it the edge shows, and the orange field inside the ring. */
 const COIN = { cx: 60, cy: 56, r: 50, drop: 6, field: 31 };
-/** The coin's measures on the 120 canvas, for a drawing that frames it (the Zêr sticker). */
-export const ZER_COIN: Readonly<typeof COIN> = COIN;
 
 /**
  * The deer, front on: round head, leaf-shaped ears and two three-tined antlers. One half runs from the chin round the
@@ -67,6 +65,8 @@ const DEER_HALF: readonly Knot[] = [
   [55.7, 48.5], [57.7, 47.7], [60, 47.4],
 ];
 const DEER = curve(symmetric(DEER_HALF, 60));
+/** The coin's deer whole, for the coin cut out of paper (scripts/sticker-art). */
+export const ZER_DEER = DEER;
 /** The coin's deer, half of it, on the 120 canvas about (60, 57): Impostor's players take its ears and antlers. */
 export const ZER_DEER_HALF = DEER_HALF;
 
@@ -119,28 +119,6 @@ export function coinSvg(opts: CurrencyOptions = {}): string {
   }
   return dr.svg(size, opts.title ?? 'Zêr');
 }
-
-/**
- * The coin at full detail without the outline round it, on the 120 canvas, for a drawing that frames it in a rim of its
- * own (the Zêr sticker). `clipId` names the clip the raised deer catches its light through.
- */
-export function zerFace(clipId: string): string {
-  const { cx, cy, r, drop, field } = COIN;
-  return (
-    `<defs><clipPath id="${clipId}"><path d="${DEER}"/></clipPath></defs>` +
-    `<circle cx="${cx}" cy="${cy + drop}" r="${r}" fill="${GOLD.edge}"/><circle cx="${cx}" cy="${cy}" r="${r}" fill="${GOLD.face}"/>` +
-    `<path d="${ringBand(cx, cy, field, r, 208, 252)}" fill="${GOLD.band}"/><path d="${ringBand(cx, cy, field, r, 28, 62)}" fill="${GOLD.band}"/>` +
-    `<path d="${arc(cx, cy, r - 2.6, 165, 290)}" fill="none" stroke="${GOLD.rimLight}" stroke-width="2.6" stroke-linecap="round"/>` +
-    `<circle cx="${cx}" cy="${cy}" r="${field}" fill="${GOLD.field}"/>` +
-    `<path d="${arc(cx, cy, field - 1.4, 195, 345)}" fill="none" stroke="${GOLD.fieldShadow}" stroke-width="2.8" stroke-linecap="round"/>` +
-    deer(GOLD.raisedShadow, -0.9, 1.3) +
-    deer(GOLD.rimLight) +
-    `<g clip-path="url(#${clipId})">${deer(GOLD.face, 0.3, 0.8)}</g>`
-  );
-}
-
-/** The outline colour round the coin, for a drawing that frames it. */
-export const ZER_OUTLINE = GOLD.outline;
 
 // ─────────────────────────────────────────────────────────── the gem
 

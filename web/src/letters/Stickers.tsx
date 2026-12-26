@@ -2,17 +2,13 @@ import { useEffect, useId, useRef, useState } from 'react';
 import {
   PICTURE_W,
   STICKERS_MAX,
-  STICKER_LABELS,
   STICKER_SETS,
   STICKER_SIZES,
   STICKER_TURN_MAX,
-  isPaintedSticker,
   isStickerKind,
-  stickerSays,
+  stickerLabel,
   stickerSize,
   stickerSpot,
-  stickerSvg,
-  type DrawnSticker,
   type PaperSticker,
   type StickerKind,
   type StickerSet,
@@ -25,13 +21,13 @@ import './paper.css';
 import './stickers.css';
 
 /**
- * Stickers on a sheet of paper and on a post's pictures (shared `PaperSticker`): read as images of the shared drawing or painting,
+ * Stickers on a sheet of paper and on a post's pictures (shared `PaperSticker`): read as pictures,
  * and placed from a tray onto a board where each is dragged, sized and turned by its corner, or moved with the keys.
  * Places are in the sheet's or the picture's own units (`--u`, a thousandth of its width), so they hold at any size.
  */
 
-/** Each drawn sticker's name, for whoever cannot see it. */
-export const STICKER_NAMES: Readonly<Record<DrawnSticker, MessageKey>> = {
+/** The names of the stickers offered here, for whoever cannot see them. */
+export const STICKER_NAMES: Readonly<Partial<Record<StickerKind, MessageKey>>> = {
   hevalo: 'letters.sticker.hevalo',
   streak: 'letters.sticker.streak',
   zer: 'letters.sticker.zer',
@@ -56,8 +52,11 @@ export const STICKER_NAMES: Readonly<Record<DrawnSticker, MessageKey>> = {
   cloud: 'letters.sticker.cloud',
 };
 
-/** A sticker's name: a painted one, which the phone app sticks on, is called by the words on it or its English name. */
-const stickerName = (t: ReturnType<typeof useT>, kind: StickerKind): string => (isPaintedSticker(kind) ? (stickerSays(kind)?.says ?? STICKER_LABELS[kind]) : t(STICKER_NAMES[kind]));
+/** A sticker's name: one that only the phone app offers is called by the words on it or its English name. */
+function stickerName(t: ReturnType<typeof useT>, kind: StickerKind): string {
+  const name = STICKER_NAMES[kind];
+  return name ? t(name) : stickerLabel(kind);
+}
 
 /** A sticker sent by itself from the phone app, as a message or a comment; one this version does not know is named as a sticker. */
 export function SentSticker({ kind }: { kind: string | null | undefined }): React.JSX.Element {
@@ -73,18 +72,8 @@ const SET_NAMES: Readonly<Record<StickerSet, MessageKey>> = {
 };
 const SETS = Object.keys(STICKER_SETS) as StickerSet[];
 
-const urls = new Map<DrawnSticker, string>();
-
-/** A sticker's image address: its painting's, or its drawing itself, made once per kind. */
-export function stickerUrl(kind: StickerKind): string {
-  if (isPaintedSticker(kind)) return `/paper-stickers/${kind}.webp`;
-  let url = urls.get(kind);
-  if (!url) {
-    url = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(stickerSvg({ kind }))}`;
-    urls.set(kind, url);
-  }
-  return url;
-}
+/** A sticker's image address. */
+export const stickerUrl = (kind: StickerKind): string => `/paper-stickers/${kind}.webp`;
 
 /** How far a sticker's centre may go: across the sheet or picture, and down it. */
 export interface StickerRoom {

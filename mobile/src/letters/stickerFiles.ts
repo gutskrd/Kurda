@@ -1,10 +1,11 @@
-// The painted stickers bundled with the app, by name; scripts/generate-stickers.mjs writes this file.
+// The stickers bundled with the app, by name; scripts/generate-stickers.mjs writes this file.
 import type { ImageSourcePropType } from 'react-native';
-import type { PaintedSticker } from '@kurda/shared';
+import type { StickerKind } from '@kurda/shared';
 import logo from '../../assets/stickers/logo.webp';
 import hamo from '../../assets/stickers/hamo.webp';
 import xezo from '../../assets/stickers/xezo.webp';
 import three from '../../assets/stickers/three.webp';
+import threeCut from '../../assets/stickers/threeCut.webp';
 import peek from '../../assets/stickers/peek.webp';
 import peekHamo from '../../assets/stickers/peekHamo.webp';
 import peekXezo from '../../assets/stickers/peekXezo.webp';
@@ -38,6 +39,28 @@ import wordLove from '../../assets/stickers/wordLove.webp';
 import cardboard from '../../assets/stickers/cardboard.webp';
 import labelMorning from '../../assets/stickers/labelMorning.webp';
 import labelThanks from '../../assets/stickers/labelThanks.webp';
+import hevalo from '../../assets/stickers/hevalo.webp';
+import streak from '../../assets/stickers/streak.webp';
+import zer from '../../assets/stickers/zer.webp';
+import gift from '../../assets/stickers/gift.webp';
+import chest from '../../assets/stickers/chest.webp';
+import pigeon from '../../assets/stickers/pigeon.webp';
+import book from '../../assets/stickers/book.webp';
+import trophy from '../../assets/stickers/trophy.webp';
+import tea from '../../assets/stickers/tea.webp';
+import saz from '../../assets/stickers/saz.webp';
+import narcissus from '../../assets/stickers/narcissus.webp';
+import pomegranate from '../../assets/stickers/pomegranate.webp';
+import mountains from '../../assets/stickers/mountains.webp';
+import newroz from '../../assets/stickers/newroz.webp';
+import kilim from '../../assets/stickers/kilim.webp';
+import rose from '../../assets/stickers/rose.webp';
+import heart from '../../assets/stickers/heart.webp';
+import star from '../../assets/stickers/star.webp';
+import moon from '../../assets/stickers/moon.webp';
+import rainbow from '../../assets/stickers/rainbow.webp';
+import cloud from '../../assets/stickers/cloud.webp';
+import sparkle from '../../assets/stickers/sparkle.webp';
 import goose from '../../assets/stickers/goose.webp';
 import friends from '../../assets/stickers/friends.webp';
 import penguins from '../../assets/stickers/penguins.webp';
@@ -92,6 +115,7 @@ export const STICKER_FILES = {
   hamo,
   xezo,
   three,
+  threeCut,
   peek,
   peekHamo,
   peekXezo,
@@ -125,6 +149,28 @@ export const STICKER_FILES = {
   cardboard,
   labelMorning,
   labelThanks,
+  hevalo,
+  streak,
+  zer,
+  gift,
+  chest,
+  pigeon,
+  book,
+  trophy,
+  tea,
+  saz,
+  narcissus,
+  pomegranate,
+  mountains,
+  newroz,
+  kilim,
+  rose,
+  heart,
+  star,
+  moon,
+  rainbow,
+  cloud,
+  sparkle,
   goose,
   friends,
   penguins,
@@ -173,4 +219,4 @@ export const STICKER_FILES = {
   smile,
   sky,
   daisyScrap,
-} satisfies Record<PaintedSticker, ImageSourcePropType>;
+} satisfies Record<StickerKind, ImageSourcePropType>;

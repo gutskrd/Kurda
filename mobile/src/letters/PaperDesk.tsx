@@ -220,8 +220,12 @@ export interface PaperDeskProps {
   sheetRef?: React.RefObject<View | null>;
   /** A tool the host asks to be picked, from a button of its own; `n` goes up with each ask, so the same tool can be asked again. */
   asked?: { tool: PaperTool; n: number } | null;
-  /** Half a sheet while everything fits on it, for a question with its answers under it. */
+  /** No longer a sheet than what is on it needs, for a question with its answers under it. */
   short?: boolean;
+  /** How much of what stands under the sheet is to show while the sheet is written on. */
+  below?: number;
+  /** Handed the bar of tools, for a host that keeps it in sight as the page scrolls. The desk draws it itself otherwise. */
+  onTools?: (tools: React.ReactNode) => void;
   /** Which page of the text is on the desk, and the paper of them all, whose drawings share one post's room. */
   page?: number;
   whole?: LetterDecor;
@@ -254,6 +258,8 @@ export function PaperDesk({
   sheetRef,
   asked,
   short = false,
+  below = 0,
+  onTools,
   page = 0,
   whole,
   testID,
@@ -281,7 +287,9 @@ export function PaperDesk({
   const [caretAt, setCaretAt] = useState<number | null>(null);
   const [focused, setFocused] = useState(false);
   // The first lines on offer for an empty page are showing.
-  const [offering, setOffering] = useState(false);
+  const [asksFirst, setOffering] = useState(false);
+  // A question with its answers under it needs no first line.
+  const offering = asksFirst && !short;
 
   const input = useRef<TextInput>(null);
   const noteField = useRef<TextInput>(null);
@@ -307,7 +315,8 @@ export function PaperDesk({
   // How far down the sheet the writing reaches, in page units, and in points with the room under it.
   const writing = scale > 0 && wordsTall > 0 ? wordsTall / scale + lay.top : 0;
   const written = (writing + lay.foot) * scale;
-  const length = sheetLength(writing + lay.foot, { strokes: drawing.strokes, notes, stickers: decor.stickers, short });
+  // A short sheet has one line's room under the writing where a page has two.
+  const length = sheetLength(writing + lay.foot - (short ? lay.rule : 0), { strokes: drawing.strokes, notes, stickers: decor.stickers, short });
   const room = useMemo(() => canDrawMore(whole ?? decor, page), [whole, decor, page]);
   const drawingOn = tool === 'draw' && canDraw;
 
@@ -373,6 +382,14 @@ export function PaperDesk({
   useEffect(() => {
     if (asked) chooseNow.current(asked.tool);
   }, [asked]);
+
+  const toolsLabel = t(words.tools);
+  const bar = useMemo(
+    () => <ToolBar tool={tool} onTool={(next) => chooseNow.current(next)} canDraw={canDraw} label={toolsLabel} drawLocked={drawLocked} />,
+    [tool, canDraw, toolsLabel, drawLocked],
+  );
+  useLayoutEffect(() => onTools?.(bar), [onTools, bar]);
+  useLayoutEffect(() => () => onTools?.(null), [onTools]);
 
   // ── drawing
 
@@ -573,13 +590,21 @@ export function PaperDesk({
 
   const described = describePaper(t, decor);
   const sheetLabel = `${label}. ${described}`;
+  // The line being written and its carriage are kept above the keyboard, with the line before it, or on the first line
+  // the head of the sheet, unless something under the sheet is to show too; until the caret is measured, the last
+  // written line and the two under it.
+  const lineBefore = below > 0 ? 0 : 1;
+  const caretTop =
+    caretLine === null ? Math.max(0, written - (lay.foot + lay.rule * 2) * scale) : caretLine < lineBefore ? 0 : lay.top * scale + (caretLine - lineBefore) * step;
+  const caretFoot = caretLine === null ? caretTop + lay.rule * 3 * scale : lay.top * scale + (caretLine + CARRIAGE_FOOT) * step;
+  const underCaret = below > 0 ? length * scale - caretFoot + below : UNDER_CARRIAGE;
   const keepCaretInSight = (): void => {
-    if (typing.current) host?.reveal(caret.current);
+    if (typing.current) host?.reveal(caret.current, { room: underCaret });
   };
   // A new line feeds the paper up a line at once, as a platen turns, so the line being written stays in sight.
   useEffect(() => {
-    if (typing.current) host?.reveal(caret.current);
-  }, [caretLine, host]);
+    if (typing.current) host?.reveal(caret.current, { room: underCaret });
+  }, [caretLine, underCaret, host]);
 
   // ── the panel under the tools
 
@@ -777,19 +802,21 @@ export function PaperDesk({
   const curved = !printed && !paper.edge;
   const firstLineTop = printed ? lineFrame.top + step + spacing.sm : Math.max(2, lineFrame.top - FIRST_LINE_ABOVE);
   const empty = body.length === 0;
-  const offerFirst = tool === 'write' && page === 0 && empty && !typeOut.typing;
+  const offerFirst = tool === 'write' && page === 0 && !short && empty && !typeOut.typing;
   // The carriage rides the page while it is written on, waits at the start of an empty one, and stays with its lamp
   // while the lights are out, so the room does not light up whenever the keyboard goes.
   const showCarriage = tool === 'write' && (focused || empty || typeOut.typing || lightsOut) && !offering;
-  // The caret's line, the one above it if there is one, and the carriage under it are kept above the keyboard; until
-  // the caret is measured, the last written line and the two under it.
-  const caretTop = caretLine !== null ? lineFrame.top + Math.max(0, caretLine - 1) * step : Math.max(0, written - (lay.foot + lay.rule * 2) * scale);
-  const caretHeight = caretLine !== null ? step * (Math.min(caretLine, 1) + 2.4) : lay.rule * 3 * scale;
 
   return (
     <View ref={canvas} collapsable={false} style={styles.block}>
-      <ToolBar tool={tool} onTool={choose} canDraw={canDraw} label={t(words.tools)} drawLocked={drawLocked} />
-      {panel}
+      {onTools ? null : (
+        <View ref={host?.row?.('tools')} collapsable={false}>
+          {bar}
+        </View>
+      )}
+      <View ref={host?.row?.('choices')} collapsable={false}>
+        {panel}
+      </View>
 
       {/* The sheet and its curved top together, the curve beside the sheet rather than in it so it can cover the sheet's own edge at the corners. */}
       <Animated.View style={[styles.sheetHolder, sliding]}>
@@ -843,7 +870,7 @@ export function PaperDesk({
                 testID={id('input')}
                 style={[styles.writing, type, writingFrame(paper, scale), direction, { paddingBottom: lay.foot * scale, minHeight: Math.min(length, PAPER_H) * scale, color: sheet.ink }]}
               />
-              <View ref={caret} collapsable={false} pointerEvents="none" onLayout={keepCaretInSight} style={[styles.caret, { top: caretTop, height: caretHeight }]} />
+              <View ref={caret} collapsable={false} pointerEvents="none" onLayout={keepCaretInSight} style={[styles.caret, { top: caretTop, height: caretFoot - caretTop }]} />
             </View>
             {tool === 'write' ? (
               <CaretMirror
@@ -960,6 +987,10 @@ export function PaperDesk({
   );
 }
 
+/** How far the carriage hangs under the top of the line being typed, in lines. */
+const CARRIAGE_FOOT = 1.6;
+/** Air between it and the keyboard, in points. */
+const UNDER_CARRIAGE = 8;
 /** How far above the first line "Need a first line?" sits, in points: its own height and a little air. */
 const FIRST_LINE_ABOVE = 34;
 /** How far the sheet of a page turned to slides in from, in points. */

@@ -1,4 +1,4 @@
-import { isPlayGame, isStickerKind, STICKER_LABELS, type ChatGameRef, type ChatMessageKind, type StickerKind } from '@kurda/shared';
+import { isPlayGame, isStickerKind, stickerLabel, type ChatGameRef, type ChatMessageKind, type StickerKind } from '@kurda/shared';
 
 /** Message kinds shared by direct messages and group chat, whose tables carry the same kind columns. */
 
@@ -24,7 +24,7 @@ export function stickerRef(row: Pick<KindColumns, 'kind' | 'sticker'> & { body: 
 
 /** What a moderator reads for a sticker someone sent: which one, in the console's English. */
 export function stickerWords(sticker: string | null): string | null {
-  return sticker === null ? null : `Sticker: ${isStickerKind(sticker) ? STICKER_LABELS[sticker] : sticker}`;
+  return sticker === null ? null : `Sticker: ${isStickerKind(sticker) ? stickerLabel(sticker) : sticker}`;
 }
 
 /**

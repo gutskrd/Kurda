@@ -1601,6 +1601,7 @@ export type TranslationKey =
   | 'games.you'
 
   | 'profile.edit'
+  | 'profile.edit.short'
   | 'edit.details'
   | 'edit.displayName'
   | 'edit.displayNameHint'
@@ -3501,6 +3502,7 @@ export type TranslationKey =
   | 'search.clearRecent'
   | 'search.start.body'
   | 'profile.share'
+  | 'profile.share.short'
   | 'profile.shareMessage'
   | 'friendCode.title'
   | 'friendCode.scanToAdd'
@@ -5916,6 +5918,7 @@ export type TranslationKey =
   | 'letters.sticker.holdHint'
   | 'letters.sticker.name.logo'
   | 'letters.sticker.name.three'
+  | 'letters.sticker.name.threeCut'
   | 'letters.sticker.name.hamo'
   | 'letters.sticker.name.xezo'
   | 'letters.sticker.name.peek'

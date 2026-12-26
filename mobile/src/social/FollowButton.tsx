@@ -10,10 +10,8 @@ import { useTheme } from '../theme/ThemeProvider';
 import { usePageWidth } from '../theme/pageWidth';
 import { radii, spacing, typography } from '../theme/tokens';
 import { followLabel } from './format';
+import { ROOMY_ROW } from './PersonRow';
 import type { Followed, Following } from './useFollow';
-
-/** From this width on, a row holds the button's picture beside a name. */
-const ROOMY = 375;
 
 /**
  * The button at the end of somebody's row: filled while there is somebody to follow, quiet once you do, when a tap stops
@@ -23,7 +21,7 @@ export function FollowButton({ person, following }: { person: Followed; followin
   const { colors } = useTheme();
   const { t } = useI18n();
   const dir = useDirection();
-  const roomy = usePageWidth() >= ROOMY;
+  const roomy = usePageWidth() >= ROOMY_ROW;
   const status = following.standing(person);
   const key = followLabel(status, true);
   if (!key) return null;
@@ -35,7 +33,7 @@ export function FollowButton({ person, following }: { person: Followed; followin
       accessibilityRole="button"
       accessibilityLabel={`${t(key)}, ${person.name}`}
       testID={`follow-${person.userId}`}
-      style={[styles.button, { flexDirection: dir.row, backgroundColor: done ? colors.controlTrack : colors.primary }]}
+      style={[styles.button, !roomy && styles.snug, { flexDirection: dir.row, backgroundColor: done ? colors.controlTrack : colors.primary }]}
     >
       {/* What there is to do has a picture where the name keeps its room beside it; what is done says so in a word. */}
       {done || !roomy ? null : <Icon name="user-plus" size={20} color={ink} />}
@@ -47,6 +45,7 @@ export function FollowButton({ person, following }: { person: Followed; followin
 }
 
 const styles = StyleSheet.create({
-  button: { minHeight: MIN_TOUCH_TARGET, alignItems: 'center', justifyContent: 'center', gap: spacing.xs, paddingHorizontal: spacing.md, borderRadius: radii.pill },
+  button: { minHeight: MIN_TOUCH_TARGET, alignItems: 'center', justifyContent: 'center', gap: spacing.sm, paddingHorizontal: spacing.md, borderRadius: radii.pill },
+  snug: { paddingHorizontal: spacing.ms },
   word: { fontWeight: typography.weights.semibold, fontSize: typography.sizes.text },
 });

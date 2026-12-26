@@ -14,8 +14,8 @@ appId: app.hevalo.mobile
 - waitForAnimationToEnd: { timeout: 6000 }
 - tapOn: Add a poll
 - waitForAnimationToEnd: { timeout: 4000 }
+- takeScreenshot: 25-poll
 - tapOn: { id: composer-page-add }
-- extendedWaitUntil: { visible: Remove the poll.*, timeout: 4000, optional: true }
 - takeScreenshot: 25-refused
 - tapOn: Remove poll
 - waitForAnimationToEnd: { timeout: 4000 }

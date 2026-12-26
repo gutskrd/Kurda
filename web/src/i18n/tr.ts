@@ -1171,7 +1171,7 @@ export const tr: Catalogue = {
   'letters.sticker.pomegranate': 'Nar',
   'letters.sticker.mountains': 'Dağlar',
   'letters.sticker.newroz': 'Newroz ateşi',
-  'letters.sticker.kilim': 'Kilim motifi',
+  'letters.sticker.kilim': 'Kilim',
   'letters.sticker.rose': 'Gül',
   'letters.sticker.heart': 'Kalp',
   'letters.sticker.star': 'Yıldız',

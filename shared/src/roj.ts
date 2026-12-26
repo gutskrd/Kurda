@@ -8,9 +8,10 @@
  */
 import type { GardenGlimpse } from './garden.js';
 import { WORD_PICTURES, type WordPictureId } from './art/word-pictures.js';
-import { STICKERS, cleanNoteText, type StickerKind } from './letter-paper.js';
+import { cleanNoteText } from './letter-paper.js';
 import type { RojMark, RojReacted } from './roj-faces.js';
 import { isRecord } from './sanitize.js';
+import { isStickerKind, type StickerKind } from './stickers.js';
 import { WRITING_FONTS, type WritingFont } from './writing-fonts.js';
 
 /** The frame every Roj is laid out in, tall as a phone held upright: positions are in its units, whatever the screen. */
@@ -345,7 +346,7 @@ export function checkRojLayers(raw: unknown, kind: RojKind): RojLayersCheck {
 
   const stickers: RojSticker[] = [];
   for (const s of rawStickers) {
-    if (!isRecord(s) || !has(STICKERS, s.kind)) return fail('shape');
+    if (!isRecord(s) || !isStickerKind(s.kind)) return fail('shape');
     const [x, y, size, turn] = [within(s.x, 0, ROJ_W), within(s.y, 0, ROJ_H), within(s.size, ...ROJ_STICKER_SIZES), within(s.turn ?? 0, -ROJ_TURN_MAX, ROJ_TURN_MAX)];
     if (x === null || y === null || size === null || turn === null) return fail('shape');
     stickers.push({ kind: s.kind, x, y, size, turn });

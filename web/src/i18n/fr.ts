@@ -1171,7 +1171,7 @@ export const fr: Catalogue = {
   'letters.sticker.pomegranate': 'Grenade',
   'letters.sticker.mountains': 'Montagnes',
   'letters.sticker.newroz': 'Feu de Newroz',
-  'letters.sticker.kilim': 'Motif de kilim',
+  'letters.sticker.kilim': 'Kilim',
   'letters.sticker.rose': 'Rose',
   'letters.sticker.heart': 'Cœur',
   'letters.sticker.star': 'Étoile',

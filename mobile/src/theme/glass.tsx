@@ -335,6 +335,7 @@ export function Segmented<T extends string>({
   size = 'regular',
   wrap = false,
   countOf,
+  testID,
 }: {
   options: readonly T[];
   value: T;
@@ -349,6 +350,8 @@ export function Segmented<T extends string>({
    * older dense filters keep their height.
    */
   size?: 'regular' | 'large';
+  /** Before each option's own name. */
+  testID?: string;
   /**
    * A label too long for its segment wraps to a second line, and shrinks slightly only if a word still will not fit.
    * For switches whose words run long in some languages; a label that fits one line is unchanged.
@@ -414,6 +417,7 @@ export function Segmented<T extends string>({
             accessibilityRole={groupLabel ? 'radio' : 'button'}
             accessibilityState={groupLabel ? { checked: active } : { selected: active }}
             accessibilityLabel={count ? `${label}, ${count}` : label}
+            testID={testID ? `${testID}-${opt}` : undefined}
             hitSlop={{ top: reachV, bottom: reachV, left: leftmost ? SEG_PAD : 0, right: rightmost ? SEG_PAD : 0 }}
             // One line keeps the usual height, and a second adds only its own height.
             style={({ pressed }) => [

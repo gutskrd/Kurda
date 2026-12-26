@@ -340,13 +340,16 @@ function deepestOf(strokes: readonly PaperStroke[], notes: readonly PaperNote[],
   return deepest;
 }
 
-/** The sheet's length in page units: whole pages, or half of one where a `short` sheet is wanted and all that is on it fits. */
+/** The least a short sheet is, a third of a page. */
+export const SHORTEST_SHEET = Math.round(PAPER_H / 3);
+
+/** The sheet's length in page units: whole pages, or as far as what is on it reaches where a `short` sheet is wanted and half a page holds it. */
 export function sheetLength(
   writing: number,
   { strokes, notes, stickers = [], short }: { strokes: readonly PaperStroke[]; notes: readonly PaperNote[]; stickers?: readonly PaperSticker[]; short: boolean },
 ): number {
-  const half = PAPER_H / 2;
-  if (short && writing <= half && deepestOf(strokes, notes, stickers) <= half) return half;
+  const reached = Math.ceil(Math.max(SHORTEST_SHEET, writing, deepestOf(strokes, notes, stickers)));
+  if (short && reached <= PAPER_H / 2) return reached;
   return pagesFor(writing, strokes, notes, stickers) * PAPER_H;
 }
 

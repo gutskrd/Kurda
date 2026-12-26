@@ -7,14 +7,14 @@ appId: app.hevalo.mobile
 - tapOn: { id: "conversation-.*", index: 0 }
 - extendedWaitUntil: { visible: { id: chat-thread }, timeout: 60000 }
 - waitForAnimationToEnd: { timeout: 6000 }
-- longPressOn: { point: "40%,60%" }
+- longPressOn: { text: "Di baxçeyê min de.*", index: 1 }
 - extendedWaitUntil: { visible: { id: message-menu }, timeout: 20000 }
 - waitForAnimationToEnd: { timeout: 6000 }
 - takeScreenshot: 23-held
 - tapOn: { id: "react-❤️", optional: true }
 - waitForAnimationToEnd: { timeout: 6000 }
 - takeScreenshot: 23-reacted
-- longPressOn: { point: "40%,60%" }
+- longPressOn: { text: "Di baxçeyê min de.*", index: 1 }
 - extendedWaitUntil: { visible: { id: message-reply }, timeout: 20000 }
 - tapOn: { id: message-reply }
 - extendedWaitUntil: { visible: { id: reply-strip }, timeout: 20000 }
@@ -24,7 +24,7 @@ appId: app.hevalo.mobile
 - tapOn: { text: Send, optional: true }
 - waitForAnimationToEnd: { timeout: 6000 }
 - takeScreenshot: 23-sent
-- swipe: { start: "75%,42%", end: "20%,42%", duration: 1200 }
+- swipe: { from: { text: ".*Silav.*" }, direction: LEFT, duration: 1200 }
 - extendedWaitUntil: { visible: { id: reply-strip }, timeout: 10000 }
 - waitForAnimationToEnd: { timeout: 6000 }
 - takeScreenshot: 23-pulled

@@ -443,10 +443,9 @@ function AccountProfile() {
             }
             actions={
               /*
-                Edit and Share side by side, then your friend code and the find-friends button. The text buttons keep
-                each label on one line: where they do not all fit (Soranî, German), a button moves to a second row and
-                both rows fill the width, rather than a label wrapping inside its pill. Each reaches at most half the gap
-                toward the next.
+                Edit and Share side by side, one word each so that all four buttons stand on one row, then your friend
+                code and the find-friends button. Where they still do not fit, a button moves to a second row rather than
+                a label wrapping inside its pill. Each reaches at most half the gap toward the next.
               */
               <View style={[styles.actions, { flexDirection: dir.row }]}>
                 <ReachGroup gap={spacing.sm}>
@@ -458,7 +457,7 @@ function AccountProfile() {
                     style={({ pressed }) => [styles.action, { backgroundColor: colors.controlTrack, opacity: pressed ? pressedDim : 1 }]}
                   >
                     <Text style={[styles.actionText, { color: colors.textPrimary }]} numberOfLines={1}>
-                      {t('profile.edit')}
+                      {t('profile.edit.short')}
                     </Text>
                   </Pressable>
                   <Pressable
@@ -469,7 +468,7 @@ function AccountProfile() {
                     style={({ pressed }) => [styles.action, { backgroundColor: colors.controlTrack, opacity: pressed ? pressedDim : 1 }]}
                   >
                     <Text style={[styles.actionText, { color: colors.textPrimary }]} numberOfLines={1}>
-                      {t('profile.share')}
+                      {t('profile.share.short')}
                     </Text>
                   </Pressable>
                   {/* Only an account others can add by its code has one to show: never a minor or an account of unknown age. */}
@@ -633,7 +632,7 @@ const styles = StyleSheet.create({
     borderRadius: radii.pill,
     alignItems: 'center',
     justifyContent: 'center',
-    paddingHorizontal: spacing.sm + spacing.xs,
+    paddingHorizontal: spacing.sm,
     paddingVertical: spacing.xs,
   },
   actionText: { fontSize: typography.sizes.text, fontWeight: typography.weights.semibold, textAlign: 'center' },

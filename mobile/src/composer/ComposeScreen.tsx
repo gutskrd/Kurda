@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useEffectEvent, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useEffectEvent, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Alert, Animated, Keyboard, Platform, StyleSheet, View } from 'react-native';
 import { ScrollView } from '../theme/Scroll';
 import { Text, TextInput } from '../theme/Text';
@@ -211,7 +211,9 @@ export function ComposeScreen({
   const reduce = useReducedMotion();
   /** A drawing the check refused, said under the sheet with the way to ask a person. */
   const [drawingRefused, setDrawingRefused] = useState<PictureRejection | null>(null);
-  const page = usePaperScroll();
+  const page = usePaperScroll({ pinsTools: true });
+  // The desk's bar of tools, laid straight on the page so that it can stay at the top as the writing goes by.
+  const [deskTools, setDeskTools] = useState<ReactNode>(null);
   // Whether a small print is being dragged, which holds the page still.
   const [dragging, setDragging] = useState(false);
 
@@ -623,28 +625,42 @@ export function ComposeScreen({
               scrollEnabled={page.scroll.scrollEnabled && !dragging}
               contentContainerStyle={[styles.body, styles.column]}
               keyboardShouldPersistTaps="handled"
+              stickyHeaderIndices={page.pinned && deskTools ? [1] : undefined}
             >
-              <View style={[styles.who, { flexDirection: dir.row }]}>
-                <View {...decorative()} aria-hidden>
-                  <Avatar name={name} size={FACE} photoUrl={ownAvatarUrl(user)} />
+              {/* One child of the scroller, whether or not there is a title, so the tools are always its second. */}
+              <>
+                <View ref={page.host.row?.('who')} collapsable={false} style={[styles.who, { flexDirection: dir.row }]}>
+                  <View {...decorative()} aria-hidden>
+                    <Avatar name={name} size={FACE} photoUrl={ownAvatarUrl(user)} />
+                  </View>
+                  <View style={styles.name}>
+                    <AuthorLine name={name} chip={chip} chipOn={titled} onChip={toggleTitle} />
+                  </View>
                 </View>
-                <View style={styles.name}>
-                  <AuthorLine name={name} chip={chip} chipOn={titled} onChip={toggleTitle} />
-                </View>
-              </View>
 
-              {titled ? (
-                <>
-                  <TitleField
-                    inputRef={titleRef}
-                    value={state.draft.title}
-                    onChange={(v) => setDraftField('title', v)}
-                    missing={titleMissing}
-                    counter={titleCounter}
-                    onNext={() => bodyRef.current?.focus()}
-                  />
-                  <KindChips kind={kind} onChoose={chooseKind} />
-                </>
+                {titled ? (
+                  <>
+                    <TitleField
+                      inputRef={titleRef}
+                      value={state.draft.title}
+                      onChange={(v) => setDraftField('title', v)}
+                      missing={titleMissing}
+                      counter={titleCounter}
+                      onNext={() => bodyRef.current?.focus()}
+                    />
+                    <KindChips kind={kind} onChoose={chooseKind} />
+                  </>
+                ) : null}
+              </>
+
+              {deskTools ? (
+                <View
+                  ref={page.host.row?.('tools')}
+                  collapsable={false}
+                  style={[styles.tools, page.stuck && [styles.toolsOver, { backgroundColor: colors.background, borderColor: colors.separator }]]}
+                >
+                  {deskTools}
+                </View>
               ) : null}
 
               {prints ? (
@@ -727,6 +743,8 @@ export function ComposeScreen({
                     sheetRef={flight.sheetRef}
                     asked={asked}
                     short={!!poll}
+                    below={poll ? POLL_SHOWS : 0}
+                    onTools={setDeskTools}
                     testID="composer-paper"
                   />
                 </Animated.View>
@@ -873,12 +891,26 @@ export function ComposeScreen({
 
 /** The writer's face beside the post. */
 const FACE = 36;
+/** How much of a poll shows under its question as that is typed: its name and the first choice, in points. */
+const POLL_SHOWS = 116;
 
 const styles = StyleSheet.create({
   flex: { flex: 1 },
   // On a tablet or a wide window the composer keeps a reading width.
   column: { width: '100%', maxWidth: 640, alignSelf: 'center' },
   who: { alignItems: 'center', gap: spacing.ms },
+  // Edge to edge, so what goes by under them is hidden across the whole page.
+  tools: {
+    marginHorizontal: -spacing.md,
+    paddingHorizontal: spacing.md,
+    marginTop: -spacing.xs,
+    paddingTop: spacing.xs,
+    marginBottom: -spacing.ms,
+    paddingBottom: spacing.xs,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+    borderColor: 'transparent',
+  },
+  toolsOver: { zIndex: 1 },
   name: { flex: 1, minWidth: 0 },
   banner: {
     flexDirection: 'row',

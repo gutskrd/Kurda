@@ -1,9 +1,8 @@
 /**
- * The painted stickers beside the drawn ones (letter-paper.ts `STICKER_SETS`): cut paper, stamps, flowers, animals and words
- * in Kurdish, painted by scripts/generate-stickers.mjs as see-through pictures. Here are their names, what the worded ones
- * say, and the trays the phone lays all stickers out in.
+ * The stickers a sheet, a post's picture or a day may carry, and that can be sent by themselves: cut paper, stamps, flowers,
+ * animals and words in Kurdish, painted by scripts/generate-stickers.mjs as see-through pictures. Being the app's own
+ * pictures they need no picture check. Here are their names, what the worded ones say, and the trays they are laid out in.
  */
-import type { StickerKind } from './letter-paper.js';
 
 /** Stickers that are words, each with what it says and in which Kurdish: it is called by its own words in every language. */
 export const STICKER_SAYS = {
@@ -40,10 +39,11 @@ export const STICKER_SAYS = {
   moth: { says: 'hîn jî di dilê min de ye', dialect: 'ku' },
 } as const satisfies Record<string, { says: string; dialect: 'ku' | 'ckb' }>;
 
-/** The painted stickers without words, or with too few to be called by them, each with its English name. */
+/** The stickers without words, or with too few to be called by them, each with its English name. */
 const PICTURED = {
   logo: 'Hevalo peeking in from the side',
   three: 'Hamo, Xezo and Hevalo peeking in',
+  threeCut: 'Hamo, Xezo and Hevalo, cut out',
   hamo: 'Hamo',
   xezo: 'Xezo',
   peek: 'Hevalo looking round the corner',
@@ -96,22 +96,44 @@ const PICTURED = {
   paperStar: 'Paper star',
   smile: 'Smiling face',
   sky: 'Scrap of sky',
+  hevalo: 'Hevalo the deer',
+  streak: 'Streak flame',
+  zer: 'Zêr coin',
+  gift: 'Gift',
+  chest: 'Treasure chest',
+  pigeon: 'Pigeon with a letter',
+  book: 'Open book',
+  trophy: 'Trophy',
+  tea: 'Glass of tea',
+  saz: 'Tembûr',
+  narcissus: 'Narcissus',
+  pomegranate: 'Pomegranate',
+  mountains: 'Mountains',
+  newroz: 'Newroz fire',
+  kilim: 'Kilim',
+  rose: 'Rose',
+  heart: 'Heart',
+  star: 'Star',
+  sparkle: 'Little stars',
+  moon: 'Moon and stars',
+  rainbow: 'Rainbow',
+  cloud: 'Smiling cloud',
 } as const;
 
 type WordedSticker = keyof typeof STICKER_SAYS;
 export type PicturedSticker = keyof typeof PICTURED;
-export type PaintedSticker = WordedSticker | PicturedSticker;
+export type StickerKind = WordedSticker | PicturedSticker;
 
-export const PAINTED_STICKERS = [...Object.keys(STICKER_SAYS), ...Object.keys(PICTURED)] as readonly PaintedSticker[];
-const PAINTED: ReadonlySet<string> = new Set(PAINTED_STICKERS);
-export const isPaintedSticker = (kind: string): kind is PaintedSticker => PAINTED.has(kind);
+export const STICKERS = [...Object.keys(STICKER_SAYS), ...Object.keys(PICTURED)] as readonly StickerKind[];
+const STUCK: ReadonlySet<string> = new Set(STICKERS);
+export const isStickerKind = (kind: unknown): kind is StickerKind => typeof kind === 'string' && STUCK.has(kind);
 
 /** What a sticker of words says; undefined for one that is a picture. */
 export const stickerSays = (kind: string): { says: string; dialect: 'ku' | 'ckb' } | undefined =>
   Object.hasOwn(STICKER_SAYS, kind) ? STICKER_SAYS[kind as WordedSticker] : undefined;
 
-/** A painted sticker's English name, or its own words. */
-export const paintedLabel = (kind: PaintedSticker): string => stickerSays(kind)?.says ?? PICTURED[kind as PicturedSticker];
+/** A sticker's English name, or its own words. */
+export const stickerLabel = (kind: StickerKind): string => stickerSays(kind)?.says ?? PICTURED[kind as PicturedSticker];
 
 /** Stickers cut straight at one edge, made to look in from the edge of what they are stuck on; each says from which. */
 export const PEEKING: Readonly<Partial<Record<StickerKind, 'right' | 'left' | 'bottom'>>> = { peek: 'right', peekHamo: 'left', peekXezo: 'bottom' };
@@ -123,7 +145,7 @@ export const sendsAlone = (kind: StickerKind): boolean => !FOR_PAGES.has(kind);
 
 /** How the phone lays every sticker out: what it is of, the newest and best liked first. */
 export const STICKER_TRAYS = {
-  hevalo: ['logo', 'three', 'hamo', 'xezo', 'peek', 'peekHamo', 'peekXezo', 'hevalo', 'pigeon', 'streak', 'zer', 'gift', 'chest', 'book', 'trophy'],
+  hevalo: ['logo', 'three', 'threeCut', 'hamo', 'xezo', 'peek', 'peekHamo', 'peekXezo', 'hevalo', 'pigeon', 'streak', 'zer', 'gift', 'chest', 'book', 'trophy'],
   words: Object.keys(STICKER_SAYS) as WordedSticker[],
   flowers: ['tulips', 'bouquetNews', 'daisyPrint', 'lily', 'bouquetPainted', 'bouquetDaisies', 'blossoms', 'lineFlowers', 'ladybirds', 'fernPage', 'breathNews', 'daisyScrap', 'rose', 'narcissus'],
   animals: ['sleepingFawn', 'goose', 'friends', 'fawns', 'penguins', 'gardenBirds', 'birds', 'bee', 'paws'],
@@ -132,3 +154,11 @@ export const STICKER_TRAYS = {
   mood: ['smile', 'crayonHearts', 'paperSun', 'paperStar', 'starScraps', 'pixelHeart', 'sky', 'arrowRight', 'arrowDown', 'arrowTurn', 'heart', 'star', 'moon', 'rainbow', 'cloud'],
 } as const satisfies Record<string, readonly StickerKind[]>;
 export type StickerTray = keyof typeof STICKER_TRAYS;
+
+/** The website's three trays: Hevalo's own things, Kurdish ones, and a few for any mood. */
+export const STICKER_SETS = {
+  hevalo: ['hevalo', 'streak', 'zer', 'gift', 'chest', 'pigeon', 'book', 'trophy'],
+  kurdish: ['tea', 'saz', 'narcissus', 'pomegranate', 'mountains', 'newroz', 'kilim', 'rose'],
+  mood: ['heart', 'star', 'moon', 'rainbow', 'cloud'],
+} as const satisfies Record<string, readonly StickerKind[]>;
+export type StickerSet = keyof typeof STICKER_SETS;

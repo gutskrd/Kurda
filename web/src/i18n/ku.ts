@@ -1179,7 +1179,7 @@ export const ku: Catalogue = {
   'letters.sticker.pomegranate': 'Hinar',
   'letters.sticker.mountains': 'Çiya',
   'letters.sticker.newroz': 'Agirê Newrozê',
-  'letters.sticker.kilim': 'Nexşê kilîmê',
+  'letters.sticker.kilim': 'Kilîm',
   'letters.sticker.rose': 'Gul',
   'letters.sticker.heart': 'Dil',
   'letters.sticker.star': 'Stêrk',

@@ -637,7 +637,7 @@ describe('a post written on paper', () => {
     try {
       open({ 'GET /library/posts/p1': ok({ ...POST, media, decor: { paper: DEFAULT_PAPER, strokes: [], notes: [], stickers: [{ ...heart, on: 1 }, { ...heart, on: 0 }] } }) });
       const layer = await screen.findByTestId('post-picture-1-stickers');
-      expect(layer.querySelectorAll('svg[data-xml="drawn"]')).toHaveLength(1);
+      expect(layer.querySelectorAll('img[src*="/stickers/"]')).toHaveLength(1);
       // The gap where a picture was taken down carries nothing.
       expect(screen.queryByTestId('post-picture-0-stickers')).toBeNull();
       // Stickers on its pictures put no sheet of paper under its words.
@@ -651,7 +651,7 @@ describe('a post written on paper', () => {
     const tea = { kind: 'tea' as const, x: 300, y: 400, size: 170, turn: -6 };
     open({ 'GET /library/posts/p1': ok({ ...POST, decor: { paper, strokes: [], notes: [], stickers: [tea] } }) });
     const layer = await screen.findByTestId('post-paper-stickers');
-    expect(layer.querySelectorAll('svg[data-xml="drawn"]')).toHaveLength(1);
+    expect(layer.querySelectorAll('img[src*="/stickers/"]')).toHaveLength(1);
   });
 
   it('lays a text of several pages side by side, each on its own sheet', async () => {

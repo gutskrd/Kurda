@@ -5,7 +5,7 @@ import { holdsAmount, justDone, type ChestHolds, type QuestRow } from '@kurda/sh
 import { useReducedMotion } from '../a11y/useReducedMotion';
 import { PotionArt } from '../hearts/art';
 import { haptic } from '../feedback/haptics';
-import { formatCompact, formatNumber } from '../i18n/format';
+import { formatCompact, formatNumber, outOf } from '../i18n/format';
 import { useI18n } from '../i18n/I18nContext';
 import { useDirection } from '../reports/direction';
 import { springTo, timing, useCountUp } from '../theme/animate';
@@ -165,7 +165,7 @@ function Row({ row, play, arrive, delayMs }: { row: QuestRow; play: boolean; arr
    */
   const held = fill.interpolate({ inputRange: [0, 1], outputRange: [dir.rtl ? -width : width, 0] });
   // Short once large (1.2K / 1.5K), so the count fits on the bar; the row's label says it whole.
-  const counted = `${formatCompact(count, locale)} / ${formatCompact(row.target, locale)}`;
+  const counted = outOf(formatCompact(count, locale), formatCompact(row.target, locale));
 
   return (
     <Animated.View

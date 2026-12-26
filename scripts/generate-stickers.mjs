@@ -44,10 +44,10 @@ page.on('pageerror', (error) => {
 });
 try {
   const names = await page.evaluate(async () => {
-    const [scraps, flora, creatures, hevalo, words, keepsakes, papers] = await Promise.all(
-      ['scraps', 'flora', 'creatures', 'hevalo', 'words', 'keepsakes', 'papers'].map((m) => import(`/${m}.js`)),
+    const [scraps, flora, creatures, things, hevalo, words, keepsakes, papers] = await Promise.all(
+      ['scraps', 'flora', 'creatures', 'things', 'hevalo', 'words', 'keepsakes', 'papers'].map((m) => import(`/${m}.js`)),
     );
-    window.stickers = { ...hevalo.HEVALO, ...words.WORDS, ...creatures.CREATURES, ...flora.FLORA, ...keepsakes.KEEPSAKES, ...scraps.SCRAPS };
+    window.stickers = { ...hevalo.HEVALO, ...words.WORDS, ...things.THINGS, ...creatures.CREATURES, ...flora.FLORA, ...keepsakes.KEEPSAKES, ...scraps.SCRAPS };
     /** Paints one, and says whether it runs out of the picture. */
     window.paint = (name) => {
       const pic = window.stickers[name]();
@@ -115,9 +115,9 @@ ${type}${list.map((n) => `import ${n} from '../../assets/${folder}/${n}.webp';`)
 
 export const ${name} = {
 ${list.map((n) => `  ${n},`).join('\n')}
-} satisfies Record<${type ? 'PaintedSticker' : 'string'}, ImageSourcePropType>;
+} satisfies Record<${type ? 'StickerKind' : 'string'}, ImageSourcePropType>;
 `;
-  write('mobile/src/letters/stickerFiles.ts', Buffer.from(files('The painted stickers bundled with the app, by name', "import type { PaintedSticker } from '@kurda/shared';\n", names.stickers, 'STICKER_FILES', 'stickers')));
+  write('mobile/src/letters/stickerFiles.ts', Buffer.from(files('The stickers bundled with the app, by name', "import type { StickerKind } from '@kurda/shared';\n", names.stickers, 'STICKER_FILES', 'stickers')));
   write('mobile/src/letters/paperFiles.ts', Buffer.from(files('What a sheet of paper is painted with, bundled with the app, by name', '', [...names.shades, ...names.colours], 'PAPER_FILES', 'papers')));
 } finally {
   await close();

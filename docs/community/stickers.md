@@ -1,13 +1,12 @@
 # Stickers and papers
 
 Stickers go on posts, letters, pictures and days, and can be sent by themselves in a chat, a group, a comment or the
-answer to a friend's day. The list lives in `shared/src/letter-paper.ts` (the drawn ones) and `shared/src/stickers.ts`
-(the painted ones); adding a kind there makes every place that must know it fail to compile until it does.
+answer to a friend's day. The list lives in `shared/src/stickers.ts`; adding a kind there makes every
+place that must know it fail to compile until it does.
 
 ## The pictures
 
-- **Drawn** stickers are SVG from `shared/src/art/stickers.ts`.
-- **Painted** stickers and the papers' textures come from `scripts/sticker-art`. After changing the drawing code run
+- The stickers and the papers' textures are painted by `scripts/sticker-art`. After changing the drawing code run
   `node scripts/generate-stickers.mjs` (`--only '<regex>'` for a few). It writes the phone's copies
   (`mobile/assets/stickers`, `mobile/assets/papers`), the website's (`web/public/paper-stickers`) and the server's
   (`api/content/stickers`, PNG because the server's renderer draws no WebP inside an SVG), so no copy is ever edited by
@@ -41,7 +40,8 @@ A sticker is sent with one tap and shown large, without a bubble. The body is `{
 
 It counts toward the same limits as a message or a comment, and the same people may send it. It carries only a kind from
 our own list, so no word filter and no picture check runs on it. It can be reacted to, reported, unsent and exported like
-any other message. The website shows sent stickers and does not offer them.
+any other message. The website shows sent stickers and does not offer them;
+only its letters and posts have a small tray of their own (`STICKER_SETS`).
 
 ## Papers
 

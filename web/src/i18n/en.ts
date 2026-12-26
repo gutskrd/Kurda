@@ -1240,7 +1240,7 @@ export const en = {
   'letters.sticker.pomegranate': 'Pomegranate',
   'letters.sticker.mountains': 'Mountains',
   'letters.sticker.newroz': 'Newroz fire',
-  'letters.sticker.kilim': 'Kilim motif',
+  'letters.sticker.kilim': 'Kilim',
   'letters.sticker.rose': 'Rose',
   'letters.sticker.heart': 'Heart',
   'letters.sticker.star': 'Star',

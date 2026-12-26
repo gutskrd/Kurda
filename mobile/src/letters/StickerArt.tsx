@@ -1,40 +1,27 @@
 import { memo, useEffect, useMemo, useState } from 'react';
 import { Image, StyleSheet, View } from 'react-native';
-import { SvgXml } from 'react-native-svg';
-import { PICTURE_W, STICKER_LABELS, isPaintedSticker, isStickerKind, stickerSays, stickerSvg, type DrawnSticker, type PaperSticker, type PicturedSticker, type StickerKind } from '@kurda/shared';
+import { PICTURE_W, isStickerKind, stickerLabel, stickerSays, type PaperSticker, type PicturedSticker, type StickerKind } from '@kurda/shared';
 import type { Translate } from '../api/errors';
 import type { TranslationKey } from '../i18n/translations';
 import { STICKER_FILES } from './stickerFiles';
 import { pictureFrame, type StickerFrame } from './stickerKit';
 
 /**
- * Stickers as they are seen: one sticker's picture, drawn (shared art/stickers.ts) or painted (stickerFiles.ts), its name in the reader's language, and the
- * layer of stickers a sheet or a picture carries when read. While reading they are decoration, hidden from screen
+ * Stickers as they are seen: one sticker's picture (stickerFiles.ts), its name in the reader's language, and the layer of
+ * stickers a sheet or a picture carries when read. While reading they are decoration, hidden from screen
  * readers and from touches, so the words and the picture under them are what is read and tapped.
  */
 
 /** Hidden from screen readers; written out here since the sheet (PaperSheet.tsx) draws these layers itself. */
 const HIDDEN = { accessibilityElementsHidden: true, importantForAccessibility: 'no-hide-descendants' as const };
 
-/** Each sticker's drawing is made once, whatever number of copies are on screen. */
-const drawn = new Map<DrawnSticker, string>();
-export function stickerXml(kind: DrawnSticker): string {
-  let xml = drawn.get(kind);
-  if (xml === undefined) {
-    xml = stickerSvg({ kind });
-    drawn.set(kind, xml);
-  }
-  return xml;
-}
-
 /** One sticker's picture, `size` points square. */
 export const StickerArt = memo(function StickerArt({ kind, size }: { kind: StickerKind; size: number }): React.JSX.Element {
-  if (isPaintedSticker(kind)) return <Image source={STICKER_FILES[kind]} resizeMode="contain" resizeMethod="resize" fadeDuration={0} style={{ width: size, height: size }} />;
-  return <SvgXml xml={stickerXml(kind)} width={size} height={size} />;
+  return <Image source={STICKER_FILES[kind]} resizeMode="contain" resizeMethod="resize" fadeDuration={0} style={{ width: size, height: size }} />;
 });
 
 /** The name of each sticker that shows something; one with words on it is called by those. */
-const STICKER_NAME: Readonly<Record<DrawnSticker | PicturedSticker, TranslationKey>> = {
+const STICKER_NAME: Readonly<Record<PicturedSticker, TranslationKey>> = {
   hevalo: 'letters.sticker.name.hevalo',
   streak: 'letters.sticker.name.streak',
   zer: 'letters.sticker.name.zer',
@@ -59,6 +46,7 @@ const STICKER_NAME: Readonly<Record<DrawnSticker | PicturedSticker, TranslationK
   cloud: 'letters.sticker.name.cloud',
   logo: 'letters.sticker.name.logo',
   three: 'letters.sticker.name.three',
+  threeCut: 'letters.sticker.name.threeCut',
   hamo: 'letters.sticker.name.hamo',
   xezo: 'letters.sticker.name.xezo',
   peek: 'letters.sticker.name.peek',
@@ -114,7 +102,7 @@ const STICKER_NAME: Readonly<Record<DrawnSticker | PicturedSticker, TranslationK
 };
 
 export function stickerName(t: Translate, kind: StickerKind): string {
-  return stickerSays(kind)?.says ?? (kind in STICKER_NAME ? t(STICKER_NAME[kind as keyof typeof STICKER_NAME]) : STICKER_LABELS[kind]);
+  return stickerSays(kind)?.says ?? (kind in STICKER_NAME ? t(STICKER_NAME[kind as keyof typeof STICKER_NAME]) : stickerLabel(kind));
 }
 
 /** Where a sticker sits in its box on screen, centred on its place and turned about it. */
