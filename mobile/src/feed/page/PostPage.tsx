@@ -30,6 +30,7 @@ import { useSteady } from '../../theme/useSteady';
 import type { Spot } from '../../theme/wheelShape';
 import { PollBlock, pollFoot, pollTall, type PollSize } from '../PollBlock';
 import { OthersReacted } from '../PostFaces';
+import { PageTags, tagsRoom } from '../postTags';
 import { PostSides } from '../PostSides';
 import { QuoteCard, quoteTall } from '../QuoteCard';
 import { layOutSides, setBeside, sidesOf, wordsLarge, type PostSidesLayout, type WordsBeside } from '../postSides';
@@ -117,7 +118,7 @@ export const PostPage = memo(function PostPage({
   const letters = usePageLetters();
   // Kept as the page first stood, so nothing on it moves when somebody reacts.
   const [piled] = useState(item.engagement.reacted.count > 0);
-  const foot = FOOT + Math.max(0, Math.round(NAMES * letters) - FACE) + (piled ? PILE : 0) + (item.repostedBy ? REPOSTED + spacing.sm : 0);
+  const foot = FOOT + Math.max(0, Math.round(NAMES * letters) - FACE) + (piled ? PILE : 0) + (item.repostedBy ? REPOSTED + spacing.sm : 0) + (item.tags?.length ? tagsRoom(letters) + spacing.sm : 0);
   const least = Math.round(WORDS_LEAST * letters);
   const { require: mayDo } = useAccountGate();
   const engage = usePostEngagement(item);
@@ -339,6 +340,7 @@ export const PostPage = memo(function PostPage({
             </Text>
           </Pressable>
         ) : null}
+        {item.tags?.length ? <PageTags tags={item.tags} ink={ink} letters={letters} /> : null}
       </Animated.View>
 
       <Animated.View

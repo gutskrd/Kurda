@@ -12,7 +12,7 @@ vi.mock('../../auth/AuthContext', () => import('../../reports/testing/auth'));
 vi.mock('@react-navigation/native', () => import('../../play/testing/navigation'));
 import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { DEFAULT_PAPER, mentionInk, type LetterDecor } from '@kurda/shared';
-import { navigation } from '../../play/testing/navigation';
+import { StackActions, navigation } from '../../play/testing/navigation';
 import { fail, fakeClient, ok, testAuth } from '../../reports/testing/auth';
 import { NO_ENGAGEMENT } from '../types';
 import { renderWithProviders } from '../../reports/testing/harness';
@@ -84,6 +84,16 @@ describe('a post that mentions people', () => {
 });
 
 describe('a post as a page', () => {
+  it('has its tags over the byline, each a way to the others like it', () => {
+    open(page({ tags: ['newroz', 'poem'] }));
+    expect(within(screen.getByTestId('page-tags')).getAllByRole('link').map((tag) => tag.getAttribute('aria-label'))).toEqual(['Newroz', 'Poems']);
+    fireEvent.click(screen.getByTestId('post-tag-poem'));
+    expect(navigation.dispatch).toHaveBeenLastCalledWith(StackActions.popTo('Tabs', { screen: 'Home', params: { tag: 'poem' } }));
+    cleanup();
+    open(page());
+    expect(screen.queryByTestId('page-tags')).toBeNull();
+  });
+
   it('says its words and who wrote them, with everything to do with it at the side', async () => {
     const { talk } = open(page({ commentCount: 1240, engagement: { ...NO_ENGAGEMENT, reacted: { count: 3, latest: [{ reaction: '👍', face: null, faceId: null }] } } }));
     expect(screen.getByTestId('page-body').getAttribute('aria-label')).toBe('Poem — rojda. Words p1');

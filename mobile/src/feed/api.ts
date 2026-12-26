@@ -1,4 +1,4 @@
-import { DEFAULT_FEED_PERIOD, sortRanks, type FeedPeriod, type FeedSort, type HomePages, type HomeScope, type PostReactors } from '@kurda/shared';
+import { DEFAULT_FEED_PERIOD, sortRanks, type FeedPeriod, type FeedSort, type HomePages, type HomeScope, type PostReactors, type PostTag } from '@kurda/shared';
 import type { ApiClient } from '../api/client';
 import type { ApiResult } from '../api/types';
 import type { FeedItem, FeedSection, PostEngagement } from './types';
@@ -6,6 +6,8 @@ import type { FeedItem, FeedSection, PostEngagement } from './types';
 export interface FeedQuery {
   section?: FeedSection;
   kind?: string | null;
+  /** Only the posts that carry it. */
+  tag?: PostTag | null;
   /** Always sent when given: a server asked without one reads newest first, not the app's For you. */
   sort?: FeedSort;
   /** How far back a ranked order looks. */
@@ -20,6 +22,7 @@ function query(q: FeedQuery): string {
   const p = new URLSearchParams();
   if (q.section) p.set('section', q.section);
   if (q.kind) p.set('kind', q.kind);
+  if (q.tag) p.set('tag', q.tag);
   if (q.sort) p.set('sort', q.sort);
   if (q.sort && sortRanks(q.sort) && q.period && q.period !== DEFAULT_FEED_PERIOD) p.set('period', q.period);
   if (q.limit != null) p.set('limit', String(q.limit));

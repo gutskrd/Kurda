@@ -1,6 +1,6 @@
 /** Community library (stories and poems): types and native-free helpers. */
 
-import type { LetterDecor, Mention, PostMediaView, PostPollView, PostQuoteView, ReplyRule, RojSign } from '@kurda/shared';
+import type { LetterDecor, Mention, PostMediaView, PostPollView, PostQuoteView, PostTag, ReplyRule, RojSign } from '@kurda/shared';
 import type { Translate } from '../api/errors';
 import type { CommentAuthor } from '../comments/thread';
 
@@ -19,6 +19,8 @@ export interface LibraryPost {
   body: string;
   /** The people its title and words call; absent where they call nobody. */
   mentions?: Mention[];
+  /** What it is about; an older API leaves it out. */
+  tags?: PostTag[];
   audioMediaId: string | null;
   audioUrl: string | null;
   language: string;

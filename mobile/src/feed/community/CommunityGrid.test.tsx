@@ -164,13 +164,25 @@ describe('Community', () => {
       'GET /home?scope=community&section=all&sort=newest': ok({ pages: [by('n1', 'Zelal')], next: null }),
     });
     const list = within(screen.getByTestId('community-list'));
-    expect(list.queryByRole('radio', { name: 'Poem' })).toBeNull();
+    expect(list.queryByText('Poem')).toBeNull();
     fireEvent.click(list.getByText('Story'));
     expect(await card('s1')).toBeTruthy();
     expect(shown()).toEqual(['s1']);
     fireEvent.click(list.getByText('Newest'));
     expect(await card('n1')).toBeTruthy();
     expect(client.calls.filter((c) => c.path.startsWith('/home?scope=community'))).toHaveLength(3);
+  });
+
+  it('narrows to a tag there are posts of, where poems have one chip and not two', async () => {
+    await openCommunity({
+      [`GET ${COMMUNITY}`]: ok({ pages: POSTS, next: null, kinds: ['cirok', 'helbest'], tags: ['newroz', 'poem'] }),
+      'GET /home?scope=community&section=all&tag=poem': ok({ pages: [by('t1', 'Berfin')], next: null }),
+    });
+    const list = within(screen.getByTestId('community-list'));
+    expect(list.getAllByRole('button').slice(0, 5).map((chip) => chip.textContent)).toEqual(['Everything', 'Newest', 'Story', 'Newroz', 'Poems']);
+    fireEvent.click(list.getByText('Poems'));
+    expect(await card('t1')).toBeTruthy();
+    expect(shown()).toEqual(['t1']);
   });
 
   it('opens a post on a page that goes on through the grid, and leaves again with the last of them gone', async () => {

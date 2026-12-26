@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { AccessibilityInfo, Alert, StyleSheet, View } from 'react-native';
 import { MIN_TOUCH_TARGET, reachRoom } from '../a11y/a11y';
 import { useReducedMotion } from '../a11y/useReducedMotion';
@@ -47,10 +47,12 @@ export interface ComposerBarProps {
   onPoll: () => void;
   /** Told once another page is on the desk, whose words come next. */
   onTurned: () => void;
+  /** The chip with the post's tags (TagPicker.tsx), at the bar's end. */
+  tags?: ReactNode;
 }
 
 export function ComposerBar(props: ComposerBarProps): React.JSX.Element {
-  const { desk, maxPages, noRoom, camera, pollOffered, pollOn, pictures, onPictures, onCamera, onStickers, onPoll, onTurned } = props;
+  const { desk, maxPages, noRoom, camera, pollOffered, pollOn, pictures, onPictures, onCamera, onStickers, onPoll, onTurned, tags } = props;
   const { t, locale } = useI18n();
   const dir = useDirection();
   /** A tool's press: felt and done, or refused with the reason. */
@@ -85,7 +87,7 @@ export function ComposerBar(props: ComposerBarProps): React.JSX.Element {
       testID="composer-page-add"
     />
   );
-  if (several && !pictures) return <Pages desk={desk} onTurned={onTurned} newPage={newPage} />;
+  if (several && !pictures) return <Pages desk={desk} onTurned={onTurned} newPage={newPage} tags={tags} />;
   return (
     <View style={[styles.bar, { flexDirection: dir.row }]} testID="composer-tools">
       <Tool icon="image" label={t('composer.addPicture')} disabled={noRoom && !pollOn} off={pollOn} hint={noPictures} onPress={press(noPictures, onPictures)} />
@@ -104,12 +106,13 @@ export function ComposerBar(props: ComposerBarProps): React.JSX.Element {
         />
       ) : null}
       {maxPages > 1 ? newPage : null}
+      {tags ? <View style={[styles.end, { flexDirection: dir.row }]}>{tags}</View> : null}
     </View>
   );
 }
 
 /** The pages side by side, in reading order, with the new page after them and the "⋯" at the bar's end. */
-function Pages({ desk, onTurned, newPage }: Pick<ComposerBarProps, 'desk' | 'onTurned'> & { newPage: React.JSX.Element }): React.JSX.Element {
+function Pages({ desk, onTurned, newPage, tags }: Pick<ComposerBarProps, 'desk' | 'onTurned' | 'tags'> & { newPage: React.JSX.Element }): React.JSX.Element {
   const { colors } = useTheme();
   const { t, locale } = useI18n();
   const dir = useDirection();
@@ -190,6 +193,7 @@ function Pages({ desk, onTurned, newPage }: Pick<ComposerBarProps, 'desk' | 'onT
       <ActionMenu title={place(page)} actions={actions} cancel={t('common.cancel')}>
         {(open) => <Tool icon="more" label={t('composer.pages.options', { n: formatNumber(page + 1, locale) })} onPress={open} testID="composer-page-menu" />}
       </ActionMenu>
+      {tags}
     </View>
   );
 }
@@ -198,6 +202,8 @@ const PAGE_ROOM = reachRoom(0);
 
 const styles = StyleSheet.create({
   bar: { height: MIN_TOUCH_TARGET, alignItems: 'center', paddingHorizontal: spacing.xs + 2 },
+  // In line with Post under it.
+  end: { flex: 1, justifyContent: 'flex-end', paddingHorizontal: spacing.sm + 2 },
   pages: { flex: 1 },
   row: { flexGrow: 1 },
   reach: { width: MIN_TOUCH_TARGET, height: MIN_TOUCH_TARGET, alignItems: 'center', justifyContent: 'center' },

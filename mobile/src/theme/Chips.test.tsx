@@ -17,7 +17,7 @@ vi.mock('expo-secure-store', () => import('../reports/testing/stubs'));
 vi.mock('expo-linear-gradient', () => import('../reports/testing/stubs'));
 vi.mock('react-native-safe-area-context', () => import('../reports/testing/stubs'));
 vi.mock('./Pressable', () => import('../testing/reach'));
-import { cleanup, fireEvent, screen } from '@testing-library/react';
+import { act, cleanup, fireEvent, screen } from '@testing-library/react';
 import { StyleSheet } from 'react-native';
 import { renderWithProviders } from '../reports/testing/harness';
 import { patchReactNativeWeb } from '../reports/testing/rnWebPatches';
@@ -82,5 +82,31 @@ describe('how far a chip answers a finger', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Unread, 3' }));
     expect(onChange).toHaveBeenCalledWith('unread');
     expect(reachOf('Unread, 3')).toEqual({ top: 6, bottom: 6, left: 4, right: 4 });
+  });
+});
+
+describe('the chosen chip', () => {
+  type Laid = Element & { __reactLayoutHandler?: (event: unknown) => void };
+  const box = (x: number, width: number) => ({ nativeEvent: { layout: { x, y: 0, width, height: 36 } } });
+  /** Where the scroller stands: the one element of the row that has been scrolled. */
+  const scrolled = (): number => Math.max(...[...document.querySelectorAll('*')].map((el) => el.scrollLeft));
+  /** The row laid out in a window of 200, each chip 90 wide; how far it then stands scrolled. */
+  function laidOut(value: (typeof OPTIONS)[number]): number {
+    renderWithProviders(<Chips options={OPTIONS} value={value} onChange={() => undefined} labelOf={label} />);
+    act(() => {
+      (scroller().onLayout as (e: unknown) => void)(box(0, 200));
+      OPTIONS.forEach((one, i) => (screen.getByRole('button', { name: label(one) }) as Laid).__reactLayoutHandler?.(box(16 + i * 98, 90)));
+      (scroller().onContentSizeChange as (w: number, h: number) => void)(318, 48);
+    });
+    return scrolled();
+  }
+
+  it('is brought into sight where it stands past the edge, and the row rests where it is in sight already', () => {
+    expect(laidOut('all')).toBe(0);
+    cleanup();
+    // 318 long in a window of 200: the last chip is as far in as the row goes.
+    expect(laidOut('groups')).toBe(118);
+    cleanup();
+    expect(laidOut('unread')).toBe(59);
   });
 });
