@@ -68,6 +68,8 @@ appId: app.hevalo.mobile
 - tapOn: { id: wheel-save }
 - waitForAnimationToEnd: { timeout: 2000 }
 - takeScreenshot: 17-saved
+# The notice lies over the "⋯" while it stands.
+- extendedWaitUntil: { notVisible: { id: snack }, timeout: 12000 }
 - tapOn: { id: page-menu }
 - extendedWaitUntil: { visible: { id: wheel-repost }, timeout: 8000 }
 - waitForAnimationToEnd: { timeout: 4000 }

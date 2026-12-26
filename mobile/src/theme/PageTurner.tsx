@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useImperativeHandle, useMemo, useRef, useState, type Ref } from 'react';
-import { View, type GestureResponderEvent, type NativeScrollEvent, type NativeSyntheticEvent, type StyleProp, type ViewStyle } from 'react-native';
+import { StyleSheet, useWindowDimensions, View, type GestureResponderEvent, type NativeScrollEvent, type NativeSyntheticEvent, type StyleProp, type ViewStyle } from 'react-native';
 import Moving, { useAnimatedRef, useAnimatedStyle, useDerivedValue, useScrollOffset, useSharedValue, type SharedValue } from 'react-native-reanimated';
 import { scheduleOnRN, scheduleOnUI } from 'react-native-worklets';
 import { useScreenAwake } from '../a11y/useMotionAlive';
@@ -34,6 +34,8 @@ const DRAWN_MS = 200;
 const TAKES_OVER = 0.02;
 /** A page longer than this many of its widths is too large a picture: it slides. */
 const LONGEST = 4;
+/** So far in from the side of the screen a swipe leaves the page they are on, instead of turning one of them. */
+const BACK_EDGE = 20;
 
 type Pictures = readonly (PagePicture | null)[];
 
@@ -247,6 +249,7 @@ export function PageTurner<Item>({
   const mirrored = useDirection().row === 'row-reverse';
   const reduced = useReducedMotion();
   const awake = useScreenAwake();
+  const screen = useWindowDimensions().width;
   const count = items.length;
   const at = useRef(index);
   const scroller = useAnimatedRef<FlatList<Item>>();
@@ -285,6 +288,8 @@ export function PageTurner<Item>({
         data={items}
         horizontal
         pagingEnabled
+        // Past the first and the last page there is nothing to show, and the swipe back is left to the screen they are on.
+        bounces={false}
         inverted={mirrored}
         nestedScrollEnabled
         directionalLockEnabled
@@ -304,7 +309,13 @@ export function PageTurner<Item>({
         scrollEventThrottle={1}
         testID={testID}
       />
+      {/* A swipe that starts here never reaches the scroller, which would keep it from leaving the page. */}
+      {width >= screen && <View style={styles.edge} testID={testID && `${testID}-edge`} />}
       {turns && any ? <TurningSheet width={width - 2 * gutter} height={height} gutter={gutter} pictures={pictures} air={air} held={held} look={look} mirrored={mirrored} /> : null}
     </View>
   );
 }
+
+const styles = StyleSheet.create({
+  edge: { position: 'absolute', left: 0, top: 0, bottom: 0, width: BACK_EDGE },
+});
