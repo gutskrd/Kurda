@@ -130,6 +130,14 @@ gifts and deletions are the exceptions: those wait for the answer.
 The stickers used lately stay on the phone (`hevalo_lately_stickers_v1`) and are forgotten when the account changes; a
 member's favourites are on the account.
 
+## Empty pages
+
+A page with nothing to show wears one of twelve small painted scenes (`mobile/src/theme/EmptyState.tsx`, `emptyScene` in
+`shared/src/art/empty-scenes.ts`), one for each kind of nothing and the same everywhere: a duck where a search found
+nothing, a tortoise where all is read, a stork where the phone is offline. Each has a title, one light line and one way
+on; what the reader needs to know takes the light line's place. The scenes are painted by
+`scripts/generate-empty-scenes.mjs`, move only while their page is in front, and stand still under Reduce Motion.
+
 ## Cost
 
 The API, its database and its Redis are small plans, and most of their work
