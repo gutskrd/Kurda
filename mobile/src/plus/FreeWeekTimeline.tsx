@@ -18,7 +18,7 @@ export interface FreeWeekDays {
   remind: string;
   /** the day the plan starts and is first paid for */
   starts: string;
-  /** what the plan then costs with its period ("€77.99 a year") */
+  /** what the plan then costs with its period ("€34.99 a year") */
   billed: string;
 }
 

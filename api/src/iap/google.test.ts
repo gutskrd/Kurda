@@ -20,7 +20,7 @@ function play(routes: Routes) {
   return { store: new GooglePlay(ACCOUNT, 'app.hevalo.mobile', { fetch: fetch as unknown as typeof globalThis.fetch }), fetch };
 }
 
-const PACK = '/purchases/products/app.hevalo.zer.1100/tokens/tok-1';
+const PACK = '/purchases/products/app.hevalo.zer.300/tokens/tok-1';
 const SUB = '/purchases/subscriptionsv2/tokens/sub-1';
 
 const subscription = (over: Record<string, unknown> = {}) => ({
@@ -49,23 +49,23 @@ describe('the Google Play client', () => {
 
   it('verifies a pack with Play, signed in once for many reads', async () => {
     const { store, fetch } = play({ [PACK]: { status: 200, body: { purchaseState: 0, orderId: 'GPA.9', obfuscatedExternalAccountId: 'acct', quantity: 1 } } });
-    const first = await store.verify('tok-1', 'app.hevalo.zer.1100');
+    const first = await store.verify('tok-1', 'app.hevalo.zer.300');
     expect(first).toMatchObject({ valid: true, transactionId: 'GPA.9', environment: 'production', accountToken: 'acct', quantity: 1 });
     expect(first.pending).toBeUndefined();
-    await store.verify('tok-1', 'app.hevalo.zer.1100');
+    await store.verify('tok-1', 'app.hevalo.zer.300');
     expect(fetch.mock.calls.filter(([url]) => String(url) === PLAY_TOKEN_URL)).toHaveLength(1);
   });
 
   it('marks a payment that waits, a test purchase, and refuses a cancelled or unknown one', async () => {
-    const answer = (body: unknown) => play({ [PACK]: { status: 200, body } }).store.verify('tok-1', 'app.hevalo.zer.1100');
+    const answer = (body: unknown) => play({ [PACK]: { status: 200, body } }).store.verify('tok-1', 'app.hevalo.zer.300');
     expect(await answer({ purchaseState: 2, orderId: 'GPA.9' })).toMatchObject({ valid: true, pending: true });
     expect(await answer({ purchaseState: 0, orderId: 'GPA.9', purchaseType: 0 })).toMatchObject({ valid: true, environment: 'sandbox' });
     expect((await answer({ purchaseState: 1, orderId: 'GPA.9' })).valid).toBe(false);
-    expect((await play({}).store.verify('tok-1', 'app.hevalo.zer.1100')).valid).toBe(false);
+    expect((await play({}).store.verify('tok-1', 'app.hevalo.zer.300')).valid).toBe(false);
   });
 
   it('marks a pack Play refunded in full as revoked, and counts only what is still paid for', async () => {
-    const answer = (body: unknown) => play({ [PACK]: { status: 200, body } }).store.verify('tok-1', 'app.hevalo.zer.1100');
+    const answer = (body: unknown) => play({ [PACK]: { status: 200, body } }).store.verify('tok-1', 'app.hevalo.zer.300');
     // a refund leaves the purchase as purchased at Play; what is still refundable is what is still paid for
     expect(await answer({ purchaseState: 0, orderId: 'GPA.9', quantity: 1, refundableQuantity: 0 })).toMatchObject({ valid: true, revoked: true });
     expect(await answer({ purchaseState: 0, orderId: 'GPA.9', quantity: 3, refundableQuantity: 1 })).toMatchObject({ quantity: 1 });
@@ -76,7 +76,7 @@ describe('the Google Play client', () => {
   });
 
   it('says when Play cannot be asked', async () => {
-    await expect(play({ [PACK]: { status: 503 } }).store.verify('tok-1', 'app.hevalo.zer.1100')).rejects.toMatchObject({ code: 'STORE_UNAVAILABLE' });
+    await expect(play({ [PACK]: { status: 503 } }).store.verify('tok-1', 'app.hevalo.zer.300')).rejects.toMatchObject({ code: 'STORE_UNAVAILABLE' });
   });
 
   it('reads a subscription’s state, end and renewal, and the token it took over from', async () => {

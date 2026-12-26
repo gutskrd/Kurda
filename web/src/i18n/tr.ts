@@ -6160,7 +6160,7 @@ export const tr: Catalogue = {
   'plus.perk.host': '{count} oyuncuya kadar bilgi yarışması geceleri düzenle. Herkes ücretsiz katılır.',
   'plus.perk.games': 'Her oyun, istediğin kadar, tek başına ya da kurucu olarak. Arkadaşların ücretsiz katılır.',
   'plus.perk.offline': 'Uçak ve köy için {count} üniteyi telefonunda yanında taşı',
-  'plus.perk.boxValue': 'Her ay: saklayacağın mevsimlik bir görünüm, hediye edebileceğin {gifts} gül buketi ve görünümler ile hediyeler için {zer} Zêr ({value} değerinde)',
+  'plus.perk.boxValue': 'Her ay: saklayacağın mevsimlik bir görünüm, hediye edebileceğin bir gül buketi ve görünümler ile hediyeler için {zer} Zêr ({value} değerinde)',
   'plus.perk.royal': 'Üye olarak öne çık: üyeliğin sürdükçe taç, kraliyet çerçevesi, altın etiket ve altın güvercin',
   'plus.perk.earnLessons': 'Derslerin sana görünümler ve hediyeler için Zêr kazandırır',
   'plus.perk.busyWeek': 'Yoğun bir hafta serini bozmaz: her ay iki seri kalkanı ve bir ücretsiz geri getirme',

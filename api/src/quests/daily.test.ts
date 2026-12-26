@@ -100,14 +100,14 @@ describe('chestAmount', () => {
     }
   });
 
-  it('holds 6 to 10 Zêr in a member’s common chest, 10 to 20 in a rare one and 20 to 35 in an epic one', () => {
-    expect(CHEST_ZER).toEqual({ common: { min: 6, max: 10 }, rare: { min: 10, max: 20 }, epic: { min: 20, max: 35 } });
+  it('holds 1 or 2 Zêr in a member’s common chest, 2 to 4 in a rare one and 4 to 6 in an epic one', () => {
+    expect(CHEST_ZER).toEqual({ common: { min: 1, max: 2 }, rare: { min: 2, max: 4 }, epic: { min: 4, max: 6 } });
   });
 });
 
 describe('chestHolds', () => {
   it('shows an adult each amount’s whole range, and Zêr only to a member', () => {
-    expect(chestHolds('rare', { member: true, fixed: false })).toEqual({ gems: CHEST_GEWHER.rare, zer: [10, 20], potion: true });
+    expect(chestHolds('rare', { member: true, fixed: false })).toEqual({ gems: CHEST_GEWHER.rare, zer: [2, 4], potion: true });
     expect(chestHolds('common', { member: false, fixed: false })).toEqual({ gems: CHEST_GEWHER.common, zer: null, potion: false });
   });
 

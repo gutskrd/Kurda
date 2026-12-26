@@ -480,7 +480,7 @@ describe.skipIf(!DATABASE_URL)('the learner’s garden (integration)', () => {
     expect((await wallet.balances(eli.id)).zer).toBe(0);
   });
 
-  it('sells a decoration and a change of tiles for a tenth as many Zêr instead of gems, and what gathers gems for gems alone', async () => {
+  it('sells a decoration and a change of tiles for a twentieth as many Zêr instead of gems, and what gathers gems for gems alone', async () => {
     const ivo = await learner('zerdeco');
     await garden(ivo);
     await give(ivo, 100, 'zer');

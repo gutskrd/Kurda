@@ -26,7 +26,7 @@ const ROOM = 6;
  * The tray under the garden while paths are laid: the tiles to choose from, each with its price in gems and how many
  * are kept from taking up, the tool that takes tiles up, and a bar that says how many squares are changed, what laying
  * them costs, and lays them or puts everything back. Nothing is sent until the bar's button is pressed. An adult may
- * pay for the change in Zêr instead, a tenth as many rounded up to five.
+ * pay for the change in Zêr instead (shared `zerForGems`).
  */
 export function PathsTray({
   tool,

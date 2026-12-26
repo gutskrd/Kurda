@@ -20,6 +20,8 @@ import {
   isGiftOnly,
   needsBigGiftConfirm,
 } from './gifts.js';
+import { GIFTS } from './gift-catalogue.js';
+import { PRICE_LADDER } from './shop-prices.js';
 
 describe('gift tiers', () => {
   it('makes a limited item legendary whatever it costs', () => {
@@ -27,19 +29,18 @@ describe('gift tiers', () => {
   });
 
   it('makes dear items rare', () => {
-    expect(giftTierFor({ price: 750, limited: false })).toBe('rare');
-    expect(giftTierFor({ price: 1000, limited: false })).toBe('rare');
+    expect(giftTierFor({ price: 120, limited: false })).toBe('rare');
+    expect(giftTierFor({ price: 300, limited: false })).toBe('rare');
   });
 
   it('leaves the rest common', () => {
-    expect(giftTierFor({ price: 700, limited: false })).toBe('common');
+    expect(giftTierFor({ price: 100, limited: false })).toBe('common');
   });
 
-  it('makes the moon, the sun and the galaxy grand, from two hundred euros up', () => {
-    expect(GRAND_GIFT_PRICE).toBe(20_000);
-    expect(giftTierFor({ price: 20_000, limited: false })).toBe('grand');
-    expect(giftTierFor({ price: 100_000, limited: true })).toBe('grand');
-    expect(giftTierFor({ price: 19_999, limited: false })).toBe('rare');
+  it('makes the moon, the castle, the sun and the galaxy grand, and nothing the shop sells to wear', () => {
+    expect(GIFTS.filter((g) => giftTierFor(g) === 'grand').map((g) => g.id)).toEqual(['heyv', 'keleh', 'roj', 'kadiz']);
+    expect(giftTierFor({ price: GRAND_GIFT_PRICE, limited: true })).toBe('grand');
+    expect(giftTierFor({ price: PRICE_LADDER.frame.masterwork!, limited: false })).toBe('rare');
   });
 
   it('plays a bigger moment for a bigger gift, and never long', () => {

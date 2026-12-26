@@ -2,7 +2,6 @@ import { useEffect, useMemo, useState } from 'react';
 import { Link, Navigate, useNavigate, useSearchParams } from 'react-router-dom';
 import {
   dateText,
-  MEMBERS_BOX_FREE_GIFTS,
   MEMBERS_BOX_ZER,
   MEMBERS_BOX_ZER_CENTS,
   numberText,
@@ -13,7 +12,6 @@ import {
   formatEuros,
   planMonthlyCents,
   planSavingPercent,
-  plusFirstPlan,
   plusFrom,
   plusPerkOrder,
   plusPitch,
@@ -46,7 +44,7 @@ const BILLED: Record<PlusPlan['months'], MessageKey> = { 1: 'plus.price.month', 
 
 /**
  * The Hevalo+ page, laid out as the phone's: the deer under a warm sky, a headline for what the learner said they learn
- * for, the plans with the family's or the year's chosen first, the gold button with the renewal terms, then the
+ * for, the plans with none chosen in advance, the gold button with the renewal terms, then the
  * reasons to join, each a result rather than a feature, and the legal links. The website sells nothing, so the button
  * says where Hevalo+ is bought. Hevalo+ someone gave them shows first: from whom, and until when it runs or when it
  * starts. A member is offered nothing to buy: they see until when they are one, and the perks the website has lead to
@@ -92,9 +90,7 @@ export function PlusPage(): React.JSX.Element {
     if (mayJoin) void client.post('/me/plus/views', { platform: 'web', ...(from ? { from } : {}) });
   }, [client, mayJoin, from]);
   const pitch = plusPitch(user?.road?.for);
-  // the account can arrive after the first paint, so the first choice follows it until the learner taps a plan
-  const [picked, setChosen] = useState<PlusPlanId | null>(null);
-  const chosen = picked ?? plusFirstPlan(pitch);
+  const [chosen, setChosen] = useState<PlusPlanId | null>(null);
   const [told, setTold] = useState(false);
   const art = useMemo(
     () => ({
@@ -118,7 +114,7 @@ export function PlusPage(): React.JSX.Element {
     offline: { icon: <DownloadIcon size={22} />, text: t('plus.perk.offline', { count: count(OFFLINE_MAX_UNITS) }) },
     box: {
       icon: <GiftIcon size={22} />,
-      text: t('plus.perk.boxValue', { gifts: count(MEMBERS_BOX_FREE_GIFTS), zer: count(MEMBERS_BOX_ZER), value: price(MEMBERS_BOX_ZER_CENTS) }),
+      text: t('plus.perk.boxValue', { zer: count(MEMBERS_BOX_ZER), value: price(MEMBERS_BOX_ZER_CENTS) }),
     },
     royal: { icon: <PaletteIcon size={22} />, text: t('plus.perk.royal') },
     earn: { icon: <CoinsIcon size={22} />, text: t('plus.perk.earnLessons') },

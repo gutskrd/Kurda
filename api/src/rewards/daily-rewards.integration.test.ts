@@ -113,7 +113,7 @@ describe.skipIf(!DATABASE_URL)('daily rewards (integration)', () => {
   it('pays the day-7 bonus then wraps to day 1', async () => {
     for (let i = 5; i <= 7; i++) await learnAndClaim(`2026-03-0${i}`);
     const day7 = await learnAndClaim('2026-03-08');
-    expect(day7).toMatchObject({ cycleDay: 7, reward: 50 });
+    expect(day7).toMatchObject({ cycleDay: 7, reward: rewardForDay(7) });
 
     const wrap = await learnAndClaim('2026-03-09');
     expect(wrap.cycleDay).toBe(1);
@@ -183,8 +183,13 @@ describe.skipIf(!DATABASE_URL)('daily rewards (integration)', () => {
 
     it('counts toward the day’s earned cap, and pays only what is left of it', async () => {
       const id = await member('cap', '2030-01-01T00:00:00Z');
-      await wallet.credit({ userId: id, currency: 'zer', amount: DAILY_EARNED_ZER_CAP - 4, reason: 'earn:test', idempotencyKey: `cap:${suffix}:${id}` });
-      expect(await claimOn(id, '2026-06-01')).toMatchObject({ claimed: true, reward: 4 });
+      for (let day = 1; day <= 6; day++) await claimOn(id, `2026-06-0${day}`);
+      // the seventh day in a row pays its own milestone, so it is learned before the day is filled up
+      await streaks.recordActivity(id, 'UTC', at('2026-06-07'));
+      const { zer } = await wallet.balances(id);
+      await wallet.credit({ userId: id, currency: 'zer', amount: DAILY_EARNED_ZER_CAP - 4 - zer, reason: 'earn:test', idempotencyKey: `cap:${suffix}:${id}` });
+      expect(rewardForDay(7)).toBeGreaterThan(4);
+      expect(await rewards.claim(id, at('2026-06-07'))).toMatchObject({ claimed: true, reward: 4 });
       expect((await wallet.balances(id)).zer).toBe(DAILY_EARNED_ZER_CAP);
     });
   });

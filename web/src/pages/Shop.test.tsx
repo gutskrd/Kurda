@@ -800,7 +800,7 @@ describe('Shop: your bird and your garden', () => {
       expect(within(group).getByRole('radio', { name: 'Pink bird, your bird now' })).toBeChecked();
       expect(within(group).getByRole('radio', { name: 'Brown bird' })).not.toBeChecked();
       // What a new one costs, against what there is, before anything is picked.
-      expect(screen.getByText('A new bird costs 250 Zêr. You have 1,200 Zêr.')).toBeInTheDocument();
+      expect(screen.getByText('A new bird costs 125 Zêr. You have 1,200 Zêr.')).toBeInTheDocument();
       expect(screen.getByText('Pink bird, your bird now', { selector: '.yours-picked span' })).toBeInTheDocument();
       // Nothing to buy until another bird is picked.
       expect(screen.queryByRole('button', { name: /Get this bird/ })).toBeNull();
@@ -842,7 +842,7 @@ describe('Shop: your bird and your garden', () => {
       });
       renderApp(<Shop />, [BIRD_GARDEN]);
       const group = await screen.findByRole('radiogroup', { name: 'Choose your bird' });
-      expect(screen.getByText('Your bird carries your letters. Your first one is free; a new one later costs 250 Zêr.')).toBeInTheDocument();
+      expect(screen.getByText('Your bird carries your letters. Your first one is free; a new one later costs 125 Zêr.')).toBeInTheDocument();
       await userEvent.click(within(group).getByRole('radio', { name: 'Brown bird' }));
       await userEvent.click(screen.getByRole('button', { name: 'This is my bird' }));
       // Free, so simply taken: no dialog, nothing spent.
@@ -859,10 +859,10 @@ describe('Shop: your bird and your garden', () => {
       });
       renderApp(<Shop />, [BIRD_GARDEN]);
       await userEvent.click(await screen.findByRole('radio', { name: 'Brown bird' }));
-      await userEvent.click(screen.getByRole('button', { name: 'Get this bird · 250 Zêr' }));
+      await userEvent.click(screen.getByRole('button', { name: 'Get this bird · 125 Zêr' }));
 
       const ask = await screen.findByRole('dialog', { name: 'Buy Brown bird?' });
-      expect(within(ask).getByText('250 Zêr')).toBeInTheDocument();
+      expect(within(ask).getByText('125 Zêr')).toBeInTheDocument();
       expect(within(ask).getByText('You have 1,200 Zêr.')).toBeInTheDocument();
       expect(within(ask).getByText(/Every purchase is final/)).toBeInTheDocument();
       expect(calls.some((c) => c.path === '/letters/bird')).toBe(false);
@@ -874,14 +874,14 @@ describe('Shop: your bird and your garden', () => {
       expect(screen.getByRole('radio', { name: 'Pink bird, your bird now' })).toBeChecked();
 
       await userEvent.click(screen.getByRole('radio', { name: 'Brown bird' }));
-      await userEvent.click(screen.getByRole('button', { name: 'Get this bird · 250 Zêr' }));
-      await userEvent.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Get this bird · 250 Zêr' }));
+      await userEvent.click(screen.getByRole('button', { name: 'Get this bird · 125 Zêr' }));
+      await userEvent.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Get this bird · 125 Zêr' }));
       await waitFor(() => expect(calls.find((c) => c.method === 'POST' && c.path === '/letters/bird')?.body).toEqual({ bird: 4 }));
       expect(await screen.findByRole('radio', { name: 'Brown bird, your bird now' })).toBeChecked();
       await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
       // What is left, at the top of the Shop and under the birds.
       expect(balance()).toBe('You have 950 Zêr.');
-      expect(screen.getByText('A new bird costs 250 Zêr. You have 950 Zêr.')).toBeInTheDocument();
+      expect(screen.getByText('A new bird costs 125 Zêr. You have 950 Zêr.')).toBeInTheDocument();
     });
 
     it('offers gems instead of Zêr where the server sends them, asks first, and posts the bird with the gems', async () => {
@@ -914,15 +914,15 @@ describe('Shop: your bird and your garden', () => {
       expect(gems).toHaveAccessibleDescription('You need 2,400 more gems. Lessons earn them.');
       await userEvent.click(gems);
       expect(screen.queryByRole('dialog')).toBeNull();
-      expect(screen.getByRole('button', { name: 'Get this bird · 250 Zêr' })).toBeEnabled();
+      expect(screen.getByRole('button', { name: 'Get this bird · 125 Zêr' })).toBeEnabled();
     });
 
     it('says how many Zêr are missing when the balance is short, and does not offer the buy', async () => {
       const calls = signedInShop({ 'GET /letters': ok(letters({ zer: 100 })) }, { zer: 100 });
       renderApp(<Shop />, [BIRD_GARDEN]);
       await userEvent.click(await screen.findByRole('radio', { name: 'Brown bird' }));
-      expect(screen.getByText('You need 150 more Zêr.')).toBeInTheDocument();
-      expect(screen.getByRole('button', { name: 'Get this bird · 250 Zêr' })).toBeDisabled();
+      expect(screen.getByText('You need 25 more Zêr.')).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: 'Get this bird · 125 Zêr' })).toBeDisabled();
       expect(calls.some((c) => c.path === '/letters/bird')).toBe(false);
     });
 
@@ -933,13 +933,13 @@ describe('Shop: your bird and your garden', () => {
       });
       renderApp(<Shop />, [BIRD_GARDEN]);
       await userEvent.click(await screen.findByRole('radio', { name: 'Brown bird' }));
-      await userEvent.click(screen.getByRole('button', { name: 'Get this bird · 250 Zêr' }));
+      await userEvent.click(screen.getByRole('button', { name: 'Get this bird · 125 Zêr' }));
       const ask = await screen.findByRole('dialog', { name: 'Buy Brown bird?' });
-      await userEvent.click(within(ask).getByRole('button', { name: 'Get this bird · 250 Zêr' }));
+      await userEvent.click(within(ask).getByRole('button', { name: 'Get this bird · 125 Zêr' }));
       // The dialog stays, with the balance as it now is and the gap to close.
-      expect(await within(ask).findByText('You need 150 more Zêr.')).toBeInTheDocument();
+      expect(await within(ask).findByText('You need 25 more Zêr.')).toBeInTheDocument();
       expect(within(ask).getByText('You have 100 Zêr.')).toBeInTheDocument();
-      expect(within(ask).getByRole('button', { name: 'Get this bird · 250 Zêr' })).toBeDisabled();
+      expect(within(ask).getByRole('button', { name: 'Get this bird · 125 Zêr' })).toBeDisabled();
       expect(balance()).toBe('You have 100 Zêr.');
     });
 
@@ -950,8 +950,8 @@ describe('Shop: your bird and your garden', () => {
       });
       renderApp(<Shop />, [BIRD_GARDEN]);
       await userEvent.click(await screen.findByRole('radio', { name: 'Brown bird' }));
-      await userEvent.click(screen.getByRole('button', { name: 'Get this bird · 250 Zêr' }));
-      await userEvent.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Get this bird · 250 Zêr' }));
+      await userEvent.click(screen.getByRole('button', { name: 'Get this bird · 125 Zêr' }));
+      await userEvent.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Get this bird · 125 Zêr' }));
       // No error to read: the dialog goes, and the bird is the one the server says is yours.
       await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
       expect(screen.queryByRole('alert')).toBeNull();

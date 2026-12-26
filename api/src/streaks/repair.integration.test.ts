@@ -231,9 +231,9 @@ describe.skipIf(!DATABASE_URL)('winning a streak back (integration)', () => {
       await plus(who.id, '2030-01-01T00:00:00Z');
       await seed(who.id, 6, '2026-03-07');
       const seventh = await streaks.recordActivity(who.id, 'UTC', at('2026-03-08'));
-      expect(seventh).toMatchObject({ current: 7, milestone: { days: 7, zer: 40 } });
+      expect(seventh).toMatchObject({ current: 7, milestone: { days: 7, zer: 10 } });
       expect(await streaks.recordActivity(who.id, 'UTC', at('2026-03-08'))).toMatchObject({ milestone: null });
-      expect(await milestonesPaid(who.id)).toEqual([40]);
+      expect(await milestonesPaid(who.id)).toEqual([10]);
 
       // someone not a member keeps the streak, earns nothing, and has nothing kept that would stop a later payment
       const free = await learner();
@@ -253,8 +253,8 @@ describe.skipIf(!DATABASE_URL)('winning a streak back (integration)', () => {
       expect(await streaks.recordActivity(who.id, 'UTC', at('2026-04-07'))).toMatchObject({ current: 7, milestone: null });
       // sixty days after it paid, it pays again
       await seed(who.id, 6, '2026-05-06');
-      expect(await streaks.recordActivity(who.id, 'UTC', at('2026-05-07'))).toMatchObject({ current: 7, milestone: { days: 7, zer: 40 } });
-      expect(await milestonesPaid(who.id)).toEqual([40, 40]);
+      expect(await streaks.recordActivity(who.id, 'UTC', at('2026-05-07'))).toMatchObject({ current: 7, milestone: { days: 7, zer: 10 } });
+      expect(await milestonesPaid(who.id)).toEqual([10, 10]);
     });
 
     it('pays the milestones a streak passes when it is won back', async () => {
@@ -262,11 +262,11 @@ describe.skipIf(!DATABASE_URL)('winning a streak back (integration)', () => {
       await plus(who.id, '2030-01-01T00:00:00Z');
       await seed(who.id, 13, '2026-03-07');
       // the run was paid its seven days when it reached them
-      await pool.query(`INSERT INTO streak_milestones (user_id, days, paid_on, zer) VALUES ($1, 7, '2026-03-01', 40)`, [who.id]);
+      await pool.query(`INSERT INTO streak_milestones (user_id, days, paid_on, zer) VALUES ($1, 7, '2026-03-01', 10)`, [who.id]);
       await streaks.get(who.id, 'UTC', at('2026-03-09'));
       // the run won back with today's day is 14 days long
-      expect(await learnTimes(who.id, '2026-03-09', 3)).toMatchObject({ current: 14, milestone: { days: 14, zer: 60 } });
-      expect(await milestonesPaid(who.id)).toEqual([60]);
+      expect(await learnTimes(who.id, '2026-03-09', 3)).toMatchObject({ current: 14, milestone: { days: 14, zer: 15 } });
+      expect(await milestonesPaid(who.id)).toEqual([15]);
     });
 
     it('pays nothing again for the milestones a long streak reached before it ended, won back or restored free', async () => {

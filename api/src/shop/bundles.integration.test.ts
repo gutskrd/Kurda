@@ -110,12 +110,12 @@ describe.skipIf(!DATABASE_URL)('bundles (integration)', () => {
     const { view } = await listed(await person('list'));
     const shipped = view.bundles.filter((b) => !b.id.startsWith('test-'));
     expect(shipped.map((b) => [b.id, b.listPrice])).toEqual([
-      ['cayxane', 500],
-      ['gund', 375],
-      ['baxce', 400],
-      ['zagros', 450],
-      ['seva-sterkan', 600],
-      ['newroz', 650],
+      ['cayxane', 290],
+      ['gund', 210],
+      ['baxce', 220],
+      ['zagros', 240],
+      ['seva-sterkan', 350],
+      ['newroz', 380],
     ]);
     expect(view.nudges).toBe(true);
   });

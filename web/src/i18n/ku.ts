@@ -6185,7 +6185,7 @@ export const ku: Catalogue = {
   'plus.perk.host': 'Şevên pêşbirkê ji bo heta {count} lîstikvanan li dar bixe. Her kes bêpere tev lê dibe.',
   'plus.perk.games': 'Her lîstik çiqas ku tu bixwazî, bi tenê an wek mêvandar. Hevalên te bêpere tev lê dibin.',
   'plus.perk.offline': '{count} beşan li ser telefona xwe bi xwe re bibe, ji bo balafirê û gund',
-  'plus.perk.boxValue': 'Her meh: xuyangeke demsalî ku ya te dimîne, {gifts} desteyên gulan ji bo şandinê û {zer} Zêr (bi qasî {value}) ji bo xuyang û diyariyan',
+  'plus.perk.boxValue': 'Her meh: xuyangeke demsalî ku ya te dimîne, desteyeke gulan ji bo şandinê û {zer} Zêr (bi qasî {value}) ji bo xuyang û diyariyan',
   'plus.perk.royal': 'Wek endam xuya bike: heta ku tu endam î, tacek, çarçoveyeke şahane, etîketeke zêrîn û kevokeke zêrîn',
   'plus.perk.earnLessons': 'Waneyên te ji bo xuyang û diyariyan Zêr qezenc dikin',
   'plus.perk.busyWeek': 'Hefteyeke qerebalix rêzeya te naşikîne: her meh du cemidandin û vegerandineke bêpere',

@@ -7,7 +7,6 @@ import { StatusBar } from 'expo-status-bar';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import {
   dateText,
-  MEMBERS_BOX_FREE_GIFTS,
   MEMBERS_BOX_ZER,
   numberFormat,
   OFFLINE_MAX_UNITS,
@@ -17,7 +16,6 @@ import {
   PLUS_TRIAL_REMIND_DAYS,
   QUIZ_SEATS_PLUS,
   REWARD_GOLD,
-  plusFirstPlan,
   plusHeroFigure,
   plusHeroSky,
   plusPerkOrder,
@@ -36,6 +34,7 @@ import { useI18n } from '../i18n/I18nContext';
 import type { Locale, TranslationKey } from '../i18n/translations';
 import { useAuth } from '../auth/AuthContext';
 import { useReducedMotion } from '../a11y/useReducedMotion';
+import type { ScrollView } from '../theme/Scroll';
 import { useMotionAlive } from '../a11y/useMotionAlive';
 import { useDirection } from '../reports/direction';
 import { Pressable } from '../theme/Pressable';
@@ -88,11 +87,11 @@ export type PlusPlace = 'offline' | 'games' | 'host' | 'family' | 'box' | 'royal
 
 /** A plan's prices as the store gives them for this storefront, and its renewal terms in words. */
 export interface PlanPrices {
-  /** what each renewal costs, as the store writes it ("€77.99") */
+  /** what each renewal costs, as the store writes it ("€34.99") */
   price: string;
-  /** the same with its period ("€77.99 a year"), as the terms and a screen reader say it */
+  /** the same with its period ("€34.99 a year"), as the terms and a screen reader say it */
   billed: string;
-  /** what that comes to a month, short ("€6.50/mo") and in words for a screen reader */
+  /** what that comes to a month, short ("€2.92/mo") and in words for a screen reader */
   perMonth: { short: string; said: string } | null;
   /** how much it saves against the monthly plan in the same currency, a whole percent rounded down; null where nothing */
   save: number | null;
@@ -186,8 +185,8 @@ function closedWords(availability: CheckoutAvailability, t: Translate): { text: 
  * The Hevalo+ page, on its own night in either scheme: the deer under the sky, a headline for what the learner said they
  * learn for, the plans in one list with the chosen one lifted out on paper (what it bills standing out, what that comes
  * to a month beside it), the family plan beneath, and the gold button pinned at the foot with how the chosen plan renews
- * just above it. The family plan is chosen first for those learning with family, the year for everyone else, and each
- * reason to join is told as what it changes, the one that opened the page first. A free first week is promised only
+ * just above it. No plan is chosen in advance: until one is, the button says so and leads to the plans. Each reason to
+ * join is told as what it changes, the one that opened the page first. A free first week is promised only
  * where the store says this account gets one. What members get, restore, offer codes, purchase history and the legal
  * links follow below. A member sees where their membership stands instead, and how to manage it in their app store, or
  * who manages a family's plan, and Hevalo+ they were given as a gift. Where buying is not open nothing suggests it.
@@ -230,9 +229,12 @@ function PlusPage({
   const checkout = useCheckout();
   const zerValue = useZerValue();
   const pitch = plusPitch(user?.road?.for);
-  // a plan asked for as the page opens is chosen if the page offers it; otherwise the pitch's, until the learner taps one
-  const [picked, setChosen] = useState<PlusPlanId | null>(initial && PLUS_PAGE_PLANS.includes(initial) ? initial : null);
-  const chosen = picked ?? plusFirstPlan(pitch);
+  // only a plan somebody asked for to get here starts chosen
+  const [chosen, setChosen] = useState<PlusPlanId | null>(initial && PLUS_PAGE_PLANS.includes(initial) ? initial : null);
+  const reduce = useReducedMotion();
+  const page = useRef<ScrollView>(null);
+  const body = useRef(0);
+  const plans = useRef(0);
   const [footer, setFooter] = useState(0);
   const scrolled = useRef(new Animated.Value(0)).current;
   const topFade = scrolled.interpolate({ inputRange: [0, 96], outputRange: [0, 1], extrapolate: 'clamp' });
@@ -279,7 +281,7 @@ function PlusPage({
     host: { icon: 'crown', text: t('plus.perk.host', { count: count(QUIZ_SEATS_PLUS) }) },
     games: { icon: 'game', text: t('plus.perk.games') },
     offline: { icon: 'download', text: t('plus.perk.offline', { count: count(OFFLINE_MAX_UNITS) }) },
-    box: { icon: 'gift', text: t('plus.perk.boxValue', { gifts: count(MEMBERS_BOX_FREE_GIFTS), zer: count(MEMBERS_BOX_ZER), value: zerValue(MEMBERS_BOX_ZER) }) },
+    box: { icon: 'gift', text: t('plus.perk.boxValue', { zer: count(MEMBERS_BOX_ZER), value: zerValue(MEMBERS_BOX_ZER) }) },
     royal: { icon: 'palette', text: t('plus.perk.royal') },
     earn: { icon: 'coin', text: t('plus.perk.earnLessons') },
     streak: { icon: 'ice', text: t('plus.perk.busyWeek') },
@@ -299,9 +301,10 @@ function PlusPage({
       : {};
   if (member && !box) perk.box = { ...perk.box, text: t('plus.use.boxNext') };
   const perks = plusPerkOrder(pitch, from ?? null).map((key) => ({ key, ...perk[key], use: use[key] }));
-  const chosenPlan = PLUS_PLANS.find((p) => p.id === chosen)!;
-  const chosenPrices = prices[chosen];
-  const pinned = offer && open && chosenPrices !== null;
+  const chosenPlan = PLUS_PLANS.find((p) => p.id === chosen);
+  const chosenPrices = chosen ? prices[chosen] : null;
+  const pinned = offer && open && (chosenPlan ? chosenPrices !== null : PLUS_PAGE_PLANS.some((id) => prices[id] !== null));
+  const toPlans = () => page.current?.scrollTo({ y: Math.max(0, body.current + plans.current - insets.top - spacing.xxl), animated: !reduce });
   const extras = [
     open ? { label: t('plus.restore'), onPress: checkout.restore } : null,
     open && state.codes ? { label: t('plus.redeemCode'), onPress: checkout.redeemCode } : null,
@@ -314,13 +317,14 @@ function PlusPage({
   return (
     <View style={[styles.screen, { backgroundColor: colors.background }]}>
       <Animated.ScrollView
+        ref={page}
         keyboardShouldPersistTaps="handled"
         contentContainerStyle={{ paddingBottom: (pinned ? footer : insets.bottom) + spacing.xl }}
         scrollEventThrottle={16}
         onScroll={Animated.event([{ nativeEvent: { contentOffset: { y: scrolled } } }], { useNativeDriver: true })}
       >
         <Hero />
-        <View style={[styles.body, dir.text]}>
+        <View style={[styles.body, dir.text]} onLayout={(e) => (body.current = e.nativeEvent.layout.y)}>
           <View style={styles.head}>
             <View style={[styles.wordmark, { flexDirection: dir.row }]}>
               <Icon name="crown" size={28} color={colors.gold} />
@@ -339,7 +343,7 @@ function PlusPage({
           {membership?.gifts && membership.gifts.gifts.length > 0 ? <GiftedTime time={membership.gifts} /> : null}
 
           {offer ? (
-            <View accessibilityRole="radiogroup" accessibilityLabel={t('plus.choosePlan')} style={styles.plans}>
+            <View accessibilityRole="radiogroup" accessibilityLabel={t('plus.choosePlan')} style={styles.plans} onLayout={(e) => (plans.current = e.nativeEvent.layout.y)}>
               <View style={[styles.list, { backgroundColor: colors.surface, borderColor: colors.separator }]}>{OWN_PLANS.map(row)}</View>
               <View style={[styles.list, { backgroundColor: colors.surface, borderColor: colors.separator }]}>{row(FAMILY)}</View>
               {open ? <Text style={[styles.centre, { color: colors.textSecondary }]}>{t('plus.cancelShort')}</Text> : null}
@@ -403,18 +407,20 @@ function PlusPage({
           </View>
         </View>
       </Animated.ScrollView>
-      {pinned && chosenPrices ? (
+      {pinned ? (
         <View
           style={[styles.foot, { paddingBottom: insets.bottom + spacing.sm, backgroundColor: colors.background }]}
           onLayout={(e) => setFooter(e.nativeEvent.layout.height)}
         >
           <LinearGradient colors={[`${colors.background}00`, colors.background]} style={styles.footFade} pointerEvents="none" />
-          <Text style={[styles.centre, { color: colors.textSecondary }]} testID="plus-terms">
-            {chosenPrices.terms}
-          </Text>
+          {chosenPrices ? (
+            <Text style={[styles.centre, { color: colors.textSecondary }]} testID="plus-terms">
+              {chosenPrices.terms}
+            </Text>
+          ) : null}
           <PlusButton
-            label={t(chosenPrices.freeWeek ? 'plus.cta.freeWeek' : 'plus.cta')}
-            onJoin={() => (busy ? undefined : checkout.buy(chosenPlan.storeId, from))}
+            label={t(!chosenPrices ? 'plus.choosePlan' : chosenPrices.freeWeek ? 'plus.cta.freeWeek' : 'plus.cta')}
+            onJoin={() => (!chosenPlan ? toPlans() : busy ? undefined : checkout.buy(chosenPlan.storeId, from))}
           />
         </View>
       ) : null}
@@ -595,8 +601,8 @@ function Hero(): React.JSX.Element {
 }
 
 /**
- * One plan in the list. Chosen, it lifts out of the list onto paper with a gold edge, a gold tick at its corner and, on a
- * plan that saves, a tab saying how much. What it bills, with its period, is the strongest price on it, as the stores ask;
+ * One plan in the list, a ring at its start that a tap fills. Chosen, it lifts out of the list onto paper with a gold
+ * edge, the ring a gold tick, and, on a plan that saves, a tab saying how much. What it bills, with its period, is the strongest price on it, as the stores ask;
  * what that comes to a month sits quieter at the end. No price is struck through, since a crossed-out price reads as one
  * once charged. The monthly plan's price is its month, so it stands at the end in full. Without the store's prices yet,
  * a quiet block stands in.
@@ -631,11 +637,13 @@ function PlanRow({
   const ink = chosen ? PAPER.ink : colors.textPrimary;
   const soft = chosen ? PAPER.soft : colors.textSecondary;
   const people = plan.people > 1 ? t('plus.people', { count: plan.people }) : null;
+  const freeWeek = prices?.freeWeek ? t('plus.firstWeekFree') : null;
   const label = [
     t(PLAN_NAME[plan.id]),
     prices?.billed ?? null,
     monthOnly ? null : (prices?.perMonth?.said ?? null),
     people,
+    freeWeek,
     save,
   ]
     .filter(Boolean)
@@ -655,6 +663,9 @@ function PlanRow({
           </View>
         ) : null}
         <View style={[styles.rowLine, { flexDirection: dir.row }]}>
+          <View style={[styles.ring, chosen ? { backgroundColor: colors.gold, borderColor: colors.gold } : { borderColor: colors.textSecondary }]}>
+            {chosen ? <Icon name="check" size={14} color={colors.textOnGold} weight="bold" /> : null}
+          </View>
           <View style={styles.rowWords}>
             <View style={[styles.nameLine, { flexDirection: dir.row }]}>
               <Text style={[styles.planName, dir.text, { color: ink }]}>{t(PLAN_NAME[plan.id])}</Text>
@@ -670,6 +681,7 @@ function PlanRow({
             ) : !prices && loading ? (
               <Skeleton width={96} height={18} style={dir.rtl ? styles.end : undefined} />
             ) : null}
+            {freeWeek ? <Text style={[styles.planLine, dir.text, { color: soft }]}>{freeWeek}</Text> : null}
           </View>
           {prices?.perMonth ? (
             <Text style={[monthOnly ? styles.price : styles.perMonth, { color: monthOnly ? ink : soft }]}>{prices.perMonth.short}</Text>
@@ -677,11 +689,6 @@ function PlanRow({
             <Skeleton width={80} height={18} />
           ) : null}
         </View>
-        {chosen ? (
-          <View style={[styles.tick, { backgroundColor: colors.gold }, dir.rtl ? styles.tickRtl : styles.tickLtr]}>
-            <Icon name="check" size={14} color={colors.textOnGold} weight="bold" />
-          </View>
-        ) : null}
       </Animated.View>
     </Pressable>
   );
@@ -741,10 +748,7 @@ const styles = StyleSheet.create({
   planLine: { fontSize: typography.sizes.text, lineHeight: 22 },
   price: { fontSize: typography.sizes.text, fontWeight: typography.weights.bold, fontVariant: ['tabular-nums'] },
   perMonth: { fontSize: typography.sizes.text, fontWeight: typography.weights.regular, fontVariant: ['tabular-nums'] },
-  // The tick is cut from the same gold as the edge it sits on, so the two read as one piece.
-  tick: { position: 'absolute', top: -10, width: 26, height: 26, borderRadius: radii.pill, alignItems: 'center', justifyContent: 'center' },
-  tickLtr: { right: -4 },
-  tickRtl: { left: -4 },
+  ring: { width: 26, height: 26, borderRadius: radii.pill, borderWidth: 2, alignItems: 'center', justifyContent: 'center' },
   end: { alignSelf: 'flex-end' },
   told: { borderRadius: radii.md, padding: spacing.md, gap: spacing.sm },
   toldText: { fontSize: typography.sizes.text, lineHeight: 23, textAlign: 'center' },

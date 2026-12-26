@@ -434,16 +434,14 @@ first:
 
 | Product | Type | Reference id | Price |
 |---|---|---|---|
-| Hevalo+ 1 month | auto-renewing subscription | `app.hevalo.plus.monthly` | €12.49 a month, with an introductory offer: 7 days free |
-| Hevalo+ 12 months | auto-renewing subscription, same group | `app.hevalo.plus.yearly` | €77.99 a year, with an introductory offer: 7 days free |
-| Hevalo+ 6 months | auto-renewing subscription, same group | `app.hevalo.plus.halfyear` | €46.99 every 6 months, with an introductory offer: 7 days free |
-| Family monthly, up to 6 people | auto-renewing subscription, same group | `app.hevalo.family.monthly` | €19.99 a month |
-| Family yearly, up to 6 people | auto-renewing subscription, same group | `app.hevalo.family.yearly` | €179.99 a year |
+| Hevalo+ 1 month | auto-renewing subscription | `app.hevalo.plus.monthly` | €5.99 a month, with an introductory offer: 7 days free |
+| Hevalo+ 12 months | auto-renewing subscription, same group | `app.hevalo.plus.yearly` | €34.99 a year, with an introductory offer: 7 days free |
+| Hevalo+ 6 months | auto-renewing subscription, same group | `app.hevalo.plus.halfyear` | €20.99 every 6 months, with an introductory offer: 7 days free |
+| Family monthly, up to 6 people | auto-renewing subscription, same group | `app.hevalo.family.monthly` | €8.99 a month |
+| Family yearly, up to 6 people | auto-renewing subscription, same group | `app.hevalo.family.yearly` | €54.99 a year |
 | 100 Zêr | consumable | `app.hevalo.zer.100` | €0.99 |
+| 300 Zêr | consumable | `app.hevalo.zer.300` | €2.99 |
 | 500 Zêr | consumable | `app.hevalo.zer.500` | €4.99 |
-| 1,000 Zêr + 100 bonus | consumable | `app.hevalo.zer.1100` | €9.99 |
-| 2,000 Zêr + 400 bonus | consumable | `app.hevalo.zer.2400` | €19.99 |
-| 5,000 Zêr + 1,500 bonus | consumable | `app.hevalo.zer.6500` | €49.99 |
 
 Each subscription is created with **multiseat purchases turned off** (the
 subscription → Purchase Options → Edit → "No, don't allow multiseat
@@ -454,7 +452,7 @@ only known adults buy, which a seat handed to a pupil would go around. Selling t
 made together with those three.
 
 The packs are shared `ZER_PACKS`; each product grants the Zêr its id names,
-bonus included, and the same price points serve the US store in dollars.
+and the same price points serve the US store in dollars.
 Zêr is the one currency: Gewher was folded into it at five Zêr to one, and
 100 Zêr is one euro (or dollar). Every Zêr price in the apps and on the
 website already shows what it is worth, "≈ €3" for 300 Zêr and "≈ €2.50" for
@@ -463,7 +461,7 @@ known on the phone it is said in the reader's store currency instead. Only
 Hevalo+ members earn Zêr; anyone can buy it.
 
 Pricing and the legal links are where reviews most often stop a build, so every
-plan shows the price it bills with its period ("€77.99 a year") as its
+plan shows the price it bills with its period ("€34.99 a year") as its
 strongest price, what that comes to a month quieter beside it, and no price
 struck through: a crossed-out price reads as one once charged. A price a
 reviewer queries is confirmed in the Resolution Center as intended.

@@ -6258,7 +6258,7 @@ export const en = {
   'plus.perk.host': 'Host quiz nights for up to {count} players. Everyone joins free.',
   'plus.perk.games': 'Every game as often as you like, alone or as the host. Your friends join free.',
   'plus.perk.offline': 'Take {count} units with you on your phone, for the flight and the village',
-  'plus.perk.boxValue': 'Every month: a seasonal look to keep, {gifts} bouquets to send and {zer} Zêr (worth {value}) for looks and gifts',
+  'plus.perk.boxValue': 'Every month: a seasonal look to keep, a bouquet of roses to give and {zer} Zêr (worth {value}) for looks and gifts',
   'plus.perk.royal': 'Stand out as a member: a crown, a royal frame, a gold tag and a golden pigeon, worn while you’re with us',
   'plus.perk.earnLessons': 'Your lessons earn Zêr for looks and gifts',
   'plus.perk.busyWeek': 'A busy week won’t break your streak: two freezes and a free restore each month',

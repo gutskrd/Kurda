@@ -4,12 +4,10 @@ import {
   PLUS_FROM,
   PLUS_PAGE_PLANS,
   PLUS_PLANS,
-  POPULAR_PLAN,
   formatEuros,
   planAtMonthlyCents,
   planMonthlyCents,
   planSavingPercent,
-  plusFirstPlan,
   plusFrom,
   plusPerkOrder,
   plusPitch,
@@ -25,9 +23,9 @@ describe('the Hevalo+ plans', () => {
     expect(PLUS_PAGE_PLANS.every((id) => PLUS_PLANS.some((p) => p.id === id))).toBe(true);
   });
 
-  it('opens on the family plan for those learning with others, and on the year for everyone else', () => {
-    for (const reason of ['family', 'partner', 'children']) expect(plusFirstPlan(plusPitch(reason))).toBe('family');
-    for (const reason of ['self', 'curious', null, undefined, 'something new']) expect(plusFirstPlan(plusPitch(reason))).toBe('yearly');
+  it('opens with learning together for those learning with others, and with taking Kurdish along for everyone else', () => {
+    for (const reason of ['family', 'partner', 'children']) expect(plusPitch(reason)).toBe('together');
+    for (const reason of ['self', 'curious', null, undefined, 'something new']) expect(plusPitch(reason)).toBe('own');
   });
 
   it('tells the family plan first to those learning together, taking Kurdish along first to everyone else, and the reason that opened the page before both', () => {
@@ -54,36 +52,36 @@ describe('the Hevalo+ plans', () => {
   });
 
   it('says what the box’s Zêr would cost to buy, and when a free week’s reminder comes', () => {
-    expect(MEMBERS_BOX_ZER_CENTS).toBe(1000);
+    expect(MEMBERS_BOX_ZER_CENTS).toBe(100);
     expect(plusTrialReminderDay(new Date('2026-12-14T10:00:00Z')).toISOString()).toBe('2026-12-19T10:00:00.000Z');
   });
 
-  it('lists the month, the popular year and the six months, then the family, at the prices in the money model', () => {
+  it('lists the month, the year and the six months, then the family, at the prices in the money model', () => {
     expect(PLUS_PLANS.map((p) => [p.id, p.storeId, p.priceCents, p.months])).toEqual([
-      ['monthly', 'app.hevalo.plus.monthly', 1249, 1],
-      ['yearly', 'app.hevalo.plus.yearly', 7799, 12],
-      ['halfyear', 'app.hevalo.plus.halfyear', 4699, 6],
-      ['family', 'app.hevalo.family.yearly', 17999, 12],
+      ['monthly', 'app.hevalo.plus.monthly', 599, 1],
+      ['yearly', 'app.hevalo.plus.yearly', 3499, 12],
+      ['halfyear', 'app.hevalo.plus.halfyear', 2099, 6],
+      ['family', 'app.hevalo.family.yearly', 5499, 12],
     ]);
-    expect(POPULAR_PLAN).toBe('yearly');
     expect(PLUS_PLANS.filter((p) => p.people === 1).every((p) => p.trialDays === 7)).toBe(true);
     expect(plan('family').people).toBe(6);
   });
 
-  it('never prices a family below one person’s month', () => {
-    expect(planMonthlyCents(plan('family'))).toBe(1500);
-    expect(planMonthlyCents(plan('family'))).toBeGreaterThan(plan('monthly').priceCents);
+  it('prices a family above one person’s year and far below two', () => {
+    expect(planMonthlyCents(plan('family'))).toBe(458);
+    expect(plan('family').priceCents).toBeGreaterThan(plan('yearly').priceCents);
+    expect(plan('family').priceCents).toBeLessThan(plan('yearly').priceCents * 2);
   });
 
-  it('works out the monthly figure, the crossed-out price and the saving honestly', () => {
-    // 77.99 over twelve months is 6.4992, said as 6.50
-    expect(planMonthlyCents(plan('yearly'))).toBe(650);
-    expect(planMonthlyCents(plan('halfyear'))).toBe(783);
-    expect(planMonthlyCents(plan('monthly'))).toBe(1249);
-    expect(planAtMonthlyCents(plan('yearly'), plan('monthly'))).toBe(14988);
-    // twelve months at 12.49 is 149.88, so 77.99 saves 47.96%, said as 47
-    expect(planSavingPercent(plan('yearly'), plan('monthly'))).toBe(47);
-    expect(planSavingPercent(plan('halfyear'), plan('monthly'))).toBe(37);
+  it('works out the monthly figure, the price at the monthly plan and the saving honestly', () => {
+    // 34.99 over twelve months is 2.9158, said as 2.92
+    expect(planMonthlyCents(plan('yearly'))).toBe(292);
+    expect(planMonthlyCents(plan('halfyear'))).toBe(350);
+    expect(planMonthlyCents(plan('monthly'))).toBe(599);
+    expect(planAtMonthlyCents(plan('yearly'), plan('monthly'))).toBe(7188);
+    // twelve months at 5.99 is 71.88, so 34.99 saves 51.32%, said as 51
+    expect(planSavingPercent(plan('yearly'), plan('monthly'))).toBe(51);
+    expect(planSavingPercent(plan('halfyear'), plan('monthly'))).toBe(41);
     expect(planSavingPercent(plan('monthly'), plan('monthly'))).toBe(0);
   });
 

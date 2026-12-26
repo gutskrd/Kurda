@@ -6163,7 +6163,7 @@ export const fr: Catalogue = {
   'plus.perk.host': 'Anime des soirées quiz jusqu’à {count} joueurs. Tout le monde participe gratuitement.',
   'plus.perk.games': 'Tous les jeux, autant que tu veux, en solo ou comme hôte. Tes amis participent gratuitement.',
   'plus.perk.offline': 'Emporte {count} unités sur ton téléphone, pour l’avion et le village',
-  'plus.perk.boxValue': 'Chaque mois : un style de saison à garder, {gifts} bouquets de roses à offrir et {zer} Zêr (d’une valeur de {value}) pour les styles et les cadeaux',
+  'plus.perk.boxValue': 'Chaque mois : un style de saison à garder, un bouquet de roses à offrir et {zer} Zêr (d’une valeur de {value}) pour les styles et les cadeaux',
   'plus.perk.royal': 'Fais-toi remarquer en tant que membre : une couronne, un cadre royal, un badge doré et un pigeon doré, tant que tu es avec nous',
   'plus.perk.earnLessons': 'Tes leçons te rapportent des Zêr pour les styles et les cadeaux',
   'plus.perk.busyWeek': 'Une semaine chargée ne cassera pas ta série : deux gels et une récupération gratuite chaque mois',

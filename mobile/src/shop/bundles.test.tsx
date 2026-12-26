@@ -37,10 +37,10 @@ function teaHouse(over: Partial<BundleView> = {}): BundleView {
     name: 'Çayxane',
     listPrice: 500,
     parts: [
-      { sku: 'bg-made-kilima-sor', name: 'Kilîma Sor', description: 'Red kilim', category: 'background', price: 200, assetUrl: '/cosmetics/backgrounds/made-21-kilima-sor.webp', owned: false },
-      { sku: 'frame-made-kilim', name: 'Xeleka Kilîmê', description: 'Kilim band', category: 'frame', price: 350, assetUrl: '/cosmetics/frames/made-03-kilim.png', owned: false },
-      { sku: 'icon-made-caydan', name: 'Piyan', description: 'Tea glass', category: 'icon', price: 250, assetUrl: '/cosmetics/icons/made-08-caydan.png', owned: false },
-      { sku: 'tag-mevanperwer', name: 'Mêvanperwer', description: 'Hospitable', category: 'tag', price: 150, assetUrl: null, owned: false },
+      { sku: 'bg-made-kilima-sor', name: 'Kilîma Sor', description: 'Red kilim', category: 'background', price: 100, assetUrl: '/cosmetics/backgrounds/made-21-kilima-sor.webp', owned: false },
+      { sku: 'frame-made-kilim', name: 'Xeleka Kilîmê', description: 'Kilim band', category: 'frame', price: 200, assetUrl: '/cosmetics/frames/made-03-kilim.png', owned: false },
+      { sku: 'icon-made-caydan', name: 'Piyan', description: 'Tea glass', category: 'icon', price: 150, assetUrl: '/cosmetics/icons/made-08-caydan.png', owned: false },
+      { sku: 'tag-mevanperwer', name: 'Mêvanperwer', description: 'Hospitable', category: 'tag', price: 75, assetUrl: null, owned: false },
     ],
     gifts: [
       { sku: 'gift-cay', name: 'Çay', count: 5, price: 1, assetUrl: '/cosmetics/gifts/cay.png' },
@@ -104,7 +104,7 @@ describe('bundles in the phone’s shop', () => {
     const client = open({ bundles: [teaHouse()], nudges: true });
     fireEvent.click(await screen.findByTestId('bundle-cayxane'));
     expect(await screen.findByText('Kilim band')).toBeTruthy();
-    expect(screen.getByText('350 Zêr on its own')).toBeTruthy();
+    expect(screen.getByText('200 Zêr on its own')).toBeTruthy();
     expect(screen.getByText('5 × Çay')).toBeTruthy();
     expect(screen.getAllByText('Fine')).toHaveLength(2);
     fireEvent.click(screen.getByRole('button', { name: 'Buy for 500 Zêr' }));

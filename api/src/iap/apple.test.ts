@@ -95,7 +95,7 @@ describe('the App Store client', () => {
   it('verifies a pack with Apple, whatever the app’s copy of the receipt says', async () => {
     const { store, fetch } = apple({ 'production /inApps/v1/transactions/2000000123': { status: 200, body: { signedTransactionInfo: jws(pack()) } } });
     // the app's copy claims a dearer pack; Apple's answer is what counts
-    const r = await store.verify(chain.sign(pack({ productId: 'app.hevalo.zer.6500' })), 'app.hevalo.zer.500');
+    const r = await store.verify(chain.sign(pack({ productId: 'app.hevalo.zer.300' })), 'app.hevalo.zer.500');
     expect(r).toMatchObject({
       valid: true,
       transactionId: '2000000123',
@@ -115,7 +115,7 @@ describe('the App Store client', () => {
 
   it('refuses a transaction for another product, another app or one Apple does not know', async () => {
     const answer = (tx: unknown) => ({ 'production /inApps/v1/transactions/2000000123': { status: 200, body: { signedTransactionInfo: jws(tx) } } });
-    expect((await apple(answer(pack())).store.verify('2000000123', 'app.hevalo.zer.6500')).valid).toBe(false);
+    expect((await apple(answer(pack())).store.verify('2000000123', 'app.hevalo.zer.300')).valid).toBe(false);
     expect((await apple(answer(pack({ bundleId: 'com.example.other' }))).store.verify('2000000123', 'app.hevalo.zer.500')).valid).toBe(false);
     expect((await apple({}).store.verify('2000000123', 'app.hevalo.zer.500')).valid).toBe(false);
   });

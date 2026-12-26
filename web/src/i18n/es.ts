@@ -6170,7 +6170,7 @@ export const es: Catalogue = {
   'plus.perk.host': 'Organiza noches de preguntas para hasta {count} jugadores. Todos se unen gratis.',
   'plus.perk.games': 'Todos los juegos, las veces que quieras, a solas o como anfitrión. Tus amigos se unen gratis.',
   'plus.perk.offline': 'Llévate {count} unidades en el móvil, para el vuelo y el pueblo',
-  'plus.perk.boxValue': 'Cada mes: un estilo de temporada para quedártelo, {gifts} ramos de rosas para regalar y {zer} Zêr (por valor de {value}) para estilos y regalos',
+  'plus.perk.boxValue': 'Cada mes: un estilo de temporada para quedártelo, un ramo de rosas para regalar y {zer} Zêr (por valor de {value}) para estilos y regalos',
   'plus.perk.royal': 'Destaca como miembro: corona, marco real, etiqueta dorada y paloma dorada mientras sigas con nosotros',
   'plus.perk.earnLessons': 'Tus lecciones te dan Zêr para estilos y regalos',
   'plus.perk.busyWeek': 'Una semana ajetreada no romperá tu racha: dos protectores y una recuperación gratis al mes',

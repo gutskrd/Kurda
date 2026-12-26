@@ -52,12 +52,12 @@ describe.skipIf(!DATABASE_URL)('Zêr for wins (integration)', () => {
       { userId: a.id, place: 1 },
       { userId: b.id, place: 2 },
     ]);
-    expect(first).toMatchObject({ userId: a.id, result: { granted: 10 } });
+    expect(first).toMatchObject({ userId: a.id, result: { granted: 2 } });
     // the same game finishing again pays nothing more
     expect((await win('g1', [{ userId: a.id, place: 1 }, { userId: b.id, place: 2 }]))?.result.granted).toBe(0);
     for (let i = 2; i <= PAID_WINS_PER_DAY; i++) await win(`g${i}`, [{ userId: a.id, place: 1 }, { userId: b.id, place: 2 }]);
     expect(await win('g9', [{ userId: a.id, place: 1 }, { userId: b.id, place: 2 }])).toBeNull();
-    expect(await zer(a)).toBe(10 * PAID_WINS_PER_DAY);
+    expect(await zer(a)).toBe(2 * PAID_WINS_PER_DAY);
     expect(await zer(b)).toBe(0);
   });
 
@@ -91,11 +91,11 @@ describe.skipIf(!DATABASE_URL)('Zêr for wins (integration)', () => {
     expect(await podium('q0', placings, QUIZ_PODIUM_MIN_ACCOUNTS - 1)).toEqual([]);
     const paid = await podium('q1', placings, QUIZ_PODIUM_MIN_ACCOUNTS);
     expect(paid.map((p) => [p.place, p.result.granted])).toEqual([
-      [1, 30],
-      [2, 20],
+      [1, 5],
+      [2, 3],
       [3, 0],
     ]);
-    expect(await Promise.all(room.map(zer))).toEqual([30, 20, 0, 0]);
+    expect(await Promise.all(room.map(zer))).toEqual([5, 3, 0, 0]);
     // the same night ending again pays nothing more
     expect((await podium('q1', placings, QUIZ_PODIUM_MIN_ACCOUNTS)).every((p) => p.result.granted === 0)).toBe(true);
   });

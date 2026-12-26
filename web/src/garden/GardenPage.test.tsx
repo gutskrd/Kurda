@@ -1194,7 +1194,7 @@ describe('Newroz', () => {
 });
 
 describe('paying in Zêr', () => {
-  it('sells an adult a decoration for gems or a tenth as many Zêr, and a harvest kind for gems only', async () => {
+  it('sells an adult a decoration for gems or Zêr, and a harvest kind for gems only', async () => {
     const start = first();
     const bought: GardenState = { ...start, things: [...start.things, { id: 'tul', kind: 'tulips', u: 3, v: 2, growth: 0, harvests: 0, held: 0, level: 1, worn: null }] };
     const zer = zerPriceOf('tulips')!;

@@ -6168,7 +6168,7 @@ export const nl: Catalogue = {
   'plus.perk.host': 'Organiseer quizavonden voor maximaal {count} spelers. Iedereen doet gratis mee.',
   'plus.perk.games': 'Elk spel zo vaak als je wilt, alleen of als spelleider. Je vrienden doen gratis mee.',
   'plus.perk.offline': 'Neem {count} units mee op je telefoon, voor de vlucht en het dorp',
-  'plus.perk.boxValue': 'Elke maand: een seizoenslook om te houden, {gifts} rozenboeketten om weg te geven en {zer} Zêr (ter waarde van {value}) voor looks en cadeaus',
+  'plus.perk.boxValue': 'Elke maand: een seizoenslook om te houden, een rozenboeket om weg te geven en {zer} Zêr (ter waarde van {value}) voor looks en cadeaus',
   'plus.perk.royal': 'Val op als lid: een kroon, een koninklijke lijst, een gouden tag en een gouden duif, zolang je lid bent',
   'plus.perk.earnLessons': 'Je lessen leveren Zêr op voor looks en cadeaus',
   'plus.perk.busyWeek': 'Een drukke week breekt je reeks niet: twee bevriezingen en elke maand één gratis herstel',

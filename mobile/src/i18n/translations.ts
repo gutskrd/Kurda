@@ -5134,7 +5134,6 @@ export type TranslationKey =
   | 'checkout.payNote'
   | 'checkout.zerNote'
   | 'checkout.storeClosed'
-  | 'checkout.pack.bonus'
   | 'checkout.pack.a11y'
   | 'checkout.pack.enough'
   | 'checkout.packs.lead'
@@ -6071,7 +6070,8 @@ export type TranslationKey =
   | 'gift.hello.shown'
   | 'gift.hello.pay'
   | 'gift.hello.note'
-  | 'gift.hello.shownFriends';
+  | 'gift.hello.shownFriends'
+  | 'plus.firstWeekFree';
 
 /** One language's strings, every key required, so a missing one is a type error in that language's file. */
 export type Catalog = Record<TranslationKey, string>;

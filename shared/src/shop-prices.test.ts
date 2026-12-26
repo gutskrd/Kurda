@@ -15,23 +15,23 @@ describe('the price ladder', () => {
     expect(Math.max(...steps('icon'))).toBeLessThanOrEqual(Math.min(...steps('frame')));
   });
 
-  it('never sells a look for as little as five tulips, nor a frame for two months of Hevalo+', () => {
+  it('never sells a look for less than five tulips, nor a frame for a month of Hevalo+', () => {
     const lale = GIFTS.find((g) => g.id === 'lale')!.price;
     const monthly = PLUS_PLANS.find((p) => p.id === 'monthly')!.priceCents;
-    for (const kind of ['background', 'icon', 'tag', 'frame'] as const) expect(Math.min(...steps(kind))).toBeGreaterThan(lale * 5);
-    expect(Math.max(...steps('frame'))).toBeLessThan(monthly * 2);
+    for (const kind of ['background', 'icon', 'tag', 'frame'] as const) expect(Math.min(...steps(kind))).toBeGreaterThanOrEqual(lale * 5);
+    expect(Math.max(...steps('frame'))).toBeLessThan(monthly);
   });
 
   it('names a price by the highest step it reaches', () => {
-    expect(itemRarity({ category: 'frame', price: 250 })).toBe('classic');
-    expect(itemRarity({ category: 'frame', price: 349 })).toBe('classic');
-    expect(itemRarity({ category: 'frame', price: 350 })).toBe('fine');
-    expect(itemRarity({ category: 'frame', price: 450 })).toBe('rare');
-    expect(itemRarity({ category: 'frame', price: 600 })).toBe('masterwork');
-    expect(itemRarity({ category: 'background', price: 200 })).toBe('rare');
+    expect(itemRarity({ category: 'frame', price: 150 })).toBe('classic');
+    expect(itemRarity({ category: 'frame', price: 199 })).toBe('classic');
+    expect(itemRarity({ category: 'frame', price: 200 })).toBe('fine');
+    expect(itemRarity({ category: 'frame', price: 250 })).toBe('rare');
+    expect(itemRarity({ category: 'frame', price: 400 })).toBe('masterwork');
+    expect(itemRarity({ category: 'background', price: 100 })).toBe('rare');
     expect(itemRarity({ category: 'background', price: 900 })).toBe('rare');
-    expect(itemRarity({ category: 'icon', price: 150 })).toBe('classic');
-    expect(itemRarity({ category: 'tag', price: 150 })).toBe('fine');
+    expect(itemRarity({ category: 'icon', price: 75 })).toBe('classic');
+    expect(itemRarity({ category: 'tag', price: 75 })).toBe('fine');
     // under the first step an admin's price is still the first
     expect(itemRarity({ category: 'icon', price: 40 })).toBe('classic');
   });
@@ -60,7 +60,7 @@ describe('a word tag', () => {
 
 describe('a gem price', () => {
   it('is offered for the everyday steps of the ladder at the shop’s rate', () => {
-    expect(gewherPriceOf({ category: 'background', price: 120 })).toBe(120 * GEWHER_PER_ZER);
+    expect(gewherPriceOf({ category: 'background', price: 50 })).toBe(50 * GEWHER_PER_ZER);
     expect(gewherPriceOf({ category: 'tag', price: GEWHER_ITEM_MOST_ZER })).toBe(GEWHER_ITEM_MOST_ZER * GEWHER_PER_ZER);
   });
 

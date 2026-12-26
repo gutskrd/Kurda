@@ -39,5 +39,5 @@ export const GARDEN_THEME_KINDS: Readonly<Record<GardenThemeKey, GardenTheme>> =
   diamond: { family: 'style', gewher: 2000, drift: 'glints', sky: '#4a5cb4', clouds: '#e1eaef' },
 };
 
-/** What a look costs in Zêr instead of gems, a tenth as decorations are, or null for the default, which is never sold. */
+/** What a look costs in Zêr instead of gems, as decorations do (`zerForGems`), or null for the default, which is never sold. */
 export const themeZerPrice = (key: GardenThemeKey): number | null => (key === 'default' ? null : zerForGems(GARDEN_THEME_KINDS[key].gewher));

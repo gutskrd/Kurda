@@ -1,5 +1,5 @@
 import { createContext, useContext, useEffect, useMemo, useRef, useSyncExternalStore, type ReactNode } from 'react';
-import { PLUS_ON_SALE, ZER_ON_SALE, ZER_PACKS, minorDigits, packZer, type PlusFrom } from '@kurda/shared';
+import { PLUS_ON_SALE, ZER_ON_SALE, ZER_PACKS, minorDigits, type PlusFrom } from '@kurda/shared';
 import { useAuth } from '../auth/AuthContext';
 import { isKnownAdult } from '../gifts/nudges';
 import { Checkout, CLOSED, type CheckoutState } from './checkout';
@@ -72,7 +72,7 @@ export function CheckoutProvider({ children }: { children: ReactNode }): React.J
   const smallest = checkout ? state.products[ZER_PACKS[0]!.productId] : undefined;
   useEffect(() => {
     if (!smallest?.amount || !smallest.currency) return;
-    setStoreRate({ amountMinor: Math.round(smallest.amount * 10 ** minorDigits(smallest.currency)), currency: smallest.currency, zer: packZer(ZER_PACKS[0]!) });
+    setStoreRate({ amountMinor: Math.round(smallest.amount * 10 ** minorDigits(smallest.currency)), currency: smallest.currency, zer: ZER_PACKS[0]!.zer });
   }, [smallest?.amount, smallest?.currency]);
   // the actions keep their identity for the checkout's life, so a screen can depend on them
   const actions = useMemo<Omit<CheckoutApi, 'state'>>(

@@ -302,9 +302,9 @@ describe.skipIf(!DATABASE_URL || !REDIS_URL)('Şeva Pirsan, the quiz night (inte
       const zer = async (who: User, reason: string) =>
         (await pool.query<{ n: number }>(`SELECT COALESCE(sum(amount), 0)::int AS n FROM wallet_ledger WHERE user_id = $1 AND currency = 'zer' AND reason = $2`, [who.id, reason]))
           .rows[0]!.n;
-      expect(await zer(a, QUIZ_PODIUM_REASON)).toBe(30);
-      expect(await zer(a, ONLINE_WIN_REASON)).toBe(10);
-      expect(await zer(b, QUIZ_PODIUM_REASON)).toBe(20);
+      expect(await zer(a, QUIZ_PODIUM_REASON)).toBe(5);
+      expect(await zer(a, ONLINE_WIN_REASON)).toBe(2);
+      expect(await zer(b, QUIZ_PODIUM_REASON)).toBe(3);
       // third place, but not a member: no Zêr
       expect(await zer(c, QUIZ_PODIUM_REASON)).toBe(0);
       expect(await zer(d, QUIZ_PODIUM_REASON)).toBe(0);

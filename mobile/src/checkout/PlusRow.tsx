@@ -1,7 +1,7 @@
 import { StyleSheet, View } from 'react-native';
 import { Text } from '../theme/Text';
 import { useNavigation } from '@react-navigation/native';
-import { MEMBERS_BOX_FREE_GIFTS, MEMBERS_BOX_ZER } from '@kurda/shared';
+import { MEMBERS_BOX_ZER } from '@kurda/shared';
 import { formatNumber } from '../i18n/format';
 import { useI18n } from '../i18n/I18nContext';
 import type { RootNavigation } from '../navigation/rootStack';
@@ -48,7 +48,7 @@ export function PlusRow(): React.JSX.Element | null {
         <Text style={[styles.name, { color: gold }]}>{t('profile.premium')}</Text>
       </View>
       <Text style={[styles.text, dir.text, { color: colors.textPrimary }]}>
-        {t('shop.plus.pitch', { zer: formatNumber(MEMBERS_BOX_ZER, locale), gifts: formatNumber(MEMBERS_BOX_FREE_GIFTS, locale) })}
+        {t('shop.plus.pitch', { zer: formatNumber(MEMBERS_BOX_ZER, locale) })}
       </Text>
       <ClayButton label={t('shop.plus.see')} variant="outline" onPress={() => navigation.navigate('Plus', { from: 'shop' })} testID="shop-plus-see" />
     </View>

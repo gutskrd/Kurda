@@ -164,12 +164,11 @@ interface GiftViews {
  * - Not a unique item the recipient owns, decided under `lockEntitlement` so two friends gifting it cannot both win, and
  *   never more than one of it at once.
  * - Never free of cost, or it would be an unlimited free way to put a notification in front of someone; a member's free
- *   gifts from their monthly box are counted out, three a month.
+ *   gifts from their monthly box are counted out (`MEMBERS_BOX_FREE_GIFTS`).
  * - Not while muted from chat, with the same answers as a message (403 MUTED, then CHAT_MUTED).
- * - Within the safeguards (safety.ts): at most 1,000 Zêr a gift from or to anyone under 18, 5,000 Zêr a month spent
- *   by them (gifts from their bag counted at their price), an adult's own limit, and a second confirmation for a send
- *   of 2,000 Zêr or more, all decided under the sender's lock with their Zêr row locked, so two quick sends cannot both
- *   pass.
+ * - Within the safeguards (safety.ts): the price limits for anyone under 18, giving or given to, an adult's own limit, and a
+ *   second confirmation for a big send, all decided under the sender's lock with their Zêr row locked, so two quick
+ *   sends cannot both pass.
  * - From the gift bag as from Zêr, under every rule above; the bag is the only thing a bag's gifts can leave by.
  * - Neither from Zêr nor from the bag while a parent has switched a teen's purchases off (403 PARENTAL_BLOCKED).
  * - An adult's gifts to minors outside their family are watched after the commit (watch.ts): a pattern opens a case

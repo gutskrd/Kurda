@@ -10,8 +10,8 @@ import type { PathTool } from './paths';
 /**
  * Paths: the tiles to lay, each with its price and how many are kept from taking up, and the tool that takes tiles up.
  * The squares are laid on the scene above; nothing is bought until the bar under the palette is confirmed, and it says
- * first what the change costs, or that it comes free from the stock. An adult may pay for it in Zêr instead, a tenth
- * as many rounded up to five.
+ * first what the change costs, or that it comes free from the stock. An adult may pay for it in Zêr instead
+ * (shared `zerForGems`).
  */
 export function GardenPaths({
   tool,

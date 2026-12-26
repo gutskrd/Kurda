@@ -896,7 +896,7 @@ export class GardenService {
       if (done === 'twice') throw new AppError('GARDEN_TILE_TWICE', 409, 'each square can be named once in a change');
       if (done === 'many') throw new AppError('GARDEN_TILE_MANY', 409, 'that is too many squares for one change');
       if (done.gewher > 0) {
-        // tiles are a decoration, so a change may be paid in Zêr instead: a tenth of its gems, rounded up to a tidy 5
+        // tiles are a decoration, so a change may be paid in Zêr instead: `zerForGems` of its gems
         if (pay === 'zer') await mayPayZer(db, userId);
         const paid = await this.wallet.debitWithin(db, {
           userId,

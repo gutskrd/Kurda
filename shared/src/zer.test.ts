@@ -1,28 +1,25 @@
 import { describe, expect, it } from 'vitest';
-import { ZER_BASE_RATE, ZER_PACKS, formatZerValue, minorDigits, packZer, zerValue } from './zer.js';
+import { GIFTS } from './gift-catalogue.js';
+import { ZER_BASE_RATE, ZER_PACKS, formatZerValue, minorDigits, zerValue } from './zer.js';
 
 describe('what Zêr is worth', () => {
   it('is 100 Zêr to the euro', () => {
     expect(ZER_BASE_RATE).toEqual({ amountMinor: 100, currency: 'EUR', zer: 100 });
   });
 
-  it('sells the packs the money model lists, bonus apart, at one price a Zêr', () => {
-    expect(ZER_PACKS.map((p) => [p.productId, p.zer, p.bonus, p.priceCents])).toEqual([
-      ['app.hevalo.zer.100', 100, 0, 99],
-      ['app.hevalo.zer.500', 500, 0, 499],
-      ['app.hevalo.zer.1100', 1000, 100, 999],
-      ['app.hevalo.zer.2400', 2000, 400, 1999],
-      ['app.hevalo.zer.6500', 5000, 1500, 4999],
+  it('sells the packs the money model lists, at one price a Zêr', () => {
+    expect(ZER_PACKS.map((p) => [p.productId, p.zer, p.priceCents])).toEqual([
+      ['app.hevalo.zer.100', 100, 99],
+      ['app.hevalo.zer.300', 300, 299],
+      ['app.hevalo.zer.500', 500, 499],
     ]);
     for (const pack of ZER_PACKS) {
-      // the id names what lands; the pack's own Zêr is a cent each, less a cent, and the bonus comes on top
-      expect(pack.productId).toBe(`app.hevalo.zer.${packZer(pack)}`);
+      // the id names what lands, and a Zêr is a cent each, less a cent for the pack
+      expect(pack.productId).toBe(`app.hevalo.zer.${pack.zer}`);
       expect(pack.priceCents).toBe(pack.zer - 1);
     }
-    // a bigger pack never carries a smaller share of bonus
-    for (let i = 1; i < ZER_PACKS.length; i++) {
-      expect(ZER_PACKS[i]!.bonus / ZER_PACKS[i]!.zer).toBeGreaterThanOrEqual(ZER_PACKS[i - 1]!.bonus / ZER_PACKS[i - 1]!.zer);
-    }
+    // the biggest buys the dearest gift there is
+    expect(ZER_PACKS.at(-1)!.zer).toBeGreaterThanOrEqual(GIFTS.at(-1)!.price);
   });
 
   it('prices an amount in cents, rounded, never free above nothing', () => {

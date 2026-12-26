@@ -17,22 +17,23 @@ given, traded or turned into Zêr or money (`docs/garden.md`).
   price their coins. Every price in Zêr is shown with its real-money value next to it ("300 Zêr · ≈ €3", "250 Zêr ·
   ≈ €2.50"), in the store's own currency when the phone has the store's price for the smallest pack and in euros
   otherwise. This follows the price-disclosure rule in the proposed EU Digital Fairness Act.
-- **Packs** (in the phone app only, through the phone stores, to known adults; shared `ZER_PACKS`). The bigger packs carry bonus Zêr, shown apart
-  from the pack's own, so a Zêr keeps one price:
+- **Packs** (in the phone app only, through the phone stores, to known adults; shared `ZER_PACKS`). A Zêr costs the same in every
+  pack, with no bonus for buying more, and the biggest pack covers the dearest thing there is to buy:
 
-  | Pack | Bonus | Lands | Price | Store id |
-  |---|---|---|---|---|
-  | 100 Zêr | | 100 | €0.99 | `app.hevalo.zer.100` |
-  | 500 Zêr | | 500 | €4.99 | `app.hevalo.zer.500` |
-  | 1,000 Zêr | + 100 | 1,100 | €9.99 | `app.hevalo.zer.1100` |
-  | 2,000 Zêr | + 400 | 2,400 | €19.99 | `app.hevalo.zer.2400` |
-  | 5,000 Zêr | + 1,500 | 6,500 | €49.99 | `app.hevalo.zer.6500` |
+  | Pack | Price | Store id |
+  |---|---|---|
+  | 100 Zêr | €0.99 | `app.hevalo.zer.100` |
+  | 300 Zêr | €2.99 | `app.hevalo.zer.300` |
+  | 500 Zêr | €4.99 | `app.hevalo.zer.500` |
 
 - **The earlier switch from Gewher.** Each Gewher held then became 5 Zêr, and those Zêr stay. The garden's gems
   started again from nothing, under a ledger code of their own. What was priced or paid in Gewher is set at the new rate:
-  league promotion pays 25 Zêr (was 10 Gewher), a tournament win 125 Zêr (was 50 Gewher).
+  league promotion then paid 25 Zêr (was 10 Gewher), a tournament win 125 Zêr (was 50 Gewher).
 - **The move to 100 Zêr to the euro.** Every Zêr price and earning was halved and rounded to a tidy 5. Balances were
   not: nobody's number went down, and what early learners saved buys twice as much, as a thank-you.
+- **The lower prices** (migration 1751001520000). Looks cost about half as much as before, the dear gifts far less, and
+  nothing is above 500 Zêr (€5). What learning pays a member came down with them, so a Zêr is still worth having. Balances
+  were again left as they were.
 - **Nothing random is sold.** No paid chests, wheels or packs with unknown contents. Free rewards may vary in size
   within a range shown before the chest opens; for anyone not known to be an adult they hold one fixed amount instead.
 - **Looks only.** Zêr never buys XP, answers, streak protection, league places or quiz advantages.
@@ -45,16 +46,16 @@ only to an account the server knows is an adult and only while Hevalo+ is on sal
 
 | Source | Hevalo+ member |
 |---|---|
-| Daily Zêr (the 7-day cycle) | 5, 10, 10, 15, 15, 20, 50 |
-| Members' box, once each paid month | 1,000 Zêr, 3 bouquets of roses (Desteya gulan) to give free, that month's members-only icon or background |
-| Daily quest chests | common 6–10, rare 10–20, epic 20–35; fixed 8, 15, 28 for a member not known to be an adult |
-| Tree harvest | 15 |
-| Streak milestones: 7, 14, 30, 60, 100, 200, 365 days | 40, 60, 120, 150, 250, 400, 800 |
-| Wins against other people (online games and quiz nights, rooms of 2+ accounts) | 10 a win, 3 paid wins a day |
-| Quiz night podium (rooms of 4+ accounts) | 30 / 20 / 10 |
-| League promotion | 25 |
-| Tournament win | 125 |
-| Newroz event quests | 75, 100 and 175, and 250 for the event |
+| Daily Zêr (the 7-day cycle) | 1, 1, 2, 2, 2, 3, 5 |
+| Members' box, once each paid month | 100 Zêr, a bouquet of roses (Desteya gulan) to give free, that month's members-only icon or background |
+| Daily quest chests | common 1–2, rare 2–4, epic 4–6; fixed 2, 3, 5 for a member not known to be an adult |
+| Tree harvest | 3 |
+| Streak milestones: 7, 14, 30, 60, 100, 200, 365 days | 10, 15, 25, 40, 60, 100, 200 |
+| Wins against other people (online games and quiz nights, rooms of 2+ accounts) | 2 a win, 3 paid wins a day |
+| Quiz night podium (rooms of 4+ accounts) | 5 / 3 / 2 |
+| League promotion | 5 |
+| Tournament win | 25 |
+| Newroz event quests | 15, 20 and 35, and 50 for the event |
 
 - Everyone, members too, also earns a small gift into a **gift bag** at the daily cycle, streak milestones, online
   wins, quiz podiums and tree harvests: a glass of tea, a Kurdish coffee, a chamomile sprig or an apple, five a day at
@@ -65,7 +66,7 @@ only to an account the server knows is an adult and only while Hevalo+ is on sal
   claim): never to a guest, to someone under 18 or of unknown age.
 - A streak milestone pays again only when a new streak reaches it at least 60 days after it last paid.
 - Paid wins skip pairs that look like one person (same device or network, per the existing ban-evasion signals).
-- Earned Zêr is capped at 1,000 a day (purchases and the members' box are not), so nothing can be farmed.
+- Earned Zêr is capped at 350 a day (purchases and the members' box are not), so nothing can be farmed.
 
 ## Hearts and potions
 
@@ -85,36 +86,36 @@ lessons without them.
 
 | What | Zêr |
 |---|---|
-| Backgrounds | 120 / 150 / 200 (none free: a profile without one shows the app's own colour) |
-| Icons | 150 / 200 / 250 |
-| Word tags | 100 / 150 / 200 |
-| Frames | 250 / 350 / 450, the five showpieces 600 |
-| Bundles | 375–650 |
-| The garden's rare trees (autumn tree, wish tree, night tree) | 700 / 900 / 1,100 |
-| Garden decorations and tiles, instead of gems | a tenth of the gem price, rounded up to 5 |
-| Changing the letter bird | 250 |
-| The Kurdish tag | 250 |
-| Gifts | 1–100,000 |
+| Backgrounds | 50 / 75 / 100 (none free: a profile without one shows the app's own colour) |
+| Icons | 75 / 100 / 150 |
+| Word tags | 50 / 75 / 100 |
+| Frames | 150 / 200 / 250, the five showpieces 400 |
+| Bundles | 210–380 |
+| The garden's rare trees (autumn tree, wish tree, night tree) | 250 / 350 / 450 |
+| Garden decorations and tiles, instead of gems | a twentieth of the gem price, rounded up to 5 |
+| Changing the letter bird | 125 |
+| The Kurdish tag | 125 |
+| Gifts | 1–500 |
 
-- **Gems for everyday looks** (shared `gewherPriceOf`). A background, an icon, a tag or a frame priced at 200 Zêr or
-  less can also be bought for ten gems to each Zêr, and the letter bird changed for 2,500 gems; members' items,
+- **Gems for everyday looks** (shared `gewherPriceOf`). A background, an icon, a tag or a frame priced at 100 Zêr or
+  less can also be bought for twenty gems to each Zêr, and the letter bird changed for 2,500 gems; members' items,
   bundles, gifts and anything dearer stay Zêr only, so gems never send a gift.
 - **Zêr for the garden** (shared `zerPriceOf`, `zerForGems`). Anyone but a child's profile, and a teen only while
   their parent's purchases switch is on, may pay for a garden decoration or a change of tiles in Zêr instead of gems,
-  at one Zêr for each ten gems, rounded up to 5. Harvest kinds, finer looks, land and potions stay
+  at one Zêr for each twenty gems, rounded up to 5. Harvest kinds, finer looks, land and potions stay
   gems only, so Zêr never buys gems or what gathers them, and a child's profile never spends Zêr (`docs/garden.md`).
 - **A ladder by craft** (shared `PRICE_LADDER`). Each step is a rarity the shop names beside the price: Classic,
-  Fine, Rare and, for the five showpiece frames, Masterwork. A background costs about what a flower gift or a kitten
-  does, a frame about what a samovar or a frame drum does; the dearest frame is under two months of Hevalo+, which lends
-  every members' icon and background besides, so owning one look outright never undercuts the plan. Prices moved down
-  only where they were still as shipped (migration 1751000890000); a purchase stays final and what was paid stays in
+  Fine, Rare and, for the five showpiece frames, Masterwork. A background costs about what a partridge or a samovar
+  does, a frame about what a boat or a horse does; the dearest frame is under a month of Hevalo+, which lends every
+  members' icon and background besides, so owning one look outright never undercuts the plan. Prices moved down only
+  where they were still as shipped (migrations 1751000890000 and 1751001520000); a purchase stays final and what was paid stays in
   the ledger.
 - **Postcard backgrounds.** Twelve of the garden's postcard paintings, places and seasons of Kurdistan, lead the
   backgrounds at the ladder's ordinary prices, in Zêr or gems. Owning one gives no postcard: those come only by learning.
 - **Word tags.** A Kurmancî word or phrase worn as a pill by the name (Heval, Dilovan, Mêvanperwer, Dengbêj…), one at
   a time, shown only while owned.
 - **Bundles.** A background, a frame, an icon and a word tag that belong together, with a few small gifts for the gift
-  bag (five teas and two coffees, an apple, a flower), for 43–48% less than the parts. Someone who owns some of the
+  bag (five teas and two coffees, an apple, a flower), for 45–47% less than the parts. Someone who owns some of the
   parts pays the bundle's own rate on the rest, never under a fifth of its price; once every cosmetic is theirs it is
   not sold to them. The saving and "Best value" are computed and shown only to known adults; everyone else sees the
   same bundles and prices without them. A child's profile buys nothing.
@@ -126,27 +127,27 @@ member's. A price of 500 Zêr or more needs a second admin's approval.
 
 ## Gifts
 
-- Thirty-three gifts (shared `gift-catalogue.ts`), from a glass of tea at 1 Zêr (one cent) through flowers, animals,
-  music, boats, houses and legends (Kawa's hammer, a painting of Şahmaran) to the moon at 20,000, the sun at 50,000
-  and the Milky Way at 100,000 (€1,000). Each shows its Kurmancî name with its meaning in the reader's language, so a
+- Thirty-four gifts (shared `gift-catalogue.ts`), from a glass of tea at 1 Zêr (one cent) through flowers, animals,
+  music, boats, houses and legends (Kawa's hammer, a painting of Şahmaran) to the moon at 425, the sun at 475
+  and the Milky Way at 500 (€5). Each shows its Kurmancî name with its meaning in the reader's language, so a
   gift teaches a word. A gift is offered once its picture is painted. The Newroz fire is sold for March only. The gift stickers are retired and stay with whoever holds or gave
-  one. A free gift from the members' box is one bouquet of roses (Desteya gulan, 500 Zêr) given at no cost, on the
+  one. A free gift from the members' box is one bouquet of roses (Desteya gulan, 100 Zêr) given at no cost, on the
   website and in the phone app; it pays for no other gift and, like a gift from the bag, can never be sold on. Shop
   items can still be given from the shop.
 - The gift sheet opens with a member's free bouquets and the gift bag, then the gifts by shelf, cheapest first, each
   with its euro value. What cannot go shows a lock and why. "Get Zêr" appears only while Zêr is on sale, in the phone app, and only to a known
   adult. A received gift offers a known adult "Send one back", which opens on the bag; nobody under 18 or of unknown
   age is offered it.
-- A gift of 20,000 Zêr or more opens on the whole screen as a night sky (still under Reduce Motion) and stays on show,
+- A gift of 425 Zêr or more opens on the whole screen as a night sky (still under Reduce Motion) and stays on show,
   large, in the chat and on the post.
 - Sent to one to seven friends (in a chat) or onto a post. A post shows its gifts as a small row with a count; its
   author is told. Gifts onto a post come only from the author's friends of a day or more, or from anyone when both
   people are known adults.
 - The existing limits stay (10 sent a day, 3 a day to one friend, 10 received a day). Gifts are never currency and
   are never turned into money.
-- Safeguards, held by the server: under 18, gifts of at most 1,000 Zêr and 5,000 Zêr a calendar month in all (from
+- Safeguards, held by the server: under 18, gifts of at most 200 Zêr and 1,000 Zêr a calendar month in all (from
   the 1st at midnight UTC, the same instant everywhere, so no time zone can be moved to start a month early); to
-  someone under 18 (or of unknown age), only from a friend and at most 1,000 Zêr; a send of 2,000 Zêr or more, all its
+  someone under 18 (or of unknown age), only from a friend and at most 200 Zêr; a send of 500 Zêr or more, all its
   recipients together, asks once more with its money amount, by a signed token for that one send; and an adult may set
   a daily, weekly or monthly limit (rolling 24 hours, 7 or 30 days), lowered at once and raised or removed a day later.
   Limits, balance and bag are checked under the sender's lock, so two quick sends cannot overspend.
@@ -157,11 +158,11 @@ member's. A price of 500 Zêr or more needs a second admin's approval.
 
 | Plan | Price | A month | Store id |
 |---|---|---|---|
-| 1 month | €12.49 | €12.49 | `app.hevalo.plus.monthly` |
-| 12 months, chosen first for someone learning on their own, marked with its saving (47%) | €77.99 (€149.88 at the monthly price) | €6.50 | `app.hevalo.plus.yearly` |
-| 6 months, still renewing for those who have it but no longer offered | €46.99 | €7.83 | `app.hevalo.plus.halfyear` |
-| Family monthly, up to 6 people | €19.99 | €19.99 | `app.hevalo.family.monthly` |
-| Family yearly, up to 6 people, chosen first for someone learning with or for family | €179.99 | €15.00 (€2.50 each for six) | `app.hevalo.family.yearly` |
+| 1 month | €5.99 | €5.99 | `app.hevalo.plus.monthly` |
+| 12 months, listed first and marked with its saving (51%) | €34.99 (€71.88 at the monthly price) | €2.92 | `app.hevalo.plus.yearly` |
+| 6 months, still renewing for those who have it but no longer offered | €20.99 | €3.50 | `app.hevalo.plus.halfyear` |
+| Family monthly, up to 6 people | €8.99 | €8.99 | `app.hevalo.family.monthly` |
+| Family yearly, up to 6 people | €54.99 | €4.58 (€0.76 each for six) | `app.hevalo.family.yearly` |
 
 The three plans for one person sit in one store subscription group and each starts with a 7-day free trial, the
 store's introductory offer, which the store gives an account once. The app says "free week" only when the store says
@@ -179,8 +180,10 @@ one for a buyer in none.
 How the page tells it (`PLUS_PAGE_PLANS`, `plusPitch`, `plusPerkOrder` in @kurda/shared plus.ts):
 
 - It offers a year, a month and the family plan. Its headline follows who the learner said the road is for: learning
-  with or for family, a partner or children reads "Learn Kurdish together, on one family plan" with the family plan
-  chosen; anyone else reads "Take Kurdish with you, in your own style" with the year chosen.
+  with or for family, a partner or children reads "Learn Kurdish together, on one family plan";
+  anyone else reads "Take Kurdish with you, in your own style".
+- No plan is chosen in advance: a paid choice nobody made is not one. Until a plan is tapped the gold button reads
+  "Choose a plan" and leads to them.
 - Every reason is written as what it changes for the learner, not as a feature name, in the same order: the family
   plan, the games and hosting first for those learning together; offline, the games and hosting first for those on their
   own. A page opened from a moment with its own reason tells that reason first: a game whose free round is played

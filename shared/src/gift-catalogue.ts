@@ -1,6 +1,6 @@
 /**
  * The gifts: tea and coffee, flowers, animals, music, boats, houses, legends and the sky, from 1 Zêr (one cent) to
- * 100,000 (a thousand euros). Each has its Kurmancî name, which every app shows as written, and what it means in each interface
+ * 500 (five euros). Each has its Kurmancî name, which every app shows as written, and what it means in each interface
  * language underneath, so a gift teaches a word. A gift is offered only once its picture is drawn (`GIFT_ART_IDS`), so a
  * new picture is all it takes to put one on sale. The server seeds these as shop items (`giftSku`), and an admin may
  * change a price through the usual approvals; the numbers here are what they were first put on sale at.
@@ -50,38 +50,38 @@ export const GIFTS: readonly GiftDef[] = [
   gift('beybun', 'Beybûn', 3, 'flowers', { earnedFree: true }),
   gift('sev', 'Sêv', 3, 'warm', { earnedFree: true }),
   gift('lale', 'Lale', 10, 'flowers'),
-  gift('gul', 'Gul', 25, 'flowers'),
-  gift('nergiz', 'Nêrgiz', 50, 'flowers'),
-  gift('kevok', 'Kevok', 50, 'animals'),
-  gift('sosin', 'Sosin', 100, 'flowers'),
+  gift('gul', 'Gul', 15, 'flowers'),
+  gift('nergiz', 'Nêrgiz', 20, 'flowers'),
+  gift('kevok', 'Kevok', 25, 'animals'),
+  gift('sosin', 'Sosin', 30, 'flowers'),
   // the apple stuck with cloves that is sent for love, so only ever between two adults
-  gift('sev-mexek', 'Sêva Mêxekrêj', 100, 'warm', { adultsOnly: true }),
-  gift('pisik', 'Pisîk', 150, 'animals'),
-  gift('kew', 'Kew', 300, 'animals'),
-  gift('semawer', 'Semawer', 300, 'warm'),
-  gift('def', 'Def', 400, 'music'),
-  gift('deste-gul', 'Desteya gulan', 500, 'flowers'),
-  gift('sterk', 'Stêrka xişok', 500, 'sky'),
-  gift('kelek', 'Kelek', 800, 'boats'),
-  gift('saz', 'Tembûr', 1_000, 'music'),
+  gift('sev-mexek', 'Sêva Mêxekrêj', 30, 'warm', { adultsOnly: true }),
+  gift('pisik', 'Pisîk', 40, 'animals'),
+  gift('kew', 'Kew', 50, 'animals'),
+  gift('semawer', 'Semawer', 60, 'warm'),
+  gift('def', 'Def', 75, 'music'),
+  gift('deste-gul', 'Desteya gulan', 100, 'flowers'),
+  gift('sterk', 'Stêrka xişok', 100, 'sky'),
+  gift('kelek', 'Kelek', 120, 'boats'),
+  gift('saz', 'Tembûr', 140, 'music'),
   // Off sale, kept so the ones already given still show (api migration deer-gift-retired).
-  gift('ask', 'Ask', 1_000, 'animals', { retired: true }),
-  gift('keskesor', 'Keskesor', 1_200, 'sky'),
-  gift('pezkovi', 'Pezkovî', 1_500, 'animals'),
-  gift('belem', 'Belem', 2_000, 'boats'),
+  gift('ask', 'Ask', 140, 'animals', { retired: true }),
+  gift('keskesor', 'Keskesor', 150, 'sky'),
+  gift('pezkovi', 'Pezkovî', 160, 'animals'),
+  gift('belem', 'Belem', 180, 'boats'),
   // around Newroz on 21 March, every year
-  gift('pet', 'Pêta Newrozê', 2_000, 'sky', { months: [3] }),
-  gift('hesp', 'Hesp', 2_500, 'animals'),
-  gift('kon', 'Reşmal', 3_000, 'houses'),
-  gift('mal', 'Mala gund', 5_000, 'houses'),
-  gift('kawa', 'Çakûçê Kawa', 5_000, 'legends'),
-  gift('sahmaran', 'Wêneyê Şahmaranê', 7_500, 'legends'),
-  gift('gemi', 'Gemiya bayê', 10_000, 'boats'),
-  gift('kosk', 'Koşk', 15_000, 'houses'),
-  gift('heyv', 'Heyv', 20_000, 'sky'),
-  gift('keleh', 'Keleh', 30_000, 'houses'),
-  gift('roj', 'Roj', 50_000, 'sky'),
-  gift('kadiz', 'Rêya Kadizê', 100_000, 'sky'),
+  gift('pet', 'Pêta Newrozê', 200, 'sky', { months: [3] }),
+  gift('hesp', 'Hesp', 200, 'animals'),
+  gift('kon', 'Reşmal', 220, 'houses'),
+  gift('mal', 'Mala gund', 250, 'houses'),
+  gift('kawa', 'Çakûçê Kawa', 250, 'legends'),
+  gift('sahmaran', 'Wêneyê Şahmaranê', 300, 'legends'),
+  gift('gemi', 'Gemiya bayê', 300, 'boats'),
+  gift('kosk', 'Koşk', 350, 'houses'),
+  gift('heyv', 'Heyv', 425, 'sky'),
+  gift('keleh', 'Keleh', 450, 'houses'),
+  gift('roj', 'Roj', 475, 'sky'),
+  gift('kadiz', 'Rêya Kadizê', 500, 'sky'),
 ];
 
 /** The shop item a gift is sold as. */

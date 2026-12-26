@@ -20,10 +20,10 @@ function teaHouse(over: Partial<BundleView> = {}): BundleView {
     name: 'Çayxane',
     listPrice: 500,
     parts: [
-      { sku: 'bg-made-kilima-sor', name: 'Kilîma Sor', description: 'Red kilim', category: 'background', price: 200, assetUrl: '/cosmetics/backgrounds/made-21-kilima-sor.webp', owned: false },
-      { sku: 'frame-made-kilim', name: 'Xeleka Kilîmê', description: 'Kilim band', category: 'frame', price: 350, assetUrl: '/cosmetics/frames/made-03-kilim.png', owned: false },
-      { sku: 'icon-made-caydan', name: 'Piyan', description: 'Tea glass', category: 'icon', price: 250, assetUrl: '/cosmetics/icons/made-08-caydan.png', owned: false },
-      { sku: 'tag-mevanperwer', name: 'Mêvanperwer', description: 'Hospitable', category: 'tag', price: 150, assetUrl: null, owned: false },
+      { sku: 'bg-made-kilima-sor', name: 'Kilîma Sor', description: 'Red kilim', category: 'background', price: 100, assetUrl: '/cosmetics/backgrounds/made-21-kilima-sor.webp', owned: false },
+      { sku: 'frame-made-kilim', name: 'Xeleka Kilîmê', description: 'Kilim band', category: 'frame', price: 200, assetUrl: '/cosmetics/frames/made-03-kilim.png', owned: false },
+      { sku: 'icon-made-caydan', name: 'Piyan', description: 'Tea glass', category: 'icon', price: 150, assetUrl: '/cosmetics/icons/made-08-caydan.png', owned: false },
+      { sku: 'tag-mevanperwer', name: 'Mêvanperwer', description: 'Hospitable', category: 'tag', price: 75, assetUrl: null, owned: false },
     ],
     gifts: [
       { sku: 'gift-cay', name: 'Çay', count: 5, price: 1, assetUrl: '/cosmetics/gifts/cay.png' },
@@ -167,7 +167,7 @@ describe('bundles in the shop', () => {
     await userEvent.click(await screen.findByRole('button', { name: 'See what’s inside Çayxane' }));
     const sheet = await screen.findByRole('dialog', { name: 'Çayxane' });
     expect(within(sheet).getByText('Kilim band')).toBeInTheDocument();
-    expect(within(sheet).getByText('350 Zêr on its own')).toBeInTheDocument();
+    expect(within(sheet).getByText('200 Zêr on its own')).toBeInTheDocument();
     expect(within(sheet).getByText('5 × Çay')).toBeInTheDocument();
     expect(within(sheet).getByText(/Every purchase is final/)).toBeInTheDocument();
     // rarity from the ladder: the 350 frame and the 150 tag are fine, the 200 background and the 250 icon rare

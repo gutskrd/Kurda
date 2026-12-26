@@ -14,14 +14,14 @@ export type LadderKind = 'background' | 'icon' | 'tag' | 'frame';
 
 /**
  * Each kind's steps in Zêr, cheapest first. A background stays under an icon and an icon under a frame, every step is
- * at least a flower gift's worth (shared gift-catalogue.ts) and the dearest frame costs less than two months of Hevalo+,
+ * at least a flower gift's worth (shared gift-catalogue.ts) and the dearest frame costs less than a month of Hevalo+,
  * which lends every members' icon and background besides (docs/money/hevalo-plus.md).
  */
 export const PRICE_LADDER: Readonly<Record<LadderKind, Readonly<Partial<Record<Rarity, number>>>>> = {
-  background: { classic: 120, fine: 150, rare: 200 },
-  icon: { classic: 150, fine: 200, rare: 250 },
-  tag: { classic: 100, fine: 150, rare: 200 },
-  frame: { classic: 250, fine: 350, rare: 450, masterwork: 600 },
+  background: { classic: 50, fine: 75, rare: 100 },
+  icon: { classic: 75, fine: 100, rare: 150 },
+  tag: { classic: 50, fine: 75, rare: 100 },
+  frame: { classic: 150, fine: 200, rare: 250, masterwork: 400 },
 };
 
 const isLadderKind = (category: string): category is LadderKind => category in PRICE_LADDER;
@@ -43,10 +43,10 @@ export function itemRarity(item: { sku?: string; category: string; price: number
 }
 
 /** Gems an everyday item asks for each Zêr of its price: a week or so of a keen learner's gems for one. */
-export const GEWHER_PER_ZER = 10;
+export const GEWHER_PER_ZER = 20;
 
 /** The dearest an item may be in Zêr and still be offered for gems: the everyday steps, never the finest work. */
-export const GEWHER_ITEM_MOST_ZER = 200;
+export const GEWHER_ITEM_MOST_ZER = 100;
 
 /**
  * What an item costs in gems, or null when it is sold for Zêr alone: a background, an icon, a tag or a frame on the

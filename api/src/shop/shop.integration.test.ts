@@ -184,10 +184,10 @@ describe.skipIf(!DATABASE_URL)('shop (integration)', () => {
   it('sells an everyday item for gems at its gem price, once for one key, and nothing sold for Zêr alone', async () => {
     const hill = `bg_hill_${suffix}`;
     const dear = `frame_dear_${suffix}`;
-    await shop.createItem({ sku: hill, name: 'Hill', category: 'background', currency: 'zer', price: 120, isUnique: true });
+    await shop.createItem({ sku: hill, name: 'Hill', category: 'background', currency: 'zer', price: 100, isUnique: true });
     await shop.createItem({ sku: dear, name: 'Dear Frame', category: 'frame', currency: 'zer', price: 600, isUnique: true });
-    const gemPrice = 120 * GEWHER_PER_ZER;
-    expect(gewherPriceOf({ sku: hill, category: 'background', price: 120 })).toBe(gemPrice);
+    const gemPrice = 100 * GEWHER_PER_ZER;
+    expect(gewherPriceOf({ sku: hill, category: 'background', price: 100 })).toBe(gemPrice);
     const zer = (await wallet.balances(userId)).zer;
 
     // not enough gems refuses and grants nothing
@@ -199,7 +199,7 @@ describe.skipIf(!DATABASE_URL)('shop (integration)', () => {
     await wallet.credit({ userId, currency: 'gewher', amount: gemPrice + 5, reason: 'admin_adjustment' });
     const key = `gem-hill-${suffix}`;
     // the price checked is the one in the currency paid
-    await expect(shop.purchase(userId, hill, key, new Date(), 120, 'gewher')).rejects.toMatchObject({ code: 'PRICE_CHANGED' });
+    await expect(shop.purchase(userId, hill, key, new Date(), 100, 'gewher')).rejects.toMatchObject({ code: 'PRICE_CHANGED' });
     expect(await shop.purchase(userId, hill, key, new Date(), gemPrice, 'gewher')).toEqual({ purchased: true, duplicate: false, sku: hill, balance: 5 });
     expect(await shop.purchase(userId, hill, key, new Date(), gemPrice, 'gewher')).toEqual({ purchased: true, duplicate: true, sku: hill, balance: 5 });
     expect(await wallet.balances(userId)).toEqual({ zer, gewher: 5 });
@@ -236,22 +236,22 @@ describe.skipIf(!DATABASE_URL)('shop (integration)', () => {
     const headers = { authorization: `Bearer ${res.json().tokens.accessToken as string}` };
     await wallet.credit({ userId: buyerId, currency: 'zer', amount: 100, reason: 'admin_adjustment' });
     const star = `icon_star_${suffix}`;
-    await shop.createItem({ sku: star, name: 'Star', category: 'icon', currency: 'zer', price: 150, isUnique: false });
+    await shop.createItem({ sku: star, name: 'Star', category: 'icon', currency: 'zer', price: 100, isUnique: false });
     // the app's catalogue is cached; this item was saved past that cache
     await new ShopService(pool, wallet, app.cache).invalidate();
     const catalog = await app.inject({ method: 'GET', url: '/shop', headers, remoteAddress: '10.71.0.5' });
     expect(catalog.statusCode).toBe(200);
     const items = catalog.json().items as Array<{ sku: string; category: string; price: number; gewherPrice: number | null }>;
     for (const i of items) expect(i.gewherPrice).toBe(gewherPriceOf(i));
-    expect(items.find((i) => i.sku === star)).toMatchObject({ price: 150, gewherPrice: 150 * GEWHER_PER_ZER });
+    expect(items.find((i) => i.sku === star)).toMatchObject({ price: 100, gewherPrice: 100 * GEWHER_PER_ZER });
     expect(items.find((i) => i.sku === potion)).toMatchObject({ gewherPrice: null });
 
     const buy = (body: object) => app.inject({ method: 'POST', url: '/shop/purchase', headers, payload: body, remoteAddress: '10.71.0.6' });
     const short = await buy({ sku: star, idempotencyKey: `http-star-${suffix}`, currency: 'gewher' });
     expect(short.statusCode).toBe(402);
     expect(short.json().code).toBe('INSUFFICIENT_FUNDS');
-    await wallet.credit({ userId: buyerId, currency: 'gewher', amount: 150 * GEWHER_PER_ZER, reason: 'admin_adjustment' });
-    const bought = await buy({ sku: star, idempotencyKey: `http-star-${suffix}`, currency: 'gewher', expectedPrice: 150 * GEWHER_PER_ZER });
+    await wallet.credit({ userId: buyerId, currency: 'gewher', amount: 100 * GEWHER_PER_ZER, reason: 'admin_adjustment' });
+    const bought = await buy({ sku: star, idempotencyKey: `http-star-${suffix}`, currency: 'gewher', expectedPrice: 100 * GEWHER_PER_ZER });
     expect(bought.statusCode, bought.body).toBe(200);
     expect(bought.json()).toMatchObject({ purchased: true, duplicate: false, balance: 0 });
     const refused = await buy({ sku: potion, idempotencyKey: `http-potion-${suffix}`, currency: 'gewher' });

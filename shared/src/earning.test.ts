@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   DAILY_EARNED_ZER_CAP,
+  PAID_PODIUMS_PER_DAY,
   PAID_WINS_PER_DAY,
   QUIZ_PODIUM_MIN_ACCOUNTS,
   STREAK_MILESTONES,
@@ -22,6 +23,7 @@ import {
   membersBoxItem,
   membersBoxMonth,
 } from './plus.js';
+import { TREE_HARVEST_ZER } from './tree.js';
 
 describe('earning Zêr', () => {
   it('pays only members, and never takes anything from anyone else', () => {
@@ -31,13 +33,13 @@ describe('earning Zêr', () => {
 
   it('pays a member the streak milestones the money model lists', () => {
     expect(STREAK_MILESTONES.map((m) => [m.days, m.zer])).toEqual([
-      [7, 40],
-      [14, 60],
-      [30, 120],
-      [60, 150],
-      [100, 250],
-      [200, 400],
-      [365, 800],
+      [7, 10],
+      [14, 15],
+      [30, 25],
+      [60, 40],
+      [100, 60],
+      [200, 100],
+      [365, 200],
     ]);
     expect(STREAK_MILESTONE_REPEAT_DAYS).toBe(60);
   });
@@ -46,18 +48,18 @@ describe('earning Zêr', () => {
     expect(streakMilestonesBetween(6, 7).map((m) => m.days)).toEqual([7]);
     expect(streakMilestonesBetween(7, 8)).toEqual([]);
     expect(streakMilestonesBetween(3, 31).map((m) => m.days)).toEqual([7, 14, 30]);
-    expect(nextStreakMilestone(14)).toEqual({ days: 30, zer: 120 });
+    expect(nextStreakMilestone(14)).toEqual({ days: 30, zer: 25 });
     expect(nextStreakMilestone(365)).toBeNull();
   });
 
   it('pays a member’s win against other people, three a day', () => {
-    expect(onlineWinZer(true)).toBe(10);
+    expect(onlineWinZer(true)).toBe(2);
     expect(onlineWinZer(false)).toBe(0);
     expect(PAID_WINS_PER_DAY).toBe(3);
   });
 
   it('pays a quiz night’s podium only to members, in a room of four accounts or more', () => {
-    expect([1, 2, 3, 4].map((place) => quizPodiumZer(place, 4, true))).toEqual([30, 20, 10, 0]);
+    expect([1, 2, 3, 4].map((place) => quizPodiumZer(place, 4, true))).toEqual([5, 3, 2, 0]);
     expect([1, 2, 3].map((place) => quizPodiumZer(place, 12, false))).toEqual([0, 0, 0]);
     expect(quizPodiumZer(1, QUIZ_PODIUM_MIN_ACCOUNTS - 1, true)).toBe(0);
     expect(quizPodiumZer(0, 8, true)).toBe(0);
@@ -65,18 +67,18 @@ describe('earning Zêr', () => {
   });
 
   it('caps a day just above an honest member’s best day', () => {
-    // the 365-day milestone, the cycle’s day 7, a full day’s three chests, a harvest, three wins and a podium
-    const chests = 10 + 20 + 35;
-    const best = 800 + 50 + chests + 15 + PAID_WINS_PER_DAY * onlineWinZer(true) + quizPodiumZer(1, 4, true);
+    // the 365-day milestone, the cycle’s day 7, a full day’s three chests, a harvest, three wins, the podiums and a festival’s end
+    const chests = 2 + 4 + 6;
+    const best = 200 + 5 + chests + TREE_HARVEST_ZER + PAID_WINS_PER_DAY * onlineWinZer(true) + PAID_PODIUMS_PER_DAY * quizPodiumZer(1, 4, true) + 35 + 50;
     expect(DAILY_EARNED_ZER_CAP).toBeGreaterThanOrEqual(best);
-    expect(DAILY_EARNED_ZER_CAP).toBeLessThanOrEqual(1250);
+    expect(DAILY_EARNED_ZER_CAP).toBeLessThanOrEqual(400);
   });
 });
 
 describe('the members’ box', () => {
   it('holds what the money model promises', () => {
-    expect(MEMBERS_BOX_ZER).toBe(1000);
-    expect(MEMBERS_BOX_FREE_GIFTS).toBe(3);
+    expect(MEMBERS_BOX_ZER).toBe(100);
+    expect(MEMBERS_BOX_FREE_GIFTS).toBe(1);
   });
 
   it('gives bouquets of roses to give, a drawn gift sold all year that anyone may be given', () => {

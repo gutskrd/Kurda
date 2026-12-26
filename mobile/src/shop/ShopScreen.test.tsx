@@ -710,7 +710,7 @@ describe('your bird and your garden, in the Shop', () => {
       expect(radios[0]!.getAttribute('aria-label')).toBe('Golden pigeon');
       expect(within(group).getByRole('radio', { name: 'Pink bird, your bird now' }).getAttribute('aria-checked')).toBe('true');
       expect(within(group).getByRole('radio', { name: 'Brown bird' }).getAttribute('aria-checked')).toBe('false');
-      expect(screen.getByText('A new bird costs 250 Zêr. You have 550 Zêr.')).toBeTruthy();
+      expect(screen.getByText('A new bird costs 125 Zêr. You have 550 Zêr.')).toBeTruthy();
       // The bird that is yours already cannot be bought again.
       expect(disabled('shop-bird-get')).toBe(true);
     });
@@ -762,10 +762,10 @@ describe('your bird and your garden, in the Shop', () => {
       fireEvent.click(await screen.findByRole('button', { name: 'Your pen pal bird, Pink bird' }));
       fireEvent.click(screen.getByRole('radio', { name: 'Brown bird' }));
       expect(disabled('shop-bird-get')).toBe(false);
-      fireEvent.click(screen.getByRole('button', { name: 'Get this bird · 250 Zêr' }));
+      fireEvent.click(screen.getByRole('button', { name: 'Get this bird · 125 Zêr' }));
       expect(Alert.alert).toHaveBeenCalledWith(
         'Confirm purchase',
-        'Spend 250 Zêr on Brown bird? ≈ €2.50\nYou have 550 Zêr.\n\nEvery purchase is final: once it’s yours, it stays yours and can’t be returned. Take your time if you’re not sure.',
+        'Spend 125 Zêr on Brown bird? ≈ €1.25\nYou have 550 Zêr.\n\nEvery purchase is final: once it’s yours, it stays yours and can’t be returned. Take your time if you’re not sure.',
         expect.any(Array),
       );
       expect(client.calls.some((c) => c.path === '/letters/bird')).toBe(false);
@@ -783,7 +783,7 @@ describe('your bird and your garden, in the Shop', () => {
       await birdGarden();
       fireEvent.click(await screen.findByRole('button', { name: 'Your pen pal bird, Pink bird' }));
       fireEvent.click(screen.getByRole('radio', { name: 'Brown bird' }));
-      expect(screen.getByText('You need 150 more Zêr.')).toBeTruthy();
+      expect(screen.getByText('You need 25 more Zêr.')).toBeTruthy();
       expect(disabled('shop-bird-get')).toBe(true);
       fireEvent.click(screen.getByTestId('shop-bird-get'));
       expect(Alert.alert).not.toHaveBeenCalled();
@@ -803,9 +803,9 @@ describe('your bird and your garden, in the Shop', () => {
       await birdGarden();
       fireEvent.click(await screen.findByRole('button', { name: 'Your pen pal bird, Pink bird' }));
       fireEvent.click(screen.getByRole('radio', { name: 'Brown bird' }));
-      fireEvent.click(screen.getByRole('button', { name: 'Get this bird · 250 Zêr' }));
+      fireEvent.click(screen.getByRole('button', { name: 'Get this bird · 125 Zêr' }));
       (vi.mocked(Alert.alert).mock.calls[0]![2] as Array<{ onPress?: () => void }>)[1]!.onPress!();
-      expect(await screen.findByText('You need 150 more Zêr.')).toBeTruthy();
+      expect(await screen.findByText('You need 25 more Zêr.')).toBeTruthy();
       expect(disabled('shop-bird-get')).toBe(true);
     });
 

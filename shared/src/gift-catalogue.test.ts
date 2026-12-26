@@ -22,22 +22,22 @@ import { APP_LOCALE_CODES } from './locales.js';
 import { MINOR_GIFT_MAX_PRICE } from './gift-safety.js';
 
 describe('the gift catalogue', () => {
-  it('holds the thirty-four gifts, cheapest first, from a cent to a thousand euros', () => {
+  it('holds the thirty-four gifts, cheapest first, from a cent to five euros', () => {
     expect(GIFTS).toHaveLength(34);
     const prices = GIFTS.map((g) => g.price);
     expect([...prices].sort((a, b) => a - b)).toEqual(prices);
     expect(prices[0]).toBe(1);
-    expect(prices.at(-1)).toBe(100_000);
+    expect(prices.at(-1)).toBe(500);
     expect(new Set(GIFTS.map((g) => g.id)).size).toBe(34);
   });
 
   it('keeps the prices and groups of the spec', () => {
     const at = (id: string) => GIFTS.find((g) => g.id === id)!;
-    expect([at('cay').price, at('qehwe').price, at('gul').price, at('pisik').price]).toEqual([1, 2, 25, 150]);
-    expect([at('belem').price, at('mal').price, at('heyv').price, at('kadiz').price]).toEqual([2_000, 5_000, 20_000, 100_000]);
-    expect(at('pet')).toMatchObject({ group: 'sky', limited: true, price: 2_000 });
-    expect(at('kawa')).toMatchObject({ name: 'Çakûçê Kawa', group: 'legends', price: 5_000 });
-    expect(at('sahmaran')).toMatchObject({ name: 'Wêneyê Şahmaranê', group: 'legends', price: 7_500 });
+    expect([at('cay').price, at('qehwe').price, at('gul').price, at('pisik').price]).toEqual([1, 2, 15, 40]);
+    expect([at('belem').price, at('mal').price, at('heyv').price, at('kadiz').price]).toEqual([180, 250, 425, 500]);
+    expect(at('pet')).toMatchObject({ group: 'sky', limited: true, price: 200 });
+    expect(at('kawa')).toMatchObject({ name: 'Çakûçê Kawa', group: 'legends', price: 250 });
+    expect(at('sahmaran')).toMatchObject({ name: 'Wêneyê Şahmaranê', group: 'legends', price: 300 });
     expect(GIFT_GROUPS.at(-1)).toBe('legends');
     expect(GIFTS.filter((g) => g.limited).map((g) => g.id)).toEqual(['pet']);
     for (const g of GIFTS) expect(GIFT_GROUPS).toContain(g.group);
@@ -45,7 +45,7 @@ describe('the gift catalogue', () => {
 
   it('keeps the clove apple, a token of courtship, beside the apple and between adults only', () => {
     expect(GIFTS.filter((g) => g.adultsOnly).map((g) => g.id)).toEqual(['sev-mexek']);
-    expect(giftOfSku('gift-sev-mexek')).toMatchObject({ name: 'Sêva Mêxekrêj', group: 'warm', price: 100, earnedFree: false });
+    expect(giftOfSku('gift-sev-mexek')).toMatchObject({ name: 'Sêva Mêxekrêj', group: 'warm', price: 30, earnedFree: false });
     expect(giftForAdultsOnly('gift-sev-mexek')).toBe(true);
     expect(giftForAdultsOnly('gift-sev')).toBe(false);
     expect(giftForAdultsOnly('bg-made-bihar')).toBe(false);

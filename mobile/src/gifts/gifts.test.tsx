@@ -35,7 +35,6 @@ import {
   GIFT_BOX_SHUT,
   GIFT_UNWRAP_MS,
   ZER_PACKS,
-  packZer,
   type GiftCard,
   type GiftCatalogItem,
   type GiftChatRef,
@@ -186,6 +185,8 @@ const CAY = gift('cay', 'Çay', 1);
 const GUL = gift('gul', 'Gul', 25);
 const PISIK = gift('pisik', 'Pisîk', 150);
 const BELEM = gift('belem', 'Belem', 2_000);
+/** The black tent, dearer than the purse most of these start with. */
+const KON = gift('kon', 'Reşmal', 220);
 const HEYV = gift('heyv', 'Heyv', 20_000);
 const SHELF = [CAY, GUL, PISIK, BELEM, HEYV];
 /** The bouquet of roses, the one gift a member's box pays for. */
@@ -251,7 +252,7 @@ function packsOnSale() {
     return <CheckoutContextProvider value={{ ...actions, state }}>{children}</CheckoutContextProvider>;
   }
   const land = (productId: string, balance: number): void => {
-    const zer = packZer(ZER_PACKS.find((p) => p.productId === productId)!);
+    const zer = ZER_PACKS.find((p) => p.productId === productId)!.zer;
     act(() => move({ balance, status: { phase: 'done', productId, answer: { kind: 'zer', granted: true, duplicate: false, held: false, zer, balance } } }));
   };
   return { actions, Checkout, land };
@@ -396,7 +397,7 @@ describe('GiftPickerSheet', () => {
   });
 
   it('opens the Zêr packs over the sheet at Send, marks the smallest that covers the gift, and has Send ready once one lands', async () => {
-    const client = fakeClient({ 'GET /gifts/catalog?to=u2': shelfOf(SHELF, 100), 'POST /gifts': SENT });
+    const client = fakeClient({ 'GET /gifts/catalog?to=u2': shelfOf([...SHELF, KON], 100), 'POST /gifts': SENT });
     testAuth.client = client;
     const onSent = vi.fn();
     const store = packsOnSale();
@@ -405,38 +406,38 @@ describe('GiftPickerSheet', () => {
         <GiftPickerSheet visible chat={{ kind: 'dm', userId: 'u2' }} friends={[{ userId: 'u2', name: 'Rojda' }]} onClose={() => undefined} onSent={onSent} />
       </store.Checkout>,
     );
-    const boat = await screen.findByRole('radio', { name: 'Belem, A rowing boat, 2,000 Zêr, ≈ €20' });
+    const tent = await screen.findByRole('radio', { name: /^Reşmal, .*220 Zêr, ≈ €2.20$/ });
     expect(screen.queryByRole('button', { name: 'Get Zêr' })).toBeNull();
-    fireEvent.click(boat);
+    fireEvent.click(tent);
     fireEvent.click(sendButton());
 
     const packs = await screen.findByTestId('zer-packs');
     expect(within(screen.getByTestId('gift-zer-sheet')).getByRole('heading', { name: 'Get Zêr' })).toBeTruthy();
-    expect(within(packs).getByText('This gift needs 1,900 more Zêr.')).toBeTruthy();
-    // 2,400 is the first pack to reach 1,900
-    expect(screen.getByTestId('zer-pack-app.hevalo.zer.2400').textContent).toContain('Enough for this gift');
-    expect(screen.getByRole('button', { name: '2,400 Zêr for €19.99, +400 bonus, Enough for this gift' })).toBeTruthy();
-    for (const pack of ZER_PACKS.filter((p) => p.productId !== 'app.hevalo.zer.2400')) {
+    expect(within(packs).getByText('This gift needs 120 more Zêr.')).toBeTruthy();
+    // 300 is the first pack to reach 120
+    expect(screen.getByTestId('zer-pack-app.hevalo.zer.300').textContent).toContain('Enough for this gift');
+    expect(screen.getByRole('button', { name: '300 Zêr for €2.99, Enough for this gift' })).toBeTruthy();
+    for (const pack of ZER_PACKS.filter((p) => p.productId !== 'app.hevalo.zer.300')) {
       expect(screen.getByTestId(`zer-pack-${pack.productId}`).textContent).not.toContain('Enough for this gift');
     }
     expect(client.calls.some((c) => c.path === '/gifts')).toBe(false);
 
-    fireEvent.click(screen.getByTestId('zer-pack-app.hevalo.zer.2400'));
-    expect(store.actions.buy).toHaveBeenCalledWith('app.hevalo.zer.2400');
-    store.land('app.hevalo.zer.2400', 2_500);
+    fireEvent.click(screen.getByTestId('zer-pack-app.hevalo.zer.300'));
+    expect(store.actions.buy).toHaveBeenCalledWith('app.hevalo.zer.300');
+    store.land('app.hevalo.zer.300', 400);
 
     // the packs close, and the gift is back as chosen with the new purse, ready but not sent
-    expect(await screen.findByText('2,400 Zêr are yours now.')).toBeTruthy();
+    expect(await screen.findByText('300 Zêr are yours now.')).toBeTruthy();
     fadeOut('gift-zer-sheet');
     expect(screen.queryByTestId('gift-zer-sheet')).toBeNull();
     expect(store.actions.dismiss).toHaveBeenCalled();
-    expect(screen.getByLabelText('You have 2,500 Zêr')).toBeTruthy();
-    expect(chosen()).toBe('Belem for Rojda');
+    expect(screen.getByLabelText('You have 400 Zêr')).toBeTruthy();
+    expect(chosen()).toBe('Reşmal for Rojda');
     expect(sendButton().getAttribute('aria-disabled')).not.toBe('true');
     expect(client.calls.some((c) => c.path === '/gifts')).toBe(false);
     fireEvent.click(sendButton());
     await waitFor(() => expect(onSent).toHaveBeenCalled());
-    expect(client.calls.find((c) => c.path === '/gifts')?.body).toMatchObject({ sku: BELEM.sku, expectedPrice: 2_000 });
+    expect(client.calls.find((c) => c.path === '/gifts')?.body).toMatchObject({ sku: KON.sku, expectedPrice: 220 });
   });
 
   it('lets a bag gift with too few for everyone be chosen like the rest, and says so when it is sent', async () => {

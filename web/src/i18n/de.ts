@@ -6180,7 +6180,7 @@ export const de: Catalogue = {
   'plus.perk.host': 'Veranstalte Quizabende für bis zu {count} Leute. Alle spielen kostenlos mit.',
   'plus.perk.games': 'Jedes Spiel, so oft du willst: allein oder mit Freunden, die kostenlos mitspielen.',
   'plus.perk.offline': 'Nimm {count} Einheiten auf dem Handy mit, für den Flug und das Dorf',
-  'plus.perk.boxValue': 'Jeden Monat: ein saisonaler Look zum Behalten, {gifts} Rosensträuße zum Verschenken und {zer} Zêr (im Wert von {value}) für Looks und Geschenke',
+  'plus.perk.boxValue': 'Jeden Monat: ein saisonaler Look zum Behalten, ein Rosenstrauß zum Verschenken und {zer} Zêr (im Wert von {value}) für Looks und Geschenke',
   'plus.perk.royal': 'Fall als Mitglied auf: Krone, königlicher Rahmen, goldener Tag und goldene Taube, solange du dabei bist',
   'plus.perk.earnLessons': 'Deine Lektionen bringen dir Zêr für Looks und Geschenke',
   'plus.perk.busyWeek': 'Eine volle Woche reißt deine Serie nicht ab: zweimal Serienschutz und jeden Monat eine kostenlose Rückholung',

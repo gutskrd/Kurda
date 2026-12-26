@@ -16,7 +16,7 @@ export const VAULT_SELL_RATE = 0.7;
 export const VAULT_HOLD_DAYS = 7;
 
 /** The most Zêr the vault pays one person in a UTC calendar month. */
-export const VAULT_MONTHLY_ZER = 3000;
+export const VAULT_MONTHLY_ZER = 1000;
 
 /** Sales one page of the history holds unless asked for fewer. */
 export const VAULT_SALES_PAGE = 20;

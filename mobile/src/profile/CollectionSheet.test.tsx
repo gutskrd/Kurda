@@ -286,9 +286,9 @@ describe('the collection', () => {
     const at = '2026-11-01T00:00:00.000Z';
     const gift = (sku: string, category = 'gift') => ({ sku, name: sku, category, assetUrl: null, count: 1, lastAt: at, people: [] });
     expect(wallItemOf(gift('plus-gift-year', 'plus_gift'))).toMatchObject({ plus: 'year', tier: 'legendary', price: null });
-    expect(wallItemOf(gift('gift-heyv'))).toMatchObject({ plus: null, tier: 'grand', price: 20_000 });
+    expect(wallItemOf(gift('gift-heyv'))).toMatchObject({ plus: null, tier: 'grand', price: 425 });
     expect(wallItemOf(gift('gift-pet'))).toMatchObject({ tier: 'legendary' });
-    expect(wallItemOf(gift('gift-saz'))).toMatchObject({ tier: 'rare', price: 1_000 });
+    expect(wallItemOf(gift('gift-saz'))).toMatchObject({ tier: 'rare', price: 140 });
     expect(wallItemOf(gift('bg-sky', 'background'))).toMatchObject({ plus: null, tier: 'common', price: null });
     expect(wallPlusOf([wallItemOf(gift('gift-saz'))])).toBeNull();
     expect(wallPlusOf([{ ...wallItemOf(gift('plus-gift-month', 'plus_gift')), people: [{ person: null, at }] }])).toEqual({ term: 'month', from: null });

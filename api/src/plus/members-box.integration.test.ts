@@ -128,7 +128,7 @@ describe.skipIf(!DATABASE_URL)('the members’ box (integration)', () => {
     const refunded = await learner();
     await subs.keep('google', store('paid', 'p1', { expiresAt: '2026-10-20T10:00:00Z' }), refunded.id, new Date('2026-09-20T10:00:00Z'));
     await boxes.ensure(refunded.id, new Date('2026-09-21T10:00:00Z'));
-    await wallet.debit({ userId: refunded.id, currency: 'zer', amount: 100, reason: 'shop_purchase', idempotencyKey: `mbox-spend-${suffix}` });
+    await wallet.debit({ userId: refunded.id, currency: 'zer', amount: 60, reason: 'shop_purchase', idempotencyKey: `mbox-spend-${suffix}` });
     await subs.keep('google', store('paid', 'p1', { state: 'revoked', expiresAt: '2026-10-20T10:00:00Z' }), null, new Date('2026-09-25T10:00:00Z'));
     expect((await wallet.balances(refunded.id)).zer).toBe(0);
     expect((await boxes.view(refunded.id, new Date('2026-09-25T10:00:00Z'))).freeGifts).toBe(0);
@@ -152,7 +152,7 @@ describe.skipIf(!DATABASE_URL)('the members’ box (integration)', () => {
     await pool.query(`INSERT INTO family_members (user_id, family_id, role) VALUES ($1, $2, 'adult')`, [adult.id, family]);
     await boxes.ensure(owner.id, new Date('2026-10-21T10:00:00Z'));
     await boxes.ensure(adult.id, new Date('2026-10-21T10:00:00Z'));
-    await wallet.debit({ userId: adult.id, currency: 'zer', amount: 400, reason: 'shop_purchase', idempotencyKey: `mbox-fam-spend-${suffix}` });
+    await wallet.debit({ userId: adult.id, currency: 'zer', amount: 40, reason: 'shop_purchase', idempotencyKey: `mbox-fam-spend-${suffix}` });
 
     await subs.keep('google', store('fam', 'f1', { state: 'revoked', expiresAt: '2026-11-20T10:00:00Z' }, FAMILY_MONTHLY_STORE_ID), null, new Date('2026-10-25T10:00:00Z'));
     expect((await wallet.balances(owner.id)).zer).toBe(0);
@@ -162,7 +162,7 @@ describe.skipIf(!DATABASE_URL)('the members’ box (integration)', () => {
       `SELECT r.evidence FROM fraud_reviews r JOIN account_holds h ON h.user_id = r.user_id WHERE r.user_id = $1`,
       [owner.id],
     );
-    expect(hold.rows.map((r) => r.evidence.owed)).toEqual([{ [adult.id]: 400 }]);
+    expect(hold.rows.map((r) => r.evidence.owed)).toEqual([{ [adult.id]: 40 }]);
     expect((await pool.query(`SELECT 1 FROM account_holds WHERE user_id = $1`, [adult.id])).rowCount).toBe(0);
   });
 
