@@ -148,8 +148,8 @@ describe('the letters screen', () => {
     fireEvent.click(screen.getByTestId('letters-paper-send'));
     // Under Reduce Motion the flight ends at once, and the bird waits outside.
     expect(await screen.findByTestId('letters-out')).toBeTruthy();
-    expect(screen.getByText(/waiting out there with your letter until someone calls it/)).toBeTruthy();
-    expect(screen.getByText('No birds are out right now. Send yours, and someone may call it to their window.')).toBeTruthy();
+    expect(screen.getByText(/It waits until someone calls it/)).toBeTruthy();
+    expect(screen.getByText('No birds are waiting yet.')).toBeTruthy();
     expect(screen.getByTestId('letters-recall')).toBeTruthy();
     expect(client.calls.find((c) => c.path === '/letters/out')?.body).toEqual({ body: LETTER, decor: plain });
   });
@@ -160,7 +160,7 @@ describe('the letters screen', () => {
     testAuth.client = client;
     phoneWide();
     renderWithProviders(<LettersScreen onExit={() => undefined} />);
-    expect(await screen.findByText('2 birds are out there, each carrying a letter from someone your age.')).toBeTruthy();
+    expect(await screen.findByText('2 birds are waiting, each with a letter')).toBeTruthy();
     fireEvent.click(screen.getByTestId('letters-call'));
     // Their bird has landed with its letter beside yours.
     expect(await screen.findByText('Silav! Ez Baran im.')).toBeTruthy();
@@ -328,14 +328,18 @@ describe('the letters screen', () => {
     expect(client.calls.some((c) => c.path === '/letters/bird')).toBe(false);
   });
 
-  it('opens the bird picker from the paper too, closing the paper', async () => {
-    testAuth.client = fakeClient({ 'GET /letters?landings=1': ok(home({ bird: 1, zer: 900 })) });
-    renderWithProviders(<LettersScreen onExit={() => undefined} />);
-    fireEvent.click(await screen.findByTestId('letters-write'));
-    expect(screen.getByTestId('letters-paper-input')).toBeTruthy();
-    fireEvent.click(screen.getByTestId('letters-bird-change'));
-    expect(screen.getByText('Choose a new bird')).toBeTruthy();
+  it('writes on a page of its own, and Back returns to the window with the letter kept', async () => {
+    const onExit = vi.fn();
+    testAuth.client = fakeClient({ 'GET /letters?landings=1': ok(home({ bird: 1 })) });
+    renderWithProviders(<LettersScreen onExit={onExit} />);
+    await write(LETTER);
+    expect(screen.queryByTestId('letters-bird-change')).toBeNull();
+    expect(screen.queryByText('Letters')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Back' }));
     expect(screen.queryByTestId('letters-paper-input')).toBeNull();
+    expect(onExit).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByTestId('letters-write'));
+    expect((screen.getByTestId('letters-paper-input') as HTMLTextAreaElement).value).toBe(LETTER);
   });
 
   it('pays for a new bird once another is picked, and says so when the Zêr fall short', async () => {

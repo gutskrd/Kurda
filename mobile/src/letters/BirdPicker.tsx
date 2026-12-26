@@ -119,10 +119,10 @@ export function BirdPicker({
         {title}
       </Text>
       <Text style={[styles.status, { color: colors.textSecondary }]}>
-        {first ? t('letters.bird.chooseLead', { price: number(LETTER_BIRD_PRICE) }) : t('letters.bird.changeLead', { price: number(LETTER_BIRD_PRICE), zer: number(zer) })}
+        {first ? t('letters.bird.chooseLead') : t('letters.bird.changeLead', { price: number(LETTER_BIRD_PRICE), zer: number(zer) })}
       </Text>
       {/* What the price is worth, on its own line so it is never read as the balance's. */}
-      <Text style={[styles.status, { color: colors.textSecondary }]}>{`${number(LETTER_BIRD_PRICE)} Zêr · ${value(LETTER_BIRD_PRICE)}`}</Text>
+      {!first ? <Text style={[styles.status, { color: colors.textSecondary }]}>{`${number(LETTER_BIRD_PRICE)} Zêr · ${value(LETTER_BIRD_PRICE)}`}</Text> : null}
       {!first && typeof gewher === 'number' && onConfirmGems ? (
         <Text style={[styles.status, { color: colors.textSecondary }]} testID="letters-bird-gems-lead">
           {t('letters.bird.gemsLead', { price: number(LETTER_BIRD_GEWHER), count: number(gewher) })}

@@ -75,8 +75,6 @@ interface LetterComposerProps {
   sendLabel?: string;
   busy: boolean;
   onSend: (letter: ComposedLetter) => void;
-  /** Puts the paper away, for a letter started by choice. */
-  onCancel?: () => void;
   /** The server's refusal, if any. */
   error?: string | null;
   /** Opened by asking to write, so the pen goes straight to the paper. */
@@ -90,6 +88,16 @@ interface LetterComposerProps {
   /** The draft key for where this letter is written from (letters/drafts.ts); the screen drops it once sent. */
   draft?: string;
   testID?: string;
+  /** Lays the parts out in the caller's own way, for a page of its own; without it they stand one under another. */
+  children?: (parts: LetterParts) => React.ReactNode;
+}
+
+/** What a letter is written with: the paper and its tools, the counter, what is wrong with it if anything, and sending it. */
+export interface LetterParts {
+  desk: React.ReactNode;
+  count: React.ReactNode;
+  said: React.ReactNode;
+  send: () => void;
 }
 
 export function LetterComposer(props: LetterComposerProps): React.JSX.Element {
@@ -103,7 +111,6 @@ function LetterPaperComposer({
   sendLabel,
   busy,
   onSend,
-  onCancel,
   error,
   autoFocus = false,
   canDraw,
@@ -111,6 +118,7 @@ function LetterPaperComposer({
   host,
   draft: place,
   testID,
+  children,
 }: LetterComposerProps): React.JSX.Element {
   const { t } = useI18n();
   const { colors } = useTheme();
@@ -161,7 +169,48 @@ function LetterPaperComposer({
   };
   const bodySaid = problem && (problem !== 'short' || tried) ? t(PROBLEM[problem]) : null;
   const decorSaid = decorProblem ? t(DECOR_PROBLEM[decorProblem], { max: decorProblem === 'too-many-stickers' ? STICKERS_MAX : NOTES_MAX, most: NOTE_MAX }) : null;
-  const said = bodySaid ?? decorSaid ?? error ?? null;
+  const wrong = bodySaid ?? decorSaid ?? error ?? null;
+
+  const said = wrong ? (
+    <Text accessibilityLiveRegion="polite" testID={id('problem')} style={[styles.problem, dir.text, { color: colors.danger }]}>
+      {wrong}
+    </Text>
+  ) : null;
+  // A typewriter's counter, quiet in a corner, in the face being written in.
+  const count = (
+    <Text
+      accessibilityElementsHidden
+      importantForAccessibility="no-hide-descendants"
+      maxFontSizeMultiplier={fontScaleCap.fixedBox}
+      testID={id('count')}
+      style={[styles.count, faceFamily(fontOf(paper), '0'), { color: typed > LETTER_MAX ? colors.danger : colors.textSecondary }]}
+    >
+      {countLabel(typed, LETTER_MAX)}
+    </Text>
+  );
+  const desk = (
+    <PaperDesk
+      label={label}
+      hint={t('letters.hint')}
+      placeholder={t('letters.placeholder')}
+      body={body}
+      onBody={setBody}
+      paper={paper}
+      onPaper={setPaper}
+      drawing={drawing}
+      onDrawing={setDrawing}
+      placed={placed}
+      onPlaced={setPlaced}
+      stuck={stuck}
+      onStuck={setStuck}
+      canDraw={canDraw}
+      maxLength={LETTER_MAX + 200}
+      autoFocus={autoFocus}
+      host={host}
+      testID={testID}
+    />
+  );
+  if (children) return <>{children({ desk, count, said, send })}</>;
 
   return (
     <View style={styles.block}>
@@ -169,46 +218,12 @@ function LetterPaperComposer({
         <Text style={[styles.label, styles.fill, dir.text, { color: colors.textPrimary }]} accessibilityRole="header">
           {label}
         </Text>
-        {/* A typewriter's counter, quiet in a corner, in the face being written in. */}
-        <Text
-          accessibilityElementsHidden
-          importantForAccessibility="no-hide-descendants"
-          maxFontSizeMultiplier={fontScaleCap.fixedBox}
-          testID={id('count')}
-          style={[styles.count, faceFamily(fontOf(paper), '0'), { color: typed > LETTER_MAX ? colors.danger : colors.textSecondary }]}
-        >
-          {countLabel(typed, LETTER_MAX)}
-        </Text>
+        {count}
       </View>
-      <PaperDesk
-        label={label}
-        hint={t('letters.hint')}
-        placeholder={t('letters.placeholder')}
-        body={body}
-        onBody={setBody}
-        paper={paper}
-        onPaper={setPaper}
-        drawing={drawing}
-        onDrawing={setDrawing}
-        placed={placed}
-        onPlaced={setPlaced}
-        stuck={stuck}
-        onStuck={setStuck}
-        canDraw={canDraw}
-        maxLength={LETTER_MAX + 200}
-        autoFocus={autoFocus}
-        host={host}
-        testID={testID}
-      />
-
+      {desk}
       <Text style={[styles.hint, dir.text, { color: colors.textSecondary }]}>{t('letters.hint')}</Text>
-      {said ? (
-        <Text accessibilityLiveRegion="polite" testID={id('problem')} style={[styles.problem, dir.text, { color: colors.danger }]}>
-          {said}
-        </Text>
-      ) : null}
+      {said}
       <View style={[styles.actions, { flexDirection: dir.row }]}>
-        {onCancel ? <ClayButton label={t('common.cancel')} onPress={onCancel} variant="outline" disabled={busy} testID={id('cancel')} /> : null}
         <ClayButton label={busy ? t('letters.sending') : (sendLabel ?? t('letters.send'))} onPress={send} tone="primary" busy={busy} style={styles.send} testID={id('send')} />
       </View>
     </View>

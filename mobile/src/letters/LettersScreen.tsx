@@ -3,12 +3,13 @@ import { useIsFocused, useNavigation } from '@react-navigation/native';
 import { useCanBuy } from '../checkout/CheckoutProvider';
 import { plusOfferAllowed } from '../gifts/nudges';
 import { PLUS_PAGE_OPEN } from '../plus/open';
-import { KeyboardAvoidingView, StyleSheet, View } from 'react-native';
+import { KeyboardAvoidingView, StyleSheet, View, useWindowDimensions } from 'react-native';
 import { ScrollView } from '../theme/Scroll';
 import { Text } from '../theme/Text';
 import {
   BIRD_OUT_DAYS,
-  LETTER_FLIGHT,
+  LETTER_VIEW,
+  LETTER_VIEW_FLIGHT,
   PEN_PALS_MAX,
   firstLook,
   flightOf,
@@ -38,6 +39,7 @@ import {
 import { useAuth } from '../auth/AuthContext';
 import type { RootNavigation } from '../navigation/rootStack';
 import { ScreenHeader } from '../navigation/ScreenHeader';
+import { useGameBack } from '../navigation/hardwareBack';
 import { ClayButton, ErrorRetry, GradientBackground } from '../theme/glass';
 import { Skeleton, SkeletonText } from '../theme/Skeleton';
 import { PressableScale, Rise } from '../theme/MotionParts';
@@ -54,8 +56,9 @@ import { useReport } from '../reports/ask';
 import { describeError } from '../api/errors';
 import type { ApiError } from '../api/types';
 import { haptic } from '../feedback/haptics';
-import { LetterWindow, type WindowScene } from './LetterWindow';
+import { LetterWindow, letterViewHeight, type WindowScene } from './LetterWindow';
 import { BirdBadge, LetterSheet } from './LetterParts';
+import { LetterPage } from './LetterPage';
 import { LetterComposer, rememberPaper, rememberedPaper, type ComposedLetter } from './LetterComposer';
 import { usePaperScroll } from './usePaperScroll';
 import { letterErrorText } from './errors';
@@ -69,9 +72,6 @@ import { isHeld, rejectionOf } from '../pictures/review';
 import { usePageWidth } from '../theme/pageWidth';
 import { KEYBOARD_ROOM } from '../theme/keyboard';
 import { EmptyState } from '../theme/EmptyState';
-
-/** The window's maximum width; below it, the screen's width decides. */
-const WINDOW_MAX = 300;
 
 /** A correspondence id as a notification names it (`bird`); anything else is ignored. */
 const THREAD_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -92,10 +92,9 @@ const RETURNED: Record<LetterReturnReason, TranslationKey> = {
 type Kept = { name: string; threadId: string } | { name: null; threadId: null };
 
 /**
- * Letters by bird: writing to someone new in Kurdish, and your pen pals. The same screen as the website's
- * web/src/letters/LettersPage.tsx.
+ * Letters by bird: writing to someone new in Kurdish, and your pen pals.
  *
- * At the top is your window, with the waiting birds outside and their count below. The first time you choose your
+ * At the top is your window, as wide as the page, with the waiting birds outside and their count below. The first time you choose your
  * bird for free; later changes cost Zêr. You meet someone by sending your bird out with a letter until someone calls
  * it, or by calling a waiting bird to your window; answering it makes you pen pals, sending it on passes it to
  * someone else.
@@ -105,7 +104,8 @@ type Kept = { name: string; threadId: string } | { name: null; threadId: null };
  * latest read (useLettersHome.ts) and local actions, one letter at a time. A notification's `bird` lands first, or
  * its correspondence opens when there is nothing to land or the window is busy.
  *
- * Letters are written on your own paper (LetterComposer.tsx). A first letter to someone new carries no drawing; an
+ * Letters are written on your own paper (LetterComposer.tsx), a letter to someone new on a page of its own, which back
+ * leaves with the draft kept. A first letter to someone new carries no drawing; an
  * answer to a visitor may. Drafts are kept (drafts.ts), and an answer whose bird flew on is kept for that person's
  * correspondence or your own bird. Pen pals are listed below, most recent first, with whose turn it is. An answer whose
  * drawing waits for a person says so, since their bird cannot take it home until then; a drawing the check refuses says
@@ -274,11 +274,17 @@ export function LettersScreen({ onExit, bird, onBirdUsed }: { onExit: () => void
   }, [data, who, draftsReady]);
 
   // No window is drawn until the screen has a width.
-  const size = Math.max(0, Math.min(width - layout.gutter * 2, WINDOW_MAX));
+  const size = Math.max(0, width);
+  const screen = useWindowDimensions().height;
+  const viewHeight = letterViewHeight(size, screen);
+  // Inside the window's frame, on the line-end side.
+  const corner = ((LETTER_VIEW.width - LETTER_VIEW.opening.right) / LETTER_VIEW.width) * size + spacing.sm;
 
   const scene = look?.scene ?? null;
   const moment: WindowMoment = look?.moment ?? { kind: 'rest' };
   const visitor = look?.visitor ?? null;
+  /** The letter whose bird has touched down on the sill, though it may still be laying it out. */
+  const [down, setDown] = useState<string | null>(null);
   const out = scene !== null && (scene.own.kind === 'away' || moment.kind === 'waiting');
   const here = visitor !== null && scene !== null && (scene.visitor.kind === 'arriving' || scene.visitor.kind === 'here');
   // Nothing is happening on the sill, or only your bird's return, so the bird can be chosen.
@@ -286,7 +292,7 @@ export function LettersScreen({ onExit, bird, onBirdUsed }: { onExit: () => void
   // The bird is chosen while home and nothing else is going on: first before the first letter, later whenever wanted.
   const choosing = data !== null && data.refusal === null && !out && !here && calm && (!data.birdChosen || changing);
   // Your bird can be changed while home and idle; the button sits on the window itself.
-  const canChange = data !== null && data.refusal === null && data.birdChosen && !out && !here && !choosing && (calm || moment.kind === 'writing');
+  const canChange = data !== null && data.refusal === null && data.birdChosen && !out && !here && !choosing && calm;
   const pick = picked ?? data?.bird ?? 0;
   const shown = useMemo<WindowScene | null>(
     () => (choosing && scene && (scene.own.kind === 'home' || scene.own.kind === 'here') ? { ...scene, own: { kind: scene.own.kind, bird: pick } } : scene),
@@ -442,6 +448,7 @@ export function LettersScreen({ onExit, bird, onBirdUsed }: { onExit: () => void
   const touchdown = (spot: WindowSpot, seen = true): void => {
     const l = current.current;
     if (!l) return;
+    if (spot === 'sill' && l.visitor) setDown(l.visitor.letter.id);
     let letter: string | null = null;
     if (l.landing?.spot === spot && !l.landing.item.landed) letter = l.landing.item.letterId || null;
     else if (spot === 'own' && !l.landing && l.returned && !l.returned.landed) letter = l.returned.letterId;
@@ -556,9 +563,13 @@ export function LettersScreen({ onExit, bird, onBirdUsed }: { onExit: () => void
   let picker: React.ReactNode = null;
   if (data && scene && look) {
     const canCall = data.refusal === null && !here && room && data.birdsOut > 0 && data.callsLeft > 0;
-    // The waiting birds as one card: the first few, their count, and the way to call one.
+    // The waiting birds as one card: the first few, their count, and the way to call one; with none, one quiet line.
     const sky =
-      data.refusal === null && room && !here ? (
+      data.refusal !== null || !room || here ? null : data.birdsOut === 0 ? (
+        <Text style={quiet} testID="letters-sky">
+          {t('letters.sky.none')}
+        </Text>
+      ) : (
         <View style={[styles.sky, { backgroundColor: colors.surface, borderColor: colors.separator }]}>
           <View style={[styles.skyTop, { flexDirection: dir.row }]}>
             {data.sky.length > 0 ? (
@@ -571,25 +582,23 @@ export function LettersScreen({ onExit, bird, onBirdUsed }: { onExit: () => void
               </View>
             ) : null}
             <Text style={[styles.skyText, dir.text, { color: colors.textSecondary }]} testID="letters-sky">
-              {data.birdsOut === 0 ? t('letters.sky.none') : data.birdsOut === 1 ? t('letters.sky.one') : t('letters.sky.many', { count: data.birdsOut })}
+              {data.birdsOut === 1 ? t('letters.sky.one') : t('letters.sky.many', { count: data.birdsOut })}
             </Text>
           </View>
-          {data.birdsOut > 0 ? (
-            data.callsLeft > 0 ? (
-              <ClayButton
-                label={calling ? t('letters.calling') : t('letters.call')}
-                onPress={() => void call()}
-                busy={calling}
-                disabled={busy || !canCall}
-                style={styles.wide}
-                testID="letters-call"
-              />
-            ) : (
-              <Text style={[styles.skyText, dir.text, { color: colors.textSecondary }]}>{t('letters.callsDone')}</Text>
-            )
-          ) : null}
+          {data.callsLeft > 0 ? (
+            <ClayButton
+              label={calling ? t('letters.calling') : t('letters.call')}
+              onPress={() => void call()}
+              busy={calling}
+              disabled={busy || !canCall}
+              style={styles.wide}
+              testID="letters-call"
+            />
+          ) : (
+            <Text style={[styles.skyText, dir.text, { color: colors.textSecondary }]}>{t('letters.callsDone')}</Text>
+          )}
         </View>
-      ) : null;
+      );
     // A held account sees why there is no Write where the button would be.
     const writeButton = accountHeld ? (
       <HeldNotice style={styles.wide} />
@@ -643,7 +652,7 @@ export function LettersScreen({ onExit, bird, onBirdUsed }: { onExit: () => void
       status = <Text style={quiet}>{t('letters.visitor.sentOn', { name: moment.name })}</Text>;
     else if (here && visitor)
       status =
-        scene.visitor.kind === 'arriving' ? (
+        scene.visitor.kind === 'arriving' && down !== visitor.letter.id ? (
           <Text style={quiet}>{t('letters.visitor.coming')}</Text>
         ) : (
           <>
@@ -696,7 +705,7 @@ export function LettersScreen({ onExit, bird, onBirdUsed }: { onExit: () => void
           {sky}
         </>
       );
-    // The picker is the only thing under the window while choosing, as the paper is while writing.
+    // The picker is the only thing under the window while choosing.
     // A letter refused because the account is held puts the paper away, and the notice takes its place.
     else if (choosing || (moment.kind === 'writing' && !accountHeld)) status = null;
     else if (!room) status = <Text style={quiet}>{t('letters.full', { max: PEN_PALS_MAX })}</Text>;
@@ -736,32 +745,38 @@ export function LettersScreen({ onExit, bird, onBirdUsed }: { onExit: () => void
   }
 
   // A called bird's letter unfolds once it has landed; under Reduce Motion, at once.
-  const unfold = scene?.visitor.kind === 'arriving' && !reduce ? LETTER_FLIGHT.ms : null;
+  const unfold = scene?.visitor.kind === 'arriving' && !reduce ? LETTER_VIEW_FLIGHT.ms : null;
   const shownError = error && !here && moment.kind !== 'writing';
-  // Fixed words, so they stand from the first frame, the loading placeholder included.
-  const lead = <Text style={[styles.lead, dir.text, { color: colors.textSecondary }]}>{t('letters.lead')}</Text>;
+  const writing = moment.kind === 'writing' && canWrite;
+  const putAway = (): void => {
+    setError(null);
+    apply((l) => lookWithMoment(l, { kind: 'rest' }));
+  };
+  // Back from the paper is to the window, on every phone's own way back too.
+  useGameBack(writing ? putAway : null);
+
+  if (writing) return <LetterPage paper={data.paper ?? rememberedPaper()} draft={NEW_LETTER} busy={busy} error={error} onSend={(letter) => void send(letter)} onBack={putAway} />;
 
   return (
     <GradientBackground>
       <ScreenHeader title={t('letters.title')} onBack={onExit} hairline right={<LetterWidgetButton />} />
       <KeyboardAvoidingView style={styles.flex} behavior={KEYBOARD_ROOM}>
-        <ScrollView {...page.scroll} contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
+        <ScrollView {...page.scroll} key="window" contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
           {!data || !scene || !look || !draftsReady ? (
             home.error && !data ? (
               <ErrorRetry message={describeError(home.error, t)} onRetry={home.reload} />
             ) : (
-              <LettersSkeleton size={size} lead={lead} />
+              <LettersSkeleton size={size} height={viewHeight} />
             )
           ) : (
             <>
-              {lead}
               {shown ? (
-                // As wide as the window, so what sits on the window sits on it rather than past its edge.
-                <View style={[styles.windowSpot, { width: size }]}>
+                <View style={[styles.windowSpot, { width: size, height: viewHeight }]}>
                   {size > 0 ? (
                     <LetterWindow
                       scene={shown}
                       size={size}
+                      height={viewHeight}
                       onOwnGone={ownGone}
                       onVisitorGone={visitorGone}
                       onVisitorLanded={() => landedAt('sill')}
@@ -777,7 +792,7 @@ export function LettersScreen({ onExit, bird, onBirdUsed }: { onExit: () => void
                       accessibilityLabel={t('letters.bird.change')}
                       hitSlop={8}
                       testID="letters-bird-change"
-                      style={[styles.change, dir.row === 'row-reverse' ? styles.changeLeft : styles.changeRight, { flexDirection: dir.row, backgroundColor: colors.surface, borderColor: colors.separator }]}
+                      style={[styles.change, dir.row === 'row-reverse' ? { left: corner } : { right: corner }, { flexDirection: dir.row, backgroundColor: colors.surface, borderColor: colors.separator }]}
                     >
                       <Icon name="palette" size={15} color={colors.textPrimary} />
                       <Text style={[styles.changeText, { color: colors.textPrimary }]}>{t('letters.bird.change')}</Text>
@@ -811,26 +826,6 @@ export function LettersScreen({ onExit, bird, onBirdUsed }: { onExit: () => void
                   )
                 ) : null}
               </View>
-
-              {/* A first letter, to whoever calls your bird: paper and notes travel, a drawing waits until you are pen pals. */}
-              {moment.kind === 'writing' && canWrite ? (
-                <LetterComposer
-                  label={t('letters.yourLetter')}
-                  busy={busy}
-                  onSend={(letter) => void send(letter)}
-                  onCancel={() => {
-                    setError(null);
-                    apply((l) => lookWithMoment(l, { kind: 'rest' }));
-                  }}
-                  error={error}
-                  autoFocus
-                  canDraw={false}
-                  paper={data.paper ?? rememberedPaper()}
-                  host={page.host}
-                  draft={NEW_LETTER}
-                  testID="letters-paper"
-                />
-              ) : null}
 
               {here && visitor ? (
                 <Rise key={visitor.letter.id} delay={unfold}>
@@ -937,7 +932,7 @@ export function LettersScreen({ onExit, bird, onBirdUsed }: { onExit: () => void
                   </PressableScale>
                   {howOpen ? (
                     <View style={styles.howLines}>
-                      {(['letters.how.call', 'letters.how.ages', 'letters.how.turns', 'letters.how.safe'] as const).map((key) => (
+                      {(['letters.lead', 'letters.how.call', 'letters.how.ages', 'letters.how.turns', 'letters.how.safe'] as const).map((key) => (
                         <Text key={key} style={[styles.howLine, dir.text, { color: colors.textSecondary }]}>
                           {t(key)}
                         </Text>
@@ -954,13 +949,12 @@ export function LettersScreen({ onExit, bird, onBirdUsed }: { onExit: () => void
   );
 }
 
-/** The loading state in the screen's own shape: the intro (`lead`), the window, its button and the pen pals' heading. */
-function LettersSkeleton({ size, lead }: { size: number; lead: React.ReactNode }): React.JSX.Element {
+/** The loading state in the screen's own shape: the window, its button and the pen pals' heading. */
+function LettersSkeleton({ size, height }: { size: number; height: number }): React.JSX.Element {
   const { t } = useI18n();
   return (
     <View style={styles.skeleton} accessibilityLabel={t('common.loading')} testID="letters-loading">
-      {lead}
-      {size > 0 ? <Skeleton width={size} height={size} radius={radii.xl} style={styles.skeletonWindow} /> : null}
+      {size > 0 ? <Skeleton width={size} height={height} radius={radii.none} style={styles.windowSpot} /> : null}
       <Skeleton height={50} radius={radii.pill} />
       <SkeletonText size={typography.sizes.text} width={96} />
     </View>
@@ -970,10 +964,9 @@ function LettersSkeleton({ size, lead }: { size: number; lead: React.ReactNode }
 const styles = StyleSheet.create({
   flex: { flex: 1 },
   skeleton: { gap: spacing.lg },
-  skeletonWindow: { alignSelf: 'center' },
-  windowSpot: { alignSelf: 'center' },
+  // From edge to edge of the page, against the header.
+  windowSpot: { alignSelf: 'center', marginTop: -layout.gutter, marginHorizontal: -layout.gutter },
   content: { padding: layout.gutter, paddingBottom: spacing.xxl, gap: spacing.lg },
-  lead: { fontSize: typography.sizes.text, lineHeight: 21 },
   hero: { alignItems: 'center', gap: spacing.sm, marginTop: -spacing.sm },
   status: { fontSize: typography.sizes.text, lineHeight: 23, textAlign: 'center', maxWidth: 360 },
   strong: { fontWeight: typography.weights.bold },
@@ -999,9 +992,6 @@ const styles = StyleSheet.create({
     borderRadius: radii.pill,
     borderWidth: StyleSheet.hairlineWidth * 2,
   },
-  // In the window's corner on the line-end side.
-  changeRight: { right: spacing.sm + 2 },
-  changeLeft: { left: spacing.sm + 2 },
   changeText: { fontSize: typography.sizes.text, fontWeight: typography.weights.semibold },
   how: { borderRadius: radii.lg, borderWidth: StyleSheet.hairlineWidth * 2, paddingHorizontal: spacing.md },
   howLines: { gap: spacing.sm, paddingBottom: spacing.md, paddingStart: 18 + spacing.sm + 2 },

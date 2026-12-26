@@ -21,6 +21,7 @@ vi.mock('./LetterWindow', async () => {
     onVisitorLanded?: () => void;
   };
   return {
+    letterViewHeight: () => 300,
     LetterWindow: ({ scene, onTouchdown, onOwnLanded, onVisitorLanded }: Props) => {
       const ownArrived = useEffectEvent(() => {
         onTouchdown?.('own');
