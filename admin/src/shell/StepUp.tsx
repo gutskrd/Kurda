@@ -6,7 +6,7 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import { api, ApiError, onStepUp } from '../api';
 import { PasskeyProblem, signWithPasskey } from '../passkey';
-import { Button, Dialog, FormActions, TextInput, describeError, errorLine } from '../ui';
+import { Button, CodeField, Dialog, FormActions, describeError, errorLine } from '../ui';
 
 type Method = 'passkey' | 'code';
 
@@ -50,10 +50,14 @@ export function StepUp(): React.JSX.Element | null {
   return <StepUpDialog key={ask.method} ask={ask} onMethod={(method) => setAsk({ ...ask, method })} />;
 }
 
+/** How long "Verified" stands before the question closes. */
+const SEEN_MS = 450;
+
 function StepUpDialog({ ask, onMethod }: { ask: Ask; onMethod: (m: Method) => void }): React.JSX.Element {
   const id = useId();
   const [code, setCode] = useState('');
   const [busy, setBusy] = useState(false);
+  const [passed, setPassed] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
   const sending = useRef(false);
 
@@ -88,6 +92,8 @@ function StepUpDialog({ ask, onMethod }: { ask: Ask; onMethod: (m: Method) => vo
     setProblem(null);
     try {
       await api('/admin/step-up', { method: 'POST', body: { code: value } });
+      setPassed(true);
+      await new Promise((done) => setTimeout(done, SEEN_MS));
       ask.answer(true);
     } catch (err) {
       setProblem(proofProblem(err));
@@ -145,21 +151,26 @@ function StepUpDialog({ ask, onMethod }: { ask: Ask; onMethod: (m: Method) => vo
           }}
         >
           <p className="dialog-text">This change needs a fresh check. Enter the current code from your authenticator app.</p>
-          <TextInput
-            label="Six-digit code"
+          <label className="code-label" htmlFor={`${id}-code`}>
+            Six-digit code
+          </label>
+          <CodeField
+            id={`${id}-code`}
             value={code}
-            error={problem ?? undefined}
-            inputMode="numeric"
-            autoComplete="one-time-code"
-            placeholder="000000"
+            state={passed ? 'done' : busy ? 'checking' : problem ? 'wrong' : 'idle'}
+            describedBy={problem ? `${id}-problem` : undefined}
             autoFocus
-            onChange={(e) => {
-              const next = e.target.value.replace(/\D/g, '').slice(0, 6);
+            onChange={(next) => {
               setCode(next);
               if (problem) setProblem(null);
               if (next.length === 6 && next !== code) void withCode(next);
             }}
           />
+          {problem && (
+            <p id={`${id}-problem`} className="field-error" role="alert">
+              {problem}
+            </p>
+          )}
         </form>
       )}
     </Dialog>

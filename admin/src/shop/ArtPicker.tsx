@@ -140,7 +140,7 @@ export function ArtPicker({
             onError={() => setBroken(true)}
           />
         ) : (
-          <div className="art-frame-empty">
+          <div className={`art-frame-empty${broken ? '' : ' is-drop'}`}>
             <Icon name="upload" size={22} />
             <span>{broken ? 'This picture can’t be shown here' : `Drop ${names.a} picture here`}</span>
           </div>

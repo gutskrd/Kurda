@@ -14,6 +14,7 @@ import {
   EmptyState,
   ErrorState,
   Field,
+  FilterFold,
   PageHeader,
   Stat,
   Table,
@@ -30,6 +31,9 @@ import {
   useToast,
   waitText,
   type Column,
+  CodeField,
+  SwitchCard,
+  type CodeState,
 } from './index';
 
 interface Item {
@@ -872,5 +876,76 @@ describe('a toast with an action', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Take off sale' }));
     act(() => vi.advanceTimersByTime(TOAST_ACTION_MS + 10));
     expect(screen.queryByText('Off sale.')).not.toBeInTheDocument();
+  });
+});
+
+describe('a code field', () => {
+  function Field({ state = 'idle' as CodeState, start = '' }): React.JSX.Element {
+    const [value, setValue] = useState(start);
+    return (
+      <>
+        <label htmlFor="code">Code</label>
+        <CodeField id="code" value={value} onChange={setValue} state={state} />
+      </>
+    );
+  }
+  const cells = (): string[] => [...document.querySelectorAll('.code-cell')].map((c) => c.textContent ?? '');
+
+  it('takes a pasted code with its spaces, and fills one cell for each digit', async () => {
+    const user = userEvent.setup();
+    renderUi(<Field />);
+    await user.click(screen.getByLabelText('Code'));
+    await user.paste(' 314 159 26');
+    expect(screen.getByLabelText('Code')).toHaveValue('314159');
+    expect(cells()).toEqual(['3', '1', '4', '1', '5', '9']);
+  });
+
+  it('says a refused code is wrong to a screen reader too', () => {
+    renderUi(<Field state="wrong" />);
+    expect(screen.getByLabelText('Code')).toHaveAttribute('aria-invalid', 'true');
+  });
+});
+
+describe('a card with a switch', () => {
+  it('lies open while on and shut while off, opens at a tap on its name, and leaves the switching to its owner', async () => {
+    const user = userEvent.setup();
+    const toggle = vi.fn();
+    const card = (on: boolean): React.JSX.Element => (
+      <ul>
+        <SwitchCard title="Snow" label="Snow" on={on} onToggle={toggle}>
+          <button type="button">Edit</button>
+        </SwitchCard>
+      </ul>
+    );
+    const { rerender } = renderUi(card(false));
+    const name = screen.getByRole('button', { name: 'Snow' });
+    expect(name).toHaveAttribute('aria-expanded', 'false');
+    expect(screen.getByText('Edit').closest('.fold')).toHaveAttribute('inert');
+    await user.click(name);
+    expect(name).toHaveAttribute('aria-expanded', 'true');
+    await user.click(screen.getByRole('switch', { name: 'Snow' }));
+    expect(toggle).toHaveBeenCalledTimes(1);
+    expect(screen.getByRole('switch', { name: 'Snow' })).toHaveAttribute('aria-checked', 'false');
+    rerender(card(true));
+    expect(screen.getByRole('switch', { name: 'Snow' })).toHaveAttribute('aria-checked', 'true');
+    rerender(card(false));
+    expect(name).toHaveAttribute('aria-expanded', 'false');
+  });
+});
+
+describe('filters behind one button', () => {
+  it('says how many are set, and opens and shuts what they are in', async () => {
+    const user = userEvent.setup();
+    renderUi(
+      <FilterFold on={2}>
+        <input aria-label="Who" />
+      </FilterFold>,
+    );
+    const button = screen.getByRole('button', { name: /^Filters/ });
+    expect(button).toHaveTextContent('2');
+    expect(button).toHaveAttribute('aria-expanded', 'false');
+    await user.click(button);
+    expect(button).toHaveAttribute('aria-expanded', 'true');
+    expect(document.getElementById(button.getAttribute('aria-controls')!)).toContainElement(screen.getByLabelText('Who'));
   });
 });

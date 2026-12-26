@@ -11,15 +11,23 @@
   --text-dim: #8d9993;
 
   /* The page and what stands on it: canvas, a raised card one step up, controls and overlays a step above that. */
-  --canvas: #0e1211;
-  --surface: #151a18;
-  --surface-strong: #1a201e;
-  --surface-solid: #1b2220;
-  --surface-hover: #212825;
+  --canvas: #0c0f0e;
+  --surface: #161b19;
+  --surface-strong: #1b211f;
+  --surface-solid: #181e1c;
+  --surface-hover: #242b28;
+  /* The ground of a row, a field or a button inside a card: one quiet step away from the card. */
+  --inset: #1f2523;
+  --inset-hover: #272e2b;
+  /* What a button and a field stand on: the page's own white, or the inset ground once they are inside a card. */
+  --button: var(--surface);
+  --button-hover: var(--surface-hover);
+  /* What the words of a place stand on, for a fade that ends them. */
+  --ground: var(--canvas);
   /* The phone's top and bottom bars: the page shows faintly through them as it scrolls. */
   --chrome: rgba(14, 18, 17, 0.86);
-  --hairline: rgba(226, 238, 231, 0.1);
-  --separator: rgba(226, 238, 231, 0.07);
+  --hairline: rgba(226, 238, 231, 0.09);
+  --separator: rgba(226, 238, 231, 0.06);
   --control: rgba(226, 238, 231, 0.05);
   --control-hover: rgba(226, 238, 231, 0.09);
   /* A dark card's top edge catches a little light, in place of a shadow. */
@@ -43,9 +51,10 @@
   --focus: rgba(60, 203, 116, 0.32);
   --focus-ring: #67d996;
 
-  --radius: 12px;
-  --radius-sm: 8px;
-  --radius-xs: 6px;
+  --radius: 22px;
+  --radius-md: 16px;
+  --radius-sm: 12px;
+  --radius-xs: 8px;
   --shadow: var(--edge);
   --shadow-sm: none;
   --shadow-lg: 0 18px 48px rgba(0, 0, 0, 0.5), 0 2px 8px rgba(0, 0, 0, 0.3);
@@ -92,17 +101,19 @@
   --text-2: #36413b;
   --text-dim: #5d6a63;
 
-  --canvas: #f4f6f4;
+  --canvas: #eceeed;
   --surface: #ffffff;
+  --inset: #f4f6f5;
+  --inset-hover: #ebeeec;
   --surface-strong: #ffffff;
   --surface-solid: #ffffff;
-  --surface-hover: #eef2ef;
-  --chrome: rgba(244, 246, 244, 0.86);
-  --hairline: rgba(18, 38, 28, 0.13);
-  --separator: rgba(18, 38, 28, 0.08);
+  --surface-hover: #f4f6f5;
+  --chrome: rgba(236, 238, 237, 0.86);
+  --hairline: rgba(18, 38, 28, 0.1);
+  --separator: rgba(18, 38, 28, 0.07);
   --control: rgba(18, 38, 28, 0.04);
   --control-hover: rgba(18, 38, 28, 0.07);
-  --edge: 0 1px 2px rgba(16, 28, 22, 0.05);
+  --edge: 0 1px 2px rgba(16, 28, 22, 0.04), 0 10px 28px rgba(16, 28, 22, 0.05);
   --scrim: rgba(16, 28, 22, 0.32);
   --option-bg: #ffffff;
   --option-ink: #131a16;
@@ -122,7 +133,7 @@
 
   --shadow: var(--edge);
   --shadow-sm: 0 1px 2px rgba(16, 28, 22, 0.05);
-  --shadow-lg: 0 16px 40px rgba(16, 28, 22, 0.07), 0 2px 6px rgba(16, 28, 22, 0.06);
+  --shadow-lg: 0 24px 60px rgba(16, 28, 22, 0.14), 0 2px 8px rgba(16, 28, 22, 0.06);
 
   --ok: #19733a; --ok-bg: rgba(27, 122, 61, 0.1);
   --warn: #8a5500; --warn-bg: rgba(214, 140, 20, 0.13);
@@ -196,17 +207,17 @@ button {
   justify-content: center;
   gap: 6px;
   min-height: var(--control-h);
-  border: 1px solid var(--hairline);
-  background: var(--surface-strong);
+  border: 1px solid transparent;
+  background: var(--button);
   color: var(--text);
   border-radius: var(--radius-sm);
-  padding: 7px 14px;
+  padding: 7px 15px;
   line-height: 1.3;
   text-align: center;
   box-shadow: var(--shadow-sm);
   transition: background 0.14s ease, border-color 0.14s ease, box-shadow 0.14s ease, transform 0.06s ease;
 }
-@media (hover: hover) { button:hover { background: var(--surface-hover); } }
+@media (hover: hover) { button:hover { background: var(--button-hover); } }
 button:active { transform: translateY(0.5px); }
 /* A finger gets a press it can see, since there is no hover before it. */
 @media (pointer: coarse) {
@@ -220,8 +231,8 @@ button.primary {
   border-color: transparent;
 }
 @media (hover: hover) { button.primary:hover { background: var(--primary-hover); } }
-button.danger { color: var(--danger); border-color: color-mix(in srgb, var(--danger) 40%, var(--hairline)); }
-@media (hover: hover) { button.danger:hover { background: var(--bad-bg); } }
+button.danger { color: var(--danger); background: var(--bad-bg); box-shadow: none; }
+@media (hover: hover) { button.danger:hover { background: color-mix(in srgb, var(--danger) 20%, transparent); } }
 button.danger-solid { background: var(--danger); color: var(--danger-ink); border-color: transparent; }
 @media (hover: hover) { button.danger-solid:hover { background: color-mix(in srgb, var(--danger) 88%, var(--text)); } }
 button.ghost { border-color: transparent; background: transparent; box-shadow: none; }
@@ -244,13 +255,20 @@ input, select, textarea {
   min-height: var(--control-h);
   border: 1px solid var(--hairline);
   border-radius: var(--radius-sm);
-  background: var(--surface-strong);
+  background: var(--button);
   color: var(--text);
   width: 100%;
   line-height: 1.4;
   transition: border-color 0.14s ease, box-shadow 0.14s ease;
 }
 textarea { font: inherit; line-height: 1.5; }
+/* One chevron for every list of choices, in every browser: a grey that reads on both themes. */
+select {
+  appearance: none; -webkit-appearance: none; padding-right: 34px; text-overflow: ellipsis;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%23849189' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m4 6.2 4 4 4-4'/%3E%3C/svg%3E");
+  background-repeat: no-repeat; background-position: right 12px center; background-size: 14px;
+  field-sizing: content; min-width: 0; max-width: 100%;
+}
 /* A date and time field has a width of its own that grid and flex cells cannot shrink, so on a narrow
    form it ran past its column; it may scroll its own text instead. */
 input { min-width: 0; max-width: 100%; }
@@ -292,14 +310,15 @@ label { font-weight: 500; color: var(--text-2); }
 /* ---- Cards ------------------------------------------------------------- */
 .card {
   background: var(--surface);
-  border: 1px solid var(--hairline);
   border-radius: var(--radius);
   box-shadow: var(--shadow);
-  padding: 20px;
+  padding: 22px;
 }
 @media (max-width: 760px) {
-  .card { padding: 16px; border-radius: var(--radius-sm); }
+  .card { padding: 16px; border-radius: 20px; }
 }
+/* On a card, and on every layer above the page, buttons and fields stand on the inset ground instead of on white. */
+:is(.card, .drawer, .dialog, .palette, .menu) { --button: var(--inset); --button-hover: var(--inset-hover); --ground: var(--surface); --shadow-sm: none; }
 
 /* ---- A long job, running ----------------------------------------------- */
 /* The dictionary import takes about ninety minutes, so the one thing this has
@@ -322,7 +341,7 @@ table { width: 100%; border-collapse: collapse; }
 th, td { text-align: left; padding: 11px 14px; vertical-align: middle; }
 thead th {
   color: var(--text-dim); font-weight: 600; font-size: var(--fs-xs);
-  text-transform: uppercase; letter-spacing: 0.04em; border-bottom: 1px solid var(--separator);
+  border-bottom: 1px solid var(--separator);
 }
 tbody td { border-bottom: 1px solid var(--separator); color: var(--text-2); }
 tbody tr { transition: background 0.1s ease; }
@@ -333,15 +352,15 @@ td strong, td .name { color: var(--text); font-weight: 600; }
 /* ---- Status badges: small, muted --------------------------------------- */
 .badge {
   display: inline-flex; align-items: center;
-  padding: 2px 10px; border-radius: 999px;
-  font-size: var(--fs-xs); font-weight: 500; line-height: 1.5;
-  background: var(--control); color: var(--text-2); border: 1px solid var(--hairline);
+  padding: 3px 10px; border-radius: 999px;
+  font-size: var(--fs-xs); font-weight: 600; line-height: 1.5;
+  background: var(--control-hover); color: var(--text-2);
 }
-.badge.ok { background: var(--ok-bg); color: var(--ok); border-color: color-mix(in srgb, var(--ok) 24%, transparent); }
-.badge.mid { background: var(--warn-bg); color: var(--warn); border-color: color-mix(in srgb, var(--warn) 24%, transparent); }
+.badge.ok { background: var(--ok-bg); color: var(--ok); }
+.badge.mid { background: var(--warn-bg); color: var(--warn); }
 .badge.hi,
 /* For an empty Peyvok band, an inactive shop item and an unplayable base word. */
-.badge.danger { background: var(--bad-bg); color: var(--bad); border-color: color-mix(in srgb, var(--bad) 24%, transparent); }
+.badge.danger { background: var(--bad-bg); color: var(--bad); }
 
 
 /* ---- Monospace areas --------------------------------------------------- */
@@ -364,7 +383,7 @@ td strong, td .name { color: var(--text); font-weight: 600; }
 .bars .b { flex: 1 1 0; max-width: 32px; background: var(--text-2); border-radius: 3px 3px 0 0; min-height: 2px; opacity: 0.8; transition: opacity 0.1s ease; }
 @media (hover: hover) { .bars .b:hover { opacity: 1; } }
 .funnel-step { margin: 12px 0; }
-.funnel-track { background: var(--control); border: 1px solid var(--hairline); border-radius: var(--radius-xs); overflow: hidden; height: 24px; }
+.funnel-track { background: var(--inset); border: 1px solid transparent; border-radius: var(--radius-xs); overflow: hidden; height: 24px; }
 .funnel-fill { height: 100%; background: var(--text); border-radius: var(--radius-xs); min-width: 2px; opacity: 0.82; }
 .funnel-label { display: flex; justify-content: space-between; font-size: var(--fs-sm); margin-bottom: 5px; color: var(--text-2); }
 
@@ -604,7 +623,7 @@ td strong, td .name { color: var(--text); font-weight: 600; }
 
 .aa-studio { display: grid; gap: 10px; }
 .aa-studio-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
-.aa-say-label { font-size: var(--fs-xs); font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; color: var(--text-dim); margin-top: 6px; }
+.aa-say-label { font-size: var(--fs-xs); font-weight: 600; color: var(--text-dim); margin-top: 6px; }
 .aa-say { font-size: var(--fs-display); font-weight: 600; line-height: 1.15; letter-spacing: -0.01em; color: var(--text); word-break: break-word; }
 .aa-hint { color: var(--text-2); }
 .aa-for { font-size: var(--fs-sm); }
@@ -681,7 +700,7 @@ button.la-play, button.la-row-main { -webkit-backdrop-filter: none; backdrop-fil
 /* ---- Speaking characters: who says it, the preview, the jobs over every recording ---- */
 .voice-row { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 14px 28px; padding: 4px 0 10px; }
 .voice-pick { display: grid; gap: 6px; min-width: 0; }
-.voice-pick-label { font-size: var(--fs-xs); font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; color: var(--text-dim); }
+.voice-pick-label { font-size: var(--fs-xs); font-weight: 600; color: var(--text-dim); }
 .voice-pick-options { display: grid; grid-template-columns: repeat(4, minmax(64px, 76px)); gap: 6px; }
 .voice-pick-options:has(> :nth-child(3):last-child) { grid-template-columns: repeat(3, minmax(64px, 76px)); }
 button.voice-pick-option {
@@ -728,7 +747,7 @@ button.voice-pick-option.is-on { background: var(--surface-strong); border-color
 .vc-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 16px; margin-bottom: 12px; }
 .vc-bar p { margin: 0; font-variant-numeric: tabular-nums; }
 .vc-rows { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; }
-.vc-row { display: grid; gap: 8px; min-width: 0; padding: 14px; border: 1px solid var(--hairline); border-radius: var(--radius-sm); background: var(--surface); }
+.vc-row { display: grid; gap: 8px; min-width: 0; padding: 14px; border: 1px solid transparent; border-radius: var(--radius-sm); background: var(--inset); }
 .vc-row-what { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 10px; overflow-wrap: anywhere; }
 .vc-row-play { display: block; width: 100%; max-width: 420px; height: 40px; }
 .vc-row-who, .vc-row-hint { margin: 0; }
@@ -821,7 +840,7 @@ textarea.st-body { font-size: var(--fs-field); line-height: 1.65; resize: vertic
 }
 
 .st-tally { flex-wrap: wrap; gap: 6px; }
-.st-q { border: 1px solid var(--hairline); border-radius: var(--radius-sm); background: var(--control); }
+.st-q { border: 1px solid transparent; border-radius: var(--radius-sm); background: var(--inset); }
 .st-q:focus { outline: none; }
 .st-q > summary {
   display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
@@ -882,7 +901,7 @@ button.st-go {
 .st-choice legend { font-weight: 500; padding: 0; margin-bottom: 4px; }
 .st-choice-option {
   display: flex; align-items: flex-start; gap: 10px; padding: 8px 10px; border-radius: var(--radius-xs);
-  border: 1px solid var(--hairline); background: var(--control); cursor: pointer; line-height: 1.4;
+  border: 1px solid transparent; background: var(--inset); cursor: pointer; line-height: 1.4;
 }
 .st-choice-option.is-on { border-color: var(--text); background: var(--surface-strong); }
 .st-choice-option input { margin: 3px 0 0; flex: none; width: 18px; height: 18px; }
@@ -890,7 +909,7 @@ button.st-go {
 
 .st-covers { display: grid; gap: 8px; grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); }
 button.st-cover {
-  display: grid; gap: 4px; justify-items: stretch; min-height: 0; padding: 4px 4px 6px; text-align: start;
+  display: grid; grid-template-columns: minmax(0, 1fr); gap: 4px; justify-items: stretch; min-height: 0; padding: 4px 4px 6px; text-align: start;
   background: var(--control); border-color: transparent; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none;
 }
 @media (hover: hover) { button.st-cover:hover { background: var(--control-hover); } }
@@ -945,7 +964,7 @@ button.st-cover.is-on { background: var(--surface-strong); border-color: var(--t
 .st-audio .la-studio { padding-inline-start: 12px; }
 
 .st-versions, .st-link-results { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
-.st-version { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; padding: 8px 10px; border: 1px solid var(--hairline); border-radius: var(--radius-xs); }
+.st-version { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; padding: 8px 10px; border: 1px solid transparent; border-radius: var(--radius-xs); background: var(--inset); }
 .st-version > a, .st-version > span[lang] { flex: 1 1 200px; min-width: 0; font-weight: 500; }
 .st-link { display: grid; gap: 10px; }
 .st-link > button { justify-self: start; }

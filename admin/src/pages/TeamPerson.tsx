@@ -390,6 +390,7 @@ function PermissionRow({
   return (
     <li className={`team-perm${unsaved ? ' is-unsaved' : ''}`}>
       <Checkbox
+        toggle
         label={
           <>
             {def.label} {badges}

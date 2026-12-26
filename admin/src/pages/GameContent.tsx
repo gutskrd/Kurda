@@ -69,6 +69,13 @@ import {
 import { IdentityFields, QuestionTemplateFields, WordPicker } from './GameWordCards';
 import { ProverbFields, RiddleFields, TranslationsPanel } from './LoreFields';
 
+/** What can be made into drafts from content that is already published. */
+const IMPORTS: readonly { from: GameContentImport; label: string }[] = [
+  { from: 'lessons', label: 'Sentences from lessons' },
+  { from: 'stories', label: 'Passages from stories' },
+  { from: 'vocabulary', label: 'Starter word cards from vocabulary' },
+];
+
 /**
  * Game content: the learning games' rows (sentences, passages, case files, cards), written, imported, reviewed and
  * published as stories are (api/src/games/content-admin.ts).
@@ -166,21 +173,20 @@ function GameContentHome({ tab }: { tab: 'rows' | 'readiness' | 'words' }): Reac
             title="Import from approved content"
             description="Makes drafts from what is already published, without typing the Kurdish again: lessons’ sentences with their English and accepted orders, stories’ paragraphs with their glossary words to hide, and Impostor’s word cards — published words sorted into starter categories by their meaning, whose category names wait for a native speaker. Each draft still needs review. Running an import twice adds nothing new."
           >
-            <div className="row">
-              {GAME_DIALECTS.map((d) => (
-                <span key={d} className="row">
-                  <Button icon="upload" busy={importing} onClick={() => void runImport('lessons', d)}>
-                    Sentences from lessons ({GAME_DIALECT_NAME[d]})
-                  </Button>
-                  <Button icon="upload" busy={importing} onClick={() => void runImport('stories', d)}>
-                    Passages from stories ({GAME_DIALECT_NAME[d]})
-                  </Button>
-                  <Button icon="upload" busy={importing} onClick={() => void runImport('vocabulary', d)}>
-                    Starter word cards from vocabulary ({GAME_DIALECT_NAME[d]})
-                  </Button>
-                </span>
+            <ul className="rows">
+              {IMPORTS.map(({ from, label }) => (
+                <li key={from} className="row-line gc-import">
+                  <strong className="row-title">{label}</strong>
+                  <span className="row">
+                    {GAME_DIALECTS.map((d) => (
+                      <Button key={d} icon="upload" busy={importing} onClick={() => void runImport(from, d)} aria-label={`${label} (${GAME_DIALECT_NAME[d]})`}>
+                        {GAME_DIALECT_NAME[d]}
+                      </Button>
+                    ))}
+                  </span>
+                </li>
               ))}
-            </div>
+            </ul>
           </Section>
           <Rows />
         </>
@@ -244,52 +250,54 @@ function Rows(): React.JSX.Element {
           <Icon name="search" size={16} />
           <input type="search" aria-label="Search the content" placeholder="Search the content" value={filter.query} onChange={(e) => setFilter({ query: e.target.value })} />
         </div>
-        <select aria-label="Game" value={filter.game} onChange={(e) => setFilter({ game: e.target.value as GameContentFilter['game'], kind: 'all' })}>
-          <option value="all">Every game</option>
-          {LEARN_GAMES.filter((g) => g.contentKinds.length > 0).map((g) => (
-            <option key={g.id} value={g.id}>
-              {GAME_NAME[g.id]}
-            </option>
-          ))}
-        </select>
-        <select aria-label="Kind" value={filter.kind} onChange={(e) => setFilter({ kind: e.target.value as GameContentFilter['kind'] })}>
-          <option value="all">Every kind</option>
-          {kinds.map((k) => (
-            <option key={k} value={k}>
-              {KIND_NAME[k]}
-            </option>
-          ))}
-        </select>
-        <select aria-label="Variety" value={filter.dialect} onChange={(e) => setFilter({ dialect: e.target.value as GameContentFilter['dialect'] })}>
-          <option value="all">Both varieties</option>
-          {GAME_DIALECTS.map((d) => (
-            <option key={d} value={d}>
-              {GAME_DIALECT_NAME[d]}
-            </option>
-          ))}
-        </select>
-        <select aria-label="Level" value={String(filter.level)} onChange={(e) => setFilter({ level: e.target.value === 'all' ? 'all' : Number(e.target.value) })}>
-          <option value="all">Every level</option>
-          {GAME_LEVELS.map((l) => (
-            <option key={l} value={l}>
-              Level {l}
-            </option>
-          ))}
-        </select>
-        <select aria-label="Status" value={filter.status} onChange={(e) => setFilter({ status: e.target.value as GameContentFilter['status'] })}>
-          <option value="all">Any status</option>
-          {(Object.keys(STATUS_LABEL) as Array<keyof typeof STATUS_LABEL>).map((s) => (
-            <option key={s} value={s}>
-              {STATUS_LABEL[s]}
-            </option>
-          ))}
-        </select>
-        <select aria-label="Review" value={filter.review} onChange={(e) => setFilter({ review: e.target.value as GameContentFilter['review'] })}>
-          <option value="all">Reviewed or not</option>
-          <option value="unreviewed">Unreviewed</option>
-          <option value="approved">Approved</option>
-          <option value="reported">Reported by players</option>
-        </select>
+        <div className="tool-row">
+          <select aria-label="Game" value={filter.game} onChange={(e) => setFilter({ game: e.target.value as GameContentFilter['game'], kind: 'all' })}>
+            <option value="all">Every game</option>
+            {LEARN_GAMES.filter((g) => g.contentKinds.length > 0).map((g) => (
+              <option key={g.id} value={g.id}>
+                {GAME_NAME[g.id]}
+              </option>
+            ))}
+          </select>
+          <select aria-label="Kind" value={filter.kind} onChange={(e) => setFilter({ kind: e.target.value as GameContentFilter['kind'] })}>
+            <option value="all">Every kind</option>
+            {kinds.map((k) => (
+              <option key={k} value={k}>
+                {KIND_NAME[k]}
+              </option>
+            ))}
+          </select>
+          <select aria-label="Variety" value={filter.dialect} onChange={(e) => setFilter({ dialect: e.target.value as GameContentFilter['dialect'] })}>
+            <option value="all">Both varieties</option>
+            {GAME_DIALECTS.map((d) => (
+              <option key={d} value={d}>
+                {GAME_DIALECT_NAME[d]}
+              </option>
+            ))}
+          </select>
+          <select aria-label="Level" value={String(filter.level)} onChange={(e) => setFilter({ level: e.target.value === 'all' ? 'all' : Number(e.target.value) })}>
+            <option value="all">Every level</option>
+            {GAME_LEVELS.map((l) => (
+              <option key={l} value={l}>
+                Level {l}
+              </option>
+            ))}
+          </select>
+          <select aria-label="Status" value={filter.status} onChange={(e) => setFilter({ status: e.target.value as GameContentFilter['status'] })}>
+            <option value="all">Any status</option>
+            {(Object.keys(STATUS_LABEL) as Array<keyof typeof STATUS_LABEL>).map((s) => (
+              <option key={s} value={s}>
+                {STATUS_LABEL[s]}
+              </option>
+            ))}
+          </select>
+          <select aria-label="Review" value={filter.review} onChange={(e) => setFilter({ review: e.target.value as GameContentFilter['review'] })}>
+            <option value="all">Reviewed or not</option>
+            <option value="unreviewed">Unreviewed</option>
+            <option value="approved">Approved</option>
+            <option value="reported">Reported by players</option>
+          </select>
+        </div>
       </div>
       <Table
         caption="Game content"

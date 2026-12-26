@@ -260,15 +260,17 @@ export function WordPicker({ kind, dialect: fixed }: { kind: WordCardKind; diale
           <Icon name="search" size={16} />
           <input type="search" aria-label="Search the words" placeholder="A Kurdish word or a meaning" value={query} onChange={(e) => setQuery(e.target.value)} />
         </div>
-        {!fixed && (
-          <select aria-label="Variety" value={dialect} onChange={(e) => setDialect(e.target.value as GameDialect)}>
-            {GAME_DIALECTS.map((d) => (
-              <option key={d} value={d}>
-                {GAME_DIALECT_NAME[d]}
-              </option>
-            ))}
-          </select>
-        )}
+        <div className="tool-row">
+          {!fixed && (
+            <select aria-label="Variety" value={dialect} onChange={(e) => setDialect(e.target.value as GameDialect)}>
+              {GAME_DIALECTS.map((d) => (
+                <option key={d} value={d}>
+                  {GAME_DIALECT_NAME[d]}
+                </option>
+              ))}
+            </select>
+          )}
+        </div>
       </div>
       {list.error ? <Banner tone="bad">{errorLine(list.error, 'the words')}</Banner> : null}
       {list.loading && !list.data ? <p className="subtle">Looking…</p> : null}

@@ -859,16 +859,18 @@ export function YourRecording(): React.JSX.Element {
   else if (people.length === 0) body = <p className="subtle">No voice is linked to your account yet.</p>;
   else
     body = (
-      <ul className="dash-rec-list">
+      <ul className="rows">
         {people.map((p) => (
-          <li key={p.id} className="dash-rec">
-            <div className="dash-rec-text">
-              <span className="dash-rec-label">{p.name}</span>
-              <span className="subtle">{leftText(p)}</span>
-            </div>
-            <a className="button-link" href={personHref(p.id)} aria-label={`Record ${p.name}’s lines`}>
-              Record
-              <Icon name="chevronRight" size={16} />
+          <li key={p.id}>
+            <a className="row-link" href={personHref(p.id)} aria-label={`Record ${p.name}’s lines`}>
+              <Avatar person={p} size={40} />
+              <span className="row-text">
+                <span className="row-title">{p.name}</span>
+                <span className="row-sub">{leftText(p)}</span>
+              </span>
+              <span className="row-go">
+                <Icon name="arrowRight" size={16} />
+              </span>
             </a>
           </li>
         ))}

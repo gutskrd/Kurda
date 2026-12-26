@@ -4,67 +4,65 @@
 .button-link {
   display: inline-flex; align-items: center; justify-content: center; gap: 6px;
   min-height: var(--control-h); padding: 7px 14px; border-radius: var(--radius-sm);
-  border: 1px solid var(--hairline); background: var(--surface-strong); color: var(--text);
+  background: var(--button); color: var(--text);
   font-weight: 500; box-shadow: var(--shadow-sm); white-space: nowrap;
 }
-@media (hover: hover) { .button-link:hover { background: var(--surface-hover); color: var(--text); } }
-.button-link.primary { background: var(--primary); color: var(--primary-ink); border-color: transparent; }
+@media (hover: hover) { .button-link:hover { background: var(--button-hover); color: var(--text); } }
+.button-link.primary { background: var(--primary); color: var(--primary-ink); }
 @media (hover: hover) { .button-link.primary:hover { background: var(--primary-hover); color: var(--primary-ink); } }
 
 /* ---- The dashboard ------------------------------------------------------------ */
 .stats.is-flat { margin-bottom: 0; }
-.stats.is-flat .stat { box-shadow: none; background: var(--surface-strong); border-color: var(--hairline); }
 .section .stats { margin-bottom: 0; }
-.section .stat { box-shadow: none; background: var(--surface-strong); border-color: var(--hairline); }
+.section .stat { box-shadow: none; border-radius: var(--radius-md); background: var(--inset); }
 
-.dash-rec-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
-.dash-rec {
-  display: grid; align-items: center; gap: 8px 16px;
-  grid-template-columns: minmax(0, 1fr) minmax(120px, 220px) auto;
-  padding: 10px 0; border-top: 1px solid var(--separator);
-}
-.dash-rec:first-child { border-top: none; }
-.dash-rec-text { display: grid; gap: 2px; min-width: 0; }
-.dash-rec-label { font-weight: 600; color: var(--text); }
-.dash-rec-n { font-size: var(--fs-lg); }
-.dash-rec .progress { min-width: 0; }
-@media (max-width: 640px) {
-  .dash-rec { grid-template-columns: minmax(0, 1fr) auto; }
-  .dash-rec .progress { grid-column: 1 / -1; grid-row: 2; }
+/* One column on a phone, in the order they are read; on a wide screen what waits on the left, the numbers on the right. */
+.dash { display: flex; flex-direction: column; }
+.dash-col { display: contents; }
+.dash .section { min-width: 0; }
+.dash .needs { order: 0; }
+.dash .week { order: 1; }
+.dash .section:not(.needs, .week) { order: 2; }
+@media (min-width: 1180px) {
+  .dash { display: grid; grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr); gap: 18px; align-items: start; }
+  .dash-col { display: block; min-width: 0; }
 }
 
-/* What needs a person now: one row per kind of work, the urgent ones marked, each opening the page that acts on it. */
-.needs-list { list-style: none; margin: -4px 0; padding: 0; }
-.needs-list li + li { border-top: 1px solid var(--separator); }
-.needs-row { display: flex; align-items: center; gap: 12px; min-height: 48px; padding: 6px 2px; color: var(--text); }
-.needs-icon { color: var(--text-dim); flex: 0 0 auto; }
-.needs-text { flex: 1 1 auto; min-width: 0; }
-.needs-text strong { font-variant-numeric: tabular-nums; }
-.needs-go { color: var(--text-dim); flex: 0 0 auto; }
-.needs-row.is-urgent .needs-icon, .needs-row.is-urgent strong { color: var(--bad); }
-@media (hover: hover) { .needs-row:hover { color: var(--text); background: var(--control); } }
-.needs-clear { display: flex; align-items: center; gap: 10px; margin: 0; color: var(--text-2); }
-.needs-clear .icon { color: var(--ok); }
-.dash-updated { font-size: var(--fs-sm); white-space: nowrap; }
-
-.dash-facts { display: flex; flex-wrap: wrap; gap: 8px 20px; margin-top: 14px; color: var(--text-2); }
-/* A finger's target is taller than a line (kit.css): lines with links in them are spaced to fit one each. */
-@media (pointer: coarse) { .dash-facts { row-gap: 28px; margin-top: 22px; } }
-.dash-facts .is-bad strong { color: var(--bad); }
-.dash-facts .is-warn strong { color: var(--warn); }
-
-.dash-audit { list-style: none; margin: 0; padding: 0; display: grid; }
-.dash-audit li {
-  display: grid; grid-template-columns: 96px minmax(0, 180px) minmax(0, 1fr); gap: 4px 14px; align-items: baseline;
-  padding: 8px 0; border-top: 1px solid var(--separator);
+/* What needs a person now, and beside it the pages where nothing does. */
+.needs-clear { display: flex; align-items: center; gap: 12px; margin: 0; min-height: 44px; color: var(--text); font-weight: 600; }
+.needs-check { display: inline-grid; place-items: center; width: 36px; height: 36px; border-radius: 50%; background: var(--ok-bg); color: var(--ok); }
+.clear-list { list-style: none; margin: 14px 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; }
+.clear-chip {
+  display: inline-flex; align-items: center; gap: 5px; min-height: 32px; padding: 4px 12px 4px 9px; border-radius: 999px;
+  background: var(--inset); color: var(--text-dim); font-size: var(--fs-sm); font-weight: 500;
 }
-.dash-audit li:first-child { border-top: none; }
-@media (pointer: coarse) { .dash-audit li { padding: 14px 0; } }
-.dash-audit-action { color: var(--text-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-@media (max-width: 640px) {
-  .dash-audit li { grid-template-columns: auto minmax(0, 1fr); }
-  .dash-audit-action { grid-column: 1 / -1; white-space: normal; }
+.clear-chip .icon { color: var(--ok); }
+@media (hover: hover) { .clear-chip:hover { background: var(--inset-hover); color: var(--text); } }
+/* A small chip with a finger's height around it. */
+@media (pointer: coarse) { .clear-list { gap: 8px 6px; } .clear-chip { position: relative; min-height: 36px; } .clear-chip::after { content: ''; position: absolute; inset: -4px 0; } }
+
+/* The week: seven days across, the chosen one filled, a dot under a day somebody joined. */
+.week-strip { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); margin: 0 -6px 14px; }
+.week-day {
+  display: grid; justify-items: center; gap: 5px; min-width: 0; min-height: 0; padding: 6px 0 4px;
+  background: none; box-shadow: none; border: none; border-radius: var(--radius-md); font-variant-numeric: tabular-nums;
 }
+@media (hover: hover) { .week-day:hover { background: none; } .week-day:hover .week-number { background: var(--inset-hover); } }
+.week-day .week-name { font-size: var(--fs-xs); font-weight: 550; color: var(--text-dim); }
+.week-number { display: grid; place-items: center; width: 38px; height: 38px; border-radius: 50%; font-weight: 600; transition: background 0.14s ease, color 0.14s ease; }
+.week-day[aria-pressed='true'] .week-number { background: var(--selected-bg); color: var(--selected-ink); }
+.week-dot { width: 5px; height: 5px; border-radius: 50%; }
+.week-dot.is-on { background: var(--ok); }
+
+/* Open cases by priority: four numbers side by side, the ones with work in full ink. */
+.priority-tiles { list-style: none; margin: 0 0 12px; padding: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+.priority-tile { display: grid; justify-items: center; gap: 2px; padding: 12px 4px 10px; border-radius: 14px; background: var(--inset); color: var(--text-dim); font-size: var(--fs-sm); }
+.priority-tile strong { font-size: var(--fs-xl); font-weight: 650; line-height: 1.2; font-variant-numeric: tabular-nums; }
+.priority-tile.has-some strong { color: var(--text); }
+.priority-late { color: var(--bad); font-weight: 600; }
+.priority-tile.has-some.is-urgent { background: var(--bad-bg); color: var(--bad); }
+.priority-tile.has-some.is-urgent strong { color: inherit; }
+@media (hover: hover) { .priority-tile:hover { background: var(--inset-hover); color: var(--text); } }
 
 /* ---- The sign-in wheel (pages/SignIn) -------------------------------------------- */
 /* The sign-in steps on one card: each face turns about an axis behind the card, tipping away as the next rises. */
@@ -172,6 +170,7 @@
    .login); only what they have that the first two do not is set here. */
 .login-title.gate-title { display: flex; align-items: center; gap: 12px; font-size: var(--fs-display-sm); }
 .login-card.has-companion .login-title.gate-title { justify-content: center; }
+.login-card.has-companion .gate-text { text-align: center; text-wrap: balance; }
 .gate-busy { flex: none; width: 26px; height: 26px; animation: spin 1s linear infinite; }
 .login-title.gate-title:focus { outline: none; }
 .gate-text { margin: 0 0 20px; font-size: var(--fs-lg); line-height: 1.5; color: rgba(255, 255, 255, 0.82); }
@@ -190,12 +189,6 @@
 .gate-form .login-msg { margin: 0; text-align: left; }
 .gate-form .login-field-error { margin: 0; }
 .gate-form .login-submit { margin-top: 10px; }
-/* Six digits, spaced and centred, the trailing spacing taken off the right. Above the 16 px touch floor
-   (styles.css), which exists only because iOS zooms on smaller fields. */
-:root .gate-form .login-input input.code-input {
-  padding: 0 12px 0 calc(12px + 0.35em);
-  font-size: var(--fs-2xl); letter-spacing: 0.35em; text-align: center; font-variant-numeric: tabular-nums;
-}
 .gate-foot {
   margin: 26px 0 0; padding-top: 18px; border-top: 1px solid rgba(255, 255, 255, 0.16);
   font-size: var(--fs-sm); line-height: 1.5; color: rgba(255, 255, 255, 0.72);
@@ -369,11 +362,6 @@
 .load-more { display: flex; justify-content: center; padding: 14px; border-top: 1px solid var(--separator); }
 
 /* A detail's facts: a term and its value, a row each, stacking on a narrow phone. */
-.facts { margin: 0; display: grid; }
-.facts > div, .facts-row { display: grid; grid-template-columns: minmax(110px, 34%) minmax(0, 1fr); gap: 4px 12px; padding: 9px 0; border-bottom: 1px solid var(--separator); }
-.facts dt { color: var(--text-dim); font-size: var(--fs-sm); }
-.facts dd { margin: 0; min-width: 0; overflow-wrap: anywhere; }
-@media (max-width: 420px) { .facts > div, .facts-row { grid-template-columns: 1fr; } }
 /* A copyright notice on a case: its reference and where it stands, then every field (CaseEvidence.tsx). */
 .copyright-notice > .drawer-sub:first-child { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 4px; }
 .copyright-notice + .copyright-notice { margin-top: 20px; padding-top: 4px; border-top: 1px solid var(--separator); }
@@ -391,10 +379,19 @@
 }
 
 /* What sits above a table: a search and a filter or two. */
-.table-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; padding: 12px 16px; border-bottom: 1px solid var(--separator); }
+.table-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; padding: 14px 16px; border-bottom: 1px solid var(--separator); }
 .table-tools .search-box { flex: 1 1 240px; }
 .table-tools select { width: auto; }
-@media (max-width: 560px) { .table-tools select { flex: 1 1 100%; } }
+/* A phone: the search across the top, and under it the filters as one row of chips that slides sideways. */
+@media (max-width: 560px) {
+  .table-tools { flex-wrap: wrap; gap: 8px; padding: 12px; border-bottom: none; }
+  .table-tools > .search-box { flex: 1 1 100%; }
+  .table-tools > .tool-row { display: flex; flex: 1 1 100%; gap: 8px; min-width: 0; margin-inline: -12px; padding: 3px 12px; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; }
+  .table-tools > .tool-row::-webkit-scrollbar { display: none; }
+  .table-tools > .tool-row > * { flex: 0 0 auto; }
+  .table-tools > .tool-row > select { border-color: transparent; border-radius: 999px; font-weight: 550; }
+}
+@media (min-width: 561px) { .table-tools > .tool-row { display: contents; } }
 
 /* One field and its button on a line, stacking on a narrow phone. */
 .inline-form { display: flex; flex-wrap: wrap; gap: 8px; align-items: stretch; }
@@ -493,7 +490,7 @@
 .cv-parts { display: grid; gap: 10px; grid-template-columns: repeat(auto-fill, minmax(min(100%, 220px), 1fr)); }
 .cv-part {
   display: flex; align-items: center; gap: 12px; min-height: 64px; padding: 10px 14px; text-align: start;
-  border: 1px solid var(--hairline); border-radius: var(--radius-sm); background: var(--control);
+  border: 1px solid transparent; border-radius: var(--radius-sm); background: var(--inset);
 }
 .cv-part img { flex: none; border-radius: 999px; background: var(--control-hover); }
 .cv-part.is-on { border-color: var(--part); background: color-mix(in srgb, var(--part) 16%, transparent); box-shadow: 0 0 0 1px var(--part) inset; }
@@ -507,7 +504,7 @@
 .cv-script { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
 .cv-line {
   display: grid; gap: 6px; padding: 12px 14px; border-radius: var(--radius-sm);
-  border: 1px solid var(--hairline); border-inline-start: 4px solid var(--part); background: var(--control);
+  border: 1px solid transparent; border-inline-start: 4px solid var(--part); background: var(--inset);
 }
 .cv-line:not(.is-mine) { opacity: 0.86; }
 .cv-line.is-mine { background: color-mix(in srgb, var(--part) 10%, var(--control)); }
@@ -580,7 +577,7 @@ button.cv-line-main {
 .sec-legend > span { display: inline-flex; align-items: center; gap: 6px; }
 .sec-swatch { width: 10px; height: 10px; border-radius: 3px; display: inline-block; }
 .sec-alerts, .sec-networks { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
-.sec-alert { display: flex; flex-wrap: wrap; gap: 10px 16px; align-items: center; justify-content: space-between; padding: 12px 14px; border: 1px solid var(--hairline); border-inline-start-width: 4px; border-radius: var(--radius-sm); background: var(--control); }
+.sec-alert { display: flex; flex-wrap: wrap; gap: 10px 16px; align-items: center; justify-content: space-between; padding: 12px 14px; border: 1px solid transparent; border-inline-start-width: 4px; border-radius: var(--radius-sm); background: var(--inset); }
 .sec-alert.tone-bad { border-inline-start-color: var(--danger); }
 .sec-alert.tone-warn { border-inline-start-color: var(--warn); }
 .sec-alert-text { display: grid; gap: 3px; min-width: 0; flex: 1 1 260px; }
@@ -618,7 +615,7 @@ button.cv-line-main {
 .ms-row > button, .ms-row > .menu-wrap { flex: none; }
 .ms-codes {
   display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 13.5rem), 1fr)); gap: 8px 16px;
-  margin: 0 0 14px; padding: 14px 16px 14px 36px; border: 1px solid var(--hairline); border-radius: var(--radius-sm); background: var(--control);
+  margin: 0 0 14px; padding: 14px 16px 14px 36px; border: 1px solid transparent; border-radius: var(--radius-sm); background: var(--inset);
 }
 .ms-codes li { padding-inline-start: 4px; color: var(--text-dim); font-variant-numeric: tabular-nums; }
 .ms-codes code {
@@ -703,7 +700,7 @@ button.cv-line-main {
 .off-title { font-size: var(--fs-xl); line-height: 1.25; margin-top: 6px; overflow-wrap: anywhere; }
 .off-message { margin: 0; color: var(--text-2); font-size: var(--fs-md); line-height: 1.5; white-space: pre-line; overflow-wrap: anywhere; }
 .off-pill { padding: 5px 12px; border-radius: 999px; background: var(--control); font-size: var(--fs-xs); font-weight: 600; }
-.off-button { margin-top: 6px; padding: 9px 20px; border-radius: 999px; border: 1px solid var(--separator); font-weight: 600; font-size: var(--fs-md); }
+.off-button { margin-top: 6px; padding: 9px 20px; border-radius: 999px; background: var(--inset); font-weight: 600; font-size: var(--fs-md); }
 .off-note { color: var(--text-dim); font-size: var(--fs-xs); }
 @media (max-width: 900px) {
   .off-layout { grid-template-columns: minmax(0, 1fr); }
@@ -732,13 +729,14 @@ button.cv-line-main {
 @media (hover: hover) { .gc-pick:hover { background: var(--control-hover); } }
 .gc-picked { display: inline-flex; align-items: center; gap: 6px; font-weight: 600; }
 /* Detective's case editor (CaseFileFields.tsx): Kurdish shown, never typed, and the line picker. */
+.gc-import { flex-wrap: wrap; justify-content: space-between; gap: 8px 12px; }
 .gc-line { display: grid; gap: 2px; }
 .gc-line-ku { font-size: var(--fs-lg); font-weight: 600; }
-.gc-card { display: grid; gap: 8px; padding: 10px 12px; border: 1px solid var(--separator); border-radius: 10px; }
+.gc-card { display: grid; gap: 8px; padding: 10px 12px; border: 1px solid transparent; border-radius: 10px; background: var(--inset); }
 .gc-card.row { display: flex; flex-wrap: wrap; align-items: center; }
 .gc-proof { display: flex; flex-wrap: wrap; gap: 4px 14px; margin: 0; padding: 6px 0 0; border: 0; }
 .gc-proof legend { padding: 0; color: var(--text-dim); font-size: var(--fs-xs); }
-.gc-line-picker { display: grid; gap: 10px; padding: 12px; border: 1px solid var(--separator); border-radius: 10px; }
+.gc-line-picker { display: grid; gap: 10px; padding: 12px; border: 1px solid transparent; border-radius: 10px; background: var(--inset); }
 .gc-line-picker-list { display: grid; gap: 6px; max-height: 360px; margin: 0; padding: 0; overflow-y: auto; list-style: none; }
 .gc-line-picker-list li { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 6px 0; border-top: 1px solid var(--separator); }
 
@@ -747,7 +745,7 @@ button.cv-line-main {
 .voice-links legend { font-size: var(--fs-sm); font-weight: 600; color: var(--text-2); padding: 0; margin-bottom: 6px; }
 
 /* ---- The Stories' riddles and proverbs (LoreFields.tsx): their fields, the answer kept apart, and a translation per language ---- */
-.gc-fieldset { display: grid; gap: 10px; margin: 0 0 14px; padding: 12px; border: 1px solid var(--separator); border-radius: 10px; min-width: 0; }
+.gc-fieldset { display: grid; gap: 10px; margin: 0 0 14px; padding: 12px; border: 1px solid transparent; border-radius: 10px; min-width: 0; background: var(--inset); }
 .gc-fieldset > legend { padding: 0 4px; font-weight: 600; }
 .gc-answer { border-style: dashed; border-color: var(--text-dim); }
 .gc-translation { display: grid; gap: 10px; margin-top: 10px; }

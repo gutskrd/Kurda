@@ -1,26 +1,6 @@
 import { useState } from 'react';
 import { api, ApiError } from '../api';
-import {
-  Badge,
-  Banner,
-  Button,
-  Checkbox,
-  Drawer,
-  FieldRow,
-  FormActions,
-  PageHeader,
-  Section,
-  Table,
-  TextInput,
-  Textarea,
-  errorLine,
-  toLocalInput,
-  useDialogs,
-  useLoad,
-  useToast,
-  type Column,
-  type Tone,
-} from '../ui';
+import { Badge, Banner, Button, Checkbox, Drawer, FieldRow, FormActions, PageHeader, Section, Switch, Table, Textarea, TextInput, errorLine, toLocalInput, useDialogs, useLoad, useToast, type Column, type Tone } from '../ui';
 
 interface GameEvent {
   key: string;
@@ -178,9 +158,7 @@ export function Events(): React.JSX.Element {
           actions={(e) => (
             <>
               <Button onClick={() => setEditing(e)}>Edit</Button>
-              <Button variant={e.enabled ? 'danger' : 'primary'} onClick={() => void toggle(e)} disabled={busy === e.key}>
-                {e.enabled ? 'Turn off' : 'Turn on'}
-              </Button>
+              <Switch on={e.enabled} label={e.name} busy={busy === e.key} onToggle={() => void toggle(e)} />
             </>
           )}
         />
@@ -331,7 +309,7 @@ function EventForm({ event, onClose, onSaved }: { event: GameEvent | null; onClo
         {event && Date.parse(event.startsAt) < Date.now() && (
           <Banner tone="info">It has started: its rewards can no longer change. Everything else can.</Banner>
         )}
-        <Checkbox label="On" hint="Off hides it, even in its window." checked={enabled} onChange={setEnabled} />
+        <Checkbox toggle label="On" hint="Off hides it, even in its window." checked={enabled} onChange={setEnabled} />
         {problem && (
           <p className="field-error" role="alert">
             {problem}

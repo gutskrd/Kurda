@@ -5,6 +5,7 @@
  * first column pinned. The markup keeps explicit table roles, which some browsers drop from a table restyled as blocks.
  */
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from 'react';
+import { RoundLink } from './basics';
 import { Icon } from './icons';
 import { EmptyState, ErrorState } from './states';
 
@@ -43,6 +44,7 @@ export function Table<T>({
   onRetry,
   empty,
   actions,
+  rowLink,
   paging,
   rowClassName,
   what,
@@ -61,6 +63,8 @@ export function Table<T>({
   empty?: ReactNode;
   /** The row's buttons, last on a wide screen and at the foot of its card on a phone. */
   actions?: (row: T) => ReactNode;
+  /** Where a row leads: a round arrow at its end, and on a phone the whole row is the link. */
+  rowLink?: (row: T) => { href: string; label: string } | null;
   paging?: Paging;
   rowClassName?: (row: T) => string | undefined;
   /** For the error's "your role doesn't include …" */
@@ -71,7 +75,8 @@ export function Table<T>({
   layout?: TableLayout;
 }): React.JSX.Element {
   const [sort, setSort] = useState<SortState | null>(null);
-  const span = columns.length + (actions ? 1 : 0);
+  const last = !!actions || !!rowLink;
+  const span = columns.length + (last ? 1 : 0);
   const wrap = useRef<HTMLDivElement>(null);
 
   const sorted = useMemo(() => {
@@ -115,28 +120,35 @@ export function Table<T>({
       </tr>
     );
   } else {
-    body = sorted.map((row) => (
-      <tr role="row" key={rowKey(row)} className={rowClassName?.(row)}>
-        {columns.map((c) => (
-          <td
-            role="cell"
-            key={c.key}
-            data-label={c.card === 'title' ? undefined : labelOf(c)}
-            className={[c.card === 'title' ? 'is-card-title' : c.card === 'hidden' ? 'is-card-hidden' : '', c.align === 'end' ? 'is-end' : '', c.className ?? '']
-              .filter(Boolean)
-              .join(' ') || undefined}
-          >
-            {/* One box, so a card's label and value sit side by side however many parts the value has. */}
-            <div className="cell">{c.cell(row)}</div>
-          </td>
-        ))}
-        {actions && (
-          <td role="cell" className="is-actions">
-            <div className="row-actions">{actions(row)}</div>
-          </td>
-        )}
-      </tr>
-    ));
+    body = sorted.map((row) => {
+      const link = rowLink?.(row);
+      const buttons = actions?.(row);
+      return (
+        <tr role="row" key={rowKey(row)} className={[rowClassName?.(row), link ? 'has-link' : '', buttons ? '' : 'no-buttons'].filter(Boolean).join(' ') || undefined}>
+          {columns.map((c) => (
+            <td
+              role="cell"
+              key={c.key}
+              data-label={c.card === 'title' ? undefined : labelOf(c)}
+              className={[c.card === 'title' ? 'is-card-title' : c.card === 'hidden' ? 'is-card-hidden' : '', c.align === 'end' ? 'is-end' : '', c.className ?? '']
+                .filter(Boolean)
+                .join(' ') || undefined}
+            >
+              {/* One box, so a card's label and value sit side by side however many parts the value has. */}
+              <div className="cell">{c.cell(row)}</div>
+            </td>
+          ))}
+          {last && (
+            <td role="cell" className="is-actions">
+              <div className="row-actions">
+                {buttons}
+                {link && <RoundLink href={link.href} label={link.label} />}
+              </div>
+            </td>
+          )}
+        </tr>
+      );
+    });
   }
 
   const [fit, remeasure] = useFit(wrap, layout === 'scroll' ? 0 : wide === 'medium' ? 860 : wide ? 960 : 640);
@@ -183,7 +195,7 @@ export function Table<T>({
                 </th>
               );
             })}
-            {actions && (
+            {last && (
               <th role="columnheader" scope="col" className="is-actions">
                 <span className="sr-only">Actions</span>
               </th>

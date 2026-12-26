@@ -137,50 +137,52 @@ function Queue(): React.JSX.Element {
               onChange={(e) => setQ(e.target.value)}
             />
           </div>
-          <label className="sr-only" htmlFor="queue-status">
-            Status
-          </label>
-          <select id="queue-status" value={filters.status} onChange={(e) => applyFilters({ ...filters, status: e.target.value })}>
-            {STATUS_OPTIONS.map((o) => (
-              <option key={o.value} value={o.value}>
-                {o.label}
-              </option>
-            ))}
-          </select>
-          <label className="sr-only" htmlFor="queue-source">
-            Source
-          </label>
-          <select id="queue-source" value={filters.source} onChange={(e) => applyFilters({ ...filters, source: e.target.value })}>
-            <option value="">Every source</option>
-            {(Object.keys(SOURCE_GROUP_NAME) as Array<keyof typeof SOURCE_GROUP_NAME>).map((g) => (
-              <option key={g} value={g}>
-                {SOURCE_GROUP_NAME[g]}
-              </option>
-            ))}
-          </select>
-          <label className="sr-only" htmlFor="queue-category">
-            Rule
-          </label>
-          <select id="queue-category" value={filters.category} onChange={(e) => applyFilters({ ...filters, category: e.target.value })}>
-            <option value="">Every rule</option>
-            {REPORT_CATEGORIES.map((c) => (
-              <option key={c.key} value={c.key}>
-                {categoryName(c.key)}
-              </option>
-            ))}
-          </select>
-          {filtered && (
-            <button
-              type="button"
-              className="ghost"
-              onClick={() => {
-                setQ('');
-                applyFilters(EMPTY_FILTERS);
-              }}
-            >
-              Clear filters
-            </button>
-          )}
+          <div className="tool-row">
+            <label className="sr-only" htmlFor="queue-status">
+              Status
+            </label>
+            <select id="queue-status" value={filters.status} onChange={(e) => applyFilters({ ...filters, status: e.target.value })}>
+              {STATUS_OPTIONS.map((o) => (
+                <option key={o.value} value={o.value}>
+                  {o.label}
+                </option>
+              ))}
+            </select>
+            <label className="sr-only" htmlFor="queue-source">
+              Source
+            </label>
+            <select id="queue-source" value={filters.source} onChange={(e) => applyFilters({ ...filters, source: e.target.value })}>
+              <option value="">Every source</option>
+              {(Object.keys(SOURCE_GROUP_NAME) as Array<keyof typeof SOURCE_GROUP_NAME>).map((g) => (
+                <option key={g} value={g}>
+                  {SOURCE_GROUP_NAME[g]}
+                </option>
+              ))}
+            </select>
+            <label className="sr-only" htmlFor="queue-category">
+              Rule
+            </label>
+            <select id="queue-category" value={filters.category} onChange={(e) => applyFilters({ ...filters, category: e.target.value })}>
+              <option value="">Every rule</option>
+              {REPORT_CATEGORIES.map((c) => (
+                <option key={c.key} value={c.key}>
+                  {categoryName(c.key)}
+                </option>
+              ))}
+            </select>
+            {filtered && (
+              <button
+                type="button"
+                className="ghost"
+                onClick={() => {
+                  setQ('');
+                  applyFilters(EMPTY_FILTERS);
+                }}
+              >
+                Clear filters
+              </button>
+            )}
+          </div>
         </div>
         {added > 0 && (
           <p className="queue-added" role="status">
@@ -208,12 +210,10 @@ function Queue(): React.JSX.Element {
                 </div>
               </div>
             }
-            actions={(c) => (
-              <a className="button-link" href={`#/moderation/${c.id}`} aria-label={`Open case: ${categoryName(c.category)}, ${c.subject ? `@${c.subject.username}` : sourceName(c.source)}`}>
-                Open
-                <Icon name="chevronRight" size={16} />
-              </a>
-            )}
+            rowLink={(c) => ({
+              href: `#/moderation/${c.id}`,
+              label: `Open case: ${categoryName(c.category)}, ${c.subject ? `@${c.subject.username}` : sourceName(c.source)}`,
+            })}
           />
         </div>
         {next && cases && (

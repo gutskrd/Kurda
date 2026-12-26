@@ -186,7 +186,7 @@ describe('Race texts', () => {
     const row = (await screen.findByText('Pênûsa Şîn')).closest('[role="row"]') as HTMLElement;
     expect(within(row).getByText('Story')).toBeInTheDocument();
     expect(within(row).queryByRole('button', { name: 'Delete' })).toBeNull();
-    await user.click(within(row).getByRole('button', { name: 'Switch off' }));
+    await user.click(within(row).getByRole('switch', { name: 'Pênûsa Şîn' }));
     await waitFor(() => expect(calls.find((c) => c.method === 'PUT')?.body).toEqual({ title: 'Pênûsa Şîn', body: text.body, language: 'kmr', difficulty: 1, active: false }));
   });
 

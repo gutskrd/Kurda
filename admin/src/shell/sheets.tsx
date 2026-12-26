@@ -7,7 +7,7 @@ import { useAuth } from '../auth';
 import { GO_KEYS, NAV, ROLE_NAME, entryHref, href, searchNav, type NavEntry } from '../navigation';
 import { useSession } from '../session';
 import { setThemeChoice, useThemeChoice, type ThemeChoice } from '../theme';
-import { Dialog, Drawer, Icon } from '../ui';
+import { Avatar, Dialog, Drawer, Icon } from '../ui';
 import type { NavCounts } from './counts';
 import { NavList } from './NavList';
 
@@ -165,16 +165,6 @@ export function AccountSheet({
         Sign out
       </button>
     </Drawer>
-  );
-}
-
-/** A person's initial in a circle: who is signed in, at a glance, in the top bar and the sidebar. */
-export function Avatar({ name, size = 32 }: { name: string | undefined; size?: number }): React.JSX.Element {
-  const initial = (name ?? '').replace(/^@/, '').charAt(0).toUpperCase() || '·';
-  return (
-    <span className="avatar" style={{ width: size, height: size }} aria-hidden="true">
-      {initial}
-    </span>
   );
 }
 

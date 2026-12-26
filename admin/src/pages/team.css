@@ -8,17 +8,17 @@
 
 .team-group + .team-group { margin-top: 18px; }
 .team-group-title {
-  margin: 0 0 4px; font-size: var(--fs-xs); font-weight: 650; letter-spacing: 0.03em; text-transform: uppercase; color: var(--text-dim);
+  margin: 0 0 4px; font-size: var(--fs-xs); font-weight: 650; color: var(--text-dim);
 }
-.team-perms { list-style: none; margin: 0; padding: 0; border: 1px solid var(--hairline); border-radius: var(--radius-sm); background: var(--surface-strong); }
+.team-perms { list-style: none; margin: 0; padding: 0; border: 1px solid transparent; border-radius: var(--radius-sm); background: var(--inset); }
 .team-perm { padding: 6px 12px; }
 .team-perm + .team-perm { border-top: 1px solid var(--separator); }
 .team-perm.is-unsaved { box-shadow: inset 3px 0 0 var(--info); }
 .team-perm .check-text label { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; }
 .team-voices {
   display: flex; justify-content: space-between; align-items: center; gap: 12px; width: 100%; min-height: var(--target);
-  margin: 2px 0 6px; padding: 8px 12px; border: 1px solid var(--hairline); border-radius: var(--radius-sm);
-  background: var(--surface); color: var(--text-2); font-size: var(--fs-sm); text-align: start; font-weight: 400;
+  margin: 2px 0 6px; padding: 8px 12px; border: 1px solid transparent; border-radius: var(--radius-sm);
+  background: var(--inset); color: var(--text-2); font-size: var(--fs-sm); text-align: start; font-weight: 400;
 }
 .team-voices:hover { background: var(--surface-hover); }
 .team-voices > span:first-child { min-width: 0; overflow-wrap: anywhere; }
@@ -55,7 +55,7 @@
 .team-found { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
 .team-found-row {
   display: flex; justify-content: space-between; align-items: center; gap: 12px; width: 100%; min-height: var(--target);
-  padding: 8px 12px; border: 1px solid var(--hairline); border-radius: var(--radius-sm); background: var(--surface-strong);
+  padding: 8px 12px; border: 1px solid transparent; border-radius: var(--radius-sm); background: var(--inset);
   color: var(--text); font-weight: 400; text-align: start; text-decoration: none;
 }
 .team-found-row:hover { background: var(--surface-hover); }

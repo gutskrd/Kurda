@@ -80,11 +80,11 @@ export const NAV: readonly NavEntry[] = [
   { id: 'analytics', label: 'Analytics', group: 'overview', icon: 'chart', page: 'analytics', access: need('analytics.view'), keywords: 'dau mau retention funnel' },
 
   // Recording has its own group near the top, opening on each person's own lines before the studio's sides.
-  { id: 'record-people', label: 'Record by person', group: 'record', icon: 'users', page: 'record', access: { anyOf: ['audio.listen', 'audio.record'] }, keywords: 'voice actor people hamo xezo xezal hevalo narrator script lines to record dashboard' },
-  { id: 'record-letters', label: 'Record the alphabet and words', group: 'record', icon: 'letters', page: 'audio', sub: 'letters', access: STUDIO, keywords: 'audio studio letters alphabet words colours numbers days months voice microphone' },
-  { id: 'record-lessons', label: 'Record lesson sentences', group: 'record', icon: 'mic', page: 'audio', sub: 'lessons', access: STUDIO, keywords: 'audio studio words sentences voice microphone' },
-  { id: 'record-conversations', label: 'Record conversations', group: 'record', icon: 'chat', page: 'audio', sub: 'conversations', access: STUDIO, keywords: 'audio studio dialogue conversation parts people voices together microphone' },
-  { id: 'record-stories', label: 'Record story sentences', group: 'record', icon: 'story', page: 'audio', sub: 'stories', access: STUDIO, keywords: 'audio studio stories voice microphone narration' },
+  { id: 'record-people', label: 'By person', title: 'Record by person', group: 'record', icon: 'users', page: 'record', access: { anyOf: ['audio.listen', 'audio.record'] }, keywords: 'voice actor people hamo xezo xezal hevalo narrator script lines to record dashboard' },
+  { id: 'record-letters', label: 'Alphabet and words', title: 'Record the alphabet and words', group: 'record', icon: 'letters', page: 'audio', sub: 'letters', access: STUDIO, keywords: 'audio studio letters alphabet words colours numbers days months voice microphone' },
+  { id: 'record-lessons', label: 'Lesson sentences', title: 'Record lesson sentences', group: 'record', icon: 'mic', page: 'audio', sub: 'lessons', access: STUDIO, keywords: 'audio studio words sentences voice microphone' },
+  { id: 'record-conversations', label: 'Conversations', title: 'Record conversations', group: 'record', icon: 'chat', page: 'audio', sub: 'conversations', access: STUDIO, keywords: 'audio studio dialogue conversation parts people voices together microphone' },
+  { id: 'record-stories', label: 'Story sentences', title: 'Record story sentences', group: 'record', icon: 'story', page: 'audio', sub: 'stories', access: STUDIO, keywords: 'audio studio stories voice microphone narration' },
   { id: 'record-dictionary', label: 'Dictionary pronunciations', group: 'record', icon: 'words', page: 'audio', sub: 'dictionary', access: STUDIO, keywords: 'audio studio speakers words pronunciation' },
   { id: 'record-characters', label: 'Characters', group: 'record', icon: 'face', page: 'audio', sub: 'characters', access: { anyOf: ['audio.listen', 'audio.characters'] }, keywords: 'audio studio speakers hevalo hamo xezo lip sync mouth timelines' },
 
@@ -216,7 +216,7 @@ export function searchNav(entries: readonly NavEntry[], query: string): NavEntry
   if (words.length === 0) return [...entries];
   const groupLabel = (g: NavGroupKey): string => NAV_GROUPS.find((x) => x.key === g)?.label ?? '';
   return entries.filter((n) => {
-    const hay = `${n.label} ${groupLabel(n.group)} ${n.keywords ?? ''}`.toLowerCase();
+    const hay = `${n.label} ${n.title ?? ''} ${groupLabel(n.group)} ${n.keywords ?? ''}`.toLowerCase();
     return words.every((w) => hay.includes(w));
   });
 }

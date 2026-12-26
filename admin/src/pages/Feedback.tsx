@@ -234,47 +234,49 @@ export function Feedback(): React.JSX.Element {
               onChange={(e) => setQ(e.target.value)}
             />
           </div>
-          <div className="star-filter" role="group" aria-label="Stars">
-            {[1, 2, 3, 4, 5].map((n) => (
-              <button key={n} type="button" className={`chip${filters.stars.includes(n) ? ' is-on' : ''}`} aria-pressed={filters.stars.includes(n)} onClick={() => toggleStar(n)}>
-                {n} ★<span className="sr-only">{n === 1 ? ' star' : ' stars'}</span>
+          <div className="tool-row">
+            <div className="star-filter" role="group" aria-label="Stars">
+              {[1, 2, 3, 4, 5].map((n) => (
+                <button key={n} type="button" className={`chip${filters.stars.includes(n) ? ' is-on' : ''}`} aria-pressed={filters.stars.includes(n)} onClick={() => toggleStar(n)}>
+                  {n} ★<span className="sr-only">{n === 1 ? ' star' : ' stars'}</span>
+                </button>
+              ))}
+            </div>
+            <label className="sr-only" htmlFor="fb-category">
+              Category
+            </label>
+            <select id="fb-category" value={filters.category} onChange={(e) => setFilters({ ...filters, category: e.target.value })}>
+              <option value="">Every category</option>
+              {APP_FEEDBACK_CATEGORIES.map((c) => (
+                <option key={c} value={c}>
+                  {CATEGORY_NAME[c]}
+                </option>
+              ))}
+            </select>
+            <label className="sr-only" htmlFor="fb-platform">
+              Platform
+            </label>
+            <select id="fb-platform" value={filters.platform} onChange={(e) => setFilters({ ...filters, platform: e.target.value })}>
+              <option value="">Every platform</option>
+              {APP_PLATFORMS.map((p) => (
+                <option key={p} value={p}>
+                  {PLATFORM_NAME[p]}
+                </option>
+              ))}
+            </select>
+            {filtered && (
+              <button
+                type="button"
+                className="ghost"
+                onClick={() => {
+                  setQ('');
+                  setFilters({ status: filters.status, stars: [], category: '', platform: '', q: '' });
+                }}
+              >
+                Clear filters
               </button>
-            ))}
+            )}
           </div>
-          <label className="sr-only" htmlFor="fb-category">
-            Category
-          </label>
-          <select id="fb-category" value={filters.category} onChange={(e) => setFilters({ ...filters, category: e.target.value })}>
-            <option value="">Every category</option>
-            {APP_FEEDBACK_CATEGORIES.map((c) => (
-              <option key={c} value={c}>
-                {CATEGORY_NAME[c]}
-              </option>
-            ))}
-          </select>
-          <label className="sr-only" htmlFor="fb-platform">
-            Platform
-          </label>
-          <select id="fb-platform" value={filters.platform} onChange={(e) => setFilters({ ...filters, platform: e.target.value })}>
-            <option value="">Every platform</option>
-            {APP_PLATFORMS.map((p) => (
-              <option key={p} value={p}>
-                {PLATFORM_NAME[p]}
-              </option>
-            ))}
-          </select>
-          {filtered && (
-            <button
-              type="button"
-              className="ghost"
-              onClick={() => {
-                setQ('');
-                setFilters({ status: filters.status, stars: [], category: '', platform: '', q: '' });
-              }}
-            >
-              Clear filters
-            </button>
-          )}
         </div>
 
         {first.error != null && !items ? (

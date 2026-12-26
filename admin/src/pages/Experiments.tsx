@@ -1,23 +1,6 @@
 import { useState } from 'react';
 import { api } from '../api';
-import {
-  Badge,
-  Button,
-  Checkbox,
-  Drawer,
-  FormActions,
-  Icon,
-  PageHeader,
-  Section,
-  Table,
-  TextInput,
-  Textarea,
-  errorLine,
-  useDialogs,
-  useLoad,
-  useToast,
-  type Column,
-} from '../ui';
+import { Button, Checkbox, Drawer, ErrorState, FormActions, Icon, Loading, PageHeader, Section, SwitchCard, Table, Textarea, TextInput, errorLine, useDialogs, useLoad, useToast, type Column } from '../ui';
 
 interface Variant {
   key: string;
@@ -98,23 +81,6 @@ export function Experiments(): React.JSX.Element {
     }
   }
 
-  const columns: Column<Experiment>[] = [
-    {
-      key: 'key',
-      header: 'Flag',
-      card: 'title',
-      sort: (a, b) => a.key.localeCompare(b.key),
-      cell: (e) => (
-        <>
-          <code className="strong-code">{e.key}</code>
-          {e.description && <span className="cell-sub">{e.description}</span>}
-        </>
-      ),
-    },
-    { key: 'variants', header: 'Split', cell: (e) => (e.variants.length === 1 ? <span className="subtle">One variant: {e.variants[0]!.key}</span> : shares(e.variants)) },
-    { key: 'state', header: 'State', sort: (a, b) => Number(b.enabled) - Number(a.enabled), cell: (e) => <Badge tone={e.enabled ? 'ok' : 'neutral'}>{e.enabled ? 'On' : 'Off'}</Badge> },
-  ];
-
   return (
     <div>
       <PageHeader
@@ -126,28 +92,37 @@ export function Experiments(): React.JSX.Element {
           </Button>
         }
       />
-      <Section flush>
-        <Table
-          caption="Feature flags"
-          columns={columns}
-          rows={list.data ?? null}
-          rowKey={(e) => e.key}
-          loading={list.loading}
-          error={list.error}
-          onRetry={() => void list.reload()}
-          what="feature flags"
-          empty="No flags yet."
-          actions={(e) => (
-            <>
-              {e.variants.length > 1 && <Button onClick={() => setReading(e)}>Results</Button>}
-              <Button onClick={() => setEditing(e)}>Edit</Button>
-              <Button variant={e.enabled ? 'danger' : 'primary'} onClick={() => void toggle(e)} disabled={busy === e.key}>
-                {e.enabled ? 'Turn off' : 'Turn on'}
-              </Button>
-            </>
-          )}
-        />
-      </Section>
+      {list.error != null && !list.data ? (
+        <Section>
+          <ErrorState error={list.error} onRetry={() => void list.reload()} what="feature flags" compact />
+        </Section>
+      ) : !list.data ? (
+        <Section>
+          <Loading rows={3} />
+        </Section>
+      ) : list.data.length === 0 ? (
+        <Section>
+          <p className="subtle">No flags yet.</p>
+        </Section>
+      ) : (
+        <ul className="switch-cards" aria-label="Feature flags">
+          {[...list.data].sort((x, y) => Number(y.enabled) - Number(x.enabled) || x.key.localeCompare(y.key)).map((e) => (
+            <SwitchCard key={e.key} title={<code className="strong-code">{e.key}</code>} sub={e.description} on={e.enabled} label={e.key} busy={busy === e.key} onToggle={() => void toggle(e)}>
+              <Split variants={e.variants} />
+              <div className="button-row">
+                {e.variants.length > 1 && (
+                  <Button icon="chart" onClick={() => setReading(e)}>
+                    Results
+                  </Button>
+                )}
+                <Button icon="edit" onClick={() => setEditing(e)}>
+                  Edit
+                </Button>
+              </div>
+            </SwitchCard>
+          ))}
+        </ul>
+      )}
       {reading && <Results key={reading.key} flag={reading} onClose={() => setReading(null)} />}
       {editing && (
         <FlagForm
@@ -161,6 +136,28 @@ export function Experiments(): React.JSX.Element {
           }}
         />
       )}
+    </div>
+  );
+}
+
+/** How the people are shared out: one bar in as many pieces as there are variants, each named with its share below. */
+function Split({ variants }: { variants: Experiment['variants'] }): React.JSX.Element {
+  const total = variants.reduce((n, v) => n + v.weight, 0) || 1;
+  return (
+    <div className="split">
+      <div className="split-bar" aria-hidden="true">
+        {variants.map((v) => (
+          <span key={v.key} style={{ flexGrow: v.weight }} />
+        ))}
+      </div>
+      <dl className="facts">
+        {variants.map((v) => (
+          <div key={v.key}>
+            <dt>{v.key}</dt>
+            <dd>{Math.round((v.weight / total) * 100)}%</dd>
+          </div>
+        ))}
+      </dl>
     </div>
   );
 }
@@ -302,7 +299,7 @@ function FlagForm({ flag, onClose, onSaved }: { flag: Experiment | null; onClose
             </button>
           )}
         </fieldset>
-        <Checkbox label="On" hint="Off gives everyone “control”." checked={enabled} onChange={setEnabled} />
+        <Checkbox toggle label="On" hint="Off gives everyone “control”." checked={enabled} onChange={setEnabled} />
         {problem && (
           <p className="field-error" role="alert">
             {problem}

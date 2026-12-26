@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import type { PlusFunnelRow } from '@kurda/shared';
 import { api } from '../api';
+import { daysBefore, ymd } from '../days';
 import { Button, EmptyState, ErrorState, Loading, PageHeader, Section, Stat, errorLine, useLoad, useToast, type Tone } from '../ui';
 
 interface ActivityPoint {
@@ -73,15 +74,6 @@ export function learningRetention(cohorts: readonly LearningCohort[]): Retention
 function sumOf(days: readonly LearningDay[], key: Exclude<keyof LearningDay, 'day'>): number | null {
   const kept = days.filter((d) => d[key] !== undefined);
   return kept.length === 0 ? null : kept.reduce((n, d) => n + (d[key] ?? 0), 0);
-}
-
-function ymd(d: Date): string {
-  return d.toISOString().slice(0, 10);
-}
-
-/** The day `n` days before `day` (YYYY-MM-DD), in UTC like the rollups. */
-function daysBefore(day: string, n: number): string {
-  return ymd(new Date(Date.parse(`${day}T00:00:00Z`) - n * 86_400_000));
 }
 
 /** How many days a range covers, both ends counted. */

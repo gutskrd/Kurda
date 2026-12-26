@@ -4,13 +4,13 @@ import { GO_KEYS, ROLE_NAME, TAB_LABEL, activeEntry, entryHref, holds, isDetailR
 import { go } from '../nav';
 import { useSession } from '../session';
 import { setThemeChoice, useConsoleTheme } from '../theme';
-import { Icon, shortcutBlocked } from '../ui';
+import { Avatar, Icon, shortcutBlocked } from '../ui';
 import { HevaloMark } from '../brand/HevaloMark';
 import { useNavCounts, type NavCount, type NavCounts } from '../shell/counts';
 import { CountBadge, NavList } from '../shell/NavList';
 import { Palette, type PaletteAction } from '../shell/Palette';
 import { rememberPage } from '../shell/recent';
-import { AccountSheet, Avatar, MoreSheet, ShortcutSheet } from '../shell/sheets';
+import { AccountSheet, MoreSheet, ShortcutSheet } from '../shell/sheets';
 import { StepUp } from '../shell/StepUp';
 
 /**
@@ -126,7 +126,7 @@ export function Shell({ route, children, onSignOut }: { route: Route; children: 
           <kbd>{MAC ? '⌘K' : 'Ctrl K'}</kbd>
         </button>
         <nav className="nav" aria-label="Admin pages">
-          <NavList entries={entries} active={active} counts={counts} />
+          <NavList entries={entries} active={active} counts={counts} folds />
         </nav>
         <button type="button" className="sidebar-account" aria-haspopup="dialog" onClick={() => setLayer('account')}>
           <Avatar name={me?.username} size={30} />

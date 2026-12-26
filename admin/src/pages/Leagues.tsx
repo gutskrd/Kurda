@@ -151,11 +151,7 @@ function WeekPage({ week, thisWeek }: { week: string; thisWeek: string }): React
                 </EmptyState>
               }
               wide="medium"
-              actions={(g) => (
-                <a className="button-link" href={href('leagues', 'group', g.id)} aria-label={`Open the ${leagueTierName(g.tier)} group`}>
-                  Open
-                </a>
-              )}
+              rowLink={(g) => ({ href: href('leagues', 'group', g.id), label: `Open the ${leagueTierName(g.tier)} group` })}
             />
           </Section>
         </>

@@ -98,13 +98,15 @@ describe('the admin’s navigation', () => {
     expect(within(nav).getByRole('link', { name: /picture checks/i })).not.toHaveTextContent('urgent');
 
     // And the dashboard has the queue by priority, with links into it.
-    const urgent = await screen.findByRole('link', { name: /^urgent/i });
+    const urgent = within(await screen.findByRole('list', { name: 'Open cases by priority' })).getByRole('link', { name: /urgent/i });
     expect(urgent).toHaveAttribute('href', '#/moderation?priority=0');
-    expect(urgent).toHaveTextContent('Decide within 1 h · 1 overdue');
-    expect(screen.getByRole('link', { name: /^Appeals waiting:/ })).toHaveAttribute('href', '#/appeals');
-    expect(screen.getByRole('link', { name: /^Bans waiting for a second admin:/ })).toHaveAttribute('href', '#/ban-approvals');
+    expect(urgent).toHaveTextContent('decide within 1 h');
+    expect(urgent).toHaveTextContent('1 late');
+    const needs = within(screen.getByRole('region', { name: 'Needs you' }));
+    expect(needs.getByRole('link', { name: /appeals? waiting/ })).toHaveAttribute('href', '#/appeals');
+    expect(needs.getByRole('link', { name: /bans? waiting for a second admin/ })).toHaveAttribute('href', '#/ban-approvals');
     // How long a decision typically takes.
-    expect(await screen.findByText(/Median time to a decision:/)).toHaveTextContent('Median time to a decision: 1 h 30 min (of 12 decided)');
+    expect((await screen.findByText('Usual time to a decision')).nextElementSibling).toHaveTextContent('1 h 30 min');
   });
 
   it('tells a role it cannot open a page it reached by its address', async () => {
@@ -130,17 +132,35 @@ describe('the admin’s navigation', () => {
     const nav = screen.getAllByRole('navigation', { name: 'Admin pages' })[0]!;
     const group = within(nav).getByRole('list', { name: 'Record audio' });
     expect(within(group).getAllByRole('link').map((a) => a.textContent)).toEqual([
-      'Record by person',
-      'Record the alphabet and words',
-      'Record lesson sentences',
-      'Record conversations',
-      'Record story sentences',
+      'By person',
+      'Alphabet and words',
+      'Lesson sentences',
+      'Conversations',
+      'Story sentences',
       'Dictionary pronunciations',
       'Characters',
     ]);
-    expect(within(group).getByRole('link', { name: 'Record the alphabet and words' })).toHaveAttribute('aria-current', 'page');
-    expect(within(group).getByRole('link', { name: 'Record lesson sentences' })).toHaveAttribute('href', '#/audio/lessons');
+    expect(within(group).getByRole('link', { name: 'Alphabet and words' })).toHaveAttribute('aria-current', 'page');
+    expect(within(group).getByRole('link', { name: 'Lesson sentences' })).toHaveAttribute('href', '#/audio/lessons');
     expect(within(group).getByRole('link', { name: 'Characters' })).toHaveAttribute('href', '#/audio/characters');
+  });
+
+  it('folds the groups a long list does not need every day, and keeps them as they were left', async () => {
+    const user = userEvent.setup();
+    fakeApi(session(['superadmin', 'admin']), me('owner'), on('GET', '/admin/moderation/summary', json(SUMMARY)));
+    await openAt('#/users');
+    const nav = screen.getAllByRole('navigation', { name: 'Admin pages' })[0]!;
+    expect(within(nav).getByRole('link', { name: 'Users' })).toHaveAttribute('aria-current', 'page');
+    expect(within(nav).queryByRole('link', { name: 'Shop' })).not.toBeInTheDocument();
+    const economy = within(nav).getByRole('button', { name: 'Economy' });
+    expect(economy).toHaveAttribute('aria-expanded', 'false');
+    await user.click(economy);
+    expect(within(nav).getByRole('link', { name: 'Shop' })).toHaveAttribute('href', '#/shop');
+    // The page one is on stays in sight when its group is folded.
+    await user.click(within(nav).getByRole('button', { name: 'People' }));
+    expect(within(nav).getByRole('link', { name: 'Users' })).toBeInTheDocument();
+    expect(within(nav).queryByRole('link', { name: 'Team' })).not.toBeInTheDocument();
+    expect(JSON.parse(localStorage.getItem('hevalo_admin_nav')!)).toEqual({ economy: true, people: false });
   });
 
   it('finds a page by what it is for from search, and opens it with Enter', async () => {

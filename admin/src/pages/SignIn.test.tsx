@@ -243,7 +243,7 @@ describe('the code', () => {
     const card = (await screen.findByRole('heading', { name: 'Enter your 2FA code' })).closest('.login-card');
     expect(card?.parentElement).toHaveClass('login-stage');
     expect(screen.getByText('Admin console')).toBeInTheDocument();
-    expect(screen.getByLabelText('Six-digit code').closest('.login-input')).not.toBeNull();
+    expect(screen.getByLabelText('Six-digit code').closest('.login-card')).toBe(card);
     expect(screen.queryByText('The console')).not.toBeInTheDocument();
   });
 

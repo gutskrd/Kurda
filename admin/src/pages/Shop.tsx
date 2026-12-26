@@ -312,37 +312,39 @@ function OtherItems({
             }}
           />
         </div>
-        <select
-          aria-label="Filter by category"
-          value={category}
-          onChange={(e) => {
-            setCategory(e.target.value);
-            setPage(0);
-          }}
-        >
-          <option value="all">Every category</option>
-          {OTHER_CATEGORIES.map((c) => (
-            <option key={c.value} value={c.value}>
-              {c.label}
-            </option>
-          ))}
-        </select>
-        <select
-          aria-label="Filter by status"
-          value={state}
-          onChange={(e) => {
-            setState(e.target.value as StateFilter);
-            setPage(0);
-          }}
-        >
-          <option value="listed">All but retired</option>
-          <option value="all">Any status</option>
-          {(Object.keys(STATE) as SaleState[]).map((k) => (
-            <option key={k} value={k}>
-              {STATE[k].text}
-            </option>
-          ))}
-        </select>
+        <div className="tool-row">
+          <select
+            aria-label="Filter by category"
+            value={category}
+            onChange={(e) => {
+              setCategory(e.target.value);
+              setPage(0);
+            }}
+          >
+            <option value="all">Every category</option>
+            {OTHER_CATEGORIES.map((c) => (
+              <option key={c.value} value={c.value}>
+                {c.label}
+              </option>
+            ))}
+          </select>
+          <select
+            aria-label="Filter by status"
+            value={state}
+            onChange={(e) => {
+              setState(e.target.value as StateFilter);
+              setPage(0);
+            }}
+          >
+            <option value="listed">All but retired</option>
+            <option value="all">Any status</option>
+            {(Object.keys(STATE) as SaleState[]).map((k) => (
+              <option key={k} value={k}>
+                {STATE[k].text}
+              </option>
+            ))}
+          </select>
+        </div>
       </div>
       <Table
         caption="Shop items"
@@ -545,10 +547,10 @@ function ItemForm({
             Show its glyph instead of a picture
           </Button>
         )}
-        <Checkbox label="On sale" hint="Off takes it out of the shop for now. Anyone who owns it keeps it." checked={inStock} onChange={setInStock} />
-        <Checkbox label="One per person" hint="Someone who owns it no longer sees it in the shop." checked={isUnique} onChange={setIsUnique} />
-        <Checkbox label="Included with Premium" hint="Anyone with Premium can use it without buying it, while it is listed." checked={premiumOnly} onChange={setPremiumOnly} />
-        <Checkbox label="Listed" hint="Off hides it: it leaves the shop and Premium stops lending it. Anyone who bought it keeps it." checked={active} onChange={setActive} />
+        <Checkbox toggle label="On sale" hint="Off takes it out of the shop for now. Anyone who owns it keeps it." checked={inStock} onChange={setInStock} />
+        <Checkbox toggle label="One per person" hint="Someone who owns it no longer sees it in the shop." checked={isUnique} onChange={setIsUnique} />
+        <Checkbox toggle label="Included with Premium" hint="Anyone with Premium can use it without buying it, while it is listed." checked={premiumOnly} onChange={setPremiumOnly} />
+        <Checkbox toggle label="Listed" hint="Off hides it: it leaves the shop and Premium stops lending it. Anyone who bought it keeps it." checked={active} onChange={setActive} />
         {problem && (
           <p className="field-error" role="alert">
             {problem}
