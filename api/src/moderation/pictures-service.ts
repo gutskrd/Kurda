@@ -23,6 +23,7 @@ import {
   type RojLayers,
 } from '@kurda/shared';
 import { POST_PICTURE_KIND } from '../media/postMedia.js';
+import { makeSmallCopies } from '../media/small-picture.js';
 import { mediaKey, type MediaStorage } from '../media/storage.js';
 import type { MediaUsageService } from '../media/mediaUsage.js';
 import { AppError } from '../plugins/errors.js';
@@ -346,7 +347,7 @@ export class PictureReviewService {
            source_sha256 = COALESCE(EXCLUDED.source_sha256, media_uploads.source_sha256),
            uploader_id = COALESCE(media_uploads.uploader_id, EXCLUDED.uploader_id), kind = EXCLUDED.kind,
            width = EXCLUDED.width, height = EXCLUDED.height, content_sha256 = EXCLUDED.content_sha256,
-           private_key = EXCLUDED.private_key, publish_state = NULL,
+           private_key = EXCLUDED.private_key, publish_state = NULL, small_bytes = NULL,
            preserve_evidence = media_uploads.preserve_evidence OR EXCLUDED.preserve_evidence`,
         [
           input.key, input.contentType, input.bytes.length, status, input.uploaderId, input.kind, input.width ?? null,
@@ -1216,13 +1217,14 @@ export class PictureReviewService {
   }
 
   /**
-   * The five-minute sweep's picture work: approved pictures published, hidden and withdrawn ones moved private, and any
-   * released letter whose reader was not told yet.
+   * The five-minute sweep's picture work: approved pictures published, hidden and withdrawn ones moved private, small
+   * copies made where there are none, and any released letter whose reader was not told yet.
    */
   async sweep(): Promise<void> {
     const storage = this.storage;
     await runPicturePublishing(this.pool, storage, { log: this.opts.log });
     await runHoldMoves(this.pool, storage, { log: this.opts.log });
+    await makeSmallCopies(this.pool, storage, { log: this.opts.log });
     await this.afterRelease();
   }
 }

@@ -1,4 +1,4 @@
-# Home, one page to a screen: today's page, the first post under it once the first lesson's card is put away, posts swiped through, a reaction by two taps, the row of faces, the comments over the post, the sheet a held post opens, saving, reposting and sharing, a post's two sides turned round, and the way back up.
+# Home, one page to a screen: today's page, the first post under it once the first lesson's card is put away, posts swiped through, a reaction by two taps, the row of faces, the comments over the post, the round menu of a held post with its ring of faces and the sheet behind More, saving, reposting and sharing, a post's two sides turned round, and the way back up.
 appId: app.hevalo.mobile
 ---
 - openLink: hevalo://home
@@ -36,12 +36,24 @@ appId: app.hevalo.mobile
 - takeScreenshot: 17-comments
 - tapOn: Close
 - extendedWaitUntil: { notVisible: { id: page-comments }, timeout: 10000 }
-# Held down, a post opens its sheet; one of its buttons opens the next sheet once this one has gone.
+# Held down, a post opens its round menu; React opens the ring of faces in its place, and the middle leads back.
 - waitForAnimationToEnd: { timeout: 4000 }
 - longPressOn: { point: "45%,40%" }
-- extendedWaitUntil: { visible: { id: post-ways }, timeout: 8000 }
+- extendedWaitUntil: { visible: { id: wheel-react }, timeout: 8000 }
 - waitForAnimationToEnd: { timeout: 6000 }
 - takeScreenshot: 17-held
+- tapOn: { id: wheel-react }
+- extendedWaitUntil: { visible: { id: wheel-face-0 }, timeout: 8000 }
+- waitForAnimationToEnd: { timeout: 4000 }
+- takeScreenshot: 17-held-faces
+- tapOn: { id: wheel-middle }
+- extendedWaitUntil: { visible: { id: wheel-more }, timeout: 8000 }
+- waitForAnimationToEnd: { timeout: 4000 }
+# More is the post's sheet; one of its buttons opens the next sheet once this one has gone.
+- tapOn: { id: wheel-more }
+- extendedWaitUntil: { visible: { id: post-ways }, timeout: 8000 }
+- waitForAnimationToEnd: { timeout: 6000 }
+- takeScreenshot: 17-held-more
 - tapOn: { id: post-way-report, optional: true }
 - waitForAnimationToEnd: { timeout: 6000 }
 - takeScreenshot: 17-report

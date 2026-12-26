@@ -45,13 +45,14 @@ export async function releasePicture(db: Executor, key: string, opts: ReleaseOpt
   const own = found.rows.find((r) => r.key === key);
   if (!own) return null;
   // Where the bytes are now: a private copy (held, refused, or quarantined) is published after the commit. A move to
-  // quarantine still on its way may delete the public object after this, so its private copy is published too.
+  // quarantine still on its way may delete the public object after this, so its private copy is published too. Its small
+  // copy went with the public object, so the sweep makes a new one.
   await db.query(
     `UPDATE media_uploads m SET scan_status = 'cleared', withdrawn_at = NULL,
             private_key = COALESCE(m.private_key, m.quarantine_key, CASE WHEN m.quarantine_state = 'pending' THEN t.target END),
             publish_state = CASE WHEN COALESCE(m.private_key, m.quarantine_key) IS NOT NULL OR m.quarantine_state = 'pending'
                                  THEN 'pending' END,
-            quarantine_state = NULL, quarantine_key = NULL, quarantined_at = NULL, cdn_purged = NULL
+            quarantine_state = NULL, quarantine_key = NULL, quarantined_at = NULL, cdn_purged = NULL, small_bytes = NULL
        FROM unnest($1::text[], $2::text[]) AS t(key, target)
       WHERE m.key = t.key`,
     [keys, keys.map(evidenceObjectKey)],

@@ -9,8 +9,8 @@ import { useSteady } from '../../theme/useSteady';
 import type { Mine } from '../usePostEngagement';
 
 /**
- * The reaction of a double tap: it swells where the finger was, rests for a moment, then flies to its button at the side
- * of the page and becomes it. Under Reduce Motion it stands where the finger was and is gone.
+ * A reaction given by a double tap or from the round menu: it swells where the finger was, rests for a moment, then flies
+ * to its button at the side of the page and becomes it. Under Reduce Motion it stands where the finger was and is gone.
  */
 
 const SIZE = 96;
@@ -21,43 +21,35 @@ const SETTLED = 0.34;
 const LEAVES = 0.5;
 
 export interface ReactionFlightRef {
-  fly: (from: { x: number; y: number }, to: { x: number; y: number }) => void;
+  /** Sends `mine` off; `landed` runs as it arrives, unless another has set off by then. */
+  fly: (mine: Mine, from: { x: number; y: number }, to: { x: number; y: number }, landed: () => void) => void;
 }
 
-export function ReactionFlight({
-  ref,
-  mine,
-  lands,
-  onLanded,
-}: {
-  ref: Ref<ReactionFlightRef>;
-  /** What flies. */
-  mine: Mine;
-  /** How large it is in its button. */
-  lands: number;
-  onLanded: () => void;
-}): React.JSX.Element {
+/** `lands` is how large it is in its button. */
+export function ReactionFlight({ ref, lands }: { ref: Ref<ReactionFlightRef>; lands: number }): React.JSX.Element {
   const reduce = useReducedMotion();
   const at = useSharedValue(1);
   const from = useSharedValue({ x: 0, y: 0 });
   const to = useSharedValue({ x: 0, y: 0 });
   /** Leans to one side and then the other, so two in a row are not the same. */
   const lean = useSharedValue(1);
-  const [flying, setFlying] = useState(false);
+  const [flying, setFlying] = useState<Mine | null>(null);
   const flights = useRef(0);
+  const arrives = useRef<() => void>(undefined);
   const landed = useSteady((flight: number) => {
     if (flight !== flights.current) return;
-    setFlying(false);
-    onLanded();
+    setFlying(null);
+    arrives.current?.();
   });
   useImperativeHandle(ref, () => ({
-    fly: (start, end) => {
+    fly: (mine, start, end, arrived) => {
       flights.current += 1;
       const flight = flights.current;
       from.set(start);
       to.set(reduce ? start : end);
       lean.set(flight % 2 === 0 ? 1 : -1);
-      setFlying(true);
+      arrives.current = arrived;
+      setFlying(mine);
       at.set(0);
       at.set(
         withTiming(1, { duration: FLIGHT_MS, easing: Easing.linear }, (finished) => {
@@ -88,7 +80,7 @@ export function ReactionFlight({
     <View style={StyleSheet.absoluteFill} pointerEvents="none" {...decorative()}>
       {flying ? (
         <Moving.View style={[styles.round, moves]} testID="reaction-flight">
-          <FaceRound mark={mine.mark} face={mine.face} size={SIZE} ground="none" />
+          <FaceRound mark={flying.mark} face={flying.face} size={SIZE} ground="none" />
         </Moving.View>
       ) : null}
     </View>

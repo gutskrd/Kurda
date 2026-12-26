@@ -4,6 +4,7 @@ import type { LearnPage } from '@kurda/shared';
 import { UnreadProvider } from '../../messages/unread';
 import { fakeClient, ok, testAuth } from '../../reports/testing/auth';
 import { renderWithProviders } from '../../reports/testing/harness';
+import { withWheel } from '../../testing/wheel';
 import { CivakScreen } from '../CivakScreen';
 import type { HomePageItem } from '../page/useHomePages';
 import type { FeedItem } from '../types';
@@ -48,9 +49,11 @@ export function openHome(pages: HomePageItem[] | null, routes: Routes = {}, { ne
   const client = fakeClient({ ...(pages ? { [`GET ${FIRST}`]: ok({ pages, next }) } : {}), ...FRAME, ...routes });
   testAuth.client = client;
   renderWithProviders(
-    <UnreadProvider>
-      <CivakScreen {...props} />
-    </UnreadProvider>,
+    withWheel(
+      <UnreadProvider>
+        <CivakScreen {...props} />
+      </UnreadProvider>,
+    ),
   );
   layOut('home');
   layOut('civak-list');

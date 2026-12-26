@@ -22,6 +22,8 @@ import { DOUBLE_TAP_MS, FeedCard } from './FeedCard';
 import { NO_ENGAGEMENT, type FeedItem } from './types';
 import { watchDialogs } from '../testing/dialogs';
 import { chooseWay, waysOpen } from '../testing/postSheet';
+import { choosePetal, holdDown, petals, withWheel } from '../testing/wheel';
+import { resetWheel } from '../theme/Wheel';
 import { clipboardStub } from '../reports/testing/stubs';
 import { unhideBlocked } from '../social/blocks';
 
@@ -32,6 +34,7 @@ beforeEach(() => {
 });
 afterEach(() => {
   cleanup();
+  resetWheel();
   forgetReach();
   localStorage.clear();
   vi.restoreAllMocks();
@@ -58,17 +61,12 @@ const item = (over: Partial<FeedItem> = {}): FeedItem => ({
 /** What the server was asked to change; a page of posts also reads the reader’s own faces. */
 const changes = (client: ReturnType<typeof fakeClient>): string[] => client.calls.filter((c) => c.method !== 'GET').map((c) => `${c.method} ${c.path}`);
 
-/** Hold the card down for longer than a tap, as a finger would. */
-async function longPress(card: HTMLElement) {
-  fireEvent.mouseDown(card, { button: 0, buttons: 1 });
-  await act(() => new Promise((r) => setTimeout(r, 600)));
-  fireEvent.mouseUp(card, { button: 0 });
-}
-
 describe('your own post on the wall', () => {
-  it('opens Edit, who may reply and Delete on a long press, without opening the post', async () => {
-    renderWithProviders(<FeedCard item={item()} />);
-    await longPress(screen.getByRole('button', { name: 'Poem: Şev' }));
+  it('has Edit, who may reply and Delete in its round menu, which does not open the post', async () => {
+    renderWithProviders(withWheel(<FeedCard item={item()} />));
+    await holdDown(screen.getByRole('button', { name: 'Poem: Şev' }));
+    expect(petals()).toEqual(['react', 'comment', 'share', 'save', 'edit', 'replies', 'delete', 'more']);
+    choosePetal('more');
     expect(waysOpen()).toEqual(['Edit post', 'Who can reply', 'Delete post']);
     expect(navigation.navigate).not.toHaveBeenCalledWith('LibraryPost', { postId: 'p1' });
   });
@@ -79,11 +77,11 @@ describe('your own post on the wall', () => {
     const client = fakeClient({ 'DELETE /images/i1': ok({ ok: true }) });
     testAuth.client = client;
     const dialogs = watchDialogs();
-    renderWithProviders(<FeedCard item={item({ key: 'image:i1', id: 'i1', targetType: 'image', kind: 'meme', title: null })} />);
-    await longPress(screen.getByRole('button', { name: /^Meme/ }));
+    renderWithProviders(withWheel(<FeedCard item={item({ key: 'image:i1', id: 'i1', targetType: 'image', kind: 'meme', title: null })} />));
+    await holdDown(screen.getByRole('button', { name: /^Meme/ }));
     // A picture's caption is not edited on the phone.
-    expect(waysOpen()).toEqual(['Delete post']);
-    chooseWay('Delete post');
+    expect(petals()).not.toContain('edit');
+    choosePetal('delete');
     expect(dialogs.message(0)).toBe('This can’t be undone.');
     expect(changes(client)).toEqual([]);
     dialogs.press(0, 'Delete');
@@ -92,10 +90,10 @@ describe('your own post on the wall', () => {
     stop();
   });
 
-  it('offers nothing on somebody else’s', async () => {
-    renderWithProviders(<FeedCard item={item({ author: { id: 'u-azad', username: 'azad', displayName: null, avatarUrl: null } })} />);
-    await longPress(screen.getByRole('button', { name: 'Poem: Şev' }));
-    expect(screen.queryByRole('button', { name: 'Delete post' })).toBeNull();
+  it('offers none of it on somebody else’s', async () => {
+    renderWithProviders(withWheel(<FeedCard item={item({ author: { id: 'u-azad', username: 'azad', displayName: null, avatarUrl: null } })} />));
+    await holdDown(screen.getByRole('button', { name: 'Poem: Şev' }));
+    expect(petals()).not.toEqual(expect.arrayContaining(['delete']));
   });
 
   it('says calmly that a post is being checked, and cannot be passed on until it is', () => {

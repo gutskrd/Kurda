@@ -51,6 +51,7 @@ import { engaged, onEngaged } from '../feed/engaged';
 import { PostActions } from '../feed/FeedCard';
 import { NO_ENGAGEMENT, type FeedItem, type PostEngagement } from '../feed/types';
 import { PostScroll, overTheRest } from '../feed/PostScroll';
+import { usePostDeeds } from '../feed/usePostDeeds';
 import { usePostEngagement } from '../feed/usePostEngagement';
 import { SidesCard } from '../feed/SidesCard';
 import { formatCompact, formatNumber } from '../i18n/format';
@@ -422,7 +423,7 @@ export function RepliesClosed({ rule }: { rule: ReplyRule | undefined }): React.
 /** The wall's row under the post, its taps shown at once (feed/usePostEngagement.ts). */
 function PostRow({ item, onComment }: { item: FeedItem; onComment: () => void }): React.JSX.Element {
   const engage = usePostEngagement(item);
-  return <PostActions item={item} engage={engage} onComment={onComment} />;
+  return <PostActions item={item} engage={engage} does={usePostDeeds(item, engage, onComment)} />;
 }
 
 /** A post's words on its strip, in its face and ink, a poem's line breaks kept. */

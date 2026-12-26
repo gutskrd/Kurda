@@ -45,7 +45,7 @@ export class MediaUsageService {
   async totalStoredBytes(): Promise<number | null> {
     try {
       const r = await this.pool.query<{ sum: string | null }>(
-        `SELECT COALESCE(SUM(content_length), 0)::bigint AS sum FROM media_uploads ${STORED}`,
+        `SELECT COALESCE(SUM(content_length + COALESCE(small_bytes, 0)), 0)::bigint AS sum FROM media_uploads ${STORED}`,
       );
       return Number(r.rows[0]?.sum ?? 0);
     } catch {
@@ -57,7 +57,7 @@ export class MediaUsageService {
   async storedBytesFor(uploaderId: string): Promise<number | null> {
     try {
       const r = await this.pool.query<{ sum: string | null }>(
-        `SELECT COALESCE(SUM(content_length), 0)::bigint AS sum FROM media_uploads WHERE uploader_id = $1`,
+        `SELECT COALESCE(SUM(content_length + COALESCE(small_bytes, 0)), 0)::bigint AS sum FROM media_uploads WHERE uploader_id = $1`,
         [uploaderId],
       );
       return Number(r.rows[0]?.sum ?? 0);

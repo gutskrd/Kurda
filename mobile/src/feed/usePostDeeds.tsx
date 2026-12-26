@@ -26,6 +26,14 @@ export interface PostDeed {
   onPress: () => void;
 }
 
+/** The deeds of one post, with the sheets they open, for its host to draw. */
+export interface PostDeeds {
+  deeds: PostDeed[];
+  sheets: React.JSX.Element;
+  gifts: ReturnType<typeof usePostGifts>;
+  showReacted: () => void;
+}
+
 /** Read when the first face is taken, so a page of posts opens without the camera. */
 const FaceCameraOver = lazy(() => import('../roj/FaceCameraOver').then((m) => ({ default: m.FaceCameraOver })));
 
@@ -37,11 +45,7 @@ const FaceCameraOver = lazy(() => import('../roj/FaceCameraOver').then((m) => ({
  * the rules do not let a gift go yet. A post still being checked cannot be passed on or given to yet; nor is there a gift
  * for one's own post, or for a child's profile. The rest is in the post's own sheet (composer/PostExtras.tsx).
  */
-export function usePostDeeds(
-  item: FeedItem,
-  engage: PostEngagementState,
-  onComment: () => void,
-): { deeds: PostDeed[]; sheets: React.JSX.Element; gifts: ReturnType<typeof usePostGifts>; showReacted: () => void } {
+export function usePostDeeds(item: FeedItem, engage: PostEngagementState, onComment: () => void): PostDeeds {
   const { t, locale } = useI18n();
   const { user } = useAuth();
   const [sharing, setSharing] = useState(false);

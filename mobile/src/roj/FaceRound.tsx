@@ -47,7 +47,7 @@ export function FaceRound({
   const dir = useDirection();
   const rtl = dir.row === 'row-reverse';
   const round = { width: size, height: size, borderRadius: size / 2 };
-  const fit = Math.min(1, MORE_ROOM / (more?.length ?? 1));
+  const fit = Math.min(1, (size * MORE_WIDE) / (typography.sizes.text * SIGN * (more?.length ?? 1)));
   return (
     <View style={{ width: size, height: size }} {...decorative()}>
       {face ? (
@@ -116,8 +116,10 @@ function crossPlace(size: number, rtl: boolean): { width: number; height: number
   const middle = size / 2 - side / 2;
   return { width: side, height: side, borderRadius: side / 2, top: middle - (size / 2) * CROSS_Y, left: middle + (rtl ? -1 : 1) * (size / 2) * CROSS_X };
 }
-/** The signs of a number that a small round has room for before it is written smaller. */
-const MORE_ROOM = 3.2;
+/** A number is written smaller where it would be wider than this share of its round. */
+const MORE_WIDE = 0.86;
+/** About how wide one of its signs is, as a share of the writing's size. */
+const SIGN = 0.64;
 /** From this size a round is a picture to look at, no longer a button in a row. */
 const LARGE = 100;
 

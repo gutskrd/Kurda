@@ -44,7 +44,7 @@ const OTHER = { share: 0.27, least: 34, most: 60, tall: 4 / 3 };
 const otherWide = (width: number): number => Math.round(Math.min(OTHER.most, Math.max(OTHER.least, width * OTHER.share)));
 
 export interface SmallPost {
-  picture: { url: string; aspect: number | null } | null;
+  picture: { url: string; small?: string; aspect: number | null } | null;
   drawn: LetterDecor | null;
   paper: LetterPaper;
   /** The ink of what stands over it. */
@@ -52,7 +52,7 @@ export interface SmallPost {
   /** There are more pictures, or pages of the text, than the one shown. */
   several: boolean;
   /** The other of two sides: its picture, or the words' paper. */
-  other: { url: string } | { paper: LetterPaper } | null;
+  other: { url: string; small?: string } | { paper: LetterPaper } | null;
 }
 
 export function smallPost(item: FeedItem): SmallPost {
@@ -61,12 +61,12 @@ export function smallPost(item: FeedItem): SmallPost {
   const first = sides?.front === 'words' ? undefined : pictures[0];
   const paper = paperOfPost(item);
   return {
-    picture: first ? { url: first.url, aspect: aspectOf(first) } : null,
+    picture: first ? { url: first.url, small: first.small, aspect: aspectOf(first) } : null,
     drawn: !first && !sides && drawnOn(item.decor) ? (item.decor ?? null) : null,
     paper,
     ink: first ? PAGE_INK.light : inkOver(paper),
     several: first ? pictures.length > 1 : !sides && (item.pages ?? 1) > 1,
-    other: !sides ? null : first ? { paper } : pictures[0] ? { url: pictures[0].url } : null,
+    other: !sides ? null : first ? { paper } : pictures[0] ? { url: pictures[0].url, small: pictures[0].small } : null,
   };
 }
 
@@ -100,11 +100,11 @@ export function PostArt({
   // Its names stand out here too, but it is pressed as one thing.
   const called = useMemo(() => (mentions ? { mentions, live: false } : null), [mentions]);
   if (small.picture) {
-    const { url, aspect } = small.picture;
+    const { url, small: reduced, aspect } = small.picture;
     return (
       <>
-        <Picture uri={url} fade style={[styles.fill, item.review === 'held' ? styles.held : null]} />
-        <PictureStickerLayer stickers={stickersOn(item.decor?.stickers, 0)} uri={url} aspect={aspect} fit="cover" box={size} />
+        <Picture uri={url} small={reduced} tile fade style={[styles.fill, item.review === 'held' ? styles.held : null]} />
+        <PictureStickerLayer stickers={stickersOn(item.decor?.stickers, 0)} uri={reduced ?? url} aspect={aspect} fit="cover" box={size} />
       </>
     );
   }
@@ -170,7 +170,7 @@ export function SmallMark({ small, width }: { small: SmallPost; width: number })
     const size = { width: wide, height: Math.round(wide * OTHER.tall) };
     return (
       <View style={[styles.corner, styles.other, corner, size]} pointerEvents="none" testID="small-other">
-        {'url' in other ? <Picture uri={other.url} style={styles.fill} /> : <SmallSheet paper={other.paper} width={wide} />}
+        {'url' in other ? <Picture uri={other.url} small={other.small} tile style={styles.fill} /> : <SmallSheet paper={other.paper} width={wide} />}
       </View>
     );
   }

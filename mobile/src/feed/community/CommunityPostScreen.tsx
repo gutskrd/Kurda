@@ -109,7 +109,7 @@ export function CommunityPostScreen({ postKey, onExit }: { postKey: string; onEx
           keyExtractor={(page) => page.key}
           renderItem={({ item: page, index: i }) =>
             page.type === 'post' ? (
-              <PostPage item={page.post} {...size} room={room} near={Math.abs(i - index) <= 1} turned={turned.has(page.key)} onTurned={onTurned} onHold={setHolding} onComments={setTalk} />
+              <PostPage item={page.post} {...size} room={room} near={Math.abs(i - index) <= 1} front={i === index} turned={turned.has(page.key)} onTurned={onTurned} onHold={setHolding} onComments={setTalk} />
             ) : (
               <RestPage why="seen" {...size} room={room} onLesson={null} />
             )

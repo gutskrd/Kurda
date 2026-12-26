@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
-import { StyleSheet, View, type NativeScrollEvent, type NativeSyntheticEvent } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import { Picture, fetchAhead } from '../theme/Picture';
-import { FlatList } from '../theme/Scroll';
+import { PageTurner, type PageTurnerHandle } from '../theme/PageTurner';
 import { Text } from '../theme/Text';
 import { Pressable } from '../theme/Pressable';
 import { slideDots, type FeedImage, type PaperSticker, type PostPictureState } from '@kurda/shared';
@@ -12,15 +12,15 @@ import { useI18n } from '../i18n/I18nContext';
 import { useDirection } from '../reports/direction';
 import { heldDim } from '../theme/MotionParts';
 import { usePageWidth } from '../theme/pageWidth';
-import { haptic } from '../feedback/haptics';
+import { PRINT, useArrived } from '../feed/sheetLook';
 import { HeldChip } from '../pictures/PictureReview';
 import { PictureViewer, type PictureOwner } from './PictureViewer';
 import { PictureStickerLayer, aspectOf } from '../letters/StickerArt';
 
 /**
  * A post's pictures. One keeps its own shape within limits (a tall photo cut to 4:5, a panorama to 1.91:1); several are
- * a slideshow in one frame, the first one's shape, with the others fitted whole inside it, so a post never changes height
- * as it is swiped. Each picture is its own element for a screen reader, "Picture 3 of 12" and what it shows, never the
+ * an album in one frame, the first one's shape, with the others fitted whole inside it, so a post never changes height
+ * as it is turned. Each picture is its own element for a screen reader, "Picture 3 of 12" and what it shows, never the
  * post's text, which is read just before. On the wall (`wall`) corners are rounder and a tap opens the post; on the
  * post itself a tap opens the picture full screen. The author's own copy marks a picture still being checked, and
  * shows a gap where one was taken down. Stickers stuck on a picture are drawn over it wherever it shows, cut as it is.
@@ -49,15 +49,12 @@ const shown = (image: SlideImage): image is SlideImage & { url: string } => imag
 export function PostPictures({
   images,
   onPress,
-  onLongPress,
   by,
   wall = false,
 }: {
   images: readonly SlideImage[];
   /** Opening the post (on the wall); left out where the post is already open, where a tap opens the picture full screen. */
   onPress?: () => void;
-  /** The post's menu, on a long press on a picture as on the words. */
-  onLongPress?: () => void;
   /** Whose pictures they are, said beside them where they fill the screen. */
   by?: PictureOwner;
   /** As the wall shows a post's pictures: inside the page's margins, rounder. */
@@ -69,6 +66,7 @@ export function PostPictures({
   const [viewing, setViewing] = useState<number | null>(null);
   // where the slideshow should be after the full-screen view closes on another picture
   const [land, setLand] = useState<{ at: number } | null>(null);
+  const { arrived, onArrived } = useArrived();
   // The picture's width until it is measured, as the slideshow guesses it.
   const guessWidth = Math.min(MAX_WIDTH, usePageWidth() - 2 * layout.gutter);
   if (images.length === 0) return null;
@@ -97,13 +95,13 @@ export function PostPictures({
         style={styles.fill}
         fit={fit}
         accessible={false}
+        onLoad={() => onArrived(i)}
       />
     );
     return (
       <View key={`${i}-${image.url}`} style={[style, { backgroundColor: colors.controlTrack }]}>
         <Pressable
           onPress={onPress ?? (() => setViewing(i))}
-          onLongPress={onLongPress}
           // A picture cannot take a fill, so it fades under the finger: the tap is answered before what it opens.
           style={({ pressed }) => [styles.fill, pressed && heldDim]}
           accessibilityRole="button"
@@ -125,7 +123,7 @@ export function PostPictures({
           {tile(images[0]!, 0, styles.fill, 'cover', undefined, { width: guessWidth, height: guessWidth / singleRatio(images[0]!) })}
         </View>
       ) : (
-        <Slideshow images={images} tile={tile} mirror={dir.row === 'row-reverse'} wall={wall} land={land} />
+        <Slideshow images={images} tile={tile} mirror={dir.row === 'row-reverse'} wall={wall} land={land} arrived={arrived} />
       )}
       {viewing !== null ? (
         <PictureViewer
@@ -143,7 +141,8 @@ export function PostPictures({
 }
 
 /**
- * Several pictures one at a time, swiped page by page, all in the first one's frame. "3/12" in the corner and slim dots
+ * Several pictures one at a time, all in the first one's frame: on the post's own page they turn like the pages of an
+ * album, in a list they slide. "3/12" in the corner and slim dots
  * along the bottom (a sliding window past seven, `@kurda/shared` slideDots) show where you are; neither is read out,
  * since each picture says it. Each new picture shown gives a light tick. Only the pages near the one shown
  * are drawn, and the next picture is fetched ahead. In right-to-left languages the first picture is on the right.
@@ -154,12 +153,14 @@ function Slideshow({
   mirror,
   wall,
   land,
+  arrived,
 }: {
   images: readonly SlideImage[];
   tile: (image: SlideImage, i: number, style: object, fit: 'cover' | 'contain', box?: { width: number; height: number }) => React.JSX.Element;
   mirror: boolean;
   wall: boolean;
   land: { at: number } | null;
+  arrived: (index: number) => boolean;
 }): React.JSX.Element {
   const { digits } = useI18n();
   // Inside the page's margins: the phone's width less those until the post has been measured.
@@ -168,18 +169,7 @@ function Slideshow({
   const width = measured || Math.min(MAX_WIDTH, screen - 2 * layout.gutter);
   const ratio = singleRatio(images[0]!);
   const [index, setIndex] = useState(0);
-  const list = useRef<FlatList<SlideImage>>(null);
-  const shownAt = useRef(0);
-  // a light tick each time another picture becomes the one shown
-  const onScroll = (e: NativeSyntheticEvent<NativeScrollEvent>) => {
-    if (width <= 0) return;
-    const at = Math.min(images.length - 1, Math.max(0, Math.round(e.nativeEvent.contentOffset.x / width)));
-    if (at === shownAt.current) return;
-    shownAt.current = at;
-    haptic('select');
-    setIndex(at);
-  };
-
+  const pages = useRef<PageTurnerHandle>(null);
   // the next picture is fetched while this one is looked at, so a swipe never shows an empty frame
   useEffect(() => {
     const next = images[index + 1];
@@ -188,29 +178,29 @@ function Slideshow({
 
   useEffect(() => {
     if (!land || width <= 0) return;
-    shownAt.current = land.at;
     setIndex(land.at);
-    list.current?.scrollToOffset({ offset: land.at * width, animated: false });
+    pages.current?.toPage(land.at, false);
   }, [land, width]);
 
   return (
     <View style={[styles.box, wall && styles.wall, { aspectRatio: ratio }]} onLayout={(e) => setMeasured(e.nativeEvent.layout.width)}>
-      <FlatList
-        ref={list}
-        data={images}
-        style={styles.fill}
-        horizontal
-        pagingEnabled
-        inverted={mirror}
-        showsHorizontalScrollIndicator={false}
-        keyExtractor={(image, i) => `${i}-${image.url ?? 'gone'}`}
-        getItemLayout={(_, i) => ({ length: width, offset: width * i, index: i })}
-        renderItem={({ item, index: i }) => tile(item, i, { width, height: width / ratio }, 'contain', { width, height: width / ratio })}
+      <PageTurner
+        ref={pages}
+        items={images}
+        keyOf={(image, i) => `${i}-${image.url ?? 'gone'}`}
+        page={(image, i) => tile(image, i, { width, height: width / ratio }, 'contain', { width, height: width / ratio })}
+        width={width}
+        height={width / ratio}
+        look={PRINT}
+        live={!wall}
+        ready={(i) => !shown(images[i]!) || arrived(i)}
+        changed={images}
+        index={index}
+        onPage={setIndex}
         initialNumToRender={2}
         maxToRenderPerBatch={2}
         windowSize={3}
-        onScroll={onScroll}
-        scrollEventThrottle={32}
+        style={styles.fill}
       />
       <View style={[styles.counter, mirror ? styles.counterLeft : styles.counterRight]} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
         <Text style={styles.counterText}>{digits(`${index + 1}/${images.length}`)}</Text>

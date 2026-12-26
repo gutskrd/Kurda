@@ -1,5 +1,6 @@
 import { memo, useMemo, useRef } from 'react';
 import { StyleSheet, View, type AccessibilityActionEvent } from 'react-native';
+import { GestureDetector } from 'react-native-gesture-handler';
 import { useI18n } from '../../i18n/I18nContext';
 import { formatCompact } from '../../i18n/format';
 import { Avatar } from '../../profile/Avatar';
@@ -9,6 +10,10 @@ import { PressableScale } from '../../theme/MotionParts';
 import { Text } from '../../theme/Text';
 import { useTheme } from '../../theme/ThemeProvider';
 import { fontScaleCap, radii, typography } from '../../theme/tokens';
+import { wheelUp } from '../../theme/Wheel';
+import { useWheelHold } from '../../theme/wheelFinger';
+import type { Spot } from '../../theme/wheelShape';
+import { Bloom, type Bloomed } from '../Bloom';
 import { PostArt, SmallMark, severalSaid, smallPost, useSmallGround } from '../PostArt';
 import { CARD_LABEL_KEY, type FeedItem } from '../types';
 import { BYLINE, BYLINE_ABOVE, TITLE, TITLE_ABOVE, TITLE_LINE, wordsUnder } from './layout';
@@ -16,7 +21,7 @@ import { BYLINE, BYLINE_ABOVE, TITLE, TITLE_ABOVE, TITLE_LINE, wordsUnder } from
 /** From this many on, how many people reacted is worth showing; one or two would say that nobody did. */
 const REACTED_FROM = 3;
 const FACE = 20;
-/** A finger held this long lifts the card out. */
+/** How long a finger rests on a card before the round menu opens under it. */
 const HOLD_MS = 450;
 
 export interface CardBox {
@@ -26,8 +31,8 @@ export interface CardBox {
   lines: number;
 }
 
-/** A card as it is drawn, in its place in the grid, and `lit` where it is lifted out over a screen gone dark. */
-export function CardFace({ item, width, picture, lines, lit = false }: { item: FeedItem; lit?: boolean } & CardBox): React.JSX.Element {
+/** A card as it is drawn. */
+function CardFace({ item, width, picture, lines }: { item: FeedItem } & CardBox): React.JSX.Element {
   const { colors } = useTheme();
   const { t, locale } = useI18n();
   const dir = useDirection();
@@ -37,8 +42,6 @@ export function CardFace({ item, width, picture, lines, lit = false }: { item: F
   const who = author.unavailable ? t('account.unavailableByline') : author.displayName || author.username;
   const reacted = engagement.reacted.count + (engagement.reaction ? 1 : 0);
   const counted = reacted >= REACTED_FROM;
-  const strong = lit ? colors.textOnScrim : colors.textPrimary;
-  const soft = lit ? colors.textOnScrim : colors.textSecondary;
   return (
     <>
       <View style={[styles.picture, { height: picture, backgroundColor: ground }]}>
@@ -46,19 +49,19 @@ export function CardFace({ item, width, picture, lines, lit = false }: { item: F
         <SmallMark small={small} width={width} />
       </View>
       {lines > 0 ? (
-        <Text maxFontSizeMultiplier={fontScaleCap.page} numberOfLines={lines} style={[styles.title, dir.free, { color: strong }]}>
+        <Text maxFontSizeMultiplier={fontScaleCap.page} numberOfLines={lines} style={[styles.title, dir.free, { color: colors.textPrimary }]}>
           {wordsUnder(item)}
         </Text>
       ) : null}
       <View style={[styles.byline, { flexDirection: dir.row }]}>
         <Avatar name="" size={FACE} photoUrl={author.unavailable ? null : author.avatarUrl} />
-        <Text maxFontSizeMultiplier={fontScaleCap.page} numberOfLines={1} style={[styles.name, dir.text, { color: soft }]}>
+        <Text maxFontSizeMultiplier={fontScaleCap.page} numberOfLines={1} style={[styles.name, dir.text, { color: colors.textSecondary }]}>
           {who}
         </Text>
         {counted ? (
           <View style={[styles.reacted, { flexDirection: dir.row }]}>
-            <Icon name="smiley" size={16} color={soft} />
-            <Text maxFontSizeMultiplier={fontScaleCap.page} style={[styles.count, { color: soft }]}>
+            <Icon name="smiley" size={16} color={colors.textSecondary} />
+            <Text maxFontSizeMultiplier={fontScaleCap.page} style={[styles.count, { color: colors.textSecondary }]}>
               {formatCompact(reacted, locale)}
             </Text>
           </View>
@@ -68,7 +71,7 @@ export function CardFace({ item, width, picture, lines, lit = false }: { item: F
   );
 }
 
-/** One post in the grid. A tap opens it; a finger held on it lifts it out with what can be done about it. */
+/** One post in the grid. A tap opens it; a finger held on it opens its round menu, and a reaction given there blooms on it. */
 export const CommunityCard = memo(function CommunityCard({
   item,
   x,
@@ -76,55 +79,49 @@ export const CommunityCard = memo(function CommunityCard({
   width,
   picture,
   lines,
-  lifted = false,
+  bloomed = null,
   onOpen,
   onHold,
 }: {
   item: FeedItem;
   x: number;
   y: number;
-  /** Out under a finger, so its place stands empty. */
-  lifted?: boolean;
+  bloomed?: Bloomed | null;
   onOpen: (item: FeedItem) => void;
-  /** Left out for one's own, and for somebody without an account. */
-  onHold?: (item: FeedItem, box: CardBox, card: View) => void;
+  /** Told where in the window the finger is. */
+  onHold: (item: FeedItem, at: Spot) => void;
 } & CardBox): React.JSX.Element {
   const { t } = useI18n();
   const card = useRef<View>(null);
   const kind = CARD_LABEL_KEY[item.kind];
   const who = item.author.unavailable ? t('account.unavailableByline') : item.author.displayName || item.author.username;
   const said = [`${kind ? t(kind) : item.kind} — ${who}`, item.title, item.excerpt, severalSaid(item, t)].filter(Boolean).join('. ');
-  const hold = (): void => {
-    if (card.current) onHold?.(item, { width, picture, lines }, card.current);
-  };
+  const hold = useWheelHold(HOLD_MS, (at) => onHold(item, at));
+  /** From a screen reader there is no finger, so the menu opens over the card's middle. */
+  const holdMiddle = (): void => card.current?.measureInWindow((left, top, wide, tall) => onHold(item, { x: left + wide / 2, y: top + tall / 2 }));
   return (
-    <PressableScale
-      ref={card}
-      onPress={() => onOpen(item)}
-      onLongPress={onHold ? hold : undefined}
-      delayLongPress={HOLD_MS}
-      accessibilityRole="button"
-      accessibilityLabel={said}
-      {...(onHold
-        ? {
-            accessibilityActions: [{ name: 'activate' }, { name: 'postMenu', label: t('post.menu') }],
-            onAccessibilityAction: (e: AccessibilityActionEvent) => (e.nativeEvent.actionName === 'postMenu' ? hold() : onOpen(item)),
-          }
-        : {})}
-      reach="none"
-      testID={`community-card-${item.id}`}
-      style={[styles.card, { left: x, top: y, width }]}
-    >
-      <View style={lifted && styles.lifted}>
-        <CardFace item={item} width={width} picture={picture} lines={lines} />
+    <GestureDetector gesture={hold} touchAction="pan-y">
+      <View ref={card} collapsable={false} style={[styles.card, { left: x, top: y, width }]}>
+        <PressableScale
+          onPress={() => (wheelUp() ? undefined : onOpen(item))}
+          accessibilityRole="button"
+          accessibilityLabel={said}
+          accessibilityActions={[{ name: 'activate' }, { name: 'postMenu', label: t('post.menu') }]}
+          onAccessibilityAction={(e: AccessibilityActionEvent) => (e.nativeEvent.actionName === 'postMenu' ? holdMiddle() : onOpen(item))}
+          reach="none"
+          testID={`community-card-${item.id}`}
+        >
+          <Bloom of={bloomed}>
+            <CardFace item={item} width={width} picture={picture} lines={lines} />
+          </Bloom>
+        </PressableScale>
       </View>
-    </PressableScale>
+    </GestureDetector>
   );
 });
 
 const styles = StyleSheet.create({
   card: { position: 'absolute' },
-  lifted: { opacity: 0 },
   picture: { borderRadius: radii.md, overflow: 'hidden' },
   title: { marginTop: TITLE_ABOVE, fontSize: TITLE, lineHeight: TITLE_LINE, fontWeight: typography.weights.semibold },
   byline: { marginTop: BYLINE_ABOVE, minHeight: BYLINE, alignItems: 'center', gap: 6 },

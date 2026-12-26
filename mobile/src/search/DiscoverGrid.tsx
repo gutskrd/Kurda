@@ -99,11 +99,11 @@ export function DiscoverGrid({ width, onCount }: { width: number; onCount?: (n: 
               accessibilityHint={t('memes.openPost')}
               style={[styles.tile, { width: tile, height: tile, backgroundColor: colors.controlTrack }]}
             >
-              <Picture uri={first.url} fade style={styles.fill} />
-              <PictureStickerLayer stickers={stickersOn(item.decor?.stickers, 0)} uri={first.url} aspect={aspectOf(first)} fit="cover" box={{ width: tile, height: tile }} />
+              <Picture uri={first.url} small={first.small} tile fade style={styles.fill} />
+              <PictureStickerLayer stickers={stickersOn(item.decor?.stickers, 0)} uri={first.small ?? first.url} aspect={aspectOf(first)} fit="cover" box={{ width: tile, height: tile }} />
               {pictures.length > 1 ? (
                 <View style={styles.more} pointerEvents="none">
-                  <Icon name="image" size={16} color="#FFFFFF" />
+                  <Icon name="pictures" size={20} color="#FFFFFF" />
                 </View>
               ) : null}
             </PressableScale>

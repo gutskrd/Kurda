@@ -48,7 +48,6 @@ export function SidesCard({
   post,
   by,
   onPress,
-  onLongPress,
   onHold,
   after,
 }: {
@@ -57,7 +56,6 @@ export function SidesCard({
   by?: PictureOwner;
   /** Opening the post, from a list. */
   onPress?: () => void;
-  onLongPress?: () => void;
   /** A finger is on the small side, for the page to hold still under it; without it the small side stays where it is. */
   onHold?: (held: boolean) => void;
   /** Under the card, told whether it holds all the words. */
@@ -93,11 +91,11 @@ export function SidesCard({
           }}
           dots={page.frame.height - spacing.ml}
           onHold={onHold}
+          front={!onPress}
           within={(of) => (
             <Pressable
               onPress={opens}
-              onLongPress={onLongPress}
-              disabled={!opens && !onLongPress}
+              disabled={!opens}
               accessible={opens !== undefined}
               accessibilityRole="button"
               accessibilityLabel={[post.title, post.text].filter(Boolean).join('. ')}

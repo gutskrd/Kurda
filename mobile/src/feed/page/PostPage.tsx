@@ -27,6 +27,7 @@ import { Text } from '../../theme/Text';
 import { fitted, fontScaleCap, radii, spacing, typography } from '../../theme/tokens';
 import { LAND_AFTER_MS } from '../../sides/TwoSides';
 import { useSteady } from '../../theme/useSteady';
+import type { Spot } from '../../theme/wheelShape';
 import { PollBlock, pollFoot, pollTall, type PollSize } from '../PollBlock';
 import { OthersReacted } from '../PostFaces';
 import { PostSides } from '../PostSides';
@@ -35,7 +36,8 @@ import { layOutSides, setBeside, sidesOf, wordsLarge, type PostSidesLayout, type
 import { CARD_LABEL_KEY, feedImages, type FeedItem } from '../types';
 import { PAGE_INK, PictureBed, WordsOnPaper, inkOver, settleWords } from '../PaperPage';
 import { usePostDeeds } from '../usePostDeeds';
-import { usePostEngagement } from '../usePostEngagement';
+import { usePostWheel } from '../PostWheel';
+import { usePostEngagement, type Mine } from '../usePostEngagement';
 import { PagePictures } from './PagePictures';
 import { AskedOnPaper, settleAsk, useAsked, type AskedPage, type SettledAsk } from './asked';
 import { DrawnLeaf, PageLeaves, leavesOf, settleLeaves } from './leaves';
@@ -49,7 +51,7 @@ import { ReactionFlight, type ReactionFlightRef } from './ReactionFlight';
  * One post as a page of Home, filling the screen: its pictures, or its words set large on their paper, with who
  * wrote it at the foot, over that the friends who passed it on and a few of those who reacted, and what can be done with it at the side. Two taps react,
  * and the reaction flies to its button; the button itself brings in the row of faces over the foot. A finger held down
- * opens the post's menu. A post with two sides shows both, one small in a corner.
+ * opens the post's round menu under it (PostWheel.tsx). A post with two sides shows both, one small in a corner.
  */
 
 export type PagePost = FeedItem & { words?: PageWords };
@@ -76,7 +78,7 @@ const SHORT = 560;
 /** The largest words are set, as a share of the page's width, and the most on a wide screen. */
 const WORDS_MOST = 0.15;
 const WORDS_CAP = 72;
-/** How long a finger rests before the post's sheet opens, as a held row's does. */
+/** How long a finger rests before the round menu opens under it. */
 const HOLD_MS = 380;
 /** The longest pause between the two taps of a reaction. One tap does nothing here, so nothing waits for it, and slow fingers are given time. */
 const TWICE_MS = 450;
@@ -87,6 +89,7 @@ export const PostPage = memo(function PostPage({
   height,
   room,
   near = true,
+  front = near,
   turned = false,
   onTurned,
   onHold,
@@ -97,6 +100,8 @@ export const PostPage = memo(function PostPage({
   height: number;
   room: PageRoom;
   near?: boolean;
+  /** The page is the one on screen. */
+  front?: boolean;
   /** Of two sides, the one its writer left small is the large one now. */
   turned?: boolean;
   /** Told once that side covers the page, so what stands over it takes its ink. */
@@ -160,12 +165,25 @@ export const PostPage = memo(function PostPage({
   const flight = useRef<ReactionFlightRef>(null);
   const railTop = useRef(0);
   const button = useRef(0);
+  const root = useRef<View>(null);
+  const toButton = (): Spot => ({ x: dir.rtl ? RAIL / 2 + EDGE : width - RAIL / 2 - EDGE, y: railTop.current + button.current });
+  // Given as it lands, so the button takes it when it arrives; two taps leave one already given.
   const twice = useSteady((x: number, y: number) => {
     if (!mayDo('react')) return;
     haptic('tap');
-    flight.current?.fly({ x, y }, { x: dir.rtl ? RAIL / 2 + EDGE : width - RAIL / 2 - EDGE, y: railTop.current + button.current });
+    flight.current?.fly(engage.twice, { x, y }, toButton(), engage.love);
   });
-  const held = useSteady(() => menu.hold?.());
+  const give = useSteady((mark: Mine['mark']) => answering.give(null, mark));
+  const { hold, wheel } = usePostWheel(
+    {
+      item,
+      menu,
+      engage,
+      deeds,
+      onReact: (given, from) => root.current?.measureInWindow((x, y) => flight.current?.fly(given, { x: from.x - x, y: from.y - y }, toButton(), () => give(given.mark))),
+    },
+    HOLD_MS,
+  );
   const gesture = useMemo(
     () =>
       Gesture.Race(
@@ -175,11 +193,9 @@ export const PostPage = memo(function PostPage({
           .onEnd((e, done) => {
             if (done) scheduleOnRN(twice, e.x, e.y);
           }),
-        Gesture.LongPress()
-          .minDuration(HOLD_MS)
-          .onStart(() => scheduleOnRN(held)),
+        hold,
       ),
-    [twice, held],
+    [twice, hold],
   );
 
   const badgeKey = CARD_LABEL_KEY[item.kind];
@@ -338,7 +354,7 @@ export const PostPage = memo(function PostPage({
 
   return (
     <PaperMentions.Provider value={called}>
-      <View style={{ width, height, overflow: 'hidden' }} testID="post-page">
+      <View ref={root} style={{ width, height, overflow: 'hidden' }} testID="post-page">
         {pair ? (
           <PostSides
             words={pair.words}
@@ -356,6 +372,7 @@ export const PostPage = memo(function PostPage({
             wordsLarge={wordsLarge(sides!, flipped)}
             onSwap={swap}
             near={near}
+            front={front}
             shade={shade}
             onHold={onHold}
             within={body}
@@ -369,12 +386,12 @@ export const PostPage = memo(function PostPage({
                 <>
                   <PictureBed paper={album} />
                   <View style={StyleSheet.absoluteFill}>
-                    <PagePictures images={pictures} width={width} height={height} room={{ top: head, bottom: room.bottom + foot }} dots={dots} near={near} />
+                    <PagePictures images={pictures} width={width} height={height} room={{ top: head, bottom: room.bottom + foot }} dots={dots} near={near} front={front} under={album} />
                   </View>
                   {shade}
                 </>
               ) : paged ? (
-                <PageLeaves {...page} leaves={leaves} textMost={textMost} mentions={mentions} room={words} most={most} least={least} dots={dots} onCut={cutLeaf} />
+                <PageLeaves {...page} leaves={leaves} textMost={textMost} mentions={mentions} room={words} most={most} least={least} dots={dots} front={front} onCut={cutLeaf} />
               ) : drawn ? (
                 <DrawnLeaf
                   paper={paper}
@@ -407,10 +424,10 @@ export const PostPage = memo(function PostPage({
           onRow={answering.setRow}
           onDelete={answering.forget}
         />
-        {/* Given as it lands, so the button takes it when it arrives; one already given stays. */}
-        <ReactionFlight ref={flight} mine={engage.twice} lands={mineSize(short)} onLanded={engage.love} />
+        <ReactionFlight ref={flight} lands={mineSize(short)} />
         {sheets}
         {menu.sheet}
+        {wheel}
       </View>
     </PaperMentions.Provider>
   );

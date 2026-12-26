@@ -1,0 +1,204 @@
+// @vitest-environment jsdom
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+vi.mock('react-native', async () => ({ ...(await import('react-native-web')), findNodeHandle: () => null }));
+vi.mock('react-native-svg', () => import('../reports/testing/svg'));
+vi.mock('expo-secure-store', () => import('../reports/testing/stubs'));
+vi.mock('react-native-safe-area-context', () => import('../reports/testing/stubs'));
+vi.mock('../feedback/haptics', () => ({ haptic: vi.fn() }));
+import { act, cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react';
+import { useState } from 'react';
+import { BackHandler, Platform, Text, View } from 'react-native';
+import { GestureDetector } from 'react-native-gesture-handler';
+import { haptic } from '../feedback/haptics';
+import { renderWithProviders } from '../reports/testing/harness';
+import { patchReactNativeWeb } from '../reports/testing/rnWebPatches';
+import { drag, screenSize, type At } from '../testing/finger';
+import { BehindWheel, Wheel, WheelHost, wheelUp, type WheelItem } from './Wheel';
+import { useWheelHold } from './wheelFinger';
+import { petalAngle, wheelRadius, type Spot } from './wheelShape';
+
+patchReactNativeWeb({ reduceMotion: true });
+
+/** Where the finger lands: far enough from every edge for the wheel to open right there. */
+const HERE: At = [195, 420];
+const HOLD = 40;
+const RADIUS = wheelRadius({ width: 390, height: 844 }, 52);
+/** From the middle to the middle of a petal's outer part. */
+const to = (i: number, count: number): At => {
+  const angle = petalAngle(i, count);
+  return [Math.round(0.75 * RADIUS * Math.sin(angle)), Math.round(-0.75 * RADIUS * Math.cos(angle))];
+};
+const sleep = (ms: number): Promise<void> => act(() => new Promise<void>((go) => setTimeout(go, ms)));
+
+const did = vi.fn();
+const near = vi.fn();
+const closed = vi.fn();
+const plain = (key: string, more: Partial<WheelItem> = {}): WheelItem => ({ key, label: key, says: `${key} it`, icon: 'more', onPress: (from) => did(key, from), ...more });
+const FACES = ['joy', 'love', 'wow'].map((key) => plain(key, { checked: key === 'love' }));
+const ITEMS = [plain('react', { ring: FACES, onNear: near }), plain('comment'), plain('save'), plain('soon', { waiting: true }), plain('more')];
+
+function Held({ items }: { items: readonly WheelItem[] }): React.JSX.Element {
+  const [at, setAt] = useState<Spot | null>(null);
+  const hold = useWheelHold(HOLD, setAt);
+  return (
+    <>
+      <BehindWheel covered={false} testID="behind">
+        <GestureDetector gesture={hold}>
+          <View testID="post">
+            <Text>A post</Text>
+          </View>
+        </GestureDetector>
+        {at ? <Wheel at={at} items={items} label="This post" onClose={() => (closed(), setAt(null))} /> : null}
+      </BehindWheel>
+      <WheelHost />
+    </>
+  );
+}
+
+/** Holds the post, slides by `by` and lifts, or stays when `lift` is false. */
+async function hold(by: At, lift = true): Promise<() => void> {
+  const post = screen.getByTestId('post');
+  const up = await drag(post, by, { from: HERE, hold: HOLD + 30, lift: false });
+  // A browser sends a click after it, which the gesture keeps from the post.
+  const lifted = (): void => (up(), void fireEvent.click(post));
+  if (lift) act(lifted);
+  return lifted;
+}
+/** A finger once more on the wheel itself. */
+const tapAt = async (x: number, y: number): Promise<void> => {
+  const wheel = screen.getByTestId('wheel');
+  fireEvent.mouseDown(wheel, { clientX: x, clientY: y });
+  await sleep(5);
+  fireEvent.mouseUp(wheel, { clientX: x, clientY: y });
+};
+const petals = (): string[] => within(screen.getByTestId('wheel')).getAllByRole('button').map((one) => one.getAttribute('aria-label') ?? '');
+const press = (key: string): void => void fireEvent.click(screen.getByTestId(`wheel-${key}`));
+
+let normal: () => void;
+beforeEach(async () => {
+  vi.clearAllMocks();
+  normal = screenSize(390, 844);
+  renderWithProviders(<Held items={ITEMS} />);
+  await screen.findByText('A post');
+});
+afterEach(() => {
+  cleanup();
+  normal();
+});
+
+describe('the round menu', () => {
+  it('opens under a finger that holds still, as a menu of named buttons in the ring’s order', async () => {
+    await hold([0, 0]);
+    const wheel = screen.getByRole('menu', { name: 'This post' });
+    expect(wheel.getAttribute('aria-modal')).toBe('true');
+    expect(petals()).toEqual(['react it', 'comment it', 'save it', 'soon it', 'more it', 'Close']);
+    // What lies under it is not read out meanwhile.
+    expect(screen.getByTestId('behind').getAttribute('aria-hidden')).toBe('true');
+  });
+
+  it('does not open for a finger that moves first', async () => {
+    await drag(screen.getByTestId('post'), [0, 60], { from: HERE });
+    await sleep(HOLD + 30);
+    expect(screen.queryByTestId('wheel')).toBeNull();
+  });
+
+  it('chooses the petal the finger slid onto when it lifts, and tells where that was', async () => {
+    const lift = await hold(to(2, 5), false);
+    expect(screen.getByTestId('wheel-name').textContent).toBe('save it');
+    expect(did).not.toHaveBeenCalled();
+    act(lift);
+    expect(did).toHaveBeenCalledTimes(1);
+    const [key, from] = did.mock.calls[0] as [string, Spot];
+    expect(key).toBe('save');
+    expect(Math.hypot(from.x - HERE[0] - to(2, 5)[0], from.y - HERE[1] - to(2, 5)[1])).toBeLessThan(3);
+    expect(closed).toHaveBeenCalledTimes(1);
+    // A tap the lifting finger is still told of is not one on the post.
+    expect(wheelUp()).toBe(true);
+    await waitFor(() => expect(screen.queryByTestId('wheel')).toBeNull());
+  });
+
+  it('gives one light tap as the finger comes to a petal, and one as it chooses', async () => {
+    const lift = await hold(to(0, 5), false);
+    const entered = vi.mocked(haptic).mock.calls.filter(([kind]) => kind === 'select').length;
+    expect(entered).toBe(1);
+    act(lift);
+    expect(vi.mocked(haptic).mock.calls.filter(([kind]) => kind === 'tap')).toHaveLength(1);
+  });
+
+  it('chooses nothing until the finger has really moved, and stays open to be tapped', async () => {
+    await hold([6, -8]);
+    expect(did).not.toHaveBeenCalled();
+    expect(closed).not.toHaveBeenCalled();
+    press('comment');
+    expect(did).toHaveBeenCalledWith('comment', expect.anything());
+    expect(closed).toHaveBeenCalledTimes(1);
+  });
+
+  it('opens a petal’s own ring in the same place under a finger that rests on it', async () => {
+    const lift = await hold(to(0, 5), false);
+    expect(near).toHaveBeenCalled();
+    await sleep(340);
+    expect(screen.getByRole('menu', { name: 'react it' })).toBeTruthy();
+    const faces = screen.getAllByRole('radio');
+    expect(faces.map((one) => [one.getAttribute('aria-label'), one.getAttribute('aria-checked')])).toEqual([
+      ['joy it', 'false'],
+      ['love it', 'true'],
+      ['wow it', 'false'],
+    ]);
+    // The finger has not moved since, so lifting it here chooses no face.
+    act(lift);
+    expect(did).not.toHaveBeenCalled();
+    expect(closed).not.toHaveBeenCalled();
+    press('love');
+    expect(did).toHaveBeenCalledWith('love', expect.anything());
+  });
+
+  it('goes from the second ring back to the first by the middle, and from there out', async () => {
+    await hold([0, 0]);
+    press('react');
+    expect(await screen.findByTestId('wheel-joy')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Back' }));
+    expect(await screen.findByTestId('wheel-comment')).toBeTruthy();
+    expect(closed).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole('button', { name: 'Close' }));
+    expect(closed).toHaveBeenCalledTimes(1);
+    expect(did).not.toHaveBeenCalled();
+  });
+
+  it('is put away by a tap beside it', async () => {
+    await hold([0, 0]);
+    await tapAt(HERE[0], HERE[1] + 1.6 * RADIUS);
+    expect(closed).toHaveBeenCalledTimes(1);
+    expect(did).not.toHaveBeenCalled();
+  });
+
+  it('does not choose what is still on its way', async () => {
+    await hold(to(3, 5));
+    expect(did).not.toHaveBeenCalled();
+    expect(closed).not.toHaveBeenCalled();
+  });
+});
+
+describe('the round menu on Android', () => {
+  it('goes back a ring, and then out, with the phone’s own Back', async () => {
+    const was = Platform.OS;
+    let back: () => unknown = () => false;
+    vi.spyOn(BackHandler, 'addEventListener').mockImplementation((_name, heard) => {
+      back = heard as () => unknown;
+      return { remove: () => undefined };
+    });
+    Platform.OS = 'android';
+    try {
+      await hold([0, 0]);
+      press('react');
+      await screen.findByTestId('wheel-joy');
+      act(() => void expect(back()).toBe(true));
+      expect(await screen.findByTestId('wheel-comment')).toBeTruthy();
+      act(() => void back());
+      expect(closed).toHaveBeenCalledTimes(1);
+      await waitFor(() => expect(screen.queryByTestId('wheel')).toBeNull());
+    } finally {
+      Platform.OS = was;
+    }
+  });
+});

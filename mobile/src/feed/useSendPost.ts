@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { AccessibilityInfo } from 'react-native';
-import type { ApiError } from '../api/types';
+import type { ApiClient } from '../api/client';
+import type { ApiError, ApiResult } from '../api/types';
 import { useAuth } from '../auth/AuthContext';
 import { haptic } from '../feedback/haptics';
 import type { Group } from '../groups/api';
@@ -19,11 +20,28 @@ export interface SendTo {
   group: boolean;
 }
 
+/** Everybody a post can be sent to, who was written with lately first. Groups that could not be read are only missing. */
+export async function readPeople(client: ApiClient): Promise<ApiResult<SendTo[]>> {
+  const [friends, chats, groups] = await Promise.all([listFriends(client), listedChats(client), client.get<{ groups: Group[] }>('/me/groups')]);
+  if (!friends.ok) return friends;
+  const last = new Map(chats.map((c) => [c.userId, c.lastAt]));
+  const rows = [
+    ...friends.data.friends.map((f) => ({ at: last.get(f.userId), to: { userId: f.userId, username: f.username, displayName: f.displayName ?? null, photoUrl: f.avatarUrl ?? null, group: false } })),
+    ...(groups.ok ? groups.data.groups : [])
+      .filter((g) => g.archivedAt === null)
+      .map((g) => ({ at: g.lastAt, to: { userId: g.id, username: '', displayName: g.name, photoUrl: g.photoUrl ?? null, group: true } })),
+  ];
+  return { ok: true, data: newestFirst(rows, (row) => row.at).map((row) => row.to) };
+}
+
+/** Sends `text` to one of them as a chat message. */
+export const sendWords = (client: Pick<ApiClient, 'post'>, to: SendTo, text: string): Promise<ApiResult<unknown>> =>
+  client.post(to.group ? `/groups/${to.userId}/chat` : `/chat/${to.userId}/messages`, { body: text });
+
 /**
  * Sending `text` to friends and groups as a chat message: whom to, who was written with lately first, and how far each
  * has got, so it can go to several one after another. One the server did not take says why and can be tried again.
- * Nothing is read until `wanted`. The friends that could not be read are said as that, never as having none; groups that
- * could not be are only missing.
+ * Nothing is read until `wanted`. The friends that could not be read are said as that, never as having none.
  */
 export function useSendPost(
   text: string,
@@ -48,17 +66,10 @@ export function useSendPost(
   useEffect(() => {
     if (!wanted) return;
     let live = true;
-    void Promise.all([listFriends(client), listedChats(client), client.get<{ groups: Group[] }>('/me/groups')]).then(([friends, chats, groups]) => {
+    void readPeople(client).then((read) => {
       if (!live) return;
-      if (!friends.ok) return setUnread(friends.error);
-      const last = new Map(chats.map((c) => [c.userId, c.lastAt]));
-      const rows = [
-        ...friends.data.friends.map((f) => ({ at: last.get(f.userId), to: { userId: f.userId, username: f.username, displayName: f.displayName ?? null, photoUrl: f.avatarUrl ?? null, group: false } })),
-        ...(groups.ok ? groups.data.groups : [])
-          .filter((g) => g.archivedAt === null)
-          .map((g) => ({ at: g.lastAt, to: { userId: g.id, username: '', displayName: g.name, photoUrl: g.photoUrl ?? null, group: true } })),
-      ];
-      setPeople(newestFirst(rows, (row) => row.at).map((row) => row.to));
+      if (read.ok) setPeople(read.data);
+      else setUnread(read.error);
     });
     return () => {
       live = false;
@@ -69,7 +80,7 @@ export function useSendPost(
     if (sent[to.userId]) return;
     setFailed(null);
     setSent((now) => ({ ...now, [to.userId]: 'sending' }));
-    const res = await client.post(to.group ? `/groups/${to.userId}/chat` : `/chat/${to.userId}/messages`, { body: text });
+    const res = await sendWords(client, to, text);
     if (!res.ok) {
       setSent(({ [to.userId]: _, ...rest }) => rest);
       setFailed(res.error);

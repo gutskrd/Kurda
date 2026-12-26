@@ -1,3 +1,4 @@
+import { useMemo } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { drawnOn, evenText, mentionInk, pageDecor, type LetterDecor, type LetterPaper, type Mention, type PageWords } from '@kurda/shared';
 import { useDirection } from '../../reports/direction';
@@ -5,12 +6,13 @@ import { MentionText } from '../../social/MentionText';
 import { fontScaleCap, spacing, typography } from '../../theme/tokens';
 import { UnderSheet, WordsOnPaper, inkOver, settleWords, type WordsRoom } from '../PaperPage';
 import { PostOnPaper } from '../PostPaper';
+import { sheetLook } from '../sheetLook';
 import type { FeedItem } from '../types';
 import { PageSlides } from './PageSlides';
 
 /**
  * The pages of a text on its page of Home: one for most, and for a text written over several each fills the page and is
- * swiped to. All are on the one paper, in one size of writing. A page somebody drew on is shown as the sheet it was made on.
+ * turned to. All are on the one paper, in one size of writing. A page somebody drew on is shown as the sheet it was made on.
  */
 
 export interface Leaf extends Pick<PageWords, 'text' | 'goesOn'> {
@@ -79,12 +81,13 @@ export function DrawnLeaf({
   );
 }
 
-/** The pages of a text written over several, swiped sideways. */
+/** The pages of a text written over several, turned sideways. */
 export function PageLeaves({
   leaves,
   textMost,
   mentions,
   dots,
+  front,
   onCut,
   ...page
 }: LeafSetting & {
@@ -95,10 +98,13 @@ export function PageLeaves({
   mirrored: boolean;
   /** Where the dots stand, from the top. */
   dots: number;
+  /** The post is the one on screen. */
+  front: boolean;
   onCut: (cut: boolean) => void;
 }): React.JSX.Element {
   const { paper, width, height, room } = page;
   const titled = Boolean(leaves[0]?.title);
+  const look = useMemo(() => sheetLook(paper), [paper]);
   return (
     <PageSlides
       items={leaves}
@@ -116,6 +122,9 @@ export function PageLeaves({
       height={height}
       dots={dots}
       ink={inkOver(paper)}
+      look={look}
+      front={front}
+      changed={mentions}
       testID="page-leaves"
     />
   );

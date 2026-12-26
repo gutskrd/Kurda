@@ -316,6 +316,8 @@ export interface PostMediaView {
 /** A picture on a wall card (`GET /feed` → `items[].images`, every one others can see, in order); old picture posts have no alt text or size. */
 export interface FeedImage {
   url: string;
+  /** The same picture small, for a card or a tile; absent where there is only the one. */
+  small?: string;
   alt: string | null;
   width: number | null;
   height: number | null;

@@ -20,11 +20,13 @@ import { navigation } from '../../play/testing/navigation';
 import { patchReactNativeWeb } from '../../reports/testing/rnWebPatches';
 import { fail, ok, testAuth } from '../../reports/testing/auth';
 import { renderWithProviders } from '../../reports/testing/harness';
-import { forgetReach, pressablePropsOf } from '../../testing/reach';
+import { forgetReach } from '../../testing/reach';
+import { choosePetal, holdDown, petals } from '../../testing/wheel';
+import { resetWheel } from '../../theme/Wheel';
 import { watchNotices } from '../../testing/notices';
 import { onSnack, type Snack } from '../../theme/snack';
 import { PostArt, smallPost } from '../PostArt';
-import type { FeedItem } from '../types';
+import { NO_ENGAGEMENT, type FeedItem } from '../types';
 import { COMMUNITY, layOut, openHome, post, rest } from '../testing/home';
 import { CommunityPostScreen } from './CommunityPostScreen';
 
@@ -36,6 +38,7 @@ beforeEach(() => {
 });
 afterEach(() => {
   cleanup();
+  resetWheel();
   forgetReach();
   // What one test turned down is not turned down in the next.
   act(() => accountChanged());
@@ -58,8 +61,12 @@ async function openCommunity(routes: Parameters<typeof openHome>[1] = {}, pages 
   await card(pages[0]!.type === 'post' ? pages[0]!.post.id : '');
   return client;
 }
-/** A finger held on a card; the test page has no layout, so the card stands at the top left. */
-const hold = (id: string) => act(() => pressablePropsOf(`community-card-${id}`).onLongPress?.({} as never));
+/** Holds a card down and chooses from the ring of what turns it down. */
+async function turnDown(id: string, key: string): Promise<void> {
+  await holdDown(await card(id));
+  choosePetal('turned-down');
+  choosePetal(key);
+}
 
 /** A colour as the browser reports it back. */
 const rgb = (hex: string): string => `rgb(${[1, 3, 5].map((at) => parseInt(hex.slice(at, at + 2), 16)).join(', ')})`;
@@ -104,6 +111,13 @@ describe('Community', () => {
     expect(within(await card('c4')).queryByTestId(/^small-/)).toBeNull();
     // A sheet that was drawn on has them too.
     expect(within(await card('c5')).getByTestId('small-answers').textContent).toBe('YekDu+2');
+  });
+
+  it('asks for the small copy of a picture where there is one, also of the other side', async () => {
+    const both = { url: 'https://cdn.test/1.webp', small: 'https://cdn.test/1-small.webp', alt: null, width: 3, height: 4 };
+    const words = { paper: DEFAULT_PAPER, strokes: [], notes: [], sides: { front: 'words' as const } };
+    await openCommunity({}, [post('c1', { imageUrl: both.url, images: [both] }), post('c2', { imageUrl: both.url, images: [both], decor: words })]);
+    for (const id of ['c1', 'c2']) expect((await card(id)).querySelector('img')?.getAttribute('src')).toBe(both.small);
   });
 
   it('marks a text of several pages, on the paper’s own colour where the paper is printed there', async () => {
@@ -177,8 +191,7 @@ describe('Community', () => {
     const snack = vi.fn();
     const stop = onSnack(snack);
     const client = await openCommunity({ 'POST /posts/library/c2/not-interested': ok({}) });
-    hold('c2');
-    fireEvent.click(await screen.findByRole('button', { name: 'Not interested' }));
+    await turnDown('c2', 'not');
     await waitFor(() => expect(shown()).toEqual(['c1', 'c3', 'c4']));
     await waitFor(() => expect(snack).toHaveBeenCalledTimes(1));
     const said = snack.mock.calls[0]![0] as Snack;
@@ -194,8 +207,7 @@ describe('Community', () => {
     const snack = vi.fn();
     const stop = onSnack(snack);
     await openCommunity({ 'PUT /me/less-from/u-Berfin': ok({}), 'DELETE /me/less-from/u-Berfin': ok({}) });
-    hold('c1');
-    fireEvent.click(await screen.findByRole('button', { name: 'Less from Berfin' }));
+    await turnDown('c1', 'less');
     await waitFor(() => expect(shown()).toEqual(['c2', 'c4']));
     await waitFor(() => expect(snack).toHaveBeenCalledTimes(1));
     const said = snack.mock.calls[0]![0] as Snack;
@@ -207,25 +219,21 @@ describe('Community', () => {
 
   it('says that nothing is left once every card was turned down', async () => {
     await openCommunity({ 'POST /posts/library/c1/not-interested': ok({}) }, [by('c1', 'Berfin')]);
-    hold('c1');
-    fireEvent.click(await screen.findByRole('button', { name: 'Not interested' }));
+    await turnDown('c1', 'not');
     expect(await screen.findByText(en['civak.empty'])).toBeTruthy();
   });
 
   it('brings a card back when it could not be kept', async () => {
     const said = watchNotices();
     await openCommunity({ 'POST /posts/library/c3/not-interested': fail({ kind: 'server', message: 'down' }) });
-    hold('c3');
-    fireEvent.click(await screen.findByRole('button', { name: 'Not interested' }));
+    await turnDown('c3', 'not');
     await waitFor(() => expect(said).toHaveBeenCalled());
     expect(shown()).toHaveLength(4);
   });
 
   it('asks why somebody reports a held card', async () => {
     await openCommunity();
-    hold('c4');
-    fireEvent.click(await screen.findByRole('button', { name: 'Report' }));
-    // The card is put back first.
+    await turnDown('c4', 'report');
     await waitFor(() => expect(navigation.navigate).toHaveBeenCalled());
     expect(navigation.navigate).toHaveBeenLastCalledWith('Report', {
       id: expect.any(String),
@@ -237,10 +245,36 @@ describe('Community', () => {
     });
   });
 
-  it('has nothing to hold on one’s own post, and offers no order to somebody whose posts come newest first', async () => {
-    testAuth.user = { ...signedIn, id: 'me', knownAdult: false };
+  it('opens a held card’s round menu and not the card, with one’s own to edit and to take away', async () => {
     await openCommunity({}, [post('mine', { author: { id: 'me', username: 'me', displayName: null, avatarUrl: null } }), ...POSTS]);
-    expect(pressablePropsOf('community-card-mine').onLongPress).toBeUndefined();
+    await holdDown(await card('mine'));
+    expect(petals()).toEqual(['react', 'comment', 'share', 'save', 'edit', 'replies', 'delete', 'more']);
+    fireEvent.click(screen.getByRole('button', { name: 'Close' }));
+    await waitFor(() => expect(screen.queryByTestId('wheel')).toBeNull());
+    await holdDown(await card('c1'));
+    expect(petals()).toEqual(['react', 'comment', 'share', 'save', 'gift', 'repost', 'turned-down', 'more']);
+    expect(navigation.navigate).not.toHaveBeenCalled();
+  });
+
+  it('gives a reaction from the round menu, which the card shows', async () => {
+    const client = await openCommunity({ 'PUT /posts/library/c1/reaction': ok({ reaction: '😂', reactionFace: null, checking: false, kept: null, engagement: { ...NO_ENGAGEMENT, reaction: '😂' } }) });
+    await holdDown(await card('c1'));
+    choosePetal('react');
+    fireEvent.click(await screen.findByRole('radio', { name: 'React with 😂' }));
+    await waitFor(() => expect(client.calls.filter((c) => c.path === '/posts/library/c1/reaction').map((c) => c.body)).toEqual([{ emoji: '😂' }]));
+  });
+
+  it('talks about a held card over the grid', async () => {
+    await openCommunity({ 'GET /posts/library/c1/comments': ok({ comments: [], next: null }) });
+    await holdDown(await card('c1'));
+    choosePetal('comment');
+    expect(await screen.findByTestId('page-comments')).toBeTruthy();
+    expect(navigation.navigate).not.toHaveBeenCalled();
+  });
+
+  it('offers no order to somebody whose posts come newest first', async () => {
+    testAuth.user = { ...signedIn, id: 'me', knownAdult: false };
+    await openCommunity();
     expect(within(screen.getByTestId('community-list')).queryByText('Newest')).toBeNull();
   });
 

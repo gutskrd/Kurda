@@ -109,11 +109,12 @@ export function registerImagePostRoutes(
       const raw = Buffer.isBuffer(req.body) ? req.body : null;
       if (!raw) return reply.code(415).send({ code: 'INVALID_IMAGE', message: 'send raw image bytes with an image/* content-type' });
 
+      const use = useOf(req);
       const res = await storeImageMedia(
-        { pool: app.db, storage: app.storage, usage, pictures: app.pictures, limits: limitsFor(useOf(req)), log: app.log },
+        { pool: app.db, storage: app.storage, usage, pictures: app.pictures, limits: limitsFor(use), log: app.log },
         IMAGE_POST_KIND,
         raw,
-        { ownerId: req.user!.id },
+        { ownerId: req.user!.id, small: use === null },
       );
       if (!res.ok) {
         req.log.warn({ userId: req.user!.id, reason: res.reason, bytes: raw.length }, 'image upload rejected');

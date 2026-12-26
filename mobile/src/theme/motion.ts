@@ -37,6 +37,7 @@ export const curve = {
  * menus and sheets. `standard` is Apple's smooth half-second spring, for a moment's own parts. `release` has a touch
  * of bounce, for something just let go with momentum. `bouncy` is for joyful moments (an emblem landing). `arrive`
  * is a bounceless third of a second, for the tab bar growing back to size.
+ * `petal` springs a petal of the round menu out of its middle, a little past its size and back.
  * `tabLead` and `tabFollow` carry the tab bar's capsule to another tab (shared `TAB_CAPSULE`).
  */
 export const spring = {
@@ -45,6 +46,7 @@ export const spring = {
   standard: springFor(APPLE_SPRINGS.smooth),
   release: springFor(APPLE_SPRINGS.snappy),
   bouncy: springFor(APPLE_SPRINGS.bouncy),
+  petal: springFor({ duration: 0.3, bounce: 0.6 }),
   tabLead: springFor(TAB_CAPSULE.lead),
   tabFollow: springFor(TAB_CAPSULE.follow),
 } as const;
