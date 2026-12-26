@@ -83,6 +83,7 @@ const MAP = {
   'chevron-left': { glyph: 'CaretLeft', note: 'back, the mirror of ChevronIcon' },
   'chevron-down': { glyph: 'CaretDown', note: 'a section that opens' },
   check: { glyph: 'Check', note: 'done, chosen, claimed' },
+  'check-circle-fill': { glyph: 'CheckCircle', weight: 'fill', note: 'it is done, said in a card at the foot' },
   star: { glyph: 'Star', note: 'tags and badges, the daily puzzle, handing a club over' },
   bolt: { glyph: 'Lightning', note: 'speed — the race, and a quick game' },
   'bolt-fill': { glyph: 'Lightning', weight: 'fill', note: 'XP, beside its number' },

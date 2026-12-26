@@ -12,7 +12,7 @@ export const COPY = {
       garden: 'Grow a garden as you learn',
       alphabet: 'Kurmancî and Soranî alphabets',
     },
-    badge: 'Free · No ads',
+    badge: 'Free to learn',
     feature: { title: 'Hevalo', line: 'Learn Kurdish, together' },
   },
 };

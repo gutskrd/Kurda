@@ -1,7 +1,17 @@
 import { useCallback, useEffect, useImperativeHandle, useMemo, useRef, useState, type Ref } from 'react';
-import { RefreshControl, StyleSheet, View, useWindowDimensions, type NativeScrollEvent, type NativeSyntheticEvent } from 'react-native';
+import {
+  LayoutAnimation,
+  RefreshControl,
+  StyleSheet,
+  View,
+  useWindowDimensions,
+  type LayoutAnimationConfig,
+  type NativeScrollEvent,
+  type NativeSyntheticEvent,
+} from 'react-native';
 import { useFocusEffect, useNavigation } from '@react-navigation/native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useReducedMotion } from '../../a11y/useReducedMotion';
 import { useAuth } from '../../auth/AuthContext';
 import { haptic, refreshFelt } from '../../feedback/haptics';
 import { useI18n } from '../../i18n/I18nContext';
@@ -9,13 +19,13 @@ import type { RootNavigation } from '../../navigation/rootStack';
 import { useTabBarScroll } from '../../navigation/tabBarScroll';
 import { AsyncBoundary } from '../../net/AsyncBoundary';
 import { useDirection } from '../../reports/direction';
-import { ReportSheet } from '../../reports/ReportSheet';
+import { useReport } from '../../reports/ask';
 import { Chips } from '../../theme/Chips';
 import { EmptyState } from '../../theme/EmptyState';
 import { HeldMenu, type HeldRect } from '../../theme/HeldMenu';
+import { duration } from '../../theme/motion';
 import { PageFoot } from '../../theme/PageFoot';
 import { FlatList } from '../../theme/Scroll';
-import { SheetSlot } from '../../theme/SheetSlot';
 import { Skeleton } from '../../theme/Skeleton';
 import { useTheme } from '../../theme/ThemeProvider';
 import { useSteady } from '../../theme/useSteady';
@@ -25,16 +35,17 @@ import { usePageLetters } from '../page/letters';
 import type { PageRoom } from '../page/PostPage';
 import { useHomePages, type HomePageItem, type HomeQuery } from '../page/useHomePages';
 import { follow, type Way } from '../page/way';
-import { useQuiet, useTurnedDown } from '../quiet';
+import { beforeQuieting, useQuiet, useTurnedDown } from '../quiet';
 import { DIMEN_KINDS, GOTIN_KINDS, type FeedItem } from '../types';
-import { CardFace, CommunityCard, QuietCard, type CardBox } from './CommunityCard';
+import { CardFace, CommunityCard, type CardBox } from './CommunityCard';
 import { BETWEEN, EDGE, UNDER, footOf, layOut, type Block } from './layout';
 import { keepGrid, takeLookedAt } from './open';
 
 /**
- * Community, the second of Home's three tabs: what everybody shares, two cards side by side in an order that gives new
+ * Community, the first of Home's three sides: what everybody shares, two cards side by side in an order that gives new
  * people a turn, to an honest end. The kinds over it narrow it. A tap opens a post on a page of its own that goes on
- * through the grid; a finger held on a card lifts it out with Not interested, Less from its writer and Report.
+ * through the grid; a finger held on a card lifts it out with Not interested, Less from its writer and Report. What is
+ * turned down leaves, and the cards beside it take its room.
  */
 
 type Post = Extract<HomePageItem, { type: 'post' }>;
@@ -43,6 +54,12 @@ type Narrow = 'all' | 'newest' | (string & {});
 
 /** Letters set this large need a card the width of the page. */
 const ONE_COLUMN_FROM = 1.5;
+/** The cards beside one that left slide and grow into its room; one let back comes in quietly. */
+const CLOSING_UP: LayoutAnimationConfig = {
+  duration: duration.base,
+  update: { type: 'easeInEaseOut' },
+  create: { type: 'easeInEaseOut', property: 'opacity' },
+};
 /** The chips' row with the room round it, until it has been measured. */
 const CHIPS = 52;
 const KINDS = [...GOTIN_KINDS.map((k) => ({ ...k, section: 'gotin' as const })), ...DIMEN_KINDS.map((k) => ({ ...k, section: 'dimen' as const }))];
@@ -100,14 +117,18 @@ export function CommunityGrid({
   const read = useHomePages(query, false, useCallback(() => toTop(false), [toTop]), true);
   const { pages, more, loadMore, replace, standing, refresh } = read;
 
-  // What is turned down keeps its place as long as the grid stands; what was turned down before it was shown is left out.
+  // What is turned down while the grid stands leaves its six to the cards beside it, so nothing further down moves
+  // across; what was turned down before it was shown never counts.
   const turnedDown = useTurnedDown();
   const shown = useRef(new Set<string>());
   const posts = pages?.filter((page): page is Post => page.type === 'post' && (!turnedDown(page.post) || shown.current.has(page.key))) ?? null;
   for (const page of posts ?? []) shown.current.add(page.key);
 
   const columns = fontScale >= ONE_COLUMN_FROM ? 1 : 2;
-  const blocks = layOut(posts ?? [], { width: size.width, columns, letters, rtl: dir.rtl });
+  const laid = layOut(posts ?? [], { width: size.width, columns, letters, rtl: dir.rtl, out: (page) => turnedDown(page.post) !== null });
+  const blocks = laid.some((block) => block.cards.length > 0) ? laid : [];
+  const reduce = useReducedMotion();
+  useEffect(() => (up && !reduce ? beforeQuieting(() => LayoutAnimation.configureNext(CLOSING_UP)) : undefined), [up, reduce]);
   const [chips, setChips] = useState(CHIPS);
   const above = room.top + chips;
 
@@ -151,7 +172,6 @@ export function CommunityGrid({
 
   const openPost = useSteady((item: FeedItem) => navigation.navigate('CommunityPost', { postKey: item.key }));
   const [held, setHeld] = useState<Held | null>(null);
-  const [reporting, setReporting] = useState<FeedItem | null>(null);
   const hold = useSteady((item: FeedItem, box: CardBox, card: View) =>
     card.measureInWindow((left, top, width, height) => {
       haptic('select');
@@ -160,7 +180,8 @@ export function CommunityGrid({
       setHeld({ item, box, rect: { x: left + (width - box.width) / 2, y: top + (height - tall) / 2, width: box.width, height: tall } });
     }),
   );
-  const quiet = useQuiet({ inPlace: true });
+  const quiet = useQuiet();
+  const report = useReport();
   const name = held ? held.item.author.displayName || held.item.author.username : '';
   const about = held && { targetType: held.item.targetType, id: held.item.id, authorId: held.item.author.id, authorName: name };
 
@@ -180,22 +201,16 @@ export function CommunityGrid({
         windowSize={5}
         renderItem={({ item: block }) => (
           <View style={{ height: block.height }}>
-            {block.cards.map(({ item: page, ...card }) => {
-              const { post } = page;
-              const how = turnedDown(post);
-              if (!how) return <CommunityCard key={page.key} item={post} {...card} lifted={held?.item.key === post.key} onOpen={openPost} onHold={!user || isGuest || user.id === post.author.id ? undefined : hold} />;
-              return (
-                <QuietCard
-                  key={page.key}
-                  said={quiet.said(how, post.author.displayName || post.author.username)}
-                  x={card.x}
-                  y={card.y}
-                  width={card.width}
-                  height={card.picture + footOf(card.lines, letters)}
-                  onUndo={() => quiet.undo({ targetType: post.targetType, id: post.id, authorId: post.author.id }, how)}
-                />
-              );
-            })}
+            {block.cards.map(({ item: page, ...card }) => (
+              <CommunityCard
+                key={page.key}
+                item={page.post}
+                {...card}
+                lifted={held?.item.key === page.post.key}
+                onOpen={openPost}
+                onHold={!user || isGuest || user.id === page.post.author.id ? undefined : hold}
+              />
+            ))}
           </View>
         )}
         ListHeaderComponent={
@@ -244,7 +259,17 @@ export function CommunityGrid({
           actions={[
             { key: 'not', label: t('feed.notInterested'), icon: 'eye-off', onPress: () => quiet.notInterested(about) },
             { key: 'less', label: t('feed.lessFrom', { name }), icon: 'user-minus', onPress: () => quiet.less(about) },
-            { key: 'report', label: t('moderation.report'), icon: 'flag', onPress: () => setReporting(held.item) },
+            {
+              key: 'report',
+              label: t('moderation.report'),
+              icon: 'flag',
+              onPress: () =>
+                report({
+                  target: { type: held.item.targetType === 'library' ? 'library_post' : 'image_post', postId: held.item.id },
+                  blockable: { userId: held.item.author.id, name },
+                  post: about,
+                }),
+            },
           ]}
           over
           deep
@@ -252,16 +277,6 @@ export function CommunityGrid({
           onClose={() => setHeld(null)}
         />
       ) : null}
-      <SheetSlot>
-        {reporting ? (
-          <ReportSheet
-            visible
-            target={{ type: reporting.targetType === 'library' ? 'library_post' : 'image_post', postId: reporting.id }}
-            blockable={{ userId: reporting.author.id, name: reporting.author.username }}
-            onClose={() => setReporting(null)}
-          />
-        ) : null}
-      </SheetSlot>
     </View>
   );
 }

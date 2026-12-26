@@ -1,8 +1,11 @@
+// @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from 'vitest';
 // The hooks are not used here; their language comes from the app, which this test does not start.
 vi.mock('../i18n/I18nContext', () => ({ useI18n: () => ({ t: (key: string) => key }) }));
+import { act, renderHook } from '@testing-library/react';
+import { accountChanged } from '../auth/accountReset';
 import { onNotice } from '../theme/notice';
-import { createIntents, sayNotSaved } from './optimistic';
+import { createHiddenSet, createIntents, sayNotSaved } from './optimistic';
 import type { ApiError, ApiResult } from './types';
 
 const refused: ApiError = { kind: 'network', message: 'network request failed' };
@@ -196,5 +199,16 @@ describe('saying a change did not save', () => {
   it('leaves maintenance to its own screen', () => {
     sayNotSaved({ kind: 'server', status: 503, code: 'MAINTENANCE', message: 'down' }, t as never);
     expect(notices).toEqual([]);
+  });
+});
+
+describe('things taken away at once', () => {
+  it('are forgotten with the account that took them away', () => {
+    const gone = createHiddenSet();
+    const hidden = () => renderHook(() => gone.useHidden()).result.current;
+    act(() => gone.hide('a'));
+    expect([...hidden()]).toEqual(['a']);
+    act(() => accountChanged());
+    expect([...hidden()]).toEqual([]);
   });
 });

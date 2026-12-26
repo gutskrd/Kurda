@@ -120,7 +120,7 @@ const KU: Copy = {
     aboutBody:
       'Ev ferheng ji Wîkîferhenga kurdî tê, û her peyv li vir wekî rûpeleke statîk tê weşandin — ji ber vê yekê ew her û her belaş e, çiqas kes jî wê bixwîne.',
     alphabet: 'Tîp ji te re nû ne? Bibîne her yek çawa tê gotin',
-    description: (total) => `${total} peyvên kurdî bi wateyên wan. Belaş, bê tomar û bê reklam.`,
+    description: (total) => `${total} peyvên kurdî bi wateyên wan. Belaş û bê tomar.`,
   },
   search: {
     label: 'Di ferhengê de bigere',
@@ -190,7 +190,7 @@ const EN: Copy = {
     aboutBody:
       'This dictionary comes from the Kurdish Wiktionary, and every word here is published as a static page — which is why it stays free however many people read it.',
     alphabet: 'New to the letters? See how each one sounds',
-    description: (total) => `${total} Kurdish words and what they mean. Free, no account, no adverts.`,
+    description: (total) => `${total} Kurdish words and what they mean. Free, no account needed.`,
   },
   search: {
     label: 'Search the dictionary',
@@ -284,7 +284,7 @@ const DE: PageText = {
     aboutBody:
       'Dieses Wörterbuch stammt aus dem kurdischen Wiktionary, und jedes Wort hier ist als statische Seite veröffentlicht — deshalb bleibt es kostenlos, ganz gleich, wie viele Menschen es lesen.',
     alphabet: 'Neu bei den Buchstaben? So klingt jeder einzelne',
-    description: (total) => `${total} kurdische Wörter und ihre Bedeutungen. Kostenlos, ohne Konto, ohne Werbung.`,
+    description: (total) => `${total} kurdische Wörter und ihre Bedeutungen. Kostenlos und ohne Konto.`,
   },
   search: {
     label: 'Wörterbuch durchsuchen',
@@ -355,7 +355,7 @@ const NL: PageText = {
     aboutBody:
       'Dit woordenboek komt uit het Koerdische Wiktionary, en elk woord staat hier als statische pagina — daarom blijft het gratis, hoeveel mensen het ook lezen.',
     alphabet: 'Nieuw met de letters? Zo klinkt elke letter',
-    description: (total) => `${total} Koerdische woorden en hun betekenis. Gratis, zonder account, zonder advertenties.`,
+    description: (total) => `${total} Koerdische woorden en hun betekenis. Gratis en zonder account.`,
   },
   search: {
     label: 'Zoek in het woordenboek',
@@ -426,7 +426,7 @@ const ES: PageText = {
     aboutBody:
       'Este diccionario procede del Wikcionario kurdo, y cada palabra se publica aquí como una página estática; por eso sigue siendo gratis, la lea quien la lea.',
     alphabet: '¿Nuevo con las letras? Mira cómo suena cada una',
-    description: (total) => `${total} palabras kurdas y su significado. Gratis, sin cuenta y sin anuncios.`,
+    description: (total) => `${total} palabras kurdas y su significado. Gratis y sin cuenta.`,
   },
   search: {
     label: 'Buscar en el diccionario',
@@ -497,7 +497,7 @@ const FR: PageText = {
     aboutBody:
       'Ce dictionnaire provient du Wiktionnaire kurde, et chaque mot y est publié sous forme de page statique — c’est pourquoi il reste gratuit, quel que soit le nombre de lecteurs.',
     alphabet: 'Vous découvrez les lettres ? Voyez comment chacune se prononce',
-    description: (total) => `${total} mots kurdes et leur sens. Gratuit, sans compte, sans publicité.`,
+    description: (total) => `${total} mots kurdes et leur sens. Gratuit et sans compte.`,
   },
   search: {
     label: 'Rechercher dans le dictionnaire',
@@ -568,7 +568,7 @@ const TR: PageText = {
     aboutBody:
       'Bu sözlük Kürtçe Vikisözlük’ten gelir ve buradaki her kelime statik bir sayfa olarak yayımlanır — bu yüzden kaç kişi okursa okusun ücretsiz kalır.',
     alphabet: 'Harflerde yeni misin? Her birinin nasıl okunduğuna bak',
-    description: (total) => `${total} Kürtçe kelime ve anlamları. Ücretsiz, hesapsız, reklamsız.`,
+    description: (total) => `${total} Kürtçe kelime ve anlamları. Ücretsiz ve hesapsız.`,
   },
   search: {
     label: 'Sözlükte ara',
@@ -638,7 +638,7 @@ const AR: PageText = {
     about: 'عن القاموس',
     aboutBody: 'هذا القاموس مأخوذ من ويكاموس الكردي، وكل كلمة فيه منشورة كصفحة ثابتة — ولهذا يبقى مجانيًا مهما كثر قرّاؤه.',
     alphabet: 'جديد على الحروف؟ تعرّف على نطق كل حرف',
-    description: (total) => `${total} كلمة كردية ومعانيها. مجاني، بلا حساب ولا إعلانات.`,
+    description: (total) => `${total} كلمة كردية ومعانيها. مجاني وبلا حساب.`,
   },
   search: {
     label: 'ابحث في القاموس',
@@ -708,7 +708,7 @@ const FA: PageText = {
     about: 'دربارهٔ واژه‌نامه',
     aboutBody: 'این واژه‌نامه از ویکی‌واژهٔ کردی گرفته شده و هر واژه‌اش یک صفحهٔ ثابت دارد؛ برای همین هر چند نفر هم که آن را بخوانند، رایگان می‌ماند.',
     alphabet: 'با حرف‌ها آشنا نیستید؟ ببینید هر حرف چه صدایی دارد',
-    description: (total) => `${total} واژهٔ کردی و معنی‌هایشان. رایگان، بدون حساب و بدون تبلیغ.`,
+    description: (total) => `${total} واژهٔ کردی و معنی‌هایشان. رایگان و بدون حساب.`,
   },
   search: {
     label: 'جستجو در واژه‌نامه',
@@ -779,7 +779,7 @@ const CKB: PageText = {
     aboutBody:
       'ئەم فەرهەنگە لە ویکیفەرهەنگی کوردییەوە هاتووە، و هەموو وشەیەک لێرە وەک پەڕەیەکی جێگیر بڵاو دەکرێتەوە — بۆیە بێبەرامبەر دەمێنێتەوە، هەرچەند کەس بیخوێنێتەوە.',
     alphabet: 'پیتەکان بۆ تۆ نوێن؟ ببینە هەر یەکەیان چۆن دەگوترێت',
-    description: (total) => `${total} وشەی کوردی و واتاکانیان. بێبەرامبەر، بێ هەژمار و بێ ڕیکلام.`,
+    description: (total) => `${total} وشەی کوردی و واتاکانیان. بێبەرامبەر و بێ هەژمار.`,
   },
   search: {
     label: 'لە فەرهەنگدا بگەڕێ',

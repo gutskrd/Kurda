@@ -26,7 +26,7 @@ import { useI18n } from '../i18n/I18nContext';
 import { useDirection } from '../reports/direction';
 import { describeError } from '../api/errors';
 import type { ApiError } from '../api/types';
-import { ReportSheet, type ReportTarget } from '../reports/ReportSheet';
+import { useReport, type ReportTarget } from '../reports/ask';
 import { useBlock } from '../social/blocks';
 import { haptic } from '../feedback/haptics';
 import { BirdBadge, LetterSheet } from './LetterParts';
@@ -67,7 +67,7 @@ export function LetterThreadScreen({ threadId, onExit }: { threadId: string; onE
   const [sendError, setSendError] = useState<string | null>(null);
   const [refusal, setRefusal] = useState<PictureRejection | null>(null);
   const [sent, setSent] = useState<LetterItem | null>(null);
-  const [reporting, setReporting] = useState<ReportTarget | null>(null);
+  const report = useReport({ onBlocked: onExit });
   // A sent letter shows at once; a fresh sheet only comes with their answer.
   const [paperKey, setPaperKey] = useState(0);
   // The page the paper lies on: held still while drawing, with the writing kept above the keyboard.
@@ -180,17 +180,25 @@ export function LetterThreadScreen({ threadId, onExit }: { threadId: string; onE
     ]);
   }, [client, threadId, name, onExit, t]);
 
+  /** The person or one of their letters, reported with the person behind it. */
+  const reportAbout = useCallback(
+    (target: ReportTarget): void => {
+      if (thread) report({ target, name, blockable: { userId: thread.person.id, name } });
+    },
+    [report, thread, name],
+  );
+
   /** The menu about them, each action plainly named. */
   const moreActions = useMemo<SheetAction[]>(
     () =>
       thread
         ? [
             ...(thread.closed ? [] : [{ label: t('letters.goodbye'), symbol: 'hand.wave', destructive: true, onPress: goodbye }]),
-            { label: t('moderation.report'), symbol: 'flag', onPress: () => setReporting({ type: 'user', userId: thread.person.id }) },
+            { label: t('moderation.report'), symbol: 'flag', onPress: () => reportAbout({ type: 'user', userId: thread.person.id }) },
             { label: t('moderation.block'), symbol: 'nosign', destructive: true, onPress: block },
           ]
         : [],
-    [thread, goodbye, block, t],
+    [thread, goodbye, reportAbout, block, t],
   );
 
   // A just-sent letter shows until a read includes it; from then on the server says whose turn it is.
@@ -253,7 +261,7 @@ export function LetterThreadScreen({ threadId, onExit }: { threadId: string; onE
                     key={l.id}
                     letter={l}
                     from={l.mine ? t('letters.you') : name}
-                    onReport={l.mine ? undefined : () => setReporting({ type: 'letter', letterId: l.id })}
+                    onReport={l.mine ? undefined : () => reportAbout({ type: 'letter', letterId: l.id })}
                     widget={
                       !l.mine && widget.pinned !== undefined
                         ? {
@@ -303,19 +311,6 @@ export function LetterThreadScreen({ threadId, onExit }: { threadId: string; onE
           )}
         </ScrollView>
       </KeyboardAvoidingView>
-      {thread ? (
-        <ReportSheet
-          visible={reporting !== null}
-          target={reporting ?? { type: 'user', userId: thread.person.id }}
-          name={name}
-          blockable={{ userId: thread.person.id, name }}
-          onClose={() => setReporting(null)}
-          onBlocked={() => {
-            setReporting(null);
-            onExit();
-          }}
-        />
-      ) : null}
     </GradientBackground>
   );
 }

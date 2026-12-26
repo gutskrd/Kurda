@@ -22,7 +22,7 @@ import { fail, ok, testAuth } from '../../reports/testing/auth';
 import { renderWithProviders } from '../../reports/testing/harness';
 import { forgetReach, pressablePropsOf } from '../../testing/reach';
 import { watchNotices } from '../../testing/notices';
-import { onSnack } from '../../theme/snack';
+import { onSnack, type Snack } from '../../theme/snack';
 import { PostArt, smallPost } from '../PostArt';
 import type { FeedItem } from '../types';
 import { COMMUNITY, layOut, openHome, post, rest } from '../testing/home';
@@ -71,8 +71,8 @@ describe('Community', () => {
     expect(screen.getByRole('tab', { name: 'Community' }).getAttribute('aria-selected')).toBe('true');
     // The end is said, honestly.
     expect(screen.getByTestId('page-end')).toBeTruthy();
-    fireEvent.click(screen.getByRole('tab', { name: 'For you' }));
-    expect(screen.getByRole('tab', { name: 'For you' }).getAttribute('aria-selected')).toBe('true');
+    fireEvent.click(screen.getByRole('tab', { name: en['feed.sort.foryou'] }));
+    expect(screen.getByRole('tab', { name: en['feed.sort.foryou'] }).getAttribute('aria-selected')).toBe('true');
     expect(screen.getByText('Words a')).toBeTruthy();
     // Coming back asks for nothing again.
     fireEvent.click(screen.getByRole('tab', { name: 'Community' }));
@@ -120,7 +120,7 @@ describe('Community', () => {
     await openCommunity();
     layOut('home', { width: 0, height: 0 });
     expect(shown()).toHaveLength(4);
-    fireEvent.click(screen.getByRole('tab', { name: 'For you' }));
+    fireEvent.click(screen.getByRole('tab', { name: en['feed.sort.foryou'] }));
     expect(screen.getByText('Words a')).toBeTruthy();
   });
 
@@ -173,31 +173,43 @@ describe('Community', () => {
     expect(onExit).toHaveBeenCalledTimes(1);
   });
 
-  it('says where a post stood that the reader will see fewer like it, with the way back', async () => {
+  it('takes a card away that the reader is not interested in, and says so at the foot with the way back', async () => {
     const snack = vi.fn();
     const stop = onSnack(snack);
     const client = await openCommunity({ 'POST /posts/library/c2/not-interested': ok({}) });
     hold('c2');
     fireEvent.click(await screen.findByRole('button', { name: 'Not interested' }));
-    const quiet = await screen.findByTestId('community-quiet');
-    expect(within(quiet).getByText(en['feed.notInterestedDone'])).toBeTruthy();
-    expect(shown()).toEqual(['c1', 'c3', 'c4']);
-    fireEvent.click(screen.getByTestId('community-undo'));
+    await waitFor(() => expect(shown()).toEqual(['c1', 'c3', 'c4']));
+    await waitFor(() => expect(snack).toHaveBeenCalledTimes(1));
+    const said = snack.mock.calls[0]![0] as Snack;
+    expect(said).toMatchObject({ icon: 'check-circle-fill', text: en['feed.notInterestedDone'], action: { label: 'Undo' } });
+    act(() => said.action!.onPress());
     expect(await card('c2')).toBeTruthy();
+    expect(shown()).toEqual(['c1', 'c2', 'c3', 'c4']);
     expect(client.calls.filter((c) => c.path.endsWith('/not-interested')).map((c) => c.body)).toEqual([{ on: true }, { on: false }]);
-    // The place says it, so nothing else does.
-    expect(snack).not.toHaveBeenCalled();
     stop();
   });
 
   it('takes every card of somebody the reader wants less from, and puts them back on Undo', async () => {
+    const snack = vi.fn();
+    const stop = onSnack(snack);
     await openCommunity({ 'PUT /me/less-from/u-Berfin': ok({}), 'DELETE /me/less-from/u-Berfin': ok({}) });
     hold('c1');
     fireEvent.click(await screen.findByRole('button', { name: 'Less from Berfin' }));
     await waitFor(() => expect(shown()).toEqual(['c2', 'c4']));
-    expect(screen.getAllByText(en['feed.lessFromDone'].replace('{name}', 'Berfin'))).toHaveLength(2);
-    fireEvent.click(screen.getAllByTestId('community-undo')[0]!);
+    await waitFor(() => expect(snack).toHaveBeenCalledTimes(1));
+    const said = snack.mock.calls[0]![0] as Snack;
+    expect(said.text).toBe(en['feed.lessFromDone'].replace('{name}', 'Berfin'));
+    act(() => said.action!.onPress());
     await waitFor(() => expect(shown()).toHaveLength(4));
+    stop();
+  });
+
+  it('says that nothing is left once every card was turned down', async () => {
+    await openCommunity({ 'POST /posts/library/c1/not-interested': ok({}) }, [by('c1', 'Berfin')]);
+    hold('c1');
+    fireEvent.click(await screen.findByRole('button', { name: 'Not interested' }));
+    expect(await screen.findByText(en['civak.empty'])).toBeTruthy();
   });
 
   it('brings a card back when it could not be kept', async () => {
@@ -209,11 +221,20 @@ describe('Community', () => {
     expect(shown()).toHaveLength(4);
   });
 
-  it('opens the report form from a held card', async () => {
+  it('asks why somebody reports a held card', async () => {
     await openCommunity();
     hold('c4');
     fireEvent.click(await screen.findByRole('button', { name: 'Report' }));
-    expect(await screen.findByText(en['report.title.post'])).toBeTruthy();
+    // The card is put back first.
+    await waitFor(() => expect(navigation.navigate).toHaveBeenCalled());
+    expect(navigation.navigate).toHaveBeenLastCalledWith('Report', {
+      id: expect.any(String),
+      ask: {
+        target: { type: 'library_post', postId: 'c4' },
+        blockable: { userId: 'u-Zelal', name: 'Zelal' },
+        post: { targetType: 'library', id: 'c4', authorId: 'u-Zelal', authorName: 'Zelal' },
+      },
+    });
   });
 
   it('has nothing to hold on one’s own post, and offers no order to somebody whose posts come newest first', async () => {

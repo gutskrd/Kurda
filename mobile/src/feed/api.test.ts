@@ -26,7 +26,7 @@ describe('the wall’s calls', () => {
   it('asks for Home where the last pages ended, and names an order only when one was chosen', () => {
     // The first questions the app asks as it opens are Home’s first pages, to the letter.
     expect(homePath({ scope: 'all', section: 'all', kind: null })).toBe(FIRST_HOME);
-    expect(homePath({ scope: 'friends', section: 'dimen', kind: 'mim', sort: 'popular', period: 'week', cursor: 'abc' })).toBe('/home?scope=friends&section=dimen&kind=mim&sort=popular&period=week&cursor=abc');
+    expect(homePath({ scope: 'following', section: 'dimen', kind: 'mim', sort: 'popular', period: 'week', cursor: 'abc' })).toBe('/home?scope=following&section=dimen&kind=mim&sort=popular&period=week&cursor=abc');
     // A range means something only to an order that ranks.
     expect(homePath({ scope: 'all', section: 'all', kind: null, sort: 'oldest', period: 'week' })).toBe('/home?scope=all&section=all&sort=oldest');
   });

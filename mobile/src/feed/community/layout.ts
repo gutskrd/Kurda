@@ -6,7 +6,7 @@ import { fitted, spacing, typography } from '../../theme/tokens';
 /**
  * Where the cards of the Community grid stand, reckoned before anything is drawn: two columns, read left and right in
  * turn, in blocks of six whose columns end level. Knowing every height, the list can go straight to a card, and nothing
- * moves as pictures arrive.
+ * moves as pictures arrive. A card turned down leaves its block, and only the cards of that block close up.
  */
 
 /** The cards one row of the list holds. */
@@ -30,6 +30,9 @@ const SQUARE = 1;
 const WIDE = 3 / 4;
 /** Words up to this long read well on a square sheet. */
 const SHORT_WORDS = 60;
+/** How low and how tall levelling a block may make a card, to its width: words and a poll's answers keep the room they need. */
+const LOWEST = { picture: 0.5, words: 0.92, poll: 1.2 };
+const TALLEST = 1.6;
 
 /** What is printed under a card's picture; a sheet of paper says its own words. */
 export function wordsUnder(item: FeedItem): string | null {
@@ -46,6 +49,8 @@ export function shapeOf(item: FeedItem): number {
   const own = picture.height / picture.width;
   return own >= 1.15 ? TALL : own >= 0.87 ? SQUARE : WIDE;
 }
+
+const lowestOf = (item: FeedItem): number => (item.poll ? LOWEST.poll : feedImages(item).length === 0 || sidesOf(item)?.front === 'words' ? LOWEST.words : LOWEST.picture);
 
 export interface Placed<Item> {
   item: Item;
@@ -70,24 +75,60 @@ export interface Block<Item> {
 export const footOf = (lines: number, letters: number): number =>
   Math.round((lines > 0 ? TITLE_ABOVE + lines * TITLE_LINE * letters : 0) + BYLINE_ABOVE + Math.max(BYLINE, BYLINE * letters));
 
+/**
+ * Which column each card still in a block stands in: the one it had, so it does not jump across, unless that leaves one
+ * column two cards longer or the first one empty; then they are dealt out again in turn.
+ */
+function columnsOf<Item>(all: readonly Item[], out: (item: Item) => boolean, columns: 1 | 2): { column: Map<Item, number>; lone: boolean } {
+  const kept = all.flatMap((item, i) => (out(item) ? [] : [{ item, column: i % columns }]));
+  const first = kept.filter((c) => c.column === 0).length;
+  const uneven = columns === 2 && (Math.abs(kept.length - 2 * first) > 1 || (first === 0 && kept.length > 0));
+  return { column: new Map(kept.map(({ item, column }, i) => [item, uneven ? i % columns : column])), lone: kept.length === 1 && all.length > 1 };
+}
+
+/** An amount shared out evenly over places with only so much room each; what one has no room for goes to the others. */
+function spread(amount: number, rooms: readonly number[]): number[] {
+  const shares = rooms.map(() => 0);
+  let left = amount;
+  for (let open = rooms.map((_, i) => i).filter((i) => rooms[i]! > 0); left > 0.5 && open.length > 0; open = open.filter((i) => shares[i]! < rooms[i]!)) {
+    const each = left / open.length;
+    for (const i of open) {
+      const more = Math.min(each, rooms[i]! - shares[i]!);
+      shares[i]! += more;
+      left -= more;
+    }
+  }
+  return shares;
+}
+
 export function layOut<Item extends { key: string; post: FeedItem }>(
   items: readonly Item[],
-  { width, columns, letters, rtl }: { width: number; columns: 1 | 2; letters: number; rtl: boolean },
+  { width, columns, letters, rtl, out = () => false }: { width: number; columns: 1 | 2; letters: number; rtl: boolean; out?: (item: Item) => boolean },
 ): Block<Item>[] {
   const wide = Math.floor((width - 2 * EDGE - (columns - 1) * BETWEEN) / columns);
   const blocks: Block<Item>[] = [];
   let top = 0;
   for (let at = 0; at < items.length; at += BLOCK) {
-    const cards = items.slice(at, at + BLOCK).map((item, i) => {
+    const all = items.slice(at, at + BLOCK);
+    const full = all.length === BLOCK;
+    const { column, lone } = columnsOf(all, out, columns);
+    const across = lone && full ? columns * wide + (columns - 1) * BETWEEN : wide;
+    const cards = [...column].map(([item, stands]) => {
       const words = wordsUnder(item.post);
-      const lines = words ? Math.min(TITLE_LINES, linesOf(words, TITLE * letters, wide)) : 0;
-      return { item, column: i % columns, picture: Math.round(wide * shapeOf(item.post)), lines, foot: footOf(lines, letters) };
+      const lines = words ? Math.min(TITLE_LINES, linesOf(words, TITLE * letters, across)) : 0;
+      const shape = across > wide ? Math.min(shapeOf(item.post), WIDE) : shapeOf(item.post);
+      return { item, column: stands, picture: Math.round(across * shape), lines, foot: footOf(lines, letters) };
     });
     const tall = (column: number): number => cards.filter((c) => c.column === column).reduce((sum, c) => sum + c.picture + c.foot + UNDER, 0);
-    if (columns === 2 && cards.length === BLOCK) {
-      // Both columns end level: half of what one is longer by is taken from its pictures and half given to the other's.
-      const share = (tall(0) - tall(1)) / BLOCK;
-      for (const card of cards) card.picture -= card.column === 0 ? share : -share;
+    if (columns === 2 && full && cards.length > 1) {
+      // Both columns end level: every card gives a share, the longer column's as far as they can, the other's the rest.
+      const longer = cards.filter((c) => c.column === (tall(0) >= tall(1) ? 0 : 1));
+      const shorter = cards.filter((c) => !longer.includes(c));
+      const over = Math.abs(tall(0) - tall(1));
+      const given = spread((over * longer.length) / cards.length, longer.map((c) => c.picture - lowestOf(c.item.post) * wide));
+      const taken = spread(over - given.reduce((sum, one) => sum + one, 0), shorter.map((c) => TALLEST * wide - c.picture));
+      longer.forEach((card, i) => (card.picture -= given[i]!));
+      shorter.forEach((card, i) => (card.picture += taken[i]!));
     }
     const height = Math.max(tall(0), columns === 2 ? tall(1) : 0);
     const down = [0, 0];
@@ -99,7 +140,7 @@ export function layOut<Item extends { key: string; post: FeedItem }>(
         const y = down[column]!;
         down[column]! += picture + foot + UNDER;
         const side = rtl ? columns - 1 - column : column;
-        return { item, x: EDGE + side * (wide + BETWEEN), y, width: wide, picture, lines };
+        return { item, x: across > wide ? EDGE : EDGE + side * (wide + BETWEEN), y, width: across, picture, lines };
       }),
     });
     top += height;

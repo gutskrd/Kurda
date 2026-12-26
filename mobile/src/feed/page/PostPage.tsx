@@ -17,14 +17,12 @@ import { noticeTime } from '../../notifications/inbox';
 import { Avatar } from '../../profile/Avatar';
 import { HeldNote } from '../../pictures/PictureReview';
 import { useDirection } from '../../reports/direction';
-import { ReportSheet } from '../../reports/ReportSheet';
 import { DayFace } from '../../roj/DayFace';
 import { FaceRow, useComing } from '../../roj/FaceRow';
 import { MentionText, OVER_PICTURE, PaperMentions } from '../../social/MentionText';
 import { postPlace, useMentionsOf, usePeopleActions, withActions } from '../../social/mentions';
 import { heldDim } from '../../theme/MotionParts';
 import { Pressable, ReachGroup } from '../../theme/Pressable';
-import { SheetSlot } from '../../theme/SheetSlot';
 import { Text } from '../../theme/Text';
 import { fitted, fontScaleCap, radii, spacing, typography } from '../../theme/tokens';
 import { LAND_AFTER_MS } from '../../sides/TwoSides';
@@ -117,7 +115,6 @@ export const PostPage = memo(function PostPage({
   const foot = FOOT + Math.max(0, Math.round(NAMES * letters) - FACE) + (piled ? PILE : 0) + (item.repostedBy ? REPOSTED + spacing.sm : 0);
   const least = Math.round(WORDS_LEAST * letters);
   const { require: mayDo } = useAccountGate();
-  const [reporting, setReporting] = useState(false);
   const engage = usePostEngagement(item);
   const { answering, mine, shown } = engage;
   const shut = answering.row === 'shut';
@@ -127,7 +124,7 @@ export const PostPage = memo(function PostPage({
     else navigation.navigate('MemeDetail', { postId: item.id });
   }, [navigation, item.targetType, item.id]);
   const gone = item.author.unavailable === true;
-  const menu = usePostMenu(menuPostOf(item), { onActivate: open, onReport: () => setReporting(true), onWall: true });
+  const menu = usePostMenu(menuPostOf(item), { onActivate: open, onWall: true });
   const mentions = useMentionsOf(postPlace(item), item.id, item.mentions);
   const called = useMemo(() => (mentions?.length ? { mentions } : null), [mentions]);
   const people = usePeopleActions();
@@ -414,16 +411,6 @@ export const PostPage = memo(function PostPage({
         <ReactionFlight ref={flight} mine={engage.twice} lands={mineSize(short)} onLanded={engage.love} />
         {sheets}
         {menu.sheet}
-        <SheetSlot>
-          {reporting ? (
-            <ReportSheet
-              visible
-              target={item.targetType === 'library' ? { type: 'library_post', postId: item.id } : { type: 'image_post', postId: item.id }}
-              blockable={{ userId: item.author.id, name: item.author.username }}
-              onClose={() => setReporting(false)}
-            />
-          ) : null}
-        </SheetSlot>
       </View>
     </PaperMentions.Provider>
   );

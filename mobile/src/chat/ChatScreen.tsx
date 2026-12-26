@@ -49,7 +49,7 @@ import { canGiveGifts } from '../gifts/access';
 import { isKnownAdult } from '../gifts/nudges';
 import { GiftSendAnimation, sendCaption } from '../gifts/GiftSendAnimation';
 import { GiftUnwrap, type UnwrapTarget } from '../gifts/GiftUnwrap';
-import { ReportSheet } from '../reports/ReportSheet';
+import { useReport } from '../reports/ask';
 import { MentionPeople, useMentioning } from '../social/MentionPeople';
 import { SendErrorNotice } from '../reports/SendError';
 import { SafetyNote } from './SafetyNote';
@@ -153,9 +153,7 @@ export function ChatScreen({
   const [picking, setPicking] = useState(false);
   const [flying, setFlying] = useState<{ tier: GiftTier; item: { sku: string; assetUrl: string | null }; key: number } | null>(null);
   const [unwrapping, setUnwrapping] = useState<UnwrapTarget | null>(null);
-  const [reporting, setReporting] = useState<string | null>(null);
-  // The header's report: about the person, not one message.
-  const [reportingPerson, setReportingPerson] = useState(false);
+  const report = useReport({ onBlocked: onExit });
   // Their picture and presence: the conversation list knows both, the thread's own messages neither.
   const [other, setOther] = useState<Other | null>(() => asOther(kept<DirectConversation[]>(KEPT_CHATS)?.find((c) => c.userId === userId)));
   const list = useRef<FlatList<ShownMessage>>(null);
@@ -387,7 +385,7 @@ export function ChatScreen({
   const personActions = useMemo<SheetAction[]>(
     () => [
       { label: t('chat.viewProfile'), symbol: 'person.crop.circle', onPress: () => navigation.navigate('UserProfile', { userId }) },
-      { label: t('report.title.named', { name }), symbol: 'flag', onPress: () => setReportingPerson(true) },
+      { label: t('report.title.named', { name }), symbol: 'flag', onPress: () => report({ target: { type: 'user', userId }, name: name || null, blockable: { userId, name: name || null } }) },
       {
         label: t('report.done.block', { name }),
         symbol: 'nosign',
@@ -407,7 +405,7 @@ export function ChatScreen({
           ]),
       },
     ],
-    [blockNow, name, navigation, onExit, t, userId],
+    [blockNow, name, navigation, onExit, report, t, userId],
   );
 
   const send = useCallback(async () => {
@@ -458,7 +456,10 @@ export function ChatScreen({
 
   // The same handlers for every row, each given its message, so a row is drawn again only when its message changes.
   const retryOne = useCallback((id: string) => void retry(id), [retry]);
-  const reportMessage = useCallback((message: ShownMessage) => setReporting(message.id), []);
+  const reportMessage = useCallback(
+    (message: ShownMessage) => report({ target: { type: 'dm_message', messageId: message.id }, blockable: { userId, name: name || null } }),
+    [report, userId, name],
+  );
 
   /** Sent as it is with one tap: a sticker, or a greeting from the welcome. */
   const sendAtOnce = useCallback(
@@ -643,29 +644,6 @@ export function ChatScreen({
           onSendBack={canGiveGifts(user) && isKnownAdult(user) ? () => setPicking(true) : undefined}
         />
       ) : null}
-
-      <ReportSheet
-        visible={reportingPerson}
-        target={{ type: 'user', userId }}
-        name={name || undefined}
-        blockable={{ userId, name: name || null }}
-        onClose={() => setReportingPerson(false)}
-        onBlocked={() => {
-          setReportingPerson(false);
-          onExit();
-        }}
-      />
-      <ReportSheet
-        visible={reporting !== null}
-        target={{ type: 'dm_message', messageId: reporting ?? '' }}
-        blockable={{ userId, name: name || null }}
-        onClose={() => setReporting(null)}
-        // Blocked from the report: the conversation is over for you.
-        onBlocked={() => {
-          setReporting(null);
-          onExit();
-        }}
-      />
     </GradientBackground>
   );
 }

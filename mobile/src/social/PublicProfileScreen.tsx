@@ -44,7 +44,7 @@ import { CollectionSheet } from '../profile/CollectionSheet';
 import type { LevelInfo } from '../profile/types';
 import type { ProfileSections } from '../profile/sections';
 import { MemoriesRow } from '../roj/MemoriesRow';
-import { ReportSheet } from '../reports/ReportSheet';
+import { useReport } from '../reports/ask';
 import { useBlock } from './blocks';
 import { useRealtimeListener } from '../realtime/RealtimeProvider';
 import { useI18n } from '../i18n/I18nContext';
@@ -126,7 +126,7 @@ export function PublicProfileScreen({ userId, onExit }: { userId: string; onExit
   const [circle, setCircle] = useKept<{ friends: FriendOf[]; total: number }>(`profile:${userId}:friends`, { friends: [], total: 0 });
   // Gone or hidden from you, or an account that is suspended or banned, which is said as that.
   const [notFound, setNotFound] = useState<false | 'profile' | 'account'>(false);
-  const [reporting, setReporting] = useState(false);
+  const report = useReport({ onBlocked: onExit });
   // Their collection: badges, icons and gifts, opened from the row beside the handle.
   const [collecting, setCollecting] = useState(false);
   const [error, setError] = useState<ApiError | null>(null);
@@ -216,10 +216,10 @@ export function PublicProfileScreen({ userId, onExit }: { userId: string; onExit
       ...(takeOut ? [{ label: t('mention.takeOut'), symbol: 'at', onPress: takeOut }] : []),
       // A friend's are behind their own button, and following is stopped by its button.
       ...(status === 'follower' ? endings : []),
-      { label: t('moderation.report'), symbol: 'flag', onPress: () => setReporting(true) },
+      { label: t('moderation.report'), symbol: 'flag', onPress: () => report({ target: { type: 'user', userId }, name, blockable: { userId, name } }) },
       { label: t('moderation.block'), symbol: 'nosign', destructive: true, onPress: block },
     ],
-    [status, share, takeOut, endings, block, t],
+    [status, share, takeOut, endings, report, userId, name, block, t],
   );
   // Nothing to end, report or block about yourself.
   const menu =
@@ -399,20 +399,6 @@ export function PublicProfileScreen({ userId, onExit }: { userId: string; onExit
                         }}
                       />
                     )}
-
-                    {/* The same report sheet as everywhere, opened from the top menu. */}
-                    <ReportSheet
-                      visible={reporting}
-                      target={{ type: 'user', userId: profile.userId }}
-                      name={shownName}
-                      blockable={{ userId: profile.userId, name: shownName }}
-                      onClose={() => setReporting(false)}
-                      // Blocked from the report: the profile is gone to you now.
-                      onBlocked={() => {
-                        setReporting(false);
-                        onExit();
-                      }}
-                    />
                   </>
                 );
               }}

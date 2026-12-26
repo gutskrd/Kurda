@@ -61,6 +61,10 @@ describe.skipIf(!DATABASE_URL)('Home (integration)', () => {
     const { lo, hi } = canonicalPair(a, b);
     await client.query(`INSERT INTO friendships (user_lo, user_hi, status) VALUES ($1, $2, 'accepted')`, [lo, hi]);
   };
+  const follow = async (who: string, whom: string): Promise<void> => {
+    const { lo, hi } = canonicalPair(who, whom);
+    await client.query(`INSERT INTO friendships (user_lo, user_hi, status, requested_by) VALUES ($1, $2, 'pending', $3)`, [lo, hi, who]);
+  };
 
   interface Post {
     by?: string;
@@ -358,21 +362,23 @@ describe.skipIf(!DATABASE_URL)('Home (integration)', () => {
       expect((await open(null, { sort: 'newest' })).pages.flatMap((p) => (p.type === 'post' ? [names.get(p.post.id)] : []))).not.toContain('by a teen');
     });
 
-    it('shows only friends’ posts and the reader’s own on the Friends side, in either order', async () => {
+    it('shows only what the people one follows wrote and one’s own on the Following side, in either order', async () => {
       const reader = await person();
       const friend = await person();
-      const asked = await person();
+      const followed = await person();
+      const follower = await person();
       await befriend(reader, friend);
-      const { lo, hi } = canonicalPair(reader, asked);
-      await client.query(`INSERT INTO friendships (user_lo, user_hi, status, requested_by) VALUES ($1, $2, 'pending', $1)`, [lo, hi]);
+      await follow(reader, followed);
+      await follow(follower, reader);
       await post('stranger', { age: 1 });
-      await post('asked', { by: asked, age: 1 });
+      await post('follower', { by: follower, age: 1 });
+      await post('followed', { by: followed, age: 1 });
       await post('friend new', { by: friend, age: 2 });
       await post('friend old', { by: friend, age: 24 * 20 });
       await post('mine', { by: reader, age: 0.5 });
-      expect(posts(await readOn(reads(reader), { scope: 'friends' })).sort()).toEqual(['friend new', 'mine']);
-      expect(posts(await readOn(reads(reader), { scope: 'friends', sort: 'newest' }))).toEqual(['mine', 'friend new', 'friend old']);
-      expect(posts(await readOn(reads(reader), { scope: 'friends', sort: 'popular' })).sort()).toEqual(['friend new', 'friend old', 'mine']);
+      expect(posts(await readOn(reads(reader), { scope: 'following' })).sort()).toEqual(['followed', 'friend new', 'mine']);
+      expect(posts(await readOn(reads(reader), { scope: 'following', sort: 'newest' }))).toEqual(['mine', 'followed', 'friend new', 'friend old']);
+      expect(posts(await readOn(reads(reader), { scope: 'following', sort: 'popular' })).sort()).toEqual(['followed', 'friend new', 'friend old', 'mine']);
     });
 
     it('narrows to a half and a kind as the wall does', async () => {
@@ -418,13 +424,13 @@ describe.skipIf(!DATABASE_URL)('Home (integration)', () => {
       await post('too old', { age: 24 * 90 });
       await repost(zelal!, 'old and loved', 1);
       expect(shown(await open(reads(reader!)))).toEqual(['old and loved', 'new', 'END']);
-      expect(shown(await open(reads(reader!), { scope: 'friends' }))).toEqual(['old and loved', 'END']);
+      expect(shown(await open(reads(reader!), { scope: 'following' }))).toEqual(['old and loved', 'END']);
       expect(await over(reader!)).toEqual({ 'old and loved': { by: [zelal], count: 1 } });
 
       await repost(narin!, 'old and loved', 5);
       await repost(baran!, 'old and loved', 0.5);
       await repost(dilovan!, 'old and loved', 9);
-      expect(await over(reader!, { scope: 'friends' })).toEqual({ 'old and loved': { by: [baran, zelal, narin], count: 4 } });
+      expect(await over(reader!, { scope: 'following' })).toEqual({ 'old and loved': { by: [baran, zelal, narin], count: 4 } });
     });
 
     it('stands where it was reposted for whoever reads the newest first', async () => {
@@ -576,7 +582,7 @@ describe.skipIf(!DATABASE_URL)('Home (integration)', () => {
       expect(rest).toEqual(expect.arrayContaining(['the friend’s too', 'somebody’s']));
       expect(rest).not.toContain('theirs too');
       // A day later they may come again, as often as the marks leave them.
-      const candidate = (await planner.candidates({ section: 'all', dbType: null, friends: false, ranked: true, readerId: reader, days: 14, now: new Date(NOW.getTime() + 25 * 3_600_000) }, [])).find(
+      const candidate = (await planner.candidates({ section: 'all', dbType: null, followed: false, ranked: true, readerId: reader, days: 14, now: new Date(NOW.getTime() + 25 * 3_600_000) }, [])).find(
         (c) => c.id === ids.get('theirs too'),
       );
       expect(candidate).toMatchObject({ less: false, turnedAuthor: expect.closeTo(0.976, 2), turnedKind: expect.any(Number) });
@@ -815,5 +821,5 @@ describe.skipIf(!DATABASE_URL)('Home (integration)', () => {
   });
 
   /** What the order is worked out from, as read for this reader. */
-  const candidatesOf = (reader: string) => planner.candidates({ section: 'all', dbType: null, friends: false, ranked: true, readerId: reader, days: 14, now: NOW }, []);
+  const candidatesOf = (reader: string) => planner.candidates({ section: 'all', dbType: null, followed: false, ranked: true, readerId: reader, days: 14, now: NOW }, []);
 });

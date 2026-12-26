@@ -26,6 +26,7 @@ import { useBlock } from '../social/blocks';
 import { postPlace, useTakeOut } from '../social/mentions';
 import { shownName } from '../social/format';
 import { useQuiet } from '../feed/quiet';
+import { useReport } from '../reports/ask';
 import { keepReplyRule, useReplyRule } from '../feed/postAnswers';
 import { updateWrittenPost } from './api';
 import { ReplyRuleSheet } from './ReplyRule';
@@ -102,9 +103,9 @@ export interface PostMenu {
  * on to. On your own: Edit and who may reply for a written post (captions are not edited on the phone; the rule is saved
  * as its sheet closes, and every card showing the post follows it) and Delete, which the system asks about first; a
  * deleted post leaves every list showing it (postDeleted.ts) and `onDeleted` runs, so its page can close. On anybody
- * else's: taking one's name out where it mentions the reader, Not interested and Less from its author on a wall (`onWall`), Report (where the screen has a sheet for it,
- * `onReport`), then Mute on a wall and Block, asked about first. The blocked author's posts leave every wall at once and
- * `onBlocked` runs. A guest gets the link alone.
+ * else's: taking one's name out where it mentions the reader, Not interested and Less from its author on a wall (`onWall`),
+ * Report, then Mute on a wall and Block, asked about first. The blocked author's posts leave every wall at once and
+ * `onBlocked` runs, from here or from the end of a report. A guest gets the link alone.
  *
  * `onActivate` is what the element carrying `a11y` does when tapped: custom actions take over a screen reader's double
  * tap, so the tap is handed back (as NotificationRow does).
@@ -114,15 +115,15 @@ export function usePostMenu(
   {
     onDeleted,
     onActivate,
-    onReport,
     onBlocked,
     onWall = false,
-  }: { onDeleted?: () => void; onActivate?: () => void; onReport?: () => void; onBlocked?: () => void; onWall?: boolean } = {},
+  }: { onDeleted?: () => void; onActivate?: () => void; onBlocked?: () => void; onWall?: boolean } = {},
 ): PostMenu {
   const { user, client } = useAuth();
   const { isGuest } = useAccountGate();
   const blockNow = useBlock();
   const quiet = useQuiet();
+  const report = useReport({ onBlocked });
   const navigation = useNavigation<RootNavigation>();
   const { t } = useI18n();
   const say = useSayNotSaved();
@@ -200,7 +201,17 @@ export function usePostMenu(
       takeOut && { key: 'mention', icon: 'at', label: t('mention.takeOut'), onPress: takeOut },
       onWall && { key: 'not', icon: 'eye-off', label: t('feed.notInterested'), onPress: () => quiet.notInterested(post) },
       onWall && name && { key: 'less', icon: 'user-minus', label: t('feed.lessFrom', { name }), onPress: () => quiet.less(post) },
-      onReport && { key: 'report', icon: 'flag', label: t('moderation.report'), onPress: onReport },
+      {
+        key: 'report',
+        icon: 'flag',
+        label: t('moderation.report'),
+        onPress: () =>
+          report({
+            target: { type: post.targetType === 'library' ? 'library_post' : 'image_post', postId: post.id },
+            blockable: name ? { userId: post.authorId, name } : null,
+            post: { targetType: post.targetType, id: post.id, authorId: post.authorId, authorName: name },
+          }),
+      },
       onWall && name && { key: 'mute', icon: 'mute', label: t('feed.muteWho', { name }), onPress: () => quiet.mute(post) },
       name && {
         key: 'block',
@@ -270,9 +281,9 @@ export function usePostMenu(
  * The header of a post's page, with its "⋯"; a blocked author's page closes as a deleted one does. The sheet it opens
  * stands beside the header, since the phone's own bar could not hold it.
  */
-export function PostHeader({ post, title, onExit, onReport }: { post: MenuPost; title: string; onExit: () => void; onReport?: () => void }): React.JSX.Element {
+export function PostHeader({ post, title, onExit }: { post: MenuPost; title: string; onExit: () => void }): React.JSX.Element {
   const { t } = useI18n();
-  const menu = usePostMenu(post, { onDeleted: onExit, onReport, onBlocked: onExit });
+  const menu = usePostMenu(post, { onDeleted: onExit, onBlocked: onExit });
   return (
     <>
       <ScreenHeader title={title} onBack={onExit} right={menu.open ? <HeaderButton icon="more" label={t('post.menu')} onPress={menu.open} /> : undefined} />

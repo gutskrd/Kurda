@@ -33,7 +33,7 @@ import {
   LIBRARY_AT,
   LIBRARY_COLUMNS,
   atKey,
-  byFriendsSql,
+  byFollowedSql,
   imageHalf,
   libraryHalf,
   type FeedRow,
@@ -185,15 +185,15 @@ const half = (select: string, order: string | undefined): string =>
  * Both tables in one shape and one ordering. A UNION, because paging a merge done in code needs over-fetching both
  * sides to find the boundary. The order is one of four fixed strings, `$6` is how far back a ranked wall looks (null for
  * all time, and always for the time orders, whose halves are cut at the page's end), and a time order goes on past a
- * cursor's post (`$7`, `$8`) or an offset (`$4`), which builds from before cursors send. `friends` leaves only what the
- * reader and their friends wrote, and `read` is how much of each body to read.
+ * cursor's post (`$7`, `$8`) or an offset (`$4`), which builds from before cursors send. `followed` leaves only what the
+ * reader and the people they follow wrote, and `read` is how much of each body to read.
  */
-const feedSql = (sort: Exclude<FeedSort, 'foryou'>, friends = false, read = BODY_READ_CHARS): string => `
+const feedSql = (sort: Exclude<FeedSort, 'foryou'>, followed = false, read = BODY_READ_CHARS): string => `
   SELECT ${COLUMNS}, ${atKey('at')} AS at_key FROM (
     SELECT wall.*, ${sort === 'popular' ? POPULARITY : '0'} AS score FROM (
-    ${half(libraryHalf(past(PAST[sort]?.library) + (friends ? byFriendsSql('l.author_id') : ''), read), HALF_ORDER[sort]?.library)}
+    ${half(libraryHalf(past(PAST[sort]?.library) + (followed ? byFollowedSql('l.author_id') : ''), read), HALF_ORDER[sort]?.library)}
     UNION ALL
-    ${half(imageHalf(past(PAST[sort]?.image) + (friends ? byFriendsSql('i.author_id') : ''), read), HALF_ORDER[sort]?.image)}
+    ${half(imageHalf(past(PAST[sort]?.image) + (followed ? byFollowedSql('i.author_id') : ''), read), HALF_ORDER[sort]?.image)}
     ) AS wall
      WHERE ($6::timestamptz IS NULL OR wall.at >= $6::timestamptz)
   ) AS ranked
@@ -258,8 +258,8 @@ export interface FeedPageOptions {
    * (shared/src/country-rules.ts `feedEnds`); the route passes newest with it.
    */
   endsRecent?: boolean;
-  /** only what the reader and their friends wrote, in every order but For you: Home's Friends side (home.ts) */
-  friends?: boolean;
+  /** only what the reader and the people they follow wrote, in every order but For you: Home's Following side (home.ts) */
+  followed?: boolean;
   /** how much of each body to read, when a card's excerpt is not enough */
   bodyChars?: number;
 }
@@ -282,7 +282,7 @@ interface WallAsked {
   section: FeedSection;
   dbType: string | null;
   viewerId: string | null;
-  friends?: boolean;
+  followed?: boolean;
   bodyChars?: number;
 }
 
@@ -324,7 +324,7 @@ export class FeedService {
     const offset = Math.max(0, opts.offset ?? 0);
     const sort = opts.sort ?? 'newest';
     const cursor = opts.cursor ?? null;
-    const wall: WallAsked = { section: resolved.section, dbType: resolved.dbType, viewerId, friends: opts.friends, bodyChars: opts.bodyChars };
+    const wall: WallAsked = { section: resolved.section, dbType: resolved.dbType, viewerId, followed: opts.followed, bodyChars: opts.bodyChars };
 
     let rows: PagedRow[];
     let next: FeedCursor | null;
@@ -335,7 +335,7 @@ export class FeedService {
       const from = cursor?.k === 'n' ? cursor.n : offset;
       const period = opts.period ?? 'all';
       const since = period === 'all' ? null : new Date((opts.now ?? new Date()).getTime() - FEED_PERIOD_DAYS[period] * 86_400_000);
-      rows = (await this.pool.query<PagedRow>(feedSql(sort, wall.friends, wall.bodyChars), [wall.section, wall.dbType, limit, from, viewerId, since])).rows;
+      rows = (await this.pool.query<PagedRow>(feedSql(sort, wall.followed, wall.bodyChars), [wall.section, wall.dbType, limit, from, viewerId, since])).rows;
       next = rows.length === limit ? { k: 'n', n: from + rows.length } : null;
     } else {
       const after = cursor?.k === 't' ? cursor : null;
@@ -416,7 +416,7 @@ export class FeedService {
     offset: number,
   ): Promise<PagedRow[]> {
     const params = [wall.section, wall.dbType, limit, offset, wall.viewerId, null, after?.at ?? null, after?.id ?? null];
-    return (await this.pool.query<PagedRow>(feedSql(sort, wall.friends, wall.bodyChars), params)).rows;
+    return (await this.pool.query<PagedRow>(feedSql(sort, wall.followed, wall.bodyChars), params)).rows;
   }
 
   /** What you have saved, most recently saved first; posts since removed drop out. */

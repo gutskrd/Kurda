@@ -33,7 +33,6 @@ import { useHiddenByBlock } from '../social/blocks';
 import { MentionText, PaperMentions } from '../social/MentionText';
 import { postPlace, useMentionsOf, usePeopleActions, withActions } from '../social/mentions';
 import { Skeleton, SkeletonText } from '../theme/Skeleton';
-import { ReportSheet } from '../reports/ReportSheet';
 import { pressedDim } from '../theme/motion';
 import { HeldNote } from '../pictures/PictureReview';
 import { usePageWidth } from '../theme/pageWidth';
@@ -42,7 +41,6 @@ import { SeveralMark } from './PostArt';
 import { PostOnPaper, PostStrip, decorated, sheetFor, useStripType } from './PostPaper';
 import { fontOf } from '../writing/faces';
 import { withStickers } from '../letters/stickerKit';
-import { SheetSlot } from '../theme/SheetSlot';
 import { PollBlock } from './PollBlock';
 import { QuoteCard } from './QuoteCard';
 import { SidesCard } from './SidesCard';
@@ -148,7 +146,6 @@ export const FeedCard = memo(function FeedCard({
   const dir = useDirection();
   // Each reaction given by a double tap, for the one that blooms in the middle of the post.
   const [blooms, setBlooms] = useState(0);
-  const [reporting, setReporting] = useState(false);
   const engage = usePostEngagement(item);
   const { love } = engage;
 
@@ -160,7 +157,7 @@ export const FeedCard = memo(function FeedCard({
   // The post's sheet, on a long press, the "⋯" (and as an action for a screen reader). Blocking the author on its own
   // page closes the page, as deleting does; on a wall the card simply leaves.
   const gone = item.author.unavailable === true;
-  const menu = usePostMenu(menuPostOf(item), { onDeleted, onActivate: open, onReport: () => setReporting(true), onBlocked: standalone ? onDeleted : undefined, onWall });
+  const menu = usePostMenu(menuPostOf(item), { onDeleted, onActivate: open, onBlocked: standalone ? onDeleted : undefined, onWall });
   const mentions = useMentionsOf(postPlace(item), item.id, item.mentions);
   const called = useMemo(() => (mentions?.length ? { mentions, onHold: menu.hold } : null), [mentions, menu.hold]);
   const people = usePeopleActions();
@@ -319,16 +316,6 @@ export const FeedCard = memo(function FeedCard({
       <PostActions item={item} engage={engage} onComment={standalone && onComment ? onComment : open} />
       {menu.sheet}
 
-      <SheetSlot>
-        {reporting ? (
-          <ReportSheet
-            visible
-            target={item.targetType === 'library' ? { type: 'library_post', postId: item.id } : { type: 'image_post', postId: item.id }}
-            blockable={{ userId: item.author.id, name: item.author.username }}
-            onClose={() => setReporting(false)}
-          />
-        ) : null}
-      </SheetSlot>
     </View>
   );
 });

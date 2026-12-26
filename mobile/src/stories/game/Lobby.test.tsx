@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { StoryGameView } from '@kurda/shared';
 import { fakeClient, ok, testAuth } from '../../reports/testing/auth';
 import { renderWithProviders } from '../../reports/testing/harness';
+import { navigation } from '../../play/testing/navigation';
 import { resetPrefsCache } from '../prefs';
 import { gameView, player } from '../testing/views';
 import { spelledCode } from '../../play/joinCode';
@@ -76,7 +77,10 @@ describe('Lobby', () => {
     expect(screen.getByRole('button', { name: 'Report Player 3' })).toBeTruthy();
     expect(screen.queryByRole('button', { name: /^Report Rojda/ })).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: 'Report Player 3' }));
-    expect(screen.getByText('Report Player 3')).toBeTruthy();
+    expect(navigation.navigate).toHaveBeenLastCalledWith('Report', {
+      id: expect.any(String),
+      ask: { target: expect.objectContaining({ type: 'game_player', game: 'stories' }), name: 'Player 3' },
+    });
   });
 
   it('shares the story, the code and where to type it, then the code’s own link', async () => {

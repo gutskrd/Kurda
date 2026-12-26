@@ -1,4 +1,4 @@
-# Community, the second of Home's three: the grid, a card held down with what can be done about it, one turned down and brought back, the newest first, a post opened on a page that goes on through the grid, and the way back.
+# Community, the first of Home's three: the grid, a card held down with what can be done about it, one turned down and brought back, one reported, the newest first, a post opened on a page that goes on through the grid, and the way back.
 appId: app.hevalo.mobile
 ---
 - openLink: hevalo://home
@@ -16,11 +16,29 @@ appId: app.hevalo.mobile
 - waitForAnimationToEnd: { timeout: 6000 }
 - takeScreenshot: 21-held
 - tapOn: { id: community-not }
-- extendedWaitUntil: { visible: { id: community-undo }, timeout: 8000 }
+- extendedWaitUntil: { visible: { id: snack-action }, timeout: 8000 }
 - waitForAnimationToEnd: { timeout: 4000 }
 - takeScreenshot: 21-turned-down
-- tapOn: { id: community-undo }
-- extendedWaitUntil: { notVisible: { id: community-undo }, timeout: 8000 }
+- tapOn: { id: snack-action }
+- extendedWaitUntil: { notVisible: { id: snack-action }, timeout: 8000 }
+- longPressOn: { id: community-card-.*, index: 1 }
+- extendedWaitUntil: { visible: { id: community-report }, timeout: 8000 }
+- tapOn: { id: community-report }
+- extendedWaitUntil: { visible: Scam or spam, timeout: 10000 }
+- waitForAnimationToEnd: { timeout: 4000 }
+- takeScreenshot: 21-why
+- tapOn: Scam or spam
+- extendedWaitUntil: { visible: Send report, timeout: 10000 }
+- waitForAnimationToEnd: { timeout: 4000 }
+- takeScreenshot: 21-note
+- tapOn: Send report
+- extendedWaitUntil: { visible: My reports, timeout: 10000 }
+- waitForAnimationToEnd: { timeout: 4000 }
+- takeScreenshot: 21-thanks
+- tapOn: Done
+- extendedWaitUntil: { visible: { id: home-scope-community }, timeout: 10000 }
+- waitForAnimationToEnd: { timeout: 4000 }
+- takeScreenshot: 21-reported
 - swipe: { start: "50%,75%", end: "50%,35%", duration: 400 }
 - waitForAnimationToEnd: { timeout: 6000 }
 - takeScreenshot: 21-down

@@ -59,7 +59,7 @@ import { canGiveGifts } from '../gifts/access';
 import { isKnownAdult } from '../gifts/nudges';
 import { GiftSendAnimation, sendCaption } from '../gifts/GiftSendAnimation';
 import { GiftUnwrap, type UnwrapTarget } from '../gifts/GiftUnwrap';
-import { ReportSheet, type ReportTarget } from '../reports/ReportSheet';
+import { useReport } from '../reports/ask';
 import { SendErrorNotice } from '../reports/SendError';
 import { MentionPeople, useMentioning } from '../social/MentionPeople';
 import { SafetyNote } from '../chat/SafetyNote';
@@ -220,7 +220,7 @@ export function GroupThreadScreen({
   // A group gift that reached only some of them: who it did not reach, and why.
   const [giftNote, setGiftNote] = useState<string | null>(null);
   const [unwrapping, setUnwrapping] = useState<UnwrapTarget | null>(null);
-  const [reporting, setReporting] = useState<{ target: ReportTarget; senderId?: string; sender?: string } | null>(null);
+  const report = useReport({ onLeftGroup: onLeft });
   const { typing, note, clear: clearTyping } = useTypingWatch();
   // A recipient's own card can arrive before the room's message does.
   const pendingCards = useRef(new Map<string, GiftCard>());
@@ -605,11 +605,21 @@ export function GroupThreadScreen({
     [discard, setDraft, setReplyTo],
   );
 
+  const role = detail?.myRole ?? null;
+  const member = role !== null && !outside && !missing;
+  // Its owner cannot leave a group, so it is not offered after a report.
+  const leavable = useMemo(() => (member && role !== 'owner' ? { groupId, name } : null), [member, role, groupId, name]);
+
   // The same handlers for every row, each given its message, so a row is drawn again only when its message changes.
   const retryOne = useCallback((id: string) => void retry(id), [retry]);
   const reportMessage = useCallback(
-    (message: Message) => setReporting({ target: { type: 'group_message', messageId: message.id }, senderId: message.senderId, sender: message.username }),
-    [],
+    (message: Message) =>
+      report({
+        target: { type: 'group_message', messageId: message.id },
+        blockable: message.senderId && message.senderId !== me ? { userId: message.senderId, name: message.username ?? null } : null,
+        leavable,
+      }),
+    [report, me, leavable],
   );
 
   /** Sent as it is with one tap: a sticker, or a greeting from the welcome. */
@@ -644,8 +654,6 @@ export function GroupThreadScreen({
     if (friends === null) void loadFriends();
   };
 
-  const role = detail?.myRole ?? null;
-  const member = role !== null && !outside && !missing;
   /**
    * The ⋯ in the header, a member's: mute the group's notifications or turn them back on, report the group (not its
    * owner), and clear the chat (for everyone: owner and admins).
@@ -653,7 +661,7 @@ export function GroupThreadScreen({
   const menu = member
     ? [
         ...(muting ? [muting] : []),
-        ...(role !== 'owner' ? [{ label: t('groups.report'), symbol: 'flag', onPress: () => setReporting({ target: { type: 'group' as const, groupId } }) }] : []),
+        ...(role !== 'owner' ? [{ label: t('groups.report'), symbol: 'flag', onPress: () => report({ target: { type: 'group', groupId }, name, leavable }) }] : []),
         { label: t('groups.clear.forMe'), symbol: 'trash', destructive: true, onPress: () => clearChat('me') },
         ...(canModerateGroup(role) ? [{ label: t('groups.clear.forEveryone'), symbol: 'trash', destructive: true, onPress: () => clearChat('everyone') }] : []),
       ]
@@ -898,20 +906,6 @@ export function GroupThreadScreen({
           }}
         />
       ) : null}
-
-      <ReportSheet
-        visible={reporting !== null}
-        target={reporting?.target ?? { type: 'group', groupId }}
-        name={reporting?.target.type === 'group' ? name : null}
-        blockable={reporting?.senderId && reporting.senderId !== me ? { userId: reporting.senderId, name: reporting.sender ?? null } : null}
-        // Its owner cannot leave a group, so it is not offered.
-        leavable={member && role !== 'owner' ? { groupId, name } : null}
-        onClose={() => setReporting(null)}
-        onLeftGroup={() => {
-          setReporting(null);
-          onLeft();
-        }}
-      />
     </GradientBackground>
   );
 }

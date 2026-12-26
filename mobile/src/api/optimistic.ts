@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
+import { onAccountChange } from '../auth/accountReset';
 import { useI18n } from '../i18n/I18nContext';
 import { showNotice } from '../theme/notice';
 import { describeError, isMaintenance, type Translate } from './errors';
@@ -139,7 +140,7 @@ export function useIntents<K, S, T = unknown>(
 /**
  * Things taken away at once from lists on other screens (a blocked person, a group left, a deleted post): those lists
  * leave them out as they draw while the removal is on its way or done, and show them again, in their place, if it is
- * refused.
+ * refused. What one account took away, the next still sees.
  */
 export interface HiddenSet {
   hide: (id: string) => void;
@@ -161,6 +162,7 @@ export function createHiddenSet(): HiddenSet {
       listeners.delete(listener);
     };
   };
+  onAccountChange(() => set(new Set()));
   return {
     hide: (id) => set(new Set(hidden).add(id)),
     unhide: (id) => {

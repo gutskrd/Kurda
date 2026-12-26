@@ -61,7 +61,7 @@ export async function openPainter() {
       add('Amiri', '/faces/Amiri-Bold.ttf'),
       add('InstrumentSerif', '/fonts/InstrumentSerif-Italic.ttf'),
       ...['SpecialElite', 'Vazirmatn', 'ArefRuqaa'].map((name) => add(name, `/fonts/${name}-Regular.ttf`)),
-      ...['PinyonScript', 'ArchivoBlack', 'Caprasimo', 'CaveatBrush', 'PatrickHand'].map((name) => add(name, `/faces/${name}-Regular.ttf`)),
+      ...['PinyonScript', 'Anton', 'ArchivoBlack', 'Caprasimo', 'CaveatBrush', 'PatrickHand'].map((name) => add(name, `/faces/${name}-Regular.ttf`)),
     ]);
     await (await import('/hevalo.js')).loadCast();
   });

@@ -4419,7 +4419,7 @@ export const en = {
   'faq.languages.q': 'Can I use Hevalo in my language?',
   'faq.languages.a': 'The interface comes in Kurmancî, Soranî, English, Dutch, German, Spanish, French, Turkish, Arabic and Persian. Pick one in Settings, or on the sign-up page.',
   'faq.data.q': 'What happens to my data?',
-  'faq.data.a': 'There are no ads, no tracking across other apps and websites, and your data is never sold. From Settings you can ask for a copy of it or delete your account.',
+  'faq.data.a': 'Nobody under 18 ever sees ads, and lessons never have any. We don’t follow you across other apps and websites, and your data is never sold. From Settings you can ask for a copy of it or delete your account.',
   'faq.who.q': 'Who makes Hevalo?',
   'faq.contact.q': 'How can I reach you?',
   'faq.contact.a': 'Email us at {email}. You can write in any of these languages: {languages}.',

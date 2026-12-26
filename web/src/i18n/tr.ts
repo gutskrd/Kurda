@@ -4316,7 +4316,7 @@ export const tr: Catalogue = {
   'faq.languages.q': 'Hevalo’yu kendi dilimde kullanabilir miyim?',
   'faq.languages.a': 'Arayüz Kurmancî, Soranî, İngilizce, Felemenkçe, Almanca, İspanyolca, Fransızca, Türkçe, Arapça ve Farsça olarak sunuluyor. Birini Ayarlar’dan ya da kayıt sayfasında seç.',
   'faq.data.q': 'Verilerime ne oluyor?',
-  'faq.data.a': 'Reklam yok, başka uygulama ve sitelerde takip yok, verilerin asla satılmaz. Ayarlar’dan bir kopyasını isteyebilir ya da hesabını silebilirsin.',
+  'faq.data.a': '18 yaşından küçükler asla reklam görmez, derslerde de asla reklam olmaz. Seni başka uygulama ve sitelerde takip etmeyiz, verilerin asla satılmaz. Ayarlar’dan bir kopyasını isteyebilir ya da hesabını silebilirsin.',
   'faq.who.q': 'Hevalo’yu kim yapıyor?',
   'faq.contact.q': 'Size nasıl ulaşabilirim?',
   'faq.contact.a': '{email} adresine yaz. Şu dillerden birinde yazabilirsin: {languages}.',

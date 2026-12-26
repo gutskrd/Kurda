@@ -4339,7 +4339,7 @@ export const ku: Catalogue = {
   'faq.languages.q': 'Ez dikarim Hevalo bi zimanê xwe bi kar bînim?',
   'faq.languages.a': 'Navrû bi kurmancî, soranî, îngilîzî, holendî, almanî, spanî, fransî, tirkî, erebî û farisî heye. Yekê ji Mîhengan an li rûpela tomarbûnê hilbijêre.',
   'faq.data.q': 'Daneyên min çi dibin?',
-  'faq.data.a': 'Ne reklam heye, ne şopandin di sepan û malperên din de, û daneyên te tu caran nayên firotin. Ji Mîhengan tu dikarî kopiyekê bixwazî an tomara xwe jê bibî.',
+  'faq.data.a': 'Kesên di bin 18 saliyê de tu caran reklaman nabînin, û di dersan de jî qet reklam tune. Em te di sepan û malperên din de naşopînin, û daneyên te tu caran nayên firotin. Ji Mîhengan tu dikarî kopiyekê bixwazî an tomara xwe jê bibî.',
   'faq.who.q': 'Kî Hevalo çêdike?',
   'faq.contact.q': 'Ez çawa dikarim bi we re têkilî daynim?',
   'faq.contact.a': 'Bi e-nameyê ji me re binivîse: {email}. Tu dikarî bi yek ji van zimanan binivîsî: {languages}.',

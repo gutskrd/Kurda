@@ -1,7 +1,7 @@
 /**
  * GET /home and POST /home/seen through the app: who may ask what, one reader telling twice at once and many telling of
  * the same posts, views counted once a person, and what is kept about it exported, deleted and forgotten in time. The
- * order and the pages themselves are in home.integration.test.ts. Home is read on the Friends side, which no other
+ * order and the pages themselves are in home.integration.test.ts. Home is read on the Following side, which no other
  * suite's posts are on.
  */
 import { randomUUID } from 'node:crypto';
@@ -43,8 +43,8 @@ describe.skipIf(!DATABASE_URL)('Home’s routes (integration)', () => {
     (await pool.query<{ v: number; s: number }>(`SELECT view_count AS v, seen_by_adults AS s FROM ${table} WHERE id = ANY($1::uuid[]) ORDER BY array_position($1::uuid[], id)`, [ids])).rows.map((r) => [r.v, r.s]);
   const kept = async (who: Pick<RojPersonRef, 'id'>) =>
     (await pool.query<{ posts: string[] }>(`SELECT posts FROM home_seen WHERE user_id = $1 ORDER BY day`, [who.id])).rows.map((r) => r.posts);
-  const friendsHome = async (who: RojPersonRef, query = '') => {
-    const res = await call(who, 'GET', `/home?scope=friends${query}`);
+  const followedHome = async (who: RojPersonRef, query = '') => {
+    const res = await call(who, 'GET', `/home?scope=following${query}`);
     expect(res.statusCode, res.body).toBe(200);
     return res.json<HomePages<FeedItem>>();
   };
@@ -63,7 +63,7 @@ describe.skipIf(!DATABASE_URL)('Home’s routes (integration)', () => {
     await app.close();
   });
 
-  it('is open to anyone, but for the Friends side', async () => {
+  it('is open to anyone, but for the Following side', async () => {
     const visitor = await app.inject({ method: 'GET', url: '/home', remoteAddress: kit.ip() });
     expect(visitor.statusCode).toBe(200);
     expect(visitor.json<HomePages<FeedItem>>().pages.length).toBeGreaterThan(0);
@@ -84,14 +84,14 @@ describe.skipIf(!DATABASE_URL)('Home’s routes (integration)', () => {
     const [me, friend] = [await person('me'), await person('friend')];
     await befriend(pool, me.id, friend.id);
     const theirs = await posts(friend, 9);
-    const first = await friendsHome(me);
+    const first = await followedHome(me);
     expect(first.pages.map((p) => p.type)).toEqual(['post', 'post', 'post', 'post', 'post', 'learn']);
     expect((await tell(me, idsOf(first))).statusCode).toBe(204);
-    const second = await friendsHome(me, `&cursor=${first.next}`);
+    const second = await followedHome(me, `&cursor=${first.next}`);
     expect([...idsOf(first), ...idsOf(second)].sort()).toEqual([...theirs].sort());
     expect(second.pages.at(-1)).toEqual({ type: 'rest', key: 'rest:seen', why: 'seen' });
     expect(second.next).toBeNull();
-    expect(idsOf(await friendsHome(me)).sort()).toEqual(idsOf(second).sort());
+    expect(idsOf(await followedHome(me)).sort()).toEqual(idsOf(second).sort());
   });
 
   it('takes the names of posts alone, up to fifty at once, and passes over what it does not know', async () => {

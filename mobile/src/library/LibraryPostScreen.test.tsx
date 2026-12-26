@@ -558,7 +558,14 @@ describe('deleting your own post', () => {
     fireEvent.click(await screen.findByRole('button', { name: 'Post options' }));
     expect(waysOpen()).toEqual(['Report', 'Block azad']);
     chooseWay('Report');
-    expect(screen.getByText('What’s wrong?')).toBeTruthy();
+    expect(navigation.navigate).toHaveBeenLastCalledWith('Report', {
+      id: expect.any(String),
+      ask: {
+        target: { type: 'library_post', postId: 'p1' },
+        blockable: { userId: 'u-azad', name: 'azad' },
+        post: { targetType: 'library', id: 'p1', authorId: 'u-azad', authorName: 'azad' },
+      },
+    });
 
     fireEvent.click(screen.getByRole('button', { name: 'Post options' }));
     chooseWay('Block azad');
