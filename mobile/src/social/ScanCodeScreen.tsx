@@ -22,7 +22,7 @@ import { useTheme } from '../theme/ThemeProvider';
 import { layout, radii, spacing, typography } from '../theme/tokens';
 
 /**
- * The camera, reading a friend code (shared friend-code.ts) to open that person's profile, where the request is sent as
+ * The camera, reading a friend code (shared friend-code.ts) to open that person's profile, where they are followed as
  * from anywhere else. It reads QR codes only and opens nothing but a profile on Hevalo's own site; anything else, or your
  * own code, is said in a calm line over the camera. Nothing it sees is kept or sent.
  */

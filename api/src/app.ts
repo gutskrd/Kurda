@@ -332,7 +332,7 @@ export function buildApp(config: AppConfig, options: BuildAppOptions = {}): Fast
       publicUrl,
     });
 
-    startSweeps(app, config, { leagues, badges, groups: community.groups, friends, subscriptions, plusReminders, economy, dashboards, children, streakReminders });
+    startSweeps(app, config, { leagues, badges, groups: community.groups, subscriptions, plusReminders, economy, dashboards, children, streakReminders });
   }
 
   // crash reports from the apps, into the log; needs neither the database nor a signed-in caller

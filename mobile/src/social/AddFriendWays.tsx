@@ -19,7 +19,7 @@ const ART = 56;
 
 /**
  * Two ways to become friends without typing: hold up your own code, or read a friend's with the camera. Each is a large
- * picture of what it does. Only an account that can be sent a request has a code to show.
+ * picture of what it does. Only an account that others can follow has a code to show.
  */
 export function AddFriendWays(): React.JSX.Element {
   const { user } = useAuth();

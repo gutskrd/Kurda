@@ -1,5 +1,6 @@
 import { useNavigation } from '@react-navigation/native';
 import type { FollowList, ProfileCounts } from '@kurda/shared';
+import { useAuth } from '../auth/AuthContext';
 import { useI18n } from '../i18n/I18nContext';
 import { formatCompact, formatNumber } from '../i18n/format';
 import type { RootNavigation } from '../navigation/rootStack';
@@ -11,6 +12,7 @@ import type { ProfileFact } from './ProfileFacts';
  */
 export function usePeopleFacts(person: { userId: string; name: string }, counts: ProfileCounts | null, onPosts: () => void): ProfileFact[] {
   const { t, locale } = useI18n();
+  const own = useAuth().user?.id === person.userId;
   const navigation = useNavigation<RootNavigation>();
   // Shortened (5230 → 5.2K) so all three fit beside the face; a screen reader hears the whole number.
   const figure = (n: number | undefined): Pick<ProfileFact, 'value' | 'whole'> => {
@@ -23,6 +25,6 @@ export function usePeopleFacts(person: { userId: string; name: string }, counts:
   return [
     { key: 'posts', label: t('profile.tab.posts'), ...figure(counts?.posts), onPress: counts && counts.posts > 0 ? onPosts : undefined },
     { key: 'followers', label: t('follow.followers'), ...figure(counts?.followers), onPress: counts ? people('followers') : undefined },
-    { key: 'following', label: t('follow.following'), ...figure(counts?.following), onPress: counts ? people('following') : undefined },
+    { key: 'following', label: t(own ? 'follow.mine' : 'follow.following'), ...figure(counts?.following), onPress: counts ? people('following') : undefined },
   ];
 }

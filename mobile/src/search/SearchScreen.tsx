@@ -545,8 +545,8 @@ const styles = StyleSheet.create({
   // Edge to edge, out past the list's own inset.
   discover: { marginHorizontal: -spacing.sm },
   hidden: { display: 'none' },
-  person: { alignItems: 'center', gap: spacing.sm },
-  beside: { flex: 1, minWidth: 0 },
+  // Its button ends where the other rows' chevrons do.
+  person: { alignItems: 'center', gap: spacing.xs, paddingHorizontal: spacing.sm },
   row: {
     alignItems: 'center',
     gap: spacing.ms,
@@ -555,6 +555,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.sm,
     paddingVertical: spacing.sm,
   },
+  beside: { flex: 1, minWidth: 0, paddingHorizontal: 0 },
   recent: { alignItems: 'center', gap: spacing.ms, minHeight: MIN_TOUCH_TARGET, borderRadius: radii.md, paddingHorizontal: spacing.sm + 2 },
   glyph: { width: 40, height: 40, borderRadius: radii.pill, alignItems: 'center', justifyContent: 'center' },
   rowMain: { flex: 1, gap: 2 },

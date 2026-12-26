@@ -7,9 +7,13 @@ import { Icon } from '../theme/Icon';
 import { PressableScale } from '../theme/MotionParts';
 import { Text } from '../theme/Text';
 import { useTheme } from '../theme/ThemeProvider';
+import { usePageWidth } from '../theme/pageWidth';
 import { radii, spacing, typography } from '../theme/tokens';
 import { followLabel } from './format';
 import type { Followed, Following } from './useFollow';
+
+/** From this width on, a row holds the button's picture beside a name. */
+const ROOMY = 375;
 
 /**
  * The button at the end of somebody's row: filled while there is somebody to follow, quiet once you do, when a tap stops
@@ -19,6 +23,7 @@ export function FollowButton({ person, following }: { person: Followed; followin
   const { colors } = useTheme();
   const { t } = useI18n();
   const dir = useDirection();
+  const roomy = usePageWidth() >= ROOMY;
   const status = following.standing(person);
   const key = followLabel(status, true);
   if (!key) return null;
@@ -32,8 +37,8 @@ export function FollowButton({ person, following }: { person: Followed; followin
       testID={`follow-${person.userId}`}
       style={[styles.button, { flexDirection: dir.row, backgroundColor: done ? colors.controlTrack : colors.primary }]}
     >
-      {/* What there is to do has a picture; what is done says so in a word, and leaves the name its room. */}
-      {done ? null : <Icon name="user-plus" size={20} color={ink} />}
+      {/* What there is to do has a picture where the name keeps its room beside it; what is done says so in a word. */}
+      {done || !roomy ? null : <Icon name="user-plus" size={20} color={ink} />}
       <Text style={[styles.word, { color: ink }]} numberOfLines={1}>
         {t(key)}
       </Text>

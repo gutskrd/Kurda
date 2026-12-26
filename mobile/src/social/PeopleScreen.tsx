@@ -82,7 +82,7 @@ export function PeopleScreen({ userId, name, list: first, onExit }: { userId: st
     <GradientBackground>
       <ScreenHeader title={name} onBack={onExit} />
       <View style={styles.screen}>
-        <Segmented options={FOLLOW_LISTS} value={list} onChange={setList} labelOf={(l) => t(LABEL[l])} size="large" wrap />
+        <Segmented options={FOLLOW_LISTS} value={list} onChange={setList} labelOf={(l) => t(own && l === 'following' ? 'follow.mine' : LABEL[l])} size="large" wrap />
         <SearchField value={query} onChangeText={setQuery} label={t('friends.searchPlaceholder')} returnKeyType="done" maxLength={30} />
         <FlatList
           data={shown}

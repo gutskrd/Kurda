@@ -59,7 +59,8 @@ export function PersonRow({ person, line, onOpen, children }: { person: Person; 
           ) : null}
         </View>
         <View style={styles.names}>
-          <Text style={[styles.name, dir.free, { color: colors.textPrimary }]} numberOfLines={2}>
+          {/* A single word is shortened rather than broken over two lines. */}
+          <Text style={[styles.name, dir.free, { color: colors.textPrimary }]} numberOfLines={/\s/.test(name) ? 2 : 1}>
             {name}
           </Text>
           {under ? (

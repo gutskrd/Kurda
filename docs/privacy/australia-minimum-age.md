@@ -66,7 +66,7 @@ Australian teens:
   `api/src/feed/routes.ts`, `api/src/feed/home.ts`).
 - **Every minor, everywhere:**
   - profiles are friends-only under 16;
-  - minors never receive friend requests and are never suggested or found in search;
+  - minors are never told that somebody follows them, and are never suggested or found in search;
   - messages go only to friends, and groups hold only a minor's own friends;
   - games with people they do not know stay within their age band, and contact details are refused in what anyone
     writes;

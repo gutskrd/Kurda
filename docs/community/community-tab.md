@@ -15,7 +15,7 @@ other of two sides stands small in the same place, and a poll shows its answers.
 three up; whose faces they are is not.
 
 A known grown-up's grid is ordered: how well a post was met lately by grown-ups, drawn anew at each opening so a new one
-finds its place, with friends standing back, new members standing forward and nobody shown twice in twelve cards. It
+finds its place, with friends and whoever the reader follows standing back, new members standing forward and nobody shown twice in twelve cards. It
 never goes by how long anybody looked, and a paid gift lifts nothing. Everybody else has the newest first.
 
 ## Holding a card
