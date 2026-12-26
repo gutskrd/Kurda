@@ -46,16 +46,25 @@ export interface PassedOn {
   excerpt?: string | null;
 }
 
+/** How much of a post goes with its link where it has no title. */
+const LINE = 120;
+
+/** What goes along when a post is passed on: its link, the line over it, and both as one message. Null while nobody else may open it. */
+export function passOn(post: PassedOn): { url: string; line: string; words: string } | null {
+  if (!post.href) return null;
+  const url = postUrl({ href: post.href });
+  const line = post.title?.trim() || post.excerpt?.trim().slice(0, LINE) || '';
+  return { url, line, words: line ? `${line}\n${url}` : url };
+}
+
 /** Past this many people a search field leads the list. */
 const SEARCH_FROM = 6;
 /** How many rows are drawn at once; the rest follow without holding up the sheet. */
 const FIRST_ROWS = 12;
-/** How much of a post goes with its link where it has no title. */
-const LINE = 120;
 
 /**
  * A post's own sheet: what can be done with it as a row of round buttons, its link's two last, and under it whom to pass
- * it on to. Held down, a post opens it with its `ways`; Share opens it with the link's alone. Somebody sent to is marked
+ * it on to. A post's “⋯” opens it with its `ways`; Share opens it with the link's alone. Somebody sent to is marked
  * Sent in place, so it can go to several before the sheet is closed. Who has nobody to write to here (a guest, or a child
  * whose chats are off) gets the buttons only.
  */
@@ -65,21 +74,20 @@ export function PostSheet({ ways = NONE, post, onWay, onClose }: { ways?: readon
   const { t } = useI18n();
   const dir = useDirection();
   const chatsOff = useParentalOff('chat');
-  const url = post.href ? postUrl({ href: post.href }) : null;
-  const line = post.title?.trim() || post.excerpt?.trim().slice(0, LINE) || '';
-  const sends = url !== null && !isGuest && !chatsOff;
-  const { copied, copy } = useCopy(url ?? '');
+  const passed = passOn(post);
+  const sends = passed !== null && !isGuest && !chatsOff;
+  const { copied, copy } = useCopy(passed?.url ?? '');
 
   const shareOut = async (): Promise<void> => {
-    if (!url) return;
+    if (!passed) return;
     try {
-      const result = await Share.share(linkShare(url, line));
+      const result = await Share.share(linkShare(passed.url, passed.line));
       if (result.action === Share.sharedAction) onClose();
     } catch {
       // The phone's own sheet was put away or refused; nothing was shared.
     }
   };
-  const link: PostWay[] = url
+  const link: PostWay[] = passed
     ? [
         { key: 'copy', icon: copied ? 'check' : 'link', label: t(copied ? 'share.copied' : 'share.copy'), onPress: copy },
         { key: 'out', icon: 'share', label: t('share.elsewhere'), onPress: () => void shareOut() },
@@ -96,7 +104,7 @@ export function PostSheet({ ways = NONE, post, onWay, onClose }: { ways?: readon
             <Text accessibilityRole="header" numberOfLines={2} style={[styles.heading, dir.text, { color: colors.textPrimary }]}>
               {t('share.withFriends')}
             </Text>
-            <People text={line ? `${line}\n${url}` : url} onClose={onClose} />
+            <People text={passed.words} onClose={onClose} />
           </>
         ) : null}
       </SheetScrollView>

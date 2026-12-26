@@ -208,13 +208,37 @@ writer when both are known to be adults. Everybody else gets the emoji and the n
 behind it (`namedReactorSql`, `api/src/social/post-reactions.ts`). The camera says so before the picture is taken.
 
 Beside a post the phone app keeps reaction, comment, repost, save, share and gift. Everything else is in the sheet
-behind "⋯" or a held finger: turning down, reporting, muting and blocking, and for the writer editing and deleting. It
+behind "⋯": turning down, reporting, muting and blocking, and for the writer editing and deleting. It
 does not quote; the website and older apps still do, and those posts are shown as they were.
 
 **Reposts** (`POST /posts/:type/:id/repost`, `{ on }`). One tap passes a post on to one's friends, on whose Home it then
 stands with the reposter's face and name over it, and lists it on one's own profile under Reposts, a section its owner
 can hide. Nobody but the reposter's friends is told on Home who it was, and a repost opens nothing: a post only its
 writer's friends may read stays theirs. In the phone app one's own posts cannot be reposted.
+
+## The round menu
+
+In the phone app a finger held on a post, on Home, on its page, in a list or in Community, opens a wheel of petals
+under it (`mobile/src/feed/PostWheel.tsx`; the wheel itself is `mobile/src/theme/Wheel.tsx` and knows nothing of posts).
+Without lifting, the finger slides onto a petal and lets go to choose it; lifted before it has moved, it leaves the wheel
+open to be tapped. The round middle, Android's Back and a tap beside the wheel lead out.
+
+| Ring | Clockwise from the top (the other way round in a right-to-left language) |
+| --- | --- |
+| Somebody else's post | React ›, Comment, Share ›, Save, Gift, Repost, Not for me ›, More |
+| One's own | React ›, Comment, Share ›, Save, Edit, Who can reply, Delete, More |
+| React | the reader's six faces and "now" |
+| Share | the seven people and groups written with last, More (the share sheet) |
+| Not for me | Mute, Report, See less, Not interested; away from a wall, Report alone stands in its place |
+
+- A petal with "›" opens its ring in the first one's place, when the finger rests on it or lifts there. The middle then
+  leads back.
+- The wheel adds nothing of its own: every petal does what a button beside the post or the "⋯" does, by the same code, so
+  whoever cannot hold a finger still, or uses a screen reader, misses nothing. Blocking, taking one's name out, the link
+  and other apps stay behind More, which is the "⋯".
+- Petals keep their places, since the hand learns them; what a post does not offer is left out. A ring has at most eight.
+- The words are sized for the whole ring at once (`mobile/src/theme/wheelWords.ts`), and a test holds every language to
+  its petals on narrow phones and with large text.
 
 ## Screening
 

@@ -58,18 +58,6 @@ describe('where a held message’s menu goes', () => {
     expect(at.previewTop).toBe(400);
     expect(at.barTop).toBe(400);
   });
-
-  it('puts the actions over a card where they fit there, and under it near the top', () => {
-    const card = { x: 12, y: 400, width: 178, height: 240 };
-    const over = placeMenu({ anchor: card, side: 'left', ...screen, bar: null, rows: 3, over: true });
-    expect(over.over).toBe(true);
-    expect(over.previewTop).toBe(400);
-    expect(over.actionsTop + 3 * ACTION_ROW + 12).toBeCloseTo(392);
-    const under = placeMenu({ anchor: { ...card, y: 120 }, side: 'left', ...screen, bar: null, rows: 3, over: true });
-    expect(under.over).toBe(false);
-    expect(under.previewTop).toBe(120);
-    expect(under.actionsTop).toBe(120 + 240 + 8);
-  });
 });
 
 describe('the bar of reactions', () => {

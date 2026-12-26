@@ -5,11 +5,11 @@ import { FullWindowOverlay } from 'react-native-screens';
 
 /**
  * A layer over the whole window, sheets and all. Touches beside what is in it go to the screen under it, and a screen
- * reader still reaches that screen. It has a gesture root of its own, being outside the app's.
+ * reader still reaches that screen, unless it is `modal`. It has a gesture root of its own, being outside the app's.
  */
-export function OverSheets({ children }: { children: ReactNode }): React.JSX.Element {
+export function OverSheets({ children, modal = false }: { children: ReactNode; modal?: boolean }): React.JSX.Element {
   return (
-    <FullWindowOverlay unstable_accessibilityContainerViewIsModal={false}>
+    <FullWindowOverlay unstable_accessibilityContainerViewIsModal={modal}>
       <GestureHandlerRootView pointerEvents="box-none" style={StyleSheet.absoluteFill}>
         {children}
       </GestureHandlerRootView>

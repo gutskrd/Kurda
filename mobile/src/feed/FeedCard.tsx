@@ -1,29 +1,32 @@
 import { memo, useCallback, useContext, useEffect, useEffectEvent, useMemo, useRef, useState } from 'react';
 import { useNavigation } from '@react-navigation/native';
 import { Animated, StyleSheet, View, useWindowDimensions, type StyleProp, type ViewStyle } from 'react-native';
+import { GestureDetector } from 'react-native-gesture-handler';
 import { Text, AnimatedText } from '../theme/Text';
 import { Pressable, ReachGroup } from '../theme/Pressable';
 import { useAccountGate } from '../auth/AccountGate';
 import { haptic } from '../feedback/haptics';
 import { heldDim } from '../theme/MotionParts';
+import { wheelUp } from '../theme/Wheel';
 import { useReducedMotion } from '../a11y/useReducedMotion';
 import { MIN_TOUCH_TARGET, decorative } from '../a11y/a11y';
 import type { RootNavigation } from '../navigation/rootStack';
 import { Avatar } from '../profile/Avatar';
 import { DayFace } from '../roj/DayFace';
 import { FACE_ROW, FaceRow, useComing } from '../roj/FaceRow';
-import { FaceRound } from '../roj/FaceRound';
 import { fontScaleCap, layout, radii, spacing, typography } from '../theme/tokens';
 import { Icon } from '../theme/Icon';
 import { useTheme } from '../theme/ThemeProvider';
 import { useI18n } from '../i18n/I18nContext';
 import { noticeTime } from '../notifications/inbox';
 import { formatCompact } from '../i18n/format';
-import { springTo, timing } from '../theme/animate';
+import { springTo } from '../theme/animate';
 import { useDirection } from '../reports/direction';
 import { PostGiftsRow } from './PostGifts';
+import { Bloom, type Bloomed } from './Bloom';
 import { MineMark, OthersReacted } from './PostFaces';
-import { usePostDeeds, type PostDeed } from './usePostDeeds';
+import { usePostDeeds, type PostDeed, type PostDeeds } from './usePostDeeds';
+import { usePostWheel } from './PostWheel';
 import { useBroughtInSight } from './PostScroll';
 import { facesOut, shutFaces, usePostEngagement, type Mine, type PostEngagementState } from './usePostEngagement';
 import { CARD_LABEL_KEY, feedImages, type FeedItem } from './types';
@@ -53,24 +56,18 @@ const AUTHOR = 32;
  * it is as short as a comfortable double tap; the press shows feedback at once, so the wait is never silent.
  */
 export const DOUBLE_TAP_MS = 220;
+/** How long a finger rests on a post before its round menu opens under it. */
+const HOLD_MS = 500;
 
 /**
  * The row of pills under a post, a few of everybody's reactions at the far end, with the post's gifts in a small row above
  * them (PostGifts). Reacting brings the faces in where the pills stand.
  */
-export function PostActions({
-  item,
-  engage,
-  onComment,
-}: {
-  item: FeedItem;
-  engage: PostEngagementState;
-  onComment: () => void;
-}): React.JSX.Element {
+export function PostActions({ item, engage, does }: { item: FeedItem; engage: PostEngagementState; does: PostDeeds }): React.JSX.Element {
   const dir = useDirection();
   const { colors } = useTheme();
   const width = usePageWidth();
-  const { deeds, sheets, gifts, showReacted } = usePostDeeds(item, engage, onComment);
+  const { deeds, sheets, gifts, showReacted } = does;
   const { answering, mine, shown } = engage;
   const shut = answering.row === 'shut';
   const coming = useComing(!shut);
@@ -118,7 +115,8 @@ export function PostActions({
 
 /**
  * One post on the wall, written or a picture, in one shape: a header line (author, kind, age, "⋯"), the text, the
- * pictures, and a row of pills (`PostActions`). A double tap reacts, and the reaction blooms; a single tap opens the post.
+ * pictures, and a row of pills (`PostActions`). A double tap reacts, and the reaction blooms; a single tap opens the post;
+ * a finger held down opens its round menu (PostWheel.tsx).
  * `standalone` is the post on its own page. Memoised, since reacting to one post re-renders the wall.
  */
 export const FeedCard = memo(function FeedCard({
@@ -144,22 +142,37 @@ export const FeedCard = memo(function FeedCard({
   const { colors } = useTheme();
   const { t, locale } = useI18n();
   const dir = useDirection();
-  // Each reaction given by a double tap, for the one that blooms in the middle of the post.
-  const [blooms, setBlooms] = useState(0);
+  // The reaction given last by a double tap or from the round menu, which blooms in the middle of the post.
+  const [bloomed, setBloomed] = useState<Bloomed | null>(null);
+  const bloom = useCallback((mine: Mine) => setBloomed((was) => ({ n: (was?.n ?? 0) + 1, mine })), []);
   const engage = usePostEngagement(item);
-  const { love } = engage;
+  const { love, twice, answering } = engage;
 
   const open = useCallback(() => {
     if (standalone) return;
     if (item.targetType === 'library') navigation.navigate('LibraryPost', { postId: item.id });
     else navigation.navigate('MemeDetail', { postId: item.id });
   }, [navigation, item.targetType, item.id, standalone]);
-  // The post's sheet, on a long press, the "⋯" (and as an action for a screen reader). Blocking the author on its own
+  // The post's sheet, behind its "⋯" (and as an action for a screen reader). Blocking the author on its own
   // page closes the page, as deleting does; on a wall the card simply leaves.
   const gone = item.author.unavailable === true;
   const menu = usePostMenu(menuPostOf(item), { onDeleted, onActivate: open, onBlocked: standalone ? onDeleted : undefined, onWall });
   const mentions = useMentionsOf(postPlace(item), item.id, item.mentions);
-  const called = useMemo(() => (mentions?.length ? { mentions, onHold: menu.hold } : null), [mentions, menu.hold]);
+  const called = useMemo(() => (mentions?.length ? { mentions } : null), [mentions]);
+  const does = usePostDeeds(item, engage, standalone && onComment ? onComment : open);
+  const { hold, wheel } = usePostWheel(
+    {
+      item,
+      menu,
+      engage,
+      deeds: does.deeds,
+      onReact: (given) => {
+        bloom(given);
+        answering.give(null, given.mark);
+      },
+    },
+    HOLD_MS,
+  );
   const people = usePeopleActions();
   const look = { color: colors.accentText };
   const blocked = useHiddenByBlock();
@@ -173,6 +186,7 @@ export const FeedCard = memo(function FeedCard({
   const single = useRef<ReturnType<typeof setTimeout> | null>(null);
   useEffect(() => () => (single.current ? clearTimeout(single.current) : undefined), []);
   const tap = useCallback(() => {
+    if (wheelUp()) return;
     if (facesOut()) return shutFaces();
     const now = Date.now();
     if (now - lastTap.current < DOUBLE_TAP_MS) {
@@ -182,7 +196,7 @@ export const FeedCard = memo(function FeedCard({
       // A guest's double tap asks for the account before anything blooms.
       if (!require('react')) return;
       haptic('tap');
-      setBlooms((n) => n + 1);
+      bloom(twice);
       love();
       return;
     }
@@ -191,7 +205,7 @@ export const FeedCard = memo(function FeedCard({
       single.current = null;
       open();
     }, DOUBLE_TAP_MS);
-  }, [love, open, require]);
+  }, [bloom, twice, love, open, require]);
 
   // An unfamiliar kind prints itself rather than an empty word.
   const badgeKey = CARD_LABEL_KEY[item.kind];
@@ -259,46 +273,47 @@ export const FeedCard = memo(function FeedCard({
       {item.review === 'held' ? <HeldNote style={styles.held} testID="post-held" /> : null}
 
       <PaperMentions.Provider value={called}>
-        <Bloom fired={blooms} mine={engage.twice}>
-          {words ? (
-            <Pressable
-              onPress={tap}
-              onLongPress={menu.hold}
-              {...withActions(menu.a11y, people([item.title, item.excerpt].filter(Boolean).join(' '), mentions))}
-              accessibilityRole={standalone ? undefined : 'button'}
-              accessibilityLabel={item.title ? `${badge}: ${item.title}` : `${badge} — ${who}`}
-              accessibilityHint={t('feed.doubleTapHint')}
-              // Feedback is immediate, as for a held row; the tap itself waits briefly to see whether a second follows.
-              style={({ pressed }) => [styles.words, pressed && !standalone && { backgroundColor: colors.controlTrack }]}
-            >
-              {!pictured ? (
-                <WordsSheet item={item} />
-              ) : strip ? (
-                <WrittenWords decor={strip} title={item.title} excerpt={item.excerpt} standalone={standalone} />
-              ) : (
-                <>
-                  {item.title ? (
-                    <MentionText text={item.title} {...called} look={look} style={[styles.title, dir.free, { color: colors.textPrimary }]} numberOfLines={standalone ? undefined : 3} />
-                  ) : null}
-                  {item.excerpt ? (
-                    <MentionText text={item.excerpt} {...called} look={look} style={[styles.excerpt, dir.free, { color: colors.textPrimary }]} numberOfLines={standalone ? undefined : 4} />
-                  ) : null}
-                </>
-              )}
-            </Pressable>
-          ) : null}
+        <GestureDetector gesture={hold} touchAction="pan-y">
+          <Bloom of={bloomed}>
+            {words ? (
+              <Pressable
+                onPress={tap}
+                {...withActions(menu.a11y, people([item.title, item.excerpt].filter(Boolean).join(' '), mentions))}
+                accessibilityRole={standalone ? undefined : 'button'}
+                accessibilityLabel={item.title ? `${badge}: ${item.title}` : `${badge} — ${who}`}
+                accessibilityHint={t('feed.doubleTapHint')}
+                // Feedback is immediate, as for a held row; the tap itself waits briefly to see whether a second follows.
+                style={({ pressed }) => [styles.words, pressed && !standalone && { backgroundColor: colors.controlTrack }]}
+              >
+                {!pictured ? (
+                  <WordsSheet item={item} />
+                ) : strip ? (
+                  <WrittenWords decor={strip} title={item.title} excerpt={item.excerpt} standalone={standalone} />
+                ) : (
+                  <>
+                    {item.title ? (
+                      <MentionText text={item.title} {...called} look={look} style={[styles.title, dir.free, { color: colors.textPrimary }]} numberOfLines={standalone ? undefined : 3} />
+                    ) : null}
+                    {item.excerpt ? (
+                      <MentionText text={item.excerpt} {...called} look={look} style={[styles.excerpt, dir.free, { color: colors.textPrimary }]} numberOfLines={standalone ? undefined : 4} />
+                    ) : null}
+                  </>
+                )}
+              </Pressable>
+            ) : null}
 
-          {sided ? (
-            <View style={styles.pictures}>
-              <SidesCard {...sided} onPress={tap} onLongPress={menu.hold} />
-            </View>
-          ) : pictures.length > 0 ? (
-            // Under the text, within the margins, each labelled by what it shows; the double tap reaches them too.
-            <View style={styles.pictures}>
-              <PostPictures images={pictures} onPress={tap} onLongPress={menu.hold} wall />
-            </View>
-          ) : null}
-        </Bloom>
+            {sided ? (
+              <View style={styles.pictures}>
+                <SidesCard {...sided} onPress={tap} />
+              </View>
+            ) : pictures.length > 0 ? (
+              // Under the text, within the margins, each labelled by what it shows; the double tap reaches them too.
+              <View style={styles.pictures}>
+                <PostPictures images={pictures} onPress={tap} wall />
+              </View>
+            ) : null}
+          </Bloom>
+        </GestureDetector>
       </PaperMentions.Provider>
 
       {/* A poll under the words and a quoted post under everything it shows, outside the double tap, which they would swallow. */}
@@ -313,9 +328,9 @@ export const FeedCard = memo(function FeedCard({
         </View>
       ) : null}
 
-      <PostActions item={item} engage={engage} onComment={standalone && onComment ? onComment : open} />
+      <PostActions item={item} engage={engage} does={does} />
       {menu.sheet}
-
+      {wheel}
     </View>
   );
 });
@@ -385,35 +400,6 @@ function WrittenWords({
         <MentionText text={excerpt} {...called} look={look} style={[styles.excerpt, dir.free, wordsType]} numberOfLines={standalone ? undefined : 4} testID="post-strip-words" />
       ) : null}
     </PostStrip>
-  );
-}
-
-/**
- * The reaction that blooms on a double tap: it grows past its size, settles and fades in about two thirds of a
- * second. Under Reduce Motion it only fades.
- */
-function Bloom({ fired, mine, children }: { fired: number; mine: Mine; children: React.ReactNode }): React.JSX.Element {
-  const reduce = useReducedMotion();
-  const scale = useRef(new Animated.Value(0)).current;
-  const opacity = useRef(new Animated.Value(0)).current;
-  const seen = useRef(fired);
-  useEffect(() => {
-    if (fired === seen.current) return;
-    seen.current = fired;
-    scale.setValue(reduce ? 1 : 0.3);
-    opacity.setValue(1);
-    const grow = reduce ? Animated.delay(0) : springTo(scale, 1, 'bouncy');
-    Animated.sequence([grow, Animated.delay(320), timing(opacity, 0, 220)]).start();
-  }, [fired, reduce, scale, opacity]);
-  return (
-    <View>
-      {children}
-      <View pointerEvents="none" style={styles.bloomLayer} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
-        <Animated.View style={{ opacity, transform: [{ scale }] }}>
-          {fired > 0 ? <FaceRound mark={mine.mark} face={mine.face} size={92} ground="none" /> : null}
-        </Animated.View>
-      </View>
-    </View>
   );
 }
 
@@ -592,7 +578,6 @@ const styles = StyleSheet.create({
   pictures: { paddingHorizontal: layout.gutter, paddingBottom: spacing.xs + 2 },
   held: { paddingHorizontal: layout.gutter, paddingBottom: spacing.sm },
   answer: { paddingHorizontal: layout.gutter, paddingBottom: spacing.xs + 2 },
-  bloomLayer: { ...StyleSheet.absoluteFill, alignItems: 'center', justifyContent: 'center' },
   actions: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, paddingHorizontal: layout.gutter, paddingTop: spacing.xs + 2 },
   others: { paddingHorizontal: layout.gutter, paddingTop: spacing.xs + 2 },
   // The row's gap either side of it counts once, which leaves room for one more digit when the counts are long.

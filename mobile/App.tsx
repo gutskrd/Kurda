@@ -92,6 +92,7 @@ import { ShopScreen } from './src/shop/ShopScreen';
 import { GameFeedbackHost } from './src/feedback/GameFeedbackHost';
 import { ReactionVoices } from './src/characters/ReactionCaption';
 import { ActionSheetHost } from './src/theme/ActionSheetHost';
+import { BehindWheel, WheelHost } from './src/theme/Wheel';
 import { RefreshedNotice } from './src/shop/RefreshedItems';
 import { LeagueScreen } from './src/leagues/LeagueScreen';
 import { RankingsScreen } from './src/leagues/RankingsScreen';
@@ -1232,17 +1233,19 @@ function ThemedNavigation() {
           should re-enter the navigator at its initial route, not the screen that threw. The offline banner stays outside to
           survive the crash screen. During maintenance or a required update its screen is all there is, for screen readers too.
         */}
-        <View style={{ flex: 1 }} importantForAccessibility={covered ? 'no-hide-descendants' : 'auto'} accessibilityElementsHidden={covered}>
+        <BehindWheel style={{ flex: 1 }} covered={covered}>
           <AppErrorBoundary>
             <Root />
           </AppErrorBoundary>
-        </View>
+        </BehindWheel>
         {/* A supervised teen's bedtime or used-up day, over the app but never over a lesson under way. */}
         <PauseHost onOpenControls={openParental} />
         {/* Over every screen, the crash screen included: an update the app needs or offers, and above it maintenance. */}
         <UpdateHost />
         <MaintenanceScreen />
         <OfflineBanner />
+        {/* The round menu of whatever a finger holds down. */}
+        <WheelHost />
         {/* Short notices, such as a change that did not save. */}
         <NoticeToasts />
         {/* Hevalo's and Xezo's reaction lines, captioned wherever they are said. */}

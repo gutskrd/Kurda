@@ -12,40 +12,40 @@ import {
 import { useFocusEffect, useNavigation } from '@react-navigation/native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useReducedMotion } from '../../a11y/useReducedMotion';
-import { useAuth } from '../../auth/AuthContext';
 import { haptic, refreshFelt } from '../../feedback/haptics';
 import { useI18n } from '../../i18n/I18nContext';
 import type { RootNavigation } from '../../navigation/rootStack';
 import { useTabBarScroll } from '../../navigation/tabBarScroll';
 import { AsyncBoundary } from '../../net/AsyncBoundary';
 import { useDirection } from '../../reports/direction';
-import { useReport } from '../../reports/ask';
 import { Chips } from '../../theme/Chips';
 import { EmptyState } from '../../theme/EmptyState';
-import { HeldMenu, type HeldRect } from '../../theme/HeldMenu';
 import { duration } from '../../theme/motion';
 import { PageFoot } from '../../theme/PageFoot';
 import { FlatList } from '../../theme/Scroll';
 import { Skeleton } from '../../theme/Skeleton';
 import { useTheme } from '../../theme/ThemeProvider';
 import { useSteady } from '../../theme/useSteady';
+import type { Spot } from '../../theme/wheelShape';
 import { layout, radii, spacing } from '../../theme/tokens';
 import { NewPostsPill } from '../NewPostsPill';
 import { usePageLetters } from '../page/letters';
 import type { PageRoom } from '../page/PostPage';
 import { useHomePages, type HomePageItem, type HomeQuery } from '../page/useHomePages';
 import { follow, type Way } from '../page/way';
-import { beforeQuieting, useQuiet, useTurnedDown } from '../quiet';
+import type { Bloomed } from '../Bloom';
+import { beforeQuieting, useTurnedDown } from '../quiet';
 import { DIMEN_KINDS, GOTIN_KINDS, type FeedItem } from '../types';
-import { CardFace, CommunityCard, type CardBox } from './CommunityCard';
-import { BETWEEN, EDGE, UNDER, footOf, layOut, type Block } from './layout';
+import { CommunityCard } from './CommunityCard';
+import { HeldCard } from './HeldCard';
+import { BETWEEN, EDGE, UNDER, layOut, type Block } from './layout';
 import { keepGrid, takeLookedAt } from './open';
 
 /**
  * Community, the first of Home's three sides: what everybody shares, two cards side by side in an order that gives new
  * people a turn, to an honest end. The kinds over it narrow it. A tap opens a post on a page of its own that goes on
- * through the grid; a finger held on a card lifts it out with Not interested, Less from its writer and Report. What is
- * turned down leaves, and the cards beside it take its room.
+ * through the grid; a finger held on a card opens the post's round menu (HeldCard.tsx). What is turned down leaves, and
+ * the cards beside it take its room.
  */
 
 type Post = Extract<HomePageItem, { type: 'post' }>;
@@ -68,10 +68,10 @@ export interface CommunityGridRef {
   toTop: (animated: boolean) => void;
 }
 
+/** The card last held down, and where the finger is while its menu is up. */
 interface Held {
   item: FeedItem;
-  box: CardBox;
-  rect: HeldRect;
+  at: Spot | null;
 }
 
 export function CommunityGrid({
@@ -97,7 +97,6 @@ export function CommunityGrid({
 }): React.JSX.Element {
   const { t } = useI18n();
   const { colors } = useTheme();
-  const { user, isGuest } = useAuth();
   const dir = useDirection();
   const navigation = useNavigation<RootNavigation>();
   const insets = useSafeAreaInsets();
@@ -172,18 +171,13 @@ export function CommunityGrid({
 
   const openPost = useSteady((item: FeedItem) => navigation.navigate('CommunityPost', { postKey: item.key }));
   const [held, setHeld] = useState<Held | null>(null);
-  const hold = useSteady((item: FeedItem, box: CardBox, card: View) =>
-    card.measureInWindow((left, top, width, height) => {
-      haptic('select');
-      // Measured as it gives under the finger, it is lifted out at its own size.
-      const tall = box.picture + footOf(box.lines, letters);
-      setHeld({ item, box, rect: { x: left + (width - box.width) / 2, y: top + (height - tall) / 2, width: box.width, height: tall } });
-    }),
-  );
-  const quiet = useQuiet();
-  const report = useReport();
-  const name = held ? held.item.author.displayName || held.item.author.username : '';
-  const about = held && { targetType: held.item.targetType, id: held.item.id, authorId: held.item.author.id, authorName: name };
+  const hold = useSteady((item: FeedItem, at: Spot) => {
+    haptic('tap');
+    setHeld({ item, at });
+  });
+  const [bloomed, setBloomed] = useState<(Bloomed & { key: string }) | null>(null);
+  // The held post as the grid has it now: it may have changed since, or have been turned down from its menu.
+  const holding = held && (pages?.find((page): page is Post => page.type === 'post' && page.post.key === held.item.key)?.post ?? held.item);
 
   const narrows: Narrow[] = ['all', ...(ranked ? (['newest'] as const) : []), ...KINDS.filter((k) => read.kinds.includes(k.key)).map((k) => k.key)];
   const nameOf = (one: Narrow): string => t(one === 'newest' ? 'feed.sort.newest' : (KINDS.find((k) => k.key === one)?.labelKey ?? 'civak.filter.everything'));
@@ -206,9 +200,9 @@ export function CommunityGrid({
                 key={page.key}
                 item={page.post}
                 {...card}
-                lifted={held?.item.key === page.post.key}
+                bloomed={bloomed?.key === page.post.key ? bloomed : null}
                 onOpen={openPost}
-                onHold={!user || isGuest || user.id === page.post.author.id ? undefined : hold}
+                onHold={hold}
               />
             ))}
           </View>
@@ -251,30 +245,14 @@ export function CommunityGrid({
           }}
         />
       </View>
-      {held && about ? (
-        <HeldMenu
-          anchor={held.rect}
-          side={held.rect.x + held.rect.width / 2 < size.width / 2 ? 'left' : 'right'}
-          preview={<CardFace item={held.item} {...held.box} lit />}
-          actions={[
-            { key: 'not', label: t('feed.notInterested'), icon: 'eye-off', onPress: () => quiet.notInterested(about) },
-            { key: 'less', label: t('feed.lessFrom', { name }), icon: 'user-minus', onPress: () => quiet.less(about) },
-            {
-              key: 'report',
-              label: t('moderation.report'),
-              icon: 'flag',
-              onPress: () =>
-                report({
-                  target: { type: held.item.targetType === 'library' ? 'library_post' : 'image_post', postId: held.item.id },
-                  blockable: { userId: held.item.author.id, name },
-                  post: about,
-                }),
-            },
-          ]}
-          over
-          deep
-          testID="community"
-          onClose={() => setHeld(null)}
+      {held && holding ? (
+        <HeldCard
+          key={held.item.key}
+          item={holding}
+          at={held.at}
+          onReact={(mine) => setBloomed((was) => ({ key: held.item.key, n: (was?.n ?? 0) + 1, mine }))}
+          onChanged={replace}
+          onClose={() => setHeld({ item: held.item, at: null })}
         />
       ) : null}
     </View>

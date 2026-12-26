@@ -88,10 +88,10 @@ export const menuPostOf = (item: FeedItem): MenuPost => ({
 });
 
 export interface PostMenu {
+  /** What can be done about the post, its link aside; empty for a guest. */
+  ways: readonly PostWay[];
   /** Opens the post's sheet; undefined when there is nothing to offer. */
   open: (() => void) | undefined;
-  /** The same under a finger held down, which feels it open. */
-  hold: (() => void) | undefined;
   /** The same for a screen reader, as an action on whatever opens it. */
   a11y: Pick<PressableProps, 'accessibilityActions' | 'onAccessibilityAction'>;
   /** The sheet, and the one a choice in it opens (who may reply), for the host to draw. */
@@ -99,7 +99,7 @@ export interface PostMenu {
 }
 
 /**
- * What a post held down, or its "⋯", offers: one sheet (feed/PostSheet.tsx) with round buttons over the people to pass it
+ * What a post's "⋯" offers: one sheet (feed/PostSheet.tsx) with round buttons over the people to pass it
  * on to. On your own: Edit and who may reply for a written post (captions are not edited on the phone; the rule is saved
  * as its sheet closes, and every card showing the post follows it) and Delete, which the system asks about first; a
  * deleted post leaves every list showing it (postDeleted.ts) and `onDeleted` runs, so its page can close. On anybody
@@ -231,10 +231,6 @@ export function usePostMenu(
   const offers = ways.length > 0 || post.href !== undefined;
 
   const open = useCallback(() => setUp(true), []);
-  const hold = useCallback(() => {
-    haptic('select');
-    setUp(true);
-  }, []);
   const onAction = useCallback(
     (e: AccessibilityActionEvent) => {
       if (e.nativeEvent.actionName === 'postMenu') open();
@@ -242,10 +238,10 @@ export function usePostMenu(
     },
     [open, onActivate],
   );
-  if (!offers) return { open: undefined, hold: undefined, a11y: {}, sheet: null };
+  if (!offers) return { ways, open: undefined, a11y: {}, sheet: null };
   return {
+    ways,
     open,
-    hold,
     a11y: {
       accessibilityActions: [...(onActivate ? [{ name: 'activate' }] : []), { name: 'postMenu', label: t('post.menu') }],
       onAccessibilityAction: onAction,

@@ -53,18 +53,14 @@ const GAP = spacing.sm;
 const EDGE = spacing.sm;
 /** How long a chosen action waits for the menu to go, so a question or sheet it opens is not drawn under it. */
 const AFTER_CLOSE_MS = 120;
-/** Over everything but a card of many, so nothing beside it is looked at. */
-const DEEP = 'rgba(0,0,0,0.86)';
 
-/** Where the menu's parts go: the bar over the held thing, the thing itself, and the actions under or over it. */
+/** Where the menu's parts go: the bar over the held thing, the thing itself, and the actions under it. */
 export interface MenuPlacement {
   barTop: number;
   previewTop: number;
   /** Its drawn height, less what does not fit (one that is very long is shown from its start). */
   previewHeight: number;
   actionsTop: number;
-  /** The actions stand over the held thing. */
-  over: boolean;
   /** The bar and the actions line up with its outer edge, kept on screen. */
   bar: { left: number } | { right: number };
   actions: { left: number } | { right: number };
@@ -84,7 +80,6 @@ export function placeMenu({
   bottom,
   bar,
   rows,
-  over = false,
 }: {
   anchor: HeldRect;
   side: 'left' | 'right';
@@ -97,24 +92,17 @@ export function placeMenu({
   bar: { width: number; height: number } | null;
   /** How many actions are listed. */
   rows: number;
-  /** The actions go over the held thing where they fit there. */
-  over?: boolean;
 }): MenuPlacement {
   const clamp = (v: number, most: number): number => Math.max(EDGE, Math.min(v, most));
   const along = (w: number): { left: number } | { right: number } =>
     side === 'right' ? { right: clamp(width - (anchor.x + anchor.width), width - EDGE - w) } : { left: clamp(anchor.x, width - EDGE - w) };
-  const beside = { bar: along(bar?.width ?? 0), actions: along(ACTIONS_WIDTH) };
   const actions = actionsHeight(rows);
-  const above = anchor.y - GAP - actions;
-  if (over && !bar && rows > 0 && above >= top && anchor.y + anchor.height <= bottom) {
-    return { barTop: above, previewTop: anchor.y, previewHeight: anchor.height, actionsTop: above, over: true, ...beside };
-  }
   const barSpace = bar ? bar.height + GAP : 0;
   const actionsSpace = actions > 0 ? GAP + actions : 0;
   const previewHeight = Math.max(0, Math.min(anchor.height, bottom - top - barSpace - actionsSpace));
   const start = Math.max(top, Math.min(anchor.y - barSpace, bottom - (barSpace + previewHeight + actionsSpace)));
   const previewTop = start + barSpace;
-  return { barTop: start, previewTop, previewHeight, actionsTop: previewTop + previewHeight + GAP, over: false, ...beside };
+  return { barTop: start, previewTop, previewHeight, actionsTop: previewTop + previewHeight + GAP, bar: along(bar?.width ?? 0), actions: along(ACTIONS_WIDTH) };
 }
 
 /** The top of the keyboard while it is up, which the menu stops short of; null when it is down or the platform cannot say. */
@@ -134,8 +122,6 @@ export function HeldMenu({
   preview,
   bar,
   actions,
-  over = false,
-  deep = false,
   testID,
   onClose,
 }: {
@@ -147,9 +133,6 @@ export function HeldMenu({
   /** A bar of its own over it. `draw` is given the way to close the menu. */
   bar?: { width: number; height: number; draw: (close: () => void) => ReactNode };
   actions: readonly HeldAction[];
-  over?: boolean;
-  /** Everything else goes nearly black, so one card of many stands alone. */
-  deep?: boolean;
   /** Names the menu `<testID>-menu` and its actions `<testID>-<key>`. */
   testID: string;
   onClose: () => void;
@@ -192,7 +175,6 @@ export function HeldMenu({
     bottom: Math.min(window.height - insets.bottom, keyboardTop() ?? Infinity) - EDGE,
     bar: bar ?? null,
     rows: actions.length,
-    over,
   });
   const clipped = place.previewHeight < anchor.height;
 
@@ -201,7 +183,7 @@ export function HeldMenu({
       <ReachReset>
         <PressAtOnce>
           <View style={styles.fill} accessibilityViewIsModal onAccessibilityEscape={() => close()} testID={`${testID}-menu`}>
-            <Animated.View style={[StyleSheet.absoluteFill, { backgroundColor: deep ? DEEP : colors.scrim, opacity: p }]}>
+            <Animated.View style={[StyleSheet.absoluteFill, { backgroundColor: colors.scrim, opacity: p }]}>
               <Pressable style={styles.fill} onPress={() => close()} accessibilityRole="button" accessibilityLabel={t('common.close')} reach="none" />
             </Animated.View>
 
@@ -239,7 +221,7 @@ export function HeldMenu({
                   styles.actions,
                   place.actions,
                   { top: place.actionsTop, backgroundColor: colors.panel, shadowColor: colors.softShadow },
-                  { opacity: p, transformOrigin: `${side} ${place.over ? 'bottom' : 'top'}`, transform: [{ scale: p.interpolate({ inputRange: [0, 1], outputRange: [0.85, 1] }) }] },
+                  { opacity: p, transformOrigin: `${side} top`, transform: [{ scale: p.interpolate({ inputRange: [0, 1], outputRange: [0.85, 1] }) }] },
                 ]}
               >
                 {actions.map((action) => {

@@ -49,15 +49,12 @@ const shown = (image: SlideImage): image is SlideImage & { url: string } => imag
 export function PostPictures({
   images,
   onPress,
-  onLongPress,
   by,
   wall = false,
 }: {
   images: readonly SlideImage[];
   /** Opening the post (on the wall); left out where the post is already open, where a tap opens the picture full screen. */
   onPress?: () => void;
-  /** The post's menu, on a long press on a picture as on the words. */
-  onLongPress?: () => void;
   /** Whose pictures they are, said beside them where they fill the screen. */
   by?: PictureOwner;
   /** As the wall shows a post's pictures: inside the page's margins, rounder. */
@@ -105,7 +102,6 @@ export function PostPictures({
       <View key={`${i}-${image.url}`} style={[style, { backgroundColor: colors.controlTrack }]}>
         <Pressable
           onPress={onPress ?? (() => setViewing(i))}
-          onLongPress={onLongPress}
           // A picture cannot take a fill, so it fades under the finger: the tap is answered before what it opens.
           style={({ pressed }) => [styles.fill, pressed && heldDim]}
           accessibilityRole="button"

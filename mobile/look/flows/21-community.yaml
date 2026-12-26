@@ -1,4 +1,4 @@
-# Community, the first of Home's three: the grid, a card held down with what can be done about it, one turned down and brought back, one reported, the newest first, a post opened on a page that goes on through the grid, and the way back.
+# Community, the first of Home's three: the grid, a card held down with its round menu, one turned down and brought back, one reported, the newest first, a post opened on a page that goes on through the grid, and the way back.
 appId: app.hevalo.mobile
 ---
 - openLink: hevalo://home
@@ -12,18 +12,24 @@ appId: app.hevalo.mobile
 - waitForAnimationToEnd: { timeout: 6000 }
 - takeScreenshot: 21-grid
 - longPressOn: { id: community-card-.*, index: 0 }
-- extendedWaitUntil: { visible: { id: community-not }, timeout: 8000 }
+- extendedWaitUntil: { visible: { id: wheel-turned-down }, timeout: 8000 }
 - waitForAnimationToEnd: { timeout: 6000 }
 - takeScreenshot: 21-held
-- tapOn: { id: community-not }
+- tapOn: { id: wheel-turned-down }
+- extendedWaitUntil: { visible: { id: wheel-not }, timeout: 8000 }
+- waitForAnimationToEnd: { timeout: 4000 }
+- takeScreenshot: 21-not-for-me
+- tapOn: { id: wheel-not }
 - extendedWaitUntil: { visible: { id: snack-action }, timeout: 8000 }
 - waitForAnimationToEnd: { timeout: 4000 }
 - takeScreenshot: 21-turned-down
 - tapOn: { id: snack-action }
 - extendedWaitUntil: { notVisible: { id: snack-action }, timeout: 8000 }
 - longPressOn: { id: community-card-.*, index: 1 }
-- extendedWaitUntil: { visible: { id: community-report }, timeout: 8000 }
-- tapOn: { id: community-report }
+- extendedWaitUntil: { visible: { id: wheel-turned-down }, timeout: 8000 }
+- tapOn: { id: wheel-turned-down }
+- extendedWaitUntil: { visible: { id: wheel-report }, timeout: 8000 }
+- tapOn: { id: wheel-report }
 - extendedWaitUntil: { visible: Scam or spam, timeout: 10000 }
 - waitForAnimationToEnd: { timeout: 4000 }
 - takeScreenshot: 21-why
