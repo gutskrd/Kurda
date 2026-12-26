@@ -3,6 +3,7 @@ import {
   MAX_OPEN_DRAFTS,
   checkPostDecor,
   cleanPostBody,
+  cleanPostTags,
   cleanPostText,
   derivePostType,
   inOneRun,
@@ -22,6 +23,7 @@ import {
   type PostLimits,
   type PostPictureState,
   type PostProblem,
+  type PostTag,
   type WrittenPostType,
 } from '@kurda/shared';
 import type { PublicUrl } from '../cosmetics/access.js';
@@ -41,6 +43,7 @@ import { OPEN_CASE_PREDICATE } from '../moderation/reports-service.js';
 import { REFUSAL_MESSAGES, attachPostContext, uploadRefusal, type PictureReviewService } from '../moderation/pictures-service.js';
 import { loadAuthors, unknownAuthor, type Author } from '../social/authors.js';
 import { writtenForSql } from '../users/age.js';
+import { grownUpsSql, linkedGrownUpsSql, tagsFrom } from './meetups.js';
 import { notBlockedSql } from '../friends/blocked.js';
 import { countedOnHomeSql } from '../feed/homeSeen.js';
 import { quoteProblem, writePoll, type QuoteProblem } from './answers.js';
@@ -103,6 +106,8 @@ export interface CreateInput {
   replyRule?: ReplyRule;
   /** the published post it quotes */
   quoteOf?: string;
+  /** what it is about, as sent (`cleanPostTags`) */
+  tags?: readonly string[];
   publish?: boolean; // default true; false = draft
 }
 
@@ -121,6 +126,8 @@ export interface UpdateInput {
   decor?: unknown;
   /** who may reply to and quote it from now on */
   replyRule?: ReplyRule;
+  /** replaces its tags, as sent; left out it keeps its own */
+  tags?: readonly string[];
 }
 
 /** What the service needs from the app: the picture check a post's drawing goes through, as a letter's does. */
@@ -157,6 +164,8 @@ export interface LibraryPost {
   replyRule: ReplyRule;
   /** the post it quotes, while that post exists */
   quoteOf: string | null;
+  /** what it is about (shared post-tags.ts) */
+  tags: PostTag[];
   /** its poll's choices, for checking an edit against; readers are sent the poll as `answersFor` shapes it */
   pollChoices: string[] | null;
   /** whom its words mention, as its reader may see them; absent when nobody (social/mentions.ts) */
@@ -203,7 +212,7 @@ interface Row {
   audio_media_id: string | null; language: string; status: PostStatus; view_count: number;
   comment_count: number; created_at: Date; updated_at: Date; published_at: Date | null;
   is_meme: boolean; source_credit: string | null; decor: LetterDecor | null; drawing_key: string | null;
-  reply_rule: ReplyRule; quote_of: string | null;
+  reply_rule: ReplyRule; quote_of: string | null; tags: string[];
 }
 
 /**
@@ -433,14 +442,14 @@ export class LibraryService {
       const res = await client.query<Row>(
         `INSERT INTO library_posts
            (author_id, author_role, type, title, body, audio_media_id, language, status, published_at, is_meme, source_credit,
-            decor, drawing_key, reply_rule, quote_of, pages)
-         VALUES ($1,$2,$3,$4,$5,$6,$7,$8, CASE WHEN $8 = 'published' THEN now() ELSE NULL END, $9, $10, $11::jsonb, $12, $13, $14, $15)
+            decor, drawing_key, reply_rule, quote_of, pages, tags)
+         VALUES ($1,$2,$3,$4,$5,$6,$7,$8, CASE WHEN $8 = 'published' THEN now() ELSE NULL END, $9, $10, $11::jsonb, $12, $13, $14, $15, $16)
          RETURNING *`,
         [
           authorId, authorRole, type, cleanPostText(input.title) || null, cleanPostBody(input.body),
           input.audioMediaId ?? null, input.language ?? 'kmr', publish ? (held.length > 0 ? 'held' : 'published') : 'draft',
           input.meme === true, cleanPostText(input.sourceCredit) || null, decor ? JSON.stringify(decor) : null, drawing,
-          input.replyRule ?? 'anyone', input.quoteOf ?? null, pageCount(input.body, decor),
+          input.replyRule ?? 'anyone', input.quoteOf ?? null, pageCount(input.body, decor), await tagsFrom(client, authorId, input.tags),
         ],
       );
       const row = res.rows[0]!;
@@ -476,6 +485,7 @@ export class LibraryService {
       // an author's own list shows them their posts still waiting for a person; nobody else ever sees those
       filters.authorId && filters.authorId === filters.viewerId ? `status IN ('published','held')` : `status = 'published'`,
       writtenForSql('library_posts.author_id', '$1::uuid'),
+      grownUpsSql('library_posts', '$1::uuid'),
       notBlockedSql('library_posts.author_id', '$1::uuid'),
     ];
     if (filters.type) { params.push(filters.type); conds.push(`type = $${params.length}`); }
@@ -523,7 +533,7 @@ export class LibraryService {
       `UPDATE library_posts
           SET view_count = view_count + CASE WHEN author_id IS NOT DISTINCT FROM $2::uuid OR ${countedOnHomeSql('library_posts.id', '$2::uuid')} THEN 0 ELSE 1 END
        WHERE id = $1 AND (status = 'published' OR (status = 'held' AND author_id IS NOT DISTINCT FROM $2::uuid))
-         AND ${writtenForSql('library_posts.author_id', '$2::uuid')}
+         AND ${writtenForSql('library_posts.author_id', '$2::uuid')} AND ${linkedGrownUpsSql('library_posts', '$2::uuid')}
          AND ${notBlockedSql('library_posts.author_id', '$2::uuid')}
        RETURNING *`,
       [id, viewerId],
@@ -622,14 +632,14 @@ export class LibraryService {
       const res = await client.query<Row>(
         `UPDATE library_posts
             SET type = $2, title = $3, body = $4, is_meme = $5, source_credit = $6,
-                audio_media_id = $7, language = $8, decor = $9::jsonb, reply_rule = $10, pages = $11, updated_at = now()
+                audio_media_id = $7, language = $8, decor = $9::jsonb, reply_rule = $10, pages = $11, tags = $12, updated_at = now()
           WHERE id = $1 RETURNING *`,
         [
           id, derivePostType(next), cleanPostText(next.title) || null, cleanPostBody(next.body), next.meme === true,
           cleanPostText(next.sourceCredit) || null,
           patch.audioMediaId !== undefined ? patch.audioMediaId : current.audioMediaId,
           patch.language ?? current.language, decor ? JSON.stringify(decor) : null, patch.replyRule ?? current.replyRule,
-          pageCount(next.body, decor),
+          pageCount(next.body, decor), patch.tags === undefined ? current.tags : await tagsFrom(client, current.authorId, patch.tags),
         ],
       );
       await saveMentions(client, 'post', id, row.author_id, res.rows[0]!.title, res.rows[0]!.body);
@@ -890,7 +900,7 @@ function toPost(r: Row, media: Map<string, PostMedia[]>, polls: Map<string, stri
     audioMediaId: r.audio_media_id, language: r.language, status: r.status, viewCount: r.view_count,
     commentCount: r.comment_count, createdAt: r.created_at, updatedAt: r.updated_at, publishedAt: r.published_at,
     media: media.get(r.id) ?? [], meme: r.is_meme, sourceCredit: r.source_credit, decor: r.decor ?? null,
-    replyRule: r.reply_rule, quoteOf: r.quote_of, pollChoices: polls.get(r.id) ?? null,
+    replyRule: r.reply_rule, quoteOf: r.quote_of, tags: cleanPostTags(r.tags), pollChoices: polls.get(r.id) ?? null,
     ...(r.status === 'held' ? { review: 'held' as const } : {}),
   };
 }

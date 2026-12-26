@@ -10,6 +10,7 @@ import {
   missingViews,
   normalOf,
   quality,
+  taste,
   type HomeCandidate,
   type Pulse,
 } from './homeOrder.js';
@@ -36,6 +37,8 @@ const post = (over: Partial<HomeCandidate> = {}): HomeCandidate => {
     before: null,
     turnedAuthor: 0,
     turnedKind: 0,
+    turnedTag: 0,
+    likedTag: 0,
     less: false,
     roll: 0,
     ...NOTHING,
@@ -48,6 +51,16 @@ describe('a post’s score', () => {
   it('counts each act by what it says', () => {
     expect(actPoints({ likes: 1, saves: 1, reposts: 1, commenters: 1, answered: 1, votes: 1, refused: 0, reports: 0 })).toBe(8.5);
     expect(actPoints({ ...NOTHING, refused: 1, reports: 1 })).toBe(-9);
+  });
+
+  it('lifts a post a little for the tags its reader likes, however much they like them', () => {
+    expect(taste(post())).toBe(1);
+    expect(taste(post({ likedTag: 6 }))).toBeCloseTo(1.15);
+    expect(taste(post({ likedTag: 500 }))).toBeCloseTo(1.3);
+    expect(taste(post({ likedTag: 500, own: true }))).toBe(1);
+    expect(homeScore(post({ likedTag: 6 }), PULSE)).toBeCloseTo(1.15 * homeScore(post(), PULSE));
+    // A friend’s post still comes before a stranger’s about what the reader likes best.
+    expect(homeScore(post({ friend: true, followed: true }), PULSE)).toBeGreaterThan(homeScore(post({ likedTag: 500 }), PULSE));
   });
 
   it('starts an unseen post at normal, and moves it by how well it was met for how many saw it', () => {
@@ -205,6 +218,13 @@ describe('what the reader turned down', () => {
     expect(share({ turnedAuthor: 1, friend: true })).toBe(77);
     expect(share({ turnedAuthor: 40, turnedKind: 40 })).toBe(15);
     expect(share({ turnedAuthor: 40, own: true })).toBe(100);
+  });
+
+  it('leaves out some with a tag they turned down, unless they like others with it', () => {
+    expect(share({ turnedTag: 1 })).toBe(81);
+    expect(share({ turnedTag: 1, likedTag: 4 })).toBe(100);
+    expect(share({ turnedTag: 1, likedTag: 2 })).toBe(90);
+    expect(share({ likedTag: 40 })).toBe(100);
   });
 
   it('is decided once for each post, so one that was shown never goes again as the marks fade', () => {

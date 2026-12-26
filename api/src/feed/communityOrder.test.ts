@@ -12,12 +12,12 @@ const KINDS = ['gotin', 'poem', 'wene', 'story'];
 let made = 0;
 const post = (over: Partial<PoolPost> = {}): PoolPost => {
   made += 1;
-  return { id: `p${made}`, author: `a${made}`, kind: KINDS[made % 4]!, group: 'written', at: NOW - 3 * DAY, seen: 100, newcomer: false, ...NOTHING, likes: 25, ...over };
+  return { id: `p${made}`, author: `a${made}`, kind: KINDS[made % 4]!, group: 'written', at: NOW - 3 * DAY, seen: 100, newcomer: false, tags: [], ...NOTHING, likes: 25, ...over };
 };
 const many = (n: number, over: (i: number) => Partial<PoolPost> = () => ({})): PoolPost[] => Array.from({ length: n }, (_, i) => post(over(i)));
 /** The reader sees every post, but for what `over` says of one. */
 const reads = (posts: PoolPost[], over: Record<string, Partial<ReaderPost>> = {}): Map<string, ReaderPost> =>
-  new Map(posts.map((p) => [p.id, { id: p.id, near: false, met: false, kept: 1, roll: 0, ...over[p.id] }]));
+  new Map(posts.map((p) => [p.id, { id: p.id, near: false, met: false, kept: 1, roll: 0, taste: 1, ...over[p.id] }]));
 /** Even numbers that are the same on every run. */
 const seeded = (seed: number) => (): number => {
   seed = (seed * 1_664_525 + 1_013_904_223) % 4_294_967_296;
@@ -92,6 +92,12 @@ describe('the Community order', () => {
     expect(layOutCommunity(posts, reads(posts), PULSE, NOW, () => 0.75).indexOf(old.id)).toBeGreaterThan(20);
   });
 
+  it('brings what the reader likes a little further forward', () => {
+    const posts = many(24);
+    const at = (taste: number): number => layOutCommunity(posts, reads(posts, { [posts[12]!.id]: { taste } }), PULSE, NOW, () => 0.75).indexOf(posts[12]!.id);
+    expect(at(1.3)).toBeLessThan(at(1));
+  });
+
   it('ends after a grid’s worth, and still ends where one person wrote everything', () => {
     const posts = many(COMMUNITY_CARDS + 30);
     expect(layOutCommunity(posts, reads(posts), PULSE, NOW, seeded(5))).toHaveLength(COMMUNITY_CARDS);
@@ -105,5 +111,8 @@ describe('the Community order', () => {
     expect(pool.filter((p) => p.kind === 'poem')).toHaveLength(100);
     expect(pool.filter((p) => p.seen < 25)).toHaveLength(100);
     expect(pool.length).toBe(700);
+    // A rare tag has its own grid too, though its posts are not among the best.
+    const tagged = [...many(700, () => ({ kind: 'wene' })), ...many(130, () => ({ kind: 'wene', likes: 0, tags: ['music'] }))];
+    expect(cutPool(tagged, PULSE, NOW).filter((p) => p.tags.includes('music'))).toHaveLength(100);
   });
 });

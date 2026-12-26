@@ -1,6 +1,6 @@
 import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
-import { FEED_PERIODS, FEED_SORTS, HOME_SCOPES, SEEN_AT_ONCE } from '@kurda/shared';
+import { FEED_PERIODS, FEED_SORTS, HOME_SCOPES, POST_TAGS, SEEN_AT_ONCE } from '@kurda/shared';
 import { requireAccount } from '../plugins/auth.js';
 import { AppError } from '../plugins/errors.js';
 import { zodRoutes } from '../plugins/zod-provider.js';
@@ -25,6 +25,8 @@ export function registerHomeRoutes(server: FastifyInstance): void {
           scope: z.enum([...HOME_SCOPES, 'friends']).transform((s) => (s === 'friends' ? 'following' : s)).optional(),
           section: z.string().max(16).optional(),
           kind: z.string().max(16).optional(),
+          // One of the Community grid's tags; the rest of Home has no such view.
+          tag: z.enum(POST_TAGS).optional(),
           sort: z.enum(FEED_SORTS).optional(),
           period: z.enum(FEED_PERIODS).optional(),
           dialect: z.enum(['kmr', 'ckb']).optional(),
@@ -33,7 +35,7 @@ export function registerHomeRoutes(server: FastifyInstance): void {
       },
     },
     async (req, reply) => {
-      const { scope = 'all', section = 'all', kind = 'all', sort, period, dialect, cursor } = req.query;
+      const { scope = 'all', section = 'all', kind = 'all', tag, sort, period, dialect, cursor } = req.query;
       if (scope === 'following') {
         await requireAccount(req, reply);
         if (reply.sent) return reply;
@@ -41,7 +43,7 @@ export function registerHomeRoutes(server: FastifyInstance): void {
       if (!isFeedSection(section)) throw new AppError('BAD_SECTION', 400, 'unknown feed section');
       if (!isFeedKind(kind)) throw new AppError('BAD_KIND', 400, 'unknown feed filter');
       const reader = req.user ? { id: req.user.id, guest: req.user.guest === true, feedEnds: req.user.here?.feedEnds === true } : null;
-      const pages = await home.pages(reader, { scope, section, kind, sort, period, dialect, cursor, publicUrl });
+      const pages = await home.pages(reader, { scope, section, kind, tag, sort, period, dialect, cursor, publicUrl });
       if (!pages) throw new AppError('BAD_KIND', 400, `${kind} is not part of ${section}`);
       return pages;
     },

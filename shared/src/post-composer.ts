@@ -9,6 +9,7 @@ import { checkLetterDecor, type DecorCheck, type LetterDecor, type PaperSticker 
 import { POST_PAGES_MAX, checkPages, cleanPostBody, pageCount, paperPages, postBodyLength } from './post-pages.js';
 import { checkPoll, parsePollDraft, pollRequest, type PollDraft, type PollInput, type PollProblem } from './post-poll.js';
 import { DEFAULT_REPLY_RULE, isReplyRule, type ReplyRule } from './post-replies.js';
+import { cleanPostTags, type PostTag } from './post-tags.js';
 
 /** A çîrok's or a helbest's name. */
 export const POST_TITLE_MAX = 200;
@@ -206,6 +207,8 @@ export interface CreatePostRequest {
   replyRule?: ReplyRule;
   /** The id of a published post this one quotes, shown as a small card under its words. */
   quoteOf?: string;
+  /** What it is about (`POST_TAGS`), three at most. */
+  tags?: PostTag[];
   /** false saves a server draft, kept for apps from before device drafts */
   publish?: boolean;
 }
@@ -227,6 +230,8 @@ export interface UpdatePostRequest {
   decor?: LetterDecor | null;
   /** Who may reply to and quote it from now on; replies already there stay. A poll and a quote cannot be changed. */
   replyRule?: ReplyRule;
+  /** Replaces its tags; an empty list takes them all away. */
+  tags?: PostTag[];
 }
 
 /** The side of a post that is large when somebody comes to it; anyone may trade the two for themselves. */
@@ -381,6 +386,8 @@ export interface PostDraft {
   replyRule?: ReplyRule;
   /** The post being quoted, by id. */
   quoteOf?: string | null;
+  /** Its tags so far; left out, none. */
+  tags?: PostTag[];
   /** ms since the epoch */
   savedAt: number;
 }
@@ -453,6 +460,8 @@ export function parsePostDraft(raw: unknown): PostDraft | null {
   if (poll) draft.poll = poll;
   if (isReplyRule(v.replyRule)) draft.replyRule = v.replyRule;
   if (strOrNull(v.quoteOf)) draft.quoteOf = strOrNull(v.quoteOf);
+  const tags = cleanPostTags(v.tags);
+  if (tags.length > 0) draft.tags = tags;
   return draft;
 }
 
@@ -478,5 +487,6 @@ export function toCreatePostRequest(draft: PostDraft): CreatePostRequest | null 
   if (poll) request.poll = poll;
   if (draft.replyRule && draft.replyRule !== DEFAULT_REPLY_RULE) request.replyRule = draft.replyRule;
   if (draft.quoteOf) request.quoteOf = draft.quoteOf;
+  if (draft.tags?.length) request.tags = draft.tags;
   return request;
 }

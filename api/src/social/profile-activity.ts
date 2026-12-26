@@ -1,5 +1,6 @@
 import type pg from 'pg';
 import { GAME_NAMES } from '@kurda/shared';
+import { asksToMeetSql } from '../library/meetups.js';
 import { EngagementService, type EngagementKind } from './engagement-service.js';
 import { multiTitleSql, playedGamesSql } from '../mp/titles.js';
 
@@ -96,7 +97,7 @@ export class ProfileActivityService {
       `SELECT id, 'library' AS source, type, title, body, NULL AS media_id,
               COALESCE(published_at, created_at) AS created_at
          FROM library_posts
-        WHERE author_id = $1 AND status = 'published'
+        WHERE author_id = $1 AND status = 'published' AND NOT ${asksToMeetSql('library_posts')}
         UNION ALL
        SELECT id, 'image', category, caption, NULL, image_media_id, created_at
          FROM image_posts
@@ -147,7 +148,7 @@ export class ProfileActivityService {
     const map = new Map<string, ActivityEntryWithMedia>();
     if (ids.length === 0) return map;
     const rows = await this.pool.query<{ id: string; type: string; title: string | null; body: string }>(
-      `SELECT id, type, title, body FROM library_posts WHERE id = ANY($1) AND status = 'published'`,
+      `SELECT id, type, title, body FROM library_posts WHERE id = ANY($1) AND status = 'published' AND NOT ${asksToMeetSql('library_posts')}`,
       [ids],
     );
     for (const r of rows.rows) {

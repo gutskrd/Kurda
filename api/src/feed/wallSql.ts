@@ -1,3 +1,5 @@
+import type { PostTag } from '@kurda/shared';
+import { grownUpsSql } from '../library/meetups.js';
 import { writtenForSql } from '../users/age.js';
 import { notBlockedSql } from '../friends/blocked.js';
 import type { TargetType } from '../social/engagement-service.js';
@@ -22,6 +24,8 @@ export interface FeedRow {
   /** an old picture post's picture; a written post's are looked up per page */
   media: string | null;
   meme: boolean;
+  /** what a written post is about (shared post-tags.ts) */
+  tags: string[];
   at: Date;
   view_count: number;
   comment_count: number;
@@ -43,7 +47,7 @@ export const EXCERPT_CHARS = 240;
 export const BODY_READ_CHARS = EXCERPT_CHARS * 4;
 
 /** The columns every wall query selects, in its UNION's order. */
-export const COLUMNS = 'source, id, author_id, subtype, title, body, pages, media, meme, at, view_count, comment_count';
+export const COLUMNS = 'source, id, author_id, subtype, title, body, pages, media, meme, tags, at, view_count, comment_count';
 /** As much of a written post's words as its card shows: the first page's. Home turns the pages, so it reads the opening of each. */
 const openingSql = (read: number): string =>
   read === BODY_READ_CHARS
@@ -51,10 +55,10 @@ const openingSql = (read: number): string =>
     : `CASE WHEN l.pages = 1 THEN left(l.body, ${read + 1}) ELSE (
              SELECT string_agg(left(p.words, ${read + 1}), E'\\f' ORDER BY p.nth) FROM unnest(string_to_array(l.body, E'\\f')) WITH ORDINALITY AS p(words, nth)) END`;
 const libraryColumns = (read: number): string => `'library' AS source, l.id, l.author_id, l.type AS subtype, l.title, ${openingSql(read)} AS body, l.pages,
-           NULL::text AS media, l.is_meme AS meme, COALESCE(l.published_at, l.created_at) AS at,
+           NULL::text AS media, l.is_meme AS meme, l.tags, COALESCE(l.published_at, l.created_at) AS at,
            l.view_count, l.comment_count`;
 const imageColumns = (read: number): string => `'image' AS source, i.id, i.author_id, i.category AS subtype, NULL::text AS title, left(i.caption, ${read + 1}) AS body, 1::smallint AS pages,
-           i.image_media_id AS media, i.category = 'meme' AS meme, i.created_at AS at, i.view_count, i.comment_count`;
+           i.image_media_id AS media, i.category = 'meme' AS meme, '{}'::text[] AS tags, i.created_at AS at, i.view_count, i.comment_count`;
 export const LIBRARY_COLUMNS = libraryColumns(BODY_READ_CHARS);
 export const IMAGE_COLUMNS = imageColumns(BODY_READ_CHARS);
 
@@ -86,7 +90,7 @@ export const libraryHalf = (extra = '', read = BODY_READ_CHARS): string => `SELE
             OR ($1 = 'gotin' AND (l.body <> '' OR ${HAS_DRAWING}) AND NOT l.is_meme AND ($2::text IS NULL OR l.type = $2))
             -- the pictured half: photos, or memes, or both
             OR ($1 = 'dimen' AND ${HAS_PICTURES} AND ($2::text IS NULL OR l.is_meme = ($2 = 'meme'))))
-       AND ${writtenForSql('l.author_id', '$5::uuid')}
+       AND ${writtenForSql('l.author_id', '$5::uuid')} AND ${grownUpsSql('l', '$5::uuid')}
        AND ${notBlockedSql('l.author_id', '$5::uuid')}
        AND ${notQuietedSql('l', 'library', '$5::uuid')}${extra}`;
 
@@ -99,6 +103,18 @@ export const imageHalf = (extra = '', read = BODY_READ_CHARS): string => `SELECT
        AND ${writtenForSql('i.author_id', '$5::uuid')}
        AND ${notBlockedSql('i.author_id', '$5::uuid')}
        AND ${notQuietedSql('i', 'image', '$5::uuid')}${extra}`;
+
+const carries = (tag: PostTag): string => `l.tags @> ARRAY['${tag}'] AND l.tags <> '{}'`;
+
+/** What the written post `l` is found under: its own tags, and Poems for one written as a poem. */
+export const FOUND_UNDER = `CASE WHEN l.type = 'poem' AND NOT l.tags @> ARRAY['poem'] THEN l.tags || ARRAY['poem'] ELSE l.tags END`;
+
+/**
+ * For each half's `extra`: only posts with this tag, which old picture posts have none of. The tag is a literal of the
+ * shared list, so Postgres can choose between the tag's own index and the wall's.
+ */
+export const taggedSql = (tag: PostTag | null | undefined): { library: string; image: string } =>
+  tag ? { library: `\n       AND ${tag === 'poem' ? `(${carries(tag)} OR l.type = 'poem')` : carries(tag)}`, image: '\n       AND false' } : { library: '', image: '' };
 
 /** The ids of `reader`'s friends, from their own few friendships rather than a look at each author's. */
 export const friendIdsSql = (reader: string): string => `SELECT CASE WHEN fr.user_lo = ${reader} THEN fr.user_hi ELSE fr.user_lo END FROM friendships fr

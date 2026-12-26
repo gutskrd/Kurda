@@ -131,6 +131,8 @@ describe('the privacy policy on what Home has shown', () => {
     expect(text).toMatch(/kept for 30 days so you do not see them twice/);
     expect(text).toMatch(/if you are 18 or over, counted to decide the order of Home/);
     expect(text).toMatch(/never how long you looked/);
+    // what lifts a tag is done openly, and by grown-ups alone (api feed/homeOrder.ts taste)
+    expect(text).toMatch(/If you are 18 or over, you also see a little more with the same tags as posts you react to, comment on, save or repost\./);
     // what a reader turned down (api feed/quiet.ts) shapes only their own pages, and its author never hears of it
     expect(text).toMatch(/mute or want to see less of: kept until you undo it or delete your account.*Those people are never told/);
   });

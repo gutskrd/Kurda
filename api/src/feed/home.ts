@@ -6,6 +6,7 @@ import {
   PAUSE_AFTER,
   PAUSE_AFTER_YOUNG,
   WORDS_READ_CHARS,
+  postTagsFor,
   pageWords,
   type FeedPeriod,
   type FeedSort,
@@ -13,6 +14,7 @@ import {
   type HomePage,
   type HomePages,
   type HomeScope,
+  type PostTag,
 } from '@kurda/shared';
 import type { Cache } from '../cache/cache.js';
 import type { PublicUrl } from '../cosmetics/access.js';
@@ -53,6 +55,8 @@ export interface HomeAsk {
   scope: HomeScope;
   section: FeedSection;
   kind: FeedKind;
+  /** the Community grid narrowed to one tag */
+  tag?: PostTag | null;
   sort?: FeedSort;
   period?: FeedPeriod;
   cursor?: string;
@@ -94,7 +98,7 @@ export class HomeService {
     const now = ask.now ?? new Date();
     const known = await this.reader(reader?.id ?? null, now);
     const ranked = known.adult && !reader?.feedEnds && (ask.sort ?? 'foryou') === 'foryou';
-    if (ask.scope === 'community') return this.grid(reader, { ...ask, section: half.section }, half.dbType, ranked, now);
+    if (ask.scope === 'community') return this.grid(reader, { ...ask, section: half.section }, half.dbType, known.adult, ranked, now);
     const listed = reader !== null && !reader.guest && (ranked || reader.feedEnds || (!known.adult && ['foryou', 'newest'].includes(ask.sort ?? 'foryou')));
     // The wall has no order of its own for a visitor but the newest first.
     const sort = reader?.feedEnds || (ask.sort ?? 'foryou') === 'foryou' ? 'newest' : ask.sort!;
@@ -154,7 +158,7 @@ export class HomeService {
   }
 
   /** The next posts of the Community grid. */
-  private async grid(reader: HomeReader | null, ask: HomeAsk, dbType: string | null, ranked: boolean, now: Date): Promise<HomePages<FeedItem>> {
+  private async grid(reader: HomeReader | null, ask: HomeAsk, dbType: string | null, adult: boolean, ranked: boolean, now: Date): Promise<HomePages<FeedItem>> {
     const sort = reader?.feedEnds || (ask.sort ?? 'foryou') === 'foryou' ? 'newest' : ask.sort!;
     const cursor = ask.cursor === undefined ? null : decodeHomeCursor(ask.cursor, ranked ? null : sort);
     if (ask.cursor !== undefined && !cursor) throw new AppError('BAD_CURSOR', 400, 'unknown home cursor');
@@ -164,7 +168,7 @@ export class HomeService {
     let rows: FeedRow[];
     let next: HomeCursor | null;
     if (ranked) {
-      const asked = { section: ask.section, dbType, readerId: reader!.id, now };
+      const asked = { section: ask.section, dbType, tag: ask.tag ?? null, readerId: reader!.id, now };
       const ids = cursor?.kind === 'list' ? cursor.ids : await this.community.plan(asked);
       rows = await this.community.listed(asked, ids, COMMUNITY_POSTS, WORDS_READ_CHARS);
       // Fewer than asked for means the grid has no more this reader may see.
@@ -172,17 +176,18 @@ export class HomeService {
       next = left.length > 0 ? { kind: 'list', run, shown: [], ids: left } : null;
     } else {
       const read = await this.wall.read(reader?.id ?? null, {
-        section: ask.section, kind: ask.kind, sort, period: ask.period, cursor: cursor?.kind === 'wall' ? cursor.after : null, limit: COMMUNITY_POSTS, now,
+        section: ask.section, kind: ask.kind, tag: ask.tag, sort, period: ask.period, cursor: cursor?.kind === 'wall' ? cursor.after : null, limit: COMMUNITY_POSTS, now,
         endsRecent: reader?.feedEnds, bodyChars: WORDS_READ_CHARS,
       });
       rows = read?.rows ?? [];
       next = read?.next && run.posts < COMMUNITY_CARDS ? { kind: 'wall', run, after: read.next } : null;
     }
 
-    const [cards, kinds] = await Promise.all([this.wall.cards(rows, reader?.id ?? null, ask.publicUrl), cursor ? undefined : this.community.kinds(now)]);
+    const [cards, narrows] = await Promise.all([this.wall.cards(rows, reader?.id ?? null, ask.publicUrl), cursor ? undefined : this.community.narrows(now)]);
     const pages: HomePage<FeedItem>[] = cards.map((card, i) => ({ type: 'post', key: card.key, post: { ...card, words: pageWords(rows[i]!.body, rows[i]!.pages) } }));
     if (!next) pages.push({ type: 'rest', key: 'rest:seen', why: 'seen' });
-    return { pages, next: next && encodeHomeCursor(next), ...(kinds ? { kinds: kinds.map(kindOfPost) } : {}) };
+    const offered = postTagsFor(adult);
+    return { pages, next: next && encodeHomeCursor(next), ...(narrows ? { kinds: narrows.kinds.map(kindOfPost), tags: narrows.tags.filter((tag): tag is PostTag => offered.includes(tag as PostTag)) } : {}) };
   }
 
   /** What Home needs to know of its reader, in one read. A visitor is not a known grown-up, and has seen nothing. */

@@ -17,7 +17,7 @@ composer keeps on the device.
 (gotin|story|poem), title?, body, audio_media_id?, language, status
 (draft|published|removed), is_meme, source_credit?, view_count, comment_count,
 created_at, updated_at, published_at, reply_rule (anyone|friends|author),
-quote_of?`.
+quote_of?, tags`.
 
 `library_post_media`: `post_id, position (0–3), media_key, alt_text?, width,
 height, created_at` — one row per picture, in order. A media key belongs to one
@@ -31,6 +31,8 @@ post at most.
 - `source_credit`: an optional "Source / credit" line shown under the post.
 - `reply_rule`: who may reply to the post and quote it — anyone, the author's
   friends, or only the author (who always may). The author can change it later.
+- `tags`: what the post is about, at most three of the list in
+  `shared/src/post-tags.ts` ("Tags" below).
 - `quote_of`: the published post this one quotes; set to null if that post is
   deleted outright, and shown as gone while it is removed or hidden from a reader.
 
@@ -105,6 +107,21 @@ Pages are for writing alone: a post with pictures, a poll or a quote has one pag
 pictures in the composer joins the pages into one caption. Cards and tiles show the first page with the mark a slideshow
 has, from `library_posts.pages`; Home and the phone's post page turn them, the website shows them one under another.
 
+### Tags
+
+A post can carry up to three tags. They come from one fixed list, each with its own picture and a word in every
+language: a tag finds posts in all of them, nobody has to read or spell it, and there is nothing in it to screen. A tag
+the server does not know is dropped, not refused, so an older server and a newer app get along.
+
+In the phone app the Tags button at the end of the composer's tools opens the list. A tapped tag flies into the field
+over it and back again; with three chosen, a fourth makes those shake. Home shows them under the byline and a post's own
+page under the post, and a tap on one opens Community narrowed to it. A post written as a poem is found under Poems without the tag.
+
+**Meet-up** asks people to meet, so it belongs to known adults alone (`api/src/library/meetups.ts`). Nobody else is
+offered it, and a post that carries it is not listed, opened, answered, quoted, reacted to or given a gift by them. Its
+writer always sees it, and so does a visitor without an account who opens its link. While it is chosen, and on the post's
+own page, one line says how to meet safely.
+
 ### Turning a page
 
 On an iPhone the pages of a post, written or pictured, turn like paper (`mobile/src/theme/PageTurner.tsx`): the sheet curls
@@ -126,10 +143,10 @@ day's two pictures; the website and older apps show the picture with the words u
 
 | Method | Route | Auth | Notes |
 | --- | --- | --- | --- |
-| POST | `/library/posts` | user | `{ type?, title?, body?, media?, meme?, sourceCredit?, audioMediaId?, language?, publish?, poll?: { choices, days? }, replyRule?, quoteOf? }`; rate-limited |
+| POST | `/library/posts` | user | `{ type?, title?, body?, media?, meme?, sourceCredit?, audioMediaId?, language?, publish?, poll?: { choices, days? }, replyRule?, quoteOf?, tags? }`; rate-limited |
 | GET | `/library/posts` | public | browse published; `?type=gotin\|story\|poem&language=&authorId=&sort=newest\|popular&limit=&offset=` |
 | GET | `/library/posts/:id` | public | read one + increment views |
-| PATCH | `/library/posts/:id` | author/admin | change `type`, `title` (`null` clears a gotin's), `body`, `media`, `meme`, `sourceCredit` (`null` clears), `audioMediaId`, `language`, `replyRule` |
+| PATCH | `/library/posts/:id` | author/admin | change `type`, `title` (`null` clears a gotin's), `body`, `media`, `meme`, `sourceCredit` (`null` clears), `audioMediaId`, `language`, `replyRule`, `tags` (replaces the whole list) |
 | POST | `/library/posts/:id/poll/vote` | user | `{ choice }` → `{ poll }`; 404 `NOT_FOUND`, 403 `OWN_POLL`, 409 `POLL_ENDED` or `ALREADY_VOTED`, 422 `INVALID_CHOICE` |
 | POST | `/library/posts/:id/unpublish` | author/admin | → draft (hidden from browse) |
 | POST | `/library/posts/:id/publish` | author/admin | draft → published |
@@ -393,6 +410,10 @@ muted or wanted less of, for the settings page where either is undone.
 **Anyone not known to be an adult** reads the newest unseen posts first. Nothing
 is scored for them, their acts and views count in nobody's order, and "Not
 interested" takes away only the post it is said of.
+
+**Tags** move a known adult's pages a little. "Not interested" also counts against the post's tags, and reacting to,
+commenting on, saving or reposting other people's posts counts for theirs: a post with a tag one often does that with
+stands a little higher, never by more than 30 in a hundred (`taste` in `api/src/feed/homeOrder.ts`).
 
 Only what people did openly, how many adults a post was shown to and which
 posts a reader was already shown are used. How long anyone looked, or what they
