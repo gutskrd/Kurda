@@ -9,6 +9,7 @@ export { Checkbox, Field, FieldRow, FormActions, Select, TextInput, Textarea } f
 export { reducedMotion, useCountdown, useDebounced, useLoad, useMediaQuery, type Loaded } from './hooks';
 export { Icon, type IconName } from './icons';
 export { shortcutBlocked } from './keys';
+export { useLeaveGuard } from './leave';
 export { ActionMenu, type MenuItem } from './Menu';
 export { EmptyState, ErrorState, Loading } from './states';
 export { Switch, SwitchCard } from './Switch';

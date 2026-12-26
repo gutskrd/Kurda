@@ -78,6 +78,7 @@ export interface NavEntry {
 export const NAV: readonly NavEntry[] = [
   { id: 'dashboard', label: 'Dashboard', group: 'overview', icon: 'home', page: 'dashboard', access: { anyone: true }, keywords: 'home start summary' },
   { id: 'analytics', label: 'Analytics', group: 'overview', icon: 'chart', page: 'analytics', access: need('analytics.view'), keywords: 'dau mau retention funnel' },
+  { id: 'notes', label: 'Notes', group: 'overview', icon: 'note', page: 'notes', access: need('notes.use'), keywords: 'write memo remember team private public' },
 
   // Recording has its own group near the top, opening on each person's own lines before the studio's sides.
   { id: 'record-people', label: 'By person', title: 'Record by person', group: 'record', icon: 'person', page: 'record', access: { anyOf: ['audio.listen', 'audio.record'] }, keywords: 'voice actor people hamo xezo xezal hevalo narrator script lines to record dashboard' },

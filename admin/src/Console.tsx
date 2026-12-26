@@ -46,11 +46,13 @@ import { Badges } from './pages/Badges';
 import { Email } from './pages/Email';
 import { GameContent } from './pages/GameContent';
 import { Team } from './pages/Team';
+import { Notes } from './pages/Notes';
 
 /** Each page by its key (navigation.ts has its guard); a page gets the route for the address below it (#/users/<id>). */
 const PAGES: Record<string, (route: Route) => ReactNode> = {
   dashboard: () => <Dashboard />,
   analytics: () => <Analytics />,
+  notes: () => <Notes />,
   audio: () => <AudioStudio />,
   record: (route) => <RecordByPerson voice={route.rest[0] ?? null} />,
   users: () => <Users />,

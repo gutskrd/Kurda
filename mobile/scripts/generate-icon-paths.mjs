@@ -288,6 +288,8 @@ const CONSOLE = {
   bot: { glyph: 'Robot', note: 'accounts that may be programs' },
   lifebuoy: 'lifebuoy',
   notebook: 'notebook',
+  note: 'note',
+  pin: 'pin',
   book: 'book',
   story: 'story',
   tag: 'tag',

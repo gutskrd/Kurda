@@ -34,6 +34,7 @@ interface PermissionSpec {
 
 export const PERMISSIONS = [
   { key: 'analytics.view', group: 'overview', label: 'See analytics', hint: 'Dashboards, retention and experiment results.' },
+  { key: 'notes.use', group: 'overview', label: 'Notes', hint: 'Read and write the team’s notes, and keep private ones.' },
 
   { key: 'audio.listen', group: 'record', label: 'Hear recordings', hint: 'Open the recording studio: every recording and what is still missing.' },
   { key: 'audio.record', group: 'record', label: 'Record and send takes', hint: 'Record lines and upload takes, for every voice or only the chosen ones.', voices: true },
@@ -117,6 +118,7 @@ export type TeamRole = (typeof TEAM_ROLES)[number];
 const ROLE_PRESETS: Readonly<Record<string, readonly Permission[]>> = {
   [LEGACY_ADMIN_ROLE]: [
     'analytics.view',
+    'notes.use',
     'audio.listen',
     'audio.record',
     'audio.remove',
@@ -142,9 +144,9 @@ const ROLE_PRESETS: Readonly<Record<string, readonly Permission[]>> = {
     'flags.manage',
     'system.view',
   ],
-  content_editor: ['audio.listen', 'audio.record', 'audio.remove', 'audio.characters', 'content.edit', 'content.publish', 'stories.edit', 'words.edit'],
-  moderator: ['users.view', 'people.welcome', 'moderation.act', 'feedback.read'],
-  support: ['users.view', 'email.read', 'people.welcome', 'feedback.read'],
+  content_editor: ['notes.use', 'audio.listen', 'audio.record', 'audio.remove', 'audio.characters', 'content.edit', 'content.publish', 'stories.edit', 'words.edit'],
+  moderator: ['notes.use', 'users.view', 'people.welcome', 'moderation.act', 'feedback.read'],
+  support: ['notes.use', 'users.view', 'email.read', 'people.welcome', 'feedback.read'],
   [VOICE_ACTOR_ROLE]: ['audio.record'],
   founder: ['tags.manage'],
 };

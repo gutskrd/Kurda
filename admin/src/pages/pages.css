@@ -741,3 +741,21 @@ button.cv-line-main {
 .gc-answer { border-style: dashed; border-color: var(--text-dim); }
 .gc-translation { display: grid; gap: 10px; margin-top: 10px; }
 .gc-original { margin: 0; padding: 6px 10px; border-inline-start: 3px solid var(--separator); color: var(--text-2); font-size: var(--fs-md); }
+
+/* ---- Notes ---------------------------------------------------------------------- */
+.note-form { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
+.note-form textarea { field-sizing: content; min-height: 84px; max-height: 50vh; resize: none; }
+.note-form textarea.is-resting { min-height: var(--control-h); }
+.note-form > button { justify-self: end; }
+.note-item > .link { justify-self: start; }
+.note-form-foot { display: flex; justify-content: flex-end; gap: 8px; }
+.note-list { list-style: none; margin: 0; padding: 0; }
+.note-item { display: grid; grid-template-columns: minmax(0, 1fr); gap: 6px; padding: 12px 10px 16px 18px; border-bottom: 1px solid var(--separator); }
+.note-item:last-child { border-bottom: none; }
+.note-head { display: flex; align-items: center; gap: 8px; }
+.note-meta { flex: 1; min-width: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; font-size: var(--fs-sm); color: var(--text-dim); }
+.note-meta strong { color: var(--text); font-weight: 600; }
+.note-about { display: inline-flex; align-items: center; gap: 4px; min-width: 0; }
+.note-body { margin: 0; max-width: 72ch; padding-right: 8px; color: var(--text); white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.55; }
+.note-body.is-folded { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 10; overflow: hidden; }
+@media (max-width: 760px) { .note-form > button { width: 100%; } }

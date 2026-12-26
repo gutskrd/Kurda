@@ -72,6 +72,7 @@ describe('the admin’s navigation', () => {
     await waitFor(() => expect(location.hash).toBe('#/dashboard'));
     expect(sidebarLinks()).toEqual([
       'Dashboard',
+      'Notes',
       'Users',
       'First posts',
       'Queue',
