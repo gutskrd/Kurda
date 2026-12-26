@@ -1,16 +1,16 @@
-import { useRef, useState } from 'react';
-import { StyleSheet, View, type NativeScrollEvent, type NativeSyntheticEvent } from 'react-native';
+import { useState } from 'react';
+import { StyleSheet, View } from 'react-native';
 import { slideDots } from '@kurda/shared';
 import { decorative } from '../../a11y/a11y';
-import { haptic } from '../../feedback/haptics';
 import { useDirection } from '../../reports/direction';
-import { FlatList } from '../../theme/Scroll';
+import { PageTurner } from '../../theme/PageTurner';
 import { inked } from '../../theme/inked';
 import { radii, spacing } from '../../theme/tokens';
+import type { SheetLook } from '../../theme/turningTypes';
 
 /**
- * What a post has several of, each filling the page: its pictures, or the pages of its text. They are swiped sideways,
- * with a dot for each; in a right-to-left language the first is on the right.
+ * What a post has several of, each filling the page: its pictures, or the pages of its text. They are turned sideways
+ * like the pages of a book (theme/PageTurner.tsx), with a dot for each.
  */
 export function PageSlides<Item>({
   items,
@@ -20,6 +20,10 @@ export function PageSlides<Item>({
   height,
   dots,
   ink,
+  look,
+  front,
+  ready,
+  changed,
   onShown,
   testID,
 }: {
@@ -31,6 +35,13 @@ export function PageSlides<Item>({
   /** Where the dots stand, from the top, and what they are drawn in. */
   dots: number;
   ink: string;
+  /** How the paper looks as it turns. */
+  look: SheetLook;
+  /** The post is the one on screen. */
+  front: boolean;
+  /** Whether one of them is all there, and what changes when what is on them does. */
+  ready?: (index: number) => boolean;
+  changed?: unknown;
   /** Told which of them is shown. */
   onShown?: (index: number) => void;
   testID: string;
@@ -38,33 +49,26 @@ export function PageSlides<Item>({
   const dir = useDirection();
   const mirror = dir.row === 'row-reverse';
   const [index, setIndex] = useState(0);
-  const at = useRef(0);
-  const onScroll = (e: NativeSyntheticEvent<NativeScrollEvent>): void => {
-    const now = Math.min(items.length - 1, Math.max(0, Math.round(e.nativeEvent.contentOffset.x / width)));
-    if (now === at.current) return;
-    at.current = now;
-    haptic('select');
-    setIndex(now);
-    onShown?.(now);
-  };
   return (
     <View style={{ width, height }}>
-      <FlatList
-        data={items}
-        horizontal
-        pagingEnabled
-        inverted={mirror}
-        nestedScrollEnabled
-        directionalLockEnabled
-        showsHorizontalScrollIndicator={false}
-        keyExtractor={keyOf}
-        getItemLayout={(_, i) => ({ length: width, offset: width * i, index: i })}
-        renderItem={({ item, index: i }) => slide(item, i)}
+      <PageTurner
+        items={items}
+        keyOf={keyOf}
+        page={slide}
+        width={width}
+        height={height}
+        look={look}
+        live={front}
+        ready={ready}
+        changed={changed}
+        index={index}
+        onPage={(now) => {
+          setIndex(now);
+          onShown?.(now);
+        }}
         initialNumToRender={1}
         maxToRenderPerBatch={1}
         windowSize={3}
-        onScroll={onScroll}
-        scrollEventThrottle={32}
         testID={testID}
       />
       <View style={[styles.dots, { top: dots, flexDirection: mirror ? 'row-reverse' : 'row' }]} pointerEvents="none" {...decorative()} testID={`${testID}-dots`}>

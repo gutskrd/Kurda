@@ -49,6 +49,7 @@ export function PostSides({
   wordsLarge,
   onSwap,
   near = true,
+  front = near,
   shade,
   dots,
   onHold,
@@ -74,6 +75,8 @@ export function PostSides({
   wordsLarge: boolean;
   onSwap: () => void;
   near?: boolean;
+  /** It is on the page looked at, where its pictures turn like an album's. */
+  front?: boolean;
   /** Over the pictures, for what is read on them. */
   shade?: React.ReactNode;
   /** Where the dots of several pictures stand, from the frame's top. */
@@ -102,7 +105,7 @@ export function PostSides({
         <PictureStickerLayer stickers={image.stickers} uri={image.url} aspect={aspectOf(image)} fit="cover" box={inner} />
       </>
     ),
-    large: <PagePictures images={images} width={width} height={height} room={room} near={near} onShown={setShown} rail={rail > 0} dots={dots} />,
+    large: <PagePictures images={images} width={width} height={height} room={room} near={near} front={front} under={under} onShown={setShown} rail={rail > 0} dots={dots} />,
     part: {
       place: { left: 0, ...pictureBox(image, { width, height }, room) },
       node: image.url ? <Picture uri={image.url} style={StyleSheet.absoluteFill} /> : null,

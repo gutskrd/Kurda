@@ -1,19 +1,21 @@
 import { useEffect, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { SvgXml } from 'react-native-svg';
+import type { LetterPaper } from '@kurda/shared';
 import { decorative } from '../../a11y/a11y';
 import type { SlideImage } from '../../composer/PostPictures';
 import { useI18n } from '../../i18n/I18nContext';
 import { PictureStickerLayer, aspectOf } from '../../letters/StickerArt';
 import { useDirection } from '../../reports/direction';
 import { Picture, fetchAhead } from '../../theme/Picture';
-import { PAGE_INK } from '../PaperPage';
+import { PAGE_INK, PictureBed } from '../PaperPage';
+import { PRINT, useArrived } from '../sheetLook';
 import { DOTS_OVER, PageSlides } from './PageSlides';
 
 /**
  * A post's pictures on its page: each fills the page where hardly anything of it is lost, and otherwise shows whole
- * across the page's width, on the painted ground, in the room between the header and the caption. Several are swiped
- * sideways (PageSlides.tsx).
+ * across the page's width, on the painted ground, in the room between the header and the caption. Several are turned
+ * like the pages of an album (PageSlides.tsx).
  */
 
 /** The most of a picture that may be cut away for it to fill the page. */
@@ -46,6 +48,8 @@ export function PagePictures({
   height,
   room,
   near,
+  front,
+  under,
   rail = true,
   dots = room.top - DOTS_OVER,
   onShown,
@@ -56,6 +60,10 @@ export function PagePictures({
   room: { top: number; bottom: number };
   /** The page is the one shown or beside it; further away nothing is loaded. */
   near: boolean;
+  /** The post is the one on screen. */
+  front: boolean;
+  /** The album paper each of several lies on, which turns with it. */
+  under: LetterPaper;
   /** Buttons stand at the page's side, so there is shade for them. */
   rail?: boolean;
   /** Where the dots of several pictures stand, from the top. */
@@ -66,6 +74,7 @@ export function PagePictures({
   const { t } = useI18n();
   const dir = useDirection();
   const [index, setIndex] = useState(0);
+  const { arrived, onArrived } = useArrived();
   useEffect(() => {
     if (near) fetchAhead([images[index + 1]?.url]);
   }, [images, index, near]);
@@ -76,9 +85,10 @@ export function PagePictures({
     const alt = image.alt?.trim();
     return (
       <View style={{ width, height }}>
+        {images.length > 1 ? <PictureBed paper={under} /> : null}
         {image.url && image.state !== 'removed' ? (
           <View style={{ position: 'absolute', top: box.top, width: box.width, height: box.height, overflow: 'hidden' }}>
-            <Picture uri={image.url} fade style={StyleSheet.absoluteFill} accessible accessibilityRole="image" accessibilityLabel={alt || place} testID={`page-picture-${i}`} />
+            <Picture uri={image.url} fade style={StyleSheet.absoluteFill} accessible accessibilityRole="image" accessibilityLabel={alt || place} onLoad={() => onArrived(i)} testID={`page-picture-${i}`} />
             <PictureStickerLayer stickers={image.stickers} uri={image.url} aspect={aspectOf(image)} fit="cover" box={{ width: box.width, height: box.height }} />
             {/* Behind the page's buttons, so they read on a bright picture. */}
             {rail ? (
@@ -101,6 +111,10 @@ export function PagePictures({
       height={height}
       dots={dots}
       ink={PAGE_INK.light}
+      look={PRINT}
+      front={front}
+      ready={arrived}
+      changed={images}
       onShown={(now) => {
         setIndex(now);
         onShown?.(now);

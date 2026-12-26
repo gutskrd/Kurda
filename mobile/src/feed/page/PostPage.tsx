@@ -87,6 +87,7 @@ export const PostPage = memo(function PostPage({
   height,
   room,
   near = true,
+  front = near,
   turned = false,
   onTurned,
   onHold,
@@ -97,6 +98,8 @@ export const PostPage = memo(function PostPage({
   height: number;
   room: PageRoom;
   near?: boolean;
+  /** The page is the one on screen. */
+  front?: boolean;
   /** Of two sides, the one its writer left small is the large one now. */
   turned?: boolean;
   /** Told once that side covers the page, so what stands over it takes its ink. */
@@ -356,6 +359,7 @@ export const PostPage = memo(function PostPage({
             wordsLarge={wordsLarge(sides!, flipped)}
             onSwap={swap}
             near={near}
+            front={front}
             shade={shade}
             onHold={onHold}
             within={body}
@@ -369,12 +373,12 @@ export const PostPage = memo(function PostPage({
                 <>
                   <PictureBed paper={album} />
                   <View style={StyleSheet.absoluteFill}>
-                    <PagePictures images={pictures} width={width} height={height} room={{ top: head, bottom: room.bottom + foot }} dots={dots} near={near} />
+                    <PagePictures images={pictures} width={width} height={height} room={{ top: head, bottom: room.bottom + foot }} dots={dots} near={near} front={front} under={album} />
                   </View>
                   {shade}
                 </>
               ) : paged ? (
-                <PageLeaves {...page} leaves={leaves} textMost={textMost} mentions={mentions} room={words} most={most} least={least} dots={dots} onCut={cutLeaf} />
+                <PageLeaves {...page} leaves={leaves} textMost={textMost} mentions={mentions} room={words} most={most} least={least} dots={dots} front={front} onCut={cutLeaf} />
               ) : drawn ? (
                 <DrawnLeaf
                   paper={paper}

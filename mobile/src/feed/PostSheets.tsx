@@ -1,20 +1,20 @@
 import { useCallback, useMemo, useRef, useState } from 'react';
-import { StyleSheet, View, type NativeScrollEvent, type NativeSyntheticEvent } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import { PAPER_TEXT, drawnOn, evenText, pageDecor, slideDots, writtenPages, type LetterDecor } from '@kurda/shared';
 import { useReducedMotion } from '../a11y/useReducedMotion';
-import { haptic } from '../feedback/haptics';
 import { useI18n } from '../i18n/I18nContext';
 import { useDirection } from '../reports/direction';
 import { usePageWidth } from '../theme/pageWidth';
-import { FlatList } from '../theme/Scroll';
+import { PageTurner, type PageTurnerHandle } from '../theme/PageTurner';
 import { useTheme } from '../theme/ThemeProvider';
 import { inked } from '../theme/inked';
 import { layout, radii, spacing } from '../theme/tokens';
 import { PostOnPaper, sheetFor } from './PostPaper';
+import { sheetLook } from './sheetLook';
 
 /**
- * A text on its own page, on its sheet; one written over several pages has them side by side, swiped like pictures, with
- * a dot for each over them. They are all as long as the longest, so what stands under them stays where it is.
+ * A text on its own page, on its sheet; one written over several pages has them turned like those of a book, with a dot
+ * for each over them. They are all as long as the longest, so what stands under them stays where it is.
  */
 
 export interface PostSheet {
@@ -39,27 +39,21 @@ function Sheets({ sheets, title, testID }: { sheets: readonly PostSheet[]; title
   const { t, digits } = useI18n();
   const { colors } = useTheme();
   const dir = useDirection();
-  const mirror = dir.row === 'row-reverse';
   const reduced = useReducedMotion();
   const screen = usePageWidth();
   const [measured, setMeasured] = useState(0);
   const width = measured || screen;
+  /** How high the sheets are: all the same, once each has told its length. */
+  const [height, setHeight] = useState(0);
   const [index, setIndex] = useState(0);
-  const list = useRef<FlatList<PostSheet>>(null);
-  const at = useRef(0);
+  const pages = useRef<PageTurnerHandle>(null);
+  const look = useMemo(() => sheetLook(sheets[0]!.decor.paper), [sheets]);
   const last = sheets.length - 1;
-  const onScroll = (e: NativeSyntheticEvent<NativeScrollEvent>): void => {
-    const now = Math.min(last, Math.max(0, Math.round(e.nativeEvent.contentOffset.x / width)));
-    if (now === at.current) return;
-    at.current = now;
-    haptic('select');
-    setIndex(now);
-  };
   const [lengths, setLengths] = useState<Readonly<Record<number, number>>>({});
   const onLength = useCallback((i: number, length: number) => setLengths((was) => (was[i] === length ? was : { ...was, [i]: length })), []);
   const longest = useMemo(() => Math.max(0, ...Object.values(lengths)), [lengths]);
   const said = t('post.pageOf', { n: digits(String(index + 1)), total: digits(String(sheets.length)) });
-  const turn = (by: number): void => list.current?.scrollToOffset({ offset: Math.min(last, Math.max(0, index + by)) * width, animated: !reduced });
+  const turn = (by: number): void => pages.current?.toPage(Math.min(last, Math.max(0, index + by)), !reduced);
   return (
     <View style={styles.block}>
       {/* Read out as the page shown, and turned from here by a screen reader. */}
@@ -80,28 +74,30 @@ function Sheets({ sheets, title, testID }: { sheets: readonly PostSheet[]; title
         ))}
       </View>
       <View style={styles.wide} onLayout={(e) => setMeasured(e.nativeEvent.layout.width)}>
-        <FlatList
-          ref={list}
-          data={sheets}
-          extraData={longest + index}
-          horizontal
-          pagingEnabled
-          inverted={mirror}
-          nestedScrollEnabled
-          directionalLockEnabled
-          showsHorizontalScrollIndicator={false}
-          keyExtractor={(_, i) => String(i)}
-          getItemLayout={(_, i) => ({ length: width, offset: width * i, index: i })}
-          renderItem={({ item, index: i }) => (
-            <View style={[styles.sheet, { width }]} accessibilityElementsHidden={i !== index} importantForAccessibility={i === index ? 'auto' : 'no-hide-descendants'}>
-              <Sheet sheet={item} title={i === 0 ? title : null} index={i} least={longest} bare={Math.abs(i - index) > 1} onLength={onLength} testID={`${testID}-${i}`} />
+        <PageTurner
+          ref={pages}
+          items={sheets}
+          keyOf={(_, i) => String(i)}
+          page={(sheet, i) => (
+            <View
+              onLayout={i === index ? (e) => setHeight(e.nativeEvent.layout.height) : undefined}
+              accessibilityElementsHidden={i !== index}
+              importantForAccessibility={i === index ? 'auto' : 'no-hide-descendants'}
+            >
+              <Sheet sheet={sheet} title={i === 0 ? title : null} index={i} least={longest} bare={Math.abs(i - index) > 1} onLength={onLength} testID={`${testID}-${i}`} />
             </View>
           )}
+          width={width}
+          height={height}
+          gutter={layout.gutter}
+          look={look}
+          changed={sheets}
+          index={index}
+          onPage={setIndex}
+          extraData={longest + index}
           // Every page tells its length, and only those beside the one looked at are painted.
           initialNumToRender={sheets.length}
           windowSize={sheets.length * 2 + 1}
-          onScroll={onScroll}
-          scrollEventThrottle={32}
           testID={`${testID}-pages`}
         />
       </View>
@@ -121,7 +117,6 @@ const styles = StyleSheet.create({
   block: { gap: spacing.ms },
   // The pages move across the whole width, past the page's own margins.
   wide: { marginHorizontal: -layout.gutter },
-  sheet: { paddingHorizontal: layout.gutter },
   dots: { alignSelf: 'center', alignItems: 'center', gap: spacing.xs + 2, minHeight: spacing.ms },
   dot: { width: 7, height: 7, borderRadius: radii.pill },
   closer: { transform: [{ scale: 0.75 }] },

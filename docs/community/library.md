@@ -94,7 +94,7 @@ who has not chosen a paper yet starts on this one.
 
 ### Pages
 
-A text may go over several pages, turned like a slideshow: 10, or 30 with Hevalo+ (`shared/src/post-pages.ts`). Its words
+A text may go over several pages, turned like a book's: 10, or 30 with Hevalo+ (`shared/src/post-pages.ts`). Its words
 stay one `body` with a form feed (`\f`) between two pages, so search, the word filter, mentions and the character count
 read all of them; `inOneRun` gives the words without the breaks. The paper is one for the whole post. What is drawn, noted
 and stuck on the first page stands in the decor as ever, and on the later ones in `decor.pages`, each with its own size of
@@ -103,7 +103,17 @@ picture check sees them laid out as one picture.
 
 Pages are for writing alone: a post with pictures, a poll or a quote has one page (`TOO_MANY_PAGES` otherwise), and adding
 pictures in the composer joins the pages into one caption. Cards and tiles show the first page with the mark a slideshow
-has, from `library_posts.pages`; Home and the phone's post page slide through them, the website shows them one under another.
+has, from `library_posts.pages`; Home and the phone's post page turn them, the website shows them one under another.
+
+### Turning a page
+
+On an iPhone the pages of a post, written or pictured, turn like paper (`mobile/src/theme/PageTurner.tsx`): the sheet curls
+up under the finger with the next one lying under it, can be held, pulled back or flicked, and is mirrored where one reads
+from right to left. The phone's own scroller still carries the finger, so a turn takes as long as a slide did. The sheet in
+the air is drawn from a picture of the page, taken on the phone while everything lies still; it is never sent or kept. A
+page slides instead with Reduce Motion on, in lists such as Saved, where no picture was taken in time, when it is more than
+four times as long as it is wide, and on Android, whose photos cannot be drawn into such a picture. My day does not turn:
+it moves on by itself and with one tap.
 
 ### Two sides
 

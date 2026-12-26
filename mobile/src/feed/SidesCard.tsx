@@ -93,6 +93,7 @@ export function SidesCard({
           }}
           dots={page.frame.height - spacing.ml}
           onHold={onHold}
+          front={!onPress}
           within={(of) => (
             <Pressable
               onPress={opens}

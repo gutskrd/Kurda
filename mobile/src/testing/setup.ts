@@ -44,6 +44,9 @@ vi.mock('expo-image', () => import('./picture'));
 /* The welcome's glass is drawn with Skia, which tests cannot run; every test gets a stand-in that draws nothing. */
 vi.mock('../welcome/Glass', () => import('../welcome/testing/glass'));
 
+/* So is a page that turns: its stand-in takes no picture of a page, and so the pages slide. */
+vi.mock('../theme/TurningSheet', () => import('../theme/TurningSheet.web'));
+
 /* The phone requires each language's strings by name, which only the bundler resolves; tests import them all instead. */
 vi.mock('../i18n/catalogueFiles', () => import('../i18n/testing/catalogueFiles'));
 

@@ -53,12 +53,16 @@ appId: app.hevalo.mobile
 - extendedWaitUntil: { visible: { id: community-back }, timeout: 15000 }
 - waitForAnimationToEnd: { timeout: 6000 }
 - takeScreenshot: 25-read-1
-- swipe: { start: "85%,45%", end: "15%,45%", duration: 300 }
+# At a gentle pace, so the page is seen on its way.
+- swipe: { start: "85%,60%", end: "15%,60%", duration: 2500 }
 - waitForAnimationToEnd: { timeout: 4000 }
 - takeScreenshot: 25-read-2
 - swipe: { start: "85%,45%", end: "15%,45%", duration: 300 }
 - waitForAnimationToEnd: { timeout: 4000 }
 - takeScreenshot: 25-read-3
+- swipe: { start: "15%,60%", end: "85%,60%", duration: 2500 }
+- waitForAnimationToEnd: { timeout: 4000 }
+- takeScreenshot: 25-read-back
 - swipe: { start: "0%,50%", end: "90%,50%", duration: 2500 }
 - extendedWaitUntil: { visible: { id: home-scope-community }, timeout: 10000 }
 - tapOn: { id: home-scope-all }
