@@ -22,6 +22,7 @@ import { UnreadProvider } from '../messages/unread';
 import { ProfileScreen } from './ProfileScreen';
 import { TODAY_PATH, todayView } from '../daily/testing/today';
 import { atHandle } from '../profile/handle';
+import { en } from '../i18n/catalogues/en';
 
 patchReactNativeWeb({ reduceMotion: true });
 beforeEach(() => navigation.navigate.mockReset());
@@ -74,9 +75,9 @@ function open({ league = null as { tier: string } | null, bio = 'Fêrî Kurmanc�
 describe('your profile', () => {
   it('keeps "Kurdish and you" on show after it is chosen', async () => {
     open({ me: { kurdishSign: null } });
-    fireEvent.click(await screen.findByRole('button', { name: 'Kurdish and you' }));
+    fireEvent.click(await screen.findByRole('button', { name: en['kurdishYou.title'] }));
     fireEvent.click(await screen.findByTestId('sign-voice'));
-    expect(await screen.findByRole('button', { name: 'Kurdish and you, I speak it, but don’t read it' })).toBeTruthy();
+    expect(await screen.findByRole('button', { name: `${en['kurdishYou.title']}, ${en['kurdishYou.voice']}` })).toBeTruthy();
   });
 
   it('shows the face with the name, the handle and the year, then the level and three figures', async () => {
