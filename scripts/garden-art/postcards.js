@@ -1785,7 +1785,11 @@ function olives(g) {
       dab(g, x + dx, y - k * 1.35 + dy, k * 0.42, k * 0.2, r() * 3, dx + dy < -k * 0.3 ? '#c9d2ae' : dx + dy < k * 0.32 ? '#8fa27a' : '#566b4c', 0.95);
     }
   };
-  for (let i = 0; i < 60; i++) olive(r() * W, 56 + r() * 6, 1.6);
+  for (let i = 0; i < 60; i++) {
+    const [x, y] = [r() * W, 56 + r() * 6];
+    // One right behind the lowest olive would leave it a shadow to stand on.
+    olive(Math.abs(x - 111.8) < 2.6 ? x + 6 : x, y, 1.6);
+  }
   land(g, 383, [70, 68, 66, 67, 70, 69, 66, 64], { base: '#c98a5c', light: '#ecc093', shade: '#935a3a', flat: true, strokes: 500 });
   // rows of trees running away over the red earth
   for (let row = 0; row < 6; row++) {
@@ -1817,25 +1821,33 @@ function olives(g) {
     const [[x, y], [nx, ny]] = [along(c, t), along(c, Math.min(1, t + 0.02))];
     return Math.atan2(ny - y, nx - x) || 2.4;
   };
-  const leaves = (c, n, from, to) => {
+  // Laid in coats over the whole bough, so that no stalk crosses an olive beside it and no leaf grows out of one.
+  const [under, stalks, fruits, over] = [[], [], [], []];
+  const onFruit = ([x, y]) => fruits.some((f) => Math.hypot((x - f.x) / (f.k * 0.82 + 0.3), (y - f.y) / (f.k * 1.08 + 0.3)) < 1);
+  const leaves = (coat, c, n, from, to) => {
     for (let i = 0; i < n; i++) {
       const t = from + (i / (n - 1)) * (to - from);
-      leaf(...along(c, t), 12 + r() * 4, turn(c, t) + (i % 2 ? 0.75 : -0.75) + (r() - 0.5) * 0.3, r() < 0.32);
+      const [l, a, back] = [12 + r() * 4, turn(c, t) + (i % 2 ? 0.75 : -0.75) + (r() - 0.5) * 0.3, r() < 0.32];
+      coat.push([...along(c, t), l, a, back]);
     }
   };
   // leaves, the fruit on short stalks to one side and the other, a few leaves over it
   twigs.forEach((c, n) => {
-    leaves(c, 20, 0.1, 1);
+    leaves(under, c, 20, 0.1, 1);
     for (let i = 0; i < 6; i++) {
       const t = (n ? 0.3 : 0.2) + i * (n ? 0.125 : 0.14);
       const [x, y] = along(c, t);
       const side = (i % 2 ? 1 : -1) * Math.abs(Math.sin(turn(c, t)));
       const [fx, fy, k] = [x + side * 6.4, y + 7.4 - Math.abs(side) * 2.4, 3.3 + r() * 0.6];
-      taper(g, [[x, y], [x + side * 3.4, y + 0.6], [fx, fy - k * 1.7], [fx, fy - k * 0.9]], [0.6, 0.5, 0.4], '#7d8a55');
-      fruit(fx, fy, k, (i * 2 + n) % 3);
+      stalks.push(() => taper(g, [[x, y], [x + side * 3.4, y + 0.6], [fx, fy - k * 1.7], [fx, fy - k * 0.9]], [0.6, 0.5, 0.4], '#7d8a55'));
+      fruits.push({ x: fx, y: fy, k, ripe: (i * 2 + n) % 3 });
     }
-    leaves(c, 5, 0.24, 0.9);
+    leaves(over, c, 5, 0.24, 0.9);
   });
+  for (const l of [...under, ...over.filter(onFruit)]) leaf(...l);
+  for (const lay of stalks) lay();
+  for (const f of fruits) fruit(f.x, f.y, f.k, f.ripe);
+  for (const l of over) if (!onFruit(l)) leaf(...l);
 }
 
 /* ------------------------------------------------------------------------------------------------ December */
