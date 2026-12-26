@@ -13,8 +13,8 @@ import { shareFriendCode } from './share';
 
 /**
  * Your friend code: a button on your own profile, and the code alone on the screen, large and calm, for a friend's phone
- * to scan. It holds the short `/add/<id>` address (shared friend-code.ts), which opens your profile with its Add-friend
- * button, so the request meets the same rules as one sent from anywhere else.
+ * to scan. It holds the short `/add/<id>` address (shared friend-code.ts), which opens your profile with its follow
+ * button, so following from a scan meets the same rules as from anywhere else.
  */
 
 export interface FriendCodePerson {

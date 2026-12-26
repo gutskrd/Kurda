@@ -2,18 +2,14 @@ import { useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { useAuth } from '../auth/AuthProvider';
 import { describeError } from '../lib/api';
-import type { GardenGlimpse } from '@kurda/shared';
-import type { FriendStatus, PublicProfile, UserSummary } from '../lib/types';
+import { doesFollow, type FriendStatus, type GardenGlimpse } from '@kurda/shared';
+import type { PublicProfile, UserSummary } from '../lib/types';
 import { FullProfile, type FullProfileView } from '../profile/FullProfile';
 import { FRIENDS_SHOWN, ProfileFriends } from '../profile/ProfileFriends';
 import { UserActions } from '../profile/UserActions';
 import { ProfileActivity } from '../profile/ProfileActivity';
 import { PlayWithButton } from '../play/PlayButtons';
-import { AddFriendButton } from '../social/FriendTickets';
-import { useRail } from '../social/RailProvider';
-import { railEdits } from '../social/useSocialRail';
-import { useUnfriend } from '../social/unfriend';
-import { useOptimisticSend } from '../lib/optimistic';
+import { FollowButton } from '../social/FollowButton';
 import { countryName } from '../lib/countries';
 import { EmptyState, ErrorState } from '../components/states';
 import { LockIcon, SendIcon } from '../components/icons';
@@ -31,15 +27,13 @@ export function UserProfile(): React.JSX.Element {
   const locale = useLocale();
   const [profile, setProfile] = useState<PublicProfile | null>(null);
   const [friends, setFriends] = useState<{ friends: UserSummary[]; total: number } | null>(null);
-  const [friendsOpen, setFriendsOpen] = useState(false);
   const [error, setError] = useState<string | null>(null);
   // A suspended or banned account: said calmly, with nothing to try again.
   const [unavailable, setUnavailable] = useState(false);
   const [loading, setLoading] = useState(true);
   const [attempt, setAttempt] = useState(0);
-  // What you are to each other: the buttons change it and the corner menu reads it.
+  // What you are to each other, which the follow button changes.
   const [status, setStatus] = useState<FriendStatus>('none');
-  const unfriend = useUnfriend();
   const navigate = useNavigate();
 
   useEffect(() => {
@@ -85,8 +79,8 @@ export function UserProfile(): React.JSX.Element {
 
   const name = profile.displayName || profile.username;
   /*
-   * The menu about them in the banner's corner (share, unfriend, report, block): the same component as on the profile
-   * popup and in the friends list, so blocking and reporting have one set of words and rules.
+   * The menu about them in the banner's corner (share, report, block): the same component as on the profile popup and
+   * in the friends list, so blocking and reporting have one set of words and rules.
    */
   const corner =
     status === 'self' ? null : (
@@ -94,28 +88,15 @@ export function UserProfile(): React.JSX.Element {
         userId={profile.userId}
         name={name}
         share
-        remove={
-          status === 'friends'
-            ? {
-                label: t('friends.removeFriend'),
-                title: t('friends.removeWho', { name }),
-                // No longer friends at once, and friends again if the server refuses.
-                onConfirm: () => {
-                  setStatus('none');
-                  void unfriend(profile.userId, () => setStatus('friends'));
-                },
-              }
-            : undefined
-        }
         // Their profile answers you 404 from now on, so staying would show an error where a person was.
         onBlocked={() => navigate('/app')}
       />
     );
   const actions = (
-    <FriendActions key={status} userId={profile.userId} username={profile.username} name={name} status={status} garden={profile.garden ?? null} onStatus={setStatus} />
+    <PersonActions userId={profile.userId} username={profile.username} name={name} status={status} garden={profile.garden ?? null} onStatus={setStatus} />
   );
 
-  // Privacy-hidden: who it is still shows, in the same card as anyone's, so you can ask to be friends.
+  // Privacy-hidden: who it is still shows, in the same card as anyone's, so you can follow them.
   if (profile.private) {
     return (
       <div className="mkp-page">
@@ -150,8 +131,10 @@ export function UserProfile(): React.JSX.Element {
     levelInfo: profile.level,
     xp: profile.level?.xp ?? profile.xp ?? 0,
     streakDays: profile.streak ?? 0,
-    // A private profile never reaches here (its own card above), so the count is theirs to show, 0 included.
-    friends: friends?.total ?? 0,
+    // The reader among their followers from the press on, without reading the profile again.
+    counts: profile.counts
+      ? { ...profile.counts, followers: profile.counts.followers + Number(doesFollow(status)) - Number(doesFollow(profile.friendStatus)) }
+      : null,
     bio: profile.bio,
     online: profile.online ?? false,
     country: profile.country ? { code: profile.country, name: countryName(profile.country, locale) ?? profile.country } : null,
@@ -171,19 +154,17 @@ export function UserProfile(): React.JSX.Element {
         earned: profile.earnedBadges,
         league: profile.league ?? (profile.tier ? { tier: profile.tier } : null),
       }}
-      people={<ProfileFriends userId={profile.userId} initial={friends} open={friendsOpen} onOpenChange={setFriendsOpen} />}
-      onFriends={friends && friends.friends.length > 0 ? () => setFriendsOpen(true) : undefined}
+      people={<ProfileFriends userId={profile.userId} initial={friends} />}
       activity={<ProfileActivity userId={profile.userId} sections={profile.sections} />}
     />
   );
 }
 
 /**
- * What you can do with another person: message and play once friends, ask before that, answer if they asked first. The
- * likeliest action is the filled button. Asking hands over a ticket (social/FriendTickets.tsx) that the same button takes
- * back; ending a friendship or blocking is in the corner menu.
+ * What you can do with another person: message, play and visit the garden once friends, and follow them, which the same
+ * button takes back (social/FollowButton.tsx). Blocking is in the corner menu.
  */
-function FriendActions({
+function PersonActions({
   userId,
   username,
   name,
@@ -199,34 +180,10 @@ function FriendActions({
   garden: GardenGlimpse | null;
   onStatus: (next: FriendStatus) => void;
 }): React.JSX.Element {
-  const { client } = useAuth();
   const t = useT();
   const navigate = useNavigate();
-  const { adjust } = useRail();
-  const sendShown = useOptimisticSend();
-  // Why a request or answer failed; a full friend list says so (lib/limits.ts).
+  // Why following failed, such as following as many as anyone can (lib/limits.ts).
   const [err, setErr] = useState<string | null>(null);
-
-  /** Friends at once; a refusal brings the request back with a notice, since this card is drawn afresh for each status. */
-  async function accept(): Promise<void> {
-    setErr(null);
-    onStatus('friends');
-    const change = adjust(railEdits.requestAnswered(userId));
-    await sendShown(() => client.post(`/friends/requests/${userId}/accept`), {
-      keep: change.keep,
-      undo: () => {
-        change.undo();
-        onStatus('pending_in');
-      },
-    });
-  }
-
-  const message = (primary: boolean): React.JSX.Element => (
-    <Button variant={primary ? 'primary' : 'secondary'} size="sm" onClick={() => navigate(`/app/messages?to=${userId}&name=${encodeURIComponent(username)}`)}>
-      <SendIcon size={16} />
-      {t('profile.message')}
-    </Button>
-  );
 
   return (
     <div className="pc-acts">
@@ -235,9 +192,16 @@ function FriendActions({
           {t('profile.yours')}
         </Link>
       )}
-      {status === 'friends' && message(true)}
-      {/* A game with this friend: the invite sheet with them chosen. */}
-      {status === 'friends' && <PlayWithButton userId={userId} name={name} />}
+      {status === 'friends' && (
+        <>
+          <Button size="sm" onClick={() => navigate(`/app/messages?to=${userId}&name=${encodeURIComponent(username)}`)}>
+            <SendIcon size={16} />
+            {t('profile.message')}
+          </Button>
+          {/* A game with this friend: the invite sheet with them chosen. */}
+          <PlayWithButton userId={userId} name={name} />
+        </>
+      )}
       {/* A friend's garden to look round, leave a kind word in and water. */}
       {status === 'friends' && garden && garden.things.length > 0 && (
         <Link to={`/app/gardens/${encodeURIComponent(userId)}`} className="btn btn-secondary btn-sm">
@@ -245,15 +209,7 @@ function FriendActions({
           {t('garden.friend.visit')}
         </Link>
       )}
-      {(status === 'none' || status === 'pending_out') && <AddFriendButton userId={userId} name={name} status={status} onError={setErr} />}
-      {status === 'pending_in' && (
-        <>
-          <Button size="sm" onClick={() => void accept()}>
-            {t('profile.acceptRequest')}
-          </Button>
-          {message(false)}
-        </>
-      )}
+      <FollowButton userId={userId} name={name} status={status} onStatus={onStatus} onError={setErr} />
       {err && (
         <div className="msg msg-error" role="alert">
           {err}

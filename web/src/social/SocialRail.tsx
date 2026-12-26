@@ -1,4 +1,4 @@
-import { Suspense, useEffect, useMemo, useRef, useState } from 'react';
+import { Suspense, useEffect, useMemo, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { compactCount, unreadLabel } from '@kurda/shared';
 import { useAuth } from '../auth/AuthProvider';
@@ -8,12 +8,10 @@ import { ChatsIcon, GameIcon, ChevronIcon } from '../components/icons';
 import { RailStrip } from './RailStrip';
 import { elapsed, lastSeen } from './time';
 import { useRail, useRailPresent } from './RailProvider';
-import { railEdits, toastsHere, type RailFriend, type SocialRailData } from './useSocialRail';
+import { toastsHere, type RailFriend, type SocialRailData } from './useSocialRail';
 import { RailToasts } from './RailToasts';
-import { RequestTicket } from './FriendTickets';
 import { useDigits, useLocale, useT } from '../i18n/I18nProvider';
 import { GroupAvatar } from '../groups/GroupAvatar';
-import { useOptimisticSend, type ShownChange } from '../lib/optimistic';
 import { lazyPart } from '../lib/lazyPart';
 
 // The docked conversations load apart from the rail, and are fetched before anyone opens one (lib/lazyPart.ts).
@@ -48,8 +46,8 @@ function bucket(friends: RailFriend[]): Buckets {
 }
 
 /**
- * The social rail: friends and groups down the side of the app, so short-lived invites are seen from any page. A fixed
- * column on a wide screen and a drawer on a narrow one, from the same component.
+ * The social rail: friends and groups down the side of the app, so who is here is seen from any page. A fixed column
+ * on a wide screen and a drawer on a narrow one, from the same component.
  */
 export function SocialRail(): React.JSX.Element | null {
   const { status } = useAuth();
@@ -94,7 +92,7 @@ export function SocialRail(): React.JSX.Element | null {
         <div className="rail-body">
           {/* Home's day sits at the top of the open column on a wide screen, and nowhere else (home/TodayRow.tsx). */}
           <div className="rail-day" ref={setDaySlot} />
-          {loading ? <p className="rail-empty">{t('common.loading')}</p> : <RailContent data={data} onActed={refresh} onChat={setDock} />}
+          {loading ? <p className="rail-empty">{t('common.loading')}</p> : <RailContent data={data} onChat={setDock} />}
         </div>
       </aside>
 
@@ -125,27 +123,14 @@ export function SocialRail(): React.JSX.Element | null {
   );
 }
 
-function RailContent({ data, onActed, onChat }: { data: SocialRailData; onActed: () => void; onChat?: (target: DockTarget) => void }): React.JSX.Element {
+function RailContent({ data, onChat }: { data: SocialRailData; onChat?: (target: DockTarget) => void }): React.JSX.Element {
   const t = useT();
   const digits = useDigits();
   const locale = useLocale();
   const buckets = useMemo(() => bucket(data.friends), [data.friends]);
-  // Requests answered elsewhere leave at once; one answered here stays for its ticket's moment.
-  const answeringHere = useRef(new Set<string>());
-  const waiting = data.requests.filter((r) => !r.answered || answeringHere.current.has(r.userId));
-  // Game invites have their own banner (play/InviteBanner.tsx), so `challenges` is not drawn.
-  const hasWaiting = waiting.length > 0;
 
   return (
     <>
-      {hasWaiting && (
-        <Section title={t('rail.waitingOnYou')} count={waiting.filter((r) => !r.answered).length}>
-          {waiting.map((r) => (
-            <RequestCard key={r.userId} who={r} here={answeringHere.current} onActed={onActed} />
-          ))}
-        </Section>
-      )}
-
       <Section title={t('rail.inAGame')} count={buckets.playing.length} hideWhenEmpty>
         {buckets.playing.map((f) => (
           <FriendRow key={f.userId} friend={f} onChat={onChat} />
@@ -301,37 +286,5 @@ function FriendRow({ friend, onChat }: { friend: RailFriend; onChat?: (target: D
         </Link>
       )}
     </div>
-  );
-}
-
-/**
- * A friend request waiting on you, as a friendship ticket (social/FriendTickets.tsx). The answer counts at once
- * everywhere (`railEdits.requestAnswered`); `here` keeps this ticket on the rail until its moment is over.
- */
-function RequestCard({ who, here, onActed }: { who: RailFriend; here: Set<string>; onActed: () => void }): React.JSX.Element {
-  const { client } = useAuth();
-  const { adjust } = useRail();
-  const sendShown = useOptimisticSend();
-  const answered = useRef<ShownChange | null>(null);
-  return (
-    <RequestTicket
-      person={who}
-      compact
-      onAnswer={async (accept) => {
-        here.add(who.userId);
-        const change = adjust(railEdits.requestAnswered(who.userId));
-        answered.current = change;
-        const undo = (): void => {
-          here.delete(who.userId);
-          change.undo();
-        };
-        return (await sendShown(() => client.post(`/friends/requests/${who.userId}/${accept ? 'accept' : 'decline'}`), { undo })).ok;
-      }}
-      onSettled={() => {
-        here.delete(who.userId);
-        answered.current?.keep?.();
-        onActed();
-      }}
-    />
   );
 }

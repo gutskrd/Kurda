@@ -51,7 +51,7 @@ function AddFriends({
 }): React.JSX.Element {
   const { client } = useAuth();
   const t = useT();
-  const { data, error, loading, reload } = useApiGet<{ friends: UserSummary[] }>('/friends?limit=500');
+  const { data, error, loading, reload } = useApiGet<{ friends: UserSummary[] }>('/friends');
   const [added, setAdded] = useState<Set<string>>(() => new Set());
   const [adding, setAdding] = useState<string | null>(null);
   const [problem, setProblem] = useState<string | null>(null);

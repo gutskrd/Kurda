@@ -34,14 +34,16 @@ function page(path: string): void {
 }
 
 /** A server for someone signed in: who they are, who the host is to them, and what a join answers. */
-function signedIn(opts: { friendStatus?: string; join?: () => Response; befriend?: () => Promise<Response> } = {}): ReturnType<typeof vi.fn> {
+function signedIn(opts: { friendStatus?: string; join?: () => Response; follow?: () => Promise<Response> } = {}): ReturnType<typeof vi.fn> {
   localStorage.setItem('hevalo_tokens', JSON.stringify({ accessToken: 'a', refreshToken: 'r' }));
   const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
     const url = String(input);
     if (url.endsWith('/me')) return jsonResponse(200, { user: { id: 'me', username: 'azad', displayName: 'Azad', email: 'azad@example.com', emailVerified: true } });
     if (url.endsWith(`/users/${HOST}`)) return jsonResponse(200, { userId: HOST, username: 'hamo', displayName: 'Hamo', friendStatus: opts.friendStatus ?? 'friends', private: false });
     if (url.endsWith('/play/join') && init?.method === 'POST') return opts.join ? opts.join() : jsonResponse(200, { game: 'impostor', lobbyId: 'lobby-1' });
-    if (url.endsWith('/friends/requests') && init?.method === 'POST') return opts.befriend ? opts.befriend() : jsonResponse(200, { ok: true });
+    if (url.endsWith(`/users/${HOST}/follow`) && init?.method === 'POST') {
+      return opts.follow ? opts.follow() : jsonResponse(200, { status: opts.friendStatus === 'follower' ? 'friends' : 'following' });
+    }
     return jsonResponse(200, {});
   });
   vi.stubGlobal('fetch', fetchMock);
@@ -82,43 +84,52 @@ describe('a game’s invite link', () => {
     expect(JSON.parse(String((join[1] as RequestInit).body))).toEqual({ code: 'KVXV5E' });
   });
 
-  it('opens no door of its own: a friends game refused is answered with a friend request to the host', async () => {
+  it('opens no door of its own: a friends game refused is answered with following the host', async () => {
     const fetchMock = signedIn({ friendStatus: 'none', join: () => jsonResponse(404, { code: 'NOT_FOUND', message: 'no open game has this code' }) });
     page(`/join/impostor/KVXV5E?from=${HOST}`);
     await userEvent.click(await screen.findByRole('button', { name: 'Join the game' }));
-    expect(await screen.findByText('You and Hamo aren’t friends on Hevalo yet. Send a friend request, and join when they say yes.')).toBeInTheDocument();
+    expect(await screen.findByText('You and Hamo aren’t friends on Hevalo yet. Follow each other, and you can join.')).toBeInTheDocument();
     // The way forward stands in for "no such code", which beside it would read as a broken link.
     expect(screen.queryByText('This code doesn’t open a game you can join. Some games are just for the host’s friends, so check with the host.')).not.toBeInTheDocument();
-    await userEvent.click(screen.getByRole('button', { name: 'Send Hamo a friend request' }));
-    expect(await screen.findByText('Your friend request is on its way to Hamo. When they accept, tap Join again.')).toBeInTheDocument();
-    const asked = fetchMock.mock.calls.find(([url]) => String(url).endsWith('/friends/requests'))!;
-    expect(JSON.parse(String((asked[1] as RequestInit).body))).toEqual({ userId: HOST });
+    await userEvent.click(screen.getByRole('button', { name: 'Follow' }));
+    expect(await screen.findByText('You follow Hamo. When they follow you back, tap Join again.')).toBeInTheDocument();
+    expect(fetchMock.mock.calls.some(([url]) => String(url).endsWith(`/users/${HOST}/follow`))).toBe(true);
     // Still on the invitation, with Join there to press again.
     expect(screen.getByRole('button', { name: 'Join the game' })).toBeEnabled();
   });
 
-  it('says the friend request is on its way at once, and offers it again with the reason when it is refused', async () => {
+  it('makes friends of a host who already follows, and leaves Join to press again', async () => {
+    signedIn({ friendStatus: 'follower', join: () => jsonResponse(404, { code: 'NOT_FOUND', message: 'no open game has this code' }) });
+    page(`/join/impostor/KVXV5E?from=${HOST}`);
+    await userEvent.click(await screen.findByRole('button', { name: 'Join the game' }));
+    await userEvent.click(await screen.findByRole('button', { name: 'Follow back' }));
+    await waitFor(() => expect(screen.queryByText(/aren’t friends on Hevalo yet/)).not.toBeInTheDocument());
+    expect(screen.queryByText(/This code doesn’t open a game/)).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Join the game' })).toBeEnabled();
+  });
+
+  it('says Following at once, and offers Follow again with the reason when it is refused', async () => {
     let answer!: (res: Response) => void;
     signedIn({
       friendStatus: 'none',
       join: () => jsonResponse(404, { code: 'NOT_FOUND', message: 'no open game has this code' }),
-      befriend: () => new Promise<Response>((r) => (answer = r)),
+      follow: () => new Promise<Response>((r) => (answer = r)),
     });
     page(`/join/impostor/KVXV5E?from=${HOST}`);
     await userEvent.click(await screen.findByRole('button', { name: 'Join the game' }));
-    await userEvent.click(await screen.findByRole('button', { name: 'Send Hamo a friend request' }));
-    expect(screen.getByText('Your friend request is on its way to Hamo. When they accept, tap Join again.')).toBeInTheDocument();
+    await userEvent.click(await screen.findByRole('button', { name: 'Follow' }));
+    expect(screen.getByRole('button', { name: 'Unfollow Hamo?' })).toHaveTextContent('Following');
     answer(jsonResponse(503, {}));
-    expect(await screen.findByRole('button', { name: 'Send Hamo a friend request' })).toBeInTheDocument();
-    expect(screen.getByText('The request couldn’t be sent. Try again in a moment.')).toBeInTheDocument();
+    expect(await screen.findByRole('button', { name: 'Follow' })).toBeInTheDocument();
+    expect(screen.getByText('Something went wrong on our end. Please try again shortly.')).toBeInTheDocument();
   });
 
-  it('tells a friend plainly when the game is gone, and offers no friend request', async () => {
+  it('tells a friend plainly when the game is gone, and does not offer to follow', async () => {
     signedIn({ friendStatus: 'friends', join: () => jsonResponse(404, { code: 'NOT_FOUND', message: 'no open game has this code' }) });
     page(`/join/impostor/KVXV5E?from=${HOST}`);
     await userEvent.click(await screen.findByRole('button', { name: 'Join the game' }));
     expect(await screen.findByText('This code doesn’t open a game you can join. Some games are just for the host’s friends, so check with the host.')).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: 'Send Hamo a friend request' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Follow' })).not.toBeInTheDocument();
   });
 
   it('names nobody the link does not name, and nothing the address made up', async () => {

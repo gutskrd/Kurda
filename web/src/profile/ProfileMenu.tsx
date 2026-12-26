@@ -3,7 +3,6 @@ import { Link } from 'react-router-dom';
 import { localeDir, unreadLabel } from '@kurda/shared';
 import { BookmarkIcon, GearIcon, MedalIcon, MenuIcon, ShareIcon, ShopIcon, TrophyIcon, UsersIcon } from '../components/icons';
 import { useDigits, useLocale, useT } from '../i18n/I18nProvider';
-import { useRail } from '../social/RailProvider';
 import { useUnseenGifts } from '../shop/useUnseenGifts';
 import { keepInView } from '../reports/keepInView';
 import { shareProfileLink } from './share';
@@ -17,13 +16,11 @@ export function ProfileMenu(): React.JSX.Element {
   const t = useT();
   const digits = useDigits();
   const locale = useLocale();
-  const { data } = useRail();
   const [open, setOpen] = useState(false);
   const wrap = useRef<HTMLDivElement>(null);
   const button = useRef<HTMLButtonElement>(null);
   const pop = useRef<HTMLDivElement>(null);
   const gifts = useUnseenGifts();
-  const requests = data.unread.requests;
 
   useLayoutEffect(() => {
     if (open && pop.current) keepInView(pop.current);
@@ -51,12 +48,12 @@ export function ProfileMenu(): React.JSX.Element {
   const items: Array<{ to: string; label: string; icon: React.ReactNode; count?: number }> = [
     { to: '/app/shop', label: t('nav.shop'), icon: <ShopIcon size={20} />, count: gifts },
     { to: '/app/saved', label: t('saved.title'), icon: <BookmarkIcon size={20} /> },
-    { to: '/app/friends', label: t('nav.friends'), icon: <UsersIcon size={20} />, count: requests },
+    { to: '/app/friends', label: t('nav.friends'), icon: <UsersIcon size={20} /> },
     { to: '/app/badges', label: t('badges.title'), icon: <MedalIcon size={20} /> },
     { to: '/app/rankings', label: t('nav.rankings'), icon: <TrophyIcon size={20} /> },
     { to: '/app/settings', label: t('nav.settings'), icon: <GearIcon size={20} /> },
   ];
-  const waiting = gifts > 0 || requests > 0;
+  const waiting = gifts > 0;
   // The button is named after its items, in their own words, so the name stays in step with the list.
   const holds = items.map((item) => item.label).join(localeDir(locale) === 'rtl' ? '، ' : ', ');
 

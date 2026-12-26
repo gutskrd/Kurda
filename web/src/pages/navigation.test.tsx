@@ -31,7 +31,6 @@ function serve(): void {
       if (path === '/me/groups') return jsonResponse(200, { groups: [] });
       if (path === '/friends/suggestions') return jsonResponse(200, { suggestions: [] });
       if (path === '/friends') return jsonResponse(200, { friends: [] });
-      if (path.startsWith('/friends/requests')) return jsonResponse(200, { requests: [] });
       if (path === '/feed') return jsonResponse(200, { items: [] });
       if (path === '/stories/library') return jsonResponse(200, { featured: [], recent: [], continue: [], bookmarks: [], categories: [], total: 0 });
       return jsonResponse(200, {});

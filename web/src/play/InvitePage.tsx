@@ -1,14 +1,14 @@
 import { Fragment, useEffect, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
-import { formatJoinCode, isPlayGame, parseJoinLink, PLAY_GAME_EMBLEM, type JoinedByCode } from '@kurda/shared';
+import { doesFollow, formatJoinCode, isPlayGame, parseJoinLink, PLAY_GAME_EMBLEM, type FriendStatus, type JoinedByCode } from '@kurda/shared';
 import { useAuth } from '../auth/AuthProvider';
 import { Button } from '../components/Button';
 import { GameArt } from '../games/GameArt';
 import { stageTone } from '../games/GameHead';
 import { useT } from '../i18n/I18nProvider';
 import { haptic } from '../lib/haptics';
-import { useOptimisticSend } from '../lib/optimistic';
 import type { PublicProfile } from '../lib/types';
+import { FollowButton } from '../social/FollowButton';
 import { TicketArt } from './JoinCode';
 import { joinCodeError } from './joinCode';
 import { GAME_NAME_KEY, lobbyPath } from './playApi';
@@ -19,10 +19,9 @@ import './invite-page.css';
  * Where an invite link lands (/join/<game>/<CODE>, shared/src/join-link.ts), with or without an account: the game's
  * picture and name, who is waiting when the link says, the code, and one button. Signed in, that is Join, the same as
  * typing the code; otherwise sign up or in and return here. A friends-only game still takes only the host's friends, so
- * a refusal offers a friend request to the host when the link names them. Only the game, a valid code and a person the
- * server confirms are read from the address (`parseJoinLink`).
+ * a refusal offers to follow the host when the link names them. Only the game, a valid code and a person the server
+ * confirms are read from the address (`parseJoinLink`).
  */
-
 
 type Phase = 'ready' | 'joining' | 'joined' | 'refused';
 
@@ -31,12 +30,11 @@ export function InvitePage(): React.JSX.Element {
   const location = useLocation();
   const navigate = useNavigate();
   const { status, client, refreshUser } = useAuth();
-  const sendShown = useOptimisticSend();
   const link = parseJoinLink(location.pathname, location.search);
   const [host, setHost] = useState<PublicProfile | null>(null);
   const [phase, setPhase] = useState<Phase>('ready');
   const [message, setMessage] = useState<string | null>(null);
-  const [asked, setAsked] = useState<'idle' | 'failed'>('idle');
+  const [followError, setFollowError] = useState<string | null>(null);
   const mounted = useRef(true);
   // Set on every mount, or a page mounted twice in a row would stay marked gone and drop the join's answer.
   useEffect(() => {
@@ -81,6 +79,7 @@ export function InvitePage(): React.JSX.Element {
     if (phase === 'joining' || phase === 'joined' || !link) return;
     setPhase('joining');
     setMessage(null);
+    setFollowError(null);
     const res = await client.post<JoinedByCode>('/play/join', { code: link.code });
     if (!mounted.current) return;
     if (res.ok && isPlayGame(res.data.game)) {
@@ -96,25 +95,17 @@ export function InvitePage(): React.JSX.Element {
     haptic('wrong');
   }
 
-  /** Asked at once; a refused request brings the button back with the reason beside it. */
-  async function befriend(): Promise<void> {
-    if (!host) return;
-    setAsked('idle');
-    setHost({ ...host, friendStatus: 'pending_out' });
-    await sendShown(
-      () => client.post('/friends/requests', { userId: host.userId }),
-      { undo: () => mounted.current && setHost(host) },
-      { onFailed: () => mounted.current && setAsked('failed') },
-    );
+  function onFollow(friendStatus: FriendStatus): void {
+    setHost((h) => h && { ...h, friendStatus });
+    // Friends now, so the refusal no longer stands and Join is there to press again.
+    if (friendStatus === 'friends') setMessage(null);
   }
 
-  // A friends game takes the host's friends; someone who is not one is shown how to become one.
-  const stranger = signedIn && host !== null && (host.friendStatus === 'none' || host.friendStatus === 'pending_in');
-  const waiting = signedIn && host?.friendStatus === 'pending_out';
-    // The server says "no such game" both for a code nobody uses and a game this person may not join; beside the friend
-    // request that reads as a broken code, so the way forward is said instead.
-  const unexplained = phase === 'refused' && message === t('play.join.notFound');
-  const befriending = unexplained && name !== null && (stranger || waiting);
+  // A friends game takes the host's friends; someone who is not one is shown how to become one. The server says "no such
+  // game" both for a code nobody uses and a game this person may not join; beside the follow button that reads as a
+  // broken code, so the way forward is said instead.
+  const stranger = host !== null && !own && host.friendStatus !== 'friends';
+  const befriending = stranger && message === t('play.join.notFound');
   const chars = [...link.code];
 
   return (
@@ -147,19 +138,12 @@ export function InvitePage(): React.JSX.Element {
                 {message}
               </p>
             )}
-            {befriending && stranger && (
-              <div className="invite-friend" role="status">
-                <p className="invite-note">{t('invite.friends.needed', { name })}</p>
-                <Button variant="secondary" onClick={() => void befriend()}>
-                  {t('invite.friends.ask', { name })}
-                </Button>
-                {asked === 'failed' && <p className="invite-note is-refused">{t('invite.friends.failed')}</p>}
+            {befriending && name && (
+              <div className="invite-friend">
+                <p className="invite-note">{t(doesFollow(host.friendStatus) ? 'invite.friends.waiting' : 'invite.friends.needed', { name })}</p>
+                <FollowButton userId={host.userId} name={name} status={host.friendStatus} onStatus={onFollow} onError={setFollowError} />
+                {followError && <p className="invite-note is-refused">{followError}</p>}
               </div>
-            )}
-            {befriending && waiting && (
-              <p className="invite-note" role="status">
-                {t('invite.friends.sent', { name })}
-              </p>
             )}
           </>
         ) : status === 'restoring' ? null : (

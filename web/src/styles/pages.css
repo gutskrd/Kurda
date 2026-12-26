@@ -848,11 +848,6 @@
   text-decoration: underline;
   text-underline-offset: 3px;
 }
-.friend-actions {
-  display: inline-flex;
-  gap: 6px;
-  flex: none;
-}
 
 /* a tile rendered as a <button> (e.g. Profile) matches the link tiles */
 button.feature {

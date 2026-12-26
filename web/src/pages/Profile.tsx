@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import { compactCount, numberText } from '@kurda/shared';
 import { useAuth } from '../auth/AuthProvider';
 import { describeError } from '../lib/api';
-import type { InventoryItem, MeProfile, ProfileSections, PublicProfile, UserSummary, WalletBalances } from '../lib/types';
+import type { InventoryItem, MeProfile, ProfileSections, PublicProfile, WalletBalances } from '../lib/types';
 import { FullProfile, OnlyYou, ProfileFacts, type FullProfileView } from '../profile/FullProfile';
 import { ProfileActivity } from '../profile/ProfileActivity';
 import { countryName } from '../lib/countries';
@@ -19,7 +19,7 @@ import { useToday } from '../daily/today';
 import { PendingPhoto } from '../pictures/PictureCheck';
 
 /**
- * Your own profile: the page everyone else sees (profile/FullProfile) with your actions instead of the friend ones (edit,
+ * Your own profile: the page everyone else sees (profile/FullProfile) with your actions instead of following (edit,
  * share and your friend code, and a corner menu of shop, friends, badges and settings), plus a section only you see:
  * streak numbers, freezes and Zêr. Editing, and who can open it, are on /app/profile/edit. A new photo still being
  * checked shows small under the card, since everyone else still sees the old one.
@@ -33,8 +33,6 @@ export function Profile(): React.JSX.Element {
   // Who you are is known before /me answers, so your public profile is fetched with the rest.
   const selfId = user?.id ?? null;
   const [zer, setZer] = useState<number | null>(null);
-  // Only the count; the faces are on the Friends page, a tap from the number.
-  const [friendCount, setFriendCount] = useState<number | null>(null);
   const [icons, setIcons] = useState<InventoryItem[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
@@ -44,18 +42,17 @@ export function Profile(): React.JSX.Element {
   const today = useToday(dailyOpen);
 
   const [sections, setSections] = useState<ProfileSections | null>(null);
-  // Badges, league and frame come from your public profile, not /me.
-  const [shown, setShown] = useState<Pick<PublicProfile, 'badges' | 'earnedBadges' | 'league' | 'frameSku' | 'frameUrl' | 'garden'> | null>(null);
+  // Badges, league, frame and the follow counts come from your public profile, not /me.
+  const [shown, setShown] = useState<Pick<PublicProfile, 'counts' | 'badges' | 'earnedBadges' | 'league' | 'frameSku' | 'frameUrl' | 'garden'> | null>(null);
 
   useEffect(() => {
     let cancelled = false;
     setLoading(true);
     setError(null);
     void (async () => {
-      const [m, w, f, inv, early] = await Promise.all([
+      const [m, w, inv, early] = await Promise.all([
         client.get<{ user: MeProfile }>('/me'),
         client.get<{ balances: WalletBalances }>('/me/wallet'),
-        client.get<{ friends: UserSummary[]; total: number }>('/friends?limit=1'),
         client.get<{ items: InventoryItem[] }>('/me/inventory'),
         selfId ? client.get<PublicProfile>(`/users/${selfId}`) : Promise.resolve(null),
       ]);
@@ -63,8 +60,6 @@ export function Profile(): React.JSX.Element {
       if (m.ok && m.data?.user?.username) setMe(m.data.user);
       else setError(m.ok ? t('net.loadFailedBody') : describeError(m.error, t));
       if (w.ok) setZer(w.data.balances.zer);
-      // An API older than paging sends no total: it sent the whole list, so its length is the total.
-      if (f.ok) setFriendCount(f.data.total ?? (f.data.friends ?? []).length);
       if (inv.ok) setIcons((inv.data.items ?? []).filter((i) => i.category === 'icon'));
 
       // Your activity sections come from the public profile endpoint, worked out as for everyone, fetched with the rest so
@@ -74,7 +69,8 @@ export function Profile(): React.JSX.Element {
       if (cancelled) return;
       if (p?.ok) {
         setSections(p.data.sections ?? null);
-        setShown({ badges: p.data.badges, earnedBadges: p.data.earnedBadges, league: p.data.league, frameSku: p.data.frameSku, frameUrl: p.data.frameUrl, garden: p.data.garden });
+        const { counts, badges, earnedBadges, league, frameSku, frameUrl, garden } = p.data;
+        setShown({ counts, badges, earnedBadges, league, frameSku, frameUrl, garden });
       }
       setLoading(false);
     })();
@@ -106,7 +102,7 @@ export function Profile(): React.JSX.Element {
     levelInfo: me.level,
     xp: me.level?.xp ?? me.xp,
     streakDays: me.streak.current,
-    friends: friendCount ?? 0,
+    counts: shown?.counts ?? null,
     bio: me.bio,
     country: me.country ? { code: me.country, name: countryName(me.country, locale) ?? me.country } : null,
     frameSku: shown?.frameSku ?? null,
@@ -134,7 +130,7 @@ export function Profile(): React.JSX.Element {
               {t('profile.edit')}
             </Link>
             <ShareProfile userId={me.id} name={view.name} />
-            {/* Only someone who can be sent a request has a code to show: a minor never receives one (api friends/service.ts). */}
+            {/* Only a known adult has a code to be followed by: a minor is never told that somebody follows them (api friends/service.ts). */}
             {me.knownAdult === true && <FriendCodeButton person={{ id: me.id, name: view.name, username: me.username, avatarUrl: view.avatarUrl }} />}
           </div>
         }

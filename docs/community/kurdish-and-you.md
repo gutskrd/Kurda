@@ -13,7 +13,7 @@ answer given there sets the road only and is shown to nobody.
 
 ## For friends
 
-On their own profile a member may show one of the four; nothing is shown until they do, and "Don't show" takes it off.
+On their own profile "How's your Kurdish?" lets a member show one of the four; nothing is shown until they do, and "Don't show" takes it off.
 Friends then read it in the member's own words on the profile, and at the start of a chat not begun yet, such as "Speak
 Kurdish to me. I may answer in another language." In a chat with someone who understands Kurdish the message field says
 "Write in Kurdish".

@@ -11,9 +11,6 @@ import { ticketToneClass } from '../ui/Ticket';
 import { recentFriends } from './playApi';
 import '../styles/stories.css';
 
-/** As many friends as `GET /friends` gives in one page. */
-const FRIENDS_LIMIT = 500;
-
 /**
  * Choosing friends to ask: a search, with friends asked recently on this device first and who is online marked (a dot,
  * and a word for screen readers). Checkboxes, except where only one may be asked, when choosing another swaps them. A
@@ -49,7 +46,7 @@ export function FriendPicker({
   const tell = useEffectEvent((list: UserSummary[]) => onFriends?.(list));
   useEffect(() => {
     let alive = true;
-    void client.get<{ friends: UserSummary[] }>(`/friends?limit=${FRIENDS_LIMIT}`).then((r) => {
+    void client.get<{ friends: UserSummary[] }>('/friends').then((r) => {
       if (!alive) return;
       const list = r.ok ? (r.data.friends ?? []) : [];
       setFriends(list);

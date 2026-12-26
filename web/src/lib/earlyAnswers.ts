@@ -20,10 +20,10 @@ const FIRST_WALL = feedPath({ section: 'all', kind: null, sort: DEFAULT_FEED_SOR
 const PAGES: ReadonlyArray<readonly [RegExp, (match: RegExpExecArray) => string[]]> = [
   [/^\/app\/?$/, () => [FIRST_WALL, `/me/today?weekStart=${weekStartsOn(resolveLocale())}`, '/me/quests', '/me/league', '/events/active']],
   [/^\/app\/learn\/?$/, () => ['/me/daily-goal', '/courses', '/practice/due']],
-  [/^\/app\/profile\/?$/, () => ['/me/wallet', '/me/inventory', '/friends?limit=1']],
+  [/^\/app\/profile\/?$/, () => ['/me/wallet', '/me/inventory']],
   [/^\/app\/users\/([0-9a-f-]{36})\/?$/, (m) => [`/users/${m[1]}`, `/users/${m[1]}/friends?limit=12`]],
   [/^\/app\/shop\/?$/, () => ['/shop', '/me/inventory', '/me/wallet', '/me/garden', '/letters?landings=1']],
-  [/^\/app\/messages\/?$/, () => ['/chat/conversations', '/friends/requests', '/me/groups/unread', '/letters?landings=1']],
+  [/^\/app\/messages\/?$/, () => ['/chat/conversations', '/me/groups/unread', '/letters?landings=1']],
   [/^\/app\/letters\/?$/, () => ['/letters?landings=1']],
 ];
 

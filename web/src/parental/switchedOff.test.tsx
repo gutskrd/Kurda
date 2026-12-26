@@ -6,6 +6,7 @@ import { Messages } from '../pages/Messages';
 import { LettersPage } from '../letters/LettersPage';
 import { LetterThreadPage } from '../letters/LetterThreadPage';
 import { DmThread } from '../chat/DmThread';
+import { FollowButton } from '../social/FollowButton';
 import { en } from '../i18n/en';
 import { SupervisionProvider } from './Supervision';
 import { AppGate } from '../components/AppGate';
@@ -70,6 +71,19 @@ describe('a part of Hevalo a parent switched off', () => {
     renderApp(<AppGate><LetterThreadPage /></AppGate>, ['/app/letters/t1']);
     expect(await screen.findByText(en['parental.off'])).toBeInTheDocument();
     expect(asked(fetchMock, '/letters')).toBe(0);
+  });
+
+  it('says so in place of Follow, and still lets go of somebody already followed', async () => {
+    teen(supervision({ friends: false }));
+    renderApp(
+      <AppGate>
+        <FollowButton userId="u2" name="Zana" status="none" />
+        <FollowButton userId="u3" name="Berfin" status="following" />
+      </AppGate>,
+    );
+    expect(await screen.findByText(en['parental.off'])).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: en['follow.do'] })).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Unfollow Berfin?' })).toHaveTextContent(en['follow.on']);
   });
 
   it('turns to the calm line when reading meets a parent’s switch the app had not heard of, and stops asking', async () => {

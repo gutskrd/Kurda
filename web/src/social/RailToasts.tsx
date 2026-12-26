@@ -1,7 +1,6 @@
 import { Suspense, useEffect } from 'react';
-import { Avatar } from '../components/Avatar';
 import { CloseButton } from '../components/CloseButton';
-import { BellIcon, GameIcon, TicketIcon } from '../components/icons';
+import { BellIcon } from '../components/icons';
 import type { Arrival } from './useSocialRail';
 import { useT } from '../i18n/I18nProvider';
 import { FootStack } from '../lib/footStack';
@@ -15,9 +14,9 @@ const NotePicture = lazyPart(() => import('../notifications/NotePicture').then((
 const LINGER_MS = 8_000;
 
 /**
- * New arrivals announced in the corner, since a game invite expires in two minutes and a badge alone is too easy to
- * miss. Toasts stack up to three, and each opens the rail. On a phone they rise into the column of notices above the bar
- * (lib/footStack.tsx), and a flick down sends one away (rail.css, lib/swipeAway.ts).
+ * New arrivals announced in the corner, since a badge alone is too easy to miss. Toasts stack up to three, and each opens
+ * the rail. On a phone they rise into the column of notices above the bar (lib/footStack.tsx), and a flick down sends one
+ * away (rail.css, lib/swipeAway.ts).
  */
 export function RailToasts({
   arrivals,
@@ -59,11 +58,9 @@ function Toast({
     return () => clearTimeout(timer);
   }, [onDismiss]);
 
-  const picture = arrival.who ? null : (arrival.picture ?? null);
+  const picture = arrival.picture ?? null;
   // A badge or a league is a reward: its medal is drawn large, lit by its own colours, with a shine as it lands.
   const reward = picture?.kind === 'badge' || picture?.kind === 'league';
-  // Only an invite and a friend request carry a mark on their corner; anything else has nothing to say there.
-  const mark = arrival.kind === 'challenge' ? <GameIcon size={11} /> : arrival.kind === 'request' ? <TicketIcon size={11} /> : null;
 
   return (
     <div ref={swipe.ref} className={`rail-toast${reward ? ' is-reward' : ''}`} {...swipe.handlers}>
@@ -81,14 +78,8 @@ function Toast({
         }}
       >
         <span className={`rail-toast-icon${picture ? ' has-picture' : ''}`}>
-          {arrival.who ? <Avatar url={arrival.who.avatarUrl} glyphSize={16} /> : picture ? <NotePicture picture={picture} /> : <BellIcon size={18} />}
+          {picture ? <NotePicture picture={picture} /> : <BellIcon size={18} />}
           {reward && <span className="rail-toast-shine" aria-hidden />}
-          {/* A friend request is a ticket in the heart colour, as everywhere (ui/Ticket.tsx). */}
-          {mark && (
-            <span className={`rail-toast-kind${arrival.kind === 'request' ? ' ticket--friend is-ticket' : ''}`} aria-hidden>
-              {mark}
-            </span>
-          )}
         </span>
         <span className="rail-toast-text">
           <span className="rail-toast-title">{arrival.title}</span>

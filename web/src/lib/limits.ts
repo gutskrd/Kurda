@@ -7,17 +7,15 @@ import type { Translate } from '../i18n/I18nProvider';
 
 /**
  * What each limit says when reached (@kurda/shared limits): the limit, its number, and what makes room, never blaming
- * the reader. `theirs` is for someone else's limit, such as a friend's full list. The phone uses the same sentences
+ * the reader. `theirs` is for someone else's limit, such as groups a friend is already in. The phone uses the same sentences
  * (mobile/src/limits/limitCopy.ts).
  */
 const LIMIT_COPY: Record<LimitKind, { mine: MessageKey; theirs?: MessageKey }> = {
   groups_owned: { mine: 'limits.groupsOwned', theirs: 'limits.groupsOwnedTheirs' },
   group_memberships: { mine: 'limits.groupMemberships', theirs: 'limits.groupMembershipsTheirs' },
   group_members: { mine: 'limits.groupMembers' },
-  friends: { mine: 'limits.friends', theirs: 'limits.friendsTheirs' },
-  friend_requests_sent: { mine: 'limits.friendRequestsSent' },
-  // Only ever somebody else's.
-  friend_requests_received: { mine: 'limits.friendRequestsReceived' },
+  following: { mine: 'limits.following' },
+  follows_per_day: { mine: 'limits.followsToday' },
   blocks: { mine: 'limits.blocks' },
   mutes: { mine: 'limits.mutes' },
   saved_words: { mine: 'limits.savedWords' },

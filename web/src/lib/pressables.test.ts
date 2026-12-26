@@ -28,7 +28,7 @@ const CLICKABLE_TAGS = new Set(['button', 'a', 'summary', 'Link', 'NavLink', 'Co
 /** Roles that make anything clickable. */
 const CLICKABLE_ROLES = new Set(['button', 'tab', 'link']);
 
-/** One compound of a list entry: `.request-name.is-link` is two classes, `a` a tag. */
+/** One compound of a list entry: `.pc-face.is-link` is two classes, `a` a tag. */
 interface Want {
   tag: string | null;
   classes: string[];
@@ -150,8 +150,8 @@ describe('how the clickables are found and judged', () => {
       '  <button className={`chip${on ? \' is-on\' : \'\'}`}>reviewed</button>',
       '  <button className="ghost">not yet</button>',
       '  <div onClick={go}>not yet</div>',
-      '  <span role="button" className="request-name">not yet: half of a listed pair</span>',
-      '  <span className="request-name is-link" role="link">reviewed</span>',
+      '  <span role="button" className="pc-face">not yet: half of a listed pair</span>',
+      '  <span className="pc-face is-link" role="link">reviewed</span>',
       '  <p className="auth-alt"><a href="/x">reviewed, by what holds it</a></p>',
       '  <a href="/y">not yet</a>',
       '  <label className="pick"><input type="radio" />not yet</label>',
@@ -164,7 +164,7 @@ describe('how the clickables are found and judged', () => {
     expect(unreviewedIn(text).map((u) => `${u.line} ${u.what}`)).toEqual([
       '4 <button ghost>',
       '5 <div>',
-      '6 <span request-name>',
+      '6 <span pc-face>',
       '9 <a>',
       '10 <label pick>',
       '13 <ConfirmButton user-menu-item>',

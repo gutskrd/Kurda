@@ -15,7 +15,7 @@ export function shareProfileLink(userId: string, name: string): Promise<ShareOut
   return shareOrCopy({ title: name, url: profileUrl(userId) });
 }
 
-/** The friend code's own short address, which opens the profile with its Add-friend button. */
+/** The friend code's own short address, which opens the profile with its follow button. */
 export function shareFriendCode(userId: string, name: string): Promise<ShareOutcome> {
   return shareOrCopy({ title: name, url: friendCodeUrl(window.location.origin, userId) });
 }

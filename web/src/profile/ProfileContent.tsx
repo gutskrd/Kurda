@@ -6,7 +6,7 @@ import { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../auth/AuthProvider';
 import { describeError } from '../lib/api';
-import type { ApiError, ApiResult, FriendStatus, LevelInfo, MeProfile, ProfileBackground, ProfileIcon, PublicProfile } from '../lib/types';
+import type { ApiError, ApiResult, LevelInfo, MeProfile, ProfileBackground, ProfileIcon, PublicProfile } from '../lib/types';
 import { Button } from '../components/Button';
 import { EmptyState, ErrorState } from '../components/states';
 import { ProfileCardSkeleton } from './ProfileCardSkeleton';
@@ -15,18 +15,14 @@ import { UserActions } from './UserActions';
 import { ProfileFacts, type ProfileFact } from './FullProfile';
 import { ShareProfile } from './ProfileMenu';
 import { useProfileModal, type ProfileTarget } from './ProfileModal';
-import { AddFriendButton } from '../social/FriendTickets';
-import { useRail } from '../social/RailProvider';
-import { railEdits } from '../social/useSocialRail';
-import { useUnfriend } from '../social/unfriend';
-import { useOptimisticSend } from '../lib/optimistic';
+import { FollowButton } from '../social/FollowButton';
 import { PlayWithButton } from '../play/PlayButtons';
 import { countryName } from '../lib/countries';
 import { Flag } from '../components/Flag';
 import { Fire } from '../components/Fire';
 import { ChevronIcon, EditIcon, MedalIcon, SendIcon, TrophyIcon, XpIcon } from '../components/icons';
 import { useLocale, useT } from '../i18n/I18nProvider';
-import { compactCount, fireLevel, numberText, toLeagueTier } from '@kurda/shared';
+import { compactCount, fireLevel, numberText, toLeagueTier, type FriendStatus } from '@kurda/shared';
 import { leagueName } from '../ranks/names';
 
 /** Why a profile could not be shown: the server's refusal, or an answer with no usable profile in it. */
@@ -66,9 +62,8 @@ export function ProfileContent({ target }: { target: ProfileTarget }): React.JSX
   const [attempt, setAttempt] = useState(0); // bump to retry
   /** Held here because blocking replaces the whole card: afterwards the profile answers 404, so the card says so. */
   const [blocked, setBlocked] = useState(false);
-  // what the two of you are to each other: the buttons change it, and the menu in the corner reads it
+  // what the two of you are to each other, which the follow button changes
   const [status, setStatus] = useState<FriendStatus>('none');
-  const unfriend = useUnfriend();
 
   useEffect(() => {
     let cancelled = false;
@@ -199,7 +194,6 @@ export function ProfileContent({ target }: { target: ProfileTarget }): React.JSX
       <OwnActions userId={other.userId} name={name} onGo={closeProfile} />
     ) : (
       <OtherActions
-        key={status}
         userId={other.userId}
         name={name}
         status={status}
@@ -222,19 +216,6 @@ export function ProfileContent({ target }: { target: ProfileTarget }): React.JSX
         userId={other.userId}
         name={name}
         share
-        remove={
-          status === 'friends'
-            ? {
-                label: t('friends.removeFriend'),
-                title: t('friends.removeWho', { name }),
-                // no longer friends at once, and friends again if the server refuses
-                onConfirm: () => {
-                  setStatus('none');
-                  void unfriend(other.userId, () => setStatus('friends'));
-                },
-              }
-            : undefined
-        }
         onBlocked={() => setBlocked(true)}
         onBlockRefused={() => setBlocked(false)}
       />
@@ -310,7 +291,7 @@ function OwnActions({ userId, name, onGo }: { userId: string; name: string; onGo
   );
 }
 
-/** Actions for another person, by relationship: the most likely one as the filled button, the rest quieter. */
+/** Actions for another person: message and play with a friend, follow anyone. */
 function OtherActions({
   userId,
   name,
@@ -324,48 +305,22 @@ function OtherActions({
   onStatus: (next: FriendStatus) => void;
   onMessage: () => void;
 }): React.JSX.Element {
-  const { client } = useAuth();
   const t = useT();
-  const { adjust } = useRail();
-  const sendShown = useOptimisticSend();
   const [err, setErr] = useState<string | null>(null);
-
-  /** Friends at once; a refusal brings the request back with a notice, since this card is drawn afresh for each status. */
-  async function accept(): Promise<void> {
-    setErr(null);
-    onStatus('friends');
-    const change = adjust(railEdits.requestAnswered(userId));
-    await sendShown(() => client.post(`/friends/requests/${userId}/accept`), {
-      keep: change.keep,
-      undo: () => {
-        change.undo();
-        onStatus('pending_in');
-      },
-    });
-  }
-
-  const message = (primary: boolean): React.JSX.Element => (
-    <Button variant={primary ? 'primary' : 'secondary'} size="sm" onClick={onMessage}>
-      <SendIcon size={16} />
-      {t('profile.message')}
-    </Button>
-  );
 
   return (
     <div className="pc-acts">
-      {status === 'friends' && message(true)}
-      {/* a game with this friend: the invite sheet, with them already chosen */}
-      {status === 'friends' && <PlayWithButton userId={userId} name={name} />}
-      {/* The same button sends and withdraws a request; a full list or too many pending requests says why (lib/limits.ts). */}
-      {(status === 'none' || status === 'pending_out') && <AddFriendButton userId={userId} name={name} status={status} onError={setErr} />}
-      {status === 'pending_in' && (
+      {status === 'friends' && (
         <>
-          <Button size="sm" onClick={() => void accept()}>
-            {t('profile.acceptRequest')}
+          <Button size="sm" onClick={onMessage}>
+            <SendIcon size={16} />
+            {t('profile.message')}
           </Button>
-          {message(false)}
+          {/* a game with this friend: the invite sheet, with them already chosen */}
+          <PlayWithButton userId={userId} name={name} />
         </>
       )}
+      <FollowButton userId={userId} name={name} status={status} onStatus={onStatus} onError={setErr} />
       {err && (
         <div className="msg msg-error" role="alert">
           {err}

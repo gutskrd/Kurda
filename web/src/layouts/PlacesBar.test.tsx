@@ -45,8 +45,8 @@ function serve(unread: Record<string, number> = {}): void {
       if (url.includes('/me/social')) {
         return jsonResponse(200, {
           you,
-          friends: [], requests: [], challenges: [], groups: [], notifications: [],
-          unread: { notifications: 0, groups: 0, requests: 0, challenges: 0, ...unread },
+          friends: [], groups: [], notifications: [],
+          unread: { notifications: 0, groups: 0, ...unread },
         });
       }
       if (url.includes('/me')) return jsonResponse(200, { user: { id: 'me', username: 'ada', emailVerified: true } });

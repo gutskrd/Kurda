@@ -107,15 +107,12 @@ function FeedPostBox({ picture }: { picture: boolean }): React.JSX.Element {
   );
 }
 
-/**
- * The Friends page's people: a face, a name and a handle, then a request's Accept and Decline, or for `friends` the
- * game button and ⋯ (pages/Friends).
- */
-export function FriendListSkeleton({ count = 6, friends = false, label }: { count?: number; friends?: boolean; label?: MessageKey }): React.JSX.Element {
+/** The Friends page's people: a face, a name and a handle, then the game button and ⋯ (pages/Friends). */
+export function FriendListSkeleton(): React.JSX.Element {
   const t = useT();
   return (
-    <SkeletonRegion label={t(label ?? 'common.loading')} className="post-list">
-      {times(count, (i) => (
+    <SkeletonRegion label={t('common.loading')} className="post-list">
+      {times(6, (i) => (
         <div className="friend-row" key={i}>
           <span className="friend-id">
             <AvatarBox />
@@ -126,20 +123,11 @@ export function FriendListSkeleton({ count = 6, friends = false, label }: { coun
               <Skeleton line w={[64, 80, 56, 72, 68, 60][i % 6]} />
             </span>
           </span>
-          {friends ? (
-            <>
-              <Skeleton className="friend-play" size={44} circle />
-              {/* The ⋯ keeps its own ring and surface, with the grey inside it. */}
-              <span className="user-actions-btn">
-                <Skeleton w="100%" h="100%" radius="inherit" />
-              </span>
-            </>
-          ) : (
-            <span className="friend-actions">
-              <SkeletonButton size="sm" w={84} />
-              <SkeletonButton size="sm" w={64} />
-            </span>
-          )}
+          <Skeleton className="friend-play" size={44} circle />
+          {/* The ⋯ keeps its own ring and surface, with the grey inside it. */}
+          <span className="user-actions-btn">
+            <Skeleton w="100%" h="100%" radius="inherit" />
+          </span>
         </div>
       ))}
     </SkeletonRegion>

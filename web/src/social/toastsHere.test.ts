@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { toastsHere, type Arrival } from './useSocialRail';
 
 const T = '11111111-2222-4333-8444-555555555555';
-const note = (key: string, letter?: Arrival['letter']): Arrival => ({ key, kind: 'notification', title: 'A title', body: '', who: null, ...(letter ? { letter } : {}) });
+const note = (key: string, letter?: Arrival['letter']): Arrival => ({ key, title: 'A title', body: '', ...(letter ? { letter } : {}) });
 
 describe('toastsHere', () => {
   const arrivals = [note('gift'), note('letter', { threadId: T }), note('loose', { threadId: null })];

@@ -22,11 +22,9 @@ const playing = (id: string) =>
 
 const data = (over: Partial<SocialRailData> = {}): SocialRailData => ({
   friends: [],
-  requests: [],
-  challenges: [],
   groups: [],
   notifications: [],
-  unread: { notifications: 0, groups: 0, requests: 0, challenges: 0 },
+  unread: { notifications: 0, groups: 0 },
   ...over,
 }) as SocialRailData;
 
@@ -48,28 +46,16 @@ describe('rungs', () => {
     expect(countFor(d, 'online')).toBe(1);
   });
 
-  it('adds invites and requests together, since both are waiting on you', () => {
-    const d = data({ challenges: [person('9')], requests: [person('8'), person('7')] });
-    expect(countFor(d, 'waiting')).toBe(3);
-  });
-
   it('shows unread group messages, not the number of groups', () => {
     const d = data({
       groups: [
         { id: 'a', name: 'A', memberCount: 2, unread: 3 },
         { id: 'b', name: 'B', memberCount: 9, unread: 0 },
       ],
-      unread: { notifications: 0, groups: 3, requests: 0, challenges: 0 },
+      unread: { notifications: 0, groups: 3 },
     });
     // The count is unread messages, not groups.
     expect(countFor(d, 'groups')).toBe(3);
-  });
-
-  it('marks only the things you have to act on as urgent', () => {
-    const byKey = Object.fromEntries(rungs(data()).map((r) => [r.key, r.urgent ?? false]));
-    expect(byKey.waiting).toBe(true);
-    expect(byKey.online).toBe(false);
-    expect(byKey.playing).toBe(false);
   });
 });
 
@@ -79,7 +65,7 @@ describe('RailStrip', () => {
 
     expect(screen.getByRole('button', { name: /Friends online: 1/ })).toBeInTheDocument();
     // A zero shows no number.
-    expect(screen.getByRole('button', { name: /Waiting on you: 0/ }).textContent).toBe('');
+    expect(screen.getByRole('button', { name: /In a game: 0/ }).textContent).toBe('');
   });
 
   it('caps a big number so the strip cannot widen', () => {

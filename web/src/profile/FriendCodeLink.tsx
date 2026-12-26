@@ -6,8 +6,8 @@ import { RouteFallback } from '../components/RouteFallback';
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 /**
- * Where a scanned friend code lands (`/add/<id>`, shared friend-code.ts): that person's profile, with its Add-friend
- * button, or your own when the code is yours. The code carries the address in capitals, so the id is read in any case.
+ * Where a scanned friend code lands (`/add/<id>`, shared friend-code.ts): that person's profile, with its follow button,
+ * or your own when the code is yours. The code carries the address in capitals, so the id is read in any case.
  */
 export function FriendCodeLink(): React.JSX.Element {
   const { id = '' } = useParams();

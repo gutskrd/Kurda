@@ -2,9 +2,9 @@ import { describe, it, expect, vi, afterEach } from 'vitest';
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { Routes, Route } from 'react-router-dom';
+import { whenFollowed, whenUnfollowed, type FriendStatus } from '@kurda/shared';
 import { UserProfile } from './UserProfile';
 import { renderApp, jsonResponse } from '../test/utils';
-import { onNotice } from '../lib/notice';
 
 afterEach(() => {
   vi.restoreAllMocks();
@@ -13,26 +13,34 @@ afterEach(() => {
   sessionStorage.clear();
 });
 
-function routed(user: unknown, calls: Array<{ url: string; body: unknown; method?: string }> = []) {
+interface Call {
+  url: string;
+  method: string;
+}
+
+/** Serves the profile and, as the server does, where the two stand after each follow and unfollow. */
+function routed(user: { friendStatus: string }, calls: Call[] = []) {
+  let status = user.friendStatus as FriendStatus;
   return vi.fn(async (url: string, init?: RequestInit) => {
-    // Everything that changes something is written down: a request sent or taken back, a friendship ended.
-    if (url.includes('/friends/requests') || (init?.method ?? 'GET') !== 'GET') {
-      calls.push({ url, body: init?.body ? JSON.parse(init.body as string) : null, method: init?.method ?? 'GET' });
-      return jsonResponse(200, { ok: true });
+    const method = init?.method ?? 'GET';
+    if (method !== 'GET') {
+      calls.push({ url, method });
+      status = method === 'DELETE' ? whenUnfollowed(status) : whenFollowed(status);
+      return jsonResponse(200, { status });
     }
     if (url.includes('/users/')) return jsonResponse(200, user);
     return jsonResponse(200, {});
   });
 }
 
-function render(user: unknown, calls?: Array<{ url: string; body: unknown; method?: string }>) {
+function render(user: { friendStatus: string } & Record<string, unknown>, calls?: Call[]) {
   vi.stubGlobal('fetch', routed(user, calls));
   renderApp(<Routes><Route path="/app/users/:id" element={<UserProfile />} /></Routes>, ['/app/users/u2']);
 }
 
 describe('UserProfile (other user, full page)', () => {
-  it('renders another user’s public profile with a friend action', async () => {
-    const calls: Array<{ url: string; body: unknown }> = [];
+  it('renders another user’s public profile with a way to follow them', async () => {
+    const calls: Call[] = [];
     render(
       {
         userId: 'u2',
@@ -60,10 +68,10 @@ describe('UserProfile (other user, full page)', () => {
     expect((document.querySelector('.ph-banner .pcard-bg-media') as HTMLImageElement | null)?.src).toContain('/cosmetics/backgrounds/a.webp');
     // A favourite an older app pinned is no longer shown.
     expect(screen.queryByText('River Song')).toBeNull();
-    // No self-only Edit Profile button; a friend action instead.
+    // No self-only Edit Profile button; following instead.
     expect(screen.queryByRole('link', { name: /edit profile/i })).not.toBeInTheDocument();
-    await userEvent.click(screen.getByRole('button', { name: /add friend/i }));
-    expect(calls.some((c) => c.url.includes('/friends/requests'))).toBe(true);
+    await userEvent.click(screen.getByRole('button', { name: 'Follow' }));
+    expect(calls.some((c) => c.method === 'POST' && c.url.endsWith('/users/u2/follow'))).toBe(true);
   });
 
   // Their numbers sit in the card with their name, as plain numbers.
@@ -82,6 +90,7 @@ describe('UserProfile (other user, full page)', () => {
       earnedBadges: ['ders', 'agir', 'roj', 'dubare', 'rewi'].map(earned),
       league: { tier: 'cem' },
       online: true,
+      counts: { posts: 4, followers: 1280, following: 9 },
     });
     expect(await screen.findByRole('heading', { level: 1, name: 'Zana K' })).toBeInTheDocument();
 
@@ -89,13 +98,13 @@ describe('UserProfile (other user, full page)', () => {
     const figure = (label: string) => within(card).getByText(label, { selector: '.mkp-fact-label' }).parentElement?.querySelector('.mkp-fact-value')?.textContent;
     expect(figure('Streak')).toBe('3');
     expect(figure('XP')).toBe('410');
-    // Badges are in the row beside the handle, not a fourth figure: the top three of five badges and the league, the rest counted.
+    // Badges are in the row beside the handle, not a figure of their own: the top three of five badges and the league, the rest counted.
     expect(within(card).queryByText('Badges', { selector: '.mkp-fact-label' })).toBeNull();
     const row = within(card.querySelector<HTMLElement>('.ph-handle')!).getByRole('button', { name: 'Zana K’s collection, Badges: 5' });
     expect(row.querySelectorAll('.bdg-pill-icon')).toHaveLength(3);
     expect(row.querySelector('.bdg-pill-more')).toHaveTextContent('+3');
-    // Every profile shows the same three figures: with no friends to count, Friends says 0.
-    expect(figure('Friends')).toBe('0');
+    expect(figure('Followers')).toBe('1.2K');
+    expect(figure('Following')).toBe('9');
     expect(within(card).getByRole('list').querySelectorAll('a')).toHaveLength(0);
 
     // Here now is said once, by their name; an empty bio is not announced on somebody else's profile.
@@ -105,7 +114,13 @@ describe('UserProfile (other user, full page)', () => {
     expect(document.querySelector('aside')).toBeNull();
   });
 
-  it('opens who they know from the friends figure, as from the line under the bio', async () => {
+  it('leaves the follow figures out where the server keeps the counts to itself', async () => {
+    render({ userId: 'u2', username: 'zana', displayName: 'Zana K', friendStatus: 'none', private: false, counts: null });
+    await screen.findByRole('heading', { level: 1, name: 'Zana K' });
+    expect([...document.querySelectorAll('.ph .mkp-fact-label')].map((label) => label.textContent)).toEqual(['Streak', 'XP']);
+  });
+
+  it('opens who they know from the line under the bio', async () => {
     vi.stubGlobal(
       'fetch',
       vi.fn(async (url: string) =>
@@ -115,9 +130,7 @@ describe('UserProfile (other user, full page)', () => {
       ),
     );
     renderApp(<Routes><Route path="/app/users/:id" element={<UserProfile />} /></Routes>, ['/app/users/u2']);
-    await screen.findByRole('heading', { level: 1, name: 'Zana K' });
-    const strip = document.querySelector<HTMLElement>('.ph .mkp-facts')!;
-    await userEvent.click(within(strip).getByRole('button', { name: /Friends/ }));
+    await userEvent.click(await screen.findByRole('button', { name: /Friends · 1/ }));
     const sheet = await screen.findByRole('dialog');
     expect(within(sheet).getByRole('button', { name: 'Rojîn' })).toBeInTheDocument();
   });
@@ -141,7 +154,7 @@ describe('UserProfile (other user, full page)', () => {
     expect(screen.queryByRole('link', { name: 'Visit garden' })).toBeNull();
   });
 
-  // The corner menu leads with sharing their profile, with report and block as separate items, and unfriend for friends.
+  // The corner menu leads with sharing their profile, with report and block as separate items.
   it('keeps what can be done about them in the corner menu: share, and report and block apart', async () => {
     render({ userId: 'u2', username: 'zana', displayName: 'Zana K', friendStatus: 'none', private: false });
     const more = await screen.findByRole('button', { name: 'More about Zana K' });
@@ -152,18 +165,19 @@ describe('UserProfile (other user, full page)', () => {
     expect(within(document.querySelector<HTMLElement>('.pc-acts')!).queryByRole('button', { name: /block|report/i })).toBeNull();
   });
 
-  it('lets you stop being friends from the menu, asked twice, and offers them again as somebody to add', async () => {
-    const calls: Array<{ url: string; body: unknown; method?: string }> = [];
+  it('ends a friendship by unfollowing, asked twice: they still follow you, and you can follow them back', async () => {
+    const calls: Call[] = [];
     render({ userId: 'u2', username: 'zana', displayName: 'Zana K', friendStatus: 'friends', private: false }, calls);
-    await userEvent.click(await screen.findByRole('button', { name: 'More about Zana K' }));
-    expect(screen.getAllByRole('menuitem').map((item) => item.textContent?.trim())).toEqual(['Share profile', 'Remove friend', 'Report', 'Block']);
-
-    await userEvent.click(screen.getByRole('menuitem', { name: 'Remove Zana K as a friend' }));
-    expect(calls.some((c) => c.method === 'DELETE')).toBe(false);
-    await userEvent.click(screen.getByRole('menuitem', { name: /press again to confirm/i }));
-    expect(calls.some((c) => c.method === 'DELETE' && c.url.endsWith('/friends/u2'))).toBe(true);
-    expect(await screen.findByRole('button', { name: 'Add friend' })).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: 'Message' })).toBeNull();
+    const friends = await screen.findByRole('button', { name: 'Unfollow Zana K?' });
+    expect(friends).toHaveTextContent('Friends');
+    await userEvent.click(friends);
+    expect(calls).toEqual([]);
+    await userEvent.click(screen.getByRole('button', { name: /press again to confirm/i }));
+    expect(await screen.findByRole('button', { name: 'Follow back' })).toBeInTheDocument();
+    expect(calls.map((c) => `${c.method} ${new URL(c.url).pathname}`)).toEqual(['DELETE /users/u2/follow']);
+    // Messages and games are for friends.
+    await waitFor(() => expect(screen.queryByRole('button', { name: 'Message' })).toBeNull());
+    expect(screen.queryByRole('button', { name: 'Play' })).toBeNull();
   });
 
   it('copies their profile’s address where the device has no share sheet, and says so', async () => {
@@ -178,7 +192,7 @@ describe('UserProfile (other user, full page)', () => {
 
   it('has no Play for someone who is not a friend', async () => {
     render({ userId: 'u4', username: 'baran', displayName: 'Baran', friendStatus: 'none', private: false });
-    expect(await screen.findByRole('button', { name: /add friend/i })).toBeInTheDocument();
+    expect(await screen.findByRole('button', { name: 'Follow' })).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Play' })).not.toBeInTheDocument();
   });
 
@@ -190,49 +204,42 @@ describe('UserProfile (other user, full page)', () => {
     expect(document.querySelector('.mkp-showcase')).toBeNull();
   });
 
-  it('hands over a ticket for a friend request, and takes it back from Requested', async () => {
-    const calls: Array<{ url: string; body: unknown; method?: string }> = [];
-    render({ userId: 'u2', username: 'zana', displayName: 'Zana K', friendStatus: 'none', private: false }, calls);
+  it('follows somebody and counts it, and takes it back on the second press', async () => {
+    const calls: Call[] = [];
+    render({ userId: 'u2', username: 'zana', displayName: 'Zana K', friendStatus: 'none', private: false, counts: { posts: 0, followers: 7, following: 3 } }, calls);
+    const followers = (): string | null | undefined => screen.getByText('Followers').parentElement?.querySelector('.mkp-fact-value')?.textContent;
 
-    await userEvent.click(await screen.findByRole('button', { name: 'Add friend' }));
-    expect(calls).toContainEqual(expect.objectContaining({ method: 'POST', body: { userId: 'u2' } }));
-    const requested = await screen.findByRole('button', { name: 'Cancel your request to Zana K' });
-    expect(requested).toHaveTextContent('Requested');
-    expect(screen.getByRole('status')).toHaveTextContent('Request sent');
-    // The ticket on its way to them.
-    expect(document.querySelector('.friend-ask-ticket.is-away')).not.toBeNull();
+    await userEvent.click(await screen.findByRole('button', { name: 'Follow' }));
+    const following = await screen.findByRole('button', { name: 'Unfollow Zana K?' });
+    expect(following).toHaveTextContent('Following');
+    expect(screen.getByRole('status')).toHaveTextContent('Following');
+    await waitFor(() => expect(followers()).toBe('8'));
 
-    await userEvent.click(requested);
+    await userEvent.click(following);
     await userEvent.click(screen.getByRole('button', { name: /press again to confirm/i }));
-    expect(await screen.findByRole('button', { name: 'Add friend' })).toBeInTheDocument();
-    expect(calls.some((c) => c.method === 'DELETE' && c.url.endsWith('/friends/requests/u2'))).toBe(true);
-    // And back it comes.
-    expect(document.querySelector('.friend-ask-ticket.is-back')).not.toBeNull();
+    expect(await screen.findByRole('button', { name: 'Follow' })).toBeInTheDocument();
+    expect(calls.map((c) => `${c.method} ${new URL(c.url).pathname}`)).toEqual(['POST /users/u2/follow', 'DELETE /users/u2/follow']);
+    await waitFor(() => expect(followers()).toBe('7'));
   });
 
-  it('sends no ticket flying under Reduce Motion: the button simply says Requested', async () => {
-    vi.stubGlobal('matchMedia', (query: string) => ({
-      matches: query.includes('prefers-reduced-motion'),
-      media: query,
-      addEventListener: () => undefined,
-      removeEventListener: () => undefined,
-    }));
-    render({ userId: 'u2', username: 'zana', displayName: 'Zana K', friendStatus: 'none', private: false });
-    await userEvent.click(await screen.findByRole('button', { name: 'Add friend' }));
-    expect(await screen.findByRole('button', { name: 'Cancel your request to Zana K' })).toHaveTextContent('Requested');
-    expect(document.querySelector('.friend-ask-ticket')).toBeNull();
+  it('makes friends of two by following back, with a message and a game to offer', async () => {
+    render({ userId: 'u2', username: 'zana', displayName: 'Zana K', friendStatus: 'follower', private: false });
+    await userEvent.click(await screen.findByRole('button', { name: 'Follow back' }));
+    expect(screen.getByRole('button', { name: 'Unfollow Zana K?' })).toHaveTextContent('Friends');
+    expect(await screen.findByRole('button', { name: 'Message' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Play' })).toBeInTheDocument();
   });
 });
 
 /** Serves the profile, and holds each write until the test answers it; `writes` lists them in order. */
-function heldWrites(user: unknown) {
+function heldWrites(friendStatus: FriendStatus) {
   const writes: Array<{ method: string; url: string; answer: (res: Response) => void }> = [];
   vi.stubGlobal(
     'fetch',
     vi.fn(async (url: string, init?: RequestInit) => {
       const method = init?.method ?? 'GET';
       if (method !== 'GET') return new Promise<Response>((answer) => writes.push({ method, url, answer }));
-      if (url.includes('/users/')) return jsonResponse(200, user);
+      if (url.includes('/users/')) return jsonResponse(200, { userId: 'u2', username: 'zana', displayName: 'Zana K', friendStatus, private: false });
       return jsonResponse(200, {});
     }),
   );
@@ -240,57 +247,39 @@ function heldWrites(user: unknown) {
   return writes;
 }
 
-describe('UserProfile friend answers, shown before the server has them', () => {
-  const zana = (friendStatus: string) => ({ userId: 'u2', username: 'zana', displayName: 'Zana K', friendStatus, private: false });
-
-  it('says Requested at once, and offers Add friend again with the reason when the server refuses', async () => {
-    const writes = heldWrites(zana('none'));
-    await userEvent.click(await screen.findByRole('button', { name: 'Add friend' }));
-    expect(screen.getByRole('button', { name: 'Cancel your request to Zana K' })).toHaveTextContent('Requested');
-    writes[0]!.answer(jsonResponse(409, { code: 'LIMIT_REACHED', message: 'too many', details: { limit: 'friend_requests_sent', max: 50 } }));
-    expect(await screen.findByRole('button', { name: 'Add friend' })).toBeInTheDocument();
-    expect(screen.getByRole('alert')).not.toBeEmptyDOMElement();
+describe('UserProfile following, shown before the server has it', () => {
+  it('says Following at once, and offers Follow again with the reason when the server refuses', async () => {
+    const writes = heldWrites('none');
+    await userEvent.click(await screen.findByRole('button', { name: 'Follow' }));
+    expect(screen.getByRole('button', { name: 'Unfollow Zana K?' })).toHaveTextContent('Following');
+    writes[0]!.answer(jsonResponse(409, { code: 'LIMIT_REACHED', message: 'too many', details: { limit: 'following', max: 1000 } }));
+    expect(await screen.findByRole('button', { name: 'Follow' })).toBeInTheDocument();
+    expect(screen.getByRole('alert')).toHaveTextContent('You follow 1000 people, the most anyone can.');
   });
 
   it('ends quick presses in the last one, sending it only once the first is answered', async () => {
-    const writes = heldWrites(zana('none'));
-    await userEvent.click(await screen.findByRole('button', { name: 'Add friend' }));
-    // Taken back before the request has even been answered.
-    await userEvent.click(screen.getByRole('button', { name: 'Cancel your request to Zana K' }));
+    const writes = heldWrites('none');
+    await userEvent.click(await screen.findByRole('button', { name: 'Follow' }));
+    // Taken back before the first has even been answered.
+    await userEvent.click(screen.getByRole('button', { name: 'Unfollow Zana K?' }));
     await userEvent.click(screen.getByRole('button', { name: /press again to confirm/i }));
-    expect(screen.getByRole('button', { name: 'Add friend' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Follow' })).toBeInTheDocument();
     expect(writes.map((w) => w.method)).toEqual(['POST']);
-    writes[0]!.answer(jsonResponse(200, { outcome: 'requested' }));
+    writes[0]!.answer(jsonResponse(200, { status: 'following' }));
     await waitFor(() => expect(writes.map((w) => w.method)).toEqual(['POST', 'DELETE']));
-    writes[1]!.answer(jsonResponse(200, { ok: true }));
+    writes[1]!.answer(jsonResponse(200, { status: 'none' }));
     await waitFor(() => expect(writes).toHaveLength(2));
-    expect(screen.getByRole('button', { name: 'Add friend' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Follow' })).toBeInTheDocument();
   });
 
-  it('ends a friendship once confirmed, before the server answers, and makes you friends again with a notice if refused', async () => {
-    const notices: string[] = [];
-    const stop = onNotice((text) => notices.push(text));
-    const writes = heldWrites(zana('friends'));
-    await userEvent.click(await screen.findByRole('button', { name: 'More about Zana K' }));
-    await userEvent.click(screen.getByRole('menuitem', { name: 'Remove Zana K as a friend' }));
-    await userEvent.click(screen.getByRole('menuitem', { name: /press again to confirm/i }));
-    expect(await screen.findByRole('button', { name: 'Add friend' })).toBeInTheDocument();
-    expect(writes.map((w) => `${w.method} ${new URL(w.url).pathname}`)).toEqual(['DELETE /friends/u2']);
+  it('keeps you friends, with the reason, when the server refuses to end it', async () => {
+    const writes = heldWrites('friends');
+    await userEvent.click(await screen.findByRole('button', { name: 'Unfollow Zana K?' }));
+    await userEvent.click(screen.getByRole('button', { name: /press again to confirm/i }));
+    expect(screen.getByRole('button', { name: 'Follow back' })).toBeInTheDocument();
     writes[0]!.answer(jsonResponse(503, {}));
-    expect(await screen.findByRole('button', { name: 'Message' })).toBeInTheDocument();
-    expect(notices).toHaveLength(1);
-    stop();
-  });
-
-  it('makes you friends at once on Accept, and brings the request back with a notice if refused', async () => {
-    const notices: string[] = [];
-    const stop = onNotice((text) => notices.push(text));
-    const writes = heldWrites(zana('pending_in'));
-    await userEvent.click(await screen.findByRole('button', { name: 'Accept request' }));
-    expect(await screen.findByRole('button', { name: 'Message' })).toBeInTheDocument();
-    writes[0]!.answer(jsonResponse(404, { code: 'NO_REQUEST', message: 'no pending request from that user' }));
-    expect(await screen.findByRole('button', { name: 'Accept request' })).toBeInTheDocument();
-    expect(notices).toEqual(['Something went wrong. Please try again.']);
-    stop();
+    expect(await screen.findByRole('button', { name: 'Unfollow Zana K?' })).toHaveTextContent('Friends');
+    expect(screen.getByRole('button', { name: 'Message' })).toBeInTheDocument();
+    expect(screen.getByRole('alert')).not.toBeEmptyDOMElement();
   });
 });

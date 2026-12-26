@@ -25,7 +25,7 @@ describe('the friend code, full screen', () => {
     const dialog = screen.getByRole('dialog', { name: 'Your friend code' });
     expect(dialog).toHaveTextContent('Ada Lovelace');
     expect(dialog.querySelector('.fcode-handle')?.textContent).toBe('@ada');
-    expect(dialog).toHaveTextContent('Scan to add me on Hevalo');
+    expect(dialog).toHaveTextContent('Scan to follow me on Hevalo');
     const code = screen.getByRole('img', { name: 'Ada Lovelace’s friend code' });
     // The short address in capitals keeps the code sparse, with room in its middle for the deer.
     expect(code.getAttribute('data-modules')).toBe('37');

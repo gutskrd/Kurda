@@ -3,7 +3,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 
 const rail = vi.hoisted(() => ({ gifts: 2, refresh: vi.fn() }));
 vi.mock('../social/RailProvider', () => ({
-  useRail: () => ({ data: { unread: { gifts: rail.gifts, requests: 0 } }, refresh: rail.refresh }),
+  useRail: () => ({ data: { unread: { gifts: rail.gifts } }, refresh: rail.refresh }),
 }));
 
 import { giftsWereOpened, useUnseenGifts } from './useUnseenGifts';

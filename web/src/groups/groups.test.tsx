@@ -171,7 +171,7 @@ describe('a group’s page', () => {
   });
 
   it('lets the owner and the admins add friends from the page, and nobody else', async () => {
-    stubApi([['GET', /\/friends\?limit=500$/, () => jsonResponse(200, { friends: [{ userId: 'u-roj', username: 'roj', displayName: 'Roj', avatarUrl: null }] })]]);
+    stubApi([['GET', /\/friends$/, () => jsonResponse(200, { friends: [{ userId: 'u-roj', username: 'roj', displayName: 'Roj', avatarUrl: null }] })]]);
     const { unmount } = renderApp(<GroupInfo detail={detailFor('moderator')} onChanged={async () => undefined} onLeft={() => undefined} />);
     await userEvent.click(await screen.findByRole('button', { name: 'Add friends' }));
     const sheet = within(await screen.findByRole('dialog', { name: 'Add friends' }));
@@ -470,7 +470,7 @@ describe('adding friends to a group', () => {
 
   it('lists the friends who are not in it yet, adds one in a tap, and has Done to go on to the chat', async () => {
     const calls = stubApi([
-      ['GET', /\/friends\?limit=500$/, () => jsonResponse(200, { friends })],
+      ['GET', /\/friends$/, () => jsonResponse(200, { friends })],
       ['POST', /\/groups\/g1\/invite$/, () => jsonResponse(200, { ok: true })],
     ]);
     const closed = vi.fn();
@@ -490,7 +490,7 @@ describe('adding friends to a group', () => {
   });
 
   it('tells someone with no friends yet so in a sentence, with the way to find people', async () => {
-    stubApi([['GET', /\/friends\?limit=500$/, () => jsonResponse(200, { friends: [] })]]);
+    stubApi([['GET', /\/friends$/, () => jsonResponse(200, { friends: [] })]]);
     renderApp(sheetFor());
 
     const sheet = within(await screen.findByRole('dialog', { name: 'Add friends' }));

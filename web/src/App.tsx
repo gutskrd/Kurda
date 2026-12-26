@@ -240,7 +240,7 @@ export function AppRoutes({ location }: { location?: Location } = {}): React.JSX
       <Route path="/games" element={<Navigate to="/app/games" replace />} />
       <Route path="/search" element={<PhoneAddress to="/app/search" />} />
       <Route path="/lesson/:lessonId" element={<PhoneAddress to="/app/learn/lesson/:lessonId" />} />
-      {/* A scanned friend code: that person's profile, with its Add-friend button (profile/FriendCodeLink.tsx). */}
+      {/* A scanned friend code: that person's profile, with its follow button (profile/FriendCodeLink.tsx). */}
       <Route path="/add/:id" element={<FriendCodeLink />} />
 
       {/* Authentication. */}
@@ -434,7 +434,7 @@ export function AppRoutes({ location }: { location?: Location } = {}): React.JSX
         <Route path="events" element={<RequireAccount what="gate.what.play"><EventsPage /></RequireAccount>} />
         {/* People and words from one field, open to everyone; a visitor sees what each half needs (pages/Search.tsx). */}
         <Route path="search" element={<Search />} />
-        <Route path="friends" element={<RequireAccount what="gate.what.addFriends"><Friends /></RequireAccount>} />
+        <Route path="friends" element={<RequireAccount what="gate.what.follow"><Friends /></RequireAccount>} />
         <Route path="messages" element={<RequireAccount what="gate.what.sendMessages"><Messages /></RequireAccount>} />
         {/* Letters by bird: pen pals met by sending a bird out (letters/LettersPage.tsx). */}
         <Route path="letters" element={<RequireAccount what="gate.what.sendMessages"><LettersPage /></RequireAccount>} />
