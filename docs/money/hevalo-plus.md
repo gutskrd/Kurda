@@ -183,8 +183,10 @@ How the page tells it (`PLUS_PAGE_PLANS`, `plusPitch`, `plusPerkOrder` in @kurda
 - It offers a year, a month and the family plan. Its headline follows who the learner said the road is for: learning
   with or for family, a partner or children reads "Learn Kurdish together, on one family plan";
   anyone else reads "Take Kurdish with you, in your own style".
-- No plan is chosen in advance: a paid choice nobody made is not one. Until a plan is tapped the gold button reads
-  "Choose a plan" and leads to them.
+- On the phone it has two steps. The first shows the reader's own picture as a member's and sets everyone's side beside
+  a member's, ending with what a membership does for Kurdish; the second holds the plans. The year stands open and the
+  others closed under it, each with its price in sight, and only an open plan has a button, with what it bills and how
+  it renews right there. Opening a plan buys nothing.
 - Every reason is written as what it changes for the learner, not as a feature name, in the same order: the family
   plan, the games and hosting first for those learning together; offline, the games and hosting first for those on their
   own. A page opened from a moment with its own reason tells that reason first: a game whose free round is played

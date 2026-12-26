@@ -243,17 +243,19 @@ describe('Hevalo+ in the shop', () => {
 });
 
 describe('the Hevalo+ page’s checkout', () => {
+  const toPlans = () => fireEvent.click(screen.getByTestId('plus-see-plans'));
+
   it('prices the plans as the store does, with a paid start and when it ends, and opens the store’s sheet for the plan chosen', () => {
     testAuth.user.knownAdult = true;
     const api = checkoutOf();
     show(<PlusScreen onClose={() => undefined} />, api);
+    toPlans();
     expect(screen.getByTestId('plus-plan-yearly').textContent).toContain('$34.99');
-    fireEvent.click(screen.getByTestId('plus-plan-yearly'));
     expect(screen.getByTestId('plus-terms').textContent).toBe('Renews automatically at $34.99 a year until you cancel.');
     fireEvent.click(screen.getByTestId('plus-plan-monthly'));
-    expect(screen.getByTestId('plus-plan-monthly').textContent).toContain('$5.99/mo');
+    expect(screen.getByTestId('plus-plan-monthly').textContent).toContain('$5.99');
     expect(screen.getByTestId('plus-terms').textContent).toMatch(/^\$0\.99 until .+, then \$5\.99 a month\. Renews automatically until you cancel\.$/);
-    fireEvent.click(screen.getByRole('button', { name: 'Get Hevalo+' }));
+    fireEvent.click(screen.getByTestId('plus-buy-monthly'));
     expect(api.buy).toHaveBeenCalledWith(PLUS_PLANS.find((p) => p.id === 'monthly')!.storeId, undefined);
     expect(screen.getByText(/You pay through your phone’s app store\. Hevalo never sees or stores your card details\./)).toBeTruthy();
   });
@@ -261,8 +263,9 @@ describe('the Hevalo+ page’s checkout', () => {
   it('tells a screen reader each plan’s name and what it bills', () => {
     testAuth.user.knownAdult = true;
     show(<PlusScreen onClose={() => undefined} />, checkoutOf());
+    toPlans();
     expect(screen.getByRole('radio', { name: '1 month, $5.99 a month' })).toBeTruthy();
-    expect(screen.getByRole('radio', { name: 'Family, $54.99 a year, Up to 6 people' })).toBeTruthy();
+    expect(screen.getByRole('radio', { name: /^Family, \$54\.99 a year, Up to 6 people/ })).toBeTruthy();
   });
 
   it('opens on the family plan when asked, restores purchases, takes an offer code and shows the purchase history', () => {
@@ -282,6 +285,7 @@ describe('the Hevalo+ page’s checkout', () => {
   it('offers no code where the store takes none', () => {
     testAuth.user.knownAdult = true;
     show(<PlusScreen onClose={() => undefined} />, checkoutOf({ codes: false }));
+    toPlans();
     expect(screen.queryByRole('link', { name: 'Redeem a code' })).toBeNull();
   });
 
@@ -299,7 +303,7 @@ describe('the Hevalo+ page’s checkout', () => {
     const card = screen.getByTestId('plus-membership').textContent ?? '';
     expect(card).toContain('You’re a Hevalo+ member');
     expect(card).toMatch(/It renews on .*(4 March|March 4)/);
-    expect(screen.queryByRole('button', { name: 'Get Hevalo+' })).toBeNull();
+    expect(screen.queryByTestId('plus-see-plans')).toBeNull();
     expect(screen.queryByTestId('plus-terms')).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: 'Manage subscription' }));
     expect(api.manage).toHaveBeenCalled();
@@ -373,8 +377,8 @@ describe('the Hevalo+ page’s checkout', () => {
     const api = checkoutOf({ availability: 'store', products: {} });
     show(<PlusScreen onClose={() => undefined} />, api);
     expect(screen.getByText('Your phone’s app store can’t be reached right now, so nothing can be bought. Please try again later.')).toBeTruthy();
-    expect(screen.queryByRole('button', { name: 'Get Hevalo+' })).toBeNull();
-    expect(screen.getByTestId('plus-plan-yearly').textContent).not.toMatch(/\$/);
+    expect(screen.queryByTestId('plus-see-plans')).toBeNull();
+    expect(document.body.textContent).not.toMatch(/\$/);
     fireEvent.click(screen.getByTestId('plus-retry'));
     expect(api.retry).toHaveBeenCalled();
   });
@@ -393,8 +397,9 @@ describe('the Hevalo+ page’s checkout', () => {
     localStorage.setItem('kurda_locale_v1', 'ckb');
     try {
       show(<PlusScreen onClose={() => undefined} />, checkoutOf());
-      await waitFor(() => expect(screen.getByTestId('plus-plan-yearly').textContent).toContain('⁨$34.99⁩'));
-      fireEvent.click(screen.getByTestId('plus-plan-yearly'));
+      await waitFor(() => expect(screen.getByText('پلانەکان ببینە')).toBeTruthy());
+      toPlans();
+      expect(screen.getByTestId('plus-plan-yearly').textContent).toContain('⁨$34.99⁩');
       expect(screen.getByTestId('plus-terms').textContent).toContain('تا هەڵیدەوەشێنیتەوە، خۆکارانە بە ⁨$34.99⁩ بۆ ساڵێک نوێ دەبێتەوە.');
     } finally {
       localStorage.removeItem('kurda_locale_v1');
@@ -404,7 +409,7 @@ describe('the Hevalo+ page’s checkout', () => {
   it('never shows itself to anyone not known to be an adult', () => {
     const onClose = vi.fn();
     show(<PlusScreen onClose={onClose} />, checkoutOf());
-    expect(screen.queryByText('Get Hevalo+')).toBeNull();
+    expect(screen.queryByTestId('plus-compare')).toBeNull();
     expect(onClose).toHaveBeenCalled();
   });
 });

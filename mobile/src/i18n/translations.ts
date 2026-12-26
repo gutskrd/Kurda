@@ -6078,7 +6078,19 @@ export type TranslationKey =
   | 'username.cost.zer'
   | 'username.saveFor'
   | 'notifications.usernameTicket.title'
-  | 'notifications.usernameTicket.body';
+  | 'notifications.usernameTicket.body'
+  | 'plus.title'
+  | 'plus.keepsFree'
+  | 'plus.seePlans'
+  | 'plus.compare.lessons'
+  | 'plus.compare.games'
+  | 'plus.compare.offline'
+  | 'plus.compare.host'
+  | 'plus.compare.box'
+  | 'plus.eachMonth'
+  | 'plus.compare.badge'
+  | 'plus.compare.support'
+  | 'plus.perk.support';
 
 /** One language's strings, every key required, so a missing one is a type error in that language's file. */
 export type Catalog = Record<TranslationKey, string>;
