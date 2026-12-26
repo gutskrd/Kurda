@@ -332,7 +332,7 @@ export function MediaItem({ item, alt, sensitive }: { item: CaseMediaItem; alt: 
         )}
         {src && (
           <button type="button" className="ghost media-hide" onClick={hide}>
-            <Icon name="eyeOff" size={16} />
+            <Icon name="eyeOff" size={18} />
             Hide again
           </button>
         )}

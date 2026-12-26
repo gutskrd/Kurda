@@ -226,7 +226,7 @@ function WordsPage(): React.JSX.Element {
       >
         <div className="table-tools">
           <div className="search-box">
-            <Icon name="search" size={16} />
+            <Icon name="search" size={18} />
             <input
               type="search"
               aria-label="Search words"

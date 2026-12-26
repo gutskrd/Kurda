@@ -3,9 +3,9 @@ import { ASKS_BY_TYPE, CHARACTER_NAMES, CONVERSATION_LIMITS as CONV, SPEAKERS, c
 
 /** The value the part picker gives the learner's own part. */
 const LEARNER = 'learner';
-import { ASK_NAME, EXERCISE_TYPES, TYPE_HINT, TYPE_NAME, blankPayload, str, strings, type Exercise, type ExerciseType, type Issue, type Payload } from '../lessons';
+import { ASK_HOLDS, ASK_NAME, EXERCISE_TYPES, TYPE_HINT, TYPE_NAME, blankPayload, str, strings, type Exercise, type ExerciseType, type Issue, type Payload } from '../lessons';
 import { toPreview } from '../preview';
-import { Checkbox, Field, Icon } from '../ui';
+import { Checkbox, Field, Icon, LineInput } from '../ui';
 import { VOICE_ORDER, voiceName } from '../voicePlan';
 
 /** The problem at one path, for a field's error line. */
@@ -60,7 +60,7 @@ export function ExerciseCard({
           onChange={(e) => set({ [name]: e.target.value })}
         />
       ) : (
-        <input
+        <LineInput
           id={at(name)}
           dir="auto"
           value={str(p[name])}
@@ -121,7 +121,7 @@ export function ExerciseCard({
         {asks && (
           <Field
             label="What it asks"
-            hint="Names the instruction the apps show above the line. With an ask set, the question box holds only the line — the Kurdish, or the English to put into Kurdish — never a scene."
+            hint={`The instruction the apps show above the line. ${typeof p.ask === 'string' && p.ask in ASK_HOLDS ? ASK_HOLDS[p.ask as keyof typeof ASK_HOLDS] : 'With one chosen, the question box holds only the line, never a scene.'}`}
             error={problem(issues, 'ask')}
           >
             <select id={at('ask')} value={typeof p.ask === 'string' ? p.ask : ''} disabled={readOnly} onChange={(e) => set({ ask: e.target.value || undefined })}>
@@ -195,7 +195,7 @@ export function ExerciseCard({
             {(Array.isArray(p.pairs) ? (p.pairs as Array<Record<string, unknown>>) : []).map((pair, i, all) => (
               <div key={i} className="ex-list-row ex-pair">
                 {(['left', 'right'] as const).map((side) => (
-                  <input
+                  <LineInput
                     key={side}
                     id={at(`pairs.${i}.${side}`)}
                     dir="auto"
@@ -325,7 +325,7 @@ function Answers({
               onChange={() => set({ correctIndex: i })}
             />
           </label>
-          <input
+          <LineInput
             id={at(`options.${i}`)}
             dir="auto"
             value={opt}
@@ -432,7 +432,7 @@ function ConversationFields({
   return (
     <>
       <Field label="Title (optional)" hint="Where it happens or what it is about, in Kurdish: “Li çayxaneyê”." error={problem(issues, 'title')}>
-        <input id={at('title')} dir="auto" value={str(p.title)} maxLength={CONV.titleMax} readOnly={readOnly} onChange={(e) => set({ title: e.target.value })} />
+        <LineInput id={at('title')} dir="auto" value={str(p.title)} maxLength={CONV.titleMax} readOnly={readOnly} onChange={(e) => set({ title: e.target.value })} />
       </Field>
 
       <fieldset className="ex-list cv-people">
@@ -539,7 +539,7 @@ function ConversationFields({
                 </div>
               )}
             </div>
-            <input
+            <LineInput
               id={at(`lines.${i}.text`)}
               dir="auto"
               lang="ku"
@@ -551,7 +551,7 @@ function ConversationFields({
               aria-invalid={problem(issues, `lines.${i}.text`) ? true : undefined}
               onChange={(e) => setLine(i, { text: e.target.value })}
             />
-            <input
+            <LineInput
               id={at(`lines.${i}.en`)}
               value={str(line.en)}
               maxLength={CONV.translationMax}
@@ -635,7 +635,7 @@ function TextList({
           <span className="ex-list-n" aria-hidden="true">
             {i + 1}
           </span>
-          <input
+          <LineInput
             id={idFor(i)}
             dir="auto"
             value={v}

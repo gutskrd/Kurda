@@ -76,7 +76,7 @@ function LetterSheet({ decor, sensitive }: { decor: LetterDecor; sensitive: bool
         {drawn ? <Badge tone="warn">{decor.strokes.length === 1 ? 'Drawn on: 1 line' : `Drawn on: ${decor.strokes.length} lines`}</Badge> : <span className="subtle">Nothing drawn</span>}
         {drawn && shown && (
           <button type="button" className="ghost media-hide" onClick={() => setShown(false)}>
-            <Icon name="eyeOff" size={16} />
+            <Icon name="eyeOff" size={18} />
             Hide again
           </button>
         )}

@@ -96,7 +96,7 @@ describe('the audio studio', () => {
     await waitFor(() => expect(rowTexts()).toEqual(['Dayika min şorbe çêdike', 'Qelema min şîn e']));
     // The counts are the stories' own.
     expect(screen.getByText('1 of 3 recorded')).toBeInTheDocument();
-    const tabs = screen.getByRole('tablist', { name: 'What to record' });
+    const tabs = screen.getByRole('tablist', { name: 'Record' });
     expect(within(tabs).getByRole('tab', { name: 'Story sentences' })).toHaveAttribute('aria-selected', 'true');
     expect(within(tabs).getByRole('tab', { name: 'Lesson sentences' })).toHaveAttribute('href', '#/audio/lessons');
   });

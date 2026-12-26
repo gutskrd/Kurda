@@ -239,13 +239,13 @@ export const SOURCE_TYPE_NAME: Record<StorySourceType, string> = {
 
 export const TRANSLATION_REVIEW_NAME: Record<StoryTranslationReviewStatus, string> = { unreviewed: 'Needs review', reviewed: 'Reviewed' };
 
-/** What each kind of question asks, for the select in the editor. */
+/** What each kind of question asks about, for the select in the editor. A game asks a gist question last. */
 export const KIND_HINT: Record<QuestionKind, string> = {
-  gist: 'what the story is about as a whole (a game asks it last)',
-  detail: 'a fact the text states',
-  vocabulary: 'what a word means here',
-  sequence: 'the order things happen in',
-  inference: 'what the text implies without saying it',
+  gist: 'The whole story',
+  detail: 'A fact in the text',
+  vocabulary: 'What a word means',
+  sequence: 'The order of events',
+  inference: 'What is only implied',
 };
 
 /**

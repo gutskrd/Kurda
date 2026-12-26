@@ -238,10 +238,10 @@
 
 /* ---- The lesson editor ----------------------------------------------------------- */
 .lesson-editor { padding-bottom: 72px; }
-.ex-list-cards { display: grid; gap: 14px; }
+.ex-list-cards { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; }
 .ex-card { padding: 0; box-shadow: none; background: var(--surface-strong); border-color: var(--hairline); }
 .ex-head {
-  display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 8px;
   padding: 10px 12px 10px 16px; border-bottom: 1px solid var(--separator);
 }
 .ex-title { display: flex; align-items: center; gap: 10px; font-size: var(--fs-md); }
@@ -253,16 +253,16 @@
 /* How learners have done with it, under the title: quiet, and counted in even-width figures. */
 .ex-record { margin: 0; padding: 10px 16px 0; font-size: var(--fs-sm); color: var(--text-2); font-variant-numeric: tabular-nums; }
 .ex-body { display: grid; gap: 14px; padding: 14px 16px 16px; }
-.ex-list { border: none; margin: 0; padding: 0; display: grid; gap: 8px; min-width: 0; }
+.ex-list { border: none; margin: 0; padding: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; min-width: 0; }
 .ex-list legend { font-size: var(--fs-sm); font-weight: 600; color: var(--text-2); padding: 0; margin-bottom: 6px; }
 .ex-list-row { display: flex; align-items: center; gap: 8px; }
-.ex-list-row > input:not([type='radio']) { flex: 1 1 auto; min-width: 0; }
+.ex-list-row > :is(input:not([type='radio']), .line-input) { flex: 1 1 0; min-width: 0; }
 .ex-list-row > input[type='radio'], .ex-pick > input[type='radio'] { width: 20px; height: 20px; }
 /* The right answer's radio: the whole square around it takes the tap, without moving the row. */
 .ex-pick { display: inline-grid; place-items: center; flex: none; cursor: pointer; }
 @media (pointer: coarse) { .ex-pick { width: var(--target); height: var(--target); margin: -12px; } }
 .ex-list-n { min-width: 20px; text-align: center; color: var(--text-dim); font-size: var(--fs-sm); font-variant-numeric: tabular-nums; }
-.ex-pair > input { flex: 1 1 0; }
+.ex-pair > .line-input { flex: 1 1 0; }
 .ex-add { justify-self: start; }
 .ex-problems { margin: 0; padding-inline-start: 18px; display: grid; gap: 2px; }
 .ex-preview > summary { cursor: pointer; font-weight: 600; color: var(--text-2); min-height: 32px; display: flex; align-items: center; }
@@ -277,7 +277,7 @@
   .ex-new select { flex: 1 1 100%; }
   .ex-new button { flex: 1 1 100%; }
   .ex-pair { flex-wrap: wrap; }
-  .ex-pair > input { flex: 1 1 calc(50% - 30px); }
+  .ex-pair > .line-input { flex: 1 1 calc(50% - 30px); }
 }
 
 /* The buttons that move a draft on: always in reach, at the foot of the screen. */
@@ -313,7 +313,7 @@
 .la-course-pick label { font-size: var(--fs-sm); font-weight: 600; color: var(--text-2); }
 .la-course-pick select { min-width: 0; max-width: 100%; }
 .la-voice-filter { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; min-width: 0; max-width: 100%; }
-.la-voice-filter .tabs { margin: 0; }
+.la-voice-filter :is(.tabs, .tab-pick) { margin: 0; }
 .la-voice-note { font-size: var(--fs-sm); }
 .la-for { flex: 0 0 auto; display: inline-flex; align-items: center; gap: 6px; font-size: var(--fs-sm); font-weight: 600; color: var(--text-2); white-space: nowrap; }
 .la-n { font-size: 0.7em; font-weight: 600; color: var(--text-dim); font-variant-numeric: tabular-nums; }
@@ -382,16 +382,14 @@
 .table-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; padding: 14px 16px; border-bottom: 1px solid var(--separator); }
 .table-tools .search-box { flex: 1 1 240px; }
 .table-tools select { width: auto; }
-/* A phone: the search across the top, and under it the filters as one row of chips that slides sideways. */
+/* A phone: the search across the top, and under it the filters, each line of them filled to the edge. */
 @media (max-width: 560px) {
-  .table-tools { flex-wrap: wrap; gap: 8px; padding: 12px; border-bottom: none; }
+  .table-tools { gap: 8px; padding: 12px; border-bottom: none; }
   .table-tools > .search-box { flex: 1 1 100%; }
-  .table-tools > .tool-row { display: flex; flex: 1 1 100%; gap: 8px; min-width: 0; margin-inline: -12px; padding: 3px 12px; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; }
-  .table-tools > .tool-row::-webkit-scrollbar { display: none; }
-  .table-tools > .tool-row > * { flex: 0 0 auto; }
-  .table-tools > .tool-row > select { border-color: transparent; border-radius: 999px; font-weight: 550; }
+  .table-tools .tool-row { display: flex; flex-wrap: wrap; flex: 1 1 100%; gap: 8px; min-width: 0; }
+  .table-tools .tool-row > select { flex: 1 1 auto; max-width: 100%; border-color: transparent; border-radius: 999px; font-weight: 550; }
 }
-@media (min-width: 561px) { .table-tools > .tool-row { display: contents; } }
+@media (min-width: 561px) { .table-tools .tool-row { display: contents; } }
 
 /* One field and its button on a line, stacking on a narrow phone. */
 .inline-form { display: flex; flex-wrap: wrap; gap: 8px; align-items: stretch; }
@@ -598,8 +596,6 @@ button.cv-line-main {
   .sec-alert-actions { width: 100%; }
   .sec-alert-actions > button { flex: 1 1 0; min-height: var(--target); }
   .sec-filter-row > .field { flex: 1 1 100%; }
-  .sec-filters .chips { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin-inline: -16px; padding-inline: 16px; }
-  .sec-filters .chips > .chip { flex: 0 0 auto; }
 }
 
 /* ---- My security: passkeys and signed-in devices as hairline rows in their card, and a new set of codes ---- */
@@ -640,15 +636,9 @@ button.cv-line-main {
   background: rgba(147, 197, 253, calc(0.05 + var(--share, 0) * 0.45)); }
 .cohort-cell.is-empty { background: var(--control); color: var(--text-dim); font-weight: 400; }
 /* The Hevalo+ funnel: a hairline table that scrolls sideways on a phone rather than squeezing its numbers. */
-.table-scroll { overflow-x: auto; margin-top: 14px; }
-.plus-funnel { width: 100%; min-width: 520px; border-collapse: collapse; font-size: var(--fs-sm); font-variant-numeric: tabular-nums; }
-.plus-funnel th, .plus-funnel td { padding: 8px 6px; border-top: 1px solid var(--separator); text-align: end; font-weight: 400; }
-.plus-funnel thead th { border-top: none; color: var(--text-dim); font-size: var(--fs-xs); }
-.plus-funnel th[scope='row'], .plus-funnel thead th:first-child { text-align: start; }
+.plus-funnel { margin-top: 14px; }
 @media (max-width: 640px) {
   .range-bar { gap: 8px; }
-  .range-bar .chips { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; max-width: 100%; }
-  .range-bar .chips > .chip { flex: 0 0 auto; }
 }
 .retention-totals { grid-template-columns: repeat(auto-fit, minmax(min(100%, 140px), 1fr)); }
 @media (max-width: 640px) {
@@ -710,7 +700,7 @@ button.cv-line-main {
 /* ---- Game content (GameContent.tsx): the learning games' rows, their editor and the readiness view ---- */
 .gc-list { display: grid; gap: 8px; }
 .gc-list .row { flex-wrap: nowrap; }
-.gc-list input { flex: 1; min-width: 0; }
+.gc-list :is(input, .line-input) { flex: 1; min-width: 0; }
 .gc-meanings { display: grid; gap: 8px; }
 .gc-json { width: 100%; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: var(--fs-sm); line-height: 1.5; }
 .gc-issues { margin: 6px 0 0; padding-inline-start: 18px; }
@@ -730,6 +720,7 @@ button.cv-line-main {
 .gc-picked { display: inline-flex; align-items: center; gap: 6px; font-weight: 600; }
 /* Detective's case editor (CaseFileFields.tsx): Kurdish shown, never typed, and the line picker. */
 .gc-import { flex-wrap: wrap; justify-content: space-between; gap: 8px 12px; }
+.gc-import > .row { flex-wrap: wrap; }
 .gc-line { display: grid; gap: 2px; }
 .gc-line-ku { font-size: var(--fs-lg); font-weight: 600; }
 .gc-card { display: grid; gap: 8px; padding: 10px 12px; border: 1px solid transparent; border-radius: 10px; background: var(--inset); }

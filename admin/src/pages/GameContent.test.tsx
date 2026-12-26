@@ -123,11 +123,11 @@ describe('one row', () => {
     const api = fakeApi();
     const page = await open('#/game-content/new?kind=sentence');
     expect(text(page)).toContain('write the Kurdish here');
-    await type(page.querySelector('.gc-meanings input'), 'This is our house.');
-    await type(page.querySelector('input[lang="ku"]'), 'ئەمە ماڵی ئێمەیە');
+    await type(page.querySelector('.gc-meanings :is(input, textarea)'), 'This is our house.');
+    await type(page.querySelector(':is(input, textarea)[lang="ku"]'), 'ئەمە ماڵی ئێمەیە');
     expect(text(page)).toContain('write this in Kurmancî’s Latin letters only');
     expect((button(page, 'Save draft') as HTMLButtonElement).disabled).toBe(true);
-    await type(page.querySelector('input[lang="ku"]'), 'Ev mala me ye.');
+    await type(page.querySelector(':is(input, textarea)[lang="ku"]'), 'Ev mala me ye.');
     expect(text(page)).toContain('Ready to save.');
     expect(api.calls).toHaveLength(0);
   });
@@ -185,7 +185,7 @@ describe('one row', () => {
   it('says that saved changes need approving again', async () => {
     fakeApi(on('GET', `/admin/game-content/${ID}`, json(row({ reviewStatus: 'approved' }))));
     const page = await open(`#/game-content/${ID}`);
-    await type(page.querySelector('input[lang="ku"]'), 'Ev mala min e.');
+    await type(page.querySelector(':is(input, textarea)[lang="ku"]'), 'Ev mala min e.');
     expect(text(page)).toContain('once saved, it needs approving again');
   });
 });
@@ -219,7 +219,7 @@ describe('the party games’ cards', () => {
     const page = await open('#/game-content/new?kind=word_card');
     await click(button(page, /^pisîk/));
     expect(page.querySelector('.gc-picked [lang="ku"]')?.textContent).toBe('pisîk');
-    expect((page.querySelector('.gc-meanings input') as HTMLInputElement).value).toBe('cat');
+    expect((page.querySelector('.gc-meanings :is(input, textarea)') as HTMLInputElement).value).toBe('cat');
     await choose(page.querySelector('select[aria-label="Category"]'), 'animals');
     expect(text(page)).toContain('The impostor is shown: heywan (animal)');
     expect(text(page)).toContain('Ready to save.');
@@ -231,7 +231,7 @@ describe('the party games’ cards', () => {
       payload: { word: 'pisîk', meanings: { en: 'cat', de: 'Katze' }, category: 'animals', hint: { ku: 'heywan', meanings: { en: 'animal' } }, forms: [] },
     });
     // No Kurdish was typed: every Kurdish field is a picked word.
-    expect(page.querySelector('input[lang="ku"]')).toBeNull();
+    expect(page.querySelector(':is(input, textarea)[lang="ku"]')).toBeNull();
   });
 
   it('imports Impostor’s starter word cards as drafts from published vocabulary', async () => {

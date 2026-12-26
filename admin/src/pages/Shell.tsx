@@ -121,7 +121,7 @@ export function Shell({ route, children, onSignOut }: { route: Route; children: 
       <aside className="sidebar">
         <Brand />
         <button type="button" className="sidebar-search" aria-haspopup="dialog" onClick={() => setLayer('search')}>
-          <Icon name="search" size={16} />
+          <Icon name="search" size={18} />
           <span>Search</span>
           <kbd>{MAC ? '⌘K' : 'Ctrl K'}</kbd>
         </button>
@@ -181,7 +181,7 @@ export function Shell({ route, children, onSignOut }: { route: Route; children: 
           {tabs.map((tab) => (
             <a key={tab.id} className="tabbar-item" href={entryHref(tab)} aria-current={tab.id === active?.id ? 'page' : undefined}>
               <span className="tabbar-label">{TAB_LABEL[tab.id] ?? tab.label}</span>
-              <TabIcon icon={tab.icon} count={counts[tab.id as keyof NavCounts]} />
+              <TabIcon icon={tab.icon} current={tab.id === active?.id} count={counts[tab.id as keyof NavCounts]} />
             </a>
           ))}
           <button type="button" className="tabbar-item" aria-haspopup="dialog" onClick={() => setLayer('search')}>
@@ -222,10 +222,10 @@ function Brand(): React.JSX.Element {
   );
 }
 
-function TabIcon({ icon, count }: { icon: NavEntry['icon']; count?: NavCount }): React.JSX.Element {
+function TabIcon({ icon, current = false, count }: { icon: NavEntry['icon']; current?: boolean; count?: NavCount }): React.JSX.Element {
   return (
     <span className="tabbar-icon">
-      <Icon name={icon} size={24} />
+      <Icon name={icon} size={24} filled={current} />
       <CountBadge count={count} className="tabbar-count" />
     </span>
   );

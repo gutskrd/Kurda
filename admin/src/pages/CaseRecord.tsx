@@ -102,7 +102,7 @@ export function Escalations({ escalations, onChanged }: { escalations: CaseEscal
                   <li key={l.url}>
                     <a href={l.url} target="_blank" rel="noreferrer noopener">
                       {l.label}
-                      <Icon name="external" size={14} />
+                      <Icon name="external" size={16} />
                     </a>
                   </li>
                 ))}

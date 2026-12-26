@@ -222,17 +222,30 @@ export const str = (v: unknown): string => (typeof v === 'string' ? v : '');
 /** A payload value as a list of texts, or [] when it is not a list. */
 export const strings = (v: unknown): string[] => (Array.isArray(v) ? v.map(str) : []);
 
-/** What each ask is called in the editor, with what its question box then holds. */
+/** What each ask is called in the editor. */
 export const ASK_NAME: Record<ExerciseAsk, string> = {
-  meaning: 'What does this mean? — a Kurdish line, answers in English',
-  'choose-kurdish': 'Select the correct translation — an English line, answers in Kurdish',
-  picture: 'Which picture is it? — a Kurdish word, answers are picture names',
-  reply: 'What do you answer? — a Kurdish line, Kurdish replies',
-  missing: 'Fill in the missing word — a Kurdish line with ___',
-  'to-english': 'Translate this sentence — a Kurdish line',
-  'to-kurdish': 'Write this in Kurmancî — an English line',
-  hear: 'What you hear — no line, only the recording',
-  repeat: 'Repeat after the speaker — the Kurdish line to say',
+  meaning: 'What does this mean?',
+  'choose-kurdish': 'Pick the translation',
+  picture: 'Which picture is it?',
+  reply: 'What do you answer?',
+  missing: 'The missing word',
+  'to-english': 'Translate this',
+  'to-kurdish': 'Write in Kurmancî',
+  hear: 'What you hear',
+  repeat: 'Repeat after me',
+};
+
+/** What the question box holds under each ask, said beneath the choice. */
+export const ASK_HOLDS: Record<ExerciseAsk, string> = {
+  meaning: 'The question box holds a Kurdish line, and the answers are in English.',
+  'choose-kurdish': 'The question box holds an English line, and the answers are in Kurdish.',
+  picture: 'The question box holds a Kurdish word, and the answers are picture names.',
+  reply: 'The question box holds a Kurdish line, and the answers are Kurdish replies.',
+  missing: 'The question box holds a Kurdish line with ___ for the missing word.',
+  'to-english': 'The question box holds a Kurdish line.',
+  'to-kurdish': 'The question box holds an English line.',
+  hear: 'The question box stays empty: learners get only the recording.',
+  repeat: 'The question box holds the Kurdish line to say.',
 };
 
 /** What an item that says what it asks must keep to: the server's rules (api/src/content/exercises.ts), in an editor's words. */

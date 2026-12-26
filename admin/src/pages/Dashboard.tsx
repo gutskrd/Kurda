@@ -112,9 +112,9 @@ function moderationNeeds(s: ModerationSummary): Need[] {
     { key: 'urgent', icon: 'flag', count: s.byPriority[0], one: 'urgent case', many: 'urgent cases', href: '#/moderation?priority=0', urgent: true },
     { key: 'pictures-urgent', icon: 'image', count: heldUrgent, one: 'picture held as a child-safety hit', many: 'pictures held as child-safety hits', href: '#/picture-checks', urgent: true },
     { key: 'overdue', icon: 'alert', count: s.slaBreaches, one: 'case past its time', many: 'cases past their time', href: '#/moderation', urgent: true },
-    { key: 'escalations', icon: 'shield', count: s.openEscalations, one: 'escalation to file', many: 'escalations to file', href: '#/moderation', urgent: true },
+    { key: 'escalations', icon: 'shield-alert', count: s.openEscalations, one: 'escalation to file', many: 'escalations to file', href: '#/moderation', urgent: true },
     { key: 'pictures', icon: 'image', count: (s.picturesWaiting ?? 0) - heldUrgent, one: 'picture waiting for a person', many: 'pictures waiting for a person', href: '#/picture-checks' },
-    { key: 'bans', icon: 'approve', count: s.pendingApprovals, one: 'ban waiting for a second admin', many: 'bans waiting for a second admin', href: '#/ban-approvals' },
+    { key: 'bans', icon: 'gavel', count: s.pendingApprovals, one: 'ban waiting for a second admin', many: 'bans waiting for a second admin', href: '#/ban-approvals' },
     { key: 'appeals', icon: 'scale', count: s.appealsWaiting, one: 'appeal waiting', many: 'appeals waiting', href: '#/appeals' },
     // Reports that are neither urgent nor late still wait for somebody.
     { key: 'open', icon: 'flag', count: Math.max(0, s.open - s.byPriority[0]), one: 'open report', many: 'open reports', href: '#/moderation', hint: 'In the queue' },
@@ -173,10 +173,10 @@ function NeedsYou({
   if (moderation) add(true, 'Moderation', '#/moderation', moderation, moderationNeeds);
   if (week)
     add(true, 'Leagues', '#/leagues', week, (d) => [
-      { key: 'leagues', icon: 'waves', count: [d.settle, d.merge].filter((r) => runState(r).tone === 'bad').length, one: 'league run failed', many: 'league runs failed', href: '#/leagues', hint: 'Nobody is promoted until it goes through', urgent: true },
+      { key: 'leagues', icon: 'trophy', count: [d.settle, d.merge].filter((r) => runState(r).tone === 'bad').length, one: 'league run failed', many: 'league runs failed', href: '#/leagues', hint: 'Nobody is promoted until it goes through', urgent: true },
     ]);
   add(can('first-posts'), 'First posts', '#/first-posts', welcome, (d) => [
-    { key: 'welcome', icon: 'chat', count: d.total, one: 'first post with no answer', many: 'first posts with no answer', href: '#/first-posts', hint: 'Newcomers waiting for a kind word' },
+    { key: 'welcome', icon: 'wave', count: d.total, one: 'first post with no answer', many: 'first posts with no answer', href: '#/first-posts', hint: 'Newcomers waiting for a kind word' },
   ]);
   add(can('fraud'), 'Purchases', '#/fraud', fraud, (d) => [
     { key: 'fraud', icon: 'alert', count: d.reviews.length, one: 'purchase on hold', many: 'purchases on hold', href: '#/fraud', hint: 'Held for a fraud check' },
@@ -229,7 +229,7 @@ function NeedsYou({
                   {n.hint && <span className="row-sub">{n.hint}</span>}
                 </span>
                 <span className="row-go">
-                  <Icon name="arrowRight" size={16} />
+                  <Icon name="arrowRight" size={18} />
                 </span>
               </a>
             </li>
@@ -250,7 +250,7 @@ function NeedsYou({
           {clear.map((s) => (
             <li key={s.name}>
               <a className="clear-chip" href={s.href}>
-                <Icon name="check" size={14} />
+                <Icon name="check" size={16} />
                 {s.name}
               </a>
             </li>
@@ -290,7 +290,7 @@ function Week(): React.JSX.Element {
       actions={
         <a className="button-link" href="#/analytics">
           Analytics
-          <Icon name="chevronRight" size={16} />
+          <Icon name="chevronRight" size={18} />
         </a>
       }
       className="week"
@@ -389,7 +389,7 @@ function Recordings(): React.JSX.Element {
             {rows.map((r) => (
               <li key={r.key}>
                 <a className="row-link" href={`#/audio/${r.side}${r.missing ? '?show=missing' : ''}`} aria-label={`${r.missing === 0 ? 'Open' : 'Record'}: ${r.label}`}>
-                  <span className={`row-check${r.missing === 0 ? ' is-done' : ''}`}>{r.missing === 0 && <Icon name="check" size={14} />}</span>
+                  <span className={`row-check${r.missing === 0 ? ' is-done' : ''}`}>{r.missing === 0 && <Icon name="check" size={16} />}</span>
                   <span className="row-text">
                     <span className="row-title">{r.label}</span>
                     {r.error ? (
@@ -405,7 +405,7 @@ function Recordings(): React.JSX.Element {
                     )}
                   </span>
                   <span className="row-go">
-                    <Icon name="arrowRight" size={16} />
+                    <Icon name="arrowRight" size={18} />
                   </span>
                 </a>
               </li>
@@ -428,7 +428,7 @@ function ModerationPanel({ summary }: { summary: Loaded<ModerationSummary | null
       actions={
         <a className="button-link" href="#/moderation">
           Open the queue
-          <Icon name="chevronRight" size={16} />
+          <Icon name="chevronRight" size={18} />
         </a>
       }
     >
@@ -540,7 +540,7 @@ function RecentAudit(): React.JSX.Element {
       actions={
         <a className="button-link" href="#/audit">
           Audit log
-          <Icon name="chevronRight" size={16} />
+          <Icon name="chevronRight" size={18} />
         </a>
       }
     >

@@ -67,7 +67,7 @@ export function NavList({
                 <button type="button" className="nav-group-fold" aria-expanded={open} onClick={() => fold(group.key)}>
                   <span id={`${id}-${group.key}`}>{group.label}</span>
                   {!open && <CountBadge count={waitingIn(items.filter((n) => n.id !== active?.id), counts)} />}
-                  <Icon name="chevronDown" size={14} />
+                  <Icon name="chevronDown" size={16} />
                 </button>
               ) : (
                 <span id={`${id}-${group.key}`}>{group.label}</span>

@@ -242,6 +242,8 @@ button.link {
   color: var(--text); text-decoration: underline; text-underline-offset: 3px;
 }
 .icon { display: inline-block; vertical-align: middle; flex: 0 0 auto; }
+/* Beside a button's bold words the lines are as much bolder as the app draws them. */
+:is(button, .button-link):not(.icon-button, .is-refresh, .navlink, .tab, .chip) > .icon { stroke: currentColor; stroke-width: 7; }
 
 /* Hide the browser-native password reveal/clear (Edge) so it never doubles up
    with the custom show/hide eye on the login form. */
@@ -262,6 +264,8 @@ input, select, textarea {
   transition: border-color 0.14s ease, box-shadow 0.14s ease;
 }
 textarea { font: inherit; line-height: 1.5; }
+/* A line of text that grows instead of being cut (ui/LineInput.tsx): as tall as any field while it fits on one. */
+.line-input { field-sizing: content; min-width: 0; max-width: 100%; padding-block: calc((var(--control-h) - 1.4em) / 2 - 1px); line-height: 1.4; resize: none; overflow: hidden; }
 /* One chevron for every list of choices, in every browser: a grey that reads on both themes. */
 select {
   appearance: none; -webkit-appearance: none; padding-right: 34px; text-overflow: ellipsis;
@@ -598,7 +602,7 @@ td strong, td .name { color: var(--text); font-weight: 600; }
   .aa-studio { position: sticky; top: 20px; }
 }
 .aa-group .section-title { margin: 18px 0 10px; }
-.aa-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: 8px; }
+.aa-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(104px, 30%), 1fr)); gap: 8px; }
 .aa-item {
   position: relative;
   display: grid;
@@ -609,7 +613,7 @@ td strong, td .name { color: var(--text); font-weight: 600; }
   font-weight: 500;
 }
 .aa-item.is-on { background: var(--surface-strong); border-color: var(--text); }
-.aa-item-say { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.aa-item-say { max-width: 100%; overflow-wrap: anywhere; text-align: center; line-height: 1.25; }
 .aa-dot {
   position: absolute;
   top: 6px;
@@ -621,7 +625,7 @@ td strong, td .name { color: var(--text); font-weight: 600; }
 }
 .aa-dot.is-done { background: var(--ok); border-color: var(--ok); }
 
-.aa-studio { display: grid; gap: 10px; }
+.aa-studio { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; }
 .aa-studio-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
 .aa-say-label { font-size: var(--fs-xs); font-weight: 600; color: var(--text-dim); margin-top: 6px; }
 .aa-say { font-size: var(--fs-display); font-weight: 600; line-height: 1.15; letter-spacing: -0.01em; color: var(--text); word-break: break-word; }
@@ -699,10 +703,10 @@ button.la-play, button.la-row-main { -webkit-backdrop-filter: none; backdrop-fil
 
 /* ---- Speaking characters: who says it, the preview, the jobs over every recording ---- */
 .voice-row { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 14px 28px; padding: 4px 0 10px; }
-.voice-pick { display: grid; gap: 6px; min-width: 0; }
+.voice-pick { display: grid; grid-template-columns: minmax(0, 1fr); gap: 6px; min-width: 0; }
 .voice-pick-label { font-size: var(--fs-xs); font-weight: 600; color: var(--text-dim); }
-.voice-pick-options { display: grid; grid-template-columns: repeat(4, minmax(64px, 76px)); gap: 6px; }
-.voice-pick-options:has(> :nth-child(3):last-child) { grid-template-columns: repeat(3, minmax(64px, 76px)); }
+.voice-pick-options { display: grid; grid-template-columns: repeat(4, minmax(0, 76px)); gap: 6px; }
+.voice-pick-options:has(> :nth-child(3):last-child) { grid-template-columns: repeat(3, minmax(0, 76px)); }
 button.voice-pick-option {
   display: grid; justify-items: center; gap: 3px; min-height: 0; padding: 6px 4px 5px;
   font-size: var(--fs-sm); font-weight: 500; color: var(--text-2);
@@ -850,8 +854,8 @@ textarea.st-body { font-size: var(--fs-field); line-height: 1.65; resize: vertic
 .st-q > summary::before { content: '▸'; color: var(--text-dim); width: 10px; }
 .st-q[open] > summary::before { content: '▾'; }
 .st-q-n { font-weight: 700; color: var(--text); min-width: 18px; }
-.st-q-prompt { flex: 1 1 260px; min-width: 0; color: var(--text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.st-q-right { font-size: var(--fs-sm); max-width: 220px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.st-q-prompt { flex: 1 1 min(260px, 60%); min-width: 0; color: var(--text); overflow-wrap: break-word; }
+.st-q-right { font-size: var(--fs-sm); max-width: min(260px, 100%); overflow-wrap: break-word; }
 .st-q-body { display: grid; gap: 12px; padding: 4px 14px 16px; border-top: 1px solid var(--separator); }
 .st-q-tools { flex-wrap: wrap; align-items: flex-end; }
 .st-q-tools .st-field { flex: 1 1 280px; }
@@ -859,7 +863,7 @@ textarea.st-body { font-size: var(--fs-field); line-height: 1.65; resize: vertic
 .st-options:focus { outline: none; }
 .st-options legend { font-weight: 500; color: var(--text-2); padding: 0; margin-bottom: 4px; }
 .st-option input[type='radio'] { width: 20px; height: 20px; flex: 0 0 auto; margin: 0; }
-.st-option .row > input:not([type='radio']) { flex: 1 1 auto; min-width: 0; }
+.st-option .row > .line-input { flex: 1 1 auto; min-width: 0; }
 .st-options > button { justify-self: start; }
 .st-evidence-pick { display: grid; gap: 8px; }
 .st-evidence {

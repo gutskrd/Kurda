@@ -53,7 +53,7 @@ export function StoryPreview({
             <span>{minutes} min</span>
             {narrated !== 'none' && (
               <span className="st-pv-narrated">
-                <Icon name="mic" size={13} />
+                <Icon name="mic" size={16} />
                 {narrated === 'full' ? 'Narrated' : 'Partly narrated'}
               </span>
             )}

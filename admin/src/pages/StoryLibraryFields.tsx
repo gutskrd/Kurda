@@ -48,7 +48,7 @@ import {
   type TextFacts,
 } from '../stories';
 import { localeName } from '../format';
-import { Badge, Button, Checkbox, Icon, Note, Time, type Loaded } from '../ui';
+import { Badge, Button, Checkbox, Icon, LineInput, Note, Time, type Loaded } from '../ui';
 import { CATEGORIES_HREF } from './StoryList';
 import { EditorSection, Field, ProblemList, ReadOnly, described, type ProblemsAt } from './StoryEditorFields';
 
@@ -303,7 +303,7 @@ function SourcesList({ form, dispatch, at }: { form: StoryForm; dispatch: (a: Ed
           <div key={i} className="st-source" id={fieldId(base)} tabIndex={-1}>
             <div className="st-grid2">
               <Field path={`${base}.title`} label={`Source ${i + 1}`} problems={at(`${base}.title`)} counter={{ n: src.title.trim().length, max: STORY_SOURCE_MAX }}>
-                <input
+                <LineInput
                   {...described(`${base}.title`, at(`${base}.title`))}
                   readOnly={ro}
                   dir="auto"
@@ -327,7 +327,7 @@ function SourcesList({ form, dispatch, at }: { form: StoryForm; dispatch: (a: Ed
                 </select>
               </Field>
               <Field path={`${base}.author`} label="Author or teller" optional problems={at(`${base}.author`)}>
-                <input
+                <LineInput
                   {...described(`${base}.author`, at(`${base}.author`))}
                   readOnly={ro}
                   dir="auto"
@@ -350,7 +350,7 @@ function SourcesList({ form, dispatch, at }: { form: StoryForm; dispatch: (a: Ed
               </Field>
             </div>
             <Field path={`${base}.note`} label="Note" optional problems={at(`${base}.note`)} counter={{ n: (src.note ?? '').trim().length, max: STORY_SOURCE_NOTE_MAX }}>
-              <input
+              <LineInput
                 {...described(`${base}.note`, at(`${base}.note`))}
                 readOnly={ro}
                 dir="auto"
@@ -453,7 +453,7 @@ export function AfterReadingSection({ form, dispatch, at }: { form: StoryForm; d
                   </select>
                 </Field>
                 <Field path={`${base}.title`} label="Title" problems={at(`${base}.title`)} counter={{ n: n.title.trim().length, max: STORY_NOTE_TITLE_MAX }}>
-                  <input
+                  <LineInput
                     {...described(`${base}.title`, at(`${base}.title`))}
                     readOnly={ro}
                     lang={script.lang}
@@ -645,7 +645,7 @@ function LocaleParts({ locale, form, dispatch, at }: { locale: string; form: Sto
       <div className="subtle st-tr-tally">In {localeName(locale)}: {tally.join(' · ')}</div>
       <div className="st-grid2">
         <Field path={metaPath('title')} label="Title" optional problems={at(metaPath('title'))} counter={{ n: (meta.title ?? '').trim().length, max: STORY_TITLE_MAX }}>
-          <input
+          <LineInput
             {...described(metaPath('title'), at(metaPath('title')))}
             readOnly={ro}
             lang={locale}
@@ -656,7 +656,7 @@ function LocaleParts({ locale, form, dispatch, at }: { locale: string; form: Sto
           {original(form.title)}
         </Field>
         <Field path={metaPath('summary')} label="Summary" optional problems={at(metaPath('summary'))} counter={{ n: (meta.summary ?? '').trim().length, max: STORY_SUMMARY_MAX }}>
-          <input
+          <LineInput
             {...described(metaPath('summary'), at(metaPath('summary')))}
             readOnly={ro}
             lang={locale}
@@ -677,7 +677,7 @@ function LocaleParts({ locale, form, dispatch, at }: { locale: string; form: Sto
             return (
               <div key={q.key} className="st-tr-question" id={fieldId(base)} tabIndex={-1}>
                 <Field path={`${base}.prompt`} label={`Question ${i + 1}`} problems={at(`${base}.prompt`)}>
-                  <input
+                  <LineInput
                     {...described(`${base}.prompt`, at(`${base}.prompt`))}
                     readOnly={ro}
                     lang={locale}
@@ -692,7 +692,7 @@ function LocaleParts({ locale, form, dispatch, at }: { locale: string; form: Sto
                     const path = `${base}.options[${o}]`;
                     return (
                       <div key={o} className="st-tr-option">
-                        <input
+                        <LineInput
                           {...described(path, at(path))}
                           aria-label={`Question ${i + 1}, option ${o + 1}${o === q.correctIndex ? ' (the right one)' : ''}`}
                           readOnly={ro}
@@ -718,7 +718,7 @@ function LocaleParts({ locale, form, dispatch, at }: { locale: string; form: Sto
                   problems={at(`${base}.explanation`)}
                   counter={{ n: (t?.explanation ?? '').trim().length, max: QUESTION_EXPLANATION_MAX, soft: 120 }}
                 >
-                  <input
+                  <LineInput
                     {...described(`${base}.explanation`, at(`${base}.explanation`))}
                     readOnly={ro}
                     lang={locale}
@@ -741,7 +741,7 @@ function LocaleParts({ locale, form, dispatch, at }: { locale: string; form: Sto
             const path = `reflections[${i}].translations.${locale}`;
             return (
               <Field key={i} path={path} label={`Question ${i + 1}`} problems={at(path)} counter={{ n: (r.translations?.[locale] ?? '').trim().length, max: STORY_REFLECTION_MAX }}>
-                <input
+                <LineInput
                   {...described(path, at(path))}
                   readOnly={ro}
                   lang={locale}
@@ -765,7 +765,7 @@ function LocaleParts({ locale, form, dispatch, at }: { locale: string; form: Sto
             return (
               <div key={i} className="st-tr-note" id={fieldId(base)} tabIndex={-1}>
                 <Field path={`${base}.title`} label={`Note ${i + 1}: title`} problems={at(`${base}.title`)}>
-                  <input
+                  <LineInput
                     {...described(`${base}.title`, at(`${base}.title`))}
                     readOnly={ro}
                     lang={locale}

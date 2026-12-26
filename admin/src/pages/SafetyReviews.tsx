@@ -104,7 +104,7 @@ function ReviewsHome({ userId }: { userId: string | null }): React.JSX.Element {
         ) : !list.data ? (
           <Loading rows={2} label="Loading safety reviews…" />
         ) : list.data.reviews.length === 0 ? (
-          <EmptyState title="No review is open" icon="lock" compact>
+          <EmptyState title="No review is open" icon="lifebuoy" compact>
             Nobody can read anyone’s letters or private chats beyond their cases.
           </EmptyState>
         ) : (

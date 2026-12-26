@@ -60,7 +60,7 @@ export function LinePicker({ dialect, onPick, label = 'Pick a published line', o
     <div className="gc-line-picker" role="group" aria-label={label}>
       <div className="row">
         <div className="search-box">
-          <Icon name="search" size={16} />
+          <Icon name="search" size={18} />
           <input type="search" aria-label="Search published lines" placeholder="Search the Kurdish or its English" value={query} onChange={(e) => setQuery(e.target.value)} />
         </div>
         <Button variant="ghost" icon="close" onClick={onClose}>

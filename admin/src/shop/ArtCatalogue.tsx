@@ -132,11 +132,11 @@ export function ArtCatalogue({
     >
       <div className="table-tools">
         <div className="search-box">
-          <Icon name="search" size={16} />
+          <Icon name="search" size={18} />
           <input
             type="search"
             aria-label={`Search ${names.plural.toLowerCase()}`}
-            placeholder="Search by name or SKU"
+            placeholder="Name or SKU"
             value={q}
             onChange={(e) => {
               setQ(e.target.value);
@@ -203,7 +203,7 @@ function ArtCard({
           {item.premiumOnly && <Badge tone="info">Premium</Badge>}
           {owners !== undefined && (
             <span className="art-card-owners">
-              <Icon name="users" size={14} />
+              <Icon name="users" size={16} />
               {owners === 0 ? 'No owners' : `${owners.toLocaleString()} ${owners === 1 ? 'owner' : 'owners'}`}
             </span>
           )}

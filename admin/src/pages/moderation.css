@@ -271,11 +271,7 @@
 
 .user-tabs { position: sticky; top: 0; z-index: 5; padding: 6px 0; margin-bottom: 10px; background: linear-gradient(var(--canvas) 70%, transparent); }
 @media (max-width: 1023px) { .user-tabs { top: var(--topbar-bottom); } }
-@media (max-width: 560px) {
-  .user-tabs { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin-inline: calc(-1 * var(--gutter-start)) calc(-1 * var(--gutter-end)); padding-inline: var(--gutter-start) var(--gutter-end); scroll-padding-inline: var(--gutter-start) var(--gutter-end); }
-  .user-tabs::-webkit-scrollbar { display: none; }
-  .user-tabs .tab { flex: 0 0 auto; }
-}
+.user-tabs.tab-pick { padding: 0; margin-bottom: 14px; background: var(--button); box-shadow: 0 0 0 6px var(--canvas); }
 .standing-summary { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
 .quick-actions { display: flex; flex-wrap: wrap; gap: 8px; }
 @media (max-width: 560px) { .quick-actions > * { flex: 1 1 100%; min-height: var(--target); } }
@@ -290,14 +286,13 @@
 .fb-average { display: grid; gap: 2px; }
 .fb-average-n { font-size: var(--fs-display-sm); font-weight: 700; line-height: 1.1; font-variant-numeric: tabular-nums; }
 .fb-dist { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
-.fb-dist li { display: grid; grid-template-columns: 52px minmax(0, 1fr) 44px; align-items: center; gap: 10px; font-size: var(--fs-sm); }
+.fb-dist li { display: grid; grid-template-columns: 52px minmax(0, 1fr) minmax(24px, auto); align-items: center; gap: 10px; font-size: var(--fs-sm); }
 .fb-dist .progress { height: 10px; }
 .fb-dist .progress-bar { background: var(--text-2); }
 .fb-dist-n { text-align: end; font-variant-numeric: tabular-nums; color: var(--text-2); }
 .fb-cats { display: flex; flex-wrap: wrap; gap: 6px; }
 .stars { display: inline-flex; gap: 1px; color: var(--warn); vertical-align: middle; }
 .stars .icon { width: 15px; height: 15px; }
-.stars .is-full { fill: currentColor; }
 .stars .is-empty { color: var(--hairline); }
 .fb-list { list-style: none; margin: 0; padding: 0; }
 .fb-item { display: grid; gap: 8px; padding: 14px 18px; border-bottom: 1px solid var(--separator); }

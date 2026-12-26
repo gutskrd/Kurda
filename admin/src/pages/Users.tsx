@@ -114,8 +114,8 @@ function UserList(): React.JSX.Element {
       <Section flush>
         <div className="table-tools" role="search">
           <div className="search-box">
-            <Icon name="search" size={16} />
-            <input type="search" aria-label="Search people" placeholder="A username, an email, or an id" maxLength={USERS_Q_MAX} value={q} onChange={(e) => setQ(e.target.value)} />
+            <Icon name="search" size={18} />
+            <input type="search" aria-label="Search people" placeholder="Name, email or id" maxLength={USERS_Q_MAX} value={q} onChange={(e) => setQ(e.target.value)} />
           </div>
           <div className="tool-row">
             <label className="sr-only" htmlFor="users-filter">

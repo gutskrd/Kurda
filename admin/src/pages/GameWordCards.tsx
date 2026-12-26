@@ -257,7 +257,7 @@ export function WordPicker({ kind, dialect: fixed }: { kind: WordCardKind; diale
     >
       <div className="table-tools">
         <div className="search-box">
-          <Icon name="search" size={16} />
+          <Icon name="search" size={18} />
           <input type="search" aria-label="Search the words" placeholder="A Kurdish word or a meaning" value={query} onChange={(e) => setQuery(e.target.value)} />
         </div>
         <div className="tool-row">

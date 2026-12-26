@@ -90,7 +90,7 @@ export function PictureFrame({
         <>
           <img src={reveal.url} alt={alt} draggable={false} onLoad={reveal.loaded} onError={reveal.failed} />
           <button type="button" className="pcheck-hide" onClick={reveal.hide}>
-            <Icon name="eyeOff" size={16} />
+            <Icon name="eyeOff" size={18} />
             Hide
           </button>
         </>

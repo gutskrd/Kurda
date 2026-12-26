@@ -24,7 +24,7 @@ import {
   type StoryForm,
   type TextFacts,
 } from '../stories';
-import { useDialogs } from '../ui';
+import { LineInput, useDialogs } from '../ui';
 import { Field, ProblemList, ReadOnly, described, type FieldProblems, type ProblemsAt } from './StoryEditorFields';
 
 /** The bank: what the story's length needs of it, the tally of kinds, and a card per question. */
@@ -188,7 +188,7 @@ function QuestionCard({
             >
               {QUESTION_KINDS.map((k) => (
                 <option key={k} value={k}>
-                  {k}: {KIND_HINT[k]}
+                  {KIND_HINT[k]}
                 </option>
               ))}
             </select>
@@ -252,7 +252,7 @@ function QuestionCard({
           hint="Shown under the question to beginners, and to anyone who asks for it."
           problems={at(`${base}.promptEn`)}
         >
-          <input
+          <LineInput
             {...described(`${base}.promptEn`, at(`${base}.promptEn`))}
             readOnly={ro}
             lang="en"
@@ -278,7 +278,7 @@ function QuestionCard({
                     onChange={() => dispatch({ type: 'q/correct', index, option: o })}
                     aria-label={`Option ${o + 1} is the right answer`}
                   />
-                  <input
+                  <LineInput
                     {...described(path, at(path))}
                     aria-label={`Option ${o + 1}`}
                     readOnly={ro}

@@ -46,7 +46,7 @@ export function SwitchCard({
         <button type="button" className="switch-card-name" aria-expanded={open} aria-controls={id} onClick={() => setOpen(!open)}>
           <span className="row-text">
             <span className="row-title">
-              {title} <Icon name="chevronDown" size={16} />
+              {title} <Icon name="chevronDown" size={18} />
             </span>
             {sub && <span className="row-sub">{sub}</span>}
           </span>

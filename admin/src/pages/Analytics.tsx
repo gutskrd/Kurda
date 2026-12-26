@@ -2,7 +2,7 @@ import { useState } from 'react';
 import type { PlusFunnelRow } from '@kurda/shared';
 import { api } from '../api';
 import { daysBefore, ymd } from '../days';
-import { Button, EmptyState, ErrorState, Loading, PageHeader, Section, Stat, errorLine, useLoad, useToast, type Tone } from '../ui';
+import { Button, EmptyState, ErrorState, Loading, PageHeader, Section, Stat, Table, errorLine, useLoad, useToast, type Tone } from '../ui';
 
 interface ActivityPoint {
   day: string;
@@ -452,31 +452,20 @@ function PlusFunnel({ rows }: { rows: readonly PlusFunnelRow[] | null }): React.
             <Stat label="Plans begun" value={total.starts.toLocaleString()} hint={`${total.trials.toLocaleString()} with a free week`} />
             <Stat label="Begun per phone look" value={pct(plusRate(total))} />
           </div>
-          <div className="table-scroll">
-            <table className="plus-funnel">
-              <thead>
-                <tr>
-                  <th scope="col">Opened from</th>
-                  <th scope="col">Phone looks</th>
-                  <th scope="col">Website looks</th>
-                  <th scope="col">Plans begun</th>
-                  <th scope="col">Free weeks</th>
-                  <th scope="col">Per phone look</th>
-                </tr>
-              </thead>
-              <tbody>
-                {seen.map((r) => (
-                  <tr key={r.from}>
-                    <th scope="row">{PLUS_FROM_NAMES[r.from]}</th>
-                    <td>{(r.views.ios + r.views.android).toLocaleString()}</td>
-                    <td>{r.views.web.toLocaleString()}</td>
-                    <td>{r.starts.toLocaleString()}</td>
-                    <td>{r.trials.toLocaleString()}</td>
-                    <td>{pct(plusRate(r))}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+          <div className="plus-funnel">
+            <Table
+              caption="Where the plan page was opened from"
+              rows={seen}
+              rowKey={(r) => r.from}
+              columns={[
+                { key: 'from', header: 'Opened from', card: 'title', cell: (r) => PLUS_FROM_NAMES[r.from] },
+                { key: 'phone', header: 'Phone looks', align: 'end', cell: (r) => (r.views.ios + r.views.android).toLocaleString() },
+                { key: 'web', header: 'Website looks', align: 'end', cell: (r) => r.views.web.toLocaleString() },
+                { key: 'starts', header: 'Plans begun', align: 'end', cell: (r) => r.starts.toLocaleString() },
+                { key: 'trials', header: 'Free weeks', align: 'end', cell: (r) => r.trials.toLocaleString() },
+                { key: 'rate', header: 'Per phone look', align: 'end', cell: (r) => pct(plusRate(r)) },
+              ]}
+            />
           </div>
         </>
       )}

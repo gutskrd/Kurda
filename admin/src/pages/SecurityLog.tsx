@@ -358,7 +358,7 @@ export function SecurityLog({ route }: { route?: Route }): React.JSX.Element {
               tone={s.open.critical > 0 ? 'bad' : openCount > 0 ? 'warn' : 'ok'}
             />
             <Stat
-              icon="server"
+              icon="globe"
               label="Last console sign-in"
               value={s.lastConsoleSignIn ? relativeTime(new Date(s.lastConsoleSignIn.at)) : 'None yet'}
               hint={s.lastConsoleSignIn ? [s.lastConsoleSignIn.device, s.lastConsoleSignIn.country].filter(Boolean).join(' · ') || 'Device not known' : undefined}

@@ -23,13 +23,12 @@
   .page-head { align-items: center; gap: 8px 12px; margin-bottom: 16px; }
   .page-head-text { display: contents; }
   .page-back { order: 0; flex: 1 1 100%; }
-  .page-title-row { order: 1; flex: 1 1 min-content; min-width: 0; min-height: var(--target); }
-  .page-actions { order: 2; max-width: 100%; margin-inline-start: auto; }
+  .page-title-row { order: 1; flex: 1 1 auto; min-width: 0; min-height: var(--target); }
+  .page-actions { order: 2; max-width: 100%; }
   /* One person, case or lesson has a long title: what can be done with it stands under it. */
   :root.is-detail .page-title-row { flex-basis: 100%; }
-  :root.is-detail .page-actions { margin-inline-start: 0; }
   :root.is-detail .page-head-text > .explain { order: 1; }
-  .page-actions select { flex: 1 1 140px; width: auto; min-width: 0; }
+  .page-actions select { flex: 1 1 auto; width: auto; min-width: 0; max-width: 100%; }
   .page-head-text > .explain { order: 3; flex: 1 1 100%; margin-top: 0; }
   /* Refreshing is a round button there: the mark says it, and the word stays for a screen reader. */
   .page-actions .is-refresh { width: var(--target); padding: 0; border-radius: 50%; }
@@ -110,7 +109,7 @@
   --button: var(--inset); --button-hover: var(--inset-hover);
 }
 .banner-icon { margin-top: 1px; }
-.banner-text { flex: 1 1 240px; min-width: 0; display: grid; gap: 2px; }
+.banner-text { flex: 1 1 240px; min-width: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 2px; overflow-wrap: break-word; }
 .banner-title { color: var(--text); }
 .banner-actions { display: flex; flex-wrap: wrap; gap: 8px; }
 :is(.card, .drawer, .dialog) .banner { background: var(--inset); }
@@ -236,7 +235,7 @@
 
 /* ---- Rows: a list inside a card ------------------------------------------ */
 /* Each row on the inset ground: a tile or a face, what it is, one quieter line, and the arrow to where it leads. */
-.rows { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.rows { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 6px; }
 .row-link, .row-line { display: flex; align-items: center; gap: 12px; min-width: 0; min-height: 56px; padding: 9px 12px; border-radius: 14px; background: var(--inset); color: var(--text); }
 .row-link { transition: background 0.14s ease, transform 0.08s ease; }
 @media (hover: hover) { .row-link:hover { background: var(--inset-hover); color: var(--text); } .row-link:hover .row-go { background: var(--selected-bg); color: var(--selected-ink); } }
@@ -257,8 +256,8 @@
 .row-check.is-done { border-color: transparent; background: var(--ok); color: var(--surface); }
 
 /* Facts: a quiet name on the left, its value on the right, each on a row of its own. */
-.facts { margin: 0; display: grid; gap: 6px; }
-.facts > div { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; min-height: 44px; padding: 10px 14px; border-radius: 14px; background: var(--inset); }
+.facts { margin: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 6px; }
+.facts > div { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 2px 16px; min-height: 44px; padding: 10px 14px; border-radius: 14px; background: var(--inset); }
 .facts dt { flex: 0 1 auto; max-width: 55%; color: var(--text-dim); }
 .facts dd { flex: 1 1 0; margin: 0; text-align: end; color: var(--text); font-weight: 550; overflow-wrap: anywhere; min-width: min-content; }
 .facts dd .row-sub { display: block; font-weight: 400; }
@@ -384,12 +383,15 @@
 @media (pointer: coarse), (max-width: 760px) {
   .tab { min-height: var(--target); }
 }
-/* A phone: one row that scrolls sideways in its own box, rather than wrapping into a second and a third
-   (Tabs.tsx keeps the chosen one in view); the padding leaves room for the focus ring the scroll box would clip. */
-@media (max-width: 760px) {
-  .tabs { flex-wrap: nowrap; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; padding-block: 3px; margin-top: -3px; margin-bottom: 13px; }
-  .tabs::-webkit-scrollbar { display: none; }
-  .tabs > .tab { flex: 0 0 auto; white-space: nowrap; }
+/* A phone with more tabs than fit: one field, what it chooses said in front of what is chosen. */
+.tab-pick {
+  display: flex; align-items: center; min-height: var(--target); margin-bottom: 16px;
+  border-radius: 999px; background: var(--button); color: var(--text);
+}
+.tab-pick-label { flex: 0 0 auto; padding-inline-start: 18px; color: var(--text-dim); font-size: var(--fs-sm); pointer-events: none; }
+.tab-pick select {
+  flex: 1 1 0; min-width: 0; min-height: var(--target); padding: 0 40px 0 10px; border: none; border-radius: 999px;
+  background-color: transparent; background-position-x: calc(100% - 16px); box-shadow: none; color: inherit; font-weight: 600;
 }
 
 /* ---- Fields ---------------------------------------------------------------- */
@@ -638,4 +640,7 @@
   .filter-fold.is-open .filter-fold-button > svg:last-child { transform: rotate(180deg); }
   .filter-fold-body { padding-top: 14px; }
   .filter-fold:not(.is-open) > .filter-fold-body { display: none; }
+  .table-tools > .filter-fold { flex: 1 1 100%; min-width: 0; }
+  .table-tools > .filter-fold > .filter-fold-body { padding-top: 8px; }
 }
+@media (min-width: 561px) { .table-tools > .filter-fold, .table-tools > .filter-fold > .filter-fold-body { display: contents; } }

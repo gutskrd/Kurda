@@ -187,7 +187,7 @@ export function Table<T>({
                   {c.sort ? (
                     <button type="button" className="th-sort" onClick={() => toggle(c.key)}>
                       {c.header}
-                      <Icon name={active ? (sort!.dir === 'asc' ? 'chevronUp' : 'chevronDown') : 'sort'} size={14} />
+                      <Icon name={active ? (sort!.dir === 'asc' ? 'chevronUp' : 'chevronDown') : 'sort'} size={16} />
                     </button>
                   ) : (
                     c.header
@@ -262,7 +262,7 @@ export function Pagination({ page, pageCount, onPage, total, pageSize }: Paging)
   return (
     <nav className="pagination" aria-label="Pages">
       <button type="button" onClick={() => onPage(page - 1)} disabled={page <= 0}>
-        <Icon name="arrowLeft" size={16} />
+        <Icon name="arrowLeft" size={18} />
         Previous
       </button>
       <span className="pagination-at" aria-live="polite">
@@ -270,7 +270,7 @@ export function Pagination({ page, pageCount, onPage, total, pageSize }: Paging)
       </span>
       <button type="button" onClick={() => onPage(page + 1)} disabled={page >= pageCount - 1}>
         Next
-        <Icon name="arrowRight" size={16} />
+        <Icon name="arrowRight" size={18} />
       </button>
     </nav>
   );

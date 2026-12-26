@@ -1,7 +1,8 @@
 /** The console's component kit, one import for a page. */
-export { Avatar, Badge, Banner, Button, FilterFold, Note, PageHeader, Progress, RoundLink, Section, Stat, VisuallyHidden, type Tone } from './basics';
+export { Avatar, Badge, Banner, Button, Explain, FilterFold, Note, PageHeader, Progress, RoundLink, Section, Stat, VisuallyHidden, type Tone } from './basics';
 export { ConfirmDialog, Dialog, DialogProvider, useDialogs, type ConfirmOptions, type PromptOptions } from './Dialog';
 export { CodeField, type CodeState } from './CodeField';
+export { LineInput } from './LineInput';
 export { Drawer } from './Drawer';
 export { describeError, errorLine, type DescribedError, type ErrorKind } from './errors';
 export { Checkbox, Field, FieldRow, FormActions, Select, TextInput, Textarea } from './Field';

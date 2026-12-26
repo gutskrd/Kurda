@@ -32,7 +32,7 @@ import {
   saveTranslation,
 } from '../gameContent';
 import { localeName } from '../format';
-import { Badge, Banner, Button, Field, FormActions, Note, Section, Tabs, Time, UserLink, errorLine, useToast, type Tone } from '../ui';
+import { Badge, Banner, Button, Field, FormActions, LineInput, Note, Section, Tabs, Time, UserLink, errorLine, useToast, type Tone } from '../ui';
 
 /**
  * The editors of the Stories' riddles and proverbs on the Game content page, and their translations panel. A riddle's
@@ -77,7 +77,7 @@ function TextList({
       <div className="gc-list">
         {items.map((value, i) => (
           <span key={i} className="row">
-            <input aria-label={itemLabel(i)} value={value} lang={lang} dir={dir} readOnly={readOnly} onChange={(e) => onChange(items.map((x, j) => (j === i ? e.target.value : x)))} />
+            <LineInput aria-label={itemLabel(i)} value={value} lang={lang} dir={dir} readOnly={readOnly} onChange={(e) => onChange(items.map((x, j) => (j === i ? e.target.value : x)))} />
             {!readOnly && items.length > min && (
               <Button variant="ghost" icon="trash" aria-label={`Remove ${itemLabel(i).toLowerCase()}`} onClick={() => onChange(items.filter((_, j) => j !== i))}>
                 Remove
@@ -112,7 +112,7 @@ function SourcesFields({ sources, onChange, readOnly }: { sources: SourceValue[]
       {sources.map((s, i) => (
         <div key={i} className="gc-card">
           <Field label={`Source ${i + 1}: title`} required>
-            <input value={s.title ?? ''} readOnly={readOnly} onChange={(e) => set(i, { title: e.target.value })} />
+            <LineInput value={s.title ?? ''} readOnly={readOnly} onChange={(e) => set(i, { title: e.target.value })} />
           </Field>
           <Field label="Author or organisation">
             <input value={s.author ?? ''} readOnly={readOnly} onChange={(e) => set(i, { author: optional(e.target.value) })} />
@@ -121,7 +121,7 @@ function SourcesFields({ sources, onChange, readOnly }: { sources: SourceValue[]
             <input type="url" value={s.url ?? ''} readOnly={readOnly} onChange={(e) => set(i, { url: optional(e.target.value) })} />
           </Field>
           <Field label="What it gives" hint="The wording as told in it, the page, the region.">
-            <input value={s.note ?? ''} readOnly={readOnly} onChange={(e) => set(i, { note: optional(e.target.value) })} />
+            <LineInput value={s.note ?? ''} readOnly={readOnly} onChange={(e) => set(i, { note: optional(e.target.value) })} />
           </Field>
           {!readOnly && (
             <Button variant="ghost" icon="trash" aria-label={`Remove source ${i + 1}`} onClick={() => onChange(sources.filter((_, j) => j !== i))}>
@@ -225,7 +225,7 @@ export function RiddleFields({ payload, onChange, dialect, readOnly }: { payload
         <legend>The answer</legend>
         <p className="subtle">Never sent with the question: a learner gets it by guessing it or by asking for it.</p>
         <Field label="Answer" required>
-          <input value={String(payload.answer ?? '')} lang={script.lang} dir={script.dir} readOnly={readOnly} onChange={(e) => onChange({ ...payload, answer: e.target.value })} />
+          <LineInput value={String(payload.answer ?? '')} lang={script.lang} dir={script.dir} readOnly={readOnly} onChange={(e) => onChange({ ...payload, answer: e.target.value })} />
         </Field>
         <TextList
           label="Accepted forms"
@@ -306,7 +306,7 @@ export function ProverbFields({ payload, onChange, dialect, readOnly }: { payloa
           return (
             <div key={i} className="gc-card">
               <Field label={`Wording ${i + 1}`} required>
-                <input value={v.text ?? ''} lang={own.lang} dir={own.dir} readOnly={readOnly} onChange={(e) => setVariant(i, { text: e.target.value })} />
+                <LineInput value={v.text ?? ''} lang={own.lang} dir={own.dir} readOnly={readOnly} onChange={(e) => setVariant(i, { text: e.target.value })} />
               </Field>
               <div className="row">
                 <Field label="Variety">
@@ -323,7 +323,7 @@ export function ProverbFields({ payload, onChange, dialect, readOnly }: { payloa
                 </Field>
               </div>
               <Field label="Note">
-                <input value={v.note ?? ''} readOnly={readOnly} onChange={(e) => setVariant(i, { note: optional(e.target.value) })} />
+                <LineInput value={v.note ?? ''} readOnly={readOnly} onChange={(e) => setVariant(i, { note: optional(e.target.value) })} />
               </Field>
               {!readOnly && (
                 <Button variant="ghost" icon="trash" aria-label={`Remove wording ${i + 1}`} onClick={() => onChange({ ...payload, variants: variants.filter((_, j) => j !== i) })}>
@@ -382,7 +382,7 @@ function TranslatedField({
         </p>
       )}
       <Field label={label} required={required} hint={hint}>
-        {multiline ? <textarea rows={3} {...props} /> : <input {...props} />}
+        {multiline ? <textarea rows={3} {...props} /> : <LineInput {...props} />}
       </Field>
     </>
   );

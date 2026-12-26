@@ -26,7 +26,7 @@ import {
   targetName,
   type QueueFilters,
 } from '../moderation';
-import { Badge, Button, Icon, PageHeader, Section, Table, Time, UserLink, errorLine, shortcutBlocked, useDebounced, useLoad, useToast, type Column } from '../ui';
+import { Badge, Button, FilterFold, Icon, PageHeader, Section, Table, Time, UserLink, errorLine, shortcutBlocked, useDebounced, useLoad, useToast, type Column } from '../ui';
 import { CaseView } from './CaseView';
 
 /**
@@ -127,62 +127,64 @@ function Queue(): React.JSX.Element {
       <Section flush>
         <div className="table-tools" role="search">
           <div className="search-box">
-            <Icon name="search" size={16} />
+            <Icon name="search" size={18} />
             <input
               type="search"
               aria-label="Search cases"
-              placeholder="Words, a username, or an id"
+              placeholder="Words, name or id"
               maxLength={QUEUE_Q_MAX}
               value={q}
               onChange={(e) => setQ(e.target.value)}
             />
           </div>
-          <div className="tool-row">
-            <label className="sr-only" htmlFor="queue-status">
-              Status
-            </label>
-            <select id="queue-status" value={filters.status} onChange={(e) => applyFilters({ ...filters, status: e.target.value })}>
-              {STATUS_OPTIONS.map((o) => (
-                <option key={o.value} value={o.value}>
-                  {o.label}
-                </option>
-              ))}
-            </select>
-            <label className="sr-only" htmlFor="queue-source">
-              Source
-            </label>
-            <select id="queue-source" value={filters.source} onChange={(e) => applyFilters({ ...filters, source: e.target.value })}>
-              <option value="">Every source</option>
-              {(Object.keys(SOURCE_GROUP_NAME) as Array<keyof typeof SOURCE_GROUP_NAME>).map((g) => (
-                <option key={g} value={g}>
-                  {SOURCE_GROUP_NAME[g]}
-                </option>
-              ))}
-            </select>
-            <label className="sr-only" htmlFor="queue-category">
-              Rule
-            </label>
-            <select id="queue-category" value={filters.category} onChange={(e) => applyFilters({ ...filters, category: e.target.value })}>
-              <option value="">Every rule</option>
-              {REPORT_CATEGORIES.map((c) => (
-                <option key={c.key} value={c.key}>
-                  {categoryName(c.key)}
-                </option>
-              ))}
-            </select>
-            {filtered && (
-              <button
-                type="button"
-                className="ghost"
-                onClick={() => {
-                  setQ('');
-                  applyFilters(EMPTY_FILTERS);
-                }}
-              >
-                Clear filters
-              </button>
-            )}
-          </div>
+          <FilterFold on={[filters.status !== STATUS_OPTIONS[0]!.value, filters.source, filters.category].filter(Boolean).length}>
+            <div className="tool-row">
+              <label className="sr-only" htmlFor="queue-status">
+                Status
+              </label>
+              <select id="queue-status" value={filters.status} onChange={(e) => applyFilters({ ...filters, status: e.target.value })}>
+                {STATUS_OPTIONS.map((o) => (
+                  <option key={o.value} value={o.value}>
+                    {o.label}
+                  </option>
+                ))}
+              </select>
+              <label className="sr-only" htmlFor="queue-source">
+                Source
+              </label>
+              <select id="queue-source" value={filters.source} onChange={(e) => applyFilters({ ...filters, source: e.target.value })}>
+                <option value="">Every source</option>
+                {(Object.keys(SOURCE_GROUP_NAME) as Array<keyof typeof SOURCE_GROUP_NAME>).map((g) => (
+                  <option key={g} value={g}>
+                    {SOURCE_GROUP_NAME[g]}
+                  </option>
+                ))}
+              </select>
+              <label className="sr-only" htmlFor="queue-category">
+                Rule
+              </label>
+              <select id="queue-category" value={filters.category} onChange={(e) => applyFilters({ ...filters, category: e.target.value })}>
+                <option value="">Every rule</option>
+                {REPORT_CATEGORIES.map((c) => (
+                  <option key={c.key} value={c.key}>
+                    {categoryName(c.key)}
+                  </option>
+                ))}
+              </select>
+              {filtered && (
+                <button
+                  type="button"
+                  className="ghost"
+                  onClick={() => {
+                    setQ('');
+                    applyFilters(EMPTY_FILTERS);
+                  }}
+                >
+                  Clear filters
+                </button>
+              )}
+            </div>
+          </FilterFold>
         </div>
         {added > 0 && (
           <p className="queue-added" role="status">

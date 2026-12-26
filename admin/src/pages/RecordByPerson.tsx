@@ -41,7 +41,7 @@ import {
 } from '../recordingPeople';
 import { useTake } from '../recorder';
 import { useSession, useVoiceRights } from '../session';
-import { ActionMenu, Badge, Banner, Button, EmptyState, ErrorState, Icon, Loading, PageHeader, Section as Card, Select, Tabs, errorLine, useLoad, useMediaQuery, useToast, type Tone } from '../ui';
+import { ActionMenu, Badge, Banner, Button, EmptyState, ErrorState, Explain, Icon, Loading, PageHeader, Section as Card, Select, Tabs, errorLine, useLoad, useMediaQuery, useToast, type Tone } from '../ui';
 import { allowMicHowTo } from '../micCapture';
 import { uploadWithVoice } from '../voice';
 import './record-people.css';
@@ -271,7 +271,7 @@ function PeopleGrid({ title, people, mineToo = false }: { title?: string; people
               </div>
               <ProgressRing done={p.done} total={p.total} />
             </div>
-            {p.about && <p className="rp-about subtle">{p.about}</p>}
+            {p.about && <Explain className="rp-about subtle">{p.about}</Explain>}
             <p className="rp-left">
               <strong>{leftText(p)}</strong>
             </p>
@@ -591,7 +591,7 @@ function PlaceLink({ place }: { place: Line['places'][number] }): React.JSX.Elem
   if (!place.ref || !mayOpenPage(place.ref.page, session)) return null;
   return (
     <a className="rp-place-link" href={href(place.ref.page, place.ref.id)} aria-label={`Open: ${place.label}`}>
-      <Icon name="external" size={14} />
+      <Icon name="external" size={16} />
     </a>
   );
 }
@@ -829,7 +829,7 @@ function TakeStage({
       {phase.name === 'idle' && rights.record && (
         <p className="rp-file">
           <button type="button" className="link" onClick={() => file.current?.click()}>
-            <Icon name="upload" size={14} />
+            <Icon name="upload" size={16} />
             Upload a recording instead
           </button>
           <input
@@ -869,7 +869,7 @@ export function YourRecording(): React.JSX.Element {
                 <span className="row-sub">{leftText(p)}</span>
               </span>
               <span className="row-go">
-                <Icon name="arrowRight" size={16} />
+                <Icon name="arrowRight" size={18} />
               </span>
             </a>
           </li>

@@ -35,7 +35,7 @@ export function MoreSheet({
     <Drawer id="more-sheet" open={open} onClose={close} side="bottom" title="All pages" className="more-sheet">
       <nav className="nav" aria-label="Admin pages">
         <div className="nav-search" role="search">
-          <Icon name="search" size={16} />
+          <Icon name="search" size={18} />
           <label htmlFor={`${id}-q`} className="sr-only">
             Find a page
           </label>

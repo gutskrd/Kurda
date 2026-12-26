@@ -204,7 +204,7 @@ export function SpeakingPreview({
       <span ref={figure} className="speaking-figure" style={{ width: size, height: (size * bust.h) / bust.w }} dangerouslySetInnerHTML={markup} />
       <div className="speaking-side">
         <button type="button" className="speaking-play" onClick={toggle}>
-          <Icon name={playing ? 'stop' : 'play'} size={16} />
+          <Icon name={playing ? 'stop' : 'play'} size={18} />
           {playing ? 'Stop' : `Play with ${name}`}
         </button>
         {lipsync === null && <span className="subtle speaking-note">No timeline yet: the mouth is timed from the words.</span>}

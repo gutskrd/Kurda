@@ -1,7 +1,8 @@
 /**
  * Generates the phone's icon path data from the icon family the web app uses (`@phosphor-icons/react`), at the
  * same weight. React Native cannot use that package without shipping every glyph, so the path data for the icons
- * the app names is extracted here and committed: identical artwork, no new dependency.
+ * the app names is extracted here and committed: identical artwork, no new dependency. The admin console's set is
+ * written beside it from the same map, so a thing looks the same in the app and in the console.
  *
  * Run from the repo root after changing MAP:
  *
@@ -20,6 +21,7 @@ import { fileURLToPath } from 'node:url';
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 const DEFS = path.join(ROOT, 'node_modules/@phosphor-icons/react/dist/defs');
 const OUT = path.join(ROOT, 'mobile/src/theme/icon-paths.ts');
+const CONSOLE_OUT = path.join(ROOT, 'admin/src/ui/icon-paths.ts');
 
 /**
  * What each icon name in the app is drawn as. Where the web app names an icon for the same job this uses the same
@@ -265,6 +267,89 @@ const MAP = {
   stamp: { glyph: 'Stamp', weight: 'fill', note: 'web StampIcon — the stamp that presses a finished topic’s wax seal' },
 };
 
+/**
+ * The console's icons: the name of the app's icon for the same thing, or a glyph of the family for what only the
+ * console has. The icons Hevalo draws itself are not here; the console reads those from shared, as the app does.
+ */
+const CONSOLE = {
+  // --- Its pages ---
+  chart: { glyph: 'ChartBar', note: 'analytics' },
+  users: 'people',
+  'users-fill': { glyph: 'Users', weight: 'fill', note: 'the Users tab, while you are on it' },
+  wave: 'wave',
+  mail: 'mail',
+  inbox: { glyph: 'Tray', note: 'nothing waiting' },
+  staff: { glyph: 'UserGear', note: 'the team and what each may do' },
+  scale: 'rules',
+  gavel: 'gavel',
+  returns: { glyph: 'UserSwitch', note: 'somebody banned who may be back' },
+  shield: 'shield',
+  'shield-alert': { glyph: 'ShieldWarning', note: 'flagged by an automatic check' },
+  bot: { glyph: 'Robot', note: 'accounts that may be programs' },
+  lifebuoy: 'lifebuoy',
+  notebook: 'notebook',
+  book: 'book',
+  story: 'story',
+  tag: 'tag',
+  calendar: 'calendar',
+  words: 'text',
+  grid: 'grid',
+  rhyme: 'tag-music',
+  keyboard: 'keyboard',
+  trophy: 'trophy',
+  award: 'medal',
+  coins: 'coin',
+  earn: { glyph: 'HandCoins', note: 'what each thing earns' },
+  store: 'cart',
+  image: 'image',
+  approve: { glyph: 'CheckCircle', note: 'a yes from a second person' },
+  toggle: { glyph: 'ToggleRight', note: 'feature flags' },
+  offline: { glyph: 'WifiSlash', note: 'offline mode' },
+  phone: 'device-phone',
+  history: 'history',
+  globe: 'globe',
+  gear: 'gear',
+  mic: 'microphone',
+  'mic-fill': { glyph: 'Microphone', weight: 'fill', note: 'a recording page’s tab, while you are on it' },
+  speaker: 'speaker',
+
+  // --- What is done on them ---
+  alert: 'alert',
+  list: { glyph: 'ListBullets', note: 'a list to read through' },
+  lock: 'lock',
+  search: 'search',
+  menu: 'menu',
+  close: 'close',
+  chevronLeft: 'chevron-left',
+  chevronRight: 'chevron-right',
+  chevronDown: 'chevron-down',
+  chevronUp: { glyph: 'CaretUp', note: 'the other way from chevronDown' },
+  arrowLeft: { glyph: 'ArrowLeft', note: 'the page before' },
+  arrowRight: { glyph: 'ArrowRight', note: 'the page after' },
+  more: 'more',
+  refresh: { glyph: 'ArrowsClockwise', note: 'read again' },
+  plus: 'plus',
+  play: 'audio-play',
+  stop: 'stop',
+  pause: 'audio-pause',
+  info: { glyph: 'Info', note: 'worth knowing' },
+  logout: 'sign-out',
+  external: { glyph: 'ArrowSquareOut', note: 'opens elsewhere' },
+  sort: 'sort',
+  filter: 'filter',
+  upload: { glyph: 'UploadSimple', note: 'a file from this device' },
+  download: 'download',
+  redo: 'undo',
+  code: { glyph: 'Code', note: 'raw data' },
+  star: 'star',
+  'star-fill': 'star-fill',
+  sun: { glyph: 'Sun', note: 'the light theme' },
+  moon: 'moon',
+  monitor: 'device-computer',
+  key: { glyph: 'Key', note: 'a passkey or a recovery code' },
+  fingerprint: { glyph: 'Fingerprint', note: 'signing in with a passkey' },
+};
+
 /** Every shape in one weight of one glyph, in the order Phosphor draws them. */
 function shapes(glyph, weight) {
   const file = path.join(DEFS, `${glyph}.es.js`);
@@ -289,11 +374,22 @@ function shapes(glyph, weight) {
   return out;
 }
 
-/** The whole generated file as text, so `--check` can compare it: a hand edit to a generated file should fail CI. */
-function buildIconPaths() {
+/** The console's set, each of the app's names looked up in the app's own map. */
+function consoleMap() {
+  return Object.fromEntries(
+    Object.entries(CONSOLE).map(([name, what]) => {
+      if (typeof what !== 'string') return [name, what];
+      if (!MAP[what]) throw new Error(`the console's ${name}: the app has no icon called ${what}`);
+      return [name, { ...MAP[what], note: `the app’s ${what}` }];
+    }),
+  );
+}
+
+/** One whole generated file as text, so `--check` can compare it: a hand edit to a generated file should fail CI. */
+function buildIconPaths(map) {
   const rows = [];
   const problems = [];
-  for (const [name, { glyph, weight = 'regular', note }] of Object.entries(MAP)) {
+  for (const [name, { glyph, weight = 'regular', note }] of Object.entries(map)) {
     const found = shapes(glyph, weight);
     const odd = found.filter((s) => typeof s !== 'string');
     if (odd.length) problems.push(`${name} (${glyph}/${weight}): ${odd.map((o) => o.tag).join(', ')}`);
@@ -360,20 +456,26 @@ const sameContent = (a, b) => a.replace(/\r\n/g, '\n') === b.replace(/\r\n/g, '\
 
 /** Only when run as a script: importing this module must not touch the disk. */
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
-  const built = buildIconPaths();
-  if (process.argv.includes('--check')) {
-    const onDisk = fs.existsSync(OUT) ? fs.readFileSync(OUT, 'utf8') : '';
-    if (!sameContent(built, onDisk)) {
-      console.error(
-        `icons: ${path.relative(ROOT, OUT)} is not what the generator produces.\n` +
-          '       Edit MAP in mobile/scripts/generate-icon-paths.mjs and run:\n' +
-          '         node mobile/scripts/generate-icon-paths.mjs',
-      );
-      process.exit(1);
+  for (const [out, map, name] of [
+    [OUT, MAP, 'MAP'],
+    [CONSOLE_OUT, consoleMap(), 'CONSOLE'],
+  ]) {
+    const built = buildIconPaths(map);
+    const count = Object.keys(map).length;
+    if (process.argv.includes('--check')) {
+      const onDisk = fs.existsSync(out) ? fs.readFileSync(out, 'utf8') : '';
+      if (!sameContent(built, onDisk)) {
+        console.error(
+          `icons: ${path.relative(ROOT, out)} is not what the generator produces.\n` +
+            `       Edit ${name} in mobile/scripts/generate-icon-paths.mjs and run:\n` +
+            '         node mobile/scripts/generate-icon-paths.mjs',
+        );
+        process.exit(1);
+      }
+      console.log(`icons: ${count} glyphs match Phosphor.`);
+    } else {
+      fs.writeFileSync(out, built);
+      console.log(`wrote ${count} icons to ${path.relative(ROOT, out)}`);
     }
-    console.log(`icons: ${Object.keys(MAP).length} glyphs match Phosphor.`);
-  } else {
-    fs.writeFileSync(OUT, built);
-    console.log(`wrote ${Object.keys(MAP).length} icons to ${path.relative(ROOT, OUT)}`);
   }
 }

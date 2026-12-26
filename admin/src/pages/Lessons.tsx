@@ -173,7 +173,7 @@ function LessonListPage({ initialStatus, initialCourse }: { initialStatus: strin
               </a>
             )}
             <div className="search-box">
-              <Icon name="search" size={16} />
+              <Icon name="search" size={18} />
               <input type="search" aria-label="Search lessons" placeholder="Title, skill, unit or id" value={q} onChange={(e) => setQ(e.target.value)} />
             </div>
           </>

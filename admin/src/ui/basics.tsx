@@ -6,7 +6,7 @@ import { Icon, type IconName } from './icons';
 const WHOLE_LINES = 3;
 
 /** What a page or a section is for: all of it on a computer; on a phone a long one shows two lines and opens on a tap. */
-function Explain({ className, children }: { className: string; children: ReactNode }): React.JSX.Element {
+export function Explain({ className, children }: { className: string; children: ReactNode }): React.JSX.Element {
   const text = useRef<HTMLParagraphElement>(null);
   const [long, setLong] = useState(false);
   const [open, setOpen] = useState(false);
@@ -50,7 +50,7 @@ export function PageHeader({
       <div className="page-head-text">
         {back && (
           <a className="page-back" href={back.href}>
-            <Icon name="arrowLeft" size={16} />
+            <Icon name="arrowLeft" size={18} />
             {back.label}
           </a>
         )}
@@ -187,10 +187,10 @@ export function FilterFold({ on, children }: { on: number; children: ReactNode }
   return (
     <div className={`filter-fold${open ? ' is-open' : ''}`}>
       <button type="button" className="chip filter-fold-button" aria-expanded={open} aria-controls={id} onClick={() => setOpen((o) => !o)}>
-        <Icon name="filter" size={16} />
+        <Icon name="filter" size={18} />
         Filters
         {on > 0 && <span className="tab-count">{on}</span>}
-        <Icon name="chevronDown" size={14} />
+        <Icon name="chevronDown" size={16} />
       </button>
       <div id={id} className="filter-fold-body">
         {children}
@@ -203,7 +203,7 @@ export function FilterFold({ on, children }: { on: number; children: ReactNode }
 export function RoundLink({ href, label }: { href: string; label: string }): React.JSX.Element {
   return (
     <a className="round-link" href={href} aria-label={label}>
-      <Icon name="arrowRight" size={16} />
+      <Icon name="arrowRight" size={18} />
     </a>
   );
 }

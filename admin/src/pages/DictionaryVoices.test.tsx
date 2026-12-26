@@ -41,7 +41,7 @@ describe('the dictionary’s pronunciations', () => {
     location.hash = '#/audio/dictionary';
     renderUi(<AudioStudio />);
     expect(screen.getByRole('heading', { level: 1, name: 'Dictionary pronunciations' })).toBeInTheDocument();
-    expect(within(screen.getByRole('tablist', { name: 'What to record' })).getByRole('tab', { name: 'Dictionary' })).toHaveAttribute('aria-selected', 'true');
+    expect(within(screen.getByRole('tablist', { name: 'Record' })).getByRole('tab', { name: 'Dictionary' })).toHaveAttribute('aria-selected', 'true');
     expect(await screen.findByText('3 pronunciations')).toBeInTheDocument();
     expect(screen.getByText(/2 without a character, 0 with a character and no mouth timeline/)).toBeInTheDocument();
     expect(screen.getByRole('img', { name: 'Said by Xezo' })).toBeInTheDocument();

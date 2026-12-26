@@ -389,7 +389,7 @@ function PictureTile({
           )}
           <a className={`button-link${item.sensitive ? ' primary' : ''}`} href={`#/moderation/${encodeURIComponent(item.caseId)}`}>
             Open case
-            <Icon name="chevronRight" size={16} />
+            <Icon name="chevronRight" size={18} />
           </a>
         </div>
       </div>

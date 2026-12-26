@@ -78,7 +78,7 @@ function WeekPage({ week, thisWeek }: { week: string; thisWeek: string }): React
 
       <nav className="week-nav" aria-label="Week">
         <a className="button-link" href={weekHref(previousWeek(week), thisWeek)} aria-label="The week before" title="The week before">
-          <Icon name="arrowLeft" size={16} />
+          <Icon name="arrowLeft" size={18} />
           <span className="week-nav-word">Before</span>
         </a>
         <div className="week-nav-at">
@@ -88,7 +88,7 @@ function WeekPage({ week, thisWeek }: { week: string; thisWeek: string }): React
         {week < thisWeek ? (
           <a className="button-link" href={weekHref(nextWeek(week), thisWeek)} aria-label="The week after" title="The week after">
             <span className="week-nav-word">After</span>
-            <Icon name="arrowRight" size={16} />
+            <Icon name="arrowRight" size={18} />
           </a>
         ) : (
           <span className="week-nav-spacer" />
@@ -146,7 +146,7 @@ function WeekPage({ week, thisWeek }: { week: string; thisWeek: string }): React
               onRetry={() => void loaded.reload()}
               what="leagues"
               empty={
-                <EmptyState title={tier ? 'No group in this league this week' : 'No groups this week'} icon="waves" compact>
+                <EmptyState title={tier ? 'No group in this league this week' : 'No groups this week'} icon="trophy" compact>
                   A learner joins a week’s league when they earn learning XP in it.
                 </EmptyState>
               }
@@ -322,7 +322,7 @@ function GroupPage({ id }: { id: string }): React.JSX.Element {
       header: 'Zone',
       cell: (s) => (
         <span className={`zone zone-${s.zone}`}>
-          <Icon name={ZONE[s.zone].icon} size={16} />
+          <Icon name={ZONE[s.zone].icon} size={18} />
           {ZONE[s.zone].label}
           {s.trophy && <Badge tone="info">Pêla</Badge>}
         </span>

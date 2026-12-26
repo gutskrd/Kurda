@@ -300,11 +300,11 @@ function OtherItems({
     <Section flush title={shown && all ? `Items (${total.toLocaleString()}${total !== all.length ? ` of ${all.length.toLocaleString()}` : ''})` : 'Items'}>
       <div className="table-tools">
         <div className="search-box">
-          <Icon name="search" size={16} />
+          <Icon name="search" size={18} />
           <input
             type="search"
             aria-label="Search items"
-            placeholder="Search by name or SKU"
+            placeholder="Name or SKU"
             value={q}
             onChange={(e) => {
               setQ(e.target.value);
