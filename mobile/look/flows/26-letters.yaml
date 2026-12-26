@@ -1,0 +1,25 @@
+# The letters page: a first bird chosen, a letter written with the keyboard up and sent, the bird flying out, and called back.
+appId: app.hevalo.mobile
+---
+- openLink: hevalo://app/letters
+- tapOn: { text: Open, optional: true }
+- extendedWaitUntil: { visible: Letters, timeout: 60000 }
+- waitForAnimationToEnd: { timeout: 4000 }
+- takeScreenshot: 26-window
+- scrollUntilVisible: { element: { id: letters-bird-confirm }, direction: DOWN, timeout: 8000, optional: true }
+- tapOn: { id: letters-bird-confirm, optional: true }
+- extendedWaitUntil: { visible: { id: letters-write }, timeout: 15000 }
+- waitForAnimationToEnd: { timeout: 4000 }
+- takeScreenshot: 26-bird
+- tapOn: { id: letters-write }
+- extendedWaitUntil: { visible: { id: letters-paper-input }, timeout: 10000 }
+- inputText: "Silav! Tu ji ku ye?"
+- waitForAnimationToEnd: { timeout: 4000 }
+- takeScreenshot: 26-writing
+- tapOn: { id: letters-paper-send }
+- takeScreenshot: 26-sending
+- extendedWaitUntil: { visible: { id: letters-out }, timeout: 20000 }
+- takeScreenshot: 26-out
+- tapOn: { id: letters-recall }
+- extendedWaitUntil: { visible: { id: letters-write }, timeout: 20000 }
+- takeScreenshot: 26-home
