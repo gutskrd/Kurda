@@ -306,7 +306,7 @@ function StickerControls({
           testID={testID ? `${testID}-remove` : undefined}
         >
           <View style={dot}>
-            <Icon name="close" size={14} color={colors.textPrimary} />
+            <Icon name="close" size={14} weight="bold" color={colors.textPrimary} />
           </View>
         </Pressable>
       </Moving.View>
@@ -319,7 +319,7 @@ function StickerControls({
           testID={testID ? `${testID}-handle` : undefined}
         >
           <View style={dot}>
-            <TurnGlyph color={colors.textPrimary} flip={rtl} />
+            <TurnGlyph color={colors.textPrimary} />
           </View>
         </Moving.View>
       </GestureDetector>
@@ -335,11 +335,11 @@ function cornerOf(side: number, turn: number, across: number): { x: number; y: n
   return { x: half * (across * Math.cos(round) - Math.sin(round)), y: half * (across * Math.sin(round) + Math.cos(round)) };
 }
 
-/** The handle's mark: a curved arrow both ways, for turning and pulling bigger at once. */
-function TurnGlyph({ color, flip }: { color: string; flip: boolean }): React.JSX.Element {
+/** The handle's mark: an arrow all the way round, in the line weight of the cross on the other corner. */
+function TurnGlyph({ color }: { color: string }): React.JSX.Element {
   return (
-    <Svg width={16} height={16} viewBox="0 0 24 24" style={flip ? styles.flip : undefined}>
-      <Path d="M5 15A10 10 0 0 0 15 5M5 10.5V15H9.5M10.5 5H15V9.5" stroke={color} strokeWidth={2.2} fill="none" strokeLinecap="round" strokeLinejoin="round" />
+    <Svg width={16} height={16} viewBox="0 0 24 24">
+      <Path d="M20 12A8 8 0 1 1 17.66 6.34L20 8.7M20 3.7V8.7H15" stroke={color} strokeWidth={2} fill="none" strokeLinecap="round" strokeLinejoin="round" />
     </Svg>
   );
 }
@@ -356,5 +356,4 @@ const styles = StyleSheet.create({
   control: { position: 'absolute', left: -MIN_TOUCH_TARGET / 2, top: -MIN_TOUCH_TARGET / 2, width: MIN_TOUCH_TARGET, height: MIN_TOUCH_TARGET },
   centred: { width: MIN_TOUCH_TARGET, height: MIN_TOUCH_TARGET, alignItems: 'center', justifyContent: 'center' },
   dot: { width: DOT, height: DOT, borderRadius: radii.pill, borderWidth: StyleSheet.hairlineWidth, alignItems: 'center', justifyContent: 'center' },
-  flip: { transform: [{ scaleX: -1 }] },
 });
