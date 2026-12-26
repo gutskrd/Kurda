@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, type Ref } from 'react';
 import { Platform, StyleSheet, View } from 'react-native';
 import { TextInput } from '../theme/Text';
 import { PressAtOnce, Pressable } from '../theme/Pressable';
@@ -29,6 +29,7 @@ export function MessageField({
   maxLength,
   placeholder,
   onSticker,
+  ref,
 }: {
   value: string;
   onChangeText: (text: string) => void;
@@ -38,6 +39,8 @@ export function MessageField({
   placeholder?: string;
   /** Sends a sticker: its button stands in Send's place until something is typed. */
   onSticker?: (kind: StickerKind) => void;
+  /** The text field itself, to bring the keyboard up for an answer. */
+  ref?: Ref<TextInput>;
 }): React.JSX.Element {
   const { colors } = useTheme();
   const { t } = useI18n();
@@ -47,6 +50,7 @@ export function MessageField({
   return (
     <View style={[styles.field, { flexDirection: dir.row, backgroundColor: colors.controlTrack }, ringed ? [styles.fieldRinged, { outlineColor: colors.primary }] : null]}>
       <TextInput
+        ref={ref}
         style={[styles.fieldInput, dir.free, { color: colors.textPrimary }]}
         onFocus={() => setFocused(true)}
         onBlur={() => setFocused(false)}

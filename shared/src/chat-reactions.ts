@@ -124,7 +124,7 @@ export function myReaction(list: readonly MessageReactionCount[] | undefined): M
 }
 
 /** What a tap on `emoji` asks for: the same one again takes it off, another replaces it. */
-export function toggledReaction(list: readonly MessageReactionCount[] | undefined, emoji: MessageMark): MessageMark | null {
+export function toggledReaction<M extends MessageMark>(list: readonly MessageReactionCount[] | undefined, emoji: M): M | null {
   return myReaction(list) === emoji ? null : emoji;
 }
 
@@ -135,22 +135,25 @@ export interface MessagePile {
 }
 
 /**
- * The few rounds that stand for everybody's reactions: the faces first, then the emoji given most among the rest, each
- * once. A face taken on the spot that is not here to be shown is the reader's own, still being checked, and stands as itself.
+ * The few rounds under a message, one a person, for everybody who reacted: the faces first, then the emoji, every kind once
+ * and the ones given most first before any comes again. A face taken on the spot that is not here to be shown is the reader's
+ * own, still being checked, and stands as itself.
  */
 export function messagePile(reactions: readonly MessageReactionCount[] | undefined, faces: readonly MessageFace[] | undefined): MessagePile {
   const rows = reactions ?? [];
-  const given = new Map(rows.map((r) => [r.emoji, r.count]));
+  const left = new Map(rows.map((r) => [r.emoji, r.count]));
   const rounds: MessageReacted[] = [];
-  for (const { reaction, face, faceId } of (faces ?? []).slice(0, MESSAGE_FACES_SHOWN)) {
-    const left = given.get(reaction) ?? 0;
-    if (left <= 0) continue;
-    given.set(reaction, left - 1);
-    rounds.push({ reaction, face, faceId });
+  const take = (round: MessageReacted): void => {
+    const n = left.get(round.reaction) ?? 0;
+    if (n <= 0 || rounds.length >= MESSAGE_FACES_SHOWN) return;
+    left.set(round.reaction, n - 1);
+    rounds.push(round);
+  };
+  for (const { reaction, face, faceId } of faces ?? []) take({ reaction, face, faceId });
+  const kinds = rows.map((r) => r.emoji).sort((a, b) => (left.get(b) ?? 0) - (left.get(a) ?? 0));
+  for (let turn = 0; turn < MESSAGE_FACES_SHOWN; turn += 1) {
+    for (const reaction of kinds) take({ reaction, face: null, faceId: null });
   }
-  const rest = rows.map((r) => ({ reaction: r.emoji, left: given.get(r.emoji) ?? 0 })).filter((r) => r.left > 0);
-  rest.sort((a, b) => b.left - a.left);
-  for (const { reaction } of rest.slice(0, MESSAGE_FACES_SHOWN - rounds.length)) rounds.push({ reaction, face: null, faceId: null });
   return { count: rows.reduce((n, r) => n + r.count, 0), rounds };
 }
 

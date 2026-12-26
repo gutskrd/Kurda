@@ -26,9 +26,22 @@ export interface HeldAction {
   key: string;
   label: string;
   icon: IconName;
+  /** The picture points along the line, so it is mirrored where reading goes right to left. */
+  points?: boolean;
   /** In red: it cannot be taken back in a tap. */
   destructive?: boolean;
   onPress: () => void;
+}
+
+/**
+ * Where something stands at rest that was measured while it sank under the finger. `around` is what sank, `size` the thing's
+ * own size as laid out. A point is added on its inner side, so words lifted out never break where they did not before.
+ */
+export function atRest(seen: HeldRect, around: HeldRect, size: { width: number; height: number } | null, side: 'left' | 'right'): HeldRect {
+  const by = size && size.width > 0 && seen.width > 0 ? size.width / seen.width : 1;
+  const middle = { x: around.x + around.width / 2, y: around.y + around.height / 2 };
+  const x = middle.x + (seen.x - middle.x) * by;
+  return { x: side === 'right' ? x - 1 : x, y: middle.y + (seen.y - middle.y) * by, width: seen.width * by + 1, height: seen.height * by };
 }
 
 /** One action's row, the list's inner padding, and its width. */
@@ -240,7 +253,7 @@ export function HeldMenu({
                       testID={`${testID}-${action.key}`}
                       style={({ pressed }) => [styles.action, { flexDirection: dir.row }, pressed && { backgroundColor: colors.controlTrack }]}
                     >
-                      <Icon name={action.icon} size={22} color={ink} />
+                      <Icon name={action.icon} size={22} color={ink} style={action.points ? dir.flip : undefined} />
                       <Text style={[styles.actionLabel, dir.text, { color: ink }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}>
                         {action.label}
                       </Text>

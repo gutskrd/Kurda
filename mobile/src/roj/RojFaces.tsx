@@ -1,4 +1,4 @@
-import { ROJ_NOW, type RojSeenBy } from '@kurda/shared';
+import { ROJ_NOW, type MessageReacted, type RojPerson } from '@kurda/shared';
 import { useEffect, useRef, useState } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 import { reachRoom } from '../a11y/a11y';
@@ -13,17 +13,25 @@ import { radii, spacing } from '../theme/tokens';
 import { FaceRound } from './FaceRound';
 import { RojActionRow, type RojAction } from './RojSheets';
 
+/** Somebody who reacted, or only looked: to a day, a post or a message. */
+export interface Reactor {
+  user: RojPerson;
+  /** When, where that is told. */
+  seenAt?: string;
+  reacted: MessageReacted | null;
+}
+
 /** Everyone who answered one Roj, in the order they are shown, and which of them is being looked at. */
 export interface FacesOpen {
   itemId: string;
-  people: readonly RojSeenBy[];
+  people: readonly Reactor[];
   at: number;
 }
 
-export const personName = (p: RojSeenBy): string => p.user.displayName || p.user.username;
+export const personName = (p: Reactor): string => p.user.displayName || p.user.username;
 
 /** What a reaction is called aloud: whose it is, and the emoji it stands for. */
-export function reactionLabel(p: RojSeenBy, t: ReturnType<typeof useI18n>['t']): string {
+export function reactionLabel(p: Reactor, t: ReturnType<typeof useI18n>['t']): string {
   const from = t('roj.face.from', { name: personName(p) });
   return p.reacted && p.reacted.reaction !== ROJ_NOW ? `${from} ${p.reacted.reaction}` : from;
 }

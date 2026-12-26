@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useSyncExternalStore } from 'react';
-import { ROJ_NOW, isRojReaction, type NewRojReaction, type RojFace, type RojItem, type RojMark, type RojReaction, type RojReactionPut } from '@kurda/shared';
+import { ROJ_NOW, isRojReaction, type MessageMark, type NewRojReaction, type RojFace, type RojItem, type RojMark, type RojReaction, type RojReactionPut } from '@kurda/shared';
 import { describeError, notReached } from '../api/errors';
+import type { ApiError } from '../api/types';
 import type { PickedPicture } from '../composer/picked';
 import { uploadPicture } from '../composer/upload';
 import { deviceStore } from '../keyboard/deviceStore';
@@ -8,20 +9,20 @@ import type { Sender } from './sending';
 import { noteReaction } from './store';
 
 /**
- * The reader's own faces, one for each reaction, and answering a day or a post with them. An answer shows at once and
+ * The reader's own faces, one for each reaction, and answering a day, a post or a chat message with them. An answer shows at once and
  * goes up behind whatever comes next, one after the other, so the server hears them in the order they were given. A face
  * that found no connection stays in its place and goes along with the next tap on it.
  */
 
-/** What is answered: a day or a post. */
-export interface Answerable {
+/** What is answered: a day or a post, or a message, which takes a few emoji more. */
+export interface Answerable<Mark extends MessageMark = RojMark> {
   id: string;
   /** Where its reaction is put. */
   path: string;
-  reaction: RojMark | null;
+  reaction: Mark | null;
   reactionFace?: string | null;
   /** Shows the answer where it belongs, and what stood there before when it is refused. */
-  note: (reaction: RojMark | null, face: string | null) => void;
+  note: (reaction: Mark | null, face: string | null) => void;
 }
 
 /** How a reaction goes: with a new picture, or as the emoji alone, which is remembered for the next one. */
@@ -74,27 +75,28 @@ export type FaceWay = 'face' | 'plain' | 'take';
 
 export interface FacesNow {
   /** The face that goes with a mark, or null for the emoji alone. */
-  face: (mark: RojMark) => string | null;
+  face: (mark: MessageMark) => string | null;
   /** The kept one's id, once the server has it. */
-  id: (mark: RojMark) => string | null;
-  checking: (mark: RojMark) => boolean;
-  way: (mark: RojMark) => FaceWay;
+  id: (mark: MessageMark) => string | null;
+  checking: (mark: MessageMark) => boolean;
+  way: (mark: MessageMark) => FaceWay;
   /** Its owner chose to send this one as the emoji alone. */
-  plain: (mark: RojMark) => boolean;
+  plain: (mark: MessageMark) => boolean;
   /** The picture, or null for one deleted since. */
   still: (picture: string | null) => string | null;
 }
 
 function facesOf(state: Held): FacesNow {
-  const kept = (mark: RojMark): RojFace | undefined => state.kept.find((f) => f.reaction === mark);
-  const taken = (mark: RojMark): PickedPicture | undefined => (mark === ROJ_NOW ? undefined : state.taken[mark]);
-  const face = (mark: RojMark): string | null => taken(mark)?.uri ?? kept(mark)?.picture ?? null;
+  const kept = (mark: MessageMark): RojFace | undefined => state.kept.find((f) => f.reaction === mark);
+  const taken = (mark: MessageMark): PickedPicture | undefined => (isRojReaction(mark) ? state.taken[mark] : undefined);
+  const face = (mark: MessageMark): string | null => taken(mark)?.uri ?? kept(mark)?.picture ?? null;
   return {
     face,
     id: (mark) => kept(mark)?.id ?? null,
     checking: (mark) => kept(mark)?.checking ?? false,
     way: (mark) => {
       if (mark === ROJ_NOW) return 'take';
+      if (!isRojReaction(mark)) return 'plain';
       if (face(mark)) return 'face';
       // Before they are read, the server is left to use the face it has.
       return !state.read || state.plain.includes(mark) ? 'plain' : 'take';
@@ -136,14 +138,16 @@ function setPlain(userId: string, mark: RojReaction, plain: boolean): void {
 const without = (mark: RojReaction): Held['taken'] => Object.fromEntries(Object.entries(held.taken).filter(([m]) => m !== mark));
 
 /** What the server last said about a day while answers to it are under way, to go back to when one is refused. */
-const known = new Map<string, { reaction: RojMark | null; face: string | null }>();
+const known = new Map<string, { reaction: MessageMark | null; face: string | null }>();
 const latest = new Map<string, number>();
 let turns = 0;
 let queue: Promise<unknown> = Promise.resolve();
 
-export interface Answered<Put extends RojReactionPut = RojReactionPut> {
+export interface Answered<Put = RojReactionPut> {
   /** Why it did not go through, in words for the reader. */
   error?: string;
+  /** The server's own refusal, for a screen that says it in its own place. */
+  refused?: ApiError;
   /** A person looks at the picture before anyone else sees it. */
   checking?: boolean;
   /** No later answer to the same thing is on its way, so what the server says about it stands. */
@@ -152,7 +156,12 @@ export interface Answered<Put extends RojReactionPut = RojReactionPut> {
 }
 
 /** Answers with the face there is or a new `shot`, with the emoji alone (`plain`), or, with null, takes the answer off. */
-export function answer<Put extends RojReactionPut = RojReactionPut>(sender: Sender, to: Answerable, mark: RojMark | null, { shot, plain = false }: AnswerHow = {}): Promise<Answered<Put>> {
+export function answer<Mark extends MessageMark, Put extends RojReactionPut<Mark>>(
+  sender: Sender,
+  to: Answerable<Mark>,
+  mark: Mark | null,
+  { shot, plain = false }: AnswerHow = {},
+): Promise<Answered<Put>> {
   const { id } = to;
   turns += 1;
   const turn = turns;
@@ -170,10 +179,10 @@ export function answer<Put extends RojReactionPut = RojReactionPut>(sender: Send
   const run = queue.then(async (): Promise<Answered<Put>> => {
     // Changed again since: only a face to be kept still has to go up.
     if (latest.get(id) !== turn && !(picture && isRojReaction(mark))) return {};
-    const said = await tell<Put>(sender, to, mark, picture, plain);
+    const said = await tell<Mark, Put>(sender, to, mark, picture, plain);
     if (latest.get(id) !== turn) return said;
     const now = known.get(id);
-    if (said.error !== undefined && now) to.note(now.reaction, now.face);
+    if (said.error !== undefined && now) to.note(now.reaction as Mark | null, now.face);
     known.delete(id);
     latest.delete(id);
     return { ...said, stands: true };
@@ -182,8 +191,8 @@ export function answer<Put extends RojReactionPut = RojReactionPut>(sender: Send
   return run;
 }
 
-async function tell<Put extends RojReactionPut>({ client, userId, t, locale }: Sender, { id, path }: Answerable, mark: RojMark | null, picture: PickedPicture | undefined, plain: boolean): Promise<Answered<Put>> {
-  const body: NewRojReaction = { emoji: mark, ...(plain ? { plain } : {}) };
+async function tell<Mark extends MessageMark, Put extends RojReactionPut<Mark>>({ client, userId, t, locale }: Sender, { id, path }: Answerable<Mark>, mark: Mark | null, picture: PickedPicture | undefined, plain: boolean): Promise<Answered<Put>> {
+  const body: NewRojReaction<Mark> = { emoji: mark, ...(plain ? { plain } : {}) };
   /** The face is of no use any more: refused, or with the server now. */
   const letGo = (): void => {
     if (isRojReaction(mark) && held.userId === userId && held.taken[mark] === picture) set({ ...held, taken: without(mark) });
@@ -199,7 +208,7 @@ async function tell<Put extends RojReactionPut>({ client, userId, t, locale }: S
   const res = await client.put<Put>(path, body);
   if (!res.ok) {
     if (picture && !notReached(res.error)) letGo();
-    return { error: describeError(res.error, t) };
+    return { error: describeError(res.error, t), refused: res.error };
   }
   const reactionFace = picture?.uri ?? res.data.reactionFace;
   known.set(id, { reaction: res.data.reaction, face: reactionFace });
@@ -213,12 +222,12 @@ async function tell<Put extends RojReactionPut>({ client, userId, t, locale }: S
 }
 
 /** The emoji alone is no longer what its owner wants for a mark: the next tap on it takes a picture. */
-export function forgetPlain({ userId }: Pick<Sender, 'userId'>, mark: RojMark): void {
+export function forgetPlain({ userId }: Pick<Sender, 'userId'>, mark: MessageMark): void {
   if (isRojReaction(mark)) setPlain(userId, mark, false);
 }
 
 /** Deletes a kept face: every day and post it stands on goes back to the emoji. */
-export async function deleteFace({ client, userId, t }: Sender, mark: RojMark): Promise<string | null> {
+export async function deleteFace({ client, userId, t }: Sender, mark: MessageMark): Promise<string | null> {
   if (!isRojReaction(mark)) return null;
   const faces = facesOf(mineOf(userId));
   const id = faces.id(mark);

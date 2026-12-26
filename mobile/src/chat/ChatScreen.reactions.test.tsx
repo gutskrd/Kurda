@@ -14,11 +14,16 @@ vi.mock('./useChatSocket', () => ({
     live.send = onEvent;
   },
 }));
+// The camera is a screen of its own (roj/RojFaces.test.tsx); here only what a chat does with it.
+vi.mock('../roj/FaceCameraOver', () => ({
+  FaceCameraOver: ({ mark, who, onGive }: { mark: string; who: string; onGive: (how: object) => void }) => <button onClick={() => onGive({ plain: true })}>{`camera ${mark} ${who}`}</button>,
+}));
 import { act, cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { Alert, type AlertButton } from 'react-native';
 import { renderWithProviders } from '../reports/testing/harness';
 import { patchReactNativeWeb } from '../reports/testing/rnWebPatches';
 import { fail, fakeClient, ok, testAuth } from '../reports/testing/auth';
+import { resetFaces } from '../roj/faces';
 import { ChatScreen } from './ChatScreen';
 import { resetChatDrafts } from './drafts';
 
@@ -26,6 +31,7 @@ patchReactNativeWeb({ reduceMotion: true });
 afterEach(() => {
   resetChatDrafts();
   cleanup();
+  resetFaces();
   vi.restoreAllMocks();
 });
 
@@ -43,7 +49,7 @@ const from = (id: string, senderId: string, body: string, ago: number, more: Rec
 });
 
 function open(routes: Record<string, unknown>) {
-  const client = fakeClient({ 'POST /chat/u2/read': ok({ ok: true }), ...routes } as never);
+  const client = fakeClient({ 'POST /chat/u2/read': ok({ ok: true }), 'GET /roj/faces': ok({ faces: [] }), ...routes } as never);
   testAuth.client = client;
   testAuth.user = { ...testAuth.user, id: 'me', username: 'me' };
   renderWithProviders(<ChatScreen userId="u2" username="rojda" onExit={() => undefined} />);
@@ -65,94 +71,138 @@ async function hold(words: string): Promise<HTMLElement> {
   return menu;
 }
 
+const pile = () => screen.queryByRole('button', { name: /^Reactions: / });
+const piled = () => pile()?.getAttribute('aria-label')?.replace('Reactions: ', '') ?? null;
+const HEART = 'https://pics.test/heart.webp';
+const keeps = (reaction: string, picture: string) => ok({ faces: [{ id: 'f1', reaction, picture, checking: false }] });
+/** What the server says to a reaction. */
+const put = (reaction: string | null, over: Record<string, unknown> = {}) =>
+  ok({ reaction, reactionFace: null, checking: false, kept: null, reactions: reaction ? [{ emoji: reaction, count: 1, mine: true }] : [], faces: [], ...over });
+const sent = (client: { calls: { method: string; body?: unknown }[] }) => client.calls.filter((c) => c.method === 'PUT').map((c) => c.body);
+
 describe('reacting to a message', () => {
-  it('shows the reactions under a message, the reader’s own chosen, and counts above one', async () => {
+  it('shows who reacted at the foot of a message: their faces, and how many more', async () => {
     open({
       'GET /chat/u2/messages': ok({
         messages: [
           from('m1', 'u2', 'Silav', 3, {
             reactions: [
-              { emoji: '😂', count: 2, mine: true },
-              { emoji: '❤️', count: 1, mine: false },
+              { emoji: '😍', count: 1, mine: false },
+              { emoji: '❤️', count: 1, mine: true },
             ],
+            faces: [{ userId: 'u2', reaction: '😍', face: HEART, faceId: 'f9' }],
           }),
         ],
       }),
     });
     await screen.findByText('Silav');
-    const laugh = screen.getByRole('button', { name: '😂 2' });
-    expect(laugh.getAttribute('aria-selected')).toBe('true');
-    expect(laugh.textContent).toBe('😂2');
-    expect(screen.getByRole('button', { name: '❤️ 1' }).getAttribute('aria-selected')).toBe('false');
-    // One alone shows no count.
-    expect(screen.getByRole('button', { name: '❤️ 1' }).textContent).toBe('❤️');
+    expect(piled()).toBe('😍 1, ❤️ 1');
+    expect(pile()!.querySelector('img')?.getAttribute('src')).toBe(HEART);
+    expect(pile()!.textContent).toContain('❤️');
   });
 
   it('puts a reaction on from the menu at once, and the server’s answer settles it', async () => {
     const client = open({
       'GET /chat/u2/messages': ok({ messages: [from('m1', 'u2', 'Silav', 3)] }),
-      'PUT /chat/u2/messages/m1/reaction': ok({ reactions: [{ emoji: '❤️', count: 2, mine: true }] }),
+      'PUT /chat/u2/messages/m1/reaction': put('❤️', { reactions: [{ emoji: '❤️', count: 2, mine: true }] }),
     });
     const menu = await hold('Silav');
-    fireEvent.click(within(menu).getByRole('button', { name: 'React with ❤️' }));
+    fireEvent.click(within(menu).getByRole('radio', { name: 'React with ❤️' }));
+    expect(piled()).toBe('❤️ 1');
     await waitFor(() => expect(screen.queryByTestId('message-menu')).toBeNull());
-    expect(client.calls.find((c) => c.method === 'PUT')).toEqual({ method: 'PUT', path: '/chat/u2/messages/m1/reaction', body: { emoji: '❤️' } });
-    // Someone else reacted the same in the meantime: the answer counts them too.
-    expect((await screen.findByRole('button', { name: '❤️ 2' })).getAttribute('aria-selected')).toBe('true');
+    expect(client.calls.find((c) => c.method === 'PUT')).toMatchObject({ path: '/chat/u2/messages/m1/reaction', body: { emoji: '❤️' } });
+    // The other side reacted the same in the meantime: the answer counts them too.
+    await waitFor(() => expect(piled()).toBe('❤️ 2'));
   });
 
-  it('offers the reader’s own reaction as one to take off, and a chip takes it off too', async () => {
+  it('sends the face kept for a reaction, shown before the server has answered', async () => {
     const client = open({
-      'GET /chat/u2/messages': ok({ messages: [from('m1', 'u2', 'Silav', 3, { reactions: [{ emoji: '👍', count: 1, mine: true }] })] }),
-      'PUT /chat/u2/messages/m1/reaction': ok({ reactions: [] }),
+      'GET /chat/u2/messages': ok({ messages: [from('m1', 'u2', 'Silav', 3)] }),
+      'GET /roj/faces': keeps('😍', HEART),
+      'PUT /chat/u2/messages/m1/reaction': put('😍', { reactionFace: HEART, faces: [{ userId: 'me', reaction: '😍', face: HEART, faceId: 'f1' }] }),
     });
     const menu = await hold('Silav');
-    const own = within(menu).getByRole('button', { name: 'Remove your 👍' });
-    expect(own.getAttribute('aria-selected')).toBe('true');
-    // Closed with nothing done.
-    fireEvent.click(within(menu).getByRole('button', { name: 'Close' }));
-    await waitFor(() => expect(screen.queryByTestId('message-menu')).toBeNull());
-    expect(client.calls.some((c) => c.method === 'PUT')).toBe(false);
-
-    fireEvent.click(screen.getByRole('button', { name: '👍 1' }));
-    await waitFor(() => expect(screen.queryByRole('button', { name: '👍 1' })).toBeNull());
-    expect(client.calls.find((c) => c.method === 'PUT')?.body).toEqual({ emoji: null });
+    fireEvent.click(await within(menu).findByRole('radio', { name: '😍, your photo' }));
+    expect(pile()!.querySelector('img')?.getAttribute('src')).toBe(HEART);
+    await waitFor(() => expect(sent(client)).toEqual([{ emoji: '😍' }]));
+    expect(screen.queryByText(/^camera/)).toBeNull();
   });
 
-  it('puts the chips back as they were when the server refuses, and says why', async () => {
+  it('takes the picture first where there is none yet, saying who will see it', async () => {
+    const client = open({
+      'GET /chat/u2/messages': ok({ messages: [from('m1', 'u2', 'Silav', 3)] }),
+      'GET /roj/faces': ok({ faces: [] }),
+      'PUT /chat/u2/messages/m1/reaction': put('👍'),
+    });
+    const menu = await hold('Silav');
+    fireEvent.click(within(menu).getByRole('radio', { name: 'React with 👍' }));
+    const camera = await screen.findByText('camera 👍 Only rojda can see your face.');
+    expect(pile()).toBeNull();
+    fireEvent.click(camera);
+    expect(piled()).toBe('👍 1');
+    await waitFor(() => expect(sent(client)).toEqual([{ emoji: '👍', plain: true }]));
+  });
+
+  it('takes the reader’s own off by choosing it again, or from who reacted', async () => {
+    const client = open({
+      'GET /chat/u2/messages': ok({ messages: [from('m1', 'u2', 'Silav', 3, { reactions: [{ emoji: '🙏', count: 1, mine: true }] })] }),
+      'PUT /chat/u2/messages/m1/reaction': (body: { emoji: string | null }) => put(body.emoji),
+      'GET /chat/u2/messages/m1/reactions': ok({ people: [{ user: { id: 'me', username: 'me', displayName: null, avatarUrl: null }, reacted: { reaction: '🙏', face: null, faceId: null } }] }),
+    });
+    const own = within(await hold('Silav')).getByRole('radio', { name: 'React with 🙏' });
+    expect(own.getAttribute('aria-checked')).toBe('true');
+    fireEvent.click(own);
+    await waitFor(() => expect(pile()).toBeNull());
+    await waitFor(() => expect(sent(client)).toEqual([{ emoji: null }]));
+
+    await waitFor(() => expect(screen.queryByTestId('message-menu')).toBeNull());
+    fireEvent.click(within(await hold('Silav')).getByRole('radio', { name: 'React with 🙏' }));
+    await waitFor(() => expect(sent(client)).toHaveLength(2));
+    fireEvent.click(pile()!);
+    fireEvent.click(await screen.findByTestId('roj-reacted-me'));
+    fireEvent.click(await screen.findByText('Take it off here'));
+    await waitFor(() => expect(pile()).toBeNull());
+    expect(sent(client).at(-1)).toEqual({ emoji: null });
+  });
+
+  it('puts the message back as it was when the server refuses, and says why', async () => {
     open({
-      'GET /chat/u2/messages': ok({ messages: [from('m1', 'u2', 'Silav', 3, { reactions: [{ emoji: '😮', count: 1, mine: false }] })] }),
+      'GET /chat/u2/messages': ok({ messages: [from('m1', 'u2', 'Silav', 3, { reactions: [{ emoji: '😲', count: 1, mine: false }] })] }),
       'PUT /chat/u2/messages/m1/reaction': fail({ code: 'NOT_FRIENDS', message: 'not friends', status: 403 }),
     });
     const menu = await hold('Silav');
-    fireEvent.click(within(menu).getByRole('button', { name: 'React with 🙏' }));
-    await waitFor(() => expect(screen.queryByLabelText('🙏 1')).toBeNull());
-    expect(screen.getByLabelText('😮 1')).toBeTruthy();
+    fireEvent.click(within(menu).getByRole('radio', { name: 'React with 🙏' }));
+    expect(piled()).toBe('😲 1, 🙏 1');
+    await waitFor(() => expect(piled()).toBe('😲 1'));
     expect(screen.getByRole('alert')).toBeTruthy();
-    // No longer friends: the chips are only shown, and a hold offers no reactions.
-    expect(screen.queryByRole('button', { name: '😮 1' })).toBeNull();
+    // No longer friends: a hold offers no reactions, and nothing to answer with.
     const again = await hold('Silav');
-    expect(within(again).queryByRole('button', { name: /^React with / })).toBeNull();
+    expect(within(again).queryByRole('radio')).toBeNull();
+    expect(within(again).queryByTestId('message-reply')).toBeNull();
   });
 
   it('shows what the other side and the reader’s other devices change, as it happens', async () => {
     open({ 'GET /chat/u2/messages': ok({ messages: [from('m1', 'me', 'Ez hatim', 3), from('m2', 'u2', 'Baş e', 2)] }) });
     await screen.findByText('Baş e');
-    act(() => live.send({ type: 'dm_reaction', from: 'u2', to: 'me', messageId: 'm1', emoji: '❤️', was: null }));
-    expect(screen.getByRole('button', { name: '❤️ 1' }).getAttribute('aria-selected')).toBe('false');
-    act(() => live.send({ type: 'dm_reaction', from: 'u2', to: 'me', messageId: 'm1', emoji: '😂', was: '❤️' }));
-    expect(screen.queryByRole('button', { name: '❤️ 1' })).toBeNull();
+    act(() => live.send({ type: 'dm_reaction', from: 'u2', to: 'me', messageId: 'm1', emoji: '😍', was: null, face: HEART, faceId: 'f9' }));
+    expect(piled()).toBe('😍 1');
+    expect(pile()!.querySelector('img')?.getAttribute('src')).toBe(HEART);
+    act(() => live.send({ type: 'dm_reaction', from: 'u2', to: 'me', messageId: 'm1', emoji: '😂', was: '😍', face: null, faceId: null }));
+    expect(piled()).toBe('😂 1');
+    expect(pile()!.querySelector('img')).toBeNull();
+    act(() => live.send({ type: 'dm_reaction', from: 'u2', to: 'me', messageId: 'm1', emoji: null, was: '😂' }));
+    expect(pile()).toBeNull();
     // The reader's own, from their other phone.
     act(() => live.send({ type: 'dm_reaction', from: 'me', to: 'u2', messageId: 'm2', emoji: '👍', was: null }));
-    expect(screen.getByRole('button', { name: '👍 1' }).getAttribute('aria-selected')).toBe('true');
+    expect(piled()).toBe('👍 1');
     // Another chat's change touches nothing here.
     act(() => live.send({ type: 'dm_reaction', from: 'u3', to: 'me', messageId: 'm2', emoji: '😢', was: null }));
-    expect(screen.queryByRole('button', { name: '😢 1' })).toBeNull();
+    expect(piled()).toBe('👍 1');
     // Unsent on their side: the words go and a quiet line stays in their place.
     act(() => live.send({ type: 'dm_unsent', from: 'u2', to: 'me', messageId: 'm2' }));
     expect(screen.queryByText('Baş e')).toBeNull();
     expect(screen.getByText('This message was unsent')).toBeTruthy();
-    expect(screen.queryByRole('button', { name: '👍 1' })).toBeNull();
+    expect(pile()).toBeNull();
   });
 });
 
@@ -179,7 +229,7 @@ describe('unsending a message', () => {
     act(() => asked[0]!.buttons[1]!.onPress?.());
     expect(screen.queryByText('Bibore')).toBeNull();
     expect(screen.getByText('You unsent a message')).toBeTruthy();
-    expect(screen.queryByRole('button', { name: '😢 1' })).toBeNull();
+    expect(pile()).toBeNull();
     expect(client.calls.some((c) => c.method === 'DELETE' && c.path === '/chat/u2/messages/m1')).toBe(true);
   });
 

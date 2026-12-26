@@ -348,6 +348,10 @@ describe('DmThread, reactions and unsending', () => {
     expect(await screen.findByRole('button', { name: '🙏 1' })).toHaveAttribute('aria-pressed', 'true');
     expect(calls.find((c) => c.method === 'PUT')).toMatchObject({ body: { emoji: '🙏' } });
     expect(calls.find((c) => c.method === 'PUT')!.url).toMatch(/\/chat\/u-rojda\/messages\/m1\/reaction$/);
+    // One of the six with a face goes without it from here.
+    await menuOf('Silav');
+    await userEvent.click(screen.getByRole('menuitemradio', { name: '😂' }));
+    await waitFor(() => expect(calls.filter((c) => c.method === 'PUT').at(-1)).toMatchObject({ body: { emoji: '😂', plain: true } }));
   });
 
   it('shows what the other side changes as it happens, and nothing from another chat', async () => {

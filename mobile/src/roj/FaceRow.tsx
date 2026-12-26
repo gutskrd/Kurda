@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type ReactElement } from 'react';
 import { Animated, Easing, StyleSheet, View } from 'react-native';
-import { ROJ_MARKS, ROJ_NOW, type RojMark } from '@kurda/shared';
+import { ROJ_MARKS, ROJ_NOW, type MessageMark, type RojMark } from '@kurda/shared';
 import { useMotionAlive } from '../a11y/useMotionAlive';
 import { useReducedMotion } from '../a11y/useReducedMotion';
 import { haptic } from '../feedback/haptics';
@@ -76,11 +76,6 @@ export function FaceRow({
   const kept = ROJ_MARKS.map((mark) => faces.face(mark)).filter((face) => face !== null).join(' ');
   useEffect(() => fetchAhead(kept.split(' ')), [kept]);
   if (!here) return null;
-  const change = (): void => {
-    haptic('select');
-    onRow('change');
-  };
-
   const pitch = Math.min(WIDEST, (width - 2 * spacing.sm) / ROJ_MARKS.length);
   const round = Math.round(Math.min(ROUND, pitch - AIR));
   return (
@@ -103,37 +98,87 @@ export function FaceRow({
         testID="roj-react-row"
       >
         <ReachGroup gap={0}>
-          {ROJ_MARKS.map((mark, at) => {
-            const chosen = mine === mark;
-            const made = faces.face(mark);
-            const face = chosen ? mineFace : made;
-            const own = made !== null || faces.plain(mark);
-            const label = mark === ROJ_NOW ? t('roj.face.now') : t(face ? 'roj.face.mine' : 'chat.reactions.with', { emoji: mark });
-            return (
-              <PressableScale
-                key={mark}
-                onPress={() => (!changing ? onPick(mark) : own ? onDelete(mark) : onRow('open'))}
-                onLongPress={own && !changing ? change : undefined}
-                delayLongPress={HOLD_MS}
-                accessibilityRole="radio"
-                accessibilityState={{ checked: chosen }}
-                accessibilityLabel={label}
-                accessibilityActions={own ? [{ name: 'delete', label: t('common.delete') }] : undefined}
-                onAccessibilityAction={own ? () => onDelete(mark) : undefined}
-                testID={`roj-react-${at}`}
-                style={[styles.reaction, { width: pitch }]}
-              >
-                <Animated.View style={own && { transform: [{ rotate: lean }] }}>
-                  <Fading face={face} mark={mark} size={round}>
-                    <FaceRound mark={mark} face={face} size={round} ink={ink} ring={chosen} empty={mark !== ROJ_NOW && faces.way(mark) === 'take'} cross={changing && own} />
-                  </Fading>
-                </Animated.View>
-              </PressableScale>
-            );
-          })}
+          {ROJ_MARKS.map((mark, at) => (
+            <FaceButton
+              key={mark}
+              mark={mark}
+              chosen={mine === mark}
+              mineFace={mineFace}
+              faces={faces}
+              changing={changing}
+              lean={lean}
+              size={{ width: pitch, height: FACE_ROW, round }}
+              ink={ink}
+              onPick={onPick}
+              onRow={onRow}
+              onDelete={onDelete}
+              testID={`roj-react-${at}`}
+            />
+          ))}
         </ReachGroup>
       </Animated.View>
     </>
+  );
+}
+
+/** One of a row of reactions, the reader's own face where there is one: a tap picks it, holding it lets the row be changed. */
+export function FaceButton<Mark extends MessageMark>({
+  mark,
+  chosen,
+  mineFace,
+  faces,
+  changing,
+  lean,
+  size,
+  ink,
+  onPick,
+  onRow,
+  onDelete,
+  testID,
+}: {
+  mark: Mark;
+  /** It is the answer given, with the face that went with it. */
+  chosen: boolean;
+  mineFace: string | null;
+  faces: FacesNow;
+  changing: boolean;
+  /** How far the faces lean now (`useSway`). */
+  lean: Animated.AnimatedInterpolation<string>;
+  size: { width: number; height: number; round: number };
+  ink?: string;
+  onPick: (mark: Mark) => void;
+  onRow: (row: FaceRowState) => void;
+  onDelete: (mark: Mark) => void;
+  testID: string;
+}): React.JSX.Element {
+  const { t } = useI18n();
+  const made = faces.face(mark);
+  const face = chosen ? mineFace : made;
+  const own = made !== null || faces.plain(mark);
+  const { round } = size;
+  const change = (): void => {
+    haptic('select');
+    onRow('change');
+  };
+  return (
+    <PressableScale
+      onPress={() => (!changing ? onPick(mark) : own ? onDelete(mark) : onRow('open'))}
+      onLongPress={own && !changing ? change : undefined}
+      delayLongPress={HOLD_MS}
+      accessibilityRole="radio"
+      accessibilityState={{ checked: chosen }}
+      accessibilityLabel={mark === ROJ_NOW ? t('roj.face.now') : t(face ? 'roj.face.mine' : 'chat.reactions.with', { emoji: mark })}
+      accessibilityActions={own ? [{ name: 'delete', label: t('common.delete') }] : undefined}
+      onAccessibilityAction={own ? () => onDelete(mark) : undefined}
+      testID={testID}
+      style={[styles.reaction, { width: size.width, height: size.height }]}
+    >
+      <Animated.View style={own && { transform: [{ rotate: lean }] }}>
+        <Fading face={face} mark={mark} size={round}>
+          <FaceRound mark={mark} face={face} size={round} ink={ink} ring={chosen} empty={mark !== ROJ_NOW && faces.way(mark) === 'take'} cross={changing && own} />
+        </Fading>
+      </Animated.View>
+    </PressableScale>
   );
 }
 
@@ -163,7 +208,7 @@ export function useComing(on: boolean): Coming {
  * there-and-back is a single timing with its easing written into the interpolation, because only that loops wholly on
  * the native side, without a wait for JavaScript at either end. Upright under Reduce Motion.
  */
-function useSway(on: boolean, rtl: boolean): Animated.AnimatedInterpolation<string> {
+export function useSway(on: boolean, rtl: boolean): Animated.AnimatedInterpolation<string> {
   const alive = useMotionAlive();
   const [beat] = useState(() => new Animated.Value(0));
   const [much] = useState(() => new Animated.Value(0));
@@ -186,7 +231,7 @@ function useSway(on: boolean, rtl: boolean): Animated.AnimatedInterpolation<stri
 }
 
 /** A round whose face was just deleted: the picture melts into the empty place it leaves. */
-function Fading({ face, mark, size, children }: { face: string | null; mark: RojMark; size: number; children: ReactElement }): React.JSX.Element {
+function Fading({ face, mark, size, children }: { face: string | null; mark: MessageMark; size: number; children: ReactElement }): React.JSX.Element {
   const reduce = useReducedMotion();
   const [was, setWas] = useState(face);
   const [gone, setGone] = useState<string | null>(null);
@@ -241,5 +286,5 @@ const FADE_MS = 220;
 
 const styles = StyleSheet.create({
   row: { position: 'absolute', left: spacing.sm, right: spacing.sm, justifyContent: 'center' },
-  reaction: { height: FACE_ROW, alignItems: 'center', justifyContent: 'center' },
+  reaction: { alignItems: 'center', justifyContent: 'center' },
 });

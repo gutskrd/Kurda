@@ -34,7 +34,7 @@ import { byTime, THREAD_POLL_FALLBACK } from './threadShared';
 import { useMessageActions } from './useMessageActions';
 import { SafetyNote } from './SafetyNote';
 import { restrictionOf } from '../reports/restriction';
-import { isMessageReaction, type MessageReaction } from '@kurda/shared';
+import { isMessageMark, type MessageMark } from '@kurda/shared';
 
 /** A message as the thread draws it: the server's, or one of the reader's own that is not sent yet. */
 type Shown = DmMessage & { pending?: Unsent['pending'] };
@@ -294,7 +294,7 @@ function Thread({ otherId, otherName, onSent, onClose, className = '' }: DmThrea
     (env: RealtimeEventEnvelope) => {
       const ev = env.event as { from?: unknown; to?: unknown; messageId?: unknown; emoji?: unknown; was?: unknown };
       if (!inThisChat(ev) || typeof ev.messageId !== 'string') return;
-      const known = (v: unknown): MessageReaction | null => (isMessageReaction(v) ? v : null);
+      const known = (v: unknown): MessageMark | null => (isMessageMark(v) ? v : null);
       actions.live(ev.messageId, { was: known(ev.was), now: known(ev.emoji), mine: ev.from === user?.id });
     },
     [actions, inThisChat, user?.id],

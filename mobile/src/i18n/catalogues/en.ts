@@ -5984,4 +5984,11 @@ export const en: Catalog = {
   'memories.deleteAsk': 'Delete “{name}”?',
   'memories.deleteNote': 'Days older than 30 days are then gone for good.',
   'follow.mine': 'Following',
+  'chat.reply': 'Reply',
+  'chat.quote.gone': 'This message is gone.',
+  'chat.quote.show': 'Show the message it answers',
+  'chat.quote.far': 'That message is further up. Scroll up to find it.',
+  'chat.face.who': 'Only {name} can see your face.',
+  'chat.face.group': 'Your friends and the adults in this group can see your face.',
+  'chat.face.groupFriends': 'Only your friends in this group can see your face.',
 };

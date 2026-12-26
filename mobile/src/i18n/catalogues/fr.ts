@@ -5992,4 +5992,11 @@ export const fr: Catalog = {
   'memories.deleteAsk': 'Supprimer « {name} » ?',
   'memories.deleteNote': 'Les jours de plus de 30 jours seront perdus pour de bon.',
   'follow.mine': 'Suivis',
+  'chat.reply': 'Répondre',
+  'chat.quote.gone': 'Ce message n’est plus là.',
+  'chat.quote.show': 'Voir le message auquel il répond',
+  'chat.quote.far': 'Ce message est plus haut. Fais défiler vers le haut pour le retrouver.',
+  'chat.face.who': '{name} est la seule personne à voir ton visage.',
+  'chat.face.group': 'Tes amis et les adultes de ce groupe peuvent voir ton visage.',
+  'chat.face.groupFriends': 'Seuls tes amis de ce groupe peuvent voir ton visage.',
 };

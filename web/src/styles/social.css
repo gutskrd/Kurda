@@ -933,6 +933,22 @@
     transform: none;
   }
 }
+/* the message an answer is to, over the answer (chat/MessageQuote.tsx) */
+.bubble-quote {
+  display: grid;
+  margin: 0 0 6px;
+  padding: 6px 10px;
+  border-inline-start: 3px solid currentcolor;
+  border-radius: var(--r-sm);
+  background: color-mix(in srgb, currentcolor 10%, transparent);
+  font-size: var(--text);
+}
+.bubble-quote > * {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 /* the chips under a message (chat/ReactionChips.tsx), tucked to its side and just under its edge */
 .reaction-chips {
   --reach-room-x: 4px;

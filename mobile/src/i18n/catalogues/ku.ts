@@ -5991,4 +5991,11 @@ export const ku: Catalog = {
   'memories.deleteAsk': '“{name}” jê bibî?',
   'memories.deleteNote': 'Rojên ji 30 rojan kevintir wê demê ji bo her tim winda dibin.',
   'follow.mine': 'Tu dişopînî',
+  'chat.reply': 'Bersivê bide',
+  'chat.quote.gone': 'Ev peyam êdî tune ye.',
+  'chat.quote.show': 'Peyama ku bersiv jê re hatiye dayîn nîşan bide',
+  'chat.quote.far': 'Ew peyam kevintir e. Ji bo ku wê bibînî, ber bi jor ve here.',
+  'chat.face.who': 'Tenê {name} dikare rûyê te bibîne.',
+  'chat.face.group': 'Hevalên te û mezinên di vê komê de dikarin rûyê te bibînin.',
+  'chat.face.groupFriends': 'Tenê hevalên te yên di vê komê de dikarin rûyê te bibînin.',
 };

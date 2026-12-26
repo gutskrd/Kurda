@@ -6007,7 +6007,14 @@ export type TranslationKey =
   | 'memories.change'
   | 'memories.deleteAsk'
   | 'memories.deleteNote'
-  | 'follow.mine';
+  | 'follow.mine'
+  | 'chat.reply'
+  | 'chat.quote.gone'
+  | 'chat.quote.show'
+  | 'chat.quote.far'
+  | 'chat.face.who'
+  | 'chat.face.group'
+  | 'chat.face.groupFriends';
 
 /** One language's strings, every key required, so a missing one is a type error in that language's file. */
 export type Catalog = Record<TranslationKey, string>;

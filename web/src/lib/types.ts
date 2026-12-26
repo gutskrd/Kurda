@@ -1,7 +1,7 @@
 /** API contract types for the web client, matching the phone's (mobile/src/api/types.ts). */
 import type { AccountHold, FeedImage, FriendStatus, HereView, LessonLang, LetterDecor, SupervisionState, LeagueTier, PendingPicture, PictureRejection, PictureReviewState, PostPollView, PostQuoteView, ProfileBadge, ProfileCounts, ProfileLeague, ProfileWordTag, RoadView, ShowcaseBadge, StreakRepairOffer, GardenGlimpse, ReplyRule } from '@kurda/shared';
 
-import type { ChatGameRef, ChatMessageKind, ChatThanksRef, GiftCard, GroupNotifications, GroupStanding, MessageReactionExtras, PostGifts } from '@kurda/shared';
+import type { ChatGameRef, ChatMessageKind, ChatQuote, ChatThanksRef, GiftCard, GroupNotifications, GroupStanding, MessageReactionExtras, PostGifts } from '@kurda/shared';
 
 /** Every API call returns a result; callers never try/catch fetch. */
 export type ApiResult<T> = { ok: true; data: T } | { ok: false; error: ApiError };
@@ -356,6 +356,8 @@ export interface ChatExtras {
   thanks?: ChatThanksRef | null;
   /** for a sticker, which one (shared `StickerKind`) */
   sticker?: string | null;
+  /** the message it answers */
+  replyTo?: ChatQuote | null;
 }
 
 /** A one-to-one direct message. */

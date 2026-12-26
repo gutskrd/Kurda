@@ -1,5 +1,5 @@
 import { StyleSheet, View } from 'react-native';
-import { ROJ_NOW, type RojMark } from '@kurda/shared';
+import { ROJ_NOW, type MessageMark } from '@kurda/shared';
 import { decorative } from '../a11y/a11y';
 import { useDirection } from '../reports/direction';
 import { Icon } from '../theme/Icon';
@@ -25,7 +25,7 @@ export function FaceRound({
   piled = false,
   more = null,
 }: {
-  mark: RojMark;
+  mark: MessageMark;
   /** The picture, or null for the emoji alone. */
   face: string | null;
   size: number;
@@ -78,7 +78,7 @@ export function FaceRound({
 }
 
 /** What a face stands for, at the foot of a round of this `size`: the emoji, or the camera of one taken on the spot. */
-export function FaceBadge({ mark, size }: { mark: RojMark; size: number }): React.JSX.Element {
+export function FaceBadge({ mark, size }: { mark: MessageMark; size: number }): React.JSX.Element {
   const dir = useDirection();
   const end = dir.row === 'row-reverse' ? { left: -size * 0.03 } : { right: -size * 0.03 };
   const badge = Math.round(size * (size >= LARGE ? 0.34 : 0.44));
@@ -91,7 +91,7 @@ export function FaceBadge({ mark, size }: { mark: RojMark; size: number }): Reac
 }
 
 /** The sign itself: the emoji, or a camera for a face taken on the spot. */
-function Mark({ mark, size, color }: { mark: RojMark; size: number; color: string }): React.JSX.Element {
+function Mark({ mark, size, color }: { mark: MessageMark; size: number; color: string }): React.JSX.Element {
   if (mark === ROJ_NOW) return <Icon name="camera" size={size * 0.86} color={color} />;
   return (
     <Text allowFontScaling={false} style={[styles.mark, { fontSize: size, lineHeight: size * 1.22 }]}>

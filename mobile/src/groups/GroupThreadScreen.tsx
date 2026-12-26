@@ -1,12 +1,13 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useFocusEffect } from '@react-navigation/native';
 import { Alert, FlatList, ScrollView, StyleSheet, View } from 'react-native';
-import { Text } from '../theme/Text';
+import { showNotice } from '../theme/notice';
+import { Text, type TextInput } from '../theme/Text';
 import { Pressable } from '../theme/Pressable';
 import {
   canModerateGroup,
   giftSenderName,
-  isMessageReaction,
+  isMessageMark,
   placeMessages,
   type GiftCard,
   type GiftTier,
@@ -40,7 +41,10 @@ import { useReducedMotion } from '../a11y/useReducedMotion';
 import { RUN_FACE } from '../chat/Bubble';
 import { useArrivals } from '../chat/arrivals';
 import { useInFront } from '../chat/inFront';
+import { MessageReactions } from '../chat/MessageReactions';
 import { MessageRow } from '../chat/MessageRow';
+import { ReplyStrip } from '../chat/ReplyStrip';
+import { quoteOf, useGone, useToQuoted } from '../chat/replying';
 import { JumpToLatest, UnreadLine, firstUnreadOf, useAwayFromLatest, useUnseenBelow } from '../chat/ThreadParts';
 import { TypingBubble } from '../chat/TypingBubble';
 import { groupDetail, groupHistory, groupsUnread, markGroupRead, sendGroupTyping, sendToGroup, type GroupDetail, type GroupMessage } from './api';
@@ -101,8 +105,8 @@ function bannedFrom(error: ApiError): Banned | null {
  * A group channel, drawn like the DM thread (both use chat/MessageRow.tsx) except that each run of a member's messages
  * has their name over it and their face at its foot; history pages backwards on `before`. A gift here is a card that is
  * nobody's in particular, swapped for each recipient's own card when it arrives on their channel (`gift_received`) and
- * fetched again when one is opened (`group_msg_gift_opened`), since it is drawn per viewer. Reactions and unsending
- * work as in a DM (chat/reactions.ts) and arrive over the room (`group_reaction`, `group_msg_deleted`). An empty chat welcomes
+ * fetched again when one is opened (`group_msg_gift_opened`), since it is drawn per viewer. Reactions, answers and unsending
+ * work as in a DM (chat/reactions.ts, chat/replying.ts) and arrive over the room (`group_reaction`, `group_msg_deleted`). An empty chat welcomes
  * (Welcome.tsx). Someone removed or banned sees where they stand (Standing.tsx) instead of a raw error; anyone else is
  * told there is no such group.
  */
@@ -184,7 +188,8 @@ export function GroupThreadScreen({
   const unseen = useUnseenBelow(messages, away, me);
   const toLatest = useCallback(() => list.current?.scrollToOffset({ offset: 0, animated: !reduce }), [reduce]);
   // What is typed here stays here, unsent, until it is sent or cleared (chat/drafts.ts).
-  const [draft, setDraft] = useChatDraft(me || null, groupDraft(groupId));
+  const [draft, setDraft, replyTo, setReplyTo] = useChatDraft(me || null, groupDraft(groupId));
+  const field = useRef<TextInput>(null);
   const [loading, setLoading] = useState(() => kept(`group:${groupId}:thread`) === undefined);
   const [error, setError] = useState<string | null>(null);
   // The history could not be read at all: said, with the way to ask again, rather than passing for an empty group.
@@ -265,7 +270,7 @@ export function GroupThreadScreen({
   );
 
   // Older pages, read as the thread is scrolled back (chat/olderPages.ts); a reader no longer in the group is shown so.
-  const { loadOlder, loadingOlder, olderFailed, setExhausted } = useOlderPages({
+  const { loadOlder, loadingOlder, olderFailed, exhausted, setExhausted } = useOlderPages({
     messages,
     setMessages,
     readBefore: useCallback((before: string) => groupHistory(client, groupId, before) as Promise<ApiResult<{ messages: Message[] }>>, [client, groupId]),
@@ -279,6 +284,19 @@ export function GroupThreadScreen({
       [goOutside],
     ),
   });
+
+  // The message being answered, unless it was taken back meanwhile; and from an answer back to the message it quotes.
+  const quoteGone = useGone(messages);
+  const answering = replyTo && !quoteGone(replyTo.id) ? replyTo : null;
+  const reply = useCallback(
+    (message: Message) => {
+      setReplyTo(quoteOf(message, message.displayName?.trim() || message.username));
+      field.current?.focus();
+    },
+    [setReplyTo],
+  );
+  const farBack = useCallback((gone: boolean) => showNotice(t(gone ? 'chat.quote.gone' : 'chat.quote.far')), [t]);
+  const { marked, toQuoted, onMissed } = useToQuoted({ list, shown: newestFirst, loadOlder, loadingOlder, olderFailed, exhausted, onFar: farBack });
 
   useEffect(() => {
     let active = true;
@@ -408,9 +426,11 @@ export function GroupThreadScreen({
         }
         // A reaction put on, swapped or taken off, by anyone here (the reader's own from another device, or its echo).
         if (ev.type === 'group_reaction' && typeof ev.messageId === 'string' && typeof ev.userId === 'string') {
-          const now = isMessageReaction(ev.emoji) ? ev.emoji : null;
-          const was = isMessageReaction(ev.was) ? ev.was : null;
-          actions.live(ev.messageId, { was, now, mine: ev.userId === me });
+          const now = isMessageMark(ev.emoji) ? ev.emoji : null;
+          const was = isMessageMark(ev.was) ? ev.was : null;
+          const face = typeof ev.face === 'string' ? ev.face : null;
+          const faceId = typeof ev.faceId === 'string' ? ev.faceId : null;
+          actions.live(ev.messageId, { was, now, userId: ev.userId, face, faceId });
           return;
         }
         // An admin cleared the chat for everyone: gone from this view at once, and the line says who.
@@ -533,18 +553,20 @@ export function GroupThreadScreen({
     const body = draft.trim();
     if (!body || !(await askFirst(body, t))) return;
     setDraft('');
+    setReplyTo(null);
     setError(null);
     setSendError(null);
     haptic('tap');
     // Sending scrolls back down to the newest message.
     toLatest();
-    const refused = await post({ body });
+    const refused = await post({ body, replyTo: answering });
     if (!refused) return;
     haptic('error');
     // The draft comes back when the message did not go, before anything typed since, so nothing is lost.
     setDraft((now) => restoredDraft(body, now));
+    setReplyTo((now) => now ?? answering);
     refusedSend(refused);
-  }, [draft, post, refusedSend, toLatest, setDraft, t]);
+  }, [draft, answering, post, refusedSend, toLatest, setDraft, setReplyTo, t]);
 
   /** Try again: the not-sent message goes once more; refused this time, its words come back as a fresh send's do. */
   const retry = useCallback(
@@ -557,18 +579,21 @@ export function GroupThreadScreen({
       if (!refused) return;
       haptic('error');
       if (said.body) setDraft((now) => restoredDraft(said.body, now));
+      setReplyTo((now) => now ?? said.replyTo ?? null);
       refusedSend(refused);
     },
-    [post, resend, refusedSend, setDraft],
+    [post, resend, refusedSend, setDraft, setReplyTo],
   );
 
   /** Cancel: the not-sent message leaves the thread, its words back in the field unless something is typed there. */
   const cancel = useCallback(
     (id: string) => {
-      const words = discard(id)?.body;
-      if (words) setDraft((now) => now || words);
+      const said = discard(id);
+      if (!said?.body) return;
+      setDraft((now) => now || said.body);
+      setReplyTo((now) => now ?? said.replyTo ?? null);
     },
-    [discard, setDraft],
+    [discard, setDraft, setReplyTo],
   );
 
   // The same handlers for every row, each given its message, so a row is drawn again only when its message changes.
@@ -593,7 +618,14 @@ export function GroupThreadScreen({
     [post, refusedSend, toLatest],
   );
   const greet = useCallback((greeting: string) => sendAtOnce({ body: greeting }), [sendAtOnce]);
-  const sendSticker = useCallback((sticker: StickerKind) => void sendAtOnce({ body: null, sticker }), [sendAtOnce]);
+  const sendSticker = useCallback(
+    (sticker: StickerKind) => {
+      setReplyTo(null);
+      void sendAtOnce({ body: null, sticker, replyTo: answering });
+    },
+    [sendAtOnce, answering, setReplyTo],
+  );
+  const reactorsPath = useCallback((id: string) => `/groups/${groupId}/chat/${id}/reactions`, [groupId]);
 
   /** The friend a gift is being sent back to, chosen already when the sheet opens. */
   const [backTo, setBackTo] = useState<string[] | undefined>(undefined);
@@ -625,6 +657,8 @@ export function GroupThreadScreen({
   const notFound = missing && !outside?.left;
   // The owner or an admin with nobody else in the group yet: the welcome offers to bring people in.
   const staff = member && canModerateGroup(role);
+  // Reacting and answering are posting in a small way.
+  const writes = canPost && !outside && !missing && !accountHeld;
   const lonely = staff && detail !== null && detail.memberCount <= 1;
 
   return (
@@ -709,6 +743,7 @@ export function GroupThreadScreen({
                   viewabilityConfigCallbackPairs={viewport.pairs}
                   contentContainerStyle={styles.list}
                   onScroll={onScroll}
+                  onScrollToIndexFailed={onMissed}
                   scrollEventThrottle={64}
                   onEndReached={() => void loadOlder()}
                   onEndReachedThreshold={0.4}
@@ -735,8 +770,14 @@ export function GroupThreadScreen({
                           senderName={item.displayName?.trim() || item.username}
                           onOpenGift={startUnwrap}
                           onReport={reportMessage}
-                          // Reacting is posting in a small way; unsending your own stays open to any member.
-                          onReact={canPost && !outside && !missing && !accountHeld ? actions.react : undefined}
+                          onPick={writes ? actions.pick : undefined}
+                          onFaceGone={actions.faceGone}
+                          onReactors={actions.ask}
+                          onReply={writes ? reply : undefined}
+                          onQuote={toQuoted}
+                          quoteGone={item.replyTo ? quoteGone(item.replyTo.id) : false}
+                          marked={item.id === marked}
+                          // Unsending your own stays open to any member.
                           onUnsend={item.senderId === me && !outside && !missing ? actions.unsend : undefined}
                           onRetry={retryOne}
                           onDiscard={cancel}
@@ -765,34 +806,40 @@ export function GroupThreadScreen({
               <HeldNotice />
             </View>
           ) : (
-            <View onLayout={footBar} style={[styles.inputRow, { flexDirection: dir.row, paddingBottom: bottom, borderTopColor: colors.separator }]}>
-              {canGiveGifts(user) ? (
-                <Pressable
-                  onPress={() => openPicker()}
-                  accessibilityRole="button"
-                  accessibilityLabel={t('gift.button')}
-                  style={({ pressed }) => [styles.giftBtn, pressed && { backgroundColor: colors.controlTrack }]}
-                >
-                  <Icon name="gift" size={22} color={colors.goldText} />
-                </Pressable>
-              ) : null}
-              <ChatGameButton target={{ kind: 'group', groupId }} />
-              <MessageField
-                value={draft}
-                onChangeText={(next) => {
-                  setDraft(next);
-                  setSendError(null);
-                  setGiftNote(null);
-                  signalTyping();
-                }}
-                onSend={() => void send()}
-                onSticker={sendSticker}
-                maxLength={MAX_LEN}
-              />
+            <View onLayout={footBar} style={[styles.foot, { paddingBottom: bottom, borderTopColor: colors.separator }]}>
+              {answering ? <ReplyStrip key={answering.id} quote={answering} onClose={() => setReplyTo(null)} /> : null}
+              <View style={[styles.inputRow, { flexDirection: dir.row }]}>
+                {canGiveGifts(user) ? (
+                  <Pressable
+                    onPress={() => openPicker()}
+                    accessibilityRole="button"
+                    accessibilityLabel={t('gift.button')}
+                    style={({ pressed }) => [styles.giftBtn, pressed && { backgroundColor: colors.controlTrack }]}
+                  >
+                    <Icon name="gift" size={22} color={colors.goldText} />
+                  </Pressable>
+                ) : null}
+                <ChatGameButton target={{ kind: 'group', groupId }} />
+                <MessageField
+                  ref={field}
+                  value={draft}
+                  onChangeText={(next) => {
+                    setDraft(next);
+                    setSendError(null);
+                    setGiftNote(null);
+                    signalTyping();
+                  }}
+                  onSend={() => void send()}
+                  onSticker={sendSticker}
+                  maxLength={MAX_LEN}
+                />
+              </View>
             </View>
           )}
         </KeyboardFollow>
       </View>
+
+      <MessageReactions actions={actions} path={reactorsPath} seenBy={t(user?.knownAdult ? 'chat.face.group' : 'chat.face.groupFriends')} />
 
       {flying ? (
         <GiftSendAnimation
@@ -916,8 +963,8 @@ const styles = StyleSheet.create({
     gap: spacing.xs,
     paddingHorizontal: spacing.sm,
     paddingTop: spacing.sm,
-    borderTopWidth: StyleSheet.hairlineWidth,
   },
+  foot: { borderTopWidth: StyleSheet.hairlineWidth },
   // In place of the composer for a held account: the notice where the field was, over the same divider.
   heldRow: { paddingHorizontal: spacing.sm, paddingTop: spacing.sm, borderTopWidth: StyleSheet.hairlineWidth },
   // A plain glyph beside the field, as the tools by a message field are; the touch target is still 44pt.

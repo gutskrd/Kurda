@@ -6,11 +6,13 @@ import {
   timeLabel,
   toggledReaction,
   type ChatMessageKind,
+  type ChatQuote,
   type MessageReaction,
   type MessageReactionCount,
   type Threaded,
 } from '@kurda/shared';
 import { MessageLine } from '../reports/MessageMenu';
+import { MessageQuote } from './MessageQuote';
 import { ReactionChips } from './ReactionChips';
 import { Avatar } from '../components/Avatar';
 import { MessageBody } from '../components/GameInviteCard';
@@ -39,6 +41,8 @@ interface ChatMessage extends Threaded {
   deleted?: boolean;
   /** its writer took it back, rather than a moderator removing it */
   unsent?: boolean;
+  /** the message it answers */
+  replyTo?: ChatQuote | null;
   /** the chips under it, the reader's own marked */
   reactions?: readonly MessageReactionCount[];
   /**
@@ -160,10 +164,11 @@ export function MessageList<T extends ChatMessage>({
                       >
                         {m.deleted ? (
                           <em>{m.unsent ? (mine ? t('chat.unsentMine') : t('chat.unsentTheirs')) : t('chat.messageDeleted')}</em>
-                        ) : m.kind === 'sticker' ? (
-                          <SentSticker kind={m.sticker} />
                         ) : (
-                          (renderBody?.(m) ?? <MessageBody body={m.body ?? ''} />)
+                          <>
+                            {m.replyTo ? <MessageQuote quote={m.replyTo} myId={myId} /> : null}
+                            {m.kind === 'sticker' ? <SentSticker kind={m.sticker} /> : (renderBody?.(m) ?? <MessageBody body={m.body ?? ''} />)}
+                          </>
                         )}
                       </div>
                     );

@@ -4,7 +4,6 @@
  * brought here as a `MessageSpot`. Reactions are never pushed to phones: they arrive live in an open chat, and wait for the
  * next read otherwise.
  */
-import type pg from 'pg';
 import {
   MESSAGE_FACES_SHOWN,
   MESSAGE_REACTORS_SHOWN,

@@ -1,6 +1,6 @@
 import * as Clipboard from 'expo-clipboard';
 import { Alert, type AccessibilityActionEvent } from 'react-native';
-import { MESSAGE_REACTIONS, type MessageReaction } from '@kurda/shared';
+import { MESSAGE_MARKS, ROJ_NOW, type MessageMark } from '@kurda/shared';
 import { haptic } from '../feedback/haptics';
 import type { TranslationKey } from '../i18n/translations';
 import type { IconName } from '../theme/Icon';
@@ -9,12 +9,16 @@ type Translate = (key: TranslationKey, vars?: Record<string, string | number>) =
 
 /** What a held message offers; each part is left out where it does not apply. */
 export interface MessageOptions {
+  /** Answer it, with it quoted over the answer; absent where the reader cannot write. */
+  onReply?: () => void;
+  /** Go to the message it answers. */
+  onQuote?: () => void;
   /** Its words, to copy; none for a card or a message that is gone. */
   words?: string | null;
   /** For a sticker: whether it is one of the reader's favourites, and the way to keep it or let it go. */
   keep?: { on: boolean; toggle: () => void };
-  /** The reader's own reaction on it and the way to change it; absent where they cannot react. */
-  react?: { mine: MessageReaction | null; onReact: (emoji: MessageReaction | null) => void };
+  /** The reader's own reaction on it, with the face behind it, and what a tap on one does; absent where they cannot react. */
+  react?: { mine: MessageMark | null; mineFace: string | null; onPick: (mark: MessageMark) => void; onFaceGone: (mark: MessageMark) => void };
   /** Unsend one of the reader's own, once they confirm. */
   onUnsend?: () => void;
   /** Report someone else's. */
@@ -23,20 +27,22 @@ export interface MessageOptions {
 
 /** One action under a held message, as its menu lists it (chat/MessageMenu.tsx). */
 export interface MessageAction {
-  key: 'copy' | 'keep' | 'unsend' | 'report';
+  key: 'reply' | 'copy' | 'keep' | 'unsend' | 'report';
   label: string;
   icon: IconName;
+  points?: boolean;
   /** In red: it cannot be taken back in a tap. */
   destructive?: boolean;
   onPress: () => void;
 }
 
 /**
- * What can be done with a message besides reacting: Copy its words or keep its sticker, Unsend your own (asked first) and
- * Report someone else's, in that order, the ones that cannot be taken back last.
+ * What can be done with a message besides reacting: Reply, Copy its words or keep its sticker, Unsend your own (asked
+ * first) and Report someone else's, in that order, the ones that cannot be taken back last.
  */
-export function messageActions(t: Translate, { words, keep, onUnsend, onReport }: MessageOptions): MessageAction[] {
+export function messageActions(t: Translate, { onReply, words, keep, onUnsend, onReport }: MessageOptions): MessageAction[] {
   const actions: MessageAction[] = [];
+  if (onReply) actions.push({ key: 'reply', label: t('chat.reply'), icon: 'reply', points: true, onPress: onReply });
   if (words?.trim()) actions.push({ key: 'copy', label: t('chat.copy'), icon: 'copy', onPress: () => void Clipboard.setStringAsync(words) });
   if (keep) actions.push({ key: 'keep', label: t(keep.on ? 'letters.sticker.unfavourite' : 'letters.sticker.favourite'), icon: keep.on ? 'heart-fill' : 'heart', onPress: keep.toggle });
   if (onUnsend) actions.push({ key: 'unsend', label: t('chat.unsend'), icon: 'trash', destructive: true, onPress: () => confirmUnsend(t, onUnsend) });
@@ -53,7 +59,8 @@ export function confirmUnsend(t: Translate, onUnsend: () => void): void {
 }
 
 /** What choosing `emoji` does, said as such: puts it on, or takes the reader's own off. */
-export function reactionLabel(t: Translate, emoji: MessageReaction, mine: MessageReaction | null): string {
+export function reactionLabel(t: Translate, emoji: MessageMark, mine: MessageMark | null): string {
+  if (emoji === ROJ_NOW) return t(mine === emoji ? 'roj.face.takeOff' : 'roj.face.now');
   return mine === emoji ? t('chat.reactions.remove', { emoji }) : t('chat.reactions.with', { emoji });
 }
 
@@ -70,8 +77,8 @@ export function openMessageOptions(t: Translate, options: MessageOptions, open: 
 }
 
 /**
- * The same options as the message's screen-reader actions, since a hold is not a VoiceOver gesture: a reaction each,
- * named for what it does, then the menu's actions.
+ * The same options as the message's screen-reader actions, since a hold is not a VoiceOver gesture: the way to what it
+ * answers, the menu's actions, then a reaction each, named for what it does.
  */
 export function messageA11y(
   t: Translate,
@@ -79,17 +86,21 @@ export function messageA11y(
 ): { accessibilityActions?: { name: string; label: string }[]; onAccessibilityAction?: (e: AccessibilityActionEvent) => void } {
   const run = new Map<string, () => void>();
   const list: { name: string; label: string }[] = [];
-  const react = options.react;
-  if (react) {
-    for (const emoji of MESSAGE_REACTIONS) {
-      const name = `react ${emoji}`;
-      list.push({ name, label: reactionLabel(t, emoji, react.mine) });
-      run.set(name, () => react.onReact(react.mine === emoji ? null : emoji));
-    }
+  if (options.onQuote) {
+    list.push({ name: 'original', label: t('chat.quote.show') });
+    run.set('original', options.onQuote);
   }
   for (const action of messageActions(t, options)) {
     list.push({ name: action.key, label: action.label });
     run.set(action.key, action.onPress);
+  }
+  const react = options.react;
+  if (react) {
+    for (const emoji of MESSAGE_MARKS) {
+      const name = `react ${emoji}`;
+      list.push({ name, label: reactionLabel(t, emoji, react.mine) });
+      run.set(name, () => react.onPick(emoji));
+    }
   }
   if (list.length === 0) return {};
   return { accessibilityActions: list, onAccessibilityAction: (e) => run.get(e.nativeEvent.actionName)?.() };
