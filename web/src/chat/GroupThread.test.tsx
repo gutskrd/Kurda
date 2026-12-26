@@ -136,7 +136,7 @@ const bannedDetail = (standing: Extract<GroupStanding, { kind: 'banned' }>): Rec
   detail({ description: null, ownerId: null, memberCount: 0, members: [], myRole: null, standing });
 const friendsList: Route = [
   'GET',
-  /\/friends\?limit=500$/,
+  /\/friends$/,
   () =>
     jsonResponse(200, {
       friends: [

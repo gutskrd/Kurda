@@ -28,7 +28,6 @@ const OUT = path.join(ROOT, 'mobile/src/theme/icon-paths.ts');
  */
 const MAP = {
   // --- The shell, matched to the web nav one destination at a time ---
-  wall: { glyph: 'Newspaper', note: "web WallIcon — Civak, a page of what everyone wrote" },
   book: { glyph: 'BookOpen', note: 'web BookIcon — Learn' },
   text: { glyph: 'TextAa', note: 'web TextIcon — letters and words' },
   dictionary: { glyph: 'BookOpenText', note: 'web DictionaryIcon — the dictionary' },
@@ -54,7 +53,6 @@ const MAP = {
   close: { glyph: 'X', note: 'web CloseIcon' },
   plus: { glyph: 'Plus', weight: 'bold', note: 'web PlusIcon, which it renders bold — add something, saying nothing about what' },
   heart: { glyph: 'Heart', note: 'web HeartIcon' },
-  smiley: { glyph: 'Smiley', note: 'reacting to a post, beside other outlined glyphs' },
   'smiley-fill': { glyph: 'Smiley', weight: 'fill', note: 'the faces to answer a day with, behind one smile' },
   'heart-fill': { glyph: 'Heart', weight: 'fill', note: 'web HeartIcon at fill — already liked' },
   repost: { glyph: 'Repeat', note: 'once more: a rematch, a story played again' },

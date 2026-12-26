@@ -35,8 +35,8 @@ describe.skipIf(!DATABASE_URL)('activity congratulations (integration)', () => {
     return res.json().user.id as string;
   };
   const makeFriends = async (a: string, b: string): Promise<void> => {
-    await friends.request(a, b);
-    await friends.respond(b, a, true);
+    await friends.follow(a, b);
+    await friends.follow(b, a);
   };
 
   beforeAll(async () => {

@@ -52,8 +52,6 @@ export function useNavLinks(): NavItem[] {
   const learn: NavItem = { key: 'learn', label: t('nav.learn'), to: learnPath(), icon: <BookIcon size={22} />, activeIcon: <BookIcon size={22} weight="fill" />, owns: OWNS.learn };
   if (!signedIn) return [home, learn];
 
-  // something waiting that is yours to open: a gift, or somebody asking to be friends
-  const waiting = gifts > 0 || data.unread.requests > 0;
   const avatar = data.you?.avatarUrl ?? user?.avatarUrl ?? null;
   // your face with your level drawn round it, for the top bar once you are known
   const face =
@@ -85,7 +83,8 @@ export function useNavLinks(): NavItem[] {
       activeIcon: <UserIcon size={22} weight="fill" />,
       face,
       owns: OWNS.profile,
-      dot: waiting,
+      // a gift waiting to be opened
+      dot: gifts > 0,
     },
   ];
 }

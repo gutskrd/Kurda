@@ -29,6 +29,7 @@ const post = (over: Partial<HomeCandidate> = {}): HomeCandidate => {
     seen: 0,
     own: false,
     friend: false,
+    followed: false,
     repostedBy: null,
     circle: false,
     newcomer: false,
@@ -77,10 +78,11 @@ describe('a post’s score', () => {
     expect(homeScore(post({ hours: 48 }), PULSE)).toBe(0.5);
   });
 
-  it('brings friends nearer than a learning circle, and a new member a little', () => {
+  it('brings friends nearest, then whom the reader follows, then a learning circle, and a new member a little', () => {
     const at = (over: Partial<HomeCandidate>) => homeScore(post({ hours: 0, ...over }), PULSE);
     expect(at({ friend: true })).toBe(2);
     expect(at({ friend: true, circle: true })).toBe(2);
+    expect(at({ followed: true, circle: true })).toBe(1.6);
     expect(at({ circle: true })).toBe(1.3);
     expect(at({ newcomer: true })).toBe(1.25);
     // What a friend passed on comes after what one wrote.

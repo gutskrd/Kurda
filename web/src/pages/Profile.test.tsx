@@ -39,7 +39,7 @@ describe('Profile view (full, read-only)', () => {
       vi.fn(
         routedFetch({
           '/me/wallet': { balances: { zer: 450 }, history: [] },
-          '/friends': { friends: [{ userId: 'a', username: 'x' }, { userId: 'b', username: 'y' }], total: 2 },
+          '/users/1': { userId: '1', username: 'ada', friendStatus: 'self', private: false, counts: { posts: 0, followers: 2, following: 3 } },
           '/me': { user: meUser },
         }),
       ),
@@ -54,7 +54,8 @@ describe('Profile view (full, read-only)', () => {
     expect(screen.getByText('XP', { selector: '.mkp-fact-label' }).parentElement?.querySelector('.sr-only')?.textContent).toBe('3,200');
     await openYours();
     expect(fact('Zêr')).toBe('450');
-    expect(fact('Friends')).toBe('2');
+    expect(fact('Followers')).toBe('2');
+    expect(fact('Following')).toBe('3');
 
     const edit = screen.getByRole('link', { name: /edit profile/i });
     expect(edit).toHaveAttribute('href', '/app/profile/edit');
@@ -71,7 +72,6 @@ describe('Profile view (full, read-only)', () => {
       vi.fn(
         routedFetch({
           '/me/wallet': { balances: { zer: 0 }, history: [] },
-          '/friends': { friends: [], total: 0 },
           '/me': {
             user: {
               ...meUser,
@@ -98,7 +98,6 @@ describe('Profile view (full, read-only)', () => {
       vi.fn(
         routedFetch({
           '/me/wallet': { balances: { zer: 0 }, history: [] },
-          '/friends': { friends: [], total: 0 },
           '/me': {
             user: {
               ...meUser,
@@ -123,7 +122,6 @@ describe('Profile view (full, read-only)', () => {
         routedFetch({
           '/me/today': todayView({ streak: { current: 5, longest: 9 } }),
           '/me/wallet': { balances: { zer: 0 }, history: [] },
-          '/friends': { friends: [], total: 0 },
           '/me': { user: meUser },
         }),
       ),
@@ -145,12 +143,12 @@ describe('Profile view (full, read-only)', () => {
       vi.fn(
         routedFetch({
           '/me/wallet': { balances: { zer: 0 }, history: [] },
-          '/friends': { friends: [{ userId: 'a', username: 'x' }], total: 7 },
           '/users/1': {
             userId: '1',
             username: 'ada',
             friendStatus: 'self',
             private: false,
+            counts: { posts: 2, followers: 7, following: 5 },
             achievements: 4,
             earnedBadges: [{ key: 'ders', family: 'learning', tier: 1, tierKey: 'sifir', earnedAt: null, rarity: null }],
             sections: { posts: true, games: true, likes: true, reposts: true, saved: true },
@@ -164,10 +162,10 @@ describe('Profile view (full, read-only)', () => {
 
     const card = document.querySelector<HTMLElement>('.ph')!;
     const strip = card.querySelector<HTMLElement>('.ph-stats .mkp-facts')!;
-    // Three figures beside the face; badges are in the row beside your handle, which opens your collection.
-    expect(within(strip).getAllByRole('listitem').map((li) => li.querySelector('.mkp-fact-label')?.textContent)).toEqual(['Streak', 'XP', 'Friends']);
-    // A number with a page of its own is the way into it: friends to your friends, XP to where it stands all time.
-    expect(within(strip).getByRole('link', { name: /Friends/ })).toHaveAttribute('href', '/app/friends');
+    // Four figures beside the face; badges are in the row beside your handle, which opens your collection.
+    expect(within(strip).getAllByRole('listitem').map((li) => li.querySelector('.mkp-fact-label')?.textContent)).toEqual(['Streak', 'XP', 'Followers', 'Following']);
+    expect(within(strip).getByText('Followers').closest('li')).toHaveTextContent('7');
+    // A number with a page of its own is the way into it: XP to where it stands all time.
     expect(within(strip).getByRole('link', { name: /XP/ })).toHaveAttribute('href', '/app/rankings?span=all');
     const row = await screen.findByRole('button', { name: 'Your collection, Badges: 1' });
     expect(row).toHaveAttribute('aria-haspopup', 'dialog');
@@ -186,7 +184,7 @@ describe('Profile view (full, read-only)', () => {
   it('says which part only you are shown, and does not say you are online on your own profile', async () => {
     vi.stubGlobal(
       'fetch',
-      vi.fn(routedFetch({ '/me/wallet': { balances: { zer: 450 }, history: [] }, '/friends': { friends: [], total: 0 }, '/me': { user: meUser } })),
+      vi.fn(routedFetch({ '/me/wallet': { balances: { zer: 450 }, history: [] }, '/me': { user: meUser } })),
     );
     renderApp(<Profile />, ['/app/profile']);
     await screen.findByText('Ada Lovelace');
@@ -206,7 +204,6 @@ describe('Profile view (full, read-only)', () => {
       vi.fn(
         routedFetch({
           '/me/wallet': { balances: { zer: 0 }, history: [] },
-          '/friends': { friends: [], total: 0 },
           '/me': { user: { ...meUser, profilePhotoUrl: 'https://cdn.test/old.webp', profilePhotoPending: { url: 'https://private.test/new.webp' } } },
         }),
       ),
@@ -219,7 +216,7 @@ describe('Profile view (full, read-only)', () => {
   it('offers to write a bio where there is none, instead of saying there is none', async () => {
     vi.stubGlobal(
       'fetch',
-      vi.fn(routedFetch({ '/me/wallet': { balances: { zer: 0 }, history: [] }, '/friends': { friends: [], total: 0 }, '/me': { user: { ...meUser, bio: null } } })),
+      vi.fn(routedFetch({ '/me/wallet': { balances: { zer: 0 }, history: [] }, '/me': { user: { ...meUser, bio: null } } })),
     );
     renderApp(<Profile />, ['/app/profile']);
     await screen.findByText('Ada Lovelace');
@@ -241,7 +238,6 @@ describe('Profile view (full, read-only)', () => {
       vi.fn(
         routedFetch({
           '/me/wallet': { balances: { zer: 0 } },
-          '/friends': { friends: [], total: 0 },
           '/me': { user: enriched },
         }),
       ),
@@ -268,7 +264,6 @@ describe('Profile view (full, read-only)', () => {
       vi.fn(
         routedFetch({
           '/me/wallet': { balances: { zer: 450 }, history: [] },
-          '/friends': { friends: [], total: 0 },
           '/me': { user: meUser },
         }),
       ),
@@ -312,7 +307,6 @@ describe('Profile view (full, read-only)', () => {
       vi.fn(
         routedFetch({
           '/me/wallet': { balances: { zer: 0 }, history: [] },
-          '/friends': { friends: [], total: 0 },
           '/me': {
             user: {
               ...meUser,
@@ -339,7 +333,6 @@ describe('Profile view (full, read-only)', () => {
       vi.fn(
         routedFetch({
           '/me/wallet': { balances: { zer: 0 }, history: [] },
-          '/friends': { friends: [], total: 0 },
           '/me': { user: meUser },
         }),
       ),

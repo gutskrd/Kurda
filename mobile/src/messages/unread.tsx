@@ -5,6 +5,7 @@ import { useAuth } from '../auth/AuthContext';
 import { useRealtimeListener, useRealtimeReconnect } from '../realtime/RealtimeProvider';
 import { onBackFromBackground } from '../net/backFromBackground';
 import { useUnseenGifts } from '../shop/useUnseenGifts';
+import type { FreshFollowers } from '../social/NewFollowers';
 import { messagesUnread } from './list';
 
 /** What is waiting, by where it waits. */
@@ -13,8 +14,8 @@ export interface UnreadCounts {
   chats: number;
   /** Unread group messages, summed over every group. */
   groups: number;
-  /** Friend requests waiting on an answer. */
-  requests: number;
+  /** New followers not looked at yet. */
+  followers: number;
   /** Notifications not yet opened (Activity, beside the conversations on Messages). */
   notifications: number;
   /** Gifts not yet unwrapped (the dot on Profile). */
@@ -29,7 +30,7 @@ interface UnreadValue {
   refresh: (opts?: { soon?: boolean }) => void;
   /**
    * A screen that has just loaded the same lists says what it found, so nothing is asked twice; or, as a function of
-   * the counts now, how a change made there moves them before the server has it (a request answered, a chat opened).
+   * the counts now, how a change made there moves them before the server has it (followers looked at, a chat opened).
    */
   report: (patch: Partial<Counted> | ((now: Counted) => Partial<Counted>)) => void;
 }
@@ -37,7 +38,7 @@ interface UnreadValue {
 /** The counts this provider reads itself; the gift count is the shop badge's own. */
 type Counted = Omit<UnreadCounts, 'gifts'>;
 
-const EMPTY: UnreadCounts = { chats: 0, groups: 0, requests: 0, notifications: 0, gifts: 0 };
+const EMPTY: UnreadCounts = { chats: 0, groups: 0, followers: 0, notifications: 0, gifts: 0 };
 
 const UnreadContext = createContext<UnreadValue>({
   counts: EMPTY,
@@ -57,7 +58,7 @@ const FRESH_MS = 15_000;
 export const OPEN_WAIT_MS = 3_000;
 
 /**
- * The tab shell's badge counts: unread direct messages, unread group messages, friend requests and unopened
+ * The tab shell's badge counts: unread direct messages, unread group messages, new followers and unopened
  * notifications. Read on realtime reconnect, when a direct message or gift arrives on your channel, and when a
  * screen reports it has read something. When the shell appears and on returning from the background
  * (net/backFromBackground.ts) they are read once, as the connection opens, or after OPEN_WAIT_MS without one. No
@@ -82,14 +83,14 @@ export function UnreadProvider({ children }: { children: ReactNode }): React.JSX
     void Promise.all([
       // the counts alone, not the conversation list Messages reads for itself
       client.get<ChatUnread>('/chat/unread'),
-      client.get<{ requests: unknown[] }>('/friends/requests'),
+      client.get<FreshFollowers>('/me/followers/new'),
       client.get<{ count: number }>('/me/notifications/unread-count'),
-    ]).then(([chat, requests, notifications]) => {
+    ]).then(([chat, fresh, notifications]) => {
       lastAnswer.current = Date.now();
       setCounts((prev) => ({
         chats: chat.ok ? sum(chat.data.direct) : prev.chats,
         groups: chat.ok ? sum(chat.data.groups) : prev.groups,
-        requests: requests.ok ? requests.data.requests.length : prev.requests,
+        followers: fresh.ok ? fresh.data.total : prev.followers,
         notifications: notifications.ok ? notifications.data.count : prev.notifications,
       }));
     });
@@ -154,7 +155,7 @@ export function UnreadProvider({ children }: { children: ReactNode }): React.JSX
     const all = { ...counts, gifts };
     return {
       counts: all,
-      messages: messagesUnread({ chats: [all.chats], groups: [all.groups], requests: all.requests, notifications: all.notifications }),
+      messages: messagesUnread({ chats: [all.chats], groups: [all.groups], followers: all.followers, notifications: all.notifications }),
       refresh,
       report,
     };

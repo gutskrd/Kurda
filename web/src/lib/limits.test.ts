@@ -29,9 +29,8 @@ describe('limit sentences', () => {
   });
 
   it('says when the limit is somebody else’s', () => {
-    expect(limitText({ limit: 'friends', max: 500, theirs: true }, t)).toBe(en['limits.friendsTheirs'].replace('{max}', '500'));
-    expect(limitText({ limit: 'friends', max: 500 }, t)).toBe(en['limits.friends'].replace('{max}', '500'));
     expect(limitText({ limit: 'group_memberships', max: 50, theirs: true }, t)).toMatch(/^They’re already in 50 groups/);
+    expect(limitText({ limit: 'group_memberships', max: 50 }, t)).toBe(en['limits.groupMemberships'].replace('{max}', '50'));
   });
 
   it('is nothing for an error that is no limit', () => {
@@ -49,7 +48,7 @@ describe('describeError, for a limit', () => {
 
   it('reads the older codes too, with or without details', () => {
     expect(describeError(refused('GROUP_FULL', { limit: 'group_members', max: 100 }), t)).toMatch(/up to 100 members/);
-    expect(describeError(refused('FRIENDS_FULL'), t)).toBe(en['limits.friends'].replace('{max}', '500'));
+    expect(describeError(refused('DRAFT_LIMIT'), t)).toBe(en['limits.drafts'].replace('{max}', '20'));
   });
 
   it('says what makes room before any countdown: a full list does not empty by waiting', () => {

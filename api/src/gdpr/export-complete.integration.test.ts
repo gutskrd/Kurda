@@ -169,8 +169,8 @@ describe.skipIf(!DATABASE_URL)('the data export, complete (integration)', () => 
     expect(field('tags')).toEqual([expect.objectContaining({ key: 'ethnicity', sensitive: true, value: 'Kurd' })]);
   });
 
-  it('holds friends and the people they blocked, but not who blocked them', () => {
-    expect(field('friends')).toEqual([expect.objectContaining({ handle: friend.username, status: 'accepted', requested_by_me: true })]);
+  it('holds whom they follow, who follows them, and the people they blocked, but not who blocked them', () => {
+    expect(field('following')).toEqual([expect.objectContaining({ handle: friend.username, friends: true, i_follow: true, follows_me: true })]);
     expect(field('blocked')).toEqual([expect.objectContaining({ handle: blockedByMe.username })]);
     expect(JSON.stringify(doc)).not.toContain(blocksMe.username);
   });

@@ -76,6 +76,21 @@ describe.skipIf(!DATABASE_URL)('who a Roj is for (integration)', () => {
       expect((await app.inject({ method: 'GET', url: `/roj/of/${author.id}` })).statusCode).toBe(401);
     });
 
+    it('stands in the row of whoever follows its author, with only what everyone may see, until they are muted', async () => {
+      await shared(author);
+      const open = await shared(author, { ageHours: 0.5, who: ALL });
+      const row = async (who: RojPersonRef) => ((await call(who, 'GET', '/roj')).json() as RojTray).friends.map((d) => [d.user.id, d.items.map((i) => i.id)]);
+      for (const who of [stranger, teen]) {
+        expect((await call(who, 'POST', `/users/${author.id}/follow`)).json()).toEqual({ status: 'following' });
+        expect(await row(who)).toEqual([[author.id, [open]]]);
+      }
+      // being followed opens nothing the other way
+      await shared(stranger, { who: ALL });
+      expect(await row(author)).toEqual([]);
+      expect((await call(stranger, 'PUT', `/me/mutes/${author.id}`, {})).statusCode).toBe(200);
+      expect(await row(stranger)).toEqual([]);
+    });
+
     it('is over for everyone with its day, and in a memory for friends alone', async () => {
       const over = await shared(author, { ageHours: 24.01, who: ALL });
       const kept = await call(author, 'POST', '/roj/memories', { title: 'Havîn', items: [over] });

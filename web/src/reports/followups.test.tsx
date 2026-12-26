@@ -172,11 +172,9 @@ function watched(live: RealtimeClient): void {
 
 const rail = (notifications: unknown[]) => ({
   friends: [],
-  requests: [],
-  challenges: [],
   groups: [],
   notifications,
-  unread: { notifications: notifications.length, groups: 0, requests: 0, challenges: 0 },
+  unread: { notifications: notifications.length, groups: 0 },
 });
 
 describe('a hold lifted while the app is open', () => {

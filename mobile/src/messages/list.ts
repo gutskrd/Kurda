@@ -1,6 +1,6 @@
 /**
  * What the Messages tab lists, and in what order. One-to-one chats come from `/chat/conversations` and group
- * rooms from `/me/groups`, with unread counts from `/me/groups/unread`. Friend requests get their own row above
+ * rooms from `/me/groups`, with unread counts from `/me/groups/unread`. New followers get their own row above
  * the list.
  */
 import { dateText, foldDiacritics, type ChatMessageKind } from '@kurda/shared';
@@ -124,11 +124,11 @@ function fold(text: string): string {
 
 /**
  * The number on the Messages tab: unread messages, not conversations, so a backlog from one person is not "1".
- * Each friend request and each unopened notification counts as one, since both are answered on this tab.
+ * Each new follower and each unopened notification counts as one, since both are looked at on this tab.
  */
-export function messagesUnread(input: { chats: readonly number[]; groups: readonly number[]; requests: number; notifications: number }): number {
+export function messagesUnread(input: { chats: readonly number[]; groups: readonly number[]; followers: number; notifications: number }): number {
   const sum = (list: readonly number[]) => list.reduce((a, b) => a + Math.max(0, b), 0);
-  return sum(input.chats) + sum(input.groups) + Math.max(0, input.requests) + Math.max(0, input.notifications);
+  return sum(input.chats) + sum(input.groups) + Math.max(0, input.followers) + Math.max(0, input.notifications);
 }
 
 /**

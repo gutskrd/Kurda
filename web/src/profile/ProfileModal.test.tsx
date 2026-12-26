@@ -111,9 +111,9 @@ describe('ProfileModal', () => {
     expect(document.querySelector('.pc-face .pc-presence')).not.toBeNull();
     // a favourite an older app pinned is no longer shown anywhere
     expect(screen.queryByText('The River')).toBeNull();
-    // a friend: write to them first, play with them beside it, and the whole profile last
+    // a friend: write to them first, play with them beside it, say you follow each other, and the whole profile last
     const acts = document.querySelector<HTMLElement>('.pc-acts')!;
-    expect(within(acts).getAllByRole('button').map((b) => b.textContent)).toEqual(['Message', 'Play']);
+    expect(within(acts).getAllByRole('button').map((b) => b.textContent)).toEqual(['Message', 'Play', 'Friends']);
     expect(within(acts).getByRole('button', { name: 'Message' })).toHaveClass('btn-primary');
     expect(screen.getByRole('button', { name: 'View full profile' })).toBeInTheDocument();
     // the avatar uses the resolved avatarUrl (photo → default avatar server-side)
@@ -282,8 +282,8 @@ describe('ProfileModal', () => {
 
       expect(await screen.findByText(/they are not told/i)).toBeInTheDocument();
       expect(screen.getByRole('button', { name: /undo this in settings/i })).toBeInTheDocument();
-      // the friend actions are gone: nothing left here that pretends to work
-      expect(screen.queryByRole('button', { name: /^add friend$/i })).not.toBeInTheDocument();
+      // following is gone: nothing left here that pretends to work
+      expect(screen.queryByRole('button', { name: 'Follow' })).not.toBeInTheDocument();
     });
 
     /** Reporting opens the shared sheet with an optional note; the server keeps a snapshot of the content. */

@@ -1,5 +1,6 @@
 import { useMemo } from 'react';
 import { Alert, StyleSheet } from 'react-native';
+import { doesFollow, isFollowedBy } from '@kurda/shared';
 import { useI18n } from '../i18n/I18nContext';
 import { ActionMenu } from '../theme/ActionMenu';
 import type { SheetAction } from '../theme/actionSheet';
@@ -11,37 +12,47 @@ import { useTheme } from '../theme/ThemeProvider';
 import { spacing } from '../theme/tokens';
 import { useDirection } from '../reports/direction';
 import { useBlock } from './blocks';
-import { undoAction } from './format';
+import type { Followed, Following } from './useFollow';
+
+/** Ending what is between the reader and somebody, as every menu about a person offers it; each asks first where it should (useFollow). */
+export function useEndings(person: Followed, following: Following): SheetAction[] {
+  const { t } = useI18n();
+  const status = following.standing(person);
+  return [
+    ...(doesFollow(status) ? [{ label: t('follow.stop'), symbol: 'person.badge.minus', onPress: () => following.stop(person) }] : []),
+    ...(isFollowedBy(status) ? [{ label: t('follow.remove'), symbol: 'person.crop.circle.badge.xmark', onPress: () => following.remove(person) }] : []),
+  ];
+}
 
 /**
- * The "⋯" at the end of a friend's row: end the friendship, report or block, in the order and with the pictures their
- * profile has. Ending and blocking name the person and wait for a yes.
+ * The "⋯" at the end of somebody's row: stop following them, take them off your followers, report or block, in the order
+ * and with the pictures their profile has.
  */
-export function FriendMenu({ userId, name, onRemove, onReport }: { userId: string; name: string; onRemove: () => void; onReport: () => void }): React.JSX.Element {
+export function FriendMenu({ person, following, onReport }: { person: Followed; following: Following; onReport: () => void }): React.JSX.Element {
   const { colors } = useTheme();
   const { t } = useI18n();
   const dir = useDirection();
   const block = useBlock();
-  const actions = useMemo<SheetAction[]>(() => {
-    const undo = undoAction('friends')!;
-    const ask = (title: string, note: string | undefined, yes: string, run: () => void): void =>
-      Alert.alert(title, note, [
-        { text: t('common.cancel'), style: 'cancel' },
-        { text: yes, style: 'destructive', onPress: run },
-      ]);
-    return [
-      { label: t('friends.removeFriend'), symbol: 'person.badge.minus', onPress: () => ask(t(undo.ask, { name }), undefined, t(undo.confirm), onRemove) },
+  const endings = useEndings(person, following);
+  const { userId, name } = person;
+  const lasting = useMemo<SheetAction[]>(
+    () => [
       { label: t('moderation.report'), symbol: 'flag', onPress: onReport },
       {
         label: t('moderation.block'),
         symbol: 'nosign',
         destructive: true,
-        onPress: () => ask(t('moderation.blockWhoTitle', { name }), t('moderation.blockNote'), t('moderation.block'), () => block(userId)),
+        onPress: () =>
+          Alert.alert(t('moderation.blockWhoTitle', { name }), t('moderation.blockNote'), [
+            { text: t('common.cancel'), style: 'cancel' },
+            { text: t('moderation.block'), style: 'destructive', onPress: () => block(userId) },
+          ]),
       },
-    ];
-  }, [t, name, userId, block, onRemove, onReport]);
+    ],
+    [t, name, userId, block, onReport],
+  );
   return (
-    <ActionMenu title={name} actions={actions} cancel={t('common.cancel')}>
+    <ActionMenu title={name} actions={[...endings, ...lasting]} cancel={t('common.cancel')}>
       {(open) => (
         <Pressable
           onPress={open}

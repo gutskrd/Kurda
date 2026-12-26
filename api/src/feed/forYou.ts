@@ -1,5 +1,5 @@
 import { areFriendsSql } from '../users/age.js';
-import { COLUMNS, IMAGE_AT, LIBRARY_AT, atKey, imageHalf, libraryHalf } from './wallSql.js';
+import { COLUMNS, IMAGE_AT, LIBRARY_AT, atKey, followedIdsSql, imageHalf, libraryHalf } from './wallSql.js';
 
 /**
  * The For you order: the last days' posts ranked by how fresh they are, how warmly they were met (hearts, reposts and
@@ -23,6 +23,8 @@ export const GRAVITY = 1.2;
 export const COMMENT_WEIGHT = 2;
 /** The reader's own posts and their friends': a friend's post from the last few hours comes before a stranger's newest. */
 export const CLOSE_LIFT = 2;
+/** By somebody the reader follows who does not follow them. */
+export const FOLLOWED_LIFT = 1.6;
 /** A member who joined lately, so a first post finds someone. */
 export const NEWCOMER_LIFT = 1.25;
 export const NEWCOMER_DAYS = 14;
@@ -55,7 +57,8 @@ export const RANKED_SQL = `
   scored AS (
     SELECT recent.*,
            power((1 + ${MET} + ${COMMENT_WEIGHT} * recent.comment_count)::float8, ${MET_POWER})
-           * (CASE WHEN recent.author_id = $5::uuid OR ${areFriendsSql('recent.author_id', '$5::uuid')} THEN ${CLOSE_LIFT} ELSE 1 END)
+           * (CASE WHEN recent.author_id = $5::uuid OR ${areFriendsSql('recent.author_id', '$5::uuid')} THEN ${CLOSE_LIFT}
+                   WHEN recent.author_id IN (${followedIdsSql('$5::uuid')}) THEN ${FOLLOWED_LIFT} ELSE 1 END)
            * (CASE WHEN au.created_at > $4::timestamptz - interval '${NEWCOMER_DAYS} days' THEN ${NEWCOMER_LIFT} ELSE 1 END)
            / power(GREATEST(0, EXTRACT(EPOCH FROM ($4::timestamptz - recent.at))::float8 / 3600) + 2, ${GRAVITY}) AS score
       FROM recent JOIN users au ON au.id = recent.author_id

@@ -3,7 +3,7 @@
  * drawing of the code that both apps make from here, so the website and the phone show the same squares.
  *
  * The address is `<site>/add/<user id>`: the id never changes where a username can, and the website and the app both
- * open that person's profile from it, where the friend request is sent as from anywhere else. The code holds the address
+ * open that person's profile from it, where they are followed as from anywhere else. The code holds the address
  * in capitals (`friendCodeText`), which QR codes store more densely, so it is a sparse 37 squares a side.
  */
 import { DEER_MARK_VIEW } from './art/deer-mark.js';

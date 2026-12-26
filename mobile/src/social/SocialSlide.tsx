@@ -18,7 +18,6 @@ import { Icon } from '../theme/Icon';
 import { useTheme } from '../theme/ThemeProvider';
 import { Avatar } from '../profile/Avatar';
 import { GroupAvatar } from '../groups/GroupAvatar';
-import { TicketBadge } from '../play/Ticket';
 import { formatCompact } from '../i18n/format';
 import { useI18n } from '../i18n/I18nContext';
 import type { TranslationKey } from '../i18n/translations';
@@ -30,10 +29,10 @@ import { describeError } from '../api/errors';
 import { useDirection } from '../reports/direction';
 import { pageWidth } from '../theme/pageWidth';
 import { shownName } from './format';
+import { NewFollowersRow, type FreshFollowers } from './NewFollowers';
 
 const WIDTH_RATIO = 0.86;
 
-type RailRequest = SocialRailData['requests'][number];
 type RailGroup = SocialRailData['groups'][number];
 
 /** One line of the panel: a group's heading (`starts`) or a row under it. */
@@ -44,7 +43,7 @@ interface SlideRow {
 }
 
 /**
- * Your people, from the side of the app: friends and what they are doing now, who is waiting on you, and groups with
+ * Your people, from the side of the app: friends and what they are doing now, who has just followed you, and groups with
  * unread messages, from one request (`GET /me/social`). An invite that expires in two minutes needs to be reachable
  * from anywhere.
  *
@@ -101,6 +100,7 @@ export function SocialSlide({ open, onClose }: { open: boolean; onClose: () => v
   );
 
   const friends = data?.friends ?? [];
+  const fresh: FreshFollowers = { people: data?.newFollowers ?? [], total: data?.unread.followers ?? 0 };
   const { playing, online, offline } = bucket(friends);
 
   const heading = (key: TranslationKey, count?: number) => (
@@ -126,29 +126,6 @@ export function SocialSlide({ open, onClose }: { open: boolean; onClose: () => v
             {detail}
           </Text>
         ) : null}
-      </View>
-    </PressableScale>
-  );
-
-  const request = (r: RailRequest) => (
-    <PressableScale
-      style={[styles.row, { flexDirection: dir.row, backgroundColor: colors.controlTrack }]}
-      onPress={() => go(() => navigation.navigate('FriendRequests'))}
-      accessibilityRole="button"
-      accessibilityLabel={t('rail.wantsToBeFriendsWith', { name: r.displayName ?? r.username })}
-    >
-      {/* A friend request is a ticket, as an invite to play is: its glyph on the face's corner. */}
-      <View>
-        <Avatar name={r.username} size={34} photoUrl={r.avatarUrl ?? undefined} />
-        <View style={[styles.ticketBadge, fromRight ? styles.ticketBadgeRight : styles.ticketBadgeLeft]}>
-          <TicketBadge size={16} ring={colors.background} />
-        </View>
-      </View>
-      <View style={styles.rowMain}>
-        <Text style={[styles.name, dir.free, { color: colors.textPrimary }]} numberOfLines={1}>{r.username}</Text>
-        <Text style={[styles.detail, dir.text, { color: colors.textSecondary }]} numberOfLines={1}>
-          {r.displayName ? t('rail.wantsToBeFriendsWith', { name: r.displayName }) : t('rail.wantsToBeFriends')}
-        </Text>
       </View>
     </PressableScale>
   );
@@ -182,7 +159,7 @@ export function SocialSlide({ open, onClose }: { open: boolean; onClose: () => v
   const people = (of: RailFriend[], detail: (f: RailFriend) => string) => of.map((f) => ({ key: f.userId, draw: () => person(f, detail(f)) }));
   const nobodyAbout = friends.length > 0 && playing.length === 0 && online.length === 0;
   const rows: SlideRow[] = [
-    ...section('requests', heading('rail.waitingOnYou'), (data?.requests ?? []).map((r) => ({ key: r.userId, draw: () => request(r) }))),
+    ...(fresh.total > 0 ? [{ key: 'followers', starts: true, draw: () => <NewFollowersRow fresh={fresh} onOpen={onClose} /> }] : []),
     ...section('playing', heading('rail.inAGame', playing.length), people(playing, (f) => elapsed(f.activity!.since, t))),
     // Friends, none of them about: said where they would be, not under the ones who are away.
     ...(nobodyAbout
@@ -294,10 +271,6 @@ const styles = StyleSheet.create({
   skirt: { position: 'absolute', top: 0, bottom: 0 },
   skirtRight: { left: '100%' },
   skirtLeft: { right: '100%' },
-  // On the face's corner on the side its row ends on.
-  ticketBadge: { position: 'absolute', bottom: -4 },
-  ticketBadgeRight: { right: -5 },
-  ticketBadgeLeft: { left: -5 },
   note: { fontSize: typography.sizes.text },
   head: {
     alignItems: 'center',

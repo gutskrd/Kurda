@@ -35,8 +35,8 @@ function railFetch(body: Record<string, unknown> | null, extra: Record<string, u
     if (url.includes('/me/social')) {
       return jsonResponse(200, {
         you: body,
-        friends: [], requests: [], challenges: [], groups: [], notifications: [],
-        unread: { notifications: 0, groups: 0, requests: 0, challenges: 0 },
+        friends: [], groups: [], notifications: [],
+        unread: { notifications: 0, groups: 0 },
         ...extra,
       });
     }
@@ -410,7 +410,7 @@ describe('TopNav', () => {
   // The unopened-gift count comes with /me/social, so nothing polls /me/gifts/unseen; a waiting gift dots Profile.
   it('marks Profile when a gift is waiting, from the rail, without polling for it', async () => {
     signIn();
-    const fetchMock = railFetch(you(), { unread: { notifications: 0, groups: 0, requests: 0, challenges: 0, gifts: 2 } });
+    const fetchMock = railFetch(you(), { unread: { notifications: 0, groups: 0, gifts: 2 } });
     const { container } = showReal();
     await waitFor(() => expect(container.querySelector('.nav-dot')).not.toBeNull());
     expect(container.querySelector('.nav-dot')!.closest('a')).toHaveAttribute('href', '/app/profile');

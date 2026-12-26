@@ -157,7 +157,7 @@ describe.skipIf(!DATABASE_URL)('reading without an account (integration)', () =>
       ['GET', '/me/saved', undefined],
       ['GET', '/me/social', undefined],
       ['GET', '/friends', undefined],
-      ['POST', '/friends/requests', { userId: ids.open }],
+      ['POST', `/users/${ids.open}/follow`, undefined],
       ['GET', '/me/notifications', undefined],
       ['PUT', '/me/privacy', { visibility: 'nobody' }],
     ];

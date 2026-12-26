@@ -121,11 +121,9 @@ function serve(notifications: Record<string, unknown>[]): void {
         return jsonResponse(200, {
           you: null,
           friends: [],
-          requests: [],
-          challenges: [],
           groups: [],
           notifications,
-          unread: { notifications: notifications.length, groups: 0, requests: 0, challenges: 0 },
+          unread: { notifications: notifications.length, groups: 0 },
         });
       }
       if (url.endsWith('/me')) return jsonResponse(200, { user: { id: 'me', username: 'ada', emailVerified: true } });

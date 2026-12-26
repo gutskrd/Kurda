@@ -124,7 +124,7 @@ function readCompound(compound: string): Compound {
   };
 }
 
-/** Whether a selector stands for an element the entry (`.btn`, `.request-name.is-link`, `.auth-alt a`) describes. */
+/** Whether a selector stands for an element the entry (`.btn`, `.pc-face.is-link`, `.auth-alt a`) describes. */
 function describes(entry: string, selector: string): boolean {
   const want = compounds(entry).map(readCompound);
   const have = compounds(selector).map(readCompound);
@@ -177,8 +177,8 @@ describe('the helpers these checks read the stylesheets with', () => {
     expect(describes('.btn', '.btn .icon::before')).toBe(false);
     expect(describes('.btn', '.btn-primary::before')).toBe(false);
     expect(describes('.btn', '.row:not(.btn) > .icon')).toBe(false);
-    expect(describes('.request-name.is-link', '.request-name.is-link:hover')).toBe(true);
-    expect(describes('.request-name.is-link', '.request-name')).toBe(false);
+    expect(describes('.pc-face.is-link', '.pc-face.is-link:hover')).toBe(true);
+    expect(describes('.pc-face.is-link', '.pc-face')).toBe(false);
     expect(describes('.auth-alt a', '.auth-alt p > a::before')).toBe(true);
     expect(describes('.auth-alt a', '.card a::before')).toBe(false);
     expect(readCompound('.chip::before').before).toBe(true);

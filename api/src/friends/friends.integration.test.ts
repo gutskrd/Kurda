@@ -1,4 +1,4 @@
-/** Friend system against real Postgres. */
+/** Following and friendship against real Postgres. */
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import type { FastifyInstance } from 'fastify';
 import pg from 'pg';
@@ -6,11 +6,13 @@ import { buildApp } from '../app.js';
 import { loadConfig } from '../config/env.js';
 import { activate } from '../test/activate.js';
 import { befriend } from '../test/social.js';
+import { FOLLOW_LISTS, type FollowList } from '@kurda/shared';
+import { followersSeen, followPage, newFollowers } from './follow-lists.js';
 import { FriendService } from './service.js';
 
 const DATABASE_URL = process.env.DATABASE_URL;
 
-describe.skipIf(!DATABASE_URL)('friend system (integration)', () => {
+describe.skipIf(!DATABASE_URL)('following and friends (integration)', () => {
   const config = loadConfig({ DATABASE_URL, NODE_ENV: 'test', LOG_LEVEL: 'fatal' });
   let app: FastifyInstance;
   let pool: pg.Pool;
@@ -53,83 +55,141 @@ describe.skipIf(!DATABASE_URL)('friend system (integration)', () => {
     await app.close();
   });
 
-  it('request → accept makes a mutual friendship', async () => {
-    expect(await friends.request(id.a!, id.b!)).toBe('requested');
-    expect(has(await friends.incomingRequests(id.b!), id.a!)).toBe(true);
-    expect(await friends.respond(id.b!, id.a!, true)).toBe('accepted');
+  const lists = async (user: string, viewer: string = user) =>
+    Object.fromEntries(
+      await Promise.all(
+        FOLLOW_LISTS.map(async (list) => [list, (await followPage(pool, { list, owner: user, viewer })).people.map((p) => p.userId)] as const),
+      ),
+    ) as Record<FollowList, string[]>;
+
+  it('following is one person’s to begin, and makes friends once it goes both ways', async () => {
+    expect(await friends.follow(id.a!, id.b!)).toEqual({ status: 'following', told: true });
+    expect([await friends.statusBetween(id.a!, id.b!), await friends.statusBetween(id.b!, id.a!)]).toEqual(['following', 'follower']);
+    expect(await lists(id.a!)).toEqual({ followers: [], following: [id.b], friends: [] });
+    expect(await lists(id.b!)).toEqual({ followers: [id.a], following: [], friends: [] });
+    expect((await friends.list(id.a!)).friends).toEqual([]);
+
+    expect(await friends.follow(id.b!, id.a!)).toEqual({ status: 'friends', told: true });
+    expect(await friends.statusBetween(id.a!, id.b!)).toBe('friends');
+    expect(await lists(id.a!)).toEqual({ followers: [id.b], following: [id.b], friends: [id.b] });
     expect(has((await friends.list(id.a!)).friends, id.b!)).toBe(true);
     expect(has((await friends.list(id.b!)).friends, id.a!)).toBe(true);
+    // said again, it is no news
+    expect(await friends.follow(id.a!, id.b!)).toEqual({ status: 'friends', told: false });
   });
 
-  it('decline leaves no friendship', async () => {
-    await friends.request(id.a!, id.c!);
-    expect(await friends.respond(id.c!, id.a!, false)).toBe('declined');
-    expect(has(await friends.incomingRequests(id.c!), id.a!)).toBe(false);
-    expect(has((await friends.list(id.a!)).friends, id.c!)).toBe(false);
+  it('stopping leaves the other following, from when they began', async () => {
+    const began = async (user: string) =>
+      (await pool.query<{ at: Date }>(`SELECT created_at AS at FROM friendships WHERE status = 'pending' AND requested_by = $1`, [user])).rows[0]?.at.toISOString();
+    for (const [stops, stays, since] of [
+      [id.c!, id.d!, '2026-01-02T00:00:00.000Z'],
+      [id.d!, id.c!, '2026-01-01T00:00:00.000Z'],
+    ] as const) {
+      await friends.follow(id.c!, id.d!);
+      await friends.follow(id.d!, id.c!);
+      await pool.query(`UPDATE friendships SET created_at = '2026-01-01T00:00Z', responded_at = '2026-01-02T00:00Z' WHERE status = 'accepted' AND requested_by = $1`, [id.c]);
+      await friends.unfollow(stops, stays);
+      expect([await friends.statusBetween(stops, stays), await friends.statusBetween(stays, stops)]).toEqual(['follower', 'following']);
+      expect(await began(stays)).toBe(since);
+      // and once both have stopped nothing is left, nor is stopping again an error
+      await friends.unfollow(stays, stops);
+      await friends.unfollow(stays, stops);
+      expect(await friends.statusBetween(stops, stays)).toBe('none');
+    }
   });
 
-  it('shows a sent request to the sender, and to nobody else as sent', async () => {
-    await friends.request(id.d!, id.e!);
-
-    expect(has(await friends.outgoingRequests(id.d!), id.e!)).toBe(true);
-    // it is incoming for them, not outgoing — the two lists are not the same list
-    expect(has(await friends.outgoingRequests(id.e!), id.d!)).toBe(false);
-    expect(has(await friends.incomingRequests(id.e!), id.d!)).toBe(true);
+  it('stopping does not end what the other one began', async () => {
+    await friends.follow(id.d!, id.e!);
+    await friends.unfollow(id.e!, id.d!);
+    expect(await friends.statusBetween(id.d!, id.e!)).toBe('following');
   });
 
-  it('lets the sender take a request back', async () => {
-    await friends.cancelRequest(id.d!, id.e!);
-
-    expect(has(await friends.outgoingRequests(id.d!), id.e!)).toBe(false);
-    expect(has(await friends.incomingRequests(id.e!), id.d!)).toBe(false);
-    // withdrawn, not answered: they can still be friends later
-    expect(await friends.request(id.d!, id.e!)).toBe('requested');
-    await friends.cancelRequest(id.d!, id.e!);
+  it('a removed follower follows no more, and is followed on if they were', async () => {
+    await friends.removeFollower(id.e!, id.d!);
+    expect(await friends.statusBetween(id.d!, id.e!)).toBe('none');
+    await friends.follow(id.d!, id.e!);
+    await friends.follow(id.e!, id.d!);
+    await friends.removeFollower(id.e!, id.d!);
+    expect([await friends.statusBetween(id.e!, id.d!), await friends.statusBetween(id.d!, id.e!)]).toEqual(['following', 'follower']);
+    await friends.unfollow(id.e!, id.d!);
   });
 
-  it('will not let the recipient cancel a request as if they had sent it', async () => {
-    await friends.request(id.d!, id.e!);
-
-    // e is the recipient: cancelling is the sender's act, declining is e's.
-    await friends.cancelRequest(id.e!, id.d!);
-    expect(has(await friends.incomingRequests(id.e!), id.d!)).toBe(true);
-
-    expect(await friends.respond(id.e!, id.d!, false)).toBe('declined');
+  it('new followers are news until they are looked at; whom one followed back is none', async () => {
+    const [me, first, back, mine] = await Promise.all(['nw_me', 'nw_1', 'nw_2', 'nw_3'].map((tag, i) => register(tag, `10.81.6.${i + 1}`)));
+    await friends.follow(first!, me!);
+    await friends.follow(back!, me!);
+    expect(await newFollowers(pool, me!)).toMatchObject({ total: 2, people: [{ userId: back, status: 'follower' }, { userId: first }] });
+    await friends.follow(me!, back!);
+    expect((await newFollowers(pool, me!)).people.map((p) => p.userId)).toEqual([first]);
+    await followersSeen(pool, me!);
+    expect(await newFollowers(pool, me!)).toEqual({ people: [], total: 0 });
+    // somebody they followed first is news once they follow back
+    await friends.follow(me!, mine!);
+    expect((await newFollowers(pool, me!)).total).toBe(0);
+    await friends.follow(mine!, me!);
+    expect(await newFollowers(pool, me!)).toMatchObject({ total: 1, people: [{ userId: mine, status: 'friends' }] });
   });
 
-  it('cancelling something that is not there is not an error', async () => {
-    await expect(friends.cancelRequest(id.d!, id.e!)).resolves.toBe(false);
+  it('reads a long list a page at a time, latest first, and finds a name in it', async () => {
+    const star = await register('star', '10.81.7.1');
+    const fans: string[] = [];
+    for (let i = 0; i < 5; i++) {
+      const fan = await register(`fan${i}`, `10.81.7.${i + 2}`);
+      await friends.follow(fan, star);
+      fans.unshift(fan);
+    }
+    // two at the same moment are still told apart
+    await pool.query(`UPDATE friendships SET created_at = (SELECT max(created_at) FROM friendships WHERE requested_by = $1) WHERE requested_by = $2`, [fans[2], fans[3]]);
+    const seen: string[] = [];
+    let cursor: string | null = null;
+    do {
+      const page = await followPage(pool, { list: 'followers', owner: star, viewer: id.a!, cursor, limit: 2 });
+      expect(page.total).toBe(5);
+      expect(page.people.every((p) => p.status === 'none')).toBe(true);
+      seen.push(...page.people.map((p) => p.userId));
+      cursor = page.next;
+    } while (cursor);
+    expect(seen).toHaveLength(5);
+    expect(new Set(seen)).toEqual(new Set(fans));
+    expect(seen[0]).toBe(fans[0]);
+    expect(seen[4]).toBe(fans[4]);
+
+    await pool.query(`UPDATE users SET display_name = 'Rojda Şêrîn' WHERE id = $1`, [fans[1]]);
+    const found = async (query: string) => (await followPage(pool, { list: 'followers', owner: star, viewer: star, query })).people.map((p) => p.userId);
+    expect(await found('şêr')).toEqual([fans[1]]);
+    expect(await found('@fr_fan3')).toEqual([fans[1]]);
+    expect(await found('%')).toEqual([]);
+    // an account that is closed is in no list and no number
+    await pool.query(`UPDATE users SET deleted_at = now() WHERE id = $1`, [fans[0]]);
+    expect((await followPage(pool, { list: 'followers', owner: star, viewer: null })).total).toBe(4);
   });
 
-  it('a mutual request auto-accepts', async () => {
-    await friends.request(id.a!, id.d!);
-    expect(await friends.request(id.d!, id.a!)).toBe('accepted');
-    expect(has((await friends.list(id.a!)).friends, id.d!)).toBe(true);
-  });
-
-  it('blocking cancels a pending request silently and hides the requester', async () => {
-    await friends.request(id.e!, id.a!); // E asks to be A's friend
-    expect(has(await friends.incomingRequests(id.a!), id.e!)).toBe(true);
-
-    await friends.block(id.a!, id.e!); // A blocks E
-    // the request vanishes for both, with no notification
-    expect(has(await friends.incomingRequests(id.a!), id.e!)).toBe(false);
+  it('blocking ends following both ways, silently, and hides each from the other', async () => {
+    await friends.follow(id.e!, id.a!);
+    await friends.block(id.a!, id.e!);
+    expect((await lists(id.a!)).followers).not.toContain(id.e);
+    expect((await lists(id.e!)).following).toEqual([]);
     expect(await friends.areBlocked(id.a!, id.e!)).toBe(true);
-    // E re-requesting is silently swallowed (never told they're blocked)
-    expect(await friends.request(id.e!, id.a!)).toBe('silent');
-    expect(has(await friends.incomingRequests(id.a!), id.e!)).toBe(false);
-  });
+    // E follows again: answered as anybody is, and nothing is stored
+    expect(await friends.follow(id.e!, id.a!)).toEqual({ status: 'following', told: false });
+    expect((await lists(id.a!)).followers).not.toContain(id.e);
 
-  it('blocking removes an existing friendship and hides both users', async () => {
     // A and B are friends from the first test
     await friends.block(id.a!, id.b!);
     expect(has((await friends.list(id.a!)).friends, id.b!)).toBe(false);
     expect(has((await friends.list(id.b!)).friends, id.a!)).toBe(false);
     expect(await friends.areBlocked(id.b!, id.a!)).toBe(true);
-    // A can't re-add B until unblocking
-    await expect(friends.request(id.a!, id.b!)).rejects.toThrow(/unblock/i);
+    await expect(friends.follow(id.a!, id.b!)).rejects.toThrow(/unblock/i);
     await friends.unblock(id.a!, id.b!);
     expect(await friends.areBlocked(id.a!, id.b!)).toBe(false);
+  });
+
+  it('names nobody in a list to somebody they are blocked with', async () => {
+    const [star, fan, reader] = await Promise.all(['hid_s', 'hid_f', 'hid_r'].map((tag, i) => register(tag, `10.81.8.${i + 1}`)));
+    await friends.follow(fan!, star!);
+    await friends.block(fan!, reader!);
+    expect((await lists(star!, reader!)).followers).toEqual([]);
+    expect((await lists(star!)).followers).toEqual([fan]);
   });
 
   it('tells block listeners after the block has committed, and a failing one does not undo it', async () => {
@@ -147,7 +207,7 @@ describe.skipIf(!DATABASE_URL)('friend system (integration)', () => {
     await friends.unblock(id.c!, id.d!);
   });
 
-  it('tells unfriend listeners once a friendship is gone, never when there was none, and a failing one keeps it gone', async () => {
+  it('tells unfriend listeners once a friendship has ended, never when there was none, and a failing one keeps it ended', async () => {
     const seen: Array<[string, string]> = [];
     friends.onUnfriended((user, other) => {
       seen.push([user, other]);
@@ -156,8 +216,9 @@ describe.skipIf(!DATABASE_URL)('friend system (integration)', () => {
       throw new Error('a listener that fails');
     });
     await befriend(pool, id.d!, id.e!);
-    await friends.unfriend(id.d!, id.e!);
-    await friends.unfriend(id.d!, id.e!);
+    await friends.unfollow(id.d!, id.e!);
+    await friends.unfollow(id.d!, id.e!);
+    await friends.unfollow(id.e!, id.d!);
     expect(seen).toEqual([[id.d!, id.e!]]);
     expect(has((await friends.list(id.d!)).friends, id.e!)).toBe(false);
   });
@@ -200,7 +261,7 @@ describe.skipIf(!DATABASE_URL)('friend system (integration)', () => {
       expect(Date.parse(page.blocked[0]!.blockedAt)).toBeGreaterThan(0);
     });
 
-    /** A block is silent (a 'silent' request result, a 404 profile), which the list must not undo by revealing who blocked you. */
+    /** A block is silent (a follow answered like any other, a 404 profile), which the list must not undo by revealing who blocked you. */
     it('never tells you who has blocked you', async () => {
       expect((await friends.blocked(one)).blocked).toEqual([]);
       expect((await friends.blocked(one)).total).toBe(0);
@@ -270,7 +331,7 @@ describe.skipIf(!DATABASE_URL)('friend system (integration)', () => {
     });
   });
 
-  it('tells the other person’s apps when a request reaches them, is accepted or is withdrawn, and never for a block', async () => {
+  it('tells somebody’s apps when they are followed, and never of an unfollow, a removal or a block', async () => {
     // Over HTTP, so with confirmed accounts (plugins/activation.ts).
     const account = async (tag: string, ip: string): Promise<{ id: string; token: string }> => {
       const res = await signUp(tag, ip);
@@ -285,29 +346,24 @@ describe.skipIf(!DATABASE_URL)('friend system (integration)', () => {
     const as = (who: { token: string }, method: 'POST' | 'DELETE', url: string, payload?: Record<string, string>) =>
       app.inject({ method, url, payload, headers: { authorization: `Bearer ${who.token}` }, remoteAddress: '10.81.40.9' });
 
-    expect((await as(asker, 'POST', '/friends/requests', { userId: asked.id })).json().outcome).toBe('requested');
+    const to = (who: { id: string }) => `/users/${who.id}/follow`;
+    expect((await as(asker, 'POST', to(asked))).json()).toEqual({ status: 'following' });
     expect(pings()).toEqual([ping(asked.id)]);
+    expect((await as(asked, 'POST', to(asker))).json()).toEqual({ status: 'friends' });
+    expect(pings()).toEqual([ping(asked.id), ping(asker.id)]);
 
-    // Withdrawn, the request leaves their list; withdrawing nothing tells nobody.
-    await as(asker, 'DELETE', `/friends/requests/${asked.id}`);
-    await as(asker, 'DELETE', `/friends/requests/${asked.id}`);
-    expect(pings()).toEqual([ping(asked.id), ping(asked.id)]);
-
-    // Accepted, the one who asked has a new friend.
-    await as(asker, 'POST', '/friends/requests', { userId: asked.id });
-    expect((await as(asked, 'POST', `/friends/requests/${asker.id}/accept`)).json().result).toBe('accepted');
-    expect(pings().slice(2)).toEqual([ping(asked.id), ping(asker.id)]);
-
-    // A block is silent, and so is the request it swallows.
     told.mockClear();
+    expect((await as(asked, 'DELETE', `/me/followers/${asker.id}`)).json()).toEqual({ status: 'following' });
+    expect((await as(asked, 'DELETE', to(asker))).json()).toEqual({ status: 'none' });
     await as(asked, 'POST', `/friends/${asker.id}/block`);
-    expect((await as(asker, 'POST', '/friends/requests', { userId: asked.id })).json().outcome).toBe('silent');
+    // the follow a block swallows is answered as any is
+    expect((await as(asker, 'POST', to(asked))).json()).toEqual({ status: 'following' });
     expect(pings()).toEqual([]);
     told.mockRestore();
   });
 
-  it('rejects friending or blocking yourself', async () => {
-    await expect(friends.request(id.a!, id.a!)).rejects.toThrow(/yourself/i);
+  it('rejects following or blocking yourself', async () => {
+    await expect(friends.follow(id.a!, id.a!)).rejects.toThrow(/yourself/i);
     await expect(friends.block(id.a!, id.a!)).rejects.toThrow(/yourself/i);
   });
 
@@ -316,10 +372,10 @@ describe.skipIf(!DATABASE_URL)('friend system (integration)', () => {
     const x = await register('sx', '10.81.10.1');
     const y = await register('sy', '10.81.10.2');
     const z = await register('sz', '10.81.10.3');
-    await friends.request(x, y);
-    await friends.respond(y, x, true);
-    await friends.request(y, z);
-    await friends.respond(z, y, true);
+    await friends.follow(x, y);
+    await friends.follow(y, x);
+    await friends.follow(y, z);
+    await friends.follow(z, y);
 
     const forX = await friends.suggestions(x);
     const zSug = forX.find((s) => s.userId === z);
@@ -335,8 +391,8 @@ describe.skipIf(!DATABASE_URL)('friend system (integration)', () => {
     const others: string[] = [];
     for (let i = 0; i < 4; i++) {
       const other = await register(`pal${i}`, `10.81.31.${i + 1}`);
-      await friends.request(hub, other);
-      await friends.respond(other, hub, true);
+      await friends.follow(hub, other);
+      await friends.follow(other, hub);
       others.push(other);
     }
 
@@ -378,8 +434,8 @@ describe.skipIf(!DATABASE_URL)('friend system (integration)', () => {
   it('reflects online presence from last_seen_at', async () => {
     const p = await register('pon', '10.81.20.1');
     const q = await register('pof', '10.81.20.2');
-    await friends.request(p, q);
-    await friends.respond(q, p, true);
+    await friends.follow(p, q);
+    await friends.follow(q, p);
     // Q just heartbeated; P never did
     await pool.query(`UPDATE users SET last_seen_at = now() WHERE id = $1`, [q]);
 

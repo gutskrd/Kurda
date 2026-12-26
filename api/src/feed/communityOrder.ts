@@ -2,8 +2,8 @@ import { PRIOR_VIEWS, quality, type Acts, type HomeGroup, type Pulse } from './h
 
 /**
  * The order of the Community grid (shared/src/home-feed.ts). Home is what is new from a reader's own people; Community is
- * what was met well lately by everybody, and who else is here. So a post stays good for weeks rather than hours, friends
- * stand back, new members stand forward, and what the reader saw on Home gives way to what they did not.
+ * what was met well lately by everybody, and who else is here. So a post stays good for weeks rather than hours, friends and
+ * whoever the reader follows stand back, new members stand forward, and what the reader saw on Home gives way to what they did not.
  *
  * How well a post was met is drawn anew each time the grid is opened, wide for one few have seen and narrow for one many
  * have: the grid is never quite the same, and a new post finds its worth. As on Home it goes by what grown-ups did
@@ -27,7 +27,8 @@ export interface PoolPost extends Acts {
 /** What the grid needs to know of its reader and a post. */
 export interface ReaderPost {
   id: string;
-  friend: boolean;
+  /** the reader's own, or by somebody they follow, whom Home brings them */
+  near: boolean;
   /** Home has shown it to them, or they opened it here */
   met: boolean;
   /** the share of posts like this their own marks leave them, and which ones (homeOrder.ts `keptShare`) */
@@ -51,7 +52,7 @@ const FEW_SEEN_PLACE = 3;
 const FEW_SEEN = 25;
 const FEW_SEEN_DAYS = 14;
 
-const FRIEND = 0.5;
+const NEAR = 0.5;
 const MET = 0.15;
 const NEWCOMER = 1.3;
 
@@ -78,7 +79,7 @@ export function layOutCommunity(pool: readonly PoolPost[], reader: ReadonlyMap<s
     .flatMap((p) => {
       const mine = reader.get(p.id);
       if (!mine || mine.roll >= mine.kept) return [];
-      const score = drawn(p, pulse, now, random) * (mine.friend ? FRIEND : 1) * (mine.met ? MET : 1) * (p.newcomer ? NEWCOMER : 1);
+      const score = drawn(p, pulse, now, random) * (mine.near ? NEAR : 1) * (mine.met ? MET : 1) * (p.newcomer ? NEWCOMER : 1);
       const few = !mine.met && mine.kept > 0.5 && p.seen < FEW_SEEN && now - p.at < FEW_SEEN_DAYS * 24 * HOUR_MS;
       return [{ p, score, few }];
     })

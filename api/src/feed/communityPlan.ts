@@ -4,7 +4,7 @@ import { NEWCOMER_DAYS, keptShare, type HomeCandidate, type Pulse } from './home
 import { ACT_COLUMNS, KIND, PICTURED, TURNED, acts, rested, type HomePlanner } from './homePlan.js';
 import { cutPool, layOutCommunity, type PoolPost, type ReaderPost } from './communityOrder.js';
 import { seenIdsSql } from './homeSeen.js';
-import { friendIdsSql, COLUMNS, IMAGE_AT, LIBRARY_AT, imageHalf, libraryHalf, type FeedRow } from './wallSql.js';
+import { followedIdsSql, friendIdsSql, COLUMNS, IMAGE_AT, LIBRARY_AT, imageHalf, libraryHalf, type FeedRow } from './wallSql.js';
 import { rollSql } from './quiet.js';
 
 /**
@@ -58,6 +58,7 @@ const READER_SQL = `
     SELECT source, id, author_id, subtype, meme FROM (${imageHalf(asked('i'))}) pictures
   )
   SELECT c.id, c.author_id = $5::uuid AS own, c.author_id IN (${friendIdsSql('$5::uuid')}) AS friend,
+         c.author_id IN (${followedIdsSql('$5::uuid')}) AS followed,
          c.id IN (${seenIdsSql('$5::uuid', '$4::timestamptz')}) AS met,
          COALESCE(ta.n, 0) AS "turnedAuthor", COALESCE(tk.n, 0) AS "turnedKind", ${rollSql('$5::uuid', 'c.id')}::float8 AS roll
     FROM mine c
@@ -68,7 +69,7 @@ const LISTED_SQL = (read: number): string => `
   SELECT ${COLUMNS} FROM (${libraryHalf(asked('l'), read)} UNION ALL ${imageHalf(asked('i'), read)}) listed
    ORDER BY array_position($3::uuid[], id) LIMIT $6::int`;
 
-type ReaderRow = Pick<HomeCandidate, 'id' | 'own' | 'friend' | 'turnedAuthor' | 'turnedKind' | 'roll'> & { met: boolean };
+type ReaderRow = Pick<HomeCandidate, 'id' | 'own' | 'friend' | 'followed' | 'turnedAuthor' | 'turnedKind' | 'roll'> & { met: boolean };
 
 export class CommunityPlanner {
   constructor(
@@ -85,7 +86,7 @@ export class CommunityPlanner {
     if (posts.length === 0) return [];
     const { rows } = await this.pool.query<ReaderRow>(READER_SQL, this.params(a, posts.map((p) => p.id)));
     const reader = new Map<string, ReaderPost>(
-      rows.map((r) => [r.id, { id: r.id, friend: r.friend || r.own, met: r.met, kept: keptShare(r), roll: r.roll }]),
+      rows.map((r) => [r.id, { id: r.id, near: r.own || r.followed, met: r.met, kept: keptShare(r), roll: r.roll }]),
     );
     return layOutCommunity(posts, reader, pulse, a.now.getTime(), this.random);
   }

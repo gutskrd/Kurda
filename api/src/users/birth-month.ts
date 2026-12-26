@@ -203,9 +203,9 @@ export class BirthMonthService {
 /**
  * What changes when an existing account turns out to be a minor's: only settings never chosen with an age in mind,
  * since they are defaults from before anyone knew; the minor's own choices stand from here on. Leagues need nothing
- * written (their default follows age) beyond leaving this week's league, joined as an adult. Friend requests others
- * sent them are removed, since a minor cannot receive one; requests they sent stay. Their groups stay, since every
- * group member was put there by someone they chose.
+ * written (their default follows age) beyond leaving this week's league, joined as an adult. Those who
+ * follow them without being followed go on doing so unseen (friends/follow-lists.ts), as with every minor. Their groups
+ * stay, since every group member was put there by someone they chose.
  */
 async function applyMinorDefaults(
   executor: Pick<pg.Pool, 'query'>,
@@ -220,11 +220,6 @@ async function applyMinorDefaults(
   await executor.query(`UPDATE notification_prefs SET streak = NULL, updated_at = now() WHERE user_id = $1`, [
     userId,
   ]);
-  await executor.query(
-    `DELETE FROM friendships
-      WHERE status = 'pending' AND requested_by <> $1 AND (user_lo = $1 OR user_hi = $1)`,
-    [userId],
-  );
   const leagues = await executor.query<{ taking_part: boolean }>(
     `SELECT ${inLeaguesSql('u')} AS taking_part FROM users u WHERE u.id = $1`,
     [userId],

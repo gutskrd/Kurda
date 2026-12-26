@@ -21,7 +21,7 @@ to report a barrier.
 ## VoiceOver / labels
 - [ ] Every tappable control is a `Pressable`/button with `accessibilityRole="button"`.
 - [ ] **Icon-only** controls (no visible text) have an `accessibilityLabel`
-      describing the action, e.g. `"Decline friend request from sara"`, not "✕".
+      describing the action, e.g. `"Follow sara back"`, not "✕".
 - [ ] Labels include state where it matters (`"Notifications, 3 unread"`).
 - [ ] Selection state uses `accessibilityState={{ selected }}` (tabs, segmented,
       pickers) so it isn't conveyed by colour alone.

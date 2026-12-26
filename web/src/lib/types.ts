@@ -1,5 +1,5 @@
 /** API contract types for the web client, matching the phone's (mobile/src/api/types.ts). */
-import type { AccountHold, FeedImage, HereView, LessonLang, LetterDecor, SupervisionState, LeagueTier, PendingPicture, PictureRejection, PictureReviewState, PostPollView, PostQuoteView, ProfileBadge, ProfileLeague, ProfileWordTag, RoadView, ShowcaseBadge, StreakRepairOffer, GardenGlimpse, ReplyRule } from '@kurda/shared';
+import type { AccountHold, FeedImage, FriendStatus, HereView, LessonLang, LetterDecor, SupervisionState, LeagueTier, PendingPicture, PictureRejection, PictureReviewState, PostPollView, PostQuoteView, ProfileBadge, ProfileCounts, ProfileLeague, ProfileWordTag, RoadView, ShowcaseBadge, StreakRepairOffer, GardenGlimpse, ReplyRule } from '@kurda/shared';
 
 import type { ChatGameRef, ChatMessageKind, ChatThanksRef, GiftCard, GroupNotifications, GroupStanding, MessageReactionExtras, PostGifts } from '@kurda/shared';
 
@@ -187,8 +187,6 @@ export interface MeProfile extends SessionUser, ProfileCosmetics {
   birthMonth?: number | null;
 }
 
-export type FriendStatus = 'none' | 'pending_out' | 'pending_in' | 'friends' | 'blocked' | 'self';
-
 /** Someone you have blocked (GET /friends/blocks). No `online`: neither side gets a live presence signal. */
 export interface BlockedUser {
   userId: string;
@@ -204,8 +202,10 @@ export interface PublicProfile extends ProfileCosmetics {
   username: string;
   displayName: string | null;
   friendStatus: FriendStatus;
-  /** True when privacy hides the details; identity still shows so a request can be sent. */
+  /** True when privacy hides the details; identity still shows so they can be followed. */
   private: boolean;
+  /** Their posts, followers and following; null when privacy hides them. */
+  counts?: ProfileCounts | null;
   bio?: string | null;
   profilePhotoUrl?: string | null;
   xp?: number;
@@ -330,7 +330,7 @@ export interface UserSummary {
   username: string;
   displayName?: string | null;
   avatarUrl?: string | null;
-  /** On friend lists, requests and suggestions: online in the last few minutes. */
+  /** On friend lists and suggestions: online in the last few minutes. */
   online?: boolean;
   /** On search results: already friends with the searcher. */
   friend?: boolean;

@@ -37,7 +37,7 @@ afterEach(() => {
 async function open(): Promise<HTMLElement> {
   testAuth.client = fakeClient({
     'GET /chat/unread': ok({ direct: [], groups: [] }),
-    'GET /friends/requests': ok({ requests: [] }),
+    'GET /me/followers/new': ok({ people: [], total: 0 }),
     'GET /me/notifications/unread-count': ok({ count: 0 }),
     'GET /me/gifts/unseen': ok({ unseen: 0 }),
   });

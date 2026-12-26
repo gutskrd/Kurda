@@ -6,6 +6,7 @@ import {
   handleName,
   normalizeKurdish,
   toLeagueTier,
+  type FriendStatus,
   type KurdishSign,
   type LeagueTier,
   type ProfileBadge,
@@ -16,7 +17,7 @@ import {
 } from '@kurda/shared';
 import { AppError } from '../plugins/errors.js';
 import { currentRequest } from '../security/context.js';
-import type { FriendService } from '../friends/service.js';
+import type { FriendEdgeStatus, FriendService } from '../friends/service.js';
 import { premiumUntilSql, resolveAvatarUrl, wornSql } from '../cosmetics/access.js';
 import type { EquippedItem, PublicUrl } from '../cosmetics/access.js';
 import { isOnline } from './presence.js';
@@ -68,8 +69,6 @@ export function visibilityNow(row: BirthColumns & { profile_visibility: Visibili
   return v;
 }
 
-export type FriendStatus = 'none' | 'pending_out' | 'pending_in' | 'friends' | 'blocked' | 'self';
-
 export interface SearchHit {
   userId: string;
   username: string;
@@ -77,6 +76,8 @@ export interface SearchHit {
   avatarUrl: string | null;
   /** already friends with whoever searched, which is also why they are near the top */
   friend: boolean;
+  /** Where whoever searched stands with them, for the button at the end of the row. */
+  status: FriendEdgeStatus;
 }
 
 export interface PublicProfile {
@@ -232,12 +233,14 @@ export class SocialService {
        LIMIT $4`,
       [viewerId, folded, escapeLike(folded), limit],
     );
+    const stands = await this.friends.statusesBetween(viewerId, rows.rows.map((r) => r.id));
     return rows.rows.map((r) => ({
       userId: r.id,
       username: r.username,
       displayName: r.display_name,
       avatarUrl: resolveAvatarUrl(r.profile_photo_key, r.selected_avatar_key, publicUrl),
       friend: r.friend,
+      status: stands.get(r.id)!,
     }));
   }
 

@@ -31,8 +31,8 @@ import { useSteady } from '../theme/useSteady';
 
 /**
  * Your friend code, full screen: your face, name and handle over the code, large, for a friend's phone to scan. It holds
- * the short `/add/<id>` address (shared friend-code.ts), which opens your profile with its Add-friend button, so a
- * request meets the same rules as one sent from anywhere else. Shown only to an account that can be sent one.
+ * the short `/add/<id>` address (shared friend-code.ts), which opens your profile with its Follow button, so
+ * the same rules hold as from anywhere else. Shown only to an account that others can follow.
  */
 
 /** The card's padding round the code; the code fills the rest of the card's width. */

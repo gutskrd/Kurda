@@ -335,7 +335,8 @@ function Bars({ total, at, progress, rtl }: { total: number; at: number; progres
   const [wide, setWide] = useState(0);
   const from = rtl ? wide : -wide;
   return (
-    <View style={[styles.bars, { flexDirection: rtl ? 'row-reverse' : 'row' }]} {...decorative()}>
+    // A memory of many days has a bar for each still: the gaps give way before the bars do.
+    <View style={[styles.bars, { gap: total > 50 ? 1 : total > 20 ? 2 : 4, flexDirection: rtl ? 'row-reverse' : 'row' }]} {...decorative()}>
       {Array.from({ length: total }, (_, i) => (
         <View key={i} style={styles.bar} onLayout={i === at ? (e) => setWide(e.nativeEvent.layout.width) : undefined}>
           {i < at ? <View style={[StyleSheet.absoluteFill, styles.full]} /> : null}
@@ -393,7 +394,7 @@ const styles = StyleSheet.create({
   sheet: { flex: 1, overflow: 'hidden', borderRadius: radii.lg },
   stage: { position: 'absolute', overflow: 'hidden', borderRadius: radii.lg, backgroundColor: '#17242B' },
   head: { position: 'absolute', paddingHorizontal: spacing.ms, paddingTop: spacing.sm, gap: spacing.sm },
-  bars: { gap: 4 },
+  bars: {},
   bar: { flex: 1, height: 3, borderRadius: radii.pill, overflow: 'hidden', backgroundColor: 'rgba(255,255,255,0.38)' },
   full: { backgroundColor: ON_MEDIA.ink },
   wait: { ...StyleSheet.absoluteFill, alignItems: 'center', justifyContent: 'center' },

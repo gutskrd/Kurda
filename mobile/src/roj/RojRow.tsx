@@ -20,22 +20,26 @@ import { Pressable } from '../theme/Pressable';
 import { Text } from '../theme/Text';
 import { useTheme } from '../theme/ThemeProvider';
 import { fontScaleCap, layout, radii, spacing, typography } from '../theme/tokens';
-import { DayTile, TILE_W } from './DayTile';
+import { ringOf, ringRoom, RojFace } from './RojFace';
 import { RojActions } from './RojSheets';
 import { sendAgain, takeBack, useKeepSending, useSender, useSending, type Made, type Sending } from './sending';
 import { useRoj, useRojOpen, useRojReads, useRowFriends } from './store';
 
 /**
- * The row of cards at the top of Home, and above the chats: your own day first, then the friends who shared theirs,
- * framed while there is something new and before the seen ones, then your other friends with a dot on whoever is here
- * now. A card with a day opens it; one with a face alone opens the person, or above the chats the chat with them
- * (`onPerson`). Yours opens the camera until there is a day to look at; one on its way up shows how far it is, and one
+ * The row of days at the top of Home, and above the chats: your own first, then the friends who shared theirs, then your
+ * other friends, with a dot on whoever is here now. Everybody is their own face, and a day is only the ring round it:
+ * green while there is something new, thin and grey once it is seen, so nothing of it shows before it is opened. A face
+ * with a ring opens the day; one without opens the person, or above the chats the chat with them (`onPerson`). Yours opens the camera until there is a day to look at; one on its way up shows how far it is, and one
  * that could not go up waits here. A guest, and anyone whose posts are off, has no day of their own here; with no friends
  * either there is no row.
  */
 
 /** How many friends without a day the row holds: the people most worth a tap, not everybody. */
 const MOST = 20;
+/** A face in the row, how far its ring stands out from it, and both together. */
+const FACE = 70;
+const RING = ringRoom(FACE);
+const WIDE = FACE + RING * 2;
 
 export function RojRow({ refreshKey = 0, onPerson }: { refreshKey?: number; onPerson?: (person: RailFriend) => void }): React.JSX.Element | null {
   const { user } = useAuth();
@@ -57,7 +61,7 @@ export function RojRow({ refreshKey = 0, onPerson }: { refreshKey?: number; onPe
     readFriends();
     readDays();
   }, [readFriends, readDays]);
-  // A friend request accepted elsewhere adds them here without waiting for the next visit.
+  // Somebody following back elsewhere adds them here without waiting for the next visit.
   useRealtimeListener((event) => {
     if (event.type === 'friends_changed') readAgain();
   });
@@ -102,7 +106,6 @@ export function RojRow({ refreshKey = 0, onPerson }: { refreshKey?: number; onPe
       >
         {mine && user ? (
           <Mine
-            name={user.displayName ?? user.username}
             photoUrl={ownAvatarUrl(user)}
             own={own}
             sending={sending}
@@ -112,16 +115,16 @@ export function RojRow({ refreshKey = 0, onPerson }: { refreshKey?: number; onPe
         ) : null}
         {sharing.map((d) => {
           const name = d.user.displayName || d.user.username;
-          const day = dayShown(d.items);
+          const ring = ringOf(d.items);
           return (
             <Face
               key={d.user.id}
               label={calledShort(name)}
-              spoken={t(day?.fresh ? 'roj.new' : 'roj.seen', { name })}
+              spoken={t(ring?.fresh ? 'roj.new' : 'roj.seen', { name })}
               testID={`roj-day-${d.user.id}`}
               onPress={() => navigation.navigate('Roj', { userId: d.user.id })}
             >
-              <DayTile photoUrl={d.user.avatarUrl} day={day} owner={name} here={known.get(d.user.id)?.online} />
+              <RojFace name="" photoUrl={d.user.avatarUrl} size={FACE} ring={ring} here={known.get(d.user.id)?.online} />
             </Face>
           );
         })}
@@ -130,7 +133,7 @@ export function RojRow({ refreshKey = 0, onPerson }: { refreshKey?: number; onPe
           const spoken = f.activity ? t('feed.friends.playing', { name }) : f.online ? t('feed.friends.online', { name }) : name;
           return (
             <Face key={f.userId} label={calledShort(name)} spoken={spoken} delay={entering(i)} onPress={() => (onPerson ? onPerson(f) : navigation.navigate('UserProfile', { userId: f.userId }))}>
-              <DayTile photoUrl={f.avatarUrl} here={f.online} />
+              <RojFace name="" photoUrl={f.avatarUrl} size={FACE} ring={null} here={f.online} />
             </Face>
           );
         })}
@@ -141,14 +144,12 @@ export function RojRow({ refreshKey = 0, onPerson }: { refreshKey?: number; onPe
 
 /** Your own face: your day, the way to make one, or how the one you just shared is getting on. */
 function Mine({
-  name,
   photoUrl,
   own,
   sending,
   onSee,
   onMake,
 }: {
-  name: string;
   photoUrl: string | null;
   own: readonly RojItem[];
   sending: readonly Sending[];
@@ -161,7 +162,6 @@ function Mine({
   const stuck = sending.find((s) => s.error !== null) ?? null;
   const going = stuck ? null : (sending[0] ?? null);
   const seen = own.length > 0;
-  const latest = own.at(-1);
   const act = (then: () => void) => () => {
     setAsking(false);
     then();
@@ -195,18 +195,12 @@ function Mine({
         testID="roj-mine"
         onPress={press}
       >
-        <DayTile photoUrl={photoUrl} day={latest ? { item: latest, fresh: false } : null} owner={name} sending={going && { uri: (going.made.swapped ? going.made.face : going.made.view)?.uri ?? null, part: going.sent }} />
+        <RojFace name="" photoUrl={photoUrl} size={FACE} ring={going ? { fresh: true, part: going.sent } : seen ? { fresh: false } : null} />
         {stuck ? <Badge icon="alert" testID="roj-stuck" /> : going ? <Badge icon="send" testID="roj-going" /> : seen ? null : <Badge icon="plus" testID="roj-plus" />}
       </Face>
       <RojActions visible={asking && stuck !== null} title={stuck?.error || t('roj.share')} actions={actions} onClose={() => setAsking(false)} />
     </>
   );
-}
-
-/** What a card shows of a day: the first one that is new, or the last once all are seen. */
-function dayShown(items: readonly RojItem[]): { item: RojItem; fresh: boolean } | null {
-  const item = items.find((i) => !i.seen) ?? items.at(-1);
-  return item ? { item, fresh: !item.seen } : null;
 }
 
 /** On your own face: a "+" while there is no day of yours yet, an arrow while one goes out, a warning when one could not. */
@@ -236,7 +230,7 @@ function SpringIn({ delay, children }: { delay: number | null; children: ReactNo
   return <Animated.View style={{ opacity, transform: [{ scale }] }}>{children}</Animated.View>;
 }
 
-/** The first word of a name, which is what fits under a card; whoever has the screen read to them hears all of it. */
+/** The first word of a name, which is what fits under a face; whoever has the screen read to them hears all of it. */
 const calledShort = (name: string): string => name.trim().split(/\s+/)[0] ?? name;
 
 /** One face and the name under it. */
@@ -271,13 +265,13 @@ const ROOM = reachRoom(spacing.xs);
 
 const styles = StyleSheet.create({
   bleed: { paddingVertical: spacing.xs },
-  row: { gap: spacing.sm, paddingHorizontal: layout.gutter - 5 },
-  face: { width: TILE_W, alignItems: 'center', gap: 2 },
+  row: { gap: spacing.sm, paddingHorizontal: layout.gutter - RING },
+  face: { width: WIDE, alignItems: 'center', gap: 2 },
   pressed: { opacity: pressedDim },
   badge: {
     position: 'absolute',
-    right: 5,
-    bottom: 5,
+    right: 0,
+    bottom: 0,
     width: 24,
     height: 24,
     borderRadius: radii.pill,
@@ -285,6 +279,6 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  // A little into the gaps beside the card, so a longer word stands whole.
-  name: { fontSize: typography.sizes.text, width: TILE_W + spacing.sm - 2, textAlign: 'center' },
+  // A little into the gaps beside the face, so a longer word stands whole.
+  name: { fontSize: typography.sizes.text, width: WIDE + spacing.sm - 2, textAlign: 'center' },
 });

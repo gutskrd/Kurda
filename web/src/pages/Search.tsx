@@ -4,7 +4,7 @@ import { compactCount } from '@kurda/shared';
 import { useAuth } from '../auth/AuthProvider';
 import { describeError } from '../lib/api';
 import { useApiGet } from '../lib/useApi';
-import { AddFriendButton } from '../social/FriendTickets';
+import { FollowButton } from '../social/FollowButton';
 import type { SuggestedFriend, UserSummary } from '../lib/types';
 import type { SearchResult } from '../dictionary/types';
 import { useDebouncedValue } from '../dictionary/useDebouncedValue';
@@ -380,12 +380,12 @@ function Explore({
   );
 }
 
-/** People you may know, each with Add, which hands them a ticket and leaves "Requested" to take back (social/FriendTickets.tsx). */
+/** People you may know, each with a button to follow them (social/FollowButton.tsx). */
 function Suggestions(): React.JSX.Element | null {
   const t = useT();
   const locale = useLocale();
   const suggestions = useApiGet<{ suggestions: SuggestedFriend[] }>('/friends/suggestions');
-  // A request that did not go (a full list, too many out) says why (lib/limits.ts).
+  // Following that did not go through, such as too many in a day, says why (lib/limits.ts).
   const [err, setErr] = useState<string | null>(null);
   const list = suggestions.data?.suggestions ?? [];
   if (suggestions.loading || list.length === 0) return null;
@@ -411,17 +411,7 @@ function Suggestions(): React.JSX.Element | null {
             key={u.userId}
             user={u}
             meta={t('friends.mutual', { count: compactCount(u.mutualCount, locale) })}
-            action={
-              // A secondary pill, so a column of buttons does not outshout the page.
-              <AddFriendButton
-                userId={u.userId}
-                name={u.displayName || u.username}
-                status="none"
-                label={t('friends.add')}
-                variant="secondary"
-                onError={setErr}
-              />
-            }
+            action={<FollowButton userId={u.userId} name={u.displayName || u.username} status="none" onError={setErr} />}
           />
         ))}
       </ul>
@@ -497,7 +487,7 @@ function GuestSearch({ scope }: { scope: Scope }): React.JSX.Element {
       <div className="search-guest">
         <UsersIcon size={28} />
         <p className="search-guest-title">{t('gate.title')}</p>
-        <p className="muted">{t('gate.body', { what: t('gate.what.addFriends') })}</p>
+        <p className="muted">{t('gate.body', { what: t('gate.what.follow') })}</p>
         <div className="gate-actions">
           <Link to="/register" className="btn btn-primary" state={{ from: '/app/search' }}>
             {t('auth.login.createAccount')}

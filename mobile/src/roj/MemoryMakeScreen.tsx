@@ -31,8 +31,8 @@ import { MemoryNameSheet } from './RojSheets';
 
 /**
  * Choosing which of your days become a memory: everything you shared in the last 30 days, newest first. They play in
- * the order they are tapped, and the first is the cover. With `memoryId` they join that memory instead, and the days
- * already in it are left out.
+ * the order they are tapped, and the first is the cover. With `memoryId` that memory's own days are chosen already, the
+ * older ones after the last 30 days, and a tap adds one or takes one out.
  */
 
 const COLUMNS = 3;
@@ -49,7 +49,8 @@ export function MemoryMakeScreen({ memoryId, onExit }: { memoryId?: string; onEx
 
   const [days, setDays] = useState<RojItem[] | null>(null);
   const [next, setNext] = useState<string | null>(null);
-  const [already, setAlready] = useState<readonly string[]>([]);
+  /** The memory being changed, as it was opened. */
+  const [was, setWas] = useState<RojMemoryOpen | null>(null);
   const [error, setError] = useState<ApiError | null>(null);
   const [foot, setFoot] = useState<'more' | 'loading' | 'failed'>('more');
   const [chosen, setChosen] = useState<readonly RojItem[]>([]);
@@ -65,7 +66,10 @@ export function MemoryMakeScreen({ memoryId, onExit }: { memoryId?: string; onEx
       const wrong = !kept.ok ? kept.error : memory && !memory.ok ? memory.error : null;
       setError(wrong);
       if (wrong || !kept.ok) return;
-      setAlready(memory?.ok ? memory.data.items.map((i) => i.id) : []);
+      if (memory?.ok) {
+        setWas(memory.data);
+        setChosen(memory.data.items);
+      }
       setDays(kept.data.items);
       setNext(kept.data.next);
     });
@@ -80,18 +84,24 @@ export function MemoryMakeScreen({ memoryId, onExit }: { memoryId?: string; onEx
     const res = await client.get<RojKept>(`/roj/kept?before=${encodeURIComponent(next)}`);
     setFoot(res.ok ? 'more' : 'failed');
     if (!res.ok) return;
-    setDays((was) => [...(was ?? []), ...res.data.items]);
+    setDays((had) => [...(had ?? []), ...res.data.items]);
     setNext(res.data.next);
   };
 
-  const shown = useMemo(() => (days ?? []).filter((d) => !already.includes(d.id)), [days, already]);
-  const dayOf = useCallback((item: RojItem) => dateText(item.createdAt, locale, { day: 'numeric', month: 'short' }), [locale]);
-  const room = ROJ_MEMORY_ITEMS_MAX - already.length;
+  // The memory's older days wait until the last of the 30 days is read, so none of these moves those already looked at.
+  const shown = useMemo(() => {
+    const recent = days ?? [];
+    if (!was || next !== null) return recent;
+    const known = new Set(recent.map((d) => d.id));
+    return [...recent, ...was.items.filter((d) => !known.has(d.id)).sort((a, b) => b.createdAt.localeCompare(a.createdAt))];
+  }, [days, was, next]);
+  // Soranî has no short names for the months, and a whole one is wider than a picture.
+  const dayOf = useCallback((item: RojItem) => dateText(item.createdAt, locale, { day: 'numeric', month: locale === 'ckb' ? 'numeric' : 'short' }), [locale]);
 
   const toggle = (item: RojItem): void => {
     setFailed(null);
     const has = chosen.some((c) => c.id === item.id);
-    if (!has && chosen.length >= room) {
+    if (!has && chosen.length >= ROJ_MEMORY_ITEMS_MAX) {
       setFailed(t('roj.make.full'));
       return;
     }
@@ -99,11 +109,12 @@ export function MemoryMakeScreen({ memoryId, onExit }: { memoryId?: string; onEx
     setChosen(has ? chosen.filter((c) => c.id !== item.id) : [...chosen, item]);
   };
   const ids = chosen.map((c) => c.id);
+  const changed = !was || ids.join() !== was.items.map((i) => i.id).join();
   const add = async (): Promise<void> => {
     if (!memoryId) return setNaming(true);
     if (busy) return;
     setBusy(true);
-    const res = await changeMemory(client, memoryId, { items: [...already, ...ids] });
+    const res = await changeMemory(client, memoryId, { items: ids });
     setBusy(false);
     if (!res.ok) return setFailed(describeError(res.error, t));
     haptic('correct');
@@ -112,7 +123,7 @@ export function MemoryMakeScreen({ memoryId, onExit }: { memoryId?: string; onEx
 
   return (
     <GradientBackground>
-      <ScreenHeader title={t(memoryId ? 'roj.add' : 'memories.new')} onBack={onExit} />
+      <ScreenHeader title={memoryId ? (was?.memory.title ?? '') : t('memories.new')} onBack={onExit} />
       <AsyncBoundary
         loading={days === null}
         error={days === null ? error : null}
@@ -152,7 +163,9 @@ export function MemoryMakeScreen({ memoryId, onExit }: { memoryId?: string; onEx
                 {/* The date once a day, on its newest picture. */}
                 {!before || dayOf(before) !== day ? (
                   <View style={[styles.date, dir.rtl ? styles.right : styles.left]} pointerEvents="none">
-                    <Text style={styles.dateText}>{day}</Text>
+                    <Text style={styles.dateText} numberOfLines={1}>
+                      {day}
+                    </Text>
                   </View>
                 ) : null}
                 {place >= 0 ? <View style={[StyleSheet.absoluteFill, styles.ring, { borderColor: colors.accent }]} pointerEvents="none" /> : null}
@@ -172,9 +185,9 @@ export function MemoryMakeScreen({ memoryId, onExit }: { memoryId?: string; onEx
           {failed}
         </Text>
       ) : null}
-      {chosen.length > 0 ? (
+      {chosen.length > 0 && changed ? (
         <View style={[styles.foot, { paddingBottom: bottom }]}>
-          <ClayButton label={t('memories.keep')} icon="check" tone="primary" size="large" busy={busy} onPress={() => void add()} testID="memory-keep" />
+          <ClayButton label={t(memoryId ? 'composer.save' : 'memories.keep')} icon="check" tone="primary" size="large" busy={busy} onPress={() => void add()} testID="memory-keep" />
         </View>
       ) : null}
       <MemoryNameSheet

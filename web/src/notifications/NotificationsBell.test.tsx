@@ -25,9 +25,9 @@ function serve(notifications: Note[], friends: Note[] = [], write?: () => Promis
     vi.fn(async (url: string, init?: RequestInit) => {
       if (url.includes('/me/social')) {
         return jsonResponse(200, {
-          you: null, friends, requests: [], challenges: [], groups: [],
+          you: null, friends, groups: [],
           notifications,
-          unread: { notifications: notifications.filter((n) => n.readAt === null).length, groups: 0, requests: 0, challenges: 0 },
+          unread: { notifications: notifications.filter((n) => n.readAt === null).length, groups: 0 },
         });
       }
       if (url.endsWith('/me')) return jsonResponse(200, { user: { id: 'me', username: 'ada', emailVerified: true } });
@@ -317,7 +317,7 @@ describe('NotificationsBell', () => {
     expect(within(panel).getByRole('status')).toHaveTextContent('Loading…');
     // Not "Nothing new" before anything has been asked.
     expect(within(panel).queryByText('Nothing new')).not.toBeInTheDocument();
-    answer(jsonResponse(200, { you: null, friends: [], requests: [], challenges: [], groups: [], notifications: [], unread: { notifications: 0, groups: 0, requests: 0, challenges: 0 } }));
+    answer(jsonResponse(200, { you: null, friends: [], groups: [], notifications: [], unread: { notifications: 0, groups: 0 } }));
     expect(await within(panel).findByText('Nothing new')).toBeInTheDocument();
   });
 
@@ -331,7 +331,7 @@ describe('NotificationsBell', () => {
         if (url.includes('/me/social')) {
           return fail
             ? jsonResponse(503, { code: 'UNAVAILABLE', message: 'down' })
-            : jsonResponse(200, { you: null, friends: [], requests: [], challenges: [], groups: [], notifications: [{ id: 'n1', category: 'social', title: 'Back again', body: null, createdAt: now(), readAt: null }], unread: { notifications: 1, groups: 0, requests: 0, challenges: 0 } });
+            : jsonResponse(200, { you: null, friends: [], groups: [], notifications: [{ id: 'n1', category: 'social', title: 'Back again', body: null, createdAt: now(), readAt: null }], unread: { notifications: 1, groups: 0 } });
         }
         return jsonResponse(200, {});
       }),

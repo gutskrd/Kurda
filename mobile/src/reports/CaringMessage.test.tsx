@@ -58,7 +58,7 @@ const caring: InboxItem = {
 
 const client = () =>
   fakeClient({
-    'GET /friends/requests': ok({ requests: [] }),
+    'GET /me/followers/new': ok({ people: [], total: 0 }),
     'GET /chat/conversations': ok({ conversations: [] }),
     'GET /me/groups': ok({ groups: [] }),
     'GET /me/groups/unread': ok({ unread: [] }),

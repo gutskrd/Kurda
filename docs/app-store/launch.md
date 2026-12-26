@@ -198,8 +198,9 @@ already through it.
   > 16–17, adults), and 13–15s get new pen pals only when a linked parent
   > allows letters. Letters carry no links or contact details, pass the same
   > word filter, and every letter can be reported and its writer blocked.
-  > Direct messages are between friends only, and people under 18 cannot be
-  > sent friend requests. A group chat with someone under 18 in it holds only
+  > Direct messages are between friends only: two people who follow each
+  > other. People under 18 are never told that somebody follows them. A group
+  > chat with someone under 18 in it holds only
   > that person's friends, and a phone number, email, link or handle in a
   > chat with someone under 18 is held until a moderator has looked at it.
   >

@@ -4,33 +4,36 @@ import { Alert, ScrollView, Share, StyleSheet, View, type NativeScrollEvent, typ
 import { Text } from '../theme/Text';
 import { useAuth } from '../auth/AuthContext';
 import { useAccountGate } from '../auth/AccountGate';
-import { haptic } from '../feedback/haptics';
 import { useKept } from '../api/kept';
 import type { ApiError } from '../api/types';
-import { useIntents, useSayNotSaved } from '../api/optimistic';
-import { useUnread } from '../messages/unread';
 import { AsyncBoundary } from '../net/AsyncBoundary';
 import type { RootNavigation } from '../navigation/rootStack';
 import { layout, radii, spacing, typography } from '../theme/tokens';
-import { Fire } from '../theme/Fire';
 import { ClayButton, GradientBackground } from '../theme/glass';
 import { VisitGarden } from '../garden/ProfileGarden';
 import { Skeleton, SkeletonText } from '../theme/Skeleton';
 import { useTheme } from '../theme/ThemeProvider';
 import { ScreenHeader } from '../navigation/ScreenHeader';
 import { HeaderMenu } from '../navigation/HeaderButton';
+import { ActionMenu } from '../theme/ActionMenu';
 import type { SheetAction } from '../theme/actionSheet';
+import { pressedDim } from '../theme/motion';
+import { Pressable } from '../theme/Pressable';
 import { SITE_ORIGIN } from '../feed/api';
-import { friendActionLabel, isActionable, isUndo, undoAction, type FriendStatus } from './format';
+import { followLabel } from './format';
+import { useEndings } from './FriendMenu';
+import { useFollow, type Followed } from './useFollow';
 import { knownTier } from '../leagues/format';
 import { Framed, frameTierOf } from '../ranks/art';
 import { TIER_NAME_KEY } from '../ranks/format';
-import { badgesInOrder, countryName, fireLevel, type ProfileBadge, type ProfileLeague, type ProfileWordTag, type ShowcaseBadge, type GardenGlimpse, type KurdishSign, type RojSign } from '@kurda/shared';
+import { badgesInOrder, countryName, doesFollow, isFollowedBy, type FriendStatus, type ProfileBadge, type ProfileCounts, type ProfileLeague, type ProfileWordTag, type ShowcaseBadge, type GardenGlimpse, type KurdishSign, type RojSign } from '@kurda/shared';
 import { Flag } from '../profile/cosmetic-parts';
 import { Avatar } from '../profile/Avatar';
 import { ActivityGrid, ActivityTabs, ProfileActivitySkeleton, nearEnd, useProfileActivity } from '../profile/ProfileActivity';
 import { PROFILE_FRIENDS_SHOWN, ProfileFriends, ProfileFriendsSkeleton, type FriendOf } from '../profile/ProfileFriends';
-import { ProfileFacts, type ProfileFact } from '../profile/ProfileFacts';
+import { ProfileFacts } from '../profile/ProfileFacts';
+import { usePeopleFacts } from '../profile/usePeopleFacts';
+import { StreakMark } from '../profile/StreakMark';
 import { FACE, FRAMED, ProfileHead, ProfileHeadSkeleton } from '../profile/ProfileHead';
 import { DayFace } from '../roj/DayFace';
 import { BadgePill, BadgePillSkeleton } from '../profile/BadgeRow';
@@ -42,11 +45,9 @@ import { ReportSheet } from '../reports/ReportSheet';
 import { useBlock } from './blocks';
 import { useRealtimeListener } from '../realtime/RealtimeProvider';
 import { useI18n } from '../i18n/I18nContext';
-import { formatCompact, formatNumber } from '../i18n/format';
 import { PlayWithButton } from '../play/PlayWithButton';
 import { useAnnouncer } from '../stories/ui';
 import { useDirection } from '../reports/direction';
-import { TicketSlip } from './FriendTicket';
 import { usePageWidth } from '../theme/pageWidth';
 import { Icon } from '../theme/Icon';
 import { ParentalNote } from '../parental/ParentalNote';
@@ -69,6 +70,8 @@ interface Profile {
   avatarUrl?: string | null;
   friendStatus: FriendStatus;
   private: boolean;
+  /** Their posts, followers and whom they follow; null for a private profile. */
+  counts?: ProfileCounts | null;
   /** Their XP as older servers sent it; current ones send it inside `level`. */
   xp?: number;
   /** Their level and the XP behind it: where their XP is, on a profile you may see. */
@@ -97,27 +100,25 @@ interface Profile {
 
 /**
  * Somebody else's profile: who they are first (their sky and face, the name they chose, where they are from, their
- * bio), then the one thing most people came to do as the filled button (write to a friend, ask to be friends, answer a
- * request), then their numbers and what they made. Ending something or telling a moderator is behind the ⋯ in the top
- * bar: share their profile, unfriend, report, block, each one tap from the menu.
+ * bio), then the one thing most people came to do as the filled button (write to a friend, follow anybody else), then
+ * what they made. Ending a friendship is behind the friend's own button; sharing, reporting and blocking behind the ⋯ in
+ * the top bar.
  */
 export function PublicProfileScreen({ userId, onExit }: { userId: string; onExit: () => void }) {
   const { client } = useAuth();
-  // Anyone's profile is open to a guest; writing to or befriending them needs an account (auth/AccountGate).
+  // Anyone's profile is open to a guest; writing to or following them needs an account (auth/AccountGate).
   const { require } = useAccountGate();
-  // A supervised teen whose parent turned friend requests off is told so where the request would be.
+  // A supervised teen whose parent turned friends off is told so where the button would be.
   const friendsOff = useParentalOff('friends');
   const navigation = useNavigation<RootNavigation>();
   const { colors } = useTheme();
   const { t, locale } = useI18n();
-  const facts = useFacts();
   // In right-to-left languages the numbers start on the right, as reading does.
   const dir = useDirection();
   const windowWidth = usePageWidth();
   const [profile, setProfile] = useKept<Profile | null>(`profile:${userId}`, null);
-  // Who they know, read with the profile so the figures and the line under them arrive together.
+  // Who they know, read with the profile so the line arrives with the rest.
   const [circle, setCircle] = useKept<{ friends: FriendOf[]; total: number }>(`profile:${userId}:friends`, { friends: [], total: 0 });
-  const [circleOpen, setCircleOpen] = useState(false);
   // Gone or hidden from you, or an account that is suspended or banned, which is said as that.
   const [notFound, setNotFound] = useState<false | 'profile' | 'account'>(false);
   const [reporting, setReporting] = useState(false);
@@ -125,8 +126,6 @@ export function PublicProfileScreen({ userId, onExit }: { userId: string; onExit
   const [collecting, setCollecting] = useState(false);
   const [error, setError] = useState<ApiError | null>(null);
   const { announce, region } = useAnnouncer();
-  const { report } = useUnread();
-  const say = useSayNotSaved();
   const blockNow = useBlock();
 
   const load = useCallback(() => {
@@ -152,88 +151,36 @@ export function PublicProfileScreen({ userId, onExit }: { userId: string; onExit
   }, [client, userId, setCircle, setProfile]);
 
   useFocusEffect(useCallback(() => load(), [load]));
-  // They accepted, declined or withdrew while this page was open: the server pings, and the button follows at once.
+  // They followed or stopped while this page was open: the server pings, and the button follows at once.
   useRealtimeListener((event) => {
     if (event.type === 'friends_changed') load();
   });
 
-  /*
-   * Asking, accepting, withdrawing and, once confirmed, unfriending show at once and are sent after, the last tap
-   * winning; the answer's status is kept and the profile read again. A refusal (a full friend list, too many outgoing:
-   * limits/limitCopy.ts) goes back and says why.
-   */
-  const befriending = useIntents<string, FriendStatus, { outcome?: string } | null>(
-    async (id, wanted, confirmed) => {
-      const at = encodeURIComponent(id);
-      const res =
-        wanted === 'pending_out'
-          ? await client.post<{ outcome?: string }>('/friends/requests', { userId: id })
-          : wanted === 'friends'
-            ? await client.post<null>(`/friends/requests/${at}/accept`)
-            : await client.delete<null>(confirmed === 'pending_out' ? `/friends/requests/${at}` : `/friends/${at}`);
-      if (res.ok) {
-        const now = friendStatusAfter(res.data, wanted);
-        setProfile((p) => p && { ...p, friendStatus: now });
+  const following = useFollow(
+    useCallback(
+      (id: string, now: FriendStatus) => {
+        if (id !== userId) return;
+        setProfile((p) => p && { ...p, friendStatus: now, counts: countsAfter(p.counts, p.friendStatus, now) });
+        // Being friends opens what only friends see.
         load();
-      }
-      return res;
-    },
-    {
-      answered: friendStatusAfter,
-      failed: (error, _id, confirmed) => {
-        // An accept that did not take leaves their request waiting, and counted.
-        if (confirmed === 'pending_in') report((now) => ({ requests: now.requests + 1 }));
-        say(error);
       },
-    },
+      [userId, setProfile, load],
+    ),
   );
-  const status = profile ? befriending.shown(profile.userId, profile.friendStatus) : null;
+  const person: Followed = { userId, name: profile?.displayName ?? profile?.username ?? '', status: profile?.friendStatus ?? 'none' };
+  const status = following.standing(person);
+  const endings = useEndings(person, following);
 
-  /*
-   * A sent request is announced as the button hands its ticket over (TicketSlip), not on arriving at a profile already
-   * requested.
-   */
+  // Friends from this tap on, which is worth saying; not on arriving at somebody who already was one.
   const lastStatus = useRef(status);
   useEffect(() => {
     const before = lastStatus.current;
     lastStatus.current = status;
-    if (before === 'none' && status === 'pending_out') announce(t('friends.requestSent'));
-  }, [status, announce, t]);
-
-  const perform = useCallback(
-    (from: FriendStatus) => {
-      if (!profile) return;
-      // An offer made (a request sent, or accepted) is felt; taking one back is quiet.
-      if (from === 'none' || from === 'pending_in') haptic('tap');
-      if (from === 'pending_in') report((now) => ({ requests: Math.max(0, now.requests - 1) }));
-      befriending.want(profile.userId, from === 'none' ? 'pending_out' : from === 'pending_in' ? 'friends' : 'none', profile.friendStatus);
-    },
-    [profile, befriending, report],
-  );
-
-  /**
-   * The button, and the confirmation the two destructive states ask first. Sending or accepting a request happens on
-   * tap. Cancelling a request and ending a friendship throw away something shared that only the other person could
-   * restore, so both name the person and wait for a yes.
-   */
-  const act = useCallback(
-    (status: FriendStatus) => {
-      const undo = undoAction(status);
-      if (!undo) {
-        perform(status);
-        return;
-      }
-      const name = profile?.displayName ?? profile?.username ?? '';
-      Alert.alert(t(undo.ask, { name }), undefined, [
-        { text: t('common.cancel'), style: 'cancel' },
-        { text: t(undo.confirm), style: 'destructive', onPress: () => perform(status) },
-      ]);
-    },
-    [perform, profile, t],
-  );
+    if (before === 'follower' && status === 'friends') announce(t('friends.nowFriends', { name: person.name }));
+  }, [status, announce, t, person.name]);
 
   // Named as the menu names them: the name they chose, else their handle.
-  const name = profile?.displayName ?? profile?.username ?? '';
+  const { name } = person;
   const block = useCallback(() => {
     Alert.alert(t('moderation.blockWhoTitle', { name }), t('moderation.blockNote'), [
       { text: t('common.cancel'), style: 'cancel' },
@@ -259,12 +206,12 @@ export function PublicProfileScreen({ userId, onExit }: { userId: string; onExit
   const moreActions = useMemo<SheetAction[]>(
     () => [
       { label: t('profile.share'), symbol: 'square.and.arrow.up', onPress: share },
-      // A friendship is ended from here, confirmed first (act), not by a button beside "Message".
-      ...(status === 'friends' ? [{ label: t('friends.removeFriend'), symbol: 'person.badge.minus', onPress: () => act('friends') }] : []),
+      // A friend's are behind their own button, and following is stopped by its button.
+      ...(status === 'follower' ? endings : []),
       { label: t('moderation.report'), symbol: 'flag', onPress: () => setReporting(true) },
       { label: t('moderation.block'), symbol: 'nosign', destructive: true, onPress: block },
     ],
-    [status, share, act, block, t],
+    [status, share, endings, block, t],
   );
   // Nothing to end, report or block about yourself.
   const menu =
@@ -278,6 +225,13 @@ export function PublicProfileScreen({ userId, onExit }: { userId: string; onExit
     if (nearEnd(e)) activity.more();
   };
 
+  // The posts stand right under the head, which the page scrolls past to them.
+  const page = useRef<ScrollView>(null);
+  const postsAt = useRef(0);
+  // The number moves with the button, before the server has answered.
+  const counts = profile?.private ? null : countsAfter(profile?.counts, person.status, status);
+  const facts = usePeopleFacts({ userId, name }, counts ?? null, () => page.current?.scrollTo({ y: postsAt.current, animated: true }));
+
   if (notFound) {
     return (
       <GradientBackground>
@@ -288,13 +242,14 @@ export function PublicProfileScreen({ userId, onExit }: { userId: string; onExit
       </GradientBackground>
     );
   }
-  const openCircle = circle.friends.length > 0 ? () => setCircleOpen(true) : undefined;
 
   return (
     <GradientBackground>
       <View style={styles.screen}>
         <Header onExit={onExit} right={menu} />
         <ScrollView
+          ref={page}
+          testID="profile-page"
           contentContainerStyle={styles.scroll}
           // Runs to the screen's edges, so the banner, the tabs and the grid can; the words keep the page's gutter.
           showsVerticalScrollIndicator={false}
@@ -302,14 +257,16 @@ export function PublicProfileScreen({ userId, onExit }: { userId: string; onExit
           scrollEventThrottle={64}
           stickyHeaderIndices={[1]}
         >
-          <View>
+          <View
+            onLayout={(e) => {
+              postsAt.current = e.nativeEvent.layout.height;
+            }}
+          >
             <AsyncBoundary loading={!profile} error={!profile ? error : null} onRetry={load} skeleton={<PublicProfileSkeleton width={windowWidth} />}>
               {() => {
                 if (!profile) return null;
-                // A friend's button would only say so: ending it is in the menu, and what you do with a friend is write and play.
-                const shown = status ?? profile.friendStatus;
                 const framed = !!frameTierOf(profile.frameSku) || !!(profile.frameSku && profile.frameUrl);
-                const labelKey = shown === 'friends' ? null : friendActionLabel(shown);
+                const labelKey = status === 'friends' ? null : followLabel(status);
                 const shownName = profile.displayName ?? profile.username;
                 const level = profile.level && typeof profile.level.progress === 'number' && typeof profile.level.nextLevelXp === 'number' ? profile.level : null;
                 const league = profile.league ?? (knownTier(profile.tier) ? { tier: knownTier(profile.tier)! } : null);
@@ -325,8 +282,7 @@ export function PublicProfileScreen({ userId, onExit }: { userId: string; onExit
                         </DayFace>
                       }
                       framed={framed}
-                      // The figures as on their own profile and the website, in the reader's own digits.
-                      stats={profile.private ? undefined : <ProfileFacts facts={facts(profile, circle.total, openCircle)} head />}
+                      stats={counts ? <ProfileFacts facts={facts} head testID="profile-facts" /> : undefined}
                       name={shownName}
                       level={profile.private ? null : level}
                       tag={profile.private ? null : profile.tag}
@@ -347,7 +303,7 @@ export function PublicProfileScreen({ userId, onExit }: { userId: string; onExit
                         profile.friendStatus !== 'self' ? (
                           <View style={styles.actions}>
                             <View style={[styles.actions, { flexDirection: dir.row }]}>
-                              {shown === 'friends' ? (
+                              {status === 'friends' ? (
                                 <>
                                   <View style={styles.action}>
                                     <ClayButton
@@ -362,42 +318,49 @@ export function PublicProfileScreen({ userId, onExit }: { userId: string; onExit
                                   <View style={styles.action}>
                                     <PlayWithButton friendId={profile.userId} name={shownName} />
                                   </View>
+                                  <FriendButton name={shownName} endings={endings} />
                                 </>
                               ) : null}
-                              {labelKey && friendsOff && (shown === 'none' || shown === 'pending_in') ? (
-                                // A parent turned friend requests off: a calm line where the request would be made or taken.
+                              {labelKey && friendsOff && !doesFollow(status) ? (
+                                // A parent turned friends off: a calm line where the button would be.
                                 <View style={styles.action}>
                                   <ParentalNote part="friends" />
                                 </View>
-                              ) : labelKey ? (
-                                // A request is a ticket handed over: it slips away from the button, and home again when taken back.
+                              ) : labelKey || status === 'blocked' ? (
                                 <View style={styles.action}>
-                                  <TicketSlip sent={shown === 'pending_out'}>
-                                    <ClayButton
-                                      label={t(labelKey)}
-                                      icon={shown === 'pending_out' ? 'ticket' : shown === 'none' ? 'user-plus' : undefined}
-                                      // An undo is pressable but not an invitation, so it stays neutral.
-                                      tone={isActionable(shown) && !isUndo(shown) ? 'primary' : 'neutral'}
-                                      size="large"
-                                      disabled={!isActionable(shown)}
-                                      onPress={() => require('friends') && act(shown)}
-                                    />
-                                  </TicketSlip>
+                                  <ClayButton
+                                    label={t(labelKey ?? 'profile.blocked')}
+                                    icon={status === 'none' || status === 'follower' ? 'user-plus' : undefined}
+                                    // Following already: a tap stops it, which is no invitation, so it stays quiet.
+                                    tone={doesFollow(status) || !labelKey ? 'neutral' : 'primary'}
+                                    size="large"
+                                    disabled={!labelKey}
+                                    onPress={() => (doesFollow(status) ? following.stop(person) : following.follow(person))}
+                                    testID="profile-follow"
+                                  />
                                 </View>
                               ) : null}
                             </View>
                             {/* A friend's garden is theirs to show: one tap in, to look round and water. */}
-                            {shown === 'friends' && profile.garden && profile.garden.things.length > 0 ? (
+                            {status === 'friends' && profile.garden && profile.garden.things.length > 0 ? (
                               <VisitGarden garden={profile.garden} onPress={() => navigation.navigate('FriendGarden', { userId: profile.userId })} />
                             ) : null}
                           </View>
                         ) : null
                       }
                     >
-                      {!profile.private && profile.country ? (
-                        <View style={[styles.country, { flexDirection: dir.row }]}>
-                          <Flag code={profile.country} />
-                          <Text style={[styles.countryName, { color: colors.textSecondary }]}>{countryName(profile.country, locale) ?? profile.country}</Text>
+                      {(!profile.private && (profile.streak || profile.country)) || isFollowedBy(status) ? (
+                        <View style={[styles.aboutRow, { flexDirection: dir.row }]}>
+                          {!profile.private && profile.streak ? <StreakMark days={profile.streak} /> : null}
+                          {!profile.private && profile.country ? (
+                            <View style={[styles.country, { flexDirection: dir.row }]}>
+                              <Flag code={profile.country} />
+                              <Text style={[styles.countryName, { color: colors.textSecondary }]}>{countryName(profile.country, locale) ?? profile.country}</Text>
+                            </View>
+                          ) : null}
+                          {isFollowedBy(status) ? (
+                            <Text style={[styles.followsYou, { color: colors.textPrimary, backgroundColor: colors.controlTrack }]}>{t('follow.you')}</Text>
+                          ) : null}
                         </View>
                       ) : null}
                       {profile.kurdishSign ? <FriendSign sign={profile.kurdishSign} /> : null}
@@ -409,7 +372,7 @@ export function PublicProfileScreen({ userId, onExit }: { userId: string; onExit
                           <Text style={[styles.dim, dir.text, { color: colors.textSecondary }]}>{t('profile.private')}</Text>
                         </View>
                       ) : null}
-                      {profile.private ? null : <ProfileFriends friends={circle.friends} total={circle.total} open={circleOpen} onOpenChange={setCircleOpen} />}
+                      {profile.private ? null : <ProfileFriends of={{ userId, name: shownName }} friends={circle.friends} total={circle.total} />}
                     </ProfileHead>
                     {profile.private ? null : <MemoriesRow userId={profile.userId} name={profile.displayName || profile.username} own={profile.friendStatus === 'self'} />}
 
@@ -460,11 +423,7 @@ export function PublicProfileScreen({ userId, onExit }: { userId: string; onExit
 function PublicProfileSkeleton({ width }: { width: number }): React.JSX.Element {
   const { t } = useI18n();
   const dir = useDirection();
-  const figures: ProfileFact[] = [
-    { key: 'streak', label: t('profile.stat.streak'), value: null },
-    { key: 'xp', label: t('profile.stat.xp'), value: null },
-    { key: 'friends', label: t('nav.friends'), value: null },
-  ];
+  const figures = usePeopleFacts(NOBODY, null, () => undefined);
   return (
     <View accessibilityLabel={t('common.loading')}>
       <ProfileHeadSkeleton
@@ -496,32 +455,29 @@ const LARGE_BUTTON = 50;
 function Header({ onExit, right }: { onExit: () => void; right?: React.ReactNode }) {
   return <ScreenHeader onBack={onExit} right={right} />;
 }
-/**
- * Their streak, XP and friends, as every profile shows them, 0 included; their league and badges are in the row by the
- * handle. The friends figure opens who they know where there is anybody to show.
- */
-function useFacts(): (profile: Profile, friends: number, onFriends?: () => void) => ProfileFact[] {
-  const { t, locale } = useI18n();
-  return (profile, friends, onFriends) => {
-    const streak = profile.streak ?? 0;
-    // Shortened (128450 → 128K) so the figures fit beside the face; a screen reader hears the whole number.
-    const short = (n: number): string => formatCompact(n, locale);
-    const whole = (n: number): string | undefined => (short(n) === formatNumber(n, locale) ? undefined : formatNumber(n, locale));
-    const xp = profile.level?.xp ?? profile.xp ?? 0;
-    return [
-      {
-        key: 'streak',
-        label: t('profile.stat.streak'),
-        value: short(streak),
-        // The fire as big as their streak has grown it; cold logs with none.
-        art: <Fire size={18} level={fireLevel(streak)} />,
-        spoken: t(streak === 1 ? 'profile.stat.streakDay' : 'profile.stat.streakDays', { count: formatNumber(streak, locale) }),
-      },
-      { key: 'xp', label: t('profile.stat.xp'), value: short(xp), whole: whole(xp) },
-      // Opens who they know, as the line under the bio does.
-      { key: 'friends', label: t('nav.friends'), value: short(friends), whole: whole(friends), onPress: onFriends },
-    ];
-  };
+
+/** The figures before anybody's are read lead nowhere. */
+const NOBODY = { userId: '', name: '' };
+
+/** What ends a friendship, behind the friend's own button, so it is never one tap from "Message". */
+function FriendButton({ name, endings }: { name: string; endings: readonly SheetAction[] }): React.JSX.Element {
+  const { t } = useI18n();
+  const { colors } = useTheme();
+  return (
+    <ActionMenu title={name} actions={endings} cancel={t('common.cancel')}>
+      {(open) => (
+        <Pressable
+          onPress={open}
+          accessibilityRole="button"
+          accessibilityLabel={t('follow.friends')}
+          testID="profile-friend"
+          style={({ pressed }) => [styles.friend, { backgroundColor: colors.controlTrack, opacity: pressed ? pressedDim : 1 }]}
+        >
+          <Icon name="user-check" size={24} color={colors.textPrimary} />
+        </Pressable>
+      )}
+    </ActionMenu>
+  );
 }
 
 const styles = StyleSheet.create({
@@ -531,18 +487,20 @@ const styles = StyleSheet.create({
   bleed: { marginHorizontal: -layout.gutter },
   centered: { flex: 1, alignItems: 'center', justifyContent: 'center' },
   // The flag and the name of where they are from, as your own profile draws them.
+  aboutRow: { flexWrap: 'wrap', alignItems: 'center', columnGap: spacing.md, rowGap: spacing.xs },
   country: { alignItems: 'center', gap: spacing.xs },
   countryName: { fontSize: typography.sizes.text },
+  followsYou: { fontSize: typography.sizes.text, borderRadius: radii.pill, overflow: 'hidden', paddingHorizontal: spacing.sm + 2, paddingVertical: 2 },
   bio: { fontSize: typography.sizes.text, lineHeight: 22 },
   private: { alignItems: 'center', gap: spacing.xs },
   dim: { fontSize: typography.sizes.text, textAlign: 'center' },
   // Two buttons share the row evenly, as a social app's do.
   actions: { gap: spacing.sm },
   action: { flex: 1, minWidth: 0 },
+  friend: { width: LARGE_BUTTON, height: LARGE_BUTTON, borderRadius: radii.lg, alignItems: 'center', justifyContent: 'center' },
 });
 
-/** Where the two of you stand once the server has answered: a request to someone who had asked you makes you friends. */
-function friendStatusAfter(answer: { outcome?: string } | null, sent: FriendStatus): FriendStatus {
-  if (sent !== 'pending_out') return sent;
-  return answer?.outcome === 'accepted' || answer?.outcome === 'already_friends' ? 'friends' : 'pending_out';
+/** Their followers once the reader stands elsewhere with them; the next read brings the server's own number. */
+function countsAfter(counts: ProfileCounts | null | undefined, before: FriendStatus, now: FriendStatus): ProfileCounts | null | undefined {
+  return counts && { ...counts, followers: Math.max(0, counts.followers + Number(doesFollow(now)) - Number(doesFollow(before))) };
 }

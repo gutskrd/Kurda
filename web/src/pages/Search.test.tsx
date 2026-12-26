@@ -18,16 +18,14 @@ const signIn = () =>
 /** Answer by path, and keep every URL asked for so a test can see what was searched. */
 function serve(map: Record<string, unknown> = {}) {
   const asked: string[] = [];
-  const posts: Array<{ path: string; body: unknown }> = [];
+  const posts: string[] = [];
   vi.stubGlobal(
     'fetch',
     vi.fn(async (url: string, init?: RequestInit) => {
       const u = new URL(url);
       asked.push(u.pathname + u.search);
-      if ((init?.method ?? 'GET') === 'POST') {
-        posts.push({ path: u.pathname, body: typeof init?.body === 'string' ? JSON.parse(init.body) : null });
-        return jsonResponse(200, {});
-      }
+      if (init?.method === 'POST') posts.push(u.pathname);
+      if (u.pathname.endsWith('/follow')) return jsonResponse(200, { status: init?.method === 'DELETE' ? 'none' : 'following' });
       if (u.pathname === '/me') return jsonResponse(200, { user: { id: 'me', username: 'ada', emailVerified: true } });
       const reply = map[u.pathname];
       return jsonResponse(200, reply ?? {});
@@ -119,11 +117,9 @@ describe('Search', () => {
     expect(await screen.findByText('People you may know')).toBeInTheDocument();
     expect(screen.getByText('Baran')).toBeInTheDocument();
     expect(screen.getByText('Mutual friends: 2')).toBeInTheDocument();
-    await userEvent.click(screen.getByRole('button', { name: /^add$/i }));
-    // Handed over: what is left is Requested, with its ticket, and a screen reader hears it went.
-    expect(await screen.findByRole('button', { name: 'Cancel your request to Baran' })).toHaveTextContent('Requested');
-    expect(screen.getByText('Request sent')).toHaveAttribute('role', 'status');
-    expect(posts).toContainEqual({ path: '/friends/requests', body: { userId: 'u5' } });
+    await userEvent.click(screen.getByRole('button', { name: 'Follow' }));
+    expect(await screen.findByRole('button', { name: 'Unfollow Baran?' })).toHaveTextContent('Following');
+    expect(posts).toContain('/users/u5/follow');
     expect(screen.getByRole('link', { name: 'Your friends' })).toHaveAttribute('href', '/app/friends');
   });
 
@@ -194,19 +190,18 @@ describe('Search', () => {
     expect(screen.getByRole('link', { name: 'Create an account' })).toHaveAttribute('href', '/register');
   });
 
-  it('takes a suggestion’s request back from Requested, on the second press, and offers Add again', async () => {
+  it('unfollows a suggestion on the second press, and offers Follow again', async () => {
     signIn();
     serve({ '/friends/suggestions': { suggestions: [{ userId: 'u5', username: 'baran', displayName: 'Baran', mutualCount: 2 }] } });
     const fetch = globalThis.fetch as ReturnType<typeof vi.fn>;
     show();
 
-    await userEvent.click(await screen.findByRole('button', { name: /^add$/i }));
-    const requested = await screen.findByRole('button', { name: 'Cancel your request to Baran' });
-    await userEvent.click(requested);
+    await userEvent.click(await screen.findByRole('button', { name: 'Follow' }));
+    await userEvent.click(await screen.findByRole('button', { name: 'Unfollow Baran?' }));
     // Armed, not fired.
     expect(fetch.mock.calls.some(([, init]) => init?.method === 'DELETE')).toBe(false);
     await userEvent.click(screen.getByRole('button', { name: /press again to confirm/i }));
-    expect(await screen.findByRole('button', { name: /^add$/i })).toBeEnabled();
-    expect(fetch.mock.calls.some(([url, init]) => String(url).endsWith('/friends/requests/u5') && init?.method === 'DELETE')).toBe(true);
+    expect(await screen.findByRole('button', { name: 'Follow' })).toBeEnabled();
+    expect(fetch.mock.calls.some(([url, init]) => String(url).endsWith('/users/u5/follow') && init?.method === 'DELETE')).toBe(true);
   });
 });

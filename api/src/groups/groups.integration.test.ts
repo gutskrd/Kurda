@@ -80,14 +80,14 @@ describe.skipIf(!DATABASE_URL)('groups (integration)', () => {
     // not friends yet: nobody is added
     await expect(groups.invite(id.a!, gid, id.b!)).rejects.toMatchObject({ code: 'NOT_FRIENDS' });
     const friends = new FriendService(pool);
-    await friends.request(id.a!, id.b!);
-    await friends.respond(id.b!, id.a!, true);
+    await friends.follow(id.a!, id.b!);
+    await friends.follow(id.b!, id.a!);
     await groups.invite(id.a!, gid, id.b!);
     expect((await groups.get(gid, id.a!)).memberCount).toBe(2);
 
     // a plain member adds nobody, friend or not
-    await friends.request(id.b!, id.c!);
-    await friends.respond(id.c!, id.b!, true);
+    await friends.follow(id.b!, id.c!);
+    await friends.follow(id.c!, id.b!);
     await expect(groups.invite(id.b!, gid, id.c!)).rejects.toMatchObject({ code: 'FORBIDDEN' });
     // an admin adds their own friend, who is no friend of the owner's
     await groups.setRole(id.a!, gid, id.b!, 'moderator');

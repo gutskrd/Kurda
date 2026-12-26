@@ -147,9 +147,8 @@ describe.skipIf(!DATABASE_URL || !REDIS_URL)('parental switches at every write (
     ['POST', '/rhyme/matches', {}, 'games'],
     ['POST', `/rhyme/matches/${someId}/join`, undefined, 'games'],
     ['POST', `/tournaments/${someId}/register`, undefined, 'games'],
-    // friend requests
-    ['POST', '/friends/requests', { userId: someId }, 'friends'],
-    ['POST', `/friends/requests/${someId}/accept`, undefined, 'friends'],
+    // following somebody
+    ['POST', `/users/${someId}/follow`, undefined, 'friends'],
   ];
 
   it('refuses each write to a teen whose parent switched its part off, naming the switch', async () => {
@@ -198,7 +197,7 @@ describe.skipIf(!DATABASE_URL || !REDIS_URL)('parental switches at every write (
       expect(res.body, kind).not.toMatch(/PARENTAL_/);
     }
     // and leaving, declining and taking back are never refused
-    for (const [method, url] of [['POST', `/groups/${someId}/leave`], ['DELETE', `/friends/requests/${someId}`], ['POST', `/play/invites/${someId}/decline`]]) {
+    for (const [method, url] of [['POST', `/groups/${someId}/leave`], ['DELETE', `/users/${someId}/follow`], ['DELETE', `/me/followers/${someId}`], ['POST', `/play/invites/${someId}/decline`]]) {
       expect((await call(blocked, method!, url!)).body, url).not.toMatch(/PARENTAL_/);
     }
   });
@@ -353,7 +352,7 @@ describe.skipIf(!DATABASE_URL || !REDIS_URL)('parental switches at every write (
     });
   });
 
-  it('lets no old request bring a switched-off teen back into a group or make a friend for them', async () => {
+  it('brings no switched-off teen back into a group for an old request, and makes no friend for them of somebody they followed', async () => {
     const owner = await person(15);
     const groupId = await groupOf(owner);
     await befriend(pool, owner.id, blocked.id);
@@ -362,22 +361,14 @@ describe.skipIf(!DATABASE_URL || !REDIS_URL)('parental switches at every write (
     expect(await new GroupService(pool).approve(owner.id, groupId, blocked.id)).toEqual({ rejoined: false });
     expect((await pool.query(`SELECT 1 FROM group_members WHERE group_id = $1 AND user_id = $2`, [groupId, blocked.id])).rowCount).toBe(0);
 
-    // requests the teen sent before adding friends was switched off
-    const [accepter, asker] = await Promise.all([person(30), person(30)]);
-    for (const other of [accepter, asker]) {
-      const { lo, hi } = canonicalPair(blocked.id, other.id);
-      await pool.query(`INSERT INTO friendships (user_lo, user_hi, status, requested_by) VALUES ($1, $2, 'pending', $3)`, [lo, hi, blocked.id]);
-    }
-    const accepted = await call(accepter, 'POST', `/friends/requests/${blocked.id}/accept`);
-    expect(accepted.statusCode).toBe(404);
-    expect(accepted.json().code).toBe('NO_REQUEST');
-    const asked = await call(asker, 'POST', '/friends/requests', { userId: blocked.id });
-    expect(asked.json()).toEqual({ outcome: 'requested' });
-    const edges = await pool.query<{ status: string }>(
-      `SELECT status FROM friendships WHERE (user_lo = $1 OR user_hi = $1) AND status = 'accepted' AND (user_lo = ANY($2) OR user_hi = ANY($2))`,
-      [blocked.id, [accepter.id, asker.id]],
-    );
-    expect(edges.rows).toEqual([]);
+    // the teen followed them before it was switched off: their following back is stored, and makes no friends
+    const back = await person(30);
+    const { lo, hi } = canonicalPair(blocked.id, back.id);
+    await pool.query(`INSERT INTO friendships (user_lo, user_hi, status, requested_by) VALUES ($1, $2, 'pending', $3)`, [lo, hi, blocked.id]);
+    const followed = await call(back, 'POST', `/users/${blocked.id}/follow`);
+    expect(followed.json()).toEqual({ status: 'following' });
+    const edges = await pool.query(`SELECT status, requested_by FROM friendships WHERE user_lo = $1 AND user_hi = $2`, [lo, hi]);
+    expect(edges.rows).toEqual([{ status: 'pending', requested_by: back.id }]);
   });
 
   it('ends a parent’s supervision when they are barred for a child’s safety, telling the teen without saying why', async () => {

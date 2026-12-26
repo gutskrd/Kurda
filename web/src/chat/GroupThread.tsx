@@ -210,7 +210,7 @@ function Group({ groupId, className, onClose, openInfo = false, addFriends = fal
     chat: useMemo(() => ({ kind: 'group' as const, groupId }), [groupId]),
     loadPeople: useCallback(async () => {
       const [res, roster] = await Promise.all([
-        client.get<{ friends: Array<{ userId: string; username: string; avatarUrl: string | null }> }>('/friends?limit=500'),
+        client.get<{ friends: Array<{ userId: string; username: string; avatarUrl: string | null }> }>('/friends'),
         // the roster as it is now: someone may have joined or left since the
         // thread opened, and the button can be pressed before it has loaded
         client.get<GroupDetail>(`/groups/${groupId}`).then((r) => (r.ok ? r.data.members : [])),

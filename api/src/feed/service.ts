@@ -208,17 +208,26 @@ const BY_IDS_SQL = `
   ) AS chosen`;
 
 /** Everything one person published, newest first, ordered and paged in SQL across both tables. */
+/** The two halves of what somebody posted, as a profile parts them: what opens on a photo, and what opens on words. */
+export const POST_HALVES = ['photos', 'notes'] as const;
+export type PostHalf = (typeof POST_HALVES)[number];
+
+/** Whether a written post opens on a photo: it has one, and its words are not the side in front (shared `postSides`). */
+const OPENS_ON_PHOTO_SQL = `(EXISTS (SELECT 1 FROM library_post_media m WHERE m.post_id = l.id)
+  AND NOT (l.decor->'sides'->>'front' IS NOT DISTINCT FROM 'words' AND COALESCE(NULLIF(btrim(l.title), ''), btrim(l.body), '') <> ''))`;
+
 const BY_AUTHOR_SQL = `
   SELECT ${COLUMNS} FROM (
     SELECT ${LIBRARY_COLUMNS}
       FROM library_posts l
      WHERE l.status = 'published' AND l.author_id = $1 AND ${writtenForSql('l.author_id', '$4::uuid')}
        AND ${notBlockedSql('l.author_id', '$4::uuid')}
+       AND ($5::text IS NULL OR ${OPENS_ON_PHOTO_SQL} = ($5 = 'photos'))
     UNION ALL
     SELECT ${IMAGE_COLUMNS}
       FROM image_posts i
      WHERE i.status = 'published' AND i.author_id = $1 AND ${writtenForSql('i.author_id', '$4::uuid')}
-       AND ${notBlockedSql('i.author_id', '$4::uuid')}
+       AND ${notBlockedSql('i.author_id', '$4::uuid')} AND ($5::text IS NULL OR $5 = 'photos')
   ) AS mine
   ORDER BY at DESC, id DESC
   LIMIT $2 OFFSET $3`;
@@ -444,13 +453,13 @@ export class FeedService {
   /** Everything one person has published, newest first — as whole posts. */
   async byAuthor(
     authorId: string,
-    opts: { limit?: number; offset?: number; publicUrl?: PublicUrl; viewerId?: string | null } = {},
+    opts: { limit?: number; offset?: number; publicUrl?: PublicUrl; viewerId?: string | null; half?: PostHalf } = {},
   ): Promise<FeedItem[]> {
     const limit = Math.min(50, Math.max(1, opts.limit ?? 20));
     const offset = Math.max(0, opts.offset ?? 0);
     const publicUrl = opts.publicUrl ?? (() => null);
 
-    const rows = await this.pool.query<FeedRow>(BY_AUTHOR_SQL, [authorId, limit, offset, opts.viewerId ?? null]);
+    const rows = await this.pool.query<FeedRow>(BY_AUTHOR_SQL, [authorId, limit, offset, opts.viewerId ?? null, opts.half ?? null]);
     return this.cards(rows.rows, opts.viewerId ?? null, publicUrl);
   }
 

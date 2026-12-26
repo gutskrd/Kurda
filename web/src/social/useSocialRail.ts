@@ -22,8 +22,6 @@ export interface RailFriend {
   online: boolean;
   lastSeenAt: string | null;
   activity: LiveActivity | null;
-  /** A request answered here that the server may not have yet; never sent by the server. */
-  answered?: boolean;
 }
 
 export interface RailGroup {
@@ -61,24 +59,20 @@ export interface SocialRailData {
   /** Null until the first read lands, or when the response lacks it. */
   you: RailSelf | null;
   friends: RailFriend[];
-  requests: RailFriend[];
-  challenges: RailFriend[];
   groups: RailGroup[];
   notifications: RailNotification[];
   /** `gifts` counts unopened gifts for the Shop badge, so nothing polls for it separately. */
-  unread: { notifications: number; groups: number; requests: number; challenges: number; gifts?: number };
+  unread: { notifications: number; groups: number; gifts?: number };
 }
 
-/** Something that just showed up, worth a toast. */
+/** A notification that just came, worth a toast. */
 export interface Arrival {
   key: string;
-  kind: 'challenge' | 'request' | 'notification';
   title: string;
   body: string;
-  who: RailFriend | null;
   /** For a letter's notification, its correspondence, or null when it names none. */
   letter?: { threadId: string | null };
-  /** What a notification is about, drawn (a badge, a league, a game, a letter), or null where nothing is. */
+  /** What it is about, drawn (a badge, a league, a game, a letter), or null where nothing is. */
   picture?: NoticePicture | null;
 }
 
@@ -119,30 +113,11 @@ export const railEdits = {
       const unread = gone.readAt === null ? Math.max(0, d.unread.notifications - 1) : d.unread.notifications;
       return { ...d, notifications: d.notifications.filter((n) => n !== gone), unread: { ...d.unread, notifications: unread } };
     },
-  /** Kept in the list, marked, so its ticket can show the answer; the count drops at once. */
-  requestAnswered:
-    (userId: string): RailEdit =>
-    (d) => {
-      if (!d.requests.some((r) => r.userId === userId && !r.answered)) return d;
-      return {
-        ...d,
-        requests: d.requests.map((r) => (r.userId === userId ? { ...r, answered: true } : r)),
-        unread: { ...d.unread, requests: Math.max(0, d.unread.requests - 1) },
-      };
-    },
-  /** Blocked or unfriended: gone from friends and requests, and from the request count if they had asked. */
+  /** Blocked or no longer followed: gone from the friends. */
   personGone:
     (userId: string): RailEdit =>
-    (d) => {
-      const asked = d.requests.some((r) => r.userId === userId && !r.answered);
-      if (!asked && !d.friends.some((f) => f.userId === userId) && !d.requests.some((r) => r.userId === userId)) return d;
-      return {
-        ...d,
-        friends: d.friends.filter((f) => f.userId !== userId),
-        requests: d.requests.filter((r) => r.userId !== userId),
-        unread: { ...d.unread, requests: asked ? Math.max(0, d.unread.requests - 1) : d.unread.requests },
-      };
-    },
+    (d) =>
+      d.friends.some((f) => f.userId === userId) ? { ...d, friends: d.friends.filter((f) => f.userId !== userId) } : d,
   /** Left: gone from the groups, its unread messages with it. */
   groupGone:
     (groupId: string): RailEdit =>
@@ -174,11 +149,9 @@ interface HeldEdit {
 const EMPTY: SocialRailData = {
   you: null,
   friends: [],
-  requests: [],
-  challenges: [],
   groups: [],
   notifications: [],
-  unread: { notifications: 0, groups: 0, requests: 0, challenges: 0 },
+  unread: { notifications: 0, groups: 0 },
 };
 
 /** How often the rail polls `/me/social` while the realtime connection is down. */
@@ -290,7 +263,7 @@ export function useSocialRail(): {
     [onEvent, me],
   );
 
-  // What can change the rail: requests and friends, gifts, game invites, badges, letters, and the groups' unread counts.
+  // What can change the rail: friends, gifts, game invites, badges, letters, and the groups' unread counts.
   useRealtimeEvent('friends_changed', onEvent);
   useRealtimeEvent('gift_received', onEvent);
   useRealtimeEvent('play_invite', onEvent);
@@ -369,16 +342,8 @@ export function useSocialRail(): {
 
 /** Everything in this answer that could be announced, with a stable key each. */
 function arrivalKeys(data: SocialRailData, t: Translate, locale: string): Arrival[] {
-  const name = (f: RailFriend): string => f.displayName || f.username;
-  return [
-    ...data.requests.map((r) => ({
-      key: `request:${r.userId}`,
-      kind: 'request' as const,
-      title: t('rail.friendRequest'),
-      body: t('rail.wantsToBeFriendsWith', { name: name(r) }),
-      who: r,
-    })),
-    ...data.notifications
+  return (
+    data.notifications
       // Gifts and game invites have their own banners (gifts/GiftArrivals, play/InviteBanner).
       .filter((n) => n.readAt === null && n.data?.kind !== 'gift' && n.data?.kind !== 'play_invite')
       .map((n) => {
@@ -387,13 +352,11 @@ function arrivalKeys(data: SocialRailData, t: Translate, locale: string): Arriva
         const letter = letterNoticeOf(n.data);
         return {
           key: `note:${n.id}`,
-          kind: 'notification' as const,
           title: view?.title ?? n.title,
           body: (view ? view.body : n.body) ?? '',
-          who: null,
           picture: noticePicture(n),
           ...(letter ? { letter: { threadId: letter.threadId } } : {}),
         };
-      }),
-  ];
+      })
+  );
 }

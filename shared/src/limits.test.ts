@@ -24,7 +24,6 @@ describe('limits', () => {
   it('keeps the numbers that were already in force', () => {
     expect(LIMITS.group_members).toBe(MAX_GROUP_MEMBERS);
     expect(LIMITS.reports_per_day).toBe(REPORTS_PER_DAY);
-    expect(LIMITS.friends).toBe(500);
     expect(LIMITS.library_drafts).toBe(20);
     expect(LIMITS.hosted_games).toBe(3);
   });
@@ -37,7 +36,7 @@ describe('limits', () => {
 
   it('describes a limit with its number, and says when it is the other person’s', () => {
     expect(limitDetails('saved_words')).toEqual({ limit: 'saved_words', max: LIMITS.saved_words });
-    expect(limitDetails('friends', { theirs: true })).toEqual({ limit: 'friends', max: 500, theirs: true });
+    expect(limitDetails('group_memberships', { theirs: true })).toEqual({ limit: 'group_memberships', max: LIMITS.group_memberships, theirs: true });
   });
 });
 
@@ -62,11 +61,6 @@ describe('limitOf', () => {
 
   it('reads the older codes, with details or without', () => {
     expect(limitOf({ code: 'GROUP_FULL' })).toEqual({ limit: 'group_members', max: MAX_GROUP_MEMBERS });
-    expect(limitOf({ code: 'FRIENDS_FULL', details: { limit: 'friends', max: 500, theirs: true } })).toEqual({
-      limit: 'friends',
-      max: 500,
-      theirs: true,
-    });
     expect(limitOf({ code: 'DRAFT_LIMIT' })?.limit).toBe('library_drafts');
     expect(limitOf({ code: 'REPORT_LIMIT', details: { retryAfterSec: 3600 } })?.limit).toBe('reports_per_day');
     expect(limitOf({ code: 'TOO_MANY_GAMES' })?.limit).toBe('hosted_games');

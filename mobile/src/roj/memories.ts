@@ -16,8 +16,11 @@ export const changeMemory = (client: ApiClient, id: string, change: { title?: st
 
 export const removeMemory = (client: ApiClient, id: string): Promise<ApiResult<unknown>> => client.delete(`/roj/memories/${id}`);
 
-/** Someone's memories, read again each time the screen comes back; null until the first answer. */
-export function useMemories(userId: string | null): { memories: RojMemory[] | null; error: ApiError | null; again: () => void } {
+/**
+ * Someone's memories, read again each time the screen comes back; null until the first answer. `show` puts a change of the
+ * reader's own on screen before the next read.
+ */
+export function useMemories(userId: string | null): { memories: RojMemory[] | null; error: ApiError | null; again: () => void; show: (memories: RojMemory[]) => void } {
   const { client } = useAuth();
   const [state, setState] = useState<{ of: string; memories: RojMemory[] } | null>(null);
   const [error, setError] = useState<ApiError | null>(null);
@@ -34,5 +37,5 @@ export function useMemories(userId: string | null): { memories: RojMemory[] | nu
       [client, userId],
     ),
   );
-  return { memories: state && state.of === userId ? state.memories : null, error, again };
+  return { memories: state && state.of === userId ? state.memories : null, error, again, show: (memories) => userId && setState({ of: userId, memories }) };
 }

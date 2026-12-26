@@ -229,7 +229,7 @@ describe.skipIf(!DATABASE_URL)('age and minors (integration)', () => {
 
     it('cannot reach anybody until it answers', async () => {
       const writes: Array<[string, string, Record<string, unknown> | undefined]> = [
-        ['POST', '/friends/requests', { userId: adult.id }],
+        ['POST', `/users/${adult.id}/follow`, undefined],
         ['POST', '/groups', { name: `Waiting ${suffix}` }],
         ['POST', `/chat/${adult.id}/messages`, { body: 'Silav' }],
         ['POST', '/library/posts', { type: 'gotin', body: 'Silav' }],
@@ -266,8 +266,8 @@ describe.skipIf(!DATABASE_URL)('age and minors (integration)', () => {
       const res = await call(waiting, 'POST', '/me/birth-date', bornYearsAgo(40));
       expect(res.statusCode).toBe(200);
       expect(res.json().user).toMatchObject({ birthDateRequired: false, minor: false, leaguesEnabled: true });
-      const sent = await call(waiting, 'POST', '/friends/requests', { userId: adult.id });
-      expect(sent.json().outcome).toBe('requested');
+      const sent = await call(waiting, 'POST', `/users/${adult.id}/follow`);
+      expect(sent.json().status).toBe('following');
     });
   });
 
@@ -297,12 +297,12 @@ describe.skipIf(!DATABASE_URL)('age and minors (integration)', () => {
       const user = await signUp('late', 30);
       const asker = await signUp('asker', 30);
       const asked = await signUp('asked', 30);
-      // Settings from before anyone knew: public to members, reminders on, in this week's league, a stranger's friend
-      // request waiting, and one of their own sent.
+      // Settings from before anyone knew: public to members, reminders on, in this week's league, followed by a stranger,
+      // and following somebody themselves.
       await call(user, 'PUT', '/me/notification-prefs', { friends: false });
       await new LeagueService(pool).ensureMembership(user.id);
-      expect((await call(asker, 'POST', '/friends/requests', { userId: user.id })).json().outcome).toBe('requested');
-      expect((await call(user, 'POST', '/friends/requests', { userId: asked.id })).json().outcome).toBe('requested');
+      expect((await call(asker, 'POST', `/users/${user.id}/follow`)).json().status).toBe('following');
+      expect((await call(user, 'POST', `/users/${asked.id}/follow`)).json().status).toBe('following');
       // Analytics on, and groups: one an adult runs that they are in, one of their own with someone else, and one they are
       // alone in (memberships written directly, not through the friendships being counted).
       expect((await call(user, 'POST', '/me/consent', { analytics: true })).statusCode).toBe(200);
@@ -355,14 +355,11 @@ describe.skipIf(!DATABASE_URL)('age and minors (integration)', () => {
       );
       expect(league.rowCount).toBe(0);
 
-      // the stranger's request is gone; the one they sent is still theirs
-      expect((await call(user, 'GET', '/friends/requests')).json().requests).toEqual([]);
-      const pending = await pool.query<{ requested_by: string }>(
-        `SELECT requested_by FROM friendships WHERE status = 'pending' AND (user_lo = $1 OR user_hi = $1)`,
-        [user.id],
-      );
-      expect(pending.rows.map((r) => r.requested_by)).toEqual([user.id]);
-      expect((await call(asked, 'POST', `/friends/requests/${user.id}/accept`)).json().result).toBe('accepted');
+      // the stranger still follows them, unseen by them from now on; whom they follow themselves can still follow back
+      expect((await call(user, 'GET', '/me/followers/new')).json()).toEqual({ people: [], total: 0 });
+      expect((await call(user, 'GET', `/users/${user.id}/people/followers`)).json().total).toBe(0);
+      expect((await call(asker, 'GET', `/users/${user.id}`)).json().friendStatus).toBe('following');
+      expect((await call(asked, 'POST', `/users/${user.id}/follow`)).json().status).toBe('friends');
     });
 
     it('closes the account at once for an answer under 13', async () => {
@@ -428,53 +425,43 @@ describe.skipIf(!DATABASE_URL)('age and minors (integration)', () => {
       return { status: res.statusCode, body };
     };
 
-    // A request to a minor must look like one to an adult who has not replied, or it would reveal which accounts are children's.
-    it('a request to a minor is answered exactly like one to an adult who has not replied', async () => {
+    // Following a minor must look like following an adult who has not followed back, or it would reveal which accounts are children's.
+    it('following a minor is answered exactly like following an adult who has not followed back', async () => {
       // the same privacy as the minor's, so nothing but age differs
       await call(quiet, 'PUT', '/me/privacy', { visibility: 'friends' });
+      const follow = async (id: string) => answer(await call(adult, 'POST', `/users/${id}/follow`));
+      expect(await follow(minor.id)).toEqual({ status: 200, body: { status: 'following' } });
+      expect(await follow(quiet.id)).toEqual({ status: 200, body: { status: 'following' } });
+      // followed again, the same again
+      expect(await follow(minor.id)).toEqual(await follow(quiet.id));
 
-      const toMinor = await call(adult, 'POST', '/friends/requests', { userId: minor.id });
-      const toQuiet = await call(adult, 'POST', '/friends/requests', { userId: quiet.id });
-      expect(answer(toMinor)).toEqual(answer(toQuiet));
-      expect(answer(toMinor)).toEqual({ status: 200, body: { outcome: 'requested' } });
-
-      // asked again, the same again
-      expect(answer(await call(adult, 'POST', '/friends/requests', { userId: minor.id }))).toEqual(
-        answer(await call(adult, 'POST', '/friends/requests', { userId: quiet.id })),
-      );
-
-      // the sender's own lists and the profile button read the same for both
-      const outgoing = (await call(adult, 'GET', '/friends/requests/outgoing')).json().requests as Array<
-        Record<string, unknown>
-      >;
-      const shapeOf = (id: string) => {
-        const row = outgoing.find((r) => r.userId === id);
-        return row ? Object.keys(row).sort() : null;
-      };
-      expect(shapeOf(minor.id)).not.toBeNull();
-      expect(shapeOf(minor.id)).toEqual(shapeOf(quiet.id));
+      // the follower's own list and the profile button read the same for both
+      const mine = (await call(adult, 'GET', `/users/${adult.id}/people/following`)).json();
+      const row = (id: string) => mine.people.find((p: { userId: string }) => p.userId === id) as Record<string, unknown> | undefined;
+      expect(mine.total).toBe(2);
+      expect(Object.keys(row(minor.id)!)).toEqual(Object.keys(row(quiet.id)!));
+      expect([row(minor.id)!.status, row(quiet.id)!.status]).toEqual(['following', 'following']);
       const seen = async (id: string) => {
-        const { friendStatus, private: hidden } = (await call(adult, 'GET', `/users/${id}`)).json();
-        return { friendStatus, hidden };
+        const { friendStatus, private: hidden, counts } = (await call(adult, 'GET', `/users/${id}`)).json();
+        return { friendStatus, hidden, counts };
       };
       expect(await seen(minor.id)).toEqual(await seen(quiet.id));
-      expect((await seen(minor.id)).friendStatus).toBe('pending_out');
+      expect(await seen(minor.id)).toEqual({ friendStatus: 'following', hidden: true, counts: null });
 
-      // …and it never reaches the minor: not listed, not offered, not acceptable
-      expect((await call(minor, 'GET', '/friends/requests')).json().requests).toEqual([]);
-      expect((await call(minor, 'GET', `/users/${adult.id}`)).json().friendStatus).toBe('none');
-      const accept = await call(minor, 'POST', `/friends/requests/${adult.id}/accept`);
-      expect(accept.statusCode).toBe(404);
-      expect(accept.json().code).toBe('NO_REQUEST');
-      // While the adult it was sent to sees theirs.
-      const quietSees = (await call(quiet, 'GET', '/friends/requests')).json().requests as Array<{ userId: string }>;
-      expect(quietSees.map((r) => r.userId)).toContain(adult.id);
+      // …and it never reaches the minor: not told, listed or counted, and their button offers a follow of their own
+      const kept = async (who: Account) => ({
+        fresh: (await call(who, 'GET', '/me/followers/new')).json().total,
+        listed: (await call(who, 'GET', `/users/${who.id}/people/followers`)).json().total,
+        counted: (await call(who, 'GET', `/users/${who.id}`)).json().counts.followers,
+        status: (await call(who, 'GET', `/users/${adult.id}`)).json().friendStatus,
+      });
+      expect(await kept(minor)).toEqual({ fresh: 0, listed: 0, counted: 0, status: 'none' });
+      // While the adult who is followed sees it.
+      expect(await kept(quiet)).toEqual({ fresh: 1, listed: 1, counted: 1, status: 'follower' });
 
-      // another minor's request is held the same way
-      expect((await call(otherMinor, 'POST', '/friends/requests', { userId: minor.id })).json().outcome).toBe(
-        'requested',
-      );
-      expect((await call(minor, 'GET', '/friends/requests')).json().requests).toEqual([]);
+      // another minor's following is held the same way
+      expect((await call(otherMinor, 'POST', `/users/${minor.id}/follow`)).json().status).toBe('following');
+      expect(await kept(minor)).toEqual({ fresh: 0, listed: 0, counted: 0, status: 'none' });
       const friendships = await pool.query(
         `SELECT 1 FROM friendships WHERE status = 'accepted' AND requested_by = ANY($1::uuid[]) AND (user_lo = $2 OR user_hi = $2)`,
         [[adult.id, otherMinor.id], minor.id],
@@ -482,38 +469,48 @@ describe.skipIf(!DATABASE_URL)('age and minors (integration)', () => {
       expect(friendships.rowCount).toBe(0);
     });
 
-    it('only the minor’s own request turns a held one into a friendship', async () => {
-      expect((await call(eager, 'POST', '/friends/requests', { userId: minor.id })).json().outcome).toBe('requested');
-      // the minor chooses this person themselves: being mutual, it is accepted
-      const mine = await call(minor, 'POST', '/friends/requests', { userId: eager.id });
-      expect(mine.json().outcome).toBe('accepted');
+    it('names no minor to others in whom an adult follows or is followed by, and counts what it lists', async () => {
+      await call(minor, 'POST', `/users/${other.id}/follow`);
+      await call(quiet, 'POST', `/users/${other.id}/follow`);
+      const lists = async (reader: Account) => {
+        const { people, total } = (await call(reader, 'GET', `/users/${other.id}/people/followers`)).json();
+        const counted = (await call(reader, 'GET', `/users/${other.id}`)).json().counts.followers;
+        return { ids: people.map((p: { userId: string }) => p.userId), total, counted };
+      };
+      // the one who is followed knows both; a stranger learns of the adult alone, and the minor finds themselves too
+      expect(await lists(other)).toEqual({ ids: [quiet.id, minor.id], total: 2, counted: 2 });
+      expect(await lists(eager)).toEqual({ ids: [quiet.id], total: 1, counted: 1 });
+      expect(await lists(minor)).toEqual({ ids: [quiet.id, minor.id], total: 2, counted: 2 });
+      await call(minor, 'DELETE', `/users/${other.id}/follow`);
+      await call(quiet, 'DELETE', `/users/${other.id}/follow`);
+    });
+
+    it('only the minor’s own following back turns a held one into a friendship', async () => {
+      expect((await call(eager, 'POST', `/users/${minor.id}/follow`)).json().status).toBe('following');
+      expect((await call(minor, 'POST', `/users/${eager.id}/follow`)).json().status).toBe('friends');
       expect((await call(minor, 'GET', `/users/${eager.id}`)).json().friendStatus).toBe('friends');
     });
 
-    it('a held request can still be declined, and nothing says it was held', async () => {
-      expect((await call(minor, 'POST', `/friends/requests/${otherMinor.id}/decline`)).json().result).toBe('declined');
+    it('a minor who follows somebody first is friends with them once they follow back', async () => {
+      expect((await call(minor, 'POST', `/users/${friendOfMinor.id}/follow`)).json().status).toBe('following');
+      expect((await call(friendOfMinor, 'POST', `/users/${minor.id}/follow`)).json().status).toBe('friends');
+      await call(minor, 'POST', `/users/${other.id}/follow`);
+      await call(other, 'POST', `/users/${minor.id}/follow`);
+      // that is news to the minor, who began it
+      expect((await call(minor, 'GET', '/me/followers/new')).json().people.map((p: { userId: string }) => p.userId)).toEqual([other.id, friendOfMinor.id]);
     });
 
-    it('a minor can send a request, and it can be accepted', async () => {
-      const sent = await call(minor, 'POST', '/friends/requests', { userId: friendOfMinor.id });
-      expect(sent.json().outcome).toBe('requested');
-      const accepted = await call(friendOfMinor, 'POST', `/friends/requests/${minor.id}/accept`);
-      expect(accepted.json().result).toBe('accepted');
-    });
-
-    it('a request back to a minor who asked first goes through — it answers theirs', async () => {
-      await call(minor, 'POST', '/friends/requests', { userId: other.id });
-      const back = await call(other, 'POST', '/friends/requests', { userId: minor.id });
-      expect(back.statusCode).toBe(200);
-      expect(back.json().outcome).toBe('accepted');
+    it('a follower a minor takes off stays off, whether they knew of them or not', async () => {
+      expect((await call(minor, 'DELETE', `/me/followers/${otherMinor.id}`)).json().status).toBe('none');
+      expect((await call(otherMinor, 'GET', `/users/${minor.id}`)).json().friendStatus).toBe('none');
     });
 
     it('nobody is suggested a minor as a friend of a friend', async () => {
       // adult and friendOfMinor become friends, so friendOfMinor's friends, the minor among them, are adult's friends of friends.
-      await call(adult, 'POST', '/friends/requests', { userId: friendOfMinor.id });
-      await call(friendOfMinor, 'POST', `/friends/requests/${adult.id}/accept`);
-      await call(friendOfMinor, 'POST', '/friends/requests', { userId: other.id });
-      await call(other, 'POST', `/friends/requests/${friendOfMinor.id}/accept`);
+      await call(adult, 'POST', `/users/${friendOfMinor.id}/follow`);
+      await call(friendOfMinor, 'POST', `/users/${adult.id}/follow`);
+      await call(friendOfMinor, 'POST', `/users/${other.id}/follow`);
+      await call(other, 'POST', `/users/${friendOfMinor.id}/follow`);
 
       const suggested = (await call(adult, 'GET', '/friends/suggestions')).json().suggestions as Array<{
         userId: string;

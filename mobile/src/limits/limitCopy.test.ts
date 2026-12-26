@@ -30,7 +30,7 @@ describe('limit sentences', () => {
 
   it('says the number, and whose limit it is', () => {
     expect(limitText({ limit: 'groups_owned', max: 10 }, t)).toMatch(/^You run 10 groups/);
-    expect(limitText({ limit: 'friends', max: 500, theirs: true }, t)).toBe('They already have 500 friends, the most anyone can have.');
+    expect(limitText({ limit: 'following', max: 1000 }, t)).toMatch(/^You follow 1000 people/);
   });
 
   it('is nothing for an error that is no limit', () => {

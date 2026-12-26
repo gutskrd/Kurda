@@ -40,11 +40,9 @@ describe('leaving a group', () => {
           return jsonResponse(200, {
             you: null,
             friends: [],
-            requests: [],
-            challenges: [],
             groups: [{ id: 'g1', name: 'Kurmancî', memberCount: 4, unread: 3 }],
             notifications: [],
-            unread: { notifications: 0, groups: 3, requests: 0, challenges: 0 },
+            unread: { notifications: 0, groups: 3 },
           });
         }
         if (init?.method === 'POST' && url.endsWith('/groups/g1/leave')) return new Promise<Response>((r) => (answer = r));

@@ -17,7 +17,7 @@ import { useCatchUp } from '../realtime/useCatchUp';
 import { ErrorState, EmptyState } from '../components/states';
 import { ConversationsSkeleton } from '../components/skeletons';
 import { Button, LinkButton, useNudge } from '../components/Button';
-import { BellSlashIcon, ChatsIcon, ChevronIcon, GroupAddIcon, InviteIcon, NewMessageIcon } from '../components/icons';
+import { BellSlashIcon, ChatsIcon, ChevronIcon, GroupAddIcon, NewMessageIcon } from '../components/icons';
 import { SearchField } from '../components/SearchField';
 import { Modal } from '../components/Modal';
 import { Avatar } from '../components/Avatar';
@@ -66,10 +66,10 @@ function convoTime(iso: string, t: Translate, locale: string, now = Date.now()):
 }
 
 /**
- * Messages (/app/messages): every conversation, personal or group, in one list, with waiting friend requests above it.
- * The list filters by name as you type (client-side) and by All, Unread and Groups. "New message" and "New group" sit at
- * the top; a new group opens with its add-friends sheet up, since adding friends is the only way anyone joins. On a wide
- * screen the open conversation sits beside the list; on a phone it takes the screen and the tab bar steps aside.
+ * Messages (/app/messages): every conversation, personal or group, in one list. The list filters by name as you type
+ * (client-side) and by All, Unread and Groups. "New message" and "New group" sit at the top; a new group opens with its
+ * add-friends sheet up, since adding friends is the only way anyone joins. On a wide screen the open conversation sits
+ * beside the list; on a phone it takes the screen and the tab bar steps aside.
  */
 export function Messages(): React.JSX.Element {
   const t = useT();
@@ -182,7 +182,6 @@ function Inbox(): React.JSX.Element {
                 </button>
               ))}
             </div>
-            <FriendRequestsRow />
             <LettersRow />
             {filter === 'groups' ? (
               <GroupsList activeGroup={activeGroup} query={query} onNew={newGroup} />
@@ -275,33 +274,6 @@ function InboxSwitch({ activity, onChange }: { activity: boolean; onChange: (act
   );
 }
 
-/** "Friend requests (2)" above the conversations while any wait, opening Friends; nothing when there are none. */
-function FriendRequestsRow(): React.JSX.Element | null {
-  const t = useT();
-  const digits = useDigits();
-  const { data } = useApiGet<{ requests: UserSummary[] }>('/friends/requests');
-  const requests = data?.requests ?? [];
-  if (requests.length === 0) return null;
-  return (
-    <Link to="/app/friends" className="chat-requests">
-      <span className="chat-requests-icon" aria-hidden="true">
-        <InviteIcon size={20} />
-      </span>
-      <span className="chat-convo-body">
-        <span className="chat-convo-name">{t('chat.requests')}</span>
-        <span className="chat-convo-last">
-          {requests
-            .slice(0, 3)
-            .map((r) => r.displayName || r.username)
-            .join(', ')}
-        </span>
-      </span>
-      <span className="chat-unread">{digits(unreadLabel(requests.length))}</span>
-      <ChevronIcon size={16} className="list-row-go flip-rtl" />
-    </Link>
-  );
-}
-
 /**
  * The way into letters by bird (letters/LettersPage.tsx) atop the conversations: your bird and what is new (a letter to
  * answer, your bird out), or what letters are.
@@ -331,7 +303,7 @@ function LettersWay(): React.JSX.Element | null {
         : t('letters.row.invite');
   return (
     // Gold only while a letter or bird waits on you; otherwise one quiet row.
-    <Link to="/app/letters" className={`chat-requests chat-letters${visitor || waiting || unread > 0 ? ' is-waiting' : ''}`}>
+    <Link to="/app/letters" className={`chat-letters${visitor || waiting || unread > 0 ? ' is-waiting' : ''}`}>
       <BirdBadge bird={data.bird} size={48} />
       <span className="chat-convo-body">
         <span className="chat-convo-name">{t('letters.title')}</span>
@@ -593,7 +565,7 @@ function byTime<T extends { name: string; at: string | null; unread: number }>(r
 function NewMessage({ onChosen }: { onChosen: () => void }): React.JSX.Element {
   const t = useT();
   const navigate = useNavigate();
-  const { data, error, loading, reload } = useApiGet<{ friends: UserSummary[] }>('/friends?limit=500');
+  const { data, error, loading, reload } = useApiGet<{ friends: UserSummary[] }>('/friends');
   const [q, setQ] = useState('');
   const friends = data?.friends ?? [];
   const needle = q.trim().toLocaleLowerCase();

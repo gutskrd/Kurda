@@ -137,8 +137,8 @@ describe.skipIf(!DATABASE_URL)('user search + profiles (integration)', () => {
   });
 
   it('search puts the exact username first, then friends, then how well a name matches', async () => {
-    await friends.request(id.viewer!, id.inside!);
-    await friends.respond(id.inside!, id.viewer!, true);
+    await friends.follow(id.viewer!, id.inside!);
+    await friends.follow(id.inside!, id.viewer!);
     const order = (await social.search(id.viewer!, `zarok${suffix}`)).map((h) => h.userId);
     expect(order.slice(0, 3)).toEqual([id.exact!, id.inside!, id.starts!]);
     const hits = await social.search(id.viewer!, `zarok${suffix}x`);
@@ -158,8 +158,8 @@ describe.skipIf(!DATABASE_URL)('user search + profiles (integration)', () => {
     expect(before).toMatchObject({ private: true, friendStatus: 'none' });
     expect(before.xp).toBeUndefined();
 
-    await friends.request(id.viewer!, id.friendly!);
-    await friends.respond(id.friendly!, id.viewer!, true);
+    await friends.follow(id.viewer!, id.friendly!);
+    await friends.follow(id.friendly!, id.viewer!);
     const after = await social.profile(id.viewer!, id.friendly!);
     expect(after).toMatchObject({ private: false, friendStatus: 'friends' });
     expect(typeof after.xp).toBe('number');
@@ -188,6 +188,44 @@ describe.skipIf(!DATABASE_URL)('user search + profiles (integration)', () => {
       expect(res.statusCode).toBe(200);
       // Not an error: the same empty answer a stranger gets for anything on that profile.
       expect(res.json().friends).toEqual([]);
+    });
+  });
+
+  /** The three numbers under a name, and the lists behind two of them. */
+  describe('what a profile counts', () => {
+    const profile = async (of: string) => (await app.inject({ method: 'GET', url: `/users/${of}`, remoteAddress: '10.82.9.9' })).json();
+    const people = async (of: string, list: string, query = '') =>
+      (await app.inject({ method: 'GET', url: `/users/${of}/people/${list}${query}`, remoteAddress: '10.82.9.9' })).json();
+
+    it('is their posts, followers and whom they follow, and each list holds as many', async () => {
+      await pool.query(`UPDATE users SET profile_visibility = 'everyone' WHERE id = ANY($1::uuid[])`, [[id.viewer, id.named]]);
+      await pool.query(`DELETE FROM friendships WHERE user_lo = $1 OR user_hi = $1`, [id.viewer]);
+      await friends.follow(id.viewer!, id.friendly!);
+      await friends.follow(id.friendly!, id.viewer!);
+      await friends.follow(id.viewer!, id.named!);
+      await friends.follow(id.exact!, id.viewer!);
+      await pool.query(`INSERT INTO library_posts (type, body, status, author_id, author_role) VALUES ('gotin', 'Roj baş', 'published', $1, 'user'), ('gotin', 'Veşartî', 'held', $1, 'user')`, [id.viewer]);
+      expect((await profile(id.viewer!)).counts).toEqual({ posts: 1, followers: 2, following: 2 });
+      const [followers, following, both] = await Promise.all(['followers', 'following', 'friends'].map((list) => people(id.viewer!, list)));
+      const ids = (page: { people: Array<{ userId: string }> }) => page.people.map((p) => p.userId);
+      expect(ids(followers)).toEqual([id.exact, id.friendly]);
+      expect(ids(following)).toEqual([id.named, id.friendly]);
+      expect(ids(both)).toEqual([id.friendly]);
+      expect([followers.total, following.total, both.total]).toEqual([2, 2, 1]);
+      // a page at a time, by the mark the last one gave, and by name
+      const first = await people(id.viewer!, 'followers', '?limit=1');
+      expect(ids(await people(id.viewer!, 'followers', `?limit=1&cursor=${encodeURIComponent(first.next)}`))).toEqual([id.friendly]);
+      expect(ids(await people(id.viewer!, 'followers', `?q=${uname.friendly!.slice(0, 5)}`))).toEqual([id.friendly]);
+      expect((await people(id.viewer!, 'followers', '?cursor=nonsense')).code).toBeTruthy();
+      expect((await people(id.viewer!, 'blocked')).code).toBeTruthy();
+    });
+
+    it('counts no post where they keep their posts to themselves, and nothing at all on a profile that is hidden', async () => {
+      await pool.query(`UPDATE users SET profile_sections = '{"posts": false}' WHERE id = $1`, [id.viewer]);
+      expect((await profile(id.viewer!)).counts).toEqual({ posts: 0, followers: 2, following: 2 });
+      expect((await profile(id.hidden!)).counts).toBeNull();
+      await friends.follow(id.viewer!, id.hidden!);
+      expect(await people(id.hidden!, 'followers')).toEqual({ people: [], total: 0, next: null });
     });
   });
 

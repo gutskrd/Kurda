@@ -19,7 +19,7 @@ interface RailContext {
   /** Wide screens only: the rail is a strip of icons rather than a full column. */
   collapsed: boolean;
   setCollapsed: (collapsed: boolean) => void;
-  /** Everything in the social column waiting on you: invites, requests and group messages; notifications have the bell. */
+  /** What waits on you in the social column: unread group messages; notifications have the bell. */
   total: number;
   /** The top of the open column, where Home puts its day on a wide screen (home/TodayRow.tsx); null while absent. */
   daySlot: HTMLElement | null;
@@ -36,11 +36,9 @@ const ABSENT: RailContext = {
   data: {
     you: null,
     friends: [],
-    requests: [],
-    challenges: [],
     groups: [],
     notifications: [],
-    unread: { notifications: 0, groups: 0, requests: 0, challenges: 0 },
+    unread: { notifications: 0, groups: 0 },
   },
   loading: false,
   failed: false,
@@ -126,7 +124,7 @@ function OwnRail({ children }: { children: React.ReactNode }): React.JSX.Element
   }, [open]);
 
   // Notifications have their own bell, so they are not counted here too.
-  const total = data.unread.challenges + data.unread.requests + data.unread.groups;
+  const total = data.unread.groups;
 
   const value = useMemo(
     () => ({ data, loading, failed, arrivals, dismiss, refresh, adjust, open, setOpen, collapsed, setCollapsed, total, daySlot, setDaySlot }),

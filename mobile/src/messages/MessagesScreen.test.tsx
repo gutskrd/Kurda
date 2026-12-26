@@ -38,7 +38,6 @@ import { fakeClient, ok, testAuth } from '../reports/testing/auth';
 import { navigation } from '../play/testing/navigation';
 import { MessagesScreen } from './MessagesScreen';
 import { listTime, type DirectConversation } from './list';
-import { FriendRequestsScreen } from './FriendRequestsScreen';
 import { resetRoj } from '../roj/store';
 import { hideBlocked, unhideBlocked } from '../social/blocks';
 import { UnreadProvider } from './unread';
@@ -76,8 +75,13 @@ const GROUPS = [
   { id: 'g2', name: 'Klûba helbestê', description: null, ownerId: null, archivedAt: null, memberCount: 6, myRole: 'member', lastAt: null },
 ];
 
+const FOLLOWERS = [
+  { userId: 'u-dilan', username: 'dilan', displayName: 'Dilan', avatarUrl: null, status: 'follower' },
+  { userId: 'u-baran', username: 'baran', displayName: null, avatarUrl: null, status: 'follower' },
+];
+
 function open(
-  { chats = CHATS, groups = GROUPS, requests = [{ userId: 'u-dilan', username: 'dilan', displayName: 'Dilan' }, { userId: 'u-baran', username: 'baran' }] } = {},
+  { chats = CHATS, groups = GROUPS, followers = FOLLOWERS } = {},
   more: Parameters<typeof fakeClient>[0] = {},
 ) {
   const client = fakeClient({
@@ -85,9 +89,8 @@ function open(
     'GET /chat/conversations': ok({ conversations: chats }),
     'GET /me/groups': ok({ groups }),
     'GET /me/groups/unread': ok({ unread: [{ groupId: 'g1', unread: 3 }, { groupId: 'g2', unread: 0 }] }),
-    'GET /friends/requests': ok({ requests }),
+    'GET /me/followers/new': ok({ people: followers, total: followers.length }),
     'GET /me/notifications': ok({ notifications: [] }),
-    'POST /friends/requests/u-dilan/accept': ok({ ok: true }),
   });
   testAuth.client = client;
   renderWithProviders(<MessagesScreen />);
@@ -100,13 +103,13 @@ const rowNames = () =>
     .map((row) => row.getAttribute('data-testid')!.replace('conversation-', ''));
 
 describe('Messages', () => {
-  /* The one thing in here waiting on the reader, so it cannot sink under the chats. */
-  it('puts the friend requests in a row of their own above the conversations', async () => {
+  /* People, not messages, so they cannot sink under the chats. */
+  it('puts the new followers in a row of their own above the conversations', async () => {
     open();
-    const row = await screen.findByRole('button', { name: 'Friend requests (2)' });
+    const row = await screen.findByRole('button', { name: 'New followers · 2, Dilan, baran' });
     expect(screen.getByText('Dilan, baran')).toBeTruthy();
     fireEvent.click(row);
-    expect(navigation.navigate).toHaveBeenCalledWith('FriendRequests');
+    expect(navigation.navigate).toHaveBeenCalledWith('People', { userId: 'me', name: expect.any(String), list: 'followers' });
   });
 
   /* A bird at your window waits on you before anything else in letters. */
@@ -140,10 +143,10 @@ describe('Messages', () => {
     expect(navigation.navigate).toHaveBeenCalledWith('Letters');
   });
 
-  it('has no requests row when none are waiting', async () => {
-    open({ requests: [] });
+  it('has no row for them when nobody is new', async () => {
+    open({ followers: [] });
     await screen.findByTestId('conversation-dm:u-azad');
-    expect(screen.queryByTestId('messages-requests')).toBeNull();
+    expect(screen.queryByTestId('new-followers')).toBeNull();
   });
 
   it('lists direct and group conversations, an unread one said in words', async () => {
@@ -202,7 +205,7 @@ describe('Messages', () => {
     expect(rowNames()).toEqual(['group:g1', 'dm:u-azad']);
     fireEvent.click(screen.getByRole('button', { name: 'Groups' }));
     expect(rowNames()).toEqual(['group:g1', 'group:g2']);
-    expect(screen.queryByTestId('messages-requests')).toBeNull();
+    expect(screen.queryByTestId('new-followers')).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: 'All' }));
     expect(rowNames()).toHaveLength(4);
   });
@@ -256,7 +259,7 @@ describe('Messages', () => {
   });
 
   it('offers New group where there are no groups yet, in place of an empty list', async () => {
-    open({ groups: [], requests: [] });
+    open({ groups: [], followers: [] });
     await screen.findByTestId('conversation-dm:u-azad');
     fireEvent.click(screen.getByRole('button', { name: 'Groups' }));
     expect(screen.getByText('No groups yet')).toBeTruthy();
@@ -280,7 +283,7 @@ describe('Messages', () => {
   });
 
   it('offers a way to find friends, and to start a group, when there is nobody to talk to yet', async () => {
-    open({ chats: [], groups: [], requests: [] });
+    open({ chats: [], groups: [], followers: [] });
     fireEvent.click(await screen.findByRole('button', { name: 'Find friends' }));
     expect(navigation.navigate).toHaveBeenCalledWith('Search');
     expect(screen.getByText('No messages yet')).toBeTruthy();
@@ -328,15 +331,15 @@ describe('The row of days above the chats', () => {
     expect(navigation.navigate).toHaveBeenLastCalledWith('Chat', { userId: 'u-azad', username: 'azad', displayName: 'Azad' });
     const follows = (a: HTMLElement, b: HTMLElement): boolean => Boolean(a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING);
     expect(follows(screen.getByLabelText('Search conversations'), screen.getByTestId('roj-row'))).toBe(true);
-    expect(follows(screen.getByTestId('roj-row'), await screen.findByRole('button', { name: 'Friend requests (2)' }))).toBe(true);
+    expect(follows(screen.getByTestId('roj-row'), await screen.findByRole('button', { name: 'New followers · 2, Dilan, baran' }))).toBe(true);
   });
 
-  it('steps aside, with the requests, while somebody is looked for', async () => {
+  it('steps aside, with the new followers, while somebody is looked for', async () => {
     withDays();
-    await screen.findByRole('button', { name: 'Friend requests (2)' });
+    await screen.findByRole('button', { name: 'New followers · 2, Dilan, baran' });
     fireEvent.change(screen.getByLabelText('Search conversations'), { target: { value: 'azad' } });
     expect(screen.queryByTestId('roj-row')).toBeNull();
-    expect(screen.queryByRole('button', { name: 'Friend requests (2)' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'New followers · 2, Dilan, baran' })).toBeNull();
     expect(rowNames()).toEqual(['dm:u-azad']);
     fireEvent.change(screen.getByLabelText('Search conversations'), { target: { value: '' } });
     expect(screen.getByTestId('roj-row')).toBeTruthy();
@@ -352,7 +355,7 @@ describe('Messages while open', () => {
       'GET /chat/conversations': () => ok({ conversations: reads++ > 0 ? [dilan, ...CHATS] : CHATS }),
       'GET /me/groups': ok({ groups: GROUPS }),
       'GET /me/groups/unread': ok({ unread: [] }),
-      'GET /friends/requests': ok({ requests: [] }),
+      'GET /me/followers/new': ok({ people: [], total: 0 }),
       'GET /me/notifications': ok({ notifications: [] }),
     });
     renderWithProviders(<MessagesScreen />);
@@ -370,30 +373,13 @@ describe('Messages while open', () => {
   });
 });
 
-describe('Friend requests', () => {
-  it('answers a request at once, and lets the rest wait', async () => {
-    const client = open();
-    cleanup();
-    renderWithProviders(<FriendRequestsScreen onExit={() => undefined} />);
-    // Each Accept says whose request it is, since there is one on every row.
-    fireEvent.click(await screen.findByRole('button', { name: 'Accept friend request from dilan' }));
-    // Answered at once: the ticket is stamped, and nothing on it can be pressed again …
-    expect(screen.queryByRole('button', { name: 'Accept friend request from dilan' })).toBeNull();
-    expect(screen.getByText('Friends')).toBeTruthy();
-    await waitFor(() => expect(client.calls.some((c) => c.method === 'POST' && c.path === '/friends/requests/u-dilan/accept')).toBe(true));
-    // … and the rest can still be answered.
-    expect(screen.getByRole('button', { name: 'baran' })).toBeTruthy();
-    expect(screen.getByRole('button', { name: 'Decline friend request from baran' })).toBeTruthy();
-  });
-});
-
 describe('Messages, when the conversations cannot be read', () => {
   /* An error is not an empty inbox: it says what happened and offers to try again. */
   it('offers to try again instead of saying there are no messages', async () => {
     testAuth.client = fakeClient({
       'GET /me/groups': ok({ groups: [] }),
       'GET /me/groups/unread': ok({ unread: [] }),
-      'GET /friends/requests': ok({ requests: [] }),
+      'GET /me/followers/new': ok({ people: [], total: 0 }),
       'GET /me/notifications': ok({ notifications: [] }),
     });
     renderWithProviders(<MessagesScreen />);
@@ -405,7 +391,7 @@ describe('Messages, when the conversations cannot be read', () => {
 /* A list whose last row is taken away while the change is on its way shows what an empty list shows. */
 describe('Messages when its last conversation is blocked', () => {
   it('shows the empty state, without the search, filters or new-group row of a list', async () => {
-    open({ chats: [CHATS[0]!], groups: [], requests: [] });
+    open({ chats: [CHATS[0]!], groups: [], followers: [] });
     expect(await screen.findByText('azad')).toBeTruthy();
     act(() => hideBlocked('u-azad'));
     expect(screen.queryByText('azad')).toBeNull();
@@ -435,7 +421,7 @@ describe('Messages and Activity', () => {
       'GET /chat/unread': ok({ direct: [], groups: [] }),
       'GET /me/groups': ok({ groups: [] }),
       'GET /me/groups/unread': ok({ unread: [] }),
-      'GET /friends/requests': ok({ requests: [] }),
+      'GET /me/followers/new': ok({ people: [], total: 0 }),
       'GET /friends': ok({ friends: [] }),
       'GET /me/notifications': ok({ notifications: [BADGE] }),
       'GET /me/notifications/unread-count': ok({ count: 1 }),

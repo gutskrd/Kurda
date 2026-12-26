@@ -38,7 +38,7 @@ describe('your friend code, full screen', () => {
     renderWithProviders(<FriendCodeScreen onExit={() => undefined} />);
     expect(screen.getByText('Rojda')).toBeTruthy();
     expect(screen.getByText(atHandle('rojda'))).toBeTruthy();
-    expect(screen.getByText('Scan to add me on Hevalo')).toBeTruthy();
+    expect(screen.getByText('Scan to follow me on Hevalo')).toBeTruthy();
     const code = screen.getByRole('img', { name: 'Rojda’s friend code' });
     // The code and its eyes in one path, then the tile and the deer on it.
     expect(code.querySelectorAll('path')).toHaveLength(2);
@@ -50,7 +50,7 @@ describe('your friend code, full screen', () => {
     renderWithProviders(<FriendCodeScreen onExit={() => undefined} />);
     fireEvent.click(screen.getByRole('button', { name: 'Share link' }));
     const url = `${SITE_ORIGIN}/add/${ID}`;
-    expect(share).toHaveBeenCalledWith({ message: `Add me as a friend on Hevalo: ${url}` });
+    expect(share).toHaveBeenCalledWith({ message: `Follow me on Hevalo: ${url}` });
     expect(friendCodeUserId(url.toUpperCase(), [SITE_ORIGIN])).toBe(ID);
   });
 

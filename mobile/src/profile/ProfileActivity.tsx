@@ -23,7 +23,7 @@ import { Pressable } from '../theme/Pressable';
 import { Skeleton, SkeletonText } from '../theme/Skeleton';
 import { useTheme } from '../theme/ThemeProvider';
 import { radii, spacing, typography } from '../theme/tokens';
-import { PROFILE_SECTIONS, isShareable, type ProfileSection, type ProfileSections } from './sections';
+import { PROFILE_TABS, isShareable, sectionOf, type ProfileSections, type ProfileTab } from './sections';
 
 /** How many tiles a page brings. */
 const PAGE = 12;
@@ -37,15 +37,17 @@ const TILE_FOLD = 22;
 const NEAR_END = 600;
 
 const LABEL = {
-  posts: 'profile.tab.posts',
+  photos: 'profile.tab.photos',
+  notes: 'profile.tab.notes',
   games: 'nav.games',
   likes: 'profile.tab.likes',
   reposts: 'repost.tab',
   saved: 'saved.title',
 } as const;
 
-const GLYPH: Record<ProfileSection, IconName> = {
-  posts: 'wall',
+const GLYPH: Record<ProfileTab, IconName> = {
+  photos: 'photos',
+  notes: 'notes',
   games: 'game',
   likes: 'smiley',
   reposts: 'repost',
@@ -63,15 +65,22 @@ interface ActivityEntry {
 interface ActivityPage {
   entries?: ActivityEntry[];
   items?: FeedItem[];
+  /** Which half of the posts came, when the first of them was asked for. */
+  half?: 'photos' | 'notes';
 }
+
+/** The tab a profile opens on: its photos, or the notes of somebody without any, which the server settles in one answer. */
+const FIRST = 'first';
+
+const query = (tab: ProfileTab | typeof FIRST): string => (tab === FIRST || sectionOf(tab) === 'posts' ? `kind=posts&half=${tab}` : `kind=${tab}`);
 
 /** One profile's tabs and the grid under them; the screen places both, so the tabs can stay under the top bar. */
 export interface ProfileActivityState {
-  shown: ProfileSection[];
-  active: ProfileSection | null;
-  choose: (s: ProfileSection) => void;
-  /** Sections the owner hid from others; only the owner is shown them. */
-  hidden: (s: ProfileSection) => boolean;
+  shown: ProfileTab[];
+  active: ProfileTab | null;
+  choose: (tab: ProfileTab) => void;
+  /** Tabs of a section the owner hid from others; only the owner is shown them. */
+  hidden: (tab: ProfileTab) => boolean;
   entries: ActivityEntry[];
   items: FeedItem[];
   loading: boolean;
@@ -108,10 +117,14 @@ export function useProfileActivity({
   reload?: number;
 }): ProfileActivityState {
   const { client } = useAuth();
-  const shown = userId && (own || sections) ? PROFILE_SECTIONS.filter((key) => own || (isShareable(key) && sections?.[key] !== false)) : [];
-  const [section, setSection] = useState<ProfileSection | null>(null);
+  const shown = userId && (own || sections) ? PROFILE_TABS.filter((tab) => own || (isShareable(sectionOf(tab)) && sections?.[sectionOf(tab)] !== false)) : [];
+  const [chosen, setChosen] = useState<ProfileTab | null>(null);
+  const [half, setHalf] = useState<'photos' | 'notes'>('photos');
   // Recomputed rather than stored, so a tab that disappears is replaced instead of leaving an empty grid.
-  const active = section && shown.includes(section) ? section : (shown[0] ?? null);
+  const picked = chosen && shown.includes(chosen) ? chosen : null;
+  const opening = shown[0] === 'photos';
+  const active = picked ?? (opening ? half : (shown[0] ?? null));
+  const wanted = picked ?? (opening ? FIRST : (shown[0] ?? null));
   const [entries, setEntries] = useState<ActivityEntry[]>([]);
   const [items, setItems] = useState<FeedItem[]>([]);
   const [loading, setLoading] = useState(true);
@@ -122,18 +135,19 @@ export function useProfileActivity({
   const fetching = useRef(false);
 
   const load = useCallback(
-    (kind: ProfileSection, offset: number) => {
+    (tab: ProfileTab | typeof FIRST, offset: number) => {
       if (!userId) return;
       const ticket = offset === 0 ? ++asked.current : asked.current;
       fetching.current = true;
       if (offset === 0) setLoading(true);
-      void client.get<ActivityPage>(`/users/${userId}/activity?kind=${kind}&limit=${PAGE}${offset ? `&offset=${offset}` : ''}`).then((res) => {
+      void client.get<ActivityPage>(`/users/${userId}/activity?${query(tab)}&limit=${PAGE}${offset ? `&offset=${offset}` : ''}`).then((res) => {
         if (ticket !== asked.current) return;
         fetching.current = false;
         // A section that did not load says so in the grid, not as an empty section, and the profile above stays.
         setFailed(!res.ok);
         const rows = res.ok ? (res.data.entries ?? []) : [];
         const posts = res.ok ? (res.data.items ?? []) : [];
+        if (tab === FIRST) setHalf(res.ok && res.data.half === 'notes' ? 'notes' : 'photos');
         setEntries((prev) => (offset === 0 ? rows : [...prev, ...rows]));
         setItems((prev) => (offset === 0 ? posts : [...prev, ...posts]));
         // A short page means the end; asking again would return nothing.
@@ -145,8 +159,8 @@ export function useProfileActivity({
   );
 
   useEffect(() => {
-    if (active) load(active, 0);
-  }, [load, active, reload]);
+    if (wanted) load(wanted, 0);
+  }, [load, wanted, reload]);
 
   // The grid loads a page at a time, so a post deleted from its own page is taken off it here.
   useEffect(() => onPostDeleted((gone) => setItems((prev) => prev.filter((i) => !samePost(i, gone)))), []);
@@ -158,14 +172,21 @@ export function useProfileActivity({
     load(active, count);
   }, [active, hasMore, loading, load, count]);
   const retry = useCallback(() => {
-    if (active && !fetching.current) load(active, count);
-  }, [active, load, count]);
+    if (active && wanted && !fetching.current) load(count === 0 ? wanted : active, count);
+  }, [active, wanted, load, count]);
+  // The tab already open stays as it is: asking for it again would empty the grid for a moment.
+  const choose = useCallback(
+    (tab: ProfileTab) => {
+      if (tab !== active) setChosen(tab);
+    },
+    [active],
+  );
 
   return {
     shown,
     active,
-    choose: setSection,
-    hidden: (s) => own && sections?.[s] === false,
+    choose,
+    hidden: (tab) => own && sections?.[sectionOf(tab)] === false,
     entries,
     // A post being deleted is gone at once; the last one gone leaves the empty state.
     items: items.filter((item) => !deleting(item)),
@@ -286,11 +307,11 @@ export function ProfileActivitySkeleton({ width }: { width: number }): React.JSX
   const { colors } = useTheme();
   const dir = useDirection();
   const tile = Math.floor((width - 2 * GAP) / 3);
-  const tab = width / PROFILE_SECTIONS.length;
+  const tab = width / PROFILE_TABS.length;
   return (
     <View>
       <View style={[styles.tabs, { width, flexDirection: dir.row, borderBottomColor: colors.separator }]}>
-        {PROFILE_SECTIONS.map((s) => (
+        {PROFILE_TABS.map((s) => (
           <View key={s} style={styles.tab}>
             <Skeleton width={24} height={24} radius={radii.sm} />
           </View>

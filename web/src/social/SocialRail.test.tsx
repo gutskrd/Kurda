@@ -5,7 +5,6 @@ import { SocialRail } from './SocialRail';
 import { RailProvider } from './RailProvider';
 import { RailToggle } from './RailToggle';
 import { renderApp, jsonResponse } from '../test/utils';
-import { onNotice } from '../lib/notice';
 
 afterEach(() => {
   vi.restoreAllMocks();
@@ -38,11 +37,9 @@ const self = (over: Record<string, unknown> = {}) => ({
 const rail = (over: Record<string, unknown> = {}) => ({
   you: null,
   friends: [],
-  requests: [],
-  challenges: [],
   groups: [],
   notifications: [],
-  unread: { notifications: 0, groups: 0, requests: 0, challenges: 0 },
+  unread: { notifications: 0, groups: 0 },
   ...over,
 });
 
@@ -117,65 +114,9 @@ describe('SocialRail', () => {
     expect(screen.getByText('berfin').closest('.rail-row')!.textContent).toContain('3h ago');
   });
 
-  it('leads with what is waiting on you, and can act on it', async () => {
+  it('counts unread group messages on the toggle, capped — but not notifications, which have the bell', async () => {
     signIn();
-    const { posts } = railFetch([
-      rail({
-        requests: [person('8', 'berfin')],
-        unread: { notifications: 0, groups: 0, requests: 1, challenges: 0 },
-      }),
-    ]);
-    show();
-
-    const request = await screen.findByRole('group', { name: 'berfin wants to be friends' });
-    expect(request).toHaveClass('ticket--friend');
-    await userEvent.click(within(request).getByRole('button', { name: 'Decline' }));
-
-    await waitFor(() => expect(posts).toContain('POST /friends/requests/8/decline'));
-  });
-
-  it('stamps an accepted request and drops the count before the server answers, and opens it again if refused', async () => {
-    signIn();
-    const notices: string[] = [];
-    const stop = onNotice((text) => notices.push(text));
-    let answer!: (res: Response) => void;
-    vi.stubGlobal(
-      'fetch',
-      vi.fn(async (url: string, init?: RequestInit) => {
-        if (url.includes('/me/social')) return jsonResponse(200, rail({ requests: [person('8', 'berfin')], unread: { notifications: 0, groups: 0, requests: 1, challenges: 0 } }));
-        if (url.includes('/me')) return jsonResponse(200, { user: { id: 'me', username: 'me' } });
-        if (init?.method === 'POST') return new Promise<Response>((r) => (answer = r));
-        return jsonResponse(200, {});
-      }),
-    );
-    show();
-
-    const request = await screen.findByRole('group', { name: 'berfin wants to be friends' });
-    await screen.findByRole('button', { name: 'Social · 1 waiting' });
-    await userEvent.click(within(request).getByRole('button', { name: 'Accept' }));
-    expect(within(request).getByText('Friends')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Social' })).toBeInTheDocument();
-
-    answer(jsonResponse(409, { code: 'FRIENDS_FULL', message: 'friend list is full', details: { limit: 'friends', max: 500 } }));
-    expect(await within(request).findByRole('button', { name: 'Accept' })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Social · 1 waiting' })).toBeInTheDocument();
-    expect(notices).toHaveLength(1);
-    stop();
-  });
-
-  /** Game invites have their own banner, so the rail draws no challenge even if an answer carries one. */
-  it('draws no quiz challenge any more', async () => {
-    signIn();
-    railFetch([rail({ challenges: [person('9', 'zana')], requests: [person('8', 'berfin')] })]);
-    show();
-
-    await screen.findByText('Wants to be friends');
-    expect(screen.queryByText('Invited you to play')).not.toBeInTheDocument();
-  });
-
-  it('counts everything waiting on the toggle, capped — but not notifications, which have the bell', async () => {
-    signIn();
-    railFetch([rail({ unread: { notifications: 40, groups: 140, requests: 1, challenges: 1 } })]);
+    railFetch([rail({ unread: { notifications: 40, groups: 142 } })]);
     show();
 
     // The label carries the real number; the badge is capped.
@@ -185,13 +126,14 @@ describe('SocialRail', () => {
 
   it('says nothing about a backlog you already had', async () => {
     signIn();
-    // The first answer already has a request, which is not news to this tab.
-    railFetch([rail({ requests: [person('8', 'berfin')] })]);
+    // The first answer already has an unread notification, which is not news to this tab.
+    railFetch([
+      rail({ notifications: [{ id: 'n1', category: 'streak', title: 'Keep your streak going', body: null, createdAt: new Date().toISOString(), readAt: null }] }),
+    ]);
     show();
 
-    await screen.findByText('Wants to be friends');
-    // No toasts for what was already there.
-    expect(screen.queryByText('Friend request')).not.toBeInTheDocument();
+    await screen.findByText('Online');
+    expect(screen.queryByText('Keep your streak going')).not.toBeInTheDocument();
   });
 
   it('leaves a new game invite to its own banner rather than a second toast', async () => {
@@ -204,7 +146,7 @@ describe('SocialRail', () => {
           { id: 'n1', category: 'games', title: 'Game invite', body: 'x', createdAt: now, readAt: null, data: { kind: 'play_invite', inviteId: 'i1', game: 'rhyme-match', lobbyId: 'r1' } },
           { id: 'n2', category: 'streak', title: 'Keep your streak going', body: null, createdAt: now, readAt: null },
         ],
-        unread: { notifications: 2, groups: 0, requests: 0, challenges: 0 },
+        unread: { notifications: 2, groups: 0 },
       }),
     ]);
     show();
@@ -360,7 +302,7 @@ describe('SocialRail', () => {
     railFetch([
       rail({
         notifications: [{ id: 'n1', category: 'social', title: 'Rojda liked your poem', body: null, createdAt: new Date().toISOString(), readAt: null }],
-        unread: { notifications: 1, groups: 0, requests: 0, challenges: 0 },
+        unread: { notifications: 1, groups: 0 },
       }),
     ]);
     show();

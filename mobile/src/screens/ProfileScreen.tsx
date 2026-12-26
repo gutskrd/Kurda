@@ -31,8 +31,8 @@ import type { ProfileCosmetics } from '../profile/types';
 import {
   badgesInOrder,
   countryName,
-  fireLevel,
   type KurdishSign,
+  type ProfileCounts,
   type PendingPicture,
   type PictureRejection,
   type ProfileBadge,
@@ -41,6 +41,8 @@ import {
   type GardenGlimpse,
 } from '@kurda/shared';
 import { OnlyYou, ProfileFacts, type ProfileFact } from '../profile/ProfileFacts';
+import { usePeopleFacts } from '../profile/usePeopleFacts';
+import { StreakMark } from '../profile/StreakMark';
 import { FACE, FRAMED, ProfileHead } from '../profile/ProfileHead';
 import { BadgePill, BadgePillSkeleton } from '../profile/BadgeRow';
 import { CollectionSheet } from '../profile/CollectionSheet';
@@ -60,7 +62,6 @@ import { freezeSlots } from '../streak/kept';
 import { DailySheet } from '../daily/DailySheet';
 import { useToday } from '../daily/today';
 import { formatCompact, formatNumber } from '../i18n/format';
-import { Fire } from '../theme/Fire';
 import { pressedDim } from '../theme/motion';
 import { heldDim } from '../theme/MotionParts';
 import type { Visibility } from '../social/format';
@@ -109,17 +110,11 @@ function GuestProfile(): React.JSX.Element {
   const tabBarInset = useTabBarInset();
   const openMenu = useOpenMenu();
   const { t } = useI18n();
-  const dir = useDirection();
   return (
     <GradientBackground>
-      <TabHeader title={t('nav.profile')} />
+      <TabHeader title={t('nav.profile')} action={<HeaderButton icon="menu" label={t('nav.menu')} onPress={openMenu} testID="profile-menu" />} />
       <ScrollView contentContainerStyle={[styles.content, { paddingBottom: tabBarInset }]} showsVerticalScrollIndicator={false}>
-
         <GlassCard style={styles.guestCard}>
-          {/* The menu in the card's top far corner, where the account's profile has it in the banner's. */}
-          <View style={[styles.guestCorner, dir.row === 'row-reverse' ? styles.cornerLeft : styles.cornerRight]}>
-            <HeaderButton icon="menu" label={t('nav.menu')} onPress={openMenu} testID="profile-menu" />
-          </View>
           <View style={styles.guestInner}>
             <View style={styles.guestHead}>
               <Avatar name={user?.username ?? ''} size={AVATAR} />
@@ -146,13 +141,14 @@ function GuestProfile(): React.JSX.Element {
 
 /**
  * Your own profile, laid out as the website's: identity (banner, avatar, name, handle, year joined, bio), actions
- * (Edit, Share, find friends), the level and four figures, then the garden, badges, league and writing, the numbers only
- * you see, and activity. Nothing is written over the banner, since text on someone's artwork is only as readable as
+ * (Edit, Share, find friends), the level and three figures, then the garden, badges, league and writing, the numbers
+ * only you see, and activity. Nothing is written over the banner, since text on someone's artwork is only as readable as
  * the artwork allows. Places rather than profile actions (shop, settings, saved, badges, tags, library) live in the
  * menu; who can see it is set from Edit profile.
  */
 function AccountProfile() {
   const { user, client, refreshUser } = useAuth();
+  const ownId = user?.id;
   const navigation = useNavigation<RootNavigation>();
   const { colors } = useTheme();
   const windowWidth = usePageWidth();
@@ -172,7 +168,7 @@ function AccountProfile() {
   // And the showcase's, which arrives after them.
   const [progressSettled, setProgressSettled] = useState(false);
   const [zer, setZer] = useState<number | null>(null);
-  const [friends, setFriends] = useState<number | null>(null);
+  const [people, setPeople] = useState<ProfileCounts | null>(null);
   /** League, showcase and frame. */
   const [progress, setProgress] = useState<{
     league: ProfileLeague | null;
@@ -209,19 +205,30 @@ function AccountProfile() {
   const [collecting, setCollecting] = useState(false);
 
   /*
-   * The session user carries identity only, so the profile comes from /me, the wallet from /me/wallet, the friend
-   * count from /friends and owned items from /me/inventory, as on the website. Fetched again on every focus and pull,
+   * The session user carries identity only, so the profile comes from /me, the wallet from /me/wallet, owned
+   * items from /me/inventory, and the figures, league, showcase and frame from the profile everybody sees. Fetched again on every focus and pull,
    * so changes made elsewhere show on return; the old values stay on screen meanwhile.
    */
   const read = useFocusRead(
     useCallback(
       (live: () => boolean) => {
         void (async () => {
-          const [m, w, f, inv] = await Promise.all([
+          const [m, w, inv, p] = await Promise.all([
             client.get<{ user: Me }>('/me'),
             client.get<{ balances: { zer: number } }>('/me/wallet'),
-            client.get<{ friends: unknown[]; total?: number }>('/friends?limit=1'),
             client.get<{ items: { category: string }[] }>('/me/inventory'),
+            ownId
+              ? client.get<{
+                  counts?: ProfileCounts | null;
+                  league?: ProfileLeague | null;
+                  badges?: ShowcaseBadge[];
+                  frameSku?: string | null;
+                  frameUrl?: string | null;
+                  garden?: GardenGlimpse | null;
+                  earnedBadges?: ProfileBadge[];
+                  sections?: ProfileSections | null;
+                }>(`/users/${ownId}`)
+              : null,
           ]);
           if (!live()) return;
           setSettled(true);
@@ -233,41 +240,24 @@ function AccountProfile() {
             setPending(waiting ? { photo: waiting } : null);
           }
           if (w.ok) setZer(w.data.balances.zer);
-          // An older API sends no total, only the whole list.
-          if (f.ok) setFriends(f.data.total ?? f.data.friends.length);
           if (inv.ok) setIconsOwned((inv.data.items ?? []).filter((i) => i.category === 'icon').length);
-
-          // League, showcase and frame come from your own public profile, which already computes them, as the website does.
-          const id = m.ok ? m.data.user.id : null;
-          if (id) {
-            const p = await client.get<{
-              league?: ProfileLeague | null;
-              badges?: ShowcaseBadge[];
-              frameSku?: string | null;
-              frameUrl?: string | null;
-              garden?: GardenGlimpse | null;
-              earnedBadges?: ProfileBadge[];
-              sections?: ProfileSections | null;
-            }>(`/users/${id}`);
-            if (live() && p.ok) {
-              setProgress({
-                league: p.data.league ?? null,
-                badges: p.data.badges ?? [],
-                frameSku: p.data.frameSku ?? null,
-                frameUrl: p.data.frameUrl ?? null,
-                garden: p.data.garden,
-                earned: p.data.earnedBadges,
-                sections: p.data.sections ?? null,
-              });
-            }
+          if (p?.ok) {
+            setPeople(p.data.counts ?? null);
+            setProgress({
+              league: p.data.league ?? null,
+              badges: p.data.badges ?? [],
+              frameSku: p.data.frameSku ?? null,
+              frameUrl: p.data.frameUrl ?? null,
+              garden: p.data.garden,
+              earned: p.data.earnedBadges,
+              sections: p.data.sections ?? null,
+            });
           }
-          if (live()) {
-            setProgressSettled(true);
-            setRefreshing(false);
-          }
+          setProgressSettled(true);
+          setRefreshing(false);
         })();
       },
-      [client],
+      [client, ownId],
     ),
   );
   // A pull, a Try again or an icon newly worn reads everything again, the activity below included.
@@ -327,30 +317,22 @@ function AccountProfile() {
   const handleLine = atHandle(username);
 
   const number = (n: number | null | undefined): string | null => (n == null ? null : formatNumber(n, locale));
-  // The figures beside the face are shortened (5230 → 5.2K) so all three fit; a screen reader hears the whole number.
+  // Shortened (5230 → 5.2K) so they fit side by side; a screen reader hears the whole number.
   const short = (n: number | null | undefined): string | null => (n == null ? null : formatCompact(n, locale));
   const whole = (n: number | null | undefined): string | undefined => (n == null || short(n) === number(n) ? undefined : (number(n) ?? undefined));
   const streakDays = streak?.current ?? 0;
   const xp = me?.level?.xp ?? me?.xp ?? 0;
-  // The three figures the website shows; badges are in the row beside the handle. The streak opens its sheet, XP the
-  // all-time rankings and friends their page.
-  const facts: ProfileFact[] = [
-    {
-      key: 'streak',
-      label: t('profile.stat.streak'),
-      value: settled ? short(streakDays) : null,
-      art: <Fire size={18} level={fireLevel(streakDays)} />,
-      spoken: t(streakDays === 1 ? 'profile.stat.streakDay' : 'profile.stat.streakDays', { count: formatNumber(streakDays, locale) }),
-      onPress: streak ? () => setStreakOpen(true) : undefined,
-    },
-    { key: 'xp', label: t('profile.stat.xp'), value: settled ? short(xp) : null, whole: whole(xp), onPress: () => navigation.navigate('Rankings', { span: 'all' }) },
-    { key: 'friends', label: t('nav.friends'), value: settled ? (short(friends) ?? '—') : null, whole: whole(friends), onPress: () => navigation.navigate('Friends') },
-  ];
+  // Only a press on the figures scrolls, so the place is read then and never drawn from.
+  const postsAt = useRef(0);
+  const facts = usePeopleFacts({ userId: ownId ?? '', name: user?.displayName || (user?.username ?? '') }, people, () =>
+    scrollRef.current?.scrollTo({ y: postsAt.current, animated: true }),
+  );
   const stats = streak ? learningStats(streak) : null;
   // A Hevalo+ member has room for a second freeze, and the hint says how many rather than "one".
   const freezeRoom = streak ? freezeSlots(streak).max : 1;
-  // The numbers only you see, as the website's own card has them; Zêr leads to where it is spent.
+  // The numbers only you see, as the website's own card has them; XP leads to the all-time rankings, Zêr to where it is spent.
   const yours: ProfileFact[] = [
+    { key: 'xp', label: t('profile.stat.xp'), value: settled ? short(xp) : null, whole: whole(xp), onPress: () => navigation.navigate('Rankings', { span: 'all' }) },
     { key: 'longest', label: t('profile.stat.longestStreak'), value: stats ? number(stats.longest) : null },
     { key: 'days', label: t('profile.stat.daysLearned'), value: stats ? number(stats.daysLearned) : null },
   ];
@@ -391,7 +373,19 @@ function AccountProfile() {
 
   return (
     <GradientBackground>
-      <TabHeader title={t('nav.profile')} />
+      <TabHeader
+        title={t('nav.profile')}
+        // The menu holds the shop, friends, settings and the rest; an unopened gift or a new follower puts a dot on it, as the website's does.
+        action={
+          <HeaderButton
+            icon="menu"
+            label={counts.gifts > 0 ? t('nav.menuWaiting') : counts.followers > 0 ? t('nav.tabWaiting', { tab: t('nav.menu') }) : t('nav.menu')}
+            dot={counts.gifts > 0 || counts.followers > 0}
+            onPress={openMenu}
+            testID="profile-menu"
+          />
+        }
+      />
       <ScrollView
         ref={scrollRef}
         onScroll={onScroll}
@@ -411,23 +405,18 @@ function AccountProfile() {
           />
         }
       >
-        <View style={styles.top}>
+        <View
+          style={styles.top}
+          onLayout={(e) => {
+            postsAt.current = e.nativeEvent.layout.height;
+          }}
+        >
           <ProfileHead
             width={windowWidth}
             background={me?.background}
             face={face}
             framed={!!frameTierOf(progress?.frameSku) || !!(progress?.frameSku && progress.frameUrl)}
             stats={<ProfileFacts facts={facts} head testID="profile-facts" />}
-            // The menu holds the shop, friends, settings and the rest; an unopened gift or a friend request puts a dot on it, as the website's does.
-            corner={
-              <HeaderButton
-                icon="menu"
-                label={counts.gifts > 0 ? t('nav.menuWaiting') : counts.requests > 0 ? t('nav.tabWaiting', { tab: t('nav.menu') }) : t('nav.menu')}
-                dot={counts.gifts > 0 || counts.requests > 0}
-                onPress={openMenu}
-                testID="profile-menu"
-              />
-            }
             name={me?.displayName ?? user?.displayName ?? user?.username ?? ''}
             level={me?.level}
             premium={me?.premium}
@@ -478,7 +467,7 @@ function AccountProfile() {
                       {t('profile.share')}
                     </Text>
                   </Pressable>
-                  {/* Only an account that can be sent a request has a code to show: never a minor or an account of unknown age. */}
+                  {/* Only an account others can add by its code has one to show: never a minor or an account of unknown age. */}
                   {user?.knownAdult === true ? (
                     <Pressable
                       onPress={() => navigation.navigate('FriendCode')}
@@ -504,9 +493,10 @@ function AccountProfile() {
             }
           >
             {!settled ? <AboutSkeleton /> : null}
-            {/* Where they are from and since when, on one row that wraps, as on the website. */}
-            {country || joinedYear ? (
+            {/* The streak, where they are from and since when, on one row that wraps. */}
+            {streak || country || joinedYear ? (
               <View style={[styles.aboutRow, { flexDirection: dir.row }]}>
+                {streak ? <StreakMark days={streakDays} onPress={() => setStreakOpen(true)} /> : null}
                 {country ? (
                   <View style={[styles.about, { flexDirection: dir.row }]} testID="profile-country">
                     <Flag code={me!.country!} />
@@ -647,9 +637,6 @@ const styles = StyleSheet.create({
 
   // A guest's card: their avatar, the offer, and what an account keeps.
   guestCard: { marginTop: spacing.md },
-  guestCorner: { position: 'absolute', top: spacing.sm, zIndex: 1 },
-  cornerLeft: { left: spacing.sm },
-  cornerRight: { right: spacing.sm },
   guestInner: { gap: spacing.md },
   guestHead: { alignItems: 'center', gap: spacing.sm },
   guestName: { fontSize: typography.sizes.text, fontWeight: typography.weights.semibold },

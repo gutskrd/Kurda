@@ -200,9 +200,10 @@ export interface RojSign {
   fresh: boolean;
 }
 
-/** `GET /roj`: the reader's own day and their friends', in the order the row shows them. */
+/** `GET /roj`: the reader's own day and those of whoever they follow, in the order the row shows them. */
 export interface RojTray {
   own: RojItem[];
+  /** friends' days, and what others the reader follows shared with everyone */
   friends: RojDay[];
 }
 
@@ -265,7 +266,7 @@ export interface ChatRoj {
 
 /** The most memories on a profile, the most days in one, and how long a name may be. */
 export const ROJ_MEMORIES_MAX = 30;
-export const ROJ_MEMORY_ITEMS_MAX = 50;
+export const ROJ_MEMORY_ITEMS_MAX = 100;
 export const ROJ_MEMORY_TITLE_MAX = 24;
 
 /** Where a day opens: at the first one not yet seen, or from the start when all are. */

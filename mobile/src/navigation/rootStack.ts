@@ -1,7 +1,7 @@
 import type { CompositeNavigationProp, NavigatorScreenParams } from '@react-navigation/native';
 import type { BottomTabNavigationProp } from '@react-navigation/bottom-tabs';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
-import type { AlphabetScript, GameDialect, PlusFrom, PlusPlanId, PracticeMode, ProverbRoundMode } from '@kurda/shared';
+import type { AlphabetScript, FollowList, GameDialect, PlusFrom, PlusPlanId, PracticeMode, ProverbRoundMode } from '@kurda/shared';
 import type { LearnView, MessagesView } from './tabs';
 import type { SettingsPageKey } from '../settings/SettingsPageScreen';
 import type { PickedPicture } from '../composer/picked';
@@ -78,6 +78,8 @@ export type RootStackParamList = {
    * tabs it would open your own profile tab and drop the id.
    */
   UserProfile: { userId: string };
+  /** Somebody's followers, whom they follow and their friends, opened on one of the three; the title is their name. */
+  People: { userId: string; name: string; list: FollowList };
   /**
    * `openGift`: a gift to unwrap as soon as the thread is open. `username` may be '' when the way in only knew the id;
    * the thread then names them from the messages.
@@ -95,8 +97,6 @@ export type RootStackParamList = {
   RojMake: { with?: 'photos' | 'words'; card?: MadeCard; made?: Made } | undefined;
   /** Choosing which of your days become a memory on your profile, or join the one named (roj/MemoryMakeScreen). */
   MemoryMake: { memoryId?: string } | undefined;
-  /** The friend requests waiting on you, opened from the row at the top of Messages. */
-  FriendRequests: undefined;
   /**
    * Letters by bird: your window, writing to somebody new, and your pen pals (letters/LettersScreen). A letter's
    * notification names its correspondence (`bird`), whose bird lands first.
@@ -251,7 +251,7 @@ export const groupThreadRouteId = ({ params }: { params: RootStackParamList['Gro
  * One page per person, as with conversations: without an id, a profile opened from a profile would replace the one in
  * front.
  */
-export const userProfileRouteId = ({ params }: { params: RootStackParamList['UserProfile'] }): string => params.userId;
+export const userProfileRouteId = ({ params }: { params: { userId: string } }): string => params.userId;
 export const friendGardenRouteId = ({ params }: { params: RootStackParamList['FriendGarden'] }): string => params.userId;
 
 /**

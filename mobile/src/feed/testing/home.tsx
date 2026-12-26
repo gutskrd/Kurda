@@ -28,7 +28,7 @@ export const learn = (page: LearnPage): HomePageItem => ({ type: 'learn', key: `
 const FRAME = {
   'GET /chat/conversations': ok({ conversations: [] }),
   'GET /me/groups/unread': ok({ unread: [] }),
-  'GET /friends/requests': ok({ requests: [] }),
+  'GET /me/followers/new': ok({ people: [], total: 0 }),
   'GET /me/notifications/unread-count': ok({ count: 0 }),
   'GET /me/social': ok({ unread: { gifts: 0 } }),
   'GET /me/gifts/unseen': ok({ unseen: 0 }),

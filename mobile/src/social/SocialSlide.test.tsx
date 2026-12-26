@@ -38,7 +38,7 @@ function swipe(from: Element, dx: number, msPerStep?: number): void {
 }
 
 function open(onClose: () => void): void {
-  testAuth.client = fakeClient({ 'GET /me/social': ok({ friends: [], challenges: [], requests: [], groups: [] }) });
+  testAuth.client = fakeClient({ 'GET /me/social': ok({ friends: [], newFollowers: [], groups: [], unread: { notifications: 0, groups: 0, followers: 0 } }) });
   renderWithProviders(<SocialSlide open onClose={onClose} />);
 }
 
@@ -69,7 +69,7 @@ describe('the new-message panel under a finger, as the menu is', () => {
 describe('the new-message panel with nobody about', () => {
   it('says so under the friends online, where they would be, and not under the ones who are away', async () => {
     testAuth.client = fakeClient({
-      'GET /me/social': ok({ friends: [{ userId: 'u2', username: 'rojda', online: false, lastSeenAt: null }], challenges: [], requests: [], groups: [] }),
+      'GET /me/social': ok({ friends: [{ userId: 'u2', username: 'rojda', online: false, lastSeenAt: null }], newFollowers: [], groups: [], unread: { notifications: 0, groups: 0, followers: 0 } }),
     });
     renderWithProviders(<SocialSlide open onClose={() => undefined} />);
     const note = await screen.findByText('Nobody right now.');
@@ -85,7 +85,7 @@ describe('a long list of people', () => {
   it('draws the rows near the screen rather than every friend, each under its heading', async () => {
     const friends = Array.from({ length: 300 }, (_, i) => ({ userId: `f${i}`, username: `heval${i}`, displayName: null, avatarUrl: null, online: i < 2, lastSeenAt: null, activity: null }));
     testAuth.client = fakeClient({
-      'GET /me/social': ok({ friends, challenges: [], requests: [{ userId: 'r1', username: 'dilan', displayName: null, avatarUrl: null }], groups: [{ id: 'g1', name: 'Komela', memberCount: 3, unread: 2, photoUrl: null }] }),
+      'GET /me/social': ok({ friends, newFollowers: [{ userId: 'r1', username: 'dilan', displayName: null, avatarUrl: null, status: 'follower' }], groups: [{ id: 'g1', name: 'Komela', memberCount: 3, unread: 2, photoUrl: null }], unread: { notifications: 0, groups: 2, followers: 1 } }),
     });
     renderWithProviders(<SocialSlide open onClose={() => undefined} />);
     expect(await screen.findByText('heval0')).toBeTruthy();

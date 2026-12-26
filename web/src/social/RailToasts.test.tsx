@@ -5,10 +5,8 @@ import type { Arrival } from './useSocialRail';
 
 const arrival = (over: Partial<Arrival> = {}): Arrival => ({
   key: 'n1',
-  kind: 'notification',
   title: 'A new badge',
   body: 'You earned Agir.',
-  who: null,
   ...over,
 });
 
@@ -35,11 +33,9 @@ describe('RailToasts', () => {
     expect(toast.querySelector('.rail-toast.is-reward .note-picture--league svg')).not.toBeNull();
   });
 
-  it('puts no empty mark on a notification’s corner', async () => {
-    const badge = await shown(arrival({ picture: { kind: 'badge', key: 'agir', tier: 1 } }));
-    expect(badge.querySelector('.rail-toast-kind')).toBeNull();
+  it('rings the plain bell for a notification about nothing it can draw', async () => {
     const plain = await shown(arrival({ key: 'n2', title: 'News', picture: null }));
-    expect(plain.querySelector('.rail-toast-kind')).toBeNull();
+    expect(plain.querySelector('.rail-toast-icon svg')).not.toBeNull();
     expect(plain.querySelector('.rail-toast.is-reward')).toBeNull();
   });
 
@@ -47,10 +43,5 @@ describe('RailToasts', () => {
     const toast = await shown(arrival({ title: 'A letter', picture: { kind: 'letter' } }));
     expect(toast.querySelector('.rail-toast-icon.has-picture .note-picture--letter')).not.toBeNull();
     expect(toast.querySelector('.rail-toast-glow')).toBeNull();
-  });
-
-  it('keeps the invite’s mark on its corner', async () => {
-    const toast = await shown(arrival({ kind: 'challenge', title: 'A game invite' }));
-    expect(toast.querySelector('.rail-toast-kind svg')).not.toBeNull();
   });
 });

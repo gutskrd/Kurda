@@ -112,8 +112,8 @@ describe('Messages', () => {
       vi.fn(async (url: string) => {
         if (url.includes('/me/social')) {
           return jsonResponse(200, {
-            you: null, friends: [], requests: [], challenges: [], groups: [], notifications: [note],
-            unread: { notifications: 1, groups: 0, requests: 0, challenges: 0 },
+            you: null, friends: [], groups: [], notifications: [note],
+            unread: { notifications: 1, groups: 0 },
           });
         }
         if (url.endsWith('/me')) return jsonResponse(200, { user: { id: 'me', username: 'ada', emailVerified: true } });
@@ -394,7 +394,7 @@ describe('Messages', () => {
           return jsonResponse(201, { id: 'g-new' });
         }
         if (url.includes('/me/groups')) return jsonResponse(200, { groups: [] });
-        if (url.includes('/friends?limit=500')) return jsonResponse(200, { friends: [{ userId: 'u-roj', username: 'roj', displayName: 'Roj', avatarUrl: null }] });
+        if (url.endsWith('/friends')) return jsonResponse(200, { friends: [{ userId: 'u-roj', username: 'roj', displayName: 'Roj', avatarUrl: null }] });
         if (url.includes('/groups/g-new/chat')) return jsonResponse(200, { messages: [] });
         if (url.endsWith('/groups/g-new')) return jsonResponse(200, made);
         if (url.includes('/chat/conversations')) return jsonResponse(200, { conversations: [] });
@@ -699,7 +699,6 @@ describe('Messages', () => {
         '/chat/conversations': { conversations: convos },
         '/me/groups/unread': { unread: [{ groupId: 'g1', unread: 0 }] },
         '/me/groups': { groups },
-        '/friends/requests': { requests: [] },
         '/friends': { friends: [{ userId: 'u7', username: 'rojda', displayName: 'Rojda' }] },
         ...over,
       };
@@ -747,25 +746,6 @@ describe('Messages', () => {
       await userEvent.type(screen.getByRole('searchbox', { name: 'Search conversations' }), 'ber');
       expect(screen.getByText('berfin')).toBeInTheDocument();
       expect(screen.queryByText('zana')).not.toBeInTheDocument();
-    });
-
-    it('keeps friend requests at the top, where they cannot sink', async () => {
-      serve({ '/friends/requests': { requests: [{ userId: 'u8', username: 'serhat', displayName: 'Serhat' }] } });
-      renderApp(<Messages />, ['/app/messages']);
-      const row = await screen.findByRole('link', { name: /Friend requests/ });
-      expect(row).toHaveAttribute('href', '/app/friends');
-      expect(row.textContent).toContain('Serhat');
-      // Above the first conversation.
-      const first = await screen.findByText('zana');
-      expect(row.compareDocumentPosition(first) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-    });
-
-    it('caps the requests badge at 99+, as every badge is', async () => {
-      const requests = Array.from({ length: 120 }, (_, i) => ({ userId: `r${i}`, username: `kes${i}`, displayName: null }));
-      serve({ '/friends/requests': { requests } });
-      renderApp(<Messages />, ['/app/messages']);
-      const row = await screen.findByRole('link', { name: /Friend requests/ });
-      expect(row.querySelector('.chat-unread')?.textContent).toBe('99+');
     });
 
     it('offers the next step when there is nobody to talk to yet', async () => {

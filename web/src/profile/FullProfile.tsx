@@ -13,6 +13,7 @@ import {
   type ProfileWordTag,
   type ShowcaseBadge,
   type GardenGlimpse,
+  type ProfileCounts,
 } from '@kurda/shared';
 import { ProfileHead } from './ProfileHead';
 import { BadgePill } from './BadgeRow';
@@ -40,8 +41,8 @@ export interface FullProfileView {
   levelInfo?: LevelInfo;
   xp: number;
   streakDays: number;
-  /** how many friends they have, 0 for none, so every profile shows the same three figures */
-  friends: number;
+  /** how many follow them and whom they follow; without it the two figures are left out */
+  counts?: ProfileCounts | null;
   bio?: string | null;
   /** somebody else, here now; on your own profile it goes without saying */
   online?: boolean;
@@ -209,14 +210,13 @@ export function FullProfile({
   yours,
   activity,
   onStreak,
-  onFriends,
 }: {
   view: FullProfileView;
   /** your own profile: the numbers lead to your pages, and an empty bio offers to be written */
   own?: boolean;
   /** the menu in the banner's far corner: your places, or what can be done about somebody else */
   corner?: React.ReactNode;
-  /** what can be done here: edit and share, or the friend buttons */
+  /** what can be done here: edit and share, or follow and message */
   headerAction?: React.ReactNode;
   /** what the badge row and the collection show: the league, the garden, the three chosen badges and every earned one */
   showcase?: { garden?: GardenGlimpse | null; badges?: readonly ShowcaseBadge[]; earned?: readonly ProfileBadge[]; league?: ProfileLeague | null };
@@ -234,15 +234,13 @@ export function FullProfile({
   activity?: React.ReactNode;
   /** your own profile: the streak opens the daily view */
   onStreak?: () => void;
-  /** somebody else's profile: the friends figure opens who they know, as the line under the bio does */
-  onFriends?: () => void;
 }): React.JSX.Element {
   const t = useT();
   const locale = useLocale();
   const [collecting, setCollecting] = useState(false);
   const number = (n: number): string => numberText(n, locale);
-  // Figures beside the face are shortened (5230 → 5.2K) so all three fit; a screen reader is given the whole number.
-  // Badges are in the row beside the handle rather than a fourth figure.
+  // Figures beside the face are shortened (5230 → 5.2K) so all of them fit; a screen reader is given the whole number.
+  // Badges are in the row beside the handle rather than a figure of their own.
   const short = (n: number): string => compactCount(n, locale);
   const whole = (n: number): string | undefined => (short(n) === number(n) ? undefined : number(n));
   const facts: ProfileFact[] = [
@@ -257,15 +255,14 @@ export function FullProfile({
     },
     // Your own XP opens where it stands among everyone's, all time.
     { key: 'xp', label: t('profile.stat.xp'), value: short(view.xp), spoken: whole(view.xp), to: own ? '/app/rankings?span=all' : undefined },
-    {
-      key: 'friends',
-      label: t('nav.friends'),
-      value: short(view.friends),
-      spoken: whole(view.friends),
-      to: own ? '/app/friends' : undefined,
-      onOpen: own ? undefined : onFriends,
-    },
   ];
+  if (view.counts) {
+    const { followers, following } = view.counts;
+    facts.push(
+      { key: 'followers', label: t('follow.followers'), value: short(followers), spoken: whole(followers) },
+      { key: 'following', label: t(own ? 'follow.mine' : 'follow.following'), value: short(following), spoken: whole(following) },
+    );
+  }
 
   const badges = badgesInOrder(showcase?.badges, showcase?.earned);
   const collectionTitle = own ? t('collection.title.own') : t('collection.title.other', { name: view.name });

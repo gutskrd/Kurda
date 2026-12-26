@@ -77,10 +77,13 @@ export function Text(props: TextProps & { ref?: Ref<NativeText> }): React.JSX.El
   return <NativeText {...props} style={lineRoom(style)} maxFontSizeMultiplier={capped(props.maxFontSizeMultiplier)} />;
 }
 
+/** A field shows it is being written in by its caret and the keyboard, as on a phone; a browser adds a line round it. */
+const UNLINED = { outlineWidth: 0 } as const;
+
 export type TextInput = NativeTextInput;
 export function TextInput(props: TextInputProps & { ref?: Ref<NativeTextInput> }): React.JSX.Element {
-  if (!useContext(ArabicScript)) return <NativeTextInput {...props} />;
-  return <NativeTextInput {...props} style={arabic(props.style, boxed(props.maxFontSizeMultiplier))} maxFontSizeMultiplier={capped(props.maxFontSizeMultiplier)} />;
+  if (!useContext(ArabicScript)) return <NativeTextInput {...props} style={[UNLINED, props.style]} />;
+  return <NativeTextInput {...props} style={[UNLINED, arabic(props.style, boxed(props.maxFontSizeMultiplier))]} maxFontSizeMultiplier={capped(props.maxFontSizeMultiplier)} />;
 }
 
 /** Text whose style an animation drives (a fade, a count), sized as every other. */

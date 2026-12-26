@@ -7,11 +7,10 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { FastifyInstance } from 'fastify';
 import pg from 'pg';
 import {
+  FOLLOWS_PER_DAY,
   LIMIT_REACHED,
   MAX_BLOCKS,
-  MAX_FRIEND_REQUESTS_RECEIVED,
-  MAX_FRIEND_REQUESTS_SENT,
-  MAX_FRIENDS,
+  MAX_FOLLOWING,
   MAX_GROUP_MEMBERSHIPS,
   MAX_GROUPS_OWNED,
   MAX_HOSTED_GAMES,
@@ -39,6 +38,7 @@ import { DeviceTokenService } from '../push/tokens-service.js';
 import { WordleBattleService } from '../game/wordle-battle-service.js';
 import { RhymeMatchService } from '../game/rhyme-match-service.js';
 import { issueTokenPair } from '../auth/tokens.js';
+import { takeDailyOrRefuse } from './limits.js';
 import { FakeStorage } from '../test/fake-storage.js';
 
 const DATABASE_URL = process.env.DATABASE_URL;
@@ -134,16 +134,11 @@ describe.skipIf(!DATABASE_URL)('limits (integration)', () => {
       [who, others],
     );
   };
-  /** `n` unanswered requests from `from` (or, with `to`, to them), as old as `daysOld`. */
-  const pendingRequests = async (n: number, opts: { from?: string; to?: string; daysOld?: number }): Promise<void> => {
-    const others = await people(n);
-    const me = (opts.from ?? opts.to)!;
+  /** `who` follows `n` people who do not follow them. */
+  const follows = async (who: string, n: number): Promise<void> => {
     await pool.query(
-      `INSERT INTO friendships (user_lo, user_hi, status, requested_by, created_at)
-       SELECT LEAST($1::uuid, o), GREATEST($1::uuid, o), 'pending', CASE WHEN $3 THEN $1::uuid ELSE o END,
-              now() - make_interval(days => $4)
-         FROM unnest($2::uuid[]) o`,
-      [me, others, opts.from !== undefined, opts.daysOld ?? 0],
+      `INSERT INTO friendships (user_lo, user_hi, status, requested_by) SELECT LEAST($1::uuid, o), GREATEST($1::uuid, o), 'pending', $1 FROM unnest($2::uuid[]) o`,
+      [who, await people(n)],
     );
   };
 
@@ -293,84 +288,42 @@ describe.skipIf(!DATABASE_URL)('limits (integration)', () => {
     });
   });
 
-  describe('friends', () => {
-    it('accepting holds both lists to the limit: a request sent while there was room is no way past it', async () => {
-      const friends = new FriendService(pool);
-      const sender = await person();
-      const other = await person();
-      expect(await friends.request(sender, other)).toBe('requested');
-      await friendsWith(sender, MAX_FRIENDS);
-      await expect(friends.respond(other, sender, true)).rejects.toMatchObject({
-        code: 'FRIENDS_FULL',
-        details: { limit: 'friends', max: MAX_FRIENDS, theirs: true },
-      });
-      // and the person whose own list is full is told it is theirs
-      const third = await person();
-      expect(await friends.request(third, sender)).toBe('requested');
-      await expect(friends.respond(sender, third, true)).rejects.toMatchObject({
-        code: 'FRIENDS_FULL',
-        details: { limit: 'friends', max: MAX_FRIENDS },
-      });
-    });
-
-    it('two requests accepted at once by someone one short of the limit leave exactly the limit', async () => {
+  describe('following', () => {
+    it(`at most ${MAX_FOLLOWING} people followed, friends counted; following again is no refusal, and stopping makes room`, async () => {
       const friends = new FriendService(pool);
       const me = await person();
-      await friendsWith(me, MAX_FRIENDS - 1);
-      const asking = await people(4);
-      for (const a of asking) expect(await friends.request(a, me)).toBe('requested');
-      const results = await Promise.allSettled(asking.map((a) => friends.respond(me, a, true)));
-      expect(results.filter((r) => r.status === 'fulfilled')).toHaveLength(1);
-      const n = await pool.query<{ n: number }>(
-        `SELECT count(*)::int AS n FROM friendships WHERE status = 'accepted' AND (user_lo = $1 OR user_hi = $1)`,
-        [me],
-      );
-      expect(n.rows[0]!.n).toBe(MAX_FRIENDS);
-    });
-
-    it(`at most ${MAX_FRIEND_REQUESTS_SENT} requests out at once; expired ones and re-sends do not count`, async () => {
-      const friends = new FriendService(pool);
-      const me = await person();
-      await pendingRequests(MAX_FRIEND_REQUESTS_SENT - 1, { from: me });
-      await pendingRequests(20, { from: me, daysOld: 40 });
+      await friendsWith(me, 200);
+      await follows(me, MAX_FOLLOWING - 201);
       const last = await person();
-      expect(await friends.request(me, last)).toBe('requested');
-      await expect(friends.request(me, await person())).rejects.toMatchObject(reached('friend_requests_sent', MAX_FRIEND_REQUESTS_SENT));
-      // asking again someone already asked changes nothing, so it is not refused
-      expect(await friends.request(me, last)).toBe('requested');
-      // and taking one back makes room
-      await friends.cancelRequest(me, last);
-      expect(await friends.request(me, await person())).toBe('requested');
+      expect(await friends.follow(me, last)).toEqual({ status: 'following', told: true });
+      await expect(friends.follow(me, await person())).rejects.toMatchObject(reached('following', MAX_FOLLOWING));
+      expect(await friends.follow(me, last)).toEqual({ status: 'following', told: false });
+      await friends.unfollow(me, last);
+      expect((await friends.follow(me, await person())).status).toBe('following');
+      // being followed has no limit, but following back is following
+      const another = await person();
+      expect((await friends.follow(another, me)).status).toBe('following');
+      await expect(friends.follow(me, another)).rejects.toMatchObject(reached('following', MAX_FOLLOWING));
     });
 
-    it('a sender at the limit is refused by somebody who blocked them too, so the refusal says nothing about a block', async () => {
+    it('somebody at the limit is refused by a person who blocked them too, so the refusal says nothing about a block', async () => {
       const friends = new FriendService(pool);
       const me = await person();
       const blocker = await person();
       await friends.block(blocker, me);
-      await pendingRequests(MAX_FRIEND_REQUESTS_SENT, { from: me });
-      await expect(friends.request(me, blocker)).rejects.toMatchObject({ code: LIMIT_REACHED });
-      await expect(friends.request(me, await person())).rejects.toMatchObject({ code: LIMIT_REACHED });
+      await follows(me, MAX_FOLLOWING);
+      await expect(friends.follow(me, blocker)).rejects.toMatchObject({ code: LIMIT_REACHED });
+      await expect(friends.follow(me, await person())).rejects.toMatchObject({ code: LIMIT_REACHED });
     });
 
-    it(`nobody has more than ${MAX_FRIEND_REQUESTS_RECEIVED} requests waiting`, async () => {
-      const friends = new FriendService(pool);
-      const popular = await person();
-      await pendingRequests(MAX_FRIEND_REQUESTS_RECEIVED, { to: popular });
-      await expect(friends.request(await person(), popular)).rejects.toMatchObject(
-        reached('friend_requests_received', MAX_FRIEND_REQUESTS_RECEIVED, true),
-      );
-    });
-
-    it('requests sent at once by someone one short of the limit leave exactly the limit', async () => {
+    it('follows made at once by someone one short of the limit leave exactly the limit', async () => {
       const friends = new FriendService(pool);
       const me = await person();
-      await pendingRequests(MAX_FRIEND_REQUESTS_SENT - 1, { from: me });
-      const targets = await people(6);
-      const results = await Promise.allSettled(targets.map((t) => friends.request(me, t)));
+      await follows(me, MAX_FOLLOWING - 1);
+      const results = await Promise.allSettled((await people(6)).map((t) => friends.follow(me, t)));
       expect(results.filter((r) => r.status === 'fulfilled')).toHaveLength(1);
       const n = await pool.query<{ n: number }>(`SELECT count(*)::int AS n FROM friendships WHERE status = 'pending' AND requested_by = $1`, [me]);
-      expect(n.rows[0]!.n).toBe(MAX_FRIEND_REQUESTS_SENT);
+      expect(n.rows[0]!.n).toBe(MAX_FOLLOWING);
     });
 
     it(`at most ${MAX_BLOCKS} accounts blocked; blocking again is no refusal, and deleted accounts do not count`, async () => {
@@ -387,10 +340,18 @@ describe.skipIf(!DATABASE_URL)('limits (integration)', () => {
     it('the routes answer with the limit too', async () => {
       const me = await register('frd');
       const them = await person();
-      await pendingRequests(MAX_FRIEND_REQUESTS_SENT, { from: me.id });
-      const res = await call(me, 'POST', '/friends/requests', { userId: them });
+      await follows(me.id, MAX_FOLLOWING);
+      const res = await call(me, 'POST', `/users/${them}/follow`);
       expect(res.status).toBe(409);
-      expect(res.body).toMatchObject({ code: LIMIT_REACHED, details: { limit: 'friend_requests_sent', max: MAX_FRIEND_REQUESTS_SENT } });
+      expect(res.body).toMatchObject({ code: LIMIT_REACHED, details: { limit: 'following', max: MAX_FOLLOWING } });
+    });
+
+    it.skipIf(!REDIS_URL)(`a script that follows everybody runs out at ${FOLLOWS_PER_DAY} a day`, async () => {
+      const me = await register('fol');
+      for (let i = 0; i < FOLLOWS_PER_DAY; i++) await takeDailyOrRefuse(app.redis, 'follows_per_day', me.id, 'spent');
+      const res = await call(me, 'POST', `/users/${await person()}/follow`);
+      expect(res.status).toBe(429);
+      expect(res.body).toMatchObject({ code: LIMIT_REACHED, details: { limit: 'follows_per_day', max: FOLLOWS_PER_DAY } });
     });
   });
 

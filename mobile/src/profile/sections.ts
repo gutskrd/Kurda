@@ -17,3 +17,10 @@ export const SHAREABLE_SECTIONS = PROFILE_SECTIONS.filter(isShareable);
  * read it as `!== false`.
  */
 export type ProfileSections = Partial<Record<ProfileSection, boolean>>;
+
+/** The tabs of a profile's grid: its sections, with what was posted parted into photos and notes. */
+export const PROFILE_TABS = ['photos', 'notes', 'games', 'likes', 'reposts', 'saved'] as const;
+export type ProfileTab = (typeof PROFILE_TABS)[number];
+
+/** The section a tab belongs to: hiding Posts hides both of its halves. */
+export const sectionOf = (tab: ProfileTab): ProfileSection => (tab === 'photos' || tab === 'notes' ? 'posts' : tab);

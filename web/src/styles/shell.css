@@ -64,9 +64,6 @@
   .friend-row .friend-id {
     flex: 1 1 100%;
   }
-  .friend-row .friend-actions {
-    margin-inline-start: auto;
-  }
 }
 
 /* a chevron that points the way the page reads */
@@ -1699,9 +1696,8 @@
   height: 42px;
   border-radius: var(--r-pill);
 }
-/* the friend requests waiting on you, above the conversations */
-/* a door on the raised surface, as on the phone: what waits is said in heavier words and the count, never in a colour */
-.chat-requests {
+/* letters: a door on the raised surface, above the conversations; its name is heavier only while a letter waits to be answered */
+.chat-letters {
   display: flex;
   align-items: center;
   gap: 11px;
@@ -1712,27 +1708,14 @@
   color: var(--ink);
   text-decoration: none;
 }
-.chat-requests .chat-convo-name {
+.chat-letters .chat-convo-name {
   font-weight: 700;
 }
-/* letters: a door like the requests row, its name heavier only while a letter waits to be answered */
 .chat-letters:not(.is-waiting) .chat-convo-name {
   font-weight: 600;
 }
-.chat-letters + .chat-convo,
-.chat-requests + .chat-letters {
+.chat-letters + .chat-convo {
   margin-top: var(--space-2);
-}
-/* as large as the faces in the rows under it, so the list keeps one left edge */
-.chat-requests-icon {
-  flex: none;
-  display: inline-grid;
-  place-items: center;
-  width: 48px;
-  height: 48px;
-  border-radius: 50%;
-  background: var(--surface-2);
-  color: var(--ink);
 }
 .chat-convo-when {
   flex: none;

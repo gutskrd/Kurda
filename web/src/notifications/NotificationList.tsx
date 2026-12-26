@@ -121,7 +121,6 @@ export function NotificationList({
   const incoming = usePlayInvites().lists?.incoming;
   // Who sent a gift or a letter: the server gives an id, and the sender is almost always a friend.
   const { data } = useRail();
-  const people = [...data.friends, ...data.requests];
   const [filter, setFilter] = useState<NoticeFilter>('all');
   // One row open at a time.
   const [open, setOpen] = useState<string | null>(null);
@@ -140,7 +139,7 @@ export function NotificationList({
       return invite ? { name: invite.from.name, avatarUrl: invite.from.avatarUrl } : null;
     }
     if ((kind === 'gift' || kind === 'post_gift' || kind === 'letter') && typeof n.data?.fromUserId === 'string') {
-      const who = people.find((p) => p.userId === n.data?.fromUserId);
+      const who = data.friends.find((p) => p.userId === n.data?.fromUserId);
       if (who) return { name: who.displayName || who.username, avatarUrl: who.avatarUrl };
       // A gift names its sender in its data, as the server lets this reader see them.
       const named = n.data?.fromName;

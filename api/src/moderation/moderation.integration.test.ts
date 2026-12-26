@@ -51,8 +51,8 @@ describe.skipIf(!DATABASE_URL)('chat moderation (integration)', () => {
     id.c = await register('c', '10.86.3.1');
     const pairs: Array<[string, string]> = [[id.a!, id.b!], [id.a!, id.c!]];
     for (const [x, y] of pairs) {
-      await friends.request(x, y);
-      await friends.respond(y, x, true);
+      await friends.follow(x, y);
+      await friends.follow(y, x);
     }
   });
 

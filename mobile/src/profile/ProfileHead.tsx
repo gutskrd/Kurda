@@ -84,7 +84,6 @@ export function ProfileHead({
   handleAside,
   children,
   actions,
-  corner,
 }: {
   /** The page's width, which the banner spans edge to edge. */
   width: number;
@@ -108,8 +107,6 @@ export function ProfileHead({
   children?: ReactNode;
   /** Edit and share on your own profile, the friend buttons on somebody else's. */
   actions?: ReactNode;
-  /** In the banner's top far corner, as on the website: your own menu. Kept off the top bar, which runs under the camera. */
-  corner?: ReactNode;
 }): React.JSX.Element {
   const { colors } = useTheme();
   const dir = useDirection();
@@ -120,10 +117,10 @@ export function ProfileHead({
         {background ? <CosmeticBackground background={background} style={StyleSheet.absoluteFill} /> : null}
       </View>
 
-      {/* Half the face over the banner's lower edge; the figures beside it start a clear step under the banner, never on its edge. */}
-      <View style={[styles.top, { flexDirection: dir.row, marginTop: -overlap(framed) }]}>
+      {/* Half the face over the banner's lower edge. The figures start a clear step under a worn banner, never on its edge; on the bare page they stand level with the face. */}
+      <View style={[styles.top, background ? null : styles.beside, { flexDirection: dir.row, marginTop: -overlap(framed) }]}>
         <View style={[styles.face, { borderColor: colors.background, backgroundColor: colors.background }]}>{face}</View>
-        {stats ? <View style={[styles.stats, { marginTop: overlap(framed) + spacing.md }]}>{stats}</View> : null}
+        {stats ? <View style={[styles.stats, background ? { marginTop: overlap(framed) + spacing.md } : null]}>{stats}</View> : null}
       </View>
 
       <View style={styles.names}>
@@ -148,7 +145,6 @@ export function ProfileHead({
 
       {children}
       {actions ? <View style={styles.actions}>{actions}</View> : null}
-      {corner ? <View style={[styles.corner, dir.row === 'row-reverse' ? styles.cornerLeft : styles.cornerRight]}>{corner}</View> : null}
     </View>
   );
 }
@@ -174,11 +170,11 @@ export function ProfileHeadSkeleton({
     <View style={styles.head}>
       {/* Most profiles wear no background, so the head holds the bare banner's place. */}
       <View style={[styles.banner, { width, height: bareBanner(false) }]} />
-      <View style={[styles.top, { flexDirection: dir.row, marginTop: -overlap(false) }]}>
+      <View style={[styles.top, styles.beside, { flexDirection: dir.row, marginTop: -overlap(false) }]}>
         <View style={[styles.face, { borderColor: colors.background, backgroundColor: colors.background }]}>
           <Skeleton width={FACE} height={FACE} radius={radii.pill} />
         </View>
-        {stats ? <View style={[styles.stats, { marginTop: overlap(false) + spacing.md }]}>{stats}</View> : null}
+        {stats ? <View style={styles.stats}>{stats}</View> : null}
       </View>
       <View style={styles.names}>
         <View style={[styles.nameRow, { flexDirection: dir.row }]}>
@@ -206,6 +202,7 @@ const styles = StyleSheet.create({
   // Edge to edge, under the page's gutter.
   banner: { height: BANNER, marginHorizontal: -layout.gutter, overflow: 'hidden' },
   top: { alignItems: 'flex-start', gap: spacing.sm },
+  beside: { alignItems: 'center' },
   face: { borderRadius: radii.pill, borderWidth: RING },
   stats: { flex: 1, minWidth: 0 },
   // Room between the name with its level ring and the handle with its badge row, so neither crowds the other.
@@ -219,7 +216,4 @@ const styles = StyleSheet.create({
   level: { width: LEVEL, height: LEVEL, alignItems: 'center', justifyContent: 'center' },
   levelN: { fontSize: typography.sizes.text, fontWeight: typography.weights.bold, fontVariant: ['tabular-nums'] },
   actions: { marginTop: spacing.xs },
-  corner: { position: 'absolute', top: spacing.sm },
-  cornerLeft: { left: 0 },
-  cornerRight: { right: 0 },
 });

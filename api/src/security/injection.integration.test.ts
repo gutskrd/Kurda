@@ -231,7 +231,7 @@ describe.skipIf(!DATABASE_URL)('hostile input (integration)', () => {
   it('a reference to something that does not exist is a 404', async () => {
     const nobody = randomUUID();
     const answers = [
-      await post('/friends/requests', { userId: nobody }),
+      await post(`/users/${nobody}/follow`, {}),
       await post(`/friends/${nobody}/block`, {}),
       await post(`/activity/${nobody}/congrats`, {}),
       await app.inject({

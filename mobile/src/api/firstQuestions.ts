@@ -9,7 +9,7 @@ import { deviceStore, type DeviceStore } from '../keyboard/deviceStore';
 export const FIRST_QUESTIONS: readonly string[] = [
   '/me/social',
   '/chat/unread',
-  '/friends/requests',
+  '/me/followers/new',
   '/me/notifications/unread-count',
   '/play/invites',
   '/gifts/bag',
@@ -27,7 +27,7 @@ export const FIRST_QUESTIONS: readonly string[] = [
 const ACCOUNT_ONLY: ReadonlySet<string> = new Set([
   '/me/social',
   '/chat/unread',
-  '/friends/requests',
+  '/me/followers/new',
   '/play/invites',
   '/gifts/bag',
   '/me/gifts/unseen',

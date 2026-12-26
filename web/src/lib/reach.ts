@@ -45,7 +45,6 @@ export const REACH_CONTROLS = [
   '.link-button',
   '.back-link',
   '.lp-callout',
-  '.request-name.is-link',
   '.byline-who',
   '.ab-sound',
   '.settings-search-clear',

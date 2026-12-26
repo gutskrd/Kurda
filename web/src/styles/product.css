@@ -226,15 +226,9 @@
   gap: 8px;
 }
 .pc-acts > .btn,
-.pc-acts > .play-btn,
-.pc-acts > .friend-ask {
+.pc-acts > .play-btn {
   flex: 1 1 0;
   min-width: max-content;
-  min-height: 44px;
-  justify-content: center;
-}
-.pc-acts > .friend-ask > .btn {
-  width: 100%;
   min-height: 44px;
   justify-content: center;
 }
@@ -411,12 +405,8 @@
     justify-content: flex-end;
   }
   .pc--wide .pc-acts > .btn,
-  .pc--wide .pc-acts > .play-btn,
-  .pc--wide .pc-acts > .friend-ask {
+  .pc--wide .pc-acts > .play-btn {
     flex: 0 0 auto;
-    min-height: 40px;
-  }
-  .pc--wide .pc-acts > .friend-ask > .btn {
     min-height: 40px;
   }
   .pc--wide .pc-name {

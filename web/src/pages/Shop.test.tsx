@@ -1190,7 +1190,7 @@ describe('Shop: sections, what is new, and what is yours', () => {
       vi.fn(async (url: string, init?: RequestInit) => {
         if (url.endsWith('/me')) return jsonResponse(200, { user: { id: 'me', username: 'ada' } });
         if (url.includes('/me/social')) {
-          return jsonResponse(200, { you: null, friends: [], requests: [], challenges: [], groups: [], notifications: [], unread: { notifications: 0, groups: 0, requests: 0, challenges: 0, gifts: 2 } });
+          return jsonResponse(200, { you: null, friends: [], groups: [], notifications: [], unread: { notifications: 0, groups: 0, gifts: 2 } });
         }
         if (url.endsWith('/me/gifts')) return jsonResponse(200, { gifts: given, unseen: 2 });
         if (url.endsWith('/me/gifts/seen')) return jsonResponse(200, {});

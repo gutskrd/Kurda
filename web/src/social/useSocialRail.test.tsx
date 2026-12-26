@@ -153,14 +153,14 @@ describe('the rail’s reads with the realtime connection up', () => {
     }
   });
 
-  it('announces a friend request an event brought', async () => {
+  it('announces what an event brought', async () => {
     const { result } = await mount();
-    server.answer = { requests: [{ userId: 'f1', username: 'rojda', displayName: 'Rojda', avatarUrl: null, online: true, lastSeenAt: null, activity: null }] };
+    server.answer = { notifications: [note('n1', null)] };
     await wait(30_000);
-    emit('friends_changed');
+    emit('badge_unlocked');
     await wait(1_000);
-    expect(result.current.arrivals.map((a) => a.key)).toEqual(['request:f1']);
-    expect(result.current.data.requests).toHaveLength(1);
+    expect(result.current.arrivals.map((a) => a.key)).toEqual(['note:n1']);
+    expect(result.current.data.notifications).toHaveLength(1);
   });
 
   it('reads nothing while the tab is hidden, and at once when it is shown again', async () => {
@@ -229,7 +229,7 @@ const person = (userId: string) => ({ userId, username: userId, displayName: nul
 
 describe('changes drawn on the rail before the server has them', () => {
   it('shows a change at once and takes it back on undo', async () => {
-    server.answer = { notifications: [note('n1', null)], unread: { notifications: 1, groups: 0, requests: 0, challenges: 0 } };
+    server.answer = { notifications: [note('n1', null)], unread: { notifications: 1, groups: 0 } };
     const view = await mount();
     let change!: ShownChange;
     act(() => {
@@ -243,37 +243,33 @@ describe('changes drawn on the rail before the server has them', () => {
   });
 
   it('holds a kept change over the read it began under, and hands over to the first read begun after it', async () => {
-    server.answer = { requests: [person('rojda')], unread: { notifications: 0, groups: 0, requests: 1, challenges: 0 } };
+    server.answer = { friends: [person('rojda')] };
     const view = await mount();
     let change!: ShownChange;
     act(() => {
-      change = view.result.current.adjust(railEdits.requestAnswered('rojda'));
+      change = view.result.current.adjust(railEdits.personGone('rojda'));
     });
-    expect(view.result.current.data.unread.requests).toBe(0);
-    expect(view.result.current.data.requests[0]!.answered).toBe(true);
+    expect(view.result.current.data.friends).toEqual([]);
     const before = server.reads;
     act(() => change.keep!());
     // The server has it now; a read is asked for soon, and its answer replaces the drawing.
-    server.answer = { requests: [], unread: { notifications: 0, groups: 0, requests: 0, challenges: 0 } };
+    server.answer = { friends: [person('zana')] };
     await wait(20_000);
     expect(server.reads).toBeGreaterThan(before);
-    expect(view.result.current.data.requests).toEqual([]);
-    expect(view.result.current.data.unread.requests).toBe(0);
+    expect(view.result.current.data.friends.map((f) => f.userId)).toEqual(['zana']);
   });
 
   it('gives the same answer on a read that already has the change', () => {
     const data = {
       you: null,
       friends: [],
-      requests: [],
-      challenges: [],
       groups: [{ id: 'g1', name: 'Kurmancî', memberCount: 3, unread: 0 }],
       notifications: [note('n1', '2026-11-01T11:00:00Z')],
-      unread: { notifications: 0, groups: 0, requests: 0, challenges: 0 },
+      unread: { notifications: 0, groups: 0 },
     };
     expect(railEdits.notificationRead('n1')(data)).toBe(data);
     expect(railEdits.notificationRemoved('n2')(data)).toBe(data);
-    expect(railEdits.requestAnswered('rojda')(data)).toBe(data);
+    expect(railEdits.personGone('rojda')(data)).toBe(data);
     expect(railEdits.groupRead('g1')(data)).toBe(data);
     const unreadGroup = { ...data, groups: [{ ...data.groups[0]!, unread: 4 }], unread: { ...data.unread, groups: 6 } };
     expect(railEdits.groupRead('g1')(unreadGroup).unread.groups).toBe(2);

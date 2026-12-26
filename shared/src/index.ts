@@ -841,6 +841,7 @@ export * from './no-proof.js';
 export { APPLE_VIEW, BOUGH_LEAVES, BOUGH_ROOT, BOUGH_TWIG, BOUGH_VIEW, CRUMB_VIEW, LEAF_VIEW, TWIG_VIEW, appleTwig, boughWood, crumb, foldedLeaf, launchApple, type CrumbKind, type LeafPlace, type LeafTone } from './art/launch-bough.js';
 export { ROJ_GROUND_COLOUR, ROJ_GROUND_INK, rojGroundSvg } from './art/roj-grounds.js';
 /** Home as pages, one to a screen, how a post's words are set and the paper they are written on. */
+export * from './follow.js';
 export * from './home-feed.js';
 export * from './post-page.js';
 export * from './post-paper.js';
