@@ -213,7 +213,7 @@ export function GroupMembersScreen({
       <View style={styles.screen}>
         <ScreenHeader title={t('groups.info')} onBack={onExit} />
         {missing ? (
-          <EmptyState title={t('groups.missing.title')} body={t('groups.missing.body')} action={{ label: t('groups.missing.back'), onPress: onExit }} />
+          <EmptyState scene="gone" title={t('groups.missing.title')} body={t('groups.missing.body')} action={{ label: t('groups.missing.back'), onPress: onExit }} />
         ) : detail === null ? (
           loadError ? (
             <ErrorRetry

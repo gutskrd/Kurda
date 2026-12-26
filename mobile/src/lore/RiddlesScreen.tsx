@@ -19,7 +19,7 @@ import { ScreenHeader } from '../navigation/ScreenHeader';
 import { useScreenBottomInset } from '../navigation/tabBarLayout';
 import { usePullRefresh } from '../net/usePullRefresh';
 import { useDirection } from '../reports/direction';
-import { COLUMN, Note, Pill } from '../stories/ui';
+import { COLUMN, Pill } from '../stories/ui';
 import { useListEntrance } from '../theme/animate';
 import { Chips, ChipsSkeleton } from '../theme/Chips';
 import { display, sectionLabel } from '../theme/fonts';
@@ -35,6 +35,7 @@ import { rememberList } from './store';
 import { DIFFICULTY_KEY, RIDDLES_NAME, STATE_KEY, defaultLoreDialect, inReaderLanguage, kurdishIn, textIn } from './labels';
 import { CollectionTitle, VarietySwitch } from './parts';
 import { dialectNameKey } from '../i18n/dialectName';
+import { EmptyNote } from '../theme/EmptyState';
 
 type Filter = 'all' | RiddleDifficulty;
 
@@ -127,7 +128,7 @@ export function RiddlesScreen({ dialect: asked, onExit }: { dialect?: GameDialec
   } else if (!list) {
     body = <ListSkeleton />;
   } else if (list.total === 0) {
-    body = <Note icon="question">{t('lore.riddles.empty', { variety: t(dialectNameKey(dialect)) })}</Note>;
+    body = <EmptyNote scene="hen">{t('lore.riddles.empty', { variety: t(dialectNameKey(dialect)) })}</EmptyNote>;
   } else {
     let shown = 0;
     body = (

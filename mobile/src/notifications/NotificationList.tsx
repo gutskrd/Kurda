@@ -320,8 +320,8 @@ export function NotificationList({
           skeleton={<NotificationListSkeleton />}
           empty={
             <EmptyState
+              scene="cat"
               title={t('notifications.allCaughtUp')}
-              body={t('notifications.emptyBody')}
               // Most of what arrives here comes from friends: an invite, a gift, a message.
               action={{ label: t('messages.findFriends'), onPress: () => navigation.navigate('Search') }}
             />

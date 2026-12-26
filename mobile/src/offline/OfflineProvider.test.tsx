@@ -51,12 +51,13 @@ function Playable(): React.JSX.Element {
 }
 
 const onLesson = vi.fn();
+const onLessons = vi.fn();
 function show(premiumUntil: string, premium: boolean): void {
   testAuth.client = fakeClient();
   testAuth.user = { ...me, premiumUntil, premium };
   renderWithProviders(
     <OfflineProvider>
-      <DownloadsScreen onExit={() => undefined} onLesson={onLesson} />
+      <DownloadsScreen onExit={() => undefined} onLesson={onLesson} onLessons={onLessons} />
       <Playable />
     </OfflineProvider>,
   );
@@ -84,6 +85,8 @@ describe('downloads and the end of Hevalo+', () => {
     show(inDays(-1), false);
     expect(await screen.findByText('Nothing downloaded yet')).toBeTruthy();
     await waitFor(async () => expect(await readKept()).toBeNull());
+    fireEvent.click(await screen.findByRole('button', { name: 'Go to lessons' }));
+    expect(onLessons).toHaveBeenCalled();
   });
 
   it('keeps them shut with no connection past the end, and says how they open again', async () => {

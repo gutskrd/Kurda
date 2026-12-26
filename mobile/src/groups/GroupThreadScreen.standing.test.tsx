@@ -173,7 +173,7 @@ describe('opening a group one is not in', () => {
   it('says there is no such group, shows nothing of it, and offers the way back', async () => {
     const onExit = vi.fn();
     const client = open({ 'GET /groups/g1/chat': fail({ code: 'NOT_A_MEMBER', status: 403 }), 'GET /groups/g1': noSuchGroup }, onExit);
-    expect(await screen.findByText('There’s no group here, or you’re not in it. Groups are private, so only an admin can add you.')).toBeTruthy();
+    expect(await screen.findByText('Only an admin can add you to a group.')).toBeTruthy();
     expect(screen.getAllByText('Group not found').length).toBeGreaterThan(0);
     // No way in, no chat, and no page of the group to open.
     expect(screen.queryByRole('button', { name: /join/i })).toBeNull();

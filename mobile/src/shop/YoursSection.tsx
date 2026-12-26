@@ -75,7 +75,7 @@ export function YoursSection({
         {() =>
           mine.length === 0 ? (
             gifts && (received ?? 0) > 0 ? null : (
-              <EmptyState title={t('profile.nothingHere')} action={onBrowse ? { label: t('shop.yours.browse'), onPress: onBrowse } : undefined} />
+              <EmptyState scene="hedgehog" title={t('profile.nothingHere')} action={onBrowse ? { label: t('shop.yours.browse'), onPress: onBrowse } : undefined} />
             )
           ) : (
             <>

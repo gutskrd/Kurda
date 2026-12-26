@@ -285,7 +285,7 @@ export function ClayButton({
 
 /**
  * A centred "couldn't load, try again" state, shown in place of a screen's content when its fetch fails, so an
- * error reads as one with a retry rather than as an empty state. It wears the same picture and button as being
+ * error reads as one with a retry rather than as an empty state. It wears the same scene and button as being
  * offline, which is the same news for the reader, and never alarms, since it is never the reader's doing.
  */
 export function ErrorRetry({
@@ -300,7 +300,7 @@ export function ErrorRetry({
   const { t } = useI18n();
   return (
     <View style={[styles.errorWrap, style]}>
-      <EmptyState art="offline" title={t('net.loadFailed')} body={message ?? t('error.offline')} action={{ label: t('common.retry'), onPress: onRetry }} />
+      <EmptyState scene="stork" title={t('net.loadFailed')} body={message} part action={{ label: t('common.retry'), onPress: onRetry }} />
     </View>
   );
 }

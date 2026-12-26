@@ -154,11 +154,11 @@ describe('MemoryThiefScreen', () => {
       'GET /games/solo/open?game=memory-thief&dialect=kmr': ok({ id: null }),
     });
     renderWithProviders(<MemoryThiefScreen onExit={() => undefined} />);
-    expect(await screen.findByText('Can’t reach Hevalo right now. Check your connection and try again.')).toBeTruthy();
+    expect(await screen.findByText('Couldn’t load this')).toBeTruthy();
     expect(screen.queryByRole('button', { name: 'Start' })).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
     await ready();
-    expect(screen.queryByText('Can’t reach Hevalo right now. Check your connection and try again.')).toBeNull();
+    expect(screen.queryByText('Couldn’t load this')).toBeNull();
   });
 
   it('ends a round with what counted and one quiet line about XP, and no XP figure', async () => {

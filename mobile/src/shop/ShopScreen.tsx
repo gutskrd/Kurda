@@ -458,7 +458,7 @@ export function ShopScreen({ onExit, onEarnMore, getZer = false }: { onExit: () 
             <YourGarden />
             {typeof balances.gewher === 'number' ? <PotionRow gewher={balances.gewher} onGems={learnGems} /> : null}
           </View>
-          {items.length === 0 ? <EmptyState title={t('shop.empty')} /> : null}
+          {items.length === 0 ? <EmptyState scene="hen" title={t('shop.empty')} part /> : null}
         </View>
       );
     }

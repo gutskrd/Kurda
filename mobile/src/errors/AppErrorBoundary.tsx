@@ -6,7 +6,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTheme } from '../theme/ThemeProvider';
 import { ClayButton } from '../theme/glass';
 import { spacing, typography } from '../theme/tokens';
-import { EmptyPicture } from '../theme/EmptyState';
+import { CrashPicture } from '../theme/EmptyState';
 import { display } from '../theme/fonts';
 import { useI18n } from '../i18n/I18nContext';
 import { reportRenderError } from './crashReporting';
@@ -50,8 +50,8 @@ function CrashScreen({ error, onRetry, onBack }: { error: Error; onRetry: () => 
       style={{ backgroundColor: colors.background }}
       contentContainerStyle={[styles.screen, { paddingTop: insets.top + spacing.xl, paddingBottom: insets.bottom + spacing.xl }]}
     >
-      {/* Hevalo puzzled, as on a failed load (theme/EmptyState): decoration, since the text says it all. */}
-      <EmptyPicture art="offline" testID="crash-art" />
+      {/* Hevalo puzzled: decoration, since the text says it all. */}
+      <CrashPicture testID="crash-art" />
       <Text style={[styles.title, { color: colors.textPrimary }]}>{t('error.crash.title')}</Text>
       <Text style={[styles.body, { color: colors.textSecondary }]}>{t('error.crash.body')}</Text>
 

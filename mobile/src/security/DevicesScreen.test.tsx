@@ -210,6 +210,6 @@ describe('the signed-in devices', () => {
   it('says there is nothing to show when no device is signed in', async () => {
     serve({}, []);
     renderWithProviders(<DevicesScreen onExit={() => undefined} />);
-    expect(await screen.findByText('No signed-in devices to show.')).toBeTruthy();
+    expect(await screen.findByText('No signed-in devices to show')).toBeTruthy();
   });
 });

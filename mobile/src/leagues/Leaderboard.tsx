@@ -14,7 +14,6 @@ import { usePullRefresh } from '../net/usePullRefresh';
 import { ownAvatarUrl } from '../profile/Avatar';
 import { FlatList } from '../theme/Scroll';
 import { useListEntrance } from '../theme/animate';
-import { ClayButton } from '../theme/glass';
 import { Rise } from '../theme/MotionParts';
 import { PageFoot } from '../theme/PageFoot';
 import { Text } from '../theme/Text';
@@ -26,6 +25,7 @@ import { STAGE, STAGE_TOP } from './stagePalette';
 import { ROW_HEIGHT, RowsSkeleton, StandingRow, ZoneLine } from './StandingRow';
 import { PODIUM, fromBoard, fromLeague, linesAfterPodium, type Line, type Standing } from './standing';
 import type { BoardRead, BoardScope } from './useBoard';
+import { EmptyState } from '../theme/EmptyState';
 
 /** Where your own row is against the screen: on it, scrolled past, still below, or not on the page yet. */
 type MeAt = 'shown' | 'above' | 'below' | 'absent';
@@ -33,7 +33,8 @@ type MeAt = 'shown' | 'above' | 'below' | 'absent';
 /** An empty table: what it says, and the one thing that would fill it. */
 interface Empty {
   title: TranslationKey;
-  body: TranslationKey;
+  /** Said in place of the snail's line. */
+  body?: TranslationKey;
   way: 'lesson' | 'people' | 'profile';
 }
 
@@ -63,7 +64,7 @@ export function leagueTable(league: LeagueView | null, error: ApiError | null): 
 }
 
 /** One of the XP boards, as far as it was read. */
-export function useBoardTable(id: string, read: BoardRead, scope: BoardScope, week: boolean): Table {
+export function useBoardTable(id: string, read: BoardRead, scope: BoardScope): Table {
   const { user } = useAuth();
   const { t, locale } = useI18n();
   const { board, entries } = read;
@@ -90,7 +91,7 @@ export function useBoardTable(id: string, read: BoardRead, scope: BoardScope, we
     zoned: false,
     error: read.error,
     me,
-    empty: noCountry ? { title: 'rankings.noCountry', body: 'rankings.noCountryBody', way: 'profile' } : emptyOf(scope, week),
+    empty: noCountry ? { title: 'rankings.noCountry', body: 'rankings.noCountryBody', way: 'profile' } : emptyOf(scope),
     foot:
       entries.length > 0 && !noCountry ? (
         <PageFoot
@@ -103,29 +104,30 @@ export function useBoardTable(id: string, read: BoardRead, scope: BoardScope, we
   };
 }
 
-/** What an empty board says: its scope, and for this week what would put someone on it. */
-function emptyOf(scope: BoardScope, week: boolean): Empty {
-  if (scope === 'friends') return { title: 'rankings.empty.friends', body: 'rankings.empty.friendsBody', way: 'people' };
-  if (scope === 'country') return { title: 'rankings.empty.country', body: week ? 'rankings.empty.countryBody' : 'rankings.empty.countryEver', way: 'lesson' };
-  return { title: 'rankings.empty.global', body: 'rankings.empty.globalBody', way: 'lesson' };
+/** What an empty board says, and what would put someone on it. */
+function emptyOf(scope: BoardScope): Empty {
+  if (scope === 'friends') return { title: 'rankings.empty.friends', way: 'people' };
+  return { title: scope === 'country' ? 'rankings.empty.country' : 'rankings.empty.global', way: 'lesson' };
 }
 
 /** Nobody on the board: why, and a button to what would change it. */
 function Nobody({ empty }: { empty: Empty }): React.JSX.Element {
   const { t } = useI18n();
-  const { colors } = useTheme();
   const navigation = useNavigation<RootNavigation>();
   const way = {
-    lesson: { label: t('leagues.notJoined.start'), icon: 'book' as const, go: () => navigation.popTo('Tabs', { screen: 'Learn', params: { view: 'lessons' } }) },
-    people: { label: t('messages.findFriends'), icon: 'people-add' as const, go: () => navigation.navigate('Search') },
-    profile: { label: t('profile.edit'), icon: 'pencil' as const, go: () => navigation.navigate('EditProfile') },
+    lesson: { label: t('leagues.notJoined.start'), go: () => navigation.popTo('Tabs', { screen: 'Learn', params: { view: 'lessons' } }) },
+    people: { label: t('messages.findFriends'), go: () => navigation.navigate('Search') },
+    profile: { label: t('profile.edit'), go: () => navigation.navigate('EditProfile') },
   }[empty.way];
   return (
-    <View style={styles.nobody}>
-      <Text style={[styles.title, { color: colors.textPrimary }]}>{t(empty.title)}</Text>
-      <Text style={[styles.hint, styles.center, { color: colors.textSecondary }]}>{t(empty.body)}</Text>
-      <ClayButton label={way.label} icon={way.icon} tone="primary" onPress={way.go} style={styles.way} />
-    </View>
+    <EmptyState
+      scene="tortoise"
+      title={t(empty.title)}
+      line={t('rankings.empty.line')}
+      body={empty.body && t(empty.body)}
+      action={{ label: way.label, onPress: way.go }}
+      part
+    />
   );
 }
 
@@ -256,11 +258,7 @@ const styles = StyleSheet.create({
   after: { paddingHorizontal: layout.gutter, paddingTop: spacing.sm },
   line: { paddingHorizontal: layout.gutter, marginBottom: spacing.sm },
   pinned: { paddingHorizontal: layout.gutter, paddingTop: spacing.sm, gap: spacing.xs, borderTopWidth: StyleSheet.hairlineWidth },
-  title: { fontSize: typography.sizes.text, fontWeight: typography.weights.bold, textAlign: 'center' },
   hint: { fontSize: typography.sizes.text, lineHeight: 23 },
   note: { paddingHorizontal: spacing.sm },
-  center: { textAlign: 'center' },
-  nobody: { alignItems: 'center', gap: spacing.sm, paddingHorizontal: spacing.xl, paddingTop: spacing.md },
-  way: { marginTop: spacing.sm },
 });
 

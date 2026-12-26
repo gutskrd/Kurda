@@ -26,13 +26,13 @@ afterEach(() => {
 });
 
 describe('Search with nothing typed', () => {
-  /* People you may know take a moment to arrive, so their place is held in grey instead of flashing "Type to search" first. */
+  /* People you may know take a moment to arrive, so their place is held in grey instead of flashing the empty page first. */
   it('holds the place of people you may know while they load, rather than saying there is nothing', async () => {
     let answer: (v: unknown) => void = () => undefined;
     testAuth.client = fakeClient({ 'GET /friends/suggestions': () => new Promise((go) => (answer = go)) as never });
     renderWithProviders(<SearchScreen onExit={() => {}} />);
     expect(screen.getAllByTestId('skeleton').length).toBeGreaterThanOrEqual(10);
-    expect(screen.queryByText('Type to search across the app.')).toBeNull();
+    expect(screen.queryByText('Find people, words, lessons and games')).toBeNull();
 
     answer(ok({ suggestions: [{ userId: 'u7', username: 'jiyan', displayName: 'Jiyan', mutualCount: 3 }] }));
     expect(await screen.findByText('jiyan')).toBeTruthy();
@@ -42,7 +42,7 @@ describe('Search with nothing typed', () => {
   it('says where to start once it knows there is nobody to suggest', async () => {
     testAuth.client = fakeClient({ 'GET /friends/suggestions': ok({ suggestions: [] }) });
     renderWithProviders(<SearchScreen onExit={() => {}} />);
-    expect(await screen.findByText('Type to search across the app.')).toBeTruthy();
+    expect(await screen.findByText('Find people, words, lessons and games')).toBeTruthy();
     expect(screen.queryAllByTestId('skeleton')).toHaveLength(0);
   });
 
@@ -63,7 +63,7 @@ describe('Recent searches on a shared phone', () => {
     localStorage.setItem('hevalo_search_recents_v1', JSON.stringify({ who: 'someone-else', terms: ['secret'] }));
     testAuth.client = fakeClient({ 'GET /friends/suggestions': ok({ suggestions: [] }) });
     renderWithProviders(<SearchScreen onExit={() => {}} />);
-    expect(await screen.findByText('Type to search across the app.')).toBeTruthy();
+    expect(await screen.findByText('Find people, words, lessons and games')).toBeTruthy();
     expect(screen.queryByText('secret')).toBeNull();
     localStorage.removeItem('hevalo_search_recents_v1');
   });
@@ -84,7 +84,7 @@ describe('Search when the server cannot answer', () => {
     renderWithProviders(<SearchScreen onExit={() => {}} />);
     fireEvent.change(screen.getByLabelText('Search'), { target: { value: 'azad' } });
     fireEvent.click(await screen.findByRole('button', { name: 'Try again' }));
-    expect(screen.queryByText('Nothing found for “azad”.')).toBeNull();
+    expect(screen.queryByText('Nothing found for “azad”')).toBeNull();
     expect(await screen.findByText('azad')).toBeTruthy();
   });
 });
@@ -107,11 +107,11 @@ describe('Search while it is looking', () => {
       'GET /dictionary/search?q=azad': ok({ results: [] }),
     });
     renderWithProviders(<SearchScreen onExit={() => {}} />);
-    expect(await screen.findByText('Type to search across the app.')).toBeTruthy();
+    expect(await screen.findByText('Find people, words, lessons and games')).toBeTruthy();
     fireEvent.change(screen.getByLabelText('Search'), { target: { value: 'azad' } });
     // At once: before the pause is over, before anything is asked.
     expect(screen.getByTestId('search-looking')).toBeTruthy();
-    expect(screen.queryByText('Nothing found for “azad”.')).toBeNull();
+    expect(screen.queryByText('Nothing found for “azad”')).toBeNull();
     await waitFor(() => expect(answer).not.toBe(undefined));
     await act(async () => {
       await new Promise((r) => setTimeout(r, 300));
@@ -169,11 +169,11 @@ describe('Search on one letter', () => {
     renderWithProviders(<SearchScreen onExit={() => {}} />);
     fireEvent.change(screen.getByLabelText('Search'), { target: { value: 'q' } });
     expect(await screen.findByText('Type two letters or more to search people and words.')).toBeTruthy();
-    expect(screen.queryByText('Nothing found for “q”.')).toBeNull();
+    expect(screen.queryByText('Nothing found for “q”')).toBeNull();
     expect(client.calls.some((c) => c.path.startsWith('/users/search') || c.path.startsWith('/dictionary/search'))).toBe(false);
     // Lessons are matched here from the first letter.
     fireEvent.click(screen.getByRole('button', { name: 'Lessons' }));
-    expect(await screen.findByText('Nothing found for “q”.')).toBeTruthy();
+    expect(await screen.findByText('Nothing found for “q”')).toBeTruthy();
     expect(screen.queryByText('Type two letters or more to search people and words.')).toBeNull();
   });
 });
@@ -242,7 +242,7 @@ describe('Search where finding people is closed at this age', () => {
     const client = fakeClient({ 'GET /friends/suggestions': ok({ suggestions: [{ userId: 'u7', username: 'jiyan', displayName: 'Jiyan', mutualCount: 3 }] }) });
     testAuth.client = client;
     renderWithProviders(<SearchScreen onExit={() => {}} />);
-    expect(await screen.findByText('Type to search across the app.')).toBeTruthy();
+    expect(await screen.findByText('Find people, words, lessons and games')).toBeTruthy();
     expect(screen.queryByText('People')).toBeNull();
     expect(screen.getByText('Words')).toBeTruthy();
     expect(client.calls.some((c) => c.path.startsWith('/friends/suggestions'))).toBe(false);

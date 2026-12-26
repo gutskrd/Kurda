@@ -584,7 +584,7 @@ describe('GiftPickerSheet', () => {
   it('says so when friends cannot be given anything here', () => {
     testAuth.client = fakeClient();
     renderWithProviders(<GiftPickerSheet visible chat={{ kind: 'group', groupId: 'g1' }} friends={[]} onClose={() => undefined} onSent={() => undefined} />);
-    expect(screen.getByText('None of your friends are in this group yet.')).toBeTruthy();
+    expect(screen.getByText('None of your friends are in this group yet')).toBeTruthy();
   });
 
   it('says what a chat mute stops, with the way to Account standing — closing itself first', async () => {

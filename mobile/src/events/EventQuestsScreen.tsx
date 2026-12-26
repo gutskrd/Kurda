@@ -136,8 +136,8 @@ export function EventQuestsScreen({ onExit }: { onExit: () => void }) {
           error={events === null ? error : null}
           isEmpty={events?.length === 0}
           onRetry={() => void load()}
-          // Between events the page says what one is and where it will show, and offers today's quests meanwhile.
-          empty={<EmptyState title={t('events.none')} body={t('events.noneWhat')} action={{ label: t('quests.title'), onPress: () => navigation.navigate('Quests') }} />}
+          // Between events the page says where the next one will show, and offers today's quests meanwhile.
+          empty={<EmptyState scene="hen" title={t('events.none')} body={t('events.noneWhat')} action={{ label: t('quests.title'), onPress: () => navigation.navigate('Quests') }} />}
         >
           {() => events == null ? null : (
           <ScrollView contentContainerStyle={styles.content} refreshControl={pull}>

@@ -225,9 +225,27 @@ export function taper(g, c, [w0, wm, w1], colour, alpha = 1) {
   g.fill();
   g.restore();
 }
+
+/**
+ * Lets an animal be painted one part at a time, for a picture whose parts move. `to(name)` says which part comes next and
+ * gives the canvas for it: the real one when that part is wanted, else a spare nobody sees, so every brush stroke takes
+ * its turn and falls where it does in the whole animal. With no part wanted the whole animal is painted.
+ */
+export function cut(g, wanted) {
+  if (!wanted) return () => g;
+  const spare = document.createElement('canvas');
+  spare.width = g.canvas.width;
+  spare.height = g.canvas.height;
+  const s = spare.getContext('2d');
+  s.setTransform(g.getTransform());
+  return (name) => (name === wanted ? g : s);
+}
+
 /** A small round hedgehog turning its face to us: a dome of brown spines tipped with cream, a soft pale face, pink ears and cheeks. */
-export function hedgehog(g) {
+export function hedgehog(whole, part) {
   const r = rng(21);
+  const to = cut(whole, part);
+  let g = to('body');
   const C = [0.9, -2.85];
   const [RX, RY] = [3.2, 2.6];
   const paw = (x, dark) => {
@@ -326,8 +344,10 @@ export function hedgehog(g) {
   blush(g, -3.3, -2.35, 0.8, 0.5, '#fffaf2', 0.9, 0.2);
   blush(g, -1.6, -2.45, 0.42, 0.25, '#f0928a', 0.55, 0.14);
   blush(g, -4.0, -2.95, 0.2, 0.15, '#f0928a', 0.4, 0.1);
+  g = to('eyes');
   eye(g, -3.65, -3.18, 0.24, { iris: '#3a2418' });
   eye(g, -2.15, -3.2, 0.26, { iris: '#3a2418' });
+  g = to('body');
   g.beginPath();
   g.ellipse(-3.2, -2.57, 0.29, 0.21, 0, 0, Math.PI * 2);
   g.fillStyle = '#1c1410';
@@ -339,28 +359,37 @@ export function hedgehog(g) {
 }
 
 /** A tortoise walking with its head up: an ochre dome with soft grey plate lines over sage-green skin, a large kind eye. */
-export function tortoise(g) {
+export function tortoise(whole, part) {
   const r = rng(32);
+  const to = cut(whole, part);
+  let g = to('farFront');
   const skin = (path, box, dark) =>
     form(g, path, box, { base: dark ? '#71906c' : '#93ae84', light: '#cfdcae', lightAlpha: dark ? 0.25 : 0.85, shade: '#56735a', shadeAlpha: 0.9, edge: '#56735a', edgeWidth: 0.2 });
   const toes = (x, y) => {
     for (const d of [0, 0.32, 0.64]) line(g, [[x + d, y], [x + d + 0.05, y - 0.3]], 0.05, '#4f6a52', 0.6);
   };
   skin(P('M -0.6 -2.0 C -0.7 -1.2 -0.9 -0.5 -1.3 -0.15 C -1.2 0.02 -0.2 0.04 0.3 0.0 C 0.45 -0.5 0.45 -1.3 0.4 -2.0 Z'), [-1.3, -2, 0.5, 0], true);
+  g = to('farBack');
   skin(P('M 4.2 -2.0 C 4.3 -1.2 4.4 -0.5 4.3 -0.1 C 4.6 0.03 5.5 0.03 5.7 -0.1 C 5.6 -0.6 5.4 -1.3 5.2 -2.0 Z'), [4.2, -2, 5.7, 0], true);
+  g = to('belly');
   skin(P('M 5.2 -2.3 C 5.8 -2.2 6.3 -1.9 6.6 -1.45 C 6.1 -1.45 5.5 -1.6 5.0 -1.8 Z'), [5, -2.3, 6.6, -1.4]);
   form(g, P('M -2.7 -1.9 L 4.9 -1.9 C 4.5 -1.25 -2.1 -1.2 -2.7 -1.9 Z'), [-2.7, -1.9, 4.9, -1.2], { base: '#cfc98e', light: '#ece6b4', shade: '#9a9a68' });
+  g = to('front');
   const front = P('M -2.0 -2.2 C -2.2 -1.3 -2.5 -0.6 -3.25 -0.3 C -3.55 -0.15 -3.4 0.06 -3.05 0.06 L -1.5 0.06 C -1.2 -0.25 -1.05 -1.2 -0.85 -2.1 Z');
   skin(front, [-3.5, -2.2, -0.8, 0.06]);
   toes(-3.0, 0.02);
+  g = to('back');
   const back = P('M 2.7 -2.1 C 2.75 -1.3 2.7 -0.5 2.45 0.06 L 4.25 0.06 C 4.5 -0.1 4.45 -0.45 4.2 -0.65 C 4.05 -1.0 4.1 -1.6 4.2 -2.1 Z');
   skin(back, [2.4, -2.1, 4.5, 0.06]);
   toes(3.3, 0.02);
   for (let i = 0; i < 16; i++) {
-    const [x, y] = r() < 0.5 ? [-2.6 + r() * 1.4, -1.8 + r() * 1.4] : [2.8 + r() * 1.2, -1.8 + r() * 1.5];
+    const near = r() < 0.5;
+    const [x, y] = near ? [-2.6 + r() * 1.4, -1.8 + r() * 1.4] : [2.8 + r() * 1.2, -1.8 + r() * 1.5];
+    g = to(near ? 'front' : 'back');
     blush(g, x, y, 0.16, 0.1, '#5e7c5c', 0.3, 0.04);
   }
   // the neck reaching forward and the round head raised
+  g = to('head');
   const neck = P('M -2.6 -3.3 C -3.4 -3.6 -4.1 -4.2 -4.6 -4.6 L -5.4 -3.4 C -4.7 -2.9 -3.9 -2.3 -3.0 -2.0 Z');
   skin(neck, [-5.4, -4.6, -2.6, -2]);
   for (let i = 0; i < 4; i++) line(g, [[-3.4 - i * 0.45, -2.35 - i * 0.4], [-3.6 - i * 0.45, -2.75 - i * 0.4], [-3.45 - i * 0.45, -3.15 - i * 0.4]], 0.05, '#56735a', 0.4);
@@ -374,6 +403,7 @@ export function tortoise(g) {
   blush(g, -7.35, -4.9, 0.05, 0.05, '#2f3a2a', 0.9, 0.01);
   eye(g, -5.95, -4.95, 0.36, { ring: '#f4efc4', ringSize: 1.7 });
   line(g, [[-6.55, -5.62], [-5.95, -5.85], [-5.35, -5.6]], 0.06, '#56735a', 0.5);
+  g = to('shell');
   // the shell: a domed ochre back whose plates meet toward its crown, drawn in soft grey-blue, over the pale band of its rim
   const shell = P('M -3.5 -2.3 C -3.7 -4.6 -1.8 -6.5 1.0 -6.55 C 3.8 -6.55 5.7 -4.8 5.65 -2.5 C 5.65 -2.0 5.25 -1.75 4.7 -1.75 L -2.7 -1.75 C -3.2 -1.75 -3.5 -1.95 -3.5 -2.3 Z');
   form(g, shell, [-3.7, -6.6, 5.7, -1.75], { base: '#c08f55', light: '#ecc98c', lightAt: [0.32, 0.18], lightSize: 0.55, shade: '#8a5f36', shadeFrom: [0.4, 0.35], shadeTo: [0.75, 1.05], edge: '#7a5634', edgeWidth: 0.3 });
@@ -398,8 +428,10 @@ export function tortoise(g) {
 }
 
 /** A white Wan cat kitten sitting up, one eye blue and one amber, big pink-lined ears, a fluffy bib and its tail round its paws. */
-export function cat(g) {
+export function cat(whole, part) {
   const r = rng(43);
+  const to = cut(whole, part);
+  let g = to('body');
   const FUR = { base: '#f3f0eb', light: '#fffdf8', lightAt: [0.3, 0.2], shade: '#a9b0c2', shadeAlpha: 0.75 };
   // every tuft takes the colour of the fur it grows from, so the coat reads as one white
   const tufts = { len: 0.34, width: 0.24, colour: 'under', fallback: FUR.base, soft: 0.02, fall: 0.7, jitter: 0.45 };
@@ -431,6 +463,7 @@ export function cat(g) {
   fringe(g, tail, 0, 70, { ...tufts, len: 0.24, width: 0.2, fall: 0.2 }, r);
   // a shadow under the chin, the big ears, and the round head with full cheeks
   blush(g, -0.2, -5.35, 1.7, 0.38, '#9aa3b6', 0.5, 0.2);
+  g = to('head');
   for (const s of [-1, 1]) {
     const cx = -0.2 + s * 1.5;
     const [bOut, bIn, tip] = [[-0.2 + s * 2.35, -8.0], [-0.2 + s * 0.55, -9.3], [-0.2 + s * 2.15, -10.75]];
@@ -479,8 +512,10 @@ export function cat(g) {
     blush(g, x - 0.2, y - 0.22, 0.16, 0.16, '#ffffff', 0.95, 0.012);
     blush(g, x + 0.22, y + 0.22, 0.07, 0.07, '#ffffff', 0.75, 0.008);
   };
+  g = to('eyes');
   catEye(-1.25, -7.15, '#e2f4fd', '#72b2e2', '#2f6aa6');
   catEye(0.85, -7.15, '#fdeba4', '#eab546', '#a86414');
+  g = to('head');
   for (const s of [-1, 1]) blush(g, -0.2 + s * 0.4, -5.95, 0.44, 0.32, FUR.light, 0.95, 0.07);
   for (const s of [-1, 1]) for (const [dx, dy] of [[0.25, -0.06], [0.45, 0.04], [0.3, 0.12]]) blush(g, -0.2 + s * dx, -5.95 + dy, 0.024, 0.024, '#b5aeb4', 0.7, 0.005);
   const nose = P('M -0.58 -6.42 C -0.4 -6.54 0.0 -6.54 0.18 -6.42 C 0.13 -6.18 -0.1 -6.04 -0.2 -6.04 C -0.3 -6.04 -0.53 -6.18 -0.58 -6.42 Z');
@@ -498,8 +533,10 @@ export function cat(g) {
 }
 
 /** A hoopoe standing: a fan of orange crest feathers tipped white and black, a long curved bill, wings barred black and cream. */
-export function hoopoe(g) {
+export function hoopoe(whole, part) {
   const r = rng(54);
+  const to = cut(whole, part);
+  let g = to('farFoot');
   const foot = (x, dark) => {
     const c = dark ? '#6c6662' : '#8f8984';
     line(g, [[x + 0.15, -2.6], [x, -1.2], [x - 0.12, 0]], 0.2, c);
@@ -508,6 +545,7 @@ export function hoopoe(g) {
     line(g, [[x - 0.12, 0], [x + 0.35, 0.02]], 0.1, c);
   };
   foot(0.95, true);
+  g = to('body');
   // the tail, black with its white band
   const tail = P('M 2.3 -3.95 C 3.8 -3.4 5.4 -2.5 6.6 -1.8 C 6.75 -1.55 6.55 -1.3 6.25 -1.35 C 4.8 -1.9 3.4 -2.6 2.1 -3.0 Z');
   form(g, tail, [2.1, -4, 6.7, -1.3], { base: '#1e1b19', light: '#55504a', lightAt: [0.2, 0.2], shade: '#0e0c0b' });
@@ -524,7 +562,9 @@ export function hoopoe(g) {
   blush(g, 2.6, -2.9, 0.7, 0.4, '#ffffff', 0.8, 0.2);
   for (let i = 0; i < 40; i++) hair(g, -2.2 + r() * 3.0, -5.6 + r() * 2.8, 0.9 + (r() - 0.5) * 0.4, 0.4 + r() * 0.3, 0.06, rgba(r() < 0.6 ? '#f6d2a4' : '#b47a48', 0.45));
   g.restore();
+  g = to('foot');
   foot(0.0, false);
+  g = to('body');
   // the folded wing: black, crossed by broad cream bars
   const wing = P('M -1.0 -5.6 C 0.4 -6.0 2.2 -5.2 3.6 -4.1 C 4.4 -3.5 4.7 -3.0 4.25 -2.85 C 2.8 -3.0 0.8 -3.3 -0.3 -3.7 C -1.0 -4.0 -1.3 -4.9 -1.0 -5.6 Z');
   form(g, wing, [-1.3, -6, 4.7, -2.85], { base: '#211d1a', light: '#4d4640', lightAt: [0.25, 0.2], shade: '#0d0b0a' });
@@ -541,7 +581,8 @@ export function hoopoe(g) {
   const crown = [-1.95, -7.6];
   const feathers = [];
   for (let i = 0; i < 11; i++) feathers.push({ a: -0.5 - i * 0.22 + (r() - 0.5) * 0.08, len: 2.3 + Math.sin((i / 10) * Math.PI) * 0.6 + (r() - 0.5) * 0.3 });
-  for (const { a, len } of feathers) {
+  for (const [i, { a, len }] of feathers.entries()) {
+    g = to(`crest${Math.min(3, Math.floor(i / 3))}`);
     g.save();
     g.translate(...crown);
     g.rotate(a);
@@ -559,6 +600,7 @@ export function hoopoe(g) {
     g.restore();
   }
   // the neck and head, the long slender bill curving down, and a dark bright eye
+  g = to('body');
   const neck = P('M -2.9 -6.7 C -2.95 -6.0 -2.6 -5.4 -1.9 -5.15 L -0.8 -5.9 C -1.15 -6.4 -1.35 -7.0 -1.55 -7.6 Z');
   form(g, neck, [-2.95, -7.6, -0.8, -5.15], { base: '#e0a268', light: '#f6cc98', shade: '#b07040', shadeFrom: [0.2, 0.2], shadeTo: [0.9, 0.9], shadeAlpha: 0.3 });
   const head = P('M -1.25 -7.3 C -1.3 -8.0 -1.9 -8.25 -2.4 -8.2 C -3.0 -8.1 -3.38 -7.6 -3.38 -7.05 C -3.38 -6.55 -3.0 -6.2 -2.5 -6.15 C -1.8 -6.15 -1.2 -6.6 -1.25 -7.3 Z');
@@ -567,12 +609,12 @@ export function hoopoe(g) {
   form(g, bill, [-7.1, -7.35, -3.18, -5.75], { base: '#3a393d', light: '#7c7a80', lightAt: [0.8, 0.1], lightSize: 0.5, shade: '#1c1b1e', shadeFrom: [0.5, 0.2], shadeTo: [0.5, 1] });
   line(g, [[-3.35, -7.22], [-5.0, -7.0], [-6.7, -6.0]], 0.04, '#9a989e', 0.6);
   blush(g, -2.75, -7.25, 0.32, 0.28, '#8a5a34', 0.4, 0.08);
+  g = to('eyes');
   eye(g, -2.75, -7.28, 0.2);
 }
 
 /** A chukar partridge: plump and blue-grey, a black band from the bill through the eye ringing its cream throat, red bill and eye-ring, barred flanks. */
 export function partridge(g) {
-  const r = rng(65);
   const foot = (x, dark) => {
     const c = dark ? '#a8402e' : '#d4563f';
     line(g, [[x + 0.1, -1.5], [x - 0.05, -0.7], [x - 0.12, 0]], 0.2, c);
@@ -628,8 +670,10 @@ export function partridge(g) {
 }
 
 /** A white stork standing tall on red legs: white body and neck in one long curve, black flight feathers, a long straight red bill. */
-export function stork(g) {
+export function stork(whole, part) {
   const r = rng(76);
+  const to = cut(whole, part);
+  let g = to('farLeg');
   const WHITE = { base: '#efede8', light: '#ffffff', lightAt: [0.22, 0.2], lightSize: 0.6, shade: '#a6aebd', shadeFrom: [0.35, 0.3], shadeTo: [0.65, 1.1] };
   const leg = (x0, x1, dark) => {
     const c = dark ? '#a83c30' : '#d4493a';
@@ -639,6 +683,7 @@ export function stork(g) {
     for (const [dx, dy] of [[-0.9, 0.05], [-0.6, 0.2], [0.35, 0.03]]) line(g, [[x1, 0], [x1 + dx, dy]], 0.1, c);
   };
   leg(1.0, 1.35, true);
+  g = to('body');
   // head, neck and body in one outline: over the crown, down the nape into the back, under the belly and up the full foreneck
   const bird = P('M -2.92 -13.72 C -2.75 -14.18 -2.15 -14.35 -1.78 -14.08 C -1.45 -13.82 -1.4 -13.35 -1.5 -12.92 C -1.62 -12.3 -1.5 -11.55 -1.08 -10.98 C -0.62 -10.42 0.2 -10.28 0.95 -10.0 C 2.05 -9.5 3.4 -8.5 4.7 -7.9 C 5.3 -7.62 5.5 -7.22 4.9 -6.95 C 3.6 -6.3 1.6 -6.1 -0.2 -6.5 C -1.9 -6.92 -2.78 -8.1 -2.6 -9.35 C -2.5 -10.05 -2.88 -10.85 -2.98 -11.65 C -3.06 -12.35 -2.86 -12.85 -2.86 -13.12 C -2.9 -13.35 -2.96 -13.5 -2.92 -13.72 Z');
   form(g, bird, [-3.06, -14.35, 5.5, -6.1], WHITE);
@@ -648,6 +693,7 @@ export function stork(g) {
   blush(g, -2.0, -12.9, 0.5, 0.9, '#ffffff', 0.7, 0.25);
   g.restore();
   // the long loose feathers of the lower foreneck, hanging soft over the breast
+  g = to('breast');
   for (let i = 0; i < 4; i++) {
     const t = i / 3;
     const [x, y] = [-2.62 + t * 0.1, -11.3 + t * 0.95];
@@ -660,6 +706,7 @@ export function stork(g) {
     form(g, f, [0, -w * 0.6, L, w * 0.6], { base: '#f2f1ed', light: '#ffffff', lightAt: [0.3, 0.7], shade: '#bcc3cf', shadeFrom: [0.4, 0.5], shadeTo: [1.0, 0.1], shadeAlpha: 0.55 });
     g.restore();
   }
+  g = to('body');
   // the black flight feathers along the lower back, reaching past the tail, under a soft white edge of coverts
   const black = P('M 0.0 -8.0 C 1.6 -8.3 3.6 -7.8 5.4 -7.1 C 6.1 -6.8 6.3 -6.4 5.8 -6.25 C 4.0 -6.1 1.8 -6.3 0.5 -6.7 C -0.1 -7.0 -0.3 -7.6 0.0 -8.0 Z');
   form(g, black, [-0.3, -8.3, 6.3, -6.1], { base: '#1f1d1c', light: '#56514c', lightAt: [0.3, 0.15], shade: '#0c0b0a' });
@@ -669,7 +716,9 @@ export function stork(g) {
   blush(g, 2.4, -8.15, 3.2, 0.32, '#eeece6', 0.95, 0.12);
   for (let k = 0; k < 6; k++) line(g, [[0.2 + k * 0.85, -7.85 + k * 0.13], [0.6 + k * 0.85, -7.62 + k * 0.13], [1.0 + k * 0.85, -7.72 + k * 0.13]], 0.05, '#b8bec9', 0.8);
   g.restore();
+  g = to('leg');
   leg(0.25, -0.1, false);
+  g = to('body');
   // the bill, and the dark bare skin round the eye
   const bill = P('M -2.95 -13.6 C -4.4 -13.3 -5.9 -12.85 -7.4 -12.3 C -5.9 -12.65 -4.4 -12.85 -2.95 -13.05 Z');
   form(g, bill, [-7.4, -13.6, -2.95, -12.3], { base: '#d8473a', light: '#f58a6e', lightAt: [0.7, 0.1], lightSize: 0.5, shade: '#9c2a22', shadeFrom: [0.5, 0.2], shadeTo: [0.5, 1] });
@@ -760,7 +809,7 @@ export function nightingale(g) {
  * One butterfly in flight, seen three-quarters from above: its far wings narrowed by the turn of its body, its near wings
  * spread full. The blue is a watercolour wash that pools deeper at the rims; the orange one is veined and bordered in black.
  */
-function butterfly(g, x, y, k, a, kind, [far, near], farSide = -1) {
+export function butterfly(g, x, y, k, a, kind, [far, near], farSide = -1) {
   g.save();
   g.translate(x, y);
   g.rotate(a);

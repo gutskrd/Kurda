@@ -250,7 +250,7 @@ describe('Home', () => {
   it('offers a way back to everything when nothing of a kind is there', async () => {
     openHome([post('a')], { 'GET /home?scope=all&section=dimen&kind=mim': ok({ pages: [], next: null }) });
     await narrowTo('Meme');
-    expect(await screen.findByText('Nothing here yet.')).toBeTruthy();
+    expect(await screen.findByText('Nothing found')).toBeTruthy();
     fireEvent.click(within(screen.getByTestId('civak-list')).getByRole('button', { name: 'Show everything' }));
     expect(await screen.findByText('Words a')).toBeTruthy();
   });
@@ -290,7 +290,7 @@ describe('Home’s pages', () => {
     await screen.findByText('Words a');
     act(() => turnTo(1));
     const end = await screen.findByTestId('rest-page-seen');
-    expect(within(end).getByText('That’s everything new. Time for a break.')).toBeTruthy();
+    expect(within(end).getByText('You’re all caught up')).toBeTruthy();
     expect(within(end).queryByRole('button')).toBeNull();
   });
 
@@ -432,6 +432,28 @@ describe('a post that leaves Home', () => {
       ]),
     );
     stop();
+  });
+
+  it('reads on when every post was put away, and says all is read at the end rather than welcoming a newcomer', async () => {
+    openHome(
+      [post('away1')],
+      {
+        'POST /posts/library/away1/not-interested': ok({ ok: true }),
+        'POST /posts/library/away2/not-interested': ok({ ok: true }),
+        [`GET ${FIRST}&cursor=c1`]: ok({ pages: [post('away2')], next: null }),
+      },
+      { next: 'c1' },
+    );
+    const putAway = async (words: string): Promise<void> => {
+      await screen.findByText(words);
+      fireEvent.click(screen.getByTestId('page-menu'));
+      chooseWay('Not interested');
+      await waitFor(() => expect(screen.queryByText(words)).toBeNull());
+    };
+    await putAway('Words away1');
+    await putAway('Words away2');
+    expect(await screen.findByText('You’re all caught up')).toBeTruthy();
+    expect(screen.queryByText(en['civak.empty.welcome'])).toBeNull();
   });
 
   it('comes back with the reason when the server refuses the mute', async () => {

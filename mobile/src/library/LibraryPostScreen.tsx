@@ -250,7 +250,7 @@ export function LibraryPostScreen({ postId, openGift, onExit }: { postId: string
           {/* A deleted post stays deleted, so its link offers the way back rather than a retry. */}
           {failed.status === 404 ? (
             <View style={styles.missing}>
-              <EmptyState title={t('library.notFound')} action={{ label: t('common.back'), onPress: onExit }} />
+              <EmptyState scene="gone" title={t('library.notFound')} action={{ label: t('common.back'), onPress: onExit }} />
             </View>
           ) : (
             <ErrorRetry message={describeError(failed, t)} onRetry={() => void loadAll()} />
@@ -367,7 +367,6 @@ export function LibraryPostScreen({ postId, openGift, onExit }: { postId: string
                     </Text>
                     <CommentList
                       thread={thread}
-                      closed={post.canReply === false}
                       renderAudio={(url) => <AudioPlayer url={url} />}
                       onReport={(c) =>
                         report({

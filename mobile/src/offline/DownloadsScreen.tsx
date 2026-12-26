@@ -24,7 +24,16 @@ import { layout, radii, spacing, typography } from '../theme/tokens';
 import { useOffline, type KeptUnit } from './OfflineContext';
 import { WaitingNote } from './WaitingNote';
 
-export function DownloadsScreen({ onExit, onLesson }: { onExit: () => void; onLesson: (lessonId: string, courseId: string) => void }): React.JSX.Element {
+export function DownloadsScreen({
+  onExit,
+  onLesson,
+  onLessons,
+}: {
+  onExit: () => void;
+  onLesson: (lessonId: string, courseId: string) => void;
+  /** Leads to the lessons, whose chapters can be kept, while none is. */
+  onLessons: () => void;
+}): React.JSX.Element {
   const offline = useOffline();
   const { colors } = useTheme();
   const { t, locale } = useI18n();
@@ -41,7 +50,7 @@ export function DownloadsScreen({ onExit, onLesson }: { onExit: () => void; onLe
         <ScrollView contentContainerStyle={styles.list}>
           <WaitingNote />
           {units.length === 0 ? (
-            <EmptyState title={t('offline.none')} body={t('offline.noneBody')} />
+            <EmptyState scene="hedgehog" title={t('offline.none')} body={t('offline.noneBody')} action={{ label: t('practice.hub.toLessons'), onPress: onLessons }} />
           ) : (
             <>
               <Text style={[styles.help, dir.text, { color: colors.textSecondary }]}>

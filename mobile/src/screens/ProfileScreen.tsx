@@ -29,6 +29,7 @@ import { OwnSign } from '../kurdish/signs';
 import { Avatar, ownAvatarUrl } from '../profile/Avatar';
 import { Flag, IconOverlay } from '../profile/cosmetic-parts';
 import type { ProfileCosmetics } from '../profile/types';
+import { useClosedHere } from '../parental/supervision';
 import {
   badgesInOrder,
   countryName,
@@ -349,6 +350,12 @@ function AccountProfile() {
   // What you posted, played, reacted to and saved; a pull asks for it again.
   const activity = useProfileActivity({ userId: me?.id ?? user?.id, sections: progress?.sections, own: true, reload: reloadKey });
 
+  const { require } = useAccountGate();
+  const postsClosed = useClosedHere('posts') !== null;
+  const post = (): void => {
+    if (require('post')) navigation.navigate('Compose', activity.active === 'photos' ? { pickPictures: true } : { start: 'write' });
+  };
+
   const face = (
     <Pressable
       onPress={changePhoto}
@@ -560,7 +567,7 @@ function AccountProfile() {
           <ActivityTabs activity={activity} width={windowWidth} />
         </View>
         <View style={styles.bleed}>
-          <ActivityGrid activity={activity} width={windowWidth} />
+          <ActivityGrid activity={activity} width={windowWidth} onPost={postsClosed ? undefined : post} />
         </View>
       </ScrollView>
       <DailySheet

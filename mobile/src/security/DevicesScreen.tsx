@@ -161,7 +161,7 @@ export function DevicesScreen({ onExit }: { onExit: () => void }): React.JSX.Ele
             isEmpty={sessions?.length === 0}
             onRetry={() => void load()}
             skeleton={<DeviceListSkeleton />}
-            empty={<EmptyState title={t('security.devices.empty')} />}
+            empty={<EmptyState scene="cat" title={t('security.devices.empty')} />}
           >
             {() => (
               <>

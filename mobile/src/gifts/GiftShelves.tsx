@@ -16,6 +16,7 @@ import type { GiftCatalog } from './api';
 import { PLUS_LENGTH, PlusGiftArt } from './plusGift';
 import { plusHeld, plusItemOf, type Choice } from './pickerRules';
 import { pickerStyles } from './pickerStyles';
+import { EmptyNote } from '../theme/EmptyState';
 
 /**
  * What the gift picker offers: Hevalo+ first, to whoever may give it; then the gift bag, the small gifts everyone earns,
@@ -84,7 +85,7 @@ export function GiftShelves({
         </View>
       ) : null}
       {items.length === 0 ? (
-        <Text style={[pickerStyles.note, styles.gutter, dir.text, { color: colors.textSecondary }]}>{t('gift.picker.empty')}</Text>
+        <EmptyNote scene="hen" style={styles.gutter}>{t('gift.picker.empty')}</EmptyNote>
       ) : (
         <>
           {catalog.limits?.left != null ? (

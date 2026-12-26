@@ -36,6 +36,8 @@ const TELL_AFTER_MS = 15_000;
 
 export interface HomePagesState {
   pages: HomePageItem[] | null;
+  /** There were posts, and the reader has put every one of them away. */
+  cleared: boolean;
   /** For the Community grid: the kinds there are enough posts of to narrow it to. */
   kinds: readonly string[];
   error: ApiError | null;
@@ -250,6 +252,12 @@ export function useHomePages(query: HomeQuery, closed: boolean, onShared?: () =>
     return () => sub.remove();
   }, [tell]);
 
+  // There were pages, and every one was a post just put away: the ones behind them come at once.
+  const cleared = pages !== null && pages.length > 0 && shown?.length === 0;
+  useEffect(() => {
+    if (cleared && next) loadMore();
+  }, [cleared, next, loadMore]);
+
   const list = useRef(shown);
   list.current = shown;
   const still = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
@@ -273,5 +281,5 @@ export function useHomePages(query: HomeQuery, closed: boolean, onShared?: () =>
     [isGuest, loadMore, tell],
   );
 
-  return { pages: shown, kinds, error, refreshing, more: more ?? (next ? 'more' : 'end'), waiting: fresh !== null, showWaiting, refresh, loadMore, replace, standing };
+  return { pages: shown, cleared, kinds, error, refreshing, more: more ?? (next ? 'more' : 'end'), waiting: fresh !== null, showWaiting, refresh, loadMore, replace, standing };
 }

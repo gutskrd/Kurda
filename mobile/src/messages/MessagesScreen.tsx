@@ -317,15 +317,15 @@ export function MessagesScreen({ view, onViewShown }: { view?: string; onViewSho
     ) : chats === null ? (
       <ConversationsSkeleton />
     ) : typed ? (
-      <Text style={[styles.note, { color: colors.textSecondary }]}>{t('messages.noMatch', { query: query.trim() })}</Text>
+      <EmptyState scene="duck" title={t('messages.noMatch', { query: query.trim() })} part />
     ) : filter === 'unread' ? (
-      <Text style={[styles.note, { color: colors.textSecondary }]}>{t('messages.noUnread')}</Text>
+      <EmptyState scene="tortoise" title={t('messages.noUnread')} part />
     ) : filter === 'groups' ? (
-      <EmptyState title={t('groups.noGroupsYet')} body={t('groups.noGroupsBody')} action={{ label: t('groups.new'), onPress: newGroup }} />
+      <EmptyState scene="hare" title={t('groups.noGroupsYet')} action={{ label: t('groups.new'), onPress: newGroup }} />
     ) : (
       <EmptyState
+        scene="woodpecker"
         title={t('messages.empty')}
-        body={t('messages.empty.body')}
         action={{ label: t('messages.findFriends'), onPress: findFriends }}
         secondary={{ label: t('groups.new'), onPress: newGroup }}
       />
@@ -652,7 +652,6 @@ const styles = StyleSheet.create({
   list: { paddingHorizontal: spacing.sm, paddingTop: spacing.xs },
   listHead: { gap: spacing.sm, paddingHorizontal: spacing.sm, marginBottom: spacing.xs },
   error: { paddingTop: spacing.xxl },
-  note: { textAlign: 'center', fontSize: typography.sizes.text, marginTop: spacing.xl, paddingHorizontal: layout.gutter },
 
   pinned: { alignItems: 'center', gap: spacing.ms, borderRadius: radii.md, padding: spacing.ms },
 

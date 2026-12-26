@@ -472,7 +472,13 @@ function SignedInRoot() {
         </RootStack.Screen>
       ) : null}
       <RootStack.Screen name="Downloads" options={card}>
-        {({ navigation }) => <DownloadsScreen onExit={backFrom(navigation)} onLesson={(lessonId, courseId) => navigation.navigate('Lesson', { lessonId, courseId })} />}
+        {({ navigation }) => (
+          <DownloadsScreen
+            onExit={backFrom(navigation)}
+            onLesson={(lessonId, courseId) => navigation.navigate('Lesson', { lessonId, courseId })}
+            onLessons={() => navigation.popTo('Tabs', { screen: 'Learn', params: { view: 'lessons' } })}
+          />
+        )}
       </RootStack.Screen>
       <RootStack.Screen name="NextLesson" options={{ presentation: 'fullScreenModal' }}>
         {({ navigation }) => (

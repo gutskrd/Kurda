@@ -15,6 +15,7 @@ import { addToGroup } from './api';
 import { groupError } from './groupError';
 import { Loading } from '../theme/Loading';
 import { Pill } from './Pill';
+import { EmptyState } from '../theme/EmptyState';
 
 interface Friend {
   userId: string;
@@ -122,9 +123,9 @@ export function AddFriendsSheet({
           friends === null ? (
             <Loading style={styles.loading} />
           ) : friendless ? (
-            <Text style={[styles.empty, { color: colors.textPrimary }]}>{t('groups.addFriends.noFriends')}</Text>
+            <EmptyState scene="hare" title={t('follow.none.friends')} body={t('groups.addFriends.noFriends')} part />
           ) : (
-            <Text style={[styles.empty, { color: colors.textSecondary }]}>{t('groups.addFriends.empty')}</Text>
+            <EmptyState scene="hare" title={t('groups.addFriends.empty')} part />
           )
         }
         ListFooterComponent={
@@ -152,7 +153,6 @@ const styles = StyleSheet.create({
   sheet: { paddingHorizontal: 0 },
   body: { paddingBottom: spacing.md },
   loading: { marginVertical: spacing.xl },
-  empty: { fontSize: typography.sizes.text, lineHeight: 24, textAlign: 'center', paddingHorizontal: layout.gutter, paddingVertical: spacing.xl },
   row: { alignItems: 'center', gap: spacing.md, minHeight: 60, paddingHorizontal: layout.gutter, paddingVertical: spacing.sm },
   words: { flex: 1, minWidth: 0, gap: 1 },
   name: { fontSize: typography.sizes.text, fontWeight: typography.weights.semibold },

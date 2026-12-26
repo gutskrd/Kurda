@@ -15,7 +15,7 @@ import { useHardwareBack } from '../navigation/hardwareBack';
 import type { RootNavigation } from '../navigation/rootStack';
 import { useDirection } from '../reports/direction';
 import { useSettingsCatalog, type Leaf } from '../settings/catalog';
-import { QuickTile, SettingsCategory, SettingsNote, SettingsPage, useOnOff } from '../settings/list';
+import { QuickTile, SettingsCategory, SettingsPage, useOnOff } from '../settings/list';
 import { VersionLine } from '../settings/VersionLine';
 import { timing } from '../theme/animate';
 import { PREFERENCE_LABEL, THEME_PREFERENCES, type ThemePreference } from '../theme/appearance';
@@ -25,6 +25,7 @@ import { duration } from '../theme/motion';
 import { SearchField } from '../theme/SearchField';
 import { useTheme } from '../theme/ThemeProvider';
 import { layout, spacing, typography } from '../theme/tokens';
+import { EmptyState } from '../theme/EmptyState';
 
 /** The appearance tile's word for each choice: "Automatic" fits a tile where "Match this device" does not. */
 const TILE_LABEL: Record<ThemePreference, 'settings.quick.auto' | (typeof PREFERENCE_LABEL)[ThemePreference]> = {
@@ -220,7 +221,7 @@ function SearchResults({
           <SettingsCategory key={leaf.key} icon={leaf.icon} title={leaf.title} subtitle={leaf.page} onPress={leaf.open} testID={`found-${leaf.key}`} />
         ))}
       </View>
-      {words.length > 0 && found.length === 0 ? <SettingsNote>{t('settings.search.none', { query: query.trim() })}</SettingsNote> : null}
+      {words.length > 0 && found.length === 0 ? <EmptyState scene="duck" title={t('settings.search.none', { query: query.trim() })} part /> : null}
     </Animated.View>
   );
 }

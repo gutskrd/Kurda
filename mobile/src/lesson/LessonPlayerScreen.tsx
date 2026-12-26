@@ -827,7 +827,7 @@ function SessionPlayerBody({
     return (
       <GradientBackground>
         <Stuck
-          art="empty"
+          scene="gone"
           title={t('lesson.closed.title')}
           // A lesson's session lapses after a day; a review's closes only when it is finished.
           detail={t(kind === 'lesson' ? 'lesson.closed.body' : 'review.closed.body')}
@@ -1103,19 +1103,18 @@ function SessionPlayerBody({
   );
 }
 
-/** Something the lesson needed did not arrive (the lesson or its results), said plainly with a retry and a way out. */
-/** A lesson that cannot go on as it is, said as the app says every such screen: Hevalo, the words, another try and a way back. */
+/** A lesson that cannot go on as it is, said as the app says every such screen: a scene, the words, another try and a way back. */
 function Stuck({
   title,
   detail,
-  art = 'offline',
+  scene = 'stork',
   onRetry,
   onExit,
 }: {
   title: string;
   detail?: string;
-  /** `offline` for something that failed, `empty` for a session that simply ended. */
-  art?: 'empty' | 'offline';
+  /** The stork for something that failed, `gone` for a session that simply ended. */
+  scene?: 'stork' | 'gone';
   onRetry?: () => void;
   onExit: () => void;
 }): React.JSX.Element {
@@ -1124,7 +1123,7 @@ function Stuck({
   return (
     <View style={styles.centered}>
       <EmptyState
-        art={art}
+        scene={scene}
         title={title}
         body={detail}
         action={onRetry ? { label: t('common.retry'), onPress: onRetry } : back}

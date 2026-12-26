@@ -31,6 +31,7 @@ import { useDirection } from '../reports/direction';
 import { pageWidth } from '../theme/pageWidth';
 import { shownName } from './format';
 import { NewFollowersRow, type FreshFollowers } from './NewFollowers';
+import { EmptyState } from '../theme/EmptyState';
 
 const WIDTH_RATIO = 0.86;
 
@@ -177,15 +178,7 @@ export function SocialSlide({ open, onClose }: { open: boolean; onClose: () => v
       key: 'friendless',
       starts: true,
       draw: () => (
-        <Pressable
-          onPress={() => go(() => navigation.navigate('Search'))}
-          style={({ pressed }) => [styles.empty, pressed && heldDim]}
-          accessibilityRole="button"
-          accessibilityLabel={t('rail.findPeople')}
-        >
-          <Text style={[styles.emptyText, { color: colors.textSecondary }]}>{t('rail.noFriendsYet')}</Text>
-          <Text style={[styles.emptyLink, { color: colors.primary }]}>{t('rail.findPeople')}</Text>
-        </Pressable>
+        <EmptyState scene="hare" title={t('follow.none.friends')} action={{ label: t('rail.findPeople'), onPress: () => go(() => navigation.navigate('Search')) }} part />
       ),
     });
   }
@@ -292,9 +285,6 @@ const styles = StyleSheet.create({
   detail: { fontSize: typography.sizes.text },
   unread: { minWidth: 22, paddingHorizontal: 6, paddingVertical: 2, borderRadius: radii.pill, alignItems: 'center' },
   unreadText: { fontSize: typography.sizes.text, fontWeight: typography.weights.bold },
-  empty: { gap: spacing.xs, alignItems: 'center', marginTop: spacing.lg },
-  emptyText: { fontSize: typography.sizes.text, textAlign: 'center' },
-  emptyLink: { fontSize: typography.sizes.text, fontWeight: typography.weights.bold },
 });
 
 /*

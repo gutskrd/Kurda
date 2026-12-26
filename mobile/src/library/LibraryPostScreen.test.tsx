@@ -291,7 +291,7 @@ describe('a comment’s author', () => {
     const { client } = open({
       'POST /library/posts/p1/comments': ok(comment('new', { author: undefined, authorId: 'me', body: 'Spas!', createdAt: new Date().toISOString() })),
     });
-    await screen.findByText('No comments yet.');
+    await screen.findByText('No comments yet');
     type('Spas!');
     send();
     await waitFor(() => expect(screen.getByRole('button', { name: 'rojda, open profile' })).toBeTruthy());
@@ -335,7 +335,7 @@ describe('posting a comment', () => {
     const { client } = open({
       'POST /library/posts/p1/comments': ok(comment('new', { author: undefined, authorId: 'me', body: 'Spas!', createdAt: new Date().toISOString() })),
     });
-    await screen.findByText('No comments yet.');
+    await screen.findByText('No comments yet');
     fireEvent.click(screen.getByRole('button', { name: 'Record a voice note' }));
     await waitFor(() => expect(alert).toHaveBeenCalled());
     // Where things stand and what can be done instead; nobody is told to allow anything.
@@ -498,7 +498,7 @@ describe('a post that cannot be read', () => {
   /* A deleted post will not come back on a retry, so its old link leads back instead. */
   it('says a deleted post is gone and offers the way back, not a retry', async () => {
     const { onExit } = open({ 'GET /library/posts/p1': fail({ status: 404, kind: 'client', message: 'not found' }) });
-    expect(await screen.findByText('That post couldn’t be found.')).toBeTruthy();
+    expect(await screen.findByText('That post couldn’t be found')).toBeTruthy();
     expect(screen.queryByRole('button', { name: 'Try again' })).toBeNull();
     fireEvent.click(screen.getByText('Back'));
     expect(onExit).toHaveBeenCalled();
@@ -698,11 +698,10 @@ describe('who may reply', () => {
     expect(screen.getByText('comment c1')).toBeTruthy();
   });
 
-  it('does not invite a first comment where the reader may not reply', async () => {
+  it('says there are no comments yet where the reader may not reply either', async () => {
     open({ 'GET /library/posts/p1': ok(theirs({ replyRule: 'author', canReply: false })) });
     await screen.findByTestId('replies-closed');
-    expect(await screen.findByText('No comments yet.')).toBeTruthy();
-    expect(screen.queryByText('Be the first to say something.')).toBeNull();
+    expect(await screen.findByText('No comments yet')).toBeTruthy();
   });
 
   it('keeps the reply bar for a reader the rule lets in', async () => {
@@ -714,7 +713,7 @@ describe('who may reply', () => {
   it('says so in a word when replies closed since the page was read, and gives the bar way to the locked line', async () => {
     const said = watchNotices();
     open({ 'GET /library/posts/p1': ok(theirs({ replyRule: 'friends', canReply: true })), 'POST /library/posts/p1/comments': fail({ status: 403, code: 'REPLIES_CLOSED' }) });
-    await screen.findByText('No comments yet.');
+    await screen.findByText('No comments yet');
     type('Silav');
     send();
     await waitFor(() => expect(said).toHaveBeenCalledWith('Only the author’s friends can reply'));

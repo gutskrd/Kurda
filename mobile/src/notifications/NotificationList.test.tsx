@@ -166,7 +166,7 @@ describe('the notification list', () => {
   it('says it is all caught up with nothing in it, with one way on', async () => {
     serve([]);
     renderWithProviders(<NotificationList />);
-    expect(await screen.findByText('You’re all caught up.')).toBeTruthy();
+    expect(await screen.findByText('You’re all caught up')).toBeTruthy();
     expect(screen.getByText('Game invites, gifts, badges and news from Hevalo will show up here.')).toBeTruthy();
     // The one way on: finding the friends most of this list comes from.
     await settle();

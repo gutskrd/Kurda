@@ -111,7 +111,8 @@ describe('the letters screen', () => {
     testAuth.client = fakeClient({ 'GET /letters?landings=1': ok(home()) });
     renderWithProviders(<LettersScreen onExit={() => undefined} />);
     expect(await screen.findByTestId('letters-write')).toBeTruthy();
-    expect(screen.getByText('No pen pals yet. Call a bird to your window, or send yours out, and someone will write back.')).toBeTruthy();
+    expect(screen.getByText('No pen pals yet')).toBeTruthy();
+    expect(screen.getByText('Call a bird to your window, or send yours out, and someone will write back.')).toBeTruthy();
   });
 
   it('asks for a birth month before anybody can write, and opens it in Settings', async () => {

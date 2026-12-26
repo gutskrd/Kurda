@@ -104,7 +104,6 @@ export function PageComments({ item, onChanged, onClose }: { item: FeedItem; onC
       <SheetScrollView ref={list} style={styles.list} contentContainerStyle={styles.body} keyboardShouldPersistTaps="handled" keyboardDismissMode="interactive">
         <CommentList
           thread={thread}
-          closed={closed}
           renderAudio={(url) => <AudioPlayer url={url} />}
           onReport={(c) =>
             report({

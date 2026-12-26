@@ -33,6 +33,7 @@ import { equip, inventory, membersSet, setIconVisibility, type CosmeticSlot, typ
 import { Avatar, ownAvatarUrl } from './Avatar';
 import { TagPill } from './TagPill';
 import { Loading } from '../theme/Loading';
+import { EmptyNote } from '../theme/EmptyState';
 
 type Kind = ItemCategory;
 
@@ -325,7 +326,7 @@ export function CosmeticPicker({
           <View onLayout={(e) => setWidth(e.nativeEvent.layout.width)}>
             {ownOfKind.length === 0 && ofKind.length === 0 && empty ? (
               <View style={[styles.emptyBox, { backgroundColor: colors.glassFill }]}>
-                <Text style={[styles.empty, dir.text, { color: colors.textSecondary }]}>{t(empty.text)}</Text>
+                <EmptyNote scene="hedgehog">{t(empty.text)}</EmptyNote>
                 <View style={[styles.ways, { flexDirection: dir.row }]}>
                   {empty.ways.map((way) => (
                     <ClayButton key={way.to} label={t(way.action)} onPress={() => navigation.navigate(way.to)} />
@@ -359,9 +360,9 @@ export function CosmeticPicker({
                 ) : null}
               </View>
             ) : shown.length === 0 ? (
-              <Text style={[styles.empty, dir.text, { color: colors.textSecondary }]} accessibilityLiveRegion="polite">
-                {t('shop.noMatches.title')}
-              </Text>
+              <View accessibilityLiveRegion="polite">
+                <EmptyNote scene="duck">{t('empty.noMatch')}</EmptyNote>
+              </View>
             ) : (
               <View style={[styles.grid, { flexDirection: dir.row }]}>{tiles}</View>
             )}
@@ -408,7 +409,6 @@ const styles = StyleSheet.create({
   infoName: { fontSize: typography.sizes.text, fontWeight: typography.weights.semibold },
   infoText: { fontSize: typography.sizes.text, lineHeight: 23 },
   emptyBox: { gap: spacing.sm, padding: spacing.md, borderRadius: radii.md },
-  empty: { fontSize: typography.sizes.text, lineHeight: 23 },
   start: { alignSelf: 'flex-start' },
   end: { alignSelf: 'flex-end' },
   error: { fontSize: typography.sizes.text },

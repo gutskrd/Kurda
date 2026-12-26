@@ -128,7 +128,7 @@ describe('somebody else’s people', () => {
     await waitFor(() => expect(names()).toEqual(['Berfin']));
     expect(client.calls.some((c) => c.path.endsWith('q=be'))).toBe(false);
     fireEvent.change(field, { target: { value: 'x' } });
-    expect(await screen.findByText('No one found.')).toBeTruthy();
+    expect(await screen.findByText('No one found')).toBeTruthy();
     // Cleared, the whole list is back as it was.
     fireEvent.change(field, { target: { value: '' } });
     await waitFor(() => expect(names()).toEqual(['Azad', 'Berfin']));

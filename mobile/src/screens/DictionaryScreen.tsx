@@ -221,7 +221,7 @@ export function DictionaryScreen({ onBack }: { onBack: () => void }) {
             onRetry={() => setRetryKey((k) => k + 1)}
           />
         ) : settled && results.length === 0 ? (
-          <EmptyState title={t('dictionary.noResults', { query: query.trim() })} />
+          <EmptyState scene="duck" title={t('dictionary.noResults', { query: query.trim() })} />
         ) : null}
 
         <FlatList<SavedWord | SearchHit>

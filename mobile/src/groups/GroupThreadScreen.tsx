@@ -709,7 +709,7 @@ export function GroupThreadScreen({
             <ClubThreadSkeleton />
           ) : notFound ? (
             <ScrollView contentContainerStyle={styles.centred}>
-              <EmptyState title={t('groups.missing.title')} body={t('groups.missing.body')} action={{ label: t('groups.missing.back'), onPress: onExit }} />
+              <EmptyState scene="gone" title={t('groups.missing.title')} body={t('groups.missing.body')} action={{ label: t('groups.missing.back'), onPress: onExit }} />
             </ScrollView>
           ) : outside ? (
             <ScrollView contentContainerStyle={styles.centred}>

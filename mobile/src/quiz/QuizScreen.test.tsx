@@ -178,7 +178,7 @@ describe('QuizScreen, the start', () => {
     const offline = fail({ kind: 'network', status: undefined });
     testAuth.client = fakeClient({ ...quiet, 'GET /mp/quiz/availability': () => (reachable ? offered(true)['GET /mp/quiz/availability'] : offline) });
     renderWithProviders(<QuizScreen onExit={() => undefined} />);
-    expect(await screen.findByText('Can’t reach Hevalo right now. Check your connection and try again.')).toBeTruthy();
+    expect(await screen.findByText('Couldn’t load this')).toBeTruthy();
     expect(screen.queryByText('Şeva Pirsan isn’t available in Kurmancî or Soranî yet.')).toBeNull();
     reachable = true;
     fireEvent.click(screen.getByRole('button', { name: 'Try again' }));

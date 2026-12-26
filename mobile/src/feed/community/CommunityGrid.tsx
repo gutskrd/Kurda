@@ -227,7 +227,7 @@ export function CommunityGrid({
             </AsyncBoundary>
           ) : (
             <View style={styles.empty}>
-              <EmptyState title={t('civak.empty')} body={t('civak.empty.body')} action={{ label: t('post.open'), onPress: onCompose }} />
+              <EmptyState scene="ladybird" title={t('civak.empty')} action={{ label: t('post.open'), onPress: onCompose }} />
             </View>
           )
         }

@@ -73,9 +73,9 @@ export function PeopleScreen({ userId, name, list: first, onExit }: { userId: st
 
   const findPeople = useCallback(() => navigation.navigate('Search'), [navigation]);
   const empty = useMemo(() => {
-    if (query.trim() !== '') return <EmptyState title={t('friends.noResults')} />;
-    if (!own || list === 'followers') return <EmptyState title={t(NONE[list])} />;
-    return <EmptyState title={t(NONE[list])} body={list === 'friends' ? t('follow.howFriends') : undefined} action={{ label: t('messages.findFriends'), onPress: findPeople }} />;
+    if (query.trim() !== '') return <EmptyState scene="duck" title={t('friends.noResults')} />;
+    if (!own || list === 'followers') return <EmptyState scene="hare" title={t(NONE[list])} />;
+    return <EmptyState scene="hare" title={t(NONE[list])} body={list === 'friends' ? t('follow.howFriends') : undefined} action={{ label: t('messages.findFriends'), onPress: findPeople }} />;
   }, [query, own, list, t, findPeople]);
 
   return (

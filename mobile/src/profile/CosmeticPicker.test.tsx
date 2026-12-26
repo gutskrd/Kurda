@@ -272,7 +272,7 @@ describe('the inventory (Edit profile → Cosmetics)', () => {
     expect(screen.queryByRole('button', { name: 'Kilîma 3' })).toBeNull();
 
     fireEvent.change(field, { target: { value: 'xyzzy' } });
-    expect(screen.getByText('Nothing matches that')).toBeTruthy();
+    expect(screen.getByText('Nothing found')).toBeTruthy();
 
     // Eight or fewer: no field.
     fireEvent.click(screen.getByRole('tab', { name: 'Icons, 0 items' }));

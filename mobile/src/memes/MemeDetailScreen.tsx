@@ -115,7 +115,7 @@ export function MemeDetailScreen({ postId, onExit }: { postId: string; onExit: (
           {/* A deleted picture stays deleted, so its link offers the way back rather than a retry. */}
           {failed.status === 404 ? (
             <View style={styles.missing}>
-              <EmptyState title={t('memes.notFound')} action={{ label: t('common.back'), onPress: onExit }} />
+              <EmptyState scene="gone" title={t('memes.notFound')} action={{ label: t('common.back'), onPress: onExit }} />
             </View>
           ) : (
             <ErrorRetry message={describeError(failed, t)} onRetry={() => void loadAll()} />

@@ -319,7 +319,7 @@ export function LessonsView({
       return (
         <View style={styles.away}>
           <EmptyState
-            art="offline"
+            scene="stork"
             title={t('net.loadFailed')}
             body={t('offline.roadAway')}
             action={{ label: t('offline.downloads'), onPress: () => navigation.navigate('Downloads') }}
@@ -420,7 +420,7 @@ export function LessonsView({
         ) : loading ? (
           <CourseSkeleton />
         ) : (
-          <EmptyState title={t('learn.noCourses')} />
+          <EmptyState scene="hen" title={t('learn.noCourses')} />
         )}
 
       </ScrollView>

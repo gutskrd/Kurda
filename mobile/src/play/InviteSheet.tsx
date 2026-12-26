@@ -63,6 +63,7 @@ import { RoundNote, RoundPlayed, useDailyRound, type DailyRound } from '../games
 import { pressedDim } from '../theme/motion';
 import { dialectNameKey } from '../i18n/dialectName';
 import { useReader } from '../games/reader';
+import { EmptyNote } from '../theme/EmptyState';
 
 /** Where the sheet was opened from, which decides what it makes and where a card goes. */
 export type InviteTarget =
@@ -606,7 +607,7 @@ export function InviteSheet({
                     />
                   </View>
                   {storyDisabled ? (
-                    <Note icon="story">{t(dialect === 'sorani' ? 'stories.empty.sorani' : 'stories.empty.kurmanci')}</Note>
+                    <EmptyNote scene="hen">{t(dialect === 'sorani' ? 'stories.empty.sorani' : 'stories.empty.kurmanci')}</EmptyNote>
                   ) : (
                     <StoryPresetFields state={{ ...story, dialect }} onChange={setStory} stories={stories} canHostOpen={canHostOpen} />
                   )}

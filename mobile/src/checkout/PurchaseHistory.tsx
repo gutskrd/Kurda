@@ -7,6 +7,7 @@ import { useI18n } from '../i18n/I18nContext';
 import type { TranslationKey } from '../i18n/translations';
 import { SettingsNote, SettingsNotRead, SettingsRow, SettingsSection } from '../settings/list';
 import { SkeletonList } from '../theme/Skeleton';
+import { EmptyState } from '../theme/EmptyState';
 
 /**
  * Purchase history (GET /me/iap/receipts): the account's own subscriptions to Hevalo+ and the Zêr packs it bought, each
@@ -63,9 +64,7 @@ export function PurchaseHistory(): React.JSX.Element {
   const { receipts, subscriptions } = history;
   if (receipts.length === 0 && subscriptions.length === 0) {
     return (
-      <SettingsSection first>
-        <SettingsNote>{t('checkout.history.empty')}</SettingsNote>
-      </SettingsSection>
+      <EmptyState scene="hedgehog" title={t('checkout.history.empty')} />
     );
   }
   return (

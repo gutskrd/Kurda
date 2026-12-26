@@ -286,19 +286,21 @@ export function CivakScreen({
               <AsyncBoundary loading={!home.error} error={home.error} onRetry={() => void refresh()} skeleton={<PageSkeleton />}>
                 {null}
               </AsyncBoundary>
+            ) : home.cleared ? (
+              home.more === 'end' ? <EmptyState scene="tortoise" title={t('feed.caughtUp.title')} /> : <PageSkeleton />
             ) : scope === 'following' ? (
-              <EmptyState title={t('page.following.empty')} action={{ label: t('civak.empty.findPeople'), onPress: () => navigation.navigate('Search') }} />
+              <EmptyState scene="cat" title={t('page.following.empty')} action={{ label: t('civak.empty.findPeople'), onPress: () => navigation.navigate('Search') }} />
             ) : plain ? (
               <EmptyState
+                scene="hare"
                 title={t('civak.empty.welcome')}
-                body={t('civak.empty.body')}
                 action={{ label: t('civak.empty.findPeople'), onPress: () => navigation.navigate('Search') }}
                 secondary={{ label: t('civak.empty.write'), onPress: compose }}
               />
             ) : (
               <EmptyState
-                title={t('civak.empty')}
-                body={t('civak.empty.body')}
+                scene="duck"
+                title={t('empty.noMatch')}
                 action={{ label: t('civak.filter.clear'), onPress: () => choose(plainFilter(plainSort)) }}
                 secondary={{ label: t('post.open'), onPress: compose }}
               />

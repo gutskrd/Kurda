@@ -143,7 +143,7 @@ describe('the games list', () => {
     const client = fakeClient({ ...base, 'GET /games/availability?dialect=kmr': () => (reachable ? availability([game('memory-thief')]) : offline) });
     testAuth.client = client;
     renderWithProviders(<GamesView />);
-    const said = 'Can’t reach Hevalo right now. Check your connection and try again.';
+    const said = 'Couldn’t load this';
     expect(await screen.findByText(said)).toBeTruthy();
     const asked = () => client.calls.filter((c) => c.path === '/games/availability?dialect=kmr').length;
     const before = asked();

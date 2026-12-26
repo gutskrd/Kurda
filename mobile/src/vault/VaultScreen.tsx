@@ -37,6 +37,7 @@ import { SellSheet, VaultGiftArt } from './SellSheet';
 import { VaultDoor } from './VaultDoor';
 import { KEEP_WORDS, counted, percent, resetDay, saleDay, shortDay, useVaultEntry } from './words';
 import { useTakenAt } from './takenAt';
+import { EmptyNote } from '../theme/EmptyState';
 
 /**
  * Xezîne, the gift vault (shared vault.ts, api/src/vault): where a Hevalo+ member sells gifts they were given back to
@@ -186,7 +187,7 @@ function Open({
 
       <Section title={t('vault.gifts')}>
         {sellable.length === 0 ? (
-          <Text style={[styles.quiet, dir.text, { color: colors.textSecondary }]}>{t('vault.empty')}</Text>
+          <EmptyNote scene="hedgehog">{t('vault.empty')}</EmptyNote>
         ) : (
           <GlassCard padding="tight" contentStyle={styles.list}>
             {sellable.map((item, i) => (

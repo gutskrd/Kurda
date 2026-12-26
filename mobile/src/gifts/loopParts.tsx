@@ -1,4 +1,4 @@
-import { useEffect, useMemo } from 'react';
+import { useEffect, useMemo, type ReactNode } from 'react';
 import { Animated, Easing, type ViewStyle } from 'react-native';
 import { giftLoopMoves, type GiftLoopKey, type GiftLoopLayer } from '@kurda/shared';
 import { Picture } from '../theme/Picture';
@@ -31,28 +31,24 @@ export function useLoopClocks(layers: readonly GiftLoopLayer[], playing: boolean
 type Motion = Animated.WithAnimatedObject<ViewStyle>;
 
 /** One layer in its own box over the frame, moved, turned and scaled about its origin along its keys. */
-export function LoopPart({
-  layer,
-  src,
-  unit,
-  clock,
-  onLoad,
-  onError,
-}: {
-  layer: GiftLoopLayer;
-  src: string;
-  unit: number;
-  clock: Animated.Value;
-  onLoad: () => void;
-  onError: () => void;
-}): React.JSX.Element {
+export function LoopPart({ src, onLoad, onError, ...part }: { layer: GiftLoopLayer; src: string; unit: number; clock: Animated.Value; onLoad: () => void; onError: () => void }): React.JSX.Element {
+  const [, , w, h] = part.layer.box;
+  return (
+    <MovingPart {...part}>
+      <Picture uri={src} style={{ width: w * part.unit, height: h * part.unit }} onLoad={onLoad} onError={onError} />
+    </MovingPart>
+  );
+}
+
+/** The place and the movement of one layer, around whatever draws it. */
+export function MovingPart({ layer, unit, clock, children }: { layer: GiftLoopLayer; unit: number; clock: Animated.Value; children: ReactNode }): React.JSX.Element {
   const motion = useMemo(() => styleOf(layer, clock, unit), [layer, clock, unit]);
   const [x, y, w, h] = layer.box;
   const [ox, oy] = layer.origin;
   const place: ViewStyle = { position: 'absolute', left: x * unit, top: y * unit, width: w * unit, height: h * unit, transformOrigin: pointOrigin((ox - x) * unit, (oy - y) * unit) };
   return (
     <Animated.View style={[place, motion]} pointerEvents="none">
-      <Picture uri={src} style={{ width: w * unit, height: h * unit }} onLoad={onLoad} onError={onError} />
+      {children}
     </Animated.View>
   );
 }
