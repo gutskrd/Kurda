@@ -7,6 +7,7 @@ import { useDirection } from '../reports/direction';
 import { PressableScale } from '../theme/MotionParts';
 import { Text } from '../theme/Text';
 import { useTheme } from '../theme/ThemeProvider';
+import { usePageWidth } from '../theme/pageWidth';
 import { radii, spacing, typography } from '../theme/tokens';
 
 export interface Person {
@@ -19,7 +20,16 @@ export interface Person {
 }
 
 /** A face large enough to know someone by without reading their name. */
-export const ROW_FACE = 56;
+const FACE = 56;
+/** On a narrow phone, where the name needs the room more. */
+const SNUG_FACE = 48;
+/** The page width from which a row has room for the large face, a name and a button with its picture. */
+export const ROOMY_ROW = 375;
+
+export function useRowFace(): number {
+  return usePageWidth() >= ROOMY_ROW ? FACE : SNUG_FACE;
+}
+
 /** From this text size on, the buttons stand under the name, which would have no room beside them. */
 const LARGE_TEXT = 1.35;
 const DOT = 16;
@@ -34,13 +44,14 @@ export function PersonRow({ person, line, onOpen, children }: { person: Person; 
   const { t } = useI18n();
   const dir = useDirection();
   const stacked = useWindowDimensions().fontScale >= LARGE_TEXT;
+  const face = useRowFace();
   const name = person.displayName || person.username;
   const under = line ?? (person.online ? t('profile.online') : person.displayName ? atHandle(person.username) : null);
   // The person and the row's buttons side by side, never nested: a screen reader reaches only the outer of two nested buttons.
   return (
     <View style={[styles.row, { backgroundColor: colors.glassFill }, stacked ? styles.stacked : { flexDirection: dir.row }]}>
       <PressableScale
-        style={[styles.who, !stacked && styles.beside, { flexDirection: dir.row }]}
+        style={[styles.who, face === SNUG_FACE && styles.snug, !stacked && styles.beside, { flexDirection: dir.row }]}
         onPress={onOpen}
         accessibilityRole="button"
         accessibilityLabel={
@@ -50,7 +61,7 @@ export function PersonRow({ person, line, onOpen, children }: { person: Person; 
         }
       >
         <View>
-          <Avatar name={name} size={ROW_FACE} photoUrl={person.avatarUrl ?? undefined} />
+          <Avatar name={name} size={face} photoUrl={person.avatarUrl ?? undefined} />
           {person.online ? (
             <View
               style={[styles.dot, dir.row === 'row-reverse' ? styles.dotLeft : styles.dotRight, { backgroundColor: colors.success, borderColor: colors.surface }]}
@@ -79,6 +90,7 @@ const styles = StyleSheet.create({
   row: { alignItems: 'center', gap: spacing.sm, borderRadius: radii.lg, padding: spacing.ms },
   stacked: { alignItems: 'stretch' },
   who: { alignItems: 'center', gap: spacing.ms },
+  snug: { gap: spacing.sm },
   beside: { flex: 1 },
   buttons: { alignItems: 'center', gap: spacing.xs + 2 },
   below: { justifyContent: 'flex-end' },

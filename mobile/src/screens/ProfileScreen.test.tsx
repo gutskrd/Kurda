@@ -211,8 +211,8 @@ describe('your profile', () => {
       expect(button.querySelector('svg')).toBeNull();
       expect(getComputedStyle(button.querySelector('div') ?? button).whiteSpace).toBe('nowrap');
     }
-    expect(edit.textContent).toBe('Edit profile');
-    expect(share.textContent).toBe('Share profile');
+    expect([edit.textContent, share.textContent]).toEqual(['Edit', 'Share']);
+    expect([edit, share].map((button) => button.getAttribute('aria-label'))).toEqual(['Edit profile', 'Share profile']);
   });
 
   it('shows no made-up badge count when the public profile does not answer', async () => {
