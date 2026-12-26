@@ -190,7 +190,7 @@ describe('the grid', () => {
     const decor = { paper: { style: 'lined', tone: 'cream', ink: 'navy' }, strokes: [], notes: [], stickers: [{ ...star, on: 0 }, { ...star, on: 0 }, { ...star, on: 1 }] };
     open({ own: true }, { [OPENS]: ok({ items: [post('m1', { imageUrl: images[0]!.url, images, decor })] }) });
     const tile = await screen.findByRole('button', { name: 'Story: Çîroka min, 2 pictures' });
-    expect(tile.querySelectorAll('svg[data-xml="drawn"]')).toHaveLength(2);
+    expect(tile.querySelectorAll('img[src*="/stickers/"]')).toHaveLength(2);
   });
 
   it('draws a game as its cover with the result, unlinked', async () => {

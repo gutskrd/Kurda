@@ -18,7 +18,6 @@ import {
   PAPER_TONES,
   PAPER_TOP,
   PAPER_W,
-  STICKERS,
   STICKERS_MAX,
   STICKER_SIZE,
   STICKER_SIZES,
@@ -49,6 +48,7 @@ import {
   type PaperSticker,
   type PaperStroke,
 } from './letter-paper.js';
+import { STICKERS } from './stickers.js';
 
 const paper = { style: 'margin', tone: 'sky', ink: 'teal' } as const;
 const line = (over: Partial<PaperStroke> = {}): PaperStroke => ({ tool: 'pen', color: 'navy', width: 4, points: [100, 200, 140, 230, 200, 260], ...over });

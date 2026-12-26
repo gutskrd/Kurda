@@ -7,7 +7,7 @@ import type { GiftCard } from './gifts.js';
 import type { Mention } from './mentions.js';
 import { isMissingRoute, type LobbyCard, type PlayGame } from './play.js';
 import type { ChatRoj } from './roj.js';
-import type { StickerKind } from './letter-paper.js';
+import type { StickerKind } from './stickers.js';
 
 export const CHAT_MESSAGE_KINDS = ['text', 'gift', 'game', 'thanks', 'sticker'] as const;
 export type ChatMessageKind = (typeof CHAT_MESSAGE_KINDS)[number];

@@ -221,11 +221,37 @@ export function leaf(pic, from, to, wide, { bow = 0.15, light = '#8aa565', dark 
 }
 
 /** The shape a sticker is cut to: `wide` round what is painted, with no slits left in the narrow places. */
-export function edging(a, wide, w, h) {
-  const CLOSE = 2.4;
+export function edging(a, wide, w, h, close = 2.4) {
   const d = depth(a, w, h);
-  const out = depth(d.map((v) => (v > -wide - CLOSE ? 1 : 0)), w, h);
-  return out.map((v) => step(CLOSE - 0.08, CLOSE + 0.08, v));
+  const out = depth(d.map((v) => (v > -wide - close ? 1 : 0)), w, h);
+  return out.map((v) => step(close - 0.08, close + 0.08, v));
+}
+
+/** Closes the gaps of an edge that are shut in on all sides and smaller than `most` square units, where the page would show as a spot. */
+export function filledIn(m, w, h, most = 90) {
+  const seen = new Uint8Array(w * h);
+  const out = m.slice();
+  for (let start = 0; start < m.length; start++) {
+    if (seen[start] || m[start] > 0.5) continue;
+    const gap = [start];
+    let open = false;
+    seen[start] = 1;
+    for (let k = 0; k < gap.length; k++) {
+      const i = gap[k];
+      const x = i % w;
+      const y = (i - x) / w;
+      if (!x || !y || x === w - 1 || y === h - 1) open = true;
+      for (const n of [x ? i - 1 : i, x < w - 1 ? i + 1 : i, y ? i - w : i, y < h - 1 ? i + w : i]) {
+        if (seen[n] || m[n] > 0.5) continue;
+        seen[n] = 1;
+        gap.push(n);
+      }
+    }
+    if (open || gap.length > most * U * U) continue;
+    // The rim of the gap is half covered already; it is closed with it.
+    for (const i of gap) for (let dy = -2; dy <= 2; dy++) for (let dx = -2; dx <= 2; dx++) out[i + dy * w + dx] = 1;
+  }
+  return out;
 }
 
 /** The same picture with room round it, for an edge or a shade that reaches past its square. */
@@ -241,10 +267,10 @@ export function roomy(pic, room = 5) {
 }
 
 /** The white edge a sticker is cut out with. */
-export function cutOut(pic, wide = 1.7, colour = hex('#fffdf8')) {
+export function cutOut(pic, wide = 1.7, { colour = hex('#fffdf8'), close } = {}) {
   const whole = roomy(pic);
   const under = new Picture(whole.w, whole.h);
-  under.lay(edging(whole.a, wide, whole.w, whole.h), colour);
+  under.lay(filledIn(edging(whole.a, wide, whole.w, whole.h, close), whole.w, whole.h), colour);
   // The picture goes back on over its white.
   under.lay(whole.a, (x, y, i) => [whole.rgb[i * 3], whole.rgb[i * 3 + 1], whole.rgb[i * 3 + 2]]);
   return under.shade({ dark: 0.26 });

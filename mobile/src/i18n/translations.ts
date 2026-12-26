@@ -5916,6 +5916,7 @@ export type TranslationKey =
   | 'letters.sticker.holdHint'
   | 'letters.sticker.name.logo'
   | 'letters.sticker.name.three'
+  | 'letters.sticker.name.threeCut'
   | 'letters.sticker.name.hamo'
   | 'letters.sticker.name.xezo'
   | 'letters.sticker.name.peek'

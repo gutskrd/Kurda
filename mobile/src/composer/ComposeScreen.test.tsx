@@ -1146,7 +1146,7 @@ describe('stickers on a post', () => {
   }
   /** The middle of a picture 800 by 600, in its own units. */
   const MIDDLE = { x: 500, y: 375 };
-  const drawnOn = (testID: string) => screen.getByTestId(testID).querySelectorAll('svg[data-xml="drawn"]').length;
+  const drawnOn = (testID: string) => screen.getByTestId(testID).querySelectorAll('img[src*="/stickers/"]').length;
 
   it('sticks stickers on a picture opened from its print, shows them on it, and posts them with it without sending the picture again', async () => {
     const client = fakeClient({ [DRAFTS]: ok({ posts: [] }), 'POST /library/posts': ok(created()) });
@@ -1176,7 +1176,7 @@ describe('stickers on a post', () => {
           notes: [],
           stickers: [
             { kind: 'hevalo', x: MIDDLE.x, y: MIDDLE.y, size: STICKER_SIZE, turn: -6, on: 1 },
-            { kind: 'gift', x: 419, y: 450, size: STICKER_SIZE, turn: 5, on: 1 },
+            { kind: 'gift', x: 356, y: 507, size: STICKER_SIZE, turn: 5, on: 1 },
           ],
         },
       }),

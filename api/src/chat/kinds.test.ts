@@ -27,7 +27,7 @@ describe('message kinds', () => {
     expect(stickerRef({ ...row({ kind: 'sticker', sticker: 'tea' }), body: 'Removed by Hevalo' })).toBeNull();
     expect(stickerRef({ ...row({ kind: 'sticker', sticker: 'a-later-one' }), body: null })).toBeNull();
     expect(stickerRef({ ...row({ kind: 'text', sticker: 'tea' }), body: null })).toBeNull();
-    expect(stickerWords('tea')).toBe('Sticker: A glass of tea');
+    expect(stickerWords('tea')).toBe('Sticker: Glass of tea');
     expect(stickerWords(null)).toBeNull();
   });
 

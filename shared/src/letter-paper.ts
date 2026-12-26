@@ -15,7 +15,7 @@ import { isRecord, stripControlChars } from './sanitize.js';
 import { mix } from './art/svg.js';
 import { DEFAULT_WRITING_FONT, isWritingFont, type WritingFont } from './writing-fonts.js';
 import type { PostSides } from './post-composer.js';
-import { PAINTED_STICKERS, isPaintedSticker, stickerSays, type PaintedSticker } from './stickers.js';
+import { isStickerKind, stickerSays, type StickerKind } from './stickers.js';
 
 // ───────────────────────────────────────────────────────────── the page
 
@@ -186,25 +186,6 @@ export interface PaperNote {
 }
 
 /**
- * The stickers a sheet or a post's picture may carry: pictures from the app's own art, so unlike a drawing they need no
- * picture check and may go anywhere notes may. Some are drawn (art/stickers.ts), in the website's three trays: Hevalo's
- * own things, Kurdish ones, and a few for any mood. The rest are painted (stickers.ts), which also holds the phone's trays.
- */
-export const STICKER_SETS = {
-  hevalo: ['hevalo', 'streak', 'zer', 'gift', 'chest', 'pigeon', 'book', 'trophy'],
-  kurdish: ['tea', 'saz', 'narcissus', 'pomegranate', 'mountains', 'newroz', 'kilim', 'rose'],
-  mood: ['heart', 'star', 'sparkle', 'moon', 'rainbow', 'cloud'],
-} as const;
-export type StickerSet = keyof typeof STICKER_SETS;
-export const DRAWN_STICKERS = [...STICKER_SETS.hevalo, ...STICKER_SETS.kurdish, ...STICKER_SETS.mood] as const;
-/** The stickers drawn as pictures of paths; the painted ones (stickers.ts) are files. */
-export type DrawnSticker = (typeof DRAWN_STICKERS)[number];
-export type StickerKind = DrawnSticker | PaintedSticker;
-export const STICKERS: readonly StickerKind[] = [...DRAWN_STICKERS, ...PAINTED_STICKERS];
-const STUCK: ReadonlySet<string> = new Set(STICKERS);
-export const isStickerKind = (kind: unknown): kind is StickerKind => typeof kind === 'string' && STUCK.has(kind);
-
-/**
  * A sticker on the page: its centre and width in page units, turned −45…45 degrees. One stuck on a post's picture says
  * which (`on`, counting from 0 in the post's order), and its centre and width are then in the picture's own units:
  * `PICTURE_W` across it and the same units down, so it keeps its place and shape at any size the picture is shown.
@@ -261,14 +242,12 @@ export const NOTE_TURN_MAX = 15;
 export const NOTE_TEXT: Readonly<Record<NoteSize, number>> = { s: 30, m: 42, l: 58 };
 /** Stickers on one sheet. */
 export const STICKERS_MAX = 12;
-/** A sticker's width in page units: as first placed, and at its smallest and largest. */
-export const STICKER_SIZE = 170;
-export const STICKER_SIZES: readonly [min: number, max: number] = [80, 640];
-/** A painted sticker lands larger than a drawn one, being whole scenes, and larger again where it is to be read. */
-const PAINTED_SIZE = 300;
+/** A sticker's width in page units: as first placed, larger where it is to be read, and at its smallest and largest. */
+export const STICKER_SIZE = 300;
 const WORDED_SIZE = 380;
+export const STICKER_SIZES: readonly [min: number, max: number] = [80, 640];
 /** The width a sticker lands at. */
-export const stickerSize = (kind: StickerKind): number => (!isPaintedSticker(kind) ? STICKER_SIZE : stickerSays(kind) ? WORDED_SIZE : PAINTED_SIZE);
+export const stickerSize = (kind: StickerKind): number => (stickerSays(kind) ? WORDED_SIZE : STICKER_SIZE);
 /** How far a sticker may be turned either way, in degrees. */
 export const STICKER_TURN_MAX = 45;
 /** How far apart new stickers land on their spiral, as a share of a sticker, and how each leans as first stuck on. */

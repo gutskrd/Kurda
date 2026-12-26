@@ -181,7 +181,8 @@ import { detectiveStrangerSvg, detectiveSuspectSvg } from './suspects.js';
 import { DETECTIVE_SUSPECT_ICONS, type DetectiveSuspectIcon } from '../games/detective/rules.js';
 import { VALLEY, warm } from './valley.js';
 import { WORD_PICTURES as SHARED_WORD_PICTURES, wordPictureSvg as sharedWordPictureSvg } from '../index.js';
-import { DRAW_TOOLS, PAINTS, PAPER_H, PAPER_STYLES, PAPER_TONES, PAPER_W, DRAWN_STICKERS, paperColors, type PaperSticker, type PaperStroke } from '../letter-paper.js';
+import { DRAW_TOOLS, PAINTS, PAPER_H, PAPER_STYLES, PAPER_TONES, PAPER_W, paperColors, type PaperSticker, type PaperStroke } from '../letter-paper.js';
+import { STICKERS } from '../stickers.js';
 import { TREE_HEALTHS, TREE_SPECIES, TREE_STAGES, type TreeStage } from '../tree.js';
 import { escapeXml } from './svg.js';
 import { BADGES as CATALOGUE, BADGE_FAMILIES as CATALOGUE_FAMILIES, BADGE_TIERS as CATALOGUE_TIERS } from '../badges.js';
@@ -2966,25 +2967,26 @@ describe('a letter’s paper', () => {
 
   it('sticks the stickers over the lines and the drawing, each placed by its centre, turn and width', () => {
     const paper = { style: 'lined', tone: 'cream', ink: 'navy' } as const;
-    const stickers: PaperSticker[] = DRAWN_STICKERS.map((kind, i) => ({ kind, x: 100 + (i % 6) * 160, y: 200 + Math.floor(i / 6) * 220, size: 120, turn: (i % 5) * 9 - 18 }));
-    const all = paperChecks(letterPaperSvg({ paper, strokes, stickers }), `0 0 ${PAPER_W} ${PAPER_H}`);
+    const picture = (kind: string): string => `/paper-stickers/${kind}.webp`;
+    const stickers: PaperSticker[] = STICKERS.map((kind, i) => ({ kind, x: 100 + (i % 6) * 160, y: 200 + Math.floor(i / 6) * 60, size: 120, turn: (i % 5) * 9 - 18 }));
+    const all = parse(letterPaperSvg({ paper, strokes, stickers, picture }));
     // after the sheet, its lines and the drawing, so they lie on top
     const last = all.children[all.children.length - 1]!;
     expect(last.name).toBe('g');
     expect(last.attrs.transform).toBe(`translate(${stickers.at(-1)!.x} ${stickers.at(-1)!.y}) rotate(${stickers.at(-1)!.turn}) scale(1.2) translate(-50 -50)`);
-    // two of a kind share one set of gradients, so the sheet still has no id twice
+    expect(last.children[0]!.attrs.href).toBe(picture(stickers.at(-1)!.kind));
     const twice: PaperSticker[] = [
       { kind: 'heart', x: 300, y: 400, size: 170, turn: 12 },
       { kind: 'heart', x: 700, y: 900, size: 80, turn: -30 },
     ];
-    const svg = paperChecks(letterPaperSvg({ paper, stickers: twice }), `0 0 ${PAPER_W} ${PAPER_H}`);
+    const svg = parse(letterPaperSvg({ paper, stickers: twice, picture }));
     expect(svg.children.filter((e) => e.name === 'g').map((e) => e.attrs.transform)).toEqual([
       'translate(300 400) rotate(12) scale(1.7) translate(-50 -50)',
       'translate(700 900) rotate(-30) scale(0.8) translate(-50 -50)',
     ]);
     // one stuck on a post's picture is not on the paper
     const plain = letterPaperSvg({ paper });
-    expect(letterPaperSvg({ paper, stickers: [{ ...twice[0]!, on: 0 }] })).toBe(plain);
+    expect(letterPaperSvg({ paper, stickers: [{ ...twice[0]!, on: 0 }], picture })).toBe(plain);
   });
 
   it('refuses a sheet of no length or a size that is not one', () => {

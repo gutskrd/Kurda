@@ -72,7 +72,7 @@ describe('the pictures under Search', () => {
     const onCount = open([picture(1, { decor }), picture(2), picture(3)]);
     await waitFor(() => expect(onCount).toHaveBeenCalledWith(3));
     const tiles = [1, 2, 3].map((n) => screen.getByRole('button', { name: `Picture ${n}` }));
-    expect(tiles.map((tile) => tile.querySelectorAll('svg[data-xml="drawn"]').length)).toEqual([1, 0, 0]);
+    expect(tiles.map((tile) => tile.querySelectorAll('img[src*="/stickers/"]').length)).toEqual([1, 0, 0]);
   });
 
   it('shows nothing at all when nobody has posted a picture', async () => {

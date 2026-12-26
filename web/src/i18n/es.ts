@@ -1172,7 +1172,7 @@ export const es: Catalogue = {
   'letters.sticker.pomegranate': 'Granada',
   'letters.sticker.mountains': 'Montañas',
   'letters.sticker.newroz': 'Fuego de Newroz',
-  'letters.sticker.kilim': 'Motivo de kilim',
+  'letters.sticker.kilim': 'Kilim',
   'letters.sticker.rose': 'Rosa',
   'letters.sticker.heart': 'Corazón',
   'letters.sticker.star': 'Estrella',

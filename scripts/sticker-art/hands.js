@@ -1,5 +1,5 @@
 // Three pairs of hands that say it without a voice: you, the heart, me. Cut out of painted paper, with the words on the jumper.
-import { Picture, hex, mask } from './kit.js';
+import { Picture, hex } from './kit.js';
 import { dots, filled, piece, placed } from './creatures.js';
 import { cutOut } from './flora.js';
 import { fit, ink, write } from './letters.js';

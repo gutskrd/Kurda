@@ -1,6 +1,6 @@
 // The three putting their heads in, as Hevalo does in the logo: on a torn piece of card, and by themselves for a page's edge.
 import { Picture, N, U, drawn, hex, mask, paperLight, scrap, shape, torn } from './kit.js';
-import { edging } from './flora.js';
+import { cutOut, edging } from './flora.js';
 
 /** How far he leans, and his picture's own middle of the head and its radius, as scripts/generate-brand-marks.mjs has them. */
 const LEAN = (-32 * Math.PI) / 180;
@@ -79,11 +79,24 @@ const hamo = () => onCard(SQUARE, 121, '#8fb6bf', (g) => putting(g, 'hamo', 43, 
 /** Xezo from below. */
 const xezo = () => onCard(SQUARE, 141, '#e6b59c', (g) => putting(g, 'xezo', 50, 65, 0.53, 7));
 /** Hamo from the left, Xezo in the middle and Hevalo from the right. */
-const three = () => onCard(WIDE, 161, '#7cc46b', (g) => {
+const together = (g) => {
   putting(g, 'hamo', 22, 41, 0.33, 36);
   leaning(g, 73.5, 44, 24.5);
   putting(g, 'xezo', 48.5, 70, 0.325, 4);
-});
+};
+const three = () => onCard(WIDE, 161, '#7cc46b', together);
+
+/** The three by themselves. Their heads are half as big as on their own stickers, so the white edge is half as wide too. */
+function threeCut() {
+  const frame = mask((g) => {
+    g.beginPath();
+    g.roundRect(8, 4, 88, 84, 5);
+    g.fill();
+  });
+  const pic = new Picture();
+  pic.paste(drawn(together), { cover: (s, i) => s * frame[i] });
+  return cutOut(pic, 0.85, { close: 0.9 });
+}
 
 /** The picture over the first lesson on Home, nine wide and five high: the three before the shop's red kilim. */
 export async function greeting() {
@@ -126,4 +139,4 @@ const peek = () => cutAt((g) => leaning(g, 46.5, 50, 44), (x, y) => x >= 97 || y
 const peekHamo = () => cutAt((g) => putting(g, 'hamo', 49, 46, 0.5, 36), (x, y) => x < 3 || y >= 97);
 const peekXezo = () => cutAt((g) => putting(g, 'xezo', 50, 60, 0.6, 6), (x, y) => x < 3 || x >= 97 || y >= 92);
 
-export const HEVALO = { logo, hamo, xezo, three, peek, peekHamo, peekXezo };
+export const HEVALO = { logo, hamo, xezo, three, threeCut, peek, peekHamo, peekXezo };

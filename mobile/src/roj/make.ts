@@ -12,7 +12,6 @@ import {
   ROJ_TEXT_SIZES,
   ROJ_W,
   cleanPageText,
-  isPaintedSticker,
   stickerSize,
   type RojCorner,
   type RojGround,
@@ -165,12 +164,11 @@ export function withText(things: readonly Thing[], text: NewText, corner: RojCor
   return [...things, { key: nextKey(things), kind: 'text', at: { ...text, ...freePlace(things, corner, textRoom({ text: text.text, size })), size, turn: 0 } }];
 }
 
-/** A drawn sticker's width as it lands; a painted one is larger, as it is on paper. */
-const STICKER = 280;
-const PAINTED = 1.3;
+/** How much wider a sticker lands on a day than on paper. */
+const WIDER = 1.3;
 
 export function withSticker(things: readonly Thing[], kind: StickerKind, corner: RojCorner | null = null): Thing[] {
-  const size = isPaintedSticker(kind) ? Math.round(stickerSize(kind) * PAINTED) : STICKER;
+  const size = Math.round(stickerSize(kind) * WIDER);
   const at = freePlace(things, corner, { w: size, h: size });
   // One that looks round a corner lands on the edge it looks in from.
   const from = PEEKING[kind];

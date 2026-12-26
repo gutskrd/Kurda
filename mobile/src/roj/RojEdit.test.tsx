@@ -272,20 +272,20 @@ describe('what lies on a day', () => {
     touch(beside(), 'touchstart', [[x + 20, y], [x + 120, y]]);
     expect(seen(key).x).toBeCloseTo(from.x + 40);
     await pause();
-    // Twice as far apart and thirty points lower: what was between them, fifty points from its middle, is still there.
-    touch(el, 'touchmove', [[x - 30, y + 30], [x + 170, y + 30]]);
-    expect(seen(key).scale).toBeCloseTo(2);
-    expect(seen(key).x).toBeCloseTo(from.x + 2 * (70 - 100));
+    // Half as far apart again and thirty points lower: what was between them, fifty points from its middle, is still there.
+    touch(el, 'touchmove', [[x - 5, y + 30], [x + 145, y + 30]]);
+    expect(seen(key).scale).toBeCloseTo(1.5);
+    expect(seen(key).x).toBeCloseTo(from.x + 2 * (70 - 75));
     expect(seen(key).y).toBeCloseTo(from.y + 60);
     // One lifts, and the other goes on with it from there.
-    touch(beside(), 'touchend', [[x - 30, y + 30]], [[x + 170, y + 30]]);
+    touch(beside(), 'touchend', [[x - 5, y + 30]], [[x + 145, y + 30]]);
     await pause();
-    touch(el, 'touchmove', [[x - 20, y + 30]]);
-    touch(el, 'touchend', [], [[x - 20, y + 30]]);
+    touch(el, 'touchmove', [[x + 5, y + 30]]);
+    touch(el, 'touchend', [], [[x + 5, y + 30]]);
     const after = spotOf(now.things[0]!);
-    expect(after.size).toBeCloseTo(from.size * 2);
-    expect(after.x).toBeCloseTo(from.x - 60 + 20);
-    expect(seen(key).scale).toBeCloseTo(2);
+    expect(after.size).toBeCloseTo(from.size * 1.5);
+    expect(after.x).toBeCloseTo(from.x - 10 + 20);
+    expect(seen(key).scale).toBeCloseTo(1.5);
   });
 
   it('ticks once as it is turned straight, and is no tap when it is held', async () => {

@@ -564,7 +564,7 @@ describe('the stickers tool', () => {
     fireEvent.click(screen.getByRole('tab', { name: 'Text' }));
     expect(screen.queryByTestId('c-sticker-0-remove')).toBeNull();
     expect(unread(screen.getByTestId('c-sticker'))).toBe(true);
-    expect(screen.getByTestId('c-sticker-0').querySelector('svg[data-xml="drawn"]')).toBeTruthy();
+    expect(screen.getByTestId('c-sticker-0').querySelector('img[src*="/stickers/"]')).toBeTruthy();
     await writeAndSend();
     expect(sent[0]!.decor.stickers!.map((s) => s.kind)).toEqual(['pigeon']);
   });
@@ -597,10 +597,10 @@ describe('stickers as they are read', () => {
     renderWithProviders(<LetterSheet letter={letter(decor)} from="Baran" />);
     const layer = screen.getByTestId('letter-l2-stickers');
     expect(unread(layer)).toBe(true);
-    const drawn = layer.querySelectorAll('svg[data-xml="drawn"]');
+    const drawn = layer.querySelectorAll('img[src*="/stickers/"]');
     expect(drawn).toHaveLength(2);
     // 200 units wide at 0.34 points a unit, centred 500 across and 700 down, and turned as it was stuck.
-    const box = drawn[0]!.parentElement as HTMLElement;
+    const box = layer.children[0] as HTMLElement;
     expect(parseFloat(box.style.width)).toBeCloseTo(68);
     expect(parseFloat(box.style.left)).toBeCloseTo(500 * SCALE - 34);
     expect(parseFloat(box.style.top)).toBeCloseTo(700 * SCALE - 34);
@@ -619,7 +619,7 @@ describe('stickers as they are read', () => {
     expect(decorated({ ...onPaper, stickers: [{ ...sticker(), on: 0 }] })).toBe(false);
     renderWithProviders(<PostOnPaper body="Çay?" decor={{ ...onPaper, stickers: [...onPaper.stickers!, { ...sticker({ kind: 'moon' }), on: 0 }] }} card testID="post-paper" />);
     const layer = screen.getByTestId('post-paper-stickers');
-    expect(layer.querySelectorAll('svg[data-xml="drawn"]')).toHaveLength(1);
+    expect(layer.querySelectorAll('img[src*="/stickers/"]')).toHaveLength(1);
     expect(unread(layer)).toBe(true);
   });
 });

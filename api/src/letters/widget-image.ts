@@ -14,7 +14,7 @@ import {
   paperColors,
   paperPages,
   type LetterDecor,
-  type PaintedSticker,
+  type StickerKind,
   type WidgetSky,
 } from '@kurda/shared';
 import type { WidgetPicture } from './widget.js';
@@ -49,9 +49,9 @@ function placed(svg: string, x: number, y: number, width: number, height: number
   return svg.replace(/^<svg xmlns="http:\/\/www\.w3\.org\/2000\/svg" width="[^"]*" height="[^"]*"/, `<svg x="${r(x)}" y="${r(y)}" width="${r(width)}" height="${r(height)}"`);
 }
 
-const paintings = new Map<PaintedSticker, string>();
-/** A painted sticker's small picture (scripts/generate-stickers.mjs), read once. */
-function stickerPicture(kind: PaintedSticker): string {
+const paintings = new Map<StickerKind, string>();
+/** A sticker's small picture (scripts/generate-stickers.mjs), read once. */
+function stickerPicture(kind: StickerKind): string {
   let href = paintings.get(kind);
   if (href === undefined) {
     href = `data:image/png;base64,${readFileSync(new URL(`../../content/stickers/${kind}.png`, import.meta.url)).toString('base64')}`;
