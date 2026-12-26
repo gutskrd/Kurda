@@ -21,7 +21,8 @@ export function registerHomeRoutes(server: FastifyInstance): void {
     {
       schema: {
         querystring: z.object({
-          scope: z.enum(HOME_SCOPES).optional(),
+          // `friends` is the name the Following side had: apps installed before still ask for it.
+          scope: z.enum([...HOME_SCOPES, 'friends']).transform((s) => (s === 'friends' ? 'following' : s)).optional(),
           section: z.string().max(16).optional(),
           kind: z.string().max(16).optional(),
           sort: z.enum(FEED_SORTS).optional(),
@@ -33,7 +34,7 @@ export function registerHomeRoutes(server: FastifyInstance): void {
     },
     async (req, reply) => {
       const { scope = 'all', section = 'all', kind = 'all', sort, period, dialect, cursor } = req.query;
-      if (scope === 'friends') {
+      if (scope === 'following') {
         await requireAccount(req, reply);
         if (reply.sent) return reply;
       }

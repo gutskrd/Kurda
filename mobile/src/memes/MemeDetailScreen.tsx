@@ -18,10 +18,9 @@ import { useTheme } from '../theme/ThemeProvider';
 import { Skeleton, SkeletonText } from '../theme/Skeleton';
 import { KeyboardFollow } from '../theme/KeyboardFollow';
 import { howManyComments } from '../comments/howMany';
-import { SheetSlot } from '../theme/SheetSlot';
 import { useBarRoom } from '../navigation/tabBarLayout';
 import { ScreenHeader } from '../navigation/ScreenHeader';
-import { ReportSheet, type ReportTarget } from '../reports/ReportSheet';
+import { useReport } from '../reports/ask';
 import { CommentComposer, CommentList, CommentsSkeleton } from '../comments/CommentList';
 import { useCommentThread } from '../comments/useCommentThread';
 import { useSeenWhenSent } from '../comments/useSeenWhenSent';
@@ -44,7 +43,7 @@ export function MemeDetailScreen({ postId, onExit }: { postId: string; onExit: (
   const { colors } = useTheme();
   const { t, locale } = useI18n();
   // What is being reported, and whose it is (the Hevalo team's own posts offer no block).
-  const [reporting, setReporting] = useState<{ target: ReportTarget; authorId: string | null; name?: string } | null>(null);
+  const report = useReport();
 
   const { behind } = useBarRoom(spacing.md);
   const [post, setPost] = useKept<ImagePost | null>(`image:${postId}`, null);
@@ -149,10 +148,9 @@ export function MemeDetailScreen({ postId, onExit }: { postId: string; onExit: (
                 <CommentList
                   thread={thread}
                   onReport={(c) =>
-                    setReporting({
+                    report({
                       target: { type: 'image_comment', commentId: c.id },
-                      authorId: c.authorRole === 'user' ? c.authorId : null,
-                      name: c.author?.username,
+                      blockable: c.authorRole === 'user' ? { userId: c.authorId, name: c.author?.username ?? null } : null,
                     })
                   }
                 />
@@ -174,16 +172,6 @@ export function MemeDetailScreen({ postId, onExit }: { postId: string; onExit: (
           </View>
         </View>
       </KeyboardFollow>
-      <SheetSlot>
-        {reporting ? (
-          <ReportSheet
-            visible
-            target={reporting.target}
-            blockable={reporting.authorId ? { userId: reporting.authorId, name: reporting.name ?? null } : null}
-            onClose={() => setReporting(null)}
-          />
-        ) : null}
-      </SheetSlot>
     </GradientBackground>
   );
 }

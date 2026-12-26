@@ -144,7 +144,7 @@ export function CivakScreen({
   const { pages: read, standing, replace, loadMore } = home;
   const loading = !wallClosed && read === null && !home.error;
   const below = useMemo<Below[]>(
-    () => (read && read.length > 0 && !(read.length === 1 && read[0]!.type === 'rest' && scope === 'friends') ? read : [{ type: 'state', key: 'state', loading }]),
+    () => (read && read.length > 0 && !(read.length === 1 && read[0]!.type === 'rest' && scope === 'following') ? read : [{ type: 'state', key: 'state', loading }]),
     [read, scope, loading],
   );
 
@@ -286,8 +286,8 @@ export function CivakScreen({
               <AsyncBoundary loading={!home.error} error={home.error} onRetry={() => void refresh()} skeleton={<PageSkeleton />}>
                 {null}
               </AsyncBoundary>
-            ) : scope === 'friends' ? (
-              <EmptyState title={t('page.friends.empty')} action={{ label: t('civak.empty.findPeople'), onPress: () => navigation.navigate('Search') }} />
+            ) : scope === 'following' ? (
+              <EmptyState title={t('page.following.empty')} action={{ label: t('civak.empty.findPeople'), onPress: () => navigation.navigate('Search') }} />
             ) : plain ? (
               <EmptyState
                 title={t('civak.empty.welcome')}
@@ -328,7 +328,7 @@ export function CivakScreen({
       else setFiltering(true);
       return;
     }
-    if (next === 'friends' && !mayDo('friends')) return;
+    if (next === 'following' && !mayDo('friends')) return;
     resetTabBar();
     setCommunity(next === 'community');
     if (next === 'community') {
@@ -389,7 +389,7 @@ export function CivakScreen({
           plain || wallClosed || inGrid
             ? null
             : {
-                label: [scope === 'friends' ? t('page.friends') : null, filterLabel(t, filter), sortLabel(t, filter, plainSort)].filter(Boolean).join(' · '),
+                label: [scope === 'following' ? t('page.following') : null, filterLabel(t, filter), sortLabel(t, filter, plainSort)].filter(Boolean).join(' · '),
                 clearLabel: t('civak.filter.clear'),
                 onOpen: () => setFiltering(true),
                 onClear: () => choose(plainFilter(plainSort)),

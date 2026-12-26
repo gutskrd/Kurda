@@ -196,9 +196,9 @@ describe.skipIf(!DATABASE_URL)('query budgets (integration)', { timeout: 60_000 
       await befriend(pool, ids.la!, ids.lb!);
       await post(ids.lb!, 1);
       const ofHome = (x: { statements: readonly string[] }) => x.statements.filter((sql) => !/FROM game_content/.test(sql));
-      const one = ofHome(await steady('GET', '/home?scope=friends', 'la'));
+      const one = ofHome(await steady('GET', '/home?scope=following', 'la'));
       const written = await post(ids.lb!, 40);
-      const forty = await steady('GET', '/home?scope=friends', 'la');
+      const forty = await steady('GET', '/home?scope=following', 'la');
       expect(forty.body.pages.length).toBeGreaterThanOrEqual(5);
       expect(ofHome(forty)).toHaveLength(one.length);
       // the session read, the reader, their order with the two counts it is measured against (kept for ten minutes where

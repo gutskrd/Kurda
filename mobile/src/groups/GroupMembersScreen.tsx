@@ -24,7 +24,7 @@ import { ScreenHeader } from '../navigation/ScreenHeader';
 import type { RootNavigation } from '../navigation/rootStack';
 import { useI18n } from '../i18n/I18nContext';
 import { useDirection } from '../reports/direction';
-import { ReportSheet } from '../reports/ReportSheet';
+import { useReport } from '../reports/ask';
 import { SettingsNote, SettingsRow, SettingsSection } from '../settings/list';
 import { AddFriendsSheet } from './AddFriendsSheet';
 import { GroupAvatar } from './GroupAvatar';
@@ -45,7 +45,6 @@ import {
 } from './api';
 import { Loading } from '../theme/Loading';
 import { heldDim } from '../theme/MotionParts';
-import { SheetSlot } from '../theme/SheetSlot';
 import { PendingPhoto } from '../pictures/PictureReview';
 import { pendingOf } from '../pictures/review';
 
@@ -81,7 +80,7 @@ export function GroupMembersScreen({
   const [error, setError] = useState<string | null>(null);
   // The page could not be read at all: said, with the way to ask again.
   const [loadError, setLoadError] = useState<ApiError | null>(null);
-  const [reporting, setReporting] = useState(false);
+  const report = useReport({ onLeftGroup: onLeft });
   const [banning, setBanning] = useState<GroupMember | null>(null);
   const [adding, setAdding] = useState(false);
   // The server answered that there is no such group for this reader (deleted, or they are not in it).
@@ -289,7 +288,7 @@ export function GroupMembersScreen({
             {myRole !== null ? (
               <SettingsSection>
                 {myRole !== 'owner' ? (
-                  <SettingsRow icon="flag" title={t('groups.report')} onPress={() => setReporting(true)} opens={false} />
+                  <SettingsRow icon="flag" title={t('groups.report')} onPress={() => report({ target: { type: 'group', groupId }, name: groupName, leavable: { groupId, name: groupName } })} />
                 ) : null}
                 {myRole !== 'owner' ? (
                   <SettingsRow icon="sign-out" title={t('groups.leave', { group: detail.name })} destructive onPress={confirmLeave} opens={false} />
@@ -305,11 +304,6 @@ export function GroupMembersScreen({
             {busy === 'leave' || busy === 'delete' ? <Loading style={styles.working} /> : null}
           </ScrollView>
         )}
-        <SheetSlot>
-          {reporting ? (
-            <ReportSheet visible target={{ type: 'group', groupId }} name={groupName} onClose={() => setReporting(false)} onLeftGroup={onLeft} />
-          ) : null}
-        </SheetSlot>
         {moderator && detail ? (
           <AddFriendsSheet
             visible={adding}

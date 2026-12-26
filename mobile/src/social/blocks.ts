@@ -44,24 +44,31 @@ export const unhideBlocked = blocked.unhide;
 export const useHiddenByBlock = blocked.useHidden;
 
 /**
- * Block someone, once the question has been answered: they leave the lists at once and the server is told after. A
- * refusal (the block limit, a lost connection) brings them back and says why, wherever the reader has gone since;
- * `saidHere` may say it in place instead, returning true when it did.
+ * Block someone, once the question has been answered, or let them back: they leave the lists, or return to them, at once
+ * and the server is told after. A refusal (the block limit, a lost connection) puts it back as it was and says why,
+ * wherever the reader has gone since; `saidHere` may say it in place instead, returning true when it did, and is told
+ * whether they stay blocked.
  */
-export function useBlock(saidHere?: (error: ApiError) => boolean): (userId: string) => void {
+export function useBlocking(saidHere?: (error: ApiError, blocked: boolean) => boolean): (userId: string, on: boolean) => void {
   const { client } = useAuth();
   const say = useSayNotSaved();
-  const blocking = useIntents<string, boolean>((userId) => blockUser(client, userId), {
-    failed: (error, userId) => {
-      unhideBlocked(userId);
-      if (!saidHere?.(error)) say(error);
+  const blocking = useIntents<string, boolean>((userId, on) => (on ? blockUser : unblockUser)(client, userId), {
+    failed: (error, userId, still) => {
+      (still ? hideBlocked : unhideBlocked)(userId);
+      if (!saidHere?.(error, still)) say(error);
     },
   });
   return useCallback(
-    (userId: string) => {
-      hideBlocked(userId);
-      blocking.want(userId, true, false);
+    (userId: string, on: boolean) => {
+      (on ? hideBlocked : unhideBlocked)(userId);
+      blocking.want(userId, on, !on);
     },
     [blocking],
   );
+}
+
+/** `useBlocking` where a block is the only way: every place but the end of a report. */
+export function useBlock(): (userId: string) => void {
+  const set = useBlocking();
+  return useCallback((userId: string) => set(userId, true), [set]);
 }

@@ -7,10 +7,11 @@ import type { GameDialect } from './games/dialect.js';
 import { splitPages } from './post-pages.js';
 
 /**
- * What Home shows: `all` is what is new for the reader, `community` a grid of what was met well lately and of who else is
- * here, to choose from, and `friends` only what friends wrote.
+ * What Home shows, as its names stand side by side: `community` is a grid of what was met well lately and of who else is
+ * here, to choose from, `following` only what the people the reader follows wrote, their friends among them, and `all`,
+ * where Home opens, what is new for the reader.
  */
-export const HOME_SCOPES = ['all', 'community', 'friends'] as const;
+export const HOME_SCOPES = ['community', 'following', 'all'] as const;
 export type HomeScope = (typeof HOME_SCOPES)[number];
 
 /** How many pages one answer holds: the first is small, so Home opens at once. */

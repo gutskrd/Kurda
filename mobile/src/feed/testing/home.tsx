@@ -14,7 +14,7 @@ export { written };
 export const SIZE = { width: 390, height: 800 };
 /** Where Home's first pages are read: everybody's, and friends'. */
 export const FIRST = '/home?scope=all&section=all';
-export const FRIENDS = '/home?scope=friends&section=all';
+export const FOLLOWING = '/home?scope=following&section=all';
 export const COMMUNITY = '/home?scope=community&section=all';
 
 export const post = (id: string, over: Partial<FeedItem> = {}, goesOn = false): HomePageItem => {

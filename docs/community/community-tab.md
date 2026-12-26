@@ -1,6 +1,6 @@
 # Community
 
-The second of Home's three tabs: what everybody shares, two cards side by side, in an order that gives new people a turn.
+The first of Home's three sides (Community, Following, For You): what everybody shares, two cards side by side, in an order that gives new people a turn.
 The rules live in `api/src/feed/communityOrder.ts` and `communityPlan.ts`, the phone's part in
 `mobile/src/feed/community`.
 
@@ -21,8 +21,8 @@ never goes by how long anybody looked, and a paid gift lifts nothing. Everybody 
 ## Holding a card
 
 A finger held on a card lifts it out, everything else goes dark, and three things can be done about it: not interested,
-less from this person, and report. The first two leave their place in the grid with a sentence and Undo, so nothing
-moves. The people one sees less of are listed under Settings, where that can be taken back.
+less from this person, and report. After the first two the card goes, the cards of its six close up, and a card at the
+foot of the screen says what was done, with Undo. The people one sees less of are listed under Settings, where that can be taken back.
 
 ## Opening one
 

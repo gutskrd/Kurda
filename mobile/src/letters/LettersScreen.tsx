@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useEffectEvent, useMemo, useRef, useState } from 'react';
-import { useNavigation } from '@react-navigation/native';
+import { useIsFocused, useNavigation } from '@react-navigation/native';
 import { useCanBuy } from '../checkout/CheckoutProvider';
 import { plusOfferAllowed } from '../gifts/nudges';
 import { PLUS_PAGE_OPEN } from '../plus/open';
@@ -50,7 +50,7 @@ import { useReducedMotion } from '../a11y/useReducedMotion';
 import { useI18n } from '../i18n/I18nContext';
 import type { TranslationKey } from '../i18n/translations';
 import { useDirection } from '../reports/direction';
-import { ReportSheet } from '../reports/ReportSheet';
+import { useReport } from '../reports/ask';
 import { describeError } from '../api/errors';
 import type { ApiError } from '../api/types';
 import { haptic } from '../feedback/haptics';
@@ -126,7 +126,13 @@ export function LettersScreen({ onExit, bird, onBirdUsed }: { onExit: () => void
   const who = user?.id ?? null;
   const draftsReady = useLetterDrafts(who);
   const [askingOn, setAskingOn] = useState(false);
-  const [reporting, setReporting] = useState(false);
+  const inFront = useIsFocused();
+  const report = useReport({
+    onBlocked: () => {
+      if (visitor) keepDraft(who, visitorDraft(visitor.letter.id), null);
+      visitorGone();
+    },
+  });
   const [busy, setBusy] = useState(false);
   const [calling, setCalling] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -184,7 +190,7 @@ export function LettersScreen({ onExit, bird, onBirdUsed }: { onExit: () => void
 
   // The window holds still while anything is open under it or in flight, so nothing is swapped out under the person;
   // it updates as soon as every hold ends.
-  const held = askingOn || changing || reporting || busy;
+  const held = askingOn || changing || !inFront || busy;
   const moving = look !== null && lookInMotion(look);
   const saying = look?.moment.kind ?? null;
   useEffect(() => {
@@ -828,7 +834,7 @@ export function LettersScreen({ onExit, bird, onBirdUsed }: { onExit: () => void
               {here && visitor ? (
                 <Rise key={visitor.letter.id} delay={unfold}>
                   <View style={styles.visitor} testID="letters-visitor">
-                    <LetterSheet letter={visitor.letter} from={visitorName} onReport={() => setReporting(true)} />
+                    <LetterSheet letter={visitor.letter} from={visitorName} onReport={() => report({ target: { type: 'letter', letterId: visitor.letter.id }, name: visitorName, blockable: { userId: visitor.person.id, name: visitorName } })} />
                     {/* Answering the visitor makes you pen pals, so this letter may carry a drawing. */}
                     <LetterComposer
                       key={visitor.letter.id}
@@ -943,20 +949,6 @@ export function LettersScreen({ onExit, bird, onBirdUsed }: { onExit: () => void
           )}
         </ScrollView>
       </KeyboardAvoidingView>
-      {visitor ? (
-        <ReportSheet
-          visible={reporting}
-          target={{ type: 'letter', letterId: visitor.letter.id }}
-          name={visitorName}
-          blockable={{ userId: visitor.person.id, name: visitorName }}
-          onClose={() => setReporting(false)}
-          onBlocked={() => {
-            setReporting(false);
-            keepDraft(who, visitorDraft(visitor.letter.id), null);
-            visitorGone();
-          }}
-        />
-      ) : null}
     </GradientBackground>
   );
 }

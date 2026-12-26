@@ -21,7 +21,7 @@ import { PostPictures, singleRatio } from './PostPictures';
 import { PostHeader, SourceCredit, postImages } from './PostExtras';
 import { onHaptic, resetHaptics } from '../feedback/haptics';
 import type { HapticEvent } from '../feedback/hapticPacing';
-import { chooseWay } from '../testing/postSheet';
+import { chooseWay, waysOpen } from '../testing/postSheet';
 
 patchReactNativeWeb({ reduceMotion: true });
 afterEach(cleanup);
@@ -234,7 +234,8 @@ describe('pictures on the wall and on a post', () => {
   it('lets only the author edit, from the post’s menu', () => {
     testAuth.user = { ...testAuth.user, id: 'me' };
     const { unmount } = renderWithProviders(<PostHeader title="Story" onExit={() => undefined} post={{ targetType: 'library', id: 'p1', authorId: 'someone' }} />);
-    expect(screen.queryByRole('button', { name: 'Post options' })).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Post options' }));
+    expect(waysOpen()).not.toContain('Edit post');
     unmount();
     renderWithProviders(<PostHeader title="Story" onExit={() => undefined} post={{ targetType: 'library', id: 'p1', authorId: 'me' }} />);
     fireEvent.click(screen.getByRole('button', { name: 'Post options' }));

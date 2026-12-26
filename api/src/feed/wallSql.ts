@@ -108,7 +108,7 @@ export const friendIdsSql = (reader: string): string => `SELECT CASE WHEN fr.use
 export const followedIdsSql = (reader: string): string => `SELECT CASE WHEN fw.user_lo = ${reader} THEN fw.user_hi ELSE fw.user_lo END FROM friendships fw
                        WHERE (fw.user_lo = ${reader} OR fw.user_hi = ${reader}) AND (fw.status = 'accepted' OR fw.requested_by = ${reader})`;
 
-/** For a half's `extra`: only what the reader and their friends wrote. */
-export const byFriendsSql = (author: string): string => `
+/** For a half's `extra`: only what the reader and the people they follow wrote. */
+export const byFollowedSql = (author: string): string => `
        AND ${author} IN (SELECT $5::uuid UNION ALL
-                      ${friendIdsSql('$5::uuid')})`;
+                      ${followedIdsSql('$5::uuid')})`;

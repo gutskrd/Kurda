@@ -8,7 +8,7 @@ import { formatCompact, formatNumber } from '../i18n/format';
 import { useI18n } from '../i18n/I18nContext';
 import type { RootNavigation } from '../navigation/rootStack';
 import { useDirection } from '../reports/direction';
-import { ReportSheet } from '../reports/ReportSheet';
+import { useReport } from '../reports/ask';
 import { BottomSheet, SheetScrollView } from '../theme/BottomSheet';
 import { ClayButton } from '../theme/glass';
 import { Loading } from '../theme/Loading';
@@ -50,7 +50,7 @@ export function WhoReacted({
   const [read, setRead] = useState<Reactors | null>(null);
   const [failed, setFailed] = useState<string | null>(null);
   const [looking, setLooking] = useState<FacesOpen | null>(null);
-  const [reporting, setReporting] = useState<{ faceId: string; person: Reactor } | null>(null);
+  const report = useReport();
 
   const readAll = useCallback(async (): Promise<void> => {
     setFailed(null);
@@ -82,7 +82,7 @@ export function WhoReacted({
                   destructive: true,
                   onPress: () => {
                     setLooking(null);
-                    setReporting({ faceId, person: shown });
+                    report({ target: { type: 'roj_face', faceId }, blockable: { userId: shown.user.id, name: personName(shown) } });
                   },
                 } as const,
               ]
@@ -129,14 +129,6 @@ export function WhoReacted({
         </SheetScrollView>
       </BottomSheet>
       <RojFacesSheet open={looking} onAt={(at) => setLooking((was) => was && { ...was, at })} actions={actions} onClose={() => setLooking(null)} />
-      {reporting ? (
-        <ReportSheet
-          visible
-          target={{ type: 'roj_face', faceId: reporting.faceId }}
-          blockable={{ userId: reporting.person.user.id, name: personName(reporting.person) }}
-          onClose={() => setReporting(null)}
-        />
-      ) : null}
     </>
   );
 }

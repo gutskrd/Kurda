@@ -246,7 +246,10 @@ describe('a post in the chain', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Post options' }));
     expect(waysOpen()).toEqual(['Report', 'Block azad']);
     chooseWay('Report');
-    expect(screen.getByText('What’s wrong?')).toBeTruthy();
+    expect(navigation.navigate).toHaveBeenLastCalledWith('Report', {
+      id: expect.any(String),
+      ask: expect.objectContaining({ blockable: { userId: 'u-azad', name: 'azad' }, post: expect.objectContaining({ authorId: 'u-azad' }) }),
+    });
   });
 
   it('copies the post’s website link, and says so on the button', async () => {

@@ -17,7 +17,7 @@ import { Skeleton, SkeletonText } from '../theme/Skeleton';
 import { ScreenHeader } from '../navigation/ScreenHeader';
 import { AudioPlayer } from './AudioPlayer';
 import { addComment, getPost } from './api';
-import { ReportSheet, type ReportTarget } from '../reports/ReportSheet';
+import { useReport } from '../reports/ask';
 import { PostGiftOpen } from '../gifts/GiftUnwrap';
 import { uploadVoiceNote } from './voiceUpload';
 import { useVoiceNote } from './VoiceRecorder';
@@ -66,7 +66,6 @@ import { useBarRoom } from '../navigation/tabBarLayout';
 import { howManyComments } from '../comments/howMany';
 import { KeyboardFollow } from '../theme/KeyboardFollow';
 import { showNotice } from '../theme/notice';
-import { SheetSlot } from '../theme/SheetSlot';
 import { FIRST_POST_ANSWERS, drawnOn, mentionInk, paperOfPost, postSides, type LetterDecor, type ReplyRule, type StickerKind } from '@kurda/shared';
 
 /**
@@ -85,7 +84,7 @@ export function LibraryPostScreen({ postId, openGift, onExit }: { postId: string
   // The side a line starts on: the right in Soranî and Arabic.
   const edge = dir.row === 'row-reverse' ? 'flex-end' : 'flex-start';
   // What is being reported, and whose it is (the Hevalo team's own posts offer no block).
-  const [reporting, setReporting] = useState<{ target: ReportTarget; authorId: string | null; name?: string } | null>(null);
+  const report = useReport();
 
   const [post, setPost] = useKept<LibraryPost | null>(`post:${postId}`, null);
   const [giftOpen, setGiftOpen] = useState(true);
@@ -238,7 +237,6 @@ export function LibraryPostScreen({ postId, openGift, onExit }: { postId: string
         replyRule: post.replyRule,
         mentions: post.mentions,
       }}
-      onReport={() => setReporting({ target: { type: 'library_post', postId: post.id }, authorId: post.authorRole === 'user' ? post.authorId : null })}
     />
   ) : (
     <ScreenHeader title={title} onBack={onExit} />
@@ -372,10 +370,9 @@ export function LibraryPostScreen({ postId, openGift, onExit }: { postId: string
                       closed={post.canReply === false}
                       renderAudio={(url) => <AudioPlayer url={url} />}
                       onReport={(c) =>
-                        setReporting({
+                        report({
                           target: { type: 'library_comment', commentId: c.id },
-                          authorId: c.authorRole === 'user' ? c.authorId : null,
-                          name: c.author?.username,
+                          blockable: c.authorRole === 'user' ? { userId: c.authorId, name: c.author?.username ?? null } : null,
                         })
                       }
                     />
@@ -404,16 +401,6 @@ export function LibraryPostScreen({ postId, openGift, onExit }: { postId: string
       </PaperMentions.Provider>
       {/* the author's own gift on this post, from its notice: it opens in its light over the post */}
       {openGift && giftOpen ? <PostGiftOpen giftId={openGift} onDone={() => setGiftOpen(false)} /> : null}
-      <SheetSlot>
-        {reporting ? (
-          <ReportSheet
-            visible
-            target={reporting.target}
-            blockable={reporting.authorId ? { userId: reporting.authorId, name: reporting.name ?? null } : null}
-            onClose={() => setReporting(null)}
-          />
-        ) : null}
-      </SheetSlot>
     </GradientBackground>
   );
 }

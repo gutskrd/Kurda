@@ -5,11 +5,10 @@ import { formatCompact } from '../../i18n/format';
 import { Avatar } from '../../profile/Avatar';
 import { useDirection } from '../../reports/direction';
 import { Icon } from '../../theme/Icon';
-import { PressableScale, heldDim } from '../../theme/MotionParts';
-import { Pressable } from '../../theme/Pressable';
+import { PressableScale } from '../../theme/MotionParts';
 import { Text } from '../../theme/Text';
 import { useTheme } from '../../theme/ThemeProvider';
-import { fontScaleCap, radii, spacing, typography } from '../../theme/tokens';
+import { fontScaleCap, radii, typography } from '../../theme/tokens';
 import { PostArt, SmallMark, severalSaid, smallPost, useSmallGround } from '../PostArt';
 import { CARD_LABEL_KEY, type FeedItem } from '../types';
 import { BYLINE, BYLINE_ABOVE, TITLE, TITLE_ABOVE, TITLE_LINE, wordsUnder } from './layout';
@@ -123,25 +122,6 @@ export const CommunityCard = memo(function CommunityCard({
   );
 });
 
-/** Where a card was turned down: the same room, so nothing else moves, with what was done and the way back. */
-export function QuietCard({ said, x, y, width, height, onUndo }: { said: string; x: number; y: number; width: number; height: number; onUndo: () => void }): React.JSX.Element {
-  const { colors } = useTheme();
-  const { t } = useI18n();
-  return (
-    <View style={[styles.card, styles.quiet, { left: x, top: y, width, height, backgroundColor: colors.controlTrack }]} accessibilityLiveRegion="polite" testID="community-quiet">
-      <Icon name="eye-off" size={24} color={colors.textSecondary} />
-      <Text maxFontSizeMultiplier={fontScaleCap.fixedBox} numberOfLines={4} style={[styles.said, { color: colors.textSecondary }]}>
-        {said}
-      </Text>
-      <Pressable onPress={onUndo} accessibilityRole="button" testID="community-undo" style={({ pressed }) => [styles.undo, pressed && heldDim]}>
-        <Text maxFontSizeMultiplier={fontScaleCap.fixedBox} style={[styles.undoText, { color: colors.textPrimary }]}>
-          {t('common.undo')}
-        </Text>
-      </Pressable>
-    </View>
-  );
-}
-
 const styles = StyleSheet.create({
   card: { position: 'absolute' },
   lifted: { opacity: 0 },
@@ -151,8 +131,4 @@ const styles = StyleSheet.create({
   name: { flex: 1, fontSize: TITLE, lineHeight: TITLE_LINE },
   reacted: { alignItems: 'center', gap: 3 },
   count: { fontSize: TITLE, lineHeight: TITLE_LINE, fontVariant: ['tabular-nums'] },
-  quiet: { alignItems: 'center', justifyContent: 'center', gap: spacing.xs, padding: spacing.sm, borderRadius: radii.md },
-  said: { fontSize: typography.sizes.text, textAlign: 'center' },
-  undo: { minHeight: 44, paddingHorizontal: spacing.md, justifyContent: 'center' },
-  undoText: { fontSize: typography.sizes.text, fontWeight: typography.weights.bold },
 });

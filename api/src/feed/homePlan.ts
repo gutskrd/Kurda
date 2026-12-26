@@ -20,7 +20,7 @@ import {
 } from './homeOrder.js';
 import { seenIdsSql } from './homeSeen.js';
 import { rollSql } from './quiet.js';
-import { COLUMNS, IMAGE_AT, LIBRARY_AT, byFriendsSql, followedIdsSql, friendIdsSql, imageHalf, libraryHalf, type FeedRow } from './wallSql.js';
+import { COLUMNS, IMAGE_AT, LIBRARY_AT, byFollowedSql, followedIdsSql, friendIdsSql, imageHalf, libraryHalf, type FeedRow } from './wallSql.js';
 
 /**
  * Which posts a reader's Home shows, in order: read from Postgres on the wall's own rules (wallSql.ts), less what Home has
@@ -37,7 +37,7 @@ export interface HomeAsked {
   /** the half and the kind as the database stores it (service.ts `resolveKind`) */
   section: string;
   dbType: string | null;
-  friends: boolean;
+  followed: boolean;
   /** in the order of homeOrder.ts, or the newest first */
   ranked: boolean;
   readerId: string;
@@ -58,10 +58,10 @@ export const rested = (author: string): string => `
                           AND today.created_at > $4::timestamptz - interval '1 day' AND ${author} NOT IN (${friendIdsSql('$5::uuid')}))`;
 
 /** For a half's `extra`: from the days Home reaches back (`$6`), not seen, and of the reader's own only what they just posted. */
-const unseen = (post: 'l' | 'i', at: string, friends: boolean, ranked: boolean): string => `
+const unseen = (post: 'l' | 'i', at: string, followed: boolean, ranked: boolean): string => `
        AND ${at} <= $4::timestamptz AND ${at} > $6::timestamptz
        AND ${post}.id NOT IN (SELECT id FROM seen)
-       AND (${post}.author_id <> $5::uuid OR ${at} > $4::timestamptz - interval '${OWN_POST_HOURS} hours')${friends ? byFriendsSql(`${post}.author_id`) : ''}${ranked ? rested(`${post}.author_id`) : ''}`;
+       AND (${post}.author_id <> $5::uuid OR ${at} > $4::timestamptz - interval '${OWN_POST_HOURS} hours')${followed ? byFollowedSql(`${post}.author_id`) : ''}${ranked ? rested(`${post}.author_id`) : ''}`;
 
 /** How many of one friend's reposts Home takes up, so that nobody fills it by passing on, and how many of all of them. */
 const REPOSTS_EACH = 20;
@@ -99,13 +99,13 @@ const passedOn = (post: 'l' | 'i', at: string, ranked: boolean): string => `
  * The newest posts the reader has not seen, `max` at most, each `at` the time it was `posted` or last reposted by a friend
  * (`by`). Each half is cut first, so neither table is read further back.
  */
-const candidates = (friends: boolean, max: number, ranked: boolean): string => {
+const candidates = (followed: boolean, max: number, ranked: boolean): string => {
   const from = (half: string): string => `SELECT source, id, author_id, subtype, meme, at FROM (${half}) half`;
   return `candidates AS (
     SELECT wall.source, wall.id, wall.author_id, wall.subtype, wall.meme, wall.at AS posted, GREATEST(wall.at, r.at) AS at, r.by FROM (
-      (${from(libraryHalf(unseen('l', LIBRARY_AT, friends, ranked)))} ORDER BY at DESC, id DESC LIMIT ${max})
+      (${from(libraryHalf(unseen('l', LIBRARY_AT, followed, ranked)))} ORDER BY at DESC, id DESC LIMIT ${max})
       UNION
-      (${from(imageHalf(unseen('i', IMAGE_AT, friends, ranked)))} ORDER BY at DESC, id DESC LIMIT ${max})
+      (${from(imageHalf(unseen('i', IMAGE_AT, followed, ranked)))} ORDER BY at DESC, id DESC LIMIT ${max})
       UNION ${from(libraryHalf(passedOn('l', LIBRARY_AT, ranked)))}
       UNION ${from(imageHalf(passedOn('i', IMAGE_AT, ranked)))}
     ) wall
@@ -114,8 +114,8 @@ const candidates = (friends: boolean, max: number, ranked: boolean): string => {
   )`;
 };
 
-const NEWEST_SQL = (friends: boolean): string => `
-  WITH ${SEEN}, ${REPOSTED}, ${candidates(friends, HOME_PLAN, false)}
+const NEWEST_SQL = (followed: boolean): string => `
+  WITH ${SEEN}, ${REPOSTED}, ${candidates(followed, HOME_PLAN, false)}
   SELECT id FROM candidates ORDER BY at DESC, id DESC`;
 
 /** The post `c` (its source and id) has pictures. */
@@ -185,8 +185,8 @@ export const TURNED = `turned AS MATERIALIZED (
   turned_authors AS (SELECT author_id, sum(weight) AS n FROM turned GROUP BY author_id),
   turned_kinds AS (SELECT kind, sum(weight) AS n FROM turned GROUP BY kind)`;
 
-const CANDIDATES_SQL = (friends: boolean): string => `
-  WITH ${SEEN}, ${REPOSTED}, ${candidates(friends, HOME_CANDIDATES, true)}, ${TURNED}
+const CANDIDATES_SQL = (followed: boolean): string => `
+  WITH ${SEEN}, ${REPOSTED}, ${candidates(followed, HOME_CANDIDATES, true)}, ${TURNED}
   SELECT c.id, c.author_id AS author, met.kind,
          CASE WHEN has.pictures THEN 'pictured' ELSE 'written' END AS "group",
          (EXTRACT(EPOCH FROM ($4::timestamptz - c.at)) / 3600)::float8 AS hours,
@@ -208,10 +208,10 @@ const CANDIDATES_SQL = (friends: boolean): string => `
  * The posts of a list, in its order, that this reader may still see and Home has not shown them meanwhile, with the
  * friends who reposted each, the latest first; `$7` the list, `$8` how many.
  */
-const LISTED_SQL = (friends: boolean, ranked: boolean, read: number): string => {
+const LISTED_SQL = (followed: boolean, ranked: boolean, read: number): string => {
   const inList = (post: 'l' | 'i', at: string): string => `
        AND ${post}.id = ANY($7::uuid[]) AND ${post}.id NOT IN (SELECT id FROM seen)
-       AND (${post}.id IN (SELECT id FROM reposted) OR (${at} > $6::timestamptz${friends ? byFriendsSql(`${post}.author_id`) : ''}))${ranked ? rested(`${post}.author_id`) : ''}`;
+       AND (${post}.id IN (SELECT id FROM reposted) OR (${at} > $6::timestamptz${followed ? byFollowedSql(`${post}.author_id`) : ''}))${ranked ? rested(`${post}.author_id`) : ''}`;
   return `
   WITH ${SEEN}, ${REPOSTED}
   SELECT ${COLUMNS}, ARRAY(SELECT r.by FROM reposted r WHERE r.id = listed.id ORDER BY r.at DESC) AS reposted_by FROM (
@@ -272,18 +272,18 @@ export class HomePlanner {
 
   /** What a grown-up could be shown, with what their order is worked out from. */
   async candidates(asked: HomeAsked, sent: readonly string[]): Promise<HomeCandidate[]> {
-    return (await this.pool.query<HomeCandidate>(CANDIDATES_SQL(asked.friends), this.params(asked, sent))).rows;
+    return (await this.pool.query<HomeCandidate>(CANDIDATES_SQL(asked.followed), this.params(asked, sent))).rows;
   }
 
   /** The ids of the posts to show anyone else, newest first. */
   async newest(asked: HomeAsked, sent: readonly string[]): Promise<string[]> {
-    return (await this.pool.query<{ id: string }>(NEWEST_SQL(asked.friends), this.params(asked, sent))).rows.map((r) => r.id);
+    return (await this.pool.query<{ id: string }>(NEWEST_SQL(asked.followed), this.params(asked, sent))).rows.map((r) => r.id);
   }
 
   /** The next `count` posts of a list, read for their pages with `bodyChars` of each body. */
   async listed(asked: HomeAsked, ids: readonly string[], count: number, bodyChars: number): Promise<FeedRow[]> {
     if (ids.length === 0 || count === 0) return [];
-    return (await this.pool.query<FeedRow>(LISTED_SQL(asked.friends, asked.ranked, bodyChars), [...this.params(asked, []), ids, count])).rows;
+    return (await this.pool.query<FeedRow>(LISTED_SQL(asked.followed, asked.ranked, bodyChars), [...this.params(asked, []), ids, count])).rows;
   }
 
   private params(a: HomeAsked, sent: readonly string[]): unknown[] {

@@ -22,7 +22,8 @@ import { fail, ok, testAuth } from '../reports/testing/auth';
 import { chooseWay, waysOpen } from '../testing/postSheet';
 import { watchNotices } from '../testing/notices';
 import { onSnack, type Snack } from '../theme/snack';
-import { FIRST, FRIENDS, learn, openHome, post, rest, SIZE, todayIs, turnTo } from './testing/home';
+import { en } from '../i18n/catalogues/en';
+import { FIRST, FOLLOWING, learn, openHome, post, rest, SIZE, todayIs, turnTo } from './testing/home';
 
 patchReactNativeWeb({ reduceMotion: true });
 const signedIn = testAuth.user;
@@ -142,14 +143,15 @@ describe('Home', () => {
     expect(ways.getByRole('button', { name: 'Choose photos' })).toBeTruthy();
   });
 
-  it('shows friends’ posts from the header, and says so when they have nothing new', async () => {
-    const client = openHome([post('a')], { [`GET ${FRIENDS}`]: ok({ pages: [rest('seen')], next: null }) });
+  it('names Community, Following and For You in that order, opens on the last, and says so when nobody followed has anything new', async () => {
+    const client = openHome([post('a')], { [`GET ${FOLLOWING}`]: ok({ pages: [rest('seen')], next: null }) });
     expect(await screen.findByText('Words a')).toBeTruthy();
-    expect(screen.getByRole('tab', { name: 'For you' }).getAttribute('aria-selected')).toBe('true');
-    fireEvent.click(screen.getByRole('tab', { name: 'Friends' }));
-    expect(await screen.findByText('Nothing new from your friends yet')).toBeTruthy();
+    expect(screen.getByRole('tab', { name: en['feed.sort.foryou'] }).getAttribute('aria-selected')).toBe('true');
+    expect(within(screen.getByTestId('home-header')).getAllByRole('tab').map((tab) => tab.textContent)).toEqual([en['page.community'], en['page.following'], en['feed.sort.foryou']]);
+    fireEvent.click(screen.getByRole('tab', { name: en['page.following'] }));
+    expect(await screen.findByText(en['page.following.empty'])).toBeTruthy();
     expect(screen.queryByText('Words a')).toBeNull();
-    expect(gets(client, FRIENDS)).toBe(1);
+    expect(gets(client, FOLLOWING)).toBe(1);
   });
 
   it('hides the header on the way on, and brings it back on the way back', async () => {
@@ -165,7 +167,7 @@ describe('Home', () => {
   });
 
   it('keeps the header over the first post of the side just chosen in it, until the way on', async () => {
-    openHome([post('a')], { [`GET ${FRIENDS}`]: ok({ pages: ['f', 'g', 'h'].map((id) => post(id)), next: null }) });
+    openHome([post('a')], { [`GET ${FOLLOWING}`]: ok({ pages: ['f', 'g', 'h'].map((id) => post(id)), next: null }) });
     await screen.findByText('Words a');
     const list = screen.getByTestId('civak-list') as HTMLElement & { scrollTo: (to: { y: number }) => void };
     vi.spyOn(list, 'scrollTo').mockImplementation(({ y }) => {
@@ -173,7 +175,7 @@ describe('Home', () => {
       fireEvent.scroll(list);
     });
     const hidden = () => screen.getByTestId('home-header').style.opacity === '0';
-    fireEvent.click(screen.getByRole('tab', { name: 'Friends' }));
+    fireEvent.click(screen.getByRole('tab', { name: en['page.following'] }));
     expect(await screen.findByText('Words f')).toBeTruthy();
     expect(list.scrollTop).toBe(SIZE.height);
     expect(hidden()).toBe(false);
@@ -206,7 +208,7 @@ describe('Home', () => {
     fireEvent.click(within(screen.getByTestId('feed-filter-sheet')).getByRole('button', { name: 'Close' }));
     fireEvent.click(within(screen.getByTestId('home-header')).getByRole('button', { name: 'Show everything' }));
     expect(await screen.findByText('Words a')).toBeTruthy();
-    expect(screen.getByRole('tab', { name: 'For you' })).toBeTruthy();
+    expect(screen.getByRole('tab', { name: en['feed.sort.foryou'] })).toBeTruthy();
   });
 
   it('sorts by the most popular this week, and names the order in the header', async () => {
@@ -230,12 +232,12 @@ describe('Home', () => {
     expect(disabled()).toBe(false);
     fireEvent.click(screen.getByRole('button', { name: 'Reset' }));
     const order = () => screen.getByRole('radiogroup', { name: 'Sort by' }).querySelector('[aria-checked="true"]')?.textContent;
-    expect(order()).toContain('For you');
+    expect(order()).toContain(en['feed.sort.foryou']);
     fireEvent.click(screen.getByRole('radio', { name: 'Oldest' }));
     fireEvent.click(within(screen.getByTestId('feed-filter-sheet')).getByRole('button', { name: 'Close' }));
     expect(client.calls.some((c) => c.path.includes('sort=oldest'))).toBe(false);
     await openFilter();
-    await waitFor(() => expect(order()).toContain('For you'));
+    await waitFor(() => expect(order()).toContain(en['feed.sort.foryou']));
   });
 
   it('says calmly when the posts cannot be read, and reads them on Try again', async () => {

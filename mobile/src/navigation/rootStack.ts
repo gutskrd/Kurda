@@ -1,11 +1,12 @@
 import type { CompositeNavigationProp, NavigatorScreenParams } from '@react-navigation/native';
 import type { BottomTabNavigationProp } from '@react-navigation/bottom-tabs';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
-import type { AlphabetScript, FollowList, GameDialect, PlusFrom, PlusPlanId, PracticeMode, ProverbRoundMode } from '@kurda/shared';
+import type { AlphabetScript, FollowList, GameDialect, PlusFrom, PlusPlanId, PracticeMode, ProverbRoundMode, ReportCategory } from '@kurda/shared';
 import type { LearnView, MessagesView } from './tabs';
 import type { SettingsPageKey } from '../settings/SettingsPageScreen';
 import type { PickedPicture } from '../composer/picked';
 import type { Made, MadeCard } from '../roj/sending';
+import type { ReportAsk } from '../reports/ask';
 
 /**
  * The tabs and their params. Home takes the half and kind of the wall to open on (a link, or the menu); Learn
@@ -130,6 +131,9 @@ export type RootStackParamList = {
   QuietedUsers: undefined;
   /** A post opened from Home's Community grid, with the grid's next ones a swipe further (feed/community). */
   CommunityPost: { postKey: string };
+  /** Reporting somebody or something: why, then a note and thanks (opened by `useReport`, reports/ask.ts). */
+  Report: { id: string; ask: ReportAsk };
+  ReportReason: { id: string; ask: ReportAsk; why: ReportCategory };
   /** Your reports and what became of them (reports/MyReportsScreen). */
   MyReports: undefined;
   /** What is limited on your account and why, with "Ask for a review" (reports/AccountStandingScreen). */

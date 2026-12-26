@@ -13,7 +13,7 @@ import { useI18n } from '../i18n/I18nContext';
 import type { RootNavigation } from '../navigation/rootStack';
 import { Avatar, ownAvatarUrl } from '../profile/Avatar';
 import { useDirection } from '../reports/direction';
-import { ReportSheet } from '../reports/ReportSheet';
+import { useReport, type ReportAsk } from '../reports/ask';
 import { elapsed } from '../social/time';
 import { Icon } from '../theme/Icon';
 import { Loading } from '../theme/Loading';
@@ -107,8 +107,7 @@ function FriendsDays({ days, start, itemId, onExit }: { days: RojDay[]; start: n
   const inFront = useIsFocused();
   const [writing, setWriting] = useState(false);
   const [more, setMore] = useState<Shown | null>(null);
-  const [reporting, setReporting] = useState<Shown | null>(null);
-  const [reportUp, setReportUp] = useState(false);
+  const report = useReport({ onBlocked: onExit });
   const [said, setSaid] = useState<string | null>(null);
   /** The answer given to a Roj, looked at large. */
   const [mine, setMine] = useState<FacesOpen | null>(null);
@@ -178,9 +177,8 @@ function FriendsDays({ days, start, itemId, onExit }: { days: RojDay[]; start: n
           label: t('moderation.report'),
           destructive: true,
           onPress: () => {
-            setReporting(more);
             setMore(null);
-            setReportUp(true);
+            report(aboutDay(more));
           },
         },
       ]
@@ -191,7 +189,7 @@ function FriendsDays({ days, start, itemId, onExit }: { days: RojDay[]; start: n
       <RojPlayer
         days={days}
         start={from}
-        waiting={!inFront || writing || more !== null || reportUp || said !== null || taking !== null || row !== 'shut' || mine !== null || landing}
+        waiting={!inFront || writing || more !== null || said !== null || taking !== null || row !== 'shut' || mine !== null || landing}
         onSeen={(shown) => noteSeen(client, shown.item.id)}
         onClose={onExit}
         head={(shown) => (
@@ -239,15 +237,6 @@ function FriendsDays({ days, start, itemId, onExit }: { days: RojDay[]; start: n
       ) : null}
       <RojSaid text={said} onGone={() => setSaid(null)} />
       <RojActions visible={more !== null} title={more ? nameOf(more.day.user) : ''} actions={actions} onClose={() => setMore(null)} />
-      {reporting ? (
-        <ReportSheet
-          visible={reportUp}
-          target={{ type: 'roj', rojId: reporting.item.id }}
-          blockable={{ userId: reporting.day.user.id, name: nameOf(reporting.day.user) }}
-          onClose={() => setReportUp(false)}
-          onBlocked={onExit}
-        />
-      ) : null}
     </>
   );
 }
@@ -263,8 +252,11 @@ function OwnDay({ days, itemId, onExit }: { days: RojDay[]; itemId?: string; onE
   const [seenOf, setSeenOf] = useState<string | null>(null);
   /** Friends' faces being looked through, and the Roj they are on. */
   const [looking, setLooking] = useState<FacesOpen | null>(null);
-  const [reporting, setReporting] = useState<{ faceId: string; person: RojPerson } | null>(null);
-  const [reportUp, setReportUp] = useState(false);
+  const report = useReport({
+    onBlocked: () => {
+      if (user) void readRoj(client, user.id);
+    },
+  });
   const [keeping, setKeeping] = useState<RojItem | null>(null);
   /** Who one is for, being thought over: sent as the sheet goes away, so a choice tried and undone tells nobody anything. */
   const [choosing, setChoosing] = useState<{ id: string; was: RojWho; who: RojWho } | null>(null);
@@ -306,17 +298,16 @@ function OwnDay({ days, itemId, onExit }: { days: RojDay[]; itemId?: string; onE
       else if (user) void readRoj(client, user.id);
     });
   };
-  const report = (faceId: string, person: RojPerson): void => {
-    setReporting({ faceId, person });
+  const reportFace = (faceId: string, person: RojPerson): void => {
     setLooking(null);
-    setReportUp(true);
+    report({ target: { type: 'roj_face', faceId }, blockable: { userId: person.id, name: nameOf(person) } });
   };
   const faceId = shownFace?.reacted?.faceId;
   const faceActions: RojAction[] =
     looking && shownFace
       ? [
           { key: 'off', icon: 'close', label: t('roj.face.takeOff'), onPress: () => takeOff(looking, shownFace) },
-          ...(faceId ? [{ key: 'report', icon: 'flag', label: t('moderation.report'), destructive: true, onPress: () => report(faceId, shownFace.user) } as const] : []),
+          ...(faceId ? [{ key: 'report', icon: 'flag', label: t('moderation.report'), destructive: true, onPress: () => reportFace(faceId, shownFace.user) } as const] : []),
         ]
       : [];
 
@@ -325,7 +316,7 @@ function OwnDay({ days, itemId, onExit }: { days: RojDay[]; itemId?: string; onE
       <RojPlayer
         days={days}
         start={from}
-        waiting={!inFront || seenOf !== null || looking !== null || reportUp || keeping !== null || choosingUp || deleting !== null || said !== null}
+        waiting={!inFront || seenOf !== null || looking !== null || keeping !== null || choosingUp || deleting !== null || said !== null}
         onClose={onExit}
         head={(shown) => {
           const { id, who } = shown.item;
@@ -382,17 +373,6 @@ function OwnDay({ days, itemId, onExit }: { days: RojDay[]; itemId?: string; onE
         }}
       />
       <RojFacesSheet open={looking} onAt={(at) => setLooking((was) => was && { ...was, at })} actions={faceActions} onClose={() => setLooking(null)} />
-      {reporting ? (
-        <ReportSheet
-          visible={reportUp}
-          target={{ type: 'roj_face', faceId: reporting.faceId }}
-          blockable={{ userId: reporting.person.id, name: nameOf(reporting.person) }}
-          onClose={() => setReportUp(false)}
-          onBlocked={() => {
-            if (user) void readRoj(client, user.id);
-          }}
-        />
-      ) : null}
       {choosing ? <WhoSheet visible={choosingUp} who={choosing.who} onChange={(who) => setChoosing({ ...choosing, who })} onClose={setWho} /> : null}
       <RojKeepSheet
         item={keeping?.id ?? null}
@@ -425,8 +405,7 @@ function Memory({ id, itemId, onExit }: { id: string; itemId?: string; onExit: (
   const [more, setMore] = useState<Shown | null>(null);
   const [naming, setNaming] = useState(false);
   const [deleting, setDeleting] = useState(false);
-  const [reporting, setReporting] = useState<Shown | null>(null);
-  const [reportUp, setReportUp] = useState(false);
+  const report = useReport({ onBlocked: onExit });
   const [said, setSaid] = useState<string | null>(null);
 
   // Read again on the way back from choosing its days.
@@ -507,9 +486,8 @@ function Memory({ id, itemId, onExit }: { id: string; itemId?: string; onExit: (
             label: t('moderation.report'),
             destructive: true,
             onPress: () => {
-              setReporting(more);
               setMore(null);
-              setReportUp(true);
+              report(aboutDay(more));
             },
           },
         ];
@@ -519,7 +497,7 @@ function Memory({ id, itemId, onExit }: { id: string; itemId?: string; onExit: (
       <RojPlayer
         days={days}
         start={{ day: 0, item: Math.max(0, placeOf(open.items, itemId)) }}
-        waiting={!inFront || more !== null || naming || deleting || reportUp || said !== null}
+        waiting={!inFront || more !== null || naming || deleting || said !== null}
         onClose={onExit}
         head={(shown) => (
           <Head
@@ -537,20 +515,14 @@ function Memory({ id, itemId, onExit }: { id: string; itemId?: string; onExit: (
       <RojActions visible={more !== null} title={open.memory.title} actions={actions} onClose={() => setMore(null)} />
       <MemoryRename memory={open.memory} up={naming} onClose={() => setNaming(false)} onRenamed={(title) => setOpen({ ...open, memory: { ...open.memory, title } })} />
       <MemoryDelete memory={open.memory} up={deleting} onClose={() => setDeleting(false)} onDelete={() => void put([])} />
-      {reporting ? (
-        <ReportSheet
-          visible={reportUp}
-          target={{ type: 'roj', rojId: reporting.item.id }}
-          blockable={{ userId: reporting.day.user.id, name: nameOf(reporting.day.user) }}
-          onClose={() => setReportUp(false)}
-          onBlocked={onExit}
-        />
-      ) : null}
     </>
   );
 }
 
 const nameOf = (person: RojPerson): string => person.displayName || person.username;
+
+/** What a report about a friend's picture says. */
+const aboutDay = ({ item, day }: Shown): ReportAsk => ({ target: { type: 'roj', rojId: item.id }, blockable: { userId: day.user.id, name: nameOf(day.user) } });
 
 /** Whose it is and how long ago, under the bars: the face and name open the person. */
 function Head({

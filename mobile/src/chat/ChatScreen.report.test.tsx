@@ -85,7 +85,10 @@ describe('reporting from the top of a conversation', () => {
     expect(navigate).toHaveBeenCalledWith('UserProfile', { userId: 'u2' });
 
     act(() => menu.buttons[1]!.onPress?.());
-    expect(await screen.findByText('What’s wrong?')).toBeTruthy();
+    expect(navigate).toHaveBeenLastCalledWith('Report', {
+      id: expect.any(String),
+      ask: { target: { type: 'user', userId: 'u2' }, name: 'rojda', blockable: { userId: 'u2', name: 'rojda' } },
+    });
 
     // A block is asked again before it is done, and ends the conversation.
     act(() => menu.buttons[2]!.onPress?.());

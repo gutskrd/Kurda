@@ -13,7 +13,8 @@ shows three numbers beside the face: posts, followers and following; the last tw
 | Block | Neither follows the other, and neither finds the other. They are not told |
 
 Chats, private groups, each other's days, circles and gardens belong to friends, so they end with the friendship and come
-back with it. Following alone brings somebody's public posts and days to Home and nothing private.
+back with it. Following alone brings somebody's public posts and days to Home and nothing private. Home's Following side
+holds the posts of everybody the reader follows, friends among them, and their own.
 
 One row in `friendships` holds a pair: `pending` means that only `requested_by` follows, `accepted` that both do. The rules
 of where two people stand are in `shared/src/follow.ts`; the acts are in `api/src/friends/service.ts`, and the lists and

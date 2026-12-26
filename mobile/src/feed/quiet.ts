@@ -10,8 +10,8 @@ import type { FeedItem } from './types';
 
 /**
  * Quieting the wall from a post (api feed/quiet.ts): "Not interested" takes that post away, "Less from" keeps most of a
- * person's posts away, and a mute all of them, at once and before the server answers. Each says so in a snack with Undo;
- * a refusal puts the posts back and says why.
+ * person's posts away, and a mute all of them, at once and before the server answers. Each says so in a card at the foot
+ * with Undo, as saving a post does; a refusal puts the posts back and says why.
  */
 
 /** The two ways to hear less of a person, and where the server keeps each. */
@@ -20,6 +20,18 @@ const PATH: Record<Quieting, string> = { mute: '/me/mutes', less: '/me/less-from
 
 const quieted: Record<Quieting, ReturnType<typeof createHiddenSet>> = { mute: createHiddenSet(), less: createHiddenSet() };
 const notInterestedPosts = createHiddenSet();
+
+const watching = new Set<() => void>();
+/** Told just before posts leave or come back, so a page can let what is left move into their room. */
+export function beforeQuieting(told: () => void): () => void {
+  watching.add(told);
+  return () => void watching.delete(told);
+}
+/** Hides what a set holds, or lets it back. */
+function put(set: ReturnType<typeof createHiddenSet>, key: string, on: boolean): void {
+  for (const told of watching) told();
+  (on ? set.hide : set.unhide)(key);
+}
 
 /** The key a post is hidden under, the same for a library post and a picture with the same id. */
 export const quietKey = (post: Pick<FeedItem, 'targetType' | 'id'>): string => `${post.targetType}:${post.id}`;
@@ -44,22 +56,21 @@ export function useTurnedDown(): (post: Pick<FeedItem, 'targetType' | 'id' | 'au
 
 /** Keeps a person's posts away, or lets them back; a refusal leaves it as it was. */
 export async function quietPerson(client: ApiClient, how: Quieting, userId: string, on: boolean): Promise<ApiResult<unknown>> {
-  const { hide, unhide } = quieted[how];
-  (on ? hide : unhide)(userId);
+  put(quieted[how], userId, on);
   const path = `${PATH[how]}/${userId}`;
   const res = on ? await client.put(path, {}) : await client.delete(path);
-  if (!res.ok) (on ? unhide : hide)(userId);
+  if (!res.ok) put(quieted[how], userId, !on);
   return res;
 }
 
-type QuietPost = Pick<FeedItem, 'targetType' | 'id'> & { authorId: string; authorName?: string };
+/** A post to quiet, and who wrote it. */
+export type QuietPost = Pick<FeedItem, 'targetType' | 'id'> & { authorId: string; authorName?: string };
 
 async function quietPost(client: ApiClient, post: QuietPost, on: boolean): Promise<ApiResult<unknown>> {
-  const { hide, unhide } = notInterestedPosts;
   const key = quietKey(post);
-  (on ? hide : unhide)(key);
+  put(notInterestedPosts, key, on);
   const res = await client.post(`/posts/${post.targetType}/${post.id}/not-interested`, { on });
-  if (!res.ok) (on ? unhide : hide)(key);
+  if (!res.ok) put(notInterestedPosts, key, !on);
   return res;
 }
 
@@ -67,13 +78,9 @@ export interface Quiet {
   notInterested: (post: QuietPost) => void;
   less: (post: QuietPost) => void;
   mute: (post: QuietPost) => void;
-  undo: (post: QuietPost, how: TurnedDown) => void;
-  /** What was done, in a few words. */
-  said: (how: TurnedDown, name: string) => string;
 }
 
-/** With `inPlace`, the screen says what was done and offers Undo where the post stood, so no snack does. */
-export function useQuiet({ inPlace = false }: { inPlace?: boolean } = {}): Quiet {
+export function useQuiet(): Quiet {
   const { client, user } = useAuth();
   const { t } = useI18n();
   const say = useSayNotSaved();
@@ -97,9 +104,9 @@ export function useQuiet({ inPlace = false }: { inPlace?: boolean } = {}): Quiet
       how === 'not' ? t(adult ? 'feed.notInterestedDone' : 'feed.postHidden') : t(how === 'less' ? 'feed.lessFromDone' : 'feed.mutedWho', { name });
     const ask = (how: TurnedDown) => (post: QuietPost) => {
       void set(post, how, true).then((ok) => {
-        if (ok && !inPlace) showSnack({ text: said(how, post.authorName ?? ''), action: { label: t('common.undo'), onPress: () => void set(post, how, false) } });
+        if (ok) showSnack({ icon: 'check-circle-fill', text: said(how, post.authorName ?? ''), action: { label: t('common.undo'), onPress: () => void set(post, how, false) } });
       });
     };
-    return { notInterested: ask('not'), less: ask('less'), mute: ask('mute'), undo: (post, how) => void set(post, how, false), said };
-  }, [set, t, adult, inPlace]);
+    return { notInterested: ask('not'), less: ask('less'), mute: ask('mute') };
+  }, [set, t, adult]);
 }

@@ -109,14 +109,14 @@ export class HomeService {
     let taken: Taken;
     if (listed) {
       const asked: HomeAsked = {
-        section: half.section, dbType: half.dbType, friends: ask.scope === 'friends', ranked, readerId: reader.id, days: reader.feedEnds ? WINDOW_DAYS : HOME_DAYS, now,
+        section: half.section, dbType: half.dbType, followed: ask.scope === 'following', ranked, readerId: reader.id, days: reader.feedEnds ? WINDOW_DAYS : HOME_DAYS, now,
       };
       taken = await this.fromList(asked, cursor?.kind === 'list' ? cursor : null, (left) => slots(from, size, left, pauseAfter).slots);
     } else {
       const count = slots(from, size, Infinity, pauseAfter).slots.filter((s) => s === 'post').length;
       const read = await this.wall.read(reader?.id ?? null, {
         section: ask.section, kind: ask.kind, sort, period: ask.period, cursor: cursor?.kind === 'wall' ? cursor.after : null, limit: count, now,
-        endsRecent: reader?.feedEnds, friends: ask.scope === 'friends', bodyChars: WORDS_READ_CHARS,
+        endsRecent: reader?.feedEnds, followed: ask.scope === 'following', bodyChars: WORDS_READ_CHARS,
       });
       if (!read) return null;
       const after: FeedCursor | null = read.next;

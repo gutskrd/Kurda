@@ -24,7 +24,7 @@ import { useTabBarInset } from '../navigation/tabBarLayout';
 import { ScreenHeader } from '../navigation/ScreenHeader';
 import { EmptyState } from '../theme/EmptyState';
 import { PICTURE_BUTTON, PictureButton } from '../theme/PictureButton';
-import { ReportSheet } from '../reports/ReportSheet';
+import { useReport } from '../reports/ask';
 import { AddFriendWays } from './AddFriendWays';
 import { FriendMenu } from './FriendMenu';
 import { PeopleSkeleton } from './PeopleSkeleton';
@@ -184,9 +184,10 @@ export function SocialScreen({ onExit }: { onExit: () => void }) {
     ),
   );
   const asFollowed = (u: Person, status: FriendStatus): Followed => ({ userId: u.userId, name: shownName(u), status });
-  // Whom the report is about stays after it closes, so the sheet keeps its words while it leaves.
-  const [reported, setReported] = useState<{ person: Person; open: boolean } | null>(null);
-  const closeReport = (): void => setReported((r) => r && { ...r, open: false });
+
+  const askWhy = useReport();
+  const reportPerson = (u: Person): void =>
+    askWhy({ target: { type: 'user', userId: u.userId }, name: shownName(u), blockable: { userId: u.userId, name: shownName(u) } });
 
   const openProfile = (userId: string) => navigation.navigate('UserProfile', { userId });
 
@@ -207,7 +208,7 @@ export function SocialScreen({ onExit }: { onExit: () => void }) {
         />
       )}
       <PlayWithButton friendId={u.userId} name={u.displayName ?? u.username} compact />
-      <FriendMenu person={asFollowed(u, 'friends')} following={following} onReport={() => setReported({ person: u, open: true })} />
+      <FriendMenu person={asFollowed(u, 'friends')} following={following} onReport={() => reportPerson(u)} />
     </>
   );
 
@@ -285,16 +286,6 @@ export function SocialScreen({ onExit }: { onExit: () => void }) {
           />
         )}
       </View>
-      {reported ? (
-        <ReportSheet
-          visible={reported.open}
-          target={{ type: 'user', userId: reported.person.userId }}
-          name={reported.person.displayName ?? reported.person.username}
-          blockable={{ userId: reported.person.userId, name: reported.person.displayName ?? reported.person.username }}
-          onClose={closeReport}
-          onBlocked={closeReport}
-        />
-      ) : null}
     </GradientBackground>
   );
 }

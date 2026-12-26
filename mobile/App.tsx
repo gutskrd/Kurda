@@ -144,6 +144,8 @@ import { BlockedUsersScreen } from './src/social/BlockedUsersScreen';
 import { CommunityPostScreen } from './src/feed/community/CommunityPostScreen';
 import { QuietedScreen } from './src/feed/QuietedScreen';
 import { MyReportsScreen } from './src/reports/MyReportsScreen';
+import { ReportReasonScreen } from './src/reports/ReportReasonScreen';
+import { ReportScreen } from './src/reports/ReportScreen';
 import { AccountStandingScreen } from './src/reports/AccountStandingScreen';
 import { VaultScreen } from './src/vault/VaultScreen';
 import { SuspensionScreen } from './src/reports/SuspensionScreen';
@@ -595,6 +597,28 @@ function SignedInRoot() {
           <GuestWall onBack={backFrom(navigation)}>
             <QuietedScreen onExit={backFrom(navigation)} />
           </GuestWall>
+        )}
+      </RootStack.Screen>
+      <RootStack.Screen name="Report" options={card}>
+        {({ navigation, route }) => (
+          <ReportScreen
+            ask={route.params.ask}
+            onExit={backFrom(navigation)}
+            onWhy={(why) => navigation.navigate('ReportReason', { ...route.params, why })}
+          />
+        )}
+      </RootStack.Screen>
+      <RootStack.Screen name="ReportReason" options={card}>
+        {({ navigation, route }) => (
+          <ReportReasonScreen
+            {...route.params}
+            onExit={backFrom(navigation)}
+            // Sent, a report is over: both its pages close at once.
+            onDone={() => {
+              if (navigation.isFocused()) navigation.pop(2);
+            }}
+            onMine={() => navigation.navigate('MyReports')}
+          />
         )}
       </RootStack.Screen>
       <RootStack.Screen name="MyReports" options={card}>

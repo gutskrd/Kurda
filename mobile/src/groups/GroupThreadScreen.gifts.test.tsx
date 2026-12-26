@@ -8,10 +8,11 @@ vi.mock('react-native-safe-area-context', () => import('../reports/testing/stubs
 vi.mock('../auth/AuthContext', () => import('../reports/testing/auth'));
 // The catch-up on refocus (realtime/catchUp) is not under test here; a focus effect runs once, as the screen comes into
 // view.
+const navigate = vi.fn();
 vi.mock('@react-navigation/native', async () => {
   const { useEffect } = await import('react');
   return {
-    useNavigation: () => ({ navigate: vi.fn(), goBack: vi.fn() }),
+    useNavigation: () => ({ navigate, goBack: vi.fn() }),
     useFocusEffect: (effect: () => void | (() => void)) => useEffect(effect, [effect]),
   };
 });
@@ -110,7 +111,10 @@ describe('GroupThreadScreen header', () => {
     const menu = await openMenu();
     expect(menu.map((b) => b.text)).toEqual(['Report group', 'Clear chat for me', 'Cancel']);
     act(() => menu.find((b) => b.text === 'Report group')!.onPress?.());
-    expect(await screen.findByText('Report Newroz club')).toBeTruthy();
+    expect(navigate).toHaveBeenLastCalledWith('Report', {
+      id: expect.any(String),
+      ask: { target: { type: 'group', groupId: 'g1' }, name: 'Newroz club', leavable: { groupId: 'g1', name: 'Newroz club' } },
+    });
   });
 
   it('does not offer its owner to report their own group, and lets them clear it for everyone', async () => {
@@ -143,7 +147,9 @@ describe('GroupThreadScreen reports', () => {
   // they exist; let it settle first.
   const settle = () => act(async () => new Promise<void>((resolve) => setTimeout(resolve, 0)));
 
-  const reportTheMessage = async (): Promise<void> => {
+  /** Holds the message, chooses Report, and gives what the report's pages were asked. */
+  const reportTheMessage = async (): Promise<unknown> => {
+    navigate.mockReset();
     // A hold opens the message's menu: the reactions over it, and Copy then Report under it.
     fireEvent.mouseDown(await screen.findByText('silav'), { button: 0, buttons: 1 });
     // A hold is a real long press, so wait longer than findBy's default second.
@@ -152,12 +158,11 @@ describe('GroupThreadScreen reports', () => {
     expect(screen.getByRole('radio', { name: 'React with ❤️' })).toBeTruthy();
     await settle();
     fireEvent.click(report);
-    const reason = await screen.findByRole('button', { name: 'Scam or spam' });
-    await settle();
-    fireEvent.click(reason);
-    await settle();
-    fireEvent.click(screen.getByRole('button', { name: 'Send report' }));
-    await screen.findByText('Thanks for telling us');
+    // The menu leaves first.
+    await waitFor(() => expect(navigate).toHaveBeenCalled());
+    const [page, params] = navigate.mock.lastCall as [string, { ask: unknown }];
+    expect(page).toBe('Report');
+    return params.ask;
   };
 
   it('offers a member to leave the club after reporting a message in it', async () => {
@@ -167,8 +172,7 @@ describe('GroupThreadScreen reports', () => {
       <GroupThreadScreen groupId="g1" name="Newroz club" onExit={() => undefined} onOpenMembers={() => undefined} onLeft={() => undefined} onFindPeople={() => undefined} />,
     );
     await waitFor(() => expect(client.calls.some((c) => c.path === '/groups/g1')).toBe(true));
-    await reportTheMessage();
-    expect(screen.getByRole('button', { name: 'Leave Newroz club' })).toBeTruthy();
+    expect(await reportTheMessage()).toMatchObject({ target: { type: 'group_message' }, leavable: { groupId: 'g1', name: 'Newroz club' } });
   });
 
   it('does not offer its owner to leave, which the server would refuse', async () => {
@@ -178,8 +182,6 @@ describe('GroupThreadScreen reports', () => {
       <GroupThreadScreen groupId="g1" name="Newroz club" onExit={() => undefined} onOpenMembers={() => undefined} onLeft={() => undefined} onFindPeople={() => undefined} />,
     );
     await waitFor(() => expect(client.calls.some((c) => c.path === '/groups/g1')).toBe(true));
-    await reportTheMessage();
-    expect(screen.getByRole('button', { name: 'Block azad' })).toBeTruthy();
-    expect(screen.queryByRole('button', { name: 'Leave Newroz club' })).toBeNull();
+    expect(await reportTheMessage()).toMatchObject({ blockable: { name: 'azad' }, leavable: null });
   });
 });

@@ -28,8 +28,9 @@ const CLOSE_UNDER = 379;
 const TIGHT_UNDER = 340;
 const WORD = fitted(typography.sizes.text, 0.94);
 const SMALL_WORD = fitted(typography.sizes.text, 0.88);
+const TIGHT_WORD = fitted(typography.sizes.text, 0.82);
 /** The sides a second tap on opens what to see of; Community goes back to its top. */
-const OPENING: readonly HomeScope[] = ['all', 'friends'];
+const OPENING: readonly HomeScope[] = ['following', 'all'];
 /** The mark after the chosen side's name that it opens, and how far after it stands. */
 const OPENS = 14;
 const OPENS_AFTER = 3;
@@ -133,7 +134,7 @@ export function HomeHeader({
                     const opens = on && OPENING.includes(scope);
                     return (
                       <Fragment key={scope}>
-                        {scope === 'all' ? null : <View style={styles.apart} />}
+                        {index === 0 ? null : <View style={styles.apart} />}
                         <Animated.View style={[styles.place, { transform: [{ translateX: moved(index) }] }]}>
                           <Pressable
                             onPress={() => scopes.onChange(scope)}
@@ -145,8 +146,8 @@ export function HomeHeader({
                             style={({ pressed }) => [styles.scope, close && styles.close, tight && styles.tight, pressed && styles.pressed]}
                           >
                             <View style={styles.word}>
-                              <Text maxFontSizeMultiplier={1.2} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8} style={[styles.scopeText, close && styles.small, { color: ink }, !on && styles.quiet]}>
-                                {scope === 'all' ? scopes.first : t(scope === 'community' ? 'page.community' : 'page.friends')}
+                              <Text maxFontSizeMultiplier={1.2} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8} style={[styles.scopeText, close && styles.small, tight && styles.smallest, { color: ink }, !on && styles.quiet]}>
+                                {scope === 'all' ? scopes.first : t(scope === 'community' ? 'page.community' : 'page.following')}
                               </Text>
                               {opens && !tight ? (
                                 <View style={[styles.opens, dir.rtl ? styles.opensLeft : styles.opensRight]}>
@@ -198,6 +199,7 @@ const styles = StyleSheet.create({
   opensRight: { left: '100%', marginLeft: OPENS_AFTER },
   opensUnder: { position: 'absolute', bottom: 2 },
   small: { fontSize: SMALL_WORD },
+  smallest: { fontSize: TIGHT_WORD },
   scopeText: { fontSize: WORD, fontWeight: typography.weights.bold },
   quiet: { opacity: 0.72, fontWeight: typography.weights.semibold },
   mark: { position: 'absolute', bottom: 9, width: 22, height: 3, borderRadius: radii.pill },

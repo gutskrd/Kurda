@@ -12,7 +12,7 @@ import type { RootNavigation } from '../navigation/rootStack';
 import { ScreenHeader } from '../navigation/ScreenHeader';
 import { useScreenBottomInset } from '../navigation/tabBarLayout';
 import { useRealtimeListener } from '../realtime/RealtimeProvider';
-import { ReportSheet } from '../reports/ReportSheet';
+import { useReport } from '../reports/ask';
 import { EmptyState } from '../theme/EmptyState';
 import { FlatList } from '../theme/Scroll';
 import { ErrorRetry, GradientBackground, Segmented } from '../theme/glass';
@@ -50,9 +50,8 @@ export function PeopleScreen({ userId, name, list: first, onExit }: { userId: st
   const { people, error, foot, more, reload, mark } = usePeople(userId, list, query.trim());
   const following = useFollow(mark);
   const pull = usePullRefresh(reload);
-  // Whom the report is about stays after it closes, so the sheet keeps its words while it leaves.
-  const [reported, setReported] = useState<{ person: Followed; open: boolean } | null>(null);
-  const closeReport = (): void => setReported((r) => r && { ...r, open: false });
+  const askWhy = useReport();
+  const reportPerson = ({ userId: id, name }: Followed): void => askWhy({ target: { type: 'user', userId: id }, name, blockable: { userId: id, name } });
 
   // Somebody began to follow you while you look at your followers.
   useRealtimeListener((event) => {
@@ -100,7 +99,7 @@ export function PeopleScreen({ userId, name, list: first, onExit }: { userId: st
               {item.status === 'self' ? null : (
                 <>
                   <FollowButton person={asked(item)} following={following} />
-                  {own ? <FriendMenu person={asked(item)} following={following} onReport={() => setReported({ person: asked(item), open: true })} /> : null}
+                  {own ? <FriendMenu person={asked(item)} following={following} onReport={() => reportPerson(asked(item))} /> : null}
                 </>
               )}
             </PersonRow>
@@ -111,16 +110,6 @@ export function PeopleScreen({ userId, name, list: first, onExit }: { userId: st
           ListFooterComponent={shown.length > 0 ? <PageFoot state={foot} onRetry={more} /> : null}
         />
       </View>
-      {reported ? (
-        <ReportSheet
-          visible={reported.open}
-          target={{ type: 'user', userId: reported.person.userId }}
-          name={reported.person.name}
-          blockable={{ userId: reported.person.userId, name: reported.person.name }}
-          onClose={closeReport}
-          onBlocked={closeReport}
-        />
-      ) : null}
     </GradientBackground>
   );
 }

@@ -176,7 +176,7 @@ describe('ChatScreen reports', () => {
   it('reports a gift you were sent by pressing and holding it, though the gift takes the touch', async () => {
     await openThread();
     fireEvent.mouseDown(screen.getByRole('button', { name: 'A gift from rojda. Tap to open.' }), { button: 0, buttons: 1 });
-    expect(await screen.findByText('Report this message', {}, HOLD)).toBeTruthy();
+    await waitFor(() => expect(navigate).toHaveBeenLastCalledWith('Report', { id: expect.any(String), ask: expect.objectContaining({ target: expect.objectContaining({ type: 'dm_message' }) }) }), HOLD);
     // A hold is not a tap, so nothing was unwrapped.
     expect(screen.queryByRole('button', { name: 'Skip' })).toBeNull();
   });
@@ -184,9 +184,9 @@ describe('ChatScreen reports', () => {
   it('reports a message with an invite link by holding the game card it is drawn as', async () => {
     await openThread();
     fireEvent.mouseDown(screen.getByRole('button', { name: 'Join: Pêşbaziya Peyvan' }), { button: 0, buttons: 1 });
-    expect(await screen.findByText('Report this message', {}, HOLD)).toBeTruthy();
+    await waitFor(() => expect(navigate).toHaveBeenLastCalledWith('Report', { id: expect.any(String), ask: expect.objectContaining({ target: expect.objectContaining({ type: 'dm_message' }) }) }), HOLD);
     // And the game did not open.
-    expect(navigate).not.toHaveBeenCalled();
+    expect(navigate).toHaveBeenCalledTimes(1);
   });
 });
 

@@ -284,8 +284,8 @@ last 7 days end, so the apps can stop their wall there for a rest.
 
 ## Home as pages (`GET /home`)
 
-The phone's Home shows the same posts one to a screen. `GET /home?scope=all|friends`
-takes the wall's `section`, `kind`, `sort` and `period`, keeps every rule of the
+The phone's Home shows the same posts one to a screen. `GET /home?scope=all|following`
+(`friends`, from apps installed before, means `following`) takes the wall's `section`, `kind`, `sort` and `period`, keeps every rule of the
 wall about whose posts a reader may see, and answers pages
 (`shared/src/home-feed.ts`): a post as `GET /feed` sends it with its words
 (`words`, up to 700 characters with their line breaks), a proverb or riddle in

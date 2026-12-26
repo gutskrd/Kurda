@@ -2,6 +2,7 @@
 import { act, cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { StoryGameResults, StoryGameView } from '@kurda/shared';
+import { navigation } from '../../play/testing/navigation';
 import { fakeClient, ok, testAuth } from '../../reports/testing/auth';
 import { renderWithProviders } from '../../reports/testing/harness';
 import { resetPrefsCache } from '../prefs';
@@ -234,15 +235,9 @@ describe('Results', () => {
     const flags = screen.getAllByRole('button', { name: /^Report / }).map((b) => b.getAttribute('aria-label'));
     expect(flags).toEqual(['Report Player 2', 'Report Rojda']);
     fireEvent.click(screen.getByRole('button', { name: 'Report Rojda' }));
-    fireEvent.click(screen.getByRole('button', { name: 'Bullying, or making fun of someone’s Kurdish' }));
-    fireEvent.click(screen.getByRole('button', { name: 'Send report' }));
-    await waitFor(() => expect(client.calls.some((c) => c.path === '/reports')).toBe(true));
-    expect(client.calls.find((c) => c.path === '/reports')?.body).toEqual({
-      targetType: 'game_player',
-      targetId: 'g1',
-      game: 'stories',
-      seat: 3,
-      category: 'harassment',
+    expect(navigation.navigate).toHaveBeenLastCalledWith('Report', {
+      id: expect.any(String),
+      ask: { target: { type: 'game_player', game: 'stories', gameId: 'g1', seat: 3 }, name: 'Rojda' },
     });
   });
 });
