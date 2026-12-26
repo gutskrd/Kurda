@@ -22,6 +22,7 @@ import { fail, ok, testAuth } from '../../reports/testing/auth';
 import { renderWithProviders } from '../../reports/testing/harness';
 import { forgetReach } from '../../testing/reach';
 import { choosePetal, holdDown, petals } from '../../testing/wheel';
+import { resetWheel } from '../../theme/Wheel';
 import { watchNotices } from '../../testing/notices';
 import { onSnack, type Snack } from '../../theme/snack';
 import { PostArt, smallPost } from '../PostArt';
@@ -37,6 +38,7 @@ beforeEach(() => {
 });
 afterEach(() => {
   cleanup();
+  resetWheel();
   forgetReach();
   // What one test turned down is not turned down in the next.
   act(() => accountChanged());

@@ -23,6 +23,7 @@ import { NO_ENGAGEMENT, type FeedItem } from './types';
 import { watchDialogs } from '../testing/dialogs';
 import { chooseWay, waysOpen } from '../testing/postSheet';
 import { choosePetal, holdDown, petals, withWheel } from '../testing/wheel';
+import { resetWheel } from '../theme/Wheel';
 import { clipboardStub } from '../reports/testing/stubs';
 import { unhideBlocked } from '../social/blocks';
 
@@ -33,6 +34,7 @@ beforeEach(() => {
 });
 afterEach(() => {
   cleanup();
+  resetWheel();
   forgetReach();
   localStorage.clear();
   vi.restoreAllMocks();

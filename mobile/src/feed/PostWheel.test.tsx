@@ -19,6 +19,7 @@ import { resetFaces } from '../roj/faces';
 import { watchNotices } from '../testing/notices';
 import { rowOpen, waysOpen } from '../testing/postSheet';
 import { choosePetal, holdDown, petals, withWheel } from '../testing/wheel';
+import { resetWheel } from '../theme/Wheel';
 import { onSnack, type Snack } from '../theme/snack';
 import { FeedCard } from './FeedCard';
 import { NO_ENGAGEMENT, type FeedItem, type PostEngagement } from './types';
@@ -32,6 +33,7 @@ beforeEach(() => {
 });
 afterEach(() => {
   cleanup();
+  resetWheel();
   resetFaces();
   testAuth.user = FULL;
   localStorage.clear();

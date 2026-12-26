@@ -88,6 +88,12 @@ export function wheelUp(): boolean {
   return shown !== null || Date.now() - gone < AFTER_MS;
 }
 
+/** Forgets the last wheel, for tests, where the next one starts sooner than a finger could. */
+export function resetWheel(): void {
+  shown = null;
+  gone = -Infinity;
+}
+
 export function Wheel(props: WheelProps): null {
   const id = useId();
   useLayoutEffect(() => show({ id, props }));
