@@ -29,7 +29,7 @@ from apps built for iPad.
 
 **Subtitle** (30): Kurmancî lessons & word games
 
-**Promotional text** (170): Learn Kurdish a few minutes a day: short Kurmancî lessons, word games with friends, stories and a free dictionary. Free, with no ads.
+**Promotional text** (170): Learn Kurdish a few minutes a day: short Kurmancî lessons, word games with friends, stories and a free dictionary. Learning is free.
 
 **Keywords** (100): kurmanji,sorani,kurdi,language,speak,beginner,phrase,vocabulary,dictionary,alphabet,grammar,story
 
@@ -65,7 +65,7 @@ TOGETHER
 
 The whole app speaks Kurmancî, Soranî, English, Dutch, German, French, Spanish, Turkish, Arabic and Persian.
 
-Hevalo is free and shows no ads. You can try it without an account. An account is for ages 13 and up.
+Learning is free. Nobody under 18 sees ads, and lessons have none. You can try it without an account. An account is for ages 13 and up.
 ```
 
 ## Dutch
@@ -74,7 +74,7 @@ Hevalo is free and shows no ads. You can try it without an account. An account i
 
 **Subtitle**: Kurmancî-lessen & woordspellen
 
-**Promotional text**: Leer Koerdisch in een paar minuten per dag: korte Kurmancî-lessen, woordspellen met vrienden, verhalen en een gratis woordenboek. Gratis en zonder advertenties.
+**Promotional text**: Leer Koerdisch in een paar minuten per dag: korte Kurmancî-lessen, woordspellen met vrienden, verhalen en een gratis woordenboek. Leren is gratis.
 
 **Keywords**: kurmanji,sorani,kurdi,koerden,taal,leren,spreken,beginner,woordenboek,woordenschat,alfabet,zinnen
 
@@ -110,7 +110,7 @@ SAMEN
 
 De hele app spreekt Kurmancî, Soranî, Nederlands, Engels, Duits, Frans, Spaans, Turks, Arabisch en Perzisch.
 
-Hevalo is gratis en toont geen advertenties. Je kunt het zonder account proberen. Een account is er vanaf 13 jaar.
+Leren is gratis. Wie jonger is dan 18 ziet geen advertenties, en in lessen staan er geen. Je kunt het zonder account proberen. Een account is er vanaf 13 jaar.
 ```
 
 ## German
@@ -119,7 +119,7 @@ Hevalo is gratis en toont geen advertenties. Je kunt het zonder account proberen
 
 **Subtitle**: Kurmancî lernen mit Freunden
 
-**Promotional text**: Kurdisch in wenigen Minuten am Tag: kurze Lektionen auf Kurmancî, Wortspiele mit Freunden, Geschichten und ein kostenloses Wörterbuch. Kostenlos und ohne Werbung.
+**Promotional text**: Kurdisch in wenigen Minuten am Tag: kurze Lektionen auf Kurmancî, Wortspiele mit Freunden, Geschichten und ein kostenloses Wörterbuch. Lernen ist kostenlos.
 
 **Keywords**: kurmanji,sorani,kurdi,sprache,sprechen,anfänger,wörterbuch,vokabeln,alphabet,grammatik,sätze
 
@@ -155,7 +155,7 @@ GEMEINSAM
 
 Die ganze App gibt es auf Kurmancî, Soranî, Deutsch, Englisch, Niederländisch, Französisch, Spanisch, Türkisch, Arabisch und Persisch.
 
-Hevalo ist kostenlos und zeigt keine Werbung. Du kannst es ohne Konto ausprobieren. Ein Konto gibt es ab 13 Jahren.
+Lernen ist kostenlos. Wer unter 18 ist, sieht keine Werbung, und in Lektionen gibt es keine. Du kannst es ohne Konto ausprobieren. Ein Konto gibt es ab 13 Jahren.
 ```
 
 ## French
@@ -164,7 +164,7 @@ Hevalo ist kostenlos und zeigt keine Werbung. Du kannst es ohne Konto ausprobier
 
 **Subtitle**: Kurmancî, leçons et jeux
 
-**Promotional text**: Apprends le kurde quelques minutes par jour : de courtes leçons de kurmancî, des jeux de mots entre amis, des histoires et un dictionnaire gratuit. Sans publicité.
+**Promotional text**: Apprends le kurde quelques minutes par jour : de courtes leçons de kurmancî, des jeux de mots entre amis, des histoires et un dictionnaire gratuit.
 
 **Keywords**: kurmanji,sorani,kurdi,langue,parler,débutant,dictionnaire,vocabulaire,alphabet,grammaire,phrase
 
@@ -200,7 +200,7 @@ ENSEMBLE
 
 Toute l’application parle kurmancî, soranî, français, anglais, néerlandais, allemand, espagnol, turc, arabe et persan.
 
-Hevalo est gratuit et sans publicité. Tu peux l’essayer sans compte. Un compte est réservé aux 13 ans et plus.
+Apprendre est gratuit. Les moins de 18 ans ne voient pas de publicité, et il n’y en a pas dans les leçons. Tu peux l’essayer sans compte. Un compte est réservé aux 13 ans et plus.
 ```
 
 ## Spanish (Spain)
@@ -209,7 +209,7 @@ Hevalo est gratuit et sans publicité. Tu peux l’essayer sans compte. Un compt
 
 **Subtitle**: Lecciones de kurmancî y juegos
 
-**Promotional text**: Aprende kurdo unos minutos al día: lecciones cortas de kurmancî, juegos de palabras con amigos, historias y un diccionario gratis. Gratis y sin anuncios.
+**Promotional text**: Aprende kurdo unos minutos al día: lecciones cortas de kurmancî, juegos de palabras con amigos, historias y un diccionario gratis. Aprender es gratis.
 
 **Keywords**: kurmanji,sorani,kurdi,idioma,hablar,principiante,diccionario,vocabulario,alfabeto,frase,gramática
 
@@ -245,7 +245,7 @@ JUNTOS
 
 Toda la aplicación está en kurmancî, soranî, español, inglés, neerlandés, alemán, francés, turco, árabe y persa.
 
-Hevalo es gratis y no muestra anuncios. Puedes probarlo sin cuenta. La cuenta es a partir de 13 años.
+Aprender es gratis. Los menores de 18 años no ven anuncios, y en las lecciones no los hay. Puedes probarlo sin cuenta. La cuenta es a partir de 13 años.
 ```
 
 ## Turkish
@@ -254,7 +254,7 @@ Hevalo es gratis y no muestra anuncios. Puedes probarlo sin cuenta. La cuenta es
 
 **Subtitle**: Kurmancî dersleri ve oyunlar
 
-**Promotional text**: Günde birkaç dakikada Kürtçe öğren: kısa Kurmancî dersleri, arkadaşlarınla kelime oyunları, hikâyeler ve ücretsiz bir sözlük. Ücretsiz ve reklamsız.
+**Promotional text**: Günde birkaç dakikada Kürtçe öğren: kısa Kurmancî dersleri, arkadaşlarınla kelime oyunları, hikâyeler ve ücretsiz bir sözlük. Öğrenmek ücretsiz.
 
 **Keywords**: kurmanji,sorani,kurdi,kürt,dil,konuşma,başlangıç,sözlük,kelime,alfabe,dilbilgisi,cümle
 
@@ -290,7 +290,7 @@ BİRLİKTE
 
 Uygulamanın tamamı Kurmancî, Soranî, Türkçe, İngilizce, Felemenkçe, Almanca, Fransızca, İspanyolca, Arapça ve Farsça dillerinde.
 
-Hevalo ücretsizdir ve reklam göstermez. Hesap açmadan deneyebilirsin. Hesap 13 yaş ve üzeri içindir.
+Öğrenmek ücretsizdir. 18 yaşından küçükler reklam görmez, derslerde de reklam yoktur. Hesap açmadan deneyebilirsin. Hesap 13 yaş ve üzeri içindir.
 ```
 
 ## Arabic
@@ -299,7 +299,7 @@ Hevalo ücretsizdir ve reklam göstermez. Hesap açmadan deneyebilirsin. Hesap 1
 
 **Subtitle**: دروس كرمانجية وألعاب كلمات
 
-**Promotional text**: تعلّم الكردية في بضع دقائق يوميًا: دروس قصيرة بالكرمانجية، وألعاب كلمات مع الأصدقاء، وقصص، وقاموس مجاني. مجاني وبلا إعلانات.
+**Promotional text**: تعلّم الكردية في بضع دقائق يوميًا: دروس قصيرة بالكرمانجية، وألعاب كلمات مع الأصدقاء، وقصص، وقاموس مجاني. التعلّم مجاني.
 
 **Keywords**: كرمانجي,سوراني,كردي,لغة,قاموس,الأبجدية,مفردات,kurmanji
 
@@ -335,7 +335,7 @@ Hevalo ücretsizdir ve reklam göstermez. Hesap açmadan deneyebilirsin. Hesap 1
 
 التطبيق كله متوفر بالكرمانجية والسورانية والعربية والإنجليزية والهولندية والألمانية والفرنسية والإسبانية والتركية والفارسية.
 
-Hevalo مجاني ولا يعرض إعلانات. يمكنك تجربته دون حساب. الحساب لمن هم في الثالثة عشرة فما فوق.
+التعلّم مجاني. من هم دون 18 عامًا لا يرون إعلانات، ولا إعلانات في الدروس. يمكنك تجربته دون حساب. الحساب لمن هم في الثالثة عشرة فما فوق.
 ```
 
 ## Screenshots
@@ -346,7 +346,7 @@ serve every language until each has its own). They are in
 
 | # | Headline | What it shows | App Store, 1320 × 2868 | Google Play, 1080 × 1920 |
 |---|---|---|---|---|
-| 1 | Speak Kurdish with your family | a lesson's question answered ("Tu çawa yî?", "How are you?"); Hevalo comes in from the edge under the apple bough and bites the apple, as on the lesson road; the badge "Free · No ads" | `ios-01-lesson.jpg` | `play-01-lesson.jpg` |
+| 1 | Speak Kurdish with your family | a lesson's question answered ("Tu çawa yî?", "How are you?"); Hevalo comes in from the edge under the apple bough and bites the apple, as on the lesson road; the badge "Free to learn" | `ios-01-lesson.jpg` | `play-01-lesson.jpg` |
 | 2 | Chat with friends, in Kurdish | a chat with a friend in Kurdish, one message lifted out with the friend's ❤️; the road's pigeon comes down on its twig with a letter in its beak | `ios-02-chat.jpg` | `play-02-chat.jpg` |
 | 3 | A few minutes a day | Learn at chapter 3, with the streak, today's goal, the gems and the Zêr lifted out; Hamo comes in with his tea tray, one sugar cube too many in the air over the glass | `ios-03-road.jpg` | `play-03-road.jpg` |
 | 4 | Word games with friends | Games: the ring of game stamps turned to Peyvok, with Solo and With friends under it; the Peyvok stamp lifted out, perforated edges and all | `ios-04-games.jpg` | `play-04-games.jpg` |
@@ -370,7 +370,7 @@ Its store icon, `play-icon.png` (512 × 512), is the app icon, made with it by
 - The characters are the lesson road's own little scenes, drawn as the app
   draws them, each coming in from its picture's edge and cut off by it as on
   the road. They say nothing, so the pictures add no Kurdish of their own.
-- The badge says only what is true of every build: free, with no ads. No
+- The badge says only what is true of every build: free to learn. No
   rating or award appears on them.
 - The learner in the screens (Rojîn), her friends, their chat and her numbers
   are made up for the pictures; no real account is shown.

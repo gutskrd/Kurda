@@ -4329,7 +4329,7 @@ export const de: Catalogue = {
   'faq.languages.q': 'Kann ich Hevalo in meiner Sprache nutzen?',
   'faq.languages.a': 'Die Oberfläche gibt es auf Kurmancî, Soranî, Englisch, Niederländisch, Deutsch, Spanisch, Französisch, Türkisch, Arabisch und Persisch. Wähle eine in den Einstellungen oder bei der Registrierung.',
   'faq.data.q': 'Was passiert mit meinen Daten?',
-  'faq.data.a': 'Keine Werbung, kein Tracking über andere Apps und Websites, und deine Daten werden nie verkauft. In den Einstellungen kannst du eine Kopie anfordern oder dein Konto löschen.',
+  'faq.data.a': 'Wer unter 18 ist, sieht nie Werbung, und in Lektionen gibt es nie welche. Wir verfolgen dich nicht über andere Apps und Websites, und deine Daten werden nie verkauft. In den Einstellungen kannst du eine Kopie anfordern oder dein Konto löschen.',
   'faq.who.q': 'Wer macht Hevalo?',
   'faq.contact.q': 'Wie erreiche ich euch?',
   'faq.contact.a': 'Schreib uns an {email}. Du kannst in einer dieser Sprachen schreiben: {languages}.',

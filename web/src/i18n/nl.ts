@@ -4314,7 +4314,7 @@ export const nl: Catalogue = {
   'faq.languages.q': 'Kan ik Hevalo in mijn eigen taal gebruiken?',
   'faq.languages.a': 'De interface is er in het Kurmancî, Soranî, Engels, Nederlands, Duits, Spaans, Frans, Turks, Arabisch en Perzisch. Kies er een in Instellingen of bij het aanmelden.',
   'faq.data.q': 'Wat gebeurt er met mijn gegevens?',
-  'faq.data.a': 'Geen advertenties, geen tracking via andere apps en websites, en je gegevens worden nooit verkocht. Via Instellingen kun je een kopie opvragen of je account verwijderen.',
+  'faq.data.a': 'Wie jonger is dan 18 ziet nooit advertenties, en in lessen staan er nooit. We volgen je niet via andere apps en websites, en je gegevens worden nooit verkocht. Via Instellingen kun je een kopie opvragen of je account verwijderen.',
   'faq.who.q': 'Wie maakt Hevalo?',
   'faq.contact.q': 'Hoe kan ik jullie bereiken?',
   'faq.contact.a': 'Mail ons via {email}. Je kunt schrijven in een van deze talen: {languages}.',

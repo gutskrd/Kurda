@@ -1,8 +1,8 @@
 # Hevalo+ and Zêr: the money model
 
 Hevalo stays free to learn. Hevalo+ sells comfort, looks, family, hosting and more rounds of the games, never learning itself: no heart
-potions or refills, no limits on review, no ads anywhere, nothing that wins a quiz. Everything is sold in the phone app only, through the
-phone stores. The website shows what people own and what things are worth, and sells nothing.
+potions or refills, no limits on review, nothing that wins a quiz. Everything is sold in the phone app only, through the phone stores. The
+website shows what people own and what things are worth, and sells nothing. Hevalo shows no ads; `ads.md` has the rules for any that come.
 
 ## One currency for sale: Zêr
 
