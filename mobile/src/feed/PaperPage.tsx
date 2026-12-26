@@ -90,6 +90,7 @@ export function settleWords({
   room,
   most,
   least,
+  textMost,
 }: {
   paper: LetterPaper;
   title?: string | null;
@@ -101,12 +102,13 @@ export function settleWords({
   room: WordsRoom;
   most: number;
   least: number;
+  textMost?: number;
 }): WordsSet {
   const print = paperPrintRoom(paper, width);
   const top = Math.max(room.top, head + print.head);
   const bottom = Math.max(room.bottom, bed + print.foot);
   const wide = wideOnPage(fontOf(paper), title || text || '');
-  return { top, bottom, fit: fitWords({ title, text, width: (width - room.left - room.right) / wide, height: height - top - bottom, most, least }) };
+  return { top, bottom, fit: fitWords({ title, text, width: (width - room.left - room.right) / wide, height: height - top - bottom, most, least, textMost }) };
 }
 
 /** A laid out part's height, known before it is painted; nothing is laid out in a test. */
@@ -167,6 +169,7 @@ export function SetWords({
   names,
   font = DEFAULT_WRITING_FONT,
   room,
+  underTitle = Boolean(title),
   onLaid,
 }: {
   title?: string | null;
@@ -177,6 +180,8 @@ export function SetWords({
   names?: NameLook;
   font?: WritingFont;
   room: number;
+  /** The text belongs to a title, here or on the page before it, and is set lighter than words that stand alone. */
+  underTitle?: boolean;
   /** Told where the words stand, before anybody sees them. */
   onLaid?: (laid: WordsLaid) => void;
 }): React.JSX.Element {
@@ -219,7 +224,7 @@ export function SetWords({
     <ArabicScript.Provider value={false}>
       <View ref={box} collapsable={false} style={{ gap: Math.round(fit.size * share * GAP) }}>
         {title ? words(title.trim(), Math.round(fit.size * share), TITLE_LEADING, Math.max(1, fit.titleLines + 1), true) : null}
-        {text ? words(text.trim(), textSize, TEXT_LEADING, cut ? Math.max(1, fit.textLines) : fit.textLines + 3, !title) : null}
+        {text ? words(text.trim(), textSize, TEXT_LEADING, cut ? Math.max(1, fit.textLines) : fit.textLines + 3, !underTitle) : null}
       </View>
     </ArabicScript.Provider>
   );
@@ -239,6 +244,8 @@ export const WordsOnPaper = memo(function WordsOnPaper({
   room,
   most,
   least = typography.sizes.text,
+  textMost,
+  underTitle,
 }: {
   paper: LetterPaper;
   title?: string | null;
@@ -257,11 +264,14 @@ export const WordsOnPaper = memo(function WordsOnPaper({
   /** The largest the words are set. */
   most: number;
   least?: number;
+  /** The largest its text is, and whether it goes on under a title, where it is one of several pages. */
+  textMost?: number;
+  underTitle?: boolean;
 }): React.JSX.Element {
   const { left, right, top: above, bottom: below } = room;
   const { fit, top, bottom } = useMemo(
-    () => settleWords({ paper, title, text, width, height, head, bed, room: { left, right, top: above, bottom: below }, most, least }),
-    [paper, title, text, width, height, head, bed, left, right, above, below, most, least],
+    () => settleWords({ paper, title, text, width, height, head, bed, room: { left, right, top: above, bottom: below }, most, least, textMost }),
+    [paper, title, text, width, height, head, bed, left, right, above, below, most, least, textMost],
   );
   const [laid, onLaid] = useLaid(fit, Boolean(title));
   const free = height - top - bottom;
@@ -272,7 +282,7 @@ export const WordsOnPaper = memo(function WordsOnPaper({
     <View style={{ width, height }}>
       <PaperArt paper={paper} width={width} height={height} lines={lines} top={head} bed={bed} rail={rail} fold={fold} mirrored={mirrored} />
       <View style={[styles.words, { left, right, top, bottom }]} pointerEvents={touch}>
-        <SetWords title={title} text={text} fit={fit} ink={paperColors(paper).ink} names={mentionInk(paper)} font={fontOf(paper)} room={free} onLaid={onLaid} />
+        <SetWords title={title} text={text} fit={fit} ink={paperColors(paper).ink} names={mentionInk(paper)} font={fontOf(paper)} room={free} underTitle={underTitle} onLaid={onLaid} />
       </View>
     </View>
   );

@@ -179,6 +179,67 @@ describe('a post as a page', () => {
   });
 });
 
+describe('a text written over several pages', () => {
+  const long = 'Li gundekî biçûk zarokek hebû û wî ji çîrokan hez dikir. ';
+  const of = (first: string, ...more: string[]) => ({ words: { text: first, goesOn: false, more: more.map((text) => ({ text, goesOn: false })) } });
+  const sizeOf = (text: string): number => {
+    let el: HTMLElement | null = screen.getByText(text);
+    while (el && !el.style.fontSize) el = el.parentElement;
+    return parseFloat(el!.style.fontSize);
+  };
+  /** Slides to page `to`, the first being 0; pages are drawn as they come near. */
+  const slideTo = (to: number): void => {
+    const list = screen.getByTestId('page-leaves');
+    for (const [side, value] of [['clientWidth', 390], ['offsetWidth', 390], ['scrollWidth', 3900]] as const) Object.defineProperty(list, side, { configurable: true, value });
+    list.scrollLeft = to * 390;
+    fireEvent.scroll(list);
+  };
+
+  it('has a dot for each page, and is read out whole', async () => {
+    open(page({ title: 'Çîrok', ...of('Yek', 'Du', 'Sê') }));
+    expect(screen.getByTestId('page-leaves-dots').children).toHaveLength(3);
+    expect(screen.getByText('Çîrok')).toBeTruthy();
+    expect(screen.getByTestId('page-body').getAttribute('aria-label')).toMatch(/Çîrok\. Yek.*Du.*Sê/s);
+    slideTo(1);
+    expect(await screen.findByText('Du')).toBeTruthy();
+    expect(screen.queryByTestId('page-more')).toBeNull();
+    cleanup();
+    open(page());
+    expect(screen.queryByTestId('page-leaves')).toBeNull();
+  });
+
+  it('is written in one size on every page, but for a page of only a few words', async () => {
+    const [short, filled] = [long.repeat(2).trim(), long.repeat(9).trim()];
+    open(page(of(short, filled, 'Dawî')));
+    const size = sizeOf(short);
+    slideTo(1);
+    await screen.findByText(filled);
+    expect(sizeOf(filled)).toBe(size);
+    slideTo(2);
+    await screen.findByText('Dawî');
+    expect(sizeOf('Dawî')).toBeGreaterThan(size);
+  });
+
+  it('shows a page that was drawn on as its sheet, and the others as pages of the paper', async () => {
+    const note = { text: 'Ha!', x: 400, y: 500, size: 'm' as const, color: 'sea' as const, turn: 3 };
+    open(page({ ...of('Yek', 'Du'), decor: { paper: DEFAULT_PAPER, strokes: [], notes: [], pages: [{ strokes: [], notes: [note] }] } }));
+    expect(screen.getByText('Yek')).toBeTruthy();
+    expect(screen.queryByTestId('page-paper-words')).toBeNull();
+    slideTo(1);
+    expect((await screen.findByTestId('page-paper-words')).textContent).toBe('Du');
+    expect(screen.getByText('Ha!')).toBeTruthy();
+    // Slid away from again, it goes quietly.
+    slideTo(0);
+    cleanup();
+  });
+
+  it('leads on to the whole post when any of its pages is cut', () => {
+    open(page(of('Yek', long.repeat(30))));
+    fireEvent.click(screen.getByTestId('page-more'));
+    expect(navigation.navigate).toHaveBeenCalledWith('LibraryPost', { postId: 'p1' });
+  });
+});
+
 describe('a post with two sides', () => {
   const sided = (front: 'picture' | 'words', over: Partial<PagePost> = {}): PagePost =>
     page({ imageUrl: picture.url, images: [picture], decor: { paper: DEFAULT_PAPER, strokes: [], notes: [], sides: { front } }, ...over });

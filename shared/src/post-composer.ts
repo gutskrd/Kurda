@@ -6,6 +6,7 @@
  */
 import { stripControlChars } from './sanitize.js';
 import { checkLetterDecor, type DecorCheck, type LetterDecor, type PaperSticker } from './letter-paper.js';
+import { POST_PAGES_MAX, checkPages, cleanPostBody, pageCount, paperPages, postBodyLength } from './post-pages.js';
 import { checkPoll, parsePollDraft, pollRequest, type PollDraft, type PollInput, type PollProblem } from './post-poll.js';
 import { DEFAULT_REPLY_RULE, isReplyRule, type ReplyRule } from './post-replies.js';
 
@@ -85,6 +86,10 @@ export interface PostContent {
   stuck?: boolean;
   /** a poll under its words, which then ask its question */
   poll?: PollInput | null;
+  /** the paper its words are on, for the pages something is on without words */
+  decor?: Pick<LetterDecor, 'pages'> | null;
+  /** another post is quoted under its words */
+  quoting?: boolean;
 }
 
 /** A field that has a length limit. */
@@ -98,6 +103,8 @@ export type PostProblem =
   | { code: 'TITLE_REQUIRED' }
   | { code: 'TOO_LONG'; field: PostTextField; max: number }
   | { code: 'TOO_MANY_PICTURES'; max: number }
+  /** more pages than its writer may write, or more than one beside pictures, a poll or a quote */
+  | { code: 'TOO_MANY_PAGES'; max: number }
   /** "meme" was asked for on a post with no pictures */
   | { code: 'MEME_NEEDS_PICTURE' }
   /** a poll with no words to ask its question */
@@ -119,6 +126,8 @@ export interface PostLimits {
   maxPictures?: number;
   /** characters this person may write in it (`postBodyMax`); everyone's limit when left out */
   maxBody?: number;
+  /** pages this person may write it over (`postPagesMax`); everyone's limit when left out */
+  maxPages?: number;
 }
 
 /** Everything that stops this post from being posted, most fundamental first; empty when it can be. */
@@ -129,12 +138,14 @@ export function postProblems(post: PostContent, limits: PostLimits = {}): PostPr
   const maxPictures = limits.maxPictures ?? SLIDESHOW_MAX_PICTURES;
   const max = { ...LIMITS, body: limits.maxBody ?? POST_BODY_MAX };
 
-  const words = postTextLength(post.body) > 0;
+  const words = postBodyLength(post.body) > 0;
   // A poll's question is the post's words, so a poll alone is told to ask one rather than that the post is empty.
   if (post.poll && !words) problems.push({ code: 'POLL_NEEDS_QUESTION' });
   else if (!words && pictures.length === 0 && !post.drawn && !post.stuck) problems.push({ code: 'EMPTY_POST' });
   if (titleRequiredFor(type) && !postTextLength(post.title)) problems.push({ code: 'TITLE_REQUIRED' });
   if (pictures.length > maxPictures) problems.push({ code: 'TOO_MANY_PICTURES', max: maxPictures });
+  const maxPages = pictures.length > 0 || post.poll || post.quoting ? 1 : limits.maxPages ?? POST_PAGES_MAX;
+  if (pageCount(post.body, post.decor) > maxPages) problems.push({ code: 'TOO_MANY_PAGES', max: maxPages });
   if (post.meme && pictures.length === 0) problems.push({ code: 'MEME_NEEDS_PICTURE' });
   if (post.poll) {
     if (pictures.length > 0) problems.push({ code: 'POLL_WITH_PICTURES' });
@@ -143,7 +154,7 @@ export function postProblems(post: PostContent, limits: PostLimits = {}): PostPr
   }
 
   const tooLong = (field: PostTextField, text: string | null | undefined): void => {
-    if (postTextLength(text) > max[field]) problems.push({ code: 'TOO_LONG', field, max: max[field] });
+    if ((field === 'body' ? postBodyLength(text) : postTextLength(text)) > max[field]) problems.push({ code: 'TOO_LONG', field, max: max[field] });
   };
   tooLong('title', post.title);
   tooLong('body', post.body);
@@ -246,11 +257,12 @@ export function postSides(post: { decor?: Pick<LetterDecor, 'sides'> | null; pic
  * A post's decor as received, checked as a letter's is and returned as it will be kept. A written post's paper is a
  * letter's: paper, ink and face, lines drawn, notes and stickers stuck on. A post with `pictures` has the caption's paper
  * and face, stickers on the pictures themselves and its two sides; lines, notes and stickers on its paper are refused
- * there ('drawing-not-here').
+ * there ('drawing-not-here'). A text of several pages has what is on each of them.
  */
 export function checkPostDecor(raw: unknown, opts: { pictures: number }): DecorCheck {
   const checked = checkLetterDecor(raw, { strokes: opts.pictures === 0, pictures: opts.pictures });
-  if (!checked.ok || opts.pictures === 0) return checked;
+  if (!checked.ok) return checked;
+  if (opts.pictures === 0) return checkPages((raw as { pages?: unknown }).pages, checked.value);
   const onPaper = (checked.value.stickers ?? []).some((s) => s.on === undefined);
   if (checked.value.notes.length > 0 || onPaper) return { ok: false, problem: 'drawing-not-here' };
   const asked = (raw as { sides?: unknown }).sides;
@@ -384,13 +396,11 @@ export function emptyPostDraft(now: number = Date.now()): PostDraft {
 export function isEmptyDraft(draft: PostDraft): boolean {
   return (
     !postTextLength(draft.title) &&
-    !postTextLength(draft.body) &&
+    !postBodyLength(draft.body) &&
     !postTextLength(draft.sourceCredit) &&
     draft.pictures.length === 0 &&
     !draft.poll?.choices.some((c) => postTextLength(c) > 0) &&
-    !draft.decor?.strokes.length &&
-    !draft.decor?.notes.length &&
-    !draft.decor?.stickers?.length
+    !paperPages(draft.decor).some((page) => page.strokes.length > 0 || page.notes.length > 0 || page.stickers?.length)
   );
 }
 
@@ -452,7 +462,7 @@ export function toCreatePostRequest(draft: PostDraft): CreatePostRequest | null 
   if (draft.pictures.some((p) => !p.mediaKey)) return null;
   const title = cleanPostText(draft.title);
   const source = cleanPostText(draft.sourceCredit);
-  const request: CreatePostRequest = { type: derivePostType(draft), body: cleanPostText(draft.body) };
+  const request: CreatePostRequest = { type: derivePostType(draft), body: cleanPostBody(draft.body) };
   if (title) request.title = title;
   if (draft.pictures.length > 0) {
     request.media = draft.pictures.map((p) => {

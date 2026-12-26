@@ -6293,4 +6293,7 @@ export const tr: Catalogue = {
   'notify.mention.post': '{name} bir gönderide senden bahsetti.',
   'notify.mention.comment': '{name} bir yorumda senden bahsetti.',
   'notify.mention.bio': '{name} profilinde senden bahsetti.',
+  'post.pageOf': 'Sayfa {n}/{total}',
+  'composer.pages': 'Sayfalar',
+  'composer.error.tooManyPages': 'Bir gönderide en fazla {max} sayfa olabilir.',
 };

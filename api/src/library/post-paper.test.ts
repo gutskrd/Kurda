@@ -104,3 +104,25 @@ describe('a new drawing', () => {
     expect(isNewDrawing(current, { ...decor({ strokes: [line()] }), paper: DEFAULT_PAPER })).toBe(false);
   });
 });
+
+describe('a text of several pages', () => {
+  const paged = decor({ pages: [{ strokes: [line()], notes: [note('Silav')] }] });
+
+  it('is a post with something on any of its pages', () => {
+    expect(checkCreate({ body: '', decor: paged })).toEqual({ ok: true, decor: paged });
+    expect(postWords({ body: 'Yek\fDu', decor: paged })).toBe('Yek\n\nDu\nSilav');
+  });
+
+  it('has the new notes of any page screened, and the words of a page changed', () => {
+    const current = post({ body: 'Yek\fDu', decor: paged });
+    expect(changedWords(current, { body: 'Yek\fDu ' })).toBe('');
+    expect(changedWords(current, { body: 'Yek\fSê' })).toBe('Yek\n\nSê');
+    expect(changedWords(current, { decor: { ...paged, pages: [paged.pages![0], { strokes: [], notes: [note('Rojbaş')] }] } })).toBe('Rojbaş');
+  });
+
+  it('has the same drawing with an empty page put before it', () => {
+    const moved = decor({ pages: [{ strokes: [], notes: [] }, paged.pages![0]!] });
+    expect(isNewDrawing(post({ decor: paged }), moved)).toBe(false);
+    expect(isNewDrawing(post({ decor: decor() }), moved)).toBe(true);
+  });
+});

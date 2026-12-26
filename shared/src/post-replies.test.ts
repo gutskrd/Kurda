@@ -21,6 +21,7 @@ describe('who may answer a post', () => {
 describe('a quoted post’s excerpt', () => {
   it('keeps short words whole and cuts long ones at a space', () => {
     expect(quoteExcerpt('  Silav heval  ')).toBe('Silav heval');
+    expect(quoteExcerpt('Yek\fDu')).toBe('Yek\n\nDu');
     const long = 'peyv '.repeat(100);
     const cut = quoteExcerpt(long);
     expect(cut.endsWith('…')).toBe(true);

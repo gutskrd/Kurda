@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { StyleSheet, View, type LayoutChangeEvent, type NativeScrollEvent, type NativeSyntheticEvent } from 'react-native';
+import { StyleSheet, View, type NativeScrollEvent, type NativeSyntheticEvent } from 'react-native';
 import { useIsFocused } from '@react-navigation/native';
 import { StatusBar } from 'expo-status-bar';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -20,6 +20,7 @@ import { HOME_HEADER } from '../page/HomeHeader';
 import { PageComments } from '../page/PageComments';
 import { PostPage, type PagePost, type PageRoom } from '../page/PostPage';
 import { RestPage } from '../page/RestPage';
+import { useScreenSize } from '../page/screenSize';
 import { groundOf } from '../page/useHomePages';
 import { useTurned } from '../page/useTurned';
 import { feedImages, type FeedItem } from '../types';
@@ -62,11 +63,7 @@ export function CommunityPostScreen({ postKey, onExit }: { postKey: string; onEx
     if (empty) onExit();
   }, [empty, onExit]);
 
-  const [size, setSize] = useState<{ width: number; height: number } | null>(null);
-  const measure = useCallback((e: LayoutChangeEvent) => {
-    const { width, height } = e.nativeEvent.layout;
-    setSize((was) => (was && was.width === width && was.height === height ? was : { width, height }));
-  }, []);
+  const [size, measure] = useScreenSize();
   const room = useMemo<PageRoom>(() => ({ top: insets.top + HOME_HEADER, bottom: Math.max(insets.bottom, spacing.md) }), [insets.top, insets.bottom]);
   const height = size?.height ?? 0;
 

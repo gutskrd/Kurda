@@ -70,17 +70,23 @@ const SPARK_MS = 170;
 
 /**
  * The carriage's state for a piece of writing: where the caret is and how the head should get there. Hand
- * `onCaret` to a CaretMirror over the same `text`; a caret that moved because the text changed counts as typed.
+ * `onCaret` to a CaretMirror over the same `text`; a caret that moved because the text changed counts as typed, and one
+ * on another `page` is simply there.
  */
-export function useCarriage(text: string): { caret: CaretPlace | null; move: CarriageMove; onCaret: (place: CaretPlace) => void } {
+export function useCarriage(text: string, page = 0): { caret: CaretPlace | null; move: CarriageMove; onCaret: (place: CaretPlace) => void } {
   const [state, setState] = useState<{ caret: CaretPlace | null; move: CarriageMove }>({ caret: null, move: 'jump' });
   const now = useRef(text);
   now.current = text;
   const seen = useRef(text);
+  const pageNow = useRef(page);
+  pageNow.current = page;
+  const seenPage = useRef(page);
   const onCaret = useCallback((next: CaretPlace) => {
     const typed = now.current !== seen.current;
+    const turned = pageNow.current !== seenPage.current;
     seen.current = now.current;
-    setState((s) => ({ caret: next, move: carriageMove(s.caret, next, typed) }));
+    seenPage.current = pageNow.current;
+    setState((s) => ({ caret: next, move: turned ? 'jump' : carriageMove(s.caret, next, typed) }));
   }, []);
   return { ...state, onCaret };
 }

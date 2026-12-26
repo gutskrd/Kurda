@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { DEFAULT_PAPER, POST_DRAFT_VERSION, canPost, emptyPostDraft, paperOfPost, type LetterDecor, type PaperSticker, type PostDraft } from '@kurda/shared';
+import { DEFAULT_PAPER, PAGE_BREAK, POST_DRAFT_VERSION, STICKER_SIZE, canPost, emptyPostDraft, paperOfPost, type LetterDecor, type PaperSticker, type PostDraft } from '@kurda/shared';
 import type { ComposerPost } from './api';
 import {
   UPLOAD_KEEP_MS,
+  captioned,
   counterFor,
   decorToSend,
   emptyComposer,
@@ -19,6 +20,7 @@ import {
   toUpdateRequest,
   withPictureStickers,
   withPictures,
+  withoutEmptyPages,
   type ComposerPicture,
   type ComposerState,
 } from './model';
@@ -260,6 +262,51 @@ describe('the paper a post is written on', () => {
     const back = readStoredDecor({ ...drawn, strokes: [stroke, { tool: 'laser', color: 'sun', width: 3, points: [1, 2] }, { ...stroke, points: [1, 2, 3] }], notes: [note, { text: 7 }] });
     expect(back).toEqual(drawn);
     expect(readStoredDecor({ paper: { ...DEFAULT_PAPER, font: 'clean' } })).toEqual({ paper: DEFAULT_PAPER, strokes: [], notes: [] });
+  });
+});
+
+describe('a text over several pages', () => {
+  const line = { tool: 'pen' as const, color: 'navy' as const, width: 4, points: [100, 900, 300, 950] };
+  const sticker: PaperSticker = { kind: 'rose', x: 500, y: 700, size: STICKER_SIZE, turn: 0 };
+  const second = { strokes: [line], notes: [], stickers: [sticker] };
+  const decor: LetterDecor = { paper: DEFAULT_PAPER, strokes: [], notes: [], pages: [second] };
+  const body = `Yek${PAGE_BREAK}Du`;
+  const draft: PostDraft = { ...emptyPostDraft(1), body, decor };
+
+  it('goes up with what is on each page, and as one caption without it under pictures', () => {
+    expect(toPostRequest(draft)).toMatchObject({ body, decor });
+    expect(decorToSend({ ...draft, pictures: [pic()] })).toBeNull();
+    const state = captioned({ draft, pictures: [pic()] });
+    expect(state.draft.body).toBe('Yek\n\nDu');
+    expect(captioned({ draft, pictures: [] }).draft.body).toBe(body);
+  });
+
+  it('is kept in the draft on the phone and read back whole', () => {
+    expect(readStoredDecor(decor)).toEqual(decor);
+    expect(fromStoredDraft(draft).draft).toMatchObject({ body, decor });
+    // A page with only a drawing has a place among the words too.
+    expect(fromStoredDraft({ ...draft, body: 'Yek' }).draft.body).toBe(`Yek${PAGE_BREAK}`);
+  });
+
+  it('is posted without its empty pages, and what is drawn stays with its words', () => {
+    const gap: PostDraft = { ...draft, body: `Yek${PAGE_BREAK}${PAGE_BREAK}Sê`, decor: { ...decor, pages: [{ strokes: [], notes: [] }, second] } };
+    expect(withoutEmptyPages(gap)).toMatchObject({ body: `Yek${PAGE_BREAK}Sê`, decor: { pages: [second] } });
+    expect(withoutEmptyPages({ ...draft, body: 'Yek', decor: { ...decor, pages: undefined } }).body).toBe('Yek');
+  });
+
+  it('is a post by a drawing or a sticker on any page', () => {
+    const wordless = { ...draft, body: PAGE_BREAK };
+    expect(canPost(postContent(wordless)).ok).toBe(true);
+    expect(postContent({ ...wordless, decor: { ...decor, pages: [{ strokes: [], notes: [], stickers: [sticker] }] } }).stuck).toBe(true);
+  });
+
+  it('is edited page by page, sending its paper only when something on a page changed', () => {
+    const before = post({ body, decor });
+    const opened = fromPost(before);
+    expect(opened.draft.body).toBe(body);
+    expect(toUpdateRequest(before, opened)).toEqual({});
+    const bare: LetterDecor = { ...decor, pages: [{ ...second, strokes: [] }] };
+    expect(toUpdateRequest(before, { ...opened, draft: { ...opened.draft, decor: bare } })).toEqual({ decor: bare });
   });
 });
 

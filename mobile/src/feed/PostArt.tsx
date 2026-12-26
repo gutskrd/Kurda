@@ -1,6 +1,7 @@
 import { useMemo } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { drawnOn, paperColors, paperOfPost, paperPrintRoom, type LetterDecor, type LetterPaper } from '@kurda/shared';
+import type { Translate } from '../api/errors';
 import { PictureStickerLayer, aspectOf } from '../letters/StickerArt';
 import { stickersOn } from '../letters/stickerKit';
 import { useI18n } from '../i18n/I18nContext';
@@ -34,6 +35,8 @@ const ANSWERS = { tall: { most: 3, height: 30, between: 6 }, short: { most: 2, h
 const QUESTION = 19;
 /** The mark for several pictures. */
 const SEVERAL = 20;
+/** Any width does to ask whether a paper has something printed at its head. */
+const PRINTED_AT = 100;
 /** How strongly the ink draws an answer's edge. */
 const EDGE = 0.45;
 /** The other side's width as a share of the whole's, and the least and most of it. */
@@ -46,7 +49,7 @@ export interface SmallPost {
   paper: LetterPaper;
   /** The ink of what stands over it. */
   ink: string;
-  /** There are more pictures than the one shown. */
+  /** There are more pictures, or pages of the text, than the one shown. */
   several: boolean;
   /** The other of two sides: its picture, or the words' paper. */
   other: { url: string } | { paper: LetterPaper } | null;
@@ -62,7 +65,7 @@ export function smallPost(item: FeedItem): SmallPost {
     drawn: !first && !sides && drawnOn(item.decor) ? (item.decor ?? null) : null,
     paper,
     ink: first ? PAGE_INK.light : inkOver(paper),
-    several: Boolean(first) && pictures.length > 1,
+    several: first ? pictures.length > 1 : !sides && (item.pages ?? 1) > 1,
     other: !sides ? null : first ? { paper } : pictures[0] ? { url: pictures[0].url } : null,
   };
 }
@@ -113,6 +116,8 @@ export function PostArt({
   const free = size.height - Math.max(spacing.sm, paperPrintRoom(small.paper, size.width).head) - foot - Math.round(QUESTION * letters);
   const listed = Math.min(most, answers.length, Math.max(1, Math.floor(free / (answer + between))));
   const more = answers.length - listed + 1;
+  // The words stand clear of what is in the corner over them.
+  const over = small.other ? spacing.sm * 2 + Math.round(otherWide(size.width) * OTHER.tall) : small.several ? spacing.sm + SEVERAL : spacing.sm;
   return (
     <PaperMentions.Provider value={called}>
       {small.drawn ? (
@@ -126,7 +131,7 @@ export function PostArt({
           bed={bed}
           fold={fold}
           mirrored={dir.rtl}
-          room={{ ...ROOM, ...(small.other ? { top: spacing.sm * 2 + Math.round(otherWide(size.width) * OTHER.tall) } : null), bottom: foot + listed * (answer + between) }}
+          room={{ ...ROOM, top: over, bottom: foot + listed * (answer + between) }}
           most={typography.sizes.title}
           least={LEAST}
         />
@@ -148,10 +153,17 @@ export function PostArt({
   );
 }
 
-/** That there is more than is shown, in the top corner: a mark for several pictures, or the other side small. */
+/** How many pictures or pages there are behind a small post, said for a screen reader; null for one. */
+export function severalSaid(item: FeedItem, t: Translate): string | null {
+  const pictures = feedImages(item).length;
+  if (pictures > 0) return pictures > 1 ? t('pictures.count', { count: pictures }) : null;
+  return (item.pages ?? 1) > 1 ? t('post.pageCount', { count: item.pages! }) : null;
+}
+
+/** That there is more than is shown, in the top corner: a mark for several pictures or pages, or the other side small. */
 export function SmallMark({ small, width }: { small: SmallPost; width: number }): React.JSX.Element | null {
   const dir = useDirection();
-  const { several, other } = small;
+  const { several, other, picture, paper, ink } = small;
   const corner = dir.rtl ? styles.left : styles.right;
   if (other) {
     const wide = otherWide(width);
@@ -163,12 +175,20 @@ export function SmallMark({ small, width }: { small: SmallPost; width: number })
     );
   }
   if (!several) return null;
+  // Over what is printed at a paper's head it has the paper's own colour round it.
+  const printed = !picture && paperPrintRoom(paper, PRINTED_AT).head > 0;
   return (
-    <View style={[styles.corner, corner]} pointerEvents="none" testID="small-several">
-      <Icon name="pictures" size={SEVERAL + 2} color={PAGE_INK.dark} style={styles.rim} />
-      <Icon name="pictures" size={SEVERAL} color={PAGE_INK.light} />
+    <View style={[styles.corner, corner, printed && [styles.chip, { backgroundColor: paperColors(paper).sheet }]]} pointerEvents="none" testID="small-several">
+      {picture ? <Icon name="pictures" size={SEVERAL + 2} color={PAGE_INK.dark} style={styles.rim} /> : null}
+      <Icon name="pictures" size={SEVERAL} color={ink} />
     </View>
   );
+}
+
+/** The same mark on a written card. */
+export function SeveralMark({ item }: { item: FeedItem }): React.JSX.Element | null {
+  const small = useMemo(() => smallPost(item), [item]);
+  return small.several ? <SmallMark small={small} width={0} /> : null;
 }
 
 /** A written sheet too small to read: its paper with a few lines in its ink. */
@@ -192,6 +212,7 @@ const styles = StyleSheet.create({
   right: { right: spacing.sm },
   // A thin rim, so the white mark is seen on snow and sky too.
   rim: { position: 'absolute', left: -1, top: -0.5, opacity: 0.3 },
+  chip: { padding: spacing.xs, margin: -spacing.xs, borderRadius: radii.sm },
   other: { borderWidth: 2, borderColor: PAGE_INK.light, borderRadius: radii.xs, overflow: 'hidden' },
   answers: { position: 'absolute', left: spacing.sm, right: spacing.sm },
   answer: { alignItems: 'center', gap: spacing.xs, paddingHorizontal: spacing.sm, borderWidth: 1.5, borderRadius: radii.sm },

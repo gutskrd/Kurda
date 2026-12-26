@@ -81,6 +81,17 @@ describe('a reported letter in the case', () => {
     expect(screen.getByRole('button', { name: 'Show drawing' })).toBeTruthy();
   });
 
+  it('shows a post of several pages sheet by sheet, each with its own drawing to look at', async () => {
+    const pages = [{ strokes: decor.strokes, notes: [{ text: 'Wer!', x: 500, y: 300, size: 'm', color: 'navy', turn: 0 }] }];
+    const written = { ...decor, strokes: [], notes: [], pages } as LetterDecor;
+    renderUi(<Snapshot snapshot={snapshot({ targetType: 'library_post', decor: written })} media={[]} sensitive={false} />);
+    expect(within(screen.getByRole('region', { name: 'Page 1 of 2' })).queryByRole('button')).toBeNull();
+    const second = within(screen.getByRole('region', { name: 'Page 2 of 2' }));
+    expect(second.getAllByText('Wer!').length).toBeGreaterThan(0);
+    await userEvent.click(second.getByRole('button', { name: 'Show drawing' }));
+    expect(second.getByRole('img', { name: /drawn on/ })).toBeTruthy();
+  });
+
   it('asks first when the case may be about the abuse of a child', async () => {
     renderUi(<Snapshot snapshot={snapshot()} media={[]} sensitive={true} />);
     const user = userEvent.setup();

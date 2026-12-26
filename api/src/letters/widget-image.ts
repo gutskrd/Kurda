@@ -11,6 +11,8 @@ import {
   letterBirdSvg,
   letterPaperSvg,
   letterWindowSvg,
+  paperColors,
+  paperPages,
   type LetterDecor,
   type PaintedSticker,
   type WidgetSky,
@@ -114,6 +116,29 @@ export async function letterDrawingPng(decor: Pick<LetterDecor, 'paper' | 'strok
   const length = Math.min(PAPER_H * PAPER_PAGES, Math.max(PAPER_H, Math.ceil(lowest + 40)));
   const svg = letterPaperSvg({ paper: decor.paper, strokes: decor.strokes, length, width: DRAWING_CHECK_WIDTH, idPrefix: 'lc' });
   return sharp(Buffer.from(svg)).png({ compressionLevel: 8 }).toBuffer();
+}
+
+/**
+ * A post's drawing as one picture for the same check: its drawn pages side by side, each as wide as a page alone, so
+ * that several cost its writer one check and wait for one person.
+ */
+export async function postDrawingPng(decor: LetterDecor): Promise<Buffer> {
+  const drawn = paperPages(decor).filter((page) => page.strokes.length > 0);
+  const sheets: Buffer[] = [];
+  for (const { strokes } of drawn) sheets.push(await letterDrawingPng({ paper: decor.paper, strokes }));
+  if (sheets.length < 2) return sheets[0] ?? letterDrawingPng(decor);
+
+  const columns = Math.ceil(Math.sqrt(sheets.length));
+  const heights = await Promise.all(sheets.map(async (png) => (await sharp(png).metadata()).height));
+  const laid: Array<{ input: Buffer; left: number; top: number }> = [];
+  let top = 0;
+  for (let row = 0; row * columns < sheets.length; row += 1) {
+    const from = row * columns;
+    sheets.slice(from, from + columns).forEach((input, i) => laid.push({ input, left: i * DRAWING_CHECK_WIDTH, top }));
+    top += Math.max(...heights.slice(from, from + columns));
+  }
+  const ground = { width: columns * DRAWING_CHECK_WIDTH, height: top, channels: 3 as const, background: paperColors(decor.paper).sheet };
+  return sharp({ create: ground }).composite(laid).png({ compressionLevel: 8 }).toBuffer();
 }
 
 /** What a rendering is kept under: everything it shows, and its size. */

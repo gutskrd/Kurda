@@ -1,21 +1,19 @@
-import { useEffect, useRef, useState } from 'react';
-import { StyleSheet, View, type NativeScrollEvent, type NativeSyntheticEvent } from 'react-native';
+import { useEffect, useState } from 'react';
+import { StyleSheet, View } from 'react-native';
 import { SvgXml } from 'react-native-svg';
-import { slideDots } from '@kurda/shared';
 import { decorative } from '../../a11y/a11y';
 import type { SlideImage } from '../../composer/PostPictures';
-import { haptic } from '../../feedback/haptics';
 import { useI18n } from '../../i18n/I18nContext';
 import { PictureStickerLayer, aspectOf } from '../../letters/StickerArt';
 import { useDirection } from '../../reports/direction';
 import { Picture, fetchAhead } from '../../theme/Picture';
-import { FlatList } from '../../theme/Scroll';
-import { radii, spacing } from '../../theme/tokens';
+import { PAGE_INK } from '../PaperPage';
+import { DOTS_OVER, PageSlides } from './PageSlides';
 
 /**
  * A post's pictures on its page: each fills the page where hardly anything of it is lost, and otherwise shows whole
  * across the page's width, on the painted ground, in the room between the header and the caption. Several are swiped
- * sideways, with a dot for each; in a right-to-left language the first is on the right.
+ * sideways (PageSlides.tsx).
  */
 
 /** The most of a picture that may be cut away for it to fill the page. */
@@ -49,7 +47,7 @@ export function PagePictures({
   room,
   near,
   rail = true,
-  dots = room.top - DOTS,
+  dots = room.top - DOTS_OVER,
   onShown,
 }: {
   images: readonly SlideImage[];
@@ -67,17 +65,7 @@ export function PagePictures({
 }): React.JSX.Element {
   const { t } = useI18n();
   const dir = useDirection();
-  const mirror = dir.row === 'row-reverse';
   const [index, setIndex] = useState(0);
-  const at = useRef(0);
-  const onScroll = (e: NativeSyntheticEvent<NativeScrollEvent>): void => {
-    const now = Math.min(images.length - 1, Math.max(0, Math.round(e.nativeEvent.contentOffset.x / width)));
-    if (now === at.current) return;
-    at.current = now;
-    haptic('select');
-    setIndex(now);
-    onShown?.(now);
-  };
   useEffect(() => {
     if (near) fetchAhead([images[index + 1]?.url]);
   }, [images, index, near]);
@@ -105,35 +93,23 @@ export function PagePictures({
   };
   if (images.length === 1) return slide(images[0]!, 0);
   return (
-    <View style={{ width, height }}>
-      <FlatList
-        data={images}
-        horizontal
-        pagingEnabled
-        inverted={mirror}
-        nestedScrollEnabled
-        directionalLockEnabled
-        showsHorizontalScrollIndicator={false}
-        keyExtractor={(image, i) => `${i}-${image.url ?? 'gone'}`}
-        getItemLayout={(_, i) => ({ length: width, offset: width * i, index: i })}
-        renderItem={({ item, index: i }) => slide(item, i)}
-        initialNumToRender={1}
-        maxToRenderPerBatch={1}
-        windowSize={3}
-        onScroll={onScroll}
-        scrollEventThrottle={32}
-        testID="page-pictures"
-      />
-      <View style={[styles.dots, { top: dots, flexDirection: mirror ? 'row-reverse' : 'row' }]} pointerEvents="none" {...decorative()}>
-        {slideDots(images.length, index).map((d) => (
-          <View key={d.index} style={[styles.dot, d.on && styles.on, d.size === 'near' ? styles.closer : d.size === 'far' ? styles.further : null]} />
-        ))}
-      </View>
-    </View>
+    <PageSlides
+      items={images}
+      keyOf={(image, i) => `${i}-${image.url ?? 'gone'}`}
+      slide={slide}
+      width={width}
+      height={height}
+      dots={dots}
+      ink={PAGE_INK.light}
+      onShown={(now) => {
+        setIndex(now);
+        onShown?.(now);
+      }}
+      testID="page-pictures"
+    />
   );
 }
 
-const DOTS = 14;
 /** Half of it stands past the picture's edge, so it has no edge of its own anywhere. */
 const SHADE = 116;
 const SIDE =
@@ -141,9 +117,4 @@ const SIDE =
 
 const styles = StyleSheet.create({
   side: { position: 'absolute', width: SHADE * 2 },
-  dots: { position: 'absolute', left: 0, right: 0, justifyContent: 'center', alignItems: 'center', gap: spacing.xs + 2 },
-  dot: { width: 7, height: 7, borderRadius: radii.pill, backgroundColor: 'rgba(255,255,255,0.45)' },
-  on: { backgroundColor: '#FFFFFF' },
-  closer: { transform: [{ scale: 0.75 }] },
-  further: { transform: [{ scale: 0.5 }] },
 });

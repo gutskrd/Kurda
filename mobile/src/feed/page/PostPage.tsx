@@ -4,7 +4,7 @@ import { useNavigation } from '@react-navigation/native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import { scheduleOnRN } from 'react-native-worklets';
-import { albumPaper, drawnOn, mentionInk, paperOfPost, type PageWords } from '@kurda/shared';
+import { albumPaper, paperOfPost, type PageWords } from '@kurda/shared';
 import { decorative } from '../../a11y/a11y';
 import { useAccountGate } from '../../auth/AccountGate';
 import { menuPostOf, usePostMenu } from '../../composer/PostExtras';
@@ -31,17 +31,18 @@ import { LAND_AFTER_MS } from '../../sides/TwoSides';
 import { useSteady } from '../../theme/useSteady';
 import { PollBlock, pollFoot, pollTall, type PollSize } from '../PollBlock';
 import { OthersReacted } from '../PostFaces';
-import { PostOnPaper } from '../PostPaper';
 import { PostSides } from '../PostSides';
 import { QuoteCard, quoteTall } from '../QuoteCard';
 import { layOutSides, setBeside, sidesOf, wordsLarge, type PostSidesLayout, type WordsBeside } from '../postSides';
 import { CARD_LABEL_KEY, feedImages, type FeedItem } from '../types';
-import { PAGE_INK, PictureBed, UnderSheet, WordsOnPaper, inkOver, settleWords } from '../PaperPage';
+import { PAGE_INK, PictureBed, WordsOnPaper, inkOver, settleWords } from '../PaperPage';
 import { usePostDeeds } from '../usePostDeeds';
 import { usePostEngagement } from '../usePostEngagement';
 import { PagePictures } from './PagePictures';
 import { AskedOnPaper, settleAsk, useAsked, type AskedPage, type SettledAsk } from './asked';
+import { DrawnLeaf, PageLeaves, leavesOf, settleLeaves } from './leaves';
 import { usePageLetters } from './letters';
+import { DOTS_ROOM, DOTS_UNDER } from './PageSlides';
 import { PageRail, RAIL, mineSize, railHeight } from './PageRail';
 import { REPOSTED, RepostedBy } from './RepostedBy';
 import { ReactionFlight, type ReactionFlightRef } from './ReactionFlight';
@@ -135,8 +136,10 @@ export const PostPage = memo(function PostPage({
   const pictures = useMemo(() => withStickers(feedImages(item), item.decor), [item]);
   const pictured = pictures.length > 0;
   const paper = useMemo(() => paperOfPost(item), [item]);
+  const leaves = useMemo(() => (pictured ? [] : leavesOf(item)), [pictured, item]);
+  const paged = leaves.length > 1;
   // Something drawn on the sheet keeps its measure, so the sheet is shown as it was written.
-  const drawn = !pictured && drawnOn(item.decor) ? item.decor : null;
+  const drawn = paged ? null : (leaves[0]?.drawn ?? null);
   const album = useMemo(() => albumPaper(item.id), [item.id]);
   const text = item.words?.text ?? item.excerpt;
   const sides = useMemo(() => sidesOf(item), [item]);
@@ -187,20 +190,24 @@ export const PostPage = memo(function PostPage({
   const who = gone ? t('account.unavailableByline') : item.author.displayName || item.author.username;
   const openAuthor = (): void => navigation.navigate('UserProfile', { userId: item.author.id });
   const side = dir.rtl ? { left: RAIL + EDGE + spacing.sm, right: spacing.lg } : { left: spacing.lg, right: RAIL + EDGE + spacing.sm };
-  const said = [item.title, text].filter(Boolean).join('. ');
+  const said = [item.title, text, ...leaves.slice(1).map((leaf) => leaf.text)].filter(Boolean).join('. ');
   const most = Math.min(WORDS_CAP, Math.round(width * WORDS_MOST));
   // There is more to read than the page shows: the server sent only the opening, or it is too long for the page.
   const [paperCut, setPaperCut] = useState(false);
   const buttons = deeds.length + 1;
-  // Where pictures and what is printed on the paper begin, and the dots of several pictures.
-  const head = room.open ? 0 : room.top;
-  const dots = room.open ? room.top : undefined;
+  const cutLeaf = useCallback((cut: boolean): void => {
+    if (cut) setPaperCut(true);
+  }, []);
+  // Several pictures, or pages, have their dots under the header, and begin below those.
+  const dots = room.top + DOTS_UNDER;
+  const top = room.top + (paged || pictures.length > 1 ? DOTS_ROOM : 0);
+  const head = room.open ? 0 : top;
   // The page its words have to themselves, before a button to read on takes some of it.
   const wide = width - side.left - side.right;
   const free = useMemo(() => {
     const bed = room.bottom + foot;
-    return { paper, title: item.title, text, width, height, head, bed, room: { top: room.top + spacing.md, bottom: bed + spacing.md, left: 0, right: width - wide }, most, least };
-  }, [paper, item.title, text, width, height, head, room, foot, wide, most, least]);
+    return { paper, title: item.title, text, width, height, head, bed, room: { top: top + spacing.md, bottom: bed + spacing.md, left: 0, right: width - wide }, most, least };
+  }, [paper, item.title, text, width, height, head, top, room, foot, wide, most, least]);
   // What the words ask is answered under them: by a poll, or with the post they speak of. A poll stands closer where that
   // lets the question be read whole, and shows a line of each choice where even that is too tall for the phone.
   const { poll, quoted } = item;
@@ -222,25 +229,30 @@ export const PostPage = memo(function PostPage({
     const railTop = height - room.bottom - spacing.xs - railHeight(buttons, short);
     const lay = (more: number): { layout: PostSidesLayout; set: WordsBeside; bed: number } => {
       const bed = room.bottom + foot + more;
-      const free = { top: room.top + spacing.sm, bottom: bed };
+      const free = { top: top + spacing.sm, bottom: bed };
       const layout = layOutSides({ width, height, room: free, inset: spacing.md, rtl: dir.rtl, railTop });
       return { layout, bed, set: setBeside({ ...words, frame: layout.frame, room: free, bed, width: width - RAIL - EDGE - spacing.sm - spacing.lg, most, least }) };
     };
     const whole = lay(0);
     // What does not fit is read on the post's own page, by a button that needs room of its own.
     return item.words?.goesOn || whole.set.fit.cut ? { ...lay(MORE), words, cut: true } : { ...whole, words, cut: false };
-  }, [sides, paper, item.title, item.words?.goesOn, text, width, height, room, buttons, short, dir.rtl, most, foot, least]);
+  }, [sides, paper, item.title, item.words?.goesOn, text, width, height, top, room, buttons, short, dir.rtl, most, foot, least]);
   const goesOn = useMemo(() => {
     if (pictured) return pair?.cut ?? false;
+    if (paged) return paperCut || settleLeaves(leaves, free).cut;
     if (item.words?.goesOn) return true;
     if (drawn) return paperCut;
     return under ? shortened : settleWords(free).fit.cut;
-  }, [pictured, pair, item.words?.goesOn, drawn, paperCut, under, shortened, free]);
+  }, [pictured, pair, paged, leaves, item.words?.goesOn, drawn, paperCut, under, shortened, free]);
   // What the name and the bar stand on, clear of what is printed on the paper.
   const bed = room.bottom + foot + (goesOn ? MORE : 0);
-  const words = { top: room.top + spacing.md, bottom: bed + spacing.md, ...side };
+  const words = { top: top + spacing.md, bottom: bed + spacing.md, ...side };
   const page = { paper, width, height, head, bed, rail: RAIL + EDGE, mirrored: dir.rtl };
   const { top: from, bottom: to, left, right } = words;
+  const textMost = useMemo(
+    () => (paged ? settleLeaves(leaves, { paper, width, height, head, bed, room: { top: from, bottom: to, left, right }, most, least }).textMost : []),
+    [paged, leaves, paper, width, height, head, bed, from, to, left, right, most, least],
+  );
   const asking = useMemo<AskedPage | null>(
     () => (under && !drawn ? { paper, title: item.title, text, width, height, head, bed, room: { top: from, bottom: to, left, right }, under, most, least } : null),
     [under, drawn, paper, item.title, text, width, height, head, bed, from, to, left, right, most, least],
@@ -364,23 +376,18 @@ export const PostPage = memo(function PostPage({
                   </View>
                   {shade}
                 </>
+              ) : paged ? (
+                <PageLeaves {...page} leaves={leaves} textMost={textMost} mentions={mentions} room={words} most={most} least={least} dots={dots} onCut={cutLeaf} />
               ) : drawn ? (
-                <>
-                  <UnderSheet paper={paper} />
-                  <View style={[styles.paper, words, under ? { bottom: to + under + spacing.md } : null]}>
-                    {item.title ? (
-                      <MentionText
-                        text={item.title}
-                        mentions={mentions}
-                        look={mentionInk(paper)}
-                        maxFontSizeMultiplier={fontScaleCap.page}
-                        numberOfLines={2}
-                        style={[styles.paperTitle, dir.free, { color: ink }]}
-                      />
-                    ) : null}
-                    <PostOnPaper body={text ?? ''} decor={drawn} card onCut={setPaperCut} testID="page-paper" />
-                  </View>
-                </>
+                <DrawnLeaf
+                  paper={paper}
+                  title={item.title}
+                  text={text}
+                  drawn={drawn}
+                  mentions={mentions}
+                  room={under ? { ...words, bottom: to + under + spacing.md } : words}
+                  onCut={setPaperCut}
+                />
               ) : asking ? (
                 <AskedOnPaper page={asking} settled={settled} {...asked} rail={RAIL + EDGE} mirrored={dir.rtl} />
               ) : (
@@ -431,8 +438,6 @@ const WORDS_LEAST = 20;
 
 const styles = StyleSheet.create({
   shade: { position: 'absolute', left: 0, right: 0 },
-  paper: { position: 'absolute', justifyContent: 'center', gap: spacing.ms },
-  paperTitle: { fontSize: typography.sizes.title, fontWeight: typography.weights.bold },
   under: { position: 'absolute', gap: spacing.md },
   foot: { position: 'absolute', gap: spacing.sm },
   byline: { alignItems: 'center', gap: spacing.sm + 2 },

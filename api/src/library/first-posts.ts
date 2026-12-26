@@ -4,7 +4,7 @@
  * account that is gone.
  */
 import type pg from 'pg';
-import { FIRST_POST_DAYS, FIRST_POST_QUIET_HOURS, type QuietFirstPosts } from '@kurda/shared';
+import { FIRST_POST_DAYS, FIRST_POST_QUIET_HOURS, inOneRun, type QuietFirstPosts } from '@kurda/shared';
 import type { PublicUrl } from '../cosmetics/access.js';
 import { loadAuthors, unknownAuthor } from '../social/authors.js';
 import { unavailableSql } from '../moderation/availability.js';
@@ -57,7 +57,7 @@ export async function quietFirstPosts(pool: pg.Pool, staffId: string, publicUrl:
     total: r.rows[0]?.total ?? 0,
     posts: r.rows.map((p) => {
       const { id, username, displayName, avatarUrl } = authors.get(p.author_id) ?? unknownAuthor(p.author_id);
-      return { id: p.id, author: { id, username, displayName, avatarUrl }, kind: p.type, title: p.title, excerpt: p.body, pictures: p.pictures, postedAt: p.at.toISOString() };
+      return { id: p.id, author: { id, username, displayName, avatarUrl }, kind: p.type, title: p.title, excerpt: inOneRun(p.body), pictures: p.pictures, postedAt: p.at.toISOString() };
     }),
   };
 }

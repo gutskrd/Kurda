@@ -1,10 +1,9 @@
-import { useEffect, useMemo, useRef, useState, type Dispatch, type SetStateAction } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type Dispatch, type SetStateAction } from 'react';
 import { Animated, Dimensions, Keyboard, Pressable, StyleSheet, View } from 'react-native';
 import { GestureDetector } from 'react-native-gesture-handler';
 import Moving from 'react-native-reanimated';
 import { ArabicScript, Text, TextInput } from '../theme/Text';
 import {
-  DECOR_STROKES_MAX,
   DRAW_TOOLS,
   NOTES_MAX,
   NOTE_MAX,
@@ -34,7 +33,7 @@ import type { Mentioning } from '../social/MentionPeople';
 import { ClayButton } from '../theme/glass';
 import { Icon } from '../theme/Icon';
 import { radii, spacing, typography } from '../theme/tokens';
-import { timing } from '../theme/animate';
+import { ease, timing } from '../theme/animate';
 import { duration } from '../theme/motion';
 import type { Limits } from '../theme/holding';
 import { useHeld, useHolding, type Holding } from '../theme/useHolding';
@@ -57,6 +56,7 @@ import {
   placeForNote,
   pointsLeft,
   redo,
+  strokesLeft,
   turnNote,
   undo,
   widthFor,
@@ -108,6 +108,9 @@ import { freeInSight, keptStickers, middleInSight, nextStickerKey, placeSticker,
  * saves and sends it its own way; the desk keeps only what the hands are doing. Drawing holds the page still; two
  * fingers scroll it instead, and a hand resting on the glass is ignored. Where drawing is not allowed, Draw is locked
  * and says why. The page keeps what is being typed above the keyboard (`host`).
+ *
+ * A post may be written over several pages, one on the desk at a time (`page`): turning to another slides its sheet in,
+ * with the same tool still in hand and the keyboard where it was.
  */
 
 /** A note with a stable key, so the same note stays under a finger while others come and go. */
@@ -121,6 +124,8 @@ const hasWords = (p: Placed): boolean => p.note.text.trim().length > 0;
 /** Notes as the desk holds them, keyed by their place. */
 export const placedFrom = (notes: readonly PaperNote[]): Placed[] => notes.map((note, key) => ({ key, note }));
 
+/** A letter of any script. */
+const LETTER = /\p{L}/u;
 /** The notes worth keeping: those with words. */
 export const keptNotes = (placed: readonly Placed[]): PaperNote[] => placed.filter(hasWords).map((p) => p.note);
 
@@ -217,6 +222,9 @@ export interface PaperDeskProps {
   asked?: { tool: PaperTool; n: number } | null;
   /** Half a sheet while everything fits on it, for a question with its answers under it. */
   short?: boolean;
+  /** Which page of the text is on the desk, and the paper of them all, whose drawings share one post's room. */
+  page?: number;
+  whole?: LetterDecor;
   testID?: string;
 }
 
@@ -246,6 +254,8 @@ export function PaperDesk({
   sheetRef,
   asked,
   short = false,
+  page = 0,
+  whole,
   testID,
 }: PaperDeskProps): React.JSX.Element {
   const { t, rtl } = useI18n();
@@ -284,7 +294,7 @@ export function PaperDesk({
   const nextKey = useRef(0);
   const bodyNow = useRef(body);
   bodyNow.current = body;
-  const carriage = useCarriage(body);
+  const carriage = useCarriage(body, page);
   const [lightsOut, setLightsOut] = useLightsOut();
   const caretLine = carriage.caret?.line ?? null;
 
@@ -298,7 +308,7 @@ export function PaperDesk({
   const writing = scale > 0 && wordsTall > 0 ? wordsTall / scale + lay.top : 0;
   const written = (writing + lay.foot) * scale;
   const length = sheetLength(writing + lay.foot, { strokes: drawing.strokes, notes, stickers: decor.stickers, short });
-  const room = useMemo(() => canDrawMore(decor), [decor]);
+  const room = useMemo(() => canDrawMore(whole ?? decor, page), [whole, decor, page]);
   const drawingOn = tool === 'draw' && canDraw;
 
   // The keyboard rises a moment after opening, once the paper is in place, unless another tool was picked meanwhile.
@@ -327,7 +337,7 @@ export function PaperDesk({
     typeOut.stop();
     onBody(text);
   };
-  useTypewriterFeel(body, font, { keys: focused, typingOut: typeOut.typing });
+  useTypewriterFeel(body, font, { keys: focused, typingOut: typeOut.typing, page });
 
   // The page holds still while the pen is in hand, and is released when the paper is put away.
   useEffect(() => {
@@ -370,7 +380,7 @@ export function PaperDesk({
   const [rubbed, setRubbed] = useState<ReadonlySet<number>>(NONE_RUBBED);
   const fade = useRef(new Animated.Value(RUBBED)).current;
   // A pass of the eraser fading out: the lines it took, from the drawing as it was when the pass began.
-  const going = useRef<{ touched: ReadonlySet<number>; strokes: readonly PaperStroke[] } | null>(null);
+  const going = useRef<{ touched: ReadonlySet<number>; strokes: readonly PaperStroke[]; from: PaperDeskProps['onDrawing'] } | null>(null);
   /**
    * Takes the faded lines out as one undoable step, unless the drawing changed meanwhile, and readies the next pass;
    * returns the lines left, for a pass that begins before the drawing has caught up.
@@ -382,7 +392,7 @@ export function PaperDesk({
     setRubbed(NONE_RUBBED);
     fade.setValue(RUBBED);
     if (!g) return drawing.strokes;
-    setDrawing((d) => (sameLines(d.strokes, g.strokes) ? eraseStrokes(d, g.touched) : d));
+    g.from((d) => (sameLines(d.strokes, g.strokes) ? eraseStrokes(d, g.touched) : d));
     return g.strokes.filter((_, i) => !g.touched.has(i));
   };
 
@@ -391,9 +401,9 @@ export function PaperDesk({
   const showRubbed = (): void => setRubbed(rub.current?.touched.size ? new Set(rub.current.touched) : NONE_RUBBED);
 
   const line = { tool: pen.tool === 'eraser' ? DRAW_TOOLS[0] : pen.tool, color: pen.paint, width: pen.tool === 'eraser' ? 0 : widthFor(pen.tool, pen.size) };
-  const left = useMemo(() => pointsLeft(decor), [decor]);
+  const left = useMemo(() => pointsLeft(whole ?? decor, page), [whole, decor, page]);
   const hand = usePen(
-    drawingOn ? { pen: pen.tool === 'eraser' ? null : line, scale, length, room: left, strokes: DECOR_STROKES_MAX - drawing.strokes.length } : null,
+    drawingOn ? { pen: pen.tool === 'eraser' ? null : line, scale, length, room: left, strokes: strokesLeft(whole ?? decor) } : null,
     {
       onStroke: (stroke) => {
         // A pass still fading out is taken out first, as its places are those of the drawing it was made on.
@@ -417,7 +427,7 @@ export function PaperDesk({
         const pass = rub.current;
         rub.current = null;
         if (!pass || pass.touched.size === 0) return;
-        going.current = { touched: new Set(pass.touched), strokes: pass.strokes };
+        going.current = { touched: new Set(pass.touched), strokes: pass.strokes, from: setDrawing };
         if (reduce) finishRub();
         else
           timing(fade, 0, duration.base).start(({ finished }) => {
@@ -426,6 +436,41 @@ export function PaperDesk({
       },
     },
   );
+
+  // ── turning to another page
+
+  const [turned, setTurned] = useState(page);
+  const [slide] = useState(() => new Animated.Value(0));
+  if (turned !== page) {
+    setTurned(page);
+    setChosen(null);
+    setAsking(false);
+    setNotesFull(false);
+    setOffering(false);
+    setCaretAt(null);
+  }
+  const before = useRef(page);
+  const turnPage = useRef<(on: boolean) => void>(() => undefined);
+  turnPage.current = (on) => {
+    // What was under way belongs to the page before: a line typing itself out, an eraser's pass still fading.
+    typeOut.stop();
+    if (going.current) finishRub();
+    if (typing.current) host?.reveal(caret.current);
+    else host?.reveal(canvas.current, { once: true });
+    if (reduce) return;
+    slide.setValue(on === rtl ? -1 : 1);
+    timing(slide, 0, duration.base, { easing: ease.out }).start();
+  };
+  useLayoutEffect(() => {
+    if (before.current === page) return;
+    const on = page > before.current;
+    before.current = page;
+    turnPage.current(on);
+  }, [page]);
+  const sliding = {
+    opacity: slide.interpolate({ inputRange: [-1, 0, 1], outputRange: [0, 1, 0] }),
+    transform: [{ translateX: slide.interpolate({ inputRange: [-1, 1], outputRange: [-SLIDE, SLIDE] }) }],
+  };
 
   // ── notes
 
@@ -549,7 +594,7 @@ export function PaperDesk({
   );
 
   // Samples are shown in the script the writing is in, or will be: the course's, until the first word says.
-  const arabic = body.trim() ? hasArabic(body) : dialect === 'ckb';
+  const arabic = LETTER.test(body) ? hasArabic(body) : dialect === 'ckb';
   let panel: React.JSX.Element | null = null;
   if (tool === 'draw' && !canDraw) {
     panel = (
@@ -732,7 +777,7 @@ export function PaperDesk({
   const curved = !printed && !paper.edge;
   const firstLineTop = printed ? lineFrame.top + step + spacing.sm : Math.max(2, lineFrame.top - FIRST_LINE_ABOVE);
   const empty = body.length === 0;
-  const offerFirst = tool === 'write' && empty && !typeOut.typing;
+  const offerFirst = tool === 'write' && page === 0 && empty && !typeOut.typing;
   // The carriage rides the page while it is written on, waits at the start of an empty one, and stays with its lamp
   // while the lights are out, so the room does not light up whenever the keyboard goes.
   const showCarriage = tool === 'write' && (focused || empty || typeOut.typing || lightsOut) && !offering;
@@ -747,7 +792,7 @@ export function PaperDesk({
       {panel}
 
       {/* The sheet and its curved top together, the curve beside the sheet rather than in it so it can cover the sheet's own edge at the corners. */}
-      <View style={styles.sheetHolder}>
+      <Animated.View style={[styles.sheetHolder, sliding]}>
         <View
           ref={sheetView}
           collapsable={false}
@@ -860,7 +905,7 @@ export function PaperDesk({
               <Moving.View style={StyleSheet.absoluteFill} animatedProps={noteHolding.net}>
                 {placed.map((p) => (
                   <NoteOnSheet
-                    key={p.key}
+                    key={`${page}-${p.key}`}
                     id={p.key}
                     note={p.note}
                     scale={scale}
@@ -879,6 +924,7 @@ export function PaperDesk({
           </View>
 
           <StickerBoard
+            key={page}
             stuck={stuck}
             onStuck={setStuck}
             area={stickerArea}
@@ -901,7 +947,7 @@ export function PaperDesk({
           ) : null}
         </View>
         {curved ? <SheetTop width={width} edge={sheet.edge} /> : null}
-      </View>
+      </Animated.View>
       <StickerSheet
         visible={picking}
         onClose={() => setPicking(false)}
@@ -916,6 +962,8 @@ export function PaperDesk({
 
 /** How far above the first line "Need a first line?" sits, in points: its own height and a little air. */
 const FIRST_LINE_ABOVE = 34;
+/** How far the sheet of a page turned to slides in from, in points. */
+const SLIDE = 56;
 /** The size its lines are offered at, in page units. */
 const FIRST_LINE_SIZE = 44;
 

@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
-import { DEFAULT_REPLY_RULE, type ReplyRule } from '@kurda/shared';
+import { DEFAULT_REPLY_RULE, inOneRun, splitPages, type ReplyRule } from '@kurda/shared';
 import { useAuth } from '../auth/AuthProvider';
 import { remember } from '../lib/apiMemory';
 import { useApiGet, useMemoryOwner } from '../lib/useApi';
@@ -15,7 +15,7 @@ import { PostPictures, type SlideImage } from '../composer/PostPictures';
 import type { ComposedPost } from '../composer/types';
 import { CARD_LABEL_KEY } from '../feed/postKinds';
 import { PostActions, useEngagement } from '../feed/FeedCard';
-import { PostOnPaper, PostStrip, decorated, pictureStickers } from '../feed/PostPaper';
+import { PostSheets, PostStrip, decorated, pictureStickers } from '../feed/PostPaper';
 import { writingFaceStyle } from '../lib/writingFaces';
 import { useT } from '../i18n/I18nProvider';
 import type { FeedItem, PostEngagement } from '../lib/types';
@@ -102,6 +102,7 @@ export function LibraryPostPage(): React.JSX.Element {
     .map((m) => ({ url: m.url!, alt: m.altText, width: m.width, height: m.height }));
   const ownSlides: SlideImage[] = post.media.map((m) => ({ url: m.url, alt: m.altText, width: m.width, height: m.height, state: m.state }));
   const decor = decorated(post.decor) ? post.decor : null;
+  const words = inOneRun(post.body);
   // On a sheet only with no pictures shown to this reader, as on the wall; a drawing alone is the whole post.
   const onSheet = decor !== null && (mine ? ownSlides : pictures).length === 0;
   const replyRule = ruleNow?.id === post.id ? ruleNow.rule : (post.replyRule ?? DEFAULT_REPLY_RULE);
@@ -193,16 +194,16 @@ export function LibraryPostPage(): React.JSX.Element {
 
         {/* Pre-wrap keeps a poem's line breaks; dir=auto lets the post's language set its direction. */}
         {onSheet ? (
-          <PostOnPaper body={post.body} decor={decor} />
+          <PostSheets body={post.body} decor={decor} />
         ) : (
           post.body &&
           (decor ? (
-            <PostStrip decor={decor} text={post.body} className={`post-body${post.title ? '' : ' post-body-saying'}`} dir="auto">
-              {post.body}
+            <PostStrip decor={decor} text={words} className={`post-body${post.title ? '' : ' post-body-saying'}`} dir="auto">
+              {words}
             </PostStrip>
           ) : (
             <div className={`post-body${post.title ? '' : ' post-body-saying'}`} dir="auto">
-              {post.body}
+              {words}
             </div>
           ))
         )}
@@ -228,7 +229,7 @@ export function LibraryPostPage(): React.JSX.Element {
             kind: post.meme ? 'meme' : post.type,
             author: post.author ?? { id: post.authorId, username: '', avatarUrl: null },
             title: post.title,
-            excerpt: post.body || null,
+            excerpt: splitPages(post.body)[0] || null,
             imageUrl: pictures[0]?.url ?? null,
             images: pictures,
             meme: post.meme,

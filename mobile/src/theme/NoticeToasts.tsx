@@ -11,6 +11,7 @@ import { Banner } from './Banner';
 import { heldDim } from './MotionParts';
 import { duration } from './motion';
 import { onNotice } from './notice';
+import { OverSheets } from './OverSheets';
 import { Pressable } from './Pressable';
 import { useTheme } from './ThemeProvider';
 import { spacing, typography } from './tokens';
@@ -77,23 +78,25 @@ export function NoticeToasts(): React.JSX.Element | null {
 
   if (empty) return null;
   return (
-    <Animated.View pointerEvents="box-none" onLayout={(e) => setHeight(Math.round(e.nativeEvent.layout.height))} style={[styles.wrap, place]}>
-      {arrivals.map((arrival) => (
-        <ArrivalBanner
-          key={arrival.id}
-          arrival={arrival}
-          onGone={() => {
-            easeRoom(reduce);
-            dismissArrival(arrival.id);
-          }}
-        />
-      ))}
-      {notices.map((text) => (
-        <Banner key={text} stayMs={NOTICE_MS} onGone={() => show(list.current.filter((n) => n !== text))} testID="notice-toast">
-          {(leave) => <NoticeWords text={text} leave={leave} />}
-        </Banner>
-      ))}
-    </Animated.View>
+    <OverSheets>
+      <Animated.View pointerEvents="box-none" onLayout={(e) => setHeight(Math.round(e.nativeEvent.layout.height))} style={[styles.wrap, place]}>
+        {arrivals.map((arrival) => (
+          <ArrivalBanner
+            key={arrival.id}
+            arrival={arrival}
+            onGone={() => {
+              easeRoom(reduce);
+              dismissArrival(arrival.id);
+            }}
+          />
+        ))}
+        {notices.map((text) => (
+          <Banner key={text} stayMs={NOTICE_MS} onGone={() => show(list.current.filter((n) => n !== text))} testID="notice-toast">
+            {(leave) => <NoticeWords text={text} leave={leave} />}
+          </Banner>
+        ))}
+      </Animated.View>
+    </OverSheets>
   );
 }
 

@@ -6391,6 +6391,9 @@ export const en = {
   'notify.mention.post': '{name} mentioned you in a post.',
   'notify.mention.comment': '{name} mentioned you in a comment.',
   'notify.mention.bio': '{name} mentioned you on their profile.',
+  'post.pageOf': 'Page {n} of {total}',
+  'composer.pages': 'Pages',
+  'composer.error.tooManyPages': 'A post can have up to {max} pages.',
 } as const;
 
 export type MessageKey = keyof typeof en;

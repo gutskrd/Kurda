@@ -7,8 +7,8 @@ import { dateText, gameEmblemNamed } from '@kurda/shared';
 import { useAuth } from '../auth/AuthContext';
 import { useReducedMotion } from '../a11y/useReducedMotion';
 import { onPostDeleted, samePost, useDeleting } from '../composer/postDeleted';
-import { PostArt, SmallMark, smallPost, useSmallGround } from '../feed/PostArt';
-import { CARD_LABEL_KEY, feedImages, type FeedItem } from '../feed/types';
+import { PostArt, SmallMark, severalSaid, smallPost, useSmallGround } from '../feed/PostArt';
+import { CARD_LABEL_KEY, type FeedItem } from '../feed/types';
 import { GameArt } from '../games/GameArt';
 import { useI18n } from '../i18n/I18nContext';
 import { formatCompact } from '../i18n/format';
@@ -359,19 +359,17 @@ function TileSkeletons({ size, width, games = false }: { size: { width: number; 
 function PostTile({ item, size }: { item: FeedItem; size: { width: number; height: number } }): React.JSX.Element {
   const navigation = useNavigation<RootNavigation>();
   const { t, locale } = useI18n();
-  const pictures = feedImages(item);
   const small = useMemo(() => smallPost(item), [item]);
   const ground = useSmallGround(small);
   const labelKey = CARD_LABEL_KEY[item.kind];
   const label = labelKey ? t(labelKey) : item.kind;
   const name = item.title || item.excerpt || label;
-  // a slideshow shows its first picture with a small mark, and says how many it has
-  const count = pictures.length > 1 ? `, ${t('pictures.count', { count: pictures.length })}` : '';
+  const several = severalSaid(item, t);
   return (
     <PressableScale
       onPress={() => (item.targetType === 'library' ? navigation.navigate('LibraryPost', { postId: item.id }) : navigation.navigate('MemeDetail', { postId: item.id }))}
       accessibilityRole="button"
-      accessibilityLabel={`${label}: ${name}${count}`}
+      accessibilityLabel={`${label}: ${name}${several ? `, ${several}` : ''}`}
       style={[styles.tile, size, { backgroundColor: ground }]}
     >
       <PostArt item={item} small={small} size={size} bed={TILE_FOOT} fold={small.other ? 0 : TILE_FOLD} />

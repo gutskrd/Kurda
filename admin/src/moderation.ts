@@ -16,6 +16,7 @@ import {
   SANCTION_DURATION_PRESETS,
   SANCTION_SCOPE,
   checkLetterDecor,
+  checkPages,
   isSanctionKind,
   sanctionHasDuration,
   type BanContentChoice,
@@ -755,7 +756,8 @@ export function historyLine(action: string): string {
  */
 export function letterDecorOf(raw: unknown): { decor: LetterDecor | null; unreadable: boolean } {
   if (raw === null || raw === undefined) return { decor: null, unreadable: false };
-  const checked = checkLetterDecor(raw, { strokes: true });
+  const sheet = checkLetterDecor(raw, { strokes: true });
+  const checked = sheet.ok ? checkPages((raw as { pages?: unknown }).pages, sheet.value) : sheet;
   return checked.ok ? { decor: checked.value, unreadable: false } : { decor: null, unreadable: true };
 }
 

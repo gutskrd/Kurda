@@ -6269,4 +6269,7 @@ export const ar: Catalogue = {
   'notify.mention.post': 'إشارة إليك من {name} في منشور.',
   'notify.mention.comment': 'إشارة إليك من {name} في تعليق.',
   'notify.mention.bio': 'إشارة إليك من {name} في الملف الشخصي.',
+  'post.pageOf': 'الصفحة {n} من {total}',
+  'composer.pages': 'الصفحات',
+  'composer.error.tooManyPages': 'الحد الأقصى للصفحات في المنشور: {max}.',
 };

@@ -82,6 +82,19 @@ without a paper gets one of them by its id, the same everywhere. `shared/src/art
 the whole screen on Home, a tile with a turned-up corner on a profile. Home and the tiles set the words afresh, as large
 as they fit; a sheet with a drawing, a note or a sticker on it is shown as it was written, so nothing moves off the words.
 
+### Pages
+
+A text may go over several pages, turned like a slideshow: 10, or 30 with Hevalo+ (`shared/src/post-pages.ts`). Its words
+stay one `body` with a form feed (`\f`) between two pages, so search, the word filter, mentions and the character count
+read all of them; `inOneRun` gives the words without the breaks. The paper is one for the whole post. What is drawn, noted
+and stuck on the first page stands in the decor as ever, and on the later ones in `decor.pages`, each with its own size of
+writing. The limits on lines, points and bytes count over all pages together, at most ten of them may be drawn on, and the
+picture check sees them laid out as one picture.
+
+Pages are for writing alone: a post with pictures, a poll or a quote has one page (`TOO_MANY_PAGES` otherwise), and adding
+pictures in the composer joins the pages into one caption. Cards and tiles show the first page with the mark a slideshow
+has, from `library_posts.pages`; Home and the phone's post page slide through them, the website shows them one under another.
+
 ### Two sides
 
 A post with pictures may carry `decor.sides: { front: 'picture' | 'words' }`: its words become a page of its paper, and
@@ -139,6 +152,7 @@ day's two pictures; the website and older apps show the picture with the words u
 | 422 | `TITLE_REQUIRED` | a story or a poem without a title |
 | 422 | `TOO_LONG` | a field over its limit; with `field` and `max` |
 | 422 | `TOO_MANY_PICTURES` | more than four; with `max` |
+| 422 | `TOO_MANY_PAGES` | more pages than its writer may write, or more than one beside pictures, a poll or a quote; with `max` |
 | 422 | `MEME_NEEDS_PICTURE` | `meme` on a post with no pictures |
 | 422 | `INVALID_MEDIA` | not the author's own cleared picture upload, or one moderation took off the bucket; with `mediaKey` |
 | 422 | `MEDIA_IN_USE` | already on a post, or twice in this one; with `mediaKey` |

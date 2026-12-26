@@ -29,6 +29,7 @@ const OUT = path.join(ROOT, 'mobile/src/theme/icon-paths.ts');
 const MAP = {
   // --- The shell, matched to the web nav one destination at a time ---
   book: { glyph: 'BookOpen', note: 'web BookIcon — Learn' },
+  'page-plus': { glyph: 'FilePlus', note: 'another page for what is being written' },
   text: { glyph: 'TextAa', note: 'web TextIcon — letters and words' },
   dictionary: { glyph: 'BookOpenText', note: 'web DictionaryIcon — the dictionary' },
   people: { glyph: 'Users', note: 'web UsersIcon — friends, a group' },

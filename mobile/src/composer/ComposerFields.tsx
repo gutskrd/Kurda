@@ -4,6 +4,7 @@ import { Text, TextInput } from '../theme/Text';
 import { MIN_TOUCH_TARGET, decorative } from '../a11y/a11y';
 import { useI18n } from '../i18n/I18nContext';
 import { HeaderButton, HeaderMenu } from '../navigation/HeaderButton';
+import { useFootBar } from '../navigation/footRoom';
 import { useScreenTopInset } from '../navigation/tabBarLayout';
 import { useDirection } from '../reports/direction';
 import { ClayButton } from '../theme/glass';
@@ -12,14 +13,12 @@ import { heldDim } from '../theme/MotionParts';
 import { Pressable } from '../theme/Pressable';
 import { useTheme } from '../theme/ThemeProvider';
 import type { SheetAction } from '../theme/actionSheet';
-import { haptic } from '../feedback/haptics';
-import { showNotice } from '../theme/notice';
 import { radii, spacing, typography } from '../theme/tokens';
-import { Counter, Tool } from './ComposerParts';
+import { Counter } from './ComposerParts';
 
 /**
  * The composer's frame and fields: the bar at the top, the line naming who writes, the title and source fields, the
- * picture count, the tools under the words and the foot with who may reply, the count and Post.
+ * picture count, and the foot with the bar of tools or pages (ComposerBar.tsx), who may reply, the count and Post.
  */
 
 /** The way out at the start, the heading in the middle, and the saved drafts and the "⋯" at the end. */
@@ -93,8 +92,10 @@ export function AuthorLine({ name, chip, chipOn, onChip }: { name: string; chip:
 /**
  * The foot, above the keyboard: who may reply at the start, and the text's count beside Post at the end, a pill in the
  * accent once there is something to post. Held back, Post stays in reach and a press says what it waits for, above it.
+ * Over them stand the tools or the pages (`tools`). Notices rise above it all.
  */
 export function ComposerFoot({
+  tools,
   rule,
   count,
   postLabel,
@@ -102,9 +103,11 @@ export function ComposerFoot({
   postable,
   whyDisabled,
   bottom,
+  behind,
   onPost,
   onWhy,
 }: {
+  tools: ReactNode;
   /** The chip saying who may reply (ReplyRule.tsx). */
   rule: ReactNode;
   count: ReactNode;
@@ -115,13 +118,16 @@ export function ComposerFoot({
   whyDisabled: string | null;
   /** The room kept under it for the home indicator while the keyboard is down. */
   bottom: number;
+  /** How much of it goes behind the keyboard while that is up. */
+  behind: number;
   onPost: () => void;
   onWhy: () => void;
 }): React.JSX.Element {
   const { colors } = useTheme();
   const dir = useDirection();
   return (
-    <View style={[styles.footWrap, { borderTopColor: colors.separator, paddingBottom: bottom }]}>
+    <View style={[styles.footWrap, { borderTopColor: colors.separator, paddingBottom: bottom }]} onLayout={useFootBar(behind)}>
+      <View style={styles.column}>{tools}</View>
       <View style={[styles.foot, styles.column, { flexDirection: dir.row }]}>
         {rule}
         <View style={[styles.footCount, { alignItems: dir.row === 'row-reverse' ? 'flex-start' : 'flex-end' }]}>{count}</View>
@@ -238,75 +244,6 @@ export function PictureCount({ count, max }: { count: number; max: number }): Re
   );
 }
 
-/**
- * The media tools right under the words, glyphs alone at the post row's size: Photos, Camera, Stickers and Poll, with a
- * word on credit. A post carries pictures or a poll, so while one is on the other's tools are off; an off tool still
- * answers a press, saying why, rather than ignoring it. Each press is felt as a light knock.
- */
-export function ComposerToolbar({
-  noRoom,
-  camera,
-  pollOffered,
-  pollOn,
-  pictures,
-  onPictures,
-  onCamera,
-  onStickers,
-  onPoll,
-}: {
-  /** No room for another picture. */
-  noRoom: boolean;
-  /** Whether the camera is offered; not to a teen whose parent turned posting off. */
-  camera: boolean;
-  /** Whether a poll can be added: only to a new post, since a poll cannot be edited in. */
-  pollOffered: boolean;
-  /** A poll is being written, so pictures cannot be added. */
-  pollOn: boolean;
-  /** Pictures are on the post, so a poll cannot be added. */
-  pictures: boolean;
-  onPictures: () => void;
-  onCamera: () => void;
-  onStickers: () => void;
-  onPoll: () => void;
-}): React.JSX.Element {
-  const { colors } = useTheme();
-  const { t } = useI18n();
-  const dir = useDirection();
-  /** A tool's press: felt and done, or refused with the reason. */
-  const press = (refusal: string | null, then: () => void) => () => {
-    if (refusal) {
-      haptic('wrong');
-      showNotice(refusal);
-      return;
-    }
-    haptic('tap');
-    then();
-  };
-  const noPictures = pollOn ? t('composer.picturesOffPoll') : null;
-  return (
-    <View style={styles.tools}>
-      <View style={[styles.toolbar, { flexDirection: dir.row }]} testID="composer-tools">
-        <Tool icon="image" label={t('composer.addPicture')} disabled={noRoom && !pollOn} off={pollOn} hint={noPictures} onPress={press(noPictures, onPictures)} />
-        {camera ? (
-          <Tool icon="camera" label={t('postCamera.take')} disabled={noRoom && !pollOn} off={pollOn} hint={noPictures} onPress={press(noPictures, onCamera)} />
-        ) : null}
-        <Tool icon="sticker" label={t('composer.stickers.add')} onPress={press(null, onStickers)} />
-        {pollOffered ? (
-          <Tool
-            icon="poll"
-            label={t('composer.addPoll')}
-            on={pollOn}
-            off={pictures}
-            hint={pictures ? t('composer.pollOffPictures') : null}
-            onPress={press(pictures ? t('composer.pollOffPictures') : null, onPoll)}
-          />
-        ) : null}
-      </View>
-      <Text style={[styles.copyHint, dir.text, { color: colors.textSecondary }]}>{t('composer.copyHint')}</Text>
-    </View>
-  );
-}
-
 const styles = StyleSheet.create({
   // On a tablet or a wide window the composer keeps a reading width.
   column: { width: '100%', maxWidth: 640, alignSelf: 'center' },
@@ -339,12 +276,8 @@ const styles = StyleSheet.create({
   groupLabel: { fontSize: typography.sizes.text, fontWeight: typography.weights.semibold },
   hint: { fontSize: typography.sizes.text },
   sourceInput: { minHeight: MIN_TOUCH_TARGET, borderRadius: radii.md, paddingHorizontal: spacing.md, fontSize: typography.sizes.text, marginTop: spacing.xs },
-  tools: { gap: 2 },
-  // The first tool's glyph lines up with the words above it; its fingertip reaches past the column's edge.
-  toolbar: { flexDirection: 'row', alignItems: 'center', marginHorizontal: -spacing.ms + 2 },
-  copyHint: { fontSize: typography.sizes.text },
   // The rule runs edge to edge; what sits on it keeps the column's edges, as the top bar does.
-  footWrap: { borderTopWidth: StyleSheet.hairlineWidth, paddingTop: spacing.sm },
+  footWrap: { borderTopWidth: StyleSheet.hairlineWidth, paddingTop: spacing.xs, gap: spacing.xs },
   foot: { alignItems: 'center', gap: spacing.md, paddingHorizontal: spacing.md },
   // The count keeps its one line beside Post; the reply chip gives up room first.
   footCount: { flexGrow: 1, flexShrink: 0 },

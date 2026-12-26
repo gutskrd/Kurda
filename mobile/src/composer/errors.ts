@@ -1,4 +1,4 @@
-import { NOTES_MAX, NOTE_MAX, POLL_CHOICE_MAX, STICKERS_MAX, decorErrorCode, type DecorProblem, type PollProblem, type PostProblem } from '@kurda/shared';
+import { NOTES_MAX, NOTE_MAX, POLL_CHOICE_MAX, POST_PAGES_MAX, STICKERS_MAX, decorErrorCode, type DecorProblem, type PollProblem, type PostProblem } from '@kurda/shared';
 import { describeError, type Translate } from '../api/errors';
 import { restrictionOf, restrictionText, type Restriction } from '../reports/sendErrors';
 import type { ApiError } from '../api/types';
@@ -64,10 +64,11 @@ function pollProblemText(problem: unknown, t: Translate): string {
 
 /**
  * What Post waits for, said over it when it is pressed, for the problems the composer has no place of its own for: a
- * poll's, and a poll beside pictures. Null for the others, which are shown where they are (the title's hint, the count).
+ * poll's, a poll beside pictures, and more pages than a post may have. Null for the others, which are shown where they are (the title's hint, the count).
  */
 export function blockerText(problem: PostProblem, t: Translate): string | null {
   if (problem.code === 'POLL_INVALID') return pollProblemText(problem.problem, t);
+  if (problem.code === 'TOO_MANY_PAGES') return t('composer.pages.full', { max: problem.max });
   if (problem.code === 'POLL_NEEDS_QUESTION' || problem.code === 'POLL_WITH_PICTURES') return t(POST_COPY[problem.code]!);
   return null;
 }
@@ -79,6 +80,7 @@ export function blockerText(problem: PostProblem, t: Translate): string | null {
  */
 export function describePostError(error: ApiError, t: Translate, maxPictures?: number, drawn = false): string {
   if (error.code === 'TOO_MANY_PICTURES' && maxPictures) return t('composer.error.tooManyPictures', { max: maxPictures });
+  if (error.code === 'TOO_MANY_PAGES') return t('composer.pages.full', { max: POST_PAGES_MAX });
   if (error.code === 'RATE_LIMITED' && drawn) return t('composer.error.drawingsToday');
   if (error.code === 'IMAGE_REJECTED' && error.rejection) return t(REFUSAL_KEY[error.rejection.reason]);
   if (error.code === 'POLL_INVALID') return pollProblemText(error.problem, t);

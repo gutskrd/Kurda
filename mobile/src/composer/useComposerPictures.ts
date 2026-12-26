@@ -5,7 +5,7 @@ import { PICTURE_CHECKS_PATH, checksLeftOf, limitConcurrency, type PictureCheckA
 import { useAuth } from '../auth/AuthContext';
 import { useI18n } from '../i18n/I18nContext';
 import { dropPicture, keepPicture } from './drafts';
-import { movePicture, pictureId, roomForPictures, type ComposerPicture, type ComposerState } from './model';
+import { captioned, movePicture, pictureId, roomForPictures, type ComposerPicture, type ComposerState } from './model';
 import { typeOf, type PickedPicture } from './picked';
 import { readyToSend } from './readyToSend';
 import { uploadPicture } from './upload';
@@ -144,10 +144,12 @@ export function useComposerPictures({
         existing: false,
         ...(p.width && p.height ? { aspect: p.width / p.height } : {}),
       }));
-      setState((s) => ({
-        draft: asMeme ? { ...s.draft, meme: true } : s.draft,
-        pictures: [...s.pictures, ...added.slice(0, Math.max(0, maxRef.current - s.pictures.length))],
-      }));
+      setState((s) =>
+        captioned({
+          draft: asMeme ? { ...s.draft, meme: true } : s.draft,
+          pictures: [...s.pictures, ...added.slice(0, Math.max(0, maxRef.current - s.pictures.length))],
+        }),
+      );
       // The new print comes to the front.
       setShown(Number.MAX_SAFE_INTEGER);
       // Checks for all of them, or none stay: a slideshow is never left half uploaded by the limit.

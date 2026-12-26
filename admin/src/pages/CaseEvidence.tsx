@@ -140,6 +140,8 @@ export function Snapshot({
       )}
       {/* A letter is its words and the paper they are on: its drawing and its notes are part of what was reported. */}
       {s.targetType === 'letter' && 'decor' in s && <LetterPaperEvidence raw={s.decor} sensitive={sensitive} />}
+      {/* So is a post's, whose words stand on paper unless it has pictures. */}
+      {s.targetType === 'library_post' && s.decor && pictures.length === 0 && <LetterPaperEvidence raw={s.decor} sensitive={sensitive} />}
       {s.caption && (
         <p className="snapshot-caption" dir="auto">
           <span className="subtle">Caption: </span>

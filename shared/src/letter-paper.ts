@@ -229,7 +229,12 @@ export interface LetterDecor {
   stickers?: PaperSticker[];
   /** Only on a post with pictures: its words stand on a side of their own (post-composer.ts). */
   sides?: PostSides;
+  /** Only on a text of several pages: what is on the paper of each page after the first (post-pages.ts). */
+  pages?: PaperPage[];
 }
+
+/** What is on one page's paper: the size its words are written in, and everything drawn, noted and stuck on it. */
+export type PaperPage = Pick<LetterPaper, 'text'> & Pick<LetterDecor, 'strokes' | 'notes' | 'stickers'>;
 
 // ───────────────────────────────────────────────────────────── limits
 
@@ -631,6 +636,7 @@ export function isPlainDecor(decor: LetterDecor): boolean {
     decor.notes.length === 0 &&
     (decor.stickers?.length ?? 0) === 0 &&
     !decor.sides &&
+    !decor.pages?.length &&
     p.style === DEFAULT_PAPER.style &&
     p.tone === DEFAULT_PAPER.tone &&
     p.ink === DEFAULT_PAPER.ink &&

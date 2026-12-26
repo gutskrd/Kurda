@@ -198,6 +198,16 @@ describe('a post written on paper, on its own page', () => {
     expect(document.querySelector('.post-body')).toBeNull();
   });
 
+  it('shows a text of several pages one sheet under another, each named by its number', async () => {
+    const pages = [{ strokes: [], notes: [{ text: 'Wer!', x: 500, y: 300, size: 'm', color: 'crimson', turn: 0 }] }];
+    serve(post({ body: 'Em derketin.\fEm hatin.', decor: { paper: { style: 'lined', tone: 'rose', ink: 'crimson' }, strokes: [], notes: [], pages } }));
+    show();
+    const second = await screen.findByRole('listitem', { name: 'Page 2 of 2' });
+    expect(within(second).getByText('Em hatin.')).toHaveClass('paper-body');
+    expect(within(second).getByText('Wer!')).toBeInTheDocument();
+    expect(within(screen.getByRole('listitem', { name: 'Page 1 of 2' })).getByText('Em derketin.')).toBeInTheDocument();
+  });
+
   it('shows a picture post’s words on a strip of its paper, in its face', async () => {
     serve(
       post({

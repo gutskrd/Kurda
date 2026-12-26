@@ -8,11 +8,16 @@ import {
   DEFAULT_PAPER,
   DEFAULT_REPLY_RULE,
   emptyPollDraft,
+  inOneRun,
   isEmptyDraft,
+  pageDecor,
+  postBodyLength,
   postBodyMax,
   postTextLength,
   slideshowMaxPictures,
+  splitPages,
   toCreatePostRequest,
+  withPageWords,
   type PaperSticker,
   type PollDraft,
   type PostQuoteView,
@@ -127,7 +132,9 @@ export function Composer({ onClose, onPosted, editing = null, startFiles, prompt
 
   const [type, setType] = useState<WrittenPostType | null>(() => initialType(editing) ?? start?.type ?? null);
   const [title, setTitle] = useState(() => editing?.title ?? start?.title ?? '');
-  const [body, setBody] = useState(() => editing?.body ?? start?.body ?? '');
+  const [written, setBody] = useState(() => editing?.body ?? start?.body ?? '');
+  /** The page in hand of a post the phone app wrote over several; a new one here has one page. */
+  const [turned, setTurned] = useState(0);
   const [meme, setMeme] = useState(() => editing?.meme ?? start?.meme ?? false);
   const [source, setSource] = useState(() => editing?.sourceCredit ?? start?.sourceCredit ?? '');
   const [note, setNote] = useState<string | null>(() =>
@@ -143,7 +150,7 @@ export function Composer({ onClose, onPosted, editing = null, startFiles, prompt
   const member = isPlusMember(user);
   const kept = target ? target.media.filter((m) => m.state !== 'removed').length : 0;
   const maxPictures = Math.max(slideshowMaxPictures(member), kept);
-  const maxBody = Math.max(postBodyMax(member), target ? postTextLength(target.body) : 0);
+  const maxBody = Math.max(postBodyMax(member), target ? postBodyLength(target.body) : 0);
 
   /** The paper's tray is open, for a post without pictures. */
   const [sheetOpen, setSheetOpen] = useState(false);
@@ -156,6 +163,11 @@ export function Composer({ onClose, onPosted, editing = null, startFiles, prompt
     // A meme needs pictures.
     onEmptied: () => setMeme(false),
   });
+  // Pictures go with one page, so a text of several is then one caption.
+  const body = pictures.length > 0 ? inOneRun(written) : written;
+  const pages = splitPages(body);
+  const page = Math.min(turned, pages.length - 1);
+  const words = pages[page]!;
   // Read once the pictures have their ids, so each sticker on a picture is kept by the picture it is on.
   const [stuck, setStuck] = useState<PostStickers>(() => splitStickers(editing ? editing.decor : start?.decor, stickerIds(editing, pictures)));
   const [stickersTouched, setStickersTouched] = useState(false);
@@ -292,15 +304,15 @@ export function Composer({ onClose, onPosted, editing = null, startFiles, prompt
 
   // ---- What it is, and whether it can be posted ---------------------------
 
-  const written: Written = { type, title, body, source, meme, showTitle, showSource, pictures, poll, keptPoll, replyRule, quoteOf };
-  const check = postCheck(written, { drawn, stuckOnPaper: stuck.paper.length > 0, maxPictures, maxBody }, t, locale);
+  const content: Written = { type, title, body, source, meme, showTitle, showSource, pictures, poll, keptPoll, replyRule, quoteOf };
+  const check = postCheck(content, { drawn, stuckOnPaper: stuck.paper.length > 0, maxPictures, maxBody }, t, locale);
   const { blocker } = check;
   const ready = check.ready && !busy && !held && !postsOff;
   // An empty box keeps Post in reach, and a press says what it waits for and points at the box; every other blocker
   // is said in the line under the box.
   const emptyWhy = check.empty && !busy && !held && !postsOff ? t('press.why.writeFirst') : null;
   const { nudged, nudge } = useNudge();
-  const bodyUsed = postTextLength(body);
+  const bodyUsed = postBodyLength(body);
   const bodyLeft = maxBody - bodyUsed;
 
   // ---- The draft on this device --------------------------------------------
@@ -325,6 +337,7 @@ export function Composer({ onClose, onPosted, editing = null, startFiles, prompt
     setType(initialType(post));
     setTitle(post.title ?? '');
     setBody(post.body);
+    setTurned(0);
     setMeme(post.meme);
     setSource(post.sourceCredit ?? '');
     const pics = initialPictures(post, undefined);
@@ -362,7 +375,7 @@ export function Composer({ onClose, onPosted, editing = null, startFiles, prompt
       const decor = decorWith(null, stickers);
       res = await client.post<ComposedPost>('/library/posts', decor ? { ...request, decor } : request);
     } else {
-      const patch = editRequest(target, written, stickersTouched ? stickers : null);
+      const patch = editRequest(target, content, stickersTouched ? stickers : null);
       res = await client.patch<ComposedPost>(`/library/posts/${target.id}`, patch);
       // A draft from the old app is saved, then published.
       if (res.ok && target.status === 'draft') res = await client.post<ComposedPost>(`/library/posts/${target.id}/publish`);
@@ -378,7 +391,7 @@ export function Composer({ onClose, onPosted, editing = null, startFiles, prompt
 
   // ---- Leaving -------------------------------------------------------------
 
-  const changed = target ? editChanged(target, written, stickersTouched) : !isEmptyDraft(draft) || pictures.length > 0;
+  const changed = target ? editChanged(target, content, stickersTouched) : !isEmptyDraft(draft) || pictures.length > 0;
 
   /** Whether `requestClose` would do something other than close. */
   const staysOpen = busy || Boolean(editingPicture || stickerPicture || openPicture) || (changed && !confirmClose);
@@ -492,7 +505,7 @@ export function Composer({ onClose, onPosted, editing = null, startFiles, prompt
   const stickering = stickerIndex >= 0 ? pictures[stickerIndex]! : null;
   // The paper shows while stickers are being put on it, and while it has any, so they can be taken off again.
   const sheetShown = stuck.paper.length > 0 || (sheetOpen && pictures.length === 0);
-  const sheetDecor = { ...(decor ?? { paper: DEFAULT_PAPER, strokes: [], notes: [] }), stickers: stuck.paper };
+  const sheetDecor = { ...(decor ? pageDecor(decor, page) : { paper: DEFAULT_PAPER, strokes: [], notes: [] }), ...(page === 0 ? { stickers: stuck.paper } : {}) };
 
   // The words and their tools, as opposed to a picture's editor, its stickers, the old drafts or a notice.
   const writing = !held && !postsOff && !pictureEditing && !stickering && !confirmClose && view === 'write';
@@ -637,23 +650,42 @@ export function Composer({ onClose, onPosted, editing = null, startFiles, prompt
                 </button>
               </p>
               {showTitle && <TitleField title={title} onTitle={setTitle} type={type} onType={setType} onKeyDown={onBodyKeyDown} inputRef={titleRef} />}
-              <div className={`cmp-write${decor ? ' is-written' : ''}`} style={decor ? paperWordsStyle(decor, scheme, body) : undefined}>
+              <div className={`cmp-write${decor ? ' is-written' : ''}`} style={decor ? paperWordsStyle(decor, scheme, words) : undefined}>
                 <textarea
                   ref={bodyRef}
-                  dir={textDir(body)}
+                  dir={textDir(words)}
                   className={`cmp-body ${nudged}`.trim()}
-                  value={body}
+                  value={words}
                   rows={2}
                   placeholder={
                     poll || keptPoll ? t('composer.askQuestion') : pictures.length > 0 ? t('composer.placeholderPictures') : (prompt ?? t('whatsNew.p1'))
                   }
                   aria-label={t('composer.bodyLabel')}
                   aria-invalid={bodyLeft < 0}
-                  onChange={(e) => setBody(e.target.value)}
+                  onChange={(e) => setBody(withPageWords(body, page, e.target.value))}
                   onKeyDown={onBodyKeyDown}
                   onPaste={onPaste}
                 />
               </div>
+              {pages.length > 1 && (
+                <div className="cmp-pages" role="group" aria-label={t('composer.pages')}>
+                  {pages.map((_, i) => (
+                    <button
+                      key={i}
+                      type="button"
+                      className="cmp-page"
+                      aria-label={t('post.pageOf', { n: i + 1, total: pages.length })}
+                      aria-current={i === page ? 'page' : undefined}
+                      onClick={() => {
+                        setTurned(i);
+                        requestAnimationFrame(() => bodyRef.current?.focus());
+                      }}
+                    >
+                      {numberText(i + 1, locale)}
+                    </button>
+                  ))}
+                </div>
+              )}
               {poll && <PollEditor poll={poll} onChange={setPoll} onRemove={removePoll} onKeyDown={onBodyKeyDown} firstRef={pollFirst} />}
               {keptPoll && <PollLocked choices={keptPoll} />}
               {writing && (
@@ -683,9 +715,9 @@ export function Composer({ onClose, onPosted, editing = null, startFiles, prompt
           {sheetShown && (
             <div className="cmp-sheet" ref={sheetRef}>
               <PostOnPaper
-                body={body}
+                body={words}
                 decor={sheetDecor}
-                board={
+                board={page > 0 ? undefined : (
                   <StickerBoard
                     stickers={stuck.paper}
                     room={{ w: PAPER_W, h: PAGE_FOOT }}
@@ -699,7 +731,7 @@ export function Composer({ onClose, onPosted, editing = null, startFiles, prompt
                     label={t('letters.stickers.board')}
                     onEmptied={() => (sheetOpen ? trayFirst.current?.focus() : bodyRef.current?.focus())}
                   />
-                }
+                )}
               />
               {sheetOpen && pictures.length === 0 && <StickerTray count={stickers.length} onPick={stickOnPaper} firstRef={trayFirst} />}
               <p id={stickerHintId} className="paper-hint">

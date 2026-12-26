@@ -6264,4 +6264,7 @@ export const fa: Catalogue = {
   'notify.mention.post': '{name} در یک پست از شما نام برد.',
   'notify.mention.comment': '{name} در یک نظر از شما نام برد.',
   'notify.mention.bio': '{name} در پروفایل خود از شما نام برد.',
+  'post.pageOf': 'صفحهٔ {n} از {total}',
+  'composer.pages': 'صفحه‌ها',
+  'composer.error.tooManyPages': 'هر پست حداکثر {max} صفحه دارد.',
 };

@@ -23,6 +23,13 @@
   pointer-events: none;
 }
 
+/* a text over several pages, one sheet under another */
+.post-pages {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
 .post-strip {
   display: flex;
   flex-direction: column;

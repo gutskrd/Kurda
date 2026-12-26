@@ -43,6 +43,8 @@ const HALF_PAGE = PAPER_H / 2;
 /** How far the fade at a cut card's foot reaches, in lines. */
 const FADE = 1.6;
 
+/** The paper a card keeps under a drawing, for the width of its lowest line and a little more. */
+const UNDER_DRAWING = PAPER_RULE / 2;
 /** The room under the words on a card, as a share of a sheet's. */
 const CARD_FOOT = 0.6;
 /** A title's size beside its words', which its line still holds. */
@@ -65,6 +67,9 @@ export const PostOnPaper = memo(function PostOnPaper({
   card = false,
   snug = false,
   fill,
+  bare = false,
+  least = 0,
+  onLength,
   onCut,
   testID,
 }: {
@@ -77,6 +82,11 @@ export const PostOnPaper = memo(function PostOnPaper({
   snug?: boolean;
   /** The height, in points, of a small picture of the sheet that it fills from the top. */
   fill?: number;
+  /** Beside the pages looked at: only its words are laid out, to tell its length. */
+  bare?: boolean;
+  /** The least it is long, in page units, and what it is told of the length its own page needs. */
+  least?: number;
+  onLength?: (length: number) => void;
   /** Told whether the post goes on past its card, for a page that offers the rest itself. */
   onCut?: (cut: boolean) => void;
   testID?: string;
@@ -92,13 +102,14 @@ export const PostOnPaper = memo(function PostOnPaper({
   const stickers = useMemo(() => paperStickers(decor.stickers), [decor.stickers]);
   const lay = useMemo(() => paperLay(paper), [paper]);
   const words = scale > 0 && written > 0 ? lay.top + written / scale + lay.foot * (card || snug ? CARD_FOOT : 1) : 0;
-  const reach = Math.max(words, deepest);
+  const reach = Math.max(words, card && deepest > 0 ? deepest + UNDER_DRAWING : deepest);
   // It grows by whole lines on a card, never past a square, and by half pages on the post's own page.
   const lines = Math.max(lay.top + CARD_LINES * lay.rule + lay.foot * CARD_FOOT, Math.ceil(reach));
-  const length =
-    fill !== undefined && scale > 0 ? fill / scale : card ? Math.min(CARD_MOST, lines) : snug ? lines : Math.max(HALF_PAGE, Math.ceil(reach / HALF_PAGE) * HALF_PAGE);
+  const own = card ? Math.min(CARD_MOST, lines) : snug ? lines : Math.max(HALF_PAGE, Math.ceil(reach / HALF_PAGE) * HALF_PAGE);
+  const length = fill !== undefined && scale > 0 ? fill / scale : Math.max(own, least);
+  useEffect(() => void onLength?.(own), [own, onLength]);
   const cut = card && reach > CARD_MOST;
-  useEffect(() => onCut?.(cut), [cut, onCut]);
+  useEffect(() => void onCut?.(cut), [cut, onCut]);
   const described = describePaper(t, decor);
   const called = useContext(PaperMentions);
   const touch = useNamesTouch();
@@ -110,7 +121,7 @@ export const PostOnPaper = memo(function PostOnPaper({
       style={[styles.sheet, { height: length * scale, backgroundColor: colors.sheet, borderColor: colors.edge }]}
       testID={testID}
     >
-      <PaperPicture paper={paper} strokes={decor.strokes} length={length} width={width} />
+      {bare ? null : <PaperPicture paper={paper} strokes={decor.strokes} length={length} width={width} />}
       <View pointerEvents={touch} style={writingFrame(paper, scale)}>
         <ArabicScript.Provider value={false}>
           <View onLayout={(e) => setWritten(e.nativeEvent.layout.height)}>
@@ -141,10 +152,14 @@ export const PostOnPaper = memo(function PostOnPaper({
           </View>
         </ArabicScript.Provider>
       </View>
-      {decor.notes.map((note, i) => (
-        <NoteMark key={i} note={note} tone={paper.tone} scale={scale} label={t('letters.paper.noteSaid', { text: note.text })} />
-      ))}
-      <StickerLayer stickers={stickers} frame={{ scale, left: 0, top: 0 }} testID={testID ? `${testID}-stickers` : undefined} />
+      {bare ? null : (
+        <>
+          {decor.notes.map((note, i) => (
+            <NoteMark key={i} note={note} tone={paper.tone} scale={scale} label={t('letters.paper.noteSaid', { text: note.text })} />
+          ))}
+          <StickerLayer stickers={stickers} frame={{ scale, left: 0, top: 0 }} testID={testID ? `${testID}-stickers` : undefined} />
+        </>
+      )}
       {cut ? (
         <LinearGradient
           pointerEvents="none"

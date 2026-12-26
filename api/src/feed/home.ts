@@ -144,7 +144,7 @@ export class HomeService {
       else if (slot === 'pause') pages.push({ type: 'rest', key: `rest:${posts}`, why: 'pause' });
       else {
         const card = cards[post]!;
-        pages.push({ type: 'post', key: card.key, post: { ...card, words: pageWords(taken.rows[post]!.body) } });
+        pages.push({ type: 'post', key: card.key, post: { ...card, words: pageWords(taken.rows[post]!.body, taken.rows[post]!.pages) } });
         post += 1;
         posts += 1;
       }
@@ -180,7 +180,7 @@ export class HomeService {
     }
 
     const [cards, kinds] = await Promise.all([this.wall.cards(rows, reader?.id ?? null, ask.publicUrl), cursor ? undefined : this.community.kinds(now)]);
-    const pages: HomePage<FeedItem>[] = cards.map((card, i) => ({ type: 'post', key: card.key, post: { ...card, words: pageWords(rows[i]!.body) } }));
+    const pages: HomePage<FeedItem>[] = cards.map((card, i) => ({ type: 'post', key: card.key, post: { ...card, words: pageWords(rows[i]!.body, rows[i]!.pages) } }));
     if (!next) pages.push({ type: 'rest', key: 'rest:seen', why: 'seen' });
     return { pages, next: next && encodeHomeCursor(next), ...(kinds ? { kinds: kinds.map(kindOfPost) } : {}) };
   }

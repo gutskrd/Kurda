@@ -86,6 +86,8 @@ export function problemText(problem: PostProblem, t: Translate, locale: AppLocal
       return t('composer.error.titleRequired');
     case 'TOO_MANY_PICTURES':
       return t('composer.error.tooManyPictures', { max: problem.max });
+    case 'TOO_MANY_PAGES':
+      return t('composer.error.tooManyPages', { max: numberText(problem.max, locale) });
     case 'MEME_NEEDS_PICTURE':
       return t('composer.error.memeNeedsPicture');
     case 'POLL_NEEDS_QUESTION':

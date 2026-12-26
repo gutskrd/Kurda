@@ -221,7 +221,7 @@ export function useHomePages(query: HomeQuery, closed: boolean, onShared?: () =>
       poll: post.poll ?? null,
       quoted: post.quoted ?? null,
     };
-    setMine((was) => [{ type: 'post', key: item.key, post: { ...item, words: pageWords(post.body) } }, ...was.filter((p) => p.key !== item.key)]);
+    setMine((was) => [{ type: 'post', key: item.key, post: { ...item, words: pageWords(post.body, item.pages) } }, ...was.filter((p) => p.key !== item.key)]);
     onShared?.();
   });
   useEffect(() => onPostShared((post) => share(post)), []);

@@ -186,7 +186,7 @@ describe('the flight', () => {
     await waitFor(() => expect(engine.mounts).toBe(1));
     expect(await engine.start!()).toEqual({ ok: false, trouble: 'played' });
     expect(await screen.findByText(PLAYED)).toBeInTheDocument();
-    expect(engine.destroyed).toBe(1);
+    await waitFor(() => expect(engine.destroyed).toBe(1));
   });
 });
 

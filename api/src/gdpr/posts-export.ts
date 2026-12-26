@@ -1,5 +1,5 @@
 import type pg from 'pg';
-import type { LetterDecor, RojMark } from '@kurda/shared';
+import { inOneRun, type LetterDecor, type RojMark } from '@kurda/shared';
 import { markSql } from '../social/post-reactions.js';
 
 /** A written post in someone's data export. */
@@ -7,6 +7,7 @@ export interface ExportedPost {
   id: string;
   type: string;
   title: string | null;
+  /** every page's words, one after another */
   body: string;
   status: string;
   language: string;
@@ -73,7 +74,7 @@ export async function exportPosts(
   );
   return {
     written: written.rows.map((r) => ({
-      id: r.id, type: r.type, title: r.title, body: r.body, status: r.status, language: r.language,
+      id: r.id, type: r.type, title: r.title, body: inOneRun(r.body), status: r.status, language: r.language,
       meme: r.is_meme, sourceCredit: r.source_credit,
       audioUrl: r.audio_media_id ? publicUrl(r.audio_media_id) : null,
       pictures: r.pictures.map((m) => ({ url: publicUrl(m.key), altText: m.alt })),

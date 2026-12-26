@@ -106,6 +106,22 @@ await call('POST', '/library/posts', {
   token: friends[0].token,
   body: { type: 'gotin', body: 'Spas ji bo çayê @rojda.look! @zelal.look jî tê.', decor: { paper: { style: 'plain', tone: 'forest', ink: 'navy' }, strokes: [], notes: [] }, publish: true },
 });
+// One written over three pages, a note stuck on the last.
+await call('POST', '/library/posts', {
+  token: friends[0].token,
+  body: {
+    type: 'story',
+    title: 'Rêya çiyê',
+    body: [POSTS[2][1], POSTS[3][1], 'Sibe jî em ê biçin.'].join('\f'),
+    decor: {
+      paper: { style: 'lined', tone: 'sage', ink: 'forest' },
+      strokes: [],
+      notes: [],
+      pages: [{ strokes: [], notes: [] }, { strokes: [], notes: [{ text: 'Wer!', x: 640, y: 700, size: 'l', color: 'rosehip', turn: -6 }] }],
+    },
+    publish: true,
+  },
+});
 const words = (text) => ({ texts: [{ text, x: 500, y: 800, size: text.length > 60 ? 62 : 96, turn: 0, ink: 'white', font: 'clean', plate: false }], stickers: [], word: null });
 const share = async (person, ground, text) => (await call('POST', '/roj', { token: person.token, body: { kind: 'words', ground, layers: words(text) } })).id;
 

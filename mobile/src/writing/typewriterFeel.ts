@@ -42,15 +42,18 @@ export interface WritingHands {
   keys: boolean;
   /** A chosen first line is typing itself out (FirstLine.tsx `useTypeOut`). */
   typingOut: boolean;
+  /** Which page the words are on: those of another page were not typed as it is turned to. */
+  page?: number;
 }
 
-export function useTypewriterFeel(text: string, font: WritingFont, { keys, typingOut }: WritingHands): void {
+export function useTypewriterFeel(text: string, font: WritingFont, { keys, typingOut, page = 0 }: WritingHands): void {
   const typewriter = font === 'typewriter';
   useEffect(() => {
     if (typewriter) warmTypewriter();
   }, [typewriter]);
 
   const seen = useRef(text);
+  const seenPage = useRef(page);
   const wasTypingOut = useRef(typingOut);
   // Before the frame is drawn, so the key sounds as its letter appears.
   useLayoutEffect(() => {
@@ -59,10 +62,13 @@ export function useTypewriterFeel(text: string, font: WritingFont, { keys, typin
     // A line's last letter lands as its typing ends, so a line typing a moment ago still counts as typing itself.
     const byItself = typingOut || wasTypingOut.current;
     wasTypingOut.current = typingOut;
+    const turned = seenPage.current !== page;
+    seenPage.current = page;
+    if (turned) return;
     if (!typewriter || !(keys || byItself)) return;
     const stroke = keystroke(before, text);
     if (!stroke) return;
     playKey(SOUND[stroke], byItself ? TYPED_OUT : 1);
     if (!byItself && stroke !== 'newline') haptic('strike');
-  }, [text, typewriter, keys, typingOut]);
+  }, [text, typewriter, keys, typingOut, page]);
 }

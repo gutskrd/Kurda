@@ -6,13 +6,17 @@ import { useNavigation, usePreventRemove, type NavigationAction } from '@react-n
 import {
   DEFAULT_REPLY_RULE,
   POST_BODY_MAX_PLUS,
+  POST_PAGES_MAX_PLUS,
   SLIDESHOW_MAX_PICTURES_PLUS,
   STICKERS_MAX,
   canPost,
   derivePostType,
   emptyPollDraft,
+  pageCount,
+  paperPages,
+  postBodyLength,
   postBodyMax,
-  postTextLength,
+  postPagesMax,
   slideshowMaxPictures,
   type PictureRejection,
   type ReplyRule,
@@ -55,6 +59,7 @@ import {
   toPostRequest,
   toStoredDraft,
   toUpdateRequest,
+  withoutEmptyPages,
   withPictureStickers,
   withPictures,
   type ComposerState,
@@ -73,7 +78,8 @@ import { useSheetColors } from '../letters/PaperSheet';
 import { useReducedMotion } from '../a11y/useReducedMotion';
 import { decorative } from '../a11y/a11y';
 import { PaperPlane } from './PaperPlane';
-import { AuthorLine, ComposerFoot, ComposerToolbar, ComposerTopBar, PictureCount, SourceField, TitleField } from './ComposerFields';
+import { ComposerBar } from './ComposerBar';
+import { AuthorLine, ComposerFoot, ComposerTopBar, PictureCount, SourceField, TitleField } from './ComposerFields';
 import { AltSheet, BodyCount, DrawingAsk, KindChips, LeaveSheet, OldDraftsSheet, PlusLine, SwitchCard, kindLabel } from './ComposerParts';
 import type { PickedPicture } from './picked';
 import { pickFromLibrary, useComposerPictures } from './useComposerPictures';
@@ -108,11 +114,12 @@ export function composePresentation(start: ComposeStart | undefined): 'modal' | 
 
 /**
  * Writing a post: your face and name with a chip for a title and the kind of post, then the words across the whole
- * width, and the tools right under them. The way out is at the top and Post at the foot with the count, above the keyboard,
- * which is up as it opens.
+ * width. The way out is at the top; at the foot, above the keyboard, which is up as it opens, stand the tools and Post
+ * with the count.
  *
  * Without pictures the post is written on a sheet of paper as a letter is (letters/PaperDesk.tsx): a face to type in, a
- * pen to draw with, notes to stick on and a paper to choose. With pictures (ten, or thirty with Hevalo+, uploading while
+ * pen to draw with, notes to stick on and a paper to choose. It may go on over several pages (ten, or thirty with
+ * Hevalo+), one on the desk at a time and the others a tap away on the bar (ComposerBar.tsx). With pictures (ten, or thirty with Hevalo+, uploading while
  * you write) they lie as instant prints with the caption on a strip of the paper under them (PostPrints.tsx); a drawing
  * cannot go over pictures, so adding pictures to one asks first. It opens for a new post (its draft kept on this phone,
  * drafts.ts), for editing your own post (`postId`), or to finish a draft an older app saved on the server.
@@ -183,6 +190,8 @@ export function ComposeScreen({
   const [stickersFor, setStickersFor] = useState<string | null>(null);
   const [draftsOpen, setDraftsOpen] = useState(false);
   const [ruleOpen, setRuleOpen] = useState(false);
+  // Another page was turned to, and is not on the desk yet.
+  const [waiting, setWaiting] = useState(false);
   // The paper's own tool the Stickers button last asked for.
   const [asked, setAsked] = useState<PaperDeskProps['asked']>(null);
   // The camera over the composer; never for an account that may not post, which is told why instead.
@@ -191,9 +200,13 @@ export function ComposeScreen({
   const took = useRef(false);
 
   // The paper and what is on it, joined to the draft (`full`) to save and to send; each picture keeps its own stickers.
-  const desk = usePostPaper({ words: state.draft.body, pictured: state.pictures.length > 0 });
-  const { paper, setPaper, drawing, decor, restorePaper, unlessDrawn } = desk;
-  const full = useMemo<ComposerState>(() => withPictureStickers({ ...state, draft: { ...state.draft, decor } }), [state, decor]);
+  const setBody = useCallback((change: (body: string) => string) => setState((s) => ({ ...s, draft: { ...s.draft, body: change(s.draft.body) } })), []);
+  const desk = usePostPaper({ body: state.draft.body, onBody: setBody, pictured: state.pictures.length > 0 });
+  const { paper, setPaper, decor, restorePaper, unlessDrawn } = desk;
+  const full = useMemo<ComposerState>(
+    () => withPictureStickers({ ...state, draft: withoutEmptyPages({ ...state.draft, decor }) }),
+    [state, decor],
+  );
   const sheetColors = useSheetColors(paper);
   const reduce = useReducedMotion();
   /** A drawing the check refused, said under the sheet with the way to ask a person. */
@@ -216,10 +229,12 @@ export function ComposeScreen({
   const titleRef = useRef<TextInput>(null);
   const sourceRef = useRef<TextInput>(null);
 
-  // Hevalo+ now gives the bigger slideshow and longer text; a post made with it keeps both if membership has ended since.
+  // Hevalo+ now gives the bigger slideshow, longer text and more pages; a post made with it keeps them if membership has ended since.
   const member = isPlusMember(user);
   const maxPictures = Math.max(slideshowMaxPictures(member), original ? editablePictures(original).length : 0);
-  const maxBody = Math.max(postBodyMax(member), original ? postTextLength(original.body) : 0);
+  const maxBody = Math.max(postBodyMax(member), original ? postBodyLength(original.body) : 0);
+  // A quoted post or a poll already there leaves no room for a second page.
+  const maxPages = original?.quoted || original?.poll ? 1 : Math.max(postPagesMax(member), original ? pageCount(original.body, original.decor) : 0);
 
   // Pictures: chosen, taken or brought back with a draft, kept on the phone and uploaded.
   const { notice, setNotice, shown, setShown, patchPicture, startUpload, addPicked, addPictures, placePicture, removePicture } = useComposerPictures({
@@ -290,7 +305,7 @@ export function ComposeScreen({
   // What can be posted.
 
   const draft = withPictures(full);
-  const check = canPost(postContent(draft), { maxPictures, maxBody });
+  const check = canPost(postContent(draft), { maxPictures, maxBody, maxPages });
   const uploading = state.pictures.filter((p) => p.status === 'uploading').length;
   const failedAt = state.pictures.findIndex((p) => p.status === 'failed');
   const patch = original ? toUpdateRequest(original, full) : null;
@@ -302,7 +317,7 @@ export function ComposeScreen({
   const front = Math.min(shown, Math.max(0, state.pictures.length - 1));
   const words = [state.draft.title.trim(), state.draft.body.trim()].filter(Boolean).join('\n');
   // A drawing goes up only on a post without pictures; its checks are the day's picture checks.
-  const drawn = !prints && drawing.strokes.length > 0;
+  const drawn = !prints && paperPages(decor).some((page) => page.strokes.length > 0);
   const postable =
     !held && check.ok && uploading === 0 && failedAt < 0 && !posting && !plane && (mode === 'new' ? true : mode === 'finish' || hasChanges(patch));
   const rule = state.draft.replyRule ?? DEFAULT_REPLY_RULE;
@@ -310,9 +325,9 @@ export function ComposeScreen({
   // A poll goes on a new post only: once posted it cannot change, and an old draft is finished as it was begun.
   const pollOffered = mode === 'new';
 
-  const setDraftField = (field: 'title' | 'body' | 'sourceCredit', value: string) =>
+  const setDraftField = (field: 'title' | 'sourceCredit', value: string) =>
     setState((s) => ({ ...s, draft: { ...s.draft, [field]: value } }));
-  const naming = useMentioning(state.draft.body, (body) => setDraftField('body', body));
+  const naming = useMentioning(desk.words, desk.setWords);
 
   const chooseKind = (type: WrittenPostType) => {
     setState((s) => ({ ...s, draft: { ...s.draft, type } }));
@@ -356,6 +371,15 @@ export function ComposeScreen({
     // The writer's choice starts their next post too.
     if (user) void saveReplyRule(user.id, next, store);
   };
+
+  const pageLabel = (page: number): string => t('post.pageOf', { n: formatNumber(page + 1, locale), total: formatNumber(desk.keys.length, locale) });
+  // An empty page is there to be written on, so the keyboard is up for it; turning to read one leaves it as it was.
+  const turned = () => setWaiting(true);
+  useEffect(() => {
+    if (!waiting) return;
+    setWaiting(false);
+    if (!desk.words) bodyRef.current?.focus();
+  }, [waiting, desk.words]);
 
   // A poll asks the post's words, so the cursor goes there while they are still empty.
   const openPoll = () => {
@@ -639,8 +663,8 @@ export function ComposeScreen({
                     }}
                   />
                   <CaptionStrip
-                    body={state.draft.body}
-                    onBody={(v) => setDraftField('body', v)}
+                    body={desk.words}
+                    onBody={desk.setWords}
                     naming={naming.field}
                     paper={paper}
                     onPaper={setPaper}
@@ -680,13 +704,15 @@ export function ComposeScreen({
                     label={t('composer.bodyLabel')}
                     fieldLabel={t('composer.bodyLabel')}
                     hint={t('composer.paper.hint')}
-                    placeholder={poll ? t('composer.poll.ask') : t('whatsNew.p1')}
-                    body={state.draft.body}
-                    onBody={(v) => setDraftField('body', v)}
+                    placeholder={poll ? t('composer.poll.ask') : desk.page > 0 ? pageLabel(desk.page) : t('whatsNew.p1')}
+                    page={desk.page}
+                    whole={decor}
+                    body={desk.words}
+                    onBody={desk.setWords}
                     naming={naming.field}
                     paper={paper}
                     onPaper={setPaper}
-                    drawing={drawing}
+                    drawing={desk.drawing}
                     onDrawing={desk.setDrawing}
                     placed={desk.placed}
                     onPlaced={desk.setPlaced}
@@ -710,21 +736,14 @@ export function ComposeScreen({
               {mode !== 'new' && original?.poll ? <PollLocked choices={original.poll.choices.map((c) => c.text)} /> : null}
               {original?.quoted ? <QuoteCard quoted={original.quoted} openable={false} /> : null}
 
-              <ComposerToolbar
-                noRoom={roomForPictures(state, maxPictures) === 0}
-                camera={!postsOff}
-                pollOffered={pollOffered}
-                pollOn={!!poll}
-                pictures={prints}
-                onPictures={() => unlessDrawn(() => void addPictures())}
-                onCamera={() => unlessDrawn(openCamera)}
-                onStickers={openStickers}
-                onPoll={openPoll}
-              />
+              <Text style={[styles.hint, dir.text, { color: colors.textSecondary }]}>{t('composer.copyHint')}</Text>
 
               {drawingRefused ? <PictureRefusal rejection={drawingRefused} testID="composer-drawing-refused" /> : null}
               {bodyCounter.left <= 0 && maxBody < POST_BODY_MAX_PLUS && !member && isKnownAdult(user) && canBuyPlus ? (
                 <PlusLine text={t('composer.plusLonger', { max: formatNumber(POST_BODY_MAX_PLUS, locale) })} testID="composer-plus-longer" />
+              ) : null}
+              {desk.keys.length >= maxPages && maxPages > 1 && maxPages < POST_PAGES_MAX_PLUS && !member && isKnownAdult(user) && canBuyPlus ? (
+                <PlusLine text={t('composer.plusPages', { max: formatNumber(POST_PAGES_MAX_PLUS, locale) })} testID="composer-plus-pages" />
               ) : null}
               {state.pictures.length >= maxPictures && !member && isKnownAdult(user) && canBuyPlus ? (
                 <PlusLine text={t('composer.plusMore', { max: SLIDESHOW_MAX_PICTURES_PLUS })} testID="composer-plus-more" />
@@ -767,9 +786,28 @@ export function ComposeScreen({
             </View>
           ) : null}
 
-          <MentionPeople of={naming} />
-          {ready && !held && !postsOff ? (
+          {ready && !loadFailed && !held && !postsOff ? (
             <ComposerFoot
+              tools={
+                naming.people.length > 0 ? (
+                  <MentionPeople of={naming} style={styles.naming} />
+                ) : (
+                  <ComposerBar
+                    desk={desk}
+                    maxPages={maxPages}
+                    noRoom={roomForPictures(state, maxPictures) === 0}
+                    camera={!postsOff}
+                    pollOffered={pollOffered}
+                    pollOn={!!poll}
+                    pictures={prints}
+                    onPictures={() => unlessDrawn(() => void addPictures())}
+                    onCamera={() => unlessDrawn(openCamera)}
+                    onStickers={openStickers}
+                    onPoll={openPoll}
+                    onTurned={turned}
+                  />
+                )
+              }
               rule={<ReplyRuleChip rule={rule} onPress={() => setRuleOpen(true)} />}
               count={<BodyCount counter={bodyCounter} max={maxBody} />}
               postLabel={postLabel}
@@ -777,6 +815,7 @@ export function ComposeScreen({
               postable={postable}
               whyDisabled={whyDisabled}
               bottom={foot.bottom}
+              behind={foot.behind}
               onPost={() => void submit()}
               onWhy={showWhy}
             />
@@ -850,6 +889,8 @@ const styles = StyleSheet.create({
     padding: spacing.md,
     borderRadius: radii.md,
   },
+  // As tall as the tools whose place it takes, so nothing moves as a name is begun.
+  naming: { paddingVertical: 0 },
   bannerText: { flex: 1, fontSize: typography.sizes.text },
   loading: { padding: spacing.lg, gap: spacing.md },
   body: { paddingHorizontal: spacing.md, paddingTop: spacing.xs, paddingBottom: spacing.xl, gap: spacing.md },

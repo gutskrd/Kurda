@@ -27,7 +27,8 @@ import type { LibraryPost } from './types';
 import { useI18n } from '../i18n/I18nContext';
 import { PostHeader, SourceCredit, postImages } from '../composer/PostExtras';
 import { PostPictures } from '../composer/PostPictures';
-import { PostOnPaper, PostStrip, decorated, sheetFor, useStripType } from '../feed/PostPaper';
+import { PostStrip, decorated, useStripType } from '../feed/PostPaper';
+import { PostSheets, sheetsFor } from '../feed/PostSheets';
 import { faceFamily, fontOf } from '../writing/faces';
 import { onPostSaved } from '../composer/postSaved';
 import { CommentComposer, CommentList, CommentsSkeleton } from '../comments/CommentList';
@@ -132,7 +133,8 @@ export function LibraryPostScreen({ postId, openGift, onExit }: { postId: string
   const pictured = !!post && (post.media?.length ?? 0) > 0;
   const decor = post && pictured && decorated(post.decor) ? post.decor : null;
   // Without pictures the words are on their sheet, with the title unless something is drawn there.
-  const sheet = useMemo(() => (post && !pictured && (post.title || post.body || drawnOn(post.decor)) ? sheetFor(post, post.title, post.body) : null), [post, pictured]);
+  const sheets = useMemo(() => (item && post && !pictured && (item.title || item.excerpt || item.pages || drawnOn(post.decor)) ? sheetsFor(post) : null), [item, post, pictured]);
+  const sheet = sheets?.[0]?.decor;
   const titled = !sheet || drawnOn(sheet);
   // Its pictures and its words as two sides, where its writer made them so.
   const sided = useMemo(() => {
@@ -230,7 +232,7 @@ export function LibraryPostScreen({ postId, openGift, onExit }: { postId: string
         // The Hevalo team's own posts, and kept posts of an account that is gone, offer no profile and no block.
         authorName: post.authorRole === 'user' && post.author && !post.author.unavailable ? shownName(post.author) : undefined,
         title: post.title,
-        excerpt: post.body,
+        excerpt: item?.excerpt,
         // Only a published post that nobody is still checking can be opened from its link.
         href: post.status === 'published' && post.review !== 'held' ? `/app/library/${post.id}` : undefined,
         replyRule: post.replyRule,
@@ -336,9 +338,9 @@ export function LibraryPostScreen({ postId, openGift, onExit }: { postId: string
                   <PostPictures images={postImages(post)} by={owner} />
                 )}
                 {post.audioUrl ? <AudioPlayer url={post.audioUrl} /> : null}
-                {/* Whole on its sheet, or over pictures on a strip of its paper's colour (feed/PostPaper.tsx). */}
-                {sheet ? (
-                  <PostOnPaper title={titled ? null : post.title} body={post.body} decor={sheet} snug={Boolean(post.poll || post.quoted)} testID="post-paper" />
+                {/* Whole on its sheets, or over pictures on a strip of its paper's colour (feed/PostSheets.tsx, PostPaper.tsx). */}
+                {sheets ? (
+                  <PostSheets sheets={sheets} title={titled ? null : post.title} snug={Boolean(post.poll || post.quoted)} testID="post-paper" />
                 ) : sided ? null : decor && post.body ? (
                   <PostStrip decor={decor} testID="post-strip">
                     <StripWords decor={decor} text={post.body} />

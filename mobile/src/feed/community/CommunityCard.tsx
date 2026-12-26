@@ -10,8 +10,8 @@ import { Pressable } from '../../theme/Pressable';
 import { Text } from '../../theme/Text';
 import { useTheme } from '../../theme/ThemeProvider';
 import { fontScaleCap, radii, spacing, typography } from '../../theme/tokens';
-import { PostArt, SmallMark, smallPost, useSmallGround } from '../PostArt';
-import { CARD_LABEL_KEY, feedImages, type FeedItem } from '../types';
+import { PostArt, SmallMark, severalSaid, smallPost, useSmallGround } from '../PostArt';
+import { CARD_LABEL_KEY, type FeedItem } from '../types';
 import { BYLINE, BYLINE_ABOVE, TITLE, TITLE_ABOVE, TITLE_LINE, wordsUnder } from './layout';
 
 /** From this many on, how many people reacted is worth showing; one or two would say that nobody did. */
@@ -94,8 +94,7 @@ export const CommunityCard = memo(function CommunityCard({
   const card = useRef<View>(null);
   const kind = CARD_LABEL_KEY[item.kind];
   const who = item.author.unavailable ? t('account.unavailableByline') : item.author.displayName || item.author.username;
-  const pictures = feedImages(item).length;
-  const said = [`${kind ? t(kind) : item.kind} — ${who}`, item.title, item.excerpt, pictures > 1 ? t('pictures.count', { count: pictures }) : null].filter(Boolean).join('. ');
+  const said = [`${kind ? t(kind) : item.kind} — ${who}`, item.title, item.excerpt, severalSaid(item, t)].filter(Boolean).join('. ');
   const hold = (): void => {
     if (card.current) onHold?.(item, { width, picture, lines }, card.current);
   };

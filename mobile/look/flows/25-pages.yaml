@@ -1,0 +1,64 @@
+# A text over two pages: written, turned between with the keyboard up, and moved; the reason a post with a poll has no second page, over the sheet it is written on; then one of three pages, slid through on a full page and on its own.
+appId: app.hevalo.mobile
+---
+- openLink: hevalo://home
+- tapOn: { text: Open, optional: true }
+- extendedWaitUntil: { visible: Home, timeout: 60000 }
+- tapOn: Home
+- waitForAnimationToEnd: { timeout: 6000 }
+- tapOn: { id: home-plus }
+- extendedWaitUntil: { visible: { id: post-way-write }, timeout: 10000 }
+- waitForAnimationToEnd: { timeout: 6000 }
+- tapOn: { id: post-way-write }
+- extendedWaitUntil: { visible: New post, timeout: 10000 }
+- waitForAnimationToEnd: { timeout: 6000 }
+- tapOn: Add a poll
+- waitForAnimationToEnd: { timeout: 4000 }
+- tapOn: { id: composer-page-add }
+- extendedWaitUntil: { visible: Remove the poll.*, timeout: 4000, optional: true }
+- takeScreenshot: 25-refused
+- tapOn: Remove poll
+- waitForAnimationToEnd: { timeout: 4000 }
+- takeScreenshot: 25-poll-off
+- tapOn: Your post
+- inputText: "Em derketin."
+- tapOn: { id: composer-page-add }
+- extendedWaitUntil: { visible: { id: composer-page-1 }, timeout: 6000 }
+- waitForAnimationToEnd: { timeout: 4000 }
+- takeScreenshot: 25-new-page
+- inputText: "Em hatin."
+- takeScreenshot: 25-second
+- tapOn: { id: composer-page-0 }
+- waitForAnimationToEnd: { timeout: 4000 }
+- takeScreenshot: 25-first
+- tapOn: { id: composer-page-menu }
+- extendedWaitUntil: { visible: Move later, timeout: 6000 }
+- waitForAnimationToEnd: { timeout: 4000 }
+- takeScreenshot: 25-menu
+- tapOn: Move later
+- waitForAnimationToEnd: { timeout: 4000 }
+- takeScreenshot: 25-moved
+- swipe: { start: "50%,10%", end: "50%,95%", duration: 700 }
+- waitForAnimationToEnd: { timeout: 6000 }
+- tapOn: Delete draft
+- extendedWaitUntil: { notVisible: New post, timeout: 10000 }
+- extendedWaitUntil: { visible: { id: home-scope-community }, timeout: 30000 }
+- waitForAnimationToEnd: { timeout: 6000 }
+- tapOn: { id: home-scope-community }
+- extendedWaitUntil: { visible: { id: community-card-.* }, timeout: 20000 }
+- scrollUntilVisible: { element: ".*3 pages.*", direction: DOWN, timeout: 60000, speed: 40 }
+- waitForAnimationToEnd: { timeout: 6000 }
+- takeScreenshot: 25-card
+- tapOn: ".*3 pages.*"
+- extendedWaitUntil: { visible: { id: community-back }, timeout: 15000 }
+- waitForAnimationToEnd: { timeout: 6000 }
+- takeScreenshot: 25-read-1
+- swipe: { start: "85%,45%", end: "15%,45%", duration: 300 }
+- waitForAnimationToEnd: { timeout: 4000 }
+- takeScreenshot: 25-read-2
+- swipe: { start: "85%,45%", end: "15%,45%", duration: 300 }
+- waitForAnimationToEnd: { timeout: 4000 }
+- takeScreenshot: 25-read-3
+- swipe: { start: "0%,50%", end: "90%,50%", duration: 2500 }
+- extendedWaitUntil: { visible: { id: home-scope-community }, timeout: 10000 }
+- tapOn: { id: home-scope-all }

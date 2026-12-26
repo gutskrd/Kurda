@@ -83,6 +83,8 @@ const PICTURE: Partial<Record<string, IconName>> = {
   bookmark: 'bookmark',
   'bookmark.fill': 'bookmark-fill',
   'bubble.left.and.bubble.right': 'chat',
+  'chevron.left': 'chevron-left',
+  'chevron.right': 'chevron-right',
   'eye.slash': 'eye-off',
   flag: 'flag',
   globe: 'globe',

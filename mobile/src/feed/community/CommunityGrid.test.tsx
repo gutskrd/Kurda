@@ -13,7 +13,7 @@ vi.mock('../../auth/AuthContext', () => import('../../reports/testing/auth'));
 vi.mock('@react-navigation/native', () => import('../../play/testing/navigation'));
 vi.mock('../../theme/Pressable', () => import('../../testing/reach'));
 import { act, cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react';
-import { DEFAULT_PAPER, type LetterPaper } from '@kurda/shared';
+import { DEFAULT_PAPER, paperColors, type LetterPaper } from '@kurda/shared';
 import { accountChanged } from '../../auth/accountReset';
 import { en } from '../../i18n/catalogues/en';
 import { navigation } from '../../play/testing/navigation';
@@ -61,6 +61,9 @@ async function openCommunity(routes: Parameters<typeof openHome>[1] = {}, pages 
 /** A finger held on a card; the test page has no layout, so the card stands at the top left. */
 const hold = (id: string) => act(() => pressablePropsOf(`community-card-${id}`).onLongPress?.({} as never));
 
+/** A colour as the browser reports it back. */
+const rgb = (hex: string): string => `rgb(${[1, 3, 5].map((at) => parseInt(hex.slice(at, at + 2), 16)).join(', ')})`;
+
 describe('Community', () => {
   it('is read when it is first chosen, and leaves the pages under it where they were', async () => {
     await openCommunity();
@@ -101,6 +104,24 @@ describe('Community', () => {
     expect(within(await card('c4')).queryByTestId(/^small-/)).toBeNull();
     // A sheet that was drawn on has them too.
     expect(within(await card('c5')).getByTestId('small-answers').textContent).toBe('YekDu+2');
+  });
+
+  it('marks a text of several pages, on the paper’s own colour where the paper is printed there', async () => {
+    const written = (id: string, style: LetterPaper['style'], pages?: number) => post(id, { pages, decor: { paper: { ...DEFAULT_PAPER, style }, strokes: [], notes: [] } });
+    await openCommunity({}, [written('c1', 'plain', 3), written('c2', 'kilim', 2), written('c3', 'plain')]);
+    const ground = async (id: string) => getComputedStyle(within(await card(id)).getByTestId('small-several')).backgroundColor;
+    expect(await ground('c1')).toBe('rgba(0, 0, 0, 0)');
+    expect(await ground('c2')).toBe(rgb(paperColors({ ...DEFAULT_PAPER, style: 'kilim' }).sheet));
+    expect(within(await card('c3')).queryByTestId('small-several')).toBeNull();
+    expect((await card('c1')).getAttribute('aria-label')).toContain('3 pages');
+  });
+
+  it('keeps its cards and its pages while another screen is over it, laid out at nothing', async () => {
+    await openCommunity();
+    layOut('home', { width: 0, height: 0 });
+    expect(shown()).toHaveLength(4);
+    fireEvent.click(screen.getByRole('tab', { name: 'For you' }));
+    expect(screen.getByText('Words a')).toBeTruthy();
   });
 
   it('leaves a question its line on the smallest tile, whatever is printed on the paper', async () => {
