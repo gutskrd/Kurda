@@ -31,6 +31,7 @@ import { progressNotification } from '../ranks/notifications';
 import { groupNotification } from '../groups/notifications';
 import { gardenNotification } from '../garden/notifications';
 import { togetherNotification } from '../together/notifications';
+import { mentionNotification } from '../social/mentionNotifications';
 import { plusNotification } from '../plus/notifications';
 import { parentalNotification } from '../parental/notifications';
 import { usePlayInvites } from '../play/PlayProvider';
@@ -189,6 +190,7 @@ export function NotificationList({
                 progressNotification(n, t) ??
                 gardenNotification(n, t) ??
                 togetherNotification(n, t) ??
+                mentionNotification(n, t) ??
                 plusNotification(n, t, locale) ??
                 groupNotification(n, t, locale) ??
                 parentalNotification(n, t, locale);

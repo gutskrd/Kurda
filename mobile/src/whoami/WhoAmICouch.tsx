@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
-import { Animated, AppState, ScrollView, StyleSheet, View } from 'react-native';
+import { Animated, AppState, StyleSheet, View } from 'react-native';
+import { ScrollView } from '../theme/Scroll';
 import { Text } from '../theme/Text';
 import { usePreventRemove } from '@react-navigation/native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';

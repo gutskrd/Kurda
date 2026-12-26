@@ -1,17 +1,9 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import {
-  AccessibilityInfo,
-  Image,
-  ScrollView,
-  StyleSheet,
-  View,
-  type AccessibilityActionEvent,
-  type NativeScrollEvent,
-  type NativeSyntheticEvent,
-} from 'react-native';
+import { AccessibilityInfo, Image, StyleSheet, View, type AccessibilityActionEvent, type NativeScrollEvent, type NativeSyntheticEvent } from 'react-native';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import Animated, { cancelAnimation, useAnimatedReaction, useAnimatedStyle, useSharedValue, type SharedValue } from 'react-native-reanimated';
 import { scheduleOnRN } from 'react-native-worklets';
+import { ScrollView } from '../theme/Scroll';
 import { ArabicScript, Text, TextInput } from '../theme/Text';
 import { PAPER_TONES, type LetterPaper } from '@kurda/shared';
 import { Pressable } from '../theme/Pressable';
@@ -24,6 +16,7 @@ import { useTakesTouch } from '../theme/useTakesTouch';
 import { useTheme } from '../theme/ThemeProvider';
 import { useI18n } from '../i18n/I18nContext';
 import { useDirection } from '../reports/direction';
+import type { Mentioning } from '../social/MentionPeople';
 import { MIN_TOUCH_TARGET, reachRoom } from '../a11y/a11y';
 import { layout, radii, spacing, typography } from '../theme/tokens';
 import { haptic } from '../feedback/haptics';
@@ -485,6 +478,7 @@ export function CaptionStrip({
   onBody,
   paper,
   onPaper,
+  naming,
   label,
   placeholder,
   inputRef,
@@ -495,6 +489,8 @@ export function CaptionStrip({
   onBody: (text: string) => void;
   paper: LetterPaper;
   onPaper: (paper: LetterPaper) => void;
+  /** Somebody being mentioned in it, whose row the composer stands over its foot. */
+  naming?: Mentioning['field'];
   label: string;
   placeholder: string;
   inputRef?: React.RefObject<TextInput | null>;
@@ -516,6 +512,7 @@ export function CaptionStrip({
             ref={inputRef}
             value={body}
             onChangeText={onBody}
+            {...naming}
             placeholder={placeholder}
             placeholderTextColor={sheet.muted}
             accessibilityLabel={label}

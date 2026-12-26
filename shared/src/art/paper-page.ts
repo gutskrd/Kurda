@@ -246,12 +246,6 @@ export function paperPageSvg({ paper, width, height, lines, top = 0, bed = 0, ra
   const row = (y: number): string => `M${n(left)} ${n(y)}h${n(all)}`;
   const dark = isDarkTone(paper.tone);
   const parts = [`<rect x="${n(left)}" y="0" width="${n(all)}" height="${n(h)}" fill="${colors.sheet}"/>`];
-  // A smooth sheet was once folded in four: each quarter catches the light a shade differently.
-  const half = h * 0.52;
-  if (!paper.feel) parts.push(
-    `<path d="M${n(left)} ${n(half)}h${n(all)}V${n(h)}H${n(left)}Z" fill="#000000" fill-opacity="${dark ? 0.05 : 0.02}"/>`,
-    `<path d="M${PAPER_W / 2} 0H${n(right)}V${n(h)}H${PAPER_W / 2}Z" fill="${dark ? '#ffffff' : '#000000'}" fill-opacity="${dark ? 0.018 : 0.016}"/>`,
-  );
   const lined = paper.style === 'lined' || paper.style === 'margin';
   if (lined) parts.push(stroke(every(from, step, lines && lines.above === false ? from - 1 : top * unit + step * 0.6, h).map(row).join(''), colors.rule, 2 * fine));
   if (paper.style === 'margin') parts.push(stroke(`M${n(PAPER_MARGIN_X * 0.36 * Math.min(1.7, scale))} 0V${n(h)}`, colors.margin, 2.5 * fine));

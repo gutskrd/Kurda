@@ -1,6 +1,7 @@
 import { useCallback, useState } from 'react';
 import { useNavigation } from '@react-navigation/native';
-import { AccessibilityInfo, Alert, FlatList, StyleSheet, View } from 'react-native';
+import { AccessibilityInfo, Alert, StyleSheet, View } from 'react-native';
+import { FlatList } from '../theme/Scroll';
 import { Text } from '../theme/Text';
 import { Pressable } from '../theme/Pressable';
 import type { GroupBan } from '@kurda/shared';

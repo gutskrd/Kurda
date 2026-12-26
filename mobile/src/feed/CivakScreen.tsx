@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useEffectEvent, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useFocusEffect, useIsFocused, useNavigation, useScrollToTop } from '@react-navigation/native';
 import { StatusBar } from 'expo-status-bar';
-import { Animated, FlatList, RefreshControl, StyleSheet, View, type LayoutChangeEvent, type NativeScrollEvent, type NativeSyntheticEvent } from 'react-native';
+import { Animated, RefreshControl, StyleSheet, View, type LayoutChangeEvent, type NativeScrollEvent, type NativeSyntheticEvent } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { DEFAULT_FEED_PERIOD, plainFeedSort, type FeedSort, type HomeScope } from '@kurda/shared';
 import { useReducedMotion } from '../a11y/useReducedMotion';
@@ -19,6 +19,7 @@ import { resetTabBar, useTabBarScroll } from '../navigation/tabBarScroll';
 import { AsyncBoundary } from '../net/AsyncBoundary';
 import { ParentalWallBody } from '../parental/ParentalNote';
 import { useClosedHere } from '../parental/supervision';
+import { FlatList } from '../theme/Scroll';
 import { timing } from '../theme/animate';
 import { EmptyState } from '../theme/EmptyState';
 import { duration } from '../theme/motion';

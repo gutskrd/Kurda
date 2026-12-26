@@ -1,4 +1,4 @@
-import { memo, useCallback, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { memo, useCallback, useContext, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { SvgXml } from 'react-native-svg';
 import {
@@ -7,6 +7,7 @@ import {
   TITLE_LEADING,
   fitWords,
   isDarkTone,
+  mentionInk,
   isRtlText,
   paperColors,
   paperPageEdgeSvg,
@@ -20,7 +21,8 @@ import {
   type WritingFont,
 } from '@kurda/shared';
 import { decorative } from '../a11y/a11y';
-import { ArabicScript, Text } from '../theme/Text';
+import { ArabicScript, type Text } from '../theme/Text';
+import { MentionText, PaperMentions, useNamesTouch, type NameLook } from '../social/MentionText';
 import { typography } from '../theme/tokens';
 import { PaperLayers } from '../letters/PaperLayers';
 import { faceStyle, fontOf, useWritingFaces } from '../writing/faces';
@@ -162,6 +164,7 @@ export function SetWords({
   text,
   fit,
   ink,
+  names,
   font = DEFAULT_WRITING_FONT,
   room,
   onLaid,
@@ -170,6 +173,8 @@ export function SetWords({
   text?: string | null;
   fit: WordsFit;
   ink: string;
+  /** How a name the words mention stands apart; the ink's own colour without it. */
+  names?: NameLook;
   font?: WritingFont;
   room: number;
   /** Told where the words stand, before anybody sees them. */
@@ -189,12 +194,16 @@ export function SetWords({
   }, [fit, room, steps, textSize, onLaid]);
   // The writing faces load once on the web preview; on a phone they are always there.
   useWritingFaces();
+  const called = useContext(PaperMentions);
   const words = (words: string, size: number, leading: number, lines: number, heading: boolean): React.JSX.Element => {
     const rtl = isRtlText(words);
     const line = Math.round(size * leading);
     return (
-      <Text
+      <MentionText
         ref={heading && text ? undefined : said}
+        text={words}
+        {...called}
+        look={names ?? { color: ink }}
         allowFontScaling={false}
         numberOfLines={lines}
         style={[
@@ -203,9 +212,7 @@ export function SetWords({
           font === DEFAULT_WRITING_FONT ? { fontSize: size, lineHeight: line } : faceStyle(font, words, size, line),
           { paddingBottom: tailOf(size), marginBottom: -tailOf(size) },
         ]}
-      >
-        {words}
-      </Text>
+      />
     );
   };
   return (
@@ -260,11 +267,12 @@ export const WordsOnPaper = memo(function WordsOnPaper({
   const free = height - top - bottom;
   const { step, from, above: ruled } = linesUnder(top + Math.max(0, (free - laid.height) / 2) + laid.text, laid, Boolean(title));
   const lines = useMemo(() => ({ step, from, above: ruled }), [step, from, ruled]);
+  const touch = useNamesTouch();
   return (
     <View style={{ width, height }}>
       <PaperArt paper={paper} width={width} height={height} lines={lines} top={head} bed={bed} rail={rail} fold={fold} mirrored={mirrored} />
-      <View style={[styles.words, { left, right, top, bottom }]} pointerEvents="none">
-        <SetWords title={title} text={text} fit={fit} ink={paperColors(paper).ink} font={fontOf(paper)} room={free} onLaid={onLaid} />
+      <View style={[styles.words, { left, right, top, bottom }]} pointerEvents={touch}>
+        <SetWords title={title} text={text} fit={fit} ink={paperColors(paper).ink} names={mentionInk(paper)} font={fontOf(paper)} room={free} onLaid={onLaid} />
       </View>
     </View>
   );

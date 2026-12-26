@@ -1,6 +1,7 @@
 import { useCallback, useLayoutEffect, useMemo, useRef, useState, type Ref } from 'react';
 import { useFocusEffect, useIsFocused, useNavigation } from '@react-navigation/native';
-import { Animated, Easing, ScrollView, StyleSheet, View } from 'react-native';
+import { Animated, Easing, StyleSheet, View } from 'react-native';
+import { ScrollView } from '../theme/Scroll';
 import { Text } from '../theme/Text';
 import { PressableScale } from '../theme/MotionParts';
 import { gameEmblemHue, gameOfTheDay, stampLook, type GameEmblem, type IncomingInvite } from '@kurda/shared';

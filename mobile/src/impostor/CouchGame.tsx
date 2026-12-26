@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { AppState, ScrollView, StyleSheet, View } from 'react-native';
+import { AppState, StyleSheet, View } from 'react-native';
 import {
   COUCH_DECK_EXCLUDE_MAX,
   readEveryDialect,
@@ -36,6 +36,7 @@ import { useGameBack, useHardwareBack } from '../navigation/hardwareBack';
 import { askEndCouch } from '../play/backOut';
 import { useQuietInvites } from '../play/quietInvites';
 import { Note } from '../stories/ui';
+import { ScrollView } from '../theme/Scroll';
 import { ClayButton, ErrorRetry } from '../theme/glass';
 import { Icon } from '../theme/Icon';
 import { Loading } from '../theme/Loading';

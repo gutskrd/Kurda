@@ -6,6 +6,7 @@ import { pictureReviewNotice } from './notices.js';
 import { evidenceObjectKey } from './pseudonym.js';
 import { deliverNotice } from './sanctions-service.js';
 import type { Executor } from './tx.js';
+import { tellMentionedAfter } from '../social/mentions.js';
 
 /**
  * The one way a picture becomes public after a person (or a second automatic look) cleared it, and the storage steps
@@ -75,6 +76,7 @@ export async function releasePicture(db: Executor, key: string, opts: ReleaseOpt
       WHERE image_media_id = ANY($1::text[]) AND status = 'held' RETURNING id`,
     [keys],
   );
+  tellMentionedAfter(db, 'image', picturePosts.rows.map((p) => p.id));
   target ??= at('image_post', picturePosts.rows[0]?.id);
   // a written post waits until every one of its pictures, and its drawing, is cleared or taken down
   const written = await db.query<{ id: string }>(
@@ -88,6 +90,7 @@ export async function releasePicture(db: Executor, key: string, opts: ReleaseOpt
       RETURNING p.id`,
     [keys],
   );
+  tellMentionedAfter(db, 'post', written.rows.map((p) => p.id));
   target ??= at('library_post', written.rows[0]?.id);
   // a Rûbirû waits for both of its pictures
   const rojs = await db.query<{ id: string }>(

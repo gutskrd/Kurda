@@ -1,4 +1,4 @@
-import type { FeedImage, LetterDecor, PostGifts, PostPollView, PostQuoteView, PostReactionsView, ReplyRule, RojSign } from '@kurda/shared';
+import type { FeedImage, LetterDecor, Mention, PostGifts, PostPollView, PostQuoteView, PostReactionsView, ReplyRule, RojSign } from '@kurda/shared';
 import type { TranslationKey } from '../i18n/translations';
 
 /**
@@ -108,6 +108,8 @@ export interface FeedItem {
   author: FeedAuthor;
   title: string | null;
   excerpt: string | null;
+  /** The people its words call; absent where they call nobody. */
+  mentions?: Mention[];
   /** The first picture, for apps from before posts had several. */
   imageUrl: string | null;
   /** The first picture's alt text; older APIs leave it out. */

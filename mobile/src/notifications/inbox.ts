@@ -149,6 +149,13 @@ export function resolveDeepLink(data: Record<string, unknown>): DeepLink | null 
   if (data.kind === 'league_safe' || data.kind === 'league_promotion' || data.kind === 'league_trophy') return { screen: 'Rankings' };
   if (data.kind === 'garden_visit') return { screen: 'Garden' };
   if (isTogetherNotice(data)) return { screen: 'Together' };
+  // A mention opens what it is in: the post, also for a comment under it, or the profile it stands on.
+  if (data.kind === 'mention') {
+    const postId = str(data.postId);
+    if (postId) return data.postType === 'image' ? { screen: 'MemeDetail', params: { postId } } : { screen: 'LibraryPost', params: { postId } };
+    const userId = data.where === 'bio' ? str(data.fromUserId) : null;
+    return userId ? { screen: 'Profile', params: { userId } } : null;
+  }
   if (isPlusReminder(data)) return { screen: 'Plus' };
   if (data.kind === 'plus_week') return { screen: 'Plus', params: { from: 'week' } };
   switch (data.screen) {
@@ -274,6 +281,8 @@ export function noticeKind(item: Pick<InboxItem, 'category' | 'data'>): NoticeKi
     case 'together_reached':
     case 'together_cheer':
       return { icon: 'people', reward: false };
+    case 'mention':
+      return { icon: 'at', reward: false };
     case 'report_outcome':
       return { icon: 'flag', reward: false };
     case 'sanction':
@@ -339,8 +348,8 @@ export interface NoticeFriend {
 
 /**
  * Who a notification is from, where the app can know it. An invite names its host while it can still be answered (from
- * `GET /play/invites`), and a message its sender; a gift or a letter names its sender only by id, almost always a
- * friend, so it is looked up among them. Everything else wears Hevalo's mark rather than a guessed face.
+ * `GET /play/invites`), and a message its sender; a gift, a letter or a mention names its sender only by id, almost
+ * always a friend, so it is looked up among them. Everything else wears Hevalo's mark rather than a guessed face.
  */
 export function noticeActor(item: Pick<InboxItem, 'data'>, invites: readonly IncomingInvite[] = [], friends: readonly NoticeFriend[] = []): NoticeActor | null {
   const { data } = item;
@@ -348,10 +357,10 @@ export function noticeActor(item: Pick<InboxItem, 'data'>, invites: readonly Inc
     const invite = invites.find((i) => i.id === data.inviteId);
     return invite ? { name: invite.from.name, photoUrl: invite.from.avatarUrl } : null;
   }
-  if ((data.kind === 'gift' || data.kind === 'post_gift' || data.kind === 'letter') && typeof data.fromUserId === 'string') {
+  if ((data.kind === 'gift' || data.kind === 'post_gift' || data.kind === 'letter' || data.kind === 'mention') && typeof data.fromUserId === 'string') {
     const who = friends.find((f) => f.userId === data.fromUserId);
     if (who) return { name: who.displayName || who.username, photoUrl: who.avatarUrl ?? null };
-    // A gift names its sender in its data, as the server lets the recipient see them.
+    // A gift and a mention name their sender in their data, as the server lets the recipient see them.
     return data.kind !== 'letter' && typeof data.fromName === 'string' && data.fromName ? { name: data.fromName, photoUrl: null } : null;
   }
   if (data.screen === 'Chat' && typeof data.username === 'string' && data.username && typeof data.userId === 'string') {

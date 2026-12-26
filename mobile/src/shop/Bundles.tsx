@@ -5,8 +5,9 @@
  * shared code and shown only to a known adult (`nudges`); anyone else sees the same bundles and prices plainly.
  */
 import { useRef } from 'react';
-import { ScrollView, StyleSheet, View, useWindowDimensions, type StyleProp, type TextStyle } from 'react-native';
+import { StyleSheet, View, useWindowDimensions, type StyleProp, type TextStyle } from 'react-native';
 import { Picture } from '../theme/Picture';
+import { ScrollView } from '../theme/Scroll';
 import { Text } from '../theme/Text';
 import { bestValueBundle, bundleWords, giftMeaning, itemRarity, shopItemDescription, type BundleView, type BundlesView, type Rarity } from '@kurda/shared';
 import { reachRoom } from '../a11y/a11y';

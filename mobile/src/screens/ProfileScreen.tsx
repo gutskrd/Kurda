@@ -1,6 +1,7 @@
 import { useCallback, useRef, useState } from 'react';
 import { useNavigation, useScrollToTop } from '@react-navigation/native';
-import { ActivityIndicator, RefreshControl, ScrollView, Share, StyleSheet, View, type NativeScrollEvent, type NativeSyntheticEvent } from 'react-native';
+import { ActivityIndicator, RefreshControl, Share, StyleSheet, View, type NativeScrollEvent, type NativeSyntheticEvent } from 'react-native';
+import { ScrollView } from '../theme/Scroll';
 import { Text } from '../theme/Text';
 import { Pressable, ReachGroup } from '../theme/Pressable';
 import * as ImagePicker from 'expo-image-picker';
@@ -39,6 +40,7 @@ import {
   type ProfileLeague,
   type ShowcaseBadge,
   type GardenGlimpse,
+  type Mention,
 } from '@kurda/shared';
 import { OnlyYou, ProfileFacts, type ProfileFact } from '../profile/ProfileFacts';
 import { usePeopleFacts } from '../profile/usePeopleFacts';
@@ -65,6 +67,7 @@ import { formatCompact, formatNumber } from '../i18n/format';
 import { pressedDim } from '../theme/motion';
 import { heldDim } from '../theme/MotionParts';
 import type { Visibility } from '../social/format';
+import { MentionText } from '../social/MentionText';
 import type { ProfileSections } from '../profile/sections';
 import { usePageWidth } from '../theme/pageWidth';
 import { atHandle } from '../profile/handle';
@@ -80,6 +83,8 @@ interface Me extends ProfileCosmetics {
   username: string;
   displayName: string | null;
   bio: string | null;
+  /** The people it calls; absent where it calls nobody. */
+  bioMentions?: Mention[];
   xp: number;
   streak: Streak;
   profilePhotoUrl: string | null;
@@ -513,7 +518,7 @@ function AccountProfile() {
             ) : null}
             {me ? <OwnSign sign={me.kurdishSign} onSaved={(kurdishSign) => setMe((was) => (was ? { ...was, kurdishSign } : was))} /> : null}
             {me?.bio ? (
-              <Text style={[styles.bio, dir.text, { color: colors.textPrimary }]}>{me.bio}</Text>
+              <MentionText text={me.bio} mentions={me.bioMentions} look={{ color: colors.accentText }} style={[styles.bio, dir.text, { color: colors.textPrimary }]} />
             ) : me ? (
               <Pressable
                 onPress={() => navigation.navigate('EditProfile')}

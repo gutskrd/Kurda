@@ -2,13 +2,13 @@ import type pg from 'pg';
 import {
   KURDISH_TAG_SKU,
   closedHere,
-  foldDiacritics,
   handleName,
-  normalizeKurdish,
   toLeagueTier,
   type FriendStatus,
   type KurdishSign,
   type LeagueTier,
+  type Mention,
+  type MentionRule,
   type ProfileBadge,
   type ProfileLeague,
   type ProfileWordTag,
@@ -40,6 +40,8 @@ import { notBlockedSql } from '../friends/blocked.js';
 import { unseenByOthersSql } from '../users/kind.js';
 import { availableSql, accountUnavailable } from '../moderation/availability.js';
 import { daySignSql } from '../roj/access.js';
+import { FOLDED_NAME, FOLDED_USERNAME, foldForm } from './folded.js';
+import { mentionsIn } from './mentions.js';
 import { resolveSections, type SectionVisibility } from './profile-activity.js';
 
 /** A favorite poem/story reference, as joined from library_posts (raw). */
@@ -88,6 +90,8 @@ export interface PublicProfile {
   /** true when privacy hides the details (still shows identity to allow a request). */
   private: boolean;
   bio?: string | null;
+  /** Whom the bio mentions, as this reader may see them. */
+  bioMentions?: Mention[];
   /** Stored R2/S3 object key; the route resolves it to a public URL and omits it. */
   profilePhotoKey?: string | null;
   /** Raw cosmetic references; the route resolves them to URLs and omits the raw fields. */
@@ -132,15 +136,6 @@ const MIN_QUERY = 2;
 const MIN_ANYWHERE = 3;
 /** The shortest query that is also matched loosely, so a typo still finds someone. */
 const MIN_FUZZY = 4;
-
-/** Folds the search text the way the folded username index does. */
-function foldForm(input: string): string {
-  return foldDiacritics(normalizeKurdish(input)).toLowerCase();
-}
-
-/** A username and a display name as the trigram indexes hold them (1751000203000). */
-const FOLDED_USERNAME = `translate(lower(u.username::text), 'êîûçş', 'eiucs')`;
-const FOLDED_NAME = `translate(lower(u.display_name), 'êîûçş', 'eiucs')`;
 
 /**
  * User search and public profiles. Search is diacritic-folded ("se" finds "sê" and "şev") and never shows users
@@ -261,6 +256,11 @@ export class SocialService {
       if (row && (visibility === 'everyone' ? !isKnownAdultRow(row) : birthMonthOf(row) === null)) throw birthDateRequired();
     }
     await this.pool.query(`UPDATE users SET profile_visibility = $2 WHERE id = $1`, [userId, visibility]);
+  }
+
+  /** Who may mention the caller (social/mentions.ts). */
+  async setMentionRule(userId: string, rule: MentionRule): Promise<void> {
+    await this.pool.query(`UPDATE users SET mention_rule = $2 WHERE id = $1`, [userId, rule]);
   }
 
   /**
@@ -437,10 +437,14 @@ export class SocialService {
         ? { id: u.favorite_story_id, title: u.fs_title, type: u.fs_type ?? '', status: u.fs_status ?? '' }
         : null;
     // a minor's badges only to themselves and their friends
-    const shown = opts.badges === false ? undefined : await profileBadges(this.pool, targetId, viewerId);
+    const [shown, named] = await Promise.all([
+      opts.badges === false ? undefined : profileBadges(this.pool, targetId, viewerId),
+      mentionsIn(this.pool, 'bio', [{ id: targetId, text: u.bio }], viewerId),
+    ]);
     return {
       ...base,
       bio: u.bio,
+      bioMentions: named.get(targetId),
       profilePhotoKey: u.profile_photo_key,
       selectedAvatarKey: u.selected_avatar_key,
       premiumUntil: u.premium_until,

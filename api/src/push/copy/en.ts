@@ -98,6 +98,9 @@ export const en: PushLanguage = {
     togetherAsked: { title: 'Learn together', body: '{name} asked you to learn together this week.' },
     togetherBuilt: { title: 'You built it together', body: 'What your circle was building is finished. It is waiting for your garden.' },
     togetherCheered: { title: 'A cheer for you', body: '{name} cheered you on for your progress.' },
+    mentionedPost: { title: 'You were mentioned', body: '{name} mentioned you in a post.' },
+    mentionedComment: { title: 'You were mentioned', body: '{name} mentioned you in a comment.' },
+    mentionedBio: { title: 'You were mentioned', body: '{name} mentioned you on their profile.' },
     plusTrialEnds: {
       title: 'Your free week ends on {date}',
       body: 'Staying with Hevalo+? There’s nothing to do. Not staying? Cancel in your phone’s app store before then and you won’t pay.',

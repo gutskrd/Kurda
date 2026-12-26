@@ -95,6 +95,9 @@ export const nl: PushLanguage = {
     togetherAsked: { title: 'Samen leren', body: '{name} vraagt of je deze week samen wilt leren.' },
     togetherBuilt: { title: 'Samen gebouwd', body: 'Wat jullie kring aan het bouwen was, is klaar. Het wacht op je tuin.' },
     togetherCheered: { title: 'Een felicitatie voor jou', body: '{name} juicht je vooruitgang toe.' },
+    mentionedPost: { title: 'Je bent genoemd', body: '{name} noemde je in een bericht.' },
+    mentionedComment: { title: 'Je bent genoemd', body: '{name} noemde je in een reactie.' },
+    mentionedBio: { title: 'Je bent genoemd', body: '{name} noemde je op het eigen profiel.' },
     plusTrialEnds: {
       title: 'Je gratis week eindigt op {date}',
       body: 'Blijf je bij Hevalo+? Dan hoef je niets te doen. Zo niet, zeg dan vóór die tijd op in de appwinkel van je telefoon en je betaalt niets.',

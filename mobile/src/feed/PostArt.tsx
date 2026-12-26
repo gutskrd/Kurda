@@ -1,9 +1,12 @@
+import { useMemo } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { drawnOn, paperColors, paperOfPost, paperPrintRoom, type LetterDecor, type LetterPaper } from '@kurda/shared';
 import { PictureStickerLayer, aspectOf } from '../letters/StickerArt';
 import { stickersOn } from '../letters/stickerKit';
 import { useI18n } from '../i18n/I18nContext';
 import { useDirection } from '../reports/direction';
+import { PaperMentions } from '../social/MentionText';
+import { postPlace, useMentionsOf } from '../social/mentions';
 import { Icon } from '../theme/Icon';
 import { Picture } from '../theme/Picture';
 import { Text } from '../theme/Text';
@@ -90,6 +93,9 @@ export function PostArt({
   const dir = useDirection();
   const { digits } = useI18n();
   const letters = usePageLetters();
+  const mentions = useMentionsOf(postPlace(item), item.id, item.mentions);
+  // Its names stand out here too, but it is pressed as one thing.
+  const called = useMemo(() => (mentions ? { mentions, live: false } : null), [mentions]);
   if (small.picture) {
     const { url, aspect } = small.picture;
     return (
@@ -108,7 +114,7 @@ export function PostArt({
   const listed = Math.min(most, answers.length, Math.max(1, Math.floor(free / (answer + between))));
   const more = answers.length - listed + 1;
   return (
-    <>
+    <PaperMentions.Provider value={called}>
       {small.drawn ? (
         <PostOnPaper body={item.excerpt ?? ''} decor={small.drawn} fill={size.height} />
       ) : (
@@ -138,7 +144,7 @@ export function PostArt({
           ))}
         </View>
       ) : null}
-    </>
+    </PaperMentions.Provider>
   );
 }
 

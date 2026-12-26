@@ -77,6 +77,7 @@ export function ActionSheetHost(): React.JSX.Element | null {
 /** The app's own drawing for each system symbol an action names. */
 const PICTURE: Partial<Record<string, IconName>> = {
   'arrow.counterclockwise': 'undo',
+  at: 'at',
   bell: 'bell',
   'bell.slash': 'bell-slash',
   bookmark: 'bookmark',

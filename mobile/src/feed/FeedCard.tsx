@@ -1,4 +1,4 @@
-import { memo, useCallback, useEffect, useEffectEvent, useMemo, useRef, useState } from 'react';
+import { memo, useCallback, useContext, useEffect, useEffectEvent, useMemo, useRef, useState } from 'react';
 import { useNavigation } from '@react-navigation/native';
 import { Animated, StyleSheet, View, useWindowDimensions, type StyleProp, type ViewStyle } from 'react-native';
 import { Text, AnimatedText } from '../theme/Text';
@@ -30,12 +30,14 @@ import { CARD_LABEL_KEY, feedImages, type FeedItem } from './types';
 import { PostPictures } from '../composer/PostPictures';
 import { menuPostOf, usePostMenu } from '../composer/PostExtras';
 import { useHiddenByBlock } from '../social/blocks';
+import { MentionText, PaperMentions } from '../social/MentionText';
+import { postPlace, useMentionsOf, usePeopleActions, withActions } from '../social/mentions';
 import { Skeleton, SkeletonText } from '../theme/Skeleton';
 import { ReportSheet } from '../reports/ReportSheet';
 import { pressedDim } from '../theme/motion';
 import { HeldNote } from '../pictures/PictureReview';
 import { usePageWidth } from '../theme/pageWidth';
-import { DEFAULT_WRITING_FONT, drawnOn, paperOfPost, type LetterDecor } from '@kurda/shared';
+import { DEFAULT_WRITING_FONT, drawnOn, mentionInk, paperOfPost, type LetterDecor } from '@kurda/shared';
 import { PostOnPaper, PostStrip, decorated, sheetFor, useStripType } from './PostPaper';
 import { fontOf } from '../writing/faces';
 import { withStickers } from '../letters/stickerKit';
@@ -158,6 +160,10 @@ export const FeedCard = memo(function FeedCard({
   // page closes the page, as deleting does; on a wall the card simply leaves.
   const gone = item.author.unavailable === true;
   const menu = usePostMenu(menuPostOf(item), { onDeleted, onActivate: open, onReport: () => setReporting(true), onBlocked: standalone ? onDeleted : undefined, onWall });
+  const mentions = useMentionsOf(postPlace(item), item.id, item.mentions);
+  const called = useMemo(() => (mentions?.length ? { mentions, onHold: menu.hold } : null), [mentions, menu.hold]);
+  const people = usePeopleActions();
+  const look = { color: colors.accentText };
   const blocked = useHiddenByBlock();
   const openAuthor = useCallback(() => navigation.navigate('UserProfile', { userId: item.author.id }), [navigation, item.author.id]);
 
@@ -254,50 +260,48 @@ export const FeedCard = memo(function FeedCard({
       {/* Your own post while its pictures wait for a person: only you see it meanwhile. */}
       {item.review === 'held' ? <HeldNote style={styles.held} testID="post-held" /> : null}
 
-      <Bloom fired={blooms} mine={engage.twice}>
-        {words ? (
-          <Pressable
-            onPress={tap}
-            onLongPress={menu.hold}
-            {...menu.a11y}
-            accessibilityRole={standalone ? undefined : 'button'}
-            accessibilityLabel={item.title ? `${badge}: ${item.title}` : `${badge} — ${who}`}
-            accessibilityHint={t('feed.doubleTapHint')}
-            // Feedback is immediate, as for a held row; the tap itself waits briefly to see whether a second follows.
-            style={({ pressed }) => [styles.words, pressed && !standalone && { backgroundColor: colors.controlTrack }]}
-          >
-            {!pictured ? (
-              <WordsSheet item={item} />
-            ) : strip ? (
-              <WrittenWords decor={strip} title={item.title} excerpt={item.excerpt} standalone={standalone} />
-            ) : (
-              <>
-                {item.title ? (
-                  <Text style={[styles.title, dir.free, { color: colors.textPrimary }]} numberOfLines={standalone ? undefined : 3}>
-                    {item.title}
-                  </Text>
-                ) : null}
-                {item.excerpt ? (
-                  <Text style={[styles.excerpt, dir.free, { color: colors.textPrimary }]} numberOfLines={standalone ? undefined : 4}>
-                    {item.excerpt}
-                  </Text>
-                ) : null}
-              </>
-            )}
-          </Pressable>
-        ) : null}
+      <PaperMentions.Provider value={called}>
+        <Bloom fired={blooms} mine={engage.twice}>
+          {words ? (
+            <Pressable
+              onPress={tap}
+              onLongPress={menu.hold}
+              {...withActions(menu.a11y, people([item.title, item.excerpt].filter(Boolean).join(' '), mentions))}
+              accessibilityRole={standalone ? undefined : 'button'}
+              accessibilityLabel={item.title ? `${badge}: ${item.title}` : `${badge} — ${who}`}
+              accessibilityHint={t('feed.doubleTapHint')}
+              // Feedback is immediate, as for a held row; the tap itself waits briefly to see whether a second follows.
+              style={({ pressed }) => [styles.words, pressed && !standalone && { backgroundColor: colors.controlTrack }]}
+            >
+              {!pictured ? (
+                <WordsSheet item={item} />
+              ) : strip ? (
+                <WrittenWords decor={strip} title={item.title} excerpt={item.excerpt} standalone={standalone} />
+              ) : (
+                <>
+                  {item.title ? (
+                    <MentionText text={item.title} {...called} look={look} style={[styles.title, dir.free, { color: colors.textPrimary }]} numberOfLines={standalone ? undefined : 3} />
+                  ) : null}
+                  {item.excerpt ? (
+                    <MentionText text={item.excerpt} {...called} look={look} style={[styles.excerpt, dir.free, { color: colors.textPrimary }]} numberOfLines={standalone ? undefined : 4} />
+                  ) : null}
+                </>
+              )}
+            </Pressable>
+          ) : null}
 
-        {sided ? (
-          <View style={styles.pictures}>
-            <SidesCard {...sided} onPress={tap} onLongPress={menu.hold} />
-          </View>
-        ) : pictures.length > 0 ? (
-          // Under the text, within the margins, each labelled by what it shows; the double tap reaches them too.
-          <View style={styles.pictures}>
-            <PostPictures images={pictures} onPress={tap} onLongPress={menu.hold} wall />
-          </View>
-        ) : null}
-      </Bloom>
+          {sided ? (
+            <View style={styles.pictures}>
+              <SidesCard {...sided} onPress={tap} onLongPress={menu.hold} />
+            </View>
+          ) : pictures.length > 0 ? (
+            // Under the text, within the margins, each labelled by what it shows; the double tap reaches them too.
+            <View style={styles.pictures}>
+              <PostPictures images={pictures} onPress={tap} onLongPress={menu.hold} wall />
+            </View>
+          ) : null}
+        </Bloom>
+      </PaperMentions.Provider>
 
       {/* A poll under the words and a quoted post under everything it shows, outside the double tap, which they would swallow. */}
       {item.poll ? (
@@ -345,12 +349,17 @@ function WordsSheet({ item }: { item: FeedItem }): React.JSX.Element {
   const sheet = useMemo(() => sheetFor(item, item.title, item.excerpt), [item]);
   const over = item.title && drawnOn(item.decor) ? item.title : null;
   const titleType = useStripType(sheet, over ?? '', TITLE_SIZE, TITLE_LINE);
+  const called = useContext(PaperMentions);
   return (
     <>
       {over ? (
-        <Text style={[styles.title, fontOf(sheet.paper) !== DEFAULT_WRITING_FONT && styles.written, dir.free, { ...titleType, color: colors.textPrimary }]} numberOfLines={3}>
-          {over}
-        </Text>
+        <MentionText
+          text={over}
+          {...called}
+          look={{ color: colors.accentText }}
+          style={[styles.title, fontOf(sheet.paper) !== DEFAULT_WRITING_FONT && styles.written, dir.free, { ...titleType, color: colors.textPrimary }]}
+          numberOfLines={3}
+        />
       ) : null}
       <PostOnPaper title={over ? null : item.title} body={item.excerpt ?? ''} decor={sheet} card testID="post-paper" />
     </>
@@ -374,17 +383,15 @@ function WrittenWords({
   const wordsType = useStripType(decor, excerpt ?? '', typography.sizes.text, 24);
   // A writing face has no bold of its own, so its title is set at the face's weight.
   const written = fontOf(decor.paper) !== DEFAULT_WRITING_FONT && styles.written;
+  const called = useContext(PaperMentions);
+  const look = mentionInk(decor.paper);
   return (
     <PostStrip decor={decor} testID="post-strip">
       {title ? (
-        <Text style={[styles.title, written, dir.free, titleType]} numberOfLines={standalone ? undefined : 3}>
-          {title}
-        </Text>
+        <MentionText text={title} {...called} look={look} style={[styles.title, written, dir.free, titleType]} numberOfLines={standalone ? undefined : 3} />
       ) : null}
       {excerpt ? (
-        <Text style={[styles.excerpt, dir.free, wordsType]} numberOfLines={standalone ? undefined : 4} testID="post-strip-words">
-          {excerpt}
-        </Text>
+        <MentionText text={excerpt} {...called} look={look} style={[styles.excerpt, dir.free, wordsType]} numberOfLines={standalone ? undefined : 4} testID="post-strip-words" />
       ) : null}
     </PostStrip>
   );

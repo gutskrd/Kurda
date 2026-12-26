@@ -9,6 +9,7 @@ import { attachPostContext } from '../moderation/pictures-service.js';
 import { assertPostsToday } from '../limits/posts.js';
 import { stripControlChars } from '@kurda/shared';
 import { readableCommentCounts } from '../social/comment-counts.js';
+import { saveMentions, withMentions, type WithMentions } from '../social/mentions.js';
 
 export type AuthorRole = 'user' | 'admin' | 'founder';
 export type Category = 'meme' | 'image';
@@ -43,7 +44,7 @@ export interface ImagePost {
 }
 
 /** A post with its author attached; a separate type because read paths always fill it and write paths never do. */
-export interface ImagePostWithAuthor extends ImagePost {
+export interface ImagePostWithAuthor extends WithMentions<ImagePost> {
   author: Author;
 }
 
@@ -104,6 +105,7 @@ export class ImagePostService {
       );
       // the person checking its picture reads its caption with it
       if (held) await attachPostContext(client, [imageMediaId], caption, res.rows[0]!.id);
+      await saveMentions(client, 'image', res.rows[0]!.id, authorId, caption);
       await client.query('COMMIT');
       return { ok: true, post: toPost(res.rows[0]!) };
     } catch (err) {
@@ -136,10 +138,14 @@ export class ImagePostService {
     return this.forReader(res.rows, filters.viewerId ?? null);
   }
 
-  /** Attach authors in one extra query, however many posts came back. */
-  async withAuthors(posts: ImagePost[], publicUrl: PublicUrl = () => null): Promise<ImagePostWithAuthor[]> {
-    const authors = await loadAuthors(this.pool, posts.map((p) => p.authorId), publicUrl);
-    return posts.map((p) => ({ ...p, author: authors.get(p.authorId) ?? unknownAuthor(p.authorId) }));
+  /** Attaches authors, and whom the captions mention as `viewerId` may see them, in one query each. */
+  async withAuthors(posts: ImagePost[], publicUrl: PublicUrl = () => null, viewerId: string | null = null): Promise<ImagePostWithAuthor[]> {
+    const [authors, named] = await Promise.all([loadAuthors(this.pool, posts.map((p) => p.authorId), publicUrl), this.withMentions(posts, viewerId)]);
+    return named.map((p) => ({ ...p, author: authors.get(p.authorId) ?? unknownAuthor(p.authorId) }));
+  }
+
+  withMentions(posts: ImagePost[], viewerId: string | null): Promise<Array<WithMentions<ImagePost>>> {
+    return withMentions(this.pool, 'image', posts, (p) => p.caption, viewerId);
   }
 
   /** Reads a picture post and counts the view, except one Home has counted for this reader already (feed/homeSeen.ts). */
@@ -174,7 +180,9 @@ export class ImagePostService {
         `UPDATE image_posts SET caption = $2, updated_at = now() WHERE id = $1 RETURNING *`,
         [id, caption != null ? clean(caption) : null],
       );
-      return { ok: true as const, post: toPost(res.rows[0]!) };
+      const post = toPost(res.rows[0]!);
+      await saveMentions(client, 'image', id, post.authorId, post.caption);
+      return { ok: true as const, post };
     });
   }
 

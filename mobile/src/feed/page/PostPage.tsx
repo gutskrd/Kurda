@@ -4,7 +4,7 @@ import { useNavigation } from '@react-navigation/native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import { scheduleOnRN } from 'react-native-worklets';
-import { albumPaper, drawnOn, paperOfPost, type PageWords } from '@kurda/shared';
+import { albumPaper, drawnOn, mentionInk, paperOfPost, type PageWords } from '@kurda/shared';
 import { decorative } from '../../a11y/a11y';
 import { useAccountGate } from '../../auth/AccountGate';
 import { menuPostOf, usePostMenu } from '../../composer/PostExtras';
@@ -20,6 +20,8 @@ import { useDirection } from '../../reports/direction';
 import { ReportSheet } from '../../reports/ReportSheet';
 import { DayFace } from '../../roj/DayFace';
 import { FaceRow, useComing } from '../../roj/FaceRow';
+import { MentionText, OVER_PICTURE, PaperMentions } from '../../social/MentionText';
+import { postPlace, useMentionsOf, usePeopleActions, withActions } from '../../social/mentions';
 import { heldDim } from '../../theme/MotionParts';
 import { Pressable, ReachGroup } from '../../theme/Pressable';
 import { SheetSlot } from '../../theme/SheetSlot';
@@ -125,6 +127,9 @@ export const PostPage = memo(function PostPage({
   }, [navigation, item.targetType, item.id]);
   const gone = item.author.unavailable === true;
   const menu = usePostMenu(menuPostOf(item), { onActivate: open, onReport: () => setReporting(true), onWall: true });
+  const mentions = useMentionsOf(postPlace(item), item.id, item.mentions);
+  const called = useMemo(() => (mentions?.length ? { mentions } : null), [mentions]);
+  const people = usePeopleActions();
   const { deeds, sheets, showReacted } = usePostDeeds(item, engage, () => onComments(item));
 
   const pictures = useMemo(() => withStickers(feedImages(item), item.decor), [item]);
@@ -252,7 +257,7 @@ export const PostPage = memo(function PostPage({
   /** What the post is of, with the touches that belong to it: two taps, and a finger held down. */
   const body = (of: React.ReactNode): React.JSX.Element => (
     <GestureDetector gesture={gesture}>
-      <View style={StyleSheet.absoluteFill} {...menu.a11y} accessible={!pictured} accessibilityLabel={pictured ? undefined : `${badge} — ${who}. ${said}`} accessibilityHint={t('feed.doubleTapHint')} testID="page-body">
+      <View style={StyleSheet.absoluteFill} {...withActions(menu.a11y, people(said, mentions))} accessible={!pictured} accessibilityLabel={pictured ? undefined : `${badge} — ${who}. ${said}`} accessibilityHint={t('feed.doubleTapHint')} testID="page-body">
         {of}
       </View>
     </GestureDetector>
@@ -298,10 +303,8 @@ export const PostPage = memo(function PostPage({
           </ReachGroup>
         </View>
         {pictured && !pair && said ? (
-          <Pressable onPress={open} accessibilityRole="button" testID="page-caption" style={({ pressed }) => pressed && heldDim}>
-            <Text maxFontSizeMultiplier={fontScaleCap.page} numberOfLines={2} style={[styles.caption, dir.free, { color: ink }]}>
-              {said}
-            </Text>
+          <Pressable onPress={open} {...withActions({}, people(said, mentions))} accessibilityRole="button" testID="page-caption" style={({ pressed }) => pressed && heldDim}>
+            <MentionText text={said} mentions={mentions} look={OVER_PICTURE} maxFontSizeMultiplier={fontScaleCap.page} numberOfLines={2} style={[styles.caption, dir.free, { color: ink }]} />
           </Pressable>
         ) : null}
         {goesOn ? (
@@ -325,90 +328,97 @@ export const PostPage = memo(function PostPage({
   );
 
   return (
-    <View style={{ width, height, overflow: 'hidden' }} testID="post-page">
-      {pair ? (
-        <PostSides
-          words={pair.words}
-          set={pair.set}
-          layout={pair.layout}
-          images={pictures}
-          room={{ top: head, bottom: pair.bed }}
-          dots={dots}
-          side={side}
-          head={head}
-          bed={pair.bed}
-          rail={RAIL + EDGE}
-          mirrored={dir.rtl}
-          under={album}
-          wordsLarge={wordsLarge(sides!, flipped)}
-          onSwap={swap}
-          near={near}
-          shade={shade}
-          onHold={onHold}
-          within={body}
-        >
-          {over}
-        </PostSides>
-      ) : (
-        <>
-          {body(
-            pictured ? (
-              <>
-                <PictureBed paper={album} />
-                <View style={StyleSheet.absoluteFill}>
-                  <PagePictures images={pictures} width={width} height={height} room={{ top: head, bottom: room.bottom + foot }} dots={dots} near={near} />
-                </View>
-                {shade}
-              </>
-            ) : drawn ? (
-              <>
-                <UnderSheet paper={paper} />
-                <View style={[styles.paper, words, under ? { bottom: to + under + spacing.md } : null]}>
-                  {item.title ? (
-                    <Text maxFontSizeMultiplier={fontScaleCap.page} numberOfLines={2} style={[styles.paperTitle, dir.free, { color: ink }]}>
-                      {item.title}
-                    </Text>
-                  ) : null}
-                  <PostOnPaper body={text ?? ''} decor={drawn} card onCut={setPaperCut} testID="page-paper" />
-                </View>
-              </>
-            ) : asking ? (
-              <AskedOnPaper page={asking} settled={settled} {...asked} rail={RAIL + EDGE} mirrored={dir.rtl} />
-            ) : (
-              <WordsOnPaper {...page} title={item.title} text={text} room={words} most={most} least={least} />
-            ),
-          )}
-          {over}
-        </>
-      )}
-      <FaceRow
-        mine={mine?.mark ?? null}
-        mineFace={mine?.face ?? null}
-        faces={answering.faces}
-        row={answering.row}
-        coming={coming}
-        width={width}
-        bottom={room.bottom + spacing.sm}
-        ink={onPicture ? undefined : ink}
-        onPick={(mark) => answering.pick(null, mark)}
-        onRow={answering.setRow}
-        onDelete={answering.forget}
-      />
-      {/* Given as it lands, so the button takes it when it arrives; one already given stays. */}
-      <ReactionFlight ref={flight} mine={engage.twice} lands={mineSize(short)} onLanded={engage.love} />
-      {sheets}
-      {menu.sheet}
-      <SheetSlot>
-        {reporting ? (
-          <ReportSheet
-            visible
-            target={item.targetType === 'library' ? { type: 'library_post', postId: item.id } : { type: 'image_post', postId: item.id }}
-            blockable={{ userId: item.author.id, name: item.author.username }}
-            onClose={() => setReporting(false)}
-          />
-        ) : null}
-      </SheetSlot>
-    </View>
+    <PaperMentions.Provider value={called}>
+      <View style={{ width, height, overflow: 'hidden' }} testID="post-page">
+        {pair ? (
+          <PostSides
+            words={pair.words}
+            set={pair.set}
+            layout={pair.layout}
+            images={pictures}
+            room={{ top: head, bottom: pair.bed }}
+            dots={dots}
+            side={side}
+            head={head}
+            bed={pair.bed}
+            rail={RAIL + EDGE}
+            mirrored={dir.rtl}
+            under={album}
+            wordsLarge={wordsLarge(sides!, flipped)}
+            onSwap={swap}
+            near={near}
+            shade={shade}
+            onHold={onHold}
+            within={body}
+          >
+            {over}
+          </PostSides>
+        ) : (
+          <>
+            {body(
+              pictured ? (
+                <>
+                  <PictureBed paper={album} />
+                  <View style={StyleSheet.absoluteFill}>
+                    <PagePictures images={pictures} width={width} height={height} room={{ top: head, bottom: room.bottom + foot }} dots={dots} near={near} />
+                  </View>
+                  {shade}
+                </>
+              ) : drawn ? (
+                <>
+                  <UnderSheet paper={paper} />
+                  <View style={[styles.paper, words, under ? { bottom: to + under + spacing.md } : null]}>
+                    {item.title ? (
+                      <MentionText
+                        text={item.title}
+                        mentions={mentions}
+                        look={mentionInk(paper)}
+                        maxFontSizeMultiplier={fontScaleCap.page}
+                        numberOfLines={2}
+                        style={[styles.paperTitle, dir.free, { color: ink }]}
+                      />
+                    ) : null}
+                    <PostOnPaper body={text ?? ''} decor={drawn} card onCut={setPaperCut} testID="page-paper" />
+                  </View>
+                </>
+              ) : asking ? (
+                <AskedOnPaper page={asking} settled={settled} {...asked} rail={RAIL + EDGE} mirrored={dir.rtl} />
+              ) : (
+                <WordsOnPaper {...page} title={item.title} text={text} room={words} most={most} least={least} />
+              ),
+            )}
+            {over}
+          </>
+        )}
+        <FaceRow
+          mine={mine?.mark ?? null}
+          mineFace={mine?.face ?? null}
+          faces={answering.faces}
+          row={answering.row}
+          coming={coming}
+          width={width}
+          bottom={room.bottom + spacing.sm}
+          ink={onPicture ? undefined : ink}
+          onPick={(mark) => answering.pick(null, mark)}
+          onRow={answering.setRow}
+          onDelete={answering.forget}
+        />
+        {/* Given as it lands, so the button takes it when it arrives; one already given stays. */}
+        <ReactionFlight ref={flight} mine={engage.twice} lands={mineSize(short)} onLanded={engage.love} />
+        {sheets}
+        {menu.sheet}
+        <SheetSlot>
+          {reporting ? (
+            <ReportSheet
+              visible
+              target={item.targetType === 'library' ? { type: 'library_post', postId: item.id } : { type: 'image_post', postId: item.id }}
+              blockable={{ userId: item.author.id, name: item.author.username }}
+              onClose={() => setReporting(false)}
+            />
+          ) : null}
+        </SheetSlot>
+      </View>
+    </PaperMentions.Provider>
   );
 });
 

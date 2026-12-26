@@ -12,7 +12,8 @@ vi.mock('../theme/Pressable', () => import('../testing/reach'));
 vi.mock('expo-clipboard', () => import('../reports/testing/stubs'));
 vi.mock('../theme/actionSheet', () => ({ showActions: vi.fn() }));
 import { StyleSheet, type ViewStyle } from 'react-native';
-import { cleanup, fireEvent, screen, waitFor } from '@testing-library/react';
+import { act, cleanup, fireEvent, screen, waitFor } from '@testing-library/react';
+import { navigation } from '../play/testing/navigation';
 import { forgetReach, pressablePropsOf, reachOf } from '../testing/reach';
 import { renderWithProviders } from '../reports/testing/harness';
 import { patchReactNativeWeb } from '../reports/testing/rnWebPatches';
@@ -226,6 +227,32 @@ describe('holding a comment', () => {
     offered.actions[1]!.onPress();
     expect(mine.confirmDelete).toHaveBeenCalled();
     expect(pressablePropsOf('comment-words-c2').onLongPress).toBeUndefined();
+  });
+});
+
+describe('a comment that mentions people', () => {
+  const said = comment({ body: '@rojda û @berfin, werin', mentions: [{ name: 'rojda', userId: 'me' }, { name: 'berfin', userId: 'u5' }] });
+
+  it('opens each from their name, and offers them to a screen reader beside what holding the comment does', () => {
+    show({ top: [said], replies: {} });
+    expect(screen.getAllByRole('link').map((name) => name.textContent)).toEqual(['@rojda', '@berfin']);
+    fireEvent.click(screen.getByRole('link', { name: '@berfin' }));
+    expect(navigation.navigate).toHaveBeenCalledWith('UserProfile', { userId: 'u5' });
+    expect(pressablePropsOf('comment-words-c1').accessibilityActions?.map((a) => a.name)).toEqual(['copy', 'mention', 'report', 'person me', 'person u5']);
+  });
+
+  it('lets whoever is mentioned take their own name out of it, and nobody else', async () => {
+    const client = fakeClient({ 'PUT /mentions/comment/c1': ok({ ok: true }) });
+    testAuth.client = client;
+    show({ top: [said, comment({ id: 'c2', body: '@berfin', mentions: [{ name: 'berfin', userId: 'u5' }] })], replies: {} });
+    (pressablePropsOf('comment-words-c2').onLongPress as () => void)();
+    expect(vi.mocked(showActions).mock.lastCall?.[0].actions.map((a) => a.label)).toEqual(['Copy', 'Report this comment']);
+    (pressablePropsOf('comment-words-c1').onLongPress as () => void)();
+    const offered = vi.mocked(showActions).mock.lastCall![0].actions;
+    expect(offered.map((a) => a.label)).toEqual(['Copy', 'Remove my mention', 'Report this comment']);
+    act(() => offered[1]!.onPress());
+    expect(client.calls).toEqual([{ method: 'PUT', path: '/mentions/comment/c1', body: { shown: false } }]);
+    await waitFor(() => expect(screen.getAllByRole('link').map((name) => name.textContent)).toEqual(['@berfin', '@berfin']));
   });
 });
 

@@ -35,6 +35,7 @@ import type { MessagePushes } from './message-push.js';
 import { bestEffort, type WarnLog } from '../observability/best-effort.js';
 import { messageGone, messageSpot, noReactions, reactableSql, reactionsFor, reactorsOf, type MessageSpot } from './reactions.js';
 import { refuseContactDetails, type ContactFlags } from './contact.js';
+import { mentionsIn, saveMentions, withMentions } from '../social/mentions.js';
 
 export const MAX_MESSAGE_LEN = 2000;
 
@@ -212,6 +213,7 @@ export class ChatService {
       void this.moderation.recordOffense(from, flagged).catch(bestEffort(this.log, 'flagged message not recorded', { userId: from, messageId: flagged.id }));
     }
     if (this.badges && kind === 'text') void this.badges.onLetterSent(from, to).catch(() => undefined);
+    if (kind === 'text') await saveMentions(this.pool, 'message', row.rows[0].id, from, body);
     const message: DmMessage = {
       id: row.rows[0]!.id,
       senderId: from,
@@ -230,15 +232,19 @@ export class ChatService {
       replyTo: toQuote(row.rows[0]!),
       reactions: [],
     };
-    // each side's card is what they may open themselves
+    // each side's card is what they may open themselves, and so are the people named
+    const forReader = async (reader: string): Promise<DmMessage> => {
+      const [named] = await withMentions(this.pool, 'message', [message], (m) => (kind === 'text' ? m.body : null), reader);
+      return { ...named!, roj: await cardFor(reader) };
+    };
     const cardFor = async (reader: string) => (rojId ? ((await rojRefs(this.pool, reader, [rojId], publicUrl)).get(rojId) ?? null) : null);
     await this.liveTo(to, row.rows[0]!.to_muted, {
       type: 'dm',
       from,
       fromUsername: row.rows[0]!.username,
-      message: { ...message, roj: await cardFor(to) },
+      message: await forReader(to),
     });
-    return { ...message, roj: await cardFor(from) };
+    return forReader(from);
   }
 
   /** A message of a chat as the quote of an answer to it. */
@@ -395,7 +401,7 @@ export class ChatService {
     const live = page.filter((r) => !r.deleted_at);
     // the gifts on this page, as this reader sees them (theirs to open, or not), the gifts its thanks answer, the Roj its
     // messages do, and what people reacted with
-    const [cards, thanked, rojs, reactions] = await Promise.all([
+    const [cards, thanked, rojs, reactions, named] = await Promise.all([
       giftCards(
         this.pool,
         live.flatMap((r) => (r.kind === 'gift' && r.gift_batch_id ? [r.gift_batch_id] : [])),
@@ -405,6 +411,7 @@ export class ChatService {
       thanksRefs(this.pool, live.flatMap((r) => (r.kind === 'thanks' && r.gift_batch_id ? [r.gift_batch_id] : []))),
       rojRefs(this.pool, user, live.flatMap((r) => (r.roj_id ? [r.roj_id] : [])), publicUrl),
       reactionsFor(this.pool, 'dm_message_reactions', live.map((r) => r.id), user, publicUrl),
+      mentionsIn(this.pool, 'message', live.map((r) => ({ id: r.id, text: r.body })), user),
     ]);
     return page
       .map((r): DmMessage => {
@@ -430,6 +437,7 @@ export class ChatService {
           roj: r.roj_id ? rojs.get(r.roj_id) ?? null : null,
           replyTo: toQuote(r),
           ...(reactions.get(r.id) ?? noReactions()),
+          ...(named.has(r.id) ? { mentions: named.get(r.id) } : {}),
         };
       })
       .reverse(); // ascending for display

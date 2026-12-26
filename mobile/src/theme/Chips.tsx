@@ -1,5 +1,6 @@
 import { useRef } from 'react';
-import { ScrollView, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
+import { ScrollView } from './Scroll';
 import { Text } from './Text';
 import { reachRoom } from '../a11y/a11y';
 import { Pressable, ReachGroup } from './Pressable';

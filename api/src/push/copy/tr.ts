@@ -95,6 +95,9 @@ export const tr: PushLanguage = {
     togetherAsked: { title: 'Birlikte öğrenin', body: '{name} bu hafta birlikte öğrenmeyi önerdi.' },
     togetherBuilt: { title: 'Birlikte yaptınız', body: 'Çemberinizin yaptığı şey tamamlandı. Bahçende yerini bekliyor.' },
     togetherCheered: { title: 'Sana bir tebrik', body: '{name} ilerlemeni kutladı.' },
+    mentionedPost: { title: 'Senden bahsedildi', body: '{name} bir gönderide senden bahsetti.' },
+    mentionedComment: { title: 'Senden bahsedildi', body: '{name} bir yorumda senden bahsetti.' },
+    mentionedBio: { title: 'Senden bahsedildi', body: '{name} profilinde senden bahsetti.' },
     plusTrialEnds: {
       title: 'Ücretsiz haftan {date} tarihinde bitiyor',
       body: 'Hevalo+ ile devam mı? Hiçbir şey yapmana gerek yok. Devam etmeyeceksen o tarihten önce telefonunun uygulama mağazasından iptal et, ödeme yapmazsın.',

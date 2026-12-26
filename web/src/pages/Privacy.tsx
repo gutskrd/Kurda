@@ -51,7 +51,7 @@ const SECTIONS: ReadonlyArray<DocSection> = [
   },
   {
     title: 'privacy.visibility.title',
-    body: <Paragraphs keys={['privacy.visibility.profile', 'privacy.visibility.posts', 'privacy.visibility.day', 'privacy.visibility.rankings', 'privacy.visibility.games', 'privacy.visibility.block']} />,
+    body: <Paragraphs keys={['privacy.visibility.profile', 'privacy.visibility.posts', 'privacy.visibility.mentions', 'privacy.visibility.day', 'privacy.visibility.rankings', 'privacy.visibility.games', 'privacy.visibility.block']} />,
   },
   { title: 'privacy.safety.title', body: <Paragraphs keys={['privacy.safety.body', 'privacy.safety.messages', 'privacy.safety.returns']} /> },
   {

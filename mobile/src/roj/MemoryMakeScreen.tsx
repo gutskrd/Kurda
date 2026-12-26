@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useNavigation } from '@react-navigation/native';
-import { FlatList, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import { dateText, ROJ_H, ROJ_MEMORY_ITEMS_MAX, ROJ_MEMORY_TITLE_MAX, ROJ_W, type RojItem, type RojKept, type RojMemoryOpen } from '@kurda/shared';
 import { describeError } from '../api/errors';
 import type { ApiError } from '../api/types';
@@ -14,6 +14,7 @@ import { useScreenBottomInset } from '../navigation/tabBarLayout';
 import { AsyncBoundary } from '../net/AsyncBoundary';
 import { useDirection } from '../reports/direction';
 import { EmptyState } from '../theme/EmptyState';
+import { FlatList } from '../theme/Scroll';
 import { ClayButton, GradientBackground } from '../theme/glass';
 import { Loading } from '../theme/Loading';
 import { ON_MEDIA } from '../theme/MediaGlass';

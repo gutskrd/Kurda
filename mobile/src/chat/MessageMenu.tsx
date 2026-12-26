@@ -1,5 +1,5 @@
 import { useEffect, useEffectEvent, useRef, type ReactNode } from 'react';
-import { Animated, ScrollView, StyleSheet, useWindowDimensions } from 'react-native';
+import { Animated, StyleSheet, useWindowDimensions } from 'react-native';
 import { MESSAGE_MARKS, type MessageMark } from '@kurda/shared';
 import { useReducedMotion } from '../a11y/useReducedMotion';
 import { useI18n } from '../i18n/I18nContext';
@@ -7,6 +7,7 @@ import { useDirection } from '../reports/direction';
 import { FaceButton, useSway } from '../roj/FaceRow';
 import { useKeptFaces } from '../roj/useAnswering';
 import { useSender } from '../roj/sending';
+import { ScrollView } from '../theme/Scroll';
 import { springTo } from '../theme/animate';
 import { HeldMenu, type HeldRect } from '../theme/HeldMenu';
 import { showNotice } from '../theme/notice';

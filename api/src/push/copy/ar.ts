@@ -87,6 +87,9 @@ export const ar: PushLanguage = {
     togetherAsked: { title: 'تعلّموا معًا', body: '{name} يدعوك إلى التعلّم معًا هذا الأسبوع.' },
     togetherBuilt: { title: 'بنيتموه معًا', body: 'اكتمل ما كانت دائرتكم تبنيه، وهو بانتظار حديقتك.' },
     togetherCheered: { title: 'تهنئة لك', body: 'هنّأك {name} على تقدّمك.' },
+    mentionedPost: { title: 'إشارة إليك', body: 'إشارة إليك من {name} في منشور.' },
+    mentionedComment: { title: 'إشارة إليك', body: 'إشارة إليك من {name} في تعليق.' },
+    mentionedBio: { title: 'إشارة إليك', body: 'إشارة إليك من {name} في الملف الشخصي.' },
     plusTrialEnds: {
       title: 'ينتهي أسبوعك المجاني في {date}',
       body: 'ستبقى مع \u2068Hevalo+\u2069؟ لا داعي لفعل أي شيء. وإن لم تبقَ، فألغِه قبل ذلك من متجر التطبيقات في هاتفك ولن تدفع شيئًا.',

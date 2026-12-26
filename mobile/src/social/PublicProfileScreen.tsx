@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useFocusEffect, useNavigation } from '@react-navigation/native';
-import { Alert, ScrollView, Share, StyleSheet, View, type NativeScrollEvent, type NativeSyntheticEvent } from 'react-native';
+import { Alert, Share, StyleSheet, View, type NativeScrollEvent, type NativeSyntheticEvent } from 'react-native';
+import { ScrollView } from '../theme/Scroll';
 import { Text } from '../theme/Text';
 import { useAuth } from '../auth/AuthContext';
 import { useAccountGate } from '../auth/AccountGate';
@@ -22,11 +23,13 @@ import { Pressable } from '../theme/Pressable';
 import { SITE_ORIGIN } from '../feed/api';
 import { followLabel } from './format';
 import { useEndings } from './FriendMenu';
+import { MentionText } from './MentionText';
+import { useMentionsOf, useTakeOut } from './mentions';
 import { useFollow, type Followed } from './useFollow';
 import { knownTier } from '../leagues/format';
 import { Framed, frameTierOf } from '../ranks/art';
 import { TIER_NAME_KEY } from '../ranks/format';
-import { badgesInOrder, countryName, doesFollow, isFollowedBy, type FriendStatus, type ProfileBadge, type ProfileCounts, type ProfileLeague, type ProfileWordTag, type ShowcaseBadge, type GardenGlimpse, type KurdishSign, type RojSign } from '@kurda/shared';
+import { badgesInOrder, countryName, doesFollow, isFollowedBy, type FriendStatus, type ProfileBadge, type ProfileCounts, type ProfileLeague, type ProfileWordTag, type ShowcaseBadge, type GardenGlimpse, type KurdishSign, type Mention, type RojSign } from '@kurda/shared';
 import { Flag } from '../profile/cosmetic-parts';
 import { Avatar } from '../profile/Avatar';
 import { ActivityGrid, ActivityTabs, ProfileActivitySkeleton, nearEnd, useProfileActivity } from '../profile/ProfileActivity';
@@ -63,6 +66,8 @@ interface Profile {
   displayName: string | null;
   /** What they say about themselves, and where they are from: sent with a profile you may see. */
   bio?: string | null;
+  /** The people it calls; absent where it calls nobody. */
+  bioMentions?: Mention[];
   country?: string | null;
   /** "Kurdish and you", sent to friends of someone who shows it. */
   kurdishSign?: KurdishSign | null;
@@ -202,16 +207,19 @@ export function PublicProfileScreen({ userId, onExit }: { userId: string; onExit
     void Share.share({ message: t('profile.shareMessage', { name, url: `${SITE_ORIGIN}/app/users/${profile.userId}` }) }).catch(() => undefined);
   }, [profile, name, t]);
 
+  const mentions = useMentionsOf('bio', userId, profile?.bioMentions);
+  const takeOut = useTakeOut('bio', userId, profile?.bioMentions);
   /** The menu about them: everything but the one thing most people came to do. */
   const moreActions = useMemo<SheetAction[]>(
     () => [
       { label: t('profile.share'), symbol: 'square.and.arrow.up', onPress: share },
+      ...(takeOut ? [{ label: t('mention.takeOut'), symbol: 'at', onPress: takeOut }] : []),
       // A friend's are behind their own button, and following is stopped by its button.
       ...(status === 'follower' ? endings : []),
       { label: t('moderation.report'), symbol: 'flag', onPress: () => setReporting(true) },
       { label: t('moderation.block'), symbol: 'nosign', destructive: true, onPress: block },
     ],
-    [status, share, endings, block, t],
+    [status, share, takeOut, endings, block, t],
   );
   // Nothing to end, report or block about yourself.
   const menu =
@@ -365,7 +373,7 @@ export function PublicProfileScreen({ userId, onExit }: { userId: string; onExit
                       ) : null}
                       {profile.kurdishSign ? <FriendSign sign={profile.kurdishSign} /> : null}
                       {/* Their own words: the one part of a profile that is not a number. */}
-                      {!profile.private && profile.bio ? <Text style={[styles.bio, dir.text, { color: colors.textPrimary }]}>{profile.bio}</Text> : null}
+                      {!profile.private && profile.bio ? <MentionText text={profile.bio} mentions={mentions} look={{ color: colors.accentText }} style={[styles.bio, dir.text, { color: colors.textPrimary }]} /> : null}
                       {profile.private ? (
                         <View style={[styles.private, { flexDirection: dir.row }]}>
                           <Icon name="lock" size={15} tone="secondary" />

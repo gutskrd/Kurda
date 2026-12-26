@@ -1,6 +1,6 @@
 import type { StickerKind } from '@kurda/shared';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { StyleSheet, View, type ScrollView } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import { useAuth } from '../../auth/AuthContext';
 import { askFirst } from '../../comments/askFirst';
 import { CommentComposer, CommentList } from '../../comments/CommentList';
@@ -17,6 +17,7 @@ import { uploadVoiceNote } from '../../library/voiceUpload';
 import { addComment as answerPicture } from '../../memes/api';
 import { ReportSheet, type ReportTarget } from '../../reports/ReportSheet';
 import { BottomSheet, SheetScrollView } from '../../theme/BottomSheet';
+import { type ScrollView } from '../../theme/Scroll';
 import { showNotice } from '../../theme/notice';
 import { SheetSlot } from '../../theme/SheetSlot';
 import { Text } from '../../theme/Text';

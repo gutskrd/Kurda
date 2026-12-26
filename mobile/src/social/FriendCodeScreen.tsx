@@ -1,5 +1,5 @@
 import { useMemo } from 'react';
-import { Platform, ScrollView, Share, StyleSheet, View, useWindowDimensions, type ViewStyle } from 'react-native';
+import { Platform, Share, StyleSheet, View, useWindowDimensions, type ViewStyle } from 'react-native';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import Animated, { cancelAnimation, useAnimatedStyle, useSharedValue, type AnimatedStyle } from 'react-native-reanimated';
 import { useNavigation } from '@react-navigation/native';
@@ -15,6 +15,7 @@ import { useScreenBottomInset, useScreenTopInset } from '../navigation/tabBarLay
 import { Avatar, ownAvatarUrl } from '../profile/Avatar';
 import { atHandle } from '../profile/handle';
 import { useDirection } from '../reports/direction';
+import { ScrollView } from '../theme/Scroll';
 import { floating } from '../theme/floating';
 import { display } from '../theme/fonts';
 import { ClayButton } from '../theme/glass';

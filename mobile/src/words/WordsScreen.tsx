@@ -1,6 +1,7 @@
 import { useMemo } from 'react';
 import { useNavigation } from '@react-navigation/native';
-import { ScrollView, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
+import { ScrollView } from '../theme/Scroll';
 import { Text } from '../theme/Text';
 import { SvgXml } from 'react-native-svg';
 import { KURDISH_NUMBER_MAX, WORD_SET_IDS, wordSet, wordSetSvg, type AlphabetScript, type WordSetId, type WordsCardId } from '@kurda/shared';

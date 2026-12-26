@@ -1,10 +1,11 @@
 import { useState } from 'react';
-import { Linking, Platform, ScrollView, StyleSheet, View } from 'react-native';
+import { Linking, Platform, StyleSheet, View } from 'react-native';
 import { Pressable, ReachReset } from '../theme/Pressable';
 import { MIN_TOUCH_TARGET } from '../a11y/a11y';
 import { useModalSlide } from '../a11y/useReducedMotion';
 import { SettingsRow } from '../settings/list';
 import { Icon } from '../theme/Icon';
+import { ScrollView } from '../theme/Scroll';
 import { SheetKeyboardRoom } from '../theme/SheetKeyboardRoom';
 import { spacing } from '../theme/tokens';
 import { useTheme } from '../theme/ThemeProvider';

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { FlatList, StyleSheet, View, type NativeScrollEvent, type NativeSyntheticEvent } from 'react-native';
+import { StyleSheet, View, type NativeScrollEvent, type NativeSyntheticEvent } from 'react-native';
 import { SvgXml } from 'react-native-svg';
 import { slideDots } from '@kurda/shared';
 import { decorative } from '../../a11y/a11y';
@@ -9,6 +9,7 @@ import { useI18n } from '../../i18n/I18nContext';
 import { PictureStickerLayer, aspectOf } from '../../letters/StickerArt';
 import { useDirection } from '../../reports/direction';
 import { Picture, fetchAhead } from '../../theme/Picture';
+import { FlatList } from '../../theme/Scroll';
 import { radii, spacing } from '../../theme/tokens';
 
 /**

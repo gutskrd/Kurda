@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useNavigation } from '@react-navigation/native';
-import { FlatList, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import { FOLLOW_LISTS, isFollowedBy, type FollowList, type FollowPerson } from '@kurda/shared';
 import { MIN_TOUCH_TARGET } from '../a11y/a11y';
 import { describeError } from '../api/errors';
@@ -14,6 +14,7 @@ import { useScreenBottomInset } from '../navigation/tabBarLayout';
 import { useRealtimeListener } from '../realtime/RealtimeProvider';
 import { ReportSheet } from '../reports/ReportSheet';
 import { EmptyState } from '../theme/EmptyState';
+import { FlatList } from '../theme/Scroll';
 import { ErrorRetry, GradientBackground, Segmented } from '../theme/glass';
 import { PageFoot } from '../theme/PageFoot';
 import { SearchField } from '../theme/SearchField';

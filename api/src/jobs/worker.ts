@@ -29,6 +29,7 @@ import { createPushProvider } from '../push/provider.js';
 import { NotificationPrefsService } from '../notifications/prefs-service.js';
 import { pushMutedByParent } from '../parental/supervision.js';
 import { setParentalMail, setParentalPush } from '../parental/notices.js';
+import { setMentionNews } from '../social/mentions.js';
 import { InboxService } from '../notifications/inbox-service.js';
 import { sendEmailJob, makeSendEmailJob } from './email.js';
 import { EmailService } from '../email/service.js';
@@ -100,6 +101,8 @@ export function buildRegistry(config?: AppConfig, log?: pino.Logger): JobRegistr
     // That check can find a link whose time is up and end it here, so its notices and the parent's email go as on the API.
     setParentalPush(pushRecorded(push, queue));
     setParentalMail(queue);
+    // a post that goes up here once its picture is cleared tells the people it mentions
+    setMentionNews({ pool, push: progressNotices({ inbox: new InboxService(pool), push, jobs: queue }).push, log });
     // A letter's push held by quiet hours is queued again for when they end, and goes only if the letter still waits.
     registry.register(
       makePushSendJob(push, new InboxService(pool), {

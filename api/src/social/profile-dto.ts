@@ -1,4 +1,4 @@
-import type { KurdishSign, LeagueTier, ProfileBadge, ProfileLeague, ProfileWordTag, RojSign, ShowcaseBadge } from '@kurda/shared';
+import type { KurdishSign, LeagueTier, Mention, ProfileBadge, ProfileLeague, ProfileWordTag, RojSign, ShowcaseBadge } from '@kurda/shared';
 import type { MediaStorage } from '../media/storage.js';
 import { cosmeticArtUrl, resolveCosmetics, levelInfo, type LevelInfo, type ResolvedBackground, type ResolvedIcon } from '../cosmetics/access.js';
 import type { PublicProfile } from './service.js';
@@ -22,6 +22,8 @@ export interface PublicProfileDto {
   /** Present while they have a day the reader may open. */
   day?: RojSign;
   bio?: string | null;
+  /** Whom the bio mentions, as the reader may see them; absent when nobody. */
+  bioMentions?: Mention[];
   /** The uploaded photo only, null if none, for older clients; newer ones use `avatarUrl`, which also resolves the default avatar. */
   profilePhotoUrl: string | null;
   avatarUrl: string | null;
@@ -84,6 +86,7 @@ export function toPublicProfileDto(
     private: profile.private,
     day: profile.day,
     bio: profile.bio,
+    ...(profile.bioMentions ? { bioMentions: profile.bioMentions } : {}),
     profilePhotoUrl: profile.profilePhotoKey ? publicUrl(profile.profilePhotoKey) : null,
     avatarUrl: cosmetics.avatarUrl,
     country: profile.country ?? null,

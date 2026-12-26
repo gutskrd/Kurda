@@ -1,10 +1,11 @@
 import { useCallback, useContext, useEffect, useRef, useState } from 'react';
 import { NavigationContainerRefContext } from '@react-navigation/native';
-import { Animated, KeyboardAvoidingView, Platform, ScrollView, StyleSheet, View } from 'react-native';
+import { Animated, KeyboardAvoidingView, Platform, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { APP_FEEDBACK_DELAY_MS } from '@kurda/shared';
 import { useAuth } from '../auth/AuthContext';
 import { useReducedMotion } from '../a11y/useReducedMotion';
+import { ScrollView } from '../theme/Scroll';
 import { timing } from '../theme/animate';
 import { duration } from '../theme/motion';
 import { radii, spacing } from '../theme/tokens';

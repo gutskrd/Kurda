@@ -1,8 +1,9 @@
 import { createContext, use, useCallback, useRef, type RefObject } from 'react';
-import { ScrollView, StyleSheet, View, type ScrollViewProps } from 'react-native';
+import { StyleSheet, View, type ScrollViewProps } from 'react-native';
 import { useReducedMotion } from '../a11y/useReducedMotion';
 import { useI18n } from '../i18n/I18nContext';
 import { Pressable } from '../theme/Pressable';
+import { ScrollView } from '../theme/Scroll';
 import { spacing } from '../theme/tokens';
 import { shutFaces, useFacesOut } from './usePostEngagement';
 

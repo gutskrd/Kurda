@@ -387,6 +387,15 @@ describe('a post that leaves Home', () => {
     expect(screen.getByText('Words b')).toBeTruthy();
   });
 
+  it('that mentions you lets you take your name out of it, first of all it offers', async () => {
+    const client = openHome([post('a', { author: azad, excerpt: 'Bi @me re', mentions: [{ name: 'me', userId: testAuth.user.id }] })], { [`PUT /mentions/post/a`]: ok({ ok: true }) });
+    fireEvent.click(await screen.findByTestId('page-menu'));
+    expect(waysOpen()).toEqual(['Remove my mention', 'Not interested', 'Less from azad', 'Report', 'Mute azad', 'Block azad']);
+    chooseWay('Remove my mention');
+    await waitFor(() => expect(client.calls.some((c) => c.path === '/mentions/post/a')).toBe(true));
+    expect(screen.queryByRole('link', { name: '@me' })).toBeNull();
+  });
+
   it('goes on Not interested, and with its author on Less from and on Mute, each with Undo', async () => {
     const client = openHome([post('a', { author: azad })], {
       'POST /posts/library/a/not-interested': ok({ ok: true }),

@@ -31,6 +31,7 @@ import {
   decorErrorCode,
   inkOn,
   isPlainDecor,
+  mentionInk,
   stickerSpot,
   isRtlText,
   paintColor,
@@ -43,6 +44,7 @@ import {
   widgetExcerpt,
   type DecorProblem,
   type LetterDecor,
+  type LetterPaper,
   type PaperNote,
   type PaperSticker,
   type PaperStroke,
@@ -90,6 +92,20 @@ describe('the colours', () => {
         expect(c.ink).toBe(inkOn(ink, tone));
       }
     }
+  });
+
+  it('writes a mentioned name in a green that is read on every paper, and underlined among green words', () => {
+    for (const tone of PAPER_TONES) {
+      for (const ink of INKS) {
+        const paper: LetterPaper = { style: 'lined', tone, ink };
+        const name = mentionInk(paper);
+        expect(contrastRatio(name.color, paperColors(paper).sheet), `${tone}`).toBeGreaterThanOrEqual(4.5);
+        const [r, g, b] = [1, 3, 5].map((at) => parseInt(name.color.slice(at, at + 2), 16)) as [number, number, number];
+        expect(g, `${name.color} on ${tone}`).toBeGreaterThan(Math.max(r, b));
+      }
+    }
+    expect(mentionInk({ style: 'lined', tone: 'white', ink: 'forest' }).underlined).toBe(true);
+    expect(mentionInk({ style: 'lined', tone: 'white', ink: 'navy' }).underlined).toBe(false);
   });
 
   it('keeps the lines faint: there to write along, never louder than the writing', () => {

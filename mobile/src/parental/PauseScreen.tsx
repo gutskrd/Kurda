@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
-import { Animated, BackHandler, Platform, ScrollView, StyleSheet, View } from 'react-native';
+import { Animated, BackHandler, Platform, StyleSheet, View } from 'react-native';
 import { dateText } from '@kurda/shared';
+import { ScrollView } from '../theme/Scroll';
 import { Text } from '../theme/Text';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { SupervisionState } from '@kurda/shared';

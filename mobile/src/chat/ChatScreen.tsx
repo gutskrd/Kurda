@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Alert, FlatList, ScrollView, StyleSheet, View } from 'react-native';
+import { Alert, StyleSheet, View } from 'react-native';
 import { Pressable } from '../theme/Pressable';
 import { giftSenderName, placeMessages, writeKurdishTo, type GiftCard, type GiftTier, type KurdishSign, type StickerKind } from '@kurda/shared';
 import { useNavigation } from '@react-navigation/native';
@@ -11,6 +11,7 @@ import { isGone, kept, useKept } from '../api/kept';
 import { KEPT_CHATS, type DirectConversation } from '../messages/list';
 import type { ApiError } from '../api/types';
 import { describeError, isMaintenance, notReached } from '../api/errors';
+import { FlatList, ScrollView } from '../theme/Scroll';
 import { radii, spacing, typography } from '../theme/tokens';
 import { MIN_TOUCH_TARGET } from '../a11y/a11y';
 import { ErrorRetry, GradientBackground } from '../theme/glass';
@@ -49,6 +50,7 @@ import { isKnownAdult } from '../gifts/nudges';
 import { GiftSendAnimation, sendCaption } from '../gifts/GiftSendAnimation';
 import { GiftUnwrap, type UnwrapTarget } from '../gifts/GiftUnwrap';
 import { ReportSheet } from '../reports/ReportSheet';
+import { MentionPeople, useMentioning } from '../social/MentionPeople';
 import { SendErrorNotice } from '../reports/SendError';
 import { SafetyNote } from './SafetyNote';
 import { HeldNotice, useAccountHeld } from '../reports/HeldNotice';
@@ -343,6 +345,7 @@ export function ChatScreen({
     setSendError(null);
     signalTyping();
   };
+  const naming = useMentioning(draft, onType, { with: userId });
 
   /**
    * Send words into the thread: null when they went, or when the server was not reached and they wait in the thread
@@ -593,6 +596,7 @@ export function ChatScreen({
           ) : (
             <View onLayout={footBar} style={[styles.foot, { paddingBottom: bottom, borderTopColor: colors.separator }]}>
               {answering ? <ReplyStrip key={answering.id} quote={answering} onClose={() => setReplyTo(null)} /> : null}
+              <MentionPeople of={naming} />
               <View style={[styles.inputRow, { flexDirection: dir.row }]}>
                 {canGiveGifts(user) ? (
                   <Pressable
@@ -605,7 +609,7 @@ export function ChatScreen({
                   </Pressable>
                 ) : null}
                 <ChatGameButton target={{ kind: 'dm', friendId: userId }} />
-                <MessageField ref={field} value={draft} onChangeText={onType} onSend={() => void send()} onSticker={sendSticker} maxLength={MAX_LEN} placeholder={writeKurdishTo(other?.kurdishSign) ? t('chat.kurdishPlaceholder') : undefined} />
+                <MessageField ref={field} value={draft} onChangeText={onType} naming={naming.field} onSend={() => void send()} onSticker={sendSticker} maxLength={MAX_LEN} placeholder={writeKurdishTo(other?.kurdishSign) ? t('chat.kurdishPlaceholder') : undefined} />
               </View>
             </View>
           )}

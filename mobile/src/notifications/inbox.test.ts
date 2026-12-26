@@ -139,6 +139,15 @@ describe('progress notifications', () => {
     }
   });
 
+  it('opens what a mention is in: the post, also for a comment under it, or the profile it stands on', () => {
+    const by = { kind: 'mention', fromUserId: 'u2', fromName: 'Berîvan' };
+    expect(resolveDeepLink({ ...by, where: 'post', postId: 'p1', postType: 'library' })).toEqual({ screen: 'LibraryPost', params: { postId: 'p1' } });
+    expect(resolveDeepLink({ ...by, where: 'comment', postId: 'i1', postType: 'image', commentId: 'c1' })).toEqual({ screen: 'MemeDetail', params: { postId: 'i1' } });
+    expect(resolveDeepLink({ ...by, where: 'bio' })).toEqual({ screen: 'Profile', params: { userId: 'u2' } });
+    expect(resolveDeepLink({ kind: 'mention', where: 'post' })).toBeNull();
+    expect(noticeKind({ category: 'friends', data: { ...by, where: 'bio' } })).toEqual({ icon: 'at', reward: false });
+  });
+
   it('opens Hevalo+ for a free week ending, a plan renewing or a monthly plan’s yearly note, drawn with the crown', () => {
     for (const kind of ['plus_trial_ends', 'plus_renews', 'plus_anniversary']) {
       const data = { kind, at: '2026-12-20T10:00:00.000Z', plan: 'yearly', platform: 'ios' };

@@ -94,7 +94,7 @@ export function notificationText(item: Pick<InboxItem, 'title' | 'body' | 'data'
       ? { title: t('letters.notify.homeTitle'), body: t('letters.notify.homeBody') }
       : { title: t('letters.notify.title'), body: t('letters.notify.body') };
   }
-  const fromFriends = gardenText(item.data, t) ?? togetherText(item.data, t);
+  const fromFriends = gardenText(item.data, t) ?? togetherText(item.data, t) ?? mentionText(item.data, t);
   const progress =
     progressText(item.data, t) ?? fromFriends ?? groupText(item.data, t, locale) ?? parentalText(item.data, t, locale as Locale) ?? plusText(item.data, t, locale);
   if (progress) return progress;
@@ -239,6 +239,15 @@ function togetherText(data: Record<string, unknown>, t: Translate): { title: str
   return data.kind === 'together_ask'
     ? { title: t('notifications.togetherAsked.title'), body: t('notifications.togetherAsked.body', { name }) }
     : { title: t('notifications.togetherCheered.title'), body: t('notifications.togetherCheered.body', { name }) };
+}
+
+/** Being mentioned, naming who did it and where; without the name the server's line stays. */
+function mentionText(data: Record<string, unknown>, t: Translate): { title: string; body: string } | null {
+  if (data.kind !== 'mention') return null;
+  const name = typeof data.fromName === 'string' && data.fromName.trim() ? data.fromName.trim() : null;
+  const line: TranslationKey | null =
+    data.where === 'post' ? 'notifications.mention.post' : data.where === 'comment' ? 'notifications.mention.comment' : data.where === 'bio' ? 'notifications.mention.bio' : null;
+  return name && line ? { title: t('notifications.mention.title'), body: t(line, { name }) } : null;
 }
 
 /**

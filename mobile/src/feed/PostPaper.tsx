@@ -1,8 +1,9 @@
-import { memo, useEffect, useMemo, useState } from 'react';
+import { memo, useContext, useEffect, useMemo, useState } from 'react';
 import { StyleSheet, View, type StyleProp, type TextStyle, type ViewStyle } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
-import { DEFAULT_WRITING_FONT, PAPER_H, PAPER_RULE, PAPER_W, isPlainDecor, paperLay, paperOfPost, sheetOfPost, type LetterDecor } from '@kurda/shared';
-import { ArabicScript, Text } from '../theme/Text';
+import { DEFAULT_WRITING_FONT, PAPER_H, PAPER_RULE, PAPER_W, isPlainDecor, mentionInk, paperLay, paperOfPost, sheetOfPost, type LetterDecor } from '@kurda/shared';
+import { ArabicScript } from '../theme/Text';
+import { MentionText, PaperMentions, useNamesTouch } from '../social/MentionText';
 import { useI18n } from '../i18n/I18nContext';
 import { radii, spacing, typography } from '../theme/tokens';
 import { NoteMark, PaperPicture, describePaper, useSheetColors, useSheetWidth, writingDirection, writingFrame, writingType } from '../letters/PaperSheet';
@@ -99,6 +100,9 @@ export const PostOnPaper = memo(function PostOnPaper({
   const cut = card && reach > CARD_MOST;
   useEffect(() => onCut?.(cut), [cut, onCut]);
   const described = describePaper(t, decor);
+  const called = useContext(PaperMentions);
+  const touch = useNamesTouch();
+  const names = mentionInk(paper);
   return (
     <View
       onLayout={(e) => setWidth(e.nativeEvent.layout.width)}
@@ -107,11 +111,14 @@ export const PostOnPaper = memo(function PostOnPaper({
       testID={testID}
     >
       <PaperPicture paper={paper} strokes={decor.strokes} length={length} width={width} />
-      <View pointerEvents="none" style={writingFrame(paper, scale)}>
+      <View pointerEvents={touch} style={writingFrame(paper, scale)}>
         <ArabicScript.Provider value={false}>
           <View onLayout={(e) => setWritten(e.nativeEvent.layout.height)}>
             {title ? (
-              <Text
+              <MentionText
+                text={title}
+                {...called}
+                look={names}
                 allowFontScaling={false}
                 style={[
                   faceStyle(fontOf(paper), title, lay.text * TITLE_SHARE * scale, lay.rule * scale),
@@ -119,18 +126,17 @@ export const PostOnPaper = memo(function PostOnPaper({
                   writingDirection(title, rtl),
                   { color: colors.ink },
                 ]}
-              >
-                {title}
-              </Text>
+              />
             ) : null}
             {body ? (
-              <Text
+              <MentionText
+                text={body}
+                {...called}
+                look={names}
                 allowFontScaling={false}
                 style={[writingType(scale, paper, body), writingDirection(body, rtl), { color: colors.ink }]}
                 testID={testID ? `${testID}-words` : undefined}
-              >
-                {body}
-              </Text>
+              />
             ) : null}
           </View>
         </ArabicScript.Provider>

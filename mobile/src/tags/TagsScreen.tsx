@@ -1,6 +1,7 @@
 import { useCallback, useState } from 'react';
 import { useFocusEffect, useNavigation } from '@react-navigation/native';
-import { Alert, ScrollView, StyleSheet, View } from 'react-native';
+import { Alert, StyleSheet, View } from 'react-native';
+import { ScrollView } from '../theme/Scroll';
 import { Text, TextInput } from '../theme/Text';
 import { Pressable } from '../theme/Pressable';
 import { ToggleRow } from '../theme/Toggle';

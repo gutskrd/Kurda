@@ -3,6 +3,7 @@ import { Alert, type AccessibilityActionEvent } from 'react-native';
 import { MESSAGE_MARKS, ROJ_NOW, type MessageMark } from '@kurda/shared';
 import { haptic } from '../feedback/haptics';
 import type { TranslationKey } from '../i18n/translations';
+import type { ReaderAction } from '../social/mentions';
 import type { IconName } from '../theme/Icon';
 
 type Translate = (key: TranslationKey, vars?: Record<string, string | number>) => string;
@@ -13,6 +14,8 @@ export interface MessageOptions {
   onReply?: () => void;
   /** Go to the message it answers. */
   onQuote?: () => void;
+  /** The people its words call, each to open. */
+  people?: readonly ReaderAction[];
   /** Its words, to copy; none for a card or a message that is gone. */
   words?: string | null;
   /** For a sticker: whether it is one of the reader's favourites, and the way to keep it or let it go. */
@@ -89,6 +92,10 @@ export function messageA11y(
   if (options.onQuote) {
     list.push({ name: 'original', label: t('chat.quote.show') });
     run.set('original', options.onQuote);
+  }
+  for (const { name, label, onPress } of options.people ?? []) {
+    list.push({ name, label });
+    run.set(name, onPress);
   }
   for (const action of messageActions(t, options)) {
     list.push({ name: action.key, label: action.label });

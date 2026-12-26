@@ -1,5 +1,6 @@
-import { ScrollView, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import type { LessonLang } from '@kurda/shared';
+import { ScrollView } from '../theme/Scroll';
 import { spacing } from '../theme/tokens';
 import { GradientBackground } from '../theme/glass';
 import { ScreenHeader } from '../navigation/ScreenHeader';

@@ -1,5 +1,6 @@
 import { memo, useRef, type ReactNode } from 'react';
-import { ScrollView, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
+import { ScrollView } from '../theme/Scroll';
 import { ArabicScript, Text } from '../theme/Text';
 import Svg, { Path } from 'react-native-svg';
 import { READY_PAPERS, STROKE_LOOK, paintColor, paperColors, paperPrintRoom, samePaper, strokeLayers, type DrawTool, type Ink, type LetterPaper, type Paint, type PaperTone } from '@kurda/shared';

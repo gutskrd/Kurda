@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { StyleSheet, View, type ScrollView } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 import { questRows, type LeagueView } from '@kurda/shared';
 import { useFocusRead } from '../api/focusRead';
@@ -18,6 +18,7 @@ import { getLeague } from '../ranks/api';
 import { leagueTint } from '../ranks/tint';
 import { useDirection } from '../reports/direction';
 import { BottomSheet } from '../theme/BottomSheet';
+import { type ScrollView } from '../theme/Scroll';
 import { sectionLabel } from '../theme/fonts';
 import { ClayButton } from '../theme/glass';
 import { Icon } from '../theme/Icon';

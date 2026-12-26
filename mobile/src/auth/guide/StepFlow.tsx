@@ -1,6 +1,7 @@
 import { useEffect, useEffectEvent, useRef, useState, type ReactNode } from 'react';
 import type { CharacterReaction } from '@kurda/shared';
-import { Animated, KeyboardAvoidingView, ScrollView, StyleSheet, View } from 'react-native';
+import { Animated, KeyboardAvoidingView, StyleSheet, View } from 'react-native';
+import { ScrollView } from '../../theme/Scroll';
 import { Text } from '../../theme/Text';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { haptic } from '../../feedback/haptics';

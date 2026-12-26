@@ -63,7 +63,8 @@ function noArabic(children: ReactNode): boolean {
 const isNumber = (child: ReactNode): child is number => typeof child === 'number';
 
 export type Text = NativeText;
-export function Text(props: TextProps & { ref?: Ref<NativeText> }): React.JSX.Element {
+/** `said` is the whole text where `children` hold stretches of it (a mentioned name), so it is sized by all its words. */
+export function Text({ said, ...props }: TextProps & { ref?: Ref<NativeText>; said?: string }): React.JSX.Element {
   const rtl = useContext(ArabicScript);
   const digits = useContext(OwnDigits);
   const { children } = props;
@@ -72,13 +73,13 @@ export function Text(props: TextProps & { ref?: Ref<NativeText> }): React.JSX.El
   if (digits !== String && Array.isArray(children) && children.some(isNumber)) {
     return createElement(Text, props, ...children.map((child: ReactNode) => (isNumber(child) ? digits(child) : child)));
   }
-  if (!rtl || noArabic(children)) return <NativeText {...props} style={lineRoom(props.style)} />;
+  if (!rtl || noArabic(said ?? children)) return <NativeText {...props} style={lineRoom(props.style)} />;
   const style = arabic(props.style, boxed(props.maxFontSizeMultiplier));
   return <NativeText {...props} style={lineRoom(style)} maxFontSizeMultiplier={capped(props.maxFontSizeMultiplier)} />;
 }
 
 /** A field shows it is being written in by its caret and the keyboard, as on a phone; a browser adds a line round it. */
-const UNLINED = { outlineWidth: 0 } as const;
+const UNLINED = { outlineWidth: 0, outlineStyle: 'solid' } as const;
 
 export type TextInput = NativeTextInput;
 export function TextInput(props: TextInputProps & { ref?: Ref<NativeTextInput> }): React.JSX.Element {

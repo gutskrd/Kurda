@@ -1,4 +1,4 @@
-import { useState, type Ref } from 'react';
+import { type Ref } from 'react';
 import { Platform, StyleSheet, View } from 'react-native';
 import { TextInput } from '../theme/Text';
 import { PressAtOnce, Pressable } from '../theme/Pressable';
@@ -9,6 +9,7 @@ import { Icon } from '../theme/Icon';
 import { BAR_FIELD } from '../theme/KeyboardFollow';
 import { useTheme } from '../theme/ThemeProvider';
 import type { StickerKind } from '@kurda/shared';
+import type { Mentioning } from '../social/MentionPeople';
 import { StickerButton } from './StickerButton';
 import { radii, spacing, typography } from '../theme/tokens';
 import { pressedDim } from '../theme/motion';
@@ -18,9 +19,7 @@ const DISC = 34;
 
 /**
  * A conversation's message field: one rounded pill with the text on one side and Send inside it on the other,
- * growing upward to about five lines with Send staying by the last line. In a browser the focused field shows a
- * ink ring on the pill, since the browser's own would be a rectangle around the text; phones show only a
- * caret.
+ * growing upward to about five lines with Send staying by the last line.
  */
 export function MessageField({
   value,
@@ -29,6 +28,7 @@ export function MessageField({
   maxLength,
   placeholder,
   onSticker,
+  naming,
   ref,
 }: {
   value: string;
@@ -39,25 +39,24 @@ export function MessageField({
   placeholder?: string;
   /** Sends a sticker: its button stands in Send's place until something is typed. */
   onSticker?: (kind: StickerKind) => void;
+  /** Somebody being mentioned in it (social/MentionPeople.tsx), whose row the screen stands over the field. */
+  naming?: Mentioning['field'];
   /** The text field itself, to bring the keyboard up for an answer. */
   ref?: Ref<TextInput>;
 }): React.JSX.Element {
   const { colors } = useTheme();
   const { t } = useI18n();
   const dir = useDirection();
-  const [focused, setFocused] = useState(false);
-  const ringed = focused && Platform.OS === 'web';
   return (
-    <View style={[styles.field, { flexDirection: dir.row, backgroundColor: colors.controlTrack }, ringed ? [styles.fieldRinged, { outlineColor: colors.primary }] : null]}>
+    <View style={[styles.field, { flexDirection: dir.row, backgroundColor: colors.controlTrack }]}>
       <TextInput
         ref={ref}
         style={[styles.fieldInput, dir.free, { color: colors.textPrimary }]}
-        onFocus={() => setFocused(true)}
-        onBlur={() => setFocused(false)}
         placeholder={placeholder ?? t('chat.messagePlaceholder')}
         placeholderTextColor={colors.textSecondary}
         value={value}
         onChangeText={onChangeText}
+        {...naming}
         maxLength={maxLength}
         multiline
         // A browser draws an empty multi-line field two lines tall; a phone draws one, and is left to it.
@@ -100,7 +99,6 @@ export function SendButton({ ready, onPress, label }: { ready: boolean; onPress:
 const styles = StyleSheet.create({
   // The buttons stay by the last line as a long message grows the field upwards.
   field: { flex: 1, alignItems: 'flex-end', borderRadius: radii.xl },
-  fieldRinged: { outlineWidth: 2, outlineStyle: 'solid' },
   // 44 on one line, as every field is: the line and the padding round it add up to it.
   fieldInput: {
     flex: 1,
@@ -112,9 +110,6 @@ const styles = StyleSheet.create({
     fontSize: typography.sizes.text,
     lineHeight: 22,
     textAlignVertical: 'center',
-    // The pill wears the ring (above); the browser's own ignores a width and must be told there is none.
-    outlineWidth: 0,
-    ...({ outlineStyle: 'none' } as object),
   },
   button: { width: MIN_TOUCH_TARGET, height: MIN_TOUCH_TARGET, alignItems: 'center', justifyContent: 'center' },
   disc: { width: DISC, height: DISC, borderRadius: radii.pill, alignItems: 'center', justifyContent: 'center' },

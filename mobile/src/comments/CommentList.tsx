@@ -27,7 +27,7 @@ import { BAR_FIELD } from '../theme/KeyboardFollow';
 import { PageFoot } from '../theme/PageFoot';
 import { Skeleton, SkeletonText } from '../theme/Skeleton';
 import { useTheme } from '../theme/ThemeProvider';
-import { radii, spacing, typography } from '../theme/tokens';
+import { layout, radii, spacing, typography } from '../theme/tokens';
 import { authorOf, rowKey, type ThreadComment } from './thread';
 import type { CommentThread } from './useCommentThread';
 import { pressedDim } from '../theme/motion';
@@ -38,10 +38,12 @@ import { HeldNotice, useAccountHeld } from '../reports/HeldNotice';
 import { ParentalNote } from '../parental/ParentalNote';
 import { useParentalOff } from '../parental/supervision';
 import { shownName } from '../social/format';
+import { MentionPeople, useMentioning } from '../social/MentionPeople';
+import { MentionText } from '../social/MentionText';
+import { useMentionsOf, usePeopleActions, useTakeOut, withActions } from '../social/mentions';
 import { haptic } from '../feedback/haptics';
 import { showActions, type SheetAction } from '../theme/actionSheet';
 import * as Clipboard from 'expo-clipboard';
-import type { AccessibilityActionEvent } from 'react-native';
 import { CommentLike } from './CommentLike';
 
 /**
@@ -129,6 +131,10 @@ function CommentRow({
   const keepSticker = useKeepSticker();
   const keeping = sticker ? keepSticker(sticker) : null;
   const mine = c.authorId === user?.id;
+  const place = thread.surface === 'library' ? 'comment' : 'image_comment';
+  const mentions = useMentionsOf(place, c.id, c.mentions);
+  const takeOut = useTakeOut(place, c.id, c.mentions);
+  const people = usePeopleActions();
   const size = nested ? REPLY_AVATAR : AVATAR;
   const loading = thread.loadingReplies.includes(c.id);
   /*
@@ -148,6 +154,7 @@ function CommentRow({
       : [
           ...(c.body?.trim() ? [{ name: 'copy', label: t('chat.copy'), onPress: () => void Clipboard.setStringAsync(c.body ?? '') }] : []),
           ...(keeping ? [{ name: 'keep', label: t(keeping.on ? 'letters.sticker.unfavourite' : 'letters.sticker.favourite'), onPress: keeping.toggle }] : []),
+          ...(takeOut ? [{ name: 'mention', label: t('mention.takeOut'), onPress: takeOut }] : []),
           ...(mine
             ? [{ name: 'delete', label: t('common.delete'), destructive: true, onPress: () => thread.confirmDelete(c) }]
             : [{ name: 'report', label: t('moderation.reportComment'), destructive: true, onPress: () => onReport(c) }]),
@@ -214,8 +221,7 @@ function CommentRow({
             onLongPress={options.length > 0 ? () => openOptions(options) : undefined}
             delayLongPress={HOLD_MS}
             disabled={options.length === 0}
-            accessibilityActions={options.length > 0 ? options.map((a) => ({ name: a.name, label: a.label })) : undefined}
-            onAccessibilityAction={(e: AccessibilityActionEvent) => options.find((a) => a.name === e.nativeEvent.actionName)?.onPress()}
+            {...withActions({}, [...options, ...(removed ? [] : people(c.body, mentions))])}
             testID={`comment-words-${c.id}`}
           >
             {sticker ? (
@@ -228,7 +234,13 @@ function CommentRow({
                 <Text style={[styles.body, styles.voiceText, dir.text, { color: colors.textPrimary }]}>{text}</Text>
               </View>
             ) : (
-              <Text style={[styles.body, removed ? dir.text : dir.free, { color: removed ? colors.textSecondary : colors.textPrimary }]}>{text}</Text>
+              <MentionText
+                text={text}
+                mentions={removed ? undefined : mentions}
+                look={{ color: colors.accentText }}
+                onHold={options.length > 0 ? () => openOptions(options) : undefined}
+                style={[styles.body, removed ? dir.text : dir.free, { color: removed ? colors.textSecondary : colors.textPrimary }]}
+              />
             )}
           </Pressable>
         ) : null}
@@ -337,6 +349,7 @@ export function CommentComposer({
   const postsOff = useParentalOff('posts');
   const { user } = useAuth();
   const target = thread.replyingTo;
+  const naming = useMentioning(value, onChangeText);
   /* A guest sees where a comment would go, and tapping it offers an account rather than a field that would be refused. */
   if (isGuest) {
     return (
@@ -390,6 +403,7 @@ export function CommentComposer({
       {user?.minor === true ? (
         <Text style={[styles.note, dir.text, { color: colors.textSecondary }]}>{t('comments.friendsOnly')}</Text>
       ) : null}
+      <MentionPeople of={naming} style={styles.naming} />
       {/* Out of the way while a recording runs, but there, so its words and the keyboard are kept. */}
       <View style={[styles.composer, dir.row === 'row-reverse' ? styles.composerRtl : null, { flexDirection: dir.row, backgroundColor: field }, voice?.recording && styles.away]}>
         <TextInput
@@ -400,6 +414,7 @@ export function CommentComposer({
           accessibilityLabel={target ? t('comments.replyingTo', { name: target.name }) : placeholder}
           value={value}
           onChangeText={onChangeText}
+          {...naming.field}
           multiline
           maxLength={maxLength}
           nativeID={BAR_FIELD}
@@ -475,6 +490,8 @@ const styles = StyleSheet.create({
   repliesRight: { marginRight: AVATAR + spacing.sm },
   composerWrap: { gap: spacing.sm, paddingTop: spacing.sm },
   held: { marginHorizontal: spacing.md },
+  // Across the whole page, its own room being what parts it from the field.
+  naming: { marginBottom: -spacing.sm, marginHorizontal: -layout.gutter },
   replying: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, paddingHorizontal: spacing.md },
   replyingText: { flex: 1, fontSize: typography.sizes.text },
   note: { paddingHorizontal: spacing.md, fontSize: typography.sizes.text },

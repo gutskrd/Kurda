@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useFocusEffect, useNavigation } from '@react-navigation/native';
 import type { FriendStatus } from '@kurda/shared';
-import { FlatList, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
+import { FlatList } from '../theme/Scroll';
 import { Text } from '../theme/Text';
 import { Rise } from '../theme/MotionParts';
 import { useListEntrance } from '../theme/animate';

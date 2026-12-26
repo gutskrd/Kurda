@@ -25,6 +25,7 @@ const BY_KIND: Readonly<Record<string, Exclude<NoticeFilter, 'all'>>> = {
   play_invite: 'games',
   friend_request: 'people',
   gift: 'people',
+  mention: 'people',
   letter: 'people',
   group_request: 'people',
   group_request_approved: 'people',

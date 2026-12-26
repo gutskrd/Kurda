@@ -72,6 +72,9 @@ export const PUSH_LINES = [
   'togetherAsked',
   'togetherBuilt',
   'togetherCheered',
+  'mentionedPost',
+  'mentionedComment',
+  'mentionedBio',
   'plusTrialEnds',
 ] as const;
 
@@ -307,6 +310,10 @@ function sayWhat(data: Readonly<Record<string, string>>, reader: PushReader, dat
       return say('togetherBuilt', {});
     case 'together_cheer':
       return say('togetherCheered', { name: named(data.fromName) });
+    case 'mention': {
+      const line = data.where === 'comment' ? 'mentionedComment' : data.where === 'bio' ? 'mentionedBio' : 'mentionedPost';
+      return say(line, { name: named(data.fromName) });
+    }
     case 'plus_trial_ends':
       return say('plusTrialEnds', { date: dayOf(data.at, dating) });
     default:

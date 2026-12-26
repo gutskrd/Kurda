@@ -1,5 +1,5 @@
 import { useRef, useState, type ComponentProps } from 'react';
-import { Animated, ScrollView, StyleSheet, View } from 'react-native';
+import { Animated, StyleSheet, View } from 'react-native';
 import { PEEKING, STICKER_TRAYS, sendsAlone, type StickerKind, type StickerTray as Tray } from '@kurda/shared';
 import { MIN_TOUCH_TARGET, decorative, reachRoom } from '../a11y/a11y';
 import { haptic } from '../feedback/haptics';
@@ -7,6 +7,7 @@ import { useI18n } from '../i18n/I18nContext';
 import type { TranslationKey } from '../i18n/translations';
 import { useDirection } from '../reports/direction';
 import { BottomSheet, SheetScrollView } from '../theme/BottomSheet';
+import { ScrollView } from '../theme/Scroll';
 import { ErrorRetry } from '../theme/glass';
 import { Icon } from '../theme/Icon';
 import { PressableScale } from '../theme/MotionParts';

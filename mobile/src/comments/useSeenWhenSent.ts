@@ -1,6 +1,6 @@
 import { useEffect, useRef, type RefObject } from 'react';
-import type { ScrollView } from 'react-native';
 import { useReducedMotion } from '../a11y/useReducedMotion';
+import type { ScrollView } from '../theme/Scroll';
 import type { CommentThread } from './useCommentThread';
 
 /**

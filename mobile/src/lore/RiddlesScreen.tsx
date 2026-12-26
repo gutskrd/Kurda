@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useFocusEffect, useNavigation } from '@react-navigation/native';
-import { ScrollView, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
+import { ScrollView } from '../theme/Scroll';
 import { Text } from '../theme/Text';
 import { RIDDLE_DIFFICULTIES, type GameDialect, type RiddleCard, type RiddleDifficulty, type RiddleList } from '@kurda/shared';
 import { MIN_TOUCH_TARGET } from '../a11y/a11y';

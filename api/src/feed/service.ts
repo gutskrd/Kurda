@@ -8,6 +8,7 @@ import {
   type FeedPeriod,
   type FeedSort,
   type LetterDecor,
+  type Mention,
   type PostGifts,
 } from '@kurda/shared';
 import type { PublicUrl } from '../cosmetics/access.js';
@@ -16,6 +17,7 @@ import { isNotKnownAdultUser, writtenForSql } from '../users/age.js';
 import { notBlockedSql } from '../friends/blocked.js';
 import { postGiftsFor } from '../gifts/posts.js';
 import { readableCommentCounts } from '../social/comment-counts.js';
+import { mentionsIn } from '../social/mentions.js';
 import { pictureStateSql } from '../media/postMedia.js';
 import { othersFirstSql } from '../library/first-posts.js';
 import { OPEN_ANSWERS, answerRuleColumnsSql, answersFrom, type AnswerRuleRow, type PostAnswers } from '../library/answers.js';
@@ -113,6 +115,8 @@ export interface FeedItem extends PostAnswers {
   title: string | null;
   /** the text, trimmed for a card — the full thing lives on the post's page */
   excerpt: string | null;
+  /** whom the title and the excerpt may mention, as this reader may see them; absent when nobody */
+  mentions?: Mention[];
   /** The first picture, for apps installed before posts could have several. */
   imageUrl: string | null;
   /** the first picture's alt text — what a screen reader says for `imageUrl` */
@@ -471,7 +475,11 @@ export class FeedService {
     // a few lookups for the whole page, not a few per card
     const counted = (type: 'library' | 'image') =>
       readableCommentCounts(this.pool, type, rows.filter((r) => r.source === type).map((r) => ({ id: r.id, stored: r.comment_count })), viewerId);
-    const [authors, libraryEngagement, imageEngagement, pictures, { decors, answers, first }, gifts, libraryComments, imageComments] = await Promise.all([
+    const named = (type: 'library' | 'image') =>
+      mentionsIn(this.pool, type === 'library' ? 'post' : 'image', rows.filter((r) => r.source === type).map((r) => ({ id: r.id, text: [r.title, r.body] })), viewerId);
+    const [
+      authors, libraryEngagement, imageEngagement, pictures, { decors, answers, first }, gifts, libraryComments, imageComments, libraryNamed, imageNamed,
+    ] = await Promise.all([
       loadAuthors(this.pool, rows.flatMap((r) => [r.author_id, ...repostersOf(r)]), publicUrl, viewerId),
       this.engagement.forPosts(viewerId, 'library', libraryIds, publicUrl),
       this.engagement.forPosts(viewerId, 'image', rows.filter((r) => r.source === 'image').map((r) => r.id), publicUrl),
@@ -480,6 +488,8 @@ export class FeedService {
       postGiftsFor(this.pool, rows.map((r) => ({ type: r.source, id: r.id })), viewerId, publicUrl),
       counted('library'),
       counted('image'),
+      named('library'),
+      named('image'),
     ]);
 
     return rows.map((r) => {
@@ -488,6 +498,7 @@ export class FeedService {
       // an old picture post has its one picture on the row, with no alt text or size
       const oldPicture = r.media ? publicUrl(r.media) : null;
       const shown = pictures.get(r.id);
+      const mentions = (isImage ? imageNamed : libraryNamed).get(r.id);
       let images: FeedImage[] = shown?.images ?? [];
       if (isImage) images = oldPicture ? [{ url: oldPicture, alt: null, width: null, height: null }] : [];
       return {
@@ -498,6 +509,7 @@ export class FeedService {
         author: authors.get(r.author_id) ?? unknownAuthor(r.author_id),
         title: r.title,
         excerpt: excerpt(r.body),
+        ...(mentions ? { mentions } : {}),
         imageUrl: images[0]?.url ?? null,
         imageAlt: images[0]?.alt ?? null,
         images,

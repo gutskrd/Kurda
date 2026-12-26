@@ -11,7 +11,7 @@ vi.mock('@react-native-community/netinfo', () => import('../../reports/testing/n
 vi.mock('../../auth/AuthContext', () => import('../../reports/testing/auth'));
 vi.mock('@react-navigation/native', () => import('../../play/testing/navigation'));
 import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react';
-import { DEFAULT_PAPER, type LetterDecor } from '@kurda/shared';
+import { DEFAULT_PAPER, mentionInk, type LetterDecor } from '@kurda/shared';
 import { navigation } from '../../play/testing/navigation';
 import { fail, fakeClient, ok, testAuth } from '../../reports/testing/auth';
 import { NO_ENGAGEMENT } from '../types';
@@ -54,6 +54,25 @@ const keys = () => within(screen.getByTestId('page-rail')).getAllByRole('button'
 
 /** A colour as the browser reports it back. */
 const rgb = (hex: string): string => `rgb(${[1, 3, 5].map((at) => parseInt(hex.slice(at, at + 2), 16)).join(', ')})`;
+
+describe('a post that mentions people', () => {
+  const called = { excerpt: 'Spas @berfin!', mentions: [{ name: 'berfin', userId: 'u5' }, { name: 'rojda', userId: 'me' }] };
+
+  it('opens them from their name on the paper, in the paper’s own green', () => {
+    open(page(called));
+    const name = screen.getByRole('link', { name: '@berfin' });
+    expect(getComputedStyle(name).color).toBe(rgb(mentionInk(DEFAULT_PAPER).color));
+    fireEvent.click(name);
+    expect(navigation.navigate).toHaveBeenCalledWith('UserProfile', { userId: 'u5' });
+  });
+
+  it('opens them from the words over a picture', () => {
+    open(page({ ...called, images: [picture], imageUrl: picture.url }));
+    fireEvent.click(within(screen.getByTestId('page-caption')).getByRole('link', { name: '@berfin' }));
+    expect(navigation.navigate).toHaveBeenCalledTimes(1);
+    expect(navigation.navigate).toHaveBeenCalledWith('UserProfile', { userId: 'u5' });
+  });
+});
 
 describe('a post as a page', () => {
   it('says its words and who wrote them, with everything to do with it at the side', async () => {

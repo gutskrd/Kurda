@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
-import { ScrollView, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
+import { StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { ScrollView } from '../../theme/Scroll';
 import { Text } from '../../theme/Text';
 import { Pressable } from '../../theme/Pressable';
 import type { StoryDetail, StoryGameView } from '@kurda/shared';

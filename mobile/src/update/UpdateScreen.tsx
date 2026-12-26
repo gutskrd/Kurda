@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Animated, AppState, BackHandler, Linking, Platform, ScrollView, StyleSheet, View } from 'react-native';
+import { Animated, AppState, BackHandler, Linking, Platform, StyleSheet, View } from 'react-native';
+import { ScrollView } from '../theme/Scroll';
 import { Text } from '../theme/Text';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { AppUpdate } from '@kurda/shared';

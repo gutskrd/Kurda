@@ -1,6 +1,6 @@
 /** Pure social view helpers, with no React Native. */
 
-import { compactCount, type FriendStatus } from '@kurda/shared';
+import { compactCount, type FriendStatus, type MentionRule } from '@kurda/shared';
 import type { TranslationKey } from '../i18n/translations';
 import type { Translate } from '../api/errors';
 
@@ -50,6 +50,13 @@ export function visibilityOffered(visibility: Visibility, minor: boolean, under1
   if (under16 && visibility === 'members') return false;
   return !(minor && visibility === 'everyone');
 }
+
+/** Who may mention somebody, in the words of who may see a day. */
+export const MENTION_LABEL: Record<MentionRule, TranslationKey> = {
+  everyone: 'roj.who.everyone',
+  friends: 'roj.who.friends',
+  nobody: 'roj.who.nobody',
+};
 
 export const VISIBILITY_LABEL: Record<Visibility, TranslationKey> = {
   everyone: 'settings.visibility.everyone',

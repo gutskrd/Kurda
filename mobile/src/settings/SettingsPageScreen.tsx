@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { Text } from '../theme/Text';
 import { useAuth } from '../auth/AuthContext';
-import { offeredLocales } from '@kurda/shared';
+import { MENTION_RULES, offeredLocales, type MentionRule } from '@kurda/shared';
 import { birthMonthLabel } from '../auth/birthMonth';
 import { haptic } from '../feedback/haptics';
 import { playSound } from '../feedback/sounds';
@@ -16,7 +16,7 @@ import { KeyboardSettingsList } from '../keyboard/KeyboardSettings';
 import { SUPPORT_EMAIL } from '../legal/links';
 import { useDirection } from '../reports/direction';
 import { CREDIT_LINES, splitCredit } from '../screens/credits';
-import { VISIBILITIES, VISIBILITY_HINT, VISIBILITY_LABEL, visibilityOffered, type Visibility } from '../social/format';
+import { MENTION_LABEL, VISIBILITIES, VISIBILITY_HINT, VISIBILITY_LABEL, visibilityOffered, type Visibility } from '../social/format';
 import { PREFERENCE_LABEL, THEME_PREFERENCES, type ThemePreference } from '../theme/appearance';
 import { BottomSheet } from '../theme/BottomSheet';
 import { ClayButton } from '../theme/glass';
@@ -70,6 +70,7 @@ export const SETTINGS_PAGES = [
   'leagues',
   'homeToday',
   'visibility',
+  'mentions',
   'giftLimit',
   'credits',
   'purchases',
@@ -117,6 +118,7 @@ const PAGES: Record<Exclude<SettingsPageKey, 'parentalConnect' | 'parentalCode' 
   leagues: { title: 'settings.leagues.title', Body: LeaguesList },
   homeToday: { title: 'settings.homeToday.title', Body: HomeTodayList },
   visibility: { title: 'settings.privacy.title', Body: VisibilityList },
+  mentions: { title: 'settings.mentions.title', Body: MentionList },
   giftLimit: { title: 'settings.giftLimit.title', Body: GiftLimitPage },
   credits: { title: 'settings.credits.title', Body: Credits },
   purchases: { title: 'checkout.history.title', Body: PurchaseHistory },
@@ -323,6 +325,26 @@ function VisibilityList(): React.JSX.Element {
           <ClayButton label={t('settings.visibility.membersSheet.confirm')} variant="outline" onPress={confirm} testID="visibility-members-show" />
         </View>
       </BottomSheet>
+    </SettingsSection>
+  );
+}
+
+/** Who may mention you. A name nobody may mention is left as plain text, wherever it was written. */
+function MentionList(): React.JSX.Element {
+  const { t } = useI18n();
+  const { mentions, minor, failed, retry, changeMentions } = useMyAccount();
+  return (
+    <SettingsSection first footer={t('settings.mentions.help')}>
+      <SettingsChoice<MentionRule>
+        label={t('settings.mentions.title')}
+        options={MENTION_RULES}
+        value={mentions}
+        labelOf={(rule) => t(MENTION_LABEL[rule])}
+        isDisabled={(rule) => minor && rule === 'everyone'}
+        onChange={changeMentions}
+      />
+      {mentions === null && failed ? <NotRead failed={failed} retry={retry} /> : null}
+      {minor ? <SettingsNote>{t('settings.mentions.minorHint')}</SettingsNote> : null}
     </SettingsSection>
   );
 }

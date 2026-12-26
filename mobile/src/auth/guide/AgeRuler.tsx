@@ -1,14 +1,6 @@
 import { memo, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import {
-  Animated,
-  ScrollView,
-  StyleSheet,
-  View,
-  type AccessibilityActionEvent,
-  type NativeScrollEvent,
-  type NativeSyntheticEvent,
-  type ViewStyle,
-} from 'react-native';
+import { Animated, StyleSheet, View, type AccessibilityActionEvent, type NativeScrollEvent, type NativeSyntheticEvent, type ViewStyle } from 'react-native';
+import { ScrollView } from '../../theme/Scroll';
 import { Text } from '../../theme/Text';
 import { haptic } from '../../feedback/haptics';
 import { formatNumber } from '../../i18n/format';
@@ -149,6 +141,7 @@ export function AgeRuler({
           <Animated.ScrollView
             ref={scroller}
             horizontal
+            keyboardShouldPersistTaps="handled"
             snapToInterval={RULER.tick}
             snapToAlignment="start"
             decelerationRate="fast"
