@@ -1,26 +1,7 @@
 import { useMemo, useState } from 'react';
 import { foldForSearch } from '@kurda/shared';
 import { api, ApiError } from '../api';
-import {
-  Badge,
-  Banner,
-  Button,
-  Checkbox,
-  Drawer,
-  FieldRow,
-  FormActions,
-  Icon,
-  Section,
-  Select,
-  Table,
-  TextInput,
-  Textarea,
-  errorLine,
-  useDialogs,
-  useLoad,
-  useToast,
-  type Column,
-} from '../ui';
+import { Badge, Banner, Button, Checkbox, Drawer, FieldRow, FilterFold, FormActions, Icon, Section, Select, Switch, Table, Textarea, TextInput, errorLine, useDialogs, useLoad, useToast, type Column } from '../ui';
 
 type Language = 'kmr' | 'ckb';
 type Source = 'story' | 'lesson' | 'proverb' | 'riddle';
@@ -260,39 +241,43 @@ export function RaceTexts(): React.JSX.Element {
       >
         <div className="table-tools">
           <div className="search-box">
-            <Icon name="search" size={16} />
+            <Icon name="search" size={18} />
             <input type="search" aria-label="Search race texts" placeholder="Search titles and texts" value={q} onChange={(e) => filtered(setQ)(e.target.value)} />
           </div>
-          <select aria-label="Filter by variety" value={language} onChange={(e) => filtered(setLanguage)(e.target.value as Language | 'all')}>
-            <option value="all">Both varieties</option>
-            {(Object.keys(LANGUAGE_LABEL) as Language[]).map((l) => (
-              <option key={l} value={l}>
-                {LANGUAGE_LABEL[l]}
-              </option>
-            ))}
-          </select>
-          <select aria-label="Filter by length" value={length} onChange={(e) => filtered(setLength)(e.target.value as typeof length)}>
-            <option value="all">Any length</option>
-            {[1, 2, 3].map((d) => (
-              <option key={d} value={String(d)}>
-                {LENGTH_LABEL[d]}
-              </option>
-            ))}
-          </select>
-          <select aria-label="Filter by where it came from" value={origin} onChange={(e) => filtered(setOrigin)(e.target.value as typeof origin)}>
-            <option value="all">From anywhere</option>
-            <option value="here">Written here</option>
-            {(Object.keys(SOURCE_LABEL) as Source[]).map((k) => (
-              <option key={k} value={k}>
-                {SOURCE_LABEL[k]}
-              </option>
-            ))}
-          </select>
-          <select aria-label="Filter by status" value={state} onChange={(e) => filtered(setState)(e.target.value as typeof state)}>
-            <option value="all">On and off</option>
-            <option value="on">On</option>
-            <option value="off">Off</option>
-          </select>
+          <FilterFold on={[language, length, origin, state].filter((v) => v !== 'all').length}>
+            <div className="tool-row">
+              <select aria-label="Filter by variety" value={language} onChange={(e) => filtered(setLanguage)(e.target.value as Language | 'all')}>
+                <option value="all">Both varieties</option>
+                {(Object.keys(LANGUAGE_LABEL) as Language[]).map((l) => (
+                  <option key={l} value={l}>
+                    {LANGUAGE_LABEL[l]}
+                  </option>
+                ))}
+              </select>
+              <select aria-label="Filter by length" value={length} onChange={(e) => filtered(setLength)(e.target.value as typeof length)}>
+                <option value="all">Any length</option>
+                {[1, 2, 3].map((d) => (
+                  <option key={d} value={String(d)}>
+                    {LENGTH_LABEL[d]}
+                  </option>
+                ))}
+              </select>
+              <select aria-label="Filter by where it came from" value={origin} onChange={(e) => filtered(setOrigin)(e.target.value as typeof origin)}>
+                <option value="all">From anywhere</option>
+                <option value="here">Written here</option>
+                {(Object.keys(SOURCE_LABEL) as Source[]).map((k) => (
+                  <option key={k} value={k}>
+                    {SOURCE_LABEL[k]}
+                  </option>
+                ))}
+              </select>
+              <select aria-label="Filter by status" value={state} onChange={(e) => filtered(setState)(e.target.value as typeof state)}>
+                <option value="all">On and off</option>
+                <option value="on">On</option>
+                <option value="off">Off</option>
+              </select>
+            </div>
+          </FilterFold>
         </div>
         <Table
           caption="Race texts"
@@ -309,10 +294,8 @@ export function RaceTexts(): React.JSX.Element {
             t.source ? (
               // a built-in text would come back with the next update if deleted, so it is switched off instead
               <>
-                <Button onClick={() => void toggle(t)} busy={busy === t.id}>
-                  {t.active ? 'Switch off' : 'Switch on'}
-                </Button>
                 <Button onClick={() => setEditing(t)}>Edit</Button>
+                <Switch on={t.active} label={t.title} busy={busy === t.id} onToggle={() => void toggle(t)} />
               </>
             ) : (
               <>
@@ -467,7 +450,7 @@ function TextForm({
             options={(Object.keys(LANGUAGE_LABEL) as Language[]).map((l) => ({ value: l, label: LANGUAGE_LABEL[l] }))}
           />
         </FieldRow>
-        <Checkbox label="Active" hint="In play. Turn it off to take the text out of races and keep it." checked={form.active} onChange={(v) => set('active', v)} />
+        <Checkbox toggle label="Active" hint="In play. Turn it off to take the text out of races and keep it." checked={form.active} onChange={(v) => set('active', v)} />
 
         {problem && (
           <div className="field-error" role="alert">

@@ -17,7 +17,7 @@ import {
   type TextFacts,
 } from '../stories';
 import { localeName } from '../format';
-import { Badge } from '../ui';
+import { Badge, LineInput } from '../ui';
 import { Field, ProblemList, ReadOnly, described, type FieldProblems, type ProblemsAt } from './StoryEditorFields';
 
 /** The text, its length and sections, and each paragraph's sentences as the reader and the audio studio cut them. */
@@ -243,7 +243,7 @@ function GlossaryRow({
               </Badge>
             )}
           </div>
-          <input
+          <LineInput
             {...described(`${base}.term`, termProblems)}
             readOnly={ro}
             lang={script.lang}
@@ -258,7 +258,7 @@ function GlossaryRow({
         </div>
         <div className="st-field">
           <label htmlFor={fieldId(`${base}.meanings.en`)}>Meaning in English</label>
-          <input
+          <LineInput
             {...described(`${base}.meanings.en`, at(`${base}.meanings.en`))}
             readOnly={ro}
             lang="en"
@@ -284,7 +284,7 @@ function GlossaryRow({
           <div key={locale} className="st-gloss-extra">
             <div className="st-field">
               <label htmlFor={fieldId(path)}>Meaning in {localeName(locale)}</label>
-              <input
+              <LineInput
                 {...described(path, at(path))}
                 readOnly={ro}
                 lang={locale}

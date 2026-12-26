@@ -104,12 +104,12 @@ export function AiModeration(): React.JSX.Element {
         f.caseId ? (
           <a className="table-link" href={`#/moderation/${encodeURIComponent(f.caseId)}`}>
             See it on its case
-            <Icon name="chevronRight" size={16} />
+            <Icon name="chevronRight" size={18} />
           </a>
         ) : (
           <a className="table-link" href={`#/${PICTURES_PAGE}`}>
             See it in Picture checks
-            <Icon name="chevronRight" size={16} />
+            <Icon name="chevronRight" size={18} />
           </a>
         ),
     },

@@ -102,10 +102,10 @@ async function fillRiddle(page: HTMLElement): Promise<void> {
   const answer = fieldset(page, 'The answer');
   await type(page.querySelector('input:not([type])[required]'), 'kmr-si');
   await type(question.querySelector('textarea'), riddlePayload.question);
-  await type(question.querySelector('input[aria-label="Hint 1"]'), riddlePayload.hints[0]!);
-  await type(answer.querySelector('input[required]'), 'Sî');
-  await type(answer.querySelector('input[aria-label="Accepted form 1"]'), 'sî');
-  await type(answer.querySelector('textarea'), riddlePayload.explanation);
+  await type(question.querySelector('[aria-label="Hint 1"]'), riddlePayload.hints[0]!);
+  await type(answer.querySelector('textarea[required]'), 'Sî');
+  await type(answer.querySelector('[aria-label="Accepted form 1"]'), 'sî');
+  await type(answer.querySelector('textarea[rows="3"]'), riddlePayload.explanation);
 }
 
 describe('a riddle', () => {
@@ -115,15 +115,15 @@ describe('a riddle', () => {
     expect(page.querySelector('.gc-json')).toBeNull();
     const question = fieldset(page, 'The question');
     const answer = fieldset(page, 'The answer');
-    expect(question.querySelector('input[aria-label="Hint 1"]')).not.toBeNull();
+    expect(question.querySelector('[aria-label="Hint 1"]')).not.toBeNull();
     expect(question.querySelector('[aria-label^="Accepted form"]')).toBeNull();
-    expect(answer.querySelector('input[aria-label="Accepted form 1"]')).not.toBeNull();
-    expect(answer.querySelector('input[aria-label="Hint 1"]')).toBeNull();
+    expect(answer.querySelector('[aria-label="Accepted form 1"]')).not.toBeNull();
+    expect(answer.querySelector('[aria-label="Hint 1"]')).toBeNull();
 
     await fillRiddle(page);
-    await type(answer.querySelector('input[aria-label="Accepted form 1"]'), 'سێبەر');
+    await type(answer.querySelector('[aria-label="Accepted form 1"]'), 'سێبەر');
     expect(text(page)).toContain('write this in Kurmancî’s Latin letters only');
-    await type(answer.querySelector('input[aria-label="Accepted form 1"]'), 'sî');
+    await type(answer.querySelector('[aria-label="Accepted form 1"]'), 'sî');
     // Hard: the level select follows, and cannot be chosen apart from it.
     await pick(page, 'hard');
     const level = [...page.querySelectorAll('select')].find((s) => [...s.options].some((o) => o.textContent === 'Level 5'))!;
@@ -148,7 +148,7 @@ describe('a riddle', () => {
     await pick(page, 'traditional');
     expect(text(page)).toContain('a traditional or regional one names at least one source');
     await click(button(page, 'Add a source'));
-    await type(page.querySelector('.gc-card input[required]'), 'A collection of riddles');
+    await type(page.querySelector('.gc-card :is(input, textarea)[required]'), 'A collection of riddles');
     await type(page.querySelector('input[type="url"]'), 'http://example.org');
     expect(text(page)).toContain('use an https:// address');
     await type(page.querySelector('input[type="url"]'), 'https://example.org/riddles');
@@ -187,7 +187,7 @@ describe('a published riddle’s translations', () => {
     expect(text(form)).toContain('Not translated yet');
     // Each hint is shown beside the Kurdish it translates.
     expect(text(form)).toContain(riddlePayload.hints[1]);
-    const inputs = form.querySelectorAll<HTMLInputElement | HTMLTextAreaElement>('input[lang="de"], textarea[lang="de"]');
+    const inputs = form.querySelectorAll<HTMLInputElement | HTMLTextAreaElement>(':is(input, textarea)[lang="de"]');
     await type(inputs[0], de.question);
     await type(inputs[1], de.hints[0]!);
     await type(inputs[2], de.hints[1]!);
@@ -212,7 +212,7 @@ describe('a published riddle’s translations', () => {
     const page = await open(`#/game-content/${ID}`);
     await click([...page.querySelectorAll('[role="tab"]')].find((t) => t.textContent?.startsWith('French')) as HTMLElement);
     const form = page.querySelector('[aria-label="French translation"]') as HTMLElement;
-    const inputs = form.querySelectorAll<HTMLInputElement | HTMLTextAreaElement>('input[lang="fr"], textarea[lang="fr"]');
+    const inputs = form.querySelectorAll<HTMLInputElement | HTMLTextAreaElement>(':is(input, textarea)[lang="fr"]');
     await type(inputs[0], 'Qu’est-ce qui tombe dans l’eau sans se mouiller ?');
     await type(inputs[1], 'Il marche avec toi.');
     await type(inputs[3], 'L’ombre');
@@ -236,11 +236,11 @@ describe('a proverb', () => {
     for (const box of boxes.slice(0, 3)) await click(box);
     expect(boxes[3]!.disabled).toBe(true);
     await click(button(page, 'Add a wording'));
-    expect(page.querySelector('.gc-card input[lang]')!.getAttribute('lang')).toBe('ku');
-    await type(page.querySelector('.gc-card input[lang]'), 'Av dilop dilop dibe gol');
+    expect(page.querySelector('.gc-card :is(input, textarea)[lang]')!.getAttribute('lang')).toBe('ku');
+    await type(page.querySelector('.gc-card :is(input, textarea)[lang]'), 'Av dilop dilop dibe gol');
     expect(text(page)).toContain('Ready to save.');
     await pick(page.querySelector('.gc-card')!, 'ckb');
-    expect(page.querySelector('.gc-card input[lang]')!.getAttribute('dir')).toBe('rtl');
+    expect(page.querySelector('.gc-card :is(input, textarea)[lang]')!.getAttribute('dir')).toBe('rtl');
     expect(text(page)).toContain('write this in Soranî’s Arabic script only');
   });
 });

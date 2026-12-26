@@ -140,7 +140,7 @@ export function ArtPicker({
             onError={() => setBroken(true)}
           />
         ) : (
-          <div className="art-frame-empty">
+          <div className={`art-frame-empty${broken ? '' : ' is-drop'}`}>
             <Icon name="upload" size={22} />
             <span>{broken ? 'This picture can’t be shown here' : `Drop ${names.a} picture here`}</span>
           </div>
@@ -179,7 +179,7 @@ export function ArtPicker({
           </div>
         ) : status.at === 'done' ? (
           <div className="field-hint art-picker-ok">
-            <Icon name="check" size={14} />
+            <Icon name="check" size={16} />
             Stored at {status.art.width}×{status.art.height}, {kb(status.art.bytes)}
             {status.art.trimmed ? ', a sliver trimmed to make it exactly ' + ART_RULES[kind].shape : ''}.
           </div>

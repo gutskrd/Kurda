@@ -78,31 +78,32 @@ export interface NavEntry {
 export const NAV: readonly NavEntry[] = [
   { id: 'dashboard', label: 'Dashboard', group: 'overview', icon: 'home', page: 'dashboard', access: { anyone: true }, keywords: 'home start summary' },
   { id: 'analytics', label: 'Analytics', group: 'overview', icon: 'chart', page: 'analytics', access: need('analytics.view'), keywords: 'dau mau retention funnel' },
+  { id: 'notes', label: 'Notes', group: 'overview', icon: 'note', page: 'notes', access: need('notes.use'), keywords: 'write memo remember team private public' },
 
   // Recording has its own group near the top, opening on each person's own lines before the studio's sides.
-  { id: 'record-people', label: 'Record by person', group: 'record', icon: 'users', page: 'record', access: { anyOf: ['audio.listen', 'audio.record'] }, keywords: 'voice actor people hamo xezo xezal hevalo narrator script lines to record dashboard' },
-  { id: 'record-letters', label: 'Record the alphabet and words', group: 'record', icon: 'letters', page: 'audio', sub: 'letters', access: STUDIO, keywords: 'audio studio letters alphabet words colours numbers days months voice microphone' },
-  { id: 'record-lessons', label: 'Record lesson sentences', group: 'record', icon: 'mic', page: 'audio', sub: 'lessons', access: STUDIO, keywords: 'audio studio words sentences voice microphone' },
-  { id: 'record-conversations', label: 'Record conversations', group: 'record', icon: 'chat', page: 'audio', sub: 'conversations', access: STUDIO, keywords: 'audio studio dialogue conversation parts people voices together microphone' },
-  { id: 'record-stories', label: 'Record story sentences', group: 'record', icon: 'story', page: 'audio', sub: 'stories', access: STUDIO, keywords: 'audio studio stories voice microphone narration' },
-  { id: 'record-dictionary', label: 'Dictionary pronunciations', group: 'record', icon: 'words', page: 'audio', sub: 'dictionary', access: STUDIO, keywords: 'audio studio speakers words pronunciation' },
+  { id: 'record-people', label: 'By person', title: 'Record by person', group: 'record', icon: 'person', page: 'record', access: { anyOf: ['audio.listen', 'audio.record'] }, keywords: 'voice actor people hamo xezo xezal hevalo narrator script lines to record dashboard' },
+  { id: 'record-letters', label: 'Alphabet and words', title: 'Record the alphabet and words', group: 'record', icon: 'words', page: 'audio', sub: 'letters', access: STUDIO, keywords: 'audio studio letters alphabet words colours numbers days months voice microphone' },
+  { id: 'record-lessons', label: 'Lesson sentences', title: 'Record lesson sentences', group: 'record', icon: 'book', page: 'audio', sub: 'lessons', access: STUDIO, keywords: 'audio studio words sentences voice microphone' },
+  { id: 'record-conversations', label: 'Conversations', title: 'Record conversations', group: 'record', icon: 'chat', page: 'audio', sub: 'conversations', access: STUDIO, keywords: 'audio studio dialogue conversation parts people voices together microphone' },
+  { id: 'record-stories', label: 'Story sentences', title: 'Record story sentences', group: 'record', icon: 'story', page: 'audio', sub: 'stories', access: STUDIO, keywords: 'audio studio stories voice microphone narration' },
+  { id: 'record-dictionary', label: 'Dictionary pronunciations', group: 'record', icon: 'speaker', page: 'audio', sub: 'dictionary', access: STUDIO, keywords: 'audio studio speakers words pronunciation' },
   { id: 'record-characters', label: 'Characters', group: 'record', icon: 'face', page: 'audio', sub: 'characters', access: { anyOf: ['audio.listen', 'audio.characters'] }, keywords: 'audio studio speakers hevalo hamo xezo lip sync mouth timelines' },
 
   { id: 'users', label: 'Users', group: 'people', icon: 'users', page: 'users', access: need('users.view'), keywords: 'accounts people ban mute wallet' },
-  { id: 'first-posts', label: 'First posts', group: 'people', icon: 'chat', page: 'first-posts', access: need('people.welcome'), keywords: 'newcomers welcome new members answer reply comment belonging' },
-  { id: 'email', label: 'Email', group: 'people', icon: 'inbox', page: 'email', access: { anyOf: ['email.read', 'email.settings'] }, keywords: 'support inbox mail sending resend reply' },
-  { id: 'team', label: 'Team', group: 'people', icon: 'shield', page: 'team', access: need('team.manage'), keywords: 'staff admins permissions roles access voices rights invite remove' },
+  { id: 'first-posts', label: 'First posts', group: 'people', icon: 'wave', page: 'first-posts', access: need('people.welcome'), keywords: 'newcomers welcome new members answer reply comment belonging' },
+  { id: 'email', label: 'Email', group: 'people', icon: 'mail', page: 'email', access: { anyOf: ['email.read', 'email.settings'] }, keywords: 'support inbox mail sending resend reply' },
+  { id: 'team', label: 'Team', group: 'people', icon: 'staff', page: 'team', access: need('team.manage'), keywords: 'staff admins permissions roles access voices rights invite remove' },
 
   { id: 'moderation', label: 'Queue', title: 'Moderation queue', group: 'moderation', icon: 'flag', page: 'moderation', access: need('moderation.act'), keywords: 'reports cases moderation' },
   { id: 'picture-checks', label: 'Picture checks', group: 'moderation', icon: 'image', page: 'picture-checks', access: need('moderation.act'), keywords: 'pictures photos images held uploads nudity gore refused asked reported review approve remove' },
   { id: 'appeals', label: 'Appeals', group: 'moderation', icon: 'scale', page: 'appeals', access: need('moderation.act'), keywords: 'review standing sanctions' },
-  { id: 'ban-approvals', label: 'Ban approvals', group: 'moderation', icon: 'approve', page: 'ban-approvals', access: need('moderation.act'), keywords: 'permanent ban second admin' },
-  { id: 'possible-returns', label: 'Possible returns', group: 'moderation', icon: 'users', page: 'possible-returns', access: need('moderation.act'), keywords: 'same person evasion new account held hold device returning' },
-  { id: 'aimod', label: 'Automated flags', group: 'moderation', icon: 'shield', page: 'aimod', access: need('moderation.act'), keywords: 'ai text image flags' },
+  { id: 'ban-approvals', label: 'Ban approvals', group: 'moderation', icon: 'gavel', page: 'ban-approvals', access: need('moderation.act'), keywords: 'permanent ban second admin' },
+  { id: 'possible-returns', label: 'Possible returns', group: 'moderation', icon: 'returns', page: 'possible-returns', access: need('moderation.act'), keywords: 'same person evasion new account held hold device returning' },
+  { id: 'aimod', label: 'Automated flags', group: 'moderation', icon: 'shield-alert', page: 'aimod', access: need('moderation.act'), keywords: 'ai text image flags' },
   { id: 'antibot', label: 'Bot flags', group: 'moderation', icon: 'bot', page: 'antibot', access: need('antibot.review'), keywords: 'antibot spam bots' },
   { id: 'feedback', label: 'Feedback', group: 'moderation', icon: 'star', page: 'feedback', access: need('feedback.read'), keywords: 'ratings stars reviews inbox' },
-  { id: 'playbook', label: 'Playbook', group: 'moderation', icon: 'book', page: 'playbook', access: need('moderation.act'), keywords: 'csam self-harm child safety how to help' },
-  { id: 'safety-reviews', label: 'Safety reviews', group: 'moderation', icon: 'lock', page: 'safety-reviews', access: need('moderation.act'), keywords: 'read letters private messages chats dm review grant police legal request child safety' },
+  { id: 'playbook', label: 'Playbook', group: 'moderation', icon: 'notebook', page: 'playbook', access: need('moderation.act'), keywords: 'csam self-harm child safety how to help' },
+  { id: 'safety-reviews', label: 'Safety reviews', group: 'moderation', icon: 'lifebuoy', page: 'safety-reviews', access: need('moderation.act'), keywords: 'read letters private messages chats dm review grant police legal request child safety' },
 
   { id: 'lessons', label: 'Lessons', group: 'content', icon: 'book', page: 'lessons', access: need('content.edit'), keywords: 'content exercises courses' },
   { id: 'stories', label: 'Stories', group: 'content', icon: 'story', page: 'stories', access: need('stories.edit'), keywords: 'reading quiz' },
@@ -113,27 +114,27 @@ export const NAV: readonly NavEntry[] = [
   { id: 'wordle', label: 'Peyvok', group: 'games', icon: 'grid', page: 'wordle', access: need('words.edit'), keywords: 'coverage word game' },
   { id: 'rhyme', label: 'Rhyme', group: 'games', icon: 'rhyme', page: 'rhyme', access: need('words.edit'), keywords: 'rhymes base words' },
   { id: 'race', label: 'Race texts', group: 'games', icon: 'keyboard', page: 'race', access: need('words.edit'), keywords: 'typing race' },
-  { id: 'game-content', label: 'Learning game content', title: 'Game content', group: 'games', icon: 'list', page: 'game-content', access: need('content.edit'), keywords: 'learning games sentences passages cards review readiness import build a sentence' },
+  { id: 'game-content', label: 'Learning game content', title: 'Game content', group: 'games', icon: 'game', page: 'game-content', access: need('content.edit'), keywords: 'learning games sentences passages cards review readiness import build a sentence' },
 
-  { id: 'leagues', label: 'Leagues', group: 'progress', icon: 'waves', page: 'leagues', access: need('progress.manage'), keywords: 'weekly groups settle merge promotion xp rankings' },
+  { id: 'leagues', label: 'Leagues', group: 'progress', icon: 'trophy', page: 'leagues', access: need('progress.manage'), keywords: 'weekly groups settle merge promotion xp rankings' },
   { id: 'badges', label: 'Badges', group: 'progress', icon: 'award', page: 'badges', access: need('progress.manage'), keywords: 'achievements rarity catalogue award revoke' },
 
   { id: 'economy', label: 'Overview', title: 'Economy', group: 'economy', icon: 'coins', page: 'economy', access: need('economy.view'), keywords: 'economy supply drift zer' },
   { id: 'shop', label: 'Shop', group: 'economy', icon: 'store', page: 'shop', access: need('shop.manage'), keywords: 'items prices catalogue' },
-  { id: 'pictures', label: 'Pictures', group: 'economy', icon: 'upload', page: 'pictures', access: need('shop.manage'), keywords: 'art images badges emblems frames avatars icons replace upload customise events' },
-  { id: 'earn-rules', label: 'Earn rules', group: 'economy', icon: 'coins', page: 'earn-rules', access: need('earn.manage'), keywords: 'earning zer promotion tournament' },
+  { id: 'pictures', label: 'Pictures', group: 'economy', icon: 'image', page: 'pictures', access: need('shop.manage'), keywords: 'art images badges emblems frames avatars icons replace upload customise events' },
+  { id: 'earn-rules', label: 'Earn rules', group: 'economy', icon: 'earn', page: 'earn-rules', access: need('earn.manage'), keywords: 'earning zer promotion tournament' },
   { id: 'fraud', label: 'Fraud', group: 'economy', icon: 'alert', page: 'fraud', access: need('fraud.review'), keywords: 'purchases holds iap' },
   { id: 'approvals', label: 'Approvals', group: 'economy', icon: 'approve', page: 'approvals', access: need('config.approve'), keywords: 'config second admin pending' },
 
   { id: 'flags', label: 'Feature flags', group: 'settings', icon: 'toggle', page: 'flags', access: need('flags.manage'), keywords: 'experiments a/b tests' },
-  { id: 'offline', label: 'Offline mode', group: 'settings', icon: 'pause', page: 'offline', access: need('maintenance.manage'), keywords: 'maintenance downtime take down closed outage pause message' },
-  { id: 'app-updates', label: 'App updates', group: 'settings', icon: 'download', page: 'app-updates', access: need('appversion.manage'), keywords: 'phone version force update minimum latest store outdated old app' },
+  { id: 'offline', label: 'Offline mode', group: 'settings', icon: 'offline', page: 'offline', access: need('maintenance.manage'), keywords: 'maintenance downtime take down closed outage pause message' },
+  { id: 'app-updates', label: 'App updates', group: 'settings', icon: 'phone', page: 'app-updates', access: need('appversion.manage'), keywords: 'phone version force update minimum latest store outdated old app' },
   { id: 'security-log', label: 'Security log', group: 'settings', icon: 'shield', page: 'security-log', access: need('security.view'), keywords: 'hacks attacks sign-ins failed logins lockouts alerts intruders suspicious' },
-  { id: 'audit', label: 'Audit log', group: 'settings', icon: 'list', page: 'audit', access: need('audit.view'), keywords: 'history trail admin changes' },
+  { id: 'audit', label: 'Audit log', group: 'settings', icon: 'history', page: 'audit', access: need('audit.view'), keywords: 'history trail admin changes' },
   { id: 'access-log', label: 'Access log', group: 'settings', icon: 'eye', page: 'access-log', access: need('messages.grant'), keywords: 'who read letters private messages chats safety reviews transparency' },
-  { id: 'trusted-networks', label: 'Trusted networks', group: 'settings', icon: 'server', page: 'trusted-networks', access: need('networks.manage'), keywords: 'school class shared address sign-up limit allow list' },
+  { id: 'trusted-networks', label: 'Trusted networks', group: 'settings', icon: 'globe', page: 'trusted-networks', access: need('networks.manage'), keywords: 'school class shared address sign-up limit allow list' },
   { id: 'security', label: 'My security', group: 'settings', icon: 'lock', page: 'security', access: { anyone: true }, keywords: '2fa two-factor authenticator' },
-  { id: 'system', label: 'System', group: 'settings', icon: 'server', page: 'system', access: need('system.view'), keywords: 'jobs leaderboards push media storage' },
+  { id: 'system', label: 'System', group: 'settings', icon: 'gear', page: 'system', access: need('system.view'), keywords: 'jobs leaderboards push media storage' },
 ];
 
 /** Every page's guard, including pages reached only from another page or an old address. */
@@ -216,7 +217,7 @@ export function searchNav(entries: readonly NavEntry[], query: string): NavEntry
   if (words.length === 0) return [...entries];
   const groupLabel = (g: NavGroupKey): string => NAV_GROUPS.find((x) => x.key === g)?.label ?? '';
   return entries.filter((n) => {
-    const hay = `${n.label} ${groupLabel(n.group)} ${n.keywords ?? ''}`.toLowerCase();
+    const hay = `${n.label} ${n.title ?? ''} ${groupLabel(n.group)} ${n.keywords ?? ''}`.toLowerCase();
     return words.every((w) => hay.includes(w));
   });
 }

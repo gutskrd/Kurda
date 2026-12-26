@@ -78,7 +78,7 @@ export function VersionsSection({ story, form, dispatch }: { story: AdminStory |
           )}
           <div className="st-link-search">
             <div className="search-box">
-              <Icon name="search" size={16} />
+              <Icon name="search" size={18} />
               <input
                 type="search"
                 aria-label="Find a story to link as another version"

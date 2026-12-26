@@ -9,7 +9,7 @@ import type { CompanionStatus } from '@kurda/shared';
 import { api, ApiError } from '../api';
 import { createPasskey, passkeyName, passkeysSupported, PasskeyProblem, signWithPasskey } from '../passkey';
 import { copyRecoveryCodes, saveRecoveryCodes } from '../recoveryCodes';
-import { Banner, Button, Icon, clockTime, describeError, errorLine, useCountdown } from '../ui';
+import { Banner, Button, CodeField, Icon, clockTime, describeError, errorLine, useCountdown } from '../ui';
 
 /** A step's title that takes the focus as it comes, for a step with no box to type in: a screen reader says where it is. */
 export function FocusedTitle({ children }: { children: ReactNode }): React.JSX.Element {
@@ -531,29 +531,22 @@ function CodeForm({
       <label className="login-label" htmlFor={`${id}-code`}>
         Six-digit code
       </label>
-      <div className="login-input">
-        <input
-          id={`${id}-code`}
-          ref={input}
-          className="code-input"
-          value={code}
-          onChange={(e) => {
-            const next = e.target.value.replace(/\D/g, '').slice(0, 6);
-            setCode(next);
-            // A problem with the last code is gone once a new one is being typed.
-            if (problem) setProblem(null);
-            if (note) setNote(null);
-            // The sixth digit sends it: nothing more to press.
-            if (next.length === 6 && next !== code) void send(next);
-          }}
-          inputMode="numeric"
-          autoComplete="one-time-code"
-          placeholder="000000"
-          aria-invalid={problem ? true : undefined}
-          aria-describedby={problem ? `${id}-problem` : pause ? `${id}-pause` : undefined}
-          autoFocus={autoFocus}
-        />
-      </div>
+      <CodeField
+        id={`${id}-code`}
+        inputRef={input}
+        value={code}
+        state={passed ? 'done' : busy ? 'checking' : problem ? 'wrong' : 'idle'}
+        describedBy={problem ? `${id}-problem` : pause ? `${id}-pause` : undefined}
+        autoFocus={autoFocus}
+        onChange={(next) => {
+          setCode(next);
+          // A problem with the last code is gone once a new one is being typed.
+          if (problem) setProblem(null);
+          if (note) setNote(null);
+          // The sixth digit sends it: nothing more to press.
+          if (next.length === 6 && next !== code) void send(next);
+        }}
+      />
       <Said id={id} pause={pause} paused={paused} problem={problem} note={note} />
       <Button className="login-submit" type="submit" busy={busy} disabled={paused || !ready}>
         {paused ? (

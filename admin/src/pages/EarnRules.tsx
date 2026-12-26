@@ -130,7 +130,7 @@ function RuleForm({ rule, onClose, onSaved }: { rule: EarnRule; onClose: () => v
           <TextInput label="Most a day" hint="Empty for no limit." inputMode="numeric" value={cap} onChange={(e) => setCap(e.target.value.replace(/\D/g, ''))} />
           <TextInput label="Wait between (seconds)" inputMode="numeric" value={wait} onChange={(e) => setWait(e.target.value.replace(/\D/g, ''))} required />
         </FieldRow>
-        <Checkbox label="Paying" hint="Off: the action earns no Zêr until it is switched back on." checked={active} onChange={setActive} />
+        <Checkbox toggle label="Paying" hint="Off: the action earns no Zêr until it is switched back on." checked={active} onChange={setActive} />
         {problem && (
           <p className="field-error" role="alert">
             {problem}

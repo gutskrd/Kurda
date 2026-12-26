@@ -32,6 +32,7 @@ describe('who sees which page — what the API allows, not a guess', () => {
   it('a moderator sees the queue and the people, and not what refuses them', () => {
     expect(ids(MODERATOR)).toEqual([
       'dashboard',
+      'notes',
       'users',
       'first-posts',
       'moderation',
@@ -52,6 +53,7 @@ describe('who sees which page — what the API allows, not a guess', () => {
   it('a content editor sees recording, lessons, stories and the games, and nothing about people', () => {
     expect(ids(EDITOR)).toEqual([
       'dashboard',
+      'notes',
       'record-people',
       'record-letters',
       'record-lessons',
@@ -94,7 +96,7 @@ describe('who sees which page — what the API allows, not a guess', () => {
   });
 
   it('support sees the people, the support inbox and the feedback, a founder the tags', () => {
-    expect(ids(SUPPORT)).toEqual(['dashboard', 'users', 'first-posts', 'email', 'feedback', 'security']);
+    expect(ids(SUPPORT)).toEqual(['dashboard', 'notes', 'users', 'first-posts', 'email', 'feedback', 'security']);
     expect(ids(FOUNDER)).toEqual(['dashboard', 'tags', 'security']);
   });
 

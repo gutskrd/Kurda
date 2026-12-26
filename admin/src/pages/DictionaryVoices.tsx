@@ -193,7 +193,7 @@ function Row({
           aria-label={`Play “${item.headword}”`}
           title="Play"
         >
-          <Icon name={player.playing === item.url ? 'stop' : 'play'} size={16} />
+          <Icon name={player.playing === item.url ? 'stop' : 'play'} size={18} />
         </button>
         <button type="button" className="ghost la-row-main" onClick={onSelect} aria-expanded={selected}>
           <span className="la-text" lang={script.lang} dir={script.dir}>

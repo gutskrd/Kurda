@@ -173,7 +173,7 @@ function LessonListPage({ initialStatus, initialCourse }: { initialStatus: strin
               </a>
             )}
             <div className="search-box">
-              <Icon name="search" size={16} />
+              <Icon name="search" size={18} />
               <input type="search" aria-label="Search lessons" placeholder="Title, skill, unit or id" value={q} onChange={(e) => setQ(e.target.value)} />
             </div>
           </>
@@ -199,16 +199,12 @@ function LessonListPage({ initialStatus, initialCourse }: { initialStatus: strin
                   ? 'No lessons yet. Create the first with “New lesson”.'
                   : `No lesson${course ? ` in ${courseTitle ?? 'this course'}` : ''} is ${STATUS_NAME[status as ContentStatus].toLowerCase()}.`
           }
+          rowLink={(l) => ({ href: `#/lessons/${l.id}`, label: `Open “${l.titleEn}”` })}
           actions={(l) => (
-            <>
-              <a className="button-link" href={`#/lessons/${l.id}`} aria-label={`Open “${l.titleEn}”`}>
-                Open
-              </a>
-              <a className="button-link" href={recordHref(l)} aria-label={`Record the sentences of “${l.titleEn}”`}>
-                <Icon name="mic" />
-                Record
-              </a>
-            </>
+            <a className="button-link" href={recordHref(l)} aria-label={`Record the sentences of “${l.titleEn}”`}>
+              <Icon name="mic" />
+              Record
+            </a>
           )}
         />
       </Section>

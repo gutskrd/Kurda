@@ -1,6 +1,6 @@
 /* ---- Cards from approved words (GameWordCards.tsx): the word picker, and an identity's facts table ---- */
 .gc-words { display: grid; gap: 10px; margin: 12px 0 0; padding: 0; list-style: none; }
-.gc-word { display: grid; gap: 6px; padding: 12px; border: 1px solid var(--separator); border-radius: 12px; }
+.gc-word { display: grid; gap: 6px; padding: 12px; border: 1px solid transparent; border-radius: 12px; background: var(--inset); }
 .gc-word-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 10px; }
 .gc-word-ku { font-size: var(--fs-xl); font-weight: 700; }
 .gc-word .subtle { margin: 0; }

@@ -175,7 +175,7 @@ function SentenceRow({
           aria-label={s.url ? `Play “${s.text}”` : 'No recording yet'}
           title={s.url ? 'Play' : 'No recording yet'}
         >
-          <Icon name={s.url && playing === s.url ? 'stop' : 'play'} size={16} />
+          <Icon name={s.url && playing === s.url ? 'stop' : 'play'} size={18} />
         </button>
         <button type="button" className="ghost la-row-main" onClick={onToggle} aria-expanded={open}>
           <span className="subtle st-audio-where">

@@ -1,6 +1,6 @@
 import { useEffect, useEffectEvent, useState } from 'react';
 import { api } from '../api';
-import { Badge, Button, Checkbox, Drawer, FieldRow, FormActions, PageHeader, Section, Table, TextInput, Time, UserLink, errorLine, useToast, type Column } from '../ui';
+import { Badge, Button, Checkbox, Drawer, FieldRow, FilterFold, FormActions, PageHeader, Section, Table, TextInput, Time, UserLink, errorLine, useToast, type Column } from '../ui';
 import { AuditCheck } from './AuditCheck';
 
 interface AuditRow {
@@ -189,37 +189,39 @@ export function Audit(): React.JSX.Element {
       />
       <AuditCheck />
       <Section>
-        <form
-          className="form"
-          onSubmit={(e) => {
-            e.preventDefault();
-            if (!badAdmin) void load({ action: action.trim(), adminId: adminId.trim(), targetId: targetId.trim() });
-          }}
-        >
-          <FieldRow>
-            <TextInput label="Action starts with" hint="Pick one or type: POST /admin/users…" list="audit-actions" value={action} onChange={(e) => setAction(e.target.value)} autoCapitalize="off" spellCheck={false} />
-            <TextInput
-              label="Admin’s account id"
-              value={adminId}
-              onChange={(e) => setAdminId(e.target.value)}
-              error={badAdmin ? 'A whole account id, or nothing.' : undefined}
-              autoCapitalize="off"
-              spellCheck={false}
-            />
-            <TextInput label="Done to (id, key or SKU)" value={targetId} onChange={(e) => setTargetId(e.target.value)} autoCapitalize="off" spellCheck={false} />
-          </FieldRow>
-          <datalist id="audit-actions">
-            {SUGGESTIONS.map((s) => (
-              <option key={s} value={s} />
-            ))}
-          </datalist>
-          <FormActions>
-            <Checkbox label="Hide sign-ins and dry runs" checked={quiet} onChange={setQuiet} />
-            <Button variant="primary" type="submit" icon="search" busy={loading && !more} disabled={badAdmin}>
-              Search
-            </Button>
-          </FormActions>
-        </form>
+        <FilterFold on={[applied.action, applied.adminId, applied.targetId].filter(Boolean).length}>
+          <form
+            className="form"
+            onSubmit={(e) => {
+              e.preventDefault();
+              if (!badAdmin) void load({ action: action.trim(), adminId: adminId.trim(), targetId: targetId.trim() });
+            }}
+          >
+            <FieldRow>
+              <TextInput label="Action starts with" hint="Pick one or type: POST /admin/users…" list="audit-actions" value={action} onChange={(e) => setAction(e.target.value)} autoCapitalize="off" spellCheck={false} />
+              <TextInput
+                label="Admin’s account id"
+                value={adminId}
+                onChange={(e) => setAdminId(e.target.value)}
+                error={badAdmin ? 'A whole account id, or nothing.' : undefined}
+                autoCapitalize="off"
+                spellCheck={false}
+              />
+              <TextInput label="Done to (id, key or SKU)" value={targetId} onChange={(e) => setTargetId(e.target.value)} autoCapitalize="off" spellCheck={false} />
+            </FieldRow>
+            <datalist id="audit-actions">
+              {SUGGESTIONS.map((s) => (
+                <option key={s} value={s} />
+              ))}
+            </datalist>
+            <FormActions>
+              <Checkbox label="Hide sign-ins and dry runs" checked={quiet} onChange={setQuiet} />
+              <Button variant="primary" type="submit" icon="search" busy={loading && !more} disabled={badAdmin}>
+                Search
+              </Button>
+            </FormActions>
+          </form>
+        </FilterFold>
       </Section>
       <Section flush title={shown ? `${shown.length}${more ? '+' : ''} ${shown.length === 1 ? 'entry' : 'entries'}` : 'Entries'}>
         <Table

@@ -126,6 +126,24 @@ person's next request, and lands in the audit log and the security log. Nobody c
 their own access, and opening private messages and the Team page itself stay with the
 owner.
 
+## Notes
+
+The **Notes** page (`#/notes`) keeps two kinds, and members of Hevalo see neither:
+
+- **For the team:** everybody on the team with the permission "Notes" reads them. Only the
+  writer changes the words; the writer and the owner may pin or delete them.
+- **Only for me:** the writer alone reads them, the owner included among those who cannot.
+
+A note may be about one account. It then also stands on that account's page, for people who may
+open accounts, and is deleted with the account. The audit log says who wrote, changed or deleted
+a note and never what it said. When somebody leaves the team for good by deleting their account,
+their own notes go and their notes for the team stay without a name.
+
+What is written about an account is that person's data: write only what they could read, because
+they may ask what is kept about them. It is not in the download a member makes of their own data.
+
+A person may keep 500 notes of up to 4,000 characters (`shared/src/staff-notes.ts`).
+
 ## The team that writes and records lessons
 
 Someone who records their part of a conversation, or writes lessons, does not

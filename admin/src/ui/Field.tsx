@@ -102,6 +102,7 @@ export function Checkbox({
   onChange,
   disabled,
   name,
+  toggle = false,
 }: {
   label: ReactNode;
   hint?: ReactNode;
@@ -109,10 +110,12 @@ export function Checkbox({
   onChange: (checked: boolean) => void;
   disabled?: boolean;
   name?: string;
+  /** Drawn as a switch at the row's end: for a setting that is on or off, not one of several to tick. */
+  toggle?: boolean;
 }): React.JSX.Element {
   const id = useId();
   return (
-    <div className="check">
+    <div className={`check${toggle ? ' is-toggle' : ''}`}>
       <input
         id={id}
         type="checkbox"

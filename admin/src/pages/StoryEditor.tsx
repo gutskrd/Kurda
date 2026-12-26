@@ -1,6 +1,6 @@
 import { STORY_DIALECTS, STORY_SUMMARY_MAX, STORY_TITLE_MAX, storyTextDirection, type StoryDialect } from '@kurda/shared';
 import { DIALECT_NAME, STATUS_NAME, availableActions, levelOptions, needsNativeReview } from '../stories';
-import { Badge, Banner, Icon, Loading, PageHeader, Time } from '../ui';
+import { Badge, Banner, Icon, LineInput, Loading, PageHeader, Time } from '../ui';
 import { AudioSection } from './StoryAudioSection';
 import { Actions, Checks } from './StoryEditorAside';
 import { Field, ReadOnly, described } from './StoryEditorFields';
@@ -169,7 +169,7 @@ export function StoryEditor(props: StoryEditorProps): React.JSX.Element {
               problems={at('title')}
               counter={{ n: form.title.trim().length, max: STORY_TITLE_MAX }}
             >
-              <input
+              <LineInput
                 {...described('title', at('title'))}
                 readOnly={ro}
                 lang={script.lang}

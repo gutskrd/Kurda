@@ -973,6 +973,8 @@ export async function eraseAccountData(executor: Pick<pg.Pool, 'query'>, userId:
   // the voices they recorded for the course, and their name off the links they made for others
   await q(`DELETE FROM recording_voices WHERE user_id = $1`);
   await q(`UPDATE recording_voices SET linked_by = NULL WHERE linked_by = $1`);
+  // what the staff noted about this account, and the notes they kept for themselves as staff; their notes for the team stay
+  await q(`DELETE FROM staff_notes WHERE person_id = $1 OR (author_id = $1 AND kind = 'private')`);
   // What game ranks stored about them while they ran (ranks/gdpr.ts).
   await eraseRanks(executor, userId);
 

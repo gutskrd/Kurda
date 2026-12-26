@@ -109,7 +109,7 @@ export function AudioStudio(): React.JSX.Element {
       <PageHeader title={side.title} subtitle={side.subtitle} />
       <Tabs
         className="studio-tabs"
-        label="What to record"
+        label="Record"
         value={side.key}
         items={SIDES.map((s) => ({ key: s.key, label: s.tab, href: `#/audio/${s.key}` }))}
       />

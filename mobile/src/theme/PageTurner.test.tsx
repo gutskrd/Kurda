@@ -136,6 +136,16 @@ describe('PageTurner', () => {
     expect(sheet).not.toHaveBeenCalled();
   });
 
+  it('leaves the side of the screen to the swipe back, and only there', () => {
+    Object.defineProperty(document.documentElement, 'clientWidth', { configurable: true, value: 393 });
+    act(() => void window.dispatchEvent(new Event('resize')));
+    const { rerender } = render(row({ width: 393 }));
+    const edge = screen.getByTestId('row-edge');
+    expect(screen.getByTestId('row').contains(edge)).toBe(false);
+    rerender(row({ width: 361 }));
+    expect(screen.queryByTestId('row-edge')).toBeNull();
+  });
+
   it('tells the page shown once it is more than half there, with one tap felt', async () => {
     const onPage = vi.fn();
     render(row({ onPage }));

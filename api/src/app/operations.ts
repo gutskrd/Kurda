@@ -9,6 +9,8 @@ import { AuditService } from '../admin/audit-service.js';
 import { registerConfigRoutes } from '../admin/config-routes.js';
 import { ConfigService } from '../admin/config-service.js';
 import type { AdminAccess } from '../admin/owner-access.js';
+import { registerNoteRoutes } from '../admin/notes-routes.js';
+import { StaffNoteService } from '../admin/notes.js';
 import { registerTeamRoutes } from '../admin/team-routes.js';
 import { TeamService } from '../admin/team.js';
 import type { AdminTotpService } from '../admin/totp-service.js';
@@ -86,6 +88,8 @@ export function registerOperations(
   registerUserAdminRoutes(app, userAdmin, adminTotp, approvals);
   // the owner's Team page: who is on the staff and what each person may see and do
   registerTeamRoutes(app, new TeamService(app.db, deps.adminAccess), adminTotp);
+  // what the staff write down, for the team or for themselves
+  registerNoteRoutes(app, new StaffNoteService(app.db));
   // Immutable audit trail logging every admin change and search.
   registerAuditLog(app, audit);
   // the security log: sign-ins, lockouts, attacks and staff access, for superadmins

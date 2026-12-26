@@ -226,7 +226,7 @@ function WordsPage(): React.JSX.Element {
       >
         <div className="table-tools">
           <div className="search-box">
-            <Icon name="search" size={16} />
+            <Icon name="search" size={18} />
             <input
               type="search"
               aria-label="Search words"
@@ -238,32 +238,34 @@ function WordsPage(): React.JSX.Element {
               }}
             />
           </div>
-          <select
-            aria-label="Length"
-            value={length}
-            onChange={(e) => {
-              setLength(e.target.value);
-              reset();
-            }}
-          >
-            <option value="">Any length</option>
-            {[3, 4, 5, 6, 7, 8, 9].map((n) => (
-              <option key={n} value={n}>
-                {n} letters
-              </option>
-            ))}
-          </select>
-          <label className="inline-check">
-            <input
-              type="checkbox"
-              checked={promptsOnly}
+          <div className="tool-row">
+            <select
+              aria-label="Length"
+              value={length}
               onChange={(e) => {
-                setPromptsOnly(e.target.checked);
+                setLength(e.target.value);
                 reset();
               }}
-            />
-            <span>Only rhyme base words</span>
-          </label>
+            >
+              <option value="">Any length</option>
+              {[3, 4, 5, 6, 7, 8, 9].map((n) => (
+                <option key={n} value={n}>
+                  {n} letters
+                </option>
+              ))}
+            </select>
+            <label className="inline-check">
+              <input
+                type="checkbox"
+                checked={promptsOnly}
+                onChange={(e) => {
+                  setPromptsOnly(e.target.checked);
+                  reset();
+                }}
+              />
+              <span>Only rhyme base words</span>
+            </label>
+          </div>
         </div>
         <Table
           caption="Words"

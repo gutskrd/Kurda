@@ -371,7 +371,7 @@ function MailDrawer({ id, onClose, onChanged }: { id: string | null; onClose: ()
               <ul>
                 {m.attachmentList.map((a, i) => (
                   <li key={a.id ?? i}>
-                    <Icon name="list" size={16} />
+                    <Icon name="list" size={18} />
                     {/* One run of text, so a long name wraps with its type after it rather than beside it. */}
                     <span>
                       {a.filename ?? 'A file'}

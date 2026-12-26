@@ -32,7 +32,7 @@ interface Response {
 const POLL_MS = 4000;
 
 const LANG_LABEL: Record<string, string> = {
-  ku: 'Kurmancî — about 447,000 words',
+  ku: 'Kurmancî (447,000 words)',
   sor: 'Soranî',
   zza: 'Zazakî',
 };

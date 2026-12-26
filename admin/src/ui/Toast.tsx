@@ -90,7 +90,7 @@ export function ToastProvider({ children }: { children: ReactNode }): React.JSX.
             <span className="toast-text">{t.message}</span>
             {t.action && <ToastActionButton action={t.action} onDone={() => dismiss(t.id)} />}
             <button type="button" className="icon-button ghost" onClick={() => dismiss(t.id)} aria-label="Dismiss" title="Dismiss">
-              <Icon name="close" size={16} />
+              <Icon name="close" size={18} />
             </button>
           </div>
         ))}

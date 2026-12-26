@@ -209,7 +209,7 @@ describe('Live events', () => {
     const live = { ...event, startsAt: new Date(Date.now() - 86_400_000).toISOString() };
     const { calls } = fakeApi(on('GET', '/admin/events', json({ events: [live] })), on('POST', '/admin/events/newroz/enabled', json({ ok: true })));
     renderUi(<Events />);
-    await user.click(await screen.findByRole('button', { name: 'Turn off' }));
+    await user.click(await screen.findByRole('switch', { name: 'Newroz' }));
     const dialog = screen.getByRole('alertdialog', { name: 'Turn “Newroz” off?' });
     expect(dialog).toHaveTextContent(/it is live/i);
     await user.click(within(dialog).getByRole('button', { name: 'Cancel' }));
@@ -410,7 +410,11 @@ describe('Feature flags', () => {
     const user = userEvent.setup();
     fakeApi(on('GET', '/admin/experiments', json({ experiments: [{ key: 'new_home', description: null, enabled: true, variants: [{ key: 'control', weight: 1 }, { key: 'new', weight: 1 }] }] })));
     renderUi(<Experiments />);
-    await user.click(await screen.findByRole('button', { name: 'Turn off' }));
+    const flag = await screen.findByRole('switch', { name: 'new_home' });
+    expect(flag).toHaveAttribute('aria-checked', 'true');
+    // On, it lies open with how the people are shared out.
+    expect(screen.getByText('control').nextElementSibling).toHaveTextContent('50%');
+    await user.click(flag);
     expect(screen.getByRole('alertdialog')).toHaveTextContent('Everyone gets “control” straight away.');
   });
 

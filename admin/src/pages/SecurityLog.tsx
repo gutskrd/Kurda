@@ -344,12 +344,12 @@ export function SecurityLog({ route }: { route?: Route }): React.JSX.Element {
           <div className="stats">
             <Stat
               icon="lock"
-              label="Failed sign-ins (24 h)"
+              label="Failed sign-ins (24 h)"
               value={s.failedSignIns.now.toLocaleString()}
               hint={change(s.failedSignIns.now, s.failedSignIns.before)}
               tone={s.failedSignIns.now > Math.max(20, s.failedSignIns.before * 2) ? 'warn' : 'neutral'}
             />
-            <Stat icon="shield" label="Stopped (24 h)" value={s.blocked.now.toLocaleString()} hint={`Locks, limits and refusals · ${change(s.blocked.now, s.blocked.before)}`} />
+            <Stat icon="shield" label="Stopped (24 h)" value={s.blocked.now.toLocaleString()} hint={`Locks, limits and refusals · ${change(s.blocked.now, s.blocked.before)}`} />
             <Stat
               icon="alert"
               label="Needs attention"
@@ -358,7 +358,7 @@ export function SecurityLog({ route }: { route?: Route }): React.JSX.Element {
               tone={s.open.critical > 0 ? 'bad' : openCount > 0 ? 'warn' : 'ok'}
             />
             <Stat
-              icon="server"
+              icon="globe"
               label="Last console sign-in"
               value={s.lastConsoleSignIn ? relativeTime(new Date(s.lastConsoleSignIn.at)) : 'None yet'}
               hint={s.lastConsoleSignIn ? [s.lastConsoleSignIn.device, s.lastConsoleSignIn.country].filter(Boolean).join(' · ') || 'Device not known' : undefined}

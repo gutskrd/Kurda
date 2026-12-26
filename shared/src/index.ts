@@ -1455,6 +1455,7 @@ export * from './limits.js';
 export * from './security-log.js';
 // The admin roles, what each may do, and who counts as staff: the API's guards and the console's nav read the same lists.
 export * from './admin-roles.js';
+export * from './staff-notes.js';
 export * from './staff-permissions.js';
 // Every picture an admin can replace with an upload, and how the apps find the replacement.
 export * from './art-slots.js';

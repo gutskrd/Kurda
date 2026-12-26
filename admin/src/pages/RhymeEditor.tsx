@@ -284,7 +284,7 @@ export function RhymeEditor(): React.JSX.Element {
         title={l ? `Base words (${l.total} of ${l.poolSize} in the games)` : 'Base words'}
         actions={
           <div className="search-box">
-            <Icon name="search" size={16} />
+            <Icon name="search" size={18} />
             <input
               type="search"
               aria-label="Search base words"

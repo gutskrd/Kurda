@@ -3,12 +3,11 @@
  * voices a recording permission covers, and how long a batch of changes lasts. Nothing is sent until the owner reviews
  * the batch and gives one reason for it; the server checks the owner's sign-in step again before saving.
  */
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { isVoicePermission, PERMISSIONS, TEAM_ROLES, type Permission, type PermissionDef, type TeamRole, type VoicePermission, type VoiceScope } from '@kurda/shared';
 import { api } from '../api';
-import { setLeaveGuard } from '../nav';
 import type { PeopleListing } from '../recordingPeople';
-import { Badge, Banner, Button, Checkbox, Dialog, ErrorState, Loading, Note, PageHeader, Section, Time, useDialogs, useLoad, useToast, errorLine, shortDate } from '../ui';
+import { Badge, Banner, Button, Checkbox, Dialog, ErrorState, Loading, Note, PageHeader, Section, Time, useDialogs, useLeaveGuard, useLoad, useToast, errorLine, shortDate } from '../ui';
 import {
   changeOf,
   changesFor,
@@ -129,21 +128,7 @@ function Editor({ person, onSaved }: { person: TeamPerson; onSaved: (p: TeamPers
   const liveChanges = person.changes.filter((c) => c.live).length;
   const atPreset = PERMISSIONS.every((p) => sameSwitch(current[p.key], preset[p.key], p.key));
 
-  useEffect(() => {
-    if (!dirty) return;
-    const onUnload = (e: BeforeUnloadEvent): void => {
-      e.preventDefault();
-      e.returnValue = '';
-    };
-    window.addEventListener('beforeunload', onUnload);
-    setLeaveGuard(() =>
-      dialogs.confirm({ title: 'Leave without saving?', body: `Your changes to ${name}’s access will be lost.`, confirmLabel: 'Leave', cancelLabel: 'Stay', tone: 'danger' }),
-    );
-    return () => {
-      window.removeEventListener('beforeunload', onUnload);
-      setLeaveGuard(null);
-    };
-  }, [dirty, dialogs, name]);
+  useLeaveGuard(dirty, { title: 'Leave without saving?', body: `Your changes to ${name}’s access will be lost.` });
 
   const setSwitch = (key: Permission, next: Switch): void => setDraft({ ...current, [key]: next });
 
@@ -390,6 +375,7 @@ function PermissionRow({
   return (
     <li className={`team-perm${unsaved ? ' is-unsaved' : ''}`}>
       <Checkbox
+        toggle
         label={
           <>
             {def.label} {badges}

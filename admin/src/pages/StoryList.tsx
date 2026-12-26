@@ -24,7 +24,7 @@ import {
   type StoryStatus,
 } from '../stories';
 import { listCategories, listStories, publishedStories, statusCounts } from '../storiesApi';
-import { Badge, Button, Checkbox, Icon, PageHeader, Section, Table, Tabs, useDebounced, useLoad, type Column, type Tone } from '../ui';
+import { Badge, Button, Checkbox, FilterFold, Icon, PageHeader, Section, Table, Tabs, useDebounced, useLoad, type Column, type Tone } from '../ui';
 
 const FILTER_KEY = 'kurda_admin_stories_filter';
 
@@ -167,7 +167,7 @@ function Filters({
   return (
     <div className="table-tools st-tools">
       <div className="search-box">
-        <Icon name="search" size={16} />
+        <Icon name="search" size={18} />
         <input
           type="search"
           aria-label="Search by title or address"
@@ -176,44 +176,48 @@ function Filters({
           onChange={(e) => onChange({ query: e.target.value })}
         />
       </div>
-      <select aria-label="Variety" value={filter.dialect} onChange={(e) => onChange({ dialect: e.target.value as StoryDialect | 'all' })}>
-        <option value="all">Both varieties</option>
-        {STORY_DIALECTS.map((d) => (
-          <option key={d} value={d}>
-            {DIALECT_NAME[d]}
-          </option>
-        ))}
-      </select>
-      <select
-        aria-label="Level"
-        value={filter.level === 'all' ? 'all' : CEFR_LEVELS[filter.level - 1]}
-        onChange={(e) => onChange({ level: e.target.value === 'all' ? 'all' : (levelOfCefr(e.target.value) ?? 'all') })}
-      >
-        <option value="all">Every level</option>
-        {CEFR_LEVELS.map((c) => (
-          <option key={c} value={c}>
-            {c} — {CEFR_WORD[c]}
-          </option>
-        ))}
-      </select>
-      <select aria-label="Category" value={filter.category} onChange={(e) => onChange({ category: e.target.value })}>
-        <option value="all">Every category</option>
-        {categories?.map((c) => (
-          <option key={c.slug} value={c.slug}>
-            {c.name.en}
-          </option>
-        ))}
-        {/* A remembered category that is gone stays choosable until it is changed, so the filter is not silently dropped. */}
-        {filter.category !== 'all' && categories && !categories.some((c) => c.slug === filter.category) && (
-          <option value={filter.category}>{filter.category} (no longer a category)</option>
-        )}
-      </select>
-      <select aria-label="Review" value={filter.review} onChange={(e) => onChange({ review: e.target.value as ListFilter['review'] })}>
-        <option value="all">Reviewed or not</option>
-        <option value="unreviewed">Unreviewed</option>
-        <option value="approved">Approved</option>
-      </select>
-      <Checkbox label="Featured only" checked={filter.featured} onChange={(featured) => onChange({ featured })} />
+      <FilterFold on={[filter.dialect, filter.level, filter.category, filter.review].filter((v) => v !== 'all').length + (filter.featured ? 1 : 0)}>
+        <div className="tool-row">
+          <select aria-label="Variety" value={filter.dialect} onChange={(e) => onChange({ dialect: e.target.value as StoryDialect | 'all' })}>
+            <option value="all">Both varieties</option>
+            {STORY_DIALECTS.map((d) => (
+              <option key={d} value={d}>
+                {DIALECT_NAME[d]}
+              </option>
+            ))}
+          </select>
+          <select
+            aria-label="Level"
+            value={filter.level === 'all' ? 'all' : CEFR_LEVELS[filter.level - 1]}
+            onChange={(e) => onChange({ level: e.target.value === 'all' ? 'all' : (levelOfCefr(e.target.value) ?? 'all') })}
+          >
+            <option value="all">Every level</option>
+            {CEFR_LEVELS.map((c) => (
+              <option key={c} value={c}>
+                {c} — {CEFR_WORD[c]}
+              </option>
+            ))}
+          </select>
+          <select aria-label="Category" value={filter.category} onChange={(e) => onChange({ category: e.target.value })}>
+            <option value="all">Every category</option>
+            {categories?.map((c) => (
+              <option key={c.slug} value={c.slug}>
+                {c.name.en}
+              </option>
+            ))}
+            {/* A remembered category that is gone stays choosable until it is changed, so the filter is not silently dropped. */}
+            {filter.category !== 'all' && categories && !categories.some((c) => c.slug === filter.category) && (
+              <option value={filter.category}>{filter.category} (no longer a category)</option>
+            )}
+          </select>
+          <select aria-label="Review" value={filter.review} onChange={(e) => onChange({ review: e.target.value as ListFilter['review'] })}>
+            <option value="all">Reviewed or not</option>
+            <option value="unreviewed">Unreviewed</option>
+            <option value="approved">Approved</option>
+          </select>
+          <Checkbox label="Featured only" checked={filter.featured} onChange={(featured) => onChange({ featured })} />
+        </div>
+      </FilterFold>
     </div>
   );
 }
@@ -260,7 +264,7 @@ function columnsFor(categories: readonly StoryCategory[] | undefined): Column<Ad
             <a href={`#/stories/${s.id}`} className="st-open">
               {s.featured && (
                 <span className="st-star" title="Featured in the library" aria-label="Featured">
-                  <Icon name="star" size={14} />
+                  <Icon name="star" size={16} filled />
                 </span>
               )}
               <strong lang={script.lang} dir={script.dir}>
@@ -392,19 +396,15 @@ export function StoryTable({
       empty={empty}
       wide="medium"
       paging={paging}
-      actions={(s) => (
-        <>
-          <a className="button-link" href={`#/stories/${s.id}`} aria-label={`Open “${s.title || 'Untitled'}”`}>
-            Open
+      rowLink={(s) => ({ href: `#/stories/${s.id}`, label: `Open “${s.title || 'Untitled'}”` })}
+      actions={(s) =>
+        s.status === 'archived' ? null : (
+          <a className="button-link" href={storyRecordHref(s.id)} aria-label={`Record the sentences of “${s.title || 'Untitled'}”`}>
+            <Icon name="mic" />
+            Record
           </a>
-          {s.status !== 'archived' && (
-            <a className="button-link" href={storyRecordHref(s.id)} aria-label={`Record the sentences of “${s.title || 'Untitled'}”`}>
-              <Icon name="mic" />
-              Record
-            </a>
-          )}
-        </>
-      )}
+        )
+      }
     />
   );
 }

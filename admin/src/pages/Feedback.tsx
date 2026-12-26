@@ -18,6 +18,7 @@ import {
   Button,
   EmptyState,
   ErrorState,
+  FilterFold,
   Icon,
   Loading,
   PageHeader,
@@ -224,7 +225,7 @@ export function Feedback(): React.JSX.Element {
       <Section flush>
         <div className="table-tools" role="search">
           <div className="search-box">
-            <Icon name="search" size={16} />
+            <Icon name="search" size={18} />
             <input
               type="search"
               aria-label="Search feedback"
@@ -234,47 +235,51 @@ export function Feedback(): React.JSX.Element {
               onChange={(e) => setQ(e.target.value)}
             />
           </div>
-          <div className="star-filter" role="group" aria-label="Stars">
-            {[1, 2, 3, 4, 5].map((n) => (
-              <button key={n} type="button" className={`chip${filters.stars.includes(n) ? ' is-on' : ''}`} aria-pressed={filters.stars.includes(n)} onClick={() => toggleStar(n)}>
-                {n} ★<span className="sr-only">{n === 1 ? ' star' : ' stars'}</span>
-              </button>
-            ))}
-          </div>
-          <label className="sr-only" htmlFor="fb-category">
-            Category
-          </label>
-          <select id="fb-category" value={filters.category} onChange={(e) => setFilters({ ...filters, category: e.target.value })}>
-            <option value="">Every category</option>
-            {APP_FEEDBACK_CATEGORIES.map((c) => (
-              <option key={c} value={c}>
-                {CATEGORY_NAME[c]}
-              </option>
-            ))}
-          </select>
-          <label className="sr-only" htmlFor="fb-platform">
-            Platform
-          </label>
-          <select id="fb-platform" value={filters.platform} onChange={(e) => setFilters({ ...filters, platform: e.target.value })}>
-            <option value="">Every platform</option>
-            {APP_PLATFORMS.map((p) => (
-              <option key={p} value={p}>
-                {PLATFORM_NAME[p]}
-              </option>
-            ))}
-          </select>
-          {filtered && (
-            <button
-              type="button"
-              className="ghost"
-              onClick={() => {
-                setQ('');
-                setFilters({ status: filters.status, stars: [], category: '', platform: '', q: '' });
-              }}
-            >
-              Clear filters
-            </button>
-          )}
+          <FilterFold on={[filters.stars.length > 0, filters.category, filters.platform].filter(Boolean).length}>
+            <div className="tool-row">
+              <div className="star-filter" role="group" aria-label="Stars">
+                {[1, 2, 3, 4, 5].map((n) => (
+                  <button key={n} type="button" className={`chip${filters.stars.includes(n) ? ' is-on' : ''}`} aria-pressed={filters.stars.includes(n)} onClick={() => toggleStar(n)}>
+                    {n} ★<span className="sr-only">{n === 1 ? ' star' : ' stars'}</span>
+                  </button>
+                ))}
+              </div>
+              <label className="sr-only" htmlFor="fb-category">
+                Category
+              </label>
+              <select id="fb-category" value={filters.category} onChange={(e) => setFilters({ ...filters, category: e.target.value })}>
+                <option value="">Every category</option>
+                {APP_FEEDBACK_CATEGORIES.map((c) => (
+                  <option key={c} value={c}>
+                    {CATEGORY_NAME[c]}
+                  </option>
+                ))}
+              </select>
+              <label className="sr-only" htmlFor="fb-platform">
+                Platform
+              </label>
+              <select id="fb-platform" value={filters.platform} onChange={(e) => setFilters({ ...filters, platform: e.target.value })}>
+                <option value="">Every platform</option>
+                {APP_PLATFORMS.map((p) => (
+                  <option key={p} value={p}>
+                    {PLATFORM_NAME[p]}
+                  </option>
+                ))}
+              </select>
+              {filtered && (
+                <button
+                  type="button"
+                  className="ghost"
+                  onClick={() => {
+                    setQ('');
+                    setFilters({ status: filters.status, stars: [], category: '', platform: '', q: '' });
+                  }}
+                >
+                  Clear filters
+                </button>
+              )}
+            </div>
+          </FilterFold>
         </div>
 
         {first.error != null && !items ? (
@@ -314,7 +319,7 @@ export function Stars({ n }: { n: number }): React.JSX.Element {
   return (
     <span className="stars" role="img" aria-label={`${n} of 5 stars`}>
       {[1, 2, 3, 4, 5].map((i) => (
-        <Icon key={i} name="star" className={i <= n ? 'is-full' : 'is-empty'} />
+        <Icon key={i} name="star" filled={i <= n} className={i <= n ? undefined : 'is-empty'} />
       ))}
     </span>
   );

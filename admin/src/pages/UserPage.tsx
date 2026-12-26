@@ -47,6 +47,7 @@ import {
 import { AgeTag, SanctionLine } from './CasePeople';
 import { PERSON_KINDS, SanctionFields, newSanctionDraft, sanctionDraftProblems, type SanctionDraft } from './SanctionParts';
 import { BanSummaryText, ContentChoiceFields, useContentSummary, type ContentChoiceValue } from './BanContent';
+import { NoteBoard } from './Notes';
 import { SamePersonPanel } from './SamePersonPanel';
 import { banSummary, takesContent } from '../bans';
 import { ItemsPanel, WalletPanel } from './UserEconomy';
@@ -77,7 +78,7 @@ export interface UserDetail extends Partial<AdminUserModeration> {
   actions: Array<{ action: string; reason: string; meta: unknown; adminId: string | null; adminUsername?: string | null; createdAt: string }>;
 }
 
-type TabKey = 'profile' | 'standing' | 'reports' | 'wallet' | 'items' | 'badges' | 'sessions' | 'audit';
+type TabKey = 'profile' | 'notes' | 'standing' | 'reports' | 'wallet' | 'items' | 'badges' | 'sessions' | 'audit';
 
 /**
  * One person (#/users/<id>/<tab>): who they are, their standing with sanctions to give and lift, reports about and
@@ -97,6 +98,7 @@ export function UserPage({ id, tab }: { id: string; tab?: string }): React.JSX.E
 
   const tabs: Array<{ key: TabKey; label: string; count?: number }> = [
     { key: 'profile', label: 'Profile' },
+    ...(holds(session, 'notes.use') ? [{ key: 'notes' as const, label: 'Notes' }] : []),
     ...(moderation
       ? [
           { key: 'standing' as const, label: 'Standing', count: u!.sanctions!.filter((s) => s.active || s.pendingApproval).length || undefined },
@@ -167,6 +169,7 @@ export function UserPage({ id, tab }: { id: string; tab?: string }): React.JSX.E
         {current === 'profile' && holds(session, 'messages.grant') && (u.kind ?? 'person') === 'person' && <SafetyReviewPanel user={u} />}
         {current === 'profile' && holds(session, 'users.age') && u.kind !== 'child' && <BirthMonthPanel user={u} onChanged={reload} />}
         {current === 'profile' && manageTeam && <VoiceRole user={u} onChanged={reload} />}
+        {current === 'notes' && <NoteBoard personId={u.id} />}
         {current === 'standing' && moderation && <StandingTab user={u} canModerate={canModerate} onChanged={reload} />}
         {current === 'reports' && moderation && <ReportsTab user={u} />}
         {current === 'wallet' && <WalletPanel user={u} canAdjust={canAdjust} onChanged={reload} />}

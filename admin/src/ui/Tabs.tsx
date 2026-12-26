@@ -1,13 +1,17 @@
 /**
  * Tabs: one row of choices, one chosen. The arrows move and choose, Home and End jump to the ends, Tab leaves. A tab
- * with an `href` is a link, so it can be bookmarked. On a phone the row scrolls sideways (kit.css), so the chosen tab
- * is scrolled into view.
+ * with an `href` is a link, so it can be bookmarked. On a phone no choice is cut at the edge: up to four wrap onto a
+ * second line, and more become one field that opens the phone's own list.
  */
-import { useLayoutEffect, useRef, type KeyboardEvent, type ReactNode } from 'react';
+import { useRef, type KeyboardEvent, type ReactNode } from 'react';
+import { useMediaQuery } from './hooks';
+
+/** The most tabs a phone shows as tabs. */
+const PHONE_TABS = 4;
 
 export interface TabItem<K extends string> {
   key: K;
-  label: ReactNode;
+  label: string;
   /** A count beside the label: "Still to record (12)". */
   count?: number;
   href?: string;
@@ -31,18 +35,12 @@ export function Tabs<K extends string>({
   className?: string;
 }): React.JSX.Element {
   const refs = useRef(new Map<K, HTMLElement>());
-  const list = useRef<HTMLDivElement>(null);
+  const phone = useMediaQuery('(max-width: 760px)', false);
 
-  // The row only: scrollIntoView would move the page too.
-  useLayoutEffect(() => {
-    const row = list.current;
-    const tab = refs.current.get(value);
-    if (!row || !tab || row.scrollWidth <= row.clientWidth) return;
-    const left = tab.getBoundingClientRect().left - row.getBoundingClientRect().left + row.scrollLeft;
-    if (left < row.scrollLeft || left + tab.offsetWidth > row.scrollLeft + row.clientWidth) {
-      row.scrollLeft = left - (row.clientWidth - tab.offsetWidth) / 2;
-    }
-  }, [value]);
+  const go = (item: TabItem<K>): void => {
+    if (item.href) location.hash = item.href.replace(/^#/, '');
+    else onChange?.(item.key);
+  };
 
   const move = (e: KeyboardEvent, at: number): void => {
     const last = items.length - 1;
@@ -60,12 +58,26 @@ export function Tabs<K extends string>({
     e.preventDefault();
     const next = items[to]!;
     refs.current.get(next.key)?.focus();
-    if (next.href) location.hash = next.href.replace(/^#/, '');
-    else onChange?.(next.key);
+    go(next);
   };
 
+  if (phone && items.length > PHONE_TABS) {
+    return (
+      <label className={`tab-pick${className ? ` ${className}` : ''}`}>
+        <span className="tab-pick-label">{label}</span>
+        <select id={idBase ? `${idBase}-tab-${value}` : undefined} value={value} onChange={(e) => go(items.find((i) => i.key === e.target.value)!)}>
+          {items.map((item) => (
+            <option key={item.key} value={item.key}>
+              {item.count === undefined ? item.label : `${item.label} (${item.count.toLocaleString()})`}
+            </option>
+          ))}
+        </select>
+      </label>
+    );
+  }
+
   return (
-    <div ref={list} className={`tabs${className ? ` ${className}` : ''}`} role="tablist" aria-label={label}>
+    <div className={`tabs${className ? ` ${className}` : ''}`} role="tablist" aria-label={label}>
       {items.map((item, i) => {
         const selected = item.key === value;
         const props = {

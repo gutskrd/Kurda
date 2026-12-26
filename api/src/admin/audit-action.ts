@@ -72,6 +72,7 @@ export function auditTargetType(routeUrl: string): string | null {
   if (routeUrl.startsWith('/admin/story-categories/:slug')) return 'story_category';
   if (routeUrl.startsWith('/admin/art/:slot')) return 'picture';
   if (routeUrl.startsWith('/admin/certificates/:code')) return 'certificate';
+  if (routeUrl.startsWith('/admin/notes/:id')) return 'staff_note';
   return null;
 }
 

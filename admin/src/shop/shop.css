@@ -88,6 +88,8 @@
   }
   .art-grid { padding: 12px; gap: 12px; }
   .art-picker-choose { width: 100%; }
+  /* Nothing can be dropped with a finger: the button alone asks for the picture. */
+  .art-frame:has(> .is-drop) { display: none; }
   .art-position { max-width: none; }
 }
 

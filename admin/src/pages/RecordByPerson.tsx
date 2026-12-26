@@ -41,7 +41,7 @@ import {
 } from '../recordingPeople';
 import { useTake } from '../recorder';
 import { useSession, useVoiceRights } from '../session';
-import { ActionMenu, Badge, Banner, Button, EmptyState, ErrorState, Icon, Loading, PageHeader, Section as Card, Select, Tabs, errorLine, useLoad, useMediaQuery, useToast, type Tone } from '../ui';
+import { ActionMenu, Badge, Banner, Button, EmptyState, ErrorState, Explain, Icon, Loading, PageHeader, Section as Card, Select, Tabs, errorLine, useLoad, useMediaQuery, useToast, type Tone } from '../ui';
 import { allowMicHowTo } from '../micCapture';
 import { uploadWithVoice } from '../voice';
 import './record-people.css';
@@ -271,7 +271,7 @@ function PeopleGrid({ title, people, mineToo = false }: { title?: string; people
               </div>
               <ProgressRing done={p.done} total={p.total} />
             </div>
-            {p.about && <p className="rp-about subtle">{p.about}</p>}
+            {p.about && <Explain className="rp-about subtle">{p.about}</Explain>}
             <p className="rp-left">
               <strong>{leftText(p)}</strong>
             </p>
@@ -591,7 +591,7 @@ function PlaceLink({ place }: { place: Line['places'][number] }): React.JSX.Elem
   if (!place.ref || !mayOpenPage(place.ref.page, session)) return null;
   return (
     <a className="rp-place-link" href={href(place.ref.page, place.ref.id)} aria-label={`Open: ${place.label}`}>
-      <Icon name="external" size={14} />
+      <Icon name="external" size={16} />
     </a>
   );
 }
@@ -829,7 +829,7 @@ function TakeStage({
       {phase.name === 'idle' && rights.record && (
         <p className="rp-file">
           <button type="button" className="link" onClick={() => file.current?.click()}>
-            <Icon name="upload" size={14} />
+            <Icon name="upload" size={16} />
             Upload a recording instead
           </button>
           <input
@@ -859,16 +859,18 @@ export function YourRecording(): React.JSX.Element {
   else if (people.length === 0) body = <p className="subtle">No voice is linked to your account yet.</p>;
   else
     body = (
-      <ul className="dash-rec-list">
+      <ul className="rows">
         {people.map((p) => (
-          <li key={p.id} className="dash-rec">
-            <div className="dash-rec-text">
-              <span className="dash-rec-label">{p.name}</span>
-              <span className="subtle">{leftText(p)}</span>
-            </div>
-            <a className="button-link" href={personHref(p.id)} aria-label={`Record ${p.name}’s lines`}>
-              Record
-              <Icon name="chevronRight" size={16} />
+          <li key={p.id}>
+            <a className="row-link" href={personHref(p.id)} aria-label={`Record ${p.name}’s lines`}>
+              <Avatar person={p} size={40} />
+              <span className="row-text">
+                <span className="row-title">{p.name}</span>
+                <span className="row-sub">{leftText(p)}</span>
+              </span>
+              <span className="row-go">
+                <Icon name="arrowRight" size={18} />
+              </span>
             </a>
           </li>
         ))}

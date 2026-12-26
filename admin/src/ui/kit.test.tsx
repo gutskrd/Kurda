@@ -14,6 +14,8 @@ import {
   EmptyState,
   ErrorState,
   Field,
+  FilterFold,
+  LineInput,
   PageHeader,
   Stat,
   Table,
@@ -30,6 +32,9 @@ import {
   useToast,
   waitText,
   type Column,
+  CodeField,
+  SwitchCard,
+  type CodeState,
 } from './index';
 
 interface Item {
@@ -524,44 +529,30 @@ describe('Drawer', () => {
   });
 });
 
-describe('Tabs', () => {
-  it('brings the chosen tab into view when the row scrolls sideways', () => {
-    // A phone's row: 300 px showing of 600, each tab 140 px wide and 150 apart.
-    const scrollWidth = Object.getOwnPropertyDescriptor(Element.prototype, 'scrollWidth')!;
-    const clientWidth = Object.getOwnPropertyDescriptor(Element.prototype, 'clientWidth')!;
-    const offsetWidth = Object.getOwnPropertyDescriptor(HTMLElement.prototype, 'offsetWidth')!;
-    const rect = Element.prototype.getBoundingClientRect;
-    const isRow = (el: Element): boolean => el.getAttribute('role') === 'tablist';
-    Object.defineProperty(Element.prototype, 'scrollWidth', { configurable: true, get() { return isRow(this) ? 600 : 0; } });
-    Object.defineProperty(Element.prototype, 'clientWidth', { configurable: true, get() { return isRow(this) ? 300 : 0; } });
-    Object.defineProperty(HTMLElement.prototype, 'offsetWidth', { configurable: true, get() { return this.getAttribute('role') === 'tab' ? 140 : 0; } });
-    Element.prototype.getBoundingClientRect = function at(this: Element): DOMRect {
-      const i = this.getAttribute('role') === 'tab' ? [...this.parentElement!.children].indexOf(this) : 0;
-      return new DOMRect(i * 150, 0, this.getAttribute('role') === 'tab' ? 140 : 300, 44);
-    };
-    try {
-      renderUi(
-        <Tabs
-          label="Family"
-          value="events"
-          items={[
-            { key: 'all', label: 'All' },
-            { key: 'learning', label: 'Learning' },
-            { key: 'games', label: 'Games' },
-            { key: 'events', label: 'Events' },
-          ]}
-        />,
-      );
-      // The fourth tab starts at 450: centred in the 300 px that show.
-      expect(screen.getByRole('tablist', { name: 'Family' }).scrollLeft).toBe(370);
-    } finally {
-      Object.defineProperty(Element.prototype, 'scrollWidth', scrollWidth);
-      Object.defineProperty(Element.prototype, 'clientWidth', clientWidth);
-      Object.defineProperty(HTMLElement.prototype, 'offsetWidth', offsetWidth);
-      Element.prototype.getBoundingClientRect = rect;
+describe('LineInput', () => {
+  it('holds one line: Enter adds none, and a pasted break becomes a space', async () => {
+    const user = userEvent.setup();
+    function Harness(): React.JSX.Element {
+      const [value, setValue] = useState('');
+      return <LineInput aria-label="Answer" value={value} onChange={(e) => setValue(e.target.value)} />;
     }
+    renderUi(<Harness />);
+    const field = screen.getByRole('textbox', { name: 'Answer' });
+    await user.type(field, 'Sêv{Enter}');
+    expect(field).toHaveValue('Sêv');
+    await user.paste(' sor\nxweş in');
+    expect(field).toHaveValue('Sêv sor xweş in');
   });
 
+  it('grows to show a longer line whole', () => {
+    const height = vi.spyOn(Element.prototype, 'scrollHeight', 'get').mockReturnValue(68);
+    renderUi(<LineInput aria-label="Answer" value="There are lots of pretty things along the road." onChange={() => {}} />);
+    expect(screen.getByRole('textbox', { name: 'Answer' }).style.height).toBe('68px');
+    height.mockRestore();
+  });
+});
+
+describe('Tabs', () => {
   it('moves with the arrow keys and chooses as it goes', async () => {
     const user = userEvent.setup();
     function Harness(): React.JSX.Element {
@@ -764,6 +755,35 @@ describe('on a phone', () => {
   let restore: () => void = () => {};
   afterEach(() => restore());
 
+  it('turns more tabs than fit into one field, named and counted', async () => {
+    restore = asPhone();
+    const user = userEvent.setup();
+    const onChange = vi.fn();
+    const items = ['All', 'Learning', 'Games', 'Garden', 'Events'].map((label, i) => ({ key: label.toLowerCase(), label, count: i === 0 ? 1200 : undefined }));
+    renderUi(<Tabs label="Family" value="all" onChange={onChange} items={items} />);
+    expect(screen.queryByRole('tablist')).toBeNull();
+    const field = screen.getByRole('combobox', { name: 'Family' });
+    expect(within(field).getAllByRole('option')).toHaveLength(5);
+    expect(within(field).getByRole('option', { selected: true })).toHaveTextContent('All (1,200)');
+    await user.selectOptions(field, 'games');
+    expect(onChange).toHaveBeenCalledWith('games');
+  });
+
+  it('follows the address of a chosen tab from the field too', async () => {
+    restore = asPhone();
+    const user = userEvent.setup();
+    renderUi(<Tabs label="Record" value="a" items={['a', 'b', 'c', 'd', 'e'].map((key) => ({ key, label: key.toUpperCase(), href: `#/audio/${key}` }))} />);
+    await user.selectOptions(screen.getByRole('combobox', { name: 'Record' }), 'd');
+    expect(location.hash).toBe('#/audio/d');
+    location.hash = '';
+  });
+
+  it('keeps four tabs as tabs', () => {
+    restore = asPhone();
+    renderUi(<Tabs label="Show" value="a" items={['a', 'b', 'c', 'd'].map((key) => ({ key, label: key.toUpperCase() }))} />);
+    expect(screen.getAllByRole('tab')).toHaveLength(4);
+  });
+
   it('a row’s menu is an action sheet under the thumb, with a Cancel', async () => {
     restore = asPhone();
     const user = userEvent.setup();
@@ -872,5 +892,76 @@ describe('a toast with an action', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Take off sale' }));
     act(() => vi.advanceTimersByTime(TOAST_ACTION_MS + 10));
     expect(screen.queryByText('Off sale.')).not.toBeInTheDocument();
+  });
+});
+
+describe('a code field', () => {
+  function Field({ state = 'idle' as CodeState, start = '' }): React.JSX.Element {
+    const [value, setValue] = useState(start);
+    return (
+      <>
+        <label htmlFor="code">Code</label>
+        <CodeField id="code" value={value} onChange={setValue} state={state} />
+      </>
+    );
+  }
+  const cells = (): string[] => [...document.querySelectorAll('.code-cell')].map((c) => c.textContent ?? '');
+
+  it('takes a pasted code with its spaces, and fills one cell for each digit', async () => {
+    const user = userEvent.setup();
+    renderUi(<Field />);
+    await user.click(screen.getByLabelText('Code'));
+    await user.paste(' 314 159 26');
+    expect(screen.getByLabelText('Code')).toHaveValue('314159');
+    expect(cells()).toEqual(['3', '1', '4', '1', '5', '9']);
+  });
+
+  it('says a refused code is wrong to a screen reader too', () => {
+    renderUi(<Field state="wrong" />);
+    expect(screen.getByLabelText('Code')).toHaveAttribute('aria-invalid', 'true');
+  });
+});
+
+describe('a card with a switch', () => {
+  it('lies open while on and shut while off, opens at a tap on its name, and leaves the switching to its owner', async () => {
+    const user = userEvent.setup();
+    const toggle = vi.fn();
+    const card = (on: boolean): React.JSX.Element => (
+      <ul>
+        <SwitchCard title="Snow" label="Snow" on={on} onToggle={toggle}>
+          <button type="button">Edit</button>
+        </SwitchCard>
+      </ul>
+    );
+    const { rerender } = renderUi(card(false));
+    const name = screen.getByRole('button', { name: 'Snow' });
+    expect(name).toHaveAttribute('aria-expanded', 'false');
+    expect(screen.getByText('Edit').closest('.fold')).toHaveAttribute('inert');
+    await user.click(name);
+    expect(name).toHaveAttribute('aria-expanded', 'true');
+    await user.click(screen.getByRole('switch', { name: 'Snow' }));
+    expect(toggle).toHaveBeenCalledTimes(1);
+    expect(screen.getByRole('switch', { name: 'Snow' })).toHaveAttribute('aria-checked', 'false');
+    rerender(card(true));
+    expect(screen.getByRole('switch', { name: 'Snow' })).toHaveAttribute('aria-checked', 'true');
+    rerender(card(false));
+    expect(name).toHaveAttribute('aria-expanded', 'false');
+  });
+});
+
+describe('filters behind one button', () => {
+  it('says how many are set, and opens and shuts what they are in', async () => {
+    const user = userEvent.setup();
+    renderUi(
+      <FilterFold on={2}>
+        <input aria-label="Who" />
+      </FilterFold>,
+    );
+    const button = screen.getByRole('button', { name: /^Filters/ });
+    expect(button).toHaveTextContent('2');
+    expect(button).toHaveAttribute('aria-expanded', 'false');
+    await user.click(button);
+    expect(button).toHaveAttribute('aria-expanded', 'true');
+    expect(document.getElementById(button.getAttribute('aria-controls')!)).toContainElement(screen.getByLabelText('Who'));
   });
 });

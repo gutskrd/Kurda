@@ -114,31 +114,33 @@ function UserList(): React.JSX.Element {
       <Section flush>
         <div className="table-tools" role="search">
           <div className="search-box">
-            <Icon name="search" size={16} />
-            <input type="search" aria-label="Search people" placeholder="A username, an email, or an id" maxLength={USERS_Q_MAX} value={q} onChange={(e) => setQ(e.target.value)} />
+            <Icon name="search" size={18} />
+            <input type="search" aria-label="Search people" placeholder="Name, email or id" maxLength={USERS_Q_MAX} value={q} onChange={(e) => setQ(e.target.value)} />
           </div>
-          <label className="sr-only" htmlFor="users-filter">
-            Show
-          </label>
-          <select id="users-filter" value={filter} onChange={(e) => goList(applied, e.target.value, 0)}>
-            {FILTERS.map((f) => (
-              <option key={f.value} value={f.value}>
-                {f.label}
-              </option>
-            ))}
-          </select>
-          {(applied || filter) && (
-            <button
-              type="button"
-              className="ghost"
-              onClick={() => {
-                setQ('');
-                goList('', '', 0);
-              }}
-            >
-              Show everyone
-            </button>
-          )}
+          <div className="tool-row">
+            <label className="sr-only" htmlFor="users-filter">
+              Show
+            </label>
+            <select id="users-filter" value={filter} onChange={(e) => goList(applied, e.target.value, 0)}>
+              {FILTERS.map((f) => (
+                <option key={f.value} value={f.value}>
+                  {f.label}
+                </option>
+              ))}
+            </select>
+            {(applied || filter) && (
+              <button
+                type="button"
+                className="ghost"
+                onClick={() => {
+                  setQ('');
+                  goList('', '', 0);
+                }}
+              >
+                Show everyone
+              </button>
+            )}
+          </div>
         </div>
         <Table
           caption="People"
@@ -151,12 +153,7 @@ function UserList(): React.JSX.Element {
           what="people"
           empty={applied || filter ? 'Nobody matches. Try part of a username, or an email.' : 'No accounts yet.'}
           paging={{ page, pageCount: Math.max(1, Math.ceil(total / USERS_PAGE)), total, pageSize: USERS_PAGE, onPage: (p) => goList(applied, filter, p) }}
-          actions={(u) => (
-            <a className="button-link" href={`#/users/${encodeURIComponent(u.id)}`} aria-label={`Open @${u.username}`}>
-              Open
-              <Icon name="chevronRight" size={16} />
-            </a>
-          )}
+          rowLink={(u) => ({ href: `#/users/${encodeURIComponent(u.id)}`, label: `Open @${u.username}` })}
         />
       </Section>
     </div>
