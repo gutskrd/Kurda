@@ -399,25 +399,34 @@ function mountains() {
   return cutOut(pic, 1.7);
 }
 
-/** The Newroz fire: tongues of flame over crossed logs, ringed with stones. */
+/** The Newroz fire: crossed logs burning in a ring of stones, the flames round them from the ground up. */
 function newroz() {
   const pic = new Picture();
-  // Logs behind, with their cut ends to the front.
   const log = (x, y, turn, long, seed) => {
     const spot = placed(x, y, turn);
-    piece(pic, filled(`M${-long} -4.4 L${long} -4.4 L${long} 4.4 L${-long} 4.4 Z`, spot), '#7a4826', { seed, shade: 0.3 });
+    piece(pic, filled(`M${-long} -4.6 L${long} -4.6 L${long} 4.6 L${-long} 4.6 Z`, spot), '#7a4826', { seed, shade: 0.3 });
     strokes(pic, [`M${-long + 3} -1.4 L${long - 5} -1.8`, `M${-long + 8} 1.6 L${long - 9} 1.4`], '#4f2b14', 0.9, { seed: seed + 1, place: spot });
-    piece(pic, filled(round(long, 0, 3.5, 4.5), spot), '#d9ab6e', { seed: seed + 2, shade: 0 });
+    piece(pic, filled(round(long, 0, 3.6, 4.7), spot), '#d9ab6e', { seed: seed + 2, shade: 0 });
     strokes(pic, round(long, 0, 1.6, 2.2), '#a06f3a', 0.7, { seed: seed + 3, place: spot, dense: 0.9 });
   };
-  piece(pic, filled(round(50, 85.6, 40, 8.4)), '#5b4738', { seed: 730, shade: 0 });
-  log(54, 75.2, -16, 35, 731);
-  piece(pic, filled('M49 4 C53 17 66 26 68 39 C70 35 70.6 31 70 26 C80 36 86 48 84 60 C82 73 68 80.6 50 80.6 C32 80.6 17 74 15.6 61 C14.6 50 21 43 24.4 33 C28 37 30.4 41 31.4 46 C35 34 47 22 49 4 Z'), '#b5342a', { seed: 735, shade: 0.2 });
-  strokes(pic, ['M22.6 62 C21.6 55 24 49 26.4 44', 'M78.4 60 C79 52 77 46 75 41', 'M50.6 14 C54 23 61 29 63.6 37'], '#dc6a45', 1.5, { seed: 736, dense: 0.6 });
-  piece(pic, filled('M50.6 24 C53 35 63 40 65 51 C67 48.6 68 46 68 43 C74 50 77 57 75 65 C72.6 75 62 80 50 80 C38 80 27 75.6 25 66 C23.6 59 27 53 29.4 48 C32.4 51 34 54.4 34.4 58 C37.4 48 49 38 50.6 24 Z'), '#df732c', { seed: 737, shade: 0.24 });
-  piece(pic, filled('M50 42 C52 50 60 54 61.4 62 C63 60.4 63.8 59 64 57 C68 62 69 68 66.6 73 C63.6 77.6 57 80 50 80 C42 80 35 77.6 33.4 72 C32.4 67.4 34.4 63.6 36.4 60.4 C38.6 62.4 39.8 64.6 40.4 67 C42 59 49.6 52 50 42 Z'), '#efb23f', { seed: 738, shade: 0.22 });
-  piece(pic, filled('M50 60 C51.6 66 57.6 68.6 57.6 75 C57.6 78.6 54.4 80 50 80 C45.6 80 42.4 78.6 42.6 75.4 C42.8 70 49.4 67 50 60 Z'), '#fae7b0', { seed: 739, shade: 0.12 });
-  log(53, 80, 194, 34, 741);
+  piece(pic, filled(round(50, 85, 41, 9)), '#5b4738', { seed: 730, shade: 0 });
+  // The flames stand on the ground behind the logs, wider than the wood is burning, so no paper shows between them.
+  piece(pic, filled('M49 4 C53 17 66 25 68.4 38 C70.4 34.6 71 31 70.4 26 C81 36 88 49 87 63 C86.4 72 85 80 80 88 L20 88 C15 80 12.6 72 12.8 63 C13 51 20.6 43 24.4 33 C28 37 30.4 41 31.4 46 C35 34 47 22 49 4 Z'), '#b5342a', { seed: 735, shade: 0.2 });
+  strokes(pic, ['M19.6 66 C18.6 58 22 50 25.6 44', 'M81 64 C82 55 79 47 76 41', 'M50.6 14 C54 23 61 29 63.6 37'], '#dc6a45', 1.5, { seed: 736, dense: 0.6 });
+  piece(pic, filled('M50.6 24 C53 35 63 40 65 51 C67 48.6 68 46 68 43 C75 50 80 59 79.4 69 C79 76 77 82 73 88 L27 88 C22.6 82 20.6 76 20.8 69 C21 60 26.6 54 29.4 47 C32.4 50.6 34 54.4 34.4 58 C37.4 48 49 38 50.6 24 Z'), '#df732c', { seed: 737, shade: 0.24 });
+  piece(pic, filled('M50 42 C52 50 60 54 61.4 62 C63 60.4 63.8 59 64 57 C69 62.6 72 69 71 76 C70.4 81 68 85 65 88 L35 88 C31.6 85 29 81 28.8 76 C28.6 69.6 33 65 36.4 60 C38.6 62.4 39.8 64.6 40.4 67 C42 59 49.6 52 50 42 Z'), '#efb23f', { seed: 738, shade: 0.22 });
+  piece(pic, filled('M50 58 C51.6 65 59 69 60 77 C60.6 82 58 86 55 88 L45 88 C41.6 86 39.6 82 40 77.6 C40.6 70 49.4 66 50 58 Z'), '#fae7b0', { seed: 739, shade: 0.12 });
+  // Ash lies over the foot of the flames, so none shows under the logs.
+  piece(pic, filled('M12 83 C24 80.6 38 80 50 80 C62 80 76 80.6 88 83 C86 89 70 93 50 93 C30 93 14 89 12 83 Z'), '#5b4738', { seed: 740, shade: 0 });
+  log(51, 81, -9, 36, 731);
+  log(49, 81.6, 189, 36, 741);
+  // Two tongues come up over the wood, which glows where they stand.
+  for (const [k, [x, wide, tall]] of [[35.4, 7, 19], [63.6, 8, 23]].entries()) {
+    const spot = placed(x, 84, k ? 4 : -4);
+    const tongue = (w, h) => `M0 ${-h} C${w * 0.16} ${-h * 0.72} ${w} ${-h * 0.6} ${w} ${-h * 0.26} C${w} ${-h * 0.04} ${w * 0.56} 0 0 0 C${-w * 0.56} 0 ${-w} ${-h * 0.04} ${-w} ${-h * 0.3} C${-w} ${-h * 0.56} ${-w * 0.3} ${-h * 0.66} 0 ${-h} Z`;
+    piece(pic, filled(tongue(wide, tall), spot), '#df732c', { seed: 744 + k * 3, shade: 0.2 });
+    piece(pic, filled(tongue(wide * 0.56, tall * 0.62), spot), '#f3c45a', { seed: 745 + k * 3, shade: 0.12 });
+  }
   // The stones lie round it, nearest last.
   const stones = [[9.6, 84, 6.4, 5], [90.6, 84.4, 6.4, 5], [20, 89, 7.6, 5.8], [80, 89.4, 7.6, 5.8], [34.6, 91, 8, 5.8], [65.4, 91.2, 8, 5.8], [50, 91.6, 8.6, 5.8]];
   for (const [k, [x, y, rx, ry]] of stones.entries()) {
