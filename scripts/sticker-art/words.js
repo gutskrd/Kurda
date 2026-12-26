@@ -1,5 +1,5 @@
 // Kurdish words to stick on a page: written, printed, typed and cut out, each on a paper of its own.
-import { Picture, blend, clamp, crayon, drawn, fbm, hex, mask, noise, paperLight, rng, scrap, shape, soft, step, torn } from './kit.js';
+import { N, Picture, U, blend, clamp, crayon, drawn, fbm, hex, mask, noise, paperLight, rng, scrap, shape, soft, step, torn } from './kit.js';
 import { bloom, leaf, stem } from './flora.js';
 import { wordHands } from './hands.js';
 import { HEART, INK, cutRound, cutWords, filled, fit, ink, put, stack, weave, write } from './letters.js';
@@ -13,8 +13,8 @@ const card = (draw, seed, colour, light = paperLight({ seed, tooth: 0.7 }), how 
 };
 
 /** A scrap torn by hand. */
-const torned = (points, seed, colour, { tooth = 0.9, hills = 0.6, white = WHITE, ...how } = {}) => {
-  const light = paperLight({ seed, tooth, hills });
+const torned = (points, seed, colour, { tooth = 0.9, hills = 0.6, fibres = 0.6, white = WHITE, ...how } = {}) => {
+  const light = paperLight({ seed, tooth, hills, fibres });
   const tear = torn(mask(shape(points)), { seed: seed + 1, rough: 0.8, rim: [0.2, 1.5], ...how });
   return { pic: scrap(new Picture(), tear, typeof colour === 'function' ? (x, y, i) => colour(x, y, tear.into[i]) : colour, light, { white }), face: tear.face, tear, light };
 };
@@ -459,18 +459,6 @@ function wordFine() {
   return pic.shade();
 }
 
-/** A strip from a label maker: white letters pressed out of coloured tape. */
-const pressed = (text, colour, seed, turn, w) => () => {
-  const lean = (draw) => put(draw, { turn });
-  const light = paperLight({ seed, tooth: 0.35, hills: 0.4, fibres: 0 });
-  const { pic, face } = card(lean((g) => g.fillRect(-w / 2, -10, w, 20)), seed, hex(colour), light, { fine: 0.03 });
-  const letters = mask(lean(fit(write(text, { font: 'Vazirmatn', track: 4 }), { x: -w / 2 + 6, y: -6, w: w - 12, h: 12 })));
-  const bold = soft(letters, 0.3).map((v) => step(0.18, 0.34, v));
-  const under = soft(bold, 0.35);
-  pic.lay((i) => under[i] * 0.35, hex(colour).map((c) => c * 0.45));
-  return ink(pic, bold, hex('#fbf7ec'), seed + 3, { face, worn: 0.3 }).shade();
-};
-
 /** Letters cut from as many papers as there are letters: congratulations. */
 function wordCheers() {
   const pic = new Picture();
@@ -529,9 +517,52 @@ function cardboard() {
   return pic.shade();
 }
 
+/** Lines of tall letters, each set by hand a little out of true, as wide as one another. */
+const handSet = (lines, seed, gap) => {
+  const r = rng(seed);
+  return stack(lines.map((line) => (g) => {
+    g.font = '40px Anton';
+    let pen = 0;
+    for (const each of line) {
+      const [turn, tall, lift] = [(r() - 0.5) * 0.07, 1 + (r() - 0.5) * 0.09, (r() - 0.5) * 1.2];
+      g.save();
+      g.translate(pen, lift);
+      g.rotate(turn);
+      g.scale(1, tall);
+      g.fillText(each === 'Ş' ? 'S' : each, 0, 0);
+      if (each === 'Ş') {
+        // The font's own tail hangs so low that it would push the lines up.
+        g.scale(1.05, 0.72);
+        g.fillText('¸', (g.measureText('S').width - g.measureText('¸').width) / 2, 0);
+      }
+      g.restore();
+      pen += g.measureText(each).width + 1.6;
+    }
+  }), { x: 0, y: 0, w: 80, gap });
+};
+
+/** Said out loud: letters printed twice on a torn scrap, dark first and then in colour a little to the side, as on a market poster. */
+function shout(lines, { scrap: points, seed, paper, white, colour, dark, lean, gap = 6, deep = 1.5, ...box }) {
+  const { pic, face } = torned(points, seed, hex(paper), { tooth: 0.28, hills: 0.1, fibres: 0.05, rough: 1, rim: [0.5, 1.9], ragged: 0.8, white: hex(white) });
+  const words = mask(fit(handSet(lines, seed + 5, gap), { ...box, turn: lean }));
+  const block = words.slice();
+  for (let k = 1; k <= deep * U; k++) for (let i = N * k + k; i < block.length; i++) block[i] = Math.max(block[i], words[i - N * k - k]);
+  ink(pic, block, hex(dark), seed + 6, { face, room: 1.8, worn: 0.06, uneven: 0.04 });
+  return ink(pic, words, hex(colour), seed + 7, { worn: 0.08, uneven: 0.05 }).shade();
+}
+
+const labelThanks = () => shout(['SPAS!'], {
+  scrap: [[3, 36], [30, 31], [62, 25], [94, 20], [97, 44], [95, 68], [64, 73], [36, 79], [7, 83], [5, 60]],
+  seed: 624, paper: '#cfab7c', white: '#efe0c4', colour: '#cf2f27', dark: '#2a1b18', lean: -9, x: 11, y: 28, w: 77, h: 47,
+});
+
+const labelMorning = () => shout(['ROJ', 'BAŞ'], {
+  scrap: [[14, 5], [40, 5], [66, 8], [90, 9], [90, 36], [87, 64], [87, 95], [60, 95], [36, 92], [9, 92], [11, 62], [11, 32]],
+  seed: 621, paper: '#eba63a', white: '#fbf1d6', colour: '#fdf6e6', dark: '#3a2416', lean: 4, gap: 5, x: 17, y: 11, w: 65, h: 77,
+});
+
 export const WORDS = {
   board, wordPast, wordSmile, wordJin, wordJinSorani, wordSun, wordDear, ticketMemories, ticketRemember, dictFriend, dictLove, wordWorld, wordStars, wordHands, wordBloom,
   wordMe, wordHuman, wordDream, wordMiss, wordFriends, labelLove, postcard, wordFine, wordCheers, wordThanksSorani, wordLoveSorani, wordLove, cardboard,
-  labelMorning: pressed('ROJ BAŞ', '#b3332e', 621, -3, 88),
-  labelThanks: pressed('SPAS!', '#2c4f73', 624, 4, 66),
+  labelMorning, labelThanks,
 };
