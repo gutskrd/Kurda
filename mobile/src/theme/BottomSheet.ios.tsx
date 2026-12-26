@@ -208,6 +208,8 @@ export function BottomSheet(props: BottomSheetProps): React.JSX.Element | null {
       : // It fits its content, and the system adds the home indicator's room below.
         { maxHeight: tallest - Math.max(insets.bottom, keyboard), paddingBottom: insets.bottom > 0 ? spacing.sm : spacing.md };
 
+  // A finger still on its way down from the page under it, as one that pulled a page with a draft, would take the sheet along.
+  const risen = rise === 'shown' || rise === 'up';
   const page = <ScreenStackItem screenId="page" activityState={2} headerConfig={HIDDEN} style={styles.stack} />;
   const stacks = [];
   // A stack whose sheet was dropped shows no other, and one taken off is handed to the next that asks. So each stays,
@@ -238,7 +240,7 @@ export function BottomSheet(props: BottomSheetProps): React.JSX.Element | null {
           headerConfig={HIDDEN}
           sheetAllowedDetents={fractions ?? 'fitToContents'}
           sheetGrabberVisible
-          gestureEnabled={dismissible}
+          gestureEnabled={dismissible && risen}
           onSheetDetentChanged={(e) => setDetent(e.nativeEvent.index)}
           onWillAppear={() => setRise((r) => (r === 'none' ? 'rising' : r))}
           onAppear={() => {
