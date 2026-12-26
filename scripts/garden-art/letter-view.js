@@ -68,9 +68,21 @@ function clouds(g, light) {
   cumulus(g, [[30, 50, 5.4], [39, 46.6, 7.6], [50, 50, 5.6]], 105, 55, o);
 }
 
+/** Blades of grass over the foot of whatever stands at (x, y), `wide` across, so that it grows out of the ground. */
+function rooted(g, x, y, wide, seed) {
+  const r = rng(seed + 900);
+  const k = Math.min(1, 0.3 + wide * 0.22);
+  for (let i = 0; i < Math.max(7, wide * 2.4); i++) {
+    const at = x + (r() - 0.5) * wide;
+    const h = (0.9 + r() * 1.1) * k;
+    taper(g, [[at, y + 0.5], [at, y + 0.5 - h * 0.4], [at + 0.1, y + 0.5 - h * 0.7], [at + (r() - 0.5) * 0.9 * k, y + 0.5 - h]], [0.42 * k, 0.34 * k, 0.06], ['#5f9444', '#8dba59', '#4c803f'][i % 3], 0.95);
+  }
+}
+
 /** A poplar in full leaf: a slender crown of upright dabs, lit on its left. */
 function poplar(g, x, y, h, seed) {
   const r = rng(seed);
+  soft(g, x + h * 0.06, y, h * 0.1, h * 0.018, '#2f5a2c', 0.4, 0.5);
   taper(g, [[x, y], [x + 0.2, y - h * 0.1], [x, y - h * 0.2], [x, y - h * 0.4]], [h * 0.036, h * 0.03, h * 0.016], '#6d5a48');
   for (const [tone, count, wide, shift] of [['#446f38', 7, 1, 0.12], ['#6a9a48', 7, 0.86, -0.08], ['#a2c869', 3.4, 0.6, -0.34]]) {
     for (let i = 0; i < h * count; i++) {
@@ -80,6 +92,7 @@ function poplar(g, x, y, h, seed) {
       dab(g, x + off, y - h * (0.13 + t * 0.87), h * 0.05, h * 0.024, -Math.PI / 2 + (off / (h * 0.1)) * 0.5 + (r() - 0.5) * 0.5, tone, 0.85);
     }
   }
+  rooted(g, x, y, h * 0.09, seed);
 }
 
 const EARTH = { base: '#a98d64', light: '#dcc394', lightAt: [0.25, 0.3], shade: '#6b5740', shadeFrom: [0.35, 0], shadeTo: [1, 1], shadeAlpha: 0.8 };
@@ -93,9 +106,22 @@ function valley(g) {
     paint();
     g.restore();
   };
-  // the far side of the valley, low enough that the mountains stand free over it
-  down(20, () => land(g, 307, [78, 75, 74, 77, 80, 78, 71, 62, 56], { base: '#8fb765', light: '#cbe092', shade: '#5b8a4c', strokes: 1200 }));
-  // the village, each roof the yard of the house above it
+  // the far side of the valley: low, so that the mountains stand free over it, and rising under the whole village
+  down(20, () => land(g, 307, [78, 75, 74, 77, 80, 74, 57, 48, 47], { base: '#8fb765', light: '#cbe092', shade: '#5b8a4c', strokes: 1200 }));
+  const tree = (x, y, k, n) => {
+    const t = rng(n);
+    soft(g, x + 1.2 * k, y, 2.4 * k, 0.5 * k, '#2f5a2c', 0.4, 0.5);
+    taper(g, [[x, y], [x, y - 1.2 * k], [x, y - 2.4 * k], [x, y - 3.4 * k]], [0.8 * k, 0.6 * k, 0.4 * k], '#6b5138');
+    for (let i = 0; i < 90; i++) {
+      const [a, d] = [t() * 7, Math.sqrt(t())];
+      const [dx, dy] = [Math.cos(a) * d * 3.1 * k, Math.sin(a) * d * 2.7 * k];
+      dab(g, x + dx, y - 5 * k + dy, 1.5 * k, 0.95 * k, t() * 3, dx + dy < -0.8 * k ? '#a3c767' : dx + dy < 1 * k ? '#6f9f49' : '#4b7a3b', 0.9);
+    }
+    rooted(g, x, y, 1.8 * k, n);
+  };
+  // the village, each roof the yard of the house above it, with two trees in the yards behind it
+  tree(131.4, 86, 1, 5);
+  tree(121.8, 94, 0.9, 6);
   const r = rng(61);
   let seed = 200;
   for (const [from, to, y0] of [[146, 174, 78], [136, 176, 85], [127, 178, 92.4], [119, 176, 100]]) {
@@ -108,25 +134,17 @@ function valley(g) {
       g.scale(0.72, 0.72);
       house(g, 0, 0, w / 0.72, tall / 0.72, seed++, { door: seed % 4 === 0 ? 0 : undefined, roof: EARTH, dark: (wx, wy) => windows.push([x + wx * 0.72, foot + wy * 0.72]) });
       g.restore();
+      if (y0 === 100) rooted(g, x + w / 2 + 0.8, foot, w + 2, seed);
       x += w + 2.2 + (r() < 0.25 ? 3 : 0);
     }
   }
-  for (const [x, y, h, s] of [[112, 103, 25, 1], [106.5, 104.5, 19, 2], [172, 74, 15, 3]]) poplar(g, x, y, h, s);
-  // round trees between the houses and along the foot of the far slope
-  const tree = (x, y, k, n) => {
-    const t = rng(n);
-    taper(g, [[x, y], [x, y - 1.2 * k], [x, y - 2.4 * k], [x, y - 3.4 * k]], [0.8 * k, 0.6 * k, 0.4 * k], '#6b5138');
-    for (let i = 0; i < 90; i++) {
-      const [a, d] = [t() * 7, Math.sqrt(t())];
-      const [dx, dy] = [Math.cos(a) * d * 3.1 * k, Math.sin(a) * d * 2.7 * k];
-      dab(g, x + dx, y - 5 * k + dy, 1.5 * k, 0.95 * k, t() * 3, dx + dy < -0.8 * k ? '#a3c767' : dx + dy < 1 * k ? '#6f9f49' : '#4b7a3b', 0.9);
-    }
-  };
-  [[128, 80, 1, 5], [122, 88, 0.9, 6], [141, 106, 1.15, 7], [167, 107, 1.2, 8], [8, 99, 0.7, 9], [15, 98, 0.85, 10], [23, 98.6, 0.65, 11], [33, 97, 0.7, 12]].forEach((t) => tree(...t));
-  // the near side, with the river between
+  for (const [x, y, h, s] of [[112, 103, 25, 1], [106.5, 104.5, 19, 2]]) poplar(g, x, y, h, s);
+  // round trees below the houses and along the foot of the far slope
+  [[141, 106, 1.15, 7], [167, 107, 1.2, 8], [15, 98, 0.85, 10], [23, 98.6, 0.65, 11], [33, 97, 0.7, 12]].forEach((t) => tree(...t));
+  // the near side; the river comes in from the left, along the foot of the far slope, and turns toward the window
   down(30, () => land(g, 311, [77, 75.6, 74, 75, 78, 80, 80, 79], { base: '#84b152', light: '#c2dc82', shade: '#4c803f', strokes: 1500 }));
-  const river = outline([[86, 104.4], [92, 104.8], [84, 106.4], [73, 108.4], [70, 110.8], [80, 114.2], [94, 118.6], [103, 125], [105, 133], [104, 150], [58, 150], [64, 137], [70, 129], [66, 122], [55, 116.4], [53, 111.4], [61, 107.6], [74, 105.4]]);
-  water(g, river.path, [50, 103, 106, 150], 77, { base: '#5cabbb', light: '#dcf2ee', shade: '#2b7a94', ripples: 150 });
+  const river = outline([[-4, 105.4], [10, 105.8], [24, 104.7], [38, 104], [52, 105], [66, 107], [79, 108.6], [90, 112], [98, 117.4], [101, 124], [102, 131], [107, 139], [106, 150], [58, 150], [66, 140], [71, 132.6], [71.6, 125.4], [65, 119.4], [54, 115.6], [40, 111.8], [26, 109.6], [10, 110.4], [-4, 109.8]]);
+  water(g, river.path, [0, 103, 106, 150], 77, { base: '#5cabbb', light: '#d3eeeb', lightAt: [0.3, 0.04], shade: '#2b7a94', ripples: 260 });
   for (const [x, y, h, s] of [[27, 118, 34, 21], [18, 121, 40, 22], [35, 119, 27, 23]]) poplar(g, x, y, h, s);
   down(34, () => land(g, 95, [101, 104, 108, 110, 108, 104, 100, 97], { base: '#6fa146', light: '#b2d274', shade: '#3f7436', strokes: 1300 }));
   const n = rng(111);
