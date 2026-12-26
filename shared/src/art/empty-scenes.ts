@@ -462,7 +462,7 @@ function hedgehog(): readonly EmptyPart[] {
 
 function frog(): readonly EmptyPart[] {
   const ms = 9000;
-  const jaw: Pt = [57, 66];
+  const jaw: Pt = [65, 65];
   /** One croak: the throat fills like a balloon and is let go. */
   const croak = (at: number, size = 1): GiftLoopBeat[] => [
     [at, { sx: 0.34, sy: 0.3 }, 'linear'],
@@ -475,7 +475,7 @@ function frog(): readonly EmptyPart[] {
     [[500, { sx: 1, sy: 1 }, 'linear'], [840, { sx: 0.34, sy: 0.3 }], ...croak(950, 0.8), ...croak(1800, 1.12), ...croak(5750, 0.9), ...croak(6550, 0.9), ...croak(7350, 0.9), [8300, { sx: 0.34, sy: 0.3 }, 'linear'], [8560, { sx: 1.05, sy: 1.05 }, 'out'], [8760, { sx: 1, sy: 1 }]],
     { sx: 1, sy: 1 },
   );
-  const foot: Pt = [88, 92];
+  const foot: Pt = [94, 92];
   const body: Move = (t) => ({ sy: 1 + 0.018 * throat(t).sx });
   const breath = (p: Pt, extra: Move): Plan => ({ origin: p, samples: 180, motion: rides((t) => whole(body(t)), foot, p, (t) => ({ ...extra(t), sy: extra(t).sy ?? 1 })) });
   const [far, near] = [acts(ms, blinks(3500, 6250), { o: 0 }), acts(ms, blinks(3900, 6250), { o: 0 })];
@@ -488,13 +488,13 @@ function frog(): readonly EmptyPart[] {
   ];
   return scene('frog', ms, {
     body: { origin: foot, samples: 180, motion: body },
-    farEye: breath([55.5, 51.7], (t) => ({ o: 1 - far(t).o })),
-    farLid: breath([55.5, 51.9], (t) => ({ o: far(t).o })),
-    eye: breath([66.9, 51.4], (t) => ({ o: 1 - near(t).o })),
-    lid: breath([66.9, 51.6], (t) => ({ o: near(t).o })),
+    farEye: breath([51.9, 52.9], (t) => ({ o: 1 - far(t).o })),
+    farLid: breath([52.1, 54.3], (t) => ({ o: far(t).o })),
+    eye: breath([78.9, 53.4], (t) => ({ o: 1 - near(t).o })),
+    lid: breath([78.9, 54.7], (t) => ({ o: near(t).o })),
     throat: { origin: jaw, samples: 240, motion: (t) => ({ ...rides((u) => whole(body(u)), foot, jaw)(t), sx: throat(t).sx, sy: throat(t).sy, o: giftLoopSmooth((throat(t).sx - 0.34) / 0.12) }) },
     bubble: {
-      origin: [44, 53],
+      origin: [41, 49],
       beats: [
         [2500, { sx: 1, sy: 1 }, 'linear'],
         [2650, { sx: 1.08, sy: 1.08 }],

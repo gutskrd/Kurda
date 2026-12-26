@@ -156,7 +156,7 @@ export const GARDEN_MASKS: Readonly<Partial<Record<GardenPictureName, string>>> 
   'visitor-butterflies': 'AAHwsHc7P/MDPMEfzAEcAAA=',
   'visitor-cat': 'Nj4/f38/Pn5+fn58',
   'visitor-duck': 'DvAAHMD//M9//AMO8AA=',
-  'visitor-frog': 'HvCDP/zDv///nz8=',
+  'visitor-frog': 'PuAP/uE//vf//88/',
   'visitor-hare': 'GMADHnjggw/8wR/84R/+8Y8/',
   'visitor-hedgehog': '+Pjf//73v//hBw==',
   'visitor-hen': 'OMAzPId//Mc//nf/5z7O',

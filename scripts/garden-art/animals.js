@@ -108,56 +108,74 @@ export function hen(whole, part) {
   chick(g, 4.6, 0.1, 0.84, false, r);
 }
 
-/** A marsh frog sitting on a flat stone: fresh green with darker spots, a pale stripe down its back, gold eyes. */
+/** A marsh frog sitting on a flat stone: half turned to us: a wide flat head with a large dark eye at each side of it, fresh green with darker spots, cream from its mouth to its belly. */
 export function frog(whole, part) {
   const r = rng(132);
   const to = cut(whole, part);
   let g = to('stone');
-  const stone = outline([[-4.7, -0.75], [-3.6, -1.35], [-1.2, -1.55], [1.8, -1.5], [4.2, -1.2], [4.9, -0.55], [4.1, 0.05], [1.4, 0.3], [-1.8, 0.3], [-4.2, 0.0]]);
-  form(g, stone.path, [-4.7, -1.55, 4.9, 0.3], { base: '#a9aca4', light: '#dcded4', lightAt: [0.3, 0.1], shade: '#6b716c', shadeFrom: [0.45, 0.3], shadeTo: [0.55, 1.1], edge: '#5f6660', edgeWidth: 0.2 });
+  const stone = outline([[-5.6, -0.75], [-4.5, -1.35], [-1.8, -1.55], [1.6, -1.5], [4.2, -1.2], [4.9, -0.55], [4.1, 0.05], [1.2, 0.3], [-2.4, 0.3], [-5.0, 0.0]]);
+  form(g, stone.path, [-5.6, -1.55, 4.9, 0.3], { base: '#a9aca4', light: '#dcded4', lightAt: [0.3, 0.1], shade: '#6b716c', shadeFrom: [0.45, 0.3], shadeTo: [0.55, 1.1], edge: '#5f6660', edgeWidth: 0.2 });
   g.save();
   g.clip(stone.path);
-  for (let i = 0; i < 26; i++) blush(g, -4.4 + r() * 9, -1.4 + r() * 1.6, 0.14 + r() * 0.2, 0.07 + r() * 0.08, r() < 0.5 ? '#7c827a' : '#e6e8dc', 0.4, 0.05);
+  for (let i = 0; i < 26; i++) blush(g, -5.2 + r() * 9.8, -1.4 + r() * 1.6, 0.14 + r() * 0.2, 0.07 + r() * 0.08, r() < 0.5 ? '#7c827a' : '#e6e8dc', 0.4, 0.05);
   blush(g, 0.4, -1.2, 3.0, 0.3, '#5c655c', 0.5, 0.2);
   g.restore();
-  tuft(g, -4.3, 0.2, 5, r, 0.9);
+  tuft(g, -5.1, 0.2, 5, r, 0.9);
   tuft(g, 4.4, 0.15, 6, r, 1.0);
   const skin = (path, box, dark) =>
     form(g, path, box, { base: dark ? '#5a8a3a' : '#76ab45', light: '#c0de7c', lightAt: [0.3, 0.2], lightAlpha: dark ? 0.3 : 0.9, shade: '#3c6530', shadeFrom: [0.35, 0.3], shadeTo: [0.8, 1.1], edge: '#3f6a30', edgeWidth: 0.2 });
-  const toes = (x, y, n, len, dark) => {
-    for (let k = 0; k < n; k++) {
-      const a = Math.PI - 0.35 + k * 0.32;
-      line(g, [[x, y], [x + Math.cos(a) * len, y + Math.sin(a) * -len * 0.28 + 0.04]], 0.16, dark ? '#5a8a3a' : '#7bb049');
-      blush(g, x + Math.cos(a) * len, y + Math.sin(a) * -len * 0.28 + 0.04, 0.11, 0.09, dark ? '#5a8a3a' : '#8abb57', 1, 0.01);
+  // four long toes spread flat on the stone, round at their tips
+  const toes = (x, y, k, dark) => {
+    for (const [dx, dy] of [[-0.92, -0.02], [-0.72, 0.27], [-0.2, 0.42], [0.3, 0.26]]) {
+      const tip = [x + dx * k, y + dy * k];
+      line(g, [[x, y - 0.06], [x + dx * k * 0.5, y + dy * k * 0.3], tip], 0.2 * k, dark ? '#4c7a34' : '#69a03f');
+      blush(g, tip[0], tip[1], 0.15 * k, 0.12 * k, dark ? '#5a8a3a' : '#86b954', 1, 0.01);
     }
   };
-  // the far front leg, then the body rising from the haunch to the broad head
+  // an eye stands up from the side of the head on a round lid, which melts into the head at its foot
+  const lid = (x, y, rx, ry, dark) => {
+    const spare = document.createElement('canvas');
+    spare.width = g.canvas.width;
+    spare.height = g.canvas.height;
+    const s = spare.getContext('2d');
+    s.setTransform(g.getTransform());
+    const path = new Path2D();
+    path.ellipse(x, y, rx, ry, 0, 0, Math.PI * 2);
+    form(s, path, [x - rx, y - ry, x + rx, y + ry], { base: dark ? '#6a9d40' : '#86b951', light: '#c8e486', lightAt: [0.4, 0.12], lightAlpha: dark ? 0.5 : 0.9 });
+    const foot = s.createLinearGradient(0, y - ry * 0.1, 0, y + ry * 0.75);
+    foot.addColorStop(0, 'rgba(0, 0, 0, 0)');
+    foot.addColorStop(1, 'rgba(0, 0, 0, 1)');
+    s.globalCompositeOperation = 'destination-out';
+    s.fillStyle = foot;
+    s.fillRect(x - rx - 1, y - ry * 0.1, rx * 2 + 2, ry * 1.4);
+    g.save();
+    g.resetTransform();
+    g.drawImage(spare, 0, 0);
+    g.restore();
+  };
   g = to('body');
-  skin(P('M -1.3 -3.1 C -1.15 -2.3 -1.2 -1.7 -1.45 -1.25 L -0.85 -1.2 C -0.55 -1.8 -0.4 -2.5 -0.4 -3.1 Z'), [-1.5, -3.1, -0.4, -1.2], true);
-  toes(-1.25, -1.22, 3, 0.62, true);
-  // the eyes stand up from the head, which covers their feet
-  const bulge = (x, y, k, dark) =>
-    form(g, P(`M ${x - 0.9 * k} ${y} C ${x - 0.9 * k} ${y - 1.1 * k} ${x + 0.9 * k} ${y - 1.1 * k} ${x + 0.9 * k} ${y} C ${x + 0.9 * k} ${y + 1.1 * k} ${x - 0.9 * k} ${y + 1.1 * k} ${x - 0.9 * k} ${y} Z`), [x - 0.9 * k, y - 0.85 * k, x + 0.9 * k, y + 0.85 * k], {
-      base: dark ? '#5f913c' : '#82b64e', light: '#c8e486', lightAt: [0.35, 0.15], shade: '#4d7d36', shadeAlpha: 0.5,
-    });
-  bulge(-3.3, -5.62, 0.74, true);
-  bulge(-2.05, -5.68, 0.94);
-  const body = outline([[-4.05, -4.55], [-3.75, -5.3], [-3.0, -5.75], [-1.9, -5.85], [-0.6, -5.5], [0.9, -4.85], [2.4, -3.9], [3.45, -2.6], [3.6, -1.6], [2.0, -1.2], [-0.2, -1.3], [-1.7, -1.75], [-2.7, -2.7], [-3.5, -3.6]]);
-  skin(body.path, [-4.1, -5.9, 3.5, -1.2]);
+  lid(-4.12, -5.6, 0.66, 0.84, true);
+  // the far front leg, set outside the chest
+  skin(outline([[-3.55, -3.6], [-3.0, -3.1], [-3.35, -2.3], [-3.6, -1.6], [-3.65, -1.15], [-4.3, -1.15], [-4.3, -1.75], [-4.2, -2.5], [-4.05, -3.2]]).path, [-4.35, -3.7, -2.9, -1.1], true);
+  toes(-4.0, -1.14, 0.82, true);
+  // the wide head, the back falling away behind it to the haunch, and the round belly between the front legs
+  const body = outline([[-4.62, -4.7], [-4.3, -5.35], [-3.4, -5.72], [-2.2, -5.78], [-0.9, -5.5], [0.5, -4.85], [2.0, -3.9], [3.2, -2.75], [3.6, -1.7], [2.2, -1.2], [0.0, -1.15], [-2.0, -1.12], [-3.3, -1.3], [-3.8, -2.2], [-3.75, -3.2], [-4.35, -4.0]]);
+  skin(body.path, [-4.7, -5.8, 3.6, -1.1]);
   g.save();
   g.clip(body.path);
-  // the cream belly and throat, the pale line down the back, and the spots beside it
-  blush(g, -2.3, -2.6, 1.7, 1.15, '#eef0c8', 0.95, 0.35);
-  blush(g, -0.6, -1.5, 1.8, 0.5, '#eef0c8', 0.85, 0.3);
-  taper(g, [[-2.2, -5.75], [-0.4, -5.3], [1.4, -4.1], [3.1, -2.2]], [0.08, 0.26, 0.06], '#d9ec9c', 0.8);
-  for (const [x, y, rx, ry, a] of [[-1.35, -4.9, 0.42, 0.24, 0.4], [-0.3, -4.35, 0.36, 0.26, 0.5], [0.7, -3.75, 0.42, 0.28, 0.6], [-0.75, -3.6, 0.28, 0.2, 0.4], [1.55, -3.95, 0.24, 0.16, 0.7], [2.2, -3.1, 0.26, 0.18, 0.8]]) {
+  // cream from under the mouth down the belly, flat as a cut piece
+  const cream = P('M -4.6 -4.36 C -3.9 -4.62 -2.4 -4.66 -1.15 -4.12 C -0.75 -3.9 -0.62 -3.4 -0.72 -2.8 C -0.8 -2.1 -0.85 -1.5 -0.6 -1.0 L -4.2 -1.0 L -4.9 -3.6 Z');
+  form(g, cream, [-4.6, -4.6, -0.6, -1.0], { base: '#eceec8', light: '#fbfbe6', lightAt: [0.45, 0.35], shade: '#a9bf78', shadeFrom: [0.5, 0.55], shadeTo: [0.75, 1.15] });
+  taper(g, [[-0.2, -5.12], [0.9, -4.55], [2.0, -3.65], [2.85, -2.75]], [0.04, 0.2, 0.04], '#d9ec9c', 0.6);
+  for (const [x, y, rx, ry, a] of [[-2.75, -5.35, 0.62, 0.2, 0.02], [0.0, -4.3, 0.4, 0.27, 0.5], [0.85, -3.72, 0.4, 0.26, 0.6], [-0.1, -3.45, 0.26, 0.2, 0.4], [2.35, -3.15, 0.26, 0.18, 0.8]]) {
     g.save();
     g.translate(x, y);
     g.rotate(a);
-    blush(g, 0, 0, rx, ry, '#3f6b2c', 0.85, 0.06);
+    blush(g, 0, 0, rx, ry, '#3f6b2c', 0.7, 0.06);
     g.restore();
   }
   g.restore();
+  lid(-1.32, -5.52, 0.98, 0.94);
   // the folded hind leg over the flank and its long foot on the stone
   const thigh = outline([[0.2, -1.6], [0.15, -2.6], [0.9, -3.35], [2.0, -3.3], [3.1, -2.6], [3.75, -1.7], [3.6, -1.15], [2.4, -1.0], [1.0, -1.05]]);
   skin(thigh.path, [0.1, -3.4, 3.8, -1.0]);
@@ -166,38 +184,35 @@ export function frog(whole, part) {
   for (const [x, y] of [[1.1, -2.55], [2.0, -2.35], [2.75, -1.95]]) blush(g, x, y, 0.42, 0.18, '#3f6b2c', 0.75, 0.07);
   g.restore();
   skin(P('M 3.3 -1.35 C 2.4 -1.45 1.2 -1.4 0.3 -1.25 C -0.05 -1.15 -0.05 -0.95 0.3 -0.92 L 2.9 -0.88 C 3.5 -0.9 3.8 -1.25 3.3 -1.35 Z'), [-0.1, -1.45, 3.7, -0.88]);
-  toes(0.35, -1.05, 4, 0.78);
+  toes(0.4, -1.06, 1);
   // the near front leg, from its round shoulder down to the stone
-  const arm = outline([[-2.0, -3.75], [-1.3, -3.6], [-1.15, -2.9], [-1.65, -2.2], [-2.05, -1.55], [-2.2, -1.05], [-2.95, -1.05], [-2.85, -1.7], [-2.65, -2.5], [-2.55, -3.25]]);
-  skin(arm.path, [-3.0, -3.8, -1.1, -1.0]);
+  const arm = outline([[-0.95, -3.7], [-0.3, -3.45], [-0.1, -2.75], [-0.6, -2.05], [-0.95, -1.5], [-1.1, -1.0], [-1.85, -1.0], [-1.75, -1.65], [-1.5, -2.4], [-1.4, -3.15]]);
+  skin(arm.path, [-1.9, -3.75, 0, -0.95]);
   g.save();
   g.clip(arm.path);
-  blush(g, -1.85, -3.05, 0.26, 0.16, '#3f6b2c', 0.7, 0.06);
+  for (const [x, y, k] of [[-0.75, -3.0, 1], [-1.05, -2.25, 0.7]]) blush(g, x, y, 0.24 * k, 0.17 * k, '#3f6b2c', 0.65, 0.06);
   g.restore();
-  toes(-2.65, -1.06, 4, 0.66);
-  // the wide mouth, a nostril, the ear drum, and the gold eyes
-  line(g, [[-4.02, -4.4], [-3.1, -3.95], [-1.85, -4.15]], 0.07, '#33562a', 0.85);
-  blush(g, -3.72, -4.95, 0.07, 0.05, '#2c4a22', 0.9, 0.01);
-  blush(g, -1.2, -4.3, 0.25, 0.25, '#4f7a34', 0.6, 0.03);
-  const gold = (x, y, k) => {
-    g.beginPath();
-    g.arc(x, y, 0.52 * k, 0, Math.PI * 2);
-    const grad = g.createRadialGradient(x - 0.12 * k, y - 0.14 * k, 0.05, x, y, 0.52 * k);
-    grad.addColorStop(0, '#fbe08a');
-    grad.addColorStop(0.65, '#dfa838');
-    grad.addColorStop(1, '#8a5c1a');
-    g.fillStyle = grad;
-    g.fill();
-    g.beginPath();
-    g.ellipse(x, y, 0.32 * k, 0.2 * k, 0, 0, Math.PI * 2);
-    g.fillStyle = '#17120c';
-    g.fill();
-    blush(g, x - 0.17 * k, y - 0.19 * k, 0.11 * k, 0.1 * k, '#ffffff', 0.95, 0.01);
+  toes(-1.5, -1.04, 0.95);
+  // the long calm mouth to under the near eye, and two nostrils
+  line(g, [[-4.58, -4.42], [-4.1, -4.6], [-3.3, -4.68], [-2.4, -4.6], [-1.6, -4.34], [-1.1, -4.1]], 0.09, '#2f5224', 0.9);
+  blush(g, -1.06, -4.08, 0.1, 0.08, '#2f5224', 0.9, 0.01);
+  for (const x of [-3.72, -3.2]) blush(g, x, -5.0, 0.075, 0.06, '#2c4a22', 0.9, 0.01);
+  // each eye one dark bead, brown at its foot, with the sky in it
+  const bead = (x, y, rx, ry) => {
+    const path = new Path2D();
+    path.ellipse(x, y, rx, ry, 0, 0, Math.PI * 2);
+    g.fillStyle = '#17120f';
+    g.fill(path);
+    g.save();
+    g.clip(path);
+    blush(g, x, y + ry * 0.72, rx * 0.72, ry * 0.42, '#6d5440', 0.75, 0.05);
+    g.restore();
+    blush(g, x - rx * 0.22, y - ry * 0.4, rx * 0.42, ry * 0.3, '#ffffff', 0.97, 0.01);
   };
   g = to('farEye');
-  gold(-3.32, -5.68, 0.72);
+  bead(-4.36, -5.55, 0.34, 0.54);
   g = to('eye');
-  gold(-2.08, -5.72, 1);
+  bead(-1.42, -5.5, 0.64, 0.68);
 }
 
 /** A drake standing: green head over a white ring, chestnut breast, grey flanks, the blue mark in his wing, orange feet. */

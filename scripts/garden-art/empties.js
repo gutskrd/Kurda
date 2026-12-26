@@ -556,11 +556,11 @@ const hedgehogScene = {
 // ─────────────────────────────────────────────────────────────── the frog, holding a conversation
 
 const GREEN = 9.2;
-const onFrog = (g, draw) => at(g, 86, 104, GREEN, draw);
-const shutEye = (x, y, k) => (g) => onFrog(g, (h) => line(h, [[x - 0.5 * k, y - 0.02], [x, y + 0.2 * k], [x + 0.5 * k, y - 0.02]], 0.1, '#2f5224'));
+const onFrog = (g, draw) => at(g, 92, 104, GREEN, draw);
+const shutEye = (x, y, w) => (g) => onFrog(g, (h) => line(h, [[x - w, y - 0.02], [x, y + 0.36 * w], [x + w, y - 0.02]], 0.1, '#2f5224'));
 const dot = (x) => (g) => {
   g.beginPath();
-  g.arc(x, 26, 2.9, 0, Math.PI * 2);
+  g.arc(x, 22, 2.9, 0, Math.PI * 2);
   g.fillStyle = '#4f7a34';
   g.fill();
 };
@@ -574,20 +574,20 @@ const frogScene = {
   stone: (g) => onFrog(g, (h) => frog(h, 'stone')),
   body: (g) => onFrog(g, (h) => frog(h, 'body')),
   farEye: (g) => onFrog(g, (h) => frog(h, 'farEye')),
-  farLid: shutEye(-3.32, -5.66, 0.72),
+  farLid: shutEye(-4.34, -5.4, 0.32),
   eye: (g) => onFrog(g, (h) => frog(h, 'eye')),
-  lid: shutEye(-2.08, -5.7, 1),
+  lid: shutEye(-1.42, -5.36, 0.62),
   throat: (g) => onFrog(g, (h) => {
-    const sac = P('M -3.95 -4.25 C -4.9 -3.7 -5.0 -2.3 -3.9 -1.85 C -2.8 -1.45 -1.75 -2.3 -1.85 -3.3 C -1.9 -3.8 -2.2 -4.0 -2.5 -4.05 C -3.1 -3.95 -3.6 -4.05 -3.95 -4.25 Z');
-    form(h, sac, [-4.9, -4.25, -1.8, -1.6], { base: '#dfe8b0', light: '#fdfde8', lightAt: [0.32, 0.3], shade: '#93b264', shadeFrom: [0.4, 0.35], shadeTo: [0.85, 1.1], edge: '#7da04f', edgeWidth: 0.16 });
+    const sac = P('M -4.2 -4.4 C -4.8 -3.75 -4.5 -2.65 -3.3 -2.38 C -2.1 -2.15 -1.2 -3.0 -1.5 -4.05 C -2.3 -4.5 -3.4 -4.62 -4.2 -4.4 Z');
+    form(h, sac, [-4.7, -4.6, -1.3, -2.2], { base: '#e4ebb8', light: '#fefeec', lightAt: [0.32, 0.3], shade: '#98b668', shadeFrom: [0.4, 0.35], shadeTo: [0.85, 1.1], edge: '#7da04f', edgeWidth: 0.16 });
   }),
   bubble: (g) => {
-    const path = P('M 6 26 C 6 14 16 11 30 11 C 44 11 54 14 54 26 C 54 36 47 39.6 40 40.4 C 40 45.4 41.4 50.6 44.6 54.6 C 37.6 52.6 32.8 47.4 31.6 41 C 15 41.4 6 38 6 26 Z');
-    form(g, path, [6, 11, 54, 55], { base: '#e9f2dd', light: '#ffffff', lightAt: [0.35, 0.2], shade: '#c3d8a8', shadeFrom: [0.4, 0.3], shadeTo: [0.6, 1.1], edge: '#8fb069', edgeWidth: 1.6, edgeSoft: 0.4 });
+    const path = P('M 3 22 C 3 10 13 7 27 7 C 41 7 51 10 51 22 C 51 32 44 35.6 37 36.4 C 37 41.4 38.4 46.6 41.6 50.6 C 34.6 48.6 29.8 43.4 28.6 37 C 12 37.4 3 34 3 22 Z');
+    form(g, path, [3, 7, 51, 51], { base: '#e9f2dd', light: '#ffffff', lightAt: [0.35, 0.2], shade: '#c3d8a8', shadeFrom: [0.4, 0.3], shadeTo: [0.6, 1.1], edge: '#8fb069', edgeWidth: 1.6, edgeSoft: 0.4 });
   },
-  dot1: dot(20.5),
-  dot2: dot(30),
-  dot3: dot(39.5),
+  dot1: dot(17.5),
+  dot2: dot(27),
+  dot3: dot(36.5),
 };
 
 // ─────────────────────────────────────────────────────────────── the hare who has made tea for everyone
