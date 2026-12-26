@@ -29,6 +29,15 @@ one with, cut to its middle square and kept small (`MEDIA_FACE_MAX_DIMENSION`).
 Each of the three has its own hourly limit per person, so faces never use up
 what is left for posts. Answers `{ imageMediaId, url, width, height }`.
 
+A post's picture gets a **small copy** beside it (`media/small-picture.ts`,
+key `…-small.webp`), 560 pixels on its shorter side and under half the weight.
+Cards, tiles and quoted posts show that one; a post that is opened shows the
+whole picture. It is made at the upload, or by the five-minute sweep for a
+picture a person approved later and for older ones. Deleting a picture's public
+object, and asking the CDN to forget it, always takes the copy too, so none
+outlives its picture. `media_uploads.small_bytes` is its size: null while it is
+still to be made, 0 where the picture is small enough to need none.
+
 `media_uploads` records the **uploader**, the **kind** (`image-post`) and the
 size. The key mixes in the uploader, so two people uploading the same file get
 an upload each. The upload is **unconfirmed** until a post uses it; one nobody

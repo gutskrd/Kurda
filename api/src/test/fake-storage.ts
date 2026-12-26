@@ -1,5 +1,5 @@
 import { Readable } from 'node:stream';
-import { PrivateStorageUnavailable, attachmentDisposition, type MediaStorage, type PrivateDownload } from '../media/storage.js';
+import { PrivateStorageUnavailable, attachmentDisposition, publicKeys, type MediaStorage, type PrivateDownload } from '../media/storage.js';
 
 /**
  * An in-memory media bucket and private evidence storage for the moderation suites: what is public, what is private,
@@ -35,7 +35,7 @@ export class FakeStorage {
   }
 
   async delete(key: string): Promise<void> {
-    this.publicObjects.delete(key);
+    for (const each of publicKeys(key)) this.publicObjects.delete(each);
     this.privateFiles.delete(key);
   }
 
@@ -95,7 +95,7 @@ export class FakeStorage {
 
   async purgePublic(keys: string[]): Promise<boolean | null> {
     if (this.purgeAnswer === null) return null;
-    this.purged.push(...keys.map((k) => this.publicUrl(k)));
+    this.purged.push(...keys.flatMap(publicKeys).map((k) => this.publicUrl(k)));
     return this.purgeAnswer;
   }
 

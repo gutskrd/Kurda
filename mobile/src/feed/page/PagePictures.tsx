@@ -88,7 +88,7 @@ export function PagePictures({
         {images.length > 1 ? <PictureBed paper={under} /> : null}
         {image.url && image.state !== 'removed' ? (
           <View style={{ position: 'absolute', top: box.top, width: box.width, height: box.height, overflow: 'hidden' }}>
-            <Picture uri={image.url} fade style={StyleSheet.absoluteFill} accessible accessibilityRole="image" accessibilityLabel={alt || place} onLoad={() => onArrived(i)} testID={`page-picture-${i}`} />
+            <Picture uri={image.url} small={image.small} fade style={StyleSheet.absoluteFill} accessible accessibilityRole="image" accessibilityLabel={alt || place} onLoad={() => onArrived(i)} testID={`page-picture-${i}`} />
             <PictureStickerLayer stickers={image.stickers} uri={image.url} aspect={aspectOf(image)} fit="cover" box={{ width: box.width, height: box.height }} />
             {/* Behind the page's buttons, so they read on a bright picture. */}
             {rail ? (

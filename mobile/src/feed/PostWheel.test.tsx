@@ -55,7 +55,8 @@ async function held(id: string, over: Partial<FeedItem> = {}, routes: Record<str
   testAuth.client = client;
   renderWithProviders(<AccountGateProvider>{withWheel(<FeedCard onWall={onWall} item={written(id, { author: AZAD, ...over })} />)}</AccountGateProvider>);
   await act(async () => undefined);
-  await holdDown(screen.getByText(`Words ${id}`));
+  // Words on the typewriter's paper are drawn in codes of their own, and read by their label.
+  await holdDown(screen.queryByText(`Words ${id}`) ?? screen.getByLabelText(`Words ${id}`));
   return client;
 }
 const sent = (client: ReturnType<typeof fakeClient>, method: string) => client.calls.filter((call) => call.method === method).map((call) => [call.path, call.body]);

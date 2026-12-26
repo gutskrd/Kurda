@@ -35,6 +35,28 @@ export function mediaKey(kind: string, sha256Hex: string, contentType: string): 
   return `${kind}/${sha256Hex}.${ext}`;
 }
 
+/** The kind of picture that has a small copy beside it (small-picture.ts): a post's. */
+export const SMALL_KIND = 'image-post';
+
+const SMALL_END = '-small.webp';
+
+/** The key of a picture's small copy; null for what has none. */
+export function smallKey(key: string): string | null {
+  return key.startsWith(`${SMALL_KIND}/`) && key.endsWith('.webp') && !key.endsWith(SMALL_END) ? key.slice(0, -'.webp'.length) + SMALL_END : null;
+}
+
+/** Where a picture's small copy is served from, by the caller's own way to an address. */
+export function smallUrl(key: string, publicUrl: (key: string) => string | null): string | null {
+  const small = smallKey(key);
+  return small && publicUrl(small);
+}
+
+/** Everything the public bucket holds under a key. A small copy goes first, so a removal that fails half way still finds the picture to try again. */
+export function publicKeys(key: string): string[] {
+  const small = smallKey(key);
+  return small ? [small, key] : [key];
+}
+
 export const IMMUTABLE_CACHE_CONTROL = 'public, max-age=31536000, immutable';
 
 /** What an object nobody but its owner (or a moderator) may fetch is stored with. */
@@ -184,8 +206,9 @@ export class MediaStorage {
     }
   }
 
+  /** Deletes an object, and a picture's small copy with it. */
   async delete(key: string): Promise<void> {
-    await this.s3.send(new DeleteObjectCommand({ Bucket: this.bucket, Key: key }));
+    for (const Key of publicKeys(key)) await this.s3.send(new DeleteObjectCommand({ Bucket: this.bucket, Key }));
     // A data export is in the private bucket, or here if kept before there was one; deleting a missing key is no error,
     // so both are asked.
     if (this.hasPrivateBucket && isPrivateKey(key)) {
@@ -377,13 +400,13 @@ export class MediaStorage {
   }
 
   /**
-   * Ask the CDN to drop these keys' public URLs, `PURGE_BATCH` at a time since it refuses longer lists; true only when
-   * every batch went. Null when no purge is configured.
+   * Ask the CDN to drop these keys' public URLs, their small copies' with them, `PURGE_BATCH` at a time since it refuses
+   * longer lists; true only when every batch went. Null when no purge is configured.
    */
   async purgePublic(keys: string[]): Promise<boolean | null> {
     const purge = this.options.purge;
     if (!purge || keys.length === 0) return null;
-    const urls = keys.map((k) => this.publicUrl(k));
+    const urls = keys.flatMap(publicKeys).map((k) => this.publicUrl(k));
     let ok = true;
     for (let i = 0; i < urls.length; i += PURGE_BATCH) {
       // one refused batch never keeps the others from going

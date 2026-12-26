@@ -111,6 +111,13 @@ describe('Community', () => {
     expect(within(await card('c5')).getByTestId('small-answers').textContent).toBe('YekDu+2');
   });
 
+  it('asks for the small copy of a picture where there is one, also of the other side', async () => {
+    const both = { url: 'https://cdn.test/1.webp', small: 'https://cdn.test/1-small.webp', alt: null, width: 3, height: 4 };
+    const words = { paper: DEFAULT_PAPER, strokes: [], notes: [], sides: { front: 'words' as const } };
+    await openCommunity({}, [post('c1', { imageUrl: both.url, images: [both] }), post('c2', { imageUrl: both.url, images: [both], decor: words })]);
+    for (const id of ['c1', 'c2']) expect((await card(id)).querySelector('img')?.getAttribute('src')).toBe(both.small);
+  });
+
   it('marks a text of several pages, on the paper’s own colour where the paper is printed there', async () => {
     const written = (id: string, style: LetterPaper['style'], pages?: number) => post(id, { pages, decor: { paper: { ...DEFAULT_PAPER, style }, strokes: [], notes: [] } });
     await openCommunity({}, [written('c1', 'plain', 3), written('c2', 'kilim', 2), written('c3', 'plain')]);

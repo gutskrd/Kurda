@@ -17,7 +17,7 @@ afterEach(cleanup);
 
 /** How large the number on a pile of `count` in rounds of 32 is written. */
 async function written(count: number): Promise<number> {
-  renderWithProviders(<Reacted count={count} latest={[{ reaction: '👍', face: null }]} size={32} />);
+  renderWithProviders(<Reacted count={count} latest={[{ reaction: '👍', face: null, faceId: null }]} size={32} />);
   return parseFloat((await screen.findByText(new RegExp(`\\+${count - 1}`))).style.fontSize);
 }
 

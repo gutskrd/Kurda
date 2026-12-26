@@ -1,6 +1,6 @@
 import { Readable } from 'node:stream';
 import type pg from 'pg';
-import type { MediaStorage } from '../media/storage.js';
+import { publicKeys, type MediaStorage } from '../media/storage.js';
 import { ImageModerationService } from '../moderation/image-moderation-service.js';
 import { StubImageScanner, type ImageScanner } from '../moderation/image-scanner.js';
 import { PictureReviewService } from '../moderation/pictures-service.js';
@@ -56,7 +56,7 @@ export function memoryStorage(base = 'https://cdn.test'): MediaStorage & { objec
       objects.set(key, body);
     },
     delete: async (key: string) => {
-      objects.delete(key);
+      for (const each of publicKeys(key)) objects.delete(each);
     },
     exists: async (key: string) => objects.has(key),
     read: async (key: string) => (objects.has(key) ? { body: Readable.from([objects.get(key)!]), contentType: 'image/webp' } : null),

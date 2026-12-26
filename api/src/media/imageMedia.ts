@@ -11,6 +11,7 @@ import {
   type MediaLimits,
 } from './mediaLimits.js';
 import type { MediaUsageService } from './mediaUsage.js';
+import { keepSmallCopy } from './small-picture.js';
 import type { PictureRejectReason, PictureReviewState } from '@kurda/shared';
 import { REFUSAL_MESSAGES, uploadRefusal, type PictureReviewService, type UploadRefusal } from '../moderation/pictures-service.js';
 
@@ -75,6 +76,8 @@ export interface StoreImageOptions {
    * before posting is the same upload; after, it is a new one for a new post.
    */
   ownerId?: string;
+  /** It is for a post, so cards and tiles will show its small copy (small-picture.ts). */
+  small?: boolean;
 }
 
 export async function storeImageMedia(
@@ -201,6 +204,11 @@ export async function storeImageMedia(
       // nobody else sees it until a person checks it; its owner may still put it on a post, which waits with it
       return ok(false, 'held', (await pictures.ownerLink(key))?.url ?? '');
     case 'clear':
+      try {
+        if (options.small && (await keepSmallCopy(pool, storage, key, stored))) await usage.recordOps('A');
+      } catch (err) {
+        log.warn({ err, key }, 'could not keep a picture’s small copy; the sweep will');
+      }
       // an owned upload waits for the post that uses it (StoreImageOptions.ownerId)
       if (!options.ownerId) {
         await pool.query(`UPDATE media_uploads SET confirmed_at = now() WHERE key = $1 AND confirmed_at IS NULL`, [key]);

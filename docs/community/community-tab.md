@@ -12,7 +12,8 @@ those, everything, and the newest first.
 
 A card is a post's first picture or its words on their paper. A mark in its corner says there are several pictures, the
 other of two sides stands small in the same place, and a poll shows its answers. How many people reacted is shown from
-three up; whose faces they are is not.
+three up; whose faces they are is not. Pictures here are the small copies ([image-posts.md](image-posts.md)); the whole
+one is fetched when its post is opened.
 
 A known grown-up's grid is ordered: how well a post was met lately by grown-ups, drawn anew at each opening so a new one
 finds its place, with friends and whoever the reader follows standing back, new members standing forward and nobody shown twice in twelve cards. It

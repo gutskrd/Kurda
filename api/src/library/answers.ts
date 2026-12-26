@@ -13,6 +13,7 @@ import {
 } from '@kurda/shared';
 import type { PublicUrl } from '../cosmetics/access.js';
 import { pictureStateSql } from '../media/postMedia.js';
+import { smallUrl } from '../media/storage.js';
 import { loadAuthors, unknownAuthor } from '../social/authors.js';
 import { areFriendsSql, writtenForSql } from '../users/age.js';
 import { notBlockedSql } from '../friends/blocked.js';
@@ -165,8 +166,8 @@ async function quotesFor(db: Executor, ids: readonly string[], viewerId: string 
   const [authors, pictures] = await Promise.all([
     loadAuthors(db as pg.Pool, shown.map((r) => r.author_id), publicUrl),
     shown.length > 0
-      ? db.query<{ post_id: string; media_key: string; alt_text: string | null; width: number | null; height: number | null }>(
-          `SELECT pm.post_id, pm.media_key, pm.alt_text, pm.width, pm.height
+      ? db.query<{ post_id: string; media_key: string; alt_text: string | null; width: number | null; height: number | null; small: boolean }>(
+          `SELECT pm.post_id, pm.media_key, pm.alt_text, pm.width, pm.height, COALESCE(m.small_bytes, 0) > 0 AS small
              FROM library_post_media pm LEFT JOIN media_uploads m ON m.key = pm.media_key
             WHERE pm.post_id = ANY($1::uuid[]) AND ${pictureStateSql('m')} = 'clear'
             ORDER BY pm.post_id, pm.position`,
@@ -194,7 +195,8 @@ async function quotesFor(db: Executor, ids: readonly string[], viewerId: string 
       kind: r.type,
       title: r.title,
       excerpt: quoteExcerpt(r.body),
-      image: first ? { url: publicUrl(first.media_key)!, alt: first.alt_text, width: first.width, height: first.height } : null,
+      // the card shows it small, so its small copy is the one sent
+      image: first ? { url: (first.small ? smallUrl(first.media_key, publicUrl) : null) ?? publicUrl(first.media_key)!, alt: first.alt_text, width: first.width, height: first.height } : null,
       pictures: list.length,
       poll: r.has_poll,
       at: r.at.toISOString(),

@@ -7,10 +7,12 @@ interface Props extends Omit<ImageProps, 'source'> {
   transition?: unknown;
   cachePolicy?: unknown;
   recyclingKey?: unknown;
+  placeholder?: { uri: string } | null;
+  placeholderContentFit?: unknown;
   style?: StyleProp<ImageStyle>;
 }
 
-export function Image({ source, contentFit, transition: _transition, cachePolicy: _cachePolicy, recyclingKey: _recyclingKey, ...rest }: Props): React.JSX.Element {
+export function Image({ source, contentFit, transition: _transition, cachePolicy: _cachePolicy, recyclingKey: _recyclingKey, placeholder: _placeholder, placeholderContentFit: _placeholderFit, ...rest }: Props): React.JSX.Element {
   return <Plain {...rest} source={{ uri: source }} resizeMode={contentFit} />;
 }
 Image.prefetch = async (uris: string | string[]): Promise<boolean> => {

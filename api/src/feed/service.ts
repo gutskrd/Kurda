@@ -20,6 +20,7 @@ import { postGiftsFor } from '../gifts/posts.js';
 import { readableCommentCounts } from '../social/comment-counts.js';
 import { mentionsIn } from '../social/mentions.js';
 import { pictureStateSql } from '../media/postMedia.js';
+import { smallUrl } from '../media/storage.js';
 import { othersFirstSql } from '../library/first-posts.js';
 import { OPEN_ANSWERS, answerRuleColumnsSql, answersFrom, type AnswerRuleRow, type PostAnswers } from '../library/answers.js';
 import { encodeCursor, type FeedCursor } from './cursor.js';
@@ -559,9 +560,10 @@ export class FeedService {
     const byPost = new Map<string, ShownPictures>();
     if (postIds.length === 0) return byPost;
     const res = await this.pool.query<{
-      post_id: string; media_key: string; alt_text: string | null; width: number | null; height: number | null; clear: boolean;
+      post_id: string; media_key: string; alt_text: string | null; width: number | null; height: number | null; clear: boolean; small: boolean;
     }>(
-      `SELECT pm.post_id, pm.media_key, pm.alt_text, pm.width, pm.height, ${pictureStateSql('m')} = 'clear' AS clear
+      `SELECT pm.post_id, pm.media_key, pm.alt_text, pm.width, pm.height, ${pictureStateSql('m')} = 'clear' AS clear,
+              COALESCE(m.small_bytes, 0) > 0 AS small
          FROM library_post_media pm LEFT JOIN media_uploads m ON m.key = pm.media_key
         WHERE pm.post_id = ANY($1::uuid[])
         ORDER BY pm.post_id, pm.position`,
@@ -573,7 +575,8 @@ export class FeedService {
       post.all.push(r.media_key);
       const url = r.clear ? publicUrl(r.media_key) : null;
       if (!url) continue;
-      post.images.push({ url, alt: r.alt_text, width: r.width, height: r.height });
+      const small = r.small ? smallUrl(r.media_key, publicUrl) : null;
+      post.images.push({ url, ...(small ? { small } : {}), alt: r.alt_text, width: r.width, height: r.height });
       post.shown.push(r.media_key);
     }
     return byPost;

@@ -95,6 +95,17 @@ describe('put', () => {
   });
 });
 
+describe('delete', () => {
+  it('takes a posted picture’s small copy with it, the copy first', async () => {
+    const sent: Array<Record<string, unknown>> = [];
+    const s3 = { send: async (cmd: { input: Record<string, unknown> }) => void sent.push(cmd.input) } as unknown as S3Client;
+    const storage = new MediaStorage(s3, 'b', 'https://m');
+    await storage.delete('image-post/x.webp');
+    await storage.delete('roj/x.webp');
+    expect(sent.map((input) => input.Key)).toEqual(['image-post/x-small.webp', 'image-post/x.webp', 'roj/x.webp']);
+  });
+});
+
 describe('evidence storage', () => {
   /** An S3 client that records what it was asked to do. */
   function recording() {
@@ -141,7 +152,7 @@ describe('evidence storage', () => {
       },
     });
     expect(await storage.purgePublic(['image-post/x.webp'])).toBe(true);
-    expect(asked).toEqual([['https://media.hevalo.app/image-post/x.webp']]);
+    expect(asked).toEqual([['https://media.hevalo.app/image-post/x-small.webp', 'https://media.hevalo.app/image-post/x.webp']]);
     expect(await new MediaStorage(s3, 'b', 'https://m').purgePublic(['k'])).toBeNull();
     const failing = new MediaStorage(s3, 'b', 'https://m', {
       purge: async () => {
@@ -160,7 +171,7 @@ describe('evidence storage', () => {
         return asked.length !== 2;
       },
     });
-    const keys = Array.from({ length: PURGE_BATCH * 2 + 5 }, (_, i) => `image-post/${i}.webp`);
+    const keys = Array.from({ length: PURGE_BATCH * 2 + 5 }, (_, i) => `roj/${i}.webp`);
     expect(await storage.purgePublic(keys)).toBe(false);
     expect(asked.map((batch) => batch.length)).toEqual([PURGE_BATCH, PURGE_BATCH, 5]);
     expect(asked.flat()).toEqual(keys.map((k) => `https://m/${k}`));

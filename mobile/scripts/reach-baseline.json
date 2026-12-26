@@ -8,17 +8,11 @@
   "comments/CommentList.tsx": {
     "hitSlop": 5
   },
-  "composer/PostPictures.tsx": {
-    "scroller": 1
-  },
   "coursemap/SkillNodeView.tsx": {
     "hitSlop": 2
   },
   "dictionary/SourceLine.tsx": {
     "textOnPress": 1
-  },
-  "feed/FriendsRow.tsx": {
-    "scroller": 1
   },
   "feedback/RatingBox.tsx": {
     "hitSlop": 1
@@ -63,9 +57,6 @@
     "hitSlop": 1
   },
   "push/ReminderNudge.tsx": {
-    "hitSlop": 1
-  },
-  "reports/ReportSheet.tsx": {
     "hitSlop": 1
   },
   "stories/LibraryFilter.tsx": {
