@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { AccessibilityInfo, Animated, Linking, StyleSheet, View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { ROJ_NOW, type RojMark } from '@kurda/shared';
+import { ROJ_NOW, type MessageMark } from '@kurda/shared';
 import { MIN_TOUCH_TARGET, decorative } from '../a11y/a11y';
 import { useReducedMotion } from '../a11y/useReducedMotion';
 import { LightButton, ROUND, Shutter } from '../camera/CameraParts';
@@ -40,7 +40,7 @@ export function RojFaceCamera({
   onWithout,
   onClose,
 }: {
-  mark: RojMark;
+  mark: MessageMark;
   /** who will see the face, in words */
   who: string;
   /** Nothing shows through: a day's picture is fine behind the round, a page of words and buttons is not. */

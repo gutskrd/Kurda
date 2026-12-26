@@ -5992,4 +5992,11 @@ export const nl: Catalog = {
   'memories.deleteAsk': '‘{name}’ verwijderen?',
   'memories.deleteNote': 'Dagen ouder dan 30 dagen zijn dan voorgoed weg.',
   'follow.mine': 'Volgend',
+  'chat.reply': 'Beantwoorden',
+  'chat.quote.gone': 'Dit bericht is er niet meer.',
+  'chat.quote.show': 'Het beantwoorde bericht tonen',
+  'chat.quote.far': 'Dat bericht staat verder terug. Scrol omhoog om het te vinden.',
+  'chat.face.who': 'Alleen {name} kan je gezicht zien.',
+  'chat.face.group': 'Je vrienden en de volwassenen in deze groep kunnen je gezicht zien.',
+  'chat.face.groupFriends': 'Alleen je vrienden in deze groep kunnen je gezicht zien.',
 };

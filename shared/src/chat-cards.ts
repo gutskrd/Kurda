@@ -30,6 +30,26 @@ export interface ChatGameRef {
   lobbyId: string;
 }
 
+/** How much of the answered message's words a quote carries: the few lines the apps draw. */
+export const QUOTE_MAX = 200;
+
+/** The message another one answers, small, as its reader may see it. */
+export interface ChatQuote {
+  id: string;
+  /** false once it was taken back, removed or cleared, or for a reader who does not see its writer: the rest is null then */
+  open: boolean;
+  senderId: string | null;
+  username: string | null;
+  displayName: string | null;
+  kind: ChatMessageKind | null;
+  /** its first QUOTE_MAX characters; null for a sticker, a gift or a game card */
+  body: string | null;
+  sticker: StickerKind | null;
+}
+
+/** What is left of an answered message that its reader may not see, or no longer. */
+export const closedQuote = (id: string): ChatQuote => ({ id, open: false, senderId: null, username: null, displayName: null, kind: null, body: null, sticker: null });
+
 /** What a message carries besides its text, by kind. `body` is null for 'sticker', 'gift' and 'game'; clients write the list line ("🎁 Gift") from the kind. */
 export interface ChatMessageExtras {
   kind: ChatMessageKind;
@@ -41,6 +61,8 @@ export interface ChatMessageExtras {
   sticker?: StickerKind | null;
   /** the friend's Roj this message answers; absent from an API older than Roj */
   roj?: ChatRoj | null;
+  /** the message this one answers; absent from an API older than answers */
+  replyTo?: ChatQuote | null;
 }
 
 /** The most cards one read asks for (GET /play/cards); more are split into further reads. */

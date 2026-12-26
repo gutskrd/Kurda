@@ -22,11 +22,13 @@ import { patchReactNativeWeb } from '../reports/testing/rnWebPatches';
 import { fail, fakeClient, ok, testAuth } from '../reports/testing/auth';
 import { GroupThreadScreen } from './GroupThreadScreen';
 import { resetChatDrafts } from '../chat/drafts';
+import { resetFaces } from '../roj/faces';
 
 patchReactNativeWeb({ reduceMotion: true });
 afterEach(() => {
   resetChatDrafts();
   cleanup();
+  resetFaces();
   vi.restoreAllMocks();
 });
 
@@ -64,6 +66,7 @@ function thread(messages: unknown[], routes: Record<string, unknown> = {}) {
     'GET /groups/g1/chat': ok({ messages, cleared: { forEveryone: null, forMe: null } }),
     'POST /groups/g1/chat/read': ok({ ok: true }),
     'GET /groups/g1': detail,
+    'GET /roj/faces': ok({ faces: [] }),
     ...routes,
   } as never);
   testAuth.client = client;
@@ -85,14 +88,16 @@ async function hold(words: string): Promise<HTMLElement> {
   return menu;
 }
 
+const piled = () => screen.queryByRole('button', { name: /^Reactions: / })?.getAttribute('aria-label')?.replace('Reactions: ', '') ?? null;
+
 describe('reacting and unsending in a group', () => {
   it('puts a reaction on a member’s message through the group’s own route', async () => {
     const client = thread([message('m1', 'u2', 'azad', 'Silav hemû', ago(HOUR))], {
-      'PUT /groups/g1/chat/m1/reaction': ok({ reactions: [{ emoji: '🙏', count: 1, mine: true }] }),
+      'PUT /groups/g1/chat/m1/reaction': ok({ reaction: '🙏', reactionFace: null, checking: false, kept: null, reactions: [{ emoji: '🙏', count: 1, mine: true }], faces: [] }),
     });
-    fireEvent.click(within(await hold('Silav hemû')).getByRole('button', { name: 'React with 🙏' }));
-    expect((await screen.findByRole('button', { name: '🙏 1' })).getAttribute('aria-selected')).toBe('true');
-    expect(client.calls.find((c) => c.method === 'PUT')).toEqual({ method: 'PUT', path: '/groups/g1/chat/m1/reaction', body: { emoji: '🙏' } });
+    fireEvent.click(within(await hold('Silav hemû')).getByRole('radio', { name: 'React with 🙏' }));
+    expect(piled()).toBe('🙏 1');
+    await waitFor(() => expect(client.calls.find((c) => c.method === 'PUT')).toMatchObject({ path: '/groups/g1/chat/m1/reaction', body: { emoji: '🙏' } }));
   });
 
   it('shows members’ reactions as they happen, and tells an unsent message from a removed one', async () => {
@@ -100,12 +105,12 @@ describe('reacting and unsending in a group', () => {
     await screen.findByText('Sê');
     act(() => room.emit({ type: 'group_reaction', groupId: 'g1', messageId: 'm1', userId: 'u3', emoji: '😂', was: null }));
     act(() => room.emit({ type: 'group_reaction', groupId: 'g1', messageId: 'm1', userId: 'u4', emoji: '😂', was: null }));
-    expect(screen.getByRole('button', { name: '😂 2' }).getAttribute('aria-selected')).toBe('false');
+    expect(piled()).toBe('😂 2');
     act(() => room.emit({ type: 'group_reaction', groupId: 'g1', messageId: 'm1', userId: 'u4', emoji: null, was: '😂' }));
-    expect(screen.getByRole('button', { name: '😂 1' })).toBeTruthy();
+    expect(piled()).toBe('😂 1');
     // Another group's traffic touches nothing here.
     act(() => room.emit({ type: 'group_reaction', groupId: 'g2', messageId: 'm1', userId: 'u5', emoji: '😂', was: null }));
-    expect(screen.getByRole('button', { name: '😂 1' })).toBeTruthy();
+    expect(piled()).toBe('😂 1');
 
     act(() => room.emit({ type: 'group_msg_deleted', groupId: 'g1', id: 'm2', unsent: true }));
     act(() => room.emit({ type: 'group_msg_deleted', groupId: 'g1', id: 'm3', unsent: false }));
@@ -132,11 +137,13 @@ describe('reacting and unsending in a group', () => {
     thread([message('m1', 'u2', 'azad', 'Silav', ago(HOUR), { reactions: [{ emoji: '❤️', count: 1, mine: false }] })], {
       'PUT /groups/g1/chat/m1/reaction': fail({ code: 'MUTED', message: 'muted', status: 403 }),
     });
-    fireEvent.click(await screen.findByRole('button', { name: '❤️ 1' }));
+    fireEvent.click(within(await hold('Silav')).getByRole('radio', { name: 'React with ❤️' }));
+    expect(piled()).toBe('❤️ 2');
     // Back as it was, and only shown from now on.
-    await waitFor(() => expect(screen.queryByRole('button', { name: /^❤️/ })).toBeNull());
-    expect(screen.getByLabelText('❤️ 1')).toBeTruthy();
+    await waitFor(() => expect(piled()).toBe('❤️ 1'));
     expect(screen.getByRole('alert')).toBeTruthy();
-    expect(within(await hold('Silav')).queryByRole('button', { name: /^React with / })).toBeNull();
+    const menu = await hold('Silav');
+    expect(within(menu).queryByRole('radio')).toBeNull();
+    expect(within(menu).queryByTestId('message-reply')).toBeNull();
   });
 });

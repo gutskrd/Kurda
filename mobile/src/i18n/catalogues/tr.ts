@@ -5985,4 +5985,11 @@ export const tr: Catalog = {
   'memories.deleteAsk': '“{name}” silinsin mi?',
   'memories.deleteNote': '30 günden eski günler o zaman kalıcı olarak silinir.',
   'follow.mine': 'Takip',
+  'chat.reply': 'Yanıtla',
+  'chat.quote.gone': 'Bu mesaj artık yok.',
+  'chat.quote.show': 'Yanıtlanan mesajı göster',
+  'chat.quote.far': 'O mesaj daha eskide. Bulmak için yukarı kaydır.',
+  'chat.face.who': 'Yüzünü yalnızca {name} görebilir.',
+  'chat.face.group': 'Yüzünü arkadaşların ve bu gruptaki yetişkinler görebilir.',
+  'chat.face.groupFriends': 'Yüzünü yalnızca bu gruptaki arkadaşların görebilir.',
 };

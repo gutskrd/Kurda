@@ -4,6 +4,7 @@ import type { RealtimeClient } from '../realtime/RealtimeClient';
 import { createHiddenSet, useIntents, useSayNotSaved } from '../api/optimistic';
 import type { ApiError, ApiResult } from '../api/types';
 import { useAuth } from '../auth/AuthContext';
+import type { Saying } from '../chat/sending';
 // One definition of the hierarchy, shared with the API and the browser.
 export type { Role } from '@kurda/shared';
 import type {
@@ -19,7 +20,6 @@ import type {
   GroupStanding,
   PendingPicture,
   Role,
-  StickerKind,
 } from '@kurda/shared';
 
 /**
@@ -90,7 +90,7 @@ export function setGroupNotifications(client: ApiClient, groupId: string, mutedF
   return client.put<GroupNotifications>(`/groups/${groupId}/notifications`, { mutedFor });
 }
 
-export function sendToGroup(client: ApiClient, groupId: string, said: { body: string } | { sticker: StickerKind }): Promise<ApiResult<GroupMessage>> {
+export function sendToGroup(client: ApiClient, groupId: string, said: Saying): Promise<ApiResult<GroupMessage>> {
   return client.post<GroupMessage>(`/groups/${groupId}/chat`, said);
 }
 

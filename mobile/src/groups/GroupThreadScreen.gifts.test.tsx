@@ -149,7 +149,7 @@ describe('GroupThreadScreen reports', () => {
     // A hold is a real long press, so wait longer than findBy's default second.
     const report = await screen.findByTestId('message-report', {}, { timeout: 3000 });
     expect(screen.getByTestId('message-copy')).toBeTruthy();
-    expect(screen.getByRole('button', { name: 'React with ❤️' })).toBeTruthy();
+    expect(screen.getByRole('radio', { name: 'React with ❤️' })).toBeTruthy();
     await settle();
     fireEvent.click(report);
     const reason = await screen.findByRole('button', { name: 'Scam or spam' });

@@ -1,5 +1,5 @@
 import { useCallback } from 'react';
-import type { ChatMessageExtras, MessageReaction } from '@kurda/shared';
+import type { ChatMessageExtras, MessageMark } from '@kurda/shared';
 import { useRealtimeListener } from '../realtime/RealtimeProvider';
 import { isChatEvent } from '../realtime/events';
 
@@ -12,8 +12,11 @@ export interface ChatEvent {
   to?: string;
   messageId?: string;
   /** A reaction put on (null: taken off), and the one it replaced. */
-  emoji?: MessageReaction | null;
-  was?: MessageReaction | null;
+  emoji?: MessageMark | null;
+  was?: MessageMark | null;
+  /** The face with it, where this reader may see it. */
+  face?: string | null;
+  faceId?: string | null;
   /** A gift or a game card has no text (`body` null) and says what it is in `kind`. */
   message?: { id: string; senderId: string; body: string | null; createdAt: string } & Partial<ChatMessageExtras>;
 }

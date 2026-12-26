@@ -1,14 +1,15 @@
 import type pg from 'pg';
 import {
+  closedQuote,
   GROUP_UNREAD_CAP,
+  ROJ_NOW,
   stripControlChars,
   THANKS_FALLBACK_BODY,
   type ChatGameRef,
   type ChatMessageExtras,
   type ChatThanksRef,
-  type MessageReaction,
-  type MessageReactionCount,
   type MessageReactionExtras,
+  type MessageReactor,
   type StickerKind,
 } from '@kurda/shared';
 import { AppError } from '../plugins/errors.js';
@@ -18,13 +19,14 @@ import { assertParentalAllowed, switchedOffSql } from '../parental/supervision.j
 import { gameRef, stickerRef, type KindColumns } from '../chat/kinds.js';
 import { giftCards } from '../gifts/cards.js';
 import { claimThanks, thanksRefs } from '../gifts/thanks.js';
-import { inTransaction } from '../moderation/tx.js';
+import { inTransaction, type Executor } from '../moderation/tx.js';
 import type { GroupService } from './service.js';
 import { canManage, canModerateGroup, isRole, type GroupChatCleared, type GroupNotifications, type GroupNotifyMute, type Role } from '@kurda/shared';
 import { resolveAvatarUrl, type PublicUrl } from '../cosmetics/access.js';
 import { notBlockedSql } from '../friends/blocked.js';
 import type { MessagePushes } from '../chat/message-push.js';
-import { reactableSql, reactionsFor, reactionsOf, setReaction } from '../chat/reactions.js';
+import { QUOTE_COLUMNS, quoteJoinSql, toQuote, type QuoteColumns } from '../chat/quotes.js';
+import { faceToSql, messageGone, messageSpot, noReactions, reactableSql, reactionsFor, reactorsOf, type MessageSpot } from '../chat/reactions.js';
 import { refuseContactDetails, type ContactFlags } from '../chat/contact.js';
 
 export const MAX_GROUP_MESSAGE_LEN = 2000;
@@ -77,6 +79,12 @@ const HIDDEN_FROM_AUTHOR = `(NOT ${notBlockedSql('m.user_id', '$2::uuid')} OR ${
 export const groupRoom = (groupId: string): string => `group:${groupId}`;
 const room = groupRoom;
 const ROOM_TTL = 7 * 24 * 60 * 60; // a week
+
+/** Members who get a live event with some of it changed (`publishFrom`). */
+interface Apart {
+  members: readonly string[];
+  changed: object;
+}
 
 /**
  * Group chat: the direct-message shape over a per-group room fanned out through Redis pub/sub. Membership is
@@ -190,23 +198,42 @@ export class GroupChatService {
     return rows.rows.map((r) => r.user_id);
   }
 
-  /** Publish something `authorId` posted, to everyone in the room a block does not stand between. */
-  private async publishFrom(groupId: string, authorId: string, event: Record<string, unknown>): Promise<void> {
+  /**
+   * Publish something `authorId` posted, to everyone in the room a block does not stand between. The members named in
+   * `apart` get it with some of it `changed`.
+   */
+  private async publishFrom(groupId: string, authorId: string, event: Record<string, unknown>, apart: readonly Apart[] = []): Promise<void> {
     const hidden = await this.hiddenFrom(groupId, authorId);
-    await this.hub.publish(room(groupId), hidden.length > 0 ? { ...event, hiddenFrom: hidden } : event);
+    const not = [...hidden, ...apart.flatMap((a) => a.members)];
+    await this.hub.publish(room(groupId), not.length > 0 ? { ...event, hiddenFrom: not } : event);
+    for (const { members, changed } of apart) {
+      const onlyFor = members.filter((id) => !hidden.includes(id));
+      if (onlyFor.length > 0) await this.hub.publish(room(groupId), { ...event, ...changed, onlyFor });
+    }
+  }
+
+  /** The members whose chat no longer shows message `messageId`, or never did: a block, or their own clear. */
+  private async blindTo(messageId: string): Promise<string[]> {
+    const rows = await this.pool.query<{ user_id: string }>(
+      `SELECT me.user_id FROM group_messages m JOIN groups g ON g.id = m.group_id JOIN group_members me ON me.group_id = m.group_id
+        WHERE m.id = $1 AND NOT (m.created_at > ${CLEARED_BEFORE} AND ${notBlockedSql('m.sender_id', 'me.user_id')})`,
+      [messageId],
+    );
+    return rows.rows.map((r) => r.user_id);
   }
 
   /**
    * A text message, or with `thanksFor` (a gift batch the sender was given in this group) a one-tap thanks for it, which
    * is stored with a fixed text rather than the client's and marks the gift thanked (gifts/thanks.ts), or with `sticker` a
-   * sticker, which has no words to check.
+   * sticker, which has no words to check. With `replyTo` it answers a message this member sees in the channel; an id of any
+   * other is left out.
    */
   async send(
     userId: string,
     groupId: string,
     rawBody: string,
     publicUrl: PublicUrl = () => null,
-    { thanksFor, sticker = null }: { thanksFor?: string; sticker?: StickerKind | null } = {},
+    { thanksFor, replyTo, sticker = null }: { thanksFor?: string; replyTo?: string; sticker?: StickerKind | null } = {},
   ): Promise<GroupMessage> {
     await this.assertCanPost(groupId, userId);
     const kind = sticker ? 'sticker' : thanksFor ? 'thanks' : 'text';
@@ -222,17 +249,24 @@ export class GroupChatService {
     const filtered = this.moderation && kind === 'text' ? this.moderation.filter(trimmed) : { masked: trimmed, flagged: false };
     const body = sticker ? null : filtered.masked;
     const insert = (executor: Pick<pg.Pool, 'query'>) =>
-      executor.query<{
-        id: string; created_at: Date; username: string; display_name: string | null;
-        profile_photo_key: string | null; selected_avatar_key: string | null;
-      }>(
+      executor.query<
+        QuoteColumns & {
+          id: string; created_at: Date; username: string; display_name: string | null;
+          profile_photo_key: string | null; selected_avatar_key: string | null;
+        }
+      >(
         `WITH ins AS (
-           INSERT INTO group_messages (group_id, sender_id, body, kind, gift_batch_id, sticker) VALUES ($1, $2, $3, $4::text, $5::uuid, $6::text)
-           RETURNING id, sender_id, created_at
+           INSERT INTO group_messages (group_id, sender_id, body, kind, gift_batch_id, sticker, reply_to_id)
+           VALUES ($1::uuid, $2::uuid, $3, $4::text, $5::uuid, $6::text,
+                   (SELECT m.id FROM group_messages m JOIN groups g ON g.id = m.group_id
+                      LEFT JOIN group_members me ON me.group_id = m.group_id AND me.user_id = $2::uuid
+                     WHERE m.id = $7::uuid AND m.group_id = $1::uuid AND ${reactableSql('m')}
+                       AND m.created_at > ${CLEARED_BEFORE} AND ${notBlockedSql('m.sender_id', '$2::uuid')}))
+           RETURNING id, sender_id, created_at, reply_to_id
          )
-         SELECT ins.id, ins.created_at, u.username, u.display_name, u.profile_photo_key, u.selected_avatar_key
-           FROM ins JOIN users u ON u.id = ins.sender_id`,
-        [groupId, userId, body, kind, thanksFor ?? null, sticker],
+         SELECT ins.id, ins.created_at, u.username, u.display_name, u.profile_photo_key, u.selected_avatar_key, ins.reply_to_id, ${QUOTE_COLUMNS}
+           FROM ins JOIN users u ON u.id = ins.sender_id ${quoteJoinSql('group_messages', 'ins')}`,
+        [groupId, userId, body, kind, thanksFor ?? null, sticker, replyTo ?? null],
       );
     let thanks: ChatThanksRef | null = null;
     const row = thanksFor
@@ -260,8 +294,15 @@ export class GroupChatService {
       game: null,
       thanks,
       sticker,
+      replyTo: toQuote(row.rows[0]!),
     };
-    await this.publishFrom(groupId, userId, { type: 'group_msg', groupId, message }).catch(() => undefined);
+    const quoted = message.replyTo;
+    const tell = async (): Promise<void> => {
+      const members = quoted?.open ? await this.blindTo(quoted.id) : [];
+      const changed = { message: { ...message, replyTo: quoted && closedQuote(quoted.id) } };
+      await this.publishFrom(groupId, userId, { type: 'group_msg', groupId, message }, members.length > 0 ? [{ members, changed }] : []);
+    };
+    await tell().catch(() => undefined);
     void this.pushes?.group(groupId, userId, message);
     return message;
   }
@@ -324,15 +365,17 @@ export class GroupChatService {
     await this.hub.invite(room(groupId), userId, ROOM_TTL).catch(() => undefined);
     // Every member reads what every other member wrote, whatever their ages, except across a block (friends/blocked.ts).
     const rows = await this.pool.query<
-      KindColumns & {
+      KindColumns & QuoteColumns & {
         id: string; sender_id: string; username: string; display_name: string | null; profile_photo_key: string | null;
         selected_avatar_key: string | null; body: string | null; created_at: Date; deleted_at: Date | null; deleted_by: string | null;
       }
     >(
       `SELECT m.id, m.sender_id, u.username, u.display_name, u.profile_photo_key, u.selected_avatar_key,
-              m.body, m.created_at, m.deleted_at, m.deleted_by, m.kind, m.gift_batch_id, m.game, m.game_lobby_id, m.sticker
+              m.body, m.created_at, m.deleted_at, m.deleted_by, m.kind, m.gift_batch_id, m.game, m.game_lobby_id, m.sticker, m.reply_to_id,
+              ${QUOTE_COLUMNS}
          FROM group_messages m JOIN users u ON u.id = m.sender_id JOIN groups g ON g.id = m.group_id
          LEFT JOIN group_members me ON me.group_id = m.group_id AND me.user_id = $3
+         ${quoteJoinSql('group_messages', 'm', `q.created_at > ${CLEARED_BEFORE} AND ${notBlockedSql('q.sender_id', '$3::uuid')}`)}
         WHERE m.group_id = $1 AND m.created_at > ${CLEARED_BEFORE}
           AND ${notBlockedSql('m.sender_id', '$3::uuid')}
           ${before ? 'AND m.created_at < $4::timestamptz' : ''}
@@ -340,7 +383,7 @@ export class GroupChatService {
       before ? [groupId, limit, userId, before] : [groupId, limit, userId],
     );
     // The gifts on this page as this member sees them, the reader being a member, so the roster rule names everyone;
-    // the gifts its thanks answer; and its chips.
+    // the gifts its thanks answer; and what people reacted with.
     const [cards, thanked, reactions] = await Promise.all([
       giftCards(
         this.pool,
@@ -349,7 +392,7 @@ export class GroupChatService {
         publicUrl,
       ),
       thanksRefs(this.pool, rows.rows.flatMap((r) => (r.kind === 'thanks' && r.gift_batch_id && !r.deleted_at ? [r.gift_batch_id] : []))),
-      reactionsFor(this.pool, 'group_message_reactions', rows.rows.flatMap((r) => (r.deleted_at ? [] : [r.id])), userId),
+      reactionsFor(this.pool, 'group_message_reactions', rows.rows.flatMap((r) => (r.deleted_at ? [] : [r.id])), userId, publicUrl),
     ]);
     const messages = rows.rows
       .map((r) => {
@@ -368,7 +411,8 @@ export class GroupChatService {
           game: live ? gameRef(r) : null,
           sticker: live ? stickerRef(r) : null,
           thanks: live && r.kind === 'thanks' && r.gift_batch_id ? thanked.get(r.gift_batch_id) ?? null : null,
-          reactions: live ? reactions.get(r.id) ?? [] : [],
+          replyTo: live ? toQuote(r) : null,
+          ...((live && reactions.get(r.id)) || noReactions()),
           // its writer took it back, rather than a moderator removing it
           ...(live ? {} : { unsent: r.deleted_by === r.sender_id }),
         };
@@ -434,26 +478,52 @@ export class GroupChatService {
   }
 
   /**
-   * Puts the member's reaction on a message in the channel, swaps it, or takes it off (`emoji` null), under posting's
-   * rules (`assertCanPost`). Only a live message they can see takes one: not removed, not from before what they cleared,
-   * and not from someone across a block. The room hears of a change as it hears the reactor's own posts, so a block
-   * hides it too (`publishFrom`); nothing is pushed to phones.
+   * A message in the channel as a place to react (chat/reactions.ts), under posting's rules (`assertCanPost`). The room hears
+   * of a change as it hears the reactor's own posts, so a block hides it too; a face only by those it may be shown to, and
+   * the others hear of the emoji alone, or of nothing where there is none.
    */
-  async react(userId: string, groupId: string, messageId: string, emoji: MessageReaction | null): Promise<{ reactions: MessageReactionCount[] }> {
+  async reactionSpot(userId: string, groupId: string, messageId: string): Promise<MessageSpot> {
     await this.assertCanPost(groupId, userId);
-    const found = await this.pool.query(
+    await this.assertReactable(this.pool, userId, groupId, messageId);
+    return messageSpot('group_message_reactions', messageId, {
+      open: (db) => this.assertReactable(db, userId, groupId, messageId),
+      tell: async (told, own) => {
+        const event = { type: 'group_reaction', groupId, messageId, userId };
+        const strangers = told.face === null ? [] : await this.strangersTo(groupId, userId);
+        await this.publishFrom(groupId, userId, { ...event, ...told }, [
+          ...(own.emoji !== told.emoji || own.face !== told.face ? [{ members: [userId], changed: own }] : []),
+          ...(strangers.length > 0 ? [{ members: strangers, changed: { emoji: told.emoji === ROJ_NOW ? null : told.emoji, face: null, faceId: null } }] : []),
+        ]);
+      },
+    });
+  }
+
+  /** The members `userId`'s face is not shown to. */
+  private async strangersTo(groupId: string, userId: string): Promise<string[]> {
+    const rows = await this.pool.query<{ user_id: string }>(
+      `SELECT m.user_id FROM group_members m JOIN users u ON u.id = $2 WHERE m.group_id = $1 AND NOT ${faceToSql('u', 'm.user_id')}`,
+      [groupId, userId],
+    );
+    return rows.rows.map((r) => r.user_id);
+  }
+
+  /** Who reacted to a message in the channel. */
+  async reactors(userId: string, groupId: string, messageId: string, publicUrl: PublicUrl = () => null): Promise<MessageReactor[]> {
+    await this.requireMember(groupId, userId);
+    await this.assertReactable(this.pool, userId, groupId, messageId);
+    return reactorsOf(this.pool, 'group_message_reactions', messageId, userId, publicUrl);
+  }
+
+  /** Only a live message the member sees takes a reaction: not removed, not from before what they cleared, and not from someone across a block. */
+  private async assertReactable(db: Executor, userId: string, groupId: string, messageId: string): Promise<void> {
+    const found = await db.query(
       `SELECT 1 FROM group_messages m JOIN groups g ON g.id = m.group_id
          LEFT JOIN group_members me ON me.group_id = m.group_id AND me.user_id = $3
         WHERE m.id = $1 AND m.group_id = $2 AND m.deleted_at IS NULL AND ${reactableSql('m')}
           AND m.created_at > ${CLEARED_BEFORE} AND ${notBlockedSql('m.sender_id', '$3::uuid')}`,
       [messageId, groupId, userId],
     );
-    if (!found.rows[0]) throw new AppError('MESSAGE_NOT_FOUND', 404, 'no such message');
-    const { was } = await setReaction(this.pool, 'group_message_reactions', messageId, userId, emoji);
-    if (was !== emoji) {
-      await this.publishFrom(groupId, userId, { type: 'group_reaction', groupId, messageId, userId, emoji, was }).catch(() => undefined);
-    }
-    return { reactions: await reactionsOf(this.pool, 'group_message_reactions', messageId, userId) };
+    if (!found.rows[0]) throw messageGone();
   }
 
   async mute(actorId: string, groupId: string, targetId: string, duration: MuteDuration): Promise<void> {

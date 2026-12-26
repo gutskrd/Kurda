@@ -24,7 +24,7 @@ const LONE = { first: true, last: true, timed: false, day: null };
 
 function show(roj: Partial<ChatRoj> | null, { mine = false, body = 'Çiqas xweş e', other = { id: 'u2', name: 'Rojda' } as { id: string; name: string } | null } = {}): void {
   const message = { id: 'm1', senderId: mine ? 'me' : 'u2', username: 'x', body, kind: 'text', createdAt: '2026-05-01T10:00:00Z', roj: roj && { ...DAY, ...roj } };
-  renderWithProviders(<MessageRow message={message as unknown as ChatMessage} mine={mine} place={LONE as never} senderName="Rojda" other={other ?? undefined} onOpenGift={() => undefined} />);
+  renderWithProviders(<MessageRow message={message as unknown as ChatMessage} mine={mine} place={LONE as never} senderName="Rojda" other={other ?? undefined} onOpenGift={() => undefined} onFaceGone={() => undefined} onReactors={() => undefined} onQuote={() => undefined} />);
 }
 
 describe('a message that answers someone’s day', () => {

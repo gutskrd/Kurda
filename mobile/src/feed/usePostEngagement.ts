@@ -64,7 +64,7 @@ export function usePostEngagement(item: FeedItem): PostEngagementState {
     once: true,
     chosen: () => reaction,
     send: async (sender, _post, mark, how) => {
-      const said = await answer<PostReactionPut<PostEngagement>>(
+      const said = await answer<RojMark, PostReactionPut<PostEngagement>>(
         sender,
         { id: item.key, path: `/posts/${item.targetType}/${item.id}/reaction`, reaction, reactionFace: wish ? wish.face : told.reactionFace, note: (to, face) => setWish({ mark: to, face }) },
         mark,

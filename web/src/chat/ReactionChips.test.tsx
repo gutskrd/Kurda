@@ -13,4 +13,13 @@ describe('ReactionChips', () => {
     expect(screen.getByText('1.2K')).toBeTruthy();
     expect(screen.getByRole('button', { name: '❤️ 1,233' })).toBeTruthy();
   });
+
+  it('leaves out a picture taken on the spot, which has no emoji to show', () => {
+    const { container } = render(
+      <I18nProvider>
+        <ReactionChips reactions={[{ emoji: 'now', count: 1, mine: false }]} mine={false} onToggle={() => {}} />
+      </I18nProvider>,
+    );
+    expect(container.textContent).toBe('');
+  });
 });

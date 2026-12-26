@@ -15,6 +15,8 @@ import { radii, spacing, typography } from '../theme/tokens';
 import { MIN_TOUCH_TARGET } from '../a11y/a11y';
 import { ErrorRetry, GradientBackground } from '../theme/glass';
 import { Icon } from '../theme/Icon';
+import { showNotice } from '../theme/notice';
+import type { TextInput } from '../theme/Text';
 import { useTheme } from '../theme/ThemeProvider';
 import { Skeleton, lineOf } from '../theme/Skeleton';
 import { ScreenHeader } from '../navigation/ScreenHeader';
@@ -32,7 +34,10 @@ import { useI18n } from '../i18n/I18nContext';
 import { useReducedMotion } from '../a11y/useReducedMotion';
 import { DmWelcome } from './DmWelcome';
 import { useArrivals } from './arrivals';
+import { MessageReactions } from './MessageReactions';
 import { MessageRow, type RowMessage } from './MessageRow';
+import { ReplyStrip } from './ReplyStrip';
+import { quoteOf, useGone, useToQuoted } from './replying';
 import { JumpToLatest, UnreadLine, firstUnreadDm, useAwayFromLatest, useUnseenBelow } from './ThreadParts';
 import { TypingBubble } from './TypingBubble';
 import { useTypingSignal, useTypingWatch } from './typing';
@@ -86,8 +91,9 @@ const ONLINE_DOT = 10;
  * A one-to-one conversation, drawn as it is read (chat/MessageRow.tsx, placeMessages), with a typing bubble, a
  * back-to-newest button counting new messages, and a suggested first hello when empty. Messages render by kind
  * (chat/MessageContent); the composer's gift button sends a gift, and `openGift` unwraps one on open. Holding a
- * message opens its menu: reactions, Copy, Unsend for your own and Report for theirs (chat/MessageMenu.tsx); what
- * either side changes arrives live. Your messages say whether they were sent, delivered or read, as on the website. Sends show
+ * message opens its menu: reactions, Reply, Copy, Unsend for your own and Report for theirs (chat/MessageMenu.tsx); what
+ * either side changes arrives live. The message being answered stands over the field (ReplyStrip) and, once sent, over
+ * the answer, from where a tap goes back to it. Your messages say whether they were sent, delivered or read, as on the website. Sends show
  * at once as pending (chat/sending.ts): one the server was not reached for stays as "Not sent" with Try again and
  * Cancel; a refused one is removed, its text restored and the reason shown. A failed load shows a retry rather than
  * an empty thread.
@@ -125,13 +131,14 @@ export function ChatScreen({
   // The first message not read before the thread opened, under a line; gone once the reader writes back.
   const [unreadFrom, setUnreadFrom] = useState<string | null>(null);
   // What is typed here stays here, unsent, until it is sent or cleared (chat/drafts.ts).
-  const [draft, setDraft] = useChatDraft(me || null, dmDraft(userId));
+  const [draft, setDraft, replyTo, setReplyTo] = useChatDraft(me || null, dmDraft(userId));
+  const field = useRef<TextInput>(null);
   const [loading, setLoading] = useState(() => kept(`dm:${userId}`) === undefined);
   // The conversation failed to load: say so with a retry rather than looking like one nobody has written in.
   const [loadError, setLoadError] = useState<ApiError | null>(null);
   const [attempt, setAttempt] = useState(0);
   // Older pages, read as the thread is scrolled back (chat/olderPages.ts).
-  const { loadOlder, loadingOlder, olderFailed, setExhausted } = useOlderPages({
+  const { loadOlder, loadingOlder, olderFailed, exhausted, setExhausted } = useOlderPages({
     messages,
     setMessages,
     readBefore: useCallback(
@@ -192,6 +199,18 @@ export function ChatScreen({
     () => placeMessages(thread, new Date(), { locale, today: t('chat.day.today'), yesterday: t('chat.day.yesterday'), earlier: t('chat.day.earlier') }),
     [thread, locale, t],
   );
+  // The message being answered, unless it was unsent meanwhile; and from an answer back to the message it quotes.
+  const quoteGone = useGone(messages);
+  const answering = replyTo && !quoteGone(replyTo.id) ? replyTo : null;
+  const reply = useCallback(
+    (message: ShownMessage) => {
+      setReplyTo(quoteOf(message, message.senderId === userId ? name : (message.username ?? '')));
+      field.current?.focus();
+    },
+    [setReplyTo, userId, name],
+  );
+  const farBack = useCallback((gone: boolean) => showNotice(t(gone ? 'chat.quote.gone' : 'chat.quote.far')), [t]);
+  const { marked, toQuoted, onMissed } = useToQuoted({ list, shown: newestFirst, loadOlder, loadingOlder, olderFailed, exhausted, onFar: farBack });
   const unseen = useUnseenBelow(messages, away, me);
   const toLatest = useCallback(() => list.current?.scrollToOffset({ offset: 0, animated: !reduce }), [reduce]);
 
@@ -280,7 +299,7 @@ export function ChatScreen({
         } else if ((ev.type === 'dm_reaction' || ev.type === 'dm_unsent') && ev.messageId && inThisChat(ev, userId, me)) {
           // From the other side, or from the reader's own other devices (and the echo of a change made here).
           if (ev.type === 'dm_unsent') actions.unsentLive(ev.messageId);
-          else actions.live(ev.messageId, { was: ev.was ?? null, now: ev.emoji ?? null, mine: ev.from === me });
+          else actions.live(ev.messageId, { was: ev.was ?? null, now: ev.emoji ?? null, userId: ev.from!, face: ev.face, faceId: ev.faceId });
         }
       },
       [userId, me, setMessages, clearTyping, name, inFront, markRead, noteTyping, actions],
@@ -392,18 +411,20 @@ export function ChatScreen({
     const body = draft.trim();
     if (!body) return;
     setDraft('');
+    setReplyTo(null);
     setSendError(null);
     // Felt as it goes; and if it did not go, felt again as an error — it is in the way.
     haptic('tap');
     // Sending scrolls back down to the newest message, wherever you were reading.
     toLatest();
-    const refused = await post({ body });
+    const refused = await post({ body, replyTo: answering });
     if (!refused) return;
     haptic('error');
     // A refused message is put back, before anything typed since, so nothing typed is lost.
     setSendError(refused);
     setDraft((now) => restoredDraft(body, now));
-  }, [draft, post, toLatest, setDraft]);
+    setReplyTo((now) => now ?? answering);
+  }, [draft, answering, post, toLatest, setDraft, setReplyTo]);
 
   /** Try again: the not-sent message goes once more; refused this time, its words come back as a fresh send's do. */
   const retry = useCallback(
@@ -416,17 +437,20 @@ export function ChatScreen({
       haptic('error');
       setSendError(refused);
       if (said.body) setDraft((now) => restoredDraft(said.body, now));
+      setReplyTo((now) => now ?? said.replyTo ?? null);
     },
-    [post, resend, setDraft],
+    [post, resend, setDraft, setReplyTo],
   );
 
   /** Cancel: the not-sent message leaves the thread, its words back in the field unless something is typed there. */
   const cancel = useCallback(
     (id: string) => {
-      const words = discard(id)?.body;
-      if (words) setDraft((now) => now || words);
+      const said = discard(id);
+      if (!said?.body) return;
+      setDraft((now) => now || said.body);
+      setReplyTo((now) => now ?? said.replyTo ?? null);
     },
-    [discard, setDraft],
+    [discard, setDraft, setReplyTo],
   );
 
   // The same handlers for every row, each given its message, so a row is drawn again only when its message changes.
@@ -447,7 +471,14 @@ export function ChatScreen({
     [post, toLatest],
   );
   const greet = useCallback((greeting: string) => sendAtOnce({ body: greeting }), [sendAtOnce]);
-  const sendSticker = useCallback((sticker: StickerKind) => void sendAtOnce({ body: null, sticker }), [sendAtOnce]);
+  const sendSticker = useCallback(
+    (sticker: StickerKind) => {
+      setReplyTo(null);
+      void sendAtOnce({ body: null, sticker, replyTo: answering });
+    },
+    [sendAtOnce, answering, setReplyTo],
+  );
+  const reactorsPath = useCallback((id: string) => `/chat/${userId}/messages/${id}/reactions`, [userId]);
 
   // Their picture: the conversation list's, or the one their own messages carry.
   const face = other?.avatarUrl ?? messages.find((m) => m.senderId === userId)?.avatarUrl ?? null;
@@ -506,6 +537,7 @@ export function ChatScreen({
                   viewabilityConfigCallbackPairs={viewport.pairs}
                   contentContainerStyle={styles.list}
                   onScroll={onScroll}
+                  onScrollToIndexFailed={onMissed}
                   scrollEventThrottle={64}
                   onEndReached={() => void loadOlder()}
                   onEndReachedThreshold={0.4}
@@ -530,7 +562,13 @@ export function ChatScreen({
                             onOpenGift={startUnwrap}
                             // The controls inside a message (a gift, an invite link) report it too.
                             onReport={mine ? undefined : reportMessage}
-                            onReact={canReact ? actions.react : undefined}
+                            onPick={canReact ? actions.pick : undefined}
+                            onFaceGone={actions.faceGone}
+                            onReactors={actions.ask}
+                            onReply={canReact ? reply : undefined}
+                            onQuote={toQuoted}
+                            quoteGone={item.replyTo ? quoteGone(item.replyTo.id) : false}
+                            marked={item.id === marked}
                             onUnsend={mine ? actions.unsend : undefined}
                             onRetry={retryOne}
                             onDiscard={cancel}
@@ -553,23 +591,28 @@ export function ChatScreen({
               <HeldNotice />
             </View>
           ) : (
-            <View onLayout={footBar} style={[styles.inputRow, { flexDirection: dir.row, paddingBottom: bottom, borderTopColor: colors.separator }]}>
-              {canGiveGifts(user) ? (
-                <Pressable
-                  onPress={() => setPicking(true)}
-                  accessibilityRole="button"
-                  accessibilityLabel={t('gift.button')}
-                  style={({ pressed }) => [styles.giftBtn, pressed && { backgroundColor: colors.controlTrack }]}
-                >
-                  <Icon name="gift" size={22} color={colors.goldText} />
-                </Pressable>
-              ) : null}
-              <ChatGameButton target={{ kind: 'dm', friendId: userId }} />
-              <MessageField value={draft} onChangeText={onType} onSend={() => void send()} onSticker={sendSticker} maxLength={MAX_LEN} placeholder={writeKurdishTo(other?.kurdishSign) ? t('chat.kurdishPlaceholder') : undefined} />
+            <View onLayout={footBar} style={[styles.foot, { paddingBottom: bottom, borderTopColor: colors.separator }]}>
+              {answering ? <ReplyStrip key={answering.id} quote={answering} onClose={() => setReplyTo(null)} /> : null}
+              <View style={[styles.inputRow, { flexDirection: dir.row }]}>
+                {canGiveGifts(user) ? (
+                  <Pressable
+                    onPress={() => setPicking(true)}
+                    accessibilityRole="button"
+                    accessibilityLabel={t('gift.button')}
+                    style={({ pressed }) => [styles.giftBtn, pressed && { backgroundColor: colors.controlTrack }]}
+                  >
+                    <Icon name="gift" size={22} color={colors.goldText} />
+                  </Pressable>
+                ) : null}
+                <ChatGameButton target={{ kind: 'dm', friendId: userId }} />
+                <MessageField ref={field} value={draft} onChangeText={onType} onSend={() => void send()} onSticker={sendSticker} maxLength={MAX_LEN} placeholder={writeKurdishTo(other?.kurdishSign) ? t('chat.kurdishPlaceholder') : undefined} />
+              </View>
             </View>
           )}
         </KeyboardFollow>
       </View>
+
+      <MessageReactions actions={actions} path={reactorsPath} seenBy={t('chat.face.who', { name })} />
 
       {flying ? <GiftSendAnimation key={flying.key} tier={flying.tier} item={flying.item} caption={sendCaption([name], t, locale)} onDone={() => setFlying(null)} /> : null}
 
@@ -684,8 +727,8 @@ const styles = StyleSheet.create({
     gap: spacing.xs,
     paddingHorizontal: spacing.sm,
     paddingTop: spacing.sm,
-    borderTopWidth: StyleSheet.hairlineWidth,
   },
+  foot: { borderTopWidth: StyleSheet.hairlineWidth },
   // In place of the composer for a held account: the notice where the field was, over the same divider.
   heldRow: { paddingHorizontal: spacing.sm, paddingTop: spacing.sm, borderTopWidth: StyleSheet.hairlineWidth },
   // A plain glyph beside the field, as the tools by a message field are; the touch is still 44pt.

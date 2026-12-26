@@ -11,7 +11,7 @@ vi.mock('@react-navigation/native', () => ({ useNavigation: () => ({ navigate, g
 // The thread's live events are not under test here.
 vi.mock('./useChatSocket', () => ({ useChatSocket: () => undefined }));
 import { act, cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react';
-import { MESSAGE_REACTIONS } from '@kurda/shared';
+import { MESSAGE_MARKS } from '@kurda/shared';
 import { Alert, type AlertButton } from 'react-native';
 import { renderWithProviders } from '../reports/testing/harness';
 import { patchReactNativeWeb } from '../reports/testing/rnWebPatches';
@@ -42,9 +42,7 @@ describe('reporting from the top of a conversation', () => {
     renderWithProviders(<ChatScreen userId="u2" username="rojda" onExit={() => undefined} />);
     fireEvent.mouseDown(await screen.findByText('silav'), { button: 0, buttons: 1 });
     const menu = await screen.findByTestId('message-menu', {}, { timeout: 3000 });
-    expect(within(menu).getAllByRole('button', { name: /^React with / }).map((b) => b.getAttribute('aria-label'))).toEqual(
-      MESSAGE_REACTIONS.map((e) => `React with ${e}`),
-    );
+    expect(within(menu).getAllByRole('radio').map((b) => b.getAttribute('aria-label'))).toEqual(MESSAGE_MARKS.map((e) => (e === 'now' ? 'Your face, just this once' : `React with ${e}`)));
     // Someone else’s message: nothing to unsend, and Report last.
     expect([within(menu).getByTestId('message-copy'), within(menu).getByTestId('message-report')].map((b) => b.textContent)).toEqual(['Copy', 'Report']);
     expect(within(menu).queryByTestId('message-unsend')).toBeNull();

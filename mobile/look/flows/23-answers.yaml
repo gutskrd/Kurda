@@ -1,0 +1,29 @@
+# A message held in a chat: the faces above it, Reply below; the answer with its quote; then the same by a pull to the left.
+appId: app.hevalo.mobile
+---
+- openLink: hevalo://app/messages
+- tapOn: { text: Open, optional: true }
+- extendedWaitUntil: { visible: { id: "conversation-.*" }, timeout: 60000 }
+- tapOn: { id: "conversation-.*", index: 0 }
+- extendedWaitUntil: { visible: { id: chat-thread }, timeout: 60000 }
+- waitForAnimationToEnd: { timeout: 6000 }
+- longPressOn: { point: "40%,60%" }
+- extendedWaitUntil: { visible: { id: message-menu }, timeout: 20000 }
+- waitForAnimationToEnd: { timeout: 6000 }
+- takeScreenshot: 23-held
+- tapOn: { id: "react-❤️", optional: true }
+- waitForAnimationToEnd: { timeout: 6000 }
+- takeScreenshot: 23-reacted
+- longPressOn: { point: "40%,60%" }
+- extendedWaitUntil: { visible: { id: message-reply }, timeout: 20000 }
+- tapOn: { id: message-reply }
+- extendedWaitUntil: { visible: { id: reply-strip }, timeout: 20000 }
+- waitForAnimationToEnd: { timeout: 6000 }
+- takeScreenshot: 23-reply
+- inputText: Silav
+- tapOn: { text: Send, optional: true }
+- waitForAnimationToEnd: { timeout: 6000 }
+- takeScreenshot: 23-sent
+- swipe: { start: "60%,35%", end: "25%,35%", duration: 500 }
+- waitForAnimationToEnd: { timeout: 6000 }
+- takeScreenshot: 23-pulled

@@ -20,6 +20,10 @@ globalThis.WebSocket = class extends EventTarget {
  */
 configure({ asyncUtilTimeout: 4000 });
 
+/* Whether the phone is online, and its own files, are native modules; every test gets stand-ins: online, and with nowhere to write. */
+vi.mock('@react-native-community/netinfo', () => import('../reports/testing/netinfo'));
+vi.mock('expo-file-system/legacy', () => ({ documentDirectory: null }));
+
 /* The clipboard is a native module; every test gets the stand-in, which records what was copied. */
 vi.mock('expo-clipboard', () => import('../reports/testing/stubs'));
 

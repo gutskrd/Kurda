@@ -404,6 +404,24 @@ describe('MessageList', () => {
   });
 });
 
+describe('MessageList answers', () => {
+  const asked = { id: '1', open: true, senderId: 'u2', username: 'zana', displayName: 'Zana', kind: 'text' as const, body: 'Tu yê bêyî?', sticker: null };
+
+  it('shows the message one answers over it, or that it is gone', () => {
+    const { container } = show(
+      <MessageList
+        messages={[
+          msg('2', 'me', 'Belê', at(10, 0), { replyTo: asked }),
+          msg('3', 'u2', 'Baş e', at(10, 1), { username: 'zana', replyTo: { ...asked, id: '2', senderId: 'me', username: 'me', displayName: null, body: 'Belê' } }),
+          msg('4', 'u2', 'Na', at(10, 2), { username: 'zana', replyTo: { ...asked, open: false, senderId: null, username: null, displayName: null, kind: null, body: null } }),
+        ]}
+        myId="me"
+      />,
+    );
+    expect([...container.querySelectorAll('.bubble-quote')].map((q) => q.textContent)).toEqual(['ZanaTu yê bêyî?', 'YouBelê', 'This message is gone.']);
+  });
+});
+
 describe('MessageList reactions and unsending', () => {
   const heart = [{ emoji: '❤️' as const, count: 2, mine: true }];
 
@@ -414,7 +432,7 @@ describe('MessageList reactions and unsending', () => {
     );
     fireEvent.contextMenu(container.querySelector('.bubble-line')!);
     const row = screen.getByRole('group', { name: 'React' });
-    expect(row.querySelectorAll('[role="menuitemradio"]')).toHaveLength(6);
+    expect(row.querySelectorAll('[role="menuitemradio"]')).toHaveLength(9);
     expect(screen.getByRole('menuitemradio', { name: '❤️' })).toHaveAttribute('aria-checked', 'true');
     // the row opens on the reader’s own reaction
     expect(screen.getByRole('menuitemradio', { name: '❤️' })).toHaveFocus();
@@ -518,13 +536,13 @@ describe('MessageList reactions and unsending', () => {
     show(<MessageList messages={[msg('1', 'u2', 'silav', at(10, 0), { username: 'zana' })]} myId="me" onReact={vi.fn()} onReport={vi.fn()} />);
     const options = screen.getByRole('button', { name: /More about zana’s message/ });
     await userEvent.click(options);
-    expect(screen.getByRole('menuitemradio', { name: '❤️' })).toHaveFocus();
+    expect(screen.getByRole('menuitemradio', { name: '😍' })).toHaveFocus();
     await userEvent.keyboard('{ArrowRight}');
-    expect(screen.getByRole('menuitemradio', { name: '😂' })).toHaveFocus();
+    expect(screen.getByRole('menuitemradio', { name: '✌️' })).toHaveFocus();
     await userEvent.keyboard('{End}');
     expect(screen.getByRole('menuitem', { name: 'Report' })).toHaveFocus();
     await userEvent.keyboard('{ArrowDown}');
-    expect(screen.getByRole('menuitemradio', { name: '❤️' })).toHaveFocus();
+    expect(screen.getByRole('menuitemradio', { name: '😍' })).toHaveFocus();
     await userEvent.keyboard('{Escape}');
     expect(screen.queryByRole('menu')).toBeNull();
     expect(options).toHaveFocus();

@@ -1,11 +1,14 @@
 import { useCallback, useRef, useState } from 'react';
-import type { StickerKind } from '@kurda/shared';
+import type { ChatQuote, StickerKind } from '@kurda/shared';
 
-/** What one message says: words, or a sticker instead of them. */
-export type Said = { body: string; sticker?: null } | { body: null; sticker: StickerKind };
+/** What one message says: words, or a sticker instead of them, and the message it answers. */
+export type Said = ({ body: string; sticker?: null } | { body: null; sticker: StickerKind }) & { replyTo?: ChatQuote | null };
+
+/** What a send tells the server. */
+export type Saying = ({ body: string } | { sticker: StickerKind }) & { replyTo?: string };
 
 /** What of `said` the server is told. */
-export const sayingOf = ({ body, sticker }: Said): { body: string } | { sticker: StickerKind } => (sticker ? { sticker } : { body: body! });
+export const sayingOf = ({ body, sticker, replyTo }: Said): Saying => ({ ...(sticker ? { sticker } : { body: body! }), ...(replyTo ? { replyTo: replyTo.id } : null) });
 
 const same = (a: Said, b: { body: string | null; sticker?: StickerKind | null }): boolean => a.body === b.body && (a.sticker ?? null) === (b.sticker ?? null);
 

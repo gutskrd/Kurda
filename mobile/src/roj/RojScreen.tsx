@@ -3,7 +3,7 @@ import { StyleSheet, View } from 'react-native';
 import { useIsFocused, useNavigation } from '@react-navigation/native';
 import { StatusBar } from 'expo-status-bar';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { firstUnseen, type RojDay, type RojItem, type RojMemoryOpen, type RojPerson, type RojSeenBy, type RojWho } from '@kurda/shared';
+import { firstUnseen, type RojDay, type RojItem, type RojMemoryOpen, type RojPerson, type RojWho } from '@kurda/shared';
 import { MIN_TOUCH_TARGET } from '../a11y/a11y';
 import { describeError } from '../api/errors';
 import { useFocusRead } from '../api/focusRead';
@@ -27,7 +27,7 @@ import { answer, answerableRoj } from './faces';
 import { changeMemory, removeMemory } from './memories';
 import { RojAnswer, RojSaid } from './RojAnswer';
 import { RojFaceCamera } from './RojFaceCamera';
-import { RojFacesSheet, type FacesOpen } from './RojFaces';
+import { RojFacesSheet, type FacesOpen, type Reactor } from './RojFaces';
 import { RojPlayer, type Shown } from './RojPlayer';
 import { Reacted } from './Reacted';
 import { MemoryDelete, MemoryRename } from './MemoryChanges';
@@ -298,7 +298,7 @@ function OwnDay({ days, itemId, onExit }: { days: RojDay[]; itemId?: string; onE
   };
 
   const shownFace = looking?.people[looking.at] ?? null;
-  const takeOff = (open: FacesOpen, person: RojSeenBy): void => {
+  const takeOff = (open: FacesOpen, person: Reactor): void => {
     const rest = open.people.filter((p) => p !== person);
     setLooking(rest.length > 0 ? { ...open, people: rest, at: Math.min(open.at, rest.length - 1) } : null);
     void client.delete(`/roj/${open.itemId}/reactions/${person.user.id}`).then((res) => {

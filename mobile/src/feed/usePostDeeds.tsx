@@ -27,7 +27,7 @@ export interface PostDeed {
 }
 
 /** Read when the first face is taken, so a page of posts opens without the camera. */
-const PostCamera = lazy(() => import('./PostCamera').then((m) => ({ default: m.PostCamera })));
+const FaceCameraOver = lazy(() => import('../roj/FaceCameraOver').then((m) => ({ default: m.FaceCameraOver })));
 
 /**
  * What can be done with a post, in one order everywhere: react, comment, repost, save, share and gift, with what they open.
@@ -78,14 +78,20 @@ export function usePostDeeds(
   // The paper plane, as on Messages: one picture for passing something on.
   if (!held) deeds.push({ key: 'share', icon: 'share', label: t('share.post'), onPress: () => setSharing(true) });
   if (giftable) deeds.push({ key: 'gift', icon: 'gift', label: t('post.gift'), onPress: gifts.give });
+  const { taking } = answering;
   const sheets = (
     <>
       <SheetSlot>{sharing && !held ? <PostSheet post={item} onClose={() => setSharing(false)} /> : null}</SheetSlot>
       {reacted === null ? null : <ReactedPeople item={item} open={reacted} onClose={() => setReacted(false)} />}
       {giftable ? gifts.sheet : null}
-      {answering.taking ? (
+      {taking ? (
         <Suspense fallback={null}>
-          <PostCamera answering={answering} mark={answering.taking.mark} writer={own || item.author.unavailable ? null : shownName(item.author)} />
+          <FaceCameraOver
+            mark={taking.mark}
+            who={own || item.author.unavailable ? t('post.face.friends') : t('post.face.who', { name: shownName(item.author) })}
+            onGive={(how) => answering.give(taking.to, taking.mark, how)}
+            onLeave={answering.leave}
+          />
         </Suspense>
       ) : null}
     </>

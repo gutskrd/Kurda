@@ -10,27 +10,31 @@ import { GROUP_TYPING_ROUTE, TYPING_RATE_LIMIT } from '../chat/typing.js';
 import type { TrustService } from '../trust/service.js';
 import { takeDailyOrRefuse } from '../limits/limits.js';
 import { parentalAllows, requireSwitchOn } from '../parental/supervision.js';
-import { GROUP_NOTIFY_MUTES, MESSAGE_REACTIONS, STICKERS } from '@kurda/shared';
+import { reactToMessage } from '../chat/reactions.js';
+import { newMessageReaction, takeReaction } from '../chat/routes.js';
+import type { RojFaces } from '../roj/faces.js';
+import { GROUP_NOTIFY_MUTES, STICKERS } from '@kurda/shared';
 
 const idParam = z.object({ id: lowerUuid() });
+const messageParams = z.object({ id: lowerUuid(), messageId: lowerUuid() });
 
 /**
  * Group chat channel and its moderation. A message meets what a direct message does first (trust/service.ts): the
  * hourly cap for the sender's trust level, shared with direct messages, and the duplicate and burst spam check; then
  * the day's MESSAGES_PER_DAY (@kurda/shared), counted apart from direct messages. Without Redis those counts read empty, and only the route's rate limit applies.
  */
-export function registerGroupChatRoutes(server: FastifyInstance, chat: GroupChatService, trust?: TrustService): void {
+export function registerGroupChatRoutes(server: FastifyInstance, chat: GroupChatService, { faces, trust }: { faces: RojFaces; trust?: TrustService }): void {
   const app = zodRoutes(server);
   /** Send to the group channel (member-only, blocked if muted). */
   app.post(
     '/groups/:id/chat',
     {
-      // `thanksFor`: a one-tap thanks for a gift in this group, stored with a fixed text (GroupChatService.send)
+      // `thanksFor`: a one-tap thanks for a gift in this group, stored with a fixed text; `replyTo`: the message this answers (GroupChatService.send)
       schema: {
         params: idParam,
         body: z.union([
-          z.object({ sticker: z.enum(STICKERS) }),
-          z.object({ body: z.string().min(1).max(MAX_GROUP_MESSAGE_LEN), thanksFor: lowerUuid().optional() }),
+          z.object({ sticker: z.enum(STICKERS), replyTo: lowerUuid().optional() }),
+          z.object({ body: z.string().min(1).max(MAX_GROUP_MESSAGE_LEN), thanksFor: lowerUuid().optional(), replyTo: lowerUuid().optional() }),
         ]),
       },
       config: { rateLimit: { max: 60, windowMs: 60_000, per: 'user-or-ip' as const } },
@@ -55,7 +59,7 @@ export function registerGroupChatRoutes(server: FastifyInstance, chat: GroupChat
           return reply.code(403).send({ code: 'AUTO_MODERATED', message: 'your account has been restricted for spam-like activity' });
         }
       }
-      const message = await chat.send(userId, req.params.id, body, (k) => (app.storage ? app.storage.publicUrl(k) : null), { thanksFor, sticker });
+      const message = await chat.send(userId, req.params.id, body, (k) => (app.storage ? app.storage.publicUrl(k) : null), { thanksFor, sticker, replyTo: req.body.replyTo });
       if (trust) await trust.recordAction(userId, 'message');
       return message;
     },
@@ -119,7 +123,7 @@ export function registerGroupChatRoutes(server: FastifyInstance, chat: GroupChat
   /** Delete a message (staff any, author own, which unsends it); allowed under any restriction, since it only takes words away. */
   app.delete(
     '/groups/:id/chat/:messageId',
-    { schema: { params: z.object({ id: lowerUuid(), messageId: lowerUuid() }) }, preHandler: requireAccount },
+    { schema: { params: messageParams }, preHandler: requireAccount },
     async (req) => {
       const { id, messageId } = req.params;
       await chat.deleteMessage(req.user!.id, id, messageId);
@@ -127,28 +131,30 @@ export function registerGroupChatRoutes(server: FastifyInstance, chat: GroupChat
     },
   );
 
-  /**
-   * Puts the caller's reaction on a message in the channel, swaps it, or takes it off with null (GroupChatService.react),
-   * and answers with the message's chips as the caller sees them. A new reaction counts toward a day's ceiling as a like
-   * does, kept apart from likes and shared with direct chats.
-   */
+  /** Puts the caller's reaction on a message in the channel, swaps it, or takes it off with null, as in a direct chat (chat/reactions.ts). */
   app.put(
     '/groups/:id/chat/:messageId/reaction',
     {
-      schema: { params: z.object({ id: lowerUuid(), messageId: lowerUuid() }), body: z.object({ emoji: z.enum(MESSAGE_REACTIONS).nullable() }) },
+      schema: { params: messageParams, body: newMessageReaction },
       config: { rateLimit: { max: 120, windowMs: 60_000, per: 'user-or-ip' as const } },
-      // `react` checks posting's rules itself (`assertCanPost`), as sending does
+      // `reactionSpot` checks posting's rules itself (`assertCanPost`), as sending does
       preHandler: [requireAccount, requireBirthMonth],
     },
     async (req) => {
-      const { id, messageId } = req.params;
-      const { emoji } = req.body;
-      if (emoji) {
-        const redis = app.hasDecorator('redis') ? app.redis : undefined;
-        await takeDailyOrRefuse(redis, 'likes_per_day', req.user!.id, 'too many reactions today; try again tomorrow', { prefix: 'message-reactions', log: app.log });
-      }
-      return chat.react(req.user!.id, id, messageId, emoji);
+      const spot = await chat.reactionSpot(req.user!.id, req.params.id, req.params.messageId);
+      const publicUrl = (k: string): string | null => (app.storage ? app.storage.publicUrl(k) : null);
+      return reactToMessage(app.db, faces, req.user!.id, spot, req.body, publicUrl, () => takeReaction(app, req.user!.id));
     },
+  );
+
+  app.get(
+    '/groups/:id/chat/:messageId/reactions',
+    {
+      schema: { params: messageParams },
+      config: { rateLimit: { max: 60, windowMs: 60_000, per: 'user-or-ip' as const } },
+      preHandler: [requireAccount, requireSwitchOn('chat')],
+    },
+    async (req) => ({ people: await chat.reactors(req.user!.id, req.params.id, req.params.messageId, (k) => (app.storage ? app.storage.publicUrl(k) : null)) }),
   );
 
   /** Mute / unmute a member (staff only). */

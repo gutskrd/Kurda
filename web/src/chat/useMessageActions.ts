@@ -1,5 +1,5 @@
 import { useCallback, useMemo, useRef, type Dispatch, type SetStateAction } from 'react';
-import { applyReaction, myReaction, type MessageReaction, type MessageReactionCount, type ReactionChange } from '@kurda/shared';
+import { applyReaction, hasFace, myReaction, type MessageReaction, type MessageReactionCount, type ReactionChange } from '@kurda/shared';
 import { useAuth } from '../auth/AuthProvider';
 import type { ApiError } from '../lib/types';
 
@@ -53,7 +53,9 @@ export function useMessageActions<M extends Actable>({
       const tap = (taps.current.get(m.id) ?? 0) + 1;
       taps.current.set(m.id, tap);
       update(m.id, (x) => ({ ...x, reactions: applyReaction(x.reactions, { was: had, now: emoji, mine: true }) }));
-      void client.put<{ reactions: MessageReactionCount[] }>(reactPath(m.id), { emoji }).then((res) => {
+      // The website gives no faces, so one kept on the phone is not sent from here either.
+      const put: { emoji: MessageReaction | null; plain?: true } = emoji && hasFace(emoji) ? { emoji, plain: true } : { emoji };
+      void client.put<{ reactions: MessageReactionCount[] }>(reactPath(m.id), put).then((res) => {
         if (taps.current.get(m.id) !== tap) return;
         if (res.ok) {
           update(m.id, (x) => (x.deleted ? x : { ...x, reactions: res.data.reactions }));

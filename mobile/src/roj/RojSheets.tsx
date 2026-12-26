@@ -20,7 +20,7 @@ import { useTheme } from '../theme/ThemeProvider';
 import { layout, radii, spacing, typography } from '../theme/tokens';
 import { changeMemory, newMemory, readMemories } from './memories';
 import { FaceRound } from './FaceRound';
-import { reactionLabel } from './RojFaces';
+import { reactionLabel, type Reactor } from './RojFaces';
 import { MemoryRound, RoundButton } from './MemoryRound';
 
 /** The sheets over a day: what can be done with it, who saw it, and keeping it as a memory. */
@@ -137,18 +137,19 @@ export function RojSeenSheet({
 }
 
 /** One person in such a list: who, when, and the face or emoji they answered with, which opens large. */
-export function SeenLine({ person, onPerson, onFace }: { person: RojSeenBy; onPerson: () => void; onFace: () => void }): React.JSX.Element {
+export function SeenLine({ person, onPerson, onFace }: { person: Reactor; onPerson: () => void; onFace: () => void }): React.JSX.Element {
   const { t } = useI18n();
   const { colors } = useTheme();
   const dir = useDirection();
   const name = person.user.displayName || person.user.username;
-  const { reacted } = person;
+  const { reacted, seenAt } = person;
+  const when = seenAt ? lastSeen(seenAt, t) : null;
   return (
     <View style={[styles.line, { flexDirection: dir.row }]}>
       <Pressable
         onPress={onPerson}
         accessibilityRole="button"
-        accessibilityLabel={`${name}, ${lastSeen(person.seenAt, t)}`}
+        accessibilityLabel={when ? `${name}, ${when}` : name}
         testID="roj-seen-person"
         style={({ pressed }) => [styles.person, { flexDirection: dir.row }, pressed && heldRow(colors.controlTrack)]}
       >
@@ -157,9 +158,11 @@ export function SeenLine({ person, onPerson, onFace }: { person: RojSeenBy; onPe
           <Text style={[styles.name, dir.text, { color: colors.textPrimary }]} numberOfLines={1}>
             {name}
           </Text>
-          <Text style={[styles.when, dir.text, { color: colors.textSecondary }]} numberOfLines={1}>
-            {lastSeen(person.seenAt, t)}
-          </Text>
+          {when ? (
+            <Text style={[styles.when, dir.text, { color: colors.textSecondary }]} numberOfLines={1}>
+              {when}
+            </Text>
+          ) : null}
         </View>
       </Pressable>
       {reacted ? (

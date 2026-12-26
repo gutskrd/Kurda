@@ -10,10 +10,8 @@ vi.mock('@react-native-community/netinfo', () => import('../reports/testing/neti
 vi.mock('../auth/AuthContext', () => import('../reports/testing/auth'));
 vi.mock('@react-navigation/native', () => import('../play/testing/navigation'));
 // The camera is a screen of its own (roj/RojFaces.test.tsx); here only what a post does with it.
-vi.mock('./PostCamera', () => ({
-  PostCamera: ({ answering, mark, writer }: { answering: { give: (to: null, mark: string, how: object) => void }; mark: string; writer: string | null }) => (
-    <button onClick={() => answering.give(null, mark, { plain: true })}>{`camera ${mark} ${writer ?? 'friends only'}`}</button>
-  ),
+vi.mock('../roj/FaceCameraOver', () => ({
+  FaceCameraOver: ({ mark, who, onGive }: { mark: string; who: string; onGive: (how: object) => void }) => <button onClick={() => onGive({ plain: true })}>{`camera ${mark} ${who}`}</button>,
 }));
 import { act, cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { ROJ_REACTIONS, type RojFace, type RojMark, type RojReaction, type RojSeenBy } from '@kurda/shared';
@@ -113,7 +111,7 @@ describe('reacting to a post', () => {
     await settled();
     fireEvent.click(react());
     fireEvent.click(mark(THUMB));
-    fireEvent.click(await screen.findByText('camera 👍 Azad'));
+    fireEvent.click(await screen.findByText('camera 👍 Only Azad and your friends can see your face.'));
     await waitFor(() => expect(sent(c)).toEqual([{ emoji: THUMB, plain: true }]));
     expect(react().getAttribute('aria-label')).toBe('Your reaction 👍');
   });
@@ -124,7 +122,7 @@ describe('reacting to a post', () => {
     await settled();
     fireEvent.click(react());
     fireEvent.click(mark('😃'));
-    expect(await screen.findByText('camera 😃 friends only')).toBeTruthy();
+    expect(await screen.findByText('camera 😃 Only your friends can see your face.')).toBeTruthy();
   });
 
   it('goes back to what stood there when it is refused, and says why', async () => {

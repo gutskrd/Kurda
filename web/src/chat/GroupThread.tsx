@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { canModerateGroup, isMessageReaction, type GroupChatCleared, type GroupNotifications, type GroupNotifyMute, type MessageReaction } from '@kurda/shared';
+import { canModerateGroup, isMessageMark, type GroupChatCleared, type GroupNotifications, type GroupNotifyMute, type MessageMark } from '@kurda/shared';
 import { useAuth } from '../auth/AuthProvider';
 import { describeError } from '../lib/api';
 import type { ApiError, GroupDetail, GroupMessage } from '../lib/types';
@@ -377,7 +377,7 @@ function Group({ groupId, className, onClose, openInfo = false, addFriends = fal
     (env: RealtimeEventEnvelope) => {
       const ev = env.event as { groupId?: unknown; messageId?: unknown; userId?: unknown; emoji?: unknown; was?: unknown };
       if (ev.groupId !== groupId || typeof ev.messageId !== 'string') return;
-      const known = (v: unknown): MessageReaction | null => (isMessageReaction(v) ? v : null);
+      const known = (v: unknown): MessageMark | null => (isMessageMark(v) ? v : null);
       actions.live(ev.messageId, { was: known(ev.was), now: known(ev.emoji), mine: ev.userId === user?.id });
     },
     [actions, groupId, user?.id],

@@ -1,11 +1,13 @@
 import { useCallback, useEffect, useRef, useState, type Dispatch, type SetStateAction } from 'react';
+import type { ChatQuote } from '@kurda/shared';
 import { deviceStore, type DeviceStore } from '../keyboard/deviceStore';
 
 /**
- * Words typed into a conversation and not sent yet, kept per conversation: leaving a chat and coming back, or the app
- * closing, finds them still in the field. They stay on this phone for the account that typed them (another account's
- * are dropped on read), untouched ones go after a month, and sign-out clears them. Storage answers after the first
- * render, so the drafts are read into memory once; if the store refuses, they last only while the app is open.
+ * Words typed into a conversation and not sent yet, and the message they answer, kept per conversation: leaving a chat
+ * and coming back, or the app closing, finds them still in the field. They stay on this phone for the account that typed
+ * them (another account's are dropped on read), untouched ones go after a month, and sign-out clears them. Storage answers
+ * after the first render, so the drafts are read into memory once; if the store refuses, they last only while the app is
+ * open.
  */
 
 export const CHAT_DRAFTS_KEY = 'hevalo_chat_drafts_v1';
@@ -23,7 +25,7 @@ export const groupDraft = (groupId: string): string => `group:${groupId}`;
 
 interface Drawer {
   who: string;
-  drafts: Record<string, { body: string; at: number }>;
+  drafts: Record<string, { body: string; at: number; reply?: ChatQuote }>;
 }
 
 let store: DeviceStore = deviceStore;
@@ -77,35 +79,40 @@ function writeSoon(): void {
   }, WRITE_AFTER_MS);
 }
 
-/** Keeps what the field holds for `place`; an empty field drops its draft. */
-function keep(who: string, place: string, body: string): void {
+/** Keeps what the field holds for `place`; an empty field drops its draft, and with it what it was to answer. */
+function keep(who: string, place: string, body: string, reply: ChatQuote | null): void {
   if (drawer?.who !== who) drawer = { who, drafts: {} };
   const had = drawer.drafts[place]?.body ?? '';
-  if (body.trim()) drawer.drafts[place] = { body, at: Date.now() };
+  if (body.trim()) drawer.drafts[place] = { body, at: Date.now(), ...(reply ? { reply } : null) };
   else if (had) delete drawer.drafts[place];
   else return;
   writeSoon();
 }
 
-function draftOf(who: string, place: string): string {
-  if (drawer?.who !== who) return '';
+const NOTHING: { body: string; reply: ChatQuote | null } = { body: '', reply: null };
+function draftOf(who: string, place: string): { body: string; reply: ChatQuote | null } {
+  if (drawer?.who !== who) return NOTHING;
   const d = drawer.drafts[place];
-  return d && Date.now() - d.at < KEEP_MS ? d.body : '';
+  return d && Date.now() - d.at < KEEP_MS ? { body: d.body, reply: d.reply ?? null } : NOTHING;
 }
 
 /**
- * The field's words for a conversation, kept as they change. The draft left there comes back once it has been read,
- * unless something has been typed meanwhile.
+ * The field's words for a conversation and the message they answer, kept as they change. The draft left there comes back
+ * once it has been read, unless something has been typed meanwhile.
  */
-export function useChatDraft(who: string | null, place: string): [string, Dispatch<SetStateAction<string>>] {
-  const [text, setText] = useState(() => (who ? draftOf(who, place) : ''));
+export function useChatDraft(who: string | null, place: string): [string, Dispatch<SetStateAction<string>>, ChatQuote | null, Dispatch<SetStateAction<ChatQuote | null>>] {
+  const [text, setText] = useState(() => (who ? draftOf(who, place).body : ''));
+  const [reply, setReply] = useState(() => (who ? draftOf(who, place).reply : null));
   const changed = useRef(false);
 
   useEffect(() => {
     if (!who) return;
     let live = true;
     void load(who).then(() => {
-      if (live && !changed.current) setText(draftOf(who, place));
+      if (!live || changed.current) return;
+      const draft = draftOf(who, place);
+      setText(draft.body);
+      setReply(draft.reply);
     });
     return () => {
       live = false;
@@ -113,14 +120,18 @@ export function useChatDraft(who: string | null, place: string): [string, Dispat
   }, [who, place]);
 
   useEffect(() => {
-    if (who && changed.current) keep(who, place, text);
-  }, [who, place, text]);
+    if (who && changed.current) keep(who, place, text, reply);
+  }, [who, place, text, reply]);
 
   const set = useCallback<Dispatch<SetStateAction<string>>>((next) => {
     changed.current = true;
     setText(next);
   }, []);
-  return [text, set];
+  const answer = useCallback<Dispatch<SetStateAction<ChatQuote | null>>>((next) => {
+    changed.current = true;
+    setReply(next);
+  }, []);
+  return [text, set, reply, answer];
 }
 
 /** Clears every draft from memory and the phone, at sign-out. */

@@ -5980,4 +5980,11 @@ export const ar: Catalog = {
   'memories.deleteAsk': 'هل تريد حذف «{name}»؟',
   'memories.deleteNote': 'الأيام الأقدم من 30 يومًا ستُحذف نهائيًا.',
   'follow.mine': 'تتابع',
+  'chat.reply': 'رد',
+  'chat.quote.gone': 'لم تعد هذه الرسالة موجودة.',
+  'chat.quote.show': 'عرض الرسالة التي يرد عليها',
+  'chat.quote.far': 'تلك الرسالة أقدم. مرّر إلى الأعلى للعثور عليها.',
+  'chat.face.who': 'لا يرى وجهك إلا {name}.',
+  'chat.face.group': 'يرى وجهك أصدقاؤك والبالغون في هذه المجموعة.',
+  'chat.face.groupFriends': 'لا يرى وجهك إلا أصدقاؤك في هذه المجموعة.',
 };

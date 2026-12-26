@@ -5999,4 +5999,11 @@ export const de: Catalog = {
   'memories.deleteAsk': '„{name}“ löschen?',
   'memories.deleteNote': 'Tage, die älter als 30 Tage sind, sind dann endgültig weg.',
   'follow.mine': 'Gefolgt',
+  'chat.reply': 'Antworten',
+  'chat.quote.gone': 'Diese Nachricht gibt es nicht mehr.',
+  'chat.quote.show': 'Beantwortete Nachricht zeigen',
+  'chat.quote.far': 'Diese Nachricht liegt weiter zurück. Scrolle nach oben, um sie zu finden.',
+  'chat.face.who': 'Nur {name} kann dein Gesicht sehen.',
+  'chat.face.group': 'Deine Freunde und die Erwachsenen in dieser Gruppe können dein Gesicht sehen.',
+  'chat.face.groupFriends': 'Nur deine Freunde in dieser Gruppe können dein Gesicht sehen.',
 };

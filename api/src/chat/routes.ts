@@ -2,7 +2,7 @@ import type { FastifyInstance } from 'fastify';
 import { zodRoutes } from '../plugins/zod-provider.js';
 import { z } from 'zod';
 import { lowerUuid } from '../http/ids.js';
-import { MESSAGE_REACTIONS, STICKERS, type ChatUnread } from '@kurda/shared';
+import { MESSAGE_MARKS, STICKERS, type ChatUnread } from '@kurda/shared';
 import { requireAccount } from '../plugins/auth.js';
 import { requireBirthMonth } from '../users/age.js';
 import { requireUnrestricted } from '../moderation/restrictions.js';
@@ -14,16 +14,26 @@ import type { TrustService } from '../trust/service.js';
 import { takeDailyOrRefuse } from '../limits/limits.js';
 import type { AiModerationService } from '../moderation/ai-service.js';
 import type { GroupChatService } from '../groups/chat-service.js';
+import type { RojFaces } from '../roj/faces.js';
+import { newReaction } from '../roj/routes.js';
+import { reactToMessage } from './reactions.js';
 
 const userParam = z.object({ userId: lowerUuid() });
 const messageParams = z.object({ userId: lowerUuid(), messageId: lowerUuid() });
+/** What `PUT …/reaction` on a message takes, in a direct chat and a group (shared `NewMessageReaction`). */
+export const newMessageReaction = newReaction.extend({ emoji: z.enum(MESSAGE_MARKS).nullable() });
+
+/** Counts a reaction on a message toward the day's ceiling, direct chats and groups together. */
+export async function takeReaction(app: FastifyInstance, userId: string): Promise<void> {
+  const redis = app.hasDecorator('redis') ? app.redis : undefined;
+  await takeDailyOrRefuse(redis, 'likes_per_day', userId, 'too many reactions today; try again tomorrow', { prefix: 'message-reactions', log: app.log });
+}
 
 /** Direct messages: sent over HTTP, received and acknowledged over the WebSocket. */
 export function registerChatRoutes(
   server: FastifyInstance,
   chat: ChatService,
-  trust?: TrustService,
-  aiMod?: AiModerationService,
+  { faces, trust, aiMod }: { faces: RojFaces; trust?: TrustService; aiMod?: AiModerationService },
 ): void {
   const app = zodRoutes(server);
   /** Conversation list with last message + unread counts; not while a parent has messages switched off. */
@@ -54,12 +64,12 @@ export function registerChatRoutes(
     '/chat/:userId/messages',
     {
       // `thanksFor`: a one-tap thanks for a gift in this chat, stored with a fixed text; `rojId`: the other person's Roj
-      // these words, or this sticker, answer (ChatService.send)
+      // these words, or this sticker, answer; `replyTo`: the message of this chat they answer (ChatService.send)
       schema: {
         params: userParam,
         body: z.union([
-          z.object({ sticker: z.enum(STICKERS), rojId: lowerUuid().optional() }),
-          z.object({ body: z.string().min(1).max(MAX_MESSAGE_LEN), thanksFor: lowerUuid().optional(), rojId: lowerUuid().optional() }),
+          z.object({ sticker: z.enum(STICKERS), rojId: lowerUuid().optional(), replyTo: lowerUuid().optional() }),
+          z.object({ body: z.string().min(1).max(MAX_MESSAGE_LEN), thanksFor: lowerUuid().optional(), rojId: lowerUuid().optional(), replyTo: lowerUuid().optional() }),
         ]),
       },
       config: { rateLimit: { max: 60, windowMs: 60_000, per: 'user-or-ip' as const } },
@@ -69,7 +79,7 @@ export function registerChatRoutes(
       const { userId } = req.params;
       const publicUrl = (k: string): string | null => (app.storage ? app.storage.publicUrl(k) : null);
       const redis = app.hasDecorator('redis') ? app.redis : undefined;
-      const { rojId } = req.body;
+      const { rojId, replyTo } = req.body;
       const sticker = 'sticker' in req.body ? req.body.sticker : null;
       const { body, thanksFor } = 'body' in req.body ? req.body : { body: '', thanksFor: undefined };
       if (thanksFor || sticker) {
@@ -82,7 +92,7 @@ export function registerChatRoutes(
             .send({ code: 'TRUST_VELOCITY', message: 'you are messaging too fast. Slow down while your account is new' });
         }
         if (trust && sticker) await takeDailyOrRefuse(redis, 'messages_per_day', req.user!.id, 'too many messages today; try again tomorrow', { prefix: 'dm-chat', log: app.log });
-        const msg = await chat.send(req.user!.id, userId, body, publicUrl, { thanksFor, sticker, rojId });
+        const msg = await chat.send(req.user!.id, userId, body, publicUrl, { thanksFor, sticker, rojId, replyTo });
         if (trust) await trust.recordAction(req.user!.id, 'message');
         return msg;
       }
@@ -113,7 +123,7 @@ export function registerChatRoutes(
         }
         flagId = verdict.flagId;
       }
-      const msg = await chat.send(req.user!.id, userId, body, publicUrl, { rojId });
+      const msg = await chat.send(req.user!.id, userId, body, publicUrl, { rojId, replyTo });
       // a flagged message that was sent is the one its case shows, when a moderator must read it
       if (aiMod && flagId) {
         await aiMod.attachMessage(flagId, msg.id, userId).catch((err: unknown) => req.log.warn({ err }, 'a flag could not be pointed at its message'));
@@ -124,26 +134,32 @@ export function registerChatRoutes(
   );
 
   /**
-   * Puts the caller's reaction on a message in this chat, swaps it, or takes it off with null (ChatService.react), and
-   * answers with the message's chips as the caller sees them. A new reaction counts toward a day's ceiling as a like
-   * does, kept apart from likes.
+   * Puts the caller's reaction on a message in this chat, swaps it, or takes it off with null (chat/reactions.ts). A new one
+   * counts toward a day's ceiling as a like does, kept apart from likes.
    */
   app.put(
     '/chat/:userId/messages/:messageId/reaction',
     {
-      schema: { params: messageParams, body: z.object({ emoji: z.enum(MESSAGE_REACTIONS).nullable() }) },
+      schema: { params: messageParams, body: newMessageReaction },
       config: { rateLimit: { max: 120, windowMs: 60_000, per: 'user-or-ip' as const } },
       preHandler: [requireAccount, requireBirthMonth, requireUnrestricted('chat')],
     },
     async (req) => {
       const { userId, messageId } = req.params;
-      const { emoji } = req.body;
-      if (emoji) {
-        const redis = app.hasDecorator('redis') ? app.redis : undefined;
-        await takeDailyOrRefuse(redis, 'likes_per_day', req.user!.id, 'too many reactions today; try again tomorrow', { prefix: 'message-reactions', log: app.log });
-      }
-      return chat.react(req.user!.id, userId, messageId, emoji);
+      const publicUrl = (k: string): string | null => (app.storage ? app.storage.publicUrl(k) : null);
+      const spot = await chat.reactionSpot(req.user!.id, userId, messageId);
+      return reactToMessage(app.db, faces, req.user!.id, spot, req.body, publicUrl, () => takeReaction(app, req.user!.id));
     },
+  );
+
+  app.get(
+    '/chat/:userId/messages/:messageId/reactions',
+    {
+      schema: { params: messageParams },
+      config: { rateLimit: { max: 60, windowMs: 60_000, per: 'user-or-ip' as const } },
+      preHandler: [requireAccount, requireSwitchOn('chat')],
+    },
+    async (req) => ({ people: await chat.reactors(req.user!.id, req.params.userId, req.params.messageId, (k) => (app.storage ? app.storage.publicUrl(k) : null)) }),
   );
 
   /** Unsends one of the caller's own text messages (ChatService.unsend); allowed under any restriction, since it only takes words back. */

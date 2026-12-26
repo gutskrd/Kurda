@@ -5991,4 +5991,11 @@ export const es: Catalog = {
   'memories.deleteAsk': '¿Eliminar «{name}»?',
   'memories.deleteNote': 'Los días de hace más de 30 días se perderán para siempre.',
   'follow.mine': 'Seguidos',
+  'chat.reply': 'Responder',
+  'chat.quote.gone': 'Este mensaje ya no está.',
+  'chat.quote.show': 'Ver el mensaje al que responde',
+  'chat.quote.far': 'Ese mensaje está más atrás. Desplázate hacia arriba para encontrarlo.',
+  'chat.face.who': 'Solo {name} puede ver tu cara.',
+  'chat.face.group': 'Tus amigos y los adultos de este grupo pueden ver tu cara.',
+  'chat.face.groupFriends': 'Solo tus amigos de este grupo pueden ver tu cara.',
 };
