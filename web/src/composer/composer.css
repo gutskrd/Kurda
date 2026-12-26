@@ -250,9 +250,11 @@
   display: flex;
   flex-wrap: wrap;
   gap: 6px;
+  --reach-room-x: 6px;
+  --reach-room-y: 6px;
   padding: 2px 0 6px;
 }
-.cmp-pages button {
+.cmp-page {
   min-width: 34px;
   height: 34px;
   border: 1px solid var(--border-strong);
@@ -262,11 +264,11 @@
   font: inherit;
   cursor: pointer;
 }
-.cmp-pages button[aria-current] {
+.cmp-page[aria-current] {
   border-color: var(--primary);
   color: var(--ink);
 }
-.cmp-pages button:focus-visible {
+.cmp-page:focus-visible {
   outline: none;
   box-shadow: 0 0 0 3px var(--focus);
 }

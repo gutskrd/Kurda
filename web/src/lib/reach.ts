@@ -103,6 +103,8 @@ export const REACH_CONTROLS = [
   // The composer's "Add a title" by your name, a 24px line of text, and its Post, a 40px pill (composer/composer.css).
   '.cmp-kind-chip',
   '.cmp-post',
+  // The numbered pages under a text of several pages, 34px sheets 6px apart (composer/composer.css).
+  '.cmp-page',
   // Activity's Mark all read, 32px tall with a mouse (styles/shell.css).
   '.bell-read-all',
   // A notice's Undo or View, 40px tall at its end (styles/social.css).

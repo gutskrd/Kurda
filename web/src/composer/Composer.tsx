@@ -673,6 +673,7 @@ export function Composer({ onClose, onPosted, editing = null, startFiles, prompt
                     <button
                       key={i}
                       type="button"
+                      className="cmp-page"
                       aria-label={t('post.pageOf', { n: i + 1, total: pages.length })}
                       aria-current={i === page ? 'page' : undefined}
                       onClick={() => {
