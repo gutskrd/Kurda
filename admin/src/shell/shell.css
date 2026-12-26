@@ -31,10 +31,6 @@
 }
 /* The page's own heading is still in view: bar and page are one ground, with no line between them. */
 .topbar:has(.is-quiet) { border-bottom-color: transparent; }
-/* The two bars are the only see-through surfaces: the page passes faintly under them, as under a phone's own bars. */
-@supports ((-webkit-backdrop-filter: blur(1px)) or (backdrop-filter: blur(1px))) {
-  .topbar, .tabbar { -webkit-backdrop-filter: saturate(1.4) blur(16px); backdrop-filter: saturate(1.4) blur(16px); }
-}
 .topbar-lead { display: flex; align-items: center; min-width: var(--target); flex: 0 0 auto; }
 .topbar-lead .brand-mark { margin-inline: 8px 2px; }
 .topbar-back {

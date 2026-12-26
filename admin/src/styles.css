@@ -25,7 +25,7 @@
   /* What the words of a place stand on, for a fade that ends them. */
   --ground: var(--canvas);
   /* The phone's top and bottom bars: the page shows faintly through them as it scrolls. */
-  --chrome: rgba(14, 18, 17, 0.86);
+  --chrome: #0e1211;
   --hairline: rgba(226, 238, 231, 0.09);
   --separator: rgba(226, 238, 231, 0.06);
   --control: rgba(226, 238, 231, 0.05);
@@ -108,7 +108,7 @@
   --surface-strong: #ffffff;
   --surface-solid: #ffffff;
   --surface-hover: #f4f6f5;
-  --chrome: rgba(236, 238, 237, 0.86);
+  --chrome: #eceeed;
   --hairline: rgba(18, 38, 28, 0.1);
   --separator: rgba(18, 38, 28, 0.07);
   --control: rgba(18, 38, 28, 0.04);
