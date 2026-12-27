@@ -6076,7 +6076,9 @@ export const ckb: Catalog = {
   'plus.compare.host': 'یاریزانی پێشبڕکێ',
   'plus.compare.box': 'Zêr، هەموو مانگێک',
   'plus.eachMonth': 'نزیکەی {price} بۆ هەر یەکێک لە مانگێکدا',
-  'plus.compare.badge': 'نیشانەی زێڕین',
+  'plus.compare.badge': 'نیشانە و تاج',
   'plus.compare.support': 'پشتگیریی کوردی',
   'plus.perk.support': 'پشتگیریی پەرەپێدانی کوردی بکە: ئەندامان یارمەتیمان دەدەن وانە و دەنگ و چیرۆکی نوێ دروست بکەین',
+  'plus.road.along': '{done} لە {total} وانە تەواو بوون.\n⁨Hevalo+⁩ یارمەتیت دەدات بگەیتە کۆتایی.',
+  'plus.road.ahead': '{total} وانە لە پێشتن.\n⁨Hevalo+⁩ یارمەتیت دەدات بگەیتە کۆتایی.',
 };

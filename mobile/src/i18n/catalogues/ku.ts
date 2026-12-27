@@ -6070,7 +6070,9 @@ export const ku: Catalog = {
   'plus.compare.host': 'Lîstikvanên pêşbirkê',
   'plus.compare.box': 'Zêr her meh',
   'plus.eachMonth': 'her yek mehê bi qasî {price}',
-  'plus.compare.badge': 'Nîşana zêrîn',
+  'plus.compare.badge': 'Nîşan û tac',
   'plus.compare.support': 'Piştgirî ji bo kurdî',
   'plus.perk.support': 'Piştgirî bide pêşxistina kurdî: endam alîkariya me dikin ku em wane, deng û çîrokên nû çêbikin',
+  'plus.road.along': '{done} ji {total} waneyan qediyan.\nHevalo+ alîkariya te dike ku tu heta dawiyê herî.',
+  'plus.road.ahead': '{total} wane li pêşiya te ne.\nHevalo+ alîkariya te dike ku tu heta dawiyê herî.',
 };

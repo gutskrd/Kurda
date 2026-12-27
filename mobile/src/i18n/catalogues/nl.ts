@@ -6072,7 +6072,9 @@ export const nl: Catalog = {
   'plus.compare.host': 'Spelers per quiz',
   'plus.compare.box': 'Zêr per maand',
   'plus.eachMonth': 'ongeveer {price} per persoon per maand',
-  'plus.compare.badge': 'Gouden badge',
+  'plus.compare.badge': 'Badge en kroon',
   'plus.compare.support': 'Steun het Koerdisch',
   'plus.perk.support': 'Steun de ontwikkeling van het Koerdisch: leden helpen ons nieuwe lessen, stemmen en verhalen te maken',
+  'plus.road.along': 'Je hebt {done} van de {total} lessen af.\nHevalo+ helpt je tot het einde.',
+  'plus.road.ahead': 'Nog {total} lessen te gaan.\nHevalo+ helpt je tot het einde.',
 };

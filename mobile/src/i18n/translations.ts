@@ -6090,7 +6090,9 @@ export type TranslationKey =
   | 'plus.eachMonth'
   | 'plus.compare.badge'
   | 'plus.compare.support'
-  | 'plus.perk.support';
+  | 'plus.perk.support'
+  | 'plus.road.along'
+  | 'plus.road.ahead';
 
 /** One language's strings, every key required, so a missing one is a type error in that language's file. */
 export type Catalog = Record<TranslationKey, string>;

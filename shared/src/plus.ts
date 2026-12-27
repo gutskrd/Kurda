@@ -202,6 +202,9 @@ export const PLUS_TAG_SKU = 'tag-plus';
  */
 export const PLUS_ONLY_SKUS: readonly string[] = ['icon-plus-tac', 'frame-plus-tac', 'bg-plus-qedife', PLUS_TAG_SKU];
 
+/** The set's ring and crown as pictures on the site, for the Hevalo+ page, which shows them worn before the shop is asked. */
+export const PLUS_WORN = { frame: '/cosmetics/frames/plus-tac.png', icon: '/cosmetics/icons/plus-tac.png' } as const;
+
 export function isPlusOnly(sku: string | null | undefined): boolean {
   return sku != null && PLUS_ONLY_SKUS.includes(sku);
 }

@@ -6078,7 +6078,9 @@ export const de: Catalog = {
   'plus.compare.host': 'Leute beim Quiz',
   'plus.compare.box': 'Zêr pro Monat',
   'plus.eachMonth': 'etwa {price} pro Person im Monat',
-  'plus.compare.badge': 'Goldenes Abzeichen',
+  'plus.compare.badge': 'Abzeichen und Krone',
   'plus.compare.support': 'Kurdisch fördern',
   'plus.perk.support': 'Fördere die kurdische Sprache: Mitglieder helfen uns, neue Lektionen, Stimmen und Geschichten zu machen',
+  'plus.road.along': 'Du hast {done} von {total} Lektionen geschafft.\nHevalo+ hilft dir bis ans Ziel.',
+  'plus.road.ahead': '{total} Lektionen liegen vor dir.\nHevalo+ hilft dir bis ans Ziel.',
 };

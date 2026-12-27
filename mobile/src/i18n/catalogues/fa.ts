@@ -6060,7 +6060,9 @@ export const fa: Catalog = {
   'plus.compare.host': 'بازیکنان کوییز',
   'plus.compare.box': 'Zêr در هر ماه',
   'plus.eachMonth': 'هر نفر ماهی حدود {price}',
-  'plus.compare.badge': 'نشان طلایی',
+  'plus.compare.badge': 'نشان و تاج',
   'plus.compare.support': 'حمایت از زبان کردی',
   'plus.perk.support': 'از رشد زبان کردی حمایت کنید: اعضا کمک می‌کنند درس‌ها، صداها و داستان‌های تازه بسازیم',
+  'plus.road.along': 'شما {done} درس از {total} درس را تمام کرده‌اید.\n⁨Hevalo+⁩ کمک می‌کند به پایان برسید.',
+  'plus.road.ahead': '{total} درس پیش رو دارید.\n⁨Hevalo+⁩ کمک می‌کند به پایان برسید.',
 };

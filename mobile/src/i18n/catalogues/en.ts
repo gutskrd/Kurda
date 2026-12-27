@@ -6064,7 +6064,9 @@ export const en: Catalog = {
   'plus.compare.host': 'Quiz night players',
   'plus.compare.box': 'Zêr every month',
   'plus.eachMonth': 'about {price} each a month',
-  'plus.compare.badge': 'Gold badge',
+  'plus.compare.badge': 'Badge and crown',
   'plus.compare.support': 'Support Kurdish',
   'plus.perk.support': 'Support the development of Kurdish: members help us make new lessons, voices and stories',
+  'plus.road.along': 'You’ve finished {done} of {total} lessons.\nHevalo+ helps you reach the end.',
+  'plus.road.ahead': '{total} lessons to go.\nHevalo+ helps you reach the end.',
 };

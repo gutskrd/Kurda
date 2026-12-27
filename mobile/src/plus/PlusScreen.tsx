@@ -54,6 +54,7 @@ import { FreeWeekTimeline } from './FreeWeekTimeline';
 import { Compare, type CompareRow } from './Compare';
 import { MemberFace } from './MemberFace';
 import { PlanRows, type PlanRow } from './PlanRows';
+import { RoadLead } from './RoadLead';
 import { useZerValue } from '../shop/value';
 
 const MONTHLY = PLUS_PLANS.find((p) => p.id === 'monthly')!;
@@ -424,7 +425,7 @@ function PlusPage({
                 <Text style={{ color: colors.gold }}>{name}</Text>
                 {after}
               </Text>
-              <Text style={[styles.lead, reads, { color: colors.textSecondary }]}>{t('plus.keepsFree')}</Text>
+              <RoadLead member={member} />
             </View>
             {welcome ? <PlusWelcome onDone={dismiss} freeWeek={boughtFreeWeek} /> : null}
             {membership && (membership.member || onHold) ? <Membership view={membership} phone={state.platform} onManage={checkout.manage} /> : null}
@@ -630,7 +631,6 @@ const styles = StyleSheet.create({
   between: { minHeight: 44, justifyContent: 'center', marginHorizontal: 52, marginBottom: -spacing.xs },
   head: { alignItems: 'center', gap: spacing.xs },
   title: { ...display(typography.sizes.title), fontWeight: typography.weights.bold, textAlign: 'center' },
-  lead: { fontSize: typography.sizes.text, lineHeight: 24, textAlign: 'center' },
   card: { borderRadius: radii.xl, borderWidth: 1, padding: spacing.md, gap: spacing.md },
   perk: { alignItems: 'center', gap: spacing.ms },
   perkText: { flex: 1, fontSize: typography.sizes.text, lineHeight: 23 },

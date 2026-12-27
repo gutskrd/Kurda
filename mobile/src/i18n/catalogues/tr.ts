@@ -6065,7 +6065,9 @@ export const tr: Catalog = {
   'plus.compare.host': 'Yarışmada oyuncu',
   'plus.compare.box': 'Her ay Zêr',
   'plus.eachMonth': 'kişi başı ayda yaklaşık {price}',
-  'plus.compare.badge': 'Altın rozet',
+  'plus.compare.badge': 'Rozet ve taç',
   'plus.compare.support': 'Kürtçeye destek',
   'plus.perk.support': 'Kürtçenin gelişimine destek ol: üyeler yeni dersler, sesler ve hikâyeler hazırlamamıza yardım ediyor',
+  'plus.road.along': '{total} dersten {done} tanesini bitirdin.\nHevalo+ sona ulaşmana yardım eder.',
+  'plus.road.ahead': 'Önünde {total} ders var.\nHevalo+ sona ulaşmana yardım eder.',
 };

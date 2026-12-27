@@ -6072,7 +6072,9 @@ export const fr: Catalog = {
   'plus.compare.host': 'Joueurs par quiz',
   'plus.compare.box': 'Zêr par mois',
   'plus.eachMonth': 'environ {price} par personne et par mois',
-  'plus.compare.badge': 'Badge doré',
+  'plus.compare.badge': 'Badge et couronne',
   'plus.compare.support': 'Soutien au kurde',
   'plus.perk.support': 'Soutiens le développement du kurde : les membres nous aident à créer de nouvelles leçons, voix et histoires',
+  'plus.road.along': 'Leçons finies : {done} sur {total}.\nHevalo+ t’aide à aller jusqu’au bout.',
+  'plus.road.ahead': '{total} leçons t’attendent.\nHevalo+ t’aide à aller jusqu’au bout.',
 };

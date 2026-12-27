@@ -8,7 +8,7 @@ vi.mock('react-native-safe-area-context', () => import('../reports/testing/stubs
 vi.mock('../auth/AuthContext', () => import('../reports/testing/auth'));
 vi.mock('../theme/Pressable', () => import('../testing/reach'));
 vi.mock('@react-navigation/native', () => import('../play/testing/navigation'));
-import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react';
+import { act, cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import type { PlusMembershipView } from '@kurda/shared';
 import { beforeEach } from 'vitest';
 import { renderWithProviders } from '../reports/testing/harness';
@@ -327,6 +327,49 @@ describe('the Hevalo+ page on the phone', () => {
     expect(screen.queryByTestId('plus-use-box')).toBeNull();
     expect(screen.queryByTestId('plus-use-family')).toBeNull();
     expect(screen.getByTestId('plus-use-host')).toBeTruthy();
+  });
+
+  /** The road as the server sends it: one skill of four lessons, `done` of them finished. */
+  const road = (done: number) => ({
+    'GET /courses': ok({ courses: [{ id: 'kmr', slug: 'kmr', title: 'Kurmancî', dialect: 'kmr' }] }),
+    'GET /courses/kmr/map': ok({
+      course: { id: 'kmr', title: 'Kurmancî' },
+      units: [
+        {
+          unitId: 'u1',
+          title: 'Hello',
+          skills: [
+            { skillId: 's1', level: 1, title: 'Hello', state: done === 4 ? 'completed' : 'unlocked', strength: 0, hasGrammar: false, firstLessonId: 'l1', lessons: [1, 2, 3, 4].map((n) => ({ lessonId: `l${n}`, completed: n <= done })) },
+          ],
+        },
+      ],
+    }),
+    'POST /me/plus/views': ok({}),
+  });
+  const lead = async (routes: Parameters<typeof fakeClient>[0]): Promise<string | null> => {
+    const client = fakeClient(routes);
+    testAuth.client = client;
+    renderWithProviders(
+      <CheckoutContextProvider value={euroCheckout()}>
+        <PlusScreen onClose={() => undefined} />
+      </CheckoutContextProvider>,
+    );
+    await waitFor(() => expect(client.calls.some((c) => c.path.startsWith('/courses'))).toBe(true));
+    await act(async () => undefined);
+    const said = screen.getByTestId('plus-lead').textContent;
+    cleanup();
+    return said;
+  };
+
+  it('says how far along their own road the reader is, from their own count', async () => {
+    expect(await lead(road(3))).toBe('You’ve finished 3 of 4 lessons.\nHevalo+ helps you reach the end.');
+    expect(await lead(road(0))).toBe('4 lessons to go.\nHevalo+ helps you reach the end.');
+  });
+
+  it('says what members keep free at the road’s end, and where the road cannot be read', async () => {
+    const kept = 'Members keep every lesson free for everyone.';
+    expect(await lead(road(4))).toBe(kept);
+    expect(await lead({ 'POST /me/plus/views': ok({}) })).toBe(kept);
   });
 
   it('asks nothing of the box and links nowhere for someone who is not a member', () => {

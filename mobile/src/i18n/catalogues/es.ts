@@ -6071,7 +6071,9 @@ export const es: Catalog = {
   'plus.compare.host': 'Jugadores por concurso',
   'plus.compare.box': 'Zêr al mes',
   'plus.eachMonth': 'unos {price} por persona al mes',
-  'plus.compare.badge': 'Insignia dorada',
+  'plus.compare.badge': 'Insignia y corona',
   'plus.compare.support': 'Apoyo al kurdo',
   'plus.perk.support': 'Apoya el desarrollo del kurdo: los miembros nos ayudan a crear nuevas lecciones, voces e historias',
+  'plus.road.along': 'Has hecho {done} de {total} lecciones.\nHevalo+ te ayuda a llegar al final.',
+  'plus.road.ahead': 'Te esperan {total} lecciones.\nHevalo+ te ayuda a llegar al final.',
 };

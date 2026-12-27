@@ -6060,7 +6060,9 @@ export const ar: Catalog = {
   'plus.compare.host': 'لاعبو المسابقة',
   'plus.compare.box': 'Zêr كل شهر',
   'plus.eachMonth': 'نحو {price} للشخص في الشهر',
-  'plus.compare.badge': 'شارة ذهبية',
+  'plus.compare.badge': 'شارة وتاج',
   'plus.compare.support': 'دعم اللغة الكردية',
   'plus.perk.support': 'ادعم تطوير اللغة الكردية: يساعدنا الأعضاء على إعداد دروس وأصوات وقصص جديدة',
+  'plus.road.along': 'أنهيت {done} من أصل {total} درسًا.\nيساعدك ⁨Hevalo+⁩ على بلوغ النهاية.',
+  'plus.road.ahead': 'أمامك {total} درسًا.\nيساعدك ⁨Hevalo+⁩ على بلوغ النهاية.',
 };
