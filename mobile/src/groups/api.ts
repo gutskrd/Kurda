@@ -8,6 +8,7 @@ import type { Saying } from '../chat/sending';
 // One definition of the hierarchy, shared with the API and the browser.
 export type { Role } from '@kurda/shared';
 import type {
+  ChatBackground,
   ChatMessageExtras,
   ChatMessageKind,
   GroupBan,
@@ -63,6 +64,9 @@ export interface GroupMessage extends Partial<ChatMessageExtras> {
   deleted: boolean;
 }
 
+/** `background` comes with the first page only. */
+export type GroupPage = { messages: GroupMessage[]; cleared?: GroupChatCleared; background?: ChatBackground | null };
+
 /**
  * A page of history, newest last. `before` is the oldest message already held; the server sets the window (30).
  * Membership is checked on every fetch, so someone removed loses the history at once. Nothing from before the reader's
@@ -72,9 +76,9 @@ export function groupHistory(
   client: ApiClient,
   groupId: string,
   before?: string,
-): Promise<ApiResult<{ messages: GroupMessage[]; cleared?: GroupChatCleared }>> {
+): Promise<ApiResult<GroupPage>> {
   const query = before ? `?before=${encodeURIComponent(before)}` : '';
-  return client.get<{ messages: GroupMessage[]; cleared?: GroupChatCleared }>(`/groups/${groupId}/chat${query}`);
+  return client.get<GroupPage>(`/groups/${groupId}/chat${query}`);
 }
 
 /**

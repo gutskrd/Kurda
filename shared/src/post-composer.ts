@@ -336,7 +336,7 @@ export interface FeedImage {
 }
 
 /** What a picture is for, when it is not a post's: a day is kept larger, as it fills a phone, and a face small and square. */
-export type PictureUse = 'roj' | 'face';
+export type PictureUse = 'roj' | 'face' | 'chat';
 
 /** Where to upload a picture. */
 export function pictureUploadPath(use?: PictureUse): string {

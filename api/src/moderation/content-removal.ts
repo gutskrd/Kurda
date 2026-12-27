@@ -118,14 +118,14 @@ export async function removableTarget(
     case 'report':
     case 'copyright': {
       if (!c.target_type || !c.target_id) return null;
-      // A reported person, group or face to react with is removed as the picture it was reported with (the report's
+      // A reported person, group, face to react with or background of a chat is removed as the picture it was reported with (the report's
       // snapshot), a removal about the picture itself. A copyright notice about a profile has no picture to take down.
-      if (c.source === 'report' && ['user', 'group', 'roj_face'].includes(c.target_type)) {
+      if (c.source === 'report' && ['user', 'group', 'roj_face', 'chat_background'].includes(c.target_type)) {
         const keys = (c.evidence as { mediaKeys?: unknown }).mediaKeys;
         const key = Array.isArray(keys) && typeof keys[0] === 'string' ? keys[0] : null;
         return key ? { type: 'media', id: key } : null;
       }
-      return ['user', 'group', 'game_player', 'roj_face'].includes(c.target_type) ? null : { type: c.target_type, id: c.target_id };
+      return ['user', 'group', 'game_player', 'roj_face', 'chat_background'].includes(c.target_type) ? null : { type: c.target_type, id: c.target_id };
     }
     case 'library_report':
     case 'image_report': {
@@ -392,6 +392,7 @@ export async function removeMedia(db: Executor, key: string): Promise<MediaRemov
       WHERE g.id = o.id RETURNING g.id, o.pending_photo_set_by AS set_by`,
     [keys],
   );
+  await db.query(`DELETE FROM chat_backgrounds WHERE photo_key = ANY($1::text[])`, [keys]);
   const letters = await db.query<{ id: string }>(
     `UPDATE letters SET status = 'removed' WHERE drawing_key = ANY($1::text[]) AND status = 'held' RETURNING id`,
     [keys],

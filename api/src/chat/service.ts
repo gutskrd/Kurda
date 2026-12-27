@@ -20,6 +20,7 @@ import { claimThanks, thanksRefs } from '../gifts/thanks.js';
 import { canAnswerRoj, closedRoj, rojRefs } from '../roj/replies.js';
 import { rojGone } from '../roj/access.js';
 import { inTransaction, type Executor } from '../moderation/tx.js';
+import { chatBackgroundSql, type ChatBackgroundRow } from './backgrounds.js';
 import { gameRef, previewText, stickerRef, type KindColumns } from './kinds.js';
 import { QUOTE_COLUMNS, quoteJoinSql, toQuote, type QuoteColumns } from './quotes.js';
 import { canonicalPair } from '../friends/pair.js';
@@ -349,15 +350,16 @@ export class ChatService {
     before?: string,
     limit = 30,
     publicUrl: PublicUrl = () => null,
-  ): Promise<DmMessage[]> {
+  ): Promise<{ messages: DmMessage[]; background: ChatBackgroundRow | null }> {
     const { lo, hi } = canonicalPair(user, other);
     // An open thread polls this, so it is one statement: whether a block stands between them (then nothing is
-    // returned or marked), the page, and their messages marked delivered. The page comes from the statement's
+    // returned or marked), the page, with the first one the chat's background, and their messages marked delivered. The page comes from the statement's
     // snapshot, before the marking; there is always one row carrying the flags.
     const result = await this.pool.query<
       Partial<KindColumns> & QuoteColumns & {
         blocked: boolean;
         delivered: number;
+        background: ChatBackgroundRow | null;
         id: string | null;
         sender_id: string;
         username: string;
@@ -380,7 +382,7 @@ export class ChatService {
             AND NOT (SELECT blocked FROM flags)
           RETURNING 1
        )
-       SELECT f.blocked, (SELECT count(*)::int FROM delivered) AS delivered, page.*
+       SELECT f.blocked, (SELECT count(*)::int FROM delivered) AS delivered, ${before ? 'NULL' : chatBackgroundSql('person', '$4::uuid', '$5::uuid')} AS background, page.*
          FROM flags f
          LEFT JOIN LATERAL (
            SELECT m.id, m.sender_id, u.username, u.profile_photo_key, u.selected_avatar_key,
@@ -395,7 +397,7 @@ export class ChatService {
       before ? [lo, hi, limit, user, other, before] : [lo, hi, limit, user, other],
     );
     const head = result.rows[0]!;
-    if (head.blocked) return [];
+    if (head.blocked) return { messages: [], background: null };
     if (head.delivered > 0) {
       await this.notifier.notifyUser(other, { type: 'dm_delivered', by: user }).catch(() => undefined);
     }
@@ -415,7 +417,7 @@ export class ChatService {
       reactionsFor(this.pool, 'dm_message_reactions', live.map((r) => r.id), user, publicUrl),
       mentionsIn(this.pool, 'message', live.map((r) => ({ id: r.id, text: r.body })), user),
     ]);
-    return page
+    const messages = page
       .map((r): DmMessage => {
         const base = {
           id: r.id,
@@ -442,7 +444,8 @@ export class ChatService {
           ...(named.has(r.id) ? { mentions: named.get(r.id) } : {}),
         };
       })
-      .reverse(); // ascending for display
+      .reverse();
+    return { messages, background: head.background }; // ascending for display
   }
 
   /** Mark all messages from `other` read; notify them (read receipt). */

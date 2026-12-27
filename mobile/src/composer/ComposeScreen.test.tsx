@@ -908,7 +908,8 @@ describe('a post going up', () => {
   it('is felt as a light tap, and one that is refused as an error', async () => {
     const felt: HapticEvent[] = [];
     resetHaptics();
-    const stop = onHaptic((e) => felt.push(e));
+    // The typewriter's keys are felt too, whenever its desk is ready: they are not what this is about.
+    const stop = onHaptic((e) => void (e !== 'strike' && felt.push(e)));
     try {
       /*
        * The refusal is answered inside act(), so the screen has redrawn and re-enabled Post before the second press;

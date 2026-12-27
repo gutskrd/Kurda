@@ -77,7 +77,7 @@ function automatedFacts(evidence: Record<string, unknown>): Array<{ label: strin
 }
 
 /** Letters, private messages and what friends share, which only someone it reached or an automatic check brings to a case. */
-const PRIVATE_TARGETS: ReadonlySet<string> = new Set(['letter', 'dm_message', 'group_message', 'roj', 'roj_face']);
+const PRIVATE_TARGETS: ReadonlySet<string> = new Set(['letter', 'dm_message', 'group_message', 'roj', 'roj_face', 'chat_background']);
 
 /**
  * One captured thing: who, when, what it said, its pictures, and what was around it. An automatic flag on a letter or

@@ -9,7 +9,7 @@ import { requireUnrestricted } from '../moderation/restrictions.js';
 import { requireParental } from '../parental/supervision.js';
 import { AppError } from '../plugins/errors.js';
 import type { AppConfig } from '../config/env.js';
-import { facePictureLimits, imagePostLimits, rojPictureLimits, type MediaLimits } from '../media/mediaLimits.js';
+import { chatPictureLimits, facePictureLimits, imagePostLimits, rojPictureLimits, type MediaLimits } from '../media/mediaLimits.js';
 import { MediaUsageService } from '../media/mediaUsage.js';
 import { storeImageMedia } from '../media/imageMedia.js';
 import type { AiModerationService } from '../moderation/ai-service.js';
@@ -60,7 +60,11 @@ export function registerImagePostRoutes(
   const app = zodRoutes(server);
   const limits = imagePostLimits(config);
   /** What a picture that is not a post's is for, as the upload's address says it: each has its own size and hourly count. */
-  const otherUses: ReadonlyMap<string, MediaLimits> = new Map([['roj', rojPictureLimits(config)], ['face', facePictureLimits(config)]]);
+  const otherUses: ReadonlyMap<string, MediaLimits> = new Map([
+    ['roj', rojPictureLimits(config)],
+    ['face', facePictureLimits(config)],
+    ['chat', chatPictureLimits(config)],
+  ]);
   const useOf = (req: FastifyRequest): string | null => {
     const use = uncheckedString(req.query, 'use');
     return use && otherUses.has(use) ? use : null;
@@ -89,7 +93,8 @@ export function registerImagePostRoutes(
   /**
    * Through-server upload: raw image bytes to a stored WebP and a media id, owned by the uploader and unconfirmed until a
    * post uses it. Nothing is drawn on it: whose it is stands beside it wherever it is shown. `?use=roj` is a picture for a
-   * Roj, kept larger, and `?use=face` a face to react to one with, kept as a small square.
+   * Roj, kept larger, `?use=face` a face to react to one with, kept as a small square, and `?use=chat` one to stand behind
+   * a chat.
    */
   app.post(
     '/images/upload',

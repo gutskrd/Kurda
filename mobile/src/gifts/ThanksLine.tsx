@@ -6,6 +6,7 @@ import { useDirection } from '../reports/direction';
 import { Icon } from '../theme/Icon';
 import { useTheme } from '../theme/ThemeProvider';
 import { radii, spacing, typography } from '../theme/tokens';
+import { usePlate } from '../chat/ground/ChatGround';
 
 /**
  * A one-tap thanks for a gift, drawn as a quiet line across the thread with a heart, as on the website, so it never
@@ -17,12 +18,13 @@ export function ThanksLine({ mine, name, gift, at }: { mine: boolean; name: stri
   const { colors } = useTheme();
   const { t, locale } = useI18n();
   const dir = useDirection();
+  const plate = usePlate();
   const what = gift ?? t('gift.thanksLine.theGift');
   const words = mine ? t('gift.thanksLine.mine', { gift: what }) : t('gift.thanksLine.theirs', { name, gift: what });
   const time = timeLabel(at, locale);
   return (
     <View style={styles.wrap} accessible accessibilityLabel={time ? `${words}, ${time}` : words} testID="thanks-line">
-      <View style={[styles.line, { flexDirection: dir.row, backgroundColor: colors.controlTrack }]}>
+      <View style={[styles.line, { flexDirection: dir.row, backgroundColor: plate?.backgroundColor ?? colors.controlTrack }]}>
         <View style={[styles.mark, { backgroundColor: colors.surface }]}>
           <Icon name="heart-fill" size={13} color={colors.goldText} />
         </View>

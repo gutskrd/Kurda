@@ -6409,6 +6409,7 @@ export const en = {
   'follow.requested': 'Requested',
   'notify.letIn.title': '{name} let you in 🎉',
   'notify.letIn.body': 'Come and see what they post.',
+  'plus.perk.grounds': 'Your own background in up to {count} chats. It stays when your membership ends.',
 } as const;
 
 export type MessageKey = keyof typeof en;

@@ -6320,4 +6320,5 @@ export const nl: Catalogue = {
   'follow.requested': 'Aangevraagd',
   'notify.letIn.title': '{name} laat je toe 🎉',
   'notify.letIn.body': 'Kom kijken.',
+  'plus.perk.grounds': 'Je eigen achtergrond in maximaal {count} chats. Die blijft als je lidmaatschap stopt.',
 };

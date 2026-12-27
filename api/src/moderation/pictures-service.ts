@@ -882,7 +882,8 @@ export class PictureReviewService {
       [input.targetType, input.targetId],
     );
     const { reporters, reports } = counted.rows[0] ?? { reporters: 0, reports: 0 };
-    if (!urgent && reporters < (this.opts.reportThreshold ?? 3)) return;
+    // the few people in a chat could never be enough
+    if (!urgent && input.targetType !== 'chat_background' && reporters < (this.opts.reportThreshold ?? 3)) return;
 
     const opened = await inTransaction(this.pool, async (client) => {
       const out: string[] = [];
@@ -1021,6 +1022,11 @@ export class PictureReviewService {
         );
         const f = r.rows[0];
         return f ? { keys: [f.k], ownerId: f.user_id } : { keys: [], ownerId: null };
+      }
+      case 'chat_background': {
+        const r = await this.pool.query<{ k: string; set_by: string }>(`SELECT photo_key AS k, set_by FROM chat_backgrounds WHERE id = $1::uuid AND photo_key IS NOT NULL`, [targetId]);
+        const b = r.rows[0];
+        return b ? { keys: [b.k], ownerId: b.set_by } : { keys: [], ownerId: null };
       }
       case 'user': {
         const r = await this.pool.query<{ k: string | null }>(`SELECT profile_photo_key AS k FROM users WHERE id = $1::uuid`, [targetId]);

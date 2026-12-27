@@ -6321,4 +6321,5 @@ export const es: Catalogue = {
   'follow.requested': 'Solicitado',
   'notify.letIn.title': '{name} aceptó tu solicitud 🎉',
   'notify.letIn.body': 'Ven a ver qué publica.',
+  'plus.perk.grounds': 'Tu propio fondo en un máximo de {count} chats. Se queda cuando termina tu membresía.',
 };

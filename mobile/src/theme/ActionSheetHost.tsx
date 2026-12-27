@@ -96,6 +96,7 @@ const PICTURE: Partial<Record<string, IconName>> = {
   'person.badge.minus': 'user-minus',
   'person.crop.circle.badge.xmark': 'user-x',
   'person.crop.circle': 'person',
+  photo: 'image',
   'speaker.slash': 'mute',
   'square.and.arrow.up': 'share',
   textformat: 'text',

@@ -81,6 +81,7 @@ describe('the Hevalo+ page on the phone', () => {
       'Host quiz nights for up to 50 players. Everyone joins free.',
       expect.stringMatching(/^Every month: a seasonal look to keep, a bouquet of roses to give and 100 Zêr/),
       'Stand out as a member: a gold badge by your name, a crown ring, velvet and a golden pigeon, worn while you’re with us',
+      'Your own background in up to 3 chats. It stays when your membership ends.',
       'Support the development of Kurdish: members help us make new lessons, voices and stories',
     ]);
     // no plan is pressed on anyone before they ask to see them

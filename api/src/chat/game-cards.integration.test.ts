@@ -88,13 +88,13 @@ describe.skipIf(!DATABASE_URL)('game cards in chats (integration)', () => {
     expect((live!.event.message as { kind: string; game: unknown }).kind).toBe('game');
     expect((live!.event.message as { game: unknown }).game).toEqual(ref);
 
-    const history = await chat.history(friend, host);
+    const { messages: history } = await chat.history(friend, host);
     const row = history.find((m) => m.id === sent.id)!;
     expect(row).toMatchObject({ kind: 'game', game: ref, body: null });
     // text messages say what they are too
     const text = await chat.send(friend, host, 'Were!');
     expect(text).toMatchObject({ kind: 'text', game: null });
-    expect((await chat.history(host, friend)).find((m) => m.id === text.id)).toMatchObject({ kind: 'text', game: null });
+    expect((await chat.history(host, friend)).messages.find((m) => m.id === text.id)).toMatchObject({ kind: 'text', game: null });
 
     // Installed phone builds print the conversation preview as it is, so a card gets a short stand-in, never null.
     await chat.sendCard(host, friend, card());

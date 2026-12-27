@@ -135,7 +135,7 @@ describe.skipIf(!DATABASE_URL)('message reactions and unsending (integration)', 
       expect(notifier.of('dm_reaction')).toHaveLength(0);
 
       await inChat(who.b.id, who.a.id, msg.id, null);
-      const history = await chat.history(who.a.id, who.b.id);
+      const { messages: history } = await chat.history(who.a.id, who.b.id);
       expect(history.find((m) => m.id === msg.id)!.reactions).toEqual([{ emoji: '❤️', count: 1, mine: true }]);
     });
 
@@ -159,7 +159,7 @@ describe.skipIf(!DATABASE_URL)('message reactions and unsending (integration)', 
       expect(notifier.of('dm_unsent').map((e) => e.uid).sort()).toEqual([who.a.id, who.b.id].sort());
       expect(notifier.of('dm_unsent')[0]!.ev).toMatchObject({ from: who.a.id, to: who.b.id, messageId: msg.id });
 
-      const seen = (await chat.history(who.b.id, who.a.id)).find((m) => m.id === msg.id)!;
+      const seen = (await chat.history(who.b.id, who.a.id)).messages.find((m) => m.id === msg.id)!;
       expect(seen).toMatchObject({ body: '', unsent: true, deleted: true, reactions: [] });
       expect(JSON.stringify(seen)).not.toContain('şaş');
       expect((await pool.query('SELECT count(*)::int AS n FROM dm_message_reactions WHERE message_id = $1', [msg.id])).rows[0].n).toBe(0);

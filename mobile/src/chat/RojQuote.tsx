@@ -10,6 +10,7 @@ import { Picture } from '../theme/Picture';
 import { Text } from '../theme/Text';
 import { useTheme } from '../theme/ThemeProvider';
 import { radii, spacing, typography } from '../theme/tokens';
+import { usePlate } from './ground/ChatGround';
 
 /**
  * Over a message that answers someone's day: whose day, and its picture small, which opens it. Once the day is over
@@ -37,15 +38,16 @@ export function RojQuote({
   a11y: Pick<PressableProps, 'accessibilityActions' | 'onAccessibilityAction'>;
 }): React.JSX.Element {
   const { colors } = useTheme();
+  const plate = usePlate();
   const { t } = useI18n();
   const dir = useDirection();
   const navigation = useNavigation<RootNavigation>();
   const whose = mine ? t('roj.card.theirs', { name: other.name }) : t('roj.card.yours');
-  if (!roj.open) return <Text style={[styles.line, dir.text, { color: colors.textSecondary }]}>{t('roj.over')}</Text>;
+  if (!roj.open) return <Text style={[styles.line, plate, dir.text, { color: colors.textSecondary }]}>{t('roj.over')}</Text>;
   const open = (): void => navigation.navigate('Roj', { ...(mine ? { userId: other.id } : null), ...(roj.memoryId ? { memoryId: roj.memoryId } : null), itemId: roj.id });
   return (
     <>
-      <Text style={[styles.line, dir.text, { color: colors.textSecondary }]} numberOfLines={1} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+      <Text style={[styles.line, plate, dir.text, { color: colors.textSecondary }]} numberOfLines={1} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
         {whose}
       </Text>
       <PressableScale

@@ -16,6 +16,7 @@ import {
   type GroupChatCleared,
   type GroupNotifications,
   type StickerKind,
+  type ChatBackground,
 } from '@kurda/shared';
 import { useAuth } from '../auth/AuthContext';
 import { haptic } from '../feedback/haptics';
@@ -35,6 +36,9 @@ import { ActionPill, HeaderButton, HeaderMenu } from '../navigation/HeaderButton
 import { askFirst } from '../comments/askFirst';
 import { GroupAvatar } from './GroupAvatar';
 import { useFootBar } from '../navigation/footRoom';
+import { ChatGround, FOOT_AT_REST } from '../chat/ground/ChatGround';
+import { ChatGroundSheet, useGroundOffered } from '../chat/ground/ChatGroundSheet';
+import { holdGround, readGround, useChatGround } from '../chat/ground/chatGrounds';
 import { useBarRoom } from '../navigation/tabBarLayout';
 import { useDirection } from '../reports/direction';
 import { MessageField } from '../chat/SendButton';
@@ -195,6 +199,7 @@ export function GroupThreadScreen({
   const field = useRef<TextInput>(null);
   const [loading, setLoading] = useState(() => kept(`group:${groupId}:thread`) === undefined);
   const [error, setError] = useState<string | null>(null);
+  const [dressing, setDressing] = useState(false);
   // The history could not be read at all: said, with the way to ask again, rather than passing for an empty group.
   const [loadError, setLoadError] = useState<ApiError | null>(null);
   const [sendError, setSendError] = useState<ApiError | null>(null);
@@ -315,6 +320,7 @@ export function GroupThreadScreen({
       }
       setLoadError(null);
       readOnce.current = true;
+      holdGround({ chat: 'group', id: groupId }, res.data.background);
       setCleared(res.data.cleared ?? null);
       setMessages(res.data.messages as Message[]);
       const unread = await counted;
@@ -337,6 +343,7 @@ export function GroupThreadScreen({
         }
         // Cleared while away: what is held from before it goes too.
         const since = clearedSince(res.data.cleared);
+        holdGround({ chat: 'group', id: groupId }, res.data.background);
         setCleared(res.data.cleared ?? null);
         setMessages((prev) => mergeLatest(afterClear(prev, since), res.data.messages as Message[]));
         void markGroupRead(client, groupId);
@@ -448,6 +455,10 @@ export function GroupThreadScreen({
         // A gift here was opened: each member's card is their own, so fetch it again.
         if (ev.type === 'group_msg_gift_opened' && typeof ev.batchId === 'string') {
           void giftBatchCard(client, ev.batchId).then((res) => res.ok && setMessages((prev) => withCard(prev, res.data.card)));
+          return;
+        }
+        if (ev.type === 'group_background') {
+          void readGround(client, { chat: 'group', id: groupId });
           return;
         }
         // The room includes us, so our own typing pings come back; ignore those.
@@ -659,8 +670,14 @@ export function GroupThreadScreen({
    * The ⋯ in the header, a member's: mute the group's notifications or turn them back on, report the group (not its
    * owner), and clear the chat (for everyone: owner and admins).
    */
+  const here = { chat: 'group' as const, id: groupId, name, avatarUrl: detail?.photoUrl ?? null };
+  const ground = useChatGround(here);
+  const reportGround = ({ id, by }: ChatBackground): void => report({ target: { type: 'chat_background', backgroundId: id }, name: by.name, blockable: { userId: by.id, name: by.name } });
+  const offersGround = useGroundOffered(ground);
+  const footGround = ground ? { backgroundColor: colors.background } : null;
   const menu = member
     ? [
+        ...(offersGround ? [{ label: t('chat.ground'), symbol: 'photo', onPress: () => setDressing(true) }] : []),
         ...(muting ? [muting] : []),
         ...(role !== 'owner' ? [{ label: t('groups.report'), symbol: 'flag', onPress: () => report({ target: { type: 'group', groupId }, name, leavable }) }] : []),
         { label: t('groups.clear.forMe'), symbol: 'trash', destructive: true, onPress: () => clearChat('me') },
@@ -704,155 +721,158 @@ export function GroupThreadScreen({
             ) : undefined
           }
         />
-        {member ? <SafetyNote kind="group" /> : null}
-        <KeyboardFollow newestBelow={thread.length > 0} behind={behind}>
-          {loading ? (
-            <ClubThreadSkeleton />
-          ) : notFound ? (
-            <ScrollView contentContainerStyle={styles.centred}>
-              <EmptyState scene="gone" title={t('groups.missing.title')} body={t('groups.missing.body')} action={{ label: t('groups.missing.back'), onPress: onExit }} />
-            </ScrollView>
-          ) : outside ? (
-            <ScrollView contentContainerStyle={styles.centred}>
-              {banned || missing ? (
-                <StandingCard
-                  group={group}
-                  banned={banned}
-                  left={outside.left}
-                  onStanding={(next) => setDetail((d) => (d ? { ...d, standing: next } : d))}
-                  onReload={loadDetail}
+        <ChatGround ground={ground} foot={bottom + FOOT_AT_REST}>
+          {member ? <SafetyNote kind="group" /> : null}
+          <KeyboardFollow newestBelow={thread.length > 0} behind={behind}>
+            {loading ? (
+              <ClubThreadSkeleton />
+            ) : notFound ? (
+              <ScrollView contentContainerStyle={styles.centred}>
+                <EmptyState scene="gone" title={t('groups.missing.title')} body={t('groups.missing.body')} action={{ label: t('groups.missing.back'), onPress: onExit }} />
+              </ScrollView>
+            ) : outside ? (
+              <ScrollView contentContainerStyle={styles.centred}>
+                {banned || missing ? (
+                  <StandingCard
+                    group={group}
+                    banned={banned}
+                    left={outside.left}
+                    onStanding={(next) => setDetail((d) => (d ? { ...d, standing: next } : d))}
+                    onReload={loadDetail}
+                  />
+                ) : (
+                  <Loading />
+                )}
+              </ScrollView>
+            ) : loadError && messages.length === 0 ? (
+              <ScrollView contentContainerStyle={styles.centred}>
+                <ErrorRetry
+                  message={describeError(loadError, t)}
+                  onRetry={() => {
+                    setLoading(true);
+                    setReloadKey((k) => k + 1);
+                  }}
                 />
-              ) : (
-                <Loading />
-              )}
-            </ScrollView>
-          ) : loadError && messages.length === 0 ? (
-            <ScrollView contentContainerStyle={styles.centred}>
-              <ErrorRetry
-                message={describeError(loadError, t)}
-                onRetry={() => {
-                  setLoading(true);
-                  setReloadKey((k) => k + 1);
-                }}
-              />
-            </ScrollView>
-          ) : thread.length === 0 ? (
-            <ScrollView contentContainerStyle={styles.welcome}>
-              {view.kind === 'everyone' ? <ClearedLine by={view.by} at={view.at} me={user?.username ?? ''} /> : null}
-              <View style={styles.centred}>
-                <WelcomeCard
-                  group={group}
-                  view={view}
-                  canGreet={canPost}
-                  onGreet={(greeting) => void greet(greeting)}
-                  onAddFriends={lonely ? () => setAddingFriends(true) : undefined}
-                />
-              </View>
-            </ScrollView>
-          ) : (
-            <GiftLoopViewportProvider viewport={viewport}>
-              <View style={styles.flex}>
-                <FlatList
-                  ref={list}
-                  data={newestFirst}
-                  inverted
-                  keyboardDismissMode="interactive"
-                  keyExtractor={(m) => keyOf(m.id)}
-                  viewabilityConfigCallbackPairs={viewport.pairs}
-                  contentContainerStyle={styles.list}
-                  onScroll={onScroll}
-                  onScrollToIndexFailed={onMissed}
-                  scrollEventThrottle={64}
-                  onEndReached={() => void loadOlder()}
-                  onEndReachedThreshold={0.4}
-                  // Under the newest message, where theirs is about to land (an inverted list's head is its foot).
-                  ListHeaderComponent={<TypingBubble newest={newestFirst[0]?.id} names={typing} named />}
-                  // The top of the history: older messages on their way, or above everything held, who cleared the chat.
-                  ListFooterComponent={
-                    loadingOlder || olderFailed ? (
-                      <PageFoot state={loadingOlder ? 'loading' : 'failed'} onRetry={() => void loadOlder(true)} />
-                    ) : view.kind === 'everyone' ? (
-                      <ClearedLine by={view.by} at={view.at} me={user?.username ?? ''} />
-                    ) : null
-                  }
-                  renderItem={({ item }) => (
-                    <GiftLoopRow id={keyOf(item.id)}>
-                      {/* One view, so the line stays above its message: an inverted list lays a cell’s children out bottom first. */}
-                      <View>
-                        {item.id === unreadFrom ? <UnreadLine /> : null}
-                        <MessageRow
-                          message={item}
-                          mine={item.senderId === me}
-                          place={places.get(item.id) ?? LONE}
-                          named
-                          senderName={item.displayName?.trim() || item.username}
-                          onOpenGift={startUnwrap}
-                          onReport={reportMessage}
-                          onPick={writes ? actions.pick : undefined}
-                          onFaceGone={actions.faceGone}
-                          onReactors={actions.ask}
-                          onReply={writes ? reply : undefined}
-                          onQuote={toQuoted}
-                          quoteGone={item.replyTo ? quoteGone(item.replyTo.id) : false}
-                          marked={item.id === marked}
-                          // Unsending your own stays open to any member.
-                          onUnsend={item.senderId === me && !outside && !missing ? actions.unsend : undefined}
-                          onRetry={retryOne}
-                          onDiscard={cancel}
-                          arriving={isArriving(keyOf(item.id))}
-                        />
-                      </View>
-                    </GiftLoopRow>
-                  )}
-                />
-                {away ? <JumpToLatest unseen={unseen} onPress={toLatest} /> : null}
-              </View>
-            </GiftLoopViewportProvider>
-          )}
+              </ScrollView>
+            ) : thread.length === 0 ? (
+              <ScrollView contentContainerStyle={styles.welcome}>
+                {view.kind === 'everyone' ? <ClearedLine by={view.by} at={view.at} me={user?.username ?? ''} /> : null}
+                <View style={styles.centred}>
+                  <WelcomeCard
+                    group={group}
+                    view={view}
+                    canGreet={canPost}
+                    onGreet={(greeting) => void greet(greeting)}
+                    onAddFriends={lonely ? () => setAddingFriends(true) : undefined}
+                  />
+                </View>
+              </ScrollView>
+            ) : (
+              <GiftLoopViewportProvider viewport={viewport}>
+                <View style={styles.flex}>
+                  <FlatList
+                    ref={list}
+                    data={newestFirst}
+                    inverted
+                    keyboardDismissMode="interactive"
+                    keyExtractor={(m) => keyOf(m.id)}
+                    viewabilityConfigCallbackPairs={viewport.pairs}
+                    contentContainerStyle={styles.list}
+                    onScroll={onScroll}
+                    onScrollToIndexFailed={onMissed}
+                    scrollEventThrottle={64}
+                    onEndReached={() => void loadOlder()}
+                    onEndReachedThreshold={0.4}
+                    // Under the newest message, where theirs is about to land (an inverted list's head is its foot).
+                    ListHeaderComponent={<TypingBubble newest={newestFirst[0]?.id} names={typing} named />}
+                    // The top of the history: older messages on their way, or above everything held, who cleared the chat.
+                    ListFooterComponent={
+                      loadingOlder || olderFailed ? (
+                        <PageFoot state={loadingOlder ? 'loading' : 'failed'} onRetry={() => void loadOlder(true)} />
+                      ) : view.kind === 'everyone' ? (
+                        <ClearedLine by={view.by} at={view.at} me={user?.username ?? ''} />
+                      ) : null
+                    }
+                    renderItem={({ item }) => (
+                      <GiftLoopRow id={keyOf(item.id)}>
+                        {/* One view, so the line stays above its message: an inverted list lays a cell’s children out bottom first. */}
+                        <View>
+                          {item.id === unreadFrom ? <UnreadLine /> : null}
+                          <MessageRow
+                            message={item}
+                            mine={item.senderId === me}
+                            place={places.get(item.id) ?? LONE}
+                            named
+                            senderName={item.displayName?.trim() || item.username}
+                            onOpenGift={startUnwrap}
+                            onReport={reportMessage}
+                            onPick={writes ? actions.pick : undefined}
+                            onFaceGone={actions.faceGone}
+                            onReactors={actions.ask}
+                            onReply={writes ? reply : undefined}
+                            onQuote={toQuoted}
+                            quoteGone={item.replyTo ? quoteGone(item.replyTo.id) : false}
+                            marked={item.id === marked}
+                            // Unsending your own stays open to any member.
+                            onUnsend={item.senderId === me && !outside && !missing ? actions.unsend : undefined}
+                            onRetry={retryOne}
+                            onDiscard={cancel}
+                            arriving={isArriving(keyOf(item.id))}
+                          />
+                        </View>
+                      </GiftLoopRow>
+                    )}
+                  />
+                  {away ? <JumpToLatest unseen={unseen} onPress={toLatest} /> : null}
+                </View>
+              </GiftLoopViewportProvider>
+            )}
 
-          {error ? <Text style={[styles.error, { color: colors.danger }]}>{error}</Text> : null}
-          {giftNote ? (
-            <Text style={[styles.giftNote, { color: colors.textSecondary }]} accessibilityLiveRegion="polite">
-              {giftNote}
-            </Text>
-          ) : null}
-          <SendErrorNotice error={sendError} onDismiss={() => setSendError(null)} heldShownBeside />
+            {error ? <Text style={[styles.error, { color: colors.danger }]}>{error}</Text> : null}
+            {giftNote ? (
+              <Text style={[styles.giftNote, footGround, { color: colors.textSecondary }]} accessibilityLiveRegion="polite">
+                {giftNote}
+              </Text>
+            ) : null}
+            <SendErrorNotice error={sendError} onDismiss={() => setSendError(null)} heldShownBeside />
 
-          {/* Out of the group there is nothing to send: the card says where they stand. */}
-          {outside || missing ? null : accountHeld ? (
-            <View onLayout={footBar} style={[styles.heldRow, { paddingBottom: bottom, borderTopColor: colors.separator }]}>
-              <HeldNotice />
-            </View>
-          ) : (
-            <View onLayout={footBar} style={[styles.foot, { paddingBottom: bottom, borderTopColor: colors.separator }]}>
-              <Reveal open={answering !== null}>{answering ? <ReplyStrip key={answering.id} quote={answering} onClose={() => setReplyTo(null)} /> : null}</Reveal>
-              <MentionPeople of={naming} />
-              <View style={[styles.inputRow, { flexDirection: dir.row }]}>
-                {canGiveGifts(user) ? (
-                  <Pressable
-                    onPress={() => openPicker()}
-                    accessibilityRole="button"
-                    accessibilityLabel={t('gift.button')}
-                    style={({ pressed }) => [styles.giftBtn, pressed && { backgroundColor: colors.controlTrack }]}
-                  >
-                    <Icon name="gift" size={22} color={colors.goldText} />
-                  </Pressable>
-                ) : null}
-                <ChatGameButton target={{ kind: 'group', groupId }} />
-                <MessageField
-                  ref={field}
-                  value={draft}
-                  onChangeText={onType}
-                  naming={naming.field}
-                  onSend={() => void send()}
-                  onSticker={sendSticker}
-                  maxLength={MAX_LEN}
-                />
+            {/* Out of the group there is nothing to send: the card says where they stand. */}
+            {outside || missing ? null : accountHeld ? (
+              <View onLayout={footBar} style={[styles.heldRow, footGround, { paddingBottom: bottom, borderTopColor: colors.separator }]}>
+                <HeldNotice />
               </View>
-            </View>
-          )}
-        </KeyboardFollow>
+            ) : (
+              <View onLayout={footBar} style={[styles.foot, footGround, { paddingBottom: bottom, borderTopColor: colors.separator }]}>
+                <Reveal open={answering !== null}>{answering ? <ReplyStrip key={answering.id} quote={answering} onClose={() => setReplyTo(null)} /> : null}</Reveal>
+                <MentionPeople of={naming} />
+                <View style={[styles.inputRow, { flexDirection: dir.row }]}>
+                  {canGiveGifts(user) ? (
+                    <Pressable
+                      onPress={() => openPicker()}
+                      accessibilityRole="button"
+                      accessibilityLabel={t('gift.button')}
+                      style={({ pressed }) => [styles.giftBtn, pressed && { backgroundColor: colors.controlTrack }]}
+                    >
+                      <Icon name="gift" size={22} color={colors.goldText} />
+                    </Pressable>
+                  ) : null}
+                  <ChatGameButton target={{ kind: 'group', groupId }} />
+                  <MessageField
+                    ref={field}
+                    value={draft}
+                    onChangeText={onType}
+                    naming={naming.field}
+                    onSend={() => void send()}
+                    onSticker={sendSticker}
+                    maxLength={MAX_LEN}
+                  />
+                </View>
+              </View>
+            )}
+          </KeyboardFollow>
+        </ChatGround>
       </View>
+      <ChatGroundSheet visible={dressing} onClose={() => setDressing(false)} chat={here} ground={ground} onReport={reportGround} />
 
       <MessageReactions actions={actions} path={reactorsPath} seenBy={t(user?.knownAdult ? 'chat.face.group' : 'chat.face.groupFriends')} />
 

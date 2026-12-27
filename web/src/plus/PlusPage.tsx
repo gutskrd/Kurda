@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { Link, Navigate, useNavigate, useSearchParams } from 'react-router-dom';
 import {
   dateText,
+  CHAT_BACKGROUNDS_MAX,
   MEMBERS_BOX_ZER,
   MEMBERS_BOX_ZER_CENTS,
   numberText,
@@ -30,7 +31,7 @@ import { useLocale, useT } from '../i18n/I18nProvider';
 import { useDarkPage } from '../theme/useDarkPage';
 import { CloseButton } from '../components/CloseButton';
 import { PlusButton } from '../components/PlusButton';
-import { CheckIcon, ChevronIcon, DownloadIcon, GameIcon, GiftIcon, HostIcon, IceIcon, MembersIcon, PaletteIcon, UsersIcon, CoinsIcon } from '../components/icons';
+import { CheckIcon, ChevronIcon, DownloadIcon, GameIcon, GiftIcon, HostIcon, IceIcon, MembersIcon, PaletteIcon, PhotoIcon, UsersIcon, CoinsIcon } from '../components/icons';
 import { GiftItemArt, plusGiftArtUrl } from '../gifts/GiftArt';
 import type { MessageKey } from '../i18n/en';
 import './plus.css';
@@ -117,6 +118,7 @@ export function PlusPage(): React.JSX.Element {
       text: t('plus.perk.boxValue', { zer: count(MEMBERS_BOX_ZER), value: price(MEMBERS_BOX_ZER_CENTS) }),
     },
     royal: { icon: <PaletteIcon size={22} />, text: t('plus.perk.royal') },
+    grounds: { icon: <PhotoIcon size={22} />, text: t('plus.perk.grounds', { count: count(CHAT_BACKGROUNDS_MAX) }) },
     earn: { icon: <CoinsIcon size={22} />, text: t('plus.perk.earnLessons') },
     streak: { icon: <IceIcon size={22} />, text: t('plus.perk.busyWeek') },
   };

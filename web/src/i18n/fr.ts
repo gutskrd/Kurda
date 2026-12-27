@@ -6315,4 +6315,5 @@ export const fr: Catalogue = {
   'follow.requested': 'En attente',
   'notify.letIn.title': '{name} a accepté ta demande 🎉',
   'notify.letIn.body': 'Viens voir ses publications.',
+  'plus.perk.grounds': 'Ton propre arrière-plan dans {count} discussions au plus. Il reste quand ton adhésion prend fin.',
 };

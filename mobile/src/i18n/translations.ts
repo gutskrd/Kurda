@@ -6069,7 +6069,22 @@ export type TranslationKey =
   | 'roj.make.sharedFollowers'
   | 'post.wheel.clear'
   | 'games.detective.answer'
-  | 'games.timeLeft';
+  | 'games.timeLeft'
+  | 'chat.ground'
+  | 'chat.ground.none'
+  | 'chat.ground.photo'
+  | 'chat.ground.note'
+  | 'chat.ground.plus'
+  | 'chat.ground.full'
+  | 'chat.ground.fullBody'
+  | 'chat.ground.takeOff'
+  | 'chat.ground.takeOffWho'
+  | 'plus.compare.grounds'
+  | 'plus.perk.grounds'
+  | 'chat.ground.checking'
+  | 'chat.ground.checked'
+  | 'chat.ground.by'
+  | 'chat.ground.report';
 
 /** One language's strings, every key required, so a missing one is a type error in that language's file. */
 export type Catalog = Record<TranslationKey, string>;

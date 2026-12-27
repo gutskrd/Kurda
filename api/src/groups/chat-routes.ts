@@ -13,6 +13,7 @@ import { parentalAllows, requireSwitchOn } from '../parental/supervision.js';
 import { reactToMessage } from '../chat/reactions.js';
 import { newMessageReaction, takeReaction } from '../chat/routes.js';
 import type { RojFaces } from '../roj/faces.js';
+import type { ChatBackgrounds } from '../chat/backgrounds.js';
 import { GROUP_NOTIFY_MUTES, STICKERS } from '@kurda/shared';
 
 const idParam = z.object({ id: lowerUuid() });
@@ -23,7 +24,7 @@ const messageParams = z.object({ id: lowerUuid(), messageId: lowerUuid() });
  * hourly cap for the sender's trust level, shared with direct messages, and the duplicate and burst spam check; then
  * the day's MESSAGES_PER_DAY (@kurda/shared), counted apart from direct messages. Without Redis those counts read empty, and only the route's rate limit applies.
  */
-export function registerGroupChatRoutes(server: FastifyInstance, chat: GroupChatService, { faces, trust }: { faces: RojFaces; trust?: TrustService }): void {
+export function registerGroupChatRoutes(server: FastifyInstance, chat: GroupChatService, { faces, backgrounds, trust }: { faces: RojFaces; backgrounds: ChatBackgrounds; trust?: TrustService }): void {
   const app = zodRoutes(server);
   /** Send to the group channel (member-only, blocked if muted). */
   app.post(
@@ -65,7 +66,7 @@ export function registerGroupChatRoutes(server: FastifyInstance, chat: GroupChat
     },
   );
 
-  /** Channel history and what the reader has cleared; membership is checked on every fetch, so removal revokes access at once. */
+  /** Channel history and what the reader has cleared, the first page with the chat's background; membership is checked on every fetch, so removal revokes access at once. */
   app.get(
     '/groups/:id/chat',
     { schema: { params: idParam, querystring: z.object({ before: z.string().datetime().optional() }) }, preHandler: [requireAccount, requireSwitchOn('chat')] },
@@ -73,7 +74,8 @@ export function registerGroupChatRoutes(server: FastifyInstance, chat: GroupChat
       const { id } = req.params;
       const { before } = req.query;
       const publicUrl = (k: string): string | null => (app.storage ? app.storage.publicUrl(k) : null);
-      return chat.history(req.user!.id, id, before, 30, publicUrl);
+      const { background, ...page } = await chat.history(req.user!.id, id, before, 30, publicUrl);
+      return { ...page, ...(before ? {} : { background: await backgrounds.shown(background, req.user!.id, 'group', publicUrl) }) };
     },
   );
 

@@ -70,6 +70,7 @@ const TITLE: Record<ReportTargetType, MessageKey> = {
   letter: 'report.title.message',
   roj: 'report.title.post',
   roj_face: 'report.title.post',
+  chat_background: 'report.title.post',
 };
 
 /** Report-specific refusals said plainly; anything else as the app says errors. */

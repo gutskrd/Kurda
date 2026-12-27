@@ -172,7 +172,8 @@ full beside its monthly figure, and no price is ever struck through: a saving is
 
 Members get: every game as often as they like, alone or as the host (*Games* below); Zêr from learning and playing (only members earn it), the daily Zêr and the members' box; members-only
 icons and backgrounds to wear, and the royal set (below); two streak freezes and a free restore a month; bigger quiz
-rooms (up to 50 players, others 8); lessons and audio downloaded for offline use. Paying is through the
+rooms (up to 50 players, others 8); lessons and audio downloaded for offline use; a background of their own behind up to
+three chats, which stays when the membership ends (docs/community/chats.md). Paying is through the
 phone stores (renewal terms, restore and manage links on the paywall). The server checks every store receipt and every
 renewal or refund notice with the store itself (`api/src/iap`); the apps never decide who is a member. A store
 subscription makes its buyer a member until its end; a family plan also covers the family its buyer owns, and starts
@@ -196,7 +197,7 @@ How the page tells it (`PLUS_PAGE_PLANS`, `plusPitch`, `plusPerkOrder` in @kurda
   own. A page opened from a moment with its own reason tells that reason first: a game whose free round is played
   (`?from=games`) the games, a full quiz room (`?from=host`) hosting, a locked
   download (`?from=offline`) offline, the family page (`family`) the family plan, a members-only look (`looks`) the royal
-  set, the shop (`shop`) the members' box, and the note after a first week-long streak (`week`) the streak's freezes
+  set, the shop (`shop`) the members' box, a chat's background (`chat`) the backgrounds, and the note after a first week-long streak (`week`) the streak's freezes
   and restore (`PLUS_FROM`, `plusPerkOrder`).
 - Above the reasons it says why there is a paid tier at all: every lesson stays free for everyone, and members pay for
   the extras that keep it free.

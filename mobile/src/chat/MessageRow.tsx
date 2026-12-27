@@ -18,6 +18,7 @@ import { useDirection } from '../reports/direction';
 import { useTheme } from '../theme/ThemeProvider';
 import { radii, spacing, typography } from '../theme/tokens';
 import { Bubble, RUN_FACE, useBubbleInk } from './Bubble';
+import { usePlate } from './ground/ChatGround';
 import { MessageContent, hasControls, isCardMessage } from './MessageContent';
 import { MessageMenu } from './MessageMenu';
 import { atRest, type HeldRect } from '../theme/HeldMenu';
@@ -112,6 +113,7 @@ function MessageRowView<M extends RowMessage>({
   arriving?: boolean;
 }): React.JSX.Element {
   const { colors } = useTheme();
+  const plate = usePlate();
   const { t, locale } = useI18n();
   const { user } = useAuth();
   const dir = useDirection();
@@ -212,7 +214,7 @@ function MessageRowView<M extends RowMessage>({
 
   // The message as drawn: a quiet outline once it is gone, a card, large emoji, or words in a bubble.
   const drawn = deleted ? (
-    <View style={[styles.gone, { borderColor: colors.textSecondary }]}>
+    <View style={[styles.gone, { borderColor: colors.textSecondary, backgroundColor: plate?.backgroundColor }]}>
       <Text style={[styles.goneText, dir.text, { color: colors.textSecondary }]}>
         {t(message.unsent ? (mine ? 'chat.unsentMine' : 'chat.unsentTheirs') : 'groups.messageDeleted')}
       </Text>
@@ -271,7 +273,7 @@ function MessageRowView<M extends RowMessage>({
                 <View style={styles.noFace} />
               )}
               <View style={[styles.main, side === 'right' ? styles.alignRight : styles.alignLeft]}>
-                {named && !mine && place.first ? <Text style={[styles.sender, dir.text, { color: colors.textSecondary }]}>{senderName}</Text> : null}
+                {named && !mine && place.first ? <Text style={[styles.sender, plate, dir.text, { color: colors.textSecondary }]}>{senderName}</Text> : null}
                 <View
                   ref={drawnRef}
                   collapsable={false}
@@ -304,7 +306,7 @@ function MessageRowView<M extends RowMessage>({
         <UnsentNote onRetry={() => onRetry(message.id)} onDiscard={() => onDiscard(message.id)} style={[styles.unsent, side === 'right' ? styles.metaRight : styles.metaLeft]} />
       ) : null}
       {time ? (
-        <Text style={[styles.meta, side === 'right' ? styles.metaRight : styles.metaLeft, mine ? null : styles.metaPastFace, { color: colors.textSecondary }]}>
+        <Text style={[styles.meta, side === 'right' ? styles.metaRight : styles.metaLeft, mine ? null : styles.metaPastFace, plate, { color: colors.textSecondary }]}>
           {receipt ? `${time} · ${receipt}` : time}
         </Text>
       ) : null}

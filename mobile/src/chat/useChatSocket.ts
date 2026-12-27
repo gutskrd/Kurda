@@ -5,12 +5,14 @@ import { isChatEvent } from '../realtime/events';
 
 /** DM events pushed on the user channel. */
 export interface ChatEvent {
-  type: 'dm' | 'dm_read' | 'dm_typing' | 'dm_delivered' | 'dm_reaction' | 'dm_unsent';
+  type: 'dm' | 'dm_read' | 'dm_typing' | 'dm_delivered' | 'dm_reaction' | 'dm_unsent' | 'dm_background';
   from?: string;
   by?: string;
   /** A reaction or an unsend: the other side of the chat, as `from` is whoever reacted or unsent. */
   to?: string;
   messageId?: string;
+  /** The chat's background changed: the other person in it. */
+  with?: string;
   /** A reaction put on (null: taken off), and the one it replaced. */
   emoji?: MessageMark | null;
   was?: MessageMark | null;

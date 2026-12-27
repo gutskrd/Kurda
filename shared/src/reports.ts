@@ -137,6 +137,7 @@ export const REPORT_TARGET_TYPES = [
   'letter',
   'roj',
   'roj_face',
+  'chat_background',
 ] as const;
 export type ReportTargetType = (typeof REPORT_TARGET_TYPES)[number];
 

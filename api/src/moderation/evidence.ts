@@ -16,7 +16,8 @@ import { faceStateSql, openToSql } from '../roj/access.js';
 import { pictureKeys } from '../roj/pictures.js';
 import { namedReactorSql } from '../social/post-reactions.js';
 import { chatFaceSeenSql } from '../chat/reactions.js';
-import { commentedForSql, writtenForSql } from '../users/age.js';
+import { commentedForSql, notKnownAdultSql, writtenForSql } from '../users/age.js';
+import { pictureStateSql } from '../media/postMedia.js';
 import type { Executor } from './tx.js';
 import { stickerWords } from '../chat/kinds.js';
 
@@ -360,6 +361,39 @@ const resolveRojFace: Resolver = async (db, targetId, ctx) => {
       mediaKeys: [f.picture_key],
       pictures: [{ mediaKey: f.picture_key, altText: null }],
       extra: { reaction: f.reaction },
+    },
+  };
+};
+
+/** The photo somebody put behind a chat, for one of the others in it. A ready-made background is nobody's to answer for. */
+const resolveChatBackground: Resolver = async (db, targetId, ctx) => {
+  if (!UUID_RE.test(targetId)) return { refused: 'not_found' };
+  const r = await db.query<{ id: string; set_by: string; username: string; photo_key: string; group_name: string | null; created_at: Date; visible: boolean }>(
+    `SELECT b.id, b.set_by, u.username, b.photo_key, g.name AS group_name, b.created_at,
+            ((${pictureStateSql('m')} = 'clear'
+              AND EXISTS (SELECT 1 FROM users me WHERE me.id = $2::uuid AND NOT ${notKnownAdultSql('me')})
+              AND CASE WHEN b.group_id IS NULL THEN $2::uuid IN (b.user_lo, b.user_hi)
+                       ELSE EXISTS (SELECT 1 FROM group_members gm WHERE gm.group_id = b.group_id AND gm.user_id = $2::uuid) END)
+             OR EXISTS (SELECT 1 FROM reports p WHERE p.target_type = 'chat_background' AND p.target_id = b.id::text AND p.reporter_id = $2::uuid)) AS visible
+       FROM chat_backgrounds b JOIN users u ON u.id = b.set_by LEFT JOIN groups g ON g.id = b.group_id LEFT JOIN media_uploads m ON m.key = b.photo_key
+      WHERE b.id = $1 AND b.photo_key IS NOT NULL`,
+    [targetId, ctx.reporterId],
+  );
+  const b = r.rows[0];
+  if (!b) return { refused: 'not_found' };
+  const self = selfRefusal(ctx, b.set_by);
+  if (self) return self;
+  if (!visibleTo(ctx, b.visible)) return { refused: 'not_found' };
+  return {
+    targetId: b.id,
+    subjectUserId: b.set_by,
+    evidence: {
+      ...base('chat_background', b.id, ctx.now),
+      author: { id: b.set_by, username: b.username },
+      createdAt: iso(b.created_at),
+      mediaKeys: [b.photo_key],
+      pictures: [{ mediaKey: b.photo_key, altText: null }],
+      ...(b.group_name ? { extra: { group: b.group_name } } : {}),
     },
   };
 };
@@ -731,6 +765,7 @@ const RESOLVERS: Readonly<Record<ReportTargetType, Resolver>> = {
   letter: resolveLetter,
   roj: resolveRoj,
   roj_face: resolveRojFace,
+  chat_background: resolveChatBackground,
 };
 
 /** Snapshot a report's target, or say why it cannot be reported. */

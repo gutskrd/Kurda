@@ -15,6 +15,7 @@ import { takeDailyOrRefuse } from '../limits/limits.js';
 import type { AiModerationService } from '../moderation/ai-service.js';
 import type { GroupChatService } from '../groups/chat-service.js';
 import type { RojFaces } from '../roj/faces.js';
+import type { ChatBackgrounds } from './backgrounds.js';
 import { newReaction } from '../roj/routes.js';
 import { reactToMessage } from './reactions.js';
 
@@ -33,7 +34,7 @@ export async function takeReaction(app: FastifyInstance, userId: string): Promis
 export function registerChatRoutes(
   server: FastifyInstance,
   chat: ChatService,
-  { faces, trust, aiMod }: { faces: RojFaces; trust?: TrustService; aiMod?: AiModerationService },
+  { faces, backgrounds, trust, aiMod }: { faces: RojFaces; backgrounds: ChatBackgrounds; trust?: TrustService; aiMod?: AiModerationService },
 ): void {
   const app = zodRoutes(server);
   /** Conversation list with last message + unread counts; not while a parent has messages switched off. */
@@ -41,7 +42,7 @@ export function registerChatRoutes(
     conversations: await chat.conversations(req.user!.id, (k) => (app.storage ? app.storage.publicUrl(k) : null)),
   }));
 
-  /** Paginated history with a user; marks their messages delivered. */
+  /** Paginated history with a user, the first page with the chat's background; marks their messages delivered. */
   app.get(
     '/chat/:userId/messages',
     {
@@ -55,7 +56,8 @@ export function registerChatRoutes(
       const { userId } = req.params;
       const { before } = req.query;
       const publicUrl = (k: string): string | null => (app.storage ? app.storage.publicUrl(k) : null);
-      return { messages: await chat.history(req.user!.id, userId, before, 30, publicUrl) };
+      const { messages, background } = await chat.history(req.user!.id, userId, before, 30, publicUrl);
+      return { messages, ...(before ? {} : { background: await backgrounds.shown(background, req.user!.id, 'person', publicUrl) }) };
     },
   );
 

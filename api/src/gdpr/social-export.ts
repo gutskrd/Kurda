@@ -81,6 +81,12 @@ export async function exportSocial(
       `SELECT target_type, target_id, created_at FROM posts_not_interested WHERE user_id = $1 ORDER BY created_at`,
     ),
     favouriteStickers: await q(`SELECT kind, created_at FROM favourite_stickers WHERE user_id = $1 ORDER BY created_at`),
+    // The backgrounds they put on chats, a photo of their own with its address.
+    chatBackgrounds: await q(
+      `SELECT b.look, b.photo_key, COALESCE(g.name, u.username) AS chat, b.created_at
+         FROM chat_backgrounds b LEFT JOIN users u ON b.group_id IS NULL AND u.id = CASE WHEN b.user_lo = $1 THEN b.user_hi ELSE b.user_lo END LEFT JOIN groups g ON g.id = b.group_id
+        WHERE b.set_by = $1 ORDER BY b.created_at`,
+    ),
     homeSeen: await q(`SELECT to_char(day, 'YYYY-MM-DD') AS day, posts FROM home_seen WHERE user_id = $1 ORDER BY day`),
     // Each vote with the words of the choice, since a choice's number means nothing outside its poll.
     pollVotes: await q(

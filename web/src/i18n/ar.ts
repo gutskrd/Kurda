@@ -6288,4 +6288,5 @@ export const ar: Catalogue = {
   'follow.requested': 'تم الطلب',
   'notify.letIn.title': 'تم قبول طلبك لدى {name} 🎉',
   'notify.letIn.body': 'يمكنك الآن رؤية المنشورات.',
+  'plus.perk.grounds': 'خلفيتك الخاصة في ما يصل إلى {count} محادثات. وتبقى بعد انتهاء عضويتك.',
 };

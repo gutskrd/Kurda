@@ -6,6 +6,7 @@ import { StatusBar } from 'expo-status-bar';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import {
   dateText,
+  CHAT_BACKGROUNDS_MAX,
   MEMBERS_BOX_ZER,
   numberFormat,
   OFFLINE_MAX_UNITS,
@@ -71,6 +72,7 @@ const PERK_ICON: Readonly<Record<PlusPerk, IconName>> = {
   offline: 'download',
   box: 'gift',
   royal: 'crown',
+  grounds: 'image',
   earn: 'coin',
   streak: 'ice',
 };
@@ -271,6 +273,7 @@ export function PlusScreen({
     offline: t('plus.perk.offline', { count: count(OFFLINE_MAX_UNITS) }),
     box: t('plus.perk.boxValue', { zer: count(MEMBERS_BOX_ZER), value: zerValue(MEMBERS_BOX_ZER) }),
     royal: t('plus.perk.royal'),
+    grounds: t('plus.perk.grounds', { count: count(CHAT_BACKGROUNDS_MAX) }),
     earn: t('plus.perk.earnLessons'),
     streak: t('plus.perk.busyWeek'),
   };
@@ -294,6 +297,7 @@ export function PlusScreen({
     host: { label: t('plus.compare.host'), free: count(QUIZ_SEATS_FREE), plus: count(QUIZ_SEATS_PLUS) },
     box: { label: t('plus.compare.box'), free: null, plus: count(MEMBERS_BOX_ZER) },
     royal: { label: t('plus.compare.badge'), free: null, plus: 'yes' },
+    grounds: { label: t('plus.compare.grounds'), free: null, plus: count(CHAT_BACKGROUNDS_MAX) },
   };
   const perks = plusPerkOrder(pitch, from ?? null).map((key) => ({ key, text: perk[key], use: use[key] }));
   const name = t('profile.premium');

@@ -38,7 +38,7 @@ export function sky(g, stops, seed) {
 
 /** Cumulus in the colours of a card's sky, from its great masses: [x, y, radius] each, its foot melting away at `foot`. */
 export function cumulus(g, masses, seed, foot, o = {}) {
-  cloud(g, grow(masses, seed, { depth: 2, least: 2 }), seed, { scale: px(g), width: W, height: H, base: foot, melt: o.melt ?? 5, warp: 0.8, soft: 0.22, ramp: o.ramp, alpha: o.alpha ?? 1 });
+  cloud(g, grow(masses, seed, { depth: 2, least: 2 }), seed, { scale: Math.round(px(g) * 100) / 100, width: W, height: H, base: foot, melt: o.melt ?? 5, warp: 0.8, soft: 0.22, ramp: o.ramp, alpha: o.alpha ?? 1 });
 }
 
 /** The height of a mountain's edge at x: broad masses with sharp shoulders on them. */

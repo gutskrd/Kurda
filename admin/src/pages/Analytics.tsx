@@ -100,6 +100,7 @@ const PLUS_FROM_NAMES: Record<PlusFunnelRow['from'], string> = {
   vault: 'Vault',
   settings: 'Settings',
   week: 'Note after a first week-long streak',
+  chat: 'A chat’s background',
   page: 'Opened plainly, or from an older app',
 };
 

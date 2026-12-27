@@ -18,6 +18,7 @@ import { registerAuthRoutes, type ConsoleSignIn } from '../auth/routes.js';
 import type { SessionCache } from '../auth/session-cache.js';
 import { StubSmsSender } from '../auth/sms.js';
 import type { BadgeService } from '../badges/service.js';
+import { ChatBackgrounds, registerChatBackgroundRoutes } from '../chat/backgrounds.js';
 import { MessagePushes } from '../chat/message-push.js';
 import { registerChatRoutes, registerChatUnreadRoute } from '../chat/routes.js';
 import { ChatService } from '../chat/service.js';
@@ -36,7 +37,7 @@ import { registerFriendRoutes } from '../friends/routes.js';
 import type { FriendService } from '../friends/service.js';
 import { GdprService } from '../gdpr/service.js';
 import { registerGroupChatRoutes } from '../groups/chat-routes.js';
-import { GroupChatService } from '../groups/chat-service.js';
+import { GroupChatService, groupRoom } from '../groups/chat-service.js';
 import { registerGroupRoutes } from '../groups/routes.js';
 import { GroupService } from '../groups/service.js';
 import { registerImageInteractionRoutes } from '../images/interaction-routes.js';
@@ -324,7 +325,15 @@ export function registerLiveSocial(
   );
   // The faces people react with, here on messages; days and posts make their own from the same table.
   const faces = new RojFaces(app.db, { pictures: moderationKit.pictures, storage: () => (app.hasDecorator('storage') ? (app.storage ?? null) : null), log: app.log });
-  registerChatRoutes(app, chat, { faces, trust, aiMod });
+  // The background of a chat, which everybody in it sees and hears of at once.
+  const backgrounds = new ChatBackgrounds(app.db, {
+    pictures: moderationKit.pictures,
+    storage: () => (app.hasDecorator('storage') ? (app.storage ?? null) : null),
+    assertCanPost: (groupId, userId) => groupChat.assertCanPost(groupId, userId),
+    live: { user: (uid, ev) => realtime.notifyUser(uid, ev as never), group: (id, ev) => realtime.publish(groupRoom(id), ev as never) },
+    log: app.log,
+  });
+  registerChatRoutes(app, chat, { faces, backgrounds, trust, aiMod });
 
   // Roj: what someone shares of their day with their friends for twenty-four hours, and the memories they keep of it.
   registerRojRoutes(app, { moderation, pictures: moderationKit.pictures, trust, aiMod, garden: (id) => deps.gardens.glimpse(id) });
@@ -356,7 +365,7 @@ export function registerLiveSocial(
     moderation,
     messagePushes,
   );
-  registerGroupChatRoutes(app, groupChat, { faces, trust });
+  registerGroupChatRoutes(app, groupChat, { faces, backgrounds, trust });
   // Typing pings over the live connection, under the routes' checks; the routes stay for when it is down.
   const { sessions, maintenance } = deps;
   registerTypingSocket(realtime, {
@@ -371,6 +380,7 @@ export function registerLiveSocial(
   });
   // The badges' unread counts, direct and group, without the conversation list.
   registerChatUnreadRoute(app, chat, groupChat);
+  registerChatBackgroundRoutes(app, backgrounds);
 
   // Story games: Postgres holds the game, and long-polls are woken across instances over the room bus.
   const storyGames = registerStoryGameRoutes(app, { bus, xp: deps.xp, milestones: badges, friends });

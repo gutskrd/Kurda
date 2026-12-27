@@ -250,6 +250,7 @@ export async function takeDown(db: Executor, input: TakedownInput): Promise<Take
          UNION SELECT m.media_key FROM library_post_media m JOIN taken t ON t.item_type = 'library_post' AND t.item_id = m.post_id::text
          UNION SELECT r.picture_key FROM roj_items r JOIN taken t ON t.item_type = 'roj' AND t.item_id = r.id::text WHERE r.picture_key IS NOT NULL
          UNION SELECT r.face_key FROM roj_items r JOIN taken t ON t.item_type = 'roj' AND t.item_id = r.id::text WHERE r.face_key IS NOT NULL
+         UNION SELECT b.photo_key FROM chat_backgrounds b WHERE b.set_by = $2 AND b.photo_key IS NOT NULL
          UNION SELECT f.picture_key FROM roj_faces f JOIN taken t ON t.item_type = 'roj_face' AND t.item_id = f.id::text
          UNION SELECT l.audio_media_id FROM library_posts l JOIN taken t ON t.item_type = 'library_post' AND t.item_id = l.id::text
           WHERE l.audio_media_id IS NOT NULL

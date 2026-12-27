@@ -11,6 +11,7 @@ import { Text } from '../theme/Text';
 import { radii, spacing, typography } from '../theme/tokens';
 import { messagePreview } from './preview';
 import { stickerOf } from './SentSticker';
+import { usePlate } from './ground/ChatGround';
 
 /** Whose message is quoted, as this reader calls them. */
 export function quoteName(quote: ChatQuote, me: string | undefined, t: Translate): string {
@@ -55,6 +56,7 @@ export function QuoteBody({ quote, ink, line = ink, lines }: { quote: ChatQuote;
  * holding it is holding the message it is in. One that was taken back since says so and leads nowhere.
  */
 export function MessageQuote({ quote, ink, line, apart = false, onPress, onHold }: { quote: ChatQuote; ink: string; line?: string; apart?: boolean; onPress?: () => void; onHold: () => void }): React.JSX.Element {
+  const plate = usePlate();
   return (
     <Pressable
       onPress={quote.open ? onPress : undefined}
@@ -63,7 +65,7 @@ export function MessageQuote({ quote, ink, line, apart = false, onPress, onHold 
       reach="none"
       accessible={false}
       testID="message-quote"
-      style={({ pressed }) => [styles.quote, apart ? styles.apart : styles.inBubble, pressed && quote.open && heldDim]}
+      style={({ pressed }) => [styles.quote, apart ? styles.apart : styles.inBubble, apart && plate ? { backgroundColor: plate.backgroundColor } : null, pressed && quote.open && heldDim]}
     >
       <View style={[StyleSheet.absoluteFill, styles.shade, { backgroundColor: ink }]} />
       <QuoteBody quote={quote} ink={ink} line={line} lines={2} />
