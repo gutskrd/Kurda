@@ -63,6 +63,7 @@ import { NotificationList } from '../notifications/NotificationList';
 import { MESSAGES_VIEWS, isMessagesView, type MessagesView } from '../navigation/tabs';
 import { useParentalOff } from '../parental/supervision';
 import { ParentalWallBody } from '../parental/ParentalNote';
+import { SealedName } from '../social/SealedName';
 
 /** The live events that change a row: a new message, a read receipt, a group's new message, one unsent or removed, and somebody who followed. */
 const LIST_EVENTS = new Set(['dm', 'dm_read', 'dm_unsent', 'group_msg', 'group_msg_deleted', 'friends_changed']);
@@ -523,12 +524,13 @@ function ConversationRow({
       )}
       <View style={styles.rowMain}>
         <View style={[styles.rowTop, { flexDirection: dir.row }]}>
-          <Text
-            style={[styles.rowName, dir.text, unread && styles.unreadName, { color: colors.textPrimary }]}
-            numberOfLines={1}
-          >
-            {row.name}
-          </Text>
+          <View style={styles.rowWhose}>
+            <SealedName member={row.kind === 'direct' && row.chat.member}>
+              <Text style={[styles.rowName, dir.text, unread && styles.unreadName, { color: colors.textPrimary }]} numberOfLines={1}>
+                {row.name}
+              </Text>
+            </SealedName>
+          </View>
           {when ? <Text style={[styles.when, { color: unread ? colors.textPrimary : colors.textSecondary }]}>{when}</Text> : null}
         </View>
         <View style={[styles.rowTop, { flexDirection: dir.row }]}>
@@ -665,7 +667,8 @@ const styles = StyleSheet.create({
   },
   rowMain: { flex: 1, gap: 2 },
   rowTop: { alignItems: 'center', gap: spacing.sm },
-  rowName: { flex: 1, fontSize: typography.sizes.text, fontWeight: typography.weights.medium },
+  rowWhose: { flex: 1 },
+  rowName: { flexShrink: 1, fontSize: typography.sizes.text, fontWeight: typography.weights.medium },
   unreadName: { fontWeight: typography.weights.bold },
   rowPreview: { flex: 1, fontSize: typography.sizes.text },
   when: { fontSize: typography.sizes.text },

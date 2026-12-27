@@ -29,6 +29,7 @@ export function asFeedItem(post: Known, engagement: PostEngagement = NO_ENGAGEME
       displayName: post.author?.displayName ?? null,
       avatarUrl: post.author?.avatarUrl ?? null,
       ...(post.author?.unavailable ? { unavailable: true as const } : {}),
+      ...(post.author?.member ? { member: true as const } : {}),
     },
     title: post.title,
     // As the wall sends a text of several pages: the first one's words, and how many there are.

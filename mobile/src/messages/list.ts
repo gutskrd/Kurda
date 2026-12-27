@@ -23,6 +23,8 @@ export interface DirectConversation {
   avatarUrl?: string | null;
   /** Whether they are in the app now, as the conversation's header shows. */
   online?: boolean;
+  /** Set while they are a Hevalo+ member: the seal stands after their name. */
+  member?: true;
 }
 
 export interface GroupConversation {

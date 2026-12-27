@@ -48,6 +48,7 @@ import { PollBlock } from './PollBlock';
 import { QuoteCard } from './QuoteCard';
 import { SidesCard } from './SidesCard';
 import { sidesOf } from './postSides';
+import { SealedName } from '../social/SealedName';
 
 /** The author's avatar: big enough to recognise, small enough for one line. */
 const AUTHOR = 32;
@@ -256,9 +257,11 @@ export const FeedCard = memo(function FeedCard({
                 testID="post-author"
                 style={({ pressed }) => [styles.whoLink, pressed && heldDim]}
               >
-                <Text style={[styles.who, dir.free, { color: colors.textPrimary }]} numberOfLines={1}>
-                  {who}
-                </Text>
+                <SealedName member={item.author.member}>
+                  <Text style={[styles.who, dir.free, { color: colors.textPrimary }]} numberOfLines={1}>
+                    {who}
+                  </Text>
+                </SealedName>
               </Pressable>
             )}
             <Text style={[styles.meta, { color: colors.textSecondary }]} numberOfLines={1}>

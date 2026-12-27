@@ -47,6 +47,7 @@ import { DOTS_ROOM, DOTS_UNDER } from './PageSlides';
 import { MINE_SIZE, PageRail, RAIL, besidePost, railHeight } from './PageRail';
 import { REPOSTED, RepostedBy } from './RepostedBy';
 import { ReactionFlight, type ReactionFlightRef } from './ReactionFlight';
+import { SealedName } from '../../social/SealedName';
 
 /**
  * One post as a page of Home, filling the screen: its pictures, or its words set large on their paper, with who
@@ -317,9 +318,11 @@ export const PostPage = memo(function PostPage({
               </DayFace>
             )}
             <Pressable onPress={gone ? undefined : openAuthor} disabled={gone} accessibilityRole="link" testID="post-author" reach="open" style={({ pressed }) => [styles.names, pressed && heldDim]}>
-              <Text maxFontSizeMultiplier={fontScaleCap.page} numberOfLines={1} style={[styles.name, dir.text, { color: ink }]}>
-                {who}
-              </Text>
+              <SealedName member={item.author.member} size={17}>
+                <Text maxFontSizeMultiplier={fontScaleCap.page} numberOfLines={1} style={[styles.name, dir.text, { color: ink }]}>
+                  {who}
+                </Text>
+              </SealedName>
               <Text maxFontSizeMultiplier={fontScaleCap.page} numberOfLines={1} style={[styles.when, dir.text, { color: ink }]}>
                 {`${badge} · ${noticeTime(item.at, t, locale)}`}
               </Text>
@@ -446,7 +449,7 @@ const styles = StyleSheet.create({
   foot: { position: 'absolute', gap: spacing.sm },
   byline: { alignItems: 'center', gap: spacing.sm + 2 },
   names: { flexShrink: 1 },
-  name: { fontSize: typography.sizes.text, lineHeight: 21, fontWeight: typography.weights.bold },
+  name: { flexShrink: 1, fontSize: typography.sizes.text, lineHeight: 21, fontWeight: typography.weights.bold },
   when: { fontSize: fitted(typography.sizes.text, WHEN), lineHeight: 18, fontWeight: typography.weights.medium, opacity: 0.86 },
   caption: { fontSize: typography.sizes.text, lineHeight: 23, fontWeight: typography.weights.medium },
   more: { minHeight: 36, justifyContent: 'center', borderWidth: 1.5, borderRadius: radii.pill, paddingHorizontal: spacing.md },

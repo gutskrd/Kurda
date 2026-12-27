@@ -45,6 +45,7 @@ import { haptic } from '../feedback/haptics';
 import { showActions, type SheetAction } from '../theme/actionSheet';
 import * as Clipboard from 'expo-clipboard';
 import { CommentLike } from './CommentLike';
+import { SealedName } from '../social/SealedName';
 
 /**
  * A post's comments with one level of replies and the composer for both, matching the web thread
@@ -203,9 +204,11 @@ function CommentRow({
               accessibilityLabel={t('friends.openProfile', { username: shownName(author) })}
               style={({ pressed }) => [styles.who, pressed && heldDim]}
             >
-              <Text style={[styles.name, dir.free, { color: colors.textPrimary }]} numberOfLines={1}>
-                {shownName(author)}
-              </Text>
+              <SealedName member={author.member}>
+                <Text style={[styles.name, dir.free, { color: colors.textPrimary }]} numberOfLines={1}>
+                  {shownName(author)}
+                </Text>
+              </SealedName>
             </Pressable>
           )}
           <Text style={[styles.age, { color: colors.textSecondary }]} numberOfLines={1}>
@@ -480,7 +483,7 @@ const styles = StyleSheet.create({
   main: { flex: 1, gap: 2 },
   byline: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
   who: { flexShrink: 1 },
-  name: { fontSize: typography.sizes.text, fontWeight: typography.weights.semibold },
+  name: { flexShrink: 1, fontSize: typography.sizes.text, fontWeight: typography.weights.semibold },
   age: { fontSize: typography.sizes.text },
   body: { fontSize: typography.sizes.text },
   voice: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs },

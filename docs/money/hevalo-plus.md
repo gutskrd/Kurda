@@ -183,8 +183,11 @@ How the page tells it (`PLUS_PAGE_PLANS`, `plusPitch`, `plusPerkOrder` in @kurda
 - It offers a year, a month and the family plan. Its headline follows who the learner said the road is for: learning
   with or for family, a partner or children reads "Learn Kurdish together, on one family plan";
   anyone else reads "Take Kurdish with you, in your own style".
-- On the phone it has two steps. The first shows the reader's own picture as a member's and sets everyone's side beside
-  a member's, ending with what a membership does for Kurdish; the second holds the plans. The year stands open and the
+- On the phone it has two steps. The first shows the reader's own picture wearing the royal set's ring and crown
+  (`PLUS_WORN`), how many lessons of their own road they have finished, and everyone's side beside a member's, ending
+  with what a membership does for Kurdish; the second holds the plans. The page gives the reader's own true count and
+  never says how much likelier a member is to finish: such a number may stand there only once it is measured among
+  Hevalo's own members, against learners who began alike, and can be shown to whoever asks. The year stands open and the
   others closed under it, each with its price in sight, and only an open plan has a button, with what it bills and how
   it renews right there. Opening a plan buys nothing.
 - Every reason is written as what it changes for the learner, not as a feature name, in the same order: the family
@@ -241,6 +244,10 @@ bundle, and owning one by any other route counts for nothing: the server lets a 
 profile only while the membership lasts. When a membership ends they stop showing at once, and within the hour they
 come off the account (api/src/cosmetics/royal-take-off.ts): each slot gets back what it wore before the royal piece went
 on, if that is still the member's own. A member who returns puts the set on again from its pack.
+
+A member's gold seal stands after their name wherever others read it: on Home, in Community, on a post's page, in
+comments, on a quoted post and in the chat list (`member` on `loadAuthors` and on a conversation, `SealedName` on the
+phone). It says "Hevalo+ member" and is never called verified, and it leaves when the membership ends.
 
 ## Buying
 

@@ -235,6 +235,11 @@ describe('a post in the chain', () => {
     expect(navigation.navigate).toHaveBeenCalledWith('UserProfile', { userId: 'u-azad' });
   });
 
+  it('sets the Hevalo+ seal after a member’s name', () => {
+    renderWithProviders(<FeedCard item={item({ author: { id: 'u-azad', username: 'azad', displayName: null, avatarUrl: null, member: true } })} />);
+    expect(screen.getByLabelText('Hevalo+ member').previousElementSibling?.textContent).toBe('azad');
+  });
+
   it('opens the same sheet from the ⋯, with Report and Block on somebody else’s', () => {
     renderWithProviders(<FeedCard item={item()} />);
     fireEvent.click(screen.getByRole('button', { name: 'Post options' }));

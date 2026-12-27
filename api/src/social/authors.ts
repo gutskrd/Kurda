@@ -1,6 +1,6 @@
 import type pg from 'pg';
 import type { RojSign } from '@kurda/shared';
-import { resolveAvatarUrl, type PublicUrl } from '../cosmetics/access.js';
+import { premiumUntilSql, resolveAvatarUrl, type PublicUrl } from '../cosmetics/access.js';
 import { unavailableSql } from '../moderation/availability.js';
 import { daySignSql } from '../roj/access.js';
 
@@ -17,6 +17,8 @@ export interface Author {
    * isn't available (moderation/availability.ts).
    */
   unavailable?: true;
+  /** Present (true) while they are a Hevalo+ member, whose seal stands after their name as on their profile. */
+  member?: true;
   /** Present while they have a day the reader may open, on the pages that read it (`loadAuthors` with a `viewerId`). */
   day?: RojSign;
 }
@@ -37,9 +39,11 @@ export async function loadAuthors(
     profile_photo_key: string | null;
     selected_avatar_key: string | null;
     unavailable: boolean;
+    member: boolean | null;
     day: RojSign | null;
   }>(
     `SELECT id, username, display_name, profile_photo_key, selected_avatar_key, ${unavailableSql('users')} AS unavailable,
+            ${premiumUntilSql('users')} > now() AS member,
             ${viewerId === null ? 'NULL' : daySignSql('users.id', '$2::uuid')} AS day
        FROM users WHERE id = ANY($1)`,
     viewerId === null ? [unique] : [unique, viewerId],
@@ -52,7 +56,7 @@ export async function loadAuthors(
         username: r.username,
         displayName: r.display_name,
         avatarUrl: resolveAvatarUrl(r.profile_photo_key, r.selected_avatar_key, publicUrl),
-        ...(r.unavailable ? { unavailable: true as const } : {}),
+        ...(r.unavailable ? { unavailable: true as const } : r.member ? { member: true as const } : {}),
         ...(r.day ? { day: r.day } : {}),
       },
     ]),

@@ -132,6 +132,11 @@ describe.skipIf(!DATABASE_URL)('direct messages (integration)', () => {
     expect(withB!.lastMessage).toBe('baş im, spas!');
     expect(withB!.unread).toBeGreaterThanOrEqual(1);
     expect(withB!.lastFromMe).toBe(false);
+    // the Hevalo+ seal comes with the name while the membership runs
+    expect(withB).not.toHaveProperty('member');
+    await pool.query(`UPDATE users SET premium_until = now() + interval '1 day' WHERE id = $1`, [id.b]);
+    expect((await chat.conversations(id.a!)).find((c) => c.userId === id.b)!.member).toBe(true);
+    await pool.query(`UPDATE users SET premium_until = NULL WHERE id = $1`, [id.b]);
   });
 
   it('counts for the badges what the conversation list counts, from either side of a pair', async () => {
