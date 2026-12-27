@@ -42,4 +42,4 @@ appId: app.hevalo.mobile
 - tapOn: { id: roj-seen-by }
 - waitForAnimationToEnd: { timeout: 6000 }
 - takeScreenshot: 13-who
-- assertVisible: { id: roj-seen }
+- assertVisible: { id: roj-seen-person }

@@ -232,6 +232,33 @@ export function NewWordBadge({ words }: { words: NewWord[] }): React.JSX.Element
   );
 }
 
+/** What a question can be besides the next one: missed before in this lesson, from an earlier one, or one most learners miss. */
+export type AskNote = 'again' | 'earlier' | 'hard';
+const NOTES = {
+  again: { icon: 'undo', words: 'lesson.secondTry' },
+  earlier: { icon: 'history', words: 'lesson.reviewItem' },
+  hard: { icon: 'mountains', words: 'lesson.hardOne' },
+} as const;
+
+/** A quiet pill saying so, in the same place and as tall as "New word", so nothing under it moves. */
+export function AskNoteBadge({ note }: { note: AskNote }): React.JSX.Element {
+  const { colors } = useTheme();
+  const { t } = useI18n();
+  const valley = useValley();
+  const dir = useDirection();
+  return (
+    <View
+      style={[styles.badge, { flexDirection: dir.row, alignSelf: dir.rtl ? 'flex-end' : 'flex-start', backgroundColor: valley.track }]}
+      testID="lesson-note"
+    >
+      <Icon name={NOTES[note].icon} size={14} color={colors.textPrimary} />
+      <Text style={[styles.noteText, { color: colors.textPrimary }]} maxFontSizeMultiplier={fontScaleCap.fixedBox} numberOfLines={1}>
+        {t(NOTES[note].words)}
+      </Text>
+    </View>
+  );
+}
+
 /** The slow chip's height: a fingertip with its reach. */
 const SLOW = 30;
 
@@ -247,8 +274,8 @@ const CUE_PICTURE = 64;
 /** The gap's minimum width, about a short word's; it grows with the word in it. */
 const GAP_WIDTH = 64;
 
-/** The badge's height: the lesson name's line it replaces, and a little more. */
-export const BADGE = 22;
+/** The line over a question, which holds the lesson's name or a badge. */
+export const KICKER = 23;
 
 const styles = StyleSheet.create({
   // The play mark at the top of the bubble's start, however many lines follow.
@@ -272,6 +299,7 @@ const styles = StyleSheet.create({
   gap: { minWidth: GAP_WIDTH, alignItems: 'center' },
   gapWord: { paddingHorizontal: 2 },
   rule: { alignSelf: 'stretch', height: 2.5, borderRadius: radii.pill, marginTop: -1 },
-  badge: { height: BADGE, alignItems: 'center', gap: spacing.xs + 1, paddingHorizontal: spacing.sm + 2, borderRadius: radii.pill },
+  badge: { height: KICKER, alignItems: 'center', gap: spacing.xs + 1, paddingHorizontal: spacing.sm + 2, borderRadius: radii.pill },
+  noteText: { fontSize: typography.sizes.text, lineHeight: 23, fontWeight: typography.weights.semibold, flexShrink: 1 },
   badgeText: { fontSize: typography.sizes.text, lineHeight: 23, fontWeight: typography.weights.bold, letterSpacing: 1.2, textTransform: 'uppercase' },
 });

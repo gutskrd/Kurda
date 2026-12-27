@@ -16,6 +16,7 @@ import { useI18n } from '../i18n/I18nContext';
 import { useDirection } from '../reports/direction';
 import { ScrollView } from '../theme/Scroll';
 import { DRAG_SLOP, duration } from '../theme/motion';
+import { leaveMs } from '../theme/sheetMotion';
 import { ON_MEDIA } from '../theme/MediaGlass';
 import { fetchAhead } from '../theme/Picture';
 import { Pressable, ReachReset } from '../theme/Pressable';
@@ -379,7 +380,7 @@ function usePullAway({ height, onPull, onAway }: { height: number; onPull: (pull
         .onEnd((e, done) => {
           const speed = letGo(e.velocityY, movedAt.get());
           if (done && shouldDismiss(pull.get(), speed, height)) {
-            pull.set(glide(height, duration.base, (finished) => finished && scheduleOnRN(away)));
+            pull.set(glide(height, leaveMs(height - pull.get(), speed, duration.base, duration.quick), (finished) => finished && scheduleOnRN(away)));
             return;
           }
           scheduleOnRN(say, false);

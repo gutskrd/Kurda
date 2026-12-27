@@ -1,11 +1,13 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { AccessibilityInfo, Animated, StyleSheet, View } from 'react-native';
+import Moving from 'react-native-reanimated';
 import { Pressable } from '../../theme/Pressable';
 import { liftTile, placeTile, scriptDialect, tileAnswer } from '@kurda/shared';
 import { MIN_TOUCH_TARGET } from '../../a11y/a11y';
 import { useReducedMotion } from '../../a11y/useReducedMotion';
 import { haptic, stayStill } from '../../feedback/haptics';
 import { useI18n } from '../../i18n/I18nContext';
+import { useCloseUp } from '../../theme/closeUp';
 import { springTo } from '../../theme/animate';
 import { Icon } from '../../theme/Icon';
 import { AnswerMotion } from '../../theme/MotionParts';
@@ -62,6 +64,7 @@ export function WordBank({ bank, placed, onChange, disabled, verdict = null, lin
   const valley = useValley();
   const { t } = useI18n();
   const reduce = useReducedMotion();
+  const closeUp = useCloseUp();
   const root = useRef<View>(null);
   const slots = useRef(new Map<number, View | null>());
   const onLine = useRef(new Map<number, View | null>());
@@ -159,26 +162,27 @@ export function WordBank({ bank, placed, onChange, disabled, verdict = null, lin
           ))}
           <View style={[styles.flow, { flexDirection: flow }]} onLayout={(e) => setLineHeight(e.nativeEvent.layout.height)} testID="word-line">
             {placed.map((index) => (
-              <Tile
-                key={index}
-                ref={(el: View | null) => {
-                  onLine.current.set(index, el);
-                }}
-                label={bank[index]}
-                state={lineState}
-                disabled={disabled || flying(index)}
-                onPress={() => lift(index)}
-                accessibilityHint={t('lesson.tiles.removeHint')}
-                faceStyle={styles.face}
-                textStyle={words}
-                style={flying(index) ? styles.hidden : null}
-              />
+              <Moving.View key={index} layout={closeUp}>
+                <Tile
+                  ref={(el: View | null) => {
+                    onLine.current.set(index, el);
+                  }}
+                  label={bank[index]}
+                  state={lineState}
+                  disabled={disabled || flying(index)}
+                  onPress={() => lift(index)}
+                  accessibilityHint={t('lesson.tiles.removeHint')}
+                  faceStyle={styles.face}
+                  textStyle={words}
+                  style={flying(index) ? styles.hidden : null}
+                />
+              </Moving.View>
             ))}
           </View>
         </View>
       </AnswerMotion>
 
-      <View style={[styles.flow, styles.bank, { flexDirection: flow }]} testID="word-bank">
+      <Moving.View layout={closeUp} style={[styles.flow, styles.bank, { flexDirection: flow }]} testID="word-bank">
         {bank.map((word, index) => {
           const gone = placed.includes(index) || flying(index);
           return (
@@ -204,7 +208,7 @@ export function WordBank({ bank, placed, onChange, disabled, verdict = null, lin
             </View>
           );
         })}
-      </View>
+      </Moving.View>
 
       {flights.map((f) =>
         f.from && f.to ? <FlyingTile key={f.id} word={bank[f.index] ?? ''} from={f.from} to={f.to} rtl={rtl} onLand={() => land(f.id)} /> : null,
@@ -220,7 +224,7 @@ function FlyingTile({ word, from, to, rtl, onLand }: { word: string; from: Rect;
   const landed = useRef(onLand);
   landed.current = onLand;
   useEffect(() => {
-    const run = Animated.parallel([springTo(x, to.x, 'release'), springTo(y, to.y, 'release')]);
+    const run = Animated.parallel([springTo(x, to.x, 'release', 0, 'points'), springTo(y, to.y, 'release', 0, 'points')]);
     run.start(({ finished }) => {
       if (finished) landed.current();
     });

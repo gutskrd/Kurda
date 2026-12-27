@@ -198,6 +198,28 @@ describe('the new word’s badge', () => {
   });
 });
 
+describe('what a question is besides the next one', () => {
+  const plain: Exercise = { id: 'n1', type: 'multiple_choice', ask: 'meaning', prompt: 'Erê.', options: ['Yes.', 'No.'] };
+
+  it.each([
+    ['from an earlier lesson', { review: true }, 'From an earlier lesson'],
+    ['one most learners miss', { hard: true }, 'A hard one'],
+  ])('stands in the lesson name’s place when it is %s', async (_what, flag, words) => {
+    play([{ ...plain, ...flag }], { title: 'Silav!' });
+    expect((await screen.findByTestId('lesson-note')).textContent).toBe(words);
+    expect(screen.queryByTestId('lesson-title')).toBeNull();
+  });
+
+  it('says so when a missed one comes back', async () => {
+    play([plain], { title: 'Silav!', routes: { 'POST /sessions/s1/answers': ok({ verdict: 'wrong', accepted: false, duplicate: false, correction: 'Yes.' }) } });
+    fireEvent.click(await screen.findByRole('radio', { name: 'No.' }));
+    expect(screen.queryByTestId('lesson-note')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Check' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Continue' }));
+    expect((await screen.findByTestId('lesson-note')).textContent).toBe('One more try');
+  });
+});
+
 describe('the gap in a line', () => {
   const missing: Exercise = { id: 'g', type: 'multiple_choice', ask: 'missing', prompt: 'Ez ___ im.', options: ['baş', 'silav', 'Hamo'] };
 

@@ -67,6 +67,15 @@ describe('the sheet on an iPhone', () => {
     expect(system.sheet).toMatchObject({ stackPresentation: 'formSheet', sheetAllowedDetents: 'fitToContents', sheetGrabberVisible: true });
   });
 
+  it('is what a screen reader hears, also over a page that is a modal itself', async () => {
+    renderWithProviders(
+      <BottomSheet visible onClose={vi.fn()} title="Rojda" testID="who-saw">
+        <Text>Silav</Text>
+      </BottomSheet>,
+    );
+    expect((await screen.findByTestId('who-saw')).getAttribute('aria-modal')).toBe('true');
+  });
+
   it('keeps a list under its title: the body’s first child is bare room, where the system finds no scroll view to stretch', async () => {
     renderWithProviders(
       <BottomSheet visible onClose={vi.fn()} title="Rojda" testID="people">

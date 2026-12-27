@@ -13,7 +13,7 @@ import type { TranslationKey } from '../../i18n/translations';
 import { VERDICT_TIMING, feedbackTitle, type Feedback } from '../player';
 import { useAudio, type AudioControls } from '../useAudio';
 import { useReducedMotion } from '../../a11y/useReducedMotion';
-import { MIN_TOUCH_TARGET } from '../../a11y/a11y';
+import { MIN_TOUCH_TARGET, decorative } from '../../a11y/a11y';
 import { springTo, timing } from '../../theme/animate';
 import { duration, pressedDim } from '../../theme/motion';
 import { Icon } from '../../theme/Icon';
@@ -78,6 +78,8 @@ interface Props {
   missLine?: TranslationKey | null;
   /** A right first answer to an item most learners at this level miss, which earns a word of its own. */
   hardWon?: boolean;
+  /** How much of the page above the verdict lies over beyond what Check took, in points; 0 once it has gone. */
+  onCover?: (points: number) => void;
 }
 
 /**
@@ -95,34 +97,37 @@ interface Props {
  * a miss (curious, never sad) and at run milestones. Under Reduce Motion the bar fades in and the badge does not pop.
  * Both stay clear of the home indicator.
  */
-export function FeedbackFooter({
-  feedback,
-  canCheck,
-  submitting,
-  onCheck,
-  onContinue,
-  answersItself = false,
-  staged = false,
-  standIn = null,
-  answerInPlace = false,
-  dialect,
-  meaningAnswer = null,
-  hint = null,
-  praise = null,
-  onWhy,
-  putOff = null,
-  putAway = null,
-  lastHeart = false,
-  missLine = null,
-  hardWon = false,
-}: Props) {
+export function FeedbackFooter(props: Props): React.JSX.Element {
+  const { feedback, canCheck, submitting, onCheck, answersItself = false, putOff = null, putAway = null, onCover } = props;
+  // The last verdict goes on being drawn while it slides away, as it was.
+  const last = useRef(props);
+  if (feedback) last.current = props;
+  const {
+    feedback: shown,
+    onContinue,
+    staged = false,
+    standIn = null,
+    answerInPlace = false,
+    dialect,
+    meaningAnswer = null,
+    hint = null,
+    praise = null,
+    onWhy,
+    lastHeart = false,
+    missLine = null,
+    hardWon = false,
+  } = last.current;
   const { colors } = useTheme();
   const valley = useValley();
   const { t } = useI18n();
   const reduce = useReducedMotion();
   const slide = useRef(new Animated.Value(0)).current;
   const [height, setHeight] = useState(0);
+  const [barHeight, setBarHeight] = useState(0);
+  const [stage, setStage] = useState<'away' | 'rising' | 'up' | 'leaving'>('away');
   const model = useAudio(feedback?.modelAudioUrl);
+  const hears = useRef(false);
+  if (feedback) hears.current = model.supported;
   const { bottom } = useBarRoom(spacing.lg);
   const dir = useDirection();
   const kurdish: TextStyle = isSoraniDialect(dialect) ? { writingDirection: 'rtl' } : { writingDirection: 'ltr' };
@@ -130,15 +135,25 @@ export function FeedbackFooter({
   const meaning = meaningAnswer ? meaningText(meaningAnswer) : null;
   const answerStyle: TextStyle = meaning ? meaning.style : kurdish;
 
-  // Springs up from below as the verdict arrives; fades in place under Reduce Motion.
+  // Springs up from below over Check as the verdict arrives, and slides back down off it; fades in place under Reduce Motion.
+  const shownBefore = useRef(false);
   useEffect(() => {
-    slide.stopAnimation();
-    slide.setValue(0);
-    if (!feedback) return;
-    const run = reduce ? timing(slide, 1, duration.base) : springTo(slide, 1, 'release');
-    run.start();
+    if (!feedback && !shownBefore.current) return;
+    shownBefore.current = feedback !== null;
+    setStage(feedback ? 'rising' : 'leaving');
+    if (feedback) slide.setValue(0);
+    const run = !feedback || reduce ? timing(slide, feedback ? 1 : 0, duration.base) : springTo(slide, 1, 'release');
+    run.start(({ finished }) => {
+      if (!finished) return;
+      setStage(feedback ? 'up' : 'away');
+      if (!feedback) setHeight(0);
+    });
     return () => run.stop();
   }, [feedback, slide, reduce]);
+  // The verdict lies over the page instead of pushing it up, so nothing in it is cut off before the verdict is there.
+  const covered = Math.max(0, height - barHeight);
+  useEffect(() => onCover?.(covered), [covered, onCover]);
+  useEffect(() => () => onCover?.(0), [onCover]);
 
   // The native recording plays a moment after the verdict once loaded, except for a spoken answer (just heard beside
   // it) or when the learner asked for quiet.
@@ -159,18 +174,29 @@ export function FeedbackFooter({
   }, [feedback, loaded, play]);
 
   // One sentence for screen readers: the verdict in the reader's words, then the praise.
-  const verdict = feedback ? t(feedbackTitle(feedback)) : '';
+  const verdict = shown ? t(feedbackTitle(shown)) : '';
   const spoken = praise ? `${verdict}. ${praise}` : verdict;
   // Android reads the verdict's live region as it appears; iOS has no live regions, so VoiceOver is told the verdict.
   useEffect(() => {
     if (feedback && Platform.OS === 'ios') AccessibilityInfo.announceForAccessibility?.(spoken);
   }, [feedback, spoken]);
 
-  if (!feedback) {
-    // Nothing to show (self-submitting pairs): no bar, only the room at the foot.
-    const bare = answersItself && !putAway && !putOff;
-    return (
-      <View style={[styles.footer, { paddingBottom: bottom }, !bare && { backgroundColor: valley.bar, borderTopColor: valley.line, borderTopWidth: EDGE }]}>
+  // Nothing to show (self-submitting pairs): no bar, only the room at the foot.
+  const bare = answersItself && !putAway && !putOff;
+  const bar =
+    feedback && stage === 'up' ? null : (
+      <View
+        key="bar"
+        onLayout={(e) => setBarHeight(e.nativeEvent.layout.height)}
+        style={[
+          styles.footer,
+          { paddingBottom: bottom },
+          !bare && { backgroundColor: valley.bar, borderTopColor: valley.line, borderTopWidth: EDGE },
+          feedback && styles.over,
+          feedback && styles.untouched,
+        ]}
+        {...(feedback ? decorative() : null)}
+      >
         {putAway ? (
           // Shown where the learner is looking, long enough to change their mind.
           <View style={[styles.aside, { flexDirection: dir.row }]} accessibilityLiveRegion="polite">
@@ -196,16 +222,16 @@ export function FeedbackFooter({
         {answersItself ? null : <TileButton label={t('lesson.check')} busy={submitting} disabled={!canCheck} onPress={onCheck} />}
       </View>
     );
-  }
+  if (!shown || (!feedback && stage === 'away')) return <View>{bar}</View>;
 
-  const good = feedback.accepted;
+  const good = shown.accepted;
   const tint = good ? colors.success : colors.danger;
   const headline = praise ?? verdict;
   // From just below the screen: its own height once measured, and further than any sheet until then.
   const translateY = reduce ? 0 : slide.interpolate({ inputRange: [0, 1], outputRange: [height || 600, 0] });
-  const typed = TYPED.has(feedback.exerciseType) && feedback.given !== undefined && !!feedback.correction;
-  const diff = typed ? answerDiff(feedback.given!, feedback.correction!, meaningAnswer ?? undefined) : null;
-  const voice = staged ? null : knownVoice(feedback.modelAudioVoice);
+  const typed = TYPED.has(shown.exerciseType) && shown.given !== undefined && !!shown.correction;
+  const diff = typed ? answerDiff(shown.given!, shown.correction!, meaningAnswer ?? undefined) : null;
+  const voice = staged ? null : knownVoice(shown.modelAudioVoice);
 
   // Hevalo in his window when he comes in to react; otherwise quiet in his round portrait with the verdict's mark.
   const inWindow = !!standIn && !voice;
@@ -235,27 +261,30 @@ export function FeedbackFooter({
           <Compared label={t('lesson.fb.yours')} segments={diff.given} kurdish={answerStyle} lang={meaning?.lang} row={dir.row} />
           <Compared label={t('lesson.fb.right')} segments={diff.expected} kurdish={answerStyle} lang={meaning?.lang} row={dir.row} />
         </View>
-      ) : feedback.correction && !answerInPlace ? (
+      ) : shown.correction && !answerInPlace ? (
         <View style={styles.answer}>
           <Text style={[styles.answerLabel, dir.text, { color: tint }]}>{t('lesson.answer')}</Text>
           <Text style={[styles.answerValue, meaning ? meaning.style : dir.free, { color: colors.textPrimary }]} accessibilityLanguage={meaning?.lang}>
-            {feedback.correction}
+            {shown.correction}
           </Text>
         </View>
       ) : null}
       {hint ? <Text style={[styles.note, dir.text, { color: colors.textPrimary }]}>{hint}</Text> : null}
       {hardWon ? <Text style={[styles.note, dir.text, { color: colors.textPrimary }]}>{t('lesson.hardOneRight')}</Text> : null}
-      {feedback.comesBack ? <Text style={[styles.note, dir.text, { color: colors.textPrimary }]}>{t('lesson.comesBack')}</Text> : null}
+      {shown.comesBack ? <Text style={[styles.note, dir.text, { color: colors.textPrimary }]}>{t('lesson.comesBack')}</Text> : null}
       {missLine ? <Text style={[styles.note, dir.text, { color: colors.textSecondary }]}>{t(missLine)}</Text> : null}
       {lastHeart ? <Text style={[styles.note, dir.text, { color: colors.textPrimary }]}>{t('hearts.last')}</Text> : null}
     </View>
   );
 
-  return (
+  const banner = (
     <Animated.View
+      key="verdict"
       onLayout={(e) => setHeight(e.nativeEvent.layout.height)}
       style={[
         styles.banner,
+        styles.over,
+        !feedback && styles.untouched,
         {
           paddingBottom: bottom,
           backgroundColor: good ? valley.greenWash : valley.wrongWash,
@@ -264,6 +293,7 @@ export function FeedbackFooter({
         { opacity: reduce ? slide : 1, transform: [{ translateY }] },
       ]}
       testID="lesson-verdict"
+      {...(feedback ? null : decorative())}
     >
       {inWindow ? (
         <View style={[styles.withFace, { flexDirection: dir.row }]}>
@@ -276,12 +306,12 @@ export function FeedbackFooter({
       ) : (
         verdictBlock
       )}
-      {model.supported ? (
+      {hears.current ? (
         <HearIt
           voice={voice}
           model={model}
-          source={feedback.modelAudioUrl}
-          text={feedback.correction}
+          source={shown.modelAudioUrl}
+          text={shown.correction}
           tone={good ? 'success' : 'danger'}
           row={dir.row}
           rtl={dir.rtl}
@@ -300,6 +330,12 @@ export function FeedbackFooter({
       ) : null}
       <TileButton label={t('common.continue')} tone={good ? 'success' : 'danger'} onPress={onContinue} />
     </Animated.View>
+  );
+  return (
+    <View style={feedback ? [styles.place, { height: Math.max(height, barHeight), marginTop: -covered }] : null}>
+      {bar}
+      {banner}
+    </View>
   );
 }
 
@@ -435,6 +471,10 @@ function HearIt({
 
 const styles = StyleSheet.create({
   footer: { paddingHorizontal: spacing.md, paddingTop: spacing.md - 2, gap: spacing.sm },
+  /** Where the verdict stands: the page keeps the room it had over Check, and its touches beside the verdict. */
+  place: { pointerEvents: 'box-none' },
+  over: { position: 'absolute', left: 0, right: 0, bottom: 0 },
+  untouched: { pointerEvents: 'none' },
   aside: { alignItems: 'center', gap: spacing.md, minHeight: MIN_TOUCH_TARGET },
   centred: { justifyContent: 'center' },
   asideText: { flexShrink: 1, fontSize: typography.sizes.text },

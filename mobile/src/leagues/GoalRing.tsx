@@ -62,6 +62,7 @@ export function GoalRing({
     run.start();
     return () => run.stop();
   }, [f, reduce, shown]);
+  const closed = shown.interpolate({ inputRange: [0.8, 1], outputRange: [0, 1], extrapolate: 'clamp' });
   const offset = shown.interpolate({ inputRange: [0, 1], outputRange: [c, 0] });
   // Its own gradient id, so a ring on a screen behind this one does not own this fill (web build).
   const ref = useRef<string | null>(null);
@@ -103,7 +104,10 @@ export function GoalRing({
       </Svg>
       <View style={styles.center} pointerEvents="none">
         {met ? (
-          <Icon name="seal-check" size={Math.round(size * (showNumbers ? 0.3 : 0.45))} color={tint[1]} />
+          // It comes as the ring closes, not before.
+          <Animated.View style={{ opacity: closed, transform: [{ scale: closed.interpolate({ inputRange: [0, 1], outputRange: [0.6, 1] }) }] }}>
+            <Icon name="seal-check" size={Math.round(size * (showNumbers ? 0.3 : 0.45))} color={tint[1]} />
+          </Animated.View>
         ) : showNumbers ? (
           <>
             <Text style={[styles.xp, { color: colors.textPrimary, fontSize: size >= 100 ? typography.sizes.title : typography.sizes.text }]} numberOfLines={1}>

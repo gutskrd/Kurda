@@ -25,3 +25,29 @@ describe('a hard one', () => {
     expect(view.queryByText('That was a hard one, and you got it.')).toBeNull();
   });
 });
+
+describe('the verdict over the page', () => {
+  type Measured = Element & { __reactLayoutHandler?: (event: unknown) => void };
+  const measure = (el: Element, height: number): void => {
+    for (let at: Element | null = el; at; at = at.parentElement) {
+      const told = (at as Measured).__reactLayoutHandler;
+      if (told) return act(() => told({ nativeEvent: { layout: { x: 0, y: 0, width: 393, height } } }));
+    }
+  };
+
+  it('says how much more of the page it lies over than Check did, and gives it back when it goes', async () => {
+    const onCover = vi.fn();
+    const view = renderWithProviders(<FeedbackFooter feedback={null} {...props} onCover={onCover} />);
+    measure(view.getByRole('button', { name: 'Check' }), 90);
+    expect(onCover).toHaveBeenLastCalledWith(0);
+    view.rerender(<FeedbackFooter feedback={{ verdict: 'correct', accepted: true }} {...props} onCover={onCover} />);
+    await act(async () => undefined);
+    measure(view.getByTestId('lesson-verdict'), 160);
+    expect(onCover).toHaveBeenLastCalledWith(70);
+    view.rerender(<FeedbackFooter feedback={null} {...props} onCover={onCover} />);
+    await act(async () => undefined);
+    expect(onCover).toHaveBeenLastCalledWith(0);
+    expect(view.queryByTestId('lesson-verdict')).toBeNull();
+    expect(view.getByRole('button', { name: 'Check' })).toBeTruthy();
+  });
+});

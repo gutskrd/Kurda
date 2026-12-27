@@ -10,7 +10,7 @@ import { Pressable } from '../theme/Pressable';
 import { PressableScale, heldDim } from '../theme/MotionParts';
 import { Icon } from '../theme/Icon';
 import { usePageWidth } from '../theme/pageWidth';
-import { settle } from '../theme/settle';
+import { letGo, settle } from '../theme/settle';
 import { useSteady } from '../theme/useSteady';
 import { useTakesTouch } from '../theme/useTakesTouch';
 import { useTheme } from '../theme/ThemeProvider';
@@ -402,6 +402,7 @@ function SmallPrint({ picture, at, row, chosen, onShow }: { picture: ComposerPic
   const x = useSharedValue(placeAt(at, across, width, rtl).x);
   const y = useSharedValue(placeAt(at, across, width, rtl).y);
   const from = useSharedValue({ x: 0, y: 0 });
+  const movedAt = useSharedValue(0);
   const size = useSharedValue(1);
 
   // It goes to its place whenever that changes, unless a finger has it.
@@ -429,6 +430,7 @@ function SmallPrint({ picture, at, row, chosen, onShow }: { picture: ComposerPic
         .onUpdate((e) => {
           x.set(from.get().x + e.translationX);
           y.set(from.get().y + e.translationY);
+          movedAt.set(Date.now());
           const now = order.get();
           const over = placeNear(x.get(), y.get(), now.length, across, width, rtl);
           if (now.indexOf(id) === over) return;
@@ -436,16 +438,16 @@ function SmallPrint({ picture, at, row, chosen, onShow }: { picture: ComposerPic
           order.set([...others.slice(0, over), id, ...others.slice(over)]);
           scheduleOnRN(tick);
         })
-        .onEnd(() => {
+        .onEnd((e) => {
           const to = order.get().indexOf(id);
           const place = placeAt(Math.max(0, to), across, width, rtl);
           held.set(null);
-          x.set(settle(place.x));
-          y.set(settle(place.y));
+          x.set(settle(place.x, letGo(e.velocityX, movedAt.get())));
+          y.set(settle(place.y, letGo(e.velocityY, movedAt.get())));
           size.set(settle(1));
           scheduleOnRN(putDown, id, to);
         }),
-    [order, held, across, width, rtl, pickUp, tick, putDown, id, x, y, from, size],
+    [order, held, across, width, rtl, pickUp, tick, putDown, id, x, y, from, size, movedAt],
   );
   const taken = useTakesTouch('any');
   const stands = useAnimatedStyle(() => ({

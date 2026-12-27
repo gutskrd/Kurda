@@ -3001,9 +3001,9 @@ export const ar: Catalog = {
   'badges.mirari.how': 'أجبت عن كل سؤال في مراجعة كاملة إجابة صحيحة من المرة الأولى، حتى آخر حرف.',
   'badges.mirari.hint': 'ولا زلّة واحدة، من الإجابة الأولى إلى الأخيرة.',
   // ---- end mobile-ranks ----
-  'lesson.secondTry': 'محاولة أخرى: للتدريب فقط، لا تغيّر نتيجتك',
-  'lesson.reviewItem': 'من درس سابق: مراجعة سريعة حتى يبقى في ذهنك',
-  'lesson.hardOne': 'سؤال صعب: كثيرون يخطئون فيه أول مرة، فخذ وقتك',
+  'lesson.secondTry': 'محاولة أخرى',
+  'lesson.reviewItem': 'من درس سابق',
+  'lesson.hardOne': 'سؤال صعب',
   'lesson.hardOneRight': 'كان سؤالًا صعبًا، وأجبت عنه.',
   'lesson.inARow': '{count} على التوالي',
   'lesson.comesBack': 'سيعود هذا السؤال بعد قليل.',

@@ -172,6 +172,8 @@ export const Easing = {
   back: () => still,
 };
 
+/** A view that would move over to its new place is simply there. */
+export const LinearTransition = { duration: () => LinearTransition, easing: () => LinearTransition };
 export const runOnJS = <F extends (...args: never[]) => unknown>(work: F): F => work;
 export const runOnUI = runOnJS;
 

@@ -32,6 +32,12 @@ appId: app.hevalo.mobile
 - takeScreenshot: 12-sheet
 - tapOn: Close
 - openLink: hevalo://app/settings
+- tapOn: Content and display.*
+- scrollUntilVisible: { element: On your home screen.*, direction: DOWN, timeout: 30000, speed: 40 }
+- tapOn: On your home screen.*
+- waitForAnimationToEnd: { timeout: 6000 }
+- takeScreenshot: 12-window
+- openLink: hevalo://app/settings
 - tapOn: { id: quick-appearance }
 - waitForAnimationToEnd: { timeout: 6000 }
 - tapOn: { id: quick-appearance }

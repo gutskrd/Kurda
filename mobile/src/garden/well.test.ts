@@ -1,8 +1,10 @@
-import { describe, expect, it } from 'vitest';
+// @vitest-environment jsdom
+import { act, cleanup, renderHook } from '@testing-library/react';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { en } from '../i18n/catalogues/en';
 import { interpolate } from '../i18n/format';
 import type { TranslationKey } from '../i18n/translations';
-import { minutesWords, waitWords, wellClock } from './well';
+import { minutesWords, useWellFull, waitWords, wellClock } from './well';
 
 /* The well’s clock as the phone shows it: the countdown and the waits in words. */
 
@@ -33,5 +35,32 @@ describe('the well’s waits in words', () => {
   it('rounds a wait up to the minute, and never says nothing is left while something is', () => {
     expect(waitWords(t, 14 * MINUTE + 1, number)).toBe('15 min');
     expect(waitWords(t, 500, number)).toBe('1 min');
+  });
+});
+
+describe('whether the well is full', () => {
+  beforeEach(() => void vi.useFakeTimers());
+  afterEach(() => {
+    cleanup();
+    vi.useRealTimers();
+  });
+
+  it('changes once, as the wait runs out, and draws nothing in between', () => {
+    let drawn = 0;
+    const at = Date.now();
+    const { result } = renderHook(() => {
+      drawn += 1;
+      return useWellFull(5 * MINUTE, at);
+    });
+    expect(result.current).toBe(false);
+    act(() => vi.advanceTimersByTime(5 * MINUTE - 1));
+    expect([result.current, drawn]).toEqual([false, 1]);
+    act(() => vi.advanceTimersByTime(1));
+    expect([result.current, drawn]).toEqual([true, 2]);
+  });
+
+  it('is so at once with nothing to wait for', () => {
+    expect(renderHook(() => useWellFull(null, Date.now())).result.current).toBe(true);
+    expect(renderHook(() => useWellFull(0, Date.now())).result.current).toBe(true);
   });
 });

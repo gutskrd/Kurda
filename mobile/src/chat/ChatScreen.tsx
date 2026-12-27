@@ -16,6 +16,7 @@ import { radii, spacing, typography } from '../theme/tokens';
 import { MIN_TOUCH_TARGET } from '../a11y/a11y';
 import { ErrorRetry, GradientBackground } from '../theme/glass';
 import { Icon } from '../theme/Icon';
+import { Reveal } from '../theme/Reveal';
 import { showNotice } from '../theme/notice';
 import type { TextInput } from '../theme/Text';
 import { useTheme } from '../theme/ThemeProvider';
@@ -546,7 +547,7 @@ export function ChatScreen({
                   onEndReached={() => void loadOlder()}
                   onEndReachedThreshold={0.4}
                   // Under the newest message, where theirs is about to land (an inverted list's header is its foot).
-                  ListHeaderComponent={<TypingBubble names={typing} face={{ id: userId, name, photoUrl: face }} />}
+                  ListHeaderComponent={<TypingBubble newest={newestFirst[0]?.id} names={typing} face={{ id: userId, name, photoUrl: face }} />}
                   // Above the oldest message held: the older ones on their way.
                   ListFooterComponent={<PageFoot state={loadingOlder ? 'loading' : olderFailed ? 'failed' : 'more'} onRetry={() => void loadOlder(true)} />}
                   renderItem={({ item }) => {
@@ -596,7 +597,7 @@ export function ChatScreen({
             </View>
           ) : (
             <View onLayout={footBar} style={[styles.foot, { paddingBottom: bottom, borderTopColor: colors.separator }]}>
-              {answering ? <ReplyStrip key={answering.id} quote={answering} onClose={() => setReplyTo(null)} /> : null}
+              <Reveal open={answering !== null}>{answering ? <ReplyStrip key={answering.id} quote={answering} onClose={() => setReplyTo(null)} /> : null}</Reveal>
               <MentionPeople of={naming} />
               <View style={[styles.inputRow, { flexDirection: dir.row }]}>
                 {canGiveGifts(user) ? (

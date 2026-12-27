@@ -3003,9 +3003,9 @@ export const sv: Catalog = {
   'badges.mirari.how': 'Du fick rätt på varje svar i en hel repetition på första försöket, in i minsta bokstav.',
   'badges.mirari.hint': 'Inte en enda miss, från första svaret till det sista.',
   // ---- end mobile-ranks ----
-  'lesson.secondTry': 'Ett försök till: bara för övning, resultatet ändras inte',
-  'lesson.reviewItem': 'Från en tidigare lektion: en snabb tillbakablick så att det fastnar',
-  'lesson.hardOne': 'En svår en: många missar den först, så ta god tid på dig',
+  'lesson.secondTry': 'Ett försök till',
+  'lesson.reviewItem': 'Från en tidigare lektion',
+  'lesson.hardOne': 'En svår en',
   'lesson.hardOneRight': 'Den var svår, och du klarade den.',
   'lesson.inARow': '{count} i rad',
   'lesson.comesBack': 'Den här kommer tillbaka om en liten stund.',

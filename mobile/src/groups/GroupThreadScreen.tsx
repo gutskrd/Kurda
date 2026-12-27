@@ -5,6 +5,7 @@ import { FlatList, ScrollView } from '../theme/Scroll';
 import { showNotice } from '../theme/notice';
 import { Text, type TextInput } from '../theme/Text';
 import { Pressable } from '../theme/Pressable';
+import { Reveal } from '../theme/Reveal';
 import {
   canModerateGroup,
   giftSenderName,
@@ -765,7 +766,7 @@ export function GroupThreadScreen({
                   onEndReached={() => void loadOlder()}
                   onEndReachedThreshold={0.4}
                   // Under the newest message, where theirs is about to land (an inverted list's head is its foot).
-                  ListHeaderComponent={<TypingBubble names={typing} named />}
+                  ListHeaderComponent={<TypingBubble newest={newestFirst[0]?.id} names={typing} named />}
                   // The top of the history: older messages on their way, or above everything held, who cleared the chat.
                   ListFooterComponent={
                     loadingOlder || olderFailed ? (
@@ -824,7 +825,7 @@ export function GroupThreadScreen({
             </View>
           ) : (
             <View onLayout={footBar} style={[styles.foot, { paddingBottom: bottom, borderTopColor: colors.separator }]}>
-              {answering ? <ReplyStrip key={answering.id} quote={answering} onClose={() => setReplyTo(null)} /> : null}
+              <Reveal open={answering !== null}>{answering ? <ReplyStrip key={answering.id} quote={answering} onClose={() => setReplyTo(null)} /> : null}</Reveal>
               <MentionPeople of={naming} />
               <View style={[styles.inputRow, { flexDirection: dir.row }]}>
                 {canGiveGifts(user) ? (

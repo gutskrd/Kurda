@@ -33,7 +33,7 @@ import { fontScaleCap, radii, spacing, typography } from '../theme/tokens';
 import { PickBurst, pictureOf } from './GardenScene';
 import { dailyWords, kindAbout, kindNamed, stageWords, towardWords } from './names';
 import { WellStatus } from './WellParts';
-import { minutesWords } from './well';
+import { minutesWords, type WellWait } from './well';
 
 /** How wide a thing's picture is drawn in its sheet, in points. */
 const DETAIL_SIDE = 150;
@@ -292,7 +292,8 @@ export function ThingDetail({
   builtWith,
   said,
   failed,
-  left,
+  filled,
+  wait,
   onFetch,
   onWater,
   onPick,
@@ -314,8 +315,9 @@ export function ThingDetail({
   builtWith?: readonly string[];
   said: string | null;
   failed: string | null;
-  /** milliseconds until the well is full again, 0 when it is; read only for the well */
-  left: number;
+  /** whether the well is full, and the wait it counts down until then; read only for the well */
+  filled: boolean;
+  wait: WellWait;
   onFetch: () => void;
   onWater: () => void;
   onPick: () => void;
@@ -391,7 +393,7 @@ export function ThingDetail({
     isTree(thing.kind) && cropGewherOf(thing.kind) > 0 ? t('garden.tree.cropGems', { count: number(cropGewherOf(thing.kind)) }) : null,
   ].filter((x): x is string => x !== null && x !== fact);
   // A grown tree with gems to pick still drinks toward its next crop, once they are picked.
-  const does = well ? (left <= 0 ? 'fetch' : null) : thing.ready ? 'pick' : placed && thing.toward !== null ? 'water' : null;
+  const does = well ? (filled ? 'fetch' : null) : thing.ready ? 'pick' : placed && thing.toward !== null ? 'water' : null;
   const button =
     does === 'fetch' ? (
       <ClayButton
@@ -472,7 +474,7 @@ export function ThingDetail({
       </View>
       <LooksReached thing={thing} reached={reached} number={number} onWear={onWear} />
       {named.meaning || state ? <Text style={[styles.line, styles.center, { color: colors.textSecondary }]}>{[named.meaning, state].filter(Boolean).join(' · ')}</Text> : null}
-      {well ? <WellStatus left={left} drops={well.drops} number={number} /> : null}
+      {well ? <WellStatus wait={wait} drops={well.drops} number={number} /> : null}
       {grows ? <Growing done={grows.done} of={grows.of} label={grows.label} number={number} /> : null}
       {fact ? (
         <Text style={[styles.line, styles.center, { color: colors.textPrimary }]} testID="garden-fact">

@@ -173,7 +173,9 @@ function Opened({ opening, tier, size, stageWidth, ink }: { opening: ChestOpenin
   // The celebration is timed from the landing, not the first frame.
   const reduce = useReducedMotion();
   const timing = celebrationPlan(reduce);
-  const moment = useCelebration({ sound: 'reward', delayMs: timing.travel ? LAND_MS - timing.hapticAtMs : 0 });
+  const landing = timing.travel ? LAND_MS - timing.hapticAtMs : 0;
+  const moment = useCelebration({ sound: 'reward', delayMs: landing });
+  const [skipped, setSkipped] = useState(false);
   useCelebrationHold(moment.playing);
   const { plan } = moment;
   // The hop, straight through the shared frames; a skip puts the chest down where it ends.
@@ -186,6 +188,7 @@ function Opened({ opening, tier, size, stageWidth, ink }: { opening: ChestOpenin
   }, [plan.travel, hop]);
   const skip = (): void => {
     hop.setValue(1);
+    setSkipped(true);
     moment.skip();
   };
   const n = (v: number): string => formatNumber(v, locale);
@@ -194,8 +197,8 @@ function Opened({ opening, tier, size, stageWidth, ink }: { opening: ChestOpenin
   const zer = opening.earnsZer ? opening.amount : 0;
   const first = opening.firstGewher ?? 0;
   const gemBalance = typeof opening.gewherBalance === 'number' ? opening.gewherBalance : null;
-  const zerShown = useCountUp(opening.balance, { from: Math.max(0, opening.balance - opening.amount), delayMs: plan.detailsDelayMs });
-  const gemsShown = useCountUp(gemBalance ?? 0, { from: Math.max(0, (gemBalance ?? 0) - gems), delayMs: plan.detailsDelayMs });
+  const zerShown = useCountUp(opening.balance, { from: Math.max(0, opening.balance - opening.amount), delayMs: landing + plan.detailsDelayMs, over: skipped });
+  const gemsShown = useCountUp(gemBalance ?? 0, { from: Math.max(0, (gemBalance ?? 0) - gems), delayMs: landing + plan.detailsDelayMs, over: skipped });
   // Only a known adult who could buy Hevalo+ here is told that a member's chest holds Zêr; anyone else just finishes.
   const { user } = useAuth();
   const canBuyPlus = useCanBuy('plus');

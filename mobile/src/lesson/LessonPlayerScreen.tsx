@@ -41,7 +41,7 @@ import { useHardwareBack } from '../navigation/hardwareBack';
 import { MIN_TOUCH_TARGET } from '../a11y/a11y';
 import { useModalSlide, useReducedMotion } from '../a11y/useReducedMotion';
 import { encodeAnswer } from './answers';
-import { BADGE, NewWordBadge } from './components/AskParts';
+import { AskNoteBadge, KICKER, NewWordBadge, type AskNote } from './components/AskParts';
 import { ExerciseSlide } from './components/ExerciseSlide';
 import { FeedbackFooter } from './components/FeedbackFooter';
 import { knownVoice, type CharacterReaction } from '../characters/SpeakingCharacter';
@@ -659,13 +659,15 @@ function SessionPlayerBody({
   // A miss whose right answer is an option on screen is marked there, so the bar does not say it again.
   const answerInPlace = !!ex && !!state.feedback && answerMarkedInPlace(ex, state.feedback);
 
-  // The verdict bar rises under the exercise and takes room from it: the scroll goes to the exercise's foot, where the
-  // options and the answer are, so neither the choice nor the right one is left hidden under the bar.
+  // The verdict rises over the exercise's foot, so the page is given that much more room under it and scrolls to its end,
+  // where the options and the answer are: neither the choice nor the right one is left hidden. The next starts at its top.
   const scroller = useRef<ScrollView>(null);
+  const [covered, setCovered] = useState(0);
   const grading = state.status === 'feedback';
   const keepAnswerInView = useCallback(() => {
     if (grading) scroller.current?.scrollToEnd({ animated: !reduceMotion });
   }, [grading, reduceMotion]);
+  useEffect(() => scroller.current?.scrollTo({ y: 0, animated: !reduceMotion }), [state.index, reduceMotion]);
 
   // A verdict arriving: haptic and sound (`feelAnswer`), the run updated, and its reaction chosen: a run milestone,
   // Hevalo on the first answer, or Kurdish praise for a right one.
@@ -901,8 +903,7 @@ function SessionPlayerBody({
   const lastHeart = !!fb?.heartLost && state.hearts?.left === 0;
   // The words this question introduces, shown in the lesson name's place: in a lesson, the first time it is asked.
   const fresh: NewWord[] | null = kind === 'lesson' && !reask && ex?.newWords && ex.newWords.length > 0 ? ex.newWords : null;
-  // A lesson with new words keeps the kicker line as tall as their badge, so nothing moves as it comes and goes.
-  const badged = kind === 'lesson' && state.exercises.some((e) => (e.newWords?.length ?? 0) > 0);
+  const note: AskNote | null = reask ? 'again' : ex?.review ? 'earlier' : ex?.hard ? 'hard' : null;
   const standIn: CharacterReaction | null =
     !fb || staged || fb.exerciseType === 'speaking'
       ? null
@@ -952,13 +953,6 @@ function SessionPlayerBody({
             </Pressable>
           ) : null}
         </View>
-        {reask ? (
-          <Text style={[styles.reask, dir.text, { color: colors.textSecondary }]}>{t('lesson.secondTry')}</Text>
-        ) : ex?.review ? (
-          <Text style={[styles.reask, dir.text, { color: colors.textSecondary }]}>{t('lesson.reviewItem')}</Text>
-        ) : ex?.hard ? (
-          <Text style={[styles.reask, dir.text, { color: colors.textSecondary }]}>{t('lesson.hardOne')}</Text>
-        ) : null}
         {state.hearts ? <HeartsHint top={headerHeight} gone={heartsOpen} /> : null}
 
       {state.hearts ? (
@@ -997,20 +991,19 @@ function SessionPlayerBody({
         </Modal>
       ) : null}
 
-      <ScrollView ref={scroller} onLayout={keepAnswerInView} contentContainerStyle={styles.body} keyboardShouldPersistTaps="handled">
-        {fresh ? (
-          // A new word in this question, shown in the lesson name's place in a line as tall, so nothing under it moves.
-          <View style={[styles.kickerRow, styles.badged]}>
+      <ScrollView ref={scroller} onLayout={keepAnswerInView} onContentSizeChange={keepAnswerInView} contentContainerStyle={styles.body} keyboardShouldPersistTaps="handled">
+        {/* One line over the questions: the lesson's name, or what this one is. It is always kept, so nothing under it moves. */}
+        <View style={styles.kickerRow}>
+          {note ? (
+            <AskNoteBadge note={note} />
+          ) : fresh ? (
             <NewWordBadge words={fresh} />
-          </View>
-        ) : title !== undefined ? (
-          // The lesson's name over its questions, staying put as they turn; its line is kept while it loads.
-          <View style={[styles.kickerRow, badged && styles.badged]}>
+          ) : title ? (
             <Text style={[styles.kicker, dir.free, { color: valley.redText }]} numberOfLines={1} testID="lesson-title">
-              {title ?? ' '}
+              {title}
             </Text>
-          </View>
-        ) : null}
+          ) : null}
+        </View>
         {/*
           Only the exercise turns, as the intro's slides do; the bar above and the footer below stay. Each step is its own
           slide, held as it leaves rather than redrawn, so it goes exactly as it stood (ExerciseSlide).
@@ -1039,6 +1032,7 @@ function SessionPlayerBody({
             ) : null}
           </SlideSwap>
         </SubmitAnswerContext.Provider>
+        <View style={{ height: covered }} />
       </ScrollView>
 
         {outOfHearts ? null : stall ? (
@@ -1087,6 +1081,7 @@ function SessionPlayerBody({
               lastHeart={lastHeart}
               missLine={missLine(state.feedback, misses, lastHeart)}
               hardWon={!!ex?.hard && !!state.feedback?.accepted && !reask}
+              onCover={setCovered}
             />
           </PressAtOnce>
         )}
@@ -1253,14 +1248,11 @@ const styles = StyleSheet.create({
   headerButton: { minWidth: MIN_TOUCH_TARGET, minHeight: MIN_TOUCH_TARGET, alignItems: 'center', justifyContent: 'center', marginHorizontal: -spacing.xs },
   round: { width: 36, height: 36, borderRadius: radii.pill, borderWidth: CARD.edge, alignItems: 'center', justifyContent: 'center' },
   pressed: { opacity: pressedDim },
-  reask: { fontSize: typography.sizes.text, paddingHorizontal: layout.gutter },
   progressWrap: { flex: 1 },
   body: { paddingHorizontal: layout.gutter, paddingTop: spacing.md + 6, paddingBottom: spacing.lg, flexGrow: 1 },
   // The lesson's name: small tracked capitals in red, just over the question.
   kicker: { fontSize: typography.sizes.text, lineHeight: 23, fontWeight: typography.weights.bold, letterSpacing: 1.4, textTransform: 'uppercase' },
-  kickerRow: { justifyContent: 'center', marginBottom: spacing.xs },
-  // The kicker's line, as tall as the "New word" badge that replaces it on some questions.
-  badged: { minHeight: BADGE },
+  kickerRow: { justifyContent: 'center', minHeight: KICKER, marginBottom: spacing.xs },
   tallying: { fontSize: typography.sizes.text },
   leaveBody: { fontSize: typography.sizes.text, lineHeight: 23 },
   leaveActions: { gap: spacing.sm, marginTop: spacing.sm },
