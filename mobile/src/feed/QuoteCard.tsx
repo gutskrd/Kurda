@@ -10,14 +10,15 @@ import { noticeTime } from '../notifications/inbox';
 import { Avatar } from '../profile/Avatar';
 import { useDirection } from '../reports/direction';
 import { shownName } from '../social/format';
-import { Icon } from '../theme/Icon';
+import { clock } from '../library/types';
+import { Icon, type IconName } from '../theme/Icon';
 import { inked } from '../theme/inked';
 import { Pressable } from '../theme/Pressable';
 import { useTheme } from '../theme/ThemeProvider';
 import { fontScaleCap, radii, spacing, typography } from '../theme/tokens';
 import { SealedName } from '../social/SealedName';
 
-/** The post a post quotes, as a small card under it: who wrote it and when, its start, a thumbnail, and whether it asks a poll. */
+/** The post a post quotes, as a small card under it: who wrote it and when, its start, a thumbnail, and whether it carries a voice or asks a poll. */
 
 /** The quoted author's face, the size of a line of the small words. */
 const FACE = 20;
@@ -37,7 +38,7 @@ export function quoteTall(quoted: PostQuoteView, width: number, letters: number)
   if (quoted.gone) return Math.max(GONE, line + 2 * spacing.ms);
   const wide = width - 2 * spacing.ms - (quoted.image ? THUMB + spacing.sm : 0);
   const lines = (text: string | null, most: number): number => (text ? Math.min(most, linesOf(text, typography.sizes.text * letters, wide)) : 0);
-  const words = (lines(quoted.title, 2) + lines(quoted.excerpt, 3)) * line + (quoted.poll ? line + spacing.sm : 0);
+  const words = (lines(quoted.title, 2) + lines(quoted.excerpt, 3)) * line + (quoted.poll || quoted.voice ? line + spacing.sm : 0);
   return Math.ceil(2 * spacing.ms + line + spacing.xs + Math.max(words, quoted.image ? THUMB : 0) + 2);
 }
 
@@ -76,6 +77,11 @@ export function QuoteCard({
 
   const name = quoted.author.unavailable ? t('account.unavailableByline') : shownName(quoted.author);
   const extra = quoted.pictures - 1;
+  const runs = quoted.voice ? digits(clock(quoted.voice.ms / 1000)) : null;
+  const chips: { icon: IconName; text: string }[] = [
+    ...(runs ? [{ icon: 'speaker' as const, text: runs }] : []),
+    ...(quoted.poll ? [{ icon: 'poll' as const, text: t('poll.name') }] : []),
+  ];
   const body = (
     <>
       <View style={[styles.head, { flexDirection: dir.row }]}>
@@ -103,10 +109,16 @@ export function QuoteCard({
               {quoted.excerpt}
             </Text>
           ) : null}
-          {quoted.poll ? (
-            <View style={[styles.pollChip, { flexDirection: dir.row, alignSelf: dir.row === 'row-reverse' ? 'flex-end' : 'flex-start', backgroundColor: ground }]}>
-              <Icon name="poll" size={14} color={soft} />
-              <Text maxFontSizeMultiplier={most} style={[styles.pollText, { color: soft }]}>{t('poll.name')}</Text>
+          {chips.length > 0 ? (
+            <View style={[styles.chips, { flexDirection: dir.row }]}>
+              {chips.map(({ icon, text }) => (
+                <View key={icon} style={[styles.chip, { flexDirection: dir.row, backgroundColor: ground }]}>
+                  <Icon name={icon} size={14} color={soft} />
+                  <Text maxFontSizeMultiplier={most} style={[styles.chipText, { color: soft }]}>
+                    {text}
+                  </Text>
+                </View>
+              ))}
             </View>
           ) : null}
         </View>
@@ -123,7 +135,7 @@ export function QuoteCard({
       </View>
     </>
   );
-  const words = quoted.title || quoted.excerpt;
+  const words = quoted.title || quoted.excerpt || (runs ? t('voice.label', { time: runs }) : null);
   const label = words ? `${t('quote.label', { name })}: ${words}` : t('quote.label', { name });
   if (!openable) {
     return (
@@ -157,8 +169,9 @@ const styles = StyleSheet.create({
   words: { flex: 1, minWidth: 0, gap: 2 },
   title: { lineHeight: LINE, fontSize: typography.sizes.text, fontWeight: typography.weights.semibold },
   excerpt: { fontSize: typography.sizes.text, lineHeight: LINE },
-  pollChip: { alignItems: 'center', gap: 4, marginTop: spacing.xs, paddingHorizontal: spacing.sm, paddingVertical: 2, borderRadius: radii.pill },
-  pollText: { lineHeight: LINE, fontSize: typography.sizes.text },
+  chips: { gap: spacing.xs, marginTop: spacing.xs },
+  chip: { alignItems: 'center', gap: 4, paddingHorizontal: spacing.sm, paddingVertical: 2, borderRadius: radii.pill },
+  chipText: { lineHeight: LINE, fontSize: typography.sizes.text },
   thumb: { width: THUMB, height: THUMB, borderRadius: radii.sm, overflow: 'hidden' },
   thumbImage: { width: THUMB, height: THUMB },
   more: { ...StyleSheet.absoluteFill, alignItems: 'center', justifyContent: 'center' },

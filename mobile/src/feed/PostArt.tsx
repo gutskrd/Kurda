@@ -18,7 +18,8 @@ import { PAGE_INK, WordsOnPaper, inkOver } from './PaperPage';
 import { PostOnPaper } from './PostPaper';
 import { usePageLetters } from './page/letters';
 import { sidesOf } from './postSides';
-import { feedImages, type FeedItem } from './types';
+import { VoiceMark } from './VoiceOnPaper';
+import { feedImages, voiceAlone, type FeedItem } from './types';
 
 /**
  * What a post is of, small: on a tile of the profile and a card of Community. Its first picture with its stickers, or its
@@ -53,6 +54,8 @@ export interface SmallPost {
   several: boolean;
   /** The other of two sides: its picture, or the words' paper. */
   other: { url: string; small?: string } | { paper: LetterPaper } | null;
+  /** It has its writer's voice beside what is shown. */
+  spoken: boolean;
 }
 
 export function smallPost(item: FeedItem): SmallPost {
@@ -67,6 +70,7 @@ export function smallPost(item: FeedItem): SmallPost {
     ink: first ? PAGE_INK.light : inkOver(paper),
     several: first ? pictures.length > 1 : !sides && (item.pages ?? 1) > 1,
     other: !sides ? null : first ? { paper } : pictures[0] ? { url: pictures[0].url, small: pictures[0].small } : null,
+    spoken: !!item.voice && !voiceAlone(item),
   };
 }
 
@@ -136,6 +140,7 @@ export function PostArt({
           least={LEAST}
         />
       )}
+      {voiceAlone(item) ? <VoiceMark voice={item.voice!} ink={small.ink} paper={small.paper} size={size} foot={bed} /> : null}
       {listed > 0 ? (
         <View style={[styles.answers, { bottom: foot, gap: between }]} pointerEvents="none" testID="small-answers">
           {answers.slice(0, listed).map((text, i) => (
@@ -153,17 +158,26 @@ export function PostArt({
   );
 }
 
-/** How many pictures or pages there are behind a small post, said for a screen reader; null for one. */
+/** What a small post has behind it, said for a screen reader: how many pictures or pages, and a voice; null for neither. */
 export function severalSaid(item: FeedItem, t: Translate): string | null {
   const pictures = feedImages(item).length;
-  if (pictures > 0) return pictures > 1 ? t('pictures.count', { count: pictures }) : null;
-  return (item.pages ?? 1) > 1 ? t('post.pageCount', { count: item.pages! }) : null;
+  const pages = pictures > 0 ? 1 : (item.pages ?? 1);
+  return (
+    [
+      pictures > 1 ? t('pictures.count', { count: pictures }) : null,
+      pages > 1 ? t('post.pageCount', { count: pages }) : null,
+      item.voice && !voiceAlone(item) ? t('voice.name') : null,
+    ]
+      .filter(Boolean)
+      .join(', ') || null
+  );
 }
 
-/** That there is more than is shown, in the top corner: a mark for several pictures or pages, or the other side small. */
+/** That there is more than is shown, in the top corner: a mark for several pictures or pages or for a voice, or the other side small. */
 export function SmallMark({ small, width }: { small: SmallPost; width: number }): React.JSX.Element | null {
   const dir = useDirection();
-  const { several, other, picture, paper, ink } = small;
+  const { several, other, picture, paper, ink, spoken } = small;
+  const mark = several ? 'pictures' : 'speaker';
   const corner = dir.rtl ? styles.left : styles.right;
   if (other) {
     const wide = otherWide(width);
@@ -174,13 +188,13 @@ export function SmallMark({ small, width }: { small: SmallPost; width: number })
       </View>
     );
   }
-  if (!several) return null;
+  if (!several && !spoken) return null;
   // Over what is printed at a paper's head it has the paper's own colour round it.
   const printed = !picture && paperPrintRoom(paper, PRINTED_AT).head > 0;
   return (
-    <View style={[styles.corner, corner, printed && [styles.chip, { backgroundColor: paperColors(paper).sheet }]]} pointerEvents="none" testID="small-several">
-      {picture ? <Icon name="pictures" size={SEVERAL + 2} color={PAGE_INK.dark} style={styles.rim} /> : null}
-      <Icon name="pictures" size={SEVERAL} color={ink} />
+    <View style={[styles.corner, corner, printed && [styles.chip, { backgroundColor: paperColors(paper).sheet }]]} pointerEvents="none" testID={several ? 'small-several' : 'small-voice'}>
+      {picture ? <Icon name={mark} size={SEVERAL + 2} color={PAGE_INK.dark} style={styles.rim} /> : null}
+      <Icon name={mark} size={SEVERAL} color={ink} />
     </View>
   );
 }
@@ -188,7 +202,7 @@ export function SmallMark({ small, width }: { small: SmallPost; width: number })
 /** The same mark on a written card. */
 export function SeveralMark({ item }: { item: FeedItem }): React.JSX.Element | null {
   const small = useMemo(() => smallPost(item), [item]);
-  return small.several ? <SmallMark small={small} width={0} /> : null;
+  return small.several || small.spoken ? <SmallMark small={small} width={0} /> : null;
 }
 
 /** A written sheet too small to read: its paper with a few lines in its ink. */

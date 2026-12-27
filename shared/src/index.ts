@@ -569,6 +569,7 @@ export * from './post-pages.js';
 export * from './post-poll.js';
 export * from './post-replies.js';
 export * from './post-tags.js';
+export * from './post-voice.js';
 /** Where a reader is in a post's slideshow, as both apps draw its dots. */
 export * from './slideshow.js';
 /** A few uploads at a time, the rest in turn. */

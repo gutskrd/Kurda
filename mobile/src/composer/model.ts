@@ -160,9 +160,14 @@ export function fromStoredDraft(draft: PostDraft, now: number = Date.now()): Com
       };
     })
     .filter((p): p is ComposerPicture => p !== null);
+  // A recording that went up too long ago goes up again from its file, as a picture does.
+  const voice = draft.voice && stale ? (draft.voice.localUri ? { ...draft.voice, mediaKey: null } : null) : draft.voice;
   // Each picture took its own stickers; the paper keeps those on the paper.
   const decor = draft.decor ? decorWithStickers(draft.decor, paperStickers(draft.decor.stickers)) : draft.decor;
-  return { draft: { ...draft, body: pagedBody(draft.body, decor), decor, pictures: [], meme: draft.meme && pictures.length > 0 }, pictures };
+  return {
+    draft: { ...draft, body: pagedBody(draft.body, decor), decor, pictures: [], meme: draft.meme && pictures.length > 0, ...(voice ? { voice } : { voice: undefined }) },
+    pictures,
+  };
 }
 
 /** A body with a place for the words of every page, also of those that hold only a drawing. */
@@ -242,6 +247,7 @@ export function fromPost(post: ComposerPost): ComposerState {
       // Its poll and its quote stay as posted; who may reply can change.
       replyRule: post.replyRule ?? DEFAULT_REPLY_RULE,
       tags: post.tags ?? [],
+      voice: post.audioMediaId ? { localUri: post.audioUrl ?? null, mediaKey: post.audioMediaId, ms: post.voice?.ms ?? 0, bars: post.voice?.bars ?? '' } : null,
     },
     pictures,
   };
@@ -302,6 +308,9 @@ export function toUpdateRequest(before: ComposerPost, state: ComposerState): Upd
   if (rule !== (before.replyRule ?? DEFAULT_REPLY_RULE)) patch.replyRule = rule;
   const tags = state.draft.tags ?? [];
   if (tags.join() !== (before.tags ?? []).join()) patch.tags = tags;
+  // One still to go up is sent under its key as the edit is saved.
+  const voice = state.draft.voice ? (state.draft.voice.mediaKey ?? '') : null;
+  if (voice !== (before.audioMediaId ?? null)) patch.audioMediaId = voice;
   return patch;
 }
 
@@ -376,6 +385,7 @@ export function postContent(draft: PostDraft): PostContent {
     drawn: pages.some((page) => page.strokes.length > 0),
     stuck: pages.some((page) => paperStickers(page.stickers).length > 0),
     quoting: !!draft.quoteOf,
+    voiced: !!draft.voice,
   };
 }
 

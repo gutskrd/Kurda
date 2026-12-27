@@ -1,4 +1,4 @@
-import type { StickerKind } from '@kurda/shared';
+import type { PostVoice, StickerKind } from '@kurda/shared';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { useAuth } from '../../auth/AuthContext';
@@ -10,7 +10,7 @@ import { useSeenWhenSent } from '../../comments/useSeenWhenSent';
 import { repliesClosedKey } from '../../composer/ReplyRule';
 import { useI18n } from '../../i18n/I18nContext';
 import { formatNumber } from '../../i18n/format';
-import { AudioPlayer } from '../../library/AudioPlayer';
+import { VoicePlayer } from '../../library/VoicePlayer';
 import { addComment as answerPost } from '../../library/api';
 import { useVoiceNote } from '../../library/VoiceRecorder';
 import { uploadVoiceNote } from '../../library/voiceUpload';
@@ -38,14 +38,14 @@ export function PageComments({ item, onChanged, onClose }: { item: FeedItem; onC
   const { colors } = useTheme();
   const written = item.targetType === 'library';
   const [draft, setDraft] = useState('');
-  const [voice, setVoice] = useState<string | null>(null);
+  const [voice, setVoice] = useState<PostVoice | null>(null);
   const [count, setCount] = useState(item.commentCount);
   const [closed, setClosed] = useState(item.canReply === false);
   const report = useReport();
   const countBy = useCallback((delta: number) => setCount((n) => Math.max(0, n + delta)), []);
   const wordsBack = useCallback((back: CommentDraft) => {
     setDraft((now) => now || back.body || '');
-    if (back.audioUrl) setVoice((now) => now ?? back.audioUrl ?? null);
+    if (back.voice) setVoice((now) => now ?? back.voice ?? null);
   }, []);
   const thread = useCommentThread(written ? 'library' : 'images', item.id, countBy, wordsBack);
   const list = useRef<ScrollView>(null);
@@ -74,15 +74,15 @@ export function PageComments({ item, onChanged, onClose }: { item: FeedItem; onC
     setVoice((now) => now ?? spoken);
   };
 
-  const say = (body: string, spoken: string | null, sticker?: StickerKind): Promise<boolean> =>
-    thread.send({ body: body || null, audioUrl: spoken, sticker }, async (parentId) => {
+  const say = (body: string, spoken: PostVoice | null, sticker?: StickerKind): Promise<boolean> =>
+    thread.send({ body: body || null, voice: spoken, sticker }, async (parentId) => {
       if (!written) {
         const res = await answerPicture(client, item.id, sticker ? { sticker } : { body }, parentId);
         return res.ok ? { ok: true, comment: res.data } : { ok: false, title: t('comment.failed'), error: res.error };
       }
       let audioMediaId: string | undefined;
-      if (spoken) {
-        const up = await uploadVoiceNote(client, { uri: spoken }, t, locale);
+      if (spoken?.url) {
+        const up = await uploadVoiceNote(client, { uri: spoken.url, bars: spoken.bars }, t, locale);
         if (!up.ok) return { ok: false, title: t('library.voiceCommentFailed'), error: { message: up.error, limited: up.limited } };
         audioMediaId = up.audioMediaId;
       }
@@ -108,7 +108,7 @@ export function PageComments({ item, onChanged, onClose }: { item: FeedItem; onC
       <SheetScrollView ref={list} style={styles.list} contentContainerStyle={styles.body} keyboardShouldPersistTaps="handled" keyboardDismissMode="interactive">
         <CommentList
           thread={thread}
-          renderAudio={(url) => <AudioPlayer url={url} />}
+          renderAudio={(spoken) => <VoicePlayer voice={spoken} />}
           onReport={(c) =>
             report({
               target: { type: written ? 'library_comment' : 'image_comment', commentId: c.id },

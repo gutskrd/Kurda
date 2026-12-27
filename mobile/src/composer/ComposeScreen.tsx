@@ -20,6 +20,7 @@ import {
   slideshowMaxPictures,
   type PictureRejection,
   type ReplyRule,
+  type VoiceDraft,
   type WrittenPostType,
 } from '@kurda/shared';
 import { useAuth } from '../auth/AuthContext';
@@ -90,6 +91,8 @@ import { pickFromLibrary, useComposerPictures } from './useComposerPictures';
 import { useComposerLoad } from './useComposerLoad';
 import { usePaperFlight } from './usePaperFlight';
 import { usePostPaper } from './usePostPaper';
+import { RecordingBar, VoiceRow, usePostVoice } from './PostVoice';
+import { uploadVoiceNote } from '../library/voiceUpload';
 import { Avatar, ownAvatarUrl } from '../profile/Avatar';
 import { useBarRoom } from '../navigation/tabBarLayout';
 import { QuoteCard } from '../feed/QuoteCard';
@@ -219,6 +222,8 @@ function Composer({
   const setBody = useCallback((change: (body: string) => string) => setState((s) => ({ ...s, draft: { ...s.draft, body: change(s.draft.body) } })), []);
   const desk = usePostPaper({ body: state.draft.body, onBody: setBody, pictured: state.pictures.length > 0 });
   const { paper, setPaper, decor, restorePaper, unlessDrawn } = desk;
+  const setVoice = useCallback((voice: VoiceDraft | null) => setState((s) => ({ ...s, draft: { ...s.draft, voice } })), []);
+  const mic = usePostVoice(state.draft.voice ?? null, setVoice);
   const full = useMemo<ComposerState>(
     () => withPictureStickers({ ...state, draft: withoutEmptyPages({ ...state.draft, decor }) }),
     [state, decor],
@@ -327,9 +332,9 @@ function Composer({
   const uploading = state.pictures.filter((p) => p.status === 'uploading').length;
   const failedAt = state.pictures.findIndex((p) => p.status === 'failed');
   const patch = original ? toUpdateRequest(original, full) : null;
-  const changed = mode === 'new' ? !isEmptyComposerDraft(toStoredDraft(full)) : hasChanges(patch);
+  const changed = mic.recording || (mode === 'new' ? !isEmptyComposerDraft(toStoredDraft(full)) : hasChanges(patch));
   const kind = derivePostType(state.draft);
-  const hasContent = !!state.draft.body.trim() || !!state.draft.title.trim() || state.pictures.length > 0 || drawnOrNoted(decor);
+  const hasContent = !!state.draft.body.trim() || !!state.draft.title.trim() || state.pictures.length > 0 || !!mic.voice || drawnOrNoted(decor);
   // With pictures the post is its prints and a caption; without, a sheet of paper.
   const prints = state.pictures.length > 0;
   const front = Math.min(shown, Math.max(0, state.pictures.length - 1));
@@ -337,7 +342,7 @@ function Composer({
   // A drawing goes up only on a post without pictures; its checks are the day's picture checks.
   const drawn = !prints && paperPages(decor).some((page) => page.strokes.length > 0);
   const postable =
-    !held && check.ok && uploading === 0 && failedAt < 0 && !posting && !plane && (mode === 'new' ? true : mode === 'finish' || hasChanges(patch));
+    !held && check.ok && !mic.busy && uploading === 0 && failedAt < 0 && !posting && !plane && (mode === 'new' ? true : mode === 'finish' || hasChanges(patch));
   const rule = state.draft.replyRule ?? DEFAULT_REPLY_RULE;
   const poll = state.draft.poll ?? null;
   // A poll goes on a new post only: once posted it cannot change, and an old draft is finished as it was begun.
@@ -427,6 +432,7 @@ function Composer({
         style: 'destructive',
         onPress: () => {
           for (const p of state.pictures) void dropPicture(p.localUri);
+          void dropPicture(mic.voice?.localUri ?? null);
           setState(() => {
             const fresh = emptyComposer();
             return { ...fresh, draft: { ...fresh.draft, ...(rule !== DEFAULT_REPLY_RULE ? { replyRule: rule } : {}) } };
@@ -482,9 +488,25 @@ function Composer({
     // A sheet going out, not an edit being saved, folds into a plane while it goes; the part of it on screen is what
     // the plane is folded from.
     const flying = mode !== 'edit' && !prints && !reduce && flight.sheetRef.current ? await flight.fold() : false;
+    // The voice goes up with the post, once: kept on the draft, it is not sent again if the post itself is refused.
+    let voiceKey = mic.voice?.mediaKey ?? null;
+    if (mic.voice && !voiceKey) {
+      const { localUri, bars } = mic.voice;
+      const up = await uploadVoiceNote(client, { uri: localUri ?? '', bars }, t, locale);
+      if (!alive.current) return;
+      if (!up.ok) {
+        haptic('error');
+        if (flying) flight.unfold();
+        setPosting(false);
+        setError(up.error);
+        return;
+      }
+      voiceKey = up.audioMediaId;
+      setVoice({ ...mic.voice, mediaKey: voiceKey });
+    }
     let res;
     if (mode === 'new') {
-      const request = toPostRequest(draft);
+      const request = toPostRequest(mic.voice ? { ...draft, voice: { ...mic.voice, mediaKey: voiceKey } } : draft);
       if (!request) {
         setPosting(false);
         if (flying) flight.unfold();
@@ -493,7 +515,8 @@ function Composer({
       res = await createWrittenPost(client, request);
     } else {
       const id = original!.id;
-      res = patch && Object.keys(patch).length > 0 ? await updateWrittenPost(client, id, patch) : { ok: true as const, data: original! };
+      const edit = patch?.audioMediaId === '' ? { ...patch, audioMediaId: voiceKey } : patch;
+      res = edit && Object.keys(edit).length > 0 ? await updateWrittenPost(client, id, edit) : { ok: true as const, data: original! };
       if (res.ok && mode === 'finish') res = await publishWrittenPost(client, id);
     }
     if (!alive.current) return;
@@ -514,6 +537,7 @@ function Composer({
     if (mode === 'new') {
       await forgetDraft();
       for (const p of state.pictures) void dropPicture(p.localUri);
+      void dropPicture(mic.voice?.localUri ?? null);
     }
     if (mode === 'edit') postSaved(res.data);
     else postShared(res.data);
@@ -563,6 +587,7 @@ function Composer({
     setClosing(false);
     await forgetDraft();
     for (const p of state.pictures) void dropPicture(p.localUri);
+    void dropPicture(mic.voice?.localUri ?? null);
     leave();
   };
 
@@ -583,9 +608,10 @@ function Composer({
   const blocked = !check.ok ? blockerText(check.problem, t) : null;
   const pictureWait =
     failedAt >= 0 ? t('composer.wait.failed') : uploading === 1 ? t('composer.wait.one') : uploading > 1 ? t('composer.wait.many', { n: uploading }) : null;
-  const whyDisabled = blocked ?? pictureWait ?? (mode === 'new' && !hasContent ? t('press.why.writeFirst') : null);
+  const whyDisabled = (mic.busy ? t('composer.voice.running') : null) ?? blocked ?? pictureWait ?? (mode === 'new' && !hasContent ? t('press.why.writeFirst') : null);
   // Asking why leads to what is missing: the picture that did not go up, or the words.
   const showWhy = () => {
+    if (mic.busy) return;
     if (blocked || !pictureWait) bodyRef.current?.focus();
     else if (failedAt >= 0) setShown(failedAt);
   };
@@ -830,32 +856,41 @@ function Composer({
           {ready && !loadFailed && !held && !postsOff ? (
             <ComposerFoot
               tools={
-                naming.people.length > 0 ? (
-                  <MentionPeople of={naming} style={styles.naming} />
+                mic.recording ? (
+                  <RecordingBar desk={mic} />
                 ) : (
-                  <ComposerBar
-                    desk={desk}
-                    maxPages={maxPages}
-                    noRoom={roomForPictures(state, maxPictures) === 0}
-                    camera={!postsOff}
-                    pollOffered={pollOffered}
-                    pollOn={!!poll}
-                    pictures={prints}
-                    onPictures={() => unlessDrawn(() => void addPictures())}
-                    onCamera={() => unlessDrawn(openCamera)}
-                    onStickers={openStickers}
-                    onPoll={openPoll}
-                    onTurned={turned}
-                    tags={
-                      <TagsChip
-                        tags={state.draft.tags ?? []}
-                        onPress={() => {
-                          Keyboard.dismiss();
-                          setTagsOpen(true);
-                        }}
+                  <>
+                    {mic.voice ? <VoiceRow voice={mic.voice} onRemove={mic.remove} /> : null}
+                    {naming.people.length > 0 ? (
+                      <MentionPeople of={naming} style={styles.naming} />
+                    ) : (
+                      <ComposerBar
+                        desk={desk}
+                        maxPages={maxPages}
+                        noRoom={roomForPictures(state, maxPictures) === 0}
+                        camera={!postsOff}
+                        pollOffered={pollOffered}
+                        pollOn={!!poll}
+                        pictures={prints}
+                        onPictures={() => unlessDrawn(() => void addPictures())}
+                        onCamera={() => unlessDrawn(openCamera)}
+                        onStickers={openStickers}
+                        onPoll={openPoll}
+                        onVoice={mic.start}
+                        voiced={!!mic.voice}
+                        onTurned={turned}
+                        tags={
+                          <TagsChip
+                            tags={state.draft.tags ?? []}
+                            onPress={() => {
+                              Keyboard.dismiss();
+                              setTagsOpen(true);
+                            }}
+                          />
+                        }
                       />
-                    }
-                  />
+                    )}
+                  </>
                 )
               }
               rule={<ReplyRuleChip rule={rule} onPress={() => setRuleOpen(true)} />}

@@ -21,10 +21,10 @@ import type { usePostPaper } from './usePostPaper';
 
 /**
  * The bar over the composer's foot, above the keyboard. While a post has one page it holds the tools: Photos, Camera,
- * Stickers, Poll and a new page, glyphs alone at the post row's size. With two pages or more it holds the pages instead,
+ * Stickers, Voice, Poll and a new page, glyphs alone at the post row's size. With two pages or more it holds the pages instead,
  * as small numbered sheets of the post's own paper to turn to, the new page after them, and a "⋯" for the page in hand.
  *
- * A post carries pictures, a poll or several pages, one of them. An off tool still answers a press, saying why, rather
+ * A post carries pictures, a poll or several pages, one of them, and a voice beside any. An off tool still answers a press, saying why, rather
  * than ignoring it. Each press is felt as a light knock.
  */
 export interface ComposerBarProps {
@@ -45,6 +45,9 @@ export interface ComposerBarProps {
   onCamera: () => void;
   onStickers: () => void;
   onPoll: () => void;
+  /** Starts a recording; `voiced` once the post has one, which another then takes the place of. */
+  onVoice: () => void;
+  voiced: boolean;
   /** Told once another page is on the desk, whose words come next. */
   onTurned: () => void;
   /** The chip with the post's tags (TagPicker.tsx), at the bar's end. */
@@ -52,7 +55,7 @@ export interface ComposerBarProps {
 }
 
 export function ComposerBar(props: ComposerBarProps): React.JSX.Element {
-  const { desk, maxPages, noRoom, camera, pollOffered, pollOn, pictures, onPictures, onCamera, onStickers, onPoll, onTurned, tags } = props;
+  const { desk, maxPages, noRoom, camera, pollOffered, pollOn, pictures, onPictures, onCamera, onStickers, onPoll, onVoice, voiced, onTurned, tags } = props;
   const { t, locale } = useI18n();
   const dir = useDirection();
   /** A tool's press: felt and done, or refused with the reason. */
@@ -87,7 +90,8 @@ export function ComposerBar(props: ComposerBarProps): React.JSX.Element {
       testID="composer-page-add"
     />
   );
-  if (several && !pictures) return <Pages desk={desk} onTurned={onTurned} newPage={newPage} tags={tags} />;
+  const voice = <Tool icon="microphone" label={t('composer.voice.add')} on={voiced} onPress={press(null, onVoice)} testID="composer-voice-add" />;
+  if (several && !pictures) return <Pages desk={desk} onTurned={onTurned} newPage={newPage} voice={voice} tags={tags} />;
   return (
     <View style={[styles.bar, { flexDirection: dir.row }]} testID="composer-tools">
       <Tool icon="image" label={t('composer.addPicture')} disabled={noRoom && !pollOn} off={pollOn} hint={noPictures} onPress={press(noPictures, onPictures)} />
@@ -95,6 +99,7 @@ export function ComposerBar(props: ComposerBarProps): React.JSX.Element {
         <Tool icon="camera" label={t('postCamera.take')} disabled={noRoom && !pollOn} off={pollOn} hint={noPictures} onPress={press(noPictures, onCamera)} />
       ) : null}
       <Tool icon="sticker" label={t('composer.stickers.add')} onPress={press(null, onStickers)} />
+      {voice}
       {pollOffered ? (
         <Tool
           icon="poll"
@@ -112,7 +117,13 @@ export function ComposerBar(props: ComposerBarProps): React.JSX.Element {
 }
 
 /** The pages side by side, in reading order, with the new page after them and the "⋯" at the bar's end. */
-function Pages({ desk, onTurned, newPage, tags }: Pick<ComposerBarProps, 'desk' | 'onTurned' | 'tags'> & { newPage: React.JSX.Element }): React.JSX.Element {
+function Pages({
+  desk,
+  onTurned,
+  newPage,
+  voice,
+  tags,
+}: Pick<ComposerBarProps, 'desk' | 'onTurned' | 'tags'> & { newPage: React.JSX.Element; voice: React.JSX.Element }): React.JSX.Element {
   const { colors } = useTheme();
   const { t, locale } = useI18n();
   const dir = useDirection();
@@ -190,6 +201,7 @@ function Pages({ desk, onTurned, newPage, tags }: Pick<ComposerBarProps, 'desk' 
         ))}
         {newPage}
       </ScrollView>
+      {voice}
       <ActionMenu title={place(page)} actions={actions} cancel={t('common.cancel')}>
         {(open) => <Tool icon="more" label={t('composer.pages.options', { n: formatNumber(page + 1, locale) })} onPress={open} testID="composer-page-menu" />}
       </ActionMenu>

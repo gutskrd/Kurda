@@ -1,4 +1,4 @@
-import type { FeedImage, LetterDecor, Mention, PostGifts, PostPollView, PostQuoteView, PostReactionsView, PostTag, ReplyRule, RojSign } from '@kurda/shared';
+import { drawnOn, type FeedImage, type LetterDecor, type Mention, type PostGifts, type PostPollView, type PostQuoteView, type PostReactionsView, type PostTag, type PostVoice, type ReplyRule, type RojSign } from '@kurda/shared';
 import type { TranslationKey } from '../i18n/translations';
 
 /**
@@ -144,6 +144,8 @@ export interface FeedItem {
   /** Whether this reader may reply to it. */
   canReply?: boolean;
   poll?: PostPollView | null;
+  /** Its writer's voice; absent where it has none, and from an older API. */
+  voice?: PostVoice | null;
   /** The post it quotes, as a small card under it. */
   quoted?: PostQuoteView | null;
 }
@@ -152,4 +154,9 @@ export interface FeedItem {
 export function feedImages(item: Pick<FeedItem, 'images' | 'imageUrl' | 'imageAlt'>): FeedImage[] {
   if (item.images && item.images.length > 0) return item.images;
   return item.imageUrl ? [{ url: item.imageUrl, alt: item.imageAlt ?? null, width: null, height: null }] : [];
+}
+
+/** Whether somebody's voice is all a post has, so that it stands on the paper itself. */
+export function voiceAlone(item: FeedItem): boolean {
+  return !!item.voice && feedImages(item).length === 0 && !item.title && !item.excerpt && !item.pages && !drawnOn(item.decor) && !item.poll && !item.quoted;
 }

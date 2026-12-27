@@ -86,8 +86,8 @@ export const libraryHalf = (extra = '', read = BODY_READ_CHARS): string => `SELE
       FROM library_posts l
      WHERE l.status = 'published'
        AND ($1 = 'all'
-            -- the written half: words that are not a meme's caption, or a drawing, of one type if asked
-            OR ($1 = 'gotin' AND (l.body <> '' OR ${HAS_DRAWING}) AND NOT l.is_meme AND ($2::text IS NULL OR l.type = $2))
+            -- the written half: words that are not a meme's caption, a drawing or a voice, of one type if asked
+            OR ($1 = 'gotin' AND (l.body <> '' OR l.audio_media_id IS NOT NULL OR ${HAS_DRAWING}) AND NOT l.is_meme AND ($2::text IS NULL OR l.type = $2))
             -- the pictured half: photos, or memes, or both
             OR ($1 = 'dimen' AND ${HAS_PICTURES} AND ($2::text IS NULL OR l.is_meme = ($2 = 'meme'))))
        AND ${writtenForSql('l.author_id', '$5::uuid')} AND ${grownUpsSql('l', '$5::uuid')}

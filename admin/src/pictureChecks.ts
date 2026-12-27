@@ -48,6 +48,7 @@ export const SURFACE_NAME: Readonly<Record<PictureSurface, string>> = {
   profile_photo: 'Profile photo',
   group_photo: 'Group photo',
   letter: 'Letter drawing',
+  voice: 'Recording',
 };
 
 export const ORIGIN_NAME: Readonly<Record<PictureCaseOrigin, string>> = {

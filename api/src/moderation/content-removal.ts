@@ -284,10 +284,11 @@ export function withdrawnKeys(rec: RemovalRecord | null | undefined): string[] {
 /** Where each kind of post that is removed whole is kept. */
 const POST_TABLES = { library_post: 'library_posts', image_post: 'image_posts', roj: 'roj_items' } as const;
 
-/** The pictures of each kind: a picture post's one, every one of a written post's slideshow, the one or two of a Roj. */
+/** The files of each kind: a picture post's picture, a written post's slideshow and its voice, the one or two of a Roj. */
 const PICTURES_OF: Readonly<Record<keyof typeof POST_TABLES, string>> = {
   image_post: `SELECT image_media_id AS k FROM image_posts WHERE id = $1::uuid`,
-  library_post: `SELECT media_key AS k FROM library_post_media WHERE post_id = $1::uuid ORDER BY position`,
+  library_post: `SELECT k FROM (SELECT media_key AS k, position FROM library_post_media WHERE post_id = $1::uuid
+                 UNION ALL SELECT audio_media_id, 1000 FROM library_posts WHERE id = $1::uuid AND audio_media_id IS NOT NULL) f ORDER BY position`,
   roj: `SELECT p.k FROM roj_items r, unnest(ARRAY[r.picture_key, r.face_key]) AS p(k) WHERE r.id = $1::uuid AND p.k IS NOT NULL`,
 };
 
@@ -300,7 +301,7 @@ async function picturesOfPost(db: Executor, type: keyof typeof POST_TABLES, id: 
  * Hide one file everywhere it is used. A key is usually a hash of the bytes, but post uploads include the owner and get
  * a new key on each repost, and each kind resizes a file its own way, so copies are matched by `content_sha256` and by
  * the hash of the file as it was sent (`source_sha256`) too. Every picture post using any copy is removed whole, and so
- * is a written post with no other picture left, or whose drawing it is; a slideshow that keeps others only loses this
+ * is a written post with no other picture left, or whose drawing or voice it is; a slideshow that keeps others only loses this
  * one, and if it waited only for this one it goes up with the rest. The file comes off every profile and group it is the
  * photo of (live or waiting for a person; chat, comments and leaderboards draw avatars from there), a letter held for it
  * is not delivered, a Roj goes whole with its other picture withdrawn as a removed post's are, a face to react with stops
@@ -340,9 +341,9 @@ export async function removeMedia(db: Executor, key: string): Promise<MediaRemov
       ORDER BY p.id FOR UPDATE OF p`,
     [keys],
   );
-  // A post drawn on shows its drawing from its strokes, so it is taken down whole with the drawing's picture.
+  // A post drawn on shows its drawing from its strokes, so it is taken down whole with the drawing's picture; a spoken one with its voice.
   const drawn = await db.query<{ id: string; status: string }>(
-    `SELECT id, status FROM library_posts WHERE drawing_key = ANY($1::text[]) AND status <> 'removed' ORDER BY id FOR UPDATE`,
+    `SELECT id, status FROM library_posts WHERE (drawing_key = ANY($1::text[]) OR audio_media_id = ANY($1::text[])) AND status <> 'removed' ORDER BY id FOR UPDATE`,
     [keys],
   );
   const written = [...using.rows.filter((p) => !p.keeps), ...drawn.rows.filter((d) => !using.rows.some((p) => p.id === d.id))];

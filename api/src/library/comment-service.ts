@@ -7,6 +7,8 @@ import { linkedGrownUpsSql } from './meetups.js';
 import { notBlockedSql } from '../friends/blocked.js';
 import { saveMentions, withMentions, type WithMentions } from '../social/mentions.js';
 import { mayAnswerSql } from './answers.js';
+import { pictureStateSql } from '../media/postMedia.js';
+import type { PictureReviewService } from '../moderation/pictures-service.js';
 
 export type AuthorRole = 'user' | 'admin';
 export const MAX_COMMENT_LEN = 10_000;
@@ -64,8 +66,29 @@ interface Row {
  * replies under them, are read only by them and their friends (users/age.ts `writtenForSql`), and nobody comments on
  * a post they cannot see. Blocks work the same way in both directions (friends/blocked.ts).
  */
+export interface CommentVoice {
+  state: 'clear' | 'held' | 'removed';
+  ms: number;
+  bars: string;
+}
+
 export class LibraryCommentService {
-  constructor(private readonly pool: pg.Pool) {}
+  constructor(
+    private readonly pool: pg.Pool,
+    /** what holds somebody's first voices for a person to listen to (moderation/pictures-service.ts) */
+    private readonly voices: Pick<PictureReviewService, 'holdVoice'> | null = null,
+  ) {}
+
+  /** These comments' voices by key: how each is drawn, and whether it waits for a person (`held`) or was taken down (`removed`). */
+  async voicesOf(comments: ReadonlyArray<{ audioMediaId: string | null }>): Promise<Map<string, CommentVoice>> {
+    const keys = comments.map((c) => c.audioMediaId).filter((k): k is string => k !== null);
+    if (keys.length === 0) return new Map();
+    const r = await this.pool.query<CommentVoice & { key: string }>(
+      `SELECT m.key, ${pictureStateSql('m')} AS state, COALESCE(m.sound_ms, 0) AS ms, COALESCE(m.sound_bars, '') AS bars FROM media_uploads m WHERE m.key = ANY($1::text[])`,
+      [keys],
+    );
+    return new Map(r.rows.map((m) => [m.key, m]));
+  }
 
   async create(postId: string, authorId: string, authorRole: AuthorRole, input: CreateCommentInput): Promise<CreateResult> {
     const sticker = input.sticker ?? null;
@@ -108,6 +131,7 @@ export class LibraryCommentService {
         [postId, authorId, authorRole, input.parentId ?? null, depth, body, audio, sticker],
       );
       await client.query(`UPDATE library_posts SET comment_count = comment_count + 1 WHERE id = $1`, [postId]);
+      if (audio && authorRole !== 'admin') await this.voices?.holdVoice(client, authorId, audio, body);
       await saveMentions(client, 'comment', res.rows[0]!.id, authorId, body);
       await client.query('COMMIT');
       return { ok: true, comment: toComment(res.rows[0]!) };
@@ -181,6 +205,7 @@ export class LibraryCommentService {
         `UPDATE library_comments SET body = $2, audio_media_id = $3, sticker = NULL, updated_at = now() WHERE id = $1 RETURNING *`,
         [commentId, nextBody, nextAudio],
       );
+      if (nextAudio && nextAudio !== row.audio_media_id && row.author_role !== 'admin') await this.voices?.holdVoice(client, row.author_id, nextAudio, nextBody);
       await saveMentions(client, 'comment', commentId, row.author_id, nextBody);
       return { ok: true as const, comment: toComment(res.rows[0]!) };
     });

@@ -15,7 +15,8 @@ import { Icon } from '../theme/Icon';
 import { useTheme } from '../theme/ThemeProvider';
 import { Skeleton, SkeletonText } from '../theme/Skeleton';
 import { ScreenHeader } from '../navigation/ScreenHeader';
-import { AudioPlayer } from './AudioPlayer';
+import { VoicePlayer } from './VoicePlayer';
+import { VoiceOnPaper } from '../feed/VoiceOnPaper';
 import { addComment, getPost } from './api';
 import { useReport } from '../reports/ask';
 import { PostGiftOpen } from '../gifts/GiftUnwrap';
@@ -23,7 +24,7 @@ import { uploadVoiceNote } from './voiceUpload';
 import { useVoiceNote } from './VoiceRecorder';
 import { asFeedItem } from './asFeedItem';
 import { FirstPostWelcome } from './FirstPostWelcome';
-import type { LibraryPost } from './types';
+import { voiceOfPost, type LibraryPost } from './types';
 import { useI18n } from '../i18n/I18nContext';
 import { PostHeader, SourceCredit, postImages } from '../composer/PostExtras';
 import { PostPictures } from '../composer/PostPictures';
@@ -50,7 +51,7 @@ import { useAccountHeld } from '../reports/HeldNotice';
 import { getEngagement } from '../feed/api';
 import { engaged, onEngaged } from '../feed/engaged';
 import { PostActions } from '../feed/FeedCard';
-import { NO_ENGAGEMENT, type FeedItem, type PostEngagement } from '../feed/types';
+import { NO_ENGAGEMENT, voiceAlone, type FeedItem, type PostEngagement } from '../feed/types';
 import { PostScroll, overTheRest } from '../feed/PostScroll';
 import { usePostDeeds } from '../feed/usePostDeeds';
 import { usePostEngagement } from '../feed/usePostEngagement';
@@ -68,7 +69,7 @@ import { useBarRoom } from '../navigation/tabBarLayout';
 import { howManyComments } from '../comments/howMany';
 import { KeyboardFollow } from '../theme/KeyboardFollow';
 import { showNotice } from '../theme/notice';
-import { FIRST_POST_ANSWERS, drawnOn, mentionInk, paperOfPost, postSides, type LetterDecor, type ReplyRule, type StickerKind } from '@kurda/shared';
+import { FIRST_POST_ANSWERS, drawnOn, mentionInk, paperOfPost, postSides, type LetterDecor, type PostVoice, type ReplyRule, type StickerKind } from '@kurda/shared';
 import { SealedName } from '../social/SealedName';
 
 /**
@@ -98,7 +99,7 @@ export function LibraryPostScreen({ postId, openGift, onExit }: { postId: string
   const postsOff = useParentalOff('posts');
   const { behind } = useBarRoom(spacing.md);
   const [draft, setDraft] = useState('');
-  const [voiceUri, setVoiceUri] = useState<string | null>(null);
+  const [voice, setVoice] = useState<PostVoice | null>(null);
 
   const countBy = useCallback(
     (delta: number) => setPost((prev) => (prev ? { ...prev, commentCount: Math.max(0, prev.commentCount + delta) } : prev)),
@@ -107,13 +108,13 @@ export function LibraryPostScreen({ postId, openGift, onExit }: { postId: string
   // A comment cancelled, or refused on a retry: its words and voice note come back unless something new is there.
   const wordsBack = useCallback((back: CommentDraft) => {
     setDraft((now) => now || back.body || '');
-    if (back.audioUrl) setVoiceUri((now) => now ?? back.audioUrl ?? null);
+    if (back.voice) setVoice((now) => now ?? back.voice ?? null);
   }, []);
   const thread = useCommentThread('library', postId, countBy, wordsBack);
   const scroll = useRef<ScrollView>(null);
   const commentsAt = useRef(0);
   useSeenWhenSent(thread, scroll, commentsAt);
-  const voiceNote = useVoiceNote({ value: voiceUri, onChange: setVoiceUri });
+  const voiceNote = useVoiceNote({ value: voice, onChange: setVoice });
   const loadComments = thread.load;
 
   const loadAll = useCallback(async () => {
@@ -133,6 +134,9 @@ export function LibraryPostScreen({ postId, openGift, onExit }: { postId: string
   // The post in the wall's shape, so its row of actions is the wall's own.
   const item = useMemo(() => (post ? asFeedItem(post, engagement ?? NO_ENGAGEMENT) : null), [post, engagement]);
   const pictured = !!post && (post.media?.length ?? 0) > 0;
+  const spoken = post ? voiceOfPost(post) : null;
+  // A voice that is the whole post stands on its paper.
+  const alone = !!post && !!item && voiceAlone({ ...item, voice: spoken, poll: post.poll, quoted: post.quoted });
   const decor = post && pictured && decorated(post.decor) ? post.decor : null;
   // Without pictures the words are on their sheet, with the title unless something is drawn there.
   const sheets = useMemo(() => (item && post && !pictured && (item.title || item.excerpt || item.pages || drawnOn(post.decor)) ? sheetsFor(post) : null), [item, post, pictured]);
@@ -166,12 +170,12 @@ export function LibraryPostScreen({ postId, openGift, onExit }: { postId: string
   const send = thread.send;
   /** A comment into the thread and to the server; false when it was refused. */
   const say = useCallback(
-    (body: string, voice: string | null, sticker?: StickerKind) =>
-      send({ body: body || null, audioUrl: voice, sticker }, async (parentId) => {
+    (body: string, spoken: PostVoice | null, sticker?: StickerKind) =>
+      send({ body: body || null, voice: spoken, sticker }, async (parentId) => {
         // The voice note goes up first; the comment carries the id it comes back with.
         let audioMediaId: string | undefined;
-        if (voice) {
-          const up = await uploadVoiceNote(client, { uri: voice }, t, locale);
+        if (spoken?.url) {
+          const up = await uploadVoiceNote(client, { uri: spoken.url, bars: spoken.bars }, t, locale);
           if (!up.ok) return { ok: false, title: t('library.voiceCommentFailed'), error: { message: up.error, limited: up.limited } };
           audioMediaId = up.audioMediaId;
         }
@@ -190,18 +194,18 @@ export function LibraryPostScreen({ postId, openGift, onExit }: { postId: string
 
   const submit = useCallback(async () => {
     const body = draft.trim();
-    const voice = voiceUri;
-    if (!body && !voice) return;
+    const spoken = voice;
+    if (!body && !spoken) return;
     if (!(await askFirst(body, t))) return;
     setDraft('');
-    setVoiceUri(null);
-    const sent = await say(body, voice);
+    setVoice(null);
+    const sent = await say(body, spoken);
     // A refused comment goes back into the composer, so nothing written is lost.
     if (!sent) {
       setDraft((current) => current || body);
-      setVoiceUri((current) => current ?? voice);
+      setVoice((current) => current ?? spoken);
     }
-  }, [draft, voiceUri, say, t]);
+  }, [draft, voice, say, t]);
 
   const owner = post?.author && !post.author.unavailable ? { name: shownName(post.author), photoUrl: post.author.avatarUrl } : undefined;
   const openAuthor = (): void => {
@@ -222,7 +226,7 @@ export function LibraryPostScreen({ postId, openGift, onExit }: { postId: string
 
   const look = { color: colors.accentText };
   const plainWords = post?.body ? <MentionText text={post.body} {...called} look={look} style={[styles.postBody, dir.free, { color: colors.textPrimary }]} /> : null;
-  const title = t(post?.type === 'poem' ? 'library.kind.poem' : post?.type === 'gotin' ? 'civak.kind.saying' : 'library.kind.story');
+  const title = t(alone ? 'voice.name' : post?.type === 'poem' ? 'library.kind.poem' : post?.type === 'gotin' ? 'civak.kind.saying' : 'library.kind.story');
   const header = post ? (
     <PostHeader
       title={title}
@@ -334,13 +338,13 @@ export function LibraryPostScreen({ postId, openGift, onExit }: { postId: string
                   </View>
                 ) : null}
                 {/* Your own post while its pictures wait for a person: only you see it meanwhile. */}
-                {post.review === 'held' ? <HeldNote testID="post-held" /> : null}
+                {post.review === 'held' ? <HeldNote body={post.voice && !post.voice.url ? 'voice.held' : undefined} testID="post-held" /> : null}
                 {sided ? (
                   <SidesCard {...sided} by={owner} onHold={setHolding} after={(cut) => (cut ? plainWords : null)} />
                 ) : (
                   <PostPictures images={postImages(post)} by={owner} />
                 )}
-                {post.audioUrl ? <AudioPlayer url={post.audioUrl} /> : null}
+                {spoken ? alone ? <VoiceOnPaper voice={spoken} paper={paperOfPost(post)} /> : <VoicePlayer voice={spoken} /> : null}
                 {/* Whole on its sheets, or over pictures on a strip of its paper's colour (feed/PostSheets.tsx, PostPaper.tsx). */}
                 {sheets ? (
                   <PostSheets sheets={sheets} title={titled ? null : post.title} snug={Boolean(post.poll || post.quoted)} testID="post-paper" />
@@ -373,7 +377,7 @@ export function LibraryPostScreen({ postId, openGift, onExit }: { postId: string
                     </Text>
                     <CommentList
                       thread={thread}
-                      renderAudio={(url) => <AudioPlayer url={url} />}
+                      renderAudio={(spoken) => <VoicePlayer voice={spoken} />}
                       onReport={(c) =>
                         report({
                           target: { type: 'library_comment', commentId: c.id },
@@ -395,8 +399,8 @@ export function LibraryPostScreen({ postId, openGift, onExit }: { postId: string
                 onChangeText={setDraft}
                 onSubmit={() => void submit()}
                 onSticker={(sticker) => void say('', null, sticker)}
-                ready={!!draft.trim() || !!voiceUri}
-                placeholder={t(voiceUri ? 'library.notePlaceholder' : 'comments.add')}
+                ready={!!draft.trim() || !!voice}
+                placeholder={t(voice ? 'library.notePlaceholder' : 'comments.add')}
                 maxLength={10000}
                 voice={voiceNote}
               />

@@ -1715,8 +1715,6 @@ export type TranslationKey =
   | 'games.rhyme.add'
   | 'games.rhyme.quality.perfect'
   | 'games.rhyme.quality.near'
-  | 'recorder.play'
-  | 'recorder.pause'
   | 'recorder.failed'
   | 'recorder.couldNotSave'
   | 'recorder.couldNotStart'
@@ -6088,7 +6086,19 @@ export type TranslationKey =
   | 'windowWidget.title'
   | 'windowWidget.body'
   | 'windowWidget.android3'
-  | 'windowWidget.lock';
+  | 'windowWidget.lock'
+  | 'voice.play'
+  | 'voice.pause'
+  | 'voice.label'
+  | 'voice.held'
+  | 'composer.voice.add'
+  | 'composer.voice.short'
+  | 'composer.voice.running'
+  | 'composer.voice.micOff'
+  | 'notifications.voice.approvedTitle'
+  | 'notifications.voice.approvedBody'
+  | 'notifications.voice.upheldTitle'
+  | 'voice.name';
 
 /** One language's strings, every key required, so a missing one is a type error in that language's file. */
 export type Catalog = Record<TranslationKey, string>;

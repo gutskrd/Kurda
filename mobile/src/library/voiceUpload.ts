@@ -14,7 +14,7 @@ export type VoiceUploadResult = { ok: true; audioMediaId: string; url: string } 
  */
 export async function uploadVoiceNote(
   client: ApiClient,
-  audio: { uri: string; contentType?: string },
+  audio: { uri: string; contentType?: string; /** what it is drawn as (`voiceBars`) */ bars?: string },
   t: Translate,
   /** The app's language, so a limit's end is said as the reader would say it. */
   locale?: string,
@@ -23,7 +23,7 @@ export async function uploadVoiceNote(
   const attempt = async (): Promise<FileSystem.FileSystemUploadResult | null> => {
     const token = await client.getAccessToken();
     if (!token) return null;
-    return FileSystem.uploadAsync(`${client.baseUrl}/media/voice`, audio.uri, {
+    return FileSystem.uploadAsync(`${client.baseUrl}/media/voice${audio.bars ? `?bars=${audio.bars}` : ''}`, audio.uri, {
       httpMethod: 'POST',
       headers: { authorization: `Bearer ${token}`, 'content-type': audio.contentType ?? 'audio/mp4' },
       uploadType: FileSystem.FileSystemUploadType.BINARY_CONTENT,

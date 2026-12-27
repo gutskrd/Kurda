@@ -9,17 +9,18 @@ import '../styles/stories.css';
 /**
  * A voice note's player: play or pause, a seek line and its clock, drawn with the story player's controls. It plays
  * through the app's one player (lib/sound.ts), so it stops any other sound and another sound stops it; pressing play
- * again goes on from where it was. The length is read from the file's header before the first press, and a file that
- * gives none (some recordings) plays without a seek line. `label` names the group for screen readers.
+ * again goes on from where it was. The length is `ms`, or read from the file's header before the first press where the
+ * caller does not know it; a file that gives none (some recordings) plays without a seek line. `label` names the group
+ * for screen readers.
  */
-export function VoicePlayer({ src, label }: { src: string; label: string }): React.JSX.Element {
+export function VoicePlayer({ src, label, ms }: { src: string; label: string; ms?: number }): React.JSX.Element {
   const t = useT();
   const digits = useDigits();
   const [playing, setPlaying] = useState(false);
   const [waiting, setWaiting] = useState(false);
   const [failed, setFailed] = useState(false);
   const [elapsed, setElapsed] = useState(0);
-  const [total, setTotal] = useState<number | null>(null);
+  const [total, setTotal] = useState<number | null>(ms ?? null);
 
   useEffect(() => {
     const quit = [
@@ -90,7 +91,7 @@ export function VoicePlayer({ src, label }: { src: string; label: string }): Rea
         {digits(length !== null ? `${clockText(at)} / ${clockText(length)}` : clockText(at))}
       </span>
       {/* Only the file's header is fetched here, for the length; playing goes through the app's player. */}
-      <audio src={src} preload="metadata" hidden onLoadedMetadata={(e) => setTotal(e.currentTarget.duration * 1000)} />
+      {ms === undefined && <audio src={src} preload="metadata" hidden onLoadedMetadata={(e) => setTotal(e.currentTarget.duration * 1000)} />}
       {failed && (
         <p className="voice-failed" role="alert">
           {t('voice.failed')}

@@ -54,12 +54,12 @@ export async function clearDraft(userId: string, store: DeviceStore = deviceStor
  */
 const FOLDER = FileSystem.documentDirectory ? `${FileSystem.documentDirectory}composer/` : null;
 
-/** Copy a picked picture somewhere it stays; the original address if that cannot be done. */
-export async function keepPicture(uri: string): Promise<string> {
+/** Copy a picked picture, or a recording (`kind` is what it is when its name does not say), somewhere it stays; the original address if that cannot be done. */
+export async function keepPicture(uri: string, kind = 'jpg'): Promise<string> {
   if (Platform.OS === 'web' || !FOLDER) return uri;
   try {
     await FileSystem.makeDirectoryAsync(FOLDER, { intermediates: true });
-    const ext = /\.(jpe?g|png|webp|heic|heif|gif)$/i.exec(uri)?.[1] ?? 'jpg';
+    const ext = /\.(jpe?g|png|webp|heic|heif|gif|m4a|aac)$/i.exec(uri)?.[1] ?? kind;
     const to = `${FOLDER}${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}.${ext}`;
     await FileSystem.copyAsync({ from: uri, to });
     return to;

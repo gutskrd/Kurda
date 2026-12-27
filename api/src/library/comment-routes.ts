@@ -1,7 +1,7 @@
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { zodRoutes } from '../plugins/zod-provider.js';
 import { z } from 'zod';
-import { STICKERS } from '@kurda/shared';
+import { STICKERS, type PostVoice } from '@kurda/shared';
 import { lowerUuid } from '../http/ids.js';
 import { requireAccount } from '../plugins/auth.js';
 import { requireBirthMonth } from '../users/age.js';
@@ -51,11 +51,28 @@ export function registerLibraryCommentRoutes(
     return staffActsOn(server, req, { targetType: 'library_comment', targetId: id, ownerId: c.rows[0]?.author_id ?? null });
   };
 
-  /** Attaches the public CDN URL of a comment's voice note. */
-  const withAudioUrl = <T extends { audioMediaId: string | null }>(c: T): T & { audioUrl: string | null } => ({
-    ...c,
-    audioUrl: c.audioMediaId && app.storage ? app.storage.publicUrl(c.audioMediaId) : null,
-  });
+  /**
+   * Comments with their voices, and where to play them (`audioUrl`, for the apps from before voices were drawn). One that
+   * waits for a person to listen to it says so (`voiceWaits`) and is played to its writer alone; a comment that was only
+   * a voice since taken down reads as removed.
+   */
+  const withAudioUrls = async <T extends { authorId: string; body: string | null; audioMediaId: string | null; status: 'visible' | 'removed' }>(
+    list: readonly T[],
+    viewerId: string | null,
+  ): Promise<Array<T & { audioUrl: string | null; voice: PostVoice | null; voiceWaits?: true }>> => {
+    const voices = await comments.voicesOf(list);
+    return Promise.all(
+      list.map(async (c) => {
+        if (!c.audioMediaId) return { ...c, audioUrl: null, voice: null };
+        const { state, ms, bars } = voices.get(c.audioMediaId) ?? { state: 'clear', ms: 0, bars: '' };
+        if (state === 'removed') return { ...c, audioMediaId: null, audioUrl: null, voice: null, status: c.body === null ? ('removed' as const) : c.status };
+        const waits = state === 'held';
+        const own = waits && c.authorId === viewerId && app.hasDecorator('pictures') ? await app.pictures.ownerLink(c.audioMediaId) : null;
+        const url = waits ? (own?.url ?? null) : app.storage ? app.storage.publicUrl(c.audioMediaId) : null;
+        return { ...c, audioUrl: url, voice: { url, ms, bars }, ...(waits ? { voiceWaits: true as const } : {}) };
+      }),
+    );
+  };
 
   /** Post a comment (text / audio / both, or a sticker) or a reply. */
   app.post(
@@ -99,7 +116,7 @@ export function registerLibraryCommentRoutes(
             .catch((err) => app.log.warn({ err }, 'library comment auto-moderation failed'));
         }
         await tellMentioned('comment', res.comment.id, res.comment.body);
-        return reply.code(201).send(withAudioUrl((await comments.withMentions([res.comment], req.user!.id))[0]!));
+        return reply.code(201).send((await withAudioUrls(await comments.withMentions([res.comment], req.user!.id), req.user!.id))[0]);
       }
       switch (res.reason) {
         case 'empty':
@@ -130,7 +147,7 @@ export function registerLibraryCommentRoutes(
       req.user?.id ?? null,
     );
     const authored = await comments.withAuthors(rows, (k) => (app.storage ? app.storage.publicUrl(k) : null), req.user?.id ?? null);
-    return { comments: (await likes.attach(req.user?.id ?? null, 'library', authored)).map(withAudioUrl) };
+    return { comments: await withAudioUrls(await likes.attach(req.user?.id ?? null, 'library', authored), req.user?.id ?? null) };
   });
 
   /** Direct replies to a comment (public, load-more per branch). */
@@ -143,7 +160,7 @@ export function registerLibraryCommentRoutes(
       req.user?.id ?? null,
     );
     const authored = await comments.withAuthors(rows, (k) => (app.storage ? app.storage.publicUrl(k) : null), req.user?.id ?? null);
-    return { comments: (await likes.attach(req.user?.id ?? null, 'library', authored)).map(withAudioUrl) };
+    return { comments: await withAudioUrls(await likes.attach(req.user?.id ?? null, 'library', authored), req.user?.id ?? null) };
   });
 
   /** Edit own comment (admins any). */

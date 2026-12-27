@@ -4257,7 +4257,7 @@ export const de: Catalogue = {
     'Was du schreibst, aufnimmst und hochlädst, bleibt deins. Community-Beiträge von Lernenden ab 18 kann jeder sehen, auch ohne Konto; was Lernende unter 18 schreiben, sehen nur sie selbst und ihre Freunde. Nachrichten und Briefe gehen nur an die Menschen, denen du sie schickst.',
   'terms.moderation.title': 'Wie wir Hevalo sicher halten',
   'terms.moderation.body':
-    'Lernende können in der App Beiträge, Kommentare, Nachrichten, Briefe und Profile melden, und Moderatorinnen und Moderatoren prüfen, was gemeldet wird. Unser Sicherheitsteam darf eine gemeldete Nachricht oder einen gemeldeten Brief lesen; das wird jedes Mal festgehalten.',
+    'Lernende können in der App Beiträge, Kommentare, Nachrichten, Briefe und Profile melden, und Moderatorinnen und Moderatoren prüfen, was gemeldet wird. Unser Sicherheitsteam darf eine gemeldete Nachricht oder einen gemeldeten Brief lesen; das wird jedes Mal festgehalten. Jemand aus unserem Team hört sich die ersten drei Aufnahmen an, die jemand teilt, bevor andere sie hören können.',
   'terms.moderation.automatic':
     'Manche Prüfungen laufen automatisch. Jedes Bild wird von einem KI-Dienst geprüft, bevor andere es sehen: Ein Bild, das er wahrscheinlich oder sicher für einen Verstoß gegen diese Bedingungen hält, wird abgelehnt, ohne dass ein Mensch es ansieht, und ist er unsicher, entscheidet ein Mensch. Wer zu schnell postet, wird für eine Stunde stummgeschaltet, und wiederholter Spam führt zu einer Sperre für einen Tag. Ein Bild, das innerhalb eines Tages von drei Lernenden gemeldet wird, wird ausgeblendet, bis ein Mensch es geprüft hat. Ein neues Konto, das eindeutig zu einer gesperrten Person passt, wird abgelehnt. Anzeichen für Schummeln oder automatisierte Konten markieren ein Konto, damit ein Mensch es prüft, und können verlangen, dass es vor seiner nächsten Lektion oder Übung eine kurze automatische Prüfung besteht; von sich aus sperren oder bestrafen sie es nie. Ein Wortfilter blendet Schimpfwörter und eine kurze Liste sexueller Wörter in Nachrichten, Briefen, Gruppennamen und in Spielen getippten Wörtern aus, und wer sie immer wieder benutzt, wird stummgeschaltet. Ein Brief darf keine Telefonnummer, E-Mail-Adresse, keinen Link und keinen Namen aus sozialen Netzwerken enthalten; in einem Chat oder einer Gruppe mit jemandem unter 18 wird eine Nachricht mit so etwas zurückgehalten, bis die Moderation sie ansieht. Beiträge, Kommentare und Nachrichten werden auf Spam geprüft, und Geschenke eines Erwachsenen an mehrere Lernende unter 18 außerhalb seiner Familie, oder oft an dieselbe Person, werden der Moderation gemeldet.',
   'terms.moderation.actions':
@@ -6317,4 +6317,8 @@ export const de: Catalogue = {
   'gift.group.garden': 'Garten',
   'gift.group.homes': 'Häuser und Boote',
   'edit.sections.games': 'Freunde sehen, welches Spiel du gerade spielst.',
+  'pictureCheck.notify.voiceApproved': 'Jemand hat deine Aufnahme angehört. Sie ist in Ordnung.',
+  'pictureCheck.notify.approvedVoice': 'Andere können sie jetzt hören.',
+  'pictureCheck.notify.voiceUpheld': 'Jemand aus unserem Team hat deine Aufnahme angehört.',
+  'post.voice': 'Stimme',
 };

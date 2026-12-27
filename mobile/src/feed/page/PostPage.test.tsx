@@ -86,6 +86,32 @@ describe('a post that mentions people', () => {
   });
 });
 
+describe('a post with a voice', () => {
+  const voice = { url: 'https://cdn.test/a.m4a', ms: 74_000, bars: '0123456789'.repeat(4) };
+
+  it('has it over its writer’s name, to listen to without opening the comments', () => {
+    const { talk } = open(page({ voice }));
+    expect(screen.getByTestId('page-body').getAttribute('aria-label')).toBe('Poem — rojda. Words p1. Voice, 1:14');
+    const listen = screen.getByRole('button', { name: 'Listen to the voice, 1:14' });
+    expect(listen.compareDocumentPosition(screen.getByTestId('post-author')) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    fireEvent.click(listen);
+    expect(screen.getByRole('button', { name: 'Pause the voice' })).toBeTruthy();
+    expect(talk).not.toHaveBeenCalled();
+  });
+
+  it('and nothing else stands large on its paper, named as a voice', () => {
+    open(page({ excerpt: null, voice }));
+    expect(screen.getByTestId('page-body').getAttribute('aria-label')).toBe('Voice — rojda. Voice, 1:14');
+    expect(screen.getAllByTestId('voice')).toHaveLength(1);
+    expect(screen.getByTestId('voice-play').style.width).toBe('88px');
+  });
+
+  it('says to its writer that a person has yet to listen to it', () => {
+    open(page({ voice: { ...voice, url: null }, review: 'held' }));
+    expect(screen.getByTestId('post-held').textContent).toContain('Only you can hear this until one of us has listened to it.');
+  });
+});
+
 describe('a post as a page', () => {
   it('has its tags over the byline, each a way to the others like it', () => {
     open(page({ tags: ['newroz', 'poem'] }));

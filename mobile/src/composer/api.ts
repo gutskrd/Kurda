@@ -1,4 +1,4 @@
-import type { CreatePostRequest, LetterDecor, PostMediaView, PostPollView, PostQuoteView, PostTag, ReplyRule, UpdatePostRequest, WrittenPostType } from '@kurda/shared';
+import type { CreatePostRequest, LetterDecor, PostMediaView, PostPollView, PostQuoteView, PostTag, PostVoice, ReplyRule, UpdatePostRequest, WrittenPostType } from '@kurda/shared';
 import type { ApiClient } from '../api/client';
 import type { ApiResult } from '../api/types';
 
@@ -30,6 +30,10 @@ export interface ComposerPost {
   poll?: PostPollView | null;
   /** The post it quotes, which an edit cannot change either. */
   quoted?: PostQuoteView | null;
+  /** Its writer's voice: the recording's key, where to play it, and how it is drawn; absent from an older API. */
+  audioMediaId?: string | null;
+  audioUrl?: string | null;
+  voice?: PostVoice | null;
   updatedAt: string;
 }
 

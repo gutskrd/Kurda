@@ -296,7 +296,7 @@ describe('looking at a picture', () => {
     const at = await screen.findByRole('article', { name: 'Post' });
     await user.click(within(at).getByRole('button', { name: 'Show picture' }));
     fireEvent.error(await within(at).findByRole('img'));
-    expect(await within(at).findByRole('alert')).toHaveTextContent('The picture didn’t load.');
+    expect(await within(at).findByRole('alert')).toHaveTextContent('It didn’t load.');
     expect(revoked).toEqual(['blob:copy/1']);
     expect(within(at).getByRole('button', { name: 'Approve' })).toBeDisabled();
     await user.click(within(at).getByRole('button', { name: 'Show picture' }));
@@ -324,6 +324,23 @@ describe('deciding', () => {
     expect(screen.getAllByRole('article')).toHaveLength(1);
     expect(countOn('Waiting')).toBe('1');
     expect(await screen.findByText('Approved. It is public now, and the owner is told.')).toBeInTheDocument();
+  });
+
+  it('plays a recording, and approves it only once it was started', async () => {
+    const user = userEvent.setup();
+    const { calls } = show('#/picture-checks', on('GET', '/admin/pictures?view=waiting', json(page([picture({ surface: 'voice', levels: {} })]))));
+    const at = await screen.findByRole('article', { name: 'Recording' });
+    await user.click(within(at).getByRole('button', { name: 'Listen' }));
+    const player = await within(at).findByLabelText('Recording by @baran');
+    expect(player.tagName).toBe('AUDIO');
+    expect(within(at).queryByRole('img')).not.toBeInTheDocument();
+    expect(within(at).getByRole('button', { name: 'Approve' })).toBeDisabled();
+    fireEvent.play(player);
+    expect(within(at).getByRole('button', { name: 'Approve' })).toBeEnabled();
+    expect(fetched(calls)).toHaveLength(1);
+    await user.click(within(at).getByRole('button', { name: 'Remove' }));
+    const ask = await screen.findByRole('alertdialog', { name: 'Remove this recording?' });
+    expect(within(ask).getByRole('button', { name: 'Remove recording' })).toBeInTheDocument();
   });
 
   it('removes under the rule the finding suggests, or another, with a note, after a confirmation', async () => {

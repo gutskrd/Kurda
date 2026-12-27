@@ -4247,7 +4247,7 @@ export const es: Catalogue = {
     'Lo que escribes, grabas y subes sigue siendo tuyo. Las publicaciones en la comunidad de los estudiantes de 18 años o más las puede ver cualquiera, también sin cuenta; lo que escriben los estudiantes menores de 18 años solo se muestra a ellos y a sus amigos. Los mensajes y las cartas solo llegan a las personas a las que se los envías.',
   'terms.moderation.title': 'Cómo mantenemos Hevalo seguro',
   'terms.moderation.body':
-    'Los estudiantes pueden denunciar publicaciones, comentarios, mensajes, cartas y perfiles en la app, y los moderadores revisan lo que se denuncia. Nuestro equipo de seguridad puede leer un mensaje o una carta denunciados; cada vez que lo hace, queda registrado.',
+    'Los estudiantes pueden denunciar publicaciones, comentarios, mensajes, cartas y perfiles en la app, y los moderadores revisan lo que se denuncia. Nuestro equipo de seguridad puede leer un mensaje o una carta denunciados; cada vez que lo hace, queda registrado. Una persona de nuestro equipo escucha las tres primeras grabaciones que alguien comparte antes de que los demás puedan oírlas.',
   'terms.moderation.automatic':
     'Algunas comprobaciones son automáticas. Cada imagen la revisa un servicio de IA antes de que nadie más la vea: si considera que una imagen probablemente o con seguridad va contra estos términos, se rechaza sin que la mire una persona, y cuando no está seguro, decide una persona. Publicar demasiado rápido silencia una cuenta durante una hora, y el spam repetido la suspende durante un día. Una imagen denunciada por tres estudiantes en el plazo de un día se oculta hasta que la revise una persona. Una cuenta nueva que coincide claramente con alguien que fue expulsado se rechaza. Las señales de trampas o de cuentas automatizadas marcan una cuenta para que la revise una persona y pueden pedirle que supere una breve comprobación automática antes de su siguiente lección o práctica; por sí solas nunca la bloquean ni la sancionan. Un filtro de palabras oculta las palabrotas y una lista corta de palabras sexuales en los mensajes, las cartas, los nombres de grupo y las palabras que se escriben en los juegos, y quien sigue usándolas queda silenciado. Una carta no puede llevar un número de teléfono, un correo electrónico, un enlace ni un nombre de redes sociales; en un chat o un grupo en el que hay alguien menor de 18 años, un mensaje que lleve algo así se retiene hasta que lo mira un moderador. Las publicaciones, los comentarios y los mensajes se revisan en busca de spam, y los regalos de un adulto a varios estudiantes menores de 18 años de fuera de su familia, o a menudo al mismo, se señalan a un moderador.',
   'terms.moderation.actions':
@@ -6306,4 +6306,8 @@ export const es: Catalogue = {
   'gift.group.garden': 'Jardín',
   'gift.group.homes': 'Casas y barcos',
   'edit.sections.games': 'Tus amigos ven a qué juegas ahora.',
+  'pictureCheck.notify.voiceApproved': 'Una persona ha escuchado tu grabación y está bien.',
+  'pictureCheck.notify.approvedVoice': 'Los demás ya pueden oírla.',
+  'pictureCheck.notify.voiceUpheld': 'Una persona ha escuchado tu grabación.',
+  'post.voice': 'Voz',
 };

@@ -223,6 +223,7 @@
 .pcheck-tile .media-frame { border-radius: 0; }
 /* The whole picture in the frame, never cropped: what is cut off is not seen before deciding. */
 .pcheck-frame img { position: absolute; inset: 0; }
+.pcheck-frame audio { width: calc(100% - 32px); min-width: 0; }
 /* Hidden is a quiet hatch, not a blurred copy: nothing of the picture is on this device until it is shown. */
 .pcheck-frame:not(.is-shown) {
   background-color: var(--control);

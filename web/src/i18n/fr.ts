@@ -4243,7 +4243,7 @@ export const fr: Catalogue = {
     'Ce que tu écris, enregistres et mets en ligne reste à toi. Les publications de la communauté écrites par des apprenants de 18 ans ou plus peuvent être vues par tout le monde, même sans compte ; ce qu’écrivent les apprenants de moins de 18 ans n’est montré qu’à eux et à leurs amis. Les messages et les lettres ne vont qu’aux personnes à qui tu les envoies.',
   'terms.moderation.title': 'Comment nous assurons la sécurité de Hevalo',
   'terms.moderation.body':
-    'Les apprenants peuvent signaler des publications, des commentaires, des messages, des lettres et des profils dans l’app, et les modérateurs vérifient ce qui est signalé. Notre équipe de sécurité peut lire un message ou une lettre signalés ; chaque fois, c’est enregistré.',
+    'Les apprenants peuvent signaler des publications, des commentaires, des messages, des lettres et des profils dans l’app, et les modérateurs vérifient ce qui est signalé. Notre équipe de sécurité peut lire un message ou une lettre signalés ; chaque fois, c’est enregistré. Une personne de notre équipe écoute les trois premiers enregistrements que quelqu’un partage avant que les autres puissent les entendre.',
   'terms.moderation.automatic':
     'Certains contrôles sont automatiques. Chaque image est vérifiée par un service d’IA avant que quiconque d’autre la voie : une image qu’il juge probablement ou certainement contraire à ces conditions est refusée sans qu’une personne la regarde, et c’est une personne qui décide quand il a un doute. Publier trop vite met un compte en sourdine pendant une heure, et du spam répété le suspend pendant un jour. Une image signalée par trois apprenants en l’espace d’une journée est masquée jusqu’à ce qu’une personne la vérifie. Un nouveau compte qui correspond clairement à une personne bannie est refusé. Les signes de triche ou de comptes automatisés servent à signaler un compte pour qu’une personne le vérifie, et peuvent lui demander de passer une courte vérification automatique avant sa prochaine leçon ou son prochain entraînement ; à eux seuls, ils ne le bloquent ni ne le sanctionnent jamais. Un filtre de mots masque les gros mots et une courte liste de mots sexuels dans les messages, les lettres, les noms de groupe et les mots tapés dans les jeux, et qui continue à les employer est mis en sourdine. Une lettre ne peut contenir ni numéro de téléphone, ni adresse e-mail, ni lien, ni nom de réseau social ; dans une discussion ou un groupe où se trouve une personne de moins de 18 ans, un message qui en contient un est retenu jusqu’à ce qu’un modérateur le regarde. Les publications, les commentaires et les messages sont vérifiés contre le spam, et les cadeaux d’un adulte à plusieurs apprenants de moins de 18 ans hors de sa famille, ou souvent au même, sont signalés à un modérateur.',
   'terms.moderation.actions':
@@ -6300,4 +6300,8 @@ export const fr: Catalogue = {
   'gift.group.garden': 'Jardin',
   'gift.group.homes': 'Maisons et bateaux',
   'edit.sections.games': 'Tes amis voient à quoi tu joues en ce moment.',
+  'pictureCheck.notify.voiceApproved': 'Une personne a écouté ton enregistrement : tout va bien.',
+  'pictureCheck.notify.approvedVoice': 'Les autres peuvent maintenant l’entendre.',
+  'pictureCheck.notify.voiceUpheld': 'Une personne a écouté ton enregistrement.',
+  'post.voice': 'Voix',
 };

@@ -77,6 +77,7 @@ export function useComposerLoad({
         // A kept file the phone has since lost cannot come back.
         if (p.status === 'done' || (await pictureExists(p.localUri))) pictures.push(p);
       }
+      if (restored.draft.voice && !(await pictureExists(restored.draft.voice.localUri))) restored.draft.voice = null;
       if (!active()) return;
       // A photo the camera took while the draft was loading joins the draft's pictures.
       setState((s) => captioned({ draft: { ...opening, ...restored.draft }, pictures: [...pictures, ...s.pictures] }));

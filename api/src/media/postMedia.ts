@@ -23,6 +23,11 @@ export function drawingWaitsSql(p: string): string {
   return `EXISTS (SELECT 1 FROM media_uploads d WHERE d.key = ${p}.drawing_key AND ${pictureStateSql('d')} = 'held')`;
 }
 
+/** SQL: the voice on written post `p` waits for a person to listen to it, which makes the post wait as well. */
+export function voiceWaitsSql(p: string): string {
+  return `EXISTS (SELECT 1 FROM media_uploads v WHERE v.key = ${p}.audio_media_id AND ${pictureStateSql('v')} = 'held')`;
+}
+
 /** Why a picture cannot go on a post. */
 export type PictureClaimFailure =
   /**

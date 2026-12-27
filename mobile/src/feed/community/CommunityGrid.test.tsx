@@ -173,6 +173,29 @@ describe('Community', () => {
     expect(client.calls.filter((c) => c.path.startsWith('/home?scope=community'))).toHaveLength(3);
   });
 
+  it('does not ask for the newest first from where another order stood', async () => {
+    const client = await openCommunity({
+      [`GET ${COMMUNITY}`]: ok({ pages: POSTS, next: 'there', kinds: ['cirok'] }),
+      [`GET ${COMMUNITY}&cursor=there`]: ok({ pages: [by('c5', 'Baran')], next: 'further', kinds: [] }),
+      'GET /home?scope=community&section=all&sort=newest': ok({ pages: [by('n1', 'Zelal')], next: null }),
+    });
+    fireEvent.click(within(screen.getByTestId('community-list')).getByText('Newest'));
+    expect(await card('n1')).toBeTruthy();
+    expect(client.calls.filter((c) => c.path.includes('sort=newest')).map((c) => c.path)).toEqual(['/home?scope=community&section=all&sort=newest']);
+  });
+
+  it('shows on a card that there is a voice, and one that is only a voice as its bars', async () => {
+    const voice = { url: 'https://cdn.test/a.m4a', ms: 23_000, bars: '0123456789'.repeat(4) };
+    await openCommunity({}, [post('c1', { voice }), post('c2', { excerpt: null, voice }), post('c3')]);
+    expect(within(await card('c1')).getByTestId('small-voice')).toBeTruthy();
+    expect(within(await card('c1')).queryByTestId('voice-mark')).toBeNull();
+    expect(within(await card('c2')).getByTestId('voice-mark').textContent).toBe('0:23');
+    expect(within(await card('c3')).queryByTestId('small-voice')).toBeNull();
+    // Said as well as drawn.
+    expect((await card('c1')).getAttribute('aria-label')).toMatch(/\. Voice$/);
+    expect((await card('c2')).getAttribute('aria-label')).toMatch(/^Voice — /);
+  });
+
   it('narrows to a tag there are posts of, where poems have one chip and not two', async () => {
     await openCommunity({
       [`GET ${COMMUNITY}`]: ok({ pages: POSTS, next: null, kinds: ['cirok', 'helbest'], tags: ['newroz', 'poem'] }),

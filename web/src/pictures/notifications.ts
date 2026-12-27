@@ -13,6 +13,7 @@ const APPROVED: Record<PictureSurface, MessageKey> = {
   profile_photo: 'pictureCheck.notify.approvedProfile',
   group_photo: 'pictureCheck.notify.approvedGroup',
   letter: 'pictureCheck.notify.approvedLetter',
+  voice: 'pictureCheck.notify.approvedVoice',
 };
 
 /** The target as the server named it, or null when it is missing or not something the app can open. */
@@ -40,7 +41,7 @@ function placeOf(target: PictureReviewTarget): string | null {
 }
 
 /**
- * A person has checked a picture (`kind: 'picture_review'`), said from `data` in the reader's language. Approved, it
+ * A person has checked a picture or listened to a recording (`kind: 'picture_review'`), said from `data` in the reader's language. Approved, it
  * says where the picture now shows and opens it there, a profile photo on the reader's own profile; a refusal the
  * owner asked about was only cleared, not put anywhere, so it says the picture can be shared now. Upheld, it says the
  * picture still cannot be shared. Removals come as sanction notices.
@@ -53,8 +54,8 @@ export function pictureReviewNotification(data: Record<string, unknown>, t: Tran
   const asked = data.asked === true || data.asked === 'true';
   const to = target ? placeOf(target) : !asked && data.outcome === 'approved' && surface === 'profile_photo' ? '/app/profile' : null;
   const link = to ? { to } : {};
-  if (data.outcome === 'upheld') return { title: t('pictureCheck.notify.upheld'), body: null, ...link };
+  if (data.outcome === 'upheld') return { title: t(surface === 'voice' ? 'pictureCheck.notify.voiceUpheld' : 'pictureCheck.notify.upheld'), body: null, ...link };
   if (data.outcome !== 'approved') return null;
   const body = asked ? t('pictureCheck.notify.approvedAsked') : surface ? t(APPROVED[surface]) : null;
-  return { title: t('pictureCheck.notify.approved'), body, ...link };
+  return { title: t(surface === 'voice' ? 'pictureCheck.notify.voiceApproved' : 'pictureCheck.notify.approved'), body, ...link };
 }

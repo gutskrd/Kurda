@@ -140,7 +140,7 @@ export function registerLibraryRoutes(
       ...post,
       ...answers,
       decor: own ? post.decor : decorFor(post.decor, keys(post.media), keys(shownPictures(post.media))),
-      audioUrl: post.audioMediaId ? publicUrl(post.audioMediaId) : null,
+      audioUrl: post.audioMediaId ? (answers.voice?.url ?? (own ? await ownerLink(post.audioMediaId) : null)) : null,
       media: own
         ? await Promise.all(
             post.media.map(async (m) => ({

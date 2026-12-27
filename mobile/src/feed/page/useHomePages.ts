@@ -124,6 +124,8 @@ export function useHomePages(query: HomeQuery, closed: boolean, onShared?: () =>
 
   useEffect(() => {
     setPages(null);
+    // A place in the pages left behind says nothing about these.
+    setNext(null);
     setError(null);
     void first();
   }, [first]);

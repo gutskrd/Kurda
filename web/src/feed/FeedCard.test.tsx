@@ -591,6 +591,14 @@ describe('the repost menu, a poll and a quoted post on a card', () => {
     expect(screen.getByRole('button', { name: 'Sign in to repost' })).not.toHaveAttribute('aria-haspopup');
   });
 
+  it('plays its writer’s voice, on a post without a word as well, and fetches nothing before it is pressed', () => {
+    const { container } = renderApp(<FeedCard item={item({ kind: 'gotin', title: null, excerpt: null, voice: { url: 'https://cdn.test/a.m4a', ms: 23_000, bars: '' } })} />);
+    const player = screen.getByRole('group', { name: 'Voice' });
+    expect(within(player).getByRole('button', { name: 'Play' })).toBeTruthy();
+    expect(player.textContent).toContain('0:00 / 0:23');
+    expect(container.querySelector('audio')).toBeNull();
+  });
+
   it('draws a poll under the words and the quoted post under the pictures', () => {
     renderApp(
       <FeedCard

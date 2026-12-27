@@ -1,6 +1,6 @@
 import { useCallback, useRef, useState } from 'react';
 import { Alert } from 'react-native';
-import type { StickerKind } from '@kurda/shared';
+import type { PostVoice, StickerKind } from '@kurda/shared';
 import { type TextInput } from '../theme/Text';
 import { useAuth } from '../auth/AuthContext';
 import { describeError, notReached } from '../api/errors';
@@ -70,7 +70,7 @@ export interface CommentThread {
 /** What a comment says: its words, a voice note, or both; or a sticker. */
 export interface CommentDraft {
   body: string | null;
-  audioUrl?: string | null;
+  voice?: PostVoice | null;
   sticker?: StickerKind | null;
 }
 
@@ -210,7 +210,7 @@ export function useCommentThread(
         parentCommentId: parent?.id ?? null,
         depth: parentRow ? parentRow.depth + 1 : 0,
         body: draft.body,
-        audioUrl: draft.audioUrl ?? null,
+        voice: draft.voice ?? null,
         sticker: draft.sticker ?? null,
         status: 'visible',
         replyCount: 0,
@@ -237,7 +237,7 @@ export function useCommentThread(
       if (!held) return;
       setState((prev) => updateComment(prev, c.id, (x) => ({ ...x, failed: false })));
       void deliver({ ...c, failed: false }, held.parent, held.request).then((kept) => {
-        if (!kept) wordsBack.current?.({ body: c.body, audioUrl: c.audioUrl });
+        if (!kept) wordsBack.current?.({ body: c.body, voice: c.voice });
       });
     },
     [deliver, setState],
@@ -247,7 +247,7 @@ export function useCommentThread(
     if (!unsent.current.delete(c.id)) return;
     setState((prev) => withdrawFromThread(prev, c));
     countRef.current(-1);
-    wordsBack.current?.({ body: c.body, audioUrl: c.audioUrl });
+    wordsBack.current?.({ body: c.body, voice: c.voice });
   }, [setState]);
 
   const remove = useCallback(

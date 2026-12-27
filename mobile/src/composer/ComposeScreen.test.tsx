@@ -114,9 +114,9 @@ describe('writing a post', () => {
     expect(screen.queryByTestId('composer-drafts')).toBeNull();
     // Named as the post will name you: here by username, with no display name set.
     expect(screen.getByText('rojda')).toBeTruthy();
-    // The tools over Post: pictures, a photo, stickers, a poll, another page and, at the end, the tags.
+    // The tools over Post: pictures, a photo, stickers, a voice, a poll, another page and, at the end, the tags.
     const tools = within(screen.getByTestId('composer-tools'));
-    expect(tools.getAllByRole('button').map((b) => b.getAttribute('aria-label'))).toEqual(['Add pictures', 'Take a photo', 'Add stickers', 'Add a poll', 'New page', 'Add tags']);
+    expect(tools.getAllByRole('button').map((b) => b.getAttribute('aria-label'))).toEqual(['Add pictures', 'Take a photo', 'Add stickers', 'Record your voice', 'Add a poll', 'New page', 'Add tags']);
     // The title and the source are in the "⋯" instead.
     expect(screen.queryByRole('button', { name: 'Add a source' })).toBeNull();
     expect(screen.getByRole('button', { name: 'More options' })).toBeTruthy();

@@ -43,6 +43,16 @@ const upheld = (surface: PictureReviewNotificationData['surface'], target: Pictu
 describe('a checked picture’s notification', () => {
   const fine = 'Your picture was checked and it’s fine.';
 
+  it('of a recording says that somebody listened to it', () => {
+    expect(socialNotification(note(approved('voice', { type: 'library_post', id: POST })), t)).toEqual({
+      title: 'Somebody listened to your recording and it’s fine.',
+      body: 'Others can hear it now.',
+      to: `/app/library/${POST}`,
+    });
+    expect(socialNotification(note(upheld('voice')), t)).toMatchObject({ body: null });
+    expect(socialNotification(note(upheld('voice')), t)?.title).not.toContain('picture');
+  });
+
   it('says where an approved picture now shows, and opens it there', () => {
     expect(socialNotification(note(approved('post', { type: 'library_post', id: POST })), t)).toEqual({
       title: fine,

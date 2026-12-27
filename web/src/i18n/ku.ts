@@ -4265,7 +4265,7 @@ export const ku: Catalogue = {
     'Tiştên ku tu dinivîsî, tomar dikî û bar dikî yên te dimînin. Şandiyên civakê yên fêrxwazên 18 salî û mezintir dikarin ji aliyê her kesî ve, bêyî tomar jî, werin dîtin; tiştên ku fêrxwazên di bin 18 saliyê de dinivîsin tenê ji wan û hevalên wan re tên nîşandan. Peyam û name tenê diçin ba kesên ku tu ji wan re dişînî.',
   'terms.moderation.title': 'Em Hevalo çawa ewle dihêlin',
   'terms.moderation.body':
-    'Fêrxwaz dikarin şandî, şîrove, peyam, name û profîlan di sepanê de ragihînin, û çavdêr tiştên ku tên ragihandin kontrol dikin. Tîma me ya ewlehiyê dikare peyamek an nameyeke ragihandî bixwîne; her car, ev tê tomarkirin.',
+    'Fêrxwaz dikarin şandî, şîrove, peyam, name û profîlan di sepanê de ragihînin, û çavdêr tiştên ku tên ragihandin kontrol dikin. Tîma me ya ewlehiyê dikare peyamek an nameyeke ragihandî bixwîne; her car, ev tê tomarkirin. Berî ku kesên din wan bibihîzin, kesek ji tîma me guhdariya her sê tomarkirinên pêşîn ên her kesî dike.',
   'terms.moderation.automatic':
     'Hin kontrol xweber in. Her wêne berî ku kesekî din wî bibîne ji aliyê xizmeteke zekaya çêkirî ve tê kontrolkirin: wêneyê ku ew bi îhtîmaleke mezin an bi teqezî li dijî van mercan dibîne, bêyî ku mirovek lê binêre tê redkirin, û gava ew ne bawer be mirovek biryarê dide. Weşandina pir bilez tomarekê ji bo saetekê bêdeng dike, û spama dubare wî ji bo rojekê radiwestîne. Wêneyê ku sê fêrxwaz di nav rojekê de ragihînin, heta ku mirovek lê binêre tê veşartin. Tomareke nû ya ku bi zelalî bi kesekî qedexekirî re li hev tê, tê redkirin. Nîşanên hîlekirinê an yên tomarên xweber tomarekê nîşan dikin da ku mirovek kontrol bike, û dikarin jê bixwazin ku berî ders an rahênana xwe ya din kontroleke otomatîk a kurt derbas bike; ew bi serê xwe tu carî wê asteng nakin û ceza nakin. Parzûneke peyvan çêran û lîsteyeke kurt a peyvên zayendî di peyam, name, navên koman û peyvên ku di lîstikan de tên nivîsandin de vedişêre, û yê ku wan dubare bi kar bîne tê bêdengkirin. Name nikare hejmara telefonê, navnîşana e-nameyê, girêdanek an navekî medyaya civakî hilgire; di sohbet an komeke ku kesekî di bin 18 saliyê de tê de be, peyameke bi yekê ji van tê rawestandin heta ku çavdêrek lê binêre. Şandî, şîrove û peyam ji bo spamê tên kontrolkirin, û diyariyên mezinekî ji bo çend fêrxwazên di bin 18 saliyê de yên ji derveyî malbata wî, an gelek caran ji bo yekî, ji bo çavdêrekî tên nîşankirin.',
   'terms.moderation.actions':
@@ -6321,4 +6321,8 @@ export const ku: Catalogue = {
   'gift.group.garden': 'Baxçe',
   'gift.group.homes': 'Xanî û gemî',
   'edit.sections.games': 'Hevalên te dibînin ku tu niha çi dilîzî.',
+  'pictureCheck.notify.voiceApproved': 'Kesekî guhdariya tomarkirina te kir û ew baş e.',
+  'pictureCheck.notify.approvedVoice': 'Niha kesên din jî dikarin wê bibihîzin.',
+  'pictureCheck.notify.voiceUpheld': 'Kesekî guhdariya tomarkirina te kir.',
+  'post.voice': 'Deng',
 };

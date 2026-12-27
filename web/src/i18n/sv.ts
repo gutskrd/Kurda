@@ -4242,7 +4242,7 @@ export const sv: Catalogue = {
     'Det du skriver, spelar in och laddar upp är fortfarande ditt. Inlägg i gemenskapen från elever som har fyllt 18 kan ses av alla, även utan konto; det som elever under 18 skriver visas bara för dem och deras vänner. Meddelanden och brev går bara till dem du skickar dem till.',
   'terms.moderation.title': 'Så håller vi Hevalo tryggt',
   'terms.moderation.body':
-    'Elever kan anmäla inlägg, kommentarer, meddelanden, brev och profiler i appen, och moderatorer kontrollerar det som anmäls. Vårt säkerhetsteam får läsa ett anmält meddelande eller brev; varje gång registreras det.',
+    'Elever kan anmäla inlägg, kommentarer, meddelanden, brev och profiler i appen, och moderatorer kontrollerar det som anmäls. Vårt säkerhetsteam får läsa ett anmält meddelande eller brev; varje gång registreras det. Någon i vårt team lyssnar på de tre första inspelningarna som en person delar innan andra kan höra dem.',
   'terms.moderation.automatic':
     'En del kontroller är automatiska. Varje bild kontrolleras av en AI-tjänst innan någon annan ser den: en bild som den bedömer sannolikt eller säkert strider mot dessa villkor nekas utan att en människa tittar, och en människa avgör när den är osäker. Att publicera för snabbt tystar ett konto i en timme, och upprepad skräppost stänger av det i en dag. En bild som anmäls av tre elever inom ett dygn döljs tills en människa har kontrollerat den. Ett nytt konto som tydligt matchar någon som har bannlysts nekas. Tecken på fusk eller automatiserade konton flaggar kontot så att en människa kontrollerar det och kan göra att det måste klara en kort automatisk kontroll före nästa lektion eller övning; de blockerar eller straffar aldrig kontot på egen hand. Ett ordfilter döljer svordomar och en kort lista med sexuella ord i meddelanden, brev, gruppnamn och ord som skrivs i spel, och den som fortsätter att använda dem tystas. Ett brev kan inte innehålla telefonnummer, e-postadress, länk eller namn på sociala medier; i en chatt eller grupp med någon under 18 år hålls ett meddelande med något sådant kvar tills en moderator har tittat på det. Inlägg, kommentarer och meddelanden kontrolleras för skräppost, och presenter från en vuxen till flera elever under 18 år utanför den vuxnas familj, eller ofta till en och samma, flaggas för en moderator.',
   'terms.moderation.actions':
@@ -6305,4 +6305,8 @@ export const sv: Catalogue = {
   'gift.group.garden': 'Trädgård',
   'gift.group.homes': 'Hus och båtar',
   'edit.sections.games': 'Vänner ser vilket spel du spelar just nu.',
+  'pictureCheck.notify.voiceApproved': 'Någon har lyssnat på din inspelning och den går bra.',
+  'pictureCheck.notify.approvedVoice': 'Nu kan andra höra den.',
+  'pictureCheck.notify.voiceUpheld': 'En person har lyssnat på din inspelning.',
+  'post.voice': 'Röst',
 };

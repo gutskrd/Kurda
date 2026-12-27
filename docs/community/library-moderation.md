@@ -12,7 +12,9 @@ POST /library/comments/:id/report   { reason? }
 ```
 
 - Any signed-in user can report a post or comment; **text and audio are both
-  reportable** (audio can't be auto-scanned, so reports are first-class).
+  reportable** (audio can't be auto-scanned, so reports are first-class, and
+  a person listens to somebody's first three recordings before others can:
+  [the picture check](../security/image-scanning.md#recordings)).
 - **One report per user per item** (`library_reports` unique on
   `(target_type, target_id, reporter_id)`); re-reporting is a no-op (`deduped`).
 
@@ -42,6 +44,5 @@ comment disappears from public reads and browse.
 
 ## Follow-ups
 
-- Admin surface audio playback for reported voice notes (#284/#287 UI).
 - Snapshot the reported content at report time (edge case: author edits/deletes
   before review) — today the live row is retained via soft-delete.
