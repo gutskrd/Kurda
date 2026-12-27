@@ -371,8 +371,8 @@ export function noticeSwitch(notification: Pick<Notification, 'category' | 'data
   if (kind === 'letter' || notification.category === 'letters') return 'letters';
   if (kind === 'gift' || kind === 'dm' || kind.startsWith('group_')) return 'chat';
   if (kind === 'play_invite' || notification.category === 'games') return 'games';
-  if (kind === 'friend_request') return 'friends';
-  if (kind === 'mention') return 'posts';
+  if (kind === 'friend_request' || kind === 'followed' || kind === 'friends_now') return 'friends';
+  if (kind === 'mention' || kind === 'commented' || kind === 'answered' || kind === 'post_gift' || notification.category === 'posts') return 'posts';
   return null;
 }
 

@@ -6304,4 +6304,12 @@ export const fr: Catalogue = {
   'pictureCheck.notify.approvedVoice': 'Les autres peuvent maintenant l’entendre.',
   'pictureCheck.notify.voiceUpheld': 'Une personne a écouté ton enregistrement.',
   'post.voice': 'Voix',
+  'notify.commented.title': '{name} sous ta publication 💬',
+  'notify.commented.body': 'Viens le lire.',
+  'notify.answered.title': '{name} t’a répondu 💬',
+  'notify.answered.body': 'Viens le lire.',
+  'notify.reactedPost.title': '{name} a réagi {emoji}',
+  'notify.reactedPost.body': 'À ta publication.',
+  'notify.reactedDay.title': '{name} a réagi {emoji}',
+  'notify.reactedDay.body': 'À ta journée.',
 };

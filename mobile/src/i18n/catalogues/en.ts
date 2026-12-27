@@ -6084,4 +6084,13 @@ export const en: Catalog = {
   'windowWidget.own.example': 'For my grandmother',
   'windowWidget.own.private': 'Your pictures and words stay on this phone.',
   'windowWidget.own.failed': 'That picture couldn’t be added. Choose another one.',
+  'notifications.commented.title': '{name} on your post 💬',
+  'notifications.commented.body': 'Come and read it.',
+  'notifications.answered.title': '{name} answered you 💬',
+  'notifications.answered.body': 'Come and read it.',
+  'notifications.reactedPost.title': '{name} reacted {emoji}',
+  'notifications.reactedPost.body': 'To your post.',
+  'notifications.reactedDay.title': '{name} reacted {emoji}',
+  'notifications.reactedDay.body': 'To your day.',
+  'notifications.pref.posts': 'Friends’ posts, and reactions to yours',
 };

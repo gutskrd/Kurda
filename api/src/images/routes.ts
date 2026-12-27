@@ -21,6 +21,7 @@ import { pageQuery, queryUuid, queryWord } from '../http/query.js';
 import { uncheckedString } from '../plugins/unchecked.js';
 import type { RateLimitOptions } from '../ratelimit/plugin.js';
 import { staffActsOn } from '../admin/admin-gate.js';
+import { tellPosted } from '../social/friend-news.js';
 import { tellMentioned } from '../social/mentions.js';
 
 const IMAGE_POST_KIND = POST_PICTURE_KIND;
@@ -174,6 +175,7 @@ export function registerImagePostRoutes(
       if (!res.ok) return refusePicture(reply, res.reason);
       await gate.passed(req.user!.id, captionScreened(res.post));
       await tellMentioned('image', res.post.id, res.post.caption);
+      await tellPosted('image', res.post.id);
       // with its byline, so the wall can show the new picture without refetching
       return reply.code(201).send(await withUrl((await images.withAuthors([res.post], publicUrl, req.user!.id))[0]!));
     },

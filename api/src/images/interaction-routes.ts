@@ -15,6 +15,7 @@ import { pageQuery, queryWord } from '../http/query.js';
 import { staffActsOn } from '../admin/admin-gate.js';
 import { takeDailyOrRefuse } from '../limits/limits.js';
 import { CommentLikeService } from '../social/comment-likes.js';
+import { tellCommented } from '../social/friend-news.js';
 import { tellMentioned } from '../social/mentions.js';
 
 const ADMIN_ROLES = ['admin', 'superadmin', 'content_editor'];
@@ -111,6 +112,7 @@ export function registerImageInteractionRoutes(
             .catch((err) => app.log.warn({ err }, 'image comment auto-moderation failed'));
         }
         await tellMentioned('image_comment', res.comment.id, res.comment.body);
+        await tellCommented('image', res.comment.id);
         return reply.code(201).send((await comments.withAuthors([res.comment], publicUrl, req.user!.id))[0]!);
       }
       switch (res.reason) {

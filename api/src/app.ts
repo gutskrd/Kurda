@@ -317,6 +317,7 @@ export function buildApp(config: AppConfig, options: BuildAppOptions = {}): Fast
     });
     registerShopAndPlay(app, config, {
       ...live,
+      push,
       wallet,
       shop,
       bundles,

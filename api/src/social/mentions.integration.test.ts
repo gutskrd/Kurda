@@ -40,8 +40,8 @@ describe.skipIf(!DATABASE_URL)('mentions (integration)', () => {
   const mentions = async (reader: RojPersonRef, id: string): Promise<Mention[] | undefined> => (await ok(await call(reader, 'GET', `/library/posts/${id}`))).mentions;
   const told = async (who: RojPersonRef, from: RojPersonRef) =>
     (
-      await pool.query<{ body: string; data: Record<string, string> }>(
-        `SELECT body, data FROM notifications WHERE user_id = $1 AND data->>'kind' = 'mention' AND data->>'fromUserId' = $2 ORDER BY created_at`,
+      await pool.query<{ title: string; body: string; data: Record<string, string> }>(
+        `SELECT title, body, data FROM notifications WHERE user_id = $1 AND data->>'kind' = 'mention' AND data->>'fromUserId' = $2 ORDER BY created_at`,
         [who.id, from.id],
       )
     ).rows;
@@ -70,7 +70,7 @@ describe.skipIf(!DATABASE_URL)('mentions (integration)', () => {
       expect(made.mentions).toEqual([names(friend), names(stranger)]);
       expect(await mentions(stranger, made.id)).toEqual([names(friend), names(stranger)]);
       expect(await told(friend, writer)).toEqual([
-        { body: `${writer.username} mentioned you in a post.`, data: expect.objectContaining({ where: 'post', postId: made.id, postType: 'library' }) },
+        { title: `${writer.username} mentioned you`, body: 'In a post. Curious?', data: expect.objectContaining({ where: 'post', postId: made.id, postType: 'library' }) },
       ]);
       await ok(await call(writer, 'PATCH', `/library/posts/${made.id}`, { body: `Silav ${at(friend)}, dîsa` }));
       expect(await told(friend, writer)).toHaveLength(1);
@@ -130,7 +130,7 @@ describe.skipIf(!DATABASE_URL)('mentions (integration)', () => {
       await ok(await call(writer, 'PATCH', '/me', { bio: `Hevala min ${at(friend)}` }));
       expect((await ok(await call(stranger, 'GET', `/users/${writer.id}`))).bioMentions).toEqual([names(friend)]);
       expect((await ok(await call(writer, 'GET', '/me'))).user.bioMentions).toEqual([names(friend)]);
-      expect((await told(friend, writer)).at(-1)).toMatchObject({ body: `${writer.username} mentioned you on their profile.`, data: { where: 'bio' } });
+      expect((await told(friend, writer)).at(-1)).toMatchObject({ body: 'On their profile. Curious?', data: { where: 'bio' } });
     });
 
     it('mentions in the caption of a picture post and under it', async () => {

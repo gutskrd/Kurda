@@ -7,7 +7,7 @@ import type { RootNavigation } from '../navigation/rootStack';
 import { acceptInvite } from '../play/api';
 import { GAME_NAME_KEY } from '../play/labels';
 import { lobbyRoute } from '../play/routes';
-import { badgeDef, dateText, isPlayGame, letterNoticeOf } from '@kurda/shared';
+import { badgeDef, dateText, isPlayGame, letterNoticeOf, ROJ_NOW } from '@kurda/shared';
 import { badgeName, isKnownBadge } from '../badges/format';
 import { knownTier, leagueName } from '../leagues/format';
 import { formatDay } from '../reports/sendErrors';
@@ -94,7 +94,7 @@ export function notificationText(item: Pick<InboxItem, 'title' | 'body' | 'data'
       ? { title: t('letters.notify.homeTitle'), body: t('letters.notify.homeBody') }
       : { title: t('letters.notify.title'), body: t('letters.notify.body') };
   }
-  const fromFriends = gardenText(item.data, t) ?? togetherText(item.data, t) ?? mentionText(item.data, t);
+  const fromFriends = gardenText(item.data, t) ?? togetherText(item.data, t) ?? mentionText(item.data, t) ?? postText(item.data, t);
   const progress =
     progressText(item.data, t) ?? fromFriends ?? groupText(item.data, t, locale) ?? parentalText(item.data, t, locale as Locale) ?? plusText(item.data, t, locale);
   if (progress) return progress;
@@ -240,6 +240,20 @@ function togetherText(data: Record<string, unknown>, t: Translate): { title: str
   return data.kind === 'together_ask'
     ? { title: t('notifications.togetherAsked.title'), body: t('notifications.togetherAsked.body', { name }) }
     : { title: t('notifications.togetherCheered.title'), body: t('notifications.togetherCheered.body', { name }) };
+}
+
+/** A comment, an answer or a reaction, naming who it is from; without the name the server's line stays. */
+function postText(data: Record<string, unknown>, t: Translate): { title: string; body: string } | null {
+  const name = typeof data.fromName === 'string' && data.fromName.trim() ? data.fromName.trim() : null;
+  if (!name) return null;
+  if (data.kind === 'commented') return { title: t('notifications.commented.title', { name }), body: t('notifications.commented.body') };
+  if (data.kind === 'answered') return { title: t('notifications.answered.title', { name }), body: t('notifications.answered.body') };
+  if (data.kind !== 'reacted' || typeof data.emoji !== 'string') return null;
+  // a face taken on the spot has no emoji of its own
+  const emoji = data.emoji === ROJ_NOW ? '🤳' : data.emoji;
+  return data.where === 'day'
+    ? { title: t('notifications.reactedDay.title', { name, emoji }), body: t('notifications.reactedDay.body') }
+    : { title: t('notifications.reactedPost.title', { name, emoji }), body: t('notifications.reactedPost.body') };
 }
 
 /** Being mentioned, naming who did it and where; without the name the server's line stays. */

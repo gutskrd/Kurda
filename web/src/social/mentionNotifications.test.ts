@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { translator } from '../i18n/I18nProvider';
 import { en } from '../i18n/en';
 import { ckb } from '../i18n/ckb';
-import { mentionNotification } from './mentionNotifications';
+import { mentionNotification, postNotification } from './mentionNotifications';
 
 const t = translator(en);
 const note = (data: Record<string, unknown> | null) => ({ title: 'English from the server', body: 'body', data });
@@ -23,5 +23,15 @@ describe('mentionNotification', () => {
 
   it('leaves other notices and nameless mentions to the server’s words', () => {
     for (const data of [null, { kind: 'gift' }, { kind: 'mention', where: 'post', postId: 'p1' }, { ...by, where: 'elsewhere' }]) expect(mentionNotification(note(data), t)).toBeNull();
+  });
+});
+
+describe('postNotification', () => {
+  it('says who commented, answered or reacted, and opens the post', () => {
+    const about = { fromUserId: 'u2', fromName: 'Rojîn', postId: 'p1', postType: 'library' };
+    expect(postNotification(note({ kind: 'commented', ...about }), t)).toEqual({ title: 'Rojîn on your post 💬', body: 'Come and read it.', to: '/app/library/p1' });
+    expect(postNotification(note({ kind: 'reacted', where: 'post', emoji: '😍', ...about }), t)?.title).toBe('Rojîn reacted 😍');
+    expect(postNotification(note({ kind: 'reacted', where: 'day', emoji: 'now', fromName: 'Rojîn' }), t)).toMatchObject({ title: 'Rojîn reacted 🤳', to: undefined });
+    for (const data of [null, { kind: 'mention', ...about }, { kind: 'commented', postId: 'p1' }, { kind: 'reacted', where: 'post', ...about }]) expect(postNotification(note(data), t)).toBeNull();
   });
 });

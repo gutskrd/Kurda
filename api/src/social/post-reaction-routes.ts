@@ -10,6 +10,7 @@ import { RojFaces } from '../roj/faces.js';
 import { newReaction } from '../roj/routes.js';
 import { birthDateRequired, hasBirthMonth } from '../users/age.js';
 import { EngagementService, isTargetType, type TargetType } from './engagement-service.js';
+import { tellReacted } from './friend-news.js';
 import { assertWrote, postSpot, reactorsOf } from './post-reactions.js';
 
 const params = z.object({ type: z.string().max(16), id: lowerUuid() });
@@ -40,6 +41,7 @@ export function registerPostReactionRoutes(server: FastifyInstance, deps: { pict
     if (req.body.pictureKey !== undefined && !(await hasBirthMonth(app.db, userId))) throw birthDateRequired();
     await faces.check(userId, spot, req.body);
     const put = await faces.react(userId, spot, req.body, publicUrl);
+    if (req.body.emoji !== null) await tellReacted(type, req.params.id, userId);
     const counts = await engagement.forPosts(userId, type, [req.params.id], publicUrl);
     return { ...put, engagement: counts.get(req.params.id) };
   });

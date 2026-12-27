@@ -5,6 +5,7 @@ import { FOLLOW_LISTS, MENTION_RULES, USERNAME_MAX } from '@kurda/shared';
 import { lowerUuid } from '../http/ids.js';
 import { requireAccount } from '../plugins/auth.js';
 import { assertParentalAllowed, requireOpenHere } from '../parental/supervision.js';
+import { tellReacted } from './friend-news.js';
 import { VISIBILITIES, type SocialService } from './service.js';
 import { toPublicProfileDto } from './profile-dto.js';
 import { profileCounts } from './profile-counts.js';
@@ -291,6 +292,7 @@ export function registerSocialRoutes(
       if (reacting && wanted === true) await reacting();
       const { on } =
         wanted === undefined ? await engagement.toggle(req.user!.id, type, id, kind, reacting) : await engagement.set(req.user!.id, type, id, kind, wanted);
+      if (on && kind === 'like') await tellReacted(type, id, req.user!.id);
       const counts = await engagement.forPosts(req.user!.id, type, [id], publicUrl);
       return { on, engagement: counts.get(id) };
     },

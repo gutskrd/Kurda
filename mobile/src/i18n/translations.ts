@@ -6107,7 +6107,16 @@ export type TranslationKey =
   | 'windowWidget.own.words'
   | 'windowWidget.own.example'
   | 'windowWidget.own.private'
-  | 'windowWidget.own.failed';
+  | 'windowWidget.own.failed'
+  | 'notifications.commented.title'
+  | 'notifications.commented.body'
+  | 'notifications.answered.title'
+  | 'notifications.answered.body'
+  | 'notifications.reactedPost.title'
+  | 'notifications.reactedPost.body'
+  | 'notifications.reactedDay.title'
+  | 'notifications.reactedDay.body'
+  | 'notifications.pref.posts';
 
 /** One language's strings, every key required, so a missing one is a type error in that language's file. */
 export type Catalog = Record<TranslationKey, string>;

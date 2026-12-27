@@ -16,6 +16,7 @@ import { AppError } from '../plugins/errors.js';
 import { earnGewherWithin, lockPurse } from '../earn/gewher.js';
 import { notBlockedSql } from '../friends/blocked.js';
 import { availableSql } from '../moderation/availability.js';
+import { noticeText } from '../push/texts.js';
 import { areFriendsSql, closedHereSql } from '../users/age.js';
 import type { ProgressNotices } from '../notifications/progress-notices.js';
 import { localDate } from '../streaks/streak-logic.js';
@@ -89,12 +90,6 @@ async function friendGarden(db: Executor, visitorId: string, ownerId: string, da
   };
 }
 
-/** The in-app list's words for a visit, in English as every notice is; the push is worded again in the reader's language (push/texts.ts). */
-const VISIT_NEWS = {
-  watered: (name: string) => ({ title: 'Help in your garden', body: `${name} came by and watered your garden. Your plants say thank you.` }),
-  word: (name: string) => ({ title: 'A visit to your garden', body: `${name} came by your garden and left you a kind word. The flowers read it first.` }),
-};
-
 export class GardenVisits {
   constructor(
     private readonly pool: pg.Pool,
@@ -103,7 +98,7 @@ export class GardenVisits {
   ) {}
 
   /** Tells the owner of a visit, unless they were told of one already on their day. */
-  private async tell(ownerId: string, visitorId: string, what: keyof typeof VISIT_NEWS, now: Date): Promise<void> {
+  private async tell(ownerId: string, visitorId: string, what: 'watered' | 'word', now: Date): Promise<void> {
     if (!this.notices) return;
     const who = await this.pool.query<{ zone: string | null; name: string }>(
       `SELECT (SELECT timezone FROM users WHERE id = $1) AS zone, COALESCE(display_name, username::text) AS name FROM users WHERE id = $2`,
@@ -113,7 +108,8 @@ export class GardenVisits {
     const claimed = await this.pool.query(`UPDATE gardens SET told_on = $2::date WHERE user_id = $1 AND (told_on IS NULL OR told_on < $2::date)`, [ownerId, day]);
     if ((claimed.rowCount ?? 0) === 0) return;
     const name = who.rows[0]?.name ?? '';
-    await this.notices.push(ownerId, { category: 'garden', ...VISIT_NEWS[what](name), data: { kind: 'garden_visit', what, fromName: name, fromId: visitorId } });
+    const data = { kind: 'garden_visit', what, fromName: name, fromId: visitorId };
+    await this.notices.push(ownerId, { category: 'garden', ...noticeText(data), data });
   }
 
   /** A friend's garden as the visitor sees it today. 404 GARDEN_NOT_FOUND. */

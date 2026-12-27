@@ -1,5 +1,5 @@
 import type pg from 'pg';
-import type { ChatMessageKind } from '@kurda/shared';
+import type { ChatMessageKind, PlayGame } from '@kurda/shared';
 import { notBlockedSql } from '../friends/blocked.js';
 import { availableSql } from '../moderation/availability.js';
 import { switchedOffSql } from '../parental/supervision.js';
@@ -22,6 +22,8 @@ export const MESSAGE_PUSH_CHARS = 140;
 export interface MessagePreview {
   kind: ChatMessageKind;
   body: string | null;
+  /** the game a card invites to, for its name (push/texts.ts) */
+  game?: { game: PlayGame } | null;
 }
 
 export interface MessagePushDeps {
@@ -49,6 +51,9 @@ function words(preview: MessagePreview, name: string, inGroup: boolean): string 
   const text = pushExcerpt(preview.body ?? '');
   return inGroup ? `${name}: ${text}` : text;
 }
+
+/** What the message is, for a push worded in the reader's language. */
+const what = (preview: MessagePreview): Record<string, string> => ({ what: preview.kind, ...(preview.game ? { game: preview.game.game } : {}) });
 
 /** A push title within what the queue takes. */
 const title = (text: string): string => (text.length > 120 ? `${text.slice(0, 119)}…` : text);
@@ -82,7 +87,7 @@ export class MessagePushes {
         category: 'messages',
         title: title(row.group_name),
         body: words(preview, name, true),
-        data: { kind: 'group_message', groupId, groupName: row.group_name, fromUserId: senderId, fromName: name, what: preview.kind },
+        data: { kind: 'group_message', groupId, groupName: row.group_name, fromUserId: senderId, fromName: name, ...what(preview) },
       };
       const to = await this.due(row.to, (userId) => `push:msg:group:${groupId}:${userId}`);
       if (to.length > 0) await this.deps.send(to.map((userId) => ({ userId, notification })));
@@ -105,7 +110,7 @@ export class MessagePushes {
         category: 'messages',
         title: title(name),
         body: words(preview, name, false),
-        data: { kind: 'dm', fromUserId: fromId, fromName: name, username: row.username, what: preview.kind },
+        data: { kind: 'dm', fromUserId: fromId, fromName: name, username: row.username, ...what(preview) },
       };
       const to = await this.due([toId], () => `push:msg:dm:${fromId}:${toId}`);
       if (to.length > 0) await this.deps.send([{ userId: toId, notification }]);

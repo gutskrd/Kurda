@@ -14,6 +14,7 @@ import { pageQuery, queryWord } from '../http/query.js';
 import { staffActsOn } from '../admin/admin-gate.js';
 import { takeDailyOrRefuse } from '../limits/limits.js';
 import { CommentLikeService } from '../social/comment-likes.js';
+import { tellCommented } from '../social/friend-news.js';
 import { tellMentioned } from '../social/mentions.js';
 
 const ADMIN_ROLES = ['admin', 'superadmin', 'content_editor'];
@@ -116,6 +117,7 @@ export function registerLibraryCommentRoutes(
             .catch((err) => app.log.warn({ err }, 'library comment auto-moderation failed'));
         }
         await tellMentioned('comment', res.comment.id, res.comment.body);
+        await tellCommented('library', res.comment.id);
         return reply.code(201).send((await withAudioUrls(await comments.withMentions([res.comment], req.user!.id), req.user!.id))[0]);
       }
       switch (res.reason) {

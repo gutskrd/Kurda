@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type pg from 'pg';
 import { APP_LOCALE_CODES, BADGES, badgeDef, type AppLocale } from '@kurda/shared';
-import { PUSH_COPY, PUSH_LINES, pushLocale, pushText } from './texts.js';
+import { noticeText, PUSH_COPY, PUSH_LINES, pushLocale, pushText } from './texts.js';
 import type { Notification } from './service.js';
 import { BadgeService } from '../badges/service.js';
 import * as group from '../groups/notices.js';
@@ -21,6 +21,23 @@ async function badgeDayPush(keys: string[]): Promise<Notification> {
   const pool = { query: async () => ({ rows: keys.map((badge_key) => ({ badge_key, tiers: 1 })) }) } as unknown as pg.Pool;
   return (await new BadgeService(pool).dayPush(someone, '2026-11-05'))!;
 }
+
+/** The news of people (social/friend-news.ts), as their facts. */
+const HAPPENED: ReadonlyArray<Record<string, string>> = [
+  { kind: 'followed' },
+  { kind: 'friends_now' },
+  ...['photo', 'poll', 'voice', 'words'].map((what) => ({ kind: 'friend_post', what })),
+  { kind: 'friend_day', what: 'day' },
+  { kind: 'commented' },
+  { kind: 'answered' },
+  { kind: 'reacted', where: 'post', emoji: '😍' },
+  { kind: 'reacted', where: 'day', emoji: 'now' },
+  { kind: 'post_gift' },
+  { kind: 'mention', where: 'comment' },
+  { kind: 'garden_visit', what: 'watered' },
+  { kind: 'together_ask' },
+];
+const PEOPLE = HAPPENED.map((data): Record<string, string> => ({ ...data, fromUserId: someone, fromName: 'Rojda' }));
 
 /** Every notice that is pushed, each with whoever it goes to. */
 async function pushedNotices(): Promise<Array<{ name: string; to: string; notice: Notification }>> {
@@ -74,8 +91,8 @@ async function pushedNotices(): Promise<Array<{ name: string; to: string; notice
       someone,
       {
         category: 'progress',
-        title: 'You moved up a league',
-        body: 'Last week took you up a league. The view is better up here.',
+        title: 'You moved up! 🏔️',
+        body: 'Nice view up here.',
         data: { kind: 'league_promotion', weekKey: '2026-11-02', tier: 'kani' },
       },
     ],
@@ -84,8 +101,8 @@ async function pushedNotices(): Promise<Array<{ name: string; to: string; notice
       someone,
       {
         category: 'progress',
-        title: 'A Pêla week',
-        body: 'You finished in the top three of your Okyanûs group last week. Even the fish are clapping.',
+        title: 'Top three! 🏆',
+        body: 'Even the fish are clapping.',
         data: { kind: 'league_trophy', weekKey: '2026-11-02', tier: 'okyanus' },
       },
     ],
@@ -93,6 +110,7 @@ async function pushedNotices(): Promise<Array<{ name: string; to: string; notice
     ['a secret badge today', someone, await badgeDayPush(['tire-rast'])],
     ['three badges today', someone, await badgeDayPush(['agir', 'roj', 'ders'])],
     ['a free week ending', someone, plusReminderNotice({ kind: 'plus_trial_ends', at: day, plan: 'yearly', platform: 'apple', timezone: 'UTC' })],
+    ...PEOPLE.map((data): [string, string, Notification] => [`${data.kind} ${data.what ?? data.where ?? ''}`, someone, { category: 'friends', ...noticeText(data), data }]),
   ];
   return list.map(([name, to, notice]) => ({ name, to, notice }));
 }
@@ -111,8 +129,10 @@ describe('push copy', () => {
         const line = lang.lines[key];
         expect(line.title.trim(), `${locale} ${key}`).not.toBe('');
         expect(line.body.trim(), `${locale} ${key}`).not.toBe('');
-        expect(slots(line.title), `${locale} ${key} title`).toEqual(slots(en.lines[key].title));
-        expect(slots(line.body), `${locale} ${key} body`).toEqual(slots(en.lines[key].body));
+        // a name may stand in the title or under it, whichever the language says best
+        expect(slots(line.title + line.body), `${locale} ${key}`).toEqual(slots(en.lines[key].title + en.lines[key].body));
+        // but in the title where a friend's own words can stand under it
+        if (/^shared|^commented|^answered/.test(key)) expect(slots(line.title), `${locale} ${key}`).toEqual(['name']);
       }
       expect(slots(lang.banReason), locale).toEqual(['reason']);
       expect(slots(lang.askBack), locale).toEqual([]);
@@ -207,13 +227,13 @@ describe('pushText', () => {
 
   it('names a badge in Kurdish in every language, in Soranî letters for a Soranî reader', async () => {
     const push = await badgeDayPush(['agir']);
-    expect(pushText(push, { userId: someone, locale: 'fr' })!.body).toBe('Tu as obtenu Agir aujourd’hui. Il te va bien.');
-    expect(pushText(push, { userId: someone, locale: 'ckb' })!.body).toBe('ئەمڕۆ نیشانەی ⁨ئاگر⁩ بەدەستت هێنا. لێت دێت.');
+    expect(pushText(push, { userId: someone, locale: 'fr' })!.title).toBe('Nouveau badge : Agir');
+    expect(pushText(push, { userId: someone, locale: 'ckb' })!.title).toBe('نیشانەی نوێ: \u2068ئاگر\u2069');
   });
 });
 
 describe('pushText keeps back in every language what the notice keeps back', () => {
-  const bait = { fromName: 'BAIT-NAME', message: 'BAIT-MESSAGE', note: 'BAIT-NOTE', why: 'BAIT-WHY' };
+  const bait = { message: 'BAIT-MESSAGE', note: 'BAIT-NOTE', why: 'BAIT-WHY' };
   const said = (notice: Notification, to: string, locale: AppLocale) => {
     const out = pushText({ data: { ...notice.data!, ...bait } }, { userId: to, locale })!;
     return `${out.title} ${out.body}`;
@@ -234,7 +254,9 @@ describe('pushText keeps back in every language what the notice keeps back', () 
 
   it('says only what its words need, never anything else the data carries', () => {
     for (const { name, to, notice } of notices) {
-      for (const locale of APP_LOCALE_CODES) expect(said(notice, to, locale), `${locale} ${name}`).not.toContain('BAIT');
+      // a sender's name comes along only where the notice is about them
+      const more: Record<string, string> = notice.data!.fromName ? {} : { fromName: 'BAIT-NAME' };
+      for (const locale of APP_LOCALE_CODES) expect(said({ ...notice, data: { ...notice.data!, ...more } }, to, locale), `${locale} ${name}`).not.toContain('BAIT');
     }
   });
 
@@ -263,11 +285,34 @@ describe('pushText for messages', () => {
 
   it('words a gift or a game in the reader’s language, titled by the group or the writer', () => {
     expect(pushText(inGroup('gift'), { userId: someone, locale: 'ku' })).toEqual({ title: 'Koma Newrozê', body: 'Rojda diyariyek şand 🎁' });
-    expect(pushText(inGroup('game'), { userId: someone, locale: 'en' })).toEqual({ title: 'Koma Newrozê', body: 'Rojda invited everyone to play 🎮' });
-    expect(pushText(direct('game'), { userId: someone, locale: 'ku' })).toEqual({ title: 'Rojda', body: 'Tu vexwendî lîstikê 🎮' });
+    const card = (message: ReturnType<typeof direct>, game: string) => ({ data: { ...message.data, game } as Record<string, string> });
+    expect(pushText(card(inGroup('game'), 'impostor'), { userId: someone, locale: 'en' })).toEqual({ title: 'Koma Newrozê', body: 'Rojda: Xapînok. Who’s in? 🎮' });
+    expect(pushText(card(direct('game'), 'quiz'), { userId: someone, locale: 'ku' })).toEqual({ title: 'Rojda', body: 'Şeva Pirsan. Tu dilîzî? 🎮' });
+    expect(pushText(card(direct('game'), 'stories'), { userId: someone, locale: 'sv' })?.body).toBe('Berättelser. Är du med? 🎮');
+    // a card from before the game was named keeps its own words
+    expect(pushText(direct('game'), { userId: someone, locale: 'ku' })).toBeNull();
     // in Soranî and Arabic the Latin names are set apart, as every other name is
     expect(pushText(inGroup('gift'), { userId: someone, locale: 'ckb' })).toEqual({ title: '⁨Koma Newrozê⁩', body: '⁨Rojda⁩ دیارییەکی نارد 🎁' });
     expect(pushText(direct('gift'), { userId: someone, locale: 'ar' })).toEqual({ title: '⁨Rojda⁩', body: 'هدية لك 🎁' });
+  });
+
+  it('puts a friend’s words under the line, but never on a young reader’s lock screen', () => {
+    const data = { kind: 'commented', fromUserId: someone, fromName: 'Rojda', words: 'Çi xweş e!' };
+    expect(pushText({ data }, { userId: someone, locale: 'en' })).toEqual({ title: 'Rojda on your post 💬', body: 'Çi xweş e!' });
+    expect(pushText({ data }, { userId: someone, locale: 'en', minor: true })).toEqual({ title: 'Rojda on your post 💬', body: 'Come and read it.' });
+    expect(noticeText(data).body).toBe('Come and read it.');
+    expect(pushText({ data: { kind: 'post_gift' } }, { userId: someone, locale: 'en' })?.title).toBe('A gift on your post 🎁');
+  });
+
+  it('is read at a glance where it is happy news', () => {
+    const plain = /^(group|family|parental|plus)/;
+    for (const locale of APP_LOCALE_CODES) {
+      for (const key of PUSH_LINES.filter((k) => !plain.test(k))) {
+        const { title, body } = PUSH_COPY[locale].lines[key];
+        expect(title.replace('{name}', 'Zelal').length, `${locale} ${key}`).toBeLessThanOrEqual(42);
+        expect(body.replace('{name}', 'Zelal').length, `${locale} ${key}`).toBeLessThanOrEqual(50);
+      }
+    }
   });
 
   it('never translates what a person wrote', () => {

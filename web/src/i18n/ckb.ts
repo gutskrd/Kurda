@@ -6317,4 +6317,12 @@ export const ckb: Catalogue = {
   'pictureCheck.notify.approvedVoice': 'ئێستا خەڵکی تریش دەتوانن بیبیستن.',
   'pictureCheck.notify.voiceUpheld': 'کەسێک گوێی لە تۆمارەکەت گرت.',
   'post.voice': 'دەنگ',
+  'notify.commented.title': 'لێدوانێک لە {name} 💬',
+  'notify.commented.body': 'لەسەر پۆستەکەت. وەرە بیخوێنەوە.',
+  'notify.answered.title': 'وەڵامێک لە {name} 💬',
+  'notify.answered.body': 'وەرە بیخوێنەوە.',
+  'notify.reactedPost.title': 'کاردانەوەی {name}: {emoji}',
+  'notify.reactedPost.body': 'بۆ پۆستەکەت.',
+  'notify.reactedDay.title': 'کاردانەوەی {name}: {emoji}',
+  'notify.reactedDay.body': 'بۆ ڕۆژەکەت.',
 };

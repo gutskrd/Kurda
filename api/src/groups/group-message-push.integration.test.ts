@@ -155,8 +155,8 @@ describe.skipIf(!DATABASE_URL)('pushes for messages (integration)', () => {
     expect(gift.notification.body).toBe('Rojda sent a gift 🎁');
     expect(pushText(gift.notification, { userId: friend.id, locale: 'en' })).toEqual({ title: gift.notification.title, body: gift.notification.body });
     expect(pushText(gift.notification, { userId: friend.id, locale: 'ku' })!.body).toBe('Rojda diyariyek şand 🎁');
-    const game = (await pushesFor(() => pushes().direct(owner.id, friend.id, { kind: 'game', body: null })))[0]!;
-    expect(pushText(game.notification, { userId: friend.id, locale: 'de' })).toEqual({ title: 'Rojda', body: 'Lädt dich zum Spielen ein 🎮' });
+    const game = (await pushesFor(() => pushes().direct(owner.id, friend.id, { kind: 'game', body: null, game: { game: 'quiz' } })))[0]!;
+    expect(pushText(game.notification, { userId: friend.id, locale: 'de' })).toEqual({ title: 'Rojda', body: 'Şeva Pirsan. Bist du dabei? 🎮' });
     const text = (await pushesFor(() => pushes().direct(owner.id, friend.id, { kind: 'text', body: 'Spas!' })))[0]!;
     expect(pushText(text.notification, { userId: friend.id, locale: 'de' })).toBeNull();
   });

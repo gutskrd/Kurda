@@ -98,7 +98,7 @@ describe.skipIf(!DATABASE_URL)('notification inbox (integration)', () => {
     const chat = { kind: 'gift', fromUserId: otherId, fromName: 'inboxB', sku: 'sticker-lale' };
     const post = { kind: 'post_gift', fromUserId: otherId, fromName: 'inboxB', postType: 'library', postId: otherId };
     await inbox.record(userId, { category: 'friends', title: 'You have a gift', body: 'inboxB sent you Lale.', data: chat });
-    await inbox.record(userId, { category: 'friends', title: 'A gift on your post', body: 'inboxB gave your post Lale.', data: post });
+    await inbox.record(userId, { category: 'friends', title: 'inboxB gave your post a gift 🎁', body: 'Come and see it.', data: post });
     const named = await inbox.list(userId, 2);
     expect(named.map((i) => i.data.fromName)).toEqual(['inboxB', 'inboxB']);
 
@@ -107,6 +107,7 @@ describe.skipIf(!DATABASE_URL)('notification inbox (integration)', () => {
       const unnamed = await inbox.list(userId, 2);
       expect(unnamed.map((i) => i.data.fromName)).toEqual([undefined, undefined]);
       expect(unnamed.map((i) => i.body)).toEqual(['A Hevalo learner gave your post a gift.', 'A Hevalo learner sent you a gift.']);
+      expect(unnamed[0]!.title).toBe('A gift on your post 🎁');
       expect(unnamed[0]!.data).toMatchObject({ kind: 'post_gift', fromUserId: otherId, postId: otherId });
       expect((await inbox.recent(userId, 2)).items.map((i) => i.data.fromName)).toEqual([undefined, undefined]);
     } finally {

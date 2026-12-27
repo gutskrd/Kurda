@@ -6092,4 +6092,13 @@ export const sv: Catalog = {
   'windowWidget.own.example': 'För min mormor',
   'windowWidget.own.private': 'Dina bilder och ord stannar på den här telefonen.',
   'windowWidget.own.failed': 'Bilden kunde inte läggas till. Välj en annan.',
+  'notifications.commented.title': '{name} på ditt inlägg 💬',
+  'notifications.commented.body': 'Kom och läs.',
+  'notifications.answered.title': '{name} svarade dig 💬',
+  'notifications.answered.body': 'Kom och läs.',
+  'notifications.reactedPost.title': '{name} reagerade {emoji}',
+  'notifications.reactedPost.body': 'På ditt inlägg.',
+  'notifications.reactedDay.title': '{name} reagerade {emoji}',
+  'notifications.reactedDay.body': 'På din dag.',
+  'notifications.pref.posts': 'Vänners inlägg och reaktioner på dina',
 };

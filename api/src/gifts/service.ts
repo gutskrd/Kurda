@@ -24,6 +24,7 @@ import {
   type PlusGiftLanding,
   type SendGiftResult,
 } from '@kurda/shared';
+import type { ProgressNotices } from '../notifications/progress-notices.js';
 import { AppError } from '../plugins/errors.js';
 import { assertUnrestricted } from '../moderation/restrictions.js';
 import { assertParentalAllowed, parentalAllows } from '../parental/supervision.js';
@@ -32,6 +33,7 @@ import { assertEconomyNotHeld } from '../economy/standing.js';
 import { canonicalPair } from '../friends/pair.js';
 import type { FriendService } from '../friends/service.js';
 import { cosmeticAssetUrl, giftOnOffer, resolveAvatarUrl, type PublicUrl } from '../cosmetics/access.js';
+import { noticeText } from '../push/texts.js';
 import { isPurchasable, lockEntitlement, type ItemRow, type ShopService } from '../shop/service.js';
 import { InsufficientFundsError, type WalletService } from '../wallet/service.js';
 import type { DmMessage } from '../chat/service.js';
@@ -101,6 +103,8 @@ export interface GiftDeps {
   badges?: { onGiftSent(fromUserId: string): Promise<void> };
   log?: { warn: (obj: unknown, msg: string) => void };
   /** Pushes to phones for a gift posted in a chat, as for any message there (chat/message-push.ts). */
+  /** tells a post's writer of a gift on it, in the list and with a push */
+  notices?: Pick<ProgressNotices, 'push'>;
   messagePushes?: Pick<MessagePushes, 'direct' | 'group'>;
   /** The key big gifts' confirmations are signed with (safety.ts `confirmSecretFrom`); a fresh one each start without it. */
   confirmSecret?: Buffer;
@@ -787,29 +791,20 @@ export class GiftService {
     await this.deps.realtime
       .notifyUser(authorId, { type: 'post_gift', postType: post.type, postId: post.id, batchId: settled.batchId, giftId, sku: settled.item.sku, from })
       .catch(warn('post_gift not pushed'));
-    await this.deps.inbox
-      ?.recordAll([
-        {
-          userId: authorId,
-          notification: {
-            category: 'friends' as const,
-            title: 'A gift on your post',
-            body: `${sender.name || 'Someone'} gave your post ${settled.quantity} × ${settled.item.name}.`,
-            data: {
-              kind: 'post_gift',
-              postType: post.type,
-              postId: post.id,
-              batchId: settled.batchId,
-              giftId,
-              sku: settled.item.sku,
-              ...(settled.quantity > 1 ? { quantity: String(settled.quantity) } : {}),
-              fromUserId: fromId,
-              fromName: sender.name,
-            },
-          },
-        },
-      ])
-      .catch(warn('post gift notification not recorded'));
+    const data = {
+      kind: 'post_gift',
+      postType: post.type,
+      postId: post.id,
+      batchId: settled.batchId,
+      giftId,
+      sku: settled.item.sku,
+      ...(settled.quantity > 1 ? { quantity: String(settled.quantity) } : {}),
+      fromUserId: fromId,
+      fromName: sender.name,
+    };
+    const { title, body } = noticeText(data);
+    const several = settled.quantity > 1 ? `${settled.quantity} gifts. Come and see them.` : null;
+    await this.deps.notices?.push(authorId, { category: 'friends', title, body: several ?? body, data }).catch(warn('post gift notification not recorded'));
   }
 
   /**

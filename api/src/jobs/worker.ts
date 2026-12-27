@@ -29,6 +29,7 @@ import { createPushProvider } from '../push/provider.js';
 import { NotificationPrefsService } from '../notifications/prefs-service.js';
 import { pushMutedByParent } from '../parental/supervision.js';
 import { setParentalMail, setParentalPush } from '../parental/notices.js';
+import { setFriendNews } from '../social/friend-news.js';
 import { setMentionNews } from '../social/mentions.js';
 import { InboxService } from '../notifications/inbox-service.js';
 import { sendEmailJob, makeSendEmailJob } from './email.js';
@@ -103,6 +104,8 @@ export function buildRegistry(config?: AppConfig, log?: pino.Logger): JobRegistr
     setParentalMail(queue);
     // a post that goes up here once its picture is cleared tells the people it mentions
     setMentionNews({ pool, push: progressNotices({ inbox: new InboxService(pool), push, jobs: queue }).push, log });
+    // and the writer's friends
+    setFriendNews({ pool, inbox: new InboxService(pool), push, jobs: queue, redis, log });
     // A letter's push held by quiet hours is queued again for when they end, and goes only if the letter still waits.
     registry.register(
       makePushSendJob(push, new InboxService(pool), {

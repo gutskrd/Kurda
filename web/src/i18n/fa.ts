@@ -6272,4 +6272,12 @@ export const fa: Catalogue = {
   'pictureCheck.notify.approvedVoice': 'حالا دیگران هم می‌توانند آن را بشنوند.',
   'pictureCheck.notify.voiceUpheld': 'یک نفر از ما به صدای ضبط‌شده‌تان گوش داد.',
   'post.voice': 'صدا',
+  'notify.commented.title': 'نظری از {name} 💬',
+  'notify.commented.body': 'زیر پست شما. بیایید بخوانید.',
+  'notify.answered.title': 'پاسخی از {name} 💬',
+  'notify.answered.body': 'بیایید بخوانید.',
+  'notify.reactedPost.title': 'واکنش {name}: {emoji}',
+  'notify.reactedPost.body': 'به پست شما.',
+  'notify.reactedDay.title': 'واکنش {name}: {emoji}',
+  'notify.reactedDay.body': 'به روز شما.',
 };

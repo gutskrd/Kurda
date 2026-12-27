@@ -6309,4 +6309,12 @@ export const nl: Catalogue = {
   'pictureCheck.notify.approvedVoice': 'Anderen kunnen hem nu horen.',
   'pictureCheck.notify.voiceUpheld': 'Een mens heeft naar je opname geluisterd.',
   'post.voice': 'Stem',
+  'notify.commented.title': '{name} bij je bericht 💬',
+  'notify.commented.body': 'Kom het lezen.',
+  'notify.answered.title': '{name} antwoordde je 💬',
+  'notify.answered.body': 'Kom het lezen.',
+  'notify.reactedPost.title': '{name} reageerde {emoji}',
+  'notify.reactedPost.body': 'Op je bericht.',
+  'notify.reactedDay.title': '{name} reageerde {emoji}',
+  'notify.reactedDay.body': 'Op je dag.',
 };

@@ -6398,6 +6398,14 @@ export const en = {
   'pictureCheck.notify.approvedVoice': 'Others can hear it now.',
   'pictureCheck.notify.voiceUpheld': 'A person listened to your recording.',
   'post.voice': 'Voice',
+  'notify.commented.title': '{name} on your post 💬',
+  'notify.commented.body': 'Come and read it.',
+  'notify.answered.title': '{name} answered you 💬',
+  'notify.answered.body': 'Come and read it.',
+  'notify.reactedPost.title': '{name} reacted {emoji}',
+  'notify.reactedPost.body': 'To your post.',
+  'notify.reactedDay.title': '{name} reacted {emoji}',
+  'notify.reactedDay.body': 'To your day.',
 } as const;
 
 export type MessageKey = keyof typeof en;

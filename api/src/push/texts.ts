@@ -4,7 +4,10 @@
  * push that waited in the queue follows a change of language. A kind with no copy here keeps the notice's own words:
  * letters and streak reminders are written in the reader's language already, and an admin's test push is the admin's.
  */
-import { badgeDef, dateTag, isAppLocale, localeDir, localeFromTag, persianDigits, safeTimeZone, type AppLocale, type GroupBanDuration } from '@kurda/shared';
+import {
+  badgeDef, dateTag, GAME_NAMES, isAppLocale, isPlayGame, localeDir, localeFromTag, persianDigits, ROJ_NOW, safeTimeZone,
+  type AppLocale, type GroupBanDuration, type PlayGame,
+} from '@kurda/shared';
 import { emailDay } from '../email/dates.js';
 import type { Notification } from './service.js';
 import { ar } from './copy/ar.js';
@@ -78,6 +81,19 @@ export const PUSH_LINES = [
   'mentionedBio',
   'plusTrialEnds',
   'usernameTicket',
+  'followed',
+  'friendsNow',
+  'sharedPhoto',
+  'sharedPoll',
+  'sharedVoice',
+  'sharedWords',
+  'sharedDay',
+  'commented',
+  'answered',
+  'reactedPost',
+  'reactedDay',
+  'postGift',
+  'postGiftUnnamed',
 ] as const;
 
 export type PushLineKey = (typeof PUSH_LINES)[number];
@@ -90,6 +106,8 @@ export interface PushLine {
 /** One language's pushes. */
 export interface PushLanguage {
   lines: Readonly<Record<PushLineKey, PushLine>>;
+  /** What the games are called where that is not their one Kurmancî name (shared `GAME_NAMES`). */
+  games: Readonly<Partial<Record<PlayGame, string>>> & { readonly stories: string };
   /** what a group ban goes on with when its admin gave a reason, the reason quoted */
   banReason: string;
   /** the sentence a group ban ends with */
@@ -142,6 +160,8 @@ interface Said {
   line: PushLineKey;
   vars: Record<string, string>;
   more: ReadonlyArray<'banReason' | 'askBack'>;
+  /** what a friend wrote, said in place of the line's own body */
+  words?: string;
 }
 
 /** A line once every value it needs is there; a notice missing one keeps its own words. */
@@ -158,6 +178,25 @@ const named = (v: unknown): string | null => (typeof v === 'string' && v.trim() 
 /** A count as the reader's language writes it. */
 const counted = (n: number, { locale }: Dating): string => (locale === 'fa' ? persianDigits(n) : String(n));
 const whole = (v: unknown): number | null => (typeof v === 'string' && /^\d{1,9}$/.test(v) ? Number(v) : null);
+
+/** A line about something a person wrote: their own words stand under it, but never on a young reader's lock screen. */
+function quote(line: PushLineKey, data: Readonly<Record<string, string>>, reader: PushReader): Said | null {
+  const about = say(line, { name: named(data.fromName) });
+  const words = reader.minor ? null : named(data.words);
+  return about && words ? { ...about, words } : about;
+}
+
+/** What each thing a friend can share is announced as (social/friend-news.ts). */
+const SHARED_LINES: ReadonlyMap<string | undefined, PushLineKey> = new Map([
+  ['photo', 'sharedPhoto'],
+  ['poll', 'sharedPoll'],
+  ['voice', 'sharedVoice'],
+  ['words', 'sharedWords'],
+  ['day', 'sharedDay'],
+]);
+
+const gameName = (game: unknown, { lang }: Dating): string | null =>
+  isPlayGame(game) ? (lang.games[game] ?? (game === 'stories' ? lang.games.stories : GAME_NAMES[game])) : null;
 
 const BAN_LINES: ReadonlyMap<string, PushLineKey> = new Map<GroupBanDuration, PushLineKey>([
   ['1d', 'groupBannedDay'],
@@ -294,12 +333,12 @@ function sayWhat(data: Readonly<Record<string, string>>, reader: PushReader, dat
     case 'group_message':
       if (data.what === 'sticker') return say('messageGroupSticker', { group, name: named(data.fromName) });
       if (data.what === 'gift') return say('messageGroupGift', { group, name: named(data.fromName) });
-      if (data.what === 'game') return say('messageGroupGame', { group, name: named(data.fromName) });
+      if (data.what === 'game') return say('messageGroupGame', { group, name: named(data.fromName), game: gameName(data.game, dating) });
       return reader.minor ? say('messageGroupHidden', { group, name: named(data.fromName) }) : null;
     case 'dm':
       if (data.what === 'sticker') return say('messageDirectSticker', { name: named(data.fromName) });
       if (data.what === 'gift') return say('messageDirectGift', { name: named(data.fromName) });
-      if (data.what === 'game') return say('messageDirectGame', { name: named(data.fromName) });
+      if (data.what === 'game') return say('messageDirectGame', { name: named(data.fromName), game: gameName(data.game, dating) });
       return reader.minor ? say('messageDirectHidden', { name: named(data.fromName) }) : null;
 
     case 'garden_visit':
@@ -316,6 +355,24 @@ function sayWhat(data: Readonly<Record<string, string>>, reader: PushReader, dat
       const line = data.where === 'comment' ? 'mentionedComment' : data.where === 'bio' ? 'mentionedBio' : 'mentionedPost';
       return say(line, { name: named(data.fromName) });
     }
+    case 'followed':
+      return say('followed', { name: named(data.fromName) });
+    case 'friends_now':
+      return say('friendsNow', { name: named(data.fromName) });
+    case 'friend_post':
+    case 'friend_day': {
+      const line = SHARED_LINES.get(data.what);
+      return line ? quote(line, data, reader) : null;
+    }
+    case 'commented':
+      return quote('commented', data, reader);
+    case 'answered':
+      return quote('answered', data, reader);
+    // a face taken on the spot has no emoji of its own
+    case 'reacted':
+      return say(data.where === 'day' ? 'reactedDay' : 'reactedPost', { name: named(data.fromName), emoji: data.emoji === ROJ_NOW ? '🤳' : named(data.emoji) });
+    case 'post_gift':
+      return named(data.fromName) ? say('postGift', { name: named(data.fromName) }) : say('postGiftUnnamed');
     case 'username_ticket':
       return say('usernameTicket');
     case 'plus_trial_ends':
@@ -336,5 +393,12 @@ export function pushText(notification: Pick<Notification, 'data'>, reader: PushR
   const title = fill(line.title, said.vars, rtl);
   const body = [line.body, ...said.more.map((part) => lang[part])].map((part) => fill(part, said.vars, rtl));
   if (title === null || body.some((part) => part === null)) return null;
-  return { title, body: body.join(' ') };
+  return { title, body: said.words ?? body.join(' ') };
+}
+
+/** The English of a notice, as its writer stores it for the list, from the same copy as its push and without anybody's own words. */
+export function noticeText(data: Readonly<Record<string, string>>): { title: string; body: string } {
+  const said = pushText({ data: { ...data, words: '' } }, { userId: '', locale: 'en' });
+  if (!said) throw new Error(`no words for a notice of kind ${data.kind ?? 'none'}`);
+  return said;
 }

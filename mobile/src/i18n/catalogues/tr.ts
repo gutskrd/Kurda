@@ -6085,4 +6085,13 @@ export const tr: Catalog = {
   'windowWidget.own.example': 'Büyükannem için',
   'windowWidget.own.private': 'Resimlerin ve sözün bu telefonda kalır.',
   'windowWidget.own.failed': 'Bu resim eklenemedi. Başka birini seç.',
+  'notifications.commented.title': '{name} gönderine yorum yaptı 💬',
+  'notifications.commented.body': 'Gel de oku.',
+  'notifications.answered.title': '{name} sana cevap verdi 💬',
+  'notifications.answered.body': 'Gel de oku.',
+  'notifications.reactedPost.title': '{name} tepki verdi {emoji}',
+  'notifications.reactedPost.body': 'Gönderine.',
+  'notifications.reactedDay.title': '{name} tepki verdi {emoji}',
+  'notifications.reactedDay.body': 'Gününe.',
+  'notifications.pref.posts': 'Arkadaşlarının gönderileri ve seninkilere tepkiler',
 };

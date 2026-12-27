@@ -6096,4 +6096,13 @@ export const ckb: Catalog = {
   'windowWidget.own.example': 'بۆ داپیرەم',
   'windowWidget.own.private': 'وێنە و قسەکانت تەنیا لەسەر ئەم مۆبایلە دەمێننەوە.',
   'windowWidget.own.failed': 'ئەو وێنەیە زیاد نەکرا. یەکێکی تر هەڵبژێرە.',
+  'notifications.commented.title': 'لێدوانێک لە {name} 💬',
+  'notifications.commented.body': 'لەسەر پۆستەکەت. وەرە بیخوێنەوە.',
+  'notifications.answered.title': 'وەڵامێک لە {name} 💬',
+  'notifications.answered.body': 'وەرە بیخوێنەوە.',
+  'notifications.reactedPost.title': 'کاردانەوەی {name}: {emoji}',
+  'notifications.reactedPost.body': 'بۆ پۆستەکەت.',
+  'notifications.reactedDay.title': 'کاردانەوەی {name}: {emoji}',
+  'notifications.reactedDay.body': 'بۆ ڕۆژەکەت.',
+  'notifications.pref.posts': 'پۆستی هاوڕێیان و کاردانەوە بۆ پۆستەکانت',
 };

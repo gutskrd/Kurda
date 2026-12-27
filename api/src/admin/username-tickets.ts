@@ -7,14 +7,14 @@ import { inTransaction } from '../moderation/tx.js';
 import type { ProgressNotices } from '../notifications/progress-notices.js';
 import { requireAuth } from '../plugins/auth.js';
 import { zodRoutes } from '../plugins/zod-provider.js';
+import { noticeText } from '../push/texts.js';
 import { isKnownAdultRow, type BirthColumns } from '../users/age.js';
 import { requestAccess, requirePermission } from './permissions.js';
 
 /** What the person is told; the apps and the push say it in their own language from the kind. */
 export const USERNAME_TICKET_NOTICE = {
   category: 'events',
-  title: 'A free username change',
-  body: 'The Hevalo team has given you one. Use it whenever you like.',
+  ...noticeText({ kind: 'username_ticket' }),
   data: { kind: 'username_ticket' },
 } as const;
 

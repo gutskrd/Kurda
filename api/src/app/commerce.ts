@@ -36,6 +36,7 @@ import { registerMaintenanceRoutes } from '../maintenance/routes.js';
 import type { AdminTotpService } from '../admin/totp-service.js';
 import type { MaintenanceService } from '../maintenance/service.js';
 import type { InboxService } from '../notifications/inbox-service.js';
+import { progressNotices } from '../notifications/progress-notices.js';
 import type { PlayEvents } from '../play/events.js';
 import { registerPlayRoutes } from '../play/routes.js';
 import type { PushService } from '../push/service.js';
@@ -130,6 +131,7 @@ export function registerShopAndPlay(
     friends: FriendService;
     groups: GroupService;
     inbox: InboxService;
+    push: PushService;
     xp: XpService;
     badges: BadgeService;
     earn: EarnService;
@@ -154,6 +156,7 @@ export function registerShopAndPlay(
         publish: (r, ev) => realtime.publish(r, ev),
       },
       inbox,
+      notices: progressNotices({ inbox, push: deps.push, jobs: app.jobs }),
       moderation,
       badges: deps.badges,
       log: app.log,

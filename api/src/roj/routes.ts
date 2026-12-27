@@ -15,6 +15,7 @@ import type { ModerationService } from '../moderation/service.js';
 import { requireParental, requireSwitchOn } from '../parental/supervision.js';
 import { requireAccount } from '../plugins/auth.js';
 import { zodRoutes } from '../plugins/zod-provider.js';
+import { tellReacted } from '../social/friend-news.js';
 import type { TrustService } from '../trust/service.js';
 import { requireBirthMonth } from '../users/age.js';
 import type { GardenLook } from './cards.js';
@@ -103,7 +104,9 @@ export function registerRojRoutes(
         const redis = app.hasDecorator('redis') ? app.redis : undefined;
         await takeDailyOrRefuse(redis, 'likes_per_day', req.user!.id, 'too many reactions today; try again tomorrow', { prefix: 'roj-reactions', log: app.log });
       }
-      return faces.react(req.user!.id, spot, req.body, publicUrl);
+      const put = await faces.react(req.user!.id, spot, req.body, publicUrl);
+      if (req.body.emoji) await tellReacted('roj', req.params.id, req.user!.id);
+      return put;
     },
   );
 
