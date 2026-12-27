@@ -91,8 +91,8 @@ async function friendGarden(db: Executor, visitorId: string, ownerId: string, da
 
 /** The in-app list's words for a visit, in English as every notice is; the push is worded again in the reader's language (push/texts.ts). */
 const VISIT_NEWS = {
-  watered: (name: string) => ({ title: 'Help in your garden', body: `${name} came by and watered your garden.` }),
-  word: (name: string) => ({ title: 'A visit to your garden', body: `${name} came by your garden and left you a kind word.` }),
+  watered: (name: string) => ({ title: 'Help in your garden', body: `${name} came by and watered your garden. Your plants say thank you.` }),
+  word: (name: string) => ({ title: 'A visit to your garden', body: `${name} came by your garden and left you a kind word. The flowers read it first.` }),
 };
 
 export class GardenVisits {

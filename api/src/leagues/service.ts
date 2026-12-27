@@ -799,8 +799,8 @@ export class LeagueService {
         category: 'progress',
         title: promoted ? 'You moved up a league' : 'A Pêla week',
         body: promoted
-          ? 'Last week took you up a league. Well done.'
-          : 'You finished in the top three of your Okyanûs group last week.',
+          ? 'Last week took you up a league. The view is better up here.'
+          : 'You finished in the top three of your Okyanûs group last week. Even the fish are clapping.',
         data: { kind: promoted ? 'league_promotion' : 'league_trophy', weekKey, tier: row.tier_after },
       };
       await this.deps.notices
