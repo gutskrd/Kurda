@@ -29,6 +29,8 @@ export interface BottomSheetProps {
   onBack?: () => void;
   /** False while something the sheet started is in flight (a delete); nothing closes it until that answers. */
   dismissible?: boolean;
+  /** It rose because the page under it was pulled, and that finger may still be on its way down: it is answered by a tap, never pulled away. */
+  pulledUp?: boolean;
   /** The heights it rests at, `['medium', 'large']` or screen fractions; without, it fits its content. */
   detents?: readonly SheetDetent[];
   /** What scrolls in it runs on to the screen's edge, under the home indicator, instead of ending above it; only for a sheet that is one `SheetScrollView`. */

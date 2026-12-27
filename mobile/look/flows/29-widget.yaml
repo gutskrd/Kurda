@@ -1,6 +1,9 @@
 # Hevalo's window on the phone's own Home Screen: found among the widgets, its sizes looked at, the wide one put down and seen beside the phone's icons.
 appId: com.apple.springboard
 ---
+# The first press leaves for the page the app stands on, the second for the first page.
+- pressKey: Home
+- waitForAnimationToEnd: { timeout: 4000 }
 - pressKey: Home
 - waitForAnimationToEnd: { timeout: 4000 }
 - swipe: { direction: LEFT }

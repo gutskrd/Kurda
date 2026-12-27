@@ -260,7 +260,7 @@ export function LeaveSheet({
   const { t } = useI18n();
   const dir = useDirection();
   return (
-    <BottomSheet visible={visible} onClose={onStay} title={isNew ? t('composer.close.title') : t('composer.close.editTitle')} testID="composer-closing">
+    <BottomSheet visible={visible} onClose={onStay} pulledUp title={isNew ? t('composer.close.title') : t('composer.close.editTitle')} testID="composer-closing">
       <View style={styles.ask}>
         {isNew ? (
           <>

@@ -407,7 +407,7 @@ export function EditProfileScreen({ onExit }: { onExit: () => void }): React.JSX
       </View>
       </KeyboardAvoidingView>
 
-      <BottomSheet visible={leaving !== null} onClose={() => setLeaving(null)} title={t('composer.close.editTitle')} testID="edit-profile-leave">
+      <BottomSheet visible={leaving !== null} onClose={() => setLeaving(null)} pulledUp title={t('composer.close.editTitle')} testID="edit-profile-leave">
         <View style={styles.leaveActions}>
           <ClayButton label={t('composer.close.stay')} tone="primary" onPress={() => setLeaving(null)} />
           <ClayButton label={t('composer.close.discard')} tone="danger" variant="outline" onPress={discard} />
