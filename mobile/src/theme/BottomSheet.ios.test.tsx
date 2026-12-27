@@ -349,6 +349,23 @@ describe('the sheet on an iPhone', () => {
     expect(onClose).toHaveBeenCalledTimes(1);
   });
 
+  it('comes back when the finger that pulled the page lets go and the system closes it', async () => {
+    const onClose = vi.fn();
+    renderWithProviders(
+      <BottomSheet visible onClose={onClose} pulledUp>
+        <Text>Silav</Text>
+      </BottomSheet>,
+    );
+    await rises();
+    tell('onDismissed');
+    expect(onClose).not.toHaveBeenCalled();
+    await waitFor(() => expect(system.stacks).toBe(2), { timeout: 2000 });
+    await rises();
+    fireEvent.click(screen.getByRole('button', { name: 'Close' }));
+    tell('onDismissed');
+    expect(onClose).toHaveBeenCalledTimes(1);
+  });
+
   it('comes back when it is taken down before it was up, and only then may be swiped away', async () => {
     const onClose = vi.fn();
     renderWithProviders(

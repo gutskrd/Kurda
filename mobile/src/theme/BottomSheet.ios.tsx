@@ -116,9 +116,12 @@ export function BottomSheet(props: BottomSheetProps): React.JSX.Element | null {
     gone();
   };
 
-  /** Taken down before it was up, as one is that rose over another on its way out. Nobody closed it, so it is asked for again. */
+  /**
+   * Taken down before it was up, as one is that rose over another on its way out, or though only a tap answers it, as when
+   * the finger that pulled the page under it lets go. Nobody closed it, so it is asked for again.
+   */
   const takenDown = (): void => {
-    if (stage !== 'here' || seen.current || attempt >= ATTEMPTS) return gone();
+    if (stage !== 'here' || leftTurn.current || (seen.current && !pulledUp) || attempt >= ATTEMPTS) return gone();
     setRise('none');
     setFallen(true);
   };
