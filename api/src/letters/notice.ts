@@ -79,6 +79,12 @@ const COPY: Record<AppLocale, NoticeCopy> = {
     homeTitle: 'Je vogel is thuisgekomen',
     homeBody: (n) => `${n} heeft je brief beantwoord.`,
   },
+  sv: {
+    windowTitle: 'Det sitter en fågel vid ditt fönster',
+    windowBody: (n) => `${n} har skrivit ett brev till dig.`,
+    homeTitle: 'Din fågel har kommit hem',
+    homeBody: (n) => `${n} har svarat på ditt brev.`,
+  },
 };
 
 /** The title and body of a letter's notification for a reader in `locale`; anything the app does not speak gets English. */

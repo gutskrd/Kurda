@@ -60,6 +60,7 @@ const KURDISTAN: Record<string, string> = {
   ku: 'Kurdistan',
   ckb: 'کوردستان',
   nl: 'Koerdistan',
+  sv: 'Kurdistan',
   de: 'Kurdistan',
   es: 'Kurdistán',
   fr: 'Kurdistan',

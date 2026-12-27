@@ -18,6 +18,7 @@ export const APP_LOCALES = [
   { code: 'de', nativeName: 'Deutsch', englishName: 'German', dir: 'ltr' },
   { code: 'es', nativeName: 'Español', englishName: 'Spanish', dir: 'ltr' },
   { code: 'fr', nativeName: 'Français', englishName: 'French', dir: 'ltr' },
+  { code: 'sv', nativeName: 'Svenska', englishName: 'Swedish', dir: 'ltr' },
   { code: 'tr', nativeName: 'Türkçe', englishName: 'Turkish', dir: 'ltr' },
   { code: 'ar', nativeName: 'العربية', englishName: 'Arabic', dir: 'rtl' },
   { code: 'fa', nativeName: 'فارسی', englishName: 'Persian', dir: 'rtl' },

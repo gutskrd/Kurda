@@ -21,5 +21,5 @@ their friends read them.
 
 Before a comment or a group message that tells somebody they are not Kurdish, or mocks how they speak it, is sent, the
 phone asks once: "Nobody here has to prove they are Kurdish", with "Change it" and "Send anyway"
-(`shared/src/no-proof.ts`, in the ten languages). Nothing is refused, kept or reported, and chats between friends are
+(`shared/src/no-proof.ts`, in every app language). Nothing is refused, kept or reported, and chats between friends are
 left alone. Hateful words are the word filter's (see [library-moderation.md](library-moderation.md)).

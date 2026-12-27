@@ -15,7 +15,7 @@ const DATABASE_URL = process.env.DATABASE_URL;
 const PREFIX = 'deck:little-texts:';
 const tag = `little${Date.now().toString(36)}`.slice(0, 20);
 const quiet = { info: () => undefined, warn: () => undefined };
-const all = (word: string) => ({ en: word, de: word, es: word, fr: word, nl: word, tr: word, ar: word, fa: word });
+const all = (word: string) => ({ en: word, de: word, es: word, fr: word, nl: word, sv: word, tr: word, ar: word, fa: word });
 
 function textOf(id: string, last = 'Dapîr çayê çêdike.') {
   return {

@@ -4234,7 +4234,7 @@ export const en = {
   'privacy.auto.pictures':
     'Every picture is checked by an AI service before anyone else sees it; the service is sent only the picture, never who you are. A picture it finds likely or certainly against the rules is refused without a person looking; when it is unsure, a person decides. You are told when a refusal was automatic, and you can ask for a person to look at it again.',
   'privacy.auto.words':
-    'Private messages, group chats, letters, group names and words typed in games pass through a word filter that hides swear words and a short list of sexual words in Kurdish, English, Turkish, Arabic and Persian. Someone who keeps using them is muted, first for an hour, then for a day, and in the end for good. A letter or message with a sexual word, or one the filter catches that goes to someone under 18, is also shown to a moderator. A letter can’t carry a phone number, email address, link or social media name; in a private chat or group with someone under 18 in it, a message with one is held back for a moderator instead of being delivered. Posts, comments and messages are also checked for spam.',
+    'Private messages, group chats, letters, group names and words typed in games pass through a word filter that hides swear words and a short list of sexual words in Kurdish, English, Swedish, Turkish, Arabic and Persian. Someone who keeps using them is muted, first for an hour, then for a day, and in the end for good. A letter or message with a sexual word, or one the filter catches that goes to someone under 18, is also shown to a moderator. A letter can’t carry a phone number, email address, link or social media name; in a private chat or group with someone under 18 in it, a message with one is held back for a moderator instead of being delivered. Posts, comments and messages are also checked for spam.',
   'privacy.auto.limits':
     'Some limits apply by themselves: posting too fast mutes an account for an hour, and repeated spam suspends it for a day. A picture reported by three learners within a day is hidden until a person checks it. A Zêr purchase that looks like misuse, such as many purchases within an hour, is held until a person checks it.',
   'privacy.auto.accounts':
@@ -4407,7 +4407,7 @@ export const en = {
   'faq.research.q': 'Is Hevalo based on research?',
   'faq.research.a': 'On research about memory and language learning, yes, and we say how. Lessons ask you to remember rather than re-read and ask again what you missed, review brings back what you answered after a gap, and native speakers’ recordings play where they exist. Most of that research studied other languages, and no app on its own makes anyone fluent.',
   'faq.languages.q': 'Can I use Hevalo in my language?',
-  'faq.languages.a': 'The interface comes in Kurmancî, Soranî, English, Dutch, German, Spanish, French, Turkish, Arabic and Persian. Pick one in Settings, or on the sign-up page.',
+  'faq.languages.a': 'The interface comes in Kurmancî, Soranî, English, Dutch, German, Spanish, French, Swedish, Turkish, Arabic and Persian. Pick one in Settings, or on the sign-up page.',
   'faq.data.q': 'What happens to my data?',
   'faq.data.a': 'Nobody under 18 ever sees ads, and lessons never have any. We don’t follow you across other apps and websites, and your data is never sold. From Settings you can ask for a copy of it or delete your account.',
   'faq.who.q': 'Who makes Hevalo?',

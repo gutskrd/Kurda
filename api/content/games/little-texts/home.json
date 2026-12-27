@@ -16,6 +16,7 @@
           "es": "Hoy está nevando.",
           "fr": "Aujourd’hui, il neige.",
           "nl": "Het sneeuwt vandaag.",
+          "sv": "Det snöar i dag.",
           "tr": "Bugün kar yağıyor.",
           "ar": "الثلج يتساقط اليوم.",
           "fa": "امروز برف می‌بارد.",
@@ -36,6 +37,7 @@
           "es": "Un guante de Şîlan no está en casa.",
           "fr": "Un gant de Şîlan n’est pas à la maison.",
           "nl": "Een handschoen van Şîlan is niet thuis.",
+          "sv": "En av Şîlans vantar är inte hemma.",
           "tr": "Şîlan’ın bir eldiveni evde değil.",
           "ar": "أحد قفازي شيلان ليس في البيت.",
           "fa": "یکی از دستکش‌های شیلان در خانه نیست."
@@ -48,6 +50,7 @@
           "es": "¿Dónde está?",
           "fr": "Où est-il ?",
           "nl": "Waar is hij?",
+          "sv": "Var är den?",
           "tr": "Acaba nerede?",
           "ar": "أين هو؟",
           "fa": "کجاست؟",
@@ -61,6 +64,7 @@
           "es": "¡El gato está dormido sobre el guante rojo!",
           "fr": "Le chat dort sur le gant rouge !",
           "nl": "De kat slaapt op de rode handschoen!",
+          "sv": "Katten sover på den röda vanten!",
           "tr": "Kedi kırmızı eldivenin üstünde uyuyor!",
           "ar": "القطة نائمة على القفاز الأحمر!",
           "fa": "گربه روی دستکش قرمز خوابیده است!"
@@ -79,6 +83,7 @@
           "es": "nieve",
           "fr": "neige",
           "nl": "sneeuw",
+          "sv": "snö",
           "tr": "kar",
           "ar": "ثلج",
           "fa": "برف"
@@ -95,6 +100,7 @@
           "es": "guante",
           "fr": "gant",
           "nl": "handschoen",
+          "sv": "handske, vante",
           "tr": "eldiven",
           "ar": "قفاز",
           "fa": "دستکش"
@@ -111,6 +117,7 @@
           "es": "gato",
           "fr": "chat",
           "nl": "kat",
+          "sv": "katt",
           "tr": "kedi",
           "ar": "قطة",
           "fa": "گربه"
@@ -127,6 +134,7 @@
           "es": "rojo",
           "fr": "rouge",
           "nl": "rood",
+          "sv": "röd",
           "tr": "kırmızı",
           "ar": "أحمر",
           "fa": "قرمز"
@@ -149,6 +157,7 @@
           "es": "Mi abuelo busca sus gafas.",
           "fr": "Mon grand-père cherche ses lunettes.",
           "nl": "Mijn opa zoekt zijn bril.",
+          "sv": "Min farfar letar efter sina glasögon.",
           "tr": "Dedem gözlüğünü arıyor.",
           "ar": "جدي يبحث عن نظارته.",
           "fa": "پدربزرگم دنبال عینکش می‌گردد."
@@ -161,6 +170,7 @@
           "es": "Las gafas no están en la mesa.",
           "fr": "Les lunettes ne sont pas sur la table.",
           "nl": "De bril ligt niet op tafel.",
+          "sv": "Glasögonen ligger inte på bordet.",
           "tr": "Gözlük masanın üstünde değil.",
           "ar": "النظارة ليست على الطاولة.",
           "fa": "عینک روی میز نیست."
@@ -173,6 +183,7 @@
           "es": "En el sofá tampoco están.",
           "fr": "Elles ne sont pas non plus sur le canapé.",
           "nl": "Op de bank ligt hij ook niet.",
+          "sv": "De ligger inte på soffan heller.",
           "tr": "Kanepenin üstünde de yok.",
           "ar": "وليست على الكنبة أيضًا.",
           "fa": "روی کاناپه هم نیست.",
@@ -186,6 +197,7 @@
           "es": "¡Las gafas están en la cabeza del abuelo!",
           "fr": "Les lunettes sont sur la tête de papi !",
           "nl": "De bril staat op opa’s hoofd!",
+          "sv": "Glasögonen sitter på farfars huvud!",
           "tr": "Gözlük dedemin başında!",
           "ar": "النظارة على رأس جدي!",
           "fa": "عینک روی سر پدربزرگ است!"
@@ -204,6 +216,7 @@
           "es": "gafas",
           "fr": "lunettes",
           "nl": "bril",
+          "sv": "glasögon",
           "tr": "gözlük",
           "ar": "نظارة",
           "fa": "عینک"
@@ -220,6 +233,7 @@
           "es": "mesa",
           "fr": "table",
           "nl": "tafel",
+          "sv": "bord",
           "tr": "masa",
           "ar": "طاولة",
           "fa": "میز"
@@ -236,6 +250,7 @@
           "es": "sofá",
           "fr": "canapé",
           "nl": "zitbank",
+          "sv": "soffa",
           "tr": "kanepe",
           "ar": "كنبة",
           "fa": "کاناپه"
@@ -252,6 +267,7 @@
           "es": "cabeza",
           "fr": "tête",
           "nl": "hoofd",
+          "sv": "huvud",
           "tr": "baş",
           "ar": "رأس",
           "fa": "سر"
@@ -268,6 +284,7 @@
           "es": "buscar",
           "fr": "chercher",
           "nl": "zoeken",
+          "sv": "att leta efter",
           "tr": "aramak",
           "ar": "بحث عن",
           "fa": "دنبال چیزی گشتن"
@@ -290,6 +307,7 @@
           "es": "Mi padre compra cinco panes calientes.",
           "fr": "Mon père achète cinq pains chauds.",
           "nl": "Mijn vader koopt vijf warme broden.",
+          "sv": "Min pappa köper fem varma bröd.",
           "tr": "Babam beş sıcak ekmek alıyor.",
           "ar": "أبي يشتري خمسة أرغفة ساخنة.",
           "fa": "پدرم پنج نان گرم می‌خرد."
@@ -302,6 +320,7 @@
           "es": "En casa solo hay cuatro panes.",
           "fr": "À la maison, il n’y a que quatre pains.",
           "nl": "Thuis zijn er maar vier broden.",
+          "sv": "Hemma finns det bara fyra bröd.",
           "tr": "Evde sadece dört ekmek var.",
           "ar": "في البيت أربعة أرغفة فقط.",
           "fa": "در خانه فقط چهار نان هست.",
@@ -322,6 +341,7 @@
           "es": "¿Dónde está el quinto pan?",
           "fr": "Où est le cinquième pain ?",
           "nl": "Waar is het vijfde brood?",
+          "sv": "Var är det femte brödet?",
           "tr": "Beşinci ekmek nerede?",
           "ar": "أين الرغيف الخامس؟",
           "fa": "نان پنجم کجاست؟"
@@ -334,6 +354,7 @@
           "es": "¡Mi hermano tiene la boca llena!",
           "fr": "Mon frère a la bouche pleine !",
           "nl": "De mond van mijn broer zit vol!",
+          "sv": "Min brors mun är full!",
           "tr": "Kardeşimin ağzı dolu!",
           "ar": "فم أخي ممتلئ!",
           "fa": "دهان برادرم پر است!"
@@ -352,6 +373,7 @@
           "es": "caliente",
           "fr": "chaud",
           "nl": "warm",
+          "sv": "varm",
           "tr": "sıcak",
           "ar": "ساخن",
           "fa": "گرم"
@@ -368,6 +390,7 @@
           "es": "casa",
           "fr": "maison",
           "nl": "thuis",
+          "sv": "hem",
           "tr": "ev",
           "ar": "بيت",
           "fa": "خانه"
@@ -384,6 +407,7 @@
           "es": "boca",
           "fr": "bouche",
           "nl": "mond",
+          "sv": "mun",
           "tr": "ağız",
           "ar": "فم",
           "fa": "دهان"
@@ -400,6 +424,7 @@
           "es": "lleno",
           "fr": "plein",
           "nl": "vol",
+          "sv": "full",
           "tr": "dolu",
           "ar": "ممتلئ",
           "fa": "پر"
@@ -416,6 +441,7 @@
           "es": "comprar",
           "fr": "acheter",
           "nl": "kopen",
+          "sv": "att köpa",
           "tr": "satın almak",
           "ar": "اشترى",
           "fa": "خریدن"
@@ -438,6 +464,7 @@
           "es": "En nuestra casa hay un bebé.",
           "fr": "Chez nous, il y a un bébé.",
           "nl": "Bij ons thuis is er een baby.",
+          "sv": "Det finns en bebis hemma hos oss.",
           "tr": "Bizim evde bir bebek var.",
           "ar": "في بيتنا طفل رضيع.",
           "fa": "در خانهٔ ما یک نوزاد هست.",
@@ -458,6 +485,7 @@
           "es": "El bebé todavía no habla ni camina.",
           "fr": "Le bébé ne parle pas et ne marche pas encore.",
           "nl": "De baby praat en loopt nog niet.",
+          "sv": "Bebisen pratar inte och går inte än.",
           "tr": "Bebek henüz konuşmuyor ve yürümüyor.",
           "ar": "الرضيع لا يتكلم ولا يمشي بعد.",
           "fa": "نوزاد هنوز حرف نمی‌زند و راه نمی‌رود."
@@ -470,6 +498,7 @@
           "es": "Tampoco tiene dientes.",
           "fr": "Il n’a pas de dents non plus.",
           "nl": "Tandjes heeft ze ook niet.",
+          "sv": "Hon har inga tänder heller.",
           "tr": "Dişleri de yok.",
           "ar": "وليس له أسنان أيضًا.",
           "fa": "دندان هم ندارد.",
@@ -483,6 +512,7 @@
           "es": "¡Pero cuando el bebé se ríe, se ríe toda la casa!",
           "fr": "Mais quand le bébé rit, toute la maison rit !",
           "nl": "Maar als de baby lacht, lacht het hele huis!",
+          "sv": "Men när bebisen skrattar, skrattar hela huset!",
           "tr": "Ama bebek gülünce bütün ev güler!",
           "ar": "لكن حين يضحك الرضيع يضحك البيت كله!",
           "fa": "اما وقتی نوزاد می‌خندد، همهٔ خانه می‌خندد!"
@@ -501,6 +531,7 @@
           "es": "bebé",
           "fr": "bébé",
           "nl": "baby",
+          "sv": "bebis",
           "tr": "bebek",
           "ar": "رضيع",
           "fa": "نوزاد"
@@ -517,6 +548,7 @@
           "es": "hablar",
           "fr": "parler",
           "nl": "praten",
+          "sv": "att prata",
           "tr": "konuşmak",
           "ar": "تكلم",
           "fa": "حرف زدن"
@@ -533,6 +565,7 @@
           "es": "diente",
           "fr": "dent",
           "nl": "tand",
+          "sv": "tand",
           "tr": "diş",
           "ar": "سن",
           "fa": "دندان"
@@ -549,6 +582,7 @@
           "es": "reír",
           "fr": "rire",
           "nl": "lachen",
+          "sv": "att skratta",
           "tr": "gülmek",
           "ar": "ضحك",
           "fa": "خندیدن"
@@ -565,6 +599,7 @@
           "es": "caminar",
           "fr": "marcher",
           "nl": "lopen",
+          "sv": "att gå",
           "tr": "yürümek",
           "ar": "مشى",
           "fa": "راه رفتن"
@@ -587,6 +622,7 @@
           "es": "Cada mañana viene una paloma a nuestro balcón.",
           "fr": "Chaque matin, un pigeon vient sur notre balcon.",
           "nl": "Elke ochtend komt er een duif op ons balkon.",
+          "sv": "Varje morgon kommer en duva till vår balkong.",
           "tr": "Her sabah balkonumuza bir güvercin geliyor.",
           "ar": "كل صباح تأتي حمامة إلى شرفتنا.",
           "fa": "هر روز صبح یک کبوتر به بالکن ما می‌آید.",
@@ -607,6 +643,7 @@
           "es": "La paloma da golpecitos en la ventana con el pico.",
           "fr": "Le pigeon tape à la fenêtre avec son bec.",
           "nl": "De duif tikt met zijn snavel tegen het raam.",
+          "sv": "Duvan knackar på fönstret med näbben.",
           "tr": "Güvercin gagasıyla pencereye vuruyor.",
           "ar": "تنقر الحمامة على النافذة بمنقارها.",
           "fa": "کبوتر با نوکش به پنجره می‌زند."
@@ -619,6 +656,7 @@
           "es": "¿Qué quiere la paloma?",
           "fr": "Que veut le pigeon ?",
           "nl": "Wat wil de duif?",
+          "sv": "Vad vill duvan?",
           "tr": "Güvercin ne istiyor acaba?",
           "ar": "ماذا تريد الحمامة؟",
           "fa": "کبوتر چه می‌خواهد؟"
@@ -631,6 +669,7 @@
           "es": "¡El desayuno de la paloma llega tarde!",
           "fr": "Le petit-déjeuner du pigeon est en retard !",
           "nl": "Het ontbijt van de duif is te laat!",
+          "sv": "Duvans frukost är sen!",
           "tr": "Güvercinin kahvaltısı gecikti!",
           "ar": "تأخر فطور الحمامة!",
           "fa": "صبحانهٔ کبوتر دیر شده است!"
@@ -649,6 +688,7 @@
           "es": "paloma",
           "fr": "pigeon",
           "nl": "duif",
+          "sv": "duva",
           "tr": "güvercin",
           "ar": "حمامة",
           "fa": "کبوتر"
@@ -665,6 +705,7 @@
           "es": "balcón",
           "fr": "balcon",
           "nl": "balkon",
+          "sv": "balkong",
           "tr": "balkon",
           "ar": "شرفة",
           "fa": "بالکن"
@@ -681,6 +722,7 @@
           "es": "ventana",
           "fr": "fenêtre",
           "nl": "raam",
+          "sv": "fönster",
           "tr": "pencere",
           "ar": "نافذة",
           "fa": "پنجره"
@@ -696,6 +738,7 @@
           "es": "desayuno",
           "fr": "petit-déjeuner",
           "nl": "ontbijt",
+          "sv": "frukost",
           "tr": "kahvaltı",
           "ar": "فطور",
           "fa": "صبحانه"
@@ -712,6 +755,7 @@
           "es": "tarde",
           "fr": "tard",
           "nl": "laat",
+          "sv": "sen",
           "tr": "geç",
           "ar": "متأخر",
           "fa": "دیر"
@@ -734,6 +778,7 @@
           "es": "Mi hermanita se mira en el espejo.",
           "fr": "Ma petite sœur regarde dans le miroir.",
           "nl": "Mijn kleine zusje kijkt in de spiegel.",
+          "sv": "Min lillasyster tittar i spegeln.",
           "tr": "Küçük kız kardeşim aynaya bakıyor.",
           "ar": "أختي الصغيرة تنظر في المرآة.",
           "fa": "خواهر کوچکم به آینه نگاه می‌کند."
@@ -746,6 +791,7 @@
           "es": "En el espejo hay una niña.",
           "fr": "Il y a une enfant dans le miroir.",
           "nl": "Er is een kind in de spiegel.",
+          "sv": "Det finns ett barn i spegeln.",
           "tr": "Aynada bir çocuk var.",
           "ar": "في المرآة طفلة.",
           "fa": "در آینه یک بچه هست.",
@@ -766,6 +812,7 @@
           "es": "Mi hermana le da su pan a la niña.",
           "fr": "Ma sœur donne son pain à l’enfant.",
           "nl": "Mijn zusje geeft haar brood aan het kind.",
+          "sv": "Min syster ger sitt bröd till barnet.",
           "tr": "Kız kardeşim ekmeğini çocuğa veriyor.",
           "ar": "تعطي أختي خبزها للطفلة.",
           "fa": "خواهرم نانش را به بچه می‌دهد."
@@ -778,6 +825,7 @@
           "es": "¡Y la niña también le da el suyo!",
           "fr": "Et l’enfant lui donne aussi le sien !",
           "nl": "Het kind geeft haar ook zijn brood!",
+          "sv": "Barnet ger också sitt bröd till henne!",
           "tr": "Çocuk da ona kendi ekmeğini veriyor!",
           "ar": "والطفلة أيضًا تعطيها خبزها!",
           "fa": "بچه هم نانش را به او می‌دهد!",
@@ -797,6 +845,7 @@
           "es": "hermana",
           "fr": "sœur",
           "nl": "zus",
+          "sv": "syster",
           "tr": "kız kardeş",
           "ar": "أخت",
           "fa": "خواهر"
@@ -813,6 +862,7 @@
           "es": "pequeño",
           "fr": "petit",
           "nl": "klein",
+          "sv": "liten",
           "tr": "küçük",
           "ar": "صغير",
           "fa": "کوچک"
@@ -829,6 +879,7 @@
           "es": "espejo",
           "fr": "miroir",
           "nl": "spiegel",
+          "sv": "spegel",
           "tr": "ayna",
           "ar": "مرآة",
           "fa": "آینه"
@@ -845,6 +896,7 @@
           "es": "niño",
           "fr": "enfant",
           "nl": "kind",
+          "sv": "barn",
           "tr": "çocuk",
           "ar": "طفل",
           "fa": "بچه"
@@ -861,6 +913,7 @@
           "es": "pan",
           "fr": "pain",
           "nl": "brood",
+          "sv": "bröd",
           "tr": "ekmek",
           "ar": "خبز",
           "fa": "نان"
@@ -883,6 +936,7 @@
           "es": "Hoy lavamos la ropa.",
           "fr": "Aujourd’hui, nous lavons le linge.",
           "nl": "Vandaag wassen we kleren.",
+          "sv": "Vi tvättar kläder i dag.",
           "tr": "Bugün çamaşır yıkıyoruz.",
           "ar": "اليوم نغسل الملابس.",
           "fa": "امروز لباس می‌شوییم.",
@@ -900,6 +954,7 @@
           "es": "Nuestra ropa se seca en el balcón.",
           "fr": "Notre linge sèche sur le balcon.",
           "nl": "Onze kleren drogen op het balkon.",
+          "sv": "Våra kläder torkar på balkongen.",
           "tr": "Çamaşırlarımız balkonda kuruyor.",
           "ar": "ملابسنا تجف في الشرفة.",
           "fa": "لباس‌هایمان در بالکن خشک می‌شوند.",
@@ -920,6 +975,7 @@
           "es": "De repente se levanta un viento fuerte.",
           "fr": "Soudain, un vent fort se lève.",
           "nl": "Plotseling steekt er een sterke wind op.",
+          "sv": "Plötsligt börjar det blåsa hårt.",
           "tr": "Birden güçlü bir rüzgâr çıkıyor.",
           "ar": "فجأة تهب ريح قوية.",
           "fa": "ناگهان باد تندی می‌وزد.",
@@ -940,6 +996,7 @@
           "es": "¡Mi padre no baila, pero su camisa sí!",
           "fr": "Mon père ne danse pas, mais sa chemise danse !",
           "nl": "Mijn vader danst niet, maar zijn overhemd wel!",
+          "sv": "Min pappa dansar inte, men hans skjorta dansar!",
           "tr": "Babam dans etmez ama gömleği dans ediyor!",
           "ar": "أبي لا يرقص، لكن قميصه يرقص!",
           "fa": "پدرم نمی‌رقصد، اما پیراهنش می‌رقصد!"
@@ -958,6 +1015,7 @@
           "es": "ropa",
           "fr": "vêtements",
           "nl": "kleren",
+          "sv": "kläder",
           "tr": "giysi",
           "ar": "ملابس",
           "fa": "لباس"
@@ -974,6 +1032,7 @@
           "es": "balcón",
           "fr": "balcon",
           "nl": "balkon",
+          "sv": "balkong",
           "tr": "balkon",
           "ar": "شرفة",
           "fa": "بالکن"
@@ -990,6 +1049,7 @@
           "es": "seco",
           "fr": "sec",
           "nl": "droog",
+          "sv": "torr",
           "tr": "kuru",
           "ar": "جاف",
           "fa": "خشک"
@@ -1006,6 +1066,7 @@
           "es": "fuerte",
           "fr": "fort",
           "nl": "sterk",
+          "sv": "stark",
           "tr": "güçlü",
           "ar": "قوي",
           "fa": "قوی"
@@ -1022,6 +1083,7 @@
           "es": "camisa",
           "fr": "chemise",
           "nl": "overhemd",
+          "sv": "skjorta",
           "tr": "gömlek",
           "ar": "قميص",
           "fa": "پیراهن"
@@ -1038,6 +1100,7 @@
           "es": "bailar",
           "fr": "danser",
           "nl": "dansen",
+          "sv": "att dansa",
           "tr": "dans etmek",
           "ar": "رقص",
           "fa": "رقصیدن"
@@ -1060,6 +1123,7 @@
           "es": "Es de noche, pero el bebé no se duerme.",
           "fr": "C’est la nuit, mais le bébé ne dort pas.",
           "nl": "Het is nacht, maar de baby slaapt niet.",
+          "sv": "Det är natt, men bebisen vill inte sova.",
           "tr": "Gece oldu ama bebek uyumuyor.",
           "ar": "إنه الليل، لكن الرضيع لا ينام.",
           "fa": "شب است، اما نوزاد نمی‌خوابد."
@@ -1072,6 +1136,7 @@
           "es": "Mi abuela mece la cuna.",
           "fr": "Ma grand-mère balance le berceau.",
           "nl": "Mijn oma wiegt de wieg.",
+          "sv": "Min farmor gungar vaggan.",
           "tr": "Büyükannem beşiği sallıyor.",
           "ar": "جدتي تهز المهد.",
           "fa": "مادربزرگم گهواره را تکان می‌دهد."
@@ -1084,6 +1149,7 @@
           "es": "La abuela canta una nana antigua.",
           "fr": "Mamie chante une vieille berceuse.",
           "nl": "Oma zingt een oud slaapliedje.",
+          "sv": "Farmor sjunger en gammal vaggvisa.",
           "tr": "Büyükannem eski bir ninni söylüyor.",
           "ar": "الجدة تغني تهويدة قديمة.",
           "fa": "مادربزرگ یک لالایی قدیمی می‌خواند."
@@ -1096,6 +1162,7 @@
           "es": "¿Quién se duerme primero?",
           "fr": "Qui s’endort le premier ?",
           "nl": "Wie valt het eerst in slaap?",
+          "sv": "Vem somnar först?",
           "tr": "Acaba ilk kim uyuyor?",
           "ar": "من ينام أولًا؟",
           "fa": "چه کسی اول خوابش می‌برد؟"
@@ -1108,6 +1175,7 @@
           "es": "¡Mi abuelo se ha dormido en la silla!",
           "fr": "Mon grand-père s’est endormi sur la chaise !",
           "nl": "Mijn opa is op de stoel in slaap gevallen!",
+          "sv": "Min farfar har somnat på stolen!",
           "tr": "Dedem sandalyede uyumuş!",
           "ar": "جدي نائم على الكرسي!",
           "fa": "پدربزرگم روی صندلی خوابش برده است!",
@@ -1131,6 +1199,7 @@
           "es": "bebé",
           "fr": "bébé",
           "nl": "baby",
+          "sv": "bebis",
           "tr": "bebek",
           "ar": "رضيع",
           "fa": "نوزاد"
@@ -1147,6 +1216,7 @@
           "es": "cuna",
           "fr": "berceau",
           "nl": "wieg",
+          "sv": "vagga",
           "tr": "beşik",
           "ar": "مهد",
           "fa": "گهواره"
@@ -1163,6 +1233,7 @@
           "es": "canción de cuna",
           "fr": "berceuse",
           "nl": "slaapliedje",
+          "sv": "vaggvisa",
           "tr": "ninni",
           "ar": "تهويدة",
           "fa": "لالایی"
@@ -1179,6 +1250,7 @@
           "es": "antiguo",
           "fr": "vieux",
           "nl": "oud",
+          "sv": "gammal",
           "tr": "eski",
           "ar": "قديم",
           "fa": "قدیمی"
@@ -1195,6 +1267,7 @@
           "es": "dormir",
           "fr": "dormir",
           "nl": "slapen",
+          "sv": "sova",
           "tr": "uyumak",
           "ar": "نام",
           "fa": "خوابیدن"
@@ -1211,6 +1284,7 @@
           "es": "silla",
           "fr": "chaise",
           "nl": "stoel",
+          "sv": "stol",
           "tr": "sandalye",
           "ar": "كرسي",
           "fa": "صندلی"
@@ -1233,6 +1307,7 @@
           "es": "Mi camisa tiene un agujero.",
           "fr": "Ma chemise est trouée.",
           "nl": "Er zit een gat in mijn overhemd.",
+          "sv": "Min skjorta har ett hål.",
           "tr": "Gömleğim delinmiş.",
           "ar": "في قميصي ثقب.",
           "fa": "پیراهنم سوراخ شده است."
@@ -1245,6 +1320,7 @@
           "es": "Mi abuela trae aguja e hilo.",
           "fr": "Ma grand-mère apporte une aiguille et du fil.",
           "nl": "Mijn oma haalt naald en draad.",
+          "sv": "Min farmor hämtar nål och tråd.",
           "tr": "Büyükannem iğne iplik getiriyor.",
           "ar": "تحضر جدتي إبرة وخيطًا.",
           "fa": "مادربزرگم سوزن و نخ می‌آورد."
@@ -1257,6 +1333,7 @@
           "es": "Pero la abuela no ve el ojo de la aguja.",
           "fr": "Mais mamie ne voit pas le trou de l’aiguille.",
           "nl": "Maar oma ziet het oog van de naald niet.",
+          "sv": "Men farmor kan inte se nålsögat.",
           "tr": "Ama büyükannem iğnenin deliğini görmüyor.",
           "ar": "لكن جدتي لا ترى ثقب الإبرة.",
           "fa": "اما مادربزرگم سوراخ سوزن را نمی‌بیند."
@@ -1269,6 +1346,7 @@
           "es": "Yo paso el hilo por el ojo de la aguja.",
           "fr": "Je passe le fil dans le trou de l’aiguille.",
           "nl": "Ik haal de draad door het oog van de naald.",
+          "sv": "Jag trär tråden genom nålsögat.",
           "tr": "İpliği iğnenin deliğinden ben geçiriyorum.",
           "ar": "أنا أدخل الخيط في ثقب الإبرة.",
           "fa": "من نخ را از سوراخ سوزن رد می‌کنم."
@@ -1281,6 +1359,7 @@
           "es": "¡Mis ojos y las manos de la abuela cosen juntos!",
           "fr": "Mes yeux et les mains de mamie cousent ensemble !",
           "nl": "Mijn ogen en oma’s handen naaien samen!",
+          "sv": "Mina ögon och farmors händer syr tillsammans!",
           "tr": "Benim gözlerim ve büyükannemin elleri birlikte dikiyor!",
           "ar": "عيناي ويدا جدتي تخيط معًا!",
           "fa": "چشم‌های من و دست‌های مادربزرگم با هم می‌دوزند!"
@@ -1299,6 +1378,7 @@
           "es": "camisa",
           "fr": "chemise",
           "nl": "overhemd",
+          "sv": "skjorta",
           "tr": "gömlek",
           "ar": "قميص",
           "fa": "پیراهن"
@@ -1315,6 +1395,7 @@
           "es": "aguja",
           "fr": "aiguille",
           "nl": "naald",
+          "sv": "nål",
           "tr": "iğne",
           "ar": "إبرة",
           "fa": "سوزن"
@@ -1331,6 +1412,7 @@
           "es": "hilo",
           "fr": "fil",
           "nl": "draad",
+          "sv": "tråd",
           "tr": "iplik",
           "ar": "خيط",
           "fa": "نخ"
@@ -1347,6 +1429,7 @@
           "es": "ojo",
           "fr": "œil",
           "nl": "oog",
+          "sv": "öga",
           "tr": "göz",
           "ar": "عين",
           "fa": "چشم"
@@ -1363,6 +1446,7 @@
           "es": "mano",
           "fr": "main",
           "nl": "hand",
+          "sv": "hand",
           "tr": "el",
           "ar": "يد",
           "fa": "دست"
@@ -1379,6 +1463,7 @@
           "es": "coser",
           "fr": "coudre",
           "nl": "naaien",
+          "sv": "att sy",
           "tr": "dikmek",
           "ar": "خاط",
           "fa": "دوختن"
@@ -1401,6 +1486,7 @@
           "es": "Tengo diez calcetines.",
           "fr": "J’ai dix chaussettes.",
           "nl": "Ik heb tien sokken.",
+          "sv": "Jag har tio strumpor.",
           "tr": "On çorabım var.",
           "ar": "لدي عشرة جوارب.",
           "fa": "من ده جوراب دارم."
@@ -1413,6 +1499,7 @@
           "es": "Nueve calcetines están en la lavadora.",
           "fr": "Neuf chaussettes sont dans la machine à laver.",
           "nl": "Negen sokken zitten in de wasmachine.",
+          "sv": "Nio strumpor är i tvättmaskinen.",
           "tr": "Dokuz çorap çamaşır makinesinde.",
           "ar": "تسعة جوارب في الغسالة.",
           "fa": "نُه جوراب در ماشین لباس‌شویی است."
@@ -1425,6 +1512,7 @@
           "es": "¿Dónde está el décimo calcetín?",
           "fr": "Où est la dixième chaussette ?",
           "nl": "Waar is de tiende sok?",
+          "sv": "Var är den tionde strumpan?",
           "tr": "Onuncu çorap nerede?",
           "ar": "أين الجورب العاشر؟",
           "fa": "جوراب دهم کجاست؟"
@@ -1437,6 +1525,7 @@
           "es": "¿La lavadora come calcetines?",
           "fr": "Est-ce que la machine à laver mange les chaussettes ?",
           "nl": "Eet de wasmachine sokken?",
+          "sv": "Äter tvättmaskinen upp strumpor?",
           "tr": "Çamaşır makinesi çorap yer mi?",
           "ar": "هل تأكل الغسالة الجوارب؟",
           "fa": "آیا ماشین لباس‌شویی جوراب می‌خورد؟"
@@ -1449,6 +1538,7 @@
           "es": "¡No, está en mi pie!",
           "fr": "Non, elle est à mon pied !",
           "nl": "Nee, hij zit aan mijn eigen voet!",
+          "sv": "Nej, den sitter på min egen fot!",
           "tr": "Hayır, benim ayağımda!",
           "ar": "لا، إنه في قدمي!",
           "fa": "نه، پای خودم است!",
@@ -1468,6 +1558,7 @@
           "es": "calcetín",
           "fr": "chaussette",
           "nl": "sok",
+          "sv": "strumpa",
           "tr": "çorap",
           "ar": "جورب",
           "fa": "جوراب"
@@ -1484,6 +1575,7 @@
           "es": "lavadora",
           "fr": "lave-linge",
           "nl": "wasmachine",
+          "sv": "tvättmaskin",
           "tr": "çamaşır makinesi",
           "ar": "غسالة",
           "fa": "ماشین لباس‌شویی"
@@ -1500,6 +1592,7 @@
           "es": "décimo",
           "fr": "dixième",
           "nl": "tiende",
+          "sv": "tionde",
           "tr": "onuncu",
           "ar": "عاشر",
           "fa": "دهم"
@@ -1516,6 +1609,7 @@
           "es": "comer",
           "fr": "manger",
           "nl": "eten",
+          "sv": "att äta",
           "tr": "yemek",
           "ar": "أكل",
           "fa": "خوردن"
@@ -1532,6 +1626,7 @@
           "es": "pie",
           "fr": "pied",
           "nl": "voet",
+          "sv": "fot",
           "tr": "ayak",
           "ar": "قدم",
           "fa": "پا"
@@ -1554,6 +1649,7 @@
           "es": "Soy blanda y ligera.",
           "fr": "Je suis doux et léger.",
           "nl": "Ik ben zacht en licht.",
+          "sv": "Jag är mjuk och lätt.",
           "tr": "Ben yumuşak ve hafifim.",
           "ar": "أنا ناعمة وخفيفة.",
           "fa": "من نرم و سبکم."
@@ -1566,6 +1662,7 @@
           "es": "Cada noche tu cabeza está sobre mí.",
           "fr": "Chaque nuit, ta tête est posée sur moi.",
           "nl": "Elke nacht ligt je hoofd op mij.",
+          "sv": "Varje natt ligger ditt huvud på mig.",
           "tr": "Her gece başın benim üstümde.",
           "ar": "كل ليلة يكون رأسك عليّ.",
           "fa": "هر شب سرت روی من است.",
@@ -1586,6 +1683,7 @@
           "es": "Conozco tus sueños, pero no los cuento.",
           "fr": "Je connais tes rêves, mais je ne les raconte pas.",
           "nl": "Ik ken je dromen, maar ik vertel ze niet.",
+          "sv": "Jag vet dina drömmar, men jag säger inget.",
           "tr": "Rüyalarını biliyorum ama söylemiyorum.",
           "ar": "أعرف أحلامك، لكنني لا أبوح بها.",
           "fa": "رؤیاهایت را می‌دانم، اما نمی‌گویم."
@@ -1598,6 +1696,7 @@
           "es": "¡A veces me lanzas contra tu hermano!",
           "fr": "Parfois, tu me lances sur ton frère !",
           "nl": "Soms gooi je me naar je broer!",
+          "sv": "Ibland kastar du mig på din bror!",
           "tr": "Bazen beni kardeşine atıyorsun!",
           "ar": "أحيانًا ترميني على أخيك!",
           "fa": "گاهی مرا به طرف برادرت پرت می‌کنی!",
@@ -1615,6 +1714,7 @@
           "es": "¿Sabes mi nombre?",
           "fr": "Tu connais mon nom ?",
           "nl": "Weet je mijn naam?",
+          "sv": "Vet du vad jag heter?",
           "tr": "Adımı biliyor musun?",
           "ar": "هل تعرف اسمي؟",
           "fa": "اسم مرا می‌دانی؟"
@@ -1627,6 +1727,7 @@
           "es": "¡Soy tu almohada!",
           "fr": "Je suis ton oreiller !",
           "nl": "Ik ben je kussen!",
+          "sv": "Jag är din kudde!",
           "tr": "Ben senin yastığınım!",
           "ar": "أنا وسادتك!",
           "fa": "من بالش تو هستم!"
@@ -1645,6 +1746,7 @@
           "es": "blando",
           "fr": "doux",
           "nl": "zacht",
+          "sv": "mjuk",
           "tr": "yumuşak",
           "ar": "ناعم",
           "fa": "نرم"
@@ -1661,6 +1763,7 @@
           "es": "ligero",
           "fr": "léger",
           "nl": "licht",
+          "sv": "lätt",
           "tr": "hafif",
           "ar": "خفيف",
           "fa": "سبک"
@@ -1677,6 +1780,7 @@
           "es": "cabeza",
           "fr": "tête",
           "nl": "hoofd",
+          "sv": "huvud",
           "tr": "baş",
           "ar": "رأس",
           "fa": "سر"
@@ -1693,6 +1797,7 @@
           "es": "sueño",
           "fr": "rêve",
           "nl": "droom",
+          "sv": "dröm",
           "tr": "rüya",
           "ar": "حلم",
           "fa": "رؤیا"
@@ -1709,6 +1814,7 @@
           "es": "hermano",
           "fr": "frère",
           "nl": "broer",
+          "sv": "bror",
           "tr": "erkek kardeş",
           "ar": "أخ",
           "fa": "برادر"
@@ -1725,6 +1831,7 @@
           "es": "almohada",
           "fr": "oreiller",
           "nl": "kussen",
+          "sv": "kudde",
           "tr": "yastık",
           "ar": "وسادة",
           "fa": "بالش"
@@ -1747,6 +1854,7 @@
           "es": "Todos nos echamos azúcar en el té.",
           "fr": "Nous mettons tous du sucre dans notre thé.",
           "nl": "Wij doen allemaal suiker in onze thee.",
+          "sv": "Vi tar alla socker i teet.",
           "tr": "Hepimiz çayımıza şeker atıyoruz.",
           "ar": "كلنا نضع السكر في الشاي.",
           "fa": "همهٔ ما در چایمان شکر می‌ریزیم."
@@ -1759,6 +1867,7 @@
           "es": "Mi abuelo no echa el azúcar en el té, se lo pone en la boca.",
           "fr": "Mon grand-père ne met pas le sucre dans le thé, il le met dans sa bouche.",
           "nl": "Mijn opa doet de suiker niet in zijn thee, hij stopt hem in zijn mond.",
+          "sv": "Min farfar lägger inte socker i teet, han lägger det i munnen.",
           "tr": "Dedem şekeri çaya atmıyor, ağzına koyuyor.",
           "ar": "جدي لا يضع السكر في الشاي، بل يضعه في فمه.",
           "fa": "پدربزرگم قند را در چای نمی‌اندازد، آن را در دهانش می‌گذارد."
@@ -1771,6 +1880,7 @@
           "es": "Luego se bebe el té amargo.",
           "fr": "Puis il boit le thé amer.",
           "nl": "Daarna drinkt hij de bittere thee.",
+          "sv": "Sedan dricker han det beska teet.",
           "tr": "Sonra acı çayı içiyor.",
           "ar": "ثم يشرب الشاي المر.",
           "fa": "بعد چای تلخ را می‌نوشد.",
@@ -1784,6 +1894,7 @@
           "es": "¡Así un terrón de azúcar alcanza para dos vasos!",
           "fr": "Comme ça, un morceau de sucre suffit pour deux verres !",
           "nl": "Zo is één klontje suiker genoeg voor twee glazen!",
+          "sv": "På så sätt räcker en sockerbit till två glas!",
           "tr": "Böylece bir şeker iki bardağa yetiyor!",
           "ar": "هكذا تكفي قطعة سكر واحدة لكوبين من الشاي!",
           "fa": "این‌طوری یک حبه قند برای دو استکان کافی است!",
@@ -1810,6 +1921,7 @@
           "es": "azúcar",
           "fr": "sucre",
           "nl": "suiker",
+          "sv": "socker",
           "tr": "şeker",
           "ar": "سكر",
           "fa": "شکر"
@@ -1826,6 +1938,7 @@
           "es": "boca",
           "fr": "bouche",
           "nl": "mond",
+          "sv": "mun",
           "tr": "ağız",
           "ar": "فم",
           "fa": "دهان"
@@ -1842,6 +1955,7 @@
           "es": "amargo",
           "fr": "amer",
           "nl": "bitter",
+          "sv": "besk",
           "tr": "acı",
           "ar": "مر",
           "fa": "تلخ"
@@ -1858,6 +1972,7 @@
           "es": "beber",
           "fr": "boire",
           "nl": "drinken",
+          "sv": "att dricka",
           "tr": "içmek",
           "ar": "شرب",
           "fa": "نوشیدن"
@@ -1874,6 +1989,7 @@
           "es": "vaso de té",
           "fr": "verre à thé",
           "nl": "theeglas",
+          "sv": "teglas",
           "tr": "çay bardağı",
           "ar": "كوب شاي",
           "fa": "استکان"
@@ -1896,6 +2012,7 @@
           "es": "Mi madre llamaba desde la cocina.",
           "fr": "Ma mère appelait depuis la cuisine.",
           "nl": "Mijn moeder riep vanuit de keuken.",
+          "sv": "Min mamma ropade från köket.",
           "tr": "Annem mutfaktan sesleniyordu.",
           "ar": "كانت أمي تنادي من المطبخ.",
           "fa": "مادرم از آشپزخانه صدا می‌زد."
@@ -1908,6 +2025,7 @@
           "es": "Primero llamó a Azad.",
           "fr": "D’abord, elle a appelé Azad.",
           "nl": "Eerst riep ze Azad.",
+          "sv": "Först ropade hon på Azad.",
           "tr": "Önce Azad’ı çağırdı.",
           "ar": "في البداية نادت آزاد.",
           "fa": "اول آزاد را صدا زد.",
@@ -1921,6 +2039,7 @@
           "es": "Luego dijo el nombre de mi hermana.",
           "fr": "Puis elle a dit le nom de ma sœur.",
           "nl": "Daarna zei ze de naam van mijn zus.",
+          "sv": "Sedan sa hon min systers namn.",
           "tr": "Sonra kız kardeşimin adını söyledi.",
           "ar": "ثم قالت اسم أختي.",
           "fa": "بعد اسم خواهرم را گفت.",
@@ -1934,6 +2053,7 @@
           "es": "¡Dijo hasta el nombre del gato!",
           "fr": "Elle a même dit le nom du chat !",
           "nl": "Ze zei zelfs de naam van de kat!",
+          "sv": "Hon sa till och med kattens namn!",
           "tr": "Kedinin adını bile söyledi!",
           "ar": "بل قالت حتى اسم القطة!",
           "fa": "حتی اسم گربه را هم گفت!",
@@ -1947,6 +2067,7 @@
           "es": "Yo estaba delante de ella y me reía.",
           "fr": "J’étais debout devant elle et je riais.",
           "nl": "Ik stond voor haar en lachte.",
+          "sv": "Jag stod framför henne och skrattade.",
           "tr": "Ben karşısında durmuş gülüyordum.",
           "ar": "كنت واقفًا أمامها أضحك.",
           "fa": "من جلویش ایستاده بودم و می‌خندیدم.",
@@ -1960,6 +2081,7 @@
           "es": "Al final, mi madre se acordó de mi nombre.",
           "fr": "À la fin, ma mère s’est souvenue de mon nom.",
           "nl": "Uiteindelijk schoot mijn naam mijn moeder te binnen.",
+          "sv": "Till slut kom mamma ihåg mitt namn.",
           "tr": "Sonunda annemin aklına benim adım geldi.",
           "ar": "في النهاية تذكرت أمي اسمي.",
           "fa": "سرانجام مادرم اسم من را به یاد آورد.",
@@ -1980,6 +2102,7 @@
           "es": "¿Todas las madres son así?",
           "fr": "Toutes les mères sont-elles comme ça ?",
           "nl": "Zijn alle moeders zo?",
+          "sv": "Är alla mammor sådana?",
           "tr": "Acaba bütün anneler böyle mi?",
           "ar": "هل كل الأمهات هكذا؟",
           "fa": "آیا همهٔ مادرها همین‌طورند؟"
@@ -1998,6 +2121,7 @@
           "es": "cocina",
           "fr": "cuisine",
           "nl": "keuken",
+          "sv": "kök",
           "tr": "mutfak",
           "ar": "مطبخ",
           "fa": "آشپزخانه"
@@ -2014,6 +2138,7 @@
           "es": "nombre",
           "fr": "nom",
           "nl": "naam",
+          "sv": "namn",
           "tr": "ad",
           "ar": "اسم",
           "fa": "نام"
@@ -2030,6 +2155,7 @@
           "es": "hermana",
           "fr": "sœur",
           "nl": "zus",
+          "sv": "syster",
           "tr": "kız kardeş",
           "ar": "أخت",
           "fa": "خواهر"
@@ -2046,6 +2172,7 @@
           "es": "gato",
           "fr": "chat",
           "nl": "kat",
+          "sv": "katt",
           "tr": "kedi",
           "ar": "قطة",
           "fa": "گربه"
@@ -2062,6 +2189,7 @@
           "es": "estar de pie",
           "fr": "être debout",
           "nl": "staan",
+          "sv": "att stå",
           "tr": "ayakta durmak",
           "ar": "وقف",
           "fa": "ایستادن"
@@ -2078,6 +2206,7 @@
           "es": "reír",
           "fr": "rire",
           "nl": "lachen",
+          "sv": "att skratta",
           "tr": "gülmek",
           "ar": "ضحك",
           "fa": "خندیدن"
@@ -2100,6 +2229,7 @@
           "es": "Volví a casa de la escuela.",
           "fr": "Je suis rentré de l’école.",
           "nl": "Ik kwam thuis van school.",
+          "sv": "Jag kom hem från skolan.",
           "tr": "Okuldan eve döndüm.",
           "ar": "عدت من المدرسة إلى البيت.",
           "fa": "از مدرسه به خانه برگشتم."
@@ -2112,6 +2242,7 @@
           "es": "Delante de la puerta había doce zapatos.",
           "fr": "Devant la porte, il y avait douze chaussures.",
           "nl": "Voor de deur stonden twaalf schoenen.",
+          "sv": "Det stod tolv skor vid dörren.",
           "tr": "Kapının önünde on iki ayakkabı vardı.",
           "ar": "كانت أمام الباب اثنتا عشرة فردة حذاء.",
           "fa": "جلوی در دوازده لنگه کفش بود.",
@@ -2132,6 +2263,7 @@
           "es": "Así que teníamos seis invitados.",
           "fr": "Nous avions donc six invités.",
           "nl": "Dus we hadden zes gasten.",
+          "sv": "Alltså hade vi sex gäster.",
           "tr": "Demek ki altı misafirimiz vardı.",
           "ar": "إذن كان عندنا ستة ضيوف.",
           "fa": "پس شش مهمان داشتیم."
@@ -2144,6 +2276,7 @@
           "es": "Un par de zapatos rojos era muy pequeño.",
           "fr": "Une paire de chaussures rouges était toute petite.",
           "nl": "Eén paar rode schoenen was heel klein.",
+          "sv": "Ett par röda skor var väldigt små.",
           "tr": "Bir çift kırmızı ayakkabı çok küçüktü.",
           "ar": "كان زوج من الأحذية الحمراء صغيرًا جدًا.",
           "fa": "یک جفت کفش قرمز خیلی کوچک بود."
@@ -2156,6 +2289,7 @@
           "es": "Yo conocía bien esos zapatos rojos.",
           "fr": "Je connaissais bien ces chaussures rouges.",
           "nl": "Ik kende die rode schoenen goed.",
+          "sv": "De där röda skorna kände jag väl igen.",
           "tr": "O kırmızı ayakkabıları iyi tanıyordum.",
           "ar": "كنت أعرف ذلك الحذاء الأحمر جيدًا.",
           "fa": "آن کفش‌های قرمز را خوب می‌شناختم."
@@ -2168,6 +2302,7 @@
           "es": "¡Había venido mi prima pequeña!",
           "fr": "Ma petite cousine était venue !",
           "nl": "Mijn kleine nichtje was gekomen!",
+          "sv": "Min lilla kusin hade kommit!",
           "tr": "Küçük kuzenim gelmişti!",
           "ar": "كانت ابنة عمي الصغيرة قد جاءت!",
           "fa": "دخترعموی کوچکم آمده بود!"
@@ -2186,6 +2321,7 @@
           "es": "puerta",
           "fr": "porte",
           "nl": "deur",
+          "sv": "dörr",
           "tr": "kapı",
           "ar": "باب",
           "fa": "در"
@@ -2202,6 +2338,7 @@
           "es": "zapato",
           "fr": "chaussure",
           "nl": "schoen",
+          "sv": "sko",
           "tr": "ayakkabı",
           "ar": "حذاء",
           "fa": "کفش"
@@ -2218,6 +2355,7 @@
           "es": "invitado",
           "fr": "invité",
           "nl": "gast",
+          "sv": "gäst",
           "tr": "misafir",
           "ar": "ضيف",
           "fa": "مهمان"
@@ -2234,6 +2372,7 @@
           "es": "par",
           "fr": "paire",
           "nl": "paar",
+          "sv": "par",
           "tr": "çift",
           "ar": "زوج",
           "fa": "جفت"
@@ -2250,6 +2389,7 @@
           "es": "pequeño",
           "fr": "petit",
           "nl": "klein",
+          "sv": "liten",
           "tr": "küçük",
           "ar": "صغير",
           "fa": "کوچک"
@@ -2266,6 +2406,7 @@
           "es": "prima",
           "fr": "cousine",
           "nl": "nicht",
+          "sv": "kusin",
           "tr": "kuzen",
           "ar": "ابنة عم",
           "fa": "دخترعمو"
@@ -2288,6 +2429,7 @@
           "es": "Ayer por la tarde mi hermano llenó el azucarero.",
           "fr": "Hier soir, mon frère a rempli le sucrier.",
           "nl": "Gisteravond vulde mijn broer de suikerpot.",
+          "sv": "I går kväll fyllde min bror sockerskålen.",
           "tr": "Dün akşam kardeşim şekerliği doldurdu.",
           "ar": "مساء أمس ملأ أخي السكرية.",
           "fa": "دیروز عصر برادرم شکردان را پر کرد.",
@@ -2308,6 +2450,7 @@
           "es": "Esta mañana mi padre se bebió el té.",
           "fr": "Ce matin, mon père a bu son thé.",
           "nl": "Vanochtend dronk mijn vader zijn thee.",
+          "sv": "I morse drack min pappa sitt te.",
           "tr": "Bu sabah babam çayını içti.",
           "ar": "هذا الصباح شرب أبي شايه.",
           "fa": "امروز صبح پدرم چایش را نوشید.",
@@ -2328,6 +2471,7 @@
           "es": "De repente le cambió la cara.",
           "fr": "Soudain, son visage a changé.",
           "nl": "Plotseling veranderde zijn gezicht.",
+          "sv": "Plötsligt ändrades hans ansikte.",
           "tr": "Birden yüzü değişti.",
           "ar": "فجأة تغيّر وجهه.",
           "fa": "ناگهان قیافه‌اش عوض شد.",
@@ -2341,6 +2485,7 @@
           "es": "¿No había azúcar en el azucarero?",
           "fr": "N’y avait-il pas de sucre dans le sucrier ?",
           "nl": "Zat er geen suiker in de suikerpot?",
+          "sv": "Fanns det inget socker i sockerskålen?",
           "tr": "Şekerlikte şeker yok muydu?",
           "ar": "ألم يكن في السكرية سكر؟",
           "fa": "مگر در شکردان شکر نبود؟"
@@ -2353,6 +2498,7 @@
           "es": "¡No, el azucarero estaba lleno de sal!",
           "fr": "Non, le sucrier était plein de sel !",
           "nl": "Nee, de suikerpot zat vol zout!",
+          "sv": "Nej, sockerskålen var full av salt!",
           "tr": "Hayır, şekerlik tuz doluydu!",
           "ar": "لا، كانت السكرية مليئة بالملح!",
           "fa": "نه، شکردان پر از نمک بود!"
@@ -2365,6 +2511,7 @@
           "es": "Ahora mi padre prueba primero el azúcar cada mañana.",
           "fr": "Maintenant, mon père goûte d’abord le sucre chaque matin.",
           "nl": "Nu proeft mijn vader elke ochtend eerst de suiker.",
+          "sv": "Nu smakar min pappa på sockret först varje morgon.",
           "tr": "Şimdi babam her sabah önce şekerin tadına bakıyor.",
           "ar": "الآن يذوق أبي السكر أولًا كل صباح.",
           "fa": "حالا پدرم هر روز صبح اول شکر را می‌چشد.",
@@ -2391,6 +2538,7 @@
           "es": "azucarero",
           "fr": "sucrier",
           "nl": "suikerpot",
+          "sv": "sockerskål",
           "tr": "şekerlik",
           "ar": "سكرية",
           "fa": "شکردان"
@@ -2407,6 +2555,7 @@
           "es": "té",
           "fr": "thé",
           "nl": "thee",
+          "sv": "te",
           "tr": "çay",
           "ar": "شاي",
           "fa": "چای"
@@ -2423,6 +2572,7 @@
           "es": "cara",
           "fr": "visage",
           "nl": "gezicht",
+          "sv": "ansikte",
           "tr": "yüz",
           "ar": "وجه",
           "fa": "صورت"
@@ -2439,6 +2589,7 @@
           "es": "azúcar",
           "fr": "sucre",
           "nl": "suiker",
+          "sv": "socker",
           "tr": "şeker",
           "ar": "سكر",
           "fa": "شکر"
@@ -2455,6 +2606,7 @@
           "es": "sal",
           "fr": "sel",
           "nl": "zout",
+          "sv": "salt",
           "tr": "tuz",
           "ar": "ملح",
           "fa": "نمک"
@@ -2471,6 +2623,7 @@
           "es": "mañana",
           "fr": "matin",
           "nl": "ochtend",
+          "sv": "morgon",
           "tr": "sabah",
           "ar": "صباح",
           "fa": "صبح"
@@ -2493,6 +2646,7 @@
           "es": "El pan de mi abuela es redondo como la luna.",
           "fr": "Le pain de ma grand-mère est rond comme la lune.",
           "nl": "Het brood van mijn oma is rond als de maan.",
+          "sv": "Min farmors bröd är runt som månen.",
           "tr": "Büyükannemin ekmeği ay gibi yuvarlak.",
           "ar": "خبز جدتي مستدير كالقمر.",
           "fa": "نان مادربزرگم مثل ماه گرد است."
@@ -2505,6 +2659,7 @@
           "es": "Ayer hice pan por primera vez.",
           "fr": "Hier, j’ai fait du pain pour la première fois.",
           "nl": "Gisteren heb ik voor het eerst brood gebakken.",
+          "sv": "I går bakade jag bröd för första gången.",
           "tr": "Dün ilk kez ekmek yaptım.",
           "ar": "أمس خبزت لأول مرة.",
           "fa": "دیروز برای اولین بار نان پختم.",
@@ -2522,6 +2677,7 @@
           "es": "Mi hermana dijo que mi pan parecía un gato.",
           "fr": "Ma sœur a dit que mon pain ressemblait à un chat.",
           "nl": "Mijn zus zei dat mijn brood op een kat leek.",
+          "sv": "Min syster sa att mitt bröd såg ut som en katt.",
           "tr": "Kız kardeşim ekmeğimin kediye benzediğini söyledi.",
           "ar": "قالت أختي إن خبزي يشبه قطة.",
           "fa": "خواهرم گفت نان من شبیه گربه است."
@@ -2534,6 +2690,7 @@
           "es": "Mi abuela no dijo nada y se comió primero mi pan.",
           "fr": "Ma grand-mère n’a rien dit et a mangé mon pain en premier.",
           "nl": "Mijn oma zei niets en at mijn brood het eerst op.",
+          "sv": "Min farmor sa ingenting och åt upp mitt bröd först.",
           "tr": "Büyükannem bir şey demedi ve önce benim ekmeğimi yedi.",
           "ar": "لم تقل جدتي شيئًا وأكلت خبزي أولًا.",
           "fa": "مادربزرگم چیزی نگفت و اول نان مرا خورد."
@@ -2546,6 +2703,7 @@
           "es": "¡Mañana haré un pan con forma de pez!",
           "fr": "Demain, je ferai un pain en forme de poisson !",
           "nl": "Morgen maak ik een brood in de vorm van een vis!",
+          "sv": "I morgon ska jag baka ett bröd som ser ut som en fisk!",
           "tr": "Yarın balık gibi bir ekmek yapacağım!",
           "ar": "غدًا سأصنع خبزًا على شكل سمكة!",
           "fa": "فردا یک نان شبیه ماهی درست می‌کنم!",
@@ -2569,6 +2727,7 @@
           "es": "luna",
           "fr": "lune",
           "nl": "maan",
+          "sv": "måne",
           "tr": "ay",
           "ar": "قمر",
           "fa": "ماه"
@@ -2585,6 +2744,7 @@
           "es": "redondo",
           "fr": "rond",
           "nl": "rond",
+          "sv": "rund",
           "tr": "yuvarlak",
           "ar": "مستدير",
           "fa": "گرد"
@@ -2601,6 +2761,7 @@
           "es": "hermana",
           "fr": "sœur",
           "nl": "zus",
+          "sv": "syster",
           "tr": "kız kardeş",
           "ar": "أخت",
           "fa": "خواهر"
@@ -2617,6 +2778,7 @@
           "es": "gato",
           "fr": "chat",
           "nl": "kat",
+          "sv": "katt",
           "tr": "kedi",
           "ar": "قطة",
           "fa": "گربه"
@@ -2633,6 +2795,7 @@
           "es": "comer",
           "fr": "manger",
           "nl": "eten",
+          "sv": "att äta",
           "tr": "yemek",
           "ar": "أكل",
           "fa": "خوردن"
@@ -2649,6 +2812,7 @@
           "es": "pez",
           "fr": "poisson",
           "nl": "vis",
+          "sv": "fisk",
           "tr": "balık",
           "ar": "سمكة",
           "fa": "ماهی"
@@ -2671,6 +2835,7 @@
           "es": "¿Cómo se hace el yogur?",
           "fr": "Comment se fait le yaourt ?",
           "nl": "Hoe wordt yoghurt gemaakt?",
+          "sv": "Hur gör man yoghurt?",
           "tr": "Yoğurt nasıl olur?",
           "ar": "كيف يُصنع الزبادي؟",
           "fa": "ماست چطور درست می‌شود؟"
@@ -2683,6 +2848,7 @@
           "es": "La leche tiene que estar templada, pero no muy caliente.",
           "fr": "Le lait doit être chaud, mais pas trop.",
           "nl": "De melk moet warm zijn, maar niet te heet.",
+          "sv": "Mjölken ska vara varm, men inte för varm.",
           "tr": "Süt ılık olmalı ama çok sıcak olmamalı.",
           "ar": "يجب أن يكون الحليب دافئًا، لكن ليس ساخنًا جدًا.",
           "fa": "شیر باید گرم باشد، اما نه خیلی داغ.",
@@ -2703,6 +2869,7 @@
           "es": "Mi madre echa una cucharada de yogur en la leche.",
           "fr": "Ma mère met une cuillerée de yaourt dans le lait.",
           "nl": "Mijn moeder doet een lepel yoghurt in de melk.",
+          "sv": "Min mamma lägger en sked yoghurt i mjölken.",
           "tr": "Annem süte bir kaşık yoğurt katıyor.",
           "ar": "تضع أمي ملعقة من الزبادي في الحليب.",
           "fa": "مادرم یک قاشق ماست در شیر می‌ریزد."
@@ -2715,6 +2882,7 @@
           "es": "La olla se mantiene caliente bajo la manta.",
           "fr": "La casserole reste chaude sous la couverture.",
           "nl": "De pan blijft warm onder de deken.",
+          "sv": "Grytan håller sig varm under filten.",
           "tr": "Tencere battaniyenin altında sıcak kalıyor.",
           "ar": "يبقى القدر دافئًا تحت البطانية.",
           "fa": "قابلمه زیر پتو گرم می‌ماند.",
@@ -2735,6 +2903,7 @@
           "es": "La leche duerme toda la noche.",
           "fr": "Le lait dort toute la nuit.",
           "nl": "De melk slaapt de hele nacht.",
+          "sv": "Mjölken sover hela natten.",
           "tr": "Süt bütün gece uyuyor.",
           "ar": "ينام الحليب طوال الليل.",
           "fa": "شیر تمام شب می‌خوابد.",
@@ -2755,6 +2924,7 @@
           "es": "¡Por la mañana la leche se despierta hecha yogur!",
           "fr": "Le matin, le lait se réveille en yaourt !",
           "nl": "’s Ochtends wordt de melk wakker als yoghurt!",
+          "sv": "På morgonen vaknar mjölken som yoghurt!",
           "tr": "Sabah süt yoğurt olarak uyanıyor!",
           "ar": "في الصباح يستيقظ الحليب وقد صار زباديًا!",
           "fa": "صبح شیر به شکل ماست بیدار می‌شود!",
@@ -2781,6 +2951,7 @@
           "es": "yogur",
           "fr": "yaourt",
           "nl": "yoghurt",
+          "sv": "yoghurt",
           "tr": "yoğurt",
           "ar": "زبادي",
           "fa": "ماست"
@@ -2797,6 +2968,7 @@
           "es": "caliente",
           "fr": "chaud",
           "nl": "warm",
+          "sv": "varm",
           "tr": "sıcak",
           "ar": "دافئ",
           "fa": "گرم"
@@ -2813,6 +2985,7 @@
           "es": "cuchara",
           "fr": "cuillère",
           "nl": "lepel",
+          "sv": "sked",
           "tr": "kaşık",
           "ar": "ملعقة",
           "fa": "قاشق"
@@ -2829,6 +3002,7 @@
           "es": "olla",
           "fr": "marmite",
           "nl": "kookpan",
+          "sv": "kastrull",
           "tr": "tencere",
           "ar": "قدر",
           "fa": "قابلمه"
@@ -2845,6 +3019,7 @@
           "es": "manta",
           "fr": "couverture",
           "nl": "deken",
+          "sv": "filt",
           "tr": "battaniye",
           "ar": "بطانية",
           "fa": "پتو"
@@ -2861,6 +3036,7 @@
           "es": "dormir",
           "fr": "dormir",
           "nl": "slapen",
+          "sv": "sova",
           "tr": "uyumak",
           "ar": "نام",
           "fa": "خوابیدن"
@@ -2883,6 +3059,7 @@
           "es": "La vieja radio de mi abuelo se estropeó.",
           "fr": "La vieille radio de mon grand-père est tombée en panne.",
           "nl": "De oude radio van mijn opa ging kapot.",
+          "sv": "Min farfars gamla radio gick sönder.",
           "tr": "Dedemin eski radyosu bozuldu.",
           "ar": "تعطل راديو جدي القديم.",
           "fa": "رادیوی قدیمی پدربزرگم خراب شد."
@@ -2895,6 +3072,7 @@
           "es": "El abuelo abrió la radio en la mesa.",
           "fr": "Papi a démonté la radio sur la table.",
           "nl": "Opa maakte de radio open op tafel.",
+          "sv": "Farfar skruvade isär radion på bordet.",
           "tr": "Dedem radyoyu masanın üstünde açtı.",
           "ar": "فك جدي الراديو على الطاولة.",
           "fa": "پدربزرگ رادیو را روی میز باز کرد.",
@@ -2915,6 +3093,7 @@
           "es": "Había piezas por todas partes.",
           "fr": "Il y avait des pièces partout.",
           "nl": "Overal lagen onderdelen.",
+          "sv": "Delarna låg överallt.",
           "tr": "Parçalar her yerdeydi.",
           "ar": "كانت القطع في كل مكان.",
           "fa": "قطعه‌ها همه‌جا بودند."
@@ -2927,6 +3106,7 @@
           "es": "Después de tres horas, la radio volvió a cantar.",
           "fr": "Au bout de trois heures, la radio chantait de nouveau.",
           "nl": "Na drie uur zong de radio weer.",
+          "sv": "Efter tre timmar sjöng radion igen.",
           "tr": "Üç saat sonra radyo yine şarkı söyledi.",
           "ar": "بعد ثلاث ساعات غنى الراديو من جديد.",
           "fa": "بعد از سه ساعت رادیو دوباره آواز خواند.",
@@ -2947,6 +3127,7 @@
           "es": "Pero cuatro tornillos se quedaron en la mesa.",
           "fr": "Mais quatre vis sont restées sur la table.",
           "nl": "Maar er bleven vier schroeven op tafel liggen.",
+          "sv": "Men fyra skruvar låg kvar på bordet.",
           "tr": "Ama masanın üstünde dört vida kaldı.",
           "ar": "لكن أربعة براغٍ بقيت على الطاولة.",
           "fa": "اما چهار پیچ روی میز ماند."
@@ -2959,6 +3140,7 @@
           "es": "¿De dónde han salido estos cuatro tornillos?",
           "fr": "D’où viennent ces quatre vis ?",
           "nl": "Waar komen deze vier schroeven vandaan?",
+          "sv": "Var kom de här fyra skruvarna ifrån?",
           "tr": "Bu dört vida nereden geldi acaba?",
           "ar": "من أين جاءت هذه البراغي الأربعة؟",
           "fa": "این چهار پیچ از کجا آمدند؟"
@@ -2971,6 +3153,7 @@
           "es": "¡Mi abuelo dice que ahora la radio pesa menos!",
           "fr": "Mon grand-père dit que la radio est plus légère maintenant !",
           "nl": "Mijn opa zegt dat de radio nu lichter is!",
+          "sv": "Min farfar säger att radion är lättare nu!",
           "tr": "Dedem radyonun şimdi daha hafif olduğunu söylüyor!",
           "ar": "يقول جدي إن الراديو أصبح أخف الآن!",
           "fa": "پدربزرگم می‌گوید رادیو حالا سبک‌تر است!"
@@ -2989,6 +3172,7 @@
           "es": "viejo",
           "fr": "vieux",
           "nl": "oud",
+          "sv": "gammal",
           "tr": "eski",
           "ar": "قديم",
           "fa": "قدیمی"
@@ -3005,6 +3189,7 @@
           "es": "mesa",
           "fr": "table",
           "nl": "tafel",
+          "sv": "bord",
           "tr": "masa",
           "ar": "طاولة",
           "fa": "میز"
@@ -3021,6 +3206,7 @@
           "es": "pieza",
           "fr": "pièce",
           "nl": "onderdeel",
+          "sv": "del",
           "tr": "parça",
           "ar": "قطعة",
           "fa": "قطعه"
@@ -3037,6 +3223,7 @@
           "es": "canción",
           "fr": "chanson",
           "nl": "lied",
+          "sv": "sång",
           "tr": "şarkı",
           "ar": "أغنية",
           "fa": "ترانه"
@@ -3053,6 +3240,7 @@
           "es": "tornillo",
           "fr": "vis",
           "nl": "schroef",
+          "sv": "skruv",
           "tr": "vida",
           "ar": "برغي",
           "fa": "پیچ"
@@ -3069,6 +3257,7 @@
           "es": "ligero",
           "fr": "léger",
           "nl": "licht",
+          "sv": "lätt",
           "tr": "hafif",
           "ar": "خفيف",
           "fa": "سبک"
@@ -3091,6 +3280,7 @@
           "es": "Anoche llovió con fuerza.",
           "fr": "La nuit dernière, il a plu très fort.",
           "nl": "Vannacht heeft het hard geregend.",
+          "sv": "I går natt regnade det kraftigt.",
           "tr": "Dün gece çok yağmur yağdı.",
           "ar": "الليلة الماضية هطل مطر غزير.",
           "fa": "دیشب باران شدیدی بارید.",
@@ -3108,6 +3298,7 @@
           "es": "Una gota cayó del techo sobre mi cabeza.",
           "fr": "Une goutte est tombée du toit sur ma tête.",
           "nl": "Er viel een druppel van het dak op mijn hoofd.",
+          "sv": "En droppe föll från taket på mitt huvud.",
           "tr": "Damdan başıma bir damla düştü.",
           "ar": "سقطت قطرة من السقف على رأسي.",
           "fa": "یک قطره از سقف روی سرم افتاد."
@@ -3120,6 +3311,7 @@
           "es": "Mi madre puso una olla debajo de la gotera.",
           "fr": "Ma mère a mis une casserole sous la fuite.",
           "nl": "Mijn moeder zette een pan onder het lek.",
+          "sv": "Min mamma ställde en gryta under droppet.",
           "tr": "Annem damlayan yerin altına bir tencere koydu.",
           "ar": "وضعت أمي قدرًا تحت القطرات.",
           "fa": "مادرم قابلمه‌ای زیر چکه گذاشت."
@@ -3132,6 +3324,7 @@
           "es": "Mi padre trajo un cubo y un cuenco.",
           "fr": "Mon père a apporté un seau et un bol.",
           "nl": "Mijn vader haalde een emmer en een kom.",
+          "sv": "Min pappa hämtade en hink och en skål.",
           "tr": "Babam bir kova ve bir kâse getirdi.",
           "ar": "أحضر أبي دلوًا وطاسة.",
           "fa": "پدرم یک سطل و یک کاسه آورد."
@@ -3144,6 +3337,7 @@
           "es": "Cada gota sonaba diferente.",
           "fr": "Chaque goutte avait un son différent.",
           "nl": "Elke druppel klonk anders.",
+          "sv": "Varje droppe lät olika.",
           "tr": "Her damlanın sesi farklıydı.",
           "ar": "كان صوت كل قطرة مختلفًا.",
           "fa": "صدای هر قطره فرق داشت."
@@ -3156,6 +3350,7 @@
           "es": "Hasta la mañana escuchamos el concierto del agua.",
           "fr": "Jusqu’au matin, nous avons écouté le concert de l’eau.",
           "nl": "Tot de ochtend luisterden we naar het concert van het water.",
+          "sv": "Ända till morgonen lyssnade vi på vattnets konsert.",
           "tr": "Sabaha kadar suyun konserini dinledik.",
           "ar": "استمعنا حتى الصباح إلى حفلة الماء الموسيقية.",
           "fa": "تا صبح به کنسرت آب گوش دادیم.",
@@ -3179,6 +3374,7 @@
           "es": "lluvia",
           "fr": "pluie",
           "nl": "regen",
+          "sv": "regn",
           "tr": "yağmur",
           "ar": "مطر",
           "fa": "باران"
@@ -3195,6 +3391,7 @@
           "es": "gota",
           "fr": "goutte",
           "nl": "druppel",
+          "sv": "droppe",
           "tr": "damla",
           "ar": "قطرة",
           "fa": "قطره"
@@ -3211,6 +3408,7 @@
           "es": "olla",
           "fr": "marmite",
           "nl": "kookpan",
+          "sv": "kastrull",
           "tr": "tencere",
           "ar": "قدر",
           "fa": "قابلمه"
@@ -3227,6 +3425,7 @@
           "es": "cubo",
           "fr": "seau",
           "nl": "emmer",
+          "sv": "hink",
           "tr": "kova",
           "ar": "دلو",
           "fa": "سطل"
@@ -3243,6 +3442,7 @@
           "es": "sonido",
           "fr": "son",
           "nl": "geluid",
+          "sv": "ljud",
           "tr": "ses",
           "ar": "صوت",
           "fa": "صدا"
@@ -3259,6 +3459,7 @@
           "es": "concierto",
           "fr": "concert",
           "nl": "concert",
+          "sv": "konsert",
           "tr": "konser",
           "ar": "حفلة موسيقية",
           "fa": "کنسرت"
@@ -3281,6 +3482,7 @@
           "es": "Mi madre dijo que mi cuarto estaba desordenado.",
           "fr": "Ma mère a dit que ma chambre était en désordre.",
           "nl": "Mijn moeder zei dat mijn kamer een rommeltje was.",
+          "sv": "Min mamma sa att det var stökigt i mitt rum.",
           "tr": "Annem odamın dağınık olduğunu söyledi.",
           "ar": "قالت أمي إن غرفتي غير مرتبة.",
           "fa": "مادرم گفت اتاقم به‌هم‌ریخته است."
@@ -3293,6 +3495,7 @@
           "es": "Lo recogí todo en cinco minutos.",
           "fr": "J’ai tout rangé en cinq minutes.",
           "nl": "In vijf minuten ruimde ik alles op.",
+          "sv": "Jag städade upp allt på fem minuter.",
           "tr": "Beş dakikada her şeyi topladım.",
           "ar": "جمعت كل شيء في خمس دقائق.",
           "fa": "در پنج دقیقه همه‌چیز را جمع کردم.",
@@ -3313,6 +3516,7 @@
           "es": "Ya no quedaba nada en la alfombra.",
           "fr": "Il n’y avait plus rien sur le tapis.",
           "nl": "Er lag niets meer op het tapijt.",
+          "sv": "Det låg inget kvar på mattan.",
           "tr": "Halının üstünde artık hiçbir şey yoktu.",
           "ar": "لم يبق شيء على السجادة.",
           "fa": "دیگر چیزی روی فرش نبود.",
@@ -3333,6 +3537,7 @@
           "es": "Mi madre se puso muy contenta.",
           "fr": "Ma mère était très contente.",
           "nl": "Mijn moeder was heel blij.",
+          "sv": "Min mamma var väldigt nöjd.",
           "tr": "Annem çok sevindi.",
           "ar": "فرحت أمي كثيرًا.",
           "fa": "مادرم خیلی خوشحال شد."
@@ -3345,6 +3550,7 @@
           "es": "¿Sabes dónde están mis libros y juguetes?",
           "fr": "Tu sais où sont mes livres et mes jouets ?",
           "nl": "Weet je waar mijn boeken en speelgoed zijn?",
+          "sv": "Vet du var mina böcker och leksaker är?",
           "tr": "Kitaplarımla oyuncaklarım nerede, biliyor musun?",
           "ar": "هل تعرف أين كتبي وألعابي؟",
           "fa": "می‌دانی کتاب‌ها و اسباب‌بازی‌هایم کجا هستند؟"
@@ -3357,6 +3563,7 @@
           "es": "¡Por favor, no mires debajo de la cama!",
           "fr": "S’il te plaît, ne regarde pas sous le lit !",
           "nl": "Kijk alsjeblieft niet onder het bed!",
+          "sv": "Titta inte under sängen, snälla!",
           "tr": "Lütfen yatağın altına bakma!",
           "ar": "من فضلك، لا تنظر تحت السرير!",
           "fa": "لطفاً زیر تخت را نگاه نکن!",
@@ -3383,6 +3590,7 @@
           "es": "cuarto",
           "fr": "chambre",
           "nl": "kamer",
+          "sv": "rum",
           "tr": "oda",
           "ar": "غرفة",
           "fa": "اتاق"
@@ -3399,6 +3607,7 @@
           "es": "minuto",
           "fr": "minute",
           "nl": "minuut",
+          "sv": "minut",
           "tr": "dakika",
           "ar": "دقيقة",
           "fa": "دقیقه"
@@ -3415,6 +3624,7 @@
           "es": "alfombra",
           "fr": "tapis",
           "nl": "tapijt",
+          "sv": "matta",
           "tr": "halı",
           "ar": "سجادة",
           "fa": "فرش"
@@ -3431,6 +3641,7 @@
           "es": "contento",
           "fr": "content",
           "nl": "blij",
+          "sv": "glad, nöjd",
           "tr": "sevinçli",
           "ar": "سعيد",
           "fa": "خوشحال"
@@ -3447,6 +3658,7 @@
           "es": "libro",
           "fr": "livre",
           "nl": "boek",
+          "sv": "bok",
           "tr": "kitap",
           "ar": "كتاب",
           "fa": "کتاب"
@@ -3463,6 +3675,7 @@
           "es": "cama",
           "fr": "lit",
           "nl": "bed",
+          "sv": "säng",
           "tr": "yatak",
           "ar": "سرير",
           "fa": "تخت"
@@ -3485,6 +3698,7 @@
           "es": "Mi nuevo hermanito ha llegado hoy a casa.",
           "fr": "Mon nouveau petit frère est arrivé à la maison aujourd’hui.",
           "nl": "Mijn nieuwe broertje kwam vandaag thuis.",
+          "sv": "Min nya lillebror kom hem i dag.",
           "tr": "Yeni kardeşim bugün eve geldi.",
           "ar": "وصل أخي المولود الجديد إلى البيت اليوم.",
           "fa": "برادر نوزادم امروز به خانه آمد.",
@@ -3505,6 +3719,7 @@
           "es": "Mi abuela dice que tiene la nariz del abuelo.",
           "fr": "Ma grand-mère dit qu’il a le nez de papi.",
           "nl": "Mijn oma zegt dat hij opa’s neus heeft.",
+          "sv": "Min farmor säger att han har farfars näsa.",
           "tr": "Büyükannem burnunun dedemin burnu olduğunu söylüyor.",
           "ar": "تقول جدتي إن أنفه أنف جدي.",
           "fa": "مادربزرگم می‌گوید بینی‌اش مال پدربزرگ است."
@@ -3517,6 +3732,7 @@
           "es": "Mi tía dice que tiene los ojos de mi madre.",
           "fr": "Ma tante dit qu’il a les yeux de ma mère.",
           "nl": "Mijn tante zegt dat hij de ogen van mijn moeder heeft.",
+          "sv": "Min moster säger att han har mammas ögon.",
           "tr": "Teyzem gözlerinin annemin gözleri olduğunu söylüyor.",
           "ar": "تقول خالتي إن عينيه عينا أمي.",
           "fa": "خاله‌ام می‌گوید چشم‌هایش مال مادرم است."
@@ -3529,6 +3745,7 @@
           "es": "De repente, el bebé lloró muy fuerte.",
           "fr": "Soudain, le bébé a pleuré très fort.",
           "nl": "Plotseling huilde de baby heel hard.",
+          "sv": "Plötsligt skrek bebisen högt.",
           "tr": "Birden bebek yüksek sesle ağladı.",
           "ar": "فجأة بكى الرضيع بصوت عالٍ.",
           "fa": "ناگهان نوزاد با صدای بلند گریه کرد.",
@@ -3549,6 +3766,7 @@
           "es": "Todos me miraron a mí.",
           "fr": "Tout le monde m’a regardé.",
           "nl": "Iedereen keek naar mij.",
+          "sv": "Alla tittade på mig.",
           "tr": "Herkes bana baktı.",
           "ar": "نظر الجميع إليّ.",
           "fa": "همه به من نگاه کردند.",
@@ -3562,6 +3780,7 @@
           "es": "¿Su voz es como la mía?",
           "fr": "Est-ce que sa voix ressemble à la mienne ?",
           "nl": "Lijkt zijn stem op die van mij?",
+          "sv": "Låter hans röst som min?",
           "tr": "Acaba sesi benimkine mi benziyor?",
           "ar": "هل صوته يشبه صوتي؟",
           "fa": "آیا صدایش مثل صدای من است؟",
@@ -3581,6 +3800,7 @@
           "es": "hermano",
           "fr": "frère",
           "nl": "broer",
+          "sv": "bror",
           "tr": "erkek kardeş",
           "ar": "أخ",
           "fa": "برادر"
@@ -3597,6 +3817,7 @@
           "es": "nariz",
           "fr": "nez",
           "nl": "neus",
+          "sv": "näsa",
           "tr": "burun",
           "ar": "أنف",
           "fa": "بینی"
@@ -3613,6 +3834,7 @@
           "es": "ojo",
           "fr": "œil",
           "nl": "oog",
+          "sv": "öga",
           "tr": "göz",
           "ar": "عين",
           "fa": "چشم"
@@ -3629,6 +3851,7 @@
           "es": "bebé",
           "fr": "bébé",
           "nl": "baby",
+          "sv": "bebis",
           "tr": "bebek",
           "ar": "رضيع",
           "fa": "نوزاد"
@@ -3645,6 +3868,7 @@
           "es": "alto",
           "fr": "fort",
           "nl": "luid",
+          "sv": "hög (om ljud)",
           "tr": "yüksek",
           "ar": "عالٍ",
           "fa": "بلند"
@@ -3661,6 +3885,7 @@
           "es": "llorar",
           "fr": "pleurer",
           "nl": "huilen",
+          "sv": "att gråta",
           "tr": "ağlamak",
           "ar": "بكى",
           "fa": "گریه کردن"
@@ -3683,6 +3908,7 @@
           "es": "Esta mañana mi padre buscó sus llaves.",
           "fr": "Ce matin, mon père a cherché ses clés.",
           "nl": "Vanochtend zocht mijn vader zijn sleutels.",
+          "sv": "I morse letade min pappa efter sina nycklar.",
           "tr": "Bu sabah babam anahtarlarını aradı.",
           "ar": "هذا الصباح بحث أبي عن مفاتيحه.",
           "fa": "امروز صبح پدرم دنبال کلیدهایش گشت.",
@@ -3703,6 +3929,7 @@
           "es": "Las llaves no estaban en su bolsillo.",
           "fr": "Les clés n’étaient pas dans sa poche.",
           "nl": "De sleutels zaten niet in zijn zak.",
+          "sv": "Nycklarna fanns inte i hans ficka.",
           "tr": "Anahtarlar cebinde değildi.",
           "ar": "لم تكن المفاتيح في جيبه.",
           "fa": "کلیدها در جیبش نبودند."
@@ -3715,6 +3942,7 @@
           "es": "Miramos en todas las habitaciones.",
           "fr": "Nous avons regardé dans toutes les pièces.",
           "nl": "We keken in alle kamers.",
+          "sv": "Vi letade i alla rum.",
           "tr": "Bütün odalara baktık.",
           "ar": "بحثنا في كل الغرف.",
           "fa": "همهٔ اتاق‌ها را گشتیم."
@@ -3727,6 +3955,7 @@
           "es": "¿Sabes dónde encontramos las llaves?",
           "fr": "Tu sais où nous avons trouvé les clés ?",
           "nl": "Weet je waar we de sleutels vonden?",
+          "sv": "Vet du var vi hittade nycklarna?",
           "tr": "Anahtarları nerede bulduk, biliyor musun?",
           "ar": "هل تعرف أين وجدنا المفاتيح؟",
           "fa": "می‌دانی کلیدها را کجا پیدا کردیم؟"
@@ -3739,6 +3968,7 @@
           "es": "¡Las llaves estaban en la nevera y el queso en su bolso!",
           "fr": "Les clés étaient dans le frigo et le fromage dans son sac !",
           "nl": "De sleutels lagen in de koelkast en de kaas zat in zijn tas!",
+          "sv": "Nycklarna låg i kylskåpet och osten var i hans väska!",
           "tr": "Anahtarlar buzdolabındaydı, peynir de çantasında!",
           "ar": "كانت المفاتيح في الثلاجة والجبن في حقيبته!",
           "fa": "کلیدها در یخچال بودند و پنیر در کیفش!"
@@ -3757,6 +3987,7 @@
           "es": "mañana",
           "fr": "matin",
           "nl": "ochtend",
+          "sv": "morgon",
           "tr": "sabah",
           "ar": "صباح",
           "fa": "صبح"
@@ -3773,6 +4004,7 @@
           "es": "llave",
           "fr": "clé",
           "nl": "sleutel",
+          "sv": "nyckel",
           "tr": "anahtar",
           "ar": "مفتاح",
           "fa": "کلید"
@@ -3789,6 +4021,7 @@
           "es": "bolsillo",
           "fr": "poche",
           "nl": "zak (kleding)",
+          "sv": "ficka",
           "tr": "cep",
           "ar": "جيب",
           "fa": "جیب"
@@ -3805,6 +4038,7 @@
           "es": "nevera",
           "fr": "réfrigérateur",
           "nl": "koelkast",
+          "sv": "kylskåp",
           "tr": "buzdolabı",
           "ar": "ثلاجة",
           "fa": "یخچال"
@@ -3821,6 +4055,7 @@
           "es": "queso",
           "fr": "fromage",
           "nl": "kaas",
+          "sv": "ost",
           "tr": "peynir",
           "ar": "جبن",
           "fa": "پنیر"
@@ -3837,6 +4072,7 @@
           "es": "bolso",
           "fr": "sac",
           "nl": "tas",
+          "sv": "väska",
           "tr": "çanta",
           "ar": "حقيبة",
           "fa": "کیف"
@@ -3859,6 +4095,7 @@
           "es": "Eran las siete, pero Hêmin seguía dormido.",
           "fr": "Il était sept heures, mais Hêmin dormait encore.",
           "nl": "Het was zeven uur, maar Hêmin sliep nog.",
+          "sv": "Klockan var sju, men Hêmin sov fortfarande.",
           "tr": "Saat yediydi ama Hêmin hâlâ uyuyordu.",
           "ar": "كانت الساعة السابعة، لكن هيمن كان لا يزال نائمًا.",
           "fa": "ساعت هفت بود، اما هیمن هنوز خواب بود."
@@ -3871,6 +4108,7 @@
           "es": "La madre de Hêmin lo llamó dos veces.",
           "fr": "La mère de Hêmin l’a appelé deux fois.",
           "nl": "Hêmins moeder riep hem twee keer.",
+          "sv": "Hêmins mamma ropade på honom två gånger.",
           "tr": "Hêmin’in annesi onu iki kez çağırdı.",
           "ar": "نادته أمه مرتين.",
           "fa": "مادر هیمن دو بار او را صدا زد.",
@@ -3891,6 +4129,7 @@
           "es": "Su hermana abrió la cortina del cuarto.",
           "fr": "Sa sœur a ouvert le rideau de la chambre.",
           "nl": "Zijn zus deed het gordijn in de kamer open.",
+          "sv": "Hans syster drog ifrån gardinen i rummet.",
           "tr": "Kız kardeşi odanın perdesini açtı.",
           "ar": "فتحت أخته ستارة الغرفة.",
           "fa": "خواهرش پردهٔ اتاق را کنار زد."
@@ -3903,6 +4142,7 @@
           "es": "Hêmin metió la cabeza bajo el edredón.",
           "fr": "Hêmin a mis la tête sous la couette.",
           "nl": "Hêmin stopte zijn hoofd onder het dekbed.",
+          "sv": "Hêmin stoppade huvudet under täcket.",
           "tr": "Hêmin başını yorganın altına soktu.",
           "ar": "وضع هيمن رأسه تحت اللحاف.",
           "fa": "هیمن سرش را زیر لحاف برد."
@@ -3915,6 +4155,7 @@
           "es": "Luego su padre hizo huevos fritos.",
           "fr": "Puis son père a fait des œufs au plat.",
           "nl": "Toen bakte zijn vader eieren.",
+          "sv": "Då stekte hans pappa ägg.",
           "tr": "Sonra babası sahanda yumurta yaptı.",
           "ar": "ثم أعد أبوه البيض المقلي.",
           "fa": "بعد پدرش نیمرو درست کرد.",
@@ -3928,6 +4169,7 @@
           "es": "¡En un minuto Hêmin estaba desayunando!",
           "fr": "Une minute plus tard, Hêmin était à table !",
           "nl": "Binnen een minuut zat Hêmin aan het ontbijt!",
+          "sv": "Inom en minut satt Hêmin vid frukosten!",
           "tr": "Bir dakikada Hêmin sofradaydı!",
           "ar": "في دقيقة واحدة كان هيمن جالسًا إلى السفرة!",
           "fa": "یک دقیقه بعد هیمن سر سفره بود!",
@@ -3954,6 +4196,7 @@
           "es": "vez",
           "fr": "fois",
           "nl": "keer",
+          "sv": "gång (en gång, två gånger …)",
           "tr": "kez",
           "ar": "مرة",
           "fa": "بار"
@@ -3970,6 +4213,7 @@
           "es": "cortina",
           "fr": "rideau",
           "nl": "gordijn",
+          "sv": "gardin",
           "tr": "perde",
           "ar": "ستارة",
           "fa": "پرده"
@@ -3986,6 +4230,7 @@
           "es": "cabeza",
           "fr": "tête",
           "nl": "hoofd",
+          "sv": "huvud",
           "tr": "baş",
           "ar": "رأس",
           "fa": "سر"
@@ -4002,6 +4247,7 @@
           "es": "edredón",
           "fr": "couette",
           "nl": "dekbed",
+          "sv": "täcke",
           "tr": "yorgan",
           "ar": "لحاف",
           "fa": "لحاف"
@@ -4018,6 +4264,7 @@
           "es": "huevos fritos",
           "fr": "œufs au plat",
           "nl": "gebakken eieren",
+          "sv": "stekta ägg",
           "tr": "sahanda yumurta",
           "ar": "بيض مقلي",
           "fa": "نیمرو"
@@ -4034,6 +4281,7 @@
           "es": "el mantel en el suelo para comer",
           "fr": "la nappe posée au sol pour le repas",
           "nl": "het kleed waarop de maaltijd wordt opgediend",
+          "sv": "matduk (som maten dukas på)",
           "tr": "sofra bezi",
           "ar": "سفرة",
           "fa": "سفره"
@@ -4056,6 +4304,7 @@
           "es": "Nuestra vecina trajo un plato de dolma.",
           "fr": "Notre voisine a apporté une assiette de dolmas.",
           "nl": "Onze buurvrouw bracht een bord dolma.",
+          "sv": "Vår granne kom med en tallrik dolma.",
           "tr": "Komşumuz bir tabak dolma getirdi.",
           "ar": "أحضرت جارتنا صحنًا من الدولمة.",
           "fa": "همسایه‌مان یک بشقاب دلمه آورد."
@@ -4068,6 +4317,7 @@
           "es": "La dolma se acabó en diez minutos.",
           "fr": "Les dolmas ont disparu en dix minutes.",
           "nl": "De dolma was in tien minuten op.",
+          "sv": "Dolman tog slut på tio minuter.",
           "tr": "Dolma on dakikada bitti.",
           "ar": "انتهت الدولمة في عشر دقائق.",
           "fa": "دلمه در ده دقیقه تمام شد.",
@@ -4088,6 +4338,7 @@
           "es": "Mi madre lavó el plato.",
           "fr": "Ma mère a lavé l’assiette.",
           "nl": "Mijn moeder waste het bord af.",
+          "sv": "Min mamma diskade tallriken.",
           "tr": "Annem tabağı yıkadı.",
           "ar": "غسلت أمي الصحن.",
           "fa": "مادرم بشقاب را شست."
@@ -4100,6 +4351,7 @@
           "es": "Pero el plato no vuelve vacío a casa de los vecinos.",
           "fr": "Mais l’assiette ne retourne pas vide chez les voisins.",
           "nl": "Maar het bord gaat niet leeg terug naar de buren.",
+          "sv": "Men tallriken går inte tillbaka tom till grannarna.",
           "tr": "Ama tabak komşuya boş dönmez.",
           "ar": "لكن الصحن لا يعود فارغًا إلى بيت الجيران.",
           "fa": "اما بشقاب خالی به خانهٔ همسایه برنمی‌گردد."
@@ -4112,6 +4364,7 @@
           "es": "Pusimos unas galletas en el plato.",
           "fr": "Nous avons mis quelques gâteaux secs sur l’assiette.",
           "nl": "We legden een paar koekjes op het bord.",
+          "sv": "Vi lade några kakor på tallriken.",
           "tr": "Tabağa birkaç kurabiye koyduk.",
           "ar": "وضعنا بعض الكليجة على الصحن.",
           "fa": "چند کلوچه روی بشقاب گذاشتیم."
@@ -4124,6 +4377,7 @@
           "es": "¡Hoy ha vuelto el plato, esta vez con mermelada!",
           "fr": "Aujourd’hui, l’assiette est revenue, cette fois avec de la confiture !",
           "nl": "Vandaag kwam het bord terug, deze keer met jam!",
+          "sv": "I dag kom tallriken tillbaka, den här gången med sylt!",
           "tr": "Bugün tabak yine geldi, bu sefer reçelle!",
           "ar": "اليوم عاد الصحن من جديد، هذه المرة مع المربى!",
           "fa": "امروز بشقاب دوباره برگشت، این بار با مربا!",
@@ -4150,6 +4404,7 @@
           "es": "plato",
           "fr": "assiette",
           "nl": "bord",
+          "sv": "tallrik",
           "tr": "tabak",
           "ar": "صحن",
           "fa": "بشقاب"
@@ -4166,6 +4421,7 @@
           "es": "minuto",
           "fr": "minute",
           "nl": "minuut",
+          "sv": "minut",
           "tr": "dakika",
           "ar": "دقيقة",
           "fa": "دقیقه"
@@ -4182,6 +4438,7 @@
           "es": "lavar",
           "fr": "laver",
           "nl": "wassen",
+          "sv": "att tvätta",
           "tr": "yıkamak",
           "ar": "غسل",
           "fa": "شستن"
@@ -4198,6 +4455,7 @@
           "es": "vacío",
           "fr": "vide",
           "nl": "leeg",
+          "sv": "tom",
           "tr": "boş",
           "ar": "فارغ",
           "fa": "خالی"
@@ -4214,6 +4472,7 @@
           "es": "kulîçe (galleta redonda de fiesta)",
           "fr": "kulîçe (biscuit rond des fêtes)",
           "nl": "kulîçe (rond feestkoekje)",
+          "sv": "kulîçe (runt festbröd)",
           "tr": "kulîçe (yuvarlak bayram çöreği)",
           "ar": "كليجة",
           "fa": "کلوچه (شیرینی گرد جشن‌ها)"
@@ -4230,6 +4489,7 @@
           "es": "mermelada",
           "fr": "confiture",
           "nl": "jam",
+          "sv": "sylt",
           "tr": "reçel",
           "ar": "مربى",
           "fa": "مربا"
@@ -4252,6 +4512,7 @@
           "es": "Me desperté a medianoche porque tenía hambre.",
           "fr": "Je me suis réveillé au milieu de la nuit parce que j’avais faim.",
           "nl": "Midden in de nacht werd ik wakker, want ik had honger.",
+          "sv": "Jag vaknade mitt i natten för att jag var hungrig.",
           "tr": "Gece yarısı uyandım, çünkü acıkmıştım.",
           "ar": "استيقظت في منتصف الليل لأنني كنت جائعًا.",
           "fa": "نیمه‌شب بیدار شدم، چون گرسنه بودم.",
@@ -4269,6 +4530,7 @@
           "es": "Fui a la cocina en silencio para que nadie me oyera.",
           "fr": "Je suis allé à la cuisine sans bruit pour que personne ne m’entende.",
           "nl": "Ik ging stilletjes naar de keuken, zodat niemand me zou horen.",
+          "sv": "Jag smög till köket så att ingen skulle höra mig.",
           "tr": "Kimse beni duymasın diye sessizce mutfağa gittim.",
           "ar": "ذهبت إلى المطبخ بهدوء كي لا يسمعني أحد.",
           "fa": "بی‌صدا به آشپزخانه رفتم تا کسی صدایم را نشنود."
@@ -4281,6 +4543,7 @@
           "es": "Cuando abrí la puerta, la nevera estaba abierta.",
           "fr": "Quand j’ai ouvert la porte, le frigo était ouvert.",
           "nl": "Toen ik de deur opendeed, stond de koelkast open.",
+          "sv": "När jag öppnade dörren stod kylskåpet öppet.",
           "tr": "Kapıyı açtığımda buzdolabı açıktı.",
           "ar": "حين فتحت الباب، كانت الثلاجة مفتوحة.",
           "fa": "وقتی در را باز کردم، یخچال باز بود."
@@ -4293,6 +4556,7 @@
           "es": "¡Mi padre estaba allí comiendo queso!",
           "fr": "Mon père était là et mangeait du fromage !",
           "nl": "Mijn vader stond daar kaas te eten!",
+          "sv": "Min pappa var där och åt ost!",
           "tr": "Babam oradaydı, peynir yiyordu!",
           "ar": "كان أبي هناك يأكل الجبن!",
           "fa": "پدرم آنجا بود و پنیر می‌خورد!",
@@ -4306,6 +4570,7 @@
           "es": "Nos miramos, pero nadie dijo nada.",
           "fr": "Nous nous sommes regardés, mais personne n’a rien dit.",
           "nl": "We keken elkaar aan, maar niemand zei iets.",
+          "sv": "Vi tittade på varandra, men ingen sa något.",
           "tr": "Birbirimize baktık ama kimse bir şey demedi.",
           "ar": "نظر كل منا إلى الآخر، لكن أحدًا لم يقل شيئًا.",
           "fa": "به هم نگاه کردیم، اما هیچ‌کس چیزی نگفت."
@@ -4318,6 +4583,7 @@
           "es": "Luego me dio la mitad de su pan.",
           "fr": "Puis il m’a donné la moitié de son pain.",
           "nl": "Toen gaf hij me de helft van zijn brood.",
+          "sv": "Sedan gav han mig hälften av sitt bröd.",
           "tr": "Sonra bana ekmeğinin yarısını verdi.",
           "ar": "ثم أعطاني نصف خبزه.",
           "fa": "بعد نصف نانش را به من داد.",
@@ -4331,6 +4597,7 @@
           "es": "Si mi madre pregunta, ¡no hemos visto nada!",
           "fr": "Si ma mère demande, nous n’avons rien vu !",
           "nl": "Als mijn moeder ernaar vraagt, hebben we niets gezien!",
+          "sv": "Om mamma frågar har vi inte sett något!",
           "tr": "Annem sorarsa biz hiçbir şey görmedik!",
           "ar": "إذا سألتنا أمي، فنحن لم نر شيئًا!",
           "fa": "اگر مادرم بپرسد، ما چیزی ندیده‌ایم!"
@@ -4349,6 +4616,7 @@
           "es": "hambriento",
           "fr": "affamé",
           "nl": "hongerig",
+          "sv": "hungrig",
           "tr": "aç",
           "ar": "جائع",
           "fa": "گرسنه"
@@ -4365,6 +4633,7 @@
           "es": "silencioso",
           "fr": "silencieux",
           "nl": "stil",
+          "sv": "tyst",
           "tr": "sessiz",
           "ar": "هادئ",
           "fa": "بی‌صدا"
@@ -4381,6 +4650,7 @@
           "es": "cocina",
           "fr": "cuisine",
           "nl": "keuken",
+          "sv": "kök",
           "tr": "mutfak",
           "ar": "مطبخ",
           "fa": "آشپزخانه"
@@ -4397,6 +4667,7 @@
           "es": "nevera",
           "fr": "réfrigérateur",
           "nl": "koelkast",
+          "sv": "kylskåp",
           "tr": "buzdolabı",
           "ar": "ثلاجة",
           "fa": "یخچال"
@@ -4413,6 +4684,7 @@
           "es": "queso",
           "fr": "fromage",
           "nl": "kaas",
+          "sv": "ost",
           "tr": "peynir",
           "ar": "جبن",
           "fa": "پنیر"
@@ -4429,6 +4701,7 @@
           "es": "mitad",
           "fr": "moitié",
           "nl": "helft",
+          "sv": "hälft",
           "tr": "yarı",
           "ar": "نصف",
           "fa": "نصف"
@@ -4451,6 +4724,7 @@
           "es": "En la mesa solo quedaba un trozo de pastel.",
           "fr": "Il ne restait qu’un morceau de gâteau sur la table.",
           "nl": "Er was nog maar één stuk taart over op tafel.",
+          "sv": "Bara en bit tårta var kvar på bordet.",
           "tr": "Masada sadece bir dilim kek kalmıştı.",
           "ar": "لم تبق على الطاولة سوى قطعة كعك واحدة.",
           "fa": "روی میز فقط یک تکه کیک مانده بود.",
@@ -4471,6 +4745,7 @@
           "es": "Tanto mi hermano como yo queríamos el pastel.",
           "fr": "Mon frère et moi voulions tous les deux le gâteau.",
           "nl": "Mijn broer en ik wilden allebei de taart.",
+          "sv": "Både min bror och jag ville ha tårtan.",
           "tr": "Keki hem ben hem de kardeşim istiyorduk.",
           "ar": "كنت أنا وأخي نريد الكعكة.",
           "fa": "هم من و هم برادرم کیک را می‌خواستیم."
@@ -4483,6 +4758,7 @@
           "es": "Mi madre dijo que uno cortara y que el otro eligiera.",
           "fr": "Ma mère a dit que l’un devait couper et l’autre choisir.",
           "nl": "Mijn moeder zei dat de een moest snijden en de ander mocht kiezen.",
+          "sv": "Min mamma sa att den ena skulle skära och den andra välja.",
           "tr": "Annem birimizin kesmesini, diğerimizin seçmesini söyledi.",
           "ar": "قالت أمي: ليقطع أحدكما وليختر الآخر.",
           "fa": "مادرم گفت یکی ببرد و دیگری انتخاب کند."
@@ -4495,6 +4771,7 @@
           "es": "Antes de cortar el pastel, mi hermano pensó cinco minutos.",
           "fr": "Avant de couper le gâteau, mon frère a réfléchi cinq minutes.",
           "nl": "Voordat mijn broer de taart sneed, dacht hij vijf minuten na.",
+          "sv": "Innan min bror skar tårtan tänkte han i fem minuter.",
           "tr": "Kardeşim keki kesmeden önce beş dakika düşündü.",
           "ar": "قبل أن يقطع أخي الكعكة، فكر خمس دقائق.",
           "fa": "برادرم پیش از آنکه کیک را ببرد، پنج دقیقه فکر کرد.",
@@ -4508,6 +4785,7 @@
           "es": "Los dos trozos eran exactamente iguales.",
           "fr": "Les deux morceaux étaient exactement pareils.",
           "nl": "De twee stukken waren precies even groot.",
+          "sv": "Båda bitarna var precis lika.",
           "tr": "İki parça da tıpatıp aynıydı.",
           "ar": "كانت القطعتان متساويتين تمامًا.",
           "fa": "هر دو تکه دقیقاً مثل هم بودند."
@@ -4520,6 +4798,7 @@
           "es": "Yo elegí uno, ¡pero él seguía mirando el mío!",
           "fr": "J’en ai choisi un, mais il regardait encore le mien !",
           "nl": "Ik koos er een, maar hij keek nog steeds naar het mijne!",
+          "sv": "Jag valde en, men han tittade ändå på min!",
           "tr": "Birini seçtim ama o hâlâ benimkine bakıyordu!",
           "ar": "اخترت واحدة، لكنه ظل ينظر إلى قطعتي!",
           "fa": "یکی را انتخاب کردم، اما او هنوز به مال من نگاه می‌کرد!",
@@ -4539,6 +4818,7 @@
           "es": "mesa",
           "fr": "table",
           "nl": "tafel",
+          "sv": "bord",
           "tr": "masa",
           "ar": "طاولة",
           "fa": "میز"
@@ -4555,6 +4835,7 @@
           "es": "trozo",
           "fr": "morceau",
           "nl": "stuk",
+          "sv": "bit",
           "tr": "parça",
           "ar": "قطعة",
           "fa": "تکه"
@@ -4571,6 +4852,7 @@
           "es": "pastel",
           "fr": "gâteau",
           "nl": "taart",
+          "sv": "tårta, kaka",
           "tr": "kek",
           "ar": "كعكة",
           "fa": "کیک"
@@ -4587,6 +4869,7 @@
           "es": "minuto",
           "fr": "minute",
           "nl": "minuut",
+          "sv": "minut",
           "tr": "dakika",
           "ar": "دقيقة",
           "fa": "دقیقه"
@@ -4603,6 +4886,7 @@
           "es": "pensar",
           "fr": "réfléchir",
           "nl": "nadenken",
+          "sv": "att tänka",
           "tr": "düşünmek",
           "ar": "فكر",
           "fa": "فکر کردن"
@@ -4619,6 +4903,7 @@
           "es": "elegir",
           "fr": "choisir",
           "nl": "kiezen",
+          "sv": "att välja",
           "tr": "seçmek",
           "ar": "اختار",
           "fa": "انتخاب کردن"
@@ -4641,6 +4926,7 @@
           "es": "La silla cojeaba porque una de sus patas era más larga.",
           "fr": "La chaise était bancale parce qu’un de ses pieds était plus long.",
           "nl": "De stoel wiebelde, want één poot was langer.",
+          "sv": "Stolen vickade för att ett av benen var längre.",
           "tr": "Sandalye sallanıyordu, çünkü bir ayağı daha uzundu.",
           "ar": "كان الكرسي يهتز لأن إحدى أرجله كانت أطول.",
           "fa": "صندلی لق می‌زد، چون یکی از پایه‌هایش بلندتر بود."
@@ -4653,6 +4939,7 @@
           "es": "Mi abuelo trajo una sierra y acortó un poco esa pata.",
           "fr": "Papi a apporté une scie et a raccourci un peu ce pied.",
           "nl": "Mijn opa haalde een zaag en maakte die poot wat korter.",
+          "sv": "Min farfar hämtade en såg och kortade det benet lite.",
           "tr": "Dedem testere getirdi ve o ayağı biraz kısalttı.",
           "ar": "أحضر جدي منشارًا وقصّر تلك الرجل قليلًا.",
           "fa": "پدربزرگم اره آورد و آن پایه را کمی کوتاه کرد."
@@ -4665,6 +4952,7 @@
           "es": "¡Esta vez era otra pata la más larga!",
           "fr": "Cette fois, c’est un autre pied qui était plus long !",
           "nl": "Deze keer was een andere poot langer!",
+          "sv": "Den här gången var ett annat ben längre!",
           "tr": "Bu sefer başka bir ayak daha uzundu!",
           "ar": "هذه المرة كانت رجل أخرى أطول!",
           "fa": "این بار یک پایهٔ دیگر بلندتر بود!"
@@ -4677,6 +4965,7 @@
           "es": "Mi abuelo volvió a serrar, pero la silla seguía cojeando.",
           "fr": "Papi a encore scié, mais la chaise était toujours bancale.",
           "nl": "Mijn opa zaagde weer, maar de stoel wiebelde nog steeds.",
+          "sv": "Min farfar sågade igen, men stolen vickade fortfarande.",
           "tr": "Dedem yine kesti ama sandalye hâlâ sallanıyordu.",
           "ar": "نشرها جدي مرة أخرى، لكن الكرسي ظل يهتز.",
           "fa": "پدربزرگم دوباره اره کرد، اما صندلی هنوز لق می‌زد."
@@ -4689,6 +4978,7 @@
           "es": "Por la noche la silla ya no cojeaba, pero era muy baja.",
           "fr": "Le soir, la chaise n’était plus bancale, mais elle était très basse.",
           "nl": "’s Avonds wiebelde de stoel niet meer, maar hij was heel laag.",
+          "sv": "På kvällen vickade stolen inte längre, men den var väldigt låg.",
           "tr": "Akşam sandalye artık sallanmıyordu ama çok alçaktı.",
           "ar": "في المساء لم يعد الكرسي يهتز، لكنه صار منخفضًا جدًا.",
           "fa": "عصر صندلی دیگر لق نمی‌زد، اما خیلی کوتاه بود.",
@@ -4710,6 +5000,7 @@
           "es": "¿Quién puede sentarse en una silla así?",
           "fr": "Qui peut s’asseoir sur une chaise pareille ?",
           "nl": "Wie kan er op zo’n stoel zitten?",
+          "sv": "Vem kan sitta på en sådan stol?",
           "tr": "Böyle bir sandalyeye kim oturabilir acaba?",
           "ar": "من يستطيع الجلوس على كرسي كهذا؟",
           "fa": "چه کسی می‌تواند روی چنین صندلی‌ای بنشیند؟"
@@ -4722,6 +5013,7 @@
           "es": "¡Mi hermana de tres años aplaudió de alegría!",
           "fr": "Ma sœur de trois ans a applaudi de joie !",
           "nl": "Mijn zusje van drie klapte van blijdschap!",
+          "sv": "Min treåriga syster klappade händerna av glädje!",
           "tr": "Üç yaşındaki kız kardeşim sevinçten el çırptı!",
           "ar": "صفقت أختي ذات السنوات الثلاث من الفرح!",
           "fa": "خواهر سه‌ساله‌ام از خوشحالی دست زد!"
@@ -4740,6 +5032,7 @@
           "es": "silla",
           "fr": "chaise",
           "nl": "stoel",
+          "sv": "stol",
           "tr": "sandalye",
           "ar": "كرسي",
           "fa": "صندلی"
@@ -4756,6 +5049,7 @@
           "es": "largo",
           "fr": "long",
           "nl": "lang",
+          "sv": "lång",
           "tr": "uzun",
           "ar": "طويل",
           "fa": "بلند"
@@ -4772,6 +5066,7 @@
           "es": "sierra",
           "fr": "scie",
           "nl": "zaag",
+          "sv": "såg",
           "tr": "testere",
           "ar": "منشار",
           "fa": "اره"
@@ -4788,6 +5083,7 @@
           "es": "corto",
           "fr": "court",
           "nl": "kort",
+          "sv": "kort",
           "tr": "kısa",
           "ar": "قصير",
           "fa": "کوتاه"
@@ -4804,6 +5100,7 @@
           "es": "bajo",
           "fr": "bas",
           "nl": "laag",
+          "sv": "låg",
           "tr": "alçak",
           "ar": "منخفض",
           "fa": "کوتاه"
@@ -4820,6 +5117,7 @@
           "es": "palmas",
           "fr": "applaudissements",
           "nl": "geklap",
+          "sv": "handklapp",
           "tr": "alkış",
           "ar": "تصفيق",
           "fa": "دست زدن"
@@ -4842,6 +5140,7 @@
           "es": "Quiero aprender a hacer la sopa de mi abuela.",
           "fr": "Je veux apprendre à faire la soupe de ma grand-mère.",
           "nl": "Ik wil de soep van mijn oma leren maken.",
+          "sv": "Jag vill lära mig att laga min farmors soppa.",
           "tr": "Büyükannemin çorbasını yapmayı öğrenmek istiyorum.",
           "ar": "أريد أن أتعلم إعداد حساء جدتي.",
           "fa": "می‌خواهم درست کردن سوپ مادربزرگم را یاد بگیرم."
@@ -4854,6 +5153,7 @@
           "es": "La abuela dice que hay que echarle un poco de sal.",
           "fr": "Mamie dit qu’il faut y mettre un peu de sel.",
           "nl": "Oma zegt dat ik er een beetje zout in moet doen.",
+          "sv": "Farmor säger att jag ska ha i lite salt.",
           "tr": "Büyükannem içine biraz tuz atmam gerektiğini söylüyor.",
           "ar": "تقول جدتي إن عليّ أن أضيف قليلًا من الملح.",
           "fa": "مادربزرگم می‌گوید باید کمی نمک در آن بریزم."
@@ -4866,6 +5166,7 @@
           "es": "Cuando pregunto cuánto es un poco, la abuela se ríe.",
           "fr": "Quand je demande combien fait un peu, mamie rit.",
           "nl": "Als ik vraag hoeveel een beetje is, lacht oma.",
+          "sv": "När jag frågar hur mycket lite är, skrattar farmor.",
           "tr": "Birazın ne kadar olduğunu sorunca büyükannem gülüyor.",
           "ar": "حين أسأل كم هو القليل، تضحك جدتي.",
           "fa": "وقتی می‌پرسم کمی یعنی چقدر، مادربزرگم می‌خندد."
@@ -4878,6 +5179,7 @@
           "es": "Mi abuela no usa balanza.",
           "fr": "Mamie n’utilise pas de balance.",
           "nl": "Mijn oma gebruikt geen weegschaal.",
+          "sv": "Min farmor använder ingen våg.",
           "tr": "Büyükannem terazi kullanmaz.",
           "ar": "جدتي لا تستعمل الميزان.",
           "fa": "مادربزرگم ترازو به کار نمی‌برد."
@@ -4890,6 +5192,7 @@
           "es": "Sus manos son la balanza.",
           "fr": "Ses mains sont la balance.",
           "nl": "Haar handen zijn de weegschaal.",
+          "sv": "Hennes händer är vågen.",
           "tr": "Onun terazisi elleridir.",
           "ar": "يداها هما الميزان.",
           "fa": "دست‌هایش ترازو هستند.",
@@ -4903,6 +5206,7 @@
           "es": "Ayer hice la sopa yo solo, pero no sabía a nada.",
           "fr": "Hier, j’ai fait la soupe tout seul, mais elle était fade.",
           "nl": "Gisteren maakte ik de soep alleen, maar hij smaakte nergens naar.",
+          "sv": "I går lagade jag soppan själv, men den smakade ingenting.",
           "tr": "Dün çorbayı tek başıma yaptım ama tatsızdı.",
           "ar": "أمس أعددت الحساء وحدي، لكنه كان بلا طعم.",
           "fa": "دیروز تنهایی سوپ درست کردم، اما بی‌مزه بود.",
@@ -4921,6 +5225,7 @@
           "es": "Mi abuela le echó un poco de sal y la sopa quedó rica.",
           "fr": "Mamie y a mis un peu de sel, et la soupe est devenue bonne.",
           "nl": "Mijn oma deed er een beetje zout in, en de soep werd lekker.",
+          "sv": "Min farmor hade i lite salt, och soppan blev jättegod.",
           "tr": "Büyükannem içine biraz tuz attı ve çorba güzel oldu.",
           "ar": "أضافت جدتي قليلًا من الملح فصار الحساء لذيذًا.",
           "fa": "مادربزرگم کمی نمک در آن ریخت و سوپ خوشمزه شد."
@@ -4933,6 +5238,7 @@
           "es": "Me fijé bien, ¡pero todavía no sé cuánto es un poco!",
           "fr": "J’ai bien regardé, mais je ne sais toujours pas combien fait un peu !",
           "nl": "Ik keek goed, maar ik weet nog steeds niet hoeveel een beetje is!",
+          "sv": "Jag tittade noga, men jag vet fortfarande inte hur mycket lite är!",
           "tr": "İyice baktım ama birazın ne kadar olduğunu hâlâ bilmiyorum!",
           "ar": "راقبت جيدًا، لكنني ما زلت لا أعرف كم هو القليل!",
           "fa": "خوب نگاه کردم، اما هنوز نمی‌دانم کمی یعنی چقدر!"
@@ -4951,6 +5257,7 @@
           "es": "sopa",
           "fr": "soupe",
           "nl": "soep",
+          "sv": "soppa",
           "tr": "çorba",
           "ar": "حساء",
           "fa": "سوپ"
@@ -4967,6 +5274,7 @@
           "es": "sal",
           "fr": "sel",
           "nl": "zout",
+          "sv": "salt",
           "tr": "tuz",
           "ar": "ملح",
           "fa": "نمک"
@@ -4983,6 +5291,7 @@
           "es": "reír",
           "fr": "rire",
           "nl": "lachen",
+          "sv": "att skratta",
           "tr": "gülmek",
           "ar": "ضحك",
           "fa": "خندیدن"
@@ -4999,6 +5308,7 @@
           "es": "balanza",
           "fr": "balance",
           "nl": "weegschaal",
+          "sv": "våg",
           "tr": "terazi",
           "ar": "ميزان",
           "fa": "ترازو"
@@ -5015,6 +5325,7 @@
           "es": "mano",
           "fr": "main",
           "nl": "hand",
+          "sv": "hand",
           "tr": "el",
           "ar": "يد",
           "fa": "دست"
@@ -5031,6 +5342,7 @@
           "es": "insípido",
           "fr": "sans goût",
           "nl": "smakeloos",
+          "sv": "smaklös",
           "tr": "tatsız",
           "ar": "بلا طعم",
           "fa": "بی‌مزه"
@@ -5053,6 +5365,7 @@
           "es": "Mientras cenábamos, de repente se fue la luz.",
           "fr": "Pendant le dîner, le courant a soudain été coupé.",
           "nl": "Tijdens het eten viel plotseling de stroom uit.",
+          "sv": "Vi åt kvällsmat när strömmen plötsligt gick.",
           "tr": "Akşam yemeği yerken birden elektrik kesildi.",
           "ar": "بينما كنا نتناول العشاء، انقطعت الكهرباء فجأة.",
           "fa": "وقتی شام می‌خوردیم، ناگهان برق رفت."
@@ -5065,6 +5378,7 @@
           "es": "La televisión se calló y la casa se quedó a oscuras.",
           "fr": "La télé s’est tue et la maison s’est assombrie.",
           "nl": "De tv viel stil en het huis werd donker.",
+          "sv": "Teven tystnade och huset blev mörkt.",
           "tr": "Televizyon sustu ve ev karanlıkta kaldı.",
           "ar": "سكت التلفاز وأظلم البيت.",
           "fa": "تلویزیون ساکت شد و خانه تاریک شد."
@@ -5077,6 +5391,7 @@
           "es": "Mi abuelo trajo el viejo farol y lo puso en la mesa.",
           "fr": "Papi a posé la vieille lanterne sur la table.",
           "nl": "Opa haalde de oude lantaarn en zette hem op tafel.",
+          "sv": "Farfar hämtade den gamla lyktan och ställde den på bordet.",
           "tr": "Dedem eski feneri getirip masanın üstüne koydu.",
           "ar": "أحضر جدي الفانوس القديم ووضعه على الطاولة.",
           "fa": "پدربزرگم فانوس قدیمی را آورد و روی میز گذاشت."
@@ -5089,6 +5404,7 @@
           "es": "Todos nos reunimos alrededor del farol.",
           "fr": "Nous étions tous autour de la lanterne.",
           "nl": "We gingen allemaal om de lantaarn heen zitten.",
+          "sv": "Vi samlades alla runt lyktan.",
           "tr": "Hepimiz fenerin etrafında toplandık.",
           "ar": "اجتمعنا كلنا حول الفانوس.",
           "fa": "همه دور فانوس جمع شدیم.",
@@ -5102,6 +5418,7 @@
           "es": "Mi hermano hizo la sombra de una paloma con las manos.",
           "fr": "Mon frère a fait l’ombre d’une colombe avec ses mains.",
           "nl": "Mijn broer maakte met zijn handen de schaduw van een duif.",
+          "sv": "Min bror gjorde skuggan av en duva med händerna.",
           "tr": "Kardeşim elleriyle bir güvercin gölgesi yaptı.",
           "ar": "صنع أخي بيديه ظل حمامة.",
           "fa": "برادرم با دست‌هایش سایهٔ یک کبوتر درست کرد."
@@ -5114,6 +5431,7 @@
           "es": "Mi abuela contó un cuento que nunca habíamos oído.",
           "fr": "Mamie a raconté une histoire que nous ne connaissions pas.",
           "nl": "Oma vertelde een verhaal dat we nog nooit hadden gehoord.",
+          "sv": "Farmor berättade en berättelse som vi aldrig hade hört.",
           "tr": "Büyükannem hiç duymadığımız bir hikâye anlattı.",
           "ar": "حكت جدتي حكاية لم نسمعها من قبل قط.",
           "fa": "مادربزرگم قصه‌ای گفت که هرگز نشنیده بودیم."
@@ -5126,6 +5444,7 @@
           "es": "Cuando volvió la luz, nadie quiso levantarse.",
           "fr": "Quand le courant est revenu, personne n’a voulu se lever.",
           "nl": "Toen de stroom terugkwam, wilde niemand opstaan.",
+          "sv": "När strömmen kom tillbaka ville ingen resa sig.",
           "tr": "Elektrik geri gelince kimse kalkmak istemedi.",
           "ar": "حين عادت الكهرباء، لم يرد أحد أن ينهض.",
           "fa": "وقتی برق آمد، هیچ‌کس نخواست بلند شود.",
@@ -5139,6 +5458,7 @@
           "es": "¿Se irá la luz mañana por la noche también?",
           "fr": "Y aura-t-il encore une coupure demain soir ?",
           "nl": "Zou de stroom morgenavond weer uitvallen?",
+          "sv": "Går strömmen i morgon kväll också?",
           "tr": "Acaba yarın akşam da elektrik kesilir mi?",
           "ar": "هل ستنقطع الكهرباء مساء غد أيضًا؟",
           "fa": "آیا فردا شب هم برق می‌رود؟",
@@ -5165,6 +5485,7 @@
           "es": "electricidad",
           "fr": "électricité",
           "nl": "stroom",
+          "sv": "ström",
           "tr": "elektrik",
           "ar": "كهرباء",
           "fa": "برق"
@@ -5181,6 +5502,7 @@
           "es": "oscuro",
           "fr": "sombre",
           "nl": "donker",
+          "sv": "mörk",
           "tr": "karanlık",
           "ar": "مظلم",
           "fa": "تاریک"
@@ -5197,6 +5519,7 @@
           "es": "farol",
           "fr": "lanterne",
           "nl": "lantaarn",
+          "sv": "lykta",
           "tr": "fener",
           "ar": "فانوس",
           "fa": "فانوس"
@@ -5213,6 +5536,7 @@
           "es": "sombra",
           "fr": "ombre",
           "nl": "schaduw",
+          "sv": "skugga",
           "tr": "gölge",
           "ar": "ظل",
           "fa": "سایه"
@@ -5229,6 +5553,7 @@
           "es": "paloma",
           "fr": "colombe",
           "nl": "duif",
+          "sv": "duva",
           "tr": "güvercin",
           "ar": "حمامة",
           "fa": "کبوتر"
@@ -5245,6 +5570,7 @@
           "es": "cuento",
           "fr": "histoire",
           "nl": "verhaal",
+          "sv": "berättelse",
           "tr": "hikâye",
           "ar": "حكاية",
           "fa": "قصه"
@@ -5267,6 +5593,7 @@
           "es": "En la pared de la cocina hay muchas rayitas.",
           "fr": "Sur le mur de la cuisine, il y a beaucoup de petits traits.",
           "nl": "Op de keukenmuur staan veel kleine streepjes.",
+          "sv": "Det finns många små streck på köksväggen.",
           "tr": "Mutfak duvarında bir sürü küçük çizgi var.",
           "ar": "على جدار المطبخ خطوط صغيرة كثيرة.",
           "fa": "روی دیوار آشپزخانه خط‌های کوچک زیادی هست.",
@@ -5287,6 +5614,7 @@
           "es": "Cada año, en mi cumpleaños, mi padre dibuja una raya.",
           "fr": "Chaque année, à mon anniversaire, mon père trace un trait.",
           "nl": "Elk jaar zet mijn vader op mijn verjaardag een streepje.",
+          "sv": "Varje år på min födelsedag drar min pappa ett streck.",
           "tr": "Babam her yıl doğum günümde bir çizgi çeker.",
           "ar": "كل سنة في عيد ميلادي يرسم أبي خطًا.",
           "fa": "هر سال در روز تولدم پدرم یک خط می‌کشد.",
@@ -5309,6 +5637,7 @@
           "es": "Apoyo la espalda en la pared y no me muevo nada.",
           "fr": "Je mets le dos contre le mur et je ne bouge pas du tout.",
           "nl": "Ik ga met mijn rug tegen de muur staan en beweeg helemaal niet.",
+          "sv": "Jag ställer ryggen mot väggen och rör mig inte alls.",
           "tr": "Sırtımı duvara dayarım ve hiç kıpırdamam.",
           "ar": "أسند ظهري إلى الجدار ولا أتحرك أبدًا.",
           "fa": "پشتم را به دیوار می‌چسبانم و اصلاً تکان نمی‌خورم."
@@ -5321,6 +5650,7 @@
           "es": "¡A veces me pongo un poco de puntillas!",
           "fr": "Parfois, je me mets un peu sur la pointe des pieds !",
           "nl": "Soms ga ik een beetje op mijn tenen staan!",
+          "sv": "Ibland står jag lite på tå!",
           "tr": "Bazen azıcık parmak uçlarımda dururum!",
           "ar": "أحيانًا أقف قليلًا على أطراف أصابعي!",
           "fa": "گاهی کمی روی پنجهٔ پاهایم می‌ایستم!",
@@ -5338,6 +5668,7 @@
           "es": "Este año vi una raya vieja al lado de la mía.",
           "fr": "Cette année, j’ai vu un vieux trait à côté du mien.",
           "nl": "Dit jaar zag ik een oud streepje naast het mijne.",
+          "sv": "I år såg jag ett gammalt streck bredvid mitt.",
           "tr": "Bu yıl kendi çizgimin yanında eski bir çizgi gördüm.",
           "ar": "هذه السنة رأيت خطًا قديمًا بجانب خطي.",
           "fa": "امسال کنار خط خودم یک خط قدیمی دیدم.",
@@ -5359,6 +5690,7 @@
           "es": "¿De quién era esa raya?",
           "fr": "À qui était ce trait ?",
           "nl": "Van wie was dat streepje?",
+          "sv": "Vems streck var det?",
           "tr": "O kimin çizgisiydi acaba?",
           "ar": "خط من كان ذلك؟",
           "fa": "آن خط مال چه کسی بود؟"
@@ -5371,6 +5703,7 @@
           "es": "Mi abuela dijo que era la raya de mi padre.",
           "fr": "Mamie a dit que c’était le trait de mon père.",
           "nl": "Mijn oma zei dat het het streepje van mijn vader was.",
+          "sv": "Min farmor sa att det var min pappas streck.",
           "tr": "Büyükannem onun babamın çizgisi olduğunu söyledi.",
           "ar": "قالت جدتي إنه خط أبي.",
           "fa": "مادربزرگم گفت که آن خط مال پدرم است.",
@@ -5384,6 +5717,7 @@
           "es": "¡A los diez años, mi padre era más bajo que yo!",
           "fr": "À dix ans, mon père était plus petit que moi !",
           "nl": "Toen mijn vader tien was, was hij kleiner dan ik!",
+          "sv": "När min pappa var tio år var han kortare än jag!",
           "tr": "Babam on yaşındayken benden kısaymış!",
           "ar": "في سن العاشرة كان أبي أقصر مني!",
           "fa": "پدرم در ده‌سالگی از من کوتاه‌تر بود!",
@@ -5410,6 +5744,7 @@
           "es": "pared",
           "fr": "mur",
           "nl": "muur",
+          "sv": "vägg",
           "tr": "duvar",
           "ar": "جدار",
           "fa": "دیوار"
@@ -5426,6 +5761,7 @@
           "es": "raya",
           "fr": "trait",
           "nl": "streep",
+          "sv": "streck",
           "tr": "çizgi",
           "ar": "خط",
           "fa": "خط"
@@ -5442,6 +5778,7 @@
           "es": "espalda",
           "fr": "dos",
           "nl": "rug",
+          "sv": "rygg",
           "tr": "sırt",
           "ar": "ظهر",
           "fa": "پشت"
@@ -5458,6 +5795,7 @@
           "es": "dedo",
           "fr": "doigt, orteil",
           "nl": "vinger, teen",
+          "sv": "finger, tå",
           "tr": "parmak",
           "ar": "إصبع",
           "fa": "انگشت"
@@ -5474,6 +5812,7 @@
           "es": "viejo",
           "fr": "vieux",
           "nl": "oud",
+          "sv": "gammal",
           "tr": "eski",
           "ar": "قديم",
           "fa": "قدیمی"
@@ -5490,6 +5829,7 @@
           "es": "bajo, corto",
           "fr": "petit, court",
           "nl": "klein, kort",
+          "sv": "kort",
           "tr": "kısa",
           "ar": "قصير",
           "fa": "کوتاه"
@@ -5512,6 +5852,7 @@
           "es": "Mi abuela cuenta el mismo cuento cada noche.",
           "fr": "Mamie raconte la même histoire chaque soir.",
           "nl": "Mijn oma vertelt elke avond hetzelfde verhaal.",
+          "sv": "Min farmor berättar samma berättelse varje kväll.",
           "tr": "Büyükannem her gece aynı hikâyeyi anlatıyor.",
           "ar": "تحكي جدتي الحكاية نفسها كل ليلة.",
           "fa": "مادربزرگم هر شب همان قصه را می‌گوید.",
@@ -5532,6 +5873,7 @@
           "es": "En el cuento hay una niña y una cabra blanca.",
           "fr": "Dans l’histoire, il y a une fille et une chèvre blanche.",
           "nl": "In het verhaal komen een meisje en een witte geit voor.",
+          "sv": "I berättelsen finns en flicka och en vit get.",
           "tr": "Hikâyede bir kız ve beyaz bir keçi var.",
           "ar": "في الحكاية فتاة وعنزة بيضاء.",
           "fa": "در قصه یک دختر و یک بز سفید هستند.",
@@ -5549,6 +5891,7 @@
           "es": "Me sé cada palabra, pero aun así escucho.",
           "fr": "Je connais chaque mot, mais j’écoute quand même.",
           "nl": "Ik ken elk woord, maar ik luister toch.",
+          "sv": "Jag kan varje ord, men jag lyssnar ändå.",
           "tr": "Her kelimesini biliyorum ama yine de dinliyorum.",
           "ar": "أعرف كل كلمة، لكنني أصغي رغم ذلك.",
           "fa": "همهٔ کلمه‌ها را بلدم، اما باز هم گوش می‌دهم."
@@ -5561,6 +5904,7 @@
           "es": "A veces mi abuela olvida qué pasa después.",
           "fr": "Parfois, mamie oublie ce qui se passe ensuite.",
           "nl": "Soms vergeet mijn oma wat er daarna gebeurt.",
+          "sv": "Ibland glömmer min farmor vad som händer sedan.",
           "tr": "Bazen büyükannem sonra ne olduğunu unutuyor.",
           "ar": "أحيانًا تنسى جدتي ما يحدث بعد ذلك.",
           "fa": "گاهی مادربزرگم یادش می‌رود بعد چه می‌شود.",
@@ -5582,6 +5926,7 @@
           "es": "Entonces se lo digo bajito al oído.",
           "fr": "Alors je le lui dis tout bas à l’oreille.",
           "nl": "Dan zeg ik het zachtjes in haar oor.",
+          "sv": "Då säger jag det tyst i hennes öra.",
           "tr": "O zaman kulağına yavaşça söylüyorum.",
           "ar": "عندئذ أهمس به في أذنها.",
           "fa": "آن وقت آرام در گوشش می‌گویم.",
@@ -5595,6 +5940,7 @@
           "es": "Si me duermo pronto, la abuela le termina el cuento al gato.",
           "fr": "Si je m’endors tôt, mamie finit l’histoire pour le chat.",
           "nl": "Als ik vroeg in slaap val, vertelt oma het verhaal af aan de kat.",
+          "sv": "Om jag somnar tidigt berättar farmor klart för katten.",
           "tr": "Erken uyursam büyükannem hikâyenin sonunu kediye anlatıyor.",
           "ar": "إذا نمت مبكرًا، تكمل جدتي الحكاية للقطة.",
           "fa": "اگر زود بخوابم، مادربزرگم قصه را برای گربه تمام می‌کند."
@@ -5607,6 +5953,7 @@
           "es": "Cuando sea mayor, contaré yo el cuento.",
           "fr": "Quand je serai grand, c’est moi qui raconterai l’histoire.",
           "nl": "Als ik groot ben, zal ik het verhaal vertellen.",
+          "sv": "När jag blir stor ska jag berätta berättelsen.",
           "tr": "Büyüyünce hikâyeyi ben anlatacağım.",
           "ar": "حين أكبر، سأحكي أنا الحكاية.",
           "fa": "وقتی بزرگ شوم، من قصه را می‌گویم.",
@@ -5620,6 +5967,7 @@
           "es": "Entonces mi abuela podrá escuchar y dormirse.",
           "fr": "Alors mamie pourra écouter et s’endormir.",
           "nl": "Dan kan mijn oma luisteren en in slaap vallen.",
+          "sv": "Då kan min farmor lyssna och somna.",
           "tr": "O zaman büyükannem dinleyip uyuyabilir.",
           "ar": "عندئذ تستطيع جدتي أن تصغي وتنام.",
           "fa": "آن وقت مادربزرگم می‌تواند گوش بدهد و بخوابد."
@@ -5638,6 +5986,7 @@
           "es": "niña",
           "fr": "fille",
           "nl": "meisje",
+          "sv": "flicka",
           "tr": "kız",
           "ar": "فتاة",
           "fa": "دختر"
@@ -5654,6 +6003,7 @@
           "es": "cabra",
           "fr": "chèvre",
           "nl": "geit",
+          "sv": "get",
           "tr": "keçi",
           "ar": "عنزة",
           "fa": "بز"
@@ -5670,6 +6020,7 @@
           "es": "palabra",
           "fr": "mot",
           "nl": "woord",
+          "sv": "ord",
           "tr": "kelime",
           "ar": "كلمة",
           "fa": "کلمه"
@@ -5686,6 +6037,7 @@
           "es": "oreja",
           "fr": "oreille",
           "nl": "oor",
+          "sv": "öra",
           "tr": "kulak",
           "ar": "أذن",
           "fa": "گوش"
@@ -5702,6 +6054,7 @@
           "es": "gato",
           "fr": "chat",
           "nl": "kat",
+          "sv": "katt",
           "tr": "kedi",
           "ar": "قطة",
           "fa": "گربه"
@@ -5718,6 +6071,7 @@
           "es": "grande",
           "fr": "grand",
           "nl": "groot",
+          "sv": "stor",
           "tr": "büyük",
           "ar": "كبير",
           "fa": "بزرگ"
@@ -5740,6 +6094,7 @@
           "es": "Cuando fui por primera vez a casa de Rêbîn, tenía sed.",
           "fr": "Quand je suis allé chez Rêbîn pour la première fois, j’avais soif.",
           "nl": "Toen ik voor het eerst bij Rêbîn thuis was, had ik dorst.",
+          "sv": "När jag var hemma hos Rêbîn första gången var jag törstig.",
           "tr": "Rêbîn’in evine ilk gittiğimde susamıştım.",
           "ar": "حين ذهبت إلى بيت ريبين لأول مرة، كنت عطشان.",
           "fa": "وقتی اولین بار به خانهٔ ریبین رفتم، تشنه بودم."
@@ -5752,6 +6107,7 @@
           "es": "La abuela de Rêbîn me dio un vaso de té caliente.",
           "fr": "La grand-mère de Rêbîn m’a donné un verre de thé chaud.",
           "nl": "De oma van Rêbîn gaf me een glas hete thee.",
+          "sv": "Rêbîns farmor gav mig ett glas hett te.",
           "tr": "Rêbîn’in büyükannesi bana bir bardak sıcak çay verdi.",
           "ar": "أعطتني جدة ريبين كوبًا من الشاي الساخن.",
           "fa": "مادربزرگ ریبین یک استکان چای داغ به من داد."
@@ -5764,6 +6120,7 @@
           "es": "Me bebí el té y ella volvió a llenar el vaso.",
           "fr": "J’ai bu le thé, et elle a rempli le verre de nouveau.",
           "nl": "Ik dronk de thee op, en zij vulde het glas weer.",
+          "sv": "Jag drack teet, och hon fyllde glaset igen.",
           "tr": "Çayı içtim, o da bardağı yine doldurdu.",
           "ar": "شربت الشاي، فملأت الكوب من جديد.",
           "fa": "چای را نوشیدم و او دوباره استکان را پر کرد.",
@@ -5777,6 +6134,7 @@
           "es": "Dije gracias, pero llegó otro té.",
           "fr": "J’ai dit merci, mais un autre thé est arrivé.",
           "nl": "Ik zei dankjewel, maar er kwam nog een thee.",
+          "sv": "Jag sa tack, men det kom ett te till.",
           "tr": "Teşekkür ettim ama bir çay daha geldi.",
           "ar": "قلت شكرًا، لكن شايًا آخر جاء.",
           "fa": "گفتم ممنون، اما یک چای دیگر هم آمد.",
@@ -5790,6 +6148,7 @@
           "es": "Después de cinco vasos tenía la barriga llena de té.",
           "fr": "Après cinq verres, j’avais le ventre plein de thé.",
           "nl": "Na vijf glazen zat mijn buik vol thee.",
+          "sv": "Efter fem glas var min mage full av te.",
           "tr": "Beş bardaktan sonra karnım çayla doluydu.",
           "ar": "بعد خمسة أكواب امتلأ بطني بالشاي.",
           "fa": "بعد از پنج استکان شکمم پر از چای بود.",
@@ -5810,6 +6169,7 @@
           "es": "¿Cómo iba a decir que no?",
           "fr": "Comment aurais-je pu dire non ?",
           "nl": "Hoe kon ik nee zeggen?",
+          "sv": "Hur skulle jag kunna säga nej?",
           "tr": "Nasıl hayır diyebilirdim ki?",
           "ar": "كيف كان لي أن أقول لا؟",
           "fa": "چطور می‌توانستم بگویم نه؟"
@@ -5822,6 +6182,7 @@
           "es": "Rêbîn se rio y puso mi cuchara encima del vaso.",
           "fr": "Rêbîn a ri et a posé ma cuillère sur le verre.",
           "nl": "Rêbîn lachte en legde mijn lepel boven op het glas.",
+          "sv": "Rêbîn skrattade och lade min sked ovanpå glaset.",
           "tr": "Rêbîn güldü ve kaşığımı bardağın üstüne koydu.",
           "ar": "ضحك ريبين ووضع ملعقتي فوق الكوب.",
           "fa": "ریبین خندید و قاشقم را روی استکان گذاشت.",
@@ -5835,6 +6196,7 @@
           "es": "En su casa eso quiere decir basta.",
           "fr": "Chez eux, cela veut dire que ça suffit.",
           "nl": "Bij hen thuis betekent dat: genoeg.",
+          "sv": "Hemma hos dem betyder det: det räcker.",
           "tr": "Onların evinde bu, yeter demek.",
           "ar": "في بيتهم هذا يعني: كفى.",
           "fa": "در خانهٔ آن‌ها این یعنی بس است.",
@@ -5854,6 +6216,7 @@
           "es": "vaso de té",
           "fr": "verre à thé",
           "nl": "theeglas",
+          "sv": "teglas",
           "tr": "çay bardağı",
           "ar": "كوب شاي",
           "fa": "استکان"
@@ -5870,6 +6233,7 @@
           "es": "caliente",
           "fr": "chaud",
           "nl": "heet",
+          "sv": "het",
           "tr": "sıcak",
           "ar": "ساخن",
           "fa": "داغ"
@@ -5886,6 +6250,7 @@
           "es": "beber",
           "fr": "boire",
           "nl": "drinken",
+          "sv": "att dricka",
           "tr": "içmek",
           "ar": "شرب",
           "fa": "نوشیدن"
@@ -5902,6 +6267,7 @@
           "es": "barriga",
           "fr": "ventre",
           "nl": "buik",
+          "sv": "mage",
           "tr": "karın",
           "ar": "بطن",
           "fa": "شکم"
@@ -5918,6 +6284,7 @@
           "es": "reír",
           "fr": "rire",
           "nl": "lachen",
+          "sv": "att skratta",
           "tr": "gülmek",
           "ar": "ضحك",
           "fa": "خندیدن"
@@ -5934,6 +6301,7 @@
           "es": "cuchara",
           "fr": "cuillère",
           "nl": "lepel",
+          "sv": "sked",
           "tr": "kaşık",
           "ar": "ملعقة",
           "fa": "قاشق"

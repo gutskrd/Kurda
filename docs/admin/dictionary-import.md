@@ -193,7 +193,7 @@ over time. The import path is the same either way.
 
 The **BY** half is already shipped: both apps render a `SourceLine` under the
 dictionary and under an entry, naming Wîkîferheng and linking the licence, in all
-ten languages. Nothing more is needed for an import from that source.
+every app language. Nothing more is needed for an import from that source.
 
 ## After importing
 

@@ -29,6 +29,7 @@ import { FakeAudio } from '../characters/testing/audio';
 import { resetHardwareBack } from '../navigation/testing/hardwareBack';
 import { LessonPlayerScreen, SessionPlayer } from './LessonPlayerScreen';
 import { LessonLanguageList, asksForLessonLang } from './LessonLanguage';
+import { LESSON_LANGS } from '@kurda/shared';
 import type { Exercise, SessionView } from './types';
 
 // Lessons in the learner's own language on the phone: the question before a first lesson, the Settings choice, and
@@ -61,7 +62,7 @@ describe('the question before a first lesson', () => {
     expect(asksForLessonLang(null)).toBe(false);
   });
 
-  it('lists the nine in their own names, starts on the phone’s language, and saves the one chosen before the lesson loads', async () => {
+  it('lists the lesson languages in their own names, starts on the phone’s language, and saves the one chosen before the lesson loads', async () => {
     vi.spyOn(Intl.DateTimeFormat.prototype, 'resolvedOptions').mockReturnValue({ locale: 'de-AT' } as Intl.ResolvedDateTimeFormatOptions);
     testAuth.user = { ...user, lessonLang: null };
     const client = fakeClient({ 'PATCH /me': ok({ user: {} }) });
@@ -98,12 +99,12 @@ describe('the question before a first lesson', () => {
 });
 
 describe('the choice in Settings', () => {
-  it('offers the nine and saves the one chosen to the account', async () => {
+  it('offers every lesson language and saves the one chosen to the account', async () => {
     testAuth.user = { ...user, lessonLang: 'en' };
     const client = fakeClient({ 'PATCH /me': ok({ user: {} }) });
     testAuth.client = client;
     renderWithProviders(<LessonLanguageList />);
-    expect(screen.getAllByRole('radio')).toHaveLength(9);
+    expect(screen.getAllByRole('radio')).toHaveLength(LESSON_LANGS.length);
     await act(async () => {
       fireEvent.click(screen.getByRole('radio', { name: 'Türkçe' }));
     });

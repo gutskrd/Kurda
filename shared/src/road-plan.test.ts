@@ -102,10 +102,12 @@ describe('the learner’s own road', () => {
     expect(defaultRoadTitle('Rojda', 'nl')).toBe('Rojda’s weg');
     expect(defaultRoadTitle('Azad', 'nl')).toBe('Azads weg');
     expect(defaultRoadTitle('Thomas', 'nl')).toBe('Thomas’ weg');
+    expect(defaultRoadTitle('Azad', 'sv')).toBe('Azads väg');
+    expect(defaultRoadTitle('Thomas', 'sv')).toBe('Thomas väg');
     expect(defaultRoadTitle('Rojda', 'fr')).toBe('Le chemin de Rojda');
     expect(defaultRoadTitle('Amed', 'fr')).toBe('Le chemin d’Amed');
     expect(defaultRoadTitle('Rojda', 'es')).toBe('El camino de Rojda');
-    expect(defaultRoadTitle('Rojda', 'sv')).toBe('Rojda’s path');
+    expect(defaultRoadTitle('Rojda', 'it')).toBe('Rojda’s path');
   });
 
   it('gives a Turkish name the genitive its vowels call for', () => {

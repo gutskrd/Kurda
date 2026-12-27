@@ -106,6 +106,23 @@ const WORDS: Readonly<Record<AppLocale, CertificateWords>> = {
     months: ['januari', 'februari', 'maart', 'april', 'mei', 'juni', 'juli', 'augustus', 'september', 'oktober', 'november', 'december'],
     date: '{day} {month} {year}',
   },
+  sv: {
+    dir: 'ltr',
+    subtitle: 'Kursintyg',
+    presented: 'Det här intyget tilldelas',
+    body: 'för att ha gått hela vägen i Kurmancî på Hevalo: {chapters} och {lessons}.',
+    chapters: { one: '# kapitel', other: '# kapitel' },
+    lessons: { one: '# lektion', other: '# lektioner' },
+    stamp: {
+      1: 'Ett äpple · alla lektioner klara',
+      2: 'Två äpplen · alla lektioner klara två gånger',
+      3: 'Tre guldäpplen · alla lektioner klara tre gånger',
+    },
+    signer: 'För Hevalo',
+    codeLabel: 'Kontrollera det på {site}',
+    months: ['januari', 'februari', 'mars', 'april', 'maj', 'juni', 'juli', 'augusti', 'september', 'oktober', 'november', 'december'],
+    date: '{day} {month} {year}',
+  },
   de: {
     dir: 'ltr',
     subtitle: 'Abschlusszertifikat',

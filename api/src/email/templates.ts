@@ -15,6 +15,7 @@ import { fa } from './copy/fa.js';
 import { fr } from './copy/fr.js';
 import { ku } from './copy/ku.js';
 import { nl } from './copy/nl.js';
+import { sv } from './copy/sv.js';
 import { tr } from './copy/tr.js';
 
 export const EMAIL_TEMPLATES = [
@@ -119,7 +120,7 @@ export interface EmailLanguage {
   fallback: string;
 }
 
-const COPY: Record<EmailLocale, EmailLanguage> = { en, ku, ckb, de, nl, fr, es, tr, ar, fa };
+const COPY: Record<EmailLocale, EmailLanguage> = { en, ku, ckb, de, nl, fr, es, sv, tr, ar, fa };
 
 /** `{name}` placeholders. */
 const TOKEN_RE = /\{(\w+)\}/g;

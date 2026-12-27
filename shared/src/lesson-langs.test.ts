@@ -38,8 +38,8 @@ describe('resolveLessonLang', () => {
 });
 
 describe('the lesson languages', () => {
-  it('are English and the eight the course is translated into, never Kurmancî', () => {
-    expect([...LESSON_LANGS].sort()).toEqual(['ar', 'ckb', 'de', 'en', 'es', 'fa', 'fr', 'nl', 'tr']);
+  it('are English and those the course is translated into, never Kurmancî', () => {
+    expect([...LESSON_LANGS].sort()).toEqual(['ar', 'ckb', 'de', 'en', 'es', 'fa', 'fr', 'nl', 'sv', 'tr']);
     expect(isLessonLang('ku')).toBe(false);
   });
 
@@ -97,12 +97,15 @@ describe('meaningKey', () => {
     expect(slip('de', 'Apfel', 'Äpfel')).toBe(true);
   });
 
-  it('makes French and Spanish accents optional, keeping ñ a letter of its own', () => {
+  it('makes French and Spanish accents optional, keeping ñ and the Swedish å ä ö letters of their own', () => {
     expect(same('fr', 'Où est l’école ?', 'Ou est l ecole')).toBe(true);
     expect(same('fr', 'déjà', 'deja')).toBe(true);
     expect(same('es', 'Él está aquí', 'El esta aqui')).toBe(true);
     expect(same('es', 'año', 'ano')).toBe(false);
     expect(slip('es', 'ano', 'año')).toBe(true);
+    expect(same('sv', 'Jag har en idé', 'jag har en ide')).toBe(true);
+    expect(same('sv', 'få', 'fa')).toBe(false);
+    expect(slip('sv', 'fagel', 'fågel')).toBe(true);
   });
 
   it('leaves out a leading article, as English leaves out its own', () => {
@@ -115,6 +118,7 @@ describe('meaningKey', () => {
     expect(same('fr', 'une pomme', 'pomme')).toBe(true);
     expect(same('es', 'Las manzanas', 'manzanas')).toBe(true);
     expect(same('es', 'un perro', 'perro')).toBe(true);
+    expect(same('sv', 'Ett äpple', 'äpple')).toBe(true);
     // only a leading one, and never the whole answer
     expect(same('de', 'Ich esse den Apfel', 'Ich esse Apfel')).toBe(false);
     expect(meaningKey('de', 'die')).toBe('die');

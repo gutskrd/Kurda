@@ -1,0 +1,8 @@
+{
+  "ios": {
+    "NSPhotoLibraryUsageDescription": "Hevalo laddar upp de foton du väljer som profilbild, gruppbild, meme, inlägg eller till din dag.",
+    "NSCameraUsageDescription": "Hevalo använder kameran för att ta de foton du väljer att dela och för att läsa de vänkoder du riktar den mot, och sparar bara de foton du delar.",
+    "NSMicrophoneUsageDescription": "Hevalo spelar in din röst när du trycker på spela in, för att lägga ut ett röstmeddelande eller spela upp din talövning för dig.",
+    "NSMotionUsageDescription": "Hevalo läser av hur du lutar och vrider telefonen så att hjorten på skärmen rör sig med dig, och sparar inget av det."
+  }
+}

@@ -12,6 +12,7 @@ const SWEARING: Record<string, string[]> = {
   en: ['fuck', 'shit', 'bitch', 'asshole', 'bastard'],
   ku: ['qûn', 'gû'],
   ckb: ['قوون', 'گوو'],
+  sv: ['jävla', 'skitstövel', 'horunge'],
   tr: ['piç', 'amk'],
   ar: ['عرص'],
   fa: ['حرامزاده', 'حرومزاده', 'بی‌ناموس', 'پدرسگ', 'دیوث'],
@@ -22,6 +23,7 @@ const SEXUAL: Record<string, string[]> = {
   en: ['cunt', 'dick'],
   ku: ['kîr', 'quz'],
   ckb: ['قەحبە'],
+  sv: ['fitta', 'knulla'],
   tr: ['sik', 'orospu'],
   ar: ['sharmuta', 'ayr', 'شرموطة', 'قحبة', 'منيوك', 'كس', 'زب'],
   fa: ['جنده', 'مادرجنده', 'کیر', 'کسکش'],
@@ -36,6 +38,7 @@ const HATE_WORDS = [
   ...['kike', 'kikes', 'gook', 'gooks', 'tranny', 'trannies'],
   ...['neger', 'nikker', 'nikkers', 'pédé', 'pédés', 'bicot', 'bicots'],
   ...['ibne', 'ibneler', 'kıro', 'kırolar'],
+  ...['svartskalle', 'svartskallar'],
 ];
 const HATE_STEMS = [
   'nigger',

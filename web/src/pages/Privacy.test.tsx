@@ -10,6 +10,7 @@ import { de } from '../i18n/de';
 import { es } from '../i18n/es';
 import { fr } from '../i18n/fr';
 import { nl } from '../i18n/nl';
+import { sv } from '../i18n/sv';
 import { tr } from '../i18n/tr';
 import { ar } from '../i18n/ar';
 import { fa } from '../i18n/fa';
@@ -18,7 +19,7 @@ import { Privacy } from './Privacy';
 
 afterEach(() => localStorage.clear());
 
-const CATALOGUES: Record<string, Catalogue> = { en, ku, ckb, de, es, fr, nl, tr, ar, fa };
+const CATALOGUES: Record<string, Catalogue> = { en, ku, ckb, de, es, fr, nl, sv, tr, ar, fa };
 
 describe('the privacy policy on keeping banned people out', () => {
   it('is written for every language the app speaks, in that language', () => {

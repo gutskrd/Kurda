@@ -16,6 +16,7 @@ import { fa } from './copy/fa.js';
 import { fr } from './copy/fr.js';
 import { ku } from './copy/ku.js';
 import { nl } from './copy/nl.js';
+import { sv } from './copy/sv.js';
 import { tr } from './copy/tr.js';
 
 /** Every line a push can be, each a title and a body whose `{slots}` are filled from the notice's data. */
@@ -99,7 +100,7 @@ export interface PushLanguage {
   badges?: Readonly<Record<string, string>>;
 }
 
-export const PUSH_COPY: Readonly<Record<AppLocale, PushLanguage>> = { en, ku, ckb, de, nl, fr, es, tr, ar, fa };
+export const PUSH_COPY: Readonly<Record<AppLocale, PushLanguage>> = { en, ku, ckb, de, nl, fr, es, sv, tr, ar, fa };
 
 /** Who a push goes to, as delivery reads them along with their phones. */
 export interface PushReader {

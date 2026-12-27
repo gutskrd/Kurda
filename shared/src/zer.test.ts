@@ -57,7 +57,7 @@ describe('what Zêr is worth', () => {
   });
 
   it('writes something for every app language', () => {
-    for (const locale of ['en', 'ku', 'de', 'es', 'tr', 'ar', 'fr', 'nl', 'ckb', 'fa']) {
+    for (const locale of ['en', 'ku', 'de', 'es', 'tr', 'ar', 'fr', 'nl', 'ckb', 'fa', 'sv']) {
       expect(formatZerValue(500, locale)).toMatch(/^≈ \S/);
       expect(formatZerValue(250, locale)).toMatch(/^≈ \S/);
     }

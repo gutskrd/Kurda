@@ -29,7 +29,7 @@ const STRINGS = require('../src/widget/widget-strings.json');
  * in the BCP 47 form, which Soranî needs (it has no two-letter code), and in
  * the folders Expo already makes for the app's languages (app.json `locales`).
  */
-const FOLDERS = { en: 'values', ku: 'values-b+ku', ckb: 'values-b+ckb', ar: 'values-b+ar', fa: 'values-b+fa', tr: 'values-b+tr', de: 'values-b+de', fr: 'values-b+fr', nl: 'values-b+nl', es: 'values-b+es' };
+const FOLDERS = { en: 'values', ku: 'values-b+ku', ckb: 'values-b+ckb', ar: 'values-b+ar', fa: 'values-b+fa', tr: 'values-b+tr', de: 'values-b+de', fr: 'values-b+fr', nl: 'values-b+nl', sv: 'values-b+sv', es: 'values-b+es' };
 
 /** A string as an Android resource holds it: XML-escaped, and Android's own quoting for an apostrophe, a quote or a leading @ or ?. */
 function resourceText(text) {

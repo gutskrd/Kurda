@@ -8,7 +8,7 @@ import { westernDigits } from './digits.js';
 import { APP_LOCALES, LOCALES_IN_REVIEW } from './locales.js';
 import { INVISIBLE } from './kurdish-text.js';
 
-export const LESSON_LANGS = ['en', 'de', 'nl', 'fr', 'es', 'tr', 'ar', 'fa', 'ckb'] as const;
+export const LESSON_LANGS = ['en', 'de', 'nl', 'fr', 'es', 'sv', 'tr', 'ar', 'fa', 'ckb'] as const;
 export type LessonLang = (typeof LESSON_LANGS)[number];
 
 export function isLessonLang(value: unknown): value is LessonLang {
@@ -73,6 +73,7 @@ const LEADING_ARTICLES: Readonly<Partial<Record<LessonLang, ReadonlySet<string>>
   nl: new Set(['de', 'het', 'een']),
   fr: new Set(['le', 'la', 'les', 'l', 'un', 'une']),
   es: new Set(['el', 'la', 'los', 'las', 'un', 'una']),
+  sv: new Set(['en', 'ett']),
   fa: new Set(['یک']),
 };
 
@@ -136,6 +137,10 @@ function wordKey(lang: LessonLang, word: string, loose: boolean): string {
       // The circumflex of "kâr" is optional; ç ğ ı ö ş ü are letters, forgiven only as a slip.
       w = loose ? unaccented(w).replace(/ı/g, 'i') : unaccented(w, /^\P{M}(?!̂)\p{M}+$/u);
       break;
+    case 'sv':
+      // å ä ö are letters of their own, and the accent of "idé" is optional.
+      w = loose ? unaccented(w) : unaccented(w, /^(a\u030A|[ao]\u0308)$/u);
+      break;
     case 'nl':
       w = w.replace(/ĳ/g, 'ij');
       if (loose) w = unaccented(w);
@@ -180,7 +185,7 @@ function withoutArticle(lang: LessonLang, words: string[]): string[] {
 /**
  * A typed meaning as it is graded in a lesson language other than English: two answers with one key are the same
  * answer. Case (Turkish dotted and dotless i included), punctuation, spacing and invisible marks never count; German ß
- * is ss and ä ö ü may be written ae oe ue; French and Spanish accents are optional; a leading article is left out; Arabic
+ * is ss and ä ö ü may be written ae oe ue; French and Spanish accents are optional, and so is the Swedish é; a leading article is left out; Arabic
  * short vowels and tatweel go, alef with hamza is alef, ى is ي and a final ة is ه; Persian takes the same letters as one
  * and joins the parts of a word (می‌خورم, می خورم); Soranî reads the yeh and kaf of other keyboards as its own and keeps
  * ە apart from ه.
@@ -190,7 +195,7 @@ export function meaningKey(lang: LessonLang, text: string): string {
 }
 
 /**
- * The same with every accent and mark forgiven (umlauts, ñ, Turkish ç ğ ı ö ş ü), an Arabic word's accusative alef, and
+ * The same with every accent and mark forgiven (umlauts, ñ, Swedish å ä ö, Turkish ç ğ ı ö ş ü), an Arabic word's accusative alef, and
  * Persian letters that sound alike: an answer that matches only this way is right with a slip, as a Kurdish answer missing its ê or ş is.
  */
 export function meaningLooseKey(lang: LessonLang, text: string): string {

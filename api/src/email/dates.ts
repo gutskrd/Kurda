@@ -6,7 +6,7 @@ import { persianDigits, type AppLocale } from '@kurda/shared';
  * (ديسمبر or كانون الأول), so those three get the day, month and year in figures. Persian names the Gregorian months the
  * apps show, not the Solar Hijri ones its locale data starts from.
  */
-const NAMED_MONTHS: Partial<Record<AppLocale, string>> = { en: 'en-GB', de: 'de-DE', nl: 'nl-NL', fr: 'fr-FR', es: 'es-ES', tr: 'tr-TR', fa: 'fa-u-ca-gregory' };
+const NAMED_MONTHS: Partial<Record<AppLocale, string>> = { en: 'en-GB', de: 'de-DE', nl: 'nl-NL', fr: 'fr-FR', es: 'es-ES', sv: 'sv-SE', tr: 'tr-TR', fa: 'fa-u-ca-gregory' };
 
 const pad = (n: number): string => String(n).padStart(2, '0');
 

@@ -34,6 +34,11 @@ const RULES: Record<Exclude<AppLocale, 'en'>, Readonly<Record<string, string>>> 
     privateInfo: 'Privégegevens delen', harassment: 'Pesten of intimidatie', spam: 'Oplichting of spam', copyright: 'Kopieert het werk van iemand anders',
     impersonation: 'Doet zich voor als iemand anders', other: 'Iets anders',
   },
+  sv: {
+    childSafety: 'Ett barn utsätts för fara', selfHarm: 'Någon kan göra sig själv illa', violence: 'Hot om våld', sexual: 'Sexuellt innehåll eller nakenhet', hate: 'Hat',
+    privateInfo: 'Sprider privata uppgifter', harassment: 'Mobbning eller trakasserier', spam: 'Bluff eller skräppost', copyright: 'Kopierar någon annans verk',
+    impersonation: 'Utger sig för att vara någon annan', other: 'Något annat',
+  },
   fr: {
     childSafety: 'Un enfant est mis en danger', selfHarm: 'Quelqu’un pourrait se faire du mal', violence: 'Menaces de violence', sexual: 'Contenu sexuel ou nudité', hate: 'Haine',
     privateInfo: 'Partage d’informations privées', harassment: 'Harcèlement', spam: 'Arnaque ou spam', copyright: 'Copie le travail de quelqu’un d’autre',
@@ -118,6 +123,15 @@ const CONTENT: Record<Exclude<AppLocale, 'en'>, ContentWords> = {
       'Je berichten, reacties, afbeeldingen en profiel zijn verwijderd. Ze worden zes maanden vertrouwelijk bewaard voor het geval je om een herbeoordeling vraagt, en daarna definitief gewist.',
     messages: ' Je privéberichten worden ook als verwijderd getoond.',
   },
+  sv: {
+    keep: 'Det du har delat ligger kvar och visas som innehåll från ett konto som inte är tillgängligt.',
+    hide: {
+      suspension: 'Dina inlägg, kommentarer, bilder och din profil är dolda för alla tills avstängningen är slut.',
+      ban: 'Dina inlägg, kommentarer, bilder och din profil är dolda för alla.',
+    },
+    remove: 'Dina inlägg, kommentarer, bilder och din profil har tagits bort. De förvaras konfidentiellt i sex månader ifall du begär en omprövning och raderas sedan för gott.',
+    messages: ' Dina privata meddelanden visas också som borttagna.',
+  },
   fr: {
     keep: 'Ce que tu as partagé reste en ligne, affiché comme venant d’un compte indisponible.',
     hide: {
@@ -200,6 +214,11 @@ const REVIEW: Record<AppLocale, Record<SanctionOrigin, readonly [string, string]
     report: ['Dit kwam uit een melding van een ander lid, en een mens heeft het bekeken.', 'Dit kwam uit een melding van een ander lid. Nog geen mens heeft het bekeken.'],
     automatic: ['Dit kwam uit onze automatische controles, en een mens heeft het bekeken.', 'Dit kwam uit onze automatische controles. Nog geen mens heeft het bekeken.'],
     moderator: ['Dit kwam van de Hevalo-moderatie, en een mens heeft het bekeken.', 'Dit kwam van de Hevalo-moderatie. Nog geen mens heeft het bekeken.'],
+  },
+  sv: {
+    report: ['Det här kom från en anmälan av en annan medlem, och en människa har granskat det.', 'Det här kom från en anmälan av en annan medlem. Ingen människa har granskat det än.'],
+    automatic: ['Det här kom från våra automatiska kontroller, och en människa har granskat det.', 'Det här kom från våra automatiska kontroller. Ingen människa har granskat det än.'],
+    moderator: ['Det här kom från en moderator på Hevalo, och en människa har granskat det.', 'Det här kom från en moderator på Hevalo. Ingen människa har granskat det än.'],
   },
   fr: {
     report: ['Cela fait suite au signalement d’un autre membre, et une personne a examiné le dossier.', 'Cela fait suite au signalement d’un autre membre. Personne n’a encore examiné le dossier.'],
