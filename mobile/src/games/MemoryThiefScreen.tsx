@@ -308,7 +308,6 @@ function MemoryBoard({ round, dialect }: { round: Round; dialect: GameDialect })
   useEffect(() => {
     if (phase !== 'vanish') return;
     AccessibilityInfo.announceForAccessibility(t('games.memory.vanished', { n: item.gaps }));
-    haptic('tap');
     const ms = reduce ? 0 : VANISH_MS + VANISH_STEP_MS * Math.max(0, item.gaps - 1);
     const next = setTimeout(() => setPhase('restore'), ms);
     return () => clearTimeout(next);

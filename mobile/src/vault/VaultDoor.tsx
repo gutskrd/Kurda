@@ -11,7 +11,6 @@ import {
   type VaultDoorPart,
 } from '@kurda/shared';
 import { useReducedMotion } from '../a11y/useReducedMotion';
-import { haptic } from '../feedback/haptics';
 import { pointOrigin } from '../theme/turnPoint';
 
 type Motion = Animated.WithAnimatedObject<ViewStyle>;
@@ -31,7 +30,7 @@ function styleOf(keys: readonly GiftLoopKey[], clock: Animated.Value): Motion {
 /**
  * Xezîne's door (shared art/vault-door.ts), decorative beside the words that name it. `locked` hangs it on the member's
  * padlock; `open` stands it open on the room, and with `play` the latch lifts and the leaves swing in first, once, as the
- * vault is entered, felt as the latch lifts and as it stands open. Under Reduce Motion the open door only fades in.
+ * vault is entered. Under Reduce Motion the open door only fades in.
  */
 export function VaultDoor({ state, size, play = false, testID }: { state: 'locked' | 'open'; size: number; play?: boolean; testID?: string }): React.JSX.Element {
   const reduce = useReducedMotion();
@@ -47,11 +46,7 @@ export function VaultDoor({ state, size, play = false, testID }: { state: 'locke
       const opening = vaultOpenPlay();
       const run = Animated.timing(clock, { toValue: 1, duration: opening.ms, easing: Easing.linear, useNativeDriver: true, isInteraction: false });
       run.start();
-      const timers = opening.haptics.map((beat) => setTimeout(() => haptic(beat.event), beat.ms));
-      return () => {
-        run.stop();
-        timers.forEach(clearTimeout);
-      };
+      return () => run.stop();
     }
     const shown = Animated.timing(fade, { toValue: 1, duration: VAULT_OPEN_REDUCED_MS, useNativeDriver: true });
     shown.start();

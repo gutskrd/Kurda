@@ -3,6 +3,7 @@ import { Animated, StyleSheet, View } from 'react-native';
 import { IMPOSTOR_POINTS, couchReveal, couchScores, couchTotals, meaningShown, type CouchState } from '@kurda/shared';
 import { useReducedMotion } from '../a11y/useReducedMotion';
 import { haptic } from '../feedback/haptics';
+import { playSound } from '../feedback/sounds';
 import { DealRefused, type DealRefusal } from '../games/DealRefused';
 import { RoundPlayed, type DailyRound } from '../games/dailyRound';
 import { useI18n } from '../i18n/I18nContext';
@@ -52,7 +53,9 @@ export function CouchReveal({
   const reveal = couchReveal(game);
   const won = reveal ? reveal.endedBy !== 'escaped' : false;
   useEffect(() => {
-    haptic(won ? 'celebrate' : 'wrong');
+    // The impostor getting away is how the round ended, not somebody's mistake.
+    haptic(won ? 'celebrate' : 'tap');
+    playSound(won ? 'reward' : 'round');
     if (reduce) {
       turn.setValue(1);
       return;

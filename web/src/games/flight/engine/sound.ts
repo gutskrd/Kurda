@@ -1,19 +1,47 @@
+import COO from './sounds/coo.m4a';
+import MISS from './sounds/miss.m4a';
+import RUSH from './sounds/rush.m4a';
+import STRING_HIGH from './sounds/string-high.m4a';
+import STRING_LOW from './sounds/string-low.m4a';
+import WIND from './sounds/wind.m4a';
+
 /**
- * The flight's sound, made in the browser rather than played from files: a soft wind under the flight, a chime that
- * climbs with the streak, a low note for a miss, the rush of air through a cloud and a pigeon's coo. Nothing is made
- * until the first touch or key, since browsers keep sound shut until then, and nothing is heard while muted.
+ * The flight's sound, out of recordings of real things (mobile/scripts/recordings): a soft wind under the flight, a
+ * plucked string that climbs with the streak, a stopped one for a miss, the rush of air through a cloud and a wood
+ * pigeon's coo. Nothing is loaded until the first touch or key, since browsers keep sound shut until then, and nothing
+ * is heard while muted.
  */
 
 type AudioContextClass = typeof AudioContext;
 
-/** The pentatonic steps a streak's chimes climb. */
-const SCALE = [523.25, 587.33, 659.25, 783.99, 880, 1046.5, 1174.66, 1318.51, 1567.98];
+const FILES = { wind: WIND, low: STRING_LOW, high: STRING_HIGH, miss: MISS, rush: RUSH, coo: COO };
+type Recording = keyof typeof FILES;
+
+/** The steps a streak's strings climb, as the string plucked and how much faster it plays: D E F♯ A B, twice over. */
+const SCALE: readonly (readonly [Recording, number])[] = [
+  ['low', 1],
+  ['low', 1.1225],
+  ['low', 1.2599],
+  ['high', 1],
+  ['high', 1.1225],
+  ['high', 1.3348],
+  ['high', 1.4983],
+  ['high', 1.6818],
+  ['high', 2],
+];
+
+/** Where the wind's file repeats, in seconds: it carries a little of the loop on either side (generate-sounds.mjs). */
+const WIND_FROM = 0.15;
+const WIND_TO = 5.15;
+/** How loud the wind blows under the flight, and as it swells in a dive. */
+export const WIND_FLYING = 0.05;
+const WIND_DIVE = 0.14;
 
 export class FlightSound {
   private ctx: AudioContext | null = null;
+  private readonly heard = new Map<Recording, AudioBuffer>();
   private wind: GainNode | null = null;
   private windSource: AudioBufferSourceNode | null = null;
-  private noise: AudioBuffer | null = null;
   private windLevel = 0;
   private closed = false;
 
@@ -36,32 +64,41 @@ export class FlightSound {
         this.ctx = null;
         return;
       }
-      this.startWind(this.ctx);
+      void this.load(this.ctx);
     }
     if (this.ctx.state === 'suspended') void this.ctx.resume().catch(() => undefined);
   }
 
-  /** Brown noise through a low-pass filter, looped: the wind the pigeon flies in. */
+  /** Reads every recording, each ready as it arrives; one that cannot be read is only missed. */
+  private async load(a: AudioContext): Promise<void> {
+    await Promise.all(
+      (Object.keys(FILES) as Recording[]).map(async (name) => {
+        try {
+          const file = await fetch(FILES[name]);
+          if (!file.ok) return;
+          this.heard.set(name, await a.decodeAudioData(await file.arrayBuffer()));
+          if (name === 'wind') this.startWind(a);
+        } catch {
+          // The flight goes on without it.
+        }
+      }),
+    );
+  }
+
   private startWind(a: AudioContext): void {
-    const len = a.sampleRate * 2;
-    const buf = a.createBuffer(1, len, a.sampleRate);
-    const d = buf.getChannelData(0);
-    let last = 0;
-    for (let i = 0; i < len; i++) {
-      last = (last + 0.02 * (Math.random() * 2 - 1)) / 1.02;
-      d[i] = last * 3.5;
-    }
+    const buffer = this.heard.get('wind');
+    if (this.closed || !buffer) return;
     const src = a.createBufferSource();
-    const lp = a.createBiquadFilter();
-    src.buffer = buf;
+    src.buffer = buffer;
     src.loop = true;
-    lp.type = 'lowpass';
-    lp.frequency.value = 420;
+    src.loopStart = WIND_FROM;
+    src.loopEnd = WIND_TO;
     this.wind = a.createGain();
     this.wind.gain.value = 0;
-    src.connect(lp).connect(this.wind).connect(a.destination);
-    src.start();
+    src.connect(this.wind).connect(a.destination);
+    src.start(0, WIND_FROM);
     this.windSource = src;
+    this.setWind(this.windLevel);
   }
 
   setMuted(muted: boolean): void {
@@ -96,95 +133,68 @@ export class FlightSound {
     this.ctx = null;
     this.wind = null;
     this.windSource = null;
+    this.heard.clear();
   }
 
-  private live(): AudioContext | null {
-    return this.muted || this.closed ? null : this.ctx;
-  }
-
-  tone(freq: number, when: number, vol: number, decay: number, type: OscillatorType = 'sine', glide = 0): void {
-    const a = this.live();
-    if (!a) return;
-    const o = a.createOscillator();
+  /** Plays a recording `when` seconds from now, at `rate` times its own speed and pitch. */
+  private play(name: Recording, vol: number, when = 0, rate = 1): void {
+    const a = this.ctx;
+    const buffer = this.heard.get(name);
+    if (!a || !buffer || this.muted || this.closed) return;
+    const src = a.createBufferSource();
     const g = a.createGain();
-    const t = a.currentTime + when;
-    o.type = type;
-    o.frequency.setValueAtTime(freq, t);
-    if (glide) o.frequency.exponentialRampToValueAtTime(freq * glide, t + decay);
-    g.gain.setValueAtTime(0, t);
-    g.gain.linearRampToValueAtTime(vol, t + 0.012);
-    g.gain.exponentialRampToValueAtTime(0.0001, t + decay);
-    o.connect(g).connect(a.destination);
-    o.start(t);
-    o.stop(t + decay + 0.05);
+    src.buffer = buffer;
+    src.playbackRate.value = rate;
+    g.gain.value = vol;
+    src.connect(g).connect(a.destination);
+    src.start(a.currentTime + when);
   }
 
-  /** A right answer: a bell a step higher for each in the streak, with a brighter shimmer on a golden cloud. */
+  private string(step: number, vol: number, when = 0): void {
+    const [name, rate] = SCALE[Math.min(SCALE.length - 1, Math.max(0, step))]!;
+    this.play(name, vol, when, rate);
+  }
+
+  /** A right answer: a string a step higher for each in the streak, answered by the ones above it on a golden cloud. */
   chime(step: number, golden: boolean): void {
-    const f = SCALE[Math.min(SCALE.length - 1, Math.max(0, step))]!;
-    this.tone(f, 0, 0.14, 1.1);
-    this.tone(f * 2, 0, 0.035, 0.7);
-    this.tone(f * 1.5, 0.07, 0.05, 0.9);
-    if (golden) {
-      this.tone(f * 1.25, 0.12, 0.06, 1);
-      this.tone(f * 2, 0.2, 0.05, 1.2);
-    }
+    this.string(step, 0.5);
+    if (!golden) return;
+    this.string(step + 2, 0.4, 0.09);
+    this.string(step + 4, 0.4, 0.18);
   }
 
   miss(): void {
-    this.tone(246.94, 0, 0.07, 0.5, 'triangle', 0.8);
+    this.play('miss', 0.4);
   }
 
   /** A friend joins the flock. */
   join(): void {
-    this.tone(1318.51, 0, 0.05, 0.6);
-    this.tone(1567.98, 0.09, 0.05, 0.7);
+    this.string(5, 0.2);
+    this.string(6, 0.2, 0.09);
   }
 
   /** A goal met. */
   goal(): void {
-    this.tone(1046.5, 0, 0.05, 0.5);
-    this.tone(1567.98, 0.09, 0.045, 0.7);
+    this.string(3, 0.25);
+    this.string(6, 0.25, 0.1);
   }
 
   coo(): void {
-    this.tone(330, 0, 0.05, 0.28, 'sine', 0.82);
-    this.tone(300, 0.2, 0.045, 0.34, 'sine', 0.8);
+    this.play('coo', 0.35);
   }
 
-  /** Air rushing past: band-passed noise sweeping from one pitch to another. */
-  rush(f0: number, f1: number, vol: number, len: number): void {
-    const a = this.live();
-    if (!a) return;
-    if (!this.noise) {
-      this.noise = a.createBuffer(1, a.sampleRate * 0.8, a.sampleRate);
-      const d = this.noise.getChannelData(0);
-      for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
-    }
-    const src = a.createBufferSource();
-    const bp = a.createBiquadFilter();
-    const g = a.createGain();
-    const t = a.currentTime;
-    src.buffer = this.noise;
-    bp.type = 'bandpass';
-    bp.Q.value = 0.9;
-    bp.frequency.setValueAtTime(f0, t);
-    bp.frequency.exponentialRampToValueAtTime(f1, t + len);
-    g.gain.setValueAtTime(0, t);
-    g.gain.linearRampToValueAtTime(vol, t + 0.025);
-    g.gain.exponentialRampToValueAtTime(0.0001, t + len);
-    src.connect(bp).connect(g).connect(a.destination);
-    src.start(t);
-    src.stop(t + len + 0.05);
+  /** Air rushing past, higher (`rate` above 1) as the pigeon climbs through it and lower as it falls. */
+  rush(rate: number, vol: number): void {
+    this.play('rush', vol, 0, rate);
   }
 
   /** The wind swells as the pigeon dives, and settles again. */
   swoosh(): void {
-    const a = this.live();
-    if (!a || !this.wind) return;
+    const a = this.ctx;
+    if (!a || !this.wind || this.muted) return;
     const t = a.currentTime;
     this.wind.gain.cancelScheduledValues(t);
-    this.wind.gain.setTargetAtTime(0.12, t, 0.08);
+    this.wind.gain.setTargetAtTime(WIND_DIVE, t, 0.08);
     this.wind.gain.setTargetAtTime(this.windLevel, t + 0.6, 0.4);
   }
 }

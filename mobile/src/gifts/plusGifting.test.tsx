@@ -311,7 +311,8 @@ describe('the send moment', () => {
   it('drops the box over the gift, ties it and sends it off with its trail under “On its way to Rojda”, felt as it lands and as it goes', async () => {
     resetHaptics();
     const felt: string[] = [];
-    const off = onHaptic((e) => felt.push(e));
+    const heard: string[] = [];
+    const quiet = [onHaptic((e) => felt.push(e)), onSound((file) => heard.push(file))];
     const onDone = vi.fn();
     try {
       renderWithProviders(<GiftSendAnimation tier="rare" item={{ sku: 'gift-gul', assetUrl: '/cosmetics/gifts/gul.png' }} caption="On its way to Rojda" onDone={onDone} />);
@@ -321,8 +322,9 @@ describe('the send moment', () => {
       expect(onDone).not.toHaveBeenCalled();
       await waitFor(() => expect(felt).toEqual(['tap', 'select']), { timeout: 2000 });
       await waitFor(() => expect(onDone).toHaveBeenCalledOnce(), { timeout: 2000 });
+      expect(heard).toEqual(['gift-away']);
     } finally {
-      off();
+      quiet.forEach((stop) => stop());
     }
   });
 
@@ -353,7 +355,7 @@ describe('the send moment', () => {
       expect(screen.queryAllByTestId('gift-send-trail')).toHaveLength(0);
       expect(screen.getByText('On its way to Rojda')).toBeTruthy();
       await waitFor(() => expect(onDone).toHaveBeenCalledOnce(), { timeout: 2000 });
-      expect(felt).toEqual([]);
+      expect(felt).toEqual(['tap']);
     } finally {
       off();
     }

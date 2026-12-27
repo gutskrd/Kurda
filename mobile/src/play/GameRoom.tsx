@@ -22,6 +22,7 @@ import { RematchPanel } from './RematchPanel';
 import { TeamPicker } from './TeamPicker';
 import type { GameViewHandle } from './useGameView';
 import { Verdict } from './Verdict';
+import { useEndedHere } from './useEndedHere';
 import { useCelebrationHold } from '../badges/BadgeCelebrationHost';
 import { Loading } from '../theme/Loading';
 import { SheetSlot } from '../theme/SheetSlot';
@@ -50,6 +51,8 @@ interface GameRoomProps<Board> {
   ending?: (view: MultiView<Board>) => ReactNode;
   /** The headline for the viewer when the game has its own ("You caught the impostor!"); otherwise won or over by place. */
   verdict?: (view: MultiView<Board>) => { won: boolean; label: string } | null;
+  /** Whether the viewer beat their own best, which is celebrated as a win is. */
+  best?: (view: MultiView<Board>) => boolean;
   scoreOf: (result: MultiResult, view: MultiView<Board>) => string;
   /** The room tells a host who only runs the game that they are watching; false where the board says so itself. */
   hostNote?: boolean;
@@ -79,6 +82,7 @@ export function GameRoom<Board>({
   playing,
   ending,
   verdict,
+  best,
   scoreOf,
   hostNote = true,
   child = false,
@@ -95,6 +99,7 @@ export function GameRoom<Board>({
   // A badge waits while the end of the game is read, so it never covers the reveal.
   const [dwelt, setDwelt] = useState(false);
   const finished = view?.status === 'finished';
+  const endedHere = useEndedHere(id, view?.status === 'active', finished);
   useCelebrationHold(finished && !dwelt);
   useEffect(() => {
     if (!finished) return;
@@ -263,7 +268,7 @@ export function GameRoom<Board>({
   return (
     <GlassCard>
       <View style={styles.card}>
-        <Verdict won={own ? own.won : mine?.place === 1}>{own?.label ?? (mine?.place === 1 ? t('games.youWon') : t('play.room.over'))}</Verdict>
+        <Verdict won={own ? own.won : mine?.place === 1} live={endedHere} best={best?.(shown) ?? false}>{own?.label ?? (mine?.place === 1 ? t('games.youWon') : t('play.room.over'))}</Verdict>
         {ending?.(shown)}
         <View style={styles.stretch} accessibilityLabel={t('play.room.results')}>
           {(view.results ?? []).map((r) => {

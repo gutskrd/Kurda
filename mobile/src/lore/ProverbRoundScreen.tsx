@@ -16,6 +16,7 @@ import { describeError } from '../api/errors';
 import type { ApiError } from '../api/types';
 import { useAuth } from '../auth/AuthContext';
 import { haptic } from '../feedback/haptics';
+import { playSound } from '../feedback/sounds';
 import { feelVerdict } from '../feedback/verdict';
 import { Stones, nextOpen } from '../games/SoloGameShell';
 import { useI18n } from '../i18n/I18nContext';
@@ -118,6 +119,7 @@ export function ProverbRoundScreen({ dialect, mode: asked, onExit }: { dialect: 
     setOpen(null);
     setPhase('results');
     if (res.data.learningCounted) haptic('celebrate');
+    playSound('round');
   };
 
   const start = async (): Promise<void> => {

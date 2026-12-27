@@ -115,7 +115,7 @@ describe('createReactionGate', () => {
 
 describe('when and who', () => {
   it('times a verdict’s line in the model recording’s slot and a celebration’s once its words land', () => {
-    expect(reactionDelayMs('verdict', false)).toBe(350);
+    expect(reactionDelayMs('verdict', false)).toBe(500);
     expect(reactionDelayMs('celebration', false)).toBe(740);
     expect(reactionDelayMs('celebration', true)).toBe(200);
   });

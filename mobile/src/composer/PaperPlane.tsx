@@ -2,6 +2,7 @@ import { useEffect, useEffectEvent, useMemo, useRef, useState } from 'react';
 import { Animated, Easing, StyleSheet, View, useWindowDimensions } from 'react-native';
 import Svg, { ClipPath, Defs, Ellipse, G, Path, RadialGradient, Rect, Stop } from 'react-native-svg';
 import { haptic } from '../feedback/haptics';
+import { playSound } from '../feedback/sounds';
 import { timing } from '../theme/animate';
 
 /**
@@ -288,6 +289,7 @@ export function PaperPlane({ from, colors, stage, onDone }: PaperPlaneProps): Re
         bob.stopAnimation();
         if (!alive.current || runs.current !== 0) return;
         haptic('correct');
+        playSound('post-away');
         Animated.parallel([
           timing(flyX, screen.width * 0.75, FLY_MS, { easing: Easing.in(Easing.cubic) }),
           Animated.sequence([

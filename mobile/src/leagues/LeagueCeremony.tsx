@@ -100,10 +100,9 @@ export function LeagueCeremony({
     parts.push(timing(words, 1, plan.detailsMs, { delay: plan.travel ? LAND_MS + 120 : 0 }));
     const run = Animated.parallel(parts);
     run.start();
-    // The emblem landing: a new league or the trophy is celebrated; otherwise a knock, only when it travelled to get there.
+    // The emblem landing: a new league or the trophy is celebrated. Staying or going down lands quietly.
     const land = (): void => {
-      if (!burstKind) return haptic('tap');
-      if (cheered.current) return;
+      if (!burstKind || cheered.current) return;
       cheered.current = true;
       haptic('celebrate');
       playSound('reward');

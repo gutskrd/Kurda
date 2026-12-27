@@ -24,6 +24,8 @@ import type { ApiError, ApiResult } from '../api/types';
 import { describeError } from '../api/errors';
 import { GuestWall, useAccountGate } from '../auth/AccountGate';
 import { haptic } from '../feedback/haptics';
+import { playSound } from '../feedback/sounds';
+import { feelVerdict } from '../feedback/verdict';
 import { leftResults } from '../feedback/gameFinished';
 import { useI18n } from '../i18n/I18nContext';
 import { clockText } from '../i18n/format';
@@ -324,8 +326,13 @@ function TableBoard({ view, skew, move, reports }: { view: TableView; skew: numb
     if (!res.ok) return setError(moveError(res.error, t));
     if (body.kind !== 'guess') return;
     const correct = res.data.outcome.correct === true;
-    haptic(correct ? 'celebrate' : 'wrong');
-    if (!correct) setMissed(body.tile);
+    if (correct) {
+      haptic('celebrate');
+      playSound('correct');
+      return;
+    }
+    feelVerdict(false);
+    setMissed(body.tile);
   };
 
   const waitingFor =

@@ -31,6 +31,7 @@ import { MissedRhymes, wordDirection, wordLanguage, type RhymeHint, type WordMea
 import { KeyBar } from '../keyboard/KeyBar';
 import { PromptHelp, useRhymeTyping } from './rhymeParts';
 import { useQuietInvites } from '../play/quietInvites';
+import { useEndedHere } from '../play/useEndedHere';
 import { isRhymeOffered, offeredRhymeDialects, openingRhymeDialect, useRhymeOffered } from './availability';
 import type { Dialect } from './matchApi';
 import { dialectNameKey } from '../i18n/dialectName';
@@ -123,6 +124,11 @@ export function RhymeTrainingScreen({ onExit }: { onExit: () => void }): React.J
   const running = game?.status === 'active';
   const finished = game != null && (game.status === 'ended' || remaining <= 0);
   useQuietInvites(running && !finished);
+  // Its own best is heard as it is passed, so the end is only the end.
+  const endedHere = useEndedHere(game?.id ?? '', running && !finished, finished);
+  useEffect(() => {
+    if (endedHere) playSound('round');
+  }, [endedHere]);
 
   const runShake = shake.run;
   const newBest = game !== null && beatsBest(game.score, game.best);

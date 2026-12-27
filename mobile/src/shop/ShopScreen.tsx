@@ -26,6 +26,7 @@ import {
 } from '@kurda/shared';
 import { useAuth } from '../auth/AuthContext';
 import { haptic } from '../feedback/haptics';
+import { playSound } from '../feedback/sounds';
 import { describeError, isMaintenance } from '../api/errors';
 import { sayNotSaved, useIntents } from '../api/optimistic';
 import { kept, useKept } from '../api/kept';
@@ -256,8 +257,9 @@ export function ShopScreen({ onExit, onEarnMore, getZer = false }: { onExit: () 
       buying.current = false;
       setBusy(false);
       if (res.ok) {
-        // It is yours: felt as it lands, as a failed purchase is.
+        // It is yours: felt and heard as it lands, as a failed purchase is felt.
         haptic('tap');
+        playSound('bought');
         // Said in the sheet it was bought from, where its picture pops and the purse counts down; a system alert would
         // be a second thing to dismiss.
         setBought(item.sku);
@@ -298,6 +300,7 @@ export function ShopScreen({ onExit, onEarnMore, getZer = false }: { onExit: () 
       setBusy(false);
       if (res.ok) {
         haptic('tap');
+        playSound('bought');
         const left = res.data.balance;
         setBalances((b) => ({ ...b, zer: left }));
         setOpenBundle(null);

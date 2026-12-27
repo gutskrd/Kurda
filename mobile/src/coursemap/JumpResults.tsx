@@ -53,7 +53,7 @@ export function JumpResults({
     if (passed) {
       haptic('celebrate');
       playSound('complete');
-    }
+    } else playSound('round');
     AccessibilityInfo.announceForAccessibility?.(title);
   });
   // Only once, when the result opens.

@@ -18,7 +18,6 @@ import {
 import { useAuth } from '../auth/AuthContext';
 import type { ApiError } from '../api/types';
 import { useReducedMotion } from '../a11y/useReducedMotion';
-import { haptic } from '../feedback/haptics';
 import { formatNumber } from '../i18n/format';
 import { useI18n } from '../i18n/I18nContext';
 import type { RootNavigation } from '../navigation/rootStack';
@@ -280,7 +279,7 @@ function Meter({ allowance }: { allowance: VaultAllowance }): React.JSX.Element 
       return;
     }
     const run = Animated.timing(level, { toValue: share, duration: 500, easing: Easing.out(Easing.cubic), useNativeDriver: true });
-    run.start(({ finished }) => finished && haptic('select'));
+    run.start();
     return () => run.stop();
   }, [share, reduce, level]);
 

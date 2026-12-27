@@ -13,6 +13,7 @@ import { ClayButton } from '../../theme/glass';
 import { Icon } from '../../theme/Icon';
 import { AnswerMotion, DrawnCheck, heldDim } from '../../theme/MotionParts';
 import { haptic } from '../../feedback/haptics';
+import { feelVerdict } from '../../feedback/verdict';
 import { useTheme } from '../../theme/ThemeProvider';
 import { display } from '../../theme/fonts';
 import { radii, spacing, typography } from '../../theme/tokens';
@@ -77,8 +78,9 @@ export function Reveal({
     if (!r || said.current === r.index) return;
     said.current = r.index;
     announce(revealAnnouncement(r.myCorrect, right, t));
-    // A haptic for the verdict on your answer; none when you gave none.
-    if (r.myCorrect !== null) haptic(r.myCorrect ? 'correct' : 'wrong');
+    // The verdict on your answer, and nothing when you gave none. Only a right one is heard: a miss is yours to know.
+    if (r.myCorrect) feelVerdict(true);
+    else if (r.myCorrect === false) haptic('wrong');
   }, [r, right, announce, t]);
 
   if (!r) return null;

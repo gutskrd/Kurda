@@ -238,6 +238,7 @@ export function WordleScreen({ onExit }: { onExit: () => void }): React.JSX.Elem
     if (!game || game.status !== 'playing' || submitting) return;
     if (draft.length !== game.targetLength) {
       setNote(t('games.wordle.enterLetters', { count: game.targetLength }));
+      haptic('wrong');
       shake.run();
       return;
     }
@@ -268,6 +269,7 @@ export function WordleScreen({ onExit }: { onExit: () => void }): React.JSX.Elem
             ? t('games.wordle.wrongLength')
             : describeError(res.error, t),
       );
+      haptic('wrong');
       shake.run();
     }
   }, [client, game, draft, submitting, loadStats, t, remember, shake]);

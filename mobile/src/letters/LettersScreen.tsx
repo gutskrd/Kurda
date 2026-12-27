@@ -56,6 +56,7 @@ import { useReport } from '../reports/ask';
 import { describeError } from '../api/errors';
 import type { ApiError } from '../api/types';
 import { haptic } from '../feedback/haptics';
+import { playSound } from '../feedback/sounds';
 import { LetterWindow, letterViewHeight, type WindowScene } from './LetterWindow';
 import { BirdBadge, LetterSheet } from './LetterParts';
 import { LetterPage } from './LetterPage';
@@ -330,6 +331,7 @@ export function LettersScreen({ onExit, bird, onBirdUsed }: { onExit: () => void
       return;
     }
     haptic('tap');
+    playSound('letter-seal');
     keepDraft(who, NEW_LETTER, null);
     setKept(null);
     apply((l) => lookAfterSend(l, data.bird, res.data));
@@ -391,7 +393,8 @@ export function LettersScreen({ onExit, bird, onBirdUsed }: { onExit: () => void
       home.reload();
       return;
     }
-    haptic('celebrate');
+    haptic('correct');
+    playSound('letter-seal');
     keepDraft(who, visitorDraft(came.letter.id), null);
     setHeldSent(isHeld(res.data.letter));
     // Your letter drops onto the sill, their bird takes it home, and the birds chirp to each other.
@@ -453,7 +456,10 @@ export function LettersScreen({ onExit, bird, onBirdUsed }: { onExit: () => void
     if (l.landing?.spot === spot && !l.landing.item.landed) letter = l.landing.item.letterId || null;
     else if (spot === 'own' && !l.landing && l.returned && !l.returned.landed) letter = l.returned.letterId;
     const bringing = (l.landing?.spot === spot && !l.landing.item.landed) || (spot === 'own' && !l.landing && l.returned !== null && !l.returned.landed);
-    if (bringing && seen && !reduce) haptic('tap');
+    if (bringing && seen && !reduce) {
+      haptic('tap');
+      playSound('letter-here');
+    }
     if (letter) tellLanded([letter]);
   };
 
@@ -529,7 +535,8 @@ export function LettersScreen({ onExit, bird, onBirdUsed }: { onExit: () => void
       home.reload();
       return;
     }
-    haptic('celebrate');
+    haptic('tap');
+    if (res.ok && res.data.zer < data.zer) playSound('bought');
     setChanging(false);
     setPicked(null);
     apply((l) => lookAfterBirdChosen(l, res.ok ? res.data.bird : pick));

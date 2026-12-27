@@ -29,6 +29,8 @@ import {
 import { useAuth } from '../auth/AuthContext';
 import { newDeviceId } from '../auth/deviceId';
 import { haptic } from '../feedback/haptics';
+import { playSound } from '../feedback/sounds';
+import { feelVerdict } from '../feedback/verdict';
 import { DealRefused, type DealRefusal } from '../games/DealRefused';
 import { RoundNote, RoundPlayed, useDailyRound, type DailyRound } from '../games/dailyRound';
 import { DIFFICULTY_KEY } from '../games/partyChoices';
@@ -694,7 +696,8 @@ function Friends({ game, seat, put, question, play }: { game: Game; seat: number
     // Felt by how the card scores it: right and wrong as they are, close and not sure as a light knock, since neither
     // is a mistake.
     const mark = markOf(says, next.told.verdict);
-    haptic(mark === 'right' ? 'correct' : mark === 'wrong' ? 'wrong' : 'tap');
+    if (mark === 'right' || mark === 'wrong') feelVerdict(mark === 'right');
+    else haptic('tap');
     play(next, { at: 'turn' });
   };
   const heard = (): void => {
@@ -708,7 +711,7 @@ function Friends({ game, seat, put, question, play }: { game: Game; seat: number
     const judged = whoAmITableRules.apply(table, seat, move, Date.now());
     if (!judged.ok) return play(table, { at: 'turn' });
     // A right guess is felt as its celebration lands (Solved); a miss now; close, which is no miss, as a light knock.
-    if (judgement === 'wrong') haptic('wrong');
+    if (judgement === 'wrong') feelVerdict(false);
     if (judgement === 'close') haptic('tap');
     play(judged.state, { at: 'guessed', seat, judged: judgement });
   };
@@ -860,8 +863,10 @@ function End({
   const { colors } = useTheme();
   const { t } = useI18n();
   const dir = useDirection();
+  // Every card found had its own celebration, so the end of the evening is only the end.
   useEffect(() => {
-    haptic('celebrate');
+    haptic('tap');
+    playSound('round');
   }, []);
   const places = whoAmITableRules.places(game.table);
   const firsts = places.filter((p) => p.place === 1);

@@ -8,6 +8,7 @@ import COMPLETE from '../../assets/sounds/complete.m4a';
 import REWARD from '../../assets/sounds/reward.m4a';
 import POTION from '../../assets/sounds/potion.m4a';
 import RUN from '../../assets/sounds/run.m4a';
+import ROUND from '../../assets/sounds/round.m4a';
 import TREE_WATER from '../../assets/sounds/tree-water.m4a';
 import TREE_GROW from '../../assets/sounds/tree-grow.m4a';
 import TREE_PLANT from '../../assets/sounds/tree-plant.m4a';
@@ -25,41 +26,55 @@ import GARDEN_RAIN from '../../assets/sounds/garden-rain.m4a';
 import GARDEN_VISITOR from '../../assets/sounds/garden-visitor.m4a';
 import GARDEN_OVEN from '../../assets/sounds/garden-oven.m4a';
 import GARDEN_MILL from '../../assets/sounds/garden-mill.m4a';
+import LETTER_SEAL from '../../assets/sounds/letter-seal.m4a';
+import LETTER_AWAY from '../../assets/sounds/letter-away.m4a';
+import LETTER_HERE from '../../assets/sounds/letter-here.m4a';
+import POST_AWAY from '../../assets/sounds/post-away.m4a';
+import GIFT_AWAY from '../../assets/sounds/gift-away.m4a';
+import BOUGHT from '../../assets/sounds/bought.m4a';
 import MESSAGE_SENT from '../../assets/sounds/message-sent.m4a';
 import MESSAGE_RECEIVED from '../../assets/sounds/message-received.m4a';
 import { loadMessageSoundPref, loadSoundPref, messageSoundsOn, soundsOn } from './soundPref';
 
 /**
- * The app's sounds by meaning, the audio half of haptics.ts:
+ * The app's sounds by meaning, the audio half of haptics.ts. All are recordings of real things: a plucked long-necked
+ * lute, a frame drum and a hand bell for the chimes, and for the rest what the eye sees.
  *
- *   correct           a right answer: two bright notes, climbing a step with each answer in a run (`step` 0–3)
- *   wrong             a miss: two low, muffled notes, quieter than a right answer; never a buzzer
- *   complete          a lesson finished: four notes rising to the octave
- *   reward            something earned (a goal met, a streak kept, a badge, a gift opened): a quick high shimmer
- *   potion            a potion drunk, the lesson's hearts filled again: three bell notes rising, then a faint shimmer
- *   run               five, ten, fifteen… right in a row: three bright notes rising on D
- *   tree-water        the tree watered: droplets over a soft trickle
- *   tree-grow         the tree grown a stage: five warm notes climbing over a breath of leaves
- *   tree-plant        a tree planted or a kind bought: a seed settling into soil
+ *   correct           a right answer: two notes, climbing a step with each answer in a run (`step` 0–3)
+ *   wrong             a miss: the string stopped by the hand, quieter than a right answer; never a buzzer
+ *   run               five, ten, fifteen… right in a row: a short roll of the drum, and three notes up
+ *   complete          a lesson finished: a run up to the keynote, and the answer over the whole chord
+ *   round             a game or a practice round over, won or not: three notes coming home
+ *   reward            something earned (a goal met, a streak kept, a badge, a gift opened): three notes and the bell
+ *   potion            a potion drunk, the lesson's hearts filled again: water into a glass, and three notes rising
+ *   tree-water        the tree watered
+ *   tree-grow         the tree grown a stage: five notes climbing over a breath of leaves
+ *   tree-plant        a tree planted or a kind bought: a spade's worth of soil
  *   tree-touch        the tree touched: leaves brushing, the quietest sound of all
- *   tree-refuse       a garden thing refused a square something else stands on: two soft wooden knocks, falling
- *   garden-pick       one garden thing picked: a soft pluck, a note higher with each picked soon after (`step` 0–4)
- *   garden-look       a garden thing given a finer look: three warm notes climbing to the octave
- *   garden-lay        a tile laid on a path: a small flat stone set down
- *   garden-lift       a tile taken up: the stone lifted, a little grit falling
- *   garden-rain       the rain that greets a learner back after a week away: a soft shower
- *   garden-visitor    an animal come to visit the garden: two soft calls
- *   garden-oven       the clay oven lit: the fire catches, and a few twigs crackle
- *   garden-mill       the mill set to work: water over the wheel, and the wood turning
- *   message-sent      a message the server took: one soft pop
- *   message-received  someone else's message arriving in the open conversation: two soft notes
+ *   tree-refuse       a garden thing refused a square something else stands on: two soft taps on wood
+ *   garden-pick       one garden thing picked: its stalk, and a note higher with each picked soon after (`step` 0–4)
+ *   garden-look       a garden thing given a finer look: three notes climbing to the octave
+ *   garden-lay        a tile laid on a path: a small stone set down
+ *   garden-lift       a tile taken up: the stone, and a little grit falling
+ *   garden-rain       the rain that greets a learner back after a week away
+ *   garden-visitor    an animal come to visit the garden: a great tit calling from the hedge
+ *   garden-oven       the clay oven lit: a match, and the fire catching
+ *   garden-mill       the mill set to work: water over the wheel, and its wood knocking
+ *   letter-seal       a letter folded and sealed
+ *   letter-away       a letter's pigeon taking off with it, and `letter-here` one coming down
+ *   post-away         a post on its way: a sheet let go into the air
+ *   gift-away         a gift handed over: its paper, and one string
+ *   bought            something bought in the shop: one coin set down
+ *   message-sent      a message the server took: one short string
+ *   message-received  someone else's message arriving in the open conversation: two
  *
- * Nothing else makes a sound: no taps, no arrivals anywhere but the open conversation, nothing that happens by
- * itself. Typing in the typewriter's face is heard as a typewriter's keys (typewriterSounds.ts). Silent while
- * backgrounded, when Settings → Sounds is off, and on the web and in tests; the message sounds also need Settings →
- * Message sounds. Outside a lesson the phone's silent switch silences them all (recording/audioSession.ts). Never two
- * chimes within 90 ms, so a doubled celebration is heard once; a touch of the tree, a tile and the message sounds keep their
- * own pace (`OWN_PACE`), so they never swallow a chime. The sounds are generated by scripts/generate-sounds.mjs.
+ * Nothing else makes a sound: no taps, no arrivals anywhere but the open conversation, nothing that happens by itself,
+ * and nothing again when an old result is opened. Typing in the typewriter's face is heard as a typewriter's keys
+ * (typewriterSounds.ts). Silent while backgrounded, when Settings → Sounds is off, and on the web and in tests; the
+ * message sounds also need Settings → Message sounds. Outside a lesson the phone's silent switch silences them all
+ * (recording/audioSession.ts). Never two chimes within 90 ms, so a doubled celebration is heard once; a touch of the
+ * tree, a tile and the message sounds keep their own pace (`OWN_PACE`), so they never swallow a chime. The files are
+ * made by scripts/generate-sounds.mjs.
  */
 export type SoundEvent =
   | 'correct'
@@ -68,6 +83,7 @@ export type SoundEvent =
   | 'reward'
   | 'potion'
   | 'run'
+  | 'round'
   | 'tree-water'
   | 'tree-grow'
   | 'tree-plant'
@@ -81,6 +97,12 @@ export type SoundEvent =
   | 'garden-visitor'
   | 'garden-oven'
   | 'garden-mill'
+  | 'letter-seal'
+  | 'letter-away'
+  | 'letter-here'
+  | 'post-away'
+  | 'gift-away'
+  | 'bought'
   | 'message-sent'
   | 'message-received';
 
@@ -94,6 +116,7 @@ const FILES = {
   reward: REWARD,
   potion: POTION,
   run: RUN,
+  round: ROUND,
   'tree-water': TREE_WATER,
   'tree-grow': TREE_GROW,
   'tree-plant': TREE_PLANT,
@@ -111,6 +134,12 @@ const FILES = {
   'garden-visitor': GARDEN_VISITOR,
   'garden-oven': GARDEN_OVEN,
   'garden-mill': GARDEN_MILL,
+  'letter-seal': LETTER_SEAL,
+  'letter-away': LETTER_AWAY,
+  'letter-here': LETTER_HERE,
+  'post-away': POST_AWAY,
+  'gift-away': GIFT_AWAY,
+  bought: BOUGHT,
   'message-sent': MESSAGE_SENT,
   'message-received': MESSAGE_RECEIVED,
 };
@@ -177,16 +206,33 @@ function playerFor(file: SoundFile, make: CreatePlayer): Player {
   return player;
 }
 
+/** The chimes that answer a touch and must keep time with its buzz. The rest load the first time they are heard. */
+const AT_START: readonly SoundFile[] = [
+  'correct-1',
+  'correct-2',
+  'correct-3',
+  'correct-4',
+  'wrong',
+  'run',
+  'complete',
+  'round',
+  'reward',
+  'message-sent',
+  'message-received',
+];
+
 /**
- * Creates every chime's player before its first use, so the first chime keeps time with its buzz. Called once as the
- * app starts (index.ts); it waits for the app to be in front, so a widget update that runs with no screen loads none.
+ * Creates players before their first use: at the start of the app those of `AT_START` (index.ts), and the garden's as
+ * the garden opens. A player holds memory for as long as the app runs, so nobody carries sounds of places they never
+ * visit. It waits for the app to be in front, so a widget update that runs with no screen loads none.
  */
-export function warmSounds(): void {
+export function warmSounds(place: 'start' | 'garden' = 'start'): void {
   const make = playerMaker();
   if (!make) return;
+  const files = place === 'start' ? AT_START : (Object.keys(FILES) as SoundFile[]).filter((file) => /^(tree|garden)-/.test(file));
   const warm = (): void => {
     try {
-      for (const file of Object.keys(FILES) as SoundFile[]) playerFor(file, make);
+      for (const file of files) playerFor(file, make);
     } catch {
       // The chimes load on first use instead.
     }

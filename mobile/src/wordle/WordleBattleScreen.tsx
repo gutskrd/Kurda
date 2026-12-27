@@ -27,6 +27,7 @@ import { LobbyShare } from '../play/CodeTicket';
 import { JoinCodeCard } from '../play/JoinByCode';
 import { RematchPanel } from '../play/RematchPanel';
 import { Verdict } from '../play/Verdict';
+import { useEndedHere } from '../play/useEndedHere';
 import { PlayerReportButton } from '../reports/PlayerReportButton';
 import { backspace, buildBoard, DEL, DIFFICULTIES, DIFFICULTY_KEY, ENTER, typeLetter } from './board';
 import { WordleBoard, cellSizeFor } from './WordleBoard';
@@ -205,6 +206,7 @@ export function BattleRoom({
   // The server has no battle here for this viewer: never one, not theirs, or the host removed them.
   const [gone, setGone] = useState(false);
   const base = child ? BATTLE_BASE.child : BATTLE_BASE.everyone;
+  const endedHere = useEndedHere(id, battle?.status === 'active', battle?.status === 'finished');
 
   const load = useCallback(async () => {
     const res = await getBattle(client, id, base);
@@ -291,6 +293,7 @@ export function BattleRoom({
   const submit = useCallback(async () => {
     if (!battle || !me || !active || busy) return;
     if (draft.length !== battle.targetLength) {
+      haptic('wrong');
       setNotice(t('games.wordle.enterLetters', { count: battle.targetLength }));
       return;
     }
@@ -306,6 +309,7 @@ export function BattleRoom({
       if (after && (after.solved || after.status !== 'playing')) feelVerdict(after.solved);
     } else {
       // A rejected guess costs no attempt — the draft stays put, with a reason.
+      haptic('wrong');
       setNotice(guessMessage(res.error, t));
     }
   }, [client, id, battle, me, active, busy, draft, t, base]);
@@ -436,7 +440,7 @@ export function BattleRoom({
     return (
       <GlassCard>
         <View style={styles.card}>
-          <Verdict won={mine?.rank === 1 && !!mine.solved}>
+          <Verdict won={mine?.rank === 1 && !!mine.solved} live={endedHere && results !== null}>
             {mine?.rank === 1 && mine.solved
               ? t('games.youWon')
               : closest

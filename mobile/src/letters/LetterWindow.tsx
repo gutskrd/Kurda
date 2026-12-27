@@ -35,6 +35,7 @@ import {
 } from '@kurda/shared';
 import { useMotionAlive } from '../a11y/useMotionAlive';
 import { useReducedMotion } from '../a11y/useReducedMotion';
+import { playSound } from '../feedback/sounds';
 import { HIDDEN } from './PaperSheet';
 import { shareOrigin, type Origin } from '../theme/turnPoint';
 import { BRUSH_FILES, VIEW_FILES } from './viewFiles';
@@ -438,6 +439,8 @@ function useFlight(life: Life, onGone: () => void): Flight {
     beat.setValue(0);
     const flap = Animated.loop(Animated.timing(beat, { toValue: 1, duration: LETTER_VIEW_FLIGHT.beatMs, easing: Easing.linear, ...native }));
     const run = Animated.timing(clock, { toValue: back ? 0 : 1, duration: LETTER_VIEW_FLIGHT.ms * (back ? 1 : 1 - LIFT), easing: back ? FLIGHT_EASING.in : FLIGHT_EASING.out, ...native });
+    // Its wings are heard as it goes; one coming in is heard as it touches down (LettersScreen.tsx).
+    if (!back) playSound('letter-away');
     flap.start();
     run.start(({ finished }) => {
       flap.stop();

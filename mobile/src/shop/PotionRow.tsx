@@ -48,11 +48,12 @@ export function PotionRow({ gewher, onGems }: { gewher: number; onGems: (gewher:
     if (!live.current) return;
     setBuying(false);
     if (!res.ok) {
+      haptic('error');
       setSaid(describeError(res.error, t));
       return;
     }
-    haptic('correct');
-    playSound('reward');
+    haptic('tap');
+    playSound('bought');
     setPotions(res.potions);
     onGems(res.gewher);
     setSaid(t('garden.shop.potionBought'));

@@ -4,6 +4,7 @@ vi.mock('react-native', () => import('../play/testing/native'));
 vi.mock('react-native-svg', () => import('../reports/testing/svg'));
 import { act, cleanup, render, screen, waitFor } from '@testing-library/react';
 import { onHaptic, resetHaptics } from '../feedback/haptics';
+import { onSound } from '../feedback/sounds';
 import type { HapticEvent } from '../feedback/hapticPacing';
 import { PaperPlane, type PlaneStage } from './PaperPlane';
 
@@ -26,7 +27,9 @@ describe('a post leaving as a paper plane', () => {
   it('folds with a crease felt at each fold, then flies off once the post is in, felt as a success', async () => {
     const felt: HapticEvent[] = [];
     resetHaptics();
+    const heard: string[] = [];
     const stop = onHaptic((e) => felt.push(e));
+    const quiet = onSound((file) => heard.push(file));
     try {
       const onDone = vi.fn();
       const view = render(plane('fold', onDone));
@@ -36,8 +39,10 @@ describe('a post leaving as a paper plane', () => {
       await waitFor(() => expect(onDone).toHaveBeenCalledWith('fly'), { timeout: 4000 });
       expect(onDone).toHaveBeenCalledTimes(1);
       expect(felt).toEqual(['select', 'select', 'tap', 'correct']);
+      expect(heard).toEqual(['post-away']);
     } finally {
       stop();
+      quiet();
     }
   });
 

@@ -256,7 +256,7 @@ export function SoloGameShell<Item, H, C, B = unknown>({
     setResults(res.data);
     setPhase('results');
     if (res.data.learningCounted || isNewBest(res.data)) haptic('celebrate');
-    if (isNewBest(res.data)) playSound('reward');
+    playSound(isNewBest(res.data) ? 'reward' : 'round');
     onFinished?.(res.data);
   };
 

@@ -146,22 +146,19 @@ describe('the league week’s ceremony', () => {
     expect(screen.queryByRole('button', { name: 'Continue' })).toBeNull();
   });
 
-  it('knocks lightly as the emblem lands, and only when it travelled', async () => {
+  it('lands quietly when the league stays the same', async () => {
     const felt: HapticEvent[] = [];
     const stop = onHaptic((e) => felt.push(e));
     const stayed = closed({ tierAfter: 'kani', outcome: 'stayed', rank: 9 });
     try {
-      patchReactNativeWeb({ reduceMotion: false });
-      renderWithProviders(<LeagueMoment league={view(stayed)} store={memoryStore()} />);
-      expect(await screen.findByTestId('league-strip')).toBeTruthy();
-      await waitFor(() => expect(felt).toEqual(['tap']), { timeout: 2000 });
-      cleanup();
-
-      patchReactNativeWeb({ reduceMotion: true });
-      renderWithProviders(<LeagueMoment league={view(stayed)} store={memoryStore()} />);
-      expect(await screen.findByTestId('league-strip')).toBeTruthy();
-      await new Promise((r) => setTimeout(r, 500));
-      expect(felt).toEqual(['tap']);
+      for (const reduceMotion of [false, true]) {
+        patchReactNativeWeb({ reduceMotion });
+        renderWithProviders(<LeagueMoment league={view(stayed)} store={memoryStore()} />);
+        expect(await screen.findByTestId('league-strip')).toBeTruthy();
+        await new Promise((r) => setTimeout(r, reduceMotion ? 300 : 900));
+        expect(felt).toEqual([]);
+        cleanup();
+      }
     } finally {
       stop();
     }
